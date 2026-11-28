@@ -453,6 +453,9 @@
 
 /* Neno-style scroll motion, CSS only. Everything is visible without support. */
 @layer components {
+  .marquee {
+    overflow-x: clip;
+  }
   .marquee-track {
     animation: marquee 38s linear infinite;
   }

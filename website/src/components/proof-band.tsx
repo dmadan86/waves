@@ -52,7 +52,7 @@ export function ProofBand({ t }: { t: Dictionary['proof'] }) {
         <p className="mb-4 text-center text-[0.72rem] font-semibold tracking-[0.12em] text-ink-3 uppercase rtl:tracking-normal">
           {t.marketsLabel}
         </p>
-        <div className="marquee overflow-hidden" dir="ltr">
+        <div className="marquee" dir="ltr">
           <div className="marquee-track flex w-max">
             {track(false)}
             {track(true)}
