@@ -7,9 +7,12 @@ RETURNS void LANGUAGE plpgsql SET search_path = public, pg_temp AS $$
 BEGIN
  IF p_amount IS NULL OR p_amount > 100000000000 THEN RAISE EXCEPTION 'INVALID_AMOUNT: too large' USING ERRCODE='check_violation'; END IF;
  IF p_strict AND (p_day IS NULL OR p_day > current_date+1) THEN RAISE EXCEPTION 'INVALID_DATE: not in the future' USING ERRCODE='check_violation'; END IF;
- IF p_strict AND p_day < current_date-92 THEN RAISE EXCEPTION 'INVALID_DATE: older than 92 days' USING ERRCODE='check_violation'; END IF;
+ IF p_strict AND p_day < current_date-coalesce((SELECT value FROM public.app_config WHERE key='company_entry_back_days'),92) THEN
+  RAISE EXCEPTION 'INVALID_DATE: older than % days',coalesce((SELECT value FROM public.app_config WHERE key='company_entry_back_days'),92) USING ERRCODE='check_violation'; END IF;
 END $$;
 REVOKE ALL ON FUNCTION public.waves_company_entry_bounds(numeric,date,boolean) FROM PUBLIC, anon, authenticated;
+-- The window is a setting (default 92 days) so a suite that needs old fixture dates can widen it without touching the rule.
+INSERT INTO public.app_config(key,value,description) VALUES('company_entry_back_days',92,'How many days back a non-owner may date a company entry.') ON CONFLICT (key) DO NOTHING;
 
 CREATE OR REPLACE FUNCTION public.waves_company_entry_create(p_group_id uuid, p_entry_id uuid, p_member_id uuid, p_entry_kind text, p_data jsonb)
  RETURNS uuid
