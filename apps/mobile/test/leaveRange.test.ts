@@ -54,9 +54,9 @@ describe('selectedDays', () => {
 });
 
 describe('isDayDisabled', () => {
-  it('allows 60 days back to 365 ahead', () => {
-    expect(isDayDisabled('2026-09-11', '2026-11-10')).toBe(false);
-    expect(isDayDisabled('2026-09-10', '2026-11-10')).toBe(true);
+  it('allows 92 days back to 365 ahead', () => {
+    expect(isDayDisabled('2026-08-10', '2026-11-10')).toBe(false);
+    expect(isDayDisabled('2026-08-09', '2026-11-10')).toBe(true);
     expect(isDayDisabled('2027-11-10', '2026-11-10')).toBe(false);
     expect(isDayDisabled('2027-11-11', '2026-11-10')).toBe(true);
   });
