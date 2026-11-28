@@ -211,7 +211,7 @@ export function BillMock({ m }: { m: M }) {
         <div className="cm-slide shrink-0 text-center" style={{ '--i': 3 } as React.CSSProperties}>
           <div className="grid h-[4.4rem] w-[4.4rem] grid-cols-7 gap-px rounded-md bg-white p-1.5 ring-1 ring-line">
             {QR.split('').map((c, i) => (
-              <span key={i} className={c === '1' ? 'bg-[#14142b]' : 'bg-transparent'} />
+              <span key={i} className={c === '1' ? 'bg-[#0A1A33]' : 'bg-transparent'} />
             ))}
           </div>
           <p className="mt-1 text-[0.66rem] font-semibold text-ink-3">{b.scan}</p>

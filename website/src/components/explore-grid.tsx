@@ -11,14 +11,14 @@ import { InView } from './in-view';
  */
 
 const look: Record<string, { bg: string; dark?: boolean; href: (l: string) => string }> = {
-  split: { bg: '#F4C3B1', href: (l) => `/${l}#how` },
-  scan: { bg: '#F3D282', href: (l) => `/${l}/personal#f-receipt` },
-  voice: { bg: '#FBFAFF', href: (l) => `/${l}#voice` },
-  settle: { bg: '#5B3DF5', dark: true, href: (l) => `/${l}#how` },
-  offline: { bg: '#A8E3C8', href: (l) => `/${l}#offline` },
-  ask: { bg: '#CDB9F5', href: (l) => `/${l}/mcp` },
+  split: { bg: '#CFE3FA', href: (l) => `/${l}#how` },
+  scan: { bg: '#F6DFA6', href: (l) => `/${l}/personal#f-receipt` },
+  voice: { bg: '#F6FAFF', href: (l) => `/${l}#voice` },
+  settle: { bg: '#0A66C2', dark: true, href: (l) => `/${l}#how` },
+  offline: { bg: '#BFE8D6', href: (l) => `/${l}#offline` },
+  ask: { bg: '#C9D9F7', href: (l) => `/${l}/mcp` },
   personal: { bg: '#A4CBEA', href: (l) => `/${l}/personal` },
-  companies: { bg: '#F1E0A3', href: (l) => `/${l}/companies` },
+  companies: { bg: '#E4ECF6', href: (l) => `/${l}/companies` },
 };
 
 const svg = (children: ReactNode) => (
@@ -189,7 +189,7 @@ export function ExploreGrid({
                     href={k.href(locale)}
                     style={{ background: k.bg }}
                     className={`group flex h-full min-h-[12.5rem] flex-col rounded-[1.25rem] p-4 sm:min-h-[17rem] sm:rounded-[1.6rem] sm:p-6 transition-transform hover:-translate-y-1 focus-visible:-translate-y-1 lg:aspect-[5/7] ${
-                      k.dark ? 'text-white' : 'text-[#1B1530]'
+                      k.dark ? 'text-white' : 'text-[#08182E]'
                     }`}
                   >
                     <div className="flex items-start justify-between gap-2">

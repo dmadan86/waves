@@ -29,9 +29,9 @@ export function OrbitBg() {
       const T = (t / 10) * Math.PI * 2;
       x.globalCompositeOperation = 'lighter';
       const ribbons: [string, number, number][] = [
-        ['255,122,89', 0.7, 0],
-        ['224,69,155', 0.78, 1.3],
-        ['122,90,248', 0.86, 2.6],
+        ['77,163,245', 0.7, 0],
+        ['30,120,220', 0.78, 1.3],
+        ['10,102,194', 0.86, 2.6],
       ];
       ribbons.forEach(([rgb, yf, ph], i) => {
         // A highlight travels along each ribbon once per loop.
@@ -56,8 +56,8 @@ export function OrbitBg() {
       // A breathing glow behind the orbit.
       const r = W * (0.32 + Math.sin(T) * 0.02);
       const rg = x.createRadialGradient(W * 0.74, H * 0.48, 0, W * 0.74, H * 0.48, r);
-      rg.addColorStop(0, 'rgba(122,90,248,0.32)');
-      rg.addColorStop(1, 'rgba(122,90,248,0)');
+      rg.addColorStop(0, 'rgba(10,102,194,0.32)');
+      rg.addColorStop(1, 'rgba(10,102,194,0)');
       x.fillStyle = rg;
       x.fillRect(0, 0, W, H);
       x.globalCompositeOperation = 'source-over';

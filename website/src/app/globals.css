@@ -18,16 +18,16 @@
   --animate-flow: flow 1.1s linear infinite;
   --animate-blink: blink 1.15s steps(2, jump-none) infinite;
 
-  --color-brand-50: #f5f2ff;
-  --color-brand-100: #e9e4ff;
-  --color-brand-200: #d4cbff;
-  --color-brand-300: #b4a5fb;
-  --color-brand-400: #9880f9;
-  --color-brand-500: #7a5af8;
-  --color-brand-600: #6c4ee3;
-  --color-brand-700: #5638c4;
-  --color-brand-800: #4326a6;
-  --color-brand-900: #2e1e6b;
+  --color-brand-50: #eef5fd;
+  --color-brand-100: #d9e9fb;
+  --color-brand-200: #b3d3f7;
+  --color-brand-300: #84b8f1;
+  --color-brand-400: #4d94e3;
+  --color-brand-500: #1a73cf;
+  --color-brand-600: #0a66c2;
+  --color-brand-700: #0a55a3;
+  --color-brand-800: #0b4585;
+  --color-brand-900: #0b2d57;
 }
 
 /* Inline, so utilities read --w-* where they are used: an .on-dark subtree
@@ -82,64 +82,64 @@
   :root,
   .on-light {
     color-scheme: light;
-    --w-bg: #faf9f6;
+    --w-bg: #f4f8fd;
     --w-paper: #ffffff;
     --w-surface: #ffffff;
-    --w-chip: #eeebf8;
-    --w-raise: #e5e1f1;
-    --w-line: #ddd9e8;
-    --w-line-strong: #c5bfd7;
-    --w-divider: #ebe8f2;
-    --w-ink: #211b32;
-    --w-ink-2: #5d566b;
-    --w-ink-3: #6b6579;
-    --w-ink-inv: #faf9ff;
-    --w-accent: #7a5af8;
+    --w-chip: #e8f0fa;
+    --w-raise: #dce7f5;
+    --w-line: #d5e1f0;
+    --w-line-strong: #b7c8de;
+    --w-divider: #e4ecf6;
+    --w-ink: #0b1b33;
+    --w-ink-2: #4b5d78;
+    --w-ink-3: #53647d;
+    --w-ink-inv: #f6faff;
+    --w-accent: #0a66c2;
     --w-accent-ink: #ffffff;
-    --w-accent-wash: #ebe6ff;
-    --w-up: #5638c4;
+    --w-accent-wash: #ddebfc;
+    --w-up: #0a66c2;
     --w-down: #c2415a;
-    --w-blue: #6a4bf5;
+    --w-blue: #0a66c2;
     --w-art-blend: multiply;
     --w-art-plate: transparent;
-    --w-shadow-card: 0 10px 30px rgb(80 60 160 / 0.09), 0 1px 3px rgb(80 60 160 / 0.06);
-    --w-shadow-sm: 0 1px 2px rgb(25 18 50 / 0.05), 0 0 0 1px rgb(25 18 50 / 0.06);
-    --w-shadow-md: 0 10px 24px rgb(25 18 50 / 0.08), 0 0 0 1px rgb(25 18 50 / 0.05);
-    --w-shadow-lg: 0 20px 50px rgb(25 18 50 / 0.13), 0 0 0 1px rgb(25 18 50 / 0.06);
+    --w-shadow-card: 0 10px 30px rgb(10 60 120 / 0.09), 0 1px 3px rgb(10 60 120 / 0.06);
+    --w-shadow-sm: 0 1px 2px rgb(11 27 51 / 0.05), 0 0 0 1px rgb(11 27 51 / 0.06);
+    --w-shadow-md: 0 10px 24px rgb(11 27 51 / 0.08), 0 0 0 1px rgb(11 27 51 / 0.05);
+    --w-shadow-lg: 0 20px 50px rgb(11 27 51 / 0.13), 0 0 0 1px rgb(11 27 51 / 0.06);
   }
 
   /* Orbit (website/design.md) is the default look; .theme-light opts back into the old one. */
   :root:not(.theme-light),
   .on-dark {
     color-scheme: dark;
-    --w-bg: #0e0b2a;
-    --w-paper: #120e35;
-    --w-surface: #1a1446;
-    --w-chip: #221b52;
-    --w-raise: #2a2260;
-    --w-line: #2e2766;
-    --w-line-strong: #463d85;
-    --w-divider: #241d55;
-    --w-ink: #f6f4ff;
-    --w-ink-2: #c9c3e6;
-    --w-ink-3: #9c95c2;
-    --w-ink-inv: #1b1530;
-    --w-accent: #ff7a59;
-    --w-accent-ink: #1b1530;
-    --w-accent-wash: #2b2163;
-    --w-blue: #c4b5fd;
+    --w-bg: #06142b;
+    --w-paper: #0a1d3d;
+    --w-surface: #0f2850;
+    --w-chip: #14325f;
+    --w-raise: #1b3e70;
+    --w-line: #1e3a66;
+    --w-line-strong: #35588c;
+    --w-divider: #17315a;
+    --w-ink: #f2f7ff;
+    --w-ink-2: #bfd2ec;
+    --w-ink-3: #8da3c4;
+    --w-ink-inv: #08182e;
+    --w-accent: #4da3f5;
+    --w-accent-ink: #08182e;
+    --w-accent-wash: #12335f;
+    --w-blue: #8cbff2;
     --w-art-blend: normal;
-    --w-art-plate: #fbfaff;
-    --w-shadow-card: 0 14px 34px rgb(5 3 20 / 0.45), 0 0 0 1px rgb(255 255 255 / 0.06);
+    --w-art-plate: #f6faff;
+    --w-shadow-card: 0 14px 34px rgb(2 8 24 / 0.45), 0 0 0 1px rgb(255 255 255 / 0.06);
     --w-up: #6ee7b7;
-    --w-down: #ffb199;
-    --w-shadow-sm: 0 1px 2px rgb(5 3 20 / 0.5), 0 0 0 1px rgb(255 255 255 / 0.07);
-    --w-shadow-md: 0 14px 34px rgb(5 3 20 / 0.45), 0 0 0 1px rgb(255 255 255 / 0.07);
-    --w-shadow-lg: 0 30px 70px rgb(5 3 20 / 0.55), 0 0 0 1px rgb(255 255 255 / 0.08);
+    --w-down: #ff9b8a;
+    --w-shadow-sm: 0 1px 2px rgb(2 8 24 / 0.5), 0 0 0 1px rgb(255 255 255 / 0.07);
+    --w-shadow-md: 0 14px 34px rgb(2 8 24 / 0.45), 0 0 0 1px rgb(255 255 255 / 0.07);
+    --w-shadow-lg: 0 30px 70px rgb(2 8 24 / 0.55), 0 0 0 1px rgb(255 255 255 / 0.08);
   }
 
   .on-light {
-    --w-bg: #f7f6ff;
+    --w-bg: #f4f8fd;
     background-color: var(--w-bg);
     color: var(--w-ink);
   }
@@ -153,7 +153,7 @@
 
   body {
     background:
-      radial-gradient(circle at 85% 0%, rgb(122 90 248 / 0.14), transparent 40rem), var(--w-bg);
+      radial-gradient(circle at 85% 0%, rgb(10 102 194 / 0.14), transparent 40rem), var(--w-bg);
     color: var(--w-ink);
     font-family: var(--font-sans);
     -webkit-font-smoothing: antialiased;
@@ -292,8 +292,8 @@
     border-radius: 999px;
     background: radial-gradient(
       circle,
-      rgb(122 90 248 / 0.18) 0%,
-      rgb(122 90 248 / 0.06) 36%,
+      rgb(10 102 194 / 0.18) 0%,
+      rgb(10 102 194 / 0.06) 36%,
       transparent 68%
     );
     filter: blur(10px);
@@ -301,8 +301,8 @@
 
   .hero-grid {
     background-image:
-      linear-gradient(to right, rgb(122 90 248 / 0.06) 1px, transparent 1px),
-      linear-gradient(to bottom, rgb(122 90 248 / 0.06) 1px, transparent 1px);
+      linear-gradient(to right, rgb(10 102 194 / 0.06) 1px, transparent 1px),
+      linear-gradient(to bottom, rgb(10 102 194 / 0.06) 1px, transparent 1px);
     background-size: 48px 48px;
     mask-image: linear-gradient(to bottom, #000 0%, transparent 78%);
   }
@@ -398,12 +398,12 @@
 
   .agents-card {
     background:
-      radial-gradient(circle at 100% 0%, rgb(154 128 249 / 0.22), transparent 55%),
+      radial-gradient(circle at 100% 0%, rgb(90 162 238 / 0.22), transparent 55%),
       color-mix(in srgb, var(--w-accent) 7%, var(--w-surface));
   }
 
   .banner-sky {
-    background: linear-gradient(100deg, #f9e7df 0%, #f6d9e6 38%, #ddd2f7 100%);
+    background: linear-gradient(100deg, #e4f0fd 0%, #d5e7fb 38%, #c4dcf8 100%);
   }
 }
 
@@ -448,5 +448,47 @@
     background-image: linear-gradient(to right, var(--w-line) 50%, transparent 0);
     background-size: 10px 1px;
     background-repeat: repeat-x;
+  }
+}
+
+/* Neno-style scroll motion, CSS only. Everything is visible without support. */
+@layer components {
+  .marquee-track {
+    animation: marquee 38s linear infinite;
+  }
+  .marquee:hover .marquee-track {
+    animation-play-state: paused;
+  }
+  @keyframes marquee {
+    to {
+      transform: translateX(-50%);
+    }
+  }
+  @keyframes rise-in {
+    from {
+      opacity: 0;
+      transform: translateY(28px);
+    }
+    to {
+      opacity: 1;
+      transform: none;
+    }
+  }
+  @media (prefers-reduced-motion: no-preference) {
+    @supports (animation-timeline: view()) {
+      .reveal-on-scroll {
+        animation: rise-in linear both;
+        animation-timeline: view();
+        animation-range: entry 5% entry 45%;
+      }
+    }
+  }
+  @media (prefers-reduced-motion: reduce) {
+    .marquee-track {
+      animation: none;
+    }
+    .marquee {
+      overflow-x: auto;
+    }
   }
 }

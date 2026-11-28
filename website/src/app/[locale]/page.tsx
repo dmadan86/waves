@@ -12,6 +12,8 @@ import { ExploreGrid } from '@/components/explore-grid';
 import { Hero } from '@/components/hero';
 import { OpenSourceBand } from '@/components/open-source-band';
 import { OfflineBand } from '@/components/offline-band';
+import { ProofBand } from '@/components/proof-band';
+import { Showcase } from '@/components/showcase';
 import { Pricing } from '@/components/pricing';
 import { PrivacyBand } from '@/components/privacy-band';
 import { SiteFooter } from '@/components/site-footer';
@@ -46,6 +48,11 @@ export async function generateMetadata({
       types: { 'text/markdown': absoluteUrl(`/${locale}/index.md`) },
     },
   };
+}
+
+/** Full-width chapter: neno-style alternation of light and dark bands with generous rhythm. */
+function Band({ light = false, children }: { light?: boolean; children: React.ReactNode }) {
+  return <div className={`${light ? 'on-light' : 'bg-bg text-ink'} py-8 lg:py-16`}>{children}</div>;
 }
 
 export default async function HomePage({ params }: { params: Promise<{ locale: string }> }) {
@@ -106,31 +113,46 @@ export default async function HomePage({ params }: { params: Promise<{ locale: s
 
       {/* The skip link targets this, so it has to be able to take focus —
           without the tabindex the jump lands on <body> and nothing changes. */}
-      <main id="main" tabIndex={-1}>
-        <Hero t={t.hero} stores={t.stores} locale={locale} />
-        <ExploreGrid t={t.explore} wearables={t.wearables} locale={locale} />
-        <WhoFor t={t.whoFor} locale={locale} />
-        <Steps t={t.how} appUrl={site.appUrl} />
-        <Pricing t={t.pricing} />
-        <OfflineBand t={t.offline} />
-        <VoiceBand t={t.voice} />
-        <WearablesBand t={t.wearables} />
-        <AgentsBand t={t.agents} locale={locale} />
-        <PersonalBand t={t.personal} mock={t.personalMock} locale={locale} />
-        <HomeBand t={t.homeBand} locale={locale} />
-        <CompaniesBand t={t.companies} mock={t.companyMock} locale={locale} />
-        <PrivacyBand t={t.privacy} locale={locale} />
-        <OpenSourceBand t={t.openSource} />
-        <Faq t={t.faq} />
-        {locale === 'en' && (
-          <p className="mx-auto w-full max-w-[73rem] px-5 pb-6 text-[0.9rem] sm:px-8">
-            Coming from Splitwise?{' '}
-            <Link href="/en/alternatives/splitwise-alternative" className="font-semibold underline">
-              See Waves as a free Splitwise alternative
-            </Link>
-            .
-          </p>
-        )}
+      <main id="main" tabIndex={-1} className="overflow-x-clip">
+        <Hero t={t.hero} stores={t.stores} locale={locale} announce={t.announce} />
+        <ProofBand t={t.proof} />
+        <Showcase t={t.showcase} />
+        <Band light>
+          <ExploreGrid t={t.explore} wearables={t.wearables} locale={locale} />
+          <WhoFor t={t.whoFor} locale={locale} />
+          <Steps t={t.how} appUrl={site.appUrl} />
+          <Pricing t={t.pricing} />
+        </Band>
+        <Band>
+          <OfflineBand t={t.offline} />
+          <VoiceBand t={t.voice} />
+          <WearablesBand t={t.wearables} />
+          <AgentsBand t={t.agents} locale={locale} />
+        </Band>
+        <Band light>
+          <PersonalBand t={t.personal} mock={t.personalMock} locale={locale} />
+          <HomeBand t={t.homeBand} locale={locale} />
+          <CompaniesBand t={t.companies} mock={t.companyMock} locale={locale} />
+        </Band>
+        <Band>
+          <PrivacyBand t={t.privacy} locale={locale} />
+          <OpenSourceBand t={t.openSource} />
+        </Band>
+        <Band light>
+          <Faq t={t.faq} />
+          {locale === 'en' && (
+            <p className="mx-auto w-full max-w-[73rem] px-5 pb-6 text-[0.9rem] sm:px-8">
+              Coming from Splitwise?{' '}
+              <Link
+                href="/en/alternatives/splitwise-alternative"
+                className="font-semibold underline"
+              >
+                See Waves as a free Splitwise alternative
+              </Link>
+              .
+            </p>
+          )}
+        </Band>
         <DownloadBanner t={t.cta} stores={t.stores} result={t.hero.split.result} />
       </main>
 

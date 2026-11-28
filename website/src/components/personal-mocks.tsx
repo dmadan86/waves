@@ -345,7 +345,7 @@ export function ReceiptMock({ m }: { m: M }) {
               style={{ width: `${w}%` }}
             />
           ))}
-          <span className="absolute inset-x-1 bottom-2 block h-2 rounded-full bg-[#14142b]/80" />
+          <span className="absolute inset-x-1 bottom-2 block h-2 rounded-full bg-[#0A1A33]/80" />
         </div>
         <ul className="min-w-0 flex-1 space-y-2">
           {r.fields.map((f, i) => (

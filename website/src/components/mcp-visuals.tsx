@@ -163,7 +163,7 @@ export function HeroArt({ card }: { card: [string, string, string] }) {
         className="absolute -right-2 -bottom-3 flex min-h-[47%] w-[62%] -rotate-3 flex-col justify-center rounded-2xl bg-surface p-3.5 shadow-[var(--w-shadow-lg)]"
       >
         <div className="flex items-center gap-2.5">
-          <span className="inline-flex h-8 w-8 shrink-0 items-center justify-center rounded-lg bg-[#fdeee7]">
+          <span className="inline-flex h-8 w-8 shrink-0 items-center justify-center rounded-lg bg-[#E8F2FD]">
             <ClientMark id="claude" className="h-4.5 w-4.5" />
           </span>
           <span className="text-[0.95rem] font-bold text-ink">{card[0]}</span>

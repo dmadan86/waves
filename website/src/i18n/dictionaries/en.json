@@ -1933,5 +1933,80 @@
     "privacyBody": "A shared home is not a shared life. Your own Personal money, budgets and loans stay yours, and you choose what goes into the pot.",
     "privacyLink": "Read how Waves handles privacy",
     "personalLink": "See Waves for your own money"
+  },
+  "announce": {
+    "text": "New: add expenses by voice or by scanning the bill.",
+    "cta": "See how it works",
+    "href": "#showcase"
+  },
+  "proof": {
+    "eyebrow": "Built for everywhere",
+    "title": "One app for money between people.",
+    "lead": "Waves works the same in every currency, language and country, so a trip, a flat share or a team never needs a second tool.",
+    "stats": [
+      {
+        "value": 5,
+        "suffix": "",
+        "label": "launch markets",
+        "body": "US, UK, UAE, Australia and India."
+      },
+      {
+        "value": 4,
+        "suffix": "",
+        "label": "languages",
+        "body": "English, Hindi, Tamil and Arabic, with voice entry in each."
+      },
+      {
+        "value": 15,
+        "suffix": " days",
+        "label": "of Pro on us",
+        "body": "Every new account starts with the full app. No card needed."
+      },
+      {
+        "value": 0,
+        "suffix": "",
+        "label": "cost to start",
+        "body": "Groups, splits and settling up are free, always."
+      }
+    ],
+    "marketsLabel": "Made for",
+    "markets": ["United States", "United Kingdom", "United Arab Emirates", "Australia", "India"]
+  },
+  "showcase": {
+    "eyebrow": "See it in action",
+    "title": "From the bill to settled, in a few taps.",
+    "lead": "Real screens from the app. Add an expense the way you would tell a friend, and Waves works out who owes whom.",
+    "items": [
+      {
+        "title": "See what you are owed",
+        "body": "One home screen shows what to collect and what to pay, with the people behind each number.",
+        "alt": "Waves home screen showing money to collect and money to pay, with people who owe you"
+      },
+      {
+        "title": "Nudge in one tap",
+        "body": "Remind friends with a message and a link. They do not need the app to see the split and pay.",
+        "alt": "Waves friends screen showing a dinner split, a Remind button and a message sent to a friend"
+      },
+      {
+        "title": "Just say it",
+        "body": "Say Dinner 120 with Sam and Priya. Waves fills in the amount, the people and the shares.",
+        "alt": "Waves add by voice screen turning a spoken sentence into a split expense"
+      },
+      {
+        "title": "Scan the bill, pick what is yours",
+        "body": "Photograph a receipt, tick your items and tax and tip are shared in. Nobody pays for the other table.",
+        "alt": "Waves scan screen listing receipt items with the user share confirmed"
+      },
+      {
+        "title": "Your own money, planned",
+        "body": "Budgets, recurring bills, loans and every transaction in one calm place that only you can see.",
+        "alt": "Waves transactions screen with monthly income, expenses and net"
+      },
+      {
+        "title": "Couples, rentals, even your company",
+        "body": "Separate spaces for a partner, a family, a rental or a team, all inside the same app.",
+        "alt": "Waves home menu with personal, family, group and company spaces"
+      }
+    ]
   }
 }

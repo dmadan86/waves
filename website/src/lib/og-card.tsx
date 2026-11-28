@@ -19,7 +19,7 @@ export function ogCard({ start, accent, sub }: { start: string; accent: string; 
         flexDirection: 'column',
         justifyContent: 'space-between',
         padding: 80,
-        background: 'linear-gradient(160deg, #0E0B2A 0%, #150F45 60%, #1B1150 100%)',
+        background: 'linear-gradient(160deg, #06142B 0%, #0A2249 60%, #0D2C5C 100%)',
         color: 'white',
         fontFamily: 'sans-serif',
       }}
@@ -54,12 +54,12 @@ export function ogCard({ start, accent, sub }: { start: string; accent: string; 
           }}
         >
           <span>{start}</span>
-          <span style={{ color: '#FF7A59' }}>{accent}</span>
+          <span style={{ color: '#4DA3F5' }}>{accent}</span>
         </div>
-        <div style={{ fontSize: 30, color: '#C9C3E6' }}>{sub}</div>
+        <div style={{ fontSize: 30, color: '#BFD2EC' }}>{sub}</div>
       </div>
 
-      <div style={{ display: 'flex', fontSize: 26, color: '#9C95C2' }}>{site.domain}</div>
+      <div style={{ display: 'flex', fontSize: 26, color: '#8DA3C4' }}>{site.domain}</div>
     </div>,
     ogSize,
   );
