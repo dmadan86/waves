@@ -56,6 +56,18 @@ describe('company group details are the owner’s to change', () => {
     },
   );
 
+  it('changing type or currency is refused, and so is a name change afterwards', async () => {
+    for (const set of ["type='trip'", "default_currency='USD'"]) {
+      const m = await expectDenied(
+        as(2, () => db.query(`UPDATE groups SET ${set} WHERE id=$1`, [g.groupId])),
+      );
+      expect(m).toMatch(/NOT_AN_ADMIN|company|FORBIDDEN/i);
+    }
+    await expectDenied(
+      as(2, () => db.query("UPDATE groups SET name='x' WHERE id=$1", [g.groupId])),
+    );
+  });
+
   it('the owner can still rename the company', async () => {
     const r = await as(0, async () => {
       await db.query("UPDATE groups SET name='Renamed' WHERE id=$1", [g.groupId]);
