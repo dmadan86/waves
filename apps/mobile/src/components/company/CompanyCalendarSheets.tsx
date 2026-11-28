@@ -23,6 +23,7 @@ import {
   type MirrorLeave,
 } from '@/data/companyCalendar';
 import { CompanyCalendarGrid } from '@/components/company/CompanyCalendarGrid';
+import { startsBeforeTracking } from '@/lib/leaveTracking';
 import { isDayDisabled, markDays, pickDay, shiftDay, type Picking } from '@/lib/leaveRange';
 import { daysText, useLeaveBalances, useLeaveCheck, useLeaveTypes } from '@/data/companyLeave';
 import { useCompanyEntries, useCompanyProjects, useCompanySuspended } from '@/data/companyEntries';
@@ -653,15 +654,19 @@ function LeaveFormSheetInner({
       ? t.calendar.errRange
       : half && start !== end
         ? t.calendar.errHalfDay
-        : start < shift(today, -60) || end > shift(today, 365)
+        : start < shift(today, -92) || end > shift(today, 365)
           ? t.calendar.errWindow
-          : overlap
-            ? t.calendar.errOverlap
-            : check && !check.ok
-              ? t.calendar.leaveOverBalance
-                  .replace('{n}', daysText(Math.max(0, check.available)))
-                  .replace('{type}', check.type.name)
-              : null;
+          : check && startsBeforeTracking(check.type, start)
+            ? t.calendar.errBeforeTracking
+                .replace('{type}', check.type.name)
+                .replace('{date}', check.type.startsOn)
+            : overlap
+              ? t.calendar.errOverlap
+              : check && !check.ok
+                ? t.calendar.leaveOverBalance
+                    .replace('{n}', daysText(Math.max(0, check.available)))
+                    .replace('{type}', check.type.name)
+                : null;
   return (
     <FormSheet visible={visible} onClose={onClose}>
       <Text variant="title">

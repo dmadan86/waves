@@ -16,9 +16,9 @@ export const shiftDay = (day: string, n: number): string => {
   return d.toISOString().slice(0, 10);
 };
 
-/** The window a request may fall in: 60 days back to a year ahead (same bound the sheet's error uses). */
+/** The window a request may fall in: 92 days back to a year ahead (same bound the sheet's error uses). */
 export const isDayDisabled = (day: string, today: string): boolean =>
-  day < shiftDay(today, -60) || day > shiftDay(today, 365);
+  day < shiftDay(today, -92) || day > shiftDay(today, 365);
 
 /**
  * One tap on a day. Picking start: that day becomes the start (the end follows if it would sit before it).

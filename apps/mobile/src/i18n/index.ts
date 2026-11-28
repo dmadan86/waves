@@ -277,6 +277,7 @@ export interface UiStrings {
     errHalfDay: string;
     errOverlap: string;
     errWindow: string;
+    errBeforeTracking: string;
     errPeople: string;
     errTime: string;
     errDate: string;
@@ -9437,6 +9438,7 @@ const en: UiStrings = {
     errHalfDay: 'Half day is for a single day',
     errOverlap: 'This overlaps other leave for the person',
     errWindow: 'Pick a date within the allowed range',
+    errBeforeTracking: 'Leave for {type} is counted from {date}. Pick a day on or after it.',
     errPeople: 'Pick at least one person from your team',
     errTime: 'Use a time like 14:30',
     errDate: 'Enter a valid date',
@@ -17965,6 +17967,8 @@ const ta: UiStrings = {
     errHalfDay: 'அரை நாள் ஒரு நாளுக்கு மட்டுமே',
     errOverlap: 'இந்த நபரின் மற்றொரு விடுப்புடன் இது ஒத்துப்போகிறது',
     errWindow: 'அனுமதிக்கப்பட்ட காலத்திற்குள் தேதியைத் தேர்ந்தெடுக்கவும்',
+    errBeforeTracking:
+      '{type} விடுப்பு {date} முதல் கணக்கிடப்படுகிறது. அந்த நாளோ அதற்குப் பின்னோ தேர்ந்தெடுக்கவும்.',
     errPeople: 'உங்கள் குழுவிலிருந்து ஒருவரையாவது தேர்ந்தெடுக்கவும்',
     errTime: '14:30 போன்ற நேரத்தை உள்ளிடவும்',
     errDate: 'சரியான தேதியை உள்ளிடவும்',
@@ -26570,6 +26574,7 @@ const hi: UiStrings = {
     errHalfDay: 'आधा दिन केवल एक दिन के लिए है',
     errOverlap: 'यह व्यक्ति की दूसरी छुट्टी से टकराता है',
     errWindow: 'अनुमत अवधि के भीतर की तारीख चुनें',
+    errBeforeTracking: '{type} की छुट्टी {date} से गिनी जाती है। उस दिन या उसके बाद की तारीख चुनें।',
     errPeople: 'अपनी टीम से कम से कम एक व्यक्ति चुनें',
     errTime: '14:30 जैसा समय लिखें',
     errDate: 'मान्य तारीख दर्ज करें',
@@ -34998,6 +35003,7 @@ const ar: UiStrings = {
     errHalfDay: 'نصف اليوم مخصص ليوم واحد',
     errOverlap: 'يتداخل هذا مع إجازة أخرى للشخص',
     errWindow: 'اختر تاريخاً ضمن الفترة المسموح بها',
+    errBeforeTracking: 'تُحتسب إجازة {type} ابتداءً من {date}. اختر يومًا في هذا التاريخ أو بعده.',
     errPeople: 'اختر شخصاً واحداً على الأقل من فريقك',
     errTime: 'استخدم وقتاً مثل 14:30',
     errDate: 'أدخل تاريخاً صحيحاً',
