@@ -178,12 +178,7 @@ export default function JoinScreen() {
       } else {
         router.replace(`/group/${result.group.id}`);
       }
-      // An employee joining a company lands straight in Add entry, with the
-      // one-line privacy explainer; Back goes to the company home. A vendor
-      // stays on the company home, which is their own ledger.
-      if (result.group.type === 'company' && !result.vendor) {
-        router.push(`/group/${result.group.id}/company-entry?intro=1`);
-      }
+      // A company member (new or already in) lands on the company home; a vendor's is their ledger.
       if (result.group.name) toast.show(fill(t.misc.joinedToast, { name: result.group.name }));
       // A good moment to offer notifications, if the phone is not yet set up.
       requestJoinPushPrompt(result.group.name);
@@ -327,24 +322,39 @@ export default function JoinScreen() {
     );
   }
 
+  const isCompany = preview.group.type === 'company';
   const features: { icon: ComponentProps<typeof Ionicons>['name']; title: string; body: string }[] =
-    [
-      { icon: 'flash', title: t.misc.joinFeatureQuickTitle, body: t.misc.joinFeatureQuickBody },
-      {
-        icon: 'shield-outline',
-        title: t.misc.joinFeatureAccountTitle,
-        body: t.misc.joinFeatureAccountBody,
-      },
-      {
-        icon: 'people',
-        title: t.misc.joinFeatureTogetherTitle,
-        body: t.misc.joinFeatureTogetherBody,
-      },
-    ];
+    isCompany
+      ? [
+          {
+            icon: 'add-circle',
+            title: t.misc.joinCompanyAddTitle,
+            body: t.misc.joinCompanyAddBody,
+          },
+          {
+            icon: 'lock-closed',
+            title: t.misc.joinCompanyPrivateTitle,
+            body: t.misc.joinCompanyPrivateBody,
+          },
+          { icon: 'people', title: t.misc.joinCompanyTeamTitle, body: t.misc.joinCompanyTeamBody },
+        ]
+      : [
+          { icon: 'flash', title: t.misc.joinFeatureQuickTitle, body: t.misc.joinFeatureQuickBody },
+          {
+            icon: 'shield-outline',
+            title: t.misc.joinFeatureAccountTitle,
+            body: t.misc.joinFeatureAccountBody,
+          },
+          {
+            icon: 'people',
+            title: t.misc.joinFeatureTogetherTitle,
+            body: t.misc.joinFeatureTogetherBody,
+          },
+        ];
 
   // The foot scene is backdrop, not content: on a short screen it would sit
   // under the button, so it is left out rather than shrunk to a sliver.
-  const showScene = windowHeight >= 700;
+  const showScene = windowHeight >= 700 && !isCompany;
   // Roughly square art: about 70% of the width, capped, and smaller on short
   // screens so the Join button stays in view without scrolling.
   const heroSize = Math.min(
@@ -384,7 +394,7 @@ export default function JoinScreen() {
         <BackRow onPress={goBack} label={t.common.back} />
         <View style={{ alignItems: 'center' }}>
           <Image
-            source={HERO}
+            source={isCompany ? COMPANY_HERO : HERO}
             accessible={false}
             resizeMode="contain"
             style={{ width: heroSize, height: heroSize * (1000 / 1010) }}
@@ -404,7 +414,9 @@ export default function JoinScreen() {
               {preview.group.name}
             </Text>
             <Text variant="caption" tone="muted" align="center">
-              {plural(locale, preview.memberCount, t.misc.peopleSplitting)}
+              {isCompany
+                ? t.misc.joinCompanyLine
+                : plural(locale, preview.memberCount, t.misc.peopleSplitting)}
             </Text>
             <Badge label={t.misc.joinFreeBadge} tone="positive" />
             <Row style={{ alignItems: 'flex-start', marginTop: theme.spacing.sm }}>
@@ -518,7 +530,9 @@ export default function JoinScreen() {
                         preview.claimable.find((candidate) => candidate.memberId === claimId)
                           ?.name ?? t.misc.unnamed,
                     })
-                  : t.misc.joinGroup}
+                  : isCompany
+                    ? t.misc.joinCompany
+                    : t.misc.joinGroup}
               </Text>
               {joining ? (
                 <ActivityIndicator color={theme.color.onBrand} />
@@ -577,6 +591,7 @@ export default function JoinScreen() {
 }
 
 const HERO = require('../../assets/images/join-hero.webp') as number;
+const COMPANY_HERO = require('../../assets/images/company/hero-building.webp') as number;
 const SCENE = require('../../assets/images/join-scene.webp') as number;
 
 /** The round back button, on the page background above whatever state follows. */

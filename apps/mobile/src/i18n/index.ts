@@ -6742,6 +6742,14 @@ export interface UiStrings {
     unnamed: string;
     joinAndClaim: string;
     joinGroup: string;
+    joinCompanyLine: string;
+    joinCompany: string;
+    joinCompanyAddTitle: string;
+    joinCompanyAddBody: string;
+    joinCompanyPrivateTitle: string;
+    joinCompanyPrivateBody: string;
+    joinCompanyTeamTitle: string;
+    joinCompanyTeamBody: string;
     /** Invite screen, signed out: the two ways in. */
     joinSignUp: string;
     joinLogIn: string;
@@ -15327,6 +15335,14 @@ const en: UiStrings = {
     unnamed: 'Unnamed',
     joinAndClaim: 'Join and claim my history',
     joinGroup: 'Join this group',
+    joinCompanyLine: "Your team's company on Waves",
+    joinCompany: 'Join this company',
+    joinCompanyAddTitle: 'Add entries',
+    joinCompanyAddBody: 'Expenses, leave and work',
+    joinCompanyPrivateTitle: 'Private',
+    joinCompanyPrivateBody: 'Only you and the admin see yours',
+    joinCompanyTeamTitle: 'One team',
+    joinCompanyTeamBody: 'Everyone on the same page',
     joinSignUp: 'Sign up to join',
     joinLogIn: 'Log in',
     joinAccountWhy:
@@ -23891,6 +23907,14 @@ const ta: UiStrings = {
     unnamed: 'பெயரிடப்படாதவர்',
     joinAndClaim: 'சேர்ந்து என் வரலாற்றை உரிமை கொள்',
     joinGroup: 'இந்தக் குழுவில் சேர்',
+    joinCompanyLine: 'Waves-ல் உங்கள் குழுவின் நிறுவனம்',
+    joinCompany: 'இந்த நிறுவனத்தில் சேரவும்',
+    joinCompanyAddTitle: 'பதிவுகளைச் சேர்க்கவும்',
+    joinCompanyAddBody: 'செலவு, விடுப்பு, வேலை',
+    joinCompanyPrivateTitle: 'தனிப்பட்டது',
+    joinCompanyPrivateBody: 'உங்களுக்கும் நிர்வாகிக்கும் மட்டுமே தெரியும்',
+    joinCompanyTeamTitle: 'ஒரே குழு',
+    joinCompanyTeamBody: 'எல்லோரும் ஒரே பக்கத்தில்',
     joinSignUp: 'பதிவு செய்து சேர்',
     joinLogIn: 'உள்நுழை',
     joinAccountWhy:
@@ -32399,6 +32423,14 @@ const hi: UiStrings = {
     unnamed: 'बिना नाम',
     joinAndClaim: 'जुड़ें और अपना इतिहास लें',
     joinGroup: 'इस समूह में जुड़ें',
+    joinCompanyLine: 'Waves पर आपकी टीम की कंपनी',
+    joinCompany: 'इस कंपनी से जुड़ें',
+    joinCompanyAddTitle: 'एंट्री जोड़ें',
+    joinCompanyAddBody: 'खर्च, छुट्टी और काम',
+    joinCompanyPrivateTitle: 'निजी',
+    joinCompanyPrivateBody: 'सिर्फ़ आप और एडमिन देखते हैं',
+    joinCompanyTeamTitle: 'एक टीम',
+    joinCompanyTeamBody: 'सब एक ही पेज पर',
     joinSignUp: 'जुड़ने के लिए साइन अप करें',
     joinLogIn: 'लॉग इन करें',
     joinAccountWhy: '{group} से जुड़ने के लिए मुफ़्त खाता बनाएँ, ताकि आपके खर्चे हर डिवाइस पर आपके ही रहें।',
@@ -41285,6 +41317,14 @@ const ar: UiStrings = {
     unnamed: 'بلا اسم',
     joinAndClaim: 'انضم وطالب بسجلي',
     joinGroup: 'انضم إلى هذه المجموعة',
+    joinCompanyLine: 'شركة فريقك على Waves',
+    joinCompany: 'انضم إلى هذه الشركة',
+    joinCompanyAddTitle: 'أضف إدخالات',
+    joinCompanyAddBody: 'مصروفات وإجازات وعمل',
+    joinCompanyPrivateTitle: 'خاص',
+    joinCompanyPrivateBody: 'أنت والمسؤول فقط من يرى إدخالاتك',
+    joinCompanyTeamTitle: 'فريق واحد',
+    joinCompanyTeamBody: 'الجميع على نفس الصفحة',
     joinSignUp: 'سجّل للانضمام',
     joinLogIn: 'تسجيل الدخول',
     joinAccountWhy: 'أنشئ حسابًا مجانيًا للانضمام إلى {group} لتبقى مصاريفك لك على كل جهاز.',
