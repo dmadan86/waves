@@ -43,4 +43,14 @@ describe('joined_via', () => {
     );
     expect(r.rows[0].joined_via).toBeNull();
   });
+
+  it('runs after the invite-needs-an-account check, which reads the value it would clear', async () => {
+    const r = await db.query(
+      "SELECT tgname FROM pg_trigger WHERE tgrelid='group_members'::regclass AND tgname IN ('group_members_join_needs_account','zz_group_members_guard_joined_via') ORDER BY tgname",
+    );
+    expect(r.rows.map((x) => x.tgname)).toEqual([
+      'group_members_join_needs_account',
+      'zz_group_members_guard_joined_via',
+    ]);
+  });
 });

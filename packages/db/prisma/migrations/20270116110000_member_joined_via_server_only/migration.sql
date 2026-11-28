@@ -14,6 +14,6 @@ BEGIN
   RETURN NEW;
 END $$;
 REVOKE ALL ON FUNCTION public.waves_guard_joined_via() FROM PUBLIC, anon, authenticated;
-DROP TRIGGER IF EXISTS group_members_guard_joined_via ON public.group_members;
-CREATE TRIGGER group_members_guard_joined_via BEFORE INSERT OR UPDATE ON public.group_members
+DROP TRIGGER IF EXISTS zz_group_members_guard_joined_via ON public.group_members;
+CREATE TRIGGER zz_group_members_guard_joined_via BEFORE INSERT OR UPDATE ON public.group_members
   FOR EACH ROW EXECUTE FUNCTION public.waves_guard_joined_via();
