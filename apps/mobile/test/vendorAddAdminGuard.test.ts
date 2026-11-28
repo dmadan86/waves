@@ -9,5 +9,7 @@ describe('company-vendor-add', () => {
       'utf8',
     );
     expect(src).toMatch(/const valid = canManage &&/);
+    // and tells a non-admin why Save is off
+    expect(src).toMatch(/!canManage \? \(\s*<Text[\s\S]{0,160}t\.household\.adminOnly/);
   });
 });

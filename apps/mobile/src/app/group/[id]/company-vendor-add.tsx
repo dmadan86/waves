@@ -292,6 +292,11 @@ export default function AddVendorScreen() {
         </ScenicBody>
       </ScrollView>
       <View style={{ paddingHorizontal: theme.spacing.lg, paddingBottom: theme.spacing.sm }}>
+        {!canManage ? (
+          <Text variant="caption" tone="muted" style={{ marginBottom: theme.spacing.xs }}>
+            {t.household.adminOnly}
+          </Text>
+        ) : null}
         <SaveButton
           label={s.saveVendor}
           disabled={!valid}
