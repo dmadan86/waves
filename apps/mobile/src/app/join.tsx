@@ -251,7 +251,9 @@ export default function JoinScreen() {
       <Screen>
         <BackRow onPress={goBack} label={t.common.back} />
         <EmptyState
-          title={failure === 'network' ? t.misc.linkNetworkTitle : t.misc.linkNoLongerWorks}
+          title={
+            failure === 'invalid' || !token ? t.misc.linkNoLongerWorks : t.misc.linkNetworkTitle
+          }
           body={
             failure === 'network'
               ? t.misc.linkNetworkBody
