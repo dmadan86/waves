@@ -34,3 +34,6 @@ BEGIN
  UPDATE public.group_members SET left_at=now(),removed_at=now(),removed_by=public.waves_current_profile_id(),employment_ended_on=v_day,employment_note=v_note,updated_at=now() WHERE id=t.id;
 EXCEPTION WHEN unique_violation THEN RAISE EXCEPTION 'EMPLOYEE_ID_TAKEN' USING ERRCODE='check_violation';
 END $function$;
+
+REVOKE EXECUTE ON FUNCTION public.waves_company_employment_set(uuid, uuid, boolean, date, text, boolean, text) FROM anon, PUBLIC;
+GRANT EXECUTE ON FUNCTION public.waves_company_employment_set(uuid, uuid, boolean, date, text, boolean, text) TO authenticated, service_role;
