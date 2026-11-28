@@ -51,3 +51,8 @@ BEGIN
   END IF;
   RETURN public.waves_new_group_join_token(p_group_id, false);
 END $$;
+
+REVOKE EXECUTE ON FUNCTION public.waves_new_group_join_token(uuid, boolean) FROM anon, PUBLIC, authenticated;
+GRANT EXECUTE ON FUNCTION public.waves_new_group_join_token(uuid, boolean) TO service_role;
+REVOKE EXECUTE ON FUNCTION public.waves_ensure_group_join_token(uuid) FROM anon, PUBLIC;
+GRANT EXECUTE ON FUNCTION public.waves_ensure_group_join_token(uuid) TO authenticated, service_role;
