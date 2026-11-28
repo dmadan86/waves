@@ -130,6 +130,7 @@ export default async function TermsPage({ params }: { params: Promise<{ locale: 
   return (
     <LegalPage
       locale={locale}
+      path="/terms"
       t={t.legal}
       title={t.legal.termsTitle}
       updated={UPDATED}

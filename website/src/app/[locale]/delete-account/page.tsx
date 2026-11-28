@@ -104,6 +104,7 @@ export default async function DeleteAccountPage({
   return (
     <LegalPage
       locale={locale}
+      path="/delete-account"
       t={t.legal}
       title={t.legal.deleteTitle}
       updated={UPDATED}

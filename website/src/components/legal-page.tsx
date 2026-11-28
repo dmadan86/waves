@@ -3,6 +3,7 @@ import Link from 'next/link';
 import type { Locale } from '@/i18n/config';
 import type { Dictionary } from '@/i18n/dictionaries';
 import { site } from '@/lib/site';
+import { PageJsonLd } from './page-jsonld';
 import { ArrowRight } from './icons';
 import { Wordmark } from './logo';
 import { Container } from './ui';
@@ -24,6 +25,7 @@ export function LegalPage({
   sections,
   t,
   note,
+  path,
 }: {
   locale: Locale;
   title: string;
@@ -37,9 +39,12 @@ export function LegalPage({
    * a policy — and this shell is now used for both.
    */
   note?: string;
+  /** Locale-less path (`/privacy`), for the breadcrumb. */
+  path?: string;
 }) {
   return (
     <>
+      {path ? <PageJsonLd locale={locale} path={path} name={title} /> : null}
       <header className="border-b border-line">
         <Container className="flex h-16 items-center justify-between">
           <Link href={`/${locale}`} aria-label={site.name}>

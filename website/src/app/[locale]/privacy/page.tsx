@@ -136,6 +136,7 @@ export default async function PrivacyPage({ params }: { params: Promise<{ locale
   return (
     <LegalPage
       locale={locale}
+      path="/privacy"
       t={t.legal}
       title={t.legal.privacyTitle}
       updated={UPDATED}

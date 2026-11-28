@@ -1,6 +1,7 @@
 import type { Metadata } from 'next';
 import { notFound } from 'next/navigation';
 
+import { PageJsonLd } from '@/components/page-jsonld';
 import { DownloadBanner } from '@/components/download-banner';
 import { Check } from '@/components/icons';
 import { SiteFooter } from '@/components/site-footer';
@@ -53,6 +54,12 @@ export default async function HomeMoneyPage({ params }: { params: Promise<{ loca
 
   return (
     <>
+      <PageJsonLd
+        locale={locale}
+        path="/family"
+        name={t.homePage.metaTitle}
+        description={t.homePage.metaDescription}
+      />
       <SiteHeader locale={locale} nav={t.nav} appUrl={site.appUrl} anchorBase={`/${locale}`} />
 
       <main id="main" tabIndex={-1}>
