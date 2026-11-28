@@ -1,5 +1,7 @@
 -- A 'payment' above what the company owes the vendor (confirmed bills minus confirmed payments and advances) was accepted.
 -- Paying ahead is what the 'advance' kind is for, so a payment may not exceed the balance owed; checked under a vendor row lock.
+-- Voiding a bill afterwards is harmless: the balance is derived (bills minus payments and advances), so a payment that then
+-- exceeds what is owed simply shows as the vendor holding an advance; no data is rewritten.
 CREATE OR REPLACE FUNCTION public.waves_company_vendor_entry_create(p_group_id uuid, p_entry_id uuid, p_vendor_id uuid, p_kind text, p_data jsonb)
  RETURNS uuid
  LANGUAGE plpgsql
