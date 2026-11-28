@@ -255,8 +255,8 @@ it('company preview reveals neither roster count nor claimable placeholders', as
   expect(response.status).toBe(200);
   const body = await response.json();
   expect(body.group.type).toBe('company');
-  expect(body).not.toHaveProperty('memberCount');
-  expect(body).not.toHaveProperty('claimable');
+  expect(body.memberCount).toBe(0);
+  expect(body.claimable).toEqual([]);
   expect(JSON.stringify(body)).not.toContain('Private colleague');
   expect(rpc).not.toHaveBeenCalled();
 });

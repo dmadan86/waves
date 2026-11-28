@@ -120,7 +120,8 @@ export async function handleInviteAccept(
     }
 
     if (body.mode !== 'join' && group.type === 'company') {
-      return json({ group });
+      // Empty, not absent: shipped clients (web and apps) read claimable.length and crash on undefined.
+      return json({ group, memberCount: 0, claimable: [] });
     }
 
     const { data: members } = await service
