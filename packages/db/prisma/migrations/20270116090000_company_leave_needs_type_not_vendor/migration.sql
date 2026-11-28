@@ -26,7 +26,7 @@ BEGIN
  -- No type named: use the active type of the same kind so the balance still applies; refuse if the company has types but none fits.
  IF p_leave_type_id IS NULL THEN
   SELECT id INTO p_leave_type_id FROM public.company_leave_types WHERE group_id=p_group_id AND deleted_at IS NULL AND active AND kind=v_kind ORDER BY created_at,id LIMIT 1;
-  IF p_leave_type_id IS NULL AND EXISTS(SELECT 1 FROM public.company_leave_types WHERE group_id=p_group_id AND deleted_at IS NULL AND active) THEN RAISE EXCEPTION 'INVALID_DATA: leave type'; END IF;
+  IF p_leave_type_id IS NULL AND EXISTS(SELECT 1 FROM public.company_leave_types WHERE group_id=p_group_id AND deleted_at IS NULL) THEN RAISE EXCEPTION 'INVALID_DATA: leave type'; END IF;
  END IF;
  IF length(coalesce(v_reason,''))>200 THEN RAISE EXCEPTION 'INVALID_DATA: reason'; END IF;
  IF p_start IS NULL OR p_end IS NULL OR p_end<p_start OR p_end-p_start>59 OR p_start<current_date-60 OR p_end>current_date+365 THEN RAISE EXCEPTION 'INVALID_DATA: day'; END IF;
