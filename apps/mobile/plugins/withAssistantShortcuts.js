@@ -26,12 +26,14 @@ const SHORTCUTS = [
   {
     id: 'balances',
     route: 'friends',
+    icon: 'ic_shortcut_balances',
     short: 'waves_shortcut_balances_short',
     long: 'waves_shortcut_balances_long',
   },
   {
     id: 'settle_up',
     route: 'settle-up',
+    icon: 'ic_shortcut_settle',
     short: 'waves_shortcut_settle_short',
     long: 'waves_shortcut_settle_long',
   },
@@ -74,7 +76,7 @@ function shortcutsXml(pkg, appId = pkg) {
     (s) => `  <shortcut
     android:shortcutId="waves_${s.id}"
     android:enabled="true"
-    android:icon="@drawable/ic_shortcut_add"
+    android:icon="@drawable/${s.icon}"
     android:shortcutShortLabel="@string/${s.short}"
     android:shortcutLongLabel="@string/${s.long}">
     <intent

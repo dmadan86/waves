@@ -295,6 +295,15 @@ describe('routeForNotification', () => {
     }
   });
 
+  it('routes the declined-claim push to the join explainer, and nothing else under /join', async () => {
+    const push = await load();
+    expect(push.routeForNotification(response({ url: '/join?declined=1' }))).toBe(
+      '/join?declined=1',
+    );
+    expect(push.routeForNotification(response({ url: '/join?declined=1&token=X' }))).toBeNull();
+    expect(push.routeForNotification(response({ url: '/join' }))).toBeNull();
+  });
+
   it('rejects forged destinations: join, redeem, absolute urls, odd paths', async () => {
     const push = await load();
     for (const url of [

@@ -6775,6 +6775,8 @@ export interface UiStrings {
     linkExpired: string;
     linkExpiredBody: string;
     linkMissingCode: string;
+    claimDeclinedTitle: string;
+    claimDeclinedBody: string;
     linkNoLongerWorks: string;
     linkNoLongerWorksBody: string;
     linkNetworkTitle: string;
@@ -15557,6 +15559,9 @@ const en: UiStrings = {
     linkExpiredBody:
       'Ask whoever sent it for a fresh one — links expire so they cannot be passed around forever.',
     linkMissingCode: 'This link is missing its invite code',
+    claimDeclinedTitle: 'This place was not confirmed',
+    claimDeclinedBody:
+      'The group did not confirm that place. Ask them to send the invite link again, then open it to join as yourself.',
     linkNoLongerWorks: 'This link no longer works',
     linkNoLongerWorksBody:
       'It may have expired, been switched off or already been used. Ask whoever sent it for a new one.',
@@ -24320,6 +24325,9 @@ const ta: UiStrings = {
     linkExpiredBody:
       'அனுப்பியவரிடம் புதிய ஒன்றைக் கேளுங்கள் — இணைப்புகள் காலாவதியாவதால்தான் அவை என்றென்றும் கைமாறுவதில்லை.',
     linkMissingCode: 'இந்த இணைப்பில் அழைப்புக் குறியீடு இல்லை',
+    claimDeclinedTitle: 'அந்த இடம் உறுதிசெய்யப்படவில்லை',
+    claimDeclinedBody:
+      'குழு அந்த இடத்தை உறுதிசெய்யவில்லை. அழைப்பு இணைப்பை மீண்டும் அனுப்பச் சொல்லுங்கள்; அதைத் திறந்து நீங்களாகவே சேருங்கள்.',
     linkNoLongerWorks: 'இந்த இணைப்பு இனி வேலை செய்யாது',
     linkNoLongerWorksBody:
       'இது காலாவதியாகியிருக்கலாம், நிறுத்தப்பட்டிருக்கலாம் அல்லது ஏற்கனவே பயன்படுத்தப்பட்டிருக்கலாம். அனுப்பியவரிடம் புதியது கேளுங்கள்.',
@@ -33023,6 +33031,9 @@ const hi: UiStrings = {
     linkExpired: 'यह लिंक खत्म हो चुका है',
     linkExpiredBody: 'जिसने भेजा था उससे नया माँग लें — लिंक इसीलिए खत्म होते हैं ताकि वे हमेशा घूमते न रहें।',
     linkMissingCode: 'इस लिंक में निमंत्रण कोड नहीं है',
+    claimDeclinedTitle: 'वह जगह पुष्ट नहीं हुई',
+    claimDeclinedBody:
+      'समूह ने उस जगह की पुष्टि नहीं की। उनसे निमंत्रण लिंक दोबारा भेजने को कहें, फिर उसे खोलकर अपने रूप में जुड़ें।',
     linkNoLongerWorks: 'यह लिंक अब काम नहीं करता',
     linkNoLongerWorksBody:
       'यह खत्म हो गया हो, बंद कर दिया गया हो या पहले ही इस्तेमाल हो चुका हो सकता है। जिसने भेजा था उससे नया माँग लें।',
@@ -42112,6 +42123,9 @@ const ar: UiStrings = {
     linkExpired: 'انتهت صلاحية هذا الرابط',
     linkExpiredBody: 'اطلب رابطًا جديدًا ممن أرسله — الروابط تنتهي كي لا تتداول إلى الأبد.',
     linkMissingCode: 'هذا الرابط ينقصه رمز الدعوة',
+    claimDeclinedTitle: 'لم يتم تأكيد هذا المكان',
+    claimDeclinedBody:
+      'لم تؤكد المجموعة هذا المكان. اطلب منهم إرسال رابط الدعوة مرة أخرى ثم افتحه للانضمام بنفسك.',
     linkNoLongerWorks: 'لم يعد هذا الرابط يعمل',
     linkNoLongerWorksBody:
       'ربما انتهت صلاحيته أو تم إيقافه أو استُخدم من قبل. اطلب رابطًا جديدًا ممن أرسله.',

@@ -354,4 +354,6 @@ const NOTIFICATION_PATHS = [
   // (group_invite_accepted) or a link answered (member_link_declined).
   new RegExp(`^/group/${ID}/members$`),
   new RegExp(`^/group/${ID}/member/${ID}(\\?link=1)?$`),
+  // "Not confirmed" (ghost_claim_declined): the join screen explaining how to join as yourself. Never a token.
+  /^\/join\?declined=1$/,
 ];
