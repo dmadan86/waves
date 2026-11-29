@@ -37,6 +37,14 @@ describe("Firebase's phone check returning from reCAPTCHA", () => {
 });
 
 describe('an invite arriving as an App Link', () => {
+  it('carries the token from a custom-scheme link (iOS, waves:// and exp+waves://)', () => {
+    expect(go('waves://join#abc123')).toBe('/join?token=abc123');
+    expect(go('waves://join/abc123')).toBe('/join?token=abc123');
+    expect(go('waves:///join#abc123')).toBe('/join?token=abc123');
+    expect(go('exp+waves://join#abc123')).toBe('/join?token=abc123');
+    expect(go('waves://evil/join#abc123')).not.toBe('/join?token=abc123');
+  });
+
   it('carries the fragment token through to the join screen', () => {
     expect(go('https://app.wavs.co.in/join#abc123')).toBe('/join?token=abc123');
   });

@@ -48,3 +48,12 @@ describe('company buttons', () => {
     }
   });
 });
+
+describe('new company screen', () => {
+  it('has a full-width Create company button, not a left half-width one', async () => {
+    const { readFileSync } = await import('node:fs');
+    const { join } = await import('node:path');
+    const src = readFileSync(join(__dirname, '..', 'src', 'app', 'new-company.tsx'), 'utf8');
+    expect(src).toMatch(/label=\{t\.company\.createCompany\}\s+fullWidth/);
+  });
+});
