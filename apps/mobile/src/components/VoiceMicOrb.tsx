@@ -21,6 +21,7 @@ import Animated, {
 import Svg, { Circle } from 'react-native-svg';
 
 import { useTheme } from '@waves/ui';
+import { useReducedMotion } from '@/lib/reducedMotion';
 
 /** One turn of the lit arc. */
 const TURN_MS = 1100;
@@ -47,8 +48,9 @@ export function VoiceMicOrb({
   const circumference = 2 * Math.PI * radius;
 
   const turn = useSharedValue(0);
+  const reduce = useReducedMotion();
   useEffect(() => {
-    if (!working) {
+    if (!working || reduce) {
       cancelAnimation(turn);
       turn.value = 0;
       return;
@@ -59,7 +61,7 @@ export function VoiceMicOrb({
       false,
     );
     return () => cancelAnimation(turn);
-  }, [working, turn]);
+  }, [working, turn, reduce]);
   const spin = useAnimatedStyle(() => ({ transform: [{ rotate: `${turn.value}deg` }] }));
 
   const centred = { position: 'absolute', alignItems: 'center', justifyContent: 'center' } as const;

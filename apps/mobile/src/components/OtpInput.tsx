@@ -23,6 +23,7 @@ import Animated, {
 } from 'react-native-reanimated';
 
 import { Text, useTheme } from '@waves/ui';
+import { useReducedMotion } from '@/lib/reducedMotion';
 
 /** Both the phone and email codes are six digits. */
 export const OTP_LEN = 6;
@@ -46,10 +47,15 @@ export function OtpInput({
 
   // The caret blinks on its own.
   const blink = useSharedValue(1);
+  const reduce = useReducedMotion();
   useEffect(() => {
+    if (reduce) {
+      blink.value = 1;
+      return;
+    }
     blink.value = withRepeat(withTiming(0, { duration: 550, easing: Easing.ease }), -1, true);
     return () => cancelAnimation(blink);
-  }, [blink]);
+  }, [blink, reduce]);
   const caretStyle = useAnimatedStyle(() => ({ opacity: blink.value }));
 
   // `focus()` on a field the native side already believes is focused does

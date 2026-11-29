@@ -19,6 +19,7 @@ import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { useTheme } from '@waves/ui';
 
 import { useFlagEnabled } from '@/lib/flags';
+import { useReducedMotion } from '@/lib/reducedMotion';
 import { useTransferProgress } from '@/lib/transferProgress';
 
 const BAR_HEIGHT = 3;
@@ -36,11 +37,17 @@ export function TransferProgressBar(): React.JSX.Element | null {
   // Whether the bar was in an active run, so its end can be animated (fill to
   // full, then fade) rather than snapping away the instant work finishes.
   const wasActive = useRef(false);
+  const reduce = useReducedMotion();
 
   useEffect(() => {
     if (!enabled) return;
     if (active) {
       wasActive.current = true;
+      if (reduce) {
+        opacity.setValue(1);
+        progress.setValue(Math.max(fraction, 0.08));
+        return;
+      }
       Animated.parallel([
         Animated.timing(opacity, { toValue: 1, duration: 150, useNativeDriver: true }),
         Animated.timing(progress, {
@@ -53,6 +60,11 @@ export function TransferProgressBar(): React.JSX.Element | null {
       ]).start();
     } else if (wasActive.current) {
       wasActive.current = false;
+      if (reduce) {
+        opacity.setValue(0);
+        progress.setValue(0);
+        return;
+      }
       Animated.sequence([
         Animated.timing(progress, { toValue: 1, duration: 150, useNativeDriver: true }),
         Animated.timing(opacity, { toValue: 0, duration: 250, useNativeDriver: true }),
@@ -60,7 +72,7 @@ export function TransferProgressBar(): React.JSX.Element | null {
         if (finished) progress.setValue(0);
       });
     }
-  }, [enabled, active, fraction, progress, opacity]);
+  }, [enabled, active, fraction, progress, opacity, reduce]);
 
   if (!enabled) return null;
 
