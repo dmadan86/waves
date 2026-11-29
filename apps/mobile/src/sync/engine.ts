@@ -504,6 +504,9 @@ export class SyncEngine {
       if ((groups?.[envelope.groupId] as { suspended_at?: unknown } | undefined)?.suspended_at)
         return;
     }
+    // Before hydration the in-memory queue is empty, so writing it would replace
+    // what an earlier launch left on disk (a kill mid-push, offline work).
+    if (!this.state.hydrated) await this.hydrate();
     const queue = enqueueMutation(this.state.queue, envelope);
     this.set({ queue });
     await this.writeQueue(queue);
