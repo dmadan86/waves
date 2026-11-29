@@ -97,7 +97,7 @@ import { isQueuedOffline, saveToastText } from '@/lib/saveToast';
 import { useSync } from '@/sync';
 import { useToast } from '@/lib/toast';
 import { displayName, GroupType } from '@/data/types';
-import { deviceCountry, fill, useStrings } from '@/i18n';
+import { deviceCountry, fill, useStrings, withDialCode } from '@/i18n';
 
 /**
  * A rate pinned before the group exists, with the currency it was quoted
@@ -793,7 +793,7 @@ function NewGroupScreen() {
       if (caught instanceof AdGateCancelledError) return;
       setError(
         isPhoneCountryError(caught)
-          ? t.people.phoneNeedsCountryCode
+          ? withDialCode(t.people.phoneNeedsCountryCode)
           : friendlyError(caught, t.couldNotSave, 'newGroup.create'),
       );
     }

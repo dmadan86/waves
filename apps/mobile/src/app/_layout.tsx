@@ -63,6 +63,7 @@ import { TransferProgressBar } from '@/components/TransferProgressBar';
 import { CampaignPopup } from '@/components/CampaignPopup';
 import { LockPrompt } from '@/components/LockPrompt';
 import { NotificationPrompt } from '@/components/NotificationPrompt';
+import { SeedRegion } from '@/components/SeedRegion';
 import { PhoneLinkPrompt } from '@/components/PhoneLinkPrompt';
 import { TourOverlay } from '@/components/TourOverlay';
 import { ErrorBoundary } from '@/components/ErrorBoundary';
@@ -383,6 +384,7 @@ function RootLayout() {
                                         signed-in person whose permission is
                                         still undetermined. */}
                                               <NotificationPrompt />
+                                              <SeedRegion />
                                               {/* The one-time ask to turn the app lock on. */}
                                               <LockPrompt />
                                               {/* The ask to add a phone number, so

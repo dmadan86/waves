@@ -174,3 +174,10 @@ export function useFirstRunSeen(ownerId: string | null): boolean | null {
     () => (ownerId ? (answers.get(ownerId) ?? null) : null),
   );
 }
+
+/** A round dinner for the sample sentence, sized to the currency so no market reads a foreign amount. */
+export function sampleDinnerAmount(currency: string): number {
+  const big: Record<string, number> = { INR: 1200, JPY: 5000, KRW: 50000, IDR: 150000, PKR: 4000 };
+  const mid: Record<string, number> = { AED: 150, SAR: 150, MXN: 600, ZAR: 500 };
+  return big[currency] ?? mid[currency] ?? 48;
+}

@@ -39,7 +39,7 @@ import {
 } from '@waves/core';
 
 import { isDemoGroupId, isDemoId } from '@/demo/ids';
-import { activeStrings } from '@/i18n';
+import { activeStrings, withDialCode } from '@/i18n';
 import type { DeviceIdentity } from '@/lib/device';
 import { normaliseContactPhone } from '@/lib/phone';
 import { attachPhoneCode, sendPhoneCode } from '@/lib/phoneAuth';
@@ -579,7 +579,7 @@ export async function addGhostMember(
   try {
     phone = normaliseContactPhone(contact.phone, accountCountry);
   } catch {
-    throw new Error(activeStrings().people.phoneNeedsCountryCode);
+    throw new Error(withDialCode(activeStrings().people.phoneNeedsCountryCode));
   }
   const { data, error } = await backend.rpc('waves_add_ghost_member', {
     p_group_id: groupId,
@@ -595,7 +595,7 @@ export async function addGhostMember(
     const code = /^([A-Z_]+):/.exec(error.message)?.[1];
     throw new Error(
       code === 'PHONE_NEEDS_COUNTRY_CODE'
-        ? activeStrings().people.phoneNeedsCountryCode
+        ? withDialCode(activeStrings().people.phoneNeedsCountryCode)
         : code === 'NOTHING_TO_ADD'
           ? 'Give a name, an email or a number'
           : error.message,

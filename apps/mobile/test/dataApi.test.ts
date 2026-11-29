@@ -89,7 +89,7 @@ vi.mock('@/lib/backend', () => {
 });
 
 const api = await import('@/data/api');
-const { STRINGS_BY_LANGUAGE } = await import('@/i18n');
+const { STRINGS_BY_LANGUAGE, withDialCode } = await import('@/i18n');
 const { StaleFxRateError } = await import('@/lib/fxStale');
 const en = STRINGS_BY_LANGUAGE.en;
 
@@ -914,14 +914,16 @@ describe('addGhostMember', () => {
 
   it('refuses a bare local number with no region, in words, before calling the server', async () => {
     await expect(api.addGhostMember('g1', 'Ravi', { phone: '9876543210' })).rejects.toThrow(
-      en.people.phoneNeedsCountryCode,
+      withDialCode(en.people.phoneNeedsCountryCode),
     );
     expect(h.rpc).not.toHaveBeenCalled();
   });
 
   it('turns the server’s coded refusals into sentences', async () => {
     h.rpc.mockResolvedValueOnce(fail('PHONE_NEEDS_COUNTRY_CODE: bare number'));
-    await expect(api.addGhostMember('g1', 'Ravi')).rejects.toThrow(en.people.phoneNeedsCountryCode);
+    await expect(api.addGhostMember('g1', 'Ravi')).rejects.toThrow(
+      withDialCode(en.people.phoneNeedsCountryCode),
+    );
 
     h.rpc.mockResolvedValueOnce(fail('NOTHING_TO_ADD: empty'));
     await expect(api.addGhostMember('g1', '')).rejects.toThrow('Give a name, an email or a number');

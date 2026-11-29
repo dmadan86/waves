@@ -20,7 +20,7 @@ import {
 } from '@waves/core';
 import { Card, iconSize, Row, Sheet, Text, useTheme } from '@waves/ui';
 
-import { fill, plural, useStrings } from '@/i18n';
+import { fill, plural, useStrings, withDialCode } from '@/i18n';
 
 import { useDialog } from '@/lib/dialog';
 import { router } from '@/lib/navigation';
@@ -250,7 +250,7 @@ export function SyncBanner({ groupId }: { groupId?: string }) {
     const detail = !isRefused
       ? t.sync.stuckShort
       : isPhoneCountryError(stopped)
-        ? t.people.phoneNeedsCountryCode
+        ? withDialCode(t.people.phoneNeedsCountryCode)
         : t.sync.refusal[reason];
     const letGo = async () => {
       // ✕ reads as "dismiss", but it drops data only this phone has, so ask once.

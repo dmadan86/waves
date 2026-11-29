@@ -109,7 +109,7 @@ import {
 import { useKnownContacts } from '@/data/knownContacts';
 import { GroupNotFound } from '@/components/GroupNotFound';
 import { GroupSkeleton } from '@/components/Skeletons';
-import { fill, plural, useStrings } from '@/i18n';
+import { fill, plural, useStrings, withDialCode } from '@/i18n';
 import { useViewerId } from '@/lib/auth';
 import { useGuestGuard } from '@/lib/guestGuard';
 import { useFlagEnabled } from '@/lib/flags';
@@ -252,7 +252,7 @@ function GroupSettingsScreen() {
       (person) => addGhost.mutateAsync(person),
       (caught) =>
         isPhoneCountryError(caught)
-          ? t.people.phoneNeedsCountryCode
+          ? withDialCode(t.people.phoneNeedsCountryCode)
           : friendlyError(caught, t.misc.tryAgainMoment, 'groupSettings.addPicked'),
     );
     setAddingContacts(false);

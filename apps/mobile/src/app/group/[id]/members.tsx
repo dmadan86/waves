@@ -55,7 +55,7 @@ import {
   isViewer,
   payableAt,
 } from '@/data/types';
-import { fill, plural, useStrings } from '@/i18n';
+import { fill, plural, useStrings, withDialCode } from '@/i18n';
 import { useAuth } from '@/lib/auth';
 import { requestContacts } from '@/lib/contactPickerBridge';
 import { foldPastPeople, searchPastPeople } from '@/lib/companyPastPeople';
@@ -236,7 +236,7 @@ function MembersScreen() {
         onError: (caught) =>
           setError(
             isPhoneCountryError(caught)
-              ? t.people.phoneNeedsCountryCode
+              ? withDialCode(t.people.phoneNeedsCountryCode)
               : friendlyError(caught, t.misc.couldNotAddGeneric, 'members.addGhost'),
           ),
       },
@@ -275,7 +275,7 @@ function MembersScreen() {
         // Sentry); keep only the first one's words for the UI, so the message
         // can say why rather than only which names did not make it.
         const message = isPhoneCountryError(caught)
-          ? t.people.phoneNeedsCountryCode
+          ? withDialCode(t.people.phoneNeedsCountryCode)
           : friendlyError(caught, t.misc.tryAgainMoment, 'members.addPicked');
         if (!reason) reason = message;
       }
