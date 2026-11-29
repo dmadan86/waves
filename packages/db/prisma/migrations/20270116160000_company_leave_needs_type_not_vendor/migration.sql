@@ -43,3 +43,6 @@ BEGIN
  VALUES(p_id,p_group_id,p_member_id,p_start,p_end,coalesce(p_half,false),v_kind,v_reason,v_status,
   CASE WHEN v_status='pending' THEN NULL ELSE v_me END,v_me,p_leave_type_id);
 END $function$;
+
+REVOKE ALL ON FUNCTION public.waves_company_leave_set(uuid,uuid,uuid,date,date,boolean,text,text,uuid) FROM PUBLIC, anon, authenticated;
+GRANT EXECUTE ON FUNCTION public.waves_company_leave_set(uuid,uuid,uuid,date,date,boolean,text,text,uuid) TO authenticated, service_role;
