@@ -893,12 +893,12 @@
       {
         "id": "watchos",
         "label": "Apple Watch",
-        "status": "soon"
+        "status": "available"
       },
       {
         "id": "ios",
         "label": "iPhone widgets",
-        "status": "soon"
+        "status": "available"
       },
       {
         "id": "android",
@@ -947,7 +947,7 @@
         "body": "The widgets are shortcuts. They don't show balances, and they work with the app's own screens."
       }
     ],
-    "soonNote": "Apple Watch, Wear OS and iPhone widgets are on their way and not released yet. Android widgets are available now.",
+    "soonNote": "Wear OS is on its way and not released yet. Apple Watch and iPhone and Android widgets are available now.",
     "lead": "Quick actions, updates and expenses, right on your wrist."
   },
   "companies": {

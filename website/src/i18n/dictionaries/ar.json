@@ -889,12 +889,12 @@
       {
         "id": "watchos",
         "label": "Apple Watch",
-        "status": "soon"
+        "status": "available"
       },
       {
         "id": "ios",
         "label": "ويدجت iPhone",
-        "status": "soon"
+        "status": "available"
       },
       {
         "id": "android",
@@ -943,7 +943,7 @@
         "body": "الويدجت اختصارات. لا تعرض الأرصدة وتفتح شاشات التطبيق نفسه."
       }
     ],
-    "soonNote": "Apple Watch وWear OS وودجات iPhone قادمة ولم تصدر بعد. ودجات أندرويد متاحة الآن.",
+    "soonNote": "Wear OS قادم ولم يصدر بعد. Apple Watch وودجات iPhone وAndroid متاحة الآن.",
     "lead": "إجراءات سريعة وتحديثات ومصاريف، مباشرة على معصمك."
   },
   "companies": {

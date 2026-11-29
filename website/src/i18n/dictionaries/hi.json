@@ -885,12 +885,12 @@
       {
         "id": "watchos",
         "label": "Apple Watch",
-        "status": "soon"
+        "status": "available"
       },
       {
         "id": "ios",
         "label": "iPhone विजेट",
-        "status": "soon"
+        "status": "available"
       },
       {
         "id": "android",
@@ -939,7 +939,7 @@
         "body": "विजेट शॉर्टकट हैं। वे बैलेंस नहीं दिखाते और ऐप की अपनी स्क्रीन खोलते हैं।"
       }
     ],
-    "soonNote": "Apple Watch, Wear OS और iPhone विजेट आ रहे हैं, अभी जारी नहीं हुए। Android विजेट अभी उपलब्ध हैं।",
+    "soonNote": "Wear OS आ रहा है, अभी जारी नहीं हुआ। Apple Watch, iPhone और Android विजेट अभी उपलब्ध हैं।",
     "lead": "तेज़ काम, अपडेट और खर्च, सीधे आपकी कलाई पर।"
   },
   "companies": {
