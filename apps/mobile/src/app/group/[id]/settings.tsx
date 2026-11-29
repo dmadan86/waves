@@ -1193,12 +1193,12 @@ function GroupSettingsScreen() {
                       borderRadius: theme.radius.pill,
                       alignItems: 'center',
                       justifyContent: 'center',
-                      backgroundColor: '#2B2B3A',
+                      backgroundColor: theme.color.selectedFill,
                       borderWidth: 2,
                       borderColor: theme.color.surface,
                     }}
                   >
-                    <Ionicons name="camera" size={14} color="#FFFFFF" />
+                    <Ionicons name="camera" size={14} color={theme.color.onBrand} />
                   </View>
                 </Pressable>
                 <View style={{ flex: 1, gap: 2 }}>
@@ -1206,7 +1206,11 @@ function GroupSettingsScreen() {
                     <Text
                       variant="heading"
                       numberOfLines={1}
-                      style={{ fontSize: 22, fontWeight: '800', flexShrink: 1 }}
+                      style={{
+                        fontSize: theme.typography.title.fontSize,
+                        fontWeight: '800',
+                        flexShrink: 1,
+                      }}
                     >
                       {groupName}
                     </Text>
@@ -1281,8 +1285,12 @@ function GroupSettingsScreen() {
                   {divider}
                   <PlainListRow
                     leading={
-                      <RowTile tint={theme.scheme === 'dark' ? '#4CAF5038' : '#E4F5E6'}>
-                        <Ionicons name="calendar-outline" size={iconSize.lg} color="#2E9E4F" />
+                      <RowTile tint={theme.color.positiveSoft}>
+                        <Ionicons
+                          name="calendar-outline"
+                          size={iconSize.lg}
+                          color={theme.color.positive}
+                        />
                       </RowTile>
                     }
                     title={t.extras.datesRow}
@@ -1298,8 +1306,8 @@ function GroupSettingsScreen() {
               counts as much as a trip — and the same sheet of rates behind it. */}
               <PlainListRow
                 leading={
-                  <RowTile tint={theme.scheme === 'dark' ? '#F5A62338' : '#FDEFD6'}>
-                    <Ionicons name="cash-outline" size={iconSize.lg} color="#E8890C" />
+                  <RowTile tint={theme.color.warningSoft}>
+                    <Ionicons name="cash-outline" size={iconSize.lg} color={theme.color.warning} />
                   </RowTile>
                 }
                 title={t.fx.otherCurrencies}
@@ -1670,7 +1678,7 @@ function GroupSettingsScreen() {
                   // both assume a real membership and a real server row, neither
                   // of which this group has.
                   <ListRow
-                    leading={chip('flask-outline', '#E5384B')}
+                    leading={chip('flask-outline', theme.color.negative)}
                     title={t.demo.removeAction}
                     subtitle={t.demo.removeHint}
                     destructive
@@ -1680,7 +1688,7 @@ function GroupSettingsScreen() {
                   <>
                     {!isCompany ? (
                       <ListRow
-                        leading={chip('copy-outline', '#2F80ED')}
+                        leading={chip('copy-outline', theme.color.brand)}
                         title={t.clone.duplicateTitle}
                         subtitle={t.clone.duplicateHint}
                         onPress={() => router.push(`/new-group?from=${groupId}`)}
@@ -1688,7 +1696,10 @@ function GroupSettingsScreen() {
                       />
                     ) : null}
                     <ListRow
-                      leading={chip(isFavorite(groupId) ? 'star' : 'star-outline', '#F5A301')}
+                      leading={chip(
+                        isFavorite(groupId) ? 'star' : 'star-outline',
+                        theme.color.warning,
+                      )}
                       title={t.clone.favoriteTitle}
                       subtitle={t.clone.favoriteHint}
                       subtitleLines={2}
@@ -1704,7 +1715,7 @@ function GroupSettingsScreen() {
                     {/* Archive, leave and delete are rare and final, so they share
                       one row that opens a sheet instead of taking three. */}
                     <ListRow
-                      leading={chip('exit-outline', '#E5566D')}
+                      leading={chip('exit-outline', theme.color.negative)}
                       title={isAdmin ? t.group.exitActions : t.group.exitActionsMember}
                       subtitle={t.group.exitActionsHint}
                       onPress={() => setExitOpen(true)}
@@ -1989,7 +2000,7 @@ function GroupSettingsScreen() {
               returnKeyType="done"
               style={{
                 flex: 1,
-                fontSize: 17,
+                fontSize: theme.typography.heading.fontSize,
                 fontWeight: '600',
                 color: theme.color.text,
                 paddingVertical: theme.spacing.sm,

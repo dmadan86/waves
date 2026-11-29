@@ -91,7 +91,6 @@ const RULES: Record<string, { test: (text: string) => boolean; legacy: Record<st
       'app/group/[id]/members.tsx': PARTIAL,
       'app/join.tsx': EXCEPTION,
       'app/new-company.tsx': EXCEPTION,
-      'app/new-group.tsx': EXCEPTION,
       'app/personal/budgets.tsx': IN_FLIGHT,
       'app/personal/loans.tsx': EXCEPTION,
       'app/phone.tsx': EXCEPTION,
@@ -143,4 +142,23 @@ describe('no uppercase captions', () => {
       .map((p) => relative(SRC, p));
     expect(offenders).toEqual([]);
   });
+});
+
+/** Screens already moved onto theme tokens: no hex colours, raw corner radii or font sizes. */
+const TOKEN_CLEAN = [
+  'app/settings/import.tsx',
+  'app/settings/account.tsx',
+  'app/new-group.tsx',
+  'app/group/[id]/settings.tsx',
+];
+
+describe('token-clean screens', () => {
+  for (const path of TOKEN_CLEAN) {
+    it(`${path} uses theme colour, radius and typography tokens only`, () => {
+      const text = readFileSync(join(SRC, path), 'utf8');
+      expect(text.match(/['"]#[0-9a-fA-F]{3,8}['"]/g) ?? []).toEqual([]);
+      expect(text.match(/borderRadius:\s*\d+/g) ?? []).toEqual([]);
+      expect(text.match(/fontSize:\s*\d+/g) ?? []).toEqual([]);
+    });
+  }
 });
