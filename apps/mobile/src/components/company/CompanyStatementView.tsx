@@ -241,13 +241,23 @@ export function CompanyStatementView({
   }, [lastPay, view.entries, view.members, t]);
 
   // A chat reads oldest first; unpaid / rejected claims sit in it with a "waiting" mark.
-  const bubbles = [
-    ...statement.rows.map(({ entry, running }) => ({ entry, running })),
-    ...statement.pending.map((entry) => ({ entry, running: null as bigint | null })),
-  ].sort((a, b) =>
-    a.entry.occurredOn === b.entry.occurredOn
-      ? a.entry.createdAt.localeCompare(b.entry.createdAt)
-      : a.entry.occurredOn.localeCompare(b.entry.occurredOn),
+  // billDue scans every entry per call, so build the bubbles once per data change, not per render.
+  const bubbles = useMemo(
+    () =>
+      [
+        ...statement.rows.map(({ entry, running }) => ({ entry, running })),
+        ...statement.pending.map((entry) => ({ entry, running: null as bigint | null })),
+      ]
+        .sort((a, b) =>
+          a.entry.occurredOn === b.entry.occurredOn
+            ? a.entry.createdAt.localeCompare(b.entry.createdAt)
+            : a.entry.occurredOn.localeCompare(b.entry.occurredOn),
+        )
+        .map((b) => ({
+          ...b,
+          due: billDue(b.entry, view.entries, view.policies, view.receiptEntryIds),
+        })),
+    [statement, view.entries, view.policies, view.receiptEntryIds],
   );
 
   const history = (
@@ -265,7 +275,7 @@ export function CompanyStatementView({
           />
         </View>
       ) : (
-        bubbles.map(({ entry, running }) => (
+        bubbles.map(({ entry, running, due: needsBill }) => (
           <Bubble
             key={entry.id}
             entry={entry}
@@ -273,7 +283,7 @@ export function CompanyStatementView({
             fmt={fmt}
             locale={locale}
             hasPhoto={view.receiptEntryIds.has(entry.id)}
-            billDue={billDue(entry, view.entries, view.policies, view.receiptEntryIds)}
+            billDue={needsBill}
             running={running}
             onPress={() => open(entry)}
           />
@@ -587,7 +597,7 @@ export function CompanyStatementView({
         </View>
       ) : (
         <View style={{ gap: theme.spacing.sm }}>
-          {bubbles.map(({ entry, running }) => (
+          {bubbles.map(({ entry, running, due: needsBill }) => (
             <Bubble
               key={entry.id}
               entry={entry}
@@ -595,7 +605,7 @@ export function CompanyStatementView({
               fmt={fmt}
               locale={locale}
               hasPhoto={view.receiptEntryIds.has(entry.id)}
-              billDue={billDue(entry, view.entries, view.policies, view.receiptEntryIds)}
+              billDue={needsBill}
               running={running}
               onPress={() => open(entry)}
             />
