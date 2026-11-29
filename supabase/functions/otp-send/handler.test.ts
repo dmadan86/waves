@@ -9,7 +9,7 @@
  *
  *   • an unsigned or wrongly-signed caller is refused *before* the body is used;
  *   • the daily cap refuses at the fifth ask and, crucially, sends nothing;
- *   • a database blip fails open rather than locking everyone out of sign-in;
+ *   • a database blip fails closed, sending nothing;
  *   • the Twilio call is a template send to the right number, and its error text
  *     never reaches the person waiting for the code.
  */
@@ -194,12 +194,12 @@ describe('otp-send', () => {
     expect(payload.error.message.toLowerCase()).not.toContain('block');
   });
 
-  it('fails open when the limiter itself errors, so a database blip is not a lockout', async () => {
+  it('fails closed when the limiter itself errors, sending nothing', async () => {
     const d = deps({ rpcError: { message: 'connection refused' } });
     const response = await handleOtpSend(request(), d);
 
-    expect(response.status).toBe(200);
-    expect(d.fetchImpl).toHaveBeenCalledTimes(1);
+    expect(response.status).toBe(503);
+    expect(d.fetchImpl).not.toHaveBeenCalled();
   });
 
   it('rejects a payload with no phone number before spending an attempt', async () => {

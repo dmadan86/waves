@@ -91,6 +91,12 @@ describe('errorResponse', () => {
     expect(body).toEqual({ code: 'INTERNAL', message: 'Something went wrong' });
     expect(JSON.stringify(body)).not.toContain('secret stack detail');
   });
+
+  it('keeps the code of a 500 HttpError but hides its database message', async () => {
+    const response = await errorResponse(new HttpError(500, 'PULL_FAILED', 'relation "x" broke'));
+    expect(response.status).toBe(500);
+    expect(await response.json()).toEqual({ code: 'PULL_FAILED', message: 'Something went wrong' });
+  });
 });
 
 describe('serveWithCors', () => {

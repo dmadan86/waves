@@ -110,6 +110,12 @@ export async function errorResponse(
   error: unknown,
   context: Record<string, string> = {},
 ): Promise<Response> {
+  if (error instanceof HttpError && error.status === 500) {
+    // 500s wrap raw Postgres/PostgREST text (table and constraint names): log it,
+    // keep the code the app branches on, send a fixed message.
+    console.error(`edge error ${error.code}:`, error.message);
+    return json({ code: error.code, message: 'Something went wrong' }, 500, error.headers);
+  }
   if (error instanceof HttpError) {
     // A refusal the caller can act on. Not a crash, and not reported — burying
     // the real failures under thousands of `NOT_A_MEMBER` is how a crash

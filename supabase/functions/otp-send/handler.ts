@@ -376,10 +376,14 @@ export async function handleOtpSend(request: Request, deps: OtpSendDeps): Promis
   const { data, error } = await deps.service().rpc('waves_phone_gate', { p_phone: phone });
 
   if (error) {
-    // Fails open, the same trade the shared limiter makes: the only way this
-    // happens is the database being unreachable, and refusing every sign-in
-    // during a database blip does more damage than the abuse it guards against.
-    console.error('otp-send gate check failed, allowing:', error.message);
+    // Fails closed, like `phone-verify`: a gate that cannot answer cannot tell a
+    // blocked number from a fresh one, and SMS pumping is exactly what that
+    // blindness would let through.
+    console.error('otp-send gate check failed, refusing:', error.message);
+    return hookError(
+      503,
+      'We could not send a sign-in code just now. Please try again in a moment.',
+    );
   } else {
     const decision = data as { allowed?: boolean; reason?: string } | null;
     if (decision && decision.allowed === false) {
