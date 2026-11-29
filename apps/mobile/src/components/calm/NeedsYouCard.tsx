@@ -14,7 +14,12 @@ export function CalmButton({
   primary = false,
   grow = false,
   accessibilityLabel,
+  icon,
+  tone = 'brand',
 }: {
+  icon?: keyof typeof Ionicons.glyphMap;
+  /** `positive`: the soft green pill (Pick category). */
+  tone?: 'brand' | 'positive';
   label: string;
   onPress: () => void;
   /** The single filled button of the screen's verb. */
@@ -23,6 +28,11 @@ export function CalmButton({
   accessibilityLabel?: string;
 }) {
   const theme = useTheme();
+  const ink = primary
+    ? theme.color.onBrand
+    : tone === 'positive'
+      ? theme.color.incomeText
+      : theme.color.brand;
   return (
     <Pressable
       accessibilityRole="button"
@@ -35,15 +45,18 @@ export function CalmButton({
         borderRadius: 10,
         alignItems: 'center',
         justifyContent: 'center',
-        backgroundColor: primary ? theme.color.brand : theme.color.brandSoft,
+        flexDirection: 'row',
+        gap: theme.spacing.xs,
+        backgroundColor: primary
+          ? theme.color.brand
+          : tone === 'positive'
+            ? theme.color.positiveSoft
+            : theme.color.brandSoft,
         opacity: pressed ? 0.7 : 1,
       })}
     >
-      <Text
-        variant="body"
-        style={{ fontWeight: '600', color: primary ? theme.color.onBrand : theme.color.brand }}
-        numberOfLines={1}
-      >
+      {icon ? <Ionicons name={icon} size={iconSize.sm} color={ink} /> : null}
+      <Text variant="body" style={{ fontWeight: '600', color: ink }} numberOfLines={1}>
         {label}
       </Text>
     </Pressable>
@@ -55,6 +68,8 @@ export interface NeedAction {
   readonly onPress: () => void;
   readonly primary?: boolean;
   readonly accessibilityLabel?: string;
+  readonly icon?: keyof typeof Ionicons.glyphMap;
+  readonly tone?: 'brand' | 'positive';
 }
 
 /**
@@ -68,7 +83,9 @@ export function NeedRow({
   subtitleTone = 'muted',
   actions,
   leading,
+  iconTone = 'brand',
 }: {
+  iconTone?: 'brand' | 'positive';
   icon: keyof typeof Ionicons.glyphMap;
   /** Replaces the icon tile (initials, a photo). */
   leading?: ReactNode;
@@ -90,14 +107,21 @@ export function NeedRow({
               borderRadius: theme.radius.md,
               alignItems: 'center',
               justifyContent: 'center',
-              backgroundColor: theme.color.brandSoft,
+              backgroundColor:
+                iconTone === 'positive' ? theme.color.positiveSoft : theme.color.brandSoft,
             }}
           >
-            <Ionicons name={icon} size={iconSize.md} color={theme.color.brand} />
+            <Ionicons
+              name={icon}
+              size={iconSize.md}
+              color={iconTone === 'positive' ? theme.color.incomeText : theme.color.brand}
+            />
           </View>
         )}
         <View style={{ flex: 1, minWidth: 0, gap: 2 }}>
-          <Text variant="subheading">{title}</Text>
+          <Text variant="subheading" style={{ fontWeight: '700' }}>
+            {title}
+          </Text>
           {subtitle ? (
             <Text
               variant="caption"
@@ -116,6 +140,8 @@ export function NeedRow({
             onPress={inline.onPress}
             primary={inline.primary}
             accessibilityLabel={inline.accessibilityLabel}
+            icon={inline.icon}
+            tone={inline.tone}
           />
         ) : null}
       </Row>
@@ -129,6 +155,8 @@ export function NeedRow({
               onPress={a.onPress}
               primary={a.primary}
               accessibilityLabel={a.accessibilityLabel}
+              icon={a.icon}
+              tone={a.tone}
             />
           ))}
         </Row>
@@ -149,6 +177,8 @@ export function NeedsYouCard({
   more?: { label: string; onPress: () => void };
 }) {
   const theme = useTheme();
+  const [head = title, ...rest] = title.split(' · ');
+  const tail = rest.join(' · ');
   return (
     <View
       style={{
@@ -158,8 +188,15 @@ export function NeedsYouCard({
         gap: theme.spacing.md,
       }}
     >
-      <Text accessibilityRole="header" variant="body" tone="brand" style={{ fontWeight: '700' }}>
-        {title}
+      <Text accessibilityRole="header" accessibilityLabel={title} variant="subheading">
+        <Text variant="subheading" style={{ fontWeight: '800' }}>
+          {head}
+        </Text>
+        {tail ? (
+          <Text variant="body" tone="muted">
+            {` · ${tail}`}
+          </Text>
+        ) : null}
       </Text>
       {children}
       {more ? (

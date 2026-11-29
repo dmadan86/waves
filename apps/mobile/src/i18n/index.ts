@@ -8609,6 +8609,8 @@ export interface UiStrings {
   /** Personal home: the daily ring, save tip and weekly / monthly recaps. */
   calm: {
     needsTitle: PluralForms;
+    needsAttention: PluralForms;
+    daysOverdue: PluralForms;
     showMore: string;
     showLess: string;
     allSet: string;
@@ -8742,6 +8744,10 @@ export interface UiStrings {
     entries: string;
     allTransactions: string;
     nothing: string;
+    emptyTitle: string;
+    emptyBody: string;
+    overallBudget: string;
+    pctUsed: string;
     prev: string;
     next: string;
     pickDay: string;
@@ -17273,6 +17279,11 @@ const en: UiStrings = {
 
   calm: {
     needsTitle: { one: 'Needs you · {n} thing', other: 'Needs you · {n} things' },
+    needsAttention: {
+      one: 'Needs your attention · {n} thing',
+      other: 'Needs your attention · {n} things',
+    },
+    daysOverdue: { one: '{n} day overdue', other: '{n} days overdue' },
     showMore: 'Show {n} more',
     showLess: 'Show less',
     allSet: "You're all set",
@@ -17408,6 +17419,10 @@ const en: UiStrings = {
     entries: 'Entries',
     allTransactions: 'All transactions',
     nothing: 'Nothing recorded',
+    emptyTitle: 'Nothing recorded yet',
+    emptyBody: 'Add an expense to get started',
+    overallBudget: 'Overall budget',
+    pctUsed: '{pct}% used',
     prev: 'Previous {unit}',
     next: 'Next {unit}',
     pickDay: 'Choose a day',
@@ -26026,6 +26041,8 @@ const ta: UiStrings = {
 
   calm: {
     needsTitle: { one: 'உங்களுக்கு · {n} விஷயம்', other: 'உங்களுக்கு · {n} விஷயங்கள்' },
+    needsAttention: { one: 'உங்கள் கவனம் தேவை · {n} விஷயம்', other: 'உங்கள் கவனம் தேவை · {n} விஷயங்கள்' },
+    daysOverdue: { one: '{n} நாள் தாமதம்', other: '{n} நாட்கள் தாமதம்' },
     showMore: 'மேலும் {n} காட்டு',
     showLess: 'குறைவாகக் காட்டு',
     allSet: 'எல்லாம் தயார்',
@@ -26161,6 +26178,10 @@ const ta: UiStrings = {
     entries: 'பதிவுகள்',
     allTransactions: 'அனைத்து பரிவர்த்தனைகள்',
     nothing: 'எதுவும் பதிவாகவில்லை',
+    emptyTitle: 'இன்னும் எதுவும் பதிவாகவில்லை',
+    emptyBody: 'தொடங்க ஒரு செலவைச் சேர்க்கவும்',
+    overallBudget: 'மொத்த பட்ஜெட்',
+    pctUsed: '{pct}% பயன்படுத்தப்பட்டது',
     prev: 'முந்தைய {unit}',
     next: 'அடுத்த {unit}',
     pickDay: 'நாளைத் தேர்ந்தெடுக்கவும்',
@@ -34593,6 +34614,8 @@ const hi: UiStrings = {
 
   calm: {
     needsTitle: { one: 'आपके लिए · {n} बात', other: 'आपके लिए · {n} बातें' },
+    needsAttention: { one: 'आपका ध्यान चाहिए · {n} बात', other: 'आपका ध्यान चाहिए · {n} बातें' },
+    daysOverdue: { one: '{n} दिन देर', other: '{n} दिन देर' },
     showMore: '{n} और दिखाएँ',
     showLess: 'कम दिखाएँ',
     allSet: 'सब ठीक है',
@@ -34727,6 +34750,10 @@ const hi: UiStrings = {
     entries: 'प्रविष्टियाँ',
     allTransactions: 'सभी लेनदेन',
     nothing: 'कुछ दर्ज नहीं',
+    emptyTitle: 'अभी कुछ दर्ज नहीं',
+    emptyBody: 'शुरू करने के लिए एक खर्च जोड़ें',
+    overallBudget: 'कुल बजट',
+    pctUsed: '{pct}% उपयोग हुआ',
     prev: 'पिछला {unit}',
     next: 'अगला {unit}',
     pickDay: 'दिन चुनें',
@@ -44048,6 +44075,20 @@ const ar: UiStrings = {
       many: 'يحتاجك · {n} أمرًا',
       other: 'يحتاجك · {n} أمر',
     },
+    needsAttention: {
+      one: 'يحتاج انتباهك · {n} أمر',
+      two: 'يحتاج انتباهك · أمران',
+      few: 'يحتاج انتباهك · {n} أمور',
+      many: 'يحتاج انتباهك · {n} أمرًا',
+      other: 'يحتاج انتباهك · {n} أمر',
+    },
+    daysOverdue: {
+      one: 'متأخر {n} يوم',
+      two: 'متأخر يومين',
+      few: 'متأخر {n} أيام',
+      many: 'متأخر {n} يومًا',
+      other: 'متأخر {n} يوم',
+    },
     showMore: 'عرض {n} أخرى',
     showLess: 'عرض أقل',
     allSet: 'كل شيء جاهز',
@@ -44219,6 +44260,10 @@ const ar: UiStrings = {
     entries: 'القيود',
     allTransactions: 'كل المعاملات',
     nothing: 'لا شيء مسجّل',
+    emptyTitle: 'لا شيء مسجّل بعد',
+    emptyBody: 'أضف مصروفًا للبدء',
+    overallBudget: 'الميزانية الإجمالية',
+    pctUsed: 'تم استخدام {pct}%',
     prev: '{unit} السابق',
     next: '{unit} التالي',
     pickDay: 'اختر يومًا',

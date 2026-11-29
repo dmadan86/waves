@@ -7,12 +7,14 @@
  */
 
 import { useMemo, useState } from 'react';
-import { View } from 'react-native';
+import { I18nManager, Pressable, View } from 'react-native';
 
 import { Row, Sheet, Text, useTheme } from '@waves/ui';
-import type { PersonalTxn } from '@waves/core';
+import { resolveCategory, type PersonalTxn } from '@waves/core';
 
 import { CategoryBadge, CategoryPicker } from '@/components/Category';
+import { PeriodArt } from '@/components/personal/PeriodArt';
+import { PersonalEmpty } from '@/components/personal/PersonalEmpty';
 import { PeriodBars } from '@/components/personal/PeriodBars';
 import { PeriodSwitch } from '@/components/personal/PeriodSwitch';
 import { MINUS, TxnRow } from '@/components/personal/TxnRow';
@@ -29,6 +31,8 @@ import { usePersonalLedger, useUpsertPersonalRecord } from '@/data/personal';
 import { usePostRecurring } from '@/data/postRecurring';
 import { fill, plural, useStrings } from '@/i18n';
 import { budgetNudge } from '@/lib/calm/budgetNudge';
+import { budgetsOverview } from '@/lib/budgetsOverview';
+import { wholeAmount } from '@/lib/homeToday';
 import { recentlyPaid } from '@/lib/calm/doneLine';
 import { needsYou, uncategorizedTxns, visibleNeeds } from '@/lib/calm/needsYou';
 import { rentItems } from '@/lib/calm/rentDue';
@@ -45,6 +49,8 @@ import { billRows } from '@/lib/personalUpcoming';
 import { usePersonalUpcoming } from '@/components/personal/PersonalHomeParts';
 import { titleOf } from '@/lib/dateReminders/text';
 import { useSourceLabel } from '@/components/IncomeSource';
+
+const CHEVRON = I18nManager.isRTL ? '‹' : '›';
 
 export function PersonalToday({ today, currency }: { today: string; currency: string }) {
   const theme = useTheme();
@@ -132,7 +138,11 @@ export function PersonalToday({ today, currency }: { today: string; currency: st
     figures.delta === null || figures.delta === 0n
       ? null
       : fill(figures.delta > 0n ? p.deltaMore : p.deltaLess, {
-          amount: fmt(figures.delta < 0n ? -figures.delta : figures.delta, currency),
+          amount: wholeAmount(
+            figures.delta < 0n ? -figures.delta : figures.delta,
+            currency,
+            locale,
+          ),
           vs,
         });
   const longDay = (iso: string): string =>
@@ -150,12 +160,18 @@ export function PersonalToday({ today, currency }: { today: string; currency: st
       spent,
       future: date > today,
       today: date === today,
-      letter: dateTimeFormat(locale, { weekday: 'narrow', timeZone: 'UTC' }).format(
+      letter: dateTimeFormat(locale, { weekday: 'short', timeZone: 'UTC' }).format(
         new Date(`${date}T00:00:00Z`),
       ),
       label: `${longDay(date)}, ${fmt(spent, currency)}`,
     };
   });
+  const hasEntries = ledger.txns.some(
+    (x) => x.currency === currency && x.date >= period.from && x.date <= period.to,
+  );
+  // The headline budget of the month in progress; the hero keeps its own bar for past months.
+  const overview = current ? budgetsOverview(ledger.budgets, ledger.txns, month, currency) : null;
+  const showCard = overview !== null;
   const dayTxns =
     period.kind === 'day'
       ? ledger.txns.filter((x) => x.date === period.from && x.currency === currency)
@@ -165,7 +181,12 @@ export function PersonalToday({ today, currency }: { today: string; currency: st
   return (
     <View style={{ paddingHorizontal: theme.spacing.lg, gap: theme.spacing.md }}>
       <PeriodSwitch period={period} today={today} weekStart={WEEK_START} onChange={setPeriod} />
-      <StandardCard style={{ gap: theme.spacing.sm }}>
+      <StandardCard style={{ gap: theme.spacing.sm, overflow: 'hidden' }}>
+        <View style={{ position: 'absolute', end: theme.spacing.md, top: theme.spacing.sm }}>
+          <PeriodArt
+            kind={period.kind === 'day' || period.kind === 'month' ? 'wallet' : 'calendar'}
+          />
+        </View>
         <Text
           variant="micro"
           tone="muted"
@@ -233,9 +254,9 @@ export function PersonalToday({ today, currency }: { today: string; currency: st
             <Text variant="caption" tone="muted">
               {fill(figures.budget.over ? p.budgetOver : p.budgetLeft, {
                 pct: figures.budget.percent,
-                limit: fmt(figures.budget.limit, currency),
-                left: fmt(figures.budget.remaining, currency),
-                over: fmt(-figures.budget.remaining, currency),
+                limit: wholeAmount(figures.budget.limit, currency, locale),
+                left: wholeAmount(figures.budget.remaining, currency, locale),
+                over: wholeAmount(-figures.budget.remaining, currency, locale),
               })}
             </Text>
           </View>
@@ -285,11 +306,17 @@ export function PersonalToday({ today, currency }: { today: string; currency: st
               ))}
             </ListCard>
           </View>
-        ) : (
-          <Text tone="muted" style={{ textAlign: 'center' }}>
-            {p.nothing}
-          </Text>
-        )
+        ) : null
+      ) : null}
+
+      {!hasEntries ? (
+        <PersonalEmpty
+          icon="receipt-outline"
+          title={p.emptyTitle}
+          body={p.emptyBody}
+          action={t.personal.addExpense}
+          onAction={() => router.push({ pathname: '/personal/entry', params: { kind: 'expense' } })}
+        />
       ) : null}
 
       {period.kind === 'month' || period.kind === 'year' ? (
@@ -312,10 +339,33 @@ export function PersonalToday({ today, currency }: { today: string; currency: st
                     />
                   }
                   title={categoryLabel(row.category)}
-                  subtitle={new Intl.NumberFormat(locale, {
-                    style: 'percent',
-                    maximumFractionDigits: 0,
-                  }).format(row.share)}
+                  subtitle={
+                    <View style={{ gap: 4 }}>
+                      <Text variant="caption" tone="muted">
+                        {new Intl.NumberFormat(locale, {
+                          style: 'percent',
+                          maximumFractionDigits: 0,
+                        }).format(row.share)}
+                      </Text>
+                      <View
+                        style={{
+                          height: 4,
+                          borderRadius: 2,
+                          backgroundColor: theme.color.brandSoft,
+                          overflow: 'hidden',
+                        }}
+                      >
+                        <View
+                          style={{
+                            width: `${Math.max(2, Math.round(row.share * 100))}%`,
+                            height: 4,
+                            backgroundColor:
+                              theme.tint[resolveCategory(row.category ?? 'other', null).tint].ink,
+                          }}
+                        />
+                      </View>
+                    </View>
+                  }
                   amount={fmt(row.spent, currency)}
                 />
               ))}
@@ -368,7 +418,11 @@ export function PersonalToday({ today, currency }: { today: string; currency: st
 
       {!current ? null : items.length > 0 ? (
         <NeedsYouCard
-          title={plural(locale, items.length, c.needsTitle)}
+          title={plural(
+            locale,
+            items.length,
+            period.kind === 'week' ? c.needsAttention : c.needsTitle,
+          )}
           more={
             hidden > 0
               ? { label: fill(c.showMore, { n: String(hidden) }), onPress: () => setExpanded(true) }
@@ -388,14 +442,19 @@ export function PersonalToday({ today, currency }: { today: string; currency: st
                   title={fill(c.rentTitle, { unit: r.unit, amount })}
                   subtitle={
                     r.inDays < 0
-                      ? plural(locale, -r.inDays, c.rentOverdue).replaceAll('{tenant}', r.tenant)
+                      ? plural(locale, -r.inDays, c.daysOverdue)
                       : fill(c.rentDueToday, { tenant: r.tenant })
                   }
                   subtitleTone={r.inDays < 0 ? 'negative' : 'muted'}
                   actions={[
-                    { label: c.remind, onPress: () => rentActions.remind(r, amount) },
+                    {
+                      label: c.remind,
+                      icon: 'notifications-outline',
+                      onPress: () => rentActions.remind(r, amount),
+                    },
                     {
                       label: c.markReceived,
+                      icon: 'checkmark',
                       primary: true,
                       onPress: () => rentActions.markReceived(r),
                     },
@@ -433,12 +492,19 @@ export function PersonalToday({ today, currency }: { today: string; currency: st
               <NeedRow
                 key={item.key}
                 icon="pricetag-outline"
+                iconTone="positive"
                 title={plural(locale, item.txns.length, c.uncatTitle)}
                 subtitle={item.txns
                   .slice(0, 2)
                   .map((x) => `${noteOf(x)} ${fmt(x.amount, x.currency)}`)
                   .join(' · ')}
-                actions={[{ label: c.pickCategory, onPress: () => setCategorizing(first) }]}
+                actions={[
+                  {
+                    label: c.pickCategory,
+                    tone: 'positive',
+                    onPress: () => setCategorizing(first),
+                  },
+                ]}
               />
             );
           })}
@@ -452,7 +518,49 @@ export function PersonalToday({ today, currency }: { today: string; currency: st
         </View>
       )}
 
-      {current && nudge ? (
+      {showCard && overview ? (
+        <StandardCard style={{ gap: theme.spacing.xs, overflow: 'hidden' }}>
+          <View style={{ position: 'absolute', end: theme.spacing.md, top: theme.spacing.lg }}>
+            <PeriodArt kind="target" />
+          </View>
+          <Row style={{ alignItems: 'center', justifyContent: 'space-between' }}>
+            <Text accessibilityRole="header" variant="subheading" style={{ fontWeight: '700' }}>
+              {p.overallBudget}
+            </Text>
+            <Pressable
+              accessibilityRole="button"
+              accessibilityLabel={`${c.review}, ${p.overallBudget}`}
+              hitSlop={10}
+              onPress={() => openPlanning('budgets')}
+            >
+              <Text tone="brand" style={{ fontWeight: '700' }}>
+                {`${c.review} ${CHEVRON}`}
+              </Text>
+            </Pressable>
+          </Row>
+          <Text
+            tabular
+            style={{
+              fontSize: 26,
+              lineHeight: 32,
+              fontWeight: '800',
+              color: overview.over ? theme.color.negativeText : theme.color.brand,
+            }}
+          >
+            {fill(p.pctUsed, { pct: String(overview.percent) })}
+          </Text>
+          <Text variant="caption" tone="muted">
+            {overview.over
+              ? fill(c.budgetOver, { amount: wholeAmount(-overview.remaining, currency, locale) })
+              : fill(c.budgetLeft, { amount: wholeAmount(overview.remaining, currency, locale) })}
+          </Text>
+          <View style={{ marginTop: theme.spacing.xs }}>
+            <CalmBar ratio={overview.percent / 100} over={overview.over} />
+          </View>
+        </StandardCard>
+      ) : null}
+
+      {current && nudge && (!showCard || nudge.category !== null) ? (
         <NudgeRow
           title={fill(c.budgetUsed, {
             name: nudge.category
