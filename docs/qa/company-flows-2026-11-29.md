@@ -4,6 +4,8 @@ Real-life Company scenarios run end to end as each role (owner, manager, employe
 fresh local database with every migration on `main` applied (`waves_qaco`, port 54330), plus the core
 money logic and a code walk of the app, web and MCP paths.
 
+- Fix PRs: #2077 (B1-B3, migration `20270120090000_company_people_lifecycle`, needs applying) and
+  #2078 (B4-B5, app only).
 - New tests: `packages/db/test/company-qa-flows.test.ts` (13 flows), dashboard money tests in
   `packages/core/test/companyPhase4.test.ts`, last-owner tests in `apps/mobile/test/leaveGroup.test.ts`.
 - Existing suites re-run: 59 company DB files, 660 pass; 4 fail only because the local database has
