@@ -35,7 +35,7 @@ export const palette = {
   ink900: '#14142B',
   ink700: '#2E2F45',
   ink500: '#54566B',
-  ink400: '#7B7B8F',
+  ink400: '#6B6B7E',
   ink300: '#A8A9BA',
   ink200: '#D9DAE6',
   ink100: '#E6E6EC',
@@ -85,7 +85,7 @@ export const palette = {
   // the old fire-engine #E5484D, still unmistakably "money leaving" and clear
   // of the warning orange.
   negative: '#E84A66',
-  warning: '#D98218',
+  warning: '#A35B00',
 
   night900: '#0E0E1A',
   night800: '#16162A',

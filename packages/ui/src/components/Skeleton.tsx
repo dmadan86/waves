@@ -1,5 +1,5 @@
 import { useEffect, useRef } from 'react';
-import { Animated, type DimensionValue, type ViewStyle } from 'react-native';
+import { AccessibilityInfo, Animated, type DimensionValue, type ViewStyle } from 'react-native';
 
 import { useTheme } from '../theme';
 
@@ -46,14 +46,23 @@ export function Skeleton({
       pulse.setValue(1);
       return;
     }
-    const loop = Animated.loop(
-      Animated.sequence([
-        Animated.timing(pulse, { toValue: 0.4, duration: 700, useNativeDriver: true }),
-        Animated.timing(pulse, { toValue: 1, duration: 700, useNativeDriver: true }),
-      ]),
-    );
-    loop.start();
-    return () => loop.stop();
+    // Reduce Motion: hold the bar still instead of pulsing it.
+    let loop: Animated.CompositeAnimation | null = null;
+    let cancelled = false;
+    void AccessibilityInfo.isReduceMotionEnabled().then((reduce) => {
+      if (cancelled || reduce) return;
+      loop = Animated.loop(
+        Animated.sequence([
+          Animated.timing(pulse, { toValue: 0.4, duration: 700, useNativeDriver: true }),
+          Animated.timing(pulse, { toValue: 1, duration: 700, useNativeDriver: true }),
+        ]),
+      );
+      loop.start();
+    });
+    return () => {
+      cancelled = true;
+      loop?.stop();
+    };
   }, [animated, pulse]);
 
   return (

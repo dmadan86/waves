@@ -9,6 +9,7 @@ import { Pressable, View } from 'react-native';
 
 import { directionalIcon, iconSize, Text, useTheme } from '@waves/ui';
 
+import { useStrings } from '@/i18n';
 import { GroupPhoto } from '@/components/GroupPhoto';
 import { StandardCard } from '@/components/standard';
 
@@ -41,11 +42,17 @@ export function CompanySettingsTop({
   tiles: SettingsTile[];
 }) {
   const theme = useTheme();
+  const { t } = useStrings();
   return (
     <>
       <StandardCard style={{ padding: theme.spacing.md }}>
         <View style={{ flexDirection: 'row', alignItems: 'center', gap: theme.spacing.md }}>
-          <Pressable disabled={!onLogo} accessibilityRole="button" onPress={onLogo}>
+          <Pressable
+            disabled={!onLogo}
+            accessibilityRole="button"
+            accessibilityLabel={onLogo ? t.company.changeLogo : undefined}
+            onPress={onLogo}
+          >
             <GroupPhoto photoPath={photoPath} emoji="🏢" size={64} busy={busy} logo />
             {onLogo ? (
               <View

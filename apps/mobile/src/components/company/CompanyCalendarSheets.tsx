@@ -514,9 +514,11 @@ function EventFormSheetInner({
           style={input}
         />
         {view.isOwner ? (
-          <Pressable onPress={() => setPeople([])}>
-            <Chip label={t.calendar.eventEveryone} selected={people.length === 0} />
-          </Pressable>
+          <Chip
+            label={t.calendar.eventEveryone}
+            selected={people.length === 0}
+            onPress={() => setPeople([])}
+          />
         ) : null}
         {shown.map((p, i) => (
           <Pressable
@@ -727,23 +729,25 @@ function LeaveFormSheetInner({
         {types.map((x) => {
           const left = balances.find((b) => b.type.id === x.id)?.balance.balance;
           return (
-            <Pressable key={x.id} onPress={() => setType(x.id)}>
-              <Chip
-                label={
-                  left === undefined
-                    ? x.name
-                    : `${x.name} · ${t.calendar.leaveLeft.replace('{n}', daysText(left))}`
-                }
-                selected={typeId === x.id}
-              />
-            </Pressable>
+            <Chip
+              key={x.id}
+              label={
+                left === undefined
+                  ? x.name
+                  : `${x.name} · ${t.calendar.leaveLeft.replace('{n}', daysText(left))}`
+              }
+              selected={typeId === x.id}
+              onPress={() => setType(x.id)}
+            />
           );
         })}
         {/* The server files untyped leave against a type of its kind, and refuses it if none fits. */}
         {types.length === 0 ? (
-          <Pressable onPress={() => setType(null)}>
-            <Chip label={t.calendar.leaveTypeNone} selected={typeId === null} />
-          </Pressable>
+          <Chip
+            label={t.calendar.leaveTypeNone}
+            selected={typeId === null}
+            onPress={() => setType(null)}
+          />
         ) : null}
       </View>
       {count > 0 ? (
