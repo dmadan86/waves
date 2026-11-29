@@ -26,7 +26,6 @@ import {
   followUpTag,
   nextFollowUpDays,
   daysAgo,
-  inTab,
   listClientRows,
   tabCounts,
   type ClientSort,
