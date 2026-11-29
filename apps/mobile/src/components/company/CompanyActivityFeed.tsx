@@ -96,7 +96,7 @@ export function ActivityRows({
                 {text(e)}
               </Text>
               {amount ? (
-                <Text tabular style={{ fontWeight: '700' }}>
+                <Text tabular numberOfLines={1} style={{ fontWeight: '700' }}>
                   {amount}
                 </Text>
               ) : null}
@@ -221,7 +221,7 @@ export function ActivityCards({
                   {text(e)}
                 </Text>
                 {amount ? (
-                  <Text tabular style={{ fontWeight: '700', fontSize: 18 }}>
+                  <Text tabular numberOfLines={1} style={{ fontWeight: '700', fontSize: 18 }}>
                     {amount}
                   </Text>
                 ) : null}

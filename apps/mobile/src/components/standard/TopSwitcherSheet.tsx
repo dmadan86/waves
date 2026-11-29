@@ -165,7 +165,11 @@ export function TopSwitcherAdd({ label, onPress }: { label: string; onPress: () 
       >
         <Ionicons name="add" size={iconSize.lg} color={theme.color.brand} />
       </View>
-      <Text variant="body" style={{ color: theme.color.brand, fontWeight: '700', flexShrink: 1 }}>
+      <Text
+        variant="body"
+        numberOfLines={1}
+        style={{ color: theme.color.brand, fontWeight: '700', flexShrink: 1 }}
+      >
         {label}
       </Text>
     </Pressable>

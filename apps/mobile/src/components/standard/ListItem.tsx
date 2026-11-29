@@ -189,7 +189,7 @@ export function ListItem({
         )}
       </View>
       {amount !== undefined || caption ? (
-        <View style={{ alignItems: 'flex-end', gap: 2 }}>
+        <View style={{ alignItems: 'flex-end', gap: 2, flexShrink: 1, maxWidth: '50%' }}>
           {typeof amount === 'string' ? (
             <Text
               numberOfLines={1}

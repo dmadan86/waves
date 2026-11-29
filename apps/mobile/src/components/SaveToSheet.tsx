@@ -195,7 +195,7 @@ export function SaveToSheet({
       })}
     >
       {lead}
-      <View style={{ flex: 1 }}>
+      <View style={{ flex: 1, minWidth: 0 }}>
         <Text numberOfLines={1} style={{ fontWeight: '700', color: theme.color.text }}>
           {title}
         </Text>

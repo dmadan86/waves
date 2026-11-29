@@ -171,10 +171,11 @@ export function Badge({
         paddingVertical: theme.scenic ? 4 : 2,
         borderRadius: theme.scenic ? theme.radius.pill : 6,
         backgroundColor: background,
+        flexShrink: 1,
       }}
     >
       {icon?.(color)}
-      <Text variant="micro" style={{ color }}>
+      <Text variant="micro" numberOfLines={1} style={{ color, flexShrink: 1 }}>
         {label}
       </Text>
     </View>
