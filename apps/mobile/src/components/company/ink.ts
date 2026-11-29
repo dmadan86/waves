@@ -21,8 +21,6 @@ export function companyInk(theme: Theme) {
     muted: color.textMuted,
     /** WhatsApp's own brand green, for its call-to-action only. */
     whatsapp: '#25D366',
-    /** Text or icon on a solid accent fill. */
-    onFill: color.onBrand,
   };
 }
 export type CompanyInk = ReturnType<typeof companyInk>;
