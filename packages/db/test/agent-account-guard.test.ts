@@ -2,7 +2,7 @@
  * An assistant's token cannot mint credentials or erase the account.
  *
  * Security audit 2026-11-29 (H1, M1). A token Supabase's OAuth server mints for
- * a connected assistant carries `client_id`. Before 20270120090000 these RPCs
+ * a connected assistant carries `client_id`. Before 20270120120000 these RPCs
  * ignored it, so a write-mode assistant could mint a personal API token (no
  * `client_id`, so no caps, no audit, no view-only) or erase the account.
  */
