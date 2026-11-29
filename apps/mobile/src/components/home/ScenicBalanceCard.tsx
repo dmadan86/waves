@@ -15,14 +15,13 @@
  * All in the primary currency — there is no total across currencies (ADR-004).
  */
 
-import { useRef, type ReactNode, type RefObject } from 'react';
+import { type ReactNode, type RefObject } from 'react';
 import Ionicons from '@expo/vector-icons/Ionicons';
 import { ActivityIndicator, Pressable, View } from 'react-native';
 
 import { iconSize, Row, Skeleton, Text, useTheme } from '@waves/ui';
 
 import { plural, useStrings } from '@/i18n';
-import { measureAnchor } from '@/lib/measureAnchor';
 import { SplitMoney } from '@/components/SplitMoney';
 import { BalanceSide, type CurrencyChip } from '@/components/home/BalanceSide';
 import { GlassSurface } from '@/components/home/GlassSurface';
@@ -46,7 +45,6 @@ export function HomeBalanceCard({
   blurTarget,
   catchUp,
   label: labelOverride,
-  onLabelPress,
   amountText,
   labelAccessory,
   sides,
@@ -81,8 +79,6 @@ export function HomeBalanceCard({
   catchUp?: { total: number; loaded: number } | null;
   /** Other screens' headline wording ("You are owed", "This month"); Home's by default. */
   label?: string;
-  /** Makes the label a button with a chevron (the space switcher); gets the label's bottom edge (window Y) to open under. */
-  onLabelPress?: (anchorBottom: number | null) => void;
   /** A ready-made headline figure (masked here while hidden) in place of `net`. */
   amountText?: string;
   /** Drawn beside the label, e.g. a "pending" badge. */
@@ -101,7 +97,6 @@ export function HomeBalanceCard({
   hideFigure?: boolean;
 }) {
   const theme = useTheme();
-  const labelRef = useRef<View>(null);
   const { t } = useStrings();
   const label =
     labelOverride ??
@@ -128,25 +123,9 @@ export function HomeBalanceCard({
           gap: 6,
         }}
       >
-        {onLabelPress ? (
-          <Pressable
-            accessibilityRole="button"
-            accessibilityLabel={`${label}, ${t.spaces.pillLabel}`}
-            ref={labelRef}
-            onPress={() => measureAnchor(labelRef, (a) => onLabelPress(a ? a.y + a.height : null))}
-            hitSlop={8}
-            style={{ flexDirection: 'row', alignItems: 'center', gap: 2, flexShrink: 1 }}
-          >
-            <Text variant="caption" tone="muted" numberOfLines={2} style={{ flexShrink: 1 }}>
-              {label}
-            </Text>
-            <Ionicons name="chevron-down" size={iconSize.sm} color={theme.color.textMuted} />
-          </Pressable>
-        ) : (
-          <Text variant="caption" tone="muted" numberOfLines={2} style={{ flexShrink: 1 }}>
-            {label}
-          </Text>
-        )}
+        <Text variant="caption" tone="muted" numberOfLines={2} style={{ flexShrink: 1 }}>
+          {label}
+        </Text>
         <Pressable
           accessibilityRole="button"
           accessibilityLabel={hidden ? t.dashHero.showBalance : t.dashHero.hideBalance}

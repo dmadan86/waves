@@ -249,7 +249,6 @@ function AllGroupsScreen() {
                     onAddExpenseLong={() => setQuickAddOpen(true)}
                     onSettleUp={() => router.push('/settle-up')}
                     onReview={() => router.navigate('/captures')}
-                    onScan={() => router.push(`/capture?scan=${Date.now()}`)}
                     onRemind={() => switchTab('/(tabs)/friends')}
                     onJoin={() => router.push('/scan' as never)}
                     radius={theme.radius.xl}

@@ -1,5 +1,5 @@
 /**
- * The actions you start from Home — scan a bill, remind, settle up, earn
+ * The actions you start from Home — all actions, remind, settle up, earn
  * credits, add an expense — as a strip along the foot of the balance card rather than
  * a row of tiles of their own: a small disc over a one-line word in each
  * column, so the actions cost the card a band instead of the screen a block.
@@ -24,6 +24,7 @@ import { useCaptures } from '@/data/hooks';
 import { foldedCaptureCount } from '@/lib/captureBatch';
 import { homeSecondActionKey } from '@/lib/companyTab';
 import { captureInboxActionState } from '@/lib/dashboardActions';
+import { router } from '@/lib/navigation';
 import { useViewerCompanyIds } from '@/lib/useCompanyTab';
 import { homeCreditsAction } from '@/lib/isHomeCreditsLow';
 import { useEntitlement } from '@/lib/useEntitlement';
@@ -34,7 +35,6 @@ export function HomeQuickActions({
   onAddExpenseLong,
   onSettleUp,
   onReview,
-  onScan,
   onRemind,
   onJoin,
   canSettle = true,
@@ -46,7 +46,6 @@ export function HomeQuickActions({
   onSettleUp: () => void;
   /** Company users: opens Review, which has no tab of its own for them. */
   onReview: () => void;
-  onScan: () => void;
   /** Opens Friends (the Friends screen), where each balance carries its own nudge. */
   onRemind: () => void;
   /** All groups: Join group takes Remind's place (join by code or QR). */
@@ -79,10 +78,10 @@ export function HomeQuickActions({
   const actions = (
     [
       {
-        key: 'scan',
-        label: t.scanBill,
-        glyph: (color) => <Ionicons name="scan-outline" size={28} color={color} />,
-        onPress: onScan,
+        key: 'all',
+        label: t.allActions.open,
+        glyph: (color) => <Ionicons name="grid-outline" size={28} color={color} />,
+        onPress: () => router.push('/actions'),
       },
       onJoin
         ? {
