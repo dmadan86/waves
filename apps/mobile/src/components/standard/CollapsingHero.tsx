@@ -7,7 +7,7 @@
  * the halfway point.
  */
 import { useState, type ReactNode } from 'react';
-import { Image, StyleSheet, useWindowDimensions } from 'react-native';
+import { Image, StyleSheet, View, useWindowDimensions } from 'react-native';
 import Animated, {
   Extrapolation,
   interpolate,
@@ -45,12 +45,18 @@ export function CollapsingHero({
   scrollY,
   slim,
   children,
+  background,
+  locked = false,
 }: {
   scrollY: SharedValue<number>;
   /** The slim bar's row (back, tile, name, action). White ink over the photo. */
   slim: ReactNode;
   /** The full hero. */
   children: ReactNode;
+  /** The slim bar's scene, bottom-anchored, at the full hero's height. Default: Home's photograph. */
+  background?: (box: { width: number; height: number }) => ReactNode;
+  /** Hold the full hero (a selection mode lives in it): never folds while true. */
+  locked?: boolean;
 }) {
   const theme = useTheme();
   const insets = useSafeAreaInsets();
@@ -64,6 +70,7 @@ export function CollapsingHero({
   // 0 = full hero, 1 = slim bar.
   const progress = (y: number): number => {
     'worklet';
+    if (locked) return 0;
     const p = interpolate(y, [0, range], [0, 1], Extrapolation.CLAMP);
     return reduce ? (p > 0.5 ? 1 : 0) : p;
   };
@@ -103,17 +110,23 @@ export function CollapsingHero({
         importantForAccessibility="no-hide-descendants"
         style={[StyleSheet.absoluteFill, slimStyle]}
       >
-        <Image
-          source={HOME_HERO_PHOTOS[hero]}
-          accessibilityIgnoresInvertColors
-          style={{
-            position: 'absolute',
-            width: photoW,
-            height: photoH,
-            left: (windowW - photoW) / 2,
-            bottom: 0,
-          }}
-        />
+        {background ? (
+          <View style={{ position: 'absolute', left: 0, right: 0, bottom: 0, height: full }}>
+            {background({ width: windowW, height: full })}
+          </View>
+        ) : (
+          <Image
+            source={HOME_HERO_PHOTOS[hero]}
+            accessibilityIgnoresInvertColors
+            style={{
+              position: 'absolute',
+              width: photoW,
+              height: photoH,
+              left: (windowW - photoW) / 2,
+              bottom: 0,
+            }}
+          />
+        )}
         <LinearGradient
           colors={['rgba(8, 12, 32, 0.5)', 'rgba(8, 12, 32, 0.4)']}
           style={StyleSheet.absoluteFill}
