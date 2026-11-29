@@ -52,6 +52,7 @@ function fake(answers: Record<string, Answer>) {
         then: (resolve: (v: unknown) => unknown, reject: (e: unknown) => unknown) =>
           Promise.resolve(result).then(resolve, reject),
         single: async () => result,
+        maybeSingle: async () => result,
       };
       for (const m of ['select', 'eq', 'is', 'in', 'order', 'limit']) {
         query[m] = (...args: unknown[]) => {
@@ -142,6 +143,13 @@ describe('simplifying balances', () => {
 });
 
 describe('"Who should pay whom to settle Goa?"', () => {
+  it('says the group is not available, not a database error, for an id it cannot see', async () => {
+    const { client } = fake({ groups: { data: null } });
+    const { isError, text } = await call(client, 'settlement_plan', { groupId: GROUP });
+    expect(isError).toBe(true);
+    expect(text).toContain('not available to this assistant');
+  });
+
   it('names both sides and says how to pay the payee, when debts are simplified', async () => {
     const { client } = fake({
       groups: { data: { simplify_debts: true } },
@@ -441,6 +449,19 @@ describe('"Matt paid me ₹100 in cash"', () => {
     });
   });
 
+  it('says "confirmed" when the database confirmed it, as it does when the payee records it', async () => {
+    const { client } = fake({ settlements: { data: { status: 'confirmed' } } });
+    const { json } = await call(client, 'record_settlement', {
+      groupId: GROUP,
+      from: 'Matt',
+      to: 'me',
+      amount: '10000',
+      rail: 'cash',
+    });
+    expect(json).toMatchObject({ status: 'confirmed' });
+    expect((json as { note: string }).note).not.toContain('payment_link');
+  });
+
   it('mixes a name and an id', async () => {
     const { client, rpcs } = fake({});
     await call(client, 'record_settlement', {
@@ -523,7 +544,8 @@ describe('"Matt paid me ₹100 in cash"', () => {
       toMemberId: M_ME,
       amount: '500',
     });
-    expect(queries).toHaveLength(0);
+    // Only the status read-back, never the group.
+    expect(queries.map((q) => q.table)).toEqual(['settlements']);
     expect(rpcs[0]!.args).toMatchObject({ p_from_member_id: M_MATT, p_to_member_id: M_ME });
   });
 });

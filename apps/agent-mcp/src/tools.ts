@@ -61,11 +61,24 @@ const MinorUnits = z
 
 const MemberId = z.string().uuid().describe('A group_members.id from list_members');
 const GroupId = z.string().uuid().describe('A group id from list_groups');
+const ISO_CURRENCIES = new Set(Intl.supportedValuesOf('currency'));
 const Currency = z
   .string()
   .length(3)
   .transform((c) => c.toUpperCase())
+  .refine((c) => ISO_CURRENCIES.has(c), 'Not an ISO-4217 currency code, e.g. INR, USD.')
   .describe('ISO-4217, e.g. INR, USD');
+
+/** Shown when a group id is unknown, deleted or someone else's — RLS makes those look the same. */
+const NO_SUCH_GROUP =
+  'That group is not available to this assistant. Check the id with list_groups.';
+
+/** Digits after the point in a currency's major unit (JPY 0, KWD 3); IQD is 3 in the ledger, 0 in Intl. */
+const currencyDigits = (currency: string): number =>
+  currency === 'IQD'
+    ? 3
+    : (new Intl.NumberFormat('en', { style: 'currency', currency }).resolvedOptions()
+        .maximumFractionDigits ?? 2);
 
 const todayIso = (): string => new Date().toISOString().slice(0, 10);
 
@@ -116,8 +129,9 @@ async function groupCurrency(
     .select('default_currency')
     .eq('id', groupId)
     .is('deleted_at', null)
-    .single();
+    .maybeSingle();
   if (error) return fail(error.message);
+  if (!data) return fail(NO_SUCH_GROUP);
   return String(data.default_currency);
 }
 
@@ -424,8 +438,9 @@ export function buildWavesServer(
         .select('simplify_debts')
         .eq('id', groupId)
         .is('deleted_at', null)
-        .single();
+        .maybeSingle();
       if (groupError) return fail(groupError.message);
+      if (!group) return fail(NO_SUCH_GROUP);
 
       const members = await loadMembers(supabase, meId, groupId);
       if (!Array.isArray(members)) return members;
@@ -661,14 +676,19 @@ export function buildWavesServer(
       },
     },
     async ({ rail, payeeVpa, payeeHandle, payeeName, amount, currency }): Promise<ToolResult> => {
-      // Minor → major with two decimals. Every currency this app settles in is
-      // two-decimal; a decimal string keeps the exact value without a float.
-      const major = `${(BigInt(amount) / 100n).toString()}.${(BigInt(amount) % 100n)
-        .toString()
-        .padStart(2, '0')}`;
+      // Minor → major in the currency's own digits (¥1500 is 1500, not 15.00); a decimal string
+      // keeps the exact value without a float.
+      const digits = currencyDigits(currency);
+      const scale = 10n ** BigInt(digits);
+      const whole = (BigInt(amount) / scale).toString();
+      const major = digits
+        ? `${whole}.${(BigInt(amount) % scale).toString().padStart(digits, '0')}`
+        : whole;
 
       if (rail === 'upi') {
         if (!payeeVpa) return fail("A UPI link needs payeeVpa (the payee's UPI id).");
+        if (currency !== 'INR')
+          return fail('UPI only pays in INR. Use PayPal for other currencies.');
         const params = new URLSearchParams({
           pa: payeeVpa,
           ...(payeeName ? { pn: payeeName } : {}),
@@ -1495,12 +1515,22 @@ function registerWriteTools(server: McpServer, supabase: SupabaseClient, meId: s
         p_client_mutation_id: keyedUuid(meId, 'record_settlement', idempotencyKey),
       });
       if (error) return fail(error.message);
+      // The database confirms it at once when the payee records it, so read the status back.
+      const saved = await supabase
+        .from('settlements')
+        .select('status')
+        .eq('id', data)
+        .maybeSingle();
+      const status = (saved.data as { status?: string } | null)?.status ?? 'initiated';
       const who = partyOf(members);
       return ok({
         settlementId: data,
         ...(members.length ? { from: who(fromMemberId), to: who(toMemberId) } : {}),
-        status: 'initiated',
-        note: 'Recorded only — no money moved. Use payment_link for the payer to complete the transfer.',
+        status,
+        note:
+          status === 'initiated'
+            ? 'Recorded only — no money moved. Use payment_link for the payer to complete the transfer.'
+            : 'Recorded and counted in the balances. No money moved through Waves.',
       });
     },
   );
