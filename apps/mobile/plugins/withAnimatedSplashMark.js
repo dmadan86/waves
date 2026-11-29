@@ -48,9 +48,14 @@ const ICON_DP = 288;
 
 /** Timings, ms. The whole native gesture fits well inside the 1000ms the API allows. */
 const DRAW_MS = 460;
-const DOT_MS = 140;
-/** How far above its resting place the dot starts, in canvas units (WaveMark's DOT_RISE). */
-const DOT_RISE = 110;
+/** The dot leaves the pen just before the stroke finishes, then arcs and lands (GEOM.dotPop). */
+const DOT_START_MS = DRAW_MS - 40;
+const DOT_MS = 520;
+const POP = GEOM.dotPop;
+const EASE = {
+  out: '@android:interpolator/decelerate_quad',
+  in: '@android:interpolator/accelerate_quad',
+};
 
 /** WaveMark's `place`: geometry units to canvas units (scale, translate, lean, recentre). */
 function place([x, y]) {
@@ -116,7 +121,7 @@ function animatedMarkXml() {
             android:strokeLineCap="round"
             android:strokeLineJoin="round"
             android:trimPathEnd="0" />
-        <group android:name="dotFall" android:translateY="${-DOT_RISE}">
+        <group android:name="dotFall" android:translateX="${fmt(POP.keyframes[0][1])}" android:translateY="${fmt(POP.keyframes[0][2])}">
           <path
               android:name="dot"
               android:pathData="${dotPath()}"
@@ -142,19 +147,29 @@ function animatedMarkXml() {
           android:propertyName="fillAlpha"
           android:valueFrom="0"
           android:valueTo="1"
-          android:startOffset="${DRAW_MS}"
+          android:startOffset="${DOT_START_MS}"
           android:duration="1" />
     </aapt:attr>
   </target>
   <target android:name="dotFall">
     <aapt:attr name="android:animation">
-      <objectAnimator
-          android:propertyName="translateY"
-          android:valueFrom="${-DOT_RISE}"
-          android:valueTo="0"
-          android:startOffset="${DRAW_MS}"
-          android:duration="${DOT_MS}"
-          android:interpolator="@android:interpolator/accelerate_quad" />
+      <objectAnimator android:startOffset="${DOT_START_MS}" android:duration="${DOT_MS}">
+${['translateX', 'translateY']
+  .map(
+    (
+      prop,
+      axis,
+    ) => `        <propertyValuesHolder android:propertyName="${prop}" android:valueType="floatType">
+${POP.keyframes
+  .map(
+    (k, i) =>
+      `          <keyframe android:fraction="${k[0]}" android:value="${fmt(k[axis + 1])}"${i === 0 ? '' : ` android:interpolator="${EASE[POP.ease[i - 1]]}"`} />`,
+  )
+  .join('\n')}
+        </propertyValuesHolder>`,
+  )
+  .join('\n')}
+      </objectAnimator>
     </aapt:attr>
   </target>
 </animated-vector>
@@ -194,11 +209,11 @@ module.exports = function withAnimatedSplashMark(config) {
       const splash = styles.find((s) => s.$?.name === SPLASH_STYLE);
       if (!splash) return cfg;
       setItem(splash, ICON_ATTR, `@drawable/${LOGO}`);
-      setItem(splash, DURATION_ATTR, String(DRAW_MS + DOT_MS));
+      setItem(splash, DURATION_ATTR, String(DOT_START_MS + DOT_MS));
       return cfg;
     }),
   );
 };
 
 module.exports.animatedMarkXml = animatedMarkXml;
-module.exports.NATIVE_DRAW_MS = DRAW_MS + DOT_MS;
+module.exports.NATIVE_DRAW_MS = DOT_START_MS + DOT_MS;

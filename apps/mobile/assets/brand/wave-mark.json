@@ -449,5 +449,35 @@
         24.0
       ]
     ]
+  },
+  "dotPop": {
+    "_": "The dot's 'pop from the pen' entrance, shared by the native splash (plugins/withAnimatedSplashMark.js) and WaveMark. Offsets in canvas units from the dot's resting place: it leaves the end of the stroke, arcs up, lands a touch low and settles. The first keyframe is the stroke's end, recompute it if the geometry moves.",
+    "keyframes": [
+      [
+        0,
+        1.29,
+        57.45
+      ],
+      [
+        0.45,
+        0.45,
+        -62
+      ],
+      [
+        0.8,
+        0,
+        7
+      ],
+      [
+        1,
+        0,
+        0
+      ]
+    ],
+    "ease": [
+      "out",
+      "in",
+      "out"
+    ]
   }
 }

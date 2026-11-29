@@ -64,7 +64,9 @@ const INK = '#FFFFFF';
  * ideas: the mark arrives, and then something moves through it.
  */
 const DRAW_END = 0.38;
-const DOT_END = 0.47;
+/** The dot leaves the pen just before the stroke finishes ('pop from the pen', GEOM.dotPop). */
+const DOT_START = 0.35;
+const DOT_END = 0.56;
 
 /** Where the mark is whole (stroke drawn, dot landed) and only the swell is to
     come: the frame Android 12's native splash ends on, which `AnimatedSplash`
@@ -72,9 +74,9 @@ const DOT_END = 0.47;
 export const MARK_DRAWN = DOT_END;
 const SWELL_START = 0.62;
 
-/** How far above its resting place the dot starts its fall, in canvas units.
-    Short: it is a full stop landing, not an object thrown in. */
-const DOT_RISE = 110;
+/** The dot's path, shared with the native splash: [fraction, dx, dy] in canvas units from rest. */
+const POP_KEYS: readonly (readonly number[])[] = GEOM.dotPop.keyframes;
+const POP_EASE: readonly string[] = GEOM.dotPop.ease;
 
 /** How much fatter the ink gets under the swell, as a multiple of the resting
     stroke. Enough to see; not so much that the mark looks inflated. */
@@ -160,13 +162,31 @@ export function WaveMark({
     return { width: (INK_X0 + (INK_X1 - INK_X0) * eased) * k };
   });
 
-  // Beat two: the dot falls the last of its distance under something like
-  // gravity, and is simply absent until the stroke has reached it.
+  // Beat two: the dot flicks up off the end of the stroke, arcs and lands with a
+  // little spring — the same keyframes the native splash plays (GEOM.dotPop).
   const dotStyle = useAnimatedStyle(() => {
     const t = progress.value;
-    if (t < DRAW_END) return { opacity: 0, transform: [{ translateY: -DOT_RISE * k }] };
-    const u = Math.min(1, (t - DRAW_END) / (DOT_END - DRAW_END));
-    return { opacity: 1, transform: [{ translateY: -DOT_RISE * (1 - u) ** 2 * k }] };
+    const first = POP_KEYS[0]!;
+    if (t < DOT_START) {
+      return {
+        opacity: 0,
+        transform: [{ translateX: first[1]! * k }, { translateY: first[2]! * k }],
+      };
+    }
+    const u = Math.min(1, (t - DOT_START) / (DOT_END - DOT_START));
+    let i = 1;
+    while (i < POP_KEYS.length - 1 && u > POP_KEYS[i]![0]!) i++;
+    const a = POP_KEYS[i - 1]!;
+    const b = POP_KEYS[i]!;
+    const local = b[0]! > a[0]! ? (u - a[0]!) / (b[0]! - a[0]!) : 1;
+    const e = POP_EASE[i - 1] === 'in' ? local * local : 1 - (1 - local) * (1 - local);
+    return {
+      opacity: 1,
+      transform: [
+        { translateX: (a[1]! + (b[1]! - a[1]!) * e) * k },
+        { translateY: (a[2]! + (b[2]! - a[2]!) * e) * k },
+      ],
+    };
   });
 
   // Beat three: the swell. A disc rides the baked polyline, its size a bump
