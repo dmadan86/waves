@@ -7127,6 +7127,7 @@ export interface UiStrings {
       vehicles: string;
       investments: string;
       accounts: string;
+      credits: string;
       coupleSpace: string;
       sharedRentals: string;
       familyGroup: string;
@@ -8786,6 +8787,7 @@ export interface UiStrings {
     vehicles: string;
     investments: string;
     accounts: string;
+    credits: string;
     coupleSpace: string;
     sharedRentals: string;
     familyGroup: string;
@@ -15854,6 +15856,7 @@ const en: UiStrings = {
       vehicles: 'Vehicles',
       investments: 'Investments',
       accounts: 'Money',
+      credits: 'Credits',
       coupleSpace: 'Couple space',
       sharedRentals: 'Shared rentals',
       familyGroup: 'Family group',
@@ -17449,6 +17452,7 @@ const en: UiStrings = {
     vehicles: 'Service dates, insurance, licences',
     investments: 'What you have put in',
     accounts: 'Investments, vehicles and rentals',
+    credits: 'Your balance, and ways to get more',
     coupleSpace: 'Your shared space together',
     sharedRentals: 'Rentals you manage together',
     familyGroup: 'Your household group',
@@ -24570,6 +24574,7 @@ const ta: UiStrings = {
       vehicles: 'வாகனங்கள்',
       investments: 'முதலீடுகள்',
       accounts: 'பணம்',
+      credits: 'கிரெடிட்கள்',
       coupleSpace: 'ஜோடி இடம்',
       sharedRentals: 'பகிர்ந்த வாடகைகள்',
       familyGroup: 'குடும்பக் குழு',
@@ -26199,6 +26204,7 @@ const ta: UiStrings = {
     vehicles: 'சேவை தேதிகள், காப்பீடு, உரிமங்கள்',
     investments: 'நீங்கள் முதலிட்டது',
     accounts: 'முதலீடுகள், வாகனங்கள், வாடகைகள்',
+    credits: 'உங்கள் இருப்பு, மேலும் பெறும் வழிகள்',
     coupleSpace: 'உங்கள் பகிர்ந்த இடம்',
     sharedRentals: 'சேர்ந்து நிர்வகிக்கும் வாடகைகள்',
     familyGroup: 'உங்கள் குடும்பக் குழு',
@@ -33193,6 +33199,7 @@ const hi: UiStrings = {
       vehicles: 'वाहन',
       investments: 'निवेश',
       accounts: 'पैसा',
+      credits: 'क्रेडिट',
       coupleSpace: 'जोड़ी की जगह',
       sharedRentals: 'साझा किराये',
       familyGroup: 'परिवार ग्रुप',
@@ -34762,6 +34769,7 @@ const hi: UiStrings = {
     vehicles: 'सर्विस तारीखें, बीमा, लाइसेंस',
     investments: 'आपने जो लगाया',
     accounts: 'निवेश, वाहन और किराये की संपत्तियाँ',
+    credits: 'आपका बैलेंस, और ज़्यादा पाने के तरीके',
     coupleSpace: 'आपका साझा स्थान',
     sharedRentals: 'साथ में संभाली जाने वाली संपत्तियाँ',
     familyGroup: 'आपका घरेलू समूह',
@@ -42304,6 +42312,7 @@ const ar: UiStrings = {
       vehicles: 'المركبات',
       investments: 'الاستثمارات',
       accounts: 'المال',
+      credits: 'الرصيد',
       coupleSpace: 'مساحة الزوجين',
       sharedRentals: 'إيجارات مشتركة',
       familyGroup: 'مجموعة العائلة',
@@ -44263,6 +44272,7 @@ const ar: UiStrings = {
     vehicles: 'مواعيد الصيانة والتأمين والتراخيص',
     investments: 'ما استثمرته',
     accounts: 'الاستثمارات والمركبات والإيجارات',
+    credits: 'رصيدك، وطرق الحصول على المزيد',
     coupleSpace: 'مساحتكما المشتركة',
     sharedRentals: 'إيجارات تديرانها معًا',
     familyGroup: 'مجموعة أسرتك',
