@@ -201,6 +201,7 @@ function NewCompanyScreenBody() {
         {error ? <Callout tone="negative">{error}</Callout> : null}
         <Button
           label={t.company.createCompany}
+          fullWidth
           disabled={!trimmed || createGroup.isPending}
           onPress={() => void submit()}
         />
