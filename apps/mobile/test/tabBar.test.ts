@@ -22,13 +22,13 @@ it('hides the company FAB on every company screen while it is switched off, not 
 describe('tabBarRouteForSelection', () => {
   it('does not navigate when the selected tab is already active', () => {
     expect(tabBarRouteForSelection('index', 'index')).toBeNull();
-    expect(tabBarRouteForSelection('friends', 'friends')).toBeNull();
+    expect(tabBarRouteForSelection('groups', 'groups')).toBeNull();
     expect(tabBarRouteForSelection('captures', 'captures')).toBeNull();
   });
 
   it('maps inactive tab selections to their routes', () => {
-    expect(tabBarRouteForSelection('friends', 'index')).toBe('/');
-    expect(tabBarRouteForSelection('index', 'friends')).toBe('/friends');
+    expect(tabBarRouteForSelection('groups', 'index')).toBe('/');
+    expect(tabBarRouteForSelection('index', 'groups')).toBe('/groups');
     expect(tabBarRouteForSelection('index', 'captures')).toBe('/captures');
     expect(tabBarRouteForSelection('index', 'me')).toBe('/me');
   });
@@ -68,7 +68,7 @@ describe('resolveTabBar', () => {
     // it pushes like any other screen. The bar stays, with nothing lit.
     const state = resolveTabBar(['profile']);
     expect(state.hidden).toBe(false);
-    expect(['index', 'friends', 'captures', 'me']).not.toContain(state.activeKey);
+    expect(['index', 'groups', 'captures', 'me']).not.toContain(state.activeKey);
   });
 
   it('lights Home on Activity and group subroutes', () => {

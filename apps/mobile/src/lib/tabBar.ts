@@ -51,7 +51,7 @@ export interface TabBarState {
   readonly activeKey: string;
 }
 
-export type TabBarRoute = '/' | '/friends' | '/captures' | '/me';
+export type TabBarRoute = '/' | '/groups' | '/captures' | '/me';
 
 /**
  * The route a bottom-bar tap should navigate to, or null when the destination is
@@ -65,8 +65,8 @@ export function tabBarRouteForSelection(
   if (selectedKey === activeKey && atRoot) return null;
 
   switch (selectedKey) {
-    case 'friends':
-      return '/friends';
+    case 'groups':
+      return '/groups';
     case 'captures':
       return '/captures';
     case 'me':
@@ -103,6 +103,8 @@ export function resolveTabBar(segments: readonly string[], signedOut = false): T
   let activeKey = '';
   if (root === '(tabs)') activeKey = segments[1] ?? 'index';
   // Groups and Activity belong to Home; settings and other routes select nothing.
+  // The Groups tab is the root `groups` screen, not a (tabs) child.
+  if (root === 'groups') activeKey = 'groups';
   if (root === 'group' || root === 'activity' || root === 'actions') activeKey = 'index';
 
   return { hidden: false, activeKey };
@@ -268,5 +270,6 @@ export function isTabRoot(segments: readonly string[], key: string): boolean {
   if (segments[0] === '(tabs)') {
     return (segments[1] ?? 'index') === key && segments.length <= 2;
   }
+  if (segments[0] === 'groups') return key === 'groups' && segments.length === 1;
   return segments[0] === 'personal' && segments[1] === key && segments.length === 2;
 }
