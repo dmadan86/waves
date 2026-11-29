@@ -14,6 +14,8 @@ import { useLocalSearchParams } from 'expo-router';
 
 import { Text, iconSize, useTheme } from '@waves/ui';
 
+import { EmptyCard } from '@/components/standard';
+
 import { RolePill } from '@/components/company/dashboard/parts';
 import { withAlpha } from '@/components/company/dashboard/overviewKit';
 import { PersonAvatar } from '@/components/PersonAvatar';
@@ -239,47 +241,67 @@ export function CompanyPeople({
         showsVerticalScrollIndicator={false}
         keyboardShouldPersistTaps="handled"
       >
-        <View style={{ flexDirection: 'row', gap: 8 }}>
-          {tiles.map((x) => (
-            <View
-              key={x.label}
-              accessible
-              accessibilityLabel={`${x.label}: ${x.n}`}
-              style={{
-                flex: 1,
-                alignItems: 'center',
-                gap: 2,
-                paddingVertical: 10,
-                borderRadius: theme.radius.md,
-                backgroundColor: withAlpha(x.ink, 0.1),
-              }}
-            >
-              <Ionicons name={x.icon} size={iconSize.md} color={x.ink} />
-              <Text style={{ fontSize: 20, lineHeight: 24, fontWeight: '800' }}>{x.n}</Text>
-              <Text variant="micro" tone="muted" numberOfLines={1}>
-                {x.label}
-              </Text>
-            </View>
-          ))}
-        </View>
-        <View style={{ flexDirection: 'row', alignItems: 'center', gap: 8, minHeight: 40 }}>
-          <SearchToggle
-            value={query}
-            onChange={(value) => {
-              setQuery(value);
-              if (value) setTree(false);
-            }}
-            placeholder={t.company.searchEmployees}
-            containerStyle={{ flex: 1 }}
+        {rows.length === 0 ? (
+          <EmptyCard
+            icon="people-outline"
+            title={t.company.noEmployeesTitle}
+            helper={t.company.noEmployeesHelper}
+            action={
+              view.suspended
+                ? undefined
+                : {
+                    label: t.company.addEmployee,
+                    onPress: () => router.push(`/group/${groupId}/members`),
+                  }
+            }
           />
-          {view.isOwner
-            ? round('git-network-outline', t.company.hierTitle, () => setTree((v) => !v), tree)
-            : null}
-          <View ref={buttonRef} collapsable={false}>
-            {/* eslint-disable-next-line react-hooks/refs -- openMenu reads the ref on press, not in render */}
-            {round('options-outline', t.company.filterEmployees, openMenu)}
-          </View>
-        </View>
+        ) : null}
+        {/* Counts and search only help once there is someone to count or find. */}
+        {rows.length > 0 ? (
+          <>
+            <View style={{ flexDirection: 'row', gap: 8 }}>
+              {tiles.map((x) => (
+                <View
+                  key={x.label}
+                  accessible
+                  accessibilityLabel={`${x.label}: ${x.n}`}
+                  style={{
+                    flex: 1,
+                    alignItems: 'center',
+                    gap: 2,
+                    paddingVertical: 10,
+                    borderRadius: theme.radius.md,
+                    backgroundColor: withAlpha(x.ink, 0.1),
+                  }}
+                >
+                  <Ionicons name={x.icon} size={iconSize.md} color={x.ink} />
+                  <Text style={{ fontSize: 20, lineHeight: 24, fontWeight: '800' }}>{x.n}</Text>
+                  <Text variant="micro" tone="muted" numberOfLines={1}>
+                    {x.label}
+                  </Text>
+                </View>
+              ))}
+            </View>
+            <View style={{ flexDirection: 'row', alignItems: 'center', gap: 8, minHeight: 40 }}>
+              <SearchToggle
+                value={query}
+                onChange={(value) => {
+                  setQuery(value);
+                  if (value) setTree(false);
+                }}
+                placeholder={t.company.searchEmployees}
+                containerStyle={{ flex: 1 }}
+              />
+              {view.isOwner
+                ? round('git-network-outline', t.company.hierTitle, () => setTree((v) => !v), tree)
+                : null}
+              <View ref={buttonRef} collapsable={false}>
+                {/* eslint-disable-next-line react-hooks/refs -- openMenu reads the ref on press, not in render */}
+                {round('options-outline', t.company.filterEmployees, openMenu)}
+              </View>
+            </View>
+          </>
+        ) : null}
 
         {notEmployed ? (
           <Pressable
@@ -455,7 +477,7 @@ export function CompanyPeople({
             })}
           </View>
         ) : null}
-        {(!tree || notEmployed) && shown.length === 0 ? (
+        {(!tree || notEmployed) && shown.length === 0 && rows.length > 0 ? (
           <Text variant="caption" tone="muted" align="center" style={{ paddingVertical: 16 }}>
             {rows.some((r) => r.former === notEmployed)
               ? t.company.noEmployeesMatch
