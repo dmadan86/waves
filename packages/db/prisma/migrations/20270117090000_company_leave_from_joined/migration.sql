@@ -30,12 +30,17 @@ BEGIN
  RETURN v_out;
 END $$;
 
-CREATE OR REPLACE FUNCTION public.waves_company_leave_set(p_group_id uuid,p_id uuid,p_member_id uuid,p_start date,p_end date,p_half boolean,p_kind text,p_reason text,p_leave_type_id uuid DEFAULT NULL) RETURNS void
- LANGUAGE plpgsql SECURITY DEFINER SET search_path TO 'public','pg_temp' AS $$
+CREATE OR REPLACE FUNCTION public.waves_company_leave_set(p_group_id uuid, p_id uuid, p_member_id uuid, p_start date, p_end date, p_half boolean, p_kind text, p_reason text, p_leave_type_id uuid DEFAULT NULL::uuid)
+ RETURNS void
+ LANGUAGE plpgsql
+ SECURITY DEFINER
+ SET search_path TO 'public', 'pg_temp'
+AS $function$
 DECLARE v_me uuid; v_reason text:=nullif(btrim(coalesce(p_reason,'')),''); v_boss boolean; v_role text; v_kind text:=p_kind; v_status text; r public.company_leave; t public.company_leave_types; v_join date;
 BEGIN
  v_me:=public.waves_company_actor(p_group_id);
  v_boss:=public.is_group_admin(p_group_id) OR public.waves_company_team(p_group_id,p_member_id);
+ IF (SELECT role::text FROM public.group_members WHERE id=v_me)='vendor' THEN RAISE EXCEPTION 'NOT_ALLOWED' USING ERRCODE='insufficient_privilege'; END IF;
  IF p_member_id IS DISTINCT FROM v_me AND NOT v_boss THEN RAISE EXCEPTION 'NOT_ALLOWED' USING ERRCODE='insufficient_privilege'; END IF;
  SELECT * INTO r FROM public.company_leave WHERE id=p_id FOR UPDATE;
  IF FOUND THEN
@@ -48,6 +53,11 @@ BEGIN
   v_kind:=t.kind;
  END IF;
  IF v_kind IS NULL OR v_kind NOT IN ('casual','sick','other') THEN RAISE EXCEPTION 'INVALID_DATA: kind'; END IF;
+ -- No type named: use the active type of the same kind so the balance still applies; refuse if the company has types but none fits.
+ IF p_leave_type_id IS NULL THEN
+  SELECT id INTO p_leave_type_id FROM public.company_leave_types WHERE group_id=p_group_id AND deleted_at IS NULL AND active AND kind=v_kind ORDER BY created_at,id LIMIT 1;
+  IF p_leave_type_id IS NULL AND EXISTS(SELECT 1 FROM public.company_leave_types WHERE group_id=p_group_id AND deleted_at IS NULL) THEN RAISE EXCEPTION 'INVALID_DATA: leave type'; END IF;
+ END IF;
  IF length(coalesce(v_reason,''))>200 THEN RAISE EXCEPTION 'INVALID_DATA: reason'; END IF;
  IF p_start IS NULL OR p_end IS NULL OR p_end<p_start OR p_end-p_start>59 OR p_end>current_date+365 THEN RAISE EXCEPTION 'INVALID_DATA: day'; END IF;
  -- Leave may go back to the day the person joined (their employment start), never before it.
@@ -66,7 +76,7 @@ BEGIN
  INSERT INTO public.company_leave(id,group_id,member_id,start_day,end_day,half_day,kind,reason,status,decided_by,created_by,leave_type_id)
  VALUES(p_id,p_group_id,p_member_id,p_start,p_end,coalesce(p_half,false),v_kind,v_reason,v_status,
   CASE WHEN v_status='pending' THEN NULL ELSE v_me END,v_me,p_leave_type_id);
-END $$;
+END $function$;
 
 REVOKE ALL ON FUNCTION
  public.waves_company_leave_balance(uuid,uuid,uuid,date,uuid,date,numeric),
