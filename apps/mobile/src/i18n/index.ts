@@ -6720,6 +6720,10 @@ export interface UiStrings {
     linkExpired: string;
     linkExpiredBody: string;
     linkMissingCode: string;
+    linkNoLongerWorks: string;
+    linkNoLongerWorksBody: string;
+    linkNetworkTitle: string;
+    linkNetworkBody: string;
     goToWaves: string;
     joinFreeBadge: string;
     joinFeatureQuickTitle: string;
@@ -15307,6 +15311,11 @@ const en: UiStrings = {
     linkExpiredBody:
       'Ask whoever sent it for a fresh one — links expire so they cannot be passed around forever.',
     linkMissingCode: 'This link is missing its invite code',
+    linkNoLongerWorks: 'This link no longer works',
+    linkNoLongerWorksBody:
+      'It may have expired, been switched off or already been used. Ask whoever sent it for a new one.',
+    linkNetworkTitle: 'Could not open this link',
+    linkNetworkBody: 'Check your connection and try again.',
     goToWaves: 'Go to Waves',
     joinFreeBadge: 'Free to join',
     joinFeatureQuickTitle: 'Quick join',
@@ -23871,6 +23880,11 @@ const ta: UiStrings = {
     linkExpiredBody:
       'அனுப்பியவரிடம் புதிய ஒன்றைக் கேளுங்கள் — இணைப்புகள் காலாவதியாவதால்தான் அவை என்றென்றும் கைமாறுவதில்லை.',
     linkMissingCode: 'இந்த இணைப்பில் அழைப்புக் குறியீடு இல்லை',
+    linkNoLongerWorks: 'இந்த இணைப்பு இனி வேலை செய்யாது',
+    linkNoLongerWorksBody:
+      'இது காலாவதியாகியிருக்கலாம், நிறுத்தப்பட்டிருக்கலாம் அல்லது ஏற்கனவே பயன்படுத்தப்பட்டிருக்கலாம். அனுப்பியவரிடம் புதியது கேளுங்கள்.',
+    linkNetworkTitle: 'இந்த இணைப்பைத் திறக்க முடியவில்லை',
+    linkNetworkBody: 'உங்கள் இணைப்பைச் சரிபார்த்து மீண்டும் முயற்சிக்கவும்.',
     goToWaves: 'Waves-க்குச் செல்',
     joinFreeBadge: 'சேர இலவசம்',
     joinFeatureQuickTitle: 'விரைவாகச் சேர்',
@@ -32379,6 +32393,11 @@ const hi: UiStrings = {
     linkExpired: 'यह लिंक खत्म हो चुका है',
     linkExpiredBody: 'जिसने भेजा था उससे नया माँग लें — लिंक इसीलिए खत्म होते हैं ताकि वे हमेशा घूमते न रहें।',
     linkMissingCode: 'इस लिंक में निमंत्रण कोड नहीं है',
+    linkNoLongerWorks: 'यह लिंक अब काम नहीं करता',
+    linkNoLongerWorksBody:
+      'यह खत्म हो गया हो, बंद कर दिया गया हो या पहले ही इस्तेमाल हो चुका हो सकता है। जिसने भेजा था उससे नया माँग लें।',
+    linkNetworkTitle: 'यह लिंक नहीं खुल सका',
+    linkNetworkBody: 'अपना कनेक्शन जाँचें और फिर कोशिश करें।',
     goToWaves: 'Waves पर जाएँ',
     joinFreeBadge: 'जुड़ना मुफ़्त',
     joinFeatureQuickTitle: 'झटपट जुड़ें',
@@ -41265,6 +41284,11 @@ const ar: UiStrings = {
     linkExpired: 'انتهت صلاحية هذا الرابط',
     linkExpiredBody: 'اطلب رابطًا جديدًا ممن أرسله — الروابط تنتهي كي لا تتداول إلى الأبد.',
     linkMissingCode: 'هذا الرابط ينقصه رمز الدعوة',
+    linkNoLongerWorks: 'لم يعد هذا الرابط يعمل',
+    linkNoLongerWorksBody:
+      'ربما انتهت صلاحيته أو تم إيقافه أو استُخدم من قبل. اطلب رابطًا جديدًا ممن أرسله.',
+    linkNetworkTitle: 'تعذر فتح هذا الرابط',
+    linkNetworkBody: 'تحقق من اتصالك وحاول مرة أخرى.',
     goToWaves: 'اذهب إلى Waves',
     joinFreeBadge: 'الانضمام مجاني',
     joinFeatureQuickTitle: 'انضمام سريع',

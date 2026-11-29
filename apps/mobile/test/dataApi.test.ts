@@ -1342,6 +1342,14 @@ describe('edge-function wrappers', () => {
     });
   });
 
+  it('previewInvite fills memberCount and claimable for a company (the server sends the group only)', async () => {
+    h.invoke.mockResolvedValue(ok({ group: { id: 'c1', name: 'Co', type: 'company' } }));
+
+    const got = await api.previewInvite('tok');
+    expect(got.claimable).toEqual([]);
+    expect(got.memberCount).toBe(0);
+  });
+
   it('acceptInvite asks invite-accept in join mode with the claim', async () => {
     const accepted = { group: { id: 'g1', name: 'Goa' }, memberId: 'm1' };
     h.invoke.mockResolvedValue(ok(accepted));
