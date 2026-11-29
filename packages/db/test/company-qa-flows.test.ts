@@ -46,7 +46,7 @@ async function setup() {
   for (let i = 0; i < 5; i++)
     await db.query(
       'INSERT INTO group_members(id,group_id,profile_id,role,manager_id) VALUES($1,$2,$3,$4,$5)',
-      [g.memberIds[i], g.groupId, g.profileIds[i], ROLES[i], i === 2 ? g.memberIds[1] : null],
+      [g.memberIds[i], g.groupId, g.profileIds[i], ROLES[i], i === 2 ? g.memberIds[1]! : null],
     );
 }
 const invite = async (actor = 0, vendorId: string | null = null) => {
@@ -100,22 +100,22 @@ afterAll(async () => {
 describe('S1 people lifecycle', () => {
   it('removed employee re-joins through a fresh invite onto the same row with history intact', () =>
     scenario(async () => {
-      const e = await entry(3, g.memberIds[3], 'expense', {
+      const e = await entry(3, g.memberIds[3]!, 'expense', {
         amount: '450',
         occurredOn: '2026-11-01',
       });
-      await as(0, () => db.query('SELECT waves_remove_member($1)', [g.memberIds[3]]));
+      await as(0, () => db.query('SELECT waves_remove_member($1)', [g.memberIds[3]!]));
       // Gone at once: no other member rows, no company entry writes.
       const seen = await as(3, () =>
         db.query('SELECT id FROM group_members WHERE group_id=$1', [g.groupId]),
       );
-      expect(seen.rows.map((r) => r.id)).not.toContain(g.memberIds[0]);
+      expect(seen.rows.map((r) => r.id)).not.toContain(g.memberIds[0]!);
       await expect(
-        entry(3, g.memberIds[3], 'expense', { amount: '10', occurredOn: '2026-11-02' }),
+        entry(3, g.memberIds[3]!, 'expense', { amount: '10', occurredOn: '2026-11-02' }),
       ).rejects.toThrow();
-      await backdate(g.memberIds[3]);
+      await backdate(g.memberIds[3]!);
       const r = await join(await invite(0), 3);
-      expect(r).toMatchObject({ ok: true, member_id: g.memberIds[3] });
+      expect(r).toMatchObject({ ok: true, member_id: g.memberIds[3]! });
       expect(
         (
           await row(
@@ -131,7 +131,7 @@ describe('S1 people lifecycle', () => {
   it('the last owner cannot simply leave the company', () =>
     scenario(async () => {
       const left = await as(0, () =>
-        db.query('UPDATE group_members SET left_at=now() WHERE id=$1', [g.memberIds[0]]),
+        db.query('UPDATE group_members SET left_at=now() WHERE id=$1', [g.memberIds[0]!]),
       )
         .then((r) => r.rowCount)
         .catch((e: Error) => e.message);
@@ -146,15 +146,15 @@ describe('S1 people lifecycle', () => {
     scenario(async () => {
       await db.query(
         "INSERT INTO group_members(id,group_id,profile_id,role) VALUES($1,$2,$3,'admin')",
-        [g.memberIds[5], g.groupId, g.profileIds[5]],
+        [g.memberIds[5]!, g.groupId, g.profileIds[5]],
       );
       await as(5, () =>
-        db.query('UPDATE group_members SET left_at=now() WHERE id=$1', [g.memberIds[5]]),
+        db.query('UPDATE group_members SET left_at=now() WHERE id=$1', [g.memberIds[5]!]),
       );
       expect(
         (
           await row('SELECT left_at IS NOT NULL AS gone FROM group_members WHERE id=$1', [
-            g.memberIds[5],
+            g.memberIds[5]!,
           ])
         ).gone,
       ).toBe(true);
@@ -163,14 +163,14 @@ describe('S1 people lifecycle', () => {
   it('a removed manager cannot approve a claim from their old team', () =>
     scenario(async () => {
       await as(0, () => db.query('SELECT waves_company_settings_set($1,NULL,true)', [g.groupId]));
-      const e = await entry(2, g.memberIds[2], 'expense', {
+      const e = await entry(2, g.memberIds[2]!, 'expense', {
         amount: '300',
         occurredOn: '2026-11-03',
       });
       await as(0, () =>
-        db.query('SELECT waves_company_member_assign($1,NULL,NULL)', [g.memberIds[2]]),
+        db.query('SELECT waves_company_member_assign($1,NULL,NULL)', [g.memberIds[2]!]),
       );
-      await as(0, () => db.query('SELECT waves_remove_member($1)', [g.memberIds[1]]));
+      await as(0, () => db.query('SELECT waves_remove_member($1)', [g.memberIds[1]!]));
       const v = (await row('SELECT version FROM company_entries WHERE id=$1', [e])).version;
       await expect(
         as(1, () =>
@@ -184,7 +184,7 @@ describe('S4 approvals', () => {
   it('double approve with the same version: the second is refused, status stays approved once', () =>
     scenario(async () => {
       await as(0, () => db.query('SELECT waves_company_settings_set($1,NULL,true)', [g.groupId]));
-      const e = await entry(2, g.memberIds[2], 'expense', {
+      const e = await entry(2, g.memberIds[2]!, 'expense', {
         amount: '300',
         occurredOn: '2026-11-03',
       });
@@ -205,7 +205,7 @@ describe('S4 approvals', () => {
   it('reject with a note, employee edits and it goes back for review', () =>
     scenario(async () => {
       await as(0, () => db.query('SELECT waves_company_settings_set($1,NULL,true)', [g.groupId]));
-      const e = await entry(3, g.memberIds[3], 'expense', {
+      const e = await entry(3, g.memberIds[3]!, 'expense', {
         amount: '300',
         occurredOn: '2026-11-03',
       });
@@ -233,7 +233,7 @@ describe('S4 approvals', () => {
   it('an employee cannot approve their own claim nor a colleague’s', () =>
     scenario(async () => {
       await as(0, () => db.query('SELECT waves_company_settings_set($1,NULL,true)', [g.groupId]));
-      const e = await entry(2, g.memberIds[2], 'expense', {
+      const e = await entry(2, g.memberIds[2]!, 'expense', {
         amount: '300',
         occurredOn: '2026-11-03',
       });
@@ -261,7 +261,7 @@ describe('S2 vendors', () => {
   };
   const vendorJoins = async (vendor: string) => {
     // profile 4 is not a member yet in this flow: drop the seeded employee row first
-    await db.query('DELETE FROM group_members WHERE id=$1', [g.memberIds[4]]);
+    await db.query('DELETE FROM group_members WHERE id=$1', [g.memberIds[4]!]);
     const r = await join(await invite(0, vendor), 4);
     expect(r).toMatchObject({ ok: true });
     return r.member_id as string;
