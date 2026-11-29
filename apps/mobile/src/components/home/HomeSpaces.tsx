@@ -98,12 +98,7 @@ export function SpacesGrid({
     ledger.currency as never,
     ledger.today,
   ).expense;
-  const personalShow = (amount: bigint): string =>
-    hidden || personalHidden
-      ? BALANCE_MASK
-      : plainAmount(amount < 0n ? -amount : amount, ledger.currency, locale);
   const personalRaw = plainAmount(spent < 0n ? -spent : spent, ledger.currency, locale);
-  const personalNumber = personalShow(spent);
   const personalLabel = h.spentMonth;
   const wealth = usePersonalWealth();
   const fig = moneyFigures(ledger.txns, wealth.investments, month, ledger.currency as never);
