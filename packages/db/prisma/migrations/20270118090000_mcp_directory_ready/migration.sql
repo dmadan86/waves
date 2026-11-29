@@ -380,3 +380,58 @@ END
 $$;
 REVOKE ALL ON FUNCTION public.waves_agent_session() FROM PUBLIC, anon;
 GRANT EXECUTE ON FUNCTION public.waves_agent_session() TO authenticated, service_role;
+
+-- ─────────────────────────────── view-only, enforced in the database ──
+--
+-- An assistant's token is an ordinary Supabase JWT, so it can reach PostgREST and every RPC directly; filtering the
+-- MCP tool list is only UX. A statement-level trigger on every public table refuses INSERT, UPDATE, DELETE and
+-- TRUNCATE from a connection its owner made view-only. It fires for SECURITY DEFINER RPCs too (the JWT claims stay
+-- set), so no write path needs its own check. The app (no client_id claim) takes the first RETURN and is untouched.
+-- A table added later needs the same trigger: packages/db/test/agent-caps-currency.test.ts fails until it has one.
+
+CREATE OR REPLACE FUNCTION public.waves_agent_is_read_only() RETURNS boolean
+    LANGUAGE sql STABLE SECURITY DEFINER
+    SET search_path TO 'public', 'pg_temp'
+    AS $$
+  SELECT EXISTS (
+    SELECT 1 FROM public.agent_client_modes m
+     WHERE m.profile_id = public.waves_current_profile_id()
+       AND m.client_id = public.waves_agent_client_id()
+       AND m.read_only
+  );
+$$;
+REVOKE ALL ON FUNCTION public.waves_agent_is_read_only() FROM PUBLIC, anon;
+GRANT EXECUTE ON FUNCTION public.waves_agent_is_read_only() TO authenticated, service_role;
+
+CREATE OR REPLACE FUNCTION public.waves_agent_read_only_guard() RETURNS trigger
+    LANGUAGE plpgsql
+    SET search_path TO 'public', 'pg_temp'
+    AS $$
+BEGIN
+  IF public.waves_agent_client_id() IS NOT NULL AND public.waves_agent_is_read_only() THEN
+    RAISE EXCEPTION 'READ_ONLY_CONNECTION: this assistant was set to view only'
+      USING ERRCODE = 'insufficient_privilege';
+  END IF;
+  RETURN NULL;
+END
+$$;
+REVOKE ALL ON FUNCTION public.waves_agent_read_only_guard() FROM PUBLIC, anon, authenticated;
+GRANT EXECUTE ON FUNCTION public.waves_agent_read_only_guard() TO service_role;
+
+DO $$
+DECLARE t record;
+BEGIN
+  FOR t IN
+    SELECT c.relname FROM pg_class c JOIN pg_namespace n ON n.oid = c.relnamespace
+     WHERE n.nspname = 'public' AND c.relkind IN ('r', 'p') AND NOT c.relispartition
+       -- Bookkeeping the session check and the audit trail themselves write, and Prisma's own table.
+       AND c.relname NOT IN ('rate_limit_hits', 'rate_limit_rules', 'rate_limit_settings',
+                             'agent_writes', 'agent_client_modes', '_prisma_migrations')
+  LOOP
+    EXECUTE format('DROP TRIGGER IF EXISTS zz_agent_read_only_guard ON public.%I', t.relname);
+    EXECUTE format(
+      'CREATE TRIGGER zz_agent_read_only_guard BEFORE INSERT OR UPDATE OR DELETE OR TRUNCATE ON public.%I '
+      'FOR EACH STATEMENT EXECUTE FUNCTION public.waves_agent_read_only_guard()', t.relname);
+  END LOOP;
+END
+$$;

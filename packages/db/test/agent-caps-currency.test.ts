@@ -120,3 +120,48 @@ describe('connection limit and view-only', () => {
     });
   });
 });
+
+describe('view-only is enforced by the database', () => {
+  const GROUP_TABLE_WRITE = `INSERT INTO groups (id, name, type, default_currency) VALUES (gen_random_uuid(), 'x', 'other', 'INR')`;
+
+  it('a view-only agent token cannot write through an RPC or a table, but can read', async () => {
+    await client.query(
+      `INSERT INTO agent_client_modes (profile_id, client_id, read_only) VALUES ($1, 'ro-db', true)
+       ON CONFLICT (profile_id, client_id) DO UPDATE SET read_only = true`,
+      [profileId],
+    );
+    await asRole(client, 'authenticated', asAgent(profileId, 'ro-db'), async () => {
+      await expect(client.query(`SELECT id FROM groups LIMIT 1`)).resolves.toBeTruthy();
+      await client.query('SAVEPOINT a');
+      await expect(client.query(`SELECT waves_create_group('x', 'other', 'INR')`)).rejects.toThrow(
+        /READ_ONLY_CONNECTION/,
+      );
+      await client.query('ROLLBACK TO a');
+      await expect(client.query(GROUP_TABLE_WRITE)).rejects.toThrow(
+        /READ_ONLY_CONNECTION|permission|policy/,
+      );
+    });
+  });
+
+  it('the same person through another client, and through the app, can still write', async () => {
+    await asRole(client, 'authenticated', asAgent(profileId, 'other-client'), async () => {
+      await expect(
+        client.query(`SELECT waves_create_group('y', 'other', 'INR')`),
+      ).resolves.toBeTruthy();
+    });
+    await asRole(client, 'authenticated', { role: 'authenticated', sub: profileId }, async () => {
+      await expect(
+        client.query(`SELECT waves_create_group('z', 'other', 'INR')`),
+      ).resolves.toBeTruthy();
+    });
+  });
+
+  it('every public table carries the guard', async () => {
+    const r = await client.query(`
+      SELECT c.relname FROM pg_class c JOIN pg_namespace n ON n.oid = c.relnamespace
+       WHERE n.nspname = 'public' AND c.relkind IN ('r','p') AND NOT c.relispartition
+         AND c.relname NOT IN ('rate_limit_hits','rate_limit_rules','rate_limit_settings','agent_writes','agent_client_modes','_prisma_migrations')
+         AND NOT EXISTS (SELECT 1 FROM pg_trigger g WHERE g.tgrelid = c.oid AND g.tgname = 'zz_agent_read_only_guard')`);
+    expect(r.rows.map((x) => x.relname)).toEqual([]);
+  });
+});
