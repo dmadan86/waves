@@ -7,7 +7,7 @@
 
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 
-import { materialiseGroups, type MirrorState, type QueuedMutation } from '@waves/core';
+import type { QueuedMutation } from '@waves/core';
 
 // Hoisted so the module mocks below can close over the same handles the tests
 // poke at: the network verdict, the `sync` invocation, and the one shared
@@ -22,6 +22,8 @@ const h = vi.hoisted(() => ({
   /** Make the next disk writes/reads fail, to reach the engine's error paths. */
   faults: { writeQueue: null as Error | null, readRows: null as Error | null },
   /** Runs inside `putRows`, to act while a flush is mid-way through its disk write. */
+  /** Holds the next readQueue until released, to make a slow startup read. */
+  queueGate: null as Promise<void> | null,
   duringPutRows: null as null | (() => Promise<void>),
   disk: {
     rows: new Map<
@@ -85,7 +87,13 @@ vi.mock('../src/sync/store', () => ({
     writeCursors: async (cursors: Record<string, number>) => {
       h.disk.cursors = { ...cursors };
     },
-    readQueue: async () => [...h.disk.queue],
+    readQueue: async () => {
+      const gate = h.queueGate;
+      h.queueGate = null;
+      const snapshot = [...h.disk.queue];
+      if (gate) await gate;
+      return snapshot;
+    },
     writeQueue: async (queue: QueuedMutation[]) => {
       if (h.faults.writeQueue) throw h.faults.writeQueue;
       h.disk.queue = [...queue];
@@ -166,6 +174,7 @@ beforeEach(() => {
   h.faults.writeQueue = null;
   h.faults.readRows = null;
   h.duringPutRows = null;
+  h.queueGate = null;
   online();
 });
 
@@ -354,9 +363,13 @@ describe('the app is killed mid-push', () => {
     h.disk.queue = [onDisk('old')];
     h.invoke.mockResolvedValue(ok());
     const engine = new SyncEngine();
-    const startup = engine.hydrate();
-    await engine.enqueue(mut('A'));
-    await startup;
+    let release!: () => void;
+    h.queueGate = new Promise<void>((resolve) => (release = resolve));
+    const startup = engine.hydrate(); // slow: reads the disk, then waits
+    const enqueued = engine.enqueue(mut('A')); // must wait for that same read
+    await new Promise((resolve) => setTimeout(resolve, 5));
+    release();
+    await Promise.all([startup, enqueued]);
     await engine.enqueue(mut('B'));
     expect(engine.getState().queue.map((m) => m.clientMutationId)).toEqual(['old', 'A', 'B']);
     expect(h.disk.queue.map((m) => m.clientMutationId)).toEqual(['old', 'A', 'B']);
