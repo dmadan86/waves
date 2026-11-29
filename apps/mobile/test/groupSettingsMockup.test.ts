@@ -192,11 +192,11 @@ describe('settings page layout', () => {
       expect(actions).toContain(key);
     }
     expect(actions).not.toContain('t.group.leaveGroup');
-    const sheet = between(SCREEN, 'visible={exitOpen}', '</Sheet>');
+    const sheet = between(SCREEN, 'visible={exitOpen}', '<Sheet');
     for (const key of ['t.group.archiveGroup', 't.group.leaveGroup', 't.group.deleteGroup']) {
       expect(sheet).toContain(key);
     }
-    expect(sheet).toContain('{isAdmin ? (');
+    expect(sheet).toContain('...(isAdmin');
     expect(SCREEN).not.toContain('deleteUnsettledHint');
     expect(SCREEN).toContain('groupDeleteWarning(');
   });
