@@ -280,7 +280,18 @@ export class SyncEngine {
    * data, which is why the UI waits on `hydrated` rather than rendering an
    * empty ledger that would look exactly like a group with no expenses.
    */
-  async hydrate(): Promise<void> {
+  hydrate(): Promise<void> {
+    // Single-flight: a second caller during a read must wait for that read, not
+    // start another whose older result would later overwrite what was enqueued.
+    // Cleared on completion, so a deliberate hydrate after a wipe re-reads.
+    return (this.hydrating ??= this.readDisk().finally(() => {
+      this.hydrating = null;
+    }));
+  }
+
+  private hydrating: Promise<void> | null = null;
+
+  private async readDisk(): Promise<void> {
     await this.store.ready();
     const [rows, cursors, queue] = await Promise.all([
       this.store.readRows(),
@@ -504,6 +515,9 @@ export class SyncEngine {
       if ((groups?.[envelope.groupId] as { suspended_at?: unknown } | undefined)?.suspended_at)
         return;
     }
+    // Before hydration the in-memory queue is empty, so writing it would replace
+    // what an earlier launch left on disk (a kill mid-push, offline work).
+    if (!this.state.hydrated) await this.hydrate();
     const queue = enqueueMutation(this.state.queue, envelope);
     this.set({ queue });
     await this.writeQueue(queue);

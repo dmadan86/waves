@@ -227,7 +227,7 @@ describe('a task change that keeps failing', () => {
     ).toHaveLength(2);
   });
   it('a failing change on one task does not block another task, but keeps order within a task', () => {
-    const a = { ...tick(3), nextAttemptAt: 10_000_000 } as QueuedMutation;
+    const a = { ...tick(3), nextAttemptAt: 100_000 } as QueuedMutation;
     const b = { ...tick(0, 'other'), clientMutationId: 'mb', seq: 2 } as QueuedMutation;
     const a2 = { ...tick(0), clientMutationId: 'ma2', seq: 3 } as QueuedMutation;
     expect(nextBatch([a, b, a2], { now: 1 }).map((m) => m.clientMutationId)).toEqual(['mb']);
@@ -237,7 +237,7 @@ describe('a task change that keeps failing', () => {
     const create = {
       ...queued('expense.create', { expenseId: 'e1' }, 1),
       attempts: 1,
-      nextAttemptAt: 10_000_000,
+      nextAttemptAt: 100_000,
     } as QueuedMutation;
     expect(nextBatch([create, tick(0, 't1')], { now: 1 })).toEqual([]);
   });

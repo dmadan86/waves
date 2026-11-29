@@ -46,10 +46,12 @@ export interface QueuedMutation extends MutationEnvelope {
 /** Kept for stale-overlay diagnostics; transport failures retry indefinitely. */
 export const MAX_ATTEMPTS = 8;
 
+const MAX_BACKOFF_MS = 5 * 60_000;
+
 /** Roughly 2s, 4s, 8s … capped at five minutes. Deterministic: no jitter, so tests can assert it. */
 export function backoffMs(attempts: number): number {
   const exponential = 2000 * 2 ** Math.max(0, attempts - 1);
-  return Math.min(exponential, 5 * 60_000);
+  return Math.min(exponential, MAX_BACKOFF_MS);
 }
 
 export function enqueue(
@@ -578,7 +580,9 @@ function scanQueue(
       continue;
     }
     // Transport failures (offline, 5xx) never give up: they back off, 5 minutes at most.
-    if (item.nextAttemptAt > now) {
+    // A wait longer than the cap can only come from a clock that has since moved
+    // back; honouring it would hold the change for hours or days.
+    if (item.nextAttemptAt > now && item.nextAttemptAt - now <= MAX_BACKOFF_MS) {
       blocked.set(key, item);
       continue;
     }
