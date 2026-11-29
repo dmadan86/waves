@@ -8,15 +8,17 @@ import { Text, directionalIcon, iconSize, useTheme } from '@waves/ui';
 import { OwnerCashList } from '@/components/company/CompanyCash';
 import { CompanySites, useAddSiteSheet } from '@/components/company/CompanySites';
 import { BudgetArt } from '@/components/company/dashboard/art';
-import { BLUE, BLUE_SOFT, GREEN, GREEN_SOFT, useMoney } from '@/components/company/dashboard/parts';
+import { useMoney } from '@/components/company/dashboard/parts';
 import { SectionShell } from '@/components/company/bar/SectionShell';
 import { ListRow, StandardCard } from '@/components/standard';
 import { useCompanyEntries, useCompanyProjects } from '@/data/companyEntries';
 import { displayName } from '@/data/types';
 import { useStrings } from '@/i18n';
+import { companyInk } from '@/components/company/ink';
 
 export function CompanyBudgets({ groupId }: { groupId: string }) {
   const theme = useTheme();
+  const ci = companyInk(theme);
   const { t } = useStrings();
   const view = useCompanyEntries(groupId);
   const fmt = useMoney(view.currency);
@@ -85,8 +87,8 @@ export function CompanyBudgets({ groupId }: { groupId: string }) {
               {(
                 [
                   ['people-outline', theme.color.brandSoft, theme.color.brand, 'setBudget'],
-                  ['git-network-outline', BLUE_SOFT, BLUE, 'assignManager'],
-                  ['bar-chart', GREEN_SOFT, GREEN, 'trackSpending'],
+                  ['git-network-outline', ci.blueSoft, ci.blue, 'assignManager'],
+                  ['bar-chart', ci.greenSoft, ci.green, 'trackSpending'],
                 ] as const
               ).map(([icon, bg, fg, key]) => (
                 <View key={key} style={{ flex: 1, alignItems: 'center', gap: 4 }}>

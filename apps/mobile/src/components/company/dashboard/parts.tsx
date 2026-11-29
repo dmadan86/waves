@@ -39,6 +39,7 @@ import { fill, plural, useStrings } from '@/i18n';
 import { useCompanyActivityUnread } from '@/data/companyActivity';
 import { showDate } from '@/lib/expenseDay';
 import { router } from '@/lib/navigation';
+import { companyInk } from '@/components/company/ink';
 
 export function useMoney(currency: string): (minor: bigint) => string {
   const { locale } = useStrings();
@@ -64,12 +65,6 @@ export function RolePill({ label }: { label: string }) {
 }
 
 /** Paid / reimbursed money reads green on this screen (the mockup), whatever the app's blue. */
-export const GREEN = '#15803D';
-export const GREEN_SOFT = '#DDF5E5';
-export const BLUE = '#2F6FE0';
-export const BLUE_SOFT = '#DCEBFF';
-const ORANGE = '#F26B1D';
-const ORANGE_SOFT = '#FFE6D5';
 
 /** The body under the hero and tabs: standard gutters, tighter gaps than the scenic body. */
 export function DashBody({ children }: { children: ReactNode }) {
@@ -232,7 +227,7 @@ function CountBadge({ n }: { n: number }) {
     >
       <Text
         variant="micro"
-        style={{ color: '#FFFFFF', fontWeight: '700', fontSize: 10, lineHeight: 12 }}
+        style={{ color: theme.color.onBrand, fontWeight: '700', fontSize: 10, lineHeight: 12 }}
       >
         {n > 99 ? '99+' : n}
       </Text>
@@ -536,6 +531,7 @@ export function StatTriple({
   onOwes?: () => void;
 }) {
   const theme = useTheme();
+  const ci = companyInk(theme);
   const { t, locale } = useStrings();
   const fmt = useMoney(currency);
   const pct = stats.paidChangePct;
@@ -566,8 +562,8 @@ export function StatTriple({
         {line}
         <Stat
           icon="arrow-up"
-          tint={GREEN_SOFT}
-          ink={GREEN}
+          tint={ci.greenSoft}
+          ink={ci.green}
           label={t.company.statPaidMonth}
           value={stats.paidThisMonth === 0n ? t.company.overviewNoPaid : fmt(stats.paidThisMonth)}
           // Hidden when last month is zero or unknown: a percentage of nothing means nothing.
@@ -576,7 +572,7 @@ export function StatTriple({
               ? undefined
               : `${pct >= 0 ? '\u2197' : '\u2198'} ${fill(t.company.statVsLast, { pct: `${pct >= 0 ? '+' : ''}${pct}` })}`
           }
-          captionColor={pct === null ? undefined : pct >= 0 ? GREEN : theme.color.negative}
+          captionColor={pct === null ? undefined : pct >= 0 ? ci.green : theme.color.negative}
         />
         {line}
         <Stat
@@ -626,12 +622,13 @@ export function QuickActions({
   actions: readonly { icon: keyof typeof Ionicons.glyphMap; label: string; onPress: () => void }[];
 }) {
   const theme = useTheme();
+  const ci = companyInk(theme);
   const suspended = useRouteCompanySuspended();
   const tones = [
     [theme.color.brandSoft, theme.color.brand],
-    [BLUE_SOFT, BLUE],
-    [GREEN_SOFT, GREEN],
-    [ORANGE_SOFT, ORANGE],
+    [ci.blueSoft, ci.blue],
+    [ci.greenSoft, ci.green],
+    [ci.amberSoft, ci.amber],
   ] as const;
   if (suspended) return null;
   return (
@@ -870,6 +867,7 @@ export function RecentActivity({
   empty?: ReactNode;
 }) {
   const theme = useTheme();
+  const ci = companyInk(theme);
   const { t, locale } = useStrings();
   const fmt = useMoney(view.currency);
   const tagLabel = useCompanyTags(groupId, view).label;
@@ -933,7 +931,7 @@ export function RecentActivity({
           .filter(Boolean)
           .join(' · ')}
         right={fmt(e.amount)}
-        rightColor={GIVEN.has(e.kind) ? theme.color.negative : paid ? GREEN : theme.color.text}
+        rightColor={GIVEN.has(e.kind) ? theme.color.negative : paid ? ci.green : theme.color.text}
         onPress={() => router.push(`/group/${groupId}/company-entry-view?entry=${e.id}`)}
         divider={index < rows.length - 1}
       />
@@ -967,8 +965,9 @@ export function ActionTile({
   onPress: () => void;
 }) {
   const theme = useTheme();
+  const ci = companyInk(theme);
   const dark = theme.scheme === 'dark';
-  const color = tone === 'blue' ? BLUE : theme.color.brand;
+  const color = tone === 'blue' ? ci.blue : theme.color.brand;
   return (
     <Pressable
       accessibilityRole="button"
@@ -979,7 +978,7 @@ export function ActionTile({
         gap: 4,
         padding: 12,
         borderRadius: theme.radius.lg,
-        backgroundColor: tone === 'blue' && !dark ? BLUE_SOFT : theme.color.brandSoft,
+        backgroundColor: tone === 'blue' && !dark ? ci.blueSoft : theme.color.brandSoft,
         opacity: pressed ? 0.7 : 1,
       })}
     >

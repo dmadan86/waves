@@ -58,12 +58,12 @@ export function CompanySettingsTop({
                   borderRadius: 12,
                   alignItems: 'center',
                   justifyContent: 'center',
-                  backgroundColor: '#2B2B3A',
+                  backgroundColor: theme.color.selectedFill,
                   borderWidth: 2,
                   borderColor: theme.color.surface,
                 }}
               >
-                <Ionicons name="camera" size={12} color="#FFFFFF" />
+                <Ionicons name="camera" size={12} color={theme.color.onSelectedFill} />
               </View>
             ) : null}
           </Pressable>

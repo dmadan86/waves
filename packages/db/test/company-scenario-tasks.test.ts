@@ -450,8 +450,8 @@ describe('G28: due-time compat – task retains due_time when employee uses 9-ar
       expect((await status()).status).toBe('blocked');
       await asHelperStatus(3, 'done', 'Renamed by helper');
       expect(await status()).toMatchObject({ status: 'done', title: 'Fix the gate' });
-      // A helper cannot change the helper list (silent no-op), the responsible person stays the owner of the counts.
-      await setHelpers(3, []);
+      // A helper cannot change the helper list (refused), the responsible person stays the owner of the counts.
+      await denied(() => setHelpers(3, []));
       expect(await readHelpers()).toEqual([g.memberIds[3]!]);
       // Bad lists: the responsible person, a non-member, more than five, duplicates.
       await denied(() => setHelpers(0, [2]));
