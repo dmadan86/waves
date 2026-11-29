@@ -1,8 +1,8 @@
 import Ionicons from '@expo/vector-icons/Ionicons';
 import { useRef, useState } from 'react';
-import { Pressable, View } from 'react-native';
+import { View } from 'react-native';
 
-import { iconSize, Text, useTheme } from '@waves/ui';
+import { Button, IconButton, iconSize, useTheme } from '@waves/ui';
 
 import { OverflowMenu } from '@/components/OverflowMenu';
 import { PersonAvatar } from '@/components/PersonAvatar';
@@ -59,27 +59,6 @@ export function TwoStepPeople({ groupId }: { groupId: string }) {
     });
     if (ok) await reset.mutateAsync(member.memberId).catch(fail);
   };
-  const pill = (label: string, onPress: () => void, filled: boolean) => (
-    <Pressable
-      accessibilityRole="button"
-      onPress={onPress}
-      style={{
-        paddingHorizontal: 12,
-        height: 32,
-        justifyContent: 'center',
-        borderRadius: 999,
-        backgroundColor: filled ? theme.color.brand : theme.color.brandSoft,
-      }}
-    >
-      <Text
-        variant="caption"
-        style={{ fontWeight: '700', color: filled ? theme.color.onBrand : theme.color.brand }}
-      >
-        {label}
-      </Text>
-    </Pressable>
-  );
-
   return (
     <View style={{ gap: theme.spacing.sm }}>
       <SectionHeader title={t.twoStep.peopleTitle} />
@@ -93,16 +72,18 @@ export function TwoStepPeople({ groupId }: { groupId: string }) {
             subtitle={fill(t.twoStep.newPhoneRow, { platform: device.platform ?? '' })}
             trailing={
               <View style={{ flexDirection: 'row', gap: 6 }}>
-                {pill(
-                  t.twoStep.decline,
-                  () => void answer(device.requestId, device.name, false),
-                  false,
-                )}
-                {pill(
-                  t.twoStep.approve,
-                  () => void answer(device.requestId, device.name, true),
-                  true,
-                )}
+                <Button
+                  size="sm"
+                  variant="secondary"
+                  label={t.twoStep.decline}
+                  onPress={() => void answer(device.requestId, device.name, false)}
+                />
+                <Button
+                  size="sm"
+                  variant="brand"
+                  label={t.twoStep.approve}
+                  onPress={() => void answer(device.requestId, device.name, true)}
+                />
               </View>
             }
           />
@@ -142,10 +123,8 @@ function MemberRow({
         subtitle={t.twoStep.memberOn}
         trailing={
           <View ref={ref} collapsable={false}>
-            <Pressable
-              accessibilityRole="button"
-              accessibilityLabel={member.name}
-              hitSlop={8}
+            <IconButton
+              label={fill(t.twoStep.moreFor, { name: member.name })}
               onPress={() =>
                 ref.current?.measureInWindow((x, y, width, height) =>
                   setAnchor(width > 0 ? { x, y, width, height } : 'open'),
@@ -153,7 +132,7 @@ function MemberRow({
               }
             >
               <Ionicons name="ellipsis-vertical" size={iconSize.md} color={theme.color.textMuted} />
-            </Pressable>
+            </IconButton>
           </View>
         }
       />

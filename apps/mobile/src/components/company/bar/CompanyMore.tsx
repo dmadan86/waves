@@ -13,7 +13,6 @@ import { useTicketBadge } from '@/data/companyTickets';
 import { useUnpaidBills } from '@/data/companyDocuments';
 import { useCompanyEntries } from '@/data/companyEntries';
 import { useCompanyVendors } from '@/data/companyVendors';
-import { useWorkdayAccess, useWorkTasks } from '@/data/companyWorkday';
 import { fill, useStrings } from '@/i18n';
 import { usePendingCount } from '@/lib/companyPending';
 import { router } from '@/lib/navigation';
@@ -56,8 +55,6 @@ export function CompanyMore({ groupId }: { groupId: string }) {
   const complaints = useTicketBadge(groupId);
   const unpaid = useUnpaidBills(groupId);
   const pending = usePendingCount(groupId);
-  const access = useWorkdayAccess(groupId);
-  const tasks = useWorkTasks(groupId);
   const fmt = useMoney(view.currency);
   const { t } = useStrings();
   const h = t.companyClients;
@@ -67,8 +64,6 @@ export function CompanyMore({ groupId }: { groupId: string }) {
   const go = (route: string) => () => router.push(`/group/${groupId}/${route}`);
   const owed = [...vendors.balances.values()].reduce((a, b) => (b > 0n ? a + b : a), 0n);
   const due = followUps.dueToday + followUps.overdue;
-  const openTasks = tasks.filter((x) => x.status !== 'done').length;
-  const live = view.members.filter((m) => !m.left_at && m.role === 'member').length;
 
   const groups = (
     [
@@ -157,9 +152,9 @@ export function CompanyMore({ groupId }: { groupId: string }) {
                   onPress: go('company-pending'),
                 },
                 {
-                  name: t.company.tabPayments,
-                  icon: 'card-outline',
-                  onPress: go('company-payments'),
+                  name: t.company.payWages,
+                  icon: 'cash-outline',
+                  onPress: go('company-wages'),
                 },
               ]
             : []),
@@ -172,32 +167,6 @@ export function CompanyMore({ groupId }: { groupId: string }) {
         ink: theme.color.brand,
         soft: theme.color.brandSoft,
         tiles: [
-          ...(view.isAdmin
-            ? [
-                {
-                  name: t.company.barPeople,
-                  icon: 'person-outline',
-                  sub: live ? fill(h.hubPeople, { n: live }) : undefined,
-                  onPress: go('company-people'),
-                },
-              ]
-            : []),
-          ...(access.enabled
-            ? [
-                {
-                  name: t.company.attendanceTitle,
-                  icon: 'calendar-outline',
-                  onPress: go('company-attendance'),
-                },
-                {
-                  name: t.company.teamTabTasks,
-                  icon: 'checkbox-outline',
-                  badge: openTasks ? { n: openTasks } : undefined,
-                  sub: openTasks ? fill(h.hubOpen, { n: openTasks }) : undefined,
-                  onPress: go('company-work'),
-                },
-              ]
-            : []),
           {
             name: t.calendar.title,
             icon: 'calendar-number-outline',

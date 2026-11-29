@@ -1301,6 +1301,7 @@ export interface UiStrings {
     reset: string;
     newPhoneRow: string;
     memberOn: string;
+    moreFor: string;
   };
   sync: {
     refusal: {
@@ -1919,6 +1920,10 @@ export interface UiStrings {
     attendanceSaved: string;
     attendanceOverwriteTitle: string;
     attendanceOverwriteBody: string;
+    attendanceNoMatch: string;
+    attendanceNoMatchBody: string;
+    attendanceClearFilters: string;
+    attendanceMarkShownBody: string;
     attendanceTasks: PluralForms;
     attendanceSubtitle: PluralForms;
     attendanceSummary: PluralForms;
@@ -2710,6 +2715,7 @@ export interface UiStrings {
     policyEditorHint: string;
     policyNone: string;
     policyRemove: string;
+    policyRemoveBody: string;
     policyLimitLabel: string;
     editEntry: string;
     awaiting: string;
@@ -10591,6 +10597,7 @@ const en: UiStrings = {
     reset: 'Reset two-step',
     newPhoneRow: 'New phone {platform}',
     memberOn: 'Two-step is on',
+    moreFor: 'More actions for {name}',
   },
   sync: {
     refusal: {
@@ -11210,6 +11217,11 @@ const en: UiStrings = {
     attendanceSaved: 'Saved',
     attendanceOverwriteTitle: 'Replace existing marks?',
     attendanceOverwriteBody: '{n} people already have a different mark for this day. Replace them?',
+    attendanceNoMatch: 'No one matches',
+    attendanceNoMatchBody: 'Your search or filters hide everyone. Clear them to see the team.',
+    attendanceClearFilters: 'Clear filters',
+    attendanceMarkShownBody:
+      'This marks only the {n} people shown. Anyone hidden by your search or filters is left out.',
     attendanceTasks: { one: '{n} task', other: '{n} tasks' },
     attendanceSubtitle: { one: '{company} · {n} employee', other: '{company} · {n} employees' },
     attendanceSummary: { one: '{n} day present', other: '{n} days present' },
@@ -12007,6 +12019,7 @@ const en: UiStrings = {
     policyEditorHint: 'Warn or block when an entry goes over',
     policyNone: 'No rules yet',
     policyRemove: 'Remove rule',
+    policyRemoveBody: 'This rule stops applying to new entries straight away.',
     policyLimitLabel: 'Limit',
     editEntry: 'Entry',
     awaiting: 'Awaiting approval',
@@ -19314,6 +19327,7 @@ const ta: UiStrings = {
     reset: 'இரண்டு படியை மீட்டமை',
     newPhoneRow: 'புதிய ஃபோன் {platform}',
     memberOn: 'இரண்டு படி இயக்கத்தில் உள்ளது',
+    moreFor: '{name} க்கான மேலும் செயல்கள்',
   },
   sync: {
     refusal: {
@@ -19934,6 +19948,12 @@ const ta: UiStrings = {
     attendanceSaved: 'சேமிக்கப்பட்டது',
     attendanceOverwriteTitle: 'இருக்கும் குறிகளை மாற்றவா?',
     attendanceOverwriteBody: '{n} பேருக்கு இந்த நாளில் வேறு குறி உள்ளது. மாற்றவா?',
+    attendanceNoMatch: 'பொருந்தும் யாரும் இல்லை',
+    attendanceNoMatchBody:
+      'உங்கள் தேடல் அல்லது வடிகட்டிகள் அனைவரையும் மறைக்கின்றன. குழுவைப் பார்க்க அவற்றை அழிக்கவும்.',
+    attendanceClearFilters: 'வடிகட்டிகளை அழி',
+    attendanceMarkShownBody:
+      'இது காட்டப்படும் {n} பேரை மட்டுமே குறிக்கும். தேடல் அல்லது வடிகட்டியால் மறைந்தவர்கள் சேர மாட்டார்கள்.',
     attendanceTasks: { other: '{n} பணிகள்' },
     attendanceSubtitle: { other: '{company} · {n} பணியாளர்கள்' },
     attendanceSummary: { other: '{n} நாட்கள் வருகை' },
@@ -20732,6 +20752,7 @@ const ta: UiStrings = {
     policyEditorHint: 'ஒரு பதிவு மீறினால் எச்சரி அல்லது தடு',
     policyNone: 'விதிகள் இல்லை',
     policyRemove: 'விதியை நீக்கு',
+    policyRemoveBody: 'இந்த விதி புதிய பதிவுகளுக்கு உடனே பொருந்தாது.',
     policyLimitLabel: 'வரம்பு',
     editEntry: 'பதிவு',
     awaiting: 'ஒப்புதலுக்காகக் காத்திருக்கிறது',
@@ -28099,6 +28120,7 @@ const hi: UiStrings = {
     reset: 'दो-चरण रीसेट करें',
     newPhoneRow: 'नया फ़ोन {platform}',
     memberOn: 'दो-चरण चालू है',
+    moreFor: '{name} के लिए और विकल्प',
   },
   sync: {
     refusal: {
@@ -28713,6 +28735,11 @@ const hi: UiStrings = {
     attendanceSaved: 'सेव हो गया',
     attendanceOverwriteTitle: 'मौजूदा निशान बदलें?',
     attendanceOverwriteBody: '{n} लोगों का इस दिन पहले से अलग निशान है। बदलें?',
+    attendanceNoMatch: 'कोई मेल नहीं खाता',
+    attendanceNoMatchBody: 'आपकी खोज या फ़िल्टर ने सबको छिपा दिया है। टीम देखने के लिए उन्हें हटाएँ।',
+    attendanceClearFilters: 'फ़िल्टर हटाएँ',
+    attendanceMarkShownBody:
+      'यह केवल दिख रहे {n} लोगों को चिह्नित करेगा। खोज या फ़िल्टर से छिपे लोग शामिल नहीं होंगे।',
     attendanceTasks: { other: '{n} कार्य' },
     attendanceSubtitle: { other: '{company} · {n} कर्मचारी' },
     attendanceSummary: { other: '{n} दिन हाज़िर' },
@@ -29506,6 +29533,7 @@ const hi: UiStrings = {
     policyEditorHint: 'प्रविष्टि सीमा पार करे तो चेतावनी या रोक',
     policyNone: 'अभी कोई नियम नहीं',
     policyRemove: 'नियम हटाएँ',
+    policyRemoveBody: 'यह नियम नई एंट्री पर तुरंत लागू होना बंद हो जाएगा।',
     policyLimitLabel: 'सीमा',
     editEntry: 'एंट्री',
     awaiting: 'अनुमोदन की प्रतीक्षा में',
@@ -36794,6 +36822,7 @@ const ar: UiStrings = {
     reset: 'إعادة ضبط الخطوتين',
     newPhoneRow: 'هاتف جديد {platform}',
     memberOn: 'الخطوتان مفعّلتان',
+    moreFor: 'المزيد من الإجراءات لـ {name}',
   },
   sync: {
     refusal: {
@@ -37461,6 +37490,11 @@ const ar: UiStrings = {
     attendanceSaved: 'تم الحفظ',
     attendanceOverwriteTitle: 'استبدال العلامات الحالية؟',
     attendanceOverwriteBody: 'لدى {n} أشخاص علامة مختلفة لهذا اليوم. هل تريد استبدالها؟',
+    attendanceNoMatch: 'لا أحد يطابق',
+    attendanceNoMatchBody: 'البحث أو عوامل التصفية تخفي الجميع. امسحها لرؤية الفريق.',
+    attendanceClearFilters: 'مسح عوامل التصفية',
+    attendanceMarkShownBody:
+      'سيُسجَّل هذا للأشخاص الظاهرين فقط ({n}). من أخفاهم البحث أو عوامل التصفية لن يُشملوا.',
     attendanceTasks: {
       zero: '{n} مهمة',
       one: 'مهمة واحدة',
@@ -38309,6 +38343,7 @@ const ar: UiStrings = {
     policyEditorHint: 'تحذير أو منع عند تجاوز الإدخال',
     policyNone: 'لا قواعد بعد',
     policyRemove: 'إزالة القاعدة',
+    policyRemoveBody: 'ستتوقف هذه القاعدة عن الانطباق على الإدخالات الجديدة فورًا.',
     policyLimitLabel: 'الحد',
     editEntry: 'قيد',
     awaiting: 'بانتظار الموافقة',
