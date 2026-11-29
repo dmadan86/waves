@@ -17,7 +17,7 @@ import { iconSize, Row, Text, useTheme } from '@waves/ui';
 import { builtinCategoryLabel, CategoryBadge } from '@/components/Category';
 import { StandardCard } from '@/components/standard';
 import { fill, useStrings } from '@/i18n';
-import { plainAmount } from '@/lib/homeToday';
+import { wholeAmount } from '@/lib/homeToday';
 import { homeSpending } from '@/lib/homeSpending';
 import { switchTab } from '@/lib/navigation';
 import { BALANCE_MASK } from '@/components/home/ScenicBalanceCard';
@@ -46,12 +46,12 @@ export function HomeSpendingCard({
   const { t } = useStrings();
   const s = homeSpending(txns, budgets, month, currency as CurrencyCode);
   const show = (n: bigint): string =>
-    hidden ? BALANCE_MASK : plainAmount(n < 0n ? -n : n, currency, locale);
+    hidden ? BALANCE_MASK : wholeAmount(n < 0n ? -n : n, currency, locale);
   const less = s.delta !== null && s.delta < 0n;
   const deltaColor = less ? theme.color.positive : theme.color.negative;
   const r = (RING - STROKE) / 2;
   const c = 2 * Math.PI * r;
-  const over = (s.budget?.percent ?? 0) > 100;
+  const over = (s.budget?.over ?? 0n) > 0n;
   return (
     <Pressable
       accessibilityRole="button"
@@ -120,9 +120,13 @@ export function HomeSpendingCard({
                   strokeDasharray={`${c * Math.min(1, s.budget.percent / 100)} ${c}`}
                 />
               </Svg>
-              <Text
-                style={{ fontSize: 16, lineHeight: 20, fontWeight: '800' }}
-              >{`${s.budget.percent}%`}</Text>
+              {over ? (
+                <Ionicons name="alert" size={iconSize.xl} color={theme.color.negativeText} />
+              ) : (
+                <Text
+                  style={{ fontSize: 16, lineHeight: 20, fontWeight: '800' }}
+                >{`${s.budget.percent}%`}</Text>
+              )}
             </View>
           ) : null}
           <Ionicons name="chevron-forward" size={iconSize.sm} color={theme.color.textMuted} />
@@ -130,11 +134,16 @@ export function HomeSpendingCard({
         {s.budget ? (
           <Text
             variant="micro"
-            tone="muted"
+            tone={over ? undefined : 'muted'}
             numberOfLines={1}
-            style={{ marginTop: -theme.spacing.sm }}
+            style={{
+              marginTop: -theme.spacing.sm,
+              ...(over ? { color: theme.color.negativeText, fontWeight: '700' as const } : null),
+            }}
           >
-            {fill(t.personal.dash.budgetOf, { limit: show(s.budget.limit) })}
+            {over
+              ? `${fill(t.personal.overBudgetAmount, { amount: show(s.budget.over) })} · ${fill(t.personal.dash.budgetOf, { limit: show(s.budget.limit) })}`
+              : fill(t.personal.dash.budgetOf, { limit: show(s.budget.limit) })}
           </Text>
         ) : null}
         {s.top.length > 0 ? (
