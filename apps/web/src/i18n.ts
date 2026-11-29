@@ -140,6 +140,8 @@ export interface WebStrings {
     aGroup: string;
     invitedTo: string;
     splittingHere: PluralForms;
+    companyLine: string;
+    companyWhy: string;
     whichOneAreYou: string;
     claimNote: string;
     someone: string;
@@ -1478,6 +1480,9 @@ const en: WebStrings = {
       one: '{n} person is splitting costs here.',
       other: '{n} people are splitting costs here.',
     },
+    companyLine: "Your team's company on Waves",
+    companyWhy:
+      'Create a free account to join {group} and keep your entries private to you and the admin.',
     whichOneAreYou: 'Which one are you?',
     claimNote:
       'Somebody already added these names. Picking yours keeps the expenses already filed against it.',
@@ -2599,6 +2604,9 @@ const ta: WebStrings = {
       one: '{n} நபர் இங்கே செலவுகளைப் பிரிக்கிறார்.',
       other: '{n} பேர் இங்கே செலவுகளைப் பிரிக்கிறார்கள்.',
     },
+    companyLine: 'Waves-ல் உங்கள் குழுவின் நிறுவனம்',
+    companyWhy:
+      '{group} இல் சேர இலவச கணக்கை உருவாக்குங்கள்; உங்கள் பதிவுகள் உங்களுக்கும் நிர்வாகிக்கும் மட்டுமே தெரியும்.',
     whichOneAreYou: 'நீங்கள் யார்?',
     claimNote:
       'இந்தப் பெயர்களை ஏற்கெனவே யாரோ சேர்த்துவிட்டார்கள். உங்களுடையதைத் தேர்ந்தெடுத்தால், அதற்கு எதிராக ஏற்கெனவே பதிவான செலவுகள் உங்களுடன் இருக்கும்.',
@@ -3732,6 +3740,8 @@ const hi: WebStrings = {
       one: '{n} व्यक्ति यहाँ खर्च बाँट रहा है।',
       other: '{n} लोग यहाँ खर्च बाँट रहे हैं।',
     },
+    companyLine: 'Waves पर आपकी टीम की कंपनी',
+    companyWhy: '{group} से जुड़ने के लिए मुफ़्त खाता बनाएँ; आपकी एंट्री सिर्फ़ आपको और एडमिन को दिखेंगी।',
     whichOneAreYou: 'इनमें आप कौन हैं?',
     claimNote: 'ये नाम पहले ही किसी ने जोड़ दिए हैं। अपना चुनने से उस नाम पर पहले से दर्ज खर्च आपके साथ रहते हैं।',
     someone: 'कोई',
@@ -4835,6 +4845,8 @@ const ar: WebStrings = {
       many: '{n} شخصًا يقسّمون التكاليف هنا.',
       other: '{n} شخص يقسّمون التكاليف هنا.',
     },
+    companyLine: 'شركة فريقك على Waves',
+    companyWhy: 'أنشئ حسابًا مجانيًا للانضمام إلى {group}؛ تبقى إدخالاتك خاصة بك وبالمسؤول فقط.',
     whichOneAreYou: 'أيّهم أنت؟',
     claimNote: 'أضاف أحدهم هذه الأسماء من قبل. اختيار اسمك يبقي المصاريف المسجّلة عليه معك.',
     someone: 'أحدهم',
