@@ -107,19 +107,20 @@ export function SiteHeader({
     () => false,
   );
 
-  // The full menu needs ~1,100px; it only fits the bar from xl. Tamil's labels need ~1,500px,
-  // more than the bar ever has, so Tamil always uses the menu button.
+  // The bar is capped at 73rem, so only the five primary links fit beside the buttons (from xl).
+  // The rest live in the menu, which therefore stays available at every width. Tamil's labels
+  // need more room than the bar ever has, so Tamil always uses the menu button.
   const inlineNav = locale === 'ta' ? '' : 'xl:flex';
-  const menuOnly = locale === 'ta' ? '' : 'xl:hidden';
+  const menuOnly = '';
   const links = [
     { href: `${anchorBase}#features`, label: nav.features },
     { href: `${anchorBase}#how`, label: nav.how, mobileOnly: true },
-    { href: `${anchorBase}#offline`, label: nav.offline },
-    { href: `${anchorBase}#voice`, label: nav.voice },
+    { href: `${anchorBase}#offline`, label: nav.offline, mobileOnly: true },
+    { href: `${anchorBase}#voice`, label: nav.voice, mobileOnly: true },
     { href: `${anchorBase}#wearables`, label: nav.wearables, mobileOnly: true },
     { href: `${anchorBase}#agents`, label: nav.agents },
-    { href: `/${locale}/personal`, label: nav.personal },
-    { href: `/${locale}/family`, label: nav.home },
+    { href: `/${locale}/personal`, label: nav.personal, mobileOnly: true },
+    { href: `/${locale}/family`, label: nav.home, mobileOnly: true },
     { href: `/${locale}/companies`, label: nav.companies },
     { href: `${anchorBase}#pricing`, label: nav.pricing },
     { href: `${anchorBase}#security`, label: nav.security, mobileOnly: true },
