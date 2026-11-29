@@ -15,14 +15,14 @@
     "@supabase/supabase-js": "^2.119.2",
     "@waves/api-client": "workspace:*",
     "@waves/core": "workspace:*",
-    "hono": "^4.13.21",
+    "hono": "^4.13.22",
     "next": "^16.4.6",
     "react": "19.3.1",
     "react-dom": "19.3.1"
   },
   "devDependencies": {
     "@types/node": "^26.6.11",
-    "@types/react": "~19.3.0",
+    "@types/react": "~19.3.3",
     "eslint": "^10.15.0",
     "eslint-config-next": "^16.4.6",
     "typescript": "~5.9.2",
