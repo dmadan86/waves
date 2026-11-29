@@ -136,6 +136,13 @@ beforeAll(async () => {
   }
 });
 
+// Leave with no type now maps to the kind's type; these suites are about the calendar, not balances.
+beforeAll(async () => {
+  await db.query('UPDATE company_leave_types SET allow_overdraw=true WHERE group_id=$1', [
+    g.groupId,
+  ]);
+});
+
 afterAll(async () => {
   if (db) await db.end();
 });
