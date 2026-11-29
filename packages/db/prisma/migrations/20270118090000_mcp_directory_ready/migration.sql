@@ -44,15 +44,20 @@ BEGIN
       SELECT value INTO v_per_day FROM public.app_config WHERE key = 'agent_daily_cap_minor';
     END IF;
   END IF;
-  -- Defaults are about 5,000 US dollars per write and four times that a day, in each currency's own minor units.
+  -- Defaults are about 5,000 US dollars per write and four times that a day, in each currency's own minor units
+  -- (IDR has two decimals in @waves/core). INR keeps its existing app_config cap of 50,000 rupees.
   -- A missing knob never reads as "no limit".
   v_per_call := coalesce(v_per_call, CASE v_cur
     WHEN 'INR' THEN 5000000
     WHEN 'AED' THEN 2000000 WHEN 'SAR' THEN 2000000
     WHEN 'JPY' THEN 700000  WHEN 'KRW' THEN 7000000
-    WHEN 'IDR' THEN 80000000 WHEN 'VND' THEN 120000000
+    WHEN 'IDR' THEN 8000000000 WHEN 'VND' THEN 120000000
     ELSE 500000 END);
   v_per_day := coalesce(v_per_day, v_per_call * 4);
+
+  -- One cap check at a time per person, so two writes in flight cannot both fit under the daily total.
+  -- Holds to the end of the caller's transaction (the settlement RPC and company guard check and write in one).
+  PERFORM pg_advisory_xact_lock(hashtextextended('waves_agent_cap:' || v_profile::text, 0));
 
   IF p_amount_minor > v_per_call THEN
     RAISE EXCEPTION 'AGENT_CAP_SINGLE: an assistant cannot write an expense this large (% > % %)',
