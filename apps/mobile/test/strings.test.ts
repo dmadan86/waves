@@ -340,3 +340,58 @@ describe('plural forms interpolate the count', () => {
     expect(manual.length).toBeGreaterThan(0);
   });
 });
+
+describe('translation hygiene', () => {
+  type Leaves = Record<string, string>;
+  const flatten = (node: unknown, path = '', out: Leaves = {}): Leaves => {
+    if (typeof node === 'string') out[path] = node;
+    else if (node && typeof node === 'object') {
+      for (const [key, value] of Object.entries(node))
+        flatten(value, path ? `${path}.${key}` : key, out);
+    }
+    return out;
+  };
+  const placeholders = (text: string) =>
+    [...text.matchAll(/\{(\w+)\}/g)].map((match) => match[1]).sort();
+  const en = flatten(STRINGS_BY_LANGUAGE.en);
+
+  for (const language of ['ta', 'hi', 'ar'] as const) {
+    const table = flatten(STRINGS_BY_LANGUAGE[language]);
+
+    it(`${language} keeps every placeholder English has`, () => {
+      const bad: string[] = [];
+      for (const [key, english] of Object.entries(en)) {
+        const text = table[key];
+        if (text === undefined) continue; // plural forms a language does not use
+        // Singular and dual forms may spell the number out ("one", "two") instead of {n}.
+        const wordNumber = /\.(zero|one|two)$/.test(key);
+        const want = placeholders(english).filter((name) => !(wordNumber && name === 'n'));
+        const got = placeholders(text).filter((name) => !(wordNumber && name === 'n'));
+        if (want.join() !== got.join()) bad.push(`${key}: ${english} -> ${text}`);
+      }
+      expect(bad).toEqual([]);
+    });
+
+    it(`${language} has no sentence left in English`, () => {
+      const left = Object.entries(table)
+        .filter(
+          ([key, text]) =>
+            en[key] === text && /^[A-Za-z][A-Za-z,.'’ -]*( [A-Za-z,.'’-]+){3,}/.test(text),
+        )
+        .map(([key]) => key);
+      expect(left).toEqual([]);
+      // Plural forms English lacks (Arabic zero/two/few/many) must not be pasted English either.
+      const pasted = Object.entries(table)
+        .filter(([key, text]) => !(key in en) && /[A-Za-z]+ [a-z]+ [a-z]+ [a-z]+/.test(text))
+        .map(([key]) => key);
+      expect(pasted).toEqual([]);
+    });
+  }
+
+  it('Arabic uses the same Western digits as the rest of the app', () => {
+    const eastern = Object.entries(flatten(STRINGS_BY_LANGUAGE.ar))
+      .filter(([, text]) => /[٠-٩]/.test(text))
+      .map(([key]) => key);
+    expect(eastern).toEqual([]);
+  });
+});
