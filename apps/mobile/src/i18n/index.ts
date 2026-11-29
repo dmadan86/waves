@@ -2778,6 +2778,7 @@ export interface UiStrings {
     dueIn: string;
     overdue: string;
     escalatedTo: string;
+    escalated: string;
     unitM: string;
     unitH: string;
     unitD: string;
@@ -2796,6 +2797,13 @@ export interface UiStrings {
     stResolved: string;
     stClosed: string;
     timeline: string;
+    tileOverdue: string;
+    tileDue: string;
+    tileDays: PluralForms;
+    tabComments: string;
+    tabDetails: string;
+    dueOn: string;
+    createdOn: string;
     evCreated: string;
     evAssigned: string;
     evStarted: string;
@@ -11905,6 +11913,7 @@ const en: UiStrings = {
     dueIn: 'Due in {t}',
     overdue: 'Overdue {t}',
     escalatedTo: 'Escalated to {name}',
+    escalated: 'Escalated',
     unitM: '{n}m',
     unitH: '{n}h',
     unitD: '{n}d',
@@ -11923,6 +11932,13 @@ const en: UiStrings = {
     stResolved: 'Resolved',
     stClosed: 'Closed',
     timeline: 'Timeline',
+    tileOverdue: 'Overdue by',
+    tileDue: 'Due in',
+    tileDays: { one: '{n} day', other: '{n} days' },
+    tabComments: 'Comments ({n})',
+    tabDetails: 'Details',
+    dueOn: 'Due',
+    createdOn: 'Logged',
     evCreated: 'Logged · assigned to {name}',
     evAssigned: 'Assigned to {name}',
     evStarted: 'Started',
@@ -20459,6 +20475,7 @@ const ta: UiStrings = {
     dueIn: '{t}-இல் முடிக்க வேண்டும்',
     overdue: '{t} தாமதம்',
     escalatedTo: '{name}-க்கு உயர்த்தப்பட்டது',
+    escalated: 'உயர்த்தப்பட்டது',
     unitM: '{n}நி',
     unitH: '{n}ம',
     unitD: '{n}நா',
@@ -20477,6 +20494,13 @@ const ta: UiStrings = {
     stResolved: 'தீர்க்கப்பட்டது',
     stClosed: 'மூடப்பட்டது',
     timeline: 'நிகழ்வுகள்',
+    tileOverdue: 'தாமதம்',
+    tileDue: 'முடிய',
+    tileDays: { one: '{n} நாள்', other: '{n} நாட்கள்' },
+    tabComments: 'கருத்துகள் ({n})',
+    tabDetails: 'விவரங்கள்',
+    dueOn: 'கெடு',
+    createdOn: 'பதிவு செய்தது',
     evCreated: 'பதிவு செய்யப்பட்டது · {name}-க்கு ஒதுக்கப்பட்டது',
     evAssigned: '{name}-க்கு ஒதுக்கப்பட்டது',
     evStarted: 'தொடங்கப்பட்டது',
@@ -29065,6 +29089,7 @@ const hi: UiStrings = {
     dueIn: '{t} में देय',
     overdue: '{t} की देरी',
     escalatedTo: '{name} को बढ़ाई गई',
+    escalated: 'बढ़ाई गई',
     unitM: '{n}मि',
     unitH: '{n}घं',
     unitD: '{n}दिन',
@@ -29083,6 +29108,13 @@ const hi: UiStrings = {
     stResolved: 'सुलझी',
     stClosed: 'बंद',
     timeline: 'टाइमलाइन',
+    tileOverdue: 'देरी',
+    tileDue: 'शेष समय',
+    tileDays: { one: '{n} दिन', other: '{n} दिन' },
+    tabComments: 'टिप्पणियाँ ({n})',
+    tabDetails: 'विवरण',
+    dueOn: 'देय',
+    createdOn: 'दर्ज किया',
     evCreated: 'दर्ज की गई · {name} को सौंपी',
     evAssigned: '{name} को सौंपी गई',
     evStarted: 'शुरू की गई',
@@ -37701,6 +37733,7 @@ const ar: UiStrings = {
     dueIn: 'يستحق خلال {t}',
     overdue: 'متأخرة {t}',
     escalatedTo: 'صُعّدت إلى {name}',
+    escalated: 'تم التصعيد',
     unitM: '{n}د',
     unitH: '{n}س',
     unitD: '{n}ي',
@@ -37719,6 +37752,20 @@ const ar: UiStrings = {
     stResolved: 'تمت المعالجة',
     stClosed: 'مغلقة',
     timeline: 'السجل الزمني',
+    tileOverdue: 'متأخرة بـ',
+    tileDue: 'يستحق خلال',
+    tileDays: {
+      zero: '{n} يوم',
+      one: 'يوم واحد',
+      two: 'يومان',
+      few: '{n} أيام',
+      many: '{n} يومًا',
+      other: '{n} يوم',
+    },
+    tabComments: 'التعليقات ({n})',
+    tabDetails: 'التفاصيل',
+    dueOn: 'الاستحقاق',
+    createdOn: 'تم التسجيل',
     evCreated: 'سُجّلت · أُسندت إلى {name}',
     evAssigned: 'أُسندت إلى {name}',
     evStarted: 'بدأت المعالجة',
@@ -44504,8 +44551,19 @@ export function isRtl(): boolean {
   return RTL_LANGUAGES.includes(deviceLanguage());
 }
 
-export function deviceLocale(): string {
+/** The phone's own locale tag, for speech and anything not tied to Waves' strings. */
+export function phoneLocale(): string {
   return getLocales()[0]?.languageTag ?? 'en-US';
+}
+
+export function deviceLocale(): string {
+  const l = getLocales()[0];
+  // A phone language Waves does not speak shows English strings, so plurals must follow
+  // English rules too (ru-RU would call 21 "one"): keep the region, swap the language.
+  if (l?.languageCode && !['en', 'ta', 'hi', 'ar'].includes(l.languageCode)) {
+    return l.regionCode ? `en-${l.regionCode}` : 'en';
+  }
+  return l?.languageTag ?? 'en-US';
 }
 
 /**

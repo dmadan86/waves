@@ -59,7 +59,7 @@ export function ActivityRows({
       {events.map((e, i) => {
         // Absent is the one attendance mark that reads as bad news: red, like the mockup.
         const color =
-          e.group === 'attendance' && e.vars.status === 'absent' ? ci.red : ink[e.group];
+          e.group === 'attendance' && e.vars.status === 'absent' ? ci.textRed : ink[e.group];
         const title = fill(t.companyActivity.heads[e.text], e.vars);
         const amount = e.amount ? fmt(e.amount.minor) : undefined;
         const open = () => router.push(`/group/${groupId}/${e.href}`);

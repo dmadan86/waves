@@ -48,7 +48,7 @@ export function AttendanceRow({
   const seg = (which: 'present' | 'absent') => {
     const on = status === which,
       green = which === 'present';
-    const ink = on ? (green ? theme.color.onBrand : ci.red) : theme.color.text;
+    const ink = on ? (green ? theme.color.onBrand : ci.textRed) : theme.color.text;
     return (
       <Pressable
         key={which}

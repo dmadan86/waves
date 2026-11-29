@@ -54,7 +54,7 @@ export function MoneyCards({ groupId }: { groupId: string }) {
         label={t.company.ovPaidMonth}
         value={fmt(m.paidMonth)}
         caption={paidCaption}
-        captionInk={m.paidChange?.dir === 'down' ? ci.red : m.paidChange ? ci.green : undefined}
+        captionInk={m.paidChange?.dir === 'down' ? ci.textRed : m.paidChange ? ci.green : undefined}
         onPress={() => router.push(payments)}
       />
       <MoneyRow

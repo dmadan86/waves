@@ -117,7 +117,7 @@ function TaskRow({
           {mark ? (
             <Text
               style={{
-                color: task.priority === 'very_urgent' ? ci.red : ci.amber,
+                color: task.priority === 'very_urgent' ? ci.textRed : ci.amber,
                 fontWeight: '800',
               }}
             >
