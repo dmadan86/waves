@@ -210,7 +210,13 @@ export function NeedsYouCard({
         <CardTitle
           title={h.needsYou}
           action={h.seeAll}
-          onAction={() => router.push(items.some((n) => n.bill) ? '/personal/upcoming' : '/needs')}
+          onAction={() =>
+            router.push(
+              items.length > 0 && items.every((n) => n.bill?.source === 'personal')
+                ? '/personal/upcoming'
+                : '/needs',
+            )
+          }
           count={total}
         />
       )}
