@@ -107,6 +107,19 @@ export function rankNeeds(
   return { items: all.slice(0, limit), total: all.length };
 }
 
+/**
+ * Home's "Needs your attention": the due and overdue bills (already ranked, soonest
+ * first) when there are any; otherwise the people rows. `total` is the badge count.
+ */
+export function attentionNeeds(
+  ranked: readonly Need[],
+  limit = NEEDS_LIMIT,
+): { items: Need[]; total: number } {
+  const bills = ranked.filter((n) => n.bill);
+  const pool = bills.length > 0 ? bills : ranked;
+  return { items: pool.slice(0, limit), total: pool.length };
+}
+
 /** Needs-you key for a personal bill row; Coming up's row key is this minus the prefix. */
 export const personalNeedKey = (rowKey: string): string => `p:${rowKey}`;
 

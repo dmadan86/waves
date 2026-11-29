@@ -359,6 +359,7 @@ export interface UiStrings {
     reminded: string;
     overdueSub: string;
     dueSub: string;
+    dueOn: string;
     owesYou: string;
     youOweName: string;
     owesYouSub: string;
@@ -9510,7 +9511,8 @@ const en: UiStrings = {
   yourGroups: 'Your groups',
   allGroups: 'All groups',
   homeToday: {
-    needsYou: 'Needs you',
+    needsYou: 'Needs your attention',
+    dueOn: 'Due {date}',
     nothingNeeds: 'Nothing needs you today',
     pay: 'Pay',
     remind: 'Remind',
@@ -9537,7 +9539,7 @@ const en: UiStrings = {
     justMe: 'Just me',
     leftMonth: 'left this month',
     overMonth: 'over this month',
-    spentMonth: 'spent this month',
+    spentMonth: 'Spent this month',
     toolInvestments: 'Investments',
     toolRentals: 'Rentals',
     leftPool: 'left in pool',
@@ -18041,6 +18043,7 @@ const ta: UiStrings = {
   allGroups: 'அனைத்து குழுக்கள்',
   homeToday: {
     needsYou: 'உங்கள் கவனம் தேவை',
+    dueOn: '{date} அன்று',
     nothingNeeds: 'இன்று எதுவும் தேவையில்லை',
     pay: 'செலுத்து',
     remind: 'நினைவூட்டு',
@@ -26642,7 +26645,8 @@ const hi: UiStrings = {
   yourGroups: 'आपके समूह',
   allGroups: 'सभी समूह',
   homeToday: {
-    needsYou: 'आपकी ज़रूरत',
+    needsYou: 'आपका ध्यान चाहिए',
+    dueOn: '{date} को देय',
     nothingNeeds: 'आज कुछ ज़रूरी नहीं',
     pay: 'चुकाएँ',
     remind: 'याद दिलाएँ',
@@ -35078,7 +35082,8 @@ const ar: UiStrings = {
   yourGroups: 'مجموعاتك',
   allGroups: 'كل المجموعات',
   homeToday: {
-    needsYou: 'يحتاجك',
+    needsYou: 'يحتاج انتباهك',
+    dueOn: 'مستحق {date}',
     nothingNeeds: 'لا شيء يحتاجك اليوم',
     pay: 'ادفع',
     remind: 'ذكّر',
