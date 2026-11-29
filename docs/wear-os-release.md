@@ -14,17 +14,17 @@ Researched 2026-11-29 from the official Android docs. Re-check the dated pages b
 
 ## What Google requires (sources)
 
-| Rule | Source (read 2026-11-29) |
-| --- | --- |
-| Data Layer only connects the same package name AND the same signing certificate on watch and phone | developer.android.com/training/wearables/data/overview, "Security of communications" |
-| Same package name and same app signing key for the Wear and phone apps (WO-G7) | developer.android.com/docs/quality-guidelines/wear-app-quality |
-| Wear APK is uploaded separately; its versionCode must be unique across all form factors; use the same Play listing as the phone | developer.android.com/training/wearables/packaging |
-| `uses-feature android.hardware.type.watch`; do not set `required=false` | same page |
-| Declare `com.google.android.wearable.standalone`; `false` is still downloadable but needs the phone app. A wrongly "standalone" app is hidden on untethered watches | same page and developer.android.com/training/wearables/apps/standalone-apps |
-| New apps must target API 34+ (from 2025-08-31); 64-bit support required from 2026-09-15 | wear-app-quality page, "Requirements" |
-| Listing needs at least one Wear screenshot, 1:1, app UI only, no device frames or masks (WO-G5); describe main features; must pass Play policies | wear-app-quality page |
-| Quality: font scale, 48dp touch targets, swipe to dismiss, black background, min font 12sp, fits round screens down to 192dp | wear-app-quality page |
-| Play Console: Test and release > Advanced settings > Form factors > Add form factor > Wear OS; needs a closed-testing release before opting in | developer.android.com/training/wearables/packaging |
+| Rule                                                                                                                                                                | Source (read 2026-11-29)                                                             |
+| ------------------------------------------------------------------------------------------------------------------------------------------------------------------- | ------------------------------------------------------------------------------------ |
+| Data Layer only connects the same package name AND the same signing certificate on watch and phone                                                                  | developer.android.com/training/wearables/data/overview, "Security of communications" |
+| Same package name and same app signing key for the Wear and phone apps (WO-G7)                                                                                      | developer.android.com/docs/quality-guidelines/wear-app-quality                       |
+| Wear APK is uploaded separately; its versionCode must be unique across all form factors; use the same Play listing as the phone                                     | developer.android.com/training/wearables/packaging                                   |
+| `uses-feature android.hardware.type.watch`; do not set `required=false`                                                                                             | same page                                                                            |
+| Declare `com.google.android.wearable.standalone`; `false` is still downloadable but needs the phone app. A wrongly "standalone" app is hidden on untethered watches | same page and developer.android.com/training/wearables/apps/standalone-apps          |
+| New apps must target API 34+ (from 2025-08-31); 64-bit support required from 2026-09-15                                                                             | wear-app-quality page, "Requirements"                                                |
+| Listing needs at least one Wear screenshot, 1:1, app UI only, no device frames or masks (WO-G5); describe main features; must pass Play policies                    | wear-app-quality page                                                                |
+| Quality: font scale, 48dp touch targets, swipe to dismiss, black background, min font 12sp, fits round screens down to 192dp                                        | wear-app-quality page                                                                |
+| Play Console: Test and release > Advanced settings > Form factors > Add form factor > Wear OS; needs a closed-testing release before opting in                      | developer.android.com/training/wearables/packaging                                   |
 
 Note: the "standalone" element is described as required on the packaging page, yet the quality page says the manifest requirement was dropped in Aug 2023. We declare it anyway, as `false`.
 
