@@ -67,6 +67,10 @@ function world(opts: {
               error: { message: 'JSON object requested, multiple (or no) rows returned' },
             }
           : { data: { default_currency: opts.currency ?? 'INR' }, error: null },
+      maybeSingle: async () => ({
+        data: opts.groupMissing ? null : { default_currency: opts.currency ?? 'INR' },
+        error: null,
+      }),
     };
     for (const m of ['select', 'eq', 'neq', 'is', 'order', 'limit']) query[m] = () => query;
     return query;

@@ -508,6 +508,29 @@ describe('payment_link', () => {
     });
   });
 
+  it("uses the currency's own digits: yen has none, dinar has three", async () => {
+    const yen = await link({ rail: 'paypal', payeeHandle: 'm', amount: '1500', currency: 'JPY' });
+    expect((yen.json as { uri: string }).uri).toBe('https://paypal.me/m/1500JPY');
+    const dinar = await link({ rail: 'paypal', payeeHandle: 'm', amount: '1500', currency: 'KWD' });
+    expect((dinar.json as { amountMajor: string }).amountMajor).toBe('1.500');
+  });
+
+  it('refuses a UPI link in anything but rupees', async () => {
+    const { isError, text } = await link({ payeeVpa: 'a@upi', amount: '1500', currency: 'USD' });
+    expect(isError).toBe(true);
+    expect(text).toContain('INR');
+  });
+
+  it('refuses a currency code that does not exist', async () => {
+    const { isError } = await link({
+      rail: 'paypal',
+      payeeHandle: 'm',
+      amount: '1',
+      currency: 'XYZ',
+    });
+    expect(isError).toBe(true);
+  });
+
   it('refuses a UPI link without a UPI id', async () => {
     const { isError, text } = await link({ amount: '100' });
     expect(isError).toBe(true);
