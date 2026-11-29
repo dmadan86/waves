@@ -852,7 +852,7 @@ export class SyncSession {
         .eq('id', groupId)
         .eq('updated_seq', readSeq as string)
         .select('id');
-      if (error) throw new HttpError(400, 'VALIDATION_FAILED', error.message);
+      if (error) throw dbRefusal(error);
       return (data?.length ?? 0) > 0;
     };
 
@@ -1035,7 +1035,7 @@ export class SyncSession {
           }
         }
         const { error } = await this.caller.from('groups').update(patch).eq('id', mutation.groupId);
-        if (error) throw new HttpError(400, 'VALIDATION_FAILED', error.message);
+        if (error) throw dbRefusal(error);
         return { groupId: mutation.groupId };
       }
       case 'capture.create':
@@ -2110,7 +2110,7 @@ export class SyncSession {
         if (mine) return { captureId };
         throw new HttpError(409, 'CAPTURE_ID_TAKEN', 'That capture id is already in use');
       }
-      throw new HttpError(400, 'VALIDATION_FAILED', error.message);
+      throw dbRefusal(error);
     }
     return { captureId };
   }
@@ -2166,7 +2166,7 @@ export class SyncSession {
       .update(patch)
       .eq('id', captureId)
       .eq('status', 'open');
-    if (error) throw new HttpError(400, 'VALIDATION_FAILED', error.message);
+    if (error) throw dbRefusal(error);
     return { captureId };
   }
 
@@ -2178,7 +2178,7 @@ export class SyncSession {
       .from('captures')
       .update({ deleted_at: new Date().toISOString(), updated_at: new Date().toISOString() })
       .eq('id', captureId);
-    if (error) throw new HttpError(400, 'VALIDATION_FAILED', error.message);
+    if (error) throw dbRefusal(error);
     return { captureId };
   }
 
@@ -2230,7 +2230,7 @@ export class SyncSession {
       })
       .eq('id', captureId)
       .eq('status', 'open');
-    if (error) throw new HttpError(400, 'VALIDATION_FAILED', error.message);
+    if (error) throw dbRefusal(error);
     return { captureId, expenseId, groupId };
   }
 
@@ -2300,7 +2300,7 @@ export class SyncSession {
       },
       { onConflict: 'id' },
     );
-    if (error) throw new HttpError(400, 'VALIDATION_FAILED', error.message);
+    if (error) throw dbRefusal(error);
     return { tagId };
   }
 
@@ -2313,7 +2313,7 @@ export class SyncSession {
       .from('category_tags')
       .update({ deleted_at: new Date().toISOString(), updated_at: new Date().toISOString() })
       .eq('id', tagId);
-    if (error) throw new HttpError(400, 'VALIDATION_FAILED', error.message);
+    if (error) throw dbRefusal(error);
     return { tagId };
   }
 
@@ -2378,7 +2378,7 @@ export class SyncSession {
       },
       { onConflict: 'id' },
     );
-    if (error) throw new HttpError(400, 'VALIDATION_FAILED', error.message);
+    if (error) throw dbRefusal(error);
     return { installId };
   }
 
@@ -2392,7 +2392,7 @@ export class SyncSession {
       .from('pack_installs')
       .update({ deleted_at: new Date().toISOString(), updated_at: new Date().toISOString() })
       .eq('id', installId);
-    if (error) throw new HttpError(400, 'VALIDATION_FAILED', error.message);
+    if (error) throw dbRefusal(error);
     return { installId };
   }
 
@@ -2426,7 +2426,7 @@ export class SyncSession {
       },
       { onConflict: 'id' },
     );
-    if (error) throw new HttpError(400, 'VALIDATION_FAILED', error.message);
+    if (error) throw dbRefusal(error);
     return { pinId, groupId };
   }
 
@@ -2439,7 +2439,7 @@ export class SyncSession {
       .from('group_pins')
       .update({ deleted_at: new Date().toISOString(), updated_at: new Date().toISOString() })
       .eq('id', pinId);
-    if (error) throw new HttpError(400, 'VALIDATION_FAILED', error.message);
+    if (error) throw dbRefusal(error);
     return { pinId };
   }
 
@@ -2469,7 +2469,7 @@ export class SyncSession {
       },
       { onConflict: 'id' },
     );
-    if (error) throw new HttpError(400, 'VALIDATION_FAILED', error.message);
+    if (error) throw dbRefusal(error);
     return { muteId, groupId };
   }
 
@@ -2481,7 +2481,7 @@ export class SyncSession {
       .from('group_mutes')
       .update({ deleted_at: new Date().toISOString(), updated_at: new Date().toISOString() })
       .eq('id', muteId);
-    if (error) throw new HttpError(400, 'VALIDATION_FAILED', error.message);
+    if (error) throw dbRefusal(error);
     return { muteId };
   }
 
@@ -2564,7 +2564,7 @@ export class SyncSession {
         .select(`data, updated_seq, ${scopeColumn}`)
         .eq('id', recordId)
         .maybeSingle();
-      if (readError) throw new HttpError(400, 'VALIDATION_FAILED', readError.message);
+      if (readError) throw dbRefusal(readError);
 
       if (!stored) {
         const now = Date.now();
@@ -2580,7 +2580,7 @@ export class SyncSession {
         // Another request inserted the same id between our read and our write.
         // Not a failure — go round again and merge against what it wrote.
         if (insertError.code !== '23505') {
-          throw new HttpError(400, 'VALIDATION_FAILED', insertError.message);
+          throw dbRefusal(insertError);
         }
         continue;
       }
@@ -2620,7 +2620,7 @@ export class SyncSession {
         .eq('id', recordId)
         .eq('updated_seq', stored.updated_seq)
         .select('id');
-      if (writeError) throw new HttpError(400, 'VALIDATION_FAILED', writeError.message);
+      if (writeError) throw dbRefusal(writeError);
       if (written && written.length > 0) return { recordId };
     }
 
@@ -2639,7 +2639,7 @@ export class SyncSession {
       },
       { onConflict: 'id' },
     );
-    if (error) throw new HttpError(400, 'VALIDATION_FAILED', error.message);
+    if (error) throw dbRefusal(error);
     return { recordId };
   }
 
@@ -2650,7 +2650,7 @@ export class SyncSession {
       .from('personal_records')
       .update({ deleted_at: new Date().toISOString(), updated_at: new Date().toISOString() })
       .eq('id', recordId);
-    if (error) throw new HttpError(400, 'VALIDATION_FAILED', error.message);
+    if (error) throw dbRefusal(error);
     return { recordId };
   }
 }
@@ -3030,6 +3030,21 @@ const TAG_TINTS = new Set(['lilac', 'pink', 'mint', 'peach', 'sky', 'coral']);
 // The database raises 'CODE: detail' or a bare 'CODE' (ADMIN_ONLY, GROUP_DELETED).
 const RAISED_CODE = /^([A-Z][A-Z_]+)(?::|$)/;
 
+/**
+ * A database refusal as a 4xx. The raw text can quote table and constraint
+ * names, so it is logged here and the caller gets only the raised code (the app
+ * matches PHONE_NOT_VALID, SHARE_MISMATCH and friends in code + message) or a
+ * fixed line.
+ */
+export function dbRefusal(error: { message: string }): HttpError {
+  console.error('sync refusal:', error.message);
+  const raised =
+    /\b[A-Z]{2,}(?:_[A-Z]+)+\b/.exec(error.message)?.[0] ?? RAISED_CODE.exec(error.message)?.[1];
+  return new HttpError(400, 'VALIDATION_FAILED', raised ?? SAFE_REFUSAL);
+}
+
+const SAFE_REFUSAL = 'That change could not be saved';
+
 function classify(error: unknown): { code: string; message: string } {
   if (error instanceof HttpError) return { code: error.code, message: error.message };
 
@@ -3050,12 +3065,16 @@ function classify(error: unknown): { code: string; message: string } {
   // The database raises 'UNKNOWN_MEMBER: ...', 'NOT_A_MEMBER: ...' and friends;
   // keep its own word for what went wrong rather than flattening to INTERNAL.
   const raised = RAISED_CODE.exec(message)?.[1];
-  if (raised) return { code: raised, message };
+  if (raised) {
+    console.error('sync refusal:', message);
+    return { code: raised, message: raised };
+  }
 
   const wrapped = (error as { code?: string })?.code;
-  if (wrapped === '42501') return { code: 'NOT_A_MEMBER', message };
+  console.error('sync refusal:', message);
+  if (wrapped === '42501') return { code: 'NOT_A_MEMBER', message: SAFE_REFUSAL };
 
-  return { code: 'VALIDATION_FAILED', message };
+  return { code: 'VALIDATION_FAILED', message: SAFE_REFUSAL };
 }
 
 /** `memberId` for a company entry create: null only for a company-paid entry (the RPC enforces who may). */

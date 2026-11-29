@@ -1,7 +1,7 @@
 import { describe, expect, it, vi } from 'vitest';
 
 import { HttpError } from '../_shared/auth.ts';
-import { SyncSession } from './index.ts';
+import { SyncSession, dbRefusal } from './index.ts';
 
 function setup() {
   let recorded: { result: unknown } | null = null;
@@ -93,5 +93,41 @@ describe('mutation errors', () => {
         },
       },
     ]);
+  });
+});
+
+describe('4xx refusals hide raw database text', () => {
+  const run = async (error: unknown) => {
+    const { session, dispatch, mutation } = setup();
+    dispatch.mockRejectedValue(error);
+    vi.spyOn(console, 'error').mockImplementation(() => {});
+    return session.apply(mutation);
+  };
+
+  it('keeps only the raised code the app matches', async () => {
+    expect(
+      await run({ code: 'P0001', message: 'PHONE_NOT_VALID: bad "+9" in table members_phone_key' }),
+    ).toMatchObject({ status: 'rejected', code: 'PHONE_NOT_VALID', message: 'PHONE_NOT_VALID' });
+  });
+
+  it('drops text from a constraint failure', async () => {
+    const out = await run({
+      code: '23514',
+      message: 'new row for relation "expenses" violates check constraint "expenses_amount_check"',
+    });
+    expect(out).toMatchObject({
+      code: 'VALIDATION_FAILED',
+      message: 'That change could not be saved',
+    });
+  });
+
+  it('keeps the code of a database refusal wrapped in an HttpError', async () => {
+    const out = await run(
+      dbRefusal({ message: 'ERROR: PHONE_NEEDS_COUNTRY_CODE for members_phone_key' }),
+    );
+    expect(out).toMatchObject({ code: 'VALIDATION_FAILED', message: 'PHONE_NEEDS_COUNTRY_CODE' });
+    expect(dbRefusal({ message: 'duplicate key "x_pkey"' }).message).toBe(
+      'That change could not be saved',
+    );
   });
 });
