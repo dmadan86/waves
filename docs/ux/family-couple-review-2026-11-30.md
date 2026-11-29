@@ -4,19 +4,19 @@ Method: code walk of the household home (`components/household/*`, `app/group/[i
 
 ## P1
 
-| Issue | Why it hurts | Reference | Fix |
-| --- | --- | --- | --- |
-| Balance card says "You owe" / "You are owed" with no name (family: who?). | The one question a shared ledger answers is "to whom"; the user must open another screen. | Splitwise friends list: "You owe John D. $200.00". | Named line when there is one counterparty. Shipped in #2091. |
-| Share-it (pool) home always shows a "Who paid / All settled" card. | In a pot where nobody owes anybody it is permanent noise and suggests a debt model that is off. | Honeydue / Monarch household: no debt UI for pooled money. | Hide the card when pool and settled. Shipped in #2091. |
+| Issue                                                                     | Why it hurts                                                                                    | Reference                                                  | Fix                                                          |
+| ------------------------------------------------------------------------- | ----------------------------------------------------------------------------------------------- | ---------------------------------------------------------- | ------------------------------------------------------------ |
+| Balance card says "You owe" / "You are owed" with no name (family: who?). | The one question a shared ledger answers is "to whom"; the user must open another screen.       | Splitwise friends list: "You owe John D. $200.00".         | Named line when there is one counterparty. Shipped in #2091. |
+| Share-it (pool) home always shows a "Who paid / All settled" card.        | In a pot where nobody owes anybody it is permanent noise and suggests a debt model that is off. | Honeydue / Monarch household: no debt UI for pooled money. | Hide the card when pool and settled. Shipped in #2091.       |
 
 ## P2
 
-| Issue | Why it hurts | Fix |
-| --- | --- | --- |
-| Home uses the flat standard card; Bills, Income, Planning, Rentals and Vehicles rows used the shadowed scenic `Card`. | Two card styles in one space; breaks the ONE-component rule. | Swapped to `StandardCard`. Shipped in #2093. |
-| Household home wears the calm header/cards, not the scenic photo look the house rule gives Family/Couple. | Owner rule vs. code (it was built to mirror Personal). | Owner decision (below); not changed. |
-| Bills/Income tabs draw their own row dividers (`borderTopWidth: i > 0`). | Spacing drift vs `ListCard`/`ListItem`; guard only scans `src/app`. | Migrate to `ListCard`; deferred (touches every row, needs screenshots). |
-| The "Add family member" relation chip (Partner, Father...) is not saved; it only fills a blank name. | Looks like data, is not; a partner cannot later be told apart. | Needs a relation field on ghost members (backend). |
+| Issue                                                                                                                 | Why it hurts                                                        | Fix                                                                     |
+| --------------------------------------------------------------------------------------------------------------------- | ------------------------------------------------------------------- | ----------------------------------------------------------------------- |
+| Home uses the flat standard card; Bills, Income, Planning, Rentals and Vehicles rows used the shadowed scenic `Card`. | Two card styles in one space; breaks the ONE-component rule.        | Swapped to `StandardCard`. Shipped in #2093.                            |
+| Household home wears the calm header/cards, not the scenic photo look the house rule gives Family/Couple.             | Owner rule vs. code (it was built to mirror Personal).              | Owner decision (below); not changed.                                    |
+| Bills/Income tabs draw their own row dividers (`borderTopWidth: i > 0`).                                              | Spacing drift vs `ListCard`/`ListItem`; guard only scans `src/app`. | Migrate to `ListCard`; deferred (touches every row, needs screenshots). |
+| The "Add family member" relation chip (Partner, Father...) is not saved; it only fills a blank name.                  | Looks like data, is not; a partner cannot later be told apart.      | Needs a relation field on ghost members (backend).                      |
 
 ## P3
 
