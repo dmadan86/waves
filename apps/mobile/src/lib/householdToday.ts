@@ -46,3 +46,19 @@ export function householdBudgetNudge(
     daysLeft: daysInMonth(today.slice(0, 7)) - Number(today.slice(8, 10)),
   };
 }
+
+/** The one person the viewer's open balance is with, or null when it is spread over several. */
+export function soleCounterparty(
+  transfers: readonly { from: string; to: string; currency: string }[],
+  myId: string | null,
+  currency: string,
+): string | null {
+  if (myId === null) return null;
+  const others = new Set<string>();
+  for (const t of transfers)
+    if (t.currency === currency) {
+      if (t.from === myId) others.add(t.to);
+      else if (t.to === myId) others.add(t.from);
+    }
+  return others.size === 1 ? [...others][0]! : null;
+}

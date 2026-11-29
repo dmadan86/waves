@@ -23,6 +23,7 @@ import {
   compactMoney,
   formatParts,
   money,
+  isPoolGroup,
   perDayLeft,
   type CurrencyCode,
   type HouseholdUpcoming,
@@ -66,7 +67,12 @@ import { dailyPace, weekStartDate } from '@/lib/calm/weekPace';
 import { WEEK_START } from '@/lib/calendarGrid';
 import { dateTimeFormat } from '@/lib/dateTimeFormat';
 import { compactAmount, needsCompactTile } from '@/lib/householdHome';
-import { householdBudgetNudge, householdNeeds, spendByDateRows } from '@/lib/householdToday';
+import {
+  householdBudgetNudge,
+  householdNeeds,
+  soleCounterparty,
+  spendByDateRows,
+} from '@/lib/householdToday';
 import { memberNameById } from '@/lib/memberName';
 import {
   barMove,
@@ -422,6 +428,19 @@ export function HouseholdScreen({ groupId }: { groupId: string }) {
         ? t.youAreOwed
         : t.youOwe;
   const settled = ledger.groupSettled || myBalance === 0n;
+  // "You owe Priya 500", not just "You owe": name the one person when there is only one.
+  const other = soleCounterparty(ledger.transfers, ledger.myMemberId, currency);
+  const amountText = fmt(myBalance < 0n ? -myBalance : myBalance);
+  const namedLine =
+    other === null || settled
+      ? null
+      : fill(myBalance > 0n ? t.homeToday.owesYou : t.homeToday.youOweName, {
+          name: nameOf(other),
+          amount: amountText,
+        });
+  const owedText = namedLine ?? balanceText;
+  // Share it: nobody owes anybody, so a settled pot shows no balance card at all.
+  const showBalance = !(isPoolGroup(group.data) && settled);
   const needs = householdNeeds({ upcoming: openUpcoming, settled });
   const nudge = householdBudgetNudge(monthsBack === 0 ? budgetMinor : null, spent, today);
   const weekFrom = weekStartDate(today, WEEK_START);
@@ -504,7 +523,7 @@ export function HouseholdScreen({ groupId }: { groupId: string }) {
                       <NeedRow
                         key={need.key}
                         icon="swap-horizontal-outline"
-                        title={`${balanceText} ${fmt(myBalance < 0n ? -myBalance : myBalance)}`}
+                        title={namedLine ?? `${balanceText} ${amountText}`}
                         subtitle={t.household.whoPaid}
                         actions={[{ label: t.settleUp, onPress: go(pick(buttons, 'balance')) }]}
                       />
@@ -619,50 +638,52 @@ export function HouseholdScreen({ groupId }: { groupId: string }) {
               />
 
               {/* Who owes whom: the one thing a shared ledger has that a personal one cannot. */}
-              <StandardCard style={{ padding: 0 }}>
-                <Pressable
-                  accessibilityRole="button"
-                  accessibilityLabel={`${t.household.whoPaid}. ${balanceText}${myBalance === 0n ? '' : ` ${fmt(myBalance < 0n ? -myBalance : myBalance)}`}`}
-                  onPress={go(pick(buttons, 'balance'))}
-                  style={({ pressed }) => ({
-                    flexDirection: 'row',
-                    alignItems: 'center',
-                    gap: theme.spacing.md,
-                    padding: theme.spacing.lg,
-                    opacity: pressed ? 0.7 : 1,
-                  })}
-                >
-                  <Ionicons
-                    name="swap-horizontal-outline"
-                    size={iconSize.md}
-                    color={theme.color.brand}
-                  />
-                  <View style={{ flex: 1, minWidth: 0 }}>
-                    <Text variant="caption" tone="muted" numberOfLines={1}>
-                      {t.household.whoPaid}
-                    </Text>
-                    <Text numberOfLines={1} style={{ fontWeight: '700' }}>
-                      {balanceText}
-                    </Text>
-                  </View>
-                  {myBalance !== 0n ? (
-                    <Text
-                      numberOfLines={1}
-                      style={{
-                        fontWeight: '700',
-                        color: myBalance > 0n ? theme.color.positive : theme.color.negative,
-                      }}
-                    >
-                      {fmt(myBalance < 0n ? -myBalance : myBalance)}
-                    </Text>
-                  ) : null}
-                  <Ionicons
-                    name={directionalIcon('chevron-forward')}
-                    size={iconSize.sm}
-                    color={theme.color.textMuted}
-                  />
-                </Pressable>
-              </StandardCard>
+              {showBalance ? (
+                <StandardCard style={{ padding: 0 }}>
+                  <Pressable
+                    accessibilityRole="button"
+                    accessibilityLabel={`${t.household.whoPaid}. ${namedLine ?? `${balanceText}${myBalance === 0n ? '' : ` ${amountText}`}`}`}
+                    onPress={go(pick(buttons, 'balance'))}
+                    style={({ pressed }) => ({
+                      flexDirection: 'row',
+                      alignItems: 'center',
+                      gap: theme.spacing.md,
+                      padding: theme.spacing.lg,
+                      opacity: pressed ? 0.7 : 1,
+                    })}
+                  >
+                    <Ionicons
+                      name="swap-horizontal-outline"
+                      size={iconSize.md}
+                      color={theme.color.brand}
+                    />
+                    <View style={{ flex: 1, minWidth: 0 }}>
+                      <Text variant="caption" tone="muted" numberOfLines={1}>
+                        {t.household.whoPaid}
+                      </Text>
+                      <Text numberOfLines={1} style={{ fontWeight: '700' }}>
+                        {owedText}
+                      </Text>
+                    </View>
+                    {myBalance !== 0n && namedLine === null ? (
+                      <Text
+                        numberOfLines={1}
+                        style={{
+                          fontWeight: '700',
+                          color: myBalance > 0n ? theme.color.positive : theme.color.negative,
+                        }}
+                      >
+                        {amountText}
+                      </Text>
+                    ) : null}
+                    <Ionicons
+                      name={directionalIcon('chevron-forward')}
+                      size={iconSize.sm}
+                      color={theme.color.textMuted}
+                    />
+                  </Pressable>
+                </StandardCard>
+              ) : null}
             </>
           ) : null}
           {tab === 'planning' ? <PlanningTab data={data} /> : null}
