@@ -6342,6 +6342,9 @@ export interface UiStrings {
     paymentHistoryBody: string;
     viewAllGroups: string;
     viewAllGroupsBody: string;
+    /** Person page: starts a new expense split between you and this person. */
+    addExpense: string;
+    addExpenseBody: string;
     total: string;
     /** Said beside an amount that is the group simplified suggestion rather than the direct balance. */
     afterSimplifying: string;
@@ -15196,6 +15199,8 @@ const en: UiStrings = {
     paymentHistoryBody: 'View all transactions with {name}',
     viewAllGroups: 'View in all groups',
     viewAllGroupsBody: 'See where you both are added',
+    addExpense: 'Add expense',
+    addExpenseBody: 'Split a new expense, just you and {name}',
     total: 'Total',
     afterSimplifying: 'after simplifying',
     onWaves: 'On Waves',
@@ -23946,6 +23951,8 @@ const ta: UiStrings = {
     paymentHistoryBody: '{name} உடனான அனைத்துப் பரிவர்த்தனைகளையும் பார்க்கவும்',
     viewAllGroups: 'அனைத்துக் குழுக்களிலும் பார்க்க',
     viewAllGroupsBody: 'நீங்கள் இருவரும் எங்கெல்லாம் இருக்கிறீர்கள் எனப் பாருங்கள்',
+    addExpense: 'செலவைச் சேர்க்கவும்',
+    addExpenseBody: 'நீங்களும் {name} மட்டும் பகிரும் புதிய செலவு',
     total: 'மொத்தம்',
     afterSimplifying: 'எளிமைப்படுத்திய பின்',
     onWaves: 'Waves-ல் உள்ளார்',
@@ -32650,6 +32657,8 @@ const hi: UiStrings = {
     paymentHistoryBody: '{name} के साथ सभी लेन-देन देखें',
     viewAllGroups: 'सभी समूहों में देखें',
     viewAllGroupsBody: 'देखें कि आप दोनों कहाँ जुड़े हैं',
+    addExpense: 'खर्च जोड़ें',
+    addExpenseBody: 'सिर्फ़ आप और {name} के बीच नया खर्च बाँटें',
     total: 'कुल',
     afterSimplifying: 'सरल करने के बाद',
     onWaves: 'Waves पर है',
@@ -41693,6 +41702,8 @@ const ar: UiStrings = {
     paymentHistoryBody: 'عرض كل المعاملات مع {name}',
     viewAllGroups: 'العرض في كل المجموعات',
     viewAllGroupsBody: 'اطلع على المجموعات التي تجمعكما',
+    addExpense: 'إضافة مصروف',
+    addExpenseBody: 'قسّم مصروفًا جديدًا بينك وبين {name} فقط',
     total: 'الإجمالي',
     afterSimplifying: 'بعد التبسيط',
     onWaves: 'على Waves',

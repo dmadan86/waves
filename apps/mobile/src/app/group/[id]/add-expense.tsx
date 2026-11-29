@@ -373,6 +373,7 @@ function AddExpenseScreen() {
     subEventId: handedSubEventId,
     settlesExpenseId,
     deposit,
+    with: withMember,
     movePersonal,
   } = useLocalSearchParams<{
     id: string;
@@ -432,6 +433,8 @@ function AddExpenseScreen() {
     settlesExpenseId?: string;
     /** "1" opens a new expense with Vendor deposit on (Vendors tab "Add vendor"). */
     deposit?: string;
+    /** A member id: the person page's "Add expense" opens the split as just you and them. */
+    with?: string;
   }>();
   const groupId = id ?? '';
 
@@ -986,7 +989,13 @@ function AddExpenseScreen() {
       setPercents(seeded.percents);
       setExacts(seeded.exacts);
     } else {
-      setParticipants((members.data ?? []).map((member) => member.id));
+      const everyone = (members.data ?? []).map((member) => member.id);
+      // Only a real other member narrows the split; anything else keeps everyone.
+      setParticipants(
+        withMember && myMemberId && withMember !== myMemberId && everyone.includes(withMember)
+          ? [myMemberId, withMember]
+          : everyone,
+      );
       seedSolePayer(myMemberId, 0n);
       if (deposit === '1') setIsDeposit(true);
     }
