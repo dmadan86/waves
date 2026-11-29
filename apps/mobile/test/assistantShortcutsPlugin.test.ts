@@ -32,7 +32,7 @@ describe('withAssistantShortcuts', () => {
 
   it('adds the manifest meta-data once', () => {
     const manifest: { manifest: { application: { activity: Record<string, unknown>[] }[] } } = {
-      manifest: { application: [{ activity: [{ $: { 'android:name': '.MainActivity' }, 'intent-filter': [{ action: [{ $: { 'android:name': 'android.intent.action.MAIN' } }], category: [{ $: { 'android:name': 'android.intent.category.LAUNCHER' } }] }] }] }] },
+      manifest: { application: [{ activity: [{ $: { 'android:name': '.MainActivity' } }] }] },
     };
     addMetaData(manifest);
     addMetaData(manifest);
