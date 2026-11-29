@@ -1,7 +1,12 @@
 import { readFileSync } from 'node:fs';
 import { describe, expect, it } from 'vitest';
 
-import { householdBudgetNudge, householdNeeds, spendByDateRows } from '@/lib/householdToday';
+import {
+  householdBudgetNudge,
+  householdNeeds,
+  soleCounterparty,
+  spendByDateRows,
+} from '@/lib/householdToday';
 
 const bill = (key: string, inDays: number) => ({
   key,
@@ -68,5 +73,19 @@ describe('Family Home shares the Today pieces', () => {
     expect(read('src/components/home/ComingUpHome.tsx')).not.toContain('c.dueTitle');
     expect(read('src/components/personal/PersonalToday.tsx')).toContain('<PeriodSwitch');
     expect(read('src/components/personal/PersonalToday.tsx')).toContain('<ComingUpList');
+  });
+});
+
+describe('soleCounterparty', () => {
+  const tr = (from: string, to: string, currency = 'INR') => ({ from, to, currency });
+  it('names the one person the viewer owes or is owed by', () => {
+    expect(soleCounterparty([tr('me', 'p')], 'me', 'INR')).toBe('p');
+    expect(soleCounterparty([tr('p', 'me')], 'me', 'INR')).toBe('p');
+  });
+  it('is null for several people, none, other currencies or no viewer', () => {
+    expect(soleCounterparty([tr('me', 'a'), tr('b', 'me')], 'me', 'INR')).toBeNull();
+    expect(soleCounterparty([tr('a', 'b')], 'me', 'INR')).toBeNull();
+    expect(soleCounterparty([tr('me', 'a', 'USD')], 'me', 'INR')).toBeNull();
+    expect(soleCounterparty([tr('me', 'a')], null, 'INR')).toBeNull();
   });
 });
