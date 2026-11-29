@@ -7,7 +7,13 @@ import type { MirrorEvent, MirrorHoliday, MirrorLeave } from '@/lib/company/cale
 import { useCalendar, useCalendarAccess, useCalendarActions } from '@/lib/company/calendar';
 import { calendarStrings as s } from '@/lib/company/calendarStrings';
 import { memberName, todayIso, useCompanyView } from '@/lib/company/view';
-import { daysText, useLeaveBalances, useLeaveCheck, useLeaveTypes } from '@/lib/company/leave';
+import {
+  daysText,
+  useJoinedOn,
+  useLeaveBalances,
+  useLeaveCheck,
+  useLeaveTypes,
+} from '@/lib/company/leave';
 import { useProjects } from '@/lib/company/calendarProjects';
 
 const iso = (v: string) =>
@@ -308,6 +314,7 @@ export function LeaveForm({
     (l) =>
       l.memberId === memberId && l.status !== 'rejected' && l.startDay <= end && l.endDay >= start,
   );
+  const joinedOn = useJoinedOn(groupId)(memberId);
   const check = useLeaveCheck(groupId, {
     memberId,
     typeId,
@@ -324,13 +331,15 @@ export function LeaveForm({
         ? s.errHalfDay
         : end > shift(today, 365)
           ? s.errWindow
-          : overlap
-            ? s.errOverlap
-            : check && !check.ok
-              ? s.leaveOverBalance
-                  .replace('{n}', daysText(Math.max(0, check.available)))
-                  .replace('{type}', check.type.name)
-              : null;
+          : memberId && start < joinedOn
+            ? s.errBeforeJoined.replace('{date}', joinedOn)
+            : overlap
+              ? s.errOverlap
+              : check && !check.ok
+                ? s.leaveOverBalance
+                    .replace('{n}', daysText(Math.max(0, check.available)))
+                    .replace('{type}', check.type.name)
+                : null;
   return (
     <Panel
       title={mode === 'request' ? s.requestLeave : s.recordLeave}

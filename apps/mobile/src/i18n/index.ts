@@ -9462,7 +9462,7 @@ const en: UiStrings = {
     errHalfDay: 'Half day is for a single day',
     errOverlap: 'This overlaps other leave for the person',
     errWindow: 'Pick a date within the allowed range',
-    errBeforeJoined: 'Leave can start from the day you joined, {date}. Pick a day on or after it.',
+    errBeforeJoined: 'Leave can start from the joining date, {date}. Pick a day on or after it.',
     errPeople: 'Pick at least one person from your team',
     errTime: 'Use a time like 14:30',
     errDate: 'Enter a valid date',
