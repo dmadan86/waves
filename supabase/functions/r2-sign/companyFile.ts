@@ -125,9 +125,11 @@ export async function handleCompanyFile(
       'content-type': contentType,
       'if-none-match': '*',
     };
-    const signed = await r2().sign(new Request(putUrl, { method: 'PUT', headers: uploadHeaders }), {
+    // Content-Length is signed so R2 refuses a body bigger than the bytes reserved.
+    const signedHeaders = { ...uploadHeaders, 'content-length': String(declared) };
+    const signed = await r2().sign(new Request(putUrl, { method: 'PUT', headers: signedHeaders }), {
       aws: { signQuery: true, allHeaders: true },
-      headers: uploadHeaders,
+      headers: signedHeaders,
     });
     return json({ url: signed.url, method: 'PUT', headers: uploadHeaders });
   }
