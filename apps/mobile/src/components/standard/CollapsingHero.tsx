@@ -47,6 +47,7 @@ export function CollapsingHero({
   children,
   background,
   locked = false,
+  onFullHeight,
 }: {
   scrollY: SharedValue<number>;
   /** The slim bar's row (back, tile, name, action). White ink over the photo. */
@@ -57,6 +58,8 @@ export function CollapsingHero({
   background?: (box: { width: number; height: number }) => ReactNode;
   /** Hold the full hero (a selection mode lives in it): never folds while true. */
   locked?: boolean;
+  /** The full hero's natural height, for the room the list must leave above its rows. */
+  onFullHeight?: (height: number) => void;
 }) {
   const theme = useTheme();
   const insets = useSafeAreaInsets();
@@ -78,8 +81,14 @@ export function CollapsingHero({
   const boxStyle = useAnimatedStyle(() =>
     full > 0 ? { height: interpolate(progress(scrollY.value), [0, 1], [full, slimH]) } : {},
   );
-  const fullStyle = useAnimatedStyle(() => ({ opacity: 1 - progress(scrollY.value) }));
-  const slimStyle = useAnimatedStyle(() => ({ opacity: progress(scrollY.value) }));
+  // Sequential, never both at once: the hero's words are gone by 45% of the fold
+  // and the slim bar's arrive after 55%, so nothing ghosts through the middle.
+  const fullStyle = useAnimatedStyle(() => ({
+    opacity: 1 - interpolate(progress(scrollY.value), [0, 0.45], [0, 1], Extrapolation.CLAMP),
+  }));
+  const slimStyle = useAnimatedStyle(() => ({
+    opacity: interpolate(progress(scrollY.value), [0.55, 1], [0, 1], Extrapolation.CLAMP),
+  }));
   const fullProps = useAnimatedProps(() => ({
     pointerEvents: progress(scrollY.value) > 0.5 ? ('none' as const) : ('auto' as const),
   }));
@@ -103,12 +112,13 @@ export function CollapsingHero({
         boxStyle,
       ]}
     >
-      {/* The slim bar's own copy of the photograph, anchored to the bottom like the hero's. */}
+      {/* The slim bar's own copy of the photograph, anchored to the bottom like the hero's.
+          Always drawn, so the middle of the fold shows the scene rather than bare brand. */}
       <Animated.View
         pointerEvents="none"
         accessibilityElementsHidden
         importantForAccessibility="no-hide-descendants"
-        style={[StyleSheet.absoluteFill, slimStyle]}
+        style={StyleSheet.absoluteFill}
       >
         {background ? (
           <View style={{ position: 'absolute', left: 0, right: 0, bottom: 0, height: full }}>
@@ -138,7 +148,10 @@ export function CollapsingHero({
         onLayout={(event) => {
           // The natural height only: the box above clips this, never resizes it.
           const next = Math.round(event.nativeEvent.layout.height);
-          if (next > 0 && next !== full) setFull(next);
+          if (next > 0 && next !== full) {
+            setFull(next);
+            onFullHeight?.(next);
+          }
         }}
       >
         {children}
@@ -163,5 +176,59 @@ export function CollapsingHero({
         {slim}
       </Animated.View>
     </Animated.View>
+  );
+}
+
+/**
+ * The folding header laid over its list, so the fold can never move the list:
+ * the list fills the screen and leaves `headerHeight` (full hero + sticky rows)
+ * clear above its first row, and only this overlay changes size. Shrinking a
+ * header that sat above the list instead resized the list's viewport mid-scroll,
+ * the offset shifted, and the header flipped back and forth.
+ *
+ * `sticky` (tabs, search) stays flush under the hero or the slim bar on the page
+ * colour, so rows slide beneath it.
+ */
+export function CollapsingHeader({
+  scrollY,
+  slim,
+  hero,
+  sticky,
+  background,
+  locked,
+  children,
+}: {
+  scrollY: SharedValue<number>;
+  slim: ReactNode;
+  hero: ReactNode;
+  sticky?: ReactNode;
+  background?: (box: { width: number; height: number }) => ReactNode;
+  locked?: boolean;
+  children: (headerHeight: number) => ReactNode;
+}) {
+  const theme = useTheme();
+  const [full, setFull] = useState(0);
+  const [stickyH, setStickyH] = useState(0);
+  return (
+    <View style={{ flex: 1 }}>
+      {children(full + stickyH)}
+      <View style={{ position: 'absolute', top: 0, left: 0, right: 0 }}>
+        <CollapsingHero
+          scrollY={scrollY}
+          slim={slim}
+          background={background}
+          locked={locked}
+          onFullHeight={setFull}
+        >
+          {hero}
+        </CollapsingHero>
+        <View
+          style={{ backgroundColor: theme.color.bg }}
+          onLayout={(event) => setStickyH(Math.round(event.nativeEvent.layout.height))}
+        >
+          {sticky}
+        </View>
+      </View>
+    </View>
   );
 }
