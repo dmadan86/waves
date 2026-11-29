@@ -17,7 +17,7 @@ New file: `apps/mobile/test/syncEngineDataLoss.test.ts` (13 tests, shared fake n
 1. `apps/mobile/src/sync/engine.ts` `enqueue` (about line 500): before hydration the in-memory queue is empty, so the write replaced the queue an earlier launch left on disk (mutations from a kill mid-push or offline work were lost). Now hydrates first.
 2. `packages/core/src/sync/queue.ts` `scanQueue` (about line 585): `nextAttemptAt` is an absolute time, so after the phone clock moved back (or was corrected) a backing-off mutation could wait hours or days, holding its whole group. A wait beyond the 5 minute cap is now treated as due. Two core tests used an unrealistic 10,000 s wait and were changed to 100 s.
 
-## Not changed, worth knowing
+## Latent issues, followed up
 
-- `runFlush` takes the server's cursors over the local ones. The server derives them from what the client sent, so they never go back in practice.
-- `persist` writes `deleted: true` changes as rows rather than deleting them. The sync function does not emit that flag today (deletes are `deleted_at` tombstones), so it is latent.
+- `runFlush` taking the server's cursors: not a bug, and the server's value must win. When one table is cut off at a page the server pins the group cursor below rows it already sent from another table; keeping the higher local cursor would skip the cut-off rows for good. Pinned by a test and a comment.
+- `persist` and `deleted: true`: real once the server sends the flag (memory dropped the row, disk kept it, a relaunch brought it back with the cursor already past it). `persist` now deletes those rows from disk, last change per row wins. Test failed before the fix. No server change.
