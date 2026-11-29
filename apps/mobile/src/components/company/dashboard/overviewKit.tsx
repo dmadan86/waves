@@ -12,11 +12,6 @@ export function withAlpha(hex: string, alpha: number): string {
     .padStart(2, '0')}`;
 }
 
-export const AMBER = '#D97706';
-export const RED = '#DC2626';
-/** The mockup's amber bar segment (brighter than the AMBER ink on text and discs). */
-export const YELLOW = '#F5B82E';
-
 /** A plain hairline card. `ink` is kept for callers but no longer tints the surface (the calm system has no pastel cards). */
 export function TintCard({
   children,

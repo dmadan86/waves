@@ -313,7 +313,10 @@ export function CompanyMore({ groupId }: { groupId: string }) {
                             : theme.color.brand,
                         }}
                       >
-                        <Text variant="micro" style={{ color: '#fff', fontWeight: '800' }}>
+                        <Text
+                          variant="micro"
+                          style={{ color: theme.color.onBrand, fontWeight: '800' }}
+                        >
                           {tile.badge.n}
                         </Text>
                       </View>

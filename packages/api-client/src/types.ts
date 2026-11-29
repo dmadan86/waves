@@ -108,6 +108,8 @@ export interface InvitePreview {
     name: string | null;
     cover_emoji: string | null;
     default_currency: string;
+    /** 'company' for a company; absent on older servers. */
+    type?: string;
   } | null;
   memberCount: number;
   /** Ghost members on the group whose place the arrival can take (ADR-006). */

@@ -36,6 +36,7 @@ import { router } from '@/lib/navigation';
 import { printAvailable, printHtmlToFile } from '@/lib/print';
 import { useAdGate } from '@/lib/useAdGate';
 import { useEntitlement } from '@/lib/useEntitlement';
+import { companyInk } from '@/components/company/ink';
 
 const XLSX_MIME = 'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet';
 const XLSX_UTI = 'org.openxmlformats.spreadsheetml.sheet';
@@ -72,6 +73,7 @@ export function WorkExportSheet({
   siteName: (projectId: string | null) => string;
 }) {
   const theme = useTheme();
+  const ci = companyInk(theme);
   const { height } = useWindowDimensions();
   const { t, locale } = useStrings();
   const c = t.company;
@@ -375,7 +377,7 @@ export function WorkExportSheet({
                 t.groupExport.excel,
                 () => setFormat('excel'),
                 'grid-outline',
-                '#1D8A4B',
+                ci.green,
               )}
             </View>
             {error ? <Text tone="negative">{error}</Text> : null}

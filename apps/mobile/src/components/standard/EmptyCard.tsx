@@ -45,7 +45,7 @@ export function EmptyCard({
         {helper}
       </Text>
       {action ? (
-        <Button label={action.label} size="sm" variant="secondary" onPress={action.onPress} />
+        <Button fullWidth label={action.label} variant="secondary" onPress={action.onPress} />
       ) : null}
     </StandardCard>
   );

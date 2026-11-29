@@ -6,10 +6,10 @@ import { Pressable, View, useWindowDimensions } from 'react-native';
 import { directionalIcon, iconSize, Text, useTheme } from '@waves/ui';
 
 import { PersonAvatar } from '@/components/PersonAvatar';
-import { GREEN, GREEN_SOFT } from '@/components/company/dashboard/parts';
 import { displayName, isGhost, type MemberRow } from '@/data/types';
 import { isNotEmployed } from '@/data/companyEmployment';
 import { useStrings } from '@/i18n';
+import { companyInk } from '@/components/company/ink';
 
 const AVATAR = 84;
 
@@ -107,6 +107,7 @@ export function EmployeeIdentity({
   onPickDepartment?: () => void;
 }) {
   const theme = useTheme();
+  const ci = companyInk(theme);
   const { t } = useStrings();
   const { width } = useWindowDimensions();
   const name = displayName(member, null, null, t.misc.someone);
@@ -128,9 +129,9 @@ export function EmployeeIdentity({
               width: 16,
               height: 16,
               borderRadius: 8,
-              backgroundColor: GREEN,
+              backgroundColor: ci.green,
               borderWidth: 2,
-              borderColor: '#FFFFFF',
+              borderColor: theme.color.surface,
             }}
           />
         ) : null}
@@ -169,12 +170,7 @@ export function EmployeeIdentity({
                 bg={theme.color.surfaceMuted}
               />
             ) : (
-              <Pill
-                label={t.company.statusActive}
-                dot
-                fg={GREEN}
-                bg={theme.scheme === 'dark' ? 'rgba(21,128,61,0.18)' : GREEN_SOFT}
-              />
+              <Pill label={t.company.statusActive} dot fg={ci.green} bg={ci.greenSoft} />
             )
           ) : null}
         </View>

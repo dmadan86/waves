@@ -1,10 +1,10 @@
 import Ionicons from '@expo/vector-icons/Ionicons';
 import { View } from 'react-native';
 import { iconSize, Text, useTheme } from '@waves/ui';
-import { AMBER, IconDisc, RED } from '@/components/company/dashboard/overviewKit';
-import { GREEN } from '@/components/company/dashboard/parts';
+import { IconDisc } from '@/components/company/dashboard/overviewKit';
 import { StandardCard } from '@/components/standard';
 import { useStrings } from '@/i18n';
+import { companyInk } from '@/components/company/ink';
 
 /** Four equal count tiles over the task list. Not tappable: no matching filter exists. */
 export function TaskStatTiles({
@@ -20,11 +20,17 @@ export function TaskStatTiles({
 }) {
   const { t } = useStrings();
   const theme = useTheme();
+  const ci = companyInk(theme);
   const tiles = [
-    { n: all, label: t.company.workAllTasks, icon: 'checkbox-outline', ink: '#7C5CFC' },
-    { n: overdue, label: t.company.workOverdue, icon: 'alert-circle-outline', ink: RED },
-    { n: dueToday, label: t.company.workDueToday, icon: 'calendar-outline', ink: AMBER },
-    { n: completed, label: t.company.workCompleted, icon: 'checkmark-circle-outline', ink: GREEN },
+    { n: all, label: t.company.workAllTasks, icon: 'checkbox-outline', ink: ci.violet },
+    { n: overdue, label: t.company.workOverdue, icon: 'alert-circle-outline', ink: ci.red },
+    { n: dueToday, label: t.company.workDueToday, icon: 'calendar-outline', ink: ci.amber },
+    {
+      n: completed,
+      label: t.company.workCompleted,
+      icon: 'checkmark-circle-outline',
+      ink: ci.green,
+    },
   ] as const;
   return (
     <View style={{ flexDirection: 'row', gap: theme.spacing.xs }}>

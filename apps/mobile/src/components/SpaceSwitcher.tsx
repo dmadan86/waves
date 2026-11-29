@@ -5,23 +5,25 @@
 
 import { useState } from 'react';
 import Ionicons from '@expo/vector-icons/Ionicons';
-import { Image, Pressable, ScrollView, View } from 'react-native';
+import { Image, Pressable } from 'react-native';
 
-import { Sheet, Text, directionalIcon, iconSize, useTheme } from '@waves/ui';
+import { Text, iconSize, useTheme } from '@waves/ui';
 
 import { BUILDING_ART } from '@/components/company/dashboard/art';
 import { useGroupPhotoUrl } from '@/components/GroupPhoto';
+import { TopSwitcherAdd, TopSwitcherRow, TopSwitcherSheet } from '@/components/standard';
 import { PersonAvatar } from '@/components/PersonAvatar';
 import { useGroups } from '@/data/hooks';
 import type { GroupRow } from '@/data/types';
 import { fill, useStrings } from '@/i18n';
+import { usePendingCount } from '@/lib/companyPending';
 import { router } from '@/lib/navigation';
+import { switcherRows } from '@/lib/topSwitcher';
 import { useToast } from '@/lib/toast';
 import type { Space } from '@/lib/spaces';
 import { useViewerCompanyIds, useViewerRole } from '@/lib/useCompanyTab';
 import { useRememberSpace } from '@/lib/useSpaces';
 import { useViewerIdentity } from '@/lib/viewerIdentity';
-import { useVoiceDefaultSpace, useVoiceNewCount } from '@/lib/voiceSpaceStore';
 
 const ROLE_KEY = {
   admin: 'owner',
@@ -29,120 +31,44 @@ const ROLE_KEY = {
   vendor: 'vendor',
 } as const;
 
-function Row({
-  title,
-  body,
-  current,
-  leading,
-  dashed,
-  tag,
-  dot,
-  onPress,
-}: {
-  title: string;
-  /** A small pill beside the title ("Default"). */
-  tag?: string;
-  /** A "new by voice" dot. */
-  dot?: boolean;
-  body: string;
-  current?: boolean;
-  leading: React.ReactNode;
-  dashed?: boolean;
-  onPress: () => void;
-}) {
-  const theme = useTheme();
-  const { t } = useStrings();
-  return (
-    <Pressable
-      accessibilityRole="button"
-      accessibilityState={{ selected: current ?? false }}
-      onPress={onPress}
-      style={{
-        flexDirection: 'row',
-        alignItems: 'center',
-        gap: 12,
-        padding: 12,
-        borderRadius: theme.radius.lg,
-        borderWidth: 1,
-        borderStyle: dashed ? 'dashed' : 'solid',
-        borderColor: current ? theme.color.brand : theme.color.border,
-        backgroundColor: current ? theme.color.brandSoft : theme.color.surface,
-      }}
-    >
-      {leading}
-      <View style={{ flex: 1 }}>
-        <View style={{ flexDirection: 'row', alignItems: 'center', gap: 6 }}>
-          <Text
-            numberOfLines={1}
-            style={{
-              fontWeight: '700',
-              flexShrink: 1,
-              color: current ? theme.color.brand : undefined,
-            }}
-          >
-            {title}
-          </Text>
-          {tag ? (
-            <View
-              style={{
-                paddingHorizontal: 6,
-                paddingVertical: 1,
-                borderRadius: 6,
-                backgroundColor: theme.color.brandSoft,
-              }}
-            >
-              <Text variant="micro" style={{ color: theme.color.brand, fontWeight: '700' }}>
-                {tag}
-              </Text>
-            </View>
-          ) : null}
-          {dot ? (
-            <View
-              accessibilityLabel={t.spaces.newByVoice}
-              style={{ width: 8, height: 8, borderRadius: 4, backgroundColor: theme.color.brand }}
-            />
-          ) : null}
-        </View>
-        <Text variant="caption" tone="muted">
-          {body}
-        </Text>
-      </View>
-      <Ionicons
-        name={current ? 'checkmark-circle' : directionalIcon('chevron-forward')}
-        size={current ? 24 : 20}
-        color={current ? theme.color.brand : theme.color.textMuted}
-      />
-    </Pressable>
-  );
-}
-
 function CompanyRow({
   group,
   current,
   onPress,
+  onSettings,
 }: {
   group: GroupRow;
   current: boolean;
   onPress: () => void;
+  onSettings: () => void;
 }) {
   const { t } = useStrings();
   const role = useViewerRole(group.id);
   const logo = useGroupPhotoUrl(group.photo_path);
   const roleKey = ROLE_KEY[role as keyof typeof ROLE_KEY] ?? 'employee';
-  const { defaultId } = useVoiceDefaultSpace();
-  const newCount = useVoiceNewCount();
+  const count = usePendingCount(group.id);
+  const [row] = switcherRows(
+    [
+      {
+        id: group.id,
+        title: group.name || t.extras.typeCompany,
+        subtitle: t.spaces[roleKey],
+        count,
+        hasSettings: true,
+      },
+    ],
+    current ? group.id : '',
+  );
   return (
-    <Row
-      title={group.name || t.extras.typeCompany}
-      tag={defaultId === group.id ? t.spaces.defaultTag : undefined}
-      dot={newCount(group.id) > 0}
-      body={t.spaces[roleKey]}
-      current={current}
+    <TopSwitcherRow
+      row={row}
+      settingsLabel={t.company.companySettings}
       onPress={onPress}
+      onSettings={onSettings}
       leading={
         <Image
           source={logo ? { uri: logo } : BUILDING_ART}
-          style={{ width: 44, height: 44, borderRadius: 12 }}
+          style={{ width: 44, height: 44, borderRadius: 22 }}
         />
       }
     />
@@ -159,7 +85,6 @@ export function SpaceSwitchSheet({
   open: boolean;
   onClose: () => void;
 }) {
-  const theme = useTheme();
   const { t } = useStrings();
   const remember = useRememberSpace();
   const toast = useToast();
@@ -184,39 +109,39 @@ export function SpaceSwitchSheet({
     else router.replace(href);
   };
 
+  const [personalRow] = switcherRows(
+    [{ id: 'personal', title: t.spaces.personal, subtitle: t.spaces.personalBody }],
+    personal ? 'personal' : '',
+  );
+
   return (
-    <Sheet
-      visible={open}
-      onClose={onClose}
-      closeLabel={t.common.close}
-      title={t.spaces.switchTitle}
-    >
-      <ScrollView contentContainerStyle={{ gap: 10 }}>
-        <Text variant="caption" tone="muted">
-          {t.spaces.switchBody}
-        </Text>
-        <Row
-          title={t.spaces.personal}
-          body={t.spaces.personalBody}
-          current={personal}
-          onPress={() => go('personal')}
-          leading={<PersonAvatar name={viewer.name} avatarUrl={viewer.avatarUrl} size={44} />}
-        />
-        {companies.map((g) => (
-          <CompanyRow key={g.id} group={g} current={g.id === current} onPress={() => go(g.id)} />
-        ))}
-        <Row
-          dashed
-          title={t.spaces.createTitle}
-          body={t.spaces.createBody}
-          onPress={() => {
+    <TopSwitcherSheet visible={open} onClose={onClose} closeLabel={t.common.close}>
+      <TopSwitcherRow
+        row={personalRow}
+        settingsLabel={t.account.faceSettings}
+        onPress={() => go('personal')}
+        leading={<PersonAvatar name={viewer.name} avatarUrl={viewer.avatarUrl} size={44} />}
+      />
+      {companies.map((g) => (
+        <CompanyRow
+          key={g.id}
+          group={g}
+          current={g.id === current}
+          onPress={() => go(g.id)}
+          onSettings={() => {
             onClose();
-            router.push('/new-company');
+            router.push(`/group/${g.id}/settings`);
           }}
-          leading={<Ionicons name="add-circle-outline" size={44} color={theme.color.brand} />}
         />
-      </ScrollView>
-    </Sheet>
+      ))}
+      <TopSwitcherAdd
+        label={t.spaces.createTitle}
+        onPress={() => {
+          onClose();
+          router.push('/new-company');
+        }}
+      />
+    </TopSwitcherSheet>
   );
 }
 

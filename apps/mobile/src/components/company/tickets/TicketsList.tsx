@@ -150,6 +150,7 @@ export function TicketsList({ groupId, clientId }: { groupId: string; clientId?:
               </Text>
               {canAdd ? (
                 <Button
+                  fullWidth
                   label={s.newComplaint}
                   variant="brand"
                   icon={<Ionicons name="add" size={20} color={theme.color.onBrand} />}

@@ -171,7 +171,10 @@ function InviteScreenInner() {
   };
 
   const label = groupLabel(group.data, members.data ?? [], profile?.id);
-  const message = t.people.shareMessage.replace('{group}', label).replace('{link}', link ?? '');
+  const isCompany = group.data?.type === 'company';
+  const message = (isCompany ? t.people.companyShareMessage : t.people.shareMessage)
+    .replace('{group}', label)
+    .replace('{link}', link ?? '');
 
   // Who is already here, for the row of faces on the card. Ghosts are people
   // somebody typed in rather than people who arrived, so they are counted —
@@ -271,7 +274,7 @@ function InviteScreenInner() {
             {t.people.inviteTitle}
           </Text>
           <Text variant="caption" tone="muted" align="center" numberOfLines={2}>
-            {t.people.inviteSubtitle}
+            {isCompany ? t.people.companyInviteSubtitle : t.people.inviteSubtitle}
           </Text>
         </View>
         {/* Balances the close button so the title stays centred. */}
@@ -384,7 +387,9 @@ function InviteScreenInner() {
                 <InviteQr link={link} size={QR_SIZE} />
 
                 <Text variant="caption" align="center">
-                  {fill(t.people.scanToJoinType, { type: typeWord })}
+                  {isCompany
+                    ? t.people.companyScanToJoin
+                    : fill(t.people.scanToJoinType, { type: typeWord })}
                 </Text>
               </View>
 
@@ -621,7 +626,11 @@ function InviteScreenInner() {
               ghost: isGhost(member),
             }))}
             link={link}
-            subtitle={fill(t.people.cardScanSubtitle, { type: typeWord })}
+            subtitle={
+              isCompany
+                ? t.people.companyCardScanSubtitle
+                : fill(t.people.cardScanSubtitle, { type: typeWord })
+            }
             strings={{
               scanTitle: t.people.cardScanTitle,
               or: t.people.cardOr,
@@ -629,7 +638,7 @@ function InviteScreenInner() {
               copy: t.people.cardCopy,
               noApp: t.people.cardNoApp,
               joinFast: t.people.cardJoinFast,
-              startSplitting: t.people.cardStartSplitting,
+              startSplitting: isCompany ? t.people.companyCardStart : t.people.cardStartSplitting,
             }}
           />
         </View>

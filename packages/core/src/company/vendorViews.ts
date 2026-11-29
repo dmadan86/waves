@@ -170,6 +170,21 @@ export function paymentOutcome(
   return { remaining, advance: remaining < 0n ? -remaining : 0n };
 }
 
+/**
+ * What to record for an amount the company is paying: the part up to what is owed is a payment, anything beyond
+ * it is an advance (the server refuses a payment above the balance). An advance the user chose stays one.
+ */
+export function splitVendorPayment(
+  balance: bigint,
+  amount: bigint,
+  kind: 'payment' | 'advance',
+): { payment: bigint; advance: bigint } {
+  if (kind === 'advance') return { payment: 0n, advance: amount };
+  const owed = balance > 0n ? balance : 0n;
+  const payment = amount < owed ? amount : owed;
+  return { payment, advance: amount - payment };
+}
+
 // ---- receipt ----
 
 export const receiptLabel = (no: number | null | undefined): string => (no ? `#R-${no}` : '');

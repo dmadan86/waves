@@ -1,0 +1,37 @@
+import { readFileSync } from 'node:fs';
+import { join } from 'node:path';
+
+import { describe, expect, it } from 'vitest';
+
+import { countBadge, switcherRows } from '../src/lib/topSwitcher';
+
+const read = (f: string): string => readFileSync(join(__dirname, '../src', f), 'utf8');
+
+describe('switcher row model', () => {
+  const items = [
+    { id: 'personal', title: 'Personal' },
+    { id: 'a', title: 'Acme', count: 30, hasSettings: true },
+    { id: 'b', title: 'Beta', count: 0 },
+  ];
+
+  it('marks only the current row active and keeps the order', () => {
+    const rows = switcherRows(items, 'a');
+    expect(rows.map((r) => r.id)).toEqual(['personal', 'a', 'b']);
+    expect(rows.map((r) => r.active)).toEqual([false, true, false]);
+  });
+
+  it('draws a count badge only for a positive count, capped at 99+', () => {
+    expect(switcherRows(items, 'a').map((r) => r.badge)).toEqual([null, '30', null]);
+    expect(countBadge(100)).toBe('99+');
+    expect(countBadge(undefined)).toBeNull();
+  });
+});
+
+describe('shared top switcher', () => {
+  it('Home and the company header both open it through the space sheet', () => {
+    expect(read('components/SpaceSwitcher.tsx')).toContain('TopSwitcherSheet');
+    expect(read('app/(tabs)/index.tsx')).toContain('SpaceSwitchSheet');
+    expect(read('components/company/dashboard/parts.tsx')).toContain('SpacePill');
+    expect(read('components/home/ScenicBalanceCard.tsx')).toContain('onLabelPress');
+  });
+});
