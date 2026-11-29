@@ -121,7 +121,7 @@ import { filterPillText } from '@/lib/expenseFilterSummary';
 import { GroupDrafts } from '@/components/GroupDrafts';
 import { GroupHero } from '@/components/GroupHero';
 import { GroupSlimBar } from '@/components/GroupSlimBar';
-import { CollapsingHero, useCollapsingScroll } from '@/components/standard/CollapsingHero';
+import { CollapsingHeader, useCollapsingScroll } from '@/components/standard/CollapsingHero';
 import { TabHeader, TabIconButton } from '@/components/home/TabHeader';
 import { householdUpcomingRoute } from '@/lib/householdTab';
 import { StatusBar } from 'expo-status-bar';
@@ -1833,7 +1833,7 @@ function LedgerGroupScreen() {
   );
 
   // The filter and search ride in the list header, so they scroll away with the rows.
-  const filterBlock = (
+  const searchRow = (
     <>
       {activeTab === Tab.Expenses && visibleExpenses.length > 0 ? (
         <ExpenseFilterBar
@@ -1852,6 +1852,10 @@ function LedgerGroupScreen() {
           onQuery={setQuery}
         />
       ) : null}
+    </>
+  );
+  const ratesRow = (
+    <>
       {activeTab === Tab.Balances ? (
         // Foreign bills saved without a rate hide their conversion; this
         // only appears while there are some, with the fix one tap away.
@@ -1861,15 +1865,24 @@ function LedgerGroupScreen() {
       ) : null}
     </>
   );
+  const filterBlock = (
+    <>
+      {searchRow}
+      {ratesRow}
+    </>
+  );
 
   const renderList = ({
     onScroll,
     collapse,
+    headerHeight = 0,
     top,
   }: {
     onScroll?: ComponentProps<typeof AnimatedFlashList>['onScroll'];
     /** Folds the pinned hero as this list scrolls (a Reanimated handler). */
     collapse?: typeof collapseScroll;
+    /** With `collapse`: the room the floating header takes above the first row. */
+    headerHeight?: number;
     top: ReactNode;
   }) => {
     const List = collapse ? ReanimatedFlashList : AnimatedFlashList;
@@ -1899,6 +1912,7 @@ function LedgerGroupScreen() {
         {activeTab === Tab.Vendors ? (
           <>
             {top}
+            {collapse ? <View style={{ height: headerHeight }} /> : null}
             {!classic ? tabsBlock : null}
             <VendorsBody
               groupId={groupId}
@@ -1917,6 +1931,7 @@ function LedgerGroupScreen() {
           // other.
           <>
             {top}
+            {collapse ? <View style={{ height: headerHeight }} /> : null}
             {!classic ? tabsBlock : null}
             <TimelineBody
               lockedGroupId={groupId}
@@ -1970,6 +1985,7 @@ function LedgerGroupScreen() {
                   refreshing={pull.refreshing}
                   onRefresh={pull.onRefresh}
                   tintColor={theme.color.brand}
+                  progressViewOffset={collapse ? headerHeight : 0}
                 />
               }
               ListHeaderComponent={
@@ -1977,10 +1993,11 @@ function LedgerGroupScreen() {
                   {/* The list pads its rows; the hero pads itself — cancel one so the
                           card is Home's width. */}
                   <View style={{ marginHorizontal: -theme.spacing.lg }}>{top}</View>
+                  {collapse ? <View style={{ height: headerHeight }} /> : null}
                   {!classic ? (
                     <View style={{ marginHorizontal: -theme.spacing.lg }}>{tabsBlock}</View>
                   ) : null}
-                  {filterBlock}
+                  {collapse ? ratesRow : filterBlock}
                   {/* Alerts, shared receipts and pending settlements — everything that
                   is about the group rather than about one tab. Sections use the same
                   `xl` gap above and below; departed rows own their bottom gap so
@@ -2341,7 +2358,7 @@ function LedgerGroupScreen() {
       {/* The hero runs dark under the status bar; force light icons for it. */}
       <StatusBar style="light" />
       <View style={{ flex: 1 }}>
-        <CollapsingHero
+        <CollapsingHeader
           scrollY={scrollY}
           slim={
             <GroupSlimBar
@@ -2352,25 +2369,31 @@ function LedgerGroupScreen() {
               myBalance={ledger.myBalance}
             />
           }
+          hero={
+            <GroupHero
+              groupId={groupId}
+              group={groupData}
+              members={members.data ?? []}
+              profileId={viewerId}
+              currency={currency}
+              myBalance={ledger.myBalance}
+              convertedFrom={ledger.convertedFrom}
+              pending={ledger.pending}
+              pendingForMe={pendingForMe}
+              nameOf={nameOf}
+              leftOwing={leftWithBalance(everyone.data ?? [], ledger.balances)}
+              onOpenMenu={() => setMenuOpen(true)}
+            />
+          }
+          sticky={
+            <>
+              {tabsBlock}
+              {searchRow}
+            </>
+          }
         >
-          <GroupHero
-            groupId={groupId}
-            group={groupData}
-            members={members.data ?? []}
-            profileId={viewerId}
-            currency={currency}
-            myBalance={ledger.myBalance}
-            convertedFrom={ledger.convertedFrom}
-            pending={ledger.pending}
-            pendingForMe={pendingForMe}
-            nameOf={nameOf}
-            leftOwing={leftWithBalance(everyone.data ?? [], ledger.balances)}
-            onOpenMenu={() => setMenuOpen(true)}
-          />
-        </CollapsingHero>
-        {/* Pinned between the hero and the list, so only the rows move. */}
-        {tabsBlock}
-        {renderList({ top: null, collapse: collapseScroll })}
+          {(headerHeight) => renderList({ top: null, collapse: collapseScroll, headerHeight })}
+        </CollapsingHeader>
       </View>
     </Screen>
   );

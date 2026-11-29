@@ -23,4 +23,4 @@ export {
   useGlass,
 } from './parts';
 export { TopSwitcherAdd, TopSwitcherRow, TopSwitcherSheet } from './TopSwitcherSheet';
-export { CollapsingHero, useCollapsingScroll } from './CollapsingHero';
+export { CollapsingHeader, CollapsingHero, useCollapsingScroll } from './CollapsingHero';
