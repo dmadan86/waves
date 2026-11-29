@@ -1316,11 +1316,7 @@ function GroupPicker({
       {sections.map((section) => (
         <View key={section.key} style={{ gap: theme.spacing.xs }}>
           {showHeaders ? (
-            <Text
-              variant="micro"
-              tone="muted"
-              style={{ marginTop: theme.spacing.sm, letterSpacing: 0.6 }}
-            >
+            <Text variant="micro" tone="muted" style={{ marginTop: theme.spacing.sm }}>
               {section.title.toUpperCase()}
             </Text>
           ) : null}

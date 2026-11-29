@@ -615,7 +615,6 @@ export function ExpenseHistory({
             variant="micro"
             tone="muted"
             style={{
-              textTransform: 'uppercase',
               marginTop: theme.spacing.md,
               marginBottom: theme.spacing.sm,
             }}

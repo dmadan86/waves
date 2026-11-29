@@ -1930,7 +1930,6 @@ function CapturesScreen() {
               variant="micro"
               tone="muted"
               style={{
-                textTransform: 'uppercase',
                 // Padding, for the same reason as the section heading above:
                 // a margin on a cell root is height FlashList cannot see.
                 // The first heading sits right under the list's own top
@@ -2120,12 +2119,7 @@ function CapturesScreen() {
           paddingBottom: 6,
         }}
       >
-        <Text
-          variant="micro"
-          tone="muted"
-          numberOfLines={1}
-          style={{ textTransform: 'uppercase', flexShrink: 1 }}
-        >
+        <Text variant="micro" tone="muted" numberOfLines={1} style={{ flexShrink: 1 }}>
           {firstDayItem ? dayHeading(locale, firstDayItem.on) : ''}
         </Text>
         <View ref={sortPillRef} collapsable={false}>

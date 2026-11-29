@@ -381,11 +381,7 @@ export function WorkTaskSections({
               size={iconSize.sm}
               color={theme.color.textMuted}
             />
-            <Text
-              variant="caption"
-              tone="muted"
-              style={{ textTransform: 'uppercase', letterSpacing: 0.6, fontWeight: '600' }}
-            >
+            <Text variant="caption" tone="muted" style={{ fontWeight: '600' }}>
               {t.company.workDoneN.replace('{n}', String(done.length))}
             </Text>
           </Pressable>

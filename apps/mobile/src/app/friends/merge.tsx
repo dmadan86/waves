@@ -1095,7 +1095,7 @@ function SectionLabel({ label }: { label: string }): React.JSX.Element {
       variant="micro"
       tone="muted"
       accessibilityRole="header"
-      style={{ textTransform: 'uppercase', letterSpacing: 0.6, marginTop: theme.spacing.xs }}
+      style={{ marginTop: theme.spacing.xs }}
     >
       {label}
     </Text>

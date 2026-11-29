@@ -290,7 +290,7 @@ function MeterCard({
     >
       <Row style={{ alignItems: 'center', gap: theme.spacing.sm }}>
         <View style={{ flex: 1, minWidth: 0, gap: theme.spacing.xs }}>
-          <Text style={{ fontSize: 12, fontWeight: '600', letterSpacing: 0.6, color: muted }}>
+          <Text style={{ fontSize: 12, fontWeight: '600', color: muted }}>
             {t.storage.usedLabel.toLocaleUpperCase()}
           </Text>
           {children}
