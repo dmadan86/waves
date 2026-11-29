@@ -45,7 +45,7 @@ async function connect(supabase: SupabaseClient, readOnly: boolean) {
 describe('titles and annotations', () => {
   it('every tool has a title and explicit hints', async () => {
     const { tools } = await (await connect(rpcRecorder([]), false)).listTools();
-    expect(tools.length).toBe(29);
+    expect(tools.length).toBe(30);
     for (const t of tools) {
       expect(t.title?.trim(), `${t.name} title`).toBeTruthy();
       const a = t.annotations;
@@ -83,6 +83,7 @@ describe('view-only connection', () => {
     const client = await connect(rpcRecorder(calls), true);
     const { tools } = await client.listTools();
     expect(tools.length).toBeGreaterThan(0);
+    expect(tools.map((t) => t.name)).not.toContain('confirm_expense');
     expect(tools.every((t) => t.annotations?.readOnlyHint === true)).toBe(true);
 
     const result = await client

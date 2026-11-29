@@ -30,6 +30,8 @@ const META: Record<string, readonly [title: string, kind: Kind]> = {
   list_work_tasks: ['List work tasks', 'read'],
   list_clients: ['List clients', 'read'],
   list_company_agent_writes: ['What assistants did in the company', 'read'],
+  // Shows a confirmation card and writes nothing; only registered on write-capable connections.
+  confirm_expense: ['Confirm an expense before adding it', 'read'],
   create_group: ['Create a group', 'add'],
   add_expense: ['Add an expense', 'add'],
   add_expense_with_person: ['Add an expense with one person', 'add'],

@@ -40,7 +40,7 @@ Needs before connecting: a free Waves account (sign in with email or phone). Rea
 
 ## Tools (portal step 2 syncs these automatically)
 
-Reads (readOnlyHint true): whoami, list_groups, list_members, get_balances, settlement_plan, list_expenses, list_settlements, list_agent_writes, payment_link (builds a hand-off link; moves nothing), company_overview, list_company_people, list_company_entries, list_attendance, list_work_tasks, list_clients, list_company_agent_writes.
+Reads (readOnlyHint true): whoami, list_groups, list_members, get_balances, settlement_plan, list_expenses, list_settlements, list_agent_writes, payment_link (builds a hand-off link; moves nothing), confirm_expense (shows a confirmation card; writes nothing; hidden on view-only connections), company_overview, list_company_people, list_company_entries, list_attendance, list_work_tasks, list_clients, list_company_agent_writes.
 
 Additive writes (destructiveHint false): create_group, add_expense, add_expense_with_person, add_people, invite_link, add_company_entry.
 

@@ -24,7 +24,7 @@ Do not mention pricing, plans, trials or discounts in any description, and the a
 
 ## Tools and annotations (portal "Scan Tools" imports these)
 
-Same 29 tools and annotations as `claude-directory-submission.md`, with explicit booleans on every tool:
+Same 30 tools and annotations as `claude-directory-submission.md`, with explicit booleans on every tool:
 
 - Reads: readOnlyHint true, destructiveHint false, openWorldHint false.
 - Add tools (create_group, add_expense, add_expense_with_person, add_people, invite_link, add_company_entry): readOnlyHint false, destructiveHint false, openWorldHint false.

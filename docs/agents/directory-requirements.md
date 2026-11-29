@@ -43,5 +43,5 @@ All fields are optional in the spec and are hints only; the directories above ma
 
 ## What Waves does about it
 
-- `apps/agent-mcp/src/toolMeta.ts` holds the title and annotations for all 29 tools; registering a tool not in the table throws, and `directoryReady.test.ts` checks every tool has them.
+- `apps/agent-mcp/src/toolMeta.ts` holds the title and annotations for all 30 tools; registering a tool not in the table throws, and `directoryReady.test.ts` checks every tool has them.
 - Reads: readOnly true. Delete, edit and record-settlement: destructive true. All tools: openWorld false (a person's own Waves account).
