@@ -2792,6 +2792,12 @@ export interface UiStrings {
     stResolved: string;
     stClosed: string;
     timeline: string;
+    tileOverdue: string;
+    tileDue: string;
+    tabComments: string;
+    tabDetails: string;
+    dueOn: string;
+    createdOn: string;
     evCreated: string;
     evAssigned: string;
     evStarted: string;
@@ -11894,6 +11900,12 @@ const en: UiStrings = {
     stResolved: 'Resolved',
     stClosed: 'Closed',
     timeline: 'Timeline',
+    tileOverdue: 'Overdue by',
+    tileDue: 'Due in',
+    tabComments: 'Comments ({n})',
+    tabDetails: 'Details',
+    dueOn: 'Due',
+    createdOn: 'Logged',
     evCreated: 'Logged · assigned to {name}',
     evAssigned: 'Assigned to {name}',
     evStarted: 'Started',
@@ -20422,6 +20434,12 @@ const ta: UiStrings = {
     stResolved: 'தீர்க்கப்பட்டது',
     stClosed: 'மூடப்பட்டது',
     timeline: 'நிகழ்வுகள்',
+    tileOverdue: 'தாமதம்',
+    tileDue: 'முடிய',
+    tabComments: 'கருத்துகள் ({n})',
+    tabDetails: 'விவரங்கள்',
+    dueOn: 'கெடு',
+    createdOn: 'பதிவு செய்தது',
     evCreated: 'பதிவு செய்யப்பட்டது · {name}-க்கு ஒதுக்கப்பட்டது',
     evAssigned: '{name}-க்கு ஒதுக்கப்பட்டது',
     evStarted: 'தொடங்கப்பட்டது',
@@ -29002,6 +29020,12 @@ const hi: UiStrings = {
     stResolved: 'सुलझी',
     stClosed: 'बंद',
     timeline: 'टाइमलाइन',
+    tileOverdue: 'देरी',
+    tileDue: 'शेष समय',
+    tabComments: 'टिप्पणियाँ ({n})',
+    tabDetails: 'विवरण',
+    dueOn: 'देय',
+    createdOn: 'दर्ज किया',
     evCreated: 'दर्ज की गई · {name} को सौंपी',
     evAssigned: '{name} को सौंपी गई',
     evStarted: 'शुरू की गई',
@@ -37612,6 +37636,12 @@ const ar: UiStrings = {
     stResolved: 'تمت المعالجة',
     stClosed: 'مغلقة',
     timeline: 'السجل الزمني',
+    tileOverdue: 'متأخرة بـ',
+    tileDue: 'يستحق خلال',
+    tabComments: 'التعليقات ({n})',
+    tabDetails: 'التفاصيل',
+    dueOn: 'الاستحقاق',
+    createdOn: 'تم التسجيل',
     evCreated: 'سُجّلت · أُسندت إلى {name}',
     evAssigned: 'أُسندت إلى {name}',
     evStarted: 'بدأت المعالجة',

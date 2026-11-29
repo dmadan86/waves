@@ -1,0 +1,30 @@
+import { describe, expect, it } from 'vitest';
+
+import { canReassign, dueTile, viewerActions } from '../src/components/company/tickets/detailLogic';
+
+const DAY = 86_400_000;
+const now = Date.parse('2026-11-29T10:00:00Z');
+const tk = (status: 'open' | 'resolved', dueAt: string) => ({ status, dueAt }) as never;
+
+describe('ticket detail logic', () => {
+  it('overdue tile when past due, due tile when not, none once finished', () => {
+    expect(dueTile(tk('open', new Date(now - 17 * DAY).toISOString()), now)).toEqual({
+      kind: 'overdue',
+      ms: -17 * DAY,
+    });
+    expect(dueTile(tk('open', new Date(now + 3 * DAY).toISOString()), now)?.kind).toBe('due');
+    expect(dueTile(tk('resolved', new Date(now - DAY).toISOString()), now)).toBeNull();
+    expect(dueTile(tk('open', ''), now)).toBeNull();
+  });
+  it('actions: start+resolve on open, nothing for a viewer who cannot write', () => {
+    expect(viewerActions('open', true)).toEqual(['start', 'resolve']);
+    expect(viewerActions('resolved', true)).toEqual(['reopen', 'close']);
+    expect(viewerActions('open', false)).toEqual([]);
+  });
+  it('reassign needs write, open and someone else', () => {
+    expect(canReassign(true, true, 2)).toBe(true);
+    expect(canReassign(true, true, 1)).toBe(false);
+    expect(canReassign(true, false, 3)).toBe(false);
+    expect(canReassign(false, true, 3)).toBe(false);
+  });
+});
