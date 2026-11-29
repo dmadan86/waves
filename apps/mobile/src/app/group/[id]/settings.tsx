@@ -65,7 +65,7 @@ import { addPickedBatch } from '@/lib/addPickedBatch';
 import { classifyDepartedExpenses, departedIds } from '@/lib/departedExpenses';
 import { syncEngine } from '@/sync';
 import { friendlyError } from '@/lib/errors';
-import { isLastMember } from '@/lib/leaveGroup';
+import { isLastCompanyOwner, isLastMember } from '@/lib/leaveGroup';
 import { openBalances, removeMemberBody } from '@/data/removeMemberConfirm';
 import { groupDeleteWarning, orderDebtsForWarning } from '@/lib/groupDeleteWarning';
 import { normaliseGroupDescription } from '@/lib/groupDescription';
@@ -155,7 +155,7 @@ function GroupSettingsScreen() {
   // rows sat behind the bar and could not be reached.
   const clearance = useTabBarClearance();
   const { t, locale } = useStrings();
-  const { confirm, choose } = useDialog();
+  const { confirm, choose, notify } = useDialog();
   // Why the group is still here. It sits under the delete row rather than
   // fading, because a refused delete leaves the screen looking exactly as it
   // did and a line that is gone in three seconds is a tap that did nothing.
@@ -574,12 +574,23 @@ function GroupSettingsScreen() {
       );
       return true;
     } catch (caught) {
-      setStatus(friendlyError(caught, t.couldNotSave, 'settings.leaveGroup'));
+      const lastOwner = /LAST_OWNER/.test((caught as { message?: string } | null)?.message ?? '');
+      setStatus(
+        lastOwner ? t.group.leaveLastOwner : friendlyError(caught, t.couldNotSave, 'settings.leaveGroup'),
+      );
       return false;
     }
   };
 
   const leave = async (): Promise<void> => {
+    // A company's only owner cannot leave its people without an owner; the server refuses it too.
+    if (
+      group.data?.type === GroupType.Company &&
+      isLastCompanyOwner(members.data ?? [], viewerId)
+    ) {
+      await notify({ title: t.group.leaveQuestion, body: t.group.leaveLastOwner });
+      return;
+    }
     // With a balance the person is asked to settle first, in the illustrated
     // dialog. The server allows leaving regardless, so "Leave anyway" is there.
     if (!settled) {

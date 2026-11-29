@@ -314,6 +314,11 @@ describe('the company-logo gate', () => {
 
   it('still requires active membership for a company admin', async () => {
     const { admin, groupId } = await company();
+    // The employee goes first: the last owner cannot leave while others remain (LAST_OWNER).
+    await client.query(
+      `UPDATE group_members SET left_at = now() WHERE group_id = $1 AND profile_id <> $2`,
+      [groupId, admin],
+    );
     await client.query(
       `UPDATE group_members SET left_at = now() WHERE group_id = $1 AND profile_id = $2`,
       [groupId, admin],
