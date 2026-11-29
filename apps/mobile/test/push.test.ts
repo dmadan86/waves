@@ -279,6 +279,22 @@ describe('routeForNotification', () => {
     expect(push.routeForNotification(response({ url: 'waves://activity' }))).toBe('/activity');
   });
 
+  it('opens the join-request and placeholder pages the server links to', async () => {
+    const push = await load();
+    expect(push.routeForNotification(response({ url: '/group/g1/members' }))).toBe(
+      '/group/g1/members',
+    );
+    expect(push.routeForNotification(response({ url: '/group/g1/member/m1?link=1' }))).toBe(
+      '/group/g1/member/m1?link=1',
+    );
+    expect(push.routeForNotification(response({ url: '/group/g1/member/m1' }))).toBe(
+      '/group/g1/member/m1',
+    );
+    for (const url of ['/group/g1/member/m1?link=1&x=/join', '/group/g1/member/m1/../../join']) {
+      expect(push.routeForNotification(response({ url }))).toBeNull();
+    }
+  });
+
   it('rejects forged destinations: join, redeem, absolute urls, odd paths', async () => {
     const push = await load();
     for (const url of [

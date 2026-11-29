@@ -349,4 +349,9 @@ const NOTIFICATION_PATHS = [
   /^\/personal\/recap\?kind=(week|month)$/,
   /^\/settings\/devices$/,
   new RegExp(`^/group/${ID}(/(add-expense|company-followups|expense/${ID}))?$`),
+  // A join request waiting on an admin (ghost_claim_requested), and a
+  // placeholder's page — "Who is Sam?" already open after Samuel joins
+  // (group_invite_accepted) or a link answered (member_link_declined).
+  new RegExp(`^/group/${ID}/members$`),
+  new RegExp(`^/group/${ID}/member/${ID}(\\?link=1)?$`),
 ];
