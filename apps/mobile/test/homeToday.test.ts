@@ -1,6 +1,7 @@
 import { describe, expect, it } from 'vitest';
 
 import {
+  attentionNeeds,
   capSpaces,
   plainAmount,
   rankNeeds,
@@ -85,5 +86,33 @@ describe('plainAmount', () => {
   it('drops a bare .00 but keeps real paise', () => {
     expect(plainAmount(1880000n, 'INR', 'en-IN')).not.toMatch(/\.00/);
     expect(plainAmount(1880050n, 'INR', 'en-IN')).toMatch(/\.50/);
+  });
+});
+
+describe('attentionNeeds', () => {
+  it('shows only bills, overdue first then by date, top 3, counting every bill', () => {
+    const { items, total } = attentionNeeds(
+      rankNeeds(
+        {
+          bills: [bill('c', 2), bill('a', -1), bill('b', 0), bill('d', 3)],
+          owedToYou: [person('p', 500n)],
+          youOwe: [],
+          reviewCount: 2,
+        },
+        Infinity,
+      ).items,
+    );
+    expect(items.map((n) => n.key)).toEqual(['a', 'b', 'c']);
+    expect(total).toBe(4);
+  });
+  it('falls back to the people rows when no bill is due', () => {
+    const { items, total } = attentionNeeds(
+      rankNeeds(
+        { bills: [bill('far', 30)], owedToYou: [person('p', 500n)], youOwe: [], reviewCount: 0 },
+        Infinity,
+      ).items,
+    );
+    expect(items.map((n) => n.key)).toEqual(['owed:p']);
+    expect(total).toBe(1);
   });
 });

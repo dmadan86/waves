@@ -7,7 +7,13 @@ import type { MirrorEvent, MirrorHoliday, MirrorLeave } from '@/lib/company/cale
 import { useCalendar, useCalendarAccess, useCalendarActions } from '@/lib/company/calendar';
 import { calendarStrings as s } from '@/lib/company/calendarStrings';
 import { memberName, todayIso, useCompanyView } from '@/lib/company/view';
-import { daysText, useLeaveBalances, useLeaveCheck, useLeaveTypes } from '@/lib/company/leave';
+import {
+  daysText,
+  useJoinedOn,
+  useLeaveBalances,
+  useLeaveCheck,
+  useLeaveTypes,
+} from '@/lib/company/leave';
 import { useProjects } from '@/lib/company/calendarProjects';
 
 const iso = (v: string) =>
@@ -293,7 +299,7 @@ export function LeaveForm({
   const [half, setHalf] = useState(false);
   const types = useLeaveTypes(groupId, true);
   const [pickedType, setType] = useState<string | null | undefined>(undefined);
-  // First type by default; null = "Other (not counted)" for leave that fits no policy.
+  // First type by default; null ("Other (not counted)") only when the company has no leave types.
   const typeId = pickedType === undefined ? (types[0]?.id ?? null) : pickedType;
   const balances = useLeaveBalances(groupId, memberId || null);
   const kind = types.find((x) => x.id === typeId)?.kind ?? 'other';
@@ -308,6 +314,7 @@ export function LeaveForm({
     (l) =>
       l.memberId === memberId && l.status !== 'rejected' && l.startDay <= end && l.endDay >= start,
   );
+  const joinedOn = useJoinedOn(groupId)(memberId);
   const check = useLeaveCheck(groupId, {
     memberId,
     typeId,
@@ -322,15 +329,17 @@ export function LeaveForm({
       ? s.errRange
       : half && start !== end
         ? s.errHalfDay
-        : start < shift(today, -60) || end > shift(today, 365)
+        : end > shift(today, 365)
           ? s.errWindow
-          : overlap
-            ? s.errOverlap
-            : check && !check.ok
-              ? s.leaveOverBalance
-                  .replace('{n}', daysText(Math.max(0, check.available)))
-                  .replace('{type}', check.type.name)
-              : null;
+          : memberId && start < joinedOn
+            ? s.errBeforeJoined.replace('{date}', joinedOn)
+            : overlap
+              ? s.errOverlap
+              : check && !check.ok
+                ? s.leaveOverBalance
+                    .replace('{n}', daysText(Math.max(0, check.available)))
+                    .replace('{type}', check.type.name)
+                : null;
   return (
     <Panel
       title={mode === 'request' ? s.requestLeave : s.recordLeave}
@@ -385,7 +394,7 @@ export function LeaveForm({
               </option>
             );
           })}
-          <option value="">{s.leaveTypeNone}</option>
+          {types.length === 0 ? <option value="">{s.leaveTypeNone}</option> : null}
         </select>
       </Field>
       {count > 0 ? (

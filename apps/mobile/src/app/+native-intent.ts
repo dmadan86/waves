@@ -85,7 +85,13 @@ export function redirectSystemPath({
     //
     // A non-invite https link that the OS handed over anyway falls through to
     // the rewrites below and then out unchanged.
-    if (path.startsWith('https://') || path.startsWith('http://')) {
+    // The custom schemes too: on iOS `waves://join#abc` reaches the router with the fragment
+    // stripped (no token), and Android hands the same URL over, so both are rewritten here.
+    // (A `?token=` query already reaches the screen as a param, so it passes through untouched.)
+    if (
+      /^https?:\/\//i.test(path) ||
+      (/^(waves|exp\+waves):\/\//i.test(path) && !/[?&]token=/.test(path))
+    ) {
       const token = tokenFromScan(path);
       if (token !== null) return `/join?token=${encodeURIComponent(token)}`;
     }

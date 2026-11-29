@@ -35,6 +35,7 @@ import { agentClientId } from '@/lib/agentToken';
 import { createClient } from '@supabase/supabase-js';
 import { serveMcpOverHttp } from '@waves/agent-mcp/http';
 import { bearerToken, challengeHeader, metadataUrlFor } from '@waves/agent-mcp/oauth';
+import { checkAgentSession, refusalResponse } from '@waves/agent-mcp/session';
 import { buildWavesServer } from '@waves/agent-mcp/tools';
 
 // The transport speaks Web Request/Response, but the tools reach Supabase over
@@ -103,7 +104,14 @@ export async function POST(request: Request): Promise<Response> {
   const { data, error } = await supabase.auth.getUser(token);
   if (error || !data.user || !agentClientId(token)) return unauthorized(request, 'invalid_token');
 
-  return serveMcpOverHttp(buildWavesServer(supabase, data.user.id, readOnly()), request);
+  // Counts this request against the connection's limit and says whether the person made it view-only.
+  const session = await checkAgentSession(supabase);
+  if (!session.ok) return refusalResponse(session);
+
+  return serveMcpOverHttp(
+    buildWavesServer(supabase, data.user.id, readOnly() || session.readOnly),
+    request,
+  );
 }
 
 /**

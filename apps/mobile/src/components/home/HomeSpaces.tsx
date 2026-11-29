@@ -9,17 +9,13 @@ import { useEffect, useMemo, useRef, useState } from 'react';
 import Ionicons from '@expo/vector-icons/Ionicons';
 import { Pressable, View } from 'react-native';
 
-import {
-  hasHouseholdHome,
-  monthOutlook,
-  personalBudgetProgress,
-  type PersonalBudget,
-} from '@waves/core';
+import { hasHouseholdHome, monthOutlook, type PersonalBudget } from '@waves/core';
 import { iconSize, Text, useTheme } from '@waves/ui';
 
 import { GroupRow as SpaceRow } from '@/components/home/GroupRow';
+import { HomeSpendingCard } from '@/components/home/HomeSpendingCard';
 import { CardTitle } from '@/components/personal/PersonalHomeParts';
-import { StandardCard } from '@/components/standard';
+import { SectionHeader, StandardCard } from '@/components/standard';
 import { BALANCE_MASK } from '@/components/home/ScenicBalanceCard';
 import type { PoolFigure } from '@/data/homeSpaces';
 import { useCaptures, type useHomeSummary } from '@/data/hooks';
@@ -28,7 +24,7 @@ import { groupLabel, type GroupRow } from '@/data/types';
 import { fill, plural, useStrings } from '@/i18n';
 import { homeGroupRows, viewerLeft } from '@/lib/groupSections';
 import { plainAmount } from '@/lib/homeToday';
-import { familyTileHref } from '@/lib/homeTiles';
+import { familyTileCaption, familyTileHref } from '@/lib/homeTiles';
 import { measureAnchor } from '@/lib/measureAnchor';
 import { router, switchTab } from '@/lib/navigation';
 import { TourTarget } from '@/lib/tour';
@@ -50,6 +46,7 @@ export function SpacesGrid({
   onNewSpace,
   onNewGroup,
   onSnapshot,
+  middle,
 }: {
   groups: readonly GroupRow[];
   summary: ReturnType<typeof useHomeSummary>;
@@ -74,6 +71,8 @@ export function SpacesGrid({
   onNewGroup: (type?: string) => void;
   /** Reports the rows as drawn (unmasked), for Home's stored snapshot. */
   onSnapshot?: (personal: SnapRow, groups: SnapRow[]) => void;
+  /** Drawn between the money tiles and the groups (Needs your attention). */
+  middle?: React.ReactNode;
 }) {
   const theme = useTheme();
   const { t } = useStrings();
@@ -90,8 +89,6 @@ export function SpacesGrid({
   const { draftsByGroup, voiceNewCount, env } = useGroupRowEnv();
 
   const month = ledger.today.slice(0, 7);
-  const overall = ledger.budgets.find((b) => b.category === null && b.currency === ledger.currency);
-  const progress = overall ? personalBudgetProgress(overall, ledger.txns as never, month) : null;
   const spent = monthOutlook(
     ledger.txns,
     ledger.recurrings,
@@ -103,18 +100,9 @@ export function SpacesGrid({
     hidden || personalHidden
       ? BALANCE_MASK
       : plainAmount(amount < 0n ? -amount : amount, ledger.currency, locale);
-  const personalFigure = progress ? progress.remaining : spent;
-  const personalRaw = plainAmount(
-    personalFigure < 0n ? -personalFigure : personalFigure,
-    ledger.currency,
-    locale,
-  );
-  const personalNumber = progress ? personalShow(progress.remaining) : personalShow(spent);
-  const personalLabel = progress
-    ? progress.remaining < 0n
-      ? h.overMonth
-      : h.leftMonth
-    : h.spentMonth;
+  const personalRaw = plainAmount(spent < 0n ? -spent : spent, ledger.currency, locale);
+  const personalNumber = personalShow(spent);
+  const personalLabel = h.spentMonth;
 
   const rowsJson = onSnapshot
     ? JSON.stringify([
@@ -125,7 +113,6 @@ export function SpacesGrid({
           icon: 'wallet-outline',
           amountText: personalRaw,
           directionLabel: personalLabel,
-          tone: progress && progress.remaining < 0n ? 'negative' : undefined,
           href: '/(tabs)/me',
         } satisfies SnapRow,
         shown.map((group) => {
@@ -219,52 +206,69 @@ export function SpacesGrid({
   // Family has its own tile beside My money; its rows still lead the Groups list.
   const sections = [{ title: h.spaces, rows: shown }];
   // shortcut: several family spaces show the first one's figure; the tile opens the list.
-  const familyRow = family[0]
-    ? buildGroupRow({
-        group: family[0],
-        summary,
-        viewerId,
-        figure: pool.get(family[0].id),
-        drafts: draftsByGroup.get(family[0].id) ?? 0,
-        locale,
-        t,
-        env,
-      })
-    : null;
+  const familyBalance = family[0] ? familyTileCaption(summary.balanceFor(family[0].id)) : null;
+  const familyAmount = family[0]
+    ? plainAmount(familyBalance!.amount, family[0].default_currency ?? 'INR', locale)
+    : '';
+  const familyLabel = familyBalance
+    ? familyBalance.kind === 'owed'
+      ? t.group.rowOwed
+      : familyBalance.kind === 'owe'
+        ? t.group.rowYouOwe
+        : t.group.rowSettled
+    : '';
   const familyHref = familyTileHref(family.map((g) => g.id));
 
   return (
     <View style={{ gap: theme.spacing.lg }}>
       {newUser ? null : (
-        <View style={{ flexDirection: 'row', gap: theme.spacing.sm }}>
-          <MoneyTile
-            icon="wallet-outline"
-            tint="brand"
-            title={h.myMoney}
-            amount={personalNumber}
-            label={personalLabel}
-            tone={progress && progress.remaining < 0n ? 'negative' : 'ink'}
-            onPress={() => switchTab('/(tabs)/me')}
+        <>
+          <HomeSpendingCard
+            txns={ledger.txns}
+            budgets={ledger.budgets}
+            month={month}
+            currency={ledger.currency}
+            spent={spent}
+            hidden={hidden || personalHidden}
+            locale={locale}
           />
-          {familyRow && familyHref ? (
-            <MoneyTile
-              icon="people-outline"
-              tint="positive"
-              title={h.family}
-              amount={hidden ? BALANCE_MASK : familyRow.amountText}
-              label={familyRow.directionLabel}
-              tone={
-                familyRow.tone === 'negative'
-                  ? 'negative'
-                  : familyRow.tone === 'positive'
-                    ? 'brand'
-                    : 'ink'
-              }
-              onPress={() => router.push(familyHref as never)}
+          <View style={{ gap: theme.spacing.sm }}>
+            <SectionHeader
+              title={h.myMoney}
+              action={{ label: t.people.viewDetails, onPress: () => switchTab('/(tabs)/me') }}
             />
-          ) : null}
-        </View>
+            <View style={{ flexDirection: 'row', gap: theme.spacing.sm }}>
+              <MoneyTile
+                icon="wallet-outline"
+                tint="brand"
+                title={h.myMoney}
+                amount={personalNumber}
+                label={personalLabel}
+                tone="ink"
+                onPress={() => switchTab('/(tabs)/me')}
+              />
+              {familyBalance && familyHref ? (
+                <MoneyTile
+                  icon="people-outline"
+                  tint="positive"
+                  title={h.family}
+                  amount={hidden ? BALANCE_MASK : familyAmount}
+                  label={familyLabel}
+                  tone={
+                    familyBalance.kind === 'owe'
+                      ? 'negative'
+                      : familyBalance.kind === 'owed'
+                        ? 'brand'
+                        : 'ink'
+                  }
+                  onPress={() => router.push(familyHref as never)}
+                />
+              ) : null}
+            </View>
+          </View>
+        </>
       )}
+      {newUser ? null : middle}
       {newUser ? (
         <View style={{ gap: theme.spacing.sm }}>
           <CardTitle title={h.spaces} action={h.seeAll} onAction={() => router.navigate('/groups')}>
@@ -340,8 +344,8 @@ function MoneyTile({
         <View style={{ flexDirection: 'row', alignItems: 'center', gap: theme.spacing.sm }}>
           <View
             style={{
-              width: 40,
-              height: 40,
+              width: 36,
+              height: 36,
               borderRadius: 999,
               alignItems: 'center',
               justifyContent: 'center',
@@ -362,7 +366,13 @@ function MoneyTile({
             >
               {amount}
             </Text>
-            <Text variant="caption" tone="muted" numberOfLines={1}>
+            <Text
+              variant="caption"
+              tone="muted"
+              numberOfLines={1}
+              adjustsFontSizeToFit
+              minimumFontScale={0.75}
+            >
               {label}
             </Text>
           </View>

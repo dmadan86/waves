@@ -166,7 +166,7 @@ describe('company vendors: who sees what', () => {
 
   it('a vendor can mark a payment received but never change its amount', () =>
     isolated(async () => {
-      const id = await line(0, ravi, 'payment', '300');
+      const id = await line(0, ravi, 'advance', '300');
       await user(4, () => db.query('SELECT waves_company_vendor_entry_received($1,true)', [id]));
       expect(
         (await db.query('SELECT received_at FROM company_vendor_entries WHERE id=$1', [id])).rows[0]
@@ -198,7 +198,7 @@ describe('company vendors: who sees what', () => {
   it("a manager's vendor payments come out of that manager's pool; bills do not", () =>
     isolated(async () => {
       await line(1, mine, 'bill', '1000');
-      await line(1, mine, 'payment', '400');
+      await line(1, mine, 'advance', '400');
       await line(1, mine, 'advance', '100');
       const b = (
         await user(1, () =>

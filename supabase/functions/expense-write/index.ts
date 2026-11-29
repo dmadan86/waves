@@ -150,7 +150,7 @@ serveWithCors(async (request) => {
     // mutation that already landed is still free — an agent retries on a
     // timeout, and refusing the retry would leave it believing the expense was
     // never written.
-    await assertAgentCap(caller, amount);
+    await assertAgentCap(caller, amount, body.currency);
 
     const payers = Object.entries(body.payers ?? {}).map(
       ([id, value]) => [id, parseMinor(value, 'payer amount')] as const,

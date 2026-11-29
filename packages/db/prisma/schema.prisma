@@ -203,6 +203,7 @@ model Profile {
   groupPins                 GroupPin[]
   groupMutes                GroupMute[]
   agentWrites               AgentWrite[]
+  agentClientModes          AgentClientMode[]
   companyAgentLinks         CompanyAgentLink[]
   pushTokens                PushToken[]
   notifications             Notification[]
@@ -2553,6 +2554,21 @@ model AgentWrite {
   @@schema("public")
 }
 
+/// A person's choice, per connected assistant, to let it only look. Set through
+/// `waves_set_agent_read_only` (no write policy); read by `waves_agent_session`.
+model AgentClientMode {
+  profileId String   @map("profile_id") @db.Uuid
+  clientId  String   @map("client_id")
+  readOnly  Boolean  @default(false) @map("read_only")
+  updatedAt DateTime @default(now()) @map("updated_at") @db.Timestamptz(6)
+
+  profile Profile @relation(fields: [profileId], references: [id], onDelete: Cascade, onUpdate: Cascade)
+
+  @@id([profileId, clientId])
+  @@map("agent_client_modes")
+  @@schema("public")
+}
+
 model AppConfig {
   key         String   @id
   value       Int
@@ -3393,6 +3409,7 @@ model CompanyPlan {
  storageQuotaBytes BigInt? @map("storage_quota_bytes")
  packTxn String? @map("pack_txn")
  packProfile String? @map("pack_profile") @db.Uuid
+ joinToken String? @map("join_token")
  packEventAt DateTime? @map("pack_event_at") @db.Timestamptz(6)
  createdAt DateTime @default(now()) @map("created_at") @db.Timestamptz(6)
  updatedAt DateTime @default(now()) @map("updated_at") @db.Timestamptz(6)

@@ -38,7 +38,7 @@ const roster = new Map(
       profile_id: 'p-guest',
       profile: {
         id: 'p-guest',
-        display_name: 'Guest',
+        display_name: 'Ravi',
         avatar_url: null,
         default_vpa: null,
       },
@@ -71,7 +71,7 @@ describe('memberNameById', () => {
   });
 
   it('keeps the display name of an account that left, marked as left', () => {
-    expect(memberNameById(roster, 'account-left', options)).toBe('Guest (left)');
+    expect(memberNameById(roster, 'account-left', options)).toBe('Ravi (left)');
   });
 
   it('leaves the mark off for an avatar, which takes the bare name', () => {

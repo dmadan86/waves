@@ -78,7 +78,7 @@ export function QuickActionsRow({
         borderBottomLeftRadius: radius,
         borderBottomRightRadius: radius,
         paddingVertical: rowPadding ?? theme.spacing.sm,
-        paddingHorizontal: tile ? theme.spacing.sm : theme.spacing.xs,
+        paddingHorizontal: tile ? 0 : theme.spacing.xs,
         gap: tile ? theme.spacing.sm : 0,
       }}
     >

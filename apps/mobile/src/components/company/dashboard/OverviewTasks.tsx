@@ -10,8 +10,8 @@ import { Pressable, View } from 'react-native';
 
 import { directionalIcon, iconSize, Text, useTheme } from '@waves/ui';
 
-import { IconDisc, RED, withAlpha } from '@/components/company/dashboard/overviewKit';
-import { GREEN } from '@/components/company/dashboard/parts';
+import { IconDisc, withAlpha } from '@/components/company/dashboard/overviewKit';
+import {} from '@/components/company/dashboard/parts';
 import { PersonAvatar } from '@/components/PersonAvatar';
 import { StandardCard } from '@/components/standard';
 import type { EscalationRow, Overview } from '@/data/companyOverview';
@@ -20,6 +20,7 @@ import { displayName, isGhost } from '@/data/types';
 import { fill, useStrings } from '@/i18n';
 import { router } from '@/lib/navigation';
 import { agoText, buildAttention, clockText, compactMoney, taskOverdue } from '@/lib/overviewMath';
+import { companyInk } from '@/components/company/ink';
 
 const TINTS = ['lilac', 'peach', 'sky', 'pink', 'mint', 'coral'] as const;
 
@@ -43,6 +44,7 @@ function Chip({ label, ink }: { label: string; ink: string }) {
 
 export function AttentionList({ groupId, o }: { groupId: string; o: Overview }) {
   const theme = useTheme();
+  const ci = companyInk(theme);
   const { t, locale } = useStrings();
   const save = useSetWorkTask(groupId);
   const escalations = o.escalations.items;
@@ -128,8 +130,8 @@ export function AttentionList({ groupId, o }: { groupId: string; o: Overview }) 
           <View
             style={{ flexDirection: 'row', alignItems: 'center', gap: 10, paddingVertical: 14 }}
           >
-            <IconDisc ink={GREEN} size={36}>
-              <Ionicons name="checkmark" size={iconSize.base} color={GREEN} />
+            <IconDisc ink={ci.green} size={36}>
+              <Ionicons name="checkmark" size={iconSize.base} color={ci.green} />
             </IconDisc>
             <View style={{ flex: 1, minWidth: 0 }}>
               <Text variant="body" style={{ fontWeight: '700' }}>
@@ -191,7 +193,9 @@ export function AttentionList({ groupId, o }: { groupId: string; o: Overview }) 
                     <Text variant="micro" tone="muted">
                       {reason(r, t, amount)}
                     </Text>
-                    {r.kind === 'blocked' ? <Chip label={t.company.ovBlocked} ink={RED} /> : null}
+                    {r.kind === 'blocked' ? (
+                      <Chip label={t.company.ovBlocked} ink={ci.textRed} />
+                    ) : null}
                   </View>
                 </Pressable>
               );

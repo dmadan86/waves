@@ -11,14 +11,8 @@ import { Pressable, ScrollView, View, type GestureResponderEvent } from 'react-n
 
 import { directionalIcon, iconSize, Text, useTheme } from '@waves/ui';
 
-import {
-  AMBER,
-  IconDisc,
-  RED,
-  Skeleton,
-  withAlpha,
-} from '@/components/company/dashboard/overviewKit';
-import { GREEN } from '@/components/company/dashboard/parts';
+import { IconDisc, Skeleton, withAlpha } from '@/components/company/dashboard/overviewKit';
+import {} from '@/components/company/dashboard/parts';
 import { OverflowMenu } from '@/components/OverflowMenu';
 import { PersonAvatar } from '@/components/PersonAvatar';
 import type { MenuAnchor } from '@/components/SortMenu';
@@ -35,9 +29,8 @@ import { displayName, isGhost } from '@/data/types';
 import { fill, plural, useStrings } from '@/i18n';
 import { bucketOverviewTasks, canChangeTask, formatWorkTime } from '@/lib/companyWork';
 import { router } from '@/lib/navigation';
+import { companyInk } from '@/components/company/ink';
 
-const BLUE = '#2F6FE0';
-const LAVENDER = '#7C5CE0';
 const TINTS = ['lilac', 'peach', 'sky', 'pink', 'mint', 'coral'] as const;
 type Bucket = 'overdue' | 'today' | 'week' | 'later';
 type Pill = 'all' | 'overdue' | 'today' | 'upcoming';
@@ -83,6 +76,7 @@ function useBoard(groupId: string) {
 
 export function TaskBoard({ groupId }: { groupId: string }) {
   const theme = useTheme();
+  const ci = companyInk(theme);
   const { t, locale } = useStrings();
   const { view, access, sites, buckets, today } = useBoard(groupId);
   const save = useSetWorkTask(groupId);
@@ -135,19 +129,19 @@ export function TaskBoard({ groupId }: { groupId: string }) {
     icon: keyof typeof Ionicons.glyphMap;
     ink: string;
   }[] = [
-    { key: 'overdue', title: c.workOverdue, icon: 'alert-circle-outline', ink: RED },
-    { key: 'today', title: t.calendar.today, icon: 'today-outline', ink: BLUE },
-    { key: 'week', title: c.workThisWeek, icon: 'calendar-outline', ink: LAVENDER },
+    { key: 'overdue', title: c.workOverdue, icon: 'alert-circle-outline', ink: ci.textRed },
+    { key: 'today', title: t.calendar.today, icon: 'today-outline', ink: ci.blue },
+    { key: 'week', title: c.workThisWeek, icon: 'calendar-outline', ink: ci.violet },
     { key: 'later', title: c.tkLater, icon: 'time-outline', ink: theme.color.textMuted },
   ];
   const who = (id: string) => view.members.find((m) => m.id === id);
   const status = (x: MirrorWorkTask) =>
     x.day < today
-      ? { label: c.workOverdue, ink: RED }
+      ? { label: c.workOverdue, ink: ci.textRed }
       : x.status === 'blocked'
-        ? { label: c.workBlocked, ink: RED }
+        ? { label: c.workBlocked, ink: ci.textRed }
         : x.status === 'doing'
-          ? { label: c.workDoing, ink: BLUE }
+          ? { label: c.workDoing, ink: ci.blue }
           : x.day > today
             ? { label: c.tkScheduled, ink: theme.color.brand }
             : { label: c.workTodo, ink: theme.color.textMuted };
@@ -205,8 +199,8 @@ export function TaskBoard({ groupId }: { groupId: string }) {
       </View>
       {visible.length === 0 ? (
         <StandardCard style={{ padding: 14, borderRadius: 12, flexDirection: 'row', gap: 10 }}>
-          <IconDisc ink={GREEN} size={36}>
-            <Ionicons name="checkmark" size={iconSize.base} color={GREEN} />
+          <IconDisc ink={ci.green} size={36}>
+            <Ionicons name="checkmark" size={iconSize.base} color={ci.green} />
           </IconDisc>
           <View style={{ flex: 1, minWidth: 0, justifyContent: 'center' }}>
             <Text variant="body" style={{ fontWeight: '700' }}>
@@ -411,48 +405,49 @@ export function CompanyChips({ groupId }: { groupId: string }) {
 /** All owner shortcuts in one scrolling row: each opens the screen that already does it. */
 export function QuickActions({ groupId }: { groupId: string }) {
   const theme = useTheme();
+  const ci = companyInk(theme);
   const { t } = useStrings();
   const view = useCompanyEntries(groupId);
   if (view.suspended) return null;
   const go = (screen: string) => () => router.push(`/group/${groupId}/${screen}`);
   const actions = [
-    { icon: 'card-outline', label: t.company.qaRecord, ink: GREEN, screen: 'company-wages' },
+    { icon: 'card-outline', label: t.company.qaRecord, ink: ci.green, screen: 'company-wages' },
     {
       icon: 'document-attach-outline',
       label: t.company.ovAddBill,
-      ink: LAVENDER,
+      ink: ci.violet,
       screen: 'company-vendors',
     },
     {
       icon: 'document-text-outline',
       label: t.company.ovCreateInvoice,
-      ink: BLUE,
+      ink: ci.blue,
       screen: 'company-bill-form?type=bill',
     },
-    { icon: 'checkbox-outline', label: t.company.qaAddTask, ink: GREEN, screen: 'company-work' },
+    { icon: 'checkbox-outline', label: t.company.qaAddTask, ink: ci.green, screen: 'company-work' },
     {
       icon: 'person-add-outline',
       label: t.company.tkAddClient,
-      ink: BLUE,
+      ink: ci.blue,
       screen: 'company-client-add',
     },
     {
       icon: 'storefront-outline',
       label: t.company.tkAddVendor,
-      ink: LAVENDER,
+      ink: ci.violet,
       screen: 'company-vendor-add',
     },
     {
       icon: 'cloud-upload-outline',
       label: t.company.tkUpload,
-      ink: RED,
+      ink: ci.red,
       screen: 'company-files',
     },
     // No reminder feature exists: this opens the calendar's new-event sheet.
     {
       icon: 'alarm-outline',
       label: t.company.qaAddReminder,
-      ink: AMBER,
+      ink: ci.amber,
       screen: 'company-calendar?add=event',
     },
   ] as const;

@@ -22,8 +22,6 @@
  *     link; nothing here debits an account.
  */
 
-import { randomUUID } from 'node:crypto';
-
 import { McpServer } from '@modelcontextprotocol/sdk/server/mcp.js';
 import type { SupabaseClient } from '@supabase/supabase-js';
 import { z } from 'zod';
@@ -31,7 +29,10 @@ import { z } from 'zod';
 import { headOf, rollUpByFamily, unitIdOf, unitName, type Units } from './families';
 import { buildExpenseWriteBody, expenseParticipants, type AgentSplit } from './expense';
 import { findPair, foldName, pairIds, type PairGroup } from './pair';
+import { registerCards } from './cards';
 import { registerCompanyTools } from './companyTools';
+import { IdempotencyKey, keyedUuid } from './idempotency';
+import { annotateTools } from './toolMeta';
 import {
   pairwiseTransfers,
   simplifyNet,
@@ -287,6 +288,7 @@ export function buildWavesServer(
   readOnly: boolean,
 ): McpServer {
   const server = new McpServer({ name: 'waves-agent', version: '0.1.0' });
+  annotateTools(server);
   const restoreRegister = keepToPersonalGroups(server, supabase);
 
   // ── reads ──────────────────────────────────────────────────────────────
@@ -693,6 +695,9 @@ export function buildWavesServer(
     registerWriteTools(server, supabase, meId);
   }
 
+  // Cards register while the personal-group rule is still on, so confirm_expense refuses a company id like add_expense.
+  registerCards(server, supabase);
+
   // Company tools go through their own gate (binding, owner switch), not the personal-group rule above.
   restoreRegister();
   registerCompanyTools(server, supabase, readOnly);
@@ -1056,6 +1061,7 @@ function registerWriteTools(server: McpServer, supabase: SupabaseClient, meId: s
       description:
         'Create a new group. The signed-in user is added as its first (admin) member automatically. Returns the new group id.',
       inputSchema: {
+        idempotencyKey: IdempotencyKey,
         name: z
           .string()
           .min(1)
@@ -1078,14 +1084,22 @@ function registerWriteTools(server: McpServer, supabase: SupabaseClient, meId: s
           .describe('Simplify debts in the presentation (ledger is untouched).'),
       },
     },
-    async ({ name, type, currency, country, emoji, simplify }): Promise<ToolResult> => {
+    async ({
+      name,
+      type,
+      currency,
+      country,
+      emoji,
+      simplify,
+      idempotencyKey,
+    }): Promise<ToolResult> => {
       const { data, error } = await supabase.rpc('waves_create_group', {
         p_name: name?.trim() || null,
         p_type: type,
         p_currency: currency,
         p_emoji: emoji ?? null,
         p_simplify: simplify,
-        p_group_id: null,
+        p_group_id: idempotencyKey ? keyedUuid(meId, 'create_group', idempotencyKey) : null,
         p_photo_path: null,
         p_country: country ? country.toUpperCase() : null,
         p_creator_member_id: null,
@@ -1101,6 +1115,7 @@ function registerWriteTools(server: McpServer, supabase: SupabaseClient, meId: s
       description:
         "Add an expense to a group. The server does NOT trust a client-computed split — it sends the split intent to the app's expense-write edge function, which recomputes every share and writes the ledger. Amounts are integer minor units as strings. Name the people in `people` and anyone new is added as a ghost; use `participants` with member ids from list_members when you already have them, or when two members share a name. The payer defaults to the signed-in user. This puts a real debt on real people — confirm the amount and who is on it before calling.",
       inputSchema: {
+        idempotencyKey: IdempotencyKey,
         groupId: GroupId,
         description: z.string().min(1).describe('What the expense was for.'),
         amount: MinorUnits.describe('Total of the expense, in minor units.'),
@@ -1138,7 +1153,7 @@ function registerWriteTools(server: McpServer, supabase: SupabaseClient, meId: s
       if (!Array.isArray(party.participants)) return party.participants;
       const { participants, paidBy, added } = party;
 
-      const expenseId = randomUUID();
+      const expenseId = keyedUuid(meId, 'add_expense', input.idempotencyKey, 'expense');
       const { data, error } = await supabase.functions.invoke('expense-write', {
         body: buildExpenseWriteBody(
           {
@@ -1155,7 +1170,7 @@ function registerWriteTools(server: McpServer, supabase: SupabaseClient, meId: s
           },
           {
             expenseId,
-            clientMutationId: randomUUID(),
+            clientMutationId: keyedUuid(meId, 'add_expense', input.idempotencyKey, 'mutation'),
             today: todayIso(),
             groupCurrency: currency,
           },
@@ -1172,6 +1187,7 @@ function registerWriteTools(server: McpServer, supabase: SupabaseClient, meId: s
       description:
         'Add an individual expense: one between you and one other person, with no group named. It goes in your one-to-one group with them — the group with just the two of you, which the app shows as that person on its People tab — found by their name, or made (named after them, with them added as a ghost) when you have none. If more than one one-to-one group answers to the name it stops and lists them; ask which, then use add_expense with that groupId. This puts a real debt on a real person — confirm the amount, who paid, and who it was with before calling.',
       inputSchema: {
+        idempotencyKey: IdempotencyKey,
         person: z
           .string()
           .trim()
@@ -1252,7 +1268,7 @@ function registerWriteTools(server: McpServer, supabase: SupabaseClient, meId: s
           ? { kind: 'exact', amounts: { [mine]: input.split.mine, [theirs]: input.split.theirs } }
           : undefined;
 
-      const expenseId = randomUUID();
+      const expenseId = keyedUuid(meId, 'add_expense_with_person', input.idempotencyKey, 'expense');
       const { data, error } = await supabase.functions.invoke('expense-write', {
         body: buildExpenseWriteBody(
           {
@@ -1269,7 +1285,12 @@ function registerWriteTools(server: McpServer, supabase: SupabaseClient, meId: s
           },
           {
             expenseId,
-            clientMutationId: randomUUID(),
+            clientMutationId: keyedUuid(
+              meId,
+              'add_expense_with_person',
+              input.idempotencyKey,
+              'mutation',
+            ),
             today: todayIso(),
             groupCurrency: currency,
           },
@@ -1292,6 +1313,7 @@ function registerWriteTools(server: McpServer, supabase: SupabaseClient, meId: s
       description:
         'Correct an expense that is already in the ledger. Nothing is overwritten — this appends a new version (ADR-004), so the history of what was recorded and when stays intact. Send the expense as it should now read, in full: fields are not merged into the old version. Get expenseId and versionNo from list_expenses.',
       inputSchema: {
+        idempotencyKey: IdempotencyKey,
         groupId: GroupId,
         expenseId: z.string().uuid().describe('The expense to correct, from list_expenses.'),
         baseVersionNo: z
@@ -1336,7 +1358,7 @@ function registerWriteTools(server: McpServer, supabase: SupabaseClient, meId: s
             },
             {
               expenseId: input.expenseId,
-              clientMutationId: randomUUID(),
+              clientMutationId: keyedUuid(meId, 'edit_expense', input.idempotencyKey, 'mutation'),
               today: todayIso(),
               groupCurrency: currency,
             },
@@ -1374,6 +1396,7 @@ function registerWriteTools(server: McpServer, supabase: SupabaseClient, meId: s
       description:
         'Record that one member paid another to settle up. This writes a settlement row only — it does NOT move any money. The signed-in user must be one of the two parties. Name the two sides the way the user did — `from: "Matt", to: "me"` for "Matt paid me back" — or pass member ids. A name must already be in the group; nobody is added, and a name that fits two members is refused so you can ask which. Use payment_link to get the handoff URL a human opens to actually pay.',
       inputSchema: {
+        idempotencyKey: IdempotencyKey,
         groupId: GroupId,
         from: z
           .string()
@@ -1406,6 +1429,7 @@ function registerWriteTools(server: McpServer, supabase: SupabaseClient, meId: s
       rail,
       currency,
       note,
+      idempotencyKey,
     }): Promise<ToolResult> => {
       if (!fromId && !from)
         return fail('Say who paid: `from` (a name, or "me") or `fromMemberId`.');
@@ -1468,7 +1492,7 @@ function registerWriteTools(server: McpServer, supabase: SupabaseClient, meId: s
         p_currency: currency ?? null,
         p_note: note ?? null,
         p_allocations: [],
-        p_client_mutation_id: randomUUID(),
+        p_client_mutation_id: keyedUuid(meId, 'record_settlement', idempotencyKey),
       });
       if (error) return fail(error.message);
       const who = partyOf(members);

@@ -23,7 +23,7 @@ export function LeaveBalanceCard({
   const { t } = useStrings();
   const rows = useLeaveBalances(groupId, memberId);
   if (rows.length === 0) return null;
-  const track = theme.scheme === 'dark' ? theme.color.surfaceMuted : '#E8E8ED';
+  const track = theme.color.surfaceMuted;
   return (
     <StandardCard style={{ padding: 14, gap: 14 }}>
       <Text variant="caption" tone="muted">

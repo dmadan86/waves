@@ -1,16 +1,16 @@
 import { useMemo, useRef, useState } from 'react';
 import Ionicons from '@expo/vector-icons/Ionicons';
 import { SearchToggle } from '@/components/SearchToggle';
-import { Pressable, ScrollView, View } from 'react-native';
+import { ScrollView, View } from 'react-native';
 
 import { docNumberLabel } from '@waves/core';
 import { Button, iconSize, Row, Screen, Sheet, Text, useTheme } from '@waves/ui';
 
-import { DashBody, DashHeader, IconButton } from '@/components/company/dashboard/parts';
+import { DashBody, DashHeader, IconButton, useMoney } from '@/components/company/dashboard/parts';
 import { OverflowMenu, type OverflowMenuItem } from '@/components/OverflowMenu';
 import { type MenuAnchor } from '@/components/SortMenu';
-import { RowMenu, StatTiles } from '@/components/company/listParts';
-import { ListRow, RowTile, SegmentedPills, StandardCard } from '@/components/standard';
+import { RowMenu } from '@/components/company/listParts';
+import { ListCard, ListItem, RowTile, SegmentedPills, StandardCard } from '@/components/standard';
 import { useCompanyClients, useFollowUps } from '@/data/companyClients';
 import { useCompanyDocs } from '@/data/companyDocuments';
 import { useCompanyEntries, useCompanySuspended } from '@/data/companyEntries';
@@ -21,10 +21,11 @@ import { useBottomClearance } from '@/lib/clearance';
 import { useFavorites } from '@/lib/favorites';
 import {
   buildClientRows,
+  clientLook,
+  lookCounts,
   followUpTag,
   nextFollowUpDays,
   daysAgo,
-  inTab,
   listClientRows,
   tabCounts,
   type ClientSort,
@@ -34,9 +35,8 @@ import {
 } from '@/lib/clientRows';
 import { measureAnchor } from '@/lib/measureAnchor';
 import { router } from '@/lib/navigation';
-import { compactMoney } from '@/lib/overviewMath';
+import { companyInk } from '@/components/company/ink';
 
-const BLUE = { fg: '#2563EB', bg: '#EAF2FF' };
 const FILTER_STATUSES: readonly ClientStatus[] = [
   'inquiry',
   'quoted',
@@ -50,6 +50,7 @@ const FILTER_STATUSES: readonly ClientStatus[] = [
 /** Clients and inquiries: KPI tiles, tabs with counts, a sort and filter row, and one divided card of clients. */
 export function ClientsList({ groupId }: { groupId: string }) {
   const theme = useTheme();
+  const ci = companyInk(theme);
   const { t, locale } = useStrings();
   const s = t.companyClients;
   const clearance = useBottomClearance();
@@ -68,7 +69,7 @@ export function ClientsList({ groupId }: { groupId: string }) {
   const [anchor, setAnchor] = useState<MenuAnchor | null>(null);
   const sortRef = useRef<View>(null);
   const today = todayIso();
-  const fmt = (minor: bigint) => compactMoney(minor, view.currency, locale, t.company.ovCrore);
+  const fmt = useMoney(view.currency);
   const followUps = useFollowUps(groupId);
   const nextDays = useMemo(() => nextFollowUpDays(followUps.all), [followUps.all]);
   const all = useMemo(
@@ -76,16 +77,8 @@ export function ClientsList({ groupId }: { groupId: string }) {
     [view.clients, docs, view.notes, nextDays, view.inquiries],
   );
   const counts = tabCounts(all);
-  // Three plain states: an open follow-up or fresh inquiry, a lost or rejected client, else active.
-  const look = (r: (typeof all)[number]) =>
-    r.status === 'lost' || r.status === 'rejected'
-      ? 'inactive'
-      : r.nextFollowUp || r.status === 'inquiry'
-        ? 'followup'
-        : 'active';
-  // Tiles and the All tab count the same set: lost clients sit outside both (see inTab).
-  const listed = all.filter((r) => inTab(r, 'all'));
-  const tally = (k: string) => listed.filter((r) => look(r) === k).length;
+  const look = clientLook;
+  const tally = lookCounts(all);
   // Subtitle for a client with an open follow-up: today, overdue, weekday or date.
   const fuText = (day: string | null): string | null => {
     if (!day) return null;
@@ -164,7 +157,7 @@ export function ClientsList({ groupId }: { groupId: string }) {
   const pill = (st: ClientStatus) => {
     const c = theme.color;
     return {
-      inquiry: { label: s.docInquiry, fg: BLUE.fg, bg: BLUE.bg },
+      inquiry: { label: s.docInquiry, fg: ci.blue, bg: ci.blueSoft },
       quoted: { label: s.stQuoted, fg: c.warning, bg: c.warningSoft },
       unpaid: { label: s.stUnpaid, fg: c.negative, bg: c.negativeSoft },
       part_paid: { label: s.stPartPaid, fg: c.warning, bg: c.warningSoft },
@@ -175,14 +168,6 @@ export function ClientsList({ groupId }: { groupId: string }) {
     }[st];
   };
   const statusLabel = (st: ClientStatus) => pill(st).label.replace('✓ ', '');
-  const circle = {
-    width: 44,
-    height: 44,
-    borderRadius: 22,
-    alignItems: 'center',
-    justifyContent: 'center',
-    backgroundColor: theme.color.surface,
-  } as const;
   return (
     <Screen edges={[]}>
       <ScrollView
@@ -225,38 +210,61 @@ export function ClientsList({ groupId }: { groupId: string }) {
               />
             </View>
           </ScrollView>
-          <StatTiles
-            tiles={[
-              {
-                icon: 'people-outline',
-                value: counts.all,
-                label: s.statTotal,
-                fg: theme.color.brand,
-                bg: theme.color.brandSoft,
-              },
-              {
-                icon: 'checkmark-circle-outline',
-                value: tally('active'),
-                label: s.statActive,
-                fg: theme.color.positive,
-                bg: theme.color.positiveSoft,
-              },
-              {
-                icon: 'person-outline',
-                value: tally('followup'),
-                label: s.statFollowUp,
-                fg: theme.color.warning,
-                bg: theme.color.warningSoft,
-              },
-              {
-                icon: 'information-circle-outline',
-                value: tally('inactive'),
-                label: s.statInactive,
-                fg: theme.color.textMuted,
-                bg: theme.color.surfaceMuted,
-              },
-            ]}
-          />
+          <StandardCard style={{ flexDirection: 'row', alignItems: 'center' }}>
+            <View
+              accessible
+              accessibilityLabel={`${s.title} ${tally.all}`}
+              style={{
+                flexDirection: 'row',
+                alignItems: 'center',
+                gap: theme.spacing.md,
+                paddingEnd: theme.spacing.md,
+                borderEndWidth: 1,
+                borderEndColor: theme.color.border,
+              }}
+            >
+              <Ionicons name="people-outline" size={iconSize.lg} color={ci.blue} />
+              <View>
+                <Text variant="caption" tone="muted">
+                  {s.title}
+                </Text>
+                <Text
+                  tabular
+                  style={{ fontSize: 30, lineHeight: 34, fontWeight: '800', color: ci.blue }}
+                >
+                  {tally.all}
+                </Text>
+              </View>
+            </View>
+            <View style={{ flex: 1, paddingStart: theme.spacing.md }}>
+              {(
+                [
+                  ['active', s.statActive, ci.green],
+                  ['followup', s.statFollowUp, ci.amber],
+                  ['inactive', s.statInactive, ci.muted],
+                ] as const
+              ).map(([k, label, dot], i) => (
+                <Row
+                  key={k}
+                  accessible
+                  accessibilityLabel={`${tally[k]} ${label}`}
+                  style={{
+                    alignItems: 'center',
+                    gap: theme.spacing.sm,
+                    paddingVertical: theme.spacing.xs,
+                    borderTopWidth: i ? 1 : 0,
+                    borderTopColor: theme.color.border,
+                  }}
+                >
+                  <View style={{ width: 10, height: 10, borderRadius: 5, backgroundColor: dot }} />
+                  <Text style={{ flex: 1 }}>{label}</Text>
+                  <Text tabular style={{ fontWeight: '700' }}>
+                    {tally[k]}
+                  </Text>
+                </Row>
+              ))}
+            </View>
+          </StandardCard>
           <Row style={{ alignItems: 'center', gap: theme.spacing.sm }}>
             <SearchToggle
               value={query}
@@ -264,38 +272,20 @@ export function ClientsList({ groupId }: { groupId: string }) {
               placeholder={s.search}
               containerStyle={{ flex: 1 }}
             />
-            <Pressable
-              ref={sortRef}
-              accessibilityRole="button"
-              accessibilityLabel={fill(s.sortBy, { by: sortName })}
+            <IconButton
+              round
+              buttonRef={sortRef}
+              icon="swap-vertical"
+              label={fill(s.sortBy, { by: sortName })}
               onPress={openSort}
-              style={circle}
-            >
-              <Ionicons name="swap-vertical" size={iconSize.md} color={theme.color.text} />
-            </Pressable>
-            <Pressable
-              accessibilityRole="button"
-              accessibilityLabel={s.filterTitle}
+            />
+            <IconButton
+              round
+              icon="filter"
+              badge={filtered ? 1 : 0}
+              label={s.filterTitle}
               onPress={() => setFilterOpen(true)}
-              style={circle}
-            >
-              <Ionicons name="filter" size={iconSize.md} color={theme.color.text} />
-              {filtered ? (
-                <View
-                  style={{
-                    position: 'absolute',
-                    top: 8,
-                    end: 8,
-                    width: 9,
-                    height: 9,
-                    borderRadius: 5,
-                    backgroundColor: theme.color.brand,
-                    borderWidth: 1.5,
-                    borderColor: theme.color.surface,
-                  }}
-                />
-              ) : null}
-            </Pressable>
+            />
           </Row>
           {all.length === 0 ? (
             <StandardCard style={{ alignItems: 'center', gap: theme.spacing.sm }}>
@@ -307,14 +297,12 @@ export function ClientsList({ groupId }: { groupId: string }) {
                 {s.emptyBody}
               </Text>
               {canAdd ? (
-                <Row style={{ gap: theme.spacing.sm, flexWrap: 'wrap', justifyContent: 'center' }}>
-                  <Button
-                    label={s.addClient}
-                    variant="brand"
-                    size="sm"
-                    onPress={() => router.push(`/group/${groupId}/company-client-add`)}
-                  />
-                </Row>
+                <Button
+                  fullWidth
+                  label={s.addClient}
+                  variant="brand"
+                  onPress={() => router.push(`/group/${groupId}/company-client-add`)}
+                />
               ) : null}
             </StandardCard>
           ) : rows.length === 0 ? (
@@ -324,8 +312,8 @@ export function ClientsList({ groupId }: { groupId: string }) {
               </Text>
             </StandardCard>
           ) : (
-            <StandardCard style={{ paddingVertical: 0 }}>
-              {rows.map((r, i) => {
+            <View style={{ gap: theme.spacing.sm }}>
+              {rows.map((r) => {
                 const c = r.client;
                 const k = look(r);
                 const st = {
@@ -351,34 +339,50 @@ export function ClientsList({ groupId }: { groupId: string }) {
                   ? r.latest.number == null
                     ? word
                     : `${word} #${docNumberLabel(r.latest.type, r.latest.number)}`
-                  : s.docInquiry;
+                  : r.status === 'quoted'
+                    ? s.docQuote
+                    : s.docInquiry;
                 const days = daysAgo(r.lastDay, today);
+                const sub =
+                  fuText(r.nextFollowUp) ??
+                  `${doc} · ${days === 0 ? s.today : fill(s.daysAgo, { n: days })}`;
                 return (
-                  <ListRow
-                    key={c.id}
-                    divider={i < rows.length - 1}
-                    title={c.name}
-                    subtitleNegative={!!r.nextFollowUp && r.nextFollowUp < today}
-                    subtitle={
-                      fuText(r.nextFollowUp) ??
-                      `${doc} · ${days === 0 ? s.today : fill(s.daysAgo, { n: days })}`
-                    }
-                    leading={
-                      <RowTile tint={theme.color.brandSoft}>
-                        <Ionicons
-                          name="business-outline"
-                          size={iconSize.md}
-                          color={theme.color.brand}
-                        />
-                      </RowTile>
-                    }
-                    trailing={
-                      <Row style={{ alignItems: 'center', gap: theme.spacing.sm }}>
-                        {r.amountMinor == null ? null : (
-                          <Text tabular style={{ fontWeight: '700' }}>
+                  <ListCard key={c.id}>
+                    <ListItem
+                      title={c.name}
+                      accessibilityLabel={`${c.name}, ${sub}`}
+                      subtitle={
+                        <Text
+                          variant="caption"
+                          tone={r.nextFollowUp && r.nextFollowUp < today ? 'negative' : 'muted'}
+                          numberOfLines={1}
+                        >
+                          {sub}
+                        </Text>
+                      }
+                      leading={
+                        <RowTile tint={theme.color.brandSoft}>
+                          <Ionicons
+                            name="business-outline"
+                            size={iconSize.md}
+                            color={theme.color.brand}
+                          />
+                        </RowTile>
+                      }
+                      amount={
+                        r.amountMinor == null ? undefined : (
+                          <Text
+                            tabular
+                            numberOfLines={1}
+                            adjustsFontSizeToFit
+                            minimumFontScale={0.75}
+                            style={{ fontWeight: '700' }}
+                          >
                             {fmt(r.amountMinor)}
                           </Text>
-                        )}
+                        )
+                      }
+                      caption={
                         <View
                           style={{
                             backgroundColor: st.bg,
@@ -391,6 +395,8 @@ export function ClientsList({ groupId }: { groupId: string }) {
                             {st.label}
                           </Text>
                         </View>
+                      }
+                      trailing={
                         <RowMenu
                           label={`${s.more}: ${c.name}`}
                           items={[
@@ -404,13 +410,13 @@ export function ClientsList({ groupId }: { groupId: string }) {
                             },
                           ]}
                         />
-                      </Row>
-                    }
-                    onPress={go}
-                  />
+                      }
+                      onPress={go}
+                    />
+                  </ListCard>
                 );
               })}
-            </StandardCard>
+            </View>
           )}
         </DashBody>
       </ScrollView>

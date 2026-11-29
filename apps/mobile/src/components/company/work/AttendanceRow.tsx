@@ -2,11 +2,9 @@ import Ionicons from '@expo/vector-icons/Ionicons';
 import { Pressable, StyleSheet, View } from 'react-native';
 import { iconSize, Text, useTheme } from '@waves/ui';
 import { PersonAvatar, type PersonAvatarProps } from '@/components/PersonAvatar';
+import { companyInk } from '@/components/company/ink';
+import { withAlpha } from '@/components/company/dashboard/overviewKit';
 import type { AttendanceStatus } from '@/data/companyWorkday';
-
-export const GREEN = '#15803D',
-  AMBER = '#B45309',
-  RED = '#DC2626';
 
 /** One compact row: avatar, name + ID (+ leave / half-day chip) and the Present | Absent control. */
 export function AttendanceRow({
@@ -43,13 +41,14 @@ export function AttendanceRow({
   divider: boolean;
 }) {
   const theme = useTheme();
+  const ci = companyInk(theme);
   const chipText =
     leave === 'approved' ? labels.onLeave : leave === 'pending' ? labels.leaveApplied : chip;
-  const chipColor = leave === 'approved' ? '#1D4ED8' : AMBER;
+  const chipColor = leave === 'approved' ? ci.blue : ci.amber;
   const seg = (which: 'present' | 'absent') => {
     const on = status === which,
       green = which === 'present';
-    const ink = on ? (green ? '#FFFFFF' : RED) : theme.color.text;
+    const ink = on ? (green ? theme.color.onBrand : ci.textRed) : theme.color.text;
     return (
       <Pressable
         key={which}
@@ -65,8 +64,8 @@ export function AttendanceRow({
           justifyContent: 'center',
           borderRadius: 12,
           borderWidth: on && !green ? 1.5 : 0,
-          borderColor: RED,
-          backgroundColor: on ? (green ? GREEN : `${RED}14`) : 'transparent',
+          borderColor: ci.red,
+          backgroundColor: on ? (green ? ci.green : withAlpha(ci.red, 0.08)) : 'transparent',
         }}
       >
         <Text variant="caption" style={{ color: ink, fontWeight: '700' }}>

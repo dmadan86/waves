@@ -1,39 +1,60 @@
-import { useMemo, useState } from 'react';
+import { useMemo, useRef, useState } from 'react';
 import Ionicons from '@expo/vector-icons/Ionicons';
-import { SearchToggle } from '@/components/SearchToggle';
-import { View } from 'react-native';
+import { Pressable, View } from 'react-native';
 
 import { filterVendorRows, vendorDashboard, type VendorFilter, type VendorRow } from '@waves/core';
-import { Button, Text, useTheme } from '@waves/ui';
+import { Button, directionalIcon, iconSize, Row, Text, useTheme } from '@waves/ui';
 
-import { RowMenu, StatTiles } from '@/components/company/listParts';
+import { ReceiptArt } from '@/components/company/dashboard/art';
+import { companyInk } from '@/components/company/ink';
+import { RowMenu } from '@/components/company/listParts';
 import { useVendorFormat } from '@/components/company/vendors/parts';
-import { ListRow, RowTile, StandardCard } from '@/components/standard';
+import { OverflowMenu, type OverflowMenuItem } from '@/components/OverflowMenu';
+import { SearchField } from '@/components/SearchToggle';
+import { ListCard, ListItem, RowTile, StandardCard } from '@/components/standard';
+import { type MenuAnchor } from '@/components/SortMenu';
+import { useCompanySuspended } from '@/data/companyEntries';
 import { useCompanyVendors } from '@/data/companyVendors';
 import { todayIso } from '@/data/personal';
-import { useStrings } from '@/i18n';
+import { fill, useStrings } from '@/i18n';
+import { measureAnchor } from '@/lib/measureAnchor';
 import { router } from '@/lib/navigation';
+import {
+  filterByCategory,
+  vendorCategoryIcon,
+  vendorCategoryList,
+  vendorKindCounts,
+  vendorsToPayCount,
+  vendorStanding,
+} from '@/lib/vendorList';
 
 const FILTERS: readonly VendorFilter[] = ['all', 'toPay', 'settled', 'toReview', 'overdue'];
 
-/** The Vendors dashboard body: four stat tiles, search + filter, one card of vendors. */
+/** The Vendors dashboard body: title + add, total outstanding, status strip, filter row, one card of vendors. */
 export function VendorsTab({ groupId }: { groupId: string }) {
   const theme = useTheme();
+  const ci = companyInk(theme);
   const { t } = useStrings();
   const s = t.companyVendors;
-  const c = t.companyClients; // the shared Total / Active / Inactive words
+  const c = t.companyClients; // the shared Active / Inactive words
   const raw = useCompanyVendors(groupId);
-  const fmt = useVendorFormat(raw.currency).money;
+  const suspended = useCompanySuspended(groupId);
+  const canAdd = raw.canManage && !suspended;
+  const money = useVendorFormat(raw.currency).money;
   const [filter, setFilter] = useState<VendorFilter>('all');
+  const [category, setCategory] = useState<string | null>(null);
   const [query, setQuery] = useState('');
+  const [searching, setSearching] = useState(false);
+  const [menu, setMenu] = useState<'status' | 'category' | null>(null);
+  const [anchor, setAnchor] = useState<MenuAnchor | null>(null);
+  const statusRef = useRef<View>(null);
   const dash = useMemo(
     () => vendorDashboard(raw.vendors, raw.lines, todayIso(), 'all'),
     [raw.vendors, raw.lines],
   );
-  // Pending: bills waiting to be confirmed. Inactive: nothing ever recorded. Else active.
-  const kind = (r: VendorRow) => (r.toReview > 0 ? 'pending' : r.latest ? 'active' : 'inactive');
-  const tally = (k: string) => dash.rows.filter((r) => kind(r) === k).length;
-  const rows = filterVendorRows(dash.rows, filter, query);
+  const kinds = vendorKindCounts(dash.rows);
+  const toPay = vendorsToPayCount(dash.rows);
+  const rows = filterByCategory(filterVendorRows(dash.rows, filter, query), category);
   const open = (id: string) => router.push(`/group/${groupId}/company-vendor?vendorId=${id}`);
   const filterLabel: Record<VendorFilter, string> = {
     all: s.allVendors,
@@ -43,82 +64,202 @@ export function VendorsTab({ groupId }: { groupId: string }) {
     overdue: s.statusOverdue,
     receipts: s.receipts,
   };
+  const labels = {
+    materials: s.catMaterials,
+    cement: s.catCement,
+    electrical: s.catElectrical,
+    plumbing: s.catPlumbing,
+    painting: s.catPainting,
+    hardware: s.catHardware,
+    labour: s.catLabour,
+    supplier: s.catSupplier,
+    contractor: s.catContractor,
+    landlord: s.catLandlord,
+    utilities: s.catUtilities,
+    transport: s.catTransport,
+  };
   const check = (on: boolean): keyof typeof Ionicons.glyphMap =>
     on ? 'checkmark' : 'ellipse-outline';
+  const statusItems: OverflowMenuItem[] = FILTERS.map((f) => ({
+    icon: check(f === filter),
+    label: filterLabel[f],
+    onPress: () => setFilter(f),
+  }));
+  const categoryItems: OverflowMenuItem[] = [null, ...vendorCategoryList(dash.rows)].map(
+    (name) => ({
+      icon: check(name === category),
+      label: name ?? s.allCategories,
+      onPress: () => setCategory(name),
+    }),
+  );
+  const strip = [
+    [ci.green, kinds.active, c.statActive],
+    [ci.amber, kinds.pending, s.pending],
+    [ci.muted, kinds.inactive, c.statInactive],
+  ] as const;
+  const iconBtn = {
+    minWidth: 32,
+    minHeight: 32,
+    alignItems: 'center',
+    justifyContent: 'center',
+  } as const;
   return (
-    <View style={{ gap: theme.spacing.lg }}>
-      <StatTiles
-        tiles={[
-          {
-            icon: 'storefront-outline',
-            value: dash.rows.length,
-            label: c.statTotal,
-            fg: theme.color.brand,
-            bg: theme.color.brandSoft,
-          },
-          {
-            icon: 'checkmark-circle-outline',
-            value: tally('active'),
-            label: c.statActive,
-            fg: theme.color.positive,
-            bg: theme.color.positiveSoft,
-          },
-          {
-            icon: 'time-outline',
-            value: tally('pending'),
-            label: s.pending,
-            fg: theme.color.warning,
-            bg: theme.color.warningSoft,
-          },
-          {
-            icon: 'information-circle-outline',
-            value: tally('inactive'),
-            label: c.statInactive,
-            fg: theme.color.textMuted,
-            bg: theme.color.surfaceMuted,
-          },
-        ]}
-      />
-      <View style={{ flexDirection: 'row', alignItems: 'center', gap: theme.spacing.sm }}>
-        <SearchToggle
-          value={query}
-          onChange={setQuery}
-          placeholder={s.search}
-          containerStyle={{ flex: 1 }}
-        />
-        <RowMenu
-          icon="filter"
-          label={`${c.filterTitle}: ${filterLabel[filter]}`}
-          items={FILTERS.map((f) => ({
-            icon: check(f === filter),
-            label: filterLabel[f],
-            onPress: () => setFilter(f),
-          }))}
-        />
-      </View>
+    <View style={{ gap: theme.spacing.md }}>
+      <Row style={{ alignItems: 'center', justifyContent: 'space-between', gap: theme.spacing.md }}>
+        <View style={{ flex: 1, minWidth: 0 }}>
+          <Text variant="title" accessibilityRole="header" numberOfLines={1}>
+            {s.title}
+          </Text>
+          <Text variant="caption" tone="muted" numberOfLines={2}>
+            {s.pageSubtitle}
+          </Text>
+        </View>
+        {canAdd ? (
+          <Button
+            size="sm"
+            label={s.addVendor}
+            onPress={() => router.push(`/group/${groupId}/company-vendor-add`)}
+          />
+        ) : null}
+      </Row>
       <StandardCard>
-        {rows.length === 0 ? (
-          <View style={{ gap: theme.spacing.sm, alignItems: 'flex-start' }}>
+        <Row style={{ alignItems: 'center', justifyContent: 'space-between' }}>
+          <View style={{ flex: 1, minWidth: 0, gap: 2 }}>
+            <Text variant="caption" tone="muted">
+              {s.totalOutstanding}
+            </Text>
+            <Text
+              numberOfLines={1}
+              adjustsFontSizeToFit
+              style={{ fontSize: 28, lineHeight: 34, fontWeight: '800', color: ci.blue }}
+            >
+              {money(dash.totalToPay)}
+            </Text>
+            <Text variant="caption" tone="muted">
+              {fill(toPay === 1 ? s.toPayOne : s.toPayMany, { n: toPay })}
+            </Text>
+          </View>
+          <View style={{ alignItems: 'flex-end', gap: theme.spacing.sm }}>
+            <ReceiptArt size={64} />
+            <Pressable
+              accessibilityRole="link"
+              accessibilityLabel={s.viewPayments}
+              hitSlop={8}
+              onPress={() => router.push(`/group/${groupId}/company-payments`)}
+              style={{ flexDirection: 'row', alignItems: 'center', gap: 4 }}
+            >
+              <Text variant="caption" style={{ color: ci.blue, fontWeight: '700' }}>
+                {s.viewPayments}
+              </Text>
+              <Ionicons name={directionalIcon('arrow-forward')} size={14} color={ci.blue} />
+            </Pressable>
+          </View>
+        </Row>
+      </StandardCard>
+      <Row style={{ alignItems: 'center', justifyContent: 'space-around' }}>
+        {strip.map(([dot, n, label], i) => (
+          <Row
+            key={label}
+            style={{
+              alignItems: 'center',
+              gap: 6,
+              paddingHorizontal: theme.spacing.sm,
+              borderStartWidth: i ? 1 : 0,
+              borderStartColor: theme.color.border,
+            }}
+          >
+            <View style={{ width: 9, height: 9, borderRadius: 5, backgroundColor: dot }} />
+            <Text variant="caption">
+              <Text variant="caption" style={{ fontWeight: '700' }}>
+                {n}
+              </Text>{' '}
+              {label}
+            </Text>
+          </Row>
+        ))}
+      </Row>
+      {searching || query ? (
+        <SearchField
+          value={query}
+          placeholder={s.search}
+          onChange={setQuery}
+          onCancel={() => {
+            setQuery('');
+            setSearching(false);
+          }}
+        />
+      ) : (
+        <Row style={{ alignItems: 'center', justifyContent: 'space-between' }}>
+          <View ref={statusRef} collapsable={false} style={{ flexShrink: 1 }}>
+            <Pressable
+              accessibilityRole="button"
+              accessibilityLabel={`${c.filterTitle}: ${filterLabel[filter]}`}
+              hitSlop={8}
+              onPress={() =>
+                measureAnchor(statusRef, (a) => {
+                  setAnchor(a);
+                  setMenu('status');
+                })
+              }
+              style={{ flexDirection: 'row', alignItems: 'center', gap: 4 }}
+            >
+              <Text variant="heading" numberOfLines={1} style={{ flexShrink: 1, fontSize: 17 }}>
+                {`${filterLabel[filter]} (${rows.length})`}
+              </Text>
+              <Ionicons name="chevron-down" size={iconSize.sm} color={theme.color.text} />
+            </Pressable>
+          </View>
+          <Row style={{ alignItems: 'center', gap: theme.spacing.md }}>
+            <Pressable
+              accessibilityRole="button"
+              accessibilityLabel={s.search}
+              hitSlop={8}
+              onPress={() => setSearching(true)}
+              style={iconBtn}
+            >
+              <Ionicons name="search" size={iconSize.md} color={theme.color.brand} />
+            </Pressable>
+            <RowMenu
+              icon="options-outline"
+              label={`${s.categoryFilter}: ${category ?? s.allCategories}`}
+              items={categoryItems}
+            />
+          </Row>
+        </Row>
+      )}
+      <OverflowMenu
+        visible={menu === 'status'}
+        onClose={() => setMenu(null)}
+        items={statusItems}
+        anchor={anchor}
+      />
+      {rows.length === 0 ? (
+        <StandardCard>
+          <View style={{ gap: theme.spacing.sm }}>
             <Text tone="muted">{dash.rows.length === 0 ? s.emptyList : s.noMatch}</Text>
-            {dash.rows.length === 0 && raw.canManage ? (
+            {dash.rows.length === 0 && canAdd ? (
               <Button
                 label={s.addVendor.replace(/^\+\s*/, '')}
+                fullWidth
                 onPress={() => router.push(`/group/${groupId}/company-vendor-add`)}
               />
             ) : null}
           </View>
-        ) : (
-          rows.map((row, index) => (
+        </StandardCard>
+      ) : (
+        <ListCard>
+          {rows.map((row, index) => (
             <VendorRowView
               key={row.vendor.id}
               row={row}
-              money={fmt}
-              last={index === rows.length - 1}
+              money={money}
+              labels={labels}
+              divider={index > 0}
               onPress={() => open(row.vendor.id)}
             />
-          ))
-        )}
-      </StandardCard>
+          ))}
+        </ListCard>
+      )}
     </View>
   );
 }
@@ -126,63 +267,75 @@ export function VendorsTab({ groupId }: { groupId: string }) {
 function VendorRowView({
   row,
   money,
-  last,
+  labels,
+  divider,
   onPress,
 }: {
   row: VendorRow;
   money: (v: bigint) => string;
-  last: boolean;
+  labels: Record<string, string>;
+  divider: boolean;
   onPress: () => void;
 }) {
   const theme = useTheme();
+  const ci = companyInk(theme);
   const { t } = useStrings();
   const s = t.companyVendors;
   const { vendor, balance } = row;
-  const overdue = row.overdue > 0n;
-  const k = overdue ? 'overdue' : row.toReview > 0 ? 'pending' : row.latest ? 'active' : 'inactive';
-  const c = theme.color;
-  const w = t.companyClients;
-  const pill = {
-    active: [w.statActive, c.positive, c.positiveSoft],
-    pending: [s.pending, c.warning, c.warningSoft],
-    overdue: [s.statusOverdue, c.negative, c.negativeSoft],
-    inactive: [w.statInactive, c.textMuted, c.surfaceMuted],
-  }[k];
-  const standing = balance < 0n ? s.advance : balance === 0n ? s.settled : s.filterToPay;
+  const standing = vendorStanding(balance);
+  const category = vendor.categories.join(', ');
   return (
-    <ListRow
-      divider={!last}
+    <ListItem
+      divider={divider}
       title={vendor.name}
-      subtitle={[
-        vendor.categories.join(', '),
-        balance === 0n ? standing : `${money(balance < 0n ? -balance : balance)} ${standing}`,
-      ]
-        .filter(Boolean)
-        .join(' · ')}
       leading={
-        <RowTile tint={c.brandSoft}>
-          <Ionicons name="storefront-outline" size={20} color={c.brand} />
+        <RowTile tint={ci.blueSoft}>
+          <Ionicons
+            name={vendorCategoryIcon(vendor.categories[0], labels)}
+            size={20}
+            color={ci.blue}
+          />
         </RowTile>
       }
-      trailing={
-        <View style={{ flexDirection: 'row', alignItems: 'center', gap: theme.spacing.sm }}>
-          <View
+      subtitle={
+        category ? (
+          <Row style={{ alignItems: 'center', gap: 4 }}>
+            <Ionicons name="pricetag-outline" size={12} color={theme.color.textMuted} />
+            <Text variant="caption" tone="muted" numberOfLines={1} style={{ flexShrink: 1 }}>
+              {category}
+            </Text>
+          </Row>
+        ) : undefined
+      }
+      amount={
+        standing === 'settled' ? (
+          <Row
             style={{
-              backgroundColor: pill[2],
-              borderRadius: theme.radius.sm,
+              alignItems: 'center',
+              gap: 4,
+              backgroundColor: ci.greenSoft,
+              borderRadius: theme.radius.pill,
               paddingHorizontal: theme.spacing.sm,
               paddingVertical: 2,
             }}
           >
-            <Text variant="micro" style={{ color: pill[1], fontWeight: '700' }}>
-              {pill[0]}
+            <Ionicons name="checkmark-circle-outline" size={14} color={ci.green} />
+            <Text variant="caption" style={{ color: ci.green, fontWeight: '700' }}>
+              {s.settled}
             </Text>
-          </View>
-          <RowMenu
-            label={`${s.more}: ${vendor.name}`}
-            items={[{ icon: 'open-outline', label: t.companyClients.open, onPress }]}
-          />
-        </View>
+          </Row>
+        ) : (
+          money(balance < 0n ? -balance : balance)
+        )
+      }
+      caption={
+        standing === 'toPay' ? s.filterToPay : standing === 'advance' ? s.advance : undefined
+      }
+      trailing={
+        <RowMenu
+          label={`${s.more}: ${vendor.name}`}
+          items={[{ icon: 'open-outline', label: t.companyClients.open, onPress }]}
+        />
       }
       onPress={onPress}
     />

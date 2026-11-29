@@ -5,16 +5,15 @@ import { Pressable, View } from 'react-native';
 
 import { Text, iconSize, useTheme } from '@waves/ui';
 
-import { SectionCard, useMoney, GREEN, BLUE } from '@/components/company/dashboard/parts';
-import { AMBER, IconDisc, RED } from '@/components/company/dashboard/overviewKit';
+import { SectionCard, useMoney } from '@/components/company/dashboard/parts';
+import { IconDisc } from '@/components/company/dashboard/overviewKit';
 import { useCompanyActivity } from '@/data/companyActivity';
 import { useCompanyEntries } from '@/data/companyEntries';
 import { fill, useStrings } from '@/i18n';
 import type { ActivityGroup, CompanyActivityEvent } from '@/lib/companyActivity';
 import { dateTimeFormat } from '@/lib/dateTimeFormat';
 import { router } from '@/lib/navigation';
-
-const VIOLET = '#7C3AED';
+import { companyInk } from '@/components/company/ink';
 
 export function useActivityText(): (e: CompanyActivityEvent) => string {
   const { t } = useStrings();
@@ -43,22 +42,24 @@ export function ActivityRows({
   currency: string;
 }) {
   const theme = useTheme();
+  const ci = companyInk(theme);
   const { t, locale } = useStrings();
   const text = useActivityText();
   const fmt = useMoney(currency);
   const ink: Record<ActivityGroup, string> = {
     money: theme.color.brand,
-    attendance: GREEN,
-    tasks: AMBER,
-    people: BLUE,
-    vendors: VIOLET,
+    attendance: ci.green,
+    tasks: ci.amber,
+    people: ci.blue,
+    vendors: ci.violet,
   };
   const time = dateTimeFormat(locale, { hour: 'numeric', minute: '2-digit' });
   return (
     <>
       {events.map((e, i) => {
         // Absent is the one attendance mark that reads as bad news: red, like the mockup.
-        const color = e.group === 'attendance' && e.vars.status === 'absent' ? RED : ink[e.group];
+        const color =
+          e.group === 'attendance' && e.vars.status === 'absent' ? ci.textRed : ink[e.group];
         const title = fill(t.companyActivity.heads[e.text], e.vars);
         const amount = e.amount ? fmt(e.amount.minor) : undefined;
         const open = () => router.push(`/group/${groupId}/${e.href}`);

@@ -295,7 +295,6 @@ export function OverviewTab({
   const amount = format(money(dueTotal, currency as CurrencyCode), { locale });
   const brand = theme.color.brand;
   const three = width >= 390 && fontScale <= 1.15;
-  const dark = theme.scheme === 'dark';
   const attendanceTile = showAttendance ? (
     <StatTile
       icon="calendar"
@@ -315,7 +314,6 @@ export function OverviewTab({
       title={t.company.amountToPay}
       value={amount}
       caption={plural(locale, dueCount, t.company.expensesPending)}
-      background={dark ? undefined : '#FFF1EF'}
       onPress={() => onTab('expenses')}
     />
   );

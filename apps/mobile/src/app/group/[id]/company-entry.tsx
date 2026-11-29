@@ -71,6 +71,7 @@ import { useDialog } from '@/lib/dialog';
 import { companyPhotoError } from '@/data/companyStorage';
 import { friendlyError } from '@/lib/errors';
 import { dateFrom, isoDate } from '@/lib/expenseDay';
+import { entryDayLimits } from '@/lib/companyEntryDays';
 import { router } from '@/lib/navigation';
 
 type Direction = 'company_to_employee' | 'employee_to_company';
@@ -276,11 +277,18 @@ function CompanyEntryScreenInner() {
     if (picked) setPhotos((current) => [...current, picked].slice(0, MAX_COMPANY_PHOTOS));
   };
 
+  // The server refuses a non-owner's entry dated too far back or ahead; the picker never offers one.
+  const dayLimits = entryDayLimits(todayIso(), view.isOwner);
+  const minimumDate = dayLimits.min ? dateFrom(dayLimits.min) : undefined;
+  const maximumDate = dayLimits.max ? dateFrom(dayLimits.max) : undefined;
+
   const openDate = (): void => {
     if (Platform.OS === 'android') {
       DateTimePickerAndroid.open({
         value: dateFrom(date),
         mode: 'date',
+        minimumDate,
+        maximumDate,
         onChange: (event, picked) => {
           if (event.type === 'set' && picked) setDate(isoDate(picked));
         },
@@ -779,6 +787,8 @@ function CompanyEntryScreenInner() {
                   value={dateFrom(date)}
                   mode="date"
                   display="inline"
+                  minimumDate={minimumDate}
+                  maximumDate={maximumDate}
                   onChange={(event, picked) => {
                     if (event.type !== 'dismissed' && picked) setDate(isoDate(picked));
                   }}
@@ -877,7 +887,7 @@ function CompanyEntryScreenInner() {
                       accessibilityRole="button"
                       accessibilityLabel={t.company.removePhoto}
                       onPress={() => setPhotos((current) => current.filter((_, i) => i !== index))}
-                      style={{ marginRight: theme.spacing.sm }}
+                      style={{ marginEnd: theme.spacing.sm }}
                     >
                       <Image
                         source={{ uri: photo.uri }}

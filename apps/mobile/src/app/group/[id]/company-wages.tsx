@@ -31,13 +31,7 @@ import { Button, Chip, ChipRow, Screen, Text, iconSize, useTheme } from '@waves/
 import { teamWorkingDays, wageStatus, type WageStatus } from '@/lib/wageStatusPure';
 
 import { PersonAvatar } from '@/components/PersonAvatar';
-import {
-  PILL_SELECTED,
-  ScenicBody,
-  ScenicHeader,
-  StandardCard,
-  useGlass,
-} from '@/components/standard';
+import { ScenicBody, ScenicHeader, StandardCard, useGlass } from '@/components/standard';
 import { EditTextSheet } from '@/components/EditTextSheet';
 import {
   useCompanyEntries,
@@ -345,18 +339,25 @@ function CompanyWagesScreenInner() {
                     alignItems: 'center',
                     justifyContent: 'center',
                     paddingHorizontal: theme.spacing.sm,
-                    backgroundColor: on ? PILL_SELECTED : glass,
+                    backgroundColor: on ? theme.color.selectedFill : glass,
                   }}
                 >
                   <Text
                     variant="caption"
                     numberOfLines={1}
-                    style={{ fontWeight: '700', color: on ? '#FFFFFF' : theme.color.textMuted }}
+                    style={{
+                      fontWeight: '700',
+                      color: on ? theme.color.onSelectedFill : theme.color.textMuted,
+                    }}
                   >
                     {label}
                   </Text>
                   {on ? (
-                    <Text variant="micro" numberOfLines={1} style={{ color: '#FFFFFF' }}>
+                    <Text
+                      variant="micro"
+                      numberOfLines={1}
+                      style={{ color: theme.color.onSelectedFill }}
+                    >
                       {rangeLabel(start, end, locale)}
                     </Text>
                   ) : null}

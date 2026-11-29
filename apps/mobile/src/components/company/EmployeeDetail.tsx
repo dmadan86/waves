@@ -11,37 +11,25 @@ import { directionalIcon, iconSize, Text, useTheme } from '@waves/ui';
 
 import { StandardCard } from '@/components/standard';
 
-import { GREEN, GREEN_SOFT } from './dashboard/parts';
+import { useArt } from '@/components/company/dashboard/art';
+import { companyInk } from '@/components/company/ink';
 
 type Icon = keyof typeof Ionicons.glyphMap;
 
 /** A receipt with a rupee and a timer badge, in the house violet palette. */
 export function ReceiptTimerArt({ size = 96 }: { size?: number }) {
+  const { V1, V2, V4, PAPER } = useArt();
   return (
     <Svg width={size} height={size} viewBox="0 0 96 96" accessibilityElementsHidden>
-      <Rect x="10" y="26" width="34" height="40" rx="8" fill="#E4DEFB" />
-      <Rect
-        x="26"
-        y="10"
-        width="46"
-        height="62"
-        rx="9"
-        fill="#F1EDFF"
-        stroke="#C9BEF5"
-        strokeWidth="2"
-      />
-      <Circle cx="49" cy="30" r="9" fill="#C9BEF5" />
-      <Path
-        d="M45 26h8M45 30h8M47 26l6 8"
-        stroke="#6C4FD8"
-        strokeWidth="2.2"
-        strokeLinecap="round"
-      />
-      <Rect x="36" y="46" width="26" height="4" rx="2" fill="#C9BEF5" />
-      <Rect x="36" y="55" width="18" height="4" rx="2" fill="#C9BEF5" />
-      <Circle cx="68" cy="66" r="16" fill="#6C4FD8" />
-      <Circle cx="68" cy="66" r="9" fill="none" stroke="#FFFFFF" strokeWidth="2.4" />
-      <Path d="M68 61v5l3 2" stroke="#FFFFFF" strokeWidth="2.4" strokeLinecap="round" fill="none" />
+      <Rect x="10" y="26" width="34" height="40" rx="8" fill={V1} />
+      <Rect x="26" y="10" width="46" height="62" rx="9" fill={PAPER} stroke={V2} strokeWidth="2" />
+      <Circle cx="49" cy="30" r="9" fill={V2} />
+      <Path d="M45 26h8M45 30h8M47 26l6 8" stroke={V4} strokeWidth="2.2" strokeLinecap="round" />
+      <Rect x="36" y="46" width="26" height="4" rx="2" fill={V2} />
+      <Rect x="36" y="55" width="18" height="4" rx="2" fill={V2} />
+      <Circle cx="68" cy="66" r="16" fill={V4} />
+      <Circle cx="68" cy="66" r="9" fill="none" stroke={PAPER} strokeWidth="2.4" />
+      <Path d="M68 61v5l3 2" stroke={PAPER} strokeWidth="2.4" strokeLinecap="round" fill="none" />
     </Svg>
   );
 }
@@ -171,6 +159,7 @@ export function DueRow({
 
 export function ReadyNote({ title, body }: { title: string; body: string }) {
   const theme = useTheme();
+  const ci = companyInk(theme);
   return (
     <View
       style={{
@@ -179,12 +168,12 @@ export function ReadyNote({ title, body }: { title: string; body: string }) {
         gap: 10,
         padding: 10,
         borderRadius: theme.radius.lg,
-        backgroundColor: theme.scheme === 'dark' ? 'rgba(21,128,61,0.18)' : GREEN_SOFT,
+        backgroundColor: ci.greenSoft,
       }}
     >
-      <Ionicons name="shield-checkmark" size={iconSize.lg} color={GREEN} />
+      <Ionicons name="shield-checkmark" size={iconSize.lg} color={ci.green} />
       <View style={{ flex: 1 }}>
-        <Text variant="body" style={{ color: GREEN, fontWeight: '700' }}>
+        <Text variant="body" style={{ color: ci.green, fontWeight: '700' }}>
           {title}
         </Text>
         <Text variant="caption" tone="muted">

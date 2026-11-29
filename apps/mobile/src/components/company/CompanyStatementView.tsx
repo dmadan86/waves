@@ -258,6 +258,7 @@ export function CompanyStatementView({
             {t.company.threadEmpty}
           </Text>
           <Button
+            fullWidth
             label={t.company.addEntry}
             variant="secondary"
             onPress={() => router.push(`/group/${groupId}/company-entry?member=${member.id}`)}
@@ -578,6 +579,7 @@ export function CompanyStatementView({
             {t.company.threadEmpty}
           </Text>
           <Button
+            fullWidth
             label={t.company.addEntry}
             variant="secondary"
             onPress={() => router.push(`/group/${groupId}/company-entry?member=${member.id}`)}
@@ -602,7 +604,7 @@ export function CompanyStatementView({
       )}
 
       {statement.rows.length > 0 ? (
-        <Button label={t.company.shareWhatsApp} variant="secondary" onPress={share} />
+        <Button fullWidth label={t.company.shareWhatsApp} variant="secondary" onPress={share} />
       ) : null}
       <Text variant="micro" tone="muted" align="center">
         {view.isAdmin ? t.company.privacyAdmin : t.company.privacyEmployee}

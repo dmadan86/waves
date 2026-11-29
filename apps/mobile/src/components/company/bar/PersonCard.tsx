@@ -4,11 +4,11 @@ import { Pressable, View, useWindowDimensions } from 'react-native';
 import { Text, iconSize, useTheme } from '@waves/ui';
 
 import { withAlpha } from '@/components/company/dashboard/overviewKit';
-import { BLUE, BLUE_SOFT } from '@/components/company/dashboard/parts';
 import { PersonAvatar, type PersonAvatarProps } from '@/components/PersonAvatar';
 import { balanceTone, type Balance, type PersonRole } from '@/data/companyPeople';
 import type { AttendanceStatus } from '@/data/companyWorkday';
 import { useStrings } from '@/i18n';
+import { companyInk } from '@/components/company/ink';
 
 export type PersonStatus = 'active' | 'leave' | 'inactive';
 
@@ -50,6 +50,7 @@ export function PersonCard({
   onPress: () => void;
 }) {
   const theme = useTheme();
+  const ci = companyInk(theme);
   const { t } = useStrings();
   const narrow = useWindowDimensions().width < 360;
   const c = theme.color;
@@ -61,7 +62,7 @@ export function PersonCard({
   }[mark ?? 'none'];
   const rolePill = {
     employee: { label: t.company.roleEmployee, fg: c.brand, bg: c.brandSoft },
-    manager: { label: t.company.manager, fg: BLUE, bg: BLUE_SOFT },
+    manager: { label: t.company.manager, fg: ci.blue, bg: ci.blueSoft },
     owner: { label: t.company.pillOwner, fg: c.text, bg: c.surfaceMuted },
   }[role];
   // Just the coloured dot: the word repeated on every row read as noise.

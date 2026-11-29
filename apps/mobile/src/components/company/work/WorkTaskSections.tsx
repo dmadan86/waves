@@ -2,7 +2,7 @@ import { useRef, useState } from 'react';
 import Ionicons from '@expo/vector-icons/Ionicons';
 import { Pressable, View } from 'react-native';
 import { Button, iconSize, Text, useTheme } from '@waves/ui';
-import { RED, withAlpha } from '@/components/company/dashboard/overviewKit';
+import { withAlpha } from '@/components/company/dashboard/overviewKit';
 import { StandardCard } from '@/components/standard';
 import type { MenuAnchor } from '@/components/SortMenu';
 import type { MemberRow } from '@/data/types';
@@ -17,9 +17,7 @@ import {
   type WorkSection,
 } from '@/lib/companyWork';
 import { useStrings } from '@/i18n';
-import { WORK_INK } from './WorkSummaryControls';
-
-const ORANGE = '#F08A24';
+import { companyInk } from '@/components/company/ink';
 
 function TaskRow({
   task,
@@ -48,13 +46,14 @@ function TaskRow({
   onMenu: (task: MirrorWorkTask, anchor: MenuAnchor | null) => void;
 }) {
   const theme = useTheme();
+  const ci = companyInk(theme);
   const { t } = useStrings();
   const menuRef = useRef<View>(null);
   const ink = {
     todo: theme.color.brand,
-    doing: '#1D4ED8',
-    done: WORK_INK.done,
-    blocked: WORK_INK.blocked,
+    doing: ci.blue,
+    done: ci.green,
+    blocked: ci.red,
   }[task.status];
   const statusIcon = {
     todo: 'calendar-outline',
@@ -73,9 +72,9 @@ function TaskRow({
   // The tile reads the priority, else the site; no categories exist in the data.
   const tile =
     task.priority === 'very_urgent'
-      ? { icon: 'alert-circle-outline' as const, color: RED }
+      ? { icon: 'alert-circle-outline' as const, color: ci.red }
       : task.priority === 'urgent'
-        ? { icon: 'flash' as const, color: ORANGE }
+        ? { icon: 'flash' as const, color: ci.amber }
         : {
             icon: (site ? 'location-outline' : 'clipboard-outline') as 'clipboard-outline',
             color: theme.color.brand,
@@ -117,7 +116,10 @@ function TaskRow({
         <Text variant="body" numberOfLines={1} style={{ fontWeight: '700' }}>
           {mark ? (
             <Text
-              style={{ color: task.priority === 'very_urgent' ? RED : ORANGE, fontWeight: '800' }}
+              style={{
+                color: task.priority === 'very_urgent' ? ci.textRed : ci.amber,
+                fontWeight: '800',
+              }}
             >
               {`${mark} `}
             </Text>
@@ -234,6 +236,7 @@ export function WorkTaskSections({
 }) {
   const { t } = useStrings();
   const theme = useTheme();
+  const ci = companyInk(theme);
   const [showDone, setShowDone] = useState(false);
   if (sections.length === 0 && done.length === 0)
     return (
@@ -261,10 +264,10 @@ export function WorkTaskSections({
                 borderRadius: 52,
                 alignItems: 'center',
                 justifyContent: 'center',
-                backgroundColor: withAlpha('#7C5CFC', 0.12),
+                backgroundColor: withAlpha(ci.violet, 0.12),
               }}
             >
-              <Ionicons name="clipboard-outline" size={56} color="#7C5CFC" />
+              <Ionicons name="clipboard-outline" size={56} color={ci.violet} />
               <Ionicons
                 name="checkbox"
                 size={24}
@@ -280,10 +283,10 @@ export function WorkTaskSections({
             </Text>
             {onAdd ? (
               <Button
+                fullWidth
                 label={'+ ' + t.company.workAdd}
                 onPress={onAdd}
                 accessibilityLabel={t.company.workAdd}
-                style={{ borderRadius: 22 }}
               />
             ) : null}
           </View>

@@ -26,6 +26,7 @@ import {
   isAutoPostOverdue,
   personalNeedKey,
   plainAmount,
+  attentionNeeds,
   rankNeeds,
   SOON_DAYS,
   type BillNeed,
@@ -130,15 +131,17 @@ export function NeedsYouCard({
       else if (net < 0n) youOwe.push(need);
     }
     const ofCurrency = (p: PersonNeed): boolean => !currency || p.currency === currency;
-    return rankNeeds(
+    const ranked = rankNeeds(
       {
         bills: only ? [] : [...personal, ...shared],
         owedToYou: only === 'owe' ? [] : owedToYou.filter(ofCurrency),
         youOwe: only === 'owed' ? [] : youOwe.filter(ofCurrency),
         reviewCount: only ? 0 : foldedCaptureCount(captures.data ?? []),
       },
-      all ? Infinity : undefined,
-    );
+      Infinity,
+    ).items;
+    // The full list keeps every need; Home leads with the due bills.
+    return all || only ? { items: ranked, total: ranked.length } : attentionNeeds(ranked);
     // sourceLabel/t are stable per render of the same strings; keyed on the data.
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [ledger, myBills, people, captures.data, t, all, only, currency]);
@@ -206,8 +209,14 @@ export function NeedsYouCard({
       {settled || all ? null : (
         <CardTitle
           title={h.needsYou}
-          action={total > items.length ? h.seeAll : undefined}
-          onAction={() => router.push('/needs')}
+          action={h.seeAll}
+          onAction={() =>
+            router.push(
+              items.length > 0 && items.every((n) => n.bill?.source === 'personal')
+                ? '/personal/upcoming'
+                : '/needs',
+            )
+          }
           count={total}
         />
       )}
@@ -285,6 +294,7 @@ function NeedRow({
   let title = '';
   let sub = '';
   let label = '';
+  let billAmount = '';
   let onPress: () => void = () => {};
   // Tapping the row itself opens where the item lives; the pill does the action.
   let open: () => void = () => {};
@@ -295,10 +305,8 @@ function NeedRow({
         : () => router.push('/personal/upcoming');
     const amount = money(bill.amount, bill.currency);
     title = bill.title;
-    sub =
-      need.kind === 'overdue'
-        ? fill(h.overdueSub, { amount })
-        : fill(h.dueSub, { date: shortDate(bill.date, locale), amount });
+    sub = fill(h.dueOn, { date: shortDate(bill.date, locale) });
+    billAmount = amount;
     tint = need.kind === 'overdue' ? theme.tint.coral : theme.tint.mint;
     icon = need.kind === 'overdue' ? 'alert-circle-outline' : 'home-outline';
     if (need.action === 'markPaid') {
@@ -384,17 +392,20 @@ function NeedRow({
       title={title}
       subtitle={sub || undefined}
       trailing={
-        <ListPill
-          label={label}
-          accessibilityLabel={`${label}, ${title}`}
-          disabled={
-            paying ||
-            nudge.pending ||
-            (need.kind === 'owed' && nudge.outcome?.ok === true && !remindPending)
-          }
-          onPress={onPress}
-          filled={need.action === 'pay'}
-        />
+        <View style={{ flexDirection: 'row', alignItems: 'center', gap: theme.spacing.sm }}>
+          {billAmount ? <Text style={{ fontWeight: '600' }}>{billAmount}</Text> : null}
+          <ListPill
+            label={label}
+            accessibilityLabel={`${label}, ${title}`}
+            disabled={
+              paying ||
+              nudge.pending ||
+              (need.kind === 'owed' && nudge.outcome?.ok === true && !remindPending)
+            }
+            onPress={onPress}
+            filled={need.action === 'pay'}
+          />
+        </View>
       }
     />
   );
