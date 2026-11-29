@@ -7,9 +7,16 @@
 
 import Ionicons from '@expo/vector-icons/Ionicons';
 import { LinearGradient } from 'expo-linear-gradient';
+import { useEffect } from 'react';
 import { I18nManager, Pressable, View } from 'react-native';
+import Animated, { useAnimatedStyle, useSharedValue, withTiming } from 'react-native-reanimated';
 
 import { Row, Text, useTheme } from '@waves/ui';
+
+import { EASE_OUT } from '@/lib/anim';
+import { useReducedMotion } from '@/lib/reducedMotion';
+
+import { ValueTick } from './ValueTick';
 
 const GREEN = '#16935B';
 const RED = '#C8283E';
@@ -93,13 +100,15 @@ export function SummaryCard({
       ) : null}
       {headline ? (
         <Row style={{ alignItems: 'center', gap: theme.spacing.sm }}>
-          <Text
-            style={{ flex: 1, fontSize: 26, lineHeight: 32, fontWeight: '800', color: '#FFFFFF' }}
-            numberOfLines={1}
-            adjustsFontSizeToFit
-          >
-            {headline}
-          </Text>
+          <ValueTick value={headline} style={{ flex: 1 }}>
+            <Text
+              style={{ fontSize: 26, lineHeight: 32, fontWeight: '800', color: '#FFFFFF' }}
+              numberOfLines={1}
+              adjustsFontSizeToFit
+            >
+              {headline}
+            </Text>
+          </ValueTick>
           {onHeadlinePress ? (
             <Pressable
               accessibilityRole="button"
@@ -154,14 +163,16 @@ export function SummaryCard({
                   <Text style={{ fontSize: 11, color: SOFT }} numberOfLines={1}>
                     {figure.label}
                   </Text>
-                  <Text
-                    style={{ fontSize: 15, fontWeight: '700', color: '#FFFFFF' }}
-                    numberOfLines={1}
-                    adjustsFontSizeToFit
-                    minimumFontScale={0.7}
-                  >
-                    {figure.value}
-                  </Text>
+                  <ValueTick value={figure.value}>
+                    <Text
+                      style={{ fontSize: 15, fontWeight: '700', color: '#FFFFFF' }}
+                      numberOfLines={1}
+                      adjustsFontSizeToFit
+                      minimumFontScale={0.7}
+                    >
+                      {figure.value}
+                    </Text>
+                  </ValueTick>
                 </View>
               </Row>
             ))}
@@ -180,18 +191,20 @@ export function SummaryCard({
                   backgroundColor: negative ? '#FDE3E6' : '#DDF5E8',
                 }}
               >
-                <Text
-                  style={{
-                    fontSize: 15,
-                    fontWeight: '700',
-                    color: negative ? '#A81E31' : '#0F7A48',
-                  }}
-                  numberOfLines={1}
-                  adjustsFontSizeToFit
-                  minimumFontScale={0.7}
-                >
-                  {net.value}
-                </Text>
+                <ValueTick value={net.value}>
+                  <Text
+                    style={{
+                      fontSize: 15,
+                      fontWeight: '700',
+                      color: negative ? '#A81E31' : '#0F7A48',
+                    }}
+                    numberOfLines={1}
+                    adjustsFontSizeToFit
+                    minimumFontScale={0.7}
+                  >
+                    {net.value}
+                  </Text>
+                </ValueTick>
               </View>
             </View>
           ) : null}
@@ -201,16 +214,22 @@ export function SummaryCard({
         <View
           style={{ height: 6, borderRadius: 3, backgroundColor: '#FFFFFF40', overflow: 'hidden' }}
         >
-          <View
-            style={{
-              height: 6,
-              width: `${Math.round(Math.min(1, Math.max(0, progress.ratio)) * 100)}%`,
-              backgroundColor: progress.over ? '#FF8A98' : '#FFFFFF',
-            }}
-          />
+          <ProgressFill ratio={progress.ratio} color={progress.over ? '#FF8A98' : '#FFFFFF'} />
         </View>
       ) : null}
       {footnote ? <Text style={{ fontSize: 12, color: SOFT }}>{footnote}</Text> : null}
     </LinearGradient>
   );
+}
+
+/** The bar's fill: glides to a new share (240ms ease-out) instead of jumping; a cut under reduced motion. */
+function ProgressFill({ ratio, color }: { ratio: number; color: string }) {
+  const reduceMotion = useReducedMotion();
+  const target = Math.round(Math.min(1, Math.max(0, ratio)) * 100);
+  const width = useSharedValue(target);
+  useEffect(() => {
+    width.set(reduceMotion ? target : withTiming(target, { duration: 240, easing: EASE_OUT }));
+  }, [target, reduceMotion, width]);
+  const fill = useAnimatedStyle(() => ({ width: `${width.get()}%` }));
+  return <Animated.View style={[{ height: 6, backgroundColor: color }, fill]} />;
 }

@@ -19,7 +19,14 @@ import { PeriodBars } from '@/components/personal/PeriodBars';
 import { PeriodSwitch } from '@/components/personal/PeriodSwitch';
 import { MINUS, TxnRow } from '@/components/personal/TxnRow';
 import { CalmBar } from '@/components/calm/SummaryLine';
-import { ListCard, ListItem, LIST_TILE, SectionHeader, StandardCard } from '@/components/standard';
+import {
+  ListCard,
+  ListItem,
+  LIST_TILE,
+  SectionHeader,
+  StandardCard,
+  ValueTick,
+} from '@/components/standard';
 import { DoneLine } from '@/components/calm/DoneLine';
 import { NeedRow, NeedsYouCard } from '@/components/calm/NeedsYouCard';
 import { NudgeRow } from '@/components/calm/NudgeRow';
@@ -194,14 +201,16 @@ export function PersonalToday({ today, currency }: { today: string; currency: st
         >
           {spentTitle}
         </Text>
-        <Text
-          tabular
-          numberOfLines={1}
-          adjustsFontSizeToFit
-          style={{ fontSize: 30, lineHeight: 36, fontWeight: '700' }}
-        >
-          {fmt(figures.spent, currency)}
-        </Text>
+        <ValueTick value={fmt(figures.spent, currency)}>
+          <Text
+            tabular
+            numberOfLines={1}
+            adjustsFontSizeToFit
+            style={{ fontSize: 30, lineHeight: 36, fontWeight: '700' }}
+          >
+            {fmt(figures.spent, currency)}
+          </Text>
+        </ValueTick>
         {deltaText ? (
           <Text
             variant="caption"
