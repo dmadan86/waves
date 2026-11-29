@@ -46,7 +46,7 @@ export function HomeQuickActions({
   /** Company users: opens Review, which has no tab of its own for them. */
   onReview: () => void;
   onScan: () => void;
-  /** Opens Friends, where each balance carries its own nudge. */
+  /** Opens Friends (the Friends screen), where each balance carries its own nudge. */
   onRemind: () => void;
   /** All groups: Join group takes Remind's place (join by code or QR). */
   onJoin?: () => void;
@@ -89,9 +89,9 @@ export function HomeQuickActions({
             onPress: onJoin,
           }
         : {
-            key: 'groups',
-            label: t.groupsTitle,
-            glyph: (color) => <Ionicons name="people-circle-outline" size={28} color={color} />,
+            key: 'friends',
+            label: t.friends,
+            glyph: (color) => <Ionicons name="people-outline" size={28} color={color} />,
             onPress: onRemind,
           },
       isReview

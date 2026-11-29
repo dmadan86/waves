@@ -398,10 +398,14 @@ export function AppTabBar() {
         ),
       },
       {
-        key: 'friends',
-        label: t.friends,
+        key: 'groups',
+        label: t.groupsTitle,
         icon: (color, focused) => (
-          <Ionicons name={focused ? 'people' : 'people-outline'} size={iconSize.lg} color={color} />
+          <Ionicons
+            name={focused ? 'people-circle' : 'people-circle-outline'}
+            size={iconSize.lg}
+            color={color}
+          />
         ),
       },
       companySlot
@@ -450,7 +454,7 @@ export function AppTabBar() {
       t.company.tab,
       locale,
       t.captures.unassignedBody,
-      t.friends,
+      t.groupsTitle,
       t.home,
       t.personal.tab,
       t.review,
