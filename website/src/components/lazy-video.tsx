@@ -11,6 +11,19 @@ import { useEffect, useRef, useState } from 'react';
  * `<name>.jpg` (the poster); upload with infra/art/publish.sh.
  */
 const BASE = 'https://assets.wavs.co.in/videos';
+// Generic, Waves-blue re-renders, served from the site itself (public/films) under new
+// names so the live R2 files stay untouched until the new films are published there.
+const V2 = new Set([
+  'companies-team',
+  'companies-allowance',
+  'home-agents',
+  'home-wearables',
+  'home-offline-sync',
+  'home-offline-voice',
+  'personal-transactions',
+]);
+const url = (name: string, ext: 'mp4' | 'jpg') =>
+  V2.has(name) ? `/films/${name}-v2.${ext}` : `${BASE}/${name}.${ext}`;
 
 const buttonLabels: Record<string, { play: string; pause: string }> = {
   en: { play: 'Play video', pause: 'Pause video' },
@@ -47,7 +60,7 @@ export function LazyVideo({
       if (want) {
         if (!loaded) {
           loaded = true;
-          video.src = `${BASE}/${name}.mp4`; // MP4 only: WebM copies failed to decode in Chrome
+          video.src = url(name, 'mp4'); // MP4 only: WebM copies failed to decode in Chrome
         }
         video.play().catch(() => {}); // refused (e.g. Low Power Mode): the button can retry
       } else video.pause();
@@ -56,7 +69,7 @@ export function LazyVideo({
       ([entry]) => {
         if (entry.isIntersecting && !loaded && (choice.current ?? !reduce.matches)) {
           loaded = true;
-          video.src = `${BASE}/${name}.mp4`;
+          video.src = url(name, 'mp4');
         }
       },
       { rootMargin: '300px' },
@@ -89,7 +102,7 @@ export function LazyVideo({
         loop
         playsInline
         preload="none"
-        poster={`${BASE}/${name}.jpg`}
+        poster={url(name, 'jpg')}
         aria-label={label}
         onPlay={() => setPlaying(true)}
         onPause={() => setPlaying(false)}
@@ -101,7 +114,7 @@ export function LazyVideo({
         onClick={() => {
           choice.current = !playing;
           const video = ref.current;
-          if (choice.current && video && !video.currentSrc) video.src = `${BASE}/${name}.mp4`;
+          if (choice.current && video && !video.currentSrc) video.src = url(name, 'mp4');
           if (choice.current) video?.play().catch(() => {});
           else video?.pause();
         }}

@@ -7,9 +7,9 @@ const POS = '#16935B',
   LAV = '#E8F1FC';
 // Newest on top; added (and later sent) in the order homestay, firewood, tea.
 const ROWS = [
-  { title: 'Coffee', amt: 120, n: 2 },
-  { title: 'Taxi', amt: 300, n: 1 },
-  { title: 'Group dinner', amt: 1800, n: 0 },
+  { title: 'Coffee', amt: 6, n: 2 },
+  { title: 'Taxi', amt: 18, n: 1 },
+  { title: 'Group dinner', amt: 90, n: 0 },
 ];
 const ic = (d, c, s = 18, w = 2) =>
   `<svg width="${s}" height="${s}" viewBox="0 0 24 24" fill="none" stroke="${c}" stroke-width="${w}" stroke-linecap="round" stroke-linejoin="round"><path d="${d}"/></svg>`;
@@ -35,7 +35,7 @@ function signal(t) {
 function chip(t) {
   const n = added(t);
   if (t < T.online)
-    return `<span style="display:inline-flex;align-items:center;gap:6px;height:30px;padding:0 12px;border-radius:15px;background:#fff;box-shadow:inset 0 0 0 1.5px #D9D6E8;font-size:13px;font-weight:700;color:#55556B">${ic(CLOUD_OFF, '#7B7B8F', 15)}Offline${n ? ` · ${n} waiting` : ''}</span>`;
+    return `<span style="display:inline-flex;align-items:center;gap:6px;height:30px;padding:0 12px;border-radius:15px;background:#fff;box-shadow:inset 0 0 0 1.5px #D9D6E8;font-size:13px;font-weight:700;color:#2856B">${ic(CLOUD_OFF, '#7B7B8F', 15)}Offline${n ? ` · ${n} waiting` : ''}</span>`;
   if (t < T.synced)
     return `<span style="display:inline-flex;align-items:center;gap:6px;height:30px;padding:0 12px;border-radius:15px;background:${LAV};font-size:13px;font-weight:700;color:${ACC}"><span style="display:inline-flex;transform:rotate(${(t - T.online) * 360}deg)">${ic(SYNC, ACC, 15)}</span>Syncing · ${3 - sentN(t)} left</span>`;
   const k = eo(seg(t, T.synced, 0.3));
@@ -92,10 +92,10 @@ function screen(t) {
     </div>
     <div class="card" style="margin-top:12px;padding:14px;display:flex;align-items:center;gap:12px;background:${bal > 0 ? '#E1EEFC' : '#fff'}">
       <span style="flex:1"><div style="font-size:14px;font-weight:700">Sam owes you</div><div class="muted" style="font-size:11px">${t >= T.synced ? 'Up to date for everyone' : 'Updates when you are online'}</div></span>
-      <span class="num" style="font-size:22px;font-weight:800;color:${bal > 0 ? ACC : '#B9B7C8'}">${bal > 0 ? count(t, T.synced + 0.2, 0.8, 555) : '—'}</span>
+      <span class="num" style="font-size:22px;font-weight:800;color:${bal > 0 ? ACC : '#B9B7C8'}">${bal > 0 ? count(t, T.synced + 0.2, 0.8, 28) : '—'}</span>
     </div>
     ${others(t)}
-    <div style="position:absolute;right:14px;top:640px;width:52px;height:52px;border-radius:26px;background:${ACC};display:flex;align-items:center;justify-content:center;color:#fff;font-size:30px;line-height:1;box-shadow:0 6px 16px rgba(122,90,248,.35)">+</div>
+    <div style="position:absolute;right:14px;top:640px;width:52px;height:52px;border-radius:26px;background:${ACC};display:flex;align-items:center;justify-content:center;color:#fff;font-size:30px;line-height:1;box-shadow:0 6px 16px rgba(10,102,194,.35)">+</div>
   </div>`;
 }
 
@@ -119,7 +119,7 @@ function FILM(t) {
     big(t, [
       [T.add[0] + 0.3, T.online, (x) => `${added(x)} waiting`],
       [T.sent[0], T.synced, (x) => `${sentN(x)} of 3 sent`],
-      [T.synced + 0.3, T.synced + 1.4, (x) => count(x, T.synced + 0.2, 0.8, 555)],
+      [T.synced + 0.3, T.synced + 1.4, (x) => count(x, T.synced + 0.2, 0.8, 28)],
       [
         T.synced + 1.5,
         99,

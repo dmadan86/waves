@@ -21,7 +21,7 @@ function sceneA(t) {
       <div class="row">${ic(MIC, ACC, 28)}Speak</div><div class="row">${ic(PLUS, ACC, 28)}Quick add</div><div class="row">${ic(CLOCK, ACC, 28)}Recent</div></div>`;
   else if (t < 2.6) {
     const ph = t - 1.4,
-      said = 'Taxi 120'.slice(0, Math.floor(clamp((t - 1.7) * 9, 0, 8)));
+      said = 'Taxi 18'.slice(0, Math.floor(clamp((t - 1.7) * 9, 0, 8)));
     const rings = [0, 0.33, 0.66]
       .map((o) => {
         const p = (ph + o) % 1;
@@ -35,16 +35,16 @@ function sceneA(t) {
     const d = seg(t, 2.6, 0.35);
     inner = `<div style="height:100%;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:14px;text-align:center">
       <svg width="96" height="96" viewBox="0 0 24 24" fill="none" stroke="${ACC}" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round" style="transform:scale(${back(d)})"><path d="${CHECK}" stroke-dasharray="24" stroke-dashoffset="${24 * (1 - d)}"/></svg>
-      <div style="font-size:30px;font-weight:700">Added $120 · Taxi</div>
+      <div style="font-size:30px;font-weight:700">Added $18 · Taxi</div>
       <div style="padding:10px 30px;border-radius:30px;background:#2a2a30;font-size:24px;font-weight:700">Done</div></div>`;
   }
   const quote =
     t > 1.6
-      ? `<div class="abs h" style="left:120px;top:640px;font-size:120px;color:${ACC};transform:scale(${back(seg(t, 1.6, 0.35))});transform-origin:0 50%">“${'Taxi 120'.slice(0, Math.floor(clamp((t - 1.7) * 9, 0, 8)))}”</div>`
+      ? `<div class="abs h" style="left:120px;top:640px;font-size:120px;color:${ACC};transform:scale(${back(seg(t, 1.6, 0.35))});transform-origin:0 50%">“${'Taxi 18'.slice(0, Math.floor(clamp((t - 1.7) * 9, 0, 8)))}”</div>`
       : '';
   const big =
     t > 2.6
-      ? `<div class="abs h num" style="left:120px;top:640px;font-size:170px;color:#fff;transform:scale(${back(seg(t, 2.6, 0.4))});transform-origin:0 50%">+${inr(120)}</div>`
+      ? `<div class="abs h num" style="left:120px;top:640px;font-size:170px;color:#fff;transform:scale(${back(seg(t, 2.6, 0.4))});transform-origin:0 50%">+${inr(18)}</div>`
       : quote;
   return (
     slab(t, 0, 620) +
@@ -67,12 +67,12 @@ function odo(v) {
     .map((pow) => {
       const p =
         pow === 1 ? v % 10 : (Math.floor(v / pow) + clamp((v % pow) - (pow - 1), 0, 1)) % 10;
-      return `<span style="display:inline-block;height:1em;line-height:1em;overflow:hidden;vertical-align:top"><span style="display:block;transform:translateY(${-p}em)">${[0, 1, 2, 3, 4, 5, 6, 7, 8, 9, 0].map((n) => `<span style="display:block;height:1em;line-height:1em">${n}</span>`).join('')}</span></span>`;
+      return `<span style="${pow > 1 && Math.round(v) < pow ? 'display:none;' : ''}display:inline-block;height:1em;line-height:1em;overflow:hidden;vertical-align:top"><span style="display:block;transform:translateY(${-p}em)">${[0, 1, 2, 3, 4, 5, 6, 7, 8, 9, 0].map((n) => `<span style="display:block;height:1em;line-height:1em">${n}</span>`).join('')}</span></span>`;
     })
     .join('');
 }
 function sceneB(t) {
-  const v = 450 * eio(seg(t, 3.85, 0.85)),
+  const v = 24 * eio(seg(t, 3.85, 0.85)),
     done = t >= 4.95;
   const inner = `<div style="font-size:30px;font-weight:700;color:${ACC}">Quick add</div>
     <div class="h num" style="margin-top:34px;font-size:110px;line-height:1em;height:1em;text-align:center">$${odo(v)}</div>
@@ -99,9 +99,9 @@ function sceneB(t) {
 // ---------- Scene C: see what you just added (5.3 – 6.6)
 function sceneC(t) {
   const rows = [
-    ['Dinner', 600, 'Lisbon Trip · 2h ago'],
-    ['Cab', 350, 'Lisbon Trip · 1d ago'],
-    ['Coffee', 40, 'Flat 4B · 2d ago'],
+    ['Dinner', 48, 'Lisbon Trip · 2h ago'],
+    ['Cab', 22, 'Lisbon Trip · 1d ago'],
+    ['Coffee', 6, 'Flat 4B · 2d ago'],
   ];
   const inner =
     `<div style="font-size:32px;font-weight:700;color:${ACC}">Recent</div>` +

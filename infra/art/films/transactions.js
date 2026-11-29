@@ -22,19 +22,19 @@ const ROWS = [
   {
     day: 'Today',
     id: 'uber1',
-    title: 'Uber',
+    title: 'Taxi ride',
     cat: 'Transport',
     g: 'transport',
-    amt: 312,
+    amt: 18,
     m: 'Card',
   },
   {
     day: 'Today',
     id: 'swiggy',
-    title: 'Swiggy',
+    title: 'Corner Cafe',
     cat: 'Food & drink',
     g: 'food',
-    amt: 420,
+    amt: 24,
     m: 'Card',
   },
   {
@@ -43,17 +43,17 @@ const ROWS = [
     title: 'Salary',
     cat: 'Salary',
     g: 'salary',
-    amt: 48000,
+    amt: 3200,
     m: 'Bank transfer',
     inc: 1,
   },
   {
     day: 'Yesterday',
     id: 'bazaar',
-    title: 'Big Bazaar',
+    title: 'Grocery Market',
     cat: 'Groceries',
     g: 'groceries',
-    amt: 1150,
+    amt: 62,
     m: 'Card',
   },
   {
@@ -62,17 +62,17 @@ const ROWS = [
     title: 'Logo design',
     cat: 'Freelance',
     g: 'freelance',
-    amt: 6500,
+    amt: 400,
     m: 'Card',
     inc: 1,
   },
   {
     day: 'Sun, 9 November',
     id: 'uber2',
-    title: 'Uber',
+    title: 'Taxi ride',
     cat: 'Transport',
     g: 'transport',
-    amt: 245,
+    amt: 12,
     m: 'Card',
   },
   {
@@ -81,7 +81,7 @@ const ROWS = [
     title: 'Rent',
     cat: 'Rent',
     g: 'rent',
-    amt: 18000,
+    amt: 1200,
     m: 'Bank transfer',
   },
 ];
@@ -172,7 +172,7 @@ function FILM(t) {
       ],
     ) +
     big(t, [
-      [T.add + 0.4, T.income, () => '-' + inr(312)],
+      [T.add + 0.4, T.income, () => '-' + inr(18)],
       [T.income + 0.5, T.all, () => '+' + inr(54500)],
       [T.type + 0.6, 99, () => '2 rides'],
     ]) +

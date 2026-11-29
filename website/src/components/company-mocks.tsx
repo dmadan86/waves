@@ -64,7 +64,7 @@ export function ApprovalDemo({ m, className = '' }: { m: M; className?: string }
             <bdi className="min-w-0 flex-1 truncate text-[0.88rem] font-medium text-ink">
               {m.item2}
             </bdi>
-            <bdi className="text-[0.88rem] font-semibold text-ink tabular-nums">₹1,200</bdi>
+            <bdi className="text-[0.88rem] font-semibold text-ink tabular-nums">$120</bdi>
             <Tick className="h-4 w-4 text-accent" />
           </li>
           <li className="cm-loop-row flex h-14 items-center gap-3 rounded-xl bg-chip px-3">
@@ -72,7 +72,7 @@ export function ApprovalDemo({ m, className = '' }: { m: M; className?: string }
             <bdi className="min-w-0 flex-1 truncate text-[0.88rem] font-medium text-ink">
               {m.item}
             </bdi>
-            <bdi className="text-[0.88rem] font-semibold text-ink tabular-nums">₹850</bdi>
+            <bdi className="text-[0.88rem] font-semibold text-ink tabular-nums">$85</bdi>
             <span className="relative block h-7 w-[5.2rem] shrink-0">
               <span className="cm-wait absolute inset-0 grid place-items-center rounded-full bg-surface text-[0.72rem] font-semibold text-ink-2 ring-1 ring-line">
                 {m.waiting}
@@ -88,10 +88,10 @@ export function ApprovalDemo({ m, className = '' }: { m: M; className?: string }
           <p className="text-[0.82rem] text-ink-2">{m.balance}</p>
           <span className="relative block h-6 w-[4.6rem] overflow-hidden text-end">
             <bdi className="cm-new-old absolute inset-0 text-[1rem] font-bold text-ink tabular-nums">
-              ₹1,200
+              $120
             </bdi>
             <bdi className="cm-new-new absolute inset-0 text-[1rem] font-bold text-ink tabular-nums">
-              ₹2,050
+              $205
             </bdi>
           </span>
         </div>
@@ -110,7 +110,7 @@ export function ApproveMock({ m }: { m: M }) {
             <bdi className="block truncate text-[0.9rem] font-semibold text-ink">{m.item}</bdi>
             <bdi className="block text-[0.78rem] text-ink-3">{m.who}</bdi>
           </div>
-          <bdi className="text-[1rem] font-bold text-ink tabular-nums">₹850</bdi>
+          <bdi className="text-[1rem] font-bold text-ink tabular-nums">$85</bdi>
         </div>
         <span className="cm-press mt-3 inline-flex h-9 items-center gap-1.5 rounded-full bg-accent px-4 text-[0.82rem] font-semibold text-accent-ink">
           <Tick />
@@ -129,12 +129,12 @@ export function AllowanceMock({ m }: { m: M }) {
         <p className={label}>{a.title}</p>
         <div className="mt-3 flex items-center justify-between text-[0.9rem]">
           <span className="text-ink-2">{a.days}</span>
-          <bdi className="font-semibold text-ink tabular-nums">6 × ₹700</bdi>
+          <bdi className="font-semibold text-ink tabular-nums">6 × $200</bdi>
         </div>
         <div className="mt-2 flex items-center justify-between border-t border-line/70 pt-3">
           <span className="text-[0.82rem] text-ink-2">{a.total}</span>
           <bdi className="flex text-[1.1rem] font-bold text-ink tabular-nums">
-            ₹<span className="cm-num" style={{ '--a': 4, '--b': 200 } as React.CSSProperties} />
+            $<span className="cm-num" style={{ '--a': 1, '--b': 200 } as React.CSSProperties} />
           </bdi>
         </div>
       </div>
@@ -166,7 +166,7 @@ export function WagesMock({ m }: { m: M }) {
         <div className="mt-3 flex items-center justify-between border-t border-line/70 pt-3">
           <span className="text-[0.82rem] text-ink-2">{w.total}</span>
           <bdi className="flex text-[1.1rem] font-bold text-ink tabular-nums">
-            ₹<span className="cm-num" style={{ '--a': 18, '--b': 200 } as React.CSSProperties} />
+            $<span className="cm-num" style={{ '--a': 1, '--b': 800 } as React.CSSProperties} />
           </bdi>
         </div>
         <span className="mt-3 inline-flex h-9 items-center rounded-full bg-accent px-4 text-[0.82rem] font-semibold text-accent-ink">
@@ -188,8 +188,8 @@ export function BillMock({ m }: { m: M }) {
           <p className={label}>{b.title}</p>
           <ul className="mt-3 space-y-1.5 text-[0.86rem]">
             {[
-              [b.line1, '₹3,000'],
-              [b.line2, '₹1,500'],
+              [b.line1, '$2,400'],
+              [b.line2, '$1,200'],
             ].map(([k, v], i) => (
               <li
                 key={k}
@@ -204,7 +204,7 @@ export function BillMock({ m }: { m: M }) {
           <div className="mt-2 flex items-center justify-between border-t border-line/70 pt-2">
             <span className="text-[0.82rem] text-ink-2">{b.total}</span>
             <bdi className="flex text-[1.05rem] font-bold text-ink tabular-nums">
-              ₹<span className="cm-num" style={{ '--a': 4, '--b': 500 } as React.CSSProperties} />
+              $<span className="cm-num" style={{ '--a': 3, '--b': 600 } as React.CSSProperties} />
             </bdi>
           </div>
         </div>

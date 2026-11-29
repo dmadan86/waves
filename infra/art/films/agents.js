@@ -41,15 +41,15 @@ const rowsHtml = (t, at, rows, max) =>
 
 // ---------- Scene A: add an expense by asking (0 – 3.4)
 const A = {
-  ask: 'Add $2,400 cab to Lisbon Trip, split equally',
+  ask: 'Add $80 cab to Lisbon Trip, split equally',
   tools: ['list_members', 'add_expense'],
-  reply: 'Added Cab · $2,400 to Lisbon Trip, paid by you.',
+  reply: 'Added Cab · $80 to Lisbon Trip, paid by you.',
 };
 function sceneA(t) {
   const rt = replyTime(0.45, A.ask, 2);
-  const extra = rowsHtml(t, rt, [['4 people', 0, 600]], 600).replace(
+  const extra = rowsHtml(t, rt, [['4 people', 0, 20]], 20).replace(
     />$[\d,]+</,
-    `>$${Math.round(600 * eio(seg(t, rt + 0.2, 0.6)))} each<`,
+    `>$${Math.round(20 * eio(seg(t, rt + 0.2, 0.6)))} each<`,
   );
   return (
     slab(t, 0, 640) +
@@ -57,7 +57,7 @@ function sceneA(t) {
     head(t, 0.1, ['Ask your', 'assistant.'], 120, 230, 150, ['assistant.']) +
     sub(t, rt + 0.1, 'Waves keeps the books.', 120, 560) +
     (t > rt + 0.15
-      ? `<div class="abs h num" style="left:120px;top:660px;font-size:170px;transform:scale(${back(seg(t, rt + 0.15, 0.4))});transform-origin:0 50%">$600<span style="color:${ACC}"> each</span></div>`
+      ? `<div class="abs h num" style="left:120px;top:660px;font-size:170px;transform:scale(${back(seg(t, rt + 0.15, 0.4))});transform-origin:0 50%">$20<span style="color:${ACC}"> each</span></div>`
       : '') +
     chat(t, 0.45, { ...A, extra })
   );
@@ -67,7 +67,7 @@ function sceneA(t) {
 const B = {
   ask: 'Who owes me in Lisbon Trip?',
   tools: ['get_balances'],
-  reply: 'You are owed $2,000 in Lisbon Trip.',
+  reply: 'You are owed $100 in Lisbon Trip.',
 };
 function sceneB(t) {
   const rt = replyTime(3.6, B.ask, 1);
@@ -75,16 +75,16 @@ function sceneB(t) {
     t,
     rt,
     [
-      ['Sam', 0, 1200],
-      ['Maya', 0, 800],
+      ['Sam', 0, 60],
+      ['Maya', 0, 40],
     ].map(([k, , n]) => [k, 0, n]),
-    1200,
+    60,
   );
   return (
     slab(t, 3.4, 140, 10) +
     head(t, 3.48, ['Who owes', 'you?'], 120, 230, 150, ['you?']) +
     (t > rt
-      ? `<div class="abs h num" style="left:120px;top:600px;font-size:220px;color:${ACC};transform:scale(${back(seg(t, rt, 0.4))});transform-origin:0 50%">+${count(t, rt, 0.7, 2000)}</div>`
+      ? `<div class="abs h num" style="left:120px;top:600px;font-size:220px;color:${ACC};transform:scale(${back(seg(t, rt, 0.4))});transform-origin:0 50%">+${count(t, rt, 0.7, 100)}</div>`
       : '') +
     chat(t, 3.6, { ...B, extra })
   );
@@ -95,7 +95,7 @@ const count = (t, at, d, to) => inr(to * eo(seg(t, at, d)));
 const C = {
   ask: 'Settle up with Omar',
   tools: ['settlement_plan', 'record_settlement', 'payment_link'],
-  reply: 'You owe Omar $1,350. Recorded, and pending until Omar confirms.',
+  reply: 'You owe Omar $65. Recorded, and pending until Omar confirms.',
 };
 function sceneC(t) {
   const rt = replyTime(5.75, C.ask, 3);

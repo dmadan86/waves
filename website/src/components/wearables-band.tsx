@@ -40,7 +40,7 @@ function WatchFace({ i }: { i: number }) {
           ))}
         </svg>
         <p className="ww-said flex items-center gap-1 text-[0.76rem] font-semibold whitespace-nowrap">
-          Auto $120
+          Taxi $18
           <LineIcon name="check" className="h-3.5 w-3.5 text-[#3ddc84]" strokeWidth={3} />
         </p>
       </div>
@@ -51,9 +51,9 @@ function WatchFace({ i }: { i: number }) {
         <p className="text-[0.78rem] font-semibold whitespace-nowrap">Add expense</p>
         {/* Three amounts stacked; the loop steps through them as + is pressed. */}
         <p className="relative -my-1 h-5 w-14 text-center text-[0.95rem] font-bold tabular-nums">
-          <span className="ww-amt ww-amt-1 absolute inset-0">$100</span>
-          <span className="ww-amt ww-amt-2 absolute inset-0">$110</span>
-          <span className="ww-amt ww-amt-3 absolute inset-0">$120</span>
+          <span className="ww-amt ww-amt-1 absolute inset-0">$16</span>
+          <span className="ww-amt ww-amt-2 absolute inset-0">$17</span>
+          <span className="ww-amt ww-amt-3 absolute inset-0">$18</span>
         </p>
         <div className="flex gap-2">
           <span className={`h-8 w-8 text-lg ${DARK_BTN}`}>−</span>
@@ -67,8 +67,8 @@ function WatchFace({ i }: { i: number }) {
         <p className="text-[0.74rem] font-semibold text-[#5AA2EE]">Recent</p>
         {(
           [
-            ['car', '$320', '2m'],
-            ['food', '$140', '10m'],
+            ['car', '$14', '2m'],
+            ['food', '$9', '10m'],
           ] as const
         ).map(([icon, amt, when], n) => (
           <div

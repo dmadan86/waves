@@ -25,15 +25,15 @@ const btn = (label, on, done) =>
 // ---------- Scene A: Sam snaps the receipt and submits (0 – 2.8)
 function sceneA(t) {
   const shot = t >= 0.9;
-  const amt = Math.round(2150 * eio(seg(t, 1.0, 0.6)));
+  const amt = Math.round(85 * eio(seg(t, 1.0, 0.6)));
   const fly = eio(seg(t, 2.25, 0.4));
-  const receipt = `<div style="margin:30px auto 0;width:300px;padding:22px;background:#fff;font-family:ui-monospace,Menlo,monospace;font-size:15px;line-height:1.55;color:#333;transform:rotate(-3deg);box-shadow:0 10px 30px rgba(0,0,0,.25)">INDIAN OIL · FILLING STN<br>DATE 12/11 09:12<br>PRODUCT  HSD DIESEL<br>QTY      23.4 L<br>--------------------<br><b>TOTAL   $2,150.00</b></div>`;
+  const receipt = `<div style="margin:30px auto 0;width:300px;padding:22px;background:#fff;font-family:ui-monospace,Menlo,monospace;font-size:15px;line-height:1.55;color:#333;transform:rotate(-3deg);box-shadow:0 10px 30px rgba(0,0,0,.25)">CITY FUEL · STATION<br>DATE 12/11 09:12<br>PRODUCT  DIESEL<br>QTY      23.4 L<br>--------------------<br><b>TOTAL   $85.00</b></div>`;
   const camera = `<div class="abs" style="inset:0;background:#06142B;padding-top:90px">${receipt}<div class="abs" style="left:50%;bottom:70px;width:84px;height:84px;margin-left:-42px;border-radius:42px;border:6px solid #fff"></div><div class="abs" style="inset:0;background:#fff;opacity:${t > 0.85 && t < 1.1 ? 1 - seg(t, 0.88, 0.2) : 0}"></div></div>`;
   const form = `<div style="font-size:30px;font-weight:800">New expense</div>
     <div style="margin-top:22px;font-size:16px;font-weight:700;color:${MUTED}">Amount</div>
     <div class="h num" style="font-size:72px;margin-top:4px">${inr(amt)}</div>
     <div style="display:flex;gap:8px;margin-top:18px">${['Fuel', 'Food', 'Travel', 'Supplies'].map((c, i) => `<span style="padding:9px 16px;border-radius:20px;font-size:17px;font-weight:700;background:${i ? LAV : ACC};color:${i ? INK : '#fff'}">${c}</span>`).join('')}</div>
-    <div style="margin-top:20px;padding:16px;border-radius:18px;background:#fff;font-size:19px">Diesel · Van KA-05</div>
+    <div style="margin-top:20px;padding:16px;border-radius:18px;background:#fff;font-size:19px">Diesel · Van 05</div>
     <div style="margin-top:12px;padding:16px;border-radius:18px;background:#fff;font-size:17px;display:flex;gap:10px;align-items:center">${ic(CHECK, '#13824F', 22, 3)}Receipt attached</div>
     <div style="margin-top:24px">${btn('Submit for approval', true, false)}</div>`;
   return (
@@ -52,11 +52,11 @@ function sceneB(t) {
   const land = back(seg(t, 2.95, 0.45));
   const row = (n, sub, a, c, i) =>
     `<div style="display:flex;align-items:center;gap:12px;padding:16px;border-radius:20px;background:#fff;margin-top:12px;transform:translateY(${(1 - Math.min(back(seg(t, 3.1 + i * 0.08, 0.4)), 1)) * 30}px)"><span style="width:44px;height:44px;border-radius:22px;background:${c};color:#fff;display:flex;align-items:center;justify-content:center;font-weight:800">${n[0]}</span><span style="flex:1"><div style="font-size:19px;font-weight:800">${n}</div><div style="font-size:14px;color:${MUTED}">${sub}</div></span><span style="text-align:right"><div class="num" style="font-size:19px;font-weight:800">${inr(a)}</div><div style="font-size:13px;color:#B4600F;font-weight:700">Pending</div></span></div>`;
-  const inner = `<div style="font-size:28px;font-weight:800">Waiting for approval</div><div style="font-size:15px;color:${MUTED}">Kaveri Packers · you are the manager</div>
+  const inner = `<div style="font-size:28px;font-weight:800">Waiting for approval</div><div style="font-size:15px;color:${MUTED}">Northwind Supply · you are the manager</div>
     <div style="margin-top:18px;padding:18px;border-radius:24px;background:#fff;box-shadow:0 0 0 3px ${done ? POS : ACC};transform:translateX(${(1 - Math.min(land, 1)) * -500}px) scale(${done ? 1 + 0.04 * Math.sin(Math.PI * seg(t, 3.95, 0.3)) : 1})">
-      <div style="display:flex;align-items:center;gap:12px"><span style="width:48px;height:48px;border-radius:24px;background:#F59E0B;color:#fff;display:flex;align-items:center;justify-content:center;font-weight:800;font-size:22px">R</span><span style="flex:1"><div style="font-size:21px;font-weight:800">Fuel · Sam</div><div style="font-size:15px;color:${MUTED}">Diesel · Van KA-05</div></span><span class="num" style="font-size:24px;font-weight:800">${inr(2150)}</span></div>
+      <div style="display:flex;align-items:center;gap:12px"><span style="width:48px;height:48px;border-radius:24px;background:#F59E0B;color:#fff;display:flex;align-items:center;justify-content:center;font-weight:800;font-size:22px">R</span><span style="flex:1"><div style="font-size:21px;font-weight:800">Fuel · Sam</div><div style="font-size:15px;color:${MUTED}">Diesel · Van 05</div></span><span class="num" style="font-size:24px;font-weight:800">${inr(85)}</span></div>
       <div style="display:flex;gap:10px;margin-top:16px"><div style="flex:1">${btn(done ? 'Approved' : 'Approve', true, done)}</div>${done ? '' : `<div style="flex:1">${btn('Reject', false, false)}</div>`}</div>
-    </div>${row('Lena', 'Packing tape · Warehouse stock', 640, '#10B981', 0)}${row('Omar', 'Taxi fare · Client visit', 180, '#3B82F6', 1)}`;
+    </div>${row('Lena', 'Packing tape · Warehouse stock', 32, '#10B981', 0)}${row('Omar', 'Taxi fare · Client visit', 18, '#3B82F6', 1)}`;
   const stamp = done
     ? `<div class="abs h" style="left:120px;top:600px;font-size:150px;color:${POS};transform:scale(${back(seg(t, 3.95, 0.35))}) rotate(-4deg);transform-origin:0 50%">Approved.</div>`
     : '';
@@ -75,9 +75,9 @@ function sceneB(t) {
 function sceneC(t) {
   const days = ['Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat', 'Sun'];
   const marked = days.filter((_, i) => i < 6 && t >= 5.3 + i * 0.16).length;
-  const total = marked * 700;
+  const total = marked * 90;
   const rec = t >= 6.65;
-  const inner = `<div style="font-size:28px;font-weight:800">This week</div><div style="font-size:15px;color:${MUTED}">Sam Cole · $700 a day</div>
+  const inner = `<div style="font-size:28px;font-weight:800">This week</div><div style="font-size:15px;color:${MUTED}">Sam Cole · $90 a day</div>
     <div style="display:grid;grid-template-columns:repeat(7,1fr);gap:8px;margin-top:22px">${days
       .map((d, i) => {
         const on = i < marked,
@@ -101,14 +101,14 @@ function sceneC(t) {
 
 // ---------- Scene D: the owner sees the cash (7.1 – 8.8)
 function sceneD(t) {
-  const cash = 120000 - 2150 * eio(seg(t, 7.5, 0.7));
-  const inner = `<div style="display:flex;align-items:center;gap:12px"><span style="width:44px;height:44px;border-radius:14px;background:${ACC};color:#fff;display:flex;align-items:center;justify-content:center;font-weight:800">K</span><span><div style="font-size:22px;font-weight:800">Kaveri Packers</div><div style="font-size:14px;color:${MUTED}">You are the owner</div></span></div>
-    <div style="margin-top:20px;padding:24px;border-radius:28px;background:${ACC};color:#fff"><div style="font-size:16px;font-weight:700;opacity:.85">Company cash</div><div class="h num" style="font-size:66px;margin-top:4px">${inr(cash)}</div><div style="font-size:15px;opacity:.85">${t > 7.5 ? 'Fuel · Sam Cole · −$2,150' : 'Cash you put in the pool'}</div></div>
-    <div style="display:flex;gap:12px;margin-top:14px"><div style="flex:1;padding:18px;border-radius:22px;background:#fff"><div style="font-size:14px;color:${MUTED};font-weight:700">Spent this month</div><div class="num" style="font-size:28px;font-weight:800">$40,106</div></div><div style="flex:1;padding:18px;border-radius:22px;background:#FDF0DE"><div style="font-size:14px;color:#8A4B0F;font-weight:700">Advances</div><div class="num" style="font-size:28px;font-weight:800">$5,000</div></div></div>
+  const cash = 12000 - 85 * eio(seg(t, 7.5, 0.7));
+  const inner = `<div style="display:flex;align-items:center;gap:12px"><span style="width:44px;height:44px;border-radius:14px;background:${ACC};color:#fff;display:flex;align-items:center;justify-content:center;font-weight:800">K</span><span><div style="font-size:22px;font-weight:800">Northwind Supply</div><div style="font-size:14px;color:${MUTED}">You are the owner</div></span></div>
+    <div style="margin-top:20px;padding:24px;border-radius:28px;background:${ACC};color:#fff"><div style="font-size:16px;font-weight:700;opacity:.85">Company cash</div><div class="h num" style="font-size:66px;margin-top:4px">${inr(cash)}</div><div style="font-size:15px;opacity:.85">${t > 7.5 ? 'Fuel · Sam Cole · −$85' : 'Cash you put in the pool'}</div></div>
+    <div style="display:flex;gap:12px;margin-top:14px"><div style="flex:1;padding:18px;border-radius:22px;background:#fff"><div style="font-size:14px;color:${MUTED};font-weight:700">Spent this month</div><div class="num" style="font-size:28px;font-weight:800">$3,106</div></div><div style="flex:1;padding:18px;border-radius:22px;background:#FDF0DE"><div style="font-size:14px;color:#8A4B0F;font-weight:700">Advances</div><div class="num" style="font-size:28px;font-weight:800">$5,000</div></div></div>
     <div style="margin-top:18px;font-size:18px;font-weight:800">Recent</div>
     ${[
-      ['Fuel · Sam Cole', 'Approved by Marco', 2150],
-      ['Packing tape · Lena', 'Approved yesterday', 640],
+      ['Fuel · Sam Cole', 'Approved by Marco', 85],
+      ['Packing tape · Lena', 'Approved yesterday', 32],
     ]
       .map(([a, b, n], i) => {
         const q = back(seg(t, 7.6 + i * 0.1, 0.4));

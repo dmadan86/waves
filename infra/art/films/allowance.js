@@ -1,11 +1,11 @@
 // Companies, allowance: an employee adds bata by days, then fuel by km, and the
 // statement takes the advance off. Screens and strings follow
 // apps/mobile/src/app/group/[id]/company-entry.tsx and CompanyStatementView.tsx (en).
-const RATE = 700,
+const RATE = 90,
   DAYS = 6,
-  KM = 42,
-  PER_KM = 9,
-  ADV = 2000;
+  KM = 120,
+  PER_KM = 1,
+  ADV = 200;
 const BATA = RATE * DAYS,
   FUEL = KM * PER_KM,
   OWED = BATA + FUEL - ADV;
@@ -53,7 +53,7 @@ function entryScreen(t) {
   return `<div class="page">
     <div style="display:flex;align-items:center;gap:10px">
       <div style="width:36px;height:36px;border-radius:50%;background:#fff;display:flex;align-items:center;justify-content:center;font-size:18px;font-weight:800">‹</div>
-      <div style="flex:1"><div style="font-size:24px;font-weight:800;letter-spacing:-.02em">Add entry</div><div class="muted" style="font-size:12px;font-weight:500">Sharma Builders</div></div>
+      <div style="flex:1"><div style="font-size:24px;font-weight:800;letter-spacing:-.02em">Add entry</div><div class="muted" style="font-size:12px;font-weight:500">Northwind Builders</div></div>
       <div style="height:36px;padding:0 18px;border-radius:12px;background:${ACC};color:#fff;font-weight:700;font-size:15px;display:flex;align-items:center;transform:scale(${pressSave})">Save</div>
     </div>
     <div class="card" style="margin-top:16px;padding:10px;display:flex;gap:8px">${tile(!bata, DOC, 'I spent', 'Record expense')}${tile(bata, CAL, 'Bata (daily allowance)', 'Daily allowance')}</div>
@@ -75,7 +75,7 @@ function row(t, at, title, sub, amt, neg) {
 function statementScreen(t) {
   const s = T.save + 0.45;
   return `<div class="page">
-    <div style="font-size:24px;font-weight:800;letter-spacing:-.02em">My statement</div><div class="muted" style="font-size:12px;font-weight:500">Sharma Builders</div>
+    <div style="font-size:24px;font-weight:800;letter-spacing:-.02em">My statement</div><div class="muted" style="font-size:12px;font-weight:500">Northwind Builders</div>
     <div style="margin-top:14px">${chip(true, 'This month')}${chip(false, 'Last month')}${chip(false, 'All time')}</div>
     <div class="card" style="margin-top:8px;padding:18px 18px 8px">
       <div class="lbl">Balance</div>

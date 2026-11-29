@@ -51,27 +51,27 @@
       {
         "who": "Renny paid",
         "item": "Dinner",
-        "amount": "$1,200"
+        "amount": "$84"
       },
       {
         "who": "You paid",
         "item": "Villa stay",
-        "amount": "$8,400"
+        "amount": "$420"
       },
       {
         "who": "Nina paid",
         "item": "Scooter",
-        "amount": "$450"
+        "amount": "$22"
       }
     ],
     "split": {
-      "label": "Animated example: a dinner bill of $1,665 split three ways; Sam owes Asha $555",
+      "label": "Animated example: a dinner bill of $84 split three ways; Sam owes Asha $28",
       "bill": "Dinner",
-      "total": "$1,665",
+      "total": "$84",
       "paidBy": "Asha paid",
-      "each": "$555 each",
+      "each": "$28 each",
       "people": ["Asha", "Sam", "Lena"],
-      "result": "Sam pays you $555",
+      "result": "Sam pays you $28",
       "resultNote": "Who owes whom",
       "settle": "Settle up",
       "upi": "Opens your payment app",
@@ -80,14 +80,14 @@
     },
     "ctaBusiness": "Running a business? See Waves for companies",
     "orbit": {
-      "label": "Example group: Lisbon Trip, $12,480 shared by four people. Sam owes you $555.",
+      "label": "Example group: Lisbon Trip, $640 shared by four people. Sam owes you $28.",
       "groupLabel": "Group",
       "group": "Lisbon Trip",
-      "total": "$12,480",
+      "total": "$640",
       "meta": "4 people · 62% settled",
       "you": "You",
       "paid": "paid",
-      "owes": "owes $555",
+      "owes": "owes $28",
       "settled": "settled",
       "invite": "+ invite by link",
       "statementStart": "9 bills on a trip.",
@@ -99,12 +99,12 @@
       "play": "Play animation",
       "voice": {
         "tab": "Voice",
-        "label": "Animated example: you say \"Taxi 300, split with Sam\" and Waves adds a $300 expense, $150 each.",
-        "say": "Taxi 300, split with Sam",
+        "label": "Animated example: you say \"Taxi 18, split with Sam\" and Waves adds a $18 expense, $9 each.",
+        "say": "Taxi 18, split with Sam",
         "added": "Expense added",
         "item": "Taxi",
-        "amount": "$300",
-        "split": "Split with Sam · $150 each",
+        "amount": "$18",
+        "split": "Split with Sam · $9 each",
         "title": "Just say it",
         "line": "Waves adds it and splits it for you."
       },
@@ -115,21 +115,21 @@
       },
       "scan": {
         "tab": "Scan",
-        "label": "Animated example: you point the camera at a dinner receipt and Waves turns it into a $1,665 expense with 4 items.",
+        "label": "Animated example: you point the camera at a dinner receipt and Waves turns it into a $84 expense with 4 items.",
         "title": "Snap the receipt",
         "line": "Waves reads the items and totals. No typing.",
         "added": "Read from receipt",
         "item": "Dinner",
-        "amount": "$1,665",
+        "amount": "$84",
         "split": "4 items"
       },
       "settle": {
         "tab": "Settle",
-        "label": "Animated example: you tap Settle up on a $555 debt to Asha, pay in your payment app, and Waves marks it settled.",
+        "label": "Animated example: you tap Settle up on a $28 debt to Asha, pay in your payment app, and Waves marks it settled.",
         "title": "Settle in a tap",
         "line": "You pay in your payment app. Waves never moves your money.",
         "owe": "You owe Asha",
-        "amount": "$555",
+        "amount": "$28",
         "button": "Settle up",
         "sheet": "Pay with your payment app",
         "sheetNote": "Payment happens in your payment app",
@@ -138,26 +138,26 @@
       },
       "watch": {
         "tab": "Watch",
-        "label": "Animated example: you say \"Coffee 40\" to your watch and it adds a $40 expense.",
-        "say": "Coffee 40",
+        "label": "Animated example: you say \"Coffee 6\" to your watch and it adds a $6 expense.",
+        "say": "Coffee 6",
         "added": "Added",
-        "item": "Coffee $40",
+        "item": "Coffee $6",
         "title": "Add from your wrist",
         "line": "Two words and it is done."
       },
       "widget": {
         "tab": "Widget",
-        "label": "Animated example: you tap Food on the home-screen widget, enter $40 and it is saved.",
+        "label": "Animated example: you tap Food on the home-screen widget, enter $6 and it is saved.",
         "today": "Spent today",
-        "before": "$1,240",
-        "after": "$1,280",
+        "before": "$620",
+        "after": "$626",
         "food": "Food",
         "travel": "Travel",
         "bills": "Bills",
         "shop": "Shop",
-        "entry": "$40",
+        "entry": "$6",
         "saved": "Saved",
-        "savedItem": "Food $40",
+        "savedItem": "Food $6",
         "title": "One tap from your home screen",
         "line": "Log a spend without opening the app."
       }
@@ -477,27 +477,27 @@
         "rows": [
           {
             "k": "Sam",
-            "v": "$1,200"
+            "v": "$60"
           },
           {
             "k": "Maya",
-            "v": "$800"
+            "v": "$40"
           }
         ]
       },
       {
         "title": "Add and split expenses",
         "sub": "Add an expense and split it equally.",
-        "ask": "Add $2,400 cab to Lisbon Trip, split equally.",
+        "ask": "Add $80 cab to Lisbon Trip, split equally.",
         "reply": "Cab added to Lisbon Trip",
-        "replySub": "4 people · $600 each",
+        "replySub": "4 people · $20 each",
         "rows": []
       },
       {
         "title": "Settle payments",
         "sub": "Record a payment and settle up.",
         "ask": "Settle up with Omar.",
-        "reply": "You owe Omar $1,350",
+        "reply": "You owe Omar $65",
         "replySub": "Recorded as pending. You pay in your payment app.",
         "rows": []
       },
@@ -512,9 +512,9 @@
       {
         "title": "Edit an expense",
         "sub": "Update or correct an expense.",
-        "ask": "The cab was $2,600, not $2,400.",
-        "reply": "Updated to $2,600",
-        "replySub": "Each share is now $650.",
+        "ask": "The cab was $88, not $80.",
+        "reply": "Updated to $88",
+        "replySub": "Each share is now $22.",
         "rows": []
       },
       {
@@ -526,7 +526,7 @@
         "rows": [
           {
             "k": "Added",
-            "v": "Cab · $2,400"
+            "v": "Cab · $80"
           },
           {
             "k": "Created",
@@ -557,7 +557,7 @@
     "updated": "Updated",
     "clientsLabel": "Works with",
     "clients": ["Claude", "ChatGPT", "Cursor", "VS Code", "Any MCP client"],
-    "heroCard": ["Add $1,250", "Dinner with friends", "Split among 4 people"],
+    "heroCard": ["Add $84", "Dinner with friends", "Split among 4 people"],
     "whatTitle": "What is this?",
     "what": "MCP is a standard way for AI assistants to use software that is not built in. With Waves connected, your assistant can read your groups, check balances and add expenses, using the same permissions you already have in the app. It connects to your account, not to Waves in general: it cannot see a group you are not in, and nobody else’s assistant can see yours.",
     "features": [
@@ -574,7 +574,7 @@
     ],
     "signinVisual": {
       "approve": "Approve",
-      "ask": "Add $850 dinner with friends, split 3 ways",
+      "ask": "Add $85 dinner with friends, split 3 ways",
       "done": "Added to Waves",
       "doneSub": "Dinner with friends · 3 people"
     },
@@ -758,25 +758,25 @@
     "syncedCaption": "Back at the café, online",
     "items": [
       {
-        "title": "Homestay dinner",
-        "amount": "$1,800",
+        "title": "Group dinner",
+        "amount": "$90",
         "meta": "You paid · 4 people"
       },
       {
-        "title": "Firewood",
-        "amount": "$300",
+        "title": "Taxi",
+        "amount": "$18",
         "meta": "You paid · 4 people"
       },
       {
-        "title": "Tea",
-        "amount": "$120",
+        "title": "Coffee",
+        "amount": "$6",
         "meta": "You paid · 4 people"
       }
     ],
     "waiting": "Waiting",
     "sent": "Sent",
     "balanceLabel": "Sam owes you",
-    "balanceAmount": "$555",
+    "balanceAmount": "$28",
     "balanceNote": "Up to date for everyone",
     "pointsTitle": "What happens behind the scenes",
     "points": [
@@ -788,7 +788,7 @@
     "voiceTitle": "Voice works offline too",
     "voiceBody": "Download a speech language once in Offline voice settings and the mic works with no connection. Basic voice runs on your phone; whether a language is available offline depends on your phone’s speech service.",
     "videoLabel": "Video: with no signal, three expenses are saved on the phone and wait. When the signal returns they are sent in order and the balance updates on every friend’s phone.",
-    "voiceVideoLabel": "Video: with no signal, someone taps the mic and says “Dinner eighteen hundred, split with four”. The phone understands it on its own, and the expense is saved to sync later."
+    "voiceVideoLabel": "Video: with no signal, someone taps the mic and says “Dinner eighty, split with four”. The phone understands it on its own, and the expense is saved to sync later."
   },
   "voice": {
     "eyebrow": "AI voice",
@@ -802,10 +802,10 @@
     "edit": "Edit",
     "followUp": {
       "title": "Not sure? It asks, it never guesses.",
-      "say": "Lunch 600 with Sam",
+      "say": "Lunch 48 with Sam",
       "ask": "Which group: Lisbon Trip or Flat 4B?",
       "answer": "Lisbon Trip",
-      "done": "Lunch · $600 added to Lisbon Trip"
+      "done": "Lunch · $48 added to Lisbon Trip"
     },
     "points": [
       "You see what it heard and confirm before anything is saved.",
@@ -818,49 +818,49 @@
       {
         "lang": "en",
         "tag": "English",
-        "say": "Dinner 1,200 split with Sam and Maya",
+        "say": "Dinner 90 split with Sam and Maya",
         "title": "Dinner",
-        "amount": "$1,200",
-        "lines": ["You paid", "3 people · $400 each"]
+        "amount": "$90",
+        "lines": ["You paid", "3 people · $30 each"]
       },
       {
         "lang": "hi-Latn",
         "tag": "Hinglish",
-        "say": "Sam ne 300 diye chai ke liye",
+        "say": "Sam ne 6 diye coffee ke liye",
         "title": "Coffee",
-        "amount": "$300",
+        "amount": "$6",
         "lines": ["Sam paid", "Split equally"]
       },
       {
         "lang": "ta",
         "tag": "தமிழ்",
-        "say": "டாக்ஸி 480 ரூபாய், ரவி கொடுத்தார், எல்லோரும் சமமாகப் பிரி",
+        "say": "டாக்ஸி 96 டாலர், சாம் கொடுத்தார், எல்லோரும் சமமாகப் பிரி",
         "title": "Taxi",
-        "amount": "$480",
-        "lines": ["Sam paid", "Lisbon Trip · 4 people · $120 each"]
+        "amount": "$96",
+        "lines": ["Sam paid", "Lisbon Trip · 4 people · $24 each"]
       },
       {
         "lang": "ar",
         "tag": "العربية",
-        "say": "عشاء 450 درهم، دفعت أنا، قسّم مع سارة",
+        "say": "عشاء 90 درهم، دفعت أنا، قسّم مع سارة",
         "title": "Dinner",
-        "amount": "AED 450",
-        "lines": ["You paid", "2 people · AED 225 each"]
+        "amount": "AED 90",
+        "lines": ["You paid", "2 people · AED 45 each"]
       },
       {
         "lang": "en",
         "tag": "English",
-        "say": "Groceries 850, I paid, split with flat",
+        "say": "Groceries 85, I paid, split with flat",
         "title": "Groceries",
-        "amount": "$850",
-        "lines": ["You paid", "Flat 4B · 5 people · $170 each"]
+        "amount": "$85",
+        "lines": ["You paid", "Flat 4B · 5 people · $17 each"]
       },
       {
         "lang": "hi",
         "tag": "हिन्दी",
-        "say": "कॉफ़ी 180, सिर्फ़ मेरे लिए",
+        "say": "कॉफ़ी 9, सिर्फ़ मेरे लिए",
         "title": "Coffee",
-        "amount": "$180",
+        "amount": "$9",
         "lines": ["Personal expense", "Not split"]
       }
     ]
@@ -896,7 +896,7 @@
       {
         "where": "Watch",
         "title": "Say it to your wrist",
-        "body": "Open Speak and say “Taxi 120”. The watch captures it, shows “Added $120 · Taxi”, and sends it to your phone."
+        "body": "Open Speak and say “Taxi 18”. The watch captures it, shows “Added $18 · Taxi”, and sends it to your phone."
       },
       {
         "where": "Watch",
@@ -1050,7 +1050,7 @@
           },
           {
             "k": "Spent this month",
-            "v": "$48,200"
+            "v": "$12,400"
           }
         ]
       },
@@ -1075,7 +1075,7 @@
           },
           {
             "k": "Money in hand",
-            "v": "$6,500"
+            "v": "$650"
           }
         ]
       },
@@ -1096,11 +1096,11 @@
           },
           {
             "k": "Approved",
-            "v": "$2,050"
+            "v": "$205"
           },
           {
             "k": "Owed to me",
-            "v": "$2,050"
+            "v": "$205"
           }
         ]
       }
@@ -1343,30 +1343,30 @@
       "title": "This month",
       "month": "November",
       "bank": "Bank message",
-      "sms": "Rs.450.00 spent on card XX4821 at SWIGGY",
-      "item": "Swiggy",
+      "sms": "$24.00 spent on card ending 4821 at CORNER CAFE",
+      "item": "Corner Cafe",
       "added": "Added to Food",
       "budget": "Food budget",
-      "of": "of $6,000"
+      "of": "of $300"
     },
     "spending": {
       "title": "Spent this month",
       "cats": [
         {
           "name": "Food & drink",
-          "amount": "$9,800"
+          "amount": "$490"
         },
         {
           "name": "Shopping",
-          "amount": "$6,400"
+          "amount": "$320"
         },
         {
           "name": "Travel",
-          "amount": "$4,600"
+          "amount": "$230"
         },
         {
           "name": "Others",
-          "amount": "$3,800"
+          "amount": "$190"
         }
       ]
     },
@@ -1375,21 +1375,21 @@
       "items": [
         {
           "name": "Overall",
-          "of": "$24,600 of $30,000",
+          "of": "$1,230 of $1,500",
           "pct": 82,
-          "left": "$5,400 left"
+          "left": "$270 left"
         },
         {
           "name": "Food & drink",
-          "of": "$9,800 of $8,000",
+          "of": "$490 of $400",
           "pct": 100,
-          "left": "$1,800 over"
+          "left": "$90 over"
         },
         {
           "name": "Shopping",
-          "of": "$6,400 of $10,000",
+          "of": "$320 of $500",
           "pct": 64,
-          "left": "$3,600 left"
+          "left": "$180 left"
         }
       ]
     },
@@ -1398,16 +1398,16 @@
       "items": [
         {
           "name": "Sam",
-          "amount": "$5,000",
+          "amount": "$250",
           "dir": "You lent",
-          "note": "$2,000 left",
+          "note": "$100 left",
           "pct": 60
         },
         {
           "name": "Maya",
-          "amount": "$1,200",
+          "amount": "$60",
           "dir": "You borrowed",
-          "note": "$900 left",
+          "note": "$45 left",
           "pct": 25
         }
       ]
@@ -1419,19 +1419,19 @@
           "icon": "🏠",
           "name": "Rent",
           "when": "Monthly",
-          "amount": "$15,000"
+          "amount": "$1,200"
         },
         {
           "icon": "💪",
           "name": "Gym",
           "when": "Monthly",
-          "amount": "$800"
+          "amount": "$40"
         },
         {
           "icon": "🛡️",
           "name": "Insurance",
           "when": "Yearly",
-          "amount": "$12,000"
+          "amount": "$600"
         }
       ]
     },
@@ -1440,38 +1440,38 @@
       "tabs": ["All", "Expenses", "Income", "Transfers"],
       "rows": [
         {
-          "name": "Swiggy",
-          "amount": "$450",
+          "name": "Corner Cafe",
+          "amount": "$24",
           "income": false
         },
         {
           "name": "Salary",
-          "amount": "+$60,000",
+          "amount": "+$3,200",
           "income": true
         },
         {
           "name": "Groceries",
-          "amount": "$1,230",
+          "amount": "$62",
           "income": false
         },
         {
           "name": "Cab",
-          "amount": "$210",
+          "amount": "$12",
           "income": false
         }
       ]
     },
     "sms": {
       "bank": "Bank message",
-      "text": "Rs.450.00 spent on card XX4821 at SWIGGY on 03-11-26",
+      "text": "$24.00 spent on card ending 4821 at CORNER CAFE on 11/03/26",
       "fields": [
         {
           "k": "Amount",
-          "v": "$450"
+          "v": "$24"
         },
         {
           "k": "Where",
-          "v": "Swiggy"
+          "v": "Corner Cafe"
         },
         {
           "k": "When",
@@ -1485,26 +1485,26 @@
       "count": "42 rows",
       "rows": [
         {
-          "name": "Swiggy",
-          "amount": "$450",
+          "name": "Corner Cafe",
+          "amount": "$24",
           "credit": false
         },
         {
           "name": "Rent",
-          "amount": "$15,000",
+          "amount": "$1,200",
           "credit": false
         },
         {
           "name": "Salary",
-          "amount": "+$60,000",
+          "amount": "+$3,200",
           "credit": true
         }
       ],
       "note": "Debits are ticked. You choose what to add."
     },
     "voice": {
-      "said": "Spent eighty on tea, just for me",
-      "item": "Tea",
+      "said": "Spent six on coffee, just for me",
+      "item": "Coffee",
       "cat": "Food & drink · Just for me"
     },
     "receipt": {
@@ -1515,7 +1515,7 @@
         },
         {
           "k": "Amount",
-          "v": "$1,230"
+          "v": "$62"
         },
         {
           "k": "Receipt",

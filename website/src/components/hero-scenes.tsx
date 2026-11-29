@@ -88,10 +88,10 @@ function Voice({ v }: { v: Scenes['voice'] }) {
 
 function Scan({ s }: { s: Scenes['scan'] }) {
   const rows = [
-    ['58%', '420'],
-    ['44%', '380'],
-    ['66%', '540'],
-    ['50%', '325'],
+    ['58%', '21'],
+    ['44%', '19'],
+    ['66%', '27'],
+    ['50%', '17'],
   ];
   return (
     <div className="hs-phone">
@@ -111,7 +111,7 @@ function Scan({ s }: { s: Scenes['scan'] }) {
             ))}
             <div className="hs-prow hs-ptot">
               <b className="hs-bar" style={{ width: '22%', background: '#08182E' }} />
-              <span>1,665</span>
+              <span>84</span>
             </div>
           </div>
           <span className="hs-scanline" />
