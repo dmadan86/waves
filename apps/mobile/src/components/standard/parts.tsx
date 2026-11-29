@@ -77,7 +77,10 @@ export function SegmentedPills<T extends string>({
   options,
   value,
   onChange,
+  filled = false,
 }: {
+  /** The chosen segment is a solid accent pill (Personal Home's period switch). */
+  filled?: boolean;
   options: readonly { value: T; label: string; icon?: keyof typeof Ionicons.glyphMap }[];
   value: T;
   onChange: (value: T) => void;
@@ -112,21 +115,35 @@ export function SegmentedPills<T extends string>({
               alignItems: 'center',
               gap: theme.spacing.xs,
               justifyContent: 'center',
-              backgroundColor: selected ? theme.color.surface : 'transparent',
+              backgroundColor: selected
+                ? filled
+                  ? theme.color.brand
+                  : theme.color.surface
+                : 'transparent',
             }}
           >
             {option.icon ? (
               <Ionicons
                 name={option.icon}
                 size={iconSize.sm}
-                color={selected ? theme.color.text : theme.color.textMuted}
+                color={
+                  selected
+                    ? filled
+                      ? theme.color.onBrand
+                      : theme.color.text
+                    : theme.color.textMuted
+                }
               />
             ) : null}
             <Text
               variant="caption"
               style={{
                 fontWeight: selected ? '700' : '500',
-                color: selected ? theme.color.text : theme.color.textMuted,
+                color: selected
+                  ? filled
+                    ? theme.color.onBrand
+                    : theme.color.text
+                  : theme.color.textMuted,
               }}
             >
               {option.label}

@@ -75,12 +75,12 @@ export function PeriodSwitch({
       hitSlop={8}
       onPress={() => onChange(to)}
       style={({ pressed }) => ({
-        width: 32,
-        height: 32,
-        borderRadius: 16,
+        width: 40,
+        height: 40,
+        borderRadius: 20,
         alignItems: 'center',
         justifyContent: 'center',
-        backgroundColor: theme.color.brandSoft,
+        backgroundColor: theme.color.surface,
         opacity: disabled ? 0.35 : pressed ? 0.6 : 1,
       })}
     >
@@ -92,6 +92,7 @@ export function PeriodSwitch({
     <View style={{ gap: theme.spacing.sm }}>
       <View accessibilityLabel={p.label}>
         <SegmentedPills
+          filled
           value={period.kind}
           onChange={setKind}
           options={PERIOD_KINDS.map((k) => ({ value: k, label: kindName[k] }))}

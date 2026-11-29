@@ -5,9 +5,10 @@
  * add control. Theme colours only.
  */
 
+import Ionicons from '@expo/vector-icons/Ionicons';
 import { Image, View } from 'react-native';
 
-import { Button, Text, useTheme } from '@waves/ui';
+import { Button, iconSize, Text, useTheme } from '@waves/ui';
 
 import { EMPTY_ART_RATIO, GROUP_EMPTY_ART } from '@/components/EmptyStateCta';
 
@@ -20,6 +21,7 @@ export function PersonalEmpty({
   onAction,
   secondary,
   fill = false,
+  icon,
 }: {
   title: string;
   body?: string;
@@ -30,6 +32,8 @@ export function PersonalEmpty({
   secondary?: { label: string; onPress: () => void };
   /** Centre in the free height of the screen instead of sitting under the header. */
   fill?: boolean;
+  /** A line icon in place of the picture (the Home period views). */
+  icon?: keyof typeof Ionicons.glyphMap;
 }) {
   const theme = useTheme();
   return (
@@ -42,13 +46,23 @@ export function PersonalEmpty({
         ...(fill ? { flex: 1, justifyContent: 'center', paddingBottom: theme.spacing.xl } : null),
       }}
     >
-      <Image
-        source={GROUP_EMPTY_ART}
-        resizeMode="contain"
-        accessibilityElementsHidden
-        importantForAccessibility="no-hide-descendants"
-        style={{ width: ART_WIDTH, height: ART_WIDTH / EMPTY_ART_RATIO }}
-      />
+      {icon ? (
+        <Ionicons
+          name={icon}
+          size={iconSize.xxxl}
+          color={theme.color.textMuted}
+          accessibilityElementsHidden
+          importantForAccessibility="no-hide-descendants"
+        />
+      ) : (
+        <Image
+          source={GROUP_EMPTY_ART}
+          resizeMode="contain"
+          accessibilityElementsHidden
+          importantForAccessibility="no-hide-descendants"
+          style={{ width: ART_WIDTH, height: ART_WIDTH / EMPTY_ART_RATIO }}
+        />
+      )}
       <Text
         accessibilityRole="header"
         variant="heading"

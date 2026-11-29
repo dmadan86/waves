@@ -61,7 +61,7 @@ export function PeriodBars({
             </View>
             <Text
               variant="micro"
-              tone={b.today ? 'default' : 'muted'}
+              tone={b.today ? 'brand' : 'muted'}
               style={b.today ? { fontWeight: '700' } : undefined}
             >
               {b.letter}

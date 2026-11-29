@@ -8740,6 +8740,10 @@ export interface UiStrings {
     entries: string;
     allTransactions: string;
     nothing: string;
+    emptyTitle: string;
+    emptyBody: string;
+    overallBudget: string;
+    pctUsed: string;
     prev: string;
     next: string;
     pickDay: string;
@@ -17403,6 +17407,10 @@ const en: UiStrings = {
     entries: 'Entries',
     allTransactions: 'All transactions',
     nothing: 'Nothing recorded',
+    emptyTitle: 'Nothing recorded yet',
+    emptyBody: 'Add an expense to get started',
+    overallBudget: 'Overall budget',
+    pctUsed: '{pct}% used',
     prev: 'Previous {unit}',
     next: 'Next {unit}',
     pickDay: 'Choose a day',
@@ -26153,6 +26161,10 @@ const ta: UiStrings = {
     entries: 'பதிவுகள்',
     allTransactions: 'அனைத்து பரிவர்த்தனைகள்',
     nothing: 'எதுவும் பதிவாகவில்லை',
+    emptyTitle: 'இன்னும் எதுவும் பதிவாகவில்லை',
+    emptyBody: 'தொடங்க ஒரு செலவைச் சேர்க்கவும்',
+    overallBudget: 'மொத்த பட்ஜெட்',
+    pctUsed: '{pct}% பயன்படுத்தப்பட்டது',
     prev: 'முந்தைய {unit}',
     next: 'அடுத்த {unit}',
     pickDay: 'நாளைத் தேர்ந்தெடுக்கவும்',
@@ -34716,6 +34728,10 @@ const hi: UiStrings = {
     entries: 'प्रविष्टियाँ',
     allTransactions: 'सभी लेनदेन',
     nothing: 'कुछ दर्ज नहीं',
+    emptyTitle: 'अभी कुछ दर्ज नहीं',
+    emptyBody: 'शुरू करने के लिए एक खर्च जोड़ें',
+    overallBudget: 'कुल बजट',
+    pctUsed: '{pct}% उपयोग हुआ',
     prev: 'पिछला {unit}',
     next: 'अगला {unit}',
     pickDay: 'दिन चुनें',
@@ -44205,6 +44221,10 @@ const ar: UiStrings = {
     entries: 'القيود',
     allTransactions: 'كل المعاملات',
     nothing: 'لا شيء مسجّل',
+    emptyTitle: 'لا شيء مسجّل بعد',
+    emptyBody: 'أضف مصروفًا للبدء',
+    overallBudget: 'الميزانية الإجمالية',
+    pctUsed: 'تم استخدام {pct}%',
     prev: '{unit} السابق',
     next: '{unit} التالي',
     pickDay: 'اختر يومًا',
