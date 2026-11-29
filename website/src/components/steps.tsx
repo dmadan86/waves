@@ -54,7 +54,7 @@ function Split({ m }: { m: How['mock'] }) {
   );
 }
 
-function Settle({ m }: { m: How['mock'] }) {
+function Settle({ m, done }: { m: How['mock']; done: boolean }) {
   return (
     <>
       <div className="rounded-xl border border-line bg-paper p-3">
@@ -63,7 +63,10 @@ function Settle({ m }: { m: How['mock'] }) {
           {m.openPay}
         </span>
       </div>
-      <p className="mt-3 inline-flex items-center gap-1.5 rounded-full bg-up/12 px-3 py-1 text-[0.85rem] font-semibold text-up">
+      {/* Reserve the row so the card does not jump when the pill appears. */}
+      <p
+        className={`mt-3 inline-flex items-center gap-1.5 rounded-full bg-up/12 px-3 py-1 text-[0.85rem] font-semibold text-up transition-opacity duration-300 motion-reduce:transition-none ${done ? 'opacity-100' : 'opacity-0'}`}
+      >
         <Check className="h-4 w-4" />
         {m.settled}
       </p>
@@ -91,7 +94,11 @@ export function Steps({ t, appUrl }: { t: How; appUrl: string }) {
     return () => clearInterval(id);
   }, [reduced, paused]);
 
-  const screens: ReactNode[] = [<Add key="a" m={t.mock} />, <Split key="s" m={t.mock} />, <Settle key="t" m={t.mock} />];
+  const screens: ReactNode[] = [
+    <Add key="a" m={t.mock} />,
+    <Split key="s" m={t.mock} />,
+    <Settle key="t" m={t.mock} done={reduced || active === 2} />,
+  ];
 
   return (
     <section id="how" aria-labelledby="how-title" className="scroll-mt-20 py-12 lg:py-16">
