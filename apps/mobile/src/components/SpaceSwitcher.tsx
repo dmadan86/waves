@@ -7,7 +7,7 @@ import { useState } from 'react';
 import Ionicons from '@expo/vector-icons/Ionicons';
 import { Image, Pressable } from 'react-native';
 
-import { Text, directionalIcon, iconSize, useTheme } from '@waves/ui';
+import { Text, iconSize, useTheme } from '@waves/ui';
 
 import { BUILDING_ART } from '@/components/company/dashboard/art';
 import { useGroupPhotoUrl } from '@/components/GroupPhoto';

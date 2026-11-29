@@ -5,7 +5,7 @@
  * header through SpaceSwitcher; rows come from lib/topSwitcher.
  */
 
-import { useEffect, useRef, useState, type ReactNode } from 'react';
+import { useEffect, useState, type ReactNode } from 'react';
 import Ionicons from '@expo/vector-icons/Ionicons';
 import {
   Animated,
@@ -150,12 +150,12 @@ export function TopSwitcherSheet({
   const insets = useSafeAreaInsets();
   const { height: screenHeight } = useWindowDimensions();
   const [mounted, setMounted] = useState(visible);
-  const progress = useRef(new Animated.Value(0)).current;
-  const drag = useRef(new Animated.Value(0)).current;
+  const [progress] = useState(() => new Animated.Value(0));
+  const [drag] = useState(() => new Animated.Value(0));
+  if (visible && !mounted) setMounted(true);
 
   useEffect(() => {
     if (visible) {
-      setMounted(true);
       drag.setValue(0);
       Animated.timing(progress, { toValue: 1, duration: 220, useNativeDriver: true }).start();
     } else {
@@ -166,7 +166,7 @@ export function TopSwitcherSheet({
   }, [visible, progress, drag]);
 
   // Drag up on the handle to close; a short drag springs back.
-  const responder = useRef(
+  const responder = useState(() =>
     PanResponder.create({
       onStartShouldSetPanResponder: () => true,
       onPanResponderMove: (_, g) => drag.setValue(Math.min(0, g.dy)),
@@ -175,7 +175,7 @@ export function TopSwitcherSheet({
         else Animated.spring(drag, { toValue: 0, useNativeDriver: true }).start();
       },
     }),
-  ).current;
+  )[0];
 
   if (!mounted) return null;
   const translateY = Animated.add(
