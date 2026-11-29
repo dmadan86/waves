@@ -16,6 +16,12 @@ const { withAndroidManifest, withDangerousMod, AndroidConfig } = require('expo/c
 
 const SCHEME = 'waves';
 
+/** Build types with their own applicationIdSuffix (see withSideBySideDebug.js). */
+const VARIANTS = [
+  ['debug', '.debug'],
+  ['preview', '.preview'],
+];
+
 const SHORTCUTS = [
   {
     id: 'balances',
@@ -62,7 +68,8 @@ const STRINGS = {
 const ESC = { '\\': '\\\\', '&': '&amp;', '<': '&lt;', "'": "\\'" };
 const esc = (s) => s.replace(/[\\&<']/g, (c) => ESC[c]);
 
-function shortcutsXml(pkg) {
+/** `pkg` names the activity's class; `appId` is the installed package, which a debug or preview build suffixes. */
+function shortcutsXml(pkg, appId = pkg) {
   const items = SHORTCUTS.map(
     (s) => `  <shortcut
     android:shortcutId="waves_${s.id}"
@@ -73,7 +80,7 @@ function shortcutsXml(pkg) {
     <intent
       android:action="android.intent.action.VIEW"
       android:data="${SCHEME}:///${s.route}"
-      android:targetPackage="${pkg}"
+      android:targetPackage="${appId}"
       android:targetClass="${pkg}.MainActivity" />
   </shortcut>`,
   ).join('\n');
@@ -103,6 +110,16 @@ function writeNativeSources(projectRoot, pkg) {
   const res = path.join(projectRoot, 'android', 'app', 'src', 'main', 'res');
   fs.mkdirSync(path.join(res, 'xml'), { recursive: true });
   fs.writeFileSync(path.join(res, 'xml', 'waves_assistant_shortcuts.xml'), shortcutsXml(pkg));
+  // withSideBySideDebug installs debug and preview builds as their own packages; a shortcut aimed
+  // at the release package would open that app instead, or nothing. A build type's res wins over main.
+  for (const [variant, suffix] of VARIANTS) {
+    const xml = path.join(projectRoot, 'android', 'app', 'src', variant, 'res', 'xml');
+    fs.mkdirSync(xml, { recursive: true });
+    fs.writeFileSync(
+      path.join(xml, 'waves_assistant_shortcuts.xml'),
+      shortcutsXml(pkg, pkg + suffix),
+    );
+  }
   for (const [dir, map] of Object.entries(STRINGS)) {
     fs.mkdirSync(path.join(res, dir), { recursive: true });
     fs.writeFileSync(path.join(res, dir, 'waves_assistant_shortcuts.xml'), stringsXml(map));
