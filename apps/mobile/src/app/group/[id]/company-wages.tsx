@@ -351,12 +351,15 @@ function CompanyWagesScreenInner() {
                   <Text
                     variant="caption"
                     numberOfLines={1}
-                    style={{ fontWeight: '700', color: on ? '#FFFFFF' : theme.color.textMuted }}
+                    style={{
+                      fontWeight: '700',
+                      color: on ? theme.color.onBrand : theme.color.textMuted,
+                    }}
                   >
                     {label}
                   </Text>
                   {on ? (
-                    <Text variant="micro" numberOfLines={1} style={{ color: '#FFFFFF' }}>
+                    <Text variant="micro" numberOfLines={1} style={{ color: theme.color.onBrand }}>
                       {rangeLabel(start, end, locale)}
                     </Text>
                   ) : null}

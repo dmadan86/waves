@@ -4,7 +4,8 @@ import { Pressable, View } from 'react-native';
 import { receiptLabel, sortVendorLines, type VendorLine } from '@waves/core';
 import { Text, useTheme } from '@waves/ui';
 
-import { Pill, TONES, useMethodLabels } from '@/components/company/vendors/parts';
+import { companyInk } from '@/components/company/ink';
+import { Pill, tones, useMethodLabels } from '@/components/company/vendors/parts';
 import { StandardCard } from '@/components/standard';
 import { useStrings } from '@/i18n';
 import { router } from '@/lib/navigation';
@@ -24,6 +25,7 @@ export function VendorActivity({
   billsOnly?: boolean;
 }) {
   const theme = useTheme();
+  const ci = companyInk(theme);
   const { t } = useStrings();
   const s = t.companyVendors;
   const methods = useMethodLabels();
@@ -34,9 +36,9 @@ export function VendorActivity({
       {rows.map((line, index) => {
         const [ink, tint] =
           line.kind === 'payment'
-            ? TONES.good
+            ? tones(ci).good
             : line.kind === 'advance'
-              ? TONES.warn
+              ? tones(ci).warn
               : ([theme.color.brand, theme.color.brandSoft] as const);
         const status =
           line.pending || line.status === 'pending'
@@ -107,7 +109,7 @@ export function VendorActivity({
               tabular
               style={{
                 fontWeight: '700',
-                color: line.kind === 'bill' ? theme.color.text : TONES.good[0],
+                color: line.kind === 'bill' ? theme.color.text : tones(ci).good[0],
               }}
             >
               {`${line.kind === 'bill' ? '+' : '−'}${money(line.amount)}`}

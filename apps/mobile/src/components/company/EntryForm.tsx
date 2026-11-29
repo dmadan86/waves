@@ -9,7 +9,7 @@ import { Pressable, View } from 'react-native';
 
 import { directionalIcon, iconSize, Text, useTheme } from '@waves/ui';
 
-import { BLUE, GREEN } from './dashboard/parts';
+import { companyInk, type CompanyInk } from './ink';
 
 type Icon = keyof typeof Ionicons.glyphMap;
 
@@ -179,19 +179,19 @@ export function DashedRow({
   );
 }
 
-export const TAG_ICON: Record<string, [Icon, string]> = {
-  materials: ['cube-outline', GREEN],
-  repair: ['build-outline', BLUE],
-  rent: ['home-outline', BLUE],
-  utilities: ['flash-outline', GREEN],
-  equipment: ['construct-outline', BLUE],
-  food: ['restaurant', '#6D4AE8'],
-  transport: ['car', BLUE],
-  fuel: ['color-fill', GREEN],
-  travel: ['airplane', '#0EA5E9'],
-  office: ['briefcase', '#F97316'],
-  stay: ['bed', '#5B5BD6'],
-  other: ['ellipsis-horizontal', '#8B5CF6'],
+export const TAG_ICON: Record<string, [Icon, keyof CompanyInk]> = {
+  materials: ['cube-outline', 'green'],
+  repair: ['build-outline', 'blue'],
+  rent: ['home-outline', 'blue'],
+  utilities: ['flash-outline', 'green'],
+  equipment: ['construct-outline', 'blue'],
+  food: ['restaurant', 'violet'],
+  transport: ['car', 'blue'],
+  fuel: ['color-fill', 'green'],
+  travel: ['airplane', 'blue'],
+  office: ['briefcase', 'amber'],
+  stay: ['bed', 'violet'],
+  other: ['ellipsis-horizontal', 'violet'],
 };
 
 export interface TagTile {
@@ -216,13 +216,15 @@ export function TagGrid({
   limit?: number;
 }) {
   const theme = useTheme();
+  const ci = companyInk(theme);
   // The chosen tag always shows, even when it ranks below the seventh.
   const shown = tags.slice(0, limit);
   const chosen = tags.find((tag) => tag.key === value);
   if (chosen && !shown.includes(chosen)) shown[shown.length - 1] = chosen;
   const cells = [
     ...shown.map((tag) => {
-      const [icon, tint] = TAG_ICON[tag.key] ?? ['pricetag', theme.color.brand];
+      const [icon, inkKey] = TAG_ICON[tag.key] ?? ['pricetag', null];
+      const tint = inkKey ? ci[inkKey] : theme.color.brand;
       return { key: tag.key, label: tag.label, icon, tint, selected: tag.key === value };
     }),
     {

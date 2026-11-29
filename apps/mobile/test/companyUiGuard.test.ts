@@ -16,7 +16,9 @@ const walk = (d: string): string[] =>
   });
 const files = [
   ...walk(join(SRC, 'components/company')),
-  ...walk(join(SRC, 'app/group/[id]')).filter((p) => /company-/.test(p)),
+  ...walk(join(SRC, 'app/group/[id]')).filter((p) => /company-/.test(relative(SRC, p))),
+  join(SRC, 'app/new-company.tsx'),
+  join(SRC, 'app/companies.tsx'),
 ].map((p) => [relative(SRC, p), readFileSync(p, 'utf8')] as const);
 
 /** Stacked buttons that must be full-width; found by the audit and fixed. */
@@ -42,6 +44,20 @@ describe('company buttons', () => {
       }
     });
   }
+  it('company screens use theme colours, never a hex literal (ink.ts maps the accents)', () => {
+    for (const [path, text] of files.filter(([p]) => !p.endsWith('company/ink.ts'))) {
+      expect(text.match(/#[0-9a-fA-F]{3,8}\b/g) ?? [], path).toEqual([]);
+    }
+  });
+  it('an empty-state button is full width, not a centred shrink-wrapped chip', () => {
+    for (const [path, text] of files) {
+      for (const m of text.matchAll(/<Button\b([\s\S]*?)\/>/g)) {
+        const before = text.slice(Math.max(0, m.index! - 700), m.index);
+        const inEmpty = /(empty|NoTasks)/i.test(before) && /alignItems: 'center'/.test(before);
+        if (inEmpty) expect(m[1], `${path}: ${m[0].slice(0, 60)}`).toMatch(/fullWidth/);
+      }
+    }
+  });
   it('company components use start/end, not left/right, for indents', () => {
     for (const [path, text] of files) {
       expect(text, path).not.toMatch(/(margin|padding)(Left|Right):\s*(level|\d)/);

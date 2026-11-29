@@ -3,7 +3,7 @@ import { Share, View } from 'react-native';
 import * as Clipboard from 'expo-clipboard';
 import QRCode from 'react-native-qrcode-svg';
 
-import { Button, Text, useTheme } from '@waves/ui';
+import { Button, palette, Text, useTheme } from '@waves/ui';
 
 import { StandardCard } from '@/components/standard';
 import { fill, useStrings } from '@/i18n';
@@ -32,7 +32,9 @@ export function UpiPayCard({
       <View
         style={{ alignItems: 'center', gap: theme.spacing.xs, marginVertical: theme.spacing.md }}
       >
-        <View style={{ backgroundColor: '#ffffff', padding: 10, borderRadius: theme.radius.sm }}>
+        <View
+          style={{ backgroundColor: palette.white, padding: 10, borderRadius: theme.radius.sm }}
+        >
           <QRCode value={link} size={176} getRef={(r) => (qrRef.current = r)} />
         </View>
         <Text style={{ fontWeight: '700' }}>{scan}</Text>

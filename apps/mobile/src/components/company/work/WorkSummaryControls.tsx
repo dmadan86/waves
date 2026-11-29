@@ -2,19 +2,14 @@ import { useRef, useState } from 'react';
 import Ionicons from '@expo/vector-icons/Ionicons';
 import { Pressable, TextInput, View, type StyleProp, type ViewStyle } from 'react-native';
 import { iconSize, Text, useTheme } from '@waves/ui';
-import { GREEN } from '@/components/company/dashboard/parts';
-import { RED } from '@/components/company/dashboard/overviewKit';
+import type { CompanyInk } from '@/components/company/ink';
 import type { MenuAnchor } from '@/components/SortMenu';
 import { useStrings } from '@/i18n';
 import type { WorkMode } from '@/lib/companyWork';
 
 /** The tint each status wears in its row pill (the mockup: blue, amber, green, red). */
-export const WORK_INK = {
-  todo: '#1D4ED8',
-  doing: '#B45309',
-  done: GREEN,
-  blocked: RED,
-} as const;
+export const workInk = (ci: CompanyInk) =>
+  ({ todo: ci.blue, doing: ci.amber, done: ci.green, blocked: ci.red }) as const;
 
 /** A pressable that reports where it sits on screen, for an anchored menu. */
 function Anchored({

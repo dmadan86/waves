@@ -11,15 +11,8 @@ import { Platform, Pressable, View } from 'react-native';
 
 import { iconSize, Sheet, Text, useTheme } from '@waves/ui';
 
-import {
-  IconDisc,
-  RED,
-  Skeleton,
-  TintCard,
-  YELLOW,
-} from '@/components/company/dashboard/overviewKit';
+import { IconDisc, Skeleton, TintCard } from '@/components/company/dashboard/overviewKit';
 import { AttentionList } from '@/components/company/dashboard/OverviewTasks';
-import { GREEN } from '@/components/company/dashboard/parts';
 import { StandardCard } from '@/components/standard';
 import { useOverview } from '@/data/companyOverview';
 import { todayIso } from '@/data/personal';
@@ -27,6 +20,7 @@ import { fill, useStrings } from '@/i18n';
 import { dateFrom, isoDate } from '@/lib/expenseDay';
 import { router } from '@/lib/navigation';
 import { attendanceSegments, attendanceSummary, type AttendanceKey } from '@/lib/overviewMath';
+import { companyInk } from '@/components/company/ink';
 
 export function OverviewTop({
   groupId,
@@ -37,6 +31,7 @@ export function OverviewTop({
   compose: (own: { attendance: ReactNode; attention?: ReactNode; sheet?: ReactNode }) => ReactNode;
 }) {
   const theme = useTheme();
+  const ci = companyInk(theme);
   const { t, locale } = useStrings();
   const today = todayIso();
   // The date belongs to the attendance card alone; it is never after today (the clock may cross midnight).
@@ -96,10 +91,10 @@ export function OverviewTop({
 
   // With leave in play "not marked" turns grey and leave takes the amber; otherwise as the mockup draws it.
   const color: Record<AttendanceKey, string> = {
-    present: GREEN,
-    leave: YELLOW,
-    unmarked: o.hasLeave ? theme.color.textMuted : YELLOW,
-    absent: RED,
+    present: ci.green,
+    leave: ci.amber,
+    unmarked: o.hasLeave ? theme.color.textMuted : ci.amber,
+    absent: ci.red,
   };
   const label: Record<AttendanceKey, string> = {
     present: t.company.overviewPresent,
@@ -184,7 +179,7 @@ export function OverviewTop({
           accessibilityLabel={t.company.ovAllMarked}
           style={{ flexDirection: 'row', alignItems: 'center', gap: 6, minHeight: 44 }}
         >
-          <Ionicons name="checkmark-circle" size={iconSize.base} color={GREEN} />
+          <Ionicons name="checkmark-circle" size={iconSize.base} color={ci.green} />
           <Text variant="caption" tone="muted">
             {t.company.ovAllMarked}
           </Text>

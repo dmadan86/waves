@@ -10,7 +10,7 @@ import type { MirrorEvent, MirrorHoliday } from '@waves/core';
 import { directionalIcon, iconSize, Text, useTheme } from '@waves/ui';
 
 import { TintCard, withAlpha } from '@/components/company/dashboard/overviewKit';
-import { GREEN } from '@/components/company/dashboard/parts';
+import { companyInk, type CompanyInk } from '@/components/company/ink';
 import { PersonAvatar } from '@/components/PersonAvatar';
 import { useUpcomingItems } from '@/data/companyCalendarItems';
 import { useCompanyEntries } from '@/data/companyEntries';
@@ -25,12 +25,14 @@ import {
   type UpcomingKind,
 } from '@/lib/overviewMath';
 
-const KIND: Record<UpcomingKind, { icon: keyof typeof Ionicons.glyphMap; ink: string }> = {
-  event: { icon: 'calendar-outline', ink: '#6C4FD8' },
-  payroll: { icon: 'cash-outline', ink: GREEN },
-  holiday: { icon: 'airplane-outline', ink: '#D97706' },
-  birthday: { icon: 'gift-outline', ink: '#DB2777' },
-};
+const kindLook = (
+  ci: CompanyInk,
+): Record<UpcomingKind, { icon: keyof typeof Ionicons.glyphMap; ink: string }> => ({
+  event: { icon: 'calendar-outline', ink: ci.violet },
+  payroll: { icon: 'cash-outline', ink: ci.green },
+  holiday: { icon: 'airplane-outline', ink: ci.amber },
+  birthday: { icon: 'gift-outline', ink: ci.red },
+});
 const TINTS = ['lilac', 'peach', 'sky', 'pink', 'mint', 'coral'] as const;
 
 export function OverviewUpcoming({ groupId }: { groupId: string }) {
@@ -78,7 +80,7 @@ export function OverviewUpcoming({ groupId }: { groupId: string }) {
     });
   const open = () => router.push(`/group/${groupId}/company-calendar`);
   const renderCard = (c: (typeof cards)[number], single: boolean) => {
-    const { icon, ink } = KIND[c.kind];
+    const { icon, ink } = kindLook(companyInk(theme))[c.kind];
     const when =
       c.kind === 'holiday' && c.endDay !== c.day
         ? `${date(c.day, false)} – ${c.endDay.slice(0, 7) === c.day.slice(0, 7) ? new Date(`${c.endDay}T00:00:00Z`).getUTCDate() : date(c.endDay, false)}`

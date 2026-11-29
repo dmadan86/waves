@@ -9,16 +9,17 @@ import { Pressable, View } from 'react-native';
 
 import { directionalIcon, iconSize, Text, useTheme } from '@waves/ui';
 
-import { RED, Skeleton, TintCard } from '@/components/company/dashboard/overviewKit';
-import { GREEN } from '@/components/company/dashboard/parts';
+import { Skeleton, TintCard } from '@/components/company/dashboard/overviewKit';
 import { useOverview } from '@/data/companyOverview';
 import { todayIso } from '@/data/personal';
 import { plural, useStrings } from '@/i18n';
 import { router } from '@/lib/navigation';
 import { compactMoney, moneyEmpty } from '@/lib/overviewMath';
+import { companyInk } from '@/components/company/ink';
 
 export function MoneyCards({ groupId }: { groupId: string }) {
   const theme = useTheme();
+  const ci = companyInk(theme);
   const { t, locale } = useStrings();
   const o = useOverview(groupId, todayIso());
   if (!o.isOwner) return null;
@@ -53,7 +54,7 @@ export function MoneyCards({ groupId }: { groupId: string }) {
         label={t.company.ovPaidMonth}
         value={fmt(m.paidMonth)}
         caption={paidCaption}
-        captionInk={m.paidChange?.dir === 'down' ? RED : m.paidChange ? GREEN : undefined}
+        captionInk={m.paidChange?.dir === 'down' ? ci.red : m.paidChange ? ci.green : undefined}
         onPress={() => router.push(payments)}
       />
       <MoneyRow

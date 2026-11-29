@@ -3,18 +3,29 @@ import Ionicons from '@expo/vector-icons/Ionicons';
 import MaterialCommunityIcons from '@expo/vector-icons/MaterialCommunityIcons';
 import { useTheme } from '@waves/ui';
 
+import { withAlpha } from '@/components/company/dashboard/overviewKit';
+
 /** Small vector empty-state illustrations in the house violet palette (no image weight). */
 
 import Svg, { Circle, G, Line, Path, Rect, Text as SvgText } from 'react-native-svg';
 
-const V1 = '#E4DEFB';
-const V2 = '#C9BEF5';
-const V3 = '#8B74E8';
-const V4 = '#6C4FD8';
-const INK = '#3B3A7A';
+/** The illustration palette, read from the lilac tint so it follows light/dark. */
+export function useArt() {
+  const theme = useTheme();
+  const l = theme.tint.lilac;
+  return {
+    V1: l.bg,
+    V2: withAlpha(l.ink, 0.3),
+    V3: l.inkMuted,
+    V4: l.ink,
+    INK: theme.color.text,
+    PAPER: theme.color.surface,
+  };
+}
 
 /** A receipt with a few sparks: "No payments yet". */
 export function ReceiptArt({ size = 84 }: { size?: number }) {
+  const { V1, V2, V3 } = useArt();
   return (
     <Svg width={size} height={(size * 72) / 96} viewBox="0 0 96 72" accessibilityElementsHidden>
       <Path d="M14 40h14v22a8 8 0 0 1-8 8h-6a8 8 0 0 1-8-8v-6a8 8 0 0 1 8-8z" fill={V2} />
@@ -33,6 +44,7 @@ export function ReceiptArt({ size = 84 }: { size?: number }) {
 
 /** A clipboard with bars, a rupee coin and a calculator: "No budgets yet". */
 export function BudgetArt({ width = 190 }: { width?: number }) {
+  const { V1, V2, V3, V4, INK, PAPER } = useArt();
   return (
     <Svg
       width={width}
@@ -46,9 +58,9 @@ export function BudgetArt({ width = 190 }: { width?: number }) {
         opacity={0.6}
       />
       <Rect x="50" y="18" width="84" height="96" rx="9" fill={V2} />
-      <Rect x="56" y="26" width="72" height="84" rx="6" fill="#F7F5FF" />
+      <Rect x="56" y="26" width="72" height="84" rx="6" fill={PAPER} />
       <Rect x="78" y="10" width="28" height="14" rx="6" fill={V3} />
-      <Circle cx="92" cy="17" r="3" fill="#F7F5FF" />
+      <Circle cx="92" cy="17" r="3" fill={PAPER} />
       <Rect x="86" y="62" width="9" height="22" rx="2" fill={V3} />
       <Rect x="99" y="52" width="9" height="32" rx="2" fill={V3} />
       <Rect x="112" y="40" width="9" height="44" rx="2" fill={V4} />
@@ -61,13 +73,13 @@ export function BudgetArt({ width = 190 }: { width?: number }) {
       />
       <Rect x="24" y="96" width="30" height="20" rx="4" fill={V2} />
       <Circle cx="48" cy="92" r="19" fill={V4} />
-      <Circle cx="48" cy="92" r="14" fill="none" stroke="#B9A9F5" strokeWidth="1.5" />
-      <SvgText x="48" y="99" fontSize="20" fontWeight="bold" fill="#fff" textAnchor="middle">
+      <Circle cx="48" cy="92" r="14" fill="none" stroke={V2} strokeWidth="1.5" />
+      <SvgText x="48" y="99" fontSize="20" fontWeight="bold" fill={PAPER} textAnchor="middle">
         ₹
       </SvgText>
       <G transform="rotate(8 135 95)">
         <Rect x="112" y="68" width="40" height="52" rx="6" fill={INK} />
-        <Rect x="117" y="73" width="30" height="12" rx="2" fill="#B9B4F0" />
+        <Rect x="117" y="73" width="30" height="12" rx="2" fill={V2} />
         {[0, 1, 2].flatMap((r) =>
           [0, 1, 2].map((c) => (
             <Rect
@@ -77,7 +89,7 @@ export function BudgetArt({ width = 190 }: { width?: number }) {
               width="7"
               height="6"
               rx="1.5"
-              fill="#E4DEFB"
+              fill={V1}
             />
           )),
         )}
