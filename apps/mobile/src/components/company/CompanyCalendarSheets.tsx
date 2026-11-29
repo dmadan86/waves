@@ -588,7 +588,7 @@ function LeaveFormSheetInner({
   });
   const types = useLeaveTypes(groupId, true);
   const [pickedType, setType] = useState<string | null | undefined>(undefined);
-  // First type by default; null = "Unspecified" (counted nowhere), kept for leave that fits no policy.
+  // First type by default; null ("Unspecified") only when the company has no leave types.
   const typeId = pickedType === undefined ? (types[0]?.id ?? null) : pickedType;
   const balances = useLeaveBalances(groupId, memberId || null);
   const type = types.find((x) => x.id === typeId);
@@ -730,9 +730,12 @@ function LeaveFormSheetInner({
             </Pressable>
           );
         })}
-        <Pressable onPress={() => setType(null)}>
-          <Chip label={t.calendar.leaveTypeNone} selected={typeId === null} />
-        </Pressable>
+        {/* The server files untyped leave against a type of its kind, and refuses it if none fits. */}
+        {types.length === 0 ? (
+          <Pressable onPress={() => setType(null)}>
+            <Chip label={t.calendar.leaveTypeNone} selected={typeId === null} />
+          </Pressable>
+        ) : null}
       </View>
       {count > 0 ? (
         <Text variant="caption" tone="muted">
