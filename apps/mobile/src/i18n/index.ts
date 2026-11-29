@@ -2794,6 +2794,7 @@ export interface UiStrings {
     timeline: string;
     tileOverdue: string;
     tileDue: string;
+    tileDays: PluralForms;
     tabComments: string;
     tabDetails: string;
     dueOn: string;
@@ -11902,6 +11903,7 @@ const en: UiStrings = {
     timeline: 'Timeline',
     tileOverdue: 'Overdue by',
     tileDue: 'Due in',
+    tileDays: { one: '{n} day', other: '{n} days' },
     tabComments: 'Comments ({n})',
     tabDetails: 'Details',
     dueOn: 'Due',
@@ -20436,6 +20438,7 @@ const ta: UiStrings = {
     timeline: 'நிகழ்வுகள்',
     tileOverdue: 'தாமதம்',
     tileDue: 'முடிய',
+    tileDays: { one: '{n} நாள்', other: '{n} நாட்கள்' },
     tabComments: 'கருத்துகள் ({n})',
     tabDetails: 'விவரங்கள்',
     dueOn: 'கெடு',
@@ -29022,6 +29025,7 @@ const hi: UiStrings = {
     timeline: 'टाइमलाइन',
     tileOverdue: 'देरी',
     tileDue: 'शेष समय',
+    tileDays: { one: '{n} दिन', other: '{n} दिन' },
     tabComments: 'टिप्पणियाँ ({n})',
     tabDetails: 'विवरण',
     dueOn: 'देय',
@@ -37638,6 +37642,14 @@ const ar: UiStrings = {
     timeline: 'السجل الزمني',
     tileOverdue: 'متأخرة بـ',
     tileDue: 'يستحق خلال',
+    tileDays: {
+      zero: '{n} يوم',
+      one: 'يوم واحد',
+      two: 'يومان',
+      few: '{n} أيام',
+      many: '{n} يومًا',
+      other: '{n} يوم',
+    },
     tabComments: 'التعليقات ({n})',
     tabDetails: 'التفاصيل',
     dueOn: 'الاستحقاق',

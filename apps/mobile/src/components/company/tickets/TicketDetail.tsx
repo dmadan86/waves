@@ -23,7 +23,12 @@ import {
 import { Button, directionalIcon, Screen, SegmentedTabs, Text, useTheme } from '@waves/ui';
 
 import { companyInk } from '@/components/company/ink';
-import { canReassign, dueTile, viewerActions } from '@/components/company/tickets/detailLogic';
+import {
+  canReassign,
+  dueTile,
+  tileSpanText,
+  viewerActions,
+} from '@/components/company/tickets/detailLogic';
 import { PriorityChip, StatusPill, useTicketText } from '@/components/company/tickets/parts';
 import { OverflowMenu, type OverflowMenuItem } from '@/components/OverflowMenu';
 import { PersonAvatar } from '@/components/PersonAvatar';
@@ -386,7 +391,7 @@ export function TicketDetail({ groupId, ticketId }: { groupId: string; ticketId:
                             color: tile.kind === 'overdue' ? ink.red : ink.blue,
                           }}
                         >
-                          {text.span(tile.ms)}
+                          {tileSpanText(tile.ms, locale, s.tileDays, text.span)}
                         </Text>
                       </View>
                     </View>

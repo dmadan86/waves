@@ -1,6 +1,11 @@
 import { describe, expect, it } from 'vitest';
 
-import { canReassign, dueTile, viewerActions } from '../src/components/company/tickets/detailLogic';
+import {
+  canReassign,
+  dueTile,
+  tileSpanText,
+  viewerActions,
+} from '../src/components/company/tickets/detailLogic';
 
 const DAY = 86_400_000;
 const now = Date.parse('2026-11-29T10:00:00Z');
@@ -26,5 +31,22 @@ describe('ticket detail logic', () => {
     expect(canReassign(true, true, 1)).toBe(false);
     expect(canReassign(true, false, 3)).toBe(false);
     expect(canReassign(false, true, 3)).toBe(false);
+  });
+  it('tile text: plural days per language, short unit under two days', () => {
+    const en = { one: '{n} day', other: '{n} days' };
+    const ar = {
+      zero: '{n} يوم',
+      one: 'يوم واحد',
+      two: 'يومان',
+      few: '{n} أيام',
+      many: '{n} يومًا',
+      other: '{n} يوم',
+    };
+    const short = () => 'short';
+    expect(tileSpanText(17 * DAY, 'en', en, short)).toBe('17 days');
+    expect(tileSpanText(-3 * DAY, 'en', en, short)).toBe('3 days');
+    expect(tileSpanText(5 * 3600_000, 'en', en, short)).toBe('short');
+    expect(tileSpanText(3 * DAY, 'ar', ar, short)).toContain('أيام');
+    expect(tileSpanText(2 * DAY, 'ar', ar, short)).toBe('يومان');
   });
 });

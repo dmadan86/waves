@@ -1,4 +1,11 @@
-import { ticketActions, ticketDueIn, type CompanyTicket, type TicketAction } from '@waves/core';
+import { plural, type PluralForms } from '@/i18n';
+import {
+  ticketActions,
+  ticketDueIn,
+  ticketSpan,
+  type CompanyTicket,
+  type TicketAction,
+} from '@waves/core';
 
 /** The due tile: how late (overdue) or how long left (due) in ms; null once the complaint is finished. */
 export function dueTile(
@@ -20,3 +27,14 @@ export const viewerActions = (
 /** Reassign shows only to a writer, on an open complaint, with someone else to give it to. */
 export const canReassign = (canWrite: boolean, open: boolean, people: number): boolean =>
   canWrite && open && people > 1;
+
+/** "17 days" with the right plural; hours and minutes keep the short unit text from `short`. */
+export function tileSpanText(
+  ms: number,
+  locale: string,
+  days: PluralForms,
+  short: (ms: number) => string,
+): string {
+  const { n, unit } = ticketSpan(ms);
+  return unit === 'd' ? plural(locale, n, days) : short(ms);
+}
