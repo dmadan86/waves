@@ -383,6 +383,11 @@ export interface UiStrings {
     leftMonth: string;
     overMonth: string;
     spentMonth: string;
+    savings: string;
+    cash: string;
+    savedMonth: string;
+    valueNow: string;
+    addTile: string;
     toolInvestments: string;
     toolRentals: string;
     leftPool: string;
@@ -9574,6 +9579,11 @@ const en: UiStrings = {
     leftMonth: 'left this month',
     overMonth: 'over this month',
     spentMonth: 'Spent this month',
+    savings: 'Savings',
+    cash: 'Cash',
+    savedMonth: 'Saved this month',
+    valueNow: 'Current value',
+    addTile: 'Add',
     toolInvestments: 'Investments',
     toolRentals: 'Rentals',
     leftPool: 'left in pool',
@@ -18140,6 +18150,11 @@ const ta: UiStrings = {
     leftMonth: 'இந்த மாதம் மீதம்',
     overMonth: 'இந்த மாதம் அதிகமாகச் செலவானது',
     spentMonth: 'இந்த மாதம் செலவழித்தது',
+    savings: 'சேமிப்பு',
+    cash: 'பணம்',
+    savedMonth: 'இந்த மாதம் சேமித்தது',
+    valueNow: 'தற்போதைய மதிப்பு',
+    addTile: 'சேர்',
     toolInvestments: 'முதலீடுகள்',
     toolRentals: 'வாடகை',
     leftPool: 'பொது நிதியில் மீதம்',
@@ -26777,6 +26792,11 @@ const hi: UiStrings = {
     leftMonth: 'इस महीने बचा',
     overMonth: 'इस महीने ज़्यादा खर्च',
     spentMonth: 'इस महीने का खर्च',
+    savings: 'बचत',
+    cash: 'नकद',
+    savedMonth: 'इस महीने की बचत',
+    valueNow: 'मौजूदा मूल्य',
+    addTile: 'जोड़ें',
     toolInvestments: 'निवेश',
     toolRentals: 'किराये',
     leftPool: 'पूल में बचा',
@@ -35249,6 +35269,11 @@ const ar: UiStrings = {
     leftMonth: 'متبقٍّ هذا الشهر',
     overMonth: 'تجاوزت هذا الشهر',
     spentMonth: 'المصروف هذا الشهر',
+    savings: 'المدخرات',
+    cash: 'النقد',
+    savedMonth: 'المدخر هذا الشهر',
+    valueNow: 'القيمة الحالية',
+    addTile: 'إضافة',
     toolInvestments: 'الاستثمارات',
     toolRentals: 'الإيجارات',
     leftPool: 'متبقٍّ في الصندوق',
