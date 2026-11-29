@@ -21,13 +21,13 @@ Sources: [overview](https://modelcontextprotocol.io/extensions/apps/overview),
 
 ## Host support (as of 2026-11-29)
 
-| Host | Cards | Notes |
-| --- | --- | --- |
-| Claude (web, Desktop) | Yes | Listed as MCP Apps client. Claude Code is a client but is a terminal: text fallback. |
-| ChatGPT | Yes | [Apps SDK](https://developers.openai.com/apps-sdk/mcp-apps-in-chatgpt) "implements the open MCP Apps standard". `_meta["openai/outputTemplate"]` is a legacy alias of `_meta.ui.resourceUri`; `window.openai.*` is an optional extra, not used here. |
-| Gemini Enterprise | Documented by Google ([guide](https://cloud.google.com/blog/topics/developers-practitioners/devs-guide-to-mcp-apps-in-gemini)); tools are imported as actions and need an admin to enable them. Not tested by us. |
-| Consumer Gemini app | Not confirmed. Expect text fallback. |
-| VS Code Copilot, M365 Copilot, Goose, Postman, MCPJam, Cursor | Listed by the MCP site. Not tested by us. |
+| Host                                                          | Cards                                                                                                                                                                                                             | Notes                                                                                                                                                                                                                                                |
+| ------------------------------------------------------------- | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| Claude (web, Desktop)                                         | Yes                                                                                                                                                                                                               | Listed as MCP Apps client. Claude Code is a client but is a terminal: text fallback.                                                                                                                                                                 |
+| ChatGPT                                                       | Yes                                                                                                                                                                                                               | [Apps SDK](https://developers.openai.com/apps-sdk/mcp-apps-in-chatgpt) "implements the open MCP Apps standard". `_meta["openai/outputTemplate"]` is a legacy alias of `_meta.ui.resourceUri`; `window.openai.*` is an optional extra, not used here. |
+| Gemini Enterprise                                             | Documented by Google ([guide](https://cloud.google.com/blog/topics/developers-practitioners/devs-guide-to-mcp-apps-in-gemini)); tools are imported as actions and need an admin to enable them. Not tested by us. |
+| Consumer Gemini app                                           | Not confirmed. Expect text fallback.                                                                                                                                                                              |
+| VS Code Copilot, M365 Copilot, Goose, Postman, MCPJam, Cursor | Listed by the MCP site. Not tested by us.                                                                                                                                                                         |
 
 ## Common subset we use
 
