@@ -6,7 +6,7 @@ import { ScrollView, View } from 'react-native';
 import { docNumberLabel } from '@waves/core';
 import { Button, iconSize, Row, Screen, Sheet, Text, useTheme } from '@waves/ui';
 
-import { DashBody, DashHeader, IconButton } from '@/components/company/dashboard/parts';
+import { DashBody, DashHeader, IconButton, useMoney } from '@/components/company/dashboard/parts';
 import { OverflowMenu, type OverflowMenuItem } from '@/components/OverflowMenu';
 import { type MenuAnchor } from '@/components/SortMenu';
 import { RowMenu } from '@/components/company/listParts';
@@ -36,7 +36,6 @@ import {
 } from '@/lib/clientRows';
 import { measureAnchor } from '@/lib/measureAnchor';
 import { router } from '@/lib/navigation';
-import { compactMoney } from '@/lib/overviewMath';
 import { companyInk } from '@/components/company/ink';
 
 const FILTER_STATUSES: readonly ClientStatus[] = [
@@ -71,7 +70,7 @@ export function ClientsList({ groupId }: { groupId: string }) {
   const [anchor, setAnchor] = useState<MenuAnchor | null>(null);
   const sortRef = useRef<View>(null);
   const today = todayIso();
-  const fmt = (minor: bigint) => compactMoney(minor, view.currency, locale, t.company.ovCrore);
+  const fmt = useMoney(view.currency);
   const followUps = useFollowUps(groupId);
   const nextDays = useMemo(() => nextFollowUpDays(followUps.all), [followUps.all]);
   const all = useMemo(
@@ -366,7 +365,19 @@ export function ClientsList({ groupId }: { groupId: string }) {
                           />
                         </RowTile>
                       }
-                      amount={r.amountMinor == null ? undefined : fmt(r.amountMinor)}
+                      amount={
+                        r.amountMinor == null ? undefined : (
+                          <Text
+                            tabular
+                            numberOfLines={1}
+                            adjustsFontSizeToFit
+                            minimumFontScale={0.75}
+                            style={{ fontWeight: '700' }}
+                          >
+                            {fmt(r.amountMinor)}
+                          </Text>
+                        )
+                      }
                       caption={
                         <View
                           style={{
