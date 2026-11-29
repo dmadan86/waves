@@ -4758,6 +4758,9 @@ export interface UiStrings {
         square with people you do have, which is `allSquare` below. */
     noFriends: string;
     noFriendsBody: string;
+    /** Friends list search box (shown once the list is long) and its no-match line. */
+    searchFriends: string;
+    noFriendMatches: string;
     allSquare: string;
     allSquareBody: string;
     owesYou: string;
@@ -13937,6 +13940,8 @@ const en: UiStrings = {
     noFriends: 'Your circle starts here',
     noFriendsBody:
       'Add the people you share costs with. They do not need the app — a name is enough to start.',
+    searchFriends: 'Search friends',
+    noFriendMatches: 'No friend matches that name',
     allSquare: 'All square',
     allSquareBody: 'Nobody owes you and you owe nobody. New balances show up here.',
     owesYou: 'Owes you',
@@ -22656,6 +22661,8 @@ const ta: UiStrings = {
     friendShort: 'நபர்களைச் சேர்',
     noFriends: 'உங்கள் வட்டம் இங்கே தொடங்குகிறது',
     noFriendsBody: 'நீங்கள் செலவுகளைப் பகிர்பவர்களைச் சேருங்கள். அவர்களுக்கு ஆப் தேவையில்லை — ஒரு பெயர் போதும்.',
+    searchFriends: 'நண்பரைத் தேடுங்கள்',
+    noFriendMatches: 'பொருந்தும் நண்பர் இல்லை',
     allSquare: 'எல்லாம் சரி',
     allSquareBody:
       'உங்களுக்கு யாரும் தர வேண்டியதில்லை, நீங்களும் யாருக்கும் தர வேண்டியதில்லை. புதிய பாக்கிகள் இங்கே தோன்றும்.',
@@ -31401,6 +31408,8 @@ const hi: UiStrings = {
     friendShort: 'लोगों को जोड़ें',
     noFriends: 'आपका सर्कल यहाँ से शुरू होता है',
     noFriendsBody: 'जिनके साथ आप खर्च बाँटते हैं उन्हें जोड़ें। उन्हें ऐप की ज़रूरत नहीं — बस एक नाम काफ़ी है।',
+    searchFriends: 'दोस्त खोजें',
+    noFriendMatches: 'कोई दोस्त नहीं मिला',
     allSquare: 'सब बराबर',
     allSquareBody: 'न किसी पर आपका बाकी है, न आप पर किसी का। नए हिसाब यहाँ दिखेंगे।',
     owesYou: 'आपको मिलने हैं',
@@ -40237,6 +40246,8 @@ const ar: UiStrings = {
     friendShort: 'إضافة أشخاص',
     noFriends: 'دائرتك تبدأ من هنا',
     noFriendsBody: 'أضف من تتشارك معهم المصاريف. لا يحتاجون إلى التطبيق — يكفي اسم للبدء.',
+    searchFriends: 'ابحث عن صديق',
+    noFriendMatches: 'لا يوجد صديق مطابق',
     allSquare: 'كل شيء متساوٍ',
     allSquareBody: 'لا أحد يدين لك ولا أنت تدين لأحد. ستظهر هنا أي مبالغ جديدة.',
     owesYou: 'لك عندهم',
