@@ -44,6 +44,7 @@ import { attachRentalDocs } from '@/lib/rentalExtrasBehavior';
 import { dateFrom, showDate } from '@/lib/expenseDay';
 import { pickReceiptImage, pickReceiptPhoto } from '@/lib/image';
 import { scanDocument, scannerAvailable } from '@/lib/scanner';
+import { usePreventCapture } from '@/lib/secretScreen';
 import {
   attachDoc,
   deleteLocalDoc,
@@ -462,6 +463,8 @@ export function DocumentsCard({
   const [renaming, setRenaming] = useState<DocSlot | null>(null);
   const [naming, setNaming] = useState(false);
   const [viewing, setViewing] = useState<string | null>(null);
+  // Tenant ID copies and agreements: no screenshots or recordings while the viewer is open.
+  usePreventCapture('rental-docs', viewing !== null);
   const [loaded, setLoaded] = useState(false);
   const [seenIds, setSeenIds] = useState<Set<string> | null>(null);
   const [didEnterInitialTiles, setDidEnterInitialTiles] = useState(false);

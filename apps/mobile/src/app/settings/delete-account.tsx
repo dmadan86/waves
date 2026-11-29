@@ -22,6 +22,7 @@ import { friendlyError } from '@/lib/errors';
 import { useAuth } from '@/lib/auth';
 import { router } from '@/lib/navigation';
 import { forgetTours } from '@/lib/onboardingSeen';
+import { wipePropertyDocs } from '@/lib/propertyDocs';
 import { reportHandled } from '@/lib/observability';
 import { hasStoreSubscription, manageSubscription, useCustomerTier } from '@/lib/purchases';
 
@@ -78,6 +79,9 @@ export default function DeleteAccountScreen() {
       // sign-out below.
       const ownerId = session?.user.id;
       if (ownerId) await forgetTours(ownerId);
+      // Rental documents exist only on this phone and belong to no account: erasure takes them too
+      // (sign-out keeps them). It never rejects.
+      await wipePropertyDocs();
       // Signing out is the last thing, and only after the data is gone: the
       // reverse order would leave somebody signed out of an account that still
       // holds everything, with no way back in to try again.

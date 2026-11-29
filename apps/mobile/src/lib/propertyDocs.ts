@@ -27,6 +27,16 @@ const indexFile = () => new FileSystem.File(root(), 'index.json');
 const fileOf = (propertyId: string, d: LocalDoc) =>
   new FileSystem.File(root(), propertyId, docFileName(d));
 
+/** Delete every rental document and the index from this phone. Only for account deletion; never throws. */
+export async function wipePropertyDocs(): Promise<void> {
+  try {
+    const dir = root();
+    if (dir.exists) dir.delete();
+  } catch {
+    // Best effort: the account is already gone.
+  }
+}
+
 export async function readIndex(): Promise<DocIndex> {
   try {
     const f = indexFile();
