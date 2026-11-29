@@ -32,10 +32,13 @@ import { HttpError, type SupabaseClient } from './auth.ts';
 export async function assertAgentCap(
   caller: SupabaseClient,
   amountMinor: bigint | null,
+  currency: string,
 ): Promise<void> {
   if (amountMinor === null) return;
+  // Caps are per currency: 5,000,000 minor units is not the same sum in rupees and in dollars.
   const { error } = await caller.rpc('waves_assert_agent_cap', {
     p_amount_minor: amountMinor.toString(),
+    p_currency: currency,
   });
   if (!error) return;
   const code = /\b(AGENT_CAP_[A-Z]+)\b/.exec(error.message)?.[1];

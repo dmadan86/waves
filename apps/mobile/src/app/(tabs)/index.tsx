@@ -32,7 +32,7 @@ import { trialDaysLeft } from '@/lib/proTrial';
 import { useProTrial } from '@/lib/useProTrial';
 import { useAuth } from '@/lib/auth';
 import { useGuestGuard } from '@/lib/guestGuard';
-import { router } from '@/lib/navigation';
+import { router, switchTab } from '@/lib/navigation';
 import { useNavigation } from 'expo-router';
 import { usePromptSlot } from '@/lib/promptQueue';
 import { TourTarget, useTour } from '@/lib/tour';
@@ -316,6 +316,7 @@ function HomeScreen() {
   const canUpgrade = useReferralsLive() && !isGuest;
   const proTrial = useProTrial();
   const [switchOpen, setSwitchOpen] = useState(false);
+  const [switchAnchor, setSwitchAnchor] = useState<number | null>(null);
   const menuItems: OverflowMenuItem[] = useMemo(
     () => [
       // Opens the Switch space sheet; OverflowMenu closes first, then runs this.
@@ -325,7 +326,10 @@ function HomeScreen() {
             {
               icon: 'swap-horizontal-outline',
               label: t.spaces.pillLabel,
-              onPress: () => setSwitchOpen(true),
+              onPress: () => {
+                setSwitchAnchor(null);
+                setSwitchOpen(true);
+              },
               section: 'space',
             } as OverflowMenuItem,
           ]
@@ -568,6 +572,8 @@ function HomeScreen() {
   // during the snapshot frame waits for live data, then runs once.
   const pendingTap = useRef<(() => void) | null>(null);
   const whenLive = (fn: () => void) => () => {
+    // Only runs from a tap, never while rendering.
+    // eslint-disable-next-line react-hooks/refs
     if (showSkeleton) pendingTap.current = fn;
     else fn();
   };
@@ -672,7 +678,14 @@ function HomeScreen() {
               owingGroups={owingGroups}
               hideFigure
               label={catchUp ? undefined : t.homeDash.withPeople}
-              onLabelPress={COMPANIES_ENABLED && !catchUp ? () => setSwitchOpen(true) : undefined}
+              onLabelPress={
+                COMPANIES_ENABLED && !catchUp
+                  ? (y) => {
+                      setSwitchAnchor(y);
+                      setSwitchOpen(true);
+                    }
+                  : undefined
+              }
               sides={
                 <CollectPayTiles
                   data={tiles}
@@ -690,30 +703,31 @@ function HomeScreen() {
               catchUp={catchUp}
               loading={(showSkeleton && !showStale) || !balanceReady}
               blurTarget={sceneRef}
-              footer={
-                <HomeQuickActions
-                  // The quick sheet, not the capture screen: most spends know
-                  // where they belong and need an amount and a place. The long
-                  // press raises type / scan / speak, unchanged.
-                  onAddExpense={whenLive(() => setQuickExpenseOpen(true))}
-                  onAddExpenseLong={whenLive(() => setQuickAddOpen(true))}
-                  onSettleUp={() => router.push('/settle-up')}
-                  onReview={() => router.navigate('/captures')}
-                  onScan={() => router.push(`/capture?scan=${Date.now()}`)}
-                  onRemind={() => router.navigate('/groups')}
-                  // Remind only makes sense when somebody owes you; otherwise
-                  // the slot offers joining a group, which a new person can use.
-                  onJoin={canRemind ? undefined : () => router.push('/scan?mode=paste')}
-                  canSettle={canSettle}
-                  radius={theme.radius.xl}
-                />
-              }
             />
           </TourTarget>
         )}
       >
         {/* A background import's progress lands here, just above the groups —
               the person tapped Import, came home, and watches it fill. */}
+        <View style={{ paddingTop: theme.spacing.sm }}>
+          <HomeQuickActions
+            // The quick sheet, not the capture screen: most spends know
+            // where they belong and need an amount and a place. The long
+            // press raises type / scan / speak, unchanged.
+            onAddExpense={whenLive(() => setQuickExpenseOpen(true))}
+            onAddExpenseLong={whenLive(() => setQuickAddOpen(true))}
+            onSettleUp={() => router.push('/settle-up')}
+            onReview={() => router.navigate('/captures')}
+            onScan={() => router.push(`/capture?scan=${Date.now()}`)}
+            onRemind={() => switchTab('/(tabs)/friends')}
+            // Remind only makes sense when somebody owes you; otherwise
+            // the slot offers joining a group, which a new person can use.
+            onJoin={canRemind ? undefined : () => router.push('/scan?mode=paste')}
+            canSettle={canSettle}
+            radius={theme.radius.xl}
+            tile
+          />
+        </View>
         <ImportProgressBanner />
 
         {/* "Madan says you are Renny in Goa trip": somebody has named this
@@ -738,20 +752,6 @@ function HomeScreen() {
           </View>
         ) : (
           <View style={{ paddingTop: theme.spacing.sm, gap: theme.spacing.lg }}>
-            {/* A new person has nothing to act on yet: the three starter tiles
-                  below stand in for the whole feed. */}
-            {newUser ? null : (
-              <NeedsYouCard
-                ledger={todayLedger}
-                viewerId={viewerId}
-                hidden={amountsHidden}
-                onSnapshot={(rows, total) => {
-                  parts.current.needs = rows;
-                  parts.current.needsTotal = total;
-                  scheduleSave();
-                }}
-              />
-            )}
             <SpacesGrid
               groups={list}
               summary={summary}
@@ -762,6 +762,18 @@ function HomeScreen() {
               personalHidden={personalHidden}
               locale={locale}
               newUser={newUser}
+              middle={
+                <NeedsYouCard
+                  ledger={todayLedger}
+                  viewerId={viewerId}
+                  hidden={amountsHidden}
+                  onSnapshot={(rows, total) => {
+                    parts.current.needs = rows;
+                    parts.current.needsTotal = total;
+                    scheduleSave();
+                  }}
+                />
+              }
               unreadGroups={unreadSet}
               onNewSpace={openNewGroupMenu}
               onNewGroup={openNewGroup}
@@ -794,7 +806,12 @@ function HomeScreen() {
           route: '/settings/account',
         }}
       />
-      <SpaceSwitchSheet current="personal" open={switchOpen} onClose={() => setSwitchOpen(false)} />
+      <SpaceSwitchSheet
+        current="personal"
+        open={switchOpen}
+        anchorBottom={switchAnchor}
+        onClose={() => setSwitchOpen(false)}
+      />
       <NewGroupMenu
         open={newGroupOpen}
         anchor={newGroupAnchor}

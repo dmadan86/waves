@@ -22,13 +22,13 @@ it('hides the company FAB on every company screen while it is switched off, not 
 describe('tabBarRouteForSelection', () => {
   it('does not navigate when the selected tab is already active', () => {
     expect(tabBarRouteForSelection('index', 'index')).toBeNull();
-    expect(tabBarRouteForSelection('friends', 'friends')).toBeNull();
+    expect(tabBarRouteForSelection('groups', 'groups')).toBeNull();
     expect(tabBarRouteForSelection('captures', 'captures')).toBeNull();
   });
 
   it('maps inactive tab selections to their routes', () => {
-    expect(tabBarRouteForSelection('friends', 'index')).toBe('/');
-    expect(tabBarRouteForSelection('index', 'friends')).toBe('/friends');
+    expect(tabBarRouteForSelection('groups', 'index')).toBe('/');
+    expect(tabBarRouteForSelection('index', 'groups')).toBe('/groups');
     expect(tabBarRouteForSelection('index', 'captures')).toBe('/captures');
     expect(tabBarRouteForSelection('index', 'me')).toBe('/me');
   });
@@ -41,7 +41,7 @@ describe('resolveTabBar', () => {
 
   it('lights the current tab inside the tabs group', () => {
     expect(resolveTabBar(['(tabs)', 'index'])).toEqual({ hidden: false, activeKey: 'index' });
-    expect(resolveTabBar(['(tabs)', 'friends'])).toEqual({ hidden: false, activeKey: 'friends' });
+    expect(resolveTabBar(['(tabs)', 'friends'])).toEqual({ hidden: false, activeKey: 'index' });
     // `captures` (the "Review" tab) replaced `activity` in the bar — its file
     // moved into `(tabs)/captures.tsx`, so a person on it now shows the same
     // shape as any other tab: `(tabs)` as the root segment, the tab's own file
@@ -58,7 +58,7 @@ describe('resolveTabBar', () => {
   });
 
   it('shows the bar with nothing current deeper in the app', () => {
-    expect(resolveTabBar(['group', '[id]'])).toEqual({ hidden: false, activeKey: 'index' });
+    expect(resolveTabBar(['group', '[id]'])).toEqual({ hidden: false, activeKey: 'groups' });
     expect(resolveTabBar(['settings', 'notifications'])).toEqual({ hidden: false, activeKey: '' });
   });
 
@@ -68,12 +68,12 @@ describe('resolveTabBar', () => {
     // it pushes like any other screen. The bar stays, with nothing lit.
     const state = resolveTabBar(['profile']);
     expect(state.hidden).toBe(false);
-    expect(['index', 'friends', 'captures', 'me']).not.toContain(state.activeKey);
+    expect(['index', 'groups', 'captures', 'me']).not.toContain(state.activeKey);
   });
 
   it('lights Home on Activity and group subroutes', () => {
     expect(resolveTabBar(['activity']).activeKey).toBe('index');
-    expect(resolveTabBar(['group', '[id]', 'members']).activeKey).toBe('index');
+    expect(resolveTabBar(['group', '[id]', 'members']).activeKey).toBe('groups');
   });
 
   it('hides on the full-screen camera and the signed-out screens', () => {

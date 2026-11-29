@@ -39,6 +39,7 @@ export function HomeQuickActions({
   onJoin,
   canSettle = true,
   radius,
+  tile = false,
 }: {
   onAddExpense: () => void;
   onAddExpenseLong: () => void;
@@ -46,7 +47,7 @@ export function HomeQuickActions({
   /** Company users: opens Review, which has no tab of its own for them. */
   onReview: () => void;
   onScan: () => void;
-  /** Opens Friends, where each balance carries its own nudge. */
+  /** Opens Friends (the Friends screen), where each balance carries its own nudge. */
   onRemind: () => void;
   /** All groups: Join group takes Remind's place (join by code or QR). */
   onJoin?: () => void;
@@ -54,6 +55,8 @@ export function HomeQuickActions({
   canSettle?: boolean;
   /** The card's corner radius, which the strip's bottom corners follow. */
   radius: number;
+  /** Home's own look: separate rounded tiles below the hero, not a strip inside it. */
+  tile?: boolean;
 }) {
   const theme = useTheme();
   const { t, locale } = useStrings();
@@ -89,9 +92,9 @@ export function HomeQuickActions({
             onPress: onJoin,
           }
         : {
-            key: 'groups',
-            label: t.groupsTitle,
-            glyph: (color) => <Ionicons name="people-circle-outline" size={28} color={color} />,
+            key: 'friends',
+            label: t.friends,
+            glyph: (color) => <Ionicons name="people-outline" size={28} color={color} />,
             onPress: onRemind,
           },
       isReview
@@ -142,10 +145,11 @@ export function HomeQuickActions({
       <QuickActionsRow
         actions={actions}
         radius={radius}
-        discColor="transparent"
+        tile={tile}
+        discColor={tile ? theme.color.surface : 'transparent'}
         iconColor={theme.color.brand}
         discSize={32}
-        rowPadding={theme.spacing.sm}
+        rowPadding={tile ? 0 : theme.spacing.sm}
       />
       {adOffer.sheet}
     </>

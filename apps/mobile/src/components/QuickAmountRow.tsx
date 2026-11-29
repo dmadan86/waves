@@ -44,8 +44,6 @@ export function QuickAmountRow({
   onPickCurrency: () => void;
 }) {
   const theme = useTheme();
-  const soft = theme.color.brandSoft;
-  const accent = theme.color.brand;
   const { t, locale } = useStrings();
   const flag = flagFor(currency);
 
@@ -56,7 +54,7 @@ export function QuickAmountRow({
         gap: theme.spacing.sm,
         padding: theme.spacing.sm,
         borderRadius: 12,
-        backgroundColor: soft,
+        backgroundColor: theme.color.bg,
       }}
     >
       <Row style={{ alignItems: 'center', justifyContent: 'space-between', gap: theme.spacing.sm }}>
@@ -117,6 +115,8 @@ export function QuickAmountRow({
               justifyContent: 'center',
               paddingHorizontal: 4,
               borderRadius: theme.radius.sm,
+              borderWidth: 1,
+              borderColor: theme.color.border,
               backgroundColor: theme.color.surface,
               opacity: pressed ? 0.6 : 1,
             })}
@@ -128,7 +128,7 @@ export function QuickAmountRow({
                 a smaller, wrong figure; the accessibility label above still
                 carries the full amount regardless of what fits visually. */}
             <Text
-              style={{ fontSize: 13, fontWeight: '600', color: accent }}
+              style={{ fontSize: 13, fontWeight: '600', color: theme.color.text }}
               numberOfLines={1}
               adjustsFontSizeToFit
               minimumFontScale={0.7}

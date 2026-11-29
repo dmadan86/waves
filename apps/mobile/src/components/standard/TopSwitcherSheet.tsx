@@ -21,7 +21,7 @@ import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
 import { MODAL_ORIENTATIONS, Text, iconSize, useTheme } from '@waves/ui';
 
-import type { SwitcherRow } from '@/lib/topSwitcher';
+import { sheetLayout, type SwitcherRow } from '@/lib/topSwitcher';
 import { useStrings } from '@/i18n';
 
 export function TopSwitcherRow({
@@ -139,8 +139,11 @@ export function TopSwitcherSheet({
   visible,
   onClose,
   closeLabel,
+  anchorBottom,
   children,
 }: {
+  /** Window Y of the trigger's bottom edge; the sheet opens under it. Without it, from the screen top. */
+  anchorBottom?: number | null;
   visible: boolean;
   onClose: () => void;
   closeLabel: string;
@@ -178,8 +181,13 @@ export function TopSwitcherSheet({
   )[0];
 
   if (!mounted) return null;
+  const { anchored, top, paddingTop, maxHeight } = sheetLayout(
+    anchorBottom,
+    insets.top,
+    screenHeight,
+  );
   const translateY = Animated.add(
-    progress.interpolate({ inputRange: [0, 1], outputRange: [-screenHeight, 0] }),
+    progress.interpolate({ inputRange: [0, 1], outputRange: [-(maxHeight + insets.top + 80), 0] }),
     drag,
   );
 
@@ -193,47 +201,64 @@ export function TopSwitcherSheet({
       onRequestClose={onClose}
     >
       <View style={{ flex: 1 }}>
-        <Animated.View
-          style={[
-            StyleSheet.absoluteFill,
-            { backgroundColor: 'rgba(0,0,0,0.4)', opacity: progress },
-          ]}
-        >
+        {anchored ? (
+          // Over the trigger: tapping it (or the header) closes, and it stays undimmed.
           <Pressable
-            accessibilityRole="button"
-            accessibilityLabel={closeLabel}
-            onPress={onClose}
-            style={StyleSheet.absoluteFill}
-          />
-        </Animated.View>
-        <Animated.View
-          style={{
-            transform: [{ translateY }],
-            maxHeight: '80%',
-            paddingTop: insets.top + 8,
-            paddingHorizontal: 16,
-            borderBottomLeftRadius: 28,
-            borderBottomRightRadius: 28,
-            backgroundColor: theme.color.surface,
-          }}
-        >
-          <ScrollView contentContainerStyle={{ gap: 12, paddingBottom: 4 }}>{children}</ScrollView>
-          <View
-            {...responder.panHandlers}
             accessibilityElementsHidden
-            importantForAccessibility="no-hide-descendants"
-            style={{ alignItems: 'center', paddingVertical: 14 }}
+            importantForAccessibility="no"
+            onPress={onClose}
+            style={{ position: 'absolute', top: 0, start: 0, end: 0, height: top }}
+          />
+        ) : null}
+        {/* Clips the slide so the sheet emerges from the anchor, not over the header. */}
+        <View
+          pointerEvents="box-none"
+          style={{ position: 'absolute', top, start: 0, end: 0, bottom: 0, overflow: 'hidden' }}
+        >
+          <Animated.View
+            style={[
+              StyleSheet.absoluteFill,
+              { backgroundColor: 'rgba(0,0,0,0.4)', opacity: progress },
+            ]}
           >
-            <View
-              style={{
-                width: 48,
-                height: 5,
-                borderRadius: 3,
-                backgroundColor: theme.color.border,
-              }}
+            <Pressable
+              accessibilityRole="button"
+              accessibilityLabel={closeLabel}
+              onPress={onClose}
+              style={StyleSheet.absoluteFill}
             />
-          </View>
-        </Animated.View>
+          </Animated.View>
+          <Animated.View
+            style={{
+              transform: [{ translateY }],
+              maxHeight,
+              paddingTop,
+              paddingHorizontal: 16,
+              borderBottomLeftRadius: 28,
+              borderBottomRightRadius: 28,
+              backgroundColor: theme.color.surface,
+            }}
+          >
+            <ScrollView contentContainerStyle={{ gap: 12, paddingBottom: 4 }}>
+              {children}
+            </ScrollView>
+            <View
+              {...responder.panHandlers}
+              accessibilityElementsHidden
+              importantForAccessibility="no-hide-descendants"
+              style={{ alignItems: 'center', paddingVertical: 14 }}
+            >
+              <View
+                style={{
+                  width: 48,
+                  height: 5,
+                  borderRadius: 3,
+                  backgroundColor: theme.color.border,
+                }}
+              />
+            </View>
+          </Animated.View>
+        </View>
       </View>
     </Modal>
   );

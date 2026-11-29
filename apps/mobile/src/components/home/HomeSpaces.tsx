@@ -13,8 +13,9 @@ import { hasHouseholdHome, monthOutlook, type PersonalBudget } from '@waves/core
 import { iconSize, Text, useTheme } from '@waves/ui';
 
 import { GroupRow as SpaceRow } from '@/components/home/GroupRow';
+import { HomeSpendingCard } from '@/components/home/HomeSpendingCard';
 import { CardTitle } from '@/components/personal/PersonalHomeParts';
-import { StandardCard } from '@/components/standard';
+import { SectionHeader, StandardCard } from '@/components/standard';
 import { BALANCE_MASK } from '@/components/home/ScenicBalanceCard';
 import type { PoolFigure } from '@/data/homeSpaces';
 import { useCaptures, type useHomeSummary } from '@/data/hooks';
@@ -45,6 +46,7 @@ export function SpacesGrid({
   onNewSpace,
   onNewGroup,
   onSnapshot,
+  middle,
 }: {
   groups: readonly GroupRow[];
   summary: ReturnType<typeof useHomeSummary>;
@@ -69,6 +71,8 @@ export function SpacesGrid({
   onNewGroup: (type?: string) => void;
   /** Reports the rows as drawn (unmasked), for Home's stored snapshot. */
   onSnapshot?: (personal: SnapRow, groups: SnapRow[]) => void;
+  /** Drawn between the money tiles and the groups (Needs your attention). */
+  middle?: React.ReactNode;
 }) {
   const theme = useTheme();
   const { t } = useStrings();
@@ -218,35 +222,53 @@ export function SpacesGrid({
   return (
     <View style={{ gap: theme.spacing.lg }}>
       {newUser ? null : (
-        <View style={{ flexDirection: 'row', gap: theme.spacing.sm }}>
-          <MoneyTile
-            icon="wallet-outline"
-            tint="brand"
-            title={h.myMoney}
-            amount={personalNumber}
-            label={personalLabel}
-            tone="ink"
-            onPress={() => switchTab('/(tabs)/me')}
+        <>
+          <HomeSpendingCard
+            txns={ledger.txns}
+            budgets={ledger.budgets}
+            month={month}
+            currency={ledger.currency}
+            spent={spent}
+            hidden={hidden || personalHidden}
+            locale={locale}
           />
-          {familyBalance && familyHref ? (
-            <MoneyTile
-              icon="people-outline"
-              tint="positive"
-              title={h.family}
-              amount={hidden ? BALANCE_MASK : familyAmount}
-              label={familyLabel}
-              tone={
-                familyBalance.kind === 'owe'
-                  ? 'negative'
-                  : familyBalance.kind === 'owed'
-                    ? 'brand'
-                    : 'ink'
-              }
-              onPress={() => router.push(familyHref as never)}
+          <View style={{ gap: theme.spacing.sm }}>
+            <SectionHeader
+              title={h.myMoney}
+              action={{ label: t.people.viewDetails, onPress: () => switchTab('/(tabs)/me') }}
             />
-          ) : null}
-        </View>
+            <View style={{ flexDirection: 'row', gap: theme.spacing.sm }}>
+              <MoneyTile
+                icon="wallet-outline"
+                tint="brand"
+                title={h.myMoney}
+                amount={personalNumber}
+                label={personalLabel}
+                tone="ink"
+                onPress={() => switchTab('/(tabs)/me')}
+              />
+              {familyBalance && familyHref ? (
+                <MoneyTile
+                  icon="people-outline"
+                  tint="positive"
+                  title={h.family}
+                  amount={hidden ? BALANCE_MASK : familyAmount}
+                  label={familyLabel}
+                  tone={
+                    familyBalance.kind === 'owe'
+                      ? 'negative'
+                      : familyBalance.kind === 'owed'
+                        ? 'brand'
+                        : 'ink'
+                  }
+                  onPress={() => router.push(familyHref as never)}
+                />
+              ) : null}
+            </View>
+          </View>
+        </>
       )}
+      {newUser ? null : middle}
       {newUser ? (
         <View style={{ gap: theme.spacing.sm }}>
           <CardTitle title={h.spaces} action={h.seeAll} onAction={() => router.navigate('/groups')}>

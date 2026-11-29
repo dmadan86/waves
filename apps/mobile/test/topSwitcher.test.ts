@@ -3,7 +3,7 @@ import { join } from 'node:path';
 
 import { describe, expect, it } from 'vitest';
 
-import { countBadge, switcherRows } from '../src/lib/topSwitcher';
+import { countBadge, sheetLayout, switcherRows } from '../src/lib/topSwitcher';
 
 const read = (f: string): string => readFileSync(join(__dirname, '../src', f), 'utf8');
 
@@ -33,5 +33,25 @@ describe('shared top switcher', () => {
     expect(read('app/(tabs)/index.tsx')).toContain('SpaceSwitchSheet');
     expect(read('components/company/dashboard/parts.tsx')).toContain('SpacePill');
     expect(read('components/home/ScenicBalanceCard.tsx')).toContain('onLabelPress');
+  });
+});
+
+describe('sheetLayout', () => {
+  it('anchors under the trigger', () => {
+    expect(sheetLayout(120, 40, 800)).toMatchObject({
+      anchored: true,
+      top: 120,
+      paddingTop: 8,
+      maxHeight: 544,
+    });
+  });
+  it('falls back to the screen top without an anchor', () => {
+    expect(sheetLayout(null, 40, 800)).toMatchObject({
+      anchored: false,
+      top: 0,
+      paddingTop: 48,
+      maxHeight: 640,
+    });
+    expect(sheetLayout(0, 40, 800).anchored).toBe(false);
   });
 });

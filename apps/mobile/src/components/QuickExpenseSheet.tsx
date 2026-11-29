@@ -422,14 +422,14 @@ export function QuickExpenseSheet({ visible, onClose }: { visible: boolean; onCl
                   minHeight: 34,
                   paddingHorizontal: 14,
                   borderRadius: theme.radius.sm,
-                  backgroundColor: soft,
+                  backgroundColor: theme.color.bg,
                   opacity: pressed ? 0.6 : 1,
                 })}
               >
-                <Text style={{ fontSize: 13, fontWeight: '700', color: accent }}>
+                <Text style={{ fontSize: 13, fontWeight: '700', color: theme.color.text }}>
                   {t.quickExpense.advanced}
                 </Text>
-                <Ionicons name="chevron-forward" size={14} color={accent} />
+                <Ionicons name="chevron-forward" size={14} color={theme.color.textMuted} />
               </Pressable>
             </Row>
             {/* Under the title and the pill both, so it has the sheet's width. */}
@@ -592,7 +592,7 @@ export function QuickExpenseSheet({ visible, onClose }: { visible: boolean; onCl
                 minHeight: 40,
                 paddingHorizontal: 12,
                 borderRadius: 12,
-                backgroundColor: soft,
+                backgroundColor: theme.color.bg,
               }}
             >
               <Ionicons name="reorder-three-outline" size={18} color={theme.color.textMuted} />
@@ -1116,7 +1116,9 @@ function SummaryBar({ children }: { children: string }) {
         minHeight: 36,
         paddingHorizontal: 12,
         borderRadius: 12,
-        backgroundColor: theme.color.brandSoft,
+        borderWidth: 1,
+        borderColor: theme.color.border,
+        backgroundColor: theme.color.surface,
       }}
     >
       <Ionicons name="people-outline" size={18} color={theme.color.textMuted} />

@@ -527,6 +527,9 @@ export interface WebStrings {
     intro: string;
     connectedOn: string;
     disconnect: string;
+    viewOnly: string;
+    makeViewOnly: string;
+    allowChanges: string;
     confirmTitle: string;
     confirmBody: string;
     disconnected: string;
@@ -1793,6 +1796,9 @@ const en: WebStrings = {
       'AI assistants you have allowed to use your Waves. Disconnect one and it loses access straight away.',
     connectedOn: 'Connected {when}',
     disconnect: 'Disconnect',
+    viewOnly: 'View only',
+    makeViewOnly: 'Make view only',
+    allowChanges: 'Allow changes',
     confirmTitle: 'Disconnect {name}?',
     confirmBody: 'It loses access to your Waves straight away. You can connect it again later.',
     disconnected: '{name} disconnected.',
@@ -2924,6 +2930,9 @@ const ta: WebStrings = {
       'உங்கள் Waves-ஐப் பயன்படுத்த நீங்கள் அனுமதித்த AI உதவியாளர்கள். ஒன்றைத் துண்டித்தால் அதன் அணுகல் உடனே நின்றுவிடும்.',
     connectedOn: 'இணைத்த நாள்: {when}',
     disconnect: 'துண்டி',
+    viewOnly: 'பார்க்க மட்டும்',
+    makeViewOnly: 'பார்க்க மட்டும் ஆக்கு',
+    allowChanges: 'மாற்றங்களை அனுமதி',
     confirmTitle: '{name}-ஐத் துண்டிக்கவா?',
     confirmBody: 'இது உங்கள் Waves-ஐ அணுகுவது உடனே நின்றுவிடும். பிறகு மீண்டும் இணைக்கலாம்.',
     disconnected: '{name} துண்டிக்கப்பட்டது.',
@@ -4045,6 +4054,9 @@ const hi: WebStrings = {
       'वे AI असिस्टेंट जिन्हें आपने अपना Waves इस्तेमाल करने की अनुमति दी है। किसी को डिस्कनेक्ट करते ही उसकी पहुँच तुरंत बंद हो जाती है।',
     connectedOn: 'जोड़ा गया: {when}',
     disconnect: 'डिस्कनेक्ट करें',
+    viewOnly: 'सिर्फ़ देखने के लिए',
+    makeViewOnly: 'सिर्फ़ देखने दें',
+    allowChanges: 'बदलाव की अनुमति दें',
     confirmTitle: '{name} को डिस्कनेक्ट करें?',
     confirmBody: 'इसकी पहुँच आपके Waves तक तुरंत बंद हो जाएगी। आप इसे बाद में फिर से जोड़ सकते हैं।',
     disconnected: '{name} डिस्कनेक्ट हो गया।',
@@ -5183,6 +5195,9 @@ const ar: WebStrings = {
     intro: 'مساعدو الذكاء الاصطناعي الذين سمحت لهم باستخدام Waves. عند فصل أحدهم يفقد وصوله فورًا.',
     connectedOn: 'تاريخ الاتصال: {when}',
     disconnect: 'فصل',
+    viewOnly: 'للعرض فقط',
+    makeViewOnly: 'جعله للعرض فقط',
+    allowChanges: 'السماح بالتعديل',
     confirmTitle: 'فصل {name}؟',
     confirmBody: 'سيفقد وصوله إلى Waves فورًا. يمكنك ربطه مرة أخرى لاحقًا.',
     disconnected: 'تم فصل {name}.',
