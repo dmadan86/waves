@@ -66,7 +66,7 @@ describe('Family Home shares the Today pieces', () => {
     expect(hh).not.toContain('<TabHeader');
     expect(read('src/components/home/ComingUpHome.tsx')).toContain('<ComingUpList');
     expect(read('src/components/home/ComingUpHome.tsx')).not.toContain('c.dueTitle');
-    expect(read('src/components/personal/PersonalToday.tsx')).toContain('<TodayWeek');
+    expect(read('src/components/personal/PersonalToday.tsx')).toContain('<PeriodSwitch');
     expect(read('src/components/personal/PersonalToday.tsx')).toContain('<ComingUpList');
   });
 });

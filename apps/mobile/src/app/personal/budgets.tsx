@@ -138,7 +138,6 @@ function BudgetsScreenBody() {
     <Screen edges={[]}>
       <PlanningHeader
         title={t.personal.budgets}
-        subtitle={t.personal.budgetsPlanSub}
         addLabel={t.personal.addBudget}
         onAdd={() => setCreating(true)}
       />

@@ -8,15 +8,18 @@ const today = read('../src/components/personal/PersonalToday.tsx');
 const i18n = read('../src/i18n/index.ts');
 
 describe('Personal Today screen', () => {
-  it('is the calm header plus the Today body, with a + and a bell', () => {
-    expect(me).toMatch(/<CalmHeader/);
-    expect(me).toMatch(/title=\{t\.personal\.today\}/);
+  it('is the Personal tab header (space pill, bell, mic, ⋮) plus the Today body', () => {
+    const header = read('../src/components/personal/PersonalTabHeader.tsx');
+    expect(me).toMatch(/<PersonalTabHeader/);
+    expect(me).not.toMatch(/<CalmHeader/);
     expect(me).toMatch(/<PersonalToday /);
-    expect(me).toMatch(/icon="add"/);
-    expect(me).toMatch(/icon="notifications-outline"/);
+    expect(header).toMatch(/<SpacePill/);
+    expect(header).toMatch(/icon="notifications-outline"/);
+    expect(header).toMatch(/icon="mic-outline"/);
+    expect(header).toMatch(/icon="ellipsis-vertical"/);
   });
-  it('lays out strip, summary, done, one Needs-you card, nudge, later', () => {
-    const order = ['<TodayWeek', '<DoneLine', '<NeedsYouCard', '<NudgeRow', '<ComingUpList'];
+  it('lays out the period switch, summary, done, one Needs-you card, nudge, then the list', () => {
+    const order = ['<PeriodSwitch', '<DoneLine', '<NeedsYouCard', '<NudgeRow'];
     const at = order.map((k) => today.indexOf(k));
     expect(at.every((i) => i > 0)).toBe(true);
     expect([...at].sort((a, b) => a - b)).toEqual(at);

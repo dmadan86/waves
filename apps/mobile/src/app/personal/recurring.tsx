@@ -86,7 +86,6 @@ function RecurringScreenBody() {
     <Screen edges={[]}>
       <PlanningHeader
         title={t.personal.recurring}
-        subtitle={t.personal.recurringSub}
         addLabel={t.personal.addRecurringItem.replace(/^\+\s*/, '')}
         onAdd={addRule}
       />

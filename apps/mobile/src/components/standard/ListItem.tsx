@@ -77,6 +77,7 @@ export function ListPill({
 export function ListItem({
   leading,
   title,
+  titleColor,
   titleAccessory,
   subtitle,
   amount,
@@ -96,6 +97,8 @@ export function ListItem({
 }: {
   leading?: ReactNode;
   title: string;
+  /** An exact colour for the title (a paused row, muted). */
+  titleColor?: string;
   /** Sits beside the title (a small tag). */
   titleAccessory?: ReactNode;
   /** A string, or a node for a richer line (a type tag then text). */
@@ -167,7 +170,11 @@ export function ListItem({
           <Text
             variant="body"
             numberOfLines={1}
-            style={{ flexShrink: 1, fontWeight: strong ? '800' : '600' }}
+            style={{
+              flexShrink: 1,
+              fontWeight: strong ? '800' : '600',
+              ...(titleColor ? { color: titleColor } : null),
+            }}
           >
             {title}
           </Text>

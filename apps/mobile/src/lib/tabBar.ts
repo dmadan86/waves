@@ -120,6 +120,8 @@ export function isPersonalMode(segments: readonly string[], space?: string): boo
   const [root, screen] = segments;
   // Shared settings pages stay in Personal only when opened from Me (`?space=personal`).
   if ((root === 'settings' || root === 'profile') && space === 'personal') return true;
+  // All actions opened from Personal stays in Personal (the Money tab's row passes the space).
+  if (root === 'actions' && space === 'personal') return true;
   // Statement import is a personal-ledger feature opened from Overview.
   if (root === 'captures' && screen === 'statement') return true;
   return (

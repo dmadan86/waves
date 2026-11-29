@@ -11,7 +11,8 @@ import { investedSoFar, loanOutstanding, type CurrencyCode } from '@waves/core';
 import { iconSize, Screen, Text, useTheme } from '@waves/ui';
 
 import { PersonalGuard } from '@/components/PersonalGuard';
-import { ListCard, ListItem, PlainHeader, RowTile } from '@/components/standard';
+import { PersonalTabHeader } from '@/components/personal/PersonalTabHeader';
+import { ListCard, ListItem, RowTile } from '@/components/standard';
 import { useWealthMoney } from '@/components/wealth/parts';
 import { todayIso, usePersonalLedger } from '@/data/personal';
 import { usePersonalWealth } from '@/data/personalWealth';
@@ -175,9 +176,32 @@ function AccountsBody() {
     h,
   ]);
 
+  const tools: { icon: keyof typeof Ionicons.glyphMap; title: string; onPress: () => void }[] = [
+    {
+      icon: 'calendar-outline',
+      title: t.comingUp.seeCalendar,
+      onPress: () => router.push('/personal/calendar'),
+    },
+    {
+      icon: 'receipt-outline',
+      title: t.comingUp.bigTitle,
+      onPress: () => router.push('/personal/bigbills'),
+    },
+    {
+      icon: 'sparkles-outline',
+      title: t.spendingAsk.title,
+      onPress: () => router.push('/personal/ask'),
+    },
+    {
+      icon: 'grid-outline',
+      title: t.allActions.open,
+      onPress: () => router.push('/actions?space=personal'),
+    },
+  ];
+
   return (
     <Screen edges={[]}>
-      <PlainHeader hideBack title={h.navAccounts} subtitle={h.accountsSub} />
+      <PersonalTabHeader title={h.navAccounts} />
       <ScrollView
         contentContainerStyle={{
           paddingHorizontal: theme.spacing.lg,
@@ -223,6 +247,24 @@ function AccountsBody() {
             note={lines.rentals.note}
             onPress={() => router.push('/rentals')}
           />
+        </ListCard>
+        {/* The tools that used to live in Home's ⋮ menu: one row each, so nothing is orphaned. */}
+        <ListCard>
+          {tools.map((tool, i) => (
+            <ListItem
+              key={tool.title}
+              divider={i > 0}
+              onPress={tool.onPress}
+              accessibilityLabel={tool.title}
+              leading={
+                <RowTile tint={theme.color.brandSoft}>
+                  <Ionicons name={tool.icon} size={iconSize.lg} color={theme.color.brand} />
+                </RowTile>
+              }
+              title={tool.title}
+              chevron
+            />
+          ))}
         </ListCard>
       </ScrollView>
     </Screen>

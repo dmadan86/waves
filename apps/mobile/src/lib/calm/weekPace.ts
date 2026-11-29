@@ -22,6 +22,28 @@ export function dailyPace(monthlyLimit: bigint | null, month: string): bigint | 
   return monthlyLimit && monthlyLimit > 0n ? monthlyLimit / BigInt(daysInMonth(month)) : null;
 }
 
+/** The everyday-spend entries dated in [from, to] (the same entries Home's Spent total counts). */
+export function spendEntries(
+  txns: readonly PersonalTxn[],
+  currency: CurrencyCode,
+  from: string,
+  to: string,
+): PersonalTxn[] {
+  const out: PersonalTxn[] = [];
+  // Every month the range touches, so a year (or a week across a month end) is covered.
+  for (let m = from.slice(0, 7); m <= to.slice(0, 7); m = nextMonth(m)) {
+    for (const e of monthlySpendEntries(txns, m, currency)) {
+      if (e.date >= from && e.date <= to) out.push(e);
+    }
+  }
+  return out;
+}
+
+const nextMonth = (m: string): string => {
+  const total = Number(m.slice(0, 4)) * 12 + Number(m.slice(5, 7));
+  return `${Math.floor(total / 12)}-${String((total % 12) + 1).padStart(2, '0')}`;
+};
+
 /** What was spent on each date in [from, to] (everyday spending, the same figure Home uses). */
 export function spendByDate(
   txns: readonly PersonalTxn[],
@@ -30,12 +52,8 @@ export function spendByDate(
   to: string,
 ): Record<string, bigint> {
   const out: Record<string, bigint> = {};
-  const months = new Set([from.slice(0, 7), to.slice(0, 7)]);
-  for (const m of months) {
-    for (const e of monthlySpendEntries(txns, m, currency)) {
-      if (e.date >= from && e.date <= to) out[e.date] = (out[e.date] ?? 0n) + e.amount;
-    }
-  }
+  for (const e of spendEntries(txns, currency, from, to))
+    out[e.date] = (out[e.date] ?? 0n) + e.amount;
   return out;
 }
 

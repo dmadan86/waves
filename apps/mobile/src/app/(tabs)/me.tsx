@@ -22,17 +22,15 @@
  * it was last open (idempotent — see `postDueRecurring`).
  */
 
-import { useCallback, useEffect, useRef, useState, type ReactNode } from 'react';
+import { useCallback, useEffect, useRef, useState } from 'react';
 
 import Ionicons from '@expo/vector-icons/Ionicons';
-import { Pressable, ScrollView, StyleSheet, View } from 'react-native';
-import { useSafeAreaInsets } from 'react-native-safe-area-context';
+import { ScrollView, View } from 'react-native';
 
 import {} from '@waves/core';
 import {
   Button,
   EmptyState,
-  Gradient,
   iconSize,
   Row,
   Screen,
@@ -41,21 +39,18 @@ import {
   useTheme,
 } from '@waves/ui';
 
-import { CalmHeader, CalmIconButton } from '@/components/calm/CalmHeader';
 import { PersonalToday } from '@/components/personal/PersonalToday';
 import { ResumeVehicleMoves } from '@/components/wealth/ResumeVehicleMoves';
 import { useVehicleReminders } from '@/lib/vehicleReminders';
 import { useWealthReminders } from '@/lib/wealthReminders';
-import { OverflowMenu, type OverflowMenuItem } from '@/components/OverflowMenu';
 import { PersonalIntro } from '@/components/PersonalIntro';
-import { PrivacyPill, usePersonalUpcoming } from '@/components/personal/PersonalHomeParts';
-import { hasDue } from '@/lib/personalUpcoming';
+import { PrivacyPill } from '@/components/personal/PersonalHomeParts';
+import { PersonalTabHeader } from '@/components/personal/PersonalTabHeader';
 import {
   onPersonalIntroDismissed,
   personalIntroSeen,
   rememberPersonalIntroSeen,
 } from '@/lib/onboardingSeen';
-import { useSpaceSwitchItems } from '@/lib/useSpaceSwitchItems';
 import { SignInWall } from '@/components/SignInWall';
 import {
   postDueRecurring,
@@ -67,16 +62,11 @@ import { usePersonalWealth } from '@/data/personalWealth';
 import { personalHomeIdentity } from '@/data/personalHomeIdentity';
 import { useProfileForDisplay } from '@/lib/profileCache';
 import { useDefaultCurrency } from '@/lib/currency';
-import { dateTimeFormat } from '@/lib/dateTimeFormat';
 import { useAuth, useViewerId } from '@/lib/auth';
 import { shouldAutoOfferSetup } from '@/lib/personalSetup';
 import { router } from '@/lib/navigation';
-import { openPlanning } from '@/lib/openPlanning';
 import { useSync } from '@/sync';
 import { useStrings } from '@/i18n';
-
-// The first run's saturated wash, deep enough to hold white ink on every corner.
-const SAVED_WASH = ['#1E5A8C', '#0C2E4A'] as const;
 
 // One faint watermark glyph, bled off the hero's corner.
 const HERO_GLYPH = 'wallet-outline' as const;
@@ -97,7 +87,7 @@ export default function MeScreen() {
 function MeLedger() {
   const theme = useTheme();
   const clearance = useTabBarClearance();
-  const { t, locale } = useStrings();
+  const { t } = useStrings();
   const deviceCurrency = useDefaultCurrency();
   const { hydrated } = useSync();
   // Name and currency survive an offline cold start (display only).
@@ -117,8 +107,6 @@ function MeLedger() {
 
   // Read the clock once, off render (the React Compiler forbids it inline).
   const [today] = useState(() => todayIso());
-
-  const [gearOpen, setGearOpen] = useState(false);
 
   // Post due auto-recurring entries once the mirror has hydrated from disk and
   // there are recurring rules to act on. Gating on `hydrated` (not the raw mount)
@@ -146,50 +134,8 @@ function MeLedger() {
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [ready]);
 
-  const h = t.personalHome;
-  const upcomingRows = usePersonalUpcoming(
-    { txns: ledger.txns, recurrings: ledger.recurrings, currency: dc, today },
-    3,
-  );
-  const switchItems = useSpaceSwitchItems('personal', {
-    shared: h.sharedSpace,
-    personal: h.space,
-    onlyYou: h.onlyYou,
-    sharedSubtitle: h.sharedSubtitle,
-    couple: h.groupCouple,
-    family: h.groupFamily,
-  });
   useWealthReminders();
   useVehicleReminders();
-
-  // One set of quick actions on this screen; the less-used ones live here.
-  const moreItems: OverflowMenuItem[] = [
-    {
-      icon: 'pie-chart-outline',
-      label: t.personal.nav.spending,
-      route: '/personal/spending',
-      section: 'views',
-    },
-    {
-      icon: 'sparkles-outline',
-      label: t.spendingAsk.title,
-      route: '/personal/ask',
-      section: 'views',
-    },
-    { icon: 'notifications-outline', label: h.reminder, route: '/dates/edit', section: 'add' },
-    {
-      icon: 'mic-outline',
-      label: h.moreVoice,
-      route: { pathname: '/voice', params: { scope: 'personal' } },
-      section: 'add',
-    },
-    {
-      icon: 'document-text-outline',
-      label: t.statementImport.title,
-      route: '/captures/statement',
-      section: 'data',
-    },
-  ];
 
   // The tab's own intro, once per account, once they are in.
   // Keyed on the session's user rather than the profile, which can arrive late
@@ -238,32 +184,7 @@ function MeLedger() {
   return (
     <Screen edges={[]}>
       <ResumeVehicleMoves />
-      <CalmHeader
-        dateLine={dateTimeFormat(locale, {
-          weekday: 'long',
-          day: 'numeric',
-          month: 'long',
-          timeZone: 'UTC',
-        }).format(new Date(`${today}T00:00:00Z`))}
-        title={t.personal.today}
-      >
-        <CalmIconButton
-          icon="add"
-          label={t.personal.addExpense}
-          onPress={() => router.push({ pathname: '/personal/entry', params: { kind: 'expense' } })}
-        />
-        <CalmIconButton
-          icon="notifications-outline"
-          label={h.reminders}
-          dot={hasDue(upcomingRows)}
-          onPress={() => router.push('/personal/upcoming')}
-        />
-        <CalmIconButton
-          icon="ellipsis-vertical"
-          label={h.settings}
-          onPress={() => setGearOpen(true)}
-        />
-      </CalmHeader>
+      <PersonalTabHeader />
       <ScrollView
         style={{ flex: 1 }}
         contentContainerStyle={{ paddingBottom: clearance + 96, gap: theme.spacing.md }}
@@ -274,138 +195,12 @@ function MeLedger() {
           <PrivacyFooterPill />
         </View>
       </ScrollView>
-      <OverflowMenu
-        visible={gearOpen}
-        onClose={() => setGearOpen(false)}
-        items={[
-          { icon: 'grid-outline', label: t.allActions.open, route: '/actions', section: 'all' },
-          ...switchItems,
-          {
-            icon: 'calendar-outline',
-            label: t.comingUp.seeCalendar,
-            route: '/personal/calendar',
-            section: 'views',
-          },
-          {
-            icon: 'cash-outline',
-            label: t.comingUp.bigTitle,
-            route: '/personal/bigbills',
-            section: 'views',
-          },
-          {
-            icon: 'home-outline',
-            label: t.calm.menuRentals,
-            route: '/rentals',
-            section: 'views',
-          },
-          {
-            icon: 'car-outline',
-            label: t.vehicles.vehicles,
-            route: '/vehicles',
-            section: 'views',
-          },
-          {
-            icon: 'speedometer-outline',
-            label: t.comingUp.tileBudgets,
-            onPress: () => openPlanning('budgets'),
-            section: 'views',
-          },
-          {
-            icon: 'receipt-outline',
-            label: t.calm.menuTransactions,
-            route: '/personal/transactions',
-            section: 'views',
-          },
-          ...moreItems,
-          { icon: 'sparkles-outline', label: t.personalSetup.title, route: '/personal/setup' },
-          {
-            icon: 'image-outline',
-            label: t.heroScene.title,
-            route: '/settings/scene?space=personal',
-          },
-          {
-            icon: 'pricetags-outline',
-            label: t.personal.dash.toolCategories,
-            route: '/settings/categories?space=personal',
-          },
-          {
-            icon: 'lock-closed-outline',
-            label: t.personal.dash.settings,
-            route: '/settings/lock?space=personal',
-          },
-          // The settings the Me tab used to open; the bar stays Personal.
-          {
-            icon: 'settings-outline',
-            label: t.account.faceSettings,
-            route: '/profile?space=personal',
-          },
-        ]}
-      />
       <PersonalIntro visible={introOpen} onDone={closeIntro} />
     </Screen>
   );
 }
 
 // ──────────────────────────────────────────────────────────────── body ──
-
-/**
- * The edge-to-edge ground every version of the hero stands on: the saturated
- * wash under the status bar, its rounded foot, and the one wallet watermark
- * bled off the corner. Shared so the first run looks like the same section as
- * the month panel it becomes.
- */
-function HeroShell({ wash, children }: { wash: readonly string[]; children: ReactNode }) {
-  const theme = useTheme();
-  const insets = useSafeAreaInsets();
-  return (
-    <View
-      style={{
-        paddingTop: insets.top + theme.spacing.md,
-        paddingHorizontal: theme.spacing.xl,
-        paddingBottom: theme.spacing.lg,
-        borderBottomLeftRadius: theme.radius.xxl,
-        borderBottomRightRadius: theme.radius.xxl,
-        gap: theme.spacing.lg,
-        overflow: 'hidden',
-      }}
-    >
-      {/* The saturated ground. */}
-      <View pointerEvents="none" style={StyleSheet.absoluteFill}>
-        <Gradient colors={wash} radius={0} style={{ flex: 1 }} />
-      </View>
-      {/* One faint watermark bled off the corner. */}
-      <View pointerEvents="none" style={StyleSheet.absoluteFill}>
-        <Ionicons
-          name={HERO_GLYPH}
-          size={208}
-          color={theme.color.onBrand}
-          style={{ position: 'absolute', right: -44, bottom: -52, opacity: 0.16 }}
-        />
-      </View>
-      {children}
-    </View>
-  );
-}
-
-/**
- * The way into the ledger on the hero: one "+ Expense" pill, the dashboard's
- * and a group's own. Income is not a second button — the entry screen opens on
- * an Expense / Income switch, so an earning is one tap further in.
- */
-function AddActions({ t }: { t: ReturnType<typeof useStrings>['t'] }) {
-  const theme = useTheme();
-  return (
-    <Row style={{ alignItems: 'center', gap: theme.spacing.md }}>
-      <HeroPill
-        icon="add"
-        // The plus does the verb's work; spoken, it is still the whole action.
-        label={t.expenseShort}
-        spokenLabel={t.personal.addExpense}
-        onPress={() => router.push({ pathname: '/personal/entry', params: { kind: 'expense' } })}
-      />
-    </Row>
-  );
-}
 
 /**
  * The first run: the section with nothing in it yet.
@@ -437,17 +232,7 @@ function PersonalFirstRun({ t }: { t: ReturnType<typeof useStrings>['t'] }) {
   const clearance = useTabBarClearance();
   return (
     <Screen edges={[]}>
-      <HeroShell wash={SAVED_WASH}>
-        <View style={{ gap: theme.spacing.xs }}>
-          <Text variant="title" tone="onBrand" numberOfLines={1}>
-            {t.personal.nav.overview}
-          </Text>
-          <Text variant="caption" tone="onBrand" numberOfLines={2} style={{ opacity: 0.85 }}>
-            {t.personal.subtitle}
-          </Text>
-        </View>
-        <AddActions t={t} />
-      </HeroShell>
+      <PersonalTabHeader />
       <ScrollView
         style={{ flex: 1 }}
         contentContainerStyle={{ paddingBottom: clearance }}
@@ -470,50 +255,6 @@ function PersonalFirstRun({ t }: { t: ReturnType<typeof useStrings>['t'] }) {
         </View>
       </ScrollView>
     </Screen>
-  );
-}
-
-/** An add action on the hero — a pill that shares the row evenly. `solid` is the
- *  primary white pill with brand ink; `ghost` is a translucent secondary in white
- *  ink, so both actions read as buttons and neither is an unlabelled glyph. */
-function HeroPill({
-  icon,
-  label,
-  spokenLabel,
-  onPress,
-}: {
-  icon: keyof typeof Ionicons.glyphMap;
-  label: string;
-  spokenLabel?: string;
-  onPress: () => void;
-}) {
-  const theme = useTheme();
-  const ink = theme.color.brand;
-  return (
-    <Pressable
-      accessibilityRole="button"
-      accessibilityLabel={spokenLabel ?? label}
-      onPress={onPress}
-      // Hugs its word, like the dashboard's pill, rather than filling the row.
-      style={({ pressed }) => ({
-        flexDirection: 'row',
-        alignItems: 'center',
-        justifyContent: 'center',
-        gap: theme.spacing.xs,
-        // Two lots of `md` over a 22pt line: 46pt, clear of the 44pt floor a
-        // finger needs. The dashboard's pill is built to the same measure.
-        paddingVertical: theme.spacing.md,
-        paddingHorizontal: theme.spacing.lg,
-        borderRadius: theme.radius.md,
-        backgroundColor: '#FFFFFF',
-        opacity: pressed ? 0.85 : 1,
-      })}
-    >
-      <Ionicons name={icon} size={iconSize.lg} color={ink} />
-      <Text variant="subheading" style={{ color: ink }} numberOfLines={1}>
-        {label}
-      </Text>
-    </Pressable>
   );
 }
 

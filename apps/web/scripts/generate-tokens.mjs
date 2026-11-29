@@ -116,8 +116,10 @@ function rail(scheme) {
 function themed(theme) {
   const lines = [];
 
+  // Ledger-row inks are phone-only: the web draws no signed rows, and the palette stays green-free.
+  const PHONE_ONLY = new Set(['incomeText', 'expenseText']);
   for (const [name, value] of Object.entries(theme.color)) {
-    lines.push([`--w-${kebab(name)}`, value]);
+    if (!PHONE_ONLY.has(name)) lines.push([`--w-${kebab(name)}`, value]);
   }
 
   // A brand-filled button, which the phone does not have — its brand variant is

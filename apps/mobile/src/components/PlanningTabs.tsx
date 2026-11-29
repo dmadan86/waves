@@ -4,54 +4,33 @@
  * are siblings, so Back leaves Planning instead of walking through every tab.
  */
 
-import Ionicons from '@expo/vector-icons/Ionicons';
 import { Pressable } from 'react-native';
 
-import { iconSize, Row, Text, useTheme } from '@waves/ui';
+import { Row, Text, useTheme } from '@waves/ui';
 
-import { HEADER_BUTTON, HeaderBar } from '@/components/standard/HeaderBar';
+import { CalmIconButton } from '@/components/calm/CalmHeader';
+import { PersonalTabHeader } from '@/components/personal/PersonalTabHeader';
 import { useStrings } from '@/i18n';
 import { router } from '@/lib/navigation';
 import { PLANNING_ROUTE, type PlanningSegment } from '@/lib/openPlanning';
 
 type Tab = PlanningSegment;
 
-/** The three siblings are the Planning tab, however they were opened: never a back button. */
+/** The three siblings are the Planning tab, however they were opened: the Personal tab header, never a back button. */
 export function PlanningHeader({
   title,
-  subtitle,
   addLabel,
   onAdd,
 }: {
   title: string;
-  subtitle: string;
   addLabel?: string;
   onAdd?: () => void;
 }) {
-  const theme = useTheme();
   return (
-    <HeaderBar
-      hideBack
+    <PersonalTabHeader
       title={title}
-      subtitle={subtitle}
-      action={
-        onAdd ? (
-          <Pressable
-            accessibilityRole="button"
-            accessibilityLabel={addLabel}
-            onPress={onAdd}
-            style={{
-              width: HEADER_BUTTON,
-              height: HEADER_BUTTON,
-              borderRadius: HEADER_BUTTON / 2,
-              alignItems: 'center',
-              justifyContent: 'center',
-              backgroundColor: theme.color.brandSoft,
-            }}
-          >
-            <Ionicons name="add" size={iconSize.xl} color={theme.color.brand} />
-          </Pressable>
-        ) : undefined
+      actions={
+        onAdd ? <CalmIconButton icon="add" label={addLabel ?? ''} onPress={onAdd} /> : undefined
       }
     />
   );

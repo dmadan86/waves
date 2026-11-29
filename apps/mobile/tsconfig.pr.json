@@ -1,0 +1,15 @@
+{
+  "extends": "./tsconfig.json",
+  "compilerOptions": {
+    "noEmit": true,
+    "baseUrl": ".",
+    "paths": {
+      "@/*": ["./src/*"],
+      "@/assets/*": ["./assets/*"],
+      "@waves/ui": ["../../packages/ui/src/index.ts"],
+      "@waves/core": ["../../packages/core/src/index.ts"],
+      "@waves/db": ["../../packages/db/src/index.ts"],
+      "@waves/api-client": ["../../packages/api-client/src/index.ts"]
+    }
+  }
+}
