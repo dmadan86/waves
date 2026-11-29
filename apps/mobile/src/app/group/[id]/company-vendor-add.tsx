@@ -238,7 +238,9 @@ export default function AddVendorScreen() {
                 color={theme.color.onBrand}
               />
             )}
-            <Text style={{ color: '#fff', fontWeight: '700', fontSize: 17 }}>{modeLabel}</Text>
+            <Text style={{ color: theme.color.onBrand, fontWeight: '700', fontSize: 17 }}>
+              {modeLabel}
+            </Text>
           </Pressable>
           {note ? <Callout tone="negative">{note}</Callout> : null}
           <View style={{ flexDirection: 'row', alignItems: 'center', gap: theme.spacing.md }}>

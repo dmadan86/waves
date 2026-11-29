@@ -41,9 +41,3 @@ Company "QA Night Co" (id f66a7c09-...). Boss U1 (+wavestest1, Android 5556 UI).
 ## Blocked
 
 - U5/U6 sign-in: Supabase email OTP rate limit (429) after ~5 sends; iOS sims, web employee and vendor portal not run for that reason and because emulators were very slow.
-
-## Round 2 (client fixes and join retest)
-
-Fix PRs: #1997 join failure reason, #1999 company invite wording, #2000 nameless member, #2002 back-dated leave (refused with the tracking date, window 92 days), #2003 full-width Create company.
-
-Join retest: BLOCKED. #1988 merged 00:20 IST but the deployed invite-accept still returns {group} only (checked by curl at 00:28 and again after a 30 minute poll), so the join screen still crashes on Android 5558 (screenshot not saved: dir was not in this worktree). Needs `supabase functions deploy invite-accept` by the owner/coordinator. iOS sim, web employee (saved U2 web session is expired, needs a code) and vendor portal not run; U5/U6 sign-in waits on the email-code rate limit.

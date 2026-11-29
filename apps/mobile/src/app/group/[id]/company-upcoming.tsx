@@ -197,7 +197,10 @@ function UpcomingBody({ groupId }: { groupId: string }) {
               >
                 <Text
                   variant="caption"
-                  style={{ fontWeight: '600', color: selected ? '#FFFFFF' : theme.color.text }}
+                  style={{
+                    fontWeight: '600',
+                    color: selected ? theme.color.onBrand : theme.color.text,
+                  }}
                 >
                   {pill.label}
                 </Text>
@@ -207,7 +210,9 @@ function UpcomingBody({ groupId }: { groupId: string }) {
                     paddingHorizontal: 6,
                     borderRadius: 10,
                     alignItems: 'center',
-                    backgroundColor: selected ? withAlpha('#FFFFFF', 0.25) : theme.color.brandSoft,
+                    backgroundColor: selected
+                      ? withAlpha(theme.color.onBrand, 0.25)
+                      : theme.color.brandSoft,
                   }}
                 >
                   <Text
@@ -215,7 +220,7 @@ function UpcomingBody({ groupId }: { groupId: string }) {
                     style={{
                       fontWeight: '700',
                       color: selected
-                        ? '#FFFFFF'
+                        ? theme.color.onBrand
                         : pill.value === 'overdue' && pill.count > 0
                           ? red
                           : theme.color.brand,

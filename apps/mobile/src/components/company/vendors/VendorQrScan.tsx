@@ -3,7 +3,7 @@ import { useRef } from 'react';
 import { CameraView, useCameraPermissions } from 'expo-camera';
 import { Modal, View } from 'react-native';
 
-import { Button, MODAL_ORIENTATIONS, Text, useTheme } from '@waves/ui';
+import { Button, MODAL_ORIENTATIONS, palette, Text, useTheme } from '@waves/ui';
 
 import { useStrings } from '@/i18n';
 
@@ -25,7 +25,7 @@ export default function VendorQrScan({
       supportedOrientations={MODAL_ORIENTATIONS}
       onRequestClose={onClose}
     >
-      <View style={{ flex: 1, backgroundColor: '#000', justifyContent: 'flex-end' }}>
+      <View style={{ flex: 1, backgroundColor: palette.ink900, justifyContent: 'flex-end' }}>
         {permission?.granted ? (
           <CameraView
             style={{ position: 'absolute', top: 0, bottom: 0, left: 0, right: 0 }}
@@ -42,7 +42,9 @@ export default function VendorQrScan({
           </View>
         )}
         <View style={{ padding: theme.spacing.lg, gap: theme.spacing.md }}>
-          <Text style={{ color: '#fff', textAlign: 'center' }}>{t.companyVendors.helpScan}</Text>
+          <Text style={{ color: palette.white, textAlign: 'center' }}>
+            {t.companyVendors.helpScan}
+          </Text>
           <Button label={t.companyVendors.close} variant="onBrandOutline" onPress={onClose} />
         </View>
       </View>

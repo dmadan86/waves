@@ -301,6 +301,7 @@ export function FollowUps({ groupId }: { groupId: string }) {
               </Text>
               {canAdd ? (
                 <Button
+                  fullWidth
                   label={s.fuAdd}
                   variant="brand"
                   icon={<Ionicons name="add" size={20} color={theme.color.onBrand} />}

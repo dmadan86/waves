@@ -34,9 +34,10 @@ import { useDialog } from '@/lib/dialog';
 import { router } from '@/lib/navigation';
 import type { MenuAnchor } from '@/components/SortMenu';
 import { matchesStatus, weekDays } from '@/lib/companyAttendance';
-import { AMBER, AttendanceRow, GREEN, RED } from './AttendanceRow';
+import { AttendanceRow } from './AttendanceRow';
 import { withAlpha } from '@/components/company/dashboard/overviewKit';
 import { AttendanceToolbar } from './AttendanceToolbar';
+import { companyInk } from '@/components/company/ink';
 
 type Period = 'daily' | 'weekly' | 'monthly';
 type StatusFilter = AttendanceStatus | 'unmarked';
@@ -60,6 +61,7 @@ export default function AttendanceView({
   const { confirm } = useDialog();
   const { t, locale } = useStrings(),
     theme = useTheme(),
+    ci = companyInk(theme),
     clearance = useBottomClearance(),
     money = useMoney(company.currency);
   const today = todayIso();
@@ -489,11 +491,11 @@ export default function AttendanceView({
               const on = draftStatus === status;
               const color =
                 status === 'present'
-                  ? GREEN
+                  ? ci.green
                   : status === 'half'
                     ? theme.color.warning
                     : status === 'absent'
-                      ? RED
+                      ? ci.red
                       : theme.color.textMuted;
               return (
                 <Pressable
@@ -669,6 +671,7 @@ function AttendanceReadOnly({
   onDate: (iso: string) => void;
 }) {
   const theme = useTheme();
+  const ci = companyInk(theme);
   const { t } = useStrings();
   const today = todayIso();
   const month = date.slice(0, 7);
@@ -695,15 +698,15 @@ function AttendanceReadOnly({
     const status = marks.get(`${memberId}|${day}`)?.status;
     const [icon, ink] =
       status === 'present'
-        ? (['checkmark', GREEN] as const)
+        ? (['checkmark', ci.green] as const)
         : status === 'absent'
-          ? (['close', RED] as const)
+          ? (['close', ci.red] as const)
           : status === 'half'
-            ? ([null, AMBER] as const)
+            ? ([null, ci.amber] as const)
             : onLeave(memberId, day)
-              ? (['umbrella-outline', LEAVE] as const)
+              ? (['umbrella-outline', ci.violet] as const)
               : isHoliday(day)
-                ? (['sunny-outline', HOLIDAY] as const)
+                ? (['sunny-outline', ci.blue] as const)
                 : ([null, null] as const);
     return (
       <View
@@ -721,7 +724,7 @@ function AttendanceReadOnly({
         {icon ? (
           <Ionicons name={icon} size={16} color={ink} />
         ) : status === 'half' ? (
-          <Text variant="caption" style={{ color: AMBER, fontWeight: '700' }}>
+          <Text variant="caption" style={{ color: ci.amber, fontWeight: '700' }}>
             ½
           </Text>
         ) : null}
@@ -779,11 +782,11 @@ function AttendanceReadOnly({
     );
   };
   const legend: [string | null, string, string][] = [
-    ['checkmark', GREEN, t.company.attendancePresent],
-    [null, AMBER, t.company.attendanceHalfDay],
-    ['umbrella-outline', LEAVE, t.company.attendanceLeave],
-    ['sunny-outline', HOLIDAY, t.calendar.addHoliday],
-    ['close', RED, t.company.attendanceAbsent],
+    ['checkmark', ci.green, t.company.attendancePresent],
+    [null, ci.amber, t.company.attendanceHalfDay],
+    ['umbrella-outline', ci.violet, t.company.attendanceLeave],
+    ['sunny-outline', ci.blue, t.calendar.addHoliday],
+    ['close', ci.red, t.company.attendanceAbsent],
   ];
   return (
     <StandardCard style={{ padding: 0, overflow: 'hidden' }}>
@@ -880,9 +883,6 @@ function AttendanceReadOnly({
     </StandardCard>
   );
 }
-
-const LEAVE = '#EA580C';
-const HOLIDAY = '#2563EB';
 
 function shiftIso(iso: string, days: number): string {
   const d = new Date(`${iso}T00:00:00Z`);

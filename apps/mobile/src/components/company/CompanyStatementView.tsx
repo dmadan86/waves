@@ -258,6 +258,7 @@ export function CompanyStatementView({
             {t.company.threadEmpty}
           </Text>
           <Button
+            fullWidth
             label={t.company.addEntry}
             variant="secondary"
             onPress={() => router.push(`/group/${groupId}/company-entry?member=${member.id}`)}
@@ -578,6 +579,7 @@ export function CompanyStatementView({
             {t.company.threadEmpty}
           </Text>
           <Button
+            fullWidth
             label={t.company.addEntry}
             variant="secondary"
             onPress={() => router.push(`/group/${groupId}/company-entry?member=${member.id}`)}

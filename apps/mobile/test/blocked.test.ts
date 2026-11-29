@@ -96,6 +96,13 @@ describe('display names', () => {
     expect(displayName(member({ ghost_name: 'Vivin Joseph \uF8FF' }), 'me')).toBe('Vivin Joseph');
     expect(displayName(member({ ghost_name: '\uF8FF' }), 'me', null, 'Someone')).toBe('Someone');
   });
+
+  it('does not show the server placeholder "Guest" as a name', () => {
+    const guest = { display_name: 'Guest' } as never;
+    expect(displayName(member({ profile: guest }), 'me', null, 'New member')).toBe('New member');
+    expect(displayName(member({ profile: guest, invite_email: 'ravi@x.com' }), 'me')).toBe('ravi');
+    expect(displayName(member({ ghost_name: 'Guest Singh' }), 'me')).toBe('Guest Singh');
+  });
 });
 
 describe('ghosting a blocked person', () => {
