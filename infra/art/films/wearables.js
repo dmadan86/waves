@@ -67,7 +67,7 @@ function odo(v) {
     .map((pow) => {
       const p =
         pow === 1 ? v % 10 : (Math.floor(v / pow) + clamp((v % pow) - (pow - 1), 0, 1)) % 10;
-      return `<span style="${pow > 1 && Math.round(v) < pow ? 'display:none;' : ''}display:inline-block;height:1em;line-height:1em;overflow:hidden;vertical-align:top"><span style="display:block;transform:translateY(${-p}em)">${[0, 1, 2, 3, 4, 5, 6, 7, 8, 9, 0].map((n) => `<span style="display:block;height:1em;line-height:1em">${n}</span>`).join('')}</span></span>`;
+      return `<span style="display:${pow > 1 && Math.round(v) < pow ? 'none' : 'inline-block'};height:1em;line-height:1em;overflow:hidden;vertical-align:top"><span style="display:block;transform:translateY(${-p}em)">${[0, 1, 2, 3, 4, 5, 6, 7, 8, 9, 0].map((n) => `<span style="display:block;height:1em;line-height:1em">${n}</span>`).join('')}</span></span>`;
     })
     .join('');
 }

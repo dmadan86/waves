@@ -791,7 +791,7 @@
     "waiting": "بالانتظار",
     "sent": "أُرسل",
     "balanceLabel": "سام مدين لك بـ",
-    "balanceAmount": "$28",
+    "balanceAmount": "$28.50",
     "balanceNote": "محدَّث للجميع",
     "pointsTitle": "ما يحدث خلف الكواليس",
     "points": [
@@ -843,15 +843,15 @@
         "tag": "English",
         "say": "Dinner 90 split with Sam and Maya",
         "title": "عشاء",
-        "amount": "$1,200",
-        "lines": ["دفعتَ أنت", "3 أشخاص · $400 للفرد"]
+        "amount": "$90",
+        "lines": ["دفعتَ أنت", "3 أشخاص · $30 للفرد"]
       },
       {
         "lang": "hi-Latn",
         "tag": "Hinglish",
         "say": "Sam ne 6 diye coffee ke liye",
-        "title": "شاي",
-        "amount": "$300",
+        "title": "قهوة",
+        "amount": "$6",
         "lines": ["سام دفع", "تقسيم بالتساوي"]
       },
       {
@@ -859,8 +859,8 @@
         "tag": "தமிழ்",
         "say": "டாக்ஸி 96 டாலர், சாம் கொடுத்தார், எல்லோரும் சமமாகப் பிரி",
         "title": "تاكسي",
-        "amount": "$480",
-        "lines": ["سام دفع", "رحلة غوا · 4 أشخاص · $120 للفرد"]
+        "amount": "$96",
+        "lines": ["سام دفع", "رحلة غوا · 4 أشخاص · $24 للفرد"]
       },
       {
         "lang": "en",
@@ -911,7 +911,7 @@
       {
         "where": "الساعة",
         "title": "قلها لمعصمك",
-        "body": "افتح Speak وقل “Auto 120”. تلتقطه الساعة وتعرض “Added $18 · Auto” وترسله إلى هاتفك."
+        "body": "افتح Speak وقل “Auto 18”. تلتقطه الساعة وتعرض “Added $18 · Auto” وترسله إلى هاتفك."
       },
       {
         "where": "الساعة",
@@ -957,7 +957,7 @@
       "حضور الفريق ومهامه اليومية"
     ],
     "cta": "تعرّف على Waves للشركات",
-    "availability": "متاح الآن على Android والويب. قريباً على iPhone."
+    "availability": "على iPhone وAndroid والويب."
   },
   "companyMock": {
     "title": "الموافقات",
@@ -1350,7 +1350,7 @@
       "title": "هذا الشهر",
       "month": "نوفمبر",
       "bank": "رسالة البنك",
-      "sms": "Rs.450.00 spent on card XX4821 at SWIGGY",
+      "sms": "$24.00 spent on card ending 4821 at SWIGGY",
       "item": "Swiggy",
       "added": "أضيف إلى الطعام",
       "budget": "ميزانية الطعام",
@@ -1470,7 +1470,7 @@
     },
     "sms": {
       "bank": "رسالة البنك",
-      "text": "Rs.450.00 spent on card XX4821 at SWIGGY on 03-11-26",
+      "text": "$24.00 spent on card ending 4821 at SWIGGY on 11/03/26",
       "fields": [
         {
           "k": "المبلغ",
@@ -1874,7 +1874,7 @@
       "اجعل أي قيد Only me فلا يراه شريكك"
     ],
     "cta": "شاهد Waves لمنزلك",
-    "availability": "في تطبيق الهاتف. على أندرويد اليوم، وآيفون قريبًا."
+    "availability": "في تطبيق الهاتف. على iPhone وأندرويد."
   },
   "homePage": {
     "metaTitle": "Waves للأزواج والعائلات | مال المنزل المشترك",
@@ -1935,7 +1935,7 @@
       }
     ],
     "availTitle": "أين يعمل",
-    "availText": "في تطبيق Waves للهاتف، على أندرويد اليوم. تطبيق آيفون قريبًا. يحتاج كل فرد في المنزل إلى حساب مجاني.",
+    "availText": "في تطبيق Waves للهاتف، على iPhone وأندرويد. يحتاج كل فرد في المنزل إلى حساب مجاني.",
     "privacyTitle": "خاص حيث يلزم",
     "privacyBody": "المنزل المشترك ليس حياة مشتركة. تبقى أموالك وميزانياتك وقروضك الشخصية لك، وأنت تقرر ما يدخل الصندوق.",
     "privacyLink": "اقرأ كيف يتعامل Waves مع الخصوصية",

@@ -20,13 +20,13 @@ export const features = [
   'Voice and scan: say an expense in English, Hindi, Tamil or Arabic (Hinglish too) or scan a receipt; you confirm the card before it is saved.',
   'Offline first: every expense is saved on the phone, then synced in order; a retry never counts twice.',
   'Settle up: Waves computes the fewest payments and opens the payment app (UPI in India) with the exact amount.',
-  'Companies mode: employee expenses with photo proof and approvals, advances, daily allowance and mileage, wages and attendance. On Android and the web.',
+  'Companies mode: employee expenses with photo proof and approvals, advances, daily allowance and mileage, wages and attendance. On iPhone, Android and the web.',
   'Also: Apple Watch app and iPhone and Android widgets are available; import from Splitwise CSV; export as JSON, CSV or PDF; an MCP server so AI agents can read and add to your ledger with your sign-in.',
 ];
 
 export const pricing = `Free: unlimited people, expenses, currencies and splits, and unlimited settling up, supported by ads (never on the settle-up screen); ${voiceCommands.free} AI voice commands a month, then credits. Pro: ₹${plans.pro.monthly}/month or ₹${plans.pro.yearly}/year in India (other countries see their app-store price), no ads, ${voiceCommands.pro} AI voice commands and 300 receipt scans a month, up to 3 devices. New accounts get ${proTrialDays} days of Pro free, no card.`;
 
-export const platforms = `Android: available on Google Play (${site.androidUrl}). Web app: ${site.appUrl}. iPhone: available on the App Store (${site.iosUrl}). Apple Watch and iPhone and Android widgets: available. Wear OS: coming soon.`;
+export const platforms = `Android: available on Google Play (${site.androidUrl}). Web app: ${site.appUrl}. ${site.iosUrl ? `iPhone: available on the App Store (${site.iosUrl}).` : 'iPhone: coming soon.'} Apple Watch and iPhone and Android widgets: available. Wear OS: coming soon.`;
 
 export const privacy = `Never sells data and never shares expenses, groups or balances with advertisers; ads are non-personalised. "Only me" entries stay private to the author. You can export everything and delete your account in the app. Honest limits: no independent security audit yet, and the shared ledger is not end-to-end encrypted. Details: ${absoluteUrl('/en/privacy')}.`;
 

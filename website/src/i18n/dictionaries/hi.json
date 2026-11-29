@@ -787,7 +787,7 @@
     "waiting": "इंतज़ार में",
     "sent": "भेजा गया",
     "balanceLabel": "रवि आपको देगा",
-    "balanceAmount": "$28",
+    "balanceAmount": "$28.50",
     "balanceNote": "सबके लिए अपडेट",
     "pointsTitle": "पर्दे के पीछे क्या होता है",
     "points": [
@@ -831,14 +831,14 @@
         "tag": "हिन्दी",
         "say": "कॉफ़ी 9, सिर्फ़ मेरे लिए",
         "title": "कॉफ़ी",
-        "amount": "$180",
+        "amount": "$9",
         "lines": ["निजी खर्च", "बाँटा नहीं"]
       },
       {
         "lang": "hi-Latn",
         "tag": "Hinglish",
         "say": "Sam ne 6 diye coffee ke liye",
-        "title": "चाय",
+        "title": "कॉफ़ी",
         "amount": "$6",
         "lines": ["रवि ने दिया", "बराबर बँटा"]
       },
@@ -847,16 +847,16 @@
         "tag": "English",
         "say": "Dinner 90 split with Sam and Maya",
         "title": "डिनर",
-        "amount": "$1,200",
-        "lines": ["आपने दिया", "3 लोग · $400 प्रति व्यक्ति"]
+        "amount": "$90",
+        "lines": ["आपने दिया", "3 लोग · $30 प्रति व्यक्ति"]
       },
       {
         "lang": "ta",
         "tag": "தமிழ்",
         "say": "டாக்ஸி 96 டாலர், சாம் கொடுத்தார், எல்லோரும் சமமாகப் பிரி",
         "title": "टैक्सी",
-        "amount": "$480",
-        "lines": ["रवि ने दिया", "गोवा ट्रिप · 4 लोग · $120 प्रति व्यक्ति"]
+        "amount": "$96",
+        "lines": ["रवि ने दिया", "गोवा ट्रिप · 4 लोग · $24 प्रति व्यक्ति"]
       },
       {
         "lang": "ar",
@@ -871,8 +871,8 @@
         "tag": "English",
         "say": "Groceries 85, I paid, split with flat",
         "title": "किराना",
-        "amount": "$850",
-        "lines": ["आपने दिया", "फ़्लैट 4B · 5 लोग · $170 प्रति व्यक्ति"]
+        "amount": "$85",
+        "lines": ["आपने दिया", "फ़्लैट 4B · 5 लोग · $17 प्रति व्यक्ति"]
       }
     ]
   },
@@ -907,7 +907,7 @@
       {
         "where": "घड़ी",
         "title": "कलाई से बोलें",
-        "body": "Speak खोलकर बोलें “Auto 120”। घड़ी उसे पकड़ती है, “Added $18 · Auto” दिखाती है और फ़ोन को भेज देती है।"
+        "body": "Speak खोलकर बोलें “Auto 18”। घड़ी उसे पकड़ती है, “Added $18 · Auto” दिखाती है और फ़ोन को भेज देती है।"
       },
       {
         "where": "घड़ी",
@@ -953,7 +953,7 @@
       "टीम की हाज़िरी और रोज़ के टास्क"
     ],
     "cta": "कंपनियों के लिए Waves देखें",
-    "availability": "अभी Android और वेब पर। iPhone पर जल्द आ रहा है।"
+    "availability": "iPhone, Android और वेब पर।"
   },
   "companyMock": {
     "title": "मंज़ूरियाँ",
@@ -1338,7 +1338,7 @@
       "title": "इस महीने",
       "month": "नवंबर",
       "bank": "बैंक मैसेज",
-      "sms": "Rs.450.00 spent on card XX4821 at SWIGGY",
+      "sms": "$24.00 spent on card ending 4821 at SWIGGY",
       "item": "Swiggy",
       "added": "खाने में जोड़ा गया",
       "budget": "खाने का बजट",
@@ -1458,7 +1458,7 @@
     },
     "sms": {
       "bank": "बैंक मैसेज",
-      "text": "Rs.450.00 spent on card XX4821 at SWIGGY on 03-11-26",
+      "text": "$24.00 spent on card ending 4821 at SWIGGY on 11/03/26",
       "fields": [
         {
           "k": "रकम",
@@ -1862,7 +1862,7 @@
       "एंट्री को Only me रखें, तो साथी उसे नहीं देखेगा"
     ],
     "cta": "अपने घर के लिए Waves देखें",
-    "availability": "फ़ोन ऐप में। आज Android पर, iPhone जल्द आ रहा है।"
+    "availability": "फ़ोन ऐप में। iPhone और Android पर।"
   },
   "homePage": {
     "metaTitle": "जोड़ों और परिवारों के लिए Waves | साझा घर का पैसा",
@@ -1923,7 +1923,7 @@
       }
     ],
     "availTitle": "कहाँ चलता है",
-    "availText": "Waves फ़ोन ऐप में, आज Android पर। iPhone ऐप जल्द आ रहा है। घर में सभी को एक मुफ़्त खाता चाहिए।",
+    "availText": "Waves फ़ोन ऐप में, iPhone और Android पर। घर में सभी को एक मुफ़्त खाता चाहिए।",
     "privacyTitle": "जहाँ ज़रूरी है, वहाँ निजी",
     "privacyBody": "साझा घर का मतलब साझा ज़िंदगी नहीं। आपका अपना पैसा, बजट और उधार आपके ही रहते हैं, और आप तय करते हैं कि खाते में क्या जाए।",
     "privacyLink": "जानें Waves निजता कैसे संभालता है",

@@ -137,7 +137,7 @@ function sceneE(t) {
     `<div class="abs" style="left:0;right:0;top:260px;display:flex;flex-direction:column;align-items:center;gap:32px">
     <div style="display:flex;align-items:center;gap:34px;transform:scale(${k})"><span style="width:120px;height:120px;border-radius:34px;background:${ACC};display:flex;align-items:center;justify-content:center;font-size:60px;font-weight:800">W</span><span class="h" style="font-size:132px">Waves <span style="color:${ACC}">for companies</span></span></div>
     <div style="display:flex;gap:14px">${chips}</div>
-    <div style="font-size:30px;font-weight:700;color:#A8C4E6;opacity:${eo(seg(t, 9.3, 0.3))}">Android and web · iPhone coming soon</div></div>`
+    <div style="font-size:30px;font-weight:700;color:#A8C4E6;opacity:${eo(seg(t, 9.3, 0.3))}">iPhone, Android and web</div></div>`
   );
 }
 

@@ -48,7 +48,7 @@ const A = {
 function sceneA(t) {
   const rt = replyTime(0.45, A.ask, 2);
   const extra = rowsHtml(t, rt, [['4 people', 0, 20]], 20).replace(
-    />$[\d,]+</,
+    />\$[\d,]+</,
     `>$${Math.round(20 * eio(seg(t, rt + 0.2, 0.6)))} each<`,
   );
   return (

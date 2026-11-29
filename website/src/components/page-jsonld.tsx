@@ -7,11 +7,14 @@ export function PageJsonLd({
   path,
   name,
   description,
+  english,
 }: {
   locale: string;
   path: string;
   name: string;
   description?: string;
+  /** The page body is English whatever the locale (legal pages). */
+  english?: boolean;
 }) {
   const url = absoluteUrl(`/${locale}${path}`);
   const jsonLd = {
@@ -29,7 +32,7 @@ export function PageJsonLd({
         '@id': `${url}#page`,
         url,
         name,
-        inLanguage: locale,
+        inLanguage: english && locale !== 'en' ? [locale, 'en'] : locale,
         ...(description ? { description } : {}),
         isPartOf: { '@id': `${site.url}#site` },
         publisher: { '@id': orgId },

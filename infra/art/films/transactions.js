@@ -93,7 +93,7 @@ const ic = (d, c, s = 18, w = 2) =>
 function shown(t, r, i) {
   const enter = r.id === 'uber1' ? eo(seg(t, T.add, 0.45)) : 1; // the newest entry lands on top
   const tabOut = r.inc ? 0 : seg(t, T.income + 0.1, 0.35) * (1 - seg(t, T.all + 0.05, 0.35));
-  const query = 'uber'.slice(0, Math.floor(clamp((t - T.type) * 8, 0, 4)));
+  const query = 'taxi'.slice(0, Math.floor(clamp((t - T.type) * 8, 0, 4)));
   const searchOut =
     query && !r.title.toLowerCase().startsWith(query) ? seg(t, T.type + 0.05, 0.3) : 0;
   return enter * (1 - eio(Math.max(tabOut, searchOut)));
@@ -106,7 +106,7 @@ function tab(on, label, color, d, rot) {
 function screen(t) {
   const tabNow = t > T.income + 0.05 && t < T.all + 0.05 ? 'income' : 'all';
   const q =
-    t > T.search ? typed(t, T.type, 'uber') : '<span class="muted">Search transactions…</span>';
+    t > T.search ? typed(t, T.type, 'taxi') : '<span class="muted">Search transactions…</span>';
   const vis = ROWS.map((r, i) => shown(t, r, i));
   let list = '',
     day = null;
@@ -173,7 +173,7 @@ function FILM(t) {
     ) +
     big(t, [
       [T.add + 0.4, T.income, () => '-' + inr(18)],
-      [T.income + 0.5, T.all, () => '+' + inr(54500)],
+      [T.income + 0.5, T.all, () => '+' + inr(3600)],
       [T.type + 0.6, 99, () => '2 rides'],
     ]) +
     phone(scr)

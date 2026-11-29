@@ -44,7 +44,7 @@ export function LegalPage({
 }) {
   return (
     <>
-      {path ? <PageJsonLd locale={locale} path={path} name={title} /> : null}
+      {path ? <PageJsonLd locale={locale} path={path} name={title} english /> : null}
       <header className="border-b border-line">
         <Container className="flex h-16 items-center justify-between">
           <Link href={`/${locale}`} aria-label={site.name}>

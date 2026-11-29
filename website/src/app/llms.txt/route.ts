@@ -71,7 +71,7 @@ export async function GET() {
     '',
     '## Facts',
     '',
-    `- Platforms: iPhone app (${site.iosUrl}), Android app, web app at ${site.appUrl}, Apple Watch app, iPhone and Android home-screen widgets (Wear OS coming soon).`,
+    `- Platforms: ${site.iosUrl ? `iPhone app (${site.iosUrl})` : 'iPhone app coming soon'}, Android app, web app at ${site.appUrl}, Apple Watch app, iPhone and Android home-screen widgets (Wear OS coming soon).`,
     `- Free: ₹0. Ad-supported. ${voiceCommands.free} AI voice commands a month, then 1 credit each.`,
     `- Pro (India prices): ₹${plans.pro.monthly} a month or ₹${plans.pro.yearly} a year. No ads, ${voiceCommands.pro} AI voice commands a month. Bought inside the app; other countries see their local store price.`,
     ...t.pricing.plans

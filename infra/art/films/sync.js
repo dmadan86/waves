@@ -92,12 +92,15 @@ function screen(t) {
     </div>
     <div class="card" style="margin-top:12px;padding:14px;display:flex;align-items:center;gap:12px;background:${bal > 0 ? '#E1EEFC' : '#fff'}">
       <span style="flex:1"><div style="font-size:14px;font-weight:700">Sam owes you</div><div class="muted" style="font-size:11px">${t >= T.synced ? 'Up to date for everyone' : 'Updates when you are online'}</div></span>
-      <span class="num" style="font-size:22px;font-weight:800;color:${bal > 0 ? ACC : '#B9B7C8'}">${bal > 0 ? count(t, T.synced + 0.2, 0.8, 28) : '—'}</span>
+      <span class="num" style="font-size:22px;font-weight:800;color:${bal > 0 ? ACC : '#B9B7C8'}">${bal > 0 ? cents(t) : '—'}</span>
     </div>
     ${others(t)}
     <div style="position:absolute;right:14px;top:640px;width:52px;height:52px;border-radius:26px;background:${ACC};display:flex;align-items:center;justify-content:center;color:#fff;font-size:30px;line-height:1;box-shadow:0 6px 16px rgba(10,102,194,.35)">+</div>
   </div>`;
 }
+
+// 114 split four ways: Sam owes $28.50, so keep the cents
+const cents = (t) => '$' + (28.5 * eo(seg(t, T.synced + 0.2, 0.8))).toFixed(2);
 
 function FILM(t) {
   const taps = T.add.map((a) => finger(t, a, 290, 666)).join('');
@@ -119,7 +122,7 @@ function FILM(t) {
     big(t, [
       [T.add[0] + 0.3, T.online, (x) => `${added(x)} waiting`],
       [T.sent[0], T.synced, (x) => `${sentN(x)} of 3 sent`],
-      [T.synced + 0.3, T.synced + 1.4, (x) => count(x, T.synced + 0.2, 0.8, 28)],
+      [T.synced + 0.3, T.synced + 1.4, (x) => cents(x)],
       [
         T.synced + 1.5,
         99,
