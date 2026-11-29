@@ -6185,6 +6185,11 @@ export interface UiStrings {
     cardStartSplitting: string;
     /** Line under the invite title. */
     inviteSubtitle: string;
+    companyInviteSubtitle: string;
+    companyScanToJoin: string;
+    companyShareMessage: string;
+    companyCardScanSubtitle: string;
+    companyCardStart: string;
     /** The pill that opens the members screen: "5 members". */
     inviteMembersPill: PluralForms;
     /** Label on the divider above the channel buttons. */
@@ -14878,6 +14883,12 @@ const en: UiStrings = {
     cardJoinFast: 'Join in seconds',
     cardStartSplitting: 'Start splitting expenses',
     inviteSubtitle: 'Add friends and split the expense together',
+    companyInviteSubtitle: 'Invite your team to the company',
+    companyScanToJoin: 'Scan this QR code to join the company',
+    companyShareMessage:
+      'Join {group} on Waves to track expenses, leave and work together. Tap to join: {link}',
+    companyCardScanSubtitle: 'to join the company on Waves',
+    companyCardStart: 'Run your team on Waves',
     inviteMembersPill: { one: '{n} member', other: '{n} members' },
     shareVia: 'Share via',
     whatsapp: 'WhatsApp',
@@ -23442,6 +23453,12 @@ const ta: UiStrings = {
     cardJoinFast: 'சில விநாடிகளில் சேரலாம்',
     cardStartSplitting: 'செலவுகளைப் பகிர ஆரம்பிக்கவும்',
     inviteSubtitle: 'நண்பர்களை அழைத்து செலவைச் சேர்ந்து பகிருங்கள்',
+    companyInviteSubtitle: 'உங்கள் குழுவை நிறுவனத்துக்கு அழைக்கவும்',
+    companyScanToJoin: 'நிறுவனத்தில் சேர இந்த QR குறியீட்டை ஸ்கேன் செய்யவும்',
+    companyShareMessage:
+      'செலவு, விடுப்பு, வேலையை ஒன்றாகக் கண்காணிக்க Waves-ல் {group} நிறுவனத்தில் சேரவும். சேர தட்டவும்: {link}',
+    companyCardScanSubtitle: 'Waves-ல் நிறுவனத்தில் சேர',
+    companyCardStart: 'உங்கள் குழுவை Waves-ல் நடத்துங்கள்',
     inviteMembersPill: { one: '{n} உறுப்பினர்', other: '{n} உறுப்பினர்கள்' },
     shareVia: 'இதன் மூலம் பகிர்',
     whatsapp: 'WhatsApp',
@@ -31966,6 +31983,12 @@ const hi: UiStrings = {
     cardJoinFast: 'कुछ ही सेकंड में जुड़ें',
     cardStartSplitting: 'खर्च बाँटना शुरू करें',
     inviteSubtitle: 'दोस्तों को जोड़ें और खर्च साथ बाँटें',
+    companyInviteSubtitle: 'अपनी टीम को कंपनी में बुलाएँ',
+    companyScanToJoin: 'कंपनी से जुड़ने के लिए यह QR कोड स्कैन करें',
+    companyShareMessage:
+      'खर्च, छुट्टी और काम साथ देखने के लिए Waves पर {group} में शामिल हों। जुड़ने के लिए टैप करें: {link}',
+    companyCardScanSubtitle: 'Waves पर कंपनी से जुड़ने के लिए',
+    companyCardStart: 'अपनी टीम को Waves पर चलाएँ',
     inviteMembersPill: { one: '{n} सदस्य', other: '{n} सदस्य' },
     shareVia: 'इनसे साझा करें',
     whatsapp: 'WhatsApp',
@@ -40807,6 +40830,12 @@ const ar: UiStrings = {
     cardJoinFast: 'انضم في ثوانٍ',
     cardStartSplitting: 'ابدأ بتقسيم المصروفات',
     inviteSubtitle: 'أضف أصدقاءك وقسّموا المصروف معًا',
+    companyInviteSubtitle: 'ادعُ فريقك إلى الشركة',
+    companyScanToJoin: 'امسح رمز QR هذا للانضمام إلى الشركة',
+    companyShareMessage:
+      'انضم إلى {group} على Waves لمتابعة المصروفات والإجازات والعمل معًا. اضغط للانضمام: {link}',
+    companyCardScanSubtitle: 'للانضمام إلى الشركة على Waves',
+    companyCardStart: 'أدِر فريقك على Waves',
     inviteMembersPill: {
       one: '{n} عضو',
       two: '{n} عضوان',
