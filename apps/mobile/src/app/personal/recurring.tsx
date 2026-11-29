@@ -1,9 +1,8 @@
 import { useState } from 'react';
-import { useIsFocused } from 'expo-router';
 import Ionicons from '@expo/vector-icons/Ionicons';
 // Native confirmation Alert explicitly required for recurring deletion.
 // eslint-disable-next-line no-restricted-imports
-import { Alert, ScrollView } from 'react-native';
+import { Alert, ScrollView, View } from 'react-native';
 
 import {
   encodeRecurring,
@@ -16,18 +15,12 @@ import {
 } from '@waves/core';
 import { IconButton, iconSize, Screen, useTheme } from '@waves/ui';
 
-import { KindPills } from '@/components/KindPills';
 import { PlanningHeader, PlanningTabs } from '@/components/PlanningTabs';
-import { LIST_TILE, ListCard, ListItem, SummaryCard } from '@/components/standard';
-import { CategoryBadge } from '@/components/Category';
+import { ListCard, LIST_TILE, SectionHeader, SummaryCard } from '@/components/standard';
+import { TxnRow } from '@/components/personal/TxnRow';
 import { SourceGlyph, useSourceLabel } from '@/components/IncomeSource';
 import { EmptyStateCta } from '@/components/EmptyStateCta';
-import {
-  nextDateLabel,
-  recurringTab,
-  recurringTabMemory,
-  sectionRecurrings,
-} from '@/lib/recurringList';
+import { nextDateLabel, recurringTab, sectionRecurrings } from '@/lib/recurringList';
 import { usePostRecurring } from '@/data/postRecurring';
 import {
   todayIso,
@@ -40,10 +33,12 @@ import { PersonalGuard } from '@/components/PersonalGuard';
 import { useBottomClearance } from '@/lib/clearance';
 import { router } from '@/lib/navigation';
 import { frequencyLabel } from '@/lib/frequencyLabel';
-import { OverflowMenu } from '@/components/OverflowMenu';
+import { OverflowMenu, type OverflowMenuItem } from '@/components/OverflowMenu';
+import { dueCaption } from '@/lib/dueCaption';
+import { daysBetween } from '@/lib/personalUpcoming';
+import { useOverflowAnchor } from '@/lib/useOverflowAnchor';
 
 function RecurringScreenBody() {
-  const focused = useIsFocused();
   const theme = useTheme();
   const clearance = useBottomClearance();
   const { t, locale } = useStrings();
@@ -53,14 +48,6 @@ function RecurringScreenBody() {
   const { post, isPending: posting } = usePostRecurring();
 
   const deletion = useDeletePersonalRecord();
-  const [menuRule, setMenuRule] = useState<PersonalRecurring | null>(null);
-  const [tab, setTab] = useState<'expense' | 'income'>(recurringTabMemory.tab);
-  // Coming back from a save of the other kind lands on the tab that shows it.
-  const [wasFocused, setWasFocused] = useState(focused);
-  if (focused !== wasFocused) {
-    setWasFocused(focused);
-    if (focused) setTab(recurringTabMemory.tab);
-  }
   const [today] = useState(() => todayIso());
 
   const cadenceLabel = (rule: PersonalRecurring): string =>
@@ -75,12 +62,73 @@ function RecurringScreenBody() {
     sourceLabel(rule.category) ||
     (rule.txnKind === 'income' ? t.personal.incomeKind : t.personal.expense);
 
-  const view = recurringTab(recurrings, tab);
+  const sections = [
+    {
+      key: 'expense' as const,
+      title: t.personal.moneyOut,
+      view: recurringTab(recurrings, 'expense'),
+    },
+    { key: 'income' as const, title: t.personal.moneyIn, view: recurringTab(recurrings, 'income') },
+  ].filter((x) => x.view.rules.length > 0);
   const totals = sectionRecurrings(recurrings.filter((rule) => rule.active));
+  const menuItems = (rule: PersonalRecurring): OverflowMenuItem[] => [
+    ...(isRecurringDue(rule, today) && !rule.autoPost && rule.active
+      ? [
+          {
+            icon: 'checkmark-done-outline' as const,
+            label: t.personal.postNow,
+            onPress: () => {
+              if (!upsert.isPending && !posting) void post(rule);
+            },
+          },
+        ]
+      : []),
+    {
+      icon: 'create-outline',
+      label: t.personal.editRecurring,
+      onPress: () =>
+        router.push({
+          pathname: '/personal/entry',
+          params: { recurringId: rule.id },
+        }),
+    },
+    {
+      icon: rule.active ? 'pause-outline' : 'play-outline',
+      label: rule.active ? t.personal.pauseRecurring : t.personal.resumeRecurring,
+      onPress: () =>
+        upsert.mutate({
+          recordId: rule.id,
+          recordKind: 'recurring',
+          data: encodeRecurring({
+            ...rule,
+            active: !rule.active,
+            ...(!rule.active ? { nextDate: skipOverdueOccurrences(rule, today) } : {}),
+          }),
+        }),
+    },
+    {
+      icon: 'trash-outline',
+      label: t.common.delete,
+      tone: 'danger',
+      onPress: () => {
+        const id = rule.id;
+        // eslint-disable-next-line no-restricted-syntax -- Native confirmation is required for recurring deletion.
+        Alert.alert(t.personal.deleteRecurringTitle, t.personal.deleteRecurringBody, [
+          { text: t.common.cancel, style: 'cancel' },
+          {
+            text: t.common.delete,
+            style: 'destructive',
+            onPress: () => deletion.mutate(id),
+          },
+        ]);
+      },
+    },
+  ];
+
   const addRule = (): void =>
     router.push({
       pathname: '/personal/entry',
-      params: { repeats: '1', addRecurring: '1', kind: tab },
+      params: { repeats: '1', addRecurring: '1', kind: 'expense' },
     });
   return (
     <Screen edges={[]}>
@@ -110,148 +158,101 @@ function RecurringScreenBody() {
             negative={totals.incomeTotal < totals.expenseTotal}
           />
         ) : null}
-        <KindPills
-          value={tab}
-          onChange={(next) => {
-            recurringTabMemory.tab = next;
-            setTab(next);
-          }}
-          expenseLabel={`${t.personal.expense} · ${view.counts.expense}`}
-          incomeLabel={`${t.personal.incomeKind} · ${view.counts.income}`}
-        />
-        {[{ key: tab, rules: view.rules }].map((section) =>
-          section.rules.length ? (
-            <ListCard key={section.key}>
-              {section.rules.map((rule, index) => {
-                const due = isRecurringDue(rule, today);
-                const income = rule.txnKind === 'income';
-                return (
-                  <ListItem
-                    key={rule.id}
-                    divider={index > 0}
-                    accessibilityLabel={`${ruleName(rule)} · ${t.personal.history}`}
-                    onPress={() => router.push(`/personal/source/${rule.id}`)}
-                    leading={
-                      income ? (
-                        <SourceGlyph id={rule.category} size={LIST_TILE} />
-                      ) : (
-                        <CategoryBadge
-                          category={rule.category}
-                          size={LIST_TILE}
-                          iconOverride={
-                            /\bloan\b/i.test(rule.note ?? '') ? 'cash-outline' : undefined
-                          }
-                        />
-                      )
-                    }
-                    title={ruleName(rule)}
-                    subtitle={`${cadenceLabel(rule)} · ${t.personal.nextDue} ${nextDateLabel(rule.nextDate, locale, today)}`}
-                    amount={`${income ? '+' : '−'}${format(money(rule.amount, rule.currency), {
-                      locale,
-                      trimZeros: true,
-                    })}`}
-                    amountColor={income ? theme.color.positive : undefined}
-                    caption={
-                      !rule.active
-                        ? t.personal.paused
-                        : due && !rule.autoPost
-                          ? t.personal.due
-                          : undefined
-                    }
-                    captionTone={!rule.active ? 'muted' : 'brand'}
-                    trailing={
-                      <IconButton
-                        label={`${t.personal.recurringMenuLabel}: ${ruleName(rule)}`}
-                        repeatable
-                        onPress={() => setMenuRule(rule)}
-                      >
-                        <Ionicons
-                          name="ellipsis-vertical"
-                          size={iconSize.md}
-                          color={theme.color.textMuted}
-                        />
-                      </IconButton>
-                    }
-                  />
-                );
-              })}
+        {sections.map((section) => (
+          <View key={section.key} style={{ gap: theme.spacing.sm }}>
+            <SectionHeader title={`${section.title} · ${section.view.rules.length}`} />
+            <ListCard>
+              {section.view.rules.map((rule, index) => (
+                <RecurringRow
+                  key={rule.id}
+                  rule={rule}
+                  divider={index > 0}
+                  today={today}
+                  title={ruleName(rule)}
+                  subtitle={`${cadenceLabel(rule)} · ${t.personal.nextDue} ${nextDateLabel(rule.nextDate, locale, today)}`}
+                  items={menuItems(rule)}
+                />
+              ))}
             </ListCard>
-          ) : null,
-        )}
-        {view.rules.length === 0 ? (
+          </View>
+        ))}
+        {sections.length === 0 ? (
           <EmptyStateCta
             compact
-            title={tab === 'income' ? t.personal.noRecurringIncome : t.personal.noRecurringExpense}
+            title={t.personal.noRecurringExpense}
             body={t.personal.recurringEmptyBody}
             action={t.personal.addRecurringItem.replace(/^\+\s*/, '')}
             onAdd={addRule}
           />
         ) : null}
       </ScrollView>
-      <OverflowMenu
-        visible={menuRule !== null}
-        onClose={() => setMenuRule(null)}
-        items={
-          menuRule
-            ? [
-                ...(isRecurringDue(menuRule, today) && !menuRule.autoPost && menuRule.active
-                  ? [
-                      {
-                        icon: 'checkmark-done-outline' as const,
-                        label: t.personal.postNow,
-                        onPress: () => {
-                          if (!upsert.isPending && !posting) void post(menuRule);
-                        },
-                      },
-                    ]
-                  : []),
-                {
-                  icon: 'create-outline',
-                  label: t.personal.editRecurring,
-                  onPress: () =>
-                    router.push({
-                      pathname: '/personal/entry',
-                      params: { recurringId: menuRule.id },
-                    }),
-                },
-                {
-                  icon: menuRule.active ? 'pause-outline' : 'play-outline',
-                  label: menuRule.active ? t.personal.pauseRecurring : t.personal.resumeRecurring,
-                  onPress: () =>
-                    upsert.mutate({
-                      recordId: menuRule.id,
-                      recordKind: 'recurring',
-                      data: encodeRecurring({
-                        ...menuRule,
-                        active: !menuRule.active,
-                        ...(!menuRule.active
-                          ? { nextDate: skipOverdueOccurrences(menuRule, today) }
-                          : {}),
-                      }),
-                    }),
-                },
-                {
-                  icon: 'trash-outline',
-                  label: t.common.delete,
-                  tone: 'danger',
-                  onPress: () => {
-                    const id = menuRule.id;
-                    // eslint-disable-next-line no-restricted-syntax -- Native confirmation is required for recurring deletion.
-                    Alert.alert(t.personal.deleteRecurringTitle, t.personal.deleteRecurringBody, [
-                      { text: t.common.cancel, style: 'cancel' },
-                      {
-                        text: t.common.delete,
-                        style: 'destructive',
-                        onPress: () => deletion.mutate(id),
-                      },
-                    ]);
-                  },
-                },
-              ]
-            : []
+    </Screen>
+  );
+}
+
+/** One rule. It owns its ⋮ so the menu drops from that very button. */
+function RecurringRow({
+  rule,
+  title,
+  subtitle,
+  today,
+  divider,
+  items,
+}: {
+  rule: PersonalRecurring;
+  title: string;
+  subtitle: string;
+  today: string;
+  divider: boolean;
+  items: OverflowMenuItem[];
+}) {
+  const theme = useTheme();
+  const { t, locale } = useStrings();
+  const menu = useOverflowAnchor();
+  const [open, setOpen] = useState(false);
+  const income = rule.txnKind === 'income';
+  const inDays = daysBetween(today, rule.nextDate);
+  // Soon or late is worth saying; "Due in 23 days" on every monthly rule is noise.
+  const caption = !rule.active
+    ? t.personal.paused
+    : inDays <= 14
+      ? dueCaption(locale, inDays, t.moneyRows)
+      : undefined;
+  return (
+    <>
+      <TxnRow
+        divider={divider}
+        category={rule.category}
+        note={rule.note}
+        leading={income ? <SourceGlyph id={rule.category} size={LIST_TILE} /> : undefined}
+        title={title}
+        subtitle={subtitle}
+        amount={rule.amount}
+        currency={rule.currency}
+        income={income}
+        caption={caption}
+        overdue={rule.active && inDays < 0}
+        paused={!rule.active}
+        accessibilityLabel={`${title} · ${t.personal.history}`}
+        onPress={() => router.push(`/personal/source/${rule.id}`)}
+        trailing={
+          <IconButton
+            label={`${t.personal.recurringMenuLabel}: ${title}`}
+            repeatable
+            buttonRef={menu.ref}
+            onPress={() => menu.open(() => setOpen(true))}
+          >
+            <Ionicons name="ellipsis-vertical" size={iconSize.md} color={theme.color.textMuted} />
+          </IconButton>
         }
       />
-    </Screen>
+      <OverflowMenu
+        visible={open}
+        onClose={() => setOpen(false)}
+        anchor={menu.anchor}
+        items={items}
+      />
+    </>
   );
 }
 
