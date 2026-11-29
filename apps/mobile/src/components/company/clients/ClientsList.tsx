@@ -348,8 +348,14 @@ export function ClientsList({ groupId }: { groupId: string }) {
                     <ListItem
                       title={c.name}
                       subtitle={
-                        fuText(r.nextFollowUp) ??
-                        `${doc} · ${days === 0 ? s.today : fill(s.daysAgo, { n: days })}`
+                        <Text
+                          variant="caption"
+                          tone={r.nextFollowUp && r.nextFollowUp < today ? 'negative' : 'muted'}
+                          numberOfLines={1}
+                        >
+                          {fuText(r.nextFollowUp) ??
+                            `${doc} · ${days === 0 ? s.today : fill(s.daysAgo, { n: days })}`}
+                        </Text>
                       }
                       leading={
                         <RowTile tint={theme.color.brandSoft}>
