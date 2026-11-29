@@ -23,6 +23,7 @@
 
 import { useCallback, useEffect, useMemo, useRef, useState, type ReactNode } from 'react';
 import Ionicons from '@expo/vector-icons/Ionicons';
+import MaterialCommunityIcons from '@expo/vector-icons/MaterialCommunityIcons';
 import { useGlobalSearchParams, useSegments } from 'expo-router';
 import { AppState, BackHandler, Platform, Vibration, View } from 'react-native';
 import Animated, {
@@ -400,10 +401,11 @@ export function AppTabBar() {
       {
         key: 'groups',
         label: t.groupsTitle,
+        // Three people (owner's pick); a touch larger so its weight matches the Ionicons beside it.
         icon: (color, focused) => (
-          <Ionicons
-            name={focused ? 'people-circle' : 'people-circle-outline'}
-            size={iconSize.lg}
+          <MaterialCommunityIcons
+            name={focused ? 'account-group' : 'account-group-outline'}
+            size={iconSize.xl}
             color={color}
           />
         ),
