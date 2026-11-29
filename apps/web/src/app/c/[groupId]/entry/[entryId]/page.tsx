@@ -17,6 +17,7 @@ import { entryStrings as s } from '@/lib/company/entryStrings';
 import { memberName, useCompanyView } from '@/lib/company/view';
 import { money } from '@/lib/money';
 import { NO_QUEUE, useSync } from '@/lib/sync';
+import { friendlyError } from '@/lib/errors';
 
 function Inner({ groupId, entryId }: { groupId: string; entryId: string }) {
   const router = useRouter();
@@ -62,7 +63,7 @@ function Inner({ groupId, entryId }: { groupId: string; entryId: string }) {
       await work();
       return true;
     } catch (e) {
-      setError(e instanceof Error && e.message ? e.message : s.couldNotSave);
+      setError(friendlyError(e, 'web.company.entry', { fallback: s.couldNotSave }));
       return false;
     } finally {
       setBusy(false);

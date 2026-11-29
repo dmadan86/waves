@@ -8,6 +8,7 @@ import { CompanyFrame } from '@/components/CompanyFrame';
 import { calendarStrings as s } from '@/lib/company/calendarStrings';
 import { useEmployeeActions } from '@/lib/company/employeeDetail';
 import { memberName, useCompanyView, type CompanyMember } from '@/lib/company/view';
+import { friendlyError } from '@/lib/errors';
 
 /** Owners, their managers and each manager's team in one tree. */
 export default function CompanyHierarchyPage() {
@@ -37,7 +38,8 @@ function Tree({ groupId }: { groupId: string }) {
   const move = (m: CompanyMember, managerId: string) =>
     assign({ memberId: m.id, managerId: managerId || null, reason: '' }).then(
       () => setError(null),
-      (e: unknown) => setError(e instanceof Error ? e.message : String(e)),
+      (e: unknown) =>
+        setError(friendlyError(e, 'web.company.hierarchy', { fallback: s.couldNotSave })),
     );
   const row = (m: CompanyMember, pill?: string, sub?: string) => (
     <div

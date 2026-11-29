@@ -1,6 +1,7 @@
 /** English UI strings for the company calendar and hierarchy pages. */
 export const calendarStrings = {
   title: 'Calendar',
+  couldNotSave: 'Could not save. Try again.',
   hierarchyTitle: 'Team hierarchy',
   upcoming: 'Upcoming',
   agendaFor: 'Agenda · {date}',

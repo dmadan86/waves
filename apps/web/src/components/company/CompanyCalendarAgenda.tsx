@@ -8,6 +8,7 @@ import type { MirrorEvent, MirrorHoliday, MirrorLeave } from '@/lib/company/cale
 import type { CalendarItem } from '@/lib/company/calendarItems';
 import { calendarStrings as s } from '@/lib/company/calendarStrings';
 import { memberName, todayIso, useCompanyView } from '@/lib/company/view';
+import { friendlyError } from '@/lib/errors';
 
 const KIND: Record<CalendarItem['subKind'], string> = {
   holiday: s.kindHoliday,
@@ -46,7 +47,9 @@ export function CompanyCalendarAgenda({
   const today = todayIso();
   const visible = items.filter((it) => (selectedDay ? it.day === selectedDay : it.day >= today));
   const run = (p: Promise<void>) =>
-    p.catch((e: unknown) => onError(e instanceof Error ? e.message : String(e)));
+    p.catch((e: unknown) =>
+      onError(friendlyError(e, 'web.company.agenda', { fallback: s.couldNotSave })),
+    );
 
   const open = (item: CalendarItem) => {
     const ref = item.ref as { startDay?: string; day?: string; people?: unknown } | null;

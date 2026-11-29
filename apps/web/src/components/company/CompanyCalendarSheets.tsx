@@ -15,6 +15,7 @@ import {
   useLeaveTypes,
 } from '@/lib/company/leave';
 import { useProjects } from '@/lib/company/calendarProjects';
+import { friendlyError } from '@/lib/errors';
 
 const iso = (v: string) =>
   /^\d{4}-\d{2}-\d{2}$/.test(v) && !Number.isNaN(Date.parse(`${v}T00:00:00Z`));
@@ -62,7 +63,9 @@ function Panel({
     setFail(null);
     fn()
       .then(onClose)
-      .catch((e: unknown) => setFail(e instanceof Error ? e.message : String(e)))
+      .catch((e: unknown) =>
+        setFail(friendlyError(e, 'web.company.calendarSheet', { fallback: s.couldNotSave })),
+      )
       .finally(() => setBusy(false));
   };
   return (
@@ -430,7 +433,9 @@ export function LeaveDecision({
     act
       .decideLeave({ id: leave.id, approve, note: note.trim() || null })
       .then(onClose)
-      .catch((e: unknown) => setFail(e instanceof Error ? e.message : String(e)));
+      .catch((e: unknown) =>
+        setFail(friendlyError(e, 'web.company.calendarSheet', { fallback: s.couldNotSave })),
+      );
   return (
     <div className="card" style={{ display: 'grid', gap: 8 }}>
       <h2>{s.decisionTitle}</h2>
