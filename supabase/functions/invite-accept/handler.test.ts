@@ -276,3 +276,30 @@ it('a vendor invite joins through the same RPC and says so, so the app opens the
   );
   expect((await plain.json()).vendor).toBeUndefined();
 });
+
+it('a join that took the placeholder added with your own address is logged as a claim', async () => {
+  const { deps, inserts } = harness({
+    joinResult: { data: { ok: true, member_id: 'm-sam', claimed: true }, error: null },
+  });
+  const response = await handleInviteAccept(post({ token: 't', mode: 'join' }), deps);
+  expect(await response.json()).toMatchObject({ memberId: 'm-sam', claimed: true });
+  expect(inserts.find((entry) => entry.table === 'activity_log')?.row).toMatchObject({
+    verb: 'claimed',
+    object_id: 'm-sam',
+    payload: { via: 'contact_match' },
+  });
+});
+
+it('picking your own name when it was added with your address joins at once, not "waiting"', async () => {
+  const { deps } = harness({
+    members: [{ id: 'm-sam', ghost_name: 'Sam', profile_id: null }],
+    claimResult: { data: { ok: true, claimed: true, member_id: 'm-sam' }, error: null },
+  });
+  const response = await handleInviteAccept(
+    post({ token: 't', mode: 'join', claimMemberId: 'm-sam' }),
+    deps,
+  );
+  const body = await response.json();
+  expect(body).toMatchObject({ memberId: 'm-sam', claimed: true });
+  expect(body.pending).toBeUndefined();
+});
