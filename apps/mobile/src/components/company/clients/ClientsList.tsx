@@ -341,18 +341,21 @@ export function ClientsList({ groupId }: { groupId: string }) {
                     : `${word} #${docNumberLabel(r.latest.type, r.latest.number)}`
                   : s.docInquiry;
                 const days = daysAgo(r.lastDay, today);
+                const sub =
+                  fuText(r.nextFollowUp) ??
+                  `${doc} · ${days === 0 ? s.today : fill(s.daysAgo, { n: days })}`;
                 return (
                   <ListCard key={c.id}>
                     <ListItem
                       title={c.name}
+                      accessibilityLabel={`${c.name}, ${sub}`}
                       subtitle={
                         <Text
                           variant="caption"
                           tone={r.nextFollowUp && r.nextFollowUp < today ? 'negative' : 'muted'}
                           numberOfLines={1}
                         >
-                          {fuText(r.nextFollowUp) ??
-                            `${doc} · ${days === 0 ? s.today : fill(s.daysAgo, { n: days })}`}
+                          {sub}
                         </Text>
                       }
                       leading={
