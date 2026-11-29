@@ -1,8 +1,8 @@
-import { useState } from 'react';
+import { useMemo, useState } from 'react';
 import Ionicons from '@expo/vector-icons/Ionicons';
 // Native confirmation Alert explicitly required for recurring deletion.
 // eslint-disable-next-line no-restricted-imports
-import { Alert, ScrollView, View } from 'react-native';
+import { Alert, Pressable, ScrollView, View } from 'react-native';
 
 import {
   encodeRecurring,
@@ -13,14 +13,28 @@ import {
   type PersonalRecurring,
   skipOverdueOccurrences,
 } from '@waves/core';
-import { IconButton, iconSize, Screen, useTheme } from '@waves/ui';
+import { IconButton, iconSize, Row, Screen, Text, useTheme } from '@waves/ui';
 
 import { PlanningHeader, PlanningTabs } from '@/components/PlanningTabs';
-import { ListCard, LIST_TILE, SectionHeader, SummaryCard } from '@/components/standard';
-import { TxnRow } from '@/components/personal/TxnRow';
+import { CategoryBadge } from '@/components/Category';
+import { FoldHeader } from '@/components/plan/FoldHeader';
+import { PlannedCard } from '@/components/plan/PlannedCard';
+import { PlanMonthRow } from '@/components/plan/PlanMonthRow';
+import { ListCard, LIST_TILE } from '@/components/standard';
+import { MINUS, TxnRow } from '@/components/personal/TxnRow';
 import { SourceGlyph, useSourceLabel } from '@/components/IncomeSource';
 import { PersonalEmpty } from '@/components/personal/PersonalEmpty';
-import { nextDateLabel, recurringTab, sectionRecurrings } from '@/lib/recurringList';
+import { dateTimeFormat } from '@/lib/dateTimeFormat';
+import {
+  daysLate,
+  foldRows,
+  monthPlan,
+  planMonthOf,
+  splitUpcoming,
+  sumOf,
+  type PlanItem,
+} from '@/lib/planMonth';
+import type { Period } from '@/lib/period';
 import { usePostRecurring } from '@/data/postRecurring';
 import {
   todayIso,
@@ -28,27 +42,37 @@ import {
   usePersonalLedger,
   useUpsertPersonalRecord,
 } from '@/data/personal';
-import { useStrings } from '@/i18n';
+import { fill, useStrings } from '@/i18n';
 import { PersonalGuard } from '@/components/PersonalGuard';
 import { useBottomClearance } from '@/lib/clearance';
 import { router } from '@/lib/navigation';
 import { frequencyLabel } from '@/lib/frequencyLabel';
 import { OverflowMenu, type OverflowMenuItem } from '@/components/OverflowMenu';
 import { dueCaption } from '@/lib/dueCaption';
-import { daysBetween } from '@/lib/personalUpcoming';
 import { useOverflowAnchor } from '@/lib/useOverflowAnchor';
 
 function RecurringScreenBody() {
   const theme = useTheme();
   const clearance = useBottomClearance();
   const { t, locale } = useStrings();
-  const { recurrings } = usePersonalLedger();
+  const { recurrings, txns } = usePersonalLedger();
   const sourceLabel = useSourceLabel();
   const upsert = useUpsertPersonalRecord();
   const { post, isPending: posting } = usePostRecurring();
 
   const deletion = useDeletePersonalRecord();
   const [today] = useState(() => todayIso());
+  const [period, setPeriod] = useState<Period>(() => planMonthOf(todayIso()));
+  const [view, setView] = useState<'upcoming' | 'all'>('upcoming');
+  // Section folds and "Show more", by key. Money out opens by default; the rest start folded.
+  const [folds, setFolds] = useState<Record<string, boolean>>({});
+  const isOpen = (key: string, fallback: boolean): boolean => folds[key] ?? fallback;
+  const toggle = (key: string, fallback: boolean): void =>
+    setFolds((f) => ({ ...f, [key]: !(f[key] ?? fallback) }));
+  const items = useMemo(
+    () => monthPlan(recurrings, txns, period, today),
+    [recurrings, txns, period, today],
+  );
 
   const cadenceLabel = (rule: PersonalRecurring): string =>
     frequencyLabel(t, frequencyOf(rule), rule.interval);
@@ -62,15 +86,6 @@ function RecurringScreenBody() {
     sourceLabel(rule.category) ||
     (rule.txnKind === 'income' ? t.personal.incomeKind : t.personal.expense);
 
-  const sections = [
-    {
-      key: 'expense' as const,
-      title: t.personal.moneyOut,
-      view: recurringTab(recurrings, 'expense'),
-    },
-    { key: 'income' as const, title: t.personal.moneyIn, view: recurringTab(recurrings, 'income') },
-  ].filter((x) => x.view.rules.length > 0);
-  const totals = sectionRecurrings(recurrings.filter((rule) => rule.active));
   const menuItems = (rule: PersonalRecurring): OverflowMenuItem[] => [
     ...(isRecurringDue(rule, today) && !rule.autoPost && rule.active
       ? [
@@ -130,11 +145,110 @@ function RecurringScreenBody() {
       pathname: '/personal/entry',
       params: { repeats: '1', addRecurring: '1', kind: 'expense' },
     });
+
+  const signed = (income: boolean, amount: bigint): string =>
+    `${income ? '+' : MINUS}${moneyText(amount)}`;
+  const rowOf = (item: PlanItem, divider: boolean) => (
+    <RecurringRow
+      key={`${item.rule.id}-${item.date}`}
+      rule={item.rule}
+      date={item.date}
+      amount={item.amount}
+      paid={item.status === 'received'}
+      late={daysLate(item, today)}
+      divider={divider}
+      title={ruleName(item.rule)}
+      subtitle={cadenceLabel(item.rule)}
+      items={menuItems(item.rule)}
+    />
+  );
+  /** A foldable section: header with count + total, rows (first six, then "Show more"). */
+  const section = (key: string, title: string, list: PlanItem[], fallbackOpen: boolean) => {
+    if (list.length === 0) return null;
+    const open = isOpen(key, fallbackOpen);
+    const income = list[0]!.income;
+    const { shown, hidden } = foldRows(list, isOpen(`${key}:more`, false));
+    return (
+      <View key={key} style={{ gap: theme.spacing.sm }}>
+        <FoldHeader
+          title={`${title} · ${list.length}`}
+          total={signed(income, sumOf(list))}
+          totalColor={income ? theme.color.incomeText : theme.color.expenseText}
+          open={open}
+          onToggle={() => toggle(key, fallbackOpen)}
+        />
+        {open ? (
+          <ListCard>
+            {shown.map((item, i) => rowOf(item, i > 0))}
+            {hidden > 0 ? (
+              <Pressable
+                accessibilityRole="button"
+                onPress={() => toggle(`${key}:more`, false)}
+                style={{
+                  minHeight: 44,
+                  alignItems: 'center',
+                  justifyContent: 'center',
+                  borderTopWidth: 1,
+                  borderTopColor: theme.color.border,
+                }}
+              >
+                <Text style={{ fontWeight: '700', color: theme.color.brand }}>
+                  {fill(t.planMonth.showMore, { n: String(hidden) })}
+                </Text>
+              </Pressable>
+            ) : null}
+          </ListCard>
+        ) : null}
+      </View>
+    );
+  };
+
+  const { due, paid } = splitUpcoming(items);
+  const out = (list: PlanItem[]) => list.filter((i) => !i.income);
+  const inn = (list: PlanItem[]) => list.filter((i) => i.income);
+  const pausedItems: PlanItem[] = recurrings
+    .filter((r) => !r.active)
+    .map((rule) => ({
+      rule,
+      date: rule.nextDate,
+      status: 'future' as const,
+      amount: rule.amount,
+      income: rule.txnKind === 'income',
+    }))
+    .sort((a, b) => a.date.localeCompare(b.date));
+  const chip = (key: 'upcoming' | 'all', label: string) => (
+    <Pressable
+      accessibilityRole="button"
+      accessibilityState={{ selected: view === key }}
+      onPress={() => setView(key)}
+      hitSlop={{ top: 6, bottom: 6 }}
+      style={{
+        height: 34,
+        justifyContent: 'center',
+        paddingHorizontal: theme.spacing.md,
+        borderRadius: theme.radius.pill,
+        borderWidth: 1,
+        borderColor: view === key ? theme.color.brand : theme.color.border,
+        backgroundColor: view === key ? theme.color.brand : theme.color.surface,
+      }}
+    >
+      <Text
+        variant="caption"
+        style={{
+          fontWeight: '700',
+          color: view === key ? theme.color.onBrand : theme.color.text,
+        }}
+      >
+        {label}
+      </Text>
+    </Pressable>
+  );
+
   return (
     <Screen edges={[]}>
       <PlanningHeader
         addLabel={t.personal.addRecurringItem.replace(/^\+\s*/, '')}
-        onAdd={sections.length > 0 ? addRule : undefined}
+        onAdd={recurrings.length > 0 ? addRule : undefined}
       />
       <ScrollView
         contentContainerStyle={{
@@ -146,61 +260,89 @@ function RecurringScreenBody() {
       >
         <PlanningTabs value="recurring" />
         {recurrings.length > 0 ? (
-          <SummaryCard
-            title={t.personal.monthTitle}
-            money={{ label: t.personal.moneyIn, value: moneyText(totals.incomeTotal) }}
-            expense={{ label: t.personal.moneyOut, value: moneyText(totals.expenseTotal) }}
-            net={{
-              label: t.personal.leftLabel,
-              value: moneyText(totals.incomeTotal - totals.expenseTotal),
-            }}
-            negative={totals.incomeTotal < totals.expenseTotal}
-          />
-        ) : null}
-        {sections.map((section) => (
-          <View key={section.key} style={{ gap: theme.spacing.sm }}>
-            <SectionHeader title={`${section.title} · ${section.view.rules.length}`} />
-            <ListCard>
-              {section.view.rules.map((rule, index) => (
-                <RecurringRow
-                  key={rule.id}
-                  rule={rule}
-                  divider={index > 0}
-                  today={today}
-                  title={ruleName(rule)}
-                  subtitle={`${cadenceLabel(rule)} · ${t.personal.nextDue} ${nextDateLabel(rule.nextDate, locale, today)}`}
-                  items={menuItems(rule)}
-                />
-              ))}
-            </ListCard>
-          </View>
-        ))}
-        {sections.length === 0 ? (
+          <>
+            <PlanMonthRow period={period} today={today} monthsAhead={12} onChange={setPeriod} />
+            {items.length > 0 ? (
+              <PlannedCard items={items} moneyText={moneyText} />
+            ) : (
+              <Text tone="muted" style={{ textAlign: 'center' }}>
+                {t.planMonth.nothingPlanned}
+              </Text>
+            )}
+            <Row style={{ gap: theme.spacing.sm }}>
+              {chip('upcoming', `${t.planMonth.upcoming} · ${due.length}`)}
+              {chip('all', `${t.planMonth.all} · ${items.length}`)}
+            </Row>
+            {view === 'upcoming' ? (
+              <>
+                {section('up-out', t.personal.moneyOut, out(due), true)}
+                {section('up-in', t.personal.moneyIn, inn(due), false)}
+                {paid.length > 0 ? (
+                  <View style={{ gap: theme.spacing.sm }}>
+                    <FoldHeader
+                      title={`✓ ${t.planMonth.paidThisMonth} · ${paid.length}`}
+                      total={moneyText(sumOf(paid))}
+                      open={isOpen('paid', false)}
+                      onToggle={() => toggle('paid', false)}
+                    />
+                    {isOpen('paid', false) ? (
+                      <ListCard>{paid.map((item, i) => rowOf(item, i > 0))}</ListCard>
+                    ) : null}
+                  </View>
+                ) : null}
+              </>
+            ) : (
+              <>
+                {section('all-out', t.personal.moneyOut, out(items), true)}
+                {section('all-in', t.personal.moneyIn, inn(items), false)}
+                {pausedItems.length > 0 ? (
+                  <View style={{ gap: theme.spacing.sm }}>
+                    <FoldHeader
+                      title={`${t.personal.paused} · ${pausedItems.length}`}
+                      open={isOpen('paused', false)}
+                      onToggle={() => toggle('paused', false)}
+                    />
+                    {isOpen('paused', false) ? (
+                      <ListCard>{pausedItems.map((item, i) => rowOf(item, i > 0))}</ListCard>
+                    ) : null}
+                  </View>
+                ) : null}
+              </>
+            )}
+          </>
+        ) : (
           <PersonalEmpty
             title={t.personal.noRecurringExpense}
             body={t.personal.recurringEmptyBody}
             action={t.personal.addRecurringItem.replace(/^\+\s*/, '')}
             onAction={addRule}
           />
-        ) : null}
+        )}
       </ScrollView>
     </Screen>
   );
 }
 
-/** One rule. It owns its ⋮ so the menu drops from that very button. */
+/** One occurrence of a rule. It owns its ⋮ so the menu drops from that very button. */
 function RecurringRow({
   rule,
+  date,
+  amount,
+  paid,
+  late,
   title,
   subtitle,
-  today,
   divider,
   items,
 }: {
   rule: PersonalRecurring;
+  date: string;
+  amount: bigint;
+  paid: boolean;
+  /** Whole days past due; 0 when on time. */
+  late: number;
   title: string;
   subtitle: string;
-  today: string;
   divider: boolean;
   items: OverflowMenuItem[];
 }) {
@@ -209,27 +351,68 @@ function RecurringRow({
   const menu = useOverflowAnchor();
   const [open, setOpen] = useState(false);
   const income = rule.txnKind === 'income';
-  const inDays = daysBetween(today, rule.nextDate);
-  // Soon or late is worth saying; "Due in 23 days" on every monthly rule is noise.
-  const caption = !rule.active
-    ? t.personal.paused
-    : inDays <= 14
-      ? dueCaption(locale, inDays, t.moneyRows)
-      : undefined;
+  const lateText = late > 0 && rule.active ? dueCaption(locale, -late, t.moneyRows) : null;
+  const weekday = dateTimeFormat(locale, { weekday: 'short', timeZone: 'UTC' }).format(
+    new Date(`${date}T00:00:00Z`),
+  );
   return (
     <>
       <TxnRow
         divider={divider}
         category={rule.category}
         note={rule.note}
-        leading={income ? <SourceGlyph id={rule.category} size={LIST_TILE} /> : undefined}
+        leading={
+          <Row style={{ alignItems: 'center', gap: theme.spacing.sm }}>
+            <View style={{ width: 34, alignItems: 'center' }}>
+              <Text
+                variant="caption"
+                tone="muted"
+                style={{ fontSize: 11, textTransform: 'uppercase' }}
+              >
+                {weekday}
+              </Text>
+              <Text style={{ fontWeight: '800' }}>{Number(date.slice(8, 10))}</Text>
+            </View>
+            {income ? (
+              <SourceGlyph id={rule.category} size={LIST_TILE} />
+            ) : (
+              <CategoryBadge
+                category={rule.category ?? 'other'}
+                description={rule.note ?? undefined}
+                meta={null}
+                size={LIST_TILE}
+              />
+            )}
+          </Row>
+        }
         title={title}
         subtitle={subtitle}
-        amount={rule.amount}
+        titleAccessory={
+          lateText ? (
+            <View
+              style={{
+                paddingHorizontal: 6,
+                paddingVertical: 1,
+                borderRadius: theme.radius.pill,
+                backgroundColor: theme.color.negativeSoft,
+              }}
+            >
+              <Text
+                variant="caption"
+                style={{ fontSize: 11, fontWeight: '700', color: theme.color.negativeText }}
+              >
+                {lateText}
+              </Text>
+            </View>
+          ) : paid ? (
+            <Ionicons name="checkmark-circle" size={iconSize.sm} color={theme.color.incomeText} />
+          ) : undefined
+        }
+        amount={amount}
         currency={rule.currency}
         income={income}
-        caption={caption}
-        overdue={rule.active && inDays < 0}
+        caption={!rule.active ? t.personal.paused : undefined}
+        overdue={rule.active && late > 0}
         paused={!rule.active}
         accessibilityLabel={`${title} · ${t.personal.history}`}
         onPress={() => router.push(`/personal/source/${rule.id}`)}

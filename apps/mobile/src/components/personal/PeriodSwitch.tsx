@@ -133,7 +133,7 @@ export function PeriodSwitch({
   );
 }
 
-function PeriodPicker({
+export function PeriodPicker({
   open,
   onClose,
   period,

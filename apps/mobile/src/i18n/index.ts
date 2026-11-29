@@ -8728,6 +8728,26 @@ export interface UiStrings {
     nothingBig: string;
     addDueDate: string;
   };
+  planMonth: {
+    plannedThisMonth: string;
+    goingOutCentre: string;
+    comingIn: string;
+    goingOut: string;
+    left: string;
+    upcoming: string;
+    all: string;
+    paidThisMonth: string;
+    showMore: string;
+    other: string;
+    donutLabel: string;
+    nothingPlanned: string;
+    byCategory: string;
+    add: string;
+    percentOfBudget: string;
+    spent: string;
+    budget: string;
+    overBy: string;
+  };
   period: {
     label: string;
     day: string;
@@ -17413,6 +17433,26 @@ const en: UiStrings = {
     fundNote: 'Set aside for big bills',
     nothingBig: 'No big bills found yet',
     addDueDate: 'Add a bill',
+  },
+  planMonth: {
+    plannedThisMonth: 'Planned this month',
+    goingOutCentre: 'going out',
+    comingIn: 'Coming in',
+    goingOut: 'Going out',
+    left: 'Left',
+    upcoming: 'Upcoming',
+    all: 'All',
+    paidThisMonth: 'Paid this month',
+    showMore: 'Show {n} more',
+    other: 'Other',
+    donutLabel: '{amount} going out this month: {items}',
+    nothingPlanned: 'Nothing planned this month',
+    byCategory: 'By category',
+    add: '+ Add',
+    percentOfBudget: '{pct}% of budget',
+    spent: 'Spent',
+    budget: 'Budget',
+    overBy: 'Over by',
   },
   period: {
     label: 'Period',
@@ -26184,6 +26224,26 @@ const ta: UiStrings = {
     nothingBig: 'பெரிய செலவுகள் இன்னும் இல்லை',
     addDueDate: 'பில் சேர்க்கவும்',
   },
+  planMonth: {
+    plannedThisMonth: 'இந்த மாதத் திட்டம்',
+    goingOutCentre: 'செலவு',
+    comingIn: 'வரவு',
+    goingOut: 'செலவு',
+    left: 'மீதம்',
+    upcoming: 'வரவிருப்பவை',
+    all: 'அனைத்தும்',
+    paidThisMonth: 'இந்த மாதம் செலுத்தியது',
+    showMore: 'மேலும் {n} காட்டு',
+    other: 'மற்றவை',
+    donutLabel: 'இந்த மாதம் {amount} செலவாகும்: {items}',
+    nothingPlanned: 'இந்த மாதம் எதுவும் திட்டமிடப்படவில்லை',
+    byCategory: 'வகை வாரியாக',
+    add: '+ சேர்',
+    percentOfBudget: 'பட்ஜெட்டில் {pct}%',
+    spent: 'செலவானது',
+    budget: 'பட்ஜெட்',
+    overBy: 'மீறியது',
+  },
   period: {
     label: 'காலம்',
     day: 'நாள்',
@@ -34766,6 +34826,26 @@ const hi: UiStrings = {
     fundNote: 'बड़े बिलों के लिए अलग रखा',
     nothingBig: 'अभी कोई बड़ा बिल नहीं',
     addDueDate: 'बिल जोड़ें',
+  },
+  planMonth: {
+    plannedThisMonth: 'इस महीने की योजना',
+    goingOutCentre: 'खर्च',
+    comingIn: 'आमदनी',
+    goingOut: 'खर्च',
+    left: 'बचा',
+    upcoming: 'आने वाले',
+    all: 'सभी',
+    paidThisMonth: 'इस महीने चुकाए',
+    showMore: '{n} और दिखाएँ',
+    other: 'अन्य',
+    donutLabel: 'इस महीने {amount} खर्च: {items}',
+    nothingPlanned: 'इस महीने कुछ तय नहीं है',
+    byCategory: 'श्रेणी के अनुसार',
+    add: '+ जोड़ें',
+    percentOfBudget: 'बजट का {pct}%',
+    spent: 'खर्च हुआ',
+    budget: 'बजट',
+    overBy: 'इतना ज़्यादा',
   },
   period: {
     label: 'अवधि',
@@ -44287,6 +44367,26 @@ const ar: UiStrings = {
     fundNote: 'مدخر للفواتير الكبيرة',
     nothingBig: 'لا فواتير كبيرة بعد',
     addDueDate: 'إضافة فاتورة',
+  },
+  planMonth: {
+    plannedThisMonth: 'المخطط لهذا الشهر',
+    goingOutCentre: 'خارج',
+    comingIn: 'داخل',
+    goingOut: 'خارج',
+    left: 'المتبقي',
+    upcoming: 'القادم',
+    all: 'الكل',
+    paidThisMonth: 'مدفوع هذا الشهر',
+    showMore: 'عرض {n} أخرى',
+    other: 'أخرى',
+    donutLabel: '{amount} خارج هذا الشهر: {items}',
+    nothingPlanned: 'لا شيء مخطط لهذا الشهر',
+    byCategory: 'حسب الفئة',
+    add: '+ إضافة',
+    percentOfBudget: '{pct}% من الميزانية',
+    spent: 'المصروف',
+    budget: 'الميزانية',
+    overBy: 'التجاوز',
   },
   period: {
     label: 'الفترة',

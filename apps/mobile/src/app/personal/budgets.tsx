@@ -43,7 +43,6 @@ import {
   Button,
   directionalIcon,
   IconButton,
-  iconSize,
   Row,
   Screen,
   Sheet,
@@ -59,16 +58,18 @@ import {
   useUpsertPersonalRecord,
 } from '@/data/personal';
 import { useDefaultCurrency } from '@/lib/currency';
-import { fill, plural, useStrings } from '@/i18n';
+import { fill, useStrings } from '@/i18n';
 import { CalmBar } from '@/components/calm/SummaryLine';
 import { NudgeRow } from '@/components/calm/NudgeRow';
-import { ListCard, ListItem, LIST_TILE, SummaryCard } from '@/components/standard';
-import { daysLeftInMonth, percentUsed, sortCategories, topOver } from '@/lib/calm/budgetSummary';
+import { ListCard, ListItem, LIST_TILE } from '@/components/standard';
+import { sortCategories } from '@/lib/calm/budgetSummary';
 import { PersonalGuard } from '@/components/PersonalGuard';
 import { useBottomClearance } from '@/lib/clearance';
-import { monthLabel, shiftMonth } from '@/lib/monthNav';
 import { PersonalEmpty } from '@/components/personal/PersonalEmpty';
 import { PlanningHeader, PlanningTabs } from '@/components/PlanningTabs';
+import { PlanMonthRow } from '@/components/plan/PlanMonthRow';
+import { Ring } from '@/components/plan/Ring';
+import { planMonthOf } from '@/lib/planMonth';
 import { budgetsOverview } from '@/lib/budgetsOverview';
 import { router } from '@/lib/navigation';
 import { useDialog } from '@/lib/dialog';
@@ -81,9 +82,9 @@ function BudgetsScreenBody() {
   const dc = useDefaultCurrency();
   const { budgets, txns } = usePersonalLedger();
 
-  const [currentMonth] = useState(() => todayIso().slice(0, 7));
-  const [month, setMonth] = useState(currentMonth);
-  const earliest = shiftMonth(currentMonth, -12);
+  const [today] = useState(() => todayIso());
+  const [period, setPeriod] = useState(() => planMonthOf(todayIso()));
+  const month = period.from.slice(0, 7);
   // A link from a save tip names a category (and a suggested cap): open that
   // category's budget, or a new one pre-filled with it.
   const link = useLocalSearchParams<{ category?: string; limit?: string }>();
@@ -112,25 +113,6 @@ function BudgetsScreenBody() {
       limit: budget.limit,
     })),
   );
-  const overRows = topOver(sortedBudgets);
-  const daysLeft = daysLeftInMonth(month, todayIso());
-  const summarySentence = !overview
-    ? ''
-    : !overview.over
-      ? fill(c.budgetsLeft, { amount: fmt(overview.remaining, summaryCurrency) })
-      : overRows.length === 0
-        ? fill(c.budgetsOverOnly, { amount: fmt(-overview.remaining, summaryCurrency) })
-        : overRows.length === 1
-          ? fill(c.budgetsOverOne, {
-              amount: fmt(-overview.remaining, summaryCurrency),
-              a: labelFor(overRows[0]!.budget.category),
-            })
-          : fill(c.budgetsOverTwo, {
-              amount: fmt(-overview.remaining, summaryCurrency),
-              a: labelFor(overRows[0]!.budget.category),
-              b: labelFor(overRows[1]!.budget.category),
-            });
-
   return (
     <Screen edges={[]}>
       <PlanningHeader
@@ -142,58 +124,87 @@ function BudgetsScreenBody() {
         contentContainerStyle={{
           paddingHorizontal: theme.spacing.lg,
           paddingBottom: clearance,
-          gap: theme.spacing.sm,
+          gap: theme.spacing.md,
         }}
         showsVerticalScrollIndicator={false}
       >
         <PlanningTabs value="budgets" />
+        <PlanMonthRow period={period} today={today} monthsAhead={0} onChange={setPeriod} />
         {overview ? (
           <Pressable
             accessibilityRole={overview.overall ? 'button' : undefined}
             disabled={!overview.overall}
             onPress={() => overview.overall && setEditing(overview.overall)}
+            style={{
+              ...flat,
+              flexDirection: 'row',
+              alignItems: 'center',
+              gap: theme.spacing.lg,
+              padding: theme.spacing.md,
+              borderWidth: 1,
+              borderColor: theme.color.border,
+            }}
           >
-            <SummaryCard
-              title={monthLabel(month, locale)}
-              money={{ label: t.planned, value: fmt(overview.limit, summaryCurrency) }}
-              expense={{ label: t.personal.spent, value: fmt(overview.spent, summaryCurrency) }}
-              net={{
-                label: t.personal.leftLabel,
-                value: overview.over
-                  ? `${t.personal.over} ${fmt(-overview.remaining, summaryCurrency)}`
-                  : fmt(overview.remaining, summaryCurrency),
-              }}
-              negative={overview.over}
-              progress={{ ratio: overview.percent / 100, over: overview.over }}
-              footnote={summarySentence}
-            />
-          </Pressable>
-        ) : null}
-        {budgets.length > 0 ? (
-          <Row style={{ alignItems: 'center', justifyContent: 'space-between' }}>
-            <IconButton
-              label={t.personal.prevMonth}
-              onPress={month > earliest ? () => setMonth(shiftMonth(month, -1)) : undefined}
+            <Ring
+              size={112}
+              stroke={14}
+              label={fill(t.planMonth.percentOfBudget, { pct: String(overview.percent) })}
+              total={Number(overview.limit)}
+              segments={[
+                {
+                  value: Number(overview.over ? overview.limit : overview.spent),
+                  color: overview.over ? theme.color.negative : theme.color.brand,
+                },
+              ]}
             >
-              <Ionicons
-                name={directionalIcon('chevron-back')}
-                size={iconSize.md}
-                color={month > earliest ? theme.color.text : theme.color.textFaint}
-              />
-            </IconButton>
-            <Text variant="caption" tone="muted" numberOfLines={1} style={{ flexShrink: 1 }}>
-              {daysLeft === null
-                ? monthLabel(month, locale)
-                : `${monthLabel(month, locale)} · ${plural(locale, daysLeft, c.daysLeft)}`}
-            </Text>
-            <IconButton label={t.personal.nextMonth} onPress={() => setMonth(shiftMonth(month, 1))}>
-              <Ionicons
-                name={directionalIcon('chevron-forward')}
-                size={iconSize.md}
-                color={theme.color.text}
-              />
-            </IconButton>
-          </Row>
+              <Text
+                variant="caption"
+                style={{
+                  textAlign: 'center',
+                  fontWeight: '800',
+                  color: overview.over ? theme.color.negativeText : theme.color.text,
+                }}
+              >
+                {fill(t.planMonth.percentOfBudget, { pct: String(overview.percent) })}
+              </Text>
+            </Ring>
+            <View style={{ flex: 1, minWidth: 0, gap: theme.spacing.xs }}>
+              {(
+                [
+                  [t.planMonth.spent, fmt(overview.spent, summaryCurrency), undefined],
+                  [t.planMonth.budget, fmt(overview.limit, summaryCurrency), undefined],
+                  overview.over
+                    ? [
+                        t.planMonth.overBy,
+                        fmt(-overview.remaining, summaryCurrency),
+                        theme.color.negativeText,
+                      ]
+                    : [t.personal.leftLabel, fmt(overview.remaining, summaryCurrency), undefined],
+                ] as const
+              ).map(([label, value, color]) => (
+                <Row key={label} style={{ justifyContent: 'space-between', gap: theme.spacing.sm }}>
+                  <Text
+                    variant="caption"
+                    numberOfLines={1}
+                    style={{
+                      flexShrink: 1,
+                      fontWeight: color ? '700' : '400',
+                      color: color ?? theme.color.textMuted,
+                    }}
+                  >
+                    {label}
+                  </Text>
+                  <Text
+                    variant="caption"
+                    numberOfLines={1}
+                    style={{ fontWeight: '700', color: color ?? theme.color.text }}
+                  >
+                    {value}
+                  </Text>
+                </Row>
+              ))}
+            </View>
+          </Pressable>
         ) : null}
 
         {overview ? (
@@ -217,16 +228,22 @@ function BudgetsScreenBody() {
         ) : (
           <>
             <Row style={{ alignItems: 'center', justifyContent: 'space-between', gap: 12 }}>
-              <Text variant="subheading" numberOfLines={1} style={{ flexShrink: 1 }}>
-                {c.categories}
+              <Text
+                variant="heading"
+                accessibilityRole="header"
+                numberOfLines={1}
+                style={{ flexShrink: 1, fontSize: 17, lineHeight: 22, fontWeight: '700' }}
+              >
+                {t.planMonth.byCategory}
               </Text>
               <Pressable
-                accessibilityRole="link"
+                accessibilityRole="button"
+                accessibilityLabel={t.personal.addBudget}
                 hitSlop={8}
-                onPress={() => router.push('/settings/categories')}
+                onPress={() => setCreating(true)}
               >
-                <Text variant="caption" style={{ color: theme.color.brand, fontWeight: '600' }}>
-                  {c.manage}
+                <Text variant="caption" style={{ color: theme.color.brand, fontWeight: '700' }}>
+                  {t.planMonth.add}
                 </Text>
               </Pressable>
             </Row>
@@ -259,7 +276,6 @@ function BudgetsScreenBody() {
                 {sortedBudgets.map((row, i) => {
                   const budget = row.budget;
                   const over = row.spent > row.limit;
-                  const pct = percentUsed(row);
                   return (
                     <ListItem
                       key={budget.id}
@@ -275,35 +291,28 @@ function BudgetsScreenBody() {
                       }
                       title={labelFor(budget.category)}
                       subtitle={
-                        <View style={{ gap: 4 }}>
-                          <CalmBar
-                            ratio={row.limit > 0n ? Number(row.spent) / Number(row.limit) : 0}
-                            over={over}
-                          />
-                          <Text
-                            variant="caption"
-                            style={{
-                              color: over ? theme.color.negativeText : theme.color.textMuted,
-                            }}
-                          >
-                            {fill(over ? c.rowOver : c.rowLeft, {
-                              amount: fmt(
-                                over ? row.spent - row.limit : row.limit - row.spent,
-                                budget.currency,
-                              ),
-                              pct: String(pct),
-                            })}
-                          </Text>
-                        </View>
+                        <CalmBar
+                          ratio={row.limit > 0n ? Number(row.spent) / Number(row.limit) : 0}
+                          over={over}
+                        />
                       }
-                      amount={fmt(row.spent, budget.currency)}
+                      amount={`${fmt(row.spent, budget.currency)} / ${fmt(row.limit, budget.currency)}`}
                       amountColor={over ? theme.color.negativeText : undefined}
-                      caption={fill(c.spentOfCap, { cap: fmt(row.limit, budget.currency) })}
                     />
                   );
                 })}
               </ListCard>
             ) : null}
+            <Pressable
+              accessibilityRole="link"
+              hitSlop={8}
+              onPress={() => router.push('/settings/categories')}
+              style={{ alignSelf: 'center' }}
+            >
+              <Text variant="caption" style={{ color: theme.color.brand, fontWeight: '600' }}>
+                {c.manage}
+              </Text>
+            </Pressable>
           </>
         )}
       </ScrollView>

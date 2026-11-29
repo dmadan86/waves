@@ -209,7 +209,7 @@ describe('Android personal finance regressions', () => {
     );
     expect(src('data/personal.ts')).toContain('orphanedPersonalTxnIds(records)');
     expect(src('app/personal/budgets.tsx')).toContain("replace('this entry', 'this budget')");
-    expect(src('app/personal/budgets.tsx')).toContain('setMonth(shiftMonth(month, 1))');
+    expect(src('app/personal/budgets.tsx')).toContain('<PlanMonthRow');
   });
 
   it('the Home More menu can scroll its final Add by voice item into view', () => {
