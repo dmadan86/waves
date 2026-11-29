@@ -14,9 +14,9 @@ import { isFormer } from '@/e2ee/space';
 import { ListCard, ListItem, LIST_TILE, PlainHeader } from '@/components/standard';
 import { HEADER_BUTTON } from '@/components/standard/HeaderBar';
 import { DoneLine } from '@/components/calm/DoneLine';
-import { NeedRow, NeedsYouCard } from '@/components/calm/NeedsYouCard';
+import { NeedRow } from '@/components/calm/NeedsYouCard';
+import { DueCard, RentSummaryCard } from '@/components/rentals/RentalsParts';
 import { NudgeRow } from '@/components/calm/NudgeRow';
-import { SummaryLine } from '@/components/calm/SummaryLine';
 import { useRentActions } from '@/components/calm/useRentActions';
 import { monthHorizon, rentItems } from '@/lib/calm/rentDue';
 import { dueNow, leaseNudge, nameList, paidTenancies } from '@/lib/calm/rentSummary';
@@ -211,10 +211,12 @@ function RentalsBody() {
       >
         {lock}
         <NewPhoneNotice groupId={space} />
-        <SummaryLine
-          text={fill(c.rentCollected, {
+        <RentSummaryCard
+          head={fill(c.rentCollectedHead, {
             received: fmt(sum.received, dc),
             expected: fmt(sum.expected, dc),
+          })}
+          sub={fill(c.rentPaidCount, {
             paid: String(paid.length),
             count: String(activeTenancies.length),
           })}
@@ -222,7 +224,7 @@ function RentalsBody() {
         />
 
         {items.length > 0 ? (
-          <NeedsYouCard title={fill(c.dueNow, { total: fmt(due.total, dc) })}>
+          <DueCard title={fill(c.dueNow, { total: fmt(due.total, dc) })}>
             {items.map((r) => {
               const amount = fmt(r.amount, r.currency);
               return (
@@ -255,7 +257,7 @@ function RentalsBody() {
                 />
               );
             })}
-          </NeedsYouCard>
+          </DueCard>
         ) : (
           <View style={{ gap: 2, paddingVertical: theme.spacing.sm }}>
             <Text variant="subheading">{c.allSet}</Text>
@@ -346,7 +348,7 @@ function Avatar({ name }: { name: string }) {
       style={{
         width: LIST_TILE,
         height: LIST_TILE,
-        borderRadius: LIST_TILE / 2,
+        borderRadius: theme.radius.md,
         alignItems: 'center',
         justifyContent: 'center',
         backgroundColor: theme.color.brandSoft,
