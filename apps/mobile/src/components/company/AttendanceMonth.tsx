@@ -12,6 +12,7 @@ import { monthCounts, shiftMonth } from '@/data/employeeDetail';
 import { todayIso } from '@/data/personal';
 import { fill, useStrings } from '@/i18n';
 import { showDate } from '@/lib/expenseDay';
+import { dateTimeFormat } from '@/lib/dateTimeFormat';
 
 export function AttendanceMonth({
   groupId,
@@ -112,10 +113,9 @@ export function AttendanceMonth({
         {Array.from({ length: 7 }, (_, i) => (
           <View key={`weekday-${i}`} style={{ width: '14.2857%', alignItems: 'center' }}>
             <Text variant="micro" tone="muted">
-              {new Date(Date.UTC(2026, 0, 4 + i)).toLocaleDateString(locale, {
-                weekday: 'narrow',
-                timeZone: 'UTC',
-              })}
+              {dateTimeFormat(locale, { weekday: 'narrow', timeZone: 'UTC' }).format(
+                new Date(Date.UTC(2026, 0, 4 + i)),
+              )}
             </Text>
           </View>
         ))}

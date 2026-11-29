@@ -42,6 +42,7 @@ import { convertedCaption } from '@/lib/settleCurrency';
 import { formatShortDateRange } from '@/lib/tripDateRange';
 import { useDialog } from '@/lib/dialog';
 import { useToast } from '@/lib/toast';
+import { dateTimeFormat } from '@/lib/dateTimeFormat';
 
 /**
  * Which hero slide a paging scroll has landed on, correct in both directions.
@@ -196,9 +197,7 @@ export function GroupHero({
   const extraMembers = Math.max(0, members.length - shownMembers.length);
   const startedOn =
     dateRange ??
-    new Intl.DateTimeFormat(locale, { day: 'numeric', month: 'short' }).format(
-      new Date(group.created_at),
-    );
+    dateTimeFormat(locale, { day: 'numeric', month: 'short' }).format(new Date(group.created_at));
   const typeTagNode = typeTag ? <GroupTypeTag tag={typeTag} onBrand={!darkInk} /> : null;
 
   return (

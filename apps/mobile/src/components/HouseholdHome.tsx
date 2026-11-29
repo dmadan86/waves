@@ -15,6 +15,7 @@ import { StandardCard } from '@/components/standard';
 import { fill, useStrings } from '@/i18n';
 import { billPayer, billWhen, monthProgress } from '@/lib/householdHome';
 import { router } from '@/lib/navigation';
+import { dateTimeFormat } from '@/lib/dateTimeFormat';
 
 export function HouseholdHome({
   groupId,
@@ -42,13 +43,13 @@ export function HouseholdHome({
   const amountText = (minor: bigint): string =>
     format(money(minor, cur), { locale, trimZeros: true });
   const progress = monthProgress(spent, budget);
-  const month = new Intl.DateTimeFormat(locale, { month: 'long' }).format(new Date());
+  const month = dateTimeFormat(locale, { month: 'long' }).format(new Date());
   const active = rules.filter((rule) => rule.status === 'active');
 
   const whenText = (rule: GroupRecurringRule): string => {
     const when = billWhen(rule);
     if (when.kind === 'date')
-      return new Intl.DateTimeFormat(locale, { day: 'numeric', month: 'short' }).format(
+      return dateTimeFormat(locale, { day: 'numeric', month: 'short' }).format(
         new Date(`${when.date}T12:00:00`),
       );
     switch (when.every) {

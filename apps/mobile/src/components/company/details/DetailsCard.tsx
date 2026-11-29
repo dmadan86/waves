@@ -19,6 +19,7 @@ import { copySensitive } from '@/lib/sensitiveClipboard';
 import { usePreventCapture } from '@/lib/secretScreen';
 import { useToast } from '@/lib/toast';
 import { fill, useStrings } from '@/i18n';
+import { dateTimeFormat } from '@/lib/dateTimeFormat';
 
 const SECRET_KEYS: readonly DetailKey[] = ['bankAccount', 'upi', 'pan'];
 
@@ -75,9 +76,7 @@ export function BankChangedNotice({
   const theme = useTheme();
   const { t, locale } = useStrings();
   if (!view.show || !view.at) return null;
-  const date = new Intl.DateTimeFormat(locale, { day: 'numeric', month: 'short' }).format(
-    new Date(view.at),
-  );
+  const date = dateTimeFormat(locale, { day: 'numeric', month: 'short' }).format(new Date(view.at));
   return (
     <View
       style={{

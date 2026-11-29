@@ -14,6 +14,7 @@ import { useComingUp } from '@/data/useComingUp';
 import { fill, useStrings } from '@/i18n';
 import { useBottomClearance } from '@/lib/clearance';
 import { bigBills, bigBillsStatus, FUND_CATEGORY } from '@/lib/moneyCalendar';
+import { dateTimeFormat } from '@/lib/dateTimeFormat';
 
 export function BigBills({
   groupId,
@@ -42,8 +43,8 @@ export function BigBills({
   const canSave = (!groupId || !!ledgerGroupId) && big.perMonth > 0n && !started;
   const peak = big.monthTotals.reduce((m, v) => (v > m ? v : m), 0n);
   const startMonth = Number(today.slice(5, 7)) - 1;
-  const initial = new Intl.DateTimeFormat(locale, { month: 'narrow', timeZone: 'UTC' });
-  const when = new Intl.DateTimeFormat(locale, { month: 'short', timeZone: 'UTC' });
+  const initial = dateTimeFormat(locale, { month: 'narrow', timeZone: 'UTC' });
+  const when = dateTimeFormat(locale, { month: 'short', timeZone: 'UTC' });
 
   const start = async (): Promise<void> => {
     setSaving(true);

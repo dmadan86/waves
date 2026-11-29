@@ -26,6 +26,7 @@ import { useStrings } from '@/i18n';
 import { router } from '@/lib/navigation';
 import { usePromptSlot } from '@/lib/promptQueue';
 import { useDashboardTips, type Tip } from '@/lib/tips';
+import { dateTimeFormat } from '@/lib/dateTimeFormat';
 
 /** The day the tip sheet was last shown, so it surfaces once a day and no more. */
 const TIP_SHEET_KEY = 'dashboardTips:shownOn';
@@ -40,7 +41,7 @@ const TIP_DELAY_MS = 1400;
 /** Today as `YYYY-MM-DD` in the device's own zone — the unit a daily show counts in. */
 function localToday(): string {
   try {
-    return new Intl.DateTimeFormat('en-CA').format(new Date());
+    return dateTimeFormat('en-CA', {}).format(new Date());
   } catch {
     return new Date().toISOString().slice(0, 10);
   }

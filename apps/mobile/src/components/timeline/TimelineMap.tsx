@@ -706,9 +706,7 @@ function MapCard({
   const when = [
     shortDay(entry.day, locale).date,
     entry.at !== null
-      ? new Intl.DateTimeFormat(locale, { hour: 'numeric', minute: '2-digit' }).format(
-          new Date(entry.at),
-        )
+      ? dateTimeFormat(locale, { hour: 'numeric', minute: '2-digit' }).format(new Date(entry.at))
       : null,
   ]
     .filter(Boolean)

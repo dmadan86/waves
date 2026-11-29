@@ -5,6 +5,7 @@ import { StandardCard } from '@/components/standard';
 import { useStrings } from '@/i18n';
 import type { CalendarItem } from '@/data/companyCalendarItems';
 import { todayIso } from '@/data/personal';
+import { dateTimeFormat } from '@/lib/dateTimeFormat';
 
 export function CompanyCalendarGrid({
   year,
@@ -88,10 +89,9 @@ export function CompanyCalendarGrid({
               tone="muted"
               style={i === 0 || i === 6 ? { color: theme.color.negative } : undefined}
             >
-              {new Date(Date.UTC(2026, 0, 4 + i)).toLocaleDateString(locale, {
-                weekday: 'short',
-                timeZone: 'UTC',
-              })}
+              {dateTimeFormat(locale, { weekday: 'short', timeZone: 'UTC' }).format(
+                new Date(Date.UTC(2026, 0, 4 + i)),
+              )}
             </Text>
           </View>
         ))}

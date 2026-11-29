@@ -53,6 +53,7 @@ import {
   type SaveToPick,
 } from '@/lib/saveToSheetState';
 import { useViewerIdentity } from '@/lib/viewerIdentity';
+import { dateTimeFormat } from '@/lib/dateTimeFormat';
 
 /** A people-tab contact, with what the row needs to draw them. */
 export interface SaveToPerson extends PersonChoice {
@@ -109,7 +110,7 @@ export function SaveToSheet({
   };
 
   const formatDay = (iso: string) =>
-    new Intl.DateTimeFormat(locale, { month: 'short', day: 'numeric', timeZone: 'UTC' }).format(
+    dateTimeFormat(locale, { month: 'short', day: 'numeric', timeZone: 'UTC' }).format(
       new Date(iso),
     );
 

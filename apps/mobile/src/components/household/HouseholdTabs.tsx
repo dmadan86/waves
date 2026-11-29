@@ -32,6 +32,7 @@ import { billPayer } from '@/lib/householdHome';
 import { useDialog } from '@/lib/dialog';
 import { friendlyError } from '@/lib/errors';
 import { router } from '@/lib/navigation';
+import { dateTimeFormat } from '@/lib/dateTimeFormat';
 
 export interface HouseholdData {
   readonly groupId: string;
@@ -132,7 +133,7 @@ function UpcomingRowView({
   const tone = row.inDays < 0 ? 'negative' : 'brand';
   const ink = theme.color[tone];
   const soft = theme.color[`${tone}Soft` as 'brandSoft'];
-  const day = new Intl.DateTimeFormat(locale, {
+  const day = dateTimeFormat(locale, {
     day: 'numeric',
     month: 'short',
     timeZone: 'UTC',
@@ -283,7 +284,7 @@ export function RecentRow({
   const { t, locale } = useStrings();
   const v = row.currentVersion;
   if (!v) return null;
-  const date = new Intl.DateTimeFormat(locale, {
+  const date = dateTimeFormat(locale, {
     day: 'numeric',
     month: 'short',
     timeZone: 'UTC',
@@ -429,7 +430,7 @@ export function BillsTab({ data }: { data: HouseholdData }) {
           </CardTitle>
           {rules.map((rule, i) => {
             const paused = recurringDisplayStatus(rule) === 'paused';
-            const day = new Intl.DateTimeFormat(locale, {
+            const day = dateTimeFormat(locale, {
               day: 'numeric',
               month: 'short',
               timeZone: 'UTC',
