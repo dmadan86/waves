@@ -55,3 +55,8 @@ export function companyTint(id: string): (typeof COMPANY_TINTS)[number] {
   for (let i = 0; i < id.length; i++) h = (h * 31 + id.charCodeAt(i)) >>> 0;
   return COMPANY_TINTS[h % COMPANY_TINTS.length];
 }
+
+/** Icon and tint of a Family (home) or Couple space tile. */
+export function familyTile(type: string): { icon: 'heart' | 'home'; tint: 'pink' | 'peach' } {
+  return type === 'couple' ? { icon: 'heart', tint: 'pink' } : { icon: 'home', tint: 'peach' };
+}

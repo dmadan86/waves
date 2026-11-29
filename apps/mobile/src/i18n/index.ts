@@ -4777,6 +4777,8 @@ export interface UiStrings {
   spaces: {
     personal: string;
     personalBody: string;
+    family: string;
+    couple: string;
     switchTitle: string;
     switchBody: string;
     switchedTo: string;
@@ -13940,6 +13942,8 @@ const en: UiStrings = {
   spaces: {
     personal: 'Personal',
     personalBody: 'Friends, groups & expenses',
+    family: 'Family',
+    couple: 'Couple',
     switchTitle: 'Switch space',
     switchBody: 'Choose where you want to work',
     switchedTo: 'Switched to {name}',
@@ -22652,6 +22656,8 @@ const ta: UiStrings = {
   spaces: {
     personal: 'தனிப்பட்டது',
     personalBody: 'நண்பர்கள், குழுக்கள் & செலவுகள்',
+    family: 'குடும்பம்',
+    couple: 'தம்பதி',
     switchTitle: 'இடத்தை மாற்று',
     switchBody: 'நீங்கள் எங்கு வேலை செய்ய விரும்புகிறீர்கள் என்பதைத் தேர்ந்தெடுக்கவும்',
     switchedTo: '{name} க்கு மாற்றப்பட்டது',
@@ -31388,6 +31394,8 @@ const hi: UiStrings = {
   spaces: {
     personal: 'व्यक्तिगत',
     personalBody: 'दोस्त, ग्रुप और खर्च',
+    family: 'परिवार',
+    couple: 'जोड़ा',
     switchTitle: 'स्पेस बदलें',
     switchBody: 'चुनें कि आप कहाँ काम करना चाहते हैं',
     switchedTo: '{name} पर स्विच किया गया',
@@ -40237,6 +40245,8 @@ const ar: UiStrings = {
   spaces: {
     personal: 'شخصي',
     personalBody: 'الأصدقاء والمجموعات والمصروفات',
+    family: 'العائلة',
+    couple: 'الزوجان',
     switchTitle: 'تبديل المساحة',
     switchBody: 'اختر المكان الذي تريد العمل فيه',
     switchedTo: 'تم التبديل إلى {name}',

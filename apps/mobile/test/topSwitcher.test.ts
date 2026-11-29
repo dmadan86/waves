@@ -7,6 +7,7 @@ import {
   COMPANY_TINTS,
   companyTint,
   countBadge,
+  familyTile,
   sheetLayout,
   switcherRows,
 } from '../src/lib/topSwitcher';
@@ -82,5 +83,19 @@ describe('card rows', () => {
     expect(src).toContain('pickedSoft');
     expect(src).toContain('pickedAccent');
     expect(src).not.toMatch(/#[0-9a-fA-F]{3,8}\b/);
+  });
+});
+
+describe('family and couple rows', () => {
+  it('uses a heart for couple and a home for family', () => {
+    expect(familyTile('couple').icon).toBe('heart');
+    expect(familyTile('home').icon).toBe('home');
+  });
+  it('lists families between Personal and the companies, with compact tiles', () => {
+    const src = read('components/SpaceSwitcher.tsx');
+    expect(src.indexOf('families.map')).toBeGreaterThan(src.indexOf('personalRow'));
+    expect(src.indexOf('families.map')).toBeLessThan(src.indexOf('companies.map'));
+    expect(src).not.toContain('52');
+    expect(read('components/standard/TopSwitcherSheet.tsx')).not.toContain('minHeight: 72');
   });
 });

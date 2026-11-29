@@ -12,18 +12,70 @@ import { Text, iconSize, useTheme } from '@waves/ui';
 import { useGroupPhotoUrl } from '@/components/GroupPhoto';
 import { TopSwitcherAdd, TopSwitcherRow, TopSwitcherSheet } from '@/components/standard';
 import { PersonAvatar } from '@/components/PersonAvatar';
-import { useGroups } from '@/data/hooks';
-import type { GroupRow } from '@/data/types';
-import { fill, useStrings } from '@/i18n';
+import { useGroups, useHomeSummary } from '@/data/hooks';
+import { groupLabel, type GroupRow } from '@/data/types';
+import { fill, plural, useStrings } from '@/i18n';
+import { useViewerId } from '@/lib/auth';
 import { measureAnchor } from '@/lib/measureAnchor';
 import { usePendingCount } from '@/lib/companyPending';
 import { router } from '@/lib/navigation';
-import { companyTint, switcherRows } from '@/lib/topSwitcher';
+import { companyTint, familyTile, switcherRows } from '@/lib/topSwitcher';
 import { useToast } from '@/lib/toast';
 import type { Space } from '@/lib/spaces';
 import { useViewerCompanyIds, useViewerRole } from '@/lib/useCompanyTab';
 import { useRememberSpace } from '@/lib/useSpaces';
 import { useViewerIdentity } from '@/lib/viewerIdentity';
+
+function FamilyRow({
+  group,
+  current,
+  onPress,
+}: {
+  group: GroupRow;
+  current: boolean;
+  onPress: () => void;
+}) {
+  const theme = useTheme();
+  const { t, locale } = useStrings();
+  const viewerId = useViewerId();
+  const summary = useHomeSummary(viewerId);
+  const members = summary.membersFor(group.id);
+  const tile = familyTile(group.type);
+  const [row] = switcherRows(
+    [
+      {
+        id: group.id,
+        title: groupLabel(group, members, viewerId),
+        subtitle:
+          group.type === 'couple'
+            ? t.spaces.couple
+            : `${t.spaces.family} · ${plural(locale, summary.memberCountFor(group.id), t.memberCount)}`,
+      },
+    ],
+    current ? group.id : '',
+  );
+  return (
+    <TopSwitcherRow
+      row={row}
+      settingsLabel={t.company.companySettings}
+      onPress={onPress}
+      leading={
+        <View
+          style={{
+            width: 40,
+            height: 40,
+            borderRadius: 11,
+            alignItems: 'center',
+            justifyContent: 'center',
+            backgroundColor: theme.tint[tile.tint].bg,
+          }}
+        >
+          <Ionicons name={tile.icon} size={iconSize.lg} color={theme.tint[tile.tint].ink} />
+        </View>
+      }
+    />
+  );
+}
 
 const ROLE_KEY = {
   admin: 'owner',
@@ -68,13 +120,13 @@ function CompanyRow({
       onSettings={onSettings}
       leading={
         logo ? (
-          <Image source={{ uri: logo }} style={{ width: 52, height: 52, borderRadius: 14 }} />
+          <Image source={{ uri: logo }} style={{ width: 40, height: 40, borderRadius: 11 }} />
         ) : (
           <View
             style={{
-              width: 52,
-              height: 52,
-              borderRadius: 14,
+              width: 40,
+              height: 40,
+              borderRadius: 11,
               alignItems: 'center',
               justifyContent: 'center',
               backgroundColor: theme.tint[companyTint(group.id)].bg,
@@ -82,7 +134,7 @@ function CompanyRow({
           >
             <Ionicons
               name="business"
-              size={iconSize.xl}
+              size={iconSize.lg}
               color={theme.tint[companyTint(group.id)].ink}
             />
           </View>
@@ -92,7 +144,7 @@ function CompanyRow({
   );
 }
 
-/** The "Switch space" sheet: Personal, the viewer's companies, and Create a new company. */
+/** The "Switch space" sheet: Personal, the viewer's Family and Couple spaces, their companies, and Create a new company. */
 export function SpaceSwitchSheet({
   current,
   open,
@@ -111,6 +163,7 @@ export function SpaceSwitchSheet({
   const companyIds = useViewerCompanyIds();
   const groups = useGroups().data ?? [];
   const companies = companyIds.flatMap((id) => groups.filter((g) => g.id === id));
+  const families = groups.filter((g) => g.type === 'home' || g.type === 'couple');
   const personal = current === 'personal';
   const viewer = useViewerIdentity();
 
@@ -147,8 +200,19 @@ export function SpaceSwitchSheet({
         row={personalRow}
         settingsLabel={t.account.faceSettings}
         onPress={() => go('personal')}
-        leading={<PersonAvatar name={viewer.name} avatarUrl={viewer.avatarUrl} size={52} />}
+        leading={<PersonAvatar name={viewer.name} avatarUrl={viewer.avatarUrl} size={40} />}
       />
+      {families.map((g) => (
+        <FamilyRow
+          key={g.id}
+          group={g}
+          current={g.id === current}
+          onPress={() => {
+            onClose();
+            if (g.id !== current) router.push(`/group/${g.id}`);
+          }}
+        />
+      ))}
       {companies.map((g) => (
         <CompanyRow
           key={g.id}
