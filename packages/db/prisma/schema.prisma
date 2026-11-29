@@ -203,6 +203,7 @@ model Profile {
   groupPins                 GroupPin[]
   groupMutes                GroupMute[]
   agentWrites               AgentWrite[]
+  agentClientModes          AgentClientMode[]
   companyAgentLinks         CompanyAgentLink[]
   pushTokens                PushToken[]
   notifications             Notification[]
@@ -2550,6 +2551,21 @@ model AgentWrite {
   @@index([profileId, createdAt(sort: Desc)], map: "agent_writes_profile_created_idx")
   @@index([groupId, createdAt(sort: Desc)], map: "agent_writes_group_created_idx")
   @@map("agent_writes")
+  @@schema("public")
+}
+
+/// A person's choice, per connected assistant, to let it only look. Set through
+/// `waves_set_agent_read_only` (no write policy); read by `waves_agent_session`.
+model AgentClientMode {
+  profileId String   @map("profile_id") @db.Uuid
+  clientId  String   @map("client_id")
+  readOnly  Boolean  @default(false) @map("read_only")
+  updatedAt DateTime @default(now()) @map("updated_at") @db.Timestamptz(6)
+
+  profile Profile @relation(fields: [profileId], references: [id], onDelete: Cascade, onUpdate: Cascade)
+
+  @@id([profileId, clientId])
+  @@map("agent_client_modes")
   @@schema("public")
 }
 
