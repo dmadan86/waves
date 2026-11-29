@@ -10,7 +10,7 @@ import { useMemo, useState } from 'react';
 import { I18nManager, Pressable, View } from 'react-native';
 
 import { Row, Sheet, Text, useTheme } from '@waves/ui';
-import type { PersonalTxn } from '@waves/core';
+import { resolveCategory, type PersonalTxn } from '@waves/core';
 
 import { CategoryBadge, CategoryPicker } from '@/components/Category';
 import { PeriodArt } from '@/components/personal/PeriodArt';
@@ -359,7 +359,8 @@ export function PersonalToday({ today, currency }: { today: string; currency: st
                           style={{
                             width: `${Math.max(2, Math.round(row.share * 100))}%`,
                             height: 4,
-                            backgroundColor: theme.color.brand,
+                            backgroundColor:
+                              theme.tint[resolveCategory(row.category ?? 'other', null).tint].ink,
                           }}
                         />
                       </View>
@@ -417,7 +418,11 @@ export function PersonalToday({ today, currency }: { today: string; currency: st
 
       {!current ? null : items.length > 0 ? (
         <NeedsYouCard
-          title={plural(locale, items.length, c.needsTitle)}
+          title={plural(
+            locale,
+            items.length,
+            period.kind === 'week' ? c.needsAttention : c.needsTitle,
+          )}
           more={
             hidden > 0
               ? { label: fill(c.showMore, { n: String(hidden) }), onPress: () => setExpanded(true) }
@@ -437,14 +442,19 @@ export function PersonalToday({ today, currency }: { today: string; currency: st
                   title={fill(c.rentTitle, { unit: r.unit, amount })}
                   subtitle={
                     r.inDays < 0
-                      ? plural(locale, -r.inDays, c.rentOverdue).replaceAll('{tenant}', r.tenant)
+                      ? plural(locale, -r.inDays, c.daysOverdue)
                       : fill(c.rentDueToday, { tenant: r.tenant })
                   }
                   subtitleTone={r.inDays < 0 ? 'negative' : 'muted'}
                   actions={[
-                    { label: c.remind, onPress: () => rentActions.remind(r, amount) },
+                    {
+                      label: c.remind,
+                      icon: 'notifications-outline',
+                      onPress: () => rentActions.remind(r, amount),
+                    },
                     {
                       label: c.markReceived,
+                      icon: 'checkmark',
                       primary: true,
                       onPress: () => rentActions.markReceived(r),
                     },
@@ -482,12 +492,19 @@ export function PersonalToday({ today, currency }: { today: string; currency: st
               <NeedRow
                 key={item.key}
                 icon="pricetag-outline"
+                iconTone="positive"
                 title={plural(locale, item.txns.length, c.uncatTitle)}
                 subtitle={item.txns
                   .slice(0, 2)
                   .map((x) => `${noteOf(x)} ${fmt(x.amount, x.currency)}`)
                   .join(' · ')}
-                actions={[{ label: c.pickCategory, onPress: () => setCategorizing(first) }]}
+                actions={[
+                  {
+                    label: c.pickCategory,
+                    tone: 'positive',
+                    onPress: () => setCategorizing(first),
+                  },
+                ]}
               />
             );
           })}

@@ -8607,6 +8607,8 @@ export interface UiStrings {
   /** Personal home: the daily ring, save tip and weekly / monthly recaps. */
   calm: {
     needsTitle: PluralForms;
+    needsAttention: PluralForms;
+    daysOverdue: PluralForms;
     showMore: string;
     showLess: string;
     allSet: string;
@@ -17272,6 +17274,11 @@ const en: UiStrings = {
 
   calm: {
     needsTitle: { one: 'Needs you · {n} thing', other: 'Needs you · {n} things' },
+    needsAttention: {
+      one: 'Needs your attention · {n} thing',
+      other: 'Needs your attention · {n} things',
+    },
+    daysOverdue: { one: '{n} day overdue', other: '{n} days overdue' },
     showMore: 'Show {n} more',
     showLess: 'Show less',
     allSet: "You're all set",
@@ -26026,6 +26033,8 @@ const ta: UiStrings = {
 
   calm: {
     needsTitle: { one: 'உங்களுக்கு · {n} விஷயம்', other: 'உங்களுக்கு · {n} விஷயங்கள்' },
+    needsAttention: { one: 'உங்கள் கவனம் தேவை · {n} விஷயம்', other: 'உங்கள் கவனம் தேவை · {n} விஷயங்கள்' },
+    daysOverdue: { one: '{n} நாள் தாமதம்', other: '{n} நாட்கள் தாமதம்' },
     showMore: 'மேலும் {n} காட்டு',
     showLess: 'குறைவாகக் காட்டு',
     allSet: 'எல்லாம் தயார்',
@@ -34594,6 +34603,8 @@ const hi: UiStrings = {
 
   calm: {
     needsTitle: { one: 'आपके लिए · {n} बात', other: 'आपके लिए · {n} बातें' },
+    needsAttention: { one: 'आपका ध्यान चाहिए · {n} बात', other: 'आपका ध्यान चाहिए · {n} बातें' },
+    daysOverdue: { one: '{n} दिन देर', other: '{n} दिन देर' },
     showMore: '{n} और दिखाएँ',
     showLess: 'कम दिखाएँ',
     allSet: 'सब ठीक है',
@@ -44049,6 +44060,20 @@ const ar: UiStrings = {
       few: 'يحتاجك · {n} أمور',
       many: 'يحتاجك · {n} أمرًا',
       other: 'يحتاجك · {n} أمر',
+    },
+    needsAttention: {
+      one: 'يحتاج انتباهك · {n} أمر',
+      two: 'يحتاج انتباهك · أمران',
+      few: 'يحتاج انتباهك · {n} أمور',
+      many: 'يحتاج انتباهك · {n} أمرًا',
+      other: 'يحتاج انتباهك · {n} أمر',
+    },
+    daysOverdue: {
+      one: 'متأخر {n} يوم',
+      two: 'متأخر يومين',
+      few: 'متأخر {n} أيام',
+      many: 'متأخر {n} يومًا',
+      other: 'متأخر {n} يوم',
     },
     showMore: 'عرض {n} أخرى',
     showLess: 'عرض أقل',
