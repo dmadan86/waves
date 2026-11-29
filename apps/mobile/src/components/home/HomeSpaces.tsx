@@ -9,12 +9,7 @@ import { useEffect, useMemo, useRef, useState } from 'react';
 import Ionicons from '@expo/vector-icons/Ionicons';
 import { Pressable, View } from 'react-native';
 
-import {
-  hasHouseholdHome,
-  monthOutlook,
-  personalBudgetProgress,
-  type PersonalBudget,
-} from '@waves/core';
+import { hasHouseholdHome, monthOutlook, type PersonalBudget } from '@waves/core';
 import { iconSize, Text, useTheme } from '@waves/ui';
 
 import { GroupRow as SpaceRow } from '@/components/home/GroupRow';
@@ -28,7 +23,7 @@ import { groupLabel, type GroupRow } from '@/data/types';
 import { fill, plural, useStrings } from '@/i18n';
 import { homeGroupRows, viewerLeft } from '@/lib/groupSections';
 import { plainAmount } from '@/lib/homeToday';
-import { familyTileHref } from '@/lib/homeTiles';
+import { familyTileCaption, familyTileHref } from '@/lib/homeTiles';
 import { measureAnchor } from '@/lib/measureAnchor';
 import { router, switchTab } from '@/lib/navigation';
 import { TourTarget } from '@/lib/tour';
@@ -90,8 +85,6 @@ export function SpacesGrid({
   const { draftsByGroup, voiceNewCount, env } = useGroupRowEnv();
 
   const month = ledger.today.slice(0, 7);
-  const overall = ledger.budgets.find((b) => b.category === null && b.currency === ledger.currency);
-  const progress = overall ? personalBudgetProgress(overall, ledger.txns as never, month) : null;
   const spent = monthOutlook(
     ledger.txns,
     ledger.recurrings,
@@ -103,18 +96,9 @@ export function SpacesGrid({
     hidden || personalHidden
       ? BALANCE_MASK
       : plainAmount(amount < 0n ? -amount : amount, ledger.currency, locale);
-  const personalFigure = progress ? progress.remaining : spent;
-  const personalRaw = plainAmount(
-    personalFigure < 0n ? -personalFigure : personalFigure,
-    ledger.currency,
-    locale,
-  );
-  const personalNumber = progress ? personalShow(progress.remaining) : personalShow(spent);
-  const personalLabel = progress
-    ? progress.remaining < 0n
-      ? h.overMonth
-      : h.leftMonth
-    : h.spentMonth;
+  const personalRaw = plainAmount(spent < 0n ? -spent : spent, ledger.currency, locale);
+  const personalNumber = personalShow(spent);
+  const personalLabel = h.spentMonth;
 
   const rowsJson = onSnapshot
     ? JSON.stringify([
@@ -125,7 +109,6 @@ export function SpacesGrid({
           icon: 'wallet-outline',
           amountText: personalRaw,
           directionLabel: personalLabel,
-          tone: progress && progress.remaining < 0n ? 'negative' : undefined,
           href: '/(tabs)/me',
         } satisfies SnapRow,
         shown.map((group) => {
@@ -219,18 +202,17 @@ export function SpacesGrid({
   // Family has its own tile beside My money; its rows still lead the Groups list.
   const sections = [{ title: h.spaces, rows: shown }];
   // shortcut: several family spaces show the first one's figure; the tile opens the list.
-  const familyRow = family[0]
-    ? buildGroupRow({
-        group: family[0],
-        summary,
-        viewerId,
-        figure: pool.get(family[0].id),
-        drafts: draftsByGroup.get(family[0].id) ?? 0,
-        locale,
-        t,
-        env,
-      })
-    : null;
+  const familyBalance = family[0] ? familyTileCaption(summary.balanceFor(family[0].id)) : null;
+  const familyAmount = family[0]
+    ? plainAmount(familyBalance!.amount, family[0].default_currency ?? 'INR', locale)
+    : '';
+  const familyLabel = familyBalance
+    ? familyBalance.kind === 'owed'
+      ? t.group.rowOwed
+      : familyBalance.kind === 'owe'
+        ? t.group.rowYouOwe
+        : t.group.rowSettled
+    : '';
   const familyHref = familyTileHref(family.map((g) => g.id));
 
   return (
@@ -243,20 +225,20 @@ export function SpacesGrid({
             title={h.myMoney}
             amount={personalNumber}
             label={personalLabel}
-            tone={progress && progress.remaining < 0n ? 'negative' : 'ink'}
+            tone="ink"
             onPress={() => switchTab('/(tabs)/me')}
           />
-          {familyRow && familyHref ? (
+          {familyBalance && familyHref ? (
             <MoneyTile
               icon="people-outline"
               tint="positive"
               title={h.family}
-              amount={hidden ? BALANCE_MASK : familyRow.amountText}
-              label={familyRow.directionLabel}
+              amount={hidden ? BALANCE_MASK : familyAmount}
+              label={familyLabel}
               tone={
-                familyRow.tone === 'negative'
+                familyBalance.kind === 'owe'
                   ? 'negative'
-                  : familyRow.tone === 'positive'
+                  : familyBalance.kind === 'owed'
                     ? 'brand'
                     : 'ink'
               }
@@ -340,8 +322,8 @@ function MoneyTile({
         <View style={{ flexDirection: 'row', alignItems: 'center', gap: theme.spacing.sm }}>
           <View
             style={{
-              width: 40,
-              height: 40,
+              width: 36,
+              height: 36,
               borderRadius: 999,
               alignItems: 'center',
               justifyContent: 'center',
@@ -362,7 +344,13 @@ function MoneyTile({
             >
               {amount}
             </Text>
-            <Text variant="caption" tone="muted" numberOfLines={1}>
+            <Text
+              variant="caption"
+              tone="muted"
+              numberOfLines={1}
+              adjustsFontSizeToFit
+              minimumFontScale={0.75}
+            >
               {label}
             </Text>
           </View>
