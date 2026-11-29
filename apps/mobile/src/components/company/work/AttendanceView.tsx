@@ -8,7 +8,7 @@ import { ReadOnlyWhenSuspended } from '@/components/company/SuspendedBanner';
 import { PersonAvatar } from '@/components/PersonAvatar';
 import { OverflowMenu, type OverflowMenuItem } from '@/components/OverflowMenu';
 import { Button, Sheet, Text, useTheme } from '@waves/ui';
-import { ScenicBody, StandardCard } from '@/components/standard';
+import { EmptyCard, ScenicBody, StandardCard } from '@/components/standard';
 import { useMoney } from '@/components/company/dashboard/parts';
 import {
   useAttendance,
@@ -261,11 +261,14 @@ export default function AttendanceView({
     const targets = people.filter((p) => leaveOf(p.id) !== 'approved');
     const change = targets.filter((p) => marks.get(`${p.id}|${date}`)?.status !== status);
     const replacing = change.filter((p) => marks.has(`${p.id}|${date}`)).length;
+    const filtered = people.length < access.people.length;
     if (
-      replacing &&
+      (replacing || filtered) &&
       !(await confirm({
         title: t.company.attendanceOverwriteTitle,
-        body: fill(t.company.attendanceOverwriteBody, { n: String(replacing) }),
+        body: filtered
+          ? fill(t.company.attendanceMarkShownBody, { n: String(people.length) })
+          : fill(t.company.attendanceOverwriteBody, { n: String(replacing) }),
         confirmLabel:
           status === 'present' ? t.company.attendanceMarkAll : t.company.attendanceMarkAllAbsent,
       }))
@@ -324,38 +327,56 @@ export default function AttendanceView({
                   menuLabel={t.company.attendanceMore}
                 />
                 {period === 'daily' ? (
-                  <>
-                    <StandardCard style={{ padding: 0, overflow: 'hidden' }}>
-                      {people.map((person, index) => {
-                        const mark = marks.get(`${person.id}|${date}`);
-                        const lv = leaveOf(person.id);
-                        return (
-                          <AttendanceRow
-                            key={person.id}
-                            member={person}
-                            name={displayName(person)}
-                            ghost={isGhost(person)}
-                            subtitle={person.employee_id ?? ''}
-                            status={mark?.status}
-                            leave={lv}
-                            chip={mark?.status === 'half' ? t.company.attendanceHalfDay : null}
-                            hasNote={!!mark?.note}
-                            canEdit={!busy && date <= today}
-                            labels={{
-                              present: t.company.attendancePresent,
-                              absent: t.company.attendanceAbsent,
-                              onLeave: t.company.attendanceOnLeave,
-                              leaveApplied: t.company.attendanceLeaveApplied,
-                              leave: t.company.attendanceLeave,
-                            }}
-                            onMark={(status) => write(person.id, status, mark?.note ?? null)}
-                            onOpen={() => openPick(person.id)}
-                            divider={index < people.length - 1}
-                          />
-                        );
-                      })}
-                    </StandardCard>
-                  </>
+                  people.length === 0 && access.people.length > 0 ? (
+                    <EmptyCard
+                      icon="search-outline"
+                      title={t.company.attendanceNoMatch}
+                      helper={t.company.attendanceNoMatchBody}
+                      action={{
+                        label: t.company.attendanceClearFilters,
+                        onPress: () => {
+                          setSearch('');
+                          setDepartment(null);
+                          setManager(null);
+                          setSite(null);
+                          setStatusFilter(null);
+                        },
+                      }}
+                    />
+                  ) : (
+                    <>
+                      <StandardCard style={{ padding: 0, overflow: 'hidden' }}>
+                        {people.map((person, index) => {
+                          const mark = marks.get(`${person.id}|${date}`);
+                          const lv = leaveOf(person.id);
+                          return (
+                            <AttendanceRow
+                              key={person.id}
+                              member={person}
+                              name={displayName(person)}
+                              ghost={isGhost(person)}
+                              subtitle={person.employee_id ?? ''}
+                              status={mark?.status}
+                              leave={lv}
+                              chip={mark?.status === 'half' ? t.company.attendanceHalfDay : null}
+                              hasNote={!!mark?.note}
+                              canEdit={!busy && date <= today}
+                              labels={{
+                                present: t.company.attendancePresent,
+                                absent: t.company.attendanceAbsent,
+                                onLeave: t.company.attendanceOnLeave,
+                                leaveApplied: t.company.attendanceLeaveApplied,
+                                leave: t.company.attendanceLeave,
+                              }}
+                              onMark={(status) => write(person.id, status, mark?.note ?? null)}
+                              onOpen={() => openPick(person.id)}
+                              divider={index < people.length - 1}
+                            />
+                          );
+                        })}
+                      </StandardCard>
+                    </>
+                  )
                 ) : (
                   <AttendanceReadOnly
                     period={period}

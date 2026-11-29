@@ -11,7 +11,14 @@ import { Image, Pressable, ScrollView, View } from 'react-native';
 import { Text, Screen, iconSize, useTheme } from '@waves/ui';
 
 import { BUILDING_ART } from '@/components/company/dashboard/art';
-import { LIST_TILE, ListCard, ListItem, ScenicBody, ScenicHeader } from '@/components/standard';
+import {
+  EmptyCard,
+  LIST_TILE,
+  ListCard,
+  ListItem,
+  ScenicBody,
+  ScenicHeader,
+} from '@/components/standard';
 import { useGroup, useGroups } from '@/data/hooks';
 import { useGroupPhotoUrl } from '@/components/GroupPhoto';
 import { fill, plural, useStrings } from '@/i18n';
@@ -115,9 +122,15 @@ function CompaniesScreenBody() {
         </ScenicHeader>
         <ScenicBody>
           {companies.length === 0 ? (
-            <Text variant="body" tone="muted" align="center">
-              {t.company.companiesEmpty}
-            </Text>
+            <EmptyCard
+              icon="business-outline"
+              title={t.company.listTitle}
+              helper={t.company.companiesEmpty}
+              action={{
+                label: t.company.createCompanyNew,
+                onPress: () => router.push('/new-company'),
+              }}
+            />
           ) : null}
           {companies.length > 0 ? (
             <ListCard>

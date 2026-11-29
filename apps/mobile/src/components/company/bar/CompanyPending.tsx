@@ -1,15 +1,11 @@
-import Ionicons from '@expo/vector-icons/Ionicons';
 import { useState } from 'react';
-import { View } from 'react-native';
-
-import { Text, iconSize, useTheme } from '@waves/ui';
 
 import { SectionShell } from '@/components/company/bar/SectionShell';
 import { PendingApprovals } from '@/components/company/dashboard/PendingApprovals';
 import { LeaveDecisionSheet } from '@/components/company/CompanyCalendarSheets';
 import { PersonAvatar } from '@/components/PersonAvatar';
 import { useMoney } from '@/components/company/dashboard/parts';
-import { ListRow, SectionHeader, StandardCard } from '@/components/standard';
+import { EmptyCard, ListRow, SectionHeader, StandardCard } from '@/components/standard';
 import { useCompanyEntries } from '@/data/companyEntries';
 import { usePendingLeave, type MirrorLeave } from '@/data/companyCalendar';
 import { usePendingVendorBills } from '@/data/companyVendors';
@@ -24,7 +20,6 @@ export function CompanyPending({ groupId }: { groupId: string }) {
   const [selectedLeave, setSelectedLeave] = useState<MirrorLeave | null>(null);
   const view = useCompanyEntries(groupId);
   const { t } = useStrings();
-  const theme = useTheme();
   const fmt = useMoney(view.currency);
   const live = view.members.filter((m) => !m.left_at);
   const requests = view.isOwner
@@ -114,21 +109,11 @@ export function CompanyPending({ groupId }: { groupId: string }) {
         </StandardCard>
       ) : null}
       {empty ? (
-        <View
-          style={{
-            alignItems: 'center',
-            gap: theme.spacing.sm,
-            padding: theme.spacing.xxl,
-          }}
-        >
-          <Ionicons name="checkmark-circle" size={iconSize.xl} color={theme.color.brand} />
-          <Text variant="title" style={{ textAlign: 'center' }}>
-            {t.company.pendingNone}
-          </Text>
-          <Text variant="caption" tone="muted" style={{ textAlign: 'center' }}>
-            {t.company.pendingNoneBody}
-          </Text>
-        </View>
+        <EmptyCard
+          icon="checkmark-circle-outline"
+          title={t.company.pendingNone}
+          helper={t.company.pendingNoneBody}
+        />
       ) : null}
       <LeaveDecisionSheet
         groupId={groupId}

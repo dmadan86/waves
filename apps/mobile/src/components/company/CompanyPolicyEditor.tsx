@@ -35,7 +35,7 @@ type Draft = { kind: 'receipt' } | { kind: 'limit'; target: string; period: 'day
 export function CompanyPolicyEditor({ groupId, view }: { groupId: string; view: CompanyView }) {
   const theme = useTheme();
   const { t, locale } = useStrings();
-  const { choose } = useDialog();
+  const { choose, confirm } = useDialog();
   const save = useSetCompanyPolicies(groupId);
   const [draft, setDraft] = useState<Draft | null>(null);
   const [error, setError] = useState<string | null>(null);
@@ -117,7 +117,15 @@ export function CompanyPolicyEditor({ groupId, view }: { groupId: string; view: 
                   accessibilityRole="button"
                   accessibilityLabel={t.company.policyRemove}
                   hitSlop={10}
-                  onPress={() => commit(view.policies.rules.filter((r) => r.id !== rule.id))}
+                  onPress={async () => {
+                    const ok = await confirm({
+                      title: t.company.policyRemove,
+                      body: t.company.policyRemoveBody,
+                      confirmLabel: t.company.policyRemove,
+                      tone: 'danger',
+                    });
+                    if (ok) commit(view.policies.rules.filter((r) => r.id !== rule.id));
+                  }}
                 >
                   <Ionicons
                     name="close-circle-outline"
