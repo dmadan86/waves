@@ -1777,7 +1777,7 @@ function LedgerGroupScreen() {
           onChange={(next) => {
             listRef.current?.scrollToOffset({ offset: 0, animated: false });
             // Timeline and Map are not this list, so the hero must be whole there.
-            scrollY.value = 0;
+            scrollY.set(0);
             setTab(next);
           }}
           tabs={[
