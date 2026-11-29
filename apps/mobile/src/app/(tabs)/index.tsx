@@ -568,6 +568,8 @@ function HomeScreen() {
   // during the snapshot frame waits for live data, then runs once.
   const pendingTap = useRef<(() => void) | null>(null);
   const whenLive = (fn: () => void) => () => {
+    // Only runs from a tap, never while rendering.
+    // eslint-disable-next-line react-hooks/refs
     if (showSkeleton) pendingTap.current = fn;
     else fn();
   };
@@ -690,30 +692,31 @@ function HomeScreen() {
               catchUp={catchUp}
               loading={(showSkeleton && !showStale) || !balanceReady}
               blurTarget={sceneRef}
-              footer={
-                <HomeQuickActions
-                  // The quick sheet, not the capture screen: most spends know
-                  // where they belong and need an amount and a place. The long
-                  // press raises type / scan / speak, unchanged.
-                  onAddExpense={whenLive(() => setQuickExpenseOpen(true))}
-                  onAddExpenseLong={whenLive(() => setQuickAddOpen(true))}
-                  onSettleUp={() => router.push('/settle-up')}
-                  onReview={() => router.navigate('/captures')}
-                  onScan={() => router.push(`/capture?scan=${Date.now()}`)}
-                  onRemind={() => switchTab('/(tabs)/friends')}
-                  // Remind only makes sense when somebody owes you; otherwise
-                  // the slot offers joining a group, which a new person can use.
-                  onJoin={canRemind ? undefined : () => router.push('/scan?mode=paste')}
-                  canSettle={canSettle}
-                  radius={theme.radius.xl}
-                />
-              }
             />
           </TourTarget>
         )}
       >
         {/* A background import's progress lands here, just above the groups —
               the person tapped Import, came home, and watches it fill. */}
+        <View style={{ paddingTop: theme.spacing.sm }}>
+          <HomeQuickActions
+            // The quick sheet, not the capture screen: most spends know
+            // where they belong and need an amount and a place. The long
+            // press raises type / scan / speak, unchanged.
+            onAddExpense={whenLive(() => setQuickExpenseOpen(true))}
+            onAddExpenseLong={whenLive(() => setQuickAddOpen(true))}
+            onSettleUp={() => router.push('/settle-up')}
+            onReview={() => router.navigate('/captures')}
+            onScan={() => router.push(`/capture?scan=${Date.now()}`)}
+            onRemind={() => switchTab('/(tabs)/friends')}
+            // Remind only makes sense when somebody owes you; otherwise
+            // the slot offers joining a group, which a new person can use.
+            onJoin={canRemind ? undefined : () => router.push('/scan?mode=paste')}
+            canSettle={canSettle}
+            radius={theme.radius.xl}
+            tile
+          />
+        </View>
         <ImportProgressBanner />
 
         {/* "Madan says you are Renny in Goa trip": somebody has named this
@@ -738,20 +741,6 @@ function HomeScreen() {
           </View>
         ) : (
           <View style={{ paddingTop: theme.spacing.sm, gap: theme.spacing.lg }}>
-            {/* A new person has nothing to act on yet: the three starter tiles
-                  below stand in for the whole feed. */}
-            {newUser ? null : (
-              <NeedsYouCard
-                ledger={todayLedger}
-                viewerId={viewerId}
-                hidden={amountsHidden}
-                onSnapshot={(rows, total) => {
-                  parts.current.needs = rows;
-                  parts.current.needsTotal = total;
-                  scheduleSave();
-                }}
-              />
-            )}
             <SpacesGrid
               groups={list}
               summary={summary}
@@ -762,6 +751,18 @@ function HomeScreen() {
               personalHidden={personalHidden}
               locale={locale}
               newUser={newUser}
+              middle={
+                <NeedsYouCard
+                  ledger={todayLedger}
+                  viewerId={viewerId}
+                  hidden={amountsHidden}
+                  onSnapshot={(rows, total) => {
+                    parts.current.needs = rows;
+                    parts.current.needsTotal = total;
+                    scheduleSave();
+                  }}
+                />
+              }
               unreadGroups={unreadSet}
               onNewSpace={openNewGroupMenu}
               onNewGroup={openNewGroup}
