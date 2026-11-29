@@ -49,7 +49,7 @@ const STRINGS = {
   },
 };
 
-const esc = (s) => s.replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/'/g, "\\'");
+const esc = (s) => s.replace(/\\/g, '\\\\').replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/'/g, "\\'");
 
 function shortcutsXml(pkg) {
   const items = SHORTCUTS.map(
