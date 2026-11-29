@@ -10,14 +10,15 @@ const FRESH_MS = 3 * 24 * 60 * 60 * 1000;
 const UNTOUCHED = 'INR';
 
 /** The profile patch to write, or null. Country fills when null; currency only
- *  while still the untouched default, with no groups yet, and when the region's differs. */
+ *  while still the untouched default, with no groups or personal records yet, and when the region's differs. */
 export function regionSeed(input: {
   countryCode: string | null | undefined;
   currency: string | null | undefined;
   accountCreatedAt: string | null | undefined;
   now: number;
-  /** Synced and holding no groups (so no expenses either). */
-  hasNoData: boolean;
+  /** Groups (and so their expenses) and personal records (transactions, budgets, recurring) held. */
+  groupCount: number;
+  personalCount: number;
   deviceCountry: string | null;
   deviceCurrency: string | null;
 }): { country_code?: string; default_currency?: string } | null {
@@ -28,7 +29,8 @@ export function regionSeed(input: {
     country_code: input.deviceCountry,
   };
   if (
-    input.hasNoData &&
+    input.groupCount === 0 &&
+    input.personalCount === 0 &&
     input.deviceCurrency &&
     (input.currency ?? UNTOUCHED).toUpperCase() === UNTOUCHED &&
     input.deviceCurrency.toUpperCase() !== UNTOUCHED

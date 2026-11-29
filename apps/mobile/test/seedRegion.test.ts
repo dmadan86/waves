@@ -8,7 +8,8 @@ const base = {
   currency: 'INR',
   accountCreatedAt: '2026-11-30T10:00:00Z',
   now,
-  hasNoData: true,
+  groupCount: 0,
+  personalCount: 0,
   deviceCountry: 'US',
   deviceCurrency: 'USD',
 };
@@ -25,7 +26,10 @@ describe('regionSeed', () => {
     expect(regionSeed({ ...base, currency: 'EUR' })).toEqual({ country_code: 'US' });
   });
   it('existing data in INR keeps INR', () => {
-    expect(regionSeed({ ...base, hasNoData: false })).toEqual({ country_code: 'US' });
+    expect(regionSeed({ ...base, groupCount: 2 })).toEqual({ country_code: 'US' });
+  });
+  it('existing personal records keep INR', () => {
+    expect(regionSeed({ ...base, personalCount: 1 })).toEqual({ country_code: 'US' });
   });
   it('never overwrites a country or touches an old account', () => {
     expect(regionSeed({ ...base, countryCode: 'IN' })).toBeNull();
