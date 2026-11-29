@@ -2475,6 +2475,10 @@ export interface UiStrings {
     wagesFixedTag: string;
     wagesRateTimesDays: string;
     wagesSelected: string;
+    /** Confirm before recording a wage run. {n} people, {amount} total. */
+    wagesConfirmTitle: string;
+    /** Under the confirm, when the status filter hides people who are left out. */
+    wagesConfirmHidden: string;
     wagesTotalPayout: string;
     wagesPayAction: string;
     wagesAddMember: string;
@@ -11752,6 +11756,8 @@ const en: UiStrings = {
     wagesFixedTag: 'Fixed',
     wagesRateTimesDays: '{rate} × {n} days',
     wagesSelected: '{n} selected',
+    wagesConfirmTitle: 'Pay {n} people {amount}?',
+    wagesConfirmHidden: '{n} people hidden by the filter are not included.',
     wagesTotalPayout: 'Total payout',
     wagesPayAction: 'Pay wages',
     wagesAddMember: 'Add member',
@@ -20462,6 +20468,8 @@ const ta: UiStrings = {
     wagesFixedTag: 'நிலையான',
     wagesRateTimesDays: '{rate} × {n} நாட்கள்',
     wagesSelected: '{n} தேர்வு',
+    wagesConfirmTitle: '{n} பேருக்கு {amount} செலுத்தவா?',
+    wagesConfirmHidden: 'வடிகட்டியால் மறைந்த {n} பேர் சேர்க்கப்படவில்லை.',
     wagesTotalPayout: 'மொத்த கொடுப்பனவு',
     wagesPayAction: 'சம்பளம் கொடு',
     wagesAddMember: 'உறுப்பினரைச் சேர்',
@@ -29222,6 +29230,8 @@ const hi: UiStrings = {
     wagesFixedTag: 'तय',
     wagesRateTimesDays: '{rate} × {n} दिन',
     wagesSelected: '{n} चुने गए',
+    wagesConfirmTitle: '{n} लोगों को {amount} दें?',
+    wagesConfirmHidden: 'फ़िल्टर से छिपे {n} लोग शामिल नहीं हैं।',
     wagesTotalPayout: 'कुल भुगतान',
     wagesPayAction: 'वेतन दें',
     wagesAddMember: 'सदस्य जोड़ें',
@@ -38006,6 +38016,8 @@ const ar: UiStrings = {
     wagesFixedTag: 'ثابت',
     wagesRateTimesDays: '{rate} × {n} أيام',
     wagesSelected: '{n} محدد',
+    wagesConfirmTitle: 'دفع {amount} إلى {n} أشخاص؟',
+    wagesConfirmHidden: '{n} أشخاص مخفيون بالفلتر غير مشمولين.',
     wagesTotalPayout: 'إجمالي الدفع',
     wagesPayAction: 'ادفع الأجور',
     wagesAddMember: 'إضافة عضو',

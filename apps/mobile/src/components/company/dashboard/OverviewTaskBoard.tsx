@@ -411,7 +411,7 @@ export function QuickActions({ groupId }: { groupId: string }) {
   if (view.suspended) return null;
   const go = (screen: string) => () => router.push(`/group/${groupId}/${screen}`);
   const actions = [
-    { icon: 'card-outline', label: t.company.qaRecord, ink: ci.green, screen: 'company-wages' },
+    { icon: 'card-outline', label: t.company.payWages, ink: ci.green, screen: 'company-wages' },
     {
       icon: 'document-attach-outline',
       label: t.company.ovAddBill,
