@@ -96,7 +96,7 @@ export function DueRow({
   const tagText = useTagText();
   const tag = dueTag(item);
   const at = new Date(`${item.date}T00:00:00Z`);
-  const mon = new Intl.DateTimeFormat(locale, { month: 'short', timeZone: 'UTC' }).format(at);
+  const mon = dateTimeFormat(locale, { month: 'short', timeZone: 'UTC' }).format(at);
   const day = at.getUTCDate();
   const amount = fmt(item.amount);
   return (

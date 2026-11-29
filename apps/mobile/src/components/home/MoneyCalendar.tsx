@@ -27,6 +27,7 @@ import {
   type DueItem,
   type DueKind,
 } from '@/lib/moneyCalendar';
+import { dateTimeFormat } from '@/lib/dateTimeFormat';
 
 type Action = 'pay' | 'markPaid' | 'renew' | 'remind';
 
@@ -97,12 +98,12 @@ export function MoneyCalendar({
   const dayTotal = shown.reduce((n, i) => (i.currency === dc ? n + i.amount : n), 0n);
   const tagText = useTagText();
   const weekdays = useMemo(() => {
-    const fmtDay = new Intl.DateTimeFormat(locale, { weekday: 'short', timeZone: 'UTC' });
+    const fmtDay = dateTimeFormat(locale, { weekday: 'short', timeZone: 'UTC' });
     return Array.from({ length: 7 }, (_, i) =>
       fmtDay.format(new Date(Date.UTC(2023, 0, 1 + ((weekStart + i) % 7)))),
     );
   }, [locale, weekStart]);
-  const label = new Intl.DateTimeFormat(locale, { month: 'long', year: 'numeric' }).format(
+  const label = dateTimeFormat(locale, { month: 'long', year: 'numeric' }).format(
     new Date(`${month}-01T00:00:00`),
   );
 
@@ -337,7 +338,7 @@ export function MoneyCalendar({
         <StandardCard style={{ gap: theme.spacing.md }}>
           <Row style={{ alignItems: 'center', justifyContent: 'space-between', gap: 8 }}>
             <Text style={{ flexShrink: 1, fontWeight: '800', fontSize: 16 }}>
-              {new Intl.DateTimeFormat(locale, {
+              {dateTimeFormat(locale, {
                 weekday: 'short',
                 month: 'short',
                 day: 'numeric',
