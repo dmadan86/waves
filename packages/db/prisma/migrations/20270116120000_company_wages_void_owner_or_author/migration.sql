@@ -50,7 +50,6 @@ BEGIN
   'amount',r.amount::text,'category',r.category,'days',r.days::text,'rateMinor',r.rate_minor::text,'calcMode',r.calc_mode,
   'occurredOn',r.occurred_on,'note',r.note,'direction',r.direction,'vendor',r.vendor,'gstin',r.gstin,'invoiceNo',r.invoice_no,'gstRateBps',r.gst_rate_bps,'gstAmountMinor',r.gst_amount_minor::text,'distanceKm',r.distance_km::text,'fromText',r.from_text,'toText',r.to_text) || p_patch);
  PERFORM set_config('waves.existing_rate','', true);
- PERFORM public.waves_company_entry_bounds((d->>'amount')::numeric,CASE WHEN (d->>'occurredOn')::date IS DISTINCT FROM r.occurred_on THEN (d->>'occurredOn')::date ELSE current_date END,NOT public.is_group_admin(r.group_id));
  UPDATE public.company_entries SET amount=(d->>'amount')::bigint, category=d->>'category',
   days=(d->>'days')::numeric, rate_minor=(d->>'rateMinor')::bigint, calc_mode=d->>'calcMode',
   occurred_on=(d->>'occurredOn')::date,note=d->>'note',direction=d->>'direction',
@@ -58,3 +57,9 @@ BEGIN
   version=version+1,updated_by=v_me,updated_at=now() WHERE id=p_entry_id;
 END $function$;
 
+
+REVOKE ALL ON FUNCTION public.waves_company_entry_void(uuid,text) FROM PUBLIC, anon, authenticated;
+GRANT EXECUTE ON FUNCTION public.waves_company_entry_void(uuid,text) TO authenticated, service_role;
+
+REVOKE ALL ON FUNCTION public.waves_company_entry_update(uuid,jsonb) FROM PUBLIC, anon, authenticated;
+GRANT EXECUTE ON FUNCTION public.waves_company_entry_update(uuid,jsonb) TO authenticated, service_role;
