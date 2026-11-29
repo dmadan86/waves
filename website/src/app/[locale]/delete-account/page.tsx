@@ -38,13 +38,11 @@ export async function generateMetadata({
   const { locale } = await params;
   if (!isLocale(locale)) return {};
   const t = await getDictionary(locale);
-  // TODO: translate this description with the page body; English until then.
   return pageMetadata({
     locale,
     path: '/delete-account',
     title: t.legal.deleteTitle,
-    description:
-      'Learn how to delete your Waves account and which shared group records remain after deletion.',
+    description: t.legal.deleteDesc,
   });
 }
 

@@ -20,13 +20,11 @@ export async function generateMetadata({
   const { locale } = await params;
   if (!isLocale(locale)) return {};
   const t = await getDictionary(locale);
-  // TODO: translate this description with the page body; English until then.
   return pageMetadata({
     locale,
     path: '/support',
     title: t.legal.supportTitle,
-    description:
-      'Get help with Waves, shared expenses, account access and troubleshooting, or contact the support team.',
+    description: t.legal.supportDesc,
   });
 }
 

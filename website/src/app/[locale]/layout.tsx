@@ -46,6 +46,7 @@ const plex = IBM_Plex_Mono({
   weight: ['400', '500', '600'],
   variable: '--font-plex',
   display: 'swap',
+  preload: false, // not above the fold; keeps the hero's bandwidth
 });
 
 // Orbit display face: thin headlines on the dark hero (website/design.md).
@@ -54,6 +55,7 @@ const onest = Onest({
   weight: ['200', '300'],
   variable: '--font-onest',
   display: 'swap',
+  preload: false,
 });
 
 const notoArabic = Noto_Sans_Arabic({

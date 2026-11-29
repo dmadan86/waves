@@ -468,7 +468,12 @@
     "backHome": "Back to home",
     "englishOnly": "Our legal documents are published in English.",
     "deleteTitle": "Delete your account",
-    "mcpTitle": "Connect an AI agent"
+    "mcpTitle": "Connect an AI agent",
+    "privacyDesc": "Learn what Waves collects, how ledger and company data is stored, which providers and connected AI assistants can reach it, and how to export or delete your account.",
+    "termsDesc": "The terms for using Waves: accounts, shared groups, subscriptions, acceptable use and how disputes are handled.",
+    "refundDesc": "How refunds work for Waves Pro subscriptions bought through Google Play, the App Store or the web, and how to ask for one.",
+    "supportDesc": "Get help with Waves, shared expenses, account access and troubleshooting, or contact the support team.",
+    "deleteDesc": "Learn how to delete your Waves account and which shared group records remain after deletion."
   },
   "notFound": {
     "title": "This page settled up and left.",

@@ -20,13 +20,11 @@ export async function generateMetadata({
   const { locale } = await params;
   if (!isLocale(locale)) return {};
   const t = await getDictionary(locale);
-  // TODO: translate this description with the page body; English until then.
   return pageMetadata({
     locale,
     path: '/refund',
     title: t.legal.refundTitle,
-    description:
-      'How refunds work for Waves Pro subscriptions bought through Google Play, the App Store or the web, and how to ask for one.',
+    description: t.legal.refundDesc,
   });
 }
 

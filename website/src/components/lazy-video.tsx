@@ -1,6 +1,7 @@
 'use client';
 
 import { useEffect, useRef, useState } from 'react';
+import { preconnect, preload } from 'react-dom';
 
 /**
  * A silent looping film. Nothing is downloaded beyond the poster until the
@@ -36,11 +37,16 @@ export function LazyVideo({
   name,
   label,
   className = '',
+  priority = false,
 }: {
   name: string;
   label: string;
   className?: string;
+  /** The film is the page's first image: fetch its poster early (LCP). */
+  priority?: boolean;
 }) {
+  if (priority) preload(url(name, 'jpg'), { as: 'image', fetchPriority: 'high' });
+  else preconnect('https://assets.wavs.co.in');
   const ref = useRef<HTMLVideoElement>(null);
   // null = automatic (visible and motion allowed); true/false = the visitor chose.
   const choice = useRef<boolean | null>(null);

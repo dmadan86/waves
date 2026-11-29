@@ -20,13 +20,11 @@ export async function generateMetadata({
   const { locale } = await params;
   if (!isLocale(locale)) return {};
   const t = await getDictionary(locale);
-  // TODO: translate this description with the page body; English until then.
   return pageMetadata({
     locale,
     path: '/privacy',
     title: t.legal.privacyTitle,
-    description:
-      'Learn what Waves collects, how ledger and company data is stored, which providers and connected AI assistants can reach it, and how to export or delete your account.',
+    description: t.legal.privacyDesc,
   });
 }
 
