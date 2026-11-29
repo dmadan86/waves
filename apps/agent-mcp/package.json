@@ -26,6 +26,7 @@
     ".": "./src/index.ts",
     "./tools": "./src/tools.ts",
     "./oauth": "./src/oauth.ts",
-    "./http": "./src/http.ts"
+    "./http": "./src/http.ts",
+    "./session": "./src/session.ts"
   }
 }

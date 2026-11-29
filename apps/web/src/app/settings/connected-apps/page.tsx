@@ -21,6 +21,8 @@ import {
   CONNECT_GUIDE_URL,
   disconnectApp,
   listConnectedApps,
+  listViewOnlyClients,
+  setViewOnly,
   withoutApp,
   type ConnectedApp,
 } from '@/lib/connectedApps';
@@ -40,13 +42,19 @@ function ConnectedApps() {
   const [error, setError] = useState<string | null>(null);
   const [notice, setNotice] = useState<string | null>(null);
   const [busyId, setBusyId] = useState<string | null>(null);
+  const [viewOnly, setViewOnlyIds] = useState<Set<string>>(new Set());
 
   useEffect(() => {
     let active = true;
     void (async () => {
       try {
         const rows = await listConnectedApps(supabase.auth.oauth);
-        if (active) setApps(rows);
+        // A failure here only means every toggle starts off; the list still shows.
+        const modes = await listViewOnlyClients(supabase as never).catch(() => new Set<string>());
+        if (active) {
+          setApps(rows);
+          setViewOnlyIds(modes);
+        }
       } catch (caught) {
         if (active)
           setFailed(
@@ -63,6 +71,29 @@ function ConnectedApps() {
       active = false;
     };
   }, [t.errors.couldNotLoad, t.errors.offline]);
+
+  const toggleViewOnly = async (app: ConnectedApp): Promise<void> => {
+    const next = !viewOnly.has(app.clientId);
+    setBusyId(app.clientId);
+    setError(null);
+    try {
+      await setViewOnly(supabase as never, app.clientId, next);
+      setViewOnlyIds((current) => {
+        const copy = new Set(current);
+        if (next) copy.add(app.clientId);
+        else copy.delete(app.clientId);
+        return copy;
+      });
+    } catch (caught) {
+      setError(
+        friendlyError(caught, 'web.connectedApps.viewOnly', {
+          fallback: t.connectedApps.couldNotDisconnect,
+        }),
+      );
+    } finally {
+      setBusyId(null);
+    }
+  };
 
   const disconnect = async (app: ConnectedApp): Promise<void> => {
     const name = app.name || t.connectedApps.unnamed;
@@ -133,9 +164,20 @@ function ConnectedApps() {
                   <span className="title">{app.name || t.connectedApps.unnamed}</span>
                   <span className="meta">
                     {app.scopes.length > 0 ? `${app.scopes.join(' · ')} · ` : ''}
+                    {viewOnly.has(app.clientId) ? `${t.connectedApps.viewOnly} · ` : ''}
                     {fill(t.connectedApps.connectedOn, { when: when(app.grantedAt, locale) })}
                   </span>
                 </span>
+                <button
+                  type="button"
+                  className="btn soft"
+                  disabled={busyId === app.clientId}
+                  onClick={() => void toggleViewOnly(app)}
+                >
+                  {viewOnly.has(app.clientId)
+                    ? t.connectedApps.allowChanges
+                    : t.connectedApps.makeViewOnly}
+                </button>
                 <button
                   type="button"
                   className="btn soft"

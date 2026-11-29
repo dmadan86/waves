@@ -606,6 +606,25 @@
         ]
       },
       {
+        "id": "grok",
+        "name": "Grok",
+        "steps": [
+          "Open grok.com and go to Connectors. A custom connector may need a paid plan.",
+          "Choose New connector, then Custom, and paste the server address above. Your connection must be reachable on the public internet, which Waves is.",
+          "Sign in and approve on the Waves page that opens.",
+          "Ask Grok about your groups. Ask it to only look first if you would rather it did not add anything."
+        ]
+      },
+      {
+        "id": "perplexity",
+        "name": "Perplexity",
+        "steps": [
+          "In Perplexity, open the connectors or plugins settings and choose to add a custom one. This is on paid plans.",
+          "Paste the server address above, name it Waves, and choose OAuth if it asks how to sign in.",
+          "Approve on the Waves page that opens, then ask about your groups."
+        ]
+      },
+      {
         "id": "cursor",
         "name": "Cursor",
         "steps": [

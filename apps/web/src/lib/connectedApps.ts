@@ -70,6 +70,37 @@ export async function disconnectApp(api: OAuthGrantsApi, clientId: string): Prom
   if (error) throw new Error(error.message);
 }
 
+/** The client ids this person made view-only (`agent_client_modes`; the MCP server reads the same row). */
+export async function listViewOnlyClients(db: {
+  from(table: 'agent_client_modes'): {
+    select(columns: string): PromiseLike<{
+      data: { client_id: string; read_only: boolean }[] | null;
+      error: { message: string } | null;
+    }>;
+  };
+}): Promise<Set<string>> {
+  const { data, error } = await db.from('agent_client_modes').select('client_id, read_only');
+  if (error) throw new Error(error.message);
+  return new Set((data ?? []).filter((r) => r.read_only).map((r) => r.client_id));
+}
+
+export async function setViewOnly(
+  db: {
+    rpc(
+      fn: 'waves_set_agent_read_only',
+      args: { p_client_id: string; p_read_only: boolean },
+    ): PromiseLike<{ error: { message: string } | null }>;
+  },
+  clientId: string,
+  viewOnly: boolean,
+): Promise<void> {
+  const { error } = await db.rpc('waves_set_agent_read_only', {
+    p_client_id: clientId,
+    p_read_only: viewOnly,
+  });
+  if (error) throw new Error(error.message);
+}
+
 /** The list without the app just disconnected. */
 export function withoutApp(apps: readonly ConnectedApp[], clientId: string): ConnectedApp[] {
   return apps.filter((app) => app.clientId !== clientId);
