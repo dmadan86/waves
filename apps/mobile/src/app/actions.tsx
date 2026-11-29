@@ -17,10 +17,11 @@ import {
 
 import { Row, Screen, Text, useTabBarClearance, useTheme } from '@waves/ui';
 
-import { ListCard, ListItem, PlainHeader, RowTile, SectionHeader } from '@/components/standard';
+import { PlainHeader, SectionHeader } from '@/components/standard';
 import { useAllGroupMembers, useGroups } from '@/data/hooks';
 import { groupLabel, isViewer } from '@/data/types';
 import { useStrings } from '@/i18n';
+import { ACTION_COLORS, TILE_TINT } from '@/lib/actionPalette';
 import {
   buildActionSections,
   filterActionSections,
@@ -97,8 +98,6 @@ export default function AllActionsScreen() {
   const [query, setQuery] = useState('');
   const [chip, setChip] = useState<ActionChip>(personal ? 'personal' : 'all');
   const label = (key: ActionTile['key']) => a.tiles[key];
-  const descOf = (key: ActionTile['key']): string | undefined =>
-    (t.actionDescs as Record<string, string>)[key];
   const shown = filterActionSections(sections, chip, query, label);
   const tileWidth = (width - 2 * PAD - 3 * GAP) / 4;
   const chipName: Record<ActionChip, string> = {
@@ -196,68 +195,44 @@ export default function AllActionsScreen() {
               }
             />
           );
-          if (s.space === 'quick') {
-            return (
-              <View key={s.id} style={{ gap: GAP }}>
-                {header}
-                <View style={styles.grid}>
-                  {s.tiles.map((tile) => (
-                    <Pressable
-                      key={tile.key}
-                      accessibilityRole="button"
-                      accessibilityLabel={label(tile.key)}
-                      onPress={() => open(tile.target)}
-                      style={({ pressed }) => [
-                        styles.tile,
-                        {
-                          width: tileWidth,
-                          backgroundColor: theme.color.surface,
-                          borderColor: theme.color.border,
-                          opacity: pressed ? 0.7 : 1,
-                        },
+          return (
+            <View key={s.id} style={{ gap: GAP }}>
+              {header}
+              <View style={styles.grid}>
+                {s.tiles.map((tile) => (
+                  <Pressable
+                    key={tile.key}
+                    accessibilityRole="button"
+                    accessibilityLabel={label(tile.key)}
+                    onPress={() => open(tile.target)}
+                    style={({ pressed }) => [
+                      styles.tile,
+                      {
+                        width: tileWidth,
+                        backgroundColor: theme.color.surface,
+                        borderColor: theme.color.border,
+                        opacity: pressed ? 0.7 : 1,
+                      },
+                    ]}
+                  >
+                    <View
+                      style={[
+                        styles.disc,
+                        { backgroundColor: ACTION_COLORS[tile.color] + TILE_TINT },
                       ]}
                     >
-                      <View style={[styles.disc, { backgroundColor: theme.color.brandSoft }]}>
-                        <Ionicons
-                          name={tile.icon as keyof typeof Ionicons.glyphMap}
-                          size={20}
-                          color={theme.color.brand}
-                        />
-                      </View>
-                      <Text variant="micro" numberOfLines={2} style={styles.label}>
-                        {label(tile.key)}
-                      </Text>
-                    </Pressable>
-                  ))}
-                </View>
-              </View>
-            );
-          }
-          return (
-            <View key={s.id} style={{ gap: theme.spacing.sm }}>
-              {header}
-              <ListCard>
-                {s.tiles.map((tile, i) => (
-                  <ListItem
-                    key={tile.key}
-                    divider={i > 0}
-                    accessibilityLabel={`${label(tile.key)}, ${descOf(tile.key) ?? ''}`}
-                    onPress={() => open(tile.target)}
-                    leading={
-                      <RowTile tint={theme.color.brandSoft}>
-                        <Ionicons
-                          name={tile.icon as keyof typeof Ionicons.glyphMap}
-                          size={20}
-                          color={theme.color.brand}
-                        />
-                      </RowTile>
-                    }
-                    title={label(tile.key)}
-                    subtitle={descOf(tile.key)}
-                    chevron
-                  />
+                      <Ionicons
+                        name={tile.icon as keyof typeof Ionicons.glyphMap}
+                        size={20}
+                        color={ACTION_COLORS[tile.color]}
+                      />
+                    </View>
+                    <Text variant="micro" numberOfLines={2} style={styles.label}>
+                      {label(tile.key)}
+                    </Text>
+                  </Pressable>
                 ))}
-              </ListCard>
+              </View>
             </View>
           );
         })}
