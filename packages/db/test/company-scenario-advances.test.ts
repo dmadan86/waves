@@ -1,7 +1,7 @@
 import { randomUUID } from 'node:crypto';
 import type { Client } from 'pg';
 import { afterAll, beforeAll, beforeEach, describe, expect, it } from 'vitest';
-import { connect, seedGroup } from './helpers';
+import { connect, seedGroup, setCompanyEntryBackDays } from './helpers';
 let db: Client;
 let g: Awaited<ReturnType<typeof seedGroup>>;
 async function as<T>(i: number, run: () => Promise<T>): Promise<T> {
@@ -49,6 +49,18 @@ async function setup() {
       ],
     );
 }
+// Fixtures use fixed 2026 dates; the back-dating window is its own suite (company-sec-entry-bounds).
+beforeAll(async () => {
+  const c = await connect();
+  await setCompanyEntryBackDays(c, 36500);
+  await c.end();
+});
+afterAll(async () => {
+  const c = await connect();
+  await setCompanyEntryBackDays(c, 92);
+  await c.end();
+});
+
 beforeAll(async () => {
   db = await connect();
 });

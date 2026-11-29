@@ -20,6 +20,9 @@ function at(list: string[], i: number): string {
   return v;
 }
 
+// Entries may not be dated more than a day ahead, so fixtures use today, not a fixed date.
+const today = new Date().toISOString().slice(0, 10);
+
 // Every test runs in a transaction that is rolled back; `as` switches the caller for one statement block.
 async function isolated(run: () => Promise<void>) {
   await db.query('BEGIN');
@@ -94,7 +97,7 @@ const create = async (data: Record<string, unknown>, kind = 'allowance') => {
     id,
     at(co.memberIds, 1),
     kind,
-    JSON.stringify({ occurredOn: '2026-12-01', ...data }),
+    JSON.stringify({ occurredOn: today, ...data }),
   ]);
   return (await db.query('SELECT amount, rate_minor FROM company_entries WHERE id=$1', [id]))
     .rows[0];
@@ -142,7 +145,7 @@ describe('editing an admin-priced entry', () => {
           id,
           at(co.memberIds, 1),
           'allowance',
-          JSON.stringify({ occurredOn: '2026-12-01', calcMode: 'days_rate', days: '3' }),
+          JSON.stringify({ occurredOn: today, calcMode: 'days_rate', days: '3' }),
         ]),
       );
       await as(at(co.profileIds, 0), () =>

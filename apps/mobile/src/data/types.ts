@@ -449,7 +449,10 @@ export function displayName(
     // Private-use glyphs (e.g. U+F8FF from iOS contacts) render as junk on Android.
     .replace(/[\uE000-\uF8FF]/g, '')
     .trim();
-  return name || someoneLabel;
+  // "Guest" is what the server stores before anyone has set a name: not a name to show.
+  if (name && name.toLowerCase() !== 'guest') return name;
+  const hint = member.invite_email?.split('@')[0]?.trim() || member.invite_phone?.trim();
+  return hint || someoneLabel;
 }
 
 /**

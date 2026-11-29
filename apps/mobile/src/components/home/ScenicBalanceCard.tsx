@@ -45,6 +45,7 @@ export function HomeBalanceCard({
   blurTarget,
   catchUp,
   label: labelOverride,
+  onLabelPress,
   amountText,
   labelAccessory,
   sides,
@@ -79,6 +80,8 @@ export function HomeBalanceCard({
   catchUp?: { total: number; loaded: number } | null;
   /** Other screens' headline wording ("You are owed", "This month"); Home's by default. */
   label?: string;
+  /** Makes the label a button with a chevron (the space switcher). */
+  onLabelPress?: () => void;
   /** A ready-made headline figure (masked here while hidden) in place of `net`. */
   amountText?: string;
   /** Drawn beside the label, e.g. a "pending" badge. */
@@ -123,9 +126,24 @@ export function HomeBalanceCard({
           gap: 6,
         }}
       >
-        <Text variant="caption" tone="muted" numberOfLines={2} style={{ flexShrink: 1 }}>
-          {label}
-        </Text>
+        {onLabelPress ? (
+          <Pressable
+            accessibilityRole="button"
+            accessibilityLabel={`${label}, ${t.spaces.pillLabel}`}
+            onPress={onLabelPress}
+            hitSlop={8}
+            style={{ flexDirection: 'row', alignItems: 'center', gap: 2, flexShrink: 1 }}
+          >
+            <Text variant="caption" tone="muted" numberOfLines={2} style={{ flexShrink: 1 }}>
+              {label}
+            </Text>
+            <Ionicons name="chevron-down" size={iconSize.sm} color={theme.color.textMuted} />
+          </Pressable>
+        ) : (
+          <Text variant="caption" tone="muted" numberOfLines={2} style={{ flexShrink: 1 }}>
+            {label}
+          </Text>
+        )}
         <Pressable
           accessibilityRole="button"
           accessibilityLabel={hidden ? t.dashHero.showBalance : t.dashHero.hideBalance}

@@ -5,6 +5,7 @@ import { randomUUID } from 'expo-crypto';
 
 import {
   paymentOutcome,
+  splitVendorPayment,
   vendorOverdue,
   type CurrencyCode,
   type VendorPayMethod,
@@ -67,30 +68,43 @@ function PaymentForm() {
   const entryId = useRef(randomUUID()).current;
   const out = paymentOutcome(balance, amount);
   const valid = amount > 0n && validIsoDate(date) && !!vendor && view.canManage;
-  const submit = () => {
+  // The server refuses a payment above what is owed, so the part beyond the balance is recorded as an advance.
+  const advanceId = useRef(randomUUID()).current;
+  const submit = async () => {
     if (!valid || add.isPending || add.isSuccess) return;
-    add.mutate(
-      {
-        entryId,
-        vendorId,
-        kind,
-        amountMinor: amount,
-        occurredOn: date,
-        note,
-        method: kind === 'payment' ? method : null,
-        reference: kind === 'payment' ? reference : null,
-      },
-      {
-        onSuccess: (lineId) => {
-          if (photos.length) void uploadPhotos(lineId, photos);
-          void notify({ title: s.paymentRecorded });
-          // Payments open their receipt; an advance goes back to the vendor.
-          if (kind === 'payment')
-            router.replace(`/group/${id}/company-vendor-receipt?entryId=${lineId}`);
-          else router.back();
-        },
-      },
-    );
+    const split = splitVendorPayment(balance, amount, kind);
+    const base = { vendorId, occurredOn: date, note };
+    try {
+      let firstId: string | null = null;
+      if (split.payment > 0n)
+        firstId = await add.mutateAsync({
+          ...base,
+          entryId,
+          kind: 'payment',
+          amountMinor: split.payment,
+          method,
+          reference,
+        });
+      if (split.advance > 0n) {
+        const id2 = await add.mutateAsync({
+          ...base,
+          entryId: split.payment > 0n ? advanceId : entryId,
+          kind: 'advance',
+          amountMinor: split.advance,
+          method: null,
+          reference: null,
+        });
+        firstId ??= id2;
+      }
+      if (photos.length && firstId) void uploadPhotos(firstId, photos);
+      void notify({ title: s.paymentRecorded });
+      // A payment opens its receipt; a pure advance goes back to the vendor.
+      if (split.payment > 0n && firstId)
+        router.replace(`/group/${id}/company-vendor-receipt?entryId=${firstId}`);
+      else router.back();
+    } catch {
+      // useMutation surfaces the error through add.error; the form stays open to retry.
+    }
   };
   return (
     <Screen edges={[]}>

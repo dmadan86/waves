@@ -227,12 +227,9 @@ describe('balances and approval', () => {
       await decide(1, a);
       await denied(() => decide(1, b));
     }));
-  it('a leave without a type is never deducted', () =>
+  it('a leave with no type and no type of its kind is refused', () =>
     isolated(async () => {
-      const id = await ask(2, 2, null, 5);
-      await decide(1, id);
-      expect(await balance(2, casual)).toBe(1);
-      expect(await balance(2, sick)).toBe(1);
+      await denied(() => ask(2, 2, null, 5));
     }));
   it('the owner / manager recording leave for a person is checked against the balance', () =>
     isolated(async () => {

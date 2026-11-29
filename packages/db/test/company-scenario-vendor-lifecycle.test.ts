@@ -306,6 +306,10 @@ describe('vendor lifecycle compositions', () => {
         db.query('SELECT waves_company_vendor_set($1,$2,$3)', [g.groupId, v, '{"name":"Vendor"}']),
       );
       await db.query('UPDATE company_vendors SET member_id=$1 WHERE id=$2', [g.memberIds[3], v]);
+      await db.query(
+        "INSERT INTO company_vendor_entries(id,group_id,vendor_id,kind,amount,occurred_on,status,created_by) VALUES(gen_random_uuid(),$1,$2,'bill',1000,'2026-10-01','approved',$3)",
+        [g.groupId, v, g.memberIds[0]],
+      );
       const p = randomUUID();
       await as(0, () =>
         db.query('SELECT waves_company_vendor_entry_create($1,$2,$3,$4,$5)', [
