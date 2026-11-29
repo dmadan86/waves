@@ -77,7 +77,11 @@ function AdminHome({ groupId, manager = false }: { groupId: string; manager?: bo
     () =>
       dashboardStats(
         view.entries,
-        team.map((m) => m.id),
+        // Owner: everyone, as on the phone. Manager: their team. Departed people stay in: what
+        // they are owed or owe is still open.
+        view.members
+          .filter((m) => (manager ? m.id !== me?.id && m.role === 'member' : true))
+          .map((m) => m.id),
         todayIso(),
       ),
     // eslint-disable-next-line react-hooks/exhaustive-deps

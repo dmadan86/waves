@@ -47,7 +47,8 @@ export function ManagerHome({ groupId }: { groupId: string }) {
     () =>
       dashboardStats(
         view.entries,
-        team.map((m) => m.id),
+        // Departed team members stay in: what they are owed or owe is still open.
+        view.members.filter((m) => m.id !== me?.id && m.role === 'member').map((m) => m.id),
         todayIso(),
       ),
     // eslint-disable-next-line react-hooks/exhaustive-deps

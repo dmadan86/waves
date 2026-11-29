@@ -109,9 +109,8 @@ export function CompanyPayments({ groupId }: { groupId: string }) {
   let toVendors = 0n;
   if (view.isOwner) for (const v of vendors.balances.values()) if (v > 0n) toVendors += v;
   // Same inputs as the Overview's "Payments due" tile, so the two never disagree.
-  const ids = view.members
-    .filter((m) => !m.left_at && (view.isOwner || teamIds.has(m.id)))
-    .map((m) => m.id);
+  // Departed people included, like the Overview: what they are owed or owe is still open.
+  const ids = view.members.filter((m) => view.isOwner || teamIds.has(m.id)).map((m) => m.id);
   const { paid: totalPaid, pending: totalPending } = paymentsHero(
     view.entries,
     ids,

@@ -506,7 +506,8 @@ export function dashboardStats(
       e.kind === 'wage_payment' ||
       e.kind === 'wages' ||
       (e.kind === 'reimbursement' && e.direction !== 'employee_to_company');
-    if (!payment) continue;
+    // A payment still waiting for approval, or rejected, is not money out yet.
+    if (!payment || !counted(e)) continue;
     if (monthOf(e.occurredOn) === thisMonth) paid += e.amount;
     else if (monthOf(e.occurredOn) === lastMonth) paidLast += e.amount;
   }
