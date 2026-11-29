@@ -32,8 +32,8 @@
   ],
   "strokeWidth": 6,
   "dot": {
-    "cx": 62,
-    "cy": 17,
+    "cx": 63.37,
+    "cy": 15.65,
     "r": 4
   },
   "canvas": 512,
@@ -41,13 +41,13 @@
   "tiltDeg": 10.6,
   "derived": {
     "_": "Written by render-splash-mark.py. Do not hand-edit.",
-    "scale": 6.949153,
+    "scale": 6.791453,
     "translate": [
-      2.3559,
-      39.6699
+      3.4598,
+      49.1634
     ],
     "recentre": [
-      12.5,
+      13.25,
       5.75
     ],
     "pathLength": 95.2992,
