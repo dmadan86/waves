@@ -44546,6 +44546,11 @@ export function isRtl(): boolean {
   return RTL_LANGUAGES.includes(deviceLanguage());
 }
 
+/** The phone's own locale tag, for speech and anything not tied to Waves' strings. */
+export function phoneLocale(): string {
+  return getLocales()[0]?.languageTag ?? 'en-US';
+}
+
 export function deviceLocale(): string {
   const l = getLocales()[0];
   // A phone language Waves does not speak shows English strings, so plurals must follow

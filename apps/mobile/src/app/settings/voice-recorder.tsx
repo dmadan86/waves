@@ -28,7 +28,7 @@ import {
 import { useExpenseGroups, useHomeSummary } from '@/data/hooks';
 import { displayName, isViewer } from '@/data/types';
 import { PlainHeader } from '@/components/standard/PlainHeader';
-import { deviceLocale, useStrings } from '@/i18n';
+import { phoneLocale, useStrings } from '@/i18n';
 import { useAuth } from '@/lib/auth';
 import { useDialog } from '@/lib/dialog';
 import {
@@ -145,7 +145,7 @@ export default function VoiceRecorderScreen() {
           sessionId,
           createdAt: now.toISOString(),
           speaker: speakerOf(current),
-          device: deviceInfo(deviceLocale()),
+          device: deviceInfo(phoneLocale()),
           onDeviceSupported: onDevice,
           prompts,
           items: [],
@@ -174,7 +174,7 @@ export default function VoiceRecorderScreen() {
         return;
       }
       const saved = writeTake(manifest.sessionId, prompt.id, pcm);
-      const result = await transcribeOnDevice(saved.uri, deviceLocale());
+      const result = await transcribeOnDevice(saved.uri, phoneLocale());
       persist({
         ...manifest,
         items: upsertItem(manifest.items, {

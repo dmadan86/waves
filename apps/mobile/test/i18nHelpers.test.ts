@@ -19,6 +19,7 @@ import {
   deviceDialingCode,
   deviceLanguage,
   deviceLocale,
+  phoneLocale,
   deviceSupportsUpi,
   fill,
   isRtl,
@@ -132,6 +133,7 @@ describe('the device language and locale', () => {
     h.locales = [{ languageCode: 'ru', regionCode: 'RU', languageTag: 'ru-RU' }];
     expect(deviceLocale()).toBe('en-RU');
     expect(plural(deviceLocale(), 21, { one: '{n} day', other: '{n} days' })).toContain('21 days');
+    expect(phoneLocale()).toBe('ru-RU');
   });
 
   it('serves the chosen language from outside React once one is set', () => {
