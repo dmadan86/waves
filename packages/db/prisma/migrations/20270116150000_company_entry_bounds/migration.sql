@@ -81,6 +81,7 @@ BEGIN
  v_me := public.waves_company_actor(r.group_id);
  PERFORM 1 FROM public.groups WHERE id=r.group_id FOR UPDATE;
  IF r.entry_kind IN ('allocation','pool_return','pool_adjustment','pool_request','wage_payment') THEN RAISE EXCEPTION 'ENTRY_FROZEN'; END IF;
+ IF r.entry_kind='wages' AND NOT public.is_group_admin(r.group_id) AND r.created_by IS DISTINCT FROM v_me THEN RAISE EXCEPTION 'NOT_ALLOWED' USING ERRCODE='insufficient_privilege'; END IF;
  IF r.entry_kind='advance' AND EXISTS(SELECT 1 FROM public.company_entries w WHERE w.group_id=r.group_id AND w.member_id=r.member_id AND w.entry_kind='wage_payment' AND w.deleted_at IS NULL AND w.recovery_minor>0 AND w.reimbursement_id IS NULL AND w.period_end>=r.occurred_on) THEN RAISE EXCEPTION 'ENTRY_FROZEN: advance already recovered through wages'; END IF;
  IF r.id IS NULL OR r.deleted_at IS NOT NULL OR (CASE WHEN r.paid_by_company THEN NOT public.waves_company_paid_visible(r.group_id,r.created_by) ELSE (NOT public.is_group_admin(r.group_id) AND NOT public.waves_company_team(r.group_id,r.member_id) AND
   (r.member_id <> v_me OR r.created_by <> v_me OR r.entry_kind NOT IN ('expense','allowance'))) END) THEN
@@ -103,3 +104,9 @@ BEGIN
   vendor=d->>'vendor',gstin=d->>'gstin',invoice_no=d->>'invoiceNo',gst_rate_bps=(d->>'gstRateBps')::integer,gst_amount_minor=(d->>'gstAmountMinor')::bigint,distance_km=(d->>'distanceKm')::numeric,from_text=d->>'fromText',to_text=d->>'toText',
   version=version+1,updated_by=v_me,updated_at=now() WHERE id=p_entry_id;
 END $function$;
+
+REVOKE ALL ON FUNCTION public.waves_company_entry_create(uuid,uuid,uuid,text,jsonb) FROM PUBLIC, anon, authenticated;
+GRANT EXECUTE ON FUNCTION public.waves_company_entry_create(uuid,uuid,uuid,text,jsonb) TO authenticated, service_role;
+
+REVOKE ALL ON FUNCTION public.waves_company_entry_update(uuid,jsonb) FROM PUBLIC, anon, authenticated;
+GRANT EXECUTE ON FUNCTION public.waves_company_entry_update(uuid,jsonb) TO authenticated, service_role;
