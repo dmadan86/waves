@@ -10,7 +10,7 @@ Facts to lean on (all subject to the caveat above):
 
 - Free: unlimited people, expenses, currencies, splits and settle-up; ad-supported; your first group is free; 20 receipt scans a month. New accounts get a 15-day Pro trial, no card. Trial voice is 20 commands over 30 days, not the normal monthly allowance.
 - Pro (India): Rs 79/month or Rs 699/year; no ads, 100 AI voice commands a month, 100 screenshot imports and 30 statement imports a month, 3 devices. Other markets are priced per country in `plans.ts` and by the stores.
-- Companies: first company free. Roles are Owner, Manager and Employee; employees see only their own entries. Android and web today; company features are off on native iOS and there is no release date to quote. Bills and estimates are simple documents, not GST tax invoices.
+- Companies: first company free. Roles are Owner, Manager and Employee; employees see only their own entries. iPhone (App Store), Android and web. Bills and estimates are simple documents, not GST tax invoices.
 - Offline: record expenses offline and sync later. Joining, AI features and payments need connectivity.
 - Encryption: the ledger saved by the native app is encrypted at rest; the browser copy is not. The shared ledger is on our server and is not end-to-end encrypted. Say so plainly.
 - "Never sold" is a policy commitment, not something the code proves.
@@ -91,7 +91,7 @@ Google Sheets import works only with a link-shared/public CSV export, not authen
 - Switching: "Try one new trip or one site first. Keep your existing records until you trust the result."
 - Data safety: role-based visibility, private photos on expiring links, ledger encryption at rest in the native app (the browser copy is not encrypted at rest), not end-to-end encrypted, and a policy of not selling data.
 - Cost: first company free; extra companies are a separate store subscription, so show the current store price. Never quote "each extra company" as repeatable.
-- iPhone: company features are off on native iOS; do not give a date.
+- iPhone: the app is on the App Store (https://apps.apple.com/app/id6813446645).
 
 ### Sales motion
 

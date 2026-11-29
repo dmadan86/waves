@@ -32,7 +32,16 @@ describe('shared top switcher', () => {
     expect(read('components/SpaceSwitcher.tsx')).toContain('TopSwitcherSheet');
     expect(read('app/(tabs)/index.tsx')).toContain('SpaceSwitchSheet');
     expect(read('components/company/dashboard/parts.tsx')).toContain('SpacePill');
-    expect(read('components/home/ScenicBalanceCard.tsx')).toContain('onLabelPress');
+    // The name in Home's header opens it; the hero card no longer carries a pill.
+    expect(read('app/(tabs)/index.tsx')).toContain('measureAnchor(nameRef');
+    expect(read('components/home/ScenicBalanceCard.tsx')).not.toContain('onLabelPress');
+  });
+
+  it('the All actions tile replaces Scan bill, and Scan bill stays inside All actions', () => {
+    expect(read('components/home/HomeQuickActions.tsx')).toContain("router.push('/actions')");
+    expect(read('components/home/HomeQuickActions.tsx')).not.toContain('onScan');
+    expect(read('lib/allActions.ts')).toContain("'scanBill'");
+    expect(read('app/(tabs)/index.tsx')).not.toContain('allActions.open');
   });
 });
 

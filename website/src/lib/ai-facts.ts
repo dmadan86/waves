@@ -21,7 +21,7 @@ export const features = [
   'Offline first: every expense is saved on the phone, then synced in order; a retry never counts twice.',
   'Settle up: Waves computes the fewest payments and opens the payment app (UPI in India) with the exact amount.',
   'Companies mode: employee expenses with photo proof and approvals, advances, daily allowance and mileage, wages and attendance. On iPhone, Android and the web.',
-  'Also: Apple Watch app and iPhone and Android widgets are available; import from Splitwise CSV; export as JSON, CSV or PDF; an MCP server so AI agents can read and add to your ledger with your sign-in.',
+  'Also: the Apple Watch app and iPhone and Android widgets are available (Wear OS is coming soon); import from Splitwise CSV; export as JSON, CSV or PDF; an MCP server so AI agents can read and add to your ledger with your sign-in.',
 ];
 
 export const pricing = `Free: unlimited people, expenses, currencies and splits, and unlimited settling up, supported by ads (never on the settle-up screen); ${voiceCommands.free} AI voice commands a month, then credits. Pro: ₹${plans.pro.monthly}/month or ₹${plans.pro.yearly}/year in India (other countries see their app-store price), no ads, ${voiceCommands.pro} AI voice commands and 300 receipt scans a month, up to 3 devices. New accounts get ${proTrialDays} days of Pro free, no card.`;
@@ -35,7 +35,7 @@ export const vsSplitwise = [
   'Waves: unlimited people, expenses, currencies and splits on Free, with receipt scans (20 a month free), voice entry, export and offline use available without Pro; ads are the trade-off on Free.',
   'Splitwise: its free plan has had a daily limit on new expenses, and receipt scanning and automatic currency conversion have been Pro features. Limits change, so check their current plan.',
   'Only Waves: voice entry in Hindi, Tamil, Arabic and English, UPI hand-off, couples/family/Personal money and company expenses in one app, and an open-source codebase.',
-  'Only Splitwise: iPhone app today, card-transaction import in the US, more app languages, and the larger user base. Waves has no bank or card feed.',
+  'Only Splitwise: card-transaction import in the US, more app languages, and the larger user base. Waves has no bank or card feed.',
   `Side-by-side with sources: ${absoluteUrl('/en/compare/splitwise')}. Moving over: Settings, Your data, Import from Splitwise (CSV).`,
 ];
 

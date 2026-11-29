@@ -181,6 +181,16 @@ before saving. Contacts are read only when somebody taps to pick a person.
 **Analytics: required.** A few app steps are always counted in our own database.
 Session replay (Microsoft Clarity) is separate and opt-in.
 
+**Assistants, watch and widgets (reviewed 2026-11-29).** No new Data safety category.
+Connected AI assistants (ChatGPT, Claude and others) receive ledger data only because
+the person connects them and approves it; Play treats that as user-initiated, not
+"Shared". The Apple Watch app and home-screen widgets add no collection: the widgets
+hold no data and the watch link goes phone to watch, not through our servers.
+"Ask about your spending" (Pro) sends an aggregate digest through OpenRouter and stores
+nothing, like the other AI features. Company workspaces hold employee records (names,
+attendance, leave, wages) that the company owner enters: covered by Name, Other
+financial info and Other user-generated content above.
+
 ### Financial info — the extra questions
 
 Play asks follow-ups for financial data. The honest answers:

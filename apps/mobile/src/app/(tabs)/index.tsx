@@ -11,10 +11,12 @@ import { useAdPlan } from '@/lib/useAdPlan';
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import AsyncStorage from '@react-native-async-storage/async-storage';
 import Ionicons from '@expo/vector-icons/Ionicons';
-import { InteractionManager, RefreshControl, View } from 'react-native';
+import { InteractionManager, Pressable, RefreshControl, View } from 'react-native';
 
 import { fallbackCurrency, type GuestGate } from '@waves/core';
-import { Button, Popup, Row, Screen, Text, useTheme } from '@waves/ui';
+import { Button, Popup, Row, Screen, Text, iconSize, useTheme } from '@waves/ui';
+
+import { measureAnchor } from '@/lib/measureAnchor';
 
 import {
   useGroups,
@@ -317,6 +319,7 @@ function HomeScreen() {
   const proTrial = useProTrial();
   const [switchOpen, setSwitchOpen] = useState(false);
   const [switchAnchor, setSwitchAnchor] = useState<number | null>(null);
+  const nameRef = useRef<View>(null);
   const menuItems: OverflowMenuItem[] = useMemo(
     () => [
       // Opens the Switch space sheet; OverflowMenu closes first, then runs this.
@@ -620,41 +623,63 @@ function HomeScreen() {
               );
             })()}
             <View style={{ flex: 1, minWidth: 0 }}>
-              <Text
-                accessibilityRole="header"
-                numberOfLines={1}
+              <Pressable
+                ref={nameRef}
+                accessibilityRole="button"
+                accessibilityLabel={`${firstName ?? ''}, ${t.spaces.pillLabel}`}
+                accessibilityState={{ expanded: switchOpen }}
+                disabled={!COMPANIES_ENABLED}
+                onPress={() => {
+                  if (switchOpen) return setSwitchOpen(false);
+                  measureAnchor(nameRef, (a) => {
+                    setSwitchAnchor(a ? a.y + a.height : null);
+                    setSwitchOpen(true);
+                  });
+                }}
+                hitSlop={6}
                 style={{
-                  color: ink,
-                  fontSize: 18,
-                  lineHeight: 23,
-                  fontWeight: '700',
-                  ...(solid ? null : shadow),
+                  flexDirection: 'row',
+                  alignItems: 'center',
+                  gap: 4,
+                  alignSelf: 'flex-start',
+                  maxWidth: '100%',
                 }}
               >
-                {fill(h.hi, { name: firstName ?? '' })}
-              </Text>
-              {incomplete ? (
                 <Text
+                  accessibilityRole="header"
                   numberOfLines={1}
-                  accessibilityRole="button"
-                  onPress={() => router.navigate('/profile')}
                   style={{
                     color: ink,
-                    fontSize: 12,
-                    lineHeight: 16,
-                    opacity: 0.85,
+                    fontSize: 18,
+                    lineHeight: 23,
+                    fontWeight: '700',
+                    flexShrink: 1,
                     ...(solid ? null : shadow),
                   }}
                 >
-                  {h.completeProfile}
+                  {firstName ?? ''}
                 </Text>
-              ) : null}
+                {COMPANIES_ENABLED ? (
+                  <Ionicons
+                    name={switchOpen ? 'chevron-up' : 'chevron-down'}
+                    size={iconSize.md}
+                    color={ink}
+                  />
+                ) : null}
+              </Pressable>
+              <Text
+                numberOfLines={1}
+                style={{
+                  color: ink,
+                  fontSize: 12,
+                  lineHeight: 16,
+                  opacity: 0.85,
+                  ...(solid ? null : shadow),
+                }}
+              >
+                {t.homeDash.withPeople}
+              </Text>
             </View>
-            <TabIconButton
-              icon="grid-outline"
-              label={t.allActions.open}
-              onPress={() => router.push('/actions')}
-            />
             <TabIconButton
               icon="notifications-outline"
               label={unseenActivity ? `${t.activity}, ${t.tagNew}` : t.activity}
@@ -677,15 +702,6 @@ function HomeScreen() {
               owedGroups={owedGroups}
               owingGroups={owingGroups}
               hideFigure
-              label={catchUp ? undefined : t.homeDash.withPeople}
-              onLabelPress={
-                COMPANIES_ENABLED && !catchUp
-                  ? (y) => {
-                      setSwitchAnchor(y);
-                      setSwitchOpen(true);
-                    }
-                  : undefined
-              }
               sides={
                 <CollectPayTiles
                   data={tiles}
@@ -718,7 +734,6 @@ function HomeScreen() {
             onAddExpenseLong={whenLive(() => setQuickAddOpen(true))}
             onSettleUp={() => router.push('/settle-up')}
             onReview={() => router.navigate('/captures')}
-            onScan={() => router.push(`/capture?scan=${Date.now()}`)}
             onRemind={() => switchTab('/(tabs)/friends')}
             // Remind only makes sense when somebody owes you; otherwise
             // the slot offers joining a group, which a new person can use.

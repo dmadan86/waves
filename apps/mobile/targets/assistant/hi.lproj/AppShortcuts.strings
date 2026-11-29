@@ -1,0 +1,6 @@
+"Add an expense in ${applicationName}" = "${applicationName} में खर्च जोड़ें";
+"New expense in ${applicationName}" = "${applicationName} में नया खर्च";
+"What do I owe in ${applicationName}" = "${applicationName} में मुझे कितना देना है";
+"Show balances in ${applicationName}" = "${applicationName} में बैलेंस दिखाएं";
+"Settle up in ${applicationName}" = "${applicationName} में हिसाब चुकाएं";
+"Open settle up in ${applicationName}" = "${applicationName} में हिसाब चुकाना खोलें";

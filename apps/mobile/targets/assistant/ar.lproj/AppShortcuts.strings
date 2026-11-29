@@ -1,0 +1,6 @@
+"Add an expense in ${applicationName}" = "أضف مصروفًا في ${applicationName}";
+"New expense in ${applicationName}" = "مصروف جديد في ${applicationName}";
+"What do I owe in ${applicationName}" = "كم عليّ في ${applicationName}";
+"Show balances in ${applicationName}" = "اعرض الأرصدة في ${applicationName}";
+"Settle up in ${applicationName}" = "سوّ الحساب في ${applicationName}";
+"Open settle up in ${applicationName}" = "افتح تسوية الحساب في ${applicationName}";

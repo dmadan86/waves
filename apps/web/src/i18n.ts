@@ -1341,6 +1341,8 @@ export interface WebStrings {
     asYou: string;
     /** The one thing it can never do, worth saying on this screen. */
     neverMoves: string;
+    /** Where what it reads goes: to the assistant's provider, under its own policy. */
+    sharing: string;
     deny: string;
     denying: string;
     /** Shown instead of a client-supplied logo — see the page for why. */
@@ -1779,10 +1781,9 @@ const en: WebStrings = {
     servicesBody:
       'Waves runs on Supabase — the database and sign-in, on servers we control. Crash reports go to Sentry, scrubbed of your details before they leave the page. This site carries no analytics tag: there is no screen recording, no advertising identifier and no ad networks. In the mobile app, Free accounts can choose to watch a reward ad (Google AdMob, non-personalized); Plus and Pro have none. Your data is never sold.',
     retentionTitle: 'How long we keep it',
-    retentionSummary:
-      'Kept while your account is open, deleted after 3 untouched years. Shared records stay on without your name.',
+    retentionSummary: 'Kept while your account is open. Shared records stay on without your name.',
     retentionBody:
-      "Your data stays while your account is open. If the account goes untouched for 3 years, we delete it and the personal data with it. You never have to wait for that — export or delete everything yourself, any time, from Settings. A group you close and leave untouched for a year and a half is moved to your archive automatically — nothing is deleted, and you can reopen it whenever you like. Some of what you leave behind survives deleting your account, and you should know it before you do. What you added to a shared group stays — the expenses and settlements, the notes and comments on them, and the images you added, whether a receipt, a proof of payment or a trip photo — because it is also the other members' record of who owed whom, and taking it out would silently change somebody else's balance to settle a debt nobody paid. Your name, photo, contact details and payment handles are removed from those groups, where you become an unnamed former member; notifications and activity already written to other people can still carry the name you had at the time. And if you write an answer into the box asking why you are leaving, that answer is kept exactly as you typed it, with the link back to you removed. Nothing is kept for advertising, and nothing is kept because a law obliges us to.",
+      "Your data stays while your account is open. Export or delete everything yourself, any time, from Settings. A group you close and leave untouched for a year and a half is moved to your archive automatically — nothing is deleted, and you can reopen it whenever you like. Some of what you leave behind survives deleting your account, and you should know it before you do. What you added to a shared group stays — the expenses and settlements, the notes and comments on them, and the images you added, whether a receipt, a proof of payment or a trip photo — because it is also the other members' record of who owed whom, and taking it out would silently change somebody else's balance to settle a debt nobody paid. Your name, photo, contact details and payment handles are removed from those groups, where you become an unnamed former member; notifications and activity already written to other people can still carry the name you had at the time. And if you write an answer into the box asking why you are leaving, that answer is kept exactly as you typed it, with the link back to you removed. Nothing is kept for advertising, and nothing is kept because a law obliges us to.",
     choicesTitle: 'What you can do',
     choicesSummary: 'Export everything, mute anything, or delete your account.',
     choicesBody:
@@ -2482,6 +2483,8 @@ const en: WebStrings = {
     asYou: 'It acts as you. It can reach exactly what you can reach, and nothing else.',
     neverMoves:
       'It cannot move money. Settlements are recorded; paying stays something you do yourself.',
+    sharing:
+      'What it reads is received by the assistant\u2019s provider and handled under that provider\u2019s own privacy policy. You can disconnect it, or make it view only, under Connected apps in Settings.',
     deny: 'Deny',
     denying: 'Denying…',
     unverified: 'Waves has not verified this application.',
@@ -2913,10 +2916,9 @@ const ta: WebStrings = {
     servicesBody:
       'Waves, Supabase மீது இயங்குகிறது — தரவுத்தளமும் உள்நுழைவும், நாங்கள் கட்டுப்படுத்தும் சேவையகங்களில். செயலிழப்பு அறிக்கைகள் Sentry-க்குச் செல்கின்றன, உங்கள் விவரங்கள் பக்கத்தை விட்டு வெளியேறும் முன் நீக்கப்பட்ட பிறகு. இந்தத் தளத்தில் பகுப்பாய்வு குறியீடு எதுவும் இல்லை: திரைப் பதிவு இல்லை, விளம்பர அடையாளம் இல்லை, விளம்பர வலையமைப்புகள் இல்லை. மொபைல் செயலியில், இலவசக் கணக்குகள் விருப்பத்தின் பேரில் ஒரு வெகுமதி விளம்பரத்தைப் பார்க்கலாம் (Google AdMob, தனிப்பயனாக்கப்படாதது); Plus, Pro-வில் விளம்பரம் இல்லை. உங்கள் தரவு ஒருபோதும் விற்கப்படுவதில்லை.',
     retentionTitle: 'எவ்வளவு காலம் வைத்திருக்கிறோம்',
-    retentionSummary:
-      'கணக்கு திறந்திருக்கும் வரை; 3 ஆண்டுகள் தொடாவிட்டால் நீக்கப்படும். பகிர்ந்த பதிவுகள் உங்கள் பெயர் இல்லாமல் தொடரும்.',
+    retentionSummary: 'கணக்கு திறந்திருக்கும் வரை. பகிர்ந்த பதிவுகள் உங்கள் பெயர் இல்லாமல் தொடரும்.',
     retentionBody:
-      'உங்கள் கணக்கு திறந்திருக்கும் வரை தரவு இருக்கும். கணக்கு 3 ஆண்டுகள் தொடப்படாமல் இருந்தால், அதை அதிலுள்ள தனிப்பட்ட தரவுடன் நீக்குகிறோம். அதற்காகக் காத்திருக்க வேண்டாம் — அமைப்புகளில் எப்போது வேண்டுமானாலும் எல்லாவற்றையும் ஏற்றுமதி செய்யலாம் அல்லது நீக்கலாம். நீங்கள் மூடி, ஒன்றரை ஆண்டுகளாகத் தொடாமல் விட்ட குழு தானாகவே உங்கள் காப்பகத்திற்கு நகர்த்தப்படுகிறது — எதுவும் நீக்கப்படாது, எப்போது வேண்டுமானாலும் மீண்டும் திறக்கலாம். கணக்கை நீக்கிய பிறகும் நீங்கள் விட்டுச் செல்வதில் சில தொடரும்; நீக்கும் முன் அதைத் தெரிந்து கொள்ளுங்கள். பகிர்ந்த குழுவில் நீங்கள் சேர்த்தவை — செலவுகள், தீர்வுகள், அவற்றின் குறிப்புகளும் கருத்துகளும், நீங்கள் சேர்த்த படங்கள், அது ரசீதாக இருந்தாலும், பணம் கட்டிய சான்றாக இருந்தாலும், பயணப் புகைப்படமாக இருந்தாலும் — அப்படியே இருக்கும், ஏனெனில் அவை மற்ற உறுப்பினர்களின் பதிவும் கூட; அவற்றை நீக்கினால் யாரும் கட்டாத கடன் தீர்ந்தது போல் இன்னொருவரின் இருப்பு அமைதியாக மாறிவிடும். உங்கள் பெயர், புகைப்படம், தொடர்பு விவரங்கள், பணம் பெறும் முகவரி ஆகியவை அந்தக் குழுக்களிலிருந்து நீக்கப்படும்; அங்கே நீங்கள் பெயரில்லாத முன்னாள் உறுப்பினராகிவிடுவீர்கள். ஆனால் ஏற்கெனவே மற்றவர்களுக்குச் சென்ற அறிவிப்புகளிலும் செயல்பதிவிலும் அப்போது இருந்த உங்கள் பெயர் இருக்கக்கூடும். ஏன் வெளியேறுகிறீர்கள் என்ற கேள்விக்கு நீங்கள் பதில் எழுதினால், அது நீங்கள் எழுதியபடியே, உங்களுடனான தொடர்பு நீக்கப்பட்டு, வைக்கப்படும். விளம்பரத்திற்காக எதுவும் வைக்கப்படுவதில்லை; சட்டம் கட்டாயப்படுத்துவதால் எதுவும் வைக்கப்படுவதில்லை.',
+      'உங்கள் கணக்கு திறந்திருக்கும் வரை தரவு இருக்கும். அமைப்புகளில் எப்போது வேண்டுமானாலும் எல்லாவற்றையும் ஏற்றுமதி செய்யலாம் அல்லது நீக்கலாம். நீங்கள் மூடி, ஒன்றரை ஆண்டுகளாகத் தொடாமல் விட்ட குழு தானாகவே உங்கள் காப்பகத்திற்கு நகர்த்தப்படுகிறது — எதுவும் நீக்கப்படாது, எப்போது வேண்டுமானாலும் மீண்டும் திறக்கலாம். கணக்கை நீக்கிய பிறகும் நீங்கள் விட்டுச் செல்வதில் சில தொடரும்; நீக்கும் முன் அதைத் தெரிந்து கொள்ளுங்கள். பகிர்ந்த குழுவில் நீங்கள் சேர்த்தவை — செலவுகள், தீர்வுகள், அவற்றின் குறிப்புகளும் கருத்துகளும், நீங்கள் சேர்த்த படங்கள், அது ரசீதாக இருந்தாலும், பணம் கட்டிய சான்றாக இருந்தாலும், பயணப் புகைப்படமாக இருந்தாலும் — அப்படியே இருக்கும், ஏனெனில் அவை மற்ற உறுப்பினர்களின் பதிவும் கூட; அவற்றை நீக்கினால் யாரும் கட்டாத கடன் தீர்ந்தது போல் இன்னொருவரின் இருப்பு அமைதியாக மாறிவிடும். உங்கள் பெயர், புகைப்படம், தொடர்பு விவரங்கள், பணம் பெறும் முகவரி ஆகியவை அந்தக் குழுக்களிலிருந்து நீக்கப்படும்; அங்கே நீங்கள் பெயரில்லாத முன்னாள் உறுப்பினராகிவிடுவீர்கள். ஆனால் ஏற்கெனவே மற்றவர்களுக்குச் சென்ற அறிவிப்புகளிலும் செயல்பதிவிலும் அப்போது இருந்த உங்கள் பெயர் இருக்கக்கூடும். ஏன் வெளியேறுகிறீர்கள் என்ற கேள்விக்கு நீங்கள் பதில் எழுதினால், அது நீங்கள் எழுதியபடியே, உங்களுடனான தொடர்பு நீக்கப்பட்டு, வைக்கப்படும். விளம்பரத்திற்காக எதுவும் வைக்கப்படுவதில்லை; சட்டம் கட்டாயப்படுத்துவதால் எதுவும் வைக்கப்படுவதில்லை.',
     choicesTitle: 'நீங்கள் என்ன செய்யலாம்',
     choicesSummary: 'எல்லாவற்றையும் ஏற்றுமதி செய்யுங்கள், அறிவிப்புகளை நிறுத்துங்கள், கணக்கை நீக்குங்கள்.',
     choicesBody:
@@ -3619,6 +3621,8 @@ const ta: WebStrings = {
     asYou: 'இது உங்களாகவே செயல்படுகிறது. நீங்கள் அணுகக்கூடியதை மட்டுமே அணுக முடியும், வேறு எதுவும் இல்லை.',
     neverMoves:
       'இது பணத்தை அனுப்ப முடியாது. தீர்வுகள் பதிவு செய்யப்படுகின்றன; பணம் செலுத்துவது நீங்கள் செய்வதாகவே இருக்கும்.',
+    sharing:
+      'இது படிப்பதை அந்த உதவியாளரின் வழங்குநர் பெறுகிறார்; அது அவர்களின் சொந்த தனியுரிமைக் கொள்கையின் கீழ் கையாளப்படும். அமைப்புகளில் இணைந்த செயலிகள் பகுதியில் இதைத் துண்டிக்கலாம் அல்லது பார்வை மட்டும் ஆக்கலாம்.',
     deny: 'மறு',
     denying: 'மறுக்கிறது…',
     unverified: 'இந்தப் பயன்பாட்டை Waves சரிபார்க்கவில்லை.',
@@ -4037,10 +4041,9 @@ const hi: WebStrings = {
     servicesBody:
       'Waves, Supabase पर चलता है — डेटाबेस और साइन-इन, उन सर्वरों पर जो हमारे नियंत्रण में हैं. क्रैश रिपोर्ट Sentry को जाती हैं, आपके ब्योरे पेज छोड़ने से पहले हटा दिए जाने के बाद. इस साइट पर कोई एनालिटिक्स टैग नहीं है: न स्क्रीन रिकॉर्डिंग, न विज्ञापन पहचानकर्ता, न विज्ञापन नेटवर्क. मोबाइल ऐप में मुफ़्त खाते चाहें तो एक इनाम वाला विज्ञापन देख सकते हैं (Google AdMob, निजीकृत नहीं); Plus और Pro में कोई विज्ञापन नहीं. आपका डेटा कभी नहीं बेचा जाता.',
     retentionTitle: 'हम इसे कब तक रखते हैं',
-    retentionSummary:
-      'खाता खुला रहने तक; 3 साल अछूता रहा तो हटा दिया जाता है। साझा रिकॉर्ड आपके नाम के बिना बने रहते हैं।',
+    retentionSummary: 'खाता खुला रहने तक। साझा रिकॉर्ड आपके नाम के बिना बने रहते हैं।',
     retentionBody:
-      'जब तक आपका खाता खुला है, आपका डेटा रहता है। अगर खाता 3 साल तक अछूता रहे, तो हम उसे और उसके निजी डेटा को हटा देते हैं। इसके लिए इंतज़ार करने की ज़रूरत नहीं — सेटिंग्स में कभी भी सब कुछ ख़ुद निर्यात या हटा सकते हैं। जिस समूह को आप बंद कर दें और डेढ़ साल तक न छूएं, वह अपने-आप आपके संग्रह में चला जाता है — कुछ भी नहीं हटता, और आप उसे कभी भी दोबारा खोल सकते हैं। खाता मिटाने के बाद भी आपकी छोड़ी हुई कुछ चीज़ें बनी रहती हैं, और मिटाने से पहले यह जान लेना चाहिए। साझा समूह में आपने जो जोड़ा — ख़र्च और भुगतान, उन पर लिखे नोट और टिप्पणियाँ, और आपकी जोड़ी हुई तस्वीरें, चाहे वह रसीद हो, भुगतान का सबूत हो या यात्रा की फ़ोटो — वह बना रहता है, क्योंकि वह बाक़ी सदस्यों का भी रिकॉर्ड है; उसे हटाने से किसी और का हिसाब चुपचाप बदल जाता, जैसे कोई क़र्ज़ बिना चुकाए चुक गया हो। आपका नाम, फ़ोटो, संपर्क विवरण और भुगतान पता उन समूहों से हटा दिए जाते हैं और वहाँ आप एक अनाम पूर्व सदस्य बन जाते हैं; लेकिन जो सूचनाएँ और गतिविधि पहले ही दूसरों तक पहुँच चुकी हैं, उनमें उस समय का आपका नाम रह सकता है। और अगर आप “क्यों जा रहे हैं” वाले बॉक्स में कुछ लिखते हैं, तो वह जवाब जैसा आपने लिखा वैसा ही रखा जाता है, आपसे उसका नाता हटाकर। विज्ञापन के लिए कुछ नहीं रखा जाता, और किसी क़ानूनी बाध्यता के कारण भी कुछ नहीं रखा जाता।',
+      'जब तक आपका खाता खुला है, आपका डेटा रहता है। सेटिंग्स में कभी भी सब कुछ ख़ुद निर्यात या हटा सकते हैं। जिस समूह को आप बंद कर दें और डेढ़ साल तक न छूएं, वह अपने-आप आपके संग्रह में चला जाता है — कुछ भी नहीं हटता, और आप उसे कभी भी दोबारा खोल सकते हैं। खाता मिटाने के बाद भी आपकी छोड़ी हुई कुछ चीज़ें बनी रहती हैं, और मिटाने से पहले यह जान लेना चाहिए। साझा समूह में आपने जो जोड़ा — ख़र्च और भुगतान, उन पर लिखे नोट और टिप्पणियाँ, और आपकी जोड़ी हुई तस्वीरें, चाहे वह रसीद हो, भुगतान का सबूत हो या यात्रा की फ़ोटो — वह बना रहता है, क्योंकि वह बाक़ी सदस्यों का भी रिकॉर्ड है; उसे हटाने से किसी और का हिसाब चुपचाप बदल जाता, जैसे कोई क़र्ज़ बिना चुकाए चुक गया हो। आपका नाम, फ़ोटो, संपर्क विवरण और भुगतान पता उन समूहों से हटा दिए जाते हैं और वहाँ आप एक अनाम पूर्व सदस्य बन जाते हैं; लेकिन जो सूचनाएँ और गतिविधि पहले ही दूसरों तक पहुँच चुकी हैं, उनमें उस समय का आपका नाम रह सकता है। और अगर आप “क्यों जा रहे हैं” वाले बॉक्स में कुछ लिखते हैं, तो वह जवाब जैसा आपने लिखा वैसा ही रखा जाता है, आपसे उसका नाता हटाकर। विज्ञापन के लिए कुछ नहीं रखा जाता, और किसी क़ानूनी बाध्यता के कारण भी कुछ नहीं रखा जाता।',
     choicesTitle: 'आप क्या कर सकते हैं',
     choicesSummary: 'सब कुछ निर्यात करें, कोई भी सूचना बंद करें, या खाता हटाएँ।',
     choicesBody:
@@ -4729,6 +4732,8 @@ const hi: WebStrings = {
     writes: 'ख़र्च जोड़ना, समूह बनाना और निपटान दर्ज करना',
     asYou: 'यह आपकी ओर से काम करता है। जो आप देख सकते हैं वही यह देख सकता है, इससे ज़्यादा कुछ नहीं।',
     neverMoves: 'यह पैसे नहीं भेज सकता। निपटान दर्ज होते हैं; भुगतान आप ही करते हैं।',
+    sharing:
+      'यह जो पढ़ता है उसे असिस्टेंट का प्रदाता प्राप्त करता है, और वह प्रदाता की अपनी गोपनीयता नीति के अनुसार संभाला जाता है। आप सेटिंग्स में जुड़े हुए ऐप्स से इसे डिस्कनेक्ट या केवल-देखने वाला बना सकते हैं।',
     deny: 'मना करें',
     denying: 'मना कर रहे हैं…',
     unverified: 'Waves ने इस ऐप्लिकेशन की जाँच नहीं की है।',
@@ -5179,10 +5184,9 @@ const ar: WebStrings = {
     servicesBody:
       'يعمل Waves على Supabase — قاعدة البيانات وتسجيل الدخول، على خوادم نتحكم بها. وتذهب تقارير الأعطال إلى Sentry بعد تنظيفها من تفاصيلك قبل مغادرتها الصفحة. لا يحمل هذا الموقع أي وسم تحليلات: لا تسجيل للشاشة، ولا معرِّف إعلاني، ولا شبكات إعلانات. وفي تطبيق الجوال يمكن للحسابات المجانية اختيار مشاهدة إعلان مكافأة (Google AdMob، غير مخصَّص)، ولا إعلانات في Plus وPro. وبياناتك لا تُباع أبدًا.',
     retentionTitle: 'كم نحتفظ بها',
-    retentionSummary:
-      'يبقى ما دام حسابك مفتوحًا، ويُحذف بعد ثلاث سنوات دون استخدام. وتبقى السجلات المشتركة دون اسمك.',
+    retentionSummary: 'يبقى ما دام حسابك مفتوحًا. وتبقى السجلات المشتركة دون اسمك.',
     retentionBody:
-      'تبقى بياناتك ما دام حسابك مفتوحًا. إذا بقي الحساب دون استخدام لمدة 3 سنوات، نحذفه ونحذف معه البيانات الشخصية. لا داعي للانتظار — يمكنك تصدير كل شيء أو حذفه بنفسك في أي وقت من الإعدادات. المجموعة التي تغلقها وتتركها دون استخدام لمدة عام ونصف تُنقل تلقائيًا إلى أرشيفك — لا يُحذف شيء، ويمكنك إعادة فتحها في أي وقت. ويبقى بعض ما تتركه خلفك حتى بعد حذف حسابك، ومن حقك معرفته قبل أن تحذف. ما أضفته إلى مجموعة مشتركة — المصروفات والتسويات، والملاحظات والتعليقات عليها، والصور التي أضفتها، سواء كانت إيصالًا أو إثبات دفع أو صورة رحلة — يبقى، لأنه سجلّ بقية الأعضاء أيضًا، وإزالته تغيّر رصيد شخص آخر بصمت وكأن دَينًا سُدّد دون أن يدفعه أحد. أما اسمك وصورتك وبيانات التواصل وعناوين الدفع فتُزال من تلك المجموعات، وتصبح فيها عضوًا سابقًا بلا اسم؛ غير أن الإشعارات وسجل النشاط التي وصلت إلى آخرين من قبل قد تظل تحمل اسمك وقتها. وإذا كتبت شيئًا في خانة سبب المغادرة، فيُحفظ ما كتبته كما هو بعد إزالة ما يربطه بك. لا يُحتفظ بشيء لأغراض إعلانية، ولا يُحتفظ بشيء لأن قانونًا يلزمنا بذلك.',
+      'تبقى بياناتك ما دام حسابك مفتوحًا. يمكنك تصدير كل شيء أو حذفه بنفسك في أي وقت من الإعدادات. المجموعة التي تغلقها وتتركها دون استخدام لمدة عام ونصف تُنقل تلقائيًا إلى أرشيفك — لا يُحذف شيء، ويمكنك إعادة فتحها في أي وقت. ويبقى بعض ما تتركه خلفك حتى بعد حذف حسابك، ومن حقك معرفته قبل أن تحذف. ما أضفته إلى مجموعة مشتركة — المصروفات والتسويات، والملاحظات والتعليقات عليها، والصور التي أضفتها، سواء كانت إيصالًا أو إثبات دفع أو صورة رحلة — يبقى، لأنه سجلّ بقية الأعضاء أيضًا، وإزالته تغيّر رصيد شخص آخر بصمت وكأن دَينًا سُدّد دون أن يدفعه أحد. أما اسمك وصورتك وبيانات التواصل وعناوين الدفع فتُزال من تلك المجموعات، وتصبح فيها عضوًا سابقًا بلا اسم؛ غير أن الإشعارات وسجل النشاط التي وصلت إلى آخرين من قبل قد تظل تحمل اسمك وقتها. وإذا كتبت شيئًا في خانة سبب المغادرة، فيُحفظ ما كتبته كما هو بعد إزالة ما يربطه بك. لا يُحتفظ بشيء لأغراض إعلانية، ولا يُحتفظ بشيء لأن قانونًا يلزمنا بذلك.',
     choicesTitle: 'ما الذي يمكنك فعله',
     choicesSummary: 'صدّر كل شيء، أوقف أي إشعار، أو احذف حسابك.',
     choicesBody:
@@ -5913,6 +5917,8 @@ const ar: WebStrings = {
     writes: 'إضافة مصروفات وإنشاء مجموعات وتسجيل التسويات',
     asYou: 'يتصرّف نيابة عنك. يصل إلى ما تصل إليه أنت فقط، ولا شيء غير ذلك.',
     neverMoves: 'لا يمكنه تحويل الأموال. التسويات تُسجَّل فقط؛ الدفع يبقى بيدك.',
+    sharing:
+      'ما يقرؤه يستلمه مزوّد المساعد ويُعالَج وفق سياسة الخصوصية الخاصة بذلك المزوّد. يمكنك فصله أو جعله للعرض فقط من التطبيقات المتصلة في الإعدادات.',
     deny: 'رفض',
     denying: 'جارٍ الرفض…',
     unverified: 'لم تتحقّق Waves من هذا التطبيق.',

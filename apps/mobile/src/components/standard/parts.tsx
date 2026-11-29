@@ -229,6 +229,9 @@ export function StandardCard({
   return (
     <Card
       padded={false}
+      // flat: no shadow. On Android the scenic soft shadow (elevation) shows as a dark
+      // box inside the card while a Pressable fades it, and this card draws its own hairline.
+      flat
       style={[
         {
           borderRadius: theme.radius.lg,

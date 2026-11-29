@@ -284,6 +284,9 @@ function Consent() {
               <p className="muted" style={{ marginBlockStart: 6 }}>
                 {t.agents.neverMoves}
               </p>
+              <p className="muted" style={{ marginBlockStart: 6 }}>
+                {t.agents.sharing}
+              </p>
 
               {companies.length > 0 ? (
                 <div style={{ marginBlockStart: 14 }}>

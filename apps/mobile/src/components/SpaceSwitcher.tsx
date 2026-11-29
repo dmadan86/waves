@@ -69,7 +69,7 @@ function CompanyRow({
       leading={
         <Image
           source={logo ? { uri: logo } : BUILDING_ART}
-          style={{ width: 44, height: 44, borderRadius: 22 }}
+          style={{ width: 40, height: 40, borderRadius: 20 }}
         />
       }
     />
@@ -124,12 +124,13 @@ export function SpaceSwitchSheet({
       onClose={onClose}
       closeLabel={t.common.close}
       anchorBottom={anchorBottom}
+      title={t.spaces.pillLabel}
     >
       <TopSwitcherRow
         row={personalRow}
         settingsLabel={t.account.faceSettings}
         onPress={() => go('personal')}
-        leading={<PersonAvatar name={viewer.name} avatarUrl={viewer.avatarUrl} size={44} />}
+        leading={<PersonAvatar name={viewer.name} avatarUrl={viewer.avatarUrl} size={40} />}
       />
       {companies.map((g) => (
         <CompanyRow

@@ -18,7 +18,11 @@ export const site = {
   /** Sales WhatsApp number, digits with country code. Empty hides the WhatsApp button. */
   salesWhatsapp: process.env.NEXT_PUBLIC_SALES_WHATSAPP ?? '',
 
-  /* Store listings (both live). Drawn lookalike badges; swap in vendor artwork if required. */
+  /*
+   * Store listings. The App Store link is country-neutral: Apple sends the
+   * visitor to their own storefront.
+   */
+  appStoreId: '6813446645',
   iosUrl: process.env.NEXT_PUBLIC_IOS_URL ?? 'https://apps.apple.com/app/id6813446645',
   androidUrl:
     process.env.NEXT_PUBLIC_ANDROID_URL ??

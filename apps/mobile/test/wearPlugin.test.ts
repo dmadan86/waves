@@ -9,6 +9,7 @@ const { _internals } = require('../plugins/withWavesWear.js');
 const {
   WEAR_PACKAGE,
   APPLICATION_ID,
+  WEAR_VERSION_CODE_OFFSET,
   MARKER,
   settingsWithInclude,
   buildscriptWithCompose,
@@ -16,10 +17,11 @@ const {
 } = _internals as {
   WEAR_PACKAGE: string;
   APPLICATION_ID: string;
+  WEAR_VERSION_CODE_OFFSET: number;
   MARKER: string;
   settingsWithInclude: (contents: string) => string;
   buildscriptWithCompose: (contents: string) => string;
-  writeWearModule: (projectRoot: string) => void;
+  writeWearModule: (projectRoot: string, versionCode?: number, versionName?: string) => void;
 };
 
 describe('withWavesWear — settings.gradle include', () => {
@@ -53,7 +55,7 @@ describe('withWavesWear — Compose compiler classpath', () => {
 
 describe('withWavesWear — emitted :wear module', () => {
   const root = mkdtempSync(join(tmpdir(), 'waves-wear-'));
-  writeWearModule(root);
+  writeWearModule(root, 24, '1.3.3');
   const wear = join(root, 'android', 'wear');
   const pkgDir = join(wear, 'src', 'main', 'java', ...WEAR_PACKAGE.split('.'));
 
@@ -70,13 +72,23 @@ describe('withWavesWear — emitted :wear module', () => {
     expect(gradle).toContain('com.android.application');
     expect(gradle).toContain(`applicationId "${APPLICATION_ID}"`);
     expect(gradle).toContain('play-services-wearable');
+    // Data Layer: same package and same signing cert as the phone app.
+    expect(APPLICATION_ID).toBe('app.waves.mobile');
+    expect(WEAR_PACKAGE).not.toBe(APPLICATION_ID);
+    expect(gradle).toContain("storeFile file('../app/debug.keystore')");
+    expect(gradle).toContain("applicationIdSuffix '.debug'");
+    expect(gradle).toContain('WAVES_UPLOAD_STORE_FILE');
+    // Own version range so the watch and phone AABs never collide in Play.
+    expect(gradle).toContain(`versionCode ${24 + WEAR_VERSION_CODE_OFFSET}`);
+    expect(gradle).toContain('versionName "1.3.3"');
     expect(gradle).toContain('androidx.wear.compose');
   });
 
   it('the manifest declares a standalone watch app and the /waves listener', () => {
     const xml = readFileSync(join(wear, 'src', 'main', 'AndroidManifest.xml'), 'utf8');
     expect(xml).toContain('android.hardware.type.watch');
-    expect(xml).toContain('com.google.android.wearable.standalone');
+    // Needs the phone, so non-standalone (Play hides wrongly "standalone" apps on untethered watches).
+    expect(xml).toMatch(/wearable\.standalone"\s+android:value="false"/);
     expect(xml).toContain('com.google.android.gms.wearable.MESSAGE_RECEIVED');
     expect(xml).toContain('pathPrefix="/waves"');
   });
@@ -91,5 +103,10 @@ describe('withWavesWear — emitted :wear module', () => {
     for (const t of ['quickAdd', 'voiceAdd', 'requestRecent']) {
       expect(relay).toContain(`"t", "${t}"`);
     }
+    // Quick-add sends what was dialled; the phone scales it for the currency.
+    expect(relay).toContain('.put("amount", amount.toString())');
+    expect(relay).not.toContain('amountMinor');
+    // Intents are persisted before any send, so no phone means queued, not lost.
+    expect(relay).toContain('fun enqueue(');
   });
 });

@@ -383,6 +383,11 @@ export interface UiStrings {
     leftMonth: string;
     overMonth: string;
     spentMonth: string;
+    savings: string;
+    cash: string;
+    savedMonth: string;
+    valueNow: string;
+    addTile: string;
     toolInvestments: string;
     toolRentals: string;
     leftPool: string;
@@ -9574,6 +9579,11 @@ const en: UiStrings = {
     leftMonth: 'left this month',
     overMonth: 'over this month',
     spentMonth: 'Spent this month',
+    savings: 'Savings',
+    cash: 'Cash',
+    savedMonth: 'Saved this month',
+    valueNow: 'Current value',
+    addTile: 'Add',
     toolInvestments: 'Investments',
     toolRentals: 'Rentals',
     leftPool: 'left in pool',
@@ -13676,7 +13686,7 @@ const en: UiStrings = {
     heroTagline: 'Trips, dinners, household bills and more — together, made simple.',
     orContinueWithCap: 'Or continue with',
     tagline: 'Waves · what is left over',
-    splitAnything: 'Split anything\nwith anyone',
+    splitAnything: 'Shared. Split.\nSorted.',
     welcomeBody:
       'No account needed to start — add one later and everything you have entered comes with you.',
     startNow: 'Start now',
@@ -16851,7 +16861,7 @@ const en: UiStrings = {
       "Waves runs on Supabase — the database and sign-in, on servers we control. Receipts and photos sit in Cloudflare R2. Crash reports go to Sentry, scrubbed of your details before they leave the phone. Session replay goes to Microsoft Clarity, and only if you turn it on above. Phone sign-in codes are sent through Google Firebase or Twilio, email through Resend, push notifications through Expo, and subscriptions through RevenueCat. Free accounts see ads served by Google AdMob: small ads on some screens, an occasional full-screen ad after you save a group expense, and reward ads you choose to watch. They are non-personalized, and AdMob receives the device and network details it needs to show them and prevent fraud. Your data is never sold. AI: with advanced voice on, your recording is streamed to Deepgram to become text and is not stored; the text, with your group names and balances, goes to a language model through OpenRouter, which is told to route it only to providers that don't store it or train on it. A receipt you scan is uploaded and read the same way, and the photo stays attached to the expense. Bank statements you choose to import are opened on your phone; in a text statement account numbers are hidden first, while a scanned one is sent as page images; the pages go through OpenRouter and nothing is kept. Bank messages (SMS) still never leave this phone.",
     retentionTitle: 'How long we keep it',
     retentionBody:
-      "Your data stays while your account is open. If the account goes untouched for 3 years, we delete it and the personal data with it. You never have to wait for that — export or delete everything yourself, any time, from Settings. A group you close and leave untouched for a year and a half is moved to your archive automatically — nothing is deleted, and you can reopen it whenever you like. Some of what you leave behind survives deleting your account, and you should know it before you do. What you added to a shared group stays — the expenses and settlements, the notes and comments on them, and the images you added, whether a receipt, a proof of payment or a trip photo — because it is also the other members' record of who owed whom, and taking it out would silently change somebody else's balance to settle a debt nobody paid. Your name, photo, contact details and payment handles are removed from those groups, where you become an unnamed former member; notifications and activity already written to other people can still carry the name you had at the time. And if you write an answer into the box asking why you are leaving, that answer is kept exactly as you typed it, with the link back to you removed. Nothing is kept for advertising, and nothing is kept because a law obliges us to.",
+      "Your data stays while your account is open. Export or delete everything yourself, any time, from Settings. A group you close and leave untouched for a year and a half is moved to your archive automatically — nothing is deleted, and you can reopen it whenever you like. Some of what you leave behind survives deleting your account, and you should know it before you do. What you added to a shared group stays — the expenses and settlements, the notes and comments on them, and the images you added, whether a receipt, a proof of payment or a trip photo — because it is also the other members' record of who owed whom, and taking it out would silently change somebody else's balance to settle a debt nobody paid. Your name, photo, contact details and payment handles are removed from those groups, where you become an unnamed former member; notifications and activity already written to other people can still carry the name you had at the time. And if you write an answer into the box asking why you are leaving, that answer is kept exactly as you typed it, with the link back to you removed. Nothing is kept for advertising, and nothing is kept because a law obliges us to.",
     controlsSection: 'Your controls',
     blockedNone: 'None',
     sessionReplayHint: 'Off unless you turn it on',
@@ -16868,8 +16878,7 @@ const en: UiStrings = {
       'Supabase for the database, Cloudflare for photos, Sentry for crashes, Deepgram and OpenRouter for voice and scans, Clarity only if you allow it, Google AdMob for the ads on Free.',
     analyticsSummary:
       "Free shows ads (small ads, an occasional full-screen ad, and reward ads you choose to watch), never personalized. A few app steps are always counted in Waves' own database. Screen recording is off unless you turn it on.",
-    retentionSummary:
-      'Kept while your account is open, deleted after 3 untouched years. Shared records stay on without your name.',
+    retentionSummary: 'Kept while your account is open. Shared records stay on without your name.',
     choicesSummary: 'Export everything, mute anything, or delete your account.',
     deviceTitle: 'On this phone',
     deviceSummary:
@@ -18140,6 +18149,11 @@ const ta: UiStrings = {
     leftMonth: 'இந்த மாதம் மீதம்',
     overMonth: 'இந்த மாதம் அதிகமாகச் செலவானது',
     spentMonth: 'இந்த மாதம் செலவழித்தது',
+    savings: 'சேமிப்பு',
+    cash: 'பணம்',
+    savedMonth: 'இந்த மாதம் சேமித்தது',
+    valueNow: 'தற்போதைய மதிப்பு',
+    addTile: 'சேர்',
     toolInvestments: 'முதலீடுகள்',
     toolRentals: 'வாடகை',
     leftPool: 'பொது நிதியில் மீதம்',
@@ -22245,7 +22259,7 @@ const ta: UiStrings = {
     heroTagline: 'பயணங்கள், விருந்துகள், வீட்டுக் கட்டணங்கள் — ஒன்றாக, எளிதாக.',
     orContinueWithCap: 'அல்லது இதனுடன் தொடரவும்',
     tagline: 'Waves · மீதம் இருப்பது',
-    splitAnything: 'எதையும் பிரி\nயாருடனும்',
+    splitAnything: 'பகிர்ந்தது. பிரித்தது.\nமுடிந்தது.',
     welcomeBody: 'தொடங்க கணக்கு தேவையில்லை — பின்னர் ஒன்றைச் சேர்த்தால் நீங்கள் சேர்த்த அனைத்தும் உங்களுடன் வரும்.',
     startNow: 'இப்போதே தொடங்கு',
     haveAccount: 'என்னிடம் ஏற்கனவே கணக்கு உள்ளது',
@@ -25499,7 +25513,7 @@ const ta: UiStrings = {
       'Waves Supabase-இல் இயங்குகிறது — தரவுத்தளமும் உள்நுழைவும், நாங்கள் நிர்வகிக்கும் சேவையகங்களில். ரசீதுகளும் படங்களும் Cloudflare R2-இல் இருக்கும். செயலிழப்பு அறிக்கைகள் உங்கள் விவரங்கள் நீக்கப்பட்ட பிறகே Sentry-க்குச் செல்கின்றன. அமர்வு மறுஒளிபரப்பு Microsoft Clarity-க்குச் செல்கிறது, மேலே நீங்கள் இயக்கினால் மட்டுமே. தொலைபேசி உள்நுழைவுக் குறியீடுகள் Google Firebase அல்லது Twilio வழியாகவும், மின்னஞ்சல் Resend வழியாகவும், புஷ் அறிவிப்புகள் Expo வழியாகவும், சந்தாக்கள் RevenueCat வழியாகவும் செல்கின்றன. இலவசக் கணக்குகளில் Google AdMob வழங்கும் விளம்பரங்கள் தோன்றும்: சில திரைகளில் சிறிய விளம்பரங்கள், குழுச் செலவைச் சேமித்த பின் எப்போதாவது முழுத்திரை விளம்பரம், நீங்கள் பார்க்கத் தேர்வு செய்யும் வெகுமதி விளம்பரங்கள். அவை தனிப்பயனாக்கப்படாதவை; அவற்றைக் காட்டவும் மோசடியைத் தடுக்கவும் தேவையான சாதன, பிணைய விவரங்களை AdMob பெறும். உங்கள் தரவு ஒருபோதும் விற்கப்படுவதில்லை. AI: மேம்பட்ட குரல் இயக்கத்தில் இருந்தால், உங்கள் பதிவு எழுத்தாக மாற Deepgram-க்கு நேரலையாக அனுப்பப்படும், சேமிக்கப்படாது; அந்த எழுத்து, உங்கள் குழுப் பெயர்கள் மற்றும் இருப்புகளுடன், OpenRouter வழியாக ஒரு மொழி மாதிரிக்குச் செல்லும் — சேமிக்காத, பயிற்சிக்குப் பயன்படுத்தாத வழங்குநர்களுக்கு மட்டும் அனுப்பச் சொல்லப்பட்டுள்ளது. நீங்கள் ஸ்கேன் செய்யும் ரசீது பதிவேற்றப்பட்டு அதே வழியில் படிக்கப்படும்; படம் செலவுடன் இணைந்தே இருக்கும். நீங்கள் இறக்குமதி செய்யத் தேர்ந்தெடுக்கும் வங்கிக் கணக்கு விவரக் கோப்பு உங்கள் தொலைபேசியிலேயே திறக்கப்படும்; எழுத்துக் கோப்பில் கணக்கு எண்கள் முதலில் மறைக்கப்படும், ஸ்கேன் செய்யப்பட்டது பக்கப் படங்களாகவே அனுப்பப்படும்; பக்கங்கள் OpenRouter வழியாகச் சென்று, எதுவும் சேமிக்கப்படாது. வங்கி SMS செய்திகள் இன்னும் ஒருபோதும் இந்தத் தொலைபேசியை விட்டு வெளியே செல்லாது.',
     retentionTitle: 'எவ்வளவு காலம் வைத்திருக்கிறோம்',
     retentionBody:
-      'உங்கள் கணக்கு திறந்திருக்கும் வரை தரவு இருக்கும். கணக்கு 3 ஆண்டுகள் தொடப்படாமல் இருந்தால், அதை அதிலுள்ள தனிப்பட்ட தரவுடன் நீக்குகிறோம். அதற்காகக் காத்திருக்க வேண்டாம் — அமைப்புகளில் எப்போது வேண்டுமானாலும் எல்லாவற்றையும் ஏற்றுமதி செய்யலாம் அல்லது நீக்கலாம். நீங்கள் மூடி, ஒன்றரை ஆண்டுகளாகத் தொடாமல் விட்ட குழு தானாகவே உங்கள் காப்பகத்திற்கு நகர்த்தப்படுகிறது — எதுவும் நீக்கப்படாது, எப்போது வேண்டுமானாலும் மீண்டும் திறக்கலாம். கணக்கை நீக்கிய பிறகும் நீங்கள் விட்டுச் செல்வதில் சில தொடரும்; நீக்கும் முன் அதைத் தெரிந்து கொள்ளுங்கள். பகிர்ந்த குழுவில் நீங்கள் சேர்த்தவை — செலவுகள், தீர்வுகள், அவற்றின் குறிப்புகளும் கருத்துகளும், நீங்கள் சேர்த்த படங்கள், அது ரசீதாக இருந்தாலும், பணம் கட்டிய சான்றாக இருந்தாலும், பயணப் புகைப்படமாக இருந்தாலும் — அப்படியே இருக்கும், ஏனெனில் அவை மற்ற உறுப்பினர்களின் பதிவும் கூட; அவற்றை நீக்கினால் யாரும் கட்டாத கடன் தீர்ந்தது போல் இன்னொருவரின் இருப்பு அமைதியாக மாறிவிடும். உங்கள் பெயர், புகைப்படம், தொடர்பு விவரங்கள், பணம் பெறும் முகவரி ஆகியவை அந்தக் குழுக்களிலிருந்து நீக்கப்படும்; அங்கே நீங்கள் பெயரில்லாத முன்னாள் உறுப்பினராகிவிடுவீர்கள். ஆனால் ஏற்கெனவே மற்றவர்களுக்குச் சென்ற அறிவிப்புகளிலும் செயல்பதிவிலும் அப்போது இருந்த உங்கள் பெயர் இருக்கக்கூடும். ஏன் வெளியேறுகிறீர்கள் என்ற கேள்விக்கு நீங்கள் பதில் எழுதினால், அது நீங்கள் எழுதியபடியே, உங்களுடனான தொடர்பு நீக்கப்பட்டு, வைக்கப்படும். விளம்பரத்திற்காக எதுவும் வைக்கப்படுவதில்லை; சட்டம் கட்டாயப்படுத்துவதால் எதுவும் வைக்கப்படுவதில்லை.',
+      'உங்கள் கணக்கு திறந்திருக்கும் வரை தரவு இருக்கும். அமைப்புகளில் எப்போது வேண்டுமானாலும் எல்லாவற்றையும் ஏற்றுமதி செய்யலாம் அல்லது நீக்கலாம். நீங்கள் மூடி, ஒன்றரை ஆண்டுகளாகத் தொடாமல் விட்ட குழு தானாகவே உங்கள் காப்பகத்திற்கு நகர்த்தப்படுகிறது — எதுவும் நீக்கப்படாது, எப்போது வேண்டுமானாலும் மீண்டும் திறக்கலாம். கணக்கை நீக்கிய பிறகும் நீங்கள் விட்டுச் செல்வதில் சில தொடரும்; நீக்கும் முன் அதைத் தெரிந்து கொள்ளுங்கள். பகிர்ந்த குழுவில் நீங்கள் சேர்த்தவை — செலவுகள், தீர்வுகள், அவற்றின் குறிப்புகளும் கருத்துகளும், நீங்கள் சேர்த்த படங்கள், அது ரசீதாக இருந்தாலும், பணம் கட்டிய சான்றாக இருந்தாலும், பயணப் புகைப்படமாக இருந்தாலும் — அப்படியே இருக்கும், ஏனெனில் அவை மற்ற உறுப்பினர்களின் பதிவும் கூட; அவற்றை நீக்கினால் யாரும் கட்டாத கடன் தீர்ந்தது போல் இன்னொருவரின் இருப்பு அமைதியாக மாறிவிடும். உங்கள் பெயர், புகைப்படம், தொடர்பு விவரங்கள், பணம் பெறும் முகவரி ஆகியவை அந்தக் குழுக்களிலிருந்து நீக்கப்படும்; அங்கே நீங்கள் பெயரில்லாத முன்னாள் உறுப்பினராகிவிடுவீர்கள். ஆனால் ஏற்கெனவே மற்றவர்களுக்குச் சென்ற அறிவிப்புகளிலும் செயல்பதிவிலும் அப்போது இருந்த உங்கள் பெயர் இருக்கக்கூடும். ஏன் வெளியேறுகிறீர்கள் என்ற கேள்விக்கு நீங்கள் பதில் எழுதினால், அது நீங்கள் எழுதியபடியே, உங்களுடனான தொடர்பு நீக்கப்பட்டு, வைக்கப்படும். விளம்பரத்திற்காக எதுவும் வைக்கப்படுவதில்லை; சட்டம் கட்டாயப்படுத்துவதால் எதுவும் வைக்கப்படுவதில்லை.',
     controlsSection: 'உங்கள் கட்டுப்பாடுகள்',
     blockedNone: 'யாரும் இல்லை',
     sessionReplayHint: 'நீங்கள் இயக்கும் வரை அணைந்தே இருக்கும்',
@@ -25517,8 +25531,7 @@ const ta: UiStrings = {
       'தரவுத்தளத்திற்கு Supabase, படங்களுக்கு Cloudflare, பிழைகளுக்கு Sentry, குரல் மற்றும் ஸ்கேன்களுக்கு Deepgram மற்றும் OpenRouter, நீங்கள் அனுமதித்தால் மட்டுமே Clarity, இலவசக் கணக்கின் விளம்பரங்களுக்கு Google AdMob.',
     analyticsSummary:
       'இலவசக் கணக்கில் விளம்பரங்கள் (சிறிய விளம்பரங்கள், எப்போதாவது முழுத்திரை விளம்பரம், நீங்கள் பார்க்கத் தேர்வு செய்யும் வெகுமதி விளம்பரங்கள்), ஒருபோதும் தனிப்பயனாக்கப்படாதவை. சில செயலிப் படிகள் எப்போதும் Waves-ன் சொந்தத் தரவுத்தளத்தில் எண்ணப்படும். நீங்கள் இயக்கும் வரை திரைப் பதிவு இல்லை.',
-    retentionSummary:
-      'கணக்கு திறந்திருக்கும் வரை; 3 ஆண்டுகள் தொடாவிட்டால் நீக்கப்படும். பகிர்ந்த பதிவுகள் உங்கள் பெயர் இல்லாமல் தொடரும்.',
+    retentionSummary: 'கணக்கு திறந்திருக்கும் வரை. பகிர்ந்த பதிவுகள் உங்கள் பெயர் இல்லாமல் தொடரும்.',
     choicesSummary: 'எல்லாவற்றையும் ஏற்றுமதி செய்யுங்கள், அறிவிப்புகளை நிறுத்துங்கள், கணக்கை நீக்குங்கள்.',
     deviceTitle: 'இந்தத் தொலைபேசியில்',
     deviceSummary:
@@ -26777,6 +26790,11 @@ const hi: UiStrings = {
     leftMonth: 'इस महीने बचा',
     overMonth: 'इस महीने ज़्यादा खर्च',
     spentMonth: 'इस महीने का खर्च',
+    savings: 'बचत',
+    cash: 'नकद',
+    savedMonth: 'इस महीने की बचत',
+    valueNow: 'मौजूदा मूल्य',
+    addTile: 'जोड़ें',
     toolInvestments: 'निवेश',
     toolRentals: 'किराये',
     leftPool: 'पूल में बचा',
@@ -30845,7 +30863,7 @@ const hi: UiStrings = {
     heroTagline: 'यात्राएँ, डिनर, घर के बिल और बहुत कुछ — साथ मिलकर, आसानी से।',
     orContinueWithCap: 'या इससे जारी रखें',
     tagline: 'Waves · जो बच रहता है',
-    splitAnything: 'कुछ भी बाँटें\nकिसी के साथ भी',
+    splitAnything: 'साझा। बँटा।\nसुलझा।',
     welcomeBody: 'शुरू करने के लिए खाता ज़रूरी नहीं — बाद में जोड़ लें, आपका जोड़ा हुआ सब कुछ साथ आ जाएगा।',
     startNow: 'अभी शुरू करें',
     haveAccount: 'मेरा खाता पहले से है',
@@ -33979,7 +33997,7 @@ const hi: UiStrings = {
       'Waves Supabase पर चलता है — डेटाबेस और साइन-इन, हमारे नियंत्रण वाले सर्वर पर। रसीदें और तस्वीरें Cloudflare R2 में रहती हैं। क्रैश रिपोर्ट फ़ोन छोड़ने से पहले आपके विवरण हटाकर Sentry को जाती हैं। सेशन रीप्ले Microsoft Clarity को जाता है, और सिर्फ़ तभी जब आप इसे ऊपर चालू करें। फ़ोन साइन-इन कोड Google Firebase या Twilio से, ईमेल Resend से, पुश सूचनाएँ Expo से और सदस्यता RevenueCat से भेजी जाती हैं। मुफ़्त खातों में Google AdMob के विज्ञापन दिखते हैं: कुछ स्क्रीन पर छोटे विज्ञापन, ग्रुप का ख़र्च सहेजने के बाद कभी-कभार पूरी स्क्रीन का विज्ञापन, और इनाम वाले विज्ञापन जिन्हें आप देखना चुनते हैं। ये निजीकृत नहीं होते; इन्हें दिखाने और धोखाधड़ी रोकने के लिए ज़रूरी डिवाइस और नेटवर्क जानकारी AdMob को मिलती है। आपका डेटा कभी बेचा नहीं जाता। AI: एडवांस्ड वॉइस चालू हो तो आपकी रिकॉर्डिंग टेक्स्ट बनाने के लिए Deepgram को स्ट्रीम होती है और सहेजी नहीं जाती; वह टेक्स्ट, आपके ग्रुप के नाम और बैलेंस के साथ, OpenRouter के ज़रिए एक लैंग्वेज मॉडल को जाता है, जिसे सिर्फ़ उन्हीं प्रोवाइडर को भेजने को कहा गया है जो इसे न सेव करते हैं, न इससे ट्रेनिंग करते हैं। स्कैन की गई रसीद अपलोड होकर उसी तरह पढ़ी जाती है, और तस्वीर ख़र्च के साथ जुड़ी रहती है। आपके चुने हुए बैंक स्टेटमेंट आपके फ़ोन पर खुलते हैं; टेक्स्ट स्टेटमेंट में खाता नंबर पहले छिपा दिए जाते हैं, जबकि स्कैन किया हुआ स्टेटमेंट पन्नों की तस्वीरों के रूप में जाता है; पन्ने OpenRouter के ज़रिए जाते हैं और कुछ भी सहेजा नहीं जाता। बैंक संदेश (SMS) अब भी इस फ़ोन से बाहर कभी नहीं जाते।',
     retentionTitle: 'हम इसे कब तक रखते हैं',
     retentionBody:
-      'जब तक आपका खाता खुला है, आपका डेटा रहता है। अगर खाता 3 साल तक अछूता रहे, तो हम उसे और उसके निजी डेटा को हटा देते हैं। इसके लिए इंतज़ार करने की ज़रूरत नहीं — सेटिंग्स में कभी भी सब कुछ ख़ुद निर्यात या हटा सकते हैं। जिस समूह को आप बंद कर दें और डेढ़ साल तक न छूएं, वह अपने-आप आपके संग्रह में चला जाता है — कुछ भी नहीं हटता, और आप उसे कभी भी दोबारा खोल सकते हैं। खाता मिटाने के बाद भी आपकी छोड़ी हुई कुछ चीज़ें बनी रहती हैं, और मिटाने से पहले यह जान लेना चाहिए। साझा समूह में आपने जो जोड़ा — ख़र्च और भुगतान, उन पर लिखे नोट और टिप्पणियाँ, और आपकी जोड़ी हुई तस्वीरें, चाहे वह रसीद हो, भुगतान का सबूत हो या यात्रा की फ़ोटो — वह बना रहता है, क्योंकि वह बाक़ी सदस्यों का भी रिकॉर्ड है; उसे हटाने से किसी और का हिसाब चुपचाप बदल जाता, जैसे कोई क़र्ज़ बिना चुकाए चुक गया हो। आपका नाम, फ़ोटो, संपर्क विवरण और भुगतान पता उन समूहों से हटा दिए जाते हैं और वहाँ आप एक अनाम पूर्व सदस्य बन जाते हैं; लेकिन जो सूचनाएँ और गतिविधि पहले ही दूसरों तक पहुँच चुकी हैं, उनमें उस समय का आपका नाम रह सकता है। और अगर आप “क्यों जा रहे हैं” वाले बॉक्स में कुछ लिखते हैं, तो वह जवाब जैसा आपने लिखा वैसा ही रखा जाता है, आपसे उसका नाता हटाकर। विज्ञापन के लिए कुछ नहीं रखा जाता, और किसी क़ानूनी बाध्यता के कारण भी कुछ नहीं रखा जाता।',
+      'जब तक आपका खाता खुला है, आपका डेटा रहता है। सेटिंग्स में कभी भी सब कुछ ख़ुद निर्यात या हटा सकते हैं। जिस समूह को आप बंद कर दें और डेढ़ साल तक न छूएं, वह अपने-आप आपके संग्रह में चला जाता है — कुछ भी नहीं हटता, और आप उसे कभी भी दोबारा खोल सकते हैं। खाता मिटाने के बाद भी आपकी छोड़ी हुई कुछ चीज़ें बनी रहती हैं, और मिटाने से पहले यह जान लेना चाहिए। साझा समूह में आपने जो जोड़ा — ख़र्च और भुगतान, उन पर लिखे नोट और टिप्पणियाँ, और आपकी जोड़ी हुई तस्वीरें, चाहे वह रसीद हो, भुगतान का सबूत हो या यात्रा की फ़ोटो — वह बना रहता है, क्योंकि वह बाक़ी सदस्यों का भी रिकॉर्ड है; उसे हटाने से किसी और का हिसाब चुपचाप बदल जाता, जैसे कोई क़र्ज़ बिना चुकाए चुक गया हो। आपका नाम, फ़ोटो, संपर्क विवरण और भुगतान पता उन समूहों से हटा दिए जाते हैं और वहाँ आप एक अनाम पूर्व सदस्य बन जाते हैं; लेकिन जो सूचनाएँ और गतिविधि पहले ही दूसरों तक पहुँच चुकी हैं, उनमें उस समय का आपका नाम रह सकता है। और अगर आप “क्यों जा रहे हैं” वाले बॉक्स में कुछ लिखते हैं, तो वह जवाब जैसा आपने लिखा वैसा ही रखा जाता है, आपसे उसका नाता हटाकर। विज्ञापन के लिए कुछ नहीं रखा जाता, और किसी क़ानूनी बाध्यता के कारण भी कुछ नहीं रखा जाता।',
     controlsSection: 'आपके नियंत्रण',
     blockedNone: 'कोई नहीं',
     sessionReplayHint: 'जब तक आप चालू न करें, बंद रहता है',
@@ -33996,8 +34014,7 @@ const hi: UiStrings = {
       'डेटाबेस के लिए Supabase, तस्वीरों के लिए Cloudflare, क्रैश के लिए Sentry, वॉइस और स्कैन के लिए Deepgram और OpenRouter, अनुमति देने पर ही Clarity, और मुफ़्त खाते के विज्ञापनों के लिए Google AdMob।',
     analyticsSummary:
       'मुफ़्त खाते में विज्ञापन (छोटे विज्ञापन, कभी-कभार पूरी स्क्रीन का विज्ञापन, और इनाम वाले विज्ञापन जिन्हें आप देखना चुनते हैं), कभी निजीकृत नहीं। कुछ ऐप-चरण हमेशा Waves के अपने डेटाबेस में गिने जाते हैं। आपके चालू किए बिना स्क्रीन रिकॉर्डिंग नहीं।',
-    retentionSummary:
-      'खाता खुला रहने तक; 3 साल अछूता रहा तो हटा दिया जाता है। साझा रिकॉर्ड आपके नाम के बिना बने रहते हैं।',
+    retentionSummary: 'खाता खुला रहने तक। साझा रिकॉर्ड आपके नाम के बिना बने रहते हैं।',
     choicesSummary: 'सब कुछ निर्यात करें, कोई भी सूचना बंद करें, या खाता हटाएँ।',
     deviceTitle: 'इस फ़ोन पर',
     deviceSummary: 'हिसाब डिवाइस की कुंजी से सील है; सेटिंग्स और बचे अपलोड नहीं। साइन आउट पर सब मिट जाता है।',
@@ -35249,6 +35266,11 @@ const ar: UiStrings = {
     leftMonth: 'متبقٍّ هذا الشهر',
     overMonth: 'تجاوزت هذا الشهر',
     spentMonth: 'المصروف هذا الشهر',
+    savings: 'المدخرات',
+    cash: 'النقد',
+    savedMonth: 'المدخر هذا الشهر',
+    valueNow: 'القيمة الحالية',
+    addTile: 'إضافة',
     toolInvestments: 'الاستثمارات',
     toolRentals: 'الإيجارات',
     leftPool: 'متبقٍّ في الصندوق',
@@ -39531,7 +39553,7 @@ const ar: UiStrings = {
     heroTagline: 'رحلات وعشاء وفواتير منزلية وغيرها — معًا، وببساطة.',
     orContinueWithCap: 'أو تابع باستخدام',
     tagline: 'Waves · ما يتبقّى',
-    splitAnything: 'قسّم أي شيء\nمع أي أحد',
+    splitAnything: 'مشترك. مقسوم.\nمحسوم.',
     welcomeBody: 'لا حاجة لحساب للبدء — أضف واحدًا لاحقًا وسيأتي معك كل ما أدخلته.',
     startNow: 'ابدأ الآن',
     haveAccount: 'لديّ حساب بالفعل',
@@ -43299,7 +43321,7 @@ const ar: UiStrings = {
       'يعمل Waves على Supabase — قاعدة البيانات وتسجيل الدخول، على خوادم نتحكّم بها. الإيصالات والصور محفوظة في Cloudflare R2. تقارير الأعطال تذهب إلى Sentry بعد إزالة تفاصيلك قبل أن تغادر الهاتف. إعادة تشغيل الجلسة تذهب إلى Microsoft Clarity، وفقط إذا فعّلتها أعلاه. رموز الدخول بالهاتف تُرسل عبر Google Firebase أو Twilio، والبريد عبر Resend، والإشعارات عبر Expo، والاشتراكات عبر RevenueCat. تعرض Google AdMob إعلانات في الحسابات المجانية: إعلانات صغيرة في بعض الشاشات، وإعلان بملء الشاشة أحيانًا بعد حفظ مصروف مجموعة، وإعلانات مكافأة تختار مشاهدتها. وهي غير مخصَّصة، وتتلقى AdMob بيانات الجهاز والشبكة اللازمة لعرضها ومنع الاحتيال. بياناتك لا تُباع أبدًا. الذكاء الاصطناعي: مع تفعيل الصوت المتقدم، يُبثّ تسجيلك إلى Deepgram لتحويله إلى نص ولا يُحفظ؛ ثم يذهب النص، مع أسماء مجموعاتك وأرصدتها، إلى نموذج لغوي عبر OpenRouter الذي طُلب منه ألا يرسله إلا إلى مزوّدين لا يحفظونه ولا يستخدمونه للتدريب. والإيصال الذي تمسحه يُرفع ويُقرأ بالطريقة نفسها، وتبقى الصورة مرفقة بالمصروف. وكشوف الحساب البنكية التي تختار استيرادها تُفتح على هاتفك؛ في الكشف النصي تُخفى أرقام الحسابات أولًا، أما الكشف الممسوح ضوئيًا فيُرسل كصور صفحات؛ وتمرّ الصفحات عبر OpenRouter ولا يُحفظ شيء. أما الرسائل البنكية (SMS) فلا تغادر هذا الهاتف أبدًا.',
     retentionTitle: 'كم نحتفظ بها',
     retentionBody:
-      'تبقى بياناتك ما دام حسابك مفتوحًا. إذا بقي الحساب دون استخدام لمدة 3 سنوات، نحذفه ونحذف معه البيانات الشخصية. لا داعي للانتظار — يمكنك تصدير كل شيء أو حذفه بنفسك في أي وقت من الإعدادات. المجموعة التي تغلقها وتتركها دون استخدام لمدة عام ونصف تُنقل تلقائيًا إلى أرشيفك — لا يُحذف شيء، ويمكنك إعادة فتحها في أي وقت. ويبقى بعض ما تتركه خلفك حتى بعد حذف حسابك، ومن حقك معرفته قبل أن تحذف. ما أضفته إلى مجموعة مشتركة — المصروفات والتسويات، والملاحظات والتعليقات عليها، والصور التي أضفتها، سواء كانت إيصالًا أو إثبات دفع أو صورة رحلة — يبقى، لأنه سجلّ بقية الأعضاء أيضًا، وإزالته تغيّر رصيد شخص آخر بصمت وكأن دَينًا سُدّد دون أن يدفعه أحد. أما اسمك وصورتك وبيانات التواصل وعناوين الدفع فتُزال من تلك المجموعات، وتصبح فيها عضوًا سابقًا بلا اسم؛ غير أن الإشعارات وسجل النشاط التي وصلت إلى آخرين من قبل قد تظل تحمل اسمك وقتها. وإذا كتبت شيئًا في خانة سبب المغادرة، فيُحفظ ما كتبته كما هو بعد إزالة ما يربطه بك. لا يُحتفظ بشيء لأغراض إعلانية، ولا يُحتفظ بشيء لأن قانونًا يلزمنا بذلك.',
+      'تبقى بياناتك ما دام حسابك مفتوحًا. يمكنك تصدير كل شيء أو حذفه بنفسك في أي وقت من الإعدادات. المجموعة التي تغلقها وتتركها دون استخدام لمدة عام ونصف تُنقل تلقائيًا إلى أرشيفك — لا يُحذف شيء، ويمكنك إعادة فتحها في أي وقت. ويبقى بعض ما تتركه خلفك حتى بعد حذف حسابك، ومن حقك معرفته قبل أن تحذف. ما أضفته إلى مجموعة مشتركة — المصروفات والتسويات، والملاحظات والتعليقات عليها، والصور التي أضفتها، سواء كانت إيصالًا أو إثبات دفع أو صورة رحلة — يبقى، لأنه سجلّ بقية الأعضاء أيضًا، وإزالته تغيّر رصيد شخص آخر بصمت وكأن دَينًا سُدّد دون أن يدفعه أحد. أما اسمك وصورتك وبيانات التواصل وعناوين الدفع فتُزال من تلك المجموعات، وتصبح فيها عضوًا سابقًا بلا اسم؛ غير أن الإشعارات وسجل النشاط التي وصلت إلى آخرين من قبل قد تظل تحمل اسمك وقتها. وإذا كتبت شيئًا في خانة سبب المغادرة، فيُحفظ ما كتبته كما هو بعد إزالة ما يربطه بك. لا يُحتفظ بشيء لأغراض إعلانية، ولا يُحتفظ بشيء لأن قانونًا يلزمنا بذلك.',
     controlsSection: 'أدواتك',
     blockedNone: 'لا أحد',
     sessionReplayHint: 'متوقف ما لم تفعّله بنفسك',
@@ -43316,8 +43338,7 @@ const ar: UiStrings = {
       'Supabase لقاعدة البيانات، وCloudflare للصور، وSentry للأعطال، وDeepgram وOpenRouter للصوت والمسح، وClarity فقط إن سمحت، وGoogle AdMob لإعلانات الحساب المجاني.',
     analyticsSummary:
       'الحساب المجاني يعرض إعلانات (إعلانات صغيرة، وإعلان بملء الشاشة أحيانًا، وإعلانات مكافأة تختار مشاهدتها)، ولا تُخصَّص لك أبدًا. تُحصى بضع خطوات في التطبيق دائمًا في قاعدة بيانات Waves نفسها. ولا تسجيل للشاشة ما لم تفعّله.',
-    retentionSummary:
-      'يبقى ما دام حسابك مفتوحًا، ويُحذف بعد ثلاث سنوات دون استخدام. وتبقى السجلات المشتركة دون اسمك.',
+    retentionSummary: 'يبقى ما دام حسابك مفتوحًا. وتبقى السجلات المشتركة دون اسمك.',
     choicesSummary: 'صدّر كل شيء، أوقف أي إشعار، أو احذف حسابك.',
     deviceTitle: 'على هذا الهاتف',
     deviceSummary:
