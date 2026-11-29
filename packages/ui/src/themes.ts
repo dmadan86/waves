@@ -71,6 +71,11 @@ export interface Theme {
     readonly expenseText: string;
     readonly warning: string;
     readonly warningSoft: string;
+    /** The warm wash, border and accent of the chosen row in a picker (space switcher). */
+    readonly pickedSoft: string;
+    readonly pickedBorder: string;
+    readonly pickedAccent: string;
+    readonly onPickedAccent: string;
   };
   readonly gradient: {
     /** Stops for the brand wash, in paint order. */
@@ -151,6 +156,10 @@ export const lightTheme: Theme = {
     expenseText: '#C8283E',
     warning: palette.warning,
     warningSoft: palette.peach,
+    pickedSoft: '#FFF3E4',
+    pickedBorder: '#F6C98F',
+    pickedAccent: '#E8770E',
+    onPickedAccent: palette.white,
   },
   gradient: {
     brand: gradients.light,
@@ -196,6 +205,10 @@ export const darkTheme: Theme = {
     expenseText: '#FF7088',
     warning: '#E8A54B',
     warningSoft: '#463020',
+    pickedSoft: '#3A2A1B',
+    pickedBorder: '#7A5428',
+    pickedAccent: '#F2923A',
+    onPickedAccent: '#1F1308',
   },
   gradient: {
     brand: gradients.dark,

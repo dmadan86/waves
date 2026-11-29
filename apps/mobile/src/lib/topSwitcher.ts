@@ -45,3 +45,13 @@ export function sheetLayout(
     maxHeight: Math.max(0, (anchored ? screenHeight - top : screenHeight) * 0.8),
   };
 }
+
+/** Theme tints a company tile cycles through (purple, green, blue). */
+export const COMPANY_TINTS = ['lilac', 'mint', 'sky'] as const;
+
+/** A stable tint per company id, so a company keeps its colour everywhere. */
+export function companyTint(id: string): (typeof COMPANY_TINTS)[number] {
+  let h = 0;
+  for (let i = 0; i < id.length; i++) h = (h * 31 + id.charCodeAt(i)) >>> 0;
+  return COMPANY_TINTS[h % COMPANY_TINTS.length];
+}

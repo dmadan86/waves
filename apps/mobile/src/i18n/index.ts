@@ -4786,6 +4786,7 @@ export interface UiStrings {
     employee: string;
     vendor: string;
     pillLabel: string;
+    pillSubtitle: string;
     makeDefault: string;
     removeDefault: string;
     defaultTag: string;
@@ -13907,6 +13908,7 @@ const en: UiStrings = {
     employee: 'Employee',
     vendor: 'Vendor',
     pillLabel: 'Switch space',
+    pillSubtitle: 'Choose where you want to work',
     makeDefault: 'Make default for voice',
     removeDefault: 'Remove default',
     defaultTag: 'Default',
@@ -22574,6 +22576,7 @@ const ta: UiStrings = {
     employee: 'ஊழியர்',
     vendor: 'விற்பனையாளர்',
     pillLabel: 'இடத்தை மாற்று',
+    pillSubtitle: 'எங்கே வேலை செய்ய வேண்டும் என்பதைத் தேர்ந்தெடுங்கள்',
     makeDefault: 'குரலுக்கு இயல்பாக்கு',
     removeDefault: 'இயல்பை நீக்கு',
     defaultTag: 'இயல்பு',
@@ -31268,6 +31271,7 @@ const hi: UiStrings = {
     employee: 'कर्मचारी',
     vendor: 'विक्रेता',
     pillLabel: 'स्पेस बदलें',
+    pillSubtitle: 'चुनें कि आप कहाँ काम करना चाहते हैं',
     makeDefault: 'आवाज़ के लिए डिफ़ॉल्ट बनाएँ',
     removeDefault: 'डिफ़ॉल्ट हटाएँ',
     defaultTag: 'डिफ़ॉल्ट',
@@ -40075,6 +40079,7 @@ const ar: UiStrings = {
     employee: 'موظف',
     vendor: 'المورد',
     pillLabel: 'تبديل المساحة',
+    pillSubtitle: 'اختر المكان الذي تريد العمل فيه',
     makeDefault: 'اجعله الافتراضي للصوت',
     removeDefault: 'إزالة الافتراضي',
     defaultTag: 'افتراضي',
