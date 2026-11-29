@@ -184,7 +184,7 @@ export function outstandingAdvance(
       e.occurredOn <= through
     )
       advanced += e.amount;
-    else if (e.kind === 'wage_payment' && e.reimbursementId === null)
+    else if (e.kind === 'wage_payment' && e.reimbursementId === null && e.occurredOn <= through)
       recovered += e.recoveryMinor ?? 0n;
     // Cash the employee handed back reduces what they still owe.
     else if (

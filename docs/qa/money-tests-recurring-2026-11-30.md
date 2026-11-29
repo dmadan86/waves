@@ -13,5 +13,5 @@ None in behaviour; every case held on the first real run. One doc fix: `loanOuts
 
 ## Noted, not changed
 
-- `outstandingAdvance(..., through)` limits advances and cash returns by `through` but counts every wage-payment recovery regardless of date. Harmless today (wage runs use the current period end); would understate a historic balance if a later wage payment exists.
+- `outstandingAdvance(..., through)` counted every wage-payment recovery regardless of date, so a historic balance could be understated. Fixed: recoveries dated after `through` are now excluded like advances (callers passing today or `9999-12-31` are unchanged).
 - `wagePaidInPeriod` blocks an earlier period once a later one is paid. Deliberate (mirrors the server).
