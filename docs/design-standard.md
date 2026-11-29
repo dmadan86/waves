@@ -44,6 +44,30 @@ Before building or changing a screen, answer: what must the user understand at a
 - Shadow: none on cards and buttons; `shadow.lifted` only for floating layers.
 - Money: never convert between currencies and never re-divide an expense; use the `@waves/core` helpers.
 
+## Use this, not that
+
+| Need                                                                | Use                                                                                                                                       | Not                                                                 |
+| ------------------------------------------------------------------- | ----------------------------------------------------------------------------------------------------------------------------------------- | ------------------------------------------------------------------- |
+| Sub-screen top                                                      | `ScenicHeader` / `PlainHeader` (one `HeaderBar`)                                                                                          | own back button + title row                                         |
+| Scenic screen with a scrolling body (Home, Friends, groups, people) | `CollapsingHero`: full photo hero folds to a slim bar as the list scrolls (instant switch under reduced motion)                           | a fixed photo band, a second sticky header                          |
+| Choose one of 2-4 (Day/Week/Month, People/Attendance)               | `SegmentedPills` (calm screens), `SegmentedTabs` pill in `@waves/ui` (tab-like content switch): grey track, chosen segment on the surface | hand-drawn chips or underline tabs                                  |
+| A list of items                                                     | `ListCard` + `ListItem` (`position` in FlashList)                                                                                         | a `Card` per row, per-row borders                                   |
+| List rows that appear or leave                                      | `ListPresence` (fade in 200ms, out 180ms, rows glide 220ms); not in virtualised lists                                                     | LayoutAnimation or a hand-rolled fade                               |
+| A figure that changes (total after save, settle, period switch)     | `ValueTick` around the figure's Text, keyed by the formatted string                                                                       | a blink, a custom counter animation                                 |
+| Card / section title                                                | `StandardCard` / `SectionHeader` (17sp bold, sentence case, no uppercase labels)                                                          | a View with radius + padding, `textTransform: 'uppercase'` captions |
+| ⋮ menu                                                              | `OverflowMenu` with `section` on each item; row-level menus pass `anchor` from `useOverflowAnchor` / `useRowAnchors`                      | a bottom `Sheet` of rows                                            |
+| Switch place (Personal / company)                                   | `TopSwitcherSheet`; rows are compact `TopSwitcherRow` (round icon, name, Active badge, count, gear)                                       | another switcher sheet, tall rows                                   |
+| All actions page                                                    | one coloured tile per action (`ActionColor` in `lib/allActions.ts`, theme tints), grouped; the catalogue lives in the lib                 | per-screen shortcut grids                                           |
+| Empty list                                                          | `EmptyCard` / `EmptyStateCta`: icon, one title, one muted line, full-width button                                                         | a bare "No items" text                                              |
+| Month / period summary                                              | `SummaryCard`                                                                                                                             | another gradient card                                               |
+| Colours, radii, spacing                                             | `theme.color`, `theme.radius`, `theme.spacing`, `iconSize`; tints from `theme.tint`                                                       | hex literals, raw `borderRadius: 14`, magic gaps                    |
+
+## Accessibility
+
+- Text and icons meet 4.5:1 on the surface they sit on, in light and dark, for every `theme.color` text token and every `theme.tint` ink/bg pair; `apps/mobile/test/a11yGuard.test.ts` checks the tokens. Do not pick a lighter grey for "quiet": use `textMuted`; `textFaint` is for placeholders and disabled only.
+- Meaning is never colour alone: a red amount also has a sign or label; a status also has words or an icon.
+- Icon-only buttons have an `accessibilityLabel`; tap targets are at least 40dp (use `hitSlop` when the glyph is smaller). Layout uses logical start/end so RTL mirrors; check light, dark and 360dp.
+
 ## Forms and cards (Create group is the reference)
 
 - Group label (Group name, Add friends, Group type, More options): `SectionLabel` only: a muted 18dp glyph, title 15sp/700 in full ink, 8dp gap. No disc.
@@ -58,7 +82,7 @@ Before building or changing a screen, answer: what must the user understand at a
 - Lists: every list of items uses `ListCard` + `ListItem` (the Home dashboard list). No per-row cards/borders, no custom row paddings; extend the component, not the screen.
 - Cards: every card is `StandardCard` (summary/hero cards use the same shell; only content differs). No per-screen radius, padding or shadow on a View acting as a card. Section titles above cards are `SectionHeader`.
 - Headers: tab roots use the tab header; sub-screens use one back header (`ScenicHeader`/`PlainHeader`) directly under the status bar with a single top inset. No screen draws its own header. `PlainHeader`, `ScenicHeader` and `PlanningHeader` all render `HeaderBar`: round 40dp back button, 21sp/800 title, one-line 13sp subtitle, up to two round actions at the right, one top inset; change the header there, not on a screen.
-- `apps/mobile/test/uiStandardGuard.test.ts` enforces the three rules above; its LEGACY lists are files still to migrate, and only ever shrink.
+- `apps/mobile/test/uiStandardGuard.test.ts` enforces the three rules above, `overflowAnchorGuard.test.ts` the ⋮ menus; its LEGACY lists are files still to migrate, and only ever shrink.
 - An action is drawn only when it does something. Pass `undefined` for `SectionHeader.action` when there is nothing to open; no inert "See all", no empty chevron.
 - Rows get `onPress` only when they go somewhere.
 - Dark mode comes from the theme.
