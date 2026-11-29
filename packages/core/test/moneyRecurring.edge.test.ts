@@ -401,6 +401,15 @@ describe('company wage maths', () => {
       ),
     ).toBe(0n);
   });
+  it('outstandingAdvance: a wage recovery dated after `through` is excluded, like advances', () => {
+    const entries = [
+      entry({ amount: 1_000n, occurredOn: '2026-10-01' }),
+      entry({ kind: 'wage_payment', recoveryMinor: 600n, occurredOn: '2026-11-10' }),
+    ];
+    expect(outstandingAdvance(entries, 'emp', '2026-11-05')).toBe(1_000n);
+    expect(outstandingAdvance(entries, 'emp', '2026-11-10')).toBe(400n);
+    expect(outstandingAdvance(entries, 'emp', '9999-12-31')).toBe(400n);
+  });
   it('outstandingAdvance ignores deleted, unapproved and other people', () => {
     const entries = [
       entry({ amount: 100n, deleted: true }),
