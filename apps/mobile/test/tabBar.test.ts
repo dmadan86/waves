@@ -41,7 +41,7 @@ describe('resolveTabBar', () => {
 
   it('lights the current tab inside the tabs group', () => {
     expect(resolveTabBar(['(tabs)', 'index'])).toEqual({ hidden: false, activeKey: 'index' });
-    expect(resolveTabBar(['(tabs)', 'friends'])).toEqual({ hidden: false, activeKey: 'friends' });
+    expect(resolveTabBar(['(tabs)', 'friends'])).toEqual({ hidden: false, activeKey: 'index' });
     // `captures` (the "Review" tab) replaced `activity` in the bar — its file
     // moved into `(tabs)/captures.tsx`, so a person on it now shows the same
     // shape as any other tab: `(tabs)` as the root segment, the tab's own file
@@ -58,7 +58,7 @@ describe('resolveTabBar', () => {
   });
 
   it('shows the bar with nothing current deeper in the app', () => {
-    expect(resolveTabBar(['group', '[id]'])).toEqual({ hidden: false, activeKey: 'index' });
+    expect(resolveTabBar(['group', '[id]'])).toEqual({ hidden: false, activeKey: 'groups' });
     expect(resolveTabBar(['settings', 'notifications'])).toEqual({ hidden: false, activeKey: '' });
   });
 
@@ -73,7 +73,7 @@ describe('resolveTabBar', () => {
 
   it('lights Home on Activity and group subroutes', () => {
     expect(resolveTabBar(['activity']).activeKey).toBe('index');
-    expect(resolveTabBar(['group', '[id]', 'members']).activeKey).toBe('index');
+    expect(resolveTabBar(['group', '[id]', 'members']).activeKey).toBe('groups');
   });
 
   it('hides on the full-screen camera and the signed-out screens', () => {

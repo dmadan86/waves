@@ -102,10 +102,12 @@ export function resolveTabBar(segments: readonly string[], signedOut = false): T
 
   let activeKey = '';
   if (root === '(tabs)') activeKey = segments[1] ?? 'index';
-  // Groups and Activity belong to Home; settings and other routes select nothing.
-  // The Groups tab is the root `groups` screen, not a (tabs) child.
-  if (root === 'groups') activeKey = 'groups';
-  if (root === 'group' || root === 'activity' || root === 'actions') activeKey = 'index';
+  // Friends is no longer a bar destination; it is opened from Home, so Home stays lit.
+  if (activeKey === 'friends') activeKey = 'index';
+  // The Groups tab is the root `groups` screen (not a (tabs) child), and a group belongs to it.
+  // Activity and actions belong to Home; settings and other routes select nothing.
+  if (root === 'groups' || root === 'group') activeKey = 'groups';
+  if (root === 'activity' || root === 'actions') activeKey = 'index';
 
   return { hidden: false, activeKey };
 }
