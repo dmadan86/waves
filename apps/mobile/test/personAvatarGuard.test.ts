@@ -21,7 +21,6 @@ const ALLOWED: Record<string, string> = {
   'app/start.tsx':
     "the viewer's own portrait, drawn from the name they are typing (ProfileAvatar reads the saved name)",
   'components/GroupCard.tsx': 'draws a group cover mark, not a person',
-  'components/SaveToSheet.tsx': 'draws group cover marks; people go through PersonAvatar',
   'app/clone-group.tsx': 'draws a group cover emoji, not a person',
   'components/invite/SharedInviteCard.tsx':
     'rendered off-screen to a shareable image: a signed photo would not be loaded at capture, and a face should not leak into a shared picture',
