@@ -3393,6 +3393,7 @@ model CompanyPlan {
  storageQuotaBytes BigInt? @map("storage_quota_bytes")
  packTxn String? @map("pack_txn")
  packProfile String? @map("pack_profile") @db.Uuid
+ joinToken String? @map("join_token")
  packEventAt DateTime? @map("pack_event_at") @db.Timestamptz(6)
  createdAt DateTime @default(now()) @map("created_at") @db.Timestamptz(6)
  updatedAt DateTime @default(now()) @map("updated_at") @db.Timestamptz(6)
