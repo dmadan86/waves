@@ -19,6 +19,8 @@ import { SectionHeader, StandardCard } from '@/components/standard';
 import { BALANCE_MASK } from '@/components/home/ScenicBalanceCard';
 import type { PoolFigure } from '@/data/homeSpaces';
 import { useCaptures, type useHomeSummary } from '@/data/hooks';
+import { usePersonalWealth } from '@/data/personalWealth';
+import { moneyFigures } from '@/lib/homeMoneyTiles';
 import type { SnapRow } from '@/lib/homeSnapshot';
 import { groupLabel, type GroupRow } from '@/data/types';
 import { fill, plural, useStrings } from '@/i18n';
@@ -96,13 +98,12 @@ export function SpacesGrid({
     ledger.currency as never,
     ledger.today,
   ).expense;
-  const personalShow = (amount: bigint): string =>
-    hidden || personalHidden
-      ? BALANCE_MASK
-      : plainAmount(amount < 0n ? -amount : amount, ledger.currency, locale);
   const personalRaw = plainAmount(spent < 0n ? -spent : spent, ledger.currency, locale);
-  const personalNumber = personalShow(spent);
   const personalLabel = h.spentMonth;
+  const wealth = usePersonalWealth();
+  const fig = moneyFigures(ledger.txns, wealth.investments, month, ledger.currency as never);
+  const money = (n: bigint): string =>
+    hidden || personalHidden ? BALANCE_MASK : plainAmount(n < 0n ? -n : n, ledger.currency, locale);
 
   const rowsJson = onSnapshot
     ? JSON.stringify([
@@ -241,14 +242,34 @@ export function SpacesGrid({
               <MoneyTile
                 icon="wallet-outline"
                 tint="brand"
-                title={h.myMoney}
-                amount={personalNumber}
-                label={personalLabel}
-                tone="ink"
-                onPress={() => switchTab('/(tabs)/me')}
+                title={h.savings}
+                amount={fig.savedThisMonth === null ? null : money(fig.savedThisMonth)}
+                label={h.savedMonth}
+                onPress={() => router.push('/personal/setup')}
               />
+              <MoneyTile
+                icon="stats-chart-outline"
+                tint="positive"
+                title={h.toolInvestments}
+                amount={fig.invested ? money(fig.invested.value) : null}
+                label={h.valueNow}
+                trend={fig.invested?.gainPercent ?? null}
+                onPress={() => router.push(fig.invested ? '/investments' : '/investments/add')}
+              />
+              <MoneyTile
+                icon="cash-outline"
+                tint="warning"
+                title={h.cash}
+                amount={fig.cashSpent === null ? null : money(fig.cashSpent)}
+                label={h.spentMonth}
+                onPress={() =>
+                  router.push({ pathname: '/personal/entry', params: { kind: 'expense' } } as never)
+                }
+              />
+            </View>
+            <View>
               {familyBalance && familyHref ? (
-                <MoneyTile
+                <FamilyTile
                   icon="people-outline"
                   tint="positive"
                   title={h.family}
@@ -306,8 +327,89 @@ export function SpacesGrid({
   );
 }
 
-/** One of Home's two side-by-side tiles (My money, Family): tinted card, icon chip, figure, ›. */
+/**
+ * One of My money's three compact tiles (Savings, Investments, Cash): icon,
+ * title, figure, caption. With no data it is a quiet "Add" instead of a zero.
+ */
 function MoneyTile({
+  icon,
+  tint,
+  title,
+  amount,
+  label,
+  trend = null,
+  onPress,
+}: {
+  icon: keyof typeof Ionicons.glyphMap;
+  tint: 'brand' | 'positive' | 'warning';
+  title: string;
+  /** null: nothing recorded yet. */
+  amount: string | null;
+  label: string;
+  /** Percent change, drawn only when known. */
+  trend?: number | null;
+  onPress: () => void;
+}) {
+  const theme = useTheme();
+  const { t } = useStrings();
+  const ink = theme.color[tint];
+  const soft = theme.color[`${tint}Soft` as 'brandSoft'];
+  const up = trend !== null && trend >= 0;
+  const trendColor = up ? theme.color.positive : theme.color.negative;
+  return (
+    <Pressable
+      accessibilityRole="button"
+      accessibilityLabel={
+        amount === null ? `${title}, ${t.homeToday.addTile}` : `${title}, ${amount} ${label}`
+      }
+      onPress={onPress}
+      style={({ pressed }) => ({ flex: 1, opacity: pressed ? 0.85 : 1 })}
+    >
+      <StandardCard
+        style={{
+          flex: 1,
+          backgroundColor: soft,
+          borderColor: soft,
+          padding: theme.spacing.sm + 2,
+          gap: 4,
+        }}
+      >
+        <Ionicons name={icon} size={iconSize.md} color={ink} />
+        <Text variant="caption" numberOfLines={1} style={{ fontWeight: '600' }}>
+          {title}
+        </Text>
+        {amount === null ? (
+          <Text variant="caption" tone="muted" numberOfLines={1}>
+            {`+ ${t.homeToday.addTile}`}
+          </Text>
+        ) : (
+          <>
+            <Text
+              numberOfLines={1}
+              adjustsFontSizeToFit
+              minimumFontScale={0.6}
+              style={{ fontSize: 17, lineHeight: 22, fontWeight: '800' }}
+            >
+              {amount}
+            </Text>
+            {trend !== null ? (
+              <Text variant="micro" numberOfLines={1} style={{ color: trendColor }}>
+                {`${up ? '↗ +' : '↘ '}${trend}%`}
+              </Text>
+            ) : (
+              <Text variant="micro" tone="muted" numberOfLines={1}>
+                {label}
+              </Text>
+            )}
+          </>
+        )}
+      </StandardCard>
+    </Pressable>
+  );
+}
+
+/** Home's Family tile: a full-width tinted row under the My money tiles. */
+function FamilyTile({
   icon,
   tint,
   title,
@@ -338,9 +440,9 @@ function MoneyTile({
       accessibilityRole="button"
       accessibilityLabel={`${title}, ${amount} ${label}`}
       onPress={onPress}
-      style={({ pressed }) => ({ flex: 1, opacity: pressed ? 0.7 : 1 })}
+      style={({ pressed }) => ({ opacity: pressed ? 0.85 : 1 })}
     >
-      <StandardCard style={{ flex: 1, backgroundColor: soft, borderColor: soft }}>
+      <StandardCard style={{ backgroundColor: soft, borderColor: soft }}>
         <View style={{ flexDirection: 'row', alignItems: 'center', gap: theme.spacing.sm }}>
           <View
             style={{
