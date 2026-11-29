@@ -1,6 +1,7 @@
 import { useEffect, useRef, type ReactNode } from 'react';
 import { AccessibilityInfo, Animated, Easing, Pressable, View } from 'react-native';
 
+import { useReducedMotion } from '../reducedMotion';
 import { useTheme } from '../theme';
 import { Callout, type CalloutTone } from './Callout';
 import { Text } from './Text';
@@ -42,7 +43,7 @@ export function Toast({
   onDone,
   bottom,
   durationMs = 3200,
-  animated = true,
+  animated: animatedProp = true,
   action,
 }: {
   /** The line to show. A node when it needs more than a sentence. */
@@ -58,6 +59,7 @@ export function Toast({
   action?: { label: string; onPress: () => void };
 }) {
   const theme = useTheme();
+  const animated = animatedProp && !useReducedMotion();
   // Held in a ref, not state: the fade is a value the animation owns, and a
   // re-render per frame is exactly what `useNativeDriver` exists to avoid.
   const fade = useRef(new Animated.Value(0)).current;

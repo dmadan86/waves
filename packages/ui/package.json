@@ -11,7 +11,8 @@
     "./curve": "./src/curve.ts",
     "./press": "./src/press.ts",
     "./useSingleAction": "./src/useSingleAction.ts",
-    "./initials": "./src/initials.ts"
+    "./initials": "./src/initials.ts",
+    "./reducedMotion": "./src/reducedMotion.tsx"
   },
   "scripts": {
     "typecheck": "tsc --noEmit"

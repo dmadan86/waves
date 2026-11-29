@@ -2,6 +2,7 @@ import { memo, useRef, useSyncExternalStore, type ReactNode } from 'react';
 import { Animated, Pressable, View } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
+import { useReducedMotion } from '../reducedMotion';
 import { useTheme } from '../theme';
 import { spacing } from '../tokens';
 import { useSingleAction } from '../useSingleAction';
@@ -441,7 +442,7 @@ export const CenterButton = memo(function CenterButton({ action }: { action: Pil
 const TabItem = memo(function TabItem({
   item,
   focused,
-  animated,
+  animated: animatedProp,
   onSelect,
 }: {
   item: PillTabItem;
@@ -450,6 +451,7 @@ const TabItem = memo(function TabItem({
   onSelect: (key: string) => void;
 }) {
   const theme = useTheme();
+  const animated = animatedProp && !useReducedMotion();
 
   // Core Animated on the native driver: the press scale is a transform the UI
   // thread owns, so it never waits on JavaScript. Kept out of the UI package's

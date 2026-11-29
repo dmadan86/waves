@@ -29,6 +29,7 @@ import { Button, iconSize, Text, useTheme } from '@waves/ui';
 import { tourRectVisible, useOverlayBusy } from '@/lib/firstRun';
 import { useStrings } from '@/i18n';
 import { TOUR_STEPS, useTour } from '@/lib/tour';
+import { useReducedMotion } from '@/lib/reducedMotion';
 
 /** The reference's tour accent — a violet, held apart from the app's green so
     the tour reads as a layer over the app, not part of it. */
@@ -58,21 +59,22 @@ export function TourOverlay() {
   // separate values so a step change does not re-fade the dim.
   const appear = useSharedValue(0);
   const cardEnter = useSharedValue(0);
+  const reduce = useReducedMotion();
 
   useEffect(() => {
     if (!active) return;
-    appear.value = withTiming(1, { duration: 220 });
+    appear.value = reduce ? 1 : withTiming(1, { duration: 220 });
     // Reset when the tour ends so a replay fades in again.
     return () => {
       appear.value = 0;
     };
-  }, [active, appear]);
+  }, [active, appear, reduce]);
 
   useEffect(() => {
     if (!active) return;
     cardEnter.value = 0;
-    cardEnter.value = withTiming(1, { duration: 220 });
-  }, [active, step, cardEnter]);
+    cardEnter.value = reduce ? 1 : withTiming(1, { duration: 220 });
+  }, [active, step, cardEnter, reduce]);
 
   // Hardware back ends the tour rather than driving the Stack behind the scrim.
   useEffect(() => {

@@ -3,6 +3,7 @@ import { Image } from 'expo-image';
 import { Image as RNImage, useWindowDimensions } from 'react-native';
 import { Gesture, GestureDetector } from 'react-native-gesture-handler';
 import Animated, {
+  ReduceMotion,
   runOnJS,
   useAnimatedStyle,
   useSharedValue,
@@ -12,6 +13,7 @@ import Animated, {
 import { AnnotationOverlay } from '@/components/AnnotationOverlay';
 import { containRect, type Annotations } from '@/lib/annotations';
 import { clampZoomPoint, naturalSizeForUri, type NaturalImageSize } from '@/lib/zoomMath';
+import { useReducedMotion } from '@/lib/reducedMotion';
 
 const AnimatedImage = Animated.createAnimatedComponent(Image);
 
@@ -51,6 +53,8 @@ export function ZoomableImage({
 }): React.JSX.Element {
   const { width, height } = useWindowDimensions();
   const boxHeight = height * 0.8;
+  // Reduce Motion: zoom and pan settle instantly.
+  const reduceMotion = useReducedMotion() ? ReduceMotion.Always : ReduceMotion.System;
 
   // The image's natural size anchors both pan bounds and, when present, overlay
   // placement. Resolved once per uri; until then the rect falls back to the box.
@@ -118,8 +122,8 @@ export function ZoomableImage({
     .onEnd(() => {
       savedScale.set(scale.get());
       if (scale.get() <= 1) {
-        translateX.set(withTiming(0));
-        translateY.set(withTiming(0));
+        translateX.set(withTiming(0, { reduceMotion }));
+        translateY.set(withTiming(0, { reduceMotion }));
         savedX.set(0);
         savedY.set(0);
         runOnJS(reportZoom)(false);
@@ -130,8 +134,8 @@ export function ZoomableImage({
           { width: rect.w, height: rect.h },
           scale.get(),
         );
-        translateX.set(withTiming(clamped.x));
-        translateY.set(withTiming(clamped.y));
+        translateX.set(withTiming(clamped.x, { reduceMotion }));
+        translateY.set(withTiming(clamped.y, { reduceMotion }));
         savedX.set(clamped.x);
         savedY.set(clamped.y);
         runOnJS(reportZoom)(true);
@@ -166,8 +170,8 @@ export function ZoomableImage({
         { width: rect.w, height: rect.h },
         scale.get(),
       );
-      translateX.set(withTiming(clamped.x));
-      translateY.set(withTiming(clamped.y));
+      translateX.set(withTiming(clamped.x, { reduceMotion }));
+      translateY.set(withTiming(clamped.y, { reduceMotion }));
       savedX.set(clamped.x);
       savedY.set(clamped.y);
     });
@@ -182,10 +186,10 @@ export function ZoomableImage({
     .numberOfTaps(2)
     .onEnd((event) => {
       if (scale.get() > 1) {
-        scale.set(withTiming(1));
+        scale.set(withTiming(1, { reduceMotion }));
         savedScale.set(1);
-        translateX.set(withTiming(0));
-        translateY.set(withTiming(0));
+        translateX.set(withTiming(0, { reduceMotion }));
+        translateY.set(withTiming(0, { reduceMotion }));
         savedX.set(0);
         savedY.set(0);
         runOnJS(reportZoom)(false);
@@ -199,10 +203,10 @@ export function ZoomableImage({
         { width: rect.w, height: rect.h },
         DOUBLE_TAP_SCALE,
       );
-      scale.set(withTiming(DOUBLE_TAP_SCALE));
+      scale.set(withTiming(DOUBLE_TAP_SCALE, { reduceMotion }));
       savedScale.set(DOUBLE_TAP_SCALE);
-      translateX.set(withTiming(target.x));
-      translateY.set(withTiming(target.y));
+      translateX.set(withTiming(target.x, { reduceMotion }));
+      translateY.set(withTiming(target.y, { reduceMotion }));
       savedX.set(target.x);
       savedY.set(target.y);
       runOnJS(reportZoom)(true);

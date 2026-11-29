@@ -21,6 +21,8 @@ import Reanimated, {
 } from 'react-native-reanimated';
 import Svg, { Defs, LinearGradient, Path, Stop } from 'react-native-svg';
 
+import { useReducedMotion } from '@/lib/reducedMotion';
+
 /** The waveform's drawing box; the width is clamped to the screen. */
 const WAVE_W = 300;
 const WAVE_H = 72;
@@ -107,8 +109,10 @@ function WaveDefs() {
 
 function LiveWave({ width, level }: { width: number; level: SharedValue<number> }) {
   const phase = useSharedValue(0);
+  const reduce = useReducedMotion();
   useEffect(() => {
     phase.value = 0;
+    if (reduce) return;
     // 0 → 2π on a loop; both the hump and the breath terms are seamless there.
     phase.value = withRepeat(
       withTiming(Math.PI * 2, { duration: 2400, easing: Easing.linear }),
@@ -116,7 +120,7 @@ function LiveWave({ width, level }: { width: number; level: SharedValue<number> 
       false,
     );
     return () => cancelAnimation(phase);
-  }, [phase]);
+  }, [phase, reduce]);
   return (
     <Svg width={width} height={WAVE_H}>
       <WaveDefs />

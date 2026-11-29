@@ -25,6 +25,7 @@ import { Gradient, Row, Text, useTheme, type Theme } from '@waves/ui';
 
 import { useStrings } from '@/i18n';
 import { usePromptQueueClear } from '@/lib/promptQueue';
+import { useReducedMotion } from '@/lib/reducedMotion';
 import { useStoreUpdate } from '@/lib/storeUpdate';
 
 /** The navigation bar's own height (`PillTabBar`), which this card sits on. */
@@ -43,7 +44,12 @@ export function UpdateBar() {
   // Rises into place rather than appearing: the one bit of ceremony an update
   // is worth.
   const [rise] = useState(() => new Animated.Value(0));
+  const reduce = useReducedMotion();
   useEffect(() => {
+    if (reduce) {
+      rise.setValue(showing ? 1 : 0);
+      return;
+    }
     Animated.spring(rise, {
       toValue: showing ? 1 : 0,
       useNativeDriver: true,
@@ -51,7 +57,7 @@ export function UpdateBar() {
       stiffness: 220,
       mass: 0.9,
     }).start();
-  }, [rise, showing]);
+  }, [rise, showing, reduce]);
 
   if (!showing) return null;
 

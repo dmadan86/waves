@@ -28,11 +28,12 @@
  * plain rows in the ⋯ sheet. Nothing here is the only way to anything.
  */
 
-import { useCallback, useState, type ReactNode } from 'react';
+import { useCallback, useMemo, useState, type ReactNode } from 'react';
 import Ionicons from '@expo/vector-icons/Ionicons';
 import { Pressable, View } from 'react-native';
 import { Gesture, GestureDetector } from 'react-native-gesture-handler';
 import Animated, {
+  ReduceMotion,
   runOnJS,
   useAnimatedStyle,
   useSharedValue,
@@ -41,6 +42,7 @@ import Animated, {
 } from 'react-native-reanimated';
 
 import { isRtlLayout, Text, useTheme } from '@waves/ui';
+import { useReducedMotion } from '@/lib/reducedMotion';
 
 /** How wide a revealed panel is, and therefore how far "open" is. */
 const PANEL = 104;
@@ -123,6 +125,9 @@ export function SwipeRow({
 }): React.JSX.Element {
   const rtl = isRtlLayout();
   const sign = rtl ? -1 : 1;
+  // Reduce Motion: the row snaps open, shut or away instead of springing.
+  const reduceMotion = useReducedMotion() ? ReduceMotion.Always : ReduceMotion.System;
+  const spring = useMemo(() => ({ damping: 22, stiffness: 240, reduceMotion }), [reduceMotion]);
 
   // Logical offset: positive is always "toward the leading edge", whichever way
   // the screen runs. `start` is where the finger picked the row up from, so a
@@ -133,9 +138,9 @@ export function SwipeRow({
   const [open, setOpen] = useState<'leading' | 'trailing' | null>(null);
 
   const close = useCallback((): void => {
-    offset.set(withSpring(0, { damping: 22, stiffness: 240 }));
+    offset.set(withSpring(0, spring));
     setOpen(null);
-  }, [offset]);
+  }, [offset, spring]);
 
   const fire = useCallback((action: SwipeAction): void => {
     setOpen(null);
@@ -169,24 +174,28 @@ export function SwipeRow({
       const commitAt = Math.max(width.get() * COMMIT_FRACTION, PANEL * 1.35);
 
       if (leading && (here >= commitAt || (here > PANEL * 0.55 && velocity > FLICK))) {
-        offset.set(withTiming(width.get(), { duration: 160 }, () => runOnJS(fire)(leading)));
+        offset.set(
+          withTiming(width.get(), { duration: 160, reduceMotion }, () => runOnJS(fire)(leading)),
+        );
         return;
       }
       if (trailing && (here <= -commitAt || (here < -PANEL * 0.55 && velocity < -FLICK))) {
-        offset.set(withTiming(-width.get(), { duration: 160 }, () => runOnJS(fire)(trailing)));
+        offset.set(
+          withTiming(-width.get(), { duration: 160, reduceMotion }, () => runOnJS(fire)(trailing)),
+        );
         return;
       }
       if (leading && here > PANEL * 0.5) {
-        offset.set(withSpring(PANEL, { damping: 22, stiffness: 240 }));
+        offset.set(withSpring(PANEL, spring));
         runOnJS(setOpen)('leading');
         return;
       }
       if (trailing && here < -PANEL * 0.5) {
-        offset.set(withSpring(-PANEL, { damping: 22, stiffness: 240 }));
+        offset.set(withSpring(-PANEL, spring));
         runOnJS(setOpen)('trailing');
         return;
       }
-      offset.set(withSpring(0, { damping: 22, stiffness: 240 }));
+      offset.set(withSpring(0, spring));
       runOnJS(setOpen)(null);
     });
 

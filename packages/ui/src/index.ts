@@ -10,6 +10,7 @@ export * from './tokens';
 export * from './theme';
 export * from './curve';
 export * from './press';
+export * from './reducedMotion';
 export * from './useSingleAction';
 export * from './initials';
 export * from './components/Text';

@@ -1,6 +1,7 @@
 import { useEffect, useRef, useState } from 'react';
 import { Animated, View, type ViewStyle } from 'react-native';
 
+import { useReducedMotion } from '../reducedMotion';
 import { useTheme } from '../theme';
 
 export interface ProgressBarProps {
@@ -36,11 +37,13 @@ const INDETERMINATE_FRACTION = 0.4;
  */
 export function ProgressBar({
   progress = null,
-  animated = true,
+  animated: animatedProp = true,
   height = 6,
   style,
 }: ProgressBarProps) {
   const theme = useTheme();
+  // Reduce Motion: the fill jumps and the indeterminate segment holds still.
+  const animated = animatedProp && !useReducedMotion();
   const indeterminate = progress == null;
   const [trackWidth, setTrackWidth] = useState(0);
   const slide = useRef(new Animated.Value(0)).current;
