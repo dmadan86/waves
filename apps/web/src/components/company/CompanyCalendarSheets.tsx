@@ -293,7 +293,7 @@ export function LeaveForm({
   const [half, setHalf] = useState(false);
   const types = useLeaveTypes(groupId, true);
   const [pickedType, setType] = useState<string | null | undefined>(undefined);
-  // First type by default; null = "Other (not counted)" for leave that fits no policy.
+  // First type by default; null ("Other (not counted)") only when the company has no leave types.
   const typeId = pickedType === undefined ? (types[0]?.id ?? null) : pickedType;
   const balances = useLeaveBalances(groupId, memberId || null);
   const kind = types.find((x) => x.id === typeId)?.kind ?? 'other';
@@ -385,7 +385,7 @@ export function LeaveForm({
               </option>
             );
           })}
-          <option value="">{s.leaveTypeNone}</option>
+          {types.length === 0 ? <option value="">{s.leaveTypeNone}</option> : null}
         </select>
       </Field>
       {count > 0 ? (
