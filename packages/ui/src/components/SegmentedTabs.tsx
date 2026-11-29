@@ -40,6 +40,7 @@ export function SegmentedTabs<T extends string>({
   tabs,
   scrollable = false,
   divider = true,
+  pill = false,
 }: {
   value: T;
   onChange: (value: T) => void;
@@ -54,6 +55,11 @@ export function SegmentedTabs<T extends string>({
   scrollable?: boolean;
   /** The hairline under the whole row. On by default; off for a borderless bar. */
   divider?: boolean;
+  /**
+   * Icon and word in one row on a soft brand pill when live, with a short bar
+   * under it. Fixed tabs only; every tab shares the width equally.
+   */
+  pill?: boolean;
 }) {
   const theme = useTheme();
   // Three or more tabs with a glyph each do not fit side by side on a phone:
@@ -61,7 +67,7 @@ export function SegmentedTabs<T extends string>({
   // upper-case word take nearly all of it, so the labels ran into each other.
   // Those stack the glyph over the word, the fixed-tab layout Material uses,
   // which gives each word its tab's whole width. Two tabs have room inline.
-  const stacked = !scrollable && tabs.length >= 3 && tabs.every((tab) => tab.icon);
+  const stacked = !scrollable && !pill && tabs.length >= 3 && tabs.every((tab) => tab.icon);
 
   // Keep the live tab in view: picked from the far end, or chosen from code,
   // it must not sit scrolled off the edge.
@@ -106,54 +112,75 @@ export function SegmentedTabs<T extends string>({
           opacity: pressed ? 0.6 : 1,
         })}
       >
-        {tab.icon?.(live ? theme.color.brand : theme.color.textFaint)}
         <View
           style={{
             flexDirection: 'row',
             alignItems: 'center',
             gap: theme.spacing.xs,
             flexShrink: 1,
+            ...(pill
+              ? {
+                  paddingHorizontal: theme.spacing.sm,
+                  paddingVertical: theme.spacing.xs,
+                  borderRadius: theme.radius.pill,
+                  backgroundColor: live ? theme.color.brandSoft : 'transparent',
+                }
+              : {}),
           }}
         >
-          <Text
-            variant="caption"
-            tone={live ? 'brand' : 'faint'}
-            numberOfLines={1}
-            style={{ fontWeight: live ? '700' : '400', flexShrink: 1 }}
+          {tab.icon?.(
+            live ? theme.color.brand : pill ? theme.color.textMuted : theme.color.textFaint,
+          )}
+          <View
+            style={{
+              flexDirection: 'row',
+              alignItems: 'center',
+              gap: theme.spacing.xs,
+              flexShrink: 1,
+            }}
           >
-            {tab.label}
-          </Text>
-          {tab.count ? (
-            <View
-              style={{
-                minWidth: 20,
-                height: 20,
-                paddingHorizontal: 6,
-                borderRadius: 10,
-                alignItems: 'center',
-                justifyContent: 'center',
-                backgroundColor: live ? theme.color.brand : theme.color.surfaceMuted,
-              }}
+            <Text
+              variant="caption"
+              tone={live ? 'brand' : pill ? 'muted' : 'faint'}
+              numberOfLines={1}
+              adjustsFontSizeToFit={pill}
+              minimumFontScale={0.8}
+              style={{ fontWeight: live ? (pill ? '600' : '700') : '400', flexShrink: 1 }}
             >
-              <Text
-                variant="micro"
+              {tab.label}
+            </Text>
+            {tab.count ? (
+              <View
                 style={{
-                  fontWeight: '700',
-                  color: live ? theme.color.onBrand : theme.color.textMuted,
+                  minWidth: 20,
+                  height: 20,
+                  paddingHorizontal: 6,
+                  borderRadius: 10,
+                  alignItems: 'center',
+                  justifyContent: 'center',
+                  backgroundColor: live ? theme.color.brand : theme.color.surfaceMuted,
                 }}
               >
-                {tab.count > 99 ? '99+' : String(tab.count)}
-              </Text>
-            </View>
-          ) : null}
+                <Text
+                  variant="micro"
+                  style={{
+                    fontWeight: '700',
+                    color: live ? theme.color.onBrand : theme.color.textMuted,
+                  }}
+                >
+                  {tab.count > 99 ? '99+' : String(tab.count)}
+                </Text>
+              </View>
+            ) : null}
+          </View>
         </View>
         {/* Drawn whether or not it is live, so the label does not shift by
                 two points as you move between tabs. */}
         <View
           style={{
             position: 'absolute',
-            left: scrollable ? theme.spacing.sm : 0,
-            right: scrollable ? theme.spacing.sm : 0,
+            left: scrollable ? theme.spacing.sm : pill ? '22%' : 0,
+            right: scrollable ? theme.spacing.sm : pill ? '22%' : 0,
             // Fixed tabs hang the mark onto the row's rule; a scroll view
             // clips anything outside it, so there it sits just above.
             bottom: scrollable ? 0 : -1,
