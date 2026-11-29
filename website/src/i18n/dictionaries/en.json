@@ -1,7 +1,7 @@
 {
   "meta": {
-    "title": "Waves: free split bills app, a Splitwise alternative",
-    "description": "Split bills and group expenses with friends, family and roommates. Free with no expense limit, works offline, any currency. A free Splitwise alternative.",
+    "title": "Waves: split expenses app, a free Splitwise alternative",
+    "description": "Split expenses and shared bills with friends, family and roommates. Free with no expense limit, works offline, any currency. A free Splitwise alternative.",
     "ogAlt": "Waves — split, track and settle together",
     "priceCurrency": "INR"
   },
@@ -356,7 +356,7 @@
     "eyebrow": "Your data, always yours",
     "title": "Private, secure and never sold.",
     "body": "Your data belongs to you. We never sell your data. Free is ad-supported, with banner ads on some screens and short ads you can watch for credits, never on the settle-up screen. Pro has none.",
-    "cta": "Learn more",
+    "cta": "Read our privacy promise",
     "pills": ["Private by default", "Never sold", "You own your data"],
     "alt": "A blue shield with a tick, framed by green leaves"
   },
@@ -1029,7 +1029,7 @@
   },
   "companiesPage": {
     "metaTitle": "Employee expense tracker for small teams",
-    "metaDescription": "Employees add expenses with a photo and you approve in a tap. Advances, daily allowance, wages, attendance, tasks, vendors, clients and bills in one simple app. On iPhone, Android and the web.",
+    "metaDescription": "Employees add expenses with a photo and you approve in a tap. Advances, daily allowance, wages, attendance, tasks and bills in one simple app for iPhone, Android and web.",
     "eyebrow": "For companies",
     "titleStart": "Your team's money,",
     "titleAccent": "as simple as a chat.",
@@ -1561,7 +1561,7 @@
   },
   "personalPage": {
     "metaTitle": "Personal expense tracker and household budget app",
-    "metaDescription": "Track your own spending by category, set monthly budgets, keep loans you lent or borrowed, and see repeating bills. Add by typing, voice, a pasted bank message or a statement import. Private to you.",
+    "metaDescription": "Track spending by category, set monthly budgets, keep loans and see repeating bills. Add by typing, voice, a pasted bank message or a statement import. Private to you.",
     "eyebrow": "Your own money",
     "titleStart": "Everything you spend,",
     "titleAccent": "kept just for you.",

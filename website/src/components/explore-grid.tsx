@@ -208,7 +208,7 @@ export function ExploreGrid({
                         <h3 className="text-[1.3rem] leading-[1.05] font-semibold tracking-[-0.03em] break-words sm:text-[1.9rem]">
                           {c.title}
                         </h3>
-                        <p className="mt-1.5 text-[0.78rem] leading-snug opacity-80 sm:mt-2 sm:text-[0.9rem]">
+                        <p className="mt-1.5 text-[0.78rem] leading-snug opacity-95 sm:mt-2 sm:text-[0.9rem]">
                           {c.body}
                         </p>
                       </div>
