@@ -45,6 +45,8 @@ describe('apple-app-site-association', () => {
       '/g/*',
       '/r/*',
       '/capture',
+      '/friends',
+      '/settle-up',
     ]);
   });
 

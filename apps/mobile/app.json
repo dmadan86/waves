@@ -206,6 +206,7 @@
       "./plugins/withReleaseSigning",
       "./plugins/withSmsReader",
       "./plugins/withWavesWidgets",
+      "./plugins/withAssistantShortcuts",
       "./plugins/withWavesWear",
       "@bacons/apple-targets",
       "expo-secure-store",
