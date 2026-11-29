@@ -50,4 +50,10 @@ describe('row-level OverflowMenu passes an anchor', () => {
     expect(src).toContain('useOverflowAnchor');
     expect(src).toContain('anchor={menu.anchor}');
   });
+  it('group settings opens its ⋮ menus (exit actions, a member) as OverflowMenu, not a Sheet', () => {
+    const src = readFileSync(join(SRC, 'app/group/[id]/settings.tsx'), 'utf8');
+    expect(src).toContain('useRowAnchors');
+    expect(/<Sheet\s+visible=\{(exitOpen|menuMember !== null)\}/.test(src)).toBe(false);
+    expect(src).toMatch(/<OverflowMenu\s+visible=\{exitOpen\}/);
+  });
 });
