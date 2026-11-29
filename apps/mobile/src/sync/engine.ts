@@ -735,7 +735,8 @@ export class SyncEngine {
       const changes = response.changes ?? [];
       const merged = reconcile(this.state.mirror, changes);
       // The server's cursors are authoritative: they also advance past rows
-      // this client is not allowed to see, which stops the cursor stalling.
+      // this client is not allowed to see, which stops the cursor stalling. They may also sit
+      // BELOW a seq just applied (a capped table pins the group); keeping the higher one would skip its overflow.
       const nextCursors = { ...merged.state.cursors, ...(response.cursors ?? {}) };
 
       // Hold the old references when this flush folded in nothing.
@@ -999,9 +1000,20 @@ export class SyncEngine {
     queue: readonly QueuedMutation[],
   ): Promise<void> {
     const rows: StoredRow[] = [];
+    const gone: { table: SyncTable; id: string }[] = [];
     for (const change of changes) {
       const id = typeof change.row.id === 'string' ? change.row.id : null;
       if (!id) continue;
+      // `changes` is in seq order, so the last word per row wins: a delete leaves disk like memory.
+      const key = (r: { table: string; id: string }) => r.table === change.table && r.id === id;
+      const at = rows.findIndex(key);
+      if (at >= 0) rows.splice(at, 1);
+      if (change.deleted === true) {
+        gone.push({ table: change.table, id });
+        continue;
+      }
+      const g = gone.findIndex(key);
+      if (g >= 0) gone.splice(g, 1);
       rows.push({
         table: change.table,
         id,
@@ -1010,6 +1022,7 @@ export class SyncEngine {
         row: change.row,
       });
     }
+    if (gone.length > 0) await this.store.deleteRows(gone);
     await this.store.putRows(rows);
     // A quiet poll folds in nothing and keeps the same cursors and queue by
     // reference (see runFlush); rewriting them would be a DELETE plus an INSERT

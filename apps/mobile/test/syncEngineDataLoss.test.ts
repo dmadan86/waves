@@ -459,3 +459,38 @@ describe('deletes racing edits', () => {
     expect((engine.getState().mirror.tables.expenses?.e1 as { v: string }).v).toBe('theirs');
   });
 });
+
+describe('latent: server cursors and deleted flag', () => {
+  const row = { id: 'e1', group_id: 'g1', deleted_at: null };
+  const change = (seq: number, deleted = false) => ({
+    table: 'expenses',
+    groupId: 'g1',
+    seq,
+    row,
+    ...(deleted ? { deleted: true } : {}),
+  });
+
+  it('a deleted:true change is removed from disk too, so a relaunch does not bring it back', async () => {
+    const engine = new SyncEngine();
+    h.invoke.mockResolvedValueOnce(ok([], [change(2)], { g1: 2 }));
+    await engine.flush();
+    expect(h.disk.rows.has('expenses:e1')).toBe(true);
+    h.invoke.mockResolvedValueOnce(ok([], [change(3, true)], { g1: 3 }));
+    await engine.flush();
+    expect(h.disk.rows.has('expenses:e1')).toBe(false);
+    const relaunch = new SyncEngine();
+    await relaunch.hydrate();
+    expect(relaunch.getState().mirror.tables.expenses?.e1).toBeUndefined();
+  });
+
+  // The server pins a group's cursor below rows it already sent from another table
+  // when one table was cut off at a page. Keeping the local (higher) cursor here
+  // would skip the cut-off rows for good, so the server's cursor must win.
+  it('takes the server cursor even when it is lower than the seq just applied', async () => {
+    const engine = new SyncEngine();
+    h.invoke.mockResolvedValueOnce(ok([], [change(9)], { g1: 4 }));
+    await engine.flush();
+    expect(engine.getState().mirror.cursors.g1).toBe(4);
+    expect(h.disk.cursors.g1).toBe(4);
+  });
+});
