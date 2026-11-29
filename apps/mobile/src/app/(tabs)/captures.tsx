@@ -111,6 +111,7 @@ import { DestinationPicker, type DestinationSelection } from '@/components/Desti
 import { SortMenu, type MenuAnchor } from '@/components/SortMenu';
 import { PendingMark } from '@/components/PendingMark';
 import { ReviewHeroBackground } from '@/components/ReviewHeroBackground';
+import { CollapsingHero, useCollapsingScroll } from '@/components/standard/CollapsingHero';
 import { useHeroCrossfade, useHeroStatusBar } from '@/components/ScenicScreenHero';
 import { InboxSkeleton } from '@/components/Skeletons';
 import { WatchingLine } from '@/components/WatchingLine';
@@ -966,6 +967,9 @@ function ReviewEmptyState({
  * which needs real pixels to `cover`-fit the photo by hand; nothing is drawn
  * until that first layout lands.
  */
+// The list that folds the hero: its scroll offset is read on the UI thread.
+const ReanimatedFlashList = Reanimated.createAnimatedComponent(FlashList) as typeof FlashList;
+
 function ReviewHero({ children }: { children: React.ReactNode }): React.JSX.Element {
   const theme = useTheme();
   const insets = useSafeAreaInsets();
@@ -1045,6 +1049,8 @@ function HeroRoundButton({
 
 /** The Review tab: what was found, in two piles, one gesture each. */
 function CapturesScreen() {
+  const { scrollY, onScroll: collapseScroll } = useCollapsingScroll();
+  const heroScene = useHeroScene();
   const theme = useTheme();
   const insets = useSafeAreaInsets();
   // The photo runs dark enough under the status bar (every one of the four
@@ -2172,18 +2178,67 @@ function CapturesScreen() {
           bar the way the dashboard's does; the FlashList's
           `paddingBottom: clearance` still reserves the room the tab bar
           needs at the other end. */}
-      <ReviewHero>
-        <Row style={{ alignItems: 'center', gap: theme.spacing.sm }}>
-          <Ionicons name="file-tray-full-outline" size={iconSize.xl} color={theme.color.onBrand} />
-          <View style={{ flex: 1, minWidth: 0 }}>
-            <Text variant="title" tone="onBrand" numberOfLines={1} style={{ fontWeight: '800' }}>
-              {t.captures.title}
-            </Text>
-            <Text variant="caption" tone="onBrand" numberOfLines={1} style={{ opacity: 0.85 }}>
-              {reviewSubtitle(rows, t.captures)}
-            </Text>
-          </View>
-          {/* The hero's two round buttons, where a phone reads its own
+      <CollapsingHero
+        scrollY={scrollY}
+        locked={selecting}
+        background={({ width, height }) => (
+          <ReviewHeroBackground moment={reviewMomentFor(heroScene)} width={width} height={height} />
+        )}
+        slim={
+          <Row style={{ flex: 1, alignItems: 'center', gap: theme.spacing.sm }}>
+            <Ionicons
+              name="file-tray-full-outline"
+              size={iconSize.xl}
+              color={theme.color.onBrand}
+            />
+            <View style={{ flex: 1, minWidth: 0 }}>
+              <Text
+                accessibilityRole="header"
+                tone="onBrand"
+                numberOfLines={1}
+                style={{ fontWeight: '800' }}
+              >
+                {t.captures.title}
+              </Text>
+              <Text variant="caption" tone="onBrand" numberOfLines={1} style={{ opacity: 0.85 }}>
+                {rows.length > 0
+                  ? plural(locale, rows.length, t.captures.batchExpenses)
+                  : t.captures.heroCaughtUp}
+              </Text>
+            </View>
+            {smsReader ? (
+              <HeroRoundButton
+                icon="search-outline"
+                label={t.captures.heroSearch}
+                onPress={() => router.push('/captures/sms')}
+              />
+            ) : (
+              <HeroRoundButton
+                icon="chatbubble-ellipses-outline"
+                label={t.captures.fromMessage}
+                primary
+                onPress={() => router.push('/captures/paste')}
+              />
+            )}
+          </Row>
+        }
+      >
+        <ReviewHero>
+          <Row style={{ alignItems: 'center', gap: theme.spacing.sm }}>
+            <Ionicons
+              name="file-tray-full-outline"
+              size={iconSize.xl}
+              color={theme.color.onBrand}
+            />
+            <View style={{ flex: 1, minWidth: 0 }}>
+              <Text variant="title" tone="onBrand" numberOfLines={1} style={{ fontWeight: '800' }}>
+                {t.captures.title}
+              </Text>
+              <Text variant="caption" tone="onBrand" numberOfLines={1} style={{ opacity: 0.85 }}>
+                {reviewSubtitle(rows, t.captures)}
+              </Text>
+            </View>
+            {/* The hero's two round buttons, where a phone reads its own
               messages: search goes straight to Bank messages, which is
               where this screen's real search field already lives
               (`captures/sms`) — the same destination "open inbox" used to
@@ -2193,73 +2248,73 @@ function CapturesScreen() {
               iPad, no tier of the API) there is only ever one thing this
               screen can be asked to do, so it gets the one button rather
               than a second that would open onto nothing. */}
-          <HeroRoundButton
-            icon="document-text-outline"
-            label={t.statementImport.title}
-            onPress={() => router.push('/captures/statement')}
-          />
-          {smsReader ? (
-            <>
-              <HeroRoundButton
-                icon="search-outline"
-                label={t.captures.heroSearch}
-                onPress={() => router.push('/captures/sms')}
-              />
-              <HeroRoundButton
-                icon="options-outline"
-                label={t.captures.heroFilter}
-                onPress={() => setHeroFilterOpen(true)}
-              />
-            </>
-          ) : (
             <HeroRoundButton
-              icon="chatbubble-ellipses-outline"
-              label={t.captures.fromMessage}
-              primary
-              onPress={() => router.push('/captures/paste')}
+              icon="document-text-outline"
+              label={t.statementImport.title}
+              onPress={() => router.push('/captures/statement')}
             />
-          )}
-        </Row>
-        {/* The line under the name is a *state*, not an instruction: with
+            {smsReader ? (
+              <>
+                <HeroRoundButton
+                  icon="search-outline"
+                  label={t.captures.heroSearch}
+                  onPress={() => router.push('/captures/sms')}
+                />
+                <HeroRoundButton
+                  icon="options-outline"
+                  label={t.captures.heroFilter}
+                  onPress={() => setHeroFilterOpen(true)}
+                />
+              </>
+            ) : (
+              <HeroRoundButton
+                icon="chatbubble-ellipses-outline"
+                label={t.captures.fromMessage}
+                primary
+                onPress={() => router.push('/captures/paste')}
+              />
+            )}
+          </Row>
+          {/* The line under the name is a *state*, not an instruction: with
             something reading, it says so and when it last looked. With
             nothing reading there is no state to report, and the hero's own
             count below already says how much is waiting. */}
-        {auto.enabled ? (
-          <WatchingLine
-            onBrand
-            checking={auto.checking}
-            lastCheckedAt={auto.lastCheckedAt}
-            now={now}
-            locale={locale}
-            t={t}
-            onRefresh={() => void auto.refresh()}
-          />
-        ) : null}
-        <View style={{ gap: theme.spacing.md }}>
-          {/* The panel's two faces share one slot and dissolve between them.
+          {auto.enabled ? (
+            <WatchingLine
+              onBrand
+              checking={auto.checking}
+              lastCheckedAt={auto.lastCheckedAt}
+              now={now}
+              locale={locale}
+              t={t}
+              onRefresh={() => void auto.refresh()}
+            />
+          ) : null}
+          <View style={{ gap: theme.spacing.md }}>
+            {/* The panel's two faces share one slot and dissolve between them.
               What is waiting sits in flow and gives the slot its height; the
               selection is overlaid on it at the same height, so neither ever
               unmounts and ticking a row eases the panel over instead of cutting
               it. Only the face that is showing takes taps. */}
-          <View style={{ justifyContent: 'center' }}>
-            {/* Caption above figure, with the same `theme.spacing.md` breathing
+            <View style={{ justifyContent: 'center' }}>
+              {/* Caption above figure, with the same `theme.spacing.md` breathing
                 room `GroupHero` puts between its own caption and balance — the
                 two texts used to sit flush against each other, which is the
                 one thing that still read as a settings row next to a group's
                 hero. */}
-            <Reanimated.View
-              pointerEvents={selecting ? 'none' : 'auto'}
-              style={[restingAnim, { gap: theme.spacing.md }]}
-            >
-              {/* The caption stays whether or not anything is waiting, so the
+              <Reanimated.View
+                pointerEvents={selecting ? 'none' : 'auto'}
+                style={[restingAnim, { gap: theme.spacing.md }]}
+              >
+                {/* The caption stays whether or not anything is waiting, so the
                   panel keeps one shape — caption over figure — like every
                   other hero, instead of collapsing to a single line. */}
-              <Text variant="caption" tone="onBrand" style={{ opacity: 0.85 }}>
-                {t.captures.heroWaiting}
-              </Text>
-              {rows.length > 0 ? (
-                <>
-                  {/* The whole screen's figure, not the open tab's: a hero
+                <Text variant="caption" tone="onBrand" style={{ opacity: 0.85 }}>
+                  {t.captures.heroWaiting}
+                </Text>
+                {rows.length > 0 ? (
+                  <>
+                    {/* The whole screen's figure, not the open tab's: a hero
                       number that changed every time you touched a tab would be
                       part of the tab rather than the screen. Counted the way the
                       tabs count — one per draft, a spoken batch of two counting
@@ -2267,21 +2322,21 @@ function CapturesScreen() {
                       short enough to stay on one line, which "N expenses waiting
                       to be added" was not: at 140 it wrapped and took the panel
                       with it. */}
-                  <Text variant="title" tone="onBrand" numberOfLines={1}>
-                    {plural(locale, rows.length, t.captures.batchExpenses)}
-                  </Text>
-                </>
-              ) : (
-                /* Review is trying to reach this, so the hero says it plainly
+                    <Text variant="title" tone="onBrand" numberOfLines={1}>
+                      {plural(locale, rows.length, t.captures.batchExpenses)}
+                    </Text>
+                  </>
+                ) : (
+                  /* Review is trying to reach this, so the hero says it plainly
                    rather than showing a nought. Not "Nothing needs you": the
                    empty state under it says that, and the same sentence twice
                    on one screen read as a layout mistake. */
-                <Text variant="title" tone="onBrand" numberOfLines={1}>
-                  {t.captures.heroCaughtUp}
-                </Text>
-              )}
-            </Reanimated.View>
-            {/* While rows are ticked the panel stops reporting the pile and
+                  <Text variant="title" tone="onBrand" numberOfLines={1}>
+                    {t.captures.heroCaughtUp}
+                  </Text>
+                )}
+              </Reanimated.View>
+              {/* While rows are ticked the panel stops reporting the pile and
                 reports the selection instead — the shape every list with a
                 selection mode converges on (Todoist, Matter, GitHub, Quo all
                 put the count in the header and nothing but actions at the
@@ -2291,40 +2346,41 @@ function CapturesScreen() {
                 "select all" stops sitting a few pixels from "not an expense":
                 one is a scope control and the other destroys work, and putting
                 them in the same row was a mis-tap waiting to be made. */}
-            <Reanimated.View
-              pointerEvents={selecting ? 'auto' : 'none'}
-              style={[
-                {
-                  position: 'absolute',
-                  left: 0,
-                  right: 0,
-                  top: 0,
-                  bottom: 0,
-                  flexDirection: 'row',
-                  alignItems: 'center',
-                  gap: theme.spacing.md,
-                },
-                selectAnim,
-              ]}
-            >
-              <Text variant="title" tone="onBrand" numberOfLines={1} style={{ flex: 1 }}>
-                {plural(locale, chosenRows.length, t.smsInbox.selected)}
-              </Text>
-              <Button
-                label={everythingTicked ? t.smsInbox.selectNone : t.smsInbox.selectAll}
-                variant="onBrandOutline"
-                size="sm"
-                onPress={() => setSelected(everythingTicked ? new Set() : new Set(selectableIds))}
-              />
-            </Reanimated.View>
-          </View>
-          {/* No "Save an expense" pill, and no discs under the number either.
+              <Reanimated.View
+                pointerEvents={selecting ? 'auto' : 'none'}
+                style={[
+                  {
+                    position: 'absolute',
+                    left: 0,
+                    right: 0,
+                    top: 0,
+                    bottom: 0,
+                    flexDirection: 'row',
+                    alignItems: 'center',
+                    gap: theme.spacing.md,
+                  },
+                  selectAnim,
+                ]}
+              >
+                <Text variant="title" tone="onBrand" numberOfLines={1} style={{ flex: 1 }}>
+                  {plural(locale, chosenRows.length, t.smsInbox.selected)}
+                </Text>
+                <Button
+                  label={everythingTicked ? t.smsInbox.selectNone : t.smsInbox.selectAll}
+                  variant="onBrandOutline"
+                  size="sm"
+                  onPress={() => setSelected(everythingTicked ? new Set() : new Set(selectableIds))}
+                />
+              </Reanimated.View>
+            </View>
+            {/* No "Save an expense" pill, and no discs under the number either.
               The raised mic in the bottom bar opens a capture from anywhere in
               the app, and the two message controls have gone up to the corner
               with the rest of the header — a panel whose job is one figure
               should not be pushing the list down with buttons. */}
-        </View>
-      </ReviewHero>
+          </View>
+        </ReviewHero>
+      </CollapsingHero>
 
       {/* The two errands, pinned between the header and the list exactly as the
           group ledger pins its three — fixed here rather than riding in
@@ -2342,8 +2398,10 @@ function CapturesScreen() {
           }}
         >
           <SegmentedTabs
+            pill
             value={activeTab}
             onChange={(next: ReviewTabId) => {
+              scrollY.set(0);
               setTab(next);
               // A selection belongs to the tab it was made in. Carrying it across
               // would leave rows ticked that are no longer on screen, and "place
@@ -2386,7 +2444,9 @@ function CapturesScreen() {
       {/* One virtualized scroll region for every state — pull-to-refresh still
           works while loading or empty, but a pasted month only mounts the rows
           near the viewport. */}
-      <FlashList
+      <ReanimatedFlashList
+        onScroll={collapseScroll}
+        scrollEventThrottle={16}
         data={listData}
         keyExtractor={reviewItemKey}
         renderItem={renderItem}
