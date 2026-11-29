@@ -33,6 +33,8 @@
   --w-negative: #E84A66;
   --w-negative-text: #BE1E3C;
   --w-negative-soft: #F8D7DA;
+  --w-income-text: #16935B;
+  --w-expense-text: #C8283E;
   --w-warning: #D98218;
   --w-warning-soft: #FBE0C4;
   --w-brand-solid: #0A66C2;
@@ -96,6 +98,8 @@
     --w-negative: #FF7088;
     --w-negative-text: #FF7088;
     --w-negative-soft: #4A2A31;
+    --w-income-text: #4ADE9A;
+    --w-expense-text: #FF7088;
     --w-warning: #E8A54B;
     --w-warning-soft: #463020;
     --w-brand-solid: #378FE9;
@@ -159,6 +163,8 @@
   --w-negative: #FF7088;
   --w-negative-text: #FF7088;
   --w-negative-soft: #4A2A31;
+  --w-income-text: #4ADE9A;
+  --w-expense-text: #FF7088;
   --w-warning: #E8A54B;
   --w-warning-soft: #463020;
   --w-brand-solid: #378FE9;

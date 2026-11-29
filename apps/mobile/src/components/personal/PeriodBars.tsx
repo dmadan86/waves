@@ -38,7 +38,12 @@ export function PeriodBars({
             disabled={b.future}
             onPress={() => onPress(b.date)}
             hitSlop={{ top: 4, bottom: 4 }}
-            style={({ pressed }) => ({ flex: 1, alignItems: 'center', gap: 4, opacity: pressed ? 0.6 : 1 })}
+            style={({ pressed }) => ({
+              flex: 1,
+              alignItems: 'center',
+              gap: 4,
+              opacity: pressed ? 0.6 : 1,
+            })}
           >
             <View
               style={{
@@ -54,7 +59,11 @@ export function PeriodBars({
             >
               <View style={{ height: `${pct}%`, backgroundColor: theme.color.brand }} />
             </View>
-            <Text variant="micro" tone={b.today ? 'default' : 'muted'} style={b.today ? { fontWeight: '700' } : undefined}>
+            <Text
+              variant="micro"
+              tone={b.today ? 'default' : 'muted'}
+              style={b.today ? { fontWeight: '700' } : undefined}
+            >
               {b.letter}
             </Text>
           </Pressable>

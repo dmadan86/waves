@@ -56,10 +56,17 @@ describe('Personal redesign: one Settings, All actions in context', () => {
   it('Settings opened from Personal leads with a Personal section', () => {
     const profile = read('app/profile.tsx');
     expect(profile).toContain("space === 'personal'");
-    for (const route of ['/personal/setup', '/settings/categories', '/settings/lock', '/settings/scene']) {
+    for (const route of [
+      '/personal/setup',
+      '/settings/categories',
+      '/settings/lock',
+      '/settings/scene',
+    ]) {
       expect(profile, route).toContain(route);
     }
-    expect(profile.indexOf('pm.settingsTitle')).toBeLessThan(profile.indexOf('t.account.sectionAccount'));
+    expect(profile.indexOf('pm.settingsTitle')).toBeLessThan(
+      profile.indexOf('t.account.sectionAccount'),
+    );
   });
   it('All actions from Personal keeps the Personal bar and opens on the Personal chip', () => {
     expect(isPersonalMode(['actions'], 'personal')).toBe(true);

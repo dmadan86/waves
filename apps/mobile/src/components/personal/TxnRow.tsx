@@ -74,7 +74,9 @@ export function TxnRow({
         : theme.color.expenseText;
   return (
     <ListItem
-      accessibilityLabel={accessibilityLabel ?? `${title}, ${signed}${caption ? `, ${caption}` : ''}`}
+      accessibilityLabel={
+        accessibilityLabel ?? `${title}, ${signed}${caption ? `, ${caption}` : ''}`
+      }
       onPress={onPress}
       divider={divider}
       position={position}

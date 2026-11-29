@@ -27,8 +27,18 @@ const txns: PersonalTxn[] = [
   txn('usd', '2026-11-29', 999n, { currency: 'USD' }),
 ];
 const budget = { id: 'b', category: null, limit: 1000n, currency: 'INR' } as PersonalBudget;
-const f = (kind: 'day' | 'week' | 'month' | 'year', anchor = '2026-11-29', budgets: PersonalBudget[] = []) =>
-  periodFigures({ txns, budgets, currency: 'INR', period: periodOf(kind, anchor, 1), weekStart: 1 });
+const f = (
+  kind: 'day' | 'week' | 'month' | 'year',
+  anchor = '2026-11-29',
+  budgets: PersonalBudget[] = [],
+) =>
+  periodFigures({
+    txns,
+    budgets,
+    currency: 'INR',
+    period: periodOf(kind, anchor, 1),
+    weekStart: 1,
+  });
 
 describe('periodFigures', () => {
   it('day: that day only, in the chosen currency, with the change on the day before', () => {

@@ -55,7 +55,8 @@ export function shiftPeriod(p: Period, n: number, weekStart: number): Period {
 }
 
 /** The period just before this one, the same length of calendar unit. */
-export const previousPeriod = (p: Period, weekStart: number): Period => shiftPeriod(p, -1, weekStart);
+export const previousPeriod = (p: Period, weekStart: number): Period =>
+  shiftPeriod(p, -1, weekStart);
 
 /** True when `today` falls inside the period. */
 export const containsDay = (p: Period, today: string): boolean => p.from <= today && today <= p.to;
@@ -86,15 +87,11 @@ const at = (iso: string): Date => new Date(`${iso}T00:00:00Z`);
  * The label between the arrows: "Today · Sun 29 Nov", "23 – 29 Nov", "November 2026", "2026".
  * A year is added to a day or week label only when it is not `today`'s year.
  */
-export function periodLabel(
-  p: Period,
-  locale: string,
-  today: string,
-  todayWord: string,
-): string {
+export function periodLabel(p: Period, locale: string, today: string, todayWord: string): string {
   const f = (opts: Intl.DateTimeFormatOptions, iso: string): string =>
     dateTimeFormat(locale, { ...opts, timeZone: 'UTC' }).format(at(iso));
-  const otherYear = p.from.slice(0, 4) !== today.slice(0, 4) || p.to.slice(0, 4) !== p.from.slice(0, 4);
+  const otherYear =
+    p.from.slice(0, 4) !== today.slice(0, 4) || p.to.slice(0, 4) !== p.from.slice(0, 4);
   const withYear = otherYear ? ({ year: 'numeric' } as const) : {};
   switch (p.kind) {
     case 'day': {

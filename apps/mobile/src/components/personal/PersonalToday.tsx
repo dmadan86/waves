@@ -118,7 +118,10 @@ export function PersonalToday({ today, currency }: { today: string; currency: st
   const categoryLabel = (id: string | null): string =>
     id === null
       ? t.categories.other
-      : (personalTxnCategoryLabel(id, (k) => t.categories[k as keyof typeof t.categories] ?? null) ??
+      : (personalTxnCategoryLabel(
+          id,
+          (k) => t.categories[k as keyof typeof t.categories] ?? null,
+        ) ??
         sourceLabel(id) ??
         t.categories.other);
   const spentTitle = current
@@ -133,9 +136,12 @@ export function PersonalToday({ today, currency }: { today: string; currency: st
           vs,
         });
   const longDay = (iso: string): string =>
-    dateTimeFormat(locale, { weekday: 'long', day: 'numeric', month: 'long', timeZone: 'UTC' }).format(
-      new Date(`${iso}T00:00:00Z`),
-    );
+    dateTimeFormat(locale, {
+      weekday: 'long',
+      day: 'numeric',
+      month: 'long',
+      timeZone: 'UTC',
+    }).format(new Date(`${iso}T00:00:00Z`));
   const weekBars = Array.from({ length: 7 }, (_, i) => {
     const date = addDays(period.from, i);
     const spent = figures.byDay[date] ?? 0n;
@@ -160,7 +166,11 @@ export function PersonalToday({ today, currency }: { today: string; currency: st
     <View style={{ paddingHorizontal: theme.spacing.lg, gap: theme.spacing.md }}>
       <PeriodSwitch period={period} today={today} weekStart={WEEK_START} onChange={setPeriod} />
       <StandardCard style={{ gap: theme.spacing.sm }}>
-        <Text variant="micro" tone="muted" style={{ fontWeight: '700', textTransform: 'uppercase' }}>
+        <Text
+          variant="micro"
+          tone="muted"
+          style={{ fontWeight: '700', textTransform: 'uppercase' }}
+        >
           {spentTitle}
         </Text>
         <Text
@@ -219,10 +229,7 @@ export function PersonalToday({ today, currency }: { today: string; currency: st
         ) : null}
         {figures.budget ? (
           <View style={{ gap: theme.spacing.xs }}>
-            <CalmBar
-              ratio={figures.budget.percent / 100}
-              over={figures.budget.over}
-            />
+            <CalmBar ratio={figures.budget.percent / 100} over={figures.budget.over} />
             <Text variant="caption" tone="muted">
               {fill(figures.budget.over ? p.budgetOver : p.budgetLeft, {
                 pct: figures.budget.percent,
@@ -298,7 +305,11 @@ export function PersonalToday({ today, currency }: { today: string; currency: st
                   key={row.category ?? 'none'}
                   divider={i > 0}
                   leading={
-                    <CategoryBadge category={row.category ?? 'other'} meta={null} size={LIST_TILE} />
+                    <CategoryBadge
+                      category={row.category ?? 'other'}
+                      meta={null}
+                      size={LIST_TILE}
+                    />
                   }
                   title={categoryLabel(row.category)}
                   subtitle={new Intl.NumberFormat(locale, {
@@ -481,7 +492,15 @@ export function PersonalToday({ today, currency }: { today: string; currency: st
   );
 }
 
-function Figure({ label, value, negative = false }: { label: string; value: string; negative?: boolean }) {
+function Figure({
+  label,
+  value,
+  negative = false,
+}: {
+  label: string;
+  value: string;
+  negative?: boolean;
+}) {
   const theme = useTheme();
   return (
     <View
@@ -496,7 +515,11 @@ function Figure({ label, value, negative = false }: { label: string; value: stri
       <Text variant="micro" tone="muted">
         {label}
       </Text>
-      <Text tabular numberOfLines={1} style={{ fontWeight: '700', color: negative ? theme.color.negativeText : theme.color.text }}>
+      <Text
+        tabular
+        numberOfLines={1}
+        style={{ fontWeight: '700', color: negative ? theme.color.negativeText : theme.color.text }}
+      >
         {value}
       </Text>
     </View>

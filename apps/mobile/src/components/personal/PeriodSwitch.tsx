@@ -61,7 +61,12 @@ export function PeriodSwitch({
     onChange(periodOf(kind, anchor, weekStart));
   };
 
-  const step = (disabled: boolean, label: string, icon: 'chevron-back' | 'chevron-forward', to: Period) => (
+  const step = (
+    disabled: boolean,
+    label: string,
+    icon: 'chevron-back' | 'chevron-forward',
+    to: Period,
+  ) => (
     <Pressable
       accessibilityRole="button"
       accessibilityLabel={label}
@@ -97,7 +102,9 @@ export function PeriodSwitch({
         <Pressable
           accessibilityRole="button"
           accessibilityLabel={periodLabel(period, locale, today, p.today)}
-          accessibilityHint={{ day: p.pickDay, week: p.pickWeek, month: p.pickMonth, year: p.pickYear }[period.kind]}
+          accessibilityHint={
+            { day: p.pickDay, week: p.pickWeek, month: p.pickMonth, year: p.pickYear }[period.kind]
+          }
           onPress={() => setOpen(true)}
           hitSlop={{ top: 8, bottom: 8 }}
           style={{ flexDirection: 'row', alignItems: 'center', gap: 4, flexShrink: 1 }}
@@ -143,8 +150,12 @@ function PeriodPicker({
   const theme = useTheme();
   const { t, locale } = useStrings();
   const p = t.period;
-  const title = { day: p.pickDay, week: p.pickWeek, month: p.pickMonth, year: p.pickYear }[period.kind];
-  const reset = { day: p.today, week: p.thisWeek, month: p.thisMonth, year: p.thisYear }[period.kind];
+  const title = { day: p.pickDay, week: p.pickWeek, month: p.pickMonth, year: p.pickYear }[
+    period.kind
+  ];
+  const reset = { day: p.today, week: p.thisWeek, month: p.thisMonth, year: p.thisYear }[
+    period.kind
+  ];
   const current = periodOf(period.kind, today, weekStart);
   return (
     <Sheet visible={open} onClose={onClose} closeLabel={t.common.close} title={title}>
@@ -263,7 +274,9 @@ function MonthGrid({
     </Pressable>
   );
   const yearName = (y: number): string =>
-    dateTimeFormat(locale, { year: 'numeric', timeZone: 'UTC' }).format(new Date(Date.UTC(y, 0, 1)));
+    dateTimeFormat(locale, { year: 'numeric', timeZone: 'UTC' }).format(
+      new Date(Date.UTC(y, 0, 1)),
+    );
   return (
     <View style={{ gap: theme.spacing.sm }}>
       <Row style={{ alignItems: 'center', justifyContent: 'space-between' }}>

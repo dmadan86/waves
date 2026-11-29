@@ -52,7 +52,8 @@ export function spendByDate(
   to: string,
 ): Record<string, bigint> {
   const out: Record<string, bigint> = {};
-  for (const e of spendEntries(txns, currency, from, to)) out[e.date] = (out[e.date] ?? 0n) + e.amount;
+  for (const e of spendEntries(txns, currency, from, to))
+    out[e.date] = (out[e.date] ?? 0n) + e.amount;
   return out;
 }
 

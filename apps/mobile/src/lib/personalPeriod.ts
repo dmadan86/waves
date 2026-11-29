@@ -69,7 +69,11 @@ export function periodFigures(input: {
       share: spent > 0n ? Number((row.spent * 10_000n) / spent) / 10_000 : 0,
     }))
     .sort((a, b) =>
-      b.spent === a.spent ? String(a.category).localeCompare(String(b.category)) : b.spent > a.spent ? 1 : -1,
+      b.spent === a.spent
+        ? String(a.category).localeCompare(String(b.category))
+        : b.spent > a.spent
+          ? 1
+          : -1,
     );
 
   let income: bigint | null = null;
@@ -95,6 +99,9 @@ export function periodFigures(input: {
     categories,
     income,
     saved,
-    budget: period.kind === 'month' ? budgetsOverview(budgets, txns, period.from.slice(0, 7), currency) : null,
+    budget:
+      period.kind === 'month'
+        ? budgetsOverview(budgets, txns, period.from.slice(0, 7), currency)
+        : null,
   };
 }

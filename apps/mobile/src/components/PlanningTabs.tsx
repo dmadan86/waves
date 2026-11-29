@@ -29,7 +29,9 @@ export function PlanningHeader({
   return (
     <PersonalTabHeader
       title={title}
-      actions={onAdd ? <CalmIconButton icon="add" label={addLabel ?? ''} onPress={onAdd} /> : undefined}
+      actions={
+        onAdd ? <CalmIconButton icon="add" label={addLabel ?? ''} onPress={onAdd} /> : undefined
+      }
     />
   );
 }
