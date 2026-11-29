@@ -72,6 +72,8 @@ import { settleHref } from '@/lib/groupTab';
 /** Group chips shown under the name before the rest collapse into "+N". */
 const MAX_CHIPS = 3;
 
+type PickTo = 'group' | 'history' | 'link' | 'add';
+
 function PersonDetailScreen() {
   const theme = useTheme();
   const clearance = useTabBarClearance();
@@ -81,7 +83,7 @@ function PersonDetailScreen() {
   const { key, name } = useLocalSearchParams<{ key: string; name?: string }>();
   const [photoOpen, setPhotoOpen] = useState(false);
   const [menuOpen, setMenuOpen] = useState(false);
-  const [pick, setPick] = useState<'group' | 'history' | 'link' | null>(null);
+  const [pick, setPick] = useState<PickTo | null>(null);
 
   const person = usePairPerson(key ?? '', name);
   const { profile, groups, totals, title, realName, masked, blocked, ready, photo } = person;
@@ -105,6 +107,11 @@ function PersonDetailScreen() {
   const owingGroups = useMemo(() => groups.filter((group) => group.lines.length > 0), [groups]);
   // "Link to a Waves user": the groups where this placeholder can be linked.
   const linkable = useMemo(() => linkableGroups(groups), [groups]);
+  // Where a new expense with them can be written: a group they are still in, and not a company ledger.
+  const addable = useMemo(
+    () => groups.filter((group) => !group.otherHasLeft && group.type !== 'company'),
+    [groups],
+  );
   const loading = person.loading;
   const empty = !loading && !profile && groups.length === 0;
   const groupCount = groups.length > 0 ? groups.length : (profile?.shared_groups ?? 0);
@@ -117,16 +124,18 @@ function PersonDetailScreen() {
     );
   // History, "all groups" and linking live inside a group, so with one group
   // they go straight there and with several the person picks which.
-  const goGroup = (group: PairGroupRow, to: 'group' | 'history' | 'link'): void =>
+  const goGroup = (group: PairGroupRow, to: PickTo): void =>
     router.push(
-      to === 'group'
-        ? `/group/${group.groupId}`
-        : to === 'history'
-          ? settleHref(group.groupId)
-          : linkMemberRoute(group),
+      to === 'add'
+        ? `/group/${group.groupId}/add-expense?with=${encodeURIComponent(group.otherMemberId)}`
+        : to === 'group'
+          ? `/group/${group.groupId}`
+          : to === 'history'
+            ? settleHref(group.groupId)
+            : linkMemberRoute(group),
     );
-  const via = (to: 'group' | 'history' | 'link'): void => {
-    const list = to === 'link' ? linkable : groups;
+  const via = (to: PickTo): void => {
+    const list = to === 'link' ? linkable : to === 'add' ? addable : groups;
     const [only] = list;
     if (list.length === 1 && only) goGroup(only, to);
     else setPick(to);
@@ -280,6 +289,17 @@ function PersonDetailScreen() {
                 <ContactCard profile={profile} />
               ) : null}
 
+              {addable.length > 0 && !blocked && ready ? (
+                <ListCard>
+                  <NavRow
+                    icon="add-circle-outline"
+                    title={t.person.addExpense}
+                    body={fill(t.person.addExpenseBody, { name: realName })}
+                    onPress={() => via('add')}
+                  />
+                </ListCard>
+              ) : null}
+
               {totals.length > 0 ? (
                 <OwesCard
                   name={realName}
@@ -366,7 +386,7 @@ function PersonDetailScreen() {
       <PickGroupSheet
         visible={pick !== null}
         onClose={() => setPick(null)}
-        groups={pick === 'link' ? linkable : groups}
+        groups={pick === 'link' ? linkable : pick === 'add' ? addable : groups}
         name={realName}
         body={
           pick === 'link'
