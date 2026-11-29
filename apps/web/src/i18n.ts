@@ -122,6 +122,9 @@ export type ScopeWords = {
 
 import { companyEn, type CompanyStrings } from './i18n-company';
 import { meEn, type MeStrings } from './i18n-me';
+import { companyTa, meTa } from './i18n-company-ta';
+import { companyHi, meHi } from './i18n-company-hi';
+import { companyAr, meAr } from './i18n-company-ar';
 
 export interface WebStrings {
   company: CompanyStrings;
@@ -2595,8 +2598,8 @@ const en: WebStrings = {
 };
 
 const ta: WebStrings = {
-  company: companyEn,
-  me: meEn,
+  company: companyTa,
+  me: meTa,
   home: {
     title: 'Waves',
     description:
@@ -3734,8 +3737,8 @@ const ta: WebStrings = {
 };
 
 const hi: WebStrings = {
-  company: companyEn,
-  me: meEn,
+  company: companyHi,
+  me: meHi,
   home: {
     title: 'Waves',
     description:
@@ -4840,8 +4843,8 @@ const hi: WebStrings = {
 };
 
 const ar: WebStrings = {
-  company: companyEn,
-  me: meEn,
+  company: companyAr,
+  me: meAr,
   home: {
     title: 'Waves',
     description:

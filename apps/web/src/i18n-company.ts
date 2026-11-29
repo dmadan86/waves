@@ -1,7 +1,7 @@
 /**
  * Company strings, one namespace in WebStrings (`t.company`). Each later slice owns
  * one sub-object (team, clients, vendors, docs, settings) so edits never collide.
- * Non-English tables carry the English text until translated.
+ * ta, hi and ar live in i18n-company-{ta,hi,ar}.ts.
  */
 
 import { docsEn, settingsEn } from '@/lib/company/docsStrings';
@@ -540,4 +540,6 @@ export const companyEn = {
   },
 };
 
-export type CompanyStrings = typeof companyEn;
+type Widen<T> = T extends string ? string : { [K in keyof T]: Widen<T[K]> };
+
+export type CompanyStrings = Widen<typeof companyEn>;
