@@ -267,7 +267,7 @@ function RentalsBody() {
           </View>
         )}
 
-        {paid.length > 0 ? <DoneLine text={fill(c.paidInFull, { names })} /> : null}
+        {paid.length > 0 ? <DoneLine positive text={fill(c.paidInFull, { names })} /> : null}
 
         {lease ? (
           <NudgeRow
