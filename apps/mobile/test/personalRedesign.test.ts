@@ -125,17 +125,16 @@ describe('Personal redesign 3: names, one empty state, insets', () => {
 
 describe('All actions screen', () => {
   const actions = read('app/actions.tsx');
-  it('has the standard header, no greeting, theme colours only', () => {
+  it('has the standard header, no greeting, no raw hex', () => {
     expect(actions).toContain('<PlainHeader title={a.open} />');
     expect(actions).not.toContain('a.title');
     expect(actions).not.toMatch(/#[0-9A-Fa-f]{3,6}\b/);
-    expect(actions).not.toContain('ACTION_COLORS');
   });
-  it('Quick is a compact grid; every other section is a ListCard of ListItem rows with a description', () => {
-    expect(actions).toContain("s.space === 'quick'");
-    expect(actions).toContain('<ListCard>');
-    expect(actions).toContain('subtitle={descOf(tile.key)}');
-    expect(actions).toContain('chevron');
+  // Owner preferred the coloured tiles over list rows (2026-11-29): every section is the tile grid.
+  it('every section is the coloured tile grid', () => {
+    expect(actions).toContain('ACTION_COLORS[tile.color]');
+    expect(actions).toContain('styles.grid');
+    expect(actions).not.toContain('<ListCard>');
   });
   it('every tile outside Quick has a description in all four languages', () => {
     const i18n = read('i18n/index.ts');
