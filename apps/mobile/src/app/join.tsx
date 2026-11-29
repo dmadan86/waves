@@ -42,6 +42,7 @@ import { acceptInvite, previewInvite, type InvitePreview } from '@/data/api';
 import { keys } from '@/data/hooks';
 import { useAuth } from '@/lib/auth';
 import { joinActions, routeForJoinAction, type JoinAction } from '@/lib/joinActions';
+import { joinFailureKind, type JoinFailure } from '@/lib/joinFailure';
 import { pendingInvite } from '@/lib/pendingInvite';
 import { expectGroup } from '@/lib/groupArrival';
 import { useRememberSpace } from '@/lib/useSpaces';
@@ -89,6 +90,7 @@ export default function JoinScreen() {
   const [busy, setBusy] = useState(Boolean(token));
   const [joining, setJoining] = useState(false);
   const [error, setError] = useState<string | null>(null);
+  const [failure, setFailure] = useState<JoinFailure | null>(null);
   /** The group whose admin has been asked, once a claim has been sent. */
   const [pending, setPending] = useState<string | null>(null);
 
@@ -119,7 +121,10 @@ export default function JoinScreen() {
         const result = await previewInvite(token);
         if (active) setPreview(result);
       } catch (caught) {
-        if (active) setError(friendlyError(caught, t.misc.couldNotJoin, 'join.preview'));
+        if (active) {
+          setFailure(joinFailureKind(caught));
+          setError(friendlyError(caught, t.misc.couldNotJoin, 'join.preview'));
+        }
       } finally {
         if (active) setBusy(false);
       }
@@ -246,8 +251,16 @@ export default function JoinScreen() {
       <Screen>
         <BackRow onPress={goBack} label={t.common.back} />
         <EmptyState
-          title={t.misc.linkExpired}
-          body={shown ?? t.misc.linkExpiredBody}
+          title={
+            failure === 'invalid' || !token ? t.misc.linkNoLongerWorks : t.misc.linkNetworkTitle
+          }
+          body={
+            failure === 'network'
+              ? t.misc.linkNetworkBody
+              : failure === 'invalid'
+                ? t.misc.linkNoLongerWorksBody
+                : (shown ?? t.misc.linkNoLongerWorksBody)
+          }
           action={
             from === 'scan' ? (
               <View style={{ alignItems: 'center', gap: theme.spacing.sm }}>
