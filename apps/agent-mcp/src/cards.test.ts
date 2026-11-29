@@ -18,7 +18,7 @@ function fake(tables: Record<string, unknown>) {
   const writes: string[] = [];
   const client = {
     from(table: string) {
-      const data = tables[table] ?? [];
+      const data = table in tables ? tables[table] : [];
       const result = { data, error: null };
       const q: Record<string, unknown> = {
         then: (res: (v: unknown) => unknown) => Promise.resolve(result).then(res),
@@ -208,6 +208,26 @@ describe('over MCP', () => {
     });
     expect(res.isError).toBe(true);
     expect((res.content as { text: string }[])[0]!.text).toContain('company');
+    expect(writes).toEqual([]);
+  });
+
+  it('refuses a group this assistant cannot see (an unlinked company)', async () => {
+    const { client: db, writes } = fake({ ...tables, groups: null });
+    const client = await connect(db);
+    const res = await client.callTool({
+      name: 'confirm_expense',
+      arguments: {
+        groupId: GROUP,
+        description: 'Chai',
+        amount: '20000',
+        paidBy: M_ME,
+        participants: [M_ME],
+      },
+    });
+    expect(res.isError).toBe(true);
+    expect((res.content as { text: string }[])[0]!.text).toContain(
+      'not available to this assistant',
+    );
     expect(writes).toEqual([]);
   });
 
