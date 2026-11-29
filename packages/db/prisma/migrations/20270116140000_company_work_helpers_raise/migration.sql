@@ -24,3 +24,6 @@ BEGIN
  END LOOP;
  UPDATE public.company_work_tasks SET helper_ids=p_helper_ids,updated_at=now() WHERE id=r.id;
 END $function$;
+
+REVOKE ALL ON FUNCTION public.waves_company_work_helpers_set(uuid,uuid,uuid[]) FROM PUBLIC, anon, authenticated;
+GRANT EXECUTE ON FUNCTION public.waves_company_work_helpers_set(uuid,uuid,uuid[]) TO authenticated, service_role;
