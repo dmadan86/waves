@@ -21,7 +21,7 @@ import { BudgetSummary } from '@/components/home/MonthParts';
 import { useRowAnchors } from '@/lib/useOverflowAnchor';
 import { OverflowMenu, type OverflowMenuItem } from '@/components/OverflowMenu';
 import { PersonAvatar } from '@/components/PersonAvatar';
-import { EmptyCard } from '@/components/standard';
+import { EmptyCard, StandardCard } from '@/components/standard';
 import { CardTitle } from '@/components/personal/PersonalHomeParts';
 import { useUpdateGroupRecurring } from '@/data/groupRecurring';
 import type { IncomePlan } from '@/data/groupIncome';
