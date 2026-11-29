@@ -261,7 +261,8 @@ serveWithCors(async (request) => {
 
     // The ledger has it; note who really asked for it. A no-op for the app.
     await recordAgentWrite(caller, {
-      action: body.expenseId ? 'expense.edit' : 'expense.add',
+      // Agents send their own expenseId on a new expense too (idempotency), so only the version says it was an edit.
+      action: result.versionNo > 1 ? 'expense.edit' : 'expense.add',
       groupId: body.groupId,
       objectId: result.expenseId,
       amountMinor: amount,
