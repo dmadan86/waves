@@ -37,6 +37,7 @@ import {
 } from '@/lib/company/workday';
 import { NO_QUEUE, useSync } from '@/lib/sync';
 import { StorageCapError } from '@/lib/upload';
+import { friendlyError } from '@/lib/errors';
 
 type Payload = CompanyWorkSetPayload;
 type Status = Payload['status'];
@@ -100,7 +101,11 @@ function Photos({
             <button
               type="button"
               className="btn soft"
-              onClick={() => removeTaskPhoto(p.id).catch((e: Error) => setErr(e.message))}
+              onClick={() =>
+                removeTaskPhoto(p.id).catch((e: Error) =>
+                  setErr(friendlyError(e, 'web.company.workPhoto', { fallback: s.saveError })),
+                )
+              }
             >
               {s.removePhoto}
             </button>

@@ -24,6 +24,7 @@ import { useAttendance } from '@/lib/company/workday';
 import { fillText, wagesStrings as s } from '@/lib/company/wagesStrings';
 import { useWagesSites } from '@/lib/company/wagesSites';
 import { money } from '@/lib/money';
+import { friendlyError } from '@/lib/errors';
 
 type Span = 'week' | 'last' | 'month';
 type Mode = 'days_rate' | 'fixed_weekly';
@@ -196,7 +197,7 @@ export default function CompanyWagesPage() {
       runId.current = crypto.randomUUID();
       setDone(true);
     } catch (e) {
-      setError(e instanceof Error && e.message ? e.message : s.couldNotSave);
+      setError(friendlyError(e, 'web.company.wages', { fallback: s.couldNotSave }));
     } finally {
       setBusy(false);
     }
@@ -213,7 +214,7 @@ export default function CompanyWagesPage() {
       setRateFor(null);
       setRateText('');
     } catch (e) {
-      setError(e instanceof Error && e.message ? e.message : s.couldNotSave);
+      setError(friendlyError(e, 'web.company.wages', { fallback: s.couldNotSave }));
     } finally {
       setBusy(false);
     }

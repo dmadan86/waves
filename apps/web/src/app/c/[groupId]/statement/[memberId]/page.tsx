@@ -28,6 +28,7 @@ import {
 import { memberName, todayIso, useCompanyView } from '@/lib/company/view';
 import { fillText, wagesStrings as s } from '@/lib/company/wagesStrings';
 import { money } from '@/lib/money';
+import { friendlyError } from '@/lib/errors';
 
 const GIVEN = new Set(['advance', 'wages', 'wage_payment', 'allocation']);
 
@@ -114,7 +115,7 @@ export default function CompanyStatementPage() {
       setPicked(new Set());
       setThrough('');
     } catch (e) {
-      setError(e instanceof Error && e.message ? e.message : s.couldNotSave);
+      setError(friendlyError(e, 'web.company.statement', { fallback: s.couldNotSave }));
     } finally {
       setBusy(false);
     }

@@ -34,6 +34,7 @@ import {
 import { WavesApiError } from '@waves/api-client';
 
 import { useAuth } from '@/lib/auth';
+import { friendlyError } from '@/lib/errors';
 import { supabase } from '@/lib/waves';
 
 /** The phone overlays queued writes on the mirror; the web has none, so ports pass this. */
@@ -187,7 +188,7 @@ export async function send(
     // Other people's rows in the same answer are still true: keep them.
     onFolded?.(fold(mirror, response));
     throw new WavesApiError(
-      outcome.message ?? 'The server refused this change',
+      outcome.message ?? 'Could not save this change',
       outcome.code ?? 'VALIDATION_FAILED',
     );
   }
@@ -253,7 +254,11 @@ function AccountSync({ profileId, children }: { profileId: string | null; childr
           setHydrated(true);
           setError(null);
         } catch (caught) {
-          setError(caught instanceof Error ? caught.message : 'Sync failed');
+          setError(
+            friendlyError(caught, 'web.sync.refresh', {
+              fallback: 'Could not refresh. Check your connection.',
+            }),
+          );
           throw caught;
         }
       }),

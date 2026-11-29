@@ -119,7 +119,7 @@ function Ledger({ profileId }: { profileId: string }) {
         </Link>
       </div>
 
-      {syncError ? <p className="error">{syncError}</p> : null}
+      {syncError ? <p className="error">{t.errors.couldNotLoad}</p> : null}
       {failed ? (
         <p className="error" role="alert">
           {failed}

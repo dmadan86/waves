@@ -11,6 +11,7 @@ import { attendanceStrings as S } from '@/lib/company/attendanceStrings';
 import { useAttendanceSites } from '@/lib/company/attendanceSites';
 import { useAttendance, useWorkdayAccess, useWorkdayActions } from '@/lib/company/workday';
 import { memberName, todayIso, useCompanyView, type CompanyMember } from '@/lib/company/view';
+import { friendlyError } from '@/lib/errors';
 
 type Period = 'daily' | 'weekly' | 'monthly';
 type StatusFilter = AttendanceStatus | 'unmarked';
@@ -131,7 +132,7 @@ export function TeamAttendance({ groupId }: { groupId: string }) {
       savedTimer.current = setTimeout(() => setSaved(false), 2000);
       return true;
     } catch (e) {
-      setError(e instanceof Error && e.message ? e.message : S.saveError);
+      setError(friendlyError(e, 'web.company.attendance', { fallback: S.saveError }));
       return false;
     } finally {
       setInFlight((n) => n - 1);
@@ -174,7 +175,7 @@ export function TeamAttendance({ groupId }: { groupId: string }) {
       await calActions.setHoliday({ id: crypto.randomUUID(), startDay: date, endDay: date, name });
       setHolidayName(null);
     } catch (e) {
-      setError(e instanceof Error && e.message ? e.message : S.saveError);
+      setError(friendlyError(e, 'web.company.attendance', { fallback: S.saveError }));
     }
   };
   const removeHoliday = async () => {
@@ -183,7 +184,7 @@ export function TeamAttendance({ groupId }: { groupId: string }) {
     try {
       await calActions.removeHoliday({ id: holidayOn.id });
     } catch (e) {
-      setError(e instanceof Error && e.message ? e.message : S.saveError);
+      setError(friendlyError(e, 'web.company.attendance', { fallback: S.saveError }));
     }
   };
 

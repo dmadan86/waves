@@ -14,6 +14,7 @@ import {
   type MirrorLeaveType,
 } from '@/lib/company/leave';
 import { useCompanyView } from '@/lib/company/view';
+import { friendlyError } from '@/lib/errors';
 
 function Check({
   label,
@@ -102,7 +103,9 @@ function TypeForm({
     setFail(null);
     fn()
       .then(onClose)
-      .catch((e: unknown) => setFail(e instanceof Error ? e.message : String(e)))
+      .catch((e: unknown) =>
+        setFail(friendlyError(e, 'web.company.leave', { fallback: s.couldNotSave })),
+      )
       .finally(() => setBusy(false));
   };
   return (

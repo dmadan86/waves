@@ -28,6 +28,7 @@ import {
 import { filterItems, useCalendarItems, type CalendarKind } from '@/lib/company/calendarItems';
 import { calendarStrings as s } from '@/lib/company/calendarStrings';
 import { todayIso, useCompanyView } from '@/lib/company/view';
+import { friendlyError } from '@/lib/errors';
 
 type Filter = 'all' | CalendarKind;
 type Panel =
@@ -84,7 +85,9 @@ function CalendarBody({ groupId }: { groupId: string }) {
   const setSwitch = (next: { paidHolidays: boolean; paidLeave: boolean }) =>
     act
       .setSettings(next)
-      .catch((e: unknown) => setError(e instanceof Error ? e.message : String(e)));
+      .catch((e: unknown) =>
+        setError(friendlyError(e, 'web.company.calendar', { fallback: s.couldNotSave })),
+      );
   const day = selectedDay ?? undefined;
   return (
     <>
