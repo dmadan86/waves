@@ -31,12 +31,12 @@ describe('withAssistantShortcuts', () => {
   });
 
   it('adds the manifest meta-data once', () => {
-    const manifest = {
+    const manifest: { manifest: { application: { activity: Record<string, unknown>[] }[] } } = {
       manifest: { application: [{ activity: [{ $: { 'android:name': '.MainActivity' }, 'intent-filter': [{ action: [{ $: { 'android:name': 'android.intent.action.MAIN' } }], category: [{ $: { 'android:name': 'android.intent.category.LAUNCHER' } }] }] }] }] },
     };
     addMetaData(manifest);
     addMetaData(manifest);
-    expect(manifest.manifest.application[0].activity[0]['meta-data']).toHaveLength(1);
+    expect(manifest.manifest.application[0]!.activity[0]!['meta-data']).toHaveLength(1);
   });
 
   it('writes the xml and strings', () => {
