@@ -26,7 +26,7 @@ export const features = [
 
 export const pricing = `Free: unlimited people, expenses, currencies and splits, and unlimited settling up, supported by ads (never on the settle-up screen); ${voiceCommands.free} AI voice commands a month, then credits. Pro: ₹${plans.pro.monthly}/month or ₹${plans.pro.yearly}/year in India (other countries see their app-store price), no ads, ${voiceCommands.pro} AI voice commands and 300 receipt scans a month, up to 3 devices. New accounts get ${proTrialDays} days of Pro free, no card.`;
 
-export const platforms = `Android: available on Google Play (${site.androidUrl}). Web app: ${site.appUrl}. iPhone: available on the App Store (${site.iosUrl}). Wear OS: coming soon.`;
+export const platforms = `Android: available on Google Play (${site.androidUrl}). Web app: ${site.appUrl}. ${site.iosUrl ? `iPhone: available on the App Store (${site.iosUrl}).` : 'iPhone: coming soon.'} Apple Watch and iPhone and Android widgets: available. Wear OS: coming soon.`;
 
 export const privacy = `Never sells data and never shares expenses, groups or balances with advertisers; ads are non-personalised. "Only me" entries stay private to the author. You can export everything and delete your account in the app. Honest limits: no independent security audit yet, and the shared ledger is not end-to-end encrypted. Details: ${absoluteUrl('/en/privacy')}.`;
 
@@ -70,7 +70,7 @@ export const faq: [string, string][] = [
   ],
   [
     'Is Waves available on iPhone?',
-    'Yes. Get it on the App Store; Android and the web app work too.',
+    'Yes, the iPhone app is on the App Store, alongside Android and the web app.',
   ],
   [
     'Is Waves free?',

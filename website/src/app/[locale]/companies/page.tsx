@@ -1,6 +1,7 @@
 import type { Metadata } from 'next';
 import { notFound } from 'next/navigation';
 
+import { PageJsonLd } from '@/components/page-jsonld';
 import {
   ApprovalDemo,
   AllowanceMock,
@@ -150,6 +151,12 @@ export default async function CompaniesPage({ params }: { params: Promise<{ loca
 
   return (
     <>
+      <PageJsonLd
+        locale={locale}
+        path="/companies"
+        name={t.companiesPage.metaTitle}
+        description={t.companiesPage.metaDescription}
+      />
       <SiteHeader locale={locale} nav={t.nav} appUrl={site.appUrl} anchorBase={`/${locale}`} />
 
       <main id="main" tabIndex={-1}>

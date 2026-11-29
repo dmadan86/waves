@@ -88,10 +88,10 @@ function Voice({ v }: { v: Scenes['voice'] }) {
 
 function Scan({ s }: { s: Scenes['scan'] }) {
   const rows = [
-    ['58%', '420'],
-    ['44%', '380'],
-    ['66%', '540'],
-    ['50%', '325'],
+    ['58%', '21'],
+    ['44%', '19'],
+    ['66%', '27'],
+    ['50%', '17'],
   ];
   return (
     <div className="hs-phone">
@@ -102,7 +102,7 @@ function Scan({ s }: { s: Scenes['scan'] }) {
           <i className="hs-corner bl" />
           <i className="hs-corner br" />
           <div className="hs-paper">
-            <b className="hs-bar" style={{ width: '40%', background: '#1b1530' }} />
+            <b className="hs-bar" style={{ width: '40%', background: '#08182E' }} />
             {rows.map(([w, p]) => (
               <div key={p} className="hs-prow">
                 <b className="hs-bar" style={{ width: w }} />
@@ -110,8 +110,8 @@ function Scan({ s }: { s: Scenes['scan'] }) {
               </div>
             ))}
             <div className="hs-prow hs-ptot">
-              <b className="hs-bar" style={{ width: '22%', background: '#1b1530' }} />
-              <span>1,665</span>
+              <b className="hs-bar" style={{ width: '22%', background: '#08182E' }} />
+              <span>84</span>
             </div>
           </div>
           <span className="hs-scanline" />
@@ -157,7 +157,7 @@ function Settle({ s }: { s: Scenes['settle'] }) {
       <div className="hs-sheet" aria-hidden="true">
         <p className="text-[3.6cqw] font-medium">{s.sheet}</p>
         <div className="hs-upis">
-          {['#7A5AF8', '#10B981', '#F5B544', '#FF7A59'].map((c) => (
+          {['#0A66C2', '#10B981', '#F5B544', '#4DA3F5'].map((c) => (
             <i key={c} style={{ '--c': c } as React.CSSProperties} />
           ))}
         </div>
@@ -212,7 +212,7 @@ function Watch({ w }: { w: Scenes['watch'] }) {
 }
 
 const tiles = ['food', 'travel', 'bills', 'shop'] as const;
-const tint = { food: '#FF7A59', travel: '#7A5AF8', bills: '#F5B544', shop: '#10B981' };
+const tint = { food: '#4DA3F5', travel: '#0A66C2', bills: '#F5B544', shop: '#10B981' };
 
 function Widget({ g }: { g: Scenes['widget'] }) {
   return (
@@ -254,12 +254,12 @@ function Widget({ g }: { g: Scenes['widget'] }) {
       </div>
       <div className="hs-apps" aria-hidden="true">
         {[
-          '#7A5AF8',
+          '#0A66C2',
           '#F5B544',
           '#10B981',
-          '#FF7A59',
-          '#C4B5FD',
-          '#7A5AF8',
+          '#4DA3F5',
+          '#8CBFF2',
+          '#0A66C2',
           '#F4C3B1',
           '#A4CBEA',
         ].map((c, i) => (

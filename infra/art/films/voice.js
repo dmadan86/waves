@@ -3,9 +3,9 @@
 // wait for the network. Strings follow voiceScreen in apps/mobile/src/i18n (en)
 // and the on-device engine in apps/mobile/src/lib/voiceEnginePure.ts.
 const T = { mic: 0.5, talk: 0.8, think: 2.9, ready: 3.4, add: 5.0, saved: 5.35, chip: 6.2 };
-const SAID = 'Dinner eighteen hundred, split with four';
+const SAID = 'Dinner eighty, split with four';
 const POS = '#16935B',
-  LAV = '#EFEDFA';
+  LAV = '#E8F1FC';
 const ic = (d, c, s = 18, w = 2) =>
   `<svg width="${s}" height="${s}" viewBox="0 0 24 24" fill="none" stroke="${c}" stroke-width="${w}" stroke-linecap="round" stroke-linejoin="round"><path d="${d}"/></svg>`;
 const MIC = 'M12 3a3 3 0 0 0-3 3v6a3 3 0 0 0 6 0V6a3 3 0 0 0-3-3zM5 11a7 7 0 0 0 14 0M12 18v3',
@@ -40,7 +40,7 @@ function mic(t) {
     return `<i style="width:4px;height:${h}px;border-radius:2px;background:${on ? ACC : '#D9D6E8'}"></i>`;
   }).join('');
   return `<div style="display:flex;flex-direction:column;align-items:center;gap:14px">
-    <div style="width:96px;height:96px;border-radius:48px;background:${on ? ACC : LAV};display:flex;align-items:center;justify-content:center;transform:scale(${pulse});box-shadow:${on ? '0 0 0 12px rgba(122,90,248,.15)' : 'none'}">${ic(MIC, on ? '#fff' : ACC, 40, 2)}</div>
+    <div style="width:96px;height:96px;border-radius:48px;background:${on ? ACC : LAV};display:flex;align-items:center;justify-content:center;transform:scale(${pulse});box-shadow:${on ? '0 0 0 12px rgba(10,102,194,.15)' : 'none'}">${ic(MIC, on ? '#fff' : ACC, 40, 2)}</div>
     <div style="display:flex;gap:4px;align-items:center;height:30px">${bars}</div></div>`;
 }
 
@@ -53,10 +53,10 @@ function card(t) {
   return `<div class="card" style="margin-top:14px;padding:14px;opacity:${k};transform:translateY(${(1 - k) * 20}px)">
     <div style="display:flex;align-items:center;gap:11px;padding-bottom:10px">
       <span style="width:40px;height:40px;border-radius:12px;background:${LAV};display:flex;align-items:center;justify-content:center;font-size:19px">🍲</span>
-      <span style="flex:1"><div style="font-size:16px;font-weight:800">Dinner</div><div class="muted" style="font-size:11.5px">Manali trip</div></span>
-      <span class="num" style="font-size:20px;font-weight:800">${count(t, T.ready, 0.6, 1800)}</span>
+      <span style="flex:1"><div style="font-size:16px;font-weight:800">Dinner</div><div class="muted" style="font-size:11.5px">Lisbon trip</div></span>
+      <span class="num" style="font-size:20px;font-weight:800">${count(t, T.ready, 0.6, 80)}</span>
     </div>
-    ${row('Category', 'Food & drink')}${row('Split with', '4 people · ₹450 each')}
+    ${row('Category', 'Food & drink')}${row('Split with', '4 people · $20 each')}
     <div style="margin-top:10px;height:46px;border-radius:14px;display:flex;align-items:center;justify-content:center;gap:7px;font-size:15px;font-weight:700;background:${added ? POS + '1A' : ACC};color:${added ? POS : '#fff'}">${added ? ic(CHECK, POS, 17, 2.6) + 'Added' : 'Add expense'}</div>
   </div>`;
 }
@@ -104,7 +104,7 @@ function FILM(t) {
       ],
     ) +
     big(t, [
-      [T.ready + 0.2, T.saved, () => inr(1800)],
+      [T.ready + 0.2, T.saved, () => inr(80)],
       [T.saved + 0.2, 99, () => 'Offline'],
     ]) +
     phone(scr)

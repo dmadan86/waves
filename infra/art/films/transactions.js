@@ -4,7 +4,7 @@
 const T = { add: 0.6, income: 2.7, all: 4.75, search: 5.15, type: 5.45 };
 const INC = '#16935B',
   EXP = '#C8283E',
-  LAV = '#EFEDFA';
+  LAV = '#E8F1FC';
 const G = {
   // category badge: tint, glyph
   transport: [
@@ -15,27 +15,27 @@ const G = {
   food: ['#FBE0C4', '#B4600F', 'M6 3v8M9 3v8M6 11h3v10M16 3c-2 2-2 6 0 8v10'],
   salary: ['#C7EDE4', '#0F6B54', 'M3 7h18v10H3zM12 9.5a2.5 2.5 0 1 0 0 5 2.5 2.5 0 0 0 0-5z'],
   groceries: ['#F8D7DA', '#A3243B', 'M4 5h2l2 11h10l2-8H7M10 20h.01M17 20h.01'],
-  freelance: ['#DCD9FB', '#4A2FBF', 'M4 7h16v12H4zM9 7V5h6v2'],
+  freelance: ['#C9DEF7', '#0A4F96', 'M4 7h16v12H4zM9 7V5h6v2'],
   rent: ['#FBE0C4', '#8A4B0F', 'M4 11l8-7 8 7v9H4zM10 20v-5h4v5'],
 };
 const ROWS = [
   {
     day: 'Today',
     id: 'uber1',
-    title: 'Uber',
+    title: 'Taxi ride',
     cat: 'Transport',
     g: 'transport',
-    amt: 312,
-    m: 'UPI',
+    amt: 18,
+    m: 'Card',
   },
   {
     day: 'Today',
     id: 'swiggy',
-    title: 'Swiggy',
+    title: 'Corner Cafe',
     cat: 'Food & drink',
     g: 'food',
-    amt: 420,
-    m: 'UPI',
+    amt: 24,
+    m: 'Card',
   },
   {
     day: 'Yesterday',
@@ -43,17 +43,17 @@ const ROWS = [
     title: 'Salary',
     cat: 'Salary',
     g: 'salary',
-    amt: 48000,
+    amt: 3200,
     m: 'Bank transfer',
     inc: 1,
   },
   {
     day: 'Yesterday',
     id: 'bazaar',
-    title: 'Big Bazaar',
+    title: 'Grocery Market',
     cat: 'Groceries',
     g: 'groceries',
-    amt: 1150,
+    amt: 62,
     m: 'Card',
   },
   {
@@ -62,18 +62,18 @@ const ROWS = [
     title: 'Logo design',
     cat: 'Freelance',
     g: 'freelance',
-    amt: 6500,
-    m: 'UPI',
+    amt: 400,
+    m: 'Card',
     inc: 1,
   },
   {
     day: 'Sun, 9 November',
     id: 'uber2',
-    title: 'Uber',
+    title: 'Taxi ride',
     cat: 'Transport',
     g: 'transport',
-    amt: 245,
-    m: 'UPI',
+    amt: 12,
+    m: 'Card',
   },
   {
     day: 'Sun, 9 November',
@@ -81,7 +81,7 @@ const ROWS = [
     title: 'Rent',
     cat: 'Rent',
     g: 'rent',
-    amt: 18000,
+    amt: 1200,
     m: 'Bank transfer',
   },
 ];
@@ -93,7 +93,7 @@ const ic = (d, c, s = 18, w = 2) =>
 function shown(t, r, i) {
   const enter = r.id === 'uber1' ? eo(seg(t, T.add, 0.45)) : 1; // the newest entry lands on top
   const tabOut = r.inc ? 0 : seg(t, T.income + 0.1, 0.35) * (1 - seg(t, T.all + 0.05, 0.35));
-  const query = 'uber'.slice(0, Math.floor(clamp((t - T.type) * 8, 0, 4)));
+  const query = 'taxi'.slice(0, Math.floor(clamp((t - T.type) * 8, 0, 4)));
   const searchOut =
     query && !r.title.toLowerCase().startsWith(query) ? seg(t, T.type + 0.05, 0.3) : 0;
   return enter * (1 - eio(Math.max(tabOut, searchOut)));
@@ -106,7 +106,7 @@ function tab(on, label, color, d, rot) {
 function screen(t) {
   const tabNow = t > T.income + 0.05 && t < T.all + 0.05 ? 'income' : 'all';
   const q =
-    t > T.search ? typed(t, T.type, 'uber') : '<span class="muted">Search transactions…</span>';
+    t > T.search ? typed(t, T.type, 'taxi') : '<span class="muted">Search transactions…</span>';
   const vis = ROWS.map((r, i) => shown(t, r, i));
   let list = '',
     day = null;
@@ -172,8 +172,8 @@ function FILM(t) {
       ],
     ) +
     big(t, [
-      [T.add + 0.4, T.income, () => '-' + inr(312)],
-      [T.income + 0.5, T.all, () => '+' + inr(54500)],
+      [T.add + 0.4, T.income, () => '-' + inr(18)],
+      [T.income + 0.5, T.all, () => '+' + inr(3600)],
       [T.type + 0.6, 99, () => '2 rides'],
     ]) +
     phone(scr)

@@ -17,14 +17,14 @@ function chat(t, at, { ask, tools, reply, extra = '' }, { x = 1010, y = 150, w =
     .map((name, i) => {
       const on = t >= askDone + 0.15 + i * 0.2;
       const q = back(seg(t, askDone + 0.15 + i * 0.2, 0.3));
-      return `<span style="display:inline-flex;align-items:center;gap:10px;height:52px;padding:0 20px;border-radius:26px;background:${on ? ACC : '#1c1a29'};color:${on ? '#fff' : '#6E6A8A'};font-family:ui-monospace,Menlo,monospace;font-size:24px;font-weight:700;transform:scale(${on ? Math.min(q, 1.08) : 0.9});opacity:${on ? 1 : 0}">${ic('M13 3L4 14h7l-1 7 9-11h-7z', on ? '#fff' : '#6E6A8A', 22)}${name}</span>`;
+      return `<span style="display:inline-flex;align-items:center;gap:10px;height:52px;padding:0 20px;border-radius:26px;background:${on ? ACC : '#0F2A4F'};color:${on ? '#fff' : '#5B7596'};font-family:ui-monospace,Menlo,monospace;font-size:24px;font-weight:700;transform:scale(${on ? Math.min(q, 1.08) : 0.9});opacity:${on ? 1 : 0}">${ic('M13 3L4 14h7l-1 7 9-11h-7z', on ? '#fff' : '#5B7596', 22)}${name}</span>`;
     })
     .join('');
   const replyAt = askDone + 0.25 + tools.length * 0.2;
   const r = eo(seg(t, replyAt, 0.4));
   return `<div class="abs" style="left:${x}px;top:${y}px;width:${w}px;transform:translateX(${(1 - Math.min(k, 1)) * 500}px) rotate(${(1 - Math.min(k, 1)) * 4}deg);opacity:${k > 0 ? 1 : 0}">
-    <div style="border-radius:40px;background:#15141d;box-shadow:0 40px 80px rgba(0,0,0,.55),inset 0 0 0 2px #2a2838;padding:34px">
-      <div style="display:flex;align-items:center;gap:12px;font-size:22px;font-weight:700;color:#8E8AA8"><i style="width:14px;height:14px;border-radius:7px;background:${POS}"></i>Your assistant · Waves connected</div>
+    <div style="border-radius:40px;background:#0A1F3D;box-shadow:0 40px 80px rgba(0,0,0,.55),inset 0 0 0 2px #1B3C66;padding:34px">
+      <div style="display:flex;align-items:center;gap:12px;font-size:22px;font-weight:700;color:#8CA5C8"><i style="width:14px;height:14px;border-radius:7px;background:${POS}"></i>Your assistant · Waves connected</div>
       <div style="display:flex;justify-content:flex-end;margin-top:26px"><div style="max-width:620px;padding:20px 26px;border-radius:30px 30px 8px 30px;background:#fff;color:#14142B;font-size:32px;font-weight:700;line-height:1.3">${ask.slice(0, typedTo)}${typedTo < ask.length ? `<i style="display:inline-block;width:3px;height:30px;background:${ACC};vertical-align:middle;margin-left:2px"></i>` : ''}</div></div>
       <div style="display:flex;flex-wrap:wrap;gap:10px;margin-top:22px;min-height:52px">${toolHtml}</div>
       <div style="margin-top:20px;opacity:${r};transform:translateY(${(1 - r) * 24}px)"><div style="font-size:32px;font-weight:700;line-height:1.35">${reply}</div>${extra}</div>
@@ -35,21 +35,21 @@ const rowsHtml = (t, at, rows, max) =>
   `<div style="display:grid;gap:12px;margin-top:20px">${rows
     .map(([k, v, n], i) => {
       const g = eio(seg(t, at + 0.2 + i * 0.12, 0.6));
-      return `<div style="position:relative;height:62px;border-radius:18px;background:#1c1a29;overflow:hidden"><div class="abs" style="left:0;top:0;bottom:0;width:${(g * n * 100) / max}%;background:${ACC};opacity:.55"></div><div class="abs" style="inset:0;display:flex;align-items:center;justify-content:space-between;padding:0 22px;font-size:28px;font-weight:700"><span>${k}</span><span class="num">${inr(n * g)}</span></div></div>`;
+      return `<div style="position:relative;height:62px;border-radius:18px;background:#0F2A4F;overflow:hidden"><div class="abs" style="left:0;top:0;bottom:0;width:${(g * n * 100) / max}%;background:${ACC};opacity:.55"></div><div class="abs" style="inset:0;display:flex;align-items:center;justify-content:space-between;padding:0 22px;font-size:28px;font-weight:700"><span>${k}</span><span class="num">${inr(n * g)}</span></div></div>`;
     })
     .join('')}</div>`;
 
 // ---------- Scene A: add an expense by asking (0 – 3.4)
 const A = {
-  ask: 'Add ₹2,400 cab to Goa Trip, split equally',
+  ask: 'Add $80 cab to Lisbon Trip, split equally',
   tools: ['list_members', 'add_expense'],
-  reply: 'Added Cab · ₹2,400 to Goa Trip, paid by you.',
+  reply: 'Added Cab · $80 to Lisbon Trip, paid by you.',
 };
 function sceneA(t) {
   const rt = replyTime(0.45, A.ask, 2);
-  const extra = rowsHtml(t, rt, [['4 people', 0, 600]], 600).replace(
-    />₹[\d,]+</,
-    `>₹${Math.round(600 * eio(seg(t, rt + 0.2, 0.6)))} each<`,
+  const extra = rowsHtml(t, rt, [['4 people', 0, 20]], 20).replace(
+    />\$[\d,]+</,
+    `>$${Math.round(20 * eio(seg(t, rt + 0.2, 0.6)))} each<`,
   );
   return (
     slab(t, 0, 640) +
@@ -57,7 +57,7 @@ function sceneA(t) {
     head(t, 0.1, ['Ask your', 'assistant.'], 120, 230, 150, ['assistant.']) +
     sub(t, rt + 0.1, 'Waves keeps the books.', 120, 560) +
     (t > rt + 0.15
-      ? `<div class="abs h num" style="left:120px;top:660px;font-size:170px;transform:scale(${back(seg(t, rt + 0.15, 0.4))});transform-origin:0 50%">₹600<span style="color:${ACC}"> each</span></div>`
+      ? `<div class="abs h num" style="left:120px;top:660px;font-size:170px;transform:scale(${back(seg(t, rt + 0.15, 0.4))});transform-origin:0 50%">$20<span style="color:${ACC}"> each</span></div>`
       : '') +
     chat(t, 0.45, { ...A, extra })
   );
@@ -65,9 +65,9 @@ function sceneA(t) {
 
 // ---------- Scene B: who owes me (3.4 – 5.6)
 const B = {
-  ask: 'Who owes me in Goa Trip?',
+  ask: 'Who owes me in Lisbon Trip?',
   tools: ['get_balances'],
-  reply: 'You are owed ₹2,000 in Goa Trip.',
+  reply: 'You are owed $100 in Lisbon Trip.',
 };
 function sceneB(t) {
   const rt = replyTime(3.6, B.ask, 1);
@@ -75,16 +75,16 @@ function sceneB(t) {
     t,
     rt,
     [
-      ['Ravi', 0, 1200],
-      ['Priya', 0, 800],
+      ['Sam', 0, 60],
+      ['Maya', 0, 40],
     ].map(([k, , n]) => [k, 0, n]),
-    1200,
+    60,
   );
   return (
     slab(t, 3.4, 140, 10) +
     head(t, 3.48, ['Who owes', 'you?'], 120, 230, 150, ['you?']) +
     (t > rt
-      ? `<div class="abs h num" style="left:120px;top:600px;font-size:220px;color:${ACC};transform:scale(${back(seg(t, rt, 0.4))});transform-origin:0 50%">+${count(t, rt, 0.7, 2000)}</div>`
+      ? `<div class="abs h num" style="left:120px;top:600px;font-size:220px;color:${ACC};transform:scale(${back(seg(t, rt, 0.4))});transform-origin:0 50%">+${count(t, rt, 0.7, 100)}</div>`
       : '') +
     chat(t, 3.6, { ...B, extra })
   );
@@ -93,9 +93,9 @@ const count = (t, at, d, to) => inr(to * eo(seg(t, at, d)));
 
 // ---------- Scene C: settle up, never moves money (5.6 – 8.2)
 const C = {
-  ask: 'Settle up with Arjun',
+  ask: 'Settle up with Omar',
   tools: ['settlement_plan', 'record_settlement', 'payment_link'],
-  reply: 'You owe Arjun ₹1,350. Recorded, and pending until Arjun confirms.',
+  reply: 'You owe Omar $65. Recorded, and pending until Omar confirms.',
 };
 function sceneC(t) {
   const rt = replyTime(5.75, C.ask, 3);
@@ -135,14 +135,14 @@ function sceneE(t) {
   const chips = ['Claude', 'ChatGPT', 'Cursor', 'VS Code', 'Any MCP client']
     .map((c, i) => {
       const q = back(seg(t, 9.4 + i * 0.05, 0.35));
-      return `<span style="display:inline-flex;align-items:center;gap:12px;height:66px;padding:0 28px;border-radius:33px;background:#1c1a29;font-size:28px;font-weight:700;transform:translateY(${(1 - Math.min(q, 1)) * 60}px);opacity:${q > 0 ? 1 : 0}"><i style="width:12px;height:12px;border-radius:6px;background:${ACC}"></i>${c}</span>`;
+      return `<span style="display:inline-flex;align-items:center;gap:12px;height:66px;padding:0 28px;border-radius:33px;background:#0F2A4F;font-size:28px;font-weight:700;transform:translateY(${(1 - Math.min(q, 1)) * 60}px);opacity:${q > 0 ? 1 : 0}"><i style="width:12px;height:12px;border-radius:6px;background:${ACC}"></i>${c}</span>`;
     })
     .join('');
   return (
     flood(t, 9.18, 960, 540) +
     `<div class="abs" style="left:0;right:0;top:280px;display:flex;flex-direction:column;align-items:center;gap:34px">
     <div style="display:flex;align-items:center;gap:34px;transform:scale(${k})"><span style="width:150px;height:150px;border-radius:42px;background:${ACC};display:flex;align-items:center;justify-content:center;font-size:75px;font-weight:800">W</span><span class="h" style="font-size:190px">Waves</span></div>
-    <div style="font-size:36px;font-weight:700;color:#B9B5D6;opacity:${eo(seg(t, 9.35, 0.3))}">Works with your AI assistant, over MCP</div>
+    <div style="font-size:36px;font-weight:700;color:#A8C4E6;opacity:${eo(seg(t, 9.35, 0.3))}">Works with your AI assistant, over MCP</div>
     <div style="display:flex;gap:16px">${chips}</div></div>`
   );
 }

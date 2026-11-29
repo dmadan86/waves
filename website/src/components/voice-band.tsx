@@ -12,7 +12,7 @@ const dirOf = (lang: string) => (lang === 'ar' ? 'rtl' : 'ltr');
  * (supabase/functions/voice-agent/logic.ts) and the core parser
  * (packages/core/src/voice) are written for, and every result is the card the
  * app shows before saving. Amounts are in each currency's own symbol and sit in
- * `<bdi>` so an Arabic page keeps "₹1,200" and "AED 450" reading correctly.
+ * `<bdi>` so an Arabic page keeps "$1,200" and "AED 90" reading correctly.
  */
 function ExampleCard({ ex, t }: { ex: Example; t: Dictionary['voice'] }) {
   return (

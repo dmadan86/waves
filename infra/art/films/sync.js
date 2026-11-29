@@ -4,12 +4,12 @@
 // sync engine's order guarantee (ADR-005).
 const T = { add: [0.5, 1.5, 2.5], online: 3.4, sent: [3.9, 4.3, 4.7], synced: 5.1 };
 const POS = '#16935B',
-  LAV = '#EFEDFA';
+  LAV = '#E8F1FC';
 // Newest on top; added (and later sent) in the order homestay, firewood, tea.
 const ROWS = [
-  { title: 'Tea', amt: 120, n: 2 },
-  { title: 'Firewood', amt: 300, n: 1 },
-  { title: 'Homestay dinner', amt: 1800, n: 0 },
+  { title: 'Coffee', amt: 6, n: 2 },
+  { title: 'Taxi', amt: 18, n: 1 },
+  { title: 'Group dinner', amt: 90, n: 0 },
 ];
 const ic = (d, c, s = 18, w = 2) =>
   `<svg width="${s}" height="${s}" viewBox="0 0 24 24" fill="none" stroke="${c}" stroke-width="${w}" stroke-linecap="round" stroke-linejoin="round"><path d="${d}"/></svg>`;
@@ -35,7 +35,7 @@ function signal(t) {
 function chip(t) {
   const n = added(t);
   if (t < T.online)
-    return `<span style="display:inline-flex;align-items:center;gap:6px;height:30px;padding:0 12px;border-radius:15px;background:#fff;box-shadow:inset 0 0 0 1.5px #D9D6E8;font-size:13px;font-weight:700;color:#55556B">${ic(CLOUD_OFF, '#7B7B8F', 15)}Offline${n ? ` · ${n} waiting` : ''}</span>`;
+    return `<span style="display:inline-flex;align-items:center;gap:6px;height:30px;padding:0 12px;border-radius:15px;background:#fff;box-shadow:inset 0 0 0 1.5px #D9D6E8;font-size:13px;font-weight:700;color:#2856B">${ic(CLOUD_OFF, '#7B7B8F', 15)}Offline${n ? ` · ${n} waiting` : ''}</span>`;
   if (t < T.synced)
     return `<span style="display:inline-flex;align-items:center;gap:6px;height:30px;padding:0 12px;border-radius:15px;background:${LAV};font-size:13px;font-weight:700;color:${ACC}"><span style="display:inline-flex;transform:rotate(${(t - T.online) * 360}deg)">${ic(SYNC, ACC, 15)}</span>Syncing · ${3 - sentN(t)} left</span>`;
   const k = eo(seg(t, T.synced, 0.3));
@@ -55,7 +55,7 @@ function others(t) {
   const k = eo(seg(t, T.synced + 1.1, 0.4));
   if (k <= 0) return '';
   const who = [
-    ['Ravi', '#F59E0B'],
+    ['Sam', '#F59E0B'],
     ['Asha', '#10B981'],
     ['Dev', '#3B82F6'],
   ];
@@ -80,24 +80,27 @@ function screen(t) {
   const any = added(t) > 0;
   const bal = seg(t, T.synced + 0.2, 0.8);
   return `<div class="page">
-    <div style="position:relative;height:150px;border-radius:22px;overflow:hidden;background:linear-gradient(180deg,#B9A8FF 0%,#E7E0FF 70%)">
-      <svg class="abs" style="left:0;bottom:0" width="302" height="90" viewBox="0 0 302 90"><path d="M0 90L0 55 50 18 88 50 130 6 180 58 222 30 302 72 302 90Z" fill="#7A5AF8" opacity=".55"/><path d="M0 90L0 70 60 44 110 74 170 40 240 70 302 56 302 90Z" fill="#4A2FBF" opacity=".75"/><path d="M122 14l8-8 8 8-4 2-4-3-4 3z" fill="#fff" opacity=".9"/></svg>
+    <div style="position:relative;height:150px;border-radius:22px;overflow:hidden;background:linear-gradient(180deg,#8CBFF2 0%,#E1EEFC 70%)">
+      <svg class="abs" style="left:0;bottom:0" width="302" height="90" viewBox="0 0 302 90"><path d="M0 90L0 55 50 18 88 50 130 6 180 58 222 30 302 72 302 90Z" fill="#0A66C2" opacity=".55"/><path d="M0 90L0 70 60 44 110 74 170 40 240 70 302 56 302 90Z" fill="#0A4F96" opacity=".75"/><path d="M122 14l8-8 8 8-4 2-4-3-4 3z" fill="#fff" opacity=".9"/></svg>
       <div class="abs" style="left:14px;top:12px;width:30px;height:30px;border-radius:15px;background:rgba(255,255,255,.75);display:flex;align-items:center;justify-content:center;font-size:20px">‹</div>
-      <div class="abs" style="left:16px;bottom:12px;color:#fff"><div style="font-size:24px;font-weight:800;letter-spacing:-.02em">Manali trip</div><div style="font-size:11px;font-weight:600;opacity:.9">4 people · INR</div></div>
+      <div class="abs" style="left:16px;bottom:12px;color:#fff"><div style="font-size:24px;font-weight:800;letter-spacing:-.02em">Lisbon trip</div><div style="font-size:11px;font-weight:600;opacity:.9">4 people · USD</div></div>
     </div>
     <div style="margin-top:12px">${chip(t)}</div>
     <div class="card" style="margin-top:12px;padding:6px 0 2px;overflow:hidden">
       <div style="padding:6px 12px 8px;font-size:13px;font-weight:700">Expenses</div>
       ${any ? '' : `<div class="muted" style="padding:6px 12px 14px;font-size:12px">Nothing yet</div>`}${rows}
     </div>
-    <div class="card" style="margin-top:12px;padding:14px;display:flex;align-items:center;gap:12px;background:${bal > 0 ? '#EEEAFE' : '#fff'}">
-      <span style="flex:1"><div style="font-size:14px;font-weight:700">Ravi owes you</div><div class="muted" style="font-size:11px">${t >= T.synced ? 'Up to date for everyone' : 'Updates when you are online'}</div></span>
-      <span class="num" style="font-size:22px;font-weight:800;color:${bal > 0 ? ACC : '#B9B7C8'}">${bal > 0 ? count(t, T.synced + 0.2, 0.8, 555) : '—'}</span>
+    <div class="card" style="margin-top:12px;padding:14px;display:flex;align-items:center;gap:12px;background:${bal > 0 ? '#E1EEFC' : '#fff'}">
+      <span style="flex:1"><div style="font-size:14px;font-weight:700">Sam owes you</div><div class="muted" style="font-size:11px">${t >= T.synced ? 'Up to date for everyone' : 'Updates when you are online'}</div></span>
+      <span class="num" style="font-size:22px;font-weight:800;color:${bal > 0 ? ACC : '#B9B7C8'}">${bal > 0 ? cents(t) : '—'}</span>
     </div>
     ${others(t)}
-    <div style="position:absolute;right:14px;top:640px;width:52px;height:52px;border-radius:26px;background:${ACC};display:flex;align-items:center;justify-content:center;color:#fff;font-size:30px;line-height:1;box-shadow:0 6px 16px rgba(122,90,248,.35)">+</div>
+    <div style="position:absolute;right:14px;top:640px;width:52px;height:52px;border-radius:26px;background:${ACC};display:flex;align-items:center;justify-content:center;color:#fff;font-size:30px;line-height:1;box-shadow:0 6px 16px rgba(10,102,194,.35)">+</div>
   </div>`;
 }
+
+// 114 split four ways: Sam owes $28.50, so keep the cents
+const cents = (t) => '$' + (28.5 * eo(seg(t, T.synced + 0.2, 0.8))).toFixed(2);
 
 function FILM(t) {
   const taps = T.add.map((a) => finger(t, a, 290, 666)).join('');
@@ -119,7 +122,7 @@ function FILM(t) {
     big(t, [
       [T.add[0] + 0.3, T.online, (x) => `${added(x)} waiting`],
       [T.sent[0], T.synced, (x) => `${sentN(x)} of 3 sent`],
-      [T.synced + 0.3, T.synced + 1.4, (x) => count(x, T.synced + 0.2, 0.8, 555)],
+      [T.synced + 0.3, T.synced + 1.4, (x) => cents(x)],
       [
         T.synced + 1.5,
         99,

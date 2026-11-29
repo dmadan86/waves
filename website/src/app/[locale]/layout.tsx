@@ -88,7 +88,7 @@ export function generateStaticParams() {
 
 export const viewport: Viewport = {
   /* Orbit is dark by default; the light theme is an opt-in from the header. */
-  themeColor: '#0e0b2a',
+  themeColor: '#06142B',
   colorScheme: 'dark light',
 };
 

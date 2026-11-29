@@ -70,11 +70,11 @@ export function Button({
   const sizing = size === 'lg' ? 'h-12 px-6 text-[0.9375rem]' : 'h-11 px-5 text-sm';
   const skin =
     variant === 'primary'
-      ? 'bg-accent text-accent-ink shadow-[0_8px_20px_rgb(122_90_248_/_0.22)] hover:brightness-110'
+      ? 'bg-accent text-accent-ink shadow-[0_8px_20px_rgb(10_102_194_/_0.22)] hover:brightness-110'
       : variant === 'secondary'
         ? 'bg-surface text-ink shadow-[var(--w-shadow-sm)] hover:bg-raise'
         : 'text-ink-2 hover:text-ink hover:bg-chip';
-  const classes = `group inline-flex select-none items-center justify-center gap-2 rounded-md font-medium tracking-[-0.008em] transition-[background-color,color,transform,box-shadow] duration-150 ease-[var(--ease-out)] active:translate-y-px ${sizing} ${skin} ${className}`;
+  const classes = `group inline-flex select-none items-center justify-center gap-2 rounded-full font-medium tracking-[-0.008em] transition-[background-color,color,transform,box-shadow] duration-150 ease-[var(--ease-out)] active:translate-y-px ${sizing} ${skin} ${className}`;
   const inner = (
     <>
       <span>{children}</span>

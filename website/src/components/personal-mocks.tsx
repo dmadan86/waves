@@ -70,17 +70,17 @@ export function PersonalDemo({ m, className = '' }: { m: M; className?: string }
               <bdi className="block truncate text-[0.88rem] font-medium text-ink">{d.item}</bdi>
               <span className="pm-l-tag block text-[0.72rem] text-accent">{d.added}</span>
             </div>
-            <bdi className={amt}>₹450</bdi>
+            <bdi className={amt}>$24</bdi>
           </div>
           <div className="absolute inset-x-0 bottom-0">
             <div className="flex items-center justify-between text-[0.82rem]">
               <span className="text-ink-2">{d.budget}</span>
               <span className="relative block h-5 w-[5.4rem] overflow-hidden text-end">
                 <bdi className="pm-l-old absolute inset-0 text-[0.88rem] font-bold text-ink tabular-nums">
-                  ₹3,300
+                  $165
                 </bdi>
                 <bdi className="pm-l-new absolute inset-0 text-[0.88rem] font-bold text-ink tabular-nums">
-                  ₹3,750
+                  $189
                 </bdi>
               </span>
             </div>
@@ -106,7 +106,7 @@ export function SpendingMock({ m }: { m: M }) {
         <div className="flex items-center justify-between">
           <p className={label}>{s.title}</p>
           <bdi className="flex text-[1.1rem] font-bold text-ink tabular-nums">
-            ₹<span className="cm-num" style={{ '--a': 24, '--b': 600 } as React.CSSProperties} />
+            $<span className="cm-num" style={{ '--a': 1, '--b': 230 } as React.CSSProperties} />
           </bdi>
         </div>
         <ul className="mt-3 space-y-2.5">
@@ -325,7 +325,7 @@ export function VoiceMock({ m }: { m: M }) {
             <bdi className="block truncate text-[0.88rem] font-medium text-ink">{v.item}</bdi>
             <bdi className="block text-[0.72rem] text-accent">{v.cat}</bdi>
           </div>
-          <bdi className={amt}>₹80</bdi>
+          <bdi className={amt}>$6</bdi>
         </div>
       </div>
     </InView>
@@ -345,7 +345,7 @@ export function ReceiptMock({ m }: { m: M }) {
               style={{ width: `${w}%` }}
             />
           ))}
-          <span className="absolute inset-x-1 bottom-2 block h-2 rounded-full bg-[#14142b]/80" />
+          <span className="absolute inset-x-1 bottom-2 block h-2 rounded-full bg-[#0A1A33]/80" />
         </div>
         <ul className="min-w-0 flex-1 space-y-2">
           {r.fields.map((f, i) => (

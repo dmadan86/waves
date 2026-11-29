@@ -91,6 +91,7 @@ export default async function RefundPage({ params }: { params: Promise<{ locale:
   return (
     <LegalPage
       locale={locale}
+      path="/refund"
       t={t.legal}
       title={t.legal.refundTitle}
       updated={UPDATED}

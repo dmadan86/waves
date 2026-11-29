@@ -80,7 +80,7 @@ export function McpSetup({
             onKeyDown={(e) => onKey(e, i)}
             className={`inline-flex h-9 shrink-0 items-center rounded-full px-4 text-[0.84rem] font-semibold whitespace-nowrap transition-colors ${
               active === i
-                ? 'bg-accent text-accent-ink shadow-[0_6px_16px_rgb(122_90_248_/_0.28)]'
+                ? 'bg-accent text-accent-ink shadow-[0_6px_16px_rgb(10_102_194_/_0.28)]'
                 : 'bg-chip text-ink-2 hover:text-ink'
             }`}
           >

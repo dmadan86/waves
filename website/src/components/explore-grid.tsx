@@ -11,14 +11,14 @@ import { InView } from './in-view';
  */
 
 const look: Record<string, { bg: string; dark?: boolean; href: (l: string) => string }> = {
-  split: { bg: '#F4C3B1', href: (l) => `/${l}#how` },
-  scan: { bg: '#F3D282', href: (l) => `/${l}/personal#f-receipt` },
-  voice: { bg: '#FBFAFF', href: (l) => `/${l}#voice` },
-  settle: { bg: '#5B3DF5', dark: true, href: (l) => `/${l}#how` },
-  offline: { bg: '#A8E3C8', href: (l) => `/${l}#offline` },
-  ask: { bg: '#CDB9F5', href: (l) => `/${l}/mcp` },
+  split: { bg: '#CFE3FA', href: (l) => `/${l}#how` },
+  scan: { bg: '#F6DFA6', href: (l) => `/${l}/personal#f-receipt` },
+  voice: { bg: '#F6FAFF', href: (l) => `/${l}#voice` },
+  settle: { bg: '#0A66C2', dark: true, href: (l) => `/${l}#how` },
+  offline: { bg: '#BFE8D6', href: (l) => `/${l}#offline` },
+  ask: { bg: '#C9D9F7', href: (l) => `/${l}/mcp` },
   personal: { bg: '#A4CBEA', href: (l) => `/${l}/personal` },
-  companies: { bg: '#F1E0A3', href: (l) => `/${l}/companies` },
+  companies: { bg: '#E4ECF6', href: (l) => `/${l}/companies` },
 };
 
 const svg = (children: ReactNode) => (
@@ -48,7 +48,7 @@ const icons: Record<string, ReactNode> = {
     <>
       <path d="M30 6h44v60l-5.5-4-5.5 4-5.5-4-5.5 4-5.5-4-5.5 4-5.5-4-5.5 4z" />
       <path d="M40 18h24M40 27h24M40 36h16" />
-      {money(36, 54, '₹1,665')}
+      {money(36, 54, '$84')}
       <path d="M52 68v10" strokeDasharray="3 3" className="xi-fade" style={dl(0.1)} />
       <path
         d="M52 78L22 88M52 78l30 10"
@@ -78,7 +78,7 @@ const icons: Record<string, ReactNode> = {
       <path d="M44 42a16 16 0 0 0 32 0M60 58v22M48 80h24" />
       <g className="xi-pop" style={dl(0.2)}>
         <path d="M6 32h30v14H22l-5 6v-6H6z" />
-        {money(9, 43, '₹300', 8)}
+        {money(9, 43, '$18', 8)}
       </g>
       <g className="xi-pop" style={dl(0.6)}>
         <path d="M84 8h28v14h-10l-4 5v-5H84z" />
@@ -95,7 +95,7 @@ const icons: Record<string, ReactNode> = {
       <rect x="10" y="4" width="34" height="62" rx="6" />
       <circle cx="27" cy="24" r="10" />
       <path d="M22 24l4 4 7-8" pathLength={1} className="xi-draw" style={dl(0.1)} />
-      {money(15, 52, '₹555', 9)}
+      {money(15, 52, '$28', 9)}
       <path d="M52 30c8-14 26-14 32 0" strokeDasharray="3 3" className="xi-flow" />
       <path d="M84 30l-1-7M84 30l-7-1" />
       <g className="xi-pop" style={dl(0.8)}>
@@ -136,7 +136,7 @@ const icons: Record<string, ReactNode> = {
         <path d="M47 40v14c0 3 6 5 13 5s13-2 13-5V40M47 47c0 3 6 5 13 5s13-2 13-5" />
       </g>
       <path d="M90 38l12 0 4 6v14H90z" />
-      {money(92, 54, '₹6k', 7)}
+      {money(92, 54, '$300', 7)}
       <path d="M10 46c4-8 14-10 22-4" strokeDasharray="3 3" />
       <path d="M18 60v10M13 65h10" />
     </>,
@@ -189,7 +189,7 @@ export function ExploreGrid({
                     href={k.href(locale)}
                     style={{ background: k.bg }}
                     className={`group flex h-full min-h-[12.5rem] flex-col rounded-[1.25rem] p-4 sm:min-h-[17rem] sm:rounded-[1.6rem] sm:p-6 transition-transform hover:-translate-y-1 focus-visible:-translate-y-1 lg:aspect-[5/7] ${
-                      k.dark ? 'text-white' : 'text-[#1B1530]'
+                      k.dark ? 'text-white' : 'text-[#08182E]'
                     }`}
                   >
                     <div className="flex items-start justify-between gap-2">

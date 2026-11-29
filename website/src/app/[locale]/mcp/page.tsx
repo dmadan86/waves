@@ -3,6 +3,7 @@ import Link from 'next/link';
 import { Fragment } from 'react';
 import { notFound } from 'next/navigation';
 
+import { PageJsonLd } from '@/components/page-jsonld';
 import Image from 'next/image';
 
 import { ClientMark, clientOrder } from '@/components/client-icons';
@@ -145,6 +146,12 @@ export default async function McpPage({ params }: { params: Promise<{ locale: st
 
   return (
     <>
+      <PageJsonLd
+        locale={locale}
+        path="/mcp"
+        name={t.mcpPage.metaTitle}
+        description={t.mcpPage.metaDescription}
+      />
       <header className="border-b border-line/70">
         <Container className="flex h-14 items-center justify-between gap-4">
           <Link href={`/${locale}`} aria-label={site.name} className="shrink-0">
@@ -180,7 +187,7 @@ export default async function McpPage({ params }: { params: Promise<{ locale: st
             </span>
             <Link
               href={`/${locale}#download`}
-              className="inline-flex h-9 items-center rounded-full bg-accent px-4 text-[0.84rem] font-semibold whitespace-nowrap text-accent-ink shadow-[0_8px_20px_rgb(122_90_248_/_0.3)]"
+              className="inline-flex h-9 items-center rounded-full bg-accent px-4 text-[0.84rem] font-semibold whitespace-nowrap text-accent-ink shadow-[0_8px_20px_rgb(10_102_194_/_0.3)]"
             >
               {t.nav.download}
             </Link>

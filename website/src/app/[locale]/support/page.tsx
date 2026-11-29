@@ -75,6 +75,7 @@ export default async function SupportPage({ params }: { params: Promise<{ locale
   return (
     <LegalPage
       locale={locale}
+      path="/support"
       t={t.legal}
       title={t.legal.supportTitle}
       updated={UPDATED}

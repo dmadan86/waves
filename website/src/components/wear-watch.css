@@ -48,7 +48,7 @@
     position: absolute;
     inset: 0;
     border-radius: 9999px;
-    border: 2px solid #9b82ff;
+    border: 2px solid #5aa2ee;
     animation: ww-ripple 2.25s infinite ease-out;
   }
   .cm-iv[data-play] .ww-tap {
@@ -126,7 +126,7 @@
   31%,
   64% {
     transform: scale(0.86);
-    background-color: #7a5af8;
+    background-color: #0a66c2;
   }
 }
 @keyframes ww-row {

@@ -4,11 +4,9 @@ import { Apple, GooglePlay } from './icons';
 import { AttributedLink } from './attributed-link';
 
 /**
- * Black store badges. They link to the listings when `NEXT_PUBLIC_IOS_URL` /
- * `NEXT_PUBLIC_ANDROID_URL` are set. Until a listing exists the badge is shown
- * as inert and labelled "coming soon": a badge that goes nowhere would be a
- * false promise. These are drawn lookalikes; swap in the vendors' official
- * artwork (they require it, unaltered) when the listings go live.
+ * Black store badges linking to the live listings (`site.iosUrl` / `site.androidUrl`).
+ * If a URL is ever emptied the badge is shown inert and labelled "coming soon".
+ * These are drawn lookalikes; swap in the vendors' official artwork if required.
  */
 export function StoreBadges({
   t,

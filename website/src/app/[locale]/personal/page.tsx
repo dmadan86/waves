@@ -1,6 +1,7 @@
 import type { Metadata } from 'next';
 import { notFound } from 'next/navigation';
 
+import { PageJsonLd } from '@/components/page-jsonld';
 import { DownloadBanner } from '@/components/download-banner';
 import { FilmTabs } from '@/components/film-tabs';
 import { Check } from '@/components/icons';
@@ -133,6 +134,12 @@ export default async function PersonalPage({ params }: { params: Promise<{ local
 
   return (
     <>
+      <PageJsonLd
+        locale={locale}
+        path="/personal"
+        name={t.personalPage.metaTitle}
+        description={t.personalPage.metaDescription}
+      />
       <SiteHeader locale={locale} nav={t.nav} appUrl={site.appUrl} anchorBase={`/${locale}`} />
 
       <main id="main" tabIndex={-1}>
