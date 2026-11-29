@@ -124,7 +124,7 @@ export async function generateMetadata({
       description: t.meta.description,
     },
     robots: { index: true, follow: true },
-    other: { 'og:image:alt': t.meta.ogAlt, 'apple-itunes-app': `app-id=${site.appStoreId}` },
+    other: { 'apple-itunes-app': `app-id=${site.appStoreId}` },
   };
 }
 
