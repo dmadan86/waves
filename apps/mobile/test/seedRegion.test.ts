@@ -1,22 +1,34 @@
 import { describe, expect, it } from 'vitest';
 
-import { shouldSeedRegion } from '@/lib/seedRegionPure';
+import { regionSeed } from '@/lib/seedRegionPure';
 
 const now = Date.parse('2026-11-30T12:00:00Z');
-describe('shouldSeedRegion', () => {
-  it('seeds a fresh account with no country', () => {
-    expect(
-      shouldSeedRegion({ countryCode: null, accountCreatedAt: '2026-11-30T10:00:00Z', now }),
-    ).toBe(true);
+const base = {
+  countryCode: null,
+  currency: 'INR',
+  accountCreatedAt: '2026-11-30T10:00:00Z',
+  now,
+  hasNoData: true,
+  deviceCountry: 'US',
+  deviceCurrency: 'USD',
+};
+describe('regionSeed', () => {
+  it('US phone, fresh account -> USD and US', () => {
+    expect(regionSeed(base)).toEqual({ country_code: 'US', default_currency: 'USD' });
   });
-  it('never overwrites a country', () => {
-    expect(
-      shouldSeedRegion({ countryCode: 'IN', accountCreatedAt: '2026-11-30T10:00:00Z', now }),
-    ).toBe(false);
+  it('India phone stays INR, country filled', () => {
+    expect(regionSeed({ ...base, deviceCountry: 'IN', deviceCurrency: 'INR' })).toEqual({
+      country_code: 'IN',
+    });
   });
-  it('leaves old accounts alone', () => {
-    expect(
-      shouldSeedRegion({ countryCode: null, accountCreatedAt: '2026-10-01T10:00:00Z', now }),
-    ).toBe(false);
+  it('a user who picked EUR keeps it', () => {
+    expect(regionSeed({ ...base, currency: 'EUR' })).toEqual({ country_code: 'US' });
+  });
+  it('existing data in INR keeps INR', () => {
+    expect(regionSeed({ ...base, hasNoData: false })).toEqual({ country_code: 'US' });
+  });
+  it('never overwrites a country or touches an old account', () => {
+    expect(regionSeed({ ...base, countryCode: 'IN' })).toBeNull();
+    expect(regionSeed({ ...base, accountCreatedAt: '2026-10-01T10:00:00Z' })).toBeNull();
   });
 });

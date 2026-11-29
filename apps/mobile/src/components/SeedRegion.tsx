@@ -2,32 +2,38 @@ import { useEffect, useRef } from 'react';
 
 import { currencyForCountry } from '@waves/core';
 
+import { useGroups } from '@/data/hooks';
 import { deviceCountry } from '@/i18n';
 import { useAuth } from '@/lib/auth';
-import { shouldSeedRegion } from '@/lib/seedRegionPure';
+import { isDemoGroupId } from '@/demo/ids';
+import { regionSeed } from '@/lib/seedRegionPure';
+import { useSync } from '@/sync';
 
 /** Writes the phone's region to a brand-new profile, once. Offline: retried next launch. */
 export function SeedRegion() {
   const { session, profile, updateProfile } = useAuth();
+  const groups = useGroups();
+  const { hasSynced } = useSync();
   const tried = useRef<string | null>(null);
+  const ready = hasSynced && !groups.isLoading;
+  const noData = groups.data.filter((g) => !isDemoGroupId(g.id)).length === 0;
   useEffect(() => {
-    if (!session || !profile || tried.current === profile.id) return;
+    if (!session || !profile || !ready || tried.current === profile.id) return;
     const country = deviceCountry();
-    const currency = country ? currencyForCountry(country) : null;
-    if (
-      !country ||
-      !currency ||
-      !shouldSeedRegion({
-        countryCode: profile.country_code,
-        accountCreatedAt: session.user.created_at,
-        now: Date.now(),
-      })
-    )
-      return;
+    const patch = regionSeed({
+      countryCode: profile.country_code,
+      currency: profile.default_currency,
+      accountCreatedAt: session.user.created_at,
+      now: Date.now(),
+      hasNoData: noData,
+      deviceCountry: country,
+      deviceCurrency: country ? (currencyForCountry(country) ?? null) : null,
+    });
+    if (!patch) return;
     tried.current = profile.id;
-    void updateProfile({ country_code: country, default_currency: currency }).catch(() => {
+    void updateProfile(patch).catch(() => {
       tried.current = null;
     });
-  }, [session, profile, updateProfile]);
+  }, [session, profile, ready, noData, updateProfile]);
   return null;
 }
