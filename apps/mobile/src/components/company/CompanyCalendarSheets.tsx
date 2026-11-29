@@ -24,7 +24,13 @@ import {
 } from '@/data/companyCalendar';
 import { CompanyCalendarGrid } from '@/components/company/CompanyCalendarGrid';
 import { isDayDisabled, markDays, pickDay, shiftDay, type Picking } from '@/lib/leaveRange';
-import { daysText, useLeaveBalances, useLeaveCheck, useLeaveTypes } from '@/data/companyLeave';
+import {
+  daysText,
+  useJoinedOn,
+  useLeaveBalances,
+  useLeaveCheck,
+  useLeaveTypes,
+} from '@/data/companyLeave';
 import { useCompanyEntries, useCompanyProjects, useCompanySuspended } from '@/data/companyEntries';
 import { todayIso } from '@/data/personal';
 import { displayName, isGhost } from '@/data/types';
@@ -591,6 +597,7 @@ function LeaveFormSheetInner({
   // First type by default; null ("Unspecified") only when the company has no leave types.
   const typeId = pickedType === undefined ? (types[0]?.id ?? null) : pickedType;
   const balances = useLeaveBalances(groupId, memberId || null);
+  const joinedOn = useJoinedOn(groupId)(memberId);
   const type = types.find((x) => x.id === typeId);
   const kind = type?.kind ?? 'other';
   const [reason, setReason] = useState('');
@@ -614,10 +621,10 @@ function LeaveFormSheetInner({
             .map((l) => ({ ...l, value: theme.color.warning })),
           ...cal.holidays.map((h) => ({ ...h, value: theme.color.brand })),
         ],
-        shiftDay(today, -60),
+        joinedOn,
         shiftDay(today, 365),
       ),
-    [cal.leave, cal.holidays, memberId, today, theme],
+    [cal.leave, cal.holidays, memberId, today, joinedOn, theme],
   );
   const chip = (which: Picking, label: string, value: string) => (
     <Pressable
@@ -653,15 +660,17 @@ function LeaveFormSheetInner({
       ? t.calendar.errRange
       : half && start !== end
         ? t.calendar.errHalfDay
-        : start < shift(today, -60) || end > shift(today, 365)
+        : end > shift(today, 365)
           ? t.calendar.errWindow
-          : overlap
-            ? t.calendar.errOverlap
-            : check && !check.ok
-              ? t.calendar.leaveOverBalance
-                  .replace('{n}', daysText(Math.max(0, check.available)))
-                  .replace('{type}', check.type.name)
-              : null;
+          : start < joinedOn
+            ? t.calendar.errBeforeJoined.replace('{date}', joinedOn)
+            : overlap
+              ? t.calendar.errOverlap
+              : check && !check.ok
+                ? t.calendar.leaveOverBalance
+                    .replace('{n}', daysText(Math.max(0, check.available)))
+                    .replace('{type}', check.type.name)
+                : null;
   return (
     <FormSheet visible={visible} onClose={onClose}>
       <Text variant="title">
@@ -693,7 +702,7 @@ function LeaveFormSheetInner({
         selectedDay={null}
         range={{ start, end }}
         dots={dots}
-        isDisabled={(d) => isDayDisabled(d, today)}
+        isDisabled={(d) => isDayDisabled(d, joinedOn, today)}
         onMonthChange={(year, month) => setShown({ year, month })}
         onSelect={(d) => {
           const next = pickDay({ start, end, picking }, d);

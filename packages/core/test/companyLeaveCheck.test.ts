@@ -7,7 +7,6 @@ const rule: LeaveBalanceRule = {
   carryForward: true,
   carryForwardCap: null,
   annualCap: null,
-  startDay: '2020-01-01',
 };
 
 describe('leaveCheck (the pre-submit warning)', () => {
@@ -66,8 +65,8 @@ describe('leaveCheck (the pre-submit warning)', () => {
     expect(one(noCarry, [day('2026-12-01')], '2026-12-02')).toBe(false);
     expect(one({ ...noCarry, carryForward: true }, [day('2026-12-01')], '2026-12-02')).toBe(false);
   });
-  it('a request before the type or the person started has nothing to draw on', () => {
-    expect(one({ startDay: '2026-06-01' }, [], '2026-03-02')).toBe(false);
+  it('a request before the person joined has nothing to draw on', () => {
+    expect(one({}, [], '2025-12-02')).toBe(false);
   });
 });
 

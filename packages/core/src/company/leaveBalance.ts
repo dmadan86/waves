@@ -4,7 +4,7 @@
  * implements the SAME rules; change both together (packages/db/test/company-leave-policy.test.ts pins them).
  *
  * Rules (days are counted in hundredths so halves and quarters never drift):
- *  - Accrual starts in the later of: the type's first month, and the person's first month. A person
+ *  - Accrual starts in the person's joining month (not when the type was set up). A person
  *    who joined on day 1-15 earns that month; one who joined later starts the next month.
  *  - Each calendar month up to and including the `asOf` month earns `accrualPerMonth`.
  *  - Per calendar year the earned days are capped at `annualCap` (null = no cap).
@@ -20,8 +20,6 @@ export interface LeaveBalanceRule {
   readonly carryForward: boolean;
   readonly carryForwardCap: number | null;
   readonly annualCap: number | null;
-  /** First day the type exists (ISO). Months before it earn nothing. */
-  readonly startDay: string;
 }
 
 export interface LeaveUse {
@@ -76,7 +74,7 @@ export function leaveBalance(input: {
 }): LeaveBalance {
   const { rule, joinedOn, asOf } = input;
   const personFirst = monthIndex(joinedOn) + (Number(joinedOn.slice(8, 10)) > 15 ? 1 : 0);
-  const first = Math.max(monthIndex(rule.startDay), personFirst);
+  const first = personFirst; // accrual starts in the joining month, not when the type was set up
   const last = monthIndex(asOf);
   const rate = hundredths(rule.accrualPerMonth);
   const aCap = rule.annualCap === null ? Infinity : hundredths(rule.annualCap);

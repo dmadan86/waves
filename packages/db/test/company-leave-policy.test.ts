@@ -417,3 +417,61 @@ describe('notifications keep working', () => {
       ]);
     }));
 });
+
+describe('leave counts from the day the person joined', () => {
+  const askOn = (day: string) =>
+    q(2, 'SELECT waves_company_leave_set($1,$2,$3,$4,$4,false,$5,NULL,$6)', [
+      g.groupId,
+      randomUUID(),
+      g.memberIds[2],
+      day,
+      'casual',
+      casual,
+    ]);
+  it('accrues from the joining month even when tracking started later, and allows back-dating to it', () =>
+    isolated(async () => {
+      await db.query('UPDATE group_members SET created_at=$2 WHERE id=$1', [
+        g.memberIds[2],
+        iso(-120) + 'T12:00:00Z',
+      ]);
+      expect(await balance(2, casual)).toBeGreaterThanOrEqual(4); // not 1: the type's start day is ignored
+      await askOn(iso(-100)); // further back than 60 days, after joining
+      await denied(() => askOn(iso(-130))); // before joining
+    }));
+  it('keeps the leave-type rules: no type picks the kind, no match is refused', () =>
+    isolated(async () => {
+      const id = randomUUID();
+      await q(2, 'SELECT waves_company_leave_set($1,$2,$3,$4,$4,false,$5,NULL,NULL)', [
+        g.groupId,
+        id,
+        g.memberIds[2],
+        today(),
+        'casual',
+      ]);
+      const r = await db.query('SELECT leave_type_id FROM company_leave WHERE id=$1', [id]);
+      expect(r.rows[0].leave_type_id).toBe(casual);
+      await denied(() =>
+        q(3, 'SELECT waves_company_leave_set($1,$2,$3,$4,$4,false,$5,NULL,NULL)', [
+          g.groupId,
+          randomUUID(),
+          g.memberIds[3],
+          today(),
+          'other',
+        ]),
+      );
+    }));
+  it('keeps the vendor refusal', () =>
+    isolated(async () => {
+      await db.query("UPDATE group_members SET role='vendor' WHERE id=$1", [g.memberIds[3]]);
+      await denied(() =>
+        q(3, 'SELECT waves_company_leave_set($1,$2,$3,$4,$4,false,$5,NULL,$6)', [
+          g.groupId,
+          randomUUID(),
+          g.memberIds[3],
+          today(),
+          'casual',
+          casual,
+        ]),
+      );
+    }));
+});
