@@ -28,10 +28,10 @@ import { useLocalSearchParams } from 'expo-router';
 import { useEffect, useMemo, useState } from 'react';
 import { Pressable, ScrollView, View } from 'react-native';
 
-import { LIST_TILE, ListItem } from '@/components/standard/ListItem';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { HEADER_BUTTON } from '@/components/standard/HeaderBar';
 import { PlainHeader } from '@/components/standard/PlainHeader';
+import { MINUS, TxnRow } from '@/components/personal/TxnRow';
 import { CalmIconButton } from '@/components/calm/CalmHeader';
 import { PersonalTabHeader } from '@/components/personal/PersonalTabHeader';
 import { SummaryCard } from '@/components/standard/SummaryCard';
@@ -50,7 +50,7 @@ import { Button, iconSize, Row, Screen, Sheet, Text, useTheme } from '@waves/ui'
 import { EmptyStateCta } from '@/components/EmptyStateCta';
 import { personalTxnCategoryLabel } from '@/lib/personalTxnCategoryLabel';
 import { filterTxns, groupByDay, monthSummary, type TxnTab } from '@/lib/txnLedger';
-import { CategoryBadge, CategoryPicker } from '@/components/Category';
+import { CategoryPicker } from '@/components/Category';
 import { usePersonalLedger, useUpsertPersonalRecord } from '@/data/personal';
 import { entryRecord } from '@/lib/personalEntry';
 import { monthlySpendEntries } from '@/lib/monthlySpend';
@@ -79,9 +79,6 @@ type Tab = TxnTab;
 type LedgerItem =
   | { kind: 'day'; key: string; day: string; count: number; net: bigint; currency: string }
   | { kind: 'txn'; key: string; txn: PersonalTxn; first: boolean; last: boolean };
-
-const INCOME_INK = '#16935B';
-const EXPENSE_INK = '#C8283E';
 
 function PersonalTransactionsScreenBody() {
   const theme = useTheme();
@@ -298,7 +295,7 @@ function PersonalTransactionsScreenBody() {
   ]);
 
   const signed = (amount: bigint, currency: string, income: boolean): string =>
-    `${income ? '+' : '-'}${format(money(amount < 0n ? -amount : amount, currency), { locale, trimZeros: true })}`;
+    `${income ? '+' : MINUS}${format(money(amount < 0n ? -amount : amount, currency), { locale, trimZeros: true })}`;
 
   const tabs: {
     value: Tab;
@@ -307,8 +304,18 @@ function PersonalTransactionsScreenBody() {
     color: string;
   }[] = [
     { value: 'all', label: t.personal.all, color: accent },
-    { value: 'expense', label: t.personal.expenses, icon: 'arrow-up', color: EXPENSE_INK },
-    { value: 'income', label: t.personal.income, icon: 'arrow-down', color: INCOME_INK },
+    {
+      value: 'expense',
+      label: t.personal.expenses,
+      icon: 'arrow-up',
+      color: theme.color.expenseText,
+    },
+    {
+      value: 'income',
+      label: t.personal.income,
+      icon: 'arrow-down',
+      color: theme.color.incomeText,
+    },
     { value: 'transfer', label: t.personal.transfers, icon: 'swap-horizontal', color: accent },
   ];
 
@@ -432,7 +439,7 @@ function PersonalTransactionsScreenBody() {
             summary
               ? {
                   label: t.personal.net,
-                  value: `${summary.net < 0n ? '-' : ''}${fmt(summary.net, summary.currency)}`,
+                  value: `${summary.net < 0n ? MINUS : ''}${fmt(summary.net, summary.currency)}`,
                 }
               : undefined
           }
@@ -603,7 +610,12 @@ function PersonalTransactionsScreenBody() {
                     style={{
                       fontSize: 14,
                       fontWeight: '700',
-                      color: item.net === 0n ? muted : income ? INCOME_INK : EXPENSE_INK,
+                      color:
+                        item.net === 0n
+                          ? muted
+                          : income
+                            ? theme.color.incomeText
+                            : theme.color.expenseText,
                     }}
                   >
                     {item.net === 0n
@@ -630,7 +642,7 @@ function PersonalTransactionsScreenBody() {
             .filter(Boolean)
             .join(' · ');
           return (
-            <ListItem
+            <TxnRow
               accessibilityLabel={`${title}, ${categoryLabel}, ${signed(txn.amount, txn.currency, income)}`}
               onPress={() =>
                 uncategorizedOnly
@@ -638,14 +650,8 @@ function PersonalTransactionsScreenBody() {
                   : router.push({ pathname: '/personal/entry', params: { id: txn.id } })
               }
               position={last ? 'last' : 'middle'}
-              leading={
-                <CategoryBadge
-                  category={txn.category ?? 'other'}
-                  description={txn.note ?? undefined}
-                  meta={null}
-                  size={LIST_TILE}
-                />
-              }
+              category={txn.category}
+              note={txn.note}
               title={title}
               titleAccessory={
                 txn.receiptKey ? (
@@ -658,8 +664,9 @@ function PersonalTransactionsScreenBody() {
                 ) : undefined
               }
               subtitle={categoryLabel}
-              amount={signed(txn.amount, txn.currency, income)}
-              amountColor={income ? INCOME_INK : EXPENSE_INK}
+              amount={txn.amount}
+              currency={txn.currency}
+              income={income}
               caption={caption || undefined}
               chevron
             />

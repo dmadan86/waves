@@ -24,3 +24,30 @@ export function useOverflowAnchor(): {
   }, []);
   return { ref, anchor, open };
 }
+
+/**
+ * `useOverflowAnchor` for a list: one ref per row key. `ref(key)` goes on each row's button,
+ * `open(key, show)` measures that button, then runs `show`; `anchor` goes to the one menu.
+ */
+export function useRowAnchors<K>(): {
+  ref: (key: K) => (node: View | null) => void;
+  anchor: MenuAnchor | null;
+  open: (key: K, show: () => void) => void;
+} {
+  const nodes = useRef(new Map<K, View>());
+  const [anchor, setAnchor] = useState<MenuAnchor | null>(null);
+  const ref = useCallback(
+    (key: K) => (node: View | null) => {
+      if (node) nodes.current.set(key, node);
+      else nodes.current.delete(key);
+    },
+    [],
+  );
+  const open = useCallback((key: K, show: () => void) => {
+    measureAnchor({ current: nodes.current.get(key) ?? null }, (a) => {
+      setAnchor(a);
+      show();
+    });
+  }, []);
+  return { ref, anchor, open };
+}

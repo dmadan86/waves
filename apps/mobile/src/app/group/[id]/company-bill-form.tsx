@@ -17,6 +17,7 @@ import {
 } from '@waves/core';
 import { AmountField, Screen, Sheet, Text, useTheme } from '@waves/ui';
 import { useGroupPhotoUrl } from '@/components/GroupPhoto';
+import { useRowAnchors } from '@/lib/useOverflowAnchor';
 import { OverflowMenu } from '@/components/OverflowMenu';
 import { ListRow, PlainHeader, RowTile } from '@/components/standard';
 import { useCompanyClients } from '@/data/companyClients';
@@ -137,6 +138,7 @@ function DocumentForm({
   const [linkedClient, setLinkedClient] = useState(client?.id ?? seed?.clientId ?? undefined);
   const [openCustomer, setOpenCustomer] = useState(false);
   const [rowMenu, setRowMenu] = useState<number | null>(null);
+  const rowAnchors = useRowAnchors<number>();
   const [statusMenu, setStatusMenu] = useState(false);
   const [moreMenu, setMoreMenu] = useState(false);
   const [statusSel, setStatusSel] = useState(doc?.status ?? 'draft');
@@ -596,10 +598,11 @@ function DocumentForm({
                   <Text style={{ fontWeight: '700' }}>{fmt(lineAmount(parsed[index]!))}</Text>
                 </View>
                 <Pressable
+                  ref={rowAnchors.ref(item.key)}
                   accessibilityRole="button"
                   accessibilityLabel={t.group.more}
                   hitSlop={8}
-                  onPress={() => setRowMenu(item.key)}
+                  onPress={() => rowAnchors.open(item.key, () => setRowMenu(item.key))}
                 >
                   <Ionicons name="ellipsis-vertical" size={20} color={theme.color.textMuted} />
                 </Pressable>
@@ -842,6 +845,7 @@ function DocumentForm({
       <OverflowMenu
         visible={rowMenu !== null}
         onClose={() => setRowMenu(null)}
+        anchor={rowAnchors.anchor}
         items={[
           {
             icon: 'create-outline',

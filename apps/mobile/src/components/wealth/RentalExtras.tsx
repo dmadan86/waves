@@ -22,6 +22,7 @@ import Animated, {
 import { tenancyContacts, type PersonalProperty, type PersonalTenancy } from '@waves/core';
 import { Button, iconSize, isRtlLayout, Row, Sheet, Text, useTheme } from '@waves/ui';
 
+import { useRowAnchors } from '@/lib/useOverflowAnchor';
 import { OverflowMenu } from '@/components/OverflowMenu';
 import { SectionHeader, StandardCard } from '@/components/standard';
 import {
@@ -457,6 +458,7 @@ export function DocumentsCard({
   const [busy, setBusy] = useState(false);
   const [width, setWidth] = useState(0);
   const [menu, setMenu] = useState<DocSlot | null>(null);
+  const anchors = useRowAnchors<string>();
   const [renaming, setRenaming] = useState<DocSlot | null>(null);
   const [naming, setNaming] = useState(false);
   const [viewing, setViewing] = useState<string | null>(null);
@@ -713,7 +715,7 @@ export function DocumentsCard({
                   accessibilityRole="button"
                   accessibilityLabel={`${name}, ${kindOf(s)}${when ? `, ${w.docAdded.replace('{date}', when)}` : ''}`}
                   onPress={() => tap(s)}
-                  onLongPress={readOnly ? undefined : () => setMenu(s)}
+                  onLongPress={readOnly ? undefined : () => anchors.open(s.id, () => setMenu(s))}
                   style={{
                     ...tileBase,
                     borderWidth: 1,
@@ -760,10 +762,11 @@ export function DocumentsCard({
                   </View>
                   {readOnly ? null : (
                     <Pressable
+                      ref={anchors.ref(s.id)}
                       accessibilityRole="button"
                       accessibilityLabel={t.personalHome.toolMore}
                       hitSlop={8}
-                      onPress={() => setMenu(s)}
+                      onPress={() => anchors.open(s.id, () => setMenu(s))}
                       style={{
                         position: 'absolute',
                         top: 4,
@@ -814,6 +817,7 @@ export function DocumentsCard({
       <OverflowMenu
         visible={menu !== null}
         onClose={() => setMenu(null)}
+        anchor={anchors.anchor}
         items={
           menu
             ? [

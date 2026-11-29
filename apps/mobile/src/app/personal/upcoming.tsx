@@ -21,6 +21,8 @@ import { GroupRow } from '@/components/home/GroupRow';
 import { AddReminderSheet } from '@/components/personal/AddReminderSheet';
 import { ICON_FOR, useWealthRows } from '@/components/personal/PersonalHomeParts';
 import { ListCard, PlainHeader, RowTile } from '@/components/standard';
+import { TxnRow } from '@/components/personal/TxnRow';
+import { dueCaption } from '@/lib/dueCaption';
 import { RaiseCard } from '@/components/wealth/RaiseCard';
 import { todayIso, usePersonalLedger } from '@/data/personal';
 import { useDateOccurrences } from '@/data/personalDates';
@@ -136,6 +138,25 @@ export default function PersonalUpcomingScreen() {
     const dateLabel = status(row);
     const amountText =
       row.amount !== undefined && row.currency ? fmt(row.amount, row.currency) : '';
+    const onPressRow = (): void => {
+      if (item) {
+        if (actionFor(item)) runDateAction(item);
+        else if (item.source === 'date')
+          router.push({ pathname: '/dates/edit', params: { id: item.id } });
+        else router.push('/dates');
+      } else if (row.href) router.push(row.href as never);
+      else if (rule)
+        setActing({
+          rule,
+          date: row.date ?? rule.nextDate,
+          key: row.key,
+          title,
+          subtitle,
+          icon,
+          status: dateLabel,
+          overdue: row.inDays < 0,
+        });
+    };
     return (
       <Animated.View
         key={row.key}
@@ -146,38 +167,37 @@ export default function PersonalUpcomingScreen() {
             : undefined
         }
       >
-        <GroupRow
-          title={title}
-          memberLabel={subtitle}
-          amountText={amountText}
-          directionLabel={dateLabel}
-          directionTone={row.inDays < 0 ? 'negative' : 'muted'}
-          chevron
-          tone={row.inDays < 0 ? 'negative' : undefined}
-          icon={icon}
-          iconColor={row.inDays < 0 ? theme.color.negative : undefined}
-          locale={locale}
-          divider={index > 0}
-          onPress={() => {
-            if (item) {
-              if (actionFor(item)) runDateAction(item);
-              else if (item.source === 'date')
-                router.push({ pathname: '/dates/edit', params: { id: item.id } });
-              else router.push('/dates');
-            } else if (row.href) router.push(row.href as never);
-            else if (rule)
-              setActing({
-                rule,
-                date: row.date ?? rule.nextDate,
-                key: row.key,
-                title,
-                subtitle,
-                icon,
-                status: dateLabel,
-                overdue: row.inDays < 0,
-              });
-          }}
-        />
+        {row.kind === 'bill' && rule && row.amount !== undefined && row.currency ? (
+          <TxnRow
+            divider={index > 0}
+            category={rule.category}
+            note={rule.note}
+            title={title}
+            subtitle={subtitle}
+            amount={row.amount}
+            currency={row.currency}
+            income={Boolean(row.income)}
+            caption={dueCaption(locale, row.inDays, t.moneyRows)}
+            overdue={row.inDays < 0}
+            chevron
+            onPress={onPressRow}
+          />
+        ) : (
+          <GroupRow
+            title={title}
+            memberLabel={subtitle}
+            amountText={amountText}
+            directionLabel={dateLabel}
+            directionTone={row.inDays < 0 ? 'negative' : 'muted'}
+            chevron
+            tone={row.inDays < 0 ? 'negative' : undefined}
+            icon={icon}
+            iconColor={row.inDays < 0 ? theme.color.negative : undefined}
+            locale={locale}
+            divider={index > 0}
+            onPress={onPressRow}
+          />
+        )}
       </Animated.View>
     );
   };

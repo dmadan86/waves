@@ -8768,6 +8768,11 @@ export interface UiStrings {
     backgroundHint: string;
     allActions: string;
   };
+  moneyRows: {
+    dueToday: string;
+    dueIn: PluralForms;
+    daysLate: PluralForms;
+  };
   personalHome: {
     hi: string;
     completeProfile: string;
@@ -17390,6 +17395,11 @@ const en: UiStrings = {
     background: 'Background',
     backgroundHint: 'The picture behind Home',
     allActions: 'All actions',
+  },
+  moneyRows: {
+    dueToday: 'Due today',
+    dueIn: { one: 'Due in {n} day', other: 'Due in {n} days' },
+    daysLate: { one: '{n} day late', other: '{n} days late' },
   },
   personalHome: {
     hi: 'Hi, {name} 👋',
@@ -26101,6 +26111,11 @@ const ta: UiStrings = {
     backgroundHint: 'முகப்புக்குப் பின்னால் உள்ள படம்',
     allActions: 'அனைத்து செயல்கள்',
   },
+  moneyRows: {
+    dueToday: 'இன்று செலுத்த வேண்டும்',
+    dueIn: { one: '{n} நாளில் செலுத்த வேண்டும்', other: '{n} நாட்களில் செலுத்த வேண்டும்' },
+    daysLate: { one: '{n} நாள் தாமதம்', other: '{n} நாட்கள் தாமதம்' },
+  },
   personalHome: {
     hi: 'வணக்கம், {name} 👋',
     completeProfile: 'உங்கள் சுயவிவரத்தை நிரப்புங்கள்',
@@ -34623,6 +34638,11 @@ const hi: UiStrings = {
     background: 'बैकग्राउंड',
     backgroundHint: 'होम के पीछे की तस्वीर',
     allActions: 'सभी कार्य',
+  },
+  moneyRows: {
+    dueToday: 'आज देय',
+    dueIn: { one: '{n} दिन में देय', other: '{n} दिन में देय' },
+    daysLate: { one: '{n} दिन की देरी', other: '{n} दिन की देरी' },
   },
   personalHome: {
     hi: 'नमस्ते, {name} 👋',
@@ -44072,6 +44092,23 @@ const ar: UiStrings = {
     background: 'الخلفية',
     backgroundHint: 'الصورة خلف الصفحة الرئيسية',
     allActions: 'كل الإجراءات',
+  },
+  moneyRows: {
+    dueToday: 'مستحق اليوم',
+    dueIn: {
+      one: 'مستحق خلال يوم',
+      two: 'مستحق خلال يومين',
+      few: 'مستحق خلال {n} أيام',
+      many: 'مستحق خلال {n} يومًا',
+      other: 'مستحق خلال {n} يوم',
+    },
+    daysLate: {
+      one: 'متأخر يوم',
+      two: 'متأخر يومان',
+      few: 'متأخر {n} أيام',
+      many: 'متأخر {n} يومًا',
+      other: 'متأخر {n} يوم',
+    },
   },
   personalHome: {
     hi: 'مرحبًا، {name} 👋',
