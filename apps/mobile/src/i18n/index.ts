@@ -4763,6 +4763,7 @@ export interface UiStrings {
     /** Friends list search box (shown once the list is long) and its no-match line. */
     searchFriends: string;
     noFriendMatches: string;
+    noFriendsInFilter: string;
     allSquare: string;
     allSquareBody: string;
     owesYou: string;
@@ -6350,6 +6351,10 @@ export interface UiStrings {
     /** Person page: starts a new expense split between you and this person. */
     addExpense: string;
     addExpenseBody: string;
+    /** Person page: one list of bills with them across every shared group. */
+    history: string;
+    /** Friends settle-up picker title. */
+    settlePickTitle: string;
     total: string;
     /** Said beside an amount that is the group simplified suggestion rather than the direct balance. */
     afterSimplifying: string;
@@ -13945,6 +13950,7 @@ const en: UiStrings = {
       'Add the people you share costs with. They do not need the app — a name is enough to start.',
     searchFriends: 'Search friends',
     noFriendMatches: 'No friend matches that name',
+    noFriendsInFilter: 'Nobody here',
     allSquare: 'All square',
     allSquareBody: 'Nobody owes you and you owe nobody. New balances show up here.',
     owesYou: 'Owes you',
@@ -15209,6 +15215,8 @@ const en: UiStrings = {
     viewAllGroupsBody: 'See where you both are added',
     addExpense: 'Add expense',
     addExpenseBody: 'Split a new expense, just you and {name}',
+    history: 'History',
+    settlePickTitle: 'Settle up with who?',
     total: 'Total',
     afterSimplifying: 'after simplifying',
     onWaves: 'On Waves',
@@ -22667,6 +22675,7 @@ const ta: UiStrings = {
     noFriendsBody: 'நீங்கள் செலவுகளைப் பகிர்பவர்களைச் சேருங்கள். அவர்களுக்கு ஆப் தேவையில்லை — ஒரு பெயர் போதும்.',
     searchFriends: 'நண்பரைத் தேடுங்கள்',
     noFriendMatches: 'பொருந்தும் நண்பர் இல்லை',
+    noFriendsInFilter: 'இங்கே யாரும் இல்லை',
     allSquare: 'எல்லாம் சரி',
     allSquareBody:
       'உங்களுக்கு யாரும் தர வேண்டியதில்லை, நீங்களும் யாருக்கும் தர வேண்டியதில்லை. புதிய பாக்கிகள் இங்கே தோன்றும்.',
@@ -23964,6 +23973,8 @@ const ta: UiStrings = {
     viewAllGroupsBody: 'நீங்கள் இருவரும் எங்கெல்லாம் இருக்கிறீர்கள் எனப் பாருங்கள்',
     addExpense: 'செலவைச் சேர்க்கவும்',
     addExpenseBody: 'நீங்களும் {name} மட்டும் பகிரும் புதிய செலவு',
+    history: 'வரலாறு',
+    settlePickTitle: 'யாருடன் தீர்க்க வேண்டும்?',
     total: 'மொத்தம்',
     afterSimplifying: 'எளிமைப்படுத்திய பின்',
     onWaves: 'Waves-ல் உள்ளார்',
@@ -31415,6 +31426,7 @@ const hi: UiStrings = {
     noFriendsBody: 'जिनके साथ आप खर्च बाँटते हैं उन्हें जोड़ें। उन्हें ऐप की ज़रूरत नहीं — बस एक नाम काफ़ी है।',
     searchFriends: 'दोस्त खोजें',
     noFriendMatches: 'कोई दोस्त नहीं मिला',
+    noFriendsInFilter: 'यहाँ कोई नहीं',
     allSquare: 'सब बराबर',
     allSquareBody: 'न किसी पर आपका बाकी है, न आप पर किसी का। नए हिसाब यहाँ दिखेंगे।',
     owesYou: 'आपको मिलने हैं',
@@ -32673,6 +32685,8 @@ const hi: UiStrings = {
     viewAllGroupsBody: 'देखें कि आप दोनों कहाँ जुड़े हैं',
     addExpense: 'खर्च जोड़ें',
     addExpenseBody: 'सिर्फ़ आप और {name} के बीच नया खर्च बाँटें',
+    history: 'इतिहास',
+    settlePickTitle: 'किसके साथ हिसाब चुकाना है?',
     total: 'कुल',
     afterSimplifying: 'सरल करने के बाद',
     onWaves: 'Waves पर है',
@@ -40254,6 +40268,7 @@ const ar: UiStrings = {
     noFriendsBody: 'أضف من تتشارك معهم المصاريف. لا يحتاجون إلى التطبيق — يكفي اسم للبدء.',
     searchFriends: 'ابحث عن صديق',
     noFriendMatches: 'لا يوجد صديق مطابق',
+    noFriendsInFilter: 'لا أحد هنا',
     allSquare: 'كل شيء متساوٍ',
     allSquareBody: 'لا أحد يدين لك ولا أنت تدين لأحد. ستظهر هنا أي مبالغ جديدة.',
     owesYou: 'لك عندهم',
@@ -41721,6 +41736,8 @@ const ar: UiStrings = {
     viewAllGroupsBody: 'اطلع على المجموعات التي تجمعكما',
     addExpense: 'إضافة مصروف',
     addExpenseBody: 'قسّم مصروفًا جديدًا بينك وبين {name} فقط',
+    history: 'السجل',
+    settlePickTitle: 'مع من تريد التسوية؟',
     total: 'الإجمالي',
     afterSimplifying: 'بعد التبسيط',
     onWaves: 'على Waves',

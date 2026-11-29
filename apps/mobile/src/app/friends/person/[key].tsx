@@ -49,6 +49,7 @@ import { ViewerButton } from '@/components/ViewerButton';
 import { ZoomableGallery } from '@/components/ZoomableGallery';
 import { ContactCard } from '@/components/person/ContactCard';
 import { OwesCard } from '@/components/person/OwesCard';
+import { PersonHistory } from '@/components/person/PersonHistory';
 import {
   GroupChip,
   HeroCircleButton,
@@ -360,6 +361,8 @@ function PersonDetailScreen() {
                   </ListCard>
                 </View>
               ) : null}
+
+              {groups.length > 0 && !blocked && ready ? <PersonHistory pairs={groups} /> : null}
 
               {groups.length > 0 ? (
                 <ListCard>
