@@ -8,7 +8,11 @@ export function DoneLine({ text, positive = false }: { text: string; positive?: 
   const theme = useTheme();
   return (
     <Row style={{ alignItems: 'center', gap: theme.spacing.sm }}>
-      <Ionicons name="checkmark-circle" size={iconSize.md} color={positive ? theme.color.positive : theme.color.brand} />
+      <Ionicons
+        name="checkmark-circle"
+        size={iconSize.md}
+        color={positive ? theme.color.positive : theme.color.brand}
+      />
       <Text variant="caption" tone="muted" style={{ flex: 1 }}>
         {text}
       </Text>
