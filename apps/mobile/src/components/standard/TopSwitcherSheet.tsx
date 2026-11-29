@@ -9,6 +9,7 @@ import { useEffect, useState, type ReactNode } from 'react';
 import Ionicons from '@expo/vector-icons/Ionicons';
 import {
   Animated,
+  Easing,
   Modal,
   PanResponder,
   Pressable,
@@ -21,7 +22,11 @@ import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
 import { MODAL_ORIENTATIONS, Text, iconSize, useTheme } from '@waves/ui';
 
+import { useReducedMotion } from '@/lib/reducedMotion';
 import { sheetLayout, type SwitcherRow } from '@/lib/topSwitcher';
+
+/** The app's ease-out (lib/anim EASE_OUT), as a core-Animated curve. */
+const EASE_OUT = Easing.bezier(0.23, 1, 0.32, 1);
 
 export function TopSwitcherRow({
   row,
@@ -194,16 +199,26 @@ export function TopSwitcherSheet({
   const [drag] = useState(() => new Animated.Value(0));
   if (visible && !mounted) setMounted(true);
 
+  const reduceMotion = useReducedMotion();
   useEffect(() => {
+    // Reduced motion: a zero-length timing, so the sheet cuts in and out with the same unmount path.
     if (visible) {
       drag.setValue(0);
-      Animated.timing(progress, { toValue: 1, duration: 220, useNativeDriver: true }).start();
+      Animated.timing(progress, {
+        toValue: 1,
+        duration: reduceMotion ? 0 : 220,
+        easing: EASE_OUT,
+        useNativeDriver: true,
+      }).start();
     } else {
-      Animated.timing(progress, { toValue: 0, duration: 180, useNativeDriver: true }).start(
-        ({ finished }) => finished && setMounted(false),
-      );
+      Animated.timing(progress, {
+        toValue: 0,
+        duration: reduceMotion ? 0 : 180,
+        easing: EASE_OUT,
+        useNativeDriver: true,
+      }).start(({ finished }) => finished && setMounted(false));
     }
-  }, [visible, progress, drag]);
+  }, [visible, progress, drag, reduceMotion]);
 
   // Drag up on the handle to close; a short drag springs back.
   const responder = useState(() =>

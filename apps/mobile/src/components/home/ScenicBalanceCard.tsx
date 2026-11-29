@@ -25,6 +25,7 @@ import { plural, useStrings } from '@/i18n';
 import { SplitMoney } from '@/components/SplitMoney';
 import { BalanceSide, type CurrencyChip } from '@/components/home/BalanceSide';
 import { GlassSurface } from '@/components/home/GlassSurface';
+import { ValueTick } from '@/components/standard';
 
 /** What stands in for a figure while the eye is shut — shared with the rows. */
 export const BALANCE_MASK = '••••••';
@@ -165,24 +166,28 @@ export function HomeBalanceCard({
                   {BALANCE_MASK}
                 </Text>
               ) : amountText !== undefined ? (
-                <Text
-                  style={AMOUNT_STYLE}
-                  numberOfLines={1}
-                  adjustsFontSizeToFit
-                  minimumFontScale={0.6}
-                >
-                  {amountText}
-                </Text>
+                <ValueTick value={amountText}>
+                  <Text
+                    style={AMOUNT_STYLE}
+                    numberOfLines={1}
+                    adjustsFontSizeToFit
+                    minimumFontScale={0.6}
+                  >
+                    {amountText}
+                  </Text>
+                </ValueTick>
               ) : (
-                <SplitMoney
-                  amount={figure}
-                  currency={currency}
-                  locale={locale}
-                  color={theme.color.text}
-                  fontSize={AMOUNT_STYLE.fontSize}
-                  weight="800"
-                  wholeUnits
-                />
+                <ValueTick value={`${currency}${String(net)}`}>
+                  <SplitMoney
+                    amount={figure}
+                    currency={currency}
+                    locale={locale}
+                    color={theme.color.text}
+                    fontSize={AMOUNT_STYLE.fontSize}
+                    weight="800"
+                    wholeUnits
+                  />
+                </ValueTick>
               )}
             </View>
             {/* Beside the figure, not the label: the folder tab is half the card wide,

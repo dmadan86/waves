@@ -19,6 +19,7 @@ import { iconSize, Row, Skeleton, Text, useTheme } from '@waves/ui';
 
 import { useStrings } from '@/i18n';
 import { SplitMoney } from '@/components/SplitMoney';
+import { ValueTick } from '@/components/standard';
 
 /** What stands in for a figure while the eye is shut — shared with the rows. */
 export const BALANCE_MASK = '••••••';
@@ -119,15 +120,17 @@ export function HomeBalanceCard({
             {BALANCE_MASK}
           </Text>
         ) : (
-          <SplitMoney
-            amount={figure}
-            currency={currency}
-            locale={locale}
-            color={theme.color.text}
-            fontSize={AMOUNT_STYLE.fontSize}
-            weight="700"
-            wholeUnits
-          />
+          <ValueTick value={`${currency}${String(net)}`}>
+            <SplitMoney
+              amount={figure}
+              currency={currency}
+              locale={locale}
+              color={theme.color.text}
+              fontSize={AMOUNT_STYLE.fontSize}
+              weight="700"
+              wholeUnits
+            />
+          </ValueTick>
         )}
       </View>
       <Row style={{ gap: theme.spacing.lg }}>
