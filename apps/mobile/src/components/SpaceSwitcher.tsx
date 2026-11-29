@@ -5,11 +5,10 @@
 
 import { useRef, useState } from 'react';
 import Ionicons from '@expo/vector-icons/Ionicons';
-import { Image, Pressable, type View } from 'react-native';
+import { Image, Pressable, View } from 'react-native';
 
 import { Text, iconSize, useTheme } from '@waves/ui';
 
-import { BUILDING_ART } from '@/components/company/dashboard/art';
 import { useGroupPhotoUrl } from '@/components/GroupPhoto';
 import { TopSwitcherAdd, TopSwitcherRow, TopSwitcherSheet } from '@/components/standard';
 import { PersonAvatar } from '@/components/PersonAvatar';
@@ -19,7 +18,7 @@ import { fill, useStrings } from '@/i18n';
 import { measureAnchor } from '@/lib/measureAnchor';
 import { usePendingCount } from '@/lib/companyPending';
 import { router } from '@/lib/navigation';
-import { switcherRows } from '@/lib/topSwitcher';
+import { companyTint, switcherRows } from '@/lib/topSwitcher';
 import { useToast } from '@/lib/toast';
 import type { Space } from '@/lib/spaces';
 import { useViewerCompanyIds, useViewerRole } from '@/lib/useCompanyTab';
@@ -43,6 +42,7 @@ function CompanyRow({
   onPress: () => void;
   onSettings: () => void;
 }) {
+  const theme = useTheme();
   const { t } = useStrings();
   const role = useViewerRole(group.id);
   const logo = useGroupPhotoUrl(group.photo_path);
@@ -53,7 +53,7 @@ function CompanyRow({
       {
         id: group.id,
         title: group.name || t.extras.typeCompany,
-        subtitle: t.spaces[roleKey],
+        subtitle: `${t.extras.typeCompany} · ${t.spaces[roleKey]}`,
         count,
         hasSettings: true,
       },
@@ -67,10 +67,26 @@ function CompanyRow({
       onPress={onPress}
       onSettings={onSettings}
       leading={
-        <Image
-          source={logo ? { uri: logo } : BUILDING_ART}
-          style={{ width: 40, height: 40, borderRadius: 20 }}
-        />
+        logo ? (
+          <Image source={{ uri: logo }} style={{ width: 52, height: 52, borderRadius: 14 }} />
+        ) : (
+          <View
+            style={{
+              width: 52,
+              height: 52,
+              borderRadius: 14,
+              alignItems: 'center',
+              justifyContent: 'center',
+              backgroundColor: theme.tint[companyTint(group.id)].bg,
+            }}
+          >
+            <Ionicons
+              name="business"
+              size={iconSize.xl}
+              color={theme.tint[companyTint(group.id)].ink}
+            />
+          </View>
+        )
       }
     />
   );
@@ -125,12 +141,13 @@ export function SpaceSwitchSheet({
       closeLabel={t.common.close}
       anchorBottom={anchorBottom}
       title={t.spaces.pillLabel}
+      subtitle={t.spaces.pillSubtitle}
     >
       <TopSwitcherRow
         row={personalRow}
         settingsLabel={t.account.faceSettings}
         onPress={() => go('personal')}
-        leading={<PersonAvatar name={viewer.name} avatarUrl={viewer.avatarUrl} size={40} />}
+        leading={<PersonAvatar name={viewer.name} avatarUrl={viewer.avatarUrl} size={52} />}
       />
       {companies.map((g) => (
         <CompanyRow

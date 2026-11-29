@@ -35,6 +35,10 @@
   --w-negative-soft: #F8D7DA;
   --w-warning: #D98218;
   --w-warning-soft: #FBE0C4;
+  --w-picked-soft: #FFF3E4;
+  --w-picked-border: #F6C98F;
+  --w-picked-accent: #E8770E;
+  --w-on-picked-accent: #FFFFFF;
   --w-brand-solid: #0A66C2;
   --w-brand-solid-hover: #004182;
   --w-button-primary-border: transparent;
@@ -98,6 +102,10 @@
     --w-negative-soft: #4A2A31;
     --w-warning: #E8A54B;
     --w-warning-soft: #463020;
+    --w-picked-soft: #3A2A1B;
+    --w-picked-border: #7A5428;
+    --w-picked-accent: #F2923A;
+    --w-on-picked-accent: #1F1308;
     --w-brand-solid: #378FE9;
     --w-brand-solid-hover: #70B5F9;
     --w-button-primary-border: rgb(255 255 255 / 0.2);
@@ -161,6 +169,10 @@
   --w-negative-soft: #4A2A31;
   --w-warning: #E8A54B;
   --w-warning-soft: #463020;
+  --w-picked-soft: #3A2A1B;
+  --w-picked-border: #7A5428;
+  --w-picked-accent: #F2923A;
+  --w-on-picked-accent: #1F1308;
   --w-brand-solid: #378FE9;
   --w-brand-solid-hover: #70B5F9;
   --w-button-primary-border: rgb(255 255 255 / 0.2);

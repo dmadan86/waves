@@ -3,7 +3,13 @@ import { join } from 'node:path';
 
 import { describe, expect, it } from 'vitest';
 
-import { countBadge, sheetLayout, switcherRows } from '../src/lib/topSwitcher';
+import {
+  COMPANY_TINTS,
+  companyTint,
+  countBadge,
+  sheetLayout,
+  switcherRows,
+} from '../src/lib/topSwitcher';
 
 const read = (f: string): string => readFileSync(join(__dirname, '../src', f), 'utf8');
 
@@ -62,5 +68,19 @@ describe('sheetLayout', () => {
       maxHeight: 640,
     });
     expect(sheetLayout(0, 40, 800).anchored).toBe(false);
+  });
+});
+
+describe('card rows', () => {
+  it('gives a company a stable tint from the palette', () => {
+    expect(companyTint('abc')).toBe(companyTint('abc'));
+    expect(COMPANY_TINTS).toContain(companyTint('some-company-id'));
+    expect(new Set(['a', 'b', 'c', 'd', 'e'].map(companyTint)).size).toBeGreaterThan(1);
+  });
+  it('the chosen card uses the warm picked tokens, not hex', () => {
+    const src = read('components/standard/TopSwitcherSheet.tsx');
+    expect(src).toContain('pickedSoft');
+    expect(src).toContain('pickedAccent');
+    expect(src).not.toMatch(/#[0-9a-fA-F]{3,8}\b/);
   });
 });
