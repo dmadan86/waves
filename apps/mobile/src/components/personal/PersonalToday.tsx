@@ -183,7 +183,9 @@ export function PersonalToday({ today, currency }: { today: string; currency: st
       <PeriodSwitch period={period} today={today} weekStart={WEEK_START} onChange={setPeriod} />
       <StandardCard style={{ gap: theme.spacing.sm, overflow: 'hidden' }}>
         <View style={{ position: 'absolute', end: theme.spacing.md, top: theme.spacing.sm }}>
-          <PeriodArt kind={period.kind === 'week' ? 'calendar' : 'wallet'} />
+          <PeriodArt
+            kind={period.kind === 'day' || period.kind === 'month' ? 'wallet' : 'calendar'}
+          />
         </View>
         <Text
           variant="micro"
@@ -337,10 +339,32 @@ export function PersonalToday({ today, currency }: { today: string; currency: st
                     />
                   }
                   title={categoryLabel(row.category)}
-                  subtitle={new Intl.NumberFormat(locale, {
-                    style: 'percent',
-                    maximumFractionDigits: 0,
-                  }).format(row.share)}
+                  subtitle={
+                    <View style={{ gap: 4 }}>
+                      <Text variant="caption" tone="muted">
+                        {new Intl.NumberFormat(locale, {
+                          style: 'percent',
+                          maximumFractionDigits: 0,
+                        }).format(row.share)}
+                      </Text>
+                      <View
+                        style={{
+                          height: 4,
+                          borderRadius: 2,
+                          backgroundColor: theme.color.brandSoft,
+                          overflow: 'hidden',
+                        }}
+                      >
+                        <View
+                          style={{
+                            width: `${Math.max(2, Math.round(row.share * 100))}%`,
+                            height: 4,
+                            backgroundColor: theme.color.brand,
+                          }}
+                        />
+                      </View>
+                    </View>
+                  }
                   amount={fmt(row.spent, currency)}
                 />
               ))}
