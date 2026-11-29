@@ -17,8 +17,18 @@ const { withAndroidManifest, withDangerousMod, AndroidConfig } = require('expo/c
 const SCHEME = 'waves';
 
 const SHORTCUTS = [
-  { id: 'balances', route: 'friends', short: 'waves_shortcut_balances_short', long: 'waves_shortcut_balances_long' },
-  { id: 'settle_up', route: 'settle-up', short: 'waves_shortcut_settle_short', long: 'waves_shortcut_settle_long' },
+  {
+    id: 'balances',
+    route: 'friends',
+    short: 'waves_shortcut_balances_short',
+    long: 'waves_shortcut_balances_long',
+  },
+  {
+    id: 'settle_up',
+    route: 'settle-up',
+    short: 'waves_shortcut_settle_short',
+    long: 'waves_shortcut_settle_long',
+  },
 ];
 
 /** Resource folder -> strings. English is the default `values`. */
@@ -49,7 +59,8 @@ const STRINGS = {
   },
 };
 
-const esc = (s) => s.replace(/\\/g, '\\\\').replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/'/g, "\\'");
+const ESC = { '\\': '\\\\', '&': '&amp;', '<': '&lt;', "'": "\\'" };
+const esc = (s) => s.replace(/[\\&<']/g, (c) => ESC[c]);
 
 function shortcutsXml(pkg) {
   const items = SHORTCUTS.map(
@@ -78,7 +89,12 @@ function addMetaData(manifest) {
   const activity = AndroidConfig.Manifest.getMainActivityOrThrow(manifest);
   const meta = (activity['meta-data'] ??= []);
   if (!meta.some((m) => m.$['android:name'] === 'android.app.shortcuts')) {
-    meta.push({ $: { 'android:name': 'android.app.shortcuts', 'android:resource': '@xml/waves_assistant_shortcuts' } });
+    meta.push({
+      $: {
+        'android:name': 'android.app.shortcuts',
+        'android:resource': '@xml/waves_assistant_shortcuts',
+      },
+    });
   }
   return manifest;
 }
@@ -109,4 +125,11 @@ module.exports = function withAssistantShortcuts(config) {
   ]);
 };
 
-module.exports._internals = { SHORTCUTS, STRINGS, shortcutsXml, stringsXml, addMetaData, writeNativeSources };
+module.exports._internals = {
+  SHORTCUTS,
+  STRINGS,
+  shortcutsXml,
+  stringsXml,
+  addMetaData,
+  writeNativeSources,
+};

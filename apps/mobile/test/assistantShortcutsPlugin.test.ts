@@ -17,9 +17,9 @@ describe('withAssistantShortcuts', () => {
       expect(redirectSystemPath({ path: `waves:///${s.route}`, initial: true })).toBe(
         `waves:///${s.route}`,
       );
-      expect(redirectSystemPath({ path: `https://app.wavs.co.in/${s.route}`, initial: false })).toBe(
-        `https://app.wavs.co.in/${s.route}`,
-      );
+      expect(
+        redirectSystemPath({ path: `https://app.wavs.co.in/${s.route}`, initial: false }),
+      ).toBe(`https://app.wavs.co.in/${s.route}`);
     }
   });
 
@@ -43,7 +43,11 @@ describe('withAssistantShortcuts', () => {
     const root = mkdtempSync(join(tmpdir(), 'waves-assistant-'));
     writeNativeSources(root, 'app.waves.mobile');
     const res = join(root, 'android/app/src/main/res');
-    expect(readFileSync(join(res, 'xml/waves_assistant_shortcuts.xml'), 'utf8')).toContain('targetClass="app.waves.mobile.MainActivity"');
-    expect(readFileSync(join(res, 'values-ar/waves_assistant_shortcuts.xml'), 'utf8')).toContain('<string');
+    expect(readFileSync(join(res, 'xml/waves_assistant_shortcuts.xml'), 'utf8')).toContain(
+      'targetClass="app.waves.mobile.MainActivity"',
+    );
+    expect(readFileSync(join(res, 'values-ar/waves_assistant_shortcuts.xml'), 'utf8')).toContain(
+      '<string',
+    );
   });
 });
