@@ -78,6 +78,7 @@ One add control per screen in the Personal space; never two that open the same f
 - Tab roots (Home, Transactions): the tab-bar FAB. No + in the header.
 - Sub-screens with a back header (Loans, Recurring, Budgets, Upcoming): one + in the header (`PlainHeader` `trailing`). No FAB.
 - Empty list: the button in the empty state (`EmptyStateCta`) is the only add control; hide the header +. Label is verb + noun ("Add loan").
+- Empty state on a company screen: icon, one title, one muted line, then the add button `fullWidth` (never a centred shrink-wrapped chip, never a capsule). Company screens use theme colours only: no hex literals; accents come from `companyInk(theme)` (`components/company/ink.ts`). `companyUiGuard.test.ts` enforces both.
 - Empty because of filters: "Clear filters" in the empty state; the screen's normal add control stays.
 
 ## Never say

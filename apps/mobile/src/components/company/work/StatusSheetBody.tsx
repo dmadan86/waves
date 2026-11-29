@@ -8,7 +8,8 @@ import { withAlpha } from '@/components/company/dashboard/overviewKit';
 import type { MirrorWorkTask } from '@/data/companyWorkday';
 import { useStrings } from '@/i18n';
 import { toggleWrap, type Selection, type WrapMarker } from '@/lib/richText';
-import { WORK_INK } from './WorkSummaryControls';
+import { companyInk } from '@/components/company/ink';
+import { workInk } from './WorkSummaryControls';
 
 type Status = MirrorWorkTask['status'];
 
@@ -33,6 +34,7 @@ export function StatusSheetBody({
   onPick: (status: Status, text: string) => void;
 }) {
   const theme = useTheme();
+  const ci = companyInk(theme);
   const { t } = useStrings();
   const input = useRef<TextInput>(null);
   const [text, setText] = useState('');
@@ -88,7 +90,7 @@ export function StatusSheetBody({
       ) : null}
       <View style={{ flexDirection: 'row', gap: theme.spacing.sm }}>
         {TILES.map(({ status, icon }) => {
-          const ink = status === 'todo' ? '#4F46E5' : WORK_INK[status];
+          const ink = status === 'todo' ? theme.color.brand : workInk(ci)[status];
           const current = task.status === status;
           return (
             <Pressable

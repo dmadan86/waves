@@ -105,7 +105,7 @@ export function InquiryDetail({ groupId, inquiryId }: { groupId: string; inquiry
     borderRadius: 20,
     alignItems: 'center' as const,
     justifyContent: 'center' as const,
-    backgroundColor: theme.scheme === 'dark' ? 'rgba(20,20,34,0.82)' : '#FFFFFF',
+    backgroundColor: theme.scheme === 'dark' ? 'rgba(20,20,34,0.82)' : theme.color.surface,
   };
   return (
     <Screen edges={[]}>

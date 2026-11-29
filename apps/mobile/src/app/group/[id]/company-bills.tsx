@@ -23,6 +23,7 @@ import { useBottomClearance } from '@/lib/clearance';
 import { showDate } from '@/lib/expenseDay';
 import { measureAnchor } from '@/lib/measureAnchor';
 import { router } from '@/lib/navigation';
+import { companyInk } from '@/components/company/ink';
 
 export default function CompanyBillsScreen() {
   const { id = '' } = useLocalSearchParams<{ id: string }>();
@@ -30,6 +31,7 @@ export default function CompanyBillsScreen() {
   const { t, locale } = useStrings();
   const c = t.companyDocs;
   const theme = useTheme();
+  const ci = companyInk(theme);
   const clearance = useBottomClearance();
   const [filter, setFilter] = useState('all');
   const [menuAnchor, setMenuAnchor] = useState<MenuAnchor | null>(null);
@@ -59,24 +61,24 @@ export default function CompanyBillsScreen() {
       amount: live.reduce((a, d) => a + d.totalMinor, 0n),
       count: fill(c.docsCount, { n: String(live.length) }),
       icon: 'document-text',
-      color: '#16A34A',
-      bg: '#ECFDF3',
+      color: ci.green,
+      bg: ci.greenSoft,
     },
     {
       label: c.unpaid,
       amount: unpaidBillsTotal(live),
       count: fill(c.billsCount, { n: String(unpaid.length) }),
       icon: 'time',
-      color: '#EA8A0C',
-      bg: '#FFF4E5',
+      color: ci.amber,
+      bg: ci.amberSoft,
     },
     {
       label: c.paid,
       amount: paidTotal,
       count: fill(c.billsCount, { n: String(bills.filter((d) => d.paidMinor > 0n).length) }),
       icon: 'checkmark-circle',
-      color: '#2563EB',
-      bg: '#EAF2FF',
+      color: ci.blue,
+      bg: ci.blueSoft,
     },
   ] as const;
   const iconBtn = {
@@ -180,18 +182,18 @@ export default function CompanyBillsScreen() {
             >
               <Row style={{ alignItems: 'center', gap: theme.spacing.xs }}>
                 <Ionicons name={s.icon} size={iconSize.md} color={s.color} />
-                <Text variant="micro" style={{ color: '#374151' }}>
+                <Text variant="micro" style={{ color: theme.color.textMuted }}>
                   {s.label}
                 </Text>
               </Row>
               <Text
                 numberOfLines={1}
                 adjustsFontSizeToFit
-                style={{ fontWeight: '800', color: '#111827' }}
+                style={{ fontWeight: '800', color: theme.color.text }}
               >
                 {fmt(s.amount)}
               </Text>
-              <Text variant="micro" style={{ color: '#6B7280' }}>
+              <Text variant="micro" style={{ color: theme.color.textMuted }}>
                 {s.count}
               </Text>
             </View>

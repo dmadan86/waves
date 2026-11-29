@@ -315,7 +315,7 @@ export function OverviewTab({
       title={t.company.amountToPay}
       value={amount}
       caption={plural(locale, dueCount, t.company.expensesPending)}
-      background={dark ? undefined : '#FFF1EF'}
+      background={undefined}
       onPress={() => onTab('expenses')}
     />
   );

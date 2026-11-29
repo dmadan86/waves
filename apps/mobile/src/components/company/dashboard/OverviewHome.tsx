@@ -9,8 +9,7 @@ import { Pressable, View } from 'react-native';
 
 import { directionalIcon, iconSize, Text, useTheme } from '@waves/ui';
 
-import { AMBER, IconDisc, RED, Skeleton } from '@/components/company/dashboard/overviewKit';
-import { GREEN } from '@/components/company/dashboard/parts';
+import { IconDisc, Skeleton } from '@/components/company/dashboard/overviewKit';
 import { StandardCard } from '@/components/standard';
 import { useUpcomingItems } from '@/data/companyCalendarItems';
 import { useCompanyEntries } from '@/data/companyEntries';
@@ -23,8 +22,7 @@ import { router } from '@/lib/navigation';
 import { awaitingApprovals } from '@/lib/companyPending';
 import { buildComingUp, buildNeedRows, taskFacts } from '@/lib/overviewHome';
 import { clockText, compactMoney } from '@/lib/overviewMath';
-
-const LAVENDER = '#7C5CE0';
+import { companyInk } from '@/components/company/ink';
 
 /** Everything the blocks read, once per block: the viewer's tasks, claims awaiting them and what the company owes. */
 function useHome(groupId: string) {
@@ -112,6 +110,7 @@ function Tile({
 
 export function GlanceTiles({ groupId }: { groupId: string }) {
   const { t } = useStrings();
+  const ci = companyInk(useTheme());
   const { o, facts, toVendors } = useHome(groupId);
   const fmt = useFmt(o.currency);
   if (!o.ready || !o.money)
@@ -126,21 +125,21 @@ export function GlanceTiles({ groupId }: { groupId: string }) {
   return (
     <View style={{ flexDirection: 'row', gap: 8 }}>
       <Tile
-        ink={LAVENDER}
+        ink={ci.violet}
         icon="wallet-outline"
         value={fmt(o.money.owes + toVendors)}
         label={t.company.ovTilePayments}
         onPress={go('company-payments')}
       />
       <Tile
-        ink={GREEN}
+        ink={ci.green}
         icon="checkbox-outline"
         value={String(facts.open)}
         label={t.company.ovTileTasks}
         onPress={go('company-work')}
       />
       <Tile
-        ink={AMBER}
+        ink={ci.amber}
         icon="time-outline"
         value={fmt(o.money.advances)}
         label={t.company.ovTileAdvances}
@@ -162,10 +161,11 @@ function Header({
   onSeeAll?: () => void;
 }) {
   const theme = useTheme();
+  const ci = companyInk(theme);
   const { t } = useStrings();
   return (
     <View style={{ flexDirection: 'row', alignItems: 'center', gap: 8 }}>
-      <Ionicons name={icon} size={iconSize.md} color={LAVENDER} />
+      <Ionicons name={icon} size={iconSize.md} color={ci.violet} />
       <Text variant="title" accessibilityRole="header" style={{ fontSize: 17, fontWeight: '700' }}>
         {title}
       </Text>
@@ -178,10 +178,10 @@ function Header({
             paddingHorizontal: 6,
             alignItems: 'center',
             justifyContent: 'center',
-            backgroundColor: RED,
+            backgroundColor: ci.red,
           }}
         >
-          <Text variant="micro" style={{ color: '#FFFFFF', fontWeight: '700' }}>
+          <Text variant="micro" style={{ color: theme.color.onBrand, fontWeight: '700' }}>
             {badge}
           </Text>
         </View>
@@ -217,6 +217,7 @@ export function NeedsAttention({
   approvalsOnly?: boolean;
 }) {
   const theme = useTheme();
+  const ci = companyInk(theme);
   const { t, locale } = useStrings();
   const { o, facts, approvals } = useHome(groupId);
   const fmt = useFmt(o.currency);
@@ -231,7 +232,7 @@ export function NeedsAttention({
     if (r.kind === 'blocked')
       return {
         icon: 'warning-outline' as const,
-        ink: RED,
+        ink: ci.red,
         title: plural(locale, r.n, c.ovNeedBlockedN),
         detail: r.titles.slice(0, 2).join(', ') + (r.n > 2 ? '…' : ''),
         screen: 'company-work',
@@ -239,14 +240,14 @@ export function NeedsAttention({
     if (r.kind === 'approve')
       return {
         icon: 'cash-outline' as const,
-        ink: AMBER,
+        ink: ci.amber,
         title: plural(locale, r.n, c.ovNeedApproveN),
         detail: fill(c.ovNeedTotal, { amount: fmt(r.total) }),
         screen: 'company-pending',
       };
     return {
       icon: 'alarm-outline' as const,
-      ink: LAVENDER,
+      ink: ci.violet,
       title: plural(locale, r.n, c.ovNeedOverdueN),
       detail: r.first.dueTime
         ? fill(c.ovNeedDue, { title: r.first.title, time: clockText(r.first.dueTime, locale) })
@@ -264,8 +265,8 @@ export function NeedsAttention({
       />
       {rows.length === 0 ? (
         <View style={{ flexDirection: 'row', alignItems: 'center', gap: 10, paddingVertical: 8 }}>
-          <IconDisc ink={GREEN} size={34}>
-            <Ionicons name="checkmark" size={iconSize.base} color={GREEN} />
+          <IconDisc ink={ci.green} size={34}>
+            <Ionicons name="checkmark" size={iconSize.base} color={ci.green} />
           </IconDisc>
           <Text variant="body" style={{ fontWeight: '700' }}>
             {c.ovAllClear}
@@ -315,6 +316,7 @@ export function NeedsAttention({
 
 export function ComingUpRow({ groupId }: { groupId: string }) {
   const theme = useTheme();
+  const ci = companyInk(theme);
   const { t, locale } = useStrings();
   const { facts, approvals, view } = useHome(groupId);
   const items = useUpcomingItems(groupId, 400);
@@ -351,7 +353,7 @@ export function ComingUpRow({ groupId }: { groupId: string }) {
             card.kind === 'payroll' || card.kind === 'event'
               ? {
                   icon: card.kind === 'payroll' ? 'cash-outline' : 'calendar-outline',
-                  ink: GREEN,
+                  ink: ci.green,
                   title: card.kind === 'payroll' ? c.ovPayrollRun : card.title,
                   detail: when(card.day, card.time),
                   screen: 'company-calendar',
@@ -359,14 +361,14 @@ export function ComingUpRow({ groupId }: { groupId: string }) {
               : card.kind === 'tasks'
                 ? {
                     icon: 'calendar-outline',
-                    ink: LAVENDER,
+                    ink: ci.violet,
                     title: plural(locale, card.n, c.ovCdTasksN),
                     detail: c.ovCdThisWeek,
                     screen: 'company-work',
                   }
                 : {
                     icon: 'cash-outline',
-                    ink: RED,
+                    ink: ci.red,
                     title: plural(locale, card.n, c.ovCdApprovalsN),
                     detail: c.ovCdWaiting,
                     screen: 'company-pending',

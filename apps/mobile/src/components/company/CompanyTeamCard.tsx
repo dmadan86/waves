@@ -104,10 +104,15 @@ export function CompanyTeamCard({
                     backgroundColor: on ? PILL_SELECTED : theme.color.brandSoft,
                   }}
                 >
-                  {on ? <Ionicons name="checkmark" size={iconSize.base} color="#FFFFFF" /> : null}
+                  {on ? (
+                    <Ionicons name="checkmark" size={iconSize.base} color={theme.color.onBrand} />
+                  ) : null}
                   <Text
                     variant="caption"
-                    style={{ fontWeight: '600', color: on ? '#FFFFFF' : theme.color.text }}
+                    style={{
+                      fontWeight: '600',
+                      color: on ? theme.color.onBrand : theme.color.text,
+                    }}
                   >
                     {o.label}
                   </Text>
