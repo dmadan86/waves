@@ -49,5 +49,15 @@ describe('withAssistantShortcuts', () => {
     expect(readFileSync(join(res, 'values-ar/waves_assistant_shortcuts.xml'), 'utf8')).toContain(
       '<string',
     );
+    // A preview build is app.waves.mobile.preview; its shortcuts must open it, not the store app.
+    const preview = readFileSync(
+      join(root, 'android/app/src/preview/res/xml/waves_assistant_shortcuts.xml'),
+      'utf8',
+    );
+    expect(preview).toContain('targetPackage="app.waves.mobile.preview"');
+    expect(preview).toContain('targetClass="app.waves.mobile.MainActivity"');
+    expect(readFileSync(join(res, 'xml/waves_assistant_shortcuts.xml'), 'utf8')).toContain(
+      'targetPackage="app.waves.mobile"',
+    );
   });
 });
