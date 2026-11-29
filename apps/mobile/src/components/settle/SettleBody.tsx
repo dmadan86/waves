@@ -17,6 +17,7 @@ import { randomUUID } from 'expo-crypto';
 import { useMemo, useRef, useState, type ReactNode } from 'react';
 import Ionicons from '@expo/vector-icons/Ionicons';
 import { ActivityIndicator, Linking, Pressable, View } from 'react-native';
+import Animated, { LayoutAnimationConfig } from 'react-native-reanimated';
 
 import {
   allocateSettlement,
@@ -76,6 +77,9 @@ import { pendingPairKey, splitSettlePlan, type PlanTransfer } from '@/lib/settle
 import { hasLeft, memberNameById } from '@/lib/memberName';
 import { OwedStatus, claimsToConfirm, owedRowModel } from '@/lib/settleRow';
 import { useToast } from '@/lib/toast';
+import { popEntering } from '@/lib/anim';
+import { useReducedMotion } from '@/lib/reducedMotion';
+import { ListPresence } from '@/components/standard';
 import { useRemind } from '@/lib/useRemind';
 import { defaultSettleMethod } from '@/lib/settleMethod';
 import { filterOtherTransfers, sortPeopleDebts } from '@/lib/groupBalanceList';
@@ -442,6 +446,7 @@ export type SettleFlow = ReturnType<typeof useSettleFlow>;
 /** The payments to make or receive, by who owes whom. The flow's only write is behind these rows. */
 export function SettlePayments({ flow }: { flow: SettleFlow }) {
   const theme = useTheme();
+  const reduceMotion = useReducedMotion();
   const { t } = useStrings();
   const {
     groupId,
@@ -534,195 +539,223 @@ export function SettlePayments({ flow }: { flow: SettleFlow }) {
   const nothingToSettle =
     split.owesMe.length === 0 && split.iOwe.length === 0 && split.others.length === 0;
   return (
-    <>
+    // Rows already there on open stand still; rows that leave fade and the rest glide up.
+    <LayoutAnimationConfig skipEntering>
       {nothingToSettle ? (
-        <Text variant="body" tone="muted">
-          {hasActivity ? t.allSettled : t.group.noBalancesYet}
-        </Text>
+        <Row style={{ alignItems: 'center', gap: theme.spacing.xs }}>
+          {hasActivity ? (
+            // Pops only when the last debt clears here, not when opening a settled group.
+            <Animated.View entering={reduceMotion ? undefined : popEntering()}>
+              <Ionicons name="checkmark-circle" size={iconSize.md} color={theme.color.positive} />
+            </Animated.View>
+          ) : null}
+          <Text variant="body" tone="muted">
+            {hasActivity ? t.allSettled : t.group.noBalancesYet}
+          </Text>
+        </Row>
       ) : null}
       {error ? <Callout tone="negative">{error}</Callout> : null}
 
       {split.owesMe.length > 0 ? (
-        <Card>
-          {sortControls(t.group.paymentsToSettle)}
-          {sortPeopleDebts(owedPeople, sort, nameOf, locale).map((debts) => {
-            const person = personFor(debts.memberId);
-            // Who left says so on the status line, not as a "(left)" on the name.
-            const name = nameOf(debts.memberId, true);
-            return (
-              <OwedPersonRow
-                key={debts.memberId}
-                groupId={groupId}
-                groupName={groupName}
-                joinToken={group.data?.join_token ?? null}
-                memberId={debts.memberId}
-                member={person}
-                name={name}
-                ghost={ghostFor(person)}
-                amounts={debts.amounts}
-                pending={debts.amounts.some((amount) => isPending(amount.transfer))}
-                toConfirm={claimsFrom(debts.memberId)}
-                onConfirm={confirmClaims}
-                locale={locale}
-                disabled={recordSettlement.isPending}
-                // The row has always been the way to say "they paid me".
-                onPress={() =>
-                  void pickAmount(debts.amounts, name).then((transfer) => {
-                    if (!transfer) return;
-                    return isPending(transfer) ? explainPending() : markReceived(transfer);
-                  })
-                }
-              />
-            );
-          })}
-          {ratelessOwed.map((transfer) => {
-            const person = personFor(transfer.from);
-            return (
-              <RatelessTile
-                key={`${transfer.from}-${transfer.currency}`}
-                name={nameOf(transfer.from)}
-                member={person}
-                ghost={ghostFor(person)}
-                amount={transfer.amount}
-                currency={transfer.currency}
-                direction={BalanceDirection.OwedToYou}
-                locale={locale}
-                onAddRate={() =>
-                  void addRate({
-                    currency: transfer.currency,
-                    parties: [transfer.from, transfer.to],
-                  })
-                }
-              />
-            );
-          })}
-        </Card>
+        <ListPresence>
+          <Card>
+            {sortControls(t.group.paymentsToSettle)}
+            {sortPeopleDebts(owedPeople, sort, nameOf, locale).map((debts) => {
+              const person = personFor(debts.memberId);
+              // Who left says so on the status line, not as a "(left)" on the name.
+              const name = nameOf(debts.memberId, true);
+              return (
+                <ListPresence key={debts.memberId}>
+                  <OwedPersonRow
+                    groupId={groupId}
+                    groupName={groupName}
+                    joinToken={group.data?.join_token ?? null}
+                    memberId={debts.memberId}
+                    member={person}
+                    name={name}
+                    ghost={ghostFor(person)}
+                    amounts={debts.amounts}
+                    pending={debts.amounts.some((amount) => isPending(amount.transfer))}
+                    toConfirm={claimsFrom(debts.memberId)}
+                    onConfirm={confirmClaims}
+                    locale={locale}
+                    disabled={recordSettlement.isPending}
+                    // The row has always been the way to say "they paid me".
+                    onPress={() =>
+                      void pickAmount(debts.amounts, name).then((transfer) => {
+                        if (!transfer) return;
+                        return isPending(transfer) ? explainPending() : markReceived(transfer);
+                      })
+                    }
+                  />
+                </ListPresence>
+              );
+            })}
+            {ratelessOwed.map((transfer) => {
+              const person = personFor(transfer.from);
+              return (
+                <ListPresence key={`${transfer.from}-${transfer.currency}`}>
+                  <RatelessTile
+                    name={nameOf(transfer.from)}
+                    member={person}
+                    ghost={ghostFor(person)}
+                    amount={transfer.amount}
+                    currency={transfer.currency}
+                    direction={BalanceDirection.OwedToYou}
+                    locale={locale}
+                    onAddRate={() =>
+                      void addRate({
+                        currency: transfer.currency,
+                        parties: [transfer.from, transfer.to],
+                      })
+                    }
+                  />
+                </ListPresence>
+              );
+            })}
+          </Card>
+        </ListPresence>
       ) : null}
 
       {split.iOwe.length > 0 ? (
-        <Card>
-          {sortControls(t.misc.paymentsToMake, t.misc.settleYouOweTitle)}
-          {sortPeopleDebts(owingPeople, sort, nameOf, locale).map((debts) => {
-            const person = personFor(debts.memberId);
-            const name = nameOf(debts.memberId);
-            const amountText = amountsText(debts.amounts);
-            const pending = debts.amounts.some((amount) => isPending(amount.transfer));
-            return (
-              <PersonTile
-                key={debts.memberId}
-                name={name}
-                member={person}
-                ghost={ghostFor(person)}
-                status={
-                  !person || isGhost(person)
-                    ? t.notJoinedYet
-                    : pending
-                      ? t.misc.settleStatusPending
-                      : null
-                }
-                hint={t.misc.settleTapPaid}
-                amounts={debts.amounts}
-                direction={BalanceDirection.YouOwe}
-                locale={locale}
-                // Already paid outside the app: the row records it, the
-                // button hands off to their payment app.
-                accessibilityLabel={fill(t.misc.settleMarkPaidA11y, { name, amount: amountText })}
-                onPress={() =>
-                  void pickAmount(debts.amounts, name).then((transfer) => {
-                    if (!transfer) return;
-                    return isPending(transfer) ? explainPending() : markPaid(transfer);
-                  })
-                }
-                disabled={recordSettlement.isPending}
-                action={
-                  <PayPill
-                    label={t.misc.settlePay}
-                    accessibilityLabel={fill(t.misc.settlePayA11y, { name, amount: amountText })}
-                    disabled={recordSettlement.isPending}
+        <ListPresence>
+          <Card>
+            {sortControls(t.misc.paymentsToMake, t.misc.settleYouOweTitle)}
+            {sortPeopleDebts(owingPeople, sort, nameOf, locale).map((debts) => {
+              const person = personFor(debts.memberId);
+              const name = nameOf(debts.memberId);
+              const amountText = amountsText(debts.amounts);
+              const pending = debts.amounts.some((amount) => isPending(amount.transfer));
+              return (
+                <ListPresence key={debts.memberId}>
+                  <PersonTile
+                    name={name}
+                    member={person}
+                    ghost={ghostFor(person)}
+                    status={
+                      !person || isGhost(person)
+                        ? t.notJoinedYet
+                        : pending
+                          ? t.misc.settleStatusPending
+                          : null
+                    }
+                    hint={t.misc.settleTapPaid}
+                    amounts={debts.amounts}
+                    direction={BalanceDirection.YouOwe}
+                    locale={locale}
+                    // Already paid outside the app: the row records it, the
+                    // button hands off to their payment app.
+                    accessibilityLabel={fill(t.misc.settleMarkPaidA11y, {
+                      name,
+                      amount: amountText,
+                    })}
                     onPress={() =>
-                      void pickAmount(debts.amounts, name).then((transfer) =>
-                        transfer ? pay(transfer) : undefined,
-                      )
+                      void pickAmount(debts.amounts, name).then((transfer) => {
+                        if (!transfer) return;
+                        return isPending(transfer) ? explainPending() : markPaid(transfer);
+                      })
+                    }
+                    disabled={recordSettlement.isPending}
+                    action={
+                      <PayPill
+                        label={t.misc.settlePay}
+                        accessibilityLabel={fill(t.misc.settlePayA11y, {
+                          name,
+                          amount: amountText,
+                        })}
+                        disabled={recordSettlement.isPending}
+                        onPress={() =>
+                          void pickAmount(debts.amounts, name).then((transfer) =>
+                            transfer ? pay(transfer) : undefined,
+                          )
+                        }
+                      />
                     }
                   />
-                }
-              />
-            );
-          })}
-          {ratelessOwing.map((transfer) => {
-            const person = personFor(transfer.to);
-            return (
-              <RatelessTile
-                key={`${transfer.to}-${transfer.currency}`}
-                name={nameOf(transfer.to)}
-                member={person}
-                ghost={ghostFor(person)}
-                amount={transfer.amount}
-                currency={transfer.currency}
-                direction={BalanceDirection.YouOwe}
-                locale={locale}
-                onAddRate={() =>
-                  void addRate({
-                    currency: transfer.currency,
-                    parties: [transfer.from, transfer.to],
-                  })
-                }
-              />
-            );
-          })}
-        </Card>
+                </ListPresence>
+              );
+            })}
+            {ratelessOwing.map((transfer) => {
+              const person = personFor(transfer.to);
+              return (
+                <ListPresence key={`${transfer.to}-${transfer.currency}`}>
+                  <RatelessTile
+                    name={nameOf(transfer.to)}
+                    member={person}
+                    ghost={ghostFor(person)}
+                    amount={transfer.amount}
+                    currency={transfer.currency}
+                    direction={BalanceDirection.YouOwe}
+                    locale={locale}
+                    onAddRate={() =>
+                      void addRate({
+                        currency: transfer.currency,
+                        parties: [transfer.from, transfer.to],
+                      })
+                    }
+                  />
+                </ListPresence>
+              );
+            })}
+          </Card>
+        </ListPresence>
       ) : null}
 
       {recordSettlement.isPending ? <ActivityIndicator color={theme.color.brand} /> : null}
 
       {split.others.length > 0 ? (
-        <Card>
-          <View style={{ flexDirection: 'row', alignItems: 'flex-start', gap: theme.spacing.sm }}>
-            <View style={{ flex: 1 }}>
-              <CardHeader
-                title={t.misc.settleBetweenOthers}
-                subtitle={t.misc.settleBetweenOthersSub}
+        <ListPresence>
+          <Card>
+            <View style={{ flexDirection: 'row', alignItems: 'flex-start', gap: theme.spacing.sm }}>
+              <View style={{ flex: 1 }}>
+                <CardHeader
+                  title={t.misc.settleBetweenOthers}
+                  subtitle={t.misc.settleBetweenOthersSub}
+                />
+              </View>
+              <FilterPill
+                label={activeFilter ? nameOf(activeFilter) : t.misc.settleFilterAll}
+                onPress={() => setFilterOpen((open) => !open)}
+                open={filterOpen}
               />
             </View>
-            <FilterPill
-              label={activeFilter ? nameOf(activeFilter) : t.misc.settleFilterAll}
-              onPress={() => setFilterOpen((open) => !open)}
-              open={filterOpen}
-            />
-          </View>
-          {filterOpen ? (
-            <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: theme.spacing.sm }}>
-              {[null, ...otherMembers].map((id) => (
-                <FilterChip
-                  key={id ?? 'all'}
-                  label={id ? nameOf(id) : t.misc.settleFilterAll}
-                  selected={id === activeFilter}
-                  onPress={() => {
-                    setFilterMember(id);
-                    setFilterOpen(false);
-                  }}
+            {filterOpen ? (
+              <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: theme.spacing.sm }}>
+                {[null, ...otherMembers].map((id) => (
+                  <FilterChip
+                    key={id ?? 'all'}
+                    label={id ? nameOf(id) : t.misc.settleFilterAll}
+                    selected={id === activeFilter}
+                    onPress={() => {
+                      setFilterMember(id);
+                      setFilterOpen(false);
+                    }}
+                  />
+                ))}
+              </View>
+            ) : null}
+            {shownOthers.map((transfer) => (
+              <ListPresence
+                key={`${transfer.from}-${transfer.to}-${transfer.currency}-${transfer.amount}`}
+              >
+                <OtherTile
+                  onPress={() => router.push(`/group/${groupId}/simplify`)}
+                  fromName={nameOf(transfer.from)}
+                  toName={nameOf(transfer.to)}
+                  from={personFor(transfer.from)}
+                  to={personFor(transfer.to)}
+                  fromGhost={ghostFor(personFor(transfer.from))}
+                  toGhost={ghostFor(personFor(transfer.to))}
+                  amount={transfer.amount}
+                  currency={transfer.currency}
+                  locale={locale}
                 />
-              ))}
-            </View>
-          ) : null}
-          {shownOthers.map((transfer) => (
-            <OtherTile
-              key={`${transfer.from}-${transfer.to}-${transfer.currency}-${transfer.amount}`}
-              onPress={() => router.push(`/group/${groupId}/simplify`)}
-              fromName={nameOf(transfer.from)}
-              toName={nameOf(transfer.to)}
-              from={personFor(transfer.from)}
-              to={personFor(transfer.to)}
-              fromGhost={ghostFor(personFor(transfer.from))}
-              toGhost={ghostFor(personFor(transfer.to))}
-              amount={transfer.amount}
-              currency={transfer.currency}
-              locale={locale}
-            />
-          ))}
-        </Card>
+              </ListPresence>
+            ))}
+          </Card>
+        </ListPresence>
       ) : null}
-    </>
+    </LayoutAnimationConfig>
   );
 }
 
