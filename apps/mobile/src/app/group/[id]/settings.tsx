@@ -1081,7 +1081,7 @@ function GroupSettingsScreen() {
       key: 'details',
       icon: 'business-outline' as const,
       title: t.company.tileDetails,
-      subtitle: `${t.companyDetails.address}, ${t.companyDetails.gstin}`,
+      subtitle: `${t.companyDetails.address}, ${t.companyDetails.phone}`,
       onPress: () => router.push(`/group/${groupId}/company-details`),
     },
     ...(isAdmin
