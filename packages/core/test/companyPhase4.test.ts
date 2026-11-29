@@ -263,3 +263,23 @@ it('a wage period earlier than one already paid is not offered', () => {
   expect(wagePaidInPeriod([pay], 'emp', '2026-11-01', '2026-11-07')).toBe(true);
   expect(wagePaidInPeriod([pay], 'emp', '2026-11-15', '2026-11-21')).toBe(false);
 });
+
+it('paid this month counts only approved payments, never a submitted or rejected one', () => {
+  const entries = [
+    e({ entry_kind: 'reimbursement', amount: 1000, direction: 'company_to_employee' }),
+    e({
+      entry_kind: 'reimbursement',
+      amount: 5000,
+      direction: 'company_to_employee',
+      status: 'submitted',
+    }),
+    e({
+      entry_kind: 'reimbursement',
+      amount: 7000,
+      direction: 'company_to_employee',
+      status: 'rejected',
+    }),
+    e({ entry_kind: 'wages', amount: 2000, status: 'rejected' }),
+  ];
+  expect(dashboardStats(entries, ['emp'], '2026-11-20').paidThisMonth).toBe(1000n);
+});

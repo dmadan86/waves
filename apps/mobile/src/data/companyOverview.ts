@@ -154,10 +154,10 @@ export function useOverview(groupId: string, day: string): Overview {
 
     let money: OverviewMoney | null = null;
     if (isOwner) {
-      const live = view.members.filter((m) => !m.left_at);
+      // Departed people too: an unpaid claim or advance does not go away when someone leaves.
       const stats = dashboardStats(
         view.entries,
-        live.map((m) => m.id),
+        view.members.map((m) => m.id),
         today,
       );
       money = {
