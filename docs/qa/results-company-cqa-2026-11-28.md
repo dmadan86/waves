@@ -20,6 +20,7 @@ All device flows; the vendor web portal (apps/web/src/app/c/[groupId]/vendors/*)
 None observed.
 
 ## Round 3: join retest after invite-accept deploy (01:05 IST)
+
 - curl preview now returns memberCount 0 and claimable []: PASS.
 - Android 5556 (boss) and 5558 (manager U2), real https link: join screen loads, no crash: PASS (k-join-*.png). Tapping Join as an existing member lands on Company "Add entry" with the privacy line; for the boss (admin) that landing is odd (P3).
 - Web, signed out: invite page loads ("You're invited to QA Night Co", Sign up / Log in): PASS (crash gone).
