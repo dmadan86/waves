@@ -8,7 +8,8 @@ import { Button, Kicker } from './ui';
 
 type How = Dictionary['how'];
 
-const chip = 'rounded-full border border-line bg-chip px-2.5 py-1 text-[0.8rem] font-medium text-ink';
+const chip =
+  'rounded-full border border-line bg-chip px-2.5 py-1 text-[0.8rem] font-medium text-ink';
 
 function Add({ m }: { m: How['mock'] }) {
   return (
@@ -142,10 +143,7 @@ export function Steps({ t, appUrl }: { t: How; appUrl: string }) {
                     <h3 className="text-[1.15rem] font-bold text-ink">{step.title}</h3>
                   </div>
                   <p className="mt-2 text-[0.92rem] leading-snug text-ink-2">{step.body}</p>
-                  <div
-                    aria-hidden="true"
-                    className="mt-4 rounded-2xl bg-bg p-3 ring-1 ring-line"
-                  >
+                  <div aria-hidden="true" className="mt-4 rounded-2xl bg-bg p-3 ring-1 ring-line">
                     {screens[i]}
                   </div>
                 </div>
