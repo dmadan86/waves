@@ -129,7 +129,7 @@ export function TaskBoard({ groupId }: { groupId: string }) {
     icon: keyof typeof Ionicons.glyphMap;
     ink: string;
   }[] = [
-    { key: 'overdue', title: c.workOverdue, icon: 'alert-circle-outline', ink: ci.red },
+    { key: 'overdue', title: c.workOverdue, icon: 'alert-circle-outline', ink: ci.textRed },
     { key: 'today', title: t.calendar.today, icon: 'today-outline', ink: ci.blue },
     { key: 'week', title: c.workThisWeek, icon: 'calendar-outline', ink: ci.violet },
     { key: 'later', title: c.tkLater, icon: 'time-outline', ink: theme.color.textMuted },
@@ -137,9 +137,9 @@ export function TaskBoard({ groupId }: { groupId: string }) {
   const who = (id: string) => view.members.find((m) => m.id === id);
   const status = (x: MirrorWorkTask) =>
     x.day < today
-      ? { label: c.workOverdue, ink: ci.red }
+      ? { label: c.workOverdue, ink: ci.textRed }
       : x.status === 'blocked'
-        ? { label: c.workBlocked, ink: ci.red }
+        ? { label: c.workBlocked, ink: ci.textRed }
         : x.status === 'doing'
           ? { label: c.workDoing, ink: ci.blue }
           : x.day > today

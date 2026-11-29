@@ -24,9 +24,13 @@ export const viewerActions = (
   canWrite: boolean,
 ): TicketAction[] => (canWrite ? ticketActions(status) : []);
 
-/** Reassign shows only to a writer, on an open complaint, with someone else to give it to. */
-export const canReassign = (canWrite: boolean, open: boolean, people: number): boolean =>
-  canWrite && open && people > 1;
+/** Reassign shows only to a writer, on an open complaint, with someone other than the assignee to give it to. */
+export const canReassign = (
+  canWrite: boolean,
+  open: boolean,
+  people: readonly { id: string }[],
+  assigneeId: string | null | undefined,
+): boolean => canWrite && open && people.some((p) => p.id !== assigneeId);
 
 /** "17 days" with the right plural; hours and minutes keep the short unit text from `short`. */
 export function tileSpanText(

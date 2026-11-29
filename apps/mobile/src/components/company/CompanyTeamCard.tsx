@@ -10,7 +10,7 @@ import { Pressable, View } from 'react-native';
 
 import { Chip, iconSize, Text, Toggle, useTheme } from '@waves/ui';
 
-import { ListRow, PILL_SELECTED, StandardCard } from '@/components/standard';
+import { ListRow, StandardCard } from '@/components/standard';
 import {
   useAssignCompanyMember,
   useCompanyProjectMembers,
@@ -101,17 +101,21 @@ export function CompanyTeamCard({
                     height: 36,
                     paddingHorizontal: theme.spacing.md,
                     borderRadius: theme.radius.sm,
-                    backgroundColor: on ? PILL_SELECTED : theme.color.brandSoft,
+                    backgroundColor: on ? theme.color.selectedFill : theme.color.brandSoft,
                   }}
                 >
                   {on ? (
-                    <Ionicons name="checkmark" size={iconSize.base} color={theme.color.onBrand} />
+                    <Ionicons
+                      name="checkmark"
+                      size={iconSize.base}
+                      color={theme.color.onSelectedFill}
+                    />
                   ) : null}
                   <Text
                     variant="caption"
                     style={{
                       fontWeight: '600',
-                      color: on ? theme.color.onBrand : theme.color.text,
+                      color: on ? theme.color.onSelectedFill : theme.color.text,
                     }}
                   >
                     {o.label}

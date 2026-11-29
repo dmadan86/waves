@@ -309,7 +309,7 @@ export function TicketDetail({ groupId, ticketId }: { groupId: string; ticketId:
           contentContainerStyle={{
             paddingHorizontal: gutter,
             gap: theme.spacing.md,
-            paddingBottom: theme.spacing.xl,
+            paddingBottom: Math.max(theme.spacing.xl, clearance),
           }}
         >
           {tk ? (
@@ -388,7 +388,7 @@ export function TicketDetail({ groupId, ticketId }: { groupId: string; ticketId:
                           numberOfLines={1}
                           style={{
                             fontWeight: '700',
-                            color: tile.kind === 'overdue' ? ink.red : ink.blue,
+                            color: tile.kind === 'overdue' ? ink.textRed : ink.blue,
                           }}
                         >
                           {tileSpanText(tile.ms, locale, s.tileDays, text.span)}
@@ -401,7 +401,7 @@ export function TicketDetail({ groupId, ticketId }: { groupId: string; ticketId:
                       <Ionicons name="trending-up-outline" size={22} color={ink.violet} />
                       <View style={{ flex: 1, minWidth: 0 }}>
                         <Text variant="caption" tone="muted">
-                          {fill(s.escalatedTo, { name: '' }).trim()}
+                          {s.escalated}
                         </Text>
                         <Text numberOfLines={2} style={{ fontWeight: '700', color: ink.violet }}>
                           {esc.name || s.owner}
@@ -421,7 +421,7 @@ export function TicketDetail({ groupId, ticketId }: { groupId: string; ticketId:
                     {tk.assigneeMemberId === view.myMemberId ? s.you : name(tk.assigneeMemberId)}
                   </Text>
                 </View>
-                {canReassign(canWrite, isTicketOpen(tk), view.people.length) ? (
+                {canReassign(canWrite, isTicketOpen(tk), view.people, tk.assigneeMemberId) ? (
                   <Button
                     label={s.reassign}
                     variant="secondary"
@@ -559,17 +559,19 @@ export function TicketDetail({ groupId, ticketId }: { groupId: string; ticketId:
               accessibilityRole="button"
               accessibilityLabel={s.send}
               disabled={!comment.trim() || addComment.isPending}
-              onPress={() =>
+              onPress={() => {
+                const tabAtSend = tab;
                 addComment.mutate(
                   { ticketId: tk.id, body: comment },
                   {
                     onSuccess: () => {
                       setComment('');
-                      setTab('comments');
+                      // Only follow the send if the user is still where they pressed it.
+                      setTab((cur) => (cur === tabAtSend ? 'comments' : cur));
                     },
                   },
-                )
-              }
+                );
+              }}
               style={{
                 width: 40,
                 height: 40,

@@ -2777,6 +2777,7 @@ export interface UiStrings {
     dueIn: string;
     overdue: string;
     escalatedTo: string;
+    escalated: string;
     unitM: string;
     unitH: string;
     unitD: string;
@@ -11910,6 +11911,7 @@ const en: UiStrings = {
     dueIn: 'Due in {t}',
     overdue: 'Overdue {t}',
     escalatedTo: 'Escalated to {name}',
+    escalated: 'Escalated',
     unitM: '{n}m',
     unitH: '{n}h',
     unitD: '{n}d',
@@ -20470,6 +20472,7 @@ const ta: UiStrings = {
     dueIn: '{t}-இல் முடிக்க வேண்டும்',
     overdue: '{t} தாமதம்',
     escalatedTo: '{name}-க்கு உயர்த்தப்பட்டது',
+    escalated: 'உயர்த்தப்பட்டது',
     unitM: '{n}நி',
     unitH: '{n}ம',
     unitD: '{n}நா',
@@ -29082,6 +29085,7 @@ const hi: UiStrings = {
     dueIn: '{t} में देय',
     overdue: '{t} की देरी',
     escalatedTo: '{name} को बढ़ाई गई',
+    escalated: 'बढ़ाई गई',
     unitM: '{n}मि',
     unitH: '{n}घं',
     unitD: '{n}दिन',
@@ -37724,6 +37728,7 @@ const ar: UiStrings = {
     dueIn: 'يستحق خلال {t}',
     overdue: 'متأخرة {t}',
     escalatedTo: 'صُعّدت إلى {name}',
+    escalated: 'تم التصعيد',
     unitM: '{n}د',
     unitH: '{n}س',
     unitD: '{n}ي',
@@ -44542,7 +44547,13 @@ export function isRtl(): boolean {
 }
 
 export function deviceLocale(): string {
-  return getLocales()[0]?.languageTag ?? 'en-US';
+  const l = getLocales()[0];
+  // A phone language Waves does not speak shows English strings, so plurals must follow
+  // English rules too (ru-RU would call 21 "one"): keep the region, swap the language.
+  if (l?.languageCode && !['en', 'ta', 'hi', 'ar'].includes(l.languageCode)) {
+    return l.regionCode ? `en-${l.regionCode}` : 'en';
+  }
+  return l?.languageTag ?? 'en-US';
 }
 
 /**

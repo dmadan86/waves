@@ -128,6 +128,12 @@ describe('the device language and locale', () => {
     expect(deviceLocale()).toBe('ta-LK');
   });
 
+  it('keeps English plural rules when the phone language is one Waves does not speak', () => {
+    h.locales = [{ languageCode: 'ru', regionCode: 'RU', languageTag: 'ru-RU' }];
+    expect(deviceLocale()).toBe('en-RU');
+    expect(plural(deviceLocale(), 21, { one: '{n} day', other: '{n} days' })).toContain('21 days');
+  });
+
   it('serves the chosen language from outside React once one is set', () => {
     h.locales = [{ languageCode: 'hi' }];
     setActiveLanguage(Language.Ta);

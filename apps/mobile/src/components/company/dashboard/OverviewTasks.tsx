@@ -194,7 +194,7 @@ export function AttentionList({ groupId, o }: { groupId: string; o: Overview }) 
                       {reason(r, t, amount)}
                     </Text>
                     {r.kind === 'blocked' ? (
-                      <Chip label={t.company.ovBlocked} ink={ci.red} />
+                      <Chip label={t.company.ovBlocked} ink={ci.textRed} />
                     ) : null}
                   </View>
                 </Pressable>

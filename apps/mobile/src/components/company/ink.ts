@@ -17,6 +17,8 @@ export function companyInk(theme: Theme) {
     amber: color.warning,
     amberSoft: color.warningSoft,
     red: color.negative,
+    /** Red for TEXT: the darker token that keeps 4.5:1 on light surfaces. */
+    textRed: color.negativeText,
     redSoft: color.negativeSoft,
     muted: color.textMuted,
     /** WhatsApp's own brand green, for its call-to-action only. */

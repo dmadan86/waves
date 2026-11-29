@@ -27,10 +27,14 @@ describe('ticket detail logic', () => {
     expect(viewerActions('open', false)).toEqual([]);
   });
   it('reassign needs write, open and someone else', () => {
-    expect(canReassign(true, true, 2)).toBe(true);
-    expect(canReassign(true, true, 1)).toBe(false);
-    expect(canReassign(true, false, 3)).toBe(false);
-    expect(canReassign(false, true, 3)).toBe(false);
+    const a = { id: 'a' };
+    const b = { id: 'b' };
+    expect(canReassign(true, true, [a, b], 'a')).toBe(true);
+    expect(canReassign(true, true, [a], 'a')).toBe(false);
+    // The assignee has left: the lone owner is still someone to give it to.
+    expect(canReassign(true, true, [b], 'gone')).toBe(true);
+    expect(canReassign(true, false, [a, b], 'a')).toBe(false);
+    expect(canReassign(false, true, [a, b], 'a')).toBe(false);
   });
   it('tile text: plural days per language, short unit under two days', () => {
     const en = { one: '{n} day', other: '{n} days' };
