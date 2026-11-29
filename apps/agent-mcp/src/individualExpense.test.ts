@@ -356,6 +356,16 @@ describe('individual expenses that should stop before anything is written', () =
     expect(w.writes.expenses).toHaveLength(0);
   };
 
+  it('refuses a zero amount', async () => {
+    const w = waves([{ id: 'g1', others: ['Renny Benita'] }]);
+
+    const { isError, text } = await w.say({ person: 'Renny', description: 'Dinner', amount: '0' });
+
+    expect(isError).toBe(true);
+    expect(text).toContain('more than zero');
+    nothingWritten(w);
+  });
+
   it('asks which Renny when two one-to-ones answer to the name', async () => {
     const w = waves([
       { id: 'g1', others: ['Renny Benita'] },

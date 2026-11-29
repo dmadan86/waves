@@ -184,6 +184,17 @@ describe('writes', () => {
     });
   });
 
+  it.each([
+    [{ amount: '0' }, 'more than zero'],
+    [{ occurredOn: '2026-02-30' }, 'does not exist'],
+  ])('add_company_entry: %j is refused with a plain message before any write', async (bad, msg) => {
+    const f = fake();
+    const result = await call(f.client, 'add_company_entry', { ...entry, ...bad });
+    expect(result.isError).toBe(true);
+    expect(result.text).toContain(msg);
+    expect(f.rpcs).toHaveLength(0);
+  });
+
   it('add_company_entry: a refusal (cap, or an employee writing for a colleague) surfaces as an error', async () => {
     for (const message of ['AGENT_CAP_SINGLE: too large', 'NOT_ALLOWED']) {
       const f = fake({ role: 'member', rpcError: { waves_company_agent_entry_add: message } });
