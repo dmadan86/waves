@@ -85,7 +85,7 @@ export function GroupCard({
           </Text>
         </View>
 
-        <View style={{ alignItems: 'flex-end', gap: 2 }}>
+        <View style={{ alignItems: 'flex-end', gap: 2, flexShrink: 1, maxWidth: '45%' }}>
           {/* Semantic money colour carries owed/owe at a glance (the tokens rule);
               `mode="balance"` abs-es the number and speaks the sign for a11y. */}
           <MoneyText
@@ -102,6 +102,7 @@ export function GroupCard({
           ) : (
             <Text
               variant="micro"
+              numberOfLines={1}
               tone={balance === 0n ? 'muted' : balance > 0n ? 'positive' : 'negative'}
             >
               {statusLabel}

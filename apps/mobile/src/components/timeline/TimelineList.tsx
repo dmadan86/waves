@@ -269,7 +269,7 @@ function EntryRow({
 
   return (
     <Row style={{ alignItems: 'stretch' }}>
-      <View style={{ width: TIME_COL, paddingTop: theme.spacing.md }}>
+      <View style={{ minWidth: TIME_COL, paddingTop: theme.spacing.md }}>
         {time ? (
           <>
             <Text style={{ fontSize: 12, lineHeight: 15, color: muted }}>{time[0]}</Text>

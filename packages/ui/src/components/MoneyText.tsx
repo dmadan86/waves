@@ -73,6 +73,7 @@ export function MoneyText({
   tone,
   fadeFraction = true,
   exact = false,
+  style,
   ...rest
 }: MoneyTextProps) {
   const theme = useTheme();
@@ -100,7 +101,7 @@ export function MoneyText({
 
   // The caller may have overridden the colour outright (white money on the
   // brand panel); fade that, not the tone's.
-  const flattened = StyleSheet.flatten(rest.style) as TextStyle | undefined;
+  const flattened = StyleSheet.flatten(style) as TextStyle | undefined;
   const base =
     typeof flattened?.color === 'string' ? flattened.color : toneColor(theme, resolvedTone);
   const fadedColor = base.length === 7 && base.startsWith('#') ? `${base}${FRACTION_ALPHA}` : base;
@@ -115,7 +116,12 @@ export function MoneyText({
           ? moneyAccessibilityLabel(money, resolvedDirection, strings, { locale })
           : parts.text
       }
+      // One line that shrinks before it wraps or pushes a neighbour: 99,99,99,999.99 on a small phone.
+      numberOfLines={1}
+      adjustsFontSizeToFit
+      minimumFontScale={0.7}
       {...rest}
+      style={[{ flexShrink: 1 }, style]}
     >
       {fadeFraction && parts.fraction ? (
         <>
