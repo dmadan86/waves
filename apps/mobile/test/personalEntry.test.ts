@@ -339,7 +339,7 @@ describe('the rooms of the private ledger', () => {
     expect(source('personal/recurring.tsx')).toContain('recurringId: menuRule.id');
     expect(source('personal/recurring.tsx')).not.toContain('AmountField');
 
-    // And Personal Home's header + opens that same form, on its own switch: never a second screen.
-    expect(source('(tabs)/me.tsx')).toContain("params: { kind: 'expense' }");
+    // And the Transactions tab's header + opens that same form: never a second screen.
+    expect(source('personal/transactions.tsx')).toContain('/personal/entry');
   });
 });

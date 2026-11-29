@@ -79,7 +79,6 @@ export function PersonalTabHeader({ title, actions }: { title?: string; actions?
         <View style={{ flex: 1, minWidth: 0 }}>
           <SpacePill current="personal" label={t.spaces.personal} />
         </View>
-        {actions}
         <CalmIconButton
           icon="notifications-outline"
           label={t.personalHome.reminders}
@@ -98,10 +97,23 @@ export function PersonalTabHeader({ title, actions }: { title?: string; actions?
           onPress={() => dots.open(() => setMenuOpen(true))}
         />
       </Row>
-      {title ? (
-        <Text accessibilityRole="header" variant="title" style={{ fontWeight: '800' }}>
-          {title}
-        </Text>
+      {title || actions ? (
+        // The tab's own actions (search, add) sit on the title row, so the pill row keeps its room at 320dp.
+        <Row style={{ alignItems: 'center', justifyContent: 'space-between' }}>
+          {title ? (
+            <Text
+              accessibilityRole="header"
+              variant="title"
+              numberOfLines={1}
+              style={{ fontWeight: '800', flexShrink: 1 }}
+            >
+              {title}
+            </Text>
+          ) : (
+            <View />
+          )}
+          <Row style={{ alignItems: 'center' }}>{actions}</Row>
+        </Row>
       ) : null}
       <OverflowMenu
         visible={menuOpen}

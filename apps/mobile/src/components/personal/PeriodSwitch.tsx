@@ -249,7 +249,14 @@ function MonthGrid({
 }) {
   const theme = useTheme();
   const { locale } = useStrings();
-  const [year, setYear] = useState(Number(period.from.slice(0, 4)));
+  const selectedYear = Number(period.from.slice(0, 4));
+  const [year, setYear] = useState(selectedYear);
+  // A new selection in another year (This month, a step) brings the grid with it; paging stays free.
+  const [seenYear, setSeenYear] = useState(selectedYear);
+  if (seenYear !== selectedYear) {
+    setSeenYear(selectedYear);
+    setYear(selectedYear);
+  }
   const thisYear = Number(today.slice(0, 4));
   const names = useMemo(
     () =>

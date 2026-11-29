@@ -92,6 +92,7 @@ export function TxnRow({
         )
       }
       title={title}
+      titleColor={paused ? theme.color.textMuted : undefined}
       titleAccessory={titleAccessory}
       subtitle={subtitle}
       amount={signed}

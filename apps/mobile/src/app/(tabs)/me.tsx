@@ -22,17 +22,15 @@
  * it was last open (idempotent — see `postDueRecurring`).
  */
 
-import { useCallback, useEffect, useRef, useState, type ReactNode } from 'react';
+import { useCallback, useEffect, useRef, useState } from 'react';
 
 import Ionicons from '@expo/vector-icons/Ionicons';
-import { Pressable, ScrollView, StyleSheet, View } from 'react-native';
-import { useSafeAreaInsets } from 'react-native-safe-area-context';
+import { ScrollView, View } from 'react-native';
 
 import {} from '@waves/core';
 import {
   Button,
   EmptyState,
-  Gradient,
   iconSize,
   Row,
   Screen,
@@ -69,9 +67,6 @@ import { shouldAutoOfferSetup } from '@/lib/personalSetup';
 import { router } from '@/lib/navigation';
 import { useSync } from '@/sync';
 import { useStrings } from '@/i18n';
-
-// The first run's saturated wash, deep enough to hold white ink on every corner.
-const SAVED_WASH = ['#1E5A8C', '#0C2E4A'] as const;
 
 // One faint watermark glyph, bled off the hero's corner.
 const HERO_GLYPH = 'wallet-outline' as const;
@@ -208,65 +203,6 @@ function MeLedger() {
 // ──────────────────────────────────────────────────────────────── body ──
 
 /**
- * The edge-to-edge ground every version of the hero stands on: the saturated
- * wash under the status bar, its rounded foot, and the one wallet watermark
- * bled off the corner. Shared so the first run looks like the same section as
- * the month panel it becomes.
- */
-function HeroShell({ wash, children }: { wash: readonly string[]; children: ReactNode }) {
-  const theme = useTheme();
-  const insets = useSafeAreaInsets();
-  return (
-    <View
-      style={{
-        paddingTop: insets.top + theme.spacing.md,
-        paddingHorizontal: theme.spacing.xl,
-        paddingBottom: theme.spacing.lg,
-        borderBottomLeftRadius: theme.radius.xxl,
-        borderBottomRightRadius: theme.radius.xxl,
-        gap: theme.spacing.lg,
-        overflow: 'hidden',
-      }}
-    >
-      {/* The saturated ground. */}
-      <View pointerEvents="none" style={StyleSheet.absoluteFill}>
-        <Gradient colors={wash} radius={0} style={{ flex: 1 }} />
-      </View>
-      {/* One faint watermark bled off the corner. */}
-      <View pointerEvents="none" style={StyleSheet.absoluteFill}>
-        <Ionicons
-          name={HERO_GLYPH}
-          size={208}
-          color={theme.color.onBrand}
-          style={{ position: 'absolute', right: -44, bottom: -52, opacity: 0.16 }}
-        />
-      </View>
-      {children}
-    </View>
-  );
-}
-
-/**
- * The way into the ledger on the hero: one "+ Expense" pill, the dashboard's
- * and a group's own. Income is not a second button — the entry screen opens on
- * an Expense / Income switch, so an earning is one tap further in.
- */
-function AddActions({ t }: { t: ReturnType<typeof useStrings>['t'] }) {
-  const theme = useTheme();
-  return (
-    <Row style={{ alignItems: 'center', gap: theme.spacing.md }}>
-      <HeroPill
-        icon="add"
-        // The plus does the verb's work; spoken, it is still the whole action.
-        label={t.expenseShort}
-        spokenLabel={t.personal.addExpense}
-        onPress={() => router.push({ pathname: '/personal/entry', params: { kind: 'expense' } })}
-      />
-    </Row>
-  );
-}
-
-/**
  * The first run: the section with nothing in it yet.
  *
  * A private ledger asks for real work — every entry is typed by hand — so the
@@ -296,17 +232,7 @@ function PersonalFirstRun({ t }: { t: ReturnType<typeof useStrings>['t'] }) {
   const clearance = useTabBarClearance();
   return (
     <Screen edges={[]}>
-      <HeroShell wash={SAVED_WASH}>
-        <View style={{ gap: theme.spacing.xs }}>
-          <Text variant="title" tone="onBrand" numberOfLines={1}>
-            {t.personal.nav.overview}
-          </Text>
-          <Text variant="caption" tone="onBrand" numberOfLines={2} style={{ opacity: 0.85 }}>
-            {t.personal.subtitle}
-          </Text>
-        </View>
-        <AddActions t={t} />
-      </HeroShell>
+      <PersonalTabHeader />
       <ScrollView
         style={{ flex: 1 }}
         contentContainerStyle={{ paddingBottom: clearance }}
@@ -329,50 +255,6 @@ function PersonalFirstRun({ t }: { t: ReturnType<typeof useStrings>['t'] }) {
         </View>
       </ScrollView>
     </Screen>
-  );
-}
-
-/** An add action on the hero — a pill that shares the row evenly. `solid` is the
- *  primary white pill with brand ink; `ghost` is a translucent secondary in white
- *  ink, so both actions read as buttons and neither is an unlabelled glyph. */
-function HeroPill({
-  icon,
-  label,
-  spokenLabel,
-  onPress,
-}: {
-  icon: keyof typeof Ionicons.glyphMap;
-  label: string;
-  spokenLabel?: string;
-  onPress: () => void;
-}) {
-  const theme = useTheme();
-  const ink = theme.color.brand;
-  return (
-    <Pressable
-      accessibilityRole="button"
-      accessibilityLabel={spokenLabel ?? label}
-      onPress={onPress}
-      // Hugs its word, like the dashboard's pill, rather than filling the row.
-      style={({ pressed }) => ({
-        flexDirection: 'row',
-        alignItems: 'center',
-        justifyContent: 'center',
-        gap: theme.spacing.xs,
-        // Two lots of `md` over a 22pt line: 46pt, clear of the 44pt floor a
-        // finger needs. The dashboard's pill is built to the same measure.
-        paddingVertical: theme.spacing.md,
-        paddingHorizontal: theme.spacing.lg,
-        borderRadius: theme.radius.md,
-        backgroundColor: '#FFFFFF',
-        opacity: pressed ? 0.85 : 1,
-      })}
-    >
-      <Ionicons name={icon} size={iconSize.lg} color={ink} />
-      <Text variant="subheading" style={{ color: ink }} numberOfLines={1}>
-        {label}
-      </Text>
-    </Pressable>
   );
 }
 
