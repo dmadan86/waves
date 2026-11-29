@@ -29,12 +29,13 @@ import {
   type PolicyFlag,
 } from '@waves/core';
 
+import { fill } from '@/i18n';
 import { useSync, NO_QUEUE } from '@/lib/sync';
 import { money } from '@/lib/money';
 import { memberName, todayIso, useCompanyView } from './view';
 import { useEntryActions } from './entryActions';
 import { attachEntryPhoto, MAX_COMPANY_PHOTOS } from './entryPhotos';
-import { entryStrings as s } from './entryStrings';
+import { useEntryStrings } from './useCompanyStrings';
 
 type Direction = 'company_to_employee' | 'employee_to_company';
 type SaveKind = 'expense' | 'advance' | 'allowance' | 'wages' | 'reimbursement';
@@ -52,6 +53,7 @@ const COMPANY_PAID_TAGS = [
 const GST_RATES = [0, 500, 1200, 1800, 2800];
 
 export function CompanyEntryForm({ groupId, entry }: { groupId: string; entry?: CompanyEntry }) {
+  const s = useEntryStrings();
   const router = useRouter();
   const params = useSearchParams();
   const { mirror } = useSync();
@@ -211,14 +213,14 @@ export function CompanyEntryForm({ groupId, entry }: { groupId: string; entry?: 
       : null;
   const flagText = (f: PolicyFlag): string =>
     f.code === 'RECEIPT'
-      ? s.policyHintReceipt(fmt(f.limitMinor))
+      ? fill(s.policyHintReceipt, { limit: fmt(f.limitMinor) })
       : f.effect === 'block'
-        ? s.policyBlocked(fmt(f.limitMinor))
-        : s.policyHintLimit(
-            fmt(f.actualMinor),
-            f.period === 'day' ? s.perDay : s.perMonth,
-            fmt(f.limitMinor),
-          );
+        ? fill(s.policyBlocked, { limit: fmt(f.limitMinor) })
+        : fill(s.policyHintLimit, {
+            actual: fmt(f.actualMinor),
+            period: f.period === 'day' ? s.perDay : s.perMonth,
+            limit: fmt(f.limitMinor),
+          });
 
   const valid =
     (paidByCompany || !!employee) &&

@@ -1,8 +1,10 @@
 /** ar translation of the company space and the Me page (generated once, edit freely). */
 import type { CompanyStrings } from './i18n-company';
+import { pagesAr } from './i18n-company-pages-ar';
 import type { MeStrings } from './i18n-me';
 
 export const companyAr: CompanyStrings = {
+  ...pagesAr,
   nav: {
     overview: 'نظرة عامة',
     payments: 'المدفوعات',

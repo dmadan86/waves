@@ -1,7 +1,7 @@
 'use client';
 
 /** Leave balances of one person, one block per leave type: days left, share of the year taken, Earned / Taken / Requested. */
-import { calendarStrings as s } from '@/lib/company/calendarStrings';
+import { useCalendarStrings } from '@/lib/company/useCompanyStrings';
 import { daysText, useLeaveBalances } from '@/lib/company/leave';
 
 export function LeaveBalanceCard({
@@ -11,6 +11,7 @@ export function LeaveBalanceCard({
   groupId: string;
   memberId: string | null;
 }) {
+  const s = useCalendarStrings();
   const rows = useLeaveBalances(groupId, memberId);
   if (rows.length === 0) return null;
   return (

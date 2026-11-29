@@ -7,7 +7,7 @@ import { ImageViewer } from '@/components/ImageViewer';
 import { putImage } from '@/lib/upload';
 import { supabase, waves } from '@/lib/waves';
 import { removeCompanyPhoto, useCompanyPhotos } from './entryActions';
-import { entryStrings as s } from './entryStrings';
+import { useEntryStrings } from './useCompanyStrings';
 import { friendlyError } from '@/lib/errors';
 
 export const MAX_COMPANY_PHOTOS = 10;
@@ -51,6 +51,7 @@ export function CompanyEntryPhotos({
   canAdd: boolean;
   canRemove: (uploaderMemberId: string | null) => boolean;
 }) {
+  const s = useEntryStrings();
   const photos = useCompanyPhotos(entryId);
   const [urls, setUrls] = useState<ReadonlyMap<string, string | null>>(new Map());
   const [viewing, setViewing] = useState<string | null>(null);

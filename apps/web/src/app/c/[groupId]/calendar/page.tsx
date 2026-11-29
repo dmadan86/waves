@@ -26,7 +26,7 @@ import {
   type MirrorLeave,
 } from '@/lib/company/calendar';
 import { filterItems, useCalendarItems, type CalendarKind } from '@/lib/company/calendarItems';
-import { calendarStrings as s } from '@/lib/company/calendarStrings';
+import { useCalendarStrings } from '@/lib/company/useCompanyStrings';
 import { todayIso, useCompanyView } from '@/lib/company/view';
 import { friendlyError } from '@/lib/errors';
 
@@ -39,9 +39,8 @@ type Panel =
   | { t: 'decide'; leave: MirrorLeave }
   | { t: 'dates' };
 
-const LABELS = { birthdayOf: s.birthdayOf, anniversaryOf: s.anniversaryOf };
-
 export default function CompanyCalendarPage() {
+  const s = useCalendarStrings();
   const { groupId } = useParams<{ groupId: string }>();
   return (
     <CompanyFrame groupId={groupId}>
@@ -58,6 +57,7 @@ export default function CompanyCalendarPage() {
 }
 
 function CalendarBody({ groupId }: { groupId: string }) {
+  const s = useCalendarStrings();
   const today = todayIso();
   const [year, setYear] = useState(Number(today.slice(0, 4)));
   const [month, setMonth] = useState(Number(today.slice(5, 7)));
@@ -70,7 +70,13 @@ function CalendarBody({ groupId }: { groupId: string }) {
   const cal = useCalendar(groupId);
   const act = useCalendarActions(groupId);
   const sw = useCalendarSettings(groupId);
-  const items = filterItems(useCalendarItems(groupId, year, month, LABELS), filter);
+  const items = filterItems(
+    useCalendarItems(groupId, year, month, {
+      birthdayOf: s.birthdayOf,
+      anniversaryOf: s.anniversaryOf,
+    }),
+    filter,
+  );
   const close = () => setPanel(null);
   const pick = (kind: ChooserKind) =>
     setPanel(

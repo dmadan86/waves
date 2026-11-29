@@ -13,13 +13,15 @@ import {
 import { CompanyFrame } from '@/components/CompanyFrame';
 import { useEntryActions } from '@/lib/company/entryActions';
 import { CompanyEntryPhotos } from '@/lib/company/entryPhotos';
-import { entryStrings as s } from '@/lib/company/entryStrings';
+import { useEntryStrings } from '@/lib/company/useCompanyStrings';
 import { memberName, useCompanyView } from '@/lib/company/view';
 import { money } from '@/lib/money';
 import { NO_QUEUE, useSync } from '@/lib/sync';
+import { fill } from '@/i18n';
 import { friendlyError } from '@/lib/errors';
 
 function Inner({ groupId, entryId }: { groupId: string; entryId: string }) {
+  const s = useEntryStrings();
   const router = useRouter();
   const view = useCompanyView(groupId);
   const actions = useEntryActions(groupId);
@@ -83,7 +85,7 @@ function Inner({ groupId, entryId }: { groupId: string; entryId: string }) {
       s.kind,
       entry.kind === 'expense' && entry.category
         ? `${s.kinds.expense} (${entry.category})`
-        : (s.kinds[entry.kind] ?? entry.kind),
+        : ((s.kinds as Record<string, string>)[entry.kind] ?? entry.kind),
     ],
     [s.amount, fmt(entry.amount)],
     [s.date, entry.occurredOn],
@@ -92,13 +94,13 @@ function Inner({ groupId, entryId }: { groupId: string; entryId: string }) {
     [
       s.days,
       entry.calcMode === 'days_rate' && entry.days && entry.rateMinor !== null
-        ? s.daysAt(entry.days, fmt(entry.rateMinor))
+        ? fill(s.daysAt, { days: entry.days, rate: fmt(entry.rateMinor) })
         : null,
     ],
     [
       s.mileage,
       entry.calcMode === 'distance_rate' && entry.distanceKm && entry.rateMinor !== null
-        ? s.mileageAt(entry.distanceKm, fmt(entry.rateMinor))
+        ? fill(s.mileageAt, { km: entry.distanceKm, rate: fmt(entry.rateMinor) })
         : null,
     ],
     [
@@ -135,7 +137,7 @@ function Inner({ groupId, entryId }: { groupId: string; entryId: string }) {
           <dd>
             {status}
             {entry.status === 'submitted' ? ` - ${s.notCounted}` : ''}
-            {paidOn ? ` - ${s.reimbursedOn(paidOn)}` : ''}
+            {paidOn ? ` - ${fill(s.reimbursedOn, { date: paidOn })}` : ''}
           </dd>
         </div>
       </dl>
@@ -146,12 +148,12 @@ function Inner({ groupId, entryId }: { groupId: string; entryId: string }) {
           {flags.map((f) => (
             <p key={f.ruleId} className="faint">
               {f.code === 'RECEIPT'
-                ? s.policyHintReceipt(fmt(f.limitMinor))
-                : s.policyHintLimit(
-                    fmt(f.actualMinor),
-                    f.period === 'day' ? s.perDay : s.perMonth,
-                    fmt(f.limitMinor),
-                  )}
+                ? fill(s.policyHintReceipt, { limit: fmt(f.limitMinor) })
+                : fill(s.policyHintLimit, {
+                    actual: fmt(f.actualMinor),
+                    period: f.period === 'day' ? s.perDay : s.perMonth,
+                    limit: fmt(f.limitMinor),
+                  })}
             </p>
           ))}
         </div>
@@ -183,7 +185,7 @@ function Inner({ groupId, entryId }: { groupId: string; entryId: string }) {
         rejecting ? (
           <div>
             <h2>{s.rejectTitle}</h2>
-            <p className="faint">{s.rejectHint(ownerName)}</p>
+            <p className="faint">{fill(s.rejectHint, { name: ownerName })}</p>
             <textarea value={rejectNote} onChange={(e) => setRejectNote(e.target.value)} />
             <button
               type="button"
@@ -237,7 +239,7 @@ function Inner({ groupId, entryId }: { groupId: string; entryId: string }) {
       ) : null}
 
       {blockFlag && view.isAdmin ? (
-        <p role="alert">{s.policyBlocked(fmt(blockFlag.limitMinor))}</p>
+        <p role="alert">{fill(s.policyBlocked, { limit: fmt(blockFlag.limitMinor) })}</p>
       ) : null}
       {error ? <p role="alert">{error}</p> : null}
 

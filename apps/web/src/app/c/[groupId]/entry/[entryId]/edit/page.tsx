@@ -5,10 +5,11 @@ import { useParams } from 'next/navigation';
 
 import { CompanyFrame } from '@/components/CompanyFrame';
 import { CompanyEntryForm } from '@/lib/company/entryForm';
-import { entryStrings as s } from '@/lib/company/entryStrings';
+import { useEntryStrings } from '@/lib/company/useCompanyStrings';
 import { useCompanyView } from '@/lib/company/view';
 
 function Inner({ groupId, entryId }: { groupId: string; entryId: string }) {
+  const s = useEntryStrings();
   const view = useCompanyView(groupId);
   const entry = view.entries.find((e) => e.id === entryId && !e.deleted);
   if (!entry) return <p>{view.ready ? s.none : s.loading}</p>;

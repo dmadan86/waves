@@ -18,7 +18,7 @@ import {
   type CurrencyCode,
 } from '@waves/core';
 
-import { calendarStrings as cal } from '@/lib/company/calendarStrings';
+import { useCalendarStrings } from '@/lib/company/useCompanyStrings';
 import { CompanyPage, useCompanyText } from '@/components/CompanyPage';
 import { fill } from '@/i18n';
 import {
@@ -181,6 +181,7 @@ function Section({ title, children }: { title: string; children: ReactNode }) {
 }
 
 export default function CompanySettingsPage() {
+  const cal = useCalendarStrings();
   const { groupId } = useParams<{ groupId: string }>();
   const router = useRouter();
   const view = useCompanyView(groupId);

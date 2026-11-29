@@ -7,10 +7,11 @@ import type { AttendanceStatus } from '@waves/core';
 
 import { useCalendar, useCalendarAccess, useCalendarActions } from '@/lib/company/calendar';
 import { useDepartments, departmentName } from '@/lib/company/departments';
-import { attendanceStrings as S } from '@/lib/company/attendanceStrings';
+import { useAttendanceStrings } from '@/lib/company/useCompanyStrings';
 import { useAttendanceSites } from '@/lib/company/attendanceSites';
 import { useAttendance, useWorkdayAccess, useWorkdayActions } from '@/lib/company/workday';
 import { memberName, todayIso, useCompanyView, type CompanyMember } from '@/lib/company/view';
+import { fill } from '@/i18n';
 import { friendlyError } from '@/lib/errors';
 
 type Period = 'daily' | 'weekly' | 'monthly';
@@ -42,6 +43,7 @@ const matches = (mark: AttendanceStatus | undefined, f: StatusFilter) =>
   f === 'unmarked' ? !mark : f === 'present' ? mark === 'present' || mark === 'half' : mark === f;
 
 export function TeamAttendance({ groupId }: { groupId: string }) {
+  const S = useAttendanceStrings();
   const view = useCompanyView(groupId);
   const access = useWorkdayAccess(groupId);
   const marks = useAttendance(groupId);
@@ -145,7 +147,11 @@ export function TeamAttendance({ groupId }: { groupId: string }) {
       (p) => leaveOf(p.id) !== 'approved' && marks.get(`${p.id}|${date}`)?.status !== status,
     );
     const replacing = change.filter((p) => marks.has(`${p.id}|${date}`)).length;
-    if (replacing && !window.confirm(`${S.overwriteTitle}\n${S.overwriteBody(replacing)}`)) return;
+    if (
+      replacing &&
+      !window.confirm(`${S.overwriteTitle}\n${fill(S.overwriteBody, { n: replacing })}`)
+    )
+      return;
     for (const p of change) await write(p.id, status, marks.get(`${p.id}|${date}`)?.note ?? null);
   };
 
@@ -317,7 +323,7 @@ export function TeamAttendance({ groupId }: { groupId: string }) {
           <option value="unmarked">{S.notMarked}</option>
         </select>
       </div>
-      {holidayOn ? <p className="muted">{S.holiday(holidayOn.name)}</p> : null}
+      {holidayOn ? <p className="muted">{fill(S.holiday, { name: holidayOn.name })}</p> : null}
       {isOwner ? (
         holidayName === null ? (
           <div style={{ display: 'flex', gap: 8 }}>
@@ -514,6 +520,7 @@ function Grid({
   today: string;
   onDate: (d: string) => void;
 }) {
+  const S = useAttendanceStrings();
   const weekly = period === 'weekly';
   const cols = weekly ? weekDays(date) : monthDays(date);
   const prev = weekly ? shift(cols[0]!, -7) : shiftMonth(date, -1);
@@ -597,8 +604,7 @@ function Grid({
         </tbody>
       </table>
       <p className="muted" style={{ padding: 8 }}>
-        P {S.present} · ½ {S.half} · A {S.absent} · L {S.leave} · H{' '}
-        {S.holiday('').replace(': ', '')}
+        P {S.present} · ½ {S.half} · A {S.absent} · L {S.leave} · H {S.holidayLabel}
       </p>
     </div>
   );

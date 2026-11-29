@@ -5,6 +5,13 @@
  */
 
 import { docsEn, settingsEn } from '@/lib/company/docsStrings';
+import { attendanceStrings } from '@/lib/company/attendanceStrings';
+import { calendarStrings } from '@/lib/company/calendarStrings';
+import { employeeStrings } from '@/lib/company/employeeStrings';
+import { entryStrings } from '@/lib/company/entryStrings';
+import { teamStrings } from '@/lib/company/teamStrings';
+import { wagesStrings } from '@/lib/company/wagesStrings';
+import { workStrings } from '@/lib/company/workStrings';
 import { vendorStringsEn } from '@/lib/company/vendorStrings';
 
 export const companyEn = {
@@ -513,6 +520,13 @@ export const companyEn = {
       notFound: 'This complaint is not available.',
     },
   },
+  teamPage: teamStrings,
+  attendance: attendanceStrings,
+  calendar: calendarStrings,
+  employee: employeeStrings,
+  entry: entryStrings,
+  wages: wagesStrings,
+  work: workStrings,
   vendors: vendorStringsEn,
   docs: docsEn,
   settings: settingsEn,

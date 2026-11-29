@@ -4,7 +4,7 @@ import { useState } from 'react';
 import { useParams } from 'next/navigation';
 
 import { CompanyPage } from '@/components/CompanyPage';
-import { calendarStrings as s } from '@/lib/company/calendarStrings';
+import { useCalendarStrings } from '@/lib/company/useCompanyStrings';
 import {
   daysText,
   parseLimit,
@@ -73,6 +73,7 @@ function TypeForm({
   suspended: boolean;
   onClose: () => void;
 }) {
+  const s = useCalendarStrings();
   const act = useLeaveTypeActions(groupId);
   const [name, setName] = useState(type?.name ?? '');
   const [accrual, setAccrual] = useState(type ? daysText(type.accrualPerMonth) : '1');
@@ -183,6 +184,7 @@ function TypeForm({
 }
 
 export default function LeavePolicyPage() {
+  const s = useCalendarStrings();
   const { groupId } = useParams<{ groupId: string }>();
   const view = useCompanyView(groupId);
   const types = useLeaveTypes(groupId);

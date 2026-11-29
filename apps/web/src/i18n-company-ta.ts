@@ -1,8 +1,10 @@
 /** ta translation of the company space and the Me page (generated once, edit freely). */
 import type { CompanyStrings } from './i18n-company';
+import { pagesTa } from './i18n-company-pages-ta';
 import type { MeStrings } from './i18n-me';
 
 export const companyTa: CompanyStrings = {
+  ...pagesTa,
   nav: {
     overview: 'கண்ணோட்டம்',
     payments: 'கொடுப்பனவுகள்',

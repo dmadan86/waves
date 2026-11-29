@@ -6,11 +6,13 @@ import { money } from '@/lib/money';
 import { useCalendarAccess, useCalendarActions } from '@/lib/company/calendar';
 import type { MirrorEvent, MirrorHoliday, MirrorLeave } from '@/lib/company/calendar';
 import type { CalendarItem } from '@/lib/company/calendarItems';
-import { calendarStrings as s } from '@/lib/company/calendarStrings';
+import { useCalendarStrings } from '@/lib/company/useCompanyStrings';
 import { memberName, todayIso, useCompanyView } from '@/lib/company/view';
 import { friendlyError } from '@/lib/errors';
 
-const KIND: Record<CalendarItem['subKind'], string> = {
+const kindLabels = (
+  s: ReturnType<typeof useCalendarStrings>,
+): Record<CalendarItem['subKind'], string> => ({
   holiday: s.kindHoliday,
   leave: s.kindLeave,
   wage: s.kindWage,
@@ -22,7 +24,7 @@ const KIND: Record<CalendarItem['subKind'], string> = {
   event: s.kindEvent,
   birthday: s.kindBirthday,
   anniversary: s.kindAnniversary,
-};
+});
 
 export function CompanyCalendarAgenda({
   groupId,
@@ -41,6 +43,7 @@ export function CompanyCalendarAgenda({
   onOpenHoliday: (holiday: MirrorHoliday) => void;
   onError: (message: string) => void;
 }) {
+  const s = useCalendarStrings();
   const access = useCalendarAccess(groupId);
   const company = useCompanyView(groupId);
   const act = useCalendarActions(groupId);
@@ -102,7 +105,7 @@ export function CompanyCalendarAgenda({
           ? company.members.find((m) => m.id === item.memberId)
           : undefined;
         const sub = [
-          KIND[item.subKind],
+          kindLabels(s)[item.subKind],
           item.day,
           item.time,
           person ? memberName(person, s.someone) : null,
