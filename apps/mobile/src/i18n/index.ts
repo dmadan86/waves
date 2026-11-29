@@ -10201,7 +10201,7 @@ const en: UiStrings = {
     suggested: { trip: 'Our trip', flat: 'Our flat', family: 'Family', couple: 'Us two' },
     voiceTitle: 'Say it.\nWe\u2019ll write it.',
     voiceHint: 'Hold the button and read this:',
-    sample: '\u201cDinner 1,200 with Ravi and Asha\u201d',
+    sample: '\u201cDinner {amount} with Ravi and Asha\u201d',
     holdToSpeak: 'Hold to speak',
     listening: 'Listening\u2026',
     notHeard: 'Did not catch that. Hold and try again.',
@@ -15054,7 +15054,7 @@ const en: UiStrings = {
     addSomeone: 'Add someone',
     namePlaceholder: 'e.g. Alex',
     contactPlaceholder: 'Email or phone, if you want to send them the link',
-    phoneNeedsCountryCode: 'Add the country code to that number, like +91.',
+    phoneNeedsCountryCode: 'Add the country code to that number, like {code}.',
     yetToJoin: { one: '{n} yet to join', other: '{n} yet to join' },
     sendInviteLink: 'Send an invite link',
     memberNotFound: 'Member not found',
@@ -18926,7 +18926,7 @@ const ta: UiStrings = {
     },
     voiceTitle: 'சொல்லுங்கள்.\nநாங்கள் எழுதுகிறோம்.',
     voiceHint: 'பொத்தானை அழுத்திப் பிடித்து இதைச் சொல்லுங்கள்:',
-    sample: '\u201cரவி, ஆஷாவுடன் இரவு உணவு 1,200\u201d',
+    sample: '\u201cரவி, ஆஷாவுடன் இரவு உணவு {amount}\u201d',
     holdToSpeak: 'அழுத்திப் பிடித்துப் பேசுங்கள்',
     listening: 'கேட்கிறது\u2026',
     notHeard: 'புரியவில்லை. அழுத்திப் பிடித்து மீண்டும் முயலுங்கள்.',
@@ -23804,7 +23804,7 @@ const ta: UiStrings = {
     addSomeone: 'ஒருவரைச் சேர்',
     namePlaceholder: 'எ.கா. அலெக்ஸ்',
     contactPlaceholder: 'இணைப்பை அனுப்ப விரும்பினால் மின்னஞ்சல் அல்லது தொலைபேசி',
-    phoneNeedsCountryCode: 'அந்த எண்ணுடன் நாட்டுக் குறியீட்டைச் சேர்க்கவும், எடுத்துக்காட்டாக +91.',
+    phoneNeedsCountryCode: 'அந்த எண்ணுடன் நாட்டுக் குறியீட்டைச் சேர்க்கவும், எடுத்துக்காட்டாக {code}.',
     yetToJoin: { one: '{n} பேர் இன்னும் சேரவில்லை', other: '{n} பேர் இன்னும் சேரவில்லை' },
     sendInviteLink: 'அழைப்பு இணைப்பை அனுப்பு',
     memberNotFound: 'உறுப்பினர் கிடைக்கவில்லை',
@@ -27710,7 +27710,7 @@ const hi: UiStrings = {
     suggested: { trip: 'हमारी यात्रा', flat: 'हमारा फ़्लैट', family: 'परिवार', couple: 'हम दोनों' },
     voiceTitle: 'बोलिए।\nहम लिख देंगे।',
     voiceHint: 'बटन दबाए रखें और यह पढ़ें:',
-    sample: '\u201cरवि और आशा के साथ डिनर 1,200\u201d',
+    sample: '\u201cरवि और आशा के साथ डिनर {amount}\u201d',
     holdToSpeak: 'दबाकर बोलें',
     listening: 'सुन रहा है\u2026',
     notHeard: 'सुनाई नहीं दिया। दबाए रखकर फिर कोशिश करें।',
@@ -32517,7 +32517,7 @@ const hi: UiStrings = {
     addSomeone: 'किसी को जोड़ें',
     namePlaceholder: 'जैसे एलेक्स',
     contactPlaceholder: 'ईमेल या फ़ोन, अगर उन्हें लिंक भेजना हो',
-    phoneNeedsCountryCode: 'उस नंबर में देश का कोड जोड़ें, जैसे +91।',
+    phoneNeedsCountryCode: 'उस नंबर में देश का कोड जोड़ें, जैसे {code}।',
     yetToJoin: { one: '{n} अभी जुड़ना बाकी', other: '{n} अभी जुड़ना बाकी' },
     sendInviteLink: 'निमंत्रण लिंक भेजें',
     memberNotFound: 'सदस्य नहीं मिला',
@@ -36355,7 +36355,7 @@ const ar: UiStrings = {
     suggested: { trip: 'رحلتنا', flat: 'شقتنا', family: 'العائلة', couple: 'نحن الاثنان' },
     voiceTitle: 'قلها.\nونحن نكتبها.',
     voiceHint: 'اضغط مطولًا على الزر واقرأ هذا:',
-    sample: '\u201cعشاء 1,200 مع رامي وآشا\u201d',
+    sample: '\u201cعشاء {amount} مع رامي وآشا\u201d',
     holdToSpeak: 'اضغط مطولًا للتحدث',
     listening: 'جارٍ الاستماع\u2026',
     notHeard: 'لم نسمع جيدًا. اضغط مطولًا وحاول مجددًا.',
@@ -41543,7 +41543,7 @@ const ar: UiStrings = {
     addSomeone: 'أضف شخصًا',
     namePlaceholder: 'مثال: أليكس',
     contactPlaceholder: 'بريد أو هاتف، إن أردت إرسال الرابط إليه',
-    phoneNeedsCountryCode: 'أضِف رمز الدولة إلى هذا الرقم أولًا.',
+    phoneNeedsCountryCode: 'أضِف رمز الدولة إلى هذا الرقم، مثل ‎{code}.',
     yetToJoin: {
       zero: '{n} لم ينضموا بعد',
       one: 'واحد لم ينضم بعد',
@@ -45440,6 +45440,12 @@ export function deviceSupportsUpi(): boolean {
  */
 export function deviceDialingCode(): string {
   return dialingCodeForCountry(deviceCountry()) ?? '+';
+}
+
+/** Fills a string's `{code}` example with this phone's own dial code (never +91 for everyone). */
+export function withDialCode(text: string): string {
+  const code = deviceDialingCode();
+  return text.replace('{code}', code === '+' ? '+1' : code);
 }
 
 /**

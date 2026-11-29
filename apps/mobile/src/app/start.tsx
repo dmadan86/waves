@@ -38,6 +38,7 @@ import {
   INTENTS,
   nameForField,
   routeForIntents,
+  sampleDinnerAmount,
   summariseHeard,
   type HeardExpense,
   type Intent,
@@ -317,7 +318,12 @@ export default function StartScreen() {
               </>
             ) : (
               <Text variant="heading" style={{ color: WHITE }}>
-                {recording ? words || s.listening : (note ?? s.sample)}
+                {recording
+                  ? words || s.listening
+                  : (note ??
+                    fill(s.sample, {
+                      amount: new Intl.NumberFormat(locale).format(sampleDinnerAmount(currency)),
+                    }))}
               </Text>
             )}
           </View>
