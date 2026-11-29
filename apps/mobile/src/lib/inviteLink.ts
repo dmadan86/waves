@@ -18,7 +18,7 @@
 import { INVITE_HOST } from '@/lib/webUrl';
 
 /** The app's own deep-link schemes, the non-https half of the allowlist. */
-const INVITE_SCHEMES = new Set(['waves']);
+const INVITE_SCHEMES = new Set(['waves', 'exp+waves']);
 
 /**
  * The three shapes a Waves join link has ever had, in the order a token is
