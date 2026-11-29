@@ -1764,7 +1764,8 @@ function LedgerGroupScreen() {
       {/* Plain underline tabs on the page — no card, no border. */}
       <View>
         <SegmentedTabs<Tab>
-          divider={false}
+          pill
+          divider
           value={activeTab}
           onChange={(next) => {
             listRef.current?.scrollToOffset({ offset: 0, animated: false });
