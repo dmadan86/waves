@@ -90,8 +90,8 @@
       "owes": "$28 देने हैं",
       "settled": "चुकता",
       "invite": "+ लिंक से बुलाएँ",
-      "statementStart": "एक ट्रिप में 9 बिल।",
-      "statementEnd": "हिसाब के लिए सिर्फ़ 2 ट्रांसफ़र।"
+      "statementStart": "एक ट्रिप में 9 बिल?",
+      "statementEnd": "Waves सिर्फ़ 2 पेमेंट में सबका हिसाब बराबर कर देता है।"
     },
     "scenes": {
       "nav": "Waves की झलक",

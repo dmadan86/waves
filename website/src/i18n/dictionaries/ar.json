@@ -94,8 +94,8 @@
       "owes": "عليه $28",
       "settled": "تمت التسوية",
       "invite": "+ ادعُ برابط",
-      "statementStart": "9 فواتير في رحلة واحدة.",
-      "statementEnd": "تحويلان فقط للتسوية."
+      "statementStart": "9 فواتير في رحلة واحدة؟",
+      "statementEnd": "Waves يسوّي حسابات الجميع بدفعتين فقط."
     },
     "scenes": {
       "nav": "Waves أثناء العمل",

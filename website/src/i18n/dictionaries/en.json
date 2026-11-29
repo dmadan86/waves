@@ -90,8 +90,8 @@
       "owes": "owes $28",
       "settled": "settled",
       "invite": "+ invite by link",
-      "statementStart": "9 bills on a trip.",
-      "statementEnd": "2 transfers to settle."
+      "statementStart": "9 bills on a trip?",
+      "statementEnd": "Waves squares everyone up in just 2 payments."
     },
     "scenes": {
       "nav": "Waves in action",
