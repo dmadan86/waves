@@ -135,7 +135,7 @@ function CompanyEntryScreenInner() {
   const [qty, setQty] = useState('');
   const [moreOpen, setMoreOpen] = useState(false);
   const [tagsOpen, setTagsOpen] = useState(false);
-  const [saved, setSaved] = useState<{ summary: string } | null>(null);
+  const [saved, setSaved] = useState<{ id: string; summary: string } | null>(null);
   const [formKey, setFormKey] = useState(0);
   const [amount, setAmount] = useState(0n);
   const [days, setDays] = useState('1');
@@ -413,6 +413,7 @@ function CompanyEntryScreenInner() {
         }
       }
       setSaved({
+        id: entryId,
         summary: [fmt(total), kind === 'expense' ? tags.label(category) : kindLabel[kind]].join(
           ' · ',
         ),
@@ -795,24 +796,29 @@ function CompanyEntryScreenInner() {
                 />
               ) : null}
 
-              <FieldLabel>
-                {kind === 'expense' || kind === 'allowance'
-                  ? t.company.paidBy
-                  : t.company.formEmployee}
-              </FieldLabel>
-              <SelectField
-                icon="person-outline"
-                label={t.company.paidBy}
-                text={
-                  paidByCompany
-                    ? t.company.companyPaidDirect
-                    : employee
-                      ? displayName(employee, null, null, t.misc.someone)
-                      : t.company.selectPerson
-                }
-                placeholder={!paidByCompany && !employee}
-                onPress={canPickPerson ? () => void pickEmployee() : undefined}
-              />
+              {/* An employee adding their own claim has nothing to choose here. */}
+              {!canPickPerson && !paidByCompany && employee?.id === view.me?.id ? null : (
+                <>
+                  <FieldLabel>
+                    {kind === 'expense' || kind === 'allowance'
+                      ? t.company.paidBy
+                      : t.company.formEmployee}
+                  </FieldLabel>
+                  <SelectField
+                    icon="person-outline"
+                    label={t.company.paidBy}
+                    text={
+                      paidByCompany
+                        ? t.company.companyPaidDirect
+                        : employee
+                          ? displayName(employee, null, null, t.misc.someone)
+                          : t.company.selectPerson
+                    }
+                    placeholder={!paidByCompany && !employee}
+                    onPress={canPickPerson ? () => void pickEmployee() : undefined}
+                  />
+                </>
+              )}
 
               {showGst ? (
                 <>
@@ -894,6 +900,18 @@ function CompanyEntryScreenInner() {
                         style={{ width: 64, height: 64, borderRadius: theme.radius.md }}
                         contentFit="cover"
                       />
+                      {/* Tapping removes it: show that before the tap, not after. */}
+                      <View
+                        style={{
+                          position: 'absolute',
+                          top: 2,
+                          end: 2,
+                          borderRadius: theme.radius.pill,
+                          backgroundColor: theme.color.surface,
+                        }}
+                      >
+                        <Ionicons name="close-circle" size={iconSize.md} color={theme.color.text} />
+                      </View>
                     </Pressable>
                   ))}
                 </ScrollView>
@@ -1022,7 +1040,15 @@ function CompanyEntryScreenInner() {
           {saved ? (
             <>
               <Text variant="caption" tone="muted">
-                {`${t.company.savedAnother} ✓ ${saved.summary}`}
+                {[
+                  `${t.company.savedAnother} ✓ ${saved.summary}`,
+                  // Say where it went: an employee's claim now waits for a manager.
+                  view.entries.find((e) => e.id === saved.id)?.status === 'submitted'
+                    ? t.company.awaiting
+                    : null,
+                ]
+                  .filter(Boolean)
+                  .join(' · ')}
               </Text>
               <View style={{ flexDirection: 'row', gap: theme.spacing.sm }}>
                 <View style={{ flex: 2 }}>

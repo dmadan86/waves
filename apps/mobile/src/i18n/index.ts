@@ -11681,7 +11681,7 @@ const en: UiStrings = {
     forWork: 'For work expenses? Create a company',
     createCompany: 'Create company',
     nameLabel: 'Company name',
-    namePlaceholder: 'e.g. Sri Murugan Traders',
+    namePlaceholder: 'e.g. Bright Star Traders',
     manageCompanies: 'Manage companies',
     companySettings: 'Company settings',
     reportsToOwners: 'Reports to the owners',
