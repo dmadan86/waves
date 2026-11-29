@@ -1353,6 +1353,7 @@ export interface UiStrings {
     savedToPersonal: string;
     aiConsentTitle: string;
     aiConsentBody: string;
+    aiConsentStrip: string;
     aiConsentAllow: string;
     aiConsentNotNow: string;
     aiDeclined: string;
@@ -7081,6 +7082,16 @@ export interface UiStrings {
     lastCharge: string;
     yourQuestion: string;
     askAnother: string;
+    aiAnswer: string;
+    basedOnData: string;
+    tileSpent: string;
+    tilePrevious: string;
+    tileChange: string;
+    tileCategory: string;
+    tileMerchant: string;
+    lower: string;
+    higher: string;
+    vsPrevious: string;
     failed: string;
     rate: string;
     unavailable: string;
@@ -10581,9 +10592,10 @@ const en: UiStrings = {
     onlyMeTitle: 'Only me',
     onlyMeHint: "Your partner won't see this",
     savedToPersonal: 'Saved to your Personal',
-    aiConsentTitle: 'Send your entries to AI?',
+    aiConsentTitle: 'Send your spending summary to AI?',
     aiConsentBody:
-      'To answer, Waves sends the entries you ask about to our AI provider. They are not used for training.',
+      "To answer you, Waves sends a summary of your spending — totals by category and your repeating payments — to our AI provider. It isn't stored or used for training.",
+    aiConsentStrip: 'Individual entries, notes and account numbers never leave Waves.',
     aiConsentAllow: 'Allow',
     aiConsentNotNow: 'Not now',
     aiDeclined: 'Okay. Waves did not send anything. You can allow it whenever you ask again.',
@@ -15816,6 +15828,16 @@ const en: UiStrings = {
     lastCharge: 'Last charged {date}',
     yourQuestion: 'Your question',
     askAnother: 'Ask another question',
+    aiAnswer: 'AI answer',
+    basedOnData: 'Based on your data only',
+    tileSpent: 'Spent this period',
+    tilePrevious: 'Spent in previous period',
+    tileChange: 'Change',
+    tileCategory: '{name}: change',
+    tileMerchant: 'Top merchant',
+    lower: '{n}% lower',
+    higher: '{n}% higher',
+    vsPrevious: 'than the previous period',
     failed: 'That did not work. Your question is still here, try again.',
     rate: 'Too many questions at once. Wait a moment and try again.',
     unavailable: 'Asking is not available right now.',
@@ -19255,9 +19277,10 @@ const ta: UiStrings = {
     onlyMeTitle: 'நான் மட்டும்',
     onlyMeHint: 'உங்கள் துணை இதைப் பார்க்கமாட்டார்',
     savedToPersonal: 'உங்கள் தனிப்பட்டதில் சேமிக்கப்பட்டது',
-    aiConsentTitle: 'உங்கள் பதிவுகளை AI-க்கு அனுப்பவா?',
+    aiConsentTitle: 'உங்கள் செலவு சுருக்கத்தை AI-க்கு அனுப்பவா?',
     aiConsentBody:
-      'பதிலளிக்க, நீங்கள் கேட்கும் பதிவுகளை Waves எங்கள் AI வழங்குநருக்கு அனுப்பும். அவை பயிற்சிக்குப் பயன்படுத்தப்படாது.',
+      'பதிலளிக்க, உங்கள் செலவின் சுருக்கத்தை — வகை வாரியான மொத்தங்கள் மற்றும் மீண்டும் வரும் பணம் செலுத்தல்கள் — Waves எங்கள் AI வழங்குநருக்கு அனுப்பும். அது சேமிக்கப்படாது, பயிற்சிக்கும் பயன்படுத்தப்படாது.',
+    aiConsentStrip: 'தனிப்பட்ட பதிவுகள், குறிப்புகள், கணக்கு எண்கள் Waves-ஐ விட்டு வெளியேறாது.',
     aiConsentAllow: 'அனுமதி',
     aiConsentNotNow: 'இப்போது வேண்டாம்',
     aiDeclined: 'சரி. Waves எதையும் அனுப்பவில்லை. மீண்டும் கேட்கும்போது அனுமதிக்கலாம்.',
@@ -24544,6 +24567,16 @@ const ta: UiStrings = {
     lastCharge: 'கடைசியாக {date} அன்று',
     yourQuestion: 'உங்கள் கேள்வி',
     askAnother: 'இன்னொரு கேள்வி கேள்',
+    aiAnswer: 'AI பதில்',
+    basedOnData: 'உங்கள் தரவை மட்டும் அடிப்படையாகக் கொண்டது',
+    tileSpent: 'இந்தக் காலத்தில் செலவு',
+    tilePrevious: 'முந்தைய காலத்தில் செலவு',
+    tileChange: 'மாற்றம்',
+    tileCategory: '{name}: மாற்றம்',
+    tileMerchant: 'முதன்மை வணிகர்',
+    lower: '{n}% குறைவு',
+    higher: '{n}% அதிகம்',
+    vsPrevious: 'முந்தைய காலத்தை விட',
     failed: 'அது வேலை செய்யவில்லை. உங்கள் கேள்வி இங்கேயே உள்ளது, மீண்டும் முயலுங்கள்.',
     rate: 'ஒரே நேரத்தில் அதிகக் கேள்விகள். சற்றுப் பொறுத்து மீண்டும் முயலுங்கள்.',
     unavailable: 'இப்போது கேட்க முடியாது.',
@@ -27987,9 +28020,10 @@ const hi: UiStrings = {
     onlyMeTitle: 'सिर्फ़ मैं',
     onlyMeHint: 'आपके पार्टनर को यह नहीं दिखेगा',
     savedToPersonal: 'आपके पर्सनल में सेव हुआ',
-    aiConsentTitle: 'अपनी एंट्रियाँ AI को भेजें?',
+    aiConsentTitle: 'अपने खर्च का सारांश AI को भेजें?',
     aiConsentBody:
-      'जवाब देने के लिए Waves आपकी पूछी गई एंट्रियाँ हमारे AI प्रदाता को भेजता है। इनका उपयोग ट्रेनिंग के लिए नहीं होता।',
+      'जवाब देने के लिए Waves आपके खर्च का सारांश — श्रेणी के अनुसार कुल और आपके दोहराए जाने वाले भुगतान — हमारे AI प्रदाता को भेजता है। यह सेव नहीं होता और ट्रेनिंग में इस्तेमाल नहीं होता।',
+    aiConsentStrip: 'अलग-अलग एंट्रियाँ, नोट और खाता नंबर Waves से बाहर नहीं जाते।',
     aiConsentAllow: 'अनुमति दें',
     aiConsentNotNow: 'अभी नहीं',
     aiDeclined: 'ठीक है। Waves ने कुछ नहीं भेजा। जब दोबारा पूछें तब अनुमति दे सकते हैं।',
@@ -33177,6 +33211,16 @@ const hi: UiStrings = {
     lastCharge: 'आख़िरी बार {date} को',
     yourQuestion: 'आपका सवाल',
     askAnother: 'एक और सवाल पूछें',
+    aiAnswer: 'AI का जवाब',
+    basedOnData: 'सिर्फ़ आपके डेटा पर आधारित',
+    tileSpent: 'इस अवधि का खर्च',
+    tilePrevious: 'पिछली अवधि का खर्च',
+    tileChange: 'बदलाव',
+    tileCategory: '{name}: बदलाव',
+    tileMerchant: 'सबसे ज़्यादा भुगतान पाने वाला',
+    lower: '{n}% कम',
+    higher: '{n}% ज़्यादा',
+    vsPrevious: 'पिछली अवधि से',
     failed: 'यह नहीं हो पाया। आपका सवाल यहीं है, फिर कोशिश करें।',
     rate: 'एक साथ बहुत सवाल। थोड़ा रुककर फिर कोशिश करें।',
     unavailable: 'अभी पूछना उपलब्ध नहीं है।',
@@ -36636,9 +36680,10 @@ const ar: UiStrings = {
     onlyMeTitle: 'أنا فقط',
     onlyMeHint: 'شريكك لن يرى هذا',
     savedToPersonal: 'تم الحفظ في حسابك الشخصي',
-    aiConsentTitle: 'إرسال مدخلاتك إلى الذكاء الاصطناعي؟',
+    aiConsentTitle: 'إرسال ملخص إنفاقك إلى الذكاء الاصطناعي؟',
     aiConsentBody:
-      'للإجابة، ترسل Waves المدخلات التي تسأل عنها إلى مزوّد الذكاء الاصطناعي لدينا. لا تُستخدم للتدريب.',
+      'للإجابة، ترسل Waves ملخصًا لإنفاقك — الإجماليات حسب الفئة ومدفوعاتك المتكررة — إلى مزوّد الذكاء الاصطناعي لدينا. لا يُخزَّن ولا يُستخدم للتدريب.',
+    aiConsentStrip: 'المدخلات الفردية والملاحظات وأرقام الحسابات لا تغادر Waves أبدًا.',
     aiConsentAllow: 'سماح',
     aiConsentNotNow: 'ليس الآن',
     aiDeclined: 'حسنًا. لم ترسل Waves أي شيء. يمكنك السماح عند السؤال مرة أخرى.',
@@ -42297,6 +42342,16 @@ const ar: UiStrings = {
     lastCharge: 'آخر دفعة في {date}',
     yourQuestion: 'سؤالك',
     askAnother: 'اسأل سؤالاً آخر',
+    aiAnswer: 'إجابة الذكاء الاصطناعي',
+    basedOnData: 'استنادًا إلى بياناتك فقط',
+    tileSpent: 'الإنفاق في هذه الفترة',
+    tilePrevious: 'الإنفاق في الفترة السابقة',
+    tileChange: 'التغيير',
+    tileCategory: '{name}: التغيير',
+    tileMerchant: 'أعلى جهة دفع',
+    lower: '{n}% أقل',
+    higher: '{n}% أكثر',
+    vsPrevious: 'من الفترة السابقة',
     failed: 'لم ينجح ذلك. سؤالك ما زال هنا، حاول مرة أخرى.',
     rate: 'أسئلة كثيرة دفعة واحدة. انتظر قليلاً ثم حاول مرة أخرى.',
     unavailable: 'السؤال غير متاح الآن.',
