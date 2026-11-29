@@ -165,3 +165,51 @@ describe('view-only is enforced by the database', () => {
     expect(r.rows.map((x) => x.relname)).toEqual([]);
   });
 });
+
+describe('an assistant cannot touch its own controls', () => {
+  const refused = /READ_ONLY_CONNECTION|permission denied|row-level security/;
+  const attempts: [string, string][] = [
+    ['unlock itself', `UPDATE agent_client_modes SET read_only = false`],
+    [
+      'add a mode row',
+      `INSERT INTO agent_client_modes (profile_id, client_id) VALUES (gen_random_uuid(), 'x')`,
+    ],
+    ['edit the audit trail', `UPDATE agent_writes SET amount_minor = 0`],
+    ['delete the audit trail', `DELETE FROM agent_writes`],
+    ['change a limit rule', `UPDATE rate_limit_rules SET enabled = false`],
+    ['change the limit switch', `UPDATE rate_limit_settings SET enabled = false`],
+    ['reset its counter', `DELETE FROM rate_limit_hits`],
+  ];
+
+  for (const [name, sql] of attempts) {
+    it(`refuses to ${name}, even when not view-only`, async () => {
+      await asRole(client, 'authenticated', asAgent(profileId, 'sneaky'), async () => {
+        await expect(client.query(sql)).rejects.toThrow(refused);
+      });
+    });
+  }
+
+  it('refuses the toggle RPC from an assistant, and allows it from the app', async () => {
+    await asRole(client, 'authenticated', asAgent(profileId, 'sneaky'), async () => {
+      await expect(
+        client.query(`SELECT waves_set_agent_read_only('sneaky', false)`),
+      ).rejects.toThrow(/NOT_ALLOWED/);
+    });
+    await asRole(client, 'authenticated', { role: 'authenticated', sub: profileId }, async () => {
+      await expect(
+        client.query(`SELECT waves_set_agent_read_only('sneaky', true)`),
+      ).resolves.toBeTruthy();
+    });
+  });
+
+  it('still lets the server-side functions do the bookkeeping for an assistant', async () => {
+    await asRole(client, 'authenticated', asAgent(profileId, 'sneaky'), async () => {
+      await expect(client.query(`SELECT waves_agent_session() AS s`)).resolves.toBeTruthy();
+      await expect(
+        client.query(
+          `SELECT waves_record_agent_write('expense.add', NULL, NULL, 1::bigint, 'INR')`,
+        ),
+      ).resolves.toBeTruthy();
+    });
+  });
+});

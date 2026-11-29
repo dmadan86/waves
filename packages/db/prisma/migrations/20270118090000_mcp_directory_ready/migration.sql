@@ -435,3 +435,37 @@ BEGIN
   END LOOP;
 END
 $$;
+
+-- The tables left out above are the ones an assistant must never touch directly: its own mode, the audit trail and the
+-- limit rules and counters. Their only legitimate writers are SECURITY DEFINER functions, which run as the owner, so
+-- the check is the role: a statement made as `authenticated` or `anon` under an assistant's token is refused.
+CREATE OR REPLACE FUNCTION public.waves_agent_protected_guard() RETURNS trigger
+    LANGUAGE plpgsql
+    SET search_path TO 'public', 'pg_temp'
+    AS $$
+BEGIN
+  IF public.waves_agent_client_id() IS NOT NULL AND current_user IN ('authenticated', 'anon') THEN
+    RAISE EXCEPTION 'READ_ONLY_CONNECTION: an assistant cannot change this table'
+      USING ERRCODE = 'insufficient_privilege';
+  END IF;
+  RETURN NULL;
+END
+$$;
+REVOKE ALL ON FUNCTION public.waves_agent_protected_guard() FROM PUBLIC, anon, authenticated;
+GRANT EXECUTE ON FUNCTION public.waves_agent_protected_guard() TO service_role;
+
+DO $$
+DECLARE t text;
+BEGIN
+  FOREACH t IN ARRAY ARRAY['agent_client_modes', 'agent_writes', 'rate_limit_hits', 'rate_limit_rules',
+                           'rate_limit_settings', '_prisma_migrations']
+  LOOP
+    IF to_regclass('public.' || t) IS NOT NULL THEN
+      EXECUTE format('DROP TRIGGER IF EXISTS zz_agent_protected_guard ON public.%I', t);
+      EXECUTE format(
+        'CREATE TRIGGER zz_agent_protected_guard BEFORE INSERT OR UPDATE OR DELETE OR TRUNCATE ON public.%I '
+        'FOR EACH STATEMENT EXECUTE FUNCTION public.waves_agent_protected_guard()', t);
+    END IF;
+  END LOOP;
+END
+$$;
