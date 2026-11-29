@@ -3,9 +3,9 @@
  * One component for Home and every company header, so the two never drift apart.
  */
 
-import { useState } from 'react';
+import { useRef, useState } from 'react';
 import Ionicons from '@expo/vector-icons/Ionicons';
-import { Image, Pressable } from 'react-native';
+import { Image, Pressable, type View } from 'react-native';
 
 import { Text, iconSize, useTheme } from '@waves/ui';
 
@@ -16,6 +16,7 @@ import { PersonAvatar } from '@/components/PersonAvatar';
 import { useGroups } from '@/data/hooks';
 import type { GroupRow } from '@/data/types';
 import { fill, useStrings } from '@/i18n';
+import { measureAnchor } from '@/lib/measureAnchor';
 import { usePendingCount } from '@/lib/companyPending';
 import { router } from '@/lib/navigation';
 import { switcherRows } from '@/lib/topSwitcher';
@@ -80,8 +81,11 @@ export function SpaceSwitchSheet({
   current,
   open,
   onClose,
+  anchorBottom,
 }: {
   current: Space;
+  /** Window Y of the trigger's bottom edge (see measureAnchor); omit to open from the top. */
+  anchorBottom?: number | null;
   open: boolean;
   onClose: () => void;
 }) {
@@ -115,7 +119,12 @@ export function SpaceSwitchSheet({
   );
 
   return (
-    <TopSwitcherSheet visible={open} onClose={onClose} closeLabel={t.common.close}>
+    <TopSwitcherSheet
+      visible={open}
+      onClose={onClose}
+      closeLabel={t.common.close}
+      anchorBottom={anchorBottom}
+    >
       <TopSwitcherRow
         row={personalRow}
         settingsLabel={t.account.faceSettings}
@@ -150,6 +159,8 @@ export function SpacePill({ current, label }: { current: Space; label: string })
   const theme = useTheme();
   const { t } = useStrings();
   const [open, setOpen] = useState(false);
+  const [anchorBottom, setAnchorBottom] = useState<number | null>(null);
+  const pillRef = useRef<View>(null);
   const companyIds = useViewerCompanyIds();
   // Only-groups users have nothing to switch to: a plain label, no chevron, no sheet.
   const switchable = companyIds.length > 0;
@@ -158,10 +169,17 @@ export function SpacePill({ current, label }: { current: Space; label: string })
   return (
     <>
       <Pressable
+        ref={pillRef}
         accessibilityRole="button"
         accessibilityLabel={switchable ? `${label}, ${t.spaces.pillLabel}` : label}
         disabled={!switchable}
-        onPress={() => setOpen(true)}
+        onPress={() => {
+          if (open) return setOpen(false);
+          measureAnchor(pillRef, (a) => {
+            setAnchorBottom(a ? a.y + a.height : null);
+            setOpen(true);
+          });
+        }}
         style={{
           alignSelf: 'flex-start',
           maxWidth: '100%',
@@ -185,11 +203,20 @@ export function SpacePill({ current, label }: { current: Space; label: string })
           {label}
         </Text>
         {switchable ? (
-          <Ionicons name="chevron-down" size={iconSize.md} color={theme.color.text} />
+          <Ionicons
+            name={open ? 'chevron-up' : 'chevron-down'}
+            size={iconSize.md}
+            color={theme.color.text}
+          />
         ) : null}
       </Pressable>
       {switchable ? (
-        <SpaceSwitchSheet current={current} open={open} onClose={() => setOpen(false)} />
+        <SpaceSwitchSheet
+          current={current}
+          open={open}
+          anchorBottom={anchorBottom}
+          onClose={() => setOpen(false)}
+        />
       ) : null}
     </>
   );

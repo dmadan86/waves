@@ -29,3 +29,19 @@ export function switcherRows(items: readonly SwitcherItem[], activeId: string): 
     badge: countBadge(item.count),
   }));
 }
+
+/** Where the top sheet sits: under its trigger when `anchorBottom` (window Y) is known, else from the screen top. */
+export function sheetLayout(
+  anchorBottom: number | null | undefined,
+  insetTop: number,
+  screenHeight: number,
+) {
+  const anchored = typeof anchorBottom === 'number' && anchorBottom > 0;
+  const top = anchored ? Math.min(anchorBottom, screenHeight) : 0;
+  return {
+    anchored,
+    top,
+    paddingTop: anchored ? 8 : insetTop + 8,
+    maxHeight: Math.max(0, (anchored ? screenHeight - top : screenHeight) * 0.8),
+  };
+}

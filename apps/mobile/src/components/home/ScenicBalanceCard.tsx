@@ -15,13 +15,14 @@
  * All in the primary currency — there is no total across currencies (ADR-004).
  */
 
-import type { ReactNode, RefObject } from 'react';
+import { useRef, type ReactNode, type RefObject } from 'react';
 import Ionicons from '@expo/vector-icons/Ionicons';
 import { ActivityIndicator, Pressable, View } from 'react-native';
 
 import { iconSize, Row, Skeleton, Text, useTheme } from '@waves/ui';
 
 import { plural, useStrings } from '@/i18n';
+import { measureAnchor } from '@/lib/measureAnchor';
 import { SplitMoney } from '@/components/SplitMoney';
 import { BalanceSide, type CurrencyChip } from '@/components/home/BalanceSide';
 import { GlassSurface } from '@/components/home/GlassSurface';
@@ -80,8 +81,8 @@ export function HomeBalanceCard({
   catchUp?: { total: number; loaded: number } | null;
   /** Other screens' headline wording ("You are owed", "This month"); Home's by default. */
   label?: string;
-  /** Makes the label a button with a chevron (the space switcher). */
-  onLabelPress?: () => void;
+  /** Makes the label a button with a chevron (the space switcher); gets the label's bottom edge (window Y) to open under. */
+  onLabelPress?: (anchorBottom: number | null) => void;
   /** A ready-made headline figure (masked here while hidden) in place of `net`. */
   amountText?: string;
   /** Drawn beside the label, e.g. a "pending" badge. */
@@ -100,6 +101,7 @@ export function HomeBalanceCard({
   hideFigure?: boolean;
 }) {
   const theme = useTheme();
+  const labelRef = useRef<View>(null);
   const { t } = useStrings();
   const label =
     labelOverride ??
@@ -130,7 +132,8 @@ export function HomeBalanceCard({
           <Pressable
             accessibilityRole="button"
             accessibilityLabel={`${label}, ${t.spaces.pillLabel}`}
-            onPress={onLabelPress}
+            ref={labelRef}
+            onPress={() => measureAnchor(labelRef, (a) => onLabelPress(a ? a.y + a.height : null))}
             hitSlop={8}
             style={{ flexDirection: 'row', alignItems: 'center', gap: 2, flexShrink: 1 }}
           >

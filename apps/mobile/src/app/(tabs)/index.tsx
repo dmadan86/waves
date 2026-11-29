@@ -316,6 +316,7 @@ function HomeScreen() {
   const canUpgrade = useReferralsLive() && !isGuest;
   const proTrial = useProTrial();
   const [switchOpen, setSwitchOpen] = useState(false);
+  const [switchAnchor, setSwitchAnchor] = useState<number | null>(null);
   const menuItems: OverflowMenuItem[] = useMemo(
     () => [
       // Opens the Switch space sheet; OverflowMenu closes first, then runs this.
@@ -325,7 +326,10 @@ function HomeScreen() {
             {
               icon: 'swap-horizontal-outline',
               label: t.spaces.pillLabel,
-              onPress: () => setSwitchOpen(true),
+              onPress: () => {
+                setSwitchAnchor(null);
+                setSwitchOpen(true);
+              },
               section: 'space',
             } as OverflowMenuItem,
           ]
@@ -674,7 +678,14 @@ function HomeScreen() {
               owingGroups={owingGroups}
               hideFigure
               label={catchUp ? undefined : t.homeDash.withPeople}
-              onLabelPress={COMPANIES_ENABLED && !catchUp ? () => setSwitchOpen(true) : undefined}
+              onLabelPress={
+                COMPANIES_ENABLED && !catchUp
+                  ? (y) => {
+                      setSwitchAnchor(y);
+                      setSwitchOpen(true);
+                    }
+                  : undefined
+              }
               sides={
                 <CollectPayTiles
                   data={tiles}
@@ -795,7 +806,12 @@ function HomeScreen() {
           route: '/settings/account',
         }}
       />
-      <SpaceSwitchSheet current="personal" open={switchOpen} onClose={() => setSwitchOpen(false)} />
+      <SpaceSwitchSheet
+        current="personal"
+        open={switchOpen}
+        anchorBottom={switchAnchor}
+        onClose={() => setSwitchOpen(false)}
+      />
       <NewGroupMenu
         open={newGroupOpen}
         anchor={newGroupAnchor}
