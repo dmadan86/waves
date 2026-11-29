@@ -2,6 +2,7 @@ import { describe, expect, it } from 'vitest';
 import type { PersonalBudget, PersonalTxn } from '@waves/core';
 
 import { homeSpending } from '../src/lib/homeSpending';
+import { wholeAmount } from '../src/lib/homeToday';
 
 const txn = (id: string, amount: bigint, category: string | null, date: string): PersonalTxn =>
   ({
@@ -44,10 +45,25 @@ describe('homeSpending', () => {
     expect(homeSpending(txns, [cat, all], '2026-11', 'INR').budget).toEqual({
       limit: 2200n,
       percent: 50,
+      over: 0n,
     });
+  });
+
+  it('says how far past the budget, not a percentage over 100', () => {
+    const tight = { id: 'b2', category: null, limit: 300n, currency: 'INR' } as PersonalBudget;
+    const b = homeSpending(txns, [tight], '2026-11', 'INR').budget;
+    expect(b?.percent).toBe(367); // 1100 of 300
+    expect(b?.over).toBe(800n);
   });
 
   it('has no delta when last month was unused', () => {
     expect(homeSpending([txns[0]!], [], '2026-11', 'INR').delta).toBeNull();
+  });
+});
+
+describe('wholeAmount', () => {
+  it('drops the paise from a headline amount', () => {
+    expect(wholeAmount(11368738n, 'INR', 'en-IN')).toBe('₹1,13,687');
+    expect(wholeAmount(2800n, 'USD', 'en-US')).toBe('$28');
   });
 });

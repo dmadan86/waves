@@ -140,6 +140,12 @@ export function capSpaces<T>(
 }
 
 /** An amount with a bare ".00" dropped; real minor units still show. */
+/** The amount in whole units (₹1,13,687, never ₹1,13,687.38): for headline deltas and totals. */
+export function wholeAmount(amount: bigint, currency: string, locale: string): string {
+  const parts = formatParts(money(amount, currency as CurrencyCode), { locale });
+  return parts.lead + parts.trail;
+}
+
 export function plainAmount(amount: bigint, currency: string, locale: string): string {
   return compactAmount(formatParts(money(amount, currency as CurrencyCode), { locale }));
 }
