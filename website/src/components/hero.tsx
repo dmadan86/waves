@@ -116,7 +116,7 @@ export function Hero({
       </div>
 
       <span className="hs-coin" aria-hidden="true">
-        ₹
+        $
       </span>
       <Member name={asha} tone="#8CBFF2" chipTone="settled" status={o.settled} x={50} y={8} />
       <Member name={o.you} tone="#4DA3F5" chipTone="paid" status={o.paid} x={81} y={22} />

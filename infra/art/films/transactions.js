@@ -4,7 +4,7 @@
 const T = { add: 0.6, income: 2.7, all: 4.75, search: 5.15, type: 5.45 };
 const INC = '#16935B',
   EXP = '#C8283E',
-  LAV = '#EFEDFA';
+  LAV = '#E8F1FC';
 const G = {
   // category badge: tint, glyph
   transport: [
@@ -15,7 +15,7 @@ const G = {
   food: ['#FBE0C4', '#B4600F', 'M6 3v8M9 3v8M6 11h3v10M16 3c-2 2-2 6 0 8v10'],
   salary: ['#C7EDE4', '#0F6B54', 'M3 7h18v10H3zM12 9.5a2.5 2.5 0 1 0 0 5 2.5 2.5 0 0 0 0-5z'],
   groceries: ['#F8D7DA', '#A3243B', 'M4 5h2l2 11h10l2-8H7M10 20h.01M17 20h.01'],
-  freelance: ['#DCD9FB', '#4A2FBF', 'M4 7h16v12H4zM9 7V5h6v2'],
+  freelance: ['#C9DEF7', '#0A4F96', 'M4 7h16v12H4zM9 7V5h6v2'],
   rent: ['#FBE0C4', '#8A4B0F', 'M4 11l8-7 8 7v9H4zM10 20v-5h4v5'],
 };
 const ROWS = [
@@ -26,7 +26,7 @@ const ROWS = [
     cat: 'Transport',
     g: 'transport',
     amt: 312,
-    m: 'UPI',
+    m: 'Card',
   },
   {
     day: 'Today',
@@ -35,7 +35,7 @@ const ROWS = [
     cat: 'Food & drink',
     g: 'food',
     amt: 420,
-    m: 'UPI',
+    m: 'Card',
   },
   {
     day: 'Yesterday',
@@ -63,7 +63,7 @@ const ROWS = [
     cat: 'Freelance',
     g: 'freelance',
     amt: 6500,
-    m: 'UPI',
+    m: 'Card',
     inc: 1,
   },
   {
@@ -73,7 +73,7 @@ const ROWS = [
     cat: 'Transport',
     g: 'transport',
     amt: 245,
-    m: 'UPI',
+    m: 'Card',
   },
   {
     day: 'Sun, 9 November',

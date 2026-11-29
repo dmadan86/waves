@@ -16,8 +16,8 @@ const icon = (d, c) =>
 const DOC = '<path d="M7 3h7l5 5v13H7z"/><path d="M14 3v5h5M10 13h6M10 17h6"/>',
   CAL = '<rect x="4" y="5" width="16" height="15" rx="2"/><path d="M4 10h16M9 3v4M15 3v4"/>';
 function tile(on, ic, title, sub) {
-  return `<div style="flex:1;border-radius:16px;padding:12px;background:${on ? '#EEEAFE' : '#F7F6FC'};border:2px solid ${on ? ACC : 'transparent'}">
-    <div style="width:34px;height:34px;border-radius:50%;background:${on ? ACC : '#E9E4FF'};display:flex;align-items:center;justify-content:center">${icon(ic, on ? '#fff' : ACC)}</div>
+  return `<div style="flex:1;border-radius:16px;padding:12px;background:${on ? '#E1EEFC' : '#F5F9FE'};border:2px solid ${on ? ACC : 'transparent'}">
+    <div style="width:34px;height:34px;border-radius:50%;background:${on ? ACC : '#D3E5FA'};display:flex;align-items:center;justify-content:center">${icon(ic, on ? '#fff' : ACC)}</div>
     <div style="margin-top:8px;font-size:14px;font-weight:800;line-height:1.2">${title}</div><div class="muted" style="font-size:11px;font-weight:500;margin-top:2px">${sub}</div></div>`;
 }
 const field = (label, val, big) =>
@@ -25,7 +25,7 @@ const field = (label, val, big) =>
 const framed = (val) =>
   `<div style="margin-top:6px;border:1.5px solid #E4E2EE;border-radius:12px;padding:8px 12px;font-size:17px;font-weight:700" class="num">${val}</div>`;
 const chip = (on, s) =>
-  `<span style="display:inline-block;padding:7px 13px;border-radius:99px;font-size:13px;font-weight:700;margin:0 6px 6px 0;background:${on ? ACC : '#F1EFF8'};color:${on ? '#fff' : INK}">${s}</span>`;
+  `<span style="display:inline-block;padding:7px 13px;border-radius:99px;font-size:13px;font-weight:700;margin:0 6px 6px 0;background:${on ? ACC : '#EFF5FC'};color:${on ? '#fff' : INK}">${s}</span>`;
 
 function entryScreen(t) {
   const bata = t > T.bata && t < T.spent;
@@ -60,7 +60,7 @@ function entryScreen(t) {
     <div class="card" style="margin-top:12px;padding:6px 16px 16px">${form}</div>
     <div class="card" style="margin-top:12px;padding:12px 16px">
       <div class="lbl">Date</div><div style="margin-top:6px;font-size:15px;font-weight:700">Today, 11 Nov 2026</div>
-      <div class="lbl" style="margin-top:12px">Paid by</div><div style="margin-top:6px;font-size:15px;font-weight:700">Ravi Kumar</div>
+      <div class="lbl" style="margin-top:12px">Paid by</div><div style="margin-top:6px;font-size:15px;font-weight:700">Sam Cole</div>
       <div class="lbl" style="margin-top:12px">Notes (optional)</div><div class="muted" style="margin-top:6px;font-size:14px;font-weight:500;display:flex;justify-content:space-between">Note (optional)<span style="color:${ACC};font-weight:800">＋ Photo</span></div>
     </div>
   </div>`;
