@@ -16868,8 +16868,7 @@ const en: UiStrings = {
       'Supabase for the database, Cloudflare for photos, Sentry for crashes, Deepgram and OpenRouter for voice and scans, Clarity only if you allow it, Google AdMob for the ads on Free.',
     analyticsSummary:
       "Free shows ads (small ads, an occasional full-screen ad, and reward ads you choose to watch), never personalized. A few app steps are always counted in Waves' own database. Screen recording is off unless you turn it on.",
-    retentionSummary:
-      'Kept while your account is open. Shared records stay on without your name.',
+    retentionSummary: 'Kept while your account is open. Shared records stay on without your name.',
     choicesSummary: 'Export everything, mute anything, or delete your account.',
     deviceTitle: 'On this phone',
     deviceSummary:
@@ -25517,8 +25516,7 @@ const ta: UiStrings = {
       'தரவுத்தளத்திற்கு Supabase, படங்களுக்கு Cloudflare, பிழைகளுக்கு Sentry, குரல் மற்றும் ஸ்கேன்களுக்கு Deepgram மற்றும் OpenRouter, நீங்கள் அனுமதித்தால் மட்டுமே Clarity, இலவசக் கணக்கின் விளம்பரங்களுக்கு Google AdMob.',
     analyticsSummary:
       'இலவசக் கணக்கில் விளம்பரங்கள் (சிறிய விளம்பரங்கள், எப்போதாவது முழுத்திரை விளம்பரம், நீங்கள் பார்க்கத் தேர்வு செய்யும் வெகுமதி விளம்பரங்கள்), ஒருபோதும் தனிப்பயனாக்கப்படாதவை. சில செயலிப் படிகள் எப்போதும் Waves-ன் சொந்தத் தரவுத்தளத்தில் எண்ணப்படும். நீங்கள் இயக்கும் வரை திரைப் பதிவு இல்லை.',
-    retentionSummary:
-      'கணக்கு திறந்திருக்கும் வரை. பகிர்ந்த பதிவுகள் உங்கள் பெயர் இல்லாமல் தொடரும்.',
+    retentionSummary: 'கணக்கு திறந்திருக்கும் வரை. பகிர்ந்த பதிவுகள் உங்கள் பெயர் இல்லாமல் தொடரும்.',
     choicesSummary: 'எல்லாவற்றையும் ஏற்றுமதி செய்யுங்கள், அறிவிப்புகளை நிறுத்துங்கள், கணக்கை நீக்குங்கள்.',
     deviceTitle: 'இந்தத் தொலைபேசியில்',
     deviceSummary:
@@ -33996,8 +33994,7 @@ const hi: UiStrings = {
       'डेटाबेस के लिए Supabase, तस्वीरों के लिए Cloudflare, क्रैश के लिए Sentry, वॉइस और स्कैन के लिए Deepgram और OpenRouter, अनुमति देने पर ही Clarity, और मुफ़्त खाते के विज्ञापनों के लिए Google AdMob।',
     analyticsSummary:
       'मुफ़्त खाते में विज्ञापन (छोटे विज्ञापन, कभी-कभार पूरी स्क्रीन का विज्ञापन, और इनाम वाले विज्ञापन जिन्हें आप देखना चुनते हैं), कभी निजीकृत नहीं। कुछ ऐप-चरण हमेशा Waves के अपने डेटाबेस में गिने जाते हैं। आपके चालू किए बिना स्क्रीन रिकॉर्डिंग नहीं।',
-    retentionSummary:
-      'खाता खुला रहने तक। साझा रिकॉर्ड आपके नाम के बिना बने रहते हैं।',
+    retentionSummary: 'खाता खुला रहने तक। साझा रिकॉर्ड आपके नाम के बिना बने रहते हैं।',
     choicesSummary: 'सब कुछ निर्यात करें, कोई भी सूचना बंद करें, या खाता हटाएँ।',
     deviceTitle: 'इस फ़ोन पर',
     deviceSummary: 'हिसाब डिवाइस की कुंजी से सील है; सेटिंग्स और बचे अपलोड नहीं। साइन आउट पर सब मिट जाता है।',
@@ -43316,8 +43313,7 @@ const ar: UiStrings = {
       'Supabase لقاعدة البيانات، وCloudflare للصور، وSentry للأعطال، وDeepgram وOpenRouter للصوت والمسح، وClarity فقط إن سمحت، وGoogle AdMob لإعلانات الحساب المجاني.',
     analyticsSummary:
       'الحساب المجاني يعرض إعلانات (إعلانات صغيرة، وإعلان بملء الشاشة أحيانًا، وإعلانات مكافأة تختار مشاهدتها)، ولا تُخصَّص لك أبدًا. تُحصى بضع خطوات في التطبيق دائمًا في قاعدة بيانات Waves نفسها. ولا تسجيل للشاشة ما لم تفعّله.',
-    retentionSummary:
-      'يبقى ما دام حسابك مفتوحًا. وتبقى السجلات المشتركة دون اسمك.',
+    retentionSummary: 'يبقى ما دام حسابك مفتوحًا. وتبقى السجلات المشتركة دون اسمك.',
     choicesSummary: 'صدّر كل شيء، أوقف أي إشعار، أو احذف حسابك.',
     deviceTitle: 'على هذا الهاتف',
     deviceSummary:
