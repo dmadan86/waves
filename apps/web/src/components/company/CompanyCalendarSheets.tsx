@@ -322,7 +322,7 @@ export function LeaveForm({
       ? s.errRange
       : half && start !== end
         ? s.errHalfDay
-        : start < shift(today, -60) || end > shift(today, 365)
+        : end > shift(today, 365)
           ? s.errWindow
           : overlap
             ? s.errOverlap
