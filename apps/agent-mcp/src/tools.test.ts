@@ -155,6 +155,11 @@ const other = randomUUID();
  */
 const WRITE_CALLS: { name: string; arguments: Record<string, unknown> }[] = [
   { name: 'create_group', arguments: { name: 'Goa', country: 'in' } },
+  // Shows the confirm card and writes nothing; it is listed because it is registered with the writes.
+  {
+    name: 'confirm_expense',
+    arguments: { groupId: group, description: 'Chai', amount: '20000', people: ['Matt'] },
+  },
   {
     name: 'add_expense',
     arguments: { groupId: group, description: 'Chai', amount: '20000', people: ['Matt'] },
