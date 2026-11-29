@@ -13,7 +13,7 @@ import {
   type GroupRecurringRule,
   type HouseholdUpcoming,
 } from '@waves/core';
-import { Card, directionalIcon, iconSize, Row, Text, useTheme } from '@waves/ui';
+import { directionalIcon, iconSize, Row, Text, useTheme } from '@waves/ui';
 
 import { CategoryBadge } from '@/components/Category';
 import { AddFamilyMember } from '@/components/household/HouseholdParts';
@@ -21,7 +21,7 @@ import { BudgetSummary } from '@/components/home/MonthParts';
 import { useRowAnchors } from '@/lib/useOverflowAnchor';
 import { OverflowMenu, type OverflowMenuItem } from '@/components/OverflowMenu';
 import { PersonAvatar } from '@/components/PersonAvatar';
-import { EmptyCard } from '@/components/standard';
+import { EmptyCard, StandardCard } from '@/components/standard';
 import { CardTitle } from '@/components/personal/PersonalHomeParts';
 import { useUpdateGroupRecurring } from '@/data/groupRecurring';
 import type { IncomePlan } from '@/data/groupIncome';
@@ -236,7 +236,7 @@ function BudgetCard({ data }: { data: HouseholdData }) {
   const h = t.hhome;
   const limit = data.limit;
   return (
-    <Card style={{ gap: theme.spacing.md, padding: theme.spacing.lg }}>
+    <StandardCard style={{ gap: theme.spacing.md, padding: theme.spacing.lg }}>
       <CardTitle title={h.thisMonth}>{data.monthPill}</CardTitle>
       {limit !== null && limit > 0n ? (
         <BudgetSummary
@@ -266,7 +266,7 @@ function BudgetCard({ data }: { data: HouseholdData }) {
           </Text>
         </Pressable>
       )}
-    </Card>
+    </StandardCard>
   );
 }
 
@@ -397,7 +397,7 @@ export function BillsTab({ data }: { data: HouseholdData }) {
 
   return (
     <View style={{ gap: theme.spacing[gap] }}>
-      <Card style={{ gap: theme.spacing.xs, padding: theme.spacing.lg }}>
+      <StandardCard style={{ gap: theme.spacing.xs, padding: theme.spacing.lg }}>
         <Text
           style={{ fontSize: 20, lineHeight: 26, fontWeight: '800' }}
           accessibilityRole="header"
@@ -409,19 +409,19 @@ export function BillsTab({ data }: { data: HouseholdData }) {
             {error}
           </Text>
         ) : null}
-      </Card>
+      </StandardCard>
 
       {live.length === 0 ? (
-        <Card style={{ gap: theme.spacing.xs, padding: theme.spacing.lg }}>
+        <StandardCard style={{ gap: theme.spacing.xs, padding: theme.spacing.lg }}>
           <Text style={{ fontWeight: '700' }}>{h.billsEmpty}</Text>
           <Text variant="caption" tone="muted">
             {h.billsEmptyHint}
           </Text>
-        </Card>
+        </StandardCard>
       ) : null}
 
       {[...groups.entries()].map(([category, rules]) => (
-        <Card key={category} style={{ gap: theme.spacing.xs, padding: theme.spacing.lg }}>
+        <StandardCard key={category} style={{ gap: theme.spacing.xs, padding: theme.spacing.lg }}>
           <CardTitle title={label(category)}>
             <Text variant="caption" tone="muted">
               {data.fmt(billsMonthlyTotal(rules, data.currency))}
@@ -498,15 +498,17 @@ export function BillsTab({ data }: { data: HouseholdData }) {
               </View>
             );
           })}
-        </Card>
+        </StandardCard>
       ))}
 
-      <Card style={{ paddingVertical: theme.spacing.xs, paddingHorizontal: theme.spacing.lg }}>
+      <StandardCard
+        style={{ paddingVertical: theme.spacing.xs, paddingHorizontal: theme.spacing.lg }}
+      >
         <AddRow
           label={h.addBillRow}
           onPress={() => router.push(`/group/${data.groupId}/add-bills`)}
         />
-      </Card>
+      </StandardCard>
       <OverflowMenu
         visible={menuRule !== null}
         onClose={() => setMenuRule(null)}
@@ -523,10 +525,10 @@ export function UpcomingTab({ data }: { data: HouseholdData }) {
   const theme = useTheme();
   const { t } = useStrings();
   return (
-    <Card style={{ gap: theme.spacing.sm, padding: theme.spacing.lg }}>
+    <StandardCard style={{ gap: theme.spacing.sm, padding: theme.spacing.lg }}>
       <CardTitle title={t.hhome.upcomingTitle} />
       <UpcomingList rows={data.upcoming} data={data} />
-    </Card>
+    </StandardCard>
   );
 }
 
@@ -545,7 +547,7 @@ export function IncomeTab({ data }: { data: HouseholdData }) {
   } as const;
   return (
     <View style={{ gap: theme.spacing[gap] }}>
-      <Card style={{ gap: theme.spacing.xs, padding: theme.spacing.lg }}>
+      <StandardCard style={{ gap: theme.spacing.xs, padding: theme.spacing.lg }}>
         <Text
           style={{ fontSize: 20, lineHeight: 26, fontWeight: '800' }}
           accessibilityRole="header"
@@ -555,17 +557,17 @@ export function IncomeTab({ data }: { data: HouseholdData }) {
         <Text variant="caption" tone="muted">
           {h.incomeNote}
         </Text>
-      </Card>
+      </StandardCard>
 
       {data.plans.length === 0 ? (
-        <Card style={{ gap: theme.spacing.xs, padding: theme.spacing.lg }}>
+        <StandardCard style={{ gap: theme.spacing.xs, padding: theme.spacing.lg }}>
           <Text style={{ fontWeight: '700' }}>{h.incomeEmpty}</Text>
           <Text variant="caption" tone="muted">
             {h.incomeEmptyHint}
           </Text>
-        </Card>
+        </StandardCard>
       ) : (
-        <Card style={{ padding: theme.spacing.lg }}>
+        <StandardCard style={{ padding: theme.spacing.lg }}>
           {data.plans.map((plan, i) => {
             const name = data.nameOf(plan.memberId);
             const sub = `${plan.label.trim() || kindLabel[plan.kind]} · ${new Intl.NumberFormat(locale).format(plan.dayOfMonth)}`;
@@ -600,18 +602,22 @@ export function IncomeTab({ data }: { data: HouseholdData }) {
               </Pressable>
             );
           })}
-        </Card>
+        </StandardCard>
       )}
 
-      <Card style={{ paddingVertical: theme.spacing.xs, paddingHorizontal: theme.spacing.lg }}>
+      <StandardCard
+        style={{ paddingVertical: theme.spacing.xs, paddingHorizontal: theme.spacing.lg }}
+      >
         <AddRow
           label={h.addIncomeRow}
           onPress={() => router.push(`/group/${data.groupId}/income-edit`)}
         />
-      </Card>
-      <Card style={{ paddingVertical: theme.spacing.xs, paddingHorizontal: theme.spacing.lg }}>
+      </StandardCard>
+      <StandardCard
+        style={{ paddingVertical: theme.spacing.xs, paddingHorizontal: theme.spacing.lg }}
+      >
         <AddFamilyMember groupId={data.groupId} />
-      </Card>
+      </StandardCard>
     </View>
   );
 }
@@ -659,10 +665,12 @@ export function PlanningTab({ data }: { data: HouseholdData }) {
   return (
     <View style={{ gap: theme.spacing[gap] }}>
       <BudgetCard data={data} />
-      <Card style={{ paddingVertical: theme.spacing.xs, paddingHorizontal: theme.spacing.lg }}>
+      <StandardCard
+        style={{ paddingVertical: theme.spacing.xs, paddingHorizontal: theme.spacing.lg }}
+      >
         {row('repeat', h.tabBills, data.fmt(data.billsMonthly), 'bills')}
         {row('arrow-down-circle-outline', h.tabIncome, data.fmt(data.income), 'income')}
-      </Card>
+      </StandardCard>
       <UpcomingTab data={data} />
     </View>
   );

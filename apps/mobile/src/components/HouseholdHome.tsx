@@ -6,11 +6,12 @@
 import { Pressable, View } from 'react-native';
 import Ionicons from '@expo/vector-icons/Ionicons';
 import { format, money, type CurrencyCode, type GroupRecurringRule } from '@waves/core';
-import { Card, directionalIcon, iconSize, Text, useTheme } from '@waves/ui';
+import { directionalIcon, iconSize, Text, useTheme } from '@waves/ui';
 
 import { CategoryBadge } from '@/components/Category';
 import { RentalsRow } from '@/components/household/RentalsRow';
 import { VehiclesRow } from '@/components/household/VehiclesRow';
+import { StandardCard } from '@/components/standard';
 import { fill, useStrings } from '@/i18n';
 import { billPayer, billWhen, monthProgress } from '@/lib/householdHome';
 import { router } from '@/lib/navigation';
@@ -66,7 +67,7 @@ export function HouseholdHome({
 
   return (
     <View style={{ gap: theme.spacing.sm }}>
-      <Card style={{ gap: theme.spacing.xs }}>
+      <StandardCard style={{ gap: theme.spacing.xs }}>
         <View
           style={{ flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between' }}
         >
@@ -149,10 +150,10 @@ export function HouseholdHome({
             </Text>
           </Pressable>
         )}
-      </Card>
+      </StandardCard>
 
       {active.length > 0 ? (
-        <Card padded={false} style={{ paddingHorizontal: theme.spacing.lg }}>
+        <StandardCard style={{ paddingHorizontal: theme.spacing.lg }}>
           {active.map((rule, index) => (
             <Pressable
               key={rule.id}
@@ -191,7 +192,7 @@ export function HouseholdHome({
               </Text>
             </Pressable>
           ))}
-        </Card>
+        </StandardCard>
       ) : null}
 
       {rentals ? (

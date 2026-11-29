@@ -7,9 +7,10 @@ import { useState } from 'react';
 import Ionicons from '@expo/vector-icons/Ionicons';
 import { Pressable, TextInput, View } from 'react-native';
 
-import { Button, Card, iconSize, Row, Text, useTheme } from '@waves/ui';
+import { Button, iconSize, Row, Text, useTheme } from '@waves/ui';
 
 import { useAddGhostMember } from '@/data/hooks';
+import { StandardCard } from '@/components/standard';
 import { useStrings } from '@/i18n';
 import { friendlyError } from '@/lib/errors';
 
@@ -113,7 +114,7 @@ export function AddFamilyMember({
   };
 
   return (
-    <Card style={{ gap: theme.spacing.md }}>
+    <StandardCard style={{ gap: theme.spacing.md }}>
       <Text variant="subheading" accessibilityRole="header">
         {h.addMember}
       </Text>
@@ -156,6 +157,6 @@ export function AddFamilyMember({
         <Button label={h.memberAdd} disabled={!finalName || addGhost.isPending} onPress={save} />
         <Button label={t.common.cancel} variant="ghost" onPress={() => setOpen(false)} />
       </View>
-    </Card>
+    </StandardCard>
   );
 }

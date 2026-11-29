@@ -1,9 +1,10 @@
 /** The household home's Vehicles row: opens the group's own vehicles (never Personal's). */
 import { Pressable, View } from 'react-native';
 import Ionicons from '@expo/vector-icons/Ionicons';
-import { Card, directionalIcon, iconSize, Text, useTheme } from '@waves/ui';
+import { directionalIcon, iconSize, Text, useTheme } from '@waves/ui';
 
 import { usePersonalVehicles } from '@/data/vehicles';
+import { StandardCard } from '@/components/standard';
 import { fill, useStrings } from '@/i18n';
 import { router } from '@/lib/navigation';
 
@@ -14,7 +15,7 @@ export function VehiclesRow({ groupId }: { groupId: string }) {
   const count = usePersonalVehicles(groupId).vehicles.filter((x) => x.status === 'active').length;
   const sub = count === 0 ? v.accountsCardSub : fill(v.vehiclesCount, { n: count });
   return (
-    <Card style={{ padding: 0 }}>
+    <StandardCard style={{ padding: 0 }}>
       <Pressable
         accessibilityRole="button"
         accessibilityLabel={`${v.vehicles}. ${sub}`}
@@ -42,6 +43,6 @@ export function VehiclesRow({ groupId }: { groupId: string }) {
           color={theme.color.textMuted}
         />
       </Pressable>
-    </Card>
+    </StandardCard>
   );
 }

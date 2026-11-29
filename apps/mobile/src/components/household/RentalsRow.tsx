@@ -1,8 +1,9 @@
 /** The household home's Rentals row: opens the group's own rentals (never Personal's). */
 import { Pressable, View } from 'react-native';
 import Ionicons from '@expo/vector-icons/Ionicons';
-import { Card, directionalIcon, iconSize, Text, useTheme } from '@waves/ui';
+import { directionalIcon, iconSize, Text, useTheme } from '@waves/ui';
 
+import { StandardCard } from '@/components/standard';
 import { fill, useStrings } from '@/i18n';
 import { router } from '@/lib/navigation';
 
@@ -20,7 +21,7 @@ export function RentalsRow({
   const { t } = useStrings();
   const w = t.wealth;
   return (
-    <Card style={{ padding: 0 }}>
+    <StandardCard style={{ padding: 0 }}>
       <Pressable
         accessibilityRole="button"
         accessibilityLabel={`${w.rentals}. ${fill(w.rentalsRowSub, { n: count, amount: amountText })}`}
@@ -50,6 +51,6 @@ export function RentalsRow({
           color={theme.color.textMuted}
         />
       </Pressable>
-    </Card>
+    </StandardCard>
   );
 }
