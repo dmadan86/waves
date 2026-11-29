@@ -34,6 +34,9 @@ export const INVITE_COMPONENTS = [
   { '/': '/r/*', comment: "A friend's referral link (the app remembers the code)" },
   // iOS only: the Scan a bill control's OpenURLIntent accepts universal links, not `waves://`.
   { '/': '/capture', comment: 'Scan a bill control (lock screen / Control Center)' },
+  // iOS only: the Siri / Shortcuts App Intents (targets/assistant) open these.
+  { '/': '/friends', comment: 'Siri: show what I owe' },
+  { '/': '/settle-up', comment: 'Siri: settle up' },
 ];
 
 export const runtime = 'nodejs';

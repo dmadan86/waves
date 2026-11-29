@@ -1,0 +1,6 @@
+"Add an expense in ${applicationName}" = "${applicationName} இல் செலவைச் சேர்";
+"New expense in ${applicationName}" = "${applicationName} இல் புதிய செலவு";
+"What do I owe in ${applicationName}" = "${applicationName} இல் நான் எவ்வளவு தர வேண்டும்";
+"Show balances in ${applicationName}" = "${applicationName} இல் இருப்பைக் காட்டு";
+"Settle up in ${applicationName}" = "${applicationName} இல் கணக்கை தீர்";
+"Open settle up in ${applicationName}" = "${applicationName} இல் கணக்கு தீர்ப்பைத் திற";
