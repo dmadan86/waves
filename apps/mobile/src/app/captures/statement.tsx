@@ -69,6 +69,7 @@ import {
   type ReadFailure,
   type StatementPageInput,
 } from '@/lib/statementImport/run';
+import { usePreventCapture } from '@/lib/secretScreen';
 import { otherOrder, statementRegion } from '@/lib/statementImport/region';
 import { tableToPages } from '@/lib/statementImport/tablePages';
 
@@ -145,6 +146,7 @@ function StatementImport(): React.JSX.Element {
 }
 
 function StatementImportBody({ pdf }: { pdf: PdfReader }): React.JSX.Element {
+  usePreventCapture('statement-import');
   const theme = useTheme();
   const { t, locale } = useStrings();
   const s = t.statementImport;
