@@ -1,5 +1,6 @@
 import { describe, expect, it } from 'vitest';
 
+import { STRINGS_BY_LANGUAGE } from '../src/i18n';
 import { familyTileCaption } from '../src/lib/homeTiles';
 
 describe('familyTileCaption', () => {
@@ -9,8 +10,6 @@ describe('familyTileCaption', () => {
     expect(familyTileCaption(0n)).toEqual({ kind: 'settled', amount: 0n });
   });
 });
-
-import { STRINGS_BY_LANGUAGE } from '../src/i18n';
 
 describe('home tile captions', () => {
   it.each(['en', 'ta', 'hi', 'ar'] as const)('%s: spent caption differs from left', (lang) => {
