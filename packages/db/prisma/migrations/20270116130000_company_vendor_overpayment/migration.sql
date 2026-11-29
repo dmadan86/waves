@@ -52,3 +52,6 @@ BEGIN
  VALUES(p_entry_id,p_group_id,p_vendor_id,p_kind,v_amount,(p_data->>'occurredOn')::date,nullif(btrim(coalesce(p_data->>'note','')),''),v_status,me,v_fund,h,v_due,v_method,v_ref);
  RETURN p_entry_id;
 END $function$;
+
+REVOKE ALL ON FUNCTION public.waves_company_vendor_entry_create(uuid,uuid,uuid,text,jsonb) FROM PUBLIC, anon, authenticated;
+GRANT EXECUTE ON FUNCTION public.waves_company_vendor_entry_create(uuid,uuid,uuid,text,jsonb) TO authenticated, service_role;
