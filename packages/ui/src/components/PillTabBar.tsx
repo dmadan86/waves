@@ -81,10 +81,10 @@ export function setTabBarFab(shown: boolean): void {
 }
 
 /** The bar's own content height, above the system inset. WhatsApp sits ~56–64. */
-export const BAR_HEIGHT = 60;
+export const BAR_HEIGHT = 56;
 
 /** The raised centre button's diameter, and how far it lifts above the bar. */
-export const CENTER_SIZE = 58;
+export const CENTER_SIZE = 56;
 const CENTER_RAISE = 16;
 /** How far the white cradle behind the centre button reaches past its edge. */
 const CENTER_RIM = 5;
@@ -98,7 +98,7 @@ const CENTER_SEAT = (BAR_HEIGHT - CENTER_SIZE) / 2;
 
 /** The rounded active indicator behind the selected icon (Material 3). */
 const INDICATOR_WIDTH = 56;
-const INDICATOR_HEIGHT = 30;
+const INDICATOR_HEIGHT = 24;
 
 /**
  * How much room a screen under the bar has to leave at its foot.
@@ -486,7 +486,7 @@ const TabItem = memo(function TabItem({
         style={{
           alignItems: 'center',
           justifyContent: 'center',
-          gap: 3,
+          gap: 2,
           transform: [{ scale }],
         }}
       >
