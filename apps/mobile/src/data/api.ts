@@ -997,7 +997,8 @@ export async function previewInvite(token: string): Promise<InvitePreview> {
     body: { token, mode: 'preview' },
   });
   if (error) throw new Error(await readFunctionError(error));
-  return data as InvitePreview;
+  // A company preview carries the group only (members stay private); the join screen reads both.
+  return { memberCount: 0, claimable: [], ...(data as Partial<InvitePreview>) } as InvitePreview;
 }
 
 /**
