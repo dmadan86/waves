@@ -251,22 +251,38 @@
     "title": "Expense, split and settle together",
     "subtitle": "Add expenses, share with people and keep balances clear — all in one app.",
     "cta": "Get started",
-    "simple": "It's simple",
-    "artAlt": "A phone showing “Settled!” above the group's balances",
     "steps": [
       {
         "title": "Add an expense",
-        "body": "Type it, scan a receipt or just say it."
+        "body": "Add the bill in seconds."
       },
       {
         "title": "Split with people",
         "body": "Choose who paid and how to split."
       },
       {
-        "title": "Track and settle",
-        "body": "See balances and settle up anytime."
+        "title": "Settle up",
+        "body": "Pay in your payment app and mark it settled."
       }
-    ]
+    ],
+    "mock": {
+      "dinner": "Dinner",
+      "total": "$120",
+      "paidBy": "paid by you",
+      "type": "Type",
+      "scan": "Scan",
+      "say": "Say it",
+      "you": "You",
+      "sam": "Sam",
+      "priya": "Priya",
+      "each": "$40",
+      "equally": "Equally",
+      "exact": "Exact",
+      "percent": "%",
+      "samPays": "Sam pays you $40",
+      "openPay": "Open payment app",
+      "settled": "Settled"
+    }
   },
   "moments": {
     "eyebrow": "Built for real life",
