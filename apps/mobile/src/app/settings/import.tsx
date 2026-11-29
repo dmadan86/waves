@@ -149,7 +149,7 @@ export default function ImportScreen() {
   const groups = useExpenseGroups();
   const { profile } = useAuth();
   const summary = useHomeSummary(profile?.id ?? null);
-  const { dark, ink, muted, accent, lavender, line } = useImportInks();
+  const { ink, muted, accent, lavender, line } = useImportInks();
 
   // Identity for "which member am I", from the session rather than the profile:
   // the session is on the device at launch, the profile is a fetch that lands
