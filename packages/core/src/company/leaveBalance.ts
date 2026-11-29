@@ -20,8 +20,6 @@ export interface LeaveBalanceRule {
   readonly carryForward: boolean;
   readonly carryForwardCap: number | null;
   readonly annualCap: number | null;
-  /** First day the type exists (ISO). Months before it earn nothing. */
-  readonly startDay: string;
 }
 
 export interface LeaveUse {
@@ -76,7 +74,7 @@ export function leaveBalance(input: {
 }): LeaveBalance {
   const { rule, joinedOn, asOf } = input;
   const personFirst = monthIndex(joinedOn) + (Number(joinedOn.slice(8, 10)) > 15 ? 1 : 0);
-  const first = Math.max(monthIndex(rule.startDay), personFirst);
+  const first = personFirst; // accrual starts in the joining month, not when the type was set up
   const last = monthIndex(asOf);
   const rate = hundredths(rule.accrualPerMonth);
   const aCap = rule.annualCap === null ? Infinity : hundredths(rule.annualCap);

@@ -54,11 +54,11 @@ describe('selectedDays', () => {
 });
 
 describe('isDayDisabled', () => {
-  it('allows 92 days back to 365 ahead', () => {
-    expect(isDayDisabled('2026-08-10', '2026-11-10')).toBe(false);
-    expect(isDayDisabled('2026-08-09', '2026-11-10')).toBe(true);
-    expect(isDayDisabled('2027-11-10', '2026-11-10')).toBe(false);
-    expect(isDayDisabled('2027-11-11', '2026-11-10')).toBe(true);
+  it('allows the joining day (however long ago) up to 365 days ahead', () => {
+    expect(isDayDisabled('2025-03-10', '2025-03-10', '2026-11-10')).toBe(false);
+    expect(isDayDisabled('2025-03-09', '2025-03-10', '2026-11-10')).toBe(true);
+    expect(isDayDisabled('2027-11-10', '2025-03-10', '2026-11-10')).toBe(false);
+    expect(isDayDisabled('2027-11-11', '2025-03-10', '2026-11-10')).toBe(true);
   });
 });
 

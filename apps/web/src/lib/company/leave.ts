@@ -25,7 +25,6 @@ export const ruleOf = (t: MirrorLeaveType): LeaveBalanceRule => ({
   carryForward: t.carryForward,
   carryForwardCap: t.carryForwardCap,
   annualCap: t.annualCap,
-  startDay: t.startsOn,
 });
 
 export { daysText, parseLimit, validAccrual } from './leaveFields';

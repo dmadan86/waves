@@ -11,7 +11,6 @@ const rule = (o: Partial<LeaveBalanceRule> = {}): LeaveBalanceRule => ({
   carryForward: true,
   carryForwardCap: null,
   annualCap: null,
-  startDay: '2020-01-01',
   ...o,
 });
 const use = (startDay: string, endDay = startDay, o: Partial<LeaveUse> = {}): LeaveUse => ({
@@ -57,10 +56,8 @@ describe('monthly accrual', () => {
     expect(bal({ joinedOn: '2026-03-16', asOf: '2026-03-20' }).balance).toBe(0);
     expect(bal({ joinedOn: '2026-03-16', asOf: '2026-04-01' }).balance).toBe(1);
   });
-  it('a type created mid-history earns only from its first month', () => {
-    expect(
-      bal({ rule: { startDay: '2026-06-20' }, joinedOn: '2024-01-01', asOf: '2026-08-01' }).balance,
-    ).toBe(3);
+  it('accrues from the joining month, whenever the type was set up', () => {
+    expect(bal({ joinedOn: '2026-06-01', asOf: '2026-08-01' }).balance).toBe(3);
   });
   it('a zero rate earns nothing', () => {
     expect(bal({ rule: { accrualPerMonth: 0 }, asOf: '2026-08-01' }).balance).toBe(0);
