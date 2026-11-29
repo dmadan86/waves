@@ -4,7 +4,7 @@
  * implements the SAME rules; change both together (packages/db/test/company-leave-policy.test.ts pins them).
  *
  * Rules (days are counted in hundredths so halves and quarters never drift):
- *  - Accrual starts in the later of: the type's first month, and the person's first month. A person
+ *  - Accrual starts in the person's joining month (not when the type was set up). A person
  *    who joined on day 1-15 earns that month; one who joined later starts the next month.
  *  - Each calendar month up to and including the `asOf` month earns `accrualPerMonth`.
  *  - Per calendar year the earned days are capped at `annualCap` (null = no cap).
