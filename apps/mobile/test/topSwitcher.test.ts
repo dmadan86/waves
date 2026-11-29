@@ -41,7 +41,8 @@ describe('shared top switcher', () => {
     expect(read('components/home/HomeQuickActions.tsx')).toContain("router.push('/actions')");
     expect(read('components/home/HomeQuickActions.tsx')).not.toContain('onScan');
     expect(read('lib/allActions.ts')).toContain("'scanBill'");
-    expect(read('app/(tabs)/index.tsx')).not.toContain('allActions.open');  });
+    expect(read('app/(tabs)/index.tsx')).not.toContain('allActions.open');
+  });
 });
 
 describe('sheetLayout', () => {

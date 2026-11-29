@@ -22,7 +22,6 @@ import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { MODAL_ORIENTATIONS, Text, iconSize, useTheme } from '@waves/ui';
 
 import { sheetLayout, type SwitcherRow } from '@/lib/topSwitcher';
-import { useStrings } from '@/i18n';
 
 export function TopSwitcherRow({
   row,
@@ -241,7 +240,12 @@ export function TopSwitcherSheet({
           >
             <ScrollView contentContainerStyle={{ paddingBottom: 4 }}>
               {title ? (
-                <Text variant="caption" tone="muted" accessibilityRole="header" style={{ paddingBottom: 4 }}>
+                <Text
+                  variant="caption"
+                  tone="muted"
+                  accessibilityRole="header"
+                  style={{ paddingBottom: 4 }}
+                >
                   {title}
                 </Text>
               ) : null}
