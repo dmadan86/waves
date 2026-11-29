@@ -3149,6 +3149,13 @@ export interface UiStrings {
     periodYear: string;
     periodAll: string;
     allVendors: string;
+    pageSubtitle: string;
+    totalOutstanding: string;
+    toPayOne: string;
+    toPayMany: string;
+    viewPayments: string;
+    allCategories: string;
+    categoryFilter: string;
     pendingReview: string;
     photoPrivacy: string;
     historyEmpty: string;
@@ -12266,6 +12273,13 @@ const en: UiStrings = {
     periodYear: 'This year',
     periodAll: 'All time',
     allVendors: 'All vendors',
+    pageSubtitle: 'Manage your vendors and payments',
+    totalOutstanding: 'Total outstanding',
+    toPayOne: '{n} vendor to pay',
+    toPayMany: '{n} vendors to pay',
+    viewPayments: 'View payments',
+    allCategories: 'All categories',
+    categoryFilter: 'Filter by category',
     pendingReview: 'Pending review',
     photoPrivacy: 'Only people who can see this ledger line can see these photos.',
     historyEmpty: 'No entries yet',
@@ -20810,6 +20824,13 @@ const ta: UiStrings = {
     periodYear: 'இந்த ஆண்டு',
     periodAll: 'எல்லா நேரமும்',
     allVendors: 'அனைத்து விற்பனையாளர்கள்',
+    pageSubtitle: 'உங்கள் விற்பனையாளர்களையும் கட்டணங்களையும் நிர்வகிக்கவும்',
+    totalOutstanding: 'மொத்த நிலுவை',
+    toPayOne: 'செலுத்த {n} விற்பனையாளர்',
+    toPayMany: 'செலுத்த {n} விற்பனையாளர்கள்',
+    viewPayments: 'கட்டணங்களைப் பார்',
+    allCategories: 'அனைத்து வகைகள்',
+    categoryFilter: 'வகையால் வடிகட்டு',
     pendingReview: 'மதிப்பாய்வு நிலுவை',
     photoPrivacy: 'இந்தக் கணக்குப் பதிவைப் பார்க்க அனுமதி உள்ளவர்கள் மட்டுமே இந்தப் புகைப்படங்களைப் பார்க்கலாம்.',
     historyEmpty: 'இன்னும் பதிவுகள் இல்லை',
@@ -29404,6 +29425,13 @@ const hi: UiStrings = {
     periodYear: 'इस साल',
     periodAll: 'सभी समय',
     allVendors: 'सभी विक्रेता',
+    pageSubtitle: 'अपने विक्रेताओं और भुगतानों को संभालें',
+    totalOutstanding: 'कुल बकाया',
+    toPayOne: '{n} विक्रेता को भुगतान',
+    toPayMany: '{n} विक्रेताओं को भुगतान',
+    viewPayments: 'भुगतान देखें',
+    allCategories: 'सभी श्रेणियाँ',
+    categoryFilter: 'श्रेणी से फ़िल्टर करें',
     pendingReview: 'समीक्षा लंबित',
     photoPrivacy: 'ये फ़ोटो सिर्फ़ वे लोग देख सकते हैं जो इस खाते की प्रविष्टि को देख सकते हैं।',
     historyEmpty: 'अभी कोई प्रविष्टि नहीं',
@@ -38029,6 +38057,13 @@ const ar: UiStrings = {
     periodYear: 'هذه السنة',
     periodAll: 'كل الوقت',
     allVendors: 'كل الموردين',
+    pageSubtitle: 'أدِر مورّديك ومدفوعاتك',
+    totalOutstanding: 'إجمالي المستحق',
+    toPayOne: '{n} مورّد للدفع',
+    toPayMany: '{n} موردين للدفع',
+    viewPayments: 'عرض المدفوعات',
+    allCategories: 'كل الفئات',
+    categoryFilter: 'التصفية حسب الفئة',
     pendingReview: 'بانتظار المراجعة',
     photoPrivacy: 'لا يرى هذه الصور إلا من يمكنه رؤية هذا القيد في السجل.',
     historyEmpty: 'لا توجد قيود بعد',
