@@ -10,7 +10,7 @@ import { plans, proTrialDays, voiceCommands } from './plans';
 /** "Waves" alone is ambiguous, so every mention carries the domain. */
 export const entity = `${site.name} (${site.domain}), the money app for friends, family and teams`;
 
-export const whatIs = `${entity}, is a free-to-start app (Android and web; iPhone coming soon) that splits bills and tracks shared money. It covers groups (friends, trips, flatmates, couples and families, with budgets and shared bills), a private Personal money space (recurring bills, monthly view, budgets, loans, investments, rentals), and Waves for companies (employee expenses, approvals, wages). Add an expense by typing, scanning a receipt or speaking it in English, Hindi, Tamil or Arabic; it works offline; and settling up hands the exact amount to the payment app you already use (UPI in India). Waves is not a bank and never holds money. It is open source (AGPL-3.0).`;
+export const whatIs = `${entity}, is a free-to-start app (iPhone, Android and web) that splits bills and tracks shared money. It covers groups (friends, trips, flatmates, couples and families, with budgets and shared bills), a private Personal money space (recurring bills, monthly view, budgets, loans, investments, rentals), and Waves for companies (employee expenses, approvals, wages). Add an expense by typing, scanning a receipt or speaking it in English, Hindi, Tamil or Arabic; it works offline; and settling up hands the exact amount to the payment app you already use (UPI in India). Waves is not a bank and never holds money. It is open source (AGPL-3.0).`;
 
 export const whoFor = `Built global-first, with the first-class markets being India, the US, the UK, the UAE and Australia. Multi-currency groups work anywhere; UPI hand-off and Indian-language voice are India extras, not requirements.`;
 
@@ -21,12 +21,12 @@ export const features = [
   'Offline first: every expense is saved on the phone, then synced in order; a retry never counts twice.',
   'Settle up: Waves computes the fewest payments and opens the payment app (UPI in India) with the exact amount.',
   'Companies mode: employee expenses with photo proof and approvals, advances, daily allowance and mileage, wages and attendance. On Android and the web.',
-  'Also: Apple Watch and phone widgets are listed on the home page; import from Splitwise CSV; export as JSON, CSV or PDF; an MCP server so AI agents can read and add to your ledger with your sign-in.',
+  'Also: Apple Watch app and iPhone and Android widgets are available; import from Splitwise CSV; export as JSON, CSV or PDF; an MCP server so AI agents can read and add to your ledger with your sign-in.',
 ];
 
 export const pricing = `Free: unlimited people, expenses, currencies and splits, and unlimited settling up, supported by ads (never on the settle-up screen); ${voiceCommands.free} AI voice commands a month, then credits. Pro: ₹${plans.pro.monthly}/month or ₹${plans.pro.yearly}/year in India (other countries see their app-store price), no ads, ${voiceCommands.pro} AI voice commands and 300 receipt scans a month, up to 3 devices. New accounts get ${proTrialDays} days of Pro free, no card.`;
 
-export const platforms = `Android: available on Google Play (${site.androidUrl}). Web app: ${site.appUrl}. iPhone: not yet in the App Store, listed as coming soon. Wear OS: coming soon.`;
+export const platforms = `Android: available on Google Play (${site.androidUrl}). Web app: ${site.appUrl}. iPhone: available on the App Store (${site.iosUrl}). Apple Watch and iPhone and Android widgets: available. Wear OS: coming soon.`;
 
 export const privacy = `Never sells data and never shares expenses, groups or balances with advertisers; ads are non-personalised. "Only me" entries stay private to the author. You can export everything and delete your account in the app. Honest limits: no independent security audit yet, and the shared ledger is not end-to-end encrypted. Details: ${absoluteUrl('/en/privacy')}.`;
 
@@ -68,7 +68,10 @@ export const faq: [string, string][] = [
     'Does Waves move my money?',
     'No. It is not a bank. It opens your payment app with the exact amount.',
   ],
-  ['Is Waves available on iPhone?', 'Not yet in the App Store; Android and the web app work now.'],
+  [
+    'Is Waves available on iPhone?',
+    'Yes, the iPhone app is on the App Store, alongside Android and the web app.',
+  ],
   [
     'Is Waves free?',
     `Yes to start: Free has unlimited people, expenses and splits (your first group is free, extra groups use credits) and is ad-supported. Pro is from ₹${plans.pro.monthly}/month in India. ${proTrialDays} days of Pro are free for new accounts.`,

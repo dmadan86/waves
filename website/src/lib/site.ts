@@ -18,12 +18,8 @@ export const site = {
   /** Sales WhatsApp number, digits with country code. Empty hides the WhatsApp button. */
   salesWhatsapp: process.env.NEXT_PUBLIC_SALES_WHATSAPP ?? '',
 
-  /*
-   * Store listings, when they exist. Left empty on purpose: a badge that links
-   * nowhere is worse than no badge, and both vendors require their own
-   * artwork, so `StoreBadges` renders a plain sentence until these are set.
-   */
-  iosUrl: process.env.NEXT_PUBLIC_IOS_URL ?? '',
+  /* Store listings (both live). Drawn lookalike badges; swap in vendor artwork if required. */
+  iosUrl: process.env.NEXT_PUBLIC_IOS_URL ?? 'https://apps.apple.com/app/id6813446645',
   androidUrl:
     process.env.NEXT_PUBLIC_ANDROID_URL ??
     'https://play.google.com/store/apps/details?id=app.waves.mobile',

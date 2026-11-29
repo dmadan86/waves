@@ -115,7 +115,7 @@ export default async function HomePage({ params }: { params: Promise<{ locale: s
           without the tabindex the jump lands on <body> and nothing changes. */}
       <main id="main" tabIndex={-1} className="overflow-x-clip">
         <Hero t={t.hero} stores={t.stores} locale={locale} announce={t.announce} />
-        <ProofBand t={t.proof} />
+        <ProofBand t={t.proof} stores={t.stores} locale={locale} />
         <Showcase t={t.showcase} />
         <Band light>
           <ExploreGrid t={t.explore} wearables={t.wearables} locale={locale} />

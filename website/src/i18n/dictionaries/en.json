@@ -874,12 +874,12 @@
       {
         "id": "watchos",
         "label": "Apple Watch",
-        "status": "soon"
+        "status": "available"
       },
       {
         "id": "ios",
         "label": "iPhone widgets",
-        "status": "soon"
+        "status": "available"
       },
       {
         "id": "android",
@@ -928,7 +928,7 @@
         "body": "The widgets are shortcuts. They don't show balances, and they work with the app's own screens."
       }
     ],
-    "soonNote": "The iPhone app, Apple Watch and Wear OS are on their way and not released yet. Android widgets are available now.",
+    "soonNote": "Wear OS is on its way and not released yet. The iPhone app, Apple Watch and widgets for iPhone and Android are available now.",
     "lead": "Quick actions, updates and expenses, right on your wrist."
   },
   "companies": {
@@ -942,7 +942,7 @@
       "Attendance and daily tasks for the team"
     ],
     "cta": "See Waves for companies",
-    "availability": "On Android and the web. iPhone coming soon."
+    "availability": "On iPhone, Android and the web."
   },
   "companyMock": {
     "title": "Approvals",
@@ -994,7 +994,7 @@
   },
   "companiesPage": {
     "metaTitle": "Employee expense tracker for small teams",
-    "metaDescription": "Employees add expenses with a photo and you approve in a tap. Advances, daily allowance, wages, attendance, tasks, vendors, clients and bills in one simple app. On Android and the web; iPhone coming soon.",
+    "metaDescription": "Employees add expenses with a photo and you approve in a tap. Advances, daily allowance, wages, attendance, tasks, vendors, clients and bills in one simple app. On iPhone, Android and the web.",
     "eyebrow": "For companies",
     "titleStart": "Your team's money,",
     "titleAccent": "as simple as a chat.",
@@ -1021,8 +1021,8 @@
         },
         {
           "name": "iPhone",
-          "status": "soon",
-          "text": "Coming soon. Until then, use the Android app."
+          "status": "available",
+          "text": "Download it from the App Store."
         }
       ]
     },
@@ -1303,7 +1303,7 @@
         },
         {
           "q": "Do my staff need smartphones?",
-          "a": "Staff who add their own expenses or tasks need the Android app or a web browser; iPhone is coming soon. Owners and managers can mark attendance and record advances and wages for the team, so people who only need paying do not have to type anything."
+          "a": "Staff who add their own expenses or tasks need the iPhone or Android app, or a web browser. Owners and managers can mark attendance and record advances and wages for the team, so people who only need paying do not have to type anything."
         },
         {
           "q": "Does it work offline?",
@@ -1544,7 +1544,7 @@
         {
           "name": "Spending, budgets, loans, bills",
           "status": "all",
-          "text": "In the Waves phone app. Entries, voice, pasted bank messages and statement import work on Android; the iPhone app is coming soon."
+          "text": "In the Waves phone app. Entries, voice, pasted bank messages and statement import work in the app on iPhone and Android."
         },
         {
           "name": "Reading your inbox",
@@ -1867,7 +1867,7 @@
       "Mark an entry Only me and your partner never sees it"
     ],
     "cta": "See Waves for your home",
-    "availability": "In the phone app. Android today, iPhone coming soon."
+    "availability": "In the phone app, on iPhone and Android."
   },
   "homePage": {
     "metaTitle": "Waves for couples and families | Shared home money",
@@ -1928,7 +1928,7 @@
       }
     ],
     "availTitle": "Where it works",
-    "availText": "In the Waves phone app, on Android today. The iPhone app is coming soon. Everyone in the home needs a free account.",
+    "availText": "In the Waves phone app, on iPhone and Android. Everyone in the home needs a free account.",
     "privacyTitle": "Private where it should be",
     "privacyBody": "A shared home is not a shared life. Your own Personal money, budgets and loans stay yours, and you choose what goes into the pot.",
     "privacyLink": "Read how Waves handles privacy",
@@ -1969,8 +1969,14 @@
         "body": "Groups, splits and settling up are free, always."
       }
     ],
-    "marketsLabel": "Made for",
-    "markets": ["United States", "United Kingdom", "United Arab Emirates", "Australia", "India"]
+    "getOn": {
+      "label": "Get Waves on",
+      "web": "Web app",
+      "watch": "Apple Watch",
+      "wear": "Wear OS",
+      "ai": "Inside ChatGPT & Claude",
+      "soon": "Coming soon"
+    }
   },
   "showcase": {
     "eyebrow": "See it in action",

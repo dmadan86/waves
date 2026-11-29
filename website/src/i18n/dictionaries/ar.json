@@ -870,12 +870,12 @@
       {
         "id": "watchos",
         "label": "Apple Watch",
-        "status": "soon"
+        "status": "available"
       },
       {
         "id": "ios",
         "label": "ويدجت iPhone",
-        "status": "soon"
+        "status": "available"
       },
       {
         "id": "android",
@@ -924,7 +924,7 @@
         "body": "الويدجت اختصارات. لا تعرض الأرصدة وتفتح شاشات التطبيق نفسه."
       }
     ],
-    "soonNote": "تطبيق آيفون وApple Watch وWear OS قادمة ولم تصدر بعد. ودجات أندرويد متاحة الآن.",
+    "soonNote": "Wear OS قادم ولم يصدر بعد. تطبيق آيفون وApple Watch وودجات iPhone وAndroid متاحة الآن.",
     "lead": "إجراءات سريعة وتحديثات ومصاريف، مباشرة على معصمك."
   },
   "companies": {
@@ -1017,8 +1017,8 @@
         },
         {
           "name": "iPhone",
-          "status": "soon",
-          "text": "قريباً. حتى ذلك الحين استخدم تطبيق Android."
+          "status": "available",
+          "text": "نزّله من App Store."
         }
       ]
     },
@@ -1957,14 +1957,14 @@
         "body": "المجموعات والتقسيم والتسوية مجانية دائمًا."
       }
     ],
-    "marketsLabel": "صُنع من أجل",
-    "markets": [
-      "الولايات المتحدة",
-      "المملكة المتحدة",
-      "الإمارات العربية المتحدة",
-      "أستراليا",
-      "الهند"
-    ]
+    "getOn": {
+      "label": "احصل على Waves على",
+      "web": "تطبيق الويب",
+      "watch": "Apple Watch",
+      "wear": "Wear OS",
+      "ai": "داخل ChatGPT وClaude",
+      "soon": "قريباً"
+    }
   },
   "showcase": {
     "eyebrow": "شاهده أثناء العمل",
