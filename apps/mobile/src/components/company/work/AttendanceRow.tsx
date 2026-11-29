@@ -56,6 +56,8 @@ export function AttendanceRow({
         accessibilityState={{ selected: on, disabled: !canEdit }}
         disabled={!canEdit}
         onPress={() => onMark(which)}
+        // 32dp to look compact; the slop makes the target 44dp for a tap per person.
+        hitSlop={{ top: 6, bottom: 6 }}
         style={{
           paddingHorizontal: 12,
           height: 32,

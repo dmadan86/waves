@@ -54,6 +54,9 @@ export default function TeamScreen({
       live = false;
     };
   }, [groupId, initialTab, access.canManage]);
+  // Nobody to mark yet: a new owner lands on People, where adding them starts.
+  const noTeam = !view.members.some((m) => m.id !== view.me?.id && !m.left_at);
+  const shownTab: TeamTab = tab === 'attendance' && noTeam ? 'people' : tab;
   const choose = (next: TeamTab) => {
     setTab(next);
     void AsyncStorage.setItem(key(groupId), next).catch(() => undefined);
@@ -123,9 +126,9 @@ export default function TeamScreen({
           />
         )
       }
-      segment={<TeamSegment value={tab} onChange={choose} />}
+      segment={<TeamSegment value={shownTab} onChange={choose} />}
     >
-      {tab === 'people' ? (
+      {shownTab === 'people' ? (
         <CompanyPeople
           groupId={groupId}
           notEmployed={notEmployed}

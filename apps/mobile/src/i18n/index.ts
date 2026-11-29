@@ -2113,6 +2113,9 @@ export interface UiStrings {
     entries: string;
     none: string;
     noEmployees: string;
+    /** Empty People tab for a new company: title and one helper line above Add employee. */
+    noEmployeesTitle: string;
+    noEmployeesHelper: string;
     pending: string;
     rejected: string;
     kExpense: string;
@@ -11385,6 +11388,8 @@ const en: UiStrings = {
     entries: 'Entries',
     none: 'Nothing recorded in this period',
     noEmployees: 'No employees yet. Invite them to start.',
+    noEmployeesTitle: 'No employees yet',
+    noEmployeesHelper: 'Add your team to track their expenses, attendance and wages.',
     pending: 'Waiting for approval',
     rejected: 'Rejected',
     kExpense: 'Expense',
@@ -20096,6 +20101,8 @@ const ta: UiStrings = {
     entries: 'பதிவுகள்',
     none: 'இந்தக் காலத்தில் பதிவு இல்லை',
     noEmployees: 'இன்னும் ஊழியர்கள் இல்லை. தொடங்க அவர்களை அழைக்கவும்.',
+    noEmployeesTitle: 'இன்னும் ஊழியர்கள் இல்லை',
+    noEmployeesHelper: 'செலவுகள், வருகை, சம்பளத்தைக் கண்காணிக்க உங்கள் குழுவைச் சேர்க்கவும்.',
     pending: 'ஒப்புதலுக்காகக் காத்திருக்கிறது',
     rejected: 'நிராகரிக்கப்பட்டது',
     kExpense: 'செலவு',
@@ -28858,6 +28865,8 @@ const hi: UiStrings = {
     entries: 'एंट्रियाँ',
     none: 'इस अवधि में कुछ दर्ज नहीं',
     noEmployees: 'अभी कोई कर्मचारी नहीं। शुरू करने के लिए उन्हें बुलाएँ।',
+    noEmployeesTitle: 'अभी कोई कर्मचारी नहीं',
+    noEmployeesHelper: 'खर्च, हाज़िरी और वेतन देखने के लिए अपनी टीम जोड़ें।',
     pending: 'मंज़ूरी का इंतज़ार',
     rejected: 'अस्वीकृत',
     kExpense: 'खर्च',
@@ -37614,6 +37623,8 @@ const ar: UiStrings = {
     entries: 'القيود',
     none: 'لا شيء مسجّل في هذه الفترة',
     noEmployees: 'لا يوجد موظفون بعد. ادعُهم للبدء.',
+    noEmployeesTitle: 'لا يوجد موظفون بعد',
+    noEmployeesHelper: 'أضف فريقك لمتابعة مصاريفهم وحضورهم وأجورهم.',
     pending: 'بانتظار الموافقة',
     rejected: 'مرفوض',
     kExpense: 'مصروف',
