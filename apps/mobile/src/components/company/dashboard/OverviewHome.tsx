@@ -178,7 +178,8 @@ function Header({
             paddingHorizontal: 6,
             alignItems: 'center',
             justifyContent: 'center',
-            backgroundColor: ci.red,
+            // negativeText: white count on plain negative is under 4.5:1 in light mode
+            backgroundColor: theme.color.negativeText,
           }}
         >
           <Text variant="micro" style={{ color: theme.color.onBrand, fontWeight: '700' }}>
