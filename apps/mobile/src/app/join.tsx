@@ -70,8 +70,9 @@ export default function JoinScreen() {
   // camera at another code, rather than being shown the door to the app.
   // `resume` is set by the screen that brings a person back after signing up or
   // logging in: they already said they want to join, so it finishes by itself.
-  const { token, from, resume } = useLocalSearchParams<{
+  const { token, from, resume, declined } = useLocalSearchParams<{
     token?: string;
+    declined?: string;
     from?: string;
     resume?: string;
   }>();
@@ -247,14 +248,20 @@ export default function JoinScreen() {
         <BackRow onPress={goBack} label={t.common.back} />
         <EmptyState
           title={
-            failure === 'invalid' || !token ? t.misc.linkNoLongerWorks : t.misc.linkNetworkTitle
+            declined && !token
+              ? t.misc.claimDeclinedTitle
+              : failure === 'invalid' || !token
+                ? t.misc.linkNoLongerWorks
+                : t.misc.linkNetworkTitle
           }
           body={
-            failure === 'network'
-              ? t.misc.linkNetworkBody
-              : failure === 'invalid'
-                ? t.misc.linkNoLongerWorksBody
-                : (shown ?? t.misc.linkNoLongerWorksBody)
+            declined && !token
+              ? t.misc.claimDeclinedBody
+              : failure === 'network'
+                ? t.misc.linkNetworkBody
+                : failure === 'invalid'
+                  ? t.misc.linkNoLongerWorksBody
+                  : (shown ?? t.misc.linkNoLongerWorksBody)
           }
           action={
             from === 'scan' ? (

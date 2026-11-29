@@ -59,5 +59,12 @@ describe('withAssistantShortcuts', () => {
     expect(readFileSync(join(res, 'xml/waves_assistant_shortcuts.xml'), 'utf8')).toContain(
       'targetPackage="app.waves.mobile"',
     );
+    // Each shortcut has its own icon, and neither borrows the "+" of add-expense.
+    const icons = [
+      ...readFileSync(join(res, 'xml/waves_assistant_shortcuts.xml'), 'utf8').matchAll(
+        /android:icon="@drawable\/(\w+)"/g,
+      ),
+    ].map((m) => m[1]);
+    expect(icons).toEqual(['ic_shortcut_balances', 'ic_shortcut_settle']);
   });
 });
