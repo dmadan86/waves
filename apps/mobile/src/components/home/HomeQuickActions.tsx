@@ -39,6 +39,7 @@ export function HomeQuickActions({
   onJoin,
   canSettle = true,
   radius,
+  tile = false,
 }: {
   onAddExpense: () => void;
   onAddExpenseLong: () => void;
@@ -54,6 +55,8 @@ export function HomeQuickActions({
   canSettle?: boolean;
   /** The card's corner radius, which the strip's bottom corners follow. */
   radius: number;
+  /** Home's own look: separate rounded tiles below the hero, not a strip inside it. */
+  tile?: boolean;
 }) {
   const theme = useTheme();
   const { t, locale } = useStrings();
@@ -142,10 +145,11 @@ export function HomeQuickActions({
       <QuickActionsRow
         actions={actions}
         radius={radius}
-        discColor="transparent"
+        tile={tile}
+        discColor={tile ? theme.color.surface : 'transparent'}
         iconColor={theme.color.brand}
         discSize={32}
-        rowPadding={theme.spacing.sm}
+        rowPadding={tile ? 0 : theme.spacing.sm}
       />
       {adOffer.sheet}
     </>
