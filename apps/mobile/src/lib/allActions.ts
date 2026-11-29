@@ -34,6 +34,7 @@ export type ActionKey =
   | 'vehicles'
   | 'investments'
   | 'accounts'
+  | 'credits'
   | 'coupleSpace'
   | 'sharedRentals'
   | 'familyGroup'
@@ -123,6 +124,8 @@ const PERSONAL: ActionTile[] = [
   tile('vehicles', 'car-outline', 'red', '/vehicles'),
   tile('investments', 'leaf-outline', 'green', '/investments'),
   tile('accounts', 'wallet-outline', 'amber', '/personal/accounts'),
+  // Credits are per account (voice beyond the monthly allowance, ad-free extras), so Pro sees them too.
+  tile('credits', 'flash-outline', 'amber', '/settings/credits'),
 ];
 
 const GROUPS: ActionTile[] = [
@@ -201,7 +204,13 @@ function allowed(need: Need, role: string | null): boolean {
  * (the group recap is a trip recap), Investments (the screen reads the Personal ledger only) and
  * Money (the family bar has Members there). Kept here so the alignment test documents them.
  */
-export const FAMILY_GAPS: readonly ActionKey[] = ['loans', 'recap', 'investments', 'accounts'];
+export const FAMILY_GAPS: readonly ActionKey[] = [
+  'loans',
+  'recap',
+  'investments',
+  'accounts',
+  'credits',
+];
 
 /** The family space's own screen for each Personal item, in Personal's order. */
 const FAMILY_HREF: Partial<Record<ActionKey, (id: string) => string>> = {
