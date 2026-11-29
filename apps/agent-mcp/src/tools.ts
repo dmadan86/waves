@@ -31,6 +31,7 @@ import { z } from 'zod';
 import { headOf, rollUpByFamily, unitIdOf, unitName, type Units } from './families';
 import { buildExpenseWriteBody, expenseParticipants, type AgentSplit } from './expense';
 import { findPair, foldName, pairIds, type PairGroup } from './pair';
+import { registerCards } from './cards';
 import { registerCompanyTools } from './companyTools';
 import {
   pairwiseTransfers,
@@ -696,6 +697,7 @@ export function buildWavesServer(
   // Company tools go through their own gate (binding, owner switch), not the personal-group rule above.
   restoreRegister();
   registerCompanyTools(server, supabase, readOnly);
+  registerCards(server, supabase);
 
   return server;
 }
