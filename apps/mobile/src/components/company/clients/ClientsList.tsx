@@ -339,7 +339,9 @@ export function ClientsList({ groupId }: { groupId: string }) {
                   ? r.latest.number == null
                     ? word
                     : `${word} #${docNumberLabel(r.latest.type, r.latest.number)}`
-                  : s.docInquiry;
+                  : r.status === 'quoted'
+                    ? s.docQuote
+                    : s.docInquiry;
                 const days = daysAgo(r.lastDay, today);
                 const sub =
                   fuText(r.nextFollowUp) ??
