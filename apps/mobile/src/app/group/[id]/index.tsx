@@ -15,7 +15,8 @@ import {
 import Ionicons from '@expo/vector-icons/Ionicons';
 import { Redirect, useLocalSearchParams } from 'expo-router';
 import { InteractionManager, Pressable, RefreshControl, View } from 'react-native';
-import { type FlashListRef } from '@shopify/flash-list';
+import { FlashList, type FlashListRef } from '@shopify/flash-list';
+import Animated from 'react-native-reanimated';
 
 import {
   Badge,
@@ -119,6 +120,8 @@ import { ExpenseFilterSheet } from '@/components/ExpenseFilterSheet';
 import { filterPillText } from '@/lib/expenseFilterSummary';
 import { GroupDrafts } from '@/components/GroupDrafts';
 import { GroupHero } from '@/components/GroupHero';
+import { GroupSlimBar } from '@/components/GroupSlimBar';
+import { CollapsingHero, useCollapsingScroll } from '@/components/standard/CollapsingHero';
 import { TabHeader, TabIconButton } from '@/components/home/TabHeader';
 import { householdUpcomingRoute } from '@/lib/householdTab';
 import { StatusBar } from 'expo-status-bar';
@@ -191,6 +194,9 @@ function tabFromParam(param: string | undefined): Tab {
  * one up front, and group settings has no budget control), so hiding it hides
  * the budget too.
  */
+// The list that folds the hero: its scroll offset is read on the UI thread.
+const ReanimatedFlashList = Animated.createAnimatedComponent(FlashList) as typeof FlashList;
+
 const PLAN_HIDDEN = true;
 
 const SWITCH_WINDOW = 24;
@@ -1109,6 +1115,7 @@ function LedgerGroupScreen() {
   // activity trail, or, now that a fresh tab paints a window first, on nothing
   // at all until the rest arrived.
   const listRef = useRef<FlashListRef<FeedItem>>(null);
+  const { scrollY, onScroll: collapseScroll } = useCollapsingScroll();
   const windowed = expandedTab !== tab;
   // The list mounts only once the push has finished sliding. Mounting it in the
   // first frame kept the JS thread busy for ~400 ms, so the row's press stayed
@@ -1769,6 +1776,8 @@ function LedgerGroupScreen() {
           value={activeTab}
           onChange={(next) => {
             listRef.current?.scrollToOffset({ offset: 0, animated: false });
+            // Timeline and Map are not this list, so the hero must be whole there.
+            scrollY.value = 0;
             setTab(next);
           }}
           tabs={[
@@ -1855,395 +1864,408 @@ function LedgerGroupScreen() {
 
   const renderList = ({
     onScroll,
+    collapse,
     top,
   }: {
     onScroll?: ComponentProps<typeof AnimatedFlashList>['onScroll'];
+    /** Folds the pinned hero as this list scrolls (a Reanimated handler). */
+    collapse?: typeof collapseScroll;
     top: ReactNode;
-  }) => (
-    <View style={{ flex: 1 }}>
-      {/* The header menu and the month menu live at the screen's root,
+  }) => {
+    const List = collapse ? ReanimatedFlashList : AnimatedFlashList;
+    return (
+      <View style={{ flex: 1 }}>
+        {/* The header menu and the month menu live at the screen's root,
             not in the list header, so they open from every tab. */}
-      {settleFlow.loading ? null : <SettleConfirm flow={settleFlow} />}
-      <OverflowMenu visible={menuOpen} onClose={() => setMenuOpen(false)} items={menuItems} />
-      <ExpenseFilterSheet
-        visible={filterOpen}
-        onClose={() => setFilterOpen(false)}
-        scope={scope}
-        months={monthChoices}
-        month={activeMonth}
-        byPerson={byPerson}
-        onApply={(next) => {
-          setScope(next.scope);
-          setMonthKey(next.month);
-          setByPerson(next.byPerson);
-        }}
-      />
+        {settleFlow.loading ? null : <SettleConfirm flow={settleFlow} />}
+        <OverflowMenu visible={menuOpen} onClose={() => setMenuOpen(false)} items={menuItems} />
+        <ExpenseFilterSheet
+          visible={filterOpen}
+          onClose={() => setFilterOpen(false)}
+          scope={scope}
+          months={monthChoices}
+          month={activeMonth}
+          byPerson={byPerson}
+          onApply={(next) => {
+            setScope(next.scope);
+            setMonthKey(next.month);
+            setByPerson(next.byPerson);
+          }}
+        />
 
-      {/* The waves close the page above the tab bar on every tab, behind the
+        {/* The waves close the page above the tab bar on every tab, behind the
             content — rows and cards scroll over them. */}
-      {classic ? <FooterWaves bottom={tabBarClearance - WAVES_TUCK} /> : null}
-      {activeTab === Tab.Vendors ? (
-        <>
-          {top}
-          {!classic ? tabsBlock : null}
-          <VendorsBody
-            groupId={groupId}
-            initialFilter={
-              vendorFilter === 'due' || vendorFilter === 'overdue' ? vendorFilter : 'all'
-            }
-            today={todayInZone(groupData.time_zone ?? 'Asia/Kolkata')}
-          />
-        </>
-      ) : tab === Tab.Timeline || tab === Tab.Map ? (
-        // This group's own timeline and map: the Timeline screen's list and
-        // map, held to this group, each on its own tab rather than behind a
-        // second switch inside one. They own their scrolling, so they take
-        // the list's place rather than riding inside it. One instance for
-        // both, so a date range or "only mine" set on one carries to the
-        // other.
-        <>
-          {top}
-          {!classic ? tabsBlock : null}
-          <TimelineBody lockedGroupId={groupId} fixedView={tab === Tab.Map ? 'map' : 'timeline'} />
-        </>
-      ) : !settled ? (
-        <View style={{ flex: 1 }}>{top}</View>
-      ) : (
-        <>
-          <AnimatedFlashList
-            ref={listRef}
-            // Constrain list children to the same 18dp page gutters as the
-            // header. FlashList's content padding alone doesn't constrain its
-            // full-width header and cell children on Android.
-            style={{ marginHorizontal: theme.spacing.lg }}
-            // Bounce stays on: on iOS it is what pull-to-refresh pulls.
-            bounces
-            overScrollMode={emptyExpenses ? 'never' : 'auto'}
-            data={listData}
-            // Not the tab: switching tabs already hands `data` a different array,
-            // and naming it here only made every mounted cell re-render a second
-            // time for the same switch.
-            //
-            // A Balances row's destination is not in its `data` item — it comes
-            // from who you are in this group and from the ghost merges on the
-            // phone — so those go in here too, or a recycled row keeps whatever
-            // tappability it was drawn with. `myMemberId` arrives a beat after
-            // the members do, and a merge that syncs in mid-scroll only ever adds
-            // a row, so its size is enough to notice one landing.
-            extraData={`${locale}|${ledger.myMemberId ?? ''}|${mergePersonIds.size}|${theme.scheme}`}
-            keyExtractor={(item) => item.key}
-            onViewableItemsChanged={onViewableItemsChanged}
-            getItemType={(item) => item.kind}
-            renderItem={renderFeedItem}
-            // Belt-and-suspenders on top of the allocation-light, memoized row:
-            // render well beyond the viewport so a fast fling down a long ledger
-            // never outruns recycling and flashes blank rows (default is 250px,
-            // which a hard fling clears in a frame). ~2500px ≈ three dozen rows
-            // ahead — cheap now that each row barely costs anything to draw, and
-            // 1500 was still being outrun by a hard fling on a long ledger.
-            drawDistance={2500}
-            contentContainerStyle={{
-              paddingBottom: clearance,
-            }}
-            showsVerticalScrollIndicator={false}
-            onScroll={onScroll}
-            scrollEventThrottle={16}
-            refreshControl={
-              <RefreshControl
-                refreshing={pull.refreshing}
-                onRefresh={pull.onRefresh}
-                tintColor={theme.color.brand}
-              />
-            }
-            ListHeaderComponent={
-              <>
-                {/* The list pads its rows; the hero pads itself — cancel one so the
+        {classic ? <FooterWaves bottom={tabBarClearance - WAVES_TUCK} /> : null}
+        {activeTab === Tab.Vendors ? (
+          <>
+            {top}
+            {!classic ? tabsBlock : null}
+            <VendorsBody
+              groupId={groupId}
+              initialFilter={
+                vendorFilter === 'due' || vendorFilter === 'overdue' ? vendorFilter : 'all'
+              }
+              today={todayInZone(groupData.time_zone ?? 'Asia/Kolkata')}
+            />
+          </>
+        ) : tab === Tab.Timeline || tab === Tab.Map ? (
+          // This group's own timeline and map: the Timeline screen's list and
+          // map, held to this group, each on its own tab rather than behind a
+          // second switch inside one. They own their scrolling, so they take
+          // the list's place rather than riding inside it. One instance for
+          // both, so a date range or "only mine" set on one carries to the
+          // other.
+          <>
+            {top}
+            {!classic ? tabsBlock : null}
+            <TimelineBody
+              lockedGroupId={groupId}
+              fixedView={tab === Tab.Map ? 'map' : 'timeline'}
+            />
+          </>
+        ) : !settled ? (
+          <View style={{ flex: 1 }}>{top}</View>
+        ) : (
+          <>
+            <List
+              ref={listRef}
+              // Constrain list children to the same 18dp page gutters as the
+              // header. FlashList's content padding alone doesn't constrain its
+              // full-width header and cell children on Android.
+              style={{ marginHorizontal: theme.spacing.lg }}
+              // Bounce stays on: on iOS it is what pull-to-refresh pulls.
+              bounces
+              overScrollMode={emptyExpenses ? 'never' : 'auto'}
+              data={listData}
+              // Not the tab: switching tabs already hands `data` a different array,
+              // and naming it here only made every mounted cell re-render a second
+              // time for the same switch.
+              //
+              // A Balances row's destination is not in its `data` item — it comes
+              // from who you are in this group and from the ghost merges on the
+              // phone — so those go in here too, or a recycled row keeps whatever
+              // tappability it was drawn with. `myMemberId` arrives a beat after
+              // the members do, and a merge that syncs in mid-scroll only ever adds
+              // a row, so its size is enough to notice one landing.
+              extraData={`${locale}|${ledger.myMemberId ?? ''}|${mergePersonIds.size}|${theme.scheme}`}
+              keyExtractor={(item) => item.key}
+              onViewableItemsChanged={onViewableItemsChanged}
+              getItemType={(item) => item.kind}
+              renderItem={renderFeedItem}
+              // Belt-and-suspenders on top of the allocation-light, memoized row:
+              // render well beyond the viewport so a fast fling down a long ledger
+              // never outruns recycling and flashes blank rows (default is 250px,
+              // which a hard fling clears in a frame). ~2500px ≈ three dozen rows
+              // ahead — cheap now that each row barely costs anything to draw, and
+              // 1500 was still being outrun by a hard fling on a long ledger.
+              drawDistance={2500}
+              contentContainerStyle={{
+                paddingBottom: clearance,
+              }}
+              showsVerticalScrollIndicator={false}
+              onScroll={collapse ?? onScroll}
+              scrollEventThrottle={16}
+              refreshControl={
+                <RefreshControl
+                  refreshing={pull.refreshing}
+                  onRefresh={pull.onRefresh}
+                  tintColor={theme.color.brand}
+                />
+              }
+              ListHeaderComponent={
+                <>
+                  {/* The list pads its rows; the hero pads itself — cancel one so the
                           card is Home's width. */}
-                <View style={{ marginHorizontal: -theme.spacing.lg }}>{top}</View>
-                {!classic ? (
-                  <View style={{ marginHorizontal: -theme.spacing.lg }}>{tabsBlock}</View>
-                ) : null}
-                {filterBlock}
-                {/* Alerts, shared receipts and pending settlements — everything that
+                  <View style={{ marginHorizontal: -theme.spacing.lg }}>{top}</View>
+                  {!classic ? (
+                    <View style={{ marginHorizontal: -theme.spacing.lg }}>{tabsBlock}</View>
+                  ) : null}
+                  {filterBlock}
+                  {/* Alerts, shared receipts and pending settlements — everything that
                   is about the group rather than about one tab. Sections use the same
                   `xl` gap above and below; departed rows own their bottom gap so
                   dismissed rows leave no space. */}
-                <View
-                  style={{
-                    // The balances heading is a header item too, but sits close
-                    // above its rows rather than a whole section away.
-                    paddingTop: theme.spacing.xl,
-                    marginBottom: hasHeaderCards
-                      ? theme.spacing.xl
-                      : tab === Tab.Balances
-                        ? theme.spacing.sm
-                        : 0,
-                  }}
-                >
-                  <DepartedExpensesBanner groupId={groupId} />
-                  <View style={{ gap: theme.spacing.xl }}>
-                    <ImportProgressBanner groupId={groupId} />
-                    {/* The demo trip says what it is before anything else on the
+                  <View
+                    style={{
+                      // The balances heading is a header item too, but sits close
+                      // above its rows rather than a whole section away.
+                      paddingTop: theme.spacing.xl,
+                      marginBottom: hasHeaderCards
+                        ? theme.spacing.xl
+                        : tab === Tab.Balances
+                          ? theme.spacing.sm
+                          : 0,
+                    }}
+                  >
+                    <DepartedExpensesBanner groupId={groupId} />
+                    <View style={{ gap: theme.spacing.xl }}>
+                      <ImportProgressBanner groupId={groupId} />
+                      {/* The demo trip says what it is before anything else on the
               screen does — a banner, not a badge easy to miss on the way in,
               with the one action that ends it right there beside the words. */}
-                    {groupData.isDemo ? (
-                      <Row
-                        style={{
-                          gap: theme.spacing.sm,
-                          alignItems: 'center',
-                          backgroundColor: theme.color.warningSoft,
-                          borderRadius: theme.radius.md,
-                          paddingHorizontal: theme.spacing.md,
-                          minHeight: 44,
-                        }}
-                      >
-                        <Ionicons
-                          name="flask-outline"
-                          size={iconSize.md}
-                          color={theme.color.warning}
-                        />
-                        <Text variant="caption" style={{ flex: 1 }}>
-                          {t.demo.bannerTitle}
-                        </Text>
-                        <Pressable
-                          accessibilityRole="button"
-                          accessibilityLabel={t.demo.removeAction}
-                          hitSlop={8}
-                          onPress={() => void removeDemo()}
-                          style={({ pressed }) => ({
+                      {groupData.isDemo ? (
+                        <Row
+                          style={{
+                            gap: theme.spacing.sm,
+                            alignItems: 'center',
+                            backgroundColor: theme.color.warningSoft,
+                            borderRadius: theme.radius.md,
+                            paddingHorizontal: theme.spacing.md,
                             minHeight: 44,
-                            justifyContent: 'center',
-                            opacity: pressed ? 0.6 : 1,
-                          })}
+                          }}
                         >
-                          <Text variant="caption" tone="negative" style={{ fontWeight: '600' }}>
-                            {t.demo.removeAction}
+                          <Ionicons
+                            name="flask-outline"
+                            size={iconSize.md}
+                            color={theme.color.warning}
+                          />
+                          <Text variant="caption" style={{ flex: 1 }}>
+                            {t.demo.bannerTitle}
                           </Text>
-                        </Pressable>
-                      </Row>
-                    ) : null}
+                          <Pressable
+                            accessibilityRole="button"
+                            accessibilityLabel={t.demo.removeAction}
+                            hitSlop={8}
+                            onPress={() => void removeDemo()}
+                            style={({ pressed }) => ({
+                              minHeight: 44,
+                              justifyContent: 'center',
+                              opacity: pressed ? 0.6 : 1,
+                            })}
+                          >
+                            <Text variant="caption" tone="negative" style={{ fontWeight: '600' }}>
+                              {t.demo.removeAction}
+                            </Text>
+                          </Pressable>
+                        </Row>
+                      ) : null}
 
-                    {/* Share it: the household's month and its shared bills. */}
-                    {isPool && tab === Tab.Expenses ? (
-                      <View style={{ gap: theme.spacing.sm }}>
-                        <HouseholdHome
-                          groupId={groupId}
-                          currency={currency}
-                          spent={householdSpent}
-                          budget={householdBudget.data?.amountMinor ?? null}
-                          rules={repeatingRules}
-                          nameOf={nameOf}
-                          onWhoPaid={() => setTab(Tab.Balances)}
-                          rentals={hasGroupRentals(group.data?.type) ? rentals : undefined}
-                        />
-                      </View>
-                    ) : null}
+                      {/* Share it: the household's month and its shared bills. */}
+                      {isPool && tab === Tab.Expenses ? (
+                        <View style={{ gap: theme.spacing.sm }}>
+                          <HouseholdHome
+                            groupId={groupId}
+                            currency={currency}
+                            spent={householdSpent}
+                            budget={householdBudget.data?.amountMinor ?? null}
+                            rules={repeatingRules}
+                            nameOf={nameOf}
+                            onWhoPaid={() => setTab(Tab.Balances)}
+                            rentals={hasGroupRentals(group.data?.type) ? rentals : undefined}
+                          />
+                        </View>
+                      ) : null}
 
-                    <VoiceAddedStrip groupId={groupId} live={liveIds} />
+                      <VoiceAddedStrip groupId={groupId} live={liveIds} />
 
-                    {/* Only the banners that need a decision survive inline — they
+                      {/* Only the banners that need a decision survive inline — they
               carry the retry / discard buttons the header glyph cannot. Offline,
               queued and in-flight now read from the glyph in the header,
               matching the dashboard. */}
-                    {stalledHere ? <SyncBanner groupId={groupId} /> : null}
+                      {stalledHere ? <SyncBanner groupId={groupId} /> : null}
 
-                    {/* Drafts kept for this group — money caught but not an expense
+                      {/* Drafts kept for this group — money caught but not an expense
               yet, usually waiting on a rate. Above everything else on purpose:
               the only thing a draft needs is somebody to come back and finish
               it, and nobody comes back to a row below a month of expenses. */}
-                    <GroupDrafts groupId={groupId} captures={groupDrafts} />
+                      <GroupDrafts groupId={groupId} captures={groupDrafts} />
 
-                    {/* The balance cross-check (ADR-004) used to raise a red card
+                      {/* The balance cross-check (ADR-004) used to raise a red card
             here. It no longer says anything: the ledger below is the source of
             truth, the disagreement was always this device holding a stale
             snapshot of the server's copy, and there was nothing the reader
             could do about it but doubt their own money. `useGroupLedger` now
             refetches and reports it to us instead. */}
 
-                    {/* The one-time nudge to plan a fresh trip. Dates and budget were
+                      {/* The one-time nudge to plan a fresh trip. Dates and budget were
             moved off the create screen to keep it short; this is where a trip
             gets offered them, once, on its own group. Later dismisses it for
             this visit; the param is gone next time regardless. */}
-                    {showTripNudge ? (
-                      <Card style={{ gap: theme.spacing.md }}>
-                        <Row style={{ gap: theme.spacing.sm, alignItems: 'center' }}>
-                          <Ionicons name="airplane" size={iconSize.md} color={theme.color.brand} />
-                          <Text variant="subheading" style={{ flex: 1 }}>
-                            {t.extras.tripWelcomeTitle}
-                          </Text>
-                        </Row>
-                        <Text variant="caption" tone="muted">
-                          {t.extras.tripWelcomeBody}
-                        </Text>
-                        <Row style={{ gap: theme.spacing.sm, flexWrap: 'wrap' }}>
-                          <Button
-                            label={t.extras.tripWelcomeAddDates}
-                            size="sm"
-                            onPress={() => router.push(`/group/${groupId}/settings`)}
-                          />
-                          {PLAN_HIDDEN ? null : (
-                            <Button
-                              label={t.extras.tripWelcomeSetBudget}
-                              size="sm"
-                              variant="secondary"
-                              onPress={() => router.push(`/group/${groupId}/plan`)}
-                            />
-                          )}
-                          <Button
-                            label={t.extras.tripWelcomeLater}
-                            size="sm"
-                            variant="ghost"
-                            onPress={() => setTripNudgeDismissed(true)}
-                          />
-                        </Row>
-                      </Card>
-                    ) : null}
-
-                    {/* A bill somebody at this table scanned and shared. Without this the
-            second person has no way to reach it, and the claims CRDT is
-            plumbing with no tap. */}
-                    {(openReceipts.data ?? []).map((receipt) => (
-                      <Pressable
-                        key={receipt.id}
-                        accessibilityRole="button"
-                        accessibilityLabel={fill(t.expense.splitBillA11y, {
-                          merchant: receipt.parsed?.merchant ?? t.expense.aBill,
-                        })}
-                        onPress={() =>
-                          router.push(`/group/${groupId}/itemize?receipt=${receipt.id}`)
-                        }
-                      >
-                        <Card style={{ gap: theme.spacing.sm }}>
-                          <Row style={{ gap: theme.spacing.sm }}>
+                      {showTripNudge ? (
+                        <Card style={{ gap: theme.spacing.md }}>
+                          <Row style={{ gap: theme.spacing.sm, alignItems: 'center' }}>
                             <Ionicons
-                              name="receipt-outline"
+                              name="airplane"
                               size={iconSize.md}
                               color={theme.color.brand}
                             />
-                            <Text variant="subheading" style={{ flex: 1 }} numberOfLines={1}>
-                              {receipt.parsed?.merchant ?? t.expense.aBill}
+                            <Text variant="subheading" style={{ flex: 1 }}>
+                              {t.extras.tripWelcomeTitle}
                             </Text>
-                            <Ionicons
-                              name={directionalIcon('chevron-forward')}
-                              size={iconSize.md}
-                              color={theme.color.textFaint}
-                            />
                           </Row>
                           <Text variant="caption" tone="muted">
-                            {receipt.claimed === 0
-                              ? plural(locale, receipt.items, t.expense.receiptClaimedNone)
-                              : fill(t.expense.receiptClaimedSome, {
-                                  claimed: receipt.claimed,
-                                  items: receipt.items,
-                                })}
+                            {t.extras.tripWelcomeBody}
                           </Text>
+                          <Row style={{ gap: theme.spacing.sm, flexWrap: 'wrap' }}>
+                            <Button
+                              label={t.extras.tripWelcomeAddDates}
+                              size="sm"
+                              onPress={() => router.push(`/group/${groupId}/settings`)}
+                            />
+                            {PLAN_HIDDEN ? null : (
+                              <Button
+                                label={t.extras.tripWelcomeSetBudget}
+                                size="sm"
+                                variant="secondary"
+                                onPress={() => router.push(`/group/${groupId}/plan`)}
+                              />
+                            )}
+                            <Button
+                              label={t.extras.tripWelcomeLater}
+                              size="sm"
+                              variant="ghost"
+                              onPress={() => setTripNudgeDismissed(true)}
+                            />
+                          </Row>
                         </Card>
-                      </Pressable>
-                    ))}
+                      ) : null}
 
-                    {/* The "they paid you" claims now ride the hero deck above as
+                      {/* A bill somebody at this table scanned and shared. Without this the
+            second person has no way to reach it, and the claims CRDT is
+            plumbing with no tap. */}
+                      {(openReceipts.data ?? []).map((receipt) => (
+                        <Pressable
+                          key={receipt.id}
+                          accessibilityRole="button"
+                          accessibilityLabel={fill(t.expense.splitBillA11y, {
+                            merchant: receipt.parsed?.merchant ?? t.expense.aBill,
+                          })}
+                          onPress={() =>
+                            router.push(`/group/${groupId}/itemize?receipt=${receipt.id}`)
+                          }
+                        >
+                          <Card style={{ gap: theme.spacing.sm }}>
+                            <Row style={{ gap: theme.spacing.sm }}>
+                              <Ionicons
+                                name="receipt-outline"
+                                size={iconSize.md}
+                                color={theme.color.brand}
+                              />
+                              <Text variant="subheading" style={{ flex: 1 }} numberOfLines={1}>
+                                {receipt.parsed?.merchant ?? t.expense.aBill}
+                              </Text>
+                              <Ionicons
+                                name={directionalIcon('chevron-forward')}
+                                size={iconSize.md}
+                                color={theme.color.textFaint}
+                              />
+                            </Row>
+                            <Text variant="caption" tone="muted">
+                              {receipt.claimed === 0
+                                ? plural(locale, receipt.items, t.expense.receiptClaimedNone)
+                                : fill(t.expense.receiptClaimedSome, {
+                                    claimed: receipt.claimed,
+                                    items: receipt.items,
+                                  })}
+                            </Text>
+                          </Card>
+                        </Pressable>
+                      ))}
+
+                      {/* The "they paid you" claims now ride the hero deck above as
                   swipeable slides (confirm / reject up there), so the body no
                   longer carries a full-page confirmation card. */}
 
-                    {/* My own recorded payments, waiting on the payee. The place to
+                      {/* My own recorded payments, waiting on the payee. The place to
                   back the claim with a screenshot, and an acknowledgement that
                   it is in flight. */}
-                    {pendingByMe.map((settlement) => (
-                      <PendingPaymentCard
-                        key={settlement.id}
-                        groupId={groupId}
-                        groupName={groupLabel(groupData, members.data, viewerId)}
-                        settlement={settlement}
-                        payee={lookup.get(settlement.to_member_id)}
-                        payeeName={nameOf(settlement.to_member_id)}
-                        locale={locale}
-                      />
-                    ))}
-                    {/* Settle up is the top of Balances, not a tab: the payments to
+                      {pendingByMe.map((settlement) => (
+                        <PendingPaymentCard
+                          key={settlement.id}
+                          groupId={groupId}
+                          groupName={groupLabel(groupData, members.data, viewerId)}
+                          settlement={settlement}
+                          payee={lookup.get(settlement.to_member_id)}
+                          payeeName={nameOf(settlement.to_member_id)}
+                          locale={locale}
+                        />
+                      ))}
+                      {/* Settle up is the top of Balances, not a tab: the payments to
                         make or receive come first, then everyone's balance. */}
-                    {tab === Tab.Balances ? (
-                      <View style={{ gap: theme.spacing.sm }}>
-                        {settleFlow.loading ? null : <SettlePayments flow={settleFlow} />}
-                      </View>
-                    ) : null}
+                      {tab === Tab.Balances ? (
+                        <View style={{ gap: theme.spacing.sm }}>
+                          {settleFlow.loading ? null : <SettlePayments flow={settleFlow} />}
+                        </View>
+                      ) : null}
+                    </View>
                   </View>
-                </View>
-              </>
-            }
-            ListFooterComponent={
-              tab === Tab.Balances && !settleFlow.loading ? (
-                <View style={{ gap: theme.spacing.sm, paddingTop: theme.spacing.xl }}>
-                  <SettleHistory flow={settleFlow} />
-                </View>
-              ) : null
-            }
-            ListEmptyComponent={
-              tab === Tab.Expenses && !showEmptyAddCta(visibleExpenses.length) ? (
-                <Text tone="muted" style={{ textAlign: 'center', paddingTop: theme.spacing.xl }}>
-                  {t.group.noExpenseMatches}
-                </Text>
-              ) : tab === Tab.Expenses && showEmptyAddCta(visibleExpenses.length) ? (
-                // An empty list that only describes itself leaves the one thing to
-                // do on the screen to a floating button in the corner. The way out
-                // of an empty state belongs inside it.
-                <EmptyStateCta
-                  title={t.nothingYet}
-                  body={t.nothingYetBody}
-                  action={t.addExpense}
-                  onAdd={() => router.push(`/group/${groupId}/add-expense`)}
-                  secondary={
-                    // Alone in the group, the next step is people, not a file.
-                    canImport && (members.data ?? []).filter((m) => !m.left_at).length <= 1
-                      ? {
-                          label: t.people.inviteTitle,
-                          onPress: () => router.push(`/group/${groupId}/invite`),
-                        }
-                      : canImport
-                        ? {
-                            label: t.groupImport.emptyLink,
-                            onPress: () => router.push(`/group/${groupId}/import`),
-                          }
-                        : undefined
-                  }
-                />
-              ) : null
-            }
-          />
-          {showNewPill ? (
-            <Pressable
-              onPress={() =>
-                void listRef.current?.scrollToIndex({
-                  index: Math.min(firstNewIndex, listData.length - 1),
-                  animated: true,
-                  viewOffset: theme.spacing.lg,
-                })
+                </>
               }
-              accessibilityRole="button"
-              accessibilityLabel={`${fill(t.expense.fresh.count, { n: String(newCount) })}. ${t.expense.fresh.jump}`}
-              hitSlop={8}
-              style={{
-                position: 'absolute',
-                top: theme.spacing.sm,
-                alignSelf: 'center',
-                flexDirection: 'row',
-                alignItems: 'center',
-                gap: 4,
-                paddingHorizontal: 10,
-                paddingVertical: 4,
-                borderRadius: 999,
-                backgroundColor: UNREAD_GREEN,
-              }}
-            >
-              <Ionicons name="arrow-down" size={12} color="#052E16" />
-              <Text variant="micro" style={{ color: '#052E16', fontWeight: '700' }}>
-                {fill(t.expense.fresh.count, { n: String(newCount) })}
-              </Text>
-            </Pressable>
-          ) : null}
-        </>
-      )}
-    </View>
-  );
+              ListFooterComponent={
+                tab === Tab.Balances && !settleFlow.loading ? (
+                  <View style={{ gap: theme.spacing.sm, paddingTop: theme.spacing.xl }}>
+                    <SettleHistory flow={settleFlow} />
+                  </View>
+                ) : null
+              }
+              ListEmptyComponent={
+                tab === Tab.Expenses && !showEmptyAddCta(visibleExpenses.length) ? (
+                  <Text tone="muted" style={{ textAlign: 'center', paddingTop: theme.spacing.xl }}>
+                    {t.group.noExpenseMatches}
+                  </Text>
+                ) : tab === Tab.Expenses && showEmptyAddCta(visibleExpenses.length) ? (
+                  // An empty list that only describes itself leaves the one thing to
+                  // do on the screen to a floating button in the corner. The way out
+                  // of an empty state belongs inside it.
+                  <EmptyStateCta
+                    title={t.nothingYet}
+                    body={t.nothingYetBody}
+                    action={t.addExpense}
+                    onAdd={() => router.push(`/group/${groupId}/add-expense`)}
+                    secondary={
+                      // Alone in the group, the next step is people, not a file.
+                      canImport && (members.data ?? []).filter((m) => !m.left_at).length <= 1
+                        ? {
+                            label: t.people.inviteTitle,
+                            onPress: () => router.push(`/group/${groupId}/invite`),
+                          }
+                        : canImport
+                          ? {
+                              label: t.groupImport.emptyLink,
+                              onPress: () => router.push(`/group/${groupId}/import`),
+                            }
+                          : undefined
+                    }
+                  />
+                ) : null
+              }
+            />
+            {showNewPill ? (
+              <Pressable
+                onPress={() =>
+                  void listRef.current?.scrollToIndex({
+                    index: Math.min(firstNewIndex, listData.length - 1),
+                    animated: true,
+                    viewOffset: theme.spacing.lg,
+                  })
+                }
+                accessibilityRole="button"
+                accessibilityLabel={`${fill(t.expense.fresh.count, { n: String(newCount) })}. ${t.expense.fresh.jump}`}
+                hitSlop={8}
+                style={{
+                  position: 'absolute',
+                  top: theme.spacing.sm,
+                  alignSelf: 'center',
+                  flexDirection: 'row',
+                  alignItems: 'center',
+                  gap: 4,
+                  paddingHorizontal: 10,
+                  paddingVertical: 4,
+                  borderRadius: 999,
+                  backgroundColor: UNREAD_GREEN,
+                }}
+              >
+                <Ionicons name="arrow-down" size={12} color="#052E16" />
+                <Text variant="micro" style={{ color: '#052E16', fontWeight: '700' }}>
+                  {fill(t.expense.fresh.count, { n: String(newCount) })}
+                </Text>
+              </Pressable>
+            ) : null}
+          </>
+        )}
+      </View>
+    );
+  };
 
   // A household's ledger wears the same plain header as its Home and the other bar tabs.
   if (!classic)
@@ -2319,23 +2341,36 @@ function LedgerGroupScreen() {
       {/* The hero runs dark under the status bar; force light icons for it. */}
       <StatusBar style="light" />
       <View style={{ flex: 1 }}>
-        <GroupHero
-          groupId={groupId}
-          group={groupData}
-          members={members.data ?? []}
-          profileId={viewerId}
-          currency={currency}
-          myBalance={ledger.myBalance}
-          convertedFrom={ledger.convertedFrom}
-          pending={ledger.pending}
-          pendingForMe={pendingForMe}
-          nameOf={nameOf}
-          leftOwing={leftWithBalance(everyone.data ?? [], ledger.balances)}
-          onOpenMenu={() => setMenuOpen(true)}
-        />
+        <CollapsingHero
+          scrollY={scrollY}
+          slim={
+            <GroupSlimBar
+              groupId={groupId}
+              group={groupData}
+              name={groupData.name?.trim() || groupLabel(groupData, members.data ?? [], viewerId)}
+              currency={currency}
+              myBalance={ledger.myBalance}
+            />
+          }
+        >
+          <GroupHero
+            groupId={groupId}
+            group={groupData}
+            members={members.data ?? []}
+            profileId={viewerId}
+            currency={currency}
+            myBalance={ledger.myBalance}
+            convertedFrom={ledger.convertedFrom}
+            pending={ledger.pending}
+            pendingForMe={pendingForMe}
+            nameOf={nameOf}
+            leftOwing={leftWithBalance(everyone.data ?? [], ledger.balances)}
+            onOpenMenu={() => setMenuOpen(true)}
+          />
+        </CollapsingHero>
         {/* Pinned between the hero and the list, so only the rows move. */}
         {tabsBlock}
-        {renderList({ top: null })}
+        {renderList({ top: null, collapse: collapseScroll })}
       </View>
     </Screen>
   );
