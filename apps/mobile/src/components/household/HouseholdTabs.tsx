@@ -18,6 +18,7 @@ import { Card, directionalIcon, iconSize, Row, Text, useTheme } from '@waves/ui'
 import { CategoryBadge } from '@/components/Category';
 import { AddFamilyMember } from '@/components/household/HouseholdParts';
 import { BudgetSummary } from '@/components/home/MonthParts';
+import { useRowAnchors } from '@/lib/useOverflowAnchor';
 import { OverflowMenu, type OverflowMenuItem } from '@/components/OverflowMenu';
 import { PersonAvatar } from '@/components/PersonAvatar';
 import { EmptyCard } from '@/components/standard';
@@ -329,6 +330,7 @@ export function BillsTab({ data }: { data: HouseholdData }) {
   const { confirm } = useDialog();
   const update = useUpdateGroupRecurring(data.groupId);
   const [menuRule, setMenuRule] = useState<GroupRecurringRule | null>(null);
+  const anchors = useRowAnchors<string>();
   const [error, setError] = useState<string | null>(null);
 
   const live = data.rules.filter((rule) => recurringDisplayStatus(rule) !== 'ended');
@@ -480,9 +482,10 @@ export function BillsTab({ data }: { data: HouseholdData }) {
                   </Text>
                 </Pressable>
                 <Pressable
+                  ref={anchors.ref(rule.id)}
                   accessibilityRole="button"
                   accessibilityLabel={fill(h.billOptions, { name: rule.description })}
-                  onPress={() => setMenuRule(rule)}
+                  onPress={() => anchors.open(rule.id, () => setMenuRule(rule))}
                   hitSlop={8}
                   style={{ width: 36, height: 44, alignItems: 'center', justifyContent: 'center' }}
                 >
@@ -504,7 +507,12 @@ export function BillsTab({ data }: { data: HouseholdData }) {
           onPress={() => router.push(`/group/${data.groupId}/add-bills`)}
         />
       </Card>
-      <OverflowMenu visible={menuRule !== null} onClose={() => setMenuRule(null)} items={items} />
+      <OverflowMenu
+        visible={menuRule !== null}
+        onClose={() => setMenuRule(null)}
+        items={items}
+        anchor={anchors.anchor}
+      />
     </View>
   );
 }

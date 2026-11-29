@@ -336,6 +336,15 @@ export function PersonalToday({ today, currency }: { today: string; currency: st
             subtitle:
               row.amount !== undefined && row.currency ? fmt(row.amount, row.currency) : undefined,
             caption: rowDate(row.date ?? today),
+            money:
+              row.kind === 'bill' && row.amount !== undefined && row.currency
+                ? {
+                    category: row.category,
+                    amount: row.amount,
+                    currency: row.currency,
+                    inDays: row.inDays,
+                  }
+                : undefined,
           }))}
         />
       ) : null}

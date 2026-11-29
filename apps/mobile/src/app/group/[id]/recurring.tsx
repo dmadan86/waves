@@ -33,6 +33,7 @@ import {
   useTheme,
 } from '@waves/ui';
 
+import { useRowAnchors } from '@/lib/useOverflowAnchor';
 import { OverflowMenu } from '@/components/OverflowMenu';
 import { withScenicGroup } from '@/components/ScenicScope';
 import { ListCard, ListItem, RowTile } from '@/components/standard';
@@ -60,6 +61,7 @@ function GroupRecurringScreen() {
   const { rules } = useGroupRecurring(groupId);
   const update = useUpdateGroupRecurring(groupId);
   const [error, setError] = useState<string | null>(null);
+  const anchors = useRowAnchors<string>();
   const [menuRule, setMenuRule] = useState<{
     rule: GroupRecurringRule;
     status: ReturnType<typeof recurringDisplayStatus>;
@@ -184,7 +186,8 @@ function GroupRecurringScreen() {
                       <IconButton
                         label={`${t.group.more}: ${rule.description}`}
                         repeatable
-                        onPress={() => setMenuRule({ rule, status })}
+                        buttonRef={anchors.ref(rule.id)}
+                        onPress={() => anchors.open(rule.id, () => setMenuRule({ rule, status }))}
                       >
                         <Ionicons
                           name="ellipsis-vertical"
@@ -202,6 +205,7 @@ function GroupRecurringScreen() {
       </ScrollView>
       <OverflowMenu
         visible={menuRule !== null}
+        anchor={anchors.anchor}
         onClose={() => setMenuRule(null)}
         items={
           menuRule

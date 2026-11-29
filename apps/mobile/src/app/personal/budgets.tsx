@@ -284,6 +284,7 @@ function BudgetsScreenBody() {
                       leading={
                         <CategoryBadge
                           category={budget.category ?? 'other'}
+                          description={labelFor(budget.category)}
                           meta={null}
                           size={LIST_TILE}
                         />

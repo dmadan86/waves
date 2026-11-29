@@ -1,4 +1,4 @@
-import type { ReactNode } from 'react';
+import type { ReactNode, Ref } from 'react';
 import { Pressable, View, type PressableProps, type ViewStyle } from 'react-native';
 
 import { useTheme } from '../theme';
@@ -159,7 +159,10 @@ export function IconButton({
   tone = 'surface',
   badge = false,
   repeatable = false,
+  buttonRef,
 }: {
+  /** To measure the button for a menu that drops from it. */
+  buttonRef?: Ref<View>;
   children: ReactNode;
   label: string;
   onPress?: () => void;
@@ -172,6 +175,7 @@ export function IconButton({
   const press = useSingleAction(onPress, { repeatable });
   return (
     <Pressable
+      ref={buttonRef}
       accessibilityRole="button"
       accessibilityLabel={label}
       onPress={press}
