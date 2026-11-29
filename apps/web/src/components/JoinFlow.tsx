@@ -182,6 +182,10 @@ export function JoinFlow({ token, resume = false }: { token: string; resume?: bo
   }
 
   const groupName = preview.group?.name?.trim() || t.join.aGroup;
+  const isCompany = preview.group?.type === 'company';
+  const peopleLine = isCompany
+    ? t.join.companyLine
+    : plural(locale, preview.memberCount, t.join.splittingHere);
   const claimedName =
     preview.claimable.find((person) => person.memberId === claimId)?.name ?? t.join.someone;
 
@@ -216,9 +220,16 @@ export function JoinFlow({ token, resume = false }: { token: string; resume?: bo
       return (
         <SignIn
           initialMode={authMode}
-          note={fill(gate === JoinGate.UpgradeGuest ? t.join.guestWhy : t.join.accountWhy, {
-            group: groupName,
-          })}
+          note={fill(
+            gate === JoinGate.UpgradeGuest
+              ? t.join.guestWhy
+              : isCompany
+                ? t.join.companyWhy
+                : t.join.accountWhy,
+            {
+              group: groupName,
+            },
+          )}
           onBack={{
             label: t.join.backToLink,
             run: () => {
@@ -240,11 +251,16 @@ export function JoinFlow({ token, resume = false }: { token: string; resume?: bo
             {preview.group?.cover_emoji ? `${preview.group.cover_emoji} ` : ''}
             {fill(t.join.invitedTo, { group: groupName })}
           </h1>
-          <p>{plural(locale, preview.memberCount, t.join.splittingHere)}</p>
+          <p>{peopleLine}</p>
           <p className="faint" data-testid="join-account-why">
-            {fill(gate === JoinGate.UpgradeGuest ? t.join.guestWhy : t.join.accountWhy, {
-              group: groupName,
-            })}
+            {fill(
+              gate === JoinGate.UpgradeGuest
+                ? t.join.guestWhy
+                : isCompany
+                  ? t.join.companyWhy
+                  : t.join.accountWhy,
+              { group: groupName },
+            )}
           </p>
         </div>
         <button type="button" className="btn block lg" onClick={() => choose('sign_up')}>
@@ -264,7 +280,7 @@ export function JoinFlow({ token, resume = false }: { token: string; resume?: bo
           {preview.group?.cover_emoji ? `${preview.group.cover_emoji} ` : ''}
           {fill(t.join.invitedTo, { group: groupName })}
         </h1>
-        <p>{plural(locale, preview.memberCount, t.join.splittingHere)}</p>
+        <p>{peopleLine}</p>
       </div>
 
       {preview.claimable.length > 0 ? (

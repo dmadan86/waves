@@ -2327,6 +2327,9 @@ export interface UiStrings {
     recordPaymentBody: string;
     totalPaid: string;
     totalPending: string;
+    paymentsSubtitle: string;
+    recentTransactions: string;
+    viewPending: string;
     addExpenseAction: string;
     recordBill: string;
     advanceTo: string;
@@ -3156,6 +3159,13 @@ export interface UiStrings {
     periodYear: string;
     periodAll: string;
     allVendors: string;
+    pageSubtitle: string;
+    totalOutstanding: string;
+    toPayOne: string;
+    toPayMany: string;
+    viewPayments: string;
+    allCategories: string;
+    categoryFilter: string;
     pendingReview: string;
     photoPrivacy: string;
     historyEmpty: string;
@@ -4771,6 +4781,7 @@ export interface UiStrings {
     makeDefault: string;
     removeDefault: string;
     defaultTag: string;
+    activeTag: string;
     newByVoice: string;
     moveTo: string;
     moveTitle: string;
@@ -6192,6 +6203,11 @@ export interface UiStrings {
     cardStartSplitting: string;
     /** Line under the invite title. */
     inviteSubtitle: string;
+    companyInviteSubtitle: string;
+    companyScanToJoin: string;
+    companyShareMessage: string;
+    companyCardScanSubtitle: string;
+    companyCardStart: string;
     /** The pill that opens the members screen: "5 members". */
     inviteMembersPill: PluralForms;
     /** Label on the divider above the channel buttons. */
@@ -6753,6 +6769,14 @@ export interface UiStrings {
     unnamed: string;
     joinAndClaim: string;
     joinGroup: string;
+    joinCompanyLine: string;
+    joinCompany: string;
+    joinCompanyAddTitle: string;
+    joinCompanyAddBody: string;
+    joinCompanyPrivateTitle: string;
+    joinCompanyPrivateBody: string;
+    joinCompanyTeamTitle: string;
+    joinCompanyTeamBody: string;
     /** Invite screen, signed out: the two ways in. */
     joinSignUp: string;
     joinLogIn: string;
@@ -11431,6 +11455,9 @@ const en: UiStrings = {
     recordPaymentBody: 'Record salaries, advances or reimbursements.',
     totalPaid: 'Total paid',
     totalPending: 'Total pending',
+    paymentsSubtitle: 'Track money in, out and outstanding',
+    recentTransactions: 'Recent transactions',
+    viewPending: 'View pending payments',
     addExpenseAction: 'Add expense',
     recordBill: 'Record bill',
     advanceTo: 'Advance to {name}',
@@ -12266,6 +12293,13 @@ const en: UiStrings = {
     periodYear: 'This year',
     periodAll: 'All time',
     allVendors: 'All vendors',
+    pageSubtitle: 'Manage your vendors and payments',
+    totalOutstanding: 'Total outstanding',
+    toPayOne: '{n} vendor to pay',
+    toPayMany: '{n} vendors to pay',
+    viewPayments: 'View payments',
+    allCategories: 'All categories',
+    categoryFilter: 'Filter by category',
     pendingReview: 'Pending review',
     photoPrivacy: 'Only people who can see this ledger line can see these photos.',
     historyEmpty: 'No entries yet',
@@ -13765,6 +13799,7 @@ const en: UiStrings = {
     makeDefault: 'Make default for voice',
     removeDefault: 'Remove default',
     defaultTag: 'Default',
+    activeTag: 'Active',
     newByVoice: 'New by voice',
     moveTo: 'Move to…',
     moveTitle: 'Move to another space',
@@ -14892,6 +14927,12 @@ const en: UiStrings = {
     cardJoinFast: 'Join in seconds',
     cardStartSplitting: 'Start splitting expenses',
     inviteSubtitle: 'Add friends and split the expense together',
+    companyInviteSubtitle: 'Invite your team to the company',
+    companyScanToJoin: 'Scan this QR code to join the company',
+    companyShareMessage:
+      'Join {group} on Waves to track expenses, leave and work together. Tap to join: {link}',
+    companyCardScanSubtitle: 'to join the company on Waves',
+    companyCardStart: 'Run your team on Waves',
     inviteMembersPill: { one: '{n} member', other: '{n} members' },
     shareVia: 'Share via',
     whatsapp: 'WhatsApp',
@@ -15350,6 +15391,14 @@ const en: UiStrings = {
     unnamed: 'Unnamed',
     joinAndClaim: 'Join and claim my history',
     joinGroup: 'Join this group',
+    joinCompanyLine: "Your team's company on Waves",
+    joinCompany: 'Join this company',
+    joinCompanyAddTitle: 'Add entries',
+    joinCompanyAddBody: 'Expenses, leave and work',
+    joinCompanyPrivateTitle: 'Private',
+    joinCompanyPrivateBody: 'Only you and the admin see yours',
+    joinCompanyTeamTitle: 'One team',
+    joinCompanyTeamBody: 'Everyone on the same page',
     joinSignUp: 'Sign up to join',
     joinLogIn: 'Log in',
     joinAccountWhy:
@@ -19966,6 +20015,9 @@ const ta: UiStrings = {
     recordPaymentBody: 'சம்பளம், முன்பணம் அல்லது திருப்பிக் கொடுத்ததைப் பதிவு செய்யுங்கள்.',
     totalPaid: 'மொத்தம் செலுத்தியது',
     totalPending: 'மொத்தம் நிலுவை',
+    paymentsSubtitle: 'பணம் வரவு, செலவு, நிலுவையைக் கண்காணிக்கவும்',
+    recentTransactions: 'சமீபத்திய பரிவர்த்தனைகள்',
+    viewPending: 'நிலுவைப் பணம் செலுத்தல்களைக் காண்க',
     addExpenseAction: 'செலவு சேர்',
     recordBill: 'பில் பதிவு',
     advanceTo: '{name}க்கு முன்பணம்',
@@ -20802,6 +20854,13 @@ const ta: UiStrings = {
     periodYear: 'இந்த ஆண்டு',
     periodAll: 'எல்லா நேரமும்',
     allVendors: 'அனைத்து விற்பனையாளர்கள்',
+    pageSubtitle: 'உங்கள் விற்பனையாளர்களையும் கட்டணங்களையும் நிர்வகிக்கவும்',
+    totalOutstanding: 'மொத்த நிலுவை',
+    toPayOne: 'செலுத்த {n} விற்பனையாளர்',
+    toPayMany: 'செலுத்த {n} விற்பனையாளர்கள்',
+    viewPayments: 'கட்டணங்களைப் பார்',
+    allCategories: 'அனைத்து வகைகள்',
+    categoryFilter: 'வகையால் வடிகட்டு',
     pendingReview: 'மதிப்பாய்வு நிலுவை',
     photoPrivacy: 'இந்தக் கணக்குப் பதிவைப் பார்க்க அனுமதி உள்ளவர்கள் மட்டுமே இந்தப் புகைப்படங்களைப் பார்க்கலாம்.',
     historyEmpty: 'இன்னும் பதிவுகள் இல்லை',
@@ -22304,6 +22363,7 @@ const ta: UiStrings = {
     makeDefault: 'குரலுக்கு இயல்பாக்கு',
     removeDefault: 'இயல்பை நீக்கு',
     defaultTag: 'இயல்பு',
+    activeTag: 'செயலில்',
     newByVoice: 'குரலால் புதியது',
     moveTo: 'இங்கு நகர்த்து…',
     moveTitle: 'வேறு இடத்திற்கு நகர்த்து',
@@ -23463,6 +23523,12 @@ const ta: UiStrings = {
     cardJoinFast: 'சில விநாடிகளில் சேரலாம்',
     cardStartSplitting: 'செலவுகளைப் பகிர ஆரம்பிக்கவும்',
     inviteSubtitle: 'நண்பர்களை அழைத்து செலவைச் சேர்ந்து பகிருங்கள்',
+    companyInviteSubtitle: 'உங்கள் குழுவை நிறுவனத்துக்கு அழைக்கவும்',
+    companyScanToJoin: 'நிறுவனத்தில் சேர இந்த QR குறியீட்டை ஸ்கேன் செய்யவும்',
+    companyShareMessage:
+      'செலவு, விடுப்பு, வேலையை ஒன்றாகக் கண்காணிக்க Waves-ல் {group} நிறுவனத்தில் சேரவும். சேர தட்டவும்: {link}',
+    companyCardScanSubtitle: 'Waves-ல் நிறுவனத்தில் சேர',
+    companyCardStart: 'உங்கள் குழுவை Waves-ல் நடத்துங்கள்',
     inviteMembersPill: { one: '{n} உறுப்பினர்', other: '{n} உறுப்பினர்கள்' },
     shareVia: 'இதன் மூலம் பகிர்',
     whatsapp: 'WhatsApp',
@@ -23926,6 +23992,14 @@ const ta: UiStrings = {
     unnamed: 'பெயரிடப்படாதவர்',
     joinAndClaim: 'சேர்ந்து என் வரலாற்றை உரிமை கொள்',
     joinGroup: 'இந்தக் குழுவில் சேர்',
+    joinCompanyLine: 'Waves-ல் உங்கள் குழுவின் நிறுவனம்',
+    joinCompany: 'இந்த நிறுவனத்தில் சேரவும்',
+    joinCompanyAddTitle: 'பதிவுகளைச் சேர்க்கவும்',
+    joinCompanyAddBody: 'செலவு, விடுப்பு, வேலை',
+    joinCompanyPrivateTitle: 'தனிப்பட்டது',
+    joinCompanyPrivateBody: 'உங்களுக்கும் நிர்வாகிக்கும் மட்டுமே தெரியும்',
+    joinCompanyTeamTitle: 'ஒரே குழு',
+    joinCompanyTeamBody: 'எல்லோரும் ஒரே பக்கத்தில்',
     joinSignUp: 'பதிவு செய்து சேர்',
     joinLogIn: 'உள்நுழை',
     joinAccountWhy:
@@ -28556,6 +28630,9 @@ const hi: UiStrings = {
     recordPaymentBody: 'वेतन, अग्रिम या प्रतिपूर्ति दर्ज करें।',
     totalPaid: 'कुल भुगतान',
     totalPending: 'कुल बकाया',
+    paymentsSubtitle: 'पैसे का आना, जाना और बकाया ट्रैक करें',
+    recentTransactions: 'हाल के लेनदेन',
+    viewPending: 'बकाया भुगतान देखें',
     addExpenseAction: 'खर्च जोड़ें',
     recordBill: 'बिल दर्ज करें',
     advanceTo: '{name} को अग्रिम',
@@ -29388,6 +29465,13 @@ const hi: UiStrings = {
     periodYear: 'इस साल',
     periodAll: 'सभी समय',
     allVendors: 'सभी विक्रेता',
+    pageSubtitle: 'अपने विक्रेताओं और भुगतानों को संभालें',
+    totalOutstanding: 'कुल बकाया',
+    toPayOne: '{n} विक्रेता को भुगतान',
+    toPayMany: '{n} विक्रेताओं को भुगतान',
+    viewPayments: 'भुगतान देखें',
+    allCategories: 'सभी श्रेणियाँ',
+    categoryFilter: 'श्रेणी से फ़िल्टर करें',
     pendingReview: 'समीक्षा लंबित',
     photoPrivacy: 'ये फ़ोटो सिर्फ़ वे लोग देख सकते हैं जो इस खाते की प्रविष्टि को देख सकते हैं।',
     historyEmpty: 'अभी कोई प्रविष्टि नहीं',
@@ -30871,6 +30955,7 @@ const hi: UiStrings = {
     makeDefault: 'आवाज़ के लिए डिफ़ॉल्ट बनाएँ',
     removeDefault: 'डिफ़ॉल्ट हटाएँ',
     defaultTag: 'डिफ़ॉल्ट',
+    activeTag: 'सक्रिय',
     newByVoice: 'आवाज़ से नया',
     moveTo: 'यहाँ ले जाएँ…',
     moveTitle: 'दूसरे स्पेस में ले जाएँ',
@@ -31994,6 +32079,12 @@ const hi: UiStrings = {
     cardJoinFast: 'कुछ ही सेकंड में जुड़ें',
     cardStartSplitting: 'खर्च बाँटना शुरू करें',
     inviteSubtitle: 'दोस्तों को जोड़ें और खर्च साथ बाँटें',
+    companyInviteSubtitle: 'अपनी टीम को कंपनी में बुलाएँ',
+    companyScanToJoin: 'कंपनी से जुड़ने के लिए यह QR कोड स्कैन करें',
+    companyShareMessage:
+      'खर्च, छुट्टी और काम साथ देखने के लिए Waves पर {group} में शामिल हों। जुड़ने के लिए टैप करें: {link}',
+    companyCardScanSubtitle: 'Waves पर कंपनी से जुड़ने के लिए',
+    companyCardStart: 'अपनी टीम को Waves पर चलाएँ',
     inviteMembersPill: { one: '{n} सदस्य', other: '{n} सदस्य' },
     shareVia: 'इनसे साझा करें',
     whatsapp: 'WhatsApp',
@@ -32446,6 +32537,14 @@ const hi: UiStrings = {
     unnamed: 'बिना नाम',
     joinAndClaim: 'जुड़ें और अपना इतिहास लें',
     joinGroup: 'इस समूह में जुड़ें',
+    joinCompanyLine: 'Waves पर आपकी टीम की कंपनी',
+    joinCompany: 'इस कंपनी से जुड़ें',
+    joinCompanyAddTitle: 'एंट्री जोड़ें',
+    joinCompanyAddBody: 'खर्च, छुट्टी और काम',
+    joinCompanyPrivateTitle: 'निजी',
+    joinCompanyPrivateBody: 'सिर्फ़ आप और एडमिन देखते हैं',
+    joinCompanyTeamTitle: 'एक टीम',
+    joinCompanyTeamBody: 'सब एक ही पेज पर',
     joinSignUp: 'जुड़ने के लिए साइन अप करें',
     joinLogIn: 'लॉग इन करें',
     joinAccountWhy: '{group} से जुड़ने के लिए मुफ़्त खाता बनाएँ, ताकि आपके खर्चे हर डिवाइस पर आपके ही रहें।',
@@ -37147,6 +37246,9 @@ const ar: UiStrings = {
     recordPaymentBody: 'سجّل الرواتب أو السلف أو التعويضات.',
     totalPaid: 'إجمالي المدفوع',
     totalPending: 'إجمالي المعلّق',
+    paymentsSubtitle: 'تتبّع الأموال الواردة والصادرة والمستحقة',
+    recentTransactions: 'أحدث المعاملات',
+    viewPending: 'عرض المدفوعات المعلّقة',
     addExpenseAction: 'أضف مصروفًا',
     recordBill: 'سجّل فاتورة',
     advanceTo: 'سلفة إلى {name}',
@@ -38012,6 +38114,13 @@ const ar: UiStrings = {
     periodYear: 'هذه السنة',
     periodAll: 'كل الوقت',
     allVendors: 'كل الموردين',
+    pageSubtitle: 'أدِر مورّديك ومدفوعاتك',
+    totalOutstanding: 'إجمالي المستحق',
+    toPayOne: '{n} مورّد للدفع',
+    toPayMany: '{n} موردين للدفع',
+    viewPayments: 'عرض المدفوعات',
+    allCategories: 'كل الفئات',
+    categoryFilter: 'التصفية حسب الفئة',
     pendingReview: 'بانتظار المراجعة',
     photoPrivacy: 'لا يرى هذه الصور إلا من يمكنه رؤية هذا القيد في السجل.',
     historyEmpty: 'لا توجد قيود بعد',
@@ -39550,6 +39659,7 @@ const ar: UiStrings = {
     makeDefault: 'اجعله الافتراضي للصوت',
     removeDefault: 'إزالة الافتراضي',
     defaultTag: 'افتراضي',
+    activeTag: 'نشط',
     newByVoice: 'جديد بالصوت',
     moveTo: 'نقل إلى…',
     moveTitle: 'نقل إلى مساحة أخرى',
@@ -40849,6 +40959,12 @@ const ar: UiStrings = {
     cardJoinFast: 'انضم في ثوانٍ',
     cardStartSplitting: 'ابدأ بتقسيم المصروفات',
     inviteSubtitle: 'أضف أصدقاءك وقسّموا المصروف معًا',
+    companyInviteSubtitle: 'ادعُ فريقك إلى الشركة',
+    companyScanToJoin: 'امسح رمز QR هذا للانضمام إلى الشركة',
+    companyShareMessage:
+      'انضم إلى {group} على Waves لمتابعة المصروفات والإجازات والعمل معًا. اضغط للانضمام: {link}',
+    companyCardScanSubtitle: 'للانضمام إلى الشركة على Waves',
+    companyCardStart: 'أدِر فريقك على Waves',
     inviteMembersPill: {
       one: '{n} عضو',
       two: '{n} عضوان',
@@ -41351,6 +41467,14 @@ const ar: UiStrings = {
     unnamed: 'بلا اسم',
     joinAndClaim: 'انضم وطالب بسجلي',
     joinGroup: 'انضم إلى هذه المجموعة',
+    joinCompanyLine: 'شركة فريقك على Waves',
+    joinCompany: 'انضم إلى هذه الشركة',
+    joinCompanyAddTitle: 'أضف إدخالات',
+    joinCompanyAddBody: 'مصروفات وإجازات وعمل',
+    joinCompanyPrivateTitle: 'خاص',
+    joinCompanyPrivateBody: 'أنت والمسؤول فقط من يرى إدخالاتك',
+    joinCompanyTeamTitle: 'فريق واحد',
+    joinCompanyTeamBody: 'الجميع على نفس الصفحة',
     joinSignUp: 'سجّل للانضمام',
     joinLogIn: 'تسجيل الدخول',
     joinAccountWhy: 'أنشئ حسابًا مجانيًا للانضمام إلى {group} لتبقى مصاريفك لك على كل جهاز.',

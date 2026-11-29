@@ -1,7 +1,7 @@
 import { randomUUID } from 'node:crypto';
 import type { Client } from 'pg';
 import { afterAll, beforeAll, describe, expect, it } from 'vitest';
-import { connect, expectDenied, seedGroup } from './helpers';
+import { connect, expectDenied, seedGroup, setCompanyEntryBackDays } from './helpers';
 
 // Members: 0 owner, 1 owner, 2 manager, 3 employee (team of 2), 4 employee (owners), 5 manager (no team).
 let db: Client;
@@ -88,6 +88,18 @@ const line = (member: number, fixed: string, extra: Record<string, unknown> = {}
   expectedRecoveryMinor: '0',
   expectedNetMinor: fixed,
   ...extra,
+});
+
+// Fixtures use fixed 2026 dates; the back-dating window is its own suite (company-sec-entry-bounds).
+beforeAll(async () => {
+  const c = await connect();
+  await setCompanyEntryBackDays(c, 36500);
+  await c.end();
+});
+afterAll(async () => {
+  const c = await connect();
+  await setCompanyEntryBackDays(c, 92);
+  await c.end();
 });
 
 beforeAll(async () => {
