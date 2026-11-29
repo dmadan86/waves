@@ -26,3 +26,14 @@ export function paymentsHero(
   const s = dashboardStats(entries, memberIds, today);
   return { paid: s.paidThisMonth, pending: s.owes + owedToVendors };
 }
+
+/** The round quick actions on Payments, in order; Record bill only for people who may use documents. */
+export function paymentQuickActions(o: {
+  canDocs: boolean;
+}): ('payWages' | 'addExpense' | 'recordBill' | 'giveMoney')[] {
+  return ['payWages', 'addExpense', ...(o.canDocs ? (['recordBill'] as const) : []), 'giveMoney'];
+}
+
+/** An amount with its direction: + money in, a real minus money out. */
+export const signedAmount = (incoming: boolean, formatted: string) =>
+  `${incoming ? '+' : '−'}${formatted}`;
