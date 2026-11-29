@@ -131,6 +131,8 @@ import {
   SettlementStatus,
 } from '@/data/types';
 import { PersonAvatar } from '@/components/PersonAvatar';
+import { OverflowMenu, type OverflowMenuItem } from '@/components/OverflowMenu';
+import { useRowAnchors } from '@/lib/useOverflowAnchor';
 import { settleHref } from '@/lib/groupTab';
 
 /** One entry in a member's ⋮ menu. */
@@ -519,6 +521,7 @@ function GroupSettingsScreen() {
   };
   // A member's ⋮ menu (by member id), and which ⓘ explanation is open.
   const [menuFor, setMenuFor] = useState<string | null>(null);
+  const rowMenu = useRowAnchors<string>();
   const [info, setInfo] = useState<'simplify' | 'mute' | null>(null);
   const removeFromGroup = useRemoveMember(groupId);
   const setRole = useSetMemberRole(groupId);
@@ -952,6 +955,14 @@ function GroupSettingsScreen() {
    * "Link to a Waves user" is admin-only and for placeholders only, exactly as
    * on the member screen; while an ask waits the row says so and a tap takes it back.
    */
+  const toMenuItem = (action: MemberAction): OverflowMenuItem => ({
+    icon: action.icon,
+    label: action.title,
+    subtitle: action.subtitle,
+    tone: action.destructive ? 'danger' : 'default',
+    disabled: !action.onPress,
+    onPress: action.onPress,
+  });
   const memberActions = (member: MemberRow): MemberAction[] => {
     const isMe = isViewer(member, viewerId);
     const ghost = isGhost(member);
@@ -1569,10 +1580,12 @@ function GroupSettingsScreen() {
                           />
                           {isMe ? null : (
                             <Pressable
+                              ref={rowMenu.ref(member.id)}
+                              collapsable={false}
                               accessibilityRole="button"
                               accessibilityLabel={`${t.group.memberMenu}: ${displayName(member, null, blockedIds, t.misc.someone)}`}
                               hitSlop={8}
-                              onPress={() => setMenuFor(member.id)}
+                              onPress={() => rowMenu.open(member.id, () => setMenuFor(member.id))}
                             >
                               <Ionicons
                                 name="ellipsis-vertical"
@@ -1842,55 +1855,40 @@ function GroupSettingsScreen() {
         ) : null}
       </Sheet>
 
-      <Sheet
+      <OverflowMenu
         visible={exitOpen}
         onClose={() => setExitOpen(false)}
-        title={isAdmin ? t.group.exitActions : t.group.exitActionsMember}
-        closeLabel={t.common.close}
-      >
-        <View>
-          <ListRow
-            leading={chip('archive-outline', '#E5566D')}
-            title={archived ? t.group.unarchive : t.group.archiveGroup}
-            subtitle={archived ? t.group.unarchiveHint : t.group.archiveHintShort}
-            onPress={() => {
-              setExitOpen(false);
+        items={[
+          {
+            icon: 'archive-outline',
+            label: archived ? t.group.unarchive : t.group.archiveGroup,
+            subtitle: archived ? t.group.unarchiveHint : t.group.archiveHintShort,
+            onPress: () => {
               if (archived) unarchive();
               else void archive();
-            }}
-            divider
-          />
-          <ListRow
-            leading={chip('person-remove-outline', '#E5566D')}
-            title={t.group.leaveGroup}
-            subtitle={t.group.leaveHint}
-            destructive
-            onPress={() => {
-              setExitOpen(false);
-              void leave();
-            }}
-            divider={isAdmin}
-          />
-          {isAdmin ? (
-            <View style={{ opacity: deleteGroup.isPending ? 0.45 : 1 }}>
-              <ListRow
-                leading={chip('trash-outline', '#E5384B')}
-                title={t.group.deleteGroup}
-                subtitle={t.group.deleteHintShort}
-                destructive
-                onPress={
-                  deleteGroup.isPending
-                    ? undefined
-                    : () => {
-                        setExitOpen(false);
-                        void confirmDelete();
-                      }
-                }
-              />
-            </View>
-          ) : null}
-        </View>
-      </Sheet>
+            },
+          },
+          {
+            icon: 'person-remove-outline',
+            label: t.group.leaveGroup,
+            subtitle: t.group.leaveHint,
+            tone: 'danger',
+            onPress: () => void leave(),
+          },
+          ...(isAdmin
+            ? [
+                {
+                  icon: 'trash-outline' as const,
+                  label: t.group.deleteGroup,
+                  subtitle: t.group.deleteHintShort,
+                  tone: 'danger' as const,
+                  disabled: deleteGroup.isPending,
+                  onPress: () => void confirmDelete(),
+                },
+              ]
+            : []),
+        ]}
+      />
 
       <Sheet
         visible={addOpen}
@@ -2049,35 +2047,12 @@ function GroupSettingsScreen() {
       />
 
       {/* A member's ⋮ menu: the person's own page, their role, removing them. */}
-      <Sheet
+      <OverflowMenu
         visible={menuMember !== null}
         onClose={() => setMenuFor(null)}
-        title={
-          menuMember ? displayName(menuMember, viewerId, blockedIds, t.misc.someone) : undefined
-        }
-        closeLabel={t.common.close}
-      >
-        {menuMember
-          ? memberActions(menuMember).map((action, index, all) => (
-              <ListRow
-                key={action.key}
-                title={action.title}
-                subtitle={action.subtitle}
-                destructive={action.destructive}
-                leading={chip(action.icon, action.destructive ? '#E5384B' : null)}
-                divider={index < all.length - 1}
-                onPress={
-                  action.onPress
-                    ? () => {
-                        setMenuFor(null);
-                        action.onPress?.();
-                      }
-                    : undefined
-                }
-              />
-            ))
-          : null}
-      </Sheet>
+        anchor={rowMenu.anchor}
+        items={menuMember ? memberActions(menuMember).map(toMenuItem) : []}
+      />
 
       {/* "Who is Renny?" — picks a person; what the pick means is decided above. */}
       {linkMember ? (
