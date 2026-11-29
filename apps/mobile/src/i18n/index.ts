@@ -2738,6 +2738,8 @@ export interface UiStrings {
     logoUse: string;
     logoRemove: string;
     logoSaved: string;
+    /** Screen-reader name of the tappable company logo. */
+    changeLogo: string;
     logoLater: string;
     logoLocked: string;
     logoErrEmpty: string;
@@ -12027,6 +12029,7 @@ const en: UiStrings = {
     logoUse: 'Use this link',
     logoRemove: 'Remove logo',
     logoSaved: 'Logo updated',
+    changeLogo: 'Change company logo',
     logoLater: 'Could not add the logo. Add it from company settings.',
     logoLocked: 'Only an admin can change the logo.',
     logoErrEmpty: 'Paste a link first.',
@@ -20745,6 +20748,7 @@ const ta: UiStrings = {
     logoUse: 'இந்த இணைப்பைப் பயன்படுத்து',
     logoRemove: 'லோகோவை நீக்கு',
     logoSaved: 'லோகோ புதுப்பிக்கப்பட்டது',
+    changeLogo: 'நிறுவன லோகோவை மாற்று',
     logoLater: 'லோகோவைச் சேர்க்க முடியவில்லை. நிறுவன அமைப்புகளில் சேர்க்கவும்.',
     logoLocked: 'நிர்வாகி மட்டுமே லோகோவை மாற்ற முடியும்.',
     logoErrEmpty: 'முதலில் இணைப்பை ஒட்டவும்.',
@@ -29511,6 +29515,7 @@ const hi: UiStrings = {
     logoUse: 'यह लिंक इस्तेमाल करें',
     logoRemove: 'लोगो हटाएँ',
     logoSaved: 'लोगो अपडेट हो गया',
+    changeLogo: 'कंपनी का लोगो बदलें',
     logoLater: 'लोगो नहीं जुड़ सका। कंपनी सेटिंग्स से जोड़ें।',
     logoLocked: 'लोगो सिर्फ़ एडमिन बदल सकता है।',
     logoErrEmpty: 'पहले लिंक पेस्ट करें।',
@@ -38308,6 +38313,7 @@ const ar: UiStrings = {
     logoUse: 'استخدم هذا الرابط',
     logoRemove: 'إزالة الشعار',
     logoSaved: 'تم تحديث الشعار',
+    changeLogo: 'تغيير شعار الشركة',
     logoLater: 'تعذّرت إضافة الشعار. أضفه من إعدادات الشركة.',
     logoLocked: 'المشرف فقط يستطيع تغيير الشعار.',
     logoErrEmpty: 'الصق رابطًا أولًا.',

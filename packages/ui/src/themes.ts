@@ -159,7 +159,7 @@ export const lightTheme: Theme = {
     pickedSoft: '#FFF3E4',
     pickedBorder: '#F6C98F',
     pickedAccent: '#E8770E',
-    onPickedAccent: palette.white,
+    onPickedAccent: '#1F1308',
   },
   gradient: {
     brand: gradients.light,
@@ -184,7 +184,7 @@ export const darkTheme: Theme = {
     border: palette.night600,
     text: '#F4F3FF',
     textMuted: '#9E9EB8',
-    textFaint: '#6B6B85',
+    textFaint: '#8A8AA3',
     brand: '#70B5F9',
     brandPressed: '#378FE9',
     brandSoft: '#14304D',
