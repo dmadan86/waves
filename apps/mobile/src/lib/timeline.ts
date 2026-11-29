@@ -55,6 +55,8 @@ export interface TimelineEntry {
    *  appear on it — `null` for someone the viewer has blocked, who is never
    *  shown by name. Absent where a caller does not know them. */
   readonly others?: readonly (string | null)[];
+  /** The member ids of everyone else on the bill, so a bill can be tied to one person. */
+  readonly memberIds?: readonly string[];
 }
 
 export type TimelineRange = 'all' | '7d' | '30d' | '90d';

@@ -529,6 +529,7 @@ export function useMyTimeline(): LocalRead<TimelineEntry[]> {
           myNet: paid - owed,
           pending: expense.pending === true,
           others,
+          memberIds: [...seen],
         });
       }
     }

@@ -37,6 +37,7 @@ import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
 import {
   Button,
+  ChipRow,
   EmptyState,
   iconSize,
   initialsOf,
@@ -54,6 +55,13 @@ import { balanceDirection, copyFor, moneyAccessibilityLabel } from '@waves/core'
 
 import { type PersonBalanceRow } from '@/data/api';
 import { fold } from '@/lib/contactMatch';
+import {
+  absBig,
+  filterByDirection,
+  groupByPerson,
+  type DirectionFilter,
+  type PersonGroup,
+} from '@/lib/personGroups';
 import { sendNudge } from '@/lib/nudge';
 import { useBlockedUsers } from '@/data/blocked';
 import { defaultMergeName, duplicateNameKey } from '@/data/mergePeople';
@@ -112,70 +120,6 @@ function sortLabel(key: SortKey, t: UiStrings): string {
   if (key === SortKey.Amount) return t.sort.amount;
   if (key === SortKey.Date) return t.sort.date;
   return t.sort.name;
-}
-
-/**
- * One person and every currency they are unsettled with you in.
- *
- * The mirror returns a row per (person, currency) — currencies never sum
- * (ADR-003), so a person owed in rupees and owing in dollars is two rows. This
- * folds them back into the one human the list shows, keeping each currency's net
- * as its own entry for the row's right edge to stack.
- */
-interface PersonGroup {
-  person_key: string;
-  display_name: string;
-  profile_id: string | null;
-  /** A ghost only if every one of their rows is — a real account is proof. */
-  is_ghost: boolean;
-  entries: PersonBalanceRow[];
-  /** The largest single-currency balance, for the amount sort. */
-  topAbs: bigint;
-  /** Newest activity across their rows, for the recent sort. */
-  lastActivityAt: string | null;
-  /** One of the three demo friends (`@/demo`) — never a real person, and
-   *  never mixed with one: a demo person's rows are always all-demo. */
-  is_demo: boolean;
-}
-
-function absBig(v: bigint): bigint {
-  return v < 0n ? -v : v;
-}
-
-/** Later of two ISO timestamps, ignoring null. */
-function laterDate(a: string | null, b: string | null): string | null {
-  if (a === null) return b;
-  if (b === null) return a;
-  return b > a ? b : a;
-}
-
-/** Fold the per-currency rows into one entry per person. */
-function groupByPerson(rows: PersonBalanceRow[]): PersonGroup[] {
-  const map = new Map<string, PersonGroup>();
-  for (const row of rows) {
-    let g = map.get(row.person_key);
-    if (!g) {
-      g = {
-        person_key: row.person_key,
-        display_name: row.display_name,
-        profile_id: row.profile_id,
-        is_ghost: true,
-        entries: [],
-        topAbs: 0n,
-        lastActivityAt: null,
-        is_demo: false,
-      };
-      map.set(row.person_key, g);
-    }
-    g.entries.push(row);
-    g.is_ghost = g.is_ghost && row.is_ghost;
-    if (row.profile_id) g.profile_id = row.profile_id;
-    const abs = absBig(BigInt(row.net));
-    if (abs > g.topAbs) g.topAbs = abs;
-    g.lastActivityAt = laterDate(g.lastActivityAt, row.last_activity_at);
-    g.is_demo = g.is_demo || row.is_demo === true;
-  }
-  return [...map.values()];
 }
 
 /** Sort people by the chosen key; asc/desc flips whatever the key means. A
@@ -286,9 +230,8 @@ function FriendsScreen() {
   // they want opposite screens — see `EmptyFriends`.
   const known = useKnownPeopleCount(profile?.id ?? null);
 
-  // Settle up from Friends asks which group first, the same picker Home's own
-  // quick action opens — settling happens inside a group, never here, so there
-  // is no second flow to keep in step with the dashboard's.
+  // Settle up from Friends asks which friend first (`/friends/settle-pick`), then
+  // opens the existing per-person settle screen.
 
   // Which guests look like the same person seen twice — the only thing merge is
   // for. Surfaced as a slim strip that points at the actual duplicates (and
@@ -435,10 +378,11 @@ function FriendsScreen() {
   const [query, setQuery] = useState('');
   const searchable = sorted.length >= SEARCH_FROM;
   const needle = searchable ? fold(query.trim()) : '';
-  const persons = useMemo(
-    () => (needle ? sorted.filter((p) => fold(p.display_name).includes(needle)) : sorted),
-    [sorted, needle],
-  );
+  const [direction, setDirection] = useState<DirectionFilter>('all');
+  const persons = useMemo(() => {
+    const byName = needle ? sorted.filter((p) => fold(p.display_name).includes(needle)) : sorted;
+    return filterByDirection(byName, direction);
+  }, [sorted, needle, direction]);
   const friendsAds = useAdPlan('friends', {
     rowCount: persons.length,
     surfaceState: { selectMode },
@@ -550,7 +494,7 @@ function FriendsScreen() {
                   addTileRef={addTileRef}
                   onAdd={openAdd}
                   onScan={() => router.push('/scan' as never)}
-                  onSettleUp={() => router.push('/settle-up')}
+                  onSettleUp={() => router.push('/friends/settle-pick' as never)}
                   duplicateCount={duplicateCount}
                   onMerge={openDuplicates}
                   t={t}
@@ -620,8 +564,19 @@ function FriendsScreen() {
                       sortDir={sortDir}
                       onSort={openSortMenu}
                     />
+                    <View style={{ paddingBottom: theme.spacing.sm }}>
+                      <ChipRow
+                        value={direction}
+                        onChange={setDirection}
+                        options={[
+                          { value: 'all', label: t.homeToday.all },
+                          { value: 'owed', label: t.tabs.owesYou },
+                          { value: 'owe', label: t.tabs.youOweThem },
+                        ]}
+                      />
+                    </View>
                     {searchable ? <FriendsSearch value={query} onChange={setQuery} t={t} /> : null}
-                    {needle && persons.length === 0 ? (
+                    {(needle || direction !== 'all') && persons.length === 0 ? (
                       <Text
                         variant="body"
                         tone="muted"
@@ -629,7 +584,7 @@ function FriendsScreen() {
                         accessibilityLiveRegion="polite"
                         style={{ paddingVertical: theme.spacing.xl }}
                       >
-                        {t.tabs.noFriendMatches}
+                        {needle ? t.tabs.noFriendMatches : t.tabs.noFriendsInFilter}
                       </Text>
                     ) : null}
                   </>
@@ -1194,16 +1149,13 @@ const PersonRow = memo(function PersonRow({
   const single = entries.length === 1 ? entries[0] : null;
   const soloGroup = commonOnlyGroupId(entries);
 
-  // One group explains it: open that group. Otherwise the person page splits the
-  // balance back out per group and currency.
-  const navigate = soloGroup
-    ? () => router.push(`/group/${soloGroup}`)
-    : () =>
-        router.push(
-          `/friends/person/${encodeURIComponent(person.person_key)}?name=${encodeURIComponent(
-            shownName,
-          )}` as never,
-        );
+  // Always the person page (Remind / Settle / Add expense, groups as chips there).
+  const navigate = () =>
+    router.push(
+      `/friends/person/${encodeURIComponent(person.person_key)}?name=${encodeURIComponent(
+        shownName,
+      )}` as never,
+    );
 
   const onPress = selectMode
     ? selectable
