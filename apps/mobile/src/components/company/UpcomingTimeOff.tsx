@@ -18,6 +18,7 @@ import { displayName } from '@/data/types';
 import { useStrings } from '@/i18n';
 import { router } from '@/lib/navigation';
 import { upcomingLeave } from '@/lib/leaveRange';
+import { dateTimeFormat } from '@/lib/dateTimeFormat';
 
 export function UpcomingTimeOff({
   groupId,
@@ -43,11 +44,11 @@ export function UpcomingTimeOff({
   );
   if (rows.length === 0) return null;
   const date = (d: string) =>
-    new Date(`${d}T00:00:00Z`).toLocaleDateString(locale, {
+    dateTimeFormat(locale, {
       month: 'short',
       day: 'numeric',
       timeZone: 'UTC',
-    });
+    }).format(new Date(`${d}T00:00:00Z`));
   return (
     <StandardCard style={{ padding: 14, gap: 10 }}>
       <View style={{ flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between' }}>

@@ -32,6 +32,7 @@ import { fill, plural, useStrings } from '@/i18n';
 import { useReducedMotion } from '@/lib/reducedMotion';
 import { SPEC_ACCENT, SPEC_INK, SPEC_MUTED } from '@/lib/specPalette';
 import type { TimelineDay, TimelineEntry, TimelineRow } from '@/lib/timeline';
+import { dateTimeFormat } from '@/lib/dateTimeFormat';
 
 const TIME_COL = 44;
 const RAIL_COL = 18;
@@ -133,7 +134,7 @@ function DayHeader({ day }: { day: TimelineDay }) {
   const { ink, muted } = useInks();
   const { locale } = useStrings();
   const [y, m, d] = day.day.split('-').map(Number) as [number, number, number];
-  const label = new Intl.DateTimeFormat(locale, {
+  const label = dateTimeFormat(locale, {
     weekday: 'short',
     day: 'numeric',
     month: 'short',
@@ -196,7 +197,7 @@ function GapRow({ hours }: { hours: number }) {
 /** "7:00" over "PM": the time and its half of the day on lines of their own,
  *  so a narrow column never breaks it mid-word. */
 function timeParts(at: number, locale: string): [string, string] {
-  const parts = new Intl.DateTimeFormat(locale, {
+  const parts = dateTimeFormat(locale, {
     hour: 'numeric',
     minute: '2-digit',
   }).formatToParts(new Date(at));

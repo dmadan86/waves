@@ -7,6 +7,7 @@ import { useCompanyEntries } from '@/data/companyEntries';
 import { displayName } from '@/data/types';
 import { useStrings } from '@/i18n';
 import { router } from '@/lib/navigation';
+import { dateTimeFormat } from '@/lib/dateTimeFormat';
 
 const icons: Record<CalendarItem['subKind'], keyof typeof Ionicons.glyphMap> = {
   holiday: 'sunny-outline',
@@ -42,11 +43,11 @@ export function CompanyUpcomingCard({ groupId }: { groupId: string }) {
           const person = item.memberId
             ? company.members.find((member) => member.id === item.memberId)
             : undefined;
-          const date = new Date(`${item.day}T00:00:00Z`).toLocaleDateString(locale, {
+          const date = dateTimeFormat(locale, {
             month: 'short',
             day: 'numeric',
             timeZone: 'UTC',
-          });
+          }).format(new Date(`${item.day}T00:00:00Z`));
           return (
             <ListRow
               key={item.id}

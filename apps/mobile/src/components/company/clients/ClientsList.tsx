@@ -36,6 +36,7 @@ import {
 import { measureAnchor } from '@/lib/measureAnchor';
 import { router } from '@/lib/navigation';
 import { companyInk } from '@/components/company/ink';
+import { dateTimeFormat } from '@/lib/dateTimeFormat';
 
 const FILTER_STATUSES: readonly ClientStatus[] = [
   'inquiry',
@@ -89,11 +90,11 @@ export function ClientsList({ groupId }: { groupId: string }) {
         ? fill(s.fuSubOverdue, { n: tag.n })
         : fill(s.fuSubOn, {
             when: tag.weekday
-              ? new Date(`${day}T12:00:00`).toLocaleDateString(locale, { weekday: 'short' })
-              : new Date(`${day}T12:00:00`).toLocaleDateString(locale, {
+              ? dateTimeFormat(locale, { weekday: 'short' }).format(new Date(`${day}T12:00:00`))
+              : dateTimeFormat(locale, {
                   day: 'numeric',
                   month: 'short',
-                }),
+                }).format(new Date(`${day}T12:00:00`)),
           });
   };
   // Client stars share the device-local favourites set with group stars (ids never collide).
