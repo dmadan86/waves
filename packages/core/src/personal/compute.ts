@@ -788,7 +788,7 @@ export function spendDelta(
 
 /**
  * What is still outstanding on a loan: the principal less every repayment linked
- * to it (a txn carrying its `loanId`), floored at zero. A `borrowed` loan is
+ * to it (a txn carrying its `loanId`); not floored, so an overpayment reads negative. A `borrowed` loan is
  * repaid with expense txns, a `lent` one with income txns; either way the linked
  * amounts reduce what remains, so the sum is over both.
  */
