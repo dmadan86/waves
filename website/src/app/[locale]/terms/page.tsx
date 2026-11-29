@@ -20,13 +20,11 @@ export async function generateMetadata({
   const { locale } = await params;
   if (!isLocale(locale)) return {};
   const t = await getDictionary(locale);
-  // TODO: translate this description with the page body; English until then.
   return pageMetadata({
     locale,
     path: '/terms',
     title: t.legal.termsTitle,
-    description:
-      'The terms for using Waves: accounts, shared groups, subscriptions, acceptable use and how disputes are handled.',
+    description: t.legal.termsDesc,
   });
 }
 

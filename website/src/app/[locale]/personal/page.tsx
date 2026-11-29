@@ -166,7 +166,12 @@ export default async function PersonalPage({ params }: { params: Promise<{ local
               <PersonalDemo m={m} />
             </div>
             {heroFilm ? (
-              <LazyVideo name="personal-hero" label={p.videos.hero} className="mt-8 aspect-video" />
+              <LazyVideo
+                name="personal-hero"
+                priority
+                label={p.videos.hero}
+                className="mt-8 aspect-video"
+              />
             ) : null}
           </Container>
         </section>
