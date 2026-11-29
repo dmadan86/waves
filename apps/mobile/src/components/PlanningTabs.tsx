@@ -17,18 +17,11 @@ import { PLANNING_ROUTE, type PlanningSegment } from '@/lib/openPlanning';
 type Tab = PlanningSegment;
 
 /** The three siblings are the Planning tab, however they were opened: the Personal tab header, never a back button. */
-export function PlanningHeader({
-  title,
-  addLabel,
-  onAdd,
-}: {
-  title: string;
-  addLabel?: string;
-  onAdd?: () => void;
-}) {
+export function PlanningHeader({ addLabel, onAdd }: { addLabel?: string; onAdd?: () => void }) {
+  const { t } = useStrings();
   return (
     <PersonalTabHeader
-      title={title}
+      title={t.personalHome.navPlanning}
       actions={
         onAdd ? <CalmIconButton icon="add" label={addLabel ?? ''} onPress={onAdd} /> : undefined
       }

@@ -47,7 +47,7 @@ import {
 import { localMonth } from '@/lib/expenseForm';
 import { Button, iconSize, Row, Screen, Sheet, Text, useTheme } from '@waves/ui';
 
-import { EmptyStateCta } from '@/components/EmptyStateCta';
+import { PersonalEmpty } from '@/components/personal/PersonalEmpty';
 import { personalTxnCategoryLabel } from '@/lib/personalTxnCategoryLabel';
 import { filterTxns, groupByDay, monthSummary, type TxnTab } from '@/lib/txnLedger';
 import { CategoryPicker } from '@/components/Category';
@@ -415,7 +415,10 @@ function PersonalTransactionsScreenBody() {
                 label={t.personal.searchTransactions}
                 onPress={() => setSearch(openHeaderSearch)}
               />
-              <CalmIconButton icon="add" label={t.personal.addTransaction} onPress={addExpense} />
+              {/* An empty ledger has the add button in its empty state: one add control. */}
+              {txns.length > 0 ? (
+                <CalmIconButton icon="add" label={t.personal.addTransaction} onPress={addExpense} />
+              ) : null}
             </>
           }
         />
@@ -538,7 +541,7 @@ function PersonalTransactionsScreenBody() {
         keyboardShouldPersistTaps="handled"
         ListEmptyComponent={
           <View style={{ paddingTop: theme.spacing.xxxl }}>
-            <EmptyStateCta
+            <PersonalEmpty
               title={
                 filter || query || tab !== 'all' || drillIn
                   ? t.personal.noEntriesMatch
@@ -557,8 +560,7 @@ function PersonalTransactionsScreenBody() {
                   ? t.personal.clearFilters
                   : t.personal.add
               }
-              actionIcon={filter || query || tab !== 'all' || drillIn ? null : 'add'}
-              onAdd={filter || query || tab !== 'all' || drillIn ? clearFilters : addExpense}
+              onAction={filter || query || tab !== 'all' || drillIn ? clearFilters : addExpense}
             />
           </View>
         }

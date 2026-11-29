@@ -8773,6 +8773,41 @@ export interface UiStrings {
     dueIn: PluralForms;
     daysLate: PluralForms;
   };
+  actionDescs: {
+    transactions: string;
+    budgets: string;
+    recurring: string;
+    loans: string;
+    calendar: string;
+    bigBills: string;
+    spending: string;
+    recap: string;
+    rentals: string;
+    vehicles: string;
+    investments: string;
+    accounts: string;
+    coupleSpace: string;
+    sharedRentals: string;
+    familyGroup: string;
+    dates: string;
+    newGroup: string;
+    addFriend: string;
+    settleUp: string;
+    groups: string;
+    review: string;
+    entries: string;
+    attendance: string;
+    wages: string;
+    work: string;
+    clients: string;
+    vendors: string;
+    bills: string;
+    payments: string;
+    tickets: string;
+    files: string;
+    team: string;
+    statements: string;
+  };
   personalHome: {
     hi: string;
     completeProfile: string;
@@ -15818,7 +15853,7 @@ const en: UiStrings = {
       rentals: 'Rentals',
       vehicles: 'Vehicles',
       investments: 'Investments',
-      accounts: 'Accounts',
+      accounts: 'Money',
       coupleSpace: 'Couple space',
       sharedRentals: 'Shared rentals',
       familyGroup: 'Family group',
@@ -17401,6 +17436,41 @@ const en: UiStrings = {
     dueIn: { one: 'Due in {n} day', other: 'Due in {n} days' },
     daysLate: { one: '{n} day late', other: '{n} days late' },
   },
+  actionDescs: {
+    transactions: 'Everything you spent and received',
+    budgets: 'Monthly limits by category',
+    recurring: 'Bills and income that repeat',
+    loans: 'Money you owe and are owed',
+    calendar: 'Bills and reminders by date',
+    bigBills: 'The large payments coming up',
+    spending: 'Where your money went, by month',
+    recap: 'Your month in four pages',
+    rentals: 'Rent, tenants and due dates',
+    vehicles: 'Service dates, insurance, licences',
+    investments: 'What you have put in',
+    accounts: 'Investments, vehicles and rentals',
+    coupleSpace: 'Your shared space together',
+    sharedRentals: 'Rentals you manage together',
+    familyGroup: 'Your household group',
+    dates: 'Birthdays and special days',
+    newGroup: 'Start a group to split costs',
+    addFriend: 'Add someone to split with',
+    settleUp: 'Pay back or collect what is owed',
+    groups: 'All your groups',
+    review: 'Expenses waiting to be filed',
+    entries: 'Expenses and income for the company',
+    attendance: 'Who worked which day',
+    wages: 'Salaries and advances',
+    work: 'Daily work and tasks',
+    clients: 'Customers and their jobs',
+    vendors: 'Suppliers and what you owe them',
+    bills: 'Supplier bills to pay',
+    payments: 'Money in and out',
+    tickets: 'Customer questions and issues',
+    files: 'Documents in one place',
+    team: 'Employees and managers',
+    statements: 'Reports and exports',
+  },
   personalHome: {
     hi: 'Hi, {name} 👋',
     completeProfile: 'Complete your profile',
@@ -17439,9 +17509,9 @@ const en: UiStrings = {
     toolMore: 'More',
     moreVoice: 'Add by voice',
     navHome: 'Home',
-    navPlanning: 'Planning',
+    navPlanning: 'Plan',
     navReports: 'Reports',
-    navAccounts: 'Accounts',
+    navAccounts: 'Money',
     accountsSub: 'Money you hold',
     accBudgets: 'Budgets',
     accLoans: 'Loans',
@@ -24499,7 +24569,7 @@ const ta: UiStrings = {
       rentals: 'வாடகைகள்',
       vehicles: 'வாகனங்கள்',
       investments: 'முதலீடுகள்',
-      accounts: 'கணக்குகள்',
+      accounts: 'பணம்',
       coupleSpace: 'ஜோடி இடம்',
       sharedRentals: 'பகிர்ந்த வாடகைகள்',
       familyGroup: 'குடும்பக் குழு',
@@ -26116,6 +26186,41 @@ const ta: UiStrings = {
     dueIn: { one: '{n} நாளில் செலுத்த வேண்டும்', other: '{n} நாட்களில் செலுத்த வேண்டும்' },
     daysLate: { one: '{n} நாள் தாமதம்', other: '{n} நாட்கள் தாமதம்' },
   },
+  actionDescs: {
+    transactions: 'நீங்கள் செலவிட்டதும் பெற்றதும்',
+    budgets: 'வகை வாரியாக மாத வரம்புகள்',
+    recurring: 'மீண்டும் வரும் பில்களும் வருமானமும்',
+    loans: 'நீங்கள் கொடுக்க வேண்டியதும் பெற வேண்டியதும்',
+    calendar: 'தேதி வாரியாக பில்களும் நினைவூட்டல்களும்',
+    bigBills: 'வரவிருக்கும் பெரிய கட்டணங்கள்',
+    spending: 'மாதம் வாரியாக பணம் சென்ற இடம்',
+    recap: 'நான்கு பக்கங்களில் உங்கள் மாதம்',
+    rentals: 'வாடகை, குடியிருப்பாளர்கள், செலுத்தும் தேதிகள்',
+    vehicles: 'சேவை தேதிகள், காப்பீடு, உரிமங்கள்',
+    investments: 'நீங்கள் முதலிட்டது',
+    accounts: 'முதலீடுகள், வாகனங்கள், வாடகைகள்',
+    coupleSpace: 'உங்கள் பகிர்ந்த இடம்',
+    sharedRentals: 'சேர்ந்து நிர்வகிக்கும் வாடகைகள்',
+    familyGroup: 'உங்கள் குடும்பக் குழு',
+    dates: 'பிறந்தநாள்கள், சிறப்பு நாள்கள்',
+    newGroup: 'செலவைப் பகிர குழுவைத் தொடங்குங்கள்',
+    addFriend: 'பகிர ஒருவரைச் சேர்க்கவும்',
+    settleUp: 'கொடுக்க வேண்டியதை செலுத்துங்கள் அல்லது வசூலியுங்கள்',
+    groups: 'உங்கள் எல்லா குழுக்களும்',
+    review: 'பதிவு செய்யக் காத்திருக்கும் செலவுகள்',
+    entries: 'நிறுவனத்தின் செலவுகளும் வருமானமும்',
+    attendance: 'யார் எந்த நாள் வேலை செய்தனர்',
+    wages: 'சம்பளமும் முன்பணமும்',
+    work: 'தினசரி வேலைகளும் பணிகளும்',
+    clients: 'வாடிக்கையாளர்களும் அவர்களின் வேலைகளும்',
+    vendors: 'விநியோகஸ்தர்களும் அவர்களுக்கு நீங்கள் தர வேண்டியதும்',
+    bills: 'செலுத்த வேண்டிய விநியோகஸ்தர் பில்கள்',
+    payments: 'வரவும் செலவும்',
+    tickets: 'வாடிக்கையாளர் கேள்விகளும் சிக்கல்களும்',
+    files: 'ஆவணங்கள் ஒரே இடத்தில்',
+    team: 'ஊழியர்களும் மேலாளர்களும்',
+    statements: 'அறிக்கைகளும் ஏற்றுமதிகளும்',
+  },
   personalHome: {
     hi: 'வணக்கம், {name} 👋',
     completeProfile: 'உங்கள் சுயவிவரத்தை நிரப்புங்கள்',
@@ -26154,9 +26259,9 @@ const ta: UiStrings = {
     toolMore: 'மேலும்',
     moreVoice: 'குரலால் சேர்',
     navHome: 'முகப்பு',
-    navPlanning: 'திட்டமிடல்',
+    navPlanning: 'திட்டம்',
     navReports: 'அறிக்கைகள்',
-    navAccounts: 'கணக்குகள்',
+    navAccounts: 'பணம்',
     accountsSub: 'உங்களிடம் உள்ள பணம்',
     accBudgets: 'பட்ஜெட்டுகள்',
     accLoans: 'கடன்கள்',
@@ -33087,7 +33192,7 @@ const hi: UiStrings = {
       rentals: 'किराये',
       vehicles: 'वाहन',
       investments: 'निवेश',
-      accounts: 'खाते',
+      accounts: 'पैसा',
       coupleSpace: 'जोड़ी की जगह',
       sharedRentals: 'साझा किराये',
       familyGroup: 'परिवार ग्रुप',
@@ -34644,6 +34749,41 @@ const hi: UiStrings = {
     dueIn: { one: '{n} दिन में देय', other: '{n} दिन में देय' },
     daysLate: { one: '{n} दिन की देरी', other: '{n} दिन की देरी' },
   },
+  actionDescs: {
+    transactions: 'आपने जो खर्च किया और पाया',
+    budgets: 'श्रेणी के अनुसार मासिक सीमाएँ',
+    recurring: 'दोहराए जाने वाले बिल और आमदनी',
+    loans: 'आपका देना और पाना',
+    calendar: 'तारीख के अनुसार बिल और रिमाइंडर',
+    bigBills: 'आने वाले बड़े भुगतान',
+    spending: 'महीने के अनुसार पैसा कहाँ गया',
+    recap: 'चार पन्नों में आपका महीना',
+    rentals: 'किराया, किरायेदार और देय तारीखें',
+    vehicles: 'सर्विस तारीखें, बीमा, लाइसेंस',
+    investments: 'आपने जो लगाया',
+    accounts: 'निवेश, वाहन और किराये की संपत्तियाँ',
+    coupleSpace: 'आपका साझा स्थान',
+    sharedRentals: 'साथ में संभाली जाने वाली संपत्तियाँ',
+    familyGroup: 'आपका घरेलू समूह',
+    dates: 'जन्मदिन और खास दिन',
+    newGroup: 'खर्च बाँटने के लिए समूह बनाएँ',
+    addFriend: 'बाँटने के लिए किसी को जोड़ें',
+    settleUp: 'बकाया चुकाएँ या वसूलें',
+    groups: 'आपके सभी समूह',
+    review: 'दर्ज होने की प्रतीक्षा में खर्चे',
+    entries: 'कंपनी का खर्च और आमदनी',
+    attendance: 'किसने किस दिन काम किया',
+    wages: 'वेतन और अग्रिम',
+    work: 'रोज़ का काम और कार्य',
+    clients: 'ग्राहक और उनके काम',
+    vendors: 'आपूर्तिकर्ता और उन्हें देय',
+    bills: 'चुकाने वाले आपूर्तिकर्ता बिल',
+    payments: 'आना और जाना',
+    tickets: 'ग्राहकों के सवाल और समस्याएँ',
+    files: 'दस्तावेज़ एक जगह',
+    team: 'कर्मचारी और प्रबंधक',
+    statements: 'रिपोर्ट और एक्सपोर्ट',
+  },
   personalHome: {
     hi: 'नमस्ते, {name} 👋',
     completeProfile: 'अपनी प्रोफ़ाइल पूरी करें',
@@ -34684,7 +34824,7 @@ const hi: UiStrings = {
     navHome: 'होम',
     navPlanning: 'योजना',
     navReports: 'रिपोर्ट',
-    navAccounts: 'खाते',
+    navAccounts: 'पैसा',
     accountsSub: 'आपके पास जो पैसा है',
     accBudgets: 'बजट',
     accLoans: 'ऋण',
@@ -42163,7 +42303,7 @@ const ar: UiStrings = {
       rentals: 'الإيجارات',
       vehicles: 'المركبات',
       investments: 'الاستثمارات',
-      accounts: 'الحسابات',
+      accounts: 'المال',
       coupleSpace: 'مساحة الزوجين',
       sharedRentals: 'إيجارات مشتركة',
       familyGroup: 'مجموعة العائلة',
@@ -44110,6 +44250,41 @@ const ar: UiStrings = {
       other: 'متأخر {n} يوم',
     },
   },
+  actionDescs: {
+    transactions: 'كل ما أنفقته وتلقيته',
+    budgets: 'حدود شهرية حسب الفئة',
+    recurring: 'فواتير ودخل متكرر',
+    loans: 'ما عليك وما لك',
+    calendar: 'الفواتير والتذكيرات حسب التاريخ',
+    bigBills: 'الدفعات الكبيرة القادمة',
+    spending: 'أين ذهبت أموالك حسب الشهر',
+    recap: 'شهرك في أربع صفحات',
+    rentals: 'الإيجار والمستأجرون ومواعيد الاستحقاق',
+    vehicles: 'مواعيد الصيانة والتأمين والتراخيص',
+    investments: 'ما استثمرته',
+    accounts: 'الاستثمارات والمركبات والإيجارات',
+    coupleSpace: 'مساحتكما المشتركة',
+    sharedRentals: 'إيجارات تديرانها معًا',
+    familyGroup: 'مجموعة أسرتك',
+    dates: 'أعياد الميلاد والمناسبات',
+    newGroup: 'ابدأ مجموعة لتقسيم التكاليف',
+    addFriend: 'أضف شخصًا للتقسيم معه',
+    settleUp: 'سدّد أو حصّل المستحقات',
+    groups: 'كل مجموعاتك',
+    review: 'مصروفات بانتظار التصنيف',
+    entries: 'مصروفات الشركة ودخلها',
+    attendance: 'من عمل في أي يوم',
+    wages: 'الرواتب والسلف',
+    work: 'العمل اليومي والمهام',
+    clients: 'العملاء وأعمالهم',
+    vendors: 'الموردون وما عليك لهم',
+    bills: 'فواتير الموردين المستحقة',
+    payments: 'الداخل والخارج',
+    tickets: 'أسئلة العملاء ومشكلاتهم',
+    files: 'المستندات في مكان واحد',
+    team: 'الموظفون والمديرون',
+    statements: 'التقارير والتصدير',
+  },
   personalHome: {
     hi: 'مرحبًا، {name} 👋',
     completeProfile: 'أكمل ملفك الشخصي',
@@ -44148,9 +44323,9 @@ const ar: UiStrings = {
     toolMore: 'المزيد',
     moreVoice: 'أضف بالصوت',
     navHome: 'الرئيسية',
-    navPlanning: 'التخطيط',
+    navPlanning: 'الخطة',
     navReports: 'التقارير',
-    navAccounts: 'الحسابات',
+    navAccounts: 'المال',
     accountsSub: 'أموالك',
     accBudgets: 'الميزانيات',
     accLoans: 'القروض',

@@ -37,8 +37,6 @@ import {
   resolveCategory,
   type PersonalBudget,
   type PersonalTxn,
-  currencySymbol,
-  fallbackCurrency,
 } from '@waves/core';
 import {
   AmountField,
@@ -69,6 +67,7 @@ import { daysLeftInMonth, percentUsed, sortCategories, topOver } from '@/lib/cal
 import { PersonalGuard } from '@/components/PersonalGuard';
 import { useBottomClearance } from '@/lib/clearance';
 import { monthLabel, shiftMonth } from '@/lib/monthNav';
+import { PersonalEmpty } from '@/components/personal/PersonalEmpty';
 import { PlanningHeader, PlanningTabs } from '@/components/PlanningTabs';
 import { budgetsOverview } from '@/lib/budgetsOverview';
 import { router } from '@/lib/navigation';
@@ -91,8 +90,6 @@ function BudgetsScreenBody() {
   const linked = link.category ? budgets.find((b) => b.category === link.category) : undefined;
   const [editing, setEditing] = useState<PersonalBudget | null>(linked ?? null);
   const [creating, setCreating] = useState(!!link.category && !linked);
-
-  const { ink, muted } = useBudgetInks();
 
   const labelFor = (id: string | null): string =>
     id ? (t.categories[id as keyof typeof t.categories] ?? id) : t.personal.overall;
@@ -137,9 +134,8 @@ function BudgetsScreenBody() {
   return (
     <Screen edges={[]}>
       <PlanningHeader
-        title={t.personal.budgets}
         addLabel={t.personal.addBudget}
-        onAdd={() => setCreating(true)}
+        onAdd={budgets.length > 0 ? () => setCreating(true) : undefined}
       />
 
       <ScrollView
@@ -212,24 +208,12 @@ function BudgetsScreenBody() {
         ) : null}
 
         {budgets.length === 0 ? (
-          <View style={{ paddingTop: theme.spacing.lg, alignItems: 'center', gap: 8 }}>
-            <ClipboardArt />
-            <Text style={{ fontSize: 20, fontWeight: '800', color: ink, textAlign: 'center' }}>
-              {t.personal.noBudgets}
-            </Text>
-            <Text
-              style={{
-                fontSize: 14,
-                lineHeight: 20,
-                color: muted,
-                textAlign: 'center',
-                paddingHorizontal: theme.spacing.lg,
-              }}
-            >
-              {t.personal.noBudgetsBody}
-            </Text>
-            <Button label={t.personal.addBudget} onPress={() => setCreating(true)} />
-          </View>
+          <PersonalEmpty
+            title={t.personal.noBudgets}
+            body={t.personal.noBudgetsBody}
+            action={t.personal.addBudget}
+            onAction={() => setCreating(true)}
+          />
         ) : (
           <>
             <Row style={{ alignItems: 'center', justifyContent: 'space-between', gap: 12 }}>
@@ -795,95 +779,6 @@ function StepDisc({
         <Ionicons name={icon} size={20} color={accent} />
       </View>
     </IconButton>
-  );
-}
-
-/** The empty list's picture: a clipboard with a small bar chart, a rupee coin
- *  and a leaf. Drawn from views and glyphs, so it themes and costs no asset. */
-function ClipboardArt() {
-  const theme = useTheme();
-  const dark = theme.scheme === 'dark';
-  const accent = dark ? theme.color.brand : SPEC_ACCENT;
-  return (
-    <View
-      pointerEvents="none"
-      accessibilityElementsHidden
-      importantForAccessibility="no-hide-descendants"
-      style={{ width: 150, height: 130 }}
-    >
-      <View
-        style={{
-          position: 'absolute',
-          left: 15,
-          top: 12,
-          width: 120,
-          height: 110,
-          borderRadius: 60,
-          backgroundColor: dark ? theme.color.surfaceMuted : '#EFEBFD',
-        }}
-      />
-      <Ionicons
-        name="leaf"
-        size={40}
-        color={dark ? '#3F8C7A' : '#5FAE9C'}
-        style={{ position: 'absolute', right: 10, bottom: 18, transform: [{ rotate: '30deg' }] }}
-      />
-      <View
-        style={{
-          position: 'absolute',
-          left: 42,
-          top: 10,
-          width: 66,
-          height: 96,
-          borderRadius: 10,
-          borderWidth: 4,
-          borderColor: accent,
-          backgroundColor: dark ? theme.color.surface : '#FFFFFF',
-          transform: [{ rotate: '6deg' }],
-          alignItems: 'center',
-          justifyContent: 'flex-end',
-          paddingBottom: 14,
-        }}
-      >
-        <View
-          style={{
-            position: 'absolute',
-            top: -8,
-            width: 24,
-            height: 10,
-            borderRadius: 4,
-            backgroundColor: accent,
-          }}
-        />
-        <Row style={{ alignItems: 'flex-end', gap: 5 }}>
-          {[14, 22, 34].map((h) => (
-            <View
-              key={h}
-              style={{ width: 8, height: h, borderRadius: 2, backgroundColor: accent }}
-            />
-          ))}
-        </Row>
-      </View>
-      <View
-        style={{
-          position: 'absolute',
-          left: 22,
-          bottom: 16,
-          width: 40,
-          height: 40,
-          borderRadius: 20,
-          alignItems: 'center',
-          justifyContent: 'center',
-          backgroundColor: '#F2B233',
-          borderWidth: 3,
-          borderColor: '#E39C18',
-        }}
-      >
-        <Text style={{ fontSize: 18, fontWeight: '800', color: '#FFF6DC' }}>
-          {currencySymbol(fallbackCurrency())}
-        </Text>
-      </View>
-    </View>
   );
 }
 

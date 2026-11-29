@@ -19,7 +19,7 @@ import { PlanningHeader, PlanningTabs } from '@/components/PlanningTabs';
 import { ListCard, LIST_TILE, SectionHeader, SummaryCard } from '@/components/standard';
 import { TxnRow } from '@/components/personal/TxnRow';
 import { SourceGlyph, useSourceLabel } from '@/components/IncomeSource';
-import { EmptyStateCta } from '@/components/EmptyStateCta';
+import { PersonalEmpty } from '@/components/personal/PersonalEmpty';
 import { nextDateLabel, recurringTab, sectionRecurrings } from '@/lib/recurringList';
 import { usePostRecurring } from '@/data/postRecurring';
 import {
@@ -133,9 +133,8 @@ function RecurringScreenBody() {
   return (
     <Screen edges={[]}>
       <PlanningHeader
-        title={t.personal.recurring}
         addLabel={t.personal.addRecurringItem.replace(/^\+\s*/, '')}
-        onAdd={addRule}
+        onAdd={sections.length > 0 ? addRule : undefined}
       />
       <ScrollView
         contentContainerStyle={{
@@ -177,12 +176,11 @@ function RecurringScreenBody() {
           </View>
         ))}
         {sections.length === 0 ? (
-          <EmptyStateCta
-            compact
+          <PersonalEmpty
             title={t.personal.noRecurringExpense}
             body={t.personal.recurringEmptyBody}
             action={t.personal.addRecurringItem.replace(/^\+\s*/, '')}
-            onAdd={addRule}
+            onAction={addRule}
           />
         ) : null}
       </ScrollView>

@@ -195,23 +195,52 @@ function allowed(need: Need, role: string | null): boolean {
   return role === 'admin' || role === 'manager';
 }
 
+/**
+ * Personal items that have no family-space screen yet, so the Family list hides them rather than
+ * linking to a Personal screen: Loans (loans are personal or per-group, not a space tool), Recap
+ * (the group recap is a trip recap), Investments (the screen reads the Personal ledger only) and
+ * Money (the family bar has Members there). Kept here so the alignment test documents them.
+ */
+export const FAMILY_GAPS: readonly ActionKey[] = ['loans', 'recap', 'investments', 'accounts'];
+
+/** The family space's own screen for each Personal item, in Personal's order. */
+const FAMILY_HREF: Partial<Record<ActionKey, (id: string) => string>> = {
+  transactions: (id) => `/group/${id}?view=ledger`,
+  budgets: (id) => `/group/${id}/budget`,
+  recurring: (id) => `/group/${id}/recurring`,
+  calendar: (id) => `/group/${id}/calendar`,
+  bigBills: (id) => `/group/${id}/bigbills`,
+  spending: (id) => `/group/${id}/insights`,
+  rentals: (id) => `/rentals?space=${id}`,
+  vehicles: (id) => `/vehicles?space=${id}`,
+};
+
+function familyTiles(f: ActionsContext['family'][number]): ActionTile[] {
+  const mirror = PERSONAL.flatMap((p) => {
+    const href = FAMILY_HREF[p.key];
+    return href ? [{ ...p, target: { kind: 'route', href: href(f.id) } as ActionTarget }] : [];
+  });
+  return [
+    ...mirror,
+    f.type === 'couple'
+      ? tile('coupleSpace', 'heart-outline', 'pink', `/group/${f.id}`)
+      : tile('familyGroup', 'people-outline', 'purple', `/group/${f.id}`),
+    tile('dates', 'gift-outline', 'coral', '/dates'),
+  ];
+}
+
 /** Every section this viewer may see, in page order. Empty ones are dropped. */
 export function buildActionSections(ctx: ActionsContext): ActionSection[] {
-  const couple = ctx.family.find((f) => f.type === 'couple');
-  const home = ctx.family.find((f) => f.type === 'home');
-  const shared = couple ?? home;
-  const family: ActionTile[] = [
-    ...(couple ? [tile('coupleSpace', 'heart-outline', 'pink', `/group/${couple.id}`)] : []),
-    ...(shared
-      ? [tile('sharedRentals', 'home-outline', 'teal', `/rentals?space=${shared.id}`)]
-      : []),
-    ...(home ? [tile('familyGroup', 'people-outline', 'purple', `/group/${home.id}`)] : []),
-    ...(shared ? [tile('dates', 'gift-outline', 'coral', '/dates')] : []),
-  ];
   const sections: ActionSection[] = [
     { id: 'quick', space: 'quick', tiles: QUICK },
     { id: 'personal', space: 'personal', tiles: PERSONAL },
-    { id: 'family', space: 'family', sub: shared?.name, tiles: family },
+    // One section per couple / home space, mirroring Personal item for item.
+    ...ctx.family.map((f) => ({
+      id: `family:${f.id}`,
+      space: 'family' as const,
+      sub: f.name,
+      tiles: familyTiles(f),
+    })),
     { id: 'groups', space: 'groups', tiles: GROUPS },
   ];
   if (ctx.companiesEnabled) {

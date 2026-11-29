@@ -1,12 +1,12 @@
 /** Rentals: what came in this month, who owes now with Remind / Mark paid on the row, and the properties. */
 
+import { PersonalEmpty } from '@/components/personal/PersonalEmpty';
 import { useState, type ReactElement } from 'react';
 import Ionicons from '@expo/vector-icons/Ionicons';
 import { Pressable, ScrollView, View } from 'react-native';
 import { useLocalSearchParams } from 'expo-router';
-import Animated, { FadeInDown } from 'react-native-reanimated';
 
-import { Button, iconSize, initialsOf, Row, Screen, Text, useTheme } from '@waves/ui';
+import { iconSize, initialsOf, Row, Screen, Text, useTheme } from '@waves/ui';
 
 import { FormerCouples, NewPhoneNotice } from '@/components/couple/CoupleRentalsExtras';
 import { PersonalGuard } from '@/components/PersonalGuard';
@@ -30,12 +30,10 @@ import {
   useSpaceType,
 } from '@/data/personalWealth';
 import { fill, plural, useStrings } from '@/i18n';
-import { houseEntering, EASE_OUT, popEntering } from '@/lib/anim';
 import { useBottomClearance } from '@/lib/clearance';
 import { summaryCurrency, useDefaultCurrency } from '@/lib/currency';
 import { router } from '@/lib/navigation';
 import { e2eeNoteFor, spaceParams } from '@/lib/rentalScope';
-import { useReducedMotion } from '@/lib/reducedMotion';
 import { useEntitlement } from '@/lib/useEntitlement';
 import { PROPERTY_ICON } from '@/lib/wizardIcons';
 import { atPropertyLimit, monthRent, monthTotals, propertyView } from '@/lib/wealthPlan';
@@ -48,11 +46,8 @@ export const STATUS_TONE: Record<string, PillTone> = {
   vacant: 'neutral',
 };
 
-const fadeUp = (delay: number) => FadeInDown.duration(260).easing(EASE_OUT).delay(delay);
-
 function RentalsBody() {
   const theme = useTheme();
-  const reduce = useReducedMotion();
   const clearance = useBottomClearance();
   const { t, locale } = useStrings();
   const w = t.wealth;
@@ -115,57 +110,23 @@ function RentalsBody() {
     return (
       <Screen edges={[]}>
         <PlainHeader title={w.rentals} subtitle={subtitle} />
-        <View
-          style={{
-            flex: 1,
-            alignItems: 'center',
-            justifyContent: 'center',
-            gap: theme.spacing.md,
-            paddingHorizontal: theme.spacing.xl,
-            paddingBottom: clearance + theme.spacing.xl,
-          }}
-        >
-          <View style={{ width: 120, height: 110 }}>
-            <Animated.View entering={reduce ? undefined : houseEntering}>
-              <Ionicons name="home-outline" size={96} color={theme.color.brand} />
-            </Animated.View>
-            <Animated.View
-              entering={reduce ? undefined : popEntering(160)}
-              style={{
-                position: 'absolute',
-                end: 0,
-                bottom: 0,
-                width: 52,
-                height: 52,
-                borderRadius: 26,
-                alignItems: 'center',
-                justifyContent: 'center',
-                backgroundColor: theme.color.bg,
-              }}
-            >
-              <Ionicons name="key-outline" size={40} color={theme.color.brand} />
-            </Animated.View>
+        <View style={{ flex: 1 }}>
+          <PersonalEmpty
+            fill
+            title={w.trackRentTitle}
+            body={w.trackRentSub}
+            action={readOnly ? undefined : w.addProperty}
+            onAction={readOnly ? undefined : add}
+          />
+          <View
+            style={{
+              paddingHorizontal: theme.spacing.xl,
+              paddingBottom: clearance + theme.spacing.xl,
+            }}
+          >
+            {lock}
+            {space ? null : <FormerCouples />}
           </View>
-          <Animated.View entering={reduce ? undefined : fadeUp(240)}>
-            <Text variant="title" style={{ fontWeight: '800', textAlign: 'center' }}>
-              {w.trackRentTitle}
-            </Text>
-          </Animated.View>
-          <Animated.View entering={reduce ? undefined : fadeUp(300)}>
-            <Text variant="body" tone="muted" style={{ textAlign: 'center' }}>
-              {w.trackRentSub}
-            </Text>
-          </Animated.View>
-          {readOnly ? null : (
-            <Animated.View
-              entering={reduce ? undefined : fadeUp(360)}
-              style={{ alignSelf: 'center', width: '70%', marginTop: theme.spacing.md }}
-            >
-              <Button label={w.addProperty} fullWidth onPress={add} />
-            </Animated.View>
-          )}
-          {lock}
-          {space ? null : <FormerCouples />}
         </View>
       </Screen>
     );

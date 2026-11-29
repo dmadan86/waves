@@ -1,13 +1,13 @@
 /**
- * Accounts: the money things you hold, one card each — Budgets, Loans,
- * Investments, Rentals — with a live one-line summary and a way in.
+ * Money: what you hold (Investments, Vehicles, Rentals) with a live one-line summary each, then the
+ * tools that have no tab of their own. Budgets and Loans live in one place only: the Plan tab.
  */
 
 import { useMemo, useState } from 'react';
 import Ionicons from '@expo/vector-icons/Ionicons';
 import { ScrollView } from 'react-native';
 
-import { investedSoFar, loanOutstanding, type CurrencyCode } from '@waves/core';
+import { investedSoFar, type CurrencyCode } from '@waves/core';
 import { iconSize, Screen, Text, useTheme } from '@waves/ui';
 
 import { PersonalGuard } from '@/components/PersonalGuard';
@@ -21,14 +21,11 @@ import { fill, plural, useStrings, type PluralForms } from '@/i18n';
 import { useBottomClearance } from '@/lib/clearance';
 import { useDefaultCurrency } from '@/lib/currency';
 import { router } from '@/lib/navigation';
-import { openPlanning } from '@/lib/openPlanning';
 import {
   accountLine,
   otherCurrenciesLine,
   type AccountSummary,
-  budgetsSummary,
   investedSummary,
-  loansSummary,
   rentalsSummary,
   vehiclesSummary,
 } from '@/lib/personalAccounts';
@@ -86,7 +83,7 @@ function AccountsBody() {
   const dc = useDefaultCurrency();
   const fmtMoney = useWealthMoney();
   const fmt = (amount: bigint): string => fmtMoney(amount, dc);
-  const { budgets, loans, txns, recurrings } = usePersonalLedger();
+  const { txns, recurrings } = usePersonalLedger();
   const { investments, properties, tenancies } = usePersonalWealth();
   const { vehicles } = usePersonalVehicles();
   const dayLabel = (iso: string): string =>
@@ -108,16 +105,6 @@ function AccountsBody() {
       line: accountLine(summary, locale, strings, fmt, key),
       note: otherCurrenciesLine(summary.others, fmtIn, more),
     });
-    // Shared loans settle in their own group; here their principal is the nearest figure.
-    const loansS = loansSummary(
-      loans.map((loan) => ({
-        direction: loan.direction,
-        status: loan.status,
-        currency: loan.currency,
-        left: loan.synced ? loan.principal : loanOutstanding(loan, txns),
-      })),
-      dc,
-    );
     const investedS = investedSummary(
       investments
         .filter((i) => i.status === 'active')
@@ -150,31 +137,12 @@ function AccountsBody() {
           });
     return {
       vehicles: { line: vehiclesLine, note: null },
-      budgets: card(
-        budgetsSummary(budgets, txns, month, dc),
-        { live: h.budgetsLine, none: h.budgetsNone },
-        'left',
-      ),
-      loans: card(loansS, { live: h.loansLine, none: h.loansNone }, 'amount'),
       investments: card(investedS, { live: h.investedLine, none: h.investNone }, 'amount'),
       rentals: card(rentalsS, { live: h.rentalsLine, none: h.rentalsNone }, 'amount'),
     };
     // fmt closes over the stable money formatter and currency.
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [
-    budgets,
-    loans,
-    txns,
-    recurrings,
-    investments,
-    properties,
-    tenancies,
-    vehicles,
-    today,
-    dc,
-    locale,
-    h,
-  ]);
+  }, [txns, recurrings, investments, properties, tenancies, vehicles, today, dc, locale, h]);
 
   const tools: { icon: keyof typeof Ionicons.glyphMap; title: string; onPress: () => void }[] = [
     {
@@ -213,20 +181,6 @@ function AccountsBody() {
         <ListCard>
           <AccountCard
             divider={false}
-            icon="speedometer-outline"
-            title={h.accBudgets}
-            line={lines.budgets.line}
-            note={lines.budgets.note}
-            onPress={() => openPlanning('budgets')}
-          />
-          <AccountCard
-            icon="people-outline"
-            title={h.accLoans}
-            line={lines.loans.line}
-            note={lines.loans.note}
-            onPress={() => openPlanning('loans')}
-          />
-          <AccountCard
             icon="trending-up-outline"
             title={h.accInvestments}
             line={lines.investments.line}
