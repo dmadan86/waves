@@ -42,7 +42,12 @@ const parse = (r: Result): unknown => {
 
 /** Group name, currency and member names for the confirm card; never throws. */
 async function groupContext(supabase: SupabaseClient, groupId: string) {
-  const ctx = { group: 'Group', currency: 'INR', names: {} as Record<string, string> };
+  const ctx = {
+    found: false,
+    group: 'Group',
+    currency: 'INR',
+    names: {} as Record<string, string>,
+  };
   try {
     const { data: g } = await supabase
       .from('groups')
@@ -50,6 +55,7 @@ async function groupContext(supabase: SupabaseClient, groupId: string) {
       .eq('id', groupId)
       .maybeSingle();
     if (g) {
+      ctx.found = true;
       ctx.group = String((g as { name?: string }).name ?? ctx.group);
       ctx.currency = String((g as { default_currency?: string }).default_currency ?? ctx.currency);
     }
@@ -137,11 +143,20 @@ export function registerCards(server: McpServer, supabase: SupabaseClient): void
       _meta: cardMeta(),
     },
     (async (input: Record<string, unknown>): Promise<Result> => {
-      const card = confirmModel(
-        input as unknown as ExpenseInput,
-        await groupContext(supabase, String(input.groupId)),
-        'pending',
-      );
+      const ctx = await groupContext(supabase, String(input.groupId));
+      // A group the token cannot see (e.g. a company this assistant is not linked to) gets no card.
+      if (!ctx.found) {
+        return {
+          isError: true,
+          content: [
+            {
+              type: 'text',
+              text: 'That group is not available to this assistant. Check the id with list_groups.',
+            },
+          ],
+        };
+      }
+      const card = confirmModel(input as unknown as ExpenseInput, ctx, 'pending');
       return {
         content: [{ type: 'text', text: confirmText(card) }],
         structuredContent: { ...card },
