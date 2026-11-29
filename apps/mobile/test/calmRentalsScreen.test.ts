@@ -7,7 +7,7 @@ const i18n = readFileSync(join(__dirname, '../src/i18n/index.ts'), 'utf8');
 
 describe('calm Rentals list', () => {
   it('leads with the date line, summary, Due now card, done line and lease nudge', () => {
-    const order = ['<PlainHeader', '<SummaryLine', '<NeedsYouCard', '<DoneLine', '<NudgeRow'];
+    const order = ['<PlainHeader', '<RentSummaryCard', '<DueCard', '<DoneLine', '<NudgeRow'];
     const at = order.map((k) => src.indexOf(k));
     expect(at.every((i) => i > 0)).toBe(true);
     expect([...at].sort((a, b) => a - b)).toEqual(at);
