@@ -11,7 +11,7 @@ import {
   sortInquiries,
   type MirrorWorkTask,
 } from '@waves/core';
-import { Button, Row, Screen, Text, useTheme } from '@waves/ui';
+import { Button, palette, Row, Screen, Text, useTheme } from '@waves/ui';
 
 import { useMoney } from '@/components/company/dashboard/parts';
 import { useDoneFollowUp } from '@/components/company/clients/FollowUps';
@@ -58,6 +58,7 @@ import { useBottomClearance } from '@/lib/clearance';
 import { shiftDay, whatsappUrl } from '@/lib/companyClients';
 import { useDialog } from '@/lib/dialog';
 import { router } from '@/lib/navigation';
+import { companyInk } from '@/components/company/ink';
 
 type Tab = 'activity' | 'bills' | 'docs';
 interface Event {
@@ -71,6 +72,7 @@ interface Event {
 
 export function ClientDetail({ groupId, clientId }: { groupId: string; clientId: string }) {
   const theme = useTheme();
+  const ci = companyInk(theme);
   const { t, locale } = useStrings();
   const s = t.companyClients;
   const clearance = useBottomClearance();
@@ -268,7 +270,7 @@ export function ClientDetail({ groupId, clientId }: { groupId: string; clientId:
     borderRadius: 20,
     alignItems: 'center' as const,
     justifyContent: 'center' as const,
-    backgroundColor: theme.scheme === 'dark' ? 'rgba(20,20,34,0.82)' : '#FFFFFF',
+    backgroundColor: theme.scheme === 'dark' ? 'rgba(20,20,34,0.82)' : theme.color.surface,
   };
   const action = (icon: keyof typeof Ionicons.glyphMap, label: string, onPress: () => void) => (
     <Pressable
@@ -376,7 +378,7 @@ export function ClientDetail({ groupId, clientId }: { groupId: string; clientId:
             paddingStart: 4,
             paddingEnd: theme.spacing.md,
             borderRadius: theme.radius.pill,
-            backgroundColor: theme.scheme === 'dark' ? 'rgba(20,20,34,0.82)' : '#FFFFFF',
+            backgroundColor: theme.scheme === 'dark' ? 'rgba(20,20,34,0.82)' : theme.color.surface,
           }}
         >
           <Row>
@@ -431,9 +433,9 @@ export function ClientDetail({ groupId, clientId }: { groupId: string; clientId:
                       accessibilityRole="button"
                       accessibilityLabel={s.whatsapp}
                       onPress={() => void Linking.openURL(whatsappUrl(client.phone!))}
-                      style={[round, { backgroundColor: '#25D366' }]}
+                      style={[round, { backgroundColor: ci.whatsapp }]}
                     >
-                      <Ionicons name="logo-whatsapp" size={22} color="#FFFFFF" />
+                      <Ionicons name="logo-whatsapp" size={22} color={palette.white} />
                     </Pressable>
                   </>
                 ) : null}

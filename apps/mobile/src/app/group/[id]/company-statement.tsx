@@ -322,7 +322,7 @@ export default function CompanyStatementScreen() {
           borderRadius: 20,
           alignItems: 'center',
           justifyContent: 'center',
-          backgroundColor: theme.scheme === 'dark' ? 'rgba(20,20,34,0.82)' : '#FFFFFF',
+          backgroundColor: theme.scheme === 'dark' ? 'rgba(20,20,34,0.82)' : theme.color.surface,
         }}
       >
         <Ionicons name="ellipsis-vertical" size={iconSize.lg} color={theme.color.text} />

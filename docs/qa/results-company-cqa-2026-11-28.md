@@ -1,19 +1,16 @@
-# Company E2E (night run) - 2026-11-28 - PARTIAL
+# Company E2E night run - 2026-11-28/29
 
-The full multi-user device run was NOT completed. Android emulator-5556 loads the preview app
-signed in as U1 (+wavestest1) but U1 has no company yet; creating accounts, devices and email
-codes was not reached. No scenario below was verified on a device.
+Company "QA Night Co" (id f66a7c09-...). Boss U1 (+wavestest1, Android 5556 UI). Managers U2 (Android 5558 UI) and U3 (+wavestest3). Employee U4 (+wavestest4). U5/U6 blocked (email OTP 429 rate limit after ~5 sends/hour). Because the join screen crashes (BUG 1), members were joined by calling invite-accept (join mode) directly with each user's session; employee/manager actions were driven through the same Postgres RPCs the app's sync uses (waves_company_*) with that user's JWT, and results cross-checked in the boss/manager UI. iOS sims and web not used (time and host load; the emulators run very slowly, taps often need retries).
 
-Scenarios 1-6 and 8: NOT RUN. Scenario 7: code audit only.
+## Bugs found
 
-## Code audit: employee deep link to manager-only screens
-
-- Gated: company-leave-policy, company-import, company-vendor-order, company-vendor-payment, TeamScreen, company-wages.
-- company-vendor-add was NOT gated (employee got a working save the server refuses). FIXED here (test: apps/mobile/test/vendorAddAdminGuard.test.ts).
-
-## Not covered
-
-All device flows; the vendor web portal (apps/web/src/app/c/[groupId]/vendors/*).
+1. P0 JOIN CRASH: every company invite link shows "Something went wrong" (app) / "This page couldn't load" (web). invite-accept preview returns only {group} for company groups, JoinScreen/JoinFlow read preview.claimable.length. Fixed in PR #1988 (client default in previewInvite + server returns memberCount 0, claimable []). Server fix needs the invite-accept edge function deployed. Until then no one can join a company by link on shipped builds.
+2. Join error screen says "This link has expired" for any failure (missing code / network). Misleading heading. Not fixed.
+3. Invite sheet for a company says "Add friends and split the expense together", "Scan this QR code to join the group", shows avatar "Y" instead of initials. Copy for company context. Not fixed (copy).
+4. Member with no profile name shows as "Guest" in the company People list. Not fixed.
+5. Back-dated leave (before the company existed in Waves) can be applied but never approved: leave types start accruing on the creation day (starts_on), balance 0, approval refused INSUFFICIENT_BALANCE unless owner enables overdraw; the leave policy sheet has no start-date field. Not fixed (needs product decision).
+6. Server accepts an expense dated 2031 (5 years ahead). Not fixed.
+7. Raw DB check-violation text for amount 0 and note over limit when called directly (app validates first; low).
 
 ## UI for the layout agent
 

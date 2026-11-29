@@ -2,7 +2,6 @@
 
 import { useState } from 'react';
 import Ionicons from '@expo/vector-icons/Ionicons';
-import { LinearGradient } from 'expo-linear-gradient';
 import { Pressable, View } from 'react-native';
 
 import { Text, iconSize, useTheme } from '@waves/ui';
@@ -10,7 +9,14 @@ import { Text, iconSize, useTheme } from '@waves/ui';
 import { ReceiptArt } from '@/components/company/dashboard/art';
 import { SectionShell } from '@/components/company/bar/SectionShell';
 import { RecentActivity, useMoney } from '@/components/company/dashboard/parts';
-import { ListRow, RowTile, SegmentedPills, StandardCard } from '@/components/standard';
+import {
+  ListRow,
+  RowTile,
+  SectionHeader,
+  SegmentedPills,
+  StandardCard,
+  SummaryCard,
+} from '@/components/standard';
 import { useCompanyDocs } from '@/data/companyDocuments';
 import { useCompanyEntries } from '@/data/companyEntries';
 import { useCompanyVendors } from '@/data/companyVendors';
@@ -19,24 +25,41 @@ import { displayName } from '@/data/types';
 import { fill, useStrings } from '@/i18n';
 import { showDate } from '@/lib/expenseDay';
 import { router } from '@/lib/navigation';
-import { paymentRowKind, paymentsHero } from '@/lib/paymentRows';
+import { paymentQuickActions, paymentRowKind, paymentsHero, signedAmount } from '@/lib/paymentRows';
+
+const QUICK = {
+  payWages: { icon: 'cash-outline', label: 'payWages', path: 'company-wages' },
+  addExpense: { icon: 'receipt-outline', label: 'addExpenseAction', path: 'company-entry' },
+  recordBill: {
+    icon: 'document-text-outline',
+    label: 'recordBill',
+    path: 'company-bill-form?type=bill',
+  },
+  giveMoney: {
+    icon: 'arrow-up-circle-outline',
+    label: 'gaveMoney',
+    path: 'company-entry?kind=advance',
+  },
+} as const;
 
 /** A round tinted quick action with its label under it. */
 function Quick({
   icon,
   label,
-  onPress,
+  path,
+  groupId,
 }: {
   icon: keyof typeof Ionicons.glyphMap;
   label: string;
-  onPress: () => void;
+  path: string;
+  groupId: string;
 }) {
   const theme = useTheme();
   return (
     <Pressable
       accessibilityRole="button"
       accessibilityLabel={label}
-      onPress={onPress}
+      onPress={() => router.push(`/group/${groupId}/${path}`)}
       style={({ pressed }) => ({
         flex: 1,
         alignItems: 'center',
@@ -100,67 +123,19 @@ export function CompanyPayments({ groupId }: { groupId: string }) {
   return (
     <SectionShell groupId={groupId} view={view} tab>
       <>
-        <LinearGradient
-          colors={[...theme.gradient.brand] as [string, string, ...string[]]}
-          start={{ x: 0, y: 0 }}
-          end={{ x: 1, y: 1 }}
-          style={{ flexDirection: 'row', borderRadius: theme.radius.lg, padding: theme.spacing.lg }}
-        >
-          {(
-            [
-              [t.companyVendors.paidThisMonth, totalPaid],
-              [t.company.totalPending, totalPending],
-            ] as const
-          ).map(([label, v], i) => (
-            <View
-              key={label}
-              accessible
-              accessibilityLabel={`${label}: ${fmt(v)}`}
-              style={{
-                flex: 1,
-                minWidth: 0,
-                paddingStart: i ? theme.spacing.lg : 0,
-                borderStartWidth: i ? 1 : 0,
-                borderStartColor: 'rgba(255,255,255,0.4)',
-              }}
-            >
-              <Text variant="caption" style={{ color: theme.color.onBrand }}>
-                {label}
-              </Text>
-              <Text
-                tabular
-                numberOfLines={1}
-                adjustsFontSizeToFit
-                style={{ fontSize: 24, fontWeight: '800', color: theme.color.onBrand }}
-              >
-                {fmt(v)}
-              </Text>
-            </View>
-          ))}
-        </LinearGradient>
+        <SummaryCard
+          title={t.company.tabPayments}
+          subtitle={t.company.paymentsSubtitle}
+          headlineLabel={t.company.totalPending}
+          headline={fmt(totalPending)}
+          onHeadlinePress={() => router.push(`/group/${groupId}/company-pending`)}
+          headlineActionLabel={t.company.viewPending}
+          footnote={`${t.companyVendors.paidThisMonth} ${fmt(totalPaid)}`}
+        />
         <View style={{ flexDirection: 'row', gap: theme.spacing.sm }}>
-          <Quick
-            icon="cash-outline"
-            label={t.company.payWages}
-            onPress={() => router.push(`/group/${groupId}/company-wages`)}
-          />
-          <Quick
-            icon="receipt-outline"
-            label={t.company.addExpenseAction}
-            onPress={() => router.push(`/group/${groupId}/company-entry`)}
-          />
-          {canDocs ? (
-            <Quick
-              icon="document-text-outline"
-              label={t.company.recordBill}
-              onPress={() => router.push(`/group/${groupId}/company-bill-form?type=bill`)}
-            />
-          ) : null}
-          <Quick
-            icon="arrow-up-circle-outline"
-            label={t.company.gaveMoney}
-            onPress={() => router.push(`/group/${groupId}/company-entry?kind=advance`)}
-          />
+          {paymentQuickActions({ canDocs }).map((a) => (
+            <Quick key={a} {...QUICK[a]} label={t.company[QUICK[a].label]} groupId={groupId} />
+          ))}
         </View>
         <SegmentedPills
           options={[
@@ -169,6 +144,14 @@ export function CompanyPayments({ groupId }: { groupId: string }) {
           ]}
           value={tab}
           onChange={setTab}
+        />
+        <SectionHeader
+          title={t.company.recentTransactions}
+          action={
+            tab === 'tx' && !showAllPayments && sorted.length > 5
+              ? { label: t.company.viewAll, onPress: () => setShowAllPayments(true) }
+              : undefined
+          }
         />
         {tab === 'exp' ? (
           <RecentActivity
@@ -200,7 +183,7 @@ export function CompanyPayments({ groupId }: { groupId: string }) {
                 const title = fill(t.company[k.title], { name });
                 const sub = `${showDate(e.occurredOn, locale)} · ${t.company[k.sub]}`;
                 const incoming = k.incoming;
-                const amount = `${incoming ? '+' : '−'}${fmt(e.amount)}`;
+                const amount = signedAmount(incoming, fmt(e.amount));
                 return (
                   <ListRow
                     key={e.id}
@@ -218,15 +201,26 @@ export function CompanyPayments({ groupId }: { groupId: string }) {
                       </RowTile>
                     }
                     trailing={
-                      <Text
-                        tabular
+                      <View
                         style={{
-                          fontWeight: '700',
-                          color: incoming ? theme.color.positive : theme.color.negative,
+                          paddingHorizontal: 8,
+                          paddingVertical: 3,
+                          borderRadius: theme.radius.sm,
+                          backgroundColor: incoming
+                            ? theme.color.positiveSoft
+                            : theme.color.negativeSoft,
                         }}
                       >
-                        {amount}
-                      </Text>
+                        <Text
+                          tabular
+                          style={{
+                            fontWeight: '700',
+                            color: incoming ? theme.color.positive : theme.color.negative,
+                          }}
+                        >
+                          {amount}
+                        </Text>
+                      </View>
                     }
                     onPress={() =>
                       router.push(`/group/${groupId}/company-entry-view?entry=${e.id}`)
@@ -235,18 +229,6 @@ export function CompanyPayments({ groupId }: { groupId: string }) {
                 );
               })
             )}
-            {!showAllPayments && sorted.length > 5 ? (
-              <Pressable
-                accessibilityRole="button"
-                accessibilityLabel={t.company.viewAll}
-                onPress={() => setShowAllPayments(true)}
-                style={{ paddingVertical: theme.spacing.md, alignItems: 'center' }}
-              >
-                <Text variant="caption" style={{ color: theme.color.brand, fontWeight: '700' }}>
-                  {t.company.viewAll}
-                </Text>
-              </Pressable>
-            ) : null}
           </StandardCard>
         )}
       </>

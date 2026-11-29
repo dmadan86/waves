@@ -50,15 +50,17 @@ import { formatBytes } from '@/lib/bytes';
 import { useDialog } from '@/lib/dialog';
 import { router } from '@/lib/navigation';
 import { StorageCapError } from '@/lib/storage';
+import { companyInk, type CompanyInk } from '@/components/company/ink';
 
-const YELLOW = '#F5B301';
-const TYPE_LOOK: Record<CompanyFileType, { icon: keyof typeof Ionicons.glyphMap; ink: string }> = {
-  documents: { icon: 'document-text', ink: '#E5484D' },
-  sheets: { icon: 'grid', ink: '#1F9D55' },
-  images: { icon: 'image', ink: '#2563EB' },
-  links: { icon: 'link', ink: '#6D5BD0' },
-  others: { icon: 'document', ink: '#6B7280' },
-};
+const typeLook = (
+  ci: CompanyInk,
+): Record<CompanyFileType, { icon: keyof typeof Ionicons.glyphMap; ink: string }> => ({
+  documents: { icon: 'document-text', ink: ci.red },
+  sheets: { icon: 'grid', ink: ci.green },
+  images: { icon: 'image', ink: ci.blue },
+  links: { icon: 'link', ink: ci.violet },
+  others: { icon: 'document', ink: ci.muted },
+});
 
 /** What the one edit sheet is doing: adding or editing a folder or link, naming an upload, or editing a file. */
 type Edit =
@@ -71,6 +73,7 @@ export default function CompanyFilesScreen() {
   const { id } = useLocalSearchParams<{ id: string }>();
   const groupId = id ?? '';
   const theme = useTheme();
+  const ci = companyInk(theme);
   const clearance = useTabBarClearance();
   const { t, locale } = useStrings();
   const s = t.companyFiles;
@@ -185,7 +188,7 @@ export default function CompanyFilesScreen() {
     managers: s.visManagers,
     owners: s.visOwners,
   };
-  const iconFor = (file: CompanyFile) => TYPE_LOOK[companyFileType(file)];
+  const iconFor = (file: CompanyFile) => typeLook(ci)[companyFileType(file)];
   const meta = (file: CompanyFile) =>
     file.kind === 'link'
       ? `${file.url?.replace(/^https?:\/\//i, '').split('/')[0] ?? ''} · ${date(file.createdAt)}`
@@ -287,7 +290,7 @@ export default function CompanyFilesScreen() {
       tile(
         f.id,
         'folder',
-        YELLOW,
+        ci.amber,
         f.name,
         fill(s.folderItems, { n: itemCount(f.id) }),
         () => setFolderId(f.id),

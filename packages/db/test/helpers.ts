@@ -381,3 +381,8 @@ export async function expectDenied(promise: Promise<unknown>): Promise<string> {
   }
   throw new Error('Expected the statement to be denied, but it succeeded');
 }
+
+/** Widen (or restore) how far back a non-owner may date a company entry, for suites whose fixtures use fixed dates. */
+export async function setCompanyEntryBackDays(client: Client, days: number): Promise<void> {
+  await client.query("UPDATE app_config SET value=$1 WHERE key='company_entry_back_days'", [days]);
+}

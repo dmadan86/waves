@@ -35,8 +35,8 @@ import {
 import { measureAnchor } from '@/lib/measureAnchor';
 import { router } from '@/lib/navigation';
 import { compactMoney } from '@/lib/overviewMath';
+import { companyInk } from '@/components/company/ink';
 
-const BLUE = { fg: '#2563EB', bg: '#EAF2FF' };
 const FILTER_STATUSES: readonly ClientStatus[] = [
   'inquiry',
   'quoted',
@@ -50,6 +50,7 @@ const FILTER_STATUSES: readonly ClientStatus[] = [
 /** Clients and inquiries: KPI tiles, tabs with counts, a sort and filter row, and one divided card of clients. */
 export function ClientsList({ groupId }: { groupId: string }) {
   const theme = useTheme();
+  const ci = companyInk(theme);
   const { t, locale } = useStrings();
   const s = t.companyClients;
   const clearance = useBottomClearance();
@@ -164,7 +165,7 @@ export function ClientsList({ groupId }: { groupId: string }) {
   const pill = (st: ClientStatus) => {
     const c = theme.color;
     return {
-      inquiry: { label: s.docInquiry, fg: BLUE.fg, bg: BLUE.bg },
+      inquiry: { label: s.docInquiry, fg: ci.blue, bg: ci.blueSoft },
       quoted: { label: s.stQuoted, fg: c.warning, bg: c.warningSoft },
       unpaid: { label: s.stUnpaid, fg: c.negative, bg: c.negativeSoft },
       part_paid: { label: s.stPartPaid, fg: c.warning, bg: c.warningSoft },
@@ -307,14 +308,12 @@ export function ClientsList({ groupId }: { groupId: string }) {
                 {s.emptyBody}
               </Text>
               {canAdd ? (
-                <Row style={{ gap: theme.spacing.sm, flexWrap: 'wrap', justifyContent: 'center' }}>
-                  <Button
-                    label={s.addClient}
-                    variant="brand"
-                    size="sm"
-                    onPress={() => router.push(`/group/${groupId}/company-client-add`)}
-                  />
-                </Row>
+                <Button
+                  fullWidth
+                  label={s.addClient}
+                  variant="brand"
+                  onPress={() => router.push(`/group/${groupId}/company-client-add`)}
+                />
               ) : null}
             </StandardCard>
           ) : rows.length === 0 ? (
