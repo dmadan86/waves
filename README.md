@@ -13,6 +13,8 @@ ledger, currency handling or growth loop is India-only. Every amount is stored
 in ISO-4217 minor units from M0, and opening a new market is a settlement rail
 and a price tier, not a rewrite.
 
+**Get the app:** [App Store](https://apps.apple.com/app/id6813446645) (iPhone) and [Google Play](https://play.google.com/store/apps/details?id=app.waves.mobile) (Android), or use the web app.
+
 This project is tested with [BrowserStack](https://www.browserstack.com).
 
 The two binding specs live in this repo: [`waves-adr.md`](./waves-adr.md) (14

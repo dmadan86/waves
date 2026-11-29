@@ -64,7 +64,7 @@ const W = {
   export: 'JSON, CSV and PDF. On Free an export costs 6 credits',
   signup: 'Join a group from a link in a browser or the app; joining needs a free account',
   languages: 'English, Hindi, Tamil and Arabic (right to left)',
-  platforms: 'Android and web; iPhone is coming soon',
+  platforms: 'iPhone, Android and web',
   privacy: 'Never sold. The shared ledger is on our server and is not end-to-end encrypted',
   families: 'Yes: split by family with per-family amounts',
 } as const;

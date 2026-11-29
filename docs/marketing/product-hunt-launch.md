@@ -64,7 +64,7 @@ Videos are existing loops at `https://assets.wavs.co.in/videos/<name>.mp4` (post
 | 4    | On your wrist and home screen       | `home-wearables`                                           | Apple Watch, iPhone and Android widgets. Say Wear OS is coming soon, not available. |
 | 5    | Ask your AI. Waves keeps the books. | `home-agents`                                              | MCP, never moves money.                                                             |
 | 6    | Your own money, just for you        | `personal-hero`                                            | Budgets, loans, bank messages.                                                      |
-| 7    | Run your team like a chat           | `companies-team`                                           | Android and web only. iPhone coming soon.                                           |
+| 7    | Run your team like a chat           | `companies-team`                                           | iPhone, Android and web.                                                            |
 | 8    | Free to start. Open source.         | Pricing screenshot from wavs.co.in                         | Free, no card; Pro Rs 79/month or Rs 699/year.                                      |
 
 **Thumbnail (240x240 GIF):** the Waves logo on a calm background; a mic pulse, then a card pops up reading "Dinner Rs 1,200 / 3 people Rs 400 each", then loops. Under 3 MB, 2 to 3 seconds.
@@ -85,7 +85,7 @@ TODO: a 30 to 60 second launch video for slot 1 (YouTube). Nothing exists yet; `
 - [ ] Notify list: existing users, waitlist, X and Instagram followers. TODO: list size is unknown.
 - [ ] Hunter: ask someone with a real following, or self-hunt. TODO: name.
 - [ ] Complete the PH page: name, tagline, description, 6 to 8 gallery slots, thumbnail, topics, maker profile with photo.
-- [ ] Check store listings and the website are live and current (Play listing: `app.waves.mobile`; TODO: confirm App Store link and that the iOS version shows the Watch app).
+- [ ] Check store listings and the website are live and current (Play listing: `app.waves.mobile`; App Store: https://apps.apple.com/app/id6813446645; TODO: confirm that the iOS version shows the Watch app).
 - [ ] Check onboarding with a fresh account on a clean phone. Bump `app_releases.latest_version` if a release is pending.
 - [ ] Draft prepared replies (section below) and put them in a note.
 - [ ] Prepare a 15-day Pro trial path (already default for new accounts) so no one hits a paywall.
