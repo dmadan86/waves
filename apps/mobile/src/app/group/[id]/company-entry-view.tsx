@@ -46,6 +46,7 @@ import { showDate } from '@/lib/expenseDay';
 import { useViewerId } from '@/lib/auth';
 import { router } from '@/lib/navigation';
 import { restrictedImageUrl } from '@/lib/storage';
+import { useToast } from '@/lib/toast';
 import { useVoiceAdded } from '@/lib/voiceSpaceStore';
 
 export default function CompanyEntryViewScreen() {
@@ -55,6 +56,7 @@ export default function CompanyEntryViewScreen() {
   const clearance = useBottomClearance();
   const { t, locale } = useStrings();
   const { confirm } = useDialog();
+  const toast = useToast();
   const view = useCompanyEntries(groupId);
   const spend = useCompanySpend(groupId);
   const projects = useCompanyProjects(groupId);
@@ -107,10 +109,15 @@ export default function CompanyEntryViewScreen() {
             icon: 'checkmark-circle' as const,
           };
 
-  const run = async (work: () => Promise<unknown>, scope: string): Promise<void> => {
+  const run = async (work: () => Promise<unknown>, scope: string, done?: string): Promise<void> => {
     setError(null);
     try {
       await work();
+      // A decision is the end of this screen: say so and go back to the list.
+      if (done) {
+        toast.show(done);
+        router.back();
+      }
     } catch (caught) {
       setError(friendlyError(caught, t.company.couldNotSave, scope));
     }
@@ -341,6 +348,7 @@ export default function CompanyEntryViewScreen() {
                             expectedVersion: entry.version,
                           }),
                         'company.approve',
+                        t.company.statusApproved,
                       )
                     }
                   />
@@ -494,6 +502,7 @@ export default function CompanyEntryViewScreen() {
                 expectedVersion: entry.version,
               }),
             'company.reject',
+            t.company.rejected,
           );
         }}
       />
