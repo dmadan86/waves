@@ -196,6 +196,28 @@ export function tabCounts(rows: readonly ClientRow[]): Record<ClientTab, number>
   return { all: n('all'), inquiry: n('inquiry'), quote: n('quote'), invoice: n('invoice') };
 }
 
+export type ClientLook = 'active' | 'followup' | 'inactive';
+
+/** Lost or rejected: inactive. An open follow-up or a fresh inquiry: follow-up. Anything else: active. */
+export function clientLook(r: Pick<ClientRow, 'status' | 'nextFollowUp'>): ClientLook {
+  if (r.status === 'lost' || r.status === 'rejected') return 'inactive';
+  return r.nextFollowUp || r.status === 'inquiry' ? 'followup' : 'active';
+}
+
+/** Summary-card counts over the same set as the All tab (lost clients sit outside both). */
+export function lookCounts(
+  rows: readonly ClientRow[],
+): Record<ClientLook, number> & { all: number } {
+  const listed = rows.filter((r) => inTab(r, 'all'));
+  const n = (k: ClientLook) => listed.filter((r) => clientLook(r) === k).length;
+  return {
+    all: listed.length,
+    active: n('active'),
+    followup: n('followup'),
+    inactive: n('inactive'),
+  };
+}
+
 /** Whole days from `day` to `today`, never negative. */
 export const daysAgo = (day: string, today: string): number =>
   Math.max(0, Math.round((dayNum(today) - dayNum(day)) / 86_400_000));

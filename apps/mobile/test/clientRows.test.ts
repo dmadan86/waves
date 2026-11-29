@@ -4,7 +4,9 @@ import type { CompanyClient } from '@waves/core';
 
 import {
   buildClientRows,
+  clientLook,
   daysAgo,
+  lookCounts,
   followUpTag,
   nextFollowUpDays,
   listClientRows,
@@ -152,5 +154,26 @@ describe('follow-up helpers', () => {
     expect(followUpTag('2026-10-31', '2026-11-02')).toEqual({ kind: 'overdue', n: 2 });
     expect(followUpTag('2026-11-05', '2026-11-02')).toEqual({ kind: 'on', weekday: true });
     expect(followUpTag('2026-11-20', '2026-11-02')).toEqual({ kind: 'on', weekday: false });
+  });
+});
+
+describe('client look', () => {
+  const r = (status: string, nextFollowUp: string | null = null) =>
+    ({ status, nextFollowUp }) as never;
+  it('derives active, follow-up and inactive', () => {
+    expect(clientLook(r('paid'))).toBe('active');
+    expect(clientLook(r('unpaid', '2026-12-01'))).toBe('followup');
+    expect(clientLook(r('inquiry'))).toBe('followup');
+    expect(clientLook(r('rejected'))).toBe('inactive');
+    expect(clientLook(r('lost', '2026-12-01'))).toBe('inactive');
+  });
+  it('counts what the All tab lists; lost clients sit outside', () => {
+    const c = lookCounts([
+      { ...(r('paid') as object), hasBill: true },
+      r('inquiry'),
+      r('rejected'),
+      r('lost'),
+    ] as never);
+    expect(c).toEqual({ all: 3, active: 1, followup: 1, inactive: 1 });
   });
 });
