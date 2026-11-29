@@ -149,7 +149,7 @@ export default function ImportScreen() {
   const groups = useExpenseGroups();
   const { profile } = useAuth();
   const summary = useHomeSummary(profile?.id ?? null);
-  const { dark, ink, muted, accent, lavender, line } = useImportInks();
+  const { ink, muted, accent, lavender, line } = useImportInks();
 
   // Identity for "which member am I", from the session rather than the profile:
   // the session is on the device at launch, the profile is a fetch that lands
@@ -559,9 +559,9 @@ export default function ImportScreen() {
       >
         <View
           style={[
-            { backgroundColor: dark ? theme.color.surface : '#FFFFFF' },
+            { backgroundColor: theme.color.surface },
             {
-              borderRadius: 12,
+              borderRadius: theme.radius.lg,
               paddingVertical: 14,
               paddingLeft: 16,
               paddingRight: 8,
@@ -573,10 +573,14 @@ export default function ImportScreen() {
           ]}
         >
           <View style={{ flex: 1, minWidth: 0, gap: 4 }}>
-            <Text style={{ fontSize: 17, fontWeight: '800', color: ink }}>
+            <Text
+              style={{ fontSize: theme.typography.heading.fontSize, fontWeight: '800', color: ink }}
+            >
               {t.importLedger.bringHistory}
             </Text>
-            <Text style={{ fontSize: 13, lineHeight: 18, color: muted }}>
+            <Text
+              style={{ fontSize: theme.typography.caption.fontSize, lineHeight: 18, color: muted }}
+            >
               {t.importLedger.ledgerHowTo}
             </Text>
           </View>
@@ -603,7 +607,7 @@ export default function ImportScreen() {
 
         {stage === 'reading' || stage === 'parsing' ? (
           <View style={{ gap: theme.spacing.sm }}>
-            <Text style={{ fontSize: 13, color: muted }}>
+            <Text style={{ fontSize: theme.typography.caption.fontSize, color: muted }}>
               {stage === 'reading' ? t.importLedger.reading : t.importLedger.parsing}
             </Text>
             <ProgressBar animated={!reduceMotion} />
@@ -641,10 +645,17 @@ export default function ImportScreen() {
               <Row style={{ alignItems: 'center', gap: 12 }}>
                 <FileBadge kind={parsed.origin === 'waves' ? 'JSON' : 'CSV'} />
                 <View style={{ flex: 1, minWidth: 0, gap: 2 }}>
-                  <Text style={{ fontSize: 16, fontWeight: '700', color: ink }} numberOfLines={1}>
+                  <Text
+                    style={{
+                      fontSize: theme.typography.subheading.fontSize,
+                      fontWeight: '700',
+                      color: ink,
+                    }}
+                    numberOfLines={1}
+                  >
                     {file}
                   </Text>
-                  <Text style={{ fontSize: 13, color: muted }}>
+                  <Text style={{ fontSize: theme.typography.caption.fontSize, color: muted }}>
                     {plural(locale, parsed.expenses.length, t.importLedger.expenseCount)}
                     {parsed.settlements.length > 0
                       ? ` · ${plural(locale, parsed.settlements.length, t.importLedger.settlementCount)}`
@@ -654,17 +665,23 @@ export default function ImportScreen() {
                   </Text>
                 </View>
                 {parsed.expenses.length > 0 ? (
-                  <Ionicons name="checkmark-circle" size={28} color="#1FA463" />
+                  <Ionicons name="checkmark-circle" size={28} color={theme.color.positive} />
                 ) : null}
               </Row>
               <View style={{ height: 1, backgroundColor: line }} />
-              <Text style={{ fontSize: 13, lineHeight: 18, color: muted }}>
+              <Text
+                style={{
+                  fontSize: theme.typography.caption.fontSize,
+                  lineHeight: 18,
+                  color: muted,
+                }}
+              >
                 {parsed.origin === 'waves'
                   ? t.importLedger.fromWavesNote
                   : t.importLedger.fromSplitwiseNote}
               </Text>
               {parsed.otherCurrencies.length > 0 ? (
-                <Text style={{ fontSize: 12, color: muted }}>
+                <Text style={{ fontSize: theme.typography.micro.fontSize, color: muted }}>
                   {t.importLedger.otherCurrenciesNote
                     .replace('{currency}', parsed.currency)
                     .replace('{others}', parsed.otherCurrencies.join(', '))}
@@ -674,19 +691,25 @@ export default function ImportScreen() {
 
             {parsed.problems.length > 0 ? (
               <SoftCard>
-                <Text style={{ fontSize: 15, fontWeight: '700', color: theme.color.negative }}>
+                <Text
+                  style={{
+                    fontSize: theme.typography.body.fontSize,
+                    fontWeight: '700',
+                    color: theme.color.negative,
+                  }}
+                >
                   {plural(locale, parsed.problems.length, t.importLedger.rowsSkipped)}
                 </Text>
                 {parsed.problems.slice(0, 6).map((problem) => (
                   <Text
                     key={`${problem.kind}-${problem.row}`}
-                    style={{ fontSize: 13, color: muted }}
+                    style={{ fontSize: theme.typography.caption.fontSize, color: muted }}
                   >
                     {importProblemLine(problem, t.importLedger)}
                   </Text>
                 ))}
                 {parsed.problems.length > 6 ? (
-                  <Text style={{ fontSize: 12, color: muted }}>
+                  <Text style={{ fontSize: theme.typography.micro.fontSize, color: muted }}>
                     {t.importLedger.andMore.replace('{n}', String(parsed.problems.length - 6))}
                   </Text>
                 ) : null}
@@ -729,7 +752,13 @@ export default function ImportScreen() {
                     Only for a new group — an existing target already has a name. */}
                 {target === NEW_GROUP ? (
                   <View style={{ marginTop: 4, gap: 6 }}>
-                    <Text style={{ fontSize: 13, color: muted, paddingHorizontal: 4 }}>
+                    <Text
+                      style={{
+                        fontSize: theme.typography.caption.fontSize,
+                        color: muted,
+                        paddingHorizontal: 4,
+                      }}
+                    >
                       {t.group.groupName}
                     </Text>
                     <Row
@@ -738,7 +767,7 @@ export default function ImportScreen() {
                         gap: 12,
                         height: 48,
                         paddingHorizontal: 14,
-                        borderRadius: 12,
+                        borderRadius: theme.radius.lg,
                         borderWidth: 1,
                         borderColor: line,
                         backgroundColor: theme.color.surface,
@@ -754,7 +783,7 @@ export default function ImportScreen() {
                         returnKeyType="done"
                         style={{
                           flex: 1,
-                          fontSize: 16,
+                          fontSize: theme.typography.subheading.fontSize,
                           fontWeight: '600',
                           color: ink,
                           paddingVertical: 0,
@@ -785,7 +814,13 @@ export default function ImportScreen() {
                 }}
               >
                 <SectionTitle>{t.importLedger.whichOneIsYou}</SectionTitle>
-                <Text style={{ fontSize: 13, color: muted, paddingHorizontal: 4 }}>
+                <Text
+                  style={{
+                    fontSize: theme.typography.caption.fontSize,
+                    color: muted,
+                    paddingHorizontal: 4,
+                  }}
+                >
                   {suggested !== null && mapping[suggested]?.kind === 'me'
                     ? t.importLedger.weThinkYou
                     : t.importLedger.tapYourName}
@@ -837,13 +872,23 @@ export default function ImportScreen() {
                           <PersonAvatar name={person} size={32} tint={tintForKey(person)} />
                           <View style={{ flex: 1, minWidth: 0 }}>
                             <Text
-                              style={{ fontSize: 15, fontWeight: '600', color: ink }}
+                              style={{
+                                fontSize: theme.typography.body.fontSize,
+                                fontWeight: '600',
+                                color: ink,
+                              }}
                               numberOfLines={1}
                             >
                               {person}
                             </Text>
                             {!isMe && !claimedByMe && !notInFile && person === hintedMe ? (
-                              <Text style={{ fontSize: 12, fontWeight: '600', color: accent }}>
+                              <Text
+                                style={{
+                                  fontSize: theme.typography.micro.fontSize,
+                                  fontWeight: '600',
+                                  color: accent,
+                                }}
+                              >
                                 {t.importLedger.isThisYou}
                               </Text>
                             ) : null}
@@ -864,7 +909,11 @@ export default function ImportScreen() {
                             }}
                           >
                             <Text
-                              style={{ fontSize: 12, fontWeight: '700', color: '#FFFFFF' }}
+                              style={{
+                                fontSize: theme.typography.micro.fontSize,
+                                fontWeight: '700',
+                                color: theme.color.onBrand,
+                              }}
                               numberOfLines={1}
                             >
                               {t.importLedger.thisIsMe}
@@ -885,16 +934,16 @@ export default function ImportScreen() {
                               gap: 2,
                               paddingHorizontal: 10,
                               paddingVertical: 5,
-                              borderRadius: 12,
+                              borderRadius: theme.radius.lg,
                               backgroundColor: linked ? accent : lavender,
                               opacity: pressed ? 0.7 : 1,
                             })}
                           >
                             <Text
                               style={{
-                                fontSize: 12,
+                                fontSize: theme.typography.micro.fontSize,
                                 fontWeight: '600',
-                                color: linked ? '#FFFFFF' : accent,
+                                color: linked ? theme.color.onBrand : accent,
                               }}
                               numberOfLines={1}
                             >
@@ -904,7 +953,7 @@ export default function ImportScreen() {
                               <Ionicons
                                 name="chevron-down"
                                 size={14}
-                                color={linked ? '#FFFFFF' : accent}
+                                color={linked ? theme.color.onBrand : accent}
                               />
                             ) : null}
                           </Pressable>
@@ -931,7 +980,13 @@ export default function ImportScreen() {
                       size={22}
                       color={notInFile ? accent : theme.color.textFaint}
                     />
-                    <Text style={{ fontSize: 15, fontWeight: '600', color: ink }}>
+                    <Text
+                      style={{
+                        fontSize: theme.typography.body.fontSize,
+                        fontWeight: '600',
+                        color: ink,
+                      }}
+                    >
                       {t.importLedger.notInFile}
                     </Text>
                   </Pressable>
@@ -942,7 +997,7 @@ export default function ImportScreen() {
                     <Text
                       style={{
                         flex: 1,
-                        fontSize: 14,
+                        fontSize: theme.typography.caption.fontSize,
                         fontWeight: '600',
                         color: theme.color.negative,
                       }}
@@ -952,7 +1007,13 @@ export default function ImportScreen() {
                   </Row>
                 ) : null}
                 {members.some((member) => !isViewer(member, viewerId)) ? (
-                  <Text style={{ fontSize: 12, color: muted, paddingHorizontal: 4 }}>
+                  <Text
+                    style={{
+                      fontSize: theme.typography.micro.fontSize,
+                      color: muted,
+                      paddingHorizontal: 4,
+                    }}
+                  >
                     {t.importLedger.tapTagToLink}
                   </Text>
                 ) : null}
@@ -979,12 +1040,18 @@ export default function ImportScreen() {
         {done ? (
           <SoftCard>
             <Row style={{ alignItems: 'center', gap: 10 }}>
-              <Ionicons name="checkmark-circle" size={26} color="#1FA463" />
-              <Text style={{ fontSize: 17, fontWeight: '700', color: ink }}>
+              <Ionicons name="checkmark-circle" size={26} color={theme.color.positive} />
+              <Text
+                style={{
+                  fontSize: theme.typography.heading.fontSize,
+                  fontWeight: '700',
+                  color: ink,
+                }}
+              >
                 {t.importLedger.imported}
               </Text>
             </Row>
-            <Text style={{ fontSize: 13, color: muted }}>
+            <Text style={{ fontSize: theme.typography.caption.fontSize, color: muted }}>
               {plural(locale, done.expenses, t.importLedger.expenseCount)}
               {done.settlements > 0
                 ? ` · ${plural(locale, done.settlements, t.importLedger.settlementCount)}`
@@ -994,7 +1061,7 @@ export default function ImportScreen() {
                 : ''}
             </Text>
             {done.settlementsPending > 0 ? (
-              <Text style={{ fontSize: 13, color: muted }}>
+              <Text style={{ fontSize: theme.typography.caption.fontSize, color: muted }}>
                 {plural(locale, done.settlementsPending, t.importLedger.settlementsPending)}
               </Text>
             ) : null}
@@ -1018,7 +1085,14 @@ export default function ImportScreen() {
         closeLabel={t.common.close}
         style={{ paddingHorizontal: theme.spacing.lg, paddingTop: theme.spacing.lg, gap: 10 }}
       >
-        <Text style={{ fontSize: 20, fontWeight: '800', color: ink, paddingHorizontal: 8 }}>
+        <Text
+          style={{
+            fontSize: theme.typography.title.fontSize,
+            fontWeight: '800',
+            color: ink,
+            paddingHorizontal: 8,
+          }}
+        >
           {t.importLedger.chooseGroup}
         </Text>
         <ScrollView style={{ maxHeight: 420 }} showsVerticalScrollIndicator={false}>
@@ -1102,18 +1176,12 @@ function useImportInks() {
     muted: dark ? theme.color.textMuted : SPEC_MUTED,
     accent: theme.color.brand,
     lavender: theme.color.brandSoft,
-    line: dark ? theme.color.border : '#ECEAF4',
+    line: theme.color.border,
   };
 }
 
 /** Rotating soft tints for the group discs, so neighbours never match. */
-const DISC_TINTS: readonly { fg?: string; bg?: string }[] = [
-  {},
-  { fg: '#2F6FE4', bg: '#E7F0FE' },
-  { fg: '#E8871E', bg: '#FFF1E0' },
-  { fg: '#1F9D74', bg: '#E3F6EF' },
-  { fg: '#D6457E', bg: '#FDE8F1' },
-];
+const DISC_TINTS = [undefined, 'sky', 'peach', 'mint', 'pink'] as const;
 
 /** The import screen's plain card: a standard card with its content spaced out. */
 function SoftCard({ children }: { children: ReactNode }) {
@@ -1121,9 +1189,13 @@ function SoftCard({ children }: { children: ReactNode }) {
 }
 
 function SectionTitle({ children }: { children: string }) {
+  const theme = useTheme();
   const { ink } = useImportInks();
   return (
-    <Text accessibilityRole="header" style={{ fontSize: 18, fontWeight: '800', color: ink }}>
+    <Text
+      accessibilityRole="header"
+      style={{ fontSize: theme.typography.heading.fontSize, fontWeight: '800', color: ink }}
+    >
       {children}
     </Text>
   );
@@ -1159,7 +1231,7 @@ function PillButton({
       onPress={onPress}
       style={({ pressed }) => ({
         height: 50,
-        borderRadius: 12,
+        borderRadius: theme.radius.lg,
         flexDirection: 'row',
         alignItems: 'center',
         justifyContent: 'center',
@@ -1170,7 +1242,10 @@ function PillButton({
       })}
     >
       <Ionicons name={icon} size={20} color={fg} />
-      <Text style={{ fontSize: 16, fontWeight: '700', color: fg }} numberOfLines={1}>
+      <Text
+        style={{ fontSize: theme.typography.subheading.fontSize, fontWeight: '700', color: fg }}
+        numberOfLines={1}
+      >
         {label}
       </Text>
       {chevron ? (
@@ -1187,21 +1262,36 @@ function PillButton({
 
 /** The loaded file's type, as a folded green page with its extension. */
 function FileBadge({ kind }: { kind: string }) {
+  const theme = useTheme();
   return (
     <View
       style={{
         width: 44,
         height: 50,
-        borderRadius: 8,
-        borderTopRightRadius: 16,
-        backgroundColor: '#DDF3E7',
+        borderRadius: theme.radius.sm,
+        borderTopRightRadius: theme.radius.xxl,
+        backgroundColor: theme.color.positiveSoft,
         justifyContent: 'flex-end',
         alignItems: 'center',
         paddingBottom: 6,
       }}
     >
-      <View style={{ paddingHorizontal: 4, borderRadius: 3, backgroundColor: '#1FA463' }}>
-        <Text style={{ fontSize: 9, fontWeight: '800', color: '#FFFFFF' }}>{kind}</Text>
+      <View
+        style={{
+          paddingHorizontal: 4,
+          borderRadius: theme.radius.sm,
+          backgroundColor: theme.color.positive,
+        }}
+      >
+        <Text
+          style={{
+            fontSize: theme.typography.micro.fontSize,
+            fontWeight: '800',
+            color: theme.color.onBrand,
+          }}
+        >
+          {kind}
+        </Text>
       </View>
     </View>
   );
@@ -1229,7 +1319,8 @@ function TargetRow({
 }) {
   const theme = useTheme();
   const { dark, ink, muted, accent, lavender, line } = useImportInks();
-  const disc = DISC_TINTS[tint % DISC_TINTS.length] ?? DISC_TINTS[0]!;
+  const discName = DISC_TINTS[tint % DISC_TINTS.length];
+  const disc = discName ? { fg: theme.tint[discName].ink, bg: theme.tint[discName].bg } : {};
   return (
     <Pressable
       onPress={onPress}
@@ -1242,7 +1333,7 @@ function TargetRow({
         gap: 12,
         paddingVertical: 8,
         paddingHorizontal: 8,
-        borderRadius: 12,
+        borderRadius: theme.radius.lg,
         backgroundColor: selected ? lavender : 'transparent',
         opacity: pressed ? 0.8 : 1,
       })}
@@ -1276,10 +1367,15 @@ function TargetRow({
         />
       </View>
       <View style={{ flex: 1, minWidth: 0, gap: 1 }}>
-        <Text style={{ fontSize: 15, fontWeight: '600', color: ink }} numberOfLines={1}>
+        <Text
+          style={{ fontSize: theme.typography.body.fontSize, fontWeight: '600', color: ink }}
+          numberOfLines={1}
+        >
           {label}
         </Text>
-        {hint ? <Text style={{ fontSize: 12, color: muted }}>{hint}</Text> : null}
+        {hint ? (
+          <Text style={{ fontSize: theme.typography.micro.fontSize, color: muted }}>{hint}</Text>
+        ) : null}
       </View>
       {chevron ? (
         <Ionicons

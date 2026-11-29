@@ -867,13 +867,18 @@ function NewGroupScreen() {
           </Pressable>
           <Text
             accessibilityRole="header"
-            style={{ fontSize: 28, lineHeight: 34, fontWeight: '800', color: ink(theme) }}
+            style={{
+              fontSize: theme.typography.display.fontSize,
+              lineHeight: 34,
+              fontWeight: '800',
+              color: ink(theme),
+            }}
           >
             {asked}
           </Text>
           <Text
             style={{
-              fontSize: 16,
+              fontSize: theme.typography.subheading.fontSize,
               lineHeight: 22,
               color: muted(theme),
               marginTop: theme.spacing.xs,
@@ -922,7 +927,7 @@ function NewGroupScreen() {
         <View onLayout={(event) => setHeaderHeight(event.nativeEvent.layout.height)}>
           <NewGroupHeader
             title={cloning ? t.clone.duplicateTitle : t.newGroupForm.title}
-            ink="#FFFFFF"
+            ink={theme.color.onBrand}
           />
         </View>
 
@@ -946,7 +951,7 @@ function NewGroupScreen() {
               style={({ pressed }) => ({
                 width: cover,
                 height: cover,
-                borderRadius: 16,
+                borderRadius: theme.radius.xxl,
                 backgroundColor: coverTone(pickedColor, theme)?.bg ?? theme.color.brandSoft,
                 alignItems: 'center',
                 justifyContent: 'center',
@@ -973,7 +978,7 @@ function NewGroupScreen() {
                   backgroundColor: theme.color.surface,
                   alignItems: 'center',
                   justifyContent: 'center',
-                  shadowColor: '#1B1340',
+                  shadowColor: theme.color.text,
                   shadowOpacity: 0.18,
                   shadowRadius: 8,
                   shadowOffset: { width: 0, height: 3 },
@@ -1001,7 +1006,7 @@ function NewGroupScreen() {
                   style={{
                     flex: 1,
                     minWidth: 0,
-                    fontSize: 16,
+                    fontSize: theme.typography.subheading.fontSize,
                     color: ink(theme),
                     paddingVertical: 0,
                     // Android pads a TextInput for ascenders; without these the
@@ -1040,7 +1045,7 @@ function NewGroupScreen() {
                   style={{
                     flex: 1,
                     minWidth: 0,
-                    fontSize: 16,
+                    fontSize: theme.typography.subheading.fontSize,
                     color: ink(theme),
                     paddingVertical: 0,
                     // Android pads a TextInput for ascenders; without these the
@@ -1116,8 +1121,8 @@ function NewGroupScreen() {
                 gap: theme.spacing.sm,
                 height: 40,
                 paddingHorizontal: theme.spacing.md,
-                borderRadius: 20,
-                backgroundColor: theme.scheme === 'dark' ? theme.color.surfaceMuted : '#F5F5FA',
+                borderRadius: theme.radius.xxl,
+                backgroundColor: theme.color.surfaceMuted,
               }}
             >
               <Ionicons name="search" size={16} color={theme.color.textMuted} />
@@ -1133,7 +1138,7 @@ function NewGroupScreen() {
                 style={{
                   flex: 1,
                   minWidth: 0,
-                  fontSize: 15,
+                  fontSize: theme.typography.body.fontSize,
                   color: ink(theme),
                   paddingVertical: 0,
                   includeFontPadding: false,
@@ -1150,7 +1155,13 @@ function NewGroupScreen() {
                   hitSlop={8}
                   style={({ pressed }) => ({ opacity: pressed ? 0.5 : 1 })}
                 >
-                  <Text style={{ fontSize: 15, fontWeight: '700', color: accent(theme) }}>
+                  <Text
+                    style={{
+                      fontSize: theme.typography.body.fontSize,
+                      fontWeight: '700',
+                      color: accent(theme),
+                    }}
+                  >
                     {t.add}
                   </Text>
                 </Pressable>
@@ -1165,7 +1176,13 @@ function NewGroupScreen() {
               <View style={{ gap: theme.spacing.xs }}>
                 {shownSuggestions.length > 0 ? (
                   <Row style={{ alignItems: 'center', justifyContent: 'space-between' }}>
-                    <Text style={{ fontSize: 13, fontWeight: '600', color: muted(theme) }}>
+                    <Text
+                      style={{
+                        fontSize: theme.typography.caption.fontSize,
+                        fontWeight: '600',
+                        color: muted(theme),
+                      }}
+                    >
                       {t.newGroupForm.suggested}
                     </Text>
                     {/* Everyone else is in the address book. */}
@@ -1176,7 +1193,13 @@ function NewGroupScreen() {
                       hitSlop={8}
                       style={({ pressed }) => ({ opacity: pressed ? 0.5 : 1 })}
                     >
-                      <Text style={{ fontSize: 13, fontWeight: '600', color: accent(theme) }}>
+                      <Text
+                        style={{
+                          fontSize: theme.typography.caption.fontSize,
+                          fontWeight: '600',
+                          color: accent(theme),
+                        }}
+                      >
                         {t.newGroupForm.seeAll}
                       </Text>
                     </Pressable>
@@ -1248,7 +1271,13 @@ function NewGroupScreen() {
           <FormCard style={{ gap: theme.spacing.sm }}>
             <SectionLabel icon="briefcase-outline">
               {t.newGroupForm.groupType}
-              <Text style={{ fontSize: 13, fontWeight: '400', color: muted(theme) }}>
+              <Text
+                style={{
+                  fontSize: theme.typography.caption.fontSize,
+                  fontWeight: '400',
+                  color: muted(theme),
+                }}
+              >
                 {` ${t.newGroupForm.optional}`}
               </Text>
             </SectionLabel>
@@ -1273,7 +1302,13 @@ function NewGroupScreen() {
                 }
                 hitSlop={8}
               >
-                <Text style={{ fontSize: 13, color: SPEC_ACCENT, fontWeight: '600' }}>
+                <Text
+                  style={{
+                    fontSize: theme.typography.caption.fontSize,
+                    color: SPEC_ACCENT,
+                    fontWeight: '600',
+                  }}
+                >
                   🏢 {t.company.forWork}
                 </Text>
               </Pressable>
@@ -1287,7 +1322,13 @@ function NewGroupScreen() {
           <FormCard style={{ paddingTop: theme.spacing.md - 2, paddingBottom: 0 }}>
             <SectionLabel icon="settings-outline">
               {t.newGroupForm.moreOptions}
-              <Text style={{ fontSize: 13, fontWeight: '400', color: muted(theme) }}>
+              <Text
+                style={{
+                  fontSize: theme.typography.caption.fontSize,
+                  fontWeight: '400',
+                  color: muted(theme),
+                }}
+              >
                 {` ${t.newGroupForm.optional}`}
               </Text>
             </SectionLabel>
@@ -1583,7 +1624,7 @@ function NewGroupScreen() {
                             borderRadius: theme.radius.pill,
                             backgroundColor: theme.color.surfaceMuted ?? theme.color.brandSoft,
                             color: theme.color.text,
-                            fontSize: 15,
+                            fontSize: theme.typography.body.fontSize,
                           }}
                         />
                       ) : null}
@@ -1706,8 +1747,8 @@ function fieldBox(theme: Theme) {
     alignItems: 'center' as const,
     minHeight: 44,
     borderWidth: 1,
-    borderColor: theme.scheme === 'dark' ? theme.color.border : '#E5E5ED',
-    borderRadius: 12,
+    borderColor: theme.color.border,
+    borderRadius: theme.radius.lg,
     paddingHorizontal: theme.spacing.md,
     backgroundColor: theme.color.surface,
   };
@@ -1721,9 +1762,9 @@ function FormCard({ children, style }: { children: ReactNode; style?: object }) 
       style={[
         {
           backgroundColor: theme.color.surface,
-          borderRadius: 20,
+          borderRadius: theme.radius.xxl,
           padding: theme.spacing.md - 2,
-          shadowColor: '#2A1E6B',
+          shadowColor: theme.color.text,
           shadowOpacity: 0.06,
           shadowRadius: 12,
           shadowOffset: { width: 0, height: 4 },
@@ -1759,7 +1800,7 @@ function NewGroupHeader({ title, ink: headerInk }: { title: string; ink: string 
       }}
     >
       <TranslucentBackButton
-        dark={headerInk !== '#FFFFFF'}
+        dark={headerInk !== theme.color.onBrand}
         label={t.common.back}
         onPress={() => router.back()}
       />
@@ -1768,13 +1809,23 @@ function NewGroupHeader({ title, ink: headerInk }: { title: string; ink: string 
           numberOfLines={1}
           adjustsFontSizeToFit
           minimumFontScale={0.8}
-          style={{ fontSize: 19, lineHeight: 24, fontWeight: '800', color: headerInk }}
+          style={{
+            fontSize: theme.typography.title.fontSize,
+            lineHeight: 24,
+            fontWeight: '800',
+            color: headerInk,
+          }}
         >
           {title}
         </Text>
         <Text
           numberOfLines={2}
-          style={{ fontSize: 13, lineHeight: 17, color: headerInk, opacity: 0.85 }}
+          style={{
+            fontSize: theme.typography.caption.fontSize,
+            lineHeight: 17,
+            color: headerInk,
+            opacity: 0.85,
+          }}
         >
           {t.newGroupForm.tagline}
         </Text>
@@ -1807,7 +1858,7 @@ function TypeTile({
         flex: 1,
         minWidth: 0,
         height: 64,
-        borderRadius: 14,
+        borderRadius: theme.radius.xxl,
         alignItems: 'center',
         justifyContent: 'center',
         gap: 4,
@@ -1820,7 +1871,12 @@ function TypeTile({
       <Ionicons name={icon} size={22} color={tone} />
       <Text
         numberOfLines={1}
-        style={{ fontSize: 12, lineHeight: 15, fontWeight: selected ? '700' : '500', color: tone }}
+        style={{
+          fontSize: theme.typography.micro.fontSize,
+          lineHeight: 15,
+          fontWeight: selected ? '700' : '500',
+          color: tone,
+        }}
       >
         {label}
       </Text>
@@ -1854,8 +1910,8 @@ function PersonChip({
         paddingStart: 4,
         paddingEnd: theme.spacing.sm,
         height: 38,
-        borderRadius: 19,
-        backgroundColor: theme.scheme === 'dark' ? theme.color.surfaceMuted : '#F5F5FA',
+        borderRadius: theme.radius.pill,
+        backgroundColor: theme.color.surfaceMuted,
         opacity: pressed ? 0.6 : 1,
       })}
     >
@@ -1863,17 +1919,31 @@ function PersonChip({
         style={{
           width: 30,
           height: 30,
-          borderRadius: 15,
+          borderRadius: theme.radius.pill,
           backgroundColor: tint.bg,
           alignItems: 'center',
           justifyContent: 'center',
         }}
       >
-        <Text style={{ fontSize: 14, color: tint.ink, fontWeight: '700' }}>
+        <Text
+          style={{
+            fontSize: theme.typography.caption.fontSize,
+            color: tint.ink,
+            fontWeight: '700',
+          }}
+        >
           {name.trim().charAt(0).toUpperCase()}
         </Text>
       </View>
-      <Text style={{ fontSize: 14, fontWeight: '500', color: theme.color.text }}>{name}</Text>
+      <Text
+        style={{
+          fontSize: theme.typography.caption.fontSize,
+          fontWeight: '500',
+          color: theme.color.text,
+        }}
+      >
+        {name}
+      </Text>
       <Ionicons name="close" size={15} color={theme.color.textMuted} />
     </Pressable>
   );
@@ -1903,7 +1973,7 @@ function CreateButton({
       style={({ pressed }) => ({ opacity: disabled ? 0.5 : pressed ? 0.85 : 1 })}
     >
       <Gradient
-        colors={CREATE_WASH}
+        colors={[theme.color.brand, accent(theme)]}
         radius={25}
         style={{
           flexDirection: 'row',
@@ -1913,7 +1983,15 @@ function CreateButton({
           height: 48,
         }}
       >
-        <Text style={{ fontSize: 17, fontWeight: '600', color: '#FFFFFF' }}>{label}</Text>
+        <Text
+          style={{
+            fontSize: theme.typography.heading.fontSize,
+            fontWeight: '600',
+            color: theme.color.onBrand,
+          }}
+        >
+          {label}
+        </Text>
         <View
           style={{
             width: 1,
@@ -1922,13 +2000,11 @@ function CreateButton({
             backgroundColor: 'rgba(255, 255, 255, 0.45)',
           }}
         />
-        <Ionicons name={directionalIcon('arrow-forward')} size={22} color="#FFFFFF" />
+        <Ionicons name={directionalIcon('arrow-forward')} size={22} color={theme.color.onBrand} />
       </Gradient>
     </Pressable>
   );
 }
-
-const CREATE_WASH = ['#3D63E8', ACCENT] as const;
 
 /** A suggested person: an initial in a tinted disc with a small + badge, the
  *  name under it. One tap adds them. `more` draws the list's last tile — a
@@ -1967,7 +2043,7 @@ function SuggestedPersonButton({
         style={{
           width: 44,
           height: 44,
-          borderRadius: 22,
+          borderRadius: theme.radius.pill,
           backgroundColor: more ? theme.color.surface : tint.bg,
           borderWidth: more ? 1.5 : 0,
           borderStyle: more ? 'dashed' : 'solid',
@@ -1979,7 +2055,13 @@ function SuggestedPersonButton({
         {more ? (
           <Ionicons name="add" size={22} color={accent(theme)} />
         ) : (
-          <Text style={{ fontSize: 16, fontWeight: '700', color: tint.ink }}>
+          <Text
+            style={{
+              fontSize: theme.typography.subheading.fontSize,
+              fontWeight: '700',
+              color: tint.ink,
+            }}
+          >
             {name.charAt(0).toUpperCase()}
           </Text>
         )}
@@ -1991,7 +2073,7 @@ function SuggestedPersonButton({
               bottom: -2,
               width: 17,
               height: 17,
-              borderRadius: 9,
+              borderRadius: theme.radius.pill,
               backgroundColor: picked ? theme.color.positive : accent(theme),
               borderWidth: 1.5,
               borderColor: theme.color.surface,
@@ -1999,7 +2081,7 @@ function SuggestedPersonButton({
               justifyContent: 'center',
             }}
           >
-            <Ionicons name={picked ? 'checkmark' : 'add'} size={10} color="#FFFFFF" />
+            <Ionicons name={picked ? 'checkmark' : 'add'} size={10} color={theme.color.onBrand} />
           </View>
         )}
       </View>
@@ -2009,7 +2091,7 @@ function SuggestedPersonButton({
         style={{
           maxWidth: SUGGEST_WIDTH,
           textAlign: 'center',
-          fontSize: 12,
+          fontSize: theme.typography.micro.fontSize,
           lineHeight: 15,
           color: more ? accent(theme) : ink(theme),
           fontWeight: more ? '600' : '400',
@@ -2051,14 +2133,21 @@ function AddContactsButton({
         gap: 4,
         height: fullWidth ? 36 : 30,
         paddingHorizontal: 12,
-        borderRadius: 18,
+        borderRadius: theme.radius.xxl,
         borderWidth: 1.5,
         borderColor: accent(theme),
         opacity: pressed ? 0.6 : 1,
       })}
     >
       <Ionicons name="person-add-outline" size={13} color={accent(theme)} />
-      <Text numberOfLines={1} style={{ fontSize: 13, fontWeight: '600', color: accent(theme) }}>
+      <Text
+        numberOfLines={1}
+        style={{
+          fontSize: theme.typography.caption.fontSize,
+          fontWeight: '600',
+          color: accent(theme),
+        }}
+      >
         {label}
       </Text>
     </Pressable>

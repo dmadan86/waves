@@ -430,10 +430,10 @@ function AccountForm() {
   const muted = dark ? theme.color.textMuted : SPEC_MUTED;
   const accent = dark ? theme.color.brand : SPEC_ACCENT;
   const inputStyle = {
-    fontSize: 15,
+    fontSize: theme.typography.body.fontSize,
     color: ink,
-    backgroundColor: dark ? theme.color.surfaceMuted : '#F3F2F9',
-    borderRadius: 12,
+    backgroundColor: theme.color.surfaceMuted,
+    borderRadius: theme.radius.lg,
     paddingHorizontal: theme.spacing.md,
     height: 44,
   };
@@ -455,8 +455,8 @@ function AccountForm() {
             left: -80,
             width: 200,
             height: 220,
-            borderRadius: 110,
-            backgroundColor: dark ? 'rgba(140,131,255,0.06)' : '#ECE9FB',
+            borderRadius: theme.radius.pill,
+            backgroundColor: theme.color.surfaceMuted,
             opacity: 0.8,
           }}
         />
@@ -467,8 +467,8 @@ function AccountForm() {
             right: -90,
             width: 200,
             height: 220,
-            borderRadius: 110,
-            backgroundColor: dark ? 'rgba(120,170,255,0.05)' : '#E8EEFC',
+            borderRadius: theme.radius.pill,
+            backgroundColor: theme.color.surfaceMuted,
             opacity: 0.8,
           }}
         />
@@ -499,13 +499,19 @@ function AccountForm() {
             lightBadge
           />
           <Row style={{ gap: theme.spacing.sm, marginTop: theme.spacing.sm }}>
-            <Text style={{ fontSize: 19, fontWeight: '800', color: ink }}>{displayName}</Text>
+            <Text
+              style={{ fontSize: theme.typography.title.fontSize, fontWeight: '800', color: ink }}
+            >
+              {displayName}
+            </Text>
             {/* Held back for the untouched "Guest" name, where it would only
                 repeat it and read as a bug. */}
             {isGuest && displayName !== 'Guest' ? <Badge label={t.common.guest} /> : null}
           </Row>
           {accountContact ? (
-            <Text style={{ fontSize: 13, color: muted }}>{accountContact}</Text>
+            <Text style={{ fontSize: theme.typography.caption.fontSize, color: muted }}>
+              {accountContact}
+            </Text>
           ) : null}
           {photo.status ? (
             <Text variant="caption" tone="negative">
@@ -528,7 +534,7 @@ function AccountForm() {
           <Divider />
           <DetailRow
             icon="location-outline"
-            tint={dark ? theme.tint.mint : { bg: '#E3F5EC', ink: '#2E9E6A' }}
+            tint={theme.tint.mint}
             label={t.pickers.country}
             value={
               country
@@ -596,10 +602,15 @@ function AccountForm() {
         ) : null}
 
         <View style={{ marginTop: theme.spacing.xs, paddingHorizontal: 4 }}>
-          <Text accessibilityRole="header" style={{ fontSize: 18, fontWeight: '800', color: ink }}>
+          <Text
+            accessibilityRole="header"
+            style={{ fontSize: theme.typography.heading.fontSize, fontWeight: '800', color: ink }}
+          >
             {t.contact.securityTitle}
           </Text>
-          <Text style={{ fontSize: 13, color: muted }}>{t.contact.securitySub}</Text>
+          <Text style={{ fontSize: theme.typography.caption.fontSize, color: muted }}>
+            {t.contact.securitySub}
+          </Text>
         </View>
 
         {/* An email or phone — either signs you back in on another phone. What
@@ -637,20 +648,29 @@ function AccountForm() {
                   tint={theme.tint.lilac}
                 />
                 <View style={{ flex: 1, minWidth: 0 }}>
-                  <Text style={{ fontSize: 15, fontWeight: '700', color: ink }}>
+                  <Text
+                    style={{
+                      fontSize: theme.typography.body.fontSize,
+                      fontWeight: '700',
+                      color: ink,
+                    }}
+                  >
                     {linkedContacts.length > 0
                       ? t.contact.addAnother
                       : channel === ContactChannel.Email
                         ? t.contact.email
                         : t.contact.phone}
                   </Text>
-                  <Text numberOfLines={1} style={{ fontSize: 13, color: muted }}>
+                  <Text
+                    numberOfLines={1}
+                    style={{ fontSize: theme.typography.caption.fontSize, color: muted }}
+                  >
                     {channel === ContactChannel.Email
                       ? t.contact.emailAddress
                       : t.contact.phoneNumber}
                   </Text>
                   {channel === ContactChannel.Phone ? (
-                    <Text style={{ fontSize: 12, color: muted }}>
+                    <Text style={{ fontSize: theme.typography.micro.fontSize, color: muted }}>
                       {t.phonePrompt.discoveryHint}
                     </Text>
                   ) : null}
@@ -682,12 +702,12 @@ function AccountForm() {
               {relinkAt !== null && relinkAt > now ? (
                 // Unlinked less than a week ago: the server would refuse a new
                 // one, so the form waits and says until when.
-                <Text style={{ fontSize: 13, color: muted }}>
+                <Text style={{ fontSize: theme.typography.caption.fontSize, color: muted }}>
                   {fill(t.contact.relinkFrom, { date: shortDate(relinkAt) })}
                 </Text>
               ) : sent ? (
                 <View style={{ gap: theme.spacing.xs }}>
-                  <Text style={{ fontSize: 12, color: muted }}>
+                  <Text style={{ fontSize: theme.typography.micro.fontSize, color: muted }}>
                     {channel === ContactChannel.Email
                       ? t.contact.codeEmailed
                       : t.contact.codeTexted}
@@ -807,10 +827,18 @@ function AccountForm() {
           <Row style={{ gap: 12, alignItems: 'flex-start' }}>
             <Disc icon="link-outline" tint={theme.tint.lilac} />
             <View style={{ flex: 1, minWidth: 0 }}>
-              <Text style={{ fontSize: 15, fontWeight: '700', color: ink }}>
+              <Text
+                style={{ fontSize: theme.typography.body.fontSize, fontWeight: '700', color: ink }}
+              >
                 {t.contact.linkedAccounts}
               </Text>
-              <Text style={{ fontSize: 13, lineHeight: 18, color: muted }}>
+              <Text
+                style={{
+                  fontSize: theme.typography.caption.fontSize,
+                  lineHeight: 18,
+                  color: muted,
+                }}
+              >
                 {t.contact.signInMethodsBody}
               </Text>
               <View style={{ marginTop: theme.spacing.xs }}>
@@ -842,12 +870,19 @@ function AccountForm() {
             gap: 10,
             paddingHorizontal: 12,
             paddingVertical: 10,
-            borderRadius: 12,
-            backgroundColor: dark ? theme.color.surfaceMuted : '#EEECF7',
+            borderRadius: theme.radius.lg,
+            backgroundColor: theme.color.surfaceMuted,
           }}
         >
           <Ionicons name="shield-checkmark-outline" size={20} color={accent} />
-          <Text style={{ flex: 1, fontSize: 12, lineHeight: 17, color: muted }}>
+          <Text
+            style={{
+              flex: 1,
+              fontSize: theme.typography.micro.fontSize,
+              lineHeight: 17,
+              color: muted,
+            }}
+          >
             {t.contact.footnote}
           </Text>
         </Row>
@@ -901,7 +936,7 @@ function SoftCard({ children, style }: { children: ReactNode; style?: object }) 
           backgroundColor: theme.color.surface,
           borderWidth: 1,
           borderColor: theme.color.border,
-          borderRadius: 12,
+          borderRadius: theme.radius.lg,
           padding: theme.spacing.md,
           gap: theme.spacing.md,
         },
@@ -963,11 +998,15 @@ function LinkedContactRow({
     <Row style={{ gap: 12, paddingVertical: 4, alignItems: 'center' }}>
       <Disc icon={icon} tint={theme.tint.lilac} />
       <View style={{ flex: 1, minWidth: 0 }}>
-        <Text style={{ fontSize: 15, fontWeight: '700', color: ink }}>{title}</Text>
-        <Text numberOfLines={1} style={{ fontSize: 14, color: ink }}>
+        <Text style={{ fontSize: theme.typography.body.fontSize, fontWeight: '700', color: ink }}>
+          {title}
+        </Text>
+        <Text numberOfLines={1} style={{ fontSize: theme.typography.caption.fontSize, color: ink }}>
           {value}
         </Text>
-        {note ? <Text style={{ fontSize: 12, color: muted }}>{note}</Text> : null}
+        {note ? (
+          <Text style={{ fontSize: theme.typography.micro.fontSize, color: muted }}>{note}</Text>
+        ) : null}
       </View>
       {canUnlink ? (
         <Button
@@ -1009,7 +1048,7 @@ function PillButton({
       style={({ pressed }) => ({
         height: 44,
         paddingHorizontal: theme.spacing.lg,
-        borderRadius: 12,
+        borderRadius: theme.radius.lg,
         alignItems: 'center',
         justifyContent: 'center',
         backgroundColor: accent,
@@ -1017,9 +1056,17 @@ function PillButton({
       })}
     >
       {busy ? (
-        <ActivityIndicator size="small" color="#FFFFFF" />
+        <ActivityIndicator size="small" color={theme.color.onBrand} />
       ) : (
-        <Text style={{ fontSize: 14, fontWeight: '700', color: '#FFFFFF' }}>{label}</Text>
+        <Text
+          style={{
+            fontSize: theme.typography.caption.fontSize,
+            fontWeight: '700',
+            color: theme.color.onBrand,
+          }}
+        >
+          {label}
+        </Text>
       )}
     </Pressable>
   );
@@ -1053,15 +1100,25 @@ function DetailRow({
     <Row style={{ gap: 12, paddingVertical: 8, alignItems: 'center' }}>
       <Disc icon={icon} tint={tint} />
       <View style={{ flex: 1, minWidth: 0 }}>
-        <Text style={{ fontSize: 14, fontWeight: '700', color: ink }}>{label}</Text>
+        <Text
+          style={{ fontSize: theme.typography.caption.fontSize, fontWeight: '700', color: ink }}
+        >
+          {label}
+        </Text>
         {sub ? (
-          <Text numberOfLines={1} style={{ fontSize: 13, color: muted }}>
+          <Text
+            numberOfLines={1}
+            style={{ fontSize: theme.typography.caption.fontSize, color: muted }}
+          >
             {sub}
           </Text>
         ) : null}
       </View>
       {value ? (
-        <Text numberOfLines={1} style={{ maxWidth: '45%', fontSize: 14, color: muted }}>
+        <Text
+          numberOfLines={1}
+          style={{ maxWidth: '45%', fontSize: theme.typography.caption.fontSize, color: muted }}
+        >
           {value}
         </Text>
       ) : null}
@@ -1125,19 +1182,25 @@ function ProviderRow({
     height: 28,
     minWidth: 64,
     paddingHorizontal: 12,
-    borderRadius: 12,
+    borderRadius: theme.radius.lg,
     alignItems: 'center' as const,
     justifyContent: 'center' as const,
   };
-  const pillText = { fontSize: 12, fontWeight: '600' as const };
+  const pillText = { fontSize: theme.typography.micro.fontSize, fontWeight: '600' as const };
   return (
     <Row style={{ gap: 12, paddingVertical: 10, alignItems: 'center' }}>
       {icon === 'logo-google' ? (
         <GoogleMark size={20} />
       ) : (
-        <Ionicons name={icon} size={20} color={dark ? theme.color.text : '#000000'} />
+        <Ionicons name={icon} size={20} color={theme.color.text} />
       )}
-      <Text style={{ flex: 1, fontSize: 15, color: dark ? theme.color.text : SPEC_INK }}>
+      <Text
+        style={{
+          flex: 1,
+          fontSize: theme.typography.body.fontSize,
+          color: dark ? theme.color.text : SPEC_INK,
+        }}
+      >
         {name}
       </Text>
       {linked ? (
@@ -1156,7 +1219,7 @@ function ProviderRow({
           style={({ pressed }) => [
             pill,
             {
-              backgroundColor: dark ? theme.color.surfaceMuted : '#EFEDF8',
+              backgroundColor: theme.color.surfaceMuted,
               opacity: busy ? 0.5 : pressed ? 0.85 : 1,
             },
           ]}
