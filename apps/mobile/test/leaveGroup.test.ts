@@ -8,7 +8,7 @@ it('is the last member when nobody else is still in the group', () => {
   expect(isLastMember([{ left_at: null }, { left_at: null }])).toBe(false);
 });
 
-const m = (profile_id: string | null, role: string, left_at: string | null = null) => ({
+const m = (profile_id: string | null, role: 'admin' | 'member', left_at: string | null = null) => ({
   profile_id,
   role,
   left_at,
