@@ -132,7 +132,7 @@ describe('Android personal finance regressions', () => {
     expect(loans).toContain('formatLoanPaymentDate(p.date, locale)');
     expect(loans).toContain('<FieldLabel>{t.personalSetup.emiLabel}</FieldLabel>');
     expect(loans).toContain('carried.emiAmount = emiAmount.toString()');
-    expect(loans).toContain('<EmptyStateCta');
+    expect(loans).toContain('<PersonalEmpty');
     expect(loans).toContain('Delete this loan and its payments?');
     expect(loans).toContain('<ScrollView');
     expect(loans).toContain('formatLoanPaymentDate(p.date, locale)');

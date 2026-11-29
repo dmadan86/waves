@@ -1,5 +1,6 @@
 /** Investments: what goes in each month, what has gone in so far, and one row per holding. */
 
+import { PersonalEmpty } from '@/components/personal/PersonalEmpty';
 import Ionicons from '@expo/vector-icons/Ionicons';
 import { ScrollView, View } from 'react-native';
 
@@ -11,7 +12,7 @@ import {
   type InvestmentType,
   type PersonalInvestment,
 } from '@waves/core';
-import { Button, IconButton, iconSize, Row, Screen, Text, useTheme } from '@waves/ui';
+import { IconButton, iconSize, Row, Screen, Text, useTheme } from '@waves/ui';
 
 import { PersonalGuard } from '@/components/PersonalGuard';
 import {
@@ -81,44 +82,13 @@ function InvestmentsBody() {
     return (
       <Screen edges={[]}>
         <PlainHeader title={w.investments} />
-        <View
-          style={{
-            flex: 1,
-            alignItems: 'center',
-            justifyContent: 'center',
-            gap: theme.spacing.md,
-            paddingHorizontal: theme.spacing.xl,
-            paddingBottom: clearance + theme.spacing.xl,
-          }}
-        >
-          <View style={{ width: 120, height: 110 }}>
-            <Ionicons name="trending-up-outline" size={96} color={theme.color.brand} />
-            <View
-              style={{
-                position: 'absolute',
-                end: 0,
-                bottom: 0,
-                width: 52,
-                height: 52,
-                borderRadius: 26,
-                alignItems: 'center',
-                justifyContent: 'center',
-                backgroundColor: theme.color.bg,
-              }}
-            >
-              <Ionicons name="wallet-outline" size={40} color={theme.color.brand} />
-            </View>
-          </View>
-          <Text variant="title" style={{ fontWeight: '800', textAlign: 'center' }}>
-            {w.trackInvTitle}
-          </Text>
-          <Text variant="body" tone="muted" style={{ textAlign: 'center' }}>
-            {w.emptyInvestments}
-          </Text>
-          <View style={{ alignSelf: 'center', width: '70%', marginTop: theme.spacing.md }}>
-            <Button label={w.addInvestment} fullWidth onPress={add} />
-          </View>
-        </View>
+        <PersonalEmpty
+          fill
+          title={w.trackInvTitle}
+          body={w.emptyInvestments}
+          action={w.addInvestment}
+          onAction={add}
+        />
       </Screen>
     );
   }

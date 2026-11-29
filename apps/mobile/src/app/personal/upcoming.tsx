@@ -21,6 +21,7 @@ import { GroupRow } from '@/components/home/GroupRow';
 import { AddReminderSheet } from '@/components/personal/AddReminderSheet';
 import { ICON_FOR, useWealthRows } from '@/components/personal/PersonalHomeParts';
 import { ListCard, PlainHeader, RowTile } from '@/components/standard';
+import { PersonalEmpty } from '@/components/personal/PersonalEmpty';
 import { TxnRow } from '@/components/personal/TxnRow';
 import { dueCaption } from '@/lib/dueCaption';
 import { RaiseCard } from '@/components/wealth/RaiseCard';
@@ -304,62 +305,15 @@ export default function PersonalUpcomingScreen() {
           ) : null,
         )}
         {!rows.length ? (
-          <View
-            style={{ alignItems: 'center', gap: theme.spacing.sm, paddingTop: theme.spacing.xl }}
-          >
-            <View
-              style={{
-                width: 150,
-                height: 130,
-                borderRadius: 65,
-                backgroundColor: theme.color.brandSoft,
-                alignItems: 'center',
-                justifyContent: 'center',
-              }}
-            >
-              <Ionicons name="calendar" size={84} color={theme.color.brand} />
-              <View
-                style={{
-                  position: 'absolute',
-                  right: 18,
-                  bottom: 18,
-                  width: 44,
-                  height: 44,
-                  borderRadius: 999,
-                  backgroundColor: theme.color.brand,
-                  borderWidth: 3,
-                  borderColor: theme.color.bg,
-                  alignItems: 'center',
-                  justifyContent: 'center',
-                }}
-              >
-                <Ionicons name="notifications" size={iconSize.lg} color={theme.color.onBrand} />
-              </View>
-            </View>
-            <Text variant="heading" accessibilityRole="header" style={{ textAlign: 'center' }}>
-              {h[empty.title]}
-            </Text>
-            <Text variant="caption" tone="muted" style={{ textAlign: 'center' }}>
-              {h[empty.body]}
-            </Text>
-            <Row
-              style={{
-                gap: theme.spacing.sm,
-                marginTop: theme.spacing.sm,
-                flexWrap: 'wrap',
-                justifyContent: 'center',
-              }}
-            >
-              {empty.canClear ? (
-                <Button label={h.clearFilters} variant="secondary" onPress={() => setTab('all')} />
-              ) : null}
-              <Button
-                label={h.addReminder}
-                icon={<Ionicons name="add" size={iconSize.md} color={theme.color.onBrand} />}
-                onPress={() => setAdding(true)}
-              />
-            </Row>
-          </View>
+          <PersonalEmpty
+            title={h[empty.title]}
+            body={h[empty.body]}
+            action={h.addReminder}
+            onAction={() => setAdding(true)}
+            secondary={
+              empty.canClear ? { label: h.clearFilters, onPress: () => setTab('all') } : undefined
+            }
+          />
         ) : null}
       </ScrollView>
       <Sheet visible={acting !== null} onClose={() => setActing(null)} closeLabel={t.common.close}>

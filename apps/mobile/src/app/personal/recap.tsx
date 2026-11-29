@@ -29,7 +29,7 @@ import { useDefaultCurrency } from '@/lib/currency';
 import { dateTimeFormat } from '@/lib/dateTimeFormat';
 import { monthShort } from '@/lib/monthNav';
 import { router } from '@/lib/navigation';
-import { EmptyStateCta } from '@/components/EmptyStateCta';
+import { PersonalEmpty } from '@/components/personal/PersonalEmpty';
 import { BALANCE_MASK } from '@/components/home/HomeBalanceCard';
 import { fill, plural, useStrings } from '@/i18n';
 
@@ -150,11 +150,13 @@ function RecapBody() {
             <Ionicons name="close" size={iconSize.lg} color={theme.color.text} />
           </IconButton>
         </Row>
-        <EmptyStateCta
+        <PersonalEmpty
           title={t.personal.empty}
           body={t.personal.transactionsSubtitle}
           action={t.personal.add}
-          onAdd={() => router.replace({ pathname: '/personal/entry', params: { kind: 'expense' } })}
+          onAction={() =>
+            router.replace({ pathname: '/personal/entry', params: { kind: 'expense' } })
+          }
         />
       </Screen>
     );

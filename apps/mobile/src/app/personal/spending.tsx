@@ -54,7 +54,7 @@ import { iconSize, Row, Screen, Text, Toggle, useTheme } from '@waves/ui';
 import { todayIso, usePersonalLedger } from '@/data/personal';
 import { useDefaultCurrency } from '@/lib/currency';
 import { fill, useStrings } from '@/i18n';
-import { EmptyStateCta } from '@/components/EmptyStateCta';
+import { PersonalEmpty } from '@/components/personal/PersonalEmpty';
 import { router } from '@/lib/navigation';
 import {
   ListCard,
@@ -152,11 +152,11 @@ function SpendingScreenBody() {
           // reading nought look like a screen that failed to load; they also ask
           // for work without saying what the work is for.
           <View style={{ paddingTop: theme.spacing.xxl }}>
-            <EmptyStateCta
+            <PersonalEmpty
               title={t.personal.spendingEmpty}
               body={t.personal.spendingEmptyBody}
               action={t.personal.add}
-              onAdd={() =>
+              onAction={() =>
                 router.push({ pathname: '/personal/entry', params: { kind: 'expense' } })
               }
             />

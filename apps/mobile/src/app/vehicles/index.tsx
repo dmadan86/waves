@@ -1,10 +1,11 @@
 /** Vehicles: the driving licence, this month's spend, and one card per vehicle. */
 
+import { PersonalEmpty } from '@/components/personal/PersonalEmpty';
 import { useLocalSearchParams } from 'expo-router';
 import Ionicons from '@expo/vector-icons/Ionicons';
 import { Pressable, ScrollView, View } from 'react-native';
 
-import { Button, directionalIcon, iconSize, Row, Screen, Text, useTheme } from '@waves/ui';
+import { directionalIcon, iconSize, Row, Screen, Text, useTheme } from '@waves/ui';
 
 import { PersonalGuard } from '@/components/PersonalGuard';
 import { PlainHeader, StandardCard } from '@/components/standard';
@@ -114,18 +115,12 @@ function VehiclesBody() {
           }}
         >
           {licenceRow}
-          <View
-            style={{ alignItems: 'center', gap: theme.spacing.md, paddingTop: theme.spacing.xl }}
-          >
-            <Ionicons name="car-outline" size={88} color={theme.color.brand} />
-            <Text variant="title" style={{ fontWeight: '800', textAlign: 'center' }}>
-              {v.trackTitle}
-            </Text>
-            <Text variant="body" tone="muted" style={{ textAlign: 'center' }}>
-              {v.trackSub}
-            </Text>
-            {readOnly ? null : <Button label={v.addVehicle} onPress={add} />}
-          </View>
+          <PersonalEmpty
+            title={v.trackTitle}
+            body={v.trackSub}
+            action={readOnly ? undefined : v.addVehicle}
+            onAction={readOnly ? undefined : add}
+          />
         </ScrollView>
       </Screen>
     );

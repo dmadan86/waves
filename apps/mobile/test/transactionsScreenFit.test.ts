@@ -27,7 +27,7 @@ describe('personal transactions screen', () => {
   it('empty state has its own line per locale and no plus icon on Clear filters', () => {
     expect(src).not.toMatch(/body=\{t\.personal\.transactionsSubtitle\}/);
     expect(src).toMatch(/t\.personal\.noEntriesForFilter/);
-    expect(src).toMatch(/actionIcon=\{[^}]*null/);
+    expect(src).not.toMatch(/actionIcon/); // PersonalEmpty has no plus icon at all
     expect(i18n.match(/noEntriesForFilter:/g)?.length).toBe(5); // type + en, ta, hi, ar
   });
 });

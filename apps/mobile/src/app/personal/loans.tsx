@@ -88,7 +88,7 @@ import { PlanningHeader, PlanningTabs } from '@/components/PlanningTabs';
 import { usePersonalAmountsHidden } from '@/lib/amountsHidden';
 import { loanTotals, matchesLoanFilter, repaid, type LoanFilter } from '@/lib/loansSummary';
 import { formatLoanPaymentDate, loanPaymentDefaults } from '@/lib/loanPayment';
-import { EmptyStateCta } from '@/components/EmptyStateCta';
+import { PersonalEmpty } from '@/components/personal/PersonalEmpty';
 import { OverflowMenu, type OverflowMenuItem } from '@/components/OverflowMenu';
 import { loanHeaderAddVisible, loanNextStatus } from '@/lib/personalLayoutRules';
 
@@ -158,7 +158,6 @@ function LoansScreenBody() {
   return (
     <Screen edges={[]}>
       <PlanningHeader
-        title={t.personal.loans}
         addLabel={t.personal.addLoan}
         onAdd={loanHeaderAddVisible(sorted.length) ? () => setCreating(true) : undefined}
       />
@@ -173,12 +172,11 @@ function LoansScreenBody() {
       >
         <PlanningTabs value="loans" />
         {sorted.length === 0 ? (
-          <EmptyStateCta
-            compact
+          <PersonalEmpty
             title={t.personal.noLoans}
             body={t.personal.noLoansBody}
             action={t.personal.addLoan}
-            onAdd={() => setCreating(true)}
+            onAction={() => setCreating(true)}
           />
         ) : (
           <>

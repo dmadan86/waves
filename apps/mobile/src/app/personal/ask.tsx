@@ -23,6 +23,7 @@ import { PlainHeader } from '@/components/standard';
 import { PersonalGuard } from '@/components/PersonalGuard';
 import { todayIso } from '@/data/personal';
 import { fill, useStrings } from '@/i18n';
+import { dateTimeFormat } from '@/lib/dateTimeFormat';
 import { ensureAiConsent } from '@/lib/aiConsent';
 import { useViewerId } from '@/lib/auth';
 import { useDialog } from '@/lib/dialog';
@@ -55,6 +56,13 @@ function AskScreenBody() {
 
   const today = todayIso();
   const from = `${today.slice(0, 7)}-01`;
+  const dayLabel = (iso: string): string =>
+    dateTimeFormat(locale, {
+      day: 'numeric',
+      month: 'short',
+      year: 'numeric',
+      timeZone: 'UTC',
+    }).format(new Date(`${iso}T00:00:00Z`));
   const fmt = (minor: string, currency: string): string => {
     const neg = minor.startsWith('-');
     const out = format(money(BigInt(neg ? minor.slice(1) : minor), currency as never), { locale });
@@ -95,7 +103,7 @@ function AskScreenBody() {
   const cadenceLabel = { monthly: s.monthly, weekly: s.weekly, yearly: s.yearly } as const;
 
   return (
-    <Screen>
+    <Screen edges={[]}>
       <PlainHeader title={s.title} />
       <ScrollView
         keyboardShouldPersistTaps="handled"
@@ -109,7 +117,7 @@ function AskScreenBody() {
         <View style={{ paddingTop: theme.spacing.sm, gap: theme.spacing.xs }}>
           <Text tone="muted">{s.sub}</Text>
           <Text variant="caption" tone="muted">
-            {fill(s.period, { from, to: today })}
+            {fill(s.period, { from: dayLabel(from), to: dayLabel(today) })}
           </Text>
         </View>
 

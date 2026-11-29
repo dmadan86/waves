@@ -115,6 +115,6 @@ export function EmptyStateCta({
 
 /** The empty state's picture: a receipt and a plant. Its shape (width over
  *  height, 1536 × 1024) and how wide it sits. */
-const GROUP_EMPTY_ART = require('../../assets/images/group-empty.webp') as number;
-const EMPTY_ART_RATIO = 1536 / 1024;
+export const GROUP_EMPTY_ART = require('../../assets/images/group-empty.webp') as number;
+export const EMPTY_ART_RATIO = 1536 / 1024;
 const EMPTY_ART_WIDTH = 120;

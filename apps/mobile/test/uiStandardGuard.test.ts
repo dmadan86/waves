@@ -89,7 +89,6 @@ const RULES: Record<string, { test: (text: string) => boolean; legacy: Record<st
       'app/group/[id]/company-entry.tsx': EXCEPTION,
       'app/group/[id]/company-wages.tsx': EXCEPTION,
       'app/group/[id]/members.tsx': PARTIAL,
-      'app/investments/index.tsx': PARTIAL,
       'app/join.tsx': EXCEPTION,
       'app/new-company.tsx': EXCEPTION,
       'app/new-group.tsx': EXCEPTION,

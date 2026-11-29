@@ -47,8 +47,9 @@ describe('Personal redesign: header and menu', () => {
     ]) {
       expect(money, route).toContain(route);
     }
-    expect(money).toContain("openPlanning('budgets')");
-    expect(money).toContain("openPlanning('loans')");
+    // Budgets and Loans are reachable from ONE place: the Plan tab.
+    expect(money).not.toContain("openPlanning('budgets')");
+    expect(money).not.toContain("openPlanning('loans')");
   });
 });
 
@@ -74,7 +75,7 @@ describe('Personal redesign: one Settings, All actions in context', () => {
     expect(personalActiveKey(['actions'], 'personal')).toBe('');
     const actions = read('app/actions.tsx');
     expect(actions).toContain("personal ? 'personal' : 'all'");
-    expect(actions).toContain('personal ? a.open');
+    expect(actions).toContain('title={a.open}');
   });
 });
 
@@ -83,5 +84,61 @@ describe('Personal redesign: strings', () => {
   it('has the period and menu sections in all four languages', () => {
     expect(i18n.match(/^ {2}period: \{/gm)).toHaveLength(5);
     expect(i18n.match(/^ {2}personalMenu: \{/gm)).toHaveLength(5);
+  });
+});
+
+describe('Personal redesign 3: names, one empty state, insets', () => {
+  const i18n = read('i18n/index.ts');
+  it('the tabs are Home / Transactions / Plan / Reports / Money', () => {
+    expect(i18n).toContain("navPlanning: 'Plan',");
+    expect(i18n).toContain("navAccounts: 'Money',");
+    expect(read('components/PlanningTabs.tsx')).toContain('t.personalHome.navPlanning');
+  });
+  it('Personal screens use PersonalEmpty, never their own empty art or EmptyStateCta', () => {
+    for (const f of [
+      'app/personal/budgets.tsx',
+      'app/personal/loans.tsx',
+      'app/personal/recurring.tsx',
+      'app/personal/transactions.tsx',
+      'app/personal/spending.tsx',
+      'app/investments/index.tsx',
+      'app/vehicles/index.tsx',
+      'app/rentals/index.tsx',
+    ]) {
+      const src = read(f);
+      expect(src, f).toContain('<PersonalEmpty');
+      expect(src, f).not.toContain('EmptyStateCta');
+    }
+    expect(read('components/personal/PersonalEmpty.tsx')).not.toMatch(/#[0-9A-Fa-f]{6}/);
+  });
+  it('an empty Plan screen hides the header +', () => {
+    expect(read('app/personal/budgets.tsx')).toContain('budgets.length > 0');
+    expect(read('app/personal/recurring.tsx')).toContain('sections.length > 0');
+  });
+  it('Reports and Ask apply the top inset once, and Ask formats its dates', () => {
+    expect(read('app/personal/spending.tsx')).toContain('<Screen edges={[]}>');
+    const ask = read('app/personal/ask.tsx');
+    expect(ask).toContain('<Screen edges={[]}>');
+    expect(ask).toContain('dayLabel(from)');
+  });
+});
+
+describe('All actions screen', () => {
+  const actions = read('app/actions.tsx');
+  it('has the standard header, no greeting, theme colours only', () => {
+    expect(actions).toContain('<PlainHeader title={a.open} />');
+    expect(actions).not.toContain('a.title');
+    expect(actions).not.toMatch(/#[0-9A-Fa-f]{3,6}\b/);
+    expect(actions).not.toContain('ACTION_COLORS');
+  });
+  it('Quick is a compact grid; every other section is a ListCard of ListItem rows with a description', () => {
+    expect(actions).toContain("s.space === 'quick'");
+    expect(actions).toContain('<ListCard>');
+    expect(actions).toContain('subtitle={descOf(tile.key)}');
+    expect(actions).toContain('chevron');
+  });
+  it('every tile outside Quick has a description in all four languages', () => {
+    const i18n = read('i18n/index.ts');
+    expect(i18n.match(/^ {2}actionDescs: \{/gm)).toHaveLength(5);
   });
 });

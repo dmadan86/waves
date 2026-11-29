@@ -2,6 +2,7 @@ import { describe, expect, it } from 'vitest';
 
 import {
   buildActionSections,
+  FAMILY_GAPS,
   filterActionSections,
   visibleChips,
   type ActionsContext,
@@ -30,15 +31,18 @@ describe('buildActionSections', () => {
     const s = buildActionSections({
       ...base,
       family: [{ id: 'c1', type: 'couple', name: 'Renny' }],
-    }).find((x) => x.id === 'family');
+    }).find((x) => x.id === 'family:c1');
     expect(s?.sub).toBe('Renny');
-    expect(s?.tiles.map((t) => t.key)).toEqual(['coupleSpace', 'sharedRentals', 'dates']);
-    expect(s?.tiles[1]?.target).toEqual({ kind: 'route', href: '/rentals?space=c1' });
+    expect(s?.tiles.map((t) => t.key).slice(-2)).toEqual(['coupleSpace', 'dates']);
+    expect(s?.tiles.find((t) => t.key === 'rentals')?.target).toEqual({
+      kind: 'route',
+      href: '/rentals?space=c1',
+    });
   });
 
   it('adds the family group tile for a home space', () => {
-    const k = keys({ ...base, family: [{ id: 'h1', type: 'home', name: 'Home' }] }, 'family');
-    expect(k).toEqual(['sharedRentals', 'familyGroup', 'dates']);
+    const k = keys({ ...base, family: [{ id: 'h1', type: 'home', name: 'Home' }] }, 'family:h1');
+    expect(k?.slice(-2)).toEqual(['familyGroup', 'dates']);
   });
 
   it('opens Recurring, Budgets and Loans through the planning helper', () => {
@@ -100,13 +104,13 @@ describe('filterActionSections', () => {
   it('a chip keeps Quick plus its own space', () => {
     expect(filterActionSections(sections, 'family', '', label).map((s) => s.id)).toEqual([
       'quick',
-      'family',
+      'family:c1',
     ]);
   });
 
   it('searches the localized label, any script', () => {
     const r = filterActionSections(sections, 'all', ' பட்', label);
-    expect(r.flatMap((s) => s.tiles.map((t) => t.key))).toEqual(['budgets']);
+    expect(r.flatMap((s) => s.tiles.map((t) => t.key))).toEqual(['budgets', 'budgets']);
   });
 
   it('drops sections with no match', () => {
@@ -117,5 +121,45 @@ describe('filterActionSections', () => {
 describe('visibleChips', () => {
   it('only offers chips that have tiles', () => {
     expect(visibleChips(buildActionSections(base))).toEqual(['all', 'personal', 'groups']);
+  });
+});
+
+describe('Family mirrors Personal', () => {
+  const ctx: ActionsContext = {
+    ...base,
+    family: [
+      { id: 'c1', type: 'couple', name: 'Renny' },
+      { id: 'h1', type: 'home', name: 'Home' },
+    ],
+  };
+  const personal = keys(ctx, 'personal') ?? [];
+  it('lists every Personal item in the same order, except the documented gaps', () => {
+    const expected = personal.filter((k) => !(FAMILY_GAPS as readonly string[]).includes(k));
+    for (const id of ['family:c1', 'family:h1']) {
+      const own = (keys(ctx, id) ?? []).filter(
+        (k) => !['coupleSpace', 'familyGroup', 'dates'].includes(k),
+      );
+      expect(own).toEqual(expected);
+    }
+  });
+  it('the gaps are real Personal items', () => {
+    for (const gap of FAMILY_GAPS) expect(personal).toContain(gap);
+  });
+  it('points every mirrored item at the family space, never at a Personal screen', () => {
+    const s = buildActionSections(ctx).find((x) => x.id === 'family:h1')!;
+    for (const t of s.tiles) {
+      const href = t.target.kind === 'route' ? t.target.href : '';
+      if (t.key === 'dates') continue;
+      expect(href, t.key).toMatch(/h1/);
+    }
+  });
+  it('gives each space its own section', () => {
+    expect(buildActionSections(ctx).map((x) => x.id)).toEqual([
+      'quick',
+      'personal',
+      'family:c1',
+      'family:h1',
+      'groups',
+    ]);
   });
 });
