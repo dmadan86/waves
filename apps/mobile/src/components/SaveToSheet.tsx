@@ -14,10 +14,10 @@
 
 import { useState } from 'react';
 import Ionicons from '@expo/vector-icons/Ionicons';
+import MaterialCommunityIcons from '@expo/vector-icons/MaterialCommunityIcons';
 import { Pressable, ScrollView, TextInput, View } from 'react-native';
 
 import {
-  Avatar,
   Button,
   Card,
   Divider,
@@ -116,8 +116,8 @@ export function SaveToSheet({
   // Radio/check indicator on the trailing edge.
   const radio = (on: boolean, checkbox = false) => (
     <Ionicons
-      name={on ? (checkbox ? 'checkmark-circle' : 'checkmark-circle') : 'ellipse-outline'}
-      size={iconSize.md}
+      name={on ? 'checkmark-circle' : 'ellipse-outline'}
+      size={iconSize.lg}
       color={on ? theme.color.brand : theme.color.border}
     />
   );
@@ -133,19 +133,19 @@ export function SaveToSheet({
     <Pressable
       key={key}
       onPress={onPress}
-      accessibilityRole="button"
-      accessibilityState={{ selected: on }}
+      accessibilityRole="radio"
+      accessibilityState={{ selected: on, checked: on }}
       style={({ pressed }) => ({
         flex: 1,
         flexDirection: 'row',
         alignItems: 'center',
         gap: theme.spacing.sm,
-        minHeight: 44,
-        paddingHorizontal: theme.spacing.sm,
-        borderRadius: theme.radius.md,
+        minHeight: 52,
+        paddingHorizontal: theme.spacing.md,
+        borderRadius: theme.radius.lg,
         borderWidth: 1.5,
         borderColor: on ? theme.color.brand : 'transparent',
-        backgroundColor: on ? theme.color.brandSoft : theme.color.surfaceMuted,
+        backgroundColor: on ? theme.color.brandSoft : theme.color.surface,
         opacity: pressed ? 0.6 : 1,
       })}
     >
@@ -155,7 +155,7 @@ export function SaveToSheet({
         style={{
           flexShrink: 1,
           color: on ? theme.color.brand : theme.color.text,
-          fontWeight: '600',
+          fontWeight: '700',
         }}
       >
         {label}
@@ -180,36 +180,30 @@ export function SaveToSheet({
     <Pressable
       key={key}
       onPress={onPress}
-      accessibilityRole={checkbox ? 'checkbox' : 'button'}
-      accessibilityState={checkbox ? { checked: on } : { selected: on }}
+      accessibilityRole={checkbox ? 'checkbox' : 'radio'}
+      accessibilityState={checkbox ? { checked: on } : { selected: on, checked: on }}
       accessibilityLabel={title}
       style={({ pressed }) => ({
         flexDirection: 'row',
         alignItems: 'center',
         gap: theme.spacing.sm,
-        minHeight: 44,
+        minHeight: 56,
         paddingVertical: theme.spacing.sm,
         paddingHorizontal: theme.spacing.md,
         opacity: pressed ? 0.6 : 1,
       })}
     >
       {lead}
-      <Text
-        numberOfLines={1}
-        style={{
-          flex: 1,
-          fontWeight: on ? '600' : '400',
-          color: on ? theme.color.brand : theme.color.text,
-        }}
-      >
-        {title}
+      <View style={{ flex: 1 }}>
+        <Text numberOfLines={1} style={{ fontWeight: '700', color: theme.color.text }}>
+          {title}
+        </Text>
         {subtitle ? (
-          <Text variant="caption" tone="muted">
-            {'  '}
+          <Text variant="caption" tone="muted" numberOfLines={1}>
             {subtitle}
           </Text>
         ) : null}
-      </Text>
+      </View>
       {radio(on, checkbox)}
     </Pressable>
   );
@@ -328,7 +322,9 @@ export function SaveToSheet({
             {
               value: 'groups',
               label: t.voice.groupsTab,
-              icon: (color) => <Ionicons name="people" size={iconSize.sm} color={color} />,
+              icon: (color) => (
+                <MaterialCommunityIcons name="account-group" size={iconSize.md} color={color} />
+              ),
             },
             {
               value: 'people',
@@ -369,14 +365,22 @@ export function SaveToSheet({
                         group.id,
                         isOn,
                         () => setPick(pickPlace({ kind: 'existing', groupId: group.id })),
-                        <Avatar
-                          name={title}
-                          mark={(color) => (
-                            <GroupMark emoji={group.cover_emoji} size={18} color={color} />
-                          )}
-                          size={LEAD_CIRCLE}
-                          tint={tintForKey(group.id)}
-                        />,
+                        <View
+                          style={{
+                            width: 40,
+                            height: 40,
+                            borderRadius: theme.radius.md,
+                            alignItems: 'center',
+                            justifyContent: 'center',
+                            backgroundColor: theme.tint[tintForKey(group.id)].bg,
+                          }}
+                        >
+                          <GroupMark
+                            emoji={group.cover_emoji}
+                            size={22}
+                            color={theme.tint[tintForKey(group.id)].ink}
+                          />
+                        </View>,
                         title,
                         groupSubtitle(
                           plural(locale, summary.memberCountFor(group.id), t.memberCount),
