@@ -64,6 +64,7 @@ import {
   RowTile,
   StandardCard,
 } from '@/components/standard';
+import { PersonalTabHeader } from '@/components/personal/PersonalTabHeader';
 import { PersonalGuard } from '@/components/PersonalGuard';
 import { useBottomClearance } from '@/lib/clearance';
 import { SPEC_ACCENT, SPEC_INK, SPEC_MUTED } from '@/lib/specPalette';
@@ -131,13 +132,13 @@ function SpendingScreenBody() {
   const muted = dark ? theme.color.textMuted : SPEC_MUTED;
 
   return (
-    <Screen>
-      {/* A tab root has no way back; opened from another screen (returnTo) it keeps one. */}
-      <PlainHeader
-        hideBack={!returnTo}
-        title={t.personalHome.navReports}
-        subtitle={t.personalHome.reportsSub}
-      />
+    <Screen edges={[]}>
+      {/* A tab root wears the Personal tab header; opened from another screen (returnTo) it keeps a back one. */}
+      {returnTo ? (
+        <PlainHeader title={t.personalHome.navReports} subtitle={t.personalHome.reportsSub} />
+      ) : (
+        <PersonalTabHeader title={t.personalHome.navReports} />
+      )}
       <ScrollView
         contentContainerStyle={{
           paddingHorizontal: theme.spacing.lg,

@@ -95,7 +95,9 @@ describe('Android personal finance regressions', () => {
   });
 
   it('Personal Today keeps the profile one tap away in the menu', () => {
-    expect(src('app/(tabs)/me.tsx')).toContain("route: '/profile?space=personal'");
+    expect(src('components/personal/PersonalTabHeader.tsx')).toContain(
+      "route: '/profile?space=personal'",
+    );
   });
 
   it('loan card title renders the counterpart name', () => {
@@ -218,7 +220,7 @@ describe('Android personal finance regressions', () => {
     expect(menu).toContain('numberOfLines={1}');
     expect(menu).toContain('minWidth: 248');
     expect(menu).toContain('showsVerticalScrollIndicator={contentHeight > room}');
-    expect(src('app/(tabs)/me.tsx')).toContain('h.moreVoice');
+    expect(src('components/personal/PersonalTabHeader.tsx')).toContain('moreVoice');
   });
 
   it('Loans show one add control when empty', () => {

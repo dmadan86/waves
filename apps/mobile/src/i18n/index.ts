@@ -8713,6 +8713,61 @@ export interface UiStrings {
     nothingBig: string;
     addDueDate: string;
   };
+  period: {
+    label: string;
+    day: string;
+    week: string;
+    month: string;
+    year: string;
+    today: string;
+    spentToday: string;
+    spentWeek: string;
+    spentMonth: string;
+    spentYear: string;
+    spentPast: string;
+    vsDay: string;
+    vsWeek: string;
+    vsMonth: string;
+    vsYear: string;
+    deltaMore: string;
+    deltaLess: string;
+    budgetLeft: string;
+    budgetOver: string;
+    income: string;
+    saved: string;
+    topCategories: string;
+    reports: string;
+    entries: string;
+    allTransactions: string;
+    nothing: string;
+    prev: string;
+    next: string;
+    pickDay: string;
+    pickWeek: string;
+    pickMonth: string;
+    pickYear: string;
+    unitDay: string;
+    unitWeek: string;
+    unitMonth: string;
+    unitYear: string;
+    thisDay: string;
+    thisWeek: string;
+    thisMonth: string;
+    thisYear: string;
+    done: string;
+  };
+  personalMenu: {
+    reminders: string;
+    settingsTitle: string;
+    setup: string;
+    setupHint: string;
+    categoriesHint: string;
+    lock: string;
+    lockHint: string;
+    background: string;
+    backgroundHint: string;
+    allActions: string;
+  };
   personalHome: {
     hi: string;
     completeProfile: string;
@@ -17280,6 +17335,61 @@ const en: UiStrings = {
     fundNote: 'Set aside for big bills',
     nothingBig: 'No big bills found yet',
     addDueDate: 'Add a bill',
+  },
+  period: {
+    label: 'Period',
+    day: 'Day',
+    week: 'Week',
+    month: 'Month',
+    year: 'Year',
+    today: 'Today',
+    spentToday: 'Spent today',
+    spentWeek: 'Spent this week',
+    spentMonth: 'Spent this month',
+    spentYear: 'Spent this year',
+    spentPast: 'Spent',
+    vsDay: 'than the day before',
+    vsWeek: 'than the week before',
+    vsMonth: 'than the month before',
+    vsYear: 'than the year before',
+    deltaMore: '{amount} more {vs}',
+    deltaLess: '{amount} less {vs}',
+    budgetLeft: '{pct}% of {limit} budget · {left} left',
+    budgetOver: '{pct}% of {limit} budget · {over} over',
+    income: 'Income',
+    saved: 'Saved',
+    topCategories: 'Top categories',
+    reports: 'Reports',
+    entries: 'Entries',
+    allTransactions: 'All transactions',
+    nothing: 'Nothing recorded',
+    prev: 'Previous {unit}',
+    next: 'Next {unit}',
+    pickDay: 'Choose a day',
+    pickWeek: 'Choose a week',
+    pickMonth: 'Choose a month',
+    pickYear: 'Choose a year',
+    unitDay: 'day',
+    unitWeek: 'week',
+    unitMonth: 'month',
+    unitYear: 'year',
+    thisDay: 'Today',
+    thisWeek: 'This week',
+    thisMonth: 'This month',
+    thisYear: 'This year',
+    done: 'Done',
+  },
+  personalMenu: {
+    reminders: 'Reminders',
+    settingsTitle: 'Personal',
+    setup: 'Monthly setup',
+    setupHint: 'Income, rent, bills, savings',
+    categoriesHint: 'Add, rename, icons',
+    lock: 'Personal lock',
+    lockHint: 'Face ID or PIN',
+    background: 'Background',
+    backgroundHint: 'The picture behind Home',
+    allActions: 'All actions',
   },
   personalHome: {
     hi: 'Hi, {name} 👋',
@@ -25936,6 +26046,61 @@ const ta: UiStrings = {
     nothingBig: 'பெரிய செலவுகள் இன்னும் இல்லை',
     addDueDate: 'பில் சேர்க்கவும்',
   },
+  period: {
+    label: 'காலம்',
+    day: 'நாள்',
+    week: 'வாரம்',
+    month: 'மாதம்',
+    year: 'ஆண்டு',
+    today: 'இன்று',
+    spentToday: 'இன்றைய செலவு',
+    spentWeek: 'இந்த வார செலவு',
+    spentMonth: 'இந்த மாத செலவு',
+    spentYear: 'இந்த ஆண்டு செலவு',
+    spentPast: 'செலவு',
+    vsDay: 'முந்தைய நாளை விட',
+    vsWeek: 'முந்தைய வாரத்தை விட',
+    vsMonth: 'முந்தைய மாதத்தை விட',
+    vsYear: 'முந்தைய ஆண்டை விட',
+    deltaMore: '{amount} அதிகம் {vs}',
+    deltaLess: '{amount} குறைவு {vs}',
+    budgetLeft: '{limit} பட்ஜெட்டில் {pct}% · {left} மீதம்',
+    budgetOver: '{limit} பட்ஜெட்டில் {pct}% · {over} அதிகம்',
+    income: 'வருமானம்',
+    saved: 'சேமிப்பு',
+    topCategories: 'முக்கிய வகைகள்',
+    reports: 'அறிக்கைகள்',
+    entries: 'பதிவுகள்',
+    allTransactions: 'அனைத்து பரிவர்த்தனைகள்',
+    nothing: 'எதுவும் பதிவாகவில்லை',
+    prev: 'முந்தைய {unit}',
+    next: 'அடுத்த {unit}',
+    pickDay: 'நாளைத் தேர்ந்தெடுக்கவும்',
+    pickWeek: 'வாரத்தைத் தேர்ந்தெடுக்கவும்',
+    pickMonth: 'மாதத்தைத் தேர்ந்தெடுக்கவும்',
+    pickYear: 'ஆண்டைத் தேர்ந்தெடுக்கவும்',
+    unitDay: 'நாள்',
+    unitWeek: 'வாரம்',
+    unitMonth: 'மாதம்',
+    unitYear: 'ஆண்டு',
+    thisDay: 'இன்று',
+    thisWeek: 'இந்த வாரம்',
+    thisMonth: 'இந்த மாதம்',
+    thisYear: 'இந்த ஆண்டு',
+    done: 'முடிந்தது',
+  },
+  personalMenu: {
+    reminders: 'நினைவூட்டல்கள்',
+    settingsTitle: 'தனிப்பட்டது',
+    setup: 'மாத அமைப்பு',
+    setupHint: 'வருமானம், வாடகை, பில்கள், சேமிப்பு',
+    categoriesHint: 'சேர், பெயர் மாற்று, ஐகான்கள்',
+    lock: 'தனிப்பட்ட பூட்டு',
+    lockHint: 'Face ID அல்லது PIN',
+    background: 'பின்னணி',
+    backgroundHint: 'முகப்புக்குப் பின்னால் உள்ள படம்',
+    allActions: 'அனைத்து செயல்கள்',
+  },
   personalHome: {
     hi: 'வணக்கம், {name} 👋',
     completeProfile: 'உங்கள் சுயவிவரத்தை நிரப்புங்கள்',
@@ -34403,6 +34568,61 @@ const hi: UiStrings = {
     fundNote: 'बड़े बिलों के लिए अलग रखा',
     nothingBig: 'अभी कोई बड़ा बिल नहीं',
     addDueDate: 'बिल जोड़ें',
+  },
+  period: {
+    label: 'अवधि',
+    day: 'दिन',
+    week: 'सप्ताह',
+    month: 'माह',
+    year: 'वर्ष',
+    today: 'आज',
+    spentToday: 'आज का खर्च',
+    spentWeek: 'इस सप्ताह का खर्च',
+    spentMonth: 'इस माह का खर्च',
+    spentYear: 'इस वर्ष का खर्च',
+    spentPast: 'खर्च',
+    vsDay: 'पिछले दिन से',
+    vsWeek: 'पिछले सप्ताह से',
+    vsMonth: 'पिछले माह से',
+    vsYear: 'पिछले वर्ष से',
+    deltaMore: '{amount} अधिक {vs}',
+    deltaLess: '{amount} कम {vs}',
+    budgetLeft: '{limit} बजट का {pct}% · {left} बचा',
+    budgetOver: '{limit} बजट का {pct}% · {over} अधिक',
+    income: 'आमदनी',
+    saved: 'बचत',
+    topCategories: 'शीर्ष श्रेणियाँ',
+    reports: 'रिपोर्ट',
+    entries: 'प्रविष्टियाँ',
+    allTransactions: 'सभी लेनदेन',
+    nothing: 'कुछ दर्ज नहीं',
+    prev: 'पिछला {unit}',
+    next: 'अगला {unit}',
+    pickDay: 'दिन चुनें',
+    pickWeek: 'सप्ताह चुनें',
+    pickMonth: 'माह चुनें',
+    pickYear: 'वर्ष चुनें',
+    unitDay: 'दिन',
+    unitWeek: 'सप्ताह',
+    unitMonth: 'माह',
+    unitYear: 'वर्ष',
+    thisDay: 'आज',
+    thisWeek: 'इस सप्ताह',
+    thisMonth: 'इस माह',
+    thisYear: 'इस वर्ष',
+    done: 'हो गया',
+  },
+  personalMenu: {
+    reminders: 'रिमाइंडर',
+    settingsTitle: 'निजी',
+    setup: 'मासिक सेटअप',
+    setupHint: 'आमदनी, किराया, बिल, बचत',
+    categoriesHint: 'जोड़ें, नाम बदलें, आइकन',
+    lock: 'निजी लॉक',
+    lockHint: 'Face ID या PIN',
+    background: 'बैकग्राउंड',
+    backgroundHint: 'होम के पीछे की तस्वीर',
+    allActions: 'सभी कार्य',
   },
   personalHome: {
     hi: 'नमस्ते, {name} 👋',
@@ -43797,6 +44017,61 @@ const ar: UiStrings = {
     fundNote: 'مدخر للفواتير الكبيرة',
     nothingBig: 'لا فواتير كبيرة بعد',
     addDueDate: 'إضافة فاتورة',
+  },
+  period: {
+    label: 'الفترة',
+    day: 'يوم',
+    week: 'أسبوع',
+    month: 'شهر',
+    year: 'سنة',
+    today: 'اليوم',
+    spentToday: 'المصروف اليوم',
+    spentWeek: 'المصروف هذا الأسبوع',
+    spentMonth: 'المصروف هذا الشهر',
+    spentYear: 'المصروف هذه السنة',
+    spentPast: 'المصروف',
+    vsDay: 'مقارنة باليوم السابق',
+    vsWeek: 'مقارنة بالأسبوع السابق',
+    vsMonth: 'مقارنة بالشهر السابق',
+    vsYear: 'مقارنة بالسنة السابقة',
+    deltaMore: '{amount} أكثر {vs}',
+    deltaLess: '{amount} أقل {vs}',
+    budgetLeft: '{pct}% من ميزانية {limit} · تبقّى {left}',
+    budgetOver: '{pct}% من ميزانية {limit} · تجاوز بـ {over}',
+    income: 'الدخل',
+    saved: 'المدّخر',
+    topCategories: 'أعلى الفئات',
+    reports: 'التقارير',
+    entries: 'القيود',
+    allTransactions: 'كل المعاملات',
+    nothing: 'لا شيء مسجّل',
+    prev: '{unit} السابق',
+    next: '{unit} التالي',
+    pickDay: 'اختر يومًا',
+    pickWeek: 'اختر أسبوعًا',
+    pickMonth: 'اختر شهرًا',
+    pickYear: 'اختر سنة',
+    unitDay: 'يوم',
+    unitWeek: 'أسبوع',
+    unitMonth: 'شهر',
+    unitYear: 'سنة',
+    thisDay: 'اليوم',
+    thisWeek: 'هذا الأسبوع',
+    thisMonth: 'هذا الشهر',
+    thisYear: 'هذه السنة',
+    done: 'تم',
+  },
+  personalMenu: {
+    reminders: 'التذكيرات',
+    settingsTitle: 'شخصي',
+    setup: 'الإعداد الشهري',
+    setupHint: 'الدخل والإيجار والفواتير والمدخرات',
+    categoriesHint: 'أضف وأعد التسمية والأيقونات',
+    lock: 'القفل الشخصي',
+    lockHint: 'Face ID أو رمز PIN',
+    background: 'الخلفية',
+    backgroundHint: 'الصورة خلف الصفحة الرئيسية',
+    allActions: 'كل الإجراءات',
   },
   personalHome: {
     hi: 'مرحبًا، {name} 👋',

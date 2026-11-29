@@ -73,7 +73,10 @@ export function CalmIconButton({
   label,
   onPress,
   dot = false,
+  buttonRef,
 }: {
+  /** To measure the button for a menu that drops from it (`useOverflowAnchor`). */
+  buttonRef?: React.Ref<View>;
   icon: keyof typeof Ionicons.glyphMap;
   label: string;
   onPress: () => void;
@@ -82,6 +85,7 @@ export function CalmIconButton({
   const theme = useTheme();
   return (
     <Pressable
+      ref={buttonRef}
       accessibilityRole="button"
       accessibilityLabel={label}
       onPress={onPress}

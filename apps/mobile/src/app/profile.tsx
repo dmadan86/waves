@@ -6,6 +6,7 @@ import { queryCredits } from '@/lib/adCredits';
 import { showCreditsRow } from '@/lib/adCreditsPure';
 import { useEntitlement } from '@/lib/useEntitlement';
 import { useEffect, useState } from 'react';
+import { useLocalSearchParams } from 'expo-router';
 import { AppState, Linking, ScrollView, View } from 'react-native';
 
 import {
@@ -35,7 +36,7 @@ import { pushPermission, type PushPermission } from '@/lib/push';
 import { useAvatarEditor } from '@/lib/avatarEditor';
 import { buildStamp } from '@/lib/buildIdentity';
 import { loadUpdates } from '@/lib/restart';
-import {} from '@/lib/navigation';
+import { router } from '@/lib/navigation';
 import { useReferralsLive } from '@/lib/useReferralsLive';
 import { r2Enabled } from '@/lib/storage';
 import { describeGrace, useLock } from '@/lib/lock';
@@ -210,6 +211,10 @@ function ProfileForm() {
         ? t.account.lockOn.replace('{when}', describeGrace(graceSeconds, t, locale).toLowerCase())
         : t.account.lockOff;
 
+  // Opened from Personal: the Personal settings sit on top, in this one Settings screen.
+  const personal = useLocalSearchParams<{ space?: string }>().space === 'personal';
+  const pm = t.personalMenu;
+
   const signOutHint = isGuest ? t.account.signOutGuestHint : t.account.signOutHint;
 
   return (
@@ -227,6 +232,38 @@ function ProfileForm() {
         showsVerticalScrollIndicator={false}
         keyboardShouldPersistTaps="handled"
       >
+        {personal ? (
+          <SettingsSection
+            title={pm.settingsTitle}
+            rows={[
+              {
+                icon: 'sparkles-outline',
+                label: pm.setup,
+                hint: pm.setupHint,
+                onPress: () => router.push('/personal/setup'),
+              },
+              {
+                icon: 'pricetags-outline',
+                label: t.personal.dash.toolCategories,
+                hint: pm.categoriesHint,
+                route: '/settings/categories',
+              },
+              {
+                icon: 'lock-closed-outline',
+                label: pm.lock,
+                hint: lockSummary ?? pm.lockHint,
+                route: '/settings/lock',
+              },
+              {
+                icon: 'image-outline',
+                label: pm.background,
+                hint: pm.backgroundHint,
+                route: '/settings/scene',
+              },
+            ]}
+          />
+        ) : null}
+
         {/* The hero. No card behind it: the avatar, the name and the one number
             are the page's title, and a title does not sit in a box. */}
         <View style={{ alignItems: 'center', gap: theme.spacing.md }}>

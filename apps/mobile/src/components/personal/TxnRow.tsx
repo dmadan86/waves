@@ -1,0 +1,102 @@
+/**
+ * The one money row of Personal: an entry, a recurring rule, a budget line, a bill coming up.
+ * Same icon rule everywhere (the entry's own words go to the badge, so "Netflix" or "chai" get
+ * their specific icon), same signed amount in the theme's income / expense inks, one minus glyph,
+ * overdue in the negative ink and a paused rule muted. Wraps `ListItem`, so spacing is the
+ * standard list's; pass `position` in a FlashList, `divider` inside a `ListCard`.
+ */
+
+import type { ReactNode } from 'react';
+
+import { useTheme } from '@waves/ui';
+import type { CurrencyCode } from '@waves/core';
+
+import { CategoryBadge } from '@/components/Category';
+import { LIST_TILE, ListItem } from '@/components/standard';
+import { useWealthMoney } from '@/components/wealth/parts';
+
+/** The one minus glyph (U+2212): wider than a hyphen, the same width as the plus. */
+export const MINUS = '−';
+
+export function TxnRow({
+  category,
+  note,
+  title,
+  subtitle,
+  amount,
+  currency,
+  income = false,
+  caption,
+  overdue = false,
+  paused = false,
+  trailing,
+  chevron,
+  onPress,
+  divider,
+  position,
+  accessibilityLabel,
+  titleAccessory,
+  leading,
+}: {
+  category: string | null | undefined;
+  /** The entry's own words, for the specific icon. Always pass it when there is one. */
+  note?: string | null;
+  title: string;
+  subtitle?: string;
+  amount: bigint;
+  currency: CurrencyCode;
+  income?: boolean;
+  /** "Due in 3 days", a payment method. */
+  caption?: string;
+  /** Past due: the amount and the caption turn negative. */
+  overdue?: boolean;
+  /** A paused rule: muted amount and title. */
+  paused?: boolean;
+  trailing?: ReactNode;
+  chevron?: boolean;
+  onPress?: () => void;
+  divider?: boolean;
+  position?: 'first' | 'middle' | 'last' | 'only';
+  accessibilityLabel?: string;
+  titleAccessory?: ReactNode;
+  /** Replaces the category badge (a rent tile, a vehicle). */
+  leading?: ReactNode;
+}) {
+  const theme = useTheme();
+  const fmt = useWealthMoney();
+  const signed = `${income ? '+' : MINUS}${fmt(amount < 0n ? -amount : amount, currency)}`;
+  const ink = paused
+    ? theme.color.textMuted
+    : overdue
+      ? theme.color.negativeText
+      : income
+        ? theme.color.incomeText
+        : theme.color.expenseText;
+  return (
+    <ListItem
+      accessibilityLabel={accessibilityLabel ?? `${title}, ${signed}${caption ? `, ${caption}` : ''}`}
+      onPress={onPress}
+      divider={divider}
+      position={position}
+      chevron={chevron}
+      leading={
+        leading ?? (
+          <CategoryBadge
+            category={category ?? 'other'}
+            description={note ?? undefined}
+            meta={null}
+            size={LIST_TILE}
+          />
+        )
+      }
+      title={title}
+      titleAccessory={titleAccessory}
+      subtitle={subtitle}
+      amount={signed}
+      amountColor={ink}
+      caption={caption}
+      captionColor={overdue && !paused ? theme.color.negativeText : undefined}
+      trailing={trailing}
+    />
+  );
+}

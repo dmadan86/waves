@@ -66,6 +66,9 @@ export interface Theme {
     /** Negative as TEXT on a light surface: the fill colour is under 4.5:1 on white. */
     readonly negativeText: string;
     readonly negativeSoft: string;
+    /** A signed income amount in a ledger row (green) and an expense one (red), as text. */
+    readonly incomeText: string;
+    readonly expenseText: string;
     readonly warning: string;
     readonly warningSoft: string;
   };
@@ -144,6 +147,8 @@ export const lightTheme: Theme = {
     negative: palette.negative,
     negativeText: '#BE1E3C',
     negativeSoft: palette.pink,
+    incomeText: '#16935B',
+    expenseText: '#C8283E',
     warning: palette.warning,
     warningSoft: palette.peach,
   },
@@ -187,6 +192,8 @@ export const darkTheme: Theme = {
     negative: '#FF7088',
     negativeText: '#FF7088',
     negativeSoft: '#4A2A31',
+    incomeText: '#4ADE9A',
+    expenseText: '#FF7088',
     warning: '#E8A54B',
     warningSoft: '#463020',
   },

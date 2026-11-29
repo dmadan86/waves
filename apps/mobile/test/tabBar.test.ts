@@ -232,3 +232,9 @@ describe('personal mode: linked features', () => {
     expect(isPersonalMode(['settings', 'account'])).toBe(false);
   });
 });
+
+it('All actions opened with ?space=personal keeps the Personal bar and highlights no tab', () => {
+  expect(isPersonalMode(['actions'], 'personal')).toBe(true);
+  expect(isPersonalMode(['actions'])).toBe(false);
+  expect(personalActiveKey(['actions'], 'personal')).toBe('');
+});

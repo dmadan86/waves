@@ -5,7 +5,7 @@
 
 import { useMemo, useState } from 'react';
 import Ionicons from '@expo/vector-icons/Ionicons';
-import type { Href } from 'expo-router';
+import { useLocalSearchParams, type Href } from 'expo-router';
 import {
   Pressable,
   ScrollView,
@@ -60,6 +60,9 @@ export default function AllActionsScreen() {
   const { width } = useWindowDimensions();
   const { t } = useStrings();
   const a = t.allActions;
+  // Opened from Personal: the Personal bar stays, the page is just "All actions" and opens on the
+  // Personal section. The other spaces are one chip away.
+  const personal = useLocalSearchParams<{ space?: string }>().space === 'personal';
   const viewerId = useViewerId();
   const defaultCurrency = useDefaultCurrency();
   const profile = useProfileForDisplay();
@@ -101,7 +104,7 @@ export default function AllActionsScreen() {
   }, [groups, members, viewerId]);
 
   const [query, setQuery] = useState('');
-  const [chip, setChip] = useState<ActionChip>('all');
+  const [chip, setChip] = useState<ActionChip>(personal ? 'personal' : 'all');
   const label = (key: ActionTile['key']) => a.tiles[key];
   const shown = filterActionSections(sections, chip, query, label);
   const tileWidth = (width - 2 * PAD - 3 * GAP) / 4;
@@ -123,7 +126,10 @@ export default function AllActionsScreen() {
 
   return (
     <Screen edges={[]}>
-      <PlainHeader title={fill(a.title, { name: first })} subtitle={a.subtitle} />
+      <PlainHeader
+        title={personal ? a.open : fill(a.title, { name: first })}
+        subtitle={personal ? undefined : a.subtitle}
+      />
       <ScrollView
         contentContainerStyle={{
           paddingHorizontal: PAD,

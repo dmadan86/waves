@@ -159,7 +159,6 @@ function LoansScreenBody() {
     <Screen edges={[]}>
       <PlanningHeader
         title={t.personal.loans}
-        subtitle={t.personal.loansSub}
         addLabel={t.personal.addLoan}
         onAdd={loanHeaderAddVisible(sorted.length) ? () => setCreating(true) : undefined}
       />

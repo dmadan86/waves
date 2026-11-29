@@ -32,6 +32,8 @@ import { LIST_TILE, ListItem } from '@/components/standard/ListItem';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { HEADER_BUTTON } from '@/components/standard/HeaderBar';
 import { PlainHeader } from '@/components/standard/PlainHeader';
+import { CalmIconButton } from '@/components/calm/CalmHeader';
+import { PersonalTabHeader } from '@/components/personal/PersonalTabHeader';
 import { SummaryCard } from '@/components/standard/SummaryCard';
 
 import {
@@ -384,17 +386,31 @@ function PersonalTransactionsScreenBody() {
             trailing={filterButton}
           />
         </View>
-      ) : (
+      ) : drillIn ? (
         <PlainHeader
           title={t.personal.transactions}
           subtitle={subtitle}
-          hideBack={!drillIn}
           onBack={() =>
             params.returnTo && !router.canGoBack()
               ? router.replace(params.returnTo as never)
               : router.back()
           }
           trailing={<Row style={{ alignItems: 'center', gap: theme.spacing.sm }}>{actions}</Row>}
+        />
+      ) : (
+        // The tab root: the space pill, the bell, the mic and the ⋮ come with the header.
+        <PersonalTabHeader
+          title={t.personal.transactions}
+          actions={
+            <>
+              <CalmIconButton
+                icon="search"
+                label={t.personal.searchTransactions}
+                onPress={() => setSearch(openHeaderSearch)}
+              />
+              <CalmIconButton icon="add" label={t.personal.addTransaction} onPress={addExpense} />
+            </>
+          }
         />
       )}
       <View style={{ paddingHorizontal: theme.spacing.lg, gap: 10 }}>

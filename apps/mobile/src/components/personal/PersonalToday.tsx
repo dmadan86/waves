@@ -1,21 +1,27 @@
 /**
- * Personal "Today": the calm home. A week strip, one line of summary, what is
- * done, ONE "Needs you" card, one quiet nudge and what comes later this week.
- * Everything is computed on the device from the mirror.
+ * Personal Home: the calm home. A Day | Week | Month | Year switch and ONE summary for it (spent,
+ * the change on the period before, and what that period adds: category chips, per-day bars, the
+ * budget and income, top categories, what is coming up, the day's entries), then what is done,
+ * ONE "Needs you" card and one quiet nudge for now. Everything is computed on the device from the
+ * mirror; every number follows the selected period.
  */
 
-import { useState } from 'react';
+import { useMemo, useState } from 'react';
 import { View } from 'react-native';
 
-import { Sheet, Text, useTheme } from '@waves/ui';
+import { Row, Sheet, Text, useTheme } from '@waves/ui';
 import type { PersonalTxn } from '@waves/core';
 
-import { CategoryPicker } from '@/components/Category';
+import { CategoryBadge, CategoryPicker } from '@/components/Category';
+import { PeriodBars } from '@/components/personal/PeriodBars';
+import { PeriodSwitch } from '@/components/personal/PeriodSwitch';
+import { MINUS, TxnRow } from '@/components/personal/TxnRow';
+import { CalmBar } from '@/components/calm/SummaryLine';
+import { ListCard, ListItem, LIST_TILE, SectionHeader, StandardCard } from '@/components/standard';
 import { DoneLine } from '@/components/calm/DoneLine';
 import { NeedRow, NeedsYouCard } from '@/components/calm/NeedsYouCard';
 import { NudgeRow } from '@/components/calm/NudgeRow';
 import { useRentActions } from '@/components/calm/useRentActions';
-import { TodayWeek } from '@/components/calm/TodayWeek';
 import { ComingUpList } from '@/components/calm/ComingUpList';
 import { useWealthMoney } from '@/components/wealth/parts';
 import { usePersonalWealth } from '@/data/personalWealth';
@@ -26,19 +32,19 @@ import { budgetNudge } from '@/lib/calm/budgetNudge';
 import { recentlyPaid } from '@/lib/calm/doneLine';
 import { needsYou, uncategorizedTxns, visibleNeeds } from '@/lib/calm/needsYou';
 import { rentItems } from '@/lib/calm/rentDue';
-import { dailyPace, spendByDate, weekStartDate } from '@/lib/calm/weekPace';
+import { addDays } from '@/lib/calm/weekPace';
+import { containsDay, periodOf, type Period } from '@/lib/period';
+import { periodFigures } from '@/lib/personalPeriod';
+import { personalTxnCategoryLabel } from '@/lib/personalTxnCategoryLabel';
 import { WEEK_START } from '@/lib/calendarGrid';
 import { dateTimeFormat } from '@/lib/dateTimeFormat';
 import { router } from '@/lib/navigation';
 import { openPlanning } from '@/lib/openPlanning';
-import { budgetsOverview } from '@/lib/budgetsOverview';
 import { entryRecord } from '@/lib/personalEntry';
 import { billRows } from '@/lib/personalUpcoming';
 import { usePersonalUpcoming } from '@/components/personal/PersonalHomeParts';
 import { titleOf } from '@/lib/dateReminders/text';
 import { useSourceLabel } from '@/components/IncomeSource';
-
-const HORIZON = 7;
 
 export function PersonalToday({ today, currency }: { today: string; currency: string }) {
   const theme = useTheme();
@@ -55,17 +61,22 @@ export function PersonalToday({ today, currency }: { today: string; currency: st
   const [categorizing, setCategorizing] = useState<PersonalTxn | null>(null);
   const month = today.slice(0, 7);
 
-  // The week strip.
-  const overview = budgetsOverview(ledger.budgets, ledger.txns, month, currency);
-  const pace = dailyPace(overview?.limit ?? null, month);
-  const start = weekStartDate(today, WEEK_START);
-  const end = new Date(Date.parse(`${start}T00:00:00Z`) + 6 * 864e5).toISOString().slice(0, 10);
+  const [period, setPeriod] = useState<Period>(() => periodOf('week', today, WEEK_START));
+  const figures = useMemo(
+    () =>
+      periodFigures({
+        txns: ledger.txns,
+        budgets: ledger.budgets,
+        currency,
+        period,
+        weekStart: WEEK_START,
+      }),
+    [ledger.txns, ledger.budgets, currency, period],
+  );
+  const current = containsDay(period, today);
   const upcoming = usePersonalUpcoming(
     { txns: ledger.txns, recurrings: ledger.recurrings, currency, today },
     0,
-  );
-  const dueDates = new Set(
-    upcoming.filter((r) => r.kind === 'bill' && !r.income && r.date).map((r) => r.date!),
   );
   // What needs the person.
   const rent = rentItems({
@@ -88,7 +99,13 @@ export function PersonalToday({ today, currency }: { today: string; currency: st
 
   const done = recentlyPaid(ledger.txns, today);
   const nudge = budgetNudge(ledger.budgets, ledger.txns, currency, today);
-  const later = upcoming.filter((r) => r.inDays > 0 && r.inDays <= HORIZON && !r.raise).slice(0, 3);
+  // Week only: what falls due inside the week shown (and, for this week, what is already late).
+  const coming = upcoming
+    .filter((r) => {
+      const date = r.date ?? today;
+      return !r.raise && ((date >= period.from && date <= period.to) || (current && r.inDays < 0));
+    })
+    .slice(0, 5);
 
   const rowDate = (iso: string): string =>
     dateTimeFormat(locale, {
@@ -97,19 +114,222 @@ export function PersonalToday({ today, currency }: { today: string; currency: st
       month: 'short',
       timeZone: 'UTC',
     }).format(new Date(`${iso}T00:00:00Z`));
+  const p = t.period;
+  const categoryLabel = (id: string | null): string =>
+    id === null
+      ? t.categories.other
+      : (personalTxnCategoryLabel(id, (k) => t.categories[k as keyof typeof t.categories] ?? null) ??
+        sourceLabel(id) ??
+        t.categories.other);
+  const spentTitle = current
+    ? { day: p.spentToday, week: p.spentWeek, month: p.spentMonth, year: p.spentYear }[period.kind]
+    : p.spentPast;
+  const vs = { day: p.vsDay, week: p.vsWeek, month: p.vsMonth, year: p.vsYear }[period.kind];
+  const deltaText =
+    figures.delta === null || figures.delta === 0n
+      ? null
+      : fill(figures.delta > 0n ? p.deltaMore : p.deltaLess, {
+          amount: fmt(figures.delta < 0n ? -figures.delta : figures.delta, currency),
+          vs,
+        });
+  const longDay = (iso: string): string =>
+    dateTimeFormat(locale, { weekday: 'long', day: 'numeric', month: 'long', timeZone: 'UTC' }).format(
+      new Date(`${iso}T00:00:00Z`),
+    );
+  const weekBars = Array.from({ length: 7 }, (_, i) => {
+    const date = addDays(period.from, i);
+    const spent = figures.byDay[date] ?? 0n;
+    return {
+      date,
+      spent,
+      future: date > today,
+      today: date === today,
+      letter: dateTimeFormat(locale, { weekday: 'narrow', timeZone: 'UTC' }).format(
+        new Date(`${date}T00:00:00Z`),
+      ),
+      label: `${longDay(date)}, ${fmt(spent, currency)}`,
+    };
+  });
+  const dayTxns =
+    period.kind === 'day'
+      ? ledger.txns.filter((x) => x.date === period.from && x.currency === currency)
+      : [];
   const noteOf = (txn: PersonalTxn): string => txn.note?.trim() || '—';
 
   return (
     <View style={{ paddingHorizontal: theme.spacing.lg, gap: theme.spacing.md }}>
-      <TodayWeek
-        today={today}
-        currency={currency}
-        spent={spendByDate(ledger.txns, currency, start, end)}
-        pace={pace}
-        dueDates={dueDates}
-        fmt={fmt}
-      />
-      {done ? (
+      <PeriodSwitch period={period} today={today} weekStart={WEEK_START} onChange={setPeriod} />
+      <StandardCard style={{ gap: theme.spacing.sm }}>
+        <Text variant="micro" tone="muted" style={{ fontWeight: '700', textTransform: 'uppercase' }}>
+          {spentTitle}
+        </Text>
+        <Text
+          tabular
+          numberOfLines={1}
+          adjustsFontSizeToFit
+          style={{ fontSize: 30, lineHeight: 36, fontWeight: '700' }}
+        >
+          {fmt(figures.spent, currency)}
+        </Text>
+        {deltaText ? (
+          <Text
+            variant="caption"
+            style={{
+              alignSelf: 'flex-start',
+              fontWeight: '700',
+              color: figures.delta! > 0n ? theme.color.negativeText : theme.color.incomeText,
+            }}
+          >
+            {`${figures.delta! > 0n ? '↑' : '↓'} ${deltaText}`}
+          </Text>
+        ) : null}
+        {period.kind === 'day' && figures.categories.length > 0 ? (
+          <Row style={{ gap: theme.spacing.sm }}>
+            {figures.categories.slice(0, 3).map((row) => (
+              <Row
+                key={row.category ?? 'none'}
+                style={{
+                  flex: 1,
+                  minWidth: 0,
+                  gap: theme.spacing.xs,
+                  alignItems: 'center',
+                  padding: theme.spacing.xs,
+                  borderRadius: theme.radius.md,
+                  backgroundColor: theme.color.surfaceMuted,
+                }}
+              >
+                <CategoryBadge category={row.category ?? 'other'} meta={null} size={28} />
+                <View style={{ flex: 1, minWidth: 0 }}>
+                  <Text variant="micro" numberOfLines={1} style={{ fontWeight: '700' }}>
+                    {categoryLabel(row.category)}
+                  </Text>
+                  <Text variant="micro" tone="muted" numberOfLines={1}>
+                    {fmt(row.spent, currency)}
+                  </Text>
+                </View>
+              </Row>
+            ))}
+          </Row>
+        ) : null}
+        {period.kind === 'week' ? (
+          <PeriodBars
+            bars={weekBars}
+            onPress={(date) => setPeriod(periodOf('day', date, WEEK_START))}
+          />
+        ) : null}
+        {figures.budget ? (
+          <View style={{ gap: theme.spacing.xs }}>
+            <CalmBar
+              ratio={figures.budget.percent / 100}
+              over={figures.budget.over}
+            />
+            <Text variant="caption" tone="muted">
+              {fill(figures.budget.over ? p.budgetOver : p.budgetLeft, {
+                pct: figures.budget.percent,
+                limit: fmt(figures.budget.limit, currency),
+                left: fmt(figures.budget.remaining, currency),
+                over: fmt(-figures.budget.remaining, currency),
+              })}
+            </Text>
+          </View>
+        ) : null}
+        {figures.income !== null ? (
+          <Row style={{ gap: theme.spacing.sm }}>
+            <Figure label={p.income} value={fmt(figures.income, currency)} />
+            <Figure
+              label={p.saved}
+              value={
+                figures.saved! < 0n
+                  ? `${MINUS}${fmt(-figures.saved!, currency)}`
+                  : fmt(figures.saved!, currency)
+              }
+              negative={figures.saved! < 0n}
+            />
+          </Row>
+        ) : null}
+      </StandardCard>
+
+      {period.kind === 'day' ? (
+        dayTxns.length > 0 ? (
+          <View style={{ gap: theme.spacing.sm }}>
+            <SectionHeader
+              title={p.entries}
+              action={{
+                label: p.allTransactions,
+                onPress: () => router.push('/personal/transactions'),
+              }}
+            />
+            <ListCard>
+              {dayTxns.slice(0, 5).map((txn, i) => (
+                <TxnRow
+                  key={txn.id}
+                  divider={i > 0}
+                  category={txn.category}
+                  note={txn.note}
+                  title={txn.note?.trim() || categoryLabel(txn.category)}
+                  subtitle={categoryLabel(txn.category)}
+                  amount={txn.amount}
+                  currency={txn.currency}
+                  income={txn.kind === 'income'}
+                  onPress={() =>
+                    router.push({ pathname: '/personal/entry', params: { id: txn.id } })
+                  }
+                />
+              ))}
+            </ListCard>
+          </View>
+        ) : (
+          <Text tone="muted" style={{ textAlign: 'center' }}>
+            {p.nothing}
+          </Text>
+        )
+      ) : null}
+
+      {period.kind === 'month' || period.kind === 'year' ? (
+        figures.categories.length > 0 ? (
+          <View style={{ gap: theme.spacing.sm }}>
+            <SectionHeader
+              title={p.topCategories}
+              action={{ label: p.reports, onPress: () => router.push('/personal/spending') }}
+            />
+            <ListCard>
+              {figures.categories.slice(0, 3).map((row, i) => (
+                <ListItem
+                  key={row.category ?? 'none'}
+                  divider={i > 0}
+                  leading={
+                    <CategoryBadge category={row.category ?? 'other'} meta={null} size={LIST_TILE} />
+                  }
+                  title={categoryLabel(row.category)}
+                  subtitle={new Intl.NumberFormat(locale, {
+                    style: 'percent',
+                    maximumFractionDigits: 0,
+                  }).format(row.share)}
+                  amount={fmt(row.spent, currency)}
+                />
+              ))}
+            </ListCard>
+          </View>
+        ) : null
+      ) : null}
+
+      {period.kind === 'week' ? (
+        <ComingUpList
+          onSeeAll={() => router.push('/personal/calendar')}
+          rows={coming.map((row) => ({
+            key: row.key,
+            income: row.income,
+            title: row.item
+              ? titleOf(row.item, t.dates)
+              : row.title || sourceLabel(row.category ?? null) || t.personal.expense,
+            subtitle:
+              row.amount !== undefined && row.currency ? fmt(row.amount, row.currency) : undefined,
+            caption: rowDate(row.date ?? today),
+          }))}
+        />
+      ) : null}
+
+      {current && done ? (
         <DoneLine
           text={
             done.count === 1
@@ -126,7 +346,7 @@ export function PersonalToday({ today, currency }: { today: string; currency: st
         />
       ) : null}
 
-      {items.length > 0 ? (
+      {!current ? null : items.length > 0 ? (
         <NeedsYouCard
           title={plural(locale, items.length, c.needsTitle)}
           more={
@@ -212,7 +432,7 @@ export function PersonalToday({ today, currency }: { today: string; currency: st
         </View>
       )}
 
-      {nudge ? (
+      {current && nudge ? (
         <NudgeRow
           title={fill(c.budgetUsed, {
             name: nudge.category
@@ -234,20 +454,6 @@ export function PersonalToday({ today, currency }: { today: string; currency: st
           onAction={() => openPlanning('budgets')}
         />
       ) : null}
-
-      <ComingUpList
-        onSeeAll={() => router.push('/personal/calendar')}
-        rows={later.map((row) => ({
-          key: row.key,
-          income: row.income,
-          title: row.item
-            ? titleOf(row.item, t.dates)
-            : row.title || sourceLabel(row.category ?? null) || t.personal.expense,
-          subtitle:
-            row.amount !== undefined && row.currency ? fmt(row.amount, row.currency) : undefined,
-          caption: rowDate(row.date ?? today),
-        }))}
-      />
 
       <Sheet
         visible={categorizing !== null}
@@ -271,6 +477,28 @@ export function PersonalToday({ today, currency }: { today: string; currency: st
           }}
         />
       </Sheet>
+    </View>
+  );
+}
+
+function Figure({ label, value, negative = false }: { label: string; value: string; negative?: boolean }) {
+  const theme = useTheme();
+  return (
+    <View
+      style={{
+        flex: 1,
+        gap: 2,
+        padding: theme.spacing.sm,
+        borderRadius: theme.radius.md,
+        backgroundColor: theme.color.surfaceMuted,
+      }}
+    >
+      <Text variant="micro" tone="muted">
+        {label}
+      </Text>
+      <Text tabular numberOfLines={1} style={{ fontWeight: '700', color: negative ? theme.color.negativeText : theme.color.text }}>
+        {value}
+      </Text>
     </View>
   );
 }

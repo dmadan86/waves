@@ -41,21 +41,18 @@ import {
   useTheme,
 } from '@waves/ui';
 
-import { CalmHeader, CalmIconButton } from '@/components/calm/CalmHeader';
 import { PersonalToday } from '@/components/personal/PersonalToday';
 import { ResumeVehicleMoves } from '@/components/wealth/ResumeVehicleMoves';
 import { useVehicleReminders } from '@/lib/vehicleReminders';
 import { useWealthReminders } from '@/lib/wealthReminders';
-import { OverflowMenu, type OverflowMenuItem } from '@/components/OverflowMenu';
 import { PersonalIntro } from '@/components/PersonalIntro';
-import { PrivacyPill, usePersonalUpcoming } from '@/components/personal/PersonalHomeParts';
-import { hasDue } from '@/lib/personalUpcoming';
+import { PrivacyPill } from '@/components/personal/PersonalHomeParts';
+import { PersonalTabHeader } from '@/components/personal/PersonalTabHeader';
 import {
   onPersonalIntroDismissed,
   personalIntroSeen,
   rememberPersonalIntroSeen,
 } from '@/lib/onboardingSeen';
-import { useSpaceSwitchItems } from '@/lib/useSpaceSwitchItems';
 import { SignInWall } from '@/components/SignInWall';
 import {
   postDueRecurring,
@@ -67,11 +64,9 @@ import { usePersonalWealth } from '@/data/personalWealth';
 import { personalHomeIdentity } from '@/data/personalHomeIdentity';
 import { useProfileForDisplay } from '@/lib/profileCache';
 import { useDefaultCurrency } from '@/lib/currency';
-import { dateTimeFormat } from '@/lib/dateTimeFormat';
 import { useAuth, useViewerId } from '@/lib/auth';
 import { shouldAutoOfferSetup } from '@/lib/personalSetup';
 import { router } from '@/lib/navigation';
-import { openPlanning } from '@/lib/openPlanning';
 import { useSync } from '@/sync';
 import { useStrings } from '@/i18n';
 
@@ -97,7 +92,7 @@ export default function MeScreen() {
 function MeLedger() {
   const theme = useTheme();
   const clearance = useTabBarClearance();
-  const { t, locale } = useStrings();
+  const { t } = useStrings();
   const deviceCurrency = useDefaultCurrency();
   const { hydrated } = useSync();
   // Name and currency survive an offline cold start (display only).
@@ -117,8 +112,6 @@ function MeLedger() {
 
   // Read the clock once, off render (the React Compiler forbids it inline).
   const [today] = useState(() => todayIso());
-
-  const [gearOpen, setGearOpen] = useState(false);
 
   // Post due auto-recurring entries once the mirror has hydrated from disk and
   // there are recurring rules to act on. Gating on `hydrated` (not the raw mount)
@@ -146,50 +139,8 @@ function MeLedger() {
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [ready]);
 
-  const h = t.personalHome;
-  const upcomingRows = usePersonalUpcoming(
-    { txns: ledger.txns, recurrings: ledger.recurrings, currency: dc, today },
-    3,
-  );
-  const switchItems = useSpaceSwitchItems('personal', {
-    shared: h.sharedSpace,
-    personal: h.space,
-    onlyYou: h.onlyYou,
-    sharedSubtitle: h.sharedSubtitle,
-    couple: h.groupCouple,
-    family: h.groupFamily,
-  });
   useWealthReminders();
   useVehicleReminders();
-
-  // One set of quick actions on this screen; the less-used ones live here.
-  const moreItems: OverflowMenuItem[] = [
-    {
-      icon: 'pie-chart-outline',
-      label: t.personal.nav.spending,
-      route: '/personal/spending',
-      section: 'views',
-    },
-    {
-      icon: 'sparkles-outline',
-      label: t.spendingAsk.title,
-      route: '/personal/ask',
-      section: 'views',
-    },
-    { icon: 'notifications-outline', label: h.reminder, route: '/dates/edit', section: 'add' },
-    {
-      icon: 'mic-outline',
-      label: h.moreVoice,
-      route: { pathname: '/voice', params: { scope: 'personal' } },
-      section: 'add',
-    },
-    {
-      icon: 'document-text-outline',
-      label: t.statementImport.title,
-      route: '/captures/statement',
-      section: 'data',
-    },
-  ];
 
   // The tab's own intro, once per account, once they are in.
   // Keyed on the session's user rather than the profile, which can arrive late
@@ -238,32 +189,7 @@ function MeLedger() {
   return (
     <Screen edges={[]}>
       <ResumeVehicleMoves />
-      <CalmHeader
-        dateLine={dateTimeFormat(locale, {
-          weekday: 'long',
-          day: 'numeric',
-          month: 'long',
-          timeZone: 'UTC',
-        }).format(new Date(`${today}T00:00:00Z`))}
-        title={t.personal.today}
-      >
-        <CalmIconButton
-          icon="add"
-          label={t.personal.addExpense}
-          onPress={() => router.push({ pathname: '/personal/entry', params: { kind: 'expense' } })}
-        />
-        <CalmIconButton
-          icon="notifications-outline"
-          label={h.reminders}
-          dot={hasDue(upcomingRows)}
-          onPress={() => router.push('/personal/upcoming')}
-        />
-        <CalmIconButton
-          icon="ellipsis-vertical"
-          label={h.settings}
-          onPress={() => setGearOpen(true)}
-        />
-      </CalmHeader>
+      <PersonalTabHeader />
       <ScrollView
         style={{ flex: 1 }}
         contentContainerStyle={{ paddingBottom: clearance + 96, gap: theme.spacing.md }}
@@ -274,73 +200,6 @@ function MeLedger() {
           <PrivacyFooterPill />
         </View>
       </ScrollView>
-      <OverflowMenu
-        visible={gearOpen}
-        onClose={() => setGearOpen(false)}
-        items={[
-          { icon: 'grid-outline', label: t.allActions.open, route: '/actions', section: 'all' },
-          ...switchItems,
-          {
-            icon: 'calendar-outline',
-            label: t.comingUp.seeCalendar,
-            route: '/personal/calendar',
-            section: 'views',
-          },
-          {
-            icon: 'cash-outline',
-            label: t.comingUp.bigTitle,
-            route: '/personal/bigbills',
-            section: 'views',
-          },
-          {
-            icon: 'home-outline',
-            label: t.calm.menuRentals,
-            route: '/rentals',
-            section: 'views',
-          },
-          {
-            icon: 'car-outline',
-            label: t.vehicles.vehicles,
-            route: '/vehicles',
-            section: 'views',
-          },
-          {
-            icon: 'speedometer-outline',
-            label: t.comingUp.tileBudgets,
-            onPress: () => openPlanning('budgets'),
-            section: 'views',
-          },
-          {
-            icon: 'receipt-outline',
-            label: t.calm.menuTransactions,
-            route: '/personal/transactions',
-            section: 'views',
-          },
-          ...moreItems,
-          { icon: 'sparkles-outline', label: t.personalSetup.title, route: '/personal/setup' },
-          {
-            icon: 'image-outline',
-            label: t.heroScene.title,
-            route: '/settings/scene?space=personal',
-          },
-          {
-            icon: 'pricetags-outline',
-            label: t.personal.dash.toolCategories,
-            route: '/settings/categories?space=personal',
-          },
-          {
-            icon: 'lock-closed-outline',
-            label: t.personal.dash.settings,
-            route: '/settings/lock?space=personal',
-          },
-          // The settings the Me tab used to open; the bar stays Personal.
-          {
-            icon: 'settings-outline',
-            label: t.account.faceSettings,
-            route: '/profile?space=personal',
-          },
-        ]}
-      />
       <PersonalIntro visible={introOpen} onDone={closeIntro} />
     </Screen>
   );

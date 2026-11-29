@@ -91,18 +91,19 @@ describe('Accounts summaries', () => {
 describe('Reports tab root', () => {
   const src = read('src/app/personal/spending.tsx');
   it('has no back arrow on the tab root and no wallet hero', () => {
-    expect(src).toContain('hideBack={!returnTo}');
+    expect(src).toContain('<PersonalTabHeader');
+    expect(src).toContain('returnTo ?');
     expect(src).not.toContain('SpendingArt');
     expect(src).toContain('MonthSwitcher');
   });
 });
 
 describe('Personal Home header', () => {
-  const src = read('src/app/(tabs)/me.tsx');
-  it('shows a ⋮ menu with Settings, not a gear', () => {
+  const src = read('src/components/personal/PersonalTabHeader.tsx');
+  it('shows a ⋮ menu of exactly Reminders, Import and Settings, not a gear', () => {
     expect(src).toContain('icon="ellipsis-vertical"');
-    expect(src).not.toContain('icon="settings-outline"\n          label={h.settings}');
     expect(src).toContain("route: '/profile?space=personal'");
+    expect(src.match(/^ {4}\{ icon: |^ {4}\{$/gm)).toHaveLength(3);
   });
 });
 
