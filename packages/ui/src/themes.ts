@@ -147,7 +147,7 @@ export const lightTheme: Theme = {
     negative: palette.negative,
     negativeText: '#BE1E3C',
     negativeSoft: palette.pink,
-    incomeText: '#16935B',
+    incomeText: '#0F7A4B',
     expenseText: '#C8283E',
     warning: palette.warning,
     warningSoft: palette.peach,
