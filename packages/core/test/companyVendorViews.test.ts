@@ -4,6 +4,7 @@ import {
   buildVendorStatement,
   filterVendorRows,
   paymentOutcome,
+  splitVendorPayment,
   receiptStatus,
   inVendorPeriod,
   vendorDashboard,
@@ -160,5 +161,19 @@ describe('receiptStatus', () => {
     expect(receiptStatus({ pending: true, received: true })).toBe('pending');
     expect(receiptStatus({ pending: false, received: true })).toBe('received');
     expect(receiptStatus({ pending: false, received: false })).toBe('recorded');
+  });
+});
+
+describe('splitVendorPayment', () => {
+  it('pays up to the balance and records the excess as an advance', () => {
+    expect(splitVendorPayment(700n, 200n, 'payment')).toEqual({ payment: 200n, advance: 0n });
+    expect(splitVendorPayment(700n, 900n, 'payment')).toEqual({ payment: 700n, advance: 200n });
+  });
+  it('with nothing owed the whole amount is an advance', () => {
+    expect(splitVendorPayment(0n, 50n, 'payment')).toEqual({ payment: 0n, advance: 50n });
+    expect(splitVendorPayment(-30n, 50n, 'payment')).toEqual({ payment: 0n, advance: 50n });
+  });
+  it('a chosen advance stays an advance', () => {
+    expect(splitVendorPayment(700n, 100n, 'advance')).toEqual({ payment: 0n, advance: 100n });
   });
 });

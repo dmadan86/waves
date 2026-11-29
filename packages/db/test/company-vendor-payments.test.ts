@@ -96,6 +96,12 @@ beforeAll(async () => {
   await addVendor(0, ravi, 'Ravi Traders');
   await db.query('UPDATE company_vendors SET member_id=$1 WHERE id=$2', [g.memberIds[4], ravi]);
   await addVendor(1, mine, 'A Hardware');
+  // A standing confirmed bill, so the payments below are not overpayments.
+  for (const v of [ravi, mine])
+    await db.query(
+      "INSERT INTO company_vendor_entries(id,group_id,vendor_id,kind,amount,occurred_on,status,created_by) VALUES(gen_random_uuid(),$1,$2,'bill',1000000,'2026-11-01','approved',$3)",
+      [g.groupId, v, g.memberIds[0]],
+    );
   await addVendor(2, other, 'B Paints');
   await db.query('COMMIT');
 });
