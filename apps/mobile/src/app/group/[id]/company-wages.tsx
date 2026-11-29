@@ -45,7 +45,10 @@ import { useAttendance } from '@/data/companyWorkday';
 import { displayName, isGhost } from '@/data/types';
 import { fill, useStrings } from '@/i18n';
 import { useBottomClearance } from '@/lib/clearance';
+import { useDialog } from '@/lib/dialog';
+import { friendlyError } from '@/lib/errors';
 import { router } from '@/lib/navigation';
+import { useToast } from '@/lib/toast';
 
 type Span = 'week' | 'last' | 'month';
 type Mode = 'days_rate' | 'fixed_weekly';
@@ -108,6 +111,8 @@ function CompanyWagesScreenInner() {
   const { t, locale } = useStrings();
   const view = useCompanyEntries(groupId);
   const pay = usePayWages(groupId);
+  const { confirm } = useDialog();
+  const toast = useToast();
   const setRate = useSetCompanyRate(groupId);
   const sites = useCompanyProjects(groupId).filter((p) => !p.archived_at);
   const onSites = useCompanyProjectMembers(groupId);
@@ -196,8 +201,19 @@ function CompanyWagesScreenInner() {
   const chosen = lines.filter((l) => !skipped.has(l.memberId) && visible.has(l.memberId));
   const totals = wageRunTotals(chosen);
 
-  const record = (): void => {
+  const record = async (): Promise<void> => {
     if (chosen.length === 0) return;
+    // A bulk money write: say who and how much first, and who the filter leaves out.
+    const hidden = lines.filter((l) => !skipped.has(l.memberId) && !visible.has(l.memberId)).length;
+    const ok = await confirm({
+      title: fill(t.company.wagesConfirmTitle, {
+        n: String(chosen.length),
+        amount: fmt(totals.net),
+      }),
+      body: hidden > 0 ? fill(t.company.wagesConfirmHidden, { n: String(hidden) }) : undefined,
+      confirmLabel: t.company.wagesPayAction,
+    });
+    if (!ok) return;
     pay.mutate(
       {
         runId: runId.current,
@@ -230,6 +246,8 @@ function CompanyWagesScreenInner() {
           setPaidTotal(totals.net);
           setDone(true);
         },
+        onError: (caught) =>
+          toast.show(friendlyError(caught, t.company.couldNotSave, 'company.wages'), 'negative'),
       },
     );
   };
@@ -807,28 +825,6 @@ function CompanyWagesScreenInner() {
                     </Text>
                   </Pressable>
                 ) : null}
-                {view.isOwner ? (
-                  <Pressable
-                    accessibilityRole="button"
-                    accessibilityLabel={t.company.wagesManageRates}
-                    onPress={() => router.push(`/group/${groupId}/company-more` as never)}
-                    style={cardStyle}
-                  >
-                    <Ionicons
-                      name="settings-outline"
-                      size={iconSize.lg}
-                      color={theme.color.brand}
-                    />
-                    <View style={{ flex: 1 }}>
-                      <Text variant="caption" style={{ fontWeight: '700' }}>
-                        {t.company.wagesManageRates}
-                      </Text>
-                      <Text variant="micro" tone="muted">
-                        {t.company.wagesManageRatesSub}
-                      </Text>
-                    </View>
-                  </Pressable>
-                ) : null}
               </View>
             </>
           )}
@@ -908,7 +904,7 @@ function CompanyWagesScreenInner() {
                 />
               }
               disabled={chosen.length === 0 || pay.isPending}
-              onPress={record}
+              onPress={() => void record()}
             />
           </>
         )}
