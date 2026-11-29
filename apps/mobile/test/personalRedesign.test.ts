@@ -113,7 +113,7 @@ describe('Personal redesign 3: names, one empty state, insets', () => {
   });
   it('an empty Plan screen hides the header +', () => {
     expect(read('app/personal/budgets.tsx')).toContain('budgets.length > 0');
-    expect(read('app/personal/recurring.tsx')).toContain('sections.length > 0');
+    expect(read('app/personal/recurring.tsx')).toContain('recurrings.length > 0');
   });
   it('Reports and Ask apply the top inset once, and Ask formats its dates', () => {
     expect(read('app/personal/spending.tsx')).toContain('<Screen edges={[]}>');

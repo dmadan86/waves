@@ -7,11 +7,15 @@ import { describe, expect, it } from 'vitest';
 const read = (p: string) => readFileSync(join(process.cwd(), p), 'utf8');
 
 describe('planning one hero', () => {
-  for (const file of ['budgets', 'loans', 'recurring']) {
+  for (const file of ['loans']) {
     it(`${file} renders SummaryCard`, () => {
       expect(read(`src/app/personal/${file}.tsx`)).toMatch(/<SummaryCard\b/);
     });
   }
+  it('budgets and recurring draw the month ring and donut', () => {
+    expect(read('src/app/personal/budgets.tsx')).toMatch(/<Ring\b/);
+    expect(read('src/app/personal/recurring.tsx')).toMatch(/<PlannedCard\b/);
+  });
   it('loans dropped its own hero and illustration', () => {
     const loans = read('src/app/personal/loans.tsx');
     expect(loans).not.toMatch(/TotalHalf|personal-loans\.webp|LinearGradient/);
