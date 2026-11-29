@@ -42,7 +42,7 @@ export async function GET() {
     `- [Support](${absoluteUrl('/en/support')}): how to reach a person, and help with accounts, balances and subscriptions.`,
     `- [Cancellation & Refund Policy](${absoluteUrl('/en/refund')}): how to cancel Pro and how app-store refunds work.`,
     `- [Connect an AI agent](${absoluteUrl('/en/mcp')}): Waves speaks MCP — setup for Claude, ChatGPT, Cursor and VS Code, every tool, what an agent may do with your ledger, and what it can never do.`,
-    `- [Waves for companies](${absoluteUrl('/en/companies')}): expenses with photo proof and approvals, daily allowance and mileage, wages and attendance, vendors, clients, complaints, estimates and bills with UPI QR. attendance and tasks. On Android and the web; iPhone is coming soon.`,
+    `- [Waves for companies](${absoluteUrl('/en/companies')}): expenses with photo proof and approvals, daily allowance and mileage, wages and attendance, vendors, clients, complaints, estimates and bills with UPI QR. attendance and tasks. On iPhone, Android and the web.`,
     `- [Waves for your own money](${absoluteUrl('/en/personal')}): personal finance on your own phone: spending by category, monthly budgets, loans lent and borrowed, recurring bills, bank message capture (paste on any phone; reading the inbox is Android only and on-device), bank statement import (Pro), voice entry and receipt scans. The ledger is private to you.`,
     `- [MCP server](${mcpEndpoint(site.appUrl)}): remote MCP endpoint over streamable HTTP, OAuth sign-in.`,
     `- [Compare Waves](${absoluteUrl('/en/compare')}): sourced side-by-side comparisons with Splitwise, Tricount, Settle Up, Splid, Spliit, Kittysplit, Splitkaro, Google Pay, PhonePe, Venmo and spreadsheets, including where each is better.`,
@@ -71,7 +71,7 @@ export async function GET() {
     '',
     '## Facts',
     '',
-    `- Platforms: Android app${site.iosUrl ? ', iPhone app' : ' (iPhone app coming soon)'}, web app at ${site.appUrl}, Android home-screen widgets.`,
+    `- Platforms: iPhone app (${site.iosUrl}), Android app (${site.androidUrl}), web app at ${site.appUrl}, Apple Watch app, iPhone and Android home-screen widgets (Wear OS coming soon).`,
     `- Free: ₹0. Ad-supported. ${voiceCommands.free} AI voice commands a month, then 1 credit each.`,
     `- Pro (India prices): ₹${plans.pro.monthly} a month or ₹${plans.pro.yearly} a year. No ads, ${voiceCommands.pro} AI voice commands a month. Bought inside the app; other countries see their local store price.`,
     ...t.pricing.plans

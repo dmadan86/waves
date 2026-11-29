@@ -28,7 +28,7 @@ export const appNode = (opts: {
     name: site.name,
     applicationCategory: 'FinanceApplication',
     applicationSubCategory: 'Expense sharing',
-    // iOS is claimed only once the App Store listing exists (NEXT_PUBLIC_IOS_URL).
+    // iOS is claimed while an App Store URL is configured (default: the live listing).
     operatingSystem: site.iosUrl ? 'Android, iOS, Web' : 'Android, Web',
     description: opts.description,
     url: opts.url,
