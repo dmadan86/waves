@@ -28,6 +28,7 @@ import {
   Modal,
   Pressable,
   RefreshControl,
+  TextInput,
   useWindowDimensions,
   View,
 } from 'react-native';
@@ -52,6 +53,7 @@ import {
 import { balanceDirection, copyFor, moneyAccessibilityLabel } from '@waves/core';
 
 import { type PersonBalanceRow } from '@/data/api';
+import { fold } from '@/lib/contactMatch';
 import { sendNudge } from '@/lib/nudge';
 import { useBlockedUsers } from '@/data/blocked';
 import { defaultMergeName, duplicateNameKey } from '@/data/mergePeople';
@@ -213,6 +215,8 @@ const ADD_MENU_WIDTH = 220;
  * more than one — and the rest are named as a count rather than hidden.
  */
 const MAX_STACKED_AMOUNTS = 2;
+/** Friends in the list before the search box is offered. */
+const SEARCH_FROM = 8;
 
 /**
  * Which guests are probably the same person seen twice.
@@ -423,9 +427,17 @@ function FriendsScreen() {
   // folding them into one person is what lets the list read the Splitwise way —
   // a single row whose right edge stacks each currency's net — instead of the
   // same face twice. Memoised on rows + sort, which is all that moves it.
-  const persons = useMemo(
+  const sorted = useMemo(
     () => sortPersons(groupByPerson(rows), sortKey, sortDir),
     [rows, sortKey, sortDir],
+  );
+  // Search appears once the list is long enough to need it; short lists stay clean.
+  const [query, setQuery] = useState('');
+  const searchable = sorted.length >= SEARCH_FROM;
+  const needle = searchable ? fold(query.trim()) : '';
+  const persons = useMemo(
+    () => (needle ? sorted.filter((p) => fold(p.display_name).includes(needle)) : sorted),
+    [sorted, needle],
   );
   const friendsAds = useAdPlan('friends', {
     rowCount: persons.length,
@@ -601,12 +613,26 @@ function FriendsScreen() {
                     <EmptyFriends hasPeople={known.data > 0} t={t} />
                   </View>
                 ) : (
-                  <FriendsListHeader
-                    t={t}
-                    sortKey={sortKey}
-                    sortDir={sortDir}
-                    onSort={openSortMenu}
-                  />
+                  <>
+                    <FriendsListHeader
+                      t={t}
+                      sortKey={sortKey}
+                      sortDir={sortDir}
+                      onSort={openSortMenu}
+                    />
+                    {searchable ? <FriendsSearch value={query} onChange={setQuery} t={t} /> : null}
+                    {needle && persons.length === 0 ? (
+                      <Text
+                        variant="body"
+                        tone="muted"
+                        align="center"
+                        accessibilityLiveRegion="polite"
+                        style={{ paddingVertical: theme.spacing.xl }}
+                      >
+                        {t.tabs.noFriendMatches}
+                      </Text>
+                    ) : null}
+                  </>
                 )}
               </View>
             }
@@ -921,6 +947,56 @@ function FriendsListHeader({
           />
         </Pressable>
       </View>
+    </Row>
+  );
+}
+
+/** A compact search box under "Your friends": filters the list by name as you type. */
+function FriendsSearch({
+  value,
+  onChange,
+  t,
+}: {
+  value: string;
+  onChange: (next: string) => void;
+  t: UiStrings;
+}): React.JSX.Element {
+  const theme = useTheme();
+  return (
+    <Row
+      style={{
+        alignItems: 'center',
+        gap: theme.spacing.sm,
+        height: 40,
+        marginBottom: theme.spacing.sm,
+        paddingHorizontal: theme.spacing.md,
+        borderRadius: theme.radius.pill,
+        backgroundColor: theme.color.surface,
+        borderWidth: 1,
+        borderColor: theme.color.border,
+      }}
+    >
+      <Ionicons name="search-outline" size={iconSize.md} color={theme.color.textMuted} />
+      <TextInput
+        value={value}
+        onChangeText={onChange}
+        placeholder={t.tabs.searchFriends}
+        placeholderTextColor={theme.color.textFaint}
+        accessibilityLabel={t.tabs.searchFriends}
+        returnKeyType="search"
+        autoCorrect={false}
+        style={{ flex: 1, fontSize: 15, color: theme.color.text, paddingVertical: 0 }}
+      />
+      {value ? (
+        <Pressable
+          onPress={() => onChange('')}
+          accessibilityRole="button"
+          accessibilityLabel={t.common.close}
+          hitSlop={10}
+        >
+          <Ionicons name="close-circle" size={iconSize.md} color={theme.color.textFaint} />
+        </Pressable>
+      ) : null}
     </Row>
   );
 }
