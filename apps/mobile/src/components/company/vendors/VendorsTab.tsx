@@ -235,11 +235,12 @@ export function VendorsTab({ groupId }: { groupId: string }) {
       />
       {rows.length === 0 ? (
         <StandardCard>
-          <View style={{ gap: theme.spacing.sm, alignItems: 'flex-start' }}>
+          <View style={{ gap: theme.spacing.sm }}>
             <Text tone="muted">{dash.rows.length === 0 ? s.emptyList : s.noMatch}</Text>
             {dash.rows.length === 0 && canAdd ? (
               <Button
                 label={s.addVendor.replace(/^\+\s*/, '')}
+                fullWidth
                 onPress={() => router.push(`/group/${groupId}/company-vendor-add`)}
               />
             ) : null}
