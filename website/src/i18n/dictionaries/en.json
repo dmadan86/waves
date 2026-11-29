@@ -71,7 +71,7 @@
       "paidBy": "Asha paid",
       "each": "$28 each",
       "people": ["Asha", "Sam", "Lena"],
-      "result": "Sam pays you $28",
+      "result": "Sam owes Asha $28",
       "resultNote": "Who owes whom",
       "settle": "Settle up",
       "upi": "Opens your payment app",
