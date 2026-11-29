@@ -22,7 +22,6 @@ import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { MODAL_ORIENTATIONS, Text, iconSize, useTheme } from '@waves/ui';
 
 import { sheetLayout, type SwitcherRow } from '@/lib/topSwitcher';
-import { useStrings } from '@/i18n';
 
 export function TopSwitcherRow({
   row,
@@ -38,36 +37,29 @@ export function TopSwitcherRow({
   onSettings?: () => void;
 }) {
   const theme = useTheme();
-  const { t } = useStrings();
   return (
-    <View style={{ flexDirection: 'row', alignItems: 'center', gap: 12 }}>
+    <View
+      style={{
+        flexDirection: 'row',
+        alignItems: 'center',
+        gap: 8,
+        borderBottomWidth: StyleSheet.hairlineWidth,
+        borderBottomColor: theme.color.border,
+      }}
+    >
       <Pressable
-        accessibilityRole="button"
-        accessibilityLabel={row.title}
-        accessibilityState={{ selected: row.active }}
+        accessibilityRole="radio"
+        accessibilityLabel={row.subtitle ? `${row.title}, ${row.subtitle}` : row.title}
+        accessibilityState={{ selected: row.active, checked: row.active }}
         onPress={onPress}
-        style={{ flex: 1, flexDirection: 'row', alignItems: 'center', gap: 12, minHeight: 48 }}
+        style={{ flex: 1, flexDirection: 'row', alignItems: 'center', gap: 12, minHeight: 56 }}
       >
         {leading}
         <View style={{ flex: 1, minWidth: 0 }}>
           <View style={{ flexDirection: 'row', alignItems: 'center', gap: 6 }}>
-            <Text numberOfLines={1} style={{ fontWeight: '700', flexShrink: 1 }}>
+            <Text numberOfLines={1} style={{ fontWeight: '600', flexShrink: 1 }}>
               {row.title}
             </Text>
-            {row.active ? (
-              <View
-                style={{
-                  paddingHorizontal: 8,
-                  paddingVertical: 1,
-                  borderRadius: 10,
-                  backgroundColor: theme.color.brand,
-                }}
-              >
-                <Text variant="micro" style={{ color: '#fff', fontWeight: '700' }}>
-                  {t.spaces.activeTag}
-                </Text>
-              </View>
-            ) : null}
             {row.badge ? (
               <View
                 style={{
@@ -91,6 +83,9 @@ export function TopSwitcherRow({
             </Text>
           ) : null}
         </View>
+        {row.active ? (
+          <Ionicons name="checkmark" size={iconSize.lg} color={theme.color.brand} />
+        ) : null}
       </Pressable>
       {onSettings ? (
         <Pressable
@@ -98,16 +93,16 @@ export function TopSwitcherRow({
           accessibilityLabel={`${settingsLabel}, ${row.title}`}
           onPress={onSettings}
           hitSlop={8}
-          style={{ padding: 8 }}
+          style={{ padding: 6 }}
         >
-          <Ionicons name="settings-outline" size={iconSize.lg} color={theme.color.text} />
+          <Ionicons name="settings-outline" size={iconSize.md} color={theme.color.textMuted} />
         </Pressable>
       ) : null}
     </View>
   );
 }
 
-/** The "+ Add …" row at the foot of the list. */
+/** The "+ Create …" row at the foot of the list. */
 export function TopSwitcherAdd({ label, onPress }: { label: string; onPress: () => void }) {
   const theme = useTheme();
   return (
@@ -115,22 +110,22 @@ export function TopSwitcherAdd({ label, onPress }: { label: string; onPress: () 
       accessibilityRole="button"
       accessibilityLabel={label}
       onPress={onPress}
-      style={{ flexDirection: 'row', alignItems: 'center', gap: 12, minHeight: 48 }}
+      style={{ flexDirection: 'row', alignItems: 'center', gap: 12, minHeight: 56 }}
     >
       <View
         style={{
-          width: 44,
-          height: 44,
-          borderRadius: 22,
-          borderWidth: 1.5,
-          borderColor: theme.color.brand,
+          width: 40,
+          height: 40,
+          borderRadius: 20,
+          borderWidth: 1,
+          borderColor: theme.color.border,
           alignItems: 'center',
           justifyContent: 'center',
         }}
       >
         <Ionicons name="add" size={iconSize.lg} color={theme.color.brand} />
       </View>
-      <Text style={{ color: theme.color.brand, fontWeight: '700', flexShrink: 1 }}>{label}</Text>
+      <Text style={{ color: theme.color.brand, fontWeight: '600', flexShrink: 1 }}>{label}</Text>
     </Pressable>
   );
 }
@@ -140,6 +135,7 @@ export function TopSwitcherSheet({
   onClose,
   closeLabel,
   anchorBottom,
+  title,
   children,
 }: {
   /** Window Y of the trigger's bottom edge; the sheet opens under it. Without it, from the screen top. */
@@ -147,6 +143,8 @@ export function TopSwitcherSheet({
   visible: boolean;
   onClose: () => void;
   closeLabel: string;
+  /** Small section title above the rows. */
+  title?: string;
   children: ReactNode;
 }) {
   const theme = useTheme();
@@ -237,10 +235,21 @@ export function TopSwitcherSheet({
               borderBottomLeftRadius: 28,
               borderBottomRightRadius: 28,
               backgroundColor: theme.color.surface,
+              ...theme.shadow.lifted,
             }}
           >
-            <ScrollView contentContainerStyle={{ gap: 12, paddingBottom: 4 }}>
-              {children}
+            <ScrollView contentContainerStyle={{ paddingBottom: 4 }}>
+              {title ? (
+                <Text
+                  variant="caption"
+                  tone="muted"
+                  accessibilityRole="header"
+                  style={{ paddingBottom: 4 }}
+                >
+                  {title}
+                </Text>
+              ) : null}
+              <View accessibilityRole="radiogroup">{children}</View>
             </ScrollView>
             <View
               {...responder.panHandlers}
