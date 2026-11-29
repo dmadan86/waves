@@ -401,7 +401,11 @@ export function AppTabBar() {
         key: 'groups',
         label: t.groupsTitle,
         icon: (color, focused) => (
-          <Ionicons name={focused ? 'people-circle' : 'people-circle-outline'} size={iconSize.lg} color={color} />
+          <Ionicons
+            name={focused ? 'people-circle' : 'people-circle-outline'}
+            size={iconSize.lg}
+            color={color}
+          />
         ),
       },
       companySlot
