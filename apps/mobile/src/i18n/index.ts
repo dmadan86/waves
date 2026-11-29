@@ -4764,6 +4764,7 @@ export interface UiStrings {
     makeDefault: string;
     removeDefault: string;
     defaultTag: string;
+    activeTag: string;
     newByVoice: string;
     moveTo: string;
     moveTitle: string;
@@ -13751,6 +13752,7 @@ const en: UiStrings = {
     makeDefault: 'Make default for voice',
     removeDefault: 'Remove default',
     defaultTag: 'Default',
+    activeTag: 'Active',
     newByVoice: 'New by voice',
     moveTo: 'Move to…',
     moveTitle: 'Move to another space',
@@ -22283,6 +22285,7 @@ const ta: UiStrings = {
     makeDefault: 'குரலுக்கு இயல்பாக்கு',
     removeDefault: 'இயல்பை நீக்கு',
     defaultTag: 'இயல்பு',
+    activeTag: 'செயலில்',
     newByVoice: 'குரலால் புதியது',
     moveTo: 'இங்கு நகர்த்து…',
     moveTitle: 'வேறு இடத்திற்கு நகர்த்து',
@@ -30843,6 +30846,7 @@ const hi: UiStrings = {
     makeDefault: 'आवाज़ के लिए डिफ़ॉल्ट बनाएँ',
     removeDefault: 'डिफ़ॉल्ट हटाएँ',
     defaultTag: 'डिफ़ॉल्ट',
+    activeTag: 'सक्रिय',
     newByVoice: 'आवाज़ से नया',
     moveTo: 'यहाँ ले जाएँ…',
     moveTitle: 'दूसरे स्पेस में ले जाएँ',
@@ -39508,6 +39512,7 @@ const ar: UiStrings = {
     makeDefault: 'اجعله الافتراضي للصوت',
     removeDefault: 'إزالة الافتراضي',
     defaultTag: 'افتراضي',
+    activeTag: 'نشط',
     newByVoice: 'جديد بالصوت',
     moveTo: 'نقل إلى…',
     moveTitle: 'نقل إلى مساحة أخرى',

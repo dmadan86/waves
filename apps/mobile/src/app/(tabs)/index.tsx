@@ -672,6 +672,7 @@ function HomeScreen() {
               owingGroups={owingGroups}
               hideFigure
               label={catchUp ? undefined : t.homeDash.withPeople}
+              onLabelPress={COMPANIES_ENABLED && !catchUp ? () => setSwitchOpen(true) : undefined}
               sides={
                 <CollectPayTiles
                   data={tiles}
