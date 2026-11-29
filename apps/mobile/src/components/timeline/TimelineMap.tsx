@@ -51,6 +51,7 @@ import {
   type TimelineEntry,
 } from '@/lib/timeline';
 import { TimelineMapNative } from '@/lib/timelineMap';
+import { dateTimeFormat } from '@/lib/dateTimeFormat';
 
 const CARD_GAP = 12;
 /** How long each stop holds during a replay, ms. */
@@ -66,8 +67,8 @@ function shortDay(day: string, locale: string): { weekday: string; date: string 
   const [y, m, d] = day.split('-').map(Number) as [number, number, number];
   const at = new Date(y, m - 1, d);
   return {
-    weekday: new Intl.DateTimeFormat(locale, { weekday: 'short' }).format(at),
-    date: new Intl.DateTimeFormat(locale, { day: 'numeric', month: 'short' }).format(at),
+    weekday: dateTimeFormat(locale, { weekday: 'short' }).format(at),
+    date: dateTimeFormat(locale, { day: 'numeric', month: 'short' }).format(at),
   };
 }
 

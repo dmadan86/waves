@@ -42,17 +42,18 @@ import { canDeleteComment } from '@/lib/departedExpenses';
 import { useDialog } from '@/lib/dialog';
 import { useToast } from '@/lib/toast';
 import { PersonAvatar } from '@/components/PersonAvatar';
+import { dateTimeFormat } from '@/lib/dateTimeFormat';
 
 function whenLabel(iso: string | null, locale: string): string {
   if (!iso) return '';
   const parsed = Date.parse(iso);
   if (!Number.isFinite(parsed)) return '';
-  return new Date(parsed).toLocaleString(locale, {
+  return dateTimeFormat(locale, {
     day: 'numeric',
     month: 'short',
     hour: 'numeric',
     minute: '2-digit',
-  });
+  }).format(parsed);
 }
 
 const AVATAR = 32;

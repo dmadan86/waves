@@ -18,6 +18,7 @@ import {
 import { fill, useStrings } from '@/i18n';
 import { useDialog } from '@/lib/dialog';
 import { router } from '@/lib/navigation';
+import { dateTimeFormat } from '@/lib/dateTimeFormat';
 
 export function VendorMore({ onPress }: { onPress: () => void }) {
   const theme = useTheme();
@@ -99,7 +100,7 @@ export function VendorHistory({
                 }
                 amount={`${line.kind === 'bill' ? '+' : '−'}${fmt(line.amount)}`}
                 subtitle={[
-                  new Date(`${line.occurredOn}T12:00:00`).toLocaleDateString(locale),
+                  dateTimeFormat(locale, {}).format(new Date(`${line.occurredOn}T12:00:00`)),
                   line.method ? methods[line.method] : null,
                   line.dueOn ? fill(s.dueOn, { date: line.dueOn }) : null,
                   line.note,
