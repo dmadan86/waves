@@ -340,6 +340,44 @@ describe('the app is killed mid-push', () => {
     expect(everSent).toContain('new');
   });
 
+  const onDisk = (id: string) =>
+    ({
+      ...mut(id),
+      seq: 1,
+      attempts: 0,
+      nextAttemptAt: 0,
+      lastError: null,
+      rejection: null,
+    }) as never;
+
+  it('keeps disk items and the new one when enqueue lands during the startup hydrate', async () => {
+    h.disk.queue = [onDisk('old')];
+    h.invoke.mockResolvedValue(ok());
+    const engine = new SyncEngine();
+    const startup = engine.hydrate();
+    await engine.enqueue(mut('A'));
+    await startup;
+    await engine.enqueue(mut('B'));
+    expect(engine.getState().queue.map((m) => m.clientMutationId)).toEqual(['old', 'A', 'B']);
+    expect(h.disk.queue.map((m) => m.clientMutationId)).toEqual(['old', 'A', 'B']);
+  });
+
+  it('keeps both when two enqueues land before hydration', async () => {
+    h.disk.queue = [onDisk('old')];
+    h.invoke.mockResolvedValue(ok());
+    const engine = new SyncEngine();
+    await Promise.all([engine.enqueue(mut('A')), engine.enqueue(mut('B'))]);
+    expect(h.disk.queue.map((m) => m.clientMutationId)).toEqual(['old', 'A', 'B']);
+  });
+
+  it('re-reads the disk on a deliberate hydrate after the first one finished', async () => {
+    const engine = new SyncEngine();
+    await engine.hydrate();
+    h.disk.queue = [onDisk('later')];
+    await engine.hydrate();
+    expect(engine.getState().queue.map((m) => m.clientMutationId)).toEqual(['later']);
+  });
+
   it('applies an answer for a flush that raced a newer edit without losing the edit', async () => {
     const engine = new SyncEngine();
     let release!: (value: unknown) => void;
