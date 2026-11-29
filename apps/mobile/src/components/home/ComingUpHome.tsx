@@ -106,11 +106,7 @@ export function DueRow({
       divider={!first}
       leading={
         <View style={{ width: LIST_TILE, alignItems: 'center' }}>
-          <Text
-            variant="micro"
-            tone="muted"
-            style={{ fontWeight: '600', textTransform: 'uppercase' }}
-          >
+          <Text variant="micro" tone="muted" style={{ fontWeight: '600' }}>
             {mon}
           </Text>
           <Text style={{ fontSize: 20, lineHeight: 24, fontWeight: '800' }}>{day}</Text>

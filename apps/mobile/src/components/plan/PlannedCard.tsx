@@ -66,11 +66,7 @@ export function PlannedCard({
         backgroundColor: theme.color.surface,
       }}
     >
-      <Text
-        variant="caption"
-        tone="muted"
-        style={{ fontWeight: '700', textTransform: 'uppercase' }}
-      >
+      <Text variant="caption" tone="muted" style={{ fontWeight: '700' }}>
         {t.planMonth.plannedThisMonth}
       </Text>
       {slices.length > 0 ? (

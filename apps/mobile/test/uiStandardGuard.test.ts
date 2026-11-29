@@ -133,3 +133,14 @@ describe('lists, cards and headers use the standard components', () => {
     });
   }
 });
+
+/** Captions are sentence case (docs/design-standard.md, Use this not that): no shouting labels. */
+describe('no uppercase captions', () => {
+  it("no screen or component sets textTransform: 'uppercase'", () => {
+    const all = sources(SRC).filter((p) => !p.endsWith('groupExportHtml.ts'));
+    const offenders = all
+      .filter((p) => /textTransform:\s*'uppercase'/.test(readFileSync(p, 'utf8')))
+      .map((p) => relative(SRC, p));
+    expect(offenders).toEqual([]);
+  });
+});

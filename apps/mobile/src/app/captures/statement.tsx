@@ -862,7 +862,6 @@ function StatementImportBody({ pdf }: { pdf: PdfReader }): React.JSX.Element {
                 variant="micro"
                 tone="muted"
                 style={{
-                  textTransform: 'uppercase',
                   marginTop: theme.spacing.md,
                   marginBottom: theme.spacing.xs,
                 }}

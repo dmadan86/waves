@@ -1344,8 +1344,6 @@ function LedgerGroupScreen() {
           style={{
             marginTop: index === 0 ? 0 : theme.spacing.lg,
             marginBottom: theme.spacing.xs,
-            textTransform: 'uppercase',
-            letterSpacing: 0.6,
             fontWeight: '600',
           }}
         >

@@ -291,11 +291,7 @@ export function SmsDayHeader({
         paddingHorizontal: 2,
       }}
     >
-      <Text
-        variant="micro"
-        tone="muted"
-        style={{ textTransform: 'uppercase', letterSpacing: 0.6, fontWeight: '600' }}
-      >
+      <Text variant="micro" tone="muted" style={{ fontWeight: '600' }}>
         {label}
       </Text>
       {total !== null ? (

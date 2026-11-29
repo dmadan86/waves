@@ -893,8 +893,6 @@ function ActivityScreen() {
                 variant="caption"
                 tone="muted"
                 style={{
-                  textTransform: 'uppercase',
-                  letterSpacing: 0.6,
                   fontWeight: '600',
                   // First heading `lg` under the header, later days a section
                   // (`xl`) apart, and each heading `sm` above its rows.

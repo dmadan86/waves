@@ -351,11 +351,7 @@ export default function ReadMessagesScreen(): React.JSX.Element | null {
             month's spending. A scan picks its own window. */}
         {forScan ? null : (
           <View style={{ gap: theme.spacing.sm }}>
-            <Text
-              variant="micro"
-              tone="muted"
-              style={{ textTransform: 'uppercase', letterSpacing: 0.6 }}
-            >
+            <Text variant="micro" tone="muted">
               {d.windowLabel}
             </Text>
             <Row style={{ gap: theme.spacing.sm }}>

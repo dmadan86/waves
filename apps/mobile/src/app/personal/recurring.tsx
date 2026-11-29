@@ -364,11 +364,7 @@ function RecurringRow({
         leading={
           <Row style={{ alignItems: 'center', gap: theme.spacing.sm }}>
             <View style={{ width: 34, alignItems: 'center' }}>
-              <Text
-                variant="caption"
-                tone="muted"
-                style={{ fontSize: 11, textTransform: 'uppercase' }}
-              >
+              <Text variant="caption" tone="muted" style={{ fontSize: 11 }}>
                 {weekday}
               </Text>
               <Text style={{ fontWeight: '800' }}>{Number(date.slice(8, 10))}</Text>

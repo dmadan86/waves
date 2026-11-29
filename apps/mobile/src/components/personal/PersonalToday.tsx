@@ -194,11 +194,7 @@ export function PersonalToday({ today, currency }: { today: string; currency: st
             kind={period.kind === 'day' || period.kind === 'month' ? 'wallet' : 'calendar'}
           />
         </View>
-        <Text
-          variant="micro"
-          tone="muted"
-          style={{ fontWeight: '700', textTransform: 'uppercase' }}
-        >
+        <Text variant="micro" tone="muted" style={{ fontWeight: '700' }}>
           {spentTitle}
         </Text>
         <ValueTick value={fmt(figures.spent, currency)}>
