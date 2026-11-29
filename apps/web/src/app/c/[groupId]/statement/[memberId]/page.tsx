@@ -137,7 +137,7 @@ export default function CompanyStatementPage() {
           ? fillText(s.payAlreadyOne, { name: payer })
           : fillText(s.payAlreadyMany, { count: a.count, name: payer });
       });
-  }, [lastPay, view.entries, view.members]);
+  }, [lastPay, view.entries, view.members, s.payAlreadyOne, s.payAlreadyMany]);
 
   const bubbles = [...statement.rows.map(({ entry }) => entry), ...statement.pending].sort(
     (a, b) =>
