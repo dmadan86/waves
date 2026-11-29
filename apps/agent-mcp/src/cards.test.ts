@@ -190,6 +190,27 @@ describe('over MCP', () => {
     expect((added.structuredContent as { args?: unknown }).args).toBeUndefined();
   });
 
+  it('confirm_expense refuses a company id, like add_expense', async () => {
+    const { client: db, writes } = fake({
+      ...tables,
+      groups: { ...tables.groups, type: 'company' },
+    });
+    const client = await connect(db);
+    const res = await client.callTool({
+      name: 'confirm_expense',
+      arguments: {
+        groupId: GROUP,
+        description: 'Chai',
+        amount: '20000',
+        paidBy: M_ME,
+        participants: [M_ME],
+      },
+    });
+    expect(res.isError).toBe(true);
+    expect((res.content as { text: string }[])[0]!.text).toContain('company');
+    expect(writes).toEqual([]);
+  });
+
   it('a read-only server offers the read cards and no confirm tool', async () => {
     const client = await connect(fake(tables).client, true);
     const names = (await client.listTools()).tools.map((t) => t.name);

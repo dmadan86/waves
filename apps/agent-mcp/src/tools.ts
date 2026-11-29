@@ -695,10 +695,12 @@ export function buildWavesServer(
     registerWriteTools(server, supabase, meId);
   }
 
+  // Cards register while the personal-group rule is still on, so confirm_expense refuses a company id like add_expense.
+  registerCards(server, supabase);
+
   // Company tools go through their own gate (binding, owner switch), not the personal-group rule above.
   restoreRegister();
   registerCompanyTools(server, supabase, readOnly);
-  registerCards(server, supabase);
 
   return server;
 }
