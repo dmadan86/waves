@@ -2327,6 +2327,9 @@ export interface UiStrings {
     recordPaymentBody: string;
     totalPaid: string;
     totalPending: string;
+    paymentsSubtitle: string;
+    recentTransactions: string;
+    viewPending: string;
     addExpenseAction: string;
     recordBill: string;
     advanceTo: string;
@@ -11424,6 +11427,9 @@ const en: UiStrings = {
     recordPaymentBody: 'Record salaries, advances or reimbursements.',
     totalPaid: 'Total paid',
     totalPending: 'Total pending',
+    paymentsSubtitle: 'Track money in, out and outstanding',
+    recentTransactions: 'Recent transactions',
+    viewPending: 'View pending payments',
     addExpenseAction: 'Add expense',
     recordBill: 'Record bill',
     advanceTo: 'Advance to {name}',
@@ -19952,6 +19958,9 @@ const ta: UiStrings = {
     recordPaymentBody: 'சம்பளம், முன்பணம் அல்லது திருப்பிக் கொடுத்ததைப் பதிவு செய்யுங்கள்.',
     totalPaid: 'மொத்தம் செலுத்தியது',
     totalPending: 'மொத்தம் நிலுவை',
+    paymentsSubtitle: 'பணம் வரவு, செலவு, நிலுவையைக் கண்காணிக்கவும்',
+    recentTransactions: 'சமீபத்திய பரிவர்த்தனைகள்',
+    viewPending: 'நிலுவைப் பணம் செலுத்தல்களைக் காண்க',
     addExpenseAction: 'செலவு சேர்',
     recordBill: 'பில் பதிவு',
     advanceTo: '{name}க்கு முன்பணம்',
@@ -28535,6 +28544,9 @@ const hi: UiStrings = {
     recordPaymentBody: 'वेतन, अग्रिम या प्रतिपूर्ति दर्ज करें।',
     totalPaid: 'कुल भुगतान',
     totalPending: 'कुल बकाया',
+    paymentsSubtitle: 'पैसे का आना, जाना और बकाया ट्रैक करें',
+    recentTransactions: 'हाल के लेनदेन',
+    viewPending: 'बकाया भुगतान देखें',
     addExpenseAction: 'खर्च जोड़ें',
     recordBill: 'बिल दर्ज करें',
     advanceTo: '{name} को अग्रिम',
@@ -37119,6 +37131,9 @@ const ar: UiStrings = {
     recordPaymentBody: 'سجّل الرواتب أو السلف أو التعويضات.',
     totalPaid: 'إجمالي المدفوع',
     totalPending: 'إجمالي المعلّق',
+    paymentsSubtitle: 'تتبّع الأموال الواردة والصادرة والمستحقة',
+    recentTransactions: 'أحدث المعاملات',
+    viewPending: 'عرض المدفوعات المعلّقة',
     addExpenseAction: 'أضف مصروفًا',
     recordBill: 'سجّل فاتورة',
     advanceTo: 'سلفة إلى {name}',

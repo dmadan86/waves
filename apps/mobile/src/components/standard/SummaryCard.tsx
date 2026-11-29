@@ -7,7 +7,7 @@
 
 import Ionicons from '@expo/vector-icons/Ionicons';
 import { LinearGradient } from 'expo-linear-gradient';
-import { Pressable, View } from 'react-native';
+import { I18nManager, Pressable, View } from 'react-native';
 
 import { Row, Text, useTheme } from '@waves/ui';
 
@@ -31,8 +31,20 @@ export function SummaryCard({
   footnote,
   headline,
   progress,
+  subtitle,
+  headlineLabel,
+  onHeadlinePress,
+  headlineActionLabel,
 }: {
   title: string;
+  /** A soft one-line caption under the title (Payments). */
+  subtitle?: string;
+  /** A small caption above `headline` ("Total pending"). */
+  headlineLabel?: string;
+  /** Adds a round arrow button at the end of the headline row (opens the list the figure sums). */
+  onHeadlinePress?: () => void;
+  /** Accessibility label for that button. */
+  headlineActionLabel?: string;
   /** Accessibility label for the tappable title. */
   titleHint?: string;
   onTitlePress?: () => void;
@@ -75,14 +87,42 @@ export function SummaryCard({
       ) : (
         titleText
       )}
+      {subtitle ? <Text style={{ fontSize: 13, color: SOFT }}>{subtitle}</Text> : null}
+      {headlineLabel ? (
+        <Text style={{ fontSize: 14, fontWeight: '700', color: '#FFFFFF' }}>{headlineLabel}</Text>
+      ) : null}
       {headline ? (
-        <Text
-          style={{ fontSize: 26, lineHeight: 32, fontWeight: '800', color: '#FFFFFF' }}
-          numberOfLines={1}
-          adjustsFontSizeToFit
-        >
-          {headline}
-        </Text>
+        <Row style={{ alignItems: 'center', gap: theme.spacing.sm }}>
+          <Text
+            style={{ flex: 1, fontSize: 26, lineHeight: 32, fontWeight: '800', color: '#FFFFFF' }}
+            numberOfLines={1}
+            adjustsFontSizeToFit
+          >
+            {headline}
+          </Text>
+          {onHeadlinePress ? (
+            <Pressable
+              accessibilityRole="button"
+              accessibilityLabel={headlineActionLabel ?? headline}
+              onPress={onHeadlinePress}
+              hitSlop={8}
+              style={{
+                width: 36,
+                height: 36,
+                borderRadius: theme.radius.pill,
+                alignItems: 'center',
+                justifyContent: 'center',
+                backgroundColor: '#FFFFFF33',
+              }}
+            >
+              <Ionicons
+                name={I18nManager.isRTL ? 'arrow-back' : 'arrow-forward'}
+                size={18}
+                color="#FFFFFF"
+              />
+            </Pressable>
+          ) : null}
+        </Row>
       ) : null}
       {money || expense || net ? (
         <Row style={{ alignItems: 'center', gap: theme.spacing.sm }}>
