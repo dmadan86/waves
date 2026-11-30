@@ -6062,6 +6062,7 @@ export interface UiStrings {
     leaveQuestion: string;
     leaveBody: string;
     /** Leaving a group in which you are the only member. */
+    leaveLastOwner: string;
     leaveLastBody: string;
     settleFirstBalance: string;
     leaveAnyway: string;
@@ -15015,6 +15016,8 @@ const en: UiStrings = {
     leftToast: 'You left {name}',
     leaveQuestion: 'Leave this group?',
     leaveBody: 'Your past expenses stay in the group history.',
+    leaveLastOwner:
+      'You are the only owner. Make someone else an owner first, so your team is not left without one.',
     leaveLastBody:
       'You are the only member. If you leave, nobody is left in this group and its history can no longer be opened.',
     settleFirstBalance: 'Your balance',
@@ -23778,6 +23781,8 @@ const ta: UiStrings = {
     leftToast: 'நீங்கள் {name} குழுவிலிருந்து வெளியேறினீர்கள்',
     leaveQuestion: 'இந்தக் குழுவிலிருந்து விலகவா?',
     leaveBody: 'உங்கள் பழைய செலவுகள் குழு வரலாற்றில் இருக்கும்.',
+    leaveLastOwner:
+      'நீங்கள் மட்டுமே உரிமையாளர். முதலில் வேறு ஒருவரை உரிமையாளராக்குங்கள், அப்போதுதான் உங்கள் குழு உரிமையாளர் இல்லாமல் இருக்காது.',
     leaveLastBody:
       'இந்தக் குழுவில் நீங்கள் மட்டுமே உறுப்பினர். நீங்கள் விலகினால் யாரும் இருக்க மாட்டார்கள், வரலாற்றையும் திறக்க முடியாது.',
     settleFirstBalance: 'உங்கள் இருப்பு',
@@ -32509,6 +32514,7 @@ const hi: UiStrings = {
     leftToast: 'आपने {name} छोड़ दिया',
     leaveQuestion: 'यह ग्रुप छोड़ें?',
     leaveBody: 'आपके पुराने खर्च ग्रुप के इतिहास में बने रहेंगे।',
+    leaveLastOwner: 'आप अकेले मालिक हैं। पहले किसी और को मालिक बनाएँ, ताकि आपकी टीम बिना मालिक के न रहे।',
     leaveLastBody: 'इस ग्रुप में सिर्फ़ आप हैं। आप छोड़ेंगे तो कोई नहीं बचेगा और इसका इतिहास फिर खुल नहीं पाएगा।',
     settleFirstBalance: 'आपका बकाया',
     leaveAnyway: 'फिर भी छोड़ें',
@@ -41540,6 +41546,7 @@ const ar: UiStrings = {
     leftToast: 'غادرت {name}',
     leaveQuestion: 'مغادرة هذه المجموعة؟',
     leaveBody: 'تبقى مصروفاتك السابقة في سجل المجموعة.',
+    leaveLastOwner: 'أنت المالك الوحيد. اجعل شخصًا آخر مالكًا أولًا حتى لا يبقى فريقك بلا مالك.',
     leaveLastBody:
       'أنت العضو الوحيد في هذه المجموعة. إذا غادرت فلن يبقى أحد ولن يمكن فتح سجلها بعد ذلك.',
     settleFirstBalance: 'رصيدك',
