@@ -1167,6 +1167,8 @@ export interface UiStrings {
     headline: PluralForms;
     allSynced: string;
     notSynced: string;
+    needsLook: string;
+    refusedNote: string;
     waiting: string;
     status: string;
     stuckShort: string;
@@ -10395,9 +10397,11 @@ const en: UiStrings = {
       'It is removed from this phone and never sent. What the server has will show instead.',
     copy: 'Copy report',
     copied: 'Report copied',
-    headline: { one: "{n} change couldn't be synced", other: "{n} changes couldn't be synced" },
+    headline: { one: '{n} change waiting to sync', other: '{n} changes waiting to sync' },
     allSynced: 'Everything is synced',
-    notSynced: 'Not synced',
+    notSynced: 'Sending soon',
+    needsLook: 'Needs a look',
+    refusedNote: "This change can't be sent as it is. Try again, or discard it.",
     waiting: 'Waiting',
     status: 'Status',
     stuckShort: 'Older than a day, not shown on screen',
@@ -14046,7 +14050,7 @@ const en: UiStrings = {
     statCurrencies: { one: '{n} currency', other: '{n} currencies' },
   },
   exportForm: {
-    freeBadge: 'No paywall. 100% free.',
+    freeBadge: 'Free. A short ad plays first.',
     jsonSub: '(lossless)',
     csvSub: '(spreadsheet)',
     pdfSub: '(print friendly)',
@@ -19134,11 +19138,13 @@ const ta: UiStrings = {
     copy: 'அறிக்கையை நகலெடு',
     copied: 'அறிக்கை நகலெடுக்கப்பட்டது',
     headline: {
-      one: '{n} மாற்றம் ஒத்திசைக்கப்படவில்லை',
-      other: '{n} மாற்றங்கள் ஒத்திசைக்கப்படவில்லை',
+      one: '{n} மாற்றம் ஒத்திசைக்கக் காத்திருக்கிறது',
+      other: '{n} மாற்றங்கள் ஒத்திசைக்கக் காத்திருக்கின்றன',
     },
     allSynced: 'அனைத்தும் ஒத்திசைக்கப்பட்டது',
-    notSynced: 'ஒத்திசைக்கப்படவில்லை',
+    notSynced: 'விரைவில் அனுப்பப்படும்',
+    needsLook: 'பார்க்க வேண்டும்',
+    refusedNote: 'இந்த மாற்றத்தை இப்படியே அனுப்ப முடியாது. மீண்டும் முயலுங்கள் அல்லது நீக்குங்கள்.',
     waiting: 'காத்திருக்கிறது',
     status: 'நிலை',
     stuckShort: 'ஒரு நாளுக்கு மேல் பழையது, திரையில் காட்டப்படவில்லை',
@@ -22788,7 +22794,7 @@ const ta: UiStrings = {
     statCurrencies: { one: '{n} நாணயம்', other: '{n} நாணயங்கள்' },
   },
   exportForm: {
-    freeBadge: 'கட்டணம் இல்லை. 100% இலவசம்.',
+    freeBadge: 'இலவசம். முதலில் ஒரு சிறு விளம்பரம் வரும்.',
     jsonSub: '(இழப்பில்லை)',
     csvSub: '(விரிதாள்)',
     pdfSub: '(அச்சிட ஏற்றது)',
@@ -27932,9 +27938,11 @@ const hi: UiStrings = {
     discardBody: 'यह फ़ोन से हट जाएगा और कभी भेजा नहीं जाएगा। सर्वर पर जो है वही दिखेगा।',
     copy: 'रिपोर्ट कॉपी करें',
     copied: 'रिपोर्ट कॉपी हो गई',
-    headline: { one: '{n} बदलाव सिंक नहीं हो सका', other: '{n} बदलाव सिंक नहीं हो सके' },
+    headline: { one: '{n} बदलाव सिंक के इंतज़ार में', other: '{n} बदलाव सिंक के इंतज़ार में' },
     allSynced: 'सब कुछ सिंक है',
-    notSynced: 'सिंक नहीं हुआ',
+    notSynced: 'जल्द भेजा जाएगा',
+    needsLook: 'देखने की ज़रूरत है',
+    refusedNote: 'यह बदलाव ऐसे नहीं भेजा जा सकता। दोबारा कोशिश करें या हटा दें।',
     waiting: 'इंतज़ार में',
     status: 'स्थिति',
     stuckShort: 'एक दिन से पुराना, स्क्रीन पर नहीं दिखता',
@@ -31547,7 +31555,7 @@ const hi: UiStrings = {
     statCurrencies: { one: '{n} मुद्रा', other: '{n} मुद्राएँ' },
   },
   exportForm: {
-    freeBadge: 'कोई पेवॉल नहीं। 100% मुफ़्त।',
+    freeBadge: 'मुफ़्त। पहले एक छोटा विज्ञापन चलेगा।',
     jsonSub: '(बिना नुकसान)',
     csvSub: '(स्प्रेडशीट)',
     pdfSub: '(प्रिंट के लिए)',
@@ -36593,14 +36601,16 @@ const ar: UiStrings = {
     copied: 'تم نسخ التقرير',
     headline: {
       zero: 'لا توجد تغييرات غير متزامنة',
-      one: 'تعذّرت مزامنة تغيير واحد',
-      two: 'تعذّرت مزامنة تغييرين',
-      few: 'تعذّرت مزامنة {n} تغييرات',
-      many: 'تعذّرت مزامنة {n} تغييرًا',
-      other: 'تعذّرت مزامنة {n} تغيير',
+      one: 'تغيير واحد بانتظار المزامنة',
+      two: 'تغييران بانتظار المزامنة',
+      few: '{n} تغييرات بانتظار المزامنة',
+      many: '{n} تغييرًا بانتظار المزامنة',
+      other: '{n} تغيير بانتظار المزامنة',
     },
     allSynced: 'تمت مزامنة كل شيء',
-    notSynced: 'غير متزامن',
+    notSynced: 'سيُرسل قريبًا',
+    needsLook: 'يحتاج إلى نظرة',
+    refusedNote: 'لا يمكن إرسال هذا التغيير كما هو. حاول مرة أخرى أو تجاهله.',
     waiting: 'في الانتظار',
     status: 'الحالة',
     stuckShort: 'أقدم من يوم، غير معروض على الشاشة',
@@ -40434,7 +40444,7 @@ const ar: UiStrings = {
     },
   },
   exportForm: {
-    freeBadge: 'بلا جدار دفع. مجاني 100%.',
+    freeBadge: 'مجاني. يظهر إعلان قصير أولًا.',
     jsonSub: '(بلا فقد)',
     csvSub: '(جدول بيانات)',
     pdfSub: '(للطباعة)',

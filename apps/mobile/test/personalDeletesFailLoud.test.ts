@@ -11,6 +11,7 @@ describe('personal deletes and saves fail out loud', () => {
     'investments/[id].tsx',
     'rentals/[id].tsx',
     'vehicles/licence.tsx',
+    'vehicles/[id].tsx',
   ])('%s tells the person when a delete fails', (path) => {
     expect(read(path)).toMatch(
       /catch \(caught\) \{\s*toast\.show\(\s*friendlyError\(caught, t\.comments\.couldNotDelete/,

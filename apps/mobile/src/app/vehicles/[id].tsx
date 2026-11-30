@@ -34,7 +34,10 @@ import { useBottomClearance } from '@/lib/clearance';
 import { useDefaultCurrency } from '@/lib/currency';
 import { useDialog } from '@/lib/dialog';
 import { showDate } from '@/lib/expenseDay';
+import { friendlyError } from '@/lib/errors';
 import { router } from '@/lib/navigation';
+import { reportHandled } from '@/lib/observability';
+import { useToast } from '@/lib/toast';
 import { deleteAllDocs } from '@/lib/propertyDocs';
 import { hasGroupRentals } from '@/lib/rentalScope';
 import { distanceUnit, dueSoon, monthSpend, spendStrip, vehicleTxns } from '@/lib/vehiclePlan';
@@ -125,6 +128,7 @@ function DetailBody() {
   const { t, locale } = useStrings();
   const v = t.vehicles;
   const { confirm, choose } = useDialog();
+  const toast = useToast();
   const fmt = useWealthMoney();
   const dc = useDefaultCurrency();
   const { profile } = useAuth();
@@ -225,8 +229,19 @@ function DetailBody() {
             }))
           )
             return;
-          await store.del(veh.id);
-          await deleteAllDocs(veh.id);
+          try {
+            await store.del(veh.id);
+          } catch (caught) {
+            toast.show(
+              friendlyError(caught, t.comments.couldNotDelete, 'vehicles.delete'),
+              'negative',
+            );
+            return;
+          }
+          // The record is gone, so a failed paper clean-up is reported, not shown.
+          await deleteAllDocs(veh.id).catch((caught) =>
+            reportHandled(caught, 'vehicles.delete.docs'),
+          );
           router.back();
         })(),
     },

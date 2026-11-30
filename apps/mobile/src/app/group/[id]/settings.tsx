@@ -390,7 +390,17 @@ function GroupSettingsScreen() {
     setSentDescription(undefined);
     setTag(group.data.custom_tag ?? '');
   }
-  const [status, setStatus] = useState<string | null>(null);
+  const [status, setStatusText] = useState<string | null>(null);
+  const [statusFailed, setStatusFailed] = useState(false);
+  const setStatus = (message: string | null): void => {
+    setStatusFailed(false);
+    setStatusText(message);
+  };
+  // A failure is drawn in the error tone, never the green one.
+  const fail = (message: string): void => {
+    setStatusText(message);
+    setStatusFailed(true);
+  };
   const [uploading, setUploading] = useState(false);
   // Whether the cover sheet is open.
   const [coverOpen, setCoverOpen] = useState(false);
@@ -466,7 +476,7 @@ function GroupSettingsScreen() {
       await group.refetch();
       setStatus(t.group.photoUpdated);
     } catch (caught) {
-      setStatus(friendlyError(caught, t.couldNotSave, 'groupSettings.changePhoto'));
+      fail(friendlyError(caught, t.couldNotSave, 'groupSettings.changePhoto'));
     } finally {
       setUploading(false);
     }
@@ -575,7 +585,7 @@ function GroupSettingsScreen() {
       return true;
     } catch (caught) {
       const lastOwner = /LAST_OWNER/.test((caught as { message?: string } | null)?.message ?? '');
-      setStatus(
+      fail(
         lastOwner
           ? t.group.leaveLastOwner
           : friendlyError(caught, t.couldNotSave, 'settings.leaveGroup'),
@@ -623,6 +633,7 @@ function GroupSettingsScreen() {
       updateGroup.mutate(
         { archived_at: new Date().toISOString() },
         {
+          onError: () => toast.show(t.couldNotSave, 'negative'),
           onSuccess: () => {
             router.replace('/');
             // Putting it away is one tap to take back.
@@ -649,7 +660,10 @@ function GroupSettingsScreen() {
   // the row simply flips.
   const archived = Boolean(group.data?.archived_at);
   const unarchive = (): void => {
-    updateGroup.mutate({ archived_at: null });
+    updateGroup.mutate(
+      { archived_at: null },
+      { onError: () => toast.show(t.couldNotSave, 'negative') },
+    );
   };
 
   /**
@@ -855,7 +869,7 @@ function GroupSettingsScreen() {
           router.push(`/group/${groupId}/departed/${member.id}`);
           return true;
         } catch (caught) {
-          setStatus(friendlyError(caught, t.couldNotSave, 'settings.removeMember'));
+          fail(friendlyError(caught, t.couldNotSave, 'settings.removeMember'));
           return false;
         }
       },
@@ -869,7 +883,7 @@ function GroupSettingsScreen() {
       { memberId: member.id, role: member.role === 'admin' ? 'member' : 'admin' },
       {
         onSuccess: () => setStatus(t.account.saved),
-        onError: (caught) => setStatus(friendlyError(caught, t.couldNotSave, 'settings.setRole')),
+        onError: (caught) => fail(friendlyError(caught, t.couldNotSave, 'settings.setRole')),
       },
     );
   };
@@ -906,9 +920,9 @@ function GroupSettingsScreen() {
       { memberId: member.id, intoMemberId: into.memberId },
       {
         onSuccess: (verdict) => {
-          if (!verdict.ok) setStatus(linkReasonText(verdict.reason, t));
+          if (!verdict.ok) fail(linkReasonText(verdict.reason, t));
         },
-        onError: (caught) => setStatus(friendlyError(caught, t.link.failed, 'settings.merge')),
+        onError: (caught) => fail(friendlyError(caught, t.link.failed, 'settings.merge')),
       },
     );
   };
@@ -937,10 +951,10 @@ function GroupSettingsScreen() {
           } else if (verdict.reason === 'ALREADY_IN_GROUP' && verdict.member_id) {
             void confirmMerge(member, { memberId: verdict.member_id, name: person.name });
           } else {
-            setStatus(linkReasonText(verdict.reason, t));
+            fail(linkReasonText(verdict.reason, t));
           }
         },
-        onError: (caught) => setStatus(friendlyError(caught, t.link.failed, 'settings.link')),
+        onError: (caught) => fail(friendlyError(caught, t.link.failed, 'settings.link')),
       },
     );
   };
@@ -956,7 +970,7 @@ function GroupSettingsScreen() {
     });
     if (!ok) return;
     cancelLink.mutate(ask.id, {
-      onError: (caught) => setStatus(friendlyError(caught, t.link.failed, 'settings.linkCancel')),
+      onError: (caught) => fail(friendlyError(caught, t.link.failed, 'settings.linkCancel')),
     });
   };
 
@@ -1145,7 +1159,11 @@ function GroupSettingsScreen() {
           {/* Changes save as they are made, so a plain "Saved" is not news;
               only other messages (an error, a person added) are shown. */}
           {status && status !== t.account.saved ? (
-            <Text variant="caption" tone="positive">
+            <Text
+              variant="caption"
+              tone={statusFailed ? 'negative' : 'positive'}
+              accessibilityRole={statusFailed ? 'alert' : undefined}
+            >
               {status}
             </Text>
           ) : null}
@@ -1664,7 +1682,12 @@ function GroupSettingsScreen() {
                     trailing={
                       <Toggle
                         value={group.data.simplify_debts}
-                        onValueChange={(value) => updateGroup.mutate({ simplify_debts: value })}
+                        onValueChange={(value) =>
+                          updateGroup.mutate(
+                            { simplify_debts: value },
+                            { onError: () => toast.show(t.couldNotSave, 'negative') },
+                          )
+                        }
                         accessibilityLabel={t.group.simplifyDebts}
                       />
                     }
@@ -1680,7 +1703,12 @@ function GroupSettingsScreen() {
                   trailing={
                     <Toggle
                       value={muted}
-                      onValueChange={(value) => setGroupMute.mutate({ groupId, muted: value })}
+                      onValueChange={(value) =>
+                        setGroupMute.mutate(
+                          { groupId, muted: value },
+                          { onError: () => toast.show(t.couldNotSave, 'negative') },
+                        )
+                      }
                       accessibilityLabel={t.group.muteNotifications}
                     />
                   }

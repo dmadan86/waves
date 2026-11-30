@@ -14,6 +14,7 @@
 
 import { useState } from 'react';
 import Ionicons from '@expo/vector-icons/Ionicons';
+import { useQueryClient } from '@tanstack/react-query';
 import { ActivityIndicator, Pressable, ScrollView, TextInput, View } from 'react-native';
 
 import {
@@ -67,6 +68,7 @@ export default function RedeemScreen() {
   const muted = dark ? theme.color.textMuted : SPEC_MUTED;
   const accent = dark ? theme.color.brand : SPEC_ACCENT;
 
+  const queryClient = useQueryClient();
   const [code, setCode] = useState('');
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState<string | null>(null);
@@ -77,8 +79,11 @@ export default function RedeemScreen() {
     setError(null);
     try {
       const outcome = await redeemPromoCode(code.trim());
-      if (outcome.ok) setGranted(outcome);
-      else setError(refusal(outcome.reason, t));
+      if (outcome.ok) {
+        setGranted(outcome);
+        // The plan is cached for minutes; re-read it so Pro shows now, not later.
+        void queryClient.invalidateQueries({ queryKey: ['myPlan'] });
+      } else setError(refusal(outcome.reason, t));
     } catch (caught) {
       // Never the raw message: a build that reaches a project the migration has
       // not, reports "Could not find the function public.waves_redeem_promo".
