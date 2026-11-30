@@ -64,7 +64,7 @@ function AddBody() {
 
   const show = investmentFormShows(f);
   const typeText = (v: InvestmentType): string => {
-    const hint = typeHint(v, region);
+    const hint = typeHint(v, region, w.typeHints);
     return hint ? `${w.types[v]} (${hint})` : w.types[v];
   };
 

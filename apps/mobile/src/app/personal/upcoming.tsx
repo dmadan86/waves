@@ -1,6 +1,6 @@
 import { useEffect, useRef, useState } from 'react';
 import Ionicons from '@expo/vector-icons/Ionicons';
-import { Pressable, ScrollView, View } from 'react-native';
+import { ScrollView, View } from 'react-native';
 import Animated, { FadeOut, LinearTransition } from 'react-native-reanimated';
 
 import { format, money, pickUpcoming } from '@waves/core';
@@ -20,7 +20,8 @@ import { BALANCE_MASK } from '@/components/home/HomeBalanceCard';
 import { GroupRow } from '@/components/home/GroupRow';
 import { AddReminderSheet } from '@/components/personal/AddReminderSheet';
 import { ICON_FOR, useWealthRows } from '@/components/personal/PersonalHomeParts';
-import { ListCard, PlainHeader, RowTile } from '@/components/standard';
+import { ListCard, PlainHeader, RowTile, SegmentedPills } from '@/components/standard';
+import { MarkPaidButton } from '@/components/personal/MarkPaidButton';
 import { PersonalEmpty } from '@/components/personal/PersonalEmpty';
 import { TxnRow } from '@/components/personal/TxnRow';
 import { dueCaption } from '@/lib/dueCaption';
@@ -29,7 +30,6 @@ import { todayIso, usePersonalLedger } from '@/data/personal';
 import { useDateOccurrences } from '@/data/personalDates';
 import { usePostRecurring } from '@/data/postRecurring';
 import { plural, useStrings } from '@/i18n';
-import { SlidingHighlight } from '@/lib/SlidingHighlight';
 import { useAuth } from '@/lib/auth';
 import { usePersonalAmountsHidden } from '@/lib/amountsHidden';
 import { useDefaultCurrency } from '@/lib/currency';
@@ -76,7 +76,6 @@ export default function PersonalUpcomingScreen() {
   const [tab, setTab] = useState<UpcomingTab>('all');
   const [adding, setAdding] = useState(false);
   const reduce = useReducedMotion();
-  const [rowWidth, setRowWidth] = useState(0);
   // The row that was just marked paid: only it fades out, and only now do the others glide up.
   const [postedKey, setPostedKey] = useState<string | null>(null);
   const clearPosted = useRef<ReturnType<typeof setTimeout> | null>(null);
@@ -182,6 +181,20 @@ export default function PersonalUpcomingScreen() {
             caption={dueCaption(locale, row.inDays, t.moneyRows)}
             overdue={row.inDays < 0}
             chevron
+            trailing={
+              row.inDays <= 0 ? (
+                <MarkPaidButton
+                  rule={rule}
+                  date={row.date ?? rule.nextDate}
+                  today={today}
+                  onPosted={() => {
+                    setPostedKey(row.key);
+                    if (clearPosted.current) clearTimeout(clearPosted.current);
+                    clearPosted.current = setTimeout(() => setPostedKey(null), 1500);
+                  }}
+                />
+              ) : undefined
+            }
             onPress={onPressRow}
           />
         ) : (
@@ -227,69 +240,15 @@ export default function PersonalUpcomingScreen() {
           gap: theme.spacing.md,
         }}
       >
-        <Row
-          style={{
-            backgroundColor: theme.color.surface,
-            borderRadius: theme.radius.pill,
-            padding: 4,
-            gap: 2,
+        <SegmentedPills
+          options={TABS.map(({ value, label, icon }) => ({ value, label: h[label], icon }))}
+          value={tab}
+          onChange={(value) => {
+            setTab(value);
+            setPostedKey(null);
+            if (clearPosted.current) clearTimeout(clearPosted.current);
           }}
-          accessibilityLabel={h.filterLabel}
-          onLayout={(e) => setRowWidth(e.nativeEvent.layout.width)}
-        >
-          <SlidingHighlight
-            index={Math.max(
-              0,
-              TABS.findIndex((x) => x.value === tab),
-            )}
-            count={TABS.length}
-            width={rowWidth}
-            color={theme.color.brand}
-            radius={theme.radius.pill}
-            inset={4}
-            gap={2}
-            height={36}
-          />
-          {TABS.map(({ value, label, icon }) => {
-            const selected = value === tab;
-            return (
-              <Pressable
-                key={value}
-                accessibilityRole="tab"
-                accessibilityState={{ selected }}
-                onPress={() => {
-                  setTab(value);
-                  setPostedKey(null);
-                  if (clearPosted.current) clearTimeout(clearPosted.current);
-                }}
-                style={{
-                  flex: 1,
-                  flexDirection: 'row',
-                  gap: theme.spacing.xs,
-                  height: 36,
-                  borderRadius: theme.radius.pill,
-                  alignItems: 'center',
-                  justifyContent: 'center',
-                }}
-              >
-                <Ionicons
-                  name={icon}
-                  size={iconSize.base}
-                  color={selected ? theme.color.onBrand : theme.color.text}
-                />
-                <Text
-                  variant="caption"
-                  style={{
-                    fontWeight: '600',
-                    color: selected ? theme.color.onBrand : theme.color.text,
-                  }}
-                >
-                  {h[label]}
-                </Text>
-              </Pressable>
-            );
-          })}
-        </Row>
+        />
         {groups.map(({ label, items }) =>
           items.length ? (
             <View key={label} style={{ gap: theme.spacing.xs }}>

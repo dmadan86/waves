@@ -6,7 +6,7 @@ import { Pressable, ScrollView, View } from 'react-native';
 import { useLocalSearchParams } from 'expo-router';
 import { useSharedValue } from 'react-native-reanimated';
 
-import type { PersonalVehicle, VehicleRenewal } from '@waves/core';
+import type { CurrencyCode, PersonalVehicle, VehicleRenewal } from '@waves/core';
 import { Button, IconButton, iconSize, Row, Screen, Text, useTheme } from '@waves/ui';
 
 import { OverflowMenu, type OverflowMenuItem } from '@/components/OverflowMenu';
@@ -40,7 +40,15 @@ import { reportHandled } from '@/lib/observability';
 import { useToast } from '@/lib/toast';
 import { deleteAllDocs } from '@/lib/propertyDocs';
 import { hasGroupRentals } from '@/lib/rentalScope';
-import { distanceUnit, dueSoon, monthSpend, spendStrip, vehicleTxns } from '@/lib/vehiclePlan';
+import { otherCurrenciesLine } from '@/lib/personalAccounts';
+import {
+  distanceUnit,
+  dueSoon,
+  monthSpend,
+  otherSpend,
+  spendStrip,
+  vehicleTxns,
+} from '@/lib/vehiclePlan';
 import { dueText, kindName } from '@/lib/vehicleText';
 import { regionOf } from '@/lib/wealthPlan';
 import { VEHICLE_ICON, type IconName } from '@/lib/wizardIcons';
@@ -161,8 +169,16 @@ function DetailBody() {
   const unit = distanceUnit(region);
   const none = v.notSet;
   const due = dueSoon(veh, today);
-  const txns = vehicleTxns(ledger.txns, veh.id).sort((a, b) => (a.date < b.date ? 1 : -1));
+  // The strip and the list share one currency (the vehicle's); any other is named under the total.
+  const txns = vehicleTxns(ledger.txns, veh.id)
+    .filter((x) => x.currency === cur)
+    .sort((a, b) => (a.date < b.date ? 1 : -1));
   const month = today.slice(0, 7);
+  const otherNote = otherCurrenciesLine(
+    otherSpend(ledger.txns, veh.id, cur, null),
+    (amount, currency) => fmt(amount, currency as CurrencyCode),
+    (n) => fill(t.personalHome.moreCurrencies, { n }),
+  );
   const strip = spendStrip(ledger.txns, veh.id, today, cur);
   const peak = strip.reduce((m, x) => (x.total > m ? x.total : m), 0n);
   const save = (patch: Partial<PersonalVehicle>): void =>
@@ -355,6 +371,11 @@ function DetailBody() {
           <Text variant="title" style={{ fontWeight: '800' }}>
             {fmt(monthSpend(ledger.txns, veh.id, month, cur), cur)}
           </Text>
+          {otherNote ? (
+            <Text variant="caption" tone="muted">
+              {otherNote}
+            </Text>
+          ) : null}
           <Text variant="caption" tone="muted">
             {v.last12}
           </Text>

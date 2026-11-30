@@ -271,6 +271,8 @@ export interface WealthStrings {
   maturityNote: string;
   /** {name} */
   rentRowTitle: string;
+  /** Region examples by `{type}.{region}` (savings_group.other is the default). */
+  typeHints: Record<string, string>;
   leaseRowTitle: string;
   maturityRowTitle: string;
 }
@@ -552,6 +554,24 @@ export const wealthEn: WealthStrings = {
   leaseEndNote: '{name}: the lease ends in {n} days.',
   maturityNote: '{name} matures in {n} days.',
   rentRowTitle: 'Rent · {name}',
+  typeHints: {
+    'fund.IN': 'SIP',
+    'fund.US': 'Auto-invest',
+    'fund.GB': 'Regular investing',
+    'fund.AU': 'Regular investing',
+    'retirement.IN': 'PPF, EPF, NPS',
+    'retirement.US': '401(k), IRA',
+    'retirement.GB': 'ISA, SIPP, workplace pension',
+    'retirement.AU': 'Super',
+    'retirement.AE': 'End-of-service savings',
+    'deposit.IN': 'FD, RD',
+    'deposit.US': 'CD',
+    'deposit.GB': 'Fixed-term deposit',
+    'deposit.AU': 'Term deposit',
+    'metals.IN': 'Gold, SGB',
+    'savings_group.IN': 'Chit fund',
+    'savings_group.other': 'Savings circle (ROSCA)',
+  },
   leaseRowTitle: 'Lease ends · {name}',
   maturityRowTitle: 'Matures · {name}',
 };
@@ -833,6 +853,24 @@ export const wealthTa: WealthStrings = {
   leaseEndNote: '{name}: குத்தகை {n} நாட்களில் முடிகிறது.',
   maturityNote: '{name} {n} நாட்களில் முதிர்கிறது.',
   rentRowTitle: 'வாடகை · {name}',
+  typeHints: {
+    'fund.IN': 'SIP',
+    'fund.US': 'தானியங்கி முதலீடு',
+    'fund.GB': 'வழக்கமான முதலீடு',
+    'fund.AU': 'வழக்கமான முதலீடு',
+    'retirement.IN': 'PPF, EPF, NPS',
+    'retirement.US': '401(k), IRA',
+    'retirement.GB': 'ISA, SIPP, பணியிட ஓய்வூதியம்',
+    'retirement.AU': 'Super',
+    'retirement.AE': 'பணிக்கால முடிவு சேமிப்பு',
+    'deposit.IN': 'FD, RD',
+    'deposit.US': 'CD',
+    'deposit.GB': 'நிலையான கால வைப்பு',
+    'deposit.AU': 'கால வைப்பு',
+    'metals.IN': 'தங்கம், SGB',
+    'savings_group.IN': 'சீட்டு',
+    'savings_group.other': 'சேமிப்பு வட்டம் (ROSCA)',
+  },
   leaseRowTitle: 'குத்தகை முடிவு · {name}',
   maturityRowTitle: 'முதிர்வு · {name}',
 };
@@ -1112,6 +1150,24 @@ export const wealthHi: WealthStrings = {
   leaseEndNote: '{name}: किरायानामा {n} दिनों में खत्म होगा।',
   maturityNote: '{name} {n} दिनों में मैच्योर होगा।',
   rentRowTitle: 'किराया · {name}',
+  typeHints: {
+    'fund.IN': 'SIP',
+    'fund.US': 'ऑटो-इन्वेस्ट',
+    'fund.GB': 'नियमित निवेश',
+    'fund.AU': 'नियमित निवेश',
+    'retirement.IN': 'PPF, EPF, NPS',
+    'retirement.US': '401(k), IRA',
+    'retirement.GB': 'ISA, SIPP, कार्यस्थल पेंशन',
+    'retirement.AU': 'Super',
+    'retirement.AE': 'सेवा-समाप्ति बचत',
+    'deposit.IN': 'FD, RD',
+    'deposit.US': 'CD',
+    'deposit.GB': 'निश्चित अवधि जमा',
+    'deposit.AU': 'सावधि जमा',
+    'metals.IN': 'सोना, SGB',
+    'savings_group.IN': 'चिट फंड',
+    'savings_group.other': 'बचत मंडली (ROSCA)',
+  },
   leaseRowTitle: 'किरायानामा खत्म · {name}',
   maturityRowTitle: 'मैच्योरिटी · {name}',
 };
@@ -1391,6 +1447,24 @@ export const wealthAr: WealthStrings = {
   leaseEndNote: '{name}: ينتهي العقد خلال {n} أيام.',
   maturityNote: 'يستحق {name} خلال {n} أيام.',
   rentRowTitle: 'إيجار · {name}',
+  typeHints: {
+    'fund.IN': 'SIP',
+    'fund.US': 'استثمار تلقائي',
+    'fund.GB': 'استثمار منتظم',
+    'fund.AU': 'استثمار منتظم',
+    'retirement.IN': 'PPF, EPF, NPS',
+    'retirement.US': '401(k), IRA',
+    'retirement.GB': 'ISA, SIPP, معاش مكان العمل',
+    'retirement.AU': 'Super',
+    'retirement.AE': 'مدخرات نهاية الخدمة',
+    'deposit.IN': 'FD, RD',
+    'deposit.US': 'CD',
+    'deposit.GB': 'وديعة لأجل محدد',
+    'deposit.AU': 'وديعة لأجل',
+    'metals.IN': 'ذهب, SGB',
+    'savings_group.IN': 'صندوق الشيت',
+    'savings_group.other': 'جمعية ادخار (ROSCA)',
+  },
   leaseRowTitle: 'انتهاء العقد · {name}',
   maturityRowTitle: 'الاستحقاق · {name}',
 };

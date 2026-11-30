@@ -220,6 +220,26 @@ export function monthSpend(
   return total;
 }
 
+/** Vehicle spend in currencies other than `currency` (one month, or all time when `month` is null). */
+export function otherSpend(
+  txns: readonly PersonalTxn[],
+  vehicleId: string | null,
+  currency: string,
+  month: string | null,
+): { currency: string; amount: bigint }[] {
+  const totals = new Map<string, bigint>();
+  for (const t of txns)
+    if (
+      t.kind === 'expense' &&
+      t.vehicleId &&
+      (vehicleId === null || t.vehicleId === vehicleId) &&
+      t.currency !== currency &&
+      (month === null || monthKey(t.date) === month)
+    )
+      totals.set(t.currency, (totals.get(t.currency) ?? 0n) + t.amount);
+  return [...totals].map(([c, amount]) => ({ currency: c, amount }));
+}
+
 export interface SpendMonth {
   readonly month: string;
   readonly total: bigint;

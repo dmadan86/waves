@@ -8,6 +8,7 @@ import {
   createContext,
   useContext,
   useEffect,
+  useCallback,
   useRef,
   useState,
   type ComponentType,
@@ -83,6 +84,23 @@ type S = UiStrings['personalSetup'];
 type PlainKey = { [K in keyof S]: S[K] extends string ? K : never }[keyof S];
 /** Goes back one question; null on the first. Read by `Shell` so no step has to pass it on. */
 const BackContext = createContext<(() => void) | null>(null);
+
+/** A step with sub-questions registers how to go back inside itself, so Back never skips them. */
+const InnerBackContext = createContext<(fn: (() => void) | null) => void>(() => {});
+
+function useInnerBack(fn: (() => void) | null): void {
+  const register = useContext(InnerBackContext);
+  const latest = useRef(fn);
+  useEffect(() => {
+    latest.current = fn;
+  });
+  const active = fn !== null;
+  useEffect(() => {
+    if (!active) return;
+    register(() => latest.current?.());
+    return () => register(null);
+  }, [active, register]);
+}
 
 type Save = (step: SetupStep, answers: SetupAnswers, savings?: SavingsBand) => Promise<void>;
 
@@ -294,6 +312,14 @@ function IncomeStep({ s, currency, save, skip, index, total, incomePrefill }: St
   const [amount, setAmount] = useState(incomePrefill?.amount ?? 0n);
   const [day, setDay] = useState(incomePrefill?.day ?? 1);
   const touched = useRef(false);
+  useInnerBack(
+    kind
+      ? () => {
+          touched.current = true;
+          setKind(null);
+        }
+      : null,
+  );
   useEffect(() => {
     const next = setupPrefillForUntouched(null, incomePrefill, touched.current);
     if (next) {
@@ -368,6 +394,14 @@ function HomeStep({ s, region, currency, save, skip, index, total, homePrefill }
   const [amount, setAmount] = useState(homePrefill?.amount ?? 0n);
   const [day, setDay] = useState(homePrefill?.day ?? 1);
   const touched = useRef(false);
+  useInnerBack(
+    kind
+      ? () => {
+          touched.current = true;
+          setKind(null);
+        }
+      : null,
+  );
   useEffect(() => {
     const next = setupPrefillForUntouched(null, homePrefill, touched.current);
     if (next) {
@@ -447,6 +481,14 @@ function BillsStep({
   const [picked, setPicked] = useState<BillId[]>(billPrefill.map((row) => row.id));
   const [rows, setRows] = useState<BillAnswer[] | null>(billPrefill.length ? billPrefill : null);
   const touched = useRef(false);
+  useInnerBack(
+    rows
+      ? () => {
+          touched.current = true;
+          setRows(null);
+        }
+      : null,
+  );
   useEffect(() => {
     if (!touched.current && billPrefill.length) {
       setPicked(billPrefill.map((row) => row.id));
@@ -566,6 +608,7 @@ const MONTH_CHOICES = ['6', '12', '24', '36', '60'];
 function EmiStep({ s, region, currency, save, skip, index, total }: StepProps & Pos) {
   const [ask, setAsk] = useState(true);
   const [draft, setDraft] = useState<EmiAnswer | null>(null);
+  useInnerBack(draft ? () => setDraft(null) : !ask ? () => setAsk(true) : null);
   if (ask) {
     return (
       <Shell s={s} icon={STEP_ICON.emi} title={s.loanQ} index={index} total={total} onSkip={skip}>
@@ -658,6 +701,7 @@ function EatStep({ s, currency, locale, save, skip, index, total }: StepProps & 
   const [freq, setFreq] = useState<EatFreq | null>(null);
   const [each, setEach] = useState<bigint | null>(null);
   const [monthly, setMonthly] = useState(0n);
+  useInnerBack(each !== null ? () => setEach(null) : freq ? () => setFreq(null) : null);
   const presets = eatOutPresets(currency);
   if (!freq) {
     return (
@@ -893,6 +937,9 @@ function SetupBody() {
     return at > 0 ? SETUP_STEPS.slice(at) : SETUP_STEPS;
   });
   const [index, setIndex] = useState(0);
+  const [inner, setInner] = useState<(() => void) | null>(null);
+  // A function value would be read as an updater, so wrap it.
+  const registerInner = useCallback((fn: (() => void) | null) => setInner(() => fn), []);
 
   useEffect(() => {
     if (ownerId) void rememberSetup(ownerId, {});
@@ -946,24 +993,26 @@ function SetupBody() {
   const homePrefill = prefill.home;
   const billPrefill = prefill.bills;
   return (
-    <BackContext.Provider value={index > 0 ? () => setIndex((i) => i - 1) : null}>
-      <View style={{ flex: 1 }} key={step}>
-        <StepView
-          s={s}
-          region={region}
-          currency={currency}
-          locale={locale}
-          save={save}
-          skip={skip}
-          free={setupSummary(ledger.recurrings, today, currency).free}
-          index={index}
-          total={order.length}
-          incomePrefill={incomePrefill}
-          homePrefill={homePrefill}
-          billPrefill={billPrefill}
-        />
-      </View>
-    </BackContext.Provider>
+    <InnerBackContext.Provider value={registerInner}>
+      <BackContext.Provider value={inner ?? (index > 0 ? () => setIndex((i) => i - 1) : null)}>
+        <View style={{ flex: 1 }} key={step}>
+          <StepView
+            s={s}
+            region={region}
+            currency={currency}
+            locale={locale}
+            save={save}
+            skip={skip}
+            free={setupSummary(ledger.recurrings, today, currency).free}
+            index={index}
+            total={order.length}
+            incomePrefill={incomePrefill}
+            homePrefill={homePrefill}
+            billPrefill={billPrefill}
+          />
+        </View>
+      </BackContext.Provider>
+    </InnerBackContext.Provider>
   );
 }
 

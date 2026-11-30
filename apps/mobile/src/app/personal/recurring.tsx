@@ -21,9 +21,10 @@ import { CategoryBadge } from '@/components/Category';
 import { FoldHeader } from '@/components/plan/FoldHeader';
 import { PlannedCard } from '@/components/plan/PlannedCard';
 import { PlanMonthRow } from '@/components/plan/PlanMonthRow';
-import { ListCard, LIST_TILE } from '@/components/standard';
+import { ListCard, LIST_TILE, SegmentedPills } from '@/components/standard';
 import { MINUS, TxnRow } from '@/components/personal/TxnRow';
 import { SourceGlyph, useSourceLabel } from '@/components/IncomeSource';
+import { MarkPaidButton } from '@/components/personal/MarkPaidButton';
 import { PersonalEmpty } from '@/components/personal/PersonalEmpty';
 import { dateTimeFormat } from '@/lib/dateTimeFormat';
 import {
@@ -166,6 +167,7 @@ function RecurringScreenBody() {
       title={ruleName(item.rule)}
       subtitle={cadenceLabel(item.rule)}
       items={menuItems(item.rule)}
+      today={today}
     />
   );
   /** A foldable section: header with count + total, rows (first six, then "Show more"). */
@@ -222,34 +224,6 @@ function RecurringScreenBody() {
       income: rule.txnKind === 'income',
     }))
     .sort((a, b) => a.date.localeCompare(b.date));
-  const chip = (key: 'upcoming' | 'all', label: string) => (
-    <Pressable
-      accessibilityRole="button"
-      accessibilityState={{ selected: view === key }}
-      onPress={() => setView(key)}
-      hitSlop={{ top: 6, bottom: 6 }}
-      style={{
-        height: 34,
-        justifyContent: 'center',
-        paddingHorizontal: theme.spacing.md,
-        borderRadius: theme.radius.pill,
-        borderWidth: 1,
-        borderColor: view === key ? theme.color.brand : theme.color.border,
-        backgroundColor: view === key ? theme.color.brand : theme.color.surface,
-      }}
-    >
-      <Text
-        variant="caption"
-        style={{
-          fontWeight: '700',
-          color: view === key ? theme.color.onBrand : theme.color.text,
-        }}
-      >
-        {label}
-      </Text>
-    </Pressable>
-  );
-
   return (
     <Screen edges={[]}>
       <PlanningHeader
@@ -285,10 +259,14 @@ function RecurringScreenBody() {
                 {t.planMonth.nothingPlanned}
               </Text>
             )}
-            <Row style={{ gap: theme.spacing.sm }}>
-              {chip('upcoming', `${t.planMonth.upcoming} · ${due.length}`)}
-              {chip('all', `${t.planMonth.all} · ${items.length}`)}
-            </Row>
+            <SegmentedPills
+              options={[
+                { value: 'upcoming', label: `${t.planMonth.upcoming} · ${due.length}` },
+                { value: 'all', label: `${t.planMonth.all} · ${items.length}` },
+              ]}
+              value={view}
+              onChange={setView}
+            />
             {view === 'upcoming' ? (
               <>
                 {section('up-out', t.personal.moneyOut, out(due), true)}
@@ -350,6 +328,7 @@ function RecurringRow({
   subtitle,
   divider,
   items,
+  today,
 }: {
   rule: PersonalRecurring;
   date: string;
@@ -361,6 +340,7 @@ function RecurringRow({
   subtitle: string;
   divider: boolean;
   items: OverflowMenuItem[];
+  today: string;
 }) {
   const theme = useTheme();
   const { t, locale } = useStrings();
@@ -429,14 +409,19 @@ function RecurringRow({
         accessibilityLabel={`${title} · ${t.personal.history}`}
         onPress={() => router.push(`/personal/source/${rule.id}`)}
         trailing={
-          <IconButton
-            label={`${t.personal.recurringMenuLabel}: ${title}`}
-            repeatable
-            buttonRef={menu.ref}
-            onPress={() => menu.open(() => setOpen(true))}
-          >
-            <Ionicons name="ellipsis-vertical" size={iconSize.md} color={theme.color.textMuted} />
-          </IconButton>
+          <Row style={{ alignItems: 'center', gap: theme.spacing.xs }}>
+            {rule.active && !paid && date <= today ? (
+              <MarkPaidButton rule={rule} date={date} today={today} />
+            ) : null}
+            <IconButton
+              label={`${t.personal.recurringMenuLabel}: ${title}`}
+              repeatable
+              buttonRef={menu.ref}
+              onPress={() => menu.open(() => setOpen(true))}
+            >
+              <Ionicons name="ellipsis-vertical" size={iconSize.md} color={theme.color.textMuted} />
+            </IconButton>
+          </Row>
         }
       />
       <OverflowMenu

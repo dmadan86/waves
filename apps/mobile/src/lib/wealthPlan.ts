@@ -39,24 +39,15 @@ export function regionOf(country: string | null | undefined): Region {
   return c === 'IN' || c === 'US' || c === 'GB' || c === 'AU' || c === 'AE' ? c : 'other';
 }
 
-const HINTS: Partial<Record<InvestmentType, Partial<Record<Region, string>>>> = {
-  fund: { IN: 'SIP', US: 'Auto-invest', GB: 'Regular investing', AU: 'Regular investing' },
-  retirement: {
-    IN: 'PPF, EPF, NPS',
-    US: '401(k), IRA',
-    GB: 'ISA, SIPP, workplace pension',
-    AU: 'Super',
-    AE: 'End-of-service savings',
-  },
-  deposit: { IN: 'FD, RD', US: 'CD', GB: 'Fixed-term deposit', AU: 'Term deposit' },
-  metals: { IN: 'Gold, SGB' },
-  savings_group: { IN: 'Chit fund' },
-};
-
-/** A region example for a type, or null. Hint text only. */
-export function typeHint(type: InvestmentType, region: Region): string | null {
-  if (type === 'savings_group') return HINTS.savings_group?.[region] ?? 'Savings circle (ROSCA)';
-  return HINTS[type]?.[region] ?? null;
+/** A region example for a type from the language's `typeHints` (`fund.IN`), or null. Hint text only. */
+export function typeHint(
+  type: InvestmentType,
+  region: Region,
+  hints: Readonly<Record<string, string>>,
+): string | null {
+  const own = hints[`${type}.${region}`];
+  if (own) return own;
+  return type === 'savings_group' ? (hints['savings_group.other'] ?? null) : null;
 }
 
 export type DepositTerm = 'depositAdvance' | 'depositBond' | 'depositSecurity' | 'depositHeld';
