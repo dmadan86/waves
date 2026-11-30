@@ -5528,6 +5528,7 @@ export interface UiStrings {
     heroSubtitleSorted: string;
     savedPersonal: string;
     savedReview: string;
+    savedNoPhoto: string;
     openSaved: string;
     emptyEmphasisPhoto: string;
     amount: string;
@@ -5619,8 +5620,6 @@ export interface UiStrings {
      *  filter opens a small sheet holding whichever of "look now" / "from a
      *  message" this phone's hero used to show inline, now that the row only
      *  has room for two round buttons. */
-    heroSearch: string;
-    heroFilter: string;
     /** The pill over the first day heading: "Sort by: {option}", and the
      *  sheet it opens, headed by the plain form of the same question. */
     sortByLabel: string;
@@ -7008,6 +7007,7 @@ export interface UiStrings {
     addedCount: PluralForms;
     adding: string;
     nothingSelected: string;
+    nothingCopied: string;
     addCount: PluralForms;
     /** Android-only: read the inbox instead of pasting. */
     readMessages: string;
@@ -7098,6 +7098,9 @@ export interface UiStrings {
       windowLabel: string;
       /** The label on the drawn draft card in the illustration. */
       draftLabel: string;
+      sampleMessage: string;
+      sampleShop: string;
+      sampleBank: string;
       continue: string;
     };
   };
@@ -7398,9 +7401,10 @@ export interface UiStrings {
     /** "What do you want to do?" — the three actions under the message. */
     whatNext: string;
     createExpense: string;
-    ignoreMessage: string;
     /** The pill on the message card. */
     copyText: string;
+    clearFilters: string;
+    deleted: string;
     copiedToClipboard: string;
     /** The fourth quick-pick chip, into the full category catalog. */
     categoryMore: string;
@@ -14582,6 +14586,7 @@ const en: UiStrings = {
     heroSubtitleSorted: 'Saved expenses to review',
     savedPersonal: 'Saved to Personal',
     savedReview: 'Saved to Review',
+    savedNoPhoto: 'Saved. The photo could not be uploaded.',
     openSaved: 'Open',
     emptyEmphasisPhoto: 'a photo of the bill',
     amount: 'Amount',
@@ -14654,8 +14659,6 @@ const en: UiStrings = {
     },
     checkInTitle: 'Anything to split today?',
     checkInBody: 'Add it now — it is harder to remember on Sunday.',
-    heroSearch: 'Search',
-    heroFilter: 'Filter',
     sortByLabel: 'Sort by: {option}',
     sortTitle: 'Sort by',
     sortNewest: 'Newest',
@@ -15859,6 +15862,7 @@ const en: UiStrings = {
     },
     adding: 'Adding…',
     nothingSelected: 'Nothing chosen yet',
+    nothingCopied: 'Nothing copied yet',
     addCount: { one: 'Add {n} expense', other: 'Add {n} expenses' },
     readMessages: 'Read my messages',
     reading: 'Reading…',
@@ -15925,6 +15929,9 @@ const en: UiStrings = {
       nextScreenScan: 'Android asks for permission next, then Waves scans your recent messages.',
       windowLabel: 'Look at messages from',
       draftLabel: 'Waves draft',
+      sampleMessage: 'Paid {amount} at {shop}',
+      sampleShop: 'Coffee shop',
+      sampleBank: 'Your bank',
       continue: 'Continue',
     },
   },
@@ -16200,8 +16207,9 @@ const en: UiStrings = {
     cardShort: 'Card • {tail}',
     whatNext: 'What do you want to do?',
     createExpense: 'Create expense',
-    ignoreMessage: 'Ignore this message',
-    copyText: 'Copy text',
+    copyText: 'Copy details',
+    clearFilters: 'Clear filters',
+    deleted: 'Deleted',
     copiedToClipboard: 'Copied',
     categoryMore: 'More',
     seenBefore: {
@@ -23360,6 +23368,7 @@ const ta: UiStrings = {
     heroSubtitleSorted: 'மதிப்பாய்வுக்கான சேமித்த செலவுகள்',
     savedPersonal: 'தனிப்பட்டதில் சேமிக்கப்பட்டது',
     savedReview: 'மறுபார்வையில் சேமிக்கப்பட்டது',
+    savedNoPhoto: 'சேமிக்கப்பட்டது. புகைப்படத்தை ஏற்ற முடியவில்லை.',
     openSaved: 'திற',
     emptyEmphasisPhoto: 'ரசீதின் படம்',
     amount: 'தொகை',
@@ -23432,8 +23441,6 @@ const ta: UiStrings = {
     },
     checkInTitle: 'இன்று பிரிக்க ஏதேனும் உள்ளதா?',
     checkInBody: 'இப்போதே சேர்த்து விடுங்கள் — ஞாயிறு அன்று நினைவில் இருக்காது.',
-    heroSearch: 'தேடல்',
-    heroFilter: 'வடிகட்டி',
     sortByLabel: 'வகைப்படி: {option}',
     sortTitle: 'வகைப்படுத்து',
     sortNewest: 'புதியவை',
@@ -24666,6 +24673,7 @@ const ta: UiStrings = {
     },
     adding: 'சேர்க்கிறது…',
     nothingSelected: 'இன்னும் எதுவும் தேர்ந்தெடுக்கப்படவில்லை',
+    nothingCopied: 'இன்னும் எதுவும் நகலெடுக்கப்படவில்லை',
     addCount: { one: '{n} செலவைச் சேர்', other: '{n} செலவுகளைச் சேர்' },
     readMessages: 'என் செய்திகளைப் படி',
     reading: 'படிக்கிறது…',
@@ -24739,6 +24747,9 @@ const ta: UiStrings = {
         'அடுத்து Android அனுமதி கேட்கும், பிறகு Waves உங்கள் சமீபத்திய செய்திகளை ஸ்கேன் செய்யும்.',
       windowLabel: 'இந்தக் காலச் செய்திகளைப் பார்',
       draftLabel: 'Waves வரைவு',
+      sampleMessage: '{shop} இல் {amount} செலுத்தப்பட்டது',
+      sampleShop: 'காபி கடை',
+      sampleBank: 'உங்கள் வங்கி',
       continue: 'தொடரவும்',
     },
   },
@@ -25018,8 +25029,9 @@ const ta: UiStrings = {
     cardShort: 'கார்டு • {tail}',
     whatNext: 'அடுத்து என்ன செய்ய வேண்டும்?',
     createExpense: 'செலவை உருவாக்கு',
-    ignoreMessage: 'இந்தச் செய்தியைப் புறக்கணி',
-    copyText: 'உரையை நகலெடு',
+    copyText: 'விவரங்களை நகலெடு',
+    clearFilters: 'வடிகட்டிகளை நீக்கு',
+    deleted: 'நீக்கப்பட்டது',
     copiedToClipboard: 'நகலெடுக்கப்பட்டது',
     categoryMore: 'மேலும்',
     seenBefore: {
@@ -32134,6 +32146,7 @@ const hi: UiStrings = {
     heroSubtitleSorted: 'रिव्यू के लिए सेव किए खर्च',
     savedPersonal: 'पर्सनल में सेव हुआ',
     savedReview: 'रिव्यू में सेव हुआ',
+    savedNoPhoto: 'सेव हो गया। फ़ोटो अपलोड नहीं हो सकी।',
     openSaved: 'खोलें',
     emptyEmphasisPhoto: 'बिल की तस्वीर',
     amount: 'रकम',
@@ -32203,8 +32216,6 @@ const hi: UiStrings = {
     },
     checkInTitle: 'आज कुछ बाँटना है?',
     checkInBody: 'अभी जोड़ लें — रविवार को याद रखना मुश्किल होगा।',
-    heroSearch: 'खोजें',
-    heroFilter: 'फ़िल्टर',
     sortByLabel: 'क्रम: {option}',
     sortTitle: 'इस क्रम में',
     sortNewest: 'नवीनतम',
@@ -33390,6 +33401,7 @@ const hi: UiStrings = {
     },
     adding: 'जोड़ रहे हैं…',
     nothingSelected: 'अभी कुछ नहीं चुना',
+    nothingCopied: 'अभी कुछ कॉपी नहीं किया',
     addCount: { one: '{n} खर्च जोड़ें', other: '{n} खर्च जोड़ें' },
     readMessages: 'मेरे संदेश पढ़ें',
     reading: 'पढ़ रहे हैं…',
@@ -33455,6 +33467,9 @@ const hi: UiStrings = {
       nextScreenScan: 'इसके बाद Android अनुमति माँगेगा, फिर Waves आपके हाल के संदेश स्कैन करेगा।',
       windowLabel: 'इतने समय के संदेश देखें',
       draftLabel: 'Waves ड्राफ़्ट',
+      sampleMessage: '{shop} पर {amount} का भुगतान',
+      sampleShop: 'कॉफ़ी शॉप',
+      sampleBank: 'आपका बैंक',
       continue: 'जारी रखें',
     },
   },
@@ -33725,8 +33740,9 @@ const hi: UiStrings = {
     cardShort: 'कार्ड • {tail}',
     whatNext: 'आगे क्या करना है?',
     createExpense: 'ख़र्च बनाएँ',
-    ignoreMessage: 'इस संदेश को नज़रअंदाज़ करें',
-    copyText: 'टेक्स्ट कॉपी करें',
+    copyText: 'ब्योरा कॉपी करें',
+    clearFilters: 'फ़िल्टर हटाएँ',
+    deleted: 'हटा दिया',
     copiedToClipboard: 'कॉपी हो गया',
     categoryMore: 'और',
     seenBefore: {
@@ -41129,6 +41145,7 @@ const ar: UiStrings = {
     heroSubtitleSorted: 'مصروفات محفوظة للمراجعة',
     savedPersonal: 'تم الحفظ في الشخصي',
     savedReview: 'تم الحفظ في المراجعة',
+    savedNoPhoto: 'تم الحفظ. تعذّر رفع الصورة.',
     openSaved: 'فتح',
     emptyEmphasisPhoto: 'صورة الفاتورة',
     amount: 'المبلغ',
@@ -41223,8 +41240,6 @@ const ar: UiStrings = {
     },
     checkInTitle: 'هل من شيء لتقسيمه اليوم؟',
     checkInBody: 'أضفه الآن — تذكُّره يوم الأحد أصعب.',
-    heroSearch: 'بحث',
-    heroFilter: 'تصفية',
     sortByLabel: 'الترتيب: {option}',
     sortTitle: 'الترتيب حسب',
     sortNewest: 'الأحدث',
@@ -42552,6 +42567,7 @@ const ar: UiStrings = {
     },
     adding: 'جارٍ الإضافة…',
     nothingSelected: 'لم يُختَر شيء بعد',
+    nothingCopied: 'لم يُنسخ شيء بعد',
     addCount: {
       zero: 'لا شيء لإضافته',
       one: 'أضف مصروفًا واحدًا',
@@ -42658,6 +42674,9 @@ const ar: UiStrings = {
       nextScreenScan: 'بعد ذلك سيطلب أندرويد الإذن، ثم يفحص Waves رسائلك الأخيرة.',
       windowLabel: 'اقرأ الرسائل من',
       draftLabel: 'مسودة Waves',
+      sampleMessage: 'تم دفع {amount} في {shop}',
+      sampleShop: 'مقهى',
+      sampleBank: 'مصرفك',
       continue: 'متابعة',
     },
   },
@@ -43002,8 +43021,9 @@ const ar: UiStrings = {
     cardShort: 'بطاقة • {tail}',
     whatNext: 'ما الذي تريد فعله؟',
     createExpense: 'إنشاء مصروف',
-    ignoreMessage: 'تجاهل هذه الرسالة',
-    copyText: 'نسخ النص',
+    copyText: 'نسخ التفاصيل',
+    clearFilters: 'مسح عوامل التصفية',
+    deleted: 'تم الحذف',
     copiedToClipboard: 'تم النسخ',
     categoryMore: 'أكثر',
     seenBefore: {
