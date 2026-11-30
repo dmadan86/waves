@@ -15,6 +15,7 @@ import { OverflowMenu } from '@/components/OverflowMenu';
 import { ListRow, StandardCard } from '@/components/standard';
 import { fill, useStrings } from '@/i18n';
 import { backend } from '@/lib/backend';
+import { useToast } from '@/lib/toast';
 
 interface AgentLink {
   id: string;
@@ -38,6 +39,7 @@ export function AgentAccessSection({ groupId }: { groupId: string }) {
   const theme = useTheme();
   const { t, locale } = useStrings();
   const queryClient = useQueryClient();
+  const toast = useToast();
   const [menuLink, setMenuLink] = useState<AgentLink | null>(null);
   const [showActivity, setShowActivity] = useState(false);
   const key = ['company-agents', groupId];
@@ -73,6 +75,7 @@ export function AgentAccessSection({ groupId }: { groupId: string }) {
       });
       if (error) throw error;
     },
+    onError: () => toast.show(t.couldNotSave, 'negative'),
     onSettled: () => queryClient.invalidateQueries({ queryKey: key }),
   });
   const revoke = useMutation({
@@ -80,6 +83,7 @@ export function AgentAccessSection({ groupId }: { groupId: string }) {
       const { error } = await backend.rpc('waves_company_agent_link_revoke', { p_link_id: linkId });
       if (error) throw error;
     },
+    onError: () => toast.show(t.couldNotSave, 'negative'),
     onSettled: () => queryClient.invalidateQueries({ queryKey: key }),
   });
 

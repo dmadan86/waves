@@ -53,10 +53,14 @@ export function useSaveDate() {
   const upsert = useUpsertPersonalRecord();
   return {
     isPending: upsert.isPending,
-    save: (date: Omit<PersonalDate, 'id'> & { id?: string }, onDone: () => void) =>
+    save: (
+      date: Omit<PersonalDate, 'id'> & { id?: string },
+      onDone: () => void,
+      onError?: () => void,
+    ) =>
       upsert.mutate(
         { recordId: date.id, recordKind: 'date', data: encodeDate(date) },
-        { onSuccess: onDone },
+        { onSuccess: onDone, onError },
       ),
   };
 }

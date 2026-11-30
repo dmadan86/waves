@@ -29,6 +29,7 @@ import { useStrings } from '@/i18n';
 import { birthdayToDate, dateToBirthday } from '@/lib/birthday';
 import { useDialog } from '@/lib/dialog';
 import { router } from '@/lib/navigation';
+import { useToast } from '@/lib/toast';
 
 const NEEDS_NAME: readonly DateLabelKind[] = ['family_birthday', 'other'];
 
@@ -40,6 +41,7 @@ export default function EditDateScreen() {
   const { id } = useLocalSearchParams<{ id?: string }>();
   const existing = usePersonalDates().find((d) => d.id === id);
   const { save, isPending } = useSaveDate();
+  const toast = useToast();
   const remove = useDeletePersonalRecord();
 
   const [label, setLabel] = useState<DateLabelKind>(existing?.label ?? 'family_birthday');
@@ -91,6 +93,7 @@ export default function EditDateScreen() {
         year: label === 'work_anniversary' && year !== '' ? yearNum : null,
       },
       () => router.back(),
+      () => toast.show(t.couldNotSave, 'negative'),
     );
   };
 
@@ -226,7 +229,11 @@ export default function EditDateScreen() {
                 confirmLabel: t.common.delete,
                 tone: 'danger',
               }).then((ok) => {
-                if (ok) remove.mutate(existing.id, { onSuccess: () => router.back() });
+                if (ok)
+                  remove.mutate(existing.id, {
+                    onSuccess: () => router.back(),
+                    onError: () => toast.show(t.couldNotSave, 'negative'),
+                  });
               })
             }
           />

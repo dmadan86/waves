@@ -293,8 +293,12 @@ export function ExpenseComments({
     const picked = await choose({ title: t.comments.title, options });
     if (picked === 'edit') openEdit(row);
     else if (picked === 'delete') void confirmDelete(row);
-    else if (picked === 'report') flag.mutate({ commentId: row.id, flag: true });
-    else if (picked === 'resolve') flag.mutate({ commentId: row.id, flag: false });
+    else if (picked === 'report' || picked === 'resolve') {
+      flag.mutate(
+        { commentId: row.id, flag: picked === 'report' },
+        { onError: () => toast.show(t.couldNotSave, 'negative') },
+      );
+    }
   };
 
   const hasActions = (row: ExpenseCommentRow): boolean => {
