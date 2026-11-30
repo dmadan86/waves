@@ -53,7 +53,7 @@ export default function ExportScreen() {
   const groups = useGroups();
   const { t } = useStrings();
 
-  const [format, setFormat] = useState<Format>(Format.Json);
+  const [format, setFormat] = useState<Format>(Format.Csv);
   // 'all', or a group id. `pickingGroup` is the sheet the one-group tile opens.
   const [scope, setScope] = useState<string>('all');
   const [pickingGroup, setPickingGroup] = useState(false);

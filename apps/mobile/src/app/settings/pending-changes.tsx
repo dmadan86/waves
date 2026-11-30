@@ -56,7 +56,10 @@ export default function PendingChangesScreen() {
     blocker: blockers.get(item.clientMutationId) ?? null,
     stuck: isStaleOverlay(item, now),
     error: item.rejection ? `${item.rejection.code}: ${item.rejection.message}` : item.lastError,
+    // Only a refused or day-old change is a problem; the rest are just on their way.
+    attention: Boolean(item.rejection) || isStaleOverlay(item, now),
   }));
+  const anyAttention = view.some((row) => row.attention);
 
   const copyReport = async () => {
     // No payloads, no titles: kinds, short ids, times and errors only.
@@ -194,11 +197,12 @@ export default function PendingChangesScreen() {
                 borderRadius: theme.radius.pill,
                 alignItems: 'center',
                 justifyContent: 'center',
-                backgroundColor: view.length === 0 ? theme.color.positive : red,
+                backgroundColor:
+                  view.length === 0 ? theme.color.positive : anyAttention ? red : brand,
               }}
             >
               <Ionicons
-                name={view.length === 0 ? 'checkmark' : 'alert'}
+                name={view.length === 0 ? 'checkmark' : anyAttention ? 'alert' : 'time'}
                 size={18}
                 color="#FFFFFF"
               />
@@ -212,7 +216,7 @@ export default function PendingChangesScreen() {
           </Text>
         </View>
 
-        {view.map(({ item, blocker, stuck, error }) => (
+        {view.map(({ item, blocker, stuck, attention }) => (
           <StandardCard key={item.clientMutationId} style={{ gap: theme.spacing.sm }}>
             <Row style={{ gap: theme.spacing.md, alignItems: 'flex-start' }}>
               <IconDisc ink={brand} size={44}>
@@ -231,14 +235,17 @@ export default function PendingChangesScreen() {
                   paddingHorizontal: 10,
                   paddingVertical: 4,
                   borderRadius: theme.radius.pill,
-                  backgroundColor: blocker ? theme.color.surfaceMuted : `${red}1A`,
+                  backgroundColor: attention && !blocker ? `${red}1A` : theme.color.surfaceMuted,
                 }}
               >
                 <Text
                   variant="micro"
-                  style={{ fontWeight: '700', color: blocker ? theme.color.textMuted : red }}
+                  style={{
+                    fontWeight: '700',
+                    color: attention && !blocker ? red : theme.color.textMuted,
+                  }}
                 >
-                  {blocker ? p.waiting : p.notSynced}
+                  {blocker ? p.waiting : attention ? p.needsLook : p.notSynced}
                 </Text>
               </View>
             </Row>
@@ -251,7 +258,9 @@ export default function PendingChangesScreen() {
             >
               {detail('calendar-outline', p.created, when(item.clientCreatedAt))}
               {detail('sync-outline', p.attempts, String(item.attempts))}
-              {error ? detail('alert-circle-outline', p.lastError, error, true) : null}
+              {item.rejection
+                ? detail('alert-circle-outline', p.lastError, p.refusedNote, true)
+                : null}
               {blocker
                 ? detail(
                     'pause-circle-outline',
