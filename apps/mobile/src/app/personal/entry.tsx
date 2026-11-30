@@ -91,6 +91,7 @@ import {
 import { useRecordWrites } from '@/data/personalWealth';
 import { useDefaultCurrency } from '@/lib/currency';
 import { dateFrom, showDate } from '@/lib/expenseDay';
+import { friendlyError } from '@/lib/errors';
 import { router } from '@/lib/navigation';
 import { planningHref } from '@/lib/openPlanning';
 import { routeAmount } from '@/lib/routeAmount';
@@ -288,6 +289,7 @@ function EntryForm({
   // screen.
   const canStopRepeating = !editingRule;
 
+  const [saveError, setSaveError] = useState<string | null>(null);
   const canSave = amount > 0n && !upsert.isPending && !spaceWrites.upsert.isPending;
 
   const onSave = (): void => {
@@ -323,12 +325,14 @@ function EntryForm({
       if (repeat && !editingRule && !startRepeating) router.replace(planningHref('recurring'));
       else router.back();
     };
-    if (space)
-      void spaceWrites.upsert
-        .mutateAsync(input as never)
-        .then(onSuccess)
-        .catch(() => undefined);
-    else upsert.mutate(input, { onSuccess });
+    if (space) {
+      setSaveError(null);
+      spaceWrites.upsert
+        .mutateAsync(input)
+        .then(onSuccess, (caught: unknown) =>
+          setSaveError(friendlyError(caught, t.couldNotSave, 'entry.save')),
+        );
+    } else upsert.mutate(input, { onSuccess });
   };
 
   const onDelete = async (): Promise<void> => {
@@ -632,6 +636,11 @@ function EntryForm({
             disabled={!canSave}
             onPress={onSave}
           />
+          {saveError ? (
+            <Text variant="caption" tone="negative" align="center">
+              {saveError}
+            </Text>
+          ) : null}
         </View>
       </KeyboardAvoidingView>
 

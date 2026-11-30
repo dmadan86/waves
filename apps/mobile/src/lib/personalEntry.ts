@@ -79,7 +79,8 @@ export interface EntryDraft {
 export interface EntryRecord {
   /** Absent on a create, where the id is minted at the queue. */
   readonly recordId?: string;
-  readonly recordKind: PersonalRecordKind;
+  /** A form only ever writes these two; narrow enough for a space's record store too. */
+  readonly recordKind: Extract<PersonalRecordKind, 'txn' | 'recurring'>;
   readonly data: Record<string, unknown>;
 }
 
