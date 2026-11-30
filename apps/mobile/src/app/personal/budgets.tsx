@@ -73,6 +73,7 @@ import { planMonthOf } from '@/lib/planMonth';
 import { budgetsOverview } from '@/lib/budgetsOverview';
 import { router } from '@/lib/navigation';
 import { useDialog } from '@/lib/dialog';
+import { useToast } from '@/lib/toast';
 import { SPEC_ACCENT, SPEC_INK, SPEC_MUTED } from '@/lib/specPalette';
 
 function BudgetsScreenBody() {
@@ -365,6 +366,7 @@ function BudgetEditor({
   const { confirm } = useDialog();
   const { ink, muted, accent, lavender } = useBudgetInks();
   const upsert = useUpsertPersonalRecord();
+  const toast = useToast();
   const remove = useDeletePersonalRecord();
 
   const [scope, setScope] = useState<'overall' | 'category'>(
@@ -466,7 +468,7 @@ function BudgetEditor({
           currency: budgetCurrency,
         }),
       },
-      { onSuccess: onClose },
+      { onSuccess: onClose, onError: () => toast.show(t.couldNotSave, 'negative') },
     );
   };
 

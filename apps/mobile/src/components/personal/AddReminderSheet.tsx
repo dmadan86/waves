@@ -16,6 +16,7 @@ import { localIsoDate, useUpsertPersonalRecord } from '@/data/personal';
 import { useSaveDate } from '@/data/personalDates';
 import { useStrings } from '@/i18n';
 import { nextDateLabel } from '@/lib/recurringList';
+import { useToast } from '@/lib/toast';
 
 type Repeat = 'none' | 'monthly' | 'yearly';
 
@@ -44,6 +45,7 @@ export function AddReminderSheet({
   const { t, locale } = useStrings();
   const h = t.personalHome;
   const upsert = useUpsertPersonalRecord();
+  const toast = useToast();
   const saveDate = useSaveDate();
   const [title, setTitle] = useState(initialTitle);
   const [amountText, setAmountText] = useState(initialAmount);
@@ -86,7 +88,7 @@ export function AddReminderSheet({
             active: true,
           }),
         },
-        { onSuccess: done },
+        { onSuccess: done, onError: () => toast.show(t.couldNotSave, 'negative') },
       );
     } else {
       saveDate.save(
@@ -98,6 +100,7 @@ export function AddReminderSheet({
           year: null,
         },
         done,
+        () => toast.show(t.couldNotSave, 'negative'),
       );
     }
   };

@@ -23,6 +23,7 @@ import { DEFAULT_TAG_ICON, TAG_ICON_GROUPS } from '@/components/tagIcons';
 import { useDeleteTag, useUpsertTag } from '@/data/hooks';
 import { useStrings } from '@/i18n';
 import { useDialog } from '@/lib/dialog';
+import { useToast } from '@/lib/toast';
 
 export function TagEditorSheet({
   open,
@@ -78,6 +79,7 @@ function TagEditorForm({
   const theme = useTheme();
   const { t } = useStrings();
   const { confirm } = useDialog();
+  const toast = useToast();
   const upsertTag = useUpsertTag();
   const deleteTag = useDeleteTag();
 
@@ -111,6 +113,7 @@ function TagEditorForm({
           if (!editing) onCreated?.(tagId, { label: trimmed, icon, tint });
           onClose();
         },
+        onError: () => toast.show(t.couldNotSave, 'negative'),
       },
     );
   };
@@ -124,7 +127,11 @@ function TagEditorForm({
       confirmLabel: t.common.delete,
       tone: 'danger',
     }).then((ok) => {
-      if (ok) deleteTag.mutate(tagId, { onSuccess: onClose });
+      if (ok)
+        deleteTag.mutate(tagId, {
+          onSuccess: onClose,
+          onError: () => toast.show(t.couldNotSave, 'negative'),
+        });
     });
   };
 

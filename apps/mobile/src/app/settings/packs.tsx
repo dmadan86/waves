@@ -34,6 +34,7 @@ import {
 import { PlainHeader } from '@/components/standard/PlainHeader';
 import { useInstalledPacks, usePacks, useRequestPack, type ShelfPack } from '@/data/packs';
 import { plural, useStrings } from '@/i18n';
+import { friendlyError } from '@/lib/errors';
 import { router } from '@/lib/navigation';
 
 export default function PacksScreen() {
@@ -188,10 +189,15 @@ function AskSheet({ onClose }: { onClose: () => void }) {
   const request = useRequestPack();
   const [body, setBody] = useState('');
   const [sent, setSent] = useState(false);
+  const [error, setError] = useState<string | null>(null);
 
   const send = (): void => {
     if (body.trim().length === 0 || request.isPending) return;
-    request.mutate(body, { onSuccess: () => setSent(true) });
+    setError(null);
+    request.mutate(body, {
+      onSuccess: () => setSent(true),
+      onError: (caught) => setError(friendlyError(caught, t.couldNotSave, 'packs.request')),
+    });
   };
 
   return (
@@ -227,6 +233,11 @@ function AskSheet({ onClose }: { onClose: () => void }) {
                 borderRadius: theme.radius.md,
               }}
             />
+            {error ? (
+              <Text variant="caption" tone="negative" accessibilityRole="alert">
+                {error}
+              </Text>
+            ) : null}
             <Button
               label={t.packs.askSend}
               size="lg"

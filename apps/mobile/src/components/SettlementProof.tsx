@@ -124,7 +124,7 @@ export function SettlementProof({
 }): React.JSX.Element | null {
   const theme = useTheme();
   const { t } = useStrings();
-  const { confirm } = useDialog();
+  const { confirm, notify } = useDialog();
   const proofs = useSettlementProofs(settlementId);
   const ownAdder = useAddProof(groupId, settlementId);
   const { add, pending } = adder ?? ownAdder;
@@ -150,7 +150,16 @@ export function SettlementProof({
     }).then((ok) => {
       if (!ok) return;
       setViewing(null);
-      remove.mutate({ proofId: row.id, storagePath: row.storagePath });
+      remove.mutate(
+        { proofId: row.id, storagePath: row.storagePath },
+        {
+          onError: (caught) =>
+            void notify({
+              title: friendlyError(caught, t.couldNotSave, 'settlement.proof.remove'),
+              tone: 'danger',
+            }),
+        },
+      );
     });
   };
 

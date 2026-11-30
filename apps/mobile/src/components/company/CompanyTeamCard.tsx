@@ -21,6 +21,7 @@ import {
 import { useSetMemberRole } from '@/data/hooks';
 import { displayName, type MemberRow } from '@/data/types';
 import { useStrings } from '@/i18n';
+import { useToast } from '@/lib/toast';
 
 export function CompanyTeamCard({
   groupId,
@@ -33,6 +34,8 @@ export function CompanyTeamCard({
 }) {
   const theme = useTheme();
   const { t } = useStrings();
+  const toast = useToast();
+  const onError = (): void => toast.show(t.couldNotSave, 'negative');
   const role = useSetMemberRole(groupId);
   const assign = useAssignCompanyMember(groupId);
   const setProjects = useSetMemberProjects(groupId);
@@ -61,7 +64,7 @@ export function CompanyTeamCard({
             value={isManager}
             disabled={role.isPending || (isManager && hasTeam)}
             onValueChange={(on) =>
-              role.mutate({ memberId: member.id, role: on ? 'manager' : 'member' })
+              role.mutate({ memberId: member.id, role: on ? 'manager' : 'member' }, { onError })
             }
             accessibilityLabel={t.company.canPayPeople}
           />

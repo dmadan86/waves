@@ -200,7 +200,16 @@ export function CompanyEntryPhotos({
                     }).then((ok) => {
                       if (!ok) return;
                       setViewing(null);
-                      remove.mutate({ photoId: viewed.id });
+                      remove.mutate(
+                        { photoId: viewed.id },
+                        {
+                          onError: (caught) =>
+                            void notify({
+                              title: companyPhotoError(caught, t, 'company.photo.remove'),
+                              tone: 'danger',
+                            }),
+                        },
+                      );
                     });
                   }}
                 >

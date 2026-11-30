@@ -98,6 +98,12 @@ function PendingConfirmationsScreen() {
   const total = pending.reduce((sum, settlement) => sum + BigInt(settlement.amount), 0n);
   const busy = confirmSettlement.isPending || disputeSettlement.isPending;
 
+  // The payer took the payment back while this screen was open: say so, not nothing.
+  const onWithdrawn = (error: unknown): void => {
+    if (error instanceof PaymentWithdrawnError)
+      toast.show(fill(t.group.paymentWithdrawnToast, { name: error.payerName }), 'info');
+  };
+
   const reject = async (settlement: SettlementRow): Promise<void> => {
     const ok = await confirm({
       title: t.group.rejectTitle,
@@ -106,7 +112,7 @@ function PendingConfirmationsScreen() {
       cancelLabel: t.group.keep,
       tone: 'danger',
     });
-    if (ok) disputeSettlement.mutate(settlement.id);
+    if (ok) disputeSettlement.mutate(settlement.id, { onError: onWithdrawn });
   };
 
   // Accepting money owed to you is not destructive, so this one keeps the
@@ -196,13 +202,7 @@ function PendingConfirmationsScreen() {
                       onPress={() =>
                         confirmSettlement.mutate(settlement.id, {
                           onSuccess: () => toast.show(t.group.paymentConfirmedToast),
-                          onError: (error) => {
-                            if (error instanceof PaymentWithdrawnError)
-                              toast.show(
-                                fill(t.group.paymentWithdrawnToast, { name: error.payerName }),
-                                'info',
-                              );
-                          },
+                          onError: onWithdrawn,
                         })
                       }
                     />

@@ -93,6 +93,7 @@ import { useDefaultCurrency } from '@/lib/currency';
 import { dateFrom, showDate } from '@/lib/expenseDay';
 import { friendlyError } from '@/lib/errors';
 import { router } from '@/lib/navigation';
+import { useToast } from '@/lib/toast';
 import { planningHref } from '@/lib/openPlanning';
 import { routeAmount } from '@/lib/routeAmount';
 import { useSync } from '@/sync';
@@ -233,6 +234,7 @@ function EntryForm({
   const theme = useTheme();
   const { locale } = useStrings();
   const { confirm } = useDialog();
+  const toast = useToast();
   const clearance = useBottomClearance();
   const upsert = useUpsertPersonalRecord();
   const remove = useDeletePersonalRecord();
@@ -332,7 +334,13 @@ function EntryForm({
         .then(onSuccess, (caught: unknown) =>
           setSaveError(friendlyError(caught, t.couldNotSave, 'entry.save')),
         );
-    } else upsert.mutate(input, { onSuccess });
+    } else {
+      setSaveError(null);
+      upsert.mutate(input, {
+        onSuccess,
+        onError: (caught) => setSaveError(friendlyError(caught, t.couldNotSave, 'entry.save')),
+      });
+    }
   };
 
   const onDelete = async (): Promise<void> => {
@@ -351,7 +359,10 @@ function EntryForm({
           void removePersonalReceipt(ownerId, savedReceipt);
           if (receiptKey !== savedReceipt) void removePersonalReceipt(ownerId, receiptKey);
         })
-        .catch(() => undefined);
+        // The screen is already gone, so a failed delete is said as a toast.
+        .catch((caught: unknown) =>
+          toast.show(friendlyError(caught, t.couldNotSave, 'entry.delete'), 'negative'),
+        );
       // The delete is optimistic: leave now, not when the server answers, or the screen
       // re-renders as "That entry is no longer here" while offline or on a slow network.
       router.back();
