@@ -18,8 +18,12 @@ import { usePersonalVehicles, useVehicleWrites } from '@/data/vehicles';
 import { useStrings } from '@/i18n';
 import { useAuth } from '@/lib/auth';
 import { useBottomClearance } from '@/lib/clearance';
+import { useDialog } from '@/lib/dialog';
+import { friendlyError } from '@/lib/errors';
 import { router } from '@/lib/navigation';
+import { reportHandled } from '@/lib/observability';
 import { deleteAllDocs } from '@/lib/propertyDocs';
+import { useToast } from '@/lib/toast';
 import { regionOf } from '@/lib/wealthPlan';
 
 function LicenceBody() {
@@ -32,6 +36,8 @@ function LicenceBody() {
   const subtitle = useSpaceName(space);
   const { vehicles, licences } = usePersonalVehicles(space);
   const writes = useVehicleWrites(space);
+  const { confirm } = useDialog();
+  const toast = useToast();
   const existing = licences.find((l) => l.id === id);
   const [newId] = useState(() => randomUUID());
   const [holder, setHolder] = useState(existing?.holderName ?? '');
@@ -52,6 +58,25 @@ function LicenceBody() {
       vehicleIds: linked,
       carried: existing?.carried,
     });
+    router.back();
+  };
+
+  const remove = async (licenceId: string): Promise<void> => {
+    const ok = await confirm({
+      title: t.common.delete,
+      body: v.deleteLicenceBody,
+      confirmLabel: t.common.delete,
+      tone: 'danger',
+    });
+    if (!ok) return;
+    try {
+      await writes.deleteRecord(licenceId);
+    } catch (caught) {
+      toast.show(friendlyError(caught, t.comments.couldNotDelete, 'licence.delete'), 'negative');
+      return;
+    }
+    // The record is gone, so a failed paper clean-up is reported, not shown.
+    await deleteAllDocs(licenceId).catch((caught) => reportHandled(caught, 'licence.delete.docs'));
     router.back();
   };
 
@@ -153,12 +178,7 @@ function LicenceBody() {
             fullWidth
             variant="secondary"
             label={t.common.delete}
-            onPress={() =>
-              void writes
-                .deleteRecord(existing.id)
-                .then(() => deleteAllDocs(existing.id))
-                .then(() => router.back())
-            }
+            onPress={() => void remove(existing.id)}
           />
         ) : null}
         <Button

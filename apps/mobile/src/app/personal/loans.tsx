@@ -75,6 +75,7 @@ import { useBottomClearance } from '@/lib/clearance';
 import { useReducedMotion } from '@/lib/reducedMotion';
 import { router } from '@/lib/navigation';
 import { useDialog } from '@/lib/dialog';
+import { useToast } from '@/lib/toast';
 import { SPEC_ACCENT, SPEC_INK, SPEC_MUTED } from '@/lib/specPalette';
 import { settleHref } from '@/lib/groupTab';
 import { BALANCE_MASK } from '@/components/home/HomeBalanceCard';
@@ -121,6 +122,7 @@ function LoansScreenBody() {
   const spaceName = useSpaceName(space);
   const loanUnshare = useUnshareLoan();
   const { confirm: confirmLoanAction } = useDialog();
+  const toast = useToast();
 
   // A shared loan's outstanding amount is the balance in its 1:1 group (repaid
   // through the ordinary settle-up flow), not the personal ledger's own sum.
@@ -573,6 +575,7 @@ function LoansScreenBody() {
                 loanUnshare,
                 () => setMenuLoan(null),
                 locale,
+                toast,
               )
             : []
         }
@@ -677,6 +680,7 @@ function loanMenuItems(
   unshare: ReturnType<typeof useUnshareLoan>,
   close: () => void,
   _locale: string,
+  toast: ReturnType<typeof useToast>,
 ): OverflowMenuItem[] {
   const unlinkable = loan.synced ? canUnlink(loan, new Map([[loan.id, left]])) : false;
   const flip = (): void => {
@@ -722,10 +726,15 @@ function loanMenuItems(
         tone: 'danger',
       }).then(async (ok) => {
         if (!ok) return;
-        if (loan.synced && unlinkable) await unshare.mutateAsync(loan);
-        for (const id of linkedPersonalTxnIds(txns, { loanId: loan.id }))
-          await remove.mutateAsync(id);
-        await remove.mutateAsync(loan.id);
+        // Payments first, the loan last: a failure midway leaves the loan on screen to delete again.
+        try {
+          if (loan.synced && unlinkable) await unshare.mutateAsync(loan);
+          for (const id of linkedPersonalTxnIds(txns, { loanId: loan.id }))
+            await remove.mutateAsync(id);
+          await remove.mutateAsync(loan.id);
+        } catch (caught) {
+          toast.show(friendlyError(caught, t.comments.couldNotDelete, 'loans.delete'), 'negative');
+        }
         close();
       });
     },

@@ -89,6 +89,7 @@ export interface VehicleStrings {
   earlierExpenses: string;
   noSpaces: string;
   deleteBody: string;
+  deleteLicenceBody: string;
   /** Notification titles/bodies. {name} {kind} {n} */
   reminderTitle: string;
   reminderBody: string;
@@ -207,6 +208,7 @@ export const vehiclesEn: VehicleStrings = {
   noSpaces: 'You are not in a couple or home space yet.',
   deleteBody:
     'Delete this vehicle? Its documents on this phone are removed. Past expenses stay in your transactions.',
+  deleteLicenceBody: 'Delete this licence? Its documents on this phone are removed.',
   reminderTitle: 'Vehicles',
   reminderBody: '{name}: {kind} due in {n} days',
   rowTitle: '{name} {kind}',
@@ -322,6 +324,7 @@ export const vehiclesTa: VehicleStrings = {
   noSpaces: 'நீங்கள் இன்னும் தம்பதி அல்லது வீட்டு இடத்தில் இல்லை.',
   deleteBody:
     'இந்த வாகனத்தை நீக்கவா? இந்த போனில் உள்ள அதன் ஆவணங்கள் அழிக்கப்படும். பழைய செலவுகள் உங்கள் பரிவர்த்தனைகளில் இருக்கும்.',
+  deleteLicenceBody: 'இந்த உரிமத்தை நீக்கவா? இந்த ஃபோனில் உள்ள அதன் ஆவணங்கள் நீக்கப்படும்.',
   reminderTitle: 'வாகனங்கள்',
   reminderBody: '{name}: {kind} {n} நாட்களில்',
   rowTitle: '{name} {kind}',
@@ -435,6 +438,7 @@ export const vehiclesHi: VehicleStrings = {
   earlierExpenses: 'पुराने खर्च {where} में रहेंगे।',
   noSpaces: 'आप अभी किसी कपल या घर की जगह में नहीं हैं।',
   deleteBody: 'यह वाहन हटाएँ? इस फ़ोन पर इसके दस्तावेज़ मिट जाएँगे। पुराने खर्च आपके लेन-देन में रहेंगे।',
+  deleteLicenceBody: 'यह लाइसेंस हटाएँ? इस फ़ोन पर इसके दस्तावेज़ मिट जाएँगे।',
   reminderTitle: 'वाहन',
   reminderBody: '{name}: {kind} {n} दिन में',
   rowTitle: '{name} {kind}',
@@ -549,6 +553,7 @@ export const vehiclesAr: VehicleStrings = {
   earlierExpenses: 'تبقى المصروفات السابقة في {where}.',
   noSpaces: 'لست في مساحة أزواج أو منزل بعد.',
   deleteBody: 'حذف هذه المركبة؟ ستُزال مستنداتها من هذا الهاتف. تبقى المصروفات السابقة في معاملاتك.',
+  deleteLicenceBody: 'حذف هذه الرخصة؟ ستُزال مستنداتها من هذا الهاتف.',
   reminderTitle: 'المركبات',
   reminderBody: '{name}: {kind} خلال {n} يوم',
   rowTitle: '{name} {kind}',

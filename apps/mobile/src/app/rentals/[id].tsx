@@ -64,6 +64,9 @@ import { useAuth, useViewerId } from '@/lib/auth';
 import { useBottomClearance } from '@/lib/clearance';
 import { useDefaultCurrency } from '@/lib/currency';
 import { useDialog } from '@/lib/dialog';
+import { friendlyError } from '@/lib/errors';
+import { reportHandled } from '@/lib/observability';
+import { useToast } from '@/lib/toast';
 import { router } from '@/lib/navigation';
 import { deleteAllDocs } from '@/lib/propertyDocs';
 import { useEntitlement } from '@/lib/useEntitlement';
@@ -204,6 +207,7 @@ function DetailBody() {
   const clearance = useBottomClearance();
   const { t, locale } = useStrings();
   const { confirm } = useDialog();
+  const toast = useToast();
   const reduce = useReducedMotion();
   const glide = reduce ? undefined : LinearTransition.springify().damping(24).stiffness(220);
   const [renaming, setRenaming] = useState(false);
@@ -334,6 +338,21 @@ function DetailBody() {
     }
   };
 
+  // Children first, the property last: a failure midway leaves it on screen to delete again.
+  const deleteProperty = async (first?: () => Promise<void>): Promise<void> => {
+    try {
+      await first?.();
+      for (const txnId of linkedPersonalTxnIds(ledger.txns, { propertyId: prop.id }))
+        await del.mutateAsync(txnId);
+      await del.mutateAsync(prop.id);
+    } catch (caught) {
+      toast.show(friendlyError(caught, t.comments.couldNotDelete, 'rentals.delete'), 'negative');
+      return;
+    }
+    // The record is gone, so a failed paper clean-up is reported, not shown.
+    await deleteAllDocs(prop.id).catch((caught) => reportHandled(caught, 'rentals.delete.docs'));
+    router.back();
+  };
   const editItem: OverflowMenuItem = {
     icon: 'create-outline',
     label: t.personal.editDetails,
@@ -366,13 +385,11 @@ function DetailBody() {
                 }))
               )
                 return;
-              await writes.deleteTenancy(tn);
-              for (const r of v.rules) await del.mutateAsync(r.id);
-              for (const txnId of linkedPersonalTxnIds(ledger.txns, { propertyId: prop.id }))
-                await del.mutateAsync(txnId);
-              await del.mutateAsync(prop.id);
-              await deleteAllDocs(prop.id);
-              router.back();
+              await deleteProperty(async () => {
+                // Rules before the tenancy: a retry still finds them through it.
+                for (const r of v.rules) await del.mutateAsync(r.id);
+                await writes.deleteTenancy(tn);
+              });
             })();
           },
         },
@@ -394,11 +411,7 @@ function DetailBody() {
                 }))
               )
                 return;
-              for (const txnId of linkedPersonalTxnIds(ledger.txns, { propertyId: prop.id }))
-                await del.mutateAsync(txnId);
-              await del.mutateAsync(prop.id);
-              await deleteAllDocs(prop.id);
-              router.back();
+              await deleteProperty();
             })(),
         },
       ];

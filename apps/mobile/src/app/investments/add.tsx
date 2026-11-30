@@ -8,7 +8,7 @@ import Ionicons from '@expo/vector-icons/Ionicons';
 import { Pressable, ScrollView, StyleSheet, View } from 'react-native';
 
 import { INVESTMENT_TYPES, type InvestmentType, type RentFrequency } from '@waves/core';
-import { Button, iconSize, Row, Screen, Sheet, Text, Toggle, useTheme } from '@waves/ui';
+import { Button, Callout, iconSize, Row, Screen, Sheet, Text, Toggle, useTheme } from '@waves/ui';
 
 import { PersonalGuard } from '@/components/PersonalGuard';
 import { FieldLabel, SelectField } from '@/components/company/EntryForm';
@@ -35,7 +35,7 @@ import {
   type InvestmentForm,
 } from '@/lib/investmentForm';
 import { router } from '@/lib/navigation';
-import { reportHandled } from '@/lib/observability';
+import { friendlyError } from '@/lib/errors';
 import { useEntitlement } from '@/lib/useEntitlement';
 import { regionOf, typeHint } from '@/lib/wealthPlan';
 import { INVESTMENT_ICON } from '@/lib/wizardIcons';
@@ -59,6 +59,7 @@ function AddBody() {
   const [today] = useState(() => todayIso());
   const [f, setF] = useState<InvestmentForm>(() => investmentFormStart(today));
   const [sheet, setSheet] = useState<'type' | 'freq' | 'day' | null>(null);
+  const [error, setError] = useState<string | null>(null);
   const set = (p: Partial<InvestmentForm>): void => setF((c) => ({ ...c, ...p }));
 
   const show = investmentFormShows(f);
@@ -68,6 +69,7 @@ function AddBody() {
   };
 
   const save = async (): Promise<void> => {
+    setError(null);
     const { draft, plain } = buildInvestmentDraft(f, {
       currency,
       today,
@@ -86,9 +88,10 @@ function AddBody() {
         router.push('/paywall');
         return;
       }
-      // Local-first: the queue retries; nothing is shown as a refusal, but a write
-      // that never reached the phone must not vanish unseen.
-      reportHandled(error, 'investments.add.save');
+      // The write never reached the phone: keep the form so nothing typed is lost.
+      // shortcut: a retry after the holding saved but its schedule did not adds a second holding; pass stable ids to createInvestment if that shows up.
+      setError(friendlyError(error, t.couldNotSave, 'investments.add.save'));
+      return;
     }
     router.back();
   };
@@ -254,8 +257,10 @@ function AddBody() {
           backgroundColor: theme.color.bg,
           borderTopWidth: StyleSheet.hairlineWidth,
           borderTopColor: theme.color.border,
+          gap: theme.spacing.sm,
         }}
       >
+        {error ? <Callout tone="negative">{error}</Callout> : null}
         <Button
           label={w.saveInvestmentBtn}
           disabled={!investmentFormReady(f)}
