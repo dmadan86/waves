@@ -474,11 +474,6 @@ function HomeScreen() {
   const liveOwingGroups = counts.owing;
   const owedGroups = showStale && stored ? stored.headline.owedGroups : liveOwedGroups;
   const owingGroups = showStale && stored ? stored.headline.owingGroups : liveOwingGroups;
-  // Any currency, not only the headline one: the action is about people, not a total.
-  const canRemind =
-    showStale && stored
-      ? stored.headline.owedGroups > 0
-      : real.some((g) => summary.balanceFor(g.id) > 0n);
   const canSettle =
     showStale && stored
       ? stored.headline.owingGroups > 0
@@ -735,9 +730,11 @@ function HomeScreen() {
             onSettleUp={() => router.push('/settle-up')}
             onReview={() => router.navigate('/captures')}
             onRemind={() => switchTab('/(tabs)/friends')}
-            // Remind only makes sense when somebody owes you; otherwise
-            // the slot offers joining a group, which a new person can use.
-            onJoin={canRemind ? undefined : () => router.push('/scan?mode=paste')}
+            // Slot 2 is Create group; the menu covers create, scan and join.
+            onCreateGroup={() => {
+              if (guard.blockAddGroup()) return;
+              openNewGroupMenu(null);
+            }}
             canSettle={canSettle}
             radius={theme.radius.xl}
             tile
