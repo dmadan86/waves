@@ -44,11 +44,11 @@ export const bigBillsRoute = (groupId?: string): string =>
   groupId ? `/group/${groupId}/bigbills` : '/personal/bigbills';
 
 /** Money in the default currency, masked when the person has hidden amounts. */
-export function useDueMoney(dc: string): (minor: bigint) => string {
+export function useDueMoney(dc: string): (minor: bigint, currency?: string) => string {
   const { locale } = useStrings();
   const { hidden } = usePersonalAmountsHidden();
-  return (minor) =>
-    hidden ? '••••' : format(money(minor, dc as CurrencyCode), { locale, trimZeros: true });
+  return (minor, currency = dc) =>
+    hidden ? '••••' : format(money(minor, currency as CurrencyCode), { locale, trimZeros: true });
 }
 
 export function useTagText(): (item: DueItem, tag: DueTag) => string {

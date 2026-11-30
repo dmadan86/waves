@@ -2,6 +2,7 @@ import { describe, expect, it } from 'vitest';
 
 import {
   nextDateLabel,
+  periodLabel,
   recurringTab,
   ruleTimeline,
   sectionRecurrings,
@@ -84,5 +85,17 @@ describe('recurringTab', () => {
     expect(out.counts).toEqual({ expense: 3, income: 1 });
     expect(out.rules.map((r) => r.id)).toEqual(['d', 'b', 'a']);
     expect(recurringTab(rules, 'income').rules.map((r) => r.id)).toEqual(['c']);
+  });
+});
+
+describe('periodLabel', () => {
+  it('names the month for monthly and yearly rules', () => {
+    expect(periodLabel('2026-11-05', 'monthly', 'en-GB')).toBe('Nov 2026');
+    expect(periodLabel('2026-01-31', 'yearly', 'en-GB')).toBe('Jan 2026');
+  });
+
+  it('names the day for weekly and twice-a-month rules, never Invalid Date', () => {
+    expect(periodLabel('2026-11-06', 'weekly', 'en-GB')).toBe('6 Nov 2026');
+    expect(periodLabel('2026-11-15', 'semimonthly', 'en-GB')).toBe('15 Nov 2026');
   });
 });

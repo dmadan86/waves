@@ -34,6 +34,20 @@ export function loanTotals(loans: readonly LoanLeft[]) {
   };
 }
 
+/** The same sums per currency, never across them: the default currency first, the rest by code. */
+export function loanTotalsByCurrency(
+  loans: readonly (LoanLeft & { readonly currency: string })[],
+  dc: string,
+) {
+  const open = loans.filter((l) => l.status !== 'closed');
+  return [...new Set(open.map((l) => l.currency))]
+    .sort((a, b) => (a === dc ? -1 : b === dc ? 1 : a.localeCompare(b)))
+    .map((currency) => ({
+      currency,
+      ...loanTotals(open.filter((l) => l.currency === currency)),
+    }));
+}
+
 export const matchesLoanFilter = (direction: LoanDirection, filter: LoanFilter): boolean =>
   filter === 'all' || (filter === 'owe') === (direction === 'borrowed');
 

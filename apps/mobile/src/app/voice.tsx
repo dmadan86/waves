@@ -1,4 +1,5 @@
 import { AdSlot } from '@/components/AdSlot';
+import { todayIso } from '@/lib/expenseForm';
 import { useAdPlan } from '@/lib/useAdPlan';
 import { OwedCard } from '@/components/OwedCard';
 /**
@@ -312,10 +313,8 @@ type MicMode = 'replace' | 'append';
 
 const EQUAL: SplitParams = { kind: 'equal' };
 
-/** Today as `YYYY-MM-DD` — the expense date a spoken expense is filed under. */
-function today(): string {
-  return new Date().toISOString().slice(0, 10);
-}
+/** Today as `YYYY-MM-DD` on the device's own calendar: the date a spoken expense is filed under. */
+const today = todayIso;
 
 /**
  * A major-unit amount string to minor units in the given currency, or null when

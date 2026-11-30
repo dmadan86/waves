@@ -1,6 +1,11 @@
 import { describe, expect, it } from 'vitest';
 
-import { loanTotals, matchesLoanFilter, repaid } from '../src/lib/loansSummary';
+import {
+  loanTotals,
+  loanTotalsByCurrency,
+  matchesLoanFilter,
+  repaid,
+} from '../src/lib/loansSummary';
 
 describe('loans summary', () => {
   it('totals what you owe and are owed, with counts', () => {
@@ -35,5 +40,34 @@ describe('loans summary', () => {
     expect(repaid(200n, 0n)).toEqual({ amount: 200n, percent: 100 });
     expect(repaid(200n, 300n).amount).toBe(0n);
     expect(repaid(0n, 0n).percent).toBe(0);
+  });
+});
+
+describe('loanTotalsByCurrency', () => {
+  it('never adds two currencies together; the default currency leads', () => {
+    const totals = loanTotalsByCurrency(
+      [
+        { direction: 'borrowed', left: 500n, currency: 'USD' },
+        { direction: 'borrowed', left: 200n, currency: 'INR' },
+        { direction: 'lent', left: 30n, currency: 'INR' },
+        { direction: 'lent', left: 70n, currency: 'AED' },
+        { direction: 'lent', left: 999n, currency: 'GBP', status: 'closed' },
+      ],
+      'INR',
+    );
+    expect(totals.map((t) => [t.currency, t.owe, t.owed, t.total])).toEqual([
+      ['INR', 200n, 30n, 230n],
+      ['AED', 0n, 70n, 70n],
+      ['USD', 500n, 0n, 500n],
+    ]);
+  });
+
+  it('leads with the first currency by code when none is in the default one', () => {
+    expect(
+      loanTotalsByCurrency([{ direction: 'lent', left: 5n, currency: 'USD' }], 'INR').map(
+        (t) => t.currency,
+      ),
+    ).toEqual(['USD']);
+    expect(loanTotalsByCurrency([], 'INR')).toEqual([]);
   });
 });

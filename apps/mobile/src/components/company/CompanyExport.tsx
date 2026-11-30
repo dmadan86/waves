@@ -176,7 +176,7 @@ export function CompanyExport({ groupId }: { groupId: string }) {
         locale,
         from,
         to,
-        generatedOn: new Date().toISOString().slice(0, 10),
+        generatedOn: todayIso(),
         periodLabel,
         labels,
       };
