@@ -78,6 +78,12 @@ How it was tested:
 4. Join screen stays a single screen: preview, "Is one of these you?", one button. No route jumps.
    Good as is.
 
+## Owner decisions (2026-11-30)
+
+- **D1: no change.** An "Invite Sam" link keeps needing admin approval, for security.
+- **D2: not done, and not through the sync queue.** Merging is the direct `waves_merge_ghosts` RPC, not a queued mutation. The merge is per viewer and the ledger is untouched, and an owner can delete their own `ghost_merges` rows (`ghost_merges_delete_own` policy and DELETE grant), so a client-side undo is possible in principle. It must delete the rows of every member in the merged set: removing only some leaves the rest on the canonical identity and splits the fold. A merge may also have written the kept phone and email onto each membership, and a client cannot restore the old values. Left for the owner to schedule; the toast has no Undo.
+- **D3: needs the server.** The "{name} joined {group}" notice is created server-side, so the app cannot filter its audience. Not done; to send it to admins only, change where it is created.
+
 ## Decisions for the owner
 
 - **D1**: Per-person invite links from a placeholder's page that claim without approval. Yes or no?

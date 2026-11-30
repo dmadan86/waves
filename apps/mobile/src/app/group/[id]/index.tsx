@@ -2425,7 +2425,7 @@ function GroupScreen() {
     <>
       {homeSeen ? (
         <View style={pane(showHome)}>
-          <HouseholdScreen groupId={id ?? ''} />
+          <HouseholdScreen groupId={id ?? ''} visible={showHome} />
         </View>
       ) : null}
       {ledgerSeen ? (
