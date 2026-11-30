@@ -80,7 +80,7 @@ export default function WelcomeScreen() {
   const theme = useTheme();
   const insets = useSafeAreaInsets();
   const { t, language, locale } = useStrings();
-  const { withGoogle, withApple } = useAuth();
+  const { withGoogle, withApple, continueAsGuest } = useAuth();
   const { height: screenHeight, width: windowWidth } = useWindowDimensions();
   // The chips' amounts in the phone's own currency, whole units.
   const chipAmount = (value: number): string => {
@@ -266,10 +266,10 @@ export default function WelcomeScreen() {
             <Pressable
               testID="welcome-skip"
               accessibilityRole="button"
-              accessibilityLabel={t.common.skip}
+              accessibilityLabel={t.signIn.continueGuest}
               accessibilityState={{ disabled: busy }}
               disabled={busy}
-              onPress={() => router.push('/guest-welcome')}
+              onPress={() => run(continueAsGuest)}
               hitSlop={8}
               style={({ pressed }) => ({
                 height: 40,
@@ -284,15 +284,11 @@ export default function WelcomeScreen() {
             >
               <Text
                 maxFontSizeMultiplier={COMPACT_TYPE_CAP}
-                style={{ fontSize: 16, fontWeight: '700', color: theme.color.text }}
+                numberOfLines={1}
+                style={{ fontSize: 14, fontWeight: '700', color: theme.color.text, flexShrink: 1 }}
               >
-                {t.common.skip}
+                {t.signIn.continueGuest}
               </Text>
-              <Ionicons
-                name={directionalIcon('arrow-forward')}
-                size={18}
-                color={theme.color.text}
-              />
             </Pressable>
           </Row>
 

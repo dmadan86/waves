@@ -93,7 +93,15 @@ export function AuthFlow({ flow }: { flow: AuthFlowKind }) {
   const { t } = useStrings();
   const goBack = useGoBack('/welcome');
   const reduceMotion = useReducedMotion();
-  const { withPassword, withGoogle, withApple, sendEmailOtp, verifyEmailOtp, isGuest } = useAuth();
+  const {
+    withPassword,
+    withGoogle,
+    withApple,
+    sendEmailOtp,
+    verifyEmailOtp,
+    isGuest,
+    continueAsGuest,
+  } = useAuth();
   const resolveIdentityTaken = useIdentityTaken();
 
   const isSignup = flow === 'signup';
@@ -371,8 +379,8 @@ export function AuthFlow({ flow }: { flow: AuthFlowKind }) {
             // letters, the digits and the "@" all on it.
             keyboardType="email-address"
             autoComplete="username"
-            accessibilityLabel={t.signIn.identifier}
-            placeholder={t.signIn.identifier}
+            accessibilityLabel={isSignup ? t.signIn.emailAddress : t.signIn.identifier}
+            placeholder={isSignup ? t.signIn.emailAddress : t.signIn.identifier}
             placeholderTextColor={PLACEHOLDER}
             style={inputStyle}
           />
@@ -413,27 +421,11 @@ export function AuthFlow({ flow }: { flow: AuthFlowKind }) {
         </View>
 
         {/* Passwordless conveniences as text links on one row, not buttons:
-            "Forgot password" is login-only, "Email me a code" is on both doors,
-            neither is for a guest (a fresh code cannot upgrade their account in
+            "Email me a code" is on both doors (it is also the way back in for a
+            forgotten password), not for a guest (a fresh code cannot upgrade their account in
             place). */}
         {!isGuest ? (
           <Row style={{ justifyContent: 'center', alignItems: 'center', gap: 10, marginTop: 12 }}>
-            {!isSignup ? (
-              <>
-                <TextLink testID="auth-forgot" onPress={sendCode} disabled={busy}>
-                  {t.signIn.forgotPassword}
-                </TextLink>
-                {/* Decorative only: a screen reader should hear the two links,
-                    not the dot between them. */}
-                <Text
-                  style={{ color: PLACEHOLDER }}
-                  accessibilityElementsHidden
-                  importantForAccessibility="no-hide-descendants"
-                >
-                  ·
-                </Text>
-              </>
-            ) : null}
             <TextLink testID="auth-email-code" onPress={sendCode} disabled={busy}>
               {/* The label follows the field, because the link does: a number
                   in the field sends a text. */}
@@ -452,6 +444,22 @@ export function AuthFlow({ flow }: { flow: AuthFlowKind }) {
             disabled={busy || !identifier.trim() || password.length < 8}
             onPress={submitPassword}
           />
+          {!busy &&
+          (identifier.trim() || password) &&
+          (!identifier.trim() || password.length < 8) ? (
+            <Text
+              accessibilityLiveRegion="polite"
+              style={{ fontSize: 12, color: MUTED, textAlign: 'center', marginTop: 8 }}
+            >
+              {!identifier.trim()
+                ? isSignup
+                  ? t.signIn.enterEmailFirst
+                  : phoneCodeOffered
+                    ? t.signIn.enterEmailOrPhoneFirst
+                    : t.signIn.enterEmailFirst
+                : t.signIn.passwordShort}
+            </Text>
+          ) : null}
         </View>
       </Animated.View>
     ) : (
@@ -735,7 +743,7 @@ export function AuthFlow({ flow }: { flow: AuthFlowKind }) {
                       <View style={{ alignItems: 'center' }}>
                         <TextLink
                           testID="auth-guest"
-                          onPress={() => router.push('/guest-welcome')}
+                          onPress={() => void run(continueAsGuest)}
                           disabled={busy}
                         >
                           {t.signIn.continueGuest}
