@@ -19,10 +19,13 @@ export function GlassSurface({
   blurTarget,
   style,
   folderTab = false,
+  joinBelow = false,
 }: {
   children: ReactNode;
   /** Raised start-side header; contents reserve the first 34dp for its label. */
   folderTab?: boolean;
+  /** A list continues right below: square bottom corners, no shadow seam (folderTab only). */
+  joinBelow?: boolean;
   /** What the glass blurs on Android — the hero's scene, wrapped in a
    *  `BlurTargetView`. iOS blurs whatever is behind it without being told. */
   blurTarget?: RefObject<View | null>;
@@ -37,13 +40,13 @@ export function GlassSurface({
     const r = Math.min(theme.radius.xl, w / 4, h / 4);
     const tab = w * 0.5;
     // One continuous silhouette avoids a seam where the tab meets the body.
-    const path = `M ${r} 0 H ${tab - 30} C ${tab - 8} 0 ${tab - 12} 34 ${tab + 12} 34 H ${w - r} Q ${w} 34 ${w} ${34 + r} V ${h - r} Q ${w} ${h} ${w - r} ${h} H ${r} Q 0 ${h} 0 ${h - r} V ${r} Q 0 0 ${r} 0 Z`;
+    const path = `M ${r} 0 H ${tab - 30} C ${tab - 8} 0 ${tab - 12} 34 ${tab + 12} 34 H ${w - r} Q ${w} 34 ${w} ${34 + r} V ${joinBelow ? h : h - r} ${joinBelow ? `H 0` : `Q ${w} ${h} ${w - r} ${h} H ${r} Q 0 ${h} 0 ${h - r}`} V ${r} Q 0 0 ${r} 0 Z`;
     return (
       <View
         onLayout={({ nativeEvent }) => setSize(nativeEvent.layout)}
         style={{
           shadowColor: '#322864',
-          shadowOpacity: 0.12,
+          shadowOpacity: joinBelow ? 0 : 0.12,
           shadowRadius: 16,
           shadowOffset: { width: 0, height: 12 },
         }}

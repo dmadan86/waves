@@ -55,6 +55,7 @@ export function HomeBalanceCard({
   owedDetail,
   owingDetail,
   hideFigure = false,
+  joinBelow = false,
 }: {
   net: bigint;
   /** Everything owed to you, and everything you owe, before the net. */
@@ -96,6 +97,8 @@ export function HomeBalanceCard({
   owingDetail?: string;
   /** No headline figure: the label row and `sides` carry the card (Home). */
   hideFigure?: boolean;
+  /** A list continues right below: square the bottom so the two read as one card. */
+  joinBelow?: boolean;
 }) {
   const theme = useTheme();
   const { t } = useStrings();
@@ -113,7 +116,7 @@ export function HomeBalanceCard({
   const figure = net < 0n ? -net : net;
 
   return (
-    <GlassSurface blurTarget={blurTarget} folderTab>
+    <GlassSurface blurTarget={blurTarget} folderTab joinBelow={joinBelow}>
       <Row
         style={{
           height: 34,
