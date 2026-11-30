@@ -40,6 +40,9 @@ import {
   usePayWages,
   useSetCompanyRate,
 } from '@/data/companyEntries';
+import { DateField } from '@/components/goals/DateField';
+import { SkeletonList } from '@/components/Skeletons';
+import { showDate } from '@/lib/expenseDay';
 import { todayIso } from '@/data/personal';
 import { useAttendance } from '@/data/companyWorkday';
 import { displayName, isGhost } from '@/data/types';
@@ -138,6 +141,7 @@ function CompanyWagesScreenInner() {
   );
   const [skipped, setSkipped] = useState<Set<string>>(new Set());
   const [done, setDone] = useState(false);
+  const [paidOn, setPaidOn] = useState(todayIso());
   const [paidTotal, setPaidTotal] = useState(0n);
   const [filter, setFilter] = useState<Filter>('all');
   const [open, setOpen] = useState<Set<string>>(new Set());
@@ -152,9 +156,7 @@ function CompanyWagesScreenInner() {
 
   const people = view.members.filter(
     (m) =>
-      !m.left_at &&
-      view.manageableIds.has(m.id) &&
-      (m.role === 'member' || (m.role === 'manager' && !!m.daily_rate_minor)),
+      !m.left_at && view.manageableIds.has(m.id) && (m.role === 'member' || m.role === 'manager'),
   );
   const rateOf = (memberId: string): bigint => {
     const m = people.find((p) => p.id === memberId);
@@ -240,7 +242,7 @@ function CompanyWagesScreenInner() {
           runId,
           periodStart,
           periodEnd: end,
-          paidOn: todayIso(),
+          paidOn,
           lines: group.map((l) => {
             // The wage base (not folded bata) is divided evenly; the first sites take any remainder.
             const picked = pickedFor(l.memberId);
@@ -476,7 +478,9 @@ function CompanyWagesScreenInner() {
               {t.calendar.wageRuleNote}
             </Text>
           </View>
-          {people.length === 0 ? (
+          {!view.ready ? (
+            <SkeletonList rows={4} />
+          ) : people.length === 0 ? (
             <View style={{ gap: theme.spacing.sm, alignItems: 'flex-start' }}>
               <Text variant="body" tone="muted">
                 {t.company.wagesNoTeam}
@@ -490,6 +494,17 @@ function CompanyWagesScreenInner() {
             </View>
           ) : (
             <>
+              <StandardCard style={{ paddingHorizontal: theme.spacing.md }}>
+                <DateField
+                  label={t.company.wagesPayDate}
+                  value={paidOn}
+                  text={`${t.company.wagesPayDate}: ${showDate(paidOn, locale)}`}
+                  onChange={(day) => {
+                    setDone(false);
+                    setPaidOn(day);
+                  }}
+                />
+              </StandardCard>
               {marked ? (
                 <ScrollView horizontal showsHorizontalScrollIndicator={false}>
                   <View style={{ flexDirection: 'row', gap: theme.spacing.sm }}>
