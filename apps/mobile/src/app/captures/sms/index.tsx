@@ -51,7 +51,7 @@ import { useFocusEffect } from 'expo-router';
 import Ionicons from '@expo/vector-icons/Ionicons';
 import { FlashList } from '@shopify/flash-list';
 import { randomUUID } from 'expo-crypto';
-import { I18nManager, ScrollView, View } from 'react-native';
+import { ScrollView, View } from 'react-native';
 
 import { MutationKind, peopleSignatureKey, SmsKind, fallbackCurrency } from '@waves/core';
 import {
@@ -65,6 +65,7 @@ import {
   Sheet,
   Text,
   useTheme,
+  directionalIcon,
 } from '@waves/ui';
 
 import {
@@ -629,7 +630,7 @@ export default function SmsInboxScreen(): React.JSX.Element | null {
       >
         <IconButton label={t.common.back} onPress={() => router.back()}>
           <Ionicons
-            name={I18nManager.isRTL ? 'chevron-forward' : 'chevron-back'}
+            name={directionalIcon('chevron-back')}
             size={iconSize.xl}
             color={theme.color.text}
           />

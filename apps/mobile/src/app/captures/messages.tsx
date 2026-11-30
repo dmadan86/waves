@@ -25,11 +25,21 @@
 import { useCallback, useEffect, useState } from 'react';
 import { useLocalSearchParams } from 'expo-router';
 import Ionicons from '@expo/vector-icons/Ionicons';
-import { I18nManager, Pressable, ScrollView, View } from 'react-native';
+import { Pressable, ScrollView, View } from 'react-native';
 import Svg, { Path } from 'react-native-svg';
 
 import { format, money } from '@waves/core';
-import { Callout, Gradient, IconButton, iconSize, Row, Screen, Text, useTheme } from '@waves/ui';
+import {
+  Callout,
+  Gradient,
+  IconButton,
+  iconSize,
+  Row,
+  Screen,
+  Text,
+  useTheme,
+  directionalIcon,
+} from '@waves/ui';
 
 import { RowTile, StandardCard } from '@/components/standard';
 import { useStrings } from '@/i18n';
@@ -345,7 +355,7 @@ export default function ReadMessagesScreen(): React.JSX.Element | null {
         <Row style={{ paddingTop: theme.spacing.sm, alignItems: 'center' }}>
           <IconButton label={t.common.back} onPress={() => router.back()}>
             <Ionicons
-              name={I18nManager.isRTL ? 'chevron-forward' : 'chevron-back'}
+              name={directionalIcon('chevron-back')}
               size={iconSize.xl}
               color={theme.color.text}
             />
