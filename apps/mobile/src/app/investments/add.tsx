@@ -16,7 +16,12 @@ import { PlainHeader } from '@/components/standard';
 import { MoneyBox, YesNoPills } from '@/components/wealth/FormParts';
 import { DateAnswer, TextAnswer } from '@/components/wealth/parts';
 import { todayIso } from '@/data/personal';
-import { FREE_CAP_ERROR, usePersonalWealth, useWealthWrites } from '@/data/personalWealth';
+import {
+  FREE_CAP_ERROR,
+  usePersonalWealth,
+  useSpaceName,
+  useWealthWrites,
+} from '@/data/personalWealth';
 import { fill, useStrings } from '@/i18n';
 import { useAuth } from '@/lib/auth';
 import { useBottomClearance } from '@/lib/clearance';
@@ -49,6 +54,7 @@ function AddBody() {
   const { space } = useLocalSearchParams<{ space?: string }>();
   const writes = useWealthWrites(space);
   const wealth = usePersonalWealth(space);
+  const subtitle = useSpaceName(space);
   const { isPro } = useEntitlement();
   const [today] = useState(() => todayIso());
   const [f, setF] = useState<InvestmentForm>(() => investmentFormStart(today));
@@ -110,7 +116,7 @@ function AddBody() {
 
   return (
     <Screen edges={[]}>
-      <PlainHeader title={w.addInvestment} />
+      <PlainHeader title={w.addInvestment} subtitle={subtitle} />
       <ScrollView
         keyboardShouldPersistTaps="handled"
         contentContainerStyle={{

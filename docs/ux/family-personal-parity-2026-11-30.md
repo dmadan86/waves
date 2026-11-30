@@ -60,3 +60,20 @@ Counts (39 Personal features): Present 26, Added 10, Server 1, Different 2.
 - **Credits (33)** are per account, not per space. **First-run setup (38)** is the new-group flow.
 
 Notes: the Done line counts any entry paid today or yesterday (a household has no posting rule). Loans (22) are couple and home spaces only, like rentals; no server change. Household bar is now Home, Transactions, Planning, Reports, Money; Members opens from the header menu and the Money tools.
+
+## Verified by code review (2026-11-30)
+
+Each Personal screen reachable from a household was read for `space=` handling: reads and writes go to the group, the header names the household, nothing falls back to Personal. Couple and Home spaces take the same path (`FAMILY_HREF` is built from the same `ctx.family` list).
+
+| Screen (reached from)                            | Reads / writes the group | Header names household | Result                                                                        |
+| ------------------------------------------------ | ------------------------ | ---------------------- | ----------------------------------------------------------------------------- |
+| Home (`HouseholdScreen` + `PersonalToday` scope) | yes                      | tab header             | OK                                                                            |
+| Transactions, Planning, Reports (group routes)   | yes                      | tab header             | OK                                                                            |
+| Money tab (`group/[id]/money`)                   | yes                      | tab header             | Fixed: Ask AI row was missing                                                 |
+| Loans (`/personal/loans?space=`)                 | yes                      | yes                    | Fixed: "See payments" and payment rows opened Personal's transactions/entries |
+| Recap (`/personal/recap?space=`)                 | yes                      | no header (full page)  | Fixed: empty-state "Add" opened Personal's entry form                         |
+| Ask AI (`/personal/ask?space=`)                  | yes (server checks)      | yes                    | Fixed: header had no household name                                           |
+| Investments list, detail, add (`/investments`)   | yes                      | yes                    | Fixed: headers had no household name                                          |
+| Rentals, Vehicles (list, add, detail, licence)   | yes                      | yes                    | OK                                                                            |
+
+Open: the household recap has no "next bill" page (household bills are not recurring rules); entry detail for a loan or investment payment is not opened from a household (Personal's entry screen reads only Personal).
