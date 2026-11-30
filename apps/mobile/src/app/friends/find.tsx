@@ -308,12 +308,29 @@ export default function FindPersonScreen() {
                   </>
                 }
                 chevron
-                onPress={() =>
+                onPress={() => {
+                  if (outcome.person.already_shared) {
+                    router.push({
+                      pathname: '/friends/person/[key]',
+                      params: { key: outcome.person.profile_id, name: outcome.person.display_name },
+                    });
+                    return;
+                  }
+                  // The person page shows nothing for somebody you share no
+                  // group with, so a new find goes on to adding them, with the
+                  // name and what was typed already filled in.
                   router.push({
-                    pathname: '/friends/person/[key]',
-                    params: { key: outcome.person.profile_id, name: outcome.person.display_name },
-                  })
-                }
+                    pathname: '/friends/add-person',
+                    params: {
+                      name: outcome.person.display_name,
+                      // A phone match is on the whole international number, so
+                      // it travels with its "+", never read as a local number.
+                      ...(channelFor(outcome.typed) === 'phone'
+                        ? { phone: `+${outcome.typed.replace(/[^0-9]/g, '')}` }
+                        : { email: outcome.typed }),
+                    },
+                  });
+                }}
               />
             </ListCard>
           ) : null}

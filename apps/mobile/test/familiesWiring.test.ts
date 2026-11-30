@@ -16,8 +16,8 @@ const read = (path: string): string =>
 describe('families wiring', () => {
   it('saves and restores the split choice and the units snapshot with the crash draft', () => {
     const source = read('app/group/[id]/add-expense.tsx');
-    const draft = source.slice(source.indexOf('useDraft<ExpenseDraft>('));
-    const saved = draft.slice(0, draft.indexOf('{ enabled:'));
+    const draft = source.slice(source.indexOf('const draftValue: ExpenseDraft = {'));
+    const saved = draft.slice(0, draft.indexOf('useDraft<ExpenseDraft>('));
     expect(saved).toMatch(/\bsavedUnits,/);
     expect(saved).toMatch(/\bsplitBy,/);
     expect(source).toMatch(/setSavedUnits\(draft\.savedUnits \?\? null\)/);
