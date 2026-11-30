@@ -100,6 +100,8 @@ export async function callSpendingAsk(request: {
   from: string;
   to: string;
   currency?: string;
+  /** A household's group id: the server checks membership and reads the group's shared spend. */
+  space?: string;
 }): Promise<AskResult> {
   try {
     const { data, error } = await backend.functions.invoke('spending-ask', {

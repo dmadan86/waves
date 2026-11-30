@@ -87,6 +87,7 @@ const fail = (status: number, code: string, message: string): HttpError =>
 const unavailable = (): HttpError =>
   fail(503, 'SPENDING_ASK_UNAVAILABLE', 'Asking about your spending is not available right now');
 
+const UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
 const YMD = /^\d{4}-\d{2}-\d{2}$/;
 function validDate(value: unknown): value is string {
   if (typeof value !== 'string' || !YMD.test(value)) return false;
@@ -121,6 +122,52 @@ async function readEntries(caller: SupabaseClient, lo: string, to: string): Prom
     if (rows.length < PAGE) return out;
   }
   // Reading stopped at the cap: a partial ledger would give confident wrong totals.
+  throw fail(413, 'RANGE_TOO_LARGE', 'That range has too many entries; try a shorter one');
+}
+
+/**
+ * A household's shared spend. Group expenses are plain rows the members can read (RLS), unlike a
+ * couple's private records, so the same server-side digest works; only current, undeleted versions count.
+ */
+async function readGroupEntries(
+  caller: SupabaseClient,
+  groupId: string,
+  lo: string,
+  to: string,
+): Promise<PersonalTxn[]> {
+  const out: PersonalTxn[] = [];
+  for (let page = 0; page < MAX_PAGES; page += 1) {
+    const { data, error } = await caller
+      .from('expenses')
+      .select(
+        'id, expense_versions!expenses_current_version_id_fkey!inner(description,category,currency,amount,expense_date)',
+      )
+      .eq('group_id', groupId)
+      .is('deleted_at', null)
+      .gte('expense_versions.expense_date', lo)
+      .lte('expense_versions.expense_date', to)
+      .order('id')
+      .range(page * PAGE, page * PAGE + PAGE - 1);
+    if (error) throw unavailable();
+    const rows = (data ?? []) as { id: string; expense_versions: unknown }[];
+    for (const row of rows) {
+      const raw = row.expense_versions;
+      const v = (Array.isArray(raw) ? raw[0] : raw) as Record<string, unknown> | null;
+      if (v) {
+        out.push(
+          decodeTxn(row.id, {
+            kind: 'expense',
+            amount: String(v.amount),
+            currency: v.currency,
+            category: v.category,
+            note: v.description,
+            date: v.expense_date,
+          }),
+        );
+      }
+    }
+    if (rows.length < PAGE) return out;
+  }
   throw fail(413, 'RANGE_TOO_LARGE', 'That range has too many entries; try a shorter one');
 }
 
@@ -177,6 +224,26 @@ export async function handleSpendingAsk(request: Request, deps: Deps): Promise<R
     currency = body.currency.toUpperCase();
   }
 
+  // A household question: never trust the id alone, the caller must be a current member.
+  let space: string | null = null;
+  if (body.space !== undefined) {
+    if (typeof body.space !== 'string' || !UUID.test(body.space)) {
+      throw fail(400, 'INVALID_SPACE', 'Send a valid group id');
+    }
+    const { data: member, error: memberError } = await deps.caller
+      .from('group_members')
+      .select('id')
+      .eq('group_id', body.space)
+      .eq('profile_id', profileId)
+      .is('left_at', null)
+      .is('removed_at', null)
+      .limit(1);
+    if (memberError) throw unavailable();
+    if (!member || member.length === 0)
+      throw fail(403, 'NOT_A_MEMBER', 'You are not in that group');
+    space = body.space;
+  }
+
   const { data: quotaData, error: quotaError } = await deps.service.rpc(
     'waves_spending_ask_quota',
     { p_profile: profileId, p_pro_limit: PRO_MONTHLY_SPENDING_ASKS },
@@ -211,11 +278,10 @@ export async function handleSpendingAsk(request: Request, deps: Deps): Promise<R
   };
 
   try {
-    const entries = await readEntries(
-      deps.caller,
-      shift(from, -(MAX_RANGE_DAYS + HISTORY_DAYS)),
-      to,
-    );
+    const lo = shift(from, -(MAX_RANGE_DAYS + HISTORY_DAYS));
+    const entries = space
+      ? await readGroupEntries(deps.caller, space, lo, to)
+      : await readEntries(deps.caller, lo, to);
     if (currency === null) {
       const counts = new Map<string, number>();
       for (const e of entries) {

@@ -213,6 +213,7 @@ const FAMILY_HREF: Partial<Record<ActionKey, (id: string) => string>> = {
   calendar: (id) => `/group/${id}/calendar`,
   bigBills: (id) => `/group/${id}/bigbills`,
   recap: (id) => `/personal/recap?space=${id}`,
+  askAi: (id) => `/personal/ask?space=${id}`,
   investments: (id) => `/investments?space=${id}`,
   accounts: (id) => `/group/${id}/money`,
   spending: (id) => `/group/${id}/insights`,

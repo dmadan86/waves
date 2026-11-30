@@ -86,3 +86,14 @@ describe('askRefusal', () => {
     expect(await askRefusal(new Error('x'))).toEqual({ kind: 'error' });
   });
 });
+
+describe('callSpendingAsk', () => {
+  it('passes the household space to the function', async () => {
+    const { backend } = await import('@/lib/backend');
+    const { callSpendingAsk } = await import('../src/lib/spendingAsk/client');
+    const invoke = vi.mocked(backend.functions.invoke);
+    invoke.mockResolvedValue({ data: { answer: 'ok' }, error: null } as never);
+    await callSpendingAsk({ question: 'q', from: '2026-10-01', to: '2026-10-31', space: 'g1' });
+    expect(invoke.mock.calls[0]![1]!.body).toMatchObject({ space: 'g1' });
+  });
+});
