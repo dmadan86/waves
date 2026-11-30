@@ -7,6 +7,7 @@ import { cookies } from 'next/headers';
 import { createClient } from '@supabase/supabase-js';
 
 import { adoption, type AdoptionRow } from './otaAdoption';
+import { trialStats, type PaidSub, type TrialStats, type TrialSub } from './proTrials';
 import { isValidToken, SESSION_COOKIE } from './session';
 
 /**
@@ -1893,4 +1894,55 @@ export async function exportCompany(id: string): Promise<CompanyModerationFile> 
   });
   if (!file) throw new Error('Company moderation file was not returned.');
   return file;
+}
+
+/**
+ * The automatic 15-day Pro trial (`subscriptions.store = 'trial'`): running now, ended in the last
+ * 30 days, and how many of those bought a store plan within 7 days. Test accounts left out.
+ * Service-role reads, no migration. Paged: PostgREST returns at most 1000 rows a call.
+ */
+export async function proTrials(): Promise<TrialStats> {
+  await requireSession();
+  const now = Date.now();
+  const since = new Date(now - 30 * 86_400_000).toISOString();
+  const page = async <T>(
+    read: (
+      from: number,
+      to: number,
+    ) => PromiseLike<{ data: T[] | null; error: { message: string } | null }>,
+  ) => {
+    const rows: T[] = [];
+    for (let from = 0; ; from += 1000) {
+      const { data, error } = await read(from, from + 999);
+      if (error) throw new Error(`reading trials failed: ${error.message}`);
+      rows.push(...(data ?? []));
+      if ((data ?? []).length < 1000) break;
+    }
+    return rows;
+  };
+  const [trials, paid, test] = await Promise.all([
+    page<TrialSub>((a, b) =>
+      client()
+        .from('subscriptions')
+        .select('profile_id, status, created_at, current_period_end')
+        .eq('store', 'trial')
+        .gte('current_period_end', since)
+        .order('id')
+        .range(a, b),
+    ),
+    // A purchase before the trial started cannot be a conversion; trials run 15 days.
+    page<PaidSub>((a, b) =>
+      client()
+        .from('subscriptions')
+        .select('profile_id, created_at')
+        .in('store', ['play', 'appstore'])
+        .gte('created_at', new Date(now - 50 * 86_400_000).toISOString())
+        .order('id')
+        .range(a, b),
+    ),
+    page<{ user_id: string }>((a, b) =>
+      client().from('test_accounts').select('user_id').order('user_id').range(a, b),
+    ),
+  ]);
+  return trialStats(trials, paid, new Set(test.map((t) => t.user_id)), now);
 }
