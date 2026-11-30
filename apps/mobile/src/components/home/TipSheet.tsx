@@ -47,6 +47,13 @@ function localToday(): string {
   }
 }
 
+/** The tip is a weekly nudge, not a daily pop-up: due again 7 days after the last show. */
+function dueAgain(last: string | null): boolean {
+  if (!last) return true;
+  const gap = Date.parse(localToday()) - Date.parse(last);
+  return !(gap < 7 * 86400000);
+}
+
 export function TipSheet() {
   const theme = useTheme();
   const { t } = useStrings();
@@ -78,7 +85,7 @@ export function TipSheet() {
   }, []);
 
   // Wants to show, on the merits: read, unshown today, not closed, has a deck.
-  const wants = ready && shownOn !== localToday() && !closed && tips.length > 0;
+  const wants = ready && dueAgain(shownOn) && !closed && tips.length > 0;
   // But it only actually opens once the prompt queue clears it — behind the
   // tour on a first run, and after a short delay either way.
   const granted = usePromptSlot({

@@ -616,7 +616,7 @@ function HomeScreen() {
                   accessibilityLabel={
                     incomplete ? fill(h.profilePercent, { percent: completion.percent }) : t.profile
                   }
-                  onPress={() => router.navigate('/profile')}
+                  onPress={() => router.navigate(incomplete ? '/settings/account' : '/profile')}
                 />
               );
               return incomplete ? (

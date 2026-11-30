@@ -449,12 +449,17 @@ function ProfileForm() {
         <SettingsSection
           title={t.account.sectionData}
           rows={[
-            {
-              icon: 'finger-print-outline',
-              label: t.lock.title,
-              hint: lockSummary,
-              route: '/settings/lock',
-            },
+            // The Personal space already lists Lock and Categories above.
+            ...(personal
+              ? []
+              : [
+                  {
+                    icon: 'finger-print-outline' as const,
+                    label: t.lock.title,
+                    hint: lockSummary,
+                    route: '/settings/lock' as const,
+                  },
+                ]),
             {
               icon: 'shield-checkmark-outline',
               label: t.privacy.row,
@@ -466,11 +471,15 @@ function ProfileForm() {
         <SettingsSection
           title={t.account.sectionBackup}
           rows={[
-            {
-              icon: 'pricetags-outline',
-              label: t.tags.settingsRow,
-              route: '/settings/categories',
-            },
+            ...(personal
+              ? []
+              : [
+                  {
+                    icon: 'pricetags-outline' as const,
+                    label: t.tags.settingsRow,
+                    route: '/settings/categories' as const,
+                  },
+                ]),
             {
               icon: 'server-outline',
               label: t.yourData.title,

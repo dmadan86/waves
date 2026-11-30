@@ -99,26 +99,28 @@ function CompaniesScreenBody() {
           wash
           wide
         >
-          <View style={{ flex: 1, alignItems: 'flex-end' }}>
-            <Pressable
-              accessibilityRole="button"
-              onPress={() => router.push('/new-company')}
-              style={{
-                flexDirection: 'row',
-                alignItems: 'center',
-                gap: 6,
-                paddingVertical: 10,
-                paddingHorizontal: 16,
-                borderRadius: theme.radius.sm,
-                backgroundColor: theme.color.brand,
-              }}
-            >
-              <Ionicons name="add" size={iconSize.md} color={theme.color.onBrand} />
-              <Text style={{ color: theme.color.onBrand, fontWeight: '600' }}>
-                {t.company.createCompanyNew}
-              </Text>
-            </Pressable>
-          </View>
+          {companies.length > 0 ? (
+            <View style={{ flex: 1, alignItems: 'flex-end' }}>
+              <Pressable
+                accessibilityRole="button"
+                onPress={() => router.push('/new-company')}
+                style={{
+                  flexDirection: 'row',
+                  alignItems: 'center',
+                  gap: 6,
+                  paddingVertical: 10,
+                  paddingHorizontal: 16,
+                  borderRadius: theme.radius.sm,
+                  backgroundColor: theme.color.brand,
+                }}
+              >
+                <Ionicons name="add" size={iconSize.md} color={theme.color.onBrand} />
+                <Text style={{ color: theme.color.onBrand, fontWeight: '600' }}>
+                  {t.company.createCompanyNew}
+                </Text>
+              </Pressable>
+            </View>
+          ) : null}
         </ScenicHeader>
         <ScenicBody>
           {companies.length === 0 ? (
