@@ -141,9 +141,12 @@ export function HomeSpendingCard({
                   lineHeight: 20,
                   fontWeight: '800',
                   maxWidth: RING - STROKE * 2 - 4,
-                  color: over ? theme.color.negativeText : undefined,
+                  ...(over ? { color: theme.color.negativeText } : null),
                 }}
-              >{`${s.budget.percent}%`}</Text>
+              >
+                {/* Hidden amounts hide the share too: with a known budget it gives the spend away. */}
+                {hidden ? '••' : `${s.budget.percent}%`}
+              </Text>
             </View>
           ) : null}
           <Ionicons name="chevron-forward" size={iconSize.sm} color={theme.color.textMuted} />
