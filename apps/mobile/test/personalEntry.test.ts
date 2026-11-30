@@ -343,3 +343,10 @@ describe('the rooms of the private ledger', () => {
     expect(source('personal/transactions.tsx')).toContain('/personal/entry');
   });
 });
+
+describe('a space writes the same record Personal does', () => {
+  it('the form emits only the kinds a household record store accepts, unchanged', () => {
+    expect(entryRecord(DRAFT, null).recordKind).toBe('txn');
+    expect(entryRecord(DRAFT, NEW_REPEAT).recordKind).toBe('recurring');
+  });
+});

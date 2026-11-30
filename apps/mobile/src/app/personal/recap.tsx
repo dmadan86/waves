@@ -23,7 +23,10 @@ import {
 import { Button, IconButton, iconSize, Row, Screen, Text, useTheme } from '@waves/ui';
 
 import { PersonalGuard } from '@/components/PersonalGuard';
+import { useGroupRecurring } from '@/data/groupRecurring';
 import { useHouseholdLedger } from '@/data/householdLedger';
+import { useSpaceName } from '@/data/personalWealth';
+import { groupRulesAsRecurring } from '@/lib/householdRecap';
 import { todayIso, usePersonalLedger } from '@/data/personal';
 import { usePersonalAmountsHidden } from '@/lib/amountsHidden';
 import { useDefaultCurrency } from '@/lib/currency';
@@ -34,8 +37,6 @@ import { PersonalEmpty } from '@/components/personal/PersonalEmpty';
 import { BALANCE_MASK } from '@/components/home/HomeBalanceCard';
 import { fill, plural, useStrings } from '@/i18n';
 
-const PAGES = 4;
-
 function RecapBody() {
   const theme = useTheme();
   const { t, locale } = useStrings();
@@ -45,9 +46,16 @@ function RecapBody() {
   // Opened from a household (`?space=`): the same recap over the group's shared spend.
   const personal = usePersonalLedger();
   const shared = useHouseholdLedger(params.space);
+  const spaceName = useSpaceName(params.space);
+  const { rules } = useGroupRecurring(params.space ?? '');
   const dc = params.space ? shared.currency : deviceCurrency;
   const ledger = params.space
-    ? { txns: shared.txns, recurrings: [], loans: [], budgets: shared.budgets }
+    ? {
+        txns: shared.txns,
+        recurrings: groupRulesAsRecurring(rules),
+        loans: [],
+        budgets: shared.budgets,
+      }
     : personal;
   const { hidden } = usePersonalAmountsHidden();
   const [today] = useState(() => todayIso());
@@ -149,6 +157,11 @@ function RecapBody() {
     ];
   }
 
+  // A household with no repeating bills has no "next bill" to show: drop the page.
+  if (params.space && kind === 'week')
+    pages = pages.filter((x) => x.eyebrow !== p.recap.nextBill || x.detail);
+  const PAGES = pages.length;
+
   if (ledger.txns.length === 0) {
     return (
       <Screen>
@@ -211,6 +224,11 @@ function RecapBody() {
         </Row>
         <View style={{ width: 44 }} />
       </Row>
+      {spaceName ? (
+        <Text variant="caption" tone="muted" align="center" numberOfLines={1}>
+          {spaceName}
+        </Text>
+      ) : null}
 
       <Pressable
         accessibilityRole="button"

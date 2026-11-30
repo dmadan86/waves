@@ -125,10 +125,8 @@ function DetailBody() {
                   subtitle={day(e.date)}
                   amount={`${e.kind === 'income' ? '−' : ''}${fmt(e.amount, cur)}`}
                   divider={i < entries.length - 1}
-                  onPress={
-                    space
-                      ? undefined
-                      : () => router.push({ pathname: '/personal/entry', params: { id: e.id } })
+                  onPress={() =>
+                    router.push({ pathname: '/personal/entry', params: { id: e.id, space } })
                   }
                 />
               ))
