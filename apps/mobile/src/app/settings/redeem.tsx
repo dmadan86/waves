@@ -34,6 +34,7 @@ import { redeemPromoCode, type PromoOutcome } from '@/data/api';
 import { fill, useStrings, type UiStrings } from '@/i18n';
 import { friendlyError } from '@/lib/errors';
 import { router } from '@/lib/navigation';
+import { PLAN_CHANGE_QUERY_KEYS } from '@/lib/planChangeKeys';
 import { SPEC_ACCENT, SPEC_INK, SPEC_MUTED } from '@/lib/specPalette';
 
 /**
@@ -82,7 +83,9 @@ export default function RedeemScreen() {
       if (outcome.ok) {
         setGranted(outcome);
         // The plan is cached for minutes; re-read it so Pro shows now, not later.
-        void queryClient.invalidateQueries({ queryKey: ['myPlan'] });
+        for (const queryKey of PLAN_CHANGE_QUERY_KEYS) {
+          void queryClient.invalidateQueries({ queryKey });
+        }
       } else setError(refusal(outcome.reason, t));
     } catch (caught) {
       // Never the raw message: a build that reaches a project the migration has

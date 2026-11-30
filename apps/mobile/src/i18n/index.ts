@@ -14050,7 +14050,7 @@ const en: UiStrings = {
     statCurrencies: { one: '{n} currency', other: '{n} currencies' },
   },
   exportForm: {
-    freeBadge: 'Free. A short ad plays first.',
+    freeBadge: 'Free. A short ad may play first.',
     jsonSub: '(lossless)',
     csvSub: '(spreadsheet)',
     pdfSub: '(print friendly)',
@@ -22794,7 +22794,7 @@ const ta: UiStrings = {
     statCurrencies: { one: '{n} நாணயம்', other: '{n} நாணயங்கள்' },
   },
   exportForm: {
-    freeBadge: 'இலவசம். முதலில் ஒரு சிறு விளம்பரம் வரும்.',
+    freeBadge: 'இலவசம். முதலில் ஒரு சிறு விளம்பரம் வரலாம்.',
     jsonSub: '(இழப்பில்லை)',
     csvSub: '(விரிதாள்)',
     pdfSub: '(அச்சிட ஏற்றது)',
@@ -31555,7 +31555,7 @@ const hi: UiStrings = {
     statCurrencies: { one: '{n} मुद्रा', other: '{n} मुद्राएँ' },
   },
   exportForm: {
-    freeBadge: 'मुफ़्त। पहले एक छोटा विज्ञापन चलेगा।',
+    freeBadge: 'मुफ़्त। पहले एक छोटा विज्ञापन चल सकता है।',
     jsonSub: '(बिना नुकसान)',
     csvSub: '(स्प्रेडशीट)',
     pdfSub: '(प्रिंट के लिए)',
@@ -40444,7 +40444,7 @@ const ar: UiStrings = {
     },
   },
   exportForm: {
-    freeBadge: 'مجاني. يظهر إعلان قصير أولًا.',
+    freeBadge: 'مجاني. قد يظهر إعلان قصير أولًا.',
     jsonSub: '(بلا فقد)',
     csvSub: '(جدول بيانات)',
     pdfSub: '(للطباعة)',
