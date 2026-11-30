@@ -236,6 +236,7 @@ export async function handleSpendingAsk(request: Request, deps: Deps): Promise<R
       .eq('group_id', body.space)
       .eq('profile_id', profileId)
       .is('left_at', null)
+      .is('removed_at', null)
       .limit(1);
     if (memberError) throw unavailable();
     if (!member || member.length === 0)

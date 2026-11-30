@@ -83,7 +83,13 @@ function makeDeps(
   const rateLimit = vi.fn(over.rateLimit ?? (async () => undefined));
   // group_members: resolves on .limit(); expenses rows come back as the embedded current version.
   const members: Record<string, unknown> = {};
-  for (const m of ['select', 'eq', 'is']) members[m] = () => members;
+  const memberCalls: [string, unknown[]][] = [];
+  for (const m of ['select', 'eq', 'is']) {
+    members[m] = (...a: unknown[]) => {
+      memberCalls.push([m, a]);
+      return members;
+    };
+  }
   members.limit = async () => ({ data: over.member === false ? [] : [{ id: 'm1' }], error: null });
   const from = vi.fn((table: string) => {
     if (table === 'group_members') return members;
@@ -126,7 +132,7 @@ function makeDeps(
     now: () => NOW,
     rateLimit,
   };
-  return { deps, rpc, fetchMock, rateLimit, from, filters };
+  return { deps, rpc, fetchMock, rateLimit, from, filters, members: memberCalls };
 }
 
 const req = (body: unknown, init: RequestInit = {}): Request =>
@@ -253,6 +259,13 @@ describe('household space', () => {
     const { deps, rpc } = makeDeps({ member: false });
     expect((await refusal(handleSpendingAsk(req(good({ space: GROUP })), deps))).status).toBe(403);
     expect(rpcNames(rpc)).toEqual(['waves_spending_ask_enabled']);
+  });
+
+  it('also refuses a removed member (the check filters removed_at and left_at)', async () => {
+    const { deps, members } = makeDeps({ member: false });
+    expect((await refusal(handleSpendingAsk(req(good({ space: GROUP })), deps))).status).toBe(403);
+    const is = members.filter(([m]) => m === 'is').map(([, a]) => a[0]);
+    expect(is).toEqual(['left_at', 'removed_at']);
   });
 
   it('refuses a malformed group id', async () => {
