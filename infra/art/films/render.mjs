@@ -19,10 +19,11 @@ const NAMES = {
   wearables: 'home-wearables',
   agents: 'home-agents',
   companies: 'companies-team',
+  install: 'mcp-install',
 };
 // Wide films have their own page and size; the rest are 1080 squares in index.html.
-const WIDE = ['wearables', 'agents', 'companies'].includes(film)
-  ? { w: 1920, h: 1080, dur: 10 }
+const WIDE = ['wearables', 'agents', 'companies', 'install'].includes(film)
+  ? { w: 1920, h: 1080, dur: film === 'install' ? 64.2 : 10 }
   : null;
 const name = NAMES[film];
 if (!name) throw new Error(`unknown film: ${film}`);
@@ -38,6 +39,7 @@ const POSTER = {
   wearables: 2.9,
   agents: 2.8,
   companies: 4.2,
+  install: 30.0,
 }[film];
 
 const browser = await chromium.launch({ executablePath: process.env.CHROME || undefined });
@@ -83,7 +85,14 @@ if (flag === '--sheet') {
   fs.rmSync(tmp, { recursive: true });
   console.log(out);
 } else {
-  const out = path.join(dir, '..', 'videos', `${name}.mp4`);
+  // The install tutorial lives only on the website, with a score synthesized from its own cut and press times.
+  const outDir =
+    film === 'install'
+      ? path.join(dir, '..', '..', '..', 'website', 'public', 'films')
+      : path.join(dir, '..', 'videos');
+  const out = path.join(outDir, `${name}.mp4`);
+  const score = film === 'install' ? path.join(os.tmpdir(), 'install-score.wav') : null;
+  if (score) execFileSync('node', [path.join(dir, 'install-score.mjs'), score]);
   const ff = spawn(
     'ffmpeg',
     [
@@ -96,6 +105,7 @@ if (flag === '--sheet') {
       String(FPS),
       '-i',
       '-',
+      ...(score ? ['-i', score] : []),
       '-vf',
       'scale=in_range=full:out_range=tv:out_color_matrix=bt709,format=yuv420p',
       '-c:v',
@@ -105,7 +115,7 @@ if (flag === '--sheet') {
       '-preset',
       'slow',
       '-crf',
-      '16',
+      process.env.CRF || '16',
       '-tune',
       'animation',
       '-pix_fmt',
@@ -120,6 +130,9 @@ if (flag === '--sheet') {
       'bt709',
       '-movflags',
       '+faststart',
+      ...(score
+        ? ['-af', 'loudnorm=I=-14:TP=-1.5:LRA=11', '-c:a', 'aac', '-b:a', '96k', '-shortest']
+        : []),
       out,
     ],
     { stdio: ['pipe', 'inherit', 'inherit'] },
@@ -129,7 +142,7 @@ if (flag === '--sheet') {
   }
   ff.stdin.end();
   await new Promise((r) => ff.on('close', r));
-  fs.writeFileSync(path.join(dir, '..', 'videos', `${name}.jpg`), await shot(POSTER, 82));
+  fs.writeFileSync(path.join(outDir, `${name}.jpg`), await shot(POSTER, 82));
   console.log(out);
 }
 if (errs.length) {

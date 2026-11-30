@@ -34,7 +34,7 @@
       }
       html,
       body {
-        background: #06142B;
+        background: #06142b;
         overflow: hidden;
       }
       #stage {
@@ -42,7 +42,7 @@
         width: 1920px;
         height: 1080px;
         overflow: hidden;
-        background: #06142B;
+        background: #06142b;
         font-family: PJS, sans-serif;
         color: #fff;
       }
@@ -163,7 +163,10 @@
       // Whip-pan between scenes: the old one smears off left, the new one in from the right.
       const WHIP = 0.22;
       function FILM(t) {
-        const cuts = [...SCENES.slice(1).map((s) => s[0]), DUR];
+        const cuts = [
+          ...SCENES.slice(1).map((s) => s[0]),
+          ...(typeof LOOP !== 'undefined' && !LOOP ? [] : [DUR]),
+        ];
         for (const c of cuts) {
           if (t >= c - WHIP / 2 && t < c + WHIP / 2) {
             const k = eio(seg(t, c - WHIP / 2, WHIP)),
@@ -183,6 +186,7 @@
         ['wearables', 'wearables.js'],
         ['agents', 'agents.js'],
         ['companies', 'companies.js'],
+        ['install', 'install.js'],
       ]);
       const src = FILMS.get(new URLSearchParams(location.search).get('film') ?? '');
       if (src) {

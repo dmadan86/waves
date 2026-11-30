@@ -1,0 +1,34 @@
+WEBVTT
+
+00:00:00.000 --> 00:00:04.800
+Waves, inside your AI assistant. Set it up in about a minute.
+
+00:00:04.800 --> 00:00:10.800
+Step 1 of 4: copy the address. Open wavs.co.in/mcp and copy the server address.
+
+00:00:10.800 --> 00:00:18.900
+Step 2 of 4: in Claude (desktop or claude.ai), open Settings, Connectors, Add custom connector. Paste the address and press Add.
+
+00:00:18.900 --> 00:00:22.800
+Then press Connect.
+
+00:00:22.800 --> 00:00:27.600
+Step 3 of 4: a Waves page opens in your browser. Sign in and read what it may do.
+
+00:00:27.600 --> 00:00:34.800
+Using Waves for a company? Pick it under Company access first. Then press Approve.
+
+00:00:34.800 --> 00:00:42.000
+Step 4 of 4: just ask. Your assistant uses Waves as you, with the same access you have in the app.
+
+00:00:42.000 --> 00:00:47.400
+Claude Code? One line: claude mcp add --transport http waves https://app.wavs.co.in/api/mcp
+
+00:00:47.400 --> 00:00:52.800
+Then run /mcp inside Claude Code, choose waves and approve in the browser.
+
+00:00:52.800 --> 00:00:59.400
+You stay in control. In Settings, Connected apps, make it view only or disconnect it any time. It can never move money.
+
+00:00:59.400 --> 00:01:04.200
+Full setup for every client: wavs.co.in/mcp
