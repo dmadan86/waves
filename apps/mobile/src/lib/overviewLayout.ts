@@ -40,6 +40,7 @@ export const DEFAULT_CARDS: Record<OverviewRole, readonly CardId[]> = {
 
 /** Cards a role has but starts with off; they come back from the Hidden list. */
 export const DEFAULT_HIDDEN: Record<OverviewRole, readonly CardId[]> = {
+  // Spent this month and present today are tiles on the locked glance card, so their old cards stay off.
   owner: ['attendance', 'money', 'attention', 'upcoming'],
   manager: [],
 };

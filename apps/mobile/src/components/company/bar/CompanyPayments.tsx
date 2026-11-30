@@ -2,7 +2,7 @@
 
 import { useState } from 'react';
 import Ionicons from '@expo/vector-icons/Ionicons';
-import { Pressable, View } from 'react-native';
+import { View } from 'react-native';
 
 import { Text, iconSize, useTheme } from '@waves/ui';
 
@@ -26,65 +26,6 @@ import { fill, useStrings } from '@/i18n';
 import { showDate } from '@/lib/expenseDay';
 import { router } from '@/lib/navigation';
 import { paymentQuickActions, paymentRowKind, paymentsHero, signedAmount } from '@/lib/paymentRows';
-
-const QUICK = {
-  payWages: { icon: 'cash-outline', label: 'payWages', path: 'company-wages' },
-  addExpense: { icon: 'receipt-outline', label: 'addExpenseAction', path: 'company-entry' },
-  recordBill: {
-    icon: 'document-text-outline',
-    label: 'recordBill',
-    path: 'company-bill-form?type=bill',
-  },
-  giveMoney: {
-    icon: 'arrow-up-circle-outline',
-    label: 'gaveMoney',
-    path: 'company-entry?kind=advance',
-  },
-} as const;
-
-/** A round tinted quick action with its label under it. */
-function Quick({
-  icon,
-  label,
-  path,
-  groupId,
-}: {
-  icon: keyof typeof Ionicons.glyphMap;
-  label: string;
-  path: string;
-  groupId: string;
-}) {
-  const theme = useTheme();
-  return (
-    <Pressable
-      accessibilityRole="button"
-      accessibilityLabel={label}
-      onPress={() => router.push(`/group/${groupId}/${path}`)}
-      style={({ pressed }) => ({
-        flex: 1,
-        alignItems: 'center',
-        gap: 6,
-        opacity: pressed ? 0.6 : 1,
-      })}
-    >
-      <View
-        style={{
-          width: 48,
-          height: 48,
-          borderRadius: 24,
-          alignItems: 'center',
-          justifyContent: 'center',
-          backgroundColor: theme.color.brandSoft,
-        }}
-      >
-        <Ionicons name={icon} size={iconSize.lg} color={theme.color.brand} />
-      </View>
-      <Text variant="micro" align="center" numberOfLines={2} style={{ fontWeight: '600' }}>
-        {label}
-      </Text>
-    </Pressable>
-  );
-}
 
 export function CompanyPayments({ groupId }: { groupId: string }) {
   const theme = useTheme();
@@ -131,11 +72,6 @@ export function CompanyPayments({ groupId }: { groupId: string }) {
           headlineActionLabel={t.company.viewPending}
           footnote={`${t.companyVendors.paidThisMonth} ${fmt(totalPaid)}`}
         />
-        <View style={{ flexDirection: 'row', gap: theme.spacing.sm }}>
-          {paymentQuickActions({ canDocs }).map((a) => (
-            <Quick key={a} {...QUICK[a]} label={t.company[QUICK[a].label]} groupId={groupId} />
-          ))}
-        </View>
         <SegmentedPills
           options={[
             { value: 'tx' as const, label: t.companyVendors.transactions },

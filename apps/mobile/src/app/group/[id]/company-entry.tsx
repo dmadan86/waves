@@ -441,13 +441,6 @@ function CompanyEntryScreenInner() {
           sub: t.company.kindSubSpent,
           selected: kind === 'expense',
         },
-        {
-          id: 'wages',
-          icon: 'people' as const,
-          title: t.company.paidWagesVerb,
-          sub: t.company.kindSubWages,
-          selected: kind === 'wages',
-        },
       ]
     : [
         {
@@ -551,8 +544,7 @@ function CompanyEntryScreenInner() {
                     sub={tile.sub}
                     selected={tile.selected}
                     onPress={() => {
-                      if (tile.id === 'wages') router.push(`/group/${groupId}/company-wages`);
-                      else if (tile.id === 'give') setKind(giveSel ? kind : 'advance');
+                      if (tile.id === 'give') setKind(giveSel ? kind : 'advance');
                       else setKind(tile.id as CompanyEntryKind);
                     }}
                   />

@@ -162,7 +162,12 @@ function AdminHome({ groupId, manager = false }: { groupId: string; manager?: bo
         </section>
       ) : null}
 
-      <HomeTop groupId={groupId} owes={stats.owes} advances={stats.advancesOutstanding} />
+      <HomeTop
+        groupId={groupId}
+        owes={stats.owes}
+        advances={stats.advancesOutstanding}
+        paidMonth={stats.paidThisMonth}
+      />
       <QuickActions groupId={groupId} />
       <TaskBoard groupId={groupId} />
 
