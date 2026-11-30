@@ -140,8 +140,9 @@ export function NeedsYouCard({
       },
       Infinity,
     ).items;
-    // The full list keeps every need; Home leads with the due bills.
-    return all || only ? { items: ranked, total: ranked.length } : attentionNeeds(ranked);
+    // See all lists the same pool Home counts (bills when any are due), just uncapped.
+    if (only) return { items: ranked, total: ranked.length };
+    return attentionNeeds(ranked, all ? Infinity : undefined);
     // sourceLabel/t are stable per render of the same strings; keyed on the data.
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [ledger, myBills, people, captures.data, t, all, only, currency]);
