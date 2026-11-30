@@ -31,6 +31,7 @@ import {
   rentStrip,
   typeHint,
 } from '../src/lib/wealthPlan';
+import { wealthEn } from '../src/i18n/wealth';
 
 const NOW = new Date(2026, 10, 21, 8, 0).getTime();
 const base = { properties: [], txns: [], today: '2026-11-21', now: NOW };
@@ -43,9 +44,9 @@ describe('region hints', () => {
     expect(depositTerm('other')).toBe('depositHeld');
   });
   it('names the savings group by region', () => {
-    expect(typeHint('savings_group', 'IN')).toBe('Chit fund');
-    expect(typeHint('savings_group', 'US')).toBe('Savings circle (ROSCA)');
-    expect(typeHint('retirement', 'AU')).toBe('Super');
+    expect(typeHint('savings_group', 'IN', wealthEn.typeHints)).toBe('Chit fund');
+    expect(typeHint('savings_group', 'US', wealthEn.typeHints)).toBe('Savings circle (ROSCA)');
+    expect(typeHint('retirement', 'AU', wealthEn.typeHints)).toBe('Super');
   });
   it('maps fortnightly to every 2 weeks', () => {
     expect(cadenceFor('fortnightly')).toEqual({ cadence: 'weekly', interval: 2 });
