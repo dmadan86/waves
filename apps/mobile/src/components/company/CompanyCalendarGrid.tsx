@@ -141,7 +141,7 @@ export function CompanyCalendarGrid({
                   style={{
                     color: selected
                       ? theme.color.onBrand
-                      : i % 7 === 0 || i % 7 === 6
+                      : [0, 6].includes((start + i) % 7)
                         ? theme.color.negative
                         : theme.color.text,
                   }}

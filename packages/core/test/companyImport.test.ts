@@ -230,6 +230,7 @@ describe('import date order', () => {
     expect(detectImportDateOrder(['03/15/2026', '01/02/2026'], 'dmy')).toBe('mdy');
     expect(detectImportDateOrder(['15/03/2026', '01/02/2026'], 'mdy')).toBe('dmy');
     expect(detectImportDateOrder(['01/02/2026'], 'mdy')).toBe('mdy');
+    expect(detectImportDateOrder(['01/99/2026', '03/04/2026'], 'mdy')).toBe('mdy');
     expect(defaultDateOrder('US')).toBe('mdy');
     expect(defaultDateOrder('IN')).toBe('dmy');
   });

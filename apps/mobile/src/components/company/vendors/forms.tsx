@@ -28,6 +28,7 @@ import {
   addCategory,
   categoryLabel,
   categoryOptions,
+  categoryToKey,
   removeCategory,
   toggleCategory,
 } from '@/lib/vendorCategories';
@@ -118,7 +119,6 @@ export function VendorForm({
   const { vendors } = useCompanyVendors(groupId);
   const [name, setName] = useState(vendor?.name ?? '');
   const [phone, setPhone] = useState(vendor?.phone ?? '');
-  const [cats, setCats] = useState<string[]>([...(vendor?.categories ?? [])]);
   const [draft, setDraft] = useState('');
   const [expanded, setExpanded] = useState(false);
   const catLabels = {
@@ -129,6 +129,9 @@ export function VendorForm({
     transport: s.catTransport,
     other: s.catOther,
   };
+  const [cats, setCats] = useState<string[]>(
+    (vendor?.categories ?? []).map((c) => categoryLabel(c, catLabels)),
+  );
   const presets = [
     s.catMaterials,
     s.catCement,
@@ -174,7 +177,12 @@ export function VendorForm({
   const submit = (): void => {
     if (!name.trim() || save.isPending) return;
     save.mutate(
-      { vendorId: vendor?.id, name: name.trim(), phone, categories: addCategory(cats, draft) },
+      {
+        vendorId: vendor?.id,
+        name: name.trim(),
+        phone,
+        categories: addCategory(cats, draft).map((c) => categoryToKey(c, catLabels)),
+      },
       {
         onSuccess: (id) => {
           onClose();

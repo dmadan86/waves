@@ -126,7 +126,7 @@ export default function CompanyImportScreen() {
       groupId,
       currency: view.currency as 'INR',
       dialCode: regionDialCode(profile?.country_code),
-      dateOrder: defaultDateOrder(deviceCountry()),
+      dateOrder: defaultDateOrder(profile?.country_code ?? deviceCountry()),
       existing: existing.filter((e) => e.name),
       existingEmployeeIds: live.flatMap((m) => (m.employee_id ? [m.employee_id] : [])),
       departments,

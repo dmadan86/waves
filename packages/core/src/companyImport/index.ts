@@ -240,8 +240,10 @@ export function detectImportDateOrder(
   for (const v of values) {
     const m = /^(\d{1,2})[/.-](\d{1,2})[/.-](?:\d{2}|\d{4})$/.exec(normaliseForParsing(v).trim());
     if (!m) continue;
-    if (Number(m[1]) > 12) dmy = true;
-    if (Number(m[2]) > 12) mdy = true;
+    const [a, b] = [Number(m[1]), Number(m[2])];
+    // Only a date real in exactly one order is evidence; 01/99 is junk, not a hint.
+    if (a > 12 && a <= 31 && b <= 12) dmy = true;
+    if (b > 12 && b <= 31 && a <= 12) mdy = true;
   }
   return dmy === mdy ? fallback : dmy ? 'dmy' : 'mdy';
 }

@@ -1,7 +1,7 @@
 /** First day of the week for a locale/region as 0 = Sunday .. 6 = Saturday. */
 
 const SAT = 'AE AF BH DZ EG IQ IR JO KW LY OM QA SD SY'.split(' ');
-const SUN = 'AR BR CA CO HK ID IL IN JP KR MX PE PH PK SA SG TH TW US VE ZA'.split(' ');
+const SUN = 'BR CA CO HK ID IL IN JP KR MX PE PH PK PT SA SG TH TW US VE ZA'.split(' ');
 
 export function firstWeekday(locale: string, country: string | null): number {
   const tag = /[-_][A-Za-z]{2}\b/.test(locale) || !country ? locale : `${locale}-${country}`;
