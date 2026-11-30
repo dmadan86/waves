@@ -4,7 +4,12 @@
  * total spend counts (as everywhere on the household home), one currency at a time.
  */
 import { useMemo } from 'react';
-import type { CurrencyCode, PersonalBudget, PersonalTxn } from '@waves/core';
+import {
+  fallbackCurrency,
+  type CurrencyCode,
+  type PersonalBudget,
+  type PersonalTxn,
+} from '@waves/core';
 
 import { useGroup, useGroupBudget } from '@/data/hooks';
 
@@ -15,7 +20,7 @@ export function useHouseholdLedger(groupId: string | undefined): {
 } {
   const { group, expenses } = useGroup(groupId ?? '');
   const budget = useGroupBudget(groupId ?? '');
-  const currency = (group.data?.default_currency ?? 'INR') as CurrencyCode;
+  const currency = (group.data?.default_currency ?? fallbackCurrency()) as CurrencyCode;
   const minor = budget.data?.amountMinor ?? null;
   const txns = useMemo(
     () =>

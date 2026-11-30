@@ -80,6 +80,8 @@ import {
   unitOf,
   hasHouseholdHome,
   isPoolGroup,
+  deviceTimeZone,
+  fallbackCurrency,
 } from '@waves/core';
 import { useBlockedUsers } from '@/data/blocked';
 import { useGroupRecurring } from '@/data/groupRecurring';
@@ -96,7 +98,7 @@ import {
   type ExpenseVersionRow,
   type MemberRow,
 } from '@/data/types';
-import { fill, plural, useStrings } from '@/i18n';
+import { deviceSupportsUpi, fill, plural, useStrings } from '@/i18n';
 import { convertedTotal } from '@/lib/expenseConversion';
 import { groupExpensesByPayer, openPayerRows, payerKey } from '@/lib/expensesByPayer';
 import { showsVendorTools } from '@/lib/eventOrganizer';
@@ -797,7 +799,12 @@ function LedgerGroupScreen() {
   const rentalRecords = useGroupRecords(hasGroupRentals(group.data?.type) ? groupId : undefined);
   const rentalMonth = todayIso().slice(0, 7);
   const rentals = useMemo(
-    () => groupRentalsSummary(rentalRecords, rentalMonth, group.data?.default_currency ?? 'INR'),
+    () =>
+      groupRentalsSummary(
+        rentalRecords,
+        rentalMonth,
+        group.data?.default_currency ?? fallbackCurrency(),
+      ),
     [rentalRecords, rentalMonth, group.data?.default_currency],
   );
   const householdSpent = useMemo(
@@ -812,7 +819,7 @@ function LedgerGroupScreen() {
                 currency: row.currentVersion!.currency,
               })),
             todayIso().slice(0, 7),
-            group.data?.default_currency ?? 'INR',
+            group.data?.default_currency ?? fallbackCurrency(),
           )
         : 0n,
     [isPool, expenses.rows, group.data?.default_currency],
@@ -1493,14 +1500,17 @@ function LedgerGroupScreen() {
                   : isBlockedMember(member, blockedIds)
                     ? // A payment handle carries a name, an address or a phone
                       // number — masked for a blocked person.
-                      t.misc.noUpiYet
+                      deviceSupportsUpi()
+                      ? t.misc.noUpiYet
+                      : t.misc.noPaymentYet
                     : // `payableAt`, not `member.vpa ?? profile.default_vpa`: the
                       // rail pair is where a handle lives now, and reading only
                       // the old column showed a dash to everybody whose handle is
                       // a Pix key, a PayID or a Venmo name. With none, words
                       // rather than a bare dash that read as missing data.
                       // Joined but no handle yet: not "Not on Waves yet".
-                      (payableAt(member)?.handle ?? t.misc.noUpiYet)}
+                      (payableAt(member)?.handle ??
+                      (deviceSupportsUpi() ? t.misc.noUpiYet : t.misc.noPaymentYet))}
               </Text>
             </Row>
           </View>
@@ -1916,7 +1926,7 @@ function LedgerGroupScreen() {
               initialFilter={
                 vendorFilter === 'due' || vendorFilter === 'overdue' ? vendorFilter : 'all'
               }
-              today={todayInZone(groupData.time_zone ?? 'Asia/Kolkata')}
+              today={todayInZone(groupData.time_zone ?? deviceTimeZone())}
             />
           </>
         ) : tab === Tab.Timeline || tab === Tab.Map ? (

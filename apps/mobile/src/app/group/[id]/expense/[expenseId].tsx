@@ -40,6 +40,7 @@ import {
   moneyAccessibilityLabel,
   resolveCategory,
   subEventsForTemplate,
+  deviceTimeZone,
 } from '@waves/core';
 
 import { builtinCategoryLabel, CategoryRow } from '@/components/Category';
@@ -488,7 +489,7 @@ function ExpenseDetailScreen() {
   const eventFacts = eventDetailFacts({
     version,
     subEvents: subEventsForTemplate(group.data?.event_template),
-    timeZone: group.data?.time_zone ?? 'Asia/Kolkata',
+    timeZone: group.data?.time_zone ?? deviceTimeZone(),
   });
   // Facts recorded on an expense stay visible whatever the group is now, but
   // the link to the plan (budgets, vendor balances) is a vendor tool.

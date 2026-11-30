@@ -25,6 +25,7 @@ import {
   perDayLeft,
   type CurrencyCode,
   type HouseholdUpcoming,
+  fallbackCurrency,
 } from '@waves/core';
 import { directionalIcon, iconSize, Screen, Text, useTabBarClearance, useTheme } from '@waves/ui';
 
@@ -139,7 +140,7 @@ export function HouseholdScreen({ groupId }: { groupId: string }) {
   const backPress = () => (tab === 'overview' ? goBack() : hh ? router.back() : setTab('overview'));
   const ledger = useGroupLedger(groupId, viewerId);
 
-  const currency = group.data?.default_currency ?? 'INR';
+  const currency = group.data?.default_currency ?? fallbackCurrency();
   const today = todayIso();
   const lookup = useMemo(() => memberLookup(everyone.data), [everyone.data]);
   const nameOf = (memberId: string | null): string =>

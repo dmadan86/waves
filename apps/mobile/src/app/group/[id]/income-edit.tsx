@@ -7,7 +7,7 @@ import { useState } from 'react';
 import { useLocalSearchParams } from 'expo-router';
 import { ScrollView, TextInput, View } from 'react-native';
 
-import { INCOME_KINDS, type CurrencyCode, type IncomeKind } from '@waves/core';
+import { INCOME_KINDS, type CurrencyCode, type IncomeKind, fallbackCurrency } from '@waves/core';
 import { AmountField, Button, Callout, Card, Row, Screen, Text, useTheme } from '@waves/ui';
 
 import { AddFamilyMember, Chip } from '@/components/household/HouseholdParts';
@@ -45,7 +45,9 @@ function IncomeEditScreen() {
   const editing = plans.find((plan) => plan.id === planId) ?? null;
   const people = (members.data ?? []).filter((member) => member.left_at === null);
   const me = people.find((member) => isViewer(member, viewerId));
-  const currency = (editing?.currency ?? group.data?.default_currency ?? 'INR') as CurrencyCode;
+  const currency = (editing?.currency ??
+    group.data?.default_currency ??
+    fallbackCurrency()) as CurrencyCode;
 
   const [memberId, setMemberId] = useState<string | null>(editing?.memberId ?? me?.id ?? null);
   const [kind, setKind] = useState<IncomeKind>(editing?.kind ?? 'salary');

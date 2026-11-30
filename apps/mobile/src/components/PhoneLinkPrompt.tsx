@@ -94,7 +94,7 @@ export function PhoneLinkPrompt() {
   const state = answer && answer.owner === ownerId ? answer.state : null;
 
   const [stage, setStage] = useState<Stage>(Stage.Ask);
-  const [country, setCountry] = useState<string>(profile?.country_code ?? deviceCountry() ?? 'IN');
+  const [country, setCountry] = useState<string>(profile?.country_code ?? deviceCountry() ?? 'US');
   const [local, setLocal] = useState('');
   const [code, setCode] = useState('');
   const [busy, setBusy] = useState(false);

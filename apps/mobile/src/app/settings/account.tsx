@@ -154,7 +154,7 @@ function AccountForm() {
   // region is a guess, wrong for anyone whose language is English (US) while
   // they sit in India. The field holds the local digits; this holds the country.
   const [phoneCountry, setPhoneCountry] = useState<string>(
-    profile?.country_code ?? deviceCountry() ?? 'IN',
+    profile?.country_code ?? deviceCountry() ?? 'US',
   );
   const [code, setCode] = useState('');
   const [sent, setSent] = useState(false);

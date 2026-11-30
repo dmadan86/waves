@@ -65,7 +65,7 @@ import {
   isGhost,
   isViewer,
 } from '@/data/types';
-import { fill, plural, useStrings } from '@/i18n';
+import { deviceSupportsUpi, fill, plural, useStrings } from '@/i18n';
 import { useAuth, useViewerId } from '@/lib/auth';
 import { useBottomClearance } from '@/lib/clearance';
 import { linkReasonText, membersAsPeople, type LinkPerson } from '@/lib/linkMember';
@@ -1162,7 +1162,7 @@ function MemberScreen() {
           // An empty field clears the override rather than storing a blank —
           // and an unparseable handle is refused here, since the sheet is the
           // only door and the ledger should never hold one.
-          if (next.trim() !== '' && !isValidVpa(next.trim())) {
+          if (deviceSupportsUpi() && next.trim() !== '' && !isValidVpa(next.trim())) {
             setStatus(t.people.upiInvalid);
             return;
           }

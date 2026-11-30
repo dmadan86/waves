@@ -44,6 +44,7 @@ import {
   type StatementItem,
   type StatementPlan,
   type StatementRow,
+  fallbackCurrency,
 } from '@waves/core';
 import { Button, Callout, Card, iconSize, MoneyText, Row, Screen, Text, useTheme } from '@waves/ui';
 
@@ -169,7 +170,7 @@ function StatementImportBody({ pdf }: { pdf: PdfReader }): React.JSX.Element {
   const [stage, setStage] = useState<Stage>({ name: 'pick' });
   const [error, setError] = useState<string | null>(null);
   const [plan, setPlan] = useState<StatementPlan | null>(null);
-  const [currency, setCurrency] = useState('INR');
+  const [currency, setCurrency] = useState<string>(() => fallbackCurrency());
   const [ticked, setTicked] = useState<ReadonlySet<string>>(new Set());
   // The file's table, kept for the one question a file can leave open: which way round its dates are.
   const [source, setSource] = useState<{ table: TableRead; order: ImportDateOrder } | null>(null);

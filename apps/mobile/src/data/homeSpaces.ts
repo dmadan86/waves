@@ -15,6 +15,7 @@ import {
   materialiseGroups,
   materialiseMembers,
   type GroupRecurringRule,
+  fallbackCurrency,
 } from '@waves/core';
 
 import { todayIso } from '@/data/personal';
@@ -54,7 +55,7 @@ export function useHomeSpaceFigures(): {
         default_currency?: string | null;
         budget_minor?: string | null;
       };
-      const currency = row.default_currency ?? 'INR';
+      const currency = row.default_currency ?? fallbackCurrency();
       const me = (
         materialiseMembers(mirror, queue, { groupId: row.id }) as unknown as MemberRow[]
       ).find((member) => isViewer(member, profile?.id) && member.left_at === null);

@@ -20,6 +20,7 @@ import {
   type BillPreset,
   type BillPresetId,
   type CurrencyCode,
+  fallbackCurrency,
 } from '@waves/core';
 import { AmountField, Button, Callout, Card, Row, Screen, Text, useTheme } from '@waves/ui';
 
@@ -60,7 +61,7 @@ function AddBillsScreen() {
   const setBudget = useSetCategoryBudget(groupId);
   const people = (members.data ?? []).filter((member) => member.left_at === null);
   const meId = people.find((member) => isViewer(member, viewerId))?.id ?? people[0]?.id ?? '';
-  const currency = (group.data?.default_currency ?? 'INR') as CurrencyCode;
+  const currency = (group.data?.default_currency ?? fallbackCurrency()) as CurrencyCode;
 
   const [details, setDetails] = useState(false);
   const [picks, setPicks] = useState<Partial<Record<BillPresetId, Pick>>>({});

@@ -27,7 +27,7 @@ import { useKeptGroups } from '@/lib/archiveKept';
 import { EmptyCard, StandardCard } from '@/components/standard';
 import { SearchField } from '@/components/SearchToggle';
 import { useSync } from '@/sync/provider';
-import { MutationKind } from '@waves/core';
+import { MutationKind, fallbackCurrency } from '@waves/core';
 import { SkeletonList } from '@/components/Skeletons';
 import { AnimatedFlashList, ScenicScreen } from '@/components/hero/ScenicScreen';
 import { HomeHeroBackground } from '@/components/home/HomeHeroBackground';
@@ -95,7 +95,7 @@ function AllGroupsScreen() {
   };
   const chips = otherCurrencyChips(summary.totals, headline.currency);
   const inHeadline = list.filter(
-    (group) => (group.default_currency ?? 'INR') === headline.currency,
+    (group) => (group.default_currency ?? fallbackCurrency()) === headline.currency,
   );
   const owedGroups = inHeadline.filter((group) => summary.balanceFor(group.id) > 0n).length;
   const owingGroups = inHeadline.filter((group) => summary.balanceFor(group.id) < 0n).length;

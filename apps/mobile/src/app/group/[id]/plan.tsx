@@ -32,6 +32,7 @@ import {
   type SubEventExpense,
   type TimelineExpense,
   fallbackCurrency,
+  deviceTimeZone,
 } from '@waves/core';
 import {
   AmountField,
@@ -134,7 +135,7 @@ function PlanScreen() {
   const [error, setError] = useState<string | null>(null);
 
   const currency = group.data?.default_currency ?? fallbackCurrency();
-  const timeZone = group.data?.time_zone ?? 'Asia/Kolkata';
+  const timeZone = group.data?.time_zone ?? deviceTimeZone();
   const today = todayIn(timeZone);
 
   const items: PlanItem[] = useMemo(
