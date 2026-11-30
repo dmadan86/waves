@@ -89,10 +89,6 @@ import { PROPERTY_ICON, type IconName } from '@/lib/wizardIcons';
 
 type Open = 'rent' | 'expense' | 'change' | 'left' | 'deposit' | null;
 
-// The theme's positive is blue; a received rent reads green, as in the design.
-const GREEN = '#16A34A';
-const GREEN_TINT = '#16A34A22';
-
 function TintButton({
   label,
   icon,
@@ -158,7 +154,7 @@ function SwapText({ value }: { value: string }) {
   const next = useAnimatedStyle(() => ({ opacity: mix.get() }));
   const old = useAnimatedStyle(() => ({ opacity: 1 - mix.get(), position: 'absolute' }));
   const showPrevious = shouldShowPreviousBalance(value, prev, BALANCE_MASK);
-  const style = { fontWeight: '800', fontSize: 34, lineHeight: 40 } as const;
+  const style = { fontWeight: '800' } as const;
   return (
     <View>
       {showPrevious ? (
@@ -168,13 +164,13 @@ function SwapText({ value }: { value: string }) {
           accessibilityElementsHidden
           importantForAccessibility="no-hide-descendants"
         >
-          <Text variant="title" style={style}>
+          <Text variant="display" style={style}>
             {prev}
           </Text>
         </Animated.View>
       ) : null}
       <Animated.View style={next}>
-        <Text variant="title" style={style}>
+        <Text variant="display" style={style}>
           {value}
         </Text>
       </Animated.View>
@@ -196,12 +192,13 @@ function StripBadge({ mark }: { mark: string }) {
         borderRadius: 5,
         alignItems: 'center',
         justifyContent: 'center',
-        backgroundColor: mark === 'check' ? GREEN_TINT : theme.color.surfaceMuted,
+        backgroundColor:
+          mark === 'check' ? `${theme.color.incomeText}22` : theme.color.surfaceMuted,
       }}
     >
       {mark === 'check' ? (
         <Animated.View entering={pop ? popEntering(120) : undefined}>
-          <Ionicons name="checkmark" size={11} color={GREEN} />
+          <Ionicons name="checkmark" size={iconSize.xs} color={theme.color.incomeText} />
         </Animated.View>
       ) : null}
     </View>
@@ -578,10 +575,14 @@ function DetailBody() {
                       borderRadius: theme.radius.md,
                       alignItems: 'center',
                       justifyContent: 'center',
-                      backgroundColor: GREEN_TINT,
+                      backgroundColor: `${theme.color.incomeText}22`,
                     }}
                   >
-                    <Ionicons name="wallet-outline" size={iconSize.md} color={GREEN} />
+                    <Ionicons
+                      name="wallet-outline"
+                      size={iconSize.md}
+                      color={theme.color.incomeText}
+                    />
                   </View>
                   <Text variant="body" style={{ fontWeight: '600', flex: 1 }}>
                     {fill(w.confirmQ, { name: tn.tenantName, amount: fmt(remaining, cur), unit })}
@@ -667,7 +668,7 @@ function DetailBody() {
                         : mark === 'warn'
                           ? theme.color.warning
                           : mark === 'check'
-                            ? GREEN
+                            ? theme.color.incomeText
                             : theme.color.textMuted;
                     return (
                       <Animated.View
@@ -713,7 +714,6 @@ function DetailBody() {
                                 minimumFontScale={0.7}
                                 // Wider than its 1/12 cell, into the card's padding, so the word fits.
                                 style={{
-                                  fontSize: 9,
                                   color,
                                   width: 44,
                                   marginHorizontal: -8,
