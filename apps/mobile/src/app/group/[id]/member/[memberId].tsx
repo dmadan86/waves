@@ -646,12 +646,14 @@ function MemberScreen() {
               ? undefined
               : async () => {
                   const ok = await confirm({
-                    title: t.people.manageRole,
-                    body:
+                    title: fill(
+                      member.role === 'admin' ? t.people.makeMemberTitle : t.people.makeAdminTitle,
+                      { name: shownName },
+                    ),
+                    confirmLabel:
                       member.role === 'admin'
-                        ? t.people.currentRoleAdmin
-                        : t.people.currentRoleMember,
-                    confirmLabel: t.common.edit,
+                        ? t.people.makeMemberAction
+                        : t.people.makeAdminAction,
                   });
                   if (!ok) return;
                   setRole.mutate(

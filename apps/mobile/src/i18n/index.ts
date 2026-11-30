@@ -6163,6 +6163,10 @@ export interface UiStrings {
     manageRole: string;
     /** That row's subtitle when the member is an admin today. */
     currentRoleAdmin: string;
+    makeAdminTitle: string;
+    makeMemberTitle: string;
+    makeAdminAction: string;
+    makeMemberAction: string;
     /** That row's subtitle when the member is a plain member today. */
     currentRoleMember: string;
     /** Member page: the admin-only row that takes somebody out of the group. */
@@ -15102,6 +15106,10 @@ const en: UiStrings = {
     removeAdmin: 'Remove admin',
     manageRole: 'Manage role',
     currentRoleAdmin: 'Current role: Admin',
+    makeAdminTitle: 'Make {name} an admin?',
+    makeMemberTitle: 'Make {name} a member?',
+    makeAdminAction: 'Make admin',
+    makeMemberAction: 'Make member',
     currentRoleMember: 'Current role: Member',
     removeFromGroup: 'Remove from group',
     removeFromGroupHint: 'They lose access. Their expenses stay in the history.',
@@ -23878,6 +23886,10 @@ const ta: UiStrings = {
     removeAdmin: 'நிர்வாகியை நீக்கு',
     manageRole: 'பங்கை நிர்வகி',
     currentRoleAdmin: 'தற்போதைய பங்கு: நிர்வாகி',
+    makeAdminTitle: '{name}-ஐ நிர்வாகியாக்கவா?',
+    makeMemberTitle: '{name}-ஐ உறுப்பினராக்கவா?',
+    makeAdminAction: 'நிர்வாகியாக்கு',
+    makeMemberAction: 'உறுப்பினராக்கு',
     currentRoleMember: 'தற்போதைய பங்கு: உறுப்பினர்',
     removeFromGroup: 'குழுவிலிருந்து நீக்கு',
     removeFromGroupHint: 'அவர்களுக்கு அணுகல் போய்விடும். அவர்களின் செலவுகள் வரலாற்றில் இருக்கும்.',
@@ -32615,6 +32627,10 @@ const hi: UiStrings = {
     removeAdmin: 'एडमिन हटाएँ',
     manageRole: 'भूमिका प्रबंधित करें',
     currentRoleAdmin: 'मौजूदा भूमिका: एडमिन',
+    makeAdminTitle: '{name} को एडमिन बनाएँ?',
+    makeMemberTitle: '{name} को सदस्य बनाएँ?',
+    makeAdminAction: 'एडमिन बनाएँ',
+    makeMemberAction: 'सदस्य बनाएँ',
     currentRoleMember: 'मौजूदा भूमिका: सदस्य',
     removeFromGroup: 'ग्रुप से हटाएँ',
     removeFromGroupHint: 'इनका एक्सेस खत्म हो जाएगा. इनके खर्च इतिहास में रहेंगे.',
@@ -41672,6 +41688,10 @@ const ar: UiStrings = {
     removeAdmin: 'إزالة الإشراف',
     manageRole: 'إدارة الدور',
     currentRoleAdmin: 'الدور الحالي: مشرف',
+    makeAdminTitle: 'جعل {name} مشرفًا؟',
+    makeMemberTitle: 'جعل {name} عضوًا؟',
+    makeAdminAction: 'جعله مشرفًا',
+    makeMemberAction: 'جعله عضوًا',
     currentRoleMember: 'الدور الحالي: عضو',
     removeFromGroup: 'إزالة من المجموعة',
     removeFromGroupHint: 'سيفقد وصوله إلى المجموعة. تبقى مصروفاته في السجل.',
