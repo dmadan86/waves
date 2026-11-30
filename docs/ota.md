@@ -27,7 +27,7 @@ EAS Update: same client (`expo-updates`), our own server and storage.
    so stolen R2 credentials, or a compromised function, cannot get code signed:
    devices reject anything not signed with that key.
 
-**Runtime version** is a fixed label in `app.json` (`"runtimeVersion": "native-1"`):
+**Runtime version** is a fixed label in `app.json` (`"runtimeVersion": "native-2"` since 1.3.4):
 an update reaches every installed binary with the same label, whatever its
 `version` or `versionCode`, so several store releases share one OTA stream.
 `apps/mobile/native-fingerprint.json` records the native fingerprint that label
@@ -36,7 +36,14 @@ code). The OTA workflow recomputes it and **refuses to publish** if native code,
 a native dependency or a config plugin changed: then bump the label
 (`native-2`), record the new fingerprint, and ship a store build. The
 fingerprint is only ever computed on CI, because it depends on the
-`node_modules` layout (this machine is isolated, CI is hoisted). **Channel** comes from the build:
+`node_modules` layout (this machine is isolated, CI is hoisted). The
+`OTA fingerprint` workflow (`.github/workflows/ota-fingerprint.yml`) prints both
+hashes and fails until they are recorded: it runs on any PR that touches
+`app.json` or `native-fingerprint.json`, or by hand (`gh workflow run
+ota-fingerprint.yml --ref <branch>`). The guard always fingerprints with the
+`production` channel, because the channel header is part of the Expo config and
+would otherwise give preview and production different hashes for the same
+native code (native-1's recorded hash was the preview one). **Channel** comes from the build:
 EAS profile `production` / `preview` (or `OTA_CHANNEL`); a preview build never
 sees a production update. The channel header is baked into the native manifest,
 so a **local** Gradle build gets `production` unless `EAS_BUILD_PROFILE=preview`
