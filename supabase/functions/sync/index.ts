@@ -52,6 +52,7 @@ import {
   json,
   parseMinor,
 } from '../_shared/auth.ts';
+import { checkCompanyEntry } from '../_shared/companyEntry.ts';
 import { enforceRateLimit } from '../_shared/rateLimit.ts';
 
 type MutationKind =
@@ -1104,12 +1105,16 @@ export class SyncSession {
           // A company-paid entry has no employee: memberId is null exactly when data.paidByCompany is true.
           p_member_id: companyPaidMemberId(mutation.payload),
           p_entry_kind: requireString(mutation.payload.entryKind, 'entryKind'),
-          p_data: companyData(mutation.payload.data),
+          p_data: checkedCompanyEntry(
+            requireString(mutation.payload.entryKind, 'entryKind'),
+            companyData(mutation.payload.data),
+            true,
+          ),
         });
       case 'company_entry.update':
         return await this.rpcAsCaller('waves_company_entry_update', {
           p_entry_id: requireString(mutation.payload.entryId, 'entryId'),
-          p_patch: companyData(mutation.payload.patch),
+          p_patch: checkedCompanyEntry('', companyData(mutation.payload.patch), false),
         });
       case 'company_entry.void':
         return await this.rpcAsCaller('waves_company_entry_void', {
@@ -1878,7 +1883,7 @@ export class SyncSession {
     };
 
     const amount = parseMinor(payload.amount, 'amount');
-    if (amount < 0n) throw new HttpError(400, 'INVALID_AMOUNT', 'Amount cannot be negative');
+    if (amount <= 0n) throw new HttpError(400, 'INVALID_AMOUNT', 'Amount must be more than zero');
 
     const payers = Object.entries(payload.payers ?? {}).map(
       ([id, value]) => [id, parseMinor(value, 'payer amount')] as const,
@@ -2147,7 +2152,7 @@ export class SyncSession {
     }
     if (typeof patch.amount === 'string') {
       const amount = parseMinor(patch.amount, 'amount');
-      if (amount < 0n) throw new HttpError(400, 'INVALID_AMOUNT', 'Amount cannot be negative');
+      if (amount <= 0n) throw new HttpError(400, 'INVALID_AMOUNT', 'Amount must be more than zero');
       patch.amount = amount.toString();
     }
     if (typeof patch.currency === 'string') patch.currency = patch.currency.toUpperCase();
@@ -3063,6 +3068,15 @@ function companyPaidMemberId(payload: Record<string, unknown>): string | null {
     return null;
   }
   return requireString(payload.memberId, 'memberId');
+}
+
+function checkedCompanyEntry(
+  entryKind: string,
+  data: Record<string, unknown>,
+  creating: boolean,
+): Record<string, unknown> {
+  checkCompanyEntry(entryKind, data, creating);
+  return data;
 }
 
 function companyData(value: unknown): Record<string, unknown> {

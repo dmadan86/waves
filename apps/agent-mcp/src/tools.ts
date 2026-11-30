@@ -59,6 +59,12 @@ const MinorUnits = z
   .regex(/^\d+$/, 'Amount must be integer minor units (paise/cents) as a string, e.g. "12500".')
   .describe('Integer minor units as a string, e.g. "12500" for ₹125.00');
 
+/** An expense total: must be more than zero. */
+const PositiveMinorUnits = MinorUnits.refine(
+  (v) => BigInt(v) > 0n,
+  'Amount must be more than zero.',
+);
+
 const MemberId = z.string().uuid().describe('A group_members.id from list_members');
 const GroupId = z.string().uuid().describe('A group id from list_groups');
 const ISO_CURRENCIES = new Set(Intl.supportedValuesOf('currency'));
@@ -1138,7 +1144,7 @@ function registerWriteTools(server: McpServer, supabase: SupabaseClient, meId: s
         idempotencyKey: IdempotencyKey,
         groupId: GroupId,
         description: z.string().min(1).describe('What the expense was for.'),
-        amount: MinorUnits.describe('Total of the expense, in minor units.'),
+        amount: PositiveMinorUnits.describe('Total of the expense, in minor units.'),
         currency: Currency.optional().describe("Defaults to the group's currency if omitted."),
         paidBy: MemberId.optional().describe(
           'The member who paid. Defaults to the signed-in user.',
@@ -1214,7 +1220,7 @@ function registerWriteTools(server: McpServer, supabase: SupabaseClient, meId: s
           .min(1)
           .describe('Who it was with, named the way the user named them, e.g. "Renny".'),
         description: z.string().min(1).describe('What the expense was for.'),
-        amount: MinorUnits.describe('Total of the expense, in minor units.'),
+        amount: PositiveMinorUnits.describe('Total of the expense, in minor units.'),
         paidBy: z
           .enum(['me', 'them'])
           .default('me')
@@ -1344,7 +1350,7 @@ function registerWriteTools(server: McpServer, supabase: SupabaseClient, meId: s
             'The versionNo you are correcting, from list_expenses. If somebody else edited it in the meantime the write is refused rather than silently overwriting them.',
           ),
         description: z.string().min(1),
-        amount: MinorUnits,
+        amount: PositiveMinorUnits,
         currency: Currency.optional(),
         paidBy: MemberId,
         participants: z.array(MemberId).min(1),

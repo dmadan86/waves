@@ -32,6 +32,7 @@ import {
   requireMembership,
 } from '../_shared/auth.ts';
 import { enforceRateLimit } from '../_shared/rateLimit.ts';
+import { replayDiffers } from '../_shared/replay.ts';
 import { assertAgentCap, recordAgentWrite } from '../_shared/agent.ts';
 
 interface ExpenseWriteRequest {
@@ -126,13 +127,21 @@ serveWithCors(async (request) => {
     // Replay of a mutation we already applied: return what we wrote before.
     const { data: existing } = await service
       .from('expense_versions')
-      .select('id, expense_id, version_no, author_member_id')
+      .select('id, expense_id, version_no, author_member_id, amount, description')
       .eq('client_mutation_id', body.clientMutationId)
       .maybeSingle();
     if (existing) {
       // Another member's mutation id is not ours to replay (and its ids stay unleaked).
       if (existing.author_member_id !== memberId) {
         throw new HttpError(409, 'MUTATION_ID_CONFLICT', 'That clientMutationId is already in use');
+      }
+      // Same key, different payload: an agent that changed its mind would otherwise believe the new amount was saved.
+      if (replayDiffers(existing, body)) {
+        throw new HttpError(
+          409,
+          'IDEMPOTENCY_KEY_REUSED',
+          'That retry key was already used for a different expense. Use a new key for a new expense, or the same details to retry.',
+        );
       }
       return json({
         expenseId: existing.expense_id,
@@ -143,7 +152,7 @@ serveWithCors(async (request) => {
     }
 
     const amount = parseMinor(body.amount, 'amount');
-    if (amount < 0n) throw new HttpError(400, 'INVALID_AMOUNT', 'Amount cannot be negative');
+    if (amount <= 0n) throw new HttpError(400, 'INVALID_AMOUNT', 'Amount must be more than zero');
 
     // Before anything is written, and only for an agent: the app's own writes
     // do not reach a ceiling here. After the replay check above, so retrying a

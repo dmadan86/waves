@@ -29,7 +29,13 @@ const fail = (message: string): ToolResult => ({
 
 const Company = z.string().uuid().describe('The company id (the one this connection is bound to)');
 const Member = z.string().uuid().describe('A member id from list_company_people');
-const Day = z.string().regex(/^\d{4}-\d{2}-\d{2}$/, 'Use YYYY-MM-DD');
+const Day = z
+  .string()
+  .regex(/^\d{4}-\d{2}-\d{2}$/, 'Use YYYY-MM-DD')
+  .refine(
+    (v) => new Date(`${v}T00:00:00Z`).toISOString().slice(0, 10) === v,
+    'That date does not exist. Pick a real date.',
+  );
 const Minor = z
   .string()
   .regex(/^\d{1,16}$/, 'Integer minor units (paise/cents) as a string, e.g. "12500".')
@@ -272,7 +278,7 @@ export function registerCompanyTools(
         companyId: Company,
         entryId: z.string().uuid().optional().describe('Your own uuid; reuse it when retrying'),
         member: Member.describe('Whose expense it is'),
-        amount: Minor,
+        amount: Minor.refine((v) => BigInt(v) > 0n, 'Amount must be more than zero.'),
         category: z.enum(['fuel', 'transport', 'travel', 'food', 'office', 'other']),
         occurredOn: Day,
         note: z.string().max(500).optional(),
