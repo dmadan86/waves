@@ -330,3 +330,12 @@ export function weekStartForRegion(countryCode: string | null | undefined): 0 | 
   if (WEEK_START_SATURDAY.has(country)) return 6;
   return 1; // AE moved to Monday-start; GB, AU and the rest of Europe too
 }
+
+/** The device's own IANA zone, for a group or day with no stored zone; UTC if unreadable. */
+export function deviceTimeZone(): string {
+  try {
+    return Intl.DateTimeFormat().resolvedOptions().timeZone || 'UTC';
+  } catch {
+    return 'UTC';
+  }
+}

@@ -109,7 +109,7 @@ import {
 import { useKnownContacts } from '@/data/knownContacts';
 import { GroupNotFound } from '@/components/GroupNotFound';
 import { GroupSkeleton } from '@/components/Skeletons';
-import { fill, plural, useStrings, withDialCode } from '@/i18n';
+import { deviceSupportsUpi, fill, plural, useStrings, withDialCode } from '@/i18n';
 import { useViewerId } from '@/lib/auth';
 import { useGuestGuard } from '@/lib/guestGuard';
 import { useFlagEnabled } from '@/lib/flags';
@@ -1540,9 +1540,12 @@ function GroupSettingsScreen() {
                             // so a blocked person's is masked here exactly as it is
                             // on the members screen.
                             isBlockedMember(member, blockedIds)
-                            ? t.misc.noUpiYet
+                            ? deviceSupportsUpi()
+                              ? t.misc.noUpiYet
+                              : t.misc.noPaymentYet
                             : // The rail pair, not the legacy UPI column alone.
-                              (payableAt(member)?.handle ?? t.misc.noUpiYet)
+                              (payableAt(member)?.handle ??
+                              (deviceSupportsUpi() ? t.misc.noUpiYet : t.misc.noPaymentYet))
                       }
                       leading={
                         <PersonAvatar

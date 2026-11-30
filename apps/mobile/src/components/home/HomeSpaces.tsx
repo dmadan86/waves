@@ -9,7 +9,7 @@ import { useEffect, useMemo, useRef, useState } from 'react';
 import Ionicons from '@expo/vector-icons/Ionicons';
 import { Pressable, View } from 'react-native';
 
-import { hasHouseholdHome, monthOutlook, type PersonalBudget } from '@waves/core';
+import { hasHouseholdHome, monthOutlook, type PersonalBudget, fallbackCurrency } from '@waves/core';
 import { iconSize, Skeleton, Text, useTheme } from '@waves/ui';
 
 import { GroupRow as SpaceRow } from '@/components/home/GroupRow';
@@ -232,7 +232,7 @@ export function SpacesGrid({
       )
     : null;
   const familyAmount = familyBalance
-    ? plainAmount(familyBalance.amount, familyCurrency ?? 'INR', locale)
+    ? plainAmount(familyBalance.amount, familyCurrency ?? fallbackCurrency(), locale)
     : '';
   const familyLabel = familyBalance
     ? familyBalance.kind === 'owed'
@@ -602,7 +602,7 @@ export function buildGroupRow({
     } else {
       amountText = plainAmount(
         balance < 0n ? -balance : balance,
-        group.default_currency ?? 'INR',
+        group.default_currency ?? fallbackCurrency(),
         locale,
       );
       directionLabel =
@@ -627,7 +627,7 @@ export function buildGroupRow({
       eventTemplate: group.event_template,
       customTag: group.custom_tag,
       balance: balance.toString(),
-      currency: group.default_currency ?? 'INR',
+      currency: group.default_currency ?? fallbackCurrency(),
       statusLabel: balance === 0n ? t.allSettled : balance > 0n ? t.youAreOwed : t.youOwe,
       directionLabel,
       amountText,

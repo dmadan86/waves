@@ -6936,6 +6936,7 @@ export interface UiStrings {
     insightsLiveNote: string;
     nameAloneBody: string;
     noUpiYet: string;
+    noPaymentYet: string;
     csvCurrencyMismatch: string;
     // CurrencyRate: the rate methods, labels and notes that were literals.
     rateFetchFailedSuffix: string;
@@ -15748,6 +15749,7 @@ const en: UiStrings = {
     nameAloneBody:
       'A name alone is enough — nobody needs the app, or an email, to be part of the split. An address just means you can send them the link. When they join later they can claim everything already recorded under their name.',
     noUpiYet: 'no UPI ID yet',
+    noPaymentYet: 'no payment details yet',
     csvCurrencyMismatch:
       'This file is in {fileCur} and this group keeps its money in {groupCur}. Importing it would need a rate for every row, and the file does not carry one — start a {fileCur} group for it instead.',
     rateFetchFailedSuffix: ' — you can type the rate instead',
@@ -16722,7 +16724,7 @@ const en: UiStrings = {
     heroTitle: 'Simple plans to do more',
     heroBody:
       'Manage expenses, scan receipts and use AI with limits on Free, or go Pro for an ad-free experience.',
-    freePrice: '₹0 • Free forever',
+    freePrice: 'Free forever',
     freeCaption: 'A great way to get started.',
   },
   promo: {
@@ -24530,6 +24532,7 @@ const ta: UiStrings = {
     nameAloneBody:
       'ஒரு பெயர் மட்டும் போதும் — பிரிவில் பங்கேற்க யாருக்கும் ஆப் அல்லது மின்னஞ்சல் தேவையில்லை. முகவரி என்பது அவர்களுக்கு இணைப்பை அனுப்பலாம் என்பதுதான். பின்னர் அவர்கள் சேரும்போது தங்கள் பெயரில் பதிவான அனைத்தையும் உரிமை கொள்ளலாம்.',
     noUpiYet: 'இன்னும் UPI ஐடி இல்லை',
+    noPaymentYet: 'இன்னும் கட்டண விவரங்கள் இல்லை',
     csvCurrencyMismatch:
       'இந்தக் கோப்பு {fileCur} இல் உள்ளது, இந்தக் குழு தன் பணத்தை {groupCur} இல் வைத்திருக்கிறது. இதை இறக்குமதி செய்ய ஒவ்வொரு வரிசைக்கும் ஒரு விகிதம் தேவை, கோப்பு அதைக் கொண்டிருக்கவில்லை — அதற்குப் பதிலாக ஒரு {fileCur} குழுவைத் தொடங்குங்கள்.',
     rateFetchFailedSuffix: ' — நீங்கள் விகிதத்தை நேரடியாகத் தட்டச்சு செய்யலாம்',
@@ -25537,7 +25540,7 @@ const ta: UiStrings = {
     heroTitle: 'மேலும் செய்ய எளிய திட்டங்கள்',
     heroBody:
       'Free-இல் வரம்புகளுடன் செலவுகளை நிர்வகித்து, ரசீதுகளை ஸ்கேன் செய்து, AI பயன்படுத்துங்கள்; அல்லது விளம்பரமற்ற அனுபவத்திற்கு Pro-ஆக மாறுங்கள்.',
-    freePrice: '₹0 • என்றும் இலவசம்',
+    freePrice: 'என்றும் இலவசம்',
     freeCaption: 'தொடங்க ஒரு சிறந்த வழி.',
   },
   promo: {
@@ -33232,6 +33235,7 @@ const hi: UiStrings = {
     nameAloneBody:
       'सिर्फ़ एक नाम काफ़ी है — बँटवारे में शामिल होने के लिए किसी को ऐप या ईमेल की ज़रूरत नहीं। पता होने का मतलब बस इतना कि आप उन्हें लिंक भेज सकते हैं। बाद में जब वे जुड़ते हैं, तो अपने नाम पर दर्ज सब कुछ अपना बना सकते हैं।',
     noUpiYet: 'अभी कोई UPI आईडी नहीं',
+    noPaymentYet: 'अभी कोई भुगतान विवरण नहीं',
     csvCurrencyMismatch:
       'यह फ़ाइल {fileCur} में है और यह ग्रुप अपना पैसा {groupCur} में रखता है। इसे आयात करने के लिए हर पंक्ति के लिए एक दर चाहिए, और फ़ाइल में वह नहीं है — इसके बजाय एक {fileCur} ग्रुप शुरू करें।',
     rateFetchFailedSuffix: ' — आप दर खुद टाइप कर सकते हैं',
@@ -34193,7 +34197,7 @@ const hi: UiStrings = {
     heroTitle: 'अधिक करने के लिए आसान प्लान',
     heroBody:
       'Free में सीमाओं के साथ खर्च प्रबंधित करें, रसीदें स्कैन करें और AI का उपयोग करें; या बिना विज्ञापन के अनुभव के लिए Pro लें।',
-    freePrice: '₹0 • हमेशा मुफ़्त',
+    freePrice: 'हमेशा मुफ़्त',
     freeCaption: 'शुरू करने का एक बढ़िया तरीका।',
   },
   promo: {
@@ -42353,6 +42357,7 @@ const ar: UiStrings = {
     nameAloneBody:
       'الاسم وحده يكفي — لا يحتاج أحد إلى التطبيق أو بريد إلكتروني ليكون جزءًا من التقسيم. العنوان يعني فقط أنه يمكنك إرسال الرابط إليه. وعندما ينضمّون لاحقًا يمكنهم المطالبة بكل ما سُجِّل باسمهم.',
     noUpiYet: 'لا يوجد معرّف UPI بعد',
+    noPaymentYet: 'لا توجد بيانات دفع بعد',
     csvCurrencyMismatch:
       'هذا الملف بعملة {fileCur} وهذه المجموعة تحتفظ بأموالها بعملة {groupCur}. استيراده يحتاج إلى سعر لكل صف، والملف لا يحمل ذلك — ابدأ بدلًا من ذلك مجموعة بعملة {fileCur}.',
     rateFetchFailedSuffix: ' — يمكنك إدخال السعر يدويًا بدلًا من ذلك',
@@ -43625,7 +43630,7 @@ const ar: UiStrings = {
     heroTitle: 'خطط بسيطة لإنجاز المزيد',
     heroBody:
       'أدِر مصروفاتك وامسح الإيصالات واستخدم الذكاء الاصطناعي بحدود في الطبقة المجانية، أو انتقل إلى Pro لتجربة خالية من الإعلانات.',
-    freePrice: '₹0 • مجاني للأبد',
+    freePrice: 'مجاني للأبد',
     freeCaption: 'طريقة رائعة للبدء.',
   },
   promo: {

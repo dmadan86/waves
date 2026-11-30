@@ -56,7 +56,7 @@ import {
   isViewer,
   payableAt,
 } from '@/data/types';
-import { fill, plural, useStrings, withDialCode } from '@/i18n';
+import { deviceSupportsUpi, fill, plural, useStrings, withDialCode } from '@/i18n';
 import { useAuth } from '@/lib/auth';
 import { requestContacts } from '@/lib/contactPickerBridge';
 import { foldPastPeople, searchPastPeople } from '@/lib/companyPastPeople';
@@ -446,12 +446,15 @@ function MembersScreen() {
                         : isBlockedMember(member, blockedIds)
                           ? // A payment handle carries a name, an address or a
                             // phone number — masked for a blocked person.
-                            t.misc.noUpiYet
+                            deviceSupportsUpi()
+                            ? t.misc.noUpiYet
+                            : t.misc.noPaymentYet
                           : // `payableAt`, not the legacy column alone: the rail
                             // pair is where a handle lives now, and reading only
                             // `vpa`/`default_vpa` told everybody on Pix, PayID or
                             // Venmo that they had given nothing.
-                            (payableAt(member)?.handle ?? t.misc.noUpiYet),
+                            (payableAt(member)?.handle ??
+                            (deviceSupportsUpi() ? t.misc.noUpiYet : t.misc.noPaymentYet)),
                 ]
                   .filter(Boolean)
                   .join(' · ') || undefined

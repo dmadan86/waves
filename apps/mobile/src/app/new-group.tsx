@@ -125,7 +125,7 @@ const EMOJI_FOR_TYPE: Record<GroupType, string> = {
   [GroupType.Company]: '🏢',
 };
 
-const deviceZone = (): string => Intl.DateTimeFormat().resolvedOptions().timeZone || 'Asia/Kolkata';
+const deviceZone = (): string => Intl.DateTimeFormat().resolvedOptions().timeZone || 'UTC';
 
 /**
  * Making a group, wearing the same clothes as the settings that edit one.

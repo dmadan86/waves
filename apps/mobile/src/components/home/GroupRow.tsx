@@ -1,4 +1,5 @@
 import { useEffect, useState } from 'react';
+import { fallbackCurrency } from '@waves/core';
 import { Animated, View } from 'react-native';
 import { iconSize, Row, Skeleton, Text, useTheme } from '@waves/ui';
 import Ionicons from '@expo/vector-icons/Ionicons';
@@ -54,7 +55,7 @@ export function GroupRow({
   eventTemplate = null,
   customTag = null,
   balance = 0n,
-  currency = 'INR',
+  currency = fallbackCurrency(),
   locale,
   statusLabel = '',
   directionLabel,

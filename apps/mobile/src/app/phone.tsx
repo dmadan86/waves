@@ -93,9 +93,9 @@ export default function PhoneScreen() {
   const [country, setCountry] = useState<string>(() => {
     if (split) return split.country;
     const guess = deviceCountry();
-    return guess && dialingCodeForCountry(guess) ? guess : 'IN';
+    return guess && dialingCodeForCountry(guess) ? guess : 'US';
   });
-  const dialCode = dialingCodeForCountry(country) ?? '+91';
+  const dialCode = dialingCodeForCountry(country) ?? '+1';
 
   const [phone, setPhone] = useState(() => (split ? split.national : carried.replace(/\D/g, '')));
   const [code, setCode] = useState('');

@@ -89,7 +89,7 @@ export function useStoreUpdate(): StoreUpdateValue {
 
 async function checkAppStore(): Promise<UpdatePhase> {
   try {
-    const country = (deviceCountry() ?? 'IN').toLowerCase();
+    const country = (deviceCountry() ?? 'US').toLowerCase();
     const response = await fetch(
       `https://itunes.apple.com/lookup?bundleId=${IOS_BUNDLE_ID}&country=${country}`,
     );
