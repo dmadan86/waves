@@ -156,9 +156,18 @@ export default function SmsMessageScreen(): React.JSX.Element | null {
     if (!ok) return;
     await forgetMessage(ownerId, row.dedupeKey);
     await reloadMessages(ownerId);
-    toast.show(t.smsInbox.forget);
+    toast.show(t.smsInbox.deleted);
     router.back();
-  }, [confirm, ownerId, row, t.common.delete, t.smsInbox.forget, t.smsInbox.forgetConfirm, toast]);
+  }, [
+    confirm,
+    ownerId,
+    row,
+    t.common.delete,
+    t.smsInbox.deleted,
+    t.smsInbox.forget,
+    t.smsInbox.forgetConfirm,
+    toast,
+  ]);
 
   // A guest is turned away with a reason rather than a blank screen, and
   // before the reader check, which is false for them too.
@@ -471,11 +480,6 @@ export default function SmsMessageScreen(): React.JSX.Element | null {
               icon="time-outline"
               label={plural(locale, 1, t.smsInbox.setAside)}
               onPress={() => void setAside()}
-            />
-            <DetailActionRow
-              icon="ban-outline"
-              label={t.smsInbox.ignoreMessage}
-              onPress={() => void forget()}
             />
           </View>
         ) : (

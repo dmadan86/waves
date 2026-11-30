@@ -105,6 +105,7 @@ import { useCaptures, useCreateCapture } from '@/data/hooks';
 import { plural, useStrings, type UiStrings } from '@/i18n';
 import { useAuth } from '@/lib/auth';
 import { useBottomClearance } from '@/lib/clearance';
+import { useToast } from '@/lib/toast';
 import { friendlyError } from '@/lib/errors';
 import { useGuestGuard } from '@/lib/guestGuard';
 import { router } from '@/lib/navigation';
@@ -493,6 +494,7 @@ function PasteMessages(): React.JSX.Element {
   const { session } = useAuth();
   const ownerId = session?.user?.id ?? '';
   const guard = useGuestGuard();
+  const toast = useToast();
   const createCapture = useCreateCapture();
   const captures = useCaptures();
   // Both gates, asked once: Android, a build that declares the permission, and
@@ -666,14 +668,17 @@ function PasteMessages(): React.JSX.Element {
 
   const paste = useCallback(async (): Promise<void> => {
     const text = await Clipboard.getStringAsync();
-    if (!text.trim()) return;
+    if (!text.trim()) {
+      toast.show(t.smsImport.nothingCopied);
+      return;
+    }
     // Joined with a blank line, which is the separator this screen no longer
     // asks anybody to know about: `splitMessages` finds the boundaries itself,
     // and the Paste button puts the clearest one in for free.
     setBlob((current) => (current ? `${current}\n\n${text}` : text));
     setAdded(null);
     setError(null);
-  }, []);
+  }, [t.smsImport.nothingCopied, toast]);
 
   /**
    * Write the ticked payments as drafts.
@@ -969,8 +974,19 @@ function PasteMessages(): React.JSX.Element {
     </View>
   );
 
+  // Pinned under the list: after pasting a month the button must not sit below every row.
   const footer = (
-    <View style={{ gap: theme.spacing.md, paddingTop: theme.spacing.xl }}>
+    <View
+      style={{
+        gap: theme.spacing.md,
+        paddingTop: theme.spacing.md,
+        paddingHorizontal: theme.spacing.xl,
+        paddingBottom: clearance,
+        borderTopWidth: 1,
+        borderTopColor: theme.color.border,
+        backgroundColor: theme.color.bg,
+      }}
+    >
       {error ? <Callout tone="negative">{error}</Callout> : null}
       {added !== null ? (
         <Callout tone="positive">{plural(locale, added, t.smsImport.addedDraftCount)}</Callout>
@@ -994,6 +1010,8 @@ function PasteMessages(): React.JSX.Element {
       )}
     </View>
   );
+
+  const showFooter = fresh.length > 0 || done || !!error;
 
   const renderItem = useCallback(
     ({ item }: { item: FoundItem }) => {
@@ -1051,10 +1069,10 @@ function PasteMessages(): React.JSX.Element {
         showsVerticalScrollIndicator={false}
         contentContainerStyle={{
           paddingHorizontal: theme.spacing.xl,
-          paddingBottom: clearance,
+          // The pinned bar clears the tab bar itself; with no bar the list must.
+          paddingBottom: showFooter ? theme.spacing.xl : clearance,
         }}
         ListHeaderComponent={header}
-        ListFooterComponent={footer}
         ListEmptyComponent={
           // Nothing handed over yet is not an empty result; it is a screen
           // waiting to be used, and the paste box above already says so. Nor is
@@ -1074,6 +1092,7 @@ function PasteMessages(): React.JSX.Element {
           )
         }
       />
+      {showFooter ? footer : null}
     </Screen>
   );
 }

@@ -174,10 +174,12 @@ export function SmsScanProgress({ progress }: { progress: ScanProgress }): React
 export function SmsScanOptionsSheet({
   visible,
   onClose,
+  onScanRecent,
   onScanEverything,
 }: {
   visible: boolean;
   onClose: () => void;
+  onScanRecent: () => void;
   onScanEverything: () => void;
 }): React.JSX.Element {
   const theme = useTheme();
@@ -194,6 +196,30 @@ export function SmsScanOptionsSheet({
       closeLabel={t.common.close}
       style={{ paddingHorizontal: theme.spacing.xl, gap: theme.spacing.lg }}
     >
+      <Pressable
+        accessibilityRole="button"
+        accessibilityLabel={`${t.smsInbox.scanRecent}. ${t.smsInbox.scanRecentNote}`}
+        onPress={() => {
+          onClose();
+          onScanRecent();
+        }}
+        style={({ pressed }) => ({
+          flexDirection: 'row',
+          alignItems: 'center',
+          gap: theme.spacing.md,
+          opacity: pressed ? 0.7 : 1,
+        })}
+      >
+        <Ionicons name="refresh" size={iconSize.md} color={theme.color.brand} />
+        <View style={{ flex: 1, gap: 2 }}>
+          <Text variant="body">{t.smsInbox.scanRecent}</Text>
+          <Text variant="micro" tone="muted">
+            {t.smsInbox.scanRecentNote}
+          </Text>
+        </View>
+        <Ionicons name="chevron-forward" size={iconSize.sm} color={theme.color.textMuted} />
+      </Pressable>
+
       <Pressable
         accessibilityRole="button"
         accessibilityLabel={`${t.smsInbox.scanEverything}. ${t.smsInbox.scanEverythingNote}`}

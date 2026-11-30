@@ -28,10 +28,22 @@ import Ionicons from '@expo/vector-icons/Ionicons';
 import { Pressable, ScrollView, View } from 'react-native';
 import Svg, { Path } from 'react-native-svg';
 
-import { Callout, Gradient, IconButton, iconSize, Row, Screen, Text, useTheme } from '@waves/ui';
+import { format, money } from '@waves/core';
+import {
+  Callout,
+  Gradient,
+  IconButton,
+  iconSize,
+  Row,
+  Screen,
+  Text,
+  useTheme,
+  directionalIcon,
+} from '@waves/ui';
 
 import { RowTile, StandardCard } from '@/components/standard';
 import { useStrings } from '@/i18n';
+import { useDefaultCurrency } from '@/lib/currency';
 import { todayIso } from '@/lib/expenseForm';
 import { useBottomClearance } from '@/lib/clearance';
 import { router } from '@/lib/navigation';
@@ -76,7 +88,19 @@ function AccentTitle({ text }: { text: string }): React.JSX.Element {
  * views, so it takes the theme in dark mode and needs no image per locale. The
  * message itself is sample text — bank messages arrive in English.
  */
-function ReadIllustration({ draftLabel }: { draftLabel: string }): React.JSX.Element {
+function ReadIllustration({
+  draftLabel,
+  bank,
+  shop,
+  amount,
+  message,
+}: {
+  draftLabel: string;
+  bank: string;
+  shop: string;
+  amount: string;
+  message: string;
+}): React.JSX.Element {
   const theme = useTheme();
   const card = {
     position: 'absolute' as const,
@@ -155,12 +179,12 @@ function ReadIllustration({ draftLabel }: { draftLabel: string }): React.JSX.Ele
           <View style={{ flex: 1 }}>
             <Row style={{ justifyContent: 'space-between' }}>
               <Text style={{ fontSize: 9.5, fontWeight: '700', color: theme.color.text }}>
-                AXIS Bank
+                {bank}
               </Text>
               <Text style={{ fontSize: 8, color: theme.color.textMuted }}>10:24</Text>
             </Row>
             <Text style={{ fontSize: 8.5, color: theme.color.text }} numberOfLines={2}>
-              Paid ₹2,450 at Zomato on 12 Sep
+              {message}
             </Text>
           </View>
         </Row>
@@ -207,8 +231,10 @@ function ReadIllustration({ draftLabel }: { draftLabel: string }): React.JSX.Ele
             <Ionicons name="restaurant" size={12} color={theme.color.brand} />
           </View>
           <View>
-            <Text style={{ fontSize: 9, color: theme.color.textMuted }}>Zomato</Text>
-            <Text style={{ fontSize: 14, fontWeight: '800', color: theme.color.text }}>₹2,450</Text>
+            <Text style={{ fontSize: 9, color: theme.color.textMuted }}>{shop}</Text>
+            <Text style={{ fontSize: 14, fontWeight: '800', color: theme.color.text }}>
+              {amount}
+            </Text>
           </View>
         </Row>
       </View>
@@ -245,7 +271,8 @@ function Pledge({
 export default function ReadMessagesScreen(): React.JSX.Element | null {
   const theme = useTheme();
   const clearance = useBottomClearance(theme.spacing.xl);
-  const { t } = useStrings();
+  const { t, locale } = useStrings();
+  const currency = useDefaultCurrency();
   const offered = useSmsInboxReader();
 
   const [days, setDays] = useState<number>(DEFAULT_DAYS);
@@ -312,6 +339,8 @@ export default function ReadMessagesScreen(): React.JSX.Element | null {
   if (!offered) return null;
 
   const d = t.smsImport.disclosure;
+  // A sample in the person's own currency, not a bank and rupees from elsewhere.
+  const sampleAmount = format(money(2450n, currency), { locale });
 
   return (
     <Screen edges={['top']}>
@@ -324,8 +353,12 @@ export default function ReadMessagesScreen(): React.JSX.Element | null {
         showsVerticalScrollIndicator={false}
       >
         <Row style={{ paddingTop: theme.spacing.sm, alignItems: 'center' }}>
-          <IconButton label={t.common.close} onPress={() => router.back()}>
-            <Ionicons name="chevron-back" size={iconSize.xl} color={theme.color.text} />
+          <IconButton label={t.common.back} onPress={() => router.back()}>
+            <Ionicons
+              name={directionalIcon('chevron-back')}
+              size={iconSize.xl}
+              color={theme.color.text}
+            />
           </IconButton>
         </Row>
 
@@ -336,7 +369,15 @@ export default function ReadMessagesScreen(): React.JSX.Element | null {
               {d.intro}
             </Text>
           </View>
-          <ReadIllustration draftLabel={d.draftLabel} />
+          <ReadIllustration
+            draftLabel={d.draftLabel}
+            bank={d.sampleBank}
+            shop={d.sampleShop}
+            amount={sampleAmount}
+            message={d.sampleMessage
+              .replace('{amount}', sampleAmount)
+              .replace('{shop}', d.sampleShop)}
+          />
         </Row>
 
         <StandardCard style={{ gap: theme.spacing.lg }}>

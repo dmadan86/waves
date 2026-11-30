@@ -770,13 +770,15 @@ export default function CaptureScreen() {
       else await createCapture.mutateAsync(input);
 
       // The capture is saved — its fields are the point. If the bill *photo*
-      // could not be stored because the account is out of room, say so and stay:
-      // an over-cap refusal is the one photo failure the person can act on, and
-      // the fields are already safe (createCapture is idempotent on a retry). An
-      // offline failure stays best-effort silent — the photo is optional and R2
-      // has no offline path, so the parsed fields sync now and the photo does not.
-      if (photoError instanceof StorageCapError) {
-        setError(t.storage.full);
+      // could not be stored (over the storage cap, or no signal), say so and
+      // close: the fields are safe, and staying here would only repeat it.
+      if (photoError) {
+        toast.show(
+          photoError instanceof StorageCapError ? t.storage.full : t.captures.savedNoPhoto,
+          'negative',
+          { label: t.captures.openSaved, onPress: () => router.navigate('/captures') },
+        );
+        router.back();
         return;
       }
       toast.show(t.captures.savedReview, 'positive', {

@@ -46,6 +46,7 @@
 
 import { useCallback, useEffect, useMemo, useState } from 'react';
 import { SearchToggle } from '@/components/SearchToggle';
+import { InboxSkeleton } from '@/components/Skeletons';
 import { useFocusEffect } from 'expo-router';
 import Ionicons from '@expo/vector-icons/Ionicons';
 import { FlashList } from '@shopify/flash-list';
@@ -64,6 +65,7 @@ import {
   Sheet,
   Text,
   useTheme,
+  directionalIcon,
 } from '@waves/ui';
 
 import {
@@ -104,6 +106,7 @@ import { useGuestGuard } from '@/lib/guestGuard';
 import { router } from '@/lib/navigation';
 import {
   allSelected,
+  ALL_TIME,
   DEFAULT_DATE_FILTER,
   selectedRows,
   smsInboxRows,
@@ -601,6 +604,8 @@ export default function SmsInboxScreen(): React.JSX.Element | null {
   if (!reader) return null;
 
   const everythingTicked = allSelected(visible, selected);
+  // A search or a non-default date range can be why the list is empty.
+  const filtered = query !== '' || JSON.stringify(date) !== JSON.stringify(ALL_TIME);
 
   // What the hero's number is *of*, in the same words the tab below it wears —
   // the figure changes when you switch pile, so it has to say which pile.
@@ -625,7 +630,11 @@ export default function SmsInboxScreen(): React.JSX.Element | null {
         }}
       >
         <IconButton label={t.common.back} onPress={() => router.back()}>
-          <Ionicons name="chevron-back" size={iconSize.xl} color={theme.color.text} />
+          <Ionicons
+            name={directionalIcon('chevron-back')}
+            size={iconSize.xl}
+            color={theme.color.text}
+          />
         </IconButton>
         <Ionicons name="chatbubbles" size={iconSize.lg} color={theme.color.text} />
         <Text variant="title" numberOfLines={1} style={{ flex: 1, fontWeight: '800' }}>
@@ -635,7 +644,7 @@ export default function SmsInboxScreen(): React.JSX.Element | null {
           <Ionicons name="options-outline" size={iconSize.lg} color={theme.color.text} />
         </IconButton>
         <IconButton label={t.smsInbox.scanTitle} onPress={() => setScanOptionsOpen(true)}>
-          <Ionicons name="ellipsis-horizontal" size={iconSize.lg} color={theme.color.text} />
+          <Ionicons name="refresh" size={iconSize.lg} color={theme.color.text} />
         </IconButton>
       </Row>
 
@@ -759,7 +768,9 @@ export default function SmsInboxScreen(): React.JSX.Element | null {
           paddingBottom: clearance + BAR_RUNWAY,
         }}
         ListEmptyComponent={
-          loading ? null : (
+          loading ? (
+            <InboxSkeleton />
+          ) : (
             <View style={{ paddingTop: theme.spacing.xxxl }}>
               <EmptyState
                 icon={
@@ -774,14 +785,14 @@ export default function SmsInboxScreen(): React.JSX.Element | null {
                 title={
                   rows.length === 0
                     ? t.smsInbox.emptyNothingYet
-                    : query !== ''
+                    : filtered
                       ? t.smsInbox.emptyNoMatch
                       : t.smsInbox.emptyAllDone
                 }
                 body={
                   rows.length === 0
                     ? t.smsInbox.emptyNothingYetBody
-                    : query !== ''
+                    : filtered
                       ? t.smsInbox.emptyNoMatchBody
                       : t.smsInbox.emptyAllDoneBody
                 }
@@ -791,6 +802,15 @@ export default function SmsInboxScreen(): React.JSX.Element | null {
                       label={t.smsInbox.scan}
                       disabled={scan.progress !== null}
                       onPress={() => void startScan(ScanScope.Recent)}
+                    />
+                  ) : filtered ? (
+                    <Button
+                      label={t.smsInbox.clearFilters}
+                      variant="secondary"
+                      onPress={() => {
+                        setQuery('');
+                        setDate(ALL_TIME);
+                      }}
                     />
                   ) : null
                 }
@@ -828,6 +848,7 @@ export default function SmsInboxScreen(): React.JSX.Element | null {
       <SmsScanOptionsSheet
         visible={scanOptionsOpen}
         onClose={() => setScanOptionsOpen(false)}
+        onScanRecent={() => void startScan(ScanScope.Recent)}
         onScanEverything={() => void startScan(ScanScope.Everything)}
       />
 

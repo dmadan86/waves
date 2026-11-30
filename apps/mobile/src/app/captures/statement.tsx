@@ -683,7 +683,8 @@ function StatementImportBody({ pdf }: { pdf: PdfReader }): React.JSX.Element {
           {s.title}
         </Text>
       </Row>
-      {error ? <Callout tone="negative">{error}</Callout> : null}
+      {/* On the review list the error sits by the pinned Add button instead. */}
+      {error && stage.name !== 'review' ? <Callout tone="negative">{error}</Callout> : null}
     </View>
   );
 
@@ -827,7 +828,10 @@ function StatementImportBody({ pdf }: { pdf: PdfReader }): React.JSX.Element {
         }
         getItemType={(entry) => entry.kind}
         extraData={listState}
-        contentContainerStyle={{ paddingHorizontal: theme.spacing.xl, paddingBottom: clearance }}
+        contentContainerStyle={{
+          paddingHorizontal: theme.spacing.xl,
+          paddingBottom: theme.spacing.xl,
+        }}
         ListHeaderComponent={
           <View style={{ gap: theme.spacing.sm }}>
             {header}
@@ -915,17 +919,26 @@ function StatementImportBody({ pdf }: { pdf: PdfReader }): React.JSX.Element {
             </Pressable>
           );
         }}
-        ListFooterComponent={
-          <View style={{ gap: theme.spacing.md, paddingTop: theme.spacing.xl }}>
-            {error ? <Callout tone="negative">{error}</Callout> : null}
-            <Button
-              label={fill(s.add, { n: chosen })}
-              disabled={chosen === 0}
-              onPress={() => void save()}
-            />
-          </View>
-        }
       />
+      {/* Pinned: after hundreds of rows the button must not be the last thing. */}
+      <View
+        style={{
+          gap: theme.spacing.md,
+          paddingTop: theme.spacing.md,
+          paddingHorizontal: theme.spacing.xl,
+          paddingBottom: clearance,
+          borderTopWidth: 1,
+          borderTopColor: theme.color.border,
+          backgroundColor: theme.color.bg,
+        }}
+      >
+        {error ? <Callout tone="negative">{error}</Callout> : null}
+        <Button
+          label={fill(s.add, { n: chosen })}
+          disabled={chosen === 0}
+          onPress={() => void save()}
+        />
+      </View>
     </Screen>
   );
 }

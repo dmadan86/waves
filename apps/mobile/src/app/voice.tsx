@@ -3130,9 +3130,7 @@ export default function VoiceScreen() {
           ) : null}
           {basicQuestion ? (
             <Link href="/paywall" asChild>
-              <Text tone="brand" accessibilityRole="link" style={{ textAlign: 'center' }}>
-                {t.rewardedAds.upgrade}
-              </Text>
+              <Button label={t.rewardedAds.upgrade} variant="ghost" size="sm" />
             </Link>
           ) : null}
           {error ? <Callout tone="negative">{error}</Callout> : null}

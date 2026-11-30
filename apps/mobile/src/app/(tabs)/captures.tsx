@@ -76,6 +76,7 @@ import { FlashList } from '@shopify/flash-list';
 import { randomUUID } from 'expo-crypto';
 import { LinearGradient } from 'expo-linear-gradient';
 import {
+  type GestureResponderEvent,
   Image,
   Pressable,
   RefreshControl,
@@ -108,6 +109,7 @@ import {
 import { withScenic } from '@/components/ScenicScope';
 import { CategoryBadge } from '@/components/Category';
 import { DestinationPicker, type DestinationSelection } from '@/components/DestinationPicker';
+import { OverflowMenu, type OverflowMenuItem } from '@/components/OverflowMenu';
 import { SortMenu, type MenuAnchor } from '@/components/SortMenu';
 import { PendingMark } from '@/components/PendingMark';
 import { ReviewHeroBackground } from '@/components/ReviewHeroBackground';
@@ -157,7 +159,6 @@ import { reviewMomentFor } from '@/lib/reviewScene';
 import { useSmsAutoRead } from '@/lib/smsAutoRead';
 import { isSmsDerived } from '@/lib/smsLocalDrafts';
 import { recoveredVoiceDraftAmount } from '@/lib/voiceDraftPure';
-import { requestScanOnReturn } from '@/lib/smsReadBridge';
 import { useSmsInboxReader } from '@/lib/smsFeature';
 import { useSmsMessages } from '@/lib/smsMessages';
 import { totalWaiting } from '@/lib/smsInbox';
@@ -353,6 +354,13 @@ const CARD_GAP = 6;
  *  rows in the same screen. */
 const ROW_PAD_V = 7;
 
+/** Where the last ⋮ was tapped, so `OverflowMenu` drops from it. Null for a
+ *  screen-reader "more" action. */
+let lastMoreTap: MenuAnchor | null = null;
+function noteMoreTap(event: GestureResponderEvent): void {
+  lastMoreTap = { x: event.nativeEvent.pageX, y: event.nativeEvent.pageY, width: 0, height: 0 };
+}
+
 function CaptureListRow({
   capture,
   locale,
@@ -433,8 +441,10 @@ function CaptureListRow({
       accessibilityActions={actions}
       onAccessibilityAction={(event) => {
         const name = event.nativeEvent.actionName;
-        if (name === 'more') onMore();
-        else if (name === 'dismiss') onDismiss();
+        if (name === 'more') {
+          lastMoreTap = null;
+          onMore();
+        } else if (name === 'dismiss') onDismiss();
         else if (name === 'file') onFile?.();
       }}
       // A row on the ticking tab ticks. Everything else opens the picker: the
@@ -565,11 +575,14 @@ function CaptureListRow({
             padding plus `hitSlop` still clears 44pt end to end. */}
         <View accessibilityElementsHidden importantForAccessibility="no-hide-descendants">
           <Pressable
-            onPress={onMore}
+            onPress={(event) => {
+              noteMoreTap(event);
+              onMore();
+            }}
             hitSlop={10}
             style={({ pressed }) => ({ padding: 6, opacity: pressed ? 0.6 : 1 })}
           >
-            <Ionicons name="ellipsis-horizontal" size={iconSize.md} color={theme.color.textMuted} />
+            <Ionicons name="ellipsis-vertical" size={iconSize.md} color={theme.color.textMuted} />
           </Pressable>
         </View>
       </Row>
@@ -642,7 +655,10 @@ function BatchGroupCard({
         // action and is dropped from the a11y tree below.
         accessibilityActions={[{ name: 'more', label: t.captures.moreActions }]}
         onAccessibilityAction={(event) => {
-          if (event.nativeEvent.actionName === 'more') onMoreBatch();
+          if (event.nativeEvent.actionName === 'more') {
+            lastMoreTap = null;
+            onMoreBatch();
+          }
         }}
         onPress={onToggle}
         style={({ pressed }) => ({ opacity: pressed ? 0.6 : 1 })}
@@ -714,15 +730,14 @@ function BatchGroupCard({
               it stands for rather than reverting to the taller shared disc. */}
           <View accessibilityElementsHidden importantForAccessibility="no-hide-descendants">
             <Pressable
-              onPress={onMoreBatch}
+              onPress={(event) => {
+                noteMoreTap(event);
+                onMoreBatch();
+              }}
               hitSlop={10}
               style={({ pressed }) => ({ padding: 6, opacity: pressed ? 0.6 : 1 })}
             >
-              <Ionicons
-                name="ellipsis-horizontal"
-                size={iconSize.md}
-                color={theme.color.textMuted}
-              />
+              <Ionicons name="ellipsis-vertical" size={iconSize.md} color={theme.color.textMuted} />
             </Pressable>
           </View>
         </Row>
@@ -766,50 +781,6 @@ function BatchGroupCard({
         </View>
       ) : null}
     </View>
-  );
-}
-
-/**
- * One action in the ⋯ overflow sheet: a leading glyph and a label, tinted by
- * role — brand for the primary "add to group", the ink default for edit, red for
- * a delete. The whole row is the hitbox, the grammar the picker sheets use.
- */
-function ActionSheetRow({
-  icon,
-  label,
-  tone = 'default',
-  onPress,
-}: {
-  icon: keyof typeof Ionicons.glyphMap;
-  label: string;
-  tone?: 'default' | 'brand' | 'negative';
-  onPress: () => void;
-}): React.JSX.Element {
-  const theme = useTheme();
-  const color =
-    tone === 'negative'
-      ? theme.color.negative
-      : tone === 'brand'
-        ? theme.color.brand
-        : theme.color.text;
-  return (
-    <Pressable
-      accessibilityRole="button"
-      accessibilityLabel={label}
-      onPress={onPress}
-      style={({ pressed }) => ({
-        flexDirection: 'row',
-        alignItems: 'center',
-        gap: theme.spacing.md,
-        paddingVertical: theme.spacing.md,
-        opacity: pressed ? 0.6 : 1,
-      })}
-    >
-      <Ionicons name={icon} size={iconSize.md} color={color} />
-      <Text variant="body" style={{ flex: 1, color }}>
-        {label}
-      </Text>
-    </Pressable>
   );
 }
 
@@ -1001,10 +972,8 @@ function ReviewHero({ children }: { children: React.ReactNode }): React.JSX.Elem
   );
 }
 
-/** One of the hero's two round, white top-right buttons — search and
- *  filter/tune on a reader-equipped phone, collapsing to the single
- *  "from a message" action where there is only one (see `heroActions`
- *  in `CapturesScreen`). Solid white, the same disc `ScreenHero`'s own
+/** One of the hero's round, white top-right buttons — statement and Bank
+ *  messages (or "from a message" where nothing reads the phone's SMS). Solid white, the same disc `ScreenHero`'s own
  *  `primary` action wears — a translucent one would wash out against the
  *  photo behind it on the brighter scenes (morning, midday). */
 function HeroRoundButton({
@@ -1189,13 +1158,6 @@ function CapturesScreen() {
       setSortOpen(true);
     });
   };
-  // The hero's "filter" button, on a phone that reads its own messages: a
-  // small sheet rather than a second screen, holding the one thing that used
-  // to be a bare glyph beside "open inbox" on the old dark panel — "look now"
-  // — now that the top row only has room for two round buttons and the other
-  // one (search) already goes to the screen that scan feeds.
-  const [heroFilterOpen, setHeroFilterOpen] = useState(false);
-
   // Only groups the viewer still belongs to belong in the picker — or on a chip.
   // Leaving a group sets `left_at`; it does not remove the group row, so a left
   // (or owner-removed) group lingers in the local mirror and `useGroups` still
@@ -1523,17 +1485,33 @@ function CapturesScreen() {
         confirmLabel: t.captures.delete,
         tone: 'danger',
       });
-      if (ok) {
-        for (const item of items) void deleteCapture.mutateAsync(item.id);
+      if (!ok) return;
+      if (guard.blockWrite()) return;
+      let failed: unknown = undefined;
+      for (const item of items) {
+        try {
+          await deleteCapture.mutateAsync(item.id);
+        } catch (caught) {
+          failed ??= caught;
+        }
+      }
+      if (failed !== undefined) {
+        toast.show(
+          friendlyError(failed, t.captures.couldNotSave, 'captures.deleteBatch'),
+          'negative',
+        );
       }
     },
     [
       confirm,
       deleteCapture,
+      guard,
       locale,
+      t.captures.couldNotSave,
       t.captures.delete,
       t.captures.deleteBatch,
       t.captures.deleteBatchConfirm,
+      toast,
     ],
   );
 
@@ -1887,30 +1865,20 @@ function CapturesScreen() {
     ],
   );
 
-  const closeMenu = useCallback((): void => setMenu(null), []);
-  // What a menu row does, held until the menu has actually closed. On iOS a
-  // sheet opened while this one is still closing (the group picker, a confirm)
-  // is presented on top of it and then dismissed along with it, which left the
-  // whole screen deaf to taps. So a row closes the menu and hands its action
-  // here; the menu's `onClosed` runs it.
-  const afterMenu = useRef<(() => void) | null>(null);
-  const closeMenuThen = useCallback((action: () => void): void => {
-    afterMenu.current = action;
-    setMenu(null);
+  // `menu` stays set while the pop-up fades out, so its rows do not vanish first.
+  const [menuOpen, setMenuOpen] = useState(false);
+  const [menuAnchor, setMenuAnchor] = useState<MenuAnchor | null>(null);
+  const closeMenu = useCallback((): void => setMenuOpen(false), []);
+  const openCaptureMenu = useCallback((capture: CaptureRow): void => {
+    setMenuAnchor(lastMoreTap);
+    setMenu({ kind: 'capture', capture });
+    setMenuOpen(true);
   }, []);
-  const runAfterMenu = useCallback((): void => {
-    const action = afterMenu.current;
-    afterMenu.current = null;
-    action?.();
+  const openBatchMenu = useCallback((items: CaptureRow[]): void => {
+    setMenuAnchor(lastMoreTap);
+    setMenu({ kind: 'batch', items });
+    setMenuOpen(true);
   }, []);
-  const openCaptureMenu = useCallback(
-    (capture: CaptureRow): void => setMenu({ kind: 'capture', capture }),
-    [],
-  );
-  const openBatchMenu = useCallback(
-    (items: CaptureRow[]): void => setMenu({ kind: 'batch', items }),
-    [],
-  );
 
   const toggleBatch = useCallback((batchId: string): void => {
     setOpenBatchIds((current) => {
@@ -2071,6 +2039,72 @@ function CapturesScreen() {
     if (!key) return null;
     return bankMessages.rows.some((row) => row.dedupeKey === key) ? key : null;
   }, [bankMessages.rows, menuCapture, smsReader]);
+  const captureMenuItems = useMemo((): OverflowMenuItem[] => {
+    if (menu?.kind === 'capture') {
+      const capture = menu.capture;
+      const found = wasFound(capture);
+      const messageKey = menuMessageKey;
+      return [
+        ...(menuDestinationName
+          ? [
+              {
+                icon: 'checkmark-circle-outline' as const,
+                label: t.captures.fileTo.replace('{name}', menuDestinationName),
+                onPress: () => fileWhereItSays(capture),
+              },
+            ]
+          : []),
+        { icon: 'people-outline', label: t.captures.assign, onPress: () => openAssign(capture) },
+        // The bank's own words: how somebody works out what to put in a misread draft.
+        ...(messageKey
+          ? [
+              {
+                icon: 'chatbubble-outline' as const,
+                label: t.smsInbox.seeMessage,
+                onPress: () =>
+                  router.push(`/captures/sms/${encodeURIComponent(messageKey)}` as never),
+              },
+            ]
+          : []),
+        { icon: 'create-outline', label: t.captures.edit, onPress: () => openEdit(capture) },
+        {
+          icon: found ? 'close-circle-outline' : 'trash-outline',
+          label: found ? t.captures.notAnExpense : t.captures.delete,
+          tone: 'danger',
+          onPress: () => void dismiss(capture),
+        },
+      ];
+    }
+    if (menu?.kind === 'batch') {
+      const items = menu.items;
+      return [
+        {
+          icon: 'people-outline',
+          label: t.captures.assignBatch,
+          onPress: () => openAssignBatch(items),
+        },
+        {
+          icon: 'trash-outline',
+          label: t.captures.deleteBatch,
+          tone: 'danger',
+          onPress: () => void confirmDeleteBatch(items),
+        },
+      ];
+    }
+    return [];
+  }, [
+    menu,
+    menuDestinationName,
+    menuMessageKey,
+    t.captures,
+    t.smsInbox.seeMessage,
+    fileWhereItSays,
+    openAssign,
+    openEdit,
+    openAssignBatch,
+    dismiss,
+    confirmDeleteBatch,
+  ]);
   // Only over the messages. "Added by you" is the drafts somebody typed, spoke
   // or photographed, and a door to the bank's inbox standing above them is an
   // answer to a question that tab is not asking — it pushed nine rows of a
@@ -2202,8 +2236,8 @@ function CapturesScreen() {
             </View>
             {smsReader ? (
               <HeroRoundButton
-                icon="search-outline"
-                label={t.captures.heroSearch}
+                icon="chatbubble-ellipses-outline"
+                label={t.smsInbox.title}
                 onPress={() => router.push('/captures/sms')}
               />
             ) : (
@@ -2237,34 +2271,17 @@ function CapturesScreen() {
                   {reviewSubtitle(rows, t.captures)}
                 </Text>
               </View>
-              {/* The hero's two round buttons, where a phone reads its own
-              messages: search goes straight to Bank messages, which is
-              where this screen's real search field already lives
-              (`captures/sms`) — the same destination "open inbox" used to
-              be a bare primary glyph for; filter opens a small sheet
-              holding "look now", the one thing left over once search took
-              the other action's old spot. Where nothing reads (iPhone,
-              iPad, no tier of the API) there is only ever one thing this
-              screen can be asked to do, so it gets the one button rather
-              than a second that would open onto nothing. */}
               <HeroRoundButton
                 icon="document-text-outline"
                 label={t.statementImport.title}
                 onPress={() => router.push('/captures/statement')}
               />
               {smsReader ? (
-                <>
-                  <HeroRoundButton
-                    icon="search-outline"
-                    label={t.captures.heroSearch}
-                    onPress={() => router.push('/captures/sms')}
-                  />
-                  <HeroRoundButton
-                    icon="options-outline"
-                    label={t.captures.heroFilter}
-                    onPress={() => setHeroFilterOpen(true)}
-                  />
-                </>
+                <HeroRoundButton
+                  icon="chatbubble-ellipses-outline"
+                  label={t.smsInbox.title}
+                  onPress={() => router.push('/captures/sms')}
+                />
               ) : (
                 <HeroRoundButton
                   icon="chatbubble-ellipses-outline"
@@ -2905,121 +2922,15 @@ function CapturesScreen() {
         </Reanimated.View>
       ) : null}
 
-      {/* The row's ⋯ overflow, as a small sheet. Every gesture this screen has
-          is also a plain row in here: filing it where the chip says, and taking
-          it off the list. A swipe is a shortcut, never the only way through. */}
-      <Sheet
-        visible={menu !== null}
+      {/* The row's ⋮ overflow, the standard pop-up. Every gesture this screen
+          has is also a plain row in here: filing it where the chip says, and
+          taking it off the list. A swipe is a shortcut, never the only way. */}
+      <OverflowMenu
+        visible={menuOpen}
         onClose={closeMenu}
-        onClosed={runAfterMenu}
-        padded={false}
-        closeLabel={t.common.close}
-        style={{ paddingHorizontal: theme.spacing.xl, gap: theme.spacing.xs }}
-      >
-        {menuCapture ? (
-          <>
-            <Text variant="heading" numberOfLines={1} style={{ marginBottom: theme.spacing.xs }}>
-              {menuCapture.description?.trim() ||
-                (menuCapture.category
-                  ? (t.categories as Record<string, string>)[menuCapture.category]
-                  : undefined) ||
-                t.captures.unassigned}
-            </Text>
-            {menuDestinationName ? (
-              <>
-                <ActionSheetRow
-                  icon="checkmark-circle-outline"
-                  label={t.captures.fileTo.replace('{name}', menuDestinationName)}
-                  tone="brand"
-                  onPress={() => {
-                    const capture = menuCapture;
-                    closeMenuThen(() => fileWhereItSays(capture));
-                  }}
-                />
-                <Divider />
-              </>
-            ) : null}
-            <ActionSheetRow
-              icon="people-outline"
-              label={t.captures.assign}
-              tone={menuDestinationName ? 'default' : 'brand'}
-              onPress={() => {
-                const capture = menuCapture;
-                closeMenuThen(() => openAssign(capture));
-              }}
-            />
-            <Divider />
-            {/* The message this row was read out of. Only when there is one to
-                open: this phone can read messages, the draft names a key, and
-                the store still holds that body — a message forgotten or signed
-                out of would otherwise lead to a screen with nothing on it.
-
-                It sits above "Edit" deliberately. Editing a misread draft is
-                the *answer*; reading the bank's own words is how somebody works
-                out what to put there. */}
-            {menuMessageKey ? (
-              <>
-                <ActionSheetRow
-                  icon="chatbubble-outline"
-                  label={t.smsInbox.seeMessage}
-                  onPress={() => {
-                    const key = menuMessageKey;
-                    closeMenuThen(() =>
-                      router.push(`/captures/sms/${encodeURIComponent(key)}` as never),
-                    );
-                  }}
-                />
-                <Divider />
-              </>
-            ) : null}
-            <ActionSheetRow
-              icon="create-outline"
-              label={t.captures.edit}
-              onPress={() => {
-                const capture = menuCapture;
-                closeMenuThen(() => openEdit(capture));
-              }}
-            />
-            <Divider />
-            <ActionSheetRow
-              icon={wasFound(menuCapture) ? 'close-circle-outline' : 'trash-outline'}
-              label={wasFound(menuCapture) ? t.captures.notAnExpense : t.captures.delete}
-              tone="negative"
-              onPress={() => {
-                const capture = menuCapture;
-                closeMenuThen(() => void dismiss(capture));
-              }}
-            />
-          </>
-        ) : menu?.kind === 'batch' ? (
-          <>
-            <Text variant="heading" numberOfLines={1} style={{ marginBottom: theme.spacing.xs }}>
-              {plural(locale, menu.items.length, t.captures.batchExpenses)}
-            </Text>
-            {/* The whole cluster into one group, in one tap — the alternative to
-                expanding it and answering the same question once per row. */}
-            <ActionSheetRow
-              icon="people-outline"
-              label={t.captures.assignBatch}
-              tone="brand"
-              onPress={() => {
-                const items = menu.items;
-                closeMenuThen(() => openAssignBatch(items));
-              }}
-            />
-            <Divider />
-            <ActionSheetRow
-              icon="trash-outline"
-              label={t.captures.deleteBatch}
-              tone="negative"
-              onPress={() => {
-                const items = menu.items;
-                closeMenuThen(() => void confirmDeleteBatch(items));
-              }}
-            />
-          </>
-        ) : null}
-      </Sheet>
+        anchor={menuAnchor}
+        items={captureMenuItems}
+      />
 
       {/* The sort pill's menu: the same anchored pop-up Friends uses, a
           check mark on whichever order is live. */}
@@ -3041,31 +2952,6 @@ function CapturesScreen() {
           setSortOpen(false);
         }}
       />
-
-      {/* The hero's "filter" button, on a phone that reads its own
-          messages: the one action search's move to Bank messages left
-          without a home — "look now", which scans on the screen search
-          already opens rather than duplicating a result here. */}
-      {smsReader ? (
-        <Sheet
-          visible={heroFilterOpen}
-          onClose={() => setHeroFilterOpen(false)}
-          padded={false}
-          closeLabel={t.common.close}
-          style={{ paddingHorizontal: theme.spacing.xl, gap: theme.spacing.xs }}
-        >
-          <ActionSheetRow
-            icon="refresh"
-            label={t.smsInbox.scan}
-            tone="brand"
-            onPress={() => {
-              setHeroFilterOpen(false);
-              requestScanOnReturn();
-              router.push('/captures/sms');
-            }}
-          />
-        </Sheet>
-      ) : null}
     </Screen>
   );
 }
