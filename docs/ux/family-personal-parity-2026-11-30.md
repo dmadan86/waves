@@ -76,4 +76,6 @@ Each Personal screen reachable from a household was read for `space=` handling: 
 | Investments list, detail, add (`/investments`)   | yes                      | yes                    | Fixed: headers had no household name                                          |
 | Rentals, Vehicles (list, add, detail, licence)   | yes                      | yes                    | OK                                                                            |
 
-Open: the household recap has no "next bill" page (household bills are not recurring rules); entry detail for a loan or investment payment is not opened from a household (Personal's entry screen reads only Personal).
+Closed (follow-up): a loan or investment payment now opens from a household. `/personal/entry` takes `?space=`, reads and writes the group's records, and hides the Personal-only rows (receipt photo, move to a household). The household recap names the household under the page dots, and its "next bill" page uses the group's active repeating bills (`groupRulesAsRecurring`); with no bills the page is dropped, not shown empty.
+
+Open: none known.

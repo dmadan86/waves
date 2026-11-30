@@ -88,6 +88,7 @@ import {
   usePersonalLedger,
   useUpsertPersonalRecord,
 } from '@/data/personal';
+import { useRecordWrites } from '@/data/personalWealth';
 import { useDefaultCurrency } from '@/lib/currency';
 import { dateFrom, showDate } from '@/lib/expenseDay';
 import { router } from '@/lib/navigation';
@@ -133,9 +134,11 @@ function PersonalEntryScreenBody() {
     currency?: string;
     /** The quick sheet's note, when one was typed before "Advanced". */
     note?: string;
+    /** A couple/home group: read and write that space's records, not Personal's. */
+    space?: string;
   }>();
   const { hydrated } = useSync();
-  const { txns, recurrings } = usePersonalLedger();
+  const { txns, recurrings } = usePersonalLedger(params.space);
 
   const editingTxn = params.id ? txns.find((txn) => txn.id === params.id) : undefined;
   const editingRule = params.recurringId
@@ -190,6 +193,7 @@ function PersonalEntryScreenBody() {
       startAmount={routeAmount(params.amount)}
       startNote={typeof params.note === 'string' ? params.note : ''}
       currency={editingTxn?.currency ?? editingRule?.currency ?? params.currency ?? dc}
+      space={params.space}
       t={t}
     />
   );
@@ -207,6 +211,7 @@ function EntryForm({
   startAmount,
   startNote,
   currency,
+  space,
   t,
 }: {
   editingTxn?: PersonalTxn;
@@ -221,6 +226,7 @@ function EntryForm({
   startAmount: bigint;
   startNote: string;
   currency: string;
+  space?: string;
   t: ReturnType<typeof useStrings>['t'];
 }) {
   const theme = useTheme();
@@ -229,6 +235,7 @@ function EntryForm({
   const clearance = useBottomClearance();
   const upsert = useUpsertPersonalRecord();
   const remove = useDeletePersonalRecord();
+  const spaceWrites = useRecordWrites(space);
 
   const editing = editingTxn ?? editingRule;
   const [kind, setKind] = useState<TxnKind>(
@@ -281,45 +288,47 @@ function EntryForm({
   // screen.
   const canStopRepeating = !editingRule;
 
-  const canSave = amount > 0n && !upsert.isPending;
+  const canSave = amount > 0n && !upsert.isPending && !spaceWrites.upsert.isPending;
 
   const onSave = (): void => {
     if (!canSave) return;
-    upsert.mutate(
-      entryRecord(
-        {
-          kind,
-          amount,
-          currency,
-          category: loanId ? null : category,
-          note: note.trim() || null,
-          date,
-          loanId,
-          recurringId: editingTxn?.recurringId ?? null,
-          paymentMethod: loanId ? null : paymentMethod,
-          reimbursable: kind === 'expense' && !loanId && reimbursable,
-          receiptKey: repeat || loanId ? null : receiptKey,
-        },
-        // Belt and braces: neither a repayment nor an existing transaction can
-        // reach a repeat state at all, and a save is the wrong place to find
-        // out that a form let somebody set something it had nowhere to put.
-        canRepeat || editingRule !== undefined ? repeat : null,
-        { txn: editingTxn, rule: editingRule },
-      ),
+    const input = entryRecord(
       {
-        onSuccess: () => {
-          // The photo the entry no longer points at goes with the save.
-          for (const stale of staleReceiptKeys(ownerId, savedReceipt, receiptKey)) {
-            void removePersonalReceipt(ownerId, stale);
-          }
-          // A new repeating item lands on the list that shows it, even when
-          // the form was opened from somewhere else.
-          if (repeat) recurringTabMemory.tab = kind;
-          if (repeat && !editingRule && !startRepeating) router.replace(planningHref('recurring'));
-          else router.back();
-        },
+        kind,
+        amount,
+        currency,
+        category: loanId ? null : category,
+        note: note.trim() || null,
+        date,
+        loanId,
+        recurringId: editingTxn?.recurringId ?? null,
+        paymentMethod: loanId ? null : paymentMethod,
+        reimbursable: kind === 'expense' && !loanId && reimbursable,
+        receiptKey: repeat || loanId ? null : receiptKey,
       },
+      // Belt and braces: neither a repayment nor an existing transaction can
+      // reach a repeat state at all, and a save is the wrong place to find
+      // out that a form let somebody set something it had nowhere to put.
+      canRepeat || editingRule !== undefined ? repeat : null,
+      { txn: editingTxn, rule: editingRule },
     );
+    const onSuccess = (): void => {
+      // The photo the entry no longer points at goes with the save.
+      for (const stale of staleReceiptKeys(ownerId, savedReceipt, receiptKey)) {
+        void removePersonalReceipt(ownerId, stale);
+      }
+      // A new repeating item lands on the list that shows it, even when
+      // the form was opened from somewhere else.
+      if (repeat) recurringTabMemory.tab = kind;
+      if (repeat && !editingRule && !startRepeating) router.replace(planningHref('recurring'));
+      else router.back();
+    };
+    if (space)
+      void spaceWrites.upsert
+        .mutateAsync(input as never)
+        .then(onSuccess)
+        .catch(() => undefined);
+    else upsert.mutate(input, { onSuccess });
   };
 
   const onDelete = async (): Promise<void> => {
@@ -331,7 +340,7 @@ function EntryForm({
       tone: 'danger',
     });
     if (ok) {
-      void remove
+      void (space ? spaceWrites.remove : remove)
         .mutateAsync(editing.id)
         .then(() => {
           // Deleting the entry deletes its receipt (and any unsaved replacement).
@@ -430,8 +439,8 @@ function EntryForm({
 
             {/* Move a saved expense into a Share-it household. Its bill photo is
               copied to the group expense before the private entry goes. */}
-            {editingTxn ? <MoveReceiptNotice personalId={editingTxn.id} /> : null}
-            {editingTxn && kind === 'expense' && !loanId ? (
+            {editingTxn && !space ? <MoveReceiptNotice personalId={editingTxn.id} /> : null}
+            {editingTxn && !space && kind === 'expense' && !loanId ? (
               <Card padded={false} style={{ paddingHorizontal: theme.spacing.lg }}>
                 <Pressable
                   accessibilityRole="button"
@@ -512,7 +521,7 @@ function EntryForm({
                 )}
 
                 {/* A photo of the bill, for a single entry. Private to the owner. */}
-                {repeat || loanId || editingRule ? null : (
+                {repeat || loanId || editingRule || space ? null : (
                   <PersonalReceiptRow
                     value={receiptKey}
                     savedKey={savedReceipt}
@@ -672,7 +681,7 @@ function EntryForm({
         />
       ) : null}
 
-      {editingTxn ? (
+      {editingTxn && !space ? (
         <PersonalMoveSheet
           visible={splitting}
           entry={{

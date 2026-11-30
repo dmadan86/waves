@@ -1088,16 +1088,11 @@ function LoanEditor({
                   key={p.id}
                   divider={index > 0}
                   accessibilityLabel={`${formatLoanPaymentDate(p.date, locale)} ${format(money(p.amount, p.currency), { locale })}`}
-                  // Entry detail only reads Personal's ledger: a household payment has none to open.
-                  onPress={
-                    space
-                      ? undefined
-                      : () => {
-                          // Leave first: a sheet left over the pushed screen has to be dismissed twice.
-                          onClose();
-                          router.push({ pathname: '/personal/entry', params: { id: p.id } });
-                        }
-                  }
+                  onPress={() => {
+                    // Leave first: a sheet left over the pushed screen has to be dismissed twice.
+                    onClose();
+                    router.push({ pathname: '/personal/entry', params: { id: p.id, space } });
+                  }}
                   title={formatLoanPaymentDate(p.date, locale)}
                   amount={format(money(p.amount, p.currency), { locale, trimZeros: true })}
                 />
