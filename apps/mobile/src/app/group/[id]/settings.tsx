@@ -421,6 +421,17 @@ function GroupSettingsScreen() {
    * still sees the old name on `group.data` because the mutation has not come
    * back yet — without `sentName` the same rename would be queued twice.
    */
+  // mutate() only reports the latest call, so a sheet that closes with several
+  // edits would hide earlier failures; each write awaits its own result.
+  const saveEach = (patch: Parameters<typeof updateGroup.mutateAsync>[0], onFail?: () => void) =>
+    updateGroup.mutateAsync(patch).then(
+      () => setStatus(t.account.saved),
+      () => {
+        onFail?.();
+        fail(t.couldNotSave);
+      },
+    );
+
   const commitName = (): void => {
     const next = name.trim();
     // A group must keep a name: an empty field puts the saved one back.
@@ -430,20 +441,14 @@ function GroupSettingsScreen() {
     }
     if (next === (group.data?.name ?? '') || next === sentName) return;
     setSentName(next);
-    updateGroup.mutate(
-      { name: next || null },
-      { onSuccess: () => setStatus(t.account.saved), onError: () => fail(t.couldNotSave) },
-    );
+    saveEach({ name: next || null }, () => setSentName(null));
   };
 
   /** Save the tag on blur or a chip tap; clearing it writes NULL. */
   const commitTag = (raw: string): void => {
     const next = normaliseGroupTag(raw);
     if (next === (group.data?.custom_tag ?? null)) return;
-    updateGroup.mutate(
-      { custom_tag: next },
-      { onSuccess: () => setStatus(t.account.saved), onError: () => fail(t.couldNotSave) },
-    );
+    saveEach({ custom_tag: next });
   };
 
   /**
@@ -459,10 +464,7 @@ function GroupSettingsScreen() {
     const next = normaliseGroupDescription(description);
     if (next === (group.data?.description ?? null) || next === sentDescription) return;
     setSentDescription(next);
-    updateGroup.mutate(
-      { description: next },
-      { onSuccess: () => setStatus(t.account.saved), onError: () => fail(t.couldNotSave) },
-    );
+    saveEach({ description: next }, () => setSentDescription(undefined));
   };
 
   // A group photo is a paid feature; the cover emoji is free. The group may

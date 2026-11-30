@@ -650,6 +650,10 @@ function MemberScreen() {
                       member.role === 'admin' ? t.people.makeMemberTitle : t.people.makeAdminTitle,
                       { name: shownName },
                     ),
+                    body: fill(
+                      member.role === 'admin' ? t.people.makeMemberBody : t.people.makeAdminBody,
+                      { name: shownName },
+                    ),
                     confirmLabel:
                       member.role === 'admin'
                         ? t.people.makeMemberAction

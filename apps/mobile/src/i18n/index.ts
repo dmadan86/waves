@@ -6164,6 +6164,8 @@ export interface UiStrings {
     /** That row's subtitle when the member is an admin today. */
     currentRoleAdmin: string;
     makeAdminTitle: string;
+    makeAdminBody: string;
+    makeMemberBody: string;
     makeMemberTitle: string;
     makeAdminAction: string;
     makeMemberAction: string;
@@ -15109,6 +15111,8 @@ const en: UiStrings = {
     makeAdminTitle: 'Make {name} an admin?',
     makeMemberTitle: 'Make {name} a member?',
     makeAdminAction: 'Make admin',
+    makeAdminBody: 'Admins can edit the group and manage members.',
+    makeMemberBody: '{name} will no longer be able to manage the group.',
     makeMemberAction: 'Make member',
     currentRoleMember: 'Current role: Member',
     removeFromGroup: 'Remove from group',
@@ -23889,6 +23893,8 @@ const ta: UiStrings = {
     makeAdminTitle: '{name}-ஐ நிர்வாகியாக்கவா?',
     makeMemberTitle: '{name}-ஐ உறுப்பினராக்கவா?',
     makeAdminAction: 'நிர்வாகியாக்கு',
+    makeAdminBody: 'நிர்வாகிகள் குழுவைத் திருத்தவும் உறுப்பினர்களை நிர்வகிக்கவும் முடியும்.',
+    makeMemberBody: '{name} இனி குழுவை நிர்வகிக்க முடியாது.',
     makeMemberAction: 'உறுப்பினராக்கு',
     currentRoleMember: 'தற்போதைய பங்கு: உறுப்பினர்',
     removeFromGroup: 'குழுவிலிருந்து நீக்கு',
@@ -32630,6 +32636,8 @@ const hi: UiStrings = {
     makeAdminTitle: '{name} को एडमिन बनाएँ?',
     makeMemberTitle: '{name} को सदस्य बनाएँ?',
     makeAdminAction: 'एडमिन बनाएँ',
+    makeAdminBody: 'एडमिन समूह को संपादित कर सकते हैं और सदस्यों को प्रबंधित कर सकते हैं।',
+    makeMemberBody: '{name} अब समूह को प्रबंधित नहीं कर पाएँगे।',
     makeMemberAction: 'सदस्य बनाएँ',
     currentRoleMember: 'मौजूदा भूमिका: सदस्य',
     removeFromGroup: 'ग्रुप से हटाएँ',
@@ -41691,6 +41699,8 @@ const ar: UiStrings = {
     makeAdminTitle: 'جعل {name} مشرفًا؟',
     makeMemberTitle: 'جعل {name} عضوًا؟',
     makeAdminAction: 'جعله مشرفًا',
+    makeAdminBody: 'يمكن للمشرفين تعديل المجموعة وإدارة الأعضاء.',
+    makeMemberBody: 'لن يتمكن {name} بعد الآن من إدارة المجموعة.',
     makeMemberAction: 'جعله عضوًا',
     currentRoleMember: 'الدور الحالي: عضو',
     removeFromGroup: 'إزالة من المجموعة',
