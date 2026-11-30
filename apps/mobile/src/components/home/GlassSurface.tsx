@@ -63,7 +63,14 @@ export function GlassSurface({
           >
             <Path
               d={path}
-              fill={dark ? 'rgba(28, 26, 44, 0.96)' : 'rgba(255, 255, 255, 0.94)'}
+              // Joined to a solid list: use its exact surface so the two whites match.
+              fill={
+                joinBelow
+                  ? theme.color.surface
+                  : dark
+                    ? 'rgba(28, 26, 44, 0.96)'
+                    : 'rgba(255, 255, 255, 0.94)'
+              }
               stroke={dark ? 'rgba(255, 255, 255, 0.12)' : 'rgba(255, 255, 255, 0.65)'}
               strokeWidth={1}
             />
