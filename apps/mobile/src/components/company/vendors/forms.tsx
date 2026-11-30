@@ -16,7 +16,9 @@ import {
   useSetVendor,
 } from '@/data/companyVendors';
 import { todayIso } from '@/data/personal';
+import { DateField } from '@/components/goals/DateField';
 import { useStrings } from '@/i18n';
+import { showDate } from '@/lib/expenseDay';
 import { useDialog } from '@/lib/dialog';
 import { StorageCapError } from '@/lib/storage';
 import { companyPhotoError } from '@/data/companyStorage';
@@ -24,6 +26,7 @@ import { captureReceipt, pickAlbumPhoto, type PickedImage } from '@/lib/image';
 import { useSync } from '@/sync';
 import {
   addCategory,
+  categoryLabel,
   categoryOptions,
   removeCategory,
   toggleCategory,
@@ -63,6 +66,40 @@ export function VendorField({
   );
 }
 
+/** A date picked with the platform picker, never typed; an optional one can be cleared. */
+export function VendorDateField({
+  label,
+  value,
+  onChange,
+  optional = false,
+}: {
+  label: string;
+  value: string;
+  onChange: (value: string) => void;
+  optional?: boolean;
+}) {
+  const theme = useTheme();
+  const { t, locale } = useStrings();
+  return (
+    <View style={{ gap: theme.spacing.xs }}>
+      <FieldLabel>{label}</FieldLabel>
+      <DateField
+        label={label}
+        value={validIsoDate(value) ? value : null}
+        text={validIsoDate(value) ? showDate(value, locale) : '-'}
+        onChange={onChange}
+      />
+      {optional && value ? (
+        <Pressable accessibilityRole="button" onPress={() => onChange('')} hitSlop={8}>
+          <Text variant="caption" tone="muted">
+            {t.common.remove}
+          </Text>
+        </Pressable>
+      ) : null}
+    </View>
+  );
+}
+
 export function VendorForm({
   groupId,
   vendor,
@@ -84,6 +121,14 @@ export function VendorForm({
   const [cats, setCats] = useState<string[]>([...(vendor?.categories ?? [])]);
   const [draft, setDraft] = useState('');
   const [expanded, setExpanded] = useState(false);
+  const catLabels = {
+    supplier: s.catSupplier,
+    contractor: s.catContractor,
+    landlord: s.catLandlord,
+    utilities: s.catUtilities,
+    transport: s.catTransport,
+    other: s.catOther,
+  };
   const presets = [
     s.catMaterials,
     s.catCement,
@@ -245,7 +290,7 @@ export function VendorForm({
                 }}
               >
                 <Text variant="caption" style={{ color: theme.color.brand, fontWeight: '600' }}>
-                  {c}
+                  {categoryLabel(c, catLabels)}
                 </Text>
                 <Ionicons name="close" size={14} color={theme.color.brand} />
               </Pressable>
@@ -514,24 +559,14 @@ export function VendorLineForm({
           onChange={setAmount}
           size="compact"
         />
-        <VendorField
-          label={`${s.date} (${s.dateHint})`}
-          value={date}
-          onChange={setDate}
-          maxLength={10}
-        />
+        <VendorDateField label={s.date} value={date} onChange={setDate} />
         {!validDate(date) ? (
           <Text variant="caption" tone="negative">
             {s.invalidDate}
           </Text>
         ) : null}
         {kind === 'bill' ? (
-          <VendorField
-            label={`${s.dueDate} (${s.dateHint})`}
-            value={dueOn}
-            onChange={setDueOn}
-            maxLength={10}
-          />
+          <VendorDateField label={s.dueDate} value={dueOn} onChange={setDueOn} optional />
         ) : null}
         <VendorField label={s.note} value={note} onChange={setNote} maxLength={500} />
         <PhotoStrip photos={photos} setPhotos={setPhotos} pickPhoto={pickPhoto} />

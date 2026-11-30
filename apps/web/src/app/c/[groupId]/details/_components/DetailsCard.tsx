@@ -235,6 +235,17 @@ function DetailsForm({
     pan: s.pan,
     note: s.note,
   };
+  // IFSC, UPI, GSTIN and PAN are Indian formats: hidden elsewhere unless already filled.
+  const india =
+    typeof navigator !== 'undefined' &&
+    (/-IN$/i.test(navigator.language) ||
+      /^Asia\/(Kolkata|Calcutta)$/.test(Intl.DateTimeFormat().resolvedOptions().timeZone));
+  const shown = ROWS.filter(
+    (k) => india || !['ifsc', 'upi', 'gstin', 'pan'].includes(k) || !!initial?.[k],
+  );
+  const bankCount = shown.filter((k) =>
+    ['bankName', 'bankAccount', 'ifsc', 'upi'].includes(k),
+  ).length;
   const [draft, setDraft] = useState<Record<string, string>>(
     Object.fromEntries(ROWS.map((k) => [k, initial?.[k] ?? ''])),
   );
@@ -271,7 +282,9 @@ function DetailsForm({
         <input
           value={draft[key]}
           maxLength={FIELD_MAX[key] ?? 120}
-          inputMode={key === 'bankAccount' ? 'numeric' : key === 'phone' ? 'tel' : undefined}
+          inputMode={
+            key === 'bankAccount' && india ? 'numeric' : key === 'phone' ? 'tel' : undefined
+          }
           type={key === 'email' ? 'email' : 'text'}
           onChange={(e) => setDraft((d) => ({ ...d, [key]: e.target.value }))}
         />
@@ -286,9 +299,9 @@ function DetailsForm({
     <div>
       <h3>{title}</h3>
       <h4>{s.bank}</h4>
-      {ROWS.slice(0, 4).map(field)}
+      {shown.slice(0, bankCount).map(field)}
       <h4>{s.contact}</h4>
-      {ROWS.slice(4).map(field)}
+      {shown.slice(bankCount).map(field)}
       {error ? <p className="error">{error}</p> : null}
       <div className="row-field">
         <button type="button" className="btn brand" disabled={saving} onClick={save}>

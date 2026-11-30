@@ -16,7 +16,7 @@ import { AmountField, ChipRow, Screen, Text, useTheme } from '@waves/ui';
 import { SuspendedGate } from '@/components/company/SuspendedBanner';
 import { FieldLabel, SaveButton } from '@/components/company/EntryForm';
 import { useOrderLabels } from '@/components/company/vendors/orderParts';
-import { validIsoDate, VendorField } from '@/components/company/vendors/forms';
+import { validIsoDate, VendorDateField, VendorField } from '@/components/company/vendors/forms';
 import { useVendorFormat } from '@/components/company/vendors/parts';
 import {
   PillButton,
@@ -207,11 +207,11 @@ function OrderForm() {
             </View>
           ) : null}
           <StandardCard style={{ gap: theme.spacing.md }}>
-            <VendorField
-              label={`${s.expectedDelivery} (${s.dateHint})`}
+            <VendorDateField
+              label={s.expectedDelivery}
               value={expectedOn}
               onChange={setExpectedOn}
-              maxLength={10}
+              optional
             />
             <VendorField label={s.note} value={note} onChange={setNote} maxLength={500} />
           </StandardCard>

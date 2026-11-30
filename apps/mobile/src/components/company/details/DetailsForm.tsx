@@ -10,7 +10,7 @@ import {
 import { Sheet, Text, useTheme } from '@waves/ui';
 
 import { SaveButton } from '@/components/company/EntryForm';
-import { useStrings } from '@/i18n';
+import { deviceSupportsUpi, useStrings } from '@/i18n';
 import { useDialog } from '@/lib/dialog';
 import { friendlyError } from '@/lib/errors';
 import { usePreventCapture } from '@/lib/secretScreen';
@@ -49,9 +49,11 @@ export function DetailsForm({
     pan: s.pan,
     note: s.note,
   };
-  const fields: [DetailKey, string, string?, number?][] = [
+  // IFSC, UPI, GSTIN and PAN are Indian formats; elsewhere they stay hidden (unless already filled).
+  const india = deviceSupportsUpi();
+  const all: [DetailKey, string, string?, number?][] = [
     ['bankName', s.accountName],
-    ['bankAccount', s.accountNumber, 'numeric'],
+    ['bankAccount', s.accountNumber, india ? 'numeric' : undefined],
     ['ifsc', s.ifsc, undefined],
     ['upi', s.upi],
     ['address', s.address, undefined, 300],
@@ -61,6 +63,12 @@ export function DetailsForm({
     ['pan', s.pan],
     ['note', s.note, undefined, 500],
   ];
+  const fields = all.filter(
+    ([key]) => india || !['ifsc', 'upi', 'gstin', 'pan'].includes(key) || !!initial[key],
+  );
+  const bankCount = fields.filter(([key]) =>
+    ['bankName', 'bankAccount', 'ifsc', 'upi'].includes(key),
+  ).length;
   const field = ([key, label, keyboard, maxLength]: [DetailKey, string, string?, number?]) => (
     <View key={key} style={{ gap: theme.spacing.xs }}>
       <Text variant="caption" tone="muted">
@@ -110,11 +118,11 @@ export function DetailsForm({
       >
         <Text variant="title">{title}</Text>
         <Text variant="subheading">{s.bank}</Text>
-        {fields.slice(0, 4).map(field)}
+        {fields.slice(0, bankCount).map(field)}
         <Text variant="subheading" style={{ marginTop: theme.spacing.sm }}>
           {s.contact}
         </Text>
-        {fields.slice(4).map(field)}
+        {fields.slice(bankCount).map(field)}
         <SaveButton
           label={s.save}
           disabled={saving}

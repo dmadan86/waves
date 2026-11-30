@@ -16,6 +16,7 @@ import { findPerson } from '@/data/api';
 import { useCompanyVendors, useSetVendor } from '@/data/companyVendors';
 import { useStrings } from '@/i18n';
 import { channelFor } from '@/lib/linkMember';
+import { categoryToKey } from '@/lib/vendorCategories';
 import { router } from '@/lib/navigation';
 import { cameraAvailable } from '@/lib/qrScan';
 import { parseVendorShare } from '@/lib/vendorShare';
@@ -109,14 +110,15 @@ export default function AddVendorScreen() {
   const [name, setName] = useState('');
   const [phone, setPhone] = useState('');
   const [category, setCategory] = useState('');
-  const categories = [
-    s.catSupplier,
-    s.catContractor,
-    s.catLandlord,
-    s.catUtilities,
-    s.catTransport,
-    s.catOther,
-  ];
+  const catLabels = {
+    supplier: s.catSupplier,
+    contractor: s.catContractor,
+    landlord: s.catLandlord,
+    utilities: s.catUtilities,
+    transport: s.catTransport,
+    other: s.catOther,
+  };
+  const categories = Object.values(catLabels);
 
   const help = { scan: s.helpScan, link: s.helpLink, id: s.helpId }[mode];
   const apply = (found: { name?: string; phone?: string } | null): void => {
@@ -304,7 +306,7 @@ export default function AddVendorScreen() {
           disabled={!valid}
           onPress={() =>
             save.mutate(
-              { name, phone, category },
+              { name, phone, category: categoryToKey(category, catLabels) },
               {
                 onSuccess: (vendorId) =>
                   router.replace(`/group/${groupId}/company-vendor?vendorId=${vendorId}`),

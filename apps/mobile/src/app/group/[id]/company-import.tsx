@@ -18,6 +18,7 @@ import { ActivityIndicator, Pressable, ScrollView, TextInput, View } from 'react
 
 import {
   buildImportRows,
+  defaultDateOrder,
   countRows,
   ENTITY_FIELDS,
   matchColumns,
@@ -39,7 +40,7 @@ import { useDepartments } from '@/data/companyDepartments';
 import { useCompanyImportWriter } from '@/data/companyImport';
 import { useCompanyEntries } from '@/data/companyEntries';
 import { useCompanyVendors } from '@/data/companyVendors';
-import { fill, useStrings } from '@/i18n';
+import { deviceCountry, fill, useStrings } from '@/i18n';
 import { useAuth } from '@/lib/auth';
 import { requestContacts } from '@/lib/contactPickerBridge';
 import { fetchSheetTable, SheetError } from '@/lib/companyImport/sheet';
@@ -125,6 +126,7 @@ export default function CompanyImportScreen() {
       groupId,
       currency: view.currency as 'INR',
       dialCode: regionDialCode(profile?.country_code),
+      dateOrder: defaultDateOrder(deviceCountry()),
       existing: existing.filter((e) => e.name),
       existingEmployeeIds: live.flatMap((m) => (m.employee_id ? [m.employee_id] : [])),
       departments,
