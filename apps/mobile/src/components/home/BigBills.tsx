@@ -12,6 +12,7 @@ import { EmptyCard, PlainHeader, SectionHeader, StandardCard } from '@/component
 import { useRentalStore } from '@/data/personalWealth';
 import { useComingUp } from '@/data/useComingUp';
 import { fill, useStrings } from '@/i18n';
+import { useToast } from '@/lib/toast';
 import { useBottomClearance } from '@/lib/clearance';
 import { bigBills, bigBillsStatus, FUND_CATEGORY } from '@/lib/moneyCalendar';
 import { dateTimeFormat } from '@/lib/dateTimeFormat';
@@ -28,6 +29,7 @@ export function BigBills({
 }) {
   const theme = useTheme();
   const { t, locale } = useStrings();
+  const toast = useToast();
   const c = t.comingUp;
   const clearance = useBottomClearance();
   const { sources, dc, today, fund, fundRules } = useComingUp({ groupId, ledgerGroupId, currency });
@@ -68,6 +70,8 @@ export function BigBills({
           active: true,
         }),
       );
+    } catch {
+      toast.show(t.couldNotSave, 'negative');
     } finally {
       setSaving(false);
     }

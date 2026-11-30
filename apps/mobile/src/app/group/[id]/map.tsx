@@ -42,6 +42,7 @@ import { InsightsSkeleton } from '@/components/Skeletons';
 import { useStrings } from '@/i18n';
 import { useBottomClearance } from '@/lib/clearance';
 import { router } from '@/lib/navigation';
+import { useToast } from '@/lib/toast';
 
 interface Place {
   readonly id: string;
@@ -55,6 +56,7 @@ function PlacesScreen() {
   const theme = useTheme();
   const clearance = useBottomClearance();
   const { t, locale } = useStrings();
+  const toast = useToast();
   const { id } = useLocalSearchParams<{ id: string }>();
   const groupId = id ?? '';
 
@@ -82,7 +84,7 @@ function PlacesScreen() {
   const loading = group.isLoading || expenses.isLoading;
 
   const openInMaps = (place: Place): void => {
-    void Linking.openURL(mapsUrl(place.location));
+    Linking.openURL(mapsUrl(place.location)).catch(() => toast.show(t.couldNotSave, 'negative'));
   };
 
   return (

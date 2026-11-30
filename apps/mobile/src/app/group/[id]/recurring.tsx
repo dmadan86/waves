@@ -58,7 +58,7 @@ function GroupRecurringScreen() {
   const { t, locale } = useStrings();
   const { confirm } = useDialog();
   const { group, members } = useGroup(groupId);
-  const { rules } = useGroupRecurring(groupId);
+  const { rules, isLoading } = useGroupRecurring(groupId);
   const update = useUpdateGroupRecurring(groupId);
   const [error, setError] = useState<string | null>(null);
   const anchors = useRowAnchors<string>();
@@ -132,7 +132,7 @@ function GroupRecurringScreen() {
           </Text>
         ) : null}
 
-        {rules.length === 0 ? (
+        {rules.length === 0 && !isLoading ? (
           <View style={{ paddingTop: theme.spacing.xxxl }}>
             <EmptyState title={t.groupRecurring.empty} body={t.groupRecurring.emptyHint} />
           </View>

@@ -430,14 +430,20 @@ function GroupSettingsScreen() {
     }
     if (next === (group.data?.name ?? '') || next === sentName) return;
     setSentName(next);
-    updateGroup.mutate({ name: next || null }, { onSuccess: () => setStatus(t.account.saved) });
+    updateGroup.mutate(
+      { name: next || null },
+      { onSuccess: () => setStatus(t.account.saved), onError: () => fail(t.couldNotSave) },
+    );
   };
 
   /** Save the tag on blur or a chip tap; clearing it writes NULL. */
   const commitTag = (raw: string): void => {
     const next = normaliseGroupTag(raw);
     if (next === (group.data?.custom_tag ?? null)) return;
-    updateGroup.mutate({ custom_tag: next }, { onSuccess: () => setStatus(t.account.saved) });
+    updateGroup.mutate(
+      { custom_tag: next },
+      { onSuccess: () => setStatus(t.account.saved), onError: () => fail(t.couldNotSave) },
+    );
   };
 
   /**
@@ -453,7 +459,10 @@ function GroupSettingsScreen() {
     const next = normaliseGroupDescription(description);
     if (next === (group.data?.description ?? null) || next === sentDescription) return;
     setSentDescription(next);
-    updateGroup.mutate({ description: next }, { onSuccess: () => setStatus(t.account.saved) });
+    updateGroup.mutate(
+      { description: next },
+      { onSuccess: () => setStatus(t.account.saved), onError: () => fail(t.couldNotSave) },
+    );
   };
 
   // A group photo is a paid feature; the cover emoji is free. The group may
@@ -1817,7 +1826,10 @@ function GroupSettingsScreen() {
               if (option.value !== groupType) {
                 updateGroup.mutate(
                   { type: option.value },
-                  { onSuccess: () => setStatus(t.account.saved) },
+                  {
+                    onSuccess: () => setStatus(t.account.saved),
+                    onError: () => fail(t.couldNotSave),
+                  },
                 );
               }
             }}
@@ -1840,7 +1852,10 @@ function GroupSettingsScreen() {
             forEvent={groupType === GroupType.Event}
             onClose={() => setDatesOpen(false)}
             onSave={(patch) =>
-              updateGroup.mutate(patch, { onSuccess: () => setStatus(t.account.saved) })
+              updateGroup.mutate(patch, {
+                onSuccess: () => setStatus(t.account.saved),
+                onError: () => fail(t.couldNotSave),
+              })
             }
           />
         ) : null}
@@ -1863,7 +1878,7 @@ function GroupSettingsScreen() {
           onChangeCurrency={(default_currency) =>
             updateGroup.mutate(
               { default_currency },
-              { onSuccess: () => setStatus(t.account.saved) },
+              { onSuccess: () => setStatus(t.account.saved), onError: () => fail(t.couldNotSave) },
             )
           }
           convertOn={group.data?.convert_to_group_currency === true}
@@ -2084,14 +2099,17 @@ function GroupSettingsScreen() {
         color={group.data.cover_color ?? null}
         name={groupName}
         onColorChange={(cover_color) =>
-          updateGroup.mutate({ cover_color }, { onSuccess: () => setStatus(t.account.saved) })
+          updateGroup.mutate(
+            { cover_color },
+            { onSuccess: () => setStatus(t.account.saved), onError: () => fail(t.couldNotSave) },
+          )
         }
         // Says "Saved" like every other setting on this screen. The mark is
         // drawn, so a changed cover has no words of its own to confirm it.
         onChange={(emoji) =>
           updateGroup.mutate(
             { cover_emoji: emoji },
-            { onSuccess: () => setStatus(t.account.saved) },
+            { onSuccess: () => setStatus(t.account.saved), onError: () => fail(t.couldNotSave) },
           )
         }
         hasPhoto={Boolean(group.data.photo_path)}

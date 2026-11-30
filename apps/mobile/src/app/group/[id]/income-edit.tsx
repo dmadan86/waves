@@ -22,6 +22,7 @@ import { useStrings } from '@/i18n';
 import { useViewerId } from '@/lib/auth';
 import { friendlyError } from '@/lib/errors';
 import { router } from '@/lib/navigation';
+import { useDialog } from '@/lib/dialog';
 
 const KIND_LABEL = {
   salary: 'kindSalary',
@@ -36,6 +37,7 @@ function IncomeEditScreen() {
   const groupId = id ?? '';
   const theme = useTheme();
   const { t } = useStrings();
+  const { confirm } = useDialog();
   const h = t.hhome;
   const viewerId = useViewerId();
   const { group, members } = useGroup(groupId);
@@ -80,6 +82,12 @@ function IncomeEditScreen() {
 
   const drop = async (): Promise<void> => {
     if (!editing) return;
+    const ok = await confirm({
+      title: h.removeIncome,
+      confirmLabel: t.common.remove,
+      tone: 'danger',
+    });
+    if (!ok) return;
     try {
       await remove.mutateAsync(editing.id);
       router.back();

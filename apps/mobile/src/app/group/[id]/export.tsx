@@ -256,8 +256,10 @@ function GroupExportScreen() {
         // after sharing any more than the XLSX file does. Best-effort delete in a
         // finally, the same cleanup the Excel branch below performs.
         const pdf = new FileSystem.File(uri);
+        let shared = false;
         try {
           if (await Sharing.isAvailableAsync()) {
+            shared = true;
             await Sharing.shareAsync(uri, {
               mimeType: 'application/pdf',
               dialogTitle: t.groupExport.shareTitle,
@@ -271,7 +273,7 @@ function GroupExportScreen() {
             // Best-effort privacy cleanup; the share result still drives the UI.
           }
         }
-        setDone(`${base}.pdf`);
+        if (shared) setDone(`${base}.pdf`);
       } else {
         const workbook = buildGroupExportWorkbook(model, sheetLabels(), include);
         const base64 = workbookToBase64(workbook);
@@ -285,8 +287,10 @@ function GroupExportScreen() {
         const bytes = new Uint8Array(decode(base64));
         file.write(bytes);
 
+        let shared = false;
         try {
           if (await Sharing.isAvailableAsync()) {
+            shared = true;
             await Sharing.shareAsync(file.uri, {
               mimeType: XLSX_MIME,
               dialogTitle: t.groupExport.shareTitle,
@@ -300,7 +304,7 @@ function GroupExportScreen() {
             // Best-effort privacy cleanup; the share result still drives the UI.
           }
         }
-        setDone(`${filename} · ${Math.ceil(bytes.byteLength / 1024)} KB`);
+        if (shared) setDone(`${filename} · ${Math.ceil(bytes.byteLength / 1024)} KB`);
       }
     } catch (caught) {
       setError(friendlyError(caught, t.groupExport.exportFailed, 'groupExport.run'));
