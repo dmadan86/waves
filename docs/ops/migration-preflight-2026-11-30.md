@@ -18,15 +18,15 @@ first. Nothing here touched production or any remote Supabase project.
 
 Timestamp order, which is also the safe order:
 
-| # | PR | Migration | Edge function / server |
-|---|----|-----------|------------------------|
-| 1 | #2076 | 20270120090000_group_members_no_self_rejoin | none |
-| 2 | #2080 | 20270120100000_couple_two_members | none |
-| 3 | #2081 | 20270120110000_personal_size_caps | none |
-| 4 | #2073 | 20270120120000_agent_cannot_mint_or_erase | none (only blocks assistant tokens) |
-| 5 | #2077 | 20270120130000_company_people_lifecycle | app release only (LAST_OWNER message) |
-| 6 | #2086 (closed) | 20270125090000_join_takes_matching_placeholder | deploy `invite-accept` BEFORE or with the migration |
-| 7 | #2106 | 20270126090000_claim_history_wording_and_declined_link | deploy `sync` and `expense-write`; independent of the migration |
+| #   | PR             | Migration                                              | Edge function / server                                          |
+| --- | -------------- | ------------------------------------------------------ | --------------------------------------------------------------- |
+| 1   | #2076          | 20270120090000_group_members_no_self_rejoin            | none                                                            |
+| 2   | #2080          | 20270120100000_couple_two_members                      | none                                                            |
+| 3   | #2081          | 20270120110000_personal_size_caps                      | none                                                            |
+| 4   | #2073          | 20270120120000_agent_cannot_mint_or_erase              | none (only blocks assistant tokens)                             |
+| 5   | #2077          | 20270120130000_company_people_lifecycle                | app release only (LAST_OWNER message)                           |
+| 6   | #2086 (closed) | 20270125090000_join_takes_matching_placeholder         | deploy `invite-accept` BEFORE or with the migration             |
+| 7   | #2106          | 20270126090000_claim_history_wording_and_declined_link | deploy `sync` and `expense-write`; independent of the migration |
 
 Order dependencies:
 
@@ -48,15 +48,15 @@ Order dependencies:
 
 ## Per-migration notes
 
-| Migration | Safe to re-run | Locks | Backfill | Can existing data make it fail |
-|-----------|---------------|-------|----------|--------------------------------|
-| #2076 no_self_rejoin | Yes (`CREATE OR REPLACE`) | None on tables | No | No |
-| #2080 couple_two_members | Yes (`DROP TRIGGER IF EXISTS` + create) | Brief SHARE ROW EXCLUSIVE on `group_members` and `groups` while the triggers are created (metadata only, no scan) | No | The migration cannot fail. Over-cap couples keep running (see below) |
-| #2081 personal_size_caps | **No** (re-run errors "constraint already exists") | Brief ACCESS EXCLUSIVE on `personal_records` and `captures` (`NOT VALID`, no scan) | No | The migration cannot fail. Oversized old rows become un-updatable (see below) |
-| #2073 agent_cannot_mint_or_erase | Runs, but **stacks a second guard** each time (harmless, ugly). Do not re-run | Function replace only | No | Yes: raises if any of the 8 function signatures is missing in prod, or has no column-0 `BEGIN` |
-| #2077 company_people_lifecycle | **No** (`CREATE FUNCTION`/`CREATE TRIGGER` error on a second run) | Brief SHARE ROW EXCLUSIVE on `group_members`. The cleanup `UPDATE` touches only `company_vendors` rows linked to a departed login | Built in (that `UPDATE`), small | No. `member_id` is nullable, the update is plain |
-| #2086 join_takes_matching_placeholder | Yes (`CREATE OR REPLACE`) | None on tables | No | No |
-| #2106 claim_history_wording | Yes (`CREATE OR REPLACE`) | None on tables | No | No |
+| Migration                             | Safe to re-run                                                                | Locks                                                                                                                             | Backfill                        | Can existing data make it fail                                                                 |
+| ------------------------------------- | ----------------------------------------------------------------------------- | --------------------------------------------------------------------------------------------------------------------------------- | ------------------------------- | ---------------------------------------------------------------------------------------------- |
+| #2076 no_self_rejoin                  | Yes (`CREATE OR REPLACE`)                                                     | None on tables                                                                                                                    | No                              | No                                                                                             |
+| #2080 couple_two_members              | Yes (`DROP TRIGGER IF EXISTS` + create)                                       | Brief SHARE ROW EXCLUSIVE on `group_members` and `groups` while the triggers are created (metadata only, no scan)                 | No                              | The migration cannot fail. Over-cap couples keep running (see below)                           |
+| #2081 personal_size_caps              | **No** (re-run errors "constraint already exists")                            | Brief ACCESS EXCLUSIVE on `personal_records` and `captures` (`NOT VALID`, no scan)                                                | No                              | The migration cannot fail. Oversized old rows become un-updatable (see below)                  |
+| #2073 agent_cannot_mint_or_erase      | Runs, but **stacks a second guard** each time (harmless, ugly). Do not re-run | Function replace only                                                                                                             | No                              | Yes: raises if any of the 8 function signatures is missing in prod, or has no column-0 `BEGIN` |
+| #2077 company_people_lifecycle        | **No** (`CREATE FUNCTION`/`CREATE TRIGGER` error on a second run)             | Brief SHARE ROW EXCLUSIVE on `group_members`. The cleanup `UPDATE` touches only `company_vendors` rows linked to a departed login | Built in (that `UPDATE`), small | No. `member_id` is nullable, the update is plain                                               |
+| #2086 join_takes_matching_placeholder | Yes (`CREATE OR REPLACE`)                                                     | None on tables                                                                                                                    | No                              | No                                                                                             |
+| #2106 claim_history_wording           | Yes (`CREATE OR REPLACE`)                                                     | None on tables                                                                                                                    | No                              | No                                                                                             |
 
 Consequences on live data worth knowing:
 
