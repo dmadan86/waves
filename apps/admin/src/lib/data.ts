@@ -813,6 +813,8 @@ export interface AdminUserListRow {
   companies_created: number;
   /** Marked as one of the owner's own test accounts. */
   is_test: boolean;
+  /** End of the free Pro trial when Pro comes only from it (no paid or promo plan). */
+  trial_until?: string | null;
 }
 
 export interface AdminUserList {
@@ -877,6 +879,27 @@ export async function listUsers(params: {
     }
   }
   for (const row of rows) row.companies_created = created.get(row.id) ?? 0;
+  // Pro that comes only from the automatic trial: show it as a trial, not as paid.
+  const plus = rows.filter((r) => r.is_plus).map((r) => r.id);
+  if (plus.length > 0) {
+    const { data: subs, error: subsError } = await client()
+      .from('subscriptions')
+      .select('profile_id, store, current_period_end')
+      .in('profile_id', plus)
+      .in('tier', ['plus', 'pro'])
+      .in('status', ['active', 'grace']);
+    if (subsError) throw new Error(`reading plans failed: ${subsError.message}`);
+    const paid = new Set<string>();
+    const trial = new Map<string, string | null>();
+    for (const s of subs ?? []) {
+      const id = s.profile_id as string;
+      if (s.store === 'trial') trial.set(id, (s.current_period_end as string | null) ?? null);
+      else paid.add(id);
+    }
+    for (const row of rows) {
+      if (trial.has(row.id) && !paid.has(row.id)) row.trial_until = trial.get(row.id) ?? null;
+    }
+  }
   return { total: Number(payload.total ?? 0), testTotal: Number(payload.test_total ?? 0), rows };
 }
 
