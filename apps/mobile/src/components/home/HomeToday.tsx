@@ -210,13 +210,8 @@ export function NeedsYouCard({
         <CardTitle
           title={h.needsYou}
           action={h.seeAll}
-          onAction={() =>
-            router.push(
-              items.length > 0 && items.every((n) => n.bill?.source === 'personal')
-                ? '/personal/upcoming'
-                : '/needs',
-            )
-          }
+          // The full list of the same needs, so its rows match the count shown here.
+          onAction={() => router.push('/needs')}
           count={total}
         />
       )}
