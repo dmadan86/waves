@@ -8926,6 +8926,7 @@ export interface UiStrings {
     expected: string;
     thisWeek: string;
     laterThisMonth: string;
+    later: string;
     nextMonth: string;
     dueOn: string;
     today: string;
@@ -17685,6 +17686,7 @@ const en: UiStrings = {
     expected: 'Expected',
     thisWeek: 'This week',
     laterThisMonth: 'Later this month',
+    later: 'Later',
     nextMonth: 'Next month',
     dueOn: 'Due on {date}',
     today: 'Today',
@@ -17875,7 +17877,7 @@ const en: UiStrings = {
     loanEducation: 'Education',
     loanCard: 'Credit card',
     loanDetailsQ: 'EMI, day and months left',
-    emiLabel: 'EMI',
+    emiLabel: 'Payment',
     monthsLeft: 'Months left',
     eatQ: 'How often do you eat out or order in?',
     eatRarely: 'Rarely',
@@ -26528,6 +26530,7 @@ const ta: UiStrings = {
     expected: 'எதிர்பார்ப்பு',
     thisWeek: 'இந்த வாரம்',
     laterThisMonth: 'இந்த மாதத்தின் பிற்பகுதியில்',
+    later: 'பின்னர்',
     nextMonth: 'அடுத்த மாதம்',
     dueOn: '{date} அன்று செலுத்த வேண்டும்',
     today: 'இன்று',
@@ -26718,7 +26721,7 @@ const ta: UiStrings = {
     loanEducation: 'கல்வி',
     loanCard: 'கிரெடிட் கார்டு',
     loanDetailsQ: 'EMI, நாள், மீதமுள்ள மாதங்கள்',
-    emiLabel: 'EMI',
+    emiLabel: 'கட்டணம்',
     monthsLeft: 'மீதமுள்ள மாதங்கள்',
     eatQ: 'எவ்வளவு அடிக்கடி வெளியே சாப்பிடுவீர்கள் அல்லது ஆர்டர் செய்வீர்கள்?',
     eatRarely: 'அரிதாக',
@@ -35182,6 +35185,7 @@ const hi: UiStrings = {
     expected: 'अपेक्षित',
     thisWeek: 'इस सप्ताह',
     laterThisMonth: 'इस महीने बाद में',
+    later: 'आगे',
     nextMonth: 'अगले महीने',
     dueOn: '{date} को देय',
     today: 'आज',
@@ -35369,7 +35373,7 @@ const hi: UiStrings = {
     loanEducation: 'एजुकेशन',
     loanCard: 'क्रेडिट कार्ड',
     loanDetailsQ: 'EMI, तारीख़ और बचे महीने',
-    emiLabel: 'EMI',
+    emiLabel: 'भुगतान',
     monthsLeft: 'बचे महीने',
     eatQ: 'आप कितनी बार बाहर खाते या ऑर्डर करते हैं?',
     eatRarely: 'कभी-कभार',
@@ -44786,6 +44790,7 @@ const ar: UiStrings = {
     expected: 'متوقع',
     thisWeek: 'هذا الأسبوع',
     laterThisMonth: 'لاحقًا هذا الشهر',
+    later: 'لاحقًا',
     nextMonth: 'الشهر القادم',
     dueOn: 'مستحق في {date}',
     today: 'اليوم',
@@ -45007,7 +45012,7 @@ const ar: UiStrings = {
     loanEducation: 'تعليم',
     loanCard: 'بطاقة ائتمان',
     loanDetailsQ: 'القسط واليوم والأشهر المتبقية',
-    emiLabel: 'القسط',
+    emiLabel: 'دفعة',
     monthsLeft: 'الأشهر المتبقية',
     eatQ: 'كم مرة تأكل خارج المنزل أو تطلب أكلاً؟',
     eatRarely: 'نادراً',

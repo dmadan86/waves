@@ -14,16 +14,24 @@ import { localIsoDate, usePersonalRecords, useUpsertPersonalRecord } from '@/dat
 import { useDatePrefs } from '@/lib/dateReminders/store';
 import { useAuth } from '@/lib/auth';
 
+/** Days of the year from today to the next time this day and month comes round (0 = today). */
+const untilNext = (d: PersonalDate, now: Date): number => {
+  const k = d.month * 100 + d.day;
+  const k0 = (now.getMonth() + 1) * 100 + now.getDate();
+  return k >= k0 ? k - k0 : k - k0 + 1300;
+};
+
+/** Soonest first: in December, January's dates come before December's later ones wrap round. */
 export function usePersonalDates(): readonly PersonalDate[] {
   const records = usePersonalRecords();
-  return useMemo(
-    () =>
-      records
-        .filter((r) => r.record_kind === 'date')
-        .map((r) => decodeDate(r.id, r.data))
-        .sort((a, b) => a.month - b.month || a.day - b.day),
-    [records],
-  );
+  const today = localIsoDate(new Date());
+  return useMemo(() => {
+    const now = new Date(`${today}T12:00:00`);
+    return records
+      .filter((r) => r.record_kind === 'date')
+      .map((r) => decodeDate(r.id, r.data))
+      .sort((a, b) => untilNext(a, now) - untilNext(b, now) || a.month - b.month || a.day - b.day);
+  }, [records, today]);
 }
 
 function useOccurrences(withFestivals: boolean): readonly UpcomingItem[] {

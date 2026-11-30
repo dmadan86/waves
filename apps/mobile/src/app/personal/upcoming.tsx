@@ -114,6 +114,7 @@ export default function PersonalUpcomingScreen() {
     { label: h.thisWeek, items: grouped.thisWeek },
     { label: h.laterThisMonth, items: grouped.laterThisMonth },
     { label: h.nextMonth, items: grouped.nextMonth },
+    { label: h.later, items: grouped.later },
   ];
   const titleOfRow = (row: UpcomingRow): string =>
     row.item ? titleOf(row.item, t.dates) : row.title || t.personal.expense;

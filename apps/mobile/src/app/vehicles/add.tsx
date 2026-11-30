@@ -24,7 +24,11 @@ import { FREE_VEHICLE_CAP_ERROR, useVehicleWrites } from '@/data/vehicles';
 import { useStrings } from '@/i18n';
 import { useBottomClearance } from '@/lib/clearance';
 import { useDefaultCurrency } from '@/lib/currency';
+import { useAuth } from '@/lib/auth';
 import { friendlyError } from '@/lib/errors';
+import { secondRenewal } from '@/lib/vehiclePlan';
+import { kindName } from '@/lib/vehicleText';
+import { regionOf } from '@/lib/wealthPlan';
 import { router } from '@/lib/navigation';
 import { writesReady } from '@/lib/rentalScope';
 import { VEHICLE_ICON } from '@/lib/wizardIcons';
@@ -35,6 +39,9 @@ function AddBody() {
   const { t } = useStrings();
   const v = t.vehicles;
   const currency = useDefaultCurrency();
+  const { profile } = useAuth();
+  const region = regionOf(profile?.country_code);
+  const second = secondRenewal(region);
   const { space } = useLocalSearchParams<{ space?: string }>();
   const writes = useVehicleWrites(space);
   const subtitle = useSpaceName(space);
@@ -78,7 +85,7 @@ function AddBody() {
         year: Number.isInteger(y) && y >= 1900 && y <= 2200 ? y : null,
         fuel,
         currency,
-        renewals: [...renew('insurance', insurance), ...renew('emission_test', emission)],
+        renewals: [...renew('insurance', insurance), ...renew(second, emission)],
       });
       router.back();
     } catch (e) {
@@ -188,7 +195,7 @@ function AddBody() {
             clearLabel={v.notSet}
           />
           <DateAnswer
-            label={v.emissionExpiry}
+            label={kindName(v, second, region)}
             value={emission}
             onChange={setEmission}
             clearLabel={v.notSet}

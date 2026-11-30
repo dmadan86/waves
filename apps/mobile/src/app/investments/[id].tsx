@@ -11,7 +11,7 @@ import { Button, IconButton, iconSize, Row, Screen, Text, useTheme } from '@wave
 import { PersonalGuard } from '@/components/PersonalGuard';
 import { OverflowMenu } from '@/components/OverflowMenu';
 import { ListRow, PlainHeader, SectionHeader, StandardCard } from '@/components/standard';
-import { AmountSheet, RenameSheet, useWealthMoney } from '@/components/wealth/parts';
+import { AmountSheet, RecordMissing, RenameSheet, useWealthMoney } from '@/components/wealth/parts';
 import { todayIso, usePersonalLedger } from '@/data/personal';
 import { usePersonalWealth, useSpaceName, useWealthWrites } from '@/data/personalWealth';
 import { fill, useStrings } from '@/i18n';
@@ -45,15 +45,10 @@ function DetailBody() {
   const [today] = useState(() => todayIso());
 
   const inv = investments.find((i) => i.id === id);
-  if (!inv) {
-    return (
-      <Screen edges={[]}>
-        <PlainHeader title={w.investments} subtitle={spaceName} />
-      </Screen>
-    );
-  }
+  if (!inv) return <RecordMissing title={w.investments} />;
   const cur = inv.currency || dc;
-  const rule = ledger.recurrings.find((r) => r.investmentId === inv.id);
+  const rules = ledger.recurrings.filter((r) => r.investmentId === inv.id);
+  const rule = rules[0];
   const entries = ledger.txns.filter(
     (x) => x.investmentId === inv.id && isInvestmentCategory(x.category),
   );
@@ -61,8 +56,13 @@ function DetailBody() {
   const day = (iso: string): string =>
     new Date(`${iso}T12:00:00`).toLocaleDateString(locale, { day: 'numeric', month: 'short' });
   const closed = inv.status === 'closed';
+  // A write that fails says so; nothing here may look saved when it was not.
+  const attempt = (work: Promise<unknown>): void =>
+    void work.catch((caught) =>
+      toast.show(friendlyError(caught, t.couldNotSave, 'investments.write'), 'negative'),
+    );
   const saveInv = (patch: Partial<typeof inv>): void =>
-    void writes.saveInvestment({ ...inv, currency: cur, ...patch });
+    attempt(writes.saveInvestment({ ...inv, currency: cur, ...patch }));
 
   return (
     <Screen edges={[]}>
@@ -146,7 +146,7 @@ function DetailBody() {
         saveLabel={w.save}
         onClose={() => setSheet(null)}
         onSave={(amount, date) => {
-          void writes.addEntry(inv, amount, sheet === 'out' ? 'out' : 'in', date, inv.name);
+          attempt(writes.addEntry(inv, amount, sheet === 'out' ? 'out' : 'in', date, inv.name));
           setSheet(null);
         }}
       />
@@ -187,7 +187,7 @@ function DetailBody() {
                 {
                   icon: rule.active ? ('pause-outline' as const) : ('play-outline' as const),
                   label: rule.active ? w.pause : w.resume,
-                  onPress: () => void writes.setRuleActive(rule, !rule.active),
+                  onPress: () => attempt(writes.setRuleActive(rule, !rule.active)),
                 },
               ]
             : []),
@@ -196,7 +196,7 @@ function DetailBody() {
             label: closed ? w.resume : w.close,
             onPress: () => {
               saveInv({ status: closed ? 'active' : 'closed' });
-              if (rule && !closed && rule.active) void writes.setRuleActive(rule, false);
+              if (rule && !closed && rule.active) attempt(writes.setRuleActive(rule, false));
             },
           },
           {
@@ -217,7 +217,7 @@ function DetailBody() {
                 try {
                   for (const txnId of linkedPersonalTxnIds(ledger.txns, { investmentId: inv.id }))
                     await del.mutateAsync(txnId);
-                  if (rule) await del.mutateAsync(rule.id);
+                  for (const r of rules) await del.mutateAsync(r.id);
                   await del.mutateAsync(inv.id);
                 } catch (caught) {
                   toast.show(

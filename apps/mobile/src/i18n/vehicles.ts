@@ -77,6 +77,10 @@ export interface VehicleStrings {
   licenceExpiry: string;
   markSold: string;
   markActive: string;
+  markSoldTitle: string;
+  markSoldBody: string;
+  /** {n} */
+  soldCount: string;
   sold: string;
   moveTo: string;
   personal: string;
@@ -197,6 +201,10 @@ export const vehiclesEn: VehicleStrings = {
   licenceExpiry: 'Expiry date',
   markSold: 'Mark as sold',
   markActive: 'Mark as active',
+  markSoldTitle: 'Mark this vehicle as sold?',
+  markSoldBody:
+    'It moves to the Sold list at the bottom of Vehicles. You can mark it active again from there.',
+  soldCount: 'Sold ({n})',
   sold: 'Sold',
   moveTo: 'Move to...',
   personal: 'Personal',
@@ -313,6 +321,10 @@ export const vehiclesTa: VehicleStrings = {
   licenceExpiry: 'முடியும் நாள்',
   markSold: 'விற்றதாகக் குறி',
   markActive: 'பயன்பாட்டில் உள்ளதாகக் குறி',
+  markSoldTitle: 'இந்த வாகனம் விற்கப்பட்டதா?',
+  markSoldBody:
+    'இது வாகனங்கள் பக்கத்தின் கீழ் உள்ள விற்கப்பட்டவை பட்டியலுக்குச் செல்லும். அங்கிருந்து மீண்டும் செயலில் வைக்கலாம்.',
+  soldCount: 'விற்கப்பட்டவை ({n})',
   sold: 'விற்றது',
   moveTo: 'இதற்கு மாற்று…',
   personal: 'தனிப்பட்டது',
@@ -429,6 +441,9 @@ export const vehiclesHi: VehicleStrings = {
   licenceExpiry: 'खत्म होने की तारीख़',
   markSold: 'बिक गया चिह्नित करें',
   markActive: 'चालू चिह्नित करें',
+  markSoldTitle: 'इस वाहन को बिका हुआ मानें?',
+  markSoldBody: 'यह वाहन पेज के नीचे "बिके हुए" में चला जाएगा। वहाँ से इसे फिर चालू कर सकते हैं।',
+  soldCount: 'बिके हुए ({n})',
   sold: 'बिक गया',
   moveTo: 'यहाँ भेजें…',
   personal: 'निजी',
@@ -543,6 +558,9 @@ export const vehiclesAr: VehicleStrings = {
   licenceExpiry: 'تاريخ الانتهاء',
   markSold: 'تحديد كمباعة',
   markActive: 'تحديد كنشطة',
+  markSoldTitle: 'تحديد هذه المركبة كمباعة؟',
+  markSoldBody: 'ستنتقل إلى قائمة المباعة أسفل صفحة المركبات. يمكنك إعادتها إلى النشطة من هناك.',
+  soldCount: 'المباعة ({n})',
   sold: 'مباعة',
   moveTo: 'نقل إلى…',
   personal: 'شخصي',

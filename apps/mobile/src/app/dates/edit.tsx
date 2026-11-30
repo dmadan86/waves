@@ -5,24 +5,15 @@
  */
 
 import { useEffect, useRef, useState } from 'react';
-import { Platform, Pressable, ScrollView, TextInput, View } from 'react-native';
+import { Platform, Pressable, ScrollView, TextInput } from 'react-native';
 import DateTimePicker, { DateTimePickerAndroid } from '@react-native-community/datetimepicker';
 import Ionicons from '@expo/vector-icons/Ionicons';
 import { useLocalSearchParams } from 'expo-router';
-import {
-  Button,
-  Chip,
-  iconSize,
-  Row,
-  Screen,
-  Text,
-  Toggle,
-  useTabBarClearance,
-  useTheme,
-} from '@waves/ui';
+import { Button, Chip, iconSize, Row, Screen, Text, useTabBarClearance, useTheme } from '@waves/ui';
 import { DATE_LABEL_KINDS, type DateLabelKind } from '@waves/core';
 
-import { PlainHeader, StandardCard } from '@/components/standard';
+import { PlainHeader } from '@/components/standard';
+import { RecordMissing } from '@/components/wealth/parts';
 import { usePersonalDates, useSaveDate } from '@/data/personalDates';
 import { useDeletePersonalRecord } from '@/data/personal';
 import { useStrings } from '@/i18n';
@@ -33,7 +24,7 @@ import { useToast } from '@/lib/toast';
 
 const NEEDS_NAME: readonly DateLabelKind[] = ['family_birthday', 'other'];
 
-export default function EditDateScreen() {
+function EditDateForm() {
   const theme = useTheme();
   const clearance = useTabBarClearance();
   const { t, locale } = useStrings();
@@ -192,23 +183,6 @@ export default function EditDateScreen() {
           />
         ) : null}
 
-        {/* Sharing needs a profiles migration (phase 2): shown, but off and not yet usable. */}
-        <StandardCard>
-          <Row style={{ alignItems: 'center', gap: theme.spacing.md }}>
-            <View style={{ flex: 1 }}>
-              <Text style={{ fontWeight: '700' }}>{t.dates.shareLabel}</Text>
-              <Text variant="caption" tone="muted">
-                {t.dates.shareComing}
-              </Text>
-            </View>
-            <Toggle
-              value={false}
-              onValueChange={() => {}}
-              disabled
-              accessibilityLabel={t.dates.shareLabel}
-            />
-          </Row>
-        </StandardCard>
         <Row style={{ alignItems: 'center', gap: theme.spacing.sm }}>
           <Ionicons name="lock-closed-outline" size={iconSize.sm} color={theme.color.textMuted} />
           <Text variant="caption" tone="muted" style={{ flex: 1 }}>
@@ -243,4 +217,13 @@ export default function EditDateScreen() {
       </ScrollView>
     </Screen>
   );
+}
+
+/** An id that is not (or not yet) there gets a spinner, then a way back: never a blank "new" form. */
+export default function EditDateScreen() {
+  const { id } = useLocalSearchParams<{ id?: string }>();
+  const { t } = useStrings();
+  const dates = usePersonalDates();
+  if (id && !dates.some((d) => d.id === id)) return <RecordMissing title={t.dates.title} />;
+  return <EditDateForm />;
 }

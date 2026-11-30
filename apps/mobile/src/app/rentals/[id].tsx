@@ -43,7 +43,13 @@ import {
 import { PropertyArt } from '@/components/wealth/PropertyArt';
 import { DetailsCard, DocumentsCard } from '@/components/wealth/RentalExtras';
 import { RaiseCard, useRaisePrompts } from '@/components/wealth/RaiseCard';
-import { AmountSheet, RenameSheet, StatusPill, useWealthMoney } from '@/components/wealth/parts';
+import {
+  AmountSheet,
+  RecordMissing,
+  RenameSheet,
+  StatusPill,
+  useWealthMoney,
+} from '@/components/wealth/parts';
 import { todayIso, usePersonalLedger } from '@/data/personal';
 import {
   usePersonalWealth,
@@ -241,13 +247,7 @@ function DetailBody() {
   const prop = properties.find((p) => p.id === id);
   // No orphan sweep: records hydrate store by store and skip rows that cannot be read, so an
   // incomplete list is indistinguishable from "deleted". Folders go only on an explicit delete.
-  if (!prop) {
-    return (
-      <Screen edges={[]}>
-        <PlainHeader title={w.rentals} />
-      </Screen>
-    );
-  }
+  if (!prop) return <RecordMissing title={w.rentals} />;
   const cur = prop.currency || dc;
   const v = propertyView(prop, tenancies, ledger.recurrings, ledger.txns, today);
   const tn = v.tenancy;
@@ -293,7 +293,11 @@ function DetailBody() {
     // A full payment of an untouched due date keeps one fixed id (see recordRent).
     const full = fullPaymentOf(unpaid, amount);
     if (!v.rule) return;
-    void writes.recordRent(v.rule, prop.id, amount, date, unit, full).then(hapticSuccess, () => {});
+    void writes
+      .recordRent(v.rule, prop.id, amount, date, unit, full)
+      .then(hapticSuccess, (caught) =>
+        toast.show(friendlyError(caught, t.couldNotSave, 'rentals.recordRent'), 'negative'),
+      );
   };
   const lastBy = lastPayment
     ? store.records.find((r) => r.id === lastPayment.id)?.created_by
@@ -339,9 +343,16 @@ function DetailBody() {
   };
 
   // Children first, the property last: a failure midway leaves it on screen to delete again.
-  const deleteProperty = async (first?: () => Promise<void>): Promise<void> => {
+  const deleteProperty = async (): Promise<void> => {
     try {
-      await first?.();
+      // Every tenancy of the property, past ones too, with their rent rules (rules first,
+      // so a retry still finds them through the tenancy).
+      const owned = tenancies.filter((x) => x.propertyId === prop.id);
+      for (const x of owned) {
+        for (const r of ledger.recurrings.filter((rule) => rule.tenancyId === x.id))
+          await del.mutateAsync(r.id);
+        await writes.deleteTenancy(x);
+      }
       for (const txnId of linkedPersonalTxnIds(ledger.txns, { propertyId: prop.id }))
         await del.mutateAsync(txnId);
       await del.mutateAsync(prop.id);
@@ -385,11 +396,7 @@ function DetailBody() {
                 }))
               )
                 return;
-              await deleteProperty(async () => {
-                // Rules before the tenancy: a retry still finds them through it.
-                for (const r of v.rules) await del.mutateAsync(r.id);
-                await writes.deleteTenancy(tn);
-              });
+              await deleteProperty();
             })();
           },
         },

@@ -333,13 +333,14 @@ export interface UpcomingView {
   readonly rows: readonly UpcomingRow[];
 }
 
-export type UpcomingSectionKey = 'overdue' | 'thisWeek' | 'laterThisMonth' | 'nextMonth';
+export type UpcomingSectionKey = 'overdue' | 'thisWeek' | 'laterThisMonth' | 'nextMonth' | 'later';
 export function groupUpcoming(
   rows: readonly UpcomingRow[],
   today: string,
 ): Record<UpcomingSectionKey, readonly UpcomingRow[]> {
   const next = addMonths(today.slice(0, 7), 1);
-  const matching = rows.filter((r) => r.date && r.date.slice(0, 7) <= next);
+  const dated = rows.filter((r) => r.date);
+  const matching = dated.filter((r) => r.date!.slice(0, 7) <= next);
   return {
     overdue: matching.filter((r) => r.date! < today),
     thisWeek: matching.filter((r) => r.date! >= today && r.inDays <= 7),
@@ -347,6 +348,8 @@ export function groupUpcoming(
       (r) => r.inDays > 7 && r.date!.slice(0, 7) === today.slice(0, 7),
     ),
     nextMonth: matching.filter((r) => r.date!.slice(0, 7) === next && r.inDays > 7),
+    // Anything further out is still listed, so a due item is never silently missing.
+    later: dated.filter((r) => r.date!.slice(0, 7) > next),
   };
 }
 

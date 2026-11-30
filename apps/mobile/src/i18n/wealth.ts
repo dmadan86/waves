@@ -78,6 +78,7 @@ export interface WealthStrings {
   yes: string;
   no: string;
   save: string;
+  recordMissing: string;
   emptyInvestments: string;
   nextOn: string;
   noSchedule: string;
@@ -372,6 +373,7 @@ export const wealthEn: WealthStrings = {
   yes: 'Yes',
   no: 'No',
   save: 'Save',
+  recordMissing: 'This item is no longer here.',
   emptyInvestments:
     'Add an investment to see what goes in each month and what you have put in so far.',
   nextOn: 'Next {date}',
@@ -652,6 +654,7 @@ export const wealthTa: WealthStrings = {
   yes: 'ஆம்',
   no: 'இல்லை',
   save: 'சேமி',
+  recordMissing: 'இது இனி இங்கு இல்லை.',
   emptyInvestments: 'மாதந்தோறும் எவ்வளவு செல்கிறது, இதுவரை என்ன போட்டீர்கள் என அறிய முதலீட்டைச் சேருங்கள்.',
   nextOn: 'அடுத்தது {date}',
   noSchedule: 'அட்டவணை இல்லை',
@@ -932,6 +935,7 @@ export const wealthHi: WealthStrings = {
   yes: 'हाँ',
   no: 'नहीं',
   save: 'सेव करें',
+  recordMissing: 'यह अब यहाँ नहीं है।',
   emptyInvestments: 'हर महीने कितना जाता है और अब तक क्या डाला, यह देखने के लिए निवेश जोड़ें।',
   nextOn: 'अगली बार {date}',
   noSchedule: 'कोई शेड्यूल नहीं',
@@ -1210,6 +1214,7 @@ export const wealthAr: WealthStrings = {
   yes: 'نعم',
   no: 'لا',
   save: 'حفظ',
+  recordMissing: 'لم يعد هذا العنصر موجودًا.',
   emptyInvestments: 'أضف استثمارًا لترى كم يُضاف كل شهر وما الذي وضعته حتى الآن.',
   nextOn: 'التالي {date}',
   noSchedule: 'لا جدول',

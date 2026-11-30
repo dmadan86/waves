@@ -10,6 +10,7 @@ import {
   goingInPerMonth,
   investedSoFar,
   INVESTMENT_TYPES,
+  type CurrencyCode,
   stepOccurrence,
   type InvestmentType,
   type PersonalInvestment,
@@ -35,6 +36,7 @@ import { useBottomClearance } from '@/lib/clearance';
 import { useEntitlement } from '@/lib/useEntitlement';
 import { router } from '@/lib/navigation';
 import { atInvestmentLimit } from '@/lib/wealthPlan';
+import { investedSummary, otherCurrenciesLine } from '@/lib/personalAccounts';
 
 function InvestmentsBody() {
   const theme = useTheme();
@@ -52,10 +54,20 @@ function InvestmentsBody() {
 
   const active = investments.filter((i) => i.status === 'active');
   const cur = (i: PersonalInvestment): string => i.currency || dc;
-  const shown = investments.filter((i) => cur(i) === dc);
-  const totalIn = shown
-    .filter((i) => i.status === 'active')
-    .reduce((s, i) => s + investedSoFar({ ...i, currency: dc }, ledger.txns), 0n);
+  // Default currency only in the figure; every other currency is named under it, never added in.
+  const invested = investedSummary(
+    active.map((i) => ({
+      currency: cur(i),
+      amount: investedSoFar({ ...i, currency: cur(i) }, ledger.txns),
+    })),
+    dc,
+  );
+  const totalIn = invested.amount;
+  const otherNote = otherCurrenciesLine(
+    invested.others,
+    (amount, currency) => fmt(amount, currency as CurrencyCode),
+    (n) => fill(t.personalHome.moreCurrencies, { n }),
+  );
   const perMonth = goingInPerMonth(
     ledger.recurrings.filter((r) => active.some((i) => i.id === r.investmentId)),
     dc,
@@ -129,6 +141,11 @@ function InvestmentsBody() {
               {fmt(totalIn, dc)}
             </Text>
           </Row>
+          {otherNote ? (
+            <Text variant="caption" tone="muted">
+              {otherNote}
+            </Text>
+          ) : null}
         </StandardCard>
 
         {groups.map((g, gi) => (
@@ -146,7 +163,7 @@ function InvestmentsBody() {
                         <Ionicons name="trending-up" size={iconSize.lg} color={theme.color.brand} />
                       </RowTile>
                     }
-                    subtitle={inv.status === 'closed' ? w.closed : nextLabel(inv)}
+                    subtitle={inv.status === 'closed' ? undefined : nextLabel(inv)}
                     amount={fmt(
                       investedSoFar({ ...inv, currency: cur(inv) }, ledger.txns),
                       cur(inv),

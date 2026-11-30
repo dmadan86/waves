@@ -11,7 +11,7 @@ import { Button, iconSize, Screen, Text, useTheme } from '@waves/ui';
 import { PersonalGuard } from '@/components/PersonalGuard';
 import { FieldLabel } from '@/components/company/EntryForm';
 import { PlainHeader, StandardCard } from '@/components/standard';
-import { DateAnswer, TextAnswer } from '@/components/wealth/parts';
+import { DateAnswer, RecordMissing, TextAnswer } from '@/components/wealth/parts';
 import { DocumentsCard } from '@/components/wealth/RentalExtras';
 import { useSpaceName } from '@/data/personalWealth';
 import { usePersonalVehicles, useVehicleWrites } from '@/data/vehicles';
@@ -40,7 +40,7 @@ function LicenceBody() {
   const toast = useToast();
   const existing = licences.find((l) => l.id === id);
   const [newId] = useState(() => randomUUID());
-  const [holder, setHolder] = useState(existing?.holderName ?? '');
+  const [holder, setHolder] = useState(existing?.holderName ?? profile?.display_name ?? '');
   const [number, setNumber] = useState(existing?.number ?? '');
   const [cls, setCls] = useState(existing?.licenceClass ?? '');
   const [expiry, setExpiry] = useState<string | null>(existing?.expiry ?? null);
@@ -48,16 +48,21 @@ function LicenceBody() {
   const active = vehicles.filter((x) => x.status === 'active');
 
   const save = async (): Promise<void> => {
-    await writes.saveLicence({
-      id: existing?.id ?? newId,
-      holderName: holder.trim(),
-      number: number.trim() || null,
-      licenceClass: cls.trim() || null,
-      expiry,
-      remindDaysBefore: existing?.remindDaysBefore ?? DEFAULT_REMIND_DAYS,
-      vehicleIds: linked,
-      carried: existing?.carried,
-    });
+    try {
+      await writes.saveLicence({
+        id: existing?.id ?? newId,
+        holderName: holder.trim(),
+        number: number.trim() || null,
+        licenceClass: cls.trim() || null,
+        expiry,
+        remindDaysBefore: existing?.remindDaysBefore ?? DEFAULT_REMIND_DAYS,
+        vehicleIds: linked,
+        carried: existing?.carried,
+      });
+    } catch (caught) {
+      toast.show(friendlyError(caught, t.couldNotSave, 'licence.save'), 'negative');
+      return;
+    }
     router.back();
   };
 
@@ -192,10 +197,20 @@ function LicenceBody() {
   );
 }
 
+/** An edit link waits for its record: the form is filled once, so it must not mount empty. */
+function LicenceGate() {
+  const { id, space } = useLocalSearchParams<{ id?: string; space?: string }>();
+  const { licences } = usePersonalVehicles(space);
+  const { t } = useStrings();
+  if (id && !licences.some((l) => l.id === id))
+    return <RecordMissing title={t.vehicles.licenceTitle} />;
+  return <LicenceBody />;
+}
+
 export default function LicenceScreen() {
   return (
     <PersonalGuard>
-      <LicenceBody />
+      <LicenceGate />
     </PersonalGuard>
   );
 }

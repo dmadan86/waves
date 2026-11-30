@@ -118,6 +118,9 @@ describe('upcoming screen helpers', () => {
     expect(grouped.thisWeek).toHaveLength(1);
     expect(grouped.laterThisMonth).toHaveLength(0);
     expect(grouped.nextMonth).toHaveLength(3);
+    // Every dated row lands in a group: nothing due is silently dropped.
+    const placed = Object.values(grouped).reduce((n, g) => n + g.length, 0);
+    expect(placed).toBe(view.rows.filter((r) => r.date).length);
     expect(filterUpcoming(view, 'bills').every((r) => !r.income)).toBe(true);
   });
 

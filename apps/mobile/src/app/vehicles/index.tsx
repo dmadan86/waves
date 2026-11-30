@@ -3,6 +3,7 @@
 import { PersonalEmpty } from '@/components/personal/PersonalEmpty';
 import { useLocalSearchParams } from 'expo-router';
 import Ionicons from '@expo/vector-icons/Ionicons';
+import { useState } from 'react';
 import { Pressable, ScrollView, View } from 'react-native';
 
 import { directionalIcon, iconSize, Row, Screen, Text, useTheme } from '@waves/ui';
@@ -46,6 +47,10 @@ function VehiclesBody() {
   const today = todayIso();
   const month = today.slice(0, 7);
   const active = vehicles.filter((x) => x.status === 'active');
+  const sold = vehicles.filter((x) => x.status !== 'active');
+  // A sold vehicle stays reachable here, folded away, so it can be opened or marked active again.
+  const [showSold, setShowSold] = useState(false);
+  const rows = showSold ? [...active, ...sold] : active;
   const limit = atVehicleLimit(ownCount, isPro);
   const readOnly = isFormer(space ?? '');
   const add = (): void =>
@@ -103,7 +108,7 @@ function VehiclesBody() {
     </PressableScale>
   );
 
-  if (active.length === 0) {
+  if (vehicles.length === 0) {
     return (
       <Screen edges={[]}>
         <PlainHeader title={v.vehicles} subtitle={subtitle} />
@@ -150,9 +155,9 @@ function VehiclesBody() {
             </Text>
           </StandardCard>
         </Stagger>
-        {active.map((x, i) => {
+        {rows.map((x, i) => {
           const cur = x.currency || dc;
-          const due = dueSoon(x, today)[0];
+          const due = x.status === 'active' ? dueSoon(x, today)[0] : undefined;
           return (
             <Stagger key={x.id} index={i + 2}>
               <PressableScale
@@ -212,6 +217,24 @@ function VehiclesBody() {
             </Stagger>
           );
         })}
+        {sold.length > 0 ? (
+          <Pressable
+            accessibilityRole="button"
+            accessibilityState={{ expanded: showSold }}
+            hitSlop={10}
+            onPress={() => setShowSold((open) => !open)}
+            style={{ flexDirection: 'row', alignItems: 'center', gap: theme.spacing.xs }}
+          >
+            <Text variant="body" style={{ color: theme.color.brand, fontWeight: '700' }}>
+              {fill(v.soldCount, { n: sold.length })}
+            </Text>
+            <Ionicons
+              name={showSold ? 'chevron-up' : 'chevron-down'}
+              size={iconSize.md}
+              color={theme.color.brand}
+            />
+          </Pressable>
+        ) : null}
         {limit ? (
           <Text variant="caption" tone="muted">
             {v.freeLimit}

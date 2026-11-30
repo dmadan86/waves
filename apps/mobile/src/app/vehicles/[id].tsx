@@ -19,7 +19,7 @@ import {
   SectionHeader,
   StandardCard,
 } from '@/components/standard';
-import { StatusPill, RenameSheet, useWealthMoney } from '@/components/wealth/parts';
+import { RecordMissing, StatusPill, RenameSheet, useWealthMoney } from '@/components/wealth/parts';
 import { DocumentsCard } from '@/components/wealth/RentalExtras';
 import { ExpenseSheet, FieldsSheet, RenewalSheet } from '@/components/wealth/VehicleSheets';
 import { todayIso, usePersonalLedger } from '@/data/personal';
@@ -136,7 +136,7 @@ function DetailBody() {
   const { id, space } = useLocalSearchParams<{ id: string; space?: string }>();
   const spaceName = useSpaceName(space);
   const ledger = usePersonalLedger(space);
-  const { vehicles } = usePersonalVehicles(space);
+  const { vehicles, licences } = usePersonalVehicles(space);
   const writes = useVehicleWrites(space);
   const store = useRentalStore(space);
   const groups = useGroups().data;
@@ -156,13 +156,7 @@ function DetailBody() {
   const veh = vehicles.find((x) => x.id === id);
   // No orphan sweep: records hydrate store by store and skip rows that cannot be read, so an
   // incomplete list is indistinguishable from "deleted". Folders go only on an explicit delete.
-  if (!veh) {
-    return (
-      <Screen edges={[]}>
-        <PlainHeader title={v.vehicles} />
-      </Screen>
-    );
-  }
+  if (!veh) return <RecordMissing title={v.vehicles} />;
   const cur = veh.currency || dc;
   const unit = distanceUnit(region);
   const none = v.notSet;
@@ -172,7 +166,11 @@ function DetailBody() {
   const strip = spendStrip(ledger.txns, veh.id, today, cur);
   const peak = strip.reduce((m, x) => (x.total > m ? x.total : m), 0n);
   const save = (patch: Partial<PersonalVehicle>): void =>
-    void writes.saveVehicle({ ...veh, ...patch });
+    void writes
+      .saveVehicle({ ...veh, ...patch })
+      .catch((caught) =>
+        toast.show(friendlyError(caught, t.couldNotSave, 'vehicles.save'), 'negative'),
+      );
   const setRenewals = (renewals: VehicleRenewal[]): void => save({ renewals });
   const monthLetter = (m: string): string =>
     new Date(`${m}-01T12:00:00`).toLocaleDateString(locale, { month: 'narrow' });
@@ -212,7 +210,18 @@ function DetailBody() {
     {
       icon: 'pricetag-outline',
       label: veh.status === 'active' ? v.markSold : v.markActive,
-      onPress: () => save({ status: veh.status === 'active' ? 'sold' : 'active' }),
+      onPress: () =>
+        void (async () => {
+          if (veh.status === 'active') {
+            const ok = await confirm({
+              title: v.markSoldTitle,
+              body: v.markSoldBody,
+              confirmLabel: v.markSold,
+            });
+            if (!ok) return;
+          }
+          save({ status: veh.status === 'active' ? 'sold' : 'active' });
+        })(),
     },
     {
       icon: 'trash-outline',
@@ -230,6 +239,12 @@ function DetailBody() {
           )
             return;
           try {
+            // The licence must not keep pointing at a vehicle that is gone.
+            for (const l of licences.filter((x) => x.vehicleIds.includes(veh.id)))
+              await writes.saveLicence({
+                ...l,
+                vehicleIds: l.vehicleIds.filter((x) => x !== veh.id),
+              });
             await store.del(veh.id);
           } catch (caught) {
             toast.show(
@@ -436,14 +451,16 @@ function DetailBody() {
         <SectionHeader
           title={v.renewalsTitle}
           trailing={
-            <Pressable
-              accessibilityRole="button"
-              accessibilityLabel={v.addRenewal}
-              hitSlop={10}
-              onPress={() => setSheet({ k: 'renewal', r: null })}
-            >
-              <Ionicons name="add" size={iconSize.lg} color={theme.color.brand} />
-            </Pressable>
+            veh.renewals.length === 0 ? undefined : (
+              <Pressable
+                accessibilityRole="button"
+                accessibilityLabel={v.addRenewal}
+                hitSlop={10}
+                onPress={() => setSheet({ k: 'renewal', r: null })}
+              >
+                <Ionicons name="add" size={iconSize.lg} color={theme.color.brand} />
+              </Pressable>
+            )
           }
         />
         {veh.renewals.length === 0 ? (

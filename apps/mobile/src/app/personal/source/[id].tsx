@@ -29,6 +29,7 @@ import {
   frequencyOf,
   money,
   recurringOccurrenceId,
+  skipOverdueOccurrences,
   stepOccurrence,
   type Occurrence,
   type OccurrenceStatus,
@@ -62,6 +63,8 @@ import { usePostRecurring } from '@/data/postRecurring';
 import { fill, plural, useStrings } from '@/i18n';
 import { dateTimeFormat } from '@/lib/dateTimeFormat';
 import { nextDateLabel, periodLabel, ruleTimeline, rulePayments } from '@/lib/recurringList';
+import { friendlyError } from '@/lib/errors';
+import { showDate as formatDay } from '@/lib/expenseDay';
 import { useToast } from '@/lib/toast';
 import { PersonalGuard } from '@/components/PersonalGuard';
 import { useBottomClearance } from '@/lib/clearance';
@@ -193,12 +196,22 @@ function SourceTimelineScreenBody() {
                     label={income ? t.personal.postNow : h.markPaid}
                     disabled={posting}
                     onPress={() => {
-                      void post(rule).then(() =>
-                        toast.show(
-                          fill(t.personal.markedDone, {
-                            date: nextDateLabel(stepOccurrence(rule, rule.nextDate), locale, today),
-                          }),
-                        ),
+                      void post(rule).then(
+                        () =>
+                          toast.show(
+                            fill(t.personal.markedDone, {
+                              date: nextDateLabel(
+                                stepOccurrence(rule, rule.nextDate),
+                                locale,
+                                today,
+                              ),
+                            }),
+                          ),
+                        (caught) =>
+                          toast.show(
+                            friendlyError(caught, t.couldNotSave, 'recurring.markPaid'),
+                            'negative',
+                          ),
                       );
                     }}
                   />
@@ -226,7 +239,12 @@ function SourceTimelineScreenBody() {
                     upsert.mutate({
                       recordId: rule.id,
                       recordKind: 'recurring',
-                      data: encodeRecurring({ ...rule, active: !rule.active }),
+                      data: encodeRecurring({
+                        ...rule,
+                        active: !rule.active,
+                        // Resuming skips the dates missed while paused, as the list does.
+                        ...(!rule.active ? { nextDate: skipOverdueOccurrences(rule, today) } : {}),
+                      }),
                     })
                   }
                 />
@@ -414,7 +432,8 @@ function RecordSheet({
   today: string;
 }) {
   const theme = useTheme();
-  const { t } = useStrings();
+  const { t, locale } = useStrings();
+  const toast = useToast();
   const upsert = useUpsertPersonalRecord();
 
   const [amount, setAmount] = useState<bigint>(occurrence.expected);
@@ -443,7 +462,11 @@ function RecordSheet({
           recurringId: rule.id,
         }),
       },
-      { onSuccess: onClose },
+      {
+        onSuccess: onClose,
+        onError: (caught) =>
+          toast.show(friendlyError(caught, t.couldNotSave, 'recurring.record'), 'negative'),
+      },
     );
   };
 
@@ -458,7 +481,7 @@ function RecordSheet({
         </Row>
 
         <Text variant="caption" tone="muted">
-          {fill(t.personal.expectedOn, { date: occurrence.dueDate })}
+          {fill(t.personal.expectedOn, { date: formatDay(occurrence.dueDate, locale) })}
         </Text>
 
         <View style={{ alignItems: 'center', paddingVertical: theme.spacing.md }}>
@@ -478,7 +501,7 @@ function RecordSheet({
             borderRadius: theme.radius.md,
           }}
         >
-          <Text variant="body">{date}</Text>
+          <Text variant="body">{formatDay(date, locale)}</Text>
           <Ionicons name="calendar-outline" size={iconSize.md} color={theme.color.textMuted} />
         </Pressable>
         {showDate ? (
