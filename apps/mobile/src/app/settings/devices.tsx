@@ -125,7 +125,7 @@ export default function DevicesScreen() {
   const rows = useMemo(() => devices.data ?? [], [devices.data]);
   // Re-read the clock whenever the list is (re)fetched, so relative times and
   // the active count follow a pull-to-refresh.
-  // eslint-disable-next-line react-hooks/exhaustive-deps, react-hooks/purity -- the clock is deliberately keyed to the fetch
+  // eslint-disable-next-line react-hooks/exhaustive-deps -- the clock is deliberately keyed to the fetch
   const now = useMemo(() => Date.now(), [devices.dataUpdatedAt]);
   // A failed fetch with nothing cached is not an empty list: offline, `rows`
   // would be [] and the screen would say "only this device" — a claim about
