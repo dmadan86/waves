@@ -64,18 +64,31 @@ describe('householdBudgetNudge', () => {
 
 describe('Family Home shares the Today pieces', () => {
   const read = (p: string) => readFileSync(new URL(`../${p}`, import.meta.url), 'utf8');
-  it('HouseholdScreen draws the scenic hero, week, needs card and coming-up list', () => {
+  it('household uses the Personal layout: Personal header bar and Personal Home, no scenic hero', () => {
     const hh = read('src/components/household/HouseholdScreen.tsx');
-    for (const piece of ['<GroupHero', '<GroupSlimBar', '<TodayWeek', '<NeedsYouCard', '<NudgeRow'])
+    // Personal's own Home, fed by the group; Personal's own header bar around it.
+    for (const piece of ['<HouseholdTabHeader', '<PersonalToday', 'scope={scope}', '<NeedsYouCard'])
       expect(hh).toContain(piece);
+    for (const gone of ['GroupHero', 'GroupSlimBar', 'ScenicScreen', '<TodayWeek', '<ComingUpHome'])
+      expect(hh).not.toContain(gone);
     expect(hh).not.toContain('<TabHeader');
     expect(hh).not.toContain('<CalmHeader');
     // Share it pots have no debt: no Settle up in the menu.
-    expect(hh).toContain('isPoolGroup(group.data)\n      ? []');
-    expect(read('src/components/home/ComingUpHome.tsx')).toContain('<ComingUpList');
-    expect(read('src/components/home/ComingUpHome.tsx')).not.toContain('c.dueTitle');
-    expect(read('src/components/personal/PersonalToday.tsx')).toContain('<PeriodSwitch');
-    expect(read('src/components/personal/PersonalToday.tsx')).toContain('<ComingUpList');
+    expect(read('src/components/household/HouseholdTabHeader.tsx')).toContain(
+      'isPoolGroup(group.data)\n      ? []',
+    );
+    const header = read('src/components/household/HouseholdTabHeader.tsx');
+    expect(header).toContain('<TabHeaderBar');
+    expect(read('src/components/personal/PersonalTabHeader.tsx')).toContain('<TabHeaderBar');
+    const today = read('src/components/personal/PersonalToday.tsx');
+    expect(today).toContain('<PeriodSwitch');
+    expect(today).toContain('<ComingUpList');
+    expect(today).toContain('scope?: PeriodScope');
+    // Every household tab root wears the same header; households are never scenic.
+    expect(read('src/app/group/[id]/index.tsx')).toContain('<HouseholdTabHeader');
+    expect(read('src/app/group/[id]/insights.tsx')).toContain('<HouseholdTabHeader');
+    expect(read('src/app/group/[id]/members.tsx')).toContain('<HouseholdTabHeader');
+    expect(read('src/components/ScenicScope.tsx')).toContain('hasHouseholdHome(group.data)');
   });
 });
 

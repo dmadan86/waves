@@ -237,7 +237,16 @@ export function SpaceSwitchSheet({
 }
 
 /** `current` is 'personal' or the open company's id; `label` is what the pill says. */
-export function SpacePill({ current, label }: { current: Space; label: string }) {
+export function SpacePill({
+  current,
+  label,
+  plain = false,
+}: {
+  current: Space;
+  label: string;
+  /** A household's own name: the same pill, but nothing to switch to. */
+  plain?: boolean;
+}) {
   const theme = useTheme();
   const { t } = useStrings();
   const [open, setOpen] = useState(false);
@@ -245,7 +254,7 @@ export function SpacePill({ current, label }: { current: Space; label: string })
   const pillRef = useRef<View>(null);
   const companyIds = useViewerCompanyIds();
   // Only-groups users have nothing to switch to: a plain label, no chevron, no sheet.
-  const switchable = companyIds.length > 0;
+  const switchable = companyIds.length > 0 && !plain;
   const personal = current === 'personal';
 
   return (
@@ -277,7 +286,7 @@ export function SpacePill({ current, label }: { current: Space; label: string })
         }}
       >
         <Ionicons
-          name={personal ? 'person-circle' : 'business'}
+          name={plain ? 'people-circle' : personal ? 'person-circle' : 'business'}
           size={iconSize.lg}
           color={theme.color.brand}
         />

@@ -8,6 +8,7 @@
 import type { ComponentType } from 'react';
 import { useLocalSearchParams } from 'expo-router';
 
+import { hasHouseholdHome } from '@waves/core';
 import { ScenicTheme } from '@waves/ui';
 import { GroupType } from '@/data/types';
 
@@ -25,12 +26,13 @@ export function withScenic<P extends object>(Screen: ComponentType<P>): Componen
   return Scenic;
 }
 
-/** A /group/[id]/... screen: scenic for personal groups, calm for a company's. */
+/** A /group/[id]/... screen: scenic for trips and friends, calm for a company's and a household's (Personal's own look). */
 export function withScenicGroup<P extends object>(Screen: ComponentType<P>): ComponentType<P> {
   function ScenicGroup(props: P) {
     const { id } = useLocalSearchParams<{ id?: string }>();
     const { group } = useGroup(id ?? '');
-    if (group.data?.type === GroupType.Company) return <Screen {...props} />;
+    if (group.data?.type === GroupType.Company || hasHouseholdHome(group.data))
+      return <Screen {...props} />;
     return (
       <ScenicTheme>
         <Screen {...props} />

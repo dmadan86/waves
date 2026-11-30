@@ -6,11 +6,16 @@
  * mirror; every number follows the selected period.
  */
 
-import { useMemo, useState } from 'react';
+import { useMemo, useState, type ReactNode } from 'react';
 import { I18nManager, Pressable, View } from 'react-native';
 
 import { Row, Sheet, Text, useTheme } from '@waves/ui';
-import { resolveCategory, type PersonalTxn } from '@waves/core';
+import {
+  resolveCategory,
+  type HouseholdUpcoming,
+  type PersonalBudget,
+  type PersonalTxn,
+} from '@waves/core';
 
 import { CategoryBadge, CategoryPicker } from '@/components/Category';
 import { PeriodArt } from '@/components/personal/PeriodArt';
@@ -44,7 +49,7 @@ import { recentlyPaid } from '@/lib/calm/doneLine';
 import { needsYou, uncategorizedTxns, visibleNeeds } from '@/lib/calm/needsYou';
 import { rentItems } from '@/lib/calm/rentDue';
 import { addDays } from '@/lib/calm/weekPace';
-import { containsDay, periodOf, type Period } from '@/lib/period';
+import { containsDay, monthsOf, periodOf, type Period } from '@/lib/period';
 import { periodFigures } from '@/lib/personalPeriod';
 import { personalTxnCategoryLabel } from '@/lib/personalTxnCategoryLabel';
 import { WEEK_START } from '@/lib/calendarGrid';
@@ -54,12 +59,56 @@ import { openPlanning } from '@/lib/openPlanning';
 import { entryRecord } from '@/lib/personalEntry';
 import { billRows } from '@/lib/personalUpcoming';
 import { usePersonalUpcoming } from '@/components/personal/PersonalHomeParts';
+import type { UpcomingRow } from '@/lib/personalUpcoming';
 import { titleOf } from '@/lib/dateReminders/text';
 import { useSourceLabel } from '@/components/IncomeSource';
 
 const CHEVRON = I18nManager.isRTL ? '‹' : '›';
 
-export function PersonalToday({ today, currency }: { today: string; currency: string }) {
+/**
+ * A shared space (couple, family, home, pot) drawn with Personal's own Home: the same switch,
+ * summary card, sections and spacing, fed by the group's expenses instead of the owner's ledger.
+ * Everything that differs is here: the rows, the monthly income, the "Needs you" card and where
+ * the taps go.
+ */
+export interface PeriodScope {
+  readonly txns: readonly PersonalTxn[];
+  readonly budgets: readonly PersonalBudget[];
+  readonly upcoming: readonly HouseholdUpcoming[];
+  /** What the space takes in each month (income plans + rent); 0 for none. */
+  readonly monthlyIncome: bigint;
+  /** The "Needs you" card, or its all-set line. */
+  readonly needs: ReactNode;
+  readonly go: {
+    readonly entry: (id: string) => void;
+    readonly add: () => void;
+    readonly transactions: () => void;
+    readonly reports: () => void;
+    readonly calendar: () => void;
+    readonly budgets: () => void;
+  };
+}
+
+const billRow = (r: HouseholdUpcoming): UpcomingRow => ({
+  key: r.key,
+  kind: 'bill',
+  tone: 'brand',
+  inDays: r.inDays,
+  date: r.date,
+  title: r.title,
+  amount: r.amount,
+  currency: r.currency,
+});
+
+export function PersonalToday({
+  today,
+  currency,
+  scope,
+}: {
+  today: string;
+  currency: string;
+  scope?: PeriodScope;
+}) {
   const theme = useTheme();
   const { t, locale } = useStrings();
   const c = t.calm;
@@ -73,34 +122,48 @@ export function PersonalToday({ today, currency }: { today: string; currency: st
   const [expanded, setExpanded] = useState(false);
   const [categorizing, setCategorizing] = useState<PersonalTxn | null>(null);
   const month = today.slice(0, 7);
+  const txns = scope?.txns ?? ledger.txns;
+  const budgets = scope?.budgets ?? ledger.budgets;
+  const go = scope?.go ?? {
+    entry: (id: string) => router.push({ pathname: '/personal/entry', params: { id } }),
+    add: () => router.push({ pathname: '/personal/entry', params: { kind: 'expense' } }),
+    transactions: () => router.push('/personal/transactions'),
+    reports: () => router.push('/personal/spending'),
+    calendar: () => router.push('/personal/calendar'),
+    budgets: () => openPlanning('budgets'),
+  };
 
   const [period, setPeriod] = useState<Period>(() => periodOf('week', today, WEEK_START));
-  const figures = useMemo(
-    () =>
-      periodFigures({
-        txns: ledger.txns,
-        budgets: ledger.budgets,
-        currency,
-        period,
-        weekStart: WEEK_START,
-      }),
-    [ledger.txns, ledger.budgets, currency, period],
+  const base = useMemo(
+    () => periodFigures({ txns, budgets, currency, period, weekStart: WEEK_START }),
+    [txns, budgets, currency, period],
   );
+  // A shared space has income plans, not income entries: that month's plan counts for each month
+  // of the period that has begun.
+  const figures = useMemo(() => {
+    const monthly = scope?.monthlyIncome ?? 0n;
+    if (monthly <= 0n || (period.kind !== 'month' && period.kind !== 'year')) return base;
+    const income = monthly * BigInt(monthsOf(period).filter((m) => m <= today.slice(0, 7)).length);
+    return income > 0n ? { ...base, income, saved: income - base.spent } : base;
+  }, [base, scope?.monthlyIncome, period, today]);
   const current = containsDay(period, today);
-  const upcoming = usePersonalUpcoming(
+  const personalUpcoming = usePersonalUpcoming(
     { txns: ledger.txns, recurrings: ledger.recurrings, currency, today },
     0,
   );
+  const upcoming = scope ? scope.upcoming.map(billRow) : personalUpcoming;
   // What needs the person.
-  const rent = rentItems({
-    properties: wealth.properties,
-    tenancies: wealth.tenancies,
-    recurrings: ledger.recurrings,
-    txns: ledger.txns,
-    today,
-    horizonDays: 0,
-    fallbackCurrency: currency,
-  }).filter((r) => r.currency === currency);
+  const rent = scope
+    ? []
+    : rentItems({
+        properties: wealth.properties,
+        tenancies: wealth.tenancies,
+        recurrings: ledger.recurrings,
+        txns: ledger.txns,
+        today,
+        horizonDays: 0,
+        fallbackCurrency: currency,
+      }).filter((r) => r.currency === currency);
   const items = needsYou({
     bills: billRows(ledger.txns, ledger.recurrings, currency, today, 0),
     recurrings: ledger.recurrings,
@@ -110,8 +173,8 @@ export function PersonalToday({ today, currency }: { today: string; currency: st
   const shown = visibleNeeds(items, expanded);
   const hidden = items.length - shown.length;
 
-  const done = recentlyPaid(ledger.txns, today);
-  const nudge = budgetNudge(ledger.budgets, ledger.txns, currency, today);
+  const done = scope ? null : recentlyPaid(ledger.txns, today);
+  const nudge = budgetNudge(budgets, txns, currency, today);
   // Week only: what falls due inside the week shown (and, for this week, what is already late).
   const coming = upcoming
     .filter((r) => {
@@ -173,15 +236,15 @@ export function PersonalToday({ today, currency }: { today: string; currency: st
       label: `${longDay(date)}, ${fmt(spent, currency)}`,
     };
   });
-  const hasEntries = ledger.txns.some(
+  const hasEntries = txns.some(
     (x) => x.currency === currency && x.date >= period.from && x.date <= period.to,
   );
   // The headline budget of the month in progress; the hero keeps its own bar for past months.
-  const overview = current ? budgetsOverview(ledger.budgets, ledger.txns, month, currency) : null;
+  const overview = current ? budgetsOverview(budgets, txns, month, currency) : null;
   const showCard = overview !== null;
   const dayTxns =
     period.kind === 'day'
-      ? ledger.txns.filter((x) => x.date === period.from && x.currency === currency)
+      ? txns.filter((x) => x.date === period.from && x.currency === currency)
       : [];
   const noteOf = (txn: PersonalTxn): string => txn.note?.trim() || '—';
 
@@ -289,7 +352,7 @@ export function PersonalToday({ today, currency }: { today: string; currency: st
               title={p.entries}
               action={{
                 label: p.allTransactions,
-                onPress: () => router.push('/personal/transactions'),
+                onPress: go.transactions,
               }}
             />
             <ListCard>
@@ -304,9 +367,7 @@ export function PersonalToday({ today, currency }: { today: string; currency: st
                   amount={txn.amount}
                   currency={txn.currency}
                   income={txn.kind === 'income'}
-                  onPress={() =>
-                    router.push({ pathname: '/personal/entry', params: { id: txn.id } })
-                  }
+                  onPress={() => go.entry(txn.id)}
                 />
               ))}
             </ListCard>
@@ -320,7 +381,7 @@ export function PersonalToday({ today, currency }: { today: string; currency: st
           title={p.emptyTitle}
           body={p.emptyBody}
           action={t.personal.addExpense}
-          onAction={() => router.push({ pathname: '/personal/entry', params: { kind: 'expense' } })}
+          onAction={go.add}
         />
       ) : null}
 
@@ -329,7 +390,7 @@ export function PersonalToday({ today, currency }: { today: string; currency: st
           <View style={{ gap: theme.spacing.sm }}>
             <SectionHeader
               title={p.topCategories}
-              action={{ label: p.reports, onPress: () => router.push('/personal/spending') }}
+              action={{ label: p.reports, onPress: go.reports }}
             />
             <ListCard>
               {figures.categories.slice(0, 3).map((row, i) => (
@@ -381,7 +442,7 @@ export function PersonalToday({ today, currency }: { today: string; currency: st
 
       {period.kind === 'week' ? (
         <ComingUpList
-          onSeeAll={() => router.push('/personal/calendar')}
+          onSeeAll={go.calendar}
           rows={coming.map((row) => ({
             key: row.key,
             income: row.income,
@@ -421,7 +482,9 @@ export function PersonalToday({ today, currency }: { today: string; currency: st
         />
       ) : null}
 
-      {!current ? null : items.length > 0 ? (
+      {!current ? null : scope ? (
+        scope.needs
+      ) : items.length > 0 ? (
         <NeedsYouCard
           title={plural(
             locale,
@@ -536,7 +599,7 @@ export function PersonalToday({ today, currency }: { today: string; currency: st
               accessibilityRole="button"
               accessibilityLabel={`${c.review}, ${p.overallBudget}`}
               hitSlop={10}
-              onPress={() => openPlanning('budgets')}
+              onPress={go.budgets}
             >
               <Text tone="brand" style={{ fontWeight: '700' }}>
                 {`${c.review} ${CHEVRON}`}
@@ -584,7 +647,7 @@ export function PersonalToday({ today, currency }: { today: string; currency: st
                 : fill(c.budgetLeft, { amount: fmt(nudge.remaining, currency) })
           }
           action={c.review}
-          onAction={() => openPlanning('budgets')}
+          onAction={go.budgets}
         />
       ) : null}
 

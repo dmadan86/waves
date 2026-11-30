@@ -11,12 +11,12 @@ Method: code walk of the household home (`components/household/*`, `app/group/[i
 
 ## P2
 
-| Issue                                                                                                                 | Why it hurts                                                        | Fix                                                                                                                                      |
-| --------------------------------------------------------------------------------------------------------------------- | ------------------------------------------------------------------- | ---------------------------------------------------------------------------------------------------------------------------------------- |
-| Home uses the flat standard card; Bills, Income, Planning, Rentals and Vehicles rows used the shadowed scenic `Card`. | Two card styles in one space; breaks the ONE-component rule.        | Swapped to `StandardCard`. Shipped in #2093.                                                                                             |
-| Household home wears the calm header/cards, not the scenic photo look the house rule gives Family/Couple.             | Owner rule vs. code (it was built to mirror Personal).              | Owner decided scenic (2026-11-30): household home now uses the scenic `CollapsingHeader` with `GroupHero` / `GroupSlimBar`, like groups. |
-| Bills/Income tabs draw their own row dividers (`borderTopWidth: i > 0`).                                              | Spacing drift vs `ListCard`/`ListItem`; guard only scans `src/app`. | Migrate to `ListCard`; deferred (touches every row, needs screenshots).                                                                  |
-| The "Add family member" relation chip (Partner, Father...) is not saved; it only fills a blank name.                  | Looks like data, is not; a partner cannot later be told apart.      | Needs a relation field on ghost members (backend).                                                                                       |
+| Issue                                                                                                                 | Why it hurts                                                        | Fix                                                                                                                                                                             |
+| --------------------------------------------------------------------------------------------------------------------- | ------------------------------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| Home uses the flat standard card; Bills, Income, Planning, Rentals and Vehicles rows used the shadowed scenic `Card`. | Two card styles in one space; breaks the ONE-component rule.        | Swapped to `StandardCard`. Shipped in #2093.                                                                                                                                    |
+| Household home wears the calm header/cards, not the scenic photo look the house rule gives Family/Couple.             | Owner rule vs. code (it was built to mirror Personal).              | Owner reversed (2026-11-30, after phone testing): households use the calm Personal look; the scenic hero is gone and Home is Personal's `PersonalToday` with a household scope. |
+| Bills/Income tabs draw their own row dividers (`borderTopWidth: i > 0`).                                              | Spacing drift vs `ListCard`/`ListItem`; guard only scans `src/app`. | Migrate to `ListCard`; deferred (touches every row, needs screenshots).                                                                                                         |
+| The "Add family member" relation chip (Partner, Father...) is not saved; it only fills a blank name.                  | Looks like data, is not; a partner cannot later be told apart.      | Needs a relation field on ghost members (backend).                                                                                                                              |
 
 ## P3
 
@@ -34,5 +34,5 @@ Method: code walk of the household home (`components/household/*`, `app/group/[i
 
 ## Owner decisions
 
-1. Scenic photo vs calm look for Family/Couple home: **scenic** (decided; done). The round bell with its due dot is no longer in the header; Upcoming stays on the bar tab and the menu.
+1. Scenic photo vs calm look for Family/Couple home: **calm Personal look** (decided 2026-11-30 after testing on the phone; supersedes the scenic call in #2126). The header is Personal's bar (pill, bell with due dot, mic, ⋮). See docs/ux/family-personal-parity-2026-11-30.md for the feature table.
 2. Should a Share-it pot hide Settle up entirely? **Yes** (decided; done: menu item and the Settle up need row).

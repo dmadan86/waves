@@ -10,7 +10,7 @@ import { useState, type ReactNode } from 'react';
 import { View } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
-import { Row, Text, useTheme } from '@waves/ui';
+import { directionalIcon, Row, Text, useTheme } from '@waves/ui';
 
 import { CalmIconButton } from '@/components/calm/CalmHeader';
 import { OverflowMenu, type OverflowMenuItem } from '@/components/OverflowMenu';
@@ -27,10 +27,7 @@ import { useProfileForDisplay } from '@/lib/profileCache';
 import { useOverflowAnchor } from '@/lib/useOverflowAnchor';
 
 export function PersonalTabHeader({ title, actions }: { title?: string; actions?: ReactNode }) {
-  const theme = useTheme();
   const { t } = useStrings();
-  const insets = useSafeAreaInsets();
-  useHeroStatusBar(theme.scheme === 'dark' ? 'light' : 'dark');
   const ledger = usePersonalLedger();
   const deviceCurrency = useDefaultCurrency();
   const profile = useProfileForDisplay();
@@ -46,8 +43,6 @@ export function PersonalTabHeader({ title, actions }: { title?: string; actions?
     { txns: ledger.txns, recurrings: ledger.recurrings, currency, today },
     3,
   );
-  const [menuOpen, setMenuOpen] = useState(false);
-  const dots = useOverflowAnchor();
 
   const items: OverflowMenuItem[] = [
     { icon: 'alarm-outline', label: t.personalMenu.reminders, route: '/dates', section: 'a' },
@@ -67,6 +62,55 @@ export function PersonalTabHeader({ title, actions }: { title?: string; actions?
   ];
 
   return (
+    <TabHeaderBar
+      pill={<SpacePill current="personal" label={t.spaces.personal} />}
+      bell={{
+        label: t.personalHome.reminders,
+        dot: hasDue(upcoming),
+        onPress: () => router.push('/personal/upcoming'),
+      }}
+      mic={{
+        label: t.personalHome.moreVoice,
+        onPress: () => router.push({ pathname: '/voice', params: { scope: 'personal' } }),
+      }}
+      items={items}
+      title={title}
+      actions={actions}
+    />
+  );
+}
+
+/**
+ * The bar itself, with no data of its own: a pill (the space), then the bell, the mic and the ⋮.
+ * Personal and the household home wear the same one, each passing its own pill, routes and menu.
+ */
+export function TabHeaderBar({
+  pill,
+  onBack,
+  backLabel,
+  bell,
+  mic,
+  items,
+  title,
+  actions,
+}: {
+  pill: ReactNode;
+  /** A household inside a view of itself: a back arrow before the pill. */
+  onBack?: () => void;
+  backLabel?: string;
+  bell: { label: string; dot: boolean; onPress: () => void };
+  mic: { label: string; onPress: () => void };
+  items: OverflowMenuItem[];
+  title?: string;
+  actions?: ReactNode;
+}) {
+  const theme = useTheme();
+  const { t } = useStrings();
+  const insets = useSafeAreaInsets();
+  useHeroStatusBar(theme.scheme === 'dark' ? 'light' : 'dark');
+  const [menuOpen, setMenuOpen] = useState(false);
+  const dots = useOverflowAnchor();
+  return (
     <View
       style={{
         paddingTop: insets.top + theme.spacing.xs,
@@ -76,20 +120,21 @@ export function PersonalTabHeader({ title, actions }: { title?: string; actions?
       }}
     >
       <Row style={{ alignItems: 'center', gap: theme.spacing.xs }}>
-        <View style={{ flex: 1, minWidth: 0 }}>
-          <SpacePill current="personal" label={t.spaces.personal} />
-        </View>
+        {onBack ? (
+          <CalmIconButton
+            icon={directionalIcon('arrow-back')}
+            label={backLabel ?? t.common.back}
+            onPress={onBack}
+          />
+        ) : null}
+        <View style={{ flex: 1, minWidth: 0 }}>{pill}</View>
         <CalmIconButton
           icon="notifications-outline"
-          label={t.personalHome.reminders}
-          dot={hasDue(upcoming)}
-          onPress={() => router.push('/personal/upcoming')}
+          label={bell.label}
+          dot={bell.dot}
+          onPress={bell.onPress}
         />
-        <CalmIconButton
-          icon="mic-outline"
-          label={t.personalHome.moreVoice}
-          onPress={() => router.push({ pathname: '/voice', params: { scope: 'personal' } })}
-        />
+        <CalmIconButton icon="mic-outline" label={mic.label} onPress={mic.onPress} />
         <CalmIconButton
           icon="ellipsis-vertical"
           label={t.group.more}
