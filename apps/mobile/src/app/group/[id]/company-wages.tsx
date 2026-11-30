@@ -18,9 +18,9 @@ import {
   buildWageRun,
   format,
   money,
+  nextWagePeriod,
   normaliseDecimalInput,
   parseMinorInput,
-  wagePaidInPeriod,
   wageRunTotals,
   wageSiteSplit,
   type CurrencyCode,
@@ -141,8 +141,13 @@ function CompanyWagesScreenInner() {
   const [filter, setFilter] = useState<Filter>('all');
   const [open, setOpen] = useState<Set<string>>(new Set());
   const glass = useGlass();
-  // One id per run: a retry after a dropped connection replays instead of paying twice.
-  const runId = useRef(randomUUID());
+  // One id per run (keyed by its first day): a retry after a dropped connection replays instead of paying twice.
+  const runIds = useRef(new Map<string, string>());
+  const [paying, setPaying] = useState(false);
+  // Each person is paid from the day after their last paid day up to `end`, so no day is
+  // skipped or locked; `start` is only where someone never paid begins. Null = paid through `end`.
+  const periodOf = (memberId: string) => nextWagePeriod(view.entries, memberId, start, end);
+  const startOf = (memberId: string): string => periodOf(memberId)?.start ?? start;
 
   const people = view.members.filter(
     (m) =>
@@ -160,14 +165,14 @@ function CompanyWagesScreenInner() {
   const rule = usePayRule(groupId);
   const defaultRow = (memberId: string): { mode: Mode; days: string; fixed: string } => ({
     mode: rateOf(memberId) > 0n ? 'days_rate' : 'fixed_weekly',
-    days: workedDaysText(attendance.values(), memberId, start, end, rule),
+    days: workedDaysText(attendance.values(), memberId, startOf(memberId), end, rule),
     fixed: '',
   });
 
   const termMap = useMemo(() => {
     const map = new Map<string, WageTerms>();
     for (const m of people) {
-      if (wagePaidInPeriod(view.entries, m.id, start, end)) continue;
+      if (!periodOf(m.id)) continue;
       const row = terms[m.id] ?? defaultRow(m.id);
       if (row.mode === 'days_rate') {
         if (allowanceAmount(row.days, rateOf(m.id)) === null) continue;
@@ -186,9 +191,9 @@ function CompanyWagesScreenInner() {
   const statusOf = (memberId: string): WageStatus =>
     wageStatus(
       memberId,
-      workedDaysText(attendance.values(), memberId, start, end, rule),
+      workedDaysText(attendance.values(), memberId, startOf(memberId), end, rule),
       rule.leave,
-      start,
+      startOf(memberId),
       end,
     );
   const statuses = new Map(people.map((m) => [m.id, statusOf(m.id)] as const));
@@ -213,43 +218,53 @@ function CompanyWagesScreenInner() {
       body: hidden > 0 ? fill(t.company.wagesConfirmHidden, { n: String(hidden) }) : undefined,
       confirmLabel: t.company.wagesPayAction,
     });
-    if (!ok) return;
-    pay.mutate(
-      {
-        runId: runId.current,
-        periodStart: start,
-        periodEnd: end,
-        paidOn: todayIso(),
-        lines: chosen.map((l) => {
-          // The wage base (not folded bata) is divided evenly; the first sites take any remainder.
-          const picked = pickedFor(l.memberId);
-          return {
-            paymentEntryId: randomUUID(),
-            memberId: l.memberId,
-            ...wageSiteSplit(l.base, picked),
-            fundingManagerId: view.isManager ? (view.me?.id ?? null) : null,
-            calcMode: l.calcMode as 'typed' | 'days_rate' | 'fixed_weekly' | 'fixed_monthly',
-            days: l.days,
-            rateMinor: l.rateMinor?.toString() ?? null,
-            fixedMinor: l.fixedMinor?.toString() ?? null,
-            claimIds: l.claimIds,
-            expectedGrossMinor: l.gross.toString(),
-            expectedRecoveryMinor: l.recovery.toString(),
-            expectedNetMinor: l.net.toString(),
-            note: null,
-          };
-        }),
-      },
-      {
-        onSuccess: () => {
-          runId.current = randomUUID();
-          setPaidTotal(totals.net);
-          setDone(true);
-        },
-        onError: (caught) =>
-          toast.show(friendlyError(caught, t.company.couldNotSave, 'company.wages'), 'negative'),
-      },
-    );
+    if (!ok || paying) return;
+    // The server takes one period per run, so people last paid on different days go in separate runs.
+    const runs = new Map<string, typeof chosen>();
+    for (const l of chosen) {
+      const from = periodOf(l.memberId)?.start;
+      if (from) runs.set(from, [...(runs.get(from) ?? []), l]);
+    }
+    setPaying(true);
+    try {
+      for (const [periodStart, group] of runs) {
+        const runId = runIds.current.get(periodStart) ?? randomUUID();
+        runIds.current.set(periodStart, runId);
+        await pay.mutateAsync({
+          runId,
+          periodStart,
+          periodEnd: end,
+          paidOn: todayIso(),
+          lines: group.map((l) => {
+            // The wage base (not folded bata) is divided evenly; the first sites take any remainder.
+            const picked = pickedFor(l.memberId);
+            return {
+              paymentEntryId: randomUUID(),
+              memberId: l.memberId,
+              ...wageSiteSplit(l.base, picked),
+              fundingManagerId: view.isManager ? (view.me?.id ?? null) : null,
+              calcMode: l.calcMode as 'typed' | 'days_rate' | 'fixed_weekly' | 'fixed_monthly',
+              days: l.days,
+              rateMinor: l.rateMinor?.toString() ?? null,
+              fixedMinor: l.fixedMinor?.toString() ?? null,
+              claimIds: l.claimIds,
+              expectedGrossMinor: l.gross.toString(),
+              expectedRecoveryMinor: l.recovery.toString(),
+              expectedNetMinor: l.net.toString(),
+              note: null,
+            };
+          }),
+        });
+        runIds.current.delete(periodStart);
+      }
+      setPaidTotal(totals.net);
+      setDone(true);
+    } catch (caught) {
+      // Runs already recorded show as Paid; a retry sends only the rest.
+      toast.show(friendlyError(caught, t.company.couldNotSave, 'company.wages'), 'negative');
+    } finally {
+      setPaying(false);
+    }
   };
 
   const workingDays = teamWorkingDays(
@@ -521,7 +536,8 @@ function CompanyWagesScreenInner() {
               </ScrollView>
               <StandardCard style={{ gap: 0 }}>
                 {shown.map((m, idx) => {
-                  const paid = wagePaidInPeriod(view.entries, m.id, start, end);
+                  const period = periodOf(m.id);
+                  const paid = !period;
                   const row = terms[m.id] ?? defaultRow(m.id);
                   const line = lines.find((l) => l.memberId === m.id);
                   const ticked = !!line && !skipped.has(m.id);
@@ -643,6 +659,16 @@ function CompanyWagesScreenInner() {
                                     : t.company.wagesFixedTag}
                                 </Text>
                               </View>
+                              {period && period.start !== start ? (
+                                <Text
+                                  variant="micro"
+                                  tone="muted"
+                                  numberOfLines={1}
+                                  style={{ flexShrink: 1 }}
+                                >
+                                  {rangeLabel(period.start, period.end, locale)}
+                                </Text>
+                              ) : null}
                             </View>
                           </View>
                           <View style={{ alignItems: 'flex-end' }}>
@@ -903,7 +929,7 @@ function CompanyWagesScreenInner() {
                   color={theme.color.onButtonPrimary}
                 />
               }
-              disabled={chosen.length === 0 || pay.isPending}
+              disabled={chosen.length === 0 || paying || pay.isPending}
               onPress={() => void record()}
             />
           </>

@@ -6,7 +6,7 @@
  */
 
 import { SuspendedGate } from '@/components/company/SuspendedBanner';
-import { useState } from 'react';
+import { useRef, useState } from 'react';
 import DateTimePicker, { DateTimePickerAndroid } from '@react-native-community/datetimepicker';
 import { randomUUID } from 'expo-crypto';
 import { useLocalSearchParams } from 'expo-router';
@@ -133,6 +133,9 @@ function CompanyEntryScreenInner() {
   const category = pickedTag ?? (paidByCompany ? 'materials' : tags.ranked[0]?.key) ?? 'other';
   const unit = tags.all.find((tag) => tag.key === category)?.unit ?? null;
   const [qty, setQty] = useState('');
+  // Held from the tap until the entry and its photos are done: a second tap would write a second entry.
+  const [saving, setSaving] = useState(false);
+  const savingRef = useRef(false);
   const [moreOpen, setMoreOpen] = useState(false);
   const [tagsOpen, setTagsOpen] = useState(false);
   const [saved, setSaved] = useState<{ id: string; summary: string } | null>(null);
@@ -348,6 +351,9 @@ function CompanyEntryScreenInner() {
       );
       return;
     }
+    if (savingRef.current) return;
+    savingRef.current = true;
+    setSaving(true);
     setError(null);
     // No column for quantity yet: it rides in the note ("20 bag · site 2").
     const qtyText =
@@ -421,6 +427,9 @@ function CompanyEntryScreenInner() {
       Keyboard.dismiss();
     } catch (caught) {
       setError(friendlyError(caught, t.company.couldNotSave, 'company.add'));
+    } finally {
+      savingRef.current = false;
+      setSaving(false);
     }
   };
 
@@ -508,8 +517,8 @@ function CompanyEntryScreenInner() {
               saved ? null : (
                 <Pressable
                   accessibilityRole="button"
-                  accessibilityState={{ disabled: add.isPending || !view.ready }}
-                  disabled={add.isPending || !view.ready}
+                  accessibilityState={{ disabled: saving || add.isPending || !view.ready }}
+                  disabled={saving || add.isPending || !view.ready}
                   onPress={() => void save()}
                   style={{
                     height: 36,
@@ -517,7 +526,7 @@ function CompanyEntryScreenInner() {
                     paddingHorizontal: theme.spacing.lg,
                     borderRadius: theme.radius.sm,
                     backgroundColor: theme.color.brand,
-                    opacity: add.isPending || !view.ready ? 0.45 : 1,
+                    opacity: saving || add.isPending || !view.ready ? 0.45 : 1,
                   }}
                 >
                   <Text variant="body" style={{ color: theme.color.onBrand, fontWeight: '700' }}>

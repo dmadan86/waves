@@ -1,10 +1,10 @@
-import { useState } from 'react';
 import Ionicons from '@expo/vector-icons/Ionicons';
 import { Pressable, View } from 'react-native';
-import { Button, Text, useTheme } from '@waves/ui';
+import { Text, useTheme } from '@waves/ui';
 import { format } from '@waves/core';
 import { ListRow, SectionHeader, StandardCard } from '@/components/standard';
-import { OverflowMenu, type OverflowMenuItem } from '@/components/OverflowMenu';
+import type { OverflowMenuItem } from '@/components/OverflowMenu';
+import { RowMenu } from '@/components/company/listParts';
 import {
   useCalendarAccess,
   useRemoveEvent,
@@ -18,6 +18,7 @@ import type { CalendarItem } from '@/data/companyCalendarItems';
 import { useCompanyEntries } from '@/data/companyEntries';
 import { displayName } from '@/data/types';
 import { useStrings } from '@/i18n';
+import { useDialog } from '@/lib/dialog';
 import { todayIso } from '@/lib/expenseForm';
 import { router } from '@/lib/navigation';
 
@@ -46,8 +47,7 @@ export function CompanyCalendarAgenda({
   const removeLeave = useRemoveLeave(groupId);
   const removeEvent = useRemoveEvent(groupId);
   const removeHoliday = useRemoveHoliday(groupId);
-  const [menuId, setMenuId] = useState<string | null>(null);
-  const [menuItems, setMenuItems] = useState<OverflowMenuItem[]>([]);
+  const { confirm, notify } = useDialog();
   const visible = items.filter((item) =>
     selectedDay ? item.day === selectedDay : item.day >= todayIso(),
   );
@@ -84,7 +84,17 @@ export function CompanyCalendarAgenda({
     else if (item.subKind === 'event' && item.ref && 'day' in item.ref && 'people' in item.ref)
       onOpenEvent(item.ref);
   };
-  const more = (item: CalendarItem) => {
+  /** Asks first: a removal cannot be taken back from here. */
+  const ask = (item: CalendarItem, label: string, run: (onError: () => void) => void) => () =>
+    void confirm({
+      title: item.title,
+      body: labels[item.subKind],
+      confirmLabel: label,
+      tone: 'danger',
+    }).then((yes) => {
+      if (yes) run(() => void notify({ title: t.company.couldNotSave, tone: 'danger' }));
+    });
+  const optionsFor = (item: CalendarItem): OverflowMenuItem[] => {
     const options: OverflowMenuItem[] = [];
     if (item.subKind === 'leave' && item.ref && 'status' in item.ref) {
       const leave = item.ref;
@@ -93,14 +103,18 @@ export function CompanyCalendarAgenda({
           icon: 'close-circle-outline',
           label: t.calendar.withdraw,
           tone: 'danger',
-          onPress: () => removeLeave.mutate({ id: leave.id }),
+          onPress: ask(item, t.calendar.withdraw, (onError) =>
+            removeLeave.mutate({ id: leave.id }, { onError }),
+          ),
         });
       else if (access.canDecide(leave))
         options.push({
           icon: 'trash-outline',
           label: t.calendar.remove,
           tone: 'danger',
-          onPress: () => removeLeave.mutate({ id: leave.id }),
+          onPress: ask(item, t.calendar.remove, (onError) =>
+            removeLeave.mutate({ id: leave.id }, { onError }),
+          ),
         });
     }
     if (item.subKind === 'holiday' && access.isOwner && item.ref && 'startDay' in item.ref)
@@ -108,17 +122,20 @@ export function CompanyCalendarAgenda({
         icon: 'trash-outline',
         label: t.calendar.remove,
         tone: 'danger',
-        onPress: () => removeHoliday.mutate({ id: item.ref!.id }),
+        onPress: ask(item, t.calendar.remove, (onError) =>
+          removeHoliday.mutate({ id: item.ref!.id }, { onError }),
+        ),
       });
     if (item.subKind === 'event' && access.isOwner && item.ref && 'people' in item.ref)
       options.push({
         icon: 'trash-outline',
         label: t.calendar.remove,
         tone: 'danger',
-        onPress: () => removeEvent.mutate({ id: item.ref!.id }),
+        onPress: ask(item, t.calendar.remove, (onError) =>
+          removeEvent.mutate({ id: item.ref!.id }, { onError }),
+        ),
       });
-    setMenuItems(options);
-    setMenuId(options.length ? item.id : null);
+    return options;
   };
   const labels: Record<string, string> = {
     holiday: t.calendar.kindHoliday,
@@ -190,6 +207,7 @@ export function CompanyCalendarAgenda({
             item.amountMinor != null && item.currency
               ? format({ minor: item.amountMinor, currency: item.currency }, { locale })
               : undefined;
+          const options = optionsFor(item);
           return (
             <View key={item.id}>
               <ListRow
@@ -213,19 +231,27 @@ export function CompanyCalendarAgenda({
                 onPress={() => open(item)}
                 divider={index < visible.length - 1}
                 trailing={
-                  item.overdue ? (
-                    <Text variant="micro" tone="negative">
-                      {t.calendar.overdue}
-                    </Text>
+                  item.overdue || options.length > 0 ? (
+                    <>
+                      {item.overdue ? (
+                        <Text variant="micro" tone="negative">
+                          {t.calendar.overdue}
+                        </Text>
+                      ) : null}
+                      {options.length > 0 ? (
+                        <RowMenu
+                          label={`${t.company.moreOptions}: ${item.title}`}
+                          items={options}
+                        />
+                      ) : null}
+                    </>
                   ) : undefined
                 }
               />
-              <Button size="sm" variant="ghost" label={t.calendar.add} onPress={() => more(item)} />
             </View>
           );
         })
       )}
-      <OverflowMenu visible={menuId !== null} onClose={() => setMenuId(null)} items={menuItems} />
     </StandardCard>
   );
 }
