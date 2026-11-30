@@ -402,7 +402,7 @@ export function CompanyChips({ groupId }: { groupId: string }) {
   );
 }
 
-/** All owner shortcuts in one scrolling row: each opens the screen that already does it. */
+/** Four owner shortcuts (the rest live in the + menu and More): each opens the screen that already does it. */
 export function QuickActions({ groupId }: { groupId: string }) {
   const theme = useTheme();
   const ci = companyInk(theme);
@@ -425,31 +425,6 @@ export function QuickActions({ groupId }: { groupId: string }) {
       screen: 'company-bill-form?type=bill',
     },
     { icon: 'checkbox-outline', label: t.company.qaAddTask, ink: ci.green, screen: 'company-work' },
-    {
-      icon: 'person-add-outline',
-      label: t.company.tkAddClient,
-      ink: ci.blue,
-      screen: 'company-client-add',
-    },
-    {
-      icon: 'storefront-outline',
-      label: t.company.tkAddVendor,
-      ink: ci.violet,
-      screen: 'company-vendor-add',
-    },
-    {
-      icon: 'cloud-upload-outline',
-      label: t.company.tkUpload,
-      ink: ci.red,
-      screen: 'company-files',
-    },
-    // No reminder feature exists: this opens the calendar's new-event sheet.
-    {
-      icon: 'alarm-outline',
-      label: t.company.qaAddReminder,
-      ink: ci.amber,
-      screen: 'company-calendar?add=event',
-    },
   ] as const;
   return (
     <StandardCard style={{ paddingHorizontal: 12, paddingVertical: 10, borderRadius: 12, gap: 8 }}>

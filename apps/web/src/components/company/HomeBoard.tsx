@@ -12,6 +12,7 @@ import { useCalendarItems } from '@/lib/company/calendarItems';
 import { useVendorsData } from '@/lib/company/useVendors';
 import { memberName, todayIso, useCompanyView } from '@/lib/company/view';
 import {
+  useAttendance,
   useWorkdayAccess,
   useWorkdayActions,
   useWorkTasks,
@@ -53,10 +54,12 @@ export function HomeTop({
   groupId,
   advances,
   owes,
+  paidMonth,
 }: {
   groupId: string;
   advances: bigint;
   owes: bigint;
+  paidMonth: bigint;
 }) {
   const { t } = useStrings();
   const h = t.company.home;
@@ -65,6 +68,7 @@ export function HomeTop({
   const vendors = useVendorsData(groupId);
   const access = useWorkdayAccess(groupId);
   const tasks = useWorkTasks(groupId);
+  const marks = useAttendance(groupId);
   let toVendors = 0n;
   if (view.isOwner) for (const v of vendors.vendors.balances.values()) if (v > 0n) toVendors += v;
   const ids = new Set(access.assignees.map((m) => m.id));
@@ -73,10 +77,20 @@ export function HomeTop({
   const greet = hour < 12 ? h.greetMorning : hour < 17 ? h.greetAfternoon : h.greetEvening;
   const members = view.members.filter((m) => !m.left_at).length;
   const base = `/c/${groupId}`;
+  const today = todayIso();
+  const present = access.people.filter(
+    (p) => marks.get(`${p.id}|${today}`)?.status === 'present',
+  ).length;
   const tiles = [
     { label: h.tilePayments, value: fmt(owes + toVendors), href: `${base}/payments` },
     { label: h.tileTasks, value: String(open), href: `${base}/team?seg=work` },
     { label: h.tileAdvances, value: fmt(advances), href: `${base}/team?seg=people` },
+    { label: h.tilePaidMonth, value: fmt(paidMonth), href: `${base}/payments` },
+    {
+      label: h.tilePresent,
+      value: `${present}/${access.people.length}`,
+      href: `${base}/team?seg=attendance`,
+    },
   ];
   return (
     <>
@@ -106,10 +120,6 @@ export function QuickActions({ groupId }: { groupId: string }) {
     [h.qaBill, `${base}/vendors`],
     [h.qaInvoice, `${base}/bills/new?type=bill`],
     [h.qaTask, `${base}/team?seg=work`],
-    [h.qaClient, `${base}/clients/new`],
-    [h.qaVendor, `${base}/vendors/new`],
-    [h.qaUpload, `${base}/storage`],
-    [h.qaReminder, `${base}/calendar`],
   ] as const;
   return (
     <section className="panel">

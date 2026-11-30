@@ -21,7 +21,7 @@ import { plural, useStrings, fill } from '@/i18n';
 import { router } from '@/lib/navigation';
 import { awaitingApprovals } from '@/lib/companyPending';
 import { buildComingUp, buildNeedRows, taskFacts } from '@/lib/overviewHome';
-import { clockText, compactMoney } from '@/lib/overviewMath';
+import { attendanceSummary, clockText, compactMoney } from '@/lib/overviewMath';
 import { companyInk } from '@/components/company/ink';
 
 /** Everything the blocks read, once per block: the viewer's tasks, claims awaiting them and what the company owes. */
@@ -122,29 +122,48 @@ export function GlanceTiles({ groupId }: { groupId: string }) {
       </View>
     );
   const go = (screen: string) => () => router.push(`/group/${groupId}/${screen}`);
+  const att = attendanceSummary(o.counts);
   return (
-    <View style={{ flexDirection: 'row', gap: 8 }}>
-      <Tile
-        ink={ci.violet}
-        icon="wallet-outline"
-        value={fmt(o.money.owes + toVendors)}
-        label={t.company.ovTilePayments}
-        onPress={go('company-payments')}
-      />
-      <Tile
-        ink={ci.green}
-        icon="checkbox-outline"
-        value={String(facts.open)}
-        label={t.company.ovTileTasks}
-        onPress={go('company-work')}
-      />
-      <Tile
-        ink={ci.amber}
-        icon="time-outline"
-        value={fmt(o.money.advances)}
-        label={t.company.ovTileAdvances}
-        onPress={go('company-people')}
-      />
+    <View style={{ gap: 8 }}>
+      <View style={{ flexDirection: 'row', gap: 8 }}>
+        <Tile
+          ink={ci.violet}
+          icon="wallet-outline"
+          value={fmt(o.money.owes + toVendors)}
+          label={t.company.ovTilePayments}
+          onPress={go('company-payments')}
+        />
+        <Tile
+          ink={ci.green}
+          icon="checkbox-outline"
+          value={String(facts.open)}
+          label={t.company.ovTileTasks}
+          onPress={go('company-work')}
+        />
+        <Tile
+          ink={ci.amber}
+          icon="time-outline"
+          value={fmt(o.money.advances)}
+          label={t.company.ovTileAdvances}
+          onPress={go('company-people')}
+        />
+      </View>
+      <View style={{ flexDirection: 'row', gap: 8 }}>
+        <Tile
+          ink={ci.green}
+          icon="cash-outline"
+          value={fmt(o.money.paidMonth)}
+          label={t.company.ovPaidMonth}
+          onPress={go('company-payments')}
+        />
+        <Tile
+          ink={ci.blue}
+          icon="people-outline"
+          value={`${att.present}/${att.total}`}
+          label={t.company.overviewPresent}
+          onPress={go('company-attendance')}
+        />
+      </View>
     </View>
   );
 }
