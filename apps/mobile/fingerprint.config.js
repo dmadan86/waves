@@ -12,4 +12,9 @@ module.exports = {
     // otherwise change the fingerprint on every commit and refuse every OTA.
     SourceSkips.ExpoConfigExtraSection |
     SourceSkips.PackageJsonAndroidAndIosScriptsIfNotContainRun,
+  // The Wear OS app is a separate AAB, not part of the phone binary, so watch-only
+  // edits to this plugin must not refuse phone OTAs. CAUTION: the plugin also edits
+  // the phone build (settings.gradle include, root build.gradle Compose classpath);
+  // if you change those parts, bump runtimeVersion in app.json by hand.
+  ignorePaths: ['plugins/withWavesWear.js'],
 };

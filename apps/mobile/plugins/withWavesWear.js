@@ -101,11 +101,10 @@ android {
     defaultConfig {
         applicationId "${APPLICATION_ID}"
         minSdkVersion 30
-        // Pinned to 34, not the app's target: Wear OS 5 (API 35+) makes the
-        // reduce_motion setting that wear-compose-navigation reads readable only
-        // to apps targeting <= 34, so a higher target crashes on launch with a
-        // SecurityException. Verified on a Wear OS 5 emulator.
-        targetSdkVersion 34
+        // Wear OS 5+ denies the reduce_motion setting to apps targeting 35+;
+        // wear-compose 1.4.0 crashed on launch with a SecurityException, 1.4.1+
+        // catches it. Play requires 35. Verified on a Wear OS 5 emulator.
+        targetSdkVersion 35
         versionCode ${versionCode}
         versionName "${versionName}"
     }
@@ -157,9 +156,9 @@ dependencies {
     implementation "androidx.compose.runtime:runtime"
     implementation "androidx.compose.foundation:foundation"
     implementation "androidx.activity:activity-compose:1.9.2"
-    implementation "androidx.wear.compose:compose-material:1.4.0"
-    implementation "androidx.wear.compose:compose-foundation:1.4.0"
-    implementation "androidx.wear.compose:compose-navigation:1.4.0"
+    implementation "androidx.wear.compose:compose-material:1.4.1"
+    implementation "androidx.wear.compose:compose-foundation:1.4.1"
+    implementation "androidx.wear.compose:compose-navigation:1.4.1"
     implementation "org.jetbrains.kotlinx:kotlinx-coroutines-android:1.8.1"
     implementation "com.google.android.gms:play-services-wearable:18.2.0"
 }
@@ -629,13 +628,23 @@ function writeFile(filePath, contents) {
   fs.writeFileSync(filePath, contents);
 }
 
+// Play keeps every uploaded versionCode, so a watch-only rebuild needs a new code
+// without bumping the phone: WAVES_WEAR_VERSION_CODE overrides phone + offset.
+function wearVersionCode(phoneVersionCode, override = process.env.WAVES_WEAR_VERSION_CODE) {
+  if (!override) return phoneVersionCode + WEAR_VERSION_CODE_OFFSET;
+  if (!/^[1-9]\d*$/.test(override)) {
+    throw new Error(`WAVES_WEAR_VERSION_CODE must be a positive integer, got "${override}"`);
+  }
+  return Number(override);
+}
+
 function writeWearModule(projectRoot, phoneVersionCode = 1, versionName = '1.0.0') {
   const wear = path.join(projectRoot, 'android', 'wear');
   const pkgDir = path.join(wear, 'src', 'main', 'java', ...WEAR_PACKAGE.split('.'));
 
   writeFile(
     path.join(wear, 'build.gradle'),
-    wearBuildGradle(phoneVersionCode + WEAR_VERSION_CODE_OFFSET, versionName),
+    wearBuildGradle(wearVersionCode(phoneVersionCode), versionName),
   );
   writeFile(path.join(wear, 'src', 'main', 'AndroidManifest.xml'), manifest);
   writeFile(path.join(pkgDir, 'WearRelay.kt'), relayKt);
@@ -661,6 +670,7 @@ module.exports._internals = {
   APPLICATION_ID,
   MARKER,
   WEAR_VERSION_CODE_OFFSET,
+  wearVersionCode,
   wearBuildGradle,
   manifest,
   settingsWithInclude,

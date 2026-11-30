@@ -14,6 +14,7 @@ const {
   settingsWithInclude,
   buildscriptWithCompose,
   writeWearModule,
+  wearVersionCode,
 } = _internals as {
   WEAR_PACKAGE: string;
   APPLICATION_ID: string;
@@ -22,7 +23,17 @@ const {
   settingsWithInclude: (contents: string) => string;
   buildscriptWithCompose: (contents: string) => string;
   writeWearModule: (projectRoot: string, versionCode?: number, versionName?: string) => void;
+  wearVersionCode: (phoneVersionCode: number, override?: string) => number;
 };
+
+describe('withWavesWear — versionCode', () => {
+  it('defaults to phone + offset and takes a WAVES_WEAR_VERSION_CODE override', () => {
+    expect(wearVersionCode(25, '')).toBe(25 + WEAR_VERSION_CODE_OFFSET);
+    expect(wearVersionCode(25, '1000026')).toBe(1000026);
+    expect(() => wearVersionCode(25, '10e5')).toThrow(/positive integer/);
+    expect(() => wearVersionCode(25, '0')).toThrow(/positive integer/);
+  });
+});
 
 describe('withWavesWear — settings.gradle include', () => {
   it("adds a single include ':wear' and is idempotent", () => {
@@ -81,7 +92,9 @@ describe('withWavesWear — emitted :wear module', () => {
     // Own version range so the watch and phone AABs never collide in Play.
     expect(gradle).toContain(`versionCode ${24 + WEAR_VERSION_CODE_OFFSET}`);
     expect(gradle).toContain('versionName "1.3.3"');
-    expect(gradle).toContain('androidx.wear.compose');
+    expect(gradle).toContain('androidx.wear.compose:compose-navigation:1.4.1');
+    // Play requires 35; wear-compose 1.4.1+ survives Wear OS 5's reduce_motion lockdown.
+    expect(gradle).toContain('targetSdkVersion 35');
   });
 
   it('the manifest declares a standalone watch app and the /waves listener', () => {
