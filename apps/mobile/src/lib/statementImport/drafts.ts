@@ -105,7 +105,7 @@ export function enrichDraft(row: CaptureRow, item: StatementItem): CaptureRow {
 export async function applyStatementPlan(
   plan: StatementPlan,
   ticked: ReadonlySet<string>,
-  context: { currency: string; today: string },
+  context: { currency: string; today: string; targetGroupId?: string | null },
   deps: ApplyDeps,
 ): Promise<ApplyResult> {
   let added = 0;
@@ -125,7 +125,11 @@ export async function applyStatementPlan(
     if (!ticked.has(item.key)) continue;
     const { captureKey: _key, ...payload } = draftPayload(item, context.currency, context.today);
     const captureId = await deps.idFor(item.key);
-    const row = draftRowFromPayload(deps.ownerId, { ...payload, captureId }, deps.now());
+    const row = draftRowFromPayload(
+      deps.ownerId,
+      { ...payload, captureId, targetGroupId: context.targetGroupId ?? null },
+      deps.now(),
+    );
     if (await deps.drafts.put(deps.ownerId, row)) added += 1;
     else alreadyHad += 1;
   }

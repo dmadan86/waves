@@ -1,0 +1,65 @@
+/**
+ * A household's Money tab: Personal's own Money body over the group's space. Investments, Vehicles
+ * and Rentals with a live line each, then the space's tools (calendar, big bills, recap, scan,
+ * statement import, members, categories, all actions).
+ */
+import { useLocalSearchParams } from 'expo-router';
+
+import { AccountsBody, type MoneyTool } from '@/app/personal/accounts';
+import { HouseholdTabHeader } from '@/components/household/HouseholdTabHeader';
+import { useGroup } from '@/data/hooks';
+import { useStrings } from '@/i18n';
+import { router } from '@/lib/navigation';
+import { hasGroupRentals } from '@/lib/rentalScope';
+
+export default function HouseholdMoneyScreen() {
+  const { id } = useLocalSearchParams<{ id: string }>();
+  const groupId = id ?? '';
+  const { t } = useStrings();
+  const { group } = useGroup(groupId);
+  const go = (path: string) => () => router.push(path as never);
+  const tools: MoneyTool[] = [
+    {
+      icon: 'calendar-outline',
+      title: t.comingUp.seeCalendar,
+      onPress: go(`/group/${groupId}/calendar`),
+    },
+    {
+      icon: 'receipt-outline',
+      title: t.comingUp.bigTitle,
+      onPress: go(`/group/${groupId}/bigbills`),
+    },
+    {
+      icon: 'bar-chart-outline',
+      title: t.allActions.tiles.recap,
+      onPress: go(`/personal/recap?space=${groupId}`),
+    },
+    {
+      icon: 'scan-outline',
+      title: t.scanBill,
+      // Stamped at the tap, so each scan opens the capture screen fresh.
+      onPress: () => router.push(`/capture?scan=${Date.now()}&targetGroupId=${groupId}` as never),
+    },
+    {
+      icon: 'document-text-outline',
+      title: t.statementImport.title,
+      onPress: go(`/captures/statement?space=${groupId}`),
+    },
+    { icon: 'people-outline', title: t.members, onPress: go(`/group/${groupId}/members`) },
+    {
+      icon: 'pricetags-outline',
+      title: t.personal.dash.toolCategories,
+      onPress: go('/settings/categories'),
+    },
+    { icon: 'grid-outline', title: t.allActions.open, onPress: go('/actions') },
+  ];
+  return (
+    <AccountsBody
+      space={groupId}
+      currency={group.data?.default_currency ?? undefined}
+      wealth={hasGroupRentals(group.data?.type)}
+      tools={tools}
+      header={<HouseholdTabHeader groupId={groupId} title={t.personalHome.navAccounts} />}
+    />
+  );
+}

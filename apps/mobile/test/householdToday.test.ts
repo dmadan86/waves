@@ -92,6 +92,14 @@ describe('Family Home shares the Today pieces', () => {
     // Personal's Recap and rent card are reused for a household, not copied.
     expect(read('src/app/personal/recap.tsx')).toContain('useHouseholdLedger(params.space)');
     expect(hh).toContain('<RentNeedRow');
+    expect(hh).toContain('<UncategorizedNeedRow');
+    expect(hh).toContain('<PrivacyPill');
+    expect(hh).toContain('paidTxns');
+    // The fifth tab is Money, as on Personal; Members opens from the header menu.
+    expect(read('src/components/AppTabBar.tsx')).toContain("key: 'money'");
+    expect(read('src/app/group/[id]/money.tsx')).toContain('<AccountsBody');
+    expect(read('src/app/captures/statement.tsx')).toContain('useHouseholdLedger(space)');
+    expect(read('src/app/investments/index.tsx')).toContain('usePersonalWealth(space)');
   });
 });
 

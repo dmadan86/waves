@@ -12,7 +12,7 @@ import { PersonalGuard } from '@/components/PersonalGuard';
 import { OverflowMenu } from '@/components/OverflowMenu';
 import { ListRow, PlainHeader, SectionHeader, StandardCard } from '@/components/standard';
 import { AmountSheet, RenameSheet, useWealthMoney } from '@/components/wealth/parts';
-import { todayIso, useDeletePersonalRecord, usePersonalLedger } from '@/data/personal';
+import { todayIso, usePersonalLedger } from '@/data/personal';
 import { usePersonalWealth, useWealthWrites } from '@/data/personalWealth';
 import { fill, useStrings } from '@/i18n';
 import { useBottomClearance } from '@/lib/clearance';
@@ -30,11 +30,11 @@ function DetailBody() {
   const w = t.wealth;
   const fmt = useWealthMoney();
   const dc = useDefaultCurrency();
-  const { id } = useLocalSearchParams<{ id: string }>();
-  const ledger = usePersonalLedger();
-  const { investments } = usePersonalWealth();
-  const writes = useWealthWrites();
-  const del = useDeletePersonalRecord();
+  const { id, space } = useLocalSearchParams<{ id: string; space?: string }>();
+  const ledger = usePersonalLedger(space);
+  const { investments } = usePersonalWealth(space);
+  const writes = useWealthWrites(space);
+  const del = { mutateAsync: writes.deleteRecord };
   const [sheet, setSheet] = useState<Sheet>(null);
   const [menu, setMenu] = useState(false);
   const [renaming, setRenaming] = useState(false);
@@ -124,7 +124,11 @@ function DetailBody() {
                   subtitle={day(e.date)}
                   amount={`${e.kind === 'income' ? '−' : ''}${fmt(e.amount, cur)}`}
                   divider={i < entries.length - 1}
-                  onPress={() => router.push({ pathname: '/personal/entry', params: { id: e.id } })}
+                  onPress={
+                    space
+                      ? undefined
+                      : () => router.push({ pathname: '/personal/entry', params: { id: e.id } })
+                  }
                 />
               ))
             )}

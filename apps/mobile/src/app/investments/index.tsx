@@ -1,5 +1,7 @@
 /** Investments: what goes in each month, what has gone in so far, and one row per holding. */
 
+import { useLocalSearchParams } from 'expo-router';
+import { spaceParams } from '@/lib/rentalScope';
 import { PersonalEmpty } from '@/components/personal/PersonalEmpty';
 import Ionicons from '@expo/vector-icons/Ionicons';
 import { ScrollView, View } from 'react-native';
@@ -41,8 +43,9 @@ function InvestmentsBody() {
   const w = t.wealth;
   const fmt = useWealthMoney();
   const dc = useDefaultCurrency();
-  const ledger = usePersonalLedger();
-  const { investments } = usePersonalWealth();
+  const { space } = useLocalSearchParams<{ space?: string }>();
+  const ledger = usePersonalLedger(space);
+  const { investments } = usePersonalWealth(space);
   const { isPro } = useEntitlement();
   const today = todayIso();
 
@@ -76,7 +79,7 @@ function InvestmentsBody() {
     rows: investments.filter((i) => i.type === type),
   })).filter((g) => g.rows.length > 0);
 
-  const add = (): void => router.push(limit ? '/paywall' : '/investments/add');
+  const add = (): void => router.push(limit ? '/paywall' : { pathname: '/investments/add', params: spaceParams(space) });
 
   if (investments.length === 0) {
     return (
@@ -151,7 +154,7 @@ function InvestmentsBody() {
                       ) : undefined
                     }
                     onPress={() =>
-                      router.push({ pathname: '/investments/[id]', params: { id: inv.id } })
+                      router.push({ pathname: '/investments/[id]', params: { id: inv.id, ...spaceParams(space) } })
                     }
                   />
                 ))}

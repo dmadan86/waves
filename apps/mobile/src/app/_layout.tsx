@@ -1001,7 +1001,8 @@ function AuthGate() {
           <Stack.Screen name="group/[id]/simplify" />
           <Stack.Screen name="group/[id]/budget" />
           <Stack.Screen name="group/[id]/settings" />
-          <Stack.Screen name="group/[id]/members" options={tabCut} />
+          <Stack.Screen name="group/[id]/members" />
+          <Stack.Screen name="group/[id]/money" options={tabCut} />
           <Stack.Screen name="group/[id]/member/[memberId]" />
           <Stack.Screen name="group/[id]/departed/[memberId]" />
           <Stack.Screen name="group/[id]/expense/[expenseId]" options={slide} />

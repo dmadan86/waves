@@ -45,7 +45,7 @@ export function householdTiles(groupId: string): HouseholdEntry[] {
     { key: 'bills', action: view('bills') },
     { key: 'budget', action: push(`/group/${groupId}/budget`) },
     { key: 'settle', action: push(`/group/${groupId}/settle`) },
-    { key: 'members', action: tab(groupId, 'me') },
+    { key: 'members', action: push(`/group/${groupId}/members`) },
     { key: 'expenses', action: tab(groupId, 'transactions') },
     { key: 'more', action: { kind: 'more' } },
   ];
@@ -81,7 +81,7 @@ export function householdMoreEntries(groupId: string, now: number): HouseholdEnt
 /** The header ⋮ menu (the space's own settings, like Personal's gear). */
 export function householdGearEntries(groupId: string): HouseholdEntry[] {
   return [
-    { key: 'members', action: tab(groupId, 'me') },
+    { key: 'members', action: push(`/group/${groupId}/members`) },
     { key: 'invite', action: route(`/group/${groupId}/invite`) },
     { key: 'settle', action: route(`/group/${groupId}/settle`) },
     { key: 'settings', action: route(`/group/${groupId}/settings`) },
