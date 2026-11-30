@@ -21,7 +21,7 @@ import type { PoolFigure } from '@/data/homeSpaces';
 import { useCaptures, type useHomeSummary } from '@/data/hooks';
 import { usePersonalWealth } from '@/data/personalWealth';
 import { moneyFigures } from '@/lib/homeMoneyTiles';
-import type { SnapRow } from '@/lib/homeSnapshot';
+import type { HomeSnapshot, SnapRow } from '@/lib/homeSnapshot';
 import { groupLabel, type GroupRow } from '@/data/types';
 import { fill, plural, useStrings } from '@/i18n';
 import { homeGroupRows, viewerLeft } from '@/lib/groupSections';
@@ -49,6 +49,7 @@ export function SpacesGrid({
   onNewGroup,
   onSnapshot,
   middle,
+  stored,
 }: {
   groups: readonly GroupRow[];
   summary: ReturnType<typeof useHomeSummary>;
@@ -75,6 +76,8 @@ export function SpacesGrid({
   onSnapshot?: (personal: SnapRow, groups: SnapRow[]) => void;
   /** Drawn between the money tiles and the groups (Needs your attention). */
   middle?: React.ReactNode;
+  /** Draw the Groups rows and Family tile from the stored frame (same layout, no jump). */
+  stored?: HomeSnapshot;
 }) {
   const theme = useTheme();
   const { t } = useStrings();
@@ -167,21 +170,32 @@ export function SpacesGrid({
     overflow: 'hidden',
   } as const;
   const groupRows = (list: readonly GroupRow[]) =>
-    list.map((group, index) => (
-      <GroupSpaceRow
-        key={group.id}
-        group={group}
-        summary={summary}
-        viewerId={viewerId}
-        figure={pool.get(group.id)}
-        drafts={draftsByGroup.get(group.id) ?? 0}
-        locale={locale}
-        hidden={hidden}
-        divider={index > 0}
-        unread={unreadGroups.has(group.id) || voiceNewCount(group.id) > 0}
-        env={env}
-      />
-    ));
+    stored
+      ? stored.groups.map((row, index) => (
+          <GroupRowView
+            key={row.key}
+            row={row}
+            locale={locale}
+            hidden={hidden}
+            divider={index > 0}
+            tagTone={row.isDemo ? 'warning' : 'brand'}
+          />
+        ))
+      : list.map((group, index) => (
+          <GroupSpaceRow
+            key={group.id}
+            group={group}
+            summary={summary}
+            viewerId={viewerId}
+            figure={pool.get(group.id)}
+            drafts={draftsByGroup.get(group.id) ?? 0}
+            locale={locale}
+            hidden={hidden}
+            divider={index > 0}
+            unread={unreadGroups.has(group.id) || voiceNewCount(group.id) > 0}
+            env={env}
+          />
+        ));
   const plus = (
     <TourTarget id="addGroup">
       <Pressable
@@ -207,9 +221,16 @@ export function SpacesGrid({
   // Family has its own tile beside My money; its rows still lead the Groups list.
   const sections = [{ title: h.spaces, rows: shown }];
   // shortcut: several family spaces show the first one's figure; the tile opens the list.
-  const familyBalance = family[0] ? familyTileCaption(summary.balanceFor(family[0].id)) : null;
-  const familyAmount = family[0]
-    ? plainAmount(familyBalance!.amount, family[0].default_currency ?? 'INR', locale)
+  const storedFamily = stored?.groups.filter((row) => row.family) ?? [];
+  const familyIds = stored ? storedFamily.map((row) => row.key) : family.map((g) => g.id);
+  const familyCurrency = stored ? storedFamily[0]?.currency : family[0]?.default_currency;
+  const familyBalance = familyIds.length
+    ? familyTileCaption(
+        stored ? BigInt(storedFamily[0]!.balance ?? '0') : summary.balanceFor(family[0]!.id),
+      )
+    : null;
+  const familyAmount = familyBalance
+    ? plainAmount(familyBalance.amount, familyCurrency ?? 'INR', locale)
     : '';
   const familyLabel = familyBalance
     ? familyBalance.kind === 'owed'
@@ -218,7 +239,7 @@ export function SpacesGrid({
         ? t.group.rowYouOwe
         : t.group.rowSettled
     : '';
-  const familyHref = familyTileHref(family.map((g) => g.id));
+  const familyHref = familyTileHref(familyIds);
 
   return (
     <View style={{ gap: theme.spacing.lg }}>

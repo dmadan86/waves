@@ -78,7 +78,7 @@ import { useVoiceNewCount } from '@/lib/voiceSpaceStore';
 import { BackupReminder } from '@/components/BackupReminder';
 import { RestorePrompt } from '@/components/RestorePrompt';
 import { preloadBalanceHidden, useBalanceHidden } from '@/lib/balanceHidden';
-import { HomeSnapshotView } from '@/components/home/HomeSnapshotView';
+import { SnapshotNeeds } from '@/components/home/HomeSnapshotView';
 import { serialiseSnapshot, type HomeSnapshot, type SnapRow } from '@/lib/homeSnapshot';
 import { clearHomeSnapshot, saveHomeSnapshot, useHomeSnapshot } from '@/lib/homeSnapshotStore';
 import { usePullRefresh } from '@/lib/pullRefresh';
@@ -220,8 +220,8 @@ function HomeScreen() {
   // Last launch's frame, drawn while the mirror and first sync are still coming
   // in; null for a new account, so those see the skeleton as before.
   const stored = useHomeSnapshot(viewerId);
-  // The snapshot body is an older layout than the live one, so it is only a fallback for
-  // "nothing synced yet" — never for the mirror hydrating, which the splash covers below.
+  // The stored frame fills the live layout (SpacesGrid with `stored`) for "nothing synced
+  // yet" — never for the mirror hydrating, which the splash covers below.
   const showStale = showSkeleton && !hydrating && stored !== null;
   // Keep the splash up until the mirror is read: the company list (tab bar, Review tile) and
   // the groups all come from it, so the first frame the viewer sees is already the final
@@ -765,14 +765,7 @@ function HomeScreen() {
               one at a time, never a pop-up. Drawn only while one is due. */}
         <DateReminderCard />
 
-        {showStale && stored ? (
-          <HomeSnapshotView
-            snapshot={stored}
-            hidden={amountsHidden}
-            personalHidden={personalHidden || !personalReady}
-            locale={locale}
-          />
-        ) : showSkeleton ? (
+        {showSkeleton && !showStale ? (
           <View style={{ paddingTop: theme.spacing.sm }}>
             <SkeletonList rows={3} />
           </View>
@@ -785,25 +778,31 @@ function HomeScreen() {
               pool={figures.pool}
               ledger={todayLedger}
               hidden={amountsHidden}
-              personalHidden={personalHidden}
+              personalHidden={personalHidden || (showStale && !personalReady)}
               locale={locale}
               newUser={newUser}
+              stored={showStale && stored ? stored : undefined}
               middle={
-                <NeedsYouCard
-                  ledger={todayLedger}
-                  viewerId={viewerId}
-                  hidden={amountsHidden}
-                  onSnapshot={(rows, total) => {
-                    parts.current.needs = rows;
-                    parts.current.needsTotal = total;
-                    scheduleSave();
-                  }}
-                />
+                showStale && stored ? (
+                  <SnapshotNeeds snapshot={stored} hidden={amountsHidden} />
+                ) : (
+                  <NeedsYouCard
+                    ledger={todayLedger}
+                    viewerId={viewerId}
+                    hidden={amountsHidden}
+                    onSnapshot={(rows, total) => {
+                      parts.current.needs = rows;
+                      parts.current.needsTotal = total;
+                      scheduleSave();
+                    }}
+                  />
+                )
               }
               unreadGroups={unreadSet}
               onNewSpace={openNewGroupMenu}
               onNewGroup={openNewGroup}
               onSnapshot={(personal, groupRows) => {
+                if (showStale) return; // the stored frame is on screen; never save it over itself
                 parts.current.personal = personal;
                 parts.current.groups = groupRows;
                 scheduleSave();
