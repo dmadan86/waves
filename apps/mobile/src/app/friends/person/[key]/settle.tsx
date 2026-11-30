@@ -8,14 +8,14 @@
  * ("after simplifying"); every other group shows the direct balance. Each group
  * contributes one or the other, never a blend of the two.
  *
- * A settlement is recorded against one group's ledger, so "Settle up" opens that
- * group's own settle screen — the existing record-settlement flow — and with
- * several groups first asks which one to settle, one at a time.
+ * A settlement is recorded against one group's ledger, so each row under
+ * "Settle up" opens that group's own settle screen. With only one group owing
+ * there is nothing to choose, so this screen steps aside to it at once.
  */
-import { useState } from 'react';
+import { useEffect } from 'react';
 import Ionicons from '@expo/vector-icons/Ionicons';
 import { useLocalSearchParams } from 'expo-router';
-import { Pressable, ScrollView, StyleSheet, View } from 'react-native';
+import { ScrollView, StyleSheet, View } from 'react-native';
 
 import {
   directionalIcon,
@@ -34,17 +34,14 @@ import { ListCard } from '@/components/standard';
 import { withScenic } from '@/components/ScenicScope';
 import { PeopleSkeleton } from '@/components/Skeletons';
 import {
-  Chevron,
   HERO_TEXT_SHADOW,
   HeroCircleButton,
-  NavRow,
   PairGroupCard,
   PairHero,
   PairSheet,
-  PickGroupSheet,
 } from '@/components/person/pairParts';
 import { directionGroups, type CurrencyTotal } from '@/lib/friendsTotals';
-import { fill, plural, useStrings } from '@/i18n';
+import { fill, useStrings } from '@/i18n';
 import { router } from '@/lib/navigation';
 import { usePairPerson, type PairGroupRow } from '@/lib/usePairPerson';
 import { PersonAvatar } from '@/components/PersonAvatar';
@@ -54,15 +51,11 @@ import { settleHref } from '@/lib/groupTab';
 function PairSettleScreen() {
   const theme = useTheme();
   const clearance = useTabBarClearance();
-  const { t, locale } = useStrings();
+  const { t } = useStrings();
   const { key, name } = useLocalSearchParams<{ key: string; name?: string }>();
   const person = usePairPerson(key ?? '', name);
   const me = useViewerIdentity();
   const { groups, totals, title, photo, masked } = person;
-  const [pick, setPick] = useState<{ groups: PairGroupRow[]; to: 'settle' | 'history' } | null>(
-    null,
-  );
-
   const directions = directionGroups(totals);
   const lead = directions[0];
   const owingGroups = groups.filter((group) => group.lines.length > 0);
@@ -71,30 +64,12 @@ function PairSettleScreen() {
   // to the payee, whoever the headline says that is.
   const theyPay = lead ? lead.owed : true;
 
-  const simplifyOn = groups.filter((group) => group.simplify).length;
-  const simplifyTitle =
-    simplifyOn === 0
-      ? t.simplifyOff
-      : simplifyOn === groups.length
-        ? t.simplifyOn
-        : fill(t.person.simplifyMixed, { on: simplifyOn, all: groups.length });
-  const payments = lead
-    ? owingGroups.filter((group) =>
-        group.lines.some((line) => line.currency === lead.head.currency),
-      ).length
-    : 0;
-
   const settleIn = (group: PairGroupRow): void => router.push(settleHref(group.groupId));
-  const settleGroups = (list: PairGroupRow[]): void => {
-    const [only] = list;
-    if (list.length === 1 && only) settleIn(only);
-    else setPick({ groups: list, to: 'settle' });
-  };
-  const openLedger = (): void => {
-    const [only] = groups;
-    if (groups.length === 1 && only) settleIn(only);
-    else setPick({ groups, to: 'history' });
-  };
+  const only = owingGroups.length === 1 ? owingGroups[0] : undefined;
+  // One group owes: nothing to pick, so go straight to its settle screen.
+  useEffect(() => {
+    if (!person.loading && only) router.replace(settleHref(only.groupId));
+  }, [person.loading, only]);
 
   return (
     <Screen edges={[]}>
@@ -162,58 +137,6 @@ function PairSettleScreen() {
             <PeopleSkeleton />
           ) : (
             <>
-              <Card
-                style={{
-                  flexDirection: 'row',
-                  gap: theme.spacing.md,
-                  padding: theme.spacing.md,
-                  backgroundColor: theme.color.brandSoft,
-                }}
-              >
-                <View
-                  style={{
-                    width: 40,
-                    height: 40,
-                    borderRadius: theme.radius.pill,
-                    alignItems: 'center',
-                    justifyContent: 'center',
-                    backgroundColor: theme.color.surface,
-                  }}
-                >
-                  <Ionicons name="bulb-outline" size={iconSize.xl} color={theme.color.brand} />
-                </View>
-                <View style={{ flex: 1, minWidth: 0, gap: 2 }}>
-                  <Row
-                    style={{
-                      alignItems: 'center',
-                      justifyContent: 'space-between',
-                      gap: theme.spacing.sm,
-                    }}
-                  >
-                    <Text variant="subheading" tone="brand" style={{ flexShrink: 1 }}>
-                      {simplifyTitle}
-                    </Text>
-                    {payments > 0 ? (
-                      <View
-                        style={{
-                          paddingHorizontal: theme.spacing.sm,
-                          paddingVertical: 2,
-                          borderRadius: theme.radius.pill,
-                          backgroundColor: theme.color.surface,
-                        }}
-                      >
-                        <Text variant="micro" tone="brand">
-                          {plural(locale, payments, t.simplifyPaymentsCount)}
-                        </Text>
-                      </View>
-                    ) : null}
-                  </Row>
-                  <Text variant="caption" tone="muted">
-                    {simplifyOn > 0 ? t.simplifySuggestBody : t.simplifyPairwiseBody}
-                  </Text>
-                </View>
-              </Card>
-
               {directions.length === 0 ? (
                 <Card style={{ flexDirection: 'row', alignItems: 'center', gap: theme.spacing.md }}>
                   <Ionicons
@@ -227,44 +150,26 @@ function PairSettleScreen() {
                 </Card>
               ) : (
                 <>
-                  <Text variant="heading" style={{ marginTop: theme.spacing.xs }}>
+                  {directions.map((direction) => (
+                    <SettleCard
+                      key={direction.owed ? 'owed' : 'owing'}
+                      name={title}
+                      owed={direction.owed}
+                      total={direction.head}
+                      rest={direction.rest}
+                      avatar={
+                        <PersonAvatar
+                          name={masked ? t.misc.someone : title}
+                          size={44}
+                          avatarUrl={photo}
+                          ghost={masked || person.unregistered}
+                        />
+                      }
+                    />
+                  ))}
+                  <Text variant="heading" accessibilityRole="header">
                     {t.settleUp}
                   </Text>
-                  {directions.map((direction) => {
-                    const here = owingGroups.filter((group) =>
-                      group.lines.some(
-                        (line) =>
-                          line.currency === direction.head.currency &&
-                          line.net > 0n === direction.owed,
-                      ),
-                    );
-                    return (
-                      <SettleCard
-                        key={direction.owed ? 'owed' : 'owing'}
-                        name={title}
-                        owed={direction.owed}
-                        total={direction.head}
-                        rest={direction.rest}
-                        single={here.length <= 1}
-                        avatar={
-                          <PersonAvatar
-                            name={masked ? t.misc.someone : title}
-                            size={44}
-                            avatarUrl={photo}
-                            ghost={masked || person.unregistered}
-                          />
-                        }
-                        onPress={() => settleGroups(here)}
-                      />
-                    );
-                  })}
-                  {owingGroups.length > 0 ? <OrDivider label={t.person.or} /> : null}
-                </>
-              )}
-
-              {owingGroups.length > 0 ? (
-                <>
-                  <Text variant="heading">{t.person.viewDetails}</Text>
                   <ListCard>
                     {owingGroups.map((group, index) => (
                       <PairGroupCard
@@ -276,33 +181,11 @@ function PairSettleScreen() {
                     ))}
                   </ListCard>
                 </>
-              ) : null}
-
-              {groups.length > 0 ? (
-                <ListCard>
-                  <NavRow
-                    icon="document-text-outline"
-                    title={t.person.fullLedger}
-                    body={fill(t.person.fullLedgerBody, { name: title })}
-                    onPress={openLedger}
-                  />
-                </ListCard>
-              ) : null}
+              )}
             </>
           )}
         </PairSheet>
       </ScrollView>
-
-      <PickGroupSheet
-        visible={pick !== null}
-        onClose={() => setPick(null)}
-        groups={pick?.groups ?? []}
-        name={title}
-        onPick={(group) => {
-          setPick(null);
-          settleIn(group);
-        }}
-      />
     </Screen>
   );
 }
@@ -325,45 +208,34 @@ function SettleCard({
   owed,
   total,
   rest,
-  single,
   avatar,
-  onPress,
 }: {
   name: string;
   owed: boolean;
   total: CurrencyTotal;
   rest: readonly CurrencyTotal[];
-  /** One group makes up the amount; several are settled one at a time. */
-  single: boolean;
   avatar: React.ReactNode;
-  onPress: () => void;
 }) {
   const theme = useTheme();
   const { t, locale } = useStrings();
   const sentence = owed ? fill(t.namePaysYou, { name }) : fill(t.youPayName, { name });
-  const sub = single ? t.person.settlePayment : t.person.settleOneByOne;
   return (
-    <Pressable
-      accessibilityRole="button"
-      accessibilityLabel={`${sentence}. ${sub}`}
-      onPress={onPress}
-      style={({ pressed }) => ({
-        opacity: pressed ? 0.8 : 1,
+    <View
+      accessible
+      accessibilityLabel={sentence}
+      style={{
         backgroundColor: theme.color.brandSoft,
         borderRadius: theme.radius.md,
         borderWidth: StyleSheet.hairlineWidth,
         borderColor: theme.color.border,
         padding: theme.spacing.md,
-      })}
+      }}
     >
       <Row style={{ alignItems: 'center', gap: theme.spacing.md }}>
         {avatar}
         <View style={{ flex: 1, minWidth: 0 }}>
           <Text variant="subheading" numberOfLines={2}>
             {sentence}
-          </Text>
-          <Text variant="caption" tone="muted" numberOfLines={2}>
-            {sub}
           </Text>
         </View>
         <View style={{ alignItems: 'flex-end', maxWidth: '40%' }}>
@@ -389,35 +261,8 @@ function SettleCard({
             />
           ))}
         </View>
-        <Chevron />
       </Row>
-    </Pressable>
-  );
-}
-
-function OrDivider({ label }: { label: string }) {
-  const theme = useTheme();
-  return (
-    <Row style={{ alignItems: 'center', gap: theme.spacing.md }}>
-      <View
-        style={{ flex: 1, height: StyleSheet.hairlineWidth, backgroundColor: theme.color.border }}
-      />
-      <View
-        style={{
-          paddingHorizontal: theme.spacing.md,
-          paddingVertical: 2,
-          borderRadius: theme.radius.pill,
-          backgroundColor: theme.color.surfaceMuted,
-        }}
-      >
-        <Text variant="caption" tone="muted">
-          {label}
-        </Text>
-      </View>
-      <View
-        style={{ flex: 1, height: StyleSheet.hairlineWidth, backgroundColor: theme.color.border }}
-      />
-    </Row>
+    </View>
   );
 }
 
