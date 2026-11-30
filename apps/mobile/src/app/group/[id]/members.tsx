@@ -25,7 +25,7 @@ import { EMPLOYEE_ID_MAX, fallbackCurrency, hasHouseholdHome } from '@waves/core
 
 import { HouseholdTabHeader } from '@/components/household/HouseholdTabHeader';
 import { withScenicGroup } from '@/components/ScenicScope';
-import { LIST_TILE, ListCard, ListItem } from '@/components/standard';
+import { LIST_TILE, ListCard, ListItem, PlainHeader } from '@/components/standard';
 import { familyOf } from '@/lib/families';
 import { balanceWord, directionForViewer } from '@/lib/groupBalanceList';
 import { useFlagEnabled } from '@/lib/flags';
@@ -58,6 +58,7 @@ import {
 } from '@/data/types';
 import { deviceSupportsUpi, fill, plural, useStrings, withDialCode } from '@/i18n';
 import { useAuth } from '@/lib/auth';
+import { useToast } from '@/lib/toast';
 import { requestContacts } from '@/lib/contactPickerBridge';
 import { foldPastPeople, searchPastPeople } from '@/lib/companyPastPeople';
 import { friendlyError } from '@/lib/errors';
@@ -81,6 +82,7 @@ function MembersScreen() {
   const { id } = useLocalSearchParams<{ id: string }>();
   const groupId = id ?? '';
   const { profile, session } = useAuth();
+  const toast = useToast();
 
   const { group, members } = useGroup(groupId);
   const ledger = useGroupLedger(groupId, profile?.id ?? null);
@@ -226,6 +228,7 @@ function MembersScreen() {
       {
         onSuccess: (memberId) => {
           placeNewPerson(memberId);
+          toast.show(fill(t.activityScreen.group.memberAdded, { name }));
           if (trimmedId) setEmployeeId.mutate({ memberId, employeeId: trimmedId });
           setEmployeeIdDraft('');
           setReportsTo('');
@@ -339,42 +342,10 @@ function MembersScreen() {
           }
         />
       ) : (
-        <Row style={{ paddingHorizontal: theme.spacing.lg, paddingTop: theme.spacing.sm }}>
-          <IconButton label={t.common.back} onPress={() => router.back()}>
-            <Ionicons
-              name={directionalIcon('chevron-back')}
-              size={iconSize.lg}
-              color={theme.color.text}
-            />
-          </IconButton>
-          <View style={{ flex: 1 }}>
-            <Text variant="subheading">{t.members}</Text>
-            <Text variant="caption" tone="muted" numberOfLines={1}>
-              {groupLabel(group.data, members.data ?? [])}
-            </Text>
-          </View>
-          {canAdd ? (
-            <Pressable
-              accessibilityRole="button"
-              accessibilityLabel={t.people.invite}
-              onPress={() => router.push(`/group/${groupId}/invite`)}
-              style={{
-                flexDirection: 'row',
-                alignItems: 'center',
-                gap: 6,
-                height: 32,
-                paddingHorizontal: 12,
-                borderRadius: theme.radius.pill,
-                backgroundColor: theme.color.brandSoft,
-              }}
-            >
-              <Ionicons name="share-outline" size={iconSize.md} color={theme.color.brand} />
-              <Text variant="caption" style={{ color: theme.color.brand, fontWeight: '600' }}>
-                {t.people.invite}
-              </Text>
-            </Pressable>
-          ) : null}
-        </Row>
+        <PlainHeader
+          title={t.members}
+          subtitle={groupLabel(group.data, members.data ?? [])}
+        />
       )}
 
       <ScrollView

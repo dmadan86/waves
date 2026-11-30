@@ -3591,6 +3591,7 @@ export interface UiStrings {
     perYear: string;
     pickSave: PluralForms;
     pickNeed: string;
+    pickOne: string;
     presets: {
       rent: string;
       home_loan: string;
@@ -12937,6 +12938,7 @@ const en: UiStrings = {
     perYear: 'every year',
     pickSave: { one: 'Add {n} bill', other: 'Add {n} bills' },
     pickNeed: 'Add an amount for each one.',
+    pickOne: 'Pick at least one bill to continue.',
     presets: {
       rent: 'Rent',
       home_loan: 'Home loan payment',
@@ -21701,6 +21703,7 @@ const ta: UiStrings = {
     perYear: 'ஆண்டுக்கு ஒருமுறை',
     pickSave: { one: '{n} பில்லைச் சேர்', other: '{n} பில்களைச் சேர்' },
     pickNeed: 'ஒவ்வொன்றுக்கும் தொகையைச் சேர்க்கவும்.',
+    pickOne: 'தொடர குறைந்தது ஒரு கட்டணத்தைத் தேர்ந்தெடுக்கவும்.',
     presets: {
       rent: 'வாடகை',
       home_loan: 'வீட்டுக் கடன் கட்டணம்',
@@ -30508,6 +30511,7 @@ const hi: UiStrings = {
     perYear: 'हर साल',
     pickSave: { one: '{n} बिल जोड़ें', other: '{n} बिल जोड़ें' },
     pickNeed: 'हर एक के लिए रकम डालें।',
+    pickOne: 'आगे बढ़ने के लिए कम से कम एक बिल चुनें।',
     presets: {
       rent: 'किराया',
       home_loan: 'होम लोन भुगतान',
@@ -39364,6 +39368,7 @@ const ar: UiStrings = {
       other: 'إضافة {n} فاتورة',
     },
     pickNeed: 'أضف مبلغًا لكل واحدة.',
+    pickOne: 'اختر فاتورة واحدة على الأقل للمتابعة.',
     presets: {
       rent: 'الإيجار',
       home_loan: 'دفعة قرض المنزل',

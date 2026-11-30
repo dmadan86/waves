@@ -232,9 +232,9 @@ function AddBillsScreen() {
         }}
       >
         {error ? <Callout tone="negative">{error}</Callout> : null}
-        {details && !ready ? (
+        {chosen.length === 0 || (details && !ready) ? (
           <Text variant="caption" tone="muted" align="center">
-            {h.pickNeed}
+            {chosen.length === 0 ? h.pickOne : h.pickNeed}
           </Text>
         ) : null}
         <Button
