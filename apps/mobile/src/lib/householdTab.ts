@@ -1,12 +1,12 @@
 /**
  * Household mode of the bottom bar: a couple / family / home / pool group wears
- * Personal's five-tab pill bar (Home, Transactions, Planning, Reports, Members),
+ * Personal's five-tab pill bar (Home, Transactions, Planning, Reports, Money),
  * every tab opening an existing household view. Pure and route-derived, like
  * `companyTab`, so it can be tested.
  */
 import { hasHouseholdHome } from '@waves/core';
 
-export type HouseholdBarKey = 'home' | 'transactions' | 'planning' | 'reports' | 'me';
+export type HouseholdBarKey = 'home' | 'transactions' | 'planning' | 'reports' | 'money';
 
 /** The query params that choose a view of the group's own screen. */
 export interface HouseholdSearch {
@@ -33,10 +33,7 @@ const BAR_SCREEN: Readonly<Record<string, HouseholdBarKey>> = {
   recurring: 'planning',
   'recurring-edit': 'planning',
   'income-edit': 'planning',
-  members: 'me',
-  member: 'me',
-  settings: 'me',
-  invite: 'me',
+  money: 'money',
   expense: 'transactions',
   pending: 'transactions',
 };
@@ -64,8 +61,8 @@ export function householdBarRoute(groupId: string, key: string): string {
       return `/group/${groupId}?hh=planning&nav=tab`;
     case 'reports':
       return `/group/${groupId}/insights?nav=tab`;
-    case 'me':
-      return `/group/${groupId}/members?nav=tab`;
+    case 'money':
+      return `/group/${groupId}/money?nav=tab`;
     default:
       return `/group/${groupId}?nav=tab`;
   }
@@ -105,7 +102,7 @@ export function isHouseholdBarRoot(
   return (
     segments.length === 3 &&
     householdBarActiveKey(segments, search) === key &&
-    ['insights', 'members'].includes(segments[2] ?? '')
+    ['insights', 'money'].includes(segments[2] ?? '')
   );
 }
 

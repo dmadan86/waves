@@ -3,7 +3,7 @@
  * tools that have no tab of their own. Budgets and Loans live in one place only: the Plan tab.
  */
 
-import { useMemo, useState } from 'react';
+import { useMemo, useState, type ReactNode } from 'react';
 import Ionicons from '@expo/vector-icons/Ionicons';
 import { ScrollView } from 'react-native';
 
@@ -21,6 +21,7 @@ import { fill, plural, useStrings, type PluralForms } from '@/i18n';
 import { useBottomClearance } from '@/lib/clearance';
 import { useDefaultCurrency } from '@/lib/currency';
 import { router } from '@/lib/navigation';
+import { spaceParams } from '@/lib/rentalScope';
 import {
   accountLine,
   otherCurrenciesLine,
@@ -75,17 +76,41 @@ function AccountCard({
   );
 }
 
-function AccountsBody() {
+export interface MoneyTool {
+  readonly icon: keyof typeof Ionicons.glyphMap;
+  readonly title: string;
+  readonly onPress: () => void;
+}
+
+/**
+ * The Money tab's body. Personal's own, and (with `space`) a household's: the same cards over the
+ * group's investments, vehicles and rentals, then the space's own `tools`.
+ */
+export function AccountsBody({
+  space,
+  header,
+  tools: spaceTools,
+  currency,
+  wealth = true,
+}: {
+  space?: string;
+  header: ReactNode;
+  tools?: readonly MoneyTool[];
+  currency?: string;
+  /** False for a space with nothing to hold (a trip-like household): only the tools. */
+  wealth?: boolean;
+}) {
   const theme = useTheme();
   const clearance = useBottomClearance();
   const { t, locale } = useStrings();
   const h = t.personalHome;
-  const dc = useDefaultCurrency();
+  const deviceCurrency = useDefaultCurrency();
+  const dc = currency ?? deviceCurrency;
   const fmtMoney = useWealthMoney();
   const fmt = (amount: bigint): string => fmtMoney(amount, dc);
-  const { txns, recurrings } = usePersonalLedger();
-  const { investments, properties, tenancies } = usePersonalWealth();
-  const { vehicles } = usePersonalVehicles();
+  const { txns, recurrings } = usePersonalLedger(space);
+  const { investments, properties, tenancies } = usePersonalWealth(space);
+  const { vehicles } = usePersonalVehicles(space);
   const dayLabel = (iso: string): string =>
     new Intl.DateTimeFormat(locale, { day: 'numeric', month: 'short', timeZone: 'UTC' }).format(
       new Date(`${iso}T00:00:00Z`),
@@ -144,7 +169,7 @@ function AccountsBody() {
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [txns, recurrings, investments, properties, tenancies, vehicles, today, dc, locale, h]);
 
-  const tools: { icon: keyof typeof Ionicons.glyphMap; title: string; onPress: () => void }[] = [
+  const personalTools: readonly MoneyTool[] = [
     {
       icon: 'calendar-outline',
       title: t.comingUp.seeCalendar,
@@ -169,7 +194,7 @@ function AccountsBody() {
 
   return (
     <Screen edges={[]}>
-      <PersonalTabHeader title={h.navAccounts} />
+      {header}
       <ScrollView
         contentContainerStyle={{
           paddingHorizontal: theme.spacing.lg,
@@ -178,33 +203,35 @@ function AccountsBody() {
         }}
         showsVerticalScrollIndicator={false}
       >
-        <ListCard>
-          <AccountCard
-            divider={false}
-            icon="trending-up-outline"
-            title={h.accInvestments}
-            line={lines.investments.line}
-            note={lines.investments.note}
-            onPress={() => router.push('/investments')}
-          />
-          <AccountCard
-            icon="car-outline"
-            title={t.vehicles.vehicles}
-            line={lines.vehicles.line}
-            note={null}
-            onPress={() => router.push('/vehicles')}
-          />
-          <AccountCard
-            icon="home-outline"
-            title={h.accRentals}
-            line={lines.rentals.line}
-            note={lines.rentals.note}
-            onPress={() => router.push('/rentals')}
-          />
-        </ListCard>
+        {wealth ? (
+          <ListCard>
+            <AccountCard
+              divider={false}
+              icon="trending-up-outline"
+              title={h.accInvestments}
+              line={lines.investments.line}
+              note={lines.investments.note}
+              onPress={() => router.push({ pathname: '/investments', params: spaceParams(space) })}
+            />
+            <AccountCard
+              icon="car-outline"
+              title={t.vehicles.vehicles}
+              line={lines.vehicles.line}
+              note={null}
+              onPress={() => router.push({ pathname: '/vehicles', params: spaceParams(space) })}
+            />
+            <AccountCard
+              icon="home-outline"
+              title={h.accRentals}
+              line={lines.rentals.line}
+              note={lines.rentals.note}
+              onPress={() => router.push({ pathname: '/rentals', params: spaceParams(space) })}
+            />
+          </ListCard>
+        ) : null}
         {/* The tools that used to live in Home's ⋮ menu: one row each, so nothing is orphaned. */}
         <ListCard>
-          {tools.map((tool, i) => (
+          {(spaceTools ?? personalTools).map((tool, i) => (
             <ListItem
               key={tool.title}
               divider={i > 0}
@@ -226,9 +253,10 @@ function AccountsBody() {
 }
 
 export default function AccountsScreen() {
+  const { t } = useStrings();
   return (
     <PersonalGuard>
-      <AccountsBody />
+      <AccountsBody header={<PersonalTabHeader title={t.personalHome.navAccounts} />} />
     </PersonalGuard>
   );
 }

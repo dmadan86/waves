@@ -2,6 +2,7 @@
  * Add an investment: one form, saved together. Fields that do not apply to the
  * chosen type or schedule stay hidden, so a minimal save is type, name and amount.
  */
+import { useLocalSearchParams } from 'expo-router';
 import { useState, type ReactElement } from 'react';
 import Ionicons from '@expo/vector-icons/Ionicons';
 import { Pressable, ScrollView, StyleSheet, View } from 'react-native';
@@ -45,8 +46,9 @@ function AddBody() {
   const { profile } = useAuth();
   const region = regionOf(profile?.country_code);
   const currency = useDefaultCurrency();
-  const writes = useWealthWrites();
-  const wealth = usePersonalWealth();
+  const { space } = useLocalSearchParams<{ space?: string }>();
+  const writes = useWealthWrites(space);
+  const wealth = usePersonalWealth(space);
   const { isPro } = useEntitlement();
   const [today] = useState(() => todayIso());
   const [f, setF] = useState<InvestmentForm>(() => investmentFormStart(today));

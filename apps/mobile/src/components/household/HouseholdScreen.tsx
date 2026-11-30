@@ -21,6 +21,7 @@ import {
   formatParts,
   money,
   isPoolGroup,
+  type PersonalTxn,
   perDayLeft,
   type CurrencyCode,
   type HouseholdUpcoming,
@@ -36,17 +37,25 @@ import {
   type HouseholdData,
 } from '@/components/household/HouseholdTabs';
 import { HouseholdTabHeader } from '@/components/household/HouseholdTabHeader';
-import { PersonalToday, RentNeedRow, type PeriodScope } from '@/components/personal/PersonalToday';
+import {
+  CategorizeSheet,
+  PersonalToday,
+  RentNeedRow,
+  UncategorizedNeedRow,
+  type PeriodScope,
+} from '@/components/personal/PersonalToday';
 import { useRentActions } from '@/components/calm/useRentActions';
 import { rentItems } from '@/lib/calm/rentDue';
 import { usePersonalWealth } from '@/data/personalWealth';
 import { NeedRow, NeedsYouCard } from '@/components/calm/NeedsYouCard';
-import { ListCard, ListItem, RowTile, StandardCard } from '@/components/standard';
+import { StandardCard } from '@/components/standard';
 import { useWealthMoney } from '@/components/wealth/parts';
-import { MonthPill } from '@/components/personal/PersonalHomeParts';
+import { MonthPill, PrivacyPill } from '@/components/personal/PersonalHomeParts';
 import { useBlockedUsers } from '@/data/blocked';
 import { useGroupIncome } from '@/data/groupIncome';
 import { useHouseholdLedger } from '@/data/householdLedger';
+import { groupWriteFromRow } from '@/lib/assistantComplete';
+import { uncategorizedTxns } from '@/lib/calm/needsYou';
 import { groupRentalsSummary, hasGroupRentals } from '@/lib/rentalScope';
 import { occurrenceIds, useGroupRecurring, useMarkBillPaid } from '@/data/groupRecurring';
 import {
@@ -55,6 +64,7 @@ import {
   useGroupBudget,
   useGroupLedger,
   useGroupRealtime,
+  useWriteExpense,
 } from '@/data/hooks';
 import { todayIso, useGroupRecords, usePersonalLedger } from '@/data/personal';
 import { isGhost } from '@/data/types';
@@ -75,7 +85,6 @@ import { monthLabel } from '@/lib/monthNav';
 import { router, runBarMove, useGoBack } from '@/lib/navigation';
 import {
   householdHomeButtons,
-  householdScanAction,
   runHouseholdAction,
   type HouseholdAction,
   type HouseholdEntry,
@@ -151,6 +160,23 @@ export function HouseholdScreen({ groupId }: { groupId: string }) {
   );
   const month = today.slice(0, 7);
   const { txns: spendTxns, budgets: overallBudget } = useHouseholdLedger(groupId);
+  const writeExpense = useWriteExpense(groupId);
+  const [categorizing, setCategorizing] = useState<PersonalTxn | null>(null);
+  // The expense's own next version with only the category changed (the split is the stored one).
+  const recategorize = (category: string): void => {
+    const txn = categorizing;
+    setCategorizing(null);
+    const version = txn ? expenses.rows.find((row) => row.id === txn.id)?.currentVersion : null;
+    if (!txn || !version) return;
+    void writeExpense
+      .mutateAsync({
+        ...groupWriteFromRow({ expenseId: txn.id, version }),
+        category,
+        categoryMeta: null,
+        baseVersionNo: version.version_no,
+      })
+      .catch(() => undefined);
+  };
   const history = useMemo(
     () =>
       monthlySpend(
@@ -302,12 +328,21 @@ export function HouseholdScreen({ groupId }: { groupId: string }) {
     upcoming: openUpcoming,
     settled: settled || isPoolGroup(group.data),
   });
+  const uncategorized = uncategorizedTxns(spendTxns, month, currency);
   const needsNode =
-    needs.length + rent.length > 0 ? (
-      <NeedsYouCard title={plural(locale, needs.length + rent.length, c.needsTitle)}>
+    needs.length + rent.length + uncategorized.length > 0 ? (
+      <NeedsYouCard
+        title={plural(locale, needs.length + rent.length + uncategorized.length, c.needsTitle)}
+      >
         {rent.map((r) => (
           <RentNeedRow key={r.key} item={r} actions={rentActions} />
         ))}
+        {uncategorized.length > 0 ? (
+          <UncategorizedNeedRow
+            txns={uncategorized}
+            onPick={() => setCategorizing(uncategorized[0]!)}
+          />
+        ) : null}
         {needs.map((need) =>
           need.kind === 'settle' ? (
             <NeedRow
@@ -358,6 +393,8 @@ export function HouseholdScreen({ groupId }: { groupId: string }) {
     upcoming: openUpcoming,
     monthlyIncome: income,
     needs: needsNode,
+    // A shared entry has no posting rule: any entry paid today or yesterday is Done.
+    paidTxns: spendTxns.map((x) => ({ ...x, recurringId: x.id })),
     go: {
       entry: (id) => router.push(`/group/${groupId}/expense/${id}` as never),
       add: () => router.push(`/group/${groupId}/add-expense` as never),
@@ -367,69 +404,6 @@ export function HouseholdScreen({ groupId }: { groupId: string }) {
       budgets: () => router.push(`/group/${groupId}/budget` as never),
     },
   };
-  const rentalsOn = hasGroupRentals(group.data.type);
-  const tools: {
-    key: string;
-    icon: keyof typeof Ionicons.glyphMap;
-    title: string;
-    onPress: () => void;
-  }[] = [
-    { key: 'add', icon: 'add-circle-outline', title: t.personal.addExpense, onPress: scope.go.add },
-    {
-      key: 'scan',
-      icon: 'scan-outline',
-      title: t.scanBill,
-      // Stamped at the tap, so each scan opens the capture screen fresh.
-      onPress: () => runHouseholdAction(householdScanAction(groupId), deps),
-    },
-    ...(rentalsOn
-      ? [
-          {
-            key: 'rentals',
-            icon: 'home-outline' as const,
-            title: t.comingUp.tileRentals,
-            onPress: () => router.push({ pathname: '/rentals', params: { space: groupId } }),
-          },
-          {
-            key: 'vehicles',
-            icon: 'car-outline' as const,
-            title: t.vehicles.vehicles,
-            onPress: () => router.push({ pathname: '/vehicles', params: { space: groupId } }),
-          },
-        ]
-      : []),
-    {
-      key: 'budgets',
-      icon: 'speedometer-outline',
-      title: t.comingUp.tileBudgets,
-      onPress: scope.go.budgets,
-    },
-    {
-      key: 'calendar',
-      icon: 'calendar-outline',
-      title: t.comingUp.seeCalendar,
-      onPress: scope.go.calendar,
-    },
-    {
-      key: 'recap',
-      icon: 'bar-chart-outline',
-      title: t.allActions.tiles.recap,
-      onPress: () => router.push({ pathname: '/personal/recap', params: { space: groupId } }),
-    },
-    {
-      key: 'categories',
-      icon: 'pricetags-outline',
-      title: t.personal.dash.toolCategories,
-      onPress: () => router.push('/settings/categories' as never),
-    },
-    {
-      key: 'big',
-      icon: 'receipt-outline',
-      title: t.comingUp.bigTitle,
-      onPress: () => router.push(`/group/${groupId}/bigbills` as never),
-    },
-  ];
-
   return (
     <Screen edges={[]}>
       {/* Only the shown pane draws the header: the hidden Home stays mounted behind the ledger. */}
@@ -502,24 +476,10 @@ export function HouseholdScreen({ groupId }: { groupId: string }) {
                   </Pressable>
                 </StandardCard>
               ) : null}
-              {/* Personal's Money tools, one row each, so nothing is orphaned. */}
-              <ListCard>
-                {tools.map((tool, i) => (
-                  <ListItem
-                    key={tool.key}
-                    divider={i > 0}
-                    onPress={tool.onPress}
-                    accessibilityLabel={tool.title}
-                    leading={
-                      <RowTile tint={theme.color.brandSoft}>
-                        <Ionicons name={tool.icon} size={iconSize.lg} color={theme.color.brand} />
-                      </RowTile>
-                    }
-                    title={tool.title}
-                    chevron
-                  />
-                ))}
-              </ListCard>
+              <PrivacyPill
+                label={t.hhome.sharedNote}
+                onPress={() => router.push(`/group/${groupId}/members` as never)}
+              />
             </View>
           </>
         ) : (
@@ -531,6 +491,11 @@ export function HouseholdScreen({ groupId }: { groupId: string }) {
           </View>
         )}
       </ScrollView>
+      <CategorizeSheet
+        visible={categorizing !== null}
+        onClose={() => setCategorizing(null)}
+        onPick={recategorize}
+      />
     </Screen>
   );
 }
