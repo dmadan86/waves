@@ -60,6 +60,8 @@ import { useFlagEnabled } from '@/lib/flags';
 import { useRemoveDemo } from '@/demo/useRemoveDemo';
 import { useRemind } from '@/lib/useRemind';
 import { expenseTitle } from '@/data/expenseTitle';
+import { FilterChip } from '@/components/personal/FilterChip';
+import { ledgerDrillKey, ledgerDrillMatches, parseLedgerDrill } from '@/lib/ledgerDrill';
 import { FooterWaves, WAVES_TUCK } from '@/components/FooterWaves';
 import { MissingRatesCard } from '@/components/MissingRates';
 import { personKeyOf } from '@/data/peopleBalances';
@@ -695,12 +697,23 @@ function LedgerGroupScreen() {
     welcome,
     tab: tabParam,
     vendorFilter,
+    category: drillCategory,
+    uncategorized: drillUncategorized,
+    from: drillFrom,
+    to: drillTo,
+    currency: drillCurrency,
   } = useLocalSearchParams<{
     id: string;
     welcome?: string;
     /** 'vendors' opens the Vendors tab (Plan's "View all"). */
     tab?: string;
     vendorFilter?: string;
+    /** Home's category rows: narrow the household ledger to one category and date range. */
+    category?: string;
+    uncategorized?: string;
+    from?: string;
+    to?: string;
+    currency?: string;
   }>();
   const groupId = id ?? '';
   // Identity for "which member am I", from the session rather than the profile:
@@ -745,6 +758,19 @@ function LedgerGroupScreen() {
   const toast = useToast();
 
   const { group, members, everyone, expenses, settlements, activity } = useGroup(groupId);
+  // Home's category drill-in; its chip dismisses this arrival only (a new one shows again).
+  const arrivedDrill = parseLedgerDrill({
+    category: drillCategory,
+    uncategorized: drillUncategorized,
+    from: drillFrom,
+    to: drillTo,
+    currency: drillCurrency,
+  });
+  const [dismissedDrill, setDismissedDrill] = useState('');
+  const drill =
+    hasHouseholdHome(group.data) && ledgerDrillKey(arrivedDrill) !== dismissedDrill
+      ? arrivedDrill
+      : null;
   const [a11yRemindId, setA11yRemindId] = useState<string | null>(null);
   const clearA11yRemind = useCallback(() => setA11yRemindId(null), []);
   const ledger = useGroupLedger(groupId, viewerId);
@@ -934,9 +960,21 @@ function LedgerGroupScreen() {
   const myId = ledger.myMemberId;
   const filteredExpenses = useMemo(() => {
     const needle = query.trim().toLowerCase();
-    if (scope === 'all' && !activeMonth && !needle) return visibleExpenses;
+    if (scope === 'all' && !activeMonth && !needle && !drill) return visibleExpenses;
     return visibleExpenses.filter((expense) => {
       const version = expense.currentVersion;
+      if (
+        drill &&
+        !(
+          version &&
+          ledgerDrillMatches(drill, {
+            category: version.category,
+            date: version.expense_date,
+            currency: version.currency,
+          })
+        )
+      )
+        return false;
       if (activeMonth && version?.expense_date.slice(0, 7) !== activeMonth) return false;
       if (scope !== 'all') {
         // "Mine" is what you paid for; "Others" is what somebody else paid.
@@ -959,7 +997,7 @@ function LedgerGroupScreen() {
       }
       return true;
     });
-  }, [visibleExpenses, scope, activeMonth, query, myId, t]);
+  }, [visibleExpenses, scope, activeMonth, query, myId, t, drill]);
   const expenseSections = useMemo(() => groupExpensesByMonth(filteredExpenses), [filteredExpenses]);
   const payerSections = useMemo(
     () =>
@@ -1839,6 +1877,20 @@ function LedgerGroupScreen() {
     </View>
   );
 
+  const drillLabel = drill
+    ? [
+        drill.uncategorized
+          ? t.personalHome.uncategorized
+          : (t.categories[drill.category as keyof typeof t.categories] ?? drill.category),
+        drill.from && drill.to
+          ? drill.from === drill.to
+            ? drill.from
+            : `${drill.from} – ${drill.to}`
+          : null,
+      ]
+        .filter(Boolean)
+        .join(' · ')
+    : '';
   // The filter and search ride in the list header, so they scroll away with the rows.
   const searchRow = (
     <>
@@ -1858,6 +1910,17 @@ function LedgerGroupScreen() {
           query={query}
           onQuery={setQuery}
         />
+      ) : null}
+      {activeTab === Tab.Expenses && drill ? (
+        <View style={{ paddingHorizontal: theme.spacing.lg, paddingTop: theme.spacing.sm }}>
+          <Row style={{ gap: 6, flexWrap: 'wrap' }}>
+            <FilterChip
+              label={drillLabel}
+              clearLabel={t.entry.clear}
+              onClear={() => setDismissedDrill(ledgerDrillKey(arrivedDrill))}
+            />
+          </Row>
+        </View>
       ) : null}
     </>
   );
