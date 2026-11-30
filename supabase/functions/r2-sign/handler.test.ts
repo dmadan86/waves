@@ -243,6 +243,9 @@ describe('put — reserve a presigned upload', () => {
       expect.objectContaining({ p_bytes: 1024, p_path: 'group-1/r.webp' }),
     );
     expect(sign).toHaveBeenCalledOnce();
+    // The declared size is bound into the signature, so R2 refuses a bigger body.
+    expect(sign.mock.calls[0][1].headers).toMatchObject({ 'content-length': '1024' });
+    expect(json.headers).not.toHaveProperty('content-length');
   });
 
   it('rejects a missing / non-positive contentLength with 400 BAD_LENGTH', async () => {

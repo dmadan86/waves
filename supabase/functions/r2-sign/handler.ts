@@ -753,11 +753,14 @@ export async function handleR2Sign(request: Request, deps: R2SignDeps): Promise<
       );
       const uploadHeaders: Record<string, string> = { 'content-type': contentType };
       if (bucket === 'company-entry-images') uploadHeaders['if-none-match'] = '*';
+      // Content-Length is signed so R2 refuses a body bigger than the bytes reserved
+      // above. It is not handed back: the client's fetch sets it from the body.
+      const signedHeaders = { ...uploadHeaders, 'content-length': String(declared) };
       const signed = await deps
         .r2()
-        .client.sign(new Request(putUrl, { method: 'PUT', headers: uploadHeaders }), {
+        .client.sign(new Request(putUrl, { method: 'PUT', headers: signedHeaders }), {
           aws: { signQuery: true, allHeaders: true },
-          headers: uploadHeaders,
+          headers: signedHeaders,
         });
       return json({ url: signed.url, method: 'PUT', headers: uploadHeaders });
     }
