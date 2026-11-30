@@ -29,3 +29,16 @@ export function resolveDraftCurrency(
 export function resolveDraftFx(draftFx: FxRecord | null | undefined): FxRecord | null {
   return draftFx === undefined ? null : draftFx;
 }
+
+/**
+ * Whether a restored draft may seed the form. A new expense's draft always
+ * may. An edit's draft only against the saved version it was typed over: a
+ * draft from before somebody else's change (or from a build that did not record
+ * the version) would put the old amount, payers and split back on save.
+ */
+export function shouldRestoreDraft(
+  draftBaseVersionId: string | undefined,
+  savedVersionId: string | undefined,
+): boolean {
+  return savedVersionId === undefined || draftBaseVersionId === savedVersionId;
+}

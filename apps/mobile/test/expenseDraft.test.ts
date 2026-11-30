@@ -12,7 +12,7 @@
 
 import { describe, expect, it } from 'vitest';
 
-import { resolveDraftCurrency, resolveDraftFx } from '@/lib/expenseDraft';
+import { resolveDraftCurrency, resolveDraftFx, shouldRestoreDraft } from '@/lib/expenseDraft';
 import type { FxRecord } from '@waves/core';
 
 describe('resolveDraftCurrency', () => {
@@ -49,5 +49,24 @@ describe('resolveDraftFx', () => {
 
   it('honours an explicit rate', () => {
     expect(resolveDraftFx(rate)).toBe(rate);
+  });
+});
+
+describe('shouldRestoreDraft', () => {
+  it('restores a new expense draft (nothing saved yet)', () => {
+    expect(shouldRestoreDraft(undefined, undefined)).toBe(true);
+  });
+
+  it('restores an edit draft typed over the current saved version', () => {
+    expect(shouldRestoreDraft('v2', 'v2')).toBe(true);
+  });
+
+  it('drops an edit draft once the saved expense has a newer version', () => {
+    // Another member edited in between; the draft would revert their change.
+    expect(shouldRestoreDraft('v1', 'v2')).toBe(false);
+  });
+
+  it('drops an edit draft from a build that did not record the version', () => {
+    expect(shouldRestoreDraft(undefined, 'v2')).toBe(false);
   });
 });

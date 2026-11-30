@@ -3,7 +3,7 @@ import { ActivityIndicator, StatusBar, View } from 'react-native';
 import { useLocalSearchParams } from 'expo-router';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
-import { Button, EmptyState, Row, useTheme } from '@waves/ui';
+import { Button, EmptyState, Row, ThemeProvider, useTheme } from '@waves/ui';
 
 import { ViewerButton } from '@/components/ViewerButton';
 import { ZoomableImage } from '@/components/ZoomableImage';
@@ -106,8 +106,11 @@ export default function ReceiptViewerScreen(): React.JSX.Element {
             gap: theme.spacing.lg,
           }}
         >
-          <EmptyState title={t.loadError} body={t.loadErrorBody} />
-          <Button label={t.retry} onPress={() => void load()} />
+          {/* The page is black in both themes, so the words take the dark theme's light text. */}
+          <ThemeProvider forceScheme="dark">
+            <EmptyState title={t.loadError} body={t.loadErrorBody} />
+            <Button label={t.retry} onPress={() => void load()} />
+          </ThemeProvider>
         </View>
       )}
 

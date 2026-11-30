@@ -17,11 +17,11 @@
 
 import { useState } from 'react';
 import Ionicons from '@expo/vector-icons/Ionicons';
-import { Image } from 'expo-image';
 import { randomUUID } from 'expo-crypto';
+import { useLocalSearchParams } from 'expo-router';
 import { ActivityIndicator, Modal, Pressable, ScrollView, TextInput, View } from 'react-native';
 
-import { parseReceiptText, type HeuristicReceipt, type PaymentMethod } from '@waves/core';
+import type { PaymentMethod } from '@waves/core';
 
 import {
   AmountField,
@@ -47,10 +47,9 @@ import { GroupType } from '@/data/types';
 import { deviceSupportsUpi, useStrings } from '@/i18n';
 import { useAuth } from '@/lib/auth';
 import { useDefaultCurrency } from '@/lib/currency';
-import { captureReceipt, type PickedImage } from '@/lib/image';
 import { useGuestGuard } from '@/lib/guestGuard';
 import { router } from '@/lib/navigation';
-import { recogniseReceipt } from '@/lib/ocr';
+import { normaliseContactPhone } from '@/lib/phone';
 import { PersonAvatar } from '@/components/PersonAvatar';
 
 type Direction = 'theyOwe' | 'iOwe';
@@ -104,7 +103,7 @@ export default function AddPersonScreen() {
   // so pad for the bar, not just the system inset.
   const clearance = useTabBarClearance();
   const { t } = useStrings();
-  const { profile } = useAuth();
+  const { profile, session } = useAuth();
   const guard = useGuestGuard();
 
   // The 1:1 group and my own membership id, chosen once on the device so the
@@ -122,7 +121,10 @@ export default function AddPersonScreen() {
   const paymentMethods = PAYMENT_METHODS.filter(
     (method) => !method.regional || deviceSupportsUpi(),
   );
-  const [name, setName] = useState('');
+  // Find someone hands over who it found: their name and the email or phone
+  // that was typed, so the new person carries the contact they were found by.
+  const found = useLocalSearchParams<{ name?: string; email?: string; phone?: string }>();
+  const [name, setName] = useState(found.name ?? '');
   const [amount, setAmount] = useState(0n);
   // Defaults to the common case — they owe you — but stays a visible, selected
   // choice with "I owe them" one tap away, not a hidden assumption.
@@ -133,51 +135,23 @@ export default function AddPersonScreen() {
   const [error, setError] = useState<string | null>(null);
   const [pickerOpen, setPickerOpen] = useState(false);
 
-  // A receipt for the IOU. The photo is read on the phone (A5) so the merchant
-  // can prefill the note; the bill image itself is not kept for this 1:1 path —
-  // the group is created through the offline queue and does not exist on the
-  // server yet, so there is no group-scoped R2 destination to authorise the
-  // upload against at save time. Only the amount and note reach the expense.
-  const [photo, setPhoto] = useState<PickedImage | null>(null);
-  const [parsed, setParsed] = useState<HeuristicReceipt | null>(null);
-  const [scanning, setScanning] = useState(false);
-
-  /**
-   * Photograph the bill and keep it. On-device OCR reads the text so it can
-   * travel with the expense; the heuristic parser pulls the merchant to prefill
-   * the note. The amount stays yours to type — reading a trustworthy total needs
-   * the metered server parser, which needs a group this screen has not made yet.
-   */
-  const addReceipt = async (): Promise<void> => {
-    setError(null);
-    let picked: PickedImage | null = null;
-    try {
-      picked = await captureReceipt();
-    } catch {
-      picked = null;
-    }
-    if (!picked) return;
-
-    setPhoto(picked);
-    setScanning(true);
-    try {
-      const recognised = await recogniseReceipt(picked.uri);
-      const receipt = recognised ? parseReceiptText(recognised.text, { currency }) : null;
-      setParsed(receipt);
-      if (receipt?.merchant && note.trim().length === 0) setNote(receipt.merchant);
-    } catch {
-      setParsed(null);
-    } finally {
-      setScanning(false);
-    }
-  };
+  // The contact the name came from, so their phone and email travel with it.
+  // Dropped the moment the name is retyped: it may be somebody else by then.
+  const [contact, setContact] = useState<PickedContact | null>(
+    found.name && (found.email || found.phone)
+      ? { name: found.name, email: found.email ?? null, phone: found.phone ?? null }
+      : null,
+  );
 
   // Pull the name straight off a contact instead of typing it. This is a 1:1
   // IOU, so only the first ticked person is used; the address book never leaves
   // the device (ContactPicker reads it locally).
   const onPickContact = (chosen: readonly PickedContact[]): void => {
     const first = chosen[0];
-    if (first) setName(first.name);
+    if (first) {
+      setName(first.name);
+      setContact(first);
+    }
     setPickerOpen(false);
   };
 
@@ -201,7 +175,25 @@ export default function AddPersonScreen() {
         groupId,
         creatorMemberId: myMemberId,
       });
-      const ghostId = await addGhost.mutateAsync(personName);
+      // A number that cannot be read in this region is left out rather than
+      // failing the save: the IOU matters more than the phone on it.
+      let phone: string | null = null;
+      try {
+        phone = normaliseContactPhone(contact?.phone, profile.country_code);
+      } catch {
+        phone = null;
+      }
+      // Your own card goes in as a plain name: given your email or number the
+      // server answers with the membership you already have, not the new id the
+      // expense below names, and that expense could then never sync.
+      const email = contact?.email?.trim().toLowerCase() || null;
+      const digits = (value?: string | null): string => value?.replace(/[^0-9]/g, '') ?? '';
+      const mine =
+        (email !== null && email === session?.user.email?.toLowerCase()) ||
+        (phone !== null && digits(phone) === digits(session?.user.phone));
+      const ghostId = await addGhost.mutateAsync(
+        mine ? personName : { name: personName, email, phone },
+      );
 
       // One expense that books the whole amount against the debtor: the payer
       // put the money in, the debtor's share is the lot, so the debtor owes the
@@ -275,7 +267,10 @@ export default function AddPersonScreen() {
               </Text>
               <TextInput
                 value={name}
-                onChangeText={setName}
+                onChangeText={(text) => {
+                  setName(text);
+                  setContact(null);
+                }}
                 accessibilityLabel={t.addPerson.nameLabel}
                 placeholder={t.addPerson.namePlaceholder}
                 placeholderTextColor={theme.color.textFaint}
@@ -427,37 +422,6 @@ export default function AddPersonScreen() {
               hints={name.trim() ? [name.trim()] : undefined}
             />
           </Row>
-        </Card>
-
-        {/* The bill, for when pointing a camera beats typing. The photo is read
-            here on the phone to prefill the note from the merchant; the image
-            itself is not kept for this 1:1 IOU (see the receipt-state note). */}
-        <Card style={{ gap: theme.spacing.md }}>
-          <Row style={{ justifyContent: 'space-between', alignItems: 'center' }}>
-            <Text variant="subheading" style={{ flex: 1 }}>
-              {t.captures.receipt}
-            </Text>
-            <Button
-              label={t.captures.addReceipt}
-              variant="secondary"
-              size="sm"
-              disabled={scanning || saving}
-              onPress={() => void addReceipt()}
-              icon={<Ionicons name="camera-outline" size={iconSize.md} color={theme.color.brand} />}
-            />
-          </Row>
-          {scanning ? <ActivityIndicator color={theme.color.brand} /> : null}
-          {photo ? (
-            <Image
-              source={{ uri: photo.uri }}
-              style={{ width: '100%', height: 160, borderRadius: theme.radius.md }}
-              contentFit="cover"
-              transition={150}
-            />
-          ) : null}
-          {photo && parsed && parsed.items.length === 0 ? (
-            <Callout tone="info">{t.captures.couldNotRead}</Callout>
-          ) : null}
         </Card>
 
         {error ? <Callout tone="negative">{error}</Callout> : null}

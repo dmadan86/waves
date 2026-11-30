@@ -120,7 +120,7 @@ import { useToast } from '@/lib/toast';
 import { useViewerId } from '@/lib/auth';
 import { useGuestGuard } from '@/lib/guestGuard';
 import { handoverKey } from '@/lib/handover';
-import { resolveDraftCurrency, resolveDraftFx } from '@/lib/expenseDraft';
+import { resolveDraftCurrency, resolveDraftFx, shouldRestoreDraft } from '@/lib/expenseDraft';
 import {
   dateFrom,
   isoDate,
@@ -253,6 +253,8 @@ interface ExpenseDraft {
   payee?: string | null;
   /** "Work expense (to claim)". Optional: a draft from an older build has none. */
   reimbursable?: boolean;
+  /** The saved version an edit's draft was typed over. Absent on a new expense's draft. */
+  baseVersionId?: string;
 }
 
 /**
@@ -804,7 +806,11 @@ function AddExpenseScreen() {
   if (seedKey && seedKey !== seededFor) {
     setSeededFor(seedKey);
     const version = editing?.currentVersion;
-    const draft = restored.draft;
+    // An edit's draft is only good against the version it was typed over.
+    const draft =
+      restored.draft && shouldRestoreDraft(restored.draft.baseVersionId, version?.id)
+        ? restored.draft
+        : null;
     if ((captureId || voice || quick === '1') && !editing) {
       // Seeded from a capture (A34), the voice quick-add, or the quick expense
       // sheet: the passed amount and description fill the form ahead of any
@@ -941,6 +947,16 @@ function AddExpenseScreen() {
       setLocation(draft.location ?? null);
       setPayee(draft.payee !== undefined ? draft.payee : (version?.payee ?? null));
       setReimbursable(draft.reimbursable ?? version?.reimbursable === true);
+      if (version) {
+        // The draft does not hold these, so an edit takes them from the saved
+        // version; left at their defaults, Save wrote Cash and dropped a deposit.
+        const seeded = editStateFromVersion(version, myMemberId);
+        setPaymentMethod(seeded.paymentMethod);
+        setSubEventId(seeded.subEventId);
+        setIsDeposit(seeded.isDeposit);
+        setBalanceDueMinor(seeded.balanceDueMinor);
+        setBalanceDueDate(seeded.balanceDueDate);
+      }
     } else if (version) {
       // The saved version as an edit starts from it — the same seeding the
       // expense screen's pop-ups use (lib/expenseEdit), so the two write the same
@@ -1413,33 +1429,56 @@ function AddExpenseScreen() {
   // draft — and the next "Add expense" in this group opened on the old amount.
   const [draftsPaused, setDraftsPaused] = useState(false);
 
+  const draftValue: ExpenseDraft = {
+    amount: amount.toString(),
+    description,
+    splitKind,
+    savedUnits,
+    splitBy,
+    familyBySize,
+    payers: Object.fromEntries([...payers].map(([id, paid]) => [id, paid.toString()])),
+    lockedPayers: [...lockedPayers],
+    currency: expenseCurrency,
+    fx,
+    participants,
+    weights,
+    percents,
+    exacts,
+    category,
+    categoryMeta,
+    categoryChosen,
+    location,
+    payee,
+    reimbursable,
+    baseVersionId: editing?.currentVersion?.id,
+  };
+  // An edit writes no draft until something on the form changes: a draft of the
+  // untouched form outlived Back and overwrote the saved expense on the next
+  // edit. The baseline is taken after the seeding render has settled; once
+  // touched it stays touched, so undoing a change is written like any other.
+  const draftJson = JSON.stringify(draftValue);
+  const [draftBaseline, setDraftBaseline] = useState<{ for: string; json: string } | null>(null);
+  useEffect(() => {
+    if (seededFor !== null && draftBaseline?.for !== seededFor) {
+      // eslint-disable-next-line react-hooks/set-state-in-effect -- one-shot per seed, after the render-time seeding has settled
+      setDraftBaseline({ for: seededFor, json: draftJson });
+    }
+  }, [seededFor, draftBaseline, draftJson]);
+  const [touchedFor, setTouchedFor] = useState<string | null>(null);
+  if (
+    seededFor !== null &&
+    touchedFor !== seededFor &&
+    draftBaseline?.for === seededFor &&
+    draftBaseline.json !== draftJson
+  ) {
+    setTouchedFor(seededFor);
+  }
+  const editUntouched = Boolean(expenseId) && touchedFor !== seededFor;
+
   // Every keystroke, debounced just enough to avoid one write per character.
-  useDraft<ExpenseDraft>(
-    draftKey,
-    {
-      amount: amount.toString(),
-      description,
-      splitKind,
-      savedUnits,
-      splitBy,
-      familyBySize,
-      payers: Object.fromEntries([...payers].map(([id, paid]) => [id, paid.toString()])),
-      lockedPayers: [...lockedPayers],
-      currency: expenseCurrency,
-      fx,
-      participants,
-      weights,
-      percents,
-      exacts,
-      category,
-      categoryMeta,
-      categoryChosen,
-      location,
-      payee,
-      reimbursable,
-    },
-    { enabled: seededFor !== null && !draftsPaused },
-  );
+  useDraft<ExpenseDraft>(draftKey, draftValue, {
+    enabled: seededFor !== null && !draftsPaused && !editUntouched,
+  });
 
   // Auto-stamp the current place on a brand-new expense (A43 follow-up), but
   // only ever when the person already granted location on an earlier explicit
