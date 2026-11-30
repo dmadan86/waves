@@ -28,6 +28,7 @@ import {
   fallbackCurrency,
 } from '@waves/core';
 import { directionalIcon, iconSize, Screen, Text, useTabBarClearance, useTheme } from '@waves/ui';
+import { ledgerDrillRoute } from '@/lib/ledgerDrill';
 
 import { BALANCE_MASK } from '@/components/home/HomeBalanceCard';
 import {
@@ -401,6 +402,8 @@ export function HouseholdScreen({ groupId }: { groupId: string }) {
       add: () => router.push(`/group/${groupId}/add-expense` as never),
       transactions: () => barTo(householdBarRoute(groupId, 'transactions')),
       reports: () => barTo(householdBarRoute(groupId, 'reports')),
+      category: (category: string | null, from: string, to: string) =>
+        barTo(ledgerDrillRoute(groupId, category, from, to, currency)),
       calendar: () => router.push(`/group/${groupId}/calendar` as never),
       budgets: () => router.push(`/group/${groupId}/budget` as never),
     },
