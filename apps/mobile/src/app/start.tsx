@@ -188,7 +188,7 @@ export default function StartScreen() {
   };
 
   const saveIntents = (): void => {
-    if (profile && intents.length > 0) {
+    if (profile) {
       patchUiPrefs(profile.id, (prefs) => ({ ...prefs, intent: [...intents] }));
     }
     if (Recorder) setStep(3);

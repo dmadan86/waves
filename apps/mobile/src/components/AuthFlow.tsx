@@ -140,7 +140,7 @@ export function AuthFlow({ flow }: { flow: AuthFlowKind }) {
   // Somebody who came here from an invite link is joining a shared group, which
   // needs an account (ADR-006 amendment, 2026-10-11): the personal guest door
   // would only strand them outside it, so it is not offered on this visit.
-  const [fromInvite, setFromInvite] = useState(false);
+  const [fromInvite, setFromInvite] = useState<boolean | null>(null);
   useEffect(() => {
     let active = true;
     void pendingInvite.has().then((waiting) => {
@@ -739,7 +739,7 @@ export function AuthFlow({ flow }: { flow: AuthFlowKind }) {
                     />
                     {/* ADR-006 addendum: the guest way in belongs to the sign-up
                         page — a text link, one tap, still before any detail. */}
-                    {isSignup && !isGuest && !fromInvite ? (
+                    {isSignup && !isGuest && fromInvite === false ? (
                       <View style={{ alignItems: 'center' }}>
                         <TextLink
                           testID="auth-guest"
