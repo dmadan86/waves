@@ -128,15 +128,22 @@ if (!args.prepare && existsSync(inputsPath)) {
   );
 
   /** The same runtime version the installed app computes from app.json. */
-  const fingerprintFull = (platform) => {
+  const fingerprintFull = (platform, channel = 'production') => {
     const out = execFileSync(
       'npx',
       ['expo-updates', 'fingerprint:generate', '--platform', platform, '--debug'],
-      { encoding: 'utf8', stdio: ['ignore', 'pipe', 'inherit'], maxBuffer: 64 * 1024 * 1024 }, // --debug output is >1 MB
+      {
+        encoding: 'utf8',
+        // The channel header sits in the Expo config and moves the hash, though the
+        // native code is the same on every channel: the guard always uses production.
+        env: { ...process.env, OTA_CHANNEL: channel },
+        stdio: ['ignore', 'pipe', 'inherit'],
+        maxBuffer: 64 * 1024 * 1024, // --debug output is >1 MB
+      },
     );
     return JSON.parse(out.slice(out.indexOf('{')));
   };
-  const fingerprint = (platform) => fingerprintFull(platform).hash;
+  const fingerprint = (platform, channel) => fingerprintFull(platform, channel).hash;
   // A fixed runtime string ("native-1") is guarded by native-fingerprint.json:
   // the native fingerprint recorded on CI for that runtime. If this commit's
   // native side differs, its JS may call native code the installed binary lacks,
@@ -167,7 +174,7 @@ if (!args.prepare && existsSync(inputsPath)) {
       return rv;
     }
     if (rv?.policy === 'appVersion') return config.version;
-    if (rv?.policy === 'fingerprint') return fingerprint(platform);
+    if (rv?.policy === 'fingerprint') return fingerprint(platform, args.channel);
     return fail(`unsupported runtimeVersion ${JSON.stringify(rv)}`);
   };
   runtimes = Object.fromEntries(platforms.map((p) => [p, runtimeFor(p)]));

@@ -1,0 +1,57 @@
+name: OTA fingerprint
+
+# Prints the native fingerprint for android and ios, computed exactly as
+# scripts/ota-publish.mjs does (hoisted node_modules, CI only), and checks it
+# against apps/mobile/native-fingerprint.json. Publishes nothing and holds no
+# secrets. Use it when bumping runtimeVersion: copy the printed hashes into
+# native-fingerprint.json. See docs/ota.md.
+
+on:
+  workflow_dispatch:
+  pull_request:
+    paths:
+      - apps/mobile/app.json
+      - apps/mobile/native-fingerprint.json
+      - .github/workflows/ota-fingerprint.yml
+
+permissions:
+  contents: read
+
+jobs:
+  fingerprint:
+    runs-on: ubuntu-latest
+    defaults:
+      run:
+        working-directory: apps/mobile
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
+        with:
+          persist-credentials: false
+      - uses: pnpm/action-setup@73e46992e05b19abd31f2f3c20e0e7370d762115 # v6
+      - uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1 # v7
+        with:
+          node-version-file: .nvmrc
+          cache: pnpm
+      # Same install as ota.yml: the fingerprint depends on the node_modules layout.
+      - name: Install dependencies
+        working-directory: .
+        run: pnpm install --frozen-lockfile --config.node-linker=hoisted
+      # Same env as ota.yml's build job: app.config.ts reads these, so they can move the hash.
+      - name: Public build environment
+        env:
+          OTA_PUBLIC_ENV: ${{ secrets.OTA_PUBLIC_ENV }}
+        run: |
+          if [ -n "$OTA_PUBLIC_ENV" ]; then printf '%s\n' "$OTA_PUBLIC_ENV" > .env; fi
+      - name: Fingerprint
+        env:
+          OTA_CHANNEL: production
+        run: |
+          runtime=$(node -p "require('./app.json').expo.runtimeVersion")
+          status=0
+          for p in android ios; do
+            hash=$(npx expo-updates fingerprint:generate --platform "$p" | node -e "let s='';process.stdin.on('data',d=>s+=d).on('end',()=>console.log(JSON.parse(s.slice(s.indexOf('{'))).hash))")
+            recorded=$(node -p "const g=require('./native-fingerprint.json'); g.runtime === '$runtime' ? (g['$p'] ?? '') : ''")
+            echo "native fingerprint $runtime $p $hash (recorded: ${recorded:-none})"
+            if [ "$hash" != "$recorded" ]; then echo "::error::$p fingerprint $hash is not recorded for $runtime in native-fingerprint.json"; status=1; fi
+          done
+          exit $status
