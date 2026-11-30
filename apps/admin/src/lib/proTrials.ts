@@ -5,6 +5,8 @@ const DAY = 86_400_000;
 export interface TrialSub {
   profile_id: string;
   status: string;
+  /** When the trial row was granted: the trial's start. */
+  created_at: string;
   current_period_end: string | null;
 }
 export interface PaidSub {
@@ -41,7 +43,12 @@ export function trialStats(
       if (t.status === 'active' || t.status === 'grace') out.active += 1;
     } else if (end >= now - 30 * DAY) {
       out.ended += 1;
-      if ((boughtAt.get(t.profile_id) ?? []).some((at) => at <= end + 7 * DAY)) out.converted += 1;
+      const start = Date.parse(t.created_at);
+      // A purchase before the trial began is not a conversion; one during it is.
+      const bought = (boughtAt.get(t.profile_id) ?? []).some(
+        (at) => at >= start && at <= end + 7 * DAY,
+      );
+      if (bought) out.converted += 1;
     }
   }
   return out;

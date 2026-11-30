@@ -1924,7 +1924,7 @@ export async function proTrials(): Promise<TrialStats> {
     page<TrialSub>((a, b) =>
       client()
         .from('subscriptions')
-        .select('profile_id, status, current_period_end')
+        .select('profile_id, status, created_at, current_period_end')
         .eq('store', 'trial')
         .gte('current_period_end', since)
         .order('id')
