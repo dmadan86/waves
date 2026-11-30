@@ -18,6 +18,8 @@ import { fill, useStrings } from '@/i18n';
 import { useBottomClearance } from '@/lib/clearance';
 import { useDefaultCurrency } from '@/lib/currency';
 import { useDialog } from '@/lib/dialog';
+import { friendlyError } from '@/lib/errors';
+import { useToast } from '@/lib/toast';
 import { router } from '@/lib/navigation';
 
 type Sheet = 'in' | 'out' | 'value' | null;
@@ -27,6 +29,7 @@ function DetailBody() {
   const clearance = useBottomClearance();
   const { t, locale } = useStrings();
   const { confirm } = useDialog();
+  const toast = useToast();
   const w = t.wealth;
   const fmt = useWealthMoney();
   const dc = useDefaultCurrency();
@@ -209,10 +212,20 @@ function DetailBody() {
                   tone: 'danger',
                 });
                 if (!ok) return;
-                for (const txnId of linkedPersonalTxnIds(ledger.txns, { investmentId: inv.id }))
-                  await del.mutateAsync(txnId);
-                if (rule) await del.mutateAsync(rule.id);
-                await del.mutateAsync(inv.id);
+                // Entries and the schedule first, the holding last: a failure midway
+                // leaves it on screen to delete again.
+                try {
+                  for (const txnId of linkedPersonalTxnIds(ledger.txns, { investmentId: inv.id }))
+                    await del.mutateAsync(txnId);
+                  if (rule) await del.mutateAsync(rule.id);
+                  await del.mutateAsync(inv.id);
+                } catch (caught) {
+                  toast.show(
+                    friendlyError(caught, t.comments.couldNotDelete, 'investments.delete'),
+                    'negative',
+                  );
+                  return;
+                }
                 router.back();
               })();
             },
