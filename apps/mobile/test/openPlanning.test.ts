@@ -58,6 +58,8 @@ const ALLOWED = new Set([
   'lib/tabBar.ts',
   'app/_layout.tsx',
   'lib/assistantAnswers.ts',
+  // A household space's loans: a plain push into the space, not the Planning tab.
+  'lib/allActions.ts',
 ]);
 
 describe('Planning links guard', () => {

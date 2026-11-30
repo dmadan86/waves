@@ -63,7 +63,8 @@ export interface RentalStore {
   readonly records: readonly RentalRecord[];
   readonly upsert: (
     recordId: string,
-    recordKind: 'investment' | 'property' | 'tenancy' | 'recurring' | 'txn' | 'vehicle' | 'licence',
+    recordKind:
+      'investment' | 'property' | 'tenancy' | 'recurring' | 'txn' | 'vehicle' | 'licence' | 'loan',
     data: Record<string, unknown>,
   ) => Promise<unknown>;
   readonly del: (recordId: string) => Promise<unknown>;
@@ -116,6 +117,32 @@ export function useRentalStore(groupId?: string): RentalStore {
             isPending: upsertPersonal.isPending,
           },
     [groupId, records, upsertGroup, delGroup, upsertPersonal, delPersonal],
+  );
+}
+
+/**
+ * Personal's record writes (`upsert.mutateAsync` / `remove.mutateAsync`), pointed at a
+ * household space when `space` is set. One shape for both, so the loans screen is the same code.
+ */
+export function useRecordWrites(space?: string) {
+  const store = useRentalStore(space);
+  return useMemo(
+    () => ({
+      upsert: {
+        isPending: store.isPending,
+        mutateAsync: async (input: {
+          recordId?: string;
+          recordKind: Parameters<RentalStore['upsert']>[1];
+          data: Record<string, unknown>;
+        }): Promise<string> => {
+          const id = input.recordId ?? randomUUID();
+          await store.upsert(id, input.recordKind, input.data);
+          return id;
+        },
+      },
+      remove: { mutateAsync: async (id: string): Promise<void> => void (await store.del(id)) },
+    }),
+    [store],
   );
 }
 
