@@ -22,13 +22,15 @@
  * lie this screen must never tell.
  */
 
-import { useEffect, useState } from 'react';
+import { useMemo, useState } from 'react';
 import Ionicons from '@expo/vector-icons/Ionicons';
 import { ActivityIndicator, Pressable, ScrollView, View } from 'react-native';
 
 import {
+  Button,
   Card,
   Divider,
+  EmptyState,
   iconSize,
   Row,
   Screen,
@@ -39,16 +41,12 @@ import {
   useTheme,
 } from '@waves/ui';
 
-import {
-  DEFAULT_DISCOVERY,
-  fetchDiscoverySettings,
-  saveDiscoverySettings,
-  type DiscoverySettings,
-} from '@/data/api';
+import { fetchDiscoverySettings, saveDiscoverySettings, type DiscoverySettings } from '@/data/api';
 import { PlainHeader } from '@/components/standard/PlainHeader';
 import { useStrings } from '@/i18n';
 import { useAuth } from '@/lib/auth';
 import { friendlyError } from '@/lib/errors';
+import { useLoadedPrefs } from '@/lib/useLoadedPrefs';
 
 export default function DiscoveryScreen() {
   const theme = useTheme();
@@ -56,30 +54,24 @@ export default function DiscoveryScreen() {
   const { t } = useStrings();
   const { profile } = useAuth();
 
-  const [settings, setSettings] = useState<DiscoverySettings>(DEFAULT_DISCOVERY);
-  const [loading, setLoading] = useState(true);
+  // `null` until the server's own answer arrives: this screen saves all three
+  // choices at once, so drawing defaults after a failed read would let one tap
+  // make a "Nobody" person findable again.
+  const {
+    value: settings,
+    setValue: setSettings,
+    error: loadFailure,
+    retry,
+  } = useLoadedPrefs(profile?.id, fetchDiscoverySettings);
+  // Once per failure, not once per render: `friendlyError` also reports it.
+  const loadMessage = useMemo(
+    () => (loadFailure ? friendlyError(loadFailure, t.loadErrorBody, 'discovery.load') : null),
+    [loadFailure, t.loadErrorBody],
+  );
   const [status, setStatus] = useState<string | null>(null);
 
-  useEffect(() => {
-    if (!profile?.id) return;
-    let active = true;
-    void (async () => {
-      try {
-        const loaded = await fetchDiscoverySettings(profile.id);
-        if (active) setSettings(loaded);
-      } catch (caught: unknown) {
-        if (active) setStatus(friendlyError(caught, t.loadError, 'discovery.load'));
-      } finally {
-        if (active) setLoading(false);
-      }
-    })();
-    return () => {
-      active = false;
-    };
-  }, [profile?.id, t.loadError]);
-
   const apply = (next: DiscoverySettings): void => {
-    if (!profile?.id) return;
+    if (!profile?.id || !settings) return;
     const previous = settings;
     setSettings(next);
     setStatus(null);
@@ -107,7 +99,12 @@ export default function DiscoveryScreen() {
       >
         <Text tone="muted">{t.person.discoveryIntro}</Text>
 
-        {loading ? (
+        {loadMessage ? (
+          <View style={{ gap: theme.spacing.lg }}>
+            <EmptyState title={t.loadError} body={loadMessage} />
+            <Button label={t.retry} onPress={retry} />
+          </View>
+        ) : !settings ? (
           <ActivityIndicator color={theme.color.brand} />
         ) : (
           <>

@@ -36,13 +36,13 @@ export const AUTH_ROUTES = [
  * `r` is a friend's referral link, which does too.
  * `language` is offered on the welcome screen. The privacy screen is opened
  * from the Terms & Privacy line on the doorways, and its open-source licenses
- * screen from a row inside it — a signed-out reader tapping either must not be
+ * and network activity screens from rows inside it — a signed-out reader tapping either must not be
  * thrown back to `/welcome`.
  */
 const OPEN_ROUTES = ['join', 'language', 'r'] as const;
 
 /** Sub-routes of `settings` that a signed-out person may open. */
-const OPEN_SETTINGS = ['privacy', 'licenses'] as const;
+const OPEN_SETTINGS = ['privacy', 'licenses', 'network-activity'] as const;
 
 /** True while the given route segments name one of the auth doors. */
 export function isAuthRoute(segments: readonly string[]): boolean {
