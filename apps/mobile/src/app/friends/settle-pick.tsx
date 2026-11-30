@@ -24,6 +24,7 @@ import { ListCard, ListItem, LIST_TILE } from '@/components/standard';
 import { PersonAvatar } from '@/components/PersonAvatar';
 import { useBlockedUsers } from '@/data/blocked';
 import { usePeopleBalances } from '@/data/hooks';
+import { PeopleSkeleton } from '@/components/Skeletons';
 import { useStrings } from '@/i18n';
 import { useViewerId } from '@/lib/auth';
 import { router } from '@/lib/navigation';
@@ -33,7 +34,8 @@ export default function FriendsSettlePick() {
   const theme = useTheme();
   const { t, locale } = useStrings();
   const { isBlocked } = useBlockedUsers();
-  const rows = usePeopleBalances(useViewerId()).data;
+  const balances = usePeopleBalances(useViewerId());
+  const rows = balances.data;
   const [filter, setFilter] = useState<DirectionFilter>('all');
 
   const people = useMemo(() => {
@@ -85,7 +87,9 @@ export default function FriendsSettlePick() {
             { value: 'owe', label: t.tabs.youOweThem },
           ]}
         />
-        {people.length === 0 ? (
+        {balances.isLoading ? (
+          <PeopleSkeleton />
+        ) : people.length === 0 ? (
           <EmptyState title={t.allSettled} />
         ) : (
           <ListCard>

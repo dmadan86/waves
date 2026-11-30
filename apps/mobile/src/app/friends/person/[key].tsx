@@ -119,10 +119,13 @@ function PersonDetailScreen() {
   const inviteGroupId = (owingGroups[0] ?? groups[0])?.groupId ?? null;
   const lead = directionGroups(totals)[0]?.head;
 
+  // One group owing: straight to its settle screen. Several: the list of them.
   const openSettle = (): void =>
-    router.push(
-      `/friends/person/${encodeURIComponent(key ?? '')}/settle?name=${encodeURIComponent(title)}`,
-    );
+    owingGroups.length === 1 && owingGroups[0]
+      ? router.push(settleHref(owingGroups[0].groupId))
+      : router.push(
+          `/friends/person/${encodeURIComponent(key ?? '')}/settle?name=${encodeURIComponent(title)}`,
+        );
   // History, "all groups" and linking live inside a group, so with one group
   // they go straight there and with several the person picks which.
   const goGroup = (group: PairGroupRow, to: PickTo): void =>
@@ -261,6 +264,30 @@ function PersonDetailScreen() {
             />
           ) : (
             <>
+              {totals.length > 0 ? (
+                <OwesCard
+                  name={realName}
+                  totals={totals}
+                  groups={groups}
+                  canAct={!blocked && ready}
+                  onSettle={openSettle}
+                />
+              ) : (
+                // Square, not broken. Two different kinds, which must not share a
+                // sentence: nothing outstanding anywhere, or an amount in one
+                // group answered by the opposite amount in another.
+                <Card style={{ flexDirection: 'row', alignItems: 'center', gap: theme.spacing.md }}>
+                  <Ionicons
+                    name="checkmark-circle"
+                    size={iconSize.xl}
+                    color={theme.color.positive}
+                  />
+                  <Text style={{ flex: 1 }}>
+                    {owingGroups.length > 0 ? t.person.squareOverall : t.allSettled}
+                  </Text>
+                </Card>
+              )}
+
               {person.unregistered && !blocked && ready ? (
                 <InvitePrompt
                   label={t.person.notOnWaves}
@@ -300,30 +327,6 @@ function PersonDetailScreen() {
                   />
                 </ListCard>
               ) : null}
-
-              {totals.length > 0 ? (
-                <OwesCard
-                  name={realName}
-                  totals={totals}
-                  groups={groups}
-                  canAct={!blocked && ready}
-                  onSettle={openSettle}
-                />
-              ) : (
-                // Square, not broken. Two different kinds, which must not share a
-                // sentence: nothing outstanding anywhere, or an amount in one
-                // group answered by the opposite amount in another.
-                <Card style={{ flexDirection: 'row', alignItems: 'center', gap: theme.spacing.md }}>
-                  <Ionicons
-                    name="checkmark-circle"
-                    size={iconSize.xl}
-                    color={theme.color.positive}
-                  />
-                  <Text style={{ flex: 1 }}>
-                    {owingGroups.length > 0 ? t.person.squareOverall : t.allSettled}
-                  </Text>
-                </Card>
-              )}
 
               {owingGroups.length > 0 ? (
                 <View style={{ gap: theme.spacing.sm }}>

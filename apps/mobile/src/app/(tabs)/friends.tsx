@@ -1567,9 +1567,8 @@ function RemindButton({ row }: { row: PersonBalanceRow }): React.JSX.Element | n
  * it now has its own tile in the balance card's round-button row instead
  * (`FriendsQuickActions`, `t.misc.scanToJoin`), reachable without opening
  * this menu first, so it was dropped from here rather than offered twice.
- * Typing a bare name is not here either — it lives on the empty Friends
- * screen and inside the contacts picker ("someone not in my contacts"),
- * where it is the answer rather than a first choice.
+ * Typing a bare name is the first row: the most obvious way to add a friend
+ * should not hide behind the address book.
  */
 function AddMenu({
   open,
@@ -1617,6 +1616,12 @@ function AddMenu({
     icon: React.ReactNode;
     onPress: () => void;
   }[] = [
+    {
+      key: 'name',
+      label: t.tabs.addSomeone,
+      icon: <Ionicons name="create-outline" size={iconSize.lg} color={theme.color.text} />,
+      onPress: () => go('/friends/add-person'),
+    },
     {
       key: 'contacts',
       label: t.tabs.fromContacts,
