@@ -12,7 +12,7 @@
  * "Settle up" opens that group's own settle screen. With only one group owing
  * there is nothing to choose, so this screen steps aside to it at once.
  */
-import { useEffect } from 'react';
+import { useEffect, useRef } from 'react';
 import Ionicons from '@expo/vector-icons/Ionicons';
 import { useLocalSearchParams } from 'expo-router';
 import { ScrollView, StyleSheet, View } from 'react-native';
@@ -67,8 +67,12 @@ function PairSettleScreen() {
   const settleIn = (group: PairGroupRow): void => router.push(settleHref(group.groupId));
   const only = owingGroups.length === 1 ? owingGroups[0] : undefined;
   // One group owes: nothing to pick, so go straight to its settle screen.
+  // Decided once on load: settling one of several later must not bounce the user.
+  const decided = useRef(false);
   useEffect(() => {
-    if (!person.loading && only) router.replace(settleHref(only.groupId));
+    if (person.loading || decided.current) return;
+    decided.current = true;
+    if (only) router.replace(settleHref(only.groupId));
   }, [person.loading, only]);
 
   return (
@@ -167,6 +171,11 @@ function PairSettleScreen() {
                       }
                     />
                   ))}
+                </>
+              )}
+
+              {owingGroups.length > 0 ? (
+                <>
                   <Text variant="heading" accessibilityRole="header">
                     {t.settleUp}
                   </Text>
@@ -181,7 +190,7 @@ function PairSettleScreen() {
                     ))}
                   </ListCard>
                 </>
-              )}
+              ) : null}
             </>
           )}
         </PairSheet>
