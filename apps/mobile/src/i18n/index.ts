@@ -15016,7 +15016,8 @@ const en: UiStrings = {
     leftToast: 'You left {name}',
     leaveQuestion: 'Leave this group?',
     leaveBody: 'Your past expenses stay in the group history.',
-    leaveLastOwner: 'You are the only owner. Make someone else an owner first, so your team is not left without one.',
+    leaveLastOwner:
+      'You are the only owner. Make someone else an owner first, so your team is not left without one.',
     leaveLastBody:
       'You are the only member. If you leave, nobody is left in this group and its history can no longer be opened.',
     settleFirstBalance: 'Your balance',
@@ -23780,7 +23781,8 @@ const ta: UiStrings = {
     leftToast: 'நீங்கள் {name} குழுவிலிருந்து வெளியேறினீர்கள்',
     leaveQuestion: 'இந்தக் குழுவிலிருந்து விலகவா?',
     leaveBody: 'உங்கள் பழைய செலவுகள் குழு வரலாற்றில் இருக்கும்.',
-    leaveLastOwner: 'நீங்கள் மட்டுமே உரிமையாளர். முதலில் வேறு ஒருவரை உரிமையாளராக்குங்கள், அப்போதுதான் உங்கள் குழு உரிமையாளர் இல்லாமல் இருக்காது.',
+    leaveLastOwner:
+      'நீங்கள் மட்டுமே உரிமையாளர். முதலில் வேறு ஒருவரை உரிமையாளராக்குங்கள், அப்போதுதான் உங்கள் குழு உரிமையாளர் இல்லாமல் இருக்காது.',
     leaveLastBody:
       'இந்தக் குழுவில் நீங்கள் மட்டுமே உறுப்பினர். நீங்கள் விலகினால் யாரும் இருக்க மாட்டார்கள், வரலாற்றையும் திறக்க முடியாது.',
     settleFirstBalance: 'உங்கள் இருப்பு',

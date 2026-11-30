@@ -576,7 +576,9 @@ function GroupSettingsScreen() {
     } catch (caught) {
       const lastOwner = /LAST_OWNER/.test((caught as { message?: string } | null)?.message ?? '');
       setStatus(
-        lastOwner ? t.group.leaveLastOwner : friendlyError(caught, t.couldNotSave, 'settings.leaveGroup'),
+        lastOwner
+          ? t.group.leaveLastOwner
+          : friendlyError(caught, t.couldNotSave, 'settings.leaveGroup'),
       );
       return false;
     }
