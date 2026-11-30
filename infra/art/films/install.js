@@ -218,21 +218,40 @@ function sceneC(t) {
 }
 
 // ---------- D: approve on the Waves consent screen (22.8 – 34.8)
-const D_APPROVE = hit(30.6, 980, 882);
+// Company access sits above Approve on the real page, and Approve stays disabled
+// until it is chosen, so the film says so (27.6), picks it (28.2, 29.4), then approves (30.6).
+const D_PICK = hit(28.2, 1240, 713),
+  D_CHOOSE = hit(29.4, 1180, 886),
+  D_APPROVE = hit(30.6, 983, 868);
 function sceneD(t) {
   const lit = (from, to) => (t >= from && t < to ? `background:${WASH};` : '');
   const row = (s) =>
-    `<div style="display:flex;align-items:center;gap:16px;padding:12px 0;font-size:24px;font-weight:700"><span style="width:44px;height:44px;border-radius:12px;background:${WASH};display:flex;align-items:center;justify-content:center;flex:none">${ic(CHECK, ACC, 24, 2.6)}</span>${s}</div>`;
+    `<div style="display:flex;align-items:center;gap:16px;padding:8px 0;font-size:24px;font-weight:700"><span style="width:44px;height:44px;border-radius:12px;background:${WASH};display:flex;align-items:center;justify-content:center;flex:none">${ic(CHECK, ACC, 24, 2.6)}</span>${s}</div>`;
   const busy = t >= D_APPROVE[0] && t < D_APPROVE[0] + 0.9;
-  const inner = `<div style="padding:34px 44px;font-size:22px;line-height:1.4">
+  const open = t >= D_PICK[0] + 0.1 && t < D_CHOOSE[0] + 0.1;
+  const picked = t >= D_CHOOSE[0] + 0.1;
+  const ok_ = picked ? 1 : 0.45; // Approve is disabled until a company access option is chosen
+  const dk = eo(seg(t, D_PICK[0] + 0.1, 0.25));
+  const opt = (s, on, grey) =>
+    `<div style="height:56px;display:flex;align-items:center;padding:0 20px;font-size:23px;font-weight:700;${on ? `background:${ACC};color:#fff` : grey ? `color:#9AA3B2` : ''}">${s}</div>`;
+  const chev = `<svg width="22" height="22" viewBox="0 0 24 24"><path d="M6 9l6 6 6-6" fill="none" stroke="${MUTED}" stroke-width="2.6" stroke-linecap="round"/></svg>`;
+  const inner = `<div style="padding:28px 44px;font-size:22px;line-height:1.35">
     <div style="font-size:40px;font-weight:800">Approve access</div>
-    <div style="margin-top:16px;font-size:30px;font-weight:800">Claude would like to act for you</div>
-    <div style="margin-top:8px;color:${MUTED};padding:4px 10px;margin-left:-10px;border-radius:10px;${lit(24.6, 26.4)}">Waves has not verified this application.</div>
-    <div style="color:${MUTED};padding:0 10px;margin-left:-10px">Signed in as you@example.com</div>
-    <div style="margin-top:18px;font-size:26px;font-weight:800">If you approve, it will be able to:</div>
-    <div style="padding:0 10px;margin-left:-10px;border-radius:12px;${lit(26.4, 28.2)}">${row('Read your groups, expenses, balances and the people you split with')}${row('Add expenses, create groups and record settlements')}</div>
-    <div style="margin-top:10px;color:${MUTED};padding:4px 10px;margin-left:-10px;border-radius:10px;${lit(28.2, 30.0)}">It acts as you. It can reach exactly what you can reach, and nothing else.<br>It cannot move money. Settlements are recorded; paying stays something you do yourself.</div></div>
-    <div class="abs" style="left:44px;top:650px;display:flex;gap:14px">${button(busy ? 'Approving…' : 'Approve', { h: 60, fs: 24 })}${button('Deny', { bg: '#F1F4F9', fg: INK, h: 60, fs: 24 })}</div>`;
+    <div style="margin-top:10px;font-size:30px;font-weight:800">Claude would like to act for you</div>
+    <div style="margin-top:6px;color:${MUTED};padding:2px 10px;margin-left:-10px;border-radius:10px;${lit(24.6, 25.8)}">Waves has not verified this application. · Signed in as you@example.com</div>
+    <div style="margin-top:12px;font-size:26px;font-weight:800">If you approve, it will be able to:</div>
+    <div style="padding:0 10px;margin-left:-10px;border-radius:12px;${lit(25.8, 27.0)}">${row('Read your groups, expenses, balances and the people you split with')}${row('Add expenses, create groups and record settlements')}</div>
+    <div style="margin-top:6px;color:${MUTED};padding:4px 10px;margin-left:-10px;border-radius:10px;${lit(27.0, 28.2)}">It acts as you. It can reach exactly what you can reach, and nothing else.<br>It cannot move money. Settlements are recorded; paying stays something you do yourself.</div>
+    <div style="margin-top:14px;padding:6px 10px 8px;margin-left:-10px;border-radius:12px;${lit(28.2, 30.0)}">
+      <div style="font-size:24px;font-weight:800">Company access</div>
+      <div style="margin-top:6px;width:520px;height:58px;border-radius:14px;border:2px solid ${open || (picked && t < D_APPROVE[0]) ? ACC : LINE};background:#fff;display:flex;align-items:center;justify-content:space-between;padding:0 18px;font-size:24px;font-weight:700;${picked ? '' : `color:${MUTED}`}">${picked ? 'Sunrise Interiors' : '—'}${chev}</div>
+      <div style="margin-top:6px;color:${MUTED};font-size:20px">This assistant will work in one company only. The company owner can switch it off at any time.</div></div></div>
+    <div class="abs" style="left:44px;top:676px;display:flex;gap:14px"><span style="opacity:${ok_}">${button(busy ? 'Approving…' : 'Approve', { h: 60, fs: 24 })}</span>${button('Deny', { bg: '#F1F4F9', fg: INK, h: 60, fs: 24 })}</div>
+    ${
+      open
+        ? `<div class="abs" style="left:44px;top:${584 + (1 - dk) * -12}px;width:520px;border-radius:14px;overflow:hidden;background:#fff;border:2px solid ${LINE};box-shadow:0 20px 50px rgba(6,20,43,.28);opacity:${dk}">${opt('—', false, true)}${opt('No company (personal groups only)', false)}${opt('Sunrise Interiors', t >= D_CHOOSE[0] - 0.5)}</div>`
+        : ''
+    }`;
   const ok = back(seg(t, D_APPROVE[0] + 0.9, 0.45));
   return (
     slab(t, 22.8, 160, 10) +
@@ -243,16 +262,16 @@ function sceneD(t) {
       3,
       ['Approve', 'in Waves.'],
       ['Waves.'],
-      'A Waves page opens in your browser. Sign in, read what it may do, then press Approve.',
-      'Using Waves for a company? Pick it under Company access.',
-      31.8,
+      'A Waves page opens in your browser. Sign in and read what it may do.',
+      'Using Waves for a company? Pick it under Company access first, then press Approve.',
+      D_PICK[0] - 0.6, // the instruction lands before the picker is touched
     ) +
-    win(t, 23.0, 'app.wavs.co.in/oauth/consent', inner) +
+    win(t, 23.0, 'app.wavs.co.in/oauth/consent', inner, { y: 100, h: 860 }) +
     (ok > 0
       ? `<div class="abs" style="left:1130px;top:340px;width:400px;height:400px;border-radius:200px;background:${POS};display:flex;flex-direction:column;align-items:center;justify-content:center;gap:10px;color:#06142B;transform:scale(${ok});box-shadow:0 30px 80px rgba(0,0,0,.45)">${ic(CHECK, '#06142B', 120, 3)}<div style="font-size:40px;font-weight:800">Connected</div></div>`
       : '') +
-    press(t, D_APPROVE[0], D_APPROVE[1], D_APPROVE[2]) +
-    pointer(t, [[24.0, 1500, 950], [29.4, 1300, 900], D_APPROVE])
+    [D_PICK, D_CHOOSE, D_APPROVE].map(([a, x, y]) => press(t, a, x, y)).join('') +
+    pointer(t, [[24.0, 1500, 950], [27.4, 1400, 860], D_PICK, D_CHOOSE, D_APPROVE])
   );
 }
 

@@ -39,7 +39,7 @@ const POSTER = {
   wearables: 2.9,
   agents: 2.8,
   companies: 4.2,
-  install: 29.4,
+  install: 30.0,
 }[film];
 
 const browser = await chromium.launch({ executablePath: process.env.CHROME || undefined });
