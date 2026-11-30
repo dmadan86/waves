@@ -28,8 +28,8 @@ Status: **Present** (same feature, same or shared component), **Added** (built i
 | 18  | Planning: recurring bills                               | Group bills                                                                               | Present   |
 | 19  | Planning: recurring income                              | Income plans                                                                              | Present   |
 | 20  | Planning: overall monthly budget                        | Group budget                                                                              | Present   |
-| 21  | Planning: category budgets                              | Group budget is one amount                                                                | Server    |
-| 22  | Planning: loans                                         | No shared loan record                                                                     | Server    |
+| 21  | Planning: category budgets                              | Group budget screen: per-category caps (`groups.category_budgets`, admin-set, synced)     | Present   |
+| 22  | Planning: loans                                         | `/personal/loans?space=`: loans in the couple/home space's encrypted records; Money tool  | Added     |
 | 23  | Reports: spending by category and month                 | Group insights, same header bar                                                           | Present   |
 | 24  | Reports: week / month recap                             | `/personal/recap?space=`, group spend                                                     | Added     |
 | 25  | Reports: Ask AI about spending                          | `spending-ask` reads `personal_records` only                                              | Server    |
@@ -49,16 +49,14 @@ Status: **Present** (same feature, same or shared component), **Added** (built i
 | 39  | "Only you can see this" pill                            | Same pill, "Only people in this group can see this"                                       | Added     |
 | 40  | (Family only) who owes whom, Settle up, members, invite | Balance card, Settle up, Members tab                                                      | Extra     |
 
-Counts (39 Personal features): Present 25, Added 9, Server 3, Different 2.
+Counts (39 Personal features): Present 26, Added 10, Server 1, Different 2.
 
 ## Needs DB or server (not built)
 
-- **Category budgets (21).** `groups.budget_minor` holds one household figure. Needs a `group_category_budgets` table (group, category, limit, currency), RLS for members, sync and mirror rules, then Personal's `CategoryBudgets` scoped to it.
-- **Shared loans (22).** Loans are owner-only Personal records (`PersonalLoan`). A household loan needs a decision (a group record kind in the end-to-end encrypted space store, or a server table with member RLS) and a scoped `/personal/loans`.
 - **Ask AI for households (25).** The `spending-ask` edge function reads the caller's `personal_records` and builds its facts server-side. A household needs it to accept a `group_id`, check membership, and read that group's expenses; the app screen then only passes the space.
 
 ## Different (no change)
 
 - **Credits (33)** are per account, not per space. **First-run setup (38)** is the new-group flow.
 
-Notes: the Done line counts any entry paid today or yesterday (a household has no posting rule). Household bar is now Home, Transactions, Planning, Reports, Money; Members opens from the header menu and the Money tools.
+Notes: the Done line counts any entry paid today or yesterday (a household has no posting rule). Loans (22) are couple and home spaces only, like rentals; no server change. Household bar is now Home, Transactions, Planning, Reports, Money; Members opens from the header menu and the Money tools.

@@ -200,15 +200,15 @@ function allowed(need: Need, role: string | null): boolean {
 
 /**
  * Personal items that have no family-space screen yet, so the Family list hides them rather than
- * linking to a Personal screen: Loans (no shared loan record yet) and Credits (per account).
- * Kept here so the alignment test documents them.
+ * linking to a Personal screen: Credits (per account). Kept here so the alignment test documents them.
  */
-export const FAMILY_GAPS: readonly ActionKey[] = ['loans', 'credits'];
+export const FAMILY_GAPS: readonly ActionKey[] = ['credits'];
 
 /** The family space's own screen for each Personal item, in Personal's order. */
 const FAMILY_HREF: Partial<Record<ActionKey, (id: string) => string>> = {
   transactions: (id) => `/group/${id}?view=ledger`,
   budgets: (id) => `/group/${id}/budget`,
+  loans: (id) => `/personal/loans?space=${id}`,
   recurring: (id) => `/group/${id}/recurring`,
   calendar: (id) => `/group/${id}/calendar`,
   bigBills: (id) => `/group/${id}/bigbills`,

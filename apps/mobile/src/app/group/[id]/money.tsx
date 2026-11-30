@@ -10,6 +10,7 @@ import { HouseholdTabHeader } from '@/components/household/HouseholdTabHeader';
 import { useGroup } from '@/data/hooks';
 import { useStrings } from '@/i18n';
 import { router } from '@/lib/navigation';
+import { planningHref } from '@/lib/openPlanning';
 import { hasGroupRentals } from '@/lib/rentalScope';
 
 export default function HouseholdMoneyScreen() {
@@ -29,6 +30,16 @@ export default function HouseholdMoneyScreen() {
       title: t.comingUp.bigTitle,
       onPress: go(`/group/${groupId}/bigbills`),
     },
+    // Loans live in the couple/home space's encrypted records, like rentals.
+    ...(hasGroupRentals(group.data?.type)
+      ? [
+          {
+            icon: 'cash-outline' as const,
+            title: t.personal.loans,
+            onPress: () => router.push(planningHref('loans', { space: groupId })),
+          },
+        ]
+      : []),
     {
       icon: 'bar-chart-outline',
       title: t.allActions.tiles.recap,
