@@ -1,11 +1,13 @@
-import { useEffect, useState, type ComponentProps, type ReactNode } from 'react';
+import { useEffect, useMemo, useState, type ComponentProps, type ReactNode } from 'react';
 import { PlainHeader } from '@/components/standard/PlainHeader';
 import { COMPANIES_ENABLED } from '@/lib/companiesEnabled';
 import Ionicons from '@expo/vector-icons/Ionicons';
 import { ActivityIndicator, AppState, Linking, Pressable, ScrollView, View } from 'react-native';
 
 import {
+  Button,
   Divider,
+  EmptyState,
   Row,
   Screen,
   Text,
@@ -15,14 +17,10 @@ import {
   type TintName,
 } from '@waves/ui';
 
-import {
-  DEFAULT_NOTIFICATION_PREFS,
-  fetchNotificationPrefs,
-  saveNotificationPrefs,
-  type NotificationPrefs,
-} from '@/data/api';
+import { fetchNotificationPrefs, saveNotificationPrefs, type NotificationPrefs } from '@/data/api';
 import { useStrings, type UiStrings } from '@/i18n';
 import { friendlyError } from '@/lib/errors';
+import { useLoadedPrefs } from '@/lib/useLoadedPrefs';
 import { useAuth } from '@/lib/auth';
 import { loadCaptureNudgeEnabled, saveCaptureNudgeEnabled } from '@/lib/captureNudge/settings';
 import { loadPlanPrefs, savePlanPref } from '@/lib/planNudge/settings';
@@ -146,8 +144,20 @@ export default function NotificationSettingsScreen() {
   const { t } = useStrings();
   const { profile } = useAuth();
 
-  const [prefs, setPrefs] = useState<NotificationPrefs>(DEFAULT_NOTIFICATION_PREFS);
-  const [loading, setLoading] = useState(true);
+  // `null` until the server's own answer arrives: a switch saves the whole
+  // object, so drawing defaults after a failed read would let one tap replace
+  // every stored choice with them.
+  const {
+    value: prefs,
+    setValue: setPrefs,
+    error: loadFailure,
+    retry,
+  } = useLoadedPrefs(profile?.id, fetchNotificationPrefs);
+  // Once per failure, not once per render: `friendlyError` also reports it.
+  const loadMessage = useMemo(
+    () => (loadFailure ? friendlyError(loadFailure, t.loadErrorBody, 'notifications.load') : null),
+    [loadFailure, t.loadErrorBody],
+  );
   const [status, setStatus] = useState<string | null>(null);
   const [permission, setPermission] = useState<PushPermission>(PushPermission.Undetermined);
   const [asking, setAsking] = useState(false);
@@ -241,22 +251,6 @@ export default function NotificationSettingsScreen() {
     }
   };
 
-  useEffect(() => {
-    if (!profile?.id) return;
-    let active = true;
-    void (async () => {
-      try {
-        const loaded = await fetchNotificationPrefs(profile.id);
-        if (active) setPrefs(loaded);
-      } finally {
-        if (active) setLoading(false);
-      }
-    })();
-    return () => {
-      active = false;
-    };
-  }, [profile?.id]);
-
   /**
    * The device-side switch.
    *
@@ -326,6 +320,7 @@ export default function NotificationSettingsScreen() {
   };
 
   const toggle = (key: keyof NotificationPrefs, value: boolean): void => {
+    if (!prefs) return;
     const previous = prefs;
     const next = { ...prefs, [key]: value };
     if (!profile?.id) {
@@ -468,7 +463,12 @@ export default function NotificationSettingsScreen() {
           )}
         </SoftCard>
 
-        {loading ? (
+        {loadMessage ? (
+          <View style={{ gap: theme.spacing.lg }}>
+            <EmptyState title={t.loadError} body={loadMessage} />
+            <Button label={t.retry} onPress={retry} />
+          </View>
+        ) : !prefs ? (
           <ActivityIndicator color={theme.color.brand} />
         ) : (
           <>

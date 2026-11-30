@@ -20,6 +20,7 @@ import { deleteMyAccount, erasurePreview } from '@/data/api';
 import { plural, useStrings } from '@/i18n';
 import { friendlyError } from '@/lib/errors';
 import { useAuth } from '@/lib/auth';
+import { backend } from '@/lib/backend';
 import { router } from '@/lib/navigation';
 import { forgetTours } from '@/lib/onboardingSeen';
 import { wipePropertyDocs } from '@/lib/propertyDocs';
@@ -70,28 +71,39 @@ export default function DeleteAccountScreen() {
   const run = async (): Promise<void> => {
     setBusy(true);
     setError(null);
+    let result: Awaited<ReturnType<typeof deleteMyAccount>>;
     try {
-      const result = await deleteMyAccount(reason.trim() || null);
+      result = await deleteMyAccount(reason.trim() || null);
+    } catch (caught) {
+      setError(friendlyError(caught, t.privacy.couldNotSave, 'account.delete'));
+      setBusy(false);
+      return;
+    }
+    // The account is gone. From here nothing may put the form back or offer the
+    // delete again — a retry would run against an account that no longer exists.
+    setDone(plural(locale, result.memberships_anonymised ?? 0, t.privacy.deleteSummary));
+    try {
       // The device's own note of which tours this account had seen. Erasure is
       // the one moment it is meaningless — there is no account left to have
       // seen anything — and the last moment we still know the id to look it up
-      // by. It never rejects, so it cannot come between the deletion and the
-      // sign-out below.
+      // by.
       const ownerId = session?.user.id;
       if (ownerId) await forgetTours(ownerId);
       // Rental documents exist only on this phone and belong to no account: erasure takes them too
-      // (sign-out keeps them). It never rejects.
+      // (sign-out keeps them).
       await wipePropertyDocs();
-      // Signing out is the last thing, and only after the data is gone: the
-      // reverse order would leave somebody signed out of an account that still
-      // holds everything, with no way back in to try again.
-      //
-      // A failure here is its own report: the data is already gone, so the
-      // screen must not claim success while the session is still live.
-      await signOut();
-      setDone(plural(locale, result.memberships_anonymised ?? 0, t.privacy.deleteSummary));
     } catch (caught) {
-      setError(friendlyError(caught, t.privacy.couldNotSave, 'account.delete'));
+      reportHandled(caught, 'account.delete.tidyUp');
+    }
+    // Signing out is the last thing, and only after the data is gone: the
+    // reverse order would leave somebody signed out of an account that still
+    // holds everything, with no way back in to try again.
+    try {
+      await signOut();
+    } catch (caught) {
+      reportHandled(caught, 'account.delete.signOut');
+      // Never stay signed in to a deleted account: drop this device's session directly.
+      await backend.auth.signOut({ scope: 'local' }).catch(() => {});
     } finally {
       setBusy(false);
     }

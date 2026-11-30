@@ -31,6 +31,7 @@ describe('isPublicRoute', () => {
     expect(isPublicRoute(['language'], false)).toBe(true);
     expect(isPublicRoute(['settings', 'privacy'], false)).toBe(true);
     expect(isPublicRoute(['settings', 'licenses'], false)).toBe(true);
+    expect(isPublicRoute(['settings', 'network-activity'], false)).toBe(true);
   });
 
   it('keeps the rest of the app private for user, rider, traveller, and financer flows', () => {
