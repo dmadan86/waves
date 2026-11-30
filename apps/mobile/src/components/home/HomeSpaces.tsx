@@ -10,7 +10,7 @@ import Ionicons from '@expo/vector-icons/Ionicons';
 import { Pressable, View } from 'react-native';
 
 import { hasHouseholdHome, monthOutlook, type PersonalBudget } from '@waves/core';
-import { iconSize, Text, useTheme } from '@waves/ui';
+import { iconSize, Skeleton, Text, useTheme } from '@waves/ui';
 
 import { GroupRow as SpaceRow } from '@/components/home/GroupRow';
 import { HomeSpendingCard } from '@/components/home/HomeSpendingCard';
@@ -93,6 +93,8 @@ export function SpacesGrid({
   const shown = [...family, ...recent];
   const { draftsByGroup, voiceNewCount, env } = useGroupRowEnv();
 
+  // Stored frame with no local ledger yet (reinstall): figures are unknown, not zero.
+  const ledgerPending = !!stored && ledger.txns.length === 0;
   const month = ledger.today.slice(0, 7);
   const spent = monthOutlook(
     ledger.txns,
@@ -253,6 +255,7 @@ export function SpacesGrid({
             spent={spent}
             hidden={hidden || personalHidden}
             locale={locale}
+            loading={ledgerPending}
           />
           <View style={{ gap: theme.spacing.sm }}>
             <SectionHeader
@@ -266,6 +269,7 @@ export function SpacesGrid({
                 title={h.savings}
                 amount={fig.savedThisMonth === null ? null : money(fig.savedThisMonth)}
                 label={h.savedMonth}
+                loading={ledgerPending}
                 onPress={() => router.push('/personal/setup')}
               />
               <MoneyTile
@@ -275,6 +279,7 @@ export function SpacesGrid({
                 amount={fig.invested ? money(fig.invested.value) : null}
                 label={h.valueNow}
                 trend={fig.invested?.gainPercent ?? null}
+                loading={ledgerPending}
                 onPress={() => router.push(fig.invested ? '/investments' : '/investments/add')}
               />
               <MoneyTile
@@ -283,6 +288,7 @@ export function SpacesGrid({
                 title={h.cash}
                 amount={fig.cashSpent === null ? null : money(fig.cashSpent)}
                 label={h.spentMonth}
+                loading={ledgerPending}
                 onPress={() =>
                   router.push({ pathname: '/personal/entry', params: { kind: 'expense' } } as never)
                 }
@@ -359,6 +365,7 @@ function MoneyTile({
   amount,
   label,
   trend = null,
+  loading = false,
   onPress,
 }: {
   icon: keyof typeof Ionicons.glyphMap;
@@ -369,6 +376,8 @@ function MoneyTile({
   label: string;
   /** Percent change, drawn only when known. */
   trend?: number | null;
+  /** The ledger is not read yet: placeholder instead of a figure or the add prompt. */
+  loading?: boolean;
   onPress: () => void;
 }) {
   const theme = useTheme();
@@ -399,7 +408,12 @@ function MoneyTile({
         <Text variant="caption" numberOfLines={1} style={{ fontWeight: '600' }}>
           {title}
         </Text>
-        {amount === null ? (
+        {loading ? (
+          <View style={{ gap: 4, paddingVertical: 2 }}>
+            <Skeleton width="70%" height={18} />
+            <Skeleton width="50%" height={10} />
+          </View>
+        ) : amount === null ? (
           <Text variant="caption" tone="muted" numberOfLines={1}>
             {`+ ${t.homeToday.addTile}`}
           </Text>

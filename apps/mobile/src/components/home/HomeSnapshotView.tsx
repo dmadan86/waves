@@ -11,13 +11,15 @@ import { iconSize, Text, useTheme } from '@waves/ui';
 import { BALANCE_MASK } from '@/components/home/ScenicBalanceCard';
 import { ListCard, ListItem, ListPill, RowTile } from '@/components/standard';
 import { CardTitle } from '@/components/personal/PersonalHomeParts';
-import { useStrings } from '@/i18n';
+import { fill, useStrings } from '@/i18n';
 import type { HomeSnapshot, SnapRow } from '@/lib/homeSnapshot';
 import { router } from '@/lib/navigation';
 
 /** A Needs you row as the live `NeedRow` lays it out, with a disabled pill. */
 function SnapNeedRow({ row, first, hidden }: { row: SnapRow; first: boolean; hidden: boolean }) {
   const theme = useTheme();
+  const { t } = useStrings();
+  const h = t.homeToday;
   const isBill = row.icon === 'alert-circle-outline' || row.icon === 'home-outline';
   const tint = !isBill
     ? theme.tint.peach
@@ -25,6 +27,12 @@ function SnapNeedRow({ row, first, hidden }: { row: SnapRow; first: boolean; hid
       ? theme.tint.coral
       : theme.tint.mint;
   const amount = row.amountText ? (hidden ? BALANCE_MASK : row.amountText) : '';
+  // Same wording as the live `NeedRow`.
+  const sub = isBill
+    ? fill(h.dueOn, { date: row.memberLabel })
+    : row.icon === 'person-outline'
+      ? fill(row.memberLabel === t.youAreOwed ? h.owesYouSub : h.youOweSub, { amount })
+      : '';
   return (
     <ListItem
       accessibilityLabel={row.title}
@@ -40,10 +48,7 @@ function SnapNeedRow({ row, first, hidden }: { row: SnapRow; first: boolean; hid
         </RowTile>
       }
       title={row.title}
-      subtitle={
-        (isBill ? row.memberLabel : [row.memberLabel, amount].filter(Boolean).join(' \u00b7 ')) ||
-        undefined
-      }
+      subtitle={sub || undefined}
       trailing={
         <View style={{ flexDirection: 'row', alignItems: 'center', gap: theme.spacing.sm }}>
           {isBill && amount ? <Text style={{ fontWeight: '600' }}>{amount}</Text> : null}
