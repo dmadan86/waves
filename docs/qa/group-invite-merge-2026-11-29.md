@@ -78,6 +78,12 @@ How it was tested:
 4. Join screen stays a single screen: preview, "Is one of these you?", one button. No route jumps.
    Good as is.
 
+## Owner decisions (2026-11-30)
+
+- **D1: no change.** An "Invite Sam" link keeps needing admin approval, for security.
+- **D2: needs the server.** Merging is the `waves_merge_ghosts` RPC (a direct server call, not the sync queue) and there is no unmerge RPC, so Undo cannot be built in the app. Not done; the toast has no Undo, and no copy was added that would promise one. Needs a server unmerge first.
+- **D3: needs the server.** The "{name} joined {group}" notice is created server-side, so the app cannot filter its audience. Not done; to send it to admins only, change where it is created.
+
 ## Decisions for the owner
 
 - **D1**: Per-person invite links from a placeholder's page that claim without approval. Yes or no?

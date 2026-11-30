@@ -64,11 +64,14 @@ describe('householdBudgetNudge', () => {
 
 describe('Family Home shares the Today pieces', () => {
   const read = (p: string) => readFileSync(new URL(`../${p}`, import.meta.url), 'utf8');
-  it('HouseholdScreen draws the calm header, week, needs card and coming-up list', () => {
+  it('HouseholdScreen draws the scenic hero, week, needs card and coming-up list', () => {
     const hh = read('src/components/household/HouseholdScreen.tsx');
-    for (const piece of ['<CalmHeader', '<TodayWeek', '<NeedsYouCard', '<NudgeRow'])
+    for (const piece of ['<GroupHero', '<GroupSlimBar', '<TodayWeek', '<NeedsYouCard', '<NudgeRow'])
       expect(hh).toContain(piece);
     expect(hh).not.toContain('<TabHeader');
+    expect(hh).not.toContain('<CalmHeader');
+    // Share it pots have no debt: no Settle up in the menu.
+    expect(hh).toContain('isPoolGroup(group.data)\n      ? []');
     expect(read('src/components/home/ComingUpHome.tsx')).toContain('<ComingUpList');
     expect(read('src/components/home/ComingUpHome.tsx')).not.toContain('c.dueTitle');
     expect(read('src/components/personal/PersonalToday.tsx')).toContain('<PeriodSwitch');
