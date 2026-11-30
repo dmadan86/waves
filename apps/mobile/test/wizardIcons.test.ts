@@ -1,4 +1,5 @@
 import { readFileSync } from 'node:fs';
+import { createRequire } from 'node:module';
 import { describe, expect, it } from 'vitest';
 
 import { INVESTMENT_TYPES, PROPERTY_TYPES } from '@waves/core';
@@ -7,7 +8,10 @@ import * as icons from '@/lib/wizardIcons';
 
 const glyphs = JSON.parse(
   readFileSync(
-    'node_modules/@expo/vector-icons/build/vendor/react-native-vector-icons/glyphmaps/Ionicons.json',
+    // Hoisted installs keep @expo/vector-icons at the repo root, so resolve it instead of assuming a path.
+    createRequire(import.meta.url).resolve(
+      '@expo/vector-icons/build/vendor/react-native-vector-icons/glyphmaps/Ionicons.json',
+    ),
     'utf8',
   ),
 ) as Record<string, number>;

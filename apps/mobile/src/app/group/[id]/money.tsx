@@ -56,6 +56,11 @@ export default function HouseholdMoneyScreen() {
       title: t.statementImport.title,
       onPress: go(`/captures/statement?space=${groupId}`),
     },
+    {
+      icon: 'sparkles-outline',
+      title: t.spendingAsk.title,
+      onPress: go(`/personal/ask?space=${groupId}`),
+    },
     { icon: 'people-outline', title: t.members, onPress: go(`/group/${groupId}/members`) },
     {
       icon: 'pricetags-outline',

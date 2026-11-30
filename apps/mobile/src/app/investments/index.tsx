@@ -27,7 +27,7 @@ import {
 } from '@/components/standard';
 import { StatusPill, useWealthMoney } from '@/components/wealth/parts';
 import { todayIso, usePersonalLedger } from '@/data/personal';
-import { usePersonalWealth } from '@/data/personalWealth';
+import { usePersonalWealth, useSpaceName } from '@/data/personalWealth';
 import { fill, useStrings } from '@/i18n';
 import { Stagger } from '@/lib/anim';
 import { useDefaultCurrency } from '@/lib/currency';
@@ -46,6 +46,7 @@ function InvestmentsBody() {
   const { space } = useLocalSearchParams<{ space?: string }>();
   const ledger = usePersonalLedger(space);
   const { investments } = usePersonalWealth(space);
+  const spaceName = useSpaceName(space);
   const { isPro } = useEntitlement();
   const today = todayIso();
 
@@ -85,7 +86,7 @@ function InvestmentsBody() {
   if (investments.length === 0) {
     return (
       <Screen edges={[]}>
-        <PlainHeader title={w.investments} />
+        <PlainHeader title={w.investments} subtitle={spaceName} />
         <PersonalEmpty
           fill
           title={w.trackInvTitle}
@@ -101,6 +102,7 @@ function InvestmentsBody() {
     <Screen edges={[]}>
       <PlainHeader
         title={w.investments}
+        subtitle={spaceName}
         trailing={
           <IconButton label={w.addInvestment} onPress={add}>
             <Ionicons name="add" size={iconSize.xl} color={theme.color.brand} />

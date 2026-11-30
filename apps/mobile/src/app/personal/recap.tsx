@@ -162,7 +162,13 @@ function RecapBody() {
           body={t.personal.transactionsSubtitle}
           action={t.personal.add}
           onAction={() =>
-            router.replace({ pathname: '/personal/entry', params: { kind: 'expense' } })
+            // A household's first entry goes to the household, never to Personal.
+            params.space
+              ? router.replace({
+                  pathname: '/group/[id]/add-expense',
+                  params: { id: params.space },
+                })
+              : router.replace({ pathname: '/personal/entry', params: { kind: 'expense' } })
           }
         />
       </Screen>

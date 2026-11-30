@@ -32,6 +32,7 @@ import Ionicons from '@expo/vector-icons/Ionicons';
 
 import { AiConsentSheet, AiRobot } from '@/components/AiConsentSheet';
 import { PlainHeader } from '@/components/standard';
+import { useSpaceName } from '@/data/personalWealth';
 import { PersonalGuard } from '@/components/PersonalGuard';
 import { todayIso } from '@/data/personal';
 import { fill, useStrings } from '@/i18n';
@@ -134,6 +135,7 @@ function AskScreenBody() {
   const viewerId = useViewerId();
   // Opened from a household (`?space=`): the same question over the group's shared spend.
   const { space } = useLocalSearchParams<{ space?: string }>();
+  const spaceName = useSpaceName(space);
   const [consentOpen, setConsentOpen] = useState(false);
   const consentAnswer = useRef<((yes: boolean) => void) | null>(null);
   // The consent question is a bottom sheet, handed to ensureAiConsent as its `confirm`.
@@ -219,7 +221,7 @@ function AskScreenBody() {
 
   return (
     <Screen edges={[]}>
-      <PlainHeader title={s.title} />
+      <PlainHeader title={s.title} subtitle={spaceName} />
       <ScrollView
         keyboardShouldPersistTaps="handled"
         contentContainerStyle={{

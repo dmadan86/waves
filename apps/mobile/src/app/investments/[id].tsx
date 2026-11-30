@@ -13,7 +13,7 @@ import { OverflowMenu } from '@/components/OverflowMenu';
 import { ListRow, PlainHeader, SectionHeader, StandardCard } from '@/components/standard';
 import { AmountSheet, RenameSheet, useWealthMoney } from '@/components/wealth/parts';
 import { todayIso, usePersonalLedger } from '@/data/personal';
-import { usePersonalWealth, useWealthWrites } from '@/data/personalWealth';
+import { usePersonalWealth, useSpaceName, useWealthWrites } from '@/data/personalWealth';
 import { fill, useStrings } from '@/i18n';
 import { useBottomClearance } from '@/lib/clearance';
 import { useDefaultCurrency } from '@/lib/currency';
@@ -33,6 +33,7 @@ function DetailBody() {
   const { id, space } = useLocalSearchParams<{ id: string; space?: string }>();
   const ledger = usePersonalLedger(space);
   const { investments } = usePersonalWealth(space);
+  const spaceName = useSpaceName(space);
   const writes = useWealthWrites(space);
   const del = { mutateAsync: writes.deleteRecord };
   const [sheet, setSheet] = useState<Sheet>(null);
@@ -44,7 +45,7 @@ function DetailBody() {
   if (!inv) {
     return (
       <Screen edges={[]}>
-        <PlainHeader title={w.investments} />
+        <PlainHeader title={w.investments} subtitle={spaceName} />
       </Screen>
     );
   }
@@ -64,7 +65,7 @@ function DetailBody() {
     <Screen edges={[]}>
       <PlainHeader
         title={inv.name}
-        subtitle={w.types[inv.type]}
+        subtitle={[w.types[inv.type], spaceName].filter(Boolean).join(' · ')}
         trailing={
           <IconButton label={t.personalHome.toolMore} onPress={() => setMenu(true)}>
             <Ionicons name="ellipsis-vertical" size={iconSize.md} color={theme.color.text} />

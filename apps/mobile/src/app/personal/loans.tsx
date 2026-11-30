@@ -435,7 +435,7 @@ function LoansScreenBody() {
                         {hidden ? '' : `${done.percent}%`}
                       </Text>
                     </Row>
-                    {done.amount > 0n ? (
+                    {done.amount > 0n && !space ? (
                       <Pressable
                         accessibilityRole="link"
                         accessibilityLabel={t.personal.seePayments}
@@ -1088,11 +1088,16 @@ function LoanEditor({
                   key={p.id}
                   divider={index > 0}
                   accessibilityLabel={`${formatLoanPaymentDate(p.date, locale)} ${format(money(p.amount, p.currency), { locale })}`}
-                  onPress={() => {
-                    // Leave first: a sheet left over the pushed screen has to be dismissed twice.
-                    onClose();
-                    router.push({ pathname: '/personal/entry', params: { id: p.id } });
-                  }}
+                  // Entry detail only reads Personal's ledger: a household payment has none to open.
+                  onPress={
+                    space
+                      ? undefined
+                      : () => {
+                          // Leave first: a sheet left over the pushed screen has to be dismissed twice.
+                          onClose();
+                          router.push({ pathname: '/personal/entry', params: { id: p.id } });
+                        }
+                  }
                   title={formatLoanPaymentDate(p.date, locale)}
                   amount={format(money(p.amount, p.currency), { locale, trimZeros: true })}
                 />
