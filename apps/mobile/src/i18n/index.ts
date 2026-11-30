@@ -322,6 +322,8 @@ export interface UiStrings {
     leaveErrName: string;
     leaveErrAccrual: string;
     leaveErrCap: string;
+    leaveRemoveTitle: string;
+    leaveRemoveBody: string;
     leaveTypeNone: string;
     leaveLeft: string;
     leaveAfter: string;
@@ -1292,6 +1294,9 @@ export interface UiStrings {
     requireConfirmBody: string;
     requireConfirmOld: string;
     requireOn: string;
+    requireOffTitle: string;
+    requireOffBody: string;
+    requireOff: string;
     peopleTitle: string;
     approve: string;
     decline: string;
@@ -2496,6 +2501,7 @@ export interface UiStrings {
     /** Under the confirm, when the status filter hides people who are left out. */
     wagesConfirmHidden: string;
     wagesTotalPayout: string;
+    wagesPayDate: string;
     wagesPayAction: string;
     wagesAddMember: string;
     wagesManageRates: string;
@@ -2981,6 +2987,9 @@ export interface UiStrings {
     markLost: string;
     reopen: string;
     lostWhy: string;
+    lostConfirmTitle: string;
+    savedToast: string;
+    lostConfirmBody: string;
     lostPrice: string;
     lostOther: string;
     lostSilent: string;
@@ -9719,6 +9728,9 @@ const en: UiStrings = {
     leaveErrName: 'Give it a name.',
     leaveErrAccrual: 'Days per month must be 0 to 5 in steps of 0.5.',
     leaveErrCap: 'Limits must be a number of days, or empty for no limit.',
+    leaveRemoveTitle: 'Remove {name}?',
+    leaveRemoveBody:
+      'Nobody will be able to request this leave type any more. To keep it for existing balances, turn it off instead.',
     leaveTypeNone: 'Other (not counted)',
     leaveLeft: '{n} left',
     leaveAfter: '{n} left after this',
@@ -10616,6 +10628,9 @@ const en: UiStrings = {
     requireConfirmBody: 'Everyone will need to verify two-step to open this company.',
     requireConfirmOld: 'They will need to update Waves: {names}.',
     requireOn: 'Turn on',
+    requireOffTitle: 'Turn off two-step?',
+    requireOffBody: 'Anyone with the company link will be able to open it without verifying.',
+    requireOff: 'Turn off',
     peopleTitle: 'Two-step',
     approve: 'Approve',
     decline: 'Decline',
@@ -11830,6 +11845,7 @@ const en: UiStrings = {
     wagesConfirmTitle: 'Pay {n} people {amount}?',
     wagesConfirmHidden: '{n} people hidden by the filter are not included.',
     wagesTotalPayout: 'Total payout',
+    wagesPayDate: 'Date paid',
     wagesPayAction: 'Pay wages',
     wagesAddMember: 'Add member',
     wagesManageRates: 'Manage rates',
@@ -12317,6 +12333,10 @@ const en: UiStrings = {
     markLost: 'Mark lost',
     reopen: 'Reopen',
     lostWhy: 'Why was it lost?',
+    lostConfirmTitle: 'Mark {name} as lost?',
+    savedToast: 'Client saved',
+    lostConfirmBody:
+      'The follow-up is closed and the client moves to Lost. You can reopen them later.',
     lostPrice: 'Too costly',
     lostOther: 'Chose someone else',
     lostSilent: 'No response',
@@ -18483,6 +18503,9 @@ const ta: UiStrings = {
     leaveErrName: 'பெயர் கொடுங்கள்.',
     leaveErrAccrual: 'மாதத்துக்கு 0 முதல் 5 வரை, 0.5 படிகளில் இருக்க வேண்டும்.',
     leaveErrCap: 'வரம்பு நாட்களின் எண்ணாக இருக்க வேண்டும், அல்லது வரம்பு இல்லையெனில் காலியாக விடுங்கள்.',
+    leaveRemoveTitle: '{name} ஐ நீக்கவா?',
+    leaveRemoveBody:
+      'இந்த விடுப்பு வகையை இனி யாரும் கோர முடியாது. இருக்கும் இருப்புகளுக்காக வைத்திருக்க, நீக்காமல் அணைத்து வைக்கவும்.',
     leaveTypeNone: 'பிற (கணக்கில் இல்லை)',
     leaveLeft: '{n} மீதம்',
     leaveAfter: 'இதற்குப் பின் {n} மீதம்',
@@ -19378,6 +19401,9 @@ const ta: UiStrings = {
     requireConfirmBody: 'இந்த நிறுவனத்தைத் திறக்க அனைவரும் இரண்டு படியை சரிபார்க்க வேண்டும்.',
     requireConfirmOld: 'அவர்கள் Waves-ஐ புதுப்பிக்க வேண்டும்: {names}.',
     requireOn: 'இயக்கு',
+    requireOffTitle: 'இரண்டு படியை அணைக்கவா?',
+    requireOffBody: 'நிறுவன இணைப்பு உள்ள எவரும் சரிபார்க்காமல் திறக்க முடியும்.',
+    requireOff: 'அணை',
     peopleTitle: 'இரண்டு படி',
     approve: 'அனுமதி',
     decline: 'நிராகரி',
@@ -20594,6 +20620,7 @@ const ta: UiStrings = {
     wagesConfirmTitle: '{n} பேருக்கு {amount} செலுத்தவா?',
     wagesConfirmHidden: 'வடிகட்டியால் மறைந்த {n} பேர் சேர்க்கப்படவில்லை.',
     wagesTotalPayout: 'மொத்த கொடுப்பனவு',
+    wagesPayDate: 'செலுத்திய தேதி',
     wagesPayAction: 'சம்பளம் கொடு',
     wagesAddMember: 'உறுப்பினரைச் சேர்',
     wagesManageRates: 'ஊதிய விகிதங்கள்',
@@ -21081,6 +21108,9 @@ const ta: UiStrings = {
     markLost: 'இழந்தது எனக் குறி',
     reopen: 'மீண்டும் திற',
     lostWhy: 'ஏன் இழந்தது?',
+    lostConfirmTitle: '{name} ஐ இழந்ததாகக் குறிக்கவா?',
+    savedToast: 'வாடிக்கையாளர் சேமிக்கப்பட்டார்',
+    lostConfirmBody: 'பின்தொடர்தல் மூடப்படும்; வாடிக்கையாளர் இழந்தவர்களுக்கு மாறுவார். பின்னர் மீண்டும் திறக்கலாம்.',
     lostPrice: 'விலை அதிகம்',
     lostOther: 'வேறொருவரைத் தேர்ந்தார்',
     lostSilent: 'பதில் இல்லை',
@@ -27320,6 +27350,9 @@ const hi: UiStrings = {
     leaveErrName: 'नाम दीजिए।',
     leaveErrAccrual: 'प्रति माह दिन 0 से 5 के बीच, 0.5 के चरणों में होने चाहिए।',
     leaveErrCap: 'सीमा दिनों की संख्या हो, या बिना सीमा के लिए खाली छोड़ें।',
+    leaveRemoveTitle: '{name} हटाएं?',
+    leaveRemoveBody:
+      'अब कोई भी इस छुट्टी के प्रकार का अनुरोध नहीं कर सकेगा। मौजूदा शेष के लिए इसे रखना हो तो हटाने के बजाय बंद कर दें।',
     leaveTypeNone: 'अन्य (गिनी नहीं जाती)',
     leaveLeft: '{n} बाकी',
     leaveAfter: 'इसके बाद {n} बाकी',
@@ -28203,6 +28236,9 @@ const hi: UiStrings = {
     requireConfirmBody: 'इस कंपनी को खोलने के लिए सबको दो-चरण सत्यापित करना होगा।',
     requireConfirmOld: 'उन्हें Waves अपडेट करना होगा: {names}।',
     requireOn: 'चालू करें',
+    requireOffTitle: 'दो-चरण बंद करें?',
+    requireOffBody: 'कंपनी की लिंक वाला कोई भी बिना सत्यापन के इसे खोल सकेगा।',
+    requireOff: 'बंद करें',
     peopleTitle: 'दो-चरण',
     approve: 'मंज़ूर करें',
     decline: 'अस्वीकार करें',
@@ -29408,6 +29444,7 @@ const hi: UiStrings = {
     wagesConfirmTitle: '{n} लोगों को {amount} दें?',
     wagesConfirmHidden: 'फ़िल्टर से छिपे {n} लोग शामिल नहीं हैं।',
     wagesTotalPayout: 'कुल भुगतान',
+    wagesPayDate: 'भुगतान की तारीख',
     wagesPayAction: 'वेतन दें',
     wagesAddMember: 'सदस्य जोड़ें',
     wagesManageRates: 'दरें प्रबंधित करें',
@@ -29893,6 +29930,9 @@ const hi: UiStrings = {
     markLost: 'खोया चिह्नित करें',
     reopen: 'फिर खोलें',
     lostWhy: 'क्यों खोया?',
+    lostConfirmTitle: '{name} को खोया हुआ मानें?',
+    savedToast: 'ग्राहक सहेजा गया',
+    lostConfirmBody: 'फॉलो-अप बंद हो जाएगा और ग्राहक खोए हुए में चला जाएगा। बाद में दोबारा खोल सकते हैं।',
     lostPrice: 'बहुत महँगा',
     lostOther: 'किसी और को चुना',
     lostSilent: 'कोई जवाब नहीं',
@@ -35980,6 +36020,9 @@ const ar: UiStrings = {
     leaveErrName: 'أعطِه اسمًا.',
     leaveErrAccrual: 'يجب أن تكون الأيام الشهرية من 0 إلى 5 بخطوات 0.5.',
     leaveErrCap: 'يجب أن يكون الحد عددًا من الأيام، أو اتركه فارغًا لعدم وجود حد.',
+    leaveRemoveTitle: 'إزالة {name}؟',
+    leaveRemoveBody:
+      'لن يتمكن أحد من طلب هذا النوع من الإجازة بعد الآن. للإبقاء عليه للأرصدة الحالية، أوقفه بدلًا من إزالته.',
     leaveTypeNone: 'أخرى (غير محسوبة)',
     leaveLeft: 'متبقّي {n}',
     leaveAfter: 'يتبقى {n} بعد هذا',
@@ -36935,6 +36978,9 @@ const ar: UiStrings = {
     requireConfirmBody: 'سيحتاج الجميع إلى التحقق من الخطوتين لفتح هذه الشركة.',
     requireConfirmOld: 'سيحتاجون إلى تحديث Waves: {names}.',
     requireOn: 'تشغيل',
+    requireOffTitle: 'إيقاف التحقق بخطوتين؟',
+    requireOffBody: 'سيتمكن أي شخص لديه رابط الشركة من فتحها دون تحقق.',
+    requireOff: 'إيقاف',
     peopleTitle: 'الخطوتان',
     approve: 'موافقة',
     decline: 'رفض',
@@ -38244,6 +38290,7 @@ const ar: UiStrings = {
     wagesConfirmTitle: 'دفع {amount} إلى {n} أشخاص؟',
     wagesConfirmHidden: '{n} أشخاص مخفيون بالفلتر غير مشمولين.',
     wagesTotalPayout: 'إجمالي الدفع',
+    wagesPayDate: 'تاريخ الدفع',
     wagesPayAction: 'ادفع الأجور',
     wagesAddMember: 'إضافة عضو',
     wagesManageRates: 'إدارة الأجور',
@@ -38741,6 +38788,9 @@ const ar: UiStrings = {
     markLost: 'تم الفقد',
     reopen: 'إعادة فتح',
     lostWhy: 'لماذا فُقد؟',
+    lostConfirmTitle: 'وضع علامة فقدان على {name}؟',
+    savedToast: 'تم حفظ العميل',
+    lostConfirmBody: 'ستُغلق المتابعة وينتقل العميل إلى المفقودين. يمكنك إعادة فتحه لاحقًا.',
     lostPrice: 'السعر مرتفع',
     lostOther: 'اختار غيرنا',
     lostSilent: 'لا رد',

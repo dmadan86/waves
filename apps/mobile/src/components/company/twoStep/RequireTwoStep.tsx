@@ -40,6 +40,14 @@ export function RequireTwoStep({ groupId }: { groupId: string }) {
         confirmLabel: t.twoStep.requireOn,
       });
       if (!ok) return;
+    } else {
+      const ok = await confirm({
+        title: t.twoStep.requireOffTitle,
+        body: t.twoStep.requireOffBody,
+        confirmLabel: t.twoStep.requireOff,
+        tone: 'danger',
+      });
+      if (!ok) return;
     }
     try {
       await set.mutateAsync(next);

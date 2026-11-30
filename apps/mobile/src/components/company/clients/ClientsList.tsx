@@ -184,6 +184,14 @@ export function ClientsList({ groupId }: { groupId: string }) {
           menuItems={menuItems.length ? menuItems : undefined}
           actions={
             <>
+              {canAdd ? (
+                <IconButton
+                  round
+                  icon="add"
+                  label={s.addClient}
+                  onPress={() => router.push(`/group/${groupId}/company-client-add`)}
+                />
+              ) : null}
               <IconButton
                 round
                 icon="checkbox-outline"

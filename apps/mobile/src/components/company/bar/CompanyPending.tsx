@@ -14,12 +14,13 @@ import { useWorkdayCounts } from '@/data/companyWorkday';
 import { displayName } from '@/data/types';
 import { fill, useStrings } from '@/i18n';
 import { router } from '@/lib/navigation';
+import { showDate } from '@/lib/expenseDay';
 import { awaitingApprovals } from '@/lib/companyPending';
 
 export function CompanyPending({ groupId }: { groupId: string }) {
   const [selectedLeave, setSelectedLeave] = useState<MirrorLeave | null>(null);
   const view = useCompanyEntries(groupId);
-  const { t } = useStrings();
+  const { t, locale } = useStrings();
   const fmt = useMoney(view.currency);
   const live = view.members.filter((m) => !m.left_at);
   const requests = view.isOwner
@@ -68,7 +69,7 @@ export function CompanyPending({ groupId }: { groupId: string }) {
                     ) : undefined
                   }
                   title={member ? displayName(member, null, null, t.misc.someone) : t.misc.someone}
-                  subtitle={`${leave.startDay} – ${leave.endDay} · ${kind}${leave.halfDay ? ` · ${t.calendar.halfDay}` : ''}`}
+                  subtitle={`${showDate(leave.startDay, locale)} – ${showDate(leave.endDay, locale)} · ${kind}${leave.halfDay ? ` · ${t.calendar.halfDay}` : ''}`}
                   onPress={() => setSelectedLeave(leave)}
                   divider={index < leaveRequests.length - 1}
                 />
@@ -89,6 +90,7 @@ export function CompanyPending({ groupId }: { groupId: string }) {
                   title={m ? displayName(m, null, null, t.misc.someone) : t.misc.someone}
                   subtitle={[m?.employee_id, r.note].filter(Boolean).join(' · ') || undefined}
                   amount={fmt(r.amount)}
+                  onPress={() => router.push(`/group/${groupId}/company-budgets`)}
                   divider={i < requests.length - 1}
                 />
               );

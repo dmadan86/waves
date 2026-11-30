@@ -34,6 +34,8 @@ import {
   type MirrorLeaveType,
 } from '@/data/companyLeave';
 import { useStrings } from '@/i18n';
+import { useDialog } from '@/lib/dialog';
+import { friendlyError } from '@/lib/errors';
 
 const num = (s: string): number | null | undefined => {
   const v = s.trim();
@@ -90,6 +92,7 @@ function TypeSheet({
   onClose: () => void;
 }) {
   const { t } = useStrings();
+  const { confirm, notify } = useDialog();
   const theme = useTheme();
   const save = useSetLeaveType(groupId);
   const remove = useRemoveLeaveType(groupId);
@@ -116,6 +119,11 @@ function TypeSheet({
       : cc === undefined || ac === undefined
         ? t.calendar.leaveErrCap
         : null;
+  const failed = (caught: unknown) =>
+    void notify({
+      title: t.misc.tryAgainMoment,
+      body: friendlyError(caught, t.misc.tryAgainMoment, 'company.leaveType'),
+    });
   const toggle = (label: string, hint: string | null, value: boolean, on: (v: boolean) => void) => (
     <Row style={{ alignItems: 'center', gap: 12 }}>
       <View style={{ flex: 1 }}>
@@ -183,7 +191,15 @@ function TypeSheet({
                 variant="secondary"
                 fullWidth
                 disabled={suspended || remove.isPending}
-                onPress={() => remove.mutate({ id: type.id }, { onSuccess: onClose })}
+                onPress={async () => {
+                  const ok = await confirm({
+                    title: t.calendar.leaveRemoveTitle.replace('{name}', type.name),
+                    body: t.calendar.leaveRemoveBody,
+                    confirmLabel: t.calendar.remove,
+                    tone: 'danger',
+                  });
+                  if (ok) remove.mutate({ id: type.id }, { onSuccess: onClose, onError: failed });
+                }}
               />
             </View>
           ) : null}
@@ -208,7 +224,7 @@ function TypeSheet({
                     allowOverdraw: overdraw,
                     active,
                   },
-                  { onSuccess: onClose },
+                  { onSuccess: onClose, onError: failed },
                 )
               }
             />
@@ -238,7 +254,7 @@ export default function CompanyLeavePolicyScreen() {
       .filter(Boolean)
       .join(' · ');
   return (
-    <Screen>
+    <Screen edges={[]}>
       <PlainHeader title={t.calendar.leavePolicy} />
       <ScrollView
         contentContainerStyle={{

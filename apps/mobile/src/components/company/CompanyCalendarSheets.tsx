@@ -790,7 +790,7 @@ function LeaveDecisionSheetInner({
   onClose,
   leave,
 }: Props & { leave: MirrorLeave | null }) {
-  const { t } = useStrings();
+  const { t, locale } = useStrings();
   const view = useCompanyEntries(groupId);
   const decide = useDecideLeave(groupId);
   const [note, setNote] = useState('');
@@ -820,7 +820,7 @@ function LeaveDecisionSheetInner({
         </View>
       ) : null}
       <Text>
-        {leave.startDay} – {leave.endDay}
+        {showDate(leave.startDay, locale)} – {showDate(leave.endDay, locale)}
       </Text>
       <Text>
         {typeName ??

@@ -57,6 +57,7 @@ import { fill, useStrings } from '@/i18n';
 import { useBottomClearance } from '@/lib/clearance';
 import { shiftDay, whatsappUrl } from '@/lib/companyClients';
 import { useDialog } from '@/lib/dialog';
+import { friendlyError } from '@/lib/errors';
 import { router } from '@/lib/navigation';
 import { companyInk } from '@/components/company/ink';
 
@@ -77,7 +78,12 @@ export function ClientDetail({ groupId, clientId }: { groupId: string; clientId:
   const s = t.companyClients;
   const clearance = useBottomClearance();
   const { width } = useWindowDimensions();
-  const { confirm, choose } = useDialog();
+  const { confirm, choose, notify } = useDialog();
+  const failed = (caught: unknown) =>
+    void notify({
+      title: t.misc.tryAgainMoment,
+      body: friendlyError(caught, t.misc.tryAgainMoment, 'company.client'),
+    });
   const view = useCompanyClients(groupId);
   const entries = useCompanyEntries(groupId);
   const suspended = useCompanySuspended(groupId);
@@ -125,7 +131,7 @@ export function ClientDetail({ groupId, clientId }: { groupId: string; clientId:
     new Date(`${day}T12:00:00`).toLocaleDateString(locale, { day: 'numeric', month: 'short' });
 
   const move = (stage: 'inquiry' | 'lost', lostReason: string | null = null) =>
-    client && setClient.mutate(stageChange(client, stage, lostReason));
+    client && setClient.mutate(stageChange(client, stage, lostReason), { onError: failed });
   const markLost = async () => {
     const reason = await choose({
       title: s.lostWhy,
@@ -158,18 +164,21 @@ export function ClientDetail({ groupId, clientId }: { groupId: string; clientId:
       ],
     });
     if (pick !== null)
-      addFollowUp.mutate({
-        clientId: client.id,
-        clientName: client.name,
-        memberId: assignee,
-        day: shiftDay(today, Number(pick)),
-      });
+      addFollowUp.mutate(
+        {
+          clientId: client.id,
+          clientName: client.name,
+          memberId: assignee,
+          day: shiftDay(today, Number(pick)),
+        },
+        { onError: failed },
+      );
   };
   const receive = () => {
     if (openBills.length === 1)
       router.push(`/group/${groupId}/company-bill?docId=${openBills[0]!.id}`);
     else if (openBills.length > 1) setTab('bills');
-    else router.push(`/group/${groupId}/company-bills`);
+    else router.push(`/group/${groupId}/company-bill-form?type=bill&clientId=${clientId}`);
   };
 
   const items: OverflowMenuItem[] = client
@@ -207,7 +216,11 @@ export function ClientDetail({ groupId, clientId }: { groupId: string; clientId:
                     confirmLabel: s.remove,
                     tone: 'danger',
                   }).then((yes) => {
-                    if (yes) removeClient.mutate(client.id, { onSuccess: () => router.back() });
+                    if (yes)
+                      removeClient.mutate(client.id, {
+                        onSuccess: () => router.back(),
+                        onError: failed,
+                      });
                   });
                 },
               },
@@ -728,7 +741,10 @@ export function ClientDetail({ groupId, clientId }: { groupId: string; clientId:
                       variant="brand"
                       disabled={addNote.isPending}
                       onPress={() =>
-                        addNote.mutate({ clientId, body: note }, { onSuccess: () => setNote('') })
+                        addNote.mutate(
+                          { clientId, body: note },
+                          { onSuccess: () => setNote(''), onError: failed },
+                        )
                       }
                     />
                   ) : null}

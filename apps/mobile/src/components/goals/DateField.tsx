@@ -14,6 +14,7 @@ export function DateField({
   label,
   onChange,
   minimumDate,
+  maximumDate,
 }: {
   /** The date as the reader should see it ("No date set", "June 2035"). */
   text: string;
@@ -21,6 +22,7 @@ export function DateField({
   label: string;
   onChange: (iso: string) => void;
   minimumDate?: Date;
+  maximumDate?: Date;
 }) {
   const theme = useTheme();
   const shown = dateFrom(value ?? isoDate(new Date()));
@@ -33,6 +35,7 @@ export function DateField({
           mode="date"
           display="compact"
           minimumDate={minimumDate}
+          maximumDate={maximumDate}
           accessibilityLabel={label}
           onChange={(_event, picked) => picked && onChange(isoDate(picked))}
         />
@@ -47,6 +50,7 @@ export function DateField({
               value: shown,
               mode: 'date',
               minimumDate,
+              maximumDate,
               onChange: (event, picked) => {
                 if (event.type === 'set' && picked) onChange(isoDate(picked));
               },

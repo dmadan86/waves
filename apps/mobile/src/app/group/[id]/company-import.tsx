@@ -8,13 +8,20 @@
  * sync queue, with ids derived from the person so a second run adds nobody twice.
  */
 
-import { useMemo, useState } from 'react';
+import { useEffect, useMemo, useState } from 'react';
 import Ionicons from '@expo/vector-icons/Ionicons';
 import * as DocumentPicker from 'expo-document-picker';
 import * as FileSystem from 'expo-file-system';
 import { useLocalSearchParams } from 'expo-router';
 import * as Sharing from 'expo-sharing';
-import { ActivityIndicator, Pressable, ScrollView, TextInput, View } from 'react-native';
+import {
+  ActivityIndicator,
+  BackHandler,
+  Pressable,
+  ScrollView,
+  TextInput,
+  View,
+} from 'react-native';
 
 import {
   buildImportRows,
@@ -47,6 +54,7 @@ import { fetchSheetTable, SheetError } from '@/lib/companyImport/sheet';
 import { GroupImportFileError, IMPORT_PICKER_TYPES, tableFromBytes } from '@/lib/groupImport/file';
 import { useGuestGuard } from '@/lib/guestGuard';
 import { router } from '@/lib/navigation';
+import { useBottomClearance } from '@/lib/clearance';
 import { regionDialCode } from '@/lib/phone';
 import { useToast } from '@/lib/toast';
 
@@ -341,6 +349,14 @@ export default function CompanyImportScreen() {
     else router.back();
   };
   const mappingFromContacts = table?.rows[0]?.join() === 'Name,Phone';
+  // Hardware back steps back through the flow, the same as the header arrow.
+  useEffect(() => {
+    const sub = BackHandler.addEventListener('hardwareBackPress', () => {
+      back();
+      return true;
+    });
+    return () => sub.remove();
+  });
 
   const entityName = { employee: g.employees, client: g.clients, vendor: g.vendors }[entity];
 
@@ -671,8 +687,9 @@ function Row({
 
 function Footer({ children }: { children: React.ReactNode }) {
   const theme = useTheme();
+  const clearance = useBottomClearance();
   return (
-    <View style={{ paddingHorizontal: theme.spacing.lg, paddingBottom: theme.spacing.sm }}>
+    <View style={{ paddingHorizontal: theme.spacing.lg, paddingBottom: clearance }}>
       {children}
     </View>
   );

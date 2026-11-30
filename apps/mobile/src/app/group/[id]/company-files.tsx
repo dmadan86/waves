@@ -3,12 +3,20 @@
  * Owners and managers add and edit (a manager only their own); everyone else only opens what they may see.
  */
 
-import { useMemo, useState } from 'react';
+import { useEffect, useMemo, useState } from 'react';
 import { SearchToggle } from '@/components/SearchToggle';
 import Ionicons from '@expo/vector-icons/Ionicons';
 import * as DocumentPicker from 'expo-document-picker';
 import { useLocalSearchParams } from 'expo-router';
-import { ActivityIndicator, Linking, Pressable, ScrollView, TextInput, View } from 'react-native';
+import {
+  ActivityIndicator,
+  BackHandler,
+  Linking,
+  Pressable,
+  ScrollView,
+  TextInput,
+  View,
+} from 'react-native';
 
 import {
   companyFileType,
@@ -93,6 +101,15 @@ export default function CompanyFilesScreen() {
   const mine = (createdBy: string) => view.isOwner || (view.isManager && createdBy === view.me?.id);
   const canEdit = (createdBy: string) => !suspended && mine(createdBy);
   const folder = folders.find((f) => f.id === folderId) ?? null;
+  // Hardware back leaves an open folder first, then the screen.
+  useEffect(() => {
+    if (!folderId) return;
+    const sub = BackHandler.addEventListener('hardwareBackPress', () => {
+      setFolderId(null);
+      return true;
+    });
+    return () => sub.remove();
+  }, [folderId]);
   const searching = query.trim() !== '' || filter !== 'all';
 
   // Inside a folder: its items. At the top: folders and loose items; a search or type pill looks through everything.

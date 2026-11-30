@@ -22,6 +22,7 @@ import { fill, useStrings } from '@/i18n';
 import { useBottomClearance } from '@/lib/clearance';
 import { todayIso } from '@/data/personal';
 import { useDialog } from '@/lib/dialog';
+import { friendlyError } from '@/lib/errors';
 import { daysAgo } from '@/lib/clientRows';
 import { showDate } from '@/lib/expenseDay';
 import { shiftDay, whatsappUrl } from '@/lib/companyClients';
@@ -30,7 +31,7 @@ import { router } from '@/lib/navigation';
 /** Done flow: "How did it go?" (saved as a client note; Not interested moves the client to Lost), then "When next?". */
 export function useDoneFollowUp(groupId: string) {
   const { t, locale } = useStrings();
-  const { choose } = useDialog();
+  const { choose, confirm, notify } = useDialog();
   const complete = useCompleteFollowUp(groupId);
   const addNote = useAddClientNote(groupId);
   const setClient = useSetClient(groupId);
@@ -47,6 +48,15 @@ export function useDoneFollowUp(groupId: string) {
     });
     if (!outcome) return;
     const client = view.clients.find((c) => c.id === task.clientId);
+    if (outcome === 'not_interested' && client) {
+      const ok = await confirm({
+        title: s.lostConfirmTitle.replace('{name}', client.name),
+        body: s.lostConfirmBody,
+        confirmLabel: s.outNotInterested,
+        tone: 'danger',
+      });
+      if (!ok) return;
+    }
     let next: NextFollowUp = 'none';
     if (outcome !== 'not_interested') {
       const today = todayIso();
@@ -66,17 +76,24 @@ export function useDoneFollowUp(groupId: string) {
       if (!pick) return;
       next = pick;
     }
-    await complete.mutateAsync({ task, next });
-    if (!task.clientId) return;
-    const body =
-      outcome === 'spoke'
-        ? s.noteSpoke
-        : outcome === 'no_answer'
-          ? s.noteNoAnswer
-          : s.noteNotInterested;
-    await addNote.mutateAsync({ clientId: task.clientId, body });
-    if (outcome === 'not_interested' && client)
-      await setClient.mutateAsync(stageChange(client, 'lost', s.outNotInterested));
+    try {
+      await complete.mutateAsync({ task, next });
+      if (!task.clientId) return;
+      const body =
+        outcome === 'spoke'
+          ? s.noteSpoke
+          : outcome === 'no_answer'
+            ? s.noteNoAnswer
+            : s.noteNotInterested;
+      await addNote.mutateAsync({ clientId: task.clientId, body });
+      if (outcome === 'not_interested' && client)
+        await setClient.mutateAsync(stageChange(client, 'lost', s.outNotInterested));
+    } catch (caught) {
+      await notify({
+        title: t.misc.tryAgainMoment,
+        body: friendlyError(caught, t.misc.tryAgainMoment, 'company.followUp'),
+      });
+    }
   };
 }
 
@@ -194,7 +211,15 @@ export function FollowUps({ groupId }: { groupId: string }) {
           subtitle={s.fuSubtitle}
           action={
             <View style={{ flexDirection: 'row' }}>
-              {roundBtn('search-outline', s.search, () => setSearching(!searching), searching)}
+              {roundBtn(
+                'search-outline',
+                s.search,
+                () => {
+                  if (searching) setQuery('');
+                  setSearching(!searching);
+                },
+                searching,
+              )}
               {clients.canManage
                 ? roundBtn(
                     'filter-outline',
