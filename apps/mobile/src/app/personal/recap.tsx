@@ -23,6 +23,7 @@ import {
 import { Button, IconButton, iconSize, Row, Screen, Text, useTheme } from '@waves/ui';
 
 import { PersonalGuard } from '@/components/PersonalGuard';
+import { useHouseholdLedger } from '@/data/householdLedger';
 import { todayIso, usePersonalLedger } from '@/data/personal';
 import { usePersonalAmountsHidden } from '@/lib/amountsHidden';
 import { useDefaultCurrency } from '@/lib/currency';
@@ -39,10 +40,16 @@ function RecapBody() {
   const theme = useTheme();
   const { t, locale } = useStrings();
   const p = t.personalPlan;
-  const dc = useDefaultCurrency();
-  const ledger = usePersonalLedger();
+  const deviceCurrency = useDefaultCurrency();
+  const params = useLocalSearchParams<{ kind?: string; key?: string; space?: string }>();
+  // Opened from a household (`?space=`): the same recap over the group's shared spend.
+  const personal = usePersonalLedger();
+  const shared = useHouseholdLedger(params.space);
+  const dc = params.space ? shared.currency : deviceCurrency;
+  const ledger = params.space
+    ? { txns: shared.txns, recurrings: [], loans: [], budgets: shared.budgets }
+    : personal;
   const { hidden } = usePersonalAmountsHidden();
-  const params = useLocalSearchParams<{ kind?: string; key?: string }>();
   const [today] = useState(() => todayIso());
   const [page, setPage] = useState(0);
 

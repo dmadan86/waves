@@ -200,17 +200,10 @@ function allowed(need: Need, role: string | null): boolean {
 
 /**
  * Personal items that have no family-space screen yet, so the Family list hides them rather than
- * linking to a Personal screen: Loans (loans are personal or per-group, not a space tool), Recap
- * (the group recap is a trip recap), Investments (the screen reads the Personal ledger only) and
+ * linking to a Personal screen: Loans (loans are personal or per-group, not a space tool), Investments (the screen reads the Personal ledger only) and
  * Money (the family bar has Members there). Kept here so the alignment test documents them.
  */
-export const FAMILY_GAPS: readonly ActionKey[] = [
-  'loans',
-  'recap',
-  'investments',
-  'accounts',
-  'credits',
-];
+export const FAMILY_GAPS: readonly ActionKey[] = ['loans', 'investments', 'accounts', 'credits'];
 
 /** The family space's own screen for each Personal item, in Personal's order. */
 const FAMILY_HREF: Partial<Record<ActionKey, (id: string) => string>> = {
@@ -219,6 +212,7 @@ const FAMILY_HREF: Partial<Record<ActionKey, (id: string) => string>> = {
   recurring: (id) => `/group/${id}/recurring`,
   calendar: (id) => `/group/${id}/calendar`,
   bigBills: (id) => `/group/${id}/bigbills`,
+  recap: (id) => `/personal/recap?space=${id}`,
   spending: (id) => `/group/${id}/insights`,
   rentals: (id) => `/rentals?space=${id}`,
   vehicles: (id) => `/vehicles?space=${id}`,

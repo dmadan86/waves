@@ -47,7 +47,7 @@ import { budgetsOverview } from '@/lib/budgetsOverview';
 import { wholeAmount } from '@/lib/homeToday';
 import { recentlyPaid } from '@/lib/calm/doneLine';
 import { needsYou, uncategorizedTxns, visibleNeeds } from '@/lib/calm/needsYou';
-import { rentItems } from '@/lib/calm/rentDue';
+import { rentItems, type RentItem } from '@/lib/calm/rentDue';
 import { addDays } from '@/lib/calm/weekPace';
 import { containsDay, monthsOf, periodOf, type Period } from '@/lib/period';
 import { periodFigures } from '@/lib/personalPeriod';
@@ -501,32 +501,11 @@ export function PersonalToday({
         >
           {shown.map((item) => {
             if (item.kind === 'rent') {
-              const r = rent.find((x) => x.key === item.key)!;
-              const amount = fmt(r.amount, r.currency);
               return (
-                <NeedRow
+                <RentNeedRow
                   key={item.key}
-                  icon="home-outline"
-                  title={fill(c.rentTitle, { unit: r.unit, amount })}
-                  subtitle={
-                    r.inDays < 0
-                      ? plural(locale, -r.inDays, c.daysOverdue)
-                      : fill(c.rentDueToday, { tenant: r.tenant })
-                  }
-                  subtitleTone={r.inDays < 0 ? 'negative' : 'muted'}
-                  actions={[
-                    {
-                      label: c.remind,
-                      icon: 'notifications-outline',
-                      onPress: () => rentActions.remind(r, amount),
-                    },
-                    {
-                      label: c.markReceived,
-                      icon: 'checkmark',
-                      primary: true,
-                      onPress: () => rentActions.markReceived(r),
-                    },
-                  ]}
+                  item={rent.find((x) => x.key === item.key)!}
+                  actions={rentActions}
                 />
               );
             }
@@ -674,6 +653,45 @@ export function PersonalToday({
         />
       </Sheet>
     </View>
+  );
+}
+
+/** One rent still to collect, with Remind and Mark received: Personal's Home and a household's. */
+export function RentNeedRow({
+  item: r,
+  actions,
+}: {
+  item: RentItem;
+  actions: ReturnType<typeof useRentActions>;
+}) {
+  const { t, locale } = useStrings();
+  const c = t.calm;
+  const fmt = useWealthMoney();
+  const amount = fmt(r.amount, r.currency);
+  return (
+    <NeedRow
+      icon="home-outline"
+      title={fill(c.rentTitle, { unit: r.unit, amount })}
+      subtitle={
+        r.inDays < 0
+          ? plural(locale, -r.inDays, c.daysOverdue)
+          : fill(c.rentDueToday, { tenant: r.tenant })
+      }
+      subtitleTone={r.inDays < 0 ? 'negative' : 'muted'}
+      actions={[
+        {
+          label: c.remind,
+          icon: 'notifications-outline',
+          onPress: () => actions.remind(r, amount),
+        },
+        {
+          label: c.markReceived,
+          icon: 'checkmark',
+          primary: true,
+          onPress: () => actions.markReceived(r),
+        },
+      ]}
+    />
   );
 }
 

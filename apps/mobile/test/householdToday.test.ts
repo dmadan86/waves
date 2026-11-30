@@ -89,6 +89,9 @@ describe('Family Home shares the Today pieces', () => {
     expect(read('src/app/group/[id]/insights.tsx')).toContain('<HouseholdTabHeader');
     expect(read('src/app/group/[id]/members.tsx')).toContain('<HouseholdTabHeader');
     expect(read('src/components/ScenicScope.tsx')).toContain('hasHouseholdHome(group.data)');
+    // Personal's Recap and rent card are reused for a household, not copied.
+    expect(read('src/app/personal/recap.tsx')).toContain('useHouseholdLedger(params.space)');
+    expect(hh).toContain('<RentNeedRow');
   });
 });
 

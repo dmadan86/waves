@@ -41,6 +41,13 @@ export function HouseholdTabHeader({
   const due = billUpcoming(rules, today, 3).some((row) => row.inDays <= 0);
   const at = (path: string) => ({ route: `/group/${groupId}/${path}` as never });
   const items: OverflowMenuItem[] = [
+    // Personal's first row too: the private dates and reminders.
+    {
+      icon: 'alarm-outline',
+      label: t.personalMenu.reminders,
+      section: '0',
+      route: '/dates' as never,
+    },
     { icon: 'people-outline', label: t.members, section: 'a', ...at('members') },
     { icon: 'qr-code-outline', label: t.people.inviteTitle, section: 'a', ...at('invite') },
     // Share it: nobody owes anybody, so a pot has no Settle up.
