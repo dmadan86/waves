@@ -1831,6 +1831,7 @@ export interface UiStrings {
     discountError: string;
     totalError: string;
     below_paidError: string;
+    paymentNotRecorded: string;
     amountError: string;
     overError: string;
     failed: string;
@@ -2628,6 +2629,7 @@ export interface UiStrings {
     dailyRate: string;
     rateNotSet: string;
     rateTitle: string;
+    rateInvalid: string;
     rateHint: string;
     share: string;
     couldNotSave: string;
@@ -11141,6 +11143,8 @@ const en: UiStrings = {
     below_paidError: 'Total cannot be less than payments received.',
     amountError: 'Enter a positive payment amount.',
     overError: 'Amount exceeds the balance due.',
+    paymentNotRecorded:
+      'The bill was saved, but the payment was not recorded. Record it from here.',
     failed: 'Could not save. Please try again.',
     deleteTitle: 'Delete document?',
     deleteBody: 'This document will be removed.',
@@ -11945,6 +11949,7 @@ const en: UiStrings = {
     dailyRate: 'Daily allowance rate',
     rateNotSet: 'Not set',
     rateTitle: 'Daily allowance rate',
+    rateInvalid: 'Enter an amount above zero.',
     rateHint: 'Used when daily allowance is added for {name}. It can be changed on each entry.',
     share: 'Share statement',
     couldNotSave: 'Could not save. Try again.',
@@ -19884,6 +19889,7 @@ const ta: UiStrings = {
     below_paidError: 'மொத்தம் பெற்ற தொகையை விடக் குறையக்கூடாது.',
     amountError: 'நேர்மறைத் தொகையை உள்ளிடவும்.',
     overError: 'தொகை நிலுவையை விட அதிகம்.',
+    paymentNotRecorded: 'பில் சேமிக்கப்பட்டது, ஆனால் பணம் பதிவாகவில்லை. இங்கிருந்து பதிவு செய்யுங்கள்.',
     failed: 'சேமிக்க முடியவில்லை. மீண்டும் முயலவும்.',
     deleteTitle: 'ஆவணத்தை நீக்கவா?',
     deleteBody: 'இந்த ஆவணம் நீக்கப்படும்.',
@@ -20690,6 +20696,7 @@ const ta: UiStrings = {
     dailyRate: 'தினசரி படி விகிதம்',
     rateNotSet: 'அமைக்கப்படவில்லை',
     rateTitle: 'தினசரி படி விகிதம்',
+    rateInvalid: 'பூஜ்யத்திற்கு மேல் தொகையை உள்ளிடவும்.',
     rateHint: '{name}க்குப் தினசரி படி சேர்க்கும்போது பயன்படும். ஒவ்வொரு பதிவிலும் மாற்றலாம்.',
     share: 'அறிக்கையைப் பகிர்',
     couldNotSave: 'சேமிக்க முடியவில்லை. மீண்டும் முயலவும்.',
@@ -28683,6 +28690,7 @@ const hi: UiStrings = {
     below_paidError: 'कुल प्राप्त भुगतान से कम नहीं हो सकता।',
     amountError: 'धनात्मक भुगतान राशि लिखें।',
     overError: 'राशि बकाया से अधिक है।',
+    paymentNotRecorded: 'बिल सहेजा गया, लेकिन भुगतान दर्ज नहीं हुआ। यहीं से दर्ज करें।',
     failed: 'सहेज नहीं सके। फिर कोशिश करें।',
     deleteTitle: 'दस्तावेज़ हटाएँ?',
     deleteBody: 'यह दस्तावेज़ हटा दिया जाएगा।',
@@ -29483,6 +29491,7 @@ const hi: UiStrings = {
     dailyRate: 'दैनिक भत्ता दर',
     rateNotSet: 'तय नहीं',
     rateTitle: 'दैनिक भत्ता दर',
+    rateInvalid: 'शून्य से अधिक राशि दर्ज करें।',
     rateHint: '{name} के लिए दैनिक भत्ता जोड़ते समय इस्तेमाल होगी। हर एंट्री पर बदली जा सकती है।',
     share: 'स्टेटमेंट शेयर करें',
     couldNotSave: 'सहेज नहीं पाए। फिर कोशिश करें।',
@@ -37449,6 +37458,7 @@ const ar: UiStrings = {
     below_paidError: 'لا يمكن أن يقل الإجمالي عن الدفعات المستلمة.',
     amountError: 'أدخل مبلغ دفعة موجباً.',
     overError: 'المبلغ يتجاوز الرصيد المستحق.',
+    paymentNotRecorded: 'تم حفظ الفاتورة لكن لم يُسجَّل الدفع. سجّله من هنا.',
     failed: 'تعذر الحفظ. حاول مجدداً.',
     deleteTitle: 'حذف المستند؟',
     deleteBody: 'سيتم حذف هذا المستند.',
@@ -38304,6 +38314,7 @@ const ar: UiStrings = {
     dailyRate: 'معدل البدل اليومي',
     rateNotSet: 'غير محدد',
     rateTitle: 'معدل البدل اليومي',
+    rateInvalid: 'أدخل مبلغًا أكبر من الصفر.',
     rateHint: 'يُستخدم عند إضافة بدل يومي لـ {name}. يمكن تغييره في كل قيد.',
     share: 'مشاركة الكشف',
     couldNotSave: 'تعذّر الحفظ. حاول مرة أخرى.',

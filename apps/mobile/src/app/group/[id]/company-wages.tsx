@@ -127,6 +127,7 @@ function CompanyWagesScreenInner() {
   };
   // The daily rate is asked here, the first time wages need it, not in a settings screen.
   const [rateFor, setRateFor] = useState<string | null>(null);
+  const [rateError, setRateError] = useState<string | null>(null);
   const currency = view.currency as CurrencyCode;
   const fmt = (minor: bigint): string => format(money(minor, currency), { locale });
 
@@ -199,7 +200,12 @@ function CompanyWagesScreenInner() {
   const statuses = new Map(people.map((m) => [m.id, statusOf(m.id)] as const));
   const countOf = (f: Filter): number =>
     f === 'all' ? people.length : people.filter((m) => statuses.get(m.id) === f).length;
-  const shown = people.filter((m) => filter === 'all' || statuses.get(m.id) === filter);
+  // Nobody marked in this period: Present/Absent would be a guess, so the chips and filter stay hidden.
+  const teamIds = new Set(people.map((m) => m.id));
+  const marked = [...attendance.values()].some(
+    (m) => teamIds.has(m.memberId) && m.day >= start && m.day <= end,
+  );
+  const shown = people.filter((m) => !marked || filter === 'all' || statuses.get(m.id) === filter);
   const lines = buildWageRun(view.entries, termMap, end);
   // Only people in the current filter are paid, so nobody is paid out of sight.
   const visible = new Set(shown.map((m) => m.id));
@@ -267,12 +273,7 @@ function CompanyWagesScreenInner() {
     }
   };
 
-  const workingDays = teamWorkingDays(
-    attendance.values(),
-    new Set(people.map((m) => m.id)),
-    start,
-    end,
-  );
+  const workingDays = teamWorkingDays(attendance.values(), teamIds, start, end);
   const totalWages = lines.reduce((sum, l) => sum + l.net, 0n);
   const statusLook = (s: WageStatus) =>
     s === 'present'
@@ -364,7 +365,10 @@ function CompanyWagesScreenInner() {
                   key={value}
                   accessibilityRole="button"
                   accessibilityState={{ selected: on }}
-                  onPress={() => setSpan(value)}
+                  onPress={() => {
+                    setDone(false);
+                    setSpan(value);
+                  }}
                   style={{
                     flex: on ? 1.6 : 1,
                     minHeight: 44,
@@ -486,54 +490,59 @@ function CompanyWagesScreenInner() {
             </View>
           ) : (
             <>
-              <ScrollView horizontal showsHorizontalScrollIndicator={false}>
-                <View style={{ flexDirection: 'row', gap: theme.spacing.sm }}>
-                  {(['all', 'present', 'leave', 'absent'] as const).map((f) => {
-                    const on = filter === f;
-                    const look = f === 'all' ? null : statusLook(f);
-                    const label = `${f === 'all' ? t.company.wagesAll : look!.label} (${countOf(f)})`;
-                    return (
-                      <Pressable
-                        key={f}
-                        accessibilityRole="button"
-                        accessibilityState={{ selected: on }}
-                        onPress={() => setFilter(f)}
-                        style={{
-                          height: 38,
-                          paddingHorizontal: theme.spacing.md,
-                          borderRadius: theme.radius.sm,
-                          flexDirection: 'row',
-                          alignItems: 'center',
-                          gap: theme.spacing.xs,
-                          backgroundColor: on ? theme.color.brandSoft : glass,
-                          borderWidth: 1,
-                          borderColor: on ? theme.color.brand : 'transparent',
-                        }}
-                      >
-                        {look ? (
-                          <View
-                            style={{
-                              width: 8,
-                              height: 8,
-                              borderRadius: 4,
-                              backgroundColor: look.fg,
-                            }}
-                          />
-                        ) : null}
-                        <Text
-                          variant="caption"
+              {marked ? (
+                <ScrollView horizontal showsHorizontalScrollIndicator={false}>
+                  <View style={{ flexDirection: 'row', gap: theme.spacing.sm }}>
+                    {(['all', 'present', 'leave', 'absent'] as const).map((f) => {
+                      const on = filter === f;
+                      const look = f === 'all' ? null : statusLook(f);
+                      const label = `${f === 'all' ? t.company.wagesAll : look!.label} (${countOf(f)})`;
+                      return (
+                        <Pressable
+                          key={f}
+                          accessibilityRole="button"
+                          accessibilityState={{ selected: on }}
+                          onPress={() => {
+                            setDone(false);
+                            setFilter(f);
+                          }}
                           style={{
-                            fontWeight: '600',
-                            color: on ? theme.color.brand : theme.color.text,
+                            height: 38,
+                            paddingHorizontal: theme.spacing.md,
+                            borderRadius: theme.radius.sm,
+                            flexDirection: 'row',
+                            alignItems: 'center',
+                            gap: theme.spacing.xs,
+                            backgroundColor: on ? theme.color.brandSoft : glass,
+                            borderWidth: 1,
+                            borderColor: on ? theme.color.brand : 'transparent',
                           }}
                         >
-                          {label}
-                        </Text>
-                      </Pressable>
-                    );
-                  })}
-                </View>
-              </ScrollView>
+                          {look ? (
+                            <View
+                              style={{
+                                width: 8,
+                                height: 8,
+                                borderRadius: 4,
+                                backgroundColor: look.fg,
+                              }}
+                            />
+                          ) : null}
+                          <Text
+                            variant="caption"
+                            style={{
+                              fontWeight: '600',
+                              color: on ? theme.color.brand : theme.color.text,
+                            }}
+                          >
+                            {label}
+                          </Text>
+                        </Pressable>
+                      );
+                    })}
+                  </View>
+                </ScrollView>
+              ) : null}
               <StandardCard style={{ gap: 0 }}>
                 {shown.map((m, idx) => {
                   const period = periodOf(m.id);
@@ -544,8 +553,10 @@ function CompanyWagesScreenInner() {
                   const isOpen = open.has(m.id) && !paid;
                   const look = statusLook(statuses.get(m.id) ?? 'absent');
                   const name = displayName(m, null, null, t.misc.someone);
-                  const patch = (next: Partial<typeof row>): void =>
+                  const patch = (next: Partial<typeof row>): void => {
+                    setDone(false);
                     setTerms((cur) => ({ ...cur, [m.id]: { ...row, ...next } }));
+                  };
                   return (
                     <View
                       key={m.id}
@@ -575,7 +586,10 @@ function CompanyWagesScreenInner() {
                             accessibilityState={{ checked: ticked, disabled: !line }}
                             accessibilityLabel={name}
                             disabled={!line}
-                            onPress={() => setSkipped((cur) => toggle(cur, m.id))}
+                            onPress={() => {
+                              setDone(false);
+                              setSkipped((cur) => toggle(cur, m.id));
+                            }}
                             hitSlop={8}
                           >
                             <Ionicons
@@ -614,22 +628,27 @@ function CompanyWagesScreenInner() {
                                 gap: theme.spacing.xs,
                               }}
                             >
-                              <View
-                                style={{
-                                  flexDirection: 'row',
-                                  alignItems: 'center',
-                                  gap: 3,
-                                  paddingHorizontal: 6,
-                                  paddingVertical: 1,
-                                  borderRadius: theme.radius.sm,
-                                  backgroundColor: look.bg,
-                                }}
-                              >
-                                <Ionicons name={look.icon} size={iconSize.xs} color={look.fg} />
-                                <Text variant="micro" style={{ color: look.fg, fontWeight: '600' }}>
-                                  {look.label}
-                                </Text>
-                              </View>
+                              {marked ? (
+                                <View
+                                  style={{
+                                    flexDirection: 'row',
+                                    alignItems: 'center',
+                                    gap: 3,
+                                    paddingHorizontal: 6,
+                                    paddingVertical: 1,
+                                    borderRadius: theme.radius.sm,
+                                    backgroundColor: look.bg,
+                                  }}
+                                >
+                                  <Ionicons name={look.icon} size={iconSize.xs} color={look.fg} />
+                                  <Text
+                                    variant="micro"
+                                    style={{ color: look.fg, fontWeight: '600' }}
+                                  >
+                                    {look.label}
+                                  </Text>
+                                </View>
+                              ) : null}
                               <View
                                 style={{
                                   flexDirection: 'row',
@@ -776,7 +795,10 @@ function CompanyWagesScreenInner() {
                                 <Chip
                                   label={t.company.setDailyRate}
                                   onCard
-                                  onPress={() => setRateFor(m.id)}
+                                  onPress={() => {
+                                    setRateError(null);
+                                    setRateFor(m.id);
+                                  }}
                                 />
                               ) : (
                                 <ChipRow
@@ -859,16 +881,30 @@ function CompanyWagesScreenInner() {
       <EditTextSheet
         visible={rateFor !== null}
         title={t.company.rateTitle}
+        hint={view.currency}
         value=""
         autoCapitalize="none"
+        keyboardType="decimal-pad"
         saving={setRate.isPending}
+        error={rateError}
         onClose={() => setRateFor(null)}
         onSave={(text) => {
           const minor = parseMinorInput(text, currency);
           const target = rateFor;
-          setRateFor(null);
-          if (target && minor > 0n)
-            setRate.mutate({ memberId: target, dailyRateMinor: minor.toString() });
+          if (!target) return;
+          if (minor <= 0n) {
+            setRateError(t.company.rateInvalid);
+            return;
+          }
+          setRateError(null);
+          setRate.mutate(
+            { memberId: target, dailyRateMinor: minor.toString() },
+            {
+              onSuccess: () => setRateFor(null),
+              onError: (caught) =>
+                setRateError(friendlyError(caught, t.company.couldNotSave, 'company.wages')),
+            },
+          );
         }}
       />
       <View

@@ -31,6 +31,7 @@ export function EditTextSheet({
   multiline = false,
   required = false,
   autoCapitalize = 'words',
+  keyboardType,
   saving = false,
   onSave,
   onClose,
@@ -47,6 +48,8 @@ export function EditTextSheet({
   /** Require a non-empty value, for fields such as a blocked-work reason. */
   required?: boolean;
   autoCapitalize?: 'none' | 'words' | 'sentences';
+  /** e.g. 'decimal-pad' for an amount. */
+  keyboardType?: 'default' | 'decimal-pad' | 'number-pad' | 'phone-pad';
   /** A write is in flight — the field and both doors hold still until it lands. */
   saving?: boolean;
   onSave: (next: string) => void;
@@ -110,6 +113,7 @@ export function EditTextSheet({
           multiline={multiline}
           maxLength={maxLength}
           autoCapitalize={autoCapitalize}
+          keyboardType={keyboardType}
           autoCorrect={false}
           accessibilityLabel={title}
           placeholder={placeholder}

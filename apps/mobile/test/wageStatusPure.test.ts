@@ -20,9 +20,10 @@ describe('wageStatus', () => {
     expect(wageStatus('a', '0', [], '2026-10-27', '2026-11-02')).toBe('absent');
     expect(wageStatus('a', '4.5', [], '2026-10-27', '2026-11-02')).toBe('present');
   });
-  it('is leave when approved leave overlaps the period, even with worked days', () => {
+  it('is leave when approved leave overlaps the period and no day was worked', () => {
     const l = [leave('a', '2026-11-02', '2026-11-05')];
-    expect(wageStatus('a', '5', l, '2026-10-27', '2026-11-02')).toBe('leave');
+    expect(wageStatus('a', '', l, '2026-10-27', '2026-11-02')).toBe('leave');
+    expect(wageStatus('a', '5', l, '2026-10-27', '2026-11-02')).toBe('present');
     expect(wageStatus('b', '5', l, '2026-10-27', '2026-11-02')).toBe('present');
   });
   it('ignores pending leave and leave outside the period', () => {

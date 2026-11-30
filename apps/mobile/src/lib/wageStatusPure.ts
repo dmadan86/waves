@@ -14,7 +14,7 @@ interface Leave {
   readonly status: 'pending' | 'approved' | 'rejected';
 }
 
-/** Leave: approved leave overlaps the period. Absent: no worked days (workedDaysText is ''). Else present. */
+/** Leave: approved leave overlaps the period and no day was worked. Absent: no worked days (workedDaysText is ''). Else present. */
 export function wageStatus(
   memberId: string,
   workedDays: string,
@@ -22,7 +22,10 @@ export function wageStatus(
   start: string,
   end: string,
 ): WageStatus {
+  const worked = workedDays.trim() !== '' && Number(workedDays) !== 0;
+  // Approved leave only matters when no day was worked: a part-leave week is still paid for the days worked.
   if (
+    !worked &&
     leave.some(
       (l) =>
         l.memberId === memberId &&
@@ -32,7 +35,7 @@ export function wageStatus(
     )
   )
     return 'leave';
-  return workedDays.trim() === '' || Number(workedDays) === 0 ? 'absent' : 'present';
+  return worked ? 'present' : 'absent';
 }
 
 /** Days in the period on which at least one of these people was marked present or half. */

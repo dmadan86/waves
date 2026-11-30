@@ -147,10 +147,10 @@ describe('wage status / working days boundaries', () => {
   });
   it('leave touching only the first or last day of the period counts; one day outside does not', () => {
     expect(
-      wageStatus('a', '3', [approved('2026-10-20', '2026-11-01')], '2026-11-01', '2026-11-07'),
+      wageStatus('a', '', [approved('2026-10-20', '2026-11-01')], '2026-11-01', '2026-11-07'),
     ).toBe('leave');
     expect(
-      wageStatus('a', '3', [approved('2026-11-07', '2026-11-20')], '2026-11-01', '2026-11-07'),
+      wageStatus('a', '', [approved('2026-11-07', '2026-11-20')], '2026-11-01', '2026-11-07'),
     ).toBe('leave');
     expect(
       wageStatus('a', '3', [approved('2026-11-08', '2026-11-20')], '2026-11-01', '2026-11-07'),
