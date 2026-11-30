@@ -134,7 +134,8 @@ function PersonalTransactionsScreenBody() {
   const [tab, setTab] = useState<Tab>(kindParam ?? 'all');
   const [monthOpen, setMonthOpen] = useState(false);
   const [browseMonth, setBrowseMonth] = useState(month ?? localMonth());
-  const [monthEnabled, setMonthEnabled] = useState(true);
+  // A from/to range (Home's category rows) stands on its own: no month filter on top of it.
+  const [monthEnabled, setMonthEnabled] = useState(!(fromDate && toDate && !month));
   const [search, setSearch] = useState(HEADER_SEARCH_CLOSED);
   const query = search.query;
   const setQuery = (value: string) => setSearch((s) => setHeaderQuery(s, value));

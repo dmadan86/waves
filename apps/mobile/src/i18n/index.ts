@@ -8811,6 +8811,7 @@ export interface UiStrings {
     reports: string;
     entries: string;
     allTransactions: string;
+    latest: string;
     nothing: string;
     emptyTitle: string;
     emptyBody: string;
@@ -9311,6 +9312,7 @@ export interface UiStrings {
     loans: string;
     loansSub: string;
     loansTotal: string;
+    loansNet: string;
     youOwe: string;
     youAreOwed: string;
     repaidOf: string;
@@ -9343,6 +9345,9 @@ export interface UiStrings {
     shareFailed: string;
     shareToggle: string;
     deleteSharedBody: string;
+    deleteLoanConfirm: string;
+    deleteBudgetConfirm: string;
+    savePayment: string;
     deleteSharedKept: string;
     closeLoan: string;
     markLoanClosed: string;
@@ -9500,6 +9505,7 @@ export interface UiStrings {
     earned: string;
     last6Months: string;
     includeBills: string;
+    byCategory: string;
     includeBillsHint: string;
     /** Nothing is converted (ADR-003), so a ledger in more than one currency is
      *  told which one it is reading. {currency} and {others}. */
@@ -17549,6 +17555,7 @@ const en: UiStrings = {
     reports: 'Reports',
     entries: 'Entries',
     allTransactions: 'All transactions',
+    latest: 'Latest',
     nothing: 'Nothing recorded',
     emptyTitle: 'Nothing recorded yet',
     emptyBody: 'Add an expense to get started',
@@ -18076,6 +18083,7 @@ const en: UiStrings = {
     loans: 'Loans',
     loansSub: 'Money you owe or are owed.',
     loansTotal: 'Total Outstanding',
+    loansNet: 'Net: owed minus owe',
     youOwe: 'You owe',
     youAreOwed: 'You are owed',
     repaidOf: 'Repaid: {paid} of {total}',
@@ -18110,6 +18118,9 @@ const en: UiStrings = {
     shareFailed: 'Could not share this loan. Try again.',
     shareToggle: 'Also show this to {name}',
     deleteSharedBody: 'This also removes the debt from their side.',
+    deleteLoanConfirm: 'Delete this loan and its payments?',
+    deleteBudgetConfirm: 'Delete this budget?',
+    savePayment: 'Save payment',
     deleteSharedKept:
       'Part of this is already repaid, so the debt stays in your balance with {name}.',
     closeLoan: 'Close',
@@ -18239,6 +18250,7 @@ const en: UiStrings = {
     earned: 'Earned',
     last6Months: 'Last 6 months',
     includeBills: 'Include bills',
+    byCategory: 'By category',
     includeBillsHint: 'A month the rent lands in looks nothing like one it does not.',
     onlyCurrency:
       'Only {currency} is counted here. Entries in {others} are left out — nothing is converted.',
@@ -26372,6 +26384,7 @@ const ta: UiStrings = {
     reports: 'அறிக்கைகள்',
     entries: 'பதிவுகள்',
     allTransactions: 'அனைத்து பரிவர்த்தனைகள்',
+    latest: 'சமீபத்தியவை',
     nothing: 'எதுவும் பதிவாகவில்லை',
     emptyTitle: 'இன்னும் எதுவும் பதிவாகவில்லை',
     emptyBody: 'தொடங்க ஒரு செலவைச் சேர்க்கவும்',
@@ -26899,6 +26912,7 @@ const ta: UiStrings = {
     loans: 'கடன்கள்',
     loansSub: 'நீங்கள் தர வேண்டியது அல்லது வர வேண்டியது.',
     loansTotal: 'மொத்த நிலுவை',
+    loansNet: 'நிகர: வர வேண்டியது − கொடுக்க வேண்டியது',
     youOwe: 'நீங்கள் தர வேண்டியது',
     youAreOwed: 'உங்களுக்கு வர வேண்டியது',
     repaidOf: 'திருப்பிச் செலுத்தியது: {paid} / {total}',
@@ -26933,6 +26947,9 @@ const ta: UiStrings = {
     shareFailed: 'இந்தக் கடனைப் பகிர முடியவில்லை. மீண்டும் முயலவும்.',
     shareToggle: 'இதை {name}-க்கும் காட்டு',
     deleteSharedBody: 'அவர் பக்கத்திலிருந்தும் இந்தக் கடன் நீக்கப்படும்.',
+    deleteLoanConfirm: 'இந்தக் கடனையும் அதன் கட்டணங்களையும் நீக்கவா?',
+    deleteBudgetConfirm: 'இந்த பட்ஜெட்டை நீக்கவா?',
+    savePayment: 'கட்டணத்தைச் சேமி',
     deleteSharedKept:
       'இதில் ஒரு பகுதி ஏற்கெனவே செலுத்தப்பட்டதால், கடன் {name} உடனான உங்கள் இருப்பில் இருக்கும்.',
     closeLoan: 'மூடு',
@@ -27060,6 +27077,7 @@ const ta: UiStrings = {
     earned: 'வருமானம்',
     last6Months: 'கடந்த 6 மாதங்கள்',
     includeBills: 'பில்களைச் சேர்',
+    byCategory: 'வகை வாரியாக',
     includeBillsHint: 'வாடகை வரும் மாதம், வராத மாதம் போல இருக்காது.',
     onlyCurrency:
       'இங்கே {currency} மட்டுமே கணக்கிடப்படுகிறது. {others} பதிவுகள் சேர்க்கப்படவில்லை — எதுவும் மாற்றப்படவில்லை.',
@@ -35006,6 +35024,7 @@ const hi: UiStrings = {
     reports: 'रिपोर्ट',
     entries: 'प्रविष्टियाँ',
     allTransactions: 'सभी लेनदेन',
+    latest: 'हाल की',
     nothing: 'कुछ दर्ज नहीं',
     emptyTitle: 'अभी कुछ दर्ज नहीं',
     emptyBody: 'शुरू करने के लिए एक खर्च जोड़ें',
@@ -35526,6 +35545,7 @@ const hi: UiStrings = {
     loans: 'ऋण',
     loansSub: 'जो आप देते हैं या आपको मिलना है।',
     loansTotal: 'कुल बकाया',
+    loansNet: 'शुद्ध: मिलना − देना',
     youOwe: 'आपको देना है',
     youAreOwed: 'आपको मिलना है',
     repaidOf: 'चुकाया: {paid} / {total}',
@@ -35559,6 +35579,9 @@ const hi: UiStrings = {
     shareFailed: 'यह उधार साझा नहीं हो सका। फिर कोशिश करें।',
     shareToggle: 'यह {name} को भी दिखाएँ',
     deleteSharedBody: 'इससे उनकी ओर से भी यह कर्ज़ हट जाएगा।',
+    deleteLoanConfirm: 'यह कर्ज़ और उसके भुगतान हटाएँ?',
+    deleteBudgetConfirm: 'यह बजट हटाएँ?',
+    savePayment: 'भुगतान सहेजें',
     deleteSharedKept: 'इसका कुछ हिस्सा चुकाया जा चुका है, इसलिए कर्ज़ {name} के साथ आपके हिसाब में बना रहेगा।',
     closeLoan: 'बंद करें',
     markLoanClosed: 'बंद के रूप में चिह्नित करें',
@@ -35683,6 +35706,7 @@ const hi: UiStrings = {
     earned: 'कमाई',
     last6Months: 'पिछले 6 महीने',
     includeBills: 'बिल शामिल करें',
+    byCategory: 'श्रेणी के अनुसार',
     includeBillsHint: 'जिस महीने किराया आता है, वह बाकी महीनों जैसा नहीं दिखता।',
     onlyCurrency: 'यहाँ केवल {currency} गिना गया है। {others} की एंट्री छोड़ी गई हैं — कुछ भी बदला नहीं गया।',
   },
@@ -44578,6 +44602,7 @@ const ar: UiStrings = {
     reports: 'التقارير',
     entries: 'القيود',
     allTransactions: 'كل المعاملات',
+    latest: 'الأحدث',
     nothing: 'لا شيء مسجّل',
     emptyTitle: 'لا شيء مسجّل بعد',
     emptyBody: 'أضف مصروفًا للبدء',
@@ -45171,6 +45196,7 @@ const ar: UiStrings = {
     loans: 'القروض',
     loansSub: 'أموال تدين بها أو مستحقة لك.',
     loansTotal: 'إجمالي المستحق',
+    loansNet: 'الصافي: لك − عليك',
     youOwe: 'عليك',
     youAreOwed: 'لك',
     repaidOf: 'المسدّد: {paid} من {total}',
@@ -45204,6 +45230,9 @@ const ar: UiStrings = {
     shareFailed: 'تعذّرت مشاركة هذا القرض. حاول مرة أخرى.',
     shareToggle: 'أظهر هذا لـ {name} أيضًا',
     deleteSharedBody: 'سيُزال الدين أيضًا من جهته.',
+    deleteLoanConfirm: 'حذف هذا الدين ومدفوعاته؟',
+    deleteBudgetConfirm: 'حذف هذه الميزانية؟',
+    savePayment: 'حفظ الدفعة',
     deleteSharedKept: 'تم سداد جزء منه، لذا يبقى الدين في رصيدك مع {name}.',
     closeLoan: 'إغلاق',
     markLoanClosed: 'وضع علامة كمغلق',
@@ -45336,6 +45365,7 @@ const ar: UiStrings = {
     earned: 'المكتسب',
     last6Months: 'آخر 6 أشهر',
     includeBills: 'تضمين الفواتير',
+    byCategory: 'حسب الفئة',
     includeBillsHint: 'الشهر الذي يقع فيه الإيجار لا يشبه الشهر الذي لا يقع فيه.',
     onlyCurrency: 'يُحتسب هنا {currency} فقط. أُسقطت القيود بعملات {others} — ولا يتم تحويل أي شيء.',
   },

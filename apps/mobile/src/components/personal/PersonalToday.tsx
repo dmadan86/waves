@@ -10,28 +10,17 @@ import { useMemo, useState, type ReactNode } from 'react';
 import { I18nManager, Pressable, View } from 'react-native';
 
 import { Row, Sheet, Text, useTheme } from '@waves/ui';
-import {
-  resolveCategory,
-  type HouseholdUpcoming,
-  type PersonalBudget,
-  type PersonalTxn,
-} from '@waves/core';
+import { type HouseholdUpcoming, type PersonalBudget, type PersonalTxn } from '@waves/core';
 
 import { CategoryBadge, CategoryPicker } from '@/components/Category';
+import { CategoryRows } from '@/components/personal/CategoryRows';
 import { PeriodArt } from '@/components/personal/PeriodArt';
 import { PersonalEmpty } from '@/components/personal/PersonalEmpty';
 import { PeriodBars } from '@/components/personal/PeriodBars';
 import { PeriodSwitch } from '@/components/personal/PeriodSwitch';
 import { MINUS, TxnRow } from '@/components/personal/TxnRow';
 import { CalmBar } from '@/components/calm/SummaryLine';
-import {
-  ListCard,
-  ListItem,
-  LIST_TILE,
-  SectionHeader,
-  StandardCard,
-  ValueTick,
-} from '@/components/standard';
+import { ListCard, SectionHeader, StandardCard, ValueTick } from '@/components/standard';
 import { DoneLine } from '@/components/calm/DoneLine';
 import { NeedRow, NeedsYouCard } from '@/components/calm/NeedsYouCard';
 import { NudgeRow } from '@/components/calm/NudgeRow';
@@ -86,6 +75,8 @@ export interface PeriodScope {
     readonly add: () => void;
     readonly transactions: () => void;
     readonly reports: () => void;
+    /** Open the entries of one category in a period; absent in a shared space (no filtered list there). */
+    readonly category?: (category: string | null, from: string, to: string) => void;
     readonly calendar: () => void;
     readonly budgets: () => void;
   };
@@ -131,6 +122,18 @@ export function PersonalToday({
     add: () => router.push({ pathname: '/personal/entry', params: { kind: 'expense' } }),
     transactions: () => router.push('/personal/transactions'),
     reports: () => router.push('/personal/spending'),
+    category: (category: string | null, from: string, to: string) =>
+      router.push({
+        pathname: '/personal/transactions',
+        params: {
+          kind: 'expense',
+          currency,
+          from,
+          to,
+          loans: 'none',
+          ...(category === null ? { uncategorized: '1' } : { category }),
+        },
+      }),
     calendar: () => router.push('/personal/calendar'),
     budgets: () => openPlanning('budgets'),
   };
@@ -244,10 +247,17 @@ export function PersonalToday({
   // The headline budget of the month in progress; the hero keeps its own bar for past months.
   const overview = current ? budgetsOverview(budgets, txns, month, currency) : null;
   const showCard = overview !== null;
-  const dayTxns =
-    period.kind === 'day'
-      ? txns.filter((x) => x.date === period.from && x.currency === currency)
-      : [];
+  // Day: that day's entries (5); other periods: the latest few, newest first.
+  const periodTxns = txns
+    .filter(
+      (x) =>
+        x.currency === currency &&
+        x.date >= period.from &&
+        x.date <= period.to &&
+        (period.kind === 'day' || x.date <= today),
+    )
+    .sort((a, b) => (a.date < b.date ? 1 : a.date > b.date ? -1 : 0))
+    .slice(0, period.kind === 'day' ? 5 : 3);
 
   return (
     <View style={{ paddingHorizontal: theme.spacing.lg, gap: theme.spacing.md }}>
@@ -346,34 +356,32 @@ export function PersonalToday({
         ) : null}
       </StandardCard>
 
-      {period.kind === 'day' ? (
-        dayTxns.length > 0 ? (
-          <View style={{ gap: theme.spacing.sm }}>
-            <SectionHeader
-              title={p.entries}
-              action={{
-                label: p.allTransactions,
-                onPress: go.transactions,
-              }}
-            />
-            <ListCard>
-              {dayTxns.slice(0, 5).map((txn, i) => (
-                <TxnRow
-                  key={txn.id}
-                  divider={i > 0}
-                  category={txn.category}
-                  note={txn.note}
-                  title={txn.note?.trim() || categoryLabel(txn.category)}
-                  subtitle={categoryLabel(txn.category)}
-                  amount={txn.amount}
-                  currency={txn.currency}
-                  income={txn.kind === 'income'}
-                  onPress={() => go.entry(txn.id)}
-                />
-              ))}
-            </ListCard>
-          </View>
-        ) : null
+      {periodTxns.length > 0 ? (
+        <View style={{ gap: theme.spacing.sm }}>
+          <SectionHeader
+            title={period.kind === 'day' ? p.entries : p.latest}
+            action={{
+              label: p.allTransactions,
+              onPress: go.transactions,
+            }}
+          />
+          <ListCard>
+            {periodTxns.map((txn, i) => (
+              <TxnRow
+                key={txn.id}
+                divider={i > 0}
+                category={txn.category}
+                note={txn.note}
+                title={txn.note?.trim() || categoryLabel(txn.category)}
+                subtitle={categoryLabel(txn.category)}
+                amount={txn.amount}
+                currency={txn.currency}
+                income={txn.kind === 'income'}
+                onPress={() => go.entry(txn.id)}
+              />
+            ))}
+          </ListCard>
+        </View>
       ) : null}
 
       {!hasEntries ? (
@@ -394,48 +402,17 @@ export function PersonalToday({
               action={{ label: p.reports, onPress: go.reports }}
             />
             <ListCard>
-              {figures.categories.slice(0, 3).map((row, i) => (
-                <ListItem
-                  key={row.category ?? 'none'}
-                  divider={i > 0}
-                  leading={
-                    <CategoryBadge
-                      category={row.category ?? 'other'}
-                      meta={null}
-                      size={LIST_TILE}
-                    />
-                  }
-                  title={categoryLabel(row.category)}
-                  subtitle={
-                    <View style={{ gap: 4 }}>
-                      <Text variant="caption" tone="muted">
-                        {new Intl.NumberFormat(locale, {
-                          style: 'percent',
-                          maximumFractionDigits: 0,
-                        }).format(row.share)}
-                      </Text>
-                      <View
-                        style={{
-                          height: 4,
-                          borderRadius: 2,
-                          backgroundColor: theme.color.brandSoft,
-                          overflow: 'hidden',
-                        }}
-                      >
-                        <View
-                          style={{
-                            width: `${Math.max(2, Math.round(row.share * 100))}%`,
-                            height: 4,
-                            backgroundColor:
-                              theme.tint[resolveCategory(row.category ?? 'other', null).tint].ink,
-                          }}
-                        />
-                      </View>
-                    </View>
-                  }
-                  amount={fmt(row.spent, currency)}
-                />
-              ))}
+              <CategoryRows
+                rows={figures.categories.slice(0, 3)}
+                locale={locale}
+                labelFor={categoryLabel}
+                amountFor={(spent) => fmt(spent, currency)}
+                onPressRow={
+                  go.category
+                    ? (category) => go.category!(category, period.from, period.to)
+                    : undefined
+                }
+              />
             </ListCard>
           </View>
         ) : null

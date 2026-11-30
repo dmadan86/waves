@@ -133,11 +133,11 @@ describe('Android personal finance regressions', () => {
     expect(loans).toContain('<FieldLabel>{t.personalSetup.emiLabel}</FieldLabel>');
     expect(loans).toContain('carried.emiAmount = emiAmount.toString()');
     expect(loans).toContain('<PersonalEmpty');
-    expect(loans).toContain('Delete this loan and its payments?');
+    expect(loans).toContain('t.personal.deleteLoanConfirm');
     expect(loans).toContain('<ScrollView');
     expect(loans).toContain('formatLoanPaymentDate(p.date, locale)');
     expect(loans).not.toContain('{t.personal.closeLoan}</Text>');
-    expect(entry).toContain("'Save payment'");
+    expect(entry).toContain('t.personal.savePayment');
     expect(entry).toContain('recordPayment\n');
   });
 
@@ -208,7 +208,7 @@ describe('Android personal finance regressions', () => {
       'setupPrefillForUntouched(null, incomePrefill, touched.current)',
     );
     expect(src('data/personal.ts')).toContain('orphanedPersonalTxnIds(records)');
-    expect(src('app/personal/budgets.tsx')).toContain("replace('this entry', 'this budget')");
+    expect(src('app/personal/budgets.tsx')).toContain('t.personal.deleteBudgetConfirm');
     expect(src('app/personal/budgets.tsx')).toContain('<PlanMonthRow');
   });
 
