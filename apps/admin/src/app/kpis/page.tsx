@@ -1,7 +1,23 @@
-import { Badge, Card, Empty, Lede, PageHeader, TableScroll, type Tone } from '@/components/ui';
+import {
+  Badge,
+  Card,
+  Empty,
+  Lede,
+  PageHeader,
+  TableScroll,
+  Tile,
+  type Tone,
+} from '@/components/ui';
 import { adsTotals } from '@/lib/ads';
 import { campaignLabel, ofInstalls } from '@/lib/campaigns';
-import { adRewards, campaignStats, kpis, retentionCohorts, type KpiRow } from '@/lib/data';
+import {
+  adRewards,
+  campaignStats,
+  kpis,
+  proTrials,
+  retentionCohorts,
+  type KpiRow,
+} from '@/lib/data';
 import {
   KPI_THRESHOLDS,
   kpiStatus,
@@ -85,11 +101,12 @@ const targetText = (key: KpiKey): string => {
 };
 
 export default async function Kpis() {
-  const [row, cohorts, campaigns, ads] = await Promise.all([
+  const [row, cohorts, campaigns, ads, trial] = await Promise.all([
     kpis(30),
     retentionCohorts(8),
     campaignStats(30),
     adRewards(30),
+    proTrials(),
   ]);
   const adTotals = adsTotals(ads);
 
@@ -234,10 +251,25 @@ export default async function Kpis() {
         )}
       </Card>
 
+      <h2 className="section">Pro trial</h2>
+      <div className="autofit">
+        <Tile
+          label="Trials running now"
+          value={num(trial.active)}
+          sub="free 15-day Pro, not paid"
+        />
+        <Tile label="Trials ended, last 30 days" value={num(trial.ended)} />
+        <Tile
+          label="Bought a plan within 7 days"
+          value={num(trial.converted)}
+          sub={`${percent(ratio(trial.converted, trial.ended))} of ended; Play or App Store only`}
+        />
+      </div>
+
       <h2 className="section">Campaigns</h2>
       <Card
         bare
-        note="Installs in the last 30 days by the campaign tag the install carried (Android: the Play link's utm tags; iOS installs are all app_store, so read Apple campaigns in App Store Connect). Registered and activated follow the install to its account. Activated counts only accounts at least 7 days old. Paid plans exclude comped grants. Cost per activated user = ad spend ÷ activated."
+        note="Installs in the last 30 days by the campaign tag the install carried (Android: the Play link's utm tags; iOS installs are all app_store, so read Apple campaigns in App Store Connect). Registered and activated follow the install to its account. Activated counts only accounts at least 7 days old. Pro counts store purchases only, not comped grants or the free trial. Cost per activated user = ad spend ÷ activated."
       >
         {campaigns.length === 0 ? (
           <Empty title="No installs yet">
