@@ -11,6 +11,7 @@ import {
   fuelVolumeUnit,
   licenceDue,
   monthSpend,
+  otherSpend,
   ownActiveVehicles,
   expenseNote,
   planVehicleReminders,
@@ -179,6 +180,8 @@ describe('spend', () => {
   ];
   it('per vehicle and all vehicles, bigint safe, own currency', () => {
     expect(monthSpend(txns, 'v1', '2026-11', 'INR')).toBe(500_000_000_000_000_100n);
+    expect(otherSpend(txns, 'v1', 'INR', '2026-11')).toEqual([{ currency: 'USD', amount: 3_00n }]);
+    expect(otherSpend(txns, null, 'USD', null).map((o) => o.currency)).toEqual(['INR']);
     expect(monthSpend(txns, null, '2026-11', 'INR')).toBe(500_000_000_000_001_000n);
   });
   it('12 month strip ends this month', () => {
