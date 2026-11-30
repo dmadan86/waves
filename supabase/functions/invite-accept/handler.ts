@@ -173,6 +173,8 @@ export async function handleInviteAccept(
     }
 
     let memberId: string;
+    /** The join took the placeholder added with the caller's own address. */
+    let tookPlaceholder = false;
 
     if (body.claimMemberId) {
       const ghost = (members ?? []).find(
@@ -227,15 +229,22 @@ export async function handleInviteAccept(
         );
       }
 
-      // The name is not written yet: it belongs to somebody who has only said
-      // they are that person. It is carried on the claim and applied if and
-      // when an admin agrees.
-      return json({
-        group,
-        pending: true,
-        claimId: verdict.claim_id,
-        alreadyPending: verdict.already_pending === true,
-      });
+      // The place was added with the caller's own verified address: taken on
+      // the spot, no admin to wait for. Falls through to the joined answer.
+      if (verdict.claimed === true) {
+        memberId = verdict.member_id as string;
+        tookPlaceholder = true;
+      } else {
+        // The name is not written yet: it belongs to somebody who has only said
+        // they are that person. It is carried on the claim and applied if and
+        // when an admin agrees.
+        return json({
+          group,
+          pending: true,
+          claimId: verdict.claim_id,
+          alreadyPending: verdict.already_pending === true,
+        });
+      }
     } else {
       // A direct join, and the one place a use is spent up front. One database
       // function does the whole thing atomically: refuse a guest (before any
@@ -265,22 +274,23 @@ export async function handleInviteAccept(
         throw new HttpError(404, 'INVITE_INVALID', 'This invite link is no longer valid');
       }
       memberId = joined.member_id as string;
+      tookPlaceholder = joined.claimed === true;
     }
 
     await service.from('activity_log').insert({
       group_id: invite.group_id,
       actor_member_id: memberId,
-      verb: body.claimMemberId ? 'claimed' : 'joined',
+      verb: body.claimMemberId || tookPlaceholder ? 'claimed' : 'joined',
       object_type: 'member',
       object_id: memberId,
-      payload: { via: 'invite_link' },
+      payload: { via: tookPlaceholder ? 'contact_match' : 'invite_link' },
     });
 
     // A vendor invite makes the person that vendor's login: the app lands them on their ledger, not on Add entry.
     return json({
       group,
       memberId,
-      claimed: Boolean(body.claimMemberId),
+      claimed: Boolean(body.claimMemberId) || tookPlaceholder,
       ...(invite.company_vendor_id ? { vendor: true } : {}),
     });
   } catch (error) {
