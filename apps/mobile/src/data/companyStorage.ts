@@ -8,7 +8,8 @@ import { StorageCapError } from '@/lib/storage';
 
 export interface CompanyStorageUsage {
   readonly usedBytes: number;
-  readonly quotaBytes: number;
+  /** Null = no limit for this company. */
+  readonly quotaBytes: number | null;
 }
 
 /** Banner from this fraction used. */
@@ -28,12 +29,12 @@ export function useCompanyStorage(groupId: string, enabled = true) {
         | {
             used_bytes: number | string;
             reserved_bytes: number | string;
-            quota_bytes: number | string;
+            quota_bytes: number | string | null;
           }
         | undefined;
       return {
         usedBytes: Number(row?.used_bytes ?? 0) + Number(row?.reserved_bytes ?? 0),
-        quotaBytes: Number(row?.quota_bytes ?? 0),
+        quotaBytes: row?.quota_bytes == null ? null : Number(row.quota_bytes),
       };
     },
   });

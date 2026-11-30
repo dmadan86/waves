@@ -2,7 +2,8 @@
 
 export interface CompanyStorageUsage {
   readonly usedBytes: number;
-  readonly quotaBytes: number;
+  /** Null = no limit for this company. */
+  readonly quotaBytes: number | null;
 }
 
 export function parseStorageUsage(data: unknown): CompanyStorageUsage {
@@ -16,11 +17,12 @@ export function parseStorageUsage(data: unknown): CompanyStorageUsage {
     | undefined;
   return {
     usedBytes: Number(row?.used_bytes ?? 0) + Number(row?.reserved_bytes ?? 0),
-    quotaBytes: Number(row?.quota_bytes ?? 0),
+    quotaBytes: row?.quota_bytes == null ? null : Number(row.quota_bytes),
   };
 }
 
 export function storagePercent(u: CompanyStorageUsage): number {
+  if (u.quotaBytes === null) return 0;
   const fraction = u.quotaBytes > 0 ? u.usedBytes / u.quotaBytes : 1;
   return Math.min(100, Math.round(fraction * 100));
 }
