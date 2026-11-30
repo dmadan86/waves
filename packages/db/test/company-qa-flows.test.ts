@@ -303,6 +303,13 @@ describe('S2 vendors', () => {
       );
       expect(seen.rows.map((r) => r.id)).toEqual([v]);
       expect(seen.rows.map((r) => r.id)).not.toContain(other);
+      const protectedEntry = await entry(3, g.memberIds[3]!, 'expense', {
+        amount: '450',
+        occurredOn: '2026-11-01',
+      });
+      expect(
+        (await row('SELECT count(*)::int n FROM company_entries WHERE id=$1', [protectedEntry])).n,
+      ).toBe(1);
       const people = await as(4, () =>
         db.query('SELECT id FROM company_entries WHERE group_id=$1', [g.groupId]),
       );
@@ -318,16 +325,33 @@ describe('S2 vendors', () => {
     scenario(async () => {
       const v = await addVendor();
       const m = await vendorJoins(v);
+      await as(0, () =>
+        db.query('SELECT waves_company_vendor_entry_create($1,$2,$3,$4,$5)', [
+          g.groupId,
+          randomUUID(),
+          v,
+          'payment',
+          JSON.stringify({ amount: '100', occurredOn: '2026-11-03' }),
+        ]),
+      );
+      expect(
+        (await row('SELECT count(*)::int n FROM company_vendor_entries WHERE vendor_id=$1', [v])).n,
+      ).toBeGreaterThan(0);
       await as(0, () => db.query('SELECT waves_remove_member($1)', [m]));
       const seen = await as(4, () =>
         db.query('SELECT id FROM company_vendor_entries WHERE vendor_id=$1', [v]),
       );
       expect(seen.rows).toHaveLength(0);
       // Owner re-invites the same vendor: must not be stuck on VENDOR_ALREADY_LINKED.
-      const token = await as(0, () => db.query('SELECT waves_company_vendor_invite($1) AS t', [v]))
-        .then((r) => r.rows[0].t as string)
-        .catch((e: Error) => e.message);
-      expect(token).not.toMatch(/VENDOR_ALREADY_LINKED/);
+      await as(0, () => db.query('SELECT waves_company_vendor_invite($1)', [v]));
+      expect(
+        (
+          await row(
+            'SELECT count(*)::int n FROM invites WHERE company_vendor_id=$1 AND revoked_at IS NULL',
+            [v],
+          )
+        ).n,
+      ).toBeGreaterThan(0);
     }));
 
   it('a vendor who leaves by themselves can be invited back', () =>
@@ -335,10 +359,15 @@ describe('S2 vendors', () => {
       const v = await addVendor();
       const m = await vendorJoins(v);
       await as(4, () => db.query('UPDATE group_members SET left_at=now() WHERE id=$1', [m]));
-      const token = await as(0, () => db.query('SELECT waves_company_vendor_invite($1) AS t', [v]))
-        .then((r) => r.rows[0].t as string)
-        .catch((e: Error) => e.message);
-      expect(token).not.toMatch(/VENDOR_ALREADY_LINKED/);
+      await as(0, () => db.query('SELECT waves_company_vendor_invite($1)', [v]));
+      expect(
+        (
+          await row(
+            'SELECT count(*)::int n FROM invites WHERE company_vendor_id=$1 AND revoked_at IS NULL',
+            [v],
+          )
+        ).n,
+      ).toBeGreaterThan(0);
     }));
 
   it('a removed vendor (deleted) who is re-added and re-invited links to the new vendor row', () =>
