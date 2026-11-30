@@ -86,7 +86,7 @@ import {
   householdViewFor,
 } from '@/lib/householdTab';
 import { monthLabel, monthsBetween, shiftMonth } from '@/lib/monthNav';
-import { router, runBarMove } from '@/lib/navigation';
+import { router, runBarMove, useGoBack } from '@/lib/navigation';
 import {
   householdGearEntries,
   householdHomeButtons,
@@ -107,7 +107,13 @@ const UPCOMING_DAYS = 30;
 
 const tabFor = (hh?: string): HTab => householdViewFor(hh);
 
-export function HouseholdScreen({ groupId }: { groupId: string }) {
+export function HouseholdScreen({
+  groupId,
+  visible = true,
+}: {
+  groupId: string;
+  visible?: boolean;
+}) {
   const theme = useTheme();
   const { t, locale } = useStrings();
   const h = t.hhome;
@@ -116,11 +122,12 @@ export function HouseholdScreen({ groupId }: { groupId: string }) {
   const viewerId = useViewerId();
   const pull = usePullRefresh();
   const clearance = useTabBarClearance();
+  const goBack = useGoBack('/');
   const { blockedIds } = useBlockedUsers();
   const { hidden } = usePersonalAmountsHidden();
   useGroupRealtime(groupId);
 
-  const { group, everyone, expenses, settlements } = useGroup(groupId);
+  const { group, members, everyone, expenses, settlements } = useGroup(groupId);
   const { rules } = useGroupRecurring(groupId);
   const { plans } = useGroupIncome(groupId);
   const budget = useGroupBudget(groupId);
@@ -146,6 +153,7 @@ export function HouseholdScreen({ groupId }: { groupId: string }) {
     });
     return () => listener.remove();
   }, [localBack]);
+  const backPress = () => (tab === 'overview' ? goBack() : hh ? router.back() : setTab('overview'));
   const [menuOpen, setMenuOpen] = useState(false);
   const [moreOpen, setMoreOpen] = useState(false);
   const [monthsBack, setMonthsBack] = useState(0);
@@ -466,7 +474,8 @@ export function HouseholdScreen({ groupId }: { groupId: string }) {
 
   return (
     <Screen edges={[]}>
-      <StatusBar style="light" />
+      {/* Only the shown pane sets the icons: the hidden Home stays mounted behind the ledger. */}
+      {visible ? <StatusBar style="light" /> : null}
       {group.data ? (
         <CollapsingHeader
           scrollY={scrollY}
@@ -477,13 +486,15 @@ export function HouseholdScreen({ groupId }: { groupId: string }) {
               name={title}
               currency={currency}
               myBalance={ledger.myBalance}
+              hidden={hidden}
+              onBack={backPress}
             />
           }
           hero={
             <GroupHero
               groupId={groupId}
               group={group.data}
-              members={everyone.data ?? []}
+              members={members.data ?? []}
               profileId={viewerId}
               currency={currency}
               myBalance={ledger.myBalance}
@@ -493,6 +504,8 @@ export function HouseholdScreen({ groupId }: { groupId: string }) {
               nameOf={nameOf}
               leftOwing={leftWithBalance(everyone.data ?? [], ledger.balances)}
               onOpenMenu={() => setMenuOpen(true)}
+              hidden={hidden}
+              onBack={backPress}
             />
           }
         >

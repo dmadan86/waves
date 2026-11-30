@@ -104,6 +104,8 @@ export function GroupHero({
   nameOf,
   leftOwing = 0,
   onOpenMenu,
+  hidden: hiddenOverride,
+  onBack,
 }: {
   groupId: string;
   group: GroupRow;
@@ -121,6 +123,10 @@ export function GroupHero({
   /** Members who left but still have a balance: "2 members · 1 left". */
   leftOwing?: number;
   onOpenMenu: () => void;
+  /** Overrides the dashboard balance mask (the household follows the Personal one). */
+  hidden?: boolean;
+  /** Overrides the Back press (the household steps out of a local view first). */
+  onBack?: () => void;
 }) {
   const theme = useTheme();
   const insets = useSafeAreaInsets();
@@ -133,9 +139,10 @@ export function GroupHero({
   const typeTag = useGroupTypeTag(group.type, group.event_template, group.custom_tag);
   const convertedNote = convertedCaption(convertedFrom, t.fx.convertedCaption);
   const { confirm } = useDialog();
-  const goBack = useGoBack();
+  const defaultBack = useGoBack();
+  const goBack = onBack ?? defaultBack;
   const { hidden, ready } = useBalanceHidden();
-  const masked = hidden || !ready;
+  const masked = hiddenOverride ?? (hidden || !ready);
   // The hero wears the group's verdict on its claim buttons, as before.
   const heroGradient =
     myBalance > 0n
@@ -620,13 +627,16 @@ export function GroupHero({
                 <Text variant="title" style={{ color: theme.color.onBrand }}>
                   {BALANCE_MASK}
                 </Text>
-              ) : (
+              ) : pendingForMe.some(
+                  (claim) => claim.currency !== pendingForMe[0]!.currency,
+                ) ? null : (
+                // Claims in different currencies are never added together.
                 <MoneyText
                   amount={pendingForMe.reduce(
                     (sum, settlement) => sum + BigInt(settlement.amount),
                     0n,
                   )}
-                  currency={currency}
+                  currency={pendingForMe[0]!.currency}
                   locale={locale}
                   variant="title"
                   tone="default"

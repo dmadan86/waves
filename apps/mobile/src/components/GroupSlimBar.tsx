@@ -17,17 +17,25 @@ export function GroupSlimBar({
   name,
   currency,
   myBalance,
+  hidden: hiddenOverride,
+  onBack,
 }: {
   groupId: string;
   group: GroupRow;
   name: string;
   currency: string;
   myBalance: bigint;
+  /** Overrides the dashboard balance mask. */
+  hidden?: boolean;
+  /** Overrides the Back press. */
+  onBack?: () => void;
 }) {
   const theme = useTheme();
   const { t, locale } = useStrings();
-  const goBack = useGoBack();
-  const { hidden, ready } = useBalanceHidden();
+  const defaultBack = useGoBack();
+  const goBack = onBack ?? defaultBack;
+  const { hidden: stored, ready } = useBalanceHidden();
+  const masked = hiddenOverride ?? (stored || !ready);
   const ink = theme.color.onBrand;
   const whole = myBalance < 0n ? -myBalance : myBalance;
   return (
@@ -62,7 +70,7 @@ export function GroupSlimBar({
           >
             {myBalance === 0n ? t.allSettled : myBalance > 0n ? t.youAreOwed : t.youOwe}
           </Text>
-          {myBalance === 0n ? null : hidden || !ready ? (
+          {myBalance === 0n ? null : masked ? (
             <Text style={{ color: ink, fontSize: 12, lineHeight: 16, fontWeight: '700' }}>
               {BALANCE_MASK}
             </Text>
