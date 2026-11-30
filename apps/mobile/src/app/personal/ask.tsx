@@ -13,6 +13,7 @@
  */
 
 import { useRef, useState } from 'react';
+import { useLocalSearchParams } from 'expo-router';
 import { router } from '@/lib/navigation';
 import { ActivityIndicator, Pressable, ScrollView, TextInput, View } from 'react-native';
 
@@ -131,6 +132,8 @@ function AskScreenBody() {
   const s = t.spendingAsk;
   const { isPaid } = useEntitlement();
   const viewerId = useViewerId();
+  // Opened from a household (`?space=`): the same question over the group's shared spend.
+  const { space } = useLocalSearchParams<{ space?: string }>();
   const [consentOpen, setConsentOpen] = useState(false);
   const consentAnswer = useRef<((yes: boolean) => void) | null>(null);
   // The consent question is a bottom sheet, handed to ensureAiConsent as its `confirm`.
@@ -172,7 +175,12 @@ function AskScreenBody() {
       return;
     }
     setState({ name: 'asking', question });
-    const result = await callSpendingAsk({ question, from, to: today, currency: dc });
+    const result = await callSpendingAsk({
+      question,
+      from,
+      to: today,
+      ...(space ? { space } : { currency: dc }),
+    });
     if (result.kind === 'ok') {
       setState({ name: 'answered', question, answer: result.answer });
     } else if (result.kind === 'paid') {

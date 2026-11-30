@@ -417,6 +417,12 @@ export function HouseholdScreen({ groupId }: { groupId: string }) {
       onPress: () => router.push({ pathname: '/personal/recap', params: { space: groupId } }),
     },
     {
+      key: 'ask',
+      icon: 'sparkles-outline',
+      title: t.spendingAsk.title,
+      onPress: () => router.push({ pathname: '/personal/ask', params: { space: groupId } }),
+    },
+    {
       key: 'categories',
       icon: 'pricetags-outline',
       title: t.personal.dash.toolCategories,

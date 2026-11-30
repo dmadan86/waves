@@ -52,6 +52,7 @@ function makeDeps(
     env?: Record<string, string>;
     rateLimit?: () => Promise<void>;
     signedIn?: boolean;
+    member?: boolean;
   } = {},
 ) {
   const rpc = vi.fn(async (name: string) => {
@@ -80,7 +81,35 @@ function makeDeps(
     over.fetchImpl ?? (async () => modelReply('You spent INR 1250.50 this month.')),
   );
   const rateLimit = vi.fn(over.rateLimit ?? (async () => undefined));
-  const from = vi.fn(() => builder);
+  // group_members: resolves on .limit(); expenses rows come back as the embedded current version.
+  const members: Record<string, unknown> = {};
+  for (const m of ['select', 'eq', 'is']) members[m] = () => members;
+  members.limit = async () => ({ data: over.member === false ? [] : [{ id: 'm1' }], error: null });
+  const from = vi.fn((table: string) => {
+    if (table === 'group_members') return members;
+    if (table === 'expenses') {
+      const group: Record<string, unknown> = {};
+      for (const m of ['select', 'eq', 'is', 'gte', 'lte', 'order']) group[m] = () => group;
+      group.range = async (a: number) => ({
+        data:
+          a === 0
+            ? ledger.map((r) => ({
+                id: r.id,
+                expense_versions: {
+                  description: r.data.note,
+                  category: r.data.category,
+                  currency: r.data.currency,
+                  amount: r.data.amount,
+                  expense_date: r.data.date,
+                },
+              }))
+            : [],
+        error: null,
+      });
+      return group;
+    }
+    return builder;
+  });
   const deps: Deps = {
     env: (n) => ({ OPENROUTER_API_KEY: 'key', ...over.env })[n],
     caller: {
@@ -202,6 +231,38 @@ describe('success', () => {
       await handleSpendingAsk(req(good({ currency: 'usd' })), makeDeps({ rows }).deps)
     ).json();
     expect(b.facts[0]).toMatchObject({ currency: 'USD', amountMinor: '500' });
+  });
+});
+
+describe('household space', () => {
+  const GROUP = '11111111-2222-4333-8444-555555555555';
+
+  it('reads the group expenses for a member, behind the same plan gate', async () => {
+    const { deps, from, rpc } = makeDeps();
+    const res = await handleSpendingAsk(req(good({ space: GROUP })), deps);
+    expect(res.status).toBe(200);
+    expect(from).toHaveBeenCalledWith('group_members');
+    expect(from).toHaveBeenCalledWith('expenses');
+    expect(from).not.toHaveBeenCalledWith('personal_records');
+    expect(rpcNames(rpc)).toEqual(['waves_spending_ask_enabled', 'waves_spending_ask_quota']);
+    const out = await res.json();
+    expect(out.facts[0].amountMinor).toBe('189950');
+  });
+
+  it('refuses a non-member before the quota is touched', async () => {
+    const { deps, rpc } = makeDeps({ member: false });
+    expect((await refusal(handleSpendingAsk(req(good({ space: GROUP })), deps))).status).toBe(403);
+    expect(rpcNames(rpc)).toEqual(['waves_spending_ask_enabled']);
+  });
+
+  it('refuses a malformed group id', async () => {
+    const { deps } = makeDeps();
+    expect((await refusal(handleSpendingAsk(req(good({ space: 'abc' })), deps))).status).toBe(400);
+  });
+
+  it('still asks Free people to upgrade', async () => {
+    const { deps } = makeDeps({ enabled: false });
+    expect((await refusal(handleSpendingAsk(req(good({ space: GROUP })), deps))).status).toBe(402);
   });
 });
 
