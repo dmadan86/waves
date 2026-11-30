@@ -70,7 +70,6 @@ import { usePersonalAmountsHidden } from '@/lib/amountsHidden';
 import { useViewerId } from '@/lib/auth';
 import { dailyPace, weekStartDate } from '@/lib/calm/weekPace';
 import { WEEK_START } from '@/lib/calendarGrid';
-import { dateTimeFormat } from '@/lib/dateTimeFormat';
 import { compactAmount, needsCompactTile } from '@/lib/householdHome';
 import {
   householdBudgetNudge,
@@ -87,7 +86,7 @@ import {
   householdViewFor,
 } from '@/lib/householdTab';
 import { monthLabel, monthsBetween, shiftMonth } from '@/lib/monthNav';
-import { router, runBarMove, useGoBack } from '@/lib/navigation';
+import { router, runBarMove } from '@/lib/navigation';
 import {
   householdGearEntries,
   householdHomeButtons,
@@ -117,7 +116,6 @@ export function HouseholdScreen({ groupId }: { groupId: string }) {
   const viewerId = useViewerId();
   const pull = usePullRefresh();
   const clearance = useTabBarClearance();
-  const goBack = useGoBack('/');
   const { blockedIds } = useBlockedUsers();
   const { hidden } = usePersonalAmountsHidden();
   useGroupRealtime(groupId);
@@ -434,7 +432,6 @@ export function HouseholdScreen({ groupId }: { groupId: string }) {
     },
   ];
 
-  const upcomingDot = upcoming.some((row) => row.inDays <= 0);
   const myBalance = ledger.myBalance;
   const balanceText =
     ledger.groupSettled || myBalance === 0n
