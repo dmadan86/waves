@@ -176,6 +176,15 @@ function AllGroupsScreen() {
     () => ({ theme, locale, unreadGroups }),
     [theme, locale, unreadGroups],
   );
+  // Hero and list read as one card only when the first group row follows the
+  // hero directly (no search field, suggestion, or section label between).
+  const joined =
+    !loading &&
+    !searchOpen &&
+    !query &&
+    !suggestion &&
+    rowList.length > 0 &&
+    data[0]?.kind === 'group';
   return (
     <Screen edges={[]}>
       <ScenicScreen
@@ -243,6 +252,7 @@ function AllGroupsScreen() {
                 settling={false}
                 loading={loading || !balanceReady}
                 blurTarget={sceneRef}
+                joinBelow={joined}
                 footer={
                   <HomeQuickActions
                     onAddExpense={() => setQuickExpenseOpen(true)}
@@ -252,7 +262,7 @@ function AllGroupsScreen() {
                     onRemind={() => switchTab('/(tabs)/friends')}
                     onJoin={() => router.push('/scan' as never)}
                     leadWithFriends
-                    radius={theme.radius.xl}
+                    radius={joined ? 0 : theme.radius.xl}
                   />
                 }
               />
@@ -369,8 +379,8 @@ function AllGroupsScreen() {
                     borderRightWidth: 1,
                     borderColor: theme.color.border,
                     backgroundColor: theme.color.surface,
-                    borderTopLeftRadius: row.first ? theme.radius.lg : 0,
-                    borderTopRightRadius: row.first ? theme.radius.lg : 0,
+                    borderTopLeftRadius: row.first && !joined ? theme.radius.lg : 0,
+                    borderTopRightRadius: row.first && !joined ? theme.radius.lg : 0,
                     borderBottomLeftRadius: row.last ? theme.radius.lg : 0,
                     borderBottomRightRadius: row.last ? theme.radius.lg : 0,
                     borderTopWidth: row.first ? 1 : 0,
