@@ -79,7 +79,8 @@ function InvestmentsBody() {
     rows: investments.filter((i) => i.type === type),
   })).filter((g) => g.rows.length > 0);
 
-  const add = (): void => router.push(limit ? '/paywall' : { pathname: '/investments/add', params: spaceParams(space) });
+  const add = (): void =>
+    router.push(limit ? '/paywall' : { pathname: '/investments/add', params: spaceParams(space) });
 
   if (investments.length === 0) {
     return (
@@ -154,7 +155,10 @@ function InvestmentsBody() {
                       ) : undefined
                     }
                     onPress={() =>
-                      router.push({ pathname: '/investments/[id]', params: { id: inv.id, ...spaceParams(space) } })
+                      router.push({
+                        pathname: '/investments/[id]',
+                        params: { id: inv.id, ...spaceParams(space) },
+                      })
                     }
                   />
                 ))}
