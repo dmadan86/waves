@@ -18,6 +18,7 @@ import {
 } from '@waves/core';
 
 import { CompanyFrame } from '@/components/CompanyFrame';
+import { categoryLabel, categoryLabels } from '@/lib/company/vendorCategories';
 import { useStrings } from '@/i18n-context';
 import { fill } from '@/i18n';
 import { friendlyError } from '@/lib/errors';
@@ -139,7 +140,12 @@ function Inner({ groupId, vendorId }: { groupId: string; vendorId: string }) {
       {back}
       <div className="panel">
         <p className="faint">
-          {[vendor.categories.join(' · '), vendor.phone].filter(Boolean).join(' · ')}
+          {[
+            vendor.categories.map((c) => categoryLabel(c, categoryLabels(s))).join(' · '),
+            vendor.phone,
+          ]
+            .filter(Boolean)
+            .join(' · ')}
         </p>
         {vendor.phone ? (
           <p>
