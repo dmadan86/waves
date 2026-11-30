@@ -86,6 +86,8 @@ export interface SpendingAskRequest {
   from: string;
   to: string;
   currency?: string;
+  /** A household's group id; the server checks membership. */
+  space?: string;
 }
 export interface SpendingAnswer {
   answer: string;

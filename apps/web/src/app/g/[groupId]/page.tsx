@@ -54,6 +54,7 @@ import {
 } from '@waves/api-client';
 
 import { AppFrame } from '@/components/AppFrame';
+import { AskSpending } from '@/components/AskSpending';
 import { EmptyState } from '@/components/EmptyState';
 import { Section } from '@/components/Shell';
 import { SegmentedTabs } from '@/components/SegmentedTabs';
@@ -306,6 +307,7 @@ function GroupDetail({
       )
     : ledger.transfers;
   const live = expenses.filter((expense) => !expense.deleted_at && expense.currentVersion);
+  const household = group.type === GroupType.Home || group.type === GroupType.Couple;
   const hasPlaces = live.some((expense) => expense.currentVersion?.location);
 
   const myMember = members.find((member) => member.profile_id === profileId) ?? null;
@@ -363,14 +365,15 @@ function GroupDetail({
                 a question nobody asked, and Places on a group where nothing
                 carries a location is a link to an empty page. */}
           {group.type === GroupType.Trip ? (
-            <>
-              <Link className="btn soft" href={`/g/${groupId}/plan`}>
-                {t.plan.title}
-              </Link>
-              <Link className="btn soft" href={`/g/${groupId}/recap`}>
-                {t.recap.title}
-              </Link>
-            </>
+            <Link className="btn soft" href={`/g/${groupId}/plan`}>
+              {t.plan.title}
+            </Link>
+          ) : null}
+          {/* Personal has a recap, so a household gets the same link. */}
+          {group.type === GroupType.Trip || household ? (
+            <Link className="btn soft" href={`/g/${groupId}/recap`}>
+              {group.type === GroupType.Trip ? t.recap.title : t.recap.titleAny}
+            </Link>
           ) : null}
           {hasPlaces ? (
             <Link className="btn soft" href={`/g/${groupId}/places`}>
@@ -395,6 +398,14 @@ function GroupDetail({
             { value: Face.Activity, label: t.group.tabActivity },
           ]}
         />
+
+        {face === Face.Expenses && household ? (
+          <AskSpending
+            month={new Date().toISOString().slice(0, 7)}
+            currency={currency}
+            space={groupId}
+          />
+        ) : null}
 
         {face === Face.Expenses ? (
           <section

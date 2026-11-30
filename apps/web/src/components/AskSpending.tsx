@@ -19,7 +19,16 @@ import { usePlan } from '@/lib/plan';
 
 export const SPENDING_ASK_FLAG = 'spending_ask';
 
-export function AskSpending({ month, currency }: { month: string; currency: string }) {
+/** `space`: a household's group id, so the server answers over the group's shared spend. */
+export function AskSpending({
+  month,
+  currency,
+  space,
+}: {
+  month: string;
+  currency: string;
+  space?: string;
+}) {
   const { t, locale } = useStrings();
   const flagOn = useFlagEnabled(SPENDING_ASK_FLAG);
   const { isPaid, loading } = usePlan();
@@ -53,7 +62,7 @@ export function AskSpending({ month, currency }: { month: string; currency: stri
     const result = await askSpending({
       question: text.slice(0, 500),
       ...monthBounds(month),
-      currency,
+      ...(space ? { space } : { currency }),
     });
     setBusy(false);
     if (result.ok) setAnswer(result.answer);
