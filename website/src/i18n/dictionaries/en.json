@@ -600,6 +600,10 @@
       "doneSub": "Dinner with friends · 3 people"
     },
     "signinNote": "Waves does not vouch for anybody else’s software, and the approval screen says so. Approve only assistants you chose to install.",
+    "filmTitle": "Watch the setup",
+    "filmCaption": "Install Waves in about a minute: copy the address, add it to Claude, approve in Waves, then ask. Claude Code takes one line.",
+    "filmLabel": "Video, 1 minute: installing the Waves MCP server in Claude and Claude Code, step by step, with captions.",
+    "filmTrack": "English",
     "setupTitle": "Set it up",
     "setupIntro": "Pick your client. If a menu is worded differently in your version, look for “add a custom connector” or “add an MCP server”.",
     "snippet": "Config",
@@ -680,12 +684,13 @@
       }
     ],
     "toolsTitle": "What it can do",
-    "toolsIntro": "These are all the tools Waves offers an assistant, and nothing else. Every write is a named, validated operation, not raw database access.",
+    "toolsIntro": "These are all the tools Waves offers an assistant, and nothing else. Every write is a named, validated operation, not raw database access. A view-only connection gets only the reads.",
     "colTool": "Tool",
     "colDoes": "What it does",
     "colKind": "Type",
     "read": "Read",
     "write": "Write",
+    "companyTools": "Company tools: only in the one company you pick when you approve, and only while its owner allows assistants",
     "toolsNote": "Amounts travel as whole minor units (paise or cents), never as floating point.",
     "toolDoes": {
       "whoami": "Says which account the assistant is acting as.",
@@ -704,7 +709,20 @@
       "delete_expense": "Removes an expense. It is a soft delete and the group can see it.",
       "record_settlement": "Writes down that one member paid another. It does not pay anyone.",
       "add_people": "Adds people to a group by name, as members without an account yet.",
-      "invite_link": "Returns the group’s join link to send to someone."
+      "invite_link": "Returns the group’s join link to send to someone.",
+      "confirm_expense": "Shows you an expense to check before it is added. It writes nothing; add_expense runs only after you say yes.",
+      "company_overview": "The company this connection is linked to, your role in it, and whether entries need approval.",
+      "list_company_people": "The people in the company you can see, as in the app: an owner sees everyone, a manager their team.",
+      "list_company_entries": "Expense claims and other entries you may see, with their approval status.",
+      "list_attendance": "Attendance marks (present, half day, absent) between two days.",
+      "list_work_tasks": "Work tasks, newest day first.",
+      "list_clients": "Clients and leads. Owners and managers only.",
+      "list_company_agent_writes": "Everything assistants changed in the company, and who connected them. Owners and managers only.",
+      "add_company_entry": "Records an expense claim. If the owner wants agent changes approved, it waits for approval.",
+      "set_attendance": "Marks one person present, half day or absent for a day. The owner or that person’s manager.",
+      "set_work_task": "Creates or updates a work task. An employee can only change the status and note of their own task.",
+      "upsert_client": "Creates or updates a client or lead. Owners and managers only.",
+      "save_estimate_draft": "Saves a draft estimate. It is never sent or turned into a bill from here."
     },
     "toolsCardTitle": "All the tools your assistant needs",
     "toolsCardBody": "Every write is a named, validated operation. Nothing else is offered.",
@@ -728,7 +746,7 @@
       ]
     ],
     "revokeTitle": "Disconnect",
-    "revokeIntro": "You can remove the connection at any time from your Waves account.",
+    "revokeIntro": "You can make the connection view only, or remove it, at any time from your Waves account.",
     "revokeSteps": [
       ["Open Settings", "In the Waves app or on the web."],
       ["Go to Connected apps", "Find your AI assistant in the list."],
@@ -754,6 +772,10 @@
         "Yes. Each person connects their own assistant to their own account, and an assistant only acts as the person who approved it. A group you share is the same group for all of you."
       ],
       [
+        "Can it work in my company?",
+        "Yes, if the company owner allows AI assistants. When you approve, pick the company under Company access. The assistant then works in that one company only, with your own role, and the owner can switch it off at any time. It cannot delete anything, approve claims, change settings or pay wages."
+      ],
+      [
         "Can an assistant pay my friends?",
         "No. It can write down that you settled up and hand you a payment link, but you open the link and pay in your own app."
       ],
@@ -763,7 +785,7 @@
       ],
       [
         "Can I make it read-only?",
-        "Not on the hosted address. Most assistants ask before running a tool that changes something, so keep that on. The local server has a read-only mode."
+        "Yes. In Settings, Connected apps, choose Make view only: the assistant then gets only the tools that read. Choose Allow changes to undo it. The local server has a read-only mode too."
       ],
       [
         "My client cannot connect. What now?",

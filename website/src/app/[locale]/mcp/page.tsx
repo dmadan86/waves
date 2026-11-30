@@ -52,12 +52,17 @@ import { absoluteUrl, site } from '@/lib/site';
  * disconnect steps describe the Connected apps screen in the app and on the
  * web (Supabase Auth's OAuth grants), so they stay in step with it.
  *
+ * The install film (`public/films/mcp-install.*`) is rendered from
+ * `infra/art/films/install.js`; its steps, labels and consent screen follow
+ * this page and `apps/web`. Re-render it when the setup or consent changes.
+ * Its captions are WebVTT per language next to it.
+ *
  * The page is translated like the rest of the site (`mcpPage` in the
  * dictionaries). Code, tool names and the endpoint are never translated.
  */
 
 /** When the content last changed. Bump it with any edit to the claims. */
-const UPDATED = new Date('2026-10-15T00:00:00Z');
+const UPDATED = new Date('2026-11-30T00:00:00Z');
 
 /** Where the server answers. One string, used in prose and in the snippets. */
 const ENDPOINT = mcpEndpoint(site.appUrl);
@@ -137,9 +142,14 @@ export default async function McpPage({ params }: { params: Promise<{ locale: st
   });
 
   const copyProps = { copyLabel: m.copyLabel, copy: m.copy, copied: m.copied };
-  const rows = [
-    ...mcpTools.filter((tool) => tool.kind === 'read'),
-    ...mcpTools.filter((tool) => tool.kind === 'write'),
+  // Personal tools first, then the company ones under their own label; reads before writes in each.
+  const byKind = (company: boolean) => {
+    const set = mcpTools.filter((tool) => 'company' in tool === company);
+    return [...set.filter((x) => x.kind === 'read'), ...set.filter((x) => x.kind === 'write')];
+  };
+  const toolGroups = [
+    { label: null, rows: byKind(false) },
+    { label: m.companyTools, rows: byKind(true) },
   ];
   const featureIcons = ['/mcp/f1.webp', '/mcp/f2.webp', '/mcp/f3.webp'];
   const revokeIcons = [Gear, Shield, Ban];
@@ -323,6 +333,31 @@ export default async function McpPage({ params }: { params: Promise<{ locale: st
               {m.setupTitle}
             </h2>
             <p className={lead}>{m.setupIntro}</p>
+            <figure className="mt-4">
+              {/* preload="none": nothing but the poster loads until the visitor presses play. */}
+              <video
+                controls
+                playsInline
+                preload="none"
+                poster="/films/mcp-install.jpg"
+                aria-label={m.filmLabel}
+                width={1920}
+                height={1080}
+                className="block aspect-video w-full rounded-2xl bg-chip shadow-[var(--w-shadow-card)]"
+              >
+                <source src="/films/mcp-install.mp4" type="video/mp4" />
+                <track
+                  kind="captions"
+                  src={`/films/mcp-install.${locale}.vtt`}
+                  srcLang={htmlLang[locale]}
+                  label={m.filmTrack}
+                  default
+                />
+              </video>
+              <figcaption className="mt-2 text-[0.8rem] leading-[1.55] text-ink-2">
+                <span className="font-semibold text-ink">{m.filmTitle}.</span> {m.filmCaption}
+              </figcaption>
+            </figure>
             <div className={`${card} mt-4 p-4 sm:p-5`}>
               <McpSetup
                 tabs={tabs}
@@ -351,31 +386,43 @@ export default async function McpPage({ params }: { params: Promise<{ locale: st
                   <span>{m.colKind}</span>
                 </div>
                 <ul>
-                  {rows.map((tool) => (
-                    <li
-                      key={tool.name}
-                      className="grid grid-cols-[1fr_auto] items-center gap-x-3 gap-y-0.5 border-t border-line/60 px-4 py-2 first:border-t-0 sm:grid-cols-[11.5rem_1fr_3.75rem] sm:first:border-t"
-                    >
-                      <code
-                        dir="ltr"
-                        className="text-start font-mono text-[0.74rem] font-medium text-ink"
+                  {toolGroups.flatMap(({ label, rows }) => [
+                    ...(label
+                      ? [
+                          <li
+                            key={label}
+                            className="border-t border-line/60 bg-chip px-4 py-2 text-[0.74rem] font-semibold text-ink-2"
+                          >
+                            {label}
+                          </li>,
+                        ]
+                      : []),
+                    ...rows.map((tool) => (
+                      <li
+                        key={tool.name}
+                        className="grid grid-cols-[1fr_auto] items-center gap-x-3 gap-y-0.5 border-t border-line/60 px-4 py-2 first:border-t-0 sm:grid-cols-[11.5rem_1fr_3.75rem] sm:first:border-t"
                       >
-                        {tool.name}
-                      </code>
-                      <span
-                        className={`inline-flex h-5 w-fit items-center justify-self-end rounded-md px-2 text-[0.68rem] font-semibold sm:order-3 sm:justify-self-start ${
-                          tool.kind === 'read'
-                            ? 'bg-blue/10 text-blue'
-                            : 'bg-accent-wash text-accent'
-                        }`}
-                      >
-                        {tool.kind === 'read' ? m.read : m.write}
-                      </span>
-                      <span className="col-span-2 text-[0.78rem] leading-[1.4] text-ink-2 sm:order-2 sm:col-span-1">
-                        {m.toolDoes[tool.name]}
-                      </span>
-                    </li>
-                  ))}
+                        <code
+                          dir="ltr"
+                          className="text-start font-mono text-[0.74rem] font-medium text-ink"
+                        >
+                          {tool.name}
+                        </code>
+                        <span
+                          className={`inline-flex h-5 w-fit items-center justify-self-end rounded-md px-2 text-[0.68rem] font-semibold sm:order-3 sm:justify-self-start ${
+                            tool.kind === 'read'
+                              ? 'bg-blue/10 text-blue'
+                              : 'bg-accent-wash text-accent'
+                          }`}
+                        >
+                          {tool.kind === 'read' ? m.read : m.write}
+                        </span>
+                        <span className="col-span-2 text-[0.78rem] leading-[1.4] text-ink-2 sm:order-2 sm:col-span-1">
+                          {m.toolDoes[tool.name]}
+                        </span>
+                      </li>
+                    )),
+                  ])}
                 </ul>
               </div>
               <aside className="agents-card flex flex-col items-center rounded-2xl p-5 text-center shadow-[var(--w-shadow-card)] lg:sticky lg:top-4">
