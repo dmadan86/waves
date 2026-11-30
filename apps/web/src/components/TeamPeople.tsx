@@ -15,13 +15,14 @@ import {
   type Balance,
   type PeopleRow,
 } from '@/lib/company/people';
-import { teamStrings as s } from '@/lib/company/teamStrings';
+import { useTeamStrings } from '@/lib/company/useCompanyStrings';
 import { memberName, todayIso, useCompanyView, type CompanyMember } from '@/lib/company/view';
 import { useAttendance, useWorkTasks } from '@/lib/company/workday';
 
 const SETTLED: Balance = { kind: 'settled', amount: 0n };
 
 export function TeamPeople({ groupId }: { groupId: string }) {
+  const s = useTeamStrings();
   const view = useCompanyView(groupId);
   const marks = useAttendance(groupId);
   const allTasks = useWorkTasks(groupId);

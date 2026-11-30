@@ -9,7 +9,7 @@ import { TeamAttendance } from '@/components/TeamAttendance';
 import { TeamDepartments } from '@/components/TeamDepartments';
 import { TeamPeople } from '@/components/TeamPeople';
 import { TeamWork } from '@/components/TeamWork';
-import { teamStrings as s } from '@/lib/company/teamStrings';
+import { useTeamStrings } from '@/lib/company/useCompanyStrings';
 import { useCompanyView } from '@/lib/company/view';
 import { useWorkdayAccess } from '@/lib/company/workday';
 
@@ -17,6 +17,7 @@ type Seg = 'people' | 'attendance' | 'work';
 const isSeg = (v: string | null): v is Seg => v === 'people' || v === 'attendance' || v === 'work';
 
 function TeamBody({ groupId }: { groupId: string }) {
+  const s = useTeamStrings();
   const view = useCompanyView(groupId);
   const access = useWorkdayAccess(groupId);
   const router = useRouter();

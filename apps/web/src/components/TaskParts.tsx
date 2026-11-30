@@ -16,7 +16,7 @@ import {
 } from 'lucide-react';
 
 import { memberName, type CompanyMember } from '@/lib/company/view';
-import { workStrings as s } from '@/lib/company/workStrings';
+import { useWorkStrings } from '@/lib/company/useCompanyStrings';
 import { MAX_TASK_HELPERS } from '@/lib/company/workTasks';
 
 const disc = (ink: string, size: number): React.CSSProperties => ({
@@ -43,6 +43,7 @@ export function StatTiles({
   dueToday: number;
   completed: number;
 }) {
+  const s = useWorkStrings();
   const tiles = [
     { n: all, label: s.allTasks, icon: <CheckSquare size={16} />, ink: 'var(--w-brand)' },
     { n: overdue, label: s.overdue, icon: <AlertCircle size={16} />, ink: NEG },
@@ -90,6 +91,7 @@ export function TaskMonth({
   selected: string | null;
   onSelect: (day: string | null) => void;
 }) {
+  const s = useWorkStrings();
   const [ym, setYm] = useState(() => ({
     y: Number(today.slice(0, 4)),
     m: Number(today.slice(5, 7)),
@@ -222,6 +224,7 @@ function HelpersDialog({
   onChange: (next: string[]) => void;
   onClose: () => void;
 }) {
+  const s = useWorkStrings();
   const ref = useRef<HTMLDialogElement>(null);
   const [q, setQ] = useState('');
   useEffect(() => {
@@ -367,6 +370,7 @@ export function HelpersField({
   onChange: (next: string[]) => void;
   disabled?: boolean;
 }) {
+  const s = useWorkStrings();
   const [open, setOpen] = useState(false);
   return (
     <div className="field">

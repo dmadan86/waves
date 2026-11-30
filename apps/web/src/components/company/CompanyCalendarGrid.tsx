@@ -1,7 +1,7 @@
 'use client';
 
 import type { CalendarItem } from '@/lib/company/calendarItems';
-import { calendarStrings as s } from '@/lib/company/calendarStrings';
+import { useCalendarStrings } from '@/lib/company/useCompanyStrings';
 import { todayIso } from '@/lib/company/view';
 
 const DOT: Record<CalendarItem['kind'], string> = {
@@ -26,6 +26,7 @@ export function CompanyCalendarGrid({
   onSelect: (day: string) => void;
   onMonthChange: (year: number, month: number) => void;
 }) {
+  const s = useCalendarStrings();
   const today = todayIso();
   const first = new Date(Date.UTC(year, month - 1, 1));
   const count = new Date(Date.UTC(year, month, 0)).getUTCDate();

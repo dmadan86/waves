@@ -4,9 +4,10 @@
 import { useState } from 'react';
 
 import { useDepartmentEditor } from '@/lib/company/departments';
-import { teamStrings as s } from '@/lib/company/teamStrings';
+import { useTeamStrings } from '@/lib/company/useCompanyStrings';
 
 export function TeamDepartments({ groupId }: { groupId: string }) {
+  const s = useTeamStrings();
   const ed = useDepartmentEditor(groupId);
   const [name, setName] = useState('');
   const [editing, setEditing] = useState<{ id: string; name: string } | null>(null);

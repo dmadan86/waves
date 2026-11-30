@@ -17,7 +17,7 @@ import { useStrings } from '@/i18n-context';
 import { departmentName, useDepartmentEditor } from '@/lib/company/departments';
 import { useEmployeeActions } from '@/lib/company/employeeDetail';
 import { hasHistory } from '@/lib/company/employeeHistory';
-import { employeeStrings as s } from '@/lib/company/employeeStrings';
+import { useEmployeeStrings } from '@/lib/company/useCompanyStrings';
 import {
   canSetEmployment,
   employeeIdHolder,
@@ -32,12 +32,6 @@ import { useAttendance, useWorkTasks } from '@/lib/company/workday';
 import { NO_QUEUE, useSync } from '@/lib/sync';
 import { supabase } from '@/lib/waves';
 
-const TYPE_LABEL: Record<string, string> = {
-  full_time: s.typeFullTime,
-  part_time: s.typePartTime,
-  contractor: s.typeContractor,
-};
-
 function Row({ label, children }: { label: string; children: React.ReactNode }) {
   return (
     <div className="item">
@@ -48,6 +42,12 @@ function Row({ label, children }: { label: string; children: React.ReactNode }) 
 }
 
 export function CompanyEmployeePanel({ groupId, memberId }: { groupId: string; memberId: string }) {
+  const s = useEmployeeStrings();
+  const typeLabel: Record<string, string> = {
+    full_time: s.typeFullTime,
+    part_time: s.typePartTime,
+    contractor: s.typeContractor,
+  };
   const { locale } = useStrings();
   const router = useRouter();
   const view = useCompanyView(groupId);
@@ -183,12 +183,12 @@ export function CompanyEmployeePanel({ groupId, memberId }: { groupId: string; m
                   <option value="">{s.typeNone}</option>
                   {EMPLOYMENT_TYPES.map((type) => (
                     <option key={type} value={type}>
-                      {TYPE_LABEL[type]}
+                      {typeLabel[type]}
                     </option>
                   ))}
                 </select>
               ) : (
-                (TYPE_LABEL[member.employment_type ?? ''] ?? s.typeNone)
+                (typeLabel[member.employment_type ?? ''] ?? s.typeNone)
               )}
             </Row>
             <Row label={s.department}>
@@ -280,6 +280,7 @@ function IdEditor({
   onSave: (raw: string) => void;
   onCancel: () => void;
 }) {
+  const s = useEmployeeStrings();
   const [value, setValue] = useState(initial);
   return (
     <span>
@@ -309,6 +310,7 @@ function DatesForm({
   memberId: string;
   own: boolean;
 }) {
+  const s = useEmployeeStrings();
   const calendar = useCalendar(groupId);
   const { setDates } = useCalendarActions(groupId);
   const cur = calendar.dates.get(memberId);
@@ -408,6 +410,7 @@ function DatesForm({
 
 /** Owner-only: make a manager, choose who they report to (with a reason), and their sites. */
 function TeamCard({ groupId, member }: { groupId: string; member: CompanyMember }) {
+  const s = useEmployeeStrings();
   const view = useCompanyView(groupId);
   const actions = useEmployeeActions(groupId);
   const { mirror, refresh } = useSync();
@@ -538,6 +541,7 @@ function TeamCard({ groupId, member }: { groupId: string; member: CompanyMember 
 
 /** Mark not employed (with last day and note) or re-employ, handling an employee ID that was reused meanwhile. */
 function EmploymentControl({ groupId, member }: { groupId: string; member: CompanyMember }) {
+  const s = useEmployeeStrings();
   const view = useCompanyView(groupId);
   const actions = useEmployeeActions(groupId);
   const employed = !member.left_at;
@@ -678,6 +682,7 @@ function shiftMonth(month: string, n: number): string {
 
 /** A month list of one person's attendance marks. */
 function AttendanceMonth({ groupId, memberId }: { groupId: string; memberId: string }) {
+  const s = useEmployeeStrings();
   const { locale } = useStrings();
   const marks = useAttendance(groupId);
   const thisMonth = todayIso().slice(0, 7);

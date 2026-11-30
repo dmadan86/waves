@@ -9,7 +9,6 @@ import { useMoney } from '@/components/company/Bits';
 import { fill } from '@/i18n';
 import { useStrings } from '@/i18n-context';
 import { useCalendarItems } from '@/lib/company/calendarItems';
-import { calendarStrings } from '@/lib/company/calendarStrings';
 import { useVendorsData } from '@/lib/company/useVendors';
 import { memberName, todayIso, useCompanyView } from '@/lib/company/view';
 import {
@@ -18,7 +17,7 @@ import {
   useWorkTasks,
   type MirrorWorkTask,
 } from '@/lib/company/workday';
-import { workStrings } from '@/lib/company/workStrings';
+import { useWorkStrings } from '@/lib/company/useCompanyStrings';
 import { taskPayload } from '@/lib/company/workTasks';
 
 type Bucket = 'overdue' | 'today' | 'week' | 'later';
@@ -127,6 +126,7 @@ export function QuickActions({ groupId }: { groupId: string }) {
 }
 
 export function TaskBoard({ groupId }: { groupId: string }) {
+  const workStrings = useWorkStrings();
   const { t, locale } = useStrings();
   const h = t.company.home;
   const view = useCompanyView(groupId);
@@ -237,14 +237,13 @@ export function TaskBoard({ groupId }: { groupId: string }) {
   );
 }
 
-const LABELS = {
-  birthdayOf: calendarStrings.birthdayOf,
-  anniversaryOf: calendarStrings.anniversaryOf,
-};
-
 export function ComingUp({ groupId }: { groupId: string }) {
   const { t, locale } = useStrings();
   const h = t.company.home;
+  const LABELS = {
+    birthdayOf: t.company.calendar.birthdayOf,
+    anniversaryOf: t.company.calendar.anniversaryOf,
+  };
   const view = useCompanyView(groupId);
   const today = todayIso();
   const y = Number(today.slice(0, 4));

@@ -5,7 +5,7 @@ import { useState } from 'react';
 
 import type { MirrorEvent, MirrorHoliday, MirrorLeave } from '@/lib/company/calendar';
 import { useCalendar, useCalendarAccess, useCalendarActions } from '@/lib/company/calendar';
-import { calendarStrings as s } from '@/lib/company/calendarStrings';
+import { useCalendarStrings } from '@/lib/company/useCompanyStrings';
 import { memberName, todayIso, useCompanyView } from '@/lib/company/view';
 import {
   daysText,
@@ -43,7 +43,7 @@ function Panel({
   onClose,
   onSave,
   onRemove,
-  saveLabel = s.save,
+  saveLabel,
   disabled,
   children,
 }: {
@@ -56,6 +56,7 @@ function Panel({
   disabled?: boolean;
   children: React.ReactNode;
 }) {
+  const s = useCalendarStrings();
   const [busy, setBusy] = useState(false);
   const [fail, setFail] = useState<string | null>(null);
   const run = (fn: () => Promise<void>) => {
@@ -90,7 +91,7 @@ function Panel({
           {s.cancel}
         </button>
         <button type="submit" className="btn brand" disabled={!!error || busy || disabled}>
-          {saveLabel}
+          {saveLabel ?? s.save}
         </button>
       </div>
     </form>
@@ -107,6 +108,7 @@ export function CalendarChooser({
   onPick: (kind: ChooserKind) => void;
   onClose: () => void;
 }) {
+  const s = useCalendarStrings();
   const access = useCalendarAccess(groupId);
   const choices: [ChooserKind, string][] = access.isOwner
     ? [
@@ -150,6 +152,7 @@ export function HolidayForm({
   holiday?: MirrorHoliday;
   onClose: () => void;
 }) {
+  const s = useCalendarStrings();
   const act = useCalendarActions(groupId);
   const { suspended } = useCompanyView(groupId);
   const today = todayIso();
@@ -203,6 +206,7 @@ export function EventForm({
   event?: MirrorEvent;
   onClose: () => void;
 }) {
+  const s = useCalendarStrings();
   const act = useCalendarActions(groupId);
   const view = useCompanyView(groupId);
   const projects = useProjects(groupId);
@@ -291,6 +295,7 @@ export function LeaveForm({
   mode: 'request' | 'record';
   onClose: () => void;
 }) {
+  const s = useCalendarStrings();
   const act = useCalendarActions(groupId);
   const access = useCalendarAccess(groupId);
   const view = useCompanyView(groupId);
@@ -424,6 +429,7 @@ export function LeaveDecision({
   leave: MirrorLeave;
   onClose: () => void;
 }) {
+  const s = useCalendarStrings();
   const act = useCalendarActions(groupId);
   const view = useCompanyView(groupId);
   const [note, setNote] = useState('');
@@ -480,6 +486,7 @@ export function MyDatesForm({
   memberId?: string;
   onClose: () => void;
 }) {
+  const s = useCalendarStrings();
   const access = useCalendarAccess(groupId);
   const cal = useCalendar(groupId);
   const act = useCalendarActions(groupId);

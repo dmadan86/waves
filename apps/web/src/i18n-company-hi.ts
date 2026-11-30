@@ -1,8 +1,10 @@
 /** hi translation of the company space and the Me page (generated once, edit freely). */
 import type { CompanyStrings } from './i18n-company';
+import { pagesHi } from './i18n-company-pages-hi';
 import type { MeStrings } from './i18n-me';
 
 export const companyHi: CompanyStrings = {
+  ...pagesHi,
   nav: {
     overview: 'ओवरव्यू',
     payments: 'भुगतान',

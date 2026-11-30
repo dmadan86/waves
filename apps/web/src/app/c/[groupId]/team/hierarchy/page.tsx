@@ -5,13 +5,14 @@ import Link from 'next/link';
 import { useParams } from 'next/navigation';
 
 import { CompanyFrame } from '@/components/CompanyFrame';
-import { calendarStrings as s } from '@/lib/company/calendarStrings';
+import { useCalendarStrings } from '@/lib/company/useCompanyStrings';
 import { useEmployeeActions } from '@/lib/company/employeeDetail';
 import { memberName, useCompanyView, type CompanyMember } from '@/lib/company/view';
 import { friendlyError } from '@/lib/errors';
 
 /** Owners, their managers and each manager's team in one tree. */
 export default function CompanyHierarchyPage() {
+  const s = useCalendarStrings();
   const { groupId } = useParams<{ groupId: string }>();
   return (
     <CompanyFrame groupId={groupId}>
@@ -28,6 +29,7 @@ export default function CompanyHierarchyPage() {
 }
 
 function Tree({ groupId }: { groupId: string }) {
+  const s = useCalendarStrings();
   const view = useCompanyView(groupId);
   const { assign } = useEmployeeActions(groupId);
   const [error, setError] = useState<string | null>(null);

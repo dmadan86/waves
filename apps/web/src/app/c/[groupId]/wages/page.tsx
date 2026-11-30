@@ -21,7 +21,8 @@ import { useEmployeeActions } from '@/lib/company/employeeDetail';
 import { useEntryActions } from '@/lib/company/entryActions';
 import { todayIso, memberName, useCompanyView } from '@/lib/company/view';
 import { useAttendance } from '@/lib/company/workday';
-import { fillText, wagesStrings as s } from '@/lib/company/wagesStrings';
+import { fillText } from '@/lib/company/wagesStrings';
+import { useWagesStrings } from '@/lib/company/useCompanyStrings';
 import { useWagesSites } from '@/lib/company/wagesSites';
 import { money } from '@/lib/money';
 import { friendlyError } from '@/lib/errors';
@@ -44,6 +45,7 @@ function spanRange(span: Span, today: string): { start: string; end: string } {
 }
 
 export default function CompanyWagesPage() {
+  const s = useWagesStrings();
   const { groupId } = useParams<{ groupId: string }>();
   const view = useCompanyView(groupId);
   const actions = useEntryActions(groupId);

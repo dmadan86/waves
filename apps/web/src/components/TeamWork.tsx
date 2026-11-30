@@ -14,7 +14,7 @@ import { EmptyTasksArt, HelpersField, StatTiles, TaskMonth } from '@/components/
 import { SegmentedTabs } from '@/components/SegmentedTabs';
 import { memberName, todayIso, useCompanyView, type CompanyMember } from '@/lib/company/view';
 import { useCompanyPhotos } from '@/lib/company/entryActions';
-import { workStrings as s } from '@/lib/company/workStrings';
+import { useWorkStrings } from '@/lib/company/useCompanyStrings';
 import {
   addTaskPayloads,
   priorityMark,
@@ -44,7 +44,7 @@ type Status = Payload['status'];
 type Panel = { kind: 'add' } | { kind: 'edit'; draft: Payload } | { kind: 'status'; id: string };
 
 const STATUSES: Status[] = ['todo', 'doing', 'done', 'blocked'];
-const label = (st: Status) => s[st];
+const label = (s: ReturnType<typeof useWorkStrings>, st: Status) => s[st];
 
 /** A task's photos; the assignee and helpers (anyone who can open the task here) add more and remove their own. */
 function Photos({
@@ -59,6 +59,7 @@ function Photos({
   canRemove: (uploaderMemberId: string) => boolean;
   refresh?: () => Promise<unknown> | void;
 }) {
+  const s = useWorkStrings();
   const photos = useCompanyPhotos(taskId);
   const [err, setErr] = useState('');
   const [busy, setBusy] = useState(false);
@@ -118,6 +119,7 @@ function Photos({
 }
 
 export function TeamWork({ groupId }: { groupId: string }) {
+  const s = useWorkStrings();
   const view = useCompanyView(groupId);
   const access = useWorkdayAccess(groupId);
   const tasks = useWorkTasks(groupId);
@@ -266,7 +268,7 @@ export function TeamWork({ groupId }: { groupId: string }) {
               .join(' · ')}
           </small>
         </button>
-        <span>{label(t.status)}</span>
+        <span>{label(s, t.status)}</span>
         {canEdit(t) && canChange(t) ? (
           <>
             <button
@@ -539,6 +541,7 @@ function StatusPanel({
   onPick: (status: Status, text: string) => void;
   onClose: () => void;
 }) {
+  const s = useWorkStrings();
   const [text, setText] = useState('');
   const [needReason, setNeedReason] = useState(false);
   const pick = (status: Status) => {
@@ -566,7 +569,7 @@ function StatusPanel({
             aria-pressed={task.status === st}
             onClick={() => pick(st)}
           >
-            {label(st)}
+            {label(s, st)}
           </button>
         ))}
       </div>
@@ -622,6 +625,7 @@ function EditTask({
   onSave: () => void;
   onClose: () => void;
 }) {
+  const s = useWorkStrings();
   return (
     <form
       className="card"
@@ -752,6 +756,7 @@ function PriorityField({
   onChange: (next: TaskPriority) => void;
   disabled: boolean;
 }) {
+  const s = useWorkStrings();
   return (
     <label className="field">
       <span className="field-label">{s.priority}</span>
@@ -783,6 +788,7 @@ function AddTask({
   save: (p: Payload) => Promise<unknown>;
   refresh: () => Promise<unknown> | void;
 }) {
+  const s = useWorkStrings();
   const maxDay = maxTaskDay(today);
   const [title, setTitle] = useState('');
   const [ids, setIds] = useState<string[]>(people.length === 1 ? [people[0]!.id] : []);

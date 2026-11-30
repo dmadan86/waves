@@ -6,7 +6,8 @@ import {
   type CompanyStatement,
 } from '@waves/core';
 
-import { fillText, wagesStrings as s } from './wagesStrings';
+import { fillText } from './wagesStrings';
+import type { CompanyStrings } from '@/i18n-company';
 
 export type StatementPeriod = 'month' | 'last' | 'all';
 
@@ -31,7 +32,7 @@ export function periodRange(period: StatementPeriod, today: string): { from: str
 }
 
 /** shortcut: web has no custom-tag hook yet, so a tag key reads as its words; upgrade when tags are ported. */
-export function kindLabel(entry: CompanyEntry): string {
+export function kindLabel(s: CompanyStrings['wages'], entry: CompanyEntry): string {
   switch (entry.kind) {
     case 'expense':
       return entry.category ? entry.category.replace(/[_-]+/g, ' ') : s.kOther;
@@ -67,7 +68,11 @@ export function statementText(
 const csvCell = (v: string): string => (/[",\n]/.test(v) ? `"${v.replace(/"/g, '""')}"` : v);
 
 /** Date, type, note, amount, running balance: plain numbers so a spreadsheet can add them. */
-export function statementCsv(statement: CompanyStatement, currency: string): string {
+export function statementCsv(
+  statement: CompanyStatement,
+  currency: string,
+  s: CompanyStrings['wages'],
+): string {
   const minorUnit = (m: bigint): string => {
     const exp = minorUnitExponent(currency as CurrencyCode);
     const neg = m < 0n;
@@ -76,7 +81,7 @@ export function statementCsv(statement: CompanyStatement, currency: string): str
     return neg ? `-${out}` : out;
   };
   const rows = statement.rows.map(({ entry, delta, running }) =>
-    [entry.occurredOn, kindLabel(entry), entry.note ?? '', minorUnit(delta), minorUnit(running)]
+    [entry.occurredOn, kindLabel(s, entry), entry.note ?? '', minorUnit(delta), minorUnit(running)]
       .map(csvCell)
       .join(','),
   );
