@@ -1766,10 +1766,9 @@ function LedgerGroupScreen() {
         gap: theme.spacing.xs,
       }}
     >
-      {/* Plain underline tabs on the page — no card, no border. */}
+      {/* The standard tabs (icon over word, full-size label), as on every other screen. */}
       <View>
         <SegmentedTabs<Tab>
-          pill
           divider
           value={activeTab}
           onChange={(next) => {
