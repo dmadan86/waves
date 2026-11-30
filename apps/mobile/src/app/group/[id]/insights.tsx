@@ -36,9 +36,11 @@ import {
   spendingTotal,
   type CategoryId,
   fallbackCurrency,
+  hasHouseholdHome,
 } from '@waves/core';
 import { EmptyState, iconSize, Row, Text, useTheme } from '@waves/ui';
 
+import { HouseholdTabHeader } from '@/components/household/HouseholdTabHeader';
 import { withScenicGroup } from '@/components/ScenicScope';
 import { CategoryBadge } from '@/components/Category';
 import { ChoiceRow, SheetOverlay } from '@/components/expense/SheetOverlay';
@@ -103,6 +105,7 @@ function InsightsScreen() {
   const viewerId = useViewerId();
 
   const { group, members, expenses } = useGroup(groupId);
+  const household = hasHouseholdHome(group.data);
 
   // Spending is a read of expenses the phone already mirrors, so it is computed
   // on the device (ADR-005) rather than fetched — the local-first twin of the
@@ -167,28 +170,57 @@ function InsightsScreen() {
         contentContainerStyle={{ paddingBottom: clearance }}
         showsVerticalScrollIndicator={false}
       >
-        <ScenicHeader
-          title={t.spending}
-          trailing={
-            month ? (
-              <PillButton
-                icon="calendar-outline"
-                label={monthLabel(month, locale, true)}
-                accessibilityLabel={`${t.spendPickMonth}: ${monthLabel(month, locale, true)}`}
-                onPress={() => setSheet('month')}
+        {household ? (
+          <>
+            <HouseholdTabHeader
+              groupId={groupId}
+              title={t.personalHome.navReports}
+              actions={
+                month ? (
+                  <PillButton
+                    icon="calendar-outline"
+                    label={monthLabel(month, locale, true)}
+                    accessibilityLabel={`${t.spendPickMonth}: ${monthLabel(month, locale, true)}`}
+                    onPress={() => setSheet('month')}
+                  />
+                ) : null
+              }
+            />
+            <View style={{ paddingHorizontal: theme.spacing.lg }}>
+              <SegmentedPills<Scope>
+                value={scope}
+                onChange={setScope}
+                options={[
+                  { value: Scope.Group, label: t.extras.theGroup },
+                  { value: Scope.Mine, label: t.extras.justMe },
+                ]}
               />
-            ) : null
-          }
-        >
-          <SegmentedPills<Scope>
-            value={scope}
-            onChange={setScope}
-            options={[
-              { value: Scope.Group, label: t.extras.theGroup },
-              { value: Scope.Mine, label: t.extras.justMe },
-            ]}
-          />
-        </ScenicHeader>
+            </View>
+          </>
+        ) : (
+          <ScenicHeader
+            title={t.spending}
+            trailing={
+              month ? (
+                <PillButton
+                  icon="calendar-outline"
+                  label={monthLabel(month, locale, true)}
+                  accessibilityLabel={`${t.spendPickMonth}: ${monthLabel(month, locale, true)}`}
+                  onPress={() => setSheet('month')}
+                />
+              ) : null
+            }
+          >
+            <SegmentedPills<Scope>
+              value={scope}
+              onChange={setScope}
+              options={[
+                { value: Scope.Group, label: t.extras.theGroup },
+                { value: Scope.Mine, label: t.extras.justMe },
+              ]}
+            />
+          </ScenicHeader>
+        )}
 
         <ScenicBody>
           {loading ? (

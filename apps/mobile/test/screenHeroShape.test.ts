@@ -30,7 +30,7 @@ const SRC = join(__dirname, '../src');
 const source = (relativePath: string): string => readFileSync(join(SRC, relativePath), 'utf8');
 
 describe('every hero is a deliberate shape, not a drift from the shared one', () => {
-  it('a split group wears the original photo hero; a household ledger wears the plain tab header', () => {
+  it('a split group wears the original photo hero; a household ledger wears the Personal tab header', () => {
     const hero = source('components/GroupHero.tsx');
     expect(hero).toMatch(/export function GroupHero\b/);
     expect(hero).toMatch(/HOME_HERO_PHOTOS/);
@@ -39,8 +39,8 @@ describe('every hero is a deliberate shape, not a drift from the shared one', ()
     const screen = source('app/group/[id]/index.tsx');
     expect(screen).toMatch(/<GroupHero\b/);
     expect(screen).toMatch(/const classic = !hasHouseholdHome\(groupData\)/);
-    // The household ledger view draws the same plain header as the household Home.
-    expect(screen).toMatch(/<TabHeader\b/);
+    // The household ledger view draws the same header bar as the household Home.
+    expect(screen).toMatch(/<HouseholdTabHeader\b/);
     expect(screen).not.toMatch(/<ScenicScreen\b/);
   });
 
@@ -282,10 +282,12 @@ describe('scenic on the personal social screens, calm everywhere else', () => {
     expect(source('app/(tabs)/index.tsx')).toMatch(/HomeHeroBackground/);
   });
 
-  it('group screens are scenic for personal groups and calm for a company', () => {
+  it('group screens are scenic for trips and friends and calm for a company or a household', () => {
     wrapped('app/group/[id]/index.tsx', 'withScenicGroup');
     wrapped('app/group/[id]/add-expense.tsx', 'withScenicGroup');
-    expect(source('components/ScenicScope.tsx')).toMatch(/GroupType\.Company\) return <Screen/);
+    expect(source('components/ScenicScope.tsx')).toMatch(
+      /GroupType\.Company \|\| hasHouseholdHome\(group\.data\)\)\s+return <Screen/,
+    );
   });
 
   it('company screens, the Personal money tab and the shared header stay calm', () => {

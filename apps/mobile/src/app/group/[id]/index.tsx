@@ -108,7 +108,7 @@ import { NewDot, NewPill } from '@/components/NewMark';
 import { UNREAD_GREEN } from '@/components/UnreadDot';
 import { canRemindFromBalanceRow } from '@/lib/balanceRowActions';
 import { leftWithBalance } from '@/lib/settleRow';
-import { router, runBarMove } from '@/lib/navigation';
+import { router } from '@/lib/navigation';
 import { useToast } from '@/lib/toast';
 
 import { CategoryBadge } from '@/components/Category';
@@ -122,8 +122,8 @@ import { GroupDrafts } from '@/components/GroupDrafts';
 import { GroupHero } from '@/components/GroupHero';
 import { GroupSlimBar } from '@/components/GroupSlimBar';
 import { CollapsingHeader, useCollapsingScroll } from '@/components/standard/CollapsingHero';
-import { TabHeader, TabIconButton } from '@/components/home/TabHeader';
-import { householdUpcomingRoute } from '@/lib/householdTab';
+import { CalmIconButton } from '@/components/calm/CalmHeader';
+import { HouseholdTabHeader } from '@/components/household/HouseholdTabHeader';
 import { StatusBar } from 'expo-status-bar';
 import { AnimatedFlashList } from '@/components/hero/ScenicScreen';
 import { HouseholdHome } from '@/components/HouseholdHome';
@@ -2286,43 +2286,27 @@ function LedgerGroupScreen() {
   if (!classic)
     return (
       <Screen edges={[]}>
-        <TabHeader
-          left={
-            <Row style={{ alignItems: 'center', gap: theme.spacing.md }}>
-              <TabIconButton
-                icon={directionalIcon('arrow-back')}
-                label={t.common.goBack}
-                onPress={() => router.back()}
+        <HouseholdTabHeader
+          groupId={groupId}
+          title={t.personal.nav.transactions}
+          actions={
+            <>
+              <CalmIconButton
+                icon="search-outline"
+                label={t.group.searchExpenses}
+                onPress={() => {
+                  setTab(Tab.Expenses);
+                  setSearchOpen(true);
+                }}
               />
-              <Text
-                accessibilityRole="header"
-                numberOfLines={1}
-                style={{ flex: 1, minWidth: 0, fontSize: 18, lineHeight: 23, fontWeight: '700' }}
-              >
-                {groupData.name?.trim() || groupLabel(groupData, members.data ?? [], viewerId)}
-              </Text>
-            </Row>
+              <CalmIconButton
+                icon="add"
+                label={t.personal.addExpense}
+                onPress={() => router.push(`/group/${groupId}/add-expense` as never)}
+              />
+            </>
           }
-        >
-          <TabIconButton
-            icon="search-outline"
-            label={t.group.searchExpenses}
-            onPress={() => {
-              setTab(Tab.Expenses);
-              setSearchOpen(true);
-            }}
-          />
-          <TabIconButton
-            icon="notifications-outline"
-            label={t.hhome.tabUpcoming}
-            onPress={() => runBarMove('navigate', householdUpcomingRoute(groupId) as never)}
-          />
-          <TabIconButton
-            icon="ellipsis-vertical"
-            label={t.group.settings}
-            onPress={() => setMenuOpen(true)}
-          />
-        </TabHeader>
+        />
         {renderList({
           top:
             pendingForMe.length > 0 ? (
@@ -2425,7 +2409,7 @@ function GroupScreen() {
     <>
       {homeSeen ? (
         <View style={pane(showHome)}>
-          <HouseholdScreen groupId={id ?? ''} visible={showHome} />
+          <HouseholdScreen groupId={id ?? ''} />
         </View>
       ) : null}
       {ledgerSeen ? (

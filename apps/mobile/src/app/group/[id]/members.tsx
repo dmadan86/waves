@@ -21,8 +21,9 @@ import {
   useTheme,
 } from '@waves/ui';
 
-import { EMPLOYEE_ID_MAX, fallbackCurrency } from '@waves/core';
+import { EMPLOYEE_ID_MAX, fallbackCurrency, hasHouseholdHome } from '@waves/core';
 
+import { HouseholdTabHeader } from '@/components/household/HouseholdTabHeader';
 import { withScenicGroup } from '@/components/ScenicScope';
 import { LIST_TILE, ListCard, ListItem } from '@/components/standard';
 import { familyOf } from '@/lib/families';
@@ -307,43 +308,73 @@ function MembersScreen() {
   };
 
   return (
-    <Screen>
-      <Row style={{ paddingHorizontal: theme.spacing.lg, paddingTop: theme.spacing.sm }}>
-        <IconButton label={t.common.back} onPress={() => router.back()}>
-          <Ionicons
-            name={directionalIcon('chevron-back')}
-            size={iconSize.lg}
-            color={theme.color.text}
-          />
-        </IconButton>
-        <View style={{ flex: 1 }}>
-          <Text variant="subheading">{t.members}</Text>
-          <Text variant="caption" tone="muted" numberOfLines={1}>
-            {groupLabel(group.data, members.data ?? [])}
-          </Text>
-        </View>
-        {canAdd ? (
-          <Pressable
-            accessibilityRole="button"
-            accessibilityLabel={t.people.invite}
-            onPress={() => router.push(`/group/${groupId}/invite`)}
-            style={{
-              flexDirection: 'row',
-              alignItems: 'center',
-              gap: 6,
-              height: 32,
-              paddingHorizontal: 12,
-              borderRadius: theme.radius.pill,
-              backgroundColor: theme.color.brandSoft,
-            }}
-          >
-            <Ionicons name="share-outline" size={iconSize.md} color={theme.color.brand} />
-            <Text variant="caption" style={{ color: theme.color.brand, fontWeight: '600' }}>
-              {t.people.invite}
+    <Screen edges={hasHouseholdHome(group.data) ? [] : undefined}>
+      {hasHouseholdHome(group.data) ? (
+        <HouseholdTabHeader
+          groupId={groupId}
+          title={t.members}
+          actions={
+            canAdd ? (
+              <Pressable
+                accessibilityRole="button"
+                accessibilityLabel={t.people.invite}
+                onPress={() => router.push(`/group/${groupId}/invite`)}
+                style={{
+                  flexDirection: 'row',
+                  alignItems: 'center',
+                  gap: 6,
+                  height: 32,
+                  paddingHorizontal: 12,
+                  borderRadius: theme.radius.pill,
+                  backgroundColor: theme.color.brandSoft,
+                }}
+              >
+                <Ionicons name="share-outline" size={iconSize.md} color={theme.color.brand} />
+                <Text variant="caption" style={{ color: theme.color.brand, fontWeight: '600' }}>
+                  {t.people.invite}
+                </Text>
+              </Pressable>
+            ) : null
+          }
+        />
+      ) : (
+        <Row style={{ paddingHorizontal: theme.spacing.lg, paddingTop: theme.spacing.sm }}>
+          <IconButton label={t.common.back} onPress={() => router.back()}>
+            <Ionicons
+              name={directionalIcon('chevron-back')}
+              size={iconSize.lg}
+              color={theme.color.text}
+            />
+          </IconButton>
+          <View style={{ flex: 1 }}>
+            <Text variant="subheading">{t.members}</Text>
+            <Text variant="caption" tone="muted" numberOfLines={1}>
+              {groupLabel(group.data, members.data ?? [])}
             </Text>
-          </Pressable>
-        ) : null}
-      </Row>
+          </View>
+          {canAdd ? (
+            <Pressable
+              accessibilityRole="button"
+              accessibilityLabel={t.people.invite}
+              onPress={() => router.push(`/group/${groupId}/invite`)}
+              style={{
+                flexDirection: 'row',
+                alignItems: 'center',
+                gap: 6,
+                height: 32,
+                paddingHorizontal: 12,
+                borderRadius: theme.radius.pill,
+                backgroundColor: theme.color.brandSoft,
+              }}
+            >
+              <Ionicons name="share-outline" size={iconSize.md} color={theme.color.brand} />
+              <Text variant="caption" style={{ color: theme.color.brand, fontWeight: '600' }}>
+                {t.people.invite}
+              </Text>
+            </Pressable>
+          ) : null}
+        </Row>
+      )}
 
       <ScrollView
         style={{ flex: 1 }}

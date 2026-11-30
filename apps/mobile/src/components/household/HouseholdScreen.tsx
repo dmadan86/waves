@@ -1,34 +1,31 @@
 /**
- * The household home: what a couple's or a family's group opens on. It is the
- * Personal home (`(tabs)/me.tsx`) for the group's shared ledger: the same plain
- * header, hero card, quick-action grid, "This month" card with its month pill,
- * Upcoming and Recent cards and the privacy pill, fed by the group's own
- * expenses, income plans and bills. A balance card adds the one thing a shared
- * ledger has that a personal one cannot: who owes whom.
- * Bills, Income and Upcoming open in place; the full expense list, balances and
- * settle-up sit on the ledger screen (`?view=ledger`).
+ * The household home: what a couple's or a family's group opens on. It IS the Personal home
+ * (`PersonalToday` under Personal's own tab header): the same Day | Week | Month | Year switch,
+ * summary card, sections and spacing, with the group's shared expenses, bills and income plans in
+ * place of the owner's ledger (`PeriodScope`). A balance card adds the one thing a shared ledger
+ * has that a personal one cannot: who owes whom.
+ * Bills, Income and Upcoming open in place; the full expense list, balances and settle-up sit on
+ * the ledger screen (`?view=ledger`).
  */
 import { useEffect, useMemo, useState } from 'react';
-import { BackHandler, Pressable, RefreshControl, View } from 'react-native';
-import Animated from 'react-native-reanimated';
-import { StatusBar } from 'expo-status-bar';
+import { BackHandler, Pressable, RefreshControl, ScrollView, View } from 'react-native';
 import Ionicons from '@expo/vector-icons/Ionicons';
 import { useLocalSearchParams } from 'expo-router';
 
 import {
   billUpcoming,
   billsMonthlyTotal,
-  householdSummary,
   incomeTotal,
   mergeHouseholdUpcoming,
   monthlySpend,
-  compactMoney,
   formatParts,
   money,
   isPoolGroup,
   perDayLeft,
   type CurrencyCode,
   type HouseholdUpcoming,
+  type PersonalBudget,
+  type PersonalTxn,
 } from '@waves/core';
 import { directionalIcon, iconSize, Screen, Text, useTabBarClearance, useTheme } from '@waves/ui';
 
@@ -40,21 +37,15 @@ import {
   UpcomingTab,
   type HouseholdData,
 } from '@/components/household/HouseholdTabs';
-import { GroupHero } from '@/components/GroupHero';
-import { GroupSlimBar } from '@/components/GroupSlimBar';
-import { CollapsingHeader, useCollapsingScroll } from '@/components/standard/CollapsingHero';
-import { leftWithBalance } from '@/lib/settleRow';
+import { HouseholdTabHeader } from '@/components/household/HouseholdTabHeader';
+import { PersonalToday, type PeriodScope } from '@/components/personal/PersonalToday';
 import { NeedRow, NeedsYouCard } from '@/components/calm/NeedsYouCard';
-import { NudgeRow } from '@/components/calm/NudgeRow';
-import { TodayWeek } from '@/components/calm/TodayWeek';
-import { StandardCard } from '@/components/standard';
+import { ListCard, ListItem, RowTile, StandardCard } from '@/components/standard';
 import { useWealthMoney } from '@/components/wealth/parts';
-import { OverflowMenu, type OverflowMenuItem } from '@/components/OverflowMenu';
 import { MonthPill } from '@/components/personal/PersonalHomeParts';
 import { useBlockedUsers } from '@/data/blocked';
 import { useGroupIncome } from '@/data/groupIncome';
 import { groupRentalsSummary, hasGroupRentals } from '@/lib/rentalScope';
-import { ComingUpHome } from '@/components/home/ComingUpHome';
 import { occurrenceIds, useGroupRecurring, useMarkBillPaid } from '@/data/groupRecurring';
 import {
   memberLookup,
@@ -64,19 +55,12 @@ import {
   useGroupRealtime,
 } from '@/data/hooks';
 import { todayIso, useGroupRecords } from '@/data/personal';
-import { groupLabel, isGhost } from '@/data/types';
-import { fill, plural, useStrings } from '@/i18n';
+import { isGhost } from '@/data/types';
+import { fill, plural, useStrings, type UiStrings } from '@/i18n';
 import { usePersonalAmountsHidden } from '@/lib/amountsHidden';
 import { useViewerId } from '@/lib/auth';
-import { dailyPace, weekStartDate } from '@/lib/calm/weekPace';
-import { WEEK_START } from '@/lib/calendarGrid';
-import { compactAmount, needsCompactTile } from '@/lib/householdHome';
-import {
-  householdBudgetNudge,
-  householdNeeds,
-  soleCounterparty,
-  spendByDateRows,
-} from '@/lib/householdToday';
+import { compactAmount } from '@/lib/householdHome';
+import { householdNeeds, soleCounterparty } from '@/lib/householdToday';
 import { memberNameById } from '@/lib/memberName';
 import {
   barMove,
@@ -85,21 +69,16 @@ import {
   householdLocalBack,
   householdViewFor,
 } from '@/lib/householdTab';
-import { monthLabel, monthsBetween, shiftMonth } from '@/lib/monthNav';
+import { monthLabel } from '@/lib/monthNav';
 import { router, runBarMove, useGoBack } from '@/lib/navigation';
 import {
-  householdGearEntries,
   householdHomeButtons,
-  householdMoreEntries,
   householdScanAction,
-  householdTiles,
   runHouseholdAction,
   type HouseholdAction,
   type HouseholdEntry,
 } from '@/lib/householdEntries';
 import { usePullRefresh } from '@/lib/pullRefresh';
-
-type MenuAnchorBox = { x: number; y: number; width: number; height: number };
 
 type HTab = 'overview' | 'planning' | 'bills' | 'upcoming' | 'income';
 
@@ -107,16 +86,9 @@ const UPCOMING_DAYS = 30;
 
 const tabFor = (hh?: string): HTab => householdViewFor(hh);
 
-export function HouseholdScreen({
-  groupId,
-  visible = true,
-}: {
-  groupId: string;
-  visible?: boolean;
-}) {
+export function HouseholdScreen({ groupId }: { groupId: string }) {
   const theme = useTheme();
   const { t, locale } = useStrings();
-  const h = t.hhome;
   const c = t.calm;
   const wmoney = useWealthMoney();
   const viewerId = useViewerId();
@@ -127,7 +99,7 @@ export function HouseholdScreen({
   const { hidden } = usePersonalAmountsHidden();
   useGroupRealtime(groupId);
 
-  const { group, members, everyone, expenses, settlements } = useGroup(groupId);
+  const { group, everyone, expenses } = useGroup(groupId);
   const { rules } = useGroupRecurring(groupId);
   const { plans } = useGroupIncome(groupId);
   const budget = useGroupBudget(groupId);
@@ -154,17 +126,7 @@ export function HouseholdScreen({
     return () => listener.remove();
   }, [localBack]);
   const backPress = () => (tab === 'overview' ? goBack() : hh ? router.back() : setTab('overview'));
-  const [menuOpen, setMenuOpen] = useState(false);
-  const [moreOpen, setMoreOpen] = useState(false);
-  const [monthsBack, setMonthsBack] = useState(0);
-  const [monthMenuOpen, setMonthMenuOpen] = useState(false);
-  const [monthAnchor, setMonthAnchor] = useState<MenuAnchorBox | null>(null);
   const ledger = useGroupLedger(groupId, viewerId);
-  const { scrollY, onScroll: collapseScroll } = useCollapsingScroll();
-  const pendingForMe = (settlements.data ?? []).filter(
-    (settlement) =>
-      settlement.status === 'initiated' && settlement.to_member_id === ledger.myMemberId,
-  );
 
   const currency = group.data?.default_currency ?? 'INR';
   const today = todayIso();
@@ -181,32 +143,27 @@ export function HouseholdScreen({
       ? BALANCE_MASK
       : compactAmount(formatParts(money(minor, currency as CurrencyCode), { locale }));
 
-  // The three headline tiles are tight on a phone: short figures from 1 lakh/100K up, the standard
-  // formatter (so no stray ".0") below that.
-  const tileFmt = (minor: bigint): string =>
-    hidden || !needsCompactTile(minor)
-      ? fmt(minor)
-      : compactMoney(money(minor, currency as CurrencyCode), { locale });
-
   const live = useMemo(
     () => expenses.rows.filter((row) => row.currentVersion && !row.deleted_at),
     [expenses.rows],
   );
-  const currentMonth = today.slice(0, 7);
-  const month = monthsBack === 0 ? currentMonth : shiftMonth(currentMonth, -monthsBack);
-  // Browse back to the first month with an expense, never into empty past.
-  const earliest = useMemo(
+  const month = today.slice(0, 7);
+  // The group's shared spend in Personal's own shape, so Personal's Home can draw it.
+  const spendTxns = useMemo(
     () =>
-      live.reduce(
-        (min, row) =>
-          row.currentVersion!.expense_date.slice(0, 7) < min
-            ? row.currentVersion!.expense_date.slice(0, 7)
-            : min,
-        currentMonth,
-      ),
-    [live, currentMonth],
+      live.map((row): PersonalTxn => ({
+        id: row.id,
+        kind: 'expense',
+        amount: BigInt(row.currentVersion!.amount),
+        currency: row.currentVersion!.currency as CurrencyCode,
+        category: row.currentVersion!.category,
+        note: row.currentVersion!.description,
+        date: row.currentVersion!.expense_date,
+        loanId: null,
+        recurringId: null,
+      })),
+    [live],
   );
-  const maxBack = Math.max(0, monthsBetween(earliest, currentMonth));
   const history = useMemo(
     () =>
       monthlySpend(
@@ -221,7 +178,6 @@ export function HouseholdScreen({
     [live, currency, month],
   );
   const spent = history[history.length - 1]?.total ?? 0n;
-  const last = history[history.length - 2]?.total ?? 0n;
   // Rent received this month in the household's own rentals counts as income.
   const rentalRecords = useGroupRecords(hasGroupRentals(group.data?.type) ? groupId : undefined);
   const rentals = useMemo(
@@ -229,8 +185,21 @@ export function HouseholdScreen({
     [rentalRecords, month, currency],
   );
   const income = incomeTotal(plans, currency) + rentals.received;
-  const summary = householdSummary({ spent, lastMonthSpent: last, income });
   const budgetMinor = budget.data?.amountMinor ?? null;
+  const overallBudget = useMemo<PersonalBudget[]>(
+    () =>
+      budgetMinor !== null && budgetMinor > 0n
+        ? [
+            {
+              id: 'household',
+              category: null,
+              limit: budgetMinor,
+              currency: currency as CurrencyCode,
+            },
+          ]
+        : [],
+    [budgetMinor, currency],
+  );
   const limit =
     budgetMinor !== null && budgetMinor > 0n ? budgetMinor : income > 0n ? income : null;
 
@@ -285,30 +254,15 @@ export function HouseholdScreen({
   const deps = {
     router: { push: router.push, replace: barTo },
     showView: (v: 'bills' | 'income' | 'upcoming') => setTab(v),
-    openMore: () => setMoreOpen(true),
+    openMore: () => undefined, // The household has no More menu: its tools are rows on Home.
   };
   const go = (action: HouseholdAction) => () => runHouseholdAction(action, deps);
   const pick = (entries: HouseholdEntry[], key: string): HouseholdAction =>
     entries.find((entry) => entry.key === key)!.action;
-  const tiles = householdTiles(groupId);
   const buttons = householdHomeButtons(groupId);
-  const moreEntries = householdMoreEntries(groupId, 0);
-  const gearEntries = householdGearEntries(groupId);
-  /** An OverflowMenu row: a `route` action is the menu's own push, anything else a press. */
-  const menuAction = (entries: HouseholdEntry[], key: string) => {
-    const action = pick(entries, key);
-    return action.kind === 'route' ? { route: action.route as never } : { onPress: go(action) };
-  };
-
   if (!group.data) return <View style={{ flex: 1 }} />;
 
-  const perDay = monthsBack === 0 && limit !== null ? perDayLeft(limit - spent, today) : 0n;
-  const canBrowse = maxBack > 0;
-  const monthItems: OverflowMenuItem[] = Array.from({ length: maxBack + 1 }, (_, back) => ({
-    icon: back === monthsBack ? 'checkmark' : 'calendar-outline',
-    label: monthLabel(shiftMonth(currentMonth, -back), locale),
-    onPress: () => setMonthsBack(back),
-  }));
+  const perDay = limit !== null ? perDayLeft(limit - spent, today) : 0n;
 
   const data: HouseholdData = {
     groupId,
@@ -331,114 +285,11 @@ export function HouseholdScreen({
     perDay,
     billsMonthly: billsMonthlyTotal(rules, currency),
     monthPill: (
-      <MonthPill
-        label={monthLabel(month, locale)}
-        spokenLabel={t.personal.dash.pickMonth}
-        onPress={
-          canBrowse
-            ? (anchor) => {
-                setMonthAnchor(anchor);
-                setMonthMenuOpen(true);
-              }
-            : undefined
-        }
-      />
+      <MonthPill label={monthLabel(month, locale)} spokenLabel={t.personal.dash.pickMonth} />
     ),
     onTab: setTab,
-    onMore: () => setMoreOpen(true),
     onLedger: toLedger,
   };
-
-  // Mirrors Personal: the More tile holds the less-used tools, the header menu the
-  // space's own settings (people, scene, lock).
-  const moreItems: OverflowMenuItem[] = [
-    { icon: 'receipt-outline', label: h.allExpenses, ...menuAction(moreEntries, 'allExpenses') },
-    {
-      icon: 'swap-horizontal-outline',
-      label: t.household.whoPaid,
-      ...menuAction(moreEntries, 'whoPaid'),
-    },
-    { icon: 'notifications-outline', label: h.tabUpcoming, ...menuAction(moreEntries, 'upcoming') },
-    { icon: 'pie-chart-outline', label: t.spending, ...menuAction(moreEntries, 'spending') },
-    {
-      icon: 'scan-outline',
-      label: t.scanBill, // Stamped at the tap, so each scan opens the capture screen fresh.
-      onPress: () => runHouseholdAction(householdScanAction(groupId), deps),
-    },
-    { icon: 'mic-outline', label: t.personalHome.moreVoice, ...menuAction(moreEntries, 'voice') },
-    {
-      icon: 'pricetags-outline',
-      label: t.personal.dash.toolCategories,
-      ...menuAction(moreEntries, 'categories'),
-    },
-    {
-      icon: 'cloud-upload-outline',
-      label: t.groupImport.menu,
-      ...menuAction(moreEntries, 'import'),
-    },
-    { icon: 'download-outline', label: t.groupExport.menu, ...menuAction(moreEntries, 'export') },
-  ];
-  const menuItems: OverflowMenuItem[] = [
-    {
-      icon: 'search-outline',
-      label: t.group.searchExpenses,
-      section: 'find',
-      onPress: go(pick(buttons, 'search')),
-    },
-    {
-      icon: 'calendar-outline',
-      label: t.comingUp.seeCalendar,
-      section: 'find',
-      route: `/group/${groupId}/calendar` as never,
-    },
-    {
-      icon: 'mic-outline',
-      label: t.personalHome.moreVoice,
-      section: 'find',
-      onPress: () => router.push({ pathname: '/voice', params: { group: groupId } }),
-    },
-    {
-      icon: 'people-outline',
-      label: t.members,
-      section: 'people',
-      ...menuAction(gearEntries, 'members'),
-    },
-    {
-      icon: 'qr-code-outline',
-      label: t.people.inviteTitle,
-      section: 'people',
-      ...menuAction(gearEntries, 'invite'),
-    },
-    // Share it: nobody owes anybody, so a pot has no Settle up.
-    ...(isPoolGroup(group.data)
-      ? []
-      : [
-          {
-            icon: 'cash-outline' as const,
-            label: t.settleUp,
-            section: 'people' as const,
-            ...menuAction(gearEntries, 'settle'),
-          },
-        ]),
-    {
-      icon: 'settings-outline',
-      label: t.group.settings,
-      section: 'settings',
-      ...menuAction(gearEntries, 'settings'),
-    },
-    {
-      icon: 'image-outline',
-      label: t.heroScene.title,
-      section: 'settings',
-      ...menuAction(gearEntries, 'scene'),
-    },
-    {
-      icon: 'lock-closed-outline',
-      label: t.personal.dash.settings,
-      section: 'settings',
-      ...menuAction(gearEntries, 'lock'),
-    },
-  ];
 
   const myBalance = ledger.myBalance;
   const balanceText =
@@ -465,283 +316,229 @@ export function HouseholdScreen({
     upcoming: openUpcoming,
     settled: settled || isPoolGroup(group.data),
   });
-  const nudge = householdBudgetNudge(monthsBack === 0 ? budgetMinor : null, spent, today);
-  const weekFrom = weekStartDate(today, WEEK_START);
-  const weekTo = new Date(Date.parse(`${weekFrom}T00:00:00Z`) + 6 * 864e5)
-    .toISOString()
-    .slice(0, 10);
-  const title = group.data?.name?.trim() || groupLabel(group.data, everyone.data ?? [], viewerId);
+  const needsNode =
+    needs.length > 0 ? (
+      <NeedsYouCard title={plural(locale, needs.length, c.needsTitle)}>
+        {needs.map((need) =>
+          need.kind === 'settle' ? (
+            <NeedRow
+              key={need.key}
+              icon="swap-horizontal-outline"
+              title={namedLine ?? `${balanceText} ${amountText}`}
+              subtitle={t.household.whoPaid}
+              actions={[{ label: t.settleUp, onPress: go(pick(buttons, 'balance')) }]}
+            />
+          ) : (
+            <NeedRow
+              key={need.key}
+              icon="receipt-outline"
+              title={need.title}
+              subtitle={
+                need.inDays < 0
+                  ? plural(locale, -need.inDays, c.billOverdue).replaceAll(
+                      '{amount}',
+                      wmoney(need.amount, need.currency as CurrencyCode),
+                    )
+                  : fill(c.billDueToday, {
+                      amount: wmoney(need.amount, need.currency as CurrencyCode),
+                    })
+              }
+              subtitleTone={need.inDays < 0 ? 'negative' : 'muted'}
+              actions={[
+                {
+                  label: c.markPaid,
+                  accessibilityLabel: `${c.markPaid}, ${need.title}`,
+                  onPress: () => void onMarkPaid(need),
+                },
+              ]}
+            />
+          ),
+        )}
+      </NeedsYouCard>
+    ) : (
+      <View style={{ gap: 2, paddingVertical: theme.spacing.sm }}>
+        <Text variant="subheading">{c.allSet}</Text>
+        <Text variant="caption" tone="muted">
+          {c.allSetHelp}
+        </Text>
+      </View>
+    );
+  const scope: PeriodScope = {
+    txns: spendTxns,
+    budgets: overallBudget,
+    upcoming: openUpcoming,
+    monthlyIncome: income,
+    needs: needsNode,
+    go: {
+      entry: (id) => router.push(`/group/${groupId}/expense/${id}` as never),
+      add: () => router.push(`/group/${groupId}/add-expense` as never),
+      transactions: () => barTo(householdBarRoute(groupId, 'transactions')),
+      reports: () => barTo(householdBarRoute(groupId, 'reports')),
+      calendar: () => router.push(`/group/${groupId}/calendar` as never),
+      budgets: () => router.push(`/group/${groupId}/budget` as never),
+    },
+  };
+  const rentalsOn = hasGroupRentals(group.data.type);
+  const tools: {
+    key: string;
+    icon: keyof typeof Ionicons.glyphMap;
+    title: string;
+    onPress: () => void;
+  }[] = [
+    { key: 'add', icon: 'add-circle-outline', title: t.personal.addExpense, onPress: scope.go.add },
+    {
+      key: 'scan',
+      icon: 'scan-outline',
+      title: t.scanBill,
+      // Stamped at the tap, so each scan opens the capture screen fresh.
+      onPress: () => runHouseholdAction(householdScanAction(groupId), deps),
+    },
+    ...(rentalsOn
+      ? [
+          {
+            key: 'rentals',
+            icon: 'home-outline' as const,
+            title: t.comingUp.tileRentals,
+            onPress: () => router.push({ pathname: '/rentals', params: { space: groupId } }),
+          },
+          {
+            key: 'vehicles',
+            icon: 'car-outline' as const,
+            title: t.vehicles.vehicles,
+            onPress: () => router.push({ pathname: '/vehicles', params: { space: groupId } }),
+          },
+        ]
+      : []),
+    {
+      key: 'budgets',
+      icon: 'speedometer-outline',
+      title: t.comingUp.tileBudgets,
+      onPress: scope.go.budgets,
+    },
+    {
+      key: 'calendar',
+      icon: 'calendar-outline',
+      title: t.comingUp.seeCalendar,
+      onPress: scope.go.calendar,
+    },
+    {
+      key: 'big',
+      icon: 'receipt-outline',
+      title: t.comingUp.bigTitle,
+      onPress: () => router.push(`/group/${groupId}/bigbills` as never),
+    },
+  ];
 
   return (
     <Screen edges={[]}>
-      {/* Only the shown pane sets the icons: the hidden Home stays mounted behind the ledger. */}
-      {visible ? <StatusBar style="light" /> : null}
-      {group.data ? (
-        <CollapsingHeader
-          scrollY={scrollY}
-          slim={
-            <GroupSlimBar
-              groupId={groupId}
-              group={group.data}
-              name={title}
-              currency={currency}
-              myBalance={ledger.myBalance}
-              hidden={hidden}
-              onBack={backPress}
-            />
-          }
-          hero={
-            <GroupHero
-              groupId={groupId}
-              group={group.data}
-              members={members.data ?? []}
-              profileId={viewerId}
-              currency={currency}
-              myBalance={ledger.myBalance}
-              convertedFrom={ledger.convertedFrom}
-              pending={ledger.pending}
-              pendingForMe={pendingForMe}
-              nameOf={nameOf}
-              leftOwing={leftWithBalance(everyone.data ?? [], ledger.balances)}
-              onOpenMenu={() => setMenuOpen(true)}
-              hidden={hidden}
-              onBack={backPress}
-            />
-          }
-        >
-          {(headerHeight) => (
-            <Animated.ScrollView
-              style={{ flex: 1 }}
-              onScroll={collapseScroll}
-              scrollEventThrottle={16}
-              contentContainerStyle={{ paddingTop: headerHeight, paddingBottom: clearance + 96 }}
-              showsVerticalScrollIndicator={false}
-              refreshControl={
-                <RefreshControl
-                  refreshing={pull.refreshing}
-                  onRefresh={pull.onRefresh}
-                  tintColor={theme.color.brand}
-                />
-              }
-            >
-              <View
-                style={{
-                  paddingHorizontal: theme.spacing.lg,
-                  paddingTop: theme.spacing.xs,
-                  gap: theme.spacing.md,
-                }}
-              >
-                {tab === 'overview' ? (
-                  <>
-                    <TodayWeek
-                      today={today}
-                      currency={currency}
-                      spent={spendByDateRows(
-                        live.map((row) => ({
-                          date: row.currentVersion!.expense_date,
-                          amount: BigInt(row.currentVersion!.amount),
-                          currency: row.currentVersion!.currency,
-                        })),
-                        currency,
-                        weekFrom,
-                        weekTo,
-                      )}
-                      pace={dailyPace(budgetMinor, currentMonth)}
-                      dueDates={new Set(openUpcoming.map((row) => row.date))}
-                      fmt={(minor, cur) => wmoney(minor, cur as CurrencyCode)}
-                    />
-                    {needs.length > 0 ? (
-                      <NeedsYouCard title={plural(locale, needs.length, c.needsTitle)}>
-                        {needs.map((need) =>
-                          need.kind === 'settle' ? (
-                            <NeedRow
-                              key={need.key}
-                              icon="swap-horizontal-outline"
-                              title={namedLine ?? `${balanceText} ${amountText}`}
-                              subtitle={t.household.whoPaid}
-                              actions={[
-                                { label: t.settleUp, onPress: go(pick(buttons, 'balance')) },
-                              ]}
-                            />
-                          ) : (
-                            <NeedRow
-                              key={need.key}
-                              icon="receipt-outline"
-                              title={need.title}
-                              subtitle={
-                                need.inDays < 0
-                                  ? plural(locale, -need.inDays, c.billOverdue).replaceAll(
-                                      '{amount}',
-                                      wmoney(need.amount, need.currency as CurrencyCode),
-                                    )
-                                  : fill(c.billDueToday, {
-                                      amount: wmoney(need.amount, need.currency as CurrencyCode),
-                                    })
-                              }
-                              subtitleTone={need.inDays < 0 ? 'negative' : 'muted'}
-                              actions={[
-                                {
-                                  label: c.markPaid,
-                                  accessibilityLabel: `${c.markPaid}, ${need.title}`,
-                                  onPress: () => void onMarkPaid(need),
-                                },
-                              ]}
-                            />
-                          ),
-                        )}
-                      </NeedsYouCard>
-                    ) : (
-                      <View style={{ gap: 2, paddingVertical: theme.spacing.sm }}>
-                        <Text variant="subheading">{c.allSet}</Text>
-                        <Text variant="caption" tone="muted">
-                          {c.allSetHelp}
-                        </Text>
-                      </View>
-                    )}
-                    {nudge ? (
-                      <NudgeRow
-                        title={fill(c.budgetUsed, {
-                          name: t.personal.overall,
-                          pct: String(nudge.percent),
-                        })}
-                        body={
-                          nudge.remaining < 0n
-                            ? fill(c.budgetOver, { amount: fmt(-nudge.remaining) })
-                            : nudge.daysLeft > 0
-                              ? plural(locale, nudge.daysLeft, c.budgetLeftDays).replaceAll(
-                                  '{amount}',
-                                  fmt(nudge.remaining),
-                                )
-                              : fill(c.budgetLeft, { amount: fmt(nudge.remaining) })
-                        }
-                        action={c.review}
-                        onAction={go(pick(tiles, 'budget'))}
-                      />
-                    ) : null}
-                    <ComingUpHome
-                      groupId={groupId}
-                      ledgerGroupId={hasGroupRentals(group.data?.type) ? groupId : undefined}
-                      currency={currency}
-                      tiles={[
-                        ...(hasGroupRentals(group.data?.type)
-                          ? [
-                              {
-                                key: 'rentals',
-                                icon: 'home-outline' as const,
-                                label: t.comingUp.tileRentals,
-                                onPress: () =>
-                                  router.push({ pathname: '/rentals', params: { space: groupId } }),
-                              },
-                            ]
-                          : []),
-                        ...(hasGroupRentals(group.data?.type)
-                          ? [
-                              {
-                                key: 'vehicles',
-                                icon: 'car-outline' as const,
-                                label: t.vehicles.vehicles,
-                                onPress: () =>
-                                  router.push({
-                                    pathname: '/vehicles',
-                                    params: { space: groupId },
-                                  }),
-                              },
-                            ]
-                          : []),
-                        {
-                          key: 'members',
-                          icon: 'people-outline' as const,
-                          label: t.members,
-                          onPress: go(pick(tiles, 'members')),
-                        },
-                        {
-                          key: 'budgets',
-                          icon: 'speedometer-outline' as const,
-                          label: t.comingUp.tileBudgets,
-                          onPress: go(pick(tiles, 'budget')),
-                        },
-                        {
-                          key: 'more',
-                          icon: 'ellipsis-horizontal' as const,
-                          label: t.personalHome.toolMore,
-                          onPress: go(pick(tiles, 'more')),
-                        },
-                      ]}
-                      month={{
-                        label: monthLabel(month, locale),
-                        income: tileFmt(income),
-                        spent: tileFmt(spent),
-                        left: tileFmt(summary.left < 0n ? -summary.left : summary.left),
-                        leftNegative: summary.left < 0n,
-                      }}
-                    />
-
-                    {/* Who owes whom: the one thing a shared ledger has that a personal one cannot. */}
-                    {showBalance ? (
-                      <StandardCard style={{ padding: 0 }}>
-                        <Pressable
-                          accessibilityRole="button"
-                          accessibilityLabel={`${t.household.whoPaid}. ${namedLine ?? `${balanceText}${myBalance === 0n ? '' : ` ${amountText}`}`}`}
-                          onPress={go(pick(buttons, 'balance'))}
-                          style={({ pressed }) => ({
-                            flexDirection: 'row',
-                            alignItems: 'center',
-                            gap: theme.spacing.md,
-                            padding: theme.spacing.lg,
-                            opacity: pressed ? 0.7 : 1,
-                          })}
-                        >
-                          <Ionicons
-                            name="swap-horizontal-outline"
-                            size={iconSize.md}
-                            color={theme.color.brand}
-                          />
-                          <View style={{ flex: 1, minWidth: 0 }}>
-                            <Text variant="caption" tone="muted" numberOfLines={1}>
-                              {t.household.whoPaid}
-                            </Text>
-                            <Text numberOfLines={1} style={{ fontWeight: '700' }}>
-                              {owedText}
-                            </Text>
-                          </View>
-                          {myBalance !== 0n && namedLine === null ? (
-                            <Text
-                              numberOfLines={1}
-                              style={{
-                                fontWeight: '700',
-                                color: myBalance > 0n ? theme.color.positive : theme.color.negative,
-                              }}
-                            >
-                              {amountText}
-                            </Text>
-                          ) : null}
-                          <Ionicons
-                            name={directionalIcon('chevron-forward')}
-                            size={iconSize.sm}
-                            color={theme.color.textMuted}
-                          />
-                        </Pressable>
-                      </StandardCard>
-                    ) : null}
-                  </>
-                ) : null}
-                {tab === 'planning' ? <PlanningTab data={data} /> : null}
-                {tab === 'bills' ? <BillsTab data={data} /> : null}
-                {tab === 'upcoming' ? <UpcomingTab data={data} /> : null}
-                {tab === 'income' ? <IncomeTab data={data} /> : null}
-              </View>
-            </Animated.ScrollView>
-          )}
-        </CollapsingHeader>
-      ) : null}
-      <OverflowMenu visible={menuOpen} onClose={() => setMenuOpen(false)} items={menuItems} />
-      <OverflowMenu visible={moreOpen} onClose={() => setMoreOpen(false)} items={moreItems} />
-      <OverflowMenu
-        visible={monthMenuOpen}
-        onClose={() => setMonthMenuOpen(false)}
-        items={monthItems}
-        anchor={monthAnchor}
+      {/* Only the shown pane draws the header: the hidden Home stays mounted behind the ledger. */}
+      <HouseholdTabHeader
+        groupId={groupId}
+        title={tab === 'overview' ? undefined : tabTitle(tab, t)}
+        onBack={backPress}
+        onBell={go(pick(buttons, 'bell'))}
       />
+      <ScrollView
+        style={{ flex: 1 }}
+        contentContainerStyle={{ paddingBottom: clearance + 96, gap: theme.spacing.md }}
+        showsVerticalScrollIndicator={false}
+        refreshControl={
+          <RefreshControl
+            refreshing={pull.refreshing}
+            onRefresh={pull.onRefresh}
+            tintColor={theme.color.brand}
+          />
+        }
+      >
+        {tab === 'overview' ? (
+          <>
+            <PersonalToday today={today} currency={currency} scope={scope} />
+            <View style={{ paddingHorizontal: theme.spacing.lg, gap: theme.spacing.md }}>
+              {/* Who owes whom: the one thing a shared ledger has that a personal one cannot. */}
+              {showBalance ? (
+                <StandardCard style={{ padding: 0 }}>
+                  <Pressable
+                    accessibilityRole="button"
+                    accessibilityLabel={`${t.household.whoPaid}. ${namedLine ?? `${balanceText}${myBalance === 0n ? '' : ` ${amountText}`}`}`}
+                    onPress={go(pick(buttons, 'balance'))}
+                    style={({ pressed }) => ({
+                      flexDirection: 'row',
+                      alignItems: 'center',
+                      gap: theme.spacing.md,
+                      padding: theme.spacing.lg,
+                      opacity: pressed ? 0.7 : 1,
+                    })}
+                  >
+                    <Ionicons
+                      name="swap-horizontal-outline"
+                      size={iconSize.md}
+                      color={theme.color.brand}
+                    />
+                    <View style={{ flex: 1, minWidth: 0 }}>
+                      <Text variant="caption" tone="muted" numberOfLines={1}>
+                        {t.household.whoPaid}
+                      </Text>
+                      <Text numberOfLines={1} style={{ fontWeight: '700' }}>
+                        {owedText}
+                      </Text>
+                    </View>
+                    {myBalance !== 0n && namedLine === null ? (
+                      <Text
+                        numberOfLines={1}
+                        style={{
+                          fontWeight: '700',
+                          color: myBalance > 0n ? theme.color.positive : theme.color.negative,
+                        }}
+                      >
+                        {amountText}
+                      </Text>
+                    ) : null}
+                    <Ionicons
+                      name={directionalIcon('chevron-forward')}
+                      size={iconSize.sm}
+                      color={theme.color.textMuted}
+                    />
+                  </Pressable>
+                </StandardCard>
+              ) : null}
+              {/* Personal's Money tools, one row each, so nothing is orphaned. */}
+              <ListCard>
+                {tools.map((tool, i) => (
+                  <ListItem
+                    key={tool.key}
+                    divider={i > 0}
+                    onPress={tool.onPress}
+                    accessibilityLabel={tool.title}
+                    leading={
+                      <RowTile tint={theme.color.brandSoft}>
+                        <Ionicons name={tool.icon} size={iconSize.lg} color={theme.color.brand} />
+                      </RowTile>
+                    }
+                    title={tool.title}
+                    chevron
+                  />
+                ))}
+              </ListCard>
+            </View>
+          </>
+        ) : (
+          <View style={{ paddingHorizontal: theme.spacing.lg, gap: theme.spacing.md }}>
+            {tab === 'planning' ? <PlanningTab data={data} /> : null}
+            {tab === 'bills' ? <BillsTab data={data} /> : null}
+            {tab === 'upcoming' ? <UpcomingTab data={data} /> : null}
+            {tab === 'income' ? <IncomeTab data={data} /> : null}
+          </View>
+        )}
+      </ScrollView>
     </Screen>
   );
 }
+
+const tabTitle = (tab: HTab, t: UiStrings): string =>
+  tab === 'planning'
+    ? t.personalHome.navPlanning
+    : tab === 'bills'
+      ? t.hhome.tabBills
+      : tab === 'income'
+        ? t.hhome.tabIncome
+        : t.hhome.tabUpcoming;

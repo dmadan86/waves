@@ -58,7 +58,6 @@ export interface HouseholdData {
   /** Post one bill occurrence as a group expense; the row goes once it is paid. */
   readonly onMarkPaid: (row: HouseholdUpcoming) => Promise<void>;
   readonly onTab: (tab: 'bills' | 'income' | 'upcoming') => void;
-  readonly onMore: () => void;
   readonly onLedger: (tab?: 'balances') => void;
 }
 
