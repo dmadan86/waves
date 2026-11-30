@@ -222,7 +222,7 @@ describe('balances and approval', () => {
       await db.query(
         `INSERT INTO company_leave(id,group_id,member_id,start_day,end_day,kind,status,created_by,leave_type_id)
          VALUES($1,$2,$3,$4,$4,'sick','pending',$3,$5)`,
-        [b, g.groupId, g.memberIds[2], iso(1), sick],
+        [b, g.groupId, g.memberIds[2], today(), sick], // same day: iso(1) is next month's balance on the last day of a month
       );
       await decide(1, a);
       await denied(() => decide(1, b));
