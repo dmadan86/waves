@@ -35,6 +35,8 @@ export interface UseEntitlementResult {
   isPro: boolean;
   /** True until CustomerInfo has been read once for this account. */
   loading: boolean;
+  /** Either source (store or server plan) is still answering; a Free read may be premature. */
+  resolving: boolean;
   /** False on a build with no RevenueCat key: nothing can be bought. */
   available: boolean;
   refresh: () => Promise<void>;
@@ -63,6 +65,7 @@ export function useEntitlement(): UseEntitlementResult {
     isPaid: isPaidTier(tier),
     isPro: tier === PlanTier.Pro,
     loading,
+    resolving: loading || server.isLoading,
     available: purchasesAvailable(),
     refresh,
   };
