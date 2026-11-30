@@ -330,7 +330,7 @@ describe('S2 vendors', () => {
           g.groupId,
           randomUUID(),
           v,
-          'payment',
+          'advance',
           JSON.stringify({ amount: '100', occurredOn: '2026-11-03' }),
         ]),
       );
