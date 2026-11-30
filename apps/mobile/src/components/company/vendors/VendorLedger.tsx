@@ -374,7 +374,7 @@ export function VendorLedger({ groupId, vendorId }: { groupId: string; vendorId:
                       <ListRow
                         key={line.id}
                         title={s.bill}
-                        subtitle={[line.occurredOn, line.note].filter(Boolean).join(' · ')}
+                        subtitle={[f.date(line.occurredOn), line.note].filter(Boolean).join(' · ')}
                         subtitleLines={3}
                         amount={fmt(line.amount)}
                         onPress={() =>
