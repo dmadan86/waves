@@ -10,7 +10,7 @@ import Ionicons from '@expo/vector-icons/Ionicons';
 import { Pressable, View } from 'react-native';
 
 import { hasHouseholdHome, monthOutlook, type PersonalBudget } from '@waves/core';
-import { iconSize, Text, useTheme } from '@waves/ui';
+import { iconSize, Skeleton, Text, useTheme } from '@waves/ui';
 
 import { GroupRow as SpaceRow } from '@/components/home/GroupRow';
 import { HomeSpendingCard } from '@/components/home/HomeSpendingCard';
@@ -21,7 +21,7 @@ import type { PoolFigure } from '@/data/homeSpaces';
 import { useCaptures, type useHomeSummary } from '@/data/hooks';
 import { usePersonalWealth } from '@/data/personalWealth';
 import { moneyFigures } from '@/lib/homeMoneyTiles';
-import type { SnapRow } from '@/lib/homeSnapshot';
+import type { HomeSnapshot, SnapRow } from '@/lib/homeSnapshot';
 import { groupLabel, type GroupRow } from '@/data/types';
 import { fill, plural, useStrings } from '@/i18n';
 import { homeGroupRows, viewerLeft } from '@/lib/groupSections';
@@ -49,6 +49,7 @@ export function SpacesGrid({
   onNewGroup,
   onSnapshot,
   middle,
+  stored,
 }: {
   groups: readonly GroupRow[];
   summary: ReturnType<typeof useHomeSummary>;
@@ -75,6 +76,8 @@ export function SpacesGrid({
   onSnapshot?: (personal: SnapRow, groups: SnapRow[]) => void;
   /** Drawn between the money tiles and the groups (Needs your attention). */
   middle?: React.ReactNode;
+  /** Draw the Groups rows and Family tile from the stored frame (same layout, no jump). */
+  stored?: HomeSnapshot;
 }) {
   const theme = useTheme();
   const { t } = useStrings();
@@ -90,6 +93,8 @@ export function SpacesGrid({
   const shown = [...family, ...recent];
   const { draftsByGroup, voiceNewCount, env } = useGroupRowEnv();
 
+  // Stored frame with no local ledger yet (reinstall): figures are unknown, not zero.
+  const ledgerPending = !!stored && ledger.txns.length === 0;
   const month = ledger.today.slice(0, 7);
   const spent = monthOutlook(
     ledger.txns,
@@ -167,21 +172,32 @@ export function SpacesGrid({
     overflow: 'hidden',
   } as const;
   const groupRows = (list: readonly GroupRow[]) =>
-    list.map((group, index) => (
-      <GroupSpaceRow
-        key={group.id}
-        group={group}
-        summary={summary}
-        viewerId={viewerId}
-        figure={pool.get(group.id)}
-        drafts={draftsByGroup.get(group.id) ?? 0}
-        locale={locale}
-        hidden={hidden}
-        divider={index > 0}
-        unread={unreadGroups.has(group.id) || voiceNewCount(group.id) > 0}
-        env={env}
-      />
-    ));
+    stored
+      ? stored.groups.map((row, index) => (
+          <GroupRowView
+            key={row.key}
+            row={row}
+            locale={locale}
+            hidden={hidden}
+            divider={index > 0}
+            tagTone={row.isDemo ? 'warning' : 'brand'}
+          />
+        ))
+      : list.map((group, index) => (
+          <GroupSpaceRow
+            key={group.id}
+            group={group}
+            summary={summary}
+            viewerId={viewerId}
+            figure={pool.get(group.id)}
+            drafts={draftsByGroup.get(group.id) ?? 0}
+            locale={locale}
+            hidden={hidden}
+            divider={index > 0}
+            unread={unreadGroups.has(group.id) || voiceNewCount(group.id) > 0}
+            env={env}
+          />
+        ));
   const plus = (
     <TourTarget id="addGroup">
       <Pressable
@@ -207,9 +223,16 @@ export function SpacesGrid({
   // Family has its own tile beside My money; its rows still lead the Groups list.
   const sections = [{ title: h.spaces, rows: shown }];
   // shortcut: several family spaces show the first one's figure; the tile opens the list.
-  const familyBalance = family[0] ? familyTileCaption(summary.balanceFor(family[0].id)) : null;
-  const familyAmount = family[0]
-    ? plainAmount(familyBalance!.amount, family[0].default_currency ?? 'INR', locale)
+  const storedFamily = stored?.groups.filter((row) => row.family) ?? [];
+  const familyIds = stored ? storedFamily.map((row) => row.key) : family.map((g) => g.id);
+  const familyCurrency = stored ? storedFamily[0]?.currency : family[0]?.default_currency;
+  const familyBalance = familyIds.length
+    ? familyTileCaption(
+        stored ? BigInt(storedFamily[0]!.balance ?? '0') : summary.balanceFor(family[0]!.id),
+      )
+    : null;
+  const familyAmount = familyBalance
+    ? plainAmount(familyBalance.amount, familyCurrency ?? 'INR', locale)
     : '';
   const familyLabel = familyBalance
     ? familyBalance.kind === 'owed'
@@ -218,7 +241,7 @@ export function SpacesGrid({
         ? t.group.rowYouOwe
         : t.group.rowSettled
     : '';
-  const familyHref = familyTileHref(family.map((g) => g.id));
+  const familyHref = familyTileHref(familyIds);
 
   return (
     <View style={{ gap: theme.spacing.lg }}>
@@ -232,6 +255,7 @@ export function SpacesGrid({
             spent={spent}
             hidden={hidden || personalHidden}
             locale={locale}
+            loading={ledgerPending}
           />
           <View style={{ gap: theme.spacing.sm }}>
             <SectionHeader
@@ -245,6 +269,7 @@ export function SpacesGrid({
                 title={h.savings}
                 amount={fig.savedThisMonth === null ? null : money(fig.savedThisMonth)}
                 label={h.savedMonth}
+                loading={ledgerPending}
                 onPress={() => router.push('/personal/setup')}
               />
               <MoneyTile
@@ -254,6 +279,7 @@ export function SpacesGrid({
                 amount={fig.invested ? money(fig.invested.value) : null}
                 label={h.valueNow}
                 trend={fig.invested?.gainPercent ?? null}
+                loading={ledgerPending}
                 onPress={() => router.push(fig.invested ? '/investments' : '/investments/add')}
               />
               <MoneyTile
@@ -262,6 +288,7 @@ export function SpacesGrid({
                 title={h.cash}
                 amount={fig.cashSpent === null ? null : money(fig.cashSpent)}
                 label={h.spentMonth}
+                loading={ledgerPending}
                 onPress={() =>
                   router.push({ pathname: '/personal/entry', params: { kind: 'expense' } } as never)
                 }
@@ -338,6 +365,7 @@ function MoneyTile({
   amount,
   label,
   trend = null,
+  loading = false,
   onPress,
 }: {
   icon: keyof typeof Ionicons.glyphMap;
@@ -348,6 +376,8 @@ function MoneyTile({
   label: string;
   /** Percent change, drawn only when known. */
   trend?: number | null;
+  /** The ledger is not read yet: placeholder instead of a figure or the add prompt. */
+  loading?: boolean;
   onPress: () => void;
 }) {
   const theme = useTheme();
@@ -378,7 +408,12 @@ function MoneyTile({
         <Text variant="caption" numberOfLines={1} style={{ fontWeight: '600' }}>
           {title}
         </Text>
-        {amount === null ? (
+        {loading ? (
+          <View style={{ gap: 4, paddingVertical: 2 }}>
+            <Skeleton width="70%" height={18} />
+            <Skeleton width="50%" height={10} />
+          </View>
+        ) : amount === null ? (
           <Text variant="caption" tone="muted" numberOfLines={1}>
             {`+ ${t.homeToday.addTile}`}
           </Text>

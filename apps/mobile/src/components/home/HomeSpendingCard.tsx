@@ -12,7 +12,7 @@ import {
   type PersonalBudget,
   type PersonalTxn,
 } from '@waves/core';
-import { iconSize, Row, Text, useTheme } from '@waves/ui';
+import { iconSize, Row, Skeleton, Text, useTheme } from '@waves/ui';
 
 import { builtinCategoryLabel, CategoryBadge } from '@/components/Category';
 import { StandardCard } from '@/components/standard';
@@ -33,6 +33,7 @@ export function HomeSpendingCard({
   spent,
   hidden,
   locale,
+  loading = false,
 }: {
   txns: readonly PersonalTxn[];
   budgets: readonly PersonalBudget[];
@@ -41,6 +42,8 @@ export function HomeSpendingCard({
   spent: bigint;
   hidden: boolean;
   locale: string;
+  /** The ledger is not read yet: placeholder, never a made-up figure. */
+  loading?: boolean;
 }) {
   const theme = useTheme();
   const { t } = useStrings();
@@ -65,15 +68,21 @@ export function HomeSpendingCard({
             <Text variant="caption" tone="muted" numberOfLines={1}>
               {t.homeToday.spentMonth}
             </Text>
-            <Text
-              numberOfLines={1}
-              adjustsFontSizeToFit
-              minimumFontScale={0.6}
-              style={{ fontSize: 28, lineHeight: 34, fontWeight: '800' }}
-            >
-              {show(spent)}
-            </Text>
-            {s.delta !== null && s.delta !== 0n ? (
+            {loading ? (
+              <View style={{ height: 34, justifyContent: 'center' }}>
+                <Skeleton width={120} height={26} />
+              </View>
+            ) : (
+              <Text
+                numberOfLines={1}
+                adjustsFontSizeToFit
+                minimumFontScale={0.6}
+                style={{ fontSize: 28, lineHeight: 34, fontWeight: '800' }}
+              >
+                {show(spent)}
+              </Text>
+            )}
+            {loading ? null : s.delta !== null && s.delta !== 0n ? (
               <Row style={{ alignItems: 'center', gap: 4 }}>
                 <Ionicons
                   name={less ? 'arrow-down' : 'arrow-up'}
@@ -94,7 +103,7 @@ export function HomeSpendingCard({
               </Row>
             ) : null}
           </View>
-          {s.budget ? (
+          {!loading && s.budget ? (
             <View
               style={{ width: RING, height: RING, alignItems: 'center', justifyContent: 'center' }}
             >

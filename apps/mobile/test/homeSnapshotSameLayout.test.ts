@@ -1,0 +1,33 @@
+import { readFileSync } from 'node:fs';
+import { join } from 'node:path';
+import { describe, expect, it } from 'vitest';
+
+const read = (p: string) => readFileSync(join(__dirname, '..', 'src', p), 'utf8');
+
+describe('stored Home frame uses the live layout', () => {
+  const home = read('app/(tabs)/index.tsx');
+  const grid = read('components/home/HomeSpaces.tsx');
+
+  it('renders the same SpacesGrid for live and stored data', () => {
+    expect(home.match(/<SpacesGrid/g)).toHaveLength(1);
+    expect(home).toContain('stored={showStale && stored ? stored : undefined}');
+    expect(home).not.toContain('<HomeSnapshotView');
+  });
+
+  it('keeps the section order: spending, My money, family, needs, groups', () => {
+    const order = [
+      '<HomeSpendingCard',
+      'title={h.myMoney}',
+      '<FamilyTile',
+      'newUser ? null : middle',
+      'sections.map',
+    ];
+    const idx = order.map((s) => grid.indexOf(s));
+    expect(idx.every((i) => i >= 0)).toBe(true);
+    expect([...idx].sort((a, b) => a - b)).toEqual(idx);
+  });
+
+  it('never saves the stored frame back over itself', () => {
+    expect(home).toContain('if (showStale) return;');
+  });
+});
