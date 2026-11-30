@@ -131,13 +131,19 @@ export function HomeSpendingCard({
                   strokeDasharray={`${c * Math.min(1, s.budget.percent / 100)} ${c}`}
                 />
               </Svg>
-              {over ? (
-                <Ionicons name="alert" size={iconSize.xl} color={theme.color.negativeText} />
-              ) : (
-                <Text
-                  style={{ fontSize: 16, lineHeight: 20, fontWeight: '800' }}
-                >{`${s.budget.percent}%`}</Text>
-              )}
+              {/* Over budget shows the real share (e.g. 376%) in red, not a bare "!". */}
+              <Text
+                numberOfLines={1}
+                adjustsFontSizeToFit
+                minimumFontScale={0.6}
+                style={{
+                  fontSize: 16,
+                  lineHeight: 20,
+                  fontWeight: '800',
+                  maxWidth: RING - STROKE * 2 - 4,
+                  color: over ? theme.color.negativeText : undefined,
+                }}
+              >{`${s.budget.percent}%`}</Text>
             </View>
           ) : null}
           <Ionicons name="chevron-forward" size={iconSize.sm} color={theme.color.textMuted} />
