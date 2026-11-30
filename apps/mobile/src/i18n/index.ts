@@ -1294,6 +1294,9 @@ export interface UiStrings {
     requireConfirmBody: string;
     requireConfirmOld: string;
     requireOn: string;
+    requireOffTitle: string;
+    requireOffBody: string;
+    requireOff: string;
     peopleTitle: string;
     approve: string;
     decline: string;
@@ -2984,6 +2987,9 @@ export interface UiStrings {
     markLost: string;
     reopen: string;
     lostWhy: string;
+    lostConfirmTitle: string;
+    savedToast: string;
+    lostConfirmBody: string;
     lostPrice: string;
     lostOther: string;
     lostSilent: string;
@@ -10611,6 +10617,9 @@ const en: UiStrings = {
     requireConfirmBody: 'Everyone will need to verify two-step to open this company.',
     requireConfirmOld: 'They will need to update Waves: {names}.',
     requireOn: 'Turn on',
+    requireOffTitle: 'Turn off two-step?',
+    requireOffBody: 'Anyone with the company link will be able to open it without verifying.',
+    requireOff: 'Turn off',
     peopleTitle: 'Two-step',
     approve: 'Approve',
     decline: 'Decline',
@@ -12313,6 +12322,10 @@ const en: UiStrings = {
     markLost: 'Mark lost',
     reopen: 'Reopen',
     lostWhy: 'Why was it lost?',
+    lostConfirmTitle: 'Mark {name} as lost?',
+    savedToast: 'Client saved',
+    lostConfirmBody:
+      'The follow-up is closed and the client moves to Lost. You can reopen them later.',
     lostPrice: 'Too costly',
     lostOther: 'Chose someone else',
     lostSilent: 'No response',
@@ -19366,6 +19379,9 @@ const ta: UiStrings = {
     requireConfirmBody: 'இந்த நிறுவனத்தைத் திறக்க அனைவரும் இரண்டு படியை சரிபார்க்க வேண்டும்.',
     requireConfirmOld: 'அவர்கள் Waves-ஐ புதுப்பிக்க வேண்டும்: {names}.',
     requireOn: 'இயக்கு',
+    requireOffTitle: 'இரண்டு படியை அணைக்கவா?',
+    requireOffBody: 'நிறுவன இணைப்பு உள்ள எவரும் சரிபார்க்காமல் திறக்க முடியும்.',
+    requireOff: 'அணை',
     peopleTitle: 'இரண்டு படி',
     approve: 'அனுமதி',
     decline: 'நிராகரி',
@@ -21070,6 +21086,9 @@ const ta: UiStrings = {
     markLost: 'இழந்தது எனக் குறி',
     reopen: 'மீண்டும் திற',
     lostWhy: 'ஏன் இழந்தது?',
+    lostConfirmTitle: '{name} ஐ இழந்ததாகக் குறிக்கவா?',
+    savedToast: 'வாடிக்கையாளர் சேமிக்கப்பட்டார்',
+    lostConfirmBody: 'பின்தொடர்தல் மூடப்படும்; வாடிக்கையாளர் இழந்தவர்களுக்கு மாறுவார். பின்னர் மீண்டும் திறக்கலாம்.',
     lostPrice: 'விலை அதிகம்',
     lostOther: 'வேறொருவரைத் தேர்ந்தார்',
     lostSilent: 'பதில் இல்லை',
@@ -28183,6 +28202,9 @@ const hi: UiStrings = {
     requireConfirmBody: 'इस कंपनी को खोलने के लिए सबको दो-चरण सत्यापित करना होगा।',
     requireConfirmOld: 'उन्हें Waves अपडेट करना होगा: {names}।',
     requireOn: 'चालू करें',
+    requireOffTitle: 'दो-चरण बंद करें?',
+    requireOffBody: 'कंपनी की लिंक वाला कोई भी बिना सत्यापन के इसे खोल सकेगा।',
+    requireOff: 'बंद करें',
     peopleTitle: 'दो-चरण',
     approve: 'मंज़ूर करें',
     decline: 'अस्वीकार करें',
@@ -29874,6 +29896,9 @@ const hi: UiStrings = {
     markLost: 'खोया चिह्नित करें',
     reopen: 'फिर खोलें',
     lostWhy: 'क्यों खोया?',
+    lostConfirmTitle: '{name} को खोया हुआ मानें?',
+    savedToast: 'ग्राहक सहेजा गया',
+    lostConfirmBody: 'फॉलो-अप बंद हो जाएगा और ग्राहक खोए हुए में चला जाएगा। बाद में दोबारा खोल सकते हैं।',
     lostPrice: 'बहुत महँगा',
     lostOther: 'किसी और को चुना',
     lostSilent: 'कोई जवाब नहीं',
@@ -36908,6 +36933,9 @@ const ar: UiStrings = {
     requireConfirmBody: 'سيحتاج الجميع إلى التحقق من الخطوتين لفتح هذه الشركة.',
     requireConfirmOld: 'سيحتاجون إلى تحديث Waves: {names}.',
     requireOn: 'تشغيل',
+    requireOffTitle: 'إيقاف التحقق بخطوتين؟',
+    requireOffBody: 'سيتمكن أي شخص لديه رابط الشركة من فتحها دون تحقق.',
+    requireOff: 'إيقاف',
     peopleTitle: 'الخطوتان',
     approve: 'موافقة',
     decline: 'رفض',
@@ -38715,6 +38743,9 @@ const ar: UiStrings = {
     markLost: 'تم الفقد',
     reopen: 'إعادة فتح',
     lostWhy: 'لماذا فُقد؟',
+    lostConfirmTitle: 'وضع علامة فقدان على {name}؟',
+    savedToast: 'تم حفظ العميل',
+    lostConfirmBody: 'ستُغلق المتابعة وينتقل العميل إلى المفقودين. يمكنك إعادة فتحه لاحقًا.',
     lostPrice: 'السعر مرتفع',
     lostOther: 'اختار غيرنا',
     lostSilent: 'لا رد',

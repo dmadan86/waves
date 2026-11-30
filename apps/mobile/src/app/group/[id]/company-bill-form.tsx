@@ -3,7 +3,14 @@ import { useState, type ComponentProps } from 'react';
 import Ionicons from '@expo/vector-icons/Ionicons';
 import DateTimePicker, { DateTimePickerAndroid } from '@react-native-community/datetimepicker';
 import { useLocalSearchParams } from 'expo-router';
-import { Platform, Pressable, ScrollView, TextInput, View } from 'react-native';
+import {
+  KeyboardAvoidingView,
+  Platform,
+  Pressable,
+  ScrollView,
+  TextInput,
+  View,
+} from 'react-native';
 import {
   computeDocTotals,
   docNumberLabel,
@@ -373,466 +380,474 @@ function DocumentForm({
           </View>
         }
       />
-      <ScrollView
-        keyboardShouldPersistTaps="handled"
-        contentContainerStyle={{
-          padding: theme.spacing.lg,
-          paddingTop: 0,
-          paddingBottom: theme.spacing.lg,
-          gap: theme.spacing.md,
-        }}
+      <KeyboardAvoidingView
+        style={{ flex: 1 }}
+        behavior={Platform.OS === 'ios' ? 'padding' : undefined}
       >
-        <View style={card}>
-          <View style={rowStyle}>
-            <Pressable
-              accessibilityRole="button"
-              onPress={() => setOpenCustomer(!openCustomer)}
-              style={{ ...rowStyle, flex: 1, paddingVertical: theme.spacing.sm }}
+        <ScrollView
+          keyboardShouldPersistTaps="handled"
+          contentContainerStyle={{
+            padding: theme.spacing.lg,
+            paddingTop: 0,
+            paddingBottom: theme.spacing.lg,
+            gap: theme.spacing.md,
+          }}
+        >
+          <View style={card}>
+            <View style={rowStyle}>
+              <Pressable
+                accessibilityRole="button"
+                onPress={() => setOpenCustomer(!openCustomer)}
+                style={{ ...rowStyle, flex: 1, paddingVertical: theme.spacing.sm }}
+              >
+                <View
+                  style={{
+                    width: 48,
+                    height: 48,
+                    borderRadius: theme.radius.md,
+                    backgroundColor: theme.color.brandSoft,
+                    alignItems: 'center',
+                    justifyContent: 'center',
+                  }}
+                >
+                  <Ionicons name="storefront-outline" size={24} color={theme.color.brand} />
+                </View>
+                <View style={{ flex: 1 }}>
+                  <Text
+                    variant="heading"
+                    numberOfLines={1}
+                    style={{ fontWeight: '800' }}
+                    tone={name ? undefined : 'muted'}
+                  >
+                    {name || c.selectCustomer}
+                  </Text>
+                  {phone ? (
+                    <View style={{ flexDirection: 'row', alignItems: 'center', gap: 6 }}>
+                      <Ionicons name="call-outline" size={16} color={theme.color.textMuted} />
+                      <Text tone="muted">{phone}</Text>
+                    </View>
+                  ) : null}
+                </View>
+                <Ionicons
+                  name={openCustomer ? 'chevron-down' : 'chevron-forward'}
+                  size={18}
+                  color={theme.color.textMuted}
+                />
+              </Pressable>
+              {clients.length > 0 ? (
+                <Pressable
+                  accessibilityRole="button"
+                  accessibilityLabel={c.pickClient}
+                  hitSlop={8}
+                  onPress={() => setPickClient(true)}
+                  style={{
+                    borderStartWidth: 1,
+                    borderStartColor: theme.color.border,
+                    paddingStart: theme.spacing.md,
+                    height: 36,
+                    justifyContent: 'center',
+                  }}
+                >
+                  <Ionicons name="people-outline" size={22} color={theme.color.brand} />
+                </Pressable>
+              ) : null}
+            </View>
+            {openCustomer ? (
+              <View style={{ paddingBottom: theme.spacing.md }}>
+                <Text variant="caption">{c.customer}</Text>
+                <TextInput
+                  accessibilityLabel={c.customer}
+                  value={name}
+                  onChangeText={(v) => {
+                    setName(v);
+                    setLinkedClient(undefined);
+                  }}
+                  maxLength={120}
+                  style={input}
+                />
+                <Text variant="caption">{c.phone}</Text>
+                <TextInput
+                  accessibilityLabel={c.phone}
+                  value={phone}
+                  onChangeText={setPhone}
+                  keyboardType="phone-pad"
+                  style={input}
+                />
+              </View>
+            ) : null}
+          </View>
+          <View style={{ ...card, paddingVertical: theme.spacing.md, gap: theme.spacing.md }}>
+            <Text variant="heading" style={{ fontWeight: '800' }}>
+              {fill(c.detailsTitle, { type: typeLabel })}
+            </Text>
+            <View style={{ flexDirection: 'row', gap: theme.spacing.md, flexWrap: 'wrap' }}>
+              {doc ? (
+                <View style={{ flex: 1, minWidth: 140, gap: 4 }}>
+                  <Text variant="caption" tone="muted">
+                    {docType === 'bill' ? c.billNo : c.estimateNo}
+                  </Text>
+                  <View style={box}>
+                    <Text>{numberLabel}</Text>
+                  </View>
+                </View>
+              ) : null}
+              <View style={{ flex: 1, minWidth: 140, gap: 4 }}>
+                <Text variant="caption" tone="muted">
+                  {c.date}
+                </Text>
+                <Pressable accessibilityRole="button" onPress={openDate} style={box}>
+                  <Ionicons name="calendar-outline" size={18} color={theme.color.textMuted} />
+                  <Text>{showDate(date, locale)}</Text>
+                </Pressable>
+              </View>
+              {doc && docType === 'estimate' ? (
+                <View style={{ flex: 1, minWidth: 140, gap: 4 }}>
+                  <Text variant="caption" tone="muted">
+                    {c.status}
+                  </Text>
+                  <Pressable
+                    accessibilityRole="button"
+                    onPress={() => setStatusMenu(true)}
+                    style={{
+                      ...box,
+                      backgroundColor: theme.color.brandSoft,
+                      justifyContent: 'space-between',
+                    }}
+                  >
+                    <Ionicons name="create-outline" size={18} color={theme.color.brand} />
+                    <Text style={{ flex: 1, color: theme.color.brand }}>{c[statusSel]}</Text>
+                    <Ionicons name="chevron-down" size={18} color={theme.color.brand} />
+                  </Pressable>
+                </View>
+              ) : null}
+            </View>
+          </View>
+          {picking && Platform.OS !== 'android' ? (
+            <DateTimePicker
+              value={dateFrom(date)}
+              mode="date"
+              display="inline"
+              onChange={(_, picked) => {
+                if (picked) setDate(isoDate(picked));
+              }}
+            />
+          ) : null}
+          <View style={card}>
+            <View
+              style={{
+                flexDirection: 'row',
+                alignItems: 'center',
+                justifyContent: 'space-between',
+                paddingVertical: theme.spacing.md,
+              }}
             >
+              <Text variant="heading" style={{ fontWeight: '800' }}>
+                {fill(c.itemsCount, { n: items.length })}
+              </Text>
+              {items.length < 50 ? (
+                <Pressable
+                  accessibilityRole="button"
+                  onPress={() => {
+                    setItems([
+                      ...items,
+                      { key: nextKey, description: '', qty: '1', rateMinor: 0n },
+                    ]);
+                    setExpanded(nextKey);
+                    setNextKey(nextKey + 1);
+                  }}
+                  style={{
+                    height: 36,
+                    flexDirection: 'row',
+                    alignItems: 'center',
+                    gap: 4,
+                    paddingHorizontal: theme.spacing.md,
+                    borderRadius: theme.radius.sm,
+                    borderWidth: 1,
+                    borderColor: theme.color.brandSoft,
+                  }}
+                >
+                  <Ionicons name="add" size={18} color={theme.color.brand} />
+                  <Text style={{ color: theme.color.brand, fontWeight: '700' }}>{c.addItem}</Text>
+                </Pressable>
+              ) : null}
+            </View>
+            {items.map((item, index) => (
               <View
+                key={item.key}
                 style={{
-                  width: 48,
-                  height: 48,
-                  borderRadius: theme.radius.md,
-                  backgroundColor: theme.color.brandSoft,
-                  alignItems: 'center',
-                  justifyContent: 'center',
+                  borderTopWidth: 1,
+                  borderTopColor: theme.color.border,
+                  paddingVertical: theme.spacing.sm,
                 }}
               >
-                <Ionicons name="storefront-outline" size={24} color={theme.color.brand} />
-              </View>
-              <View style={{ flex: 1 }}>
-                <Text
-                  variant="heading"
-                  numberOfLines={1}
-                  style={{ fontWeight: '800' }}
-                  tone={name ? undefined : 'muted'}
-                >
-                  {name || c.selectCustomer}
-                </Text>
-                {phone ? (
-                  <View style={{ flexDirection: 'row', alignItems: 'center', gap: 6 }}>
-                    <Ionicons name="call-outline" size={16} color={theme.color.textMuted} />
-                    <Text tone="muted">{phone}</Text>
+                <View style={{ ...rowStyle, minHeight: 56, gap: theme.spacing.sm }}>
+                  <View
+                    style={{
+                      width: 40,
+                      height: 40,
+                      borderRadius: theme.radius.md,
+                      backgroundColor: theme.color.surfaceMuted,
+                      alignItems: 'center',
+                      justifyContent: 'center',
+                    }}
+                  >
+                    <Ionicons name="cube-outline" size={20} color={theme.color.brand} />
+                  </View>
+                  <Pressable
+                    accessibilityRole="button"
+                    onPress={() => setExpanded(expanded === item.key ? null : item.key)}
+                    style={{ flex: 1 }}
+                  >
+                    <Text
+                      numberOfLines={1}
+                      style={{ fontWeight: '700' }}
+                      tone={item.description ? undefined : 'muted'}
+                    >
+                      {item.description || c.description}
+                    </Text>
+                    <Text variant="caption" tone="muted" numberOfLines={1}>
+                      {`${item.qty} × ${fmt(item.rateMinor)}`}
+                    </Text>
+                  </Pressable>
+                  <View style={{ ...box, minHeight: 36, paddingHorizontal: theme.spacing.sm }}>
+                    <Text style={{ fontWeight: '700' }}>{fmt(lineAmount(parsed[index]!))}</Text>
+                  </View>
+                  <Pressable
+                    ref={rowAnchors.ref(item.key)}
+                    accessibilityRole="button"
+                    accessibilityLabel={t.group.more}
+                    hitSlop={8}
+                    onPress={() => rowAnchors.open(item.key, () => setRowMenu(item.key))}
+                  >
+                    <Ionicons name="ellipsis-vertical" size={20} color={theme.color.textMuted} />
+                  </Pressable>
+                </View>
+                {expanded === item.key ? (
+                  <View style={{ paddingBottom: theme.spacing.sm }}>
+                    <Text variant="caption">{c.description}</Text>
+                    <TextInput
+                      accessibilityLabel={c.description}
+                      value={item.description}
+                      onChangeText={(description) => patch(item.key, { description })}
+                      style={input}
+                    />
+                    <View
+                      style={{ flexDirection: 'row', alignItems: 'center', gap: theme.spacing.md }}
+                    >
+                      <View style={{ flex: 1 }}>
+                        <Text variant="caption">{c.qty}</Text>
+                        <TextInput
+                          accessibilityLabel={c.qty}
+                          keyboardType="decimal-pad"
+                          value={item.qty}
+                          onChangeText={(qty) => patch(item.key, { qty })}
+                          style={input}
+                        />
+                      </View>
+                      <View style={{ flex: 2 }}>
+                        <Text variant="caption">{c.rate}</Text>
+                        <AmountField
+                          currency={currency}
+                          value={item.rateMinor}
+                          size="compact"
+                          onChange={(rateMinor) => patch(item.key, { rateMinor })}
+                        />
+                      </View>
+                    </View>
                   </View>
                 ) : null}
               </View>
-              <Ionicons
-                name={openCustomer ? 'chevron-down' : 'chevron-forward'}
-                size={18}
-                color={theme.color.textMuted}
-              />
-            </Pressable>
-            {clients.length > 0 ? (
+            ))}
+          </View>
+          <View style={{ ...card, paddingVertical: theme.spacing.md, gap: theme.spacing.sm }}>
+            <ListRow title={c.subtotal} amount={fmt(totals.subtotalMinor)} />
+            <View style={{ flexDirection: 'row', alignItems: 'center', gap: theme.spacing.md }}>
+              <Text style={{ fontWeight: '600' }}>{c.discount}</Text>
               <Pressable
                 accessibilityRole="button"
-                accessibilityLabel={c.pickClient}
-                hitSlop={8}
-                onPress={() => setPickClient(true)}
+                onPress={() => setPctMode(!pctMode)}
                 style={{
-                  borderStartWidth: 1,
-                  borderStartColor: theme.color.border,
-                  paddingStart: theme.spacing.md,
-                  height: 36,
-                  justifyContent: 'center',
-                }}
-              >
-                <Ionicons name="people-outline" size={22} color={theme.color.brand} />
-              </Pressable>
-            ) : null}
-          </View>
-          {openCustomer ? (
-            <View style={{ paddingBottom: theme.spacing.md }}>
-              <Text variant="caption">{c.customer}</Text>
-              <TextInput
-                accessibilityLabel={c.customer}
-                value={name}
-                onChangeText={(v) => {
-                  setName(v);
-                  setLinkedClient(undefined);
-                }}
-                maxLength={120}
-                style={input}
-              />
-              <Text variant="caption">{c.phone}</Text>
-              <TextInput
-                accessibilityLabel={c.phone}
-                value={phone}
-                onChangeText={setPhone}
-                keyboardType="phone-pad"
-                style={input}
-              />
-            </View>
-          ) : null}
-        </View>
-        <View style={{ ...card, paddingVertical: theme.spacing.md, gap: theme.spacing.md }}>
-          <Text variant="heading" style={{ fontWeight: '800' }}>
-            {fill(c.detailsTitle, { type: typeLabel })}
-          </Text>
-          <View style={{ flexDirection: 'row', gap: theme.spacing.md, flexWrap: 'wrap' }}>
-            {doc ? (
-              <View style={{ flex: 1, minWidth: 140, gap: 4 }}>
-                <Text variant="caption" tone="muted">
-                  {docType === 'bill' ? c.billNo : c.estimateNo}
-                </Text>
-                <View style={box}>
-                  <Text>{numberLabel}</Text>
-                </View>
-              </View>
-            ) : null}
-            <View style={{ flex: 1, minWidth: 140, gap: 4 }}>
-              <Text variant="caption" tone="muted">
-                {c.date}
-              </Text>
-              <Pressable accessibilityRole="button" onPress={openDate} style={box}>
-                <Ionicons name="calendar-outline" size={18} color={theme.color.textMuted} />
-                <Text>{showDate(date, locale)}</Text>
-              </Pressable>
-            </View>
-            {doc && docType === 'estimate' ? (
-              <View style={{ flex: 1, minWidth: 140, gap: 4 }}>
-                <Text variant="caption" tone="muted">
-                  {c.status}
-                </Text>
-                <Pressable
-                  accessibilityRole="button"
-                  onPress={() => setStatusMenu(true)}
-                  style={{
-                    ...box,
-                    backgroundColor: theme.color.brandSoft,
-                    justifyContent: 'space-between',
-                  }}
-                >
-                  <Ionicons name="create-outline" size={18} color={theme.color.brand} />
-                  <Text style={{ flex: 1, color: theme.color.brand }}>{c[statusSel]}</Text>
-                  <Ionicons name="chevron-down" size={18} color={theme.color.brand} />
-                </Pressable>
-              </View>
-            ) : null}
-          </View>
-        </View>
-        {picking && Platform.OS !== 'android' ? (
-          <DateTimePicker
-            value={dateFrom(date)}
-            mode="date"
-            display="inline"
-            onChange={(_, picked) => {
-              if (picked) setDate(isoDate(picked));
-            }}
-          />
-        ) : null}
-        <View style={card}>
-          <View
-            style={{
-              flexDirection: 'row',
-              alignItems: 'center',
-              justifyContent: 'space-between',
-              paddingVertical: theme.spacing.md,
-            }}
-          >
-            <Text variant="heading" style={{ fontWeight: '800' }}>
-              {fill(c.itemsCount, { n: items.length })}
-            </Text>
-            {items.length < 50 ? (
-              <Pressable
-                accessibilityRole="button"
-                onPress={() => {
-                  setItems([...items, { key: nextKey, description: '', qty: '1', rateMinor: 0n }]);
-                  setExpanded(nextKey);
-                  setNextKey(nextKey + 1);
-                }}
-                style={{
-                  height: 36,
+                  height: 32,
                   flexDirection: 'row',
                   alignItems: 'center',
                   gap: 4,
                   paddingHorizontal: theme.spacing.md,
                   borderRadius: theme.radius.sm,
-                  borderWidth: 1,
-                  borderColor: theme.color.brandSoft,
+                  backgroundColor: theme.color.brandSoft,
                 }}
               >
-                <Ionicons name="add" size={18} color={theme.color.brand} />
-                <Text style={{ color: theme.color.brand, fontWeight: '700' }}>{c.addItem}</Text>
+                <Text style={{ color: theme.color.brand, fontWeight: '700' }}>
+                  {pctMode ? '%' : currency}
+                </Text>
+                <Ionicons name="swap-horizontal" size={14} color={theme.color.brand} />
               </Pressable>
-            ) : null}
-          </View>
-          {items.map((item, index) => (
-            <View
-              key={item.key}
-              style={{
-                borderTopWidth: 1,
-                borderTopColor: theme.color.border,
-                paddingVertical: theme.spacing.sm,
-              }}
-            >
-              <View style={{ ...rowStyle, minHeight: 56, gap: theme.spacing.sm }}>
-                <View
-                  style={{
-                    width: 40,
-                    height: 40,
-                    borderRadius: theme.radius.md,
-                    backgroundColor: theme.color.surfaceMuted,
-                    alignItems: 'center',
-                    justifyContent: 'center',
-                  }}
-                >
-                  <Ionicons name="cube-outline" size={20} color={theme.color.brand} />
-                </View>
-                <Pressable
-                  accessibilityRole="button"
-                  onPress={() => setExpanded(expanded === item.key ? null : item.key)}
-                  style={{ flex: 1 }}
-                >
-                  <Text
-                    numberOfLines={1}
-                    style={{ fontWeight: '700' }}
-                    tone={item.description ? undefined : 'muted'}
-                  >
-                    {item.description || c.description}
-                  </Text>
-                  <Text variant="caption" tone="muted" numberOfLines={1}>
-                    {`${item.qty} × ${fmt(item.rateMinor)}`}
-                  </Text>
-                </Pressable>
-                <View style={{ ...box, minHeight: 36, paddingHorizontal: theme.spacing.sm }}>
-                  <Text style={{ fontWeight: '700' }}>{fmt(lineAmount(parsed[index]!))}</Text>
-                </View>
-                <Pressable
-                  ref={rowAnchors.ref(item.key)}
-                  accessibilityRole="button"
-                  accessibilityLabel={t.group.more}
-                  hitSlop={8}
-                  onPress={() => rowAnchors.open(item.key, () => setRowMenu(item.key))}
-                >
-                  <Ionicons name="ellipsis-vertical" size={20} color={theme.color.textMuted} />
-                </Pressable>
-              </View>
-              {expanded === item.key ? (
-                <View style={{ paddingBottom: theme.spacing.sm }}>
-                  <Text variant="caption">{c.description}</Text>
-                  <TextInput
-                    accessibilityLabel={c.description}
-                    value={item.description}
-                    onChangeText={(description) => patch(item.key, { description })}
-                    style={input}
-                  />
-                  <View
-                    style={{ flexDirection: 'row', alignItems: 'center', gap: theme.spacing.md }}
-                  >
-                    <View style={{ flex: 1 }}>
-                      <Text variant="caption">{c.qty}</Text>
-                      <TextInput
-                        accessibilityLabel={c.qty}
-                        keyboardType="decimal-pad"
-                        value={item.qty}
-                        onChangeText={(qty) => patch(item.key, { qty })}
-                        style={input}
-                      />
-                    </View>
-                    <View style={{ flex: 2 }}>
-                      <Text variant="caption">{c.rate}</Text>
-                      <AmountField
-                        currency={currency}
-                        value={item.rateMinor}
-                        size="compact"
-                        onChange={(rateMinor) => patch(item.key, { rateMinor })}
-                      />
-                    </View>
+              <View style={{ flex: 1, alignItems: 'flex-end' }}>
+                {pctMode ? (
+                  <View style={{ ...box, width: 120 }}>
+                    <TextInput
+                      accessibilityLabel={c.discount}
+                      keyboardType="decimal-pad"
+                      value={pct}
+                      onChangeText={setPct}
+                      placeholder="0"
+                      placeholderTextColor={theme.color.textFaint}
+                      style={{ flex: 1, textAlign: 'right', color: theme.color.text, fontSize: 16 }}
+                    />
+                    <Text tone="muted">%</Text>
                   </View>
-                </View>
-              ) : null}
+                ) : (
+                  <View style={{ width: 160 }}>
+                    <AmountField
+                      currency={currency}
+                      value={amountDiscount}
+                      onChange={setDiscount}
+                      size="compact"
+                    />
+                  </View>
+                )}
+              </View>
             </View>
-          ))}
-        </View>
-        <View style={{ ...card, paddingVertical: theme.spacing.md, gap: theme.spacing.sm }}>
-          <ListRow title={c.subtotal} amount={fmt(totals.subtotalMinor)} />
-          <View style={{ flexDirection: 'row', alignItems: 'center', gap: theme.spacing.md }}>
-            <Text style={{ fontWeight: '600' }}>{c.discount}</Text>
-            <Pressable
-              accessibilityRole="button"
-              onPress={() => setPctMode(!pctMode)}
+            {pctMode && discount > 0n ? (
+              <Text variant="caption" tone="muted" style={{ textAlign: 'right' }}>
+                {'−'} {fmt(discount)}
+              </Text>
+            ) : null}
+            <View
               style={{
-                height: 32,
                 flexDirection: 'row',
+                justifyContent: 'space-between',
                 alignItems: 'center',
-                gap: 4,
-                paddingHorizontal: theme.spacing.md,
-                borderRadius: theme.radius.sm,
+                padding: theme.spacing.md,
+                borderRadius: theme.radius.md,
                 backgroundColor: theme.color.brandSoft,
               }}
             >
-              <Text style={{ color: theme.color.brand, fontWeight: '700' }}>
-                {pctMode ? '%' : currency}
+              <Text variant="heading" style={{ fontWeight: '800' }}>
+                {c.total}
               </Text>
-              <Ionicons name="swap-horizontal" size={14} color={theme.color.brand} />
+              <Text variant="heading" style={{ fontWeight: '800', fontSize: 22 }}>
+                {fmt(total)}
+              </Text>
+            </View>
+          </View>
+          <View style={card}>
+            <Pressable
+              accessibilityRole="button"
+              onPress={() => setOpenNotes(!openNotes)}
+              style={rowStyle}
+            >
+              <IconCircle name="document-text-outline" />
+              <Text style={{ flex: 1, fontWeight: '700' }}>{c.notesOptional}</Text>
+              <Ionicons
+                name={openNotes ? 'chevron-down' : 'chevron-forward'}
+                size={18}
+                color={theme.color.textMuted}
+              />
             </Pressable>
-            <View style={{ flex: 1, alignItems: 'flex-end' }}>
-              {pctMode ? (
-                <View style={{ ...box, width: 120 }}>
-                  <TextInput
-                    accessibilityLabel={c.discount}
-                    keyboardType="decimal-pad"
-                    value={pct}
-                    onChangeText={setPct}
-                    placeholder="0"
-                    placeholderTextColor={theme.color.textFaint}
-                    style={{ flex: 1, textAlign: 'right', color: theme.color.text, fontSize: 16 }}
-                  />
-                  <Text tone="muted">%</Text>
-                </View>
-              ) : (
-                <View style={{ width: 160 }}>
-                  <AmountField
-                    currency={currency}
-                    value={amountDiscount}
-                    onChange={setDiscount}
-                    size="compact"
-                  />
-                </View>
-              )}
-            </View>
-          </View>
-          {pctMode && discount > 0n ? (
-            <Text variant="caption" tone="muted" style={{ textAlign: 'right' }}>
-              {'−'} {fmt(discount)}
-            </Text>
-          ) : null}
-          <View
-            style={{
-              flexDirection: 'row',
-              justifyContent: 'space-between',
-              alignItems: 'center',
-              padding: theme.spacing.md,
-              borderRadius: theme.radius.md,
-              backgroundColor: theme.color.brandSoft,
-            }}
-          >
-            <Text variant="heading" style={{ fontWeight: '800' }}>
-              {c.total}
-            </Text>
-            <Text variant="heading" style={{ fontWeight: '800', fontSize: 22 }}>
-              {fmt(total)}
-            </Text>
-          </View>
-        </View>
-        <View style={card}>
-          <Pressable
-            accessibilityRole="button"
-            onPress={() => setOpenNotes(!openNotes)}
-            style={rowStyle}
-          >
-            <IconCircle name="document-text-outline" />
-            <Text style={{ flex: 1, fontWeight: '700' }}>{c.notesOptional}</Text>
-            <Ionicons
-              name={openNotes ? 'chevron-down' : 'chevron-forward'}
-              size={18}
-              color={theme.color.textMuted}
-            />
-          </Pressable>
-          {openNotes ? (
-            <TextInput
-              accessibilityLabel={c.notes}
-              value={notes}
-              onChangeText={setNotes}
-              multiline
-              style={{ ...input, marginBottom: theme.spacing.md }}
-            />
-          ) : null}
-        </View>
-        {!doc && docType === 'bill' ? (
-          <View style={{ ...card, paddingVertical: theme.spacing.md, gap: theme.spacing.sm }}>
-            <View style={{ flexDirection: 'row', alignItems: 'center', gap: theme.spacing.md }}>
-              <IconCircle name="wallet-outline" />
-              <Text style={{ fontWeight: '700' }}>{c.paymentStatus}</Text>
-            </View>
-            <View style={{ flexDirection: 'row', gap: theme.spacing.sm }}>
-              {payOptions.map(([k, label]) => (
-                <Pressable
-                  key={k}
-                  accessibilityRole="button"
-                  accessibilityState={{ selected: payChoice === k }}
-                  onPress={() => setPayChoice(k)}
-                  style={pill(payChoice === k)}
-                >
-                  <Text
-                    style={{
-                      fontWeight: '700',
-                      color: payChoice === k ? theme.color.onBrand : theme.color.text,
-                    }}
-                  >
-                    {label}
-                  </Text>
-                </Pressable>
-              ))}
-            </View>
-            {payChoice === 'part' ? (
-              <AmountField
-                currency={currency}
-                value={partMinor}
-                onChange={setPartMinor}
-                size="compact"
+            {openNotes ? (
+              <TextInput
+                accessibilityLabel={c.notes}
+                value={notes}
+                onChangeText={setNotes}
+                multiline
+                style={{ ...input, marginBottom: theme.spacing.md }}
               />
             ) : null}
           </View>
-        ) : null}
-      </ScrollView>
-      {/* Pinned above the buttons so a failed Save is never hidden below the fold. */}
-      {error ? (
-        <Text
-          tone="negative"
-          variant="caption"
-          style={{ paddingHorizontal: theme.spacing.lg, paddingTop: theme.spacing.xs }}
-        >
-          {error}
-        </Text>
-      ) : null}
-      <View
-        style={{
-          flexDirection: 'row',
-          gap: theme.spacing.md,
-          padding: theme.spacing.lg,
-          paddingBottom: clearance,
-          backgroundColor: theme.color.bg,
-        }}
-      >
-        <Pressable
-          accessibilityRole="button"
-          disabled={busy}
-          onPress={() => void submit(false)}
-          style={{
-            flex: 2,
-            height: 48,
-            flexDirection: 'row',
-            alignItems: 'center',
-            justifyContent: 'center',
-            gap: theme.spacing.sm,
-            borderRadius: theme.radius.md,
-            backgroundColor: theme.color.brand,
-            opacity: busy ? 0.45 : 1,
-          }}
-        >
-          <Ionicons name="checkmark-circle-outline" size={20} color={theme.color.onBrand} />
-          <Text style={{ color: theme.color.onBrand, fontWeight: '700' }}>
-            {doc ? c.saveChanges : c.save}
+          {!doc && docType === 'bill' ? (
+            <View style={{ ...card, paddingVertical: theme.spacing.md, gap: theme.spacing.sm }}>
+              <View style={{ flexDirection: 'row', alignItems: 'center', gap: theme.spacing.md }}>
+                <IconCircle name="wallet-outline" />
+                <Text style={{ fontWeight: '700' }}>{c.paymentStatus}</Text>
+              </View>
+              <View style={{ flexDirection: 'row', gap: theme.spacing.sm }}>
+                {payOptions.map(([k, label]) => (
+                  <Pressable
+                    key={k}
+                    accessibilityRole="button"
+                    accessibilityState={{ selected: payChoice === k }}
+                    onPress={() => setPayChoice(k)}
+                    style={pill(payChoice === k)}
+                  >
+                    <Text
+                      style={{
+                        fontWeight: '700',
+                        color: payChoice === k ? theme.color.onBrand : theme.color.text,
+                      }}
+                    >
+                      {label}
+                    </Text>
+                  </Pressable>
+                ))}
+              </View>
+              {payChoice === 'part' ? (
+                <AmountField
+                  currency={currency}
+                  value={partMinor}
+                  onChange={setPartMinor}
+                  size="compact"
+                />
+              ) : null}
+            </View>
+          ) : null}
+        </ScrollView>
+        {/* Pinned above the buttons so a failed Save is never hidden below the fold. */}
+        {error ? (
+          <Text
+            tone="negative"
+            variant="caption"
+            style={{ paddingHorizontal: theme.spacing.lg, paddingTop: theme.spacing.xs }}
+          >
+            {error}
           </Text>
-        </Pressable>
-        <Pressable
-          accessibilityRole="button"
-          onPress={() => router.back()}
+        ) : null}
+        <View
           style={{
-            flex: 1,
-            height: 48,
-            alignItems: 'center',
-            justifyContent: 'center',
-            borderRadius: theme.radius.md,
-            borderWidth: 1.5,
-            borderColor: theme.color.brandSoft,
+            flexDirection: 'row',
+            gap: theme.spacing.md,
+            padding: theme.spacing.lg,
+            paddingBottom: clearance,
+            backgroundColor: theme.color.bg,
           }}
         >
-          <Text style={{ fontWeight: '700' }}>{t.common.cancel}</Text>
-        </Pressable>
-      </View>
+          <Pressable
+            accessibilityRole="button"
+            disabled={busy}
+            onPress={() => void submit(false)}
+            style={{
+              flex: 2,
+              height: 48,
+              flexDirection: 'row',
+              alignItems: 'center',
+              justifyContent: 'center',
+              gap: theme.spacing.sm,
+              borderRadius: theme.radius.md,
+              backgroundColor: theme.color.brand,
+              opacity: busy ? 0.45 : 1,
+            }}
+          >
+            <Ionicons name="checkmark-circle-outline" size={20} color={theme.color.onBrand} />
+            <Text style={{ color: theme.color.onBrand, fontWeight: '700' }}>
+              {doc ? c.saveChanges : c.save}
+            </Text>
+          </Pressable>
+          <Pressable
+            accessibilityRole="button"
+            onPress={() => router.back()}
+            style={{
+              flex: 1,
+              height: 48,
+              alignItems: 'center',
+              justifyContent: 'center',
+              borderRadius: theme.radius.md,
+              borderWidth: 1.5,
+              borderColor: theme.color.brandSoft,
+            }}
+          >
+            <Text style={{ fontWeight: '700' }}>{t.common.cancel}</Text>
+          </Pressable>
+        </View>
+      </KeyboardAvoidingView>
       <OverflowMenu visible={moreMenu} onClose={() => setMoreMenu(false)} items={moreItems} />
       <OverflowMenu
         visible={statusMenu}

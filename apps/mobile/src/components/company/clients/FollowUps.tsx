@@ -31,7 +31,7 @@ import { router } from '@/lib/navigation';
 /** Done flow: "How did it go?" (saved as a client note; Not interested moves the client to Lost), then "When next?". */
 export function useDoneFollowUp(groupId: string) {
   const { t, locale } = useStrings();
-  const { choose, notify } = useDialog();
+  const { choose, confirm, notify } = useDialog();
   const complete = useCompleteFollowUp(groupId);
   const addNote = useAddClientNote(groupId);
   const setClient = useSetClient(groupId);
@@ -48,6 +48,15 @@ export function useDoneFollowUp(groupId: string) {
     });
     if (!outcome) return;
     const client = view.clients.find((c) => c.id === task.clientId);
+    if (outcome === 'not_interested' && client) {
+      const ok = await confirm({
+        title: s.lostConfirmTitle.replace('{name}', client.name),
+        body: s.lostConfirmBody,
+        confirmLabel: s.outNotInterested,
+        tone: 'danger',
+      });
+      if (!ok) return;
+    }
     let next: NextFollowUp = 'none';
     if (outcome !== 'not_interested') {
       const today = todayIso();

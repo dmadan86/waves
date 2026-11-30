@@ -42,7 +42,7 @@ import {
 } from '@/data/companyEntries';
 import { DateField } from '@/components/goals/DateField';
 import { SkeletonList } from '@/components/Skeletons';
-import { showDate } from '@/lib/expenseDay';
+import { dateFrom, showDate } from '@/lib/expenseDay';
 import { todayIso } from '@/data/personal';
 import { useAttendance } from '@/data/companyWorkday';
 import { displayName, isGhost } from '@/data/types';
@@ -156,7 +156,8 @@ function CompanyWagesScreenInner() {
 
   const people = view.members.filter(
     (m) =>
-      !m.left_at && view.manageableIds.has(m.id) && (m.role === 'member' || m.role === 'manager'),
+      // The server pays members only (waves_company_wage_pay rejects any other role).
+      !m.left_at && view.manageableIds.has(m.id) && m.role === 'member',
   );
   const rateOf = (memberId: string): bigint => {
     const m = people.find((p) => p.id === memberId);
@@ -498,6 +499,7 @@ function CompanyWagesScreenInner() {
                 <DateField
                   label={t.company.wagesPayDate}
                   value={paidOn}
+                  maximumDate={dateFrom(todayIso())}
                   text={`${t.company.wagesPayDate}: ${showDate(paidOn, locale)}`}
                   onChange={(day) => {
                     setDone(false);
