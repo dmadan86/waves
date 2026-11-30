@@ -1011,6 +1011,8 @@ function PasteMessages(): React.JSX.Element {
     </View>
   );
 
+  const showFooter = fresh.length > 0 || done || !!error;
+
   const renderItem = useCallback(
     ({ item }: { item: FoundItem }) => {
       if (item.kind === 'day') {
@@ -1067,7 +1069,8 @@ function PasteMessages(): React.JSX.Element {
         showsVerticalScrollIndicator={false}
         contentContainerStyle={{
           paddingHorizontal: theme.spacing.xl,
-          paddingBottom: theme.spacing.xl,
+          // The pinned bar clears the tab bar itself; with no bar the list must.
+          paddingBottom: showFooter ? theme.spacing.xl : clearance,
         }}
         ListHeaderComponent={header}
         ListEmptyComponent={
@@ -1089,7 +1092,7 @@ function PasteMessages(): React.JSX.Element {
           )
         }
       />
-      {fresh.length > 0 || done || error ? footer : null}
+      {showFooter ? footer : null}
     </Screen>
   );
 }

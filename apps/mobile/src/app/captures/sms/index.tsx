@@ -106,6 +106,7 @@ import { useGuestGuard } from '@/lib/guestGuard';
 import { router } from '@/lib/navigation';
 import {
   allSelected,
+  ALL_TIME,
   DEFAULT_DATE_FILTER,
   selectedRows,
   smsInboxRows,
@@ -604,7 +605,7 @@ export default function SmsInboxScreen(): React.JSX.Element | null {
 
   const everythingTicked = allSelected(visible, selected);
   // A search or a non-default date range can be why the list is empty.
-  const filtered = query !== '' || JSON.stringify(date) !== JSON.stringify(DEFAULT_DATE_FILTER);
+  const filtered = query !== '' || JSON.stringify(date) !== JSON.stringify(ALL_TIME);
 
   // What the hero's number is *of*, in the same words the tab below it wears —
   // the figure changes when you switch pile, so it has to say which pile.
@@ -808,7 +809,7 @@ export default function SmsInboxScreen(): React.JSX.Element | null {
                       variant="secondary"
                       onPress={() => {
                         setQuery('');
-                        setDate(DEFAULT_DATE_FILTER);
+                        setDate(ALL_TIME);
                       }}
                     />
                   ) : null
@@ -847,6 +848,7 @@ export default function SmsInboxScreen(): React.JSX.Element | null {
       <SmsScanOptionsSheet
         visible={scanOptionsOpen}
         onClose={() => setScanOptionsOpen(false)}
+        onScanRecent={() => void startScan(ScanScope.Recent)}
         onScanEverything={() => void startScan(ScanScope.Everything)}
       />
 
