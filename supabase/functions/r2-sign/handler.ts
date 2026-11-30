@@ -825,7 +825,7 @@ export async function handleR2Sign(request: Request, deps: R2SignDeps): Promise<
             p_profile_id: uid,
             p_pending_only: true,
           });
-          if (error) throw new HttpError(409, 'CANCEL_REFUSED', error.message);
+          if (error) throw cancelRefused(error.message);
           removeBytes = data === true;
         }
         if (removeBytes)
@@ -915,7 +915,7 @@ export async function handleR2Sign(request: Request, deps: R2SignDeps): Promise<
         p_profile_id: uid,
         p_pending_only: action === 'release',
       });
-      if (error) throw new HttpError(409, 'CANCEL_REFUSED', error.message);
+      if (error) throw cancelRefused(error.message);
       if (removed === true) {
         // Ledger deletion queued a durable retry beyond the lifetime of late PUTs.
         await deps.r2().client.fetch(objectUrl(bucket, path), { method: 'DELETE' });
@@ -977,4 +977,10 @@ export async function handleR2Sign(request: Request, deps: R2SignDeps): Promise<
   } catch (error) {
     return errorResponse(error, { fn: 'r2-sign' });
   }
+}
+
+/** The raw database text can name tables and constraints: log it, send a fixed line. */
+export function cancelRefused(detail: string): HttpError {
+  console.error('r2-sign cancel refused:', detail);
+  return new HttpError(409, 'CANCEL_REFUSED', 'That upload could not be cancelled');
 }

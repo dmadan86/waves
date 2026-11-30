@@ -17,6 +17,7 @@ import { beforeEach, describe, expect, it, vi } from 'vitest';
 
 import {
   handleR2Sign,
+  cancelRefused,
   locate,
   readBucket,
   readObjectKey,
@@ -1311,5 +1312,18 @@ describe('company entry evidence', () => {
     expect(response.status).toBe(200);
     expect(env.sign.mock.calls[0][0].url).toContain('X-Amz-Expires=60');
     expect((await response.json()).headers['if-none-match']).toBe('*');
+  });
+});
+
+describe('cancelRefused', () => {
+  it('sends a fixed message and logs the database text', () => {
+    const log = vi.spyOn(console, 'error').mockImplementation(() => {});
+    const error = cancelRefused('violates "storage_objects_pkey"');
+    expect(error).toMatchObject({
+      status: 409,
+      code: 'CANCEL_REFUSED',
+      message: 'That upload could not be cancelled',
+    });
+    expect(log).toHaveBeenCalledWith(expect.any(String), 'violates "storage_objects_pkey"');
   });
 });
