@@ -39,8 +39,23 @@ function when(iso: string | null): string {
 
 function kind(u: AdminUserListRow): { label: string; tone: Tone } {
   if (u.is_anonymous) return { label: 'guest', tone: 'neutral' };
+  if (u.is_plus && u.trial_until !== undefined) {
+    return {
+      label: u.trial_until ? `pro trial · ends ${when(u.trial_until)}` : 'pro trial',
+      tone: 'warn',
+    };
+  }
   if (u.is_plus) return { label: 'pro', tone: 'accent' };
   return { label: 'free', tone: 'ok' };
+}
+
+/** 'ios 27.0' → 'iOS': the app a person uses, readable at a glance. */
+function appType(platform: string | null): string {
+  const os = (platform ?? '').split(' ')[0]?.toLowerCase();
+  if (os === 'ios') return 'iOS';
+  if (os === 'android') return 'Android';
+  if (os === 'web') return 'Web';
+  return os || '—';
 }
 
 /** Carry the current filter + page through an action's redirect. */
@@ -306,10 +321,12 @@ export default async function Users({
                           )}
                         </td>
                         <td>
-                          {u.app_version ? (
+                          {u.app_version || u.platform ? (
                             <>
-                              {u.app_version}
-                              {u.platform ? <span className="row-sub">{u.platform}</span> : null}
+                              {appType(u.platform)}
+                              <span className="row-sub">
+                                {[u.app_version, u.platform].filter(Boolean).join(' · ')}
+                              </span>
                             </>
                           ) : (
                             <span className="muted">—</span>
