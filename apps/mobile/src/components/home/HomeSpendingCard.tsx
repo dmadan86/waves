@@ -48,7 +48,7 @@ export function HomeSpendingCard({
   const show = (n: bigint): string =>
     hidden ? BALANCE_MASK : wholeAmount(n < 0n ? -n : n, currency, locale);
   const less = s.delta !== null && s.delta < 0n;
-  const deltaColor = less ? theme.color.positive : theme.color.negative;
+  const deltaColor = less ? theme.color.incomeText : theme.color.negative;
   const r = (RING - STROKE) / 2;
   const c = 2 * Math.PI * r;
   const over = (s.budget?.over ?? 0n) > 0n;
@@ -82,7 +82,9 @@ export function HomeSpendingCard({
                 />
                 <Text
                   variant="caption"
-                  numberOfLines={2}
+                  numberOfLines={1}
+                  adjustsFontSizeToFit
+                  minimumFontScale={0.8}
                   style={{ color: deltaColor, flexShrink: 1 }}
                 >
                   {fill(less ? t.personal.spentLessThanLast : t.personal.spentMoreThanLast, {

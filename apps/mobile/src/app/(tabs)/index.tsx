@@ -220,8 +220,18 @@ function HomeScreen() {
   // Last launch's frame, drawn while the mirror and first sync are still coming
   // in; null for a new account, so those see the skeleton as before.
   const stored = useHomeSnapshot(viewerId);
-  const showStale = showSkeleton && stored !== null;
-  const coldStartHold = useColdStartSpace(!showSkeleton, companyIds);
+  // The snapshot body is an older layout than the live one, so it is only a fallback for
+  // "nothing synced yet" — never for the mirror hydrating, which the splash covers below.
+  const showStale = showSkeleton && !hydrating && stored !== null;
+  // Keep the splash up until the mirror is read: the company list (tab bar, Review tile) and
+  // the groups all come from it, so the first frame the viewer sees is already the final
+  // layout. Capped, so a mirror that never answers cannot strand the launch.
+  const [hydrateGaveUp, setHydrateGaveUp] = useState(false);
+  useEffect(() => {
+    const id = setTimeout(() => setHydrateGaveUp(true), 2500);
+    return () => clearTimeout(id);
+  }, []);
+  const coldStartHold = useColdStartSpace(!showSkeleton, companyIds, hydrating && !hydrateGaveUp);
   const settling = !showSkeleton && summary.pendingFirstSync;
 
   // A ledger import running in the background (see `@/lib/importProgress`): its

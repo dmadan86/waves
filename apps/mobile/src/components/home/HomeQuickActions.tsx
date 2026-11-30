@@ -67,7 +67,7 @@ export function HomeQuickActions({
   const theme = useTheme();
   const { t, locale } = useStrings();
   const viewerId = useViewerId();
-  const { isPaid } = useEntitlement();
+  const { isPaid, resolving } = useEntitlement();
   const adOffer = useRewardedAdOffer();
   const credits = useQuery({
     queryKey: ['credits', viewerId],
@@ -134,7 +134,8 @@ export function HomeQuickActions({
               onPress: onSettleUp,
             }
           : null,
-      ...(viewerId && !isPaid
+      // Not while the plan is still being read: Free is the default, and the tile would vanish for Pro.
+      ...(viewerId && !isPaid && !resolving
         ? [
             {
               key: 'credits',

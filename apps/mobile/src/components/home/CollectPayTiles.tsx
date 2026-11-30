@@ -41,8 +41,10 @@ export function CollectPayTiles({
     const side = kind === 'owed' ? data.collect : data.pay;
     const label = kind === 'owed' ? d.toCollect : d.toPay;
     const open = side.people > 0 && !loading;
-    const detail =
-      side.people === 0
+    // Nothing is known while loading, so no claim either way ("All settled" is a claim).
+    const detail = loading
+      ? null
+      : side.people === 0
         ? d.allSettled
         : plural(locale, side.people, kind === 'owed' ? d.acrossPeople : d.toPeople);
     const chips = data.others
@@ -51,7 +53,7 @@ export function CollectPayTiles({
     return (
       <Pressable
         accessibilityRole={open ? 'button' : undefined}
-        accessibilityLabel={`${label} ${hidden ? BALANCE_MASK : whole(side.amount, currency, locale)}, ${detail}`}
+        accessibilityLabel={`${label} ${hidden ? BALANCE_MASK : whole(side.amount, currency, locale)}${detail ? `, ${detail}` : ''}`}
         disabled={!open}
         onPress={() => router.push(`/needs?only=${kind}&currency=${currency}`)}
         style={({ pressed }) => ({ flex: 1, opacity: pressed ? 0.7 : 1 })}

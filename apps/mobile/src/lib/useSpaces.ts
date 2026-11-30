@@ -29,7 +29,12 @@ export function useRememberSpace(): (space: Space) => void {
  * undecided, so Home paints nothing (no Personal flash) until it stays or redirects. Deep links
  * never mount Home first, so they are left alone. `ready` waits for the local mirror.
  */
-export function useColdStartSpace(ready: boolean, companyIds: readonly string[]): boolean {
+export function useColdStartSpace(
+  ready: boolean,
+  companyIds: readonly string[],
+  /** Also keeps the splash up (e.g. Home's mirror is still hydrating), so the first frame is final. */
+  alsoHold = false,
+): boolean {
   const viewerId = useViewerId();
   // Both are tagged with the account they belong to, so an account change can't reuse them.
   const [read, setRead] = useState<{ id: string; value: string | null } | null>(null);
@@ -66,9 +71,9 @@ export function useColdStartSpace(ready: boolean, companyIds: readonly string[])
     setDoneFor(viewerId);
   }, [viewerId, read, ready, companyIds, doneFor]);
   useEffect(() => {
-    holdLaunch(holding);
+    holdLaunch(holding || alsoHold);
     return () => holdLaunch(false);
-  }, [holding]);
+  }, [holding, alsoHold]);
   return holding;
 }
 
