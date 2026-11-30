@@ -767,6 +767,13 @@ function LedgerGroupScreen() {
     currency: drillCurrency,
   });
   const [dismissedDrill, setDismissedDrill] = useState('');
+  // A fresh arrival from Home (or leaving the drill) re-arms the chip and shows the expenses.
+  const [seenDrill, setSeenDrill] = useState(ledgerDrillKey(arrivedDrill));
+  if (ledgerDrillKey(arrivedDrill) !== seenDrill) {
+    setSeenDrill(ledgerDrillKey(arrivedDrill));
+    setDismissedDrill('');
+    if (arrivedDrill) setTab(Tab.Expenses);
+  }
   const drill =
     hasHouseholdHome(group.data) && ledgerDrillKey(arrivedDrill) !== dismissedDrill
       ? arrivedDrill
@@ -960,6 +967,8 @@ function LedgerGroupScreen() {
   const myId = ledger.myMemberId;
   const filteredExpenses = useMemo(() => {
     const needle = query.trim().toLowerCase();
+    // A drill-in from Home stands alone: its own range, not the month, payer or search left open.
+    const own = !drill;
     if (scope === 'all' && !activeMonth && !needle && !drill) return visibleExpenses;
     return visibleExpenses.filter((expense) => {
       const version = expense.currentVersion;
@@ -975,13 +984,13 @@ function LedgerGroupScreen() {
         )
       )
         return false;
-      if (activeMonth && version?.expense_date.slice(0, 7) !== activeMonth) return false;
-      if (scope !== 'all') {
+      if (own && activeMonth && version?.expense_date.slice(0, 7) !== activeMonth) return false;
+      if (own && scope !== 'all') {
         // "Mine" is what you paid for; "Others" is what somebody else paid.
         const iPaid = myId !== null && (version?.payers ?? []).some((p) => p.member_id === myId);
         if ((scope === 'mine') !== iPaid) return false;
       }
-      if (needle) {
+      if (own && needle) {
         const title = expenseTitle(
           version?.description,
           version?.category,
