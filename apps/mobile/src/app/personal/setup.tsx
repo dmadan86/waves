@@ -91,7 +91,9 @@ const InnerBackContext = createContext<(fn: (() => void) | null) => void>(() => 
 function useInnerBack(fn: (() => void) | null): void {
   const register = useContext(InnerBackContext);
   const latest = useRef(fn);
-  latest.current = fn;
+  useEffect(() => {
+    latest.current = fn;
+  });
   const active = fn !== null;
   useEffect(() => {
     if (!active) return;
