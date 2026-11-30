@@ -228,6 +228,11 @@ export default function DeleteAccountScreen() {
               · INR" — four numbers with nothing saying what any of them
               counted, on the screen where somebody is deciding whether to
               erase themselves. */}
+          {preview.isError ? (
+            <Text variant="caption" tone="muted">
+              {t.deleteForm.balancesError}
+            </Text>
+          ) : null}
           {stats.length > 0 ? (
             <View
               style={{

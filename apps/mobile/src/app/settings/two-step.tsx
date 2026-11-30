@@ -232,7 +232,11 @@ export default function TwoStepScreen() {
                       <Button
                         label={t.twoStep.openAuthenticator}
                         variant="secondary"
-                        onPress={() => void Linking.openURL(setup.uri).catch(() => undefined)}
+                        onPress={() =>
+                          void Linking.openURL(setup.uri).catch(() =>
+                            toast.show(t.twoStep.noAuthenticatorApp, 'info'),
+                          )
+                        }
                       />
                     </View>
                   </View>
@@ -241,6 +245,14 @@ export default function TwoStepScreen() {
                     label={t.twoStep.confirm}
                     disabled={busy || confirmCode.length !== 6}
                     onPress={() => void confirm()}
+                  />
+                  <Button
+                    label={t.common.cancel}
+                    variant="secondary"
+                    onPress={() => {
+                      setSetup(null);
+                      setConfirmCode('');
+                    }}
                   />
                 </>
               ) : (

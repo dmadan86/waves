@@ -32,7 +32,8 @@ import {
 import { PlainHeader } from '@/components/standard/PlainHeader';
 import { canUploadGroupPhoto, myStorageUsage } from '@/data/api';
 import { formatBytes } from '@/lib/bytes';
-import { useStrings } from '@/i18n';
+import { PRO_DEVICE_LIMIT } from '@waves/core';
+import { fill as fillText, useStrings } from '@/i18n';
 import { useCrossfade } from '@/lib/anim';
 import { router } from '@/lib/navigation';
 import { r2Enabled } from '@/lib/storage';
@@ -155,17 +156,10 @@ export default function StorageUsageScreen() {
             sub={t.storage.perkUnlimitedSub}
           />
           <Perk
-            icon="cloud-upload-outline"
-            fg="#2F6FE4"
-            bg="#E7F0FE"
-            title={t.storage.perkBackup}
-            sub={t.storage.perkBackupSub}
-          />
-          <Perk
             icon="star-outline"
             fg="#F29A1F"
             bg="#FFF1E0"
-            title={t.storage.perkDevices}
+            title={fillText(t.planScreen.proFeatureDevices, { devices: PRO_DEVICE_LIMIT })}
             sub={t.storage.perkDevicesSub}
           />
           <Pressable

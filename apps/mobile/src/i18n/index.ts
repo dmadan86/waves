@@ -1282,6 +1282,7 @@ export interface UiStrings {
     copyKey: string;
     copied: string;
     openAuthenticator: string;
+    noAuthenticatorApp: string;
     confirm: string;
     addAuthenticator: string;
     replaceAuthenticator: string;
@@ -1376,6 +1377,10 @@ export interface UiStrings {
     askYes: string;
     askFingerprint: string;
     askFace: string;
+    unlockPrompt: string;
+    unlockFallback: string;
+    turnOnPrompt: string;
+    turnOffPrompt: string;
     askFaceAndroid: string;
     askPasscode: string;
     unsupported: string;
@@ -4862,6 +4867,7 @@ export interface UiStrings {
     goesPill: string;
     cannotRecover: string;
     statGroups: string;
+    balancesError: string;
     statExpenses: string;
     statSettlements: string;
     statUnsettled: string;
@@ -10587,6 +10593,7 @@ const en: UiStrings = {
     copyKey: 'Copy key',
     copied: 'Copied',
     openAuthenticator: 'Open in authenticator',
+    noAuthenticatorApp: 'No authenticator app found. Copy the key instead.',
     confirm: 'Confirm',
     addAuthenticator: 'Add an authenticator app',
     replaceAuthenticator: 'Replace authenticator app',
@@ -10682,6 +10689,10 @@ const en: UiStrings = {
     askYes: 'Turn on App Lock',
     askFingerprint: 'Fingerprint',
     askFace: 'Face ID',
+    unlockPrompt: 'Unlock Waves',
+    unlockFallback: 'Use passcode',
+    turnOnPrompt: 'Confirm to turn on app lock',
+    turnOffPrompt: 'Confirm to turn off app lock',
     askFaceAndroid: 'Face unlock',
     askPasscode: 'Phone passcode',
     unsupported: 'No Face ID, fingerprint or screen lock is set up on this device.',
@@ -14053,6 +14064,7 @@ const en: UiStrings = {
     goesPill: 'Permanently deleted',
     cannotRecover: 'Your data will be permanently deleted and cannot be recovered.',
     statGroups: 'Groups you are in',
+    balancesError: 'Could not check your balances. You can still delete, but check Friends first.',
     statExpenses: 'Expenses that will stay',
     statSettlements: 'Settlements with your name',
     statUnsettled: 'Unsettled balance',
@@ -19329,6 +19341,7 @@ const ta: UiStrings = {
     copyKey: 'விசையை நகலெடு',
     copied: 'நகலெடுக்கப்பட்டது',
     openAuthenticator: 'அங்கீகார செயலியில் திற',
+    noAuthenticatorApp: 'அங்கீகார செயலி எதுவும் கிடைக்கவில்லை. அதற்குப் பதிலாக விசையை நகலெடுக்கவும்.',
     confirm: 'உறுதிசெய்',
     addAuthenticator: 'அங்கீகார செயலியைச் சேர்க்கவும்',
     replaceAuthenticator: 'அங்கீகார செயலியை மாற்று',
@@ -19425,6 +19438,10 @@ const ta: UiStrings = {
     askYes: 'ஆப் பூட்டை இயக்கு',
     askFingerprint: 'கைரேகை',
     askFace: 'Face ID',
+    unlockPrompt: 'Waves-ஐத் திற',
+    unlockFallback: 'கடவுக்குறியீடு பயன்படுத்து',
+    turnOnPrompt: 'ஆப் பூட்டை இயக்க உறுதிசெய்யவும்',
+    turnOffPrompt: 'ஆப் பூட்டை நிறுத்த உறுதிசெய்யவும்',
     askFaceAndroid: 'முக அன்லாக்',
     askPasscode: 'போன் பாஸ்கோடு',
     unsupported: 'இந்தச் சாதனத்தில் Face ID, கைரேகை அல்லது திரைப் பூட்டு அமைக்கப்படவில்லை.',
@@ -22805,6 +22822,7 @@ const ta: UiStrings = {
     goesPill: 'நிரந்தரமாக நீக்கப்படும்',
     cannotRecover: 'உங்கள் தரவு நிரந்தரமாக நீக்கப்படும், மீட்க முடியாது.',
     statGroups: 'நீங்கள் உள்ள குழுக்கள்',
+    balancesError: 'உங்கள் இருப்புகளைச் சரிபார்க்க முடியவில்லை. நீக்கலாம், ஆனால் முதலில் நண்பர்களைப் பாருங்கள்.',
     statExpenses: 'இருக்கும் செலவுகள்',
     statSettlements: 'உங்கள் பெயருடன் தீர்வுகள்',
     statUnsettled: 'தீர்க்கப்படாத இருப்பு',
@@ -28134,6 +28152,7 @@ const hi: UiStrings = {
     copyKey: 'की कॉपी करें',
     copied: 'कॉपी हो गया',
     openAuthenticator: 'ऑथेंटिकेटर में खोलें',
+    noAuthenticatorApp: 'कोई ऑथेंटिकेटर ऐप नहीं मिला। इसके बजाय कुंजी कॉपी करें।',
     confirm: 'पक्का करें',
     addAuthenticator: 'ऑथेंटिकेटर ऐप जोड़ें',
     replaceAuthenticator: 'ऑथेंटिकेटर ऐप बदलें',
@@ -28227,6 +28246,10 @@ const hi: UiStrings = {
     askYes: 'ऐप लॉक चालू करें',
     askFingerprint: 'फ़िंगरप्रिंट',
     askFace: 'Face ID',
+    unlockPrompt: 'Waves अनलॉक करें',
+    unlockFallback: 'पासकोड इस्तेमाल करें',
+    turnOnPrompt: 'ऐप लॉक चालू करने की पुष्टि करें',
+    turnOffPrompt: 'ऐप लॉक बंद करने की पुष्टि करें',
     askFaceAndroid: 'फ़ेस अनलॉक',
     askPasscode: 'फ़ोन पासकोड',
     unsupported: 'इस डिवाइस पर Face ID, फ़िंगरप्रिंट या स्क्रीन लॉक सेट नहीं है।',
@@ -31574,6 +31597,7 @@ const hi: UiStrings = {
     goesPill: 'स्थायी रूप से हटाया जाएगा',
     cannotRecover: 'आपका डेटा स्थायी रूप से हट जाएगा और वापस नहीं आ सकेगा।',
     statGroups: 'आपके ग्रुप',
+    balancesError: 'आपके बैलेंस जाँचे नहीं जा सके। आप हटा सकते हैं, पर पहले दोस्तों को देख लें।',
     statExpenses: 'खर्च जो रहेंगे',
     statSettlements: 'आपके नाम के हिसाब',
     statUnsettled: 'बकाया राशि',
@@ -36847,6 +36871,7 @@ const ar: UiStrings = {
     copyKey: 'نسخ المفتاح',
     copied: 'تم النسخ',
     openAuthenticator: 'فتح في تطبيق المصادقة',
+    noAuthenticatorApp: 'لم يتم العثور على تطبيق مصادقة. انسخ المفتاح بدلاً من ذلك.',
     confirm: 'تأكيد',
     addAuthenticator: 'إضافة تطبيق مصادقة',
     replaceAuthenticator: 'استبدال تطبيق المصادقة',
@@ -36944,6 +36969,10 @@ const ar: UiStrings = {
     askYes: 'تفعيل قفل التطبيق',
     askFingerprint: 'البصمة',
     askFace: 'Face ID',
+    unlockPrompt: 'فتح Waves',
+    unlockFallback: 'استخدم رمز المرور',
+    turnOnPrompt: 'أكّد لتشغيل قفل التطبيق',
+    turnOffPrompt: 'أكّد لإيقاف قفل التطبيق',
     askFaceAndroid: 'فتح بالوجه',
     askPasscode: 'رمز مرور الهاتف',
     unsupported: 'لم يتم إعداد Face ID أو بصمة الإصبع أو قفل الشاشة على هذا الجهاز.',
@@ -40465,6 +40494,7 @@ const ar: UiStrings = {
     goesPill: 'يُحذف نهائيًا',
     cannotRecover: 'ستُحذف بياناتك نهائيًا ولا يمكن استعادتها.',
     statGroups: 'المجموعات التي أنت فيها',
+    balancesError: 'تعذّر التحقق من أرصدتك. يمكنك الحذف، لكن راجع الأصدقاء أولاً.',
     statExpenses: 'المصروفات التي ستبقى',
     statSettlements: 'التسويات باسمك',
     statUnsettled: 'رصيد غير مسوّى',

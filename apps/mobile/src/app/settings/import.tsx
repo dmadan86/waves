@@ -340,7 +340,14 @@ export default function ImportScreen() {
         ]),
       ),
     );
-    setMembers(groupId === NEW_GROUP ? [] : await fetchMembers(groupId));
+    try {
+      setMembers(groupId === NEW_GROUP ? [] : await fetchMembers(groupId));
+    } catch (caught) {
+      // Offline: fall back to a new group rather than mapping against the wrong members.
+      setTarget(NEW_GROUP);
+      setMembers([]);
+      setError(friendlyError(caught, t.importLedger.importFailed, 'import.members'));
+    }
   };
 
   /** "This is me": one name at most is you, so taking it takes it from the rest. */

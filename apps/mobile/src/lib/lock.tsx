@@ -11,7 +11,7 @@ import * as LocalAuthentication from 'expo-local-authentication';
 import * as SecureStore from 'expo-secure-store';
 import { AppState, Platform } from 'react-native';
 
-import { plural, type UiStrings } from '@/i18n';
+import { plural, useStrings, type UiStrings } from '@/i18n';
 import {
   beginCheck,
   canDeviceLock,
@@ -78,6 +78,7 @@ const LockContext = createContext<LockValue | null>(null);
  * This guards the UI only; the data itself is protected by RLS regardless.
  */
 export function LockProvider({ children }: { children: ReactNode }) {
+  const { t } = useStrings();
   const { session, loading: authLoading } = useAuth();
   const userId = session?.user?.id ?? null;
   const [enabled, setEnabledState] = useState(false);
@@ -189,19 +190,19 @@ export function LockProvider({ children }: { children: ReactNode }) {
     if (asking.current) return false;
     asking.current = true;
     try {
-      const ok = await authenticate('Unlock Waves', 'Use passcode');
+      const ok = await authenticate(t.lock.unlockPrompt, t.lock.unlockFallback);
       if (ok) setNeeds(null);
       return ok;
     } finally {
       asking.current = false;
     }
-  }, [authenticate]);
+  }, [authenticate, t]);
 
   const setEnabled = useCallback(
     async (value: boolean) => {
       // Both directions: proving the device can unlock before turning on, and that
       // it is the owner (not whoever holds an unlocked phone) before turning off.
-      const prompt = value ? 'Confirm to turn on app lock' : 'Confirm to turn off app lock';
+      const prompt = value ? t.lock.turnOnPrompt : t.lock.turnOffPrompt;
       // Web has no authenticator. A device that can no longer lock (passcode
       // removed) has nothing to prove with, so turning off must not trap the user.
       // Declining while already off has nothing to protect, so it needs no check.
@@ -213,7 +214,7 @@ export function LockProvider({ children }: { children: ReactNode }) {
       setUnasked(false);
       setNeeds(null);
     },
-    [authenticate, supported, enabled],
+    [authenticate, supported, enabled, t],
   );
 
   const setGraceSeconds = useCallback(async (value: number) => {
