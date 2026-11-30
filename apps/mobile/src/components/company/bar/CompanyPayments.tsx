@@ -68,7 +68,7 @@ export function CompanyPayments({ groupId }: { groupId: string }) {
           subtitle={t.company.paymentsSubtitle}
           headlineLabel={t.company.totalPending}
           headline={fmt(totalPending)}
-          onHeadlinePress={() => router.push(`/group/${groupId}/company-pending`)}
+          onHeadlinePress={() => router.push(`/group/${groupId}/company-upcoming`)}
           headlineActionLabel={t.company.viewPending}
           footnote={`${t.companyVendors.paidThisMonth} ${fmt(totalPaid)}`}
         />
@@ -81,7 +81,7 @@ export function CompanyPayments({ groupId }: { groupId: string }) {
           onChange={setTab}
         />
         <SectionHeader
-          title={t.company.recentTransactions}
+          title={tab === 'exp' ? t.company.expenses : t.company.recentTransactions}
           action={
             tab === 'tx' && !showAllPayments && sorted.length > 5
               ? { label: t.company.viewAll, onPress: () => setShowAllPayments(true) }

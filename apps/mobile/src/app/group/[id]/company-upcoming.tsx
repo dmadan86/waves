@@ -9,11 +9,12 @@ import { OverflowMenu, type OverflowMenuItem } from '@/components/OverflowMenu';
 import { type MenuAnchor } from '@/components/SortMenu';
 import { SuspendedGate } from '@/components/company/SuspendedBanner';
 import { withAlpha } from '@/components/company/dashboard/overviewKit';
-import { ListCard, ListItem, PlainHeader, RowTile } from '@/components/standard';
+import { EmptyCard, ListCard, ListItem, PlainHeader, RowTile } from '@/components/standard';
 import { useCompanyEntries } from '@/data/companyEntries';
 import { useMoneyDates } from '@/data/companyMoneyDates';
 import { plural, useStrings } from '@/i18n';
 import { useBottomClearance } from '@/lib/clearance';
+import { showDate } from '@/lib/expenseDay';
 import { measureAnchor } from '@/lib/measureAnchor';
 import { router } from '@/lib/navigation';
 import {
@@ -37,7 +38,7 @@ function pathFor(groupId: string, item: MoneyDate): string {
   const base = `/group/${groupId}`;
   if (item.kind === 'vendor_bill') return `${base}/company-vendor?vendorId=${key}`;
   if (item.kind === 'customer_bill') return `${base}/company-bill?docId=${key}`;
-  if (item.kind === 'advance') return `${base}/member/${key}`;
+  if (item.kind === 'advance') return `${base}/company-statement?member=${key}`;
   if (item.kind === 'recurring') return `${base}/recurring`;
   return `${base}/company-wages`;
 }
@@ -271,7 +272,7 @@ function UpcomingBody({ groupId }: { groupId: string }) {
                   </RowTile>
                 }
                 title={item.title}
-                subtitle={kindLabel[item.kind]}
+                subtitle={`${kindLabel[item.kind]} · ${showDate(item.day, locale)}`}
                 onPress={() => open(item)}
                 divider={index > 0}
                 amount={
@@ -293,9 +294,7 @@ function UpcomingBody({ groupId }: { groupId: string }) {
             ))}
           </ListCard>
         ) : (
-          <Text tone="muted" style={{ textAlign: 'center', paddingTop: theme.spacing.xl }}>
-            {empty}
-          </Text>
+          <EmptyCard icon="calendar-outline" title={empty} />
         )}
       </ScrollView>
       <OverflowMenu

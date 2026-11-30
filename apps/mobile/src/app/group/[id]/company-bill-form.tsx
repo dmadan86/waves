@@ -235,13 +235,14 @@ function DocumentForm({
         return;
       }
     }
-    // The doc is saved; a failed payment is recorded later from the doc screen.
+    // The doc is saved; a failed payment is recorded later from the doc screen, which says so.
+    let payFailed = false;
     if (owed !== null)
-      await pay
-        .mutateAsync({ docId: savedId, amountMinor: owed, paidOn: todayIso() })
-        .catch(() => undefined);
+      await pay.mutateAsync({ docId: savedId, amountMinor: owed, paidOn: todayIso() }).catch(() => {
+        payFailed = true;
+      });
     router.replace(
-      `/group/${groupId}/company-bill?docId=${savedId}${share && printAvailable() ? '&share=1' : ''}`,
+      `/group/${groupId}/company-bill?docId=${savedId}${share && printAvailable() ? '&share=1' : ''}${payFailed ? '&payFailed=1' : ''}`,
     );
   };
   const patch = (key: number, p: Partial<(typeof items)[number]>) =>

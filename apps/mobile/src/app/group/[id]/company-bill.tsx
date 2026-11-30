@@ -39,6 +39,8 @@ import { useGroup } from '@/data/hooks';
 import { displayName, type MemberRow } from '@/data/types';
 import { todayIso } from '@/data/personal';
 import { fill, useStrings } from '@/i18n';
+import { friendlyError } from '@/lib/errors';
+import { useToast } from '@/lib/toast';
 import { useBottomClearance } from '@/lib/clearance';
 import { renderCompanyDocHtml, type CompanyDocPdfOptions } from '@/lib/companyDocPdf';
 import { useDialog } from '@/lib/dialog';
@@ -77,7 +79,8 @@ export default function CompanyBillScreen() {
     id = '',
     docId,
     share,
-  } = useLocalSearchParams<{ id: string; docId?: string; share?: string }>();
+    payFailed,
+  } = useLocalSearchParams<{ id: string; docId?: string; share?: string; payFailed?: string }>();
   const view = useCompanyDocs(id);
   const { group } = useGroup(id);
   const logoUrl = useGroupPhotoUrl(group.data?.photo_path);
@@ -97,7 +100,11 @@ export default function CompanyBillScreen() {
   const [amount, setAmount] = useState(0n);
   const [date, setDate] = useState(todayIso());
   const [picking, setPicking] = useState(false);
-  const [error, setError] = useState('');
+  const toast = useToast();
+  // Errors show as a toast so they are never hidden below the fold.
+  const setError = (message: string): void => {
+    if (message) toast.show(message, 'negative');
+  };
   const [paymentError, setPaymentError] = useState('');
   const [sharing, setSharing] = useState(false);
   const [allEvents, setAllEvents] = useState(false);
@@ -172,6 +179,14 @@ export default function CompanyBillScreen() {
     });
   // "Save & share" on the form lands here with share=1: open the share sheet once.
   const autoShared = useRef(false);
+  // The form saved the bill but could not record the payment it was given: say so once.
+  const payWarned = useRef(false);
+  useEffect(() => {
+    if (payFailed === '1' && !payWarned.current) {
+      payWarned.current = true;
+      toast.show(c.paymentNotRecorded, 'negative');
+    }
+  });
   useEffect(() => {
     if (share === '1' && doc && view.canUse && !autoShared.current) {
       autoShared.current = true;
@@ -283,8 +298,8 @@ export default function CompanyBillScreen() {
       await payment.mutateAsync({ docId: doc.id, amountMinor: amount, paidOn: date });
       setRecording(false);
       setAmount(0n);
-    } catch {
-      setPaymentError(c.failed);
+    } catch (caught) {
+      setPaymentError(friendlyError(caught, c.failed, 'company.bill.payment'));
     }
   };
   return (
@@ -700,11 +715,6 @@ export default function CompanyBillScreen() {
               );
             })}
           </StandardCard>
-        ) : null}
-        {error ? (
-          <Text variant="caption" tone="negative">
-            {error}
-          </Text>
         ) : null}
       </ScrollView>
       <OverflowMenu visible={menu} onClose={() => setMenu(false)} items={menuItems} />
