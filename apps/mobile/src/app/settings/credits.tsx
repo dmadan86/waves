@@ -211,6 +211,7 @@ export default function CreditsScreen() {
                   <Row style={{ gap: theme.spacing.sm }}>
                     {packs.map((pack) => {
                       const n = Number(pack.identifier.split(':')[0]?.split('_')[1]);
+                      if (!Number.isFinite(n)) return null;
                       const popular = n === 200;
                       return (
                         <StandardCard

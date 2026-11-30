@@ -45,6 +45,7 @@ import { useDeviceSession } from '@/lib/deviceSession';
 import { friendlyError } from '@/lib/errors';
 import { useBottomClearance } from '@/lib/clearance';
 import { useEntitlement } from '@/lib/useEntitlement';
+import { useDialog } from '@/lib/dialog';
 
 /** The green of a live session's dot and its "Last active" line. */
 const LIVE_GREEN = '#16A34A';
@@ -109,6 +110,7 @@ export default function DevicesScreen() {
   const [busy, setBusy] = useState(false);
   const [message, setMessage] = useState<string | null>(null);
   const [confirming, setConfirming] = useState(false);
+  const { confirm: confirmDialog } = useDialog();
   const [learning, setLearning] = useState(false);
   const [adding, setAdding] = useState(false);
   const [sortMenu, setSortMenu] = useState(false);
@@ -123,7 +125,7 @@ export default function DevicesScreen() {
   const rows = useMemo(() => devices.data ?? [], [devices.data]);
   // Re-read the clock whenever the list is (re)fetched, so relative times and
   // the active count follow a pull-to-refresh.
-  // eslint-disable-next-line react-hooks/exhaustive-deps, react-hooks/purity -- the clock is deliberately keyed to the fetch
+  // eslint-disable-next-line react-hooks/exhaustive-deps -- the clock is deliberately keyed to the fetch
   const now = useMemo(() => Date.now(), [devices.dataUpdatedAt]);
   // A failed fetch with nothing cached is not an empty list: offline, `rows`
   // would be [] and the screen would say "only this device" — a claim about
@@ -172,6 +174,17 @@ export default function DevicesScreen() {
         : undefined,
     [locale],
   );
+
+  async function onEraseOthers() {
+    setConfirming(false);
+    const ok = await confirmDialog({
+      title: t.devices.eraseOthers,
+      body: t.devices.eraseOthersHint,
+      confirmLabel: t.devices.eraseOthers,
+      tone: 'danger',
+    });
+    if (ok) void onSignOutOthers(true);
+  }
 
   async function onSignOutOthers(erase = false) {
     setConfirming(false);
@@ -427,7 +440,7 @@ export default function DevicesScreen() {
           <Button
             label={t.devices.eraseOthers}
             variant="danger"
-            onPress={() => void onSignOutOthers(true)}
+            onPress={() => void onEraseOthers()}
             fullWidth
           />
         </View>

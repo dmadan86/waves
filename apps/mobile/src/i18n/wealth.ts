@@ -211,6 +211,7 @@ export interface WealthStrings {
   phoneLastSeen: string;
   removePhone: string;
   removePhoneConfirm: string;
+  removePhoneFailed: string;
   signOutBackUpTitle: string;
   signOutBackUpBody: string;
   backUpAction: string;
@@ -499,6 +500,7 @@ export const wealthEn: WealthStrings = {
   phoneLastSeen: 'Last seen {when}',
   removePhone: 'Remove',
   removePhoneConfirm: 'Remove this phone? It will stop receiving shared rentals.',
+  removePhoneFailed: 'Could not remove this phone. Try again.',
   signOutBackUpTitle: 'Back up first?',
   signOutBackUpBody: 'Shared rentals live only on your phones.',
   backUpAction: 'Back up',
@@ -778,6 +780,7 @@ export const wealthTa: WealthStrings = {
   phoneLastSeen: 'கடைசியாகப் பார்த்தது {when}',
   removePhone: 'நீக்கு',
   removePhoneConfirm: 'இந்த ஃபோனை நீக்கவா? இது பகிர்ந்த வாடகைகளைப் பெறுவதை நிறுத்தும்.',
+  removePhoneFailed: 'இந்த ஃபோனை நீக்க முடியவில்லை. மீண்டும் முயலுங்கள்.',
   signOutBackUpTitle: 'முதலில் காப்புப்பிரதி எடுக்கவா?',
   signOutBackUpBody: 'பகிர்ந்த வாடகைகள் உங்கள் ஃபோன்களில் மட்டுமே உள்ளன.',
   backUpAction: 'காப்புப்பிரதி',
@@ -1055,6 +1058,7 @@ export const wealthHi: WealthStrings = {
   phoneLastSeen: 'आखिरी बार देखा गया {when}',
   removePhone: 'हटाएँ',
   removePhoneConfirm: 'इस फ़ोन को हटाएँ? यह साझा किराये पाना बंद कर देगा।',
+  removePhoneFailed: 'यह फ़ोन हटाया नहीं जा सका। फिर कोशिश करें।',
   signOutBackUpTitle: 'पहले बैकअप लें?',
   signOutBackUpBody: 'साझा किराये सिर्फ़ आपके फ़ोन पर रहते हैं।',
   backUpAction: 'बैकअप लें',
@@ -1332,6 +1336,7 @@ export const wealthAr: WealthStrings = {
   phoneLastSeen: 'آخر ظهور {when}',
   removePhone: 'إزالة',
   removePhoneConfirm: 'إزالة هذا الهاتف؟ سيتوقف عن تلقي الإيجارات المشتركة.',
+  removePhoneFailed: 'تعذّرت إزالة هذا الهاتف. حاول مرة أخرى.',
   signOutBackUpTitle: 'النسخ الاحتياطي أولًا؟',
   signOutBackUpBody: 'الإيجارات المشتركة موجودة على هواتفكما فقط.',
   backUpAction: 'نسخ احتياطي',

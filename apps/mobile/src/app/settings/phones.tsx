@@ -52,7 +52,7 @@ export default function PhonesScreen() {
       if (error) throw error;
       await queryClient.invalidateQueries({ queryKey: ['e2ee-phones'] });
     } catch (caught) {
-      setRemoveError(friendlyError(caught, t.wealth.removePhone, 'phones.remove'));
+      setRemoveError(friendlyError(caught, t.wealth.removePhoneFailed, 'phones.remove'));
     }
   };
   return (

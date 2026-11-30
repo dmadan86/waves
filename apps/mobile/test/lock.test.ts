@@ -74,6 +74,12 @@ vi.mock('@/lib/legacyKeys', () => ({ legacyKeysMigrated: Promise.resolve() }));
 
 vi.mock('@/i18n', () => ({
   plural: (_locale: string, count: number, forms: string) => `${forms}:${count}`,
+  useStrings: () => ({
+    t: {
+      lock: { unlockPrompt: 'u', unlockFallback: 'f', turnOnPrompt: 'on', turnOffPrompt: 'off' },
+    },
+    locale: 'en',
+  }),
 }));
 
 type Lock = ReturnType<typeof useLock>;
