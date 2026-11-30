@@ -11,6 +11,7 @@
  * remind, balance questions) are handed to the voice screen unchanged.
  */
 
+import { todayIso } from '@/lib/expenseForm';
 import { setVoiceBusy } from '@/lib/voiceBusy';
 import { useEffect, useLayoutEffect, useRef, useState, type ComponentType } from 'react';
 import { randomUUID } from 'expo-crypto';
@@ -97,7 +98,7 @@ const RecorderView: RecorderType | null = (() => {
 })();
 
 const EQUAL: SplitParams = { kind: 'equal' };
-const today = (): string => new Date().toISOString().slice(0, 10);
+const today = todayIso;
 
 function toMinor(amount: number, currency: string): bigint | null {
   if (!Number.isFinite(amount) || amount <= 0) return null;

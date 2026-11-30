@@ -366,7 +366,7 @@ export function MoneyCalendar({
                 <Pressable
                   key={item.key}
                   accessibilityRole="button"
-                  accessibilityLabel={`${item.title}, ${fmt(item.amount)}, ${tagText(item, tag)}`}
+                  accessibilityLabel={`${item.title}, ${fmt(item.amount, item.currency)}, ${tagText(item, tag)}`}
                   onPress={() => router.push(item.href as never)}
                   style={{
                     flexDirection: 'row',
@@ -410,7 +410,9 @@ export function MoneyCalendar({
                         color: item.income ? theme.color.positive : theme.color.text,
                       }}
                     >
-                      {item.amount <= 0n ? '' : `${item.income ? '+' : ''}${fmt(item.amount)}`}
+                      {item.amount <= 0n
+                        ? ''
+                        : `${item.income ? '+' : ''}${fmt(item.amount, item.currency)}`}
                     </Text>
                     <View
                       style={{

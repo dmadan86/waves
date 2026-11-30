@@ -32,6 +32,7 @@ import { Callout, Gradient, IconButton, iconSize, Row, Screen, Text, useTheme } 
 
 import { RowTile, StandardCard } from '@/components/standard';
 import { useStrings } from '@/i18n';
+import { todayIso } from '@/lib/expenseForm';
 import { useBottomClearance } from '@/lib/clearance';
 import { router } from '@/lib/navigation';
 import { useSmsInboxReader } from '@/lib/smsFeature';
@@ -43,9 +44,13 @@ import { PermissionOutcome, readSms, requestSmsPermission, SmsReadFailure } from
 const WINDOWS = [7, 30] as const;
 const DEFAULT_DAYS = 30;
 
-const today = (): string => new Date().toISOString().slice(0, 10);
-const daysAgo = (days: number): string =>
-  new Date(Date.now() - days * 86_400_000).toISOString().slice(0, 10);
+const today = todayIso;
+const daysAgo = (days: number): string => {
+  // Calendar days, not 24-hour blocks: a clock change must not move the start day.
+  const day = new Date();
+  day.setDate(day.getDate() - days);
+  return todayIso(day);
+};
 
 /** A title with its `[bracketed]` part drawn in the brand colour. */
 function AccentTitle({ text }: { text: string }): React.JSX.Element {

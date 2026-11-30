@@ -1,4 +1,5 @@
 import { withScenicGroup } from '@/components/ScenicScope';
+import { todayIso } from '@/lib/expenseForm';
 import { useToast } from '@/lib/toast';
 import { useCompanyGroupGuard } from '@/lib/useCompanyGroupGuard';
 import { withScanCredits } from '@/lib/scanCredits';
@@ -517,7 +518,7 @@ function ItemizeScreen() {
       await writeExpense.mutateAsync({
         expenseId: newExpenseId,
         description: description.trim() || t.itemize.defaultDescription,
-        expenseDate: new Date().toISOString().slice(0, 10),
+        expenseDate: todayIso(),
         currency,
         amount: grandTotal,
         splitParams,

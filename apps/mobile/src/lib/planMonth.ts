@@ -74,6 +74,19 @@ export function planTotals(items: readonly PlanItem[]): {
 export const sumOf = (items: readonly PlanItem[]): bigint =>
   items.reduce((s, i) => s + i.amount, 0n);
 
+/** One sum per currency, never across them: the default currency first, the rest by code. */
+export function sumsByCurrency(
+  items: readonly PlanItem[],
+  dc: string,
+): { currency: string; amount: bigint }[] {
+  return [...new Set(items.map((i) => i.rule.currency as string))]
+    .sort((a, b) => (a === dc ? -1 : b === dc ? 1 : a.localeCompare(b)))
+    .map((currency) => ({
+      currency,
+      amount: sumOf(items.filter((i) => i.rule.currency === currency)),
+    }));
+}
+
 export interface DonutSlice {
   /** Stored category; null for Other (the tail) or an uncategorised rule. */
   readonly category: string | null;

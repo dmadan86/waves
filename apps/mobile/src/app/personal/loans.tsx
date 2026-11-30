@@ -83,7 +83,13 @@ import { ListCard, ListItem, PlainHeader, StandardCard, SummaryCard } from '@/co
 import { CalmIconButton } from '@/components/calm/CalmHeader';
 import { PlanningHeader, PlanningTabs } from '@/components/PlanningTabs';
 import { usePersonalAmountsHidden } from '@/lib/amountsHidden';
-import { loanTotals, matchesLoanFilter, repaid, type LoanFilter } from '@/lib/loansSummary';
+import {
+  loanTotals,
+  loanTotalsByCurrency,
+  matchesLoanFilter,
+  repaid,
+  type LoanFilter,
+} from '@/lib/loansSummary';
 import { formatLoanPaymentDate, loanPaymentDefaults, loanPaymentRecord } from '@/lib/loanPayment';
 import { PersonalEmpty } from '@/components/personal/PersonalEmpty';
 import { OverflowMenu, type OverflowMenuItem } from '@/components/OverflowMenu';
@@ -144,11 +150,20 @@ function LoansScreenBody() {
 
   const show = (n: bigint, cur: string = dc): string =>
     hidden ? BALANCE_MASK : format(money(n, cur), { locale });
-  const heroShow = (n: bigint): string =>
-    hidden ? BALANCE_MASK : format(money(n, dc), { locale, trimZeros: true });
-  const totals = loanTotals(
-    loans.map((l) => ({ direction: l.direction, left: leftOf(l), status: l.status })),
+  const lefts = loans.map((l) => ({
+    direction: l.direction,
+    left: leftOf(l),
+    status: l.status,
+    currency: l.currency,
+  }));
+  // The chips count every loan; money is only ever added within one currency.
+  const counts = loanTotals(lefts).counts;
+  const [totals = { currency: dc, ...loanTotals([]) }, ...otherTotals] = loanTotalsByCurrency(
+    lefts,
+    dc,
   );
+  const heroShow = (n: bigint): string =>
+    hidden ? BALANCE_MASK : format(money(n, totals.currency), { locale, trimZeros: true });
   const sorted = [...loans].sort((a, b) => {
     if (a.status !== b.status) return a.status === 'active' ? -1 : 1;
     return a.startDate < b.startDate ? 1 : -1;
@@ -200,6 +215,11 @@ function LoansScreenBody() {
               headline={heroShow(totals.total)}
               money={{ label: t.personal.youOwe, value: heroShow(totals.owe) }}
               expense={{ label: t.personal.youAreOwed, value: heroShow(totals.owed) }}
+              footnote={
+                otherTotals.length > 0
+                  ? `+ ${otherTotals.map((o) => show(o.total, o.currency)).join(' · ')}`
+                  : undefined
+              }
             />
 
             <ScrollView
@@ -216,7 +236,7 @@ function LoansScreenBody() {
                 ] as const
               ).map(([value, label, icon]) => {
                 const on = filter === value;
-                const text = `${label}${hidden ? '' : ` (${totals.counts[value]})`}`;
+                const text = `${label}${hidden ? '' : ` (${counts[value]})`}`;
                 return (
                   <Pressable
                     key={value}

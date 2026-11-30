@@ -10,6 +10,7 @@ import {
   frequencyOf,
   isRecurringDue,
   money,
+  type CurrencyCode,
   type PersonalRecurring,
   skipOverdueOccurrences,
 } from '@waves/core';
@@ -31,7 +32,7 @@ import {
   monthPlan,
   planMonthOf,
   splitUpcoming,
-  sumOf,
+  sumsByCurrency,
   type PlanItem,
 } from '@/lib/planMonth';
 import type { Period } from '@/lib/period';
@@ -45,6 +46,7 @@ import {
 import { fill, useStrings } from '@/i18n';
 import { PersonalGuard } from '@/components/PersonalGuard';
 import { useBottomClearance } from '@/lib/clearance';
+import { useDefaultCurrency } from '@/lib/currency';
 import { router } from '@/lib/navigation';
 import { frequencyLabel } from '@/lib/frequencyLabel';
 import { OverflowMenu, type OverflowMenuItem } from '@/components/OverflowMenu';
@@ -59,6 +61,7 @@ function RecurringScreenBody() {
   const sourceLabel = useSourceLabel();
   const upsert = useUpsertPersonalRecord();
   const { post, isPending: posting } = usePostRecurring();
+  const dc = useDefaultCurrency();
 
   const deletion = useDeletePersonalRecord();
   const [today] = useState(() => todayIso());
@@ -77,9 +80,14 @@ function RecurringScreenBody() {
   const cadenceLabel = (rule: PersonalRecurring): string =>
     frequencyLabel(t, frequencyOf(rule), rule.interval);
 
-  const totalCurrency = recurrings[0]?.currency ?? 'INR';
-  const moneyText = (amount: bigint) =>
-    format(money(amount, totalCurrency), { locale, trimZeros: true });
+  // Money is only ever added within one currency: the card shows the lead one, headers list each.
+  const totalCurrency = sumsByCurrency(items, dc)[0]?.currency ?? dc;
+  const moneyText = (amount: bigint, currency: string = totalCurrency) =>
+    format(money(amount, currency as CurrencyCode), { locale, trimZeros: true });
+  const totalText = (list: readonly PlanItem[], sign = ''): string =>
+    sumsByCurrency(list, dc)
+      .map((s) => `${sign}${moneyText(s.amount, s.currency)}`)
+      .join(' · ');
 
   const ruleName = (rule: PersonalRecurring) =>
     rule.note?.trim() ||
@@ -146,8 +154,6 @@ function RecurringScreenBody() {
       params: { repeats: '1', addRecurring: '1', kind: 'expense' },
     });
 
-  const signed = (income: boolean, amount: bigint): string =>
-    `${income ? '+' : MINUS}${moneyText(amount)}`;
   const rowOf = (item: PlanItem, divider: boolean) => (
     <RecurringRow
       key={`${item.rule.id}-${item.date}`}
@@ -172,7 +178,7 @@ function RecurringScreenBody() {
       <View key={key} style={{ gap: theme.spacing.sm }}>
         <FoldHeader
           title={`${title} · ${list.length}`}
-          total={signed(income, sumOf(list))}
+          total={totalText(list, income ? '+' : MINUS)}
           totalColor={income ? theme.color.incomeText : theme.color.expenseText}
           open={open}
           onToggle={() => toggle(key, fallbackOpen)}
@@ -263,7 +269,17 @@ function RecurringScreenBody() {
           <>
             <PlanMonthRow period={period} today={today} monthsAhead={12} onChange={setPeriod} />
             {items.length > 0 ? (
-              <PlannedCard items={items} moneyText={moneyText} />
+              <>
+                <PlannedCard
+                  items={items.filter((i) => i.rule.currency === totalCurrency)}
+                  moneyText={moneyText}
+                />
+                {items.some((i) => i.rule.currency !== totalCurrency) ? (
+                  <Text variant="caption" tone="muted" style={{ textAlign: 'center' }}>
+                    {t.personal.otherCurrencies}
+                  </Text>
+                ) : null}
+              </>
             ) : (
               <Text tone="muted" style={{ textAlign: 'center' }}>
                 {t.planMonth.nothingPlanned}
@@ -281,7 +297,7 @@ function RecurringScreenBody() {
                   <View style={{ gap: theme.spacing.sm }}>
                     <FoldHeader
                       title={`✓ ${t.planMonth.paidThisMonth} · ${paid.length}`}
-                      total={moneyText(sumOf(paid))}
+                      total={totalText(paid)}
                       open={isOpen('paid', false)}
                       onToggle={() => toggle('paid', false)}
                     />

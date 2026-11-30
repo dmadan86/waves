@@ -31,6 +31,24 @@ export function filterRecurrings<T extends Pick<PersonalRecurring, 'txnKind' | '
   });
 }
 
+/**
+ * A history row's title, from its due date (`periodKey` is only YYYY-MM for monthly rules): the
+ * month, plus the day for weekly and twice-a-month rules, which fall more than once in a month.
+ */
+export function periodLabel(
+  dueDate: string,
+  cadence: PersonalRecurring['cadence'],
+  locale: string,
+): string {
+  const withDay = cadence === 'weekly' || cadence === 'semimonthly';
+  return dateTimeFormat(locale, {
+    ...(withDay ? { day: 'numeric' as const } : {}),
+    month: 'short',
+    year: 'numeric',
+    timeZone: 'UTC',
+  }).format(new Date(`${dueDate}T00:00:00Z`));
+}
+
 /** ISO calendar dates must be read at local midnight, without a UTC shift. */
 export function nextDateLabel(isoDate: string, locale: string, todayIso?: string): string {
   const [year, month, day] = isoDate.split('-').map(Number);

@@ -61,7 +61,7 @@ import {
 import { usePostRecurring } from '@/data/postRecurring';
 import { fill, plural, useStrings } from '@/i18n';
 import { dateTimeFormat } from '@/lib/dateTimeFormat';
-import { nextDateLabel, ruleTimeline, rulePayments } from '@/lib/recurringList';
+import { nextDateLabel, periodLabel, ruleTimeline, rulePayments } from '@/lib/recurringList';
 import { useToast } from '@/lib/toast';
 import { PersonalGuard } from '@/components/PersonalGuard';
 import { useBottomClearance } from '@/lib/clearance';
@@ -245,6 +245,7 @@ function SourceTimelineScreenBody() {
         renderItem={({ item }) => (
           <PeriodRow
             occurrence={item}
+            cadence={rule.cadence}
             currency={rule.currency}
             income={income}
             onPress={() => {
@@ -299,17 +300,20 @@ function Header({ title }: { title: string }) {
 /** One period, and what became of it. */
 function PeriodRow({
   occurrence,
+  cadence,
   currency,
   income,
   onPress,
 }: {
   occurrence: Occurrence;
+  cadence: PersonalRecurring['cadence'];
   currency: string;
   income: boolean;
   onPress: () => void;
 }) {
   const theme = useTheme();
   const { t, locale } = useStrings();
+  const title = periodLabel(occurrence.dueDate, cadence, locale);
 
   const marks: Record<OccurrenceStatus, { icon: string; color: string; label: string }> = {
     received: {
@@ -333,7 +337,7 @@ function PeriodRow({
   return (
     <Pressable
       accessibilityRole={actionable ? 'button' : 'text'}
-      accessibilityLabel={`${occurrence.periodKey} · ${mark.label}`}
+      accessibilityLabel={`${title} · ${mark.label}`}
       disabled={!actionable}
       onPress={onPress}
       style={({ pressed }) => ({ opacity: pressed && actionable ? 0.6 : 1 })}
@@ -347,9 +351,7 @@ function PeriodRow({
           />
           <View style={{ flex: 1 }}>
             <Text variant="body" style={{ fontWeight: '600' }}>
-              {dateTimeFormat(locale, { month: 'short', year: 'numeric', timeZone: 'UTC' }).format(
-                new Date(`${occurrence.periodKey}-01T00:00:00Z`),
-              )}
+              {title}
             </Text>
             <Text variant="micro" tone="muted">
               {occurrence.txn

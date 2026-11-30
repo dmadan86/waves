@@ -21,6 +21,7 @@ import { useSharedValue, withTiming, type SharedValue } from 'react-native-reani
 import { Text } from '@waves/ui';
 
 import { useStrings } from '@/i18n';
+import { todayIso } from '@/lib/expenseForm';
 import { ensureMicPermission } from '@/lib/micPermission';
 import { dictationError, englishSpeechLocale, isPermissionError } from '@/lib/dictation';
 import { speechMic } from '@/lib/speechMic';
@@ -726,7 +727,7 @@ export function VoiceCapture({
           batchTranscription(mic, {
             groupId,
             locale,
-            today: new Date().toISOString().slice(0, 10),
+            today: todayIso(),
           }),
           false,
         );

@@ -1105,7 +1105,7 @@ function MemberScreen() {
                       share ? (
                         <MoneyText
                           amount={BigInt(share.amount)}
-                          currency={currency}
+                          currency={expense.currentVersion?.currency ?? currency}
                           locale={locale}
                           variant="caption"
                         />

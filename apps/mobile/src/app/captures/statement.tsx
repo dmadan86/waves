@@ -51,6 +51,7 @@ import { SignInWall } from '@/components/SignInWall';
 import { useHouseholdLedger } from '@/data/householdLedger';
 import { usePersonalLedger } from '@/data/personal';
 import { fill, useStrings, type UiStrings } from '@/i18n';
+import { todayIso } from '@/lib/expenseForm';
 import { useAuth } from '@/lib/auth';
 import { useBottomClearance } from '@/lib/clearance';
 import { tableFromBytes, GroupImportFileError } from '@/lib/groupImport/file';
@@ -176,7 +177,7 @@ function StatementImportBody({ pdf }: { pdf: PdfReader }): React.JSX.Element {
   // Typed on the password screen; cleared the moment it is used or abandoned.
   const [password, setPassword] = useState('');
 
-  const today = new Date().toISOString().slice(0, 10);
+  const today = todayIso();
 
   const existing = useMemo<ExistingExpense[]>(
     () =>
@@ -759,7 +760,7 @@ function StatementImportBody({ pdf }: { pdf: PdfReader }): React.JSX.Element {
                 </Text>
                 <MoneyText
                   amount={BigInt(row.amount)}
-                  currency="INR"
+                  currency={stage.currency as never}
                   locale={locale}
                   variant="body"
                 />

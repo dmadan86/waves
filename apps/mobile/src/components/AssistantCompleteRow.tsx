@@ -16,13 +16,10 @@ import { DetailRow } from '@/components/DetailRows';
 import { useAgentLocalData } from '@/components/VoiceAgentPanel';
 import { VoiceFollowUps } from '@/components/VoiceFollowUps';
 import { useStrings } from '@/i18n';
+import { todayIso } from '@/lib/expenseForm';
 import { useViewerId } from '@/lib/auth';
 import { completeGaps, groupWriteFromRow, savedStateFromRow } from '@/lib/assistantComplete';
 import type { ExpenseVersionRow } from '@/data/types';
-
-function todayIso(): string {
-  return new Date().toISOString().slice(0, 10);
-}
 
 export function AssistantCompleteRow({
   groupId,

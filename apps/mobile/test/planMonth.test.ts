@@ -8,6 +8,8 @@ import {
   monthPlan,
   planTotals,
   splitUpcoming,
+  sumsByCurrency,
+  type PlanItem,
 } from '../src/lib/planMonth';
 
 const rule = (
@@ -81,5 +83,20 @@ describe('planMonth', () => {
     expect(foldRows(rows, false)).toEqual({ shown: [1, 2, 3, 4, 5, 6], hidden: 2 });
     expect(foldRows(rows, true).hidden).toBe(0);
     expect(foldRows([1, 2], false).hidden).toBe(0);
+  });
+});
+
+describe('sumsByCurrency', () => {
+  it('never adds two currencies together; the default currency leads', () => {
+    const item = (currency: string, amount: bigint): PlanItem =>
+      ({ rule: { currency }, amount }) as unknown as PlanItem;
+    const items = [item('USD', 20n), item('INR', 500n), item('AED', 7n), item('INR', 100n)];
+    expect(sumsByCurrency(items, 'INR')).toEqual([
+      { currency: 'INR', amount: 600n },
+      { currency: 'AED', amount: 7n },
+      { currency: 'USD', amount: 20n },
+    ]);
+    expect(sumsByCurrency(items, 'GBP')[0]).toEqual({ currency: 'AED', amount: 7n });
+    expect(sumsByCurrency([], 'INR')).toEqual([]);
   });
 });

@@ -18,6 +18,7 @@ import type { CalendarItem } from '@/data/companyCalendarItems';
 import { useCompanyEntries } from '@/data/companyEntries';
 import { displayName } from '@/data/types';
 import { useStrings } from '@/i18n';
+import { todayIso } from '@/lib/expenseForm';
 import { router } from '@/lib/navigation';
 
 export function CompanyCalendarAgenda({
@@ -48,7 +49,7 @@ export function CompanyCalendarAgenda({
   const [menuId, setMenuId] = useState<string | null>(null);
   const [menuItems, setMenuItems] = useState<OverflowMenuItem[]>([]);
   const visible = items.filter((item) =>
-    selectedDay ? item.day === selectedDay : item.day >= new Date().toISOString().slice(0, 10),
+    selectedDay ? item.day === selectedDay : item.day >= todayIso(),
   );
   const title = selectedDay
     ? t.calendar.agendaFor.replace(
