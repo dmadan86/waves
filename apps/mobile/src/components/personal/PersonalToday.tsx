@@ -249,7 +249,13 @@ export function PersonalToday({
   const showCard = overview !== null;
   // Day: that day's entries (5); other periods: the latest few, newest first.
   const periodTxns = txns
-    .filter((x) => x.currency === currency && x.date >= period.from && x.date <= period.to)
+    .filter(
+      (x) =>
+        x.currency === currency &&
+        x.date >= period.from &&
+        x.date <= period.to &&
+        (period.kind === 'day' || x.date <= today),
+    )
     .sort((a, b) => (a.date < b.date ? 1 : a.date > b.date ? -1 : 0))
     .slice(0, period.kind === 'day' ? 5 : 3);
 

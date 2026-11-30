@@ -219,7 +219,7 @@ function LoansScreenBody() {
               expense={{ label: t.personal.youOwe, value: heroShow(totals.owe) }}
               footnote={
                 otherTotals.length > 0
-                  ? `+ ${otherTotals.map((o) => show(o.net, o.currency)).join(' · ')}`
+                  ? `${otherTotals.map((o) => show(o.net, o.currency)).join(' · ')}`
                   : undefined
               }
             />
