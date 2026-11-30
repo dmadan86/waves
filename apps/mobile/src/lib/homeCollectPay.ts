@@ -25,20 +25,22 @@ export function collectPay(rows: readonly PersonRow[], headlineCurrency: string)
     pay: { amount: 0n, people: 0 },
     others: [],
   };
+  const head = headlineCurrency.toUpperCase();
   const rest = new Map<string, { currency: string; owed: bigint; owing: bigint }>();
   for (const row of rows) {
     if (row.is_demo) continue;
     const net = BigInt(row.net);
     if (net === 0n) continue;
-    if (row.currency === headlineCurrency) {
+    const code = row.currency.toUpperCase();
+    if (code === head) {
       const side = net > 0n ? out.collect : out.pay;
       side.amount += net > 0n ? net : -net;
       side.people += 1;
     } else {
-      const entry = rest.get(row.currency) ?? { currency: row.currency, owed: 0n, owing: 0n };
+      const entry = rest.get(code) ?? { currency: code, owed: 0n, owing: 0n };
       if (net > 0n) entry.owed += net;
       else entry.owing += -net;
-      rest.set(row.currency, entry);
+      rest.set(code, entry);
     }
   }
   out.others = [...rest.values()].sort((a, b) => a.currency.localeCompare(b.currency));

@@ -37,4 +37,13 @@ describe('collectPay', () => {
     expect(r.collect).toEqual({ amount: 0n, people: 0 });
     expect(r.pay).toEqual({ amount: 0n, people: 0 });
   });
+
+  it('normalises currency codes so case never splits a currency', () => {
+    const r = collectPay(
+      [row('a', 'inr', '100'), row('b', 'usd', '2464'), row('c', 'USD', '1')],
+      'INR',
+    );
+    expect(r.collect).toEqual({ amount: 100n, people: 1 });
+    expect(r.others).toEqual([{ currency: 'USD', owed: 2465n, owing: 0n }]);
+  });
 });

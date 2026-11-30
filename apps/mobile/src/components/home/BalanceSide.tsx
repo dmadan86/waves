@@ -74,6 +74,7 @@ export function BalanceSide({
   const labels = (chips ?? []).map((chip) =>
     format(money(chip.amount < 0n ? -chip.amount : chip.amount, chip.currency as never), {
       locale,
+      whole: true,
       trimZeros: true,
     }),
   );

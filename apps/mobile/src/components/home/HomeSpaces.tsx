@@ -249,7 +249,7 @@ export function SpacesGrid({
               />
               <MoneyTile
                 icon="stats-chart-outline"
-                tint="positive"
+                tint="lilac"
                 title={h.toolInvestments}
                 amount={fig.invested ? money(fig.invested.value) : null}
                 label={h.valueNow}
@@ -271,7 +271,7 @@ export function SpacesGrid({
               {familyBalance && familyHref ? (
                 <FamilyTile
                   icon="people-outline"
-                  tint="positive"
+                  tint="lilac"
                   title={h.family}
                   amount={hidden ? BALANCE_MASK : familyAmount}
                   label={familyLabel}
@@ -341,7 +341,7 @@ function MoneyTile({
   onPress,
 }: {
   icon: keyof typeof Ionicons.glyphMap;
-  tint: 'brand' | 'positive' | 'warning';
+  tint: 'brand' | 'lilac' | 'warning';
   title: string;
   /** null: nothing recorded yet. */
   amount: string | null;
@@ -352,8 +352,8 @@ function MoneyTile({
 }) {
   const theme = useTheme();
   const { t } = useStrings();
-  const ink = theme.color[tint];
-  const soft = theme.color[`${tint}Soft` as 'brandSoft'];
+  const ink = tint === 'lilac' ? theme.tint.lilac.ink : theme.color[tint];
+  const soft = tint === 'lilac' ? theme.tint.lilac.bg : theme.color[`${tint}Soft` as 'brandSoft'];
   const up = trend !== null && trend >= 0;
   const trendColor = up ? theme.color.positive : theme.color.negative;
   return (
@@ -419,7 +419,7 @@ function FamilyTile({
   onPress,
 }: {
   icon: keyof typeof Ionicons.glyphMap;
-  tint: 'brand' | 'positive';
+  tint: 'brand' | 'lilac';
   title: string;
   amount: string;
   label: string;
@@ -427,8 +427,8 @@ function FamilyTile({
   onPress: () => void;
 }) {
   const theme = useTheme();
-  const ink = tint === 'brand' ? theme.color.brand : theme.color.positive;
-  const soft = tint === 'brand' ? theme.color.brandSoft : theme.color.positiveSoft;
+  const ink = tint === 'brand' ? theme.color.brand : theme.tint.lilac.ink;
+  const soft = tint === 'brand' ? theme.color.brandSoft : theme.tint.lilac.bg;
   const amountColor =
     tone === 'negative'
       ? theme.color.negative
