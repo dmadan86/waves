@@ -11,6 +11,7 @@
  */
 
 import { useEffect, useMemo, useState } from 'react';
+import Image from 'next/image';
 import Link from 'next/link';
 
 import {
@@ -23,6 +24,8 @@ import {
 } from '@waves/api-client';
 import { totalsByCurrency, type CurrencyTotals } from '@waves/core';
 
+import scenicHero from '@/assets/scenic-hero.webp';
+import scenicNight from '@/assets/scenic-hero-night.webp';
 import { waves } from '@/lib/waves';
 import { SkeletonRows } from '@/components/Skeleton';
 import { money } from '@/lib/money';
@@ -192,6 +195,7 @@ export function Overview({ profileId, query }: { profileId: string; query: strin
 
   return (
     <div className="app-body">
+      <ScenicBand />
       <div className="app-main">
         <div className="page-head">
           <h1>{t.dash.overviewTitle}</h1>
@@ -300,6 +304,16 @@ export function Overview({ profileId, query }: { profileId: string; query: strin
   );
 }
 
+/** The phone Home's photo header, behind the title and balance card, fading into the page. */
+function ScenicBand() {
+  return (
+    <div className="scenic" aria-hidden>
+      <Image className="scenic-day" src={scenicHero} alt="" fill priority sizes="100vw" />
+      <Image className="scenic-night" src={scenicNight} alt="" fill sizes="100vw" />
+    </div>
+  );
+}
+
 /**
  * The dashboard's shape held open while the numbers load — same grid, same
  * card sizes, so the real content drops in without the layout jumping. Purely
@@ -308,6 +322,7 @@ export function Overview({ profileId, query }: { profileId: string; query: strin
 function OverviewSkeleton() {
   return (
     <div className="app-body" aria-hidden>
+      <ScenicBand />
       <div className="app-main">
         <div className="page-head">
           <span className="sk sk-sub" />
