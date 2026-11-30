@@ -100,8 +100,6 @@ function StatTile({
           <Text
             variant="caption"
             numberOfLines={1}
-            adjustsFontSizeToFit
-            minimumFontScale={0.7}
             style={{ fontWeight: '600' }}
           >
             {title}
@@ -122,7 +120,7 @@ function StatTile({
             tone="muted"
             numberOfLines={1}
             adjustsFontSizeToFit
-            minimumFontScale={0.7}
+            minimumFontScale={0.8}
             style={value ? undefined : { color: color, fontWeight: '600' }}
           >
             {caption}

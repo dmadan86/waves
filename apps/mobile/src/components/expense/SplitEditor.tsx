@@ -318,7 +318,7 @@ export function SplitKindSegments({
               variant="caption"
               numberOfLines={1}
               adjustsFontSizeToFit
-              minimumFontScale={0.75}
+              minimumFontScale={0.8}
               style={{ color: ink, fontWeight: selected ? '700' : '500', flexShrink: 1 }}
             >
               {labelOf(kind)}

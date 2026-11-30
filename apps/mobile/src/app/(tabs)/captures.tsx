@@ -2392,7 +2392,6 @@ function CapturesScreen() {
               }}
             >
               <SegmentedTabs
-                pill
                 value={activeTab}
                 onChange={(next: ReviewTabId) => {
                   scrollY.set(0);
