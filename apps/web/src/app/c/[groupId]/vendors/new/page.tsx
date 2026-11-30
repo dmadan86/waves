@@ -5,6 +5,7 @@ import { useState } from 'react';
 import { useParams, useRouter } from 'next/navigation';
 
 import { CompanyFrame } from '@/components/CompanyFrame';
+import { categoryLabels, categoryToKey } from '@/lib/company/vendorCategories';
 import { useStrings } from '@/i18n-context';
 import { friendlyError } from '@/lib/errors';
 import { channelFor } from '@/lib/lookup';
@@ -80,7 +81,12 @@ function Inner({ groupId }: { groupId: string }) {
   const valid = name.trim().length > 0 && !save.busy;
   const submit = () => {
     const vendorId = crypto.randomUUID();
-    const m = vendorSetMutation({ vendorId, name, phone, category });
+    const m = vendorSetMutation({
+      vendorId,
+      name,
+      phone,
+      category: categoryToKey(category, categoryLabels(s)),
+    });
     void save
       .run(
         () => d.mutate(m.kind, groupId, m.payload),

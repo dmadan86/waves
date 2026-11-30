@@ -17,6 +17,7 @@ import {
   PhotoStrip,
   useLinePhotos,
   validIsoDate,
+  VendorDateField,
   VendorField,
 } from '@/components/company/vendors/forms';
 import { Pill, useVendorFormat } from '@/components/company/vendors/parts';
@@ -30,7 +31,7 @@ import {
 import { SuspendedGate } from '@/components/company/SuspendedBanner';
 import { useAddVendorLine, useCompanyVendors } from '@/data/companyVendors';
 import { todayIso } from '@/data/personal';
-import { fill, useStrings } from '@/i18n';
+import { deviceSupportsUpi, fill, useStrings } from '@/i18n';
 import { useDialog } from '@/lib/dialog';
 import { router } from '@/lib/navigation';
 
@@ -59,7 +60,7 @@ function PaymentForm() {
   const overdue = vendorOverdue(lines, todayIso());
   const [amount, setAmount] = useState(0n);
   const [kind, setKind] = useState<'payment' | 'advance'>('payment');
-  const [method, setMethod] = useState<VendorPayMethod>('upi');
+  const [method, setMethod] = useState<VendorPayMethod>(deviceSupportsUpi() ? 'upi' : 'bank');
   const [date, setDate] = useState(todayIso());
   const [reference, setReference] = useState('');
   const [note, setNote] = useState('');
@@ -170,7 +171,9 @@ function PaymentForm() {
                 <View style={{ flexDirection: 'row', gap: theme.spacing.sm, flexWrap: 'wrap' }}>
                   <SegmentedPills
                     options={[
-                      { value: 'upi', label: s.mUpi },
+                      ...(deviceSupportsUpi() || method === 'upi'
+                        ? [{ value: 'upi' as const, label: s.mUpi }]
+                        : []),
                       { value: 'bank', label: s.mBank },
                       { value: 'cash', label: s.mCash },
                       { value: 'other', label: s.mOther },
@@ -181,12 +184,7 @@ function PaymentForm() {
                 </View>
               </>
             ) : null}
-            <VendorField
-              label={`${s.date} (${s.dateHint})`}
-              value={date}
-              onChange={setDate}
-              maxLength={10}
-            />
+            <VendorDateField label={s.date} value={date} onChange={setDate} />
             {kind === 'payment' ? (
               <VendorField
                 label={s.reference}

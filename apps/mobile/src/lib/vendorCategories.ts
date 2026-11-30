@@ -37,3 +37,26 @@ const addCategoryRaw = (list: string[], name: string): string[] => {
   const n = name.trim();
   return n && !has(list, n) ? [...list, n] : list;
 };
+
+/** Stable keys saved for the preset categories picked on the add-vendor screen; typed text stays as typed. */
+export const VENDOR_CATEGORY_KEYS = [
+  'supplier',
+  'contractor',
+  'landlord',
+  'utilities',
+  'transport',
+  'other',
+] as const;
+
+/** The key whose translated label is `label`, else the text unchanged (a custom or old label value). */
+export function categoryToKey(label: string, labels: Readonly<Record<string, string>>): string {
+  const k = VENDOR_CATEGORY_KEYS.find((key) => labels[key] === label);
+  return k ?? label;
+}
+
+/** A stored category as shown: a known key reads in the viewer's language, anything else as saved. */
+export function categoryLabel(stored: string, labels: Readonly<Record<string, string>>): string {
+  return (VENDOR_CATEGORY_KEYS as readonly string[]).includes(stored)
+    ? (labels[stored] ?? stored)
+    : stored;
+}

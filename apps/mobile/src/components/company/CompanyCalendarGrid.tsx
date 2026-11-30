@@ -2,7 +2,8 @@ import { Pressable, View } from 'react-native';
 import { Text, useTheme } from '@waves/ui';
 import { withAlpha } from '@/components/company/dashboard/overviewKit';
 import { StandardCard } from '@/components/standard';
-import { useStrings } from '@/i18n';
+import { deviceCountry, useStrings } from '@/i18n';
+import { firstWeekday } from '@/lib/weekStart';
 import type { CalendarItem } from '@/data/companyCalendarItems';
 import { todayIso } from '@/data/personal';
 import { dateTimeFormat } from '@/lib/dateTimeFormat';
@@ -35,6 +36,8 @@ export function CompanyCalendarGrid({
   const { t, locale } = useStrings();
   const today = todayIso();
   const first = new Date(Date.UTC(year, month - 1, 1));
+  const start = firstWeekday(locale, deviceCountry());
+  const lead = (first.getUTCDay() - start + 7) % 7;
   const count = new Date(Date.UTC(year, month, 0)).getUTCDate();
   const monthTitle = first.toLocaleDateString(locale, {
     month: 'long',
@@ -87,16 +90,16 @@ export function CompanyCalendarGrid({
             <Text
               variant="micro"
               tone="muted"
-              style={i === 0 || i === 6 ? { color: theme.color.negative } : undefined}
+              style={[0, 6].includes((start + i) % 7) ? { color: theme.color.negative } : undefined}
             >
               {dateTimeFormat(locale, { weekday: 'short', timeZone: 'UTC' }).format(
-                new Date(Date.UTC(2026, 0, 4 + i)),
+                new Date(Date.UTC(2026, 0, 4 + start + i)),
               )}
             </Text>
           </View>
         ))}
-        {Array.from({ length: first.getUTCDay() + count }, (_, i) => {
-          const n = i - first.getUTCDay() + 1;
+        {Array.from({ length: lead + count }, (_, i) => {
+          const n = i - lead + 1;
           const day =
             n > 0 ? `${year}-${String(month).padStart(2, '0')}-${String(n).padStart(2, '0')}` : '';
           const kinds = [
@@ -138,7 +141,7 @@ export function CompanyCalendarGrid({
                   style={{
                     color: selected
                       ? theme.color.onBrand
-                      : i % 7 === 0 || i % 7 === 6
+                      : [0, 6].includes((start + i) % 7)
                         ? theme.color.negative
                         : theme.color.text,
                   }}

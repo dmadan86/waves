@@ -16,6 +16,7 @@ import { useVendorOrders } from '@/data/companyVendorOrders';
 import { todayIso } from '@/data/personal';
 import { Pill, useVendorFormat, useMethodLabels } from '@/components/company/vendors/parts';
 import { renderStatementHtml, shareHtmlAsPdf } from '@/lib/vendorPdf';
+import { categoryLabel } from '@/lib/vendorCategories';
 import { reminderUrls } from '@/lib/paymentProof';
 
 import { CompanyEntryPhotos } from '@/components/company/CompanyEntryPhotos';
@@ -116,6 +117,14 @@ export function VendorLedger({ groupId, vendorId }: { groupId: string; vendorId:
   const clearance = useBottomClearance();
   const { t } = useStrings();
   const s = t.companyVendors;
+  const catLabels = {
+    supplier: s.catSupplier,
+    contractor: s.catContractor,
+    landlord: s.catLandlord,
+    utilities: s.catUtilities,
+    transport: s.catTransport,
+    other: s.catOther,
+  };
   const raw = useCompanyVendors(groupId);
   const suspended = useCompanySuspended(groupId);
   // A suspended company is read-only: nothing to add, confirm or remove.
@@ -246,7 +255,12 @@ export function VendorLedger({ groupId, vendorId }: { groupId: string; vendorId:
                       {vendor.name}
                     </Text>
                     <Text variant="caption" tone="muted">
-                      {[vendor.categories.join(' · '), vendor.phone].filter(Boolean).join(' · ')}
+                      {[
+                        vendor.categories.map((c) => categoryLabel(c, catLabels)).join(' · '),
+                        vendor.phone,
+                      ]
+                        .filter(Boolean)
+                        .join(' · ')}
                     </Text>
                   </View>
                   {vendor.phone ? (

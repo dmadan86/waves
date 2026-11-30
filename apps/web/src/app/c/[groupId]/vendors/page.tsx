@@ -14,6 +14,7 @@ import {
 
 import { CompanyFrame } from '@/components/CompanyFrame';
 import { EmptyState } from '@/components/EmptyState';
+import { categoryLabel, categoryLabels } from '@/lib/company/vendorCategories';
 import { useStrings } from '@/i18n-context';
 import { fill } from '@/i18n';
 import { useVendorsData } from '@/lib/company/useVendors';
@@ -157,7 +158,12 @@ function List({ groupId }: { groupId: string }) {
                     {row.overdue > 0n ? <Pill tone="bad">{s.statusOverdue}</Pill> : null}
                   </span>
                   <span className="meta">
-                    {[vendor.categories.join(' · '), ...extras].filter(Boolean).join(' · ')}
+                    {[
+                      vendor.categories.map((c) => categoryLabel(c, categoryLabels(s))).join(' · '),
+                      ...extras,
+                    ]
+                      .filter(Boolean)
+                      .join(' · ')}
                   </span>
                 </span>
                 <span className="title">

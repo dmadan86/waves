@@ -11,6 +11,7 @@
 import { normalisePhoneInRegion } from '../auth/identity';
 import { deterministicId } from '../ids';
 import { parseLooseAmount } from '../import/amount';
+import type { ImportDateOrder } from '../import/date';
 import type { CurrencyCode } from '../money/currency';
 import { normaliseForParsing } from '../text/digits';
 
@@ -226,8 +227,29 @@ export function matchColumns(headers: readonly string[], entity: ImportEntity): 
 
 // ── value parsers ───────────────────────────────────────────────────────────
 
-/** dd/mm/yyyy, dd-mm-yyyy, dd.mm.yyyy and yyyy-mm-dd (also with a time) to ISO; null if unreadable. */
-export function parseImportDate(raw: string): string | null {
+/**
+ * The order a file writes its slashed dates in: a part above 12 settles it (15/03 is day-first,
+ * 03/15 month-first). A file with no such date, or with both, falls back to `fallback`.
+ */
+export function detectImportDateOrder(
+  values: readonly string[],
+  fallback: ImportDateOrder,
+): ImportDateOrder {
+  let dmy = false;
+  let mdy = false;
+  for (const v of values) {
+    const m = /^(\d{1,2})[/.-](\d{1,2})[/.-](?:\d{2}|\d{4})$/.exec(normaliseForParsing(v).trim());
+    if (!m) continue;
+    const [a, b] = [Number(m[1]), Number(m[2])];
+    // Only a date real in exactly one order is evidence; 01/99 is junk, not a hint.
+    if (a > 12 && a <= 31 && b <= 12) dmy = true;
+    if (b > 12 && b <= 31 && a <= 12) mdy = true;
+  }
+  return dmy === mdy ? fallback : dmy ? 'dmy' : 'mdy';
+}
+
+/** dd/mm/yyyy (or mm/dd/yyyy with `order` 'mdy'), with - or . and yyyy-mm-dd (also with a time) to ISO; null if unreadable. */
+export function parseImportDate(raw: string, order: ImportDateOrder = 'dmy'): string | null {
   const text = normaliseForParsing(raw).trim();
   let y: number;
   let m: number;
@@ -237,7 +259,7 @@ export function parseImportDate(raw: string): string | null {
   if (iso) {
     [y, m, d] = [Number(iso[1]), Number(iso[2]), Number(iso[3])];
   } else if (dmy) {
-    [d, m] = [Number(dmy[1]), Number(dmy[2])];
+    [d, m] = order === 'mdy' ? [Number(dmy[2]), Number(dmy[1])] : [Number(dmy[1]), Number(dmy[2])];
     y = Number(dmy[3]);
     if (y < 100) y += 2000;
   } else return null;
@@ -333,6 +355,8 @@ export interface ImportContext {
   readonly existingEmployeeIds?: readonly string[];
   readonly departments?: readonly { readonly id: string; readonly name: string }[];
   readonly people?: readonly { readonly id: string; readonly name: string }[];
+  /** Order read when the file itself does not settle it (default day-first). */
+  readonly dateOrder?: ImportDateOrder;
 }
 
 function phoneOf(raw: string, dial: string | null): string | null {
@@ -368,6 +392,10 @@ export function buildImportRows(
   const filePhones = new Set<string>();
   const fileNoPhone = new Set<string>();
   const fileNames = new Set<string>();
+  const dateOrder = detectImportDateOrder(
+    rows.map((r) => cell(r, 'joinedOn')),
+    ctx.dateOrder ?? 'dmy',
+  );
 
   return rows.map((r, i): ImportRow => {
     const line = lines[i] ?? i + 2;
@@ -388,7 +416,7 @@ export function buildImportRows(
 
     let joinedOn: string | null = null;
     if (cell(r, 'joinedOn')) {
-      joinedOn = parseImportDate(cell(r, 'joinedOn'));
+      joinedOn = parseImportDate(cell(r, 'joinedOn'), dateOrder);
       if (!joinedOn) return bad('date_invalid');
     }
     const money = (k: ImportFieldKey): bigint | null | 'bad' | 'neg' => {

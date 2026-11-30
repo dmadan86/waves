@@ -27,6 +27,7 @@ import {
   vendorsToPayCount,
   vendorStanding,
 } from '@/lib/vendorList';
+import { categoryLabel } from '@/lib/vendorCategories';
 
 const FILTERS: readonly VendorFilter[] = ['all', 'toPay', 'settled', 'toReview', 'overdue'];
 
@@ -88,7 +89,7 @@ export function VendorsTab({ groupId }: { groupId: string }) {
   const categoryItems: OverflowMenuItem[] = [null, ...vendorCategoryList(dash.rows)].map(
     (name) => ({
       icon: check(name === category),
-      label: name ?? s.allCategories,
+      label: name ? categoryLabel(name, labels) : s.allCategories,
       onPress: () => setCategory(name),
     }),
   );
@@ -283,7 +284,7 @@ function VendorRowView({
   const s = t.companyVendors;
   const { vendor, balance } = row;
   const standing = vendorStanding(balance);
-  const category = vendor.categories.join(', ');
+  const category = vendor.categories.map((c) => categoryLabel(c, labels)).join(', ');
   return (
     <ListItem
       divider={divider}

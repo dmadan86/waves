@@ -10,7 +10,8 @@ import { useCalendar } from '@/data/companyCalendar';
 import { useAttendance, type AttendanceStatus } from '@/data/companyWorkday';
 import { monthCounts, shiftMonth } from '@/data/employeeDetail';
 import { todayIso } from '@/data/personal';
-import { fill, useStrings } from '@/i18n';
+import { deviceCountry, fill, useStrings } from '@/i18n';
+import { firstWeekday } from '@/lib/weekStart';
 import { showDate } from '@/lib/expenseDay';
 import { dateTimeFormat } from '@/lib/dateTimeFormat';
 
@@ -41,6 +42,8 @@ export function AttendanceMonth({
   const month = controlled ?? own;
   const setMonth = onMonth ?? setOwn;
   const first = new Date(`${month}-01T00:00:00Z`);
+  const start = firstWeekday(locale, deviceCountry());
+  const lead = (first.getUTCDay() - start + 7) % 7;
   const counts = monthCounts(marks, memberId, month);
   const monthName = first.toLocaleDateString(locale, {
     month: 'long',
@@ -114,13 +117,13 @@ export function AttendanceMonth({
           <View key={`weekday-${i}`} style={{ width: '14.2857%', alignItems: 'center' }}>
             <Text variant="micro" tone="muted">
               {dateTimeFormat(locale, { weekday: 'narrow', timeZone: 'UTC' }).format(
-                new Date(Date.UTC(2026, 0, 4 + i)),
+                new Date(Date.UTC(2026, 0, 4 + start + i)),
               )}
             </Text>
           </View>
         ))}
-        {Array.from({ length: first.getUTCDay() + counts.daysInMonth }, (_, i) => {
-          const day = i - first.getUTCDay() + 1;
+        {Array.from({ length: lead + counts.daysInMonth }, (_, i) => {
+          const day = i - lead + 1;
           const date = day > 0 ? `${month}-${String(day).padStart(2, '0')}` : '';
           const status = date ? marks.get(`${memberId}|${date}`)?.status : undefined;
           const holiday = date

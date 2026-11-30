@@ -5,6 +5,7 @@ import { useParams } from 'next/navigation';
 
 import {
   buildImportRows,
+  defaultDateOrder,
   countRows,
   ENTITY_FIELDS,
   materialiseClients,
@@ -108,6 +109,7 @@ export default function CompanyImportPage() {
       groupId,
       currency: view.currency as 'INR',
       dialCode: dialingCodeForCountry(view.group?.country_code) ?? '+91',
+      dateOrder: defaultDateOrder(view.group?.country_code),
       existing: existing.filter((e) => e.name),
       existingEmployeeIds: live.flatMap((m) =>
         (m as { employee_id?: string | null }).employee_id

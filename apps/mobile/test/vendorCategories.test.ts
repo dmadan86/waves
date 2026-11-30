@@ -28,3 +28,17 @@ describe('vendor categories', () => {
     expect(categoryOptions(['A'], ['B'], [['a', 'C'], ['c ']], true)).toEqual(['A', 'B', 'C']);
   });
 });
+
+describe('vendor category keys', () => {
+  const labels = { supplier: 'Lieferant', other: 'Sonstige' };
+  it('saves a key for a preset label and leaves custom text', async () => {
+    const { categoryToKey } = await import('../src/lib/vendorCategories');
+    expect(categoryToKey('Lieferant', labels)).toBe('supplier');
+    expect(categoryToKey('Tea stall', labels)).toBe('Tea stall');
+  });
+  it('shows a key translated and an old saved label as it was', async () => {
+    const { categoryLabel } = await import('../src/lib/vendorCategories');
+    expect(categoryLabel('supplier', labels)).toBe('Lieferant');
+    expect(categoryLabel('Supplier', labels)).toBe('Supplier');
+  });
+});

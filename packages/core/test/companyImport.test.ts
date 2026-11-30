@@ -5,6 +5,8 @@ import {
   countRows,
   headerKey,
   matchColumns,
+  defaultDateOrder,
+  detectImportDateOrder,
   parseImportDate,
   readTable,
   sheetCsvUrl,
@@ -218,5 +220,18 @@ describe('sheetCsvUrl', () => {
     ]) {
       expect(sheetCsvUrl(bad)).toBeNull();
     }
+  });
+});
+
+describe('import date order', () => {
+  it('reads month-first when asked, and detects it from the file', () => {
+    expect(parseImportDate('03/04/2026', 'mdy')).toBe('2026-03-04');
+    expect(parseImportDate('03/04/2026')).toBe('2026-04-03');
+    expect(detectImportDateOrder(['03/15/2026', '01/02/2026'], 'dmy')).toBe('mdy');
+    expect(detectImportDateOrder(['15/03/2026', '01/02/2026'], 'mdy')).toBe('dmy');
+    expect(detectImportDateOrder(['01/02/2026'], 'mdy')).toBe('mdy');
+    expect(detectImportDateOrder(['01/99/2026', '03/04/2026'], 'mdy')).toBe('mdy');
+    expect(defaultDateOrder('US')).toBe('mdy');
+    expect(defaultDateOrder('IN')).toBe('dmy');
   });
 });

@@ -4,14 +4,15 @@ import { useState } from 'react';
 
 import { useStrings } from '@/i18n-context';
 import { fill } from '@/i18n';
+import { categoryLabel, categoryLabels, categoryToKey } from '@/lib/company/vendorCategories';
 
 const same = (a: string, b: string) => a.toLowerCase() === b.toLowerCase();
 
 /** Pick a vendor's categories: tick the presets and the ones this company already uses, or type a new one. Up to 10, 40 characters each. */
 export function CategoriesField({
-  value,
-  onChange,
-  used,
+  value: stored,
+  onChange: onStored,
+  used: usedStored,
 }: {
   value: string[];
   onChange: (next: string[]) => void;
@@ -19,6 +20,11 @@ export function CategoriesField({
 }) {
   const { t } = useStrings();
   const s = t.company.vendors;
+  // Shown translated; saved as keys for the presets.
+  const labels = categoryLabels(s);
+  const value = stored.map((c) => categoryLabel(c, labels));
+  const used = usedStored.map((c) => categoryLabel(c, labels));
+  const onChange = (next: string[]) => onStored(next.map((c) => categoryToKey(c, labels)));
   const [draft, setDraft] = useState('');
   const presets = [
     s.catMaterials,
