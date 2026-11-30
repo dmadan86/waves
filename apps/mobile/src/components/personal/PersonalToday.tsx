@@ -77,6 +77,8 @@ export interface PeriodScope {
   readonly upcoming: readonly HouseholdUpcoming[];
   /** What the space takes in each month (income plans + rent); 0 for none. */
   readonly monthlyIncome: bigint;
+  /** What counts as paid for the Done line (a household has no posting rule, so every entry). */
+  readonly paidTxns: readonly PersonalTxn[];
   /** The "Needs you" card, or its all-set line. */
   readonly needs: ReactNode;
   readonly go: {
@@ -173,7 +175,7 @@ export function PersonalToday({
   const shown = visibleNeeds(items, expanded);
   const hidden = items.length - shown.length;
 
-  const done = scope ? null : recentlyPaid(ledger.txns, today);
+  const done = recentlyPaid(scope ? scope.paidTxns : ledger.txns, today);
   const nudge = budgetNudge(budgets, txns, currency, today);
   // Week only: what falls due inside the week shown (and, for this week, what is already late).
   const coming = upcoming
@@ -246,7 +248,6 @@ export function PersonalToday({
     period.kind === 'day'
       ? txns.filter((x) => x.date === period.from && x.currency === currency)
       : [];
-  const noteOf = (txn: PersonalTxn): string => txn.note?.trim() || '—';
 
   return (
     <View style={{ paddingHorizontal: theme.spacing.lg, gap: theme.spacing.md }}>
@@ -534,24 +535,11 @@ export function PersonalToday({
                 />
               );
             }
-            const first = item.txns[0]!;
             return (
-              <NeedRow
+              <UncategorizedNeedRow
                 key={item.key}
-                icon="pricetag-outline"
-                iconTone="positive"
-                title={plural(locale, item.txns.length, c.uncatTitle)}
-                subtitle={item.txns
-                  .slice(0, 2)
-                  .map((x) => `${noteOf(x)} ${fmt(x.amount, x.currency)}`)
-                  .join(' · ')}
-                actions={[
-                  {
-                    label: c.pickCategory,
-                    tone: 'positive',
-                    onPress: () => setCategorizing(first),
-                  },
-                ]}
+                txns={item.txns}
+                onPick={() => setCategorizing(item.txns[0]!)}
               />
             );
           })}
@@ -630,29 +618,71 @@ export function PersonalToday({
         />
       ) : null}
 
-      <Sheet
+      <CategorizeSheet
         visible={categorizing !== null}
         onClose={() => setCategorizing(null)}
-        padded={false}
-        closeLabel={t.common.close}
-        style={{ paddingHorizontal: theme.spacing.xl, paddingTop: theme.spacing.lg, gap: 14 }}
-      >
-        <Text style={{ fontSize: 20, fontWeight: '800' }}>{t.personalHome.categorize}</Text>
-        <CategoryPicker
-          wrap
-          value={null}
-          onChange={(key) => {
-            const txn = categorizing;
-            setCategorizing(null);
-            if (!txn) return;
-            // The same record the entry form writes, only the category changed.
-            upsert.mutate(
-              entryRecord({ ...txn, category: key, note: txn.note ?? null }, null, { txn }),
-            );
-          }}
-        />
-      </Sheet>
+        onPick={(key) => {
+          const txn = categorizing;
+          setCategorizing(null);
+          if (!txn) return;
+          // The same record the entry form writes, only the category changed.
+          upsert.mutate(
+            entryRecord({ ...txn, category: key, note: txn.note ?? null }, null, { txn }),
+          );
+        }}
+      />
     </View>
+  );
+}
+
+/** Entries without a category, one row with Pick category: Personal's Home and a household's. */
+export function UncategorizedNeedRow({
+  txns,
+  onPick,
+}: {
+  txns: readonly PersonalTxn[];
+  onPick: () => void;
+}) {
+  const { t, locale } = useStrings();
+  const c = t.calm;
+  const fmt = useWealthMoney();
+  return (
+    <NeedRow
+      icon="pricetag-outline"
+      iconTone="positive"
+      title={plural(locale, txns.length, c.uncatTitle)}
+      subtitle={txns
+        .slice(0, 2)
+        .map((x) => `${x.note?.trim() || '—'} ${fmt(x.amount, x.currency)}`)
+        .join(' · ')}
+      actions={[{ label: c.pickCategory, tone: 'positive', onPress: onPick }]}
+    />
+  );
+}
+
+/** The category picker sheet behind Pick category. */
+export function CategorizeSheet({
+  visible,
+  onClose,
+  onPick,
+}: {
+  visible: boolean;
+  onClose: () => void;
+  onPick: (key: string) => void;
+}) {
+  const theme = useTheme();
+  const { t } = useStrings();
+  return (
+    <Sheet
+      visible={visible}
+      onClose={onClose}
+      padded={false}
+      closeLabel={t.common.close}
+      style={{ paddingHorizontal: theme.spacing.xl, paddingTop: theme.spacing.lg, gap: 14 }}
+    >
+      <Text style={{ fontSize: 20, fontWeight: '800' }}>{t.personalHome.categorize}</Text>
+      <CategoryPicker wrap value={null} onChange={onPick} />
+    </Sheet>
   );
 }
 

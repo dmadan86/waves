@@ -366,26 +366,9 @@ export function AppTabBar() {
       ),
     ];
   }, [pendingCount, t.company, t.companyClients.title, t.companyVendors.title, t.home]);
-  // Household: Personal's five tabs, the last one opening the group's members.
-  const householdItems = useMemo<PillTabItem[]>(
-    () =>
-      personalItems.map((item) =>
-        item.key === 'accounts'
-          ? {
-              ...item,
-              key: 'me',
-              label: t.members,
-              icon: (color, focused) => (
-                <Ionicons
-                  name={focused ? 'people' : 'people-outline'}
-                  size={iconSize.lg}
-                  color={color}
-                />
-              ),
-            }
-          : item,
-      ),
-    [personalItems, t.members],
+  // Household: exactly Personal's five tabs; the last one is the group's Money (its own tools).
+  const householdItems = personalItems.map((item) =>
+    item.key === 'accounts' ? { ...item, key: 'money' } : item,
   );
   const altItems = company ? companyItems : household ? householdItems : personalItems;
 

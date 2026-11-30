@@ -30,7 +30,8 @@ describe('householdTab', () => {
     expect(householdBarActiveKey(g, { hh: 'planning' })).toBe('planning');
     expect(householdBarActiveKey([...g, 'insights'])).toBe('reports');
     expect(householdBarActiveKey([...g, 'budget'])).toBe('planning');
-    expect(householdBarActiveKey([...g, 'members'])).toBe('me');
+    expect(householdBarActiveKey([...g, 'money'])).toBe('money');
+    expect(householdBarActiveKey([...g, 'members'])).toBe('');
     expect(householdBarActiveKey([...g, 'settle'])).toBe('');
     expect(householdBarActiveKey(['friends'])).toBe('');
   });
@@ -39,7 +40,7 @@ describe('householdTab', () => {
     expect(householdBarRoute('g', 'transactions')).toBe('/group/g?view=ledger&nav=tab');
     expect(householdBarRoute('g', 'planning')).toBe('/group/g?hh=planning&nav=tab');
     expect(householdBarRoute('g', 'reports')).toBe('/group/g/insights?nav=tab');
-    expect(householdBarRoute('g', 'me')).toBe('/group/g/members?nav=tab');
+    expect(householdBarRoute('g', 'money')).toBe('/group/g/money?nav=tab');
   });
   it('knows a tab root', () => {
     expect(isHouseholdBarRoot(['group', '[id]'], {}, 'home')).toBe(true);
@@ -59,17 +60,18 @@ describe('householdTab navigation', () => {
     expect(householdBackRoute(g, { hh: 'planning' }, 'g')).toBe('/group/g?nav=back');
     expect(householdBackRoute(g, { hh: 'upcoming' }, 'g')).toBe('/group/g?nav=back');
     expect(householdBackRoute([...g, 'insights'], {}, 'g')).toBe('/group/g?nav=back');
-    expect(householdBackRoute([...g, 'members'], {}, 'g')).toBe('/group/g?nav=back');
+    expect(householdBackRoute([...g, 'money'], {}, 'g')).toBe('/group/g?nav=back');
   });
   it('leaves Back alone on Home and on screens opened from a tab', () => {
     expect(householdBackRoute(g, {}, 'g')).toBeNull();
     expect(householdBackRoute([...g, 'budget'], {}, 'g')).toBeNull();
     expect(householdBackRoute([...g, 'expense', 'x'], {}, 'g')).toBeNull();
     expect(householdBackRoute([...g, 'settle'], {}, 'g')).toBeNull();
+    expect(householdBackRoute([...g, 'members'], {}, 'g')).toBeNull();
     expect(householdBackRoute(['friends'], {}, 'g')).toBeNull();
   });
   it('tab routes cut (nav=tab) and the Upcoming view belongs to Planning', () => {
-    for (const key of ['home', 'transactions', 'planning', 'reports', 'me'])
+    for (const key of ['home', 'transactions', 'planning', 'reports', 'money'])
       expect(householdBarRoute('g', key)).toContain('nav=tab');
     expect(householdBalancesRoute('g')).toBe('/group/g?view=ledger&nav=tab&tab=balances');
     expect(householdUpcomingRoute('g')).toContain('hh=upcoming');

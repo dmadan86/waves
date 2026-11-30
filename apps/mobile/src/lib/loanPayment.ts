@@ -1,4 +1,4 @@
-import { guessCategory, type PersonalLoan } from '@waves/core';
+import { encodeTxn, guessCategory, type CurrencyCode, type PersonalLoan } from '@waves/core';
 
 import { dateTimeFormat } from '@/lib/dateTimeFormat';
 
@@ -32,4 +32,26 @@ export function formatLoanPaymentDate(day: string, locale: string): string {
   } catch {
     return day;
   }
+}
+
+/**
+ * A repayment written straight into a household space (no entry screen there): money out when
+ * the household borrowed, money in when it lent, linked to the loan and uncategorised, exactly
+ * as Personal's entry form saves one.
+ */
+export function loanPaymentRecord(
+  loan: Pick<PersonalLoan, 'id' | 'direction' | 'currency'>,
+  amount: bigint,
+  date: string,
+): Record<string, unknown> {
+  return encodeTxn({
+    kind: loan.direction === 'borrowed' ? 'expense' : 'income',
+    amount,
+    currency: loan.currency as CurrencyCode,
+    category: null,
+    note: null,
+    date,
+    loanId: loan.id,
+    recurringId: null,
+  });
 }

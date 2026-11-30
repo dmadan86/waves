@@ -313,6 +313,7 @@ function MembersScreen() {
         <HouseholdTabHeader
           groupId={groupId}
           title={t.members}
+          onBack={() => router.back()}
           actions={
             canAdd ? (
               <Pressable

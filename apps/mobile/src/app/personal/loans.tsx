@@ -38,6 +38,7 @@ import {
   currencySymbol,
   minorUnitScale,
   money,
+  type CurrencyCode,
   type LoanDirection,
   type PersonalLoan,
   linkedPersonalTxnIds,
@@ -64,13 +65,8 @@ import { useShareLoan, useUnshareLoan } from '@/data/syncedLoans';
 import { friendlyError } from '@/lib/errors';
 import { useViewerId } from '@/lib/auth';
 import { PersonalNoteField } from '@/components/PersonalNoteField';
-import {
-  localIsoDate,
-  todayIso,
-  usePersonalLedger,
-  useDeletePersonalRecord,
-  useUpsertPersonalRecord,
-} from '@/data/personal';
+import { localIsoDate, todayIso, usePersonalLedger } from '@/data/personal';
+import { useRecordWrites, useSpaceName } from '@/data/personalWealth';
 import { useDefaultCurrency } from '@/lib/currency';
 import { fill, useStrings } from '@/i18n';
 import { PersonalGuard } from '@/components/PersonalGuard';
@@ -83,11 +79,12 @@ import { SPEC_ACCENT, SPEC_INK, SPEC_MUTED } from '@/lib/specPalette';
 import { settleHref } from '@/lib/groupTab';
 import { BALANCE_MASK } from '@/components/home/HomeBalanceCard';
 import { AddReminderSheet } from '@/components/personal/AddReminderSheet';
-import { ListCard, ListItem, StandardCard, SummaryCard } from '@/components/standard';
+import { ListCard, ListItem, PlainHeader, StandardCard, SummaryCard } from '@/components/standard';
+import { CalmIconButton } from '@/components/calm/CalmHeader';
 import { PlanningHeader, PlanningTabs } from '@/components/PlanningTabs';
 import { usePersonalAmountsHidden } from '@/lib/amountsHidden';
 import { loanTotals, matchesLoanFilter, repaid, type LoanFilter } from '@/lib/loansSummary';
-import { formatLoanPaymentDate, loanPaymentDefaults } from '@/lib/loanPayment';
+import { formatLoanPaymentDate, loanPaymentDefaults, loanPaymentRecord } from '@/lib/loanPayment';
 import { PersonalEmpty } from '@/components/personal/PersonalEmpty';
 import { OverflowMenu, type OverflowMenuItem } from '@/components/OverflowMenu';
 import { loanHeaderAddVisible, loanNextStatus } from '@/lib/personalLayoutRules';
@@ -97,14 +94,16 @@ function LoansScreenBody() {
   const clearance = useBottomClearance();
   const { t, locale } = useStrings();
   const dc = useDefaultCurrency();
-  const { loans, txns } = usePersonalLedger();
+  // `space` is a couple/home group: its loans live in the group's own encrypted records.
+  const { share, space } = useLocalSearchParams<{ share?: string; space?: string }>();
+  const { loans, txns } = usePersonalLedger(space);
   // Everyone a loan has been with before, for the sheet's "With" suggestions.
   const names = [...new Set(loans.map((loan) => loan.counterpart.trim()).filter(Boolean))];
 
   const [today] = useState(() => todayIso());
   const [editing, setEditing] = useState<PersonalLoan | null>(null);
   const [creating, setCreating] = useState(false);
-  const { share } = useLocalSearchParams<{ share?: string }>();
+  const [paying, setPaying] = useState<PersonalLoan | null>(null);
   const [sharing, setSharing] = useState<PersonalLoan | null>(null);
   const [reminding, setReminding] = useState<PersonalLoan | null>(null);
   const [filter, setFilter] = useState<LoanFilter>('all');
@@ -118,8 +117,8 @@ function LoansScreenBody() {
     height: number;
   } | null>(null);
   const loanButtonRefs = useRef(new Map<string, View>());
-  const loanUpsert = useUpsertPersonalRecord();
-  const loanRemove = useDeletePersonalRecord();
+  const { upsert: loanUpsert, remove: loanRemove } = useRecordWrites(space);
+  const spaceName = useSpaceName(space);
   const loanUnshare = useUnshareLoan();
   const { confirm: confirmLoanAction } = useDialog();
 
@@ -157,10 +156,26 @@ function LoansScreenBody() {
 
   return (
     <Screen edges={[]}>
-      <PlanningHeader
-        addLabel={t.personal.addLoan}
-        onAdd={loanHeaderAddVisible(sorted.length) ? () => setCreating(true) : undefined}
-      />
+      {space ? (
+        <PlainHeader
+          title={t.personal.loans}
+          subtitle={spaceName}
+          trailing={
+            loanHeaderAddVisible(sorted.length) ? (
+              <CalmIconButton
+                icon="add"
+                label={t.personal.addLoan}
+                onPress={() => setCreating(true)}
+              />
+            ) : undefined
+          }
+        />
+      ) : (
+        <PlanningHeader
+          addLabel={t.personal.addLoan}
+          onAdd={loanHeaderAddVisible(sorted.length) ? () => setCreating(true) : undefined}
+        />
+      )}
 
       <ScrollView
         contentContainerStyle={{
@@ -170,7 +185,7 @@ function LoansScreenBody() {
         }}
         showsVerticalScrollIndicator={false}
       >
-        <PlanningTabs value="loans" />
+        {space ? null : <PlanningTabs value="loans" />}
         {sorted.length === 0 ? (
           <PersonalEmpty
             title={t.personal.noLoans}
@@ -268,6 +283,10 @@ function LoansScreenBody() {
                     onPress: () => {
                       if (loan.synced) {
                         router.push(settleHref(loan.synced.groupId));
+                        return;
+                      }
+                      if (space) {
+                        setPaying(loan);
                         return;
                       }
                       router.push({
@@ -495,7 +514,7 @@ function LoansScreenBody() {
                       ))}
                     </Row>
                     {/* The 1:1 link: shared loans repay through the group; others can be offered to the person. */}
-                    {!settled && !loan.synced && shareBlocker(loan) === null ? (
+                    {!space && !settled && !loan.synced && shareBlocker(loan) === null ? (
                       <Pressable
                         accessibilityRole="button"
                         onPress={() => setSharing(loan)}
@@ -581,6 +600,7 @@ function LoansScreenBody() {
 
       {creating ? (
         <LoanEditor
+          space={space}
           loans={loans}
           currency={dc}
           today={today}
@@ -590,6 +610,7 @@ function LoansScreenBody() {
       ) : null}
       {editing ? (
         <LoanEditor
+          space={space}
           loans={loans}
           loan={editing}
           left={leftOf(editing)}
@@ -599,7 +620,10 @@ function LoansScreenBody() {
           onClose={() => setEditing(null)}
         />
       ) : null}
-      {shareLoanTarget ? (
+      {paying && space ? (
+        <PaymentSheet space={space} loan={paying} today={today} onClose={() => setPaying(null)} />
+      ) : null}
+      {shareLoanTarget && !space ? (
         <ShareLoanSheet
           loans={loans}
           loan={shareLoanTarget}
@@ -648,8 +672,8 @@ function loanMenuItems(
   txns: readonly import('@waves/core').PersonalTxn[],
   t: ReturnType<typeof useStrings>['t'],
   confirm: ReturnType<typeof useDialog>['confirm'],
-  upsert: ReturnType<typeof useUpsertPersonalRecord>,
-  remove: ReturnType<typeof useDeletePersonalRecord>,
+  upsert: ReturnType<typeof useRecordWrites>['upsert'],
+  remove: ReturnType<typeof useRecordWrites>['remove'],
   unshare: ReturnType<typeof useUnshareLoan>,
   close: () => void,
   _locale: string,
@@ -710,6 +734,7 @@ function loanMenuItems(
 }
 
 function LoanEditor({
+  space,
   loans,
   loan,
   left,
@@ -718,6 +743,7 @@ function LoanEditor({
   names,
   onClose,
 }: {
+  space?: string;
   loans: readonly PersonalLoan[];
   loan?: PersonalLoan;
   /** What is still outstanding (shared loans: the group balance). */
@@ -734,8 +760,8 @@ function LoanEditor({
   const { dark, ink, muted, accent, lavender } = useLoanInks();
   const [namesOpen, setNamesOpen] = useState(false);
   const reduce = useReducedMotion();
-  const upsert = useUpsertPersonalRecord();
-  const { txns } = usePersonalLedger();
+  const { upsert } = useRecordWrites(space);
+  const { txns } = usePersonalLedger(space);
   const payments = loan ? txns.filter((x) => x.loanId === loan.id).slice(0, 5) : [];
   const shareLoan = useShareLoan(loans);
   const [alsoShare, setAlsoShare] = useState(false);
@@ -999,7 +1025,7 @@ function LoanEditor({
               {fill(t.personal.visibleTo, { name: loan.counterpart })}
             </Text>
           </Row>
-        ) : !loan && counterpart.trim().length > 0 ? (
+        ) : !space && !loan && counterpart.trim().length > 0 ? (
           <Pressable
             accessibilityRole="switch"
             accessibilityState={{ checked: alsoShare }}
@@ -1105,6 +1131,63 @@ function LoanEditor({
           variant="brand"
           disabled={!canSave}
           onPress={() => void onSave()}
+        />
+      </View>
+    </Sheet>
+  );
+}
+
+/** A household loan repayment: one amount, written into the space as a linked entry. */
+function PaymentSheet({
+  space,
+  loan,
+  today,
+  onClose,
+}: {
+  space: string;
+  loan: PersonalLoan;
+  today: string;
+  onClose: () => void;
+}) {
+  const theme = useTheme();
+  const { t } = useStrings();
+  const { upsert } = useRecordWrites(space);
+  const [amount, setAmount] = useState<bigint>(() => {
+    try {
+      return BigInt(loanPaymentDefaults(loan).amount ?? 0);
+    } catch {
+      return 0n;
+    }
+  });
+  const [error, setError] = useState<string | null>(null);
+  const save = async (): Promise<void> => {
+    setError(null);
+    try {
+      await upsert.mutateAsync({
+        recordKind: 'txn',
+        data: loanPaymentRecord(loan, amount, today),
+      });
+      onClose();
+    } catch (caught) {
+      setError(friendlyError(caught, t.couldNotSave, 'loans.payment'));
+    }
+  };
+  return (
+    <Sheet visible onClose={onClose}>
+      <View style={{ gap: theme.spacing.md }}>
+        <Text variant="heading">{t.personal.recordPayment}</Text>
+        <AmountField currency={loan.currency as CurrencyCode} value={amount} onChange={setAmount} />
+        {error ? (
+          <Text variant="caption" tone="negative">
+            {error}
+          </Text>
+        ) : null}
+        <Button
+          label={t.personal.save}
+          fullWidth
+          variant="brand"
+          disabled={amount <= 0n || upsert.isPending}
+          onPress={() => void save()}
         />
       </View>
     </Sheet>

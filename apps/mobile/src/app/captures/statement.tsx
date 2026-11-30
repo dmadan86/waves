@@ -17,6 +17,7 @@
  * or logged, and is cleared from the field as soon as it has been used.
  */
 
+import { useLocalSearchParams } from 'expo-router';
 import { useCallback, useMemo, useState } from 'react';
 import Ionicons from '@expo/vector-icons/Ionicons';
 import { FlashList } from '@shopify/flash-list';
@@ -47,6 +48,7 @@ import {
 import { Button, Callout, Card, iconSize, MoneyText, Row, Screen, Text, useTheme } from '@waves/ui';
 
 import { SignInWall } from '@/components/SignInWall';
+import { useHouseholdLedger } from '@/data/householdLedger';
 import { usePersonalLedger } from '@/data/personal';
 import { fill, useStrings, type UiStrings } from '@/i18n';
 import { useAuth } from '@/lib/auth';
@@ -155,7 +157,12 @@ function StatementImportBody({ pdf }: { pdf: PdfReader }): React.JSX.Element {
   const { isPaid } = useEntitlement();
   const { profile } = useAuth();
   const region = useMemo(() => statementRegion(profile?.country_code), [profile?.country_code]);
-  const ledger = usePersonalLedger();
+  // Opened from a household (`?space=`): the same flow, duplicates checked against, and drafts
+  // filed to, that group.
+  const { space } = useLocalSearchParams<{ space?: string }>();
+  const personal = usePersonalLedger();
+  const shared = useHouseholdLedger(space);
+  const ledger = space ? shared : personal;
   const clearance = useBottomClearance(theme.spacing.xl);
 
   const [stage, setStage] = useState<Stage>({ name: 'pick' });
@@ -560,7 +567,7 @@ function StatementImportBody({ pdf }: { pdf: PdfReader }): React.JSX.Element {
       const result = await applyStatementPlan(
         plan,
         ticked,
-        { currency, today },
+        { currency, today, targetGroupId: space ?? null },
         {
           ownerId,
           drafts: smsDrafts,
@@ -578,7 +585,7 @@ function StatementImportBody({ pdf }: { pdf: PdfReader }): React.JSX.Element {
       setStage({ name: 'review' });
       setError(s.errGeneric);
     }
-  }, [currency, ownerId, plan, s.errGeneric, ticked, today]);
+  }, [currency, ownerId, plan, s.errGeneric, space, ticked, today]);
 
   const ink = theme.color.text;
 

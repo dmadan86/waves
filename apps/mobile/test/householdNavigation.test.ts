@@ -67,7 +67,7 @@ const TILES: Row[] = [
   ['bills', 'view', 'bills', 'home', true],
   ['budget', 'push', `/group/${G}/budget`, 'planning', true],
   ['settle', 'push', `/group/${G}/settle`, '', false],
-  ['members', 'replace', `/group/${G}/members?nav=tab`, 'me', true],
+  ['members', 'push', `/group/${G}/members`, '', true],
   ['expenses', 'replace', `/group/${G}?view=ledger&nav=tab`, 'transactions', true],
   ['more', 'more', '', 'home', true],
 ];
@@ -91,10 +91,10 @@ const MORE: Row[] = [
   ['export', 'route', `/group/${G}/export`, '', true],
 ];
 const GEAR: Row[] = [
-  ['members', 'replace', `/group/${G}/members?nav=tab`, 'me', true],
-  ['invite', 'route', `/group/${G}/invite`, 'me', false],
+  ['members', 'push', `/group/${G}/members`, '', true],
+  ['invite', 'route', `/group/${G}/invite`, '', false],
   ['settle', 'route', `/group/${G}/settle`, '', false],
-  ['settings', 'route', `/group/${G}/settings`, 'me', true],
+  ['settings', 'route', `/group/${G}/settings`, '', true],
   ['scene', 'route', '/settings/scene', '', true],
   ['lock', 'route', '/settings/lock', '', true],
 ];
@@ -228,7 +228,7 @@ describe('bug b: Back from a household tab root lands on the household Home', ()
     ['Planning', householdBarRoute(G, 'planning')],
     ['Upcoming', `/group/${G}?hh=upcoming&nav=tab`],
     ['Reports', householdBarRoute(G, 'reports')],
-    ['Members', householdBarRoute(G, 'me')],
+    ['Money', householdBarRoute(G, 'money')],
   ];
   for (const [name, href] of roots) {
     it(`${name}: header chevron and hardware Back both replace with Home, never '/'`, () => {
@@ -280,7 +280,7 @@ describe('bug b: Back from a household tab root lands on the household Home', ()
 // ─────────────────────────────────────────── bug (c): tab switches do not slide ──
 
 describe('bug c: household tab switches replace and cut', () => {
-  const keys: HouseholdBarKey[] = ['home', 'transactions', 'planning', 'reports', 'me'];
+  const keys: HouseholdBarKey[] = ['home', 'transactions', 'planning', 'reports', 'money'];
   it('every bar route carries nav=tab', () => {
     for (const key of keys) expect(parse(householdBarRoute(G, key)).search.nav).toBe('tab');
   });
@@ -298,7 +298,7 @@ describe('bug c: household tab switches replace and cut', () => {
     for (const key of ['home', 'transactions', 'planning'] as const)
       expect(barMove(root, householdBarRoute(G, key))).toBe('navigate');
     expect(barMove(root, householdBarRoute(G, 'reports'))).toBe('push');
-    expect(barMove(reports, householdBarRoute(G, 'me'))).toBe('replace');
+    expect(barMove(reports, householdBarRoute(G, 'money'))).toBe('replace');
     // Back to a root view pops to the still-mounted root, so the stack never grows.
     expect(barMove(reports, home)).toBe('dismissTo');
     expect(barMove(reports, ledger)).toBe('dismissTo');
@@ -313,11 +313,11 @@ describe('bug c: household tab switches replace and cut', () => {
       'dismissTo',
     );
   });
-  it('the stack cuts on nav=tab for the group screen, Spending and Members', () => {
+  it('the stack cuts on nav=tab for the group screen, Spending and Money', () => {
     const layout = src('app/_layout.tsx');
     expect(layout).toMatch(/nav === 'launch' \|\| nav === 'tab'\) return \{ animation: 'none' \}/);
     expect(layout).toMatch(/name="group\/\[id\]\/insights" options=\{tabCut\}/);
-    expect(layout).toMatch(/name="group\/\[id\]\/members" options=\{tabCut\}/);
+    expect(layout).toMatch(/name="group\/\[id\]\/money" options=\{tabCut\}/);
     expect(layout).toMatch(/=== 'tab'\s*\? \{ animation: 'none' as const \}/);
   });
 });
