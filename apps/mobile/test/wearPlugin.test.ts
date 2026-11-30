@@ -14,6 +14,7 @@ const {
   settingsWithInclude,
   buildscriptWithCompose,
   writeWearModule,
+  wearVersionCode,
 } = _internals as {
   WEAR_PACKAGE: string;
   APPLICATION_ID: string;
@@ -22,7 +23,17 @@ const {
   settingsWithInclude: (contents: string) => string;
   buildscriptWithCompose: (contents: string) => string;
   writeWearModule: (projectRoot: string, versionCode?: number, versionName?: string) => void;
+  wearVersionCode: (phoneVersionCode: number, override?: string) => number;
 };
+
+describe('withWavesWear — versionCode', () => {
+  it('defaults to phone + offset and takes a WAVES_WEAR_VERSION_CODE override', () => {
+    expect(wearVersionCode(25, '')).toBe(25 + WEAR_VERSION_CODE_OFFSET);
+    expect(wearVersionCode(25, '1000026')).toBe(1000026);
+    expect(() => wearVersionCode(25, '10e5')).toThrow(/positive integer/);
+    expect(() => wearVersionCode(25, '0')).toThrow(/positive integer/);
+  });
+});
 
 describe('withWavesWear — settings.gradle include', () => {
   it("adds a single include ':wear' and is idempotent", () => {
@@ -81,7 +92,9 @@ describe('withWavesWear — emitted :wear module', () => {
     // Own version range so the watch and phone AABs never collide in Play.
     expect(gradle).toContain(`versionCode ${24 + WEAR_VERSION_CODE_OFFSET}`);
     expect(gradle).toContain('versionName "1.3.3"');
-    expect(gradle).toContain('androidx.wear.compose');
+    expect(gradle).toContain('androidx.wear.compose:compose-navigation:1.4.1');
+    // Play requires 35; wear-compose 1.4.1+ survives Wear OS 5's reduce_motion lockdown.
+    expect(gradle).toContain('targetSdkVersion 35');
   });
 
   it('the manifest declares a standalone watch app and the /waves listener', () => {
@@ -91,6 +104,21 @@ describe('withWavesWear — emitted :wear module', () => {
     expect(xml).toMatch(/wearable\.standalone"\s+android:value="false"/);
     expect(xml).toContain('com.google.android.gms.wearable.MESSAGE_RECEIVED');
     expect(xml).toContain('pathPrefix="/waves"');
+    // Play review: real launcher icon (copied from the phone at build time), no unused permissions.
+    expect(xml).toContain('android:icon="@mipmap/ic_launcher"');
+    expect(xml).toContain('android:roundIcon="@mipmap/ic_launcher_round"');
+    expect(xml).not.toContain('WAKE_LOCK');
+    expect(xml).not.toContain('AD_ID');
+    const gradle = readFileSync(join(wear, 'build.gradle'), 'utf8');
+    expect(gradle).toContain('include "mipmap-*/ic_launcher*"');
+  });
+
+  it('the watch UI survives a missing recogniser and blocks empty adds', () => {
+    const ui = readFileSync(join(pkgDir, 'MainActivity.kt'), 'utf8');
+    expect(ui).toContain('catch (e: ActivityNotFoundException)');
+    expect(ui).toContain('Voice not available on this watch');
+    expect(ui).toContain('enabled = amount > 0');
+    expect(ui).toContain('TimeText()');
   });
 
   it('the relay client and phone listener agree on the /waves path', () => {
