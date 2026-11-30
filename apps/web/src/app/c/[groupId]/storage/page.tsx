@@ -51,19 +51,27 @@ export default function CompanyStoragePage() {
         <section className="panel">
           <p>
             <b>
-              {fill(c.usedOfQuota, {
-                used: formatBytes(usage.usedBytes, locale),
-                quota: formatBytes(usage.quotaBytes, locale),
-              })}
+              {usage.quotaBytes === null
+                ? formatBytes(usage.usedBytes, locale)
+                : fill(c.usedOfQuota, {
+                    used: formatBytes(usage.usedBytes, locale),
+                    quota: formatBytes(usage.quotaBytes, locale),
+                  })}
             </b>
           </p>
-          <progress
-            value={percent}
-            max={100}
-            aria-label={fill(c.percentUsed, { percent: String(percent) })}
-          />
-          <p className="faint">{fill(c.percentUsed, { percent: String(percent) })}</p>
-          {usage.usedBytes >= usage.quotaBytes ? <p className="error">{c.full}</p> : null}
+          {usage.quotaBytes === null ? null : (
+            <>
+              <progress
+                value={percent}
+                max={100}
+                aria-label={fill(c.percentUsed, { percent: String(percent) })}
+              />
+              <p className="faint">{fill(c.percentUsed, { percent: String(percent) })}</p>
+            </>
+          )}
+          {usage.quotaBytes !== null && usage.usedBytes >= usage.quotaBytes ? (
+            <p className="error">{c.full}</p>
+          ) : null}
           <p className="muted">{c.note}</p>
           <p>{c.buyInApp}</p>
         </section>

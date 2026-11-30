@@ -188,23 +188,28 @@ export function DetailRow({
   );
 }
 
-/** A rate tile: tinted icon square, label, value. Read-only (no per-employee rate editor exists yet). */
+/** A rate tile: tinted icon square, label, value. Opens an editor when `onPress` is given. */
 export function RateTile({
   icon,
   label,
   value,
   muted,
+  onPress,
 }: {
   icon: Icon;
   label: string;
   value: string;
   muted: boolean;
+  onPress?: () => void;
 }) {
   const theme = useTheme();
   return (
-    <View
+    <Pressable
       accessible
+      accessibilityRole={onPress ? 'button' : undefined}
       accessibilityLabel={`${label}, ${value}`}
+      disabled={!onPress}
+      onPress={onPress}
       style={{ flex: 1, flexDirection: 'row', alignItems: 'center', gap: theme.spacing.sm }}
     >
       <View
@@ -232,7 +237,7 @@ export function RateTile({
           {value}
         </Text>
       </View>
-    </View>
+    </Pressable>
   );
 }
 

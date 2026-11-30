@@ -18,7 +18,7 @@ export function EmptyCard({
 }: {
   icon: keyof typeof Ionicons.glyphMap;
   title: string;
-  helper: string;
+  helper?: string;
   action?: { label: string; onPress: () => void };
 }) {
   const theme = useTheme();
@@ -41,9 +41,11 @@ export function EmptyCard({
         <Ionicons name={icon} size={iconSize.lg} color={theme.color.brand} />
       </View>
       <Text style={{ fontWeight: '700', textAlign: 'center' }}>{title}</Text>
-      <Text variant="caption" tone="muted" style={{ textAlign: 'center' }}>
-        {helper}
-      </Text>
+      {helper ? (
+        <Text variant="caption" tone="muted" style={{ textAlign: 'center' }}>
+          {helper}
+        </Text>
+      ) : null}
       {action ? (
         <Button fullWidth label={action.label} variant="secondary" onPress={action.onPress} />
       ) : null}

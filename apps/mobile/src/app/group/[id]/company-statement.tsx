@@ -7,6 +7,8 @@ import {
   format,
   money,
   type CurrencyCode,
+  formatMinorInput,
+  parseMinorInput,
 } from '@waves/core';
 
 import Ionicons from '@expo/vector-icons/Ionicons';
@@ -55,6 +57,7 @@ import {
   useCompanyEntries,
   useEmployeeIdTaken,
   useSetEmployeeId,
+  useSetCompanyRate,
   useCompanyProjectMembers,
   useCompanyProjects,
 } from '@/data/companyEntries';
@@ -91,6 +94,9 @@ export default function CompanyStatementScreen() {
   const [departmentOpen, setDepartmentOpen] = useState(false);
   const [typeOpen, setTypeOpen] = useState(false);
   const [datesOpen, setDatesOpen] = useState(false);
+  const [rateOpen, setRateOpen] = useState(false);
+  const [rateError, setRateError] = useState<string | null>(null);
+  const setRate = useSetCompanyRate(groupId);
   const [employmentOpen, setEmploymentOpen] = useState(false);
   const [menuOpen, setMenuOpen] = useState(false);
   const [anchor, setAnchor] = useState<MenuAnchor | null>(null);
@@ -573,6 +579,14 @@ export default function CompanyStatementScreen() {
                         label={t.company.rateTitle}
                         value={rate(member.daily_rate_minor, view.defaultRateMinor)}
                         muted={rate(member.daily_rate_minor, view.defaultRateMinor) === notSet}
+                        onPress={
+                          canEdit
+                            ? () => {
+                                setRateError(null);
+                                setRateOpen(true);
+                              }
+                            : undefined
+                        }
                       />
                       <RateTile
                         icon="car-outline"
@@ -661,6 +675,38 @@ export default function CompanyStatementScreen() {
           departmentId={member.department_id}
         />
       ) : null}
+      <EditTextSheet
+        visible={rateOpen}
+        title={t.company.rateTitle}
+        hint={view.currency}
+        value={
+          member?.daily_rate_minor
+            ? formatMinorInput(BigInt(member.daily_rate_minor), view.currency as CurrencyCode)
+            : ''
+        }
+        autoCapitalize="none"
+        keyboardType="decimal-pad"
+        saving={setRate.isPending}
+        error={rateError}
+        onClose={() => setRateOpen(false)}
+        onSave={(text) => {
+          if (!member) return;
+          const minor = parseMinorInput(text, view.currency as CurrencyCode);
+          if (minor <= 0n) {
+            setRateError(t.company.rateInvalid);
+            return;
+          }
+          setRateError(null);
+          setRate.mutate(
+            { memberId: member.id, dailyRateMinor: minor.toString() },
+            {
+              onSuccess: () => setRateOpen(false),
+              onError: (caught) =>
+                setRateError(friendlyError(caught, t.company.couldNotSave, 'company.rate')),
+            },
+          );
+        }}
+      />
       <EditTextSheet
         visible={editingId}
         title={t.company.employeeId}

@@ -58,6 +58,12 @@ describe('company settings', () => {
     expect(u).toEqual({ usedBytes: 60, quotaBytes: 120 });
     expect(storagePercent(u)).toBe(50);
   });
+
+  it('a company with no quota is not full', () => {
+    const u = parseStorageUsage([{ used_bytes: '50', reserved_bytes: 0, quota_bytes: null }]);
+    expect(u.quotaBytes).toBeNull();
+    expect(storagePercent(u)).toBe(0);
+  });
 });
 
 describe('company import', () => {

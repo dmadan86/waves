@@ -58,8 +58,9 @@ export default function CompanyBillsScreen() {
   const stats = [
     {
       label: c.total,
-      amount: live.reduce((a, d) => a + d.totalMinor, 0n),
-      count: fill(c.docsCount, { n: String(live.length) }),
+      // Bills only: an estimate and the bill made from it would count the same money twice.
+      amount: bills.reduce((a, d) => a + d.totalMinor, 0n),
+      count: fill(c.billsCount, { n: String(bills.length) }),
       icon: 'document-text',
       color: ci.green,
       bg: ci.greenSoft,

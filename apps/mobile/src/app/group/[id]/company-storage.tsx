@@ -92,9 +92,10 @@ export default function CompanyStorageScreen() {
     }
   };
   const data = usage.data;
-  const fraction = data ? (data.quotaBytes > 0 ? data.usedBytes / data.quotaBytes : 1) : 0;
+  const quota = data?.quotaBytes ?? null;
+  const fraction = data && quota !== null ? (quota > 0 ? data.usedBytes / quota : 1) : 0;
   const percent = Math.min(100, Math.round(fraction * 100));
-  const full = !!data && data.usedBytes >= data.quotaBytes;
+  const full = !!data && quota !== null && data.usedBytes >= quota;
   const fill = full ? theme.color.negative : theme.color.brand;
 
   return (
@@ -134,37 +135,43 @@ export default function CompanyStorageScreen() {
               <>
                 <Row style={{ alignItems: 'baseline', gap: theme.spacing.sm }}>
                   <Text style={{ flex: 1, fontSize: 18, fontWeight: '800' }} numberOfLines={1}>
-                    {t.companyStorage.usedOfQuota
-                      .replace('{used}', formatBytes(data.usedBytes, locale))
-                      .replace('{quota}', formatBytes(data.quotaBytes, locale))}
+                    {quota === null
+                      ? formatBytes(data.usedBytes, locale)
+                      : t.companyStorage.usedOfQuota
+                          .replace('{used}', formatBytes(data.usedBytes, locale))
+                          .replace('{quota}', formatBytes(quota, locale))}
                   </Text>
-                  <Text
-                    style={{
-                      fontSize: 12,
-                      fontWeight: '700',
-                      color: full ? theme.color.negative : theme.color.textMuted,
-                    }}
-                  >
-                    {t.companyStorage.percentUsed.replace('{percent}', String(percent))}
-                  </Text>
+                  {quota === null ? null : (
+                    <Text
+                      style={{
+                        fontSize: 12,
+                        fontWeight: '700',
+                        color: full ? theme.color.negative : theme.color.textMuted,
+                      }}
+                    >
+                      {t.companyStorage.percentUsed.replace('{percent}', String(percent))}
+                    </Text>
+                  )}
                 </Row>
-                <View
-                  style={{
-                    flexDirection: 'row',
-                    height: 6,
-                    borderRadius: 3,
-                    backgroundColor: theme.color.surfaceMuted,
-                    overflow: 'hidden',
-                  }}
-                >
+                {quota === null ? null : (
                   <View
                     style={{
-                      width: `${Math.max(percent, data.usedBytes > 0 ? 4 : 0)}%`,
-                      backgroundColor: fill,
+                      flexDirection: 'row',
+                      height: 6,
                       borderRadius: 3,
+                      backgroundColor: theme.color.surfaceMuted,
+                      overflow: 'hidden',
                     }}
-                  />
-                </View>
+                  >
+                    <View
+                      style={{
+                        width: `${Math.max(percent, data.usedBytes > 0 ? 4 : 0)}%`,
+                        backgroundColor: fill,
+                        borderRadius: 3,
+                      }}
+                    />
+                  </View>
+                )}
                 <Text
                   style={{
                     fontSize: 12,
