@@ -322,6 +322,8 @@ export interface UiStrings {
     leaveErrName: string;
     leaveErrAccrual: string;
     leaveErrCap: string;
+    leaveRemoveTitle: string;
+    leaveRemoveBody: string;
     leaveTypeNone: string;
     leaveLeft: string;
     leaveAfter: string;
@@ -2496,6 +2498,7 @@ export interface UiStrings {
     /** Under the confirm, when the status filter hides people who are left out. */
     wagesConfirmHidden: string;
     wagesTotalPayout: string;
+    wagesPayDate: string;
     wagesPayAction: string;
     wagesAddMember: string;
     wagesManageRates: string;
@@ -9708,6 +9711,9 @@ const en: UiStrings = {
     leaveErrName: 'Give it a name.',
     leaveErrAccrual: 'Days per month must be 0 to 5 in steps of 0.5.',
     leaveErrCap: 'Limits must be a number of days, or empty for no limit.',
+    leaveRemoveTitle: 'Remove {name}?',
+    leaveRemoveBody:
+      'Nobody will be able to request this leave type any more. To keep it for existing balances, turn it off instead.',
     leaveTypeNone: 'Other (not counted)',
     leaveLeft: '{n} left',
     leaveAfter: '{n} left after this',
@@ -11819,6 +11825,7 @@ const en: UiStrings = {
     wagesConfirmTitle: 'Pay {n} people {amount}?',
     wagesConfirmHidden: '{n} people hidden by the filter are not included.',
     wagesTotalPayout: 'Total payout',
+    wagesPayDate: 'Date paid',
     wagesPayAction: 'Pay wages',
     wagesAddMember: 'Add member',
     wagesManageRates: 'Manage rates',
@@ -18461,6 +18468,9 @@ const ta: UiStrings = {
     leaveErrName: 'பெயர் கொடுங்கள்.',
     leaveErrAccrual: 'மாதத்துக்கு 0 முதல் 5 வரை, 0.5 படிகளில் இருக்க வேண்டும்.',
     leaveErrCap: 'வரம்பு நாட்களின் எண்ணாக இருக்க வேண்டும், அல்லது வரம்பு இல்லையெனில் காலியாக விடுங்கள்.',
+    leaveRemoveTitle: '{name} ஐ நீக்கவா?',
+    leaveRemoveBody:
+      'இந்த விடுப்பு வகையை இனி யாரும் கோர முடியாது. இருக்கும் இருப்புகளுக்காக வைத்திருக்க, நீக்காமல் அணைத்து வைக்கவும்.',
     leaveTypeNone: 'பிற (கணக்கில் இல்லை)',
     leaveLeft: '{n} மீதம்',
     leaveAfter: 'இதற்குப் பின் {n} மீதம்',
@@ -20572,6 +20582,7 @@ const ta: UiStrings = {
     wagesConfirmTitle: '{n} பேருக்கு {amount} செலுத்தவா?',
     wagesConfirmHidden: 'வடிகட்டியால் மறைந்த {n} பேர் சேர்க்கப்படவில்லை.',
     wagesTotalPayout: 'மொத்த கொடுப்பனவு',
+    wagesPayDate: 'செலுத்திய தேதி',
     wagesPayAction: 'சம்பளம் கொடு',
     wagesAddMember: 'உறுப்பினரைச் சேர்',
     wagesManageRates: 'ஊதிய விகிதங்கள்',
@@ -27286,6 +27297,9 @@ const hi: UiStrings = {
     leaveErrName: 'नाम दीजिए।',
     leaveErrAccrual: 'प्रति माह दिन 0 से 5 के बीच, 0.5 के चरणों में होने चाहिए।',
     leaveErrCap: 'सीमा दिनों की संख्या हो, या बिना सीमा के लिए खाली छोड़ें।',
+    leaveRemoveTitle: '{name} हटाएं?',
+    leaveRemoveBody:
+      'अब कोई भी इस छुट्टी के प्रकार का अनुरोध नहीं कर सकेगा। मौजूदा शेष के लिए इसे रखना हो तो हटाने के बजाय बंद कर दें।',
     leaveTypeNone: 'अन्य (गिनी नहीं जाती)',
     leaveLeft: '{n} बाकी',
     leaveAfter: 'इसके बाद {n} बाकी',
@@ -29374,6 +29388,7 @@ const hi: UiStrings = {
     wagesConfirmTitle: '{n} लोगों को {amount} दें?',
     wagesConfirmHidden: 'फ़िल्टर से छिपे {n} लोग शामिल नहीं हैं।',
     wagesTotalPayout: 'कुल भुगतान',
+    wagesPayDate: 'भुगतान की तारीख',
     wagesPayAction: 'वेतन दें',
     wagesAddMember: 'सदस्य जोड़ें',
     wagesManageRates: 'दरें प्रबंधित करें',
@@ -35935,6 +35950,9 @@ const ar: UiStrings = {
     leaveErrName: 'أعطِه اسمًا.',
     leaveErrAccrual: 'يجب أن تكون الأيام الشهرية من 0 إلى 5 بخطوات 0.5.',
     leaveErrCap: 'يجب أن يكون الحد عددًا من الأيام، أو اتركه فارغًا لعدم وجود حد.',
+    leaveRemoveTitle: 'إزالة {name}؟',
+    leaveRemoveBody:
+      'لن يتمكن أحد من طلب هذا النوع من الإجازة بعد الآن. للإبقاء عليه للأرصدة الحالية، أوقفه بدلًا من إزالته.',
     leaveTypeNone: 'أخرى (غير محسوبة)',
     leaveLeft: 'متبقّي {n}',
     leaveAfter: 'يتبقى {n} بعد هذا',
@@ -38199,6 +38217,7 @@ const ar: UiStrings = {
     wagesConfirmTitle: 'دفع {amount} إلى {n} أشخاص؟',
     wagesConfirmHidden: '{n} أشخاص مخفيون بالفلتر غير مشمولين.',
     wagesTotalPayout: 'إجمالي الدفع',
+    wagesPayDate: 'تاريخ الدفع',
     wagesPayAction: 'ادفع الأجور',
     wagesAddMember: 'إضافة عضو',
     wagesManageRates: 'إدارة الأجور',
