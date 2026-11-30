@@ -15,6 +15,20 @@ Method: source review, plus local Postgres at `~/waves-pg:54330` (a fresh `waves
 
 No Critical or High findings. These areas were checked and are sound: `personal_records`, `captures`, `category_tags` and `group_pins` are owner-only RLS, and `/sync` checks the owner scope again (`requirePersonalScope`) and refuses ids from another scope. `spending-ask` reads only through the caller (RLS), sends only a digest, fences user text, grounds the figures it returns and refunds on failure. `parse-statement` checks body and image size, page caps, a signed continuation, per-import chunk caps and quotas. pdf.js 6.5 runs with `isEvalSupported:false` in a local-only WebView with a navigation guard. `xlsx` is 0.20.3, which is patched. The server CSV export neutralises formulas (`= + - @`), and the client xlsx export writes strings as string cells. Pro and credit tables (`subscriptions`, `credit_ledger`, `ai_usage`, `pro_trials`) cannot be written by `authenticated`, and `profiles` has no plan columns. The E2EE mailbox checks that both the sender and every recipient are live members, locks rows, and has rate and byte quotas. E2EE device keys are per profile in SecureStore. Deliberate sign-out wipes the encrypted mirror, the receipt queue, SMS drafts, the home snapshot and the backup state.
 
+## Status on main (2026-11-30)
+
+Re-checked against `origin/main`. All five findings are fixed.
+
+| ID   | Status | Where                                                                                                                                       |
+| ---- | ------ | ------------------------------------------------------------------------------------------------------------------------------------------- |
+| PF-1 | Fixed  | `packages/db/prisma/migrations/20270120090000_group_members_no_self_rejoin/migration.sql:45` (#2076)                                        |
+| PF-2 | Fixed  | `packages/db/prisma/migrations/20270120100000_couple_two_members/migration.sql:23,41` (`COUPLE_FULL`)                                       |
+| PF-3 | Fixed  | `packages/db/prisma/migrations/20270120110000_personal_size_caps/migration.sql:3-8` (`NOT VALID` caps)                                      |
+| PF-4 | Fixed  | `apps/mobile/src/app/_layout.tsx:551` (opaque cover), `components/wealth/RentalExtras.tsx:467` and `app/captures/statement.tsx:151` (#2082) |
+| PF-5 | Fixed  | `apps/mobile/src/app/settings/delete-account.tsx:84` calls `wipePropertyDocs` (`src/lib/propertyDocs.ts:31`) (#2082)                        |
+
+Still open (product decisions, not vulnerabilities): M-1 income plans editable by any member (`20261218090000_group_income_plans/migration.sql:70,139`), M-2 reminders, M-3 export contact details, M-5 and M-6 notices. Small safe fix for M-1: in both functions, for a plan of an account member, require the caller to be that member, the plan's creator or an admin.
+
 ## Details
 
 ### PF-1: someone who left can rejoin without an invite (Medium)
