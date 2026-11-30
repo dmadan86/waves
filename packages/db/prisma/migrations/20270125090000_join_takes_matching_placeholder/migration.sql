@@ -48,13 +48,13 @@ BEGIN
      AND NOT public.waves_is_company(gm.group_id)
      AND (
        (gm.invite_email IS NOT NULL
-        AND u.email_confirmed_at IS NOT NULL
-        AND lower(u.email) = lower(gm.invite_email)
+        AND (to_jsonb(u) ->> 'email_confirmed_at') IS NOT NULL
+        AND lower(to_jsonb(u) ->> 'email') = lower(gm.invite_email)
         AND p.discoverable_by_email)
        OR (gm.invite_phone IS NOT NULL
         AND (to_jsonb(u) ->> 'phone_confirmed_at') IS NOT NULL
         AND p.discoverable_by_phone
-        AND regexp_replace(coalesce(u.phone, ''), '[^0-9]', '', 'g')
+        AND regexp_replace(coalesce(to_jsonb(u) ->> 'phone', ''), '[^0-9]', '', 'g')
             = regexp_replace(gm.invite_phone, '[^0-9]', '', 'g'))
      );
   RETURN coalesce(v_hit, false);
