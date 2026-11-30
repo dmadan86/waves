@@ -662,18 +662,22 @@ function HomeScreen() {
                   />
                 ) : null}
               </Pressable>
-              <Text
-                numberOfLines={1}
-                style={{
-                  color: ink,
-                  fontSize: 12,
-                  lineHeight: 16,
-                  opacity: 0.85,
-                  ...(solid ? null : shadow),
-                }}
-              >
-                {t.homeDash.withPeople}
-              </Text>
+              <Row style={{ alignItems: 'center', gap: 4 }}>
+                <Ionicons name="people-outline" size={iconSize.sm} color={ink} />
+                <Text
+                  numberOfLines={1}
+                  style={{
+                    color: ink,
+                    fontSize: 12,
+                    lineHeight: 16,
+                    opacity: 0.85,
+                    flexShrink: 1,
+                    ...(solid ? null : shadow),
+                  }}
+                >
+                  {t.homeDash.withPeople}
+                </Text>
+              </Row>
             </View>
             <TabIconButton
               icon="notifications-outline"

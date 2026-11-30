@@ -108,7 +108,7 @@ export function QuickActionsRow({
             >
               {action.glyph(ink)}
               <Text
-                variant="micro"
+                variant="caption"
                 align="center"
                 numberOfLines={2}
                 style={{ maxWidth: '100%', fontWeight: '600', color: ink }}

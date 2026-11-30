@@ -22,7 +22,7 @@ import { homeSpending } from '@/lib/homeSpending';
 import { switchTab } from '@/lib/navigation';
 import { BALANCE_MASK } from '@/components/home/ScenicBalanceCard';
 
-const RING = 72;
+const RING = 64;
 const STROKE = 7;
 
 export function HomeSpendingCard({
@@ -133,7 +133,7 @@ export function HomeSpendingCard({
         </Row>
         {s.budget ? (
           <Text
-            variant="micro"
+            variant="caption"
             tone={over ? undefined : 'muted'}
             numberOfLines={1}
             style={{
