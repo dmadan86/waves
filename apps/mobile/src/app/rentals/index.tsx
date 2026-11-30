@@ -30,6 +30,8 @@ import {
   useSpaceType,
 } from '@/data/personalWealth';
 import { fill, plural, useStrings } from '@/i18n';
+import { otherCurrenciesLine } from '@/lib/personalAccounts';
+import type { CurrencyCode } from '@waves/core';
 import { useBottomClearance } from '@/lib/clearance';
 import { summaryCurrency, useDefaultCurrency } from '@/lib/currency';
 import { router } from '@/lib/navigation';
@@ -143,6 +145,16 @@ function RentalsBody() {
   });
   const activeTenancies = views.flatMap(({ v }) => (v.tenancy ? [v.tenancy] : []));
   const due = dueNow(items, dc);
+  // The total is the default currency only; rows in another currency are named, never added in.
+  const otherTotals = new Map<string, bigint>();
+  for (const r of items)
+    if (r.currency !== dc)
+      otherTotals.set(r.currency, (otherTotals.get(r.currency) ?? 0n) + r.amount);
+  const otherDue = otherCurrenciesLine(
+    [...otherTotals].map(([currency, amount]) => ({ currency, amount })),
+    (amount, currency) => fmt(amount, currency as CurrencyCode),
+    (n) => fill(t.personalHome.moreCurrencies, { n }),
+  );
   // Paid means this month's rent is settled, not merely "outside the week's horizon".
   const unsettled = rentItems({
     properties: active,
@@ -225,6 +237,11 @@ function RentalsBody() {
 
         {items.length > 0 ? (
           <DueCard title={fill(c.dueNow, { total: fmt(due.total, dc) })}>
+            {otherDue ? (
+              <Text variant="caption" tone="muted">
+                {otherDue}
+              </Text>
+            ) : null}
             {items.map((r) => {
               const amount = fmt(r.amount, r.currency);
               return (

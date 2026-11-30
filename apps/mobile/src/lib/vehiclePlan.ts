@@ -57,6 +57,14 @@ export function renewalHint(kind: RenewalKind, region: Region): string | null {
   }
 }
 
+/** The one other renewal a new vehicle asks for: PUC in India, MOT/inspection, rego, else registration. */
+export const secondRenewal = (region: Region): RenewalKind =>
+  region === 'IN'
+    ? 'emission_test'
+    : region === 'GB' || region === 'US'
+      ? 'inspection'
+      : 'registration';
+
 /** UK and US drive in miles; everyone else in km. */
 export const distanceUnit = (region: Region): 'km' | 'mi' =>
   region === 'GB' || region === 'US' ? 'mi' : 'km';

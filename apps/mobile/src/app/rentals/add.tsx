@@ -34,6 +34,8 @@ import { useEntitlement } from '@/lib/useEntitlement';
 import { router } from '@/lib/navigation';
 import { friendlyError } from '@/lib/errors';
 import { writesReady } from '@/lib/rentalScope';
+import { useAuth } from '@/lib/auth';
+import { depositTerm, regionOf } from '@/lib/wealthPlan';
 import { PROPERTY_ICON } from '@/lib/wizardIcons';
 
 const DAYS = Array.from({ length: 31 }, (_, i) => i + 1);
@@ -64,10 +66,12 @@ function AddBody() {
   const [picking, setPicking] = useState(false);
   const [error, setError] = useState<string | null>(null);
   const memberId = useMyMemberId(space);
+  const { profile } = useAuth();
+  const depositLabel = w[depositTerm(regionOf(profile?.country_code))];
 
   const isRented = rented === 'yes';
   const loaded = writesReady(space, memberId);
-  const ready = loaded && (!isRented || (tenant.trim() !== '' && rent > 0n));
+  const ready = loaded && (!isRented || (tenant.trim() !== '' && rent > 0n && day !== null));
 
   const save = async (): Promise<void> => {
     setError(null);
@@ -190,7 +194,7 @@ function AddBody() {
                 <MoneyBox currency={currency} value={rent} onChange={setRent} />
               </View>
               <View style={{ flex: 1, gap: theme.spacing.xs }}>
-                <FieldLabel>{w.refundableDeposit}</FieldLabel>
+                <FieldLabel>{depositLabel}</FieldLabel>
                 <MoneyBox currency={currency} value={deposit} onChange={setDeposit} />
               </View>
             </Row>

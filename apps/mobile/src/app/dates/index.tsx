@@ -3,10 +3,8 @@
 import Ionicons from '@expo/vector-icons/Ionicons';
 import { ScrollView, View } from 'react-native';
 import {
-  Button,
   IconButton,
   iconSize,
-  Row,
   Screen,
   Text,
   Toggle,
@@ -15,6 +13,7 @@ import {
 } from '@waves/ui';
 import { defaultFestivals } from '@waves/core';
 
+import { PersonalEmpty } from '@/components/personal/PersonalEmpty';
 import { ListRow, PlainHeader, SectionHeader, StandardCard } from '@/components/standard';
 import { usePersonalDates } from '@/data/personalDates';
 import { useStrings } from '@/i18n';
@@ -38,9 +37,11 @@ export default function DatesScreen() {
       <PlainHeader
         title={t.dates.title}
         trailing={
-          <IconButton label={t.dates.addDate} onPress={() => router.push('/dates/edit')}>
-            <Ionicons name="add" size={iconSize.xxl} color={theme.color.brand} />
-          </IconButton>
+          dates.length === 0 ? undefined : (
+            <IconButton label={t.dates.addDate} onPress={() => router.push('/dates/edit')}>
+              <Ionicons name="add" size={iconSize.xxl} color={theme.color.brand} />
+            </IconButton>
+          )
         }
       />
       <ScrollView
@@ -66,12 +67,11 @@ export default function DatesScreen() {
                 />
               ))
             ) : (
-              <Row style={{ alignItems: 'center', gap: theme.spacing.md }}>
-                <Text variant="caption" tone="muted" style={{ flex: 1 }}>
-                  {t.dates.empty}
-                </Text>
-                <Button label={t.dates.addDate} onPress={() => router.push('/dates/edit')} />
-              </Row>
+              <PersonalEmpty
+                title={t.dates.empty}
+                action={t.dates.addDate}
+                onAction={() => router.push('/dates/edit')}
+              />
             )}
           </StandardCard>
         </View>

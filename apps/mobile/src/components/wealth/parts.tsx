@@ -3,7 +3,15 @@
 import { useEffect, useRef, useState, type ReactNode } from 'react';
 import Ionicons from '@expo/vector-icons/Ionicons';
 import DateTimePicker from '@react-native-community/datetimepicker';
-import { Platform, Pressable, ScrollView, StyleSheet, TextInput, View } from 'react-native';
+import {
+  ActivityIndicator,
+  Platform,
+  Pressable,
+  ScrollView,
+  StyleSheet,
+  TextInput,
+  View,
+} from 'react-native';
 import Animated, {
   FadeIn,
   useAnimatedStyle,
@@ -29,6 +37,7 @@ import {
   useTheme,
 } from '@waves/ui';
 
+import { PlainHeader } from '@/components/standard';
 import { BALANCE_MASK } from '@/components/home/HomeBalanceCard';
 import { localIsoDate } from '@/data/personal';
 import { fill, useStrings } from '@/i18n';
@@ -40,6 +49,7 @@ import { router } from '@/lib/navigation';
 import { wizardFooterPadding } from '@/lib/wealthFlow';
 import { usesTiles, type IconName } from '@/lib/wizardIcons';
 import { shouldAnimateFlowStep } from '@/lib/rentalExtrasBehavior';
+import { useSync } from '@/sync';
 
 /** The question slides in from the trailing edge; no exit, so nothing ever waits to show the next. */
 const stepIn =
@@ -417,6 +427,12 @@ export function AmountSheet({
   const [amount, setAmount] = useState(initial);
   const [date, setDate] = useState<string | null>(null);
   const [note, setNote] = useState('');
+  // Each opening starts from the current value, not from whatever was left after the last save.
+  const [wasVisible, setWasVisible] = useState(visible);
+  if (visible !== wasVisible) {
+    setWasVisible(visible);
+    if (visible) setAmount(initial);
+  }
   return (
     <Sheet visible={visible} onClose={onClose} title={title} closeLabel={t.common.close}>
       <View style={{ gap: theme.spacing.lg }}>
@@ -442,7 +458,6 @@ export function AmountSheet({
           disabled={amount <= 0n}
           onPress={() => {
             onSave(amount, date ?? localIsoDate(new Date()), note);
-            setAmount(0n);
             setDate(null);
             setNote('');
           }}
@@ -596,5 +611,37 @@ function PickTile({
         </Text>
       </Card>
     </PressableScale>
+  );
+}
+
+/** A detail screen whose record is not (yet) there: a spinner while loading, then a way back. */
+export function RecordMissing({ title }: { title: string }) {
+  const theme = useTheme();
+  const { t } = useStrings();
+  const { hydrated } = useSync();
+  return (
+    <Screen edges={[]}>
+      <PlainHeader title={title} />
+      <View
+        style={{
+          flex: 1,
+          alignItems: 'center',
+          justifyContent: 'center',
+          gap: theme.spacing.lg,
+          padding: theme.spacing.xl,
+        }}
+      >
+        {hydrated ? (
+          <>
+            <Text tone="muted" align="center">
+              {t.wealth.recordMissing}
+            </Text>
+            <Button label={t.common.back} variant="secondary" onPress={() => router.back()} />
+          </>
+        ) : (
+          <ActivityIndicator color={theme.color.brand} />
+        )}
+      </View>
+    </Screen>
   );
 }
