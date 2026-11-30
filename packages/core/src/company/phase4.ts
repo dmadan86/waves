@@ -1,3 +1,4 @@
+import { addDays } from '../trip/timeline';
 import { vendorPaidFromPool, type VendorLine } from './vendors';
 import {
   allowanceAmount,
@@ -426,6 +427,27 @@ export function wagePaidInPeriod(
       // Overlapping, or earlier than a period already paid: the server refuses both.
       (e.periodEnd > end || (e.periodStart <= end && start <= e.periodEnd)),
   );
+}
+
+/**
+ * The stretch to pay a person for next, up to `end`. It starts the day after the last day
+ * already paid, so no day is skipped and none is paid twice; someone never paid starts on
+ * `firstStart`. Null when they are already paid through `end`.
+ */
+export function nextWagePeriod(
+  entries: readonly CompanyEntry[],
+  memberId: string,
+  firstStart: string,
+  end: string,
+): { readonly start: string; readonly end: string } | null {
+  let paidThrough: string | null = null;
+  for (const e of entries) {
+    if (e.memberId !== memberId || e.deleted || e.kind !== 'wage_payment') continue;
+    if (e.periodEnd !== null && (paidThrough === null || e.periodEnd > paidThrough))
+      paidThrough = e.periodEnd;
+  }
+  const start = paidThrough === null ? firstStart : addDays(paidThrough, 1);
+  return start > end ? null : { start, end };
 }
 
 // ──────────────────────────────────────────────────────────── dashboard ──

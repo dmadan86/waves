@@ -16,7 +16,6 @@ function files(dir: string): string[] {
 const LEGACY = [
   'components/company/AgentAccessSection.tsx',
   'components/company/DepartmentSheet.tsx',
-  'components/company/CompanyCalendarAgenda.tsx',
 ];
 
 /**

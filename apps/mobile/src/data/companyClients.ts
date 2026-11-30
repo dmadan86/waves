@@ -213,9 +213,9 @@ export function useRemoveClient(groupId: string) {
 export function useAddClientNote(groupId: string) {
   const { mutate } = useSync();
   return useMutation({
-    mutationFn: (input: { clientId: string; body: string }) =>
+    mutationFn: (input: { clientId: string; body: string; noteId?: string }) =>
       mutate(MutationKind.CompanyClientNoteAdd, groupId, {
-        noteId: randomUUID(),
+        noteId: input.noteId ?? randomUUID(),
         clientId: input.clientId,
         body: input.body.trim(),
       }),
@@ -265,8 +265,9 @@ export function useAddFollowUp(groupId: string) {
       memberId: string;
       day: string;
       title?: string;
+      taskId?: string;
     }) => {
-      const taskId = randomUUID();
+      const taskId = input.taskId ?? randomUUID();
       await set.mutateAsync({
         taskId,
         memberId: input.memberId,

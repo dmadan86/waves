@@ -215,6 +215,14 @@ function ClientForm({ groupId }: { groupId: string }) {
   const categoryLabel = useCategoryLabel();
   const priorityLabel = usePriorityLabel();
   const scroller = useRef<ScrollView>(null);
+  // One set of ids per form: a retry after a half-finished save updates the same rows instead of adding twins.
+  const newIds = () => ({
+    client: randomUUID(),
+    inquiry: randomUUID(),
+    note: randomUUID(),
+    task: randomUUID(),
+  });
+  const ids = useRef(newIds());
   const [name, setName] = useState(existing?.name ?? '');
   const [phone, setPhone] = useState(existing?.phone ?? '');
   const [need, setNeed] = useState(existing?.need ?? '');
@@ -302,6 +310,7 @@ function ClientForm({ groupId }: { groupId: string }) {
     setPriority('normal');
     setNotes('');
     setAttached(null);
+    ids.current = newIds();
     scroller.current?.scrollTo({ y: 0, animated: true });
   };
   const submit = async (another: boolean) => {
@@ -310,7 +319,7 @@ function ClientForm({ groupId }: { groupId: string }) {
       const savedId = attached
         ? attached.id
         : await save.mutateAsync({
-            clientId: existing?.id ?? randomUUID(),
+            clientId: existing?.id ?? ids.current.client,
             name,
             phone,
             need,
@@ -328,19 +337,22 @@ function ClientForm({ groupId }: { groupId: string }) {
       // A new client starts with its first inquiry (INQ-nnn), carrying what they need and the expected value.
       if (!existing)
         await addInquiry.mutateAsync({
+          inquiryId: ids.current.inquiry,
           clientId: savedId,
           title: need.trim() || name.trim(),
           details: need.trim().length > 120 ? need.trim() : null,
           expectedValueMinor: value > 0n ? value.toString() : null,
           inquiryDate: today,
         });
-      if (notes.trim() && !existing) await addNote.mutateAsync({ clientId: savedId, body: notes });
+      if (notes.trim() && !existing)
+        await addNote.mutateAsync({ clientId: savedId, body: notes, noteId: ids.current.note });
       if (day && owner && !existing)
         await addFollowUp.mutateAsync({
           clientId: savedId,
           clientName: (attached?.name ?? name).trim(),
           memberId: owner,
           day,
+          taskId: ids.current.task,
         });
       if (existing) router.back();
       else if (another) reset();
