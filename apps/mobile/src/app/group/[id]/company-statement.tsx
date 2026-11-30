@@ -58,6 +58,7 @@ import {
   useEmployeeIdTaken,
   useSetEmployeeId,
   useSetCompanyRate,
+  useSetMileageRate,
   useCompanyProjectMembers,
   useCompanyProjects,
 } from '@/data/companyEntries';
@@ -97,13 +98,13 @@ export default function CompanyStatementScreen() {
   const [rateOpen, setRateOpen] = useState(false);
   const [rateError, setRateError] = useState<string | null>(null);
   const setRate = useSetCompanyRate(groupId);
+  const [kmOpen, setKmOpen] = useState(false);
+  const [kmError, setKmError] = useState<string | null>(null);
+  const setKm = useSetMileageRate(groupId);
   const [employmentOpen, setEmploymentOpen] = useState(false);
   const [menuOpen, setMenuOpen] = useState(false);
   const [anchor, setAnchor] = useState<MenuAnchor | null>(null);
   const dotsRef = useRef<View>(null);
-  const [editMenuOpen, setEditMenuOpen] = useState(false);
-  const [editAnchor, setEditAnchor] = useState<MenuAnchor | null>(null);
-  const editRef = useRef<View>(null);
   const scrollRef = useRef<ScrollViewType>(null);
   const permsRef = useRef<View>(null);
   const [tab, setTab] = useState<EmployeeTab>('overview');
@@ -258,36 +259,6 @@ export default function CompanyStatementScreen() {
           : []),
       ]
     : [];
-  const editItems: OverflowMenuItem[] = [
-    { icon: 'id-card-outline', label: t.company.employeeId, onPress: openIdEditor },
-    ...(canType
-      ? [
-          {
-            icon: 'briefcase-outline' as const,
-            label: t.company.employmentType,
-            onPress: () => setTypeOpen(true),
-          },
-        ]
-      : []),
-    ...(employee
-      ? [
-          {
-            icon: 'people-outline' as const,
-            label: t.company.department,
-            onPress: () => setDepartmentOpen(true),
-          },
-        ]
-      : []),
-    ...(canDates
-      ? [
-          {
-            icon: 'calendar-outline' as const,
-            label: t.company.joiningDate,
-            onPress: () => setDatesOpen(true),
-          },
-        ]
-      : []),
-  ];
   const tabs = [
     { value: 'overview' as const, label: t.company.tabOverview, icon: 'grid-outline' as const },
     ...(showAttendance
@@ -296,11 +267,6 @@ export default function CompanyStatementScreen() {
             value: 'attendance' as const,
             label: t.company.attendanceTitle,
             icon: 'calendar-outline' as const,
-          },
-          {
-            value: 'tasks' as const,
-            label: t.company.teamTabTasks,
-            icon: 'checkbox-outline' as const,
           },
         ]
       : []),
@@ -362,14 +328,7 @@ export default function CompanyStatementScreen() {
           {member && detail ? (
             <>
               <StandardCard style={{ padding: theme.spacing.xs, borderRadius: 16 }}>
-                <ScrollView
-                  horizontal
-                  showsHorizontalScrollIndicator={false}
-                  contentContainerStyle={{ gap: theme.spacing.xs }}
-                  style={{ flexGrow: 0 }}
-                >
-                  <SegmentedPills options={tabs} value={tab} onChange={setTab} />
-                </ScrollView>
+                <SegmentedPills options={tabs} value={tab} onChange={setTab} />
               </StandardCard>
               {tab === 'overview' ? (
                 <OverviewTab
@@ -397,16 +356,16 @@ export default function CompanyStatementScreen() {
                 />
               ) : null}
               {tab === 'attendance' && showAttendance ? (
-                <AttendanceMonth
-                  groupId={groupId}
-                  memberId={member.id}
-                  list
-                  month={attMonth}
-                  onMonth={setAttMonth}
-                />
-              ) : null}
-              {tab === 'tasks' && showAttendance ? (
-                <DailyWorkView groupId={groupId} memberId={member.id} />
+                <>
+                  <AttendanceMonth
+                    groupId={groupId}
+                    memberId={member.id}
+                    list
+                    month={attMonth}
+                    onMonth={setAttMonth}
+                  />
+                  <DailyWorkView groupId={groupId} memberId={member.id} />
+                </>
               ) : null}
               {tab === 'expenses' ? (
                 <CompanyStatementView
@@ -446,41 +405,6 @@ export default function CompanyStatementScreen() {
                       >
                         {t.company.employeeDetails}
                       </Text>
-                      {canEdit ? (
-                        <Pressable
-                          ref={editRef}
-                          accessibilityRole="button"
-                          accessibilityLabel={t.common.edit}
-                          onPress={() =>
-                            measureAnchor(editRef, (a) => {
-                              setEditAnchor(a);
-                              setEditMenuOpen(true);
-                            })
-                          }
-                          style={{
-                            flexDirection: 'row',
-                            alignItems: 'center',
-                            gap: 6,
-                            height: 34,
-                            paddingHorizontal: theme.spacing.md,
-                            borderRadius: theme.radius.sm,
-                            borderWidth: 1,
-                            borderColor: theme.color.brand,
-                          }}
-                        >
-                          <Ionicons
-                            name="create-outline"
-                            size={iconSize.base}
-                            color={theme.color.brand}
-                          />
-                          <Text
-                            variant="caption"
-                            style={{ fontWeight: '600', color: theme.color.brand }}
-                          >
-                            {t.common.edit}
-                          </Text>
-                        </Pressable>
-                      ) : null}
                     </View>
                     <DetailRow
                       icon="id-card-outline"
@@ -595,6 +519,14 @@ export default function CompanyStatementScreen() {
                         muted={
                           rate(member.mileage_rate_minor, view.defaultMileageRateMinor) === notSet
                         }
+                        onPress={
+                          canEdit
+                            ? () => {
+                                setKmError(null);
+                                setKmOpen(true);
+                              }
+                            : undefined
+                        }
                       />
                     </StandardCard>
                   ) : null}
@@ -633,12 +565,6 @@ export default function CompanyStatementScreen() {
         onClose={() => setMenuOpen(false)}
         items={menuItems}
         anchor={anchor}
-      />
-      <OverflowMenu
-        visible={editMenuOpen}
-        onClose={() => setEditMenuOpen(false)}
-        items={editItems}
-        anchor={editAnchor}
       />
       {member && employmentOpen ? (
         <CompanyEmploymentControl
@@ -703,6 +629,40 @@ export default function CompanyStatementScreen() {
               onSuccess: () => setRateOpen(false),
               onError: (caught) =>
                 setRateError(friendlyError(caught, t.company.couldNotSave, 'company.rate')),
+            },
+          );
+        }}
+      />
+      <EditTextSheet
+        visible={kmOpen}
+        title={t.company.detailMileage}
+        hint={view.currency}
+        value={
+          member?.mileage_rate_minor
+            ? formatMinorInput(BigInt(member.mileage_rate_minor), view.currency as CurrencyCode)
+            : ''
+        }
+        autoCapitalize="none"
+        keyboardType="decimal-pad"
+        saving={setKm.isPending}
+        error={kmError}
+        onClose={() => setKmOpen(false)}
+        onSave={(text) => {
+          if (!member) return;
+          // Empty clears the rate so the company default applies again.
+          const minor =
+            text.trim() === '' ? null : parseMinorInput(text, view.currency as CurrencyCode);
+          if (minor !== null && minor < 0n) {
+            setKmError(t.company.rateInvalid);
+            return;
+          }
+          setKmError(null);
+          setKm.mutate(
+            { memberId: member.id, rateMinor: minor === null ? null : minor.toString() },
+            {
+              onSuccess: () => setKmOpen(false),
+              onError: (caught) =>
+                setKmError(friendlyError(caught, t.company.couldNotSave, 'company.mileage')),
             },
           );
         }}
