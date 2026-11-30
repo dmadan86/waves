@@ -7,7 +7,7 @@ import {
   buildWageRun,
   normaliseDecimalInput,
   parseMinorInput,
-  wagePaidInPeriod,
+  nextWagePeriod,
   wageRunTotals,
   wageSiteSplit,
   type CurrencyCode,
@@ -68,8 +68,8 @@ export default function CompanyWagesPage() {
   const [busy, setBusy] = useState(false);
   const [done, setDone] = useState(false);
   const [error, setError] = useState<string | null>(null);
-  // One id per run: a retry after a dropped connection replays instead of paying twice.
-  const runId = useRef(crypto.randomUUID());
+  // One id per run (per period start): a retry after a dropped connection replays instead of paying twice.
+  const runIds = useRef(new Map<string, string>());
 
   const defaultRate = view.group?.company_default_daily_rate_minor
     ? BigInt(view.group.company_default_daily_rate_minor)
@@ -77,6 +77,10 @@ export default function CompanyWagesPage() {
   const people = view.members.filter(
     (m) => !m.left_at && view.manageableIds.has(m.id) && m.role === 'member',
   );
+  // Each person is paid from the day after their last paid day up to `end`, so no day is skipped
+  // or locked; null = paid through `end`.
+  const periodOf = (memberId: string) => nextWagePeriod(view.entries, memberId, start, end);
+  const startOf = (memberId: string): string => periodOf(memberId)?.start ?? start;
   const rateOf = (memberId: string): bigint => {
     const m = people.find((p) => p.id === memberId);
     return m?.daily_rate_minor ? BigInt(m.daily_rate_minor) : defaultRate;
@@ -91,7 +95,7 @@ export default function CompanyWagesPage() {
 
   // Days come from attendance for this period (present = 1, half = 0.5) until the person is edited.
   const daysOf = (memberId: string): string =>
-    workedDaysText(attendance.values(), memberId, start, end, rule);
+    workedDaysText(attendance.values(), memberId, startOf(memberId), end, rule);
   const defaultRow = (memberId: string): Row => ({
     mode: rateOf(memberId) > 0n ? 'days_rate' : 'fixed_weekly',
     days: daysOf(memberId),
@@ -101,7 +105,7 @@ export default function CompanyWagesPage() {
   const termMap = useMemo(() => {
     const map = new Map<string, WageTerms>();
     for (const m of people) {
-      if (wagePaidInPeriod(view.entries, m.id, start, end)) continue;
+      if (!periodOf(m.id)) continue;
       const row = terms[m.id] ?? defaultRow(m.id);
       if (row.mode === 'days_rate') {
         if (allowanceAmount(row.days, rateOf(m.id)) === null) continue;
@@ -136,9 +140,10 @@ export default function CompanyWagesPage() {
         l.startDay <= end &&
         l.endDay >= start,
     );
-    if (onLeave) return 'leave';
     const days = daysOf(memberId).trim();
-    return days === '' || Number(days) === 0 ? 'absent' : 'present';
+    const worked = days !== '' && Number(days) !== 0;
+    if (onLeave && !worked) return 'leave';
+    return worked ? 'present' : 'absent';
   };
   const statuses = new Map(people.map((m) => [m.id, statusOf(m.id)] as const));
   const countOf = (f: Filter): number =>
@@ -170,33 +175,43 @@ export default function CompanyWagesPage() {
     if (chosen.length === 0) return;
     setBusy(true);
     setError(null);
+    // The server takes one period per run, so people last paid on different days go in separate runs.
+    const runs = new Map<string, typeof chosen>();
+    for (const l of chosen) {
+      const from = periodOf(l.memberId)?.start;
+      if (from) runs.set(from, [...(runs.get(from) ?? []), l]);
+    }
     try {
-      await actions.payWages({
-        runId: runId.current,
-        periodStart: start,
-        periodEnd: end,
-        paidOn: todayIso(),
-        lines: chosen.map((l) => {
-          // The wage base (not folded bata) is divided evenly; the first sites take any remainder.
-          const picked = pickedFor(l.memberId);
-          return {
-            paymentEntryId: crypto.randomUUID(),
-            memberId: l.memberId,
-            ...wageSiteSplit(l.base, picked),
-            fundingManagerId: view.isManager ? (view.me?.id ?? null) : null,
-            calcMode: l.calcMode as 'typed' | 'days_rate' | 'fixed_weekly' | 'fixed_monthly',
-            days: l.days,
-            rateMinor: l.rateMinor?.toString() ?? null,
-            fixedMinor: l.fixedMinor?.toString() ?? null,
-            claimIds: l.claimIds,
-            expectedGrossMinor: l.gross.toString(),
-            expectedRecoveryMinor: l.recovery.toString(),
-            expectedNetMinor: l.net.toString(),
-            note: null,
-          };
-        }),
-      });
-      runId.current = crypto.randomUUID();
+      for (const [periodStart, group] of runs) {
+        const runId = runIds.current.get(periodStart) ?? crypto.randomUUID();
+        runIds.current.set(periodStart, runId);
+        await actions.payWages({
+          runId,
+          periodStart,
+          periodEnd: end,
+          paidOn: todayIso(),
+          lines: group.map((l) => {
+            // The wage base (not folded bata) is divided evenly; the first sites take any remainder.
+            const picked = pickedFor(l.memberId);
+            return {
+              paymentEntryId: crypto.randomUUID(),
+              memberId: l.memberId,
+              ...wageSiteSplit(l.base, picked),
+              fundingManagerId: view.isManager ? (view.me?.id ?? null) : null,
+              calcMode: l.calcMode as 'typed' | 'days_rate' | 'fixed_weekly' | 'fixed_monthly',
+              days: l.days,
+              rateMinor: l.rateMinor?.toString() ?? null,
+              fixedMinor: l.fixedMinor?.toString() ?? null,
+              claimIds: l.claimIds,
+              expectedGrossMinor: l.gross.toString(),
+              expectedRecoveryMinor: l.recovery.toString(),
+              expectedNetMinor: l.net.toString(),
+              note: null,
+            };
+          }),
+        });
+        runIds.current.delete(periodStart);
+      }
       setDone(true);
     } catch (e) {
       setError(friendlyError(e, 'web.company.wages', { fallback: s.couldNotSave }));
@@ -253,7 +268,10 @@ export default function CompanyWagesPage() {
                     type="button"
                     className="tab"
                     aria-pressed={span === value}
-                    onClick={() => setSpan(value)}
+                    onClick={() => {
+                      setDone(false);
+                      setSpan(value);
+                    }}
                   >
                     {label}
                   </button>
@@ -290,14 +308,16 @@ export default function CompanyWagesPage() {
                   </div>
                   <div className="card">
                     {shown.map((m) => {
-                      const paid = wagePaidInPeriod(view.entries, m.id, start, end);
+                      const paid = !periodOf(m.id);
                       const row = terms[m.id] ?? defaultRow(m.id);
                       const line = lines.find((l) => l.memberId === m.id);
                       const ticked = !!line && !skipped.has(m.id);
                       const isOpen = open.has(m.id) && !paid;
                       const name = memberName(m, 'Someone');
-                      const patch = (next: Partial<Row>): void =>
+                      const patch = (next: Partial<Row>): void => {
+                        setDone(false);
                         setTerms((cur) => ({ ...cur, [m.id]: { ...row, ...next } }));
+                      };
                       return (
                         <div key={m.id} style={{ opacity: paid ? 0.5 : 1 }}>
                           <label>
@@ -305,7 +325,10 @@ export default function CompanyWagesPage() {
                               type="checkbox"
                               checked={paid ? true : ticked}
                               disabled={paid || !line}
-                              onChange={() => setSkipped((cur) => toggle(cur, m.id))}
+                              onChange={() => {
+                                setDone(false);
+                                setSkipped((cur) => toggle(cur, m.id));
+                              }}
                             />{' '}
                             <strong>{name}</strong> · {statusLabel[statuses.get(m.id) ?? 'absent']}{' '}
                             · {row.mode === 'days_rate' ? s.wagesDailyTag : s.wagesFixedTag} ·{' '}
