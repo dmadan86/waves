@@ -24,8 +24,6 @@ import {
   perDayLeft,
   type CurrencyCode,
   type HouseholdUpcoming,
-  type PersonalBudget,
-  type PersonalTxn,
 } from '@waves/core';
 import { directionalIcon, iconSize, Screen, Text, useTabBarClearance, useTheme } from '@waves/ui';
 
@@ -38,13 +36,17 @@ import {
   type HouseholdData,
 } from '@/components/household/HouseholdTabs';
 import { HouseholdTabHeader } from '@/components/household/HouseholdTabHeader';
-import { PersonalToday, type PeriodScope } from '@/components/personal/PersonalToday';
+import { PersonalToday, RentNeedRow, type PeriodScope } from '@/components/personal/PersonalToday';
+import { useRentActions } from '@/components/calm/useRentActions';
+import { rentItems } from '@/lib/calm/rentDue';
+import { usePersonalWealth } from '@/data/personalWealth';
 import { NeedRow, NeedsYouCard } from '@/components/calm/NeedsYouCard';
 import { ListCard, ListItem, RowTile, StandardCard } from '@/components/standard';
 import { useWealthMoney } from '@/components/wealth/parts';
 import { MonthPill } from '@/components/personal/PersonalHomeParts';
 import { useBlockedUsers } from '@/data/blocked';
 import { useGroupIncome } from '@/data/groupIncome';
+import { useHouseholdLedger } from '@/data/householdLedger';
 import { groupRentalsSummary, hasGroupRentals } from '@/lib/rentalScope';
 import { occurrenceIds, useGroupRecurring, useMarkBillPaid } from '@/data/groupRecurring';
 import {
@@ -54,7 +56,7 @@ import {
   useGroupLedger,
   useGroupRealtime,
 } from '@/data/hooks';
-import { todayIso, useGroupRecords } from '@/data/personal';
+import { todayIso, useGroupRecords, usePersonalLedger } from '@/data/personal';
 import { isGhost } from '@/data/types';
 import { fill, plural, useStrings, type UiStrings } from '@/i18n';
 import { usePersonalAmountsHidden } from '@/lib/amountsHidden';
@@ -148,22 +150,7 @@ export function HouseholdScreen({ groupId }: { groupId: string }) {
     [expenses.rows],
   );
   const month = today.slice(0, 7);
-  // The group's shared spend in Personal's own shape, so Personal's Home can draw it.
-  const spendTxns = useMemo(
-    () =>
-      live.map((row): PersonalTxn => ({
-        id: row.id,
-        kind: 'expense',
-        amount: BigInt(row.currentVersion!.amount),
-        currency: row.currentVersion!.currency as CurrencyCode,
-        category: row.currentVersion!.category,
-        note: row.currentVersion!.description,
-        date: row.currentVersion!.expense_date,
-        loanId: null,
-        recurringId: null,
-      })),
-    [live],
-  );
+  const { txns: spendTxns, budgets: overallBudget } = useHouseholdLedger(groupId);
   const history = useMemo(
     () =>
       monthlySpend(
@@ -185,21 +172,20 @@ export function HouseholdScreen({ groupId }: { groupId: string }) {
     [rentalRecords, month, currency],
   );
   const income = incomeTotal(plans, currency) + rentals.received;
+  // Rent still to collect from the household's own tenants, next to its bills (as on Personal).
+  const wealth = usePersonalWealth(groupId);
+  const records = usePersonalLedger(groupId);
+  const rentActions = useRentActions(groupId, today);
+  const rent = rentItems({
+    properties: wealth.properties,
+    tenancies: wealth.tenancies,
+    recurrings: records.recurrings,
+    txns: records.txns,
+    today,
+    horizonDays: 0,
+    fallbackCurrency: currency,
+  }).filter((r) => r.currency === currency);
   const budgetMinor = budget.data?.amountMinor ?? null;
-  const overallBudget = useMemo<PersonalBudget[]>(
-    () =>
-      budgetMinor !== null && budgetMinor > 0n
-        ? [
-            {
-              id: 'household',
-              category: null,
-              limit: budgetMinor,
-              currency: currency as CurrencyCode,
-            },
-          ]
-        : [],
-    [budgetMinor, currency],
-  );
   const limit =
     budgetMinor !== null && budgetMinor > 0n ? budgetMinor : income > 0n ? income : null;
 
@@ -317,8 +303,11 @@ export function HouseholdScreen({ groupId }: { groupId: string }) {
     settled: settled || isPoolGroup(group.data),
   });
   const needsNode =
-    needs.length > 0 ? (
-      <NeedsYouCard title={plural(locale, needs.length, c.needsTitle)}>
+    needs.length + rent.length > 0 ? (
+      <NeedsYouCard title={plural(locale, needs.length + rent.length, c.needsTitle)}>
+        {rent.map((r) => (
+          <RentNeedRow key={r.key} item={r} actions={rentActions} />
+        ))}
         {needs.map((need) =>
           need.kind === 'settle' ? (
             <NeedRow
@@ -420,6 +409,18 @@ export function HouseholdScreen({ groupId }: { groupId: string }) {
       icon: 'calendar-outline',
       title: t.comingUp.seeCalendar,
       onPress: scope.go.calendar,
+    },
+    {
+      key: 'recap',
+      icon: 'bar-chart-outline',
+      title: t.allActions.tiles.recap,
+      onPress: () => router.push({ pathname: '/personal/recap', params: { space: groupId } }),
+    },
+    {
+      key: 'categories',
+      icon: 'pricetags-outline',
+      title: t.personal.dash.toolCategories,
+      onPress: () => router.push('/settings/categories' as never),
     },
     {
       key: 'big',
