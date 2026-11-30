@@ -92,6 +92,8 @@ export default function JoinScreen() {
   const [joining, setJoining] = useState(false);
   const [error, setError] = useState<string | null>(null);
   const [failure, setFailure] = useState<JoinFailure | null>(null);
+  // Bumped by Retry to run the preview again after a network failure.
+  const [attempt, setAttempt] = useState(0);
   /** The group whose admin has been asked, once a claim has been sent. */
   const [pending, setPending] = useState<string | null>(null);
 
@@ -133,7 +135,7 @@ export default function JoinScreen() {
     return () => {
       active = false;
     };
-  }, [token, t.misc.couldNotJoin]);
+  }, [token, t.misc.couldNotJoin, attempt]);
 
   /**
    * `claim` is passed rather than read from state because "join as someone new
@@ -264,9 +266,26 @@ export default function JoinScreen() {
                   : (shown ?? t.misc.linkNoLongerWorksBody)
           }
           action={
-            from === 'scan' ? (
+            from === 'scan' || failure === 'network' ? (
               <View style={{ alignItems: 'center', gap: theme.spacing.sm }}>
-                <Button label={t.misc.scanAnother} onPress={() => router.replace('/scan')} />
+                {failure === 'network' ? (
+                  <Button
+                    label={t.retry}
+                    onPress={() => {
+                      setError(null);
+                      setFailure(null);
+                      setBusy(true);
+                      setAttempt((n) => n + 1);
+                    }}
+                  />
+                ) : null}
+                {from === 'scan' ? (
+                  <Button
+                    label={t.misc.scanAnother}
+                    variant={failure === 'network' ? 'ghost' : 'primary'}
+                    onPress={() => router.replace('/scan')}
+                  />
+                ) : null}
                 <Button
                   label={t.misc.goToWaves}
                   variant="ghost"

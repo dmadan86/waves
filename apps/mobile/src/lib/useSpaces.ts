@@ -83,7 +83,6 @@ const ONBOARDING = new Set([
   'welcome',
   'verify-email',
   'phone',
-  'guest-welcome',
   'language',
   'country',
 ]);

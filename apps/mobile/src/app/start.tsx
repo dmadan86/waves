@@ -25,7 +25,15 @@ import {
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
 import { format, money } from '@waves/core';
-import { Avatar, Button, iconSize, Text, useTheme, type TintName } from '@waves/ui';
+import {
+  Avatar,
+  Button,
+  directionalIcon,
+  iconSize,
+  Text,
+  useTheme,
+  type TintName,
+} from '@waves/ui';
 
 import { HOME_HERO_PHOTOS } from '@/components/home/HomeHeroBackground';
 import { avatarPhotoUrl } from '@/data/api';
@@ -100,6 +108,8 @@ const PHOTO_H = 640;
 const SHEET_RADIUS = 28;
 
 type Step = 1 | 2 | 3;
+// No speech module (Expo Go, web): the voice step is left out, not shown dead.
+const TOTAL_STEPS = Recorder ? 3 : 2;
 
 function Photo({ source, width, height }: { source: number; width: number; height: number }) {
   // `cover` by hand with explicit sizes, as the Home hero does (release builds drop the bundled photo otherwise).
@@ -135,7 +145,7 @@ export default function StartScreen() {
   // Nothing may pop up over the flow (the lock, ads and asks all queue behind this).
   usePromptSlot({ id: 'first-run', priority: 1000, active: true });
 
-  const [step, setStep] = useState<Step>(1);
+  const [picked, setStep] = useState<Step | null>(null);
   // With the keyboard up the photo gives its room to the sheet, so Continue
   // stays above the keys. `Did` events: the `Will` ones do not fire on Android.
   const [keyboardOpen, setKeyboardOpen] = useState(false);
@@ -150,6 +160,8 @@ export default function StartScreen() {
   // The field shows the profile's name until the person types; the profile can land a beat late.
   const [typed, setTyped] = useState<string | null>(null);
   const name = typed ?? nameForField(profile?.display_name);
+  // A name they already gave (email sign-up, Google, Apple) is not asked twice: open on step 2.
+  const step: Step = picked ?? (typed === null && name.trim() !== '' ? 2 : 1);
   const [intents, setIntents] = useState<readonly Intent[]>([]);
   const [saving, setSaving] = useState(false);
 
@@ -176,10 +188,11 @@ export default function StartScreen() {
   };
 
   const saveIntents = (): void => {
-    if (profile && intents.length > 0) {
+    if (profile) {
       patchUiPrefs(profile.id, (prefs) => ({ ...prefs, intent: [...intents] }));
     }
-    setStep(3);
+    if (Recorder) setStep(3);
+    else void finish(intents);
   };
 
   const toggle = (key: Intent): void =>
@@ -232,42 +245,60 @@ export default function StartScreen() {
         justifyContent: 'space-between',
       }}
     >
-      <View style={{ flexDirection: 'row', gap: 6 }} accessibilityElementsHidden>
-        {[1, 2, 3].map((n) => (
-          <View
-            key={n}
-            style={{
-              width: 34,
-              height: 4,
-              borderRadius: 2,
-              backgroundColor: n <= step ? theme.color.brand : TRACK_OFF,
-            }}
-          />
-        ))}
-      </View>
-      <Pressable
-        disabled={!onPress}
-        onPress={onPress ?? undefined}
-        accessibilityRole={onPress ? 'button' : 'text'}
-        accessibilityLabel={label}
-        hitSlop={8}
-        style={{
-          paddingHorizontal: 14,
-          paddingVertical: 7,
-          borderRadius: theme.radius.pill,
-          backgroundColor: GLASS,
-          borderWidth: 1,
-          borderColor: GLASS_EDGE,
-        }}
-      >
-        <Text
-          variant="caption"
-          style={{ color: WHITE, fontWeight: '600' }}
-          maxFontSizeMultiplier={COMPACT_TYPE_CAP}
+      <View style={{ flexDirection: 'row', alignItems: 'center', gap: 6 }}>
+        {step > 1 ? (
+          <Pressable
+            onPress={() => setStep((step - 1) as Step)}
+            accessibilityRole="button"
+            accessibilityLabel={t.common.back}
+            hitSlop={12}
+            style={{ marginEnd: 8 }}
+          >
+            <Ionicons name={directionalIcon('chevron-back')} size={iconSize.lg} color={WHITE} />
+          </Pressable>
+        ) : null}
+        <View
+          style={{ flexDirection: 'row', gap: 6 }}
+          accessible
+          accessibilityLabel={fill(s.stepOf, { n: step, total: TOTAL_STEPS })}
         >
-          {label}
-        </Text>
-      </Pressable>
+          {Array.from({ length: TOTAL_STEPS }, (_, i) => i + 1).map((n) => (
+            <View
+              key={n}
+              style={{
+                width: 34,
+                height: 4,
+                borderRadius: 2,
+                backgroundColor: n <= step ? theme.color.brand : TRACK_OFF,
+              }}
+            />
+          ))}
+        </View>
+      </View>
+      {onPress ? (
+        <Pressable
+          onPress={onPress}
+          accessibilityRole="button"
+          accessibilityLabel={label}
+          hitSlop={8}
+          style={{
+            paddingHorizontal: 14,
+            paddingVertical: 7,
+            borderRadius: theme.radius.pill,
+            backgroundColor: GLASS,
+            borderWidth: 1,
+            borderColor: GLASS_EDGE,
+          }}
+        >
+          <Text
+            variant="caption"
+            style={{ color: WHITE, fontWeight: '600' }}
+            maxFontSizeMultiplier={COMPACT_TYPE_CAP}
+          >
+            {label}
+          </Text>
+        </Pressable>
+      ) : null}
     </View>
   );
 
@@ -437,10 +468,7 @@ export default function StartScreen() {
           style={{ position: 'absolute', left: 0, right: 0, top: 0, height: 140 }}
         />
       </View>
-      {chrome(
-        step === 1 ? fill(s.stepOf, { n: 1 }) : s.skip,
-        step === 1 ? null : () => void finish([]),
-      )}
+      {chrome(s.skip, step === 1 ? null : () => void finish([]))}
       {keyboardOpen ? null : step === 1 ? (
         <View
           style={{

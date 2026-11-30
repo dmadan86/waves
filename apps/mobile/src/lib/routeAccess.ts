@@ -14,20 +14,13 @@
  * The doors. A signed-out person is allowed to sit on any of them, and a
  * session appearing on one must move them into the app.
  *
- * `welcome` is the gateway a signed-out person lands on. `guest-welcome` is a
- * door too: its Continue mints an anonymous session, and the moment it does,
- * the person belongs in the app. `phone` and `verify-email` are the code
+ * `welcome` is the gateway a signed-out person lands on; its guest button
+ * mints an anonymous session, and the moment it does, the person belongs in
+ * the app. `phone` and `verify-email` are the code
  * screens — the session `verifyOtp` mints must bounce the same way, or somebody
  * sits on a code screen holding a live session with nowhere to go.
  */
-export const AUTH_ROUTES = [
-  'welcome',
-  'sign-in',
-  'sign-up',
-  'guest-welcome',
-  'phone',
-  'verify-email',
-] as const;
+export const AUTH_ROUTES = ['welcome', 'sign-in', 'sign-up', 'phone', 'verify-email'] as const;
 
 /**
  * Reachable either way, so they belong to neither guard.

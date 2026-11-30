@@ -4699,7 +4699,8 @@ export interface UiStrings {
     guestFootnote: string;
     /** The passwordless email-code way in, and the recovery link beside the
         password field. */
-    forgotPassword: string;
+    passwordShort: string;
+    emailAddress: string;
     emailMeACode: string;
     textMeACode: string;
     /** The seam above the icon tiles (Google, Apple, phone). */
@@ -10198,7 +10199,7 @@ const en: UiStrings = {
     tooFastLater: 'That was a lot at once. Try again in a little while.',
   },
   firstRun: {
-    stepOf: 'Step {n} of 3',
+    stepOf: 'Step {n} of {total}',
     skip: 'Skip',
     nameTitle: 'What should friends call you?',
     nameHint: 'Shown on every bill you share.',
@@ -13914,7 +13915,8 @@ const en: UiStrings = {
     continueGuest: 'Continue as guest',
     guestFootnote:
       'Everything you have already added stays exactly where it is. This only adds a way to sign back in.',
-    forgotPassword: 'Forgot password',
+    passwordShort: 'At least 8 characters',
+    emailAddress: 'Email address',
     emailMeACode: 'Email me a code',
     textMeACode: 'Text me a code',
     orContinueWith: 'or continue with',
@@ -18936,7 +18938,7 @@ const ta: UiStrings = {
     tooFastLater: 'ஒரே நேரத்தில் அதிகம். சிறிது நேரம் கழித்து மீண்டும் முயலவும்.',
   },
   firstRun: {
-    stepOf: 'படி {n} / 3',
+    stepOf: 'படி {n} / {total}',
     skip: 'தவிர்',
     nameTitle: 'நண்பர்கள் உங்களை எப்படி அழைக்க வேண்டும்?',
     nameHint: 'நீங்கள் பகிரும் ஒவ்வொரு பில்லிலும் காட்டப்படும்.',
@@ -22656,7 +22658,8 @@ const ta: UiStrings = {
     continueGuest: 'விருந்தினராகத் தொடர்',
     guestFootnote:
       'நீங்கள் ஏற்கனவே சேர்த்த அனைத்தும் அப்படியே இருக்கும். இது மீண்டும் உள்நுழைய ஒரு வழியை மட்டுமே சேர்க்கிறது.',
-    forgotPassword: 'கடவுச்சொல் மறந்துவிட்டதா',
+    passwordShort: 'குறைந்தது 8 எழுத்துகள்',
+    emailAddress: 'மின்னஞ்சல் முகவரி',
     emailMeACode: 'எனக்கு ஒரு குறியீட்டை மின்னஞ்சல் அனுப்பு',
     textMeACode: 'எனக்கு ஒரு குறியீட்டை SMS அனுப்பு',
     orContinueWith: 'அல்லது இதன் மூலம் தொடர்க',
@@ -27744,7 +27747,7 @@ const hi: UiStrings = {
     tooFastLater: 'एक साथ बहुत ज़्यादा। कुछ देर बाद फिर कोशिश करें।',
   },
   firstRun: {
-    stepOf: 'चरण {n} / 3',
+    stepOf: 'चरण {n} / {total}',
     skip: 'छोड़ें',
     nameTitle: 'दोस्त आपको क्या कहकर बुलाएँ?',
     nameHint: 'आपके हर साझा बिल पर दिखेगा।',
@@ -31424,7 +31427,8 @@ const hi: UiStrings = {
     hidePassword: 'पासवर्ड छिपाएँ',
     continueGuest: 'मेहमान के तौर पर जारी रखें',
     guestFootnote: 'आपने जो जोड़ा है वह जहाँ है वहीं रहेगा। इससे सिर्फ़ दोबारा साइन इन करने का रास्ता जुड़ता है।',
-    forgotPassword: 'पासवर्ड भूल गए',
+    passwordShort: 'कम से कम 8 अक्षर',
+    emailAddress: 'ईमेल पता',
     emailMeACode: 'मुझे एक कोड ईमेल करें',
     textMeACode: 'मुझे एक कोड SMS करें',
     orContinueWith: 'या इससे जारी रखें',
@@ -36406,7 +36410,7 @@ const ar: UiStrings = {
     tooFastLater: 'محاولات كثيرة دفعة واحدة. أعد المحاولة بعد قليل.',
   },
   firstRun: {
-    stepOf: 'الخطوة {n} من 3',
+    stepOf: 'الخطوة {n} من {total}',
     skip: 'تخطّي',
     nameTitle: 'بماذا يناديك أصدقاؤك؟',
     nameHint: 'يظهر على كل فاتورة تشاركها.',
@@ -40279,7 +40283,8 @@ const ar: UiStrings = {
     hidePassword: 'إخفاء كلمة المرور',
     continueGuest: 'المتابعة كضيف',
     guestFootnote: 'كل ما أضفته يبقى كما هو تمامًا. هذا يضيف فقط طريقة للعودة وتسجيل الدخول.',
-    forgotPassword: 'نسيت كلمة المرور',
+    passwordShort: '8 أحرف على الأقل',
+    emailAddress: 'عنوان البريد الإلكتروني',
     emailMeACode: 'أرسل لي رمزًا بالبريد',
     textMeACode: 'أرسل لي رمزًا برسالة نصية',
     orContinueWith: 'أو تابع عبر',

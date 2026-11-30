@@ -81,7 +81,6 @@ describe('sign-in brand colors', () => {
   const files = [
     'app/welcome.tsx',
     'app/phone.tsx',
-    'app/guest-welcome.tsx',
     'components/AuthFlow.tsx',
     'app/settings/import.tsx',
     'app/settings/storage.tsx',

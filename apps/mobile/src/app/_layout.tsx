@@ -941,7 +941,6 @@ function AuthGate() {
           <Stack.Screen name="sign-up" />
           <Stack.Screen name="phone" />
           <Stack.Screen name="verify-email" />
-          <Stack.Screen name="guest-welcome" />
         </Stack.Protected>
         {/* Everything behind the door. Guarded for the mirror-image reason:
               signing out erases this history, so back cannot re-enter a screen
