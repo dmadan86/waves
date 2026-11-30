@@ -97,13 +97,7 @@ function StatTile({
       >
         <IconDot icon={icon} tint={tint} color={color} />
         <View style={{ flex: wide ? 1 : undefined, alignSelf: 'stretch', gap: 1 }}>
-          <Text
-            variant="caption"
-            numberOfLines={1}
-            adjustsFontSizeToFit
-            minimumFontScale={0.7}
-            style={{ fontWeight: '600' }}
-          >
+          <Text variant="caption" numberOfLines={1} style={{ fontWeight: '600' }}>
             {title}
           </Text>
           {value ? (
@@ -122,7 +116,7 @@ function StatTile({
             tone="muted"
             numberOfLines={1}
             adjustsFontSizeToFit
-            minimumFontScale={0.7}
+            minimumFontScale={0.8}
             style={value ? undefined : { color: color, fontWeight: '600' }}
           >
             {caption}
