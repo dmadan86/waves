@@ -45,6 +45,7 @@ import { useDeviceSession } from '@/lib/deviceSession';
 import { friendlyError } from '@/lib/errors';
 import { useBottomClearance } from '@/lib/clearance';
 import { useEntitlement } from '@/lib/useEntitlement';
+import { useDialog } from '@/lib/dialog';
 
 /** The green of a live session's dot and its "Last active" line. */
 const LIVE_GREEN = '#16A34A';
@@ -109,6 +110,7 @@ export default function DevicesScreen() {
   const [busy, setBusy] = useState(false);
   const [message, setMessage] = useState<string | null>(null);
   const [confirming, setConfirming] = useState(false);
+  const { confirm: confirmDialog } = useDialog();
   const [learning, setLearning] = useState(false);
   const [adding, setAdding] = useState(false);
   const [sortMenu, setSortMenu] = useState(false);
@@ -172,6 +174,17 @@ export default function DevicesScreen() {
         : undefined,
     [locale],
   );
+
+  async function onEraseOthers() {
+    setConfirming(false);
+    const ok = await confirmDialog({
+      title: t.devices.eraseOthers,
+      body: t.devices.eraseOthersHint,
+      confirmLabel: t.devices.eraseOthers,
+      tone: 'danger',
+    });
+    if (ok) void onSignOutOthers(true);
+  }
 
   async function onSignOutOthers(erase = false) {
     setConfirming(false);
@@ -427,7 +440,7 @@ export default function DevicesScreen() {
           <Button
             label={t.devices.eraseOthers}
             variant="danger"
-            onPress={() => void onSignOutOthers(true)}
+            onPress={() => void onEraseOthers()}
             fullWidth
           />
         </View>

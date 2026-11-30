@@ -6,7 +6,8 @@
  */
 
 import Ionicons from '@expo/vector-icons/Ionicons';
-import { useQuery } from '@tanstack/react-query';
+import { useQuery, useQueryClient } from '@tanstack/react-query';
+import { PLAN_CHANGE_QUERY_KEYS } from '@/lib/planChangeKeys';
 import * as Clipboard from 'expo-clipboard';
 import { useState } from 'react';
 import { Linking, Platform, Pressable, ScrollView, View } from 'react-native';
@@ -64,6 +65,7 @@ export default function PurchasesScreen() {
   const viewerId = useViewerId();
   const { info } = useCustomerTier();
   const [restoring, setRestoring] = useState(false);
+  const queryClient = useQueryClient();
 
   const query = useQuery({
     queryKey: ['mySubscription', viewerId],
@@ -130,6 +132,9 @@ export default function PurchasesScreen() {
     setRestoring(true);
     try {
       const found = isPaidTier(await restore());
+      // A restore changes the plan; re-read it so Pro shows now.
+      for (const queryKey of [...PLAN_CHANGE_QUERY_KEYS, ['mySubscription']])
+        void queryClient.invalidateQueries({ queryKey });
       toast.show(
         found ? t.paywall.restoredSuccess : t.paywall.restoredNothing,
         found ? 'positive' : 'info',

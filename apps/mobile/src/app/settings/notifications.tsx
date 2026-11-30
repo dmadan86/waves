@@ -738,6 +738,7 @@ function PrefSection({
             title={row.title}
             body={row.body}
             value={prefs[row.key]}
+            disabled={row.key === 'weeklyEmail' && !prefs.email}
             onChange={(value) => onToggle(row.key, value)}
           />
         </View>
