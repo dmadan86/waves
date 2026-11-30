@@ -897,34 +897,49 @@
     height: 200px;
     overflow: hidden;
     pointer-events: none;
-    --scenic-dim: 1;
+    z-index: 0;
   }
   .scenic img {
     object-fit: cover;
-    filter: brightness(var(--scenic-dim));
+  }
+  .scenic-night {
+    display: none;
+  }
+  /* Top scrim behind the title, as on the phone, so white ink clears AA on the sky. */
+  .scenic::before {
+    content: '';
+    position: absolute;
+    inset: 0;
+    z-index: 1;
+    background: linear-gradient(to bottom, rgb(0 0 0 / 0.6) 60px, transparent 130px);
   }
   .scenic::after {
     content: '';
     position: absolute;
     inset: 0;
+    z-index: 1;
     background: linear-gradient(to bottom, transparent 40%, var(--w-bg));
   }
   @media (prefers-color-scheme: dark) {
-    :root:not([data-theme='light']) .scenic {
-      --scenic-dim: 0.55;
+    :root:not([data-theme='light']) .scenic-day {
+      display: none;
+    }
+    :root:not([data-theme='light']) .scenic-night {
+      display: block;
     }
   }
-  :root[data-theme='dark'] .scenic {
-    --scenic-dim: 0.55;
+  :root[data-theme='dark'] .scenic-day {
+    display: none;
+  }
+  :root[data-theme='dark'] .scenic-night {
+    display: block;
   }
   .app-body:has(> .scenic) > .app-main {
     position: relative;
   }
   .app-body:has(> .scenic) .page-head h1 {
     color: white; /* the phone's HERO_WHITE over the photo */
-    text-shadow:
-      0 1px 3px rgb(0 0 0 / 0.55),
-      0 0 14px rgb(0 0 0 / 0.4);
+    text-shadow: 0 1px 3px rgb(0 0 0 / 0.5);
   }
   .hero-owed .hero-amount {
     color: var(--w-positive);

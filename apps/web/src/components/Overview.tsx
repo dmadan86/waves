@@ -25,6 +25,7 @@ import {
 import { totalsByCurrency, type CurrencyTotals } from '@waves/core';
 
 import scenicHero from '@/assets/scenic-hero.webp';
+import scenicNight from '@/assets/scenic-hero-night.webp';
 import { waves } from '@/lib/waves';
 import { SkeletonRows } from '@/components/Skeleton';
 import { money } from '@/lib/money';
@@ -307,7 +308,8 @@ export function Overview({ profileId, query }: { profileId: string; query: strin
 function ScenicBand() {
   return (
     <div className="scenic" aria-hidden>
-      <Image src={scenicHero} alt="" fill priority sizes="100vw" />
+      <Image className="scenic-day" src={scenicHero} alt="" fill priority sizes="100vw" />
+      <Image className="scenic-night" src={scenicNight} alt="" fill sizes="100vw" />
     </div>
   );
 }
