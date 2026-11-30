@@ -3,6 +3,12 @@
 // reads or changes the ledger, so Siri can never move money.
 
 import AppIntents
+import ExtensionFoundation
+
+// The extension's entry point. Without @main the binary has no __swift5_entry
+// section and App Store Connect rejects the build (ITMS-90896).
+@main
+struct WavesAssistantExtension: AppIntentsExtension {}
 
 private let base = "https://app.wavs.co.in"
 
