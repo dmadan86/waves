@@ -79,6 +79,7 @@ import { showsUpcomingPayments, showsVendorTools } from '@/lib/eventOrganizer';
 import { EventPlanHeader, EventPlanSummary, type PlanScope } from '@/components/EventPlanSummary';
 import { fill, useStrings, type UiStrings } from '@/i18n';
 import { router } from '@/lib/navigation';
+import { useDialog } from '@/lib/dialog';
 
 /** Today where the trip is, not where the server is. */
 function todayIn(timeZone: string): string {
@@ -105,6 +106,7 @@ function PlanScreen() {
   const theme = useTheme();
   const clearance = useTabBarClearance();
   const { t, locale } = useStrings();
+  const { confirm } = useDialog();
   const { id } = useLocalSearchParams<{ id: string }>();
   const groupId = id ?? '';
 
@@ -476,6 +478,12 @@ function PlanScreen() {
   };
 
   const remove = async (item: PlanItem): Promise<void> => {
+    const ok = await confirm({
+      title: fill(t.itemize.removeItem, { label: item.title }),
+      confirmLabel: t.common.remove,
+      tone: 'danger',
+    });
+    if (!ok) return;
     setError(null);
     try {
       await removeItem.mutateAsync(item.id);

@@ -1,6 +1,5 @@
 import Ionicons from '@expo/vector-icons/Ionicons';
 import { PaymentWithdrawnError } from '@/lib/paymentWithdrawn';
-import { fallbackCurrency } from '@waves/core';
 import { useLocalSearchParams } from 'expo-router';
 import { View } from 'react-native';
 import { FlashList } from '@shopify/flash-list';
@@ -72,14 +71,13 @@ function PendingConfirmationsScreen() {
   const groupId = id ?? '';
   const { profile } = useAuth();
 
-  const { group, everyone, settlements } = useGroup(groupId);
+  const { everyone, settlements } = useGroup(groupId);
   const ledger = useGroupLedger(groupId, profile?.id ?? null);
   const toast = useToast();
   const confirmSettlement = useConfirmSettlement(groupId);
   const disputeSettlement = useDisputeSettlement(groupId);
   const { blockedIds } = useBlockedUsers();
 
-  const currency = group.data?.default_currency ?? fallbackCurrency();
   const lookup = memberLookup(everyone.data);
   const nameOf = (memberId: string | null): string => {
     return memberNameById(lookup, memberId, {
@@ -102,6 +100,7 @@ function PendingConfirmationsScreen() {
   const onWithdrawn = (error: unknown): void => {
     if (error instanceof PaymentWithdrawnError)
       toast.show(fill(t.group.paymentWithdrawnToast, { name: error.payerName }), 'info');
+    else toast.show(t.couldNotSave, 'negative');
   };
 
   const reject = async (settlement: SettlementRow): Promise<void> => {
@@ -135,12 +134,17 @@ function PendingConfirmationsScreen() {
           </IconButton>
           <View style={{ flex: 1, alignItems: 'center' }}>
             <Text variant="heading">{t.group.pendingTitle}</Text>
-            {pending.length > 0 ? (
+            {pending.length > 0 && pending.every((s) => s.currency === pending[0]!.currency) ? (
               <Row style={{ gap: theme.spacing.xs, alignItems: 'baseline' }}>
                 <Text variant="micro" tone="muted">
                   {plural(locale, pending.length, t.group.claimsCount)} ·
                 </Text>
-                <MoneyText amount={total} currency={currency} locale={locale} variant="micro" />
+                <MoneyText
+                  amount={total}
+                  currency={pending[0]!.currency as never}
+                  locale={locale}
+                  variant="micro"
+                />
               </Row>
             ) : null}
           </View>

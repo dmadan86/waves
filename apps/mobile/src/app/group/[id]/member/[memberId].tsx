@@ -644,7 +644,22 @@ function MemberScreen() {
             hint: member.role === 'admin' ? t.people.currentRoleAdmin : t.people.currentRoleMember,
             onPress: setRole.isPending
               ? undefined
-              : () =>
+              : async () => {
+                  const ok = await confirm({
+                    title: fill(
+                      member.role === 'admin' ? t.people.makeMemberTitle : t.people.makeAdminTitle,
+                      { name: shownName },
+                    ),
+                    body: fill(
+                      member.role === 'admin' ? t.people.makeMemberBody : t.people.makeAdminBody,
+                      { name: shownName },
+                    ),
+                    confirmLabel:
+                      member.role === 'admin'
+                        ? t.people.makeMemberAction
+                        : t.people.makeAdminAction,
+                  });
+                  if (!ok) return;
                   setRole.mutate(
                     {
                       memberId: member.id,
@@ -655,7 +670,8 @@ function MemberScreen() {
                       onError: (caught) =>
                         setStatus(friendlyError(caught, t.couldNotSave, 'member.setRole')),
                     },
-                  ),
+                  );
+                },
           },
         ]
       : []),
@@ -1096,7 +1112,11 @@ function MemberScreen() {
                         ? new Intl.DateTimeFormat(locale, {
                             day: 'numeric',
                             month: 'short',
-                          }).format(new Date(expense.currentVersion.expense_date))
+                          }).format(
+                            new Date(
+                              `${expense.currentVersion.expense_date.slice(0, 10)}T12:00:00`,
+                            ),
+                          )
                         : undefined
                     }
                     leading={<Avatar name={expense.currentVersion?.description ?? '?'} size={36} />}

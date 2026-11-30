@@ -6171,6 +6171,12 @@ export interface UiStrings {
     manageRole: string;
     /** That row's subtitle when the member is an admin today. */
     currentRoleAdmin: string;
+    makeAdminTitle: string;
+    makeAdminBody: string;
+    makeMemberBody: string;
+    makeMemberTitle: string;
+    makeAdminAction: string;
+    makeMemberAction: string;
     /** That row's subtitle when the member is a plain member today. */
     currentRoleMember: string;
     /** Member page: the admin-only row that takes somebody out of the group. */
@@ -15119,6 +15125,12 @@ const en: UiStrings = {
     removeAdmin: 'Remove admin',
     manageRole: 'Manage role',
     currentRoleAdmin: 'Current role: Admin',
+    makeAdminTitle: 'Make {name} an admin?',
+    makeMemberTitle: 'Make {name} a member?',
+    makeAdminAction: 'Make admin',
+    makeAdminBody: 'Admins can edit the group and manage members.',
+    makeMemberBody: '{name} will no longer be able to manage the group.',
+    makeMemberAction: 'Make member',
     currentRoleMember: 'Current role: Member',
     removeFromGroup: 'Remove from group',
     removeFromGroupHint: 'They lose access. Their expenses stay in the history.',
@@ -23903,6 +23915,12 @@ const ta: UiStrings = {
     removeAdmin: 'நிர்வாகியை நீக்கு',
     manageRole: 'பங்கை நிர்வகி',
     currentRoleAdmin: 'தற்போதைய பங்கு: நிர்வாகி',
+    makeAdminTitle: '{name}-ஐ நிர்வாகியாக்கவா?',
+    makeMemberTitle: '{name}-ஐ உறுப்பினராக்கவா?',
+    makeAdminAction: 'நிர்வாகியாக்கு',
+    makeAdminBody: 'நிர்வாகிகள் குழுவைத் திருத்தவும் உறுப்பினர்களை நிர்வகிக்கவும் முடியும்.',
+    makeMemberBody: '{name} இனி குழுவை நிர்வகிக்க முடியாது.',
+    makeMemberAction: 'உறுப்பினராக்கு',
     currentRoleMember: 'தற்போதைய பங்கு: உறுப்பினர்',
     removeFromGroup: 'குழுவிலிருந்து நீக்கு',
     removeFromGroupHint: 'அவர்களுக்கு அணுகல் போய்விடும். அவர்களின் செலவுகள் வரலாற்றில் இருக்கும்.',
@@ -32648,6 +32666,12 @@ const hi: UiStrings = {
     removeAdmin: 'एडमिन हटाएँ',
     manageRole: 'भूमिका प्रबंधित करें',
     currentRoleAdmin: 'मौजूदा भूमिका: एडमिन',
+    makeAdminTitle: '{name} को एडमिन बनाएँ?',
+    makeMemberTitle: '{name} को सदस्य बनाएँ?',
+    makeAdminAction: 'एडमिन बनाएँ',
+    makeAdminBody: 'एडमिन समूह को संपादित कर सकते हैं और सदस्यों को प्रबंधित कर सकते हैं।',
+    makeMemberBody: '{name} अब समूह को प्रबंधित नहीं कर पाएँगे।',
+    makeMemberAction: 'सदस्य बनाएँ',
     currentRoleMember: 'मौजूदा भूमिका: सदस्य',
     removeFromGroup: 'ग्रुप से हटाएँ',
     removeFromGroupHint: 'इनका एक्सेस खत्म हो जाएगा. इनके खर्च इतिहास में रहेंगे.',
@@ -41713,6 +41737,12 @@ const ar: UiStrings = {
     removeAdmin: 'إزالة الإشراف',
     manageRole: 'إدارة الدور',
     currentRoleAdmin: 'الدور الحالي: مشرف',
+    makeAdminTitle: 'جعل {name} مشرفًا؟',
+    makeMemberTitle: 'جعل {name} عضوًا؟',
+    makeAdminAction: 'جعله مشرفًا',
+    makeAdminBody: 'يمكن للمشرفين تعديل المجموعة وإدارة الأعضاء.',
+    makeMemberBody: 'لن يتمكن {name} بعد الآن من إدارة المجموعة.',
+    makeMemberAction: 'جعله عضوًا',
     currentRoleMember: 'الدور الحالي: عضو',
     removeFromGroup: 'إزالة من المجموعة',
     removeFromGroupHint: 'سيفقد وصوله إلى المجموعة. تبقى مصروفاته في السجل.',
