@@ -637,7 +637,7 @@ function EntryForm({
               addRecurring
                 ? t.personal.save
                 : recordPayment
-                  ? 'Save payment'
+                  ? t.personal.savePayment
                   : editing
                     ? t.personal.save
                     : kind === 'income'

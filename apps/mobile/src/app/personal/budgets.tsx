@@ -685,7 +685,7 @@ function BudgetEditor({
             onPress={() =>
               void confirm({
                 title: t.common.delete,
-                body: t.personal.deleteConfirm.replace('this entry', 'this budget'),
+                body: t.personal.deleteBudgetConfirm,
                 confirmLabel: t.common.delete,
                 tone: 'danger',
               }).then((ok) => {

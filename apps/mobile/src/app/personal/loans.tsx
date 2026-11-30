@@ -213,13 +213,13 @@ function LoansScreenBody() {
         ) : (
           <>
             <SummaryCard
-              title={t.personal.loansTotal}
-              headline={heroShow(totals.total)}
-              money={{ label: t.personal.youOwe, value: heroShow(totals.owe) }}
-              expense={{ label: t.personal.youAreOwed, value: heroShow(totals.owed) }}
+              title={t.personal.loansNet}
+              headline={heroShow(totals.net)}
+              money={{ label: t.personal.youAreOwed, value: heroShow(totals.owed) }}
+              expense={{ label: t.personal.youOwe, value: heroShow(totals.owe) }}
               footnote={
                 otherTotals.length > 0
-                  ? `+ ${otherTotals.map((o) => show(o.total, o.currency)).join(' · ')}`
+                  ? `+ ${otherTotals.map((o) => show(o.net, o.currency)).join(' · ')}`
                   : undefined
               }
             />
@@ -740,8 +740,8 @@ function loanMenuItems(
       void confirm({
         title: t.common.delete,
         body: loan.synced
-          ? `Delete this loan and its payments? ${unlinkable ? t.personal.deleteSharedBody : fill(t.personal.deleteSharedKept, { name: loan.counterpart })}`
-          : 'Delete this loan and its payments?',
+          ? `${t.personal.deleteLoanConfirm} ${unlinkable ? t.personal.deleteSharedBody : fill(t.personal.deleteSharedKept, { name: loan.counterpart })}`
+          : t.personal.deleteLoanConfirm,
         confirmLabel: t.common.delete,
         tone: 'danger',
       }).then(async (ok) => {

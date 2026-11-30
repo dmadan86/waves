@@ -10,7 +10,7 @@ export interface LoanLeft {
   readonly status?: 'active' | 'closed';
 }
 
-/** You owe = what is left on borrowed loans; you are owed = on lent ones; total = both. */
+/** You owe = what is left on borrowed loans; you are owed = on lent ones; net = owed minus owe; total = both added (a count of money in play, not a balance). */
 export function loanTotals(loans: readonly LoanLeft[]) {
   let owe = 0n;
   let owed = 0n;
@@ -29,6 +29,7 @@ export function loanTotals(loans: readonly LoanLeft[]) {
   return {
     owe,
     owed,
+    net: owed - owe,
     total: owe + owed,
     counts: { all: oweCount + owedCount, owe: oweCount, owed: owedCount },
   };

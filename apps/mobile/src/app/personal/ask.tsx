@@ -494,7 +494,8 @@ function AskScreenBody() {
                         {sub.merchant}
                       </Text>
                       <Text variant="caption" tone="muted">
-                        {cadenceLabel[sub.cadence]} · {fill(s.lastCharge, { date: sub.lastDate })}
+                        {cadenceLabel[sub.cadence]} ·{' '}
+                        {fill(s.lastCharge, { date: dayLabel(sub.lastDate) })}
                       </Text>
                     </View>
                     <Text style={{ fontWeight: '700', fontVariant: ['tabular-nums'] }}>

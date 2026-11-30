@@ -18,6 +18,24 @@ describe('loans summary', () => {
     expect(t.counts).toEqual({ all: 3, owe: 2, owed: 1 });
   });
 
+  it('nets owed minus owe, negative when you owe more', () => {
+    const rows = [
+      { direction: 'borrowed' as const, left: 200n },
+      { direction: 'lent' as const, left: 30n },
+      { direction: 'lent' as const, left: 500n, status: 'closed' as const },
+    ];
+    expect(loanTotals(rows).net).toBe(-170n);
+    expect(loanTotals([{ direction: 'lent', left: 70n }]).net).toBe(70n);
+    const [inr, usd] = loanTotalsByCurrency(
+      [
+        { direction: 'borrowed', left: 5n, currency: 'INR' },
+        { direction: 'lent', left: 9n, currency: 'USD' },
+      ],
+      'INR',
+    );
+    expect([inr?.net, usd?.net]).toEqual([-5n, 9n]);
+  });
+
   it('filters by direction', () => {
     expect(matchesLoanFilter('borrowed', 'owe')).toBe(true);
     expect(matchesLoanFilter('borrowed', 'owed')).toBe(false);

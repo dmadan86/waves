@@ -13,10 +13,8 @@
  * knows only that some money was not spent; whether any of it was put away is
  * not something this ledger witnessed. The row says what is true.
  *
- * **The bills switch is the whole point of the chart.** A month the rent lands
- * in looks catastrophic beside one it does not, and six columns drawn that way
- * teach nothing. Taking the bills out makes the six comparable, and the switch
- * is on the screen rather than a setting because both views are worth having.
+ * **No bills row or switch.** The app cannot yet tell a bill from everyday spend, so
+ * Reports shows one spend figure and a by-category list instead of a row that reads zero.
  *
  * **Nothing is converted.** One currency is summed (ADR-003), the default one,
  * and if the ledger holds entries in others the screen says so in words rather
@@ -49,7 +47,7 @@ import {
   spentInMonth,
   type PersonalMonthSplit,
 } from '@waves/core';
-import { iconSize, Row, Screen, Text, Toggle, useTheme } from '@waves/ui';
+import { iconSize, Row, Screen, Text, useTheme } from '@waves/ui';
 
 import { todayIso, usePersonalLedger } from '@/data/personal';
 import { useDefaultCurrency } from '@/lib/currency';
@@ -62,11 +60,18 @@ import {
   MonthSwitcher,
   PlainHeader,
   RowTile,
+  SectionHeader,
   StandardCard,
 } from '@/components/standard';
 import { PersonalTabHeader } from '@/components/personal/PersonalTabHeader';
 import { PersonalGuard } from '@/components/PersonalGuard';
 import { useBottomClearance } from '@/lib/clearance';
+import { CategoryRows } from '@/components/personal/CategoryRows';
+import { useSourceLabel } from '@/components/IncomeSource';
+import { WEEK_START } from '@/lib/calendarGrid';
+import { periodOf } from '@/lib/period';
+import { periodFigures } from '@/lib/personalPeriod';
+import { personalTxnCategoryLabel } from '@/lib/personalTxnCategoryLabel';
 import { SPEC_ACCENT, SPEC_INK, SPEC_MUTED } from '@/lib/specPalette';
 
 /** How many columns the chart draws. Six is two quarters: long enough for a
@@ -79,6 +84,7 @@ function SpendingScreenBody() {
   const { t, locale } = useStrings();
   const dc = useDefaultCurrency();
   const { txns } = usePersonalLedger();
+  const sourceLabel = useSourceLabel();
 
   // The window ends at the month the person is in and does not move. A chart
   // that slid under a finger every time a column was tapped would make the
@@ -93,12 +99,8 @@ function SpendingScreenBody() {
   const [month, setMonth] = useState(() =>
     typeof monthParam === 'string' && months.includes(monthParam) ? monthParam : thisMonth,
   );
-  const [includeBills, setIncludeBills] = useState(true);
 
-  // No classifier yet: the recurring rules cannot say which of them are bills,
-  // so `computePersonalSpending` is left on its default and the Bills row reads
-  // zero. The day a rule carries a kind, one `isBillLike` passed here fills the
-  // row in and nothing else on this screen changes.
+  // Bills cannot be told apart from everyday spend yet (no classifier), so Reports shows one spend figure.
   const spendTxns = txns;
   const trend = useMemo(
     () => personalSpendingTrend(spendTxns, months, dc),
@@ -108,6 +110,26 @@ function SpendingScreenBody() {
     () => computePersonalSpending(spendTxns, month, dc),
     [spendTxns, month, dc],
   );
+  const categories = useMemo(
+    () =>
+      periodFigures({
+        txns,
+        budgets: [],
+        currency: dc,
+        period: periodOf('month', `${month}-01`, WEEK_START),
+        weekStart: WEEK_START,
+      }).categories,
+    [txns, month, dc],
+  );
+  const categoryLabel = (id: string | null): string =>
+    id === null
+      ? t.categories.other
+      : (personalTxnCategoryLabel(
+          id,
+          (k) => t.categories[k as keyof typeof t.categories] ?? null,
+        ) ??
+        sourceLabel(id) ??
+        t.categories.other);
   const others = useMemo(
     () => personalSpendingCurrencies(txns, dc).filter((code) => code !== dc),
     [txns, dc],
@@ -129,7 +151,6 @@ function SpendingScreenBody() {
   const dcScale = minorUnitScale(dc);
   const dark = theme.scheme === 'dark';
   const ink = dark ? theme.color.text : SPEC_INK;
-  const muted = dark ? theme.color.textMuted : SPEC_MUTED;
 
   return (
     <Screen edges={[]}>
@@ -168,21 +189,17 @@ function SpendingScreenBody() {
                 <Text style={{ fontSize: 16, fontWeight: '700', color: ink, flexShrink: 1 }}>
                   {t.personal.last6Months}
                 </Text>
-                <Legend
-                  earned={t.personal.earned}
-                  spent={includeBills ? t.personal.spent : t.personal.everyday}
-                />
+                <Legend earned={t.personal.earned} spent={t.personal.spent} />
               </Row>
 
               <EarnedSpentChart
                 trend={trend}
                 selected={month}
-                includeBills={includeBills}
                 onSelect={setMonth}
                 labelFor={(key) => monthShort(key, locale)}
                 accessibleAmount={fmt}
                 earnedLabel={t.personal.earned}
-                spentLabel={includeBills ? t.personal.spent : t.personal.everyday}
+                spentLabel={t.personal.spent}
                 scale={dcScale}
                 locale={locale}
               />
@@ -209,14 +226,6 @@ function SpendingScreenBody() {
                 onPress={() => openMonth('income')}
               />
               <SplitRow
-                icon="document-text"
-                tint={theme.tint.sky}
-                label={t.personal.billsAndSubs}
-                sub={split.bills === 0n ? t.personal.noBillsMarked : t.personal.billsSub}
-                amount={fmt(split.bills)}
-                onPress={() => openMonth('expense')}
-              />
-              <SplitRow
                 icon="cart"
                 tint={theme.tint.coral}
                 label={t.personal.everyday}
@@ -241,25 +250,32 @@ function SpendingScreenBody() {
               />
             </ListCard>
 
-            <StandardCard>
-              {/* The switch that makes the six columns comparable: a month the rent lands in
-                  looks nothing like one it does not. */}
-              <Row style={{ alignItems: 'center', gap: theme.spacing.md }}>
-                <View style={{ flex: 1, minWidth: 0 }}>
-                  <Text style={{ fontSize: 14, fontWeight: '700', color: ink }}>
-                    {t.personal.includeBills}
-                  </Text>
-                  <Text numberOfLines={2} style={{ fontSize: 12, color: muted }}>
-                    {t.personal.includeBillsHint}
-                  </Text>
-                </View>
-                <Toggle
-                  value={includeBills}
-                  onValueChange={setIncludeBills}
-                  accessibilityLabel={t.personal.includeBills}
-                />
-              </Row>
-            </StandardCard>
+            {categories.length > 0 ? (
+              <View style={{ gap: theme.spacing.sm }}>
+                <SectionHeader title={t.personal.byCategory} />
+                <ListCard>
+                  <CategoryRows
+                    rows={categories}
+                    locale={locale}
+                    labelFor={categoryLabel}
+                    amountFor={fmt}
+                    onPressRow={(category) =>
+                      router.push({
+                        pathname: '/personal/transactions',
+                        params: {
+                          kind: 'expense',
+                          month,
+                          currency: dc,
+                          loans: 'none',
+                          returnTo: '/personal/spending',
+                          ...(category === null ? { uncategorized: '1' } : { category }),
+                        },
+                      })
+                    }
+                  />
+                </ListCard>
+              </View>
+            ) : null}
 
             {others.length > 0 ? (
               <Text variant="micro" tone="muted" align="center">
@@ -295,7 +311,6 @@ const LEFT_OVER_GREEN = '#1E9E5A';
 function EarnedSpentChart({
   trend,
   selected,
-  includeBills,
   onSelect,
   labelFor,
   accessibleAmount,
@@ -306,7 +321,6 @@ function EarnedSpentChart({
 }: {
   trend: readonly PersonalMonthSplit[];
   selected: string;
-  includeBills: boolean;
   onSelect: (month: string) => void;
   labelFor: (month: string) => string;
   accessibleAmount: (amount: bigint) => string;
@@ -325,7 +339,7 @@ function EarnedSpentChart({
   const pairs = trend.map((split) => ({
     month: split.month,
     earned: split.income,
-    spent: spentInMonth(split, includeBills),
+    spent: spentInMonth(split, true),
   }));
   const largest = pairs.reduce(
     (max, pair) => (pair.earned > max ? pair.earned : pair.spent > max ? pair.spent : max),
