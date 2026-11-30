@@ -13,6 +13,15 @@ Researched 2026-11-29 from the official Android docs. Re-check the dated pages b
 - The plugin is in `ignorePaths` in `apps/mobile/fingerprint.config.js`, so watch-only edits do not change the phone's OTA fingerprint. The plugin also edits the phone build (the `include ':wear'` in settings.gradle and the Compose compiler classpath in the root build.gradle): if you change those parts, bump `runtimeVersion` in app.json by hand.
 - Advertising ID: the watch has no ads and its manifest has no `AD_ID` permission. Play's declaration says the app uses advertising ID (the phone does), so when uploading the wear AAB choose **Release without permission** for that artifact.
 
+## Watch UI (review basics)
+
+- Launcher icon: the phone's `ic_launcher` / `ic_launcher_round` mipmaps, copied into the wear module at build time (Gradle `copyPhoneIcons`), so they always match the phone.
+- Home and Recent use a Scaffold with TimeText and a scroll indicator, and a ScalingLazyColumn with auto-centering.
+- Quick add: amount, then +1 / +10 / +100, then Add (disabled at 0), then Clear. After Add a short "Added INR 240" confirmation shows before returning Home. It fits a 192dp round screen at font scale 1.3.
+- Speak shows "Voice not available on this watch" when the watch has no speech recogniser, instead of crashing.
+- Checked 2026-11-30 on Wear OS 5 (API 34, 454px) and a small round Wear OS 6 (API 36, 192dp) at font scale 1.3: launch, quick add, the voice path with the recogniser disabled. No crashes.
+- Screenshots (1:1, 454px, font scale 1.0): `docs/qa/watch-screens/2026-12-01/`. The Recent rows are demo data, injected through a temporary local edit because the emulator was not paired to a phone.
+
 ## What Google requires (sources)
 
 | Rule                                                                                                                                                                                                      | Source (read 2026-11-29)                                                             |

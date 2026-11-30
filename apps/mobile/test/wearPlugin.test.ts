@@ -104,6 +104,21 @@ describe('withWavesWear — emitted :wear module', () => {
     expect(xml).toMatch(/wearable\.standalone"\s+android:value="false"/);
     expect(xml).toContain('com.google.android.gms.wearable.MESSAGE_RECEIVED');
     expect(xml).toContain('pathPrefix="/waves"');
+    // Play review: real launcher icon (copied from the phone at build time), no unused permissions.
+    expect(xml).toContain('android:icon="@mipmap/ic_launcher"');
+    expect(xml).toContain('android:roundIcon="@mipmap/ic_launcher_round"');
+    expect(xml).not.toContain('WAKE_LOCK');
+    expect(xml).not.toContain('AD_ID');
+    const gradle = readFileSync(join(wear, 'build.gradle'), 'utf8');
+    expect(gradle).toContain('include "mipmap-*/ic_launcher*"');
+  });
+
+  it('the watch UI survives a missing recogniser and blocks empty adds', () => {
+    const ui = readFileSync(join(pkgDir, 'MainActivity.kt'), 'utf8');
+    expect(ui).toContain('catch (e: ActivityNotFoundException)');
+    expect(ui).toContain('Voice not available on this watch');
+    expect(ui).toContain('enabled = amount > 0');
+    expect(ui).toContain('TimeText()');
   });
 
   it('the relay client and phone listener agree on the /waves path', () => {
