@@ -1,6 +1,7 @@
 /**
- * The actions you start from Home — all actions, remind, settle up, earn
- * credits, add an expense — as a strip along the foot of the balance card rather than
+ * The actions you start from Home — slot 1 All actions (Friends on the Groups
+ * page), slot 2 Create group on Home (Join on the Groups page, else Friends),
+ * settle up, earn credits, add an expense — as a strip along the foot of the balance card rather than
  * a row of tiles of their own: a small disc over a one-line word in each
  * column, so the actions cost the card a band instead of the screen a block.
  *
@@ -37,6 +38,8 @@ export function HomeQuickActions({
   onReview,
   onRemind,
   onJoin,
+  onCreateGroup,
+  leadWithFriends = false,
   canSettle = true,
   radius,
   tile = false,
@@ -50,6 +53,10 @@ export function HomeQuickActions({
   onRemind: () => void;
   /** All groups: Join group takes Remind's place (join by code or QR). */
   onJoin?: () => void;
+  /** Home: Create group takes slot 2 (opens the new-group menu). */
+  onCreateGroup?: () => void;
+  /** Groups page: Friends takes slot 1 in place of All actions. */
+  leadWithFriends?: boolean;
   /** False when you owe nobody: Settle up would open an empty list. */
   canSettle?: boolean;
   /** The card's corner radius, which the strip's bottom corners follow. */
@@ -77,25 +84,39 @@ export function HomeQuickActions({
 
   const actions = (
     [
-      {
-        key: 'all',
-        label: t.allActions.open,
-        glyph: (color) => <Ionicons name="grid-outline" size={28} color={color} />,
-        onPress: () => router.push('/actions'),
-      },
-      onJoin
+      leadWithFriends
         ? {
-            key: 'join',
-            label: t.homeToday.joinGroupShort,
-            glyph: (color) => <Ionicons name="people-outline" size={28} color={color} />,
-            onPress: onJoin,
-          }
-        : {
             key: 'friends',
             label: t.friends,
             glyph: (color) => <Ionicons name="people-outline" size={28} color={color} />,
             onPress: onRemind,
+          }
+        : {
+            key: 'all',
+            label: t.allActions.open,
+            glyph: (color) => <Ionicons name="grid-outline" size={28} color={color} />,
+            onPress: () => router.push('/actions'),
           },
+      onCreateGroup
+        ? {
+            key: 'create',
+            label: t.newGroup,
+            glyph: (color) => <Ionicons name="people-outline" size={28} color={color} />,
+            onPress: onCreateGroup,
+          }
+        : onJoin
+          ? {
+              key: 'join',
+              label: t.homeToday.joinGroupShort,
+              glyph: (color) => <Ionicons name="people-outline" size={28} color={color} />,
+              onPress: onJoin,
+            }
+          : {
+              key: 'friends',
+              label: t.friends,
+              glyph: (color) => <Ionicons name="people-outline" size={28} color={color} />,
+              onPress: onRemind,
+            },
       isReview
         ? {
             key: 'review',

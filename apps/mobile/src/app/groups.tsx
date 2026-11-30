@@ -251,6 +251,7 @@ function AllGroupsScreen() {
                     onReview={() => router.navigate('/captures')}
                     onRemind={() => switchTab('/(tabs)/friends')}
                     onJoin={() => router.push('/scan' as never)}
+                    leadWithFriends
                     radius={theme.radius.xl}
                   />
                 }
