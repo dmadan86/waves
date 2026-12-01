@@ -1,7 +1,6 @@
 /** Company storage: how much of the company's photo space is used. Same look as the personal Storage screen. */
 
 import { useEffect, useState } from 'react';
-import Ionicons from '@expo/vector-icons/Ionicons';
 import { useQueryClient } from '@tanstack/react-query';
 import { useLocalSearchParams } from 'expo-router';
 import type { PurchasesStoreProduct } from 'react-native-purchases';
@@ -9,10 +8,6 @@ import { ScrollView, View } from 'react-native';
 
 import {
   Button,
-  Card,
-  directionalIcon,
-  IconButton,
-  iconSize,
   Row,
   Screen,
   Sheet,
@@ -22,13 +17,13 @@ import {
   useTheme,
 } from '@waves/ui';
 
+import { PlainHeader, StandardCard } from '@/components/standard';
 import { useCompanyEntries } from '@/data/companyEntries';
 import { useCompanyStorage } from '@/data/companyStorage';
 import { useStrings } from '@/i18n';
 import { formatBytes } from '@/lib/bytes';
 import { backend } from '@/lib/backend';
 import { useDialog } from '@/lib/dialog';
-import { router } from '@/lib/navigation';
 import {
   buyCompanyStoragePack,
   hasActiveCompanyStoragePack,
@@ -99,20 +94,8 @@ export default function CompanyStorageScreen() {
   const fill = full ? theme.color.negative : theme.color.brand;
 
   return (
-    <Screen>
-      <Row style={{ paddingHorizontal: theme.spacing.lg, paddingTop: theme.spacing.xs }}>
-        <IconButton label={t.common.back} onPress={() => router.back()}>
-          <Ionicons
-            name={directionalIcon('chevron-back')}
-            size={iconSize.lg}
-            color={theme.color.text}
-          />
-        </IconButton>
-        <View style={{ flex: 1, alignItems: 'center' }}>
-          <Text style={{ fontSize: 18, fontWeight: '700' }}>{t.companyStorage.title}</Text>
-        </View>
-        <View style={{ width: 44 }} />
-      </Row>
+    <Screen edges={[]}>
+      <PlainHeader title={t.companyStorage.title} />
       <ScrollView
         contentContainerStyle={{
           paddingHorizontal: theme.spacing.lg,
@@ -123,14 +106,14 @@ export default function CompanyStorageScreen() {
         showsVerticalScrollIndicator={false}
       >
         {usage.isError && !data ? (
-          <Card style={{ gap: theme.spacing.sm }}>
+          <StandardCard style={{ gap: theme.spacing.sm }}>
             <Text variant="body" tone="muted">
               {t.companyStorage.loading}
             </Text>
             <Button label={t.retry} fullWidth onPress={() => usage.refetch()} />
-          </Card>
+          </StandardCard>
         ) : (
-          <Card style={{ gap: theme.spacing.sm }}>
+          <StandardCard style={{ gap: theme.spacing.sm }}>
             {data ? (
               <>
                 <Row style={{ alignItems: 'baseline', gap: theme.spacing.sm }}>
@@ -184,7 +167,7 @@ export default function CompanyStorageScreen() {
             ) : (
               <Skeleton width="100%" height={40} />
             )}
-          </Card>
+          </StandardCard>
         )}
         {packs.length > 0 ? (
           <Button label={t.companyStorage.addMore} fullWidth onPress={() => setSheet(true)} />

@@ -56,6 +56,16 @@ function VehiclesBody() {
   const add = (): void =>
     router.push(limit ? '/paywall' : { pathname: '/vehicles/add', params: spaceParams(space) });
   const total = monthSpend(ledger.txns, null, month, dc);
+  // Other currencies are named, never added to the default one.
+  const otherCurrencies = [
+    ...new Set(
+      ledger.txns
+        .filter((x) => x.vehicleId && x.kind === 'expense' && x.currency !== dc)
+        .map((x) => x.currency),
+    ),
+  ]
+    .map((c) => ({ c, n: monthSpend(ledger.txns, null, month, c) }))
+    .filter((o) => o.n > 0n);
   const licence = licences[0] ?? null;
 
   const addButton = readOnly ? undefined : (
@@ -150,9 +160,9 @@ function VehiclesBody() {
             <Text variant="title" style={{ fontWeight: '800' }}>
               {fmt(total, dc)}
             </Text>
-            {active.some((x) => x.currency && x.currency !== dc) ? (
+            {otherCurrencies.length > 0 ? (
               <Text variant="caption" tone="muted">
-                {t.personal.otherCurrencies}
+                {otherCurrencies.map((o) => fmt(o.n, o.c)).join(' · ')}
               </Text>
             ) : null}
             <Text variant="caption" tone="muted">
