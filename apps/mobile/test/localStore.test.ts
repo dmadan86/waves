@@ -823,8 +823,8 @@ describe('at-rest encryption', () => {
       expect(database.pendingMutations.size).toBe(2);
       expect(database.drafts.size).toBe(1);
       expect(secure.deletes.filter((key) => key === DEK).length).toBe(deletesBefore);
-      // Cursors are not encrypted, so they were never at risk either way.
-      expect(await store.readCursors()).toEqual({ g1: 1 });
+      // The unreadable row's group loses its cursor so the next pull refetches it.
+      expect(await store.readCursors()).toEqual({});
 
       // Reported once per table, not once per row: a cold start walks the whole
       // mirror and a lost key would otherwise be thousands of identical events.
@@ -913,6 +913,22 @@ describe('at-rest encryption', () => {
     // And the corrupt queue row is still there, not swept up by the rewrite.
     await store.writeQueue([mutation('b')]);
     expect([...database.pendingMutations.keys()].sort()).toEqual(['a', 'b']);
+  });
+
+  it('drops the cursor of a group with an unreadable row so the next pull refetches it', async () => {
+    const store = createLocalStore();
+    await store.putRows([
+      { table: 'expenses', id: 'e1', groupId: 'g1', seq: 1, row: { id: 'e1', amount: '100' } },
+      { table: 'expenses', id: 'e2', groupId: 'g2', seq: 2, row: { id: 'e2', amount: '200' } },
+    ] as never);
+    await store.writeCursors({ g1: 5, g2: 7 });
+    const row = database.mirrorRows.get('expenses:e1');
+    if (row) row.json = `${row.json.slice(0, row.json.length - 8)}AAAAAAAA`;
+
+    // Same order the engine asks in: rows first, cursors queued right behind.
+    const [rows, cursors] = await Promise.all([store.readRows(), store.readCursors()]);
+    expect(rows.map((entry) => entry.id)).toEqual(['e2']);
+    expect(cursors).toEqual({ g2: 7 });
   });
 
   it('destroys the key on reset (crypto-erase)', async () => {
