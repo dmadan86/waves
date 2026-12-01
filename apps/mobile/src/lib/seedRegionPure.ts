@@ -10,6 +10,18 @@ const FRESH_MS = 3 * 24 * 60 * 60 * 1000;
 const UNTOUCHED = 'INR';
 
 /**
+ * Whether India-only features (the bank-SMS reader parses Indian banks only) suit
+ * this account. The account's country wins once chosen or seeded; until then the
+ * phone's region decides. Unknown both ways: no, never a guess.
+ */
+export function isIndiaRegion(
+  profileCountry: string | null | undefined,
+  deviceCountry: string | null | undefined,
+): boolean {
+  return (profileCountry || deviceCountry || '').trim().toUpperCase() === 'IN';
+}
+
+/**
  * The currency to start on for an account. A fresh profile carries the database
  * default (INR) with no country until `SeedRegion` writes the phone's region,
  * which waits on the first sync (and never runs offline) — so until then a US
