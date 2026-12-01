@@ -8,6 +8,8 @@ import type { NextConfig } from 'next';
 const nextConfig: NextConfig = {
   reactStrictMode: true,
   poweredByHeader: false,
+  // Inline the small CSS so it stops blocking first paint.
+  experimental: { inlineCss: true },
   // Guessed short compare URLs (/en/compare/splitwise) go to the real page.
   async redirects() {
     return [
