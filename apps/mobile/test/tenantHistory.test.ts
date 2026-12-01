@@ -11,6 +11,7 @@ import {
 
 import {
   checkLeaveDate,
+  checkNewTenantStart,
   checkTenancyDates,
   pastTenancyPlan,
   periodDates,
@@ -231,5 +232,50 @@ describe('old records without the new dates', () => {
   it('formats amounts for a spreadsheet', () => {
     expect(plainAmount(125000n, 'USD')).toBe('1250.00');
     expect(plainAmount(-5n, 'USD')).toBe('-0.05');
+  });
+});
+
+describe('new current tenant against past tenancies', () => {
+  const others = [{ start: '2026-01-01', end: '2026-03-31' }];
+  it('rejects a start inside a past tenancy, allows a same-day handover or later', () => {
+    expect(checkNewTenantStart('2026-02-01', others)).toBe('overlap');
+    expect(checkNewTenantStart('2026-03-31', others)).toBeNull();
+    expect(checkNewTenantStart('2026-04-15', others)).toBeNull();
+  });
+});
+
+describe('a deposit kept counts as income in the end month', () => {
+  const kept = decodeTenancy('tk', {
+    propertyId: 'p1',
+    tenantName: 'Kay',
+    status: 'closed',
+    startDate: '2026-01-01',
+    endedOn: '2026-03-31',
+    depositHeld: '500',
+    depositReturned: '200',
+    depositKept: '300',
+  });
+  it('adds it to the year total and the tenancy row, for either path', () => {
+    const none: PersonalRecurring[] = [];
+    const y = rentPeriod('p1', [kept], none, [], '2026-01-01', '2026-12-31');
+    expect(y.received).toBe(300n);
+    expect(rentPeriod('p1', [kept], none, [], '2026-04-01', '2026-12-31').received).toBe(0n);
+    expect(tenantHistory('p1', [kept], none, [])[0]!.received).toBe(300n);
+    // The past-tenant plan stores the same fields "Tenant left" does.
+    const plan = pastTenancyPlan({
+      propertyId: 'p1',
+      propertyName: 'Flat',
+      currency: prop.currency,
+      name: 'Kay',
+      rent: 1000n,
+      frequency: 'monthly',
+      from: '2026-01-01',
+      to: '2026-03-31',
+      deposit: 500n,
+      depositReturned: 200n,
+      markReceived: false,
+    });
+    const tn: PersonalTenancy = { id: 'tp', ...plan.tenancy };
+    expect(rentPeriod('p1', [tn], none, [], '2026-01-01', '2026-12-31').received).toBe(300n);
   });
 });

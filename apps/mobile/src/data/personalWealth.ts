@@ -472,6 +472,24 @@ export function useWealthWrites(groupId?: string) {
           }),
         );
       }
+      // Same entry "Tenant left" books, so both paths agree.
+      if (plan.tenancy.depositKept && plan.tenancy.depositKept > 0n) {
+        await put(
+          'txn',
+          randomUUID(),
+          encodeTxn({
+            kind: 'income',
+            amount: plan.tenancy.depositKept,
+            currency: property.currency,
+            category: 'inc.rent',
+            note: `Deposit kept · ${property.name}`,
+            date: input.to,
+            loanId: null,
+            recurringId: null,
+            propertyId: property.id,
+          }),
+        );
+      }
     },
 
     async createRental(d: RentalDraft): Promise<string> {

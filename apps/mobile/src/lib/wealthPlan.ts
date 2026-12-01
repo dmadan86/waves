@@ -628,7 +628,7 @@ export function tenantHistory(
         tenancy,
         start: span.start,
         end: span.end,
-        received: payments.reduce((s, p) => s + p.amount, 0n),
+        received: payments.reduce((s, p) => s + p.amount, 0n) + (tenancy.depositKept ?? 0n),
         payments,
         deposit,
       };
@@ -657,6 +657,14 @@ export function checkTenancyDates(input: {
   if (from > to) return 'order';
   // Touching on one day is a handover, not an overlap.
   return others.some((o) => from < (o.end ?? '9999-12-31') && to > o.start) ? 'overlap' : null;
+}
+
+/** A new open-ended tenant starting on `start`: must begin on or after every other tenancy's end. */
+export function checkNewTenantStart(
+  start: string,
+  others: readonly TenancySpan[],
+): 'overlap' | null {
+  return others.some((o) => start < (o.end ?? '9999-12-31')) ? 'overlap' : null;
 }
 
 /** "Tenant left" on a date: never before the tenancy began, never in the future. */
@@ -803,6 +811,9 @@ export function rentPeriod(
         });
     }
     for (const p of pays) if (p.date >= from && p.date <= to) received += p.amount;
+    // A deposit kept is income in the month the tenancy ended, as "Tenant left" books it.
+    const end = tenancySpan(tn, recurrings, txns).end;
+    if (end && end >= from && end <= to) received += tn.depositKept ?? 0n;
   }
   const expenses = txns
     .filter(
