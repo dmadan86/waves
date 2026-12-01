@@ -3938,6 +3938,8 @@ export interface UiStrings {
     stripSpeak: string;
     stripAdded: string;
     stripSaved: string;
+    /** The Added tab with nothing added yet. */
+    addedEmpty: string;
     added: string;
     splitEqually: string;
     youPaid: string;
@@ -13375,6 +13377,7 @@ const en: UiStrings = {
     stripSpeak: 'Speak',
     stripAdded: 'Added',
     stripSaved: 'Saved',
+    addedEmpty: 'Nothing added yet. Speak an expense to see it here.',
     added: 'Added',
     splitEqually: 'split equally',
     youPaid: 'you paid',
@@ -22237,6 +22240,7 @@ const ta: UiStrings = {
     stripSpeak: 'பேசுங்கள்',
     stripAdded: 'சேர்த்தது',
     stripSaved: 'சேமித்தது',
+    addedEmpty: 'இன்னும் எதுவும் சேர்க்கவில்லை. செலவைப் பேசினால் இங்கே தெரியும்.',
     added: 'சேர்க்கப்பட்டது',
     splitEqually: 'சமமாகப் பிரிப்பு',
     youPaid: 'நீங்கள் செலுத்தினீர்கள்',
@@ -31139,6 +31143,7 @@ const hi: UiStrings = {
     stripSpeak: 'बोलें',
     stripAdded: 'जुड़ा',
     stripSaved: 'सहेजा',
+    addedEmpty: 'अभी कुछ नहीं जुड़ा। खर्च बोलिए, वह यहाँ दिखेगा।',
     added: 'जोड़ा गया',
     splitEqually: 'बराबर बाँटा',
     youPaid: 'आपने चुकाया',
@@ -40100,6 +40105,7 @@ const ar: UiStrings = {
     stripSpeak: 'تحدّث',
     stripAdded: 'أُضيف',
     stripSaved: 'حُفظ',
+    addedEmpty: 'لم تُضف أي شيء بعد. انطق مصروفًا لتراه هنا.',
     added: 'أُضيف',
     splitEqually: 'قُسّم بالتساوي',
     youPaid: 'أنت دفعت',
