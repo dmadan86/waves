@@ -5154,6 +5154,8 @@ export interface UiStrings {
     title: string;
     subtitle: string;
     empty: string;
+    emptyTitle: string;
+    backToFriends: string;
     nameLabel: string;
     namePlaceholder: string;
     /** Caption under the name field while it still holds the suggested name,
@@ -5187,12 +5189,6 @@ export interface UiStrings {
     /** The merge's kept email was refused: not an address. */
     errorEmailInvalid: string;
     errorGeneric: string;
-    /** After a merge, the prompt offering to invite the merged person to their
-     *  groups. `{name}` is the merged person's name. */
-    invitePromptTitle: string;
-    invitePromptBody: string;
-    /** Dismisses the invite prompt without sharing anything. */
-    invitePromptSkip: string;
     /** The sheet that shares a group join link per group the merged person is in. */
     inviteSheetTitle: string;
     /** `{name}` is the merged person's name. */
@@ -14398,6 +14394,8 @@ const en: UiStrings = {
     title: 'Merge people',
     subtitle: 'Same person added twice? Combine them.',
     empty: 'No guests to merge — only people without a Waves account can be merged.',
+    emptyTitle: 'Nobody to merge',
+    backToFriends: 'Back to Friends',
     nameLabel: 'Name for the merged person',
     namePlaceholder: 'e.g. Alex',
     nameSuggested: 'Suggested from the person you have details for. Tap to change.',
@@ -14421,9 +14419,6 @@ const en: UiStrings = {
     errorPhoneInvalid: 'Add the country code to that number, like +91.',
     errorEmailInvalid: 'That doesn’t look like an email address.',
     errorGeneric: 'Could not merge. Please try again.',
-    invitePromptTitle: 'Invite {name}?',
-    invitePromptBody: 'Share a join link so they can see the groups you merged them into.',
-    invitePromptSkip: 'Not now',
     inviteSheetTitle: 'Invite to groups',
     inviteSheetBody:
       'Share a join link for each group. {name} taps it to join and claim their place.',
@@ -23214,6 +23209,8 @@ const ta: UiStrings = {
     title: 'நபர்களை இணை',
     subtitle: 'ஒரே நபர் இருமுறை சேர்க்கப்பட்டாரா? இணைத்துவிடுங்கள்.',
     empty: 'இணைக்க விருந்தினர்கள் இல்லை — Waves கணக்கு இல்லாதவர்களை மட்டுமே இணைக்க முடியும்.',
+    emptyTitle: 'இணைக்க யாரும் இல்லை',
+    backToFriends: 'நண்பர்களுக்குத் திரும்பு',
     nameLabel: 'இணைந்த நபருக்கான பெயர்',
     namePlaceholder: 'எ.கா. அலெக்ஸ்',
     nameSuggested: 'உங்களிடம் விவரங்கள் உள்ள நபரிடமிருந்து பரிந்துரைக்கப்பட்டது. மாற்ற தட்டவும்.',
@@ -23240,9 +23237,6 @@ const ta: UiStrings = {
     errorPhoneInvalid: 'அந்த எண்ணுடன் நாட்டுக் குறியீட்டைச் சேர்க்கவும், எடுத்துக்காட்டாக +91.',
     errorEmailInvalid: 'அது மின்னஞ்சல் முகவரி போலத் தெரியவில்லை.',
     errorGeneric: 'இணைக்க முடியவில்லை. மீண்டும் முயற்சிக்கவும்.',
-    invitePromptTitle: '{name} ஐ அழைக்கவா?',
-    invitePromptBody: 'நீங்கள் இணைத்த குழுக்களை அவர்கள் பார்க்க, இணைவதற்கான இணைப்பைப் பகிரவும்.',
-    invitePromptSkip: 'இப்போது வேண்டாம்',
     inviteSheetTitle: 'குழுக்களுக்கு அழைக்கவும்',
     inviteSheetBody:
       'ஒவ்வொரு குழுவுக்கும் இணைவதற்கான இணைப்பைப் பகிரவும். {name} அதைத் தட்டி இணைந்து தங்கள் இடத்தைக் கோரலாம்.',
@@ -32036,6 +32030,8 @@ const hi: UiStrings = {
     title: 'लोगों को मर्ज करें',
     subtitle: 'एक ही व्यक्ति दो बार जुड़ गया? उन्हें मिला दें.',
     empty: 'मर्ज करने के लिए कोई मेहमान नहीं — केवल बिना Waves खाते वाले लोग ही मर्ज किए जा सकते हैं.',
+    emptyTitle: 'मर्ज करने के लिए कोई नहीं',
+    backToFriends: 'फ्रेंड्स पर वापस',
     nameLabel: 'मर्ज किए गए व्यक्ति का नाम',
     namePlaceholder: 'जैसे एलेक्स',
     nameSuggested: 'जिस व्यक्ति के विवरण आपके पास हैं, उससे सुझाया गया. बदलने के लिए टैप करें.',
@@ -32059,9 +32055,6 @@ const hi: UiStrings = {
     errorPhoneInvalid: 'उस नंबर में देश का कोड जोड़ें, जैसे +91.',
     errorEmailInvalid: 'यह ईमेल पता नहीं लगता.',
     errorGeneric: 'मर्ज नहीं हो सका. कृपया फिर से प्रयास करें.',
-    invitePromptTitle: '{name} को आमंत्रित करें?',
-    invitePromptBody: 'एक जॉइन लिंक शेयर करें ताकि वे उन ग्रुपों को देख सकें जिनमें आपने उन्हें मर्ज किया है.',
-    invitePromptSkip: 'अभी नहीं',
     inviteSheetTitle: 'ग्रुपों में आमंत्रित करें',
     inviteSheetBody:
       'हर ग्रुप के लिए एक जॉइन लिंक शेयर करें. {name} उस पर टैप करके जुड़ता है और अपनी जगह क्लेम करता है.',
@@ -41029,6 +41022,8 @@ const ar: UiStrings = {
     title: 'دمج الأشخاص',
     subtitle: 'أُضيف الشخص نفسه مرتين؟ ادمجهما.',
     empty: 'لا يوجد ضيوف للدمج — يمكن دمج من ليس لديهم حساب Waves فقط.',
+    emptyTitle: 'لا أحد للدمج',
+    backToFriends: 'العودة إلى الأصدقاء',
     nameLabel: 'اسم الشخص المدمج',
     namePlaceholder: 'مثال: أليكس',
     nameSuggested: 'مقترح من الشخص الذي لديك بياناته. انقر لتغييره.',
@@ -41058,9 +41053,6 @@ const ar: UiStrings = {
     errorPhoneInvalid: 'أضف رمز الدولة إلى هذا الرقم، مثل +91.',
     errorEmailInvalid: 'لا يبدو هذا عنوان بريد إلكتروني.',
     errorGeneric: 'تعذّر الدمج. يرجى المحاولة مرة أخرى.',
-    invitePromptTitle: 'دعوة {name}؟',
-    invitePromptBody: 'شارك رابط انضمام حتى يتمكنوا من رؤية المجموعات التي دمجتهم فيها.',
-    invitePromptSkip: 'ليس الآن',
     inviteSheetTitle: 'الدعوة إلى المجموعات',
     inviteSheetBody: 'شارك رابط انضمام لكل مجموعة. ينقر {name} عليه للانضمام والمطالبة بمكانه.',
     inviteShare: 'مشاركة',

@@ -1,6 +1,12 @@
 import type { ReactNode } from 'react';
 import Ionicons from '@expo/vector-icons/Ionicons';
-import { Pressable, View, type ViewStyle } from 'react-native';
+import {
+  Pressable,
+  View,
+  type AccessibilityRole,
+  type AccessibilityState,
+  type ViewStyle,
+} from 'react-native';
 import { directionalIcon, iconSize, Row, Text, useTheme, type TextTone } from '@waves/ui';
 
 /** Leading tile / avatar size of every list row. Build avatars and icon tiles at this size. */
@@ -94,6 +100,8 @@ export function ListItem({
   position,
   strong = false,
   accessibilityLabel,
+  accessibilityRole,
+  accessibilityState,
   testID,
 }: {
   leading?: ReactNode;
@@ -130,6 +138,9 @@ export function ListItem({
   /** Heavier title, for unread. */
   strong?: boolean;
   accessibilityLabel?: string;
+  /** Overrides the default 'button' (a selectable row is a 'checkbox'). */
+  accessibilityRole?: AccessibilityRole;
+  accessibilityState?: AccessibilityState;
   testID?: string;
 }) {
   const theme = useTheme();
@@ -224,7 +235,8 @@ export function ListItem({
     return (
       <View style={frame} testID={testID}>
         <Pressable
-          accessibilityRole={onPress ? 'button' : undefined}
+          accessibilityRole={onPress ? (accessibilityRole ?? 'button') : undefined}
+          accessibilityState={accessibilityState}
           accessibilityLabel={accessibilityLabel ?? title}
           disabled={!onPress}
           onPress={onPress}
@@ -256,7 +268,8 @@ export function ListItem({
   }
   return (
     <Pressable
-      accessibilityRole={onPress ? 'button' : undefined}
+      accessibilityRole={onPress ? (accessibilityRole ?? 'button') : undefined}
+      accessibilityState={accessibilityState}
       accessibilityLabel={accessibilityLabel ?? title}
       disabled={!onPress}
       testID={testID}
