@@ -69,6 +69,12 @@ function backTo(name: string, country: string, test: string, offset: number): st
   return qs ? `/users?${qs}` : '/users';
 }
 
+/** Only a same-site path: `/users...`, never `//host` or a scheme. */
+function safeBack(raw: FormDataEntryValue | null): string {
+  const to = typeof raw === 'string' ? raw : '';
+  return /^\/(?![/\\])/.test(to) ? to : '/users';
+}
+
 export default async function Users({
   searchParams,
 }: {
@@ -118,7 +124,7 @@ export default async function Users({
   async function confirm(formData: FormData) {
     'use server';
     const id = String(formData.get('id') ?? '');
-    const to = String(formData.get('back') ?? '/users');
+    const to = safeBack(formData.get('back'));
     let failure: string | null = null;
     try {
       await guardMutation(formData);
@@ -136,7 +142,7 @@ export default async function Users({
     'use server';
     const id = String(formData.get('id') ?? '');
     const mark = formData.get('mark') === '1';
-    const to = String(formData.get('back') ?? '/users');
+    const to = safeBack(formData.get('back'));
     let failure: string | null = null;
     try {
       await guardMutation(formData);
@@ -153,7 +159,7 @@ export default async function Users({
   async function markByEmail(formData: FormData) {
     'use server';
     const pattern = String(formData.get('pattern') ?? '');
-    const to = String(formData.get('back') ?? '/users');
+    const to = safeBack(formData.get('back'));
     let message: string | null = null;
     let failure: string | null = null;
     try {
@@ -173,7 +179,7 @@ export default async function Users({
     'use server';
     const id = String(formData.get('id') ?? '');
     const days = Number(formData.get('days') ?? 365);
-    const to = String(formData.get('back') ?? '/users');
+    const to = safeBack(formData.get('back'));
     let message: string | null = null;
     let failure: string | null = null;
     try {

@@ -25,8 +25,7 @@
  *
  *   • Connect: `wss://<project>/functions/v1/voice-stream?locale=en&groupId=…`
  *     with subprotocols `['waves-voice-v1', 'jwt-<supabase access token>']`
- *     (`?access_token=` is accepted too, for clients that cannot set
- *     subprotocols). The gateway's own JWT check is off for this function
+ *     (the query string is not accepted: URLs reach logs). The gateway's own JWT check is off for this function
  *     (`verify_jwt = false`): browsers and React Native cannot put an
  *     Authorization header on a WebSocket upgrade, so the relay verifies the
  *     token itself (`auth.getUser`) before anything costs money.
@@ -136,7 +135,7 @@ export interface RelaySummary {
   readonly profile: string | null;
 }
 
-/** The caller's JWT from the subprotocols, else `?access_token=` / `?jwt=`. */
+/** The caller's JWT from the subprotocols, only (never the URL). */
 export function readCredentials(request: Request): {
   jwt: string | null;
   protocol: string | undefined;
@@ -146,12 +145,8 @@ export function readCredentials(request: Request): {
     .map((value) => value.trim())
     .filter(Boolean);
   const fromProtocol = offered.find((value) => value.startsWith(JWT_PROTOCOL_PREFIX));
-  const url = new URL(request.url);
-  const jwt =
-    (fromProtocol ? fromProtocol.slice(JWT_PROTOCOL_PREFIX.length) : null) ||
-    url.searchParams.get('access_token') ||
-    url.searchParams.get('jwt') ||
-    null;
+  // Never from the query string: URLs are written to proxy and edge logs.
+  const jwt = (fromProtocol ? fromProtocol.slice(JWT_PROTOCOL_PREFIX.length) : null) || null;
   // A browser fails the handshake unless the server selects one of the offered
   // subprotocols, so one is always echoed when any was offered — ours by
   // preference, never the one carrying the token.
