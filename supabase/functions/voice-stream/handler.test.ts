@@ -290,9 +290,9 @@ describe('readCredentials', () => {
     expect(readCredentials(request)).toEqual({ jwt: 'tok.en.x', protocol: RELAY_PROTOCOL });
   });
 
-  it('falls back to ?access_token= (and ?jwt=)', () => {
-    expect(readCredentials(new Request('https://x/?access_token=a.b.c')).jwt).toBe('a.b.c');
-    expect(readCredentials(new Request('https://x/?jwt=d.e.f')).jwt).toBe('d.e.f');
+  it('ignores a token in the query string', () => {
+    expect(readCredentials(new Request('https://x/?access_token=a.b.c')).jwt).toBeNull();
+    expect(readCredentials(new Request('https://x/?jwt=d.e.f')).jwt).toBeNull();
     expect(readCredentials(new Request('https://x/'))).toEqual({
       jwt: null,
       protocol: undefined,

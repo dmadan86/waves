@@ -16,6 +16,7 @@ import {
   HttpError,
   json,
   parseMinor,
+  readBoundedJson,
   requireMembership,
   serveWithCors,
 } from './auth.ts';
@@ -197,5 +198,24 @@ describe('asCaller', () => {
       headers: { Authorization: 'Bearer jwt' },
     });
     expect(asCaller(request)).toBeTruthy();
+  });
+});
+
+describe('readBoundedJson', () => {
+  const post = (body: string, headers: Record<string, string> = {}) =>
+    new Request('https://x/', { method: 'POST', body, headers });
+
+  it('parses a small body, and returns null for non-JSON', async () => {
+    expect(await readBoundedJson(post('{"a":1}'), 100)).toEqual({ a: 1 });
+    expect(await readBoundedJson(post('nope'), 100)).toBeNull();
+  });
+
+  it('refuses a body over the cap, declared or actual', async () => {
+    await expect(readBoundedJson(post('{"a":"' + 'x'.repeat(200) + '"}'), 100)).rejects.toMatchObject({
+      status: 413,
+    });
+    await expect(readBoundedJson(post('{}', { 'content-length': '999' }), 100)).rejects.toMatchObject({
+      status: 413,
+    });
   });
 });

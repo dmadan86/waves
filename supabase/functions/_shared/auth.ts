@@ -86,6 +86,20 @@ export class HttpError extends Error {
   }
 }
 
+/** The JSON body of a request, refused with 413 past `maxBytes` (declared or actual); null when not JSON. */
+export async function readBoundedJson(request: Request, maxBytes: number): Promise<unknown> {
+  const declared = Number(request.headers.get('content-length') ?? 0);
+  if (declared > maxBytes) throw new HttpError(413, 'BODY_TOO_LARGE', 'That request is too large');
+  const raw = await request.text();
+  if (raw.length > maxBytes) throw new HttpError(413, 'BODY_TOO_LARGE', 'That request is too large');
+  try {
+    return JSON.parse(raw);
+  } catch {
+    return null;
+  }
+}
+
+
 /**
  * Parse a minor-unit money string to BigInt, or fail with a 400 — never a 500.
  * A bare `BigInt(value)` on a malformed field throws a SyntaxError that escapes

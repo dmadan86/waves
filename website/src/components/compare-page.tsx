@@ -131,7 +131,7 @@ export function CompareShell({
       <script
         type="application/ld+json"
         // Our own copy, not user input.
-        dangerouslySetInnerHTML={{ __html: JSON.stringify(jsonLd) }}
+        dangerouslySetInnerHTML={{ __html: JSON.stringify(jsonLd).replace(/</g, '\\u003c') }}
       />
       <a
         href="#main"

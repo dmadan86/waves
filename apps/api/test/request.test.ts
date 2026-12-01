@@ -81,12 +81,18 @@ describe('the idempotency key', () => {
 
 describe('paging', () => {
   it('round-trips a cursor', () => {
-    const cursor = { key: '2026-09-08T11:22:33.444Z', id: 'abc-123' };
+    const cursor = { key: '2026-09-08T11:22:33.444Z', id: '11111111-1111-4111-8111-111111111111' };
     expect(decodeCursor(encodeCursor(cursor))).toEqual(cursor);
   });
 
   it('refuses a cursor it did not issue rather than silently starting over', () => {
     expect(() => decodeCursor('not a cursor at all')).toThrow(ApiError);
+  });
+
+  it('refuses a cursor whose parts are not a timestamp and a uuid', () => {
+    const forge = (key: string, id: string) => Buffer.from(`${key}\0${id}`).toString('base64url');
+    expect(() => decodeCursor(forge('x),or(id.gt.0', '11111111-1111-4111-8111-111111111111'))).toThrow(ApiError);
+    expect(() => decodeCursor(forge('2026-09-08T11:22:33Z', 'a,b'))).toThrow(ApiError);
   });
 
   it('treats a missing cursor as the first page', () => {
@@ -104,16 +110,16 @@ describe('paging', () => {
 
   it('only offers a next cursor when a row was actually held back', () => {
     const rows = [
-      { id: 'c', at: '2026-09-03' },
-      { id: 'b', at: '2026-09-02' },
-      { id: 'a', at: '2026-09-01' },
+      { id: 'cccccccc-cccc-4ccc-8ccc-cccccccccccc', at: '2026-09-03T00:00:00Z' },
+      { id: 'bbbbbbbb-bbbb-4bbb-8bbb-bbbbbbbbbbbb', at: '2026-09-02T00:00:00Z' },
+      { id: 'aaaaaaaa-aaaa-4aaa-8aaa-aaaaaaaaaaaa', at: '2026-09-01T00:00:00Z' },
     ];
     const cursorOf = (row: (typeof rows)[number]) => ({ key: row.at, id: row.id });
 
     // Asked for two, fetched three: there is more.
     const partial = toPage(rows, 2, cursorOf);
     expect(partial.data).toHaveLength(2);
-    expect(decodeCursor(partial.next_cursor)).toEqual({ key: '2026-09-02', id: 'b' });
+    expect(decodeCursor(partial.next_cursor)).toEqual({ key: '2026-09-02T00:00:00Z', id: 'bbbbbbbb-bbbb-4bbb-8bbb-bbbbbbbbbbbb' });
 
     // Asked for three, fetched three: this is the end, and a client that kept
     // following a cursor here would loop on the last page forever.

@@ -127,6 +127,9 @@ export function encodeCursor(cursor: Cursor): string {
   return Buffer.from(`${cursor.key}\0${cursor.id}`, 'utf8').toString('base64url');
 }
 
+const CURSOR_KEY = /^\d{4}-\d{2}-\d{2}[T ][0-9:.]+(Z|[+-]\d{2}(:?\d{2})?)$/;
+const CURSOR_ID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
+
 export function decodeCursor(raw: string | undefined | null): Cursor | null {
   if (!raw) return null;
   let decoded: string;
@@ -137,7 +140,13 @@ export function decodeCursor(raw: string | undefined | null): Cursor | null {
   }
   const split = decoded.indexOf('\0');
   if (split < 1) throw new ApiError('invalid_request', 'That cursor is not one we issued.');
-  return { key: decoded.slice(0, split), id: decoded.slice(split + 1) };
+  const key = decoded.slice(0, split);
+  const id = decoded.slice(split + 1);
+  // The cursor is spliced into a PostgREST filter, so it must be a timestamp and a uuid, nothing else.
+  if (!CURSOR_KEY.test(key) || Number.isNaN(Date.parse(key)) || !CURSOR_ID.test(id)) {
+    throw new ApiError('invalid_request', 'That cursor is not one we issued.');
+  }
+  return { key, id };
 }
 
 export function pageSize(raw: string | undefined | null): number {

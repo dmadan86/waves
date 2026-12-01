@@ -21,7 +21,7 @@ import {
   type VoiceAgentRequest,
   type VoiceAgentResponse,
 } from '../_shared/core.js';
-import { HttpError, json, type SupabaseClient } from '../_shared/auth.ts';
+import { HttpError, json, readBoundedJson, type SupabaseClient } from '../_shared/auth.ts';
 import {
   CircuitBreaker,
   DeadlineExceeded,
@@ -174,6 +174,8 @@ const MAX_TRANSCRIPT_CHARS = 2000;
  * Deepgram measures is what is enforced ({@link MAX_CLIP_SECONDS}).
  */
 export const MAX_AUDIO_BYTES = 3 * 1024 * 1024;
+/** Whole request body: 3 MB of audio as base64 plus the small fields. */
+const MAX_BODY_BYTES = 5 * 1024 * 1024;
 /** The measured length a clip may have; a second over the declared cap for codec padding. */
 export const MAX_CLIP_SECONDS = VOICE_AGENT_MAX_CLIP_MS / 1000 + 1;
 
@@ -217,11 +219,11 @@ export async function handleVoiceAgent(request: Request, realDeps: Deps): Promis
   const started = deps.now();
   const limits: Limits = { ...LIMITS, ...deps.limits };
   const left = (): number => started + limits.totalMs - deps.now();
-  const body = parseBody(await request.json().catch(() => null));
-
+  // Signed in first, then the (size-capped) body is read.
   const { data: userData, error: userError } = await deps.caller.auth.getUser();
   if (userError || !userData?.user) throw new HttpError(401, 'NOT_AUTHENTICATED', 'Sign in first');
   const profileId = userData.user.id as string;
+  const body = parseBody(await readBoundedJson(request, MAX_BODY_BYTES));
 
   const unavailable = (message: string) => new HttpError(503, VoiceAgentError.Unavailable, message);
 
