@@ -264,7 +264,6 @@ describe('setup progress', () => {
     });
     expect((await personalSetupAnswers('u2')).done).toEqual([]);
   });
-
 });
 
 describe('monthlyEquivalent', () => {
