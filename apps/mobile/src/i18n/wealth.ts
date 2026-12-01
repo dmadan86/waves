@@ -190,6 +190,14 @@ export interface WealthStrings {
   customKey: string;
   customValue: string;
   removeCustom: string;
+  contactsSub: string;
+  addressSub: string;
+  notesSub: string;
+  occupantsSub: string;
+  maintenanceSub: string;
+  frequencyLabel: string;
+  customSub: string;
+  clearField: string;
   showMore: string;
   showLess: string;
   maintenancePer: { monthly: string; quarterly: string; yearly: string };
@@ -506,7 +514,7 @@ export const wealthEn: WealthStrings = {
   whatsappTenant: 'WhatsApp',
   notAdded: 'Not added',
   contactsTitle: 'Phone',
-  addContact: 'Add contact',
+  addContact: 'Add another contact',
   contactName: 'Name or tag, e.g. Ravi (tenant)',
   contactPhone: 'Phone number',
   removeContact: 'Remove contact',
@@ -520,6 +528,14 @@ export const wealthEn: WealthStrings = {
   customKey: 'Name',
   customValue: 'Value',
   removeCustom: 'Remove detail',
+  contactsSub: 'Add a contact number for this place',
+  addressSub: 'Where this place is',
+  notesSub: 'Anything worth remembering about it',
+  occupantsSub: 'How many people live here',
+  maintenanceSub: 'Add maintenance cost and how often it occurs',
+  frequencyLabel: 'Frequency',
+  customSub: 'Add any other detail you want to keep',
+  clearField: 'Clear',
   showMore: 'more',
   showLess: 'less',
   maintenancePer: { monthly: ' / month', quarterly: ' / quarter', yearly: ' / year' },
@@ -842,7 +858,7 @@ export const wealthTa: WealthStrings = {
   whatsappTenant: 'வாட்ஸ்அப்',
   notAdded: 'சேர்க்கவில்லை',
   contactsTitle: 'போன்',
-  addContact: 'தொடர்பைச் சேர்',
+  addContact: 'மற்றொரு தொடர்பைச் சேர்',
   contactName: 'பெயர் அல்லது குறிச்சொல், எ.கா. ரவி (வாடகைதாரர்)',
   contactPhone: 'போன் எண்',
   removeContact: 'தொடர்பை நீக்கு',
@@ -856,6 +872,14 @@ export const wealthTa: WealthStrings = {
   customKey: 'பெயர்',
   customValue: 'மதிப்பு',
   removeCustom: 'விவரத்தை நீக்கு',
+  contactsSub: 'இந்த இடத்துக்கான தொடர்பு எண்ணைச் சேர்',
+  addressSub: 'இந்த இடம் எங்கே உள்ளது',
+  notesSub: 'இதைப் பற்றி நினைவில் வைக்க வேண்டியவை',
+  occupantsSub: 'இங்கே எத்தனை பேர் வசிக்கிறார்கள்',
+  maintenanceSub: 'பராமரிப்புச் செலவையும் எத்தனை முறை வருகிறது என்பதையும் சேர்',
+  frequencyLabel: 'எத்தனை முறை',
+  customSub: 'நீங்கள் வைத்திருக்க விரும்பும் வேறு விவரத்தைச் சேர்',
+  clearField: 'அழி',
   showMore: 'மேலும்',
   showLess: 'குறைவாக',
   maintenancePer: { monthly: ' / மாதம்', quarterly: ' / காலாண்டு', yearly: ' / ஆண்டு' },
@@ -1179,7 +1203,7 @@ export const wealthHi: WealthStrings = {
   whatsappTenant: 'व्हाट्सऐप',
   notAdded: 'जोड़ा नहीं',
   contactsTitle: 'फोन',
-  addContact: 'संपर्क जोड़ें',
+  addContact: 'एक और संपर्क जोड़ें',
   contactName: 'नाम या टैग, जैसे रवि (किराएदार)',
   contactPhone: 'फोन नंबर',
   removeContact: 'संपर्क हटाएं',
@@ -1193,6 +1217,14 @@ export const wealthHi: WealthStrings = {
   customKey: 'नाम',
   customValue: 'मान',
   removeCustom: 'विवरण हटाएं',
+  contactsSub: 'इस जगह के लिए संपर्क नंबर जोड़ें',
+  addressSub: 'यह जगह कहाँ है',
+  notesSub: 'इसके बारे में याद रखने लायक बातें',
+  occupantsSub: 'यहाँ कितने लोग रहते हैं',
+  maintenanceSub: 'रखरखाव का खर्च और वह कितनी बार आता है, जोड़ें',
+  frequencyLabel: 'कितनी बार',
+  customSub: 'कोई भी और विवरण जोड़ें जो आप रखना चाहें',
+  clearField: 'साफ़ करें',
   showMore: 'और',
   showLess: 'कम',
   maintenancePer: { monthly: ' / माह', quarterly: ' / तिमाही', yearly: ' / वर्ष' },
@@ -1514,7 +1546,7 @@ export const wealthAr: WealthStrings = {
   whatsappTenant: 'واتساب',
   notAdded: 'غير مضاف',
   contactsTitle: 'الهاتف',
-  addContact: 'إضافة جهة اتصال',
+  addContact: 'إضافة جهة اتصال أخرى',
   contactName: 'الاسم أو الوسم، مثل رافي (مستأجر)',
   contactPhone: 'رقم الهاتف',
   removeContact: 'إزالة جهة الاتصال',
@@ -1528,6 +1560,14 @@ export const wealthAr: WealthStrings = {
   customKey: 'الاسم',
   customValue: 'القيمة',
   removeCustom: 'إزالة التفصيل',
+  contactsSub: 'أضف رقم تواصل لهذا المكان',
+  addressSub: 'أين يقع هذا المكان',
+  notesSub: 'أي شيء يستحق التذكر عنه',
+  occupantsSub: 'كم شخصًا يسكن هنا',
+  maintenanceSub: 'أضف تكلفة الصيانة وعدد مرات تكرارها',
+  frequencyLabel: 'التكرار',
+  customSub: 'أضف أي تفصيل آخر تريد حفظه',
+  clearField: 'مسح',
   showMore: 'المزيد',
   showLess: 'أقل',
   maintenancePer: { monthly: ' / شهر', quarterly: ' / ربع سنة', yearly: ' / سنة' },
