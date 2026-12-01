@@ -47,7 +47,7 @@
  * (see `group/[id]/invite`) — so "invite them" here is a sheet that shares that
  * same link for each of the merged person's groups.
  */
-import { useMemo, useRef, useState } from 'react';
+import { useMemo, useState } from 'react';
 import Ionicons from '@expo/vector-icons/Ionicons';
 import MaterialCommunityIcons from '@expo/vector-icons/MaterialCommunityIcons';
 import { useMutation } from '@tanstack/react-query';
@@ -102,7 +102,6 @@ import {
   type MergeCandidate,
 } from '@/data/mergePeople';
 import { ContactPicker, type PickedContact } from '@/components/ContactPicker';
-import { InviteAfterMergeSheet } from '@/components/merge/InviteAfterMergeSheet';
 import { PeopleSkeleton } from '@/components/Skeletons';
 import { friendlyError } from '@/lib/errors';
 import { duplicateNames, duplicateReason } from '@/lib/mergeSuggestionText';
@@ -111,7 +110,6 @@ import { router } from '@/lib/navigation';
 import { displayPhone, normaliseContactPhone } from '@/lib/phone';
 import { useSync } from '@/sync';
 import { fill, plural, useStrings, type UiStrings } from '@/i18n';
-import { useDialog } from '@/lib/dialog';
 import { PersonAvatar } from '@/components/PersonAvatar';
 import { LIST_TILE, ListCard, ListItem, ListPill, PlainHeader } from '@/components/standard';
 
@@ -155,7 +153,6 @@ export default function MergePeopleScreen() {
   // otherwise the Merge pill lands behind the bar, unreachable by scrolling.
   const clearance = useTabBarClearance();
   const { t, locale } = useStrings();
-  const { confirm } = useDialog();
   const { flush } = useSync();
   const { profile } = useAuth();
 
@@ -219,16 +216,6 @@ export default function MergePeopleScreen() {
   // The phone and email chosen in it — null while it still shows the suggestion.
   const [phoneChoice, setPhoneChoice] = useState<ContactChoice | null>(null);
   const [emailChoice, setEmailChoice] = useState<ContactChoice | null>(null);
-  // Set by the sheet's Merge button so the irreversibility dialog opens once
-  // the sheet has left the screen — two overlays never animate at once (see
-  // `Sheet`'s `onClosed`).
-  const confirmAfterClose = useRef(false);
-
-  // The post-merge invite step: the merged person's name and the groups they
-  // span, or null while the sheet is closed.
-  const [invitePrompt, setInvitePrompt] = useState<{ name: string; groups: InviteGroup[] } | null>(
-    null,
-  );
   const [inviteFor, setInviteFor] = useState<{ name: string; groups: InviteGroup[] } | null>(null);
   const [shareBusyId, setShareBusyId] = useState<string | null>(null);
   const [inviteError, setInviteError] = useState<string | null>(null);
@@ -383,9 +370,7 @@ export default function MergePeopleScreen() {
         router.back();
         return;
       }
-      // Its own sheet rather than a generic dialog: "Not now" takes somebody
-      // off the screen, so the answer is read from the sheet's own two doors.
-      setInvitePrompt({ name: request.name, groups: request.groups });
+      setInviteFor({ name: request.name, groups: request.groups });
     },
     onError: (caught) => setError(mergeErrorMessage(caught, t.mergePeople)),
   });
@@ -404,34 +389,9 @@ export default function MergePeopleScreen() {
 
   const closeSheet = (): void => setTarget(null);
 
-  // Merging is permanent, so the "this can't be undone" warning is a dialog the
-  // person confirms deliberately, naming everybody being folded — an extra pick
-  // from a mis-tap is visible in the last moment before it stops being
-  // reversible. Everything it needs is captured before the sheet closes.
-  const pendingRequest = useRef<MergeRequest | null>(null);
-  const confirmMerge = async (): Promise<void> => {
-    const request = pendingRequest.current;
-    pendingRequest.current = null;
-    if (!request || merge.isPending) return;
-    const ok = await confirm({
-      title: t.mergePeople.warningTitle,
-      body: fill(t.mergePeople.warningWho, {
-        people: request.rows.map((row) => row.display_name).join(', '),
-      }),
-      note: t.mergePeople.warningBody,
-      confirmLabel: plural(
-        locale,
-        new Set(request.rows.map((row) => row.person_key)).size,
-        t.mergePeople.mergeCount,
-      ),
-      tone: 'danger',
-    });
-    if (ok) merge.mutate(request);
-  };
-
   const submitSheet = (): void => {
     if (!targetReady) return;
-    pendingRequest.current = {
+    merge.mutate({
       rows: [...targetRows],
       name: name.trim(),
       keep: {
@@ -441,28 +401,8 @@ export default function MergePeopleScreen() {
       // Snapshot the groups before the write, from the pre-merge people — the
       // pre-merge keys resolve cleanly, a merged one may not.
       groups: gatherInviteGroups(targetRows),
-    };
-    confirmAfterClose.current = true;
+    });
     closeSheet();
-  };
-
-  const onSheetClosed = (): void => {
-    if (!confirmAfterClose.current) return;
-    confirmAfterClose.current = false;
-    void confirmMerge();
-  };
-
-  /** The prompt's yes: hand its guests to the invite sheet. */
-  const acceptInvitePrompt = (): void => {
-    if (!invitePrompt) return;
-    setInviteFor(invitePrompt);
-    setInvitePrompt(null);
-  };
-
-  /** The prompt's no, by any route: nobody is invited, leave the screen. */
-  const skipInvitePrompt = (): void => {
-    setInvitePrompt(null);
-    router.back();
   };
 
   const dismissInvite = (): void => {
@@ -703,7 +643,6 @@ export default function MergePeopleScreen() {
       <Sheet
         visible={target !== null}
         onClose={closeSheet}
-        onClosed={onSheetClosed}
         title={t.mergePeople.keepWhichTitle}
         closeLabel={t.common.close}
         style={{ maxHeight: '85%' }}
@@ -774,10 +713,16 @@ export default function MergePeopleScreen() {
             />
           ) : null}
 
+          {/* Merging is permanent: the warning sits right above the button that does it. */}
+          <Callout tone="negative" title={t.mergePeople.warningTitle}>
+            {`${fill(t.mergePeople.warningWho, {
+              people: targetRows.map((row) => row.display_name).join(', '),
+            })}. ${t.mergePeople.warningBody}`}
+          </Callout>
           <View style={{ marginTop: theme.spacing.sm }}>
             <Button
               label={plural(locale, targetCount, t.mergePeople.mergeCount)}
-              variant="brand"
+              variant="danger"
               fullWidth
               disabled={!targetReady}
               onPress={submitSheet}
@@ -822,15 +767,6 @@ export default function MergePeopleScreen() {
           person spans. There is no targeted send in this app — each group has
           one link (see group/[id]/invite) — so inviting them to "all their
           groups" is one Share per group here. */}
-      <InviteAfterMergeSheet
-        visible={invitePrompt !== null}
-        onInvite={acceptInvitePrompt}
-        onClose={skipInvitePrompt}
-        title={fill(t.mergePeople.invitePromptTitle, { name: invitePrompt?.name ?? '' })}
-        body={t.mergePeople.invitePromptBody}
-        inviteLabel={t.people.invite}
-        skipLabel={t.mergePeople.invitePromptSkip}
-      />
       <Modal
         supportedOrientations={MODAL_ORIENTATIONS}
         visible={inviteFor !== null}
