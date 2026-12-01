@@ -1,3 +1,4 @@
+// @ts-nocheck -- react-native-web and react-dom/server ship no types here; this file only times renders.
 /**
  * Render cost of the "between others" list at 200 members (200 rows), before and after the move
  * onto ListCard + ListItem. Server-renders the real row components through react-native-web with
