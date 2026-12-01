@@ -5,7 +5,7 @@
  * it, so every action here says "record".
  */
 
-import { useRef, useState, type ReactNode, type RefObject } from 'react';
+import { useMemo, useRef, useState, type ReactNode, type RefObject } from 'react';
 import Ionicons from '@expo/vector-icons/Ionicons';
 import { useLocalSearchParams } from 'expo-router';
 import { Pressable, ScrollView, View } from 'react-native';
@@ -43,7 +43,11 @@ import { companyInk } from '@/components/company/ink';
 
 export function useMoney(currency: string): (minor: bigint) => string {
   const { locale } = useStrings();
-  return (minor) => format(money(minor, currency as CurrencyCode), { locale });
+  // Stable per (locale, currency) so memoised rows that take it as a prop keep their bail-out.
+  return useMemo(
+    () => (minor: bigint) => format(money(minor, currency as CurrencyCode), { locale }),
+    [locale, currency],
+  );
 }
 
 export function RolePill({ label }: { label: string }) {

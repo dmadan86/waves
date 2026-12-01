@@ -22,6 +22,7 @@ import {
   type ReviewRow,
 } from '@/lib/groupImport/review';
 import { importProblemText } from '@/lib/problemText';
+import { listGap } from '@/components/standard/listGap';
 
 const FILTERS: readonly ReviewFilter[] = ['all', 'attention', 'wont', 'duplicates'];
 
@@ -183,7 +184,7 @@ export function ReviewList({
         paddingTop: theme.spacing.lg,
         paddingBottom: theme.spacing.xl,
       }}
-      ItemSeparatorComponent={() => <View style={{ height: theme.spacing.sm }} />}
+      ItemSeparatorComponent={listGap(theme.spacing.sm)}
       showsVerticalScrollIndicator={false}
       initialNumToRender={14}
       windowSize={9}

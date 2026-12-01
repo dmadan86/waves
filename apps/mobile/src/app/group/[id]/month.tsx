@@ -46,6 +46,7 @@ import { router } from '@/lib/navigation';
 import { useBottomClearance } from '@/lib/clearance';
 import { dateTimeFormat } from '@/lib/dateTimeFormat';
 import { memberNameById } from '@/lib/memberName';
+import { listGap } from '@/components/standard/listGap';
 
 /** One day of the month: its date, its total and the expenses on it. */
 interface DayItem {
@@ -282,7 +283,7 @@ function SpendingMonthScreen() {
           renderItem={renderDay}
           ListHeaderComponent={header}
           ListEmptyComponent={<EmptyState title={t.nothingYet} body={t.nothingToChart} />}
-          ItemSeparatorComponent={() => <View style={{ height: theme.spacing.xl }} />}
+          ItemSeparatorComponent={listGap(theme.spacing.xl)}
           // The group ledger's settings: render well beyond the viewport so a
           // hard fling down a busy month never outruns recycling and flashes
           // blank rows.
