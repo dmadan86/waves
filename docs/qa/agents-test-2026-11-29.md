@@ -237,3 +237,17 @@ Afterwards, delete the "Goa trip" group in the app and disconnect the assistant.
 ## Clean-up done
 
 The test groups were deleted: A's "QA Goa trip (agents test)", "Priya QA", the injection-named group and the "QA Agents Co" company; B's "Goa trip" and "RO test". B's view-only flag was set back to off. Both OAuth grants were revoked, and the old tokens are now refused. The dynamically registered client `2905699d…` still exists (a user cannot delete it), but it has no grants. The emulator on port 5560 was shut down. `agent_writes` rows from the test stay, because they are an audit trail.
+
+## Status (1 Dec 2026)
+
+1. record_settlement status: fixed (#2083).
+2. Raw "Cannot coerce" for unknown group: fixed (#2083).
+3. payment_link JPY and UPI-in-USD: fixed (#2083).
+4. Fake currency codes: fixed (#2083).
+5. Agent write logged as expense.edit: fixed in code (#2084); needs-owner: deploy `expense-write`.
+6. Android shortcut package in preview/debug: fixed (#2085); ships with the next native build.
+7. Idempotency key reused with different arguments: fixed (#2106, 409 IDEMPOTENCY_KEY_REUSED); needs-owner: deploy `expense-write` and `sync`.
+8. Zero-amount expense: fixed (#2106); needs-owner: same edge deploy.
+9. Company entry zero amount / impossible date: fixed (#2106); needs-owner: same edge deploy and web/MCP deploy.
+10. Production AASA missing `/friends`, `/settle-up`: fixed in repo (route lists both); needs-owner: deploy the web before the iOS build.
+11. Android shortcut icons: fixed (#2108); ships with the next native build.
