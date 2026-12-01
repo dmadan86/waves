@@ -104,7 +104,7 @@ import { PeopleSkeleton } from '@/components/Skeletons';
 import { friendlyError } from '@/lib/errors';
 import { duplicateNames, duplicateReason } from '@/lib/mergeSuggestionText';
 import { useAuth } from '@/lib/auth';
-import { router } from '@/lib/navigation';
+import { router, switchTab } from '@/lib/navigation';
 import { displayPhone, normaliseContactPhone } from '@/lib/phone';
 import { useSync } from '@/sync';
 import { fill, plural, useStrings, type UiStrings } from '@/i18n';
@@ -462,7 +462,10 @@ export default function MergePeopleScreen() {
             icon="people-outline"
             title={t.mergePeople.emptyTitle}
             helper={t.mergePeople.empty}
-            action={{ label: t.mergePeople.backToFriends, onPress: () => router.back() }}
+            action={{
+              label: t.mergePeople.backToFriends,
+              onPress: () => switchTab('/(tabs)/friends'),
+            }}
           />
         ) : (
           <>
@@ -497,11 +500,8 @@ export default function MergePeopleScreen() {
                 trailing={
                   <Row style={{ gap: theme.spacing.xs }}>
                     <Button
-                      label={
-                        pickedContact
-                          ? fill(t.mergePeople.assignedTo, { name: pickedContact.name })
-                          : t.tabs.fromContacts
-                      }
+                      // Fixed label: a long contact name would push search off a narrow screen.
+                      label={t.tabs.fromContacts}
                       variant="ghost"
                       size="sm"
                       icon={
