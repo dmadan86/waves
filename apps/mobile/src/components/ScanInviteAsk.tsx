@@ -263,7 +263,7 @@ export default function ScanInviteAsk({
               opacity: pressed ? 0.8 : 1,
             })}
           >
-            <Ionicons name="close" size={iconSize.lg} color="#FFFFFF" />
+            <Ionicons name="close" size={iconSize.lg} color={theme.color.onBrand} />
           </Pressable>
         </Row>
 
@@ -350,7 +350,7 @@ export default function ScanInviteAsk({
               gap: theme.spacing.sm,
             }}
           >
-            <Ionicons name="camera" size={iconSize.md} color="#FFFFFF" />
+            <Ionicons name="camera" size={iconSize.md} color={theme.color.onBrand} />
             <Text style={{ fontSize: 15, fontWeight: '700', color: '#FFFFFF' }}>
               {t.misc.scanAskAllow}
             </Text>

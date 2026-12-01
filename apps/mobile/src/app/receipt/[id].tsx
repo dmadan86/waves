@@ -94,7 +94,7 @@ export default function ReceiptViewerScreen(): React.JSX.Element {
         <ZoomableImage uri={uri} />
       ) : state === 'loading' ? (
         <View style={{ flex: 1, justifyContent: 'center' }}>
-          <ActivityIndicator color="#FFFFFF" />
+          <ActivityIndicator color={theme.color.onBrand} />
         </View>
       ) : (
         <View

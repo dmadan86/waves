@@ -89,7 +89,7 @@ export function SummaryCard({
           style={{ flexDirection: 'row', alignItems: 'center', gap: 4, alignSelf: 'flex-start' }}
         >
           {titleText}
-          <Ionicons name="caret-down" size={14} color="#FFFFFF" />
+          <Ionicons name="caret-down" size={14} color={theme.color.onBrand} />
         </Pressable>
       ) : (
         titleText
@@ -127,7 +127,7 @@ export function SummaryCard({
               <Ionicons
                 name={I18nManager.isRTL ? 'arrow-back' : 'arrow-forward'}
                 size={18}
-                color="#FFFFFF"
+                color={theme.color.onBrand}
               />
             </Pressable>
           ) : null}

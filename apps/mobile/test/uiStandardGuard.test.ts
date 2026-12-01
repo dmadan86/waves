@@ -159,3 +159,28 @@ describe('token-clean screens', () => {
     });
   }
 });
+
+/**
+ * Every ⋮ opens `OverflowMenu` (docs/design-standard.md, Rules). A file that draws the
+ * ellipsis-vertical glyph without ever naming OverflowMenu is a hand-rolled menu. The allow-list
+ * is the current exceptions (the glyph's menu lives in a parent); it only ever shrinks.
+ */
+const DOTS_LEGACY = [
+  'components/GroupHero.tsx',
+  'components/TripRates.tsx',
+  'components/company/work/AttendanceToolbar.tsx',
+  'components/company/work/WorkSummaryControls.tsx',
+  'components/company/work/WorkTaskSections.tsx',
+];
+
+describe('⋮ buttons use OverflowMenu', () => {
+  const dots = sources(SRC)
+    .map((p) => [relative(SRC, p), readFileSync(p, 'utf8')] as const)
+    .filter(([, text]) => /ellipsis-vertical/.test(text) && !/OverflowMenu/.test(text));
+  it('no new file draws a ⋮ without OverflowMenu', () => {
+    expect(dots.map(([path]) => path).filter((path) => !DOTS_LEGACY.includes(path))).toEqual([]);
+  });
+  it('every allow-listed file still offends', () => {
+    expect(DOTS_LEGACY.filter((path) => !dots.some(([file]) => file === path))).toEqual([]);
+  });
+});
