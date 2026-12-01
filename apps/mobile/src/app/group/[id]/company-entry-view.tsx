@@ -87,6 +87,9 @@ export default function CompanyEntryViewScreen() {
       advanceRecovered(view.entries, entry));
   const canWithdraw =
     !!entry && !frozen && (view.isAdmin || (mine && ownKind && entry.createdBy === view.me?.id));
+  // Only plain typed amounts: days and distance entries recompute their total on the server.
+  const canEdit =
+    canWithdraw && !entry?.pending && entry?.calcMode === 'typed' && entry.kind === 'expense';
   const paidOn = entry ? reimbursedOn(entry, view.entries) : null;
   const flags = entry
     ? flagsForEntry(entry, view.entries, view.policies, view.receiptEntryIds, spend)
@@ -360,6 +363,14 @@ export default function CompanyEntryViewScreen() {
                     onPress={() => setRejecting(true)}
                   />
                 </View>
+              ) : null}
+              {canEdit ? (
+                <Button
+                  label={t.common.edit}
+                  variant="secondary"
+                  fullWidth
+                  onPress={() => router.push(`/group/${groupId}/company-entry?edit=${entry.id}`)}
+                />
               ) : null}
               {canWithdraw && mine && entry.kind === 'expense' && voiceAdded.isVoice(entry.id) ? (
                 <Button

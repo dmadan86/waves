@@ -6,7 +6,7 @@
  */
 
 import { SuspendedGate } from '@/components/company/SuspendedBanner';
-import { useRef, useState } from 'react';
+import { useEffect, useRef, useState } from 'react';
 import DateTimePicker, { DateTimePickerAndroid } from '@react-native-community/datetimepicker';
 import { randomUUID } from 'expo-crypto';
 import { useLocalSearchParams } from 'expo-router';
@@ -59,9 +59,10 @@ import {
   useAddCompanyEntry,
   useCompanyEntries,
   useCompanyProjects,
+  useUpdateCompanyEntry,
 } from '@/data/companyEntries';
 import { captureReceipt, pickAlbumPhoto, type PickedImage } from '@/lib/image';
-import { MAX_COMPANY_PHOTOS } from '@/components/company/CompanyEntryPhotos';
+import { CompanyEntryPhotos, MAX_COMPANY_PHOTOS } from '@/components/company/CompanyEntryPhotos';
 import { useSync } from '@/sync';
 import { todayIso } from '@/data/personal';
 import { displayName } from '@/data/types';
@@ -85,10 +86,12 @@ function CompanyEntryScreenInner() {
     intro,
     kind: kindParam,
     note: noteParam,
+    edit,
   } = useLocalSearchParams<{
     id: string;
     member?: string;
     intro?: string;
+    edit?: string;
     kind?: string;
     note?: string;
   }>();
@@ -100,6 +103,9 @@ function CompanyEntryScreenInner() {
   const { flush } = useSync();
   const view = useCompanyEntries(groupId);
   const add = useAddCompanyEntry(groupId);
+  const update = useUpdateCompanyEntry(groupId);
+  // Edit mode: a saved entry's amount, category, date, note and photos; who and what kind stay put.
+  const editing = edit ? (view.entries.find((e) => e.id === edit && !e.deleted) ?? null) : null;
   const currency = view.currency as CurrencyCode;
 
   const projects = useCompanyProjects(groupId).filter((p) => !p.archived_at);
@@ -107,12 +113,16 @@ function CompanyEntryScreenInner() {
   const [pickedKind, setKind] = useState<CompanyEntryKind | null>(null);
   const [memberId, setMemberId] = useState<string | null>(memberParam ?? null);
   const [payer, setPayer] = useState<'employee' | 'company'>('employee');
-  const paidByCompany = payer === 'company' && (view.isOwner || view.isManager);
+  const paidByCompany = editing
+    ? editing.paidByCompany
+    : payer === 'company' && (view.isOwner || view.isManager);
   const employee = paidByCompany
     ? undefined
-    : memberId === null
-      ? view.me
-      : view.members.find((m) => m.id === memberId);
+    : editing
+      ? view.members.find((m) => m.id === editing.memberId)
+      : memberId === null
+        ? view.me
+        : view.members.find((m) => m.id === memberId);
   // A manager's own entries are expense / bata only; money to the team comes from their pool.
   const moneyKinds = view.isAdmin && (view.isOwner || employee?.id !== view.me?.id);
   const kinds: CompanyEntryKind[] = moneyKinds
@@ -123,6 +133,7 @@ function CompanyEntryScreenInner() {
   // Inside a person's thread the first verb is giving money; anywhere else it is spending.
   const fromParam = moneyKinds ? kinds.find((k) => k === kindParam) : undefined;
   const kind: CompanyEntryKind =
+    (editing ? (editing.kind as CompanyEntryKind) : null) ??
     (paidByCompany ? 'expense' : null) ??
     pickedKind ??
     fromParam ??
@@ -130,7 +141,11 @@ function CompanyEntryScreenInner() {
   const tags = useCompanyTags(groupId, view);
   // Nothing tapped yet: the tag this person uses most is already chosen.
   const [pickedTag, setPickedTag] = useState<string | null>(null);
-  const category = pickedTag ?? (paidByCompany ? 'materials' : tags.ranked[0]?.key) ?? 'other';
+  const category =
+    pickedTag ??
+    editing?.category ??
+    (paidByCompany ? 'materials' : tags.ranked[0]?.key) ??
+    'other';
   const unit = tags.all.find((tag) => tag.key === category)?.unit ?? null;
   const [qty, setQty] = useState('');
   // Held from the tap until the entry and its photos are done: a second tap would write a second entry.
@@ -161,6 +176,14 @@ function CompanyEntryScreenInner() {
   const [invoiceNo, setInvoiceNo] = useState('');
   const [gstRateBps, setGstRateBps] = useState<number | null>(null);
   const [gstTouched, setGstTouched] = useState<bigint | null>(null);
+  const seeded = useRef(false);
+  useEffect(() => {
+    if (!editing || seeded.current) return;
+    seeded.current = true;
+    setAmount(editing.amount);
+    setDate(editing.occurredOn);
+    setNote(editing.note ?? '');
+  }, [editing]);
 
   // The employee's own rate, else the company-wide default, else none.
   const defaultRate = employee?.daily_rate_minor
@@ -355,6 +378,26 @@ function CompanyEntryScreenInner() {
     savingRef.current = true;
     setSaving(true);
     setError(null);
+    if (editing) {
+      try {
+        await update.mutateAsync({
+          entryId: editing.id,
+          patch: {
+            amount: total.toString(),
+            occurredOn: date,
+            note: note.trim().slice(0, 500) || null,
+            ...(editing.kind === 'expense' ? { category } : {}),
+          },
+        });
+        router.back();
+      } catch (caught) {
+        setError(friendlyError(caught, t.company.couldNotSave, 'company.update'));
+      } finally {
+        savingRef.current = false;
+        setSaving(false);
+      }
+      return;
+    }
     // No column for quantity yet: it rides in the note ("20 bag · site 2").
     const qtyText =
       !paidByCompany && kind === 'expense' && unit && qty.trim() && !byKm
@@ -509,7 +552,7 @@ function CompanyEntryScreenInner() {
           showsVerticalScrollIndicator={false}
         >
           <ScenicHeader
-            title={t.company.addEntry}
+            title={editing ? t.company.editEntry : t.company.addEntry}
             subtitle={view.name}
             circleBack
             titleAlign="start"
@@ -542,23 +585,25 @@ function CompanyEntryScreenInner() {
                 {t.company.introPrivacy}
               </Text>
             ) : null}
-            <StandardCard style={{ flexDirection: 'row', gap: theme.spacing.sm }}>
-              {tiles
-                .filter((tile) => !paidByCompany || tile.id === 'expense')
-                .map((tile) => (
-                  <KindTile
-                    key={tile.id}
-                    icon={tile.icon}
-                    title={tile.title}
-                    sub={tile.sub}
-                    selected={tile.selected}
-                    onPress={() => {
-                      if (tile.id === 'give') setKind(giveSel ? kind : 'advance');
-                      else setKind(tile.id as CompanyEntryKind);
-                    }}
-                  />
-                ))}
-            </StandardCard>
+            {editing ? null : (
+              <StandardCard style={{ flexDirection: 'row', gap: theme.spacing.sm }}>
+                {tiles
+                  .filter((tile) => !paidByCompany || tile.id === 'expense')
+                  .map((tile) => (
+                    <KindTile
+                      key={tile.id}
+                      icon={tile.icon}
+                      title={tile.title}
+                      sub={tile.sub}
+                      selected={tile.selected}
+                      onPress={() => {
+                        if (tile.id === 'give') setKind(giveSel ? kind : 'advance');
+                        else setKind(tile.id as CompanyEntryKind);
+                      }}
+                    />
+                  ))}
+              </StandardCard>
+            )}
 
             <StandardCard style={{ gap: theme.spacing.md }}>
               {giveSel ? (
@@ -730,7 +775,7 @@ function CompanyEntryScreenInner() {
                     onMore={() => setTagsOpen(true)}
                     moreLabel={t.company.tagAll}
                   />
-                  {!paidByCompany && unit && !byKm ? (
+                  {!editing && !paidByCompany && unit && !byKm ? (
                     <View
                       style={{ flexDirection: 'row', alignItems: 'center', gap: theme.spacing.sm }}
                     >
@@ -746,7 +791,9 @@ function CompanyEntryScreenInner() {
                       <Text variant="body">{unit}</Text>
                     </View>
                   ) : null}
-                  {!paidByCompany && (category === 'fuel' || category === 'transport') ? (
+                  {!editing &&
+                  !paidByCompany &&
+                  (category === 'fuel' || category === 'transport') ? (
                     <ChipRow
                       wrap
                       onCard
@@ -798,7 +845,8 @@ function CompanyEntryScreenInner() {
               ) : null}
 
               {/* An employee adding their own claim has nothing to choose here. */}
-              {!canPickPerson && !paidByCompany && employee?.id === view.me?.id ? null : (
+              {editing ||
+              (!canPickPerson && !paidByCompany && employee?.id === view.me?.id) ? null : (
                 <>
                   <FieldLabel>
                     {kind === 'expense' || kind === 'allowance'
@@ -821,7 +869,7 @@ function CompanyEntryScreenInner() {
                 </>
               )}
 
-              {showGst ? (
+              {showGst && !editing ? (
                 <>
                   <FieldLabel>{t.company.gstRate}</FieldLabel>
                   <ChipRow
@@ -851,7 +899,7 @@ function CompanyEntryScreenInner() {
                 icon="document-text-outline"
                 label={t.company.formNote}
                 trailing={
-                  photoRoom ? (
+                  photoRoom && !editing ? (
                     <Pressable
                       accessibilityRole="button"
                       accessibilityLabel={t.company.takePhoto}
@@ -886,6 +934,14 @@ function CompanyEntryScreenInner() {
                   />
                 }
               />
+              {editing ? (
+                <CompanyEntryPhotos
+                  groupId={groupId}
+                  entryId={editing.id}
+                  canAdd
+                  canRemove={(uploader) => view.isAdmin || uploader === view.me?.id}
+                />
+              ) : null}
               {photos.length > 0 ? (
                 <ScrollView horizontal showsHorizontalScrollIndicator={false}>
                   {photos.map((photo, index) => (
@@ -917,7 +973,7 @@ function CompanyEntryScreenInner() {
                   ))}
                 </ScrollView>
               ) : null}
-              {photoRoom ? (
+              {photoRoom && !editing ? (
                 <DashedRow
                   icon="attach"
                   label={t.company.addReceipt}
@@ -930,7 +986,7 @@ function CompanyEntryScreenInner() {
                 </Text>
               ) : null}
 
-              {hasMore ? (
+              {hasMore && !editing ? (
                 <PillButton
                   label={t.company.moreOpen}
                   icon={moreOpen ? 'chevron-up-outline' : 'chevron-down-outline'}
