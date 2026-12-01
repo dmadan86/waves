@@ -43,6 +43,7 @@ import {
   useTheme,
 } from '@waves/ui';
 
+import { useDialog } from '@/lib/dialog';
 import { withScenicGroup } from '@/components/ScenicScope';
 import { CategoryRow, CategorySheet } from '@/components/Category';
 import { DetailRow, DetailRows } from '@/components/DetailRows';
@@ -112,6 +113,7 @@ function EditForm({ groupId, ruleId }: { groupId: string; ruleId: string }) {
   const clearance = useBottomClearance();
   const { t, locale } = useStrings();
   const r = t.groupRecurring;
+  const dialog = useDialog();
   const viewerId = useViewerId();
   const { group, members } = useGroup(groupId);
   const pool = isPoolGroup(group.data);
@@ -450,11 +452,23 @@ function EditForm({ groupId, ruleId }: { groupId: string; ruleId: string }) {
                 label={displayName(member, viewerId)}
                 selected={state.payers.has(member.id)}
                 onPress={() => {
-                  setState((current) => ({
-                    ...current,
-                    payers: new Map([[member.id, current.amount]]),
-                  }));
-                  setPicking(null);
+                  const choose = () => {
+                    setState((current) => ({
+                      ...current,
+                      payers: new Map([[member.id, current.amount]]),
+                    }));
+                    setPicking(null);
+                  };
+                  // Several payers become one: ask first, never drop them silently.
+                  if (state.payers.size > 1)
+                    void dialog
+                      .confirm({
+                        title: r.replacePayersTitle,
+                        body: r.replacePayersBody,
+                        confirmLabel: r.replacePayersAction,
+                      })
+                      .then((ok) => ok && choose());
+                  else choose();
                 }}
               />
             ))}

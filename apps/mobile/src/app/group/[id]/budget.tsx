@@ -14,7 +14,7 @@ import {
   type CurrencyCode,
   fallbackCurrency,
 } from '@waves/core';
-import { AmountField, Button, Card, Row, Screen, Text, useTheme } from '@waves/ui';
+import { AmountField, Button, Card, ProgressBar, Row, Screen, Text, useTheme } from '@waves/ui';
 
 import { PlainHeader } from '@/components/standard';
 import { CategoryBudgets } from '@/components/CategoryBudgets';
@@ -22,7 +22,7 @@ import { withScenicGroup } from '@/components/ScenicScope';
 import { useGroup, useGroupBudget, useSetGroupBudget } from '@/data/hooks';
 import { todayIso } from '@/data/personal';
 import { isViewer } from '@/data/types';
-import { useStrings } from '@/i18n';
+import { fill, useStrings } from '@/i18n';
 import { useViewerId } from '@/lib/auth';
 import { useBottomClearance } from '@/lib/clearance';
 import { friendlyError } from '@/lib/errors';
@@ -55,6 +55,11 @@ function HouseholdBudgetScreen() {
       currency: row.currentVersion!.currency,
       amountMinor: BigInt(row.currentVersion!.amount),
     }));
+
+  // This month's spend in the budget's currency, against the ceiling.
+  const spent = thisMonth
+    .filter((row) => row.currency === currency)
+    .reduce((sum, row) => sum + row.amountMinor, 0n);
 
   const save = async (next: bigint | null): Promise<void> => {
     setError(null);
@@ -110,6 +115,17 @@ function HouseholdBudgetScreen() {
                 : formatMoney(coreMoney(current, currency as CurrencyCode), { locale })}
             </Text>
           )}
+          {current !== null && current > 0n ? (
+            <>
+              <ProgressBar progress={Math.min(1, Number((spent * 1000n) / current) / 1000)} />
+              <Text variant="caption" tone="muted">
+                {fill(t.household.budgetSpent, {
+                  spent: formatMoney(coreMoney(spent, currency as CurrencyCode), { locale }),
+                  budget: formatMoney(coreMoney(current, currency as CurrencyCode), { locale }),
+                })}
+              </Text>
+            </>
+          ) : null}
           {error ? (
             <Text variant="caption" tone="negative">
               {error}

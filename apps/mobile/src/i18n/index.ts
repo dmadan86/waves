@@ -3695,6 +3695,7 @@ export interface UiStrings {
     budgetTitle: string;
     budgetMonthly: string;
     budgetHint: string;
+    budgetSpent: string;
     budgetSave: string;
     budgetClear: string;
     budgetMenu: string;
@@ -3746,6 +3747,9 @@ export interface UiStrings {
     nextOn: string;
     notesLabel: string;
     severalPayers: string;
+    replacePayersTitle: string;
+    replacePayersBody: string;
+    replacePayersAction: string;
     splitKept: string;
     problemName: string;
     problemAmount: string;
@@ -13119,6 +13123,7 @@ const en: UiStrings = {
     budgetTitle: 'Household budget',
     budgetMonthly: 'Monthly budget',
     budgetHint: 'What the household plans to spend each month.',
+    budgetSpent: '{spent} of {budget} spent this month',
     budgetSave: 'Save',
     budgetClear: 'Remove budget',
     budgetMenu: 'Budget',
@@ -13170,6 +13175,9 @@ const en: UiStrings = {
     nextOn: 'Next on',
     notesLabel: 'Notes',
     severalPayers: 'Several people paid. Their shares follow the amount.',
+    replacePayersTitle: 'Change who paid?',
+    replacePayersBody: 'This replaces the several payers with one person.',
+    replacePayersAction: 'Replace',
     splitKept:
       'This split keeps its saved amounts. To change it, stop this one and make a new one.',
     problemName: 'Give it a name.',
@@ -21969,6 +21977,7 @@ const ta: UiStrings = {
     budgetTitle: 'குடும்ப பட்ஜெட்',
     budgetMonthly: 'மாதாந்திர பட்ஜெட்',
     budgetHint: 'குடும்பம் ஒவ்வொரு மாதமும் செலவிடத் திட்டமிடும் தொகை.',
+    budgetSpent: 'இந்த மாதம் {budget}-இல் {spent} செலவிடப்பட்டது',
     budgetSave: 'சேமி',
     budgetClear: 'பட்ஜெட்டை நீக்கு',
     budgetMenu: 'பட்ஜெட்',
@@ -22020,6 +22029,9 @@ const ta: UiStrings = {
     nextOn: 'அடுத்த தேதி',
     notesLabel: 'குறிப்புகள்',
     severalPayers: 'பலர் செலுத்தினர். அவர்களின் பங்குகள் தொகையைப் பின்தொடரும்.',
+    replacePayersTitle: 'யார் செலுத்தினார் என்பதை மாற்றவா?',
+    replacePayersBody: 'இது பல பணம் செலுத்தியவர்களை ஒருவராக மாற்றும்.',
+    replacePayersAction: 'மாற்று',
     splitKept: 'இந்தப் பிரிப்பு சேமித்த தொகைகளையே வைத்திருக்கும். மாற்ற, இதை நிறுத்தி புதியதை உருவாக்குங்கள்.',
     problemName: 'ஒரு பெயர் கொடுங்கள்.',
     problemAmount: 'தொகையை உள்ளிடுங்கள்.',
@@ -30860,6 +30872,7 @@ const hi: UiStrings = {
     budgetTitle: 'घर का बजट',
     budgetMonthly: 'मासिक बजट',
     budgetHint: 'घर हर महीने जितना खर्च करने की योजना बनाता है।',
+    budgetSpent: 'इस महीने {budget} में से {spent} खर्च हुआ',
     budgetSave: 'सहेजें',
     budgetClear: 'बजट हटाएँ',
     budgetMenu: 'बजट',
@@ -30911,6 +30924,9 @@ const hi: UiStrings = {
     nextOn: 'अगली तारीख',
     notesLabel: 'टिप्पणी',
     severalPayers: 'कई लोगों ने भुगतान किया। उनके हिस्से राशि के साथ बदलेंगे।',
+    replacePayersTitle: 'किसने भुगतान किया, बदलें?',
+    replacePayersBody: 'इससे कई भुगतानकर्ताओं की जगह एक व्यक्ति आ जाएगा।',
+    replacePayersAction: 'बदलें',
     splitKept: 'इस बँटवारे की सहेजी राशियाँ वैसी ही रहेंगी। बदलने के लिए इसे बंद करके नया बनाएँ।',
     problemName: 'इसे एक नाम दें।',
     problemAmount: 'राशि दर्ज करें।',
@@ -39802,6 +39818,7 @@ const ar: UiStrings = {
     budgetTitle: 'ميزانية البيت',
     budgetMonthly: 'الميزانية الشهرية',
     budgetHint: 'ما يخطط البيت لإنفاقه كل شهر.',
+    budgetSpent: 'أُنفق {spent} من {budget} هذا الشهر',
     budgetSave: 'حفظ',
     budgetClear: 'إزالة الميزانية',
     budgetMenu: 'الميزانية',
@@ -39853,6 +39870,9 @@ const ar: UiStrings = {
     nextOn: 'التالي في',
     notesLabel: 'ملاحظات',
     severalPayers: 'دفع عدة أشخاص. تتبع حصصهم المبلغ.',
+    replacePayersTitle: 'تغيير من دفع؟',
+    replacePayersBody: 'سيحل شخص واحد محل عدة أشخاص دفعوا.',
+    replacePayersAction: 'استبدال',
     splitKept: 'يحتفظ هذا التقسيم بمبالغه المحفوظة. لتغييره أوقف هذا وأنشئ واحدًا جديدًا.',
     problemName: 'أعطه اسمًا.',
     problemAmount: 'أدخل مبلغًا.',
