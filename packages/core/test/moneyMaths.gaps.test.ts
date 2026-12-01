@@ -98,7 +98,7 @@ describe('remainder rotation', () => {
         ['b', 0n],
         ['c', 2n],
       ]),
-      'seed',
+      'a',
     );
     expect(out.get('b')).toBe(0n);
     expect(sum(out)).toBe(100n);
@@ -157,7 +157,7 @@ describe('remainder rotation', () => {
       fc.property(fc.uniqueArray(fc.string({ maxLength: 6 })), (ids) => {
         const out = stableOrder(ids);
         expect(out).toHaveLength(ids.length);
-        expect([...out].sort()).toEqual(out);
+        expect(out).toEqual([...ids].sort());
       }),
     );
   });
