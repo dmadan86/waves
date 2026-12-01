@@ -63,7 +63,7 @@ export function PersonalTabHeader({ title, actions }: { title?: string; actions?
 
   return (
     <TabHeaderBar
-      pill={<SpacePill current="personal" label={t.spaces.personal} />}
+      pill={<SpacePill current="money" label={t.spaces.personal} />}
       bell={{
         label: t.personalHome.reminders,
         dot: hasDue(upcoming),

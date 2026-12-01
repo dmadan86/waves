@@ -9,7 +9,7 @@ const read = (p: string) => readFileSync(join(__dirname, '../src', p), 'utf8');
 describe('Personal redesign: header and menu', () => {
   const header = read('components/personal/PersonalTabHeader.tsx');
   it('every Personal tab root wears the one header with the space pill', () => {
-    expect(header).toContain('<SpacePill current="personal"');
+    expect(header).toContain('<SpacePill current="money"');
     for (const f of [
       'app/(tabs)/me.tsx',
       'app/personal/transactions.tsx',

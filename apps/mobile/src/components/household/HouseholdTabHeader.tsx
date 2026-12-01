@@ -66,7 +66,7 @@ export function HouseholdTabHeader({
   ];
   return (
     <TabHeaderBar
-      pill={<SpacePill plain current="personal" label={name} />}
+      pill={<SpacePill plain current={groupId} label={name} />}
       onBack={onBack}
       bell={{
         label: t.personalHome.reminders,

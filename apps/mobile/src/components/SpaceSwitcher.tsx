@@ -5,6 +5,7 @@
 
 import { useRef, useState } from 'react';
 import Ionicons from '@expo/vector-icons/Ionicons';
+import { useSegments } from 'expo-router';
 import { Image, Pressable, View } from 'react-native';
 
 import { Text, iconSize, useTheme } from '@waves/ui';
@@ -21,7 +22,7 @@ import { usePendingCount } from '@/lib/companyPending';
 import { router } from '@/lib/navigation';
 import { companyTint, familyTile, switcherRows } from '@/lib/topSwitcher';
 import { useToast } from '@/lib/toast';
-import type { Space } from '@/lib/spaces';
+import { spaceMove, type Space } from '@/lib/spaces';
 import { useViewerCompanyIds, useViewerRole } from '@/lib/useCompanyTab';
 import { useRememberSpace } from '@/lib/useSpaces';
 import { useViewerIdentity } from '@/lib/viewerIdentity';
@@ -62,9 +63,9 @@ function FamilyRow({
       leading={
         <View
           style={{
-            width: 40,
-            height: 40,
-            borderRadius: 11,
+            width: 32,
+            height: 32,
+            borderRadius: 9,
             alignItems: 'center',
             justifyContent: 'center',
             backgroundColor: theme.tint[tile.tint].bg,
@@ -120,13 +121,13 @@ function CompanyRow({
       onSettings={onSettings}
       leading={
         logo ? (
-          <Image source={{ uri: logo }} style={{ width: 40, height: 40, borderRadius: 11 }} />
+          <Image source={{ uri: logo }} style={{ width: 32, height: 32, borderRadius: 9 }} />
         ) : (
           <View
             style={{
-              width: 40,
-              height: 40,
-              borderRadius: 11,
+              width: 32,
+              height: 32,
+              borderRadius: 9,
               alignItems: 'center',
               justifyContent: 'center',
               backgroundColor: theme.tint[companyTint(group.id)].bg,
@@ -144,7 +145,7 @@ function CompanyRow({
   );
 }
 
-/** The "Switch space" sheet: Personal, the viewer's Family and Couple spaces, their companies, and Create a new company. */
+/** The "Switch space" sheet: With people, Personal, the viewer's Family and Couple spaces, their companies, and Create a new company. */
 export function SpaceSwitchSheet({
   current,
   open,
@@ -157,6 +158,7 @@ export function SpaceSwitchSheet({
   open: boolean;
   onClose: () => void;
 }) {
+  const theme = useTheme();
   const { t } = useStrings();
   const remember = useRememberSpace();
   const toast = useToast();
@@ -164,7 +166,7 @@ export function SpaceSwitchSheet({
   const groups = useGroups().data ?? [];
   const companies = companyIds.flatMap((id) => groups.filter((g) => g.id === id));
   const families = groups.filter((g) => g.type === 'home' || g.type === 'couple');
-  const personal = current === 'personal';
+  const segments = useSegments() as readonly string[];
   const viewer = useViewerIdentity();
 
   const go = (space: Space) => {
@@ -173,18 +175,22 @@ export function SpaceSwitchSheet({
     remember(space);
     const name =
       space === 'personal'
-        ? t.spaces.personal
-        : companies.find((g) => g.id === space)?.name?.trim() || t.company.tab;
+        ? t.homeDash.withPeople
+        : space === 'money'
+          ? t.spaces.personal
+          : companies.find((g) => g.id === space)?.name?.trim() || t.company.tab;
     toast.show(fill(t.spaces.switchedTo, { name }));
-    const href = space === 'personal' ? '/' : `/group/${space}`;
-    if (personal) router.push(href);
-    else if (space === 'personal') router.navigate('/');
-    else router.replace(href);
+    const { href, how } = spaceMove(current, space, segments);
+    router[how](href as never);
   };
 
-  const [personalRow] = switcherRows(
-    [{ id: 'personal', title: t.spaces.personal, subtitle: t.spaces.personalBody }],
-    personal ? 'personal' : '',
+  const [withPeopleRow] = switcherRows(
+    [{ id: 'personal', title: t.homeDash.withPeople, subtitle: t.spaces.personalBody }],
+    current === 'personal' ? 'personal' : '',
+  );
+  const [moneyRow] = switcherRows(
+    [{ id: 'money', title: t.spaces.personal, subtitle: t.spaces.moneyBody }],
+    current === 'money' ? 'money' : '',
   );
 
   return (
@@ -193,14 +199,32 @@ export function SpaceSwitchSheet({
       onClose={onClose}
       closeLabel={t.common.close}
       anchorBottom={anchorBottom}
-      title={t.spaces.pillLabel}
-      subtitle={t.spaces.pillSubtitle}
+      title={t.spaces.switchTitle}
     >
       <TopSwitcherRow
-        row={personalRow}
+        row={withPeopleRow}
         settingsLabel={t.account.faceSettings}
         onPress={() => go('personal')}
-        leading={<PersonAvatar name={viewer.name} avatarUrl={viewer.avatarUrl} size={40} />}
+        leading={<PersonAvatar name={viewer.name} avatarUrl={viewer.avatarUrl} size={32} />}
+      />
+      <TopSwitcherRow
+        row={moneyRow}
+        settingsLabel={t.account.faceSettings}
+        onPress={() => go('money')}
+        leading={
+          <View
+            style={{
+              width: 32,
+              height: 32,
+              borderRadius: 9,
+              alignItems: 'center',
+              justifyContent: 'center',
+              backgroundColor: theme.tint.mint.bg,
+            }}
+          >
+            <Ionicons name="wallet-outline" size={iconSize.lg} color={theme.tint.mint.ink} />
+          </View>
+        }
       />
       {families.map((g) => (
         <FamilyRow
@@ -244,7 +268,7 @@ export function SpacePill({
 }: {
   current: Space;
   label: string;
-  /** A household's own name: the same pill, but nothing to switch to. */
+  /** A household's own name: the same pill with the household icon. */
   plain?: boolean;
 }) {
   const theme = useTheme();
@@ -252,10 +276,8 @@ export function SpacePill({
   const [open, setOpen] = useState(false);
   const [anchorBottom, setAnchorBottom] = useState<number | null>(null);
   const pillRef = useRef<View>(null);
-  const companyIds = useViewerCompanyIds();
-  // Only-groups users have nothing to switch to: a plain label, no chevron, no sheet.
-  const switchable = companyIds.length > 0 && !plain;
-  const personal = current === 'personal';
+  // Every space is always reachable (With people and Personal exist for everyone), so it always switches.
+  const switchable = true;
 
   return (
     <>
@@ -286,7 +308,7 @@ export function SpacePill({
         }}
       >
         <Ionicons
-          name={plain ? 'people-circle' : personal ? 'person-circle' : 'business'}
+          name={plain ? 'people-circle' : current === 'money' ? 'person-circle' : 'business'}
           size={iconSize.lg}
           color={theme.color.brand}
         />
