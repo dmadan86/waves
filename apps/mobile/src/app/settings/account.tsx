@@ -79,7 +79,8 @@ export default function AccountScreen() {
   // out is the wrong answer to that.
   if (!profile) {
     return (
-      <Screen>
+      <Screen edges={[]}>
+        <PlainHeader title={t.contact.title} />
         {profileSettled ? (
           <EmptyState
             title={t.loadError}
@@ -87,7 +88,9 @@ export default function AccountScreen() {
             action={<Button label={t.retry} variant="secondary" onPress={reloadProfile} />}
           />
         ) : (
-          <View />
+          <View style={{ flex: 1, alignItems: 'center', justifyContent: 'center' }}>
+            <ActivityIndicator />
+          </View>
         )}
       </Screen>
     );
@@ -193,10 +196,12 @@ function AccountForm() {
   const [unlinking, setUnlinking] = useState<ContactChannel | null>(null);
   const { confirm: confirmDialog } = useDialog();
   const loadUnlinks = useCallback(() => {
-    void fetchContactUnlinks().then((rows) => {
-      setUnlinks(rows);
-      setNow(Date.now());
-    });
+    void fetchContactUnlinks()
+      .then((rows) => {
+        setUnlinks(rows);
+        setNow(Date.now());
+      })
+      .catch(() => undefined); // offline: the unlock dates just stay hidden
   }, []);
   useEffect(() => {
     loadUnlinks();

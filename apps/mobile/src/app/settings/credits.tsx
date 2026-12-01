@@ -95,6 +95,7 @@ export default function CreditsScreen() {
     setBusy(true);
     try {
       if ((await buyCreditPack(pack)) === 'pending') setMessage(t.rewardedAds.pending);
+      else setMessage(plural(locale, (await readCredits())?.credits ?? 0, t.credits.balance));
       await wallet.refetch();
     } catch {
       setMessage(t.rewardedAds.error);
@@ -134,6 +135,18 @@ export default function CreditsScreen() {
         <ScenicBody>
           {free ? (
             <>
+              {wallet.isError && !s ? (
+                <StandardCard style={{ gap: theme.spacing.sm }}>
+                  <Text variant="caption" tone="muted">
+                    {t.loadErrorBody}
+                  </Text>
+                  <Button
+                    label={t.retry}
+                    variant="secondary"
+                    onPress={() => void wallet.refetch()}
+                  />
+                </StandardCard>
+              ) : null}
               <StandardCard style={{ gap: theme.spacing.xs }}>
                 <Text variant="caption" tone="muted">
                   {t.credits.yourCredits}

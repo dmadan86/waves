@@ -18,7 +18,7 @@ import { ownRailHint } from '@/lib/ownRailHint';
 import { useTabBarStandDown } from '@/lib/useTabBarStandDown';
 import { useState } from 'react';
 import Ionicons from '@expo/vector-icons/Ionicons';
-import { Pressable, ScrollView, TextInput, View } from 'react-native';
+import { ActivityIndicator, Pressable, ScrollView, TextInput, View } from 'react-native';
 
 import {
   countryFlag,
@@ -61,7 +61,8 @@ export default function PayingScreen() {
   // out is the wrong answer to that.
   if (!profile) {
     return (
-      <Screen>
+      <Screen edges={[]}>
+        <PlainHeader title={t.receiving.title} />
         {profileSettled ? (
           <EmptyState
             title={t.loadError}
@@ -69,7 +70,9 @@ export default function PayingScreen() {
             action={<Button label={t.retry} variant="secondary" onPress={reloadProfile} />}
           />
         ) : (
-          <View />
+          <View style={{ flex: 1, alignItems: 'center', justifyContent: 'center' }}>
+            <ActivityIndicator />
+          </View>
         )}
       </Screen>
     );

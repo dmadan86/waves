@@ -55,7 +55,9 @@ export default function DollarSettingsScreen() {
                   // A picker row, not a door: choosing is idempotent and every
                   // tap should land.
                   repeatable
-                  accessibilityLabel={`${row.title}${chosen ? ', selected' : ''}`}
+                  accessibilityLabel={row.title}
+                  accessibilityRole="radio"
+                  accessibilityState={{ checked: chosen, selected: chosen }}
                   trailing={
                     chosen ? (
                       <Ionicons name="checkmark" size={iconSize.lg} color={theme.color.brand} />

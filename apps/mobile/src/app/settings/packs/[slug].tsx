@@ -33,12 +33,14 @@ import { PlainHeader } from '@/components/standard/PlainHeader';
 import { useInstallPack, useInstalledPacks, usePacks, useUninstallPack } from '@/data/packs';
 import { plural, useStrings } from '@/i18n';
 import { useDialog } from '@/lib/dialog';
+import { useToast } from '@/lib/toast';
 
 export default function PackScreen() {
   const theme = useTheme();
   const clearance = useTabBarClearance();
   const { t, locale } = useStrings();
   const { confirm } = useDialog();
+  const toast = useToast();
   const { slug } = useLocalSearchParams<{ slug: string }>();
 
   const packs = usePacks();
@@ -78,7 +80,10 @@ export default function PackScreen() {
   const income = pack.entries.filter((entry) => entry.axis === 'income');
 
   const onInstall = (): void => {
-    install.mutate(pack, { onSuccess: (count) => setAdded(count) });
+    install.mutate(pack, {
+      onSuccess: (count) => setAdded(count),
+      onError: () => toast.show(t.couldNotSave, 'negative'),
+    });
   };
 
   const onUninstall = async (): Promise<void> => {
@@ -89,7 +94,11 @@ export default function PackScreen() {
       confirmLabel: t.packs.uninstall,
       tone: 'danger',
     });
-    if (ok) uninstall.mutate(record.installId, { onSuccess: () => setAdded(null) });
+    if (ok)
+      uninstall.mutate(record.installId, {
+        onSuccess: () => setAdded(null),
+        onError: () => toast.show(t.couldNotSave, 'negative'),
+      });
   };
 
   return (

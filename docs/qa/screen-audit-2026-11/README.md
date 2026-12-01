@@ -25,7 +25,7 @@ All 25 P0s are fixed. P1 counts are approximate, taken from the PR lists, not re
 | 03      | 3 of 3   | 24 of 106         | #2165, #2167, #2169, #2176, #2185, #2187               |
 | 04 + 05 | 4 of 4   | 40 of 85          | #2166, #2174, #2178, #2181                             |
 | 06      | 9 of 9   | 35 of 83          | #2163, #2165, #2172, #2173, #2179, #2182, #2184, #2187 |
-| 07 + 08 | 3 of 3   | 14 of 72          | #2164, #2168, #2169, #2177                             |
+| 07 + 08 | 3 of 3   | 28 of 72          | #2164, #2168, #2169, #2177, settings batch 2           |
 
 ## Open, needs the owner
 
@@ -52,7 +52,7 @@ Real P1s left. Paths are under `src/app/` unless noted.
 4. Edit a saved company entry: `company-entry.tsx`
 5. Mileage in miles by region (entry form, rate settings, statements, web)
 6. Tax ID fields beyond IFSC/PAN/GSTIN (DB CHECK migration)
-7. Settings: two-step device-auth gate, storage upsell copy, delete-account copy and balances error, import member picker
+7. Settings: two-step device-auth gate, delete-account copy (needs the server erase function checked), import member picker, feedback Send with only a rating, invite screen when referrals are off, notifications loading with no profile, connected-apps plain-language scopes
 8. Company: confirm before marking a follow-up lost, keyboard avoidance on client-add and bill form, files header, import preview footer and hardware back, two-step confirm on turn-off
 9. Company calendar rows open a read-only sheet; Clients single card
 10. Friends: settled-friends chip, person overflow menu for everyone, merge flow overlays, contacts offline queue

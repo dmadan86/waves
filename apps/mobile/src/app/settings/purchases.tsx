@@ -10,7 +10,7 @@ import { useQuery, useQueryClient } from '@tanstack/react-query';
 import { PLAN_CHANGE_QUERY_KEYS } from '@/lib/planChangeKeys';
 import * as Clipboard from 'expo-clipboard';
 import { useState } from 'react';
-import { Linking, Platform, Pressable, ScrollView, View } from 'react-native';
+import { ActivityIndicator, Linking, Platform, Pressable, ScrollView, View } from 'react-native';
 
 import { isPaidTier } from '@waves/core';
 import {
@@ -168,7 +168,17 @@ export default function PurchasesScreen() {
         }}
         showsVerticalScrollIndicator={false}
       >
-        {status === null ? (
+        {status === null && query.isLoading ? (
+          <ActivityIndicator style={{ marginTop: theme.spacing.xl }} />
+        ) : status === null && query.isError ? (
+          <EmptyState
+            title={t.loadError}
+            body={t.loadErrorBody}
+            action={
+              <Button label={t.retry} variant="secondary" onPress={() => void query.refetch()} />
+            }
+          />
+        ) : status === null ? (
           <EmptyState
             title={p.emptyTitle}
             body={p.emptyBody}
