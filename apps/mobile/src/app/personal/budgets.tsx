@@ -43,6 +43,7 @@ import {
   Button,
   directionalIcon,
   IconButton,
+  iconSize,
   Row,
   Screen,
   Sheet,
@@ -61,7 +62,7 @@ import { useDefaultCurrency } from '@/lib/currency';
 import { fill, useStrings } from '@/i18n';
 import { CalmBar } from '@/components/calm/SummaryLine';
 import { NudgeRow } from '@/components/calm/NudgeRow';
-import { ListCard, ListItem, LIST_TILE } from '@/components/standard';
+import { ListCard, ListItem, LIST_TILE, SegmentedPills } from '@/components/standard';
 import { sortCategories } from '@/lib/calm/budgetSummary';
 import { PersonalGuard } from '@/components/PersonalGuard';
 import { useBottomClearance } from '@/lib/clearance';
@@ -74,7 +75,6 @@ import { budgetsOverview } from '@/lib/budgetsOverview';
 import { router } from '@/lib/navigation';
 import { useDialog } from '@/lib/dialog';
 import { useToast } from '@/lib/toast';
-import { SPEC_ACCENT, SPEC_INK, SPEC_MUTED } from '@/lib/specPalette';
 
 function BudgetsScreenBody() {
   const theme = useTheme();
@@ -109,7 +109,7 @@ function BudgetsScreenBody() {
   const categoryBudgets = budgets.filter((x) => x.category !== null);
   const c = t.calm;
   // Flat white 12dp cards on the canvas: no border, no shadow, no gradient.
-  const flat = { backgroundColor: theme.color.surface, borderRadius: 12 } as const;
+  const flat = { backgroundColor: theme.color.surface, borderRadius: theme.radius.lg } as const;
   const sortedBudgets = sortCategories(
     categoryBudgets.map((budget) => ({
       id: budget.id,
@@ -209,6 +209,13 @@ function BudgetsScreenBody() {
                 </Row>
               ))}
             </View>
+            {overview.overall ? (
+              <Ionicons
+                name={directionalIcon('chevron-forward')}
+                size={iconSize.sm}
+                color={theme.color.textMuted}
+              />
+            ) : null}
           </Pressable>
         ) : null}
 
@@ -507,7 +514,7 @@ function BudgetEditor({
             style={({ pressed }) => ({
               width: 36,
               height: 36,
-              borderRadius: 18,
+              borderRadius: 36 / 2,
               alignItems: 'center',
               justifyContent: 'center',
               backgroundColor: theme.color.surfaceMuted,
@@ -518,10 +525,10 @@ function BudgetEditor({
           </Pressable>
         </Row>
 
-        <ScopeTabs
+        <SegmentedPills
           value={scope}
           onChange={setScope}
-          tabs={[
+          options={[
             { value: 'overall', label: t.personal.overall, icon: 'bar-chart-outline' },
             { value: 'category', label: t.personal.category, icon: 'grid-outline' },
           ]}
@@ -543,7 +550,7 @@ function BudgetEditor({
               gap: 6,
               paddingHorizontal: 12,
               paddingVertical: 6,
-              borderRadius: 14,
+              borderRadius: theme.radius.md,
               backgroundColor: lavender,
             }}
           >
@@ -558,7 +565,7 @@ function BudgetEditor({
           style={{
             alignItems: 'center',
             justifyContent: 'space-between',
-            borderRadius: 18,
+            borderRadius: theme.radius.lg,
             backgroundColor: tinted ? tint.bg : lavender,
             paddingVertical: 12,
             paddingHorizontal: 20,
@@ -587,16 +594,16 @@ function BudgetEditor({
             style={{
               alignItems: 'center',
               gap: 12,
-              borderRadius: 18,
-              padding: 14,
+              borderRadius: theme.radius.lg,
+              padding: theme.spacing.md,
               backgroundColor: tinted ? tint.bg : lavender,
             }}
           >
             <View
               style={{
-                width: 38,
-                height: 38,
-                borderRadius: 19,
+                width: 40,
+                height: 40,
+                borderRadius: 40 / 2,
                 alignItems: 'center',
                 justifyContent: 'center',
                 backgroundColor: theme.color.surface,
@@ -649,31 +656,7 @@ function BudgetEditor({
           </Pressable>
         ) : null}
 
-        <Pressable
-          accessibilityRole="button"
-          accessibilityLabel={t.personal.save}
-          accessibilityState={{ disabled: !canSave }}
-          disabled={!canSave}
-          onPress={onSave}
-          style={({ pressed }) => ({
-            height: 54,
-            borderRadius: 27,
-            alignItems: 'center',
-            justifyContent: 'center',
-            backgroundColor: canSave ? accent : theme.color.surfaceMuted,
-            opacity: pressed ? 0.88 : 1,
-          })}
-        >
-          <Text
-            style={{
-              fontSize: 17,
-              fontWeight: '700',
-              color: canSave ? '#FFFFFF' : theme.color.textFaint,
-            }}
-          >
-            {t.personal.save}
-          </Text>
-        </Pressable>
+        <Button label={t.personal.save} fullWidth disabled={!canSave} onPress={onSave} />
 
         {budget ? (
           <Button
@@ -702,67 +685,15 @@ function BudgetEditor({
   );
 }
 
-/** The mockup's inks in the light theme; the theme's own in the dark. */
+/** The sheet's inks, all from the theme (light and dark). */
 function useBudgetInks() {
   const theme = useTheme();
-  const dark = theme.scheme === 'dark';
   return {
-    dark,
-    ink: dark ? theme.color.text : SPEC_INK,
-    muted: dark ? theme.color.textMuted : SPEC_MUTED,
-    accent: dark ? theme.color.brand : SPEC_ACCENT,
-    lavender: dark ? theme.color.surfaceMuted : '#F3F0FE',
+    ink: theme.color.text,
+    muted: theme.color.textMuted,
+    accent: theme.color.brand,
+    lavender: theme.color.brandSoft,
   };
-}
-
-type IconName = keyof typeof Ionicons.glyphMap;
-
-/** Overall or Category, as a lavender track with the chosen half lit. */
-function ScopeTabs<T extends string>({
-  value,
-  onChange,
-  tabs,
-}: {
-  value: T;
-  onChange: (next: T) => void;
-  tabs: readonly { value: T; label: string; icon: IconName }[];
-}) {
-  const { dark, ink, accent, lavender } = useBudgetInks();
-  return (
-    <Row
-      accessibilityRole="tablist"
-      style={{ padding: 4, borderRadius: 24, backgroundColor: lavender, gap: 4 }}
-    >
-      {tabs.map((tab) => {
-        const on = tab.value === value;
-        return (
-          <Pressable
-            key={tab.value}
-            accessibilityRole="tab"
-            accessibilityState={{ selected: on }}
-            onPress={() => onChange(tab.value)}
-            style={{
-              flex: 1,
-              height: 40,
-              borderRadius: 20,
-              flexDirection: 'row',
-              alignItems: 'center',
-              justifyContent: 'center',
-              gap: 8,
-              backgroundColor: on ? (dark ? '#3A3470' : '#E2DAFD') : 'transparent',
-            }}
-          >
-            <Ionicons name={tab.icon} size={17} color={on ? accent : ink} />
-            <Text
-              style={{ fontSize: 15, fontWeight: on ? '700' : '500', color: on ? accent : ink }}
-            >
-              {tab.label}
-            </Text>
-          </Pressable>
-        );
-      })}
-    </Row>
-  );
 }
 
 /** A round − or + beside the amount; faded when it would do nothing. */
@@ -776,17 +707,17 @@ function StepDisc({
   onPress?: () => void;
 }) {
   const theme = useTheme();
-  const { dark, accent } = useBudgetInks();
+  const { accent } = useBudgetInks();
   return (
     <IconButton label={label} repeatable onPress={onPress}>
       <View
         style={{
           width: 36,
           height: 36,
-          borderRadius: 18,
+          borderRadius: 36 / 2,
           alignItems: 'center',
           justifyContent: 'center',
-          backgroundColor: dark ? theme.color.surface : '#E2DAFD',
+          backgroundColor: theme.color.surface,
           opacity: onPress ? 1 : 0.5,
         }}
       >

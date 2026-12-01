@@ -7,9 +7,9 @@ import type { ReactNode } from 'react';
 import Ionicons from '@expo/vector-icons/Ionicons';
 import { View } from 'react-native';
 
-import { directionalIcon, IconButton, iconSize, Row, Text, useTheme } from '@waves/ui';
+import { iconSize, Text, useTheme } from '@waves/ui';
 
-import { useStrings } from '@/i18n';
+import { PlainHeader } from '@/components/standard';
 import { useBottomClearance } from '@/lib/clearance';
 
 export function ImportHeader({
@@ -22,30 +22,13 @@ export function ImportHeader({
   /** Null hides the arrow, for a step that must not be left (an import under way). */
   onBack: (() => void) | null;
 }): React.JSX.Element {
-  const theme = useTheme();
-  const { t } = useStrings();
   return (
-    <Row style={{ paddingHorizontal: theme.spacing.xl, paddingTop: theme.spacing.md }}>
-      {onBack ? (
-        <IconButton label={t.common.back} onPress={onBack}>
-          <Ionicons
-            name={directionalIcon('chevron-back')}
-            size={iconSize.lg}
-            color={theme.color.text}
-          />
-        </IconButton>
-      ) : null}
-      <View style={{ flex: 1 }}>
-        <Text variant="heading" numberOfLines={1} accessibilityRole="header">
-          {title}
-        </Text>
-        {subtitle ? (
-          <Text variant="caption" tone="muted" numberOfLines={1}>
-            {subtitle}
-          </Text>
-        ) : null}
-      </View>
-    </Row>
+    <PlainHeader
+      title={title}
+      subtitle={subtitle}
+      onBack={onBack ?? undefined}
+      hideBack={!onBack}
+    />
   );
 }
 

@@ -412,7 +412,7 @@ function GroupImportScreen() {
   const hasSettlements = (review?.summary.settlements ?? 0) > 0;
 
   return (
-    <Screen>
+    <Screen edges={state.step === 'source' ? undefined : []}>
       {state.step === 'source' ? null : (
         <ImportHeader
           title={fill(g.titleNamed, { group: title })}

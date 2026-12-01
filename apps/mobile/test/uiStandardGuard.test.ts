@@ -56,8 +56,6 @@ const EXCEPTION =
 const PARTIAL = 'partly migrated: the rest needs a ListItem radio role, dimming or tint support';
 const HEADER =
   'own header on purpose: a photo/hero header, a wizard stepper or a full-screen flow with no back bar';
-const IN_FLIGHT =
-  'owned by an in-flight branch (planning-compact or calm redesign): migrate after it merges';
 
 const RULES: Record<string, { test: (text: string) => boolean; legacy: Record<string, string> }> = {
   'per-row cards (use ListCard + ListItem)': {
@@ -91,7 +89,6 @@ const RULES: Record<string, { test: (text: string) => boolean; legacy: Record<st
       'app/group/[id]/members.tsx': PARTIAL,
       'app/join.tsx': EXCEPTION,
       'app/new-company.tsx': EXCEPTION,
-      'app/personal/budgets.tsx': IN_FLIGHT,
       'app/personal/loans.tsx': EXCEPTION,
       'app/phone.tsx': EXCEPTION,
       'app/settings/delete-account.tsx': EXCEPTION,

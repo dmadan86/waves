@@ -17,21 +17,11 @@ import { useLocalSearchParams } from 'expo-router';
 import { router } from '@/lib/navigation';
 import { ActivityIndicator, Pressable, ScrollView, TextInput, View } from 'react-native';
 
-import {
-  Button,
-  Callout,
-  Card,
-  directionalIcon,
-  iconSize,
-  Row,
-  Screen,
-  Text,
-  useTheme,
-} from '@waves/ui';
+import { Button, Callout, Card, iconSize, Row, Screen, Text, useTheme } from '@waves/ui';
 import Ionicons from '@expo/vector-icons/Ionicons';
 
 import { AiConsentSheet, AiRobot } from '@/components/AiConsentSheet';
-import { PlainHeader, SegmentedPills } from '@/components/standard';
+import { ListCard, ListItem, PlainHeader, RowTile, SegmentedPills } from '@/components/standard';
 import { useSpaceName } from '@/data/personalWealth';
 import { PersonalGuard } from '@/components/PersonalGuard';
 import { todayIso } from '@/data/personal';
@@ -63,28 +53,6 @@ const TILE_ICON = {
   category: 'pricetag-outline',
   merchant: 'storefront-outline',
 } as const;
-
-type TileTint = { bg: string; ink: string; inkMuted: string };
-
-function IconTile({ name, tint }: { name: string; tint: TileTint }) {
-  const theme = useTheme();
-  return (
-    <View
-      accessibilityElementsHidden
-      importantForAccessibility="no"
-      style={{
-        width: 40,
-        height: 40,
-        borderRadius: theme.radius.md,
-        alignItems: 'center',
-        justifyContent: 'center',
-        backgroundColor: tint.bg,
-      }}
-    >
-      <Ionicons name={name as 'home'} size={iconSize.md} color={tint.ink} />
-    </View>
-  );
-}
 
 function NumberTile({ tile, label, value }: { tile: Tile; label: string; value: string }) {
   const theme = useTheme();
@@ -291,43 +259,33 @@ function AskScreenBody() {
 
         {/* Stacked, not a row of chips: the questions are long and wrap at phone width.
             A tap fills the box; the person still presses Ask. */}
-        <View style={{ gap: theme.spacing.sm }}>
+        <ListCard>
           {(
             [
               [s.q1, 'bar-chart', theme.tint.sky],
               [s.q2, 'card', theme.tint.lilac],
               [s.q3, 'restaurant', theme.tint.mint],
             ] as const
-          ).map(([q, icon, tint]) => (
-            <Pressable
+          ).map(([q, icon, tint], i) => (
+            <ListItem
               key={q}
-              accessibilityRole="button"
-              accessibilityLabel={q}
-              disabled={busy}
-              onPress={() => (isPaid ? setText(q) : router.push('/paywall'))}
-              style={{
-                flexDirection: 'row',
-                alignItems: 'center',
-                gap: theme.spacing.md,
-                padding: theme.spacing.sm,
-                paddingEnd: theme.spacing.md,
-                borderRadius: theme.radius.lg,
-                borderWidth: 1,
-                borderColor: theme.color.border,
-                backgroundColor: theme.color.surface,
-                minHeight: 56,
+              divider={i > 0}
+              title={q}
+              titleLines={2}
+              leading={
+                <RowTile tint={tint.bg}>
+                  <Ionicons name={icon} size={iconSize.md} color={tint.ink} />
+                </RowTile>
+              }
+              chevron
+              onPress={() => {
+                if (busy) return;
+                if (isPaid) setText(q);
+                else router.push('/paywall');
               }}
-            >
-              <IconTile name={icon} tint={tint} />
-              <Text style={{ flex: 1 }}>{q}</Text>
-              <Ionicons
-                name={directionalIcon('chevron-forward')}
-                size={iconSize.sm}
-                color={theme.color.textFaint}
-              />
-            </Pressable>
+            />
           ))}
-        </View>
+        </ListCard>
 
         <View
           style={[
@@ -502,32 +460,22 @@ function AskScreenBody() {
                 <Text variant="caption" tone="muted">
                   {s.subscriptionsHint}
                 </Text>
-                {state.answer.subscriptions.map((sub, i) => (
-                  <Row
-                    key={i}
-                    style={{
-                      justifyContent: 'space-between',
-                      alignItems: 'center',
-                      gap: theme.spacing.md,
-                    }}
-                  >
-                    <View style={{ flex: 1, minWidth: 0 }}>
-                      <Text
-                        numberOfLines={1}
-                        style={{ fontWeight: '600', textTransform: 'capitalize' }}
-                      >
-                        {sub.merchant}
-                      </Text>
-                      <Text variant="caption" tone="muted">
-                        {cadenceLabel[sub.cadence]} ·{' '}
-                        {fill(s.lastCharge, { date: dayLabel(sub.lastDate) })}
-                      </Text>
-                    </View>
-                    <Text style={{ fontWeight: '700', fontVariant: ['tabular-nums'] }}>
-                      {fmt(sub.amountMinor, sub.currency)}
-                    </Text>
-                  </Row>
-                ))}
+                <ListCard style={{ borderWidth: 0 }}>
+                  {state.answer.subscriptions.map((sub, i) => {
+                    const detail = `${cadenceLabel[sub.cadence]} · ${fill(s.lastCharge, { date: dayLabel(sub.lastDate) })}`;
+                    const amount = fmt(sub.amountMinor, sub.currency);
+                    return (
+                      <ListItem
+                        key={i}
+                        divider={i > 0}
+                        title={sub.merchant}
+                        subtitle={detail}
+                        amount={amount}
+                        accessibilityLabel={`${sub.merchant}, ${amount}, ${detail}`}
+                      />
+                    );
+                  })}
+                </ListCard>
               </Card>
             ) : null}
 
