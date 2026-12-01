@@ -4977,6 +4977,7 @@ export interface UiStrings {
     activityUndone: string;
     undo: string;
     modeTitle: string;
+    otherWays: string;
     modeKeep: string;
     modeKeepHint: string;
     modeShare: string;
@@ -6188,6 +6189,8 @@ export interface UiStrings {
   /** The people in a group, and the link that brings more in. */
   people: {
     invite: string;
+    aloneTitle: string;
+    aloneHelper: string;
     addSomeone: string;
     namePlaceholder: string;
     contactPlaceholder: string;
@@ -6440,6 +6443,8 @@ export interface UiStrings {
   };
   /** Adding and editing an expense, and reading one off a bill. */
   expense: {
+    draftRestored: string;
+    draftDiscard: string;
     edit: string;
     chooseWhoPaid: string;
     /** Hint under a disabled Save when the amount is still zero. */
@@ -8156,6 +8161,7 @@ export interface UiStrings {
   /** Families inside a group: the settings screen, the split choice, the balances lens. */
   families: {
     countsAsChild: string;
+    countsAsAdult: string;
     empty: string;
     emptyBody: string;
     eachFamilyPays: string;
@@ -14269,6 +14275,7 @@ const en: UiStrings = {
     activityUndone: 'Undid split after {name} left',
     undo: 'Undo',
     modeTitle: "What should happen to {name}'s share?",
+    otherWays: 'Other ways to split it',
     modeKeep: 'Keep as is',
     modeKeepHint: '{name} still owes it. Nothing changes.',
     modeShare: 'Split their part equally',
@@ -15219,6 +15226,8 @@ const en: UiStrings = {
   },
   people: {
     invite: 'Invite',
+    aloneTitle: 'Just you so far',
+    aloneHelper: 'Invite the people you share costs with.',
     addSomeone: 'Add someone',
     namePlaceholder: 'e.g. Alex',
     contactPlaceholder: 'Email or phone, if you want to send them the link',
@@ -15406,6 +15415,8 @@ const en: UiStrings = {
     pickGroupBody: 'Each group keeps its own record.',
   },
   expense: {
+    draftRestored: 'Restored what you typed',
+    draftDiscard: 'Discard',
     edit: 'Edit expense',
     chooseWhoPaid: 'Choose who paid',
     saveNeedsAmount: 'Enter an amount to save',
@@ -16979,7 +16990,8 @@ const en: UiStrings = {
     stops: { one: '{n} stop', other: '{n} stops' },
   },
   families: {
-    countsAsChild: 'Counts as a child (½ share)',
+    countsAsChild: 'Counts as a child (half share)',
+    countsAsAdult: 'Counts as an adult (full share)',
     empty: 'No families yet',
     emptyBody: 'Put people who travel and settle together in one family. Tap + to start the first.',
     eachFamilyPays: 'Each family pays',
@@ -23110,6 +23122,7 @@ const ta: UiStrings = {
     activityUndone: '{name} வெளியேறிய பின் செய்த பிரிப்பு செயல்தவிர்க்கப்பட்டது',
     undo: 'செயல்தவிர்',
     modeTitle: '{name} பங்கை என்ன செய்வது?',
+    otherWays: 'பிரிக்க மற்ற வழிகள்',
     modeKeep: 'அப்படியே வை',
     modeKeepHint: '{name} இன்னும் தர வேண்டும். எதுவும் மாறாது.',
     modeShare: 'அவர் பங்கை சமமாகப் பிரி',
@@ -24084,6 +24097,8 @@ const ta: UiStrings = {
   },
   people: {
     invite: 'அழை',
+    aloneTitle: 'இதுவரை நீங்கள் மட்டும்',
+    aloneHelper: 'செலவைப் பகிரும் நபர்களை அழையுங்கள்.',
     addSomeone: 'ஒருவரைச் சேர்',
     namePlaceholder: 'எ.கா. அலெக்ஸ்',
     contactPlaceholder: 'இணைப்பை அனுப்ப விரும்பினால் மின்னஞ்சல் அல்லது தொலைபேசி',
@@ -24276,6 +24291,8 @@ const ta: UiStrings = {
     pickGroupBody: 'ஒவ்வொரு குழுவும் தனக்கான பதிவை வைத்திருக்கும்.',
   },
   expense: {
+    draftRestored: 'நீங்கள் தட்டச்சு செய்தது மீட்கப்பட்டது',
+    draftDiscard: 'நீக்கு',
     edit: 'செலவைத் திருத்து',
     chooseWhoPaid: 'யார் கொடுத்தார்கள் என்று தேர்ந்தெடுக்கவும்',
     saveNeedsAmount: 'சேமிக்க ஒரு தொகையை உள்ளிடவும்',
@@ -25893,7 +25910,8 @@ const ta: UiStrings = {
     stops: { one: '{n} இடம்', other: '{n} இடங்கள்' },
   },
   families: {
-    countsAsChild: 'குழந்தையாகக் கணக்கிடு (½ பங்கு)',
+    countsAsChild: 'குழந்தையாகக் கணக்கிடு (அரை பங்கு)',
+    countsAsAdult: 'பெரியவராகக் கணக்கிடு (முழு பங்கு)',
     empty: 'இன்னும் குடும்பங்கள் இல்லை',
     emptyBody: 'ஒன்றாகப் பயணம் செய்து தீர்ப்பவர்களை ஒரு குடும்பத்தில் சேர்க்கவும். முதலாவதைத் தொடங்க + ஐத் தட்டவும்.',
     eachFamilyPays: 'ஒவ்வொரு குடும்பமும் செலுத்துவது',
@@ -31966,6 +31984,7 @@ const hi: UiStrings = {
     activityUndone: '{name} के जाने के बाद का बँटवारा वापस लिया',
     undo: 'वापस लें',
     modeTitle: '{name} के हिस्से का क्या करें?',
+    otherWays: 'बाँटने के दूसरे तरीके',
     modeKeep: 'जैसा है वैसा रहने दें',
     modeKeepHint: '{name} को अब भी देना है। कुछ नहीं बदलेगा।',
     modeShare: 'उनका हिस्सा बराबर बाँटें',
@@ -32909,6 +32928,8 @@ const hi: UiStrings = {
   },
   people: {
     invite: 'बुलाएँ',
+    aloneTitle: 'अभी तक सिर्फ़ आप',
+    aloneHelper: 'जिनके साथ खर्च बाँटते हैं, उन्हें बुलाएँ।',
     addSomeone: 'किसी को जोड़ें',
     namePlaceholder: 'जैसे एलेक्स',
     contactPlaceholder: 'ईमेल या फ़ोन, अगर उन्हें लिंक भेजना हो',
@@ -33097,6 +33118,8 @@ const hi: UiStrings = {
     pickGroupBody: 'हर ग्रुप का अपना रिकॉर्ड होता है।',
   },
   expense: {
+    draftRestored: 'आपका लिखा हुआ वापस आ गया',
+    draftDiscard: 'हटाएँ',
     edit: 'खर्च बदलें',
     chooseWhoPaid: 'चुनें किसने दिया',
     saveNeedsAmount: 'सहेजने के लिए राशि दर्ज करें',
@@ -34646,7 +34669,8 @@ const hi: UiStrings = {
     stops: { one: '{n} जगह', other: '{n} जगहें' },
   },
   families: {
-    countsAsChild: 'बच्चे के रूप में गिनें (½ हिस्सा)',
+    countsAsChild: 'बच्चे के रूप में गिनें (आधा हिस्सा)',
+    countsAsAdult: 'वयस्क के रूप में गिनें (पूरा हिस्सा)',
     empty: 'अभी कोई परिवार नहीं',
     emptyBody: 'जो लोग साथ यात्रा करते और हिसाब चुकाते हैं, उन्हें एक परिवार में रखें। पहला बनाने के लिए + दबाएँ।',
     eachFamilyPays: 'हर परिवार दे',
@@ -40959,6 +40983,7 @@ const ar: UiStrings = {
     activityUndone: 'تم التراجع عن التقسيم بعد مغادرة {name}',
     undo: 'تراجع',
     modeTitle: 'ماذا نفعل بحصة {name}؟',
+    otherWays: 'طرق أخرى للتقسيم',
     modeKeep: 'إبقاؤها كما هي',
     modeKeepHint: 'ما زال {name} مدينًا بها. لن يتغير شيء.',
     modeShare: 'تقسيم حصته بالتساوي',
@@ -42051,6 +42076,8 @@ const ar: UiStrings = {
   },
   people: {
     invite: 'دعوة',
+    aloneTitle: 'أنت وحدك حتى الآن',
+    aloneHelper: 'ادعُ من تتشاركون معهم التكاليف.',
     addSomeone: 'أضف شخصًا',
     namePlaceholder: 'مثال: أليكس',
     contactPlaceholder: 'بريد أو هاتف، إن أردت إرسال الرابط إليه',
@@ -42260,6 +42287,8 @@ const ar: UiStrings = {
     pickGroupBody: 'لكل مجموعة سجلها الخاص.',
   },
   expense: {
+    draftRestored: 'تمت استعادة ما كتبته',
+    draftDiscard: 'تجاهل',
     edit: 'تعديل المصروف',
     chooseWhoPaid: 'اختر من دفع',
     saveNeedsAmount: 'أدخل مبلغًا للحفظ',
@@ -44205,7 +44234,8 @@ const ar: UiStrings = {
     },
   },
   families: {
-    countsAsChild: 'يُحسب كطفل (½ حصة)',
+    countsAsChild: 'يُحسب كطفل (نصف حصة)',
+    countsAsAdult: 'يُحسب كبالغ (حصة كاملة)',
     empty: 'لا توجد عائلات بعد',
     emptyBody: 'ضع من يسافرون ويسوّون معًا في عائلة واحدة. اضغط + لبدء الأولى.',
     eachFamilyPays: 'تدفع كل عائلة',

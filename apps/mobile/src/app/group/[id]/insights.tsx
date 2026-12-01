@@ -85,7 +85,7 @@ enum Scope {
 }
 
 /** The window of months the columns show: six, or a year. */
-const MONTH_WINDOWS = [6, 12] as const;
+type MonthWindow = 6 | 12;
 
 /** Leading categories the donut and its legend name; the rest are one slice. */
 const TOP_CATEGORIES = 5;
@@ -317,8 +317,11 @@ function SpendingBody({
   const theme = useTheme();
   const { t } = useStrings();
   const { width: windowWidth } = useWindowDimensions();
-  const [windowSize, setWindowSize] = useState<(typeof MONTH_WINDOWS)[number]>(6);
-  const [windowOpen, setWindowOpen] = useState(false);
+  const windowOptions = [
+    { value: '6' as const, label: t.spendLastMonths.replace('{n}', '6') },
+    { value: '12' as const, label: t.spendLastMonths.replace('{n}', '12') },
+  ];
+  const [windowSize, setWindowSize] = useState<MonthWindow>(6);
   const [showAll, setShowAll] = useState(false);
 
   const exponent = minorUnitExponent(currency);
@@ -477,69 +480,12 @@ function SpendingBody({
       </View>
 
       <View style={{ gap: theme.spacing.md }}>
-        <SectionHeader
-          title={t.byMonth}
-          trailing={
-            <View>
-              <Pressable
-                accessibilityRole="button"
-                accessibilityLabel={t.spendLastMonths.replace('{n}', String(windowSize))}
-                onPress={() => setWindowOpen((open) => !open)}
-                style={{
-                  flexDirection: 'row',
-                  alignItems: 'center',
-                  gap: theme.spacing.xs,
-                  height: 34,
-                  paddingHorizontal: theme.spacing.md,
-                  borderRadius: theme.radius.pill,
-                  backgroundColor: theme.color.surface,
-                  ...theme.shadow.soft,
-                }}
-              >
-                <Text variant="caption" tone="muted">
-                  {t.spendLastMonths.replace('{n}', String(windowSize))}
-                </Text>
-                <Ionicons
-                  name={windowOpen ? 'chevron-up' : 'chevron-down'}
-                  size={iconSize.sm}
-                  color={theme.color.textMuted}
-                />
-              </Pressable>
-            </View>
-          }
+        <SectionHeader title={t.byMonth} />
+        <SegmentedPills<'6' | '12'>
+          value={String(windowSize) as '6' | '12'}
+          onChange={(value) => setWindowSize(Number(value) as MonthWindow)}
+          options={windowOptions}
         />
-        {windowOpen ? (
-          <Row style={{ justifyContent: 'flex-end', gap: theme.spacing.sm }}>
-            {MONTH_WINDOWS.map((size) => (
-              <Pressable
-                key={size}
-                accessibilityRole="button"
-                accessibilityState={{ selected: size === windowSize }}
-                onPress={() => {
-                  setWindowSize(size);
-                  setWindowOpen(false);
-                }}
-                style={{
-                  height: 32,
-                  paddingHorizontal: theme.spacing.md,
-                  borderRadius: theme.radius.pill,
-                  justifyContent: 'center',
-                  backgroundColor:
-                    size === windowSize ? theme.color.selectedFill : theme.color.surface,
-                }}
-              >
-                <Text
-                  variant="caption"
-                  style={{
-                    color: size === windowSize ? theme.color.onSelectedFill : theme.color.textMuted,
-                  }}
-                >
-                  {t.spendLastMonths.replace('{n}', String(size))}
-                </Text>
-              </Pressable>
-            ))}
-          </Row>
-        ) : null}
         <StandardCard style={{ gap: theme.spacing.md }}>
           <MonthBars data={bars} selected={month} onSelect={onSelectMonth} symbol={symbol} />
           {monthRows.length > 0 ? (

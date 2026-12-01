@@ -207,7 +207,8 @@ function FamiliesScreen() {
       options: [
         {
           id: 'child',
-          label: `${unit.weights?.[member.id] === 0.5 ? '✓ ' : ''}${t.families.countsAsChild}`,
+          label:
+            unit.weights?.[member.id] === 0.5 ? t.families.countsAsAdult : t.families.countsAsChild,
         },
         ...(headOf(unit) === member.id ? [] : [{ id: 'head', label: t.families.makeHead }]),
         ...others.map((family) => ({

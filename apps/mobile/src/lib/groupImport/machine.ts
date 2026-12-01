@@ -17,7 +17,7 @@
 import type { DetectedLayout, ImportDateOrder, DecimalStyle, TableRead } from '@waves/core';
 
 import { remapColumn, type ColumnChoice } from './columns';
-import { GHOST, seedMapping } from './people';
+import { allMapped, GHOST, seedMapping } from './people';
 import type { ReviewFilter, RowEdit } from './review';
 
 export type Step = 'source' | 'columns' | 'people' | 'review' | 'commit' | 'result';
@@ -204,7 +204,9 @@ export function reduce(state: ImportState, action: ImportAction): ImportState {
       for (const name of Object.keys(state.matched)) {
         if (mapping[name] !== undefined) kept[name] = true;
       }
-      return { ...state, step: 'people', mapping, matched: kept };
+      // Every name already has an answer: nothing to ask, go straight to the review.
+      const step = allMapped(action.people, mapping) ? 'review' : 'people';
+      return { ...state, step, filter: 'all', mapping, matched: kept };
     }
     case 'mapPerson': {
       const { [action.name]: _dropped, ...matched } = state.matched;

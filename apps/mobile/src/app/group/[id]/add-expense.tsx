@@ -255,6 +255,15 @@ interface ExpenseDraft {
   reimbursable?: boolean;
   /** The saved version an edit's draft was typed over. Absent on a new expense's draft. */
   baseVersionId?: string;
+  /** How it was paid, the picked day and time, the sub-event, deposit and repeat. Older drafts omit them. */
+  paymentMethod?: PaymentMethod;
+  pickedDate?: string | null;
+  pickedTime?: string | null;
+  subEventId?: string | null;
+  isDeposit?: boolean;
+  balanceDueMinor?: string | null;
+  balanceDueDate?: string | null;
+  repeat?: GroupRepeat | null;
 }
 
 /**
@@ -781,6 +790,8 @@ function AddExpenseScreen() {
   // "adjust state when the input changes" pattern) so the form never flashes
   // empty before the data arrives.
   const [seededFor, setSeededFor] = useState<string | null>(null);
+  // A new expense that opened on what was typed last time: say so, and offer to drop it.
+  const [draftRestored, setDraftRestored] = useState(false);
   /**
    * Seed the payer side as one person holding the whole bill — the state every
    * new expense starts in, and the state an older draft or a single-payer bill
@@ -957,6 +968,18 @@ function AddExpenseScreen() {
         setBalanceDueMinor(seeded.balanceDueMinor);
         setBalanceDueDate(seeded.balanceDueDate);
       }
+      // What the draft remembers wins over the saved version or the defaults.
+      if (draft.paymentMethod) setPaymentMethod(draft.paymentMethod);
+      if (draft.pickedDate !== undefined) setPickedDate(draft.pickedDate);
+      if (draft.pickedTime !== undefined) setPickedTime(draft.pickedTime);
+      if (draft.subEventId !== undefined) setSubEventId(draft.subEventId);
+      if (draft.isDeposit !== undefined) {
+        setIsDeposit(draft.isDeposit);
+        setBalanceDueMinor(draft.balanceDueMinor ? BigInt(draft.balanceDueMinor) : null);
+        setBalanceDueDate(draft.balanceDueDate ?? null);
+      }
+      if (draft.repeat !== undefined && !version) setRepeat(draft.repeat);
+      if (!version) setDraftRestored(true);
     } else if (version) {
       // The saved version as an edit starts from it — the same seeding the
       // expense screen's pop-ups use (lib/expenseEdit), so the two write the same
@@ -1451,6 +1474,14 @@ function AddExpenseScreen() {
     payee,
     reimbursable,
     baseVersionId: editing?.currentVersion?.id,
+    paymentMethod,
+    pickedDate,
+    pickedTime,
+    subEventId,
+    isDeposit,
+    balanceDueMinor: balanceDueMinor === null ? null : balanceDueMinor.toString(),
+    balanceDueDate,
+    repeat,
   };
   // An edit writes no draft until something on the form changes: a draft of the
   // untouched form outlived Back and overwrote the saved expense on the next
@@ -2130,6 +2161,30 @@ function AddExpenseScreen() {
             title={editing ? t.expense.edit : t.addExpense}
             subtitle={groupLabel(group.data, members.data ?? [], viewerId)}
           />
+
+          {draftRestored ? (
+            <Row style={{ justifyContent: 'space-between', alignItems: 'center' }}>
+              <Text variant="caption" tone="muted" style={{ flex: 1 }}>
+                {t.expense.draftRestored}
+              </Text>
+              <Pressable
+                accessibilityRole="button"
+                onPress={() => {
+                  setDraftsPaused(true);
+                  void clearDraft(draftKey).then(() => router.back());
+                }}
+                style={{
+                  minHeight: 44,
+                  justifyContent: 'center',
+                  paddingHorizontal: theme.spacing.sm,
+                }}
+              >
+                <Text variant="caption" tone="brand">
+                  {t.expense.draftDiscard}
+                </Text>
+              </Pressable>
+            </Row>
+          ) : null}
 
           {/* The amount, laid over the banner's bottom edge: the one number the
             screen is for, with the currency it is counted in beside it. */}

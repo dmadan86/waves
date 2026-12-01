@@ -35,6 +35,7 @@ import { withScenicGroup } from '@/components/ScenicScope';
 import { EditTextSheet } from '@/components/EditTextSheet';
 import { LinkMemberSheet } from '@/components/LinkMemberSheet';
 import { OverflowMenu } from '@/components/OverflowMenu';
+import { PlainHeader } from '@/components/standard';
 import { ProfileAvatar } from '@/components/ProfileAvatar';
 import { SettingsSection, type SettingsRow } from '@/components/SettingsSection';
 import {
@@ -58,14 +59,7 @@ import { expenseTitle } from '@/data/expenseTitle';
 import { openBalances, removeMemberBody } from '@/data/removeMemberConfirm';
 import { personKeyOf } from '@/data/peopleBalances';
 import { useBlockedUsers } from '@/data/blocked';
-import {
-  displayName,
-  groupLabel,
-  GroupType,
-  isBlockedMember,
-  isGhost,
-  isViewer,
-} from '@/data/types';
+import { displayName, groupLabel, isBlockedMember, isGhost, isViewer } from '@/data/types';
 import { deviceSupportsUpi, fill, plural, useStrings } from '@/i18n';
 import { useAuth, useViewerId } from '@/lib/auth';
 import { useBottomClearance } from '@/lib/clearance';
@@ -81,47 +75,6 @@ import { settleHref } from '@/lib/groupTab';
  *  gold on both the light and dark palettes, the one thing a theme colour
  *  would not promise. */
 const CROWN_GOLD = '#E3A008';
-
-/**
- * The compact member page's own "Group type" word, off the same enum the
- * create and settings screens read from — this is the one place it is only
- * shown, never chosen, so it has no `ChipRow` beside it.
- */
-function groupTypeLabel(type: string | null | undefined, t: ReturnType<typeof useStrings>['t']) {
-  switch (type) {
-    case GroupType.Trip:
-      return t.extras.typeTrip;
-    case GroupType.Home:
-      return t.extras.typeHome;
-    case GroupType.Couple:
-      return t.extras.typeCouple;
-    case GroupType.Event:
-      return t.extras.typeEvent;
-    case GroupType.Friends:
-      return t.extras.typeFriends;
-    default:
-      return t.extras.typeOther;
-  }
-}
-
-/** One of the header's two small facts — member count, group type. */
-function HeaderPill({ label }: { label: string }) {
-  const theme = useTheme();
-  return (
-    <View
-      style={{
-        paddingHorizontal: theme.spacing.sm,
-        paddingVertical: 2,
-        borderRadius: theme.radius.pill,
-        backgroundColor: theme.color.surfaceMuted,
-      }}
-    >
-      <Text variant="micro" tone="muted" numberOfLines={1}>
-        {label}
-      </Text>
-    </View>
-  );
-}
 
 /** The small gold crown on an admin's avatar — the one glyph this app has no
  *  other use for, so it carries no theme token of its own. */
@@ -756,7 +709,6 @@ function MemberScreen() {
   // person card right under it already says. `groupLabel` with no group row
   // (just the members) is the plain "You, X and Y" sentence; with the group
   // row it is that sentence only for an unnamed group, else the group's name.
-  const activeMembers = (members.data ?? []).filter((row) => !row.left_at);
   const groupTitle = group.data?.name?.trim() || groupLabel(group.data, members.data, viewerId);
   const membersSummary = groupLabel(undefined, members.data, viewerId);
   // Their family, when the group has them: the one line that explains why the
@@ -857,45 +809,19 @@ function MemberScreen() {
           },
         ]}
       />
-      <Row
-        style={{
-          paddingHorizontal: theme.spacing.lg,
-          paddingTop: theme.spacing.sm,
-          paddingBottom: theme.spacing.sm,
-          alignItems: 'center',
-          gap: theme.spacing.sm,
-        }}
-      >
-        <IconButton label={t.common.back} onPress={() => router.back()}>
-          <Ionicons
-            name={directionalIcon('chevron-back')}
-            size={iconSize.lg}
-            color={theme.color.text}
-          />
-        </IconButton>
-        <View style={{ flex: 1, minWidth: 0, alignItems: 'center', gap: 2 }}>
-          <Text variant="heading" numberOfLines={1}>
-            {groupTitle}
-          </Text>
-          <Text variant="caption" tone="muted" numberOfLines={1}>
-            {membersSummary}
-          </Text>
-          {family ? (
-            <Text variant="caption" tone="muted" numberOfLines={2} align="center">
-              {fill(t.families.partOf, { name: family.name })}
-            </Text>
-          ) : null}
-          <Row style={{ gap: theme.spacing.xs, marginTop: 2 }}>
-            <HeaderPill
-              label={`\u{1F465} ${plural(locale, activeMembers.length, t.memberCount)}`}
-            />
-            <HeaderPill label={groupTypeLabel(group.data?.type, t)} />
-          </Row>
-        </View>
-        <IconButton label={t.group.more} onPress={() => setMenuOpen(true)}>
-          <Ionicons name="ellipsis-vertical" size={iconSize.lg} color={theme.color.text} />
-        </IconButton>
-      </Row>
+      <PlainHeader
+        title={groupTitle}
+        subtitle={
+          family
+            ? `${membersSummary} · ${fill(t.families.partOf, { name: family.name })}`
+            : membersSummary
+        }
+        trailing={
+          <IconButton label={t.group.more} onPress={() => setMenuOpen(true)}>
+            <Ionicons name="ellipsis-vertical" size={iconSize.lg} color={theme.color.text} />
+          </IconButton>
+        }
+      />
 
       <ScrollView
         style={{ flex: 1 }}
