@@ -196,7 +196,9 @@ export default function PendingChangesScreen() {
               <Ionicons
                 name={view.length === 0 ? 'checkmark' : anyAttention ? 'alert' : 'time'}
                 size={18}
-                color="#FFFFFF"
+                color={
+                  view.length === 0 || anyAttention ? theme.color.fixedWhite : theme.color.onBrand
+                }
               />
             </View>
           </View>

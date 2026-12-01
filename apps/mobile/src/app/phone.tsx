@@ -407,7 +407,7 @@ export default function PhoneScreen() {
                       autoFocus
                       accessibilityLabel={t.signIn.phoneNumber}
                       placeholder={t.entry.phonePlaceholder}
-                      placeholderTextColor="#9A9EB2"
+                      placeholderTextColor={theme.color.textFaint}
                       style={{
                         flex: 1,
                         fontSize: 15,
@@ -550,7 +550,7 @@ function Pill({
 }) {
   const theme = useTheme();
   const inner = busy ? (
-    <ActivityIndicator color="#FFFFFF" />
+    <ActivityIndicator color={theme.color.onButtonPrimary} />
   ) : (
     <>
       <Text
@@ -558,7 +558,7 @@ function Pill({
         style={{
           fontSize: 15,
           fontWeight: '700',
-          color: disabled ? 'rgba(255,255,255,0.92)' : '#FFFFFF',
+          color: disabled ? 'rgba(255,255,255,0.92)' : theme.color.onButtonPrimary,
         }}
       >
         {label}
@@ -566,7 +566,7 @@ function Pill({
       <Ionicons
         name={directionalIcon('arrow-forward')}
         size={18}
-        color={disabled ? 'rgba(255,255,255,0.92)' : '#FFFFFF'}
+        color={disabled ? 'rgba(255,255,255,0.92)' : theme.color.onButtonPrimary}
       />
     </>
   );

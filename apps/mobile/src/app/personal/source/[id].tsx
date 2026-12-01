@@ -40,7 +40,6 @@ import {
   Badge,
   Button,
   Card,
-  directionalIcon,
   EmptyState,
   IconButton,
   iconSize,
@@ -51,6 +50,7 @@ import {
   useTheme,
 } from '@waves/ui';
 
+import { PlainHeader } from '@/components/standard/PlainHeader';
 import { frequencyLabel } from '@/lib/frequencyLabel';
 import { SourceGlyph, useSourceLabel } from '@/components/IncomeSource';
 import {
@@ -293,32 +293,7 @@ function SourceTimelineScreenBody() {
 }
 
 function Header({ title }: { title: string }) {
-  const theme = useTheme();
-  const { t } = useStrings();
-  return (
-    <Row
-      style={{
-        paddingHorizontal: theme.spacing.xl,
-        paddingTop: theme.spacing.md,
-        paddingBottom: theme.spacing.lg,
-        alignItems: 'center',
-      }}
-    >
-      <IconButton label={t.common.back} onPress={() => router.back()}>
-        <Ionicons
-          name={directionalIcon('chevron-back')}
-          size={iconSize.lg}
-          color={theme.color.text}
-        />
-      </IconButton>
-      <View style={{ flex: 1, alignItems: 'center' }}>
-        <Text variant="heading" numberOfLines={1}>
-          {title}
-        </Text>
-      </View>
-      <View style={{ width: iconSize.lg + theme.spacing.md }} />
-    </Row>
-  );
+  return <PlainHeader title={title} />;
 }
 
 /** One period, and what became of it. */

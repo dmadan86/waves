@@ -23,7 +23,6 @@
  */
 
 import { useMemo, useState } from 'react';
-import Ionicons from '@expo/vector-icons/Ionicons';
 import { useMutation, useQueryClient } from '@tanstack/react-query';
 import { ActivityIndicator, ScrollView, View } from 'react-native';
 
@@ -33,9 +32,6 @@ import {
   Button,
   Callout,
   Card,
-  directionalIcon,
-  IconButton,
-  iconSize,
   Row,
   Screen,
   SectionHeader,
@@ -44,6 +40,7 @@ import {
   useTheme,
 } from '@waves/ui';
 
+import { PlainHeader } from '@/components/standard/PlainHeader';
 import { fill, plural, useStrings } from '@/i18n';
 import { friendlyError } from '@/lib/errors';
 import { sameAddress } from '@/lib/contactMatch';
@@ -205,6 +202,7 @@ export default function ContactsScreen(): React.JSX.Element {
   // picked, not the address book.
   return (
     <Screen edges={['top', 'bottom']}>
+      <PlainHeader title={t.misc.fromYourContacts} />
       <View
         style={{
           flex: 1,
@@ -213,20 +211,6 @@ export default function ContactsScreen(): React.JSX.Element {
           gap: theme.spacing.lg,
         }}
       >
-        <Row style={{ paddingTop: theme.spacing.md }}>
-          <IconButton label={t.common.back} onPress={() => router.back()}>
-            <Ionicons
-              name={directionalIcon('chevron-back')}
-              size={iconSize.lg}
-              color={theme.color.text}
-            />
-          </IconButton>
-          <View style={{ flex: 1, alignItems: 'center' }}>
-            <Text variant="heading">{t.misc.fromYourContacts}</Text>
-          </View>
-          <View style={{ width: 44 }} />
-        </Row>
-
         <ChooseGroup
           contacts={picked}
           groups={groups.data}

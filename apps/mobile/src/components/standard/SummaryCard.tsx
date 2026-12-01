@@ -71,7 +71,7 @@ export function SummaryCard({
   const theme = useTheme();
   const dark = theme.scheme === 'dark';
   const titleText = (
-    <Text style={{ fontSize: 18, fontWeight: '800', color: '#FFFFFF' }}>{title}</Text>
+    <Text style={{ fontSize: 18, fontWeight: '800', color: theme.color.fixedWhite }}>{title}</Text>
   );
   return (
     <LinearGradient
@@ -89,20 +89,27 @@ export function SummaryCard({
           style={{ flexDirection: 'row', alignItems: 'center', gap: 4, alignSelf: 'flex-start' }}
         >
           {titleText}
-          <Ionicons name="caret-down" size={14} color="#FFFFFF" />
+          <Ionicons name="caret-down" size={14} color={theme.color.fixedWhite} />
         </Pressable>
       ) : (
         titleText
       )}
       {subtitle ? <Text style={{ fontSize: 13, color: SOFT }}>{subtitle}</Text> : null}
       {headlineLabel ? (
-        <Text style={{ fontSize: 14, fontWeight: '700', color: '#FFFFFF' }}>{headlineLabel}</Text>
+        <Text style={{ fontSize: 14, fontWeight: '700', color: theme.color.fixedWhite }}>
+          {headlineLabel}
+        </Text>
       ) : null}
       {headline ? (
         <Row style={{ alignItems: 'center', gap: theme.spacing.sm }}>
           <ValueTick value={headline} style={{ flex: 1 }}>
             <Text
-              style={{ fontSize: 26, lineHeight: 32, fontWeight: '800', color: '#FFFFFF' }}
+              style={{
+                fontSize: 26,
+                lineHeight: 32,
+                fontWeight: '800',
+                color: theme.color.fixedWhite,
+              }}
               numberOfLines={1}
               adjustsFontSizeToFit
             >
@@ -127,7 +134,7 @@ export function SummaryCard({
               <Ionicons
                 name={I18nManager.isRTL ? 'arrow-back' : 'arrow-forward'}
                 size={18}
-                color="#FFFFFF"
+                color={theme.color.fixedWhite}
               />
             </Pressable>
           ) : null}
@@ -165,7 +172,7 @@ export function SummaryCard({
                   </Text>
                   <ValueTick value={figure.value}>
                     <Text
-                      style={{ fontSize: 15, fontWeight: '700', color: '#FFFFFF' }}
+                      style={{ fontSize: 15, fontWeight: '700', color: theme.color.fixedWhite }}
                       numberOfLines={1}
                       adjustsFontSizeToFit
                       minimumFontScale={0.7}
@@ -214,7 +221,10 @@ export function SummaryCard({
         <View
           style={{ height: 6, borderRadius: 3, backgroundColor: '#FFFFFF40', overflow: 'hidden' }}
         >
-          <ProgressFill ratio={progress.ratio} color={progress.over ? '#FF8A98' : '#FFFFFF'} />
+          <ProgressFill
+            ratio={progress.ratio}
+            color={progress.over ? '#FF8A98' : theme.color.fixedWhite}
+          />
         </View>
       ) : null}
       {footnote ? <Text style={{ fontSize: 12, color: SOFT }}>{footnote}</Text> : null}

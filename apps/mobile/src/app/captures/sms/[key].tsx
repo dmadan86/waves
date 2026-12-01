@@ -60,7 +60,6 @@ import {
   Badge,
   Button,
   Card,
-  directionalIcon,
   Divider,
   IconButton,
   iconSize,
@@ -72,6 +71,7 @@ import {
   useTheme,
 } from '@waves/ui';
 
+import { PlainHeader } from '@/components/standard/PlainHeader';
 import { CategoryBadge, CategorySheet } from '@/components/Category';
 import { DestinationPicker, type DestinationChoice } from '@/components/DestinationPicker';
 import { SignInWall } from '@/components/SignInWall';
@@ -184,16 +184,7 @@ export default function SmsMessageScreen(): React.JSX.Element | null {
     // account does not have: say so, and offer the way back to the list.
     return (
       <Screen edges={['top']}>
-        <Row style={{ padding: theme.spacing.xl, alignItems: 'center', gap: theme.spacing.sm }}>
-          <IconButton label={t.common.back} onPress={() => router.back()}>
-            <Ionicons
-              name={directionalIcon('chevron-back')}
-              size={iconSize.md}
-              color={theme.color.text}
-            />
-          </IconButton>
-          <Text variant="title">{t.smsInbox.detailTitle}</Text>
-        </Row>
+        <PlainHeader title={t.smsInbox.detailTitle} />
         <View style={{ paddingHorizontal: theme.spacing.xl }}>
           {loading ? (
             <InboxSkeleton />
@@ -322,28 +313,14 @@ export default function SmsMessageScreen(): React.JSX.Element | null {
 
   return (
     <Screen edges={['top']}>
-      <Row
-        style={{
-          paddingHorizontal: theme.spacing.xl,
-          paddingTop: theme.spacing.md,
-          alignItems: 'center',
-          gap: theme.spacing.sm,
-        }}
-      >
-        <IconButton label={t.common.back} onPress={() => router.back()}>
-          <Ionicons
-            name={directionalIcon('chevron-back')}
-            size={iconSize.md}
-            color={theme.color.text}
-          />
-        </IconButton>
-        <Text variant="title" style={{ flex: 1 }} numberOfLines={1}>
-          {t.smsInbox.detailTitle}
-        </Text>
-        <IconButton label={t.smsInbox.forget} onPress={() => void forget()}>
-          <Ionicons name="trash-outline" size={iconSize.md} color={theme.color.negative} />
-        </IconButton>
-      </Row>
+      <PlainHeader
+        title={t.smsInbox.detailTitle}
+        trailing={
+          <IconButton label={t.smsInbox.forget} onPress={() => void forget()}>
+            <Ionicons name="trash-outline" size={iconSize.md} color={theme.color.negative} />
+          </IconButton>
+        }
+      />
 
       <ScrollView
         showsVerticalScrollIndicator={false}

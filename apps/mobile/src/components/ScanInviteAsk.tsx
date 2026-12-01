@@ -62,7 +62,7 @@ function AccentTitle({ text }: { text: string }) {
   return (
     <Text
       align="center"
-      style={{ fontSize: 24, lineHeight: 30, fontWeight: '800', color: '#FFFFFF' }}
+      style={{ fontSize: 24, lineHeight: 30, fontWeight: '800', color: theme.color.fixedWhite }}
     >
       {parts.map((part, index) =>
         index % 2 === 1 ? (
@@ -263,7 +263,7 @@ export default function ScanInviteAsk({
               opacity: pressed ? 0.8 : 1,
             })}
           >
-            <Ionicons name="close" size={iconSize.lg} color="#FFFFFF" />
+            <Ionicons name="close" size={iconSize.lg} color={theme.color.fixedWhite} />
           </Pressable>
         </Row>
 
@@ -350,8 +350,8 @@ export default function ScanInviteAsk({
               gap: theme.spacing.sm,
             }}
           >
-            <Ionicons name="camera" size={iconSize.md} color="#FFFFFF" />
-            <Text style={{ fontSize: 15, fontWeight: '700', color: '#FFFFFF' }}>
+            <Ionicons name="camera" size={iconSize.md} color={theme.color.onBrand} />
+            <Text style={{ fontSize: 15, fontWeight: '700', color: theme.color.onBrand }}>
               {t.misc.scanAskAllow}
             </Text>
           </Gradient>

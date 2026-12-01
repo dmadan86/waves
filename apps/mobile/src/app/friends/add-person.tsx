@@ -28,7 +28,6 @@ import {
   Button,
   Callout,
   Card,
-  directionalIcon,
   IconButton,
   iconSize,
   Row,
@@ -39,6 +38,7 @@ import {
   MODAL_ORIENTATIONS,
 } from '@waves/ui';
 
+import { PlainHeader } from '@/components/standard/PlainHeader';
 import { ContactPicker, type PickedContact } from '@/components/ContactPicker';
 import { friendlyError } from '@/lib/errors';
 import { DictateButton } from '@/components/DictateButton';
@@ -237,22 +237,7 @@ export default function AddPersonScreen() {
 
   return (
     <Screen>
-      <Row style={{ paddingHorizontal: theme.spacing.xl, paddingTop: theme.spacing.md }}>
-        <IconButton label={t.common.back} onPress={() => router.back()}>
-          <Ionicons
-            name={directionalIcon('chevron-back')}
-            size={iconSize.lg}
-            color={theme.color.text}
-          />
-        </IconButton>
-        <View style={{ flex: 1, alignItems: 'center' }}>
-          <Row style={{ gap: theme.spacing.xs, alignItems: 'center' }}>
-            <Ionicons name="person-add-outline" size={iconSize.md} color={theme.color.brand} />
-            <Text variant="heading">{t.addPerson.title}</Text>
-          </Row>
-        </View>
-        <View style={{ width: 44 }} />
-      </Row>
+      <PlainHeader title={t.addPerson.title} />
       <ScrollView
         style={{ flex: 1 }}
         contentContainerStyle={{

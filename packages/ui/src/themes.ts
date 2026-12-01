@@ -54,6 +54,9 @@ export interface Theme {
     readonly buttonPrimary: string;
     readonly buttonPrimaryPressed: string;
     readonly onButtonPrimary: string;
+    /** White in both themes: ink or icon on a photo, a black camera view or any fill that does
+        not change with the theme. `onBrand` is navy in dark mode, so it is not this. */
+    readonly fixedWhite: string;
     /** The navy of a selected pill or segment. Not an action button. */
     readonly selectedFill: string;
     readonly onSelectedFill: string;
@@ -144,6 +147,7 @@ export const lightTheme: Theme = {
     buttonPrimary: '#0A66C2',
     buttonPrimaryPressed: '#004182',
     onButtonPrimary: palette.white,
+    fixedWhite: palette.white,
     selectedFill: '#181818',
     onSelectedFill: palette.white,
     skeleton: palette.ink200,
@@ -193,6 +197,7 @@ export const darkTheme: Theme = {
     buttonPrimary: '#0A66C2',
     buttonPrimaryPressed: '#004182',
     onButtonPrimary: palette.white,
+    fixedWhite: palette.white,
     selectedFill: '#181818',
     onSelectedFill: palette.white,
     skeleton: palette.night600,

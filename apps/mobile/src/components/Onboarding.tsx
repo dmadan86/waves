@@ -285,12 +285,21 @@ export function IntroCards({
           >
             <Text
               maxFontSizeMultiplier={COMPACT_TYPE_CAP}
-              style={{ fontSize: 15, fontWeight: '700', color: '#FFFFFF', flexShrink: 1 }}
+              style={{
+                fontSize: 15,
+                fontWeight: '700',
+                color: theme.color.fixedWhite,
+                flexShrink: 1,
+              }}
             >
               {isLast ? t.getStarted : t.next}
             </Text>
             {/* Mirrored with the layout: "next" never points backwards. */}
-            <Ionicons name={directionalIcon('arrow-forward')} size={18} color="#FFFFFF" />
+            <Ionicons
+              name={directionalIcon('arrow-forward')}
+              size={18}
+              color={theme.color.fixedWhite}
+            />
           </Animated.View>
         </Pressable>
       </View>
