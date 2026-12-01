@@ -4,11 +4,12 @@ import { useLocalSearchParams } from 'expo-router';
 import { View } from 'react-native';
 import { FlashList } from '@shopify/flash-list';
 
+import { format, money, type CurrencyCode } from '@waves/core';
+
 import {
   Button,
   Card,
   EmptyState,
-  IconButton,
   iconSize,
   MoneyText,
   Row,
@@ -24,6 +25,7 @@ import {
   useGroup,
   useGroupLedger,
 } from '@/data/hooks';
+import { PlainHeader } from '@/components/standard';
 import { withScenicGroup } from '@/components/ScenicScope';
 import { SettlementProof } from '@/components/SettlementProof';
 import { useBlockedUsers } from '@/data/blocked';
@@ -125,32 +127,18 @@ function PendingConfirmationsScreen() {
     if (ok) pending.forEach((settlement) => confirmSettlement.mutate(settlement.id));
   };
 
+  // One currency: count and total. Mixed currencies: the count alone, never a summed total.
+  const subtitle =
+    pending.length === 0
+      ? undefined
+      : pending.every((s) => s.currency === pending[0]!.currency)
+        ? `${plural(locale, pending.length, t.group.claimsCount)} · ${format(money(total, pending[0]!.currency as CurrencyCode), { locale })}`
+        : plural(locale, pending.length, t.group.claimsCount);
+
   return (
     <Screen>
+      <PlainHeader title={t.group.pendingTitle} subtitle={subtitle} />
       <View style={{ flex: 1, paddingHorizontal: theme.spacing.xl }}>
-        <Row style={{ paddingTop: theme.spacing.md }}>
-          <IconButton label={t.common.close} onPress={() => router.back()}>
-            <Ionicons name="close" size={iconSize.lg} color={theme.color.text} />
-          </IconButton>
-          <View style={{ flex: 1, alignItems: 'center' }}>
-            <Text variant="heading">{t.group.pendingTitle}</Text>
-            {pending.length > 0 && pending.every((s) => s.currency === pending[0]!.currency) ? (
-              <Row style={{ gap: theme.spacing.xs, alignItems: 'baseline' }}>
-                <Text variant="micro" tone="muted">
-                  {plural(locale, pending.length, t.group.claimsCount)} ·
-                </Text>
-                <MoneyText
-                  amount={total}
-                  currency={pending[0]!.currency as never}
-                  locale={locale}
-                  variant="micro"
-                />
-              </Row>
-            ) : null}
-          </View>
-          <View style={{ width: 44 }} />
-        </Row>
-
         <FlashList
           data={pending}
           extraData={`${locale}|${pending.length}|${theme.scheme}`}

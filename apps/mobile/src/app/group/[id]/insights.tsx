@@ -69,7 +69,7 @@ import { useViewerId } from '@/lib/auth';
 import { useBottomClearance } from '@/lib/clearance';
 import { router } from '@/lib/navigation';
 import {
-  compactNumber,
+  compactMoney,
   donutSlices,
   chartMonths,
   monthRange,
@@ -437,7 +437,7 @@ function SpendingBody({
             <Donut
               size={donutSize}
               slices={slices}
-              centre={`${symbol}${compactNumber(toMajor(total))}`}
+              centre={compactMoney(toMajor(total), currency, locale)}
               caption={t.spendDonutTotal}
             />
             <View style={{ flex: 1, minHeight: donutSize, justifyContent: 'space-evenly' }}>

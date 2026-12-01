@@ -22,21 +22,12 @@ import {
   type CurrencyCode,
   type GroupRecurringRule,
 } from '@waves/core';
-import {
-  directionalIcon,
-  EmptyState,
-  IconButton,
-  iconSize,
-  Row,
-  Screen,
-  Text,
-  useTheme,
-} from '@waves/ui';
+import { EmptyState, IconButton, iconSize, Screen, Text, useTheme } from '@waves/ui';
 
 import { useRowAnchors } from '@/lib/useOverflowAnchor';
 import { OverflowMenu } from '@/components/OverflowMenu';
 import { withScenicGroup } from '@/components/ScenicScope';
-import { ListCard, ListItem, RowTile } from '@/components/standard';
+import { ListCard, ListItem, PlainHeader, RowTile } from '@/components/standard';
 import { useGroupRecurring, useUpdateGroupRecurring } from '@/data/groupRecurring';
 import { useGroup } from '@/data/hooks';
 import { useCompanyGroupGuard } from '@/lib/useCompanyGroupGuard';
@@ -91,29 +82,10 @@ function GroupRecurringScreen() {
 
   return (
     <Screen>
-      <Row style={{ paddingHorizontal: theme.spacing.xl, paddingTop: theme.spacing.md }}>
-        <IconButton label={t.common.back} onPress={() => router.back()}>
-          <Ionicons
-            name={directionalIcon('chevron-back')}
-            size={iconSize.lg}
-            color={theme.color.text}
-          />
-        </IconButton>
-        <View style={{ flex: 1, alignItems: 'center' }}>
-          <Text variant="heading">{t.groupRecurring.title}</Text>
-          {group.data ? (
-            <Text variant="micro" tone="muted">
-              {groupLabel(group.data, members.data ?? [])}
-            </Text>
-          ) : null}
-        </View>
-        <IconButton
-          label={t.addExpense}
-          onPress={() => router.push(`/group/${groupId}/add-expense`)}
-        >
-          <Ionicons name="add" size={iconSize.xxl} color={theme.color.brand} />
-        </IconButton>
-      </Row>
+      <PlainHeader
+        title={t.groupRecurring.title}
+        subtitle={group.data ? groupLabel(group.data, members.data ?? []) : undefined}
+      />
 
       <ScrollView
         contentContainerStyle={{

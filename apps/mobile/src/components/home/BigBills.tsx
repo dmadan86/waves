@@ -8,7 +8,15 @@ import { encodeRecurring } from '@waves/core';
 import { Button, Row, Screen, Text, useTheme } from '@waves/ui';
 
 import { useDueMoney } from '@/components/home/ComingUpHome';
-import { EmptyCard, PlainHeader, SectionHeader, StandardCard } from '@/components/standard';
+import {
+  EmptyCard,
+  ListCard,
+  ListItem,
+  PlainHeader,
+  RowTile,
+  SectionHeader,
+  StandardCard,
+} from '@/components/standard';
 import { useRentalStore } from '@/data/personalWealth';
 import { useComingUp } from '@/data/useComingUp';
 import { fill, useStrings } from '@/i18n';
@@ -192,44 +200,26 @@ export function BigBills({
               </Row>
             </StandardCard>
 
-            <StandardCard style={{ paddingVertical: theme.spacing.xs }}>
+            <ListCard>
               {big.items.map((item, i) => (
-                <Row
+                <ListItem
                   key={item.sourceId}
-                  style={{
-                    alignItems: 'center',
-                    gap: theme.spacing.md,
-                    paddingVertical: theme.spacing.sm,
-                    borderBottomWidth: i === big.items.length - 1 ? 0 : 1,
-                    borderBottomColor: theme.color.border,
-                  }}
-                >
-                  <View
-                    style={{
-                      width: 36,
-                      height: 36,
-                      borderRadius: 18,
-                      alignItems: 'center',
-                      justifyContent: 'center',
-                      backgroundColor: theme.color.brandSoft,
-                    }}
-                  >
-                    <Text style={{ fontSize: 13, fontWeight: '700' }}>
-                      {item.title.slice(0, 2).toUpperCase()}
-                    </Text>
-                  </View>
-                  <View style={{ flex: 1, minWidth: 0 }}>
-                    <Text numberOfLines={1} style={{ fontWeight: '700' }}>
-                      {item.title}
-                    </Text>
-                    <Text variant="caption" tone="muted" numberOfLines={1}>
-                      {item.dates.map((d) => when.format(new Date(`${d}T00:00:00Z`))).join(', ')}
-                    </Text>
-                  </View>
-                  <Text style={{ fontWeight: '700' }}>{fmt(item.total)}</Text>
-                </Row>
+                  divider={i > 0}
+                  leading={
+                    <RowTile tint={theme.color.brandSoft}>
+                      <Text variant="caption" style={{ fontWeight: '700' }}>
+                        {item.title.slice(0, 2).toUpperCase()}
+                      </Text>
+                    </RowTile>
+                  }
+                  title={item.title}
+                  subtitle={item.dates
+                    .map((d) => when.format(new Date(`${d}T00:00:00Z`)))
+                    .join(', ')}
+                  amount={fmt(item.total)}
+                />
               ))}
-            </StandardCard>
+            </ListCard>
           </>
         )}
       </ScrollView>

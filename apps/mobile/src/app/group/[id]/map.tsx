@@ -19,29 +19,18 @@
 import { useMemo } from 'react';
 import Ionicons from '@expo/vector-icons/Ionicons';
 import { useLocalSearchParams } from 'expo-router';
-import { Linking, Pressable, ScrollView, View } from 'react-native';
+import { Linking, ScrollView } from 'react-native';
 
 import type { ExpenseLocation } from '@waves/core';
-import {
-  Card,
-  directionalIcon,
-  EmptyState,
-  IconButton,
-  iconSize,
-  MoneyText,
-  Row,
-  Screen,
-  Text,
-  useTheme,
-} from '@waves/ui';
+import { EmptyState, iconSize, MoneyText, Screen, useTheme } from '@waves/ui';
 
+import { ListCard, ListItem, PlainHeader } from '@/components/standard';
 import { withScenicGroup } from '@/components/ScenicScope';
 import { useGroup } from '@/data/hooks';
 import { coordLabel, mapsUrl } from '@/lib/location';
 import { InsightsSkeleton } from '@/components/Skeletons';
 import { useStrings } from '@/i18n';
 import { useBottomClearance } from '@/lib/clearance';
-import { router } from '@/lib/navigation';
 import { useToast } from '@/lib/toast';
 
 interface Place {
@@ -89,22 +78,7 @@ function PlacesScreen() {
 
   return (
     <Screen>
-      <Row style={{ paddingHorizontal: theme.spacing.xl, paddingTop: theme.spacing.md }}>
-        <IconButton label={t.common.back} onPress={() => router.back()}>
-          <Ionicons
-            name={directionalIcon('chevron-back')}
-            size={iconSize.lg}
-            color={theme.color.text}
-          />
-        </IconButton>
-        <View style={{ flex: 1, alignItems: 'center' }}>
-          <Text variant="heading">{t.tripMap.title}</Text>
-          <Text variant="micro" tone="muted">
-            {group.data?.name}
-          </Text>
-        </View>
-        <View style={{ width: 44 }} />
-      </Row>
+      <PlainHeader title={t.tripMap.title} subtitle={group.data?.name ?? undefined} />
 
       <ScrollView
         style={{ flex: 1 }}
@@ -121,43 +95,29 @@ function PlacesScreen() {
         ) : places.length === 0 ? (
           <EmptyState title={t.tripMap.empty} body={t.tripMap.emptyBody} />
         ) : (
-          <Card padded={false} style={{ paddingHorizontal: theme.spacing.lg }}>
-            {places.map((place) => (
-              <Pressable
+          <ListCard>
+            {places.map((place, index) => (
+              <ListItem
                 key={place.id}
+                divider={index > 0}
                 onPress={() => openInMaps(place)}
-                accessibilityRole="button"
                 accessibilityLabel={`${place.location.name ?? coordLabel(place.location)} — ${t.tripMap.openInMaps}`}
-                style={{
-                  paddingVertical: theme.spacing.md,
-                  gap: theme.spacing.md,
-                  flexDirection: 'row',
-                  alignItems: 'center',
-                }}
-              >
-                <Ionicons name="location-outline" size={iconSize.md} color={theme.color.brand} />
-                <View style={{ flex: 1 }}>
-                  <Text variant="body" numberOfLines={1}>
-                    {place.location.name ?? coordLabel(place.location)}
-                  </Text>
-                  <Text variant="micro" tone="muted" numberOfLines={1}>
-                    {place.description}
-                  </Text>
-                </View>
-                <MoneyText
-                  amount={place.amountMinor}
-                  currency={place.currency}
-                  locale={locale}
-                  variant="caption"
-                />
-                <Ionicons
-                  name={directionalIcon('chevron-forward')}
-                  size={iconSize.sm}
-                  color={theme.color.textFaint}
-                />
-              </Pressable>
+                leading={
+                  <Ionicons name="location-outline" size={iconSize.md} color={theme.color.brand} />
+                }
+                title={place.location.name ?? coordLabel(place.location)}
+                subtitle={place.description}
+                trailing={
+                  <MoneyText
+                    amount={place.amountMinor}
+                    currency={place.currency}
+                    locale={locale}
+                    variant="caption"
+                  />
+                }
+              />
             ))}
-          </Card>
+          </ListCard>
         )}
       </ScrollView>
     </Screen>

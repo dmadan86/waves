@@ -11,6 +11,8 @@
  * sync. The ledger is untouched: a family is a lens over per-person balances.
  */
 
+import { OverflowMenu } from '@/components/OverflowMenu';
+import { useRowAnchors } from '@/lib/useOverflowAnchor';
 import { useEffect, useRef, useState } from 'react';
 import Ionicons from '@expo/vector-icons/Ionicons';
 import { useLocalSearchParams } from 'expo-router';
@@ -29,6 +31,7 @@ import {
   Button,
   Callout,
   directionalIcon,
+  EmptyState,
   IconButton,
   iconSize,
   Row,
@@ -59,14 +62,7 @@ import { useBottomClearance } from '@/lib/clearance';
 import { useDialog } from '@/lib/dialog';
 import { friendlyError } from '@/lib/errors';
 import { useSync } from '@/sync/provider';
-import {
-  createFamily,
-  familyEmoji,
-  familyOf,
-  familyRows,
-  placeMember,
-  withFamily,
-} from '@/lib/families';
+import { createFamily, familyOf, familyRows, placeMember, withFamily } from '@/lib/families';
 
 function FamiliesScreen() {
   const theme = useTheme();
@@ -79,6 +75,7 @@ function FamiliesScreen() {
   const { choose, confirm } = useDialog();
   // The two sheets: a family's menu, and "add to a family" for one person on their own.
   const [menuFamily, setMenuFamily] = useState<string | null>(null);
+  const anchors = useRowAnchors<string>();
   const [adding, setAdding] = useState<{ member: MemberRow; pick: string | null } | null>(null);
 
   const { group, members, expenses, settlements } = useGroup(groupId);
@@ -239,7 +236,7 @@ function FamiliesScreen() {
     />
   );
 
-  const emojiTile = (count: number, size: number) => (
+  const familyTile = (size: number) => (
     <View
       style={{
         width: size,
@@ -250,7 +247,7 @@ function FamiliesScreen() {
         justifyContent: 'center',
       }}
     >
-      <Text style={{ fontSize: size * 0.5 }}>{familyEmoji(count)}</Text>
+      <Ionicons name="people" size={size * 0.5} color={theme.color.brand} />
     </View>
   );
 
@@ -264,49 +261,6 @@ function FamiliesScreen() {
   const headName = (family: (typeof families)[number]): string => {
     const head = family.members.find((member) => member.id === headOf(family.unit));
     return head ? nameOf(head) : '';
-  };
-
-  /** A tinted action row of the family menu. */
-  const menuRow = (
-    icon: 'pencil' | 'trash-outline' | 'share-outline',
-    title: string,
-    body: string,
-    danger: boolean,
-    onPress: () => void,
-    disabled = false,
-  ) => {
-    const ink = danger ? theme.color.negative : theme.color.brand;
-    return (
-      <Pressable
-        accessibilityRole="button"
-        accessibilityLabel={`${title}, ${body}`}
-        accessibilityState={{ disabled }}
-        disabled={disabled}
-        onPress={onPress}
-        style={({ pressed }) => ({
-          flexDirection: 'row',
-          alignItems: 'center',
-          gap: theme.spacing.md,
-          padding: theme.spacing.md,
-          borderRadius: theme.radius.lg,
-          backgroundColor: danger ? theme.color.negativeSoft : theme.color.brandSoft,
-          opacity: disabled ? 0.5 : pressed ? 0.7 : 1,
-        })}
-      >
-        <Ionicons name={icon} size={iconSize.md} color={ink} />
-        <View style={{ flex: 1, minWidth: 0 }}>
-          <Text
-            style={{ fontWeight: '700', color: danger ? theme.color.negative : theme.color.text }}
-          >
-            {title}
-          </Text>
-          <Text variant="caption" tone="muted">
-            {body}
-          </Text>
-        </View>
-        <Ionicons name={directionalIcon('chevron-forward')} size={iconSize.sm} color={ink} />
-      </Pressable>
-    );
   };
 
   return (
@@ -353,6 +307,9 @@ function FamiliesScreen() {
             </Text>
           ) : null}
 
+          {families.length === 0 ? (
+            <EmptyState title={t.families.empty} body={t.families.emptyBody} />
+          ) : null}
           {families.length > 0 ? (
             <SectionHeader
               title={t.families.title}
@@ -366,12 +323,17 @@ function FamiliesScreen() {
           {families.map((family) => (
             <ListCard key={family.id}>
               <ListItem
-                leading={emojiTile(family.members.length, LIST_TILE)}
+                leading={familyTile(LIST_TILE)}
                 title={family.unit.name}
                 subtitle={plural(locale, family.members.length, t.families.people)}
                 trailing={
                   isAdmin ? (
-                    <IconButton label={t.group.more} onPress={() => setMenuFamily(family.id)}>
+                    <IconButton
+                      label={`${t.group.more}: ${family.unit.name}`}
+                      repeatable
+                      buttonRef={anchors.ref(family.id)}
+                      onPress={() => anchors.open(family.id, () => setMenuFamily(family.id))}
+                    >
                       <Ionicons
                         name="ellipsis-horizontal"
                         size={iconSize.md}
@@ -386,8 +348,15 @@ function FamiliesScreen() {
                   key={member.id}
                   divider
                   leading={avatar(member)}
-                  title={`${nameOf(member)}${family.unit.weights?.[member.id] === 0.5 ? ' ½' : ''}`}
-                  subtitle={headOf(family.unit) === member.id ? t.families.head : undefined}
+                  title={nameOf(member)}
+                  subtitle={
+                    [
+                      headOf(family.unit) === member.id ? t.families.head : null,
+                      family.unit.weights?.[member.id] === 0.5 ? t.families.countsAsChild : null,
+                    ]
+                      .filter(Boolean)
+                      .join(' · ') || undefined
+                  }
                   onPress={isAdmin ? () => void memberMenu(member, family.id) : undefined}
                 />
               ))}
@@ -424,59 +393,48 @@ function FamiliesScreen() {
         </ScenicBody>
       </ScrollView>
 
-      <Sheet
+      <OverflowMenu
         visible={menu !== null}
+        anchor={anchors.anchor}
         onClose={() => setMenuFamily(null)}
-        closeLabel={t.common.close}
-      >
-        {menu ? (
-          <View style={{ gap: theme.spacing.md }}>
-            <Row style={{ alignItems: 'center', gap: theme.spacing.md }}>
-              {emojiTile(menu.members.length, 64)}
-              <View style={{ flex: 1, minWidth: 0 }}>
-                <Text variant="title" numberOfLines={1}>
-                  {menu.unit.name}
-                </Text>
-                <Text variant="caption" tone="muted">
-                  {plural(locale, menu.members.length, t.families.people)}
-                </Text>
-              </View>
-              {closeX(() => setMenuFamily(null))}
-            </Row>
-            {menuRow(
-              'share-outline',
-              t.families.shareStatement,
-              t.families.shareStatementBody,
-              false,
-              () => {
-                setMenuFamily(null);
-                void shareStatement(menu.id);
-              },
-              group.isLoading || members.isLoading || expenses.isLoading || settlements.isLoading,
-            )}
-            {menuRow('pencil', t.families.rename, t.families.renameBody, false, () => {
-              setMenuFamily(null);
-              setNaming({ familyId: menu.id });
-            })}
-            {menuRow(
-              'trash-outline',
-              t.families.deleteFamily,
-              t.families.deleteRowBody,
-              true,
-              () => {
-                setMenuFamily(null);
-                void deleteFamily(menu.id);
-              },
-            )}
-            <Button
-              label={t.common.cancel}
-              variant="secondary"
-              fullWidth
-              onPress={() => setMenuFamily(null)}
-            />
-          </View>
-        ) : null}
-      </Sheet>
+        items={
+          menu
+            ? [
+                {
+                  icon: 'share-outline',
+                  label: t.families.shareStatement,
+                  subtitle: t.families.shareStatementBody,
+                  section: 'share',
+                  onPress: () => {
+                    if (
+                      group.isLoading ||
+                      members.isLoading ||
+                      expenses.isLoading ||
+                      settlements.isLoading
+                    )
+                      return;
+                    void shareStatement(menu.id);
+                  },
+                },
+                {
+                  icon: 'pencil',
+                  label: t.families.rename,
+                  subtitle: t.families.renameBody,
+                  section: 'edit',
+                  onPress: () => setNaming({ familyId: menu.id }),
+                },
+                {
+                  icon: 'trash-outline',
+                  label: t.families.deleteFamily,
+                  subtitle: t.families.deleteRowBody,
+                  section: 'delete',
+                  tone: 'danger',
+                  onPress: () => void deleteFamily(menu.id),
+                },
+              ]
+            : []
+        }
+      />
 
       <Sheet visible={adding !== null} onClose={() => setAdding(null)} closeLabel={t.common.close}>
         {adding ? (
@@ -512,7 +470,7 @@ function FamiliesScreen() {
                     backgroundColor: on ? theme.color.brandSoft : theme.color.surfaceMuted,
                   }}
                 >
-                  {emojiTile(family.members.length, 44)}
+                  {familyTile(44)}
                   <View style={{ flex: 1, minWidth: 0 }}>
                     <Text numberOfLines={1} style={{ fontWeight: '700' }}>
                       {family.unit.name}
