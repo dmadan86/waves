@@ -6288,6 +6288,8 @@ export interface UiStrings {
     inviteMembersHere: PluralForms;
     /** The primary action: hand the code and the link to somebody. */
     shareInvite: string;
+    /** Short label of the last tile in the share row (opens the picture and the OS sheet). */
+    shareMore: string;
     inviteLink: string;
     /** Caption over the invite QR code. */
     scanToJoin: string;
@@ -15314,6 +15316,7 @@ const en: UiStrings = {
     inviteTrust: 'Anyone with this link can join {group}, so share it with people you trust.',
     inviteMembersHere: { one: '{n} person already here', other: '{n} people already here' },
     shareInvite: 'Share invite',
+    shareMore: 'More',
     inviteLink: 'Invite link',
     scanToJoin: 'Scan to join',
     scanToJoinType: 'Scan this QR code to join the {type}',
@@ -24205,6 +24208,7 @@ const ta: UiStrings = {
       other: '{n} பேர் ஏற்கனவே இங்கே',
     },
     shareInvite: 'அழைப்பைப் பகிர்',
+    shareMore: 'மேலும்',
     inviteLink: 'அழைப்பு இணைப்பு',
     scanToJoin: 'ஸ்கேன் செய்து சேரவும்',
     scanToJoinType: 'இந்த QR குறியீட்டை ஸ்கேன் செய்து சேரவும் ({type})',
@@ -33049,6 +33053,7 @@ const hi: UiStrings = {
       other: '{n} लोग पहले से यहाँ',
     },
     shareInvite: 'निमंत्रण साझा करें',
+    shareMore: 'और',
     inviteLink: 'निमंत्रण लिंक',
     scanToJoin: 'स्कैन करके जुड़ें',
     scanToJoinType: 'जुड़ने के लिए यह QR कोड स्कैन करें ({type})',
@@ -42221,6 +42226,7 @@ const ar: UiStrings = {
       other: '{n} شخص هنا بالفعل',
     },
     shareInvite: 'شارك الدعوة',
+    shareMore: 'المزيد',
     inviteLink: 'رابط الدعوة',
     scanToJoin: 'امسح للانضمام',
     scanToJoinType: 'امسح رمز QR هذا للانضمام ({type})',
