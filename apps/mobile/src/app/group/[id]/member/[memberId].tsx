@@ -59,14 +59,7 @@ import { expenseTitle } from '@/data/expenseTitle';
 import { openBalances, removeMemberBody } from '@/data/removeMemberConfirm';
 import { personKeyOf } from '@/data/peopleBalances';
 import { useBlockedUsers } from '@/data/blocked';
-import {
-  displayName,
-  groupLabel,
-  GroupType,
-  isBlockedMember,
-  isGhost,
-  isViewer,
-} from '@/data/types';
+import { displayName, groupLabel, isBlockedMember, isGhost, isViewer } from '@/data/types';
 import { deviceSupportsUpi, fill, plural, useStrings } from '@/i18n';
 import { useAuth, useViewerId } from '@/lib/auth';
 import { useBottomClearance } from '@/lib/clearance';
@@ -716,7 +709,6 @@ function MemberScreen() {
   // person card right under it already says. `groupLabel` with no group row
   // (just the members) is the plain "You, X and Y" sentence; with the group
   // row it is that sentence only for an unnamed group, else the group's name.
-  const activeMembers = (members.data ?? []).filter((row) => !row.left_at);
   const groupTitle = group.data?.name?.trim() || groupLabel(group.data, members.data, viewerId);
   const membersSummary = groupLabel(undefined, members.data, viewerId);
   // Their family, when the group has them: the one line that explains why the

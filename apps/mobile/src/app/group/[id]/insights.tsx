@@ -85,7 +85,7 @@ enum Scope {
 }
 
 /** The window of months the columns show: six, or a year. */
-const MONTH_WINDOWS = [6, 12] as const;
+type MonthWindow = 6 | 12;
 
 /** Leading categories the donut and its legend name; the rest are one slice. */
 const TOP_CATEGORIES = 5;
@@ -321,7 +321,7 @@ function SpendingBody({
     { value: '6' as const, label: t.spendLastMonths.replace('{n}', '6') },
     { value: '12' as const, label: t.spendLastMonths.replace('{n}', '12') },
   ];
-  const [windowSize, setWindowSize] = useState<(typeof MONTH_WINDOWS)[number]>(6);
+  const [windowSize, setWindowSize] = useState<MonthWindow>(6);
   const [showAll, setShowAll] = useState(false);
 
   const exponent = minorUnitExponent(currency);
@@ -483,7 +483,7 @@ function SpendingBody({
         <SectionHeader title={t.byMonth} />
         <SegmentedPills<'6' | '12'>
           value={String(windowSize) as '6' | '12'}
-          onChange={(value) => setWindowSize(Number(value) as (typeof MONTH_WINDOWS)[number])}
+          onChange={(value) => setWindowSize(Number(value) as MonthWindow)}
           options={windowOptions}
         />
         <StandardCard style={{ gap: theme.spacing.md }}>
