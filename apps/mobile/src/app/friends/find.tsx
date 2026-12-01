@@ -34,8 +34,6 @@ import {
   Badge,
   Button,
   Card,
-  directionalIcon,
-  IconButton,
   iconSize,
   Row,
   Screen,
@@ -44,6 +42,7 @@ import {
   useTheme,
 } from '@waves/ui';
 
+import { PlainHeader } from '@/components/standard/PlainHeader';
 import { findPerson, type FoundPerson } from '@/data/api';
 import { FindSomeoneFooter } from '@/components/FindSomeoneFooter';
 import { ProfileAvatar } from '@/components/ProfileAvatar';
@@ -123,21 +122,7 @@ export default function FindPersonScreen() {
 
   return (
     <Screen>
-      <Row style={{ paddingHorizontal: theme.spacing.xl, paddingTop: theme.spacing.md }}>
-        <IconButton label={t.common.back} onPress={() => router.back()}>
-          <Ionicons
-            name={directionalIcon('chevron-back')}
-            size={iconSize.lg}
-            color={theme.color.text}
-          />
-        </IconButton>
-        <View style={{ flex: 1, alignItems: 'center' }}>
-          <Text variant="heading" numberOfLines={1}>
-            {t.person.findTitle}
-          </Text>
-        </View>
-        <View style={{ width: 44 }} />
-      </Row>
+      <PlainHeader title={t.person.findTitle} />
 
       {keyboardOpen ? null : <FindSomeoneFooter />}
 

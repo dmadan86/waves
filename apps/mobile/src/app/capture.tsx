@@ -1145,7 +1145,7 @@ export default function CaptureScreen() {
                 backgroundColor: 'rgba(255, 255, 255, 0.15)',
               }}
             >
-              <Ionicons name="close" size={iconSize.md} color="#ffffff" />
+              <Ionicons name="close" size={iconSize.md} color={theme.color.fixedWhite} />
             </Pressable>
           </View>
         </GestureHandlerRootView>

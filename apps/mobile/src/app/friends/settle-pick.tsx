@@ -4,22 +4,12 @@
  * come first. Nothing is computed here beyond the Friends list's own rows.
  */
 import { useMemo, useState } from 'react';
-import Ionicons from '@expo/vector-icons/Ionicons';
 import { ScrollView, View } from 'react-native';
 
-import {
-  ChipRow,
-  directionalIcon,
-  EmptyState,
-  IconButton,
-  iconSize,
-  MoneyText,
-  Screen,
-  Text,
-  useTheme,
-} from '@waves/ui';
+import { ChipRow, EmptyState, MoneyText, Screen, useTheme } from '@waves/ui';
 import type { CurrencyCode } from '@waves/core';
 
+import { PlainHeader } from '@/components/standard/PlainHeader';
 import { ListCard, ListItem, LIST_TILE } from '@/components/standard';
 import { PersonAvatar } from '@/components/PersonAvatar';
 import { useBlockedUsers } from '@/data/blocked';
@@ -50,26 +40,7 @@ export default function FriendsSettlePick() {
 
   return (
     <Screen>
-      <View
-        style={{
-          flexDirection: 'row',
-          alignItems: 'center',
-          gap: theme.spacing.sm,
-          paddingHorizontal: theme.spacing.lg,
-          paddingVertical: theme.spacing.sm,
-        }}
-      >
-        <IconButton label={t.common.back} onPress={() => router.back()}>
-          <Ionicons
-            name={directionalIcon('chevron-back')}
-            size={iconSize.lg}
-            color={theme.color.text}
-          />
-        </IconButton>
-        <Text variant="title" style={{ flex: 1 }} numberOfLines={2}>
-          {t.person.settlePickTitle}
-        </Text>
-      </View>
+      <PlainHeader title={t.person.settlePickTitle} />
       <ScrollView
         contentContainerStyle={{
           paddingHorizontal: theme.spacing.lg,

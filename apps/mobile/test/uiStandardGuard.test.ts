@@ -160,6 +160,22 @@ describe('token-clean screens', () => {
   }
 });
 
+/** Files cleared of hex colours in the drift sweep (borders, radii and sizes still to do). */
+const HEX_CLEAN = [
+  'app/settings/pending-changes.tsx',
+  'app/friends/person/[key]/settle.tsx',
+  'components/QuickExpenseSheet.tsx',
+];
+
+describe('hex-clean files', () => {
+  for (const path of HEX_CLEAN) {
+    it(`${path} has no hex colour literals`, () => {
+      const text = readFileSync(join(SRC, path), 'utf8');
+      expect(text.match(/['"]#[0-9a-fA-F]{3,8}['"]/g) ?? []).toEqual([]);
+    });
+  }
+});
+
 /**
  * Every ⋮ opens `OverflowMenu` (docs/design-standard.md, Rules). A file that draws the
  * ellipsis-vertical glyph without ever naming OverflowMenu is a hand-rolled menu. The allow-list

@@ -96,7 +96,7 @@ function PairSettleScreen() {
             <Text
               variant="body"
               numberOfLines={1}
-              style={{ color: '#FFFFFF', ...HERO_TEXT_SHADOW }}
+              style={{ color: theme.color.fixedWhite, ...HERO_TEXT_SHADOW }}
             >
               {fill(t.person.pairSubtitle, { name: title })}
             </Text>
@@ -116,7 +116,7 @@ function PairSettleScreen() {
               <Ionicons
                 name={directionalIcon(theyPay ? 'arrow-back' : 'arrow-forward')}
                 size={iconSize.xxl}
-                color="#FFFFFF"
+                color={theme.color.fixedWhite}
                 accessibilityElementsHidden
               />
             </View>
@@ -196,10 +196,15 @@ function PairSettleScreen() {
 
 /** An avatar with its name under it, on the scene. */
 function PairAvatar({ label, children }: { label: string; children: React.ReactNode }) {
+  const theme = useTheme();
   return (
     <View style={{ alignItems: 'center', gap: 2, maxWidth: 120 }}>
       {children}
-      <Text variant="caption" numberOfLines={1} style={{ color: '#FFFFFF', ...HERO_TEXT_SHADOW }}>
+      <Text
+        variant="caption"
+        numberOfLines={1}
+        style={{ color: theme.color.fixedWhite, ...HERO_TEXT_SHADOW }}
+      >
         {label}
       </Text>
     </View>
