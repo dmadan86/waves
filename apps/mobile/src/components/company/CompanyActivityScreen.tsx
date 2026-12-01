@@ -77,7 +77,10 @@ export function CompanyActivityScreen({ groupId }: { groupId: string }) {
                 round
                 icon="search-outline"
                 label={a.searchActivity}
-                onPress={() => setSearching((s) => !s)}
+                onPress={() => {
+                  if (searching) setQuery('');
+                  setSearching((s) => !s);
+                }}
               />
               <IconButton
                 round

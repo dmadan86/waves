@@ -559,6 +559,20 @@ export default function CompanyImportScreen() {
                   leading={<Ionicons name="alert-circle" size={22} color={theme.color.negative} />}
                 />
               </StandardCard>
+              {rows.some((r) => r.status === 'new') ? (
+                <StandardCard>
+                  {rows
+                    .filter((r) => r.status === 'new')
+                    .slice(0, 5)
+                    .map((r, i) => (
+                      <ListRow
+                        key={r.line}
+                        title={r.cells[mapping.name ?? 0] || '-'}
+                        divider={i > 0}
+                      />
+                    ))}
+                </StandardCard>
+              ) : null}
               {warned > 0 ? (
                 <Text variant="caption" tone="muted">
                   {fill(g.warnLine, { n: String(warned) })}

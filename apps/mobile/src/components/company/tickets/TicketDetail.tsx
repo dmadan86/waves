@@ -32,7 +32,7 @@ import {
 import { PriorityChip, StatusPill, useTicketText } from '@/components/company/tickets/parts';
 import { OverflowMenu, type OverflowMenuItem } from '@/components/OverflowMenu';
 import { PersonAvatar } from '@/components/PersonAvatar';
-import { ListRow, PlainHeader, StandardCard } from '@/components/standard';
+import { EmptyCard, ListRow, PlainHeader, StandardCard } from '@/components/standard';
 import { useCompanyClients } from '@/data/companyClients';
 import { useCompanySuspended } from '@/data/companyEntries';
 import {
@@ -254,34 +254,41 @@ export function TicketDetail({ groupId, ticketId }: { groupId: string; ticketId:
         ] as [string, string][]
       ).filter(([, v]) => v)
     : [];
-  const list = (rows: Entry[]) => (
-    <StandardCard style={{ paddingVertical: theme.spacing.xs }}>
-      {rows.map((e, index) => (
-        <ListRow
-          key={e.key}
-          title={e.title}
-          subtitle={e.sub}
-          subtitleLines={4}
-          leading={
-            <View
-              style={{
-                width: 36,
-                height: 36,
-                borderRadius: theme.radius.md,
-                alignItems: 'center',
-                justifyContent: 'center',
-                backgroundColor: ink.blueSoft,
-              }}
-            >
-              <Ionicons name={e.icon} size={18} color={ink.blue} />
-            </View>
-          }
-          amount={stamp(e.at)}
-          divider={index < rows.length - 1}
-        />
-      ))}
-    </StandardCard>
-  );
+  const list = (rows: Entry[]) =>
+    rows.length === 0 ? (
+      <EmptyCard icon="chatbubble-outline" title={s.emptyList} />
+    ) : (
+      <StandardCard style={{ paddingVertical: theme.spacing.xs }}>
+        {rows.map((e, index) => (
+          <ListRow
+            key={e.key}
+            title={e.title}
+            subtitle={e.sub}
+            subtitleLines={4}
+            leading={
+              <View
+                style={{
+                  width: 36,
+                  height: 36,
+                  borderRadius: theme.radius.md,
+                  alignItems: 'center',
+                  justifyContent: 'center',
+                  backgroundColor: ink.blueSoft,
+                }}
+              >
+                <Ionicons name={e.icon} size={18} color={ink.blue} />
+              </View>
+            }
+            trailing={
+              <Text variant="caption" tone="muted">
+                {stamp(e.at)}
+              </Text>
+            }
+            divider={index < rows.length - 1}
+          />
+        ))}
+      </StandardCard>
+    );
   const gutter = theme.spacing.lg;
   return (
     <Screen edges={[]}>
@@ -512,7 +519,16 @@ export function TicketDetail({ groupId, ticketId }: { groupId: string; ticketId:
               {tab === 'details' ? (
                 <StandardCard style={{ paddingVertical: theme.spacing.xs }}>
                   {detailRows.map(([k, v], index) => (
-                    <ListRow key={k} title={k} amount={v} divider={index < detailRows.length - 1} />
+                    <ListRow
+                      key={k}
+                      title={k}
+                      trailing={
+                        <Text variant="caption" tone="muted">
+                          {v}
+                        </Text>
+                      }
+                      divider={index < detailRows.length - 1}
+                    />
                   ))}
                 </StandardCard>
               ) : null}

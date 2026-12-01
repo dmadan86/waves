@@ -7,18 +7,15 @@ import { Text, directionalIcon, iconSize, useTheme } from '@waves/ui';
 
 import { OwnerCashList } from '@/components/company/CompanyCash';
 import { CompanySites, useAddSiteSheet } from '@/components/company/CompanySites';
-import { BudgetArt } from '@/components/company/dashboard/art';
 import { useMoney } from '@/components/company/dashboard/parts';
 import { SectionShell } from '@/components/company/bar/SectionShell';
-import { ListRow, StandardCard } from '@/components/standard';
+import { EmptyCard, ListRow, StandardCard } from '@/components/standard';
 import { useCompanyEntries, useCompanyProjects } from '@/data/companyEntries';
 import { displayName } from '@/data/types';
 import { useStrings } from '@/i18n';
-import { companyInk } from '@/components/company/ink';
 
 export function CompanyBudgets({ groupId }: { groupId: string }) {
   const theme = useTheme();
-  const ci = companyInk(theme);
   const { t } = useStrings();
   const view = useCompanyEntries(groupId);
   const fmt = useMoney(view.currency);
@@ -75,69 +72,12 @@ export function CompanyBudgets({ groupId }: { groupId: string }) {
           </StandardCard>
         </Pressable>
         {noBudgets ? (
-          <View style={{ alignItems: 'center', gap: 8, paddingTop: 8 }}>
-            <BudgetArt />
-            <Text variant="heading" align="center">
-              {t.company.budgetsNone}
-            </Text>
-            <Text variant="caption" tone="muted" align="center">
-              {t.company.budgetsNoneBody}
-            </Text>
-            <View style={{ flexDirection: 'row', gap: 8, marginTop: 8 }}>
-              {(
-                [
-                  ['people-outline', theme.color.brandSoft, theme.color.brand, 'setBudget'],
-                  ['git-network-outline', ci.blueSoft, ci.blue, 'assignManager'],
-                  ['bar-chart', ci.greenSoft, ci.green, 'trackSpending'],
-                ] as const
-              ).map(([icon, bg, fg, key]) => (
-                <View key={key} style={{ flex: 1, alignItems: 'center', gap: 4 }}>
-                  <View
-                    style={{
-                      width: 46,
-                      height: 46,
-                      borderRadius: 23,
-                      alignItems: 'center',
-                      justifyContent: 'center',
-                      backgroundColor: bg,
-                    }}
-                  >
-                    <Ionicons name={icon} size={iconSize.lg} color={fg} />
-                  </View>
-                  <Text variant="caption" align="center" style={{ fontWeight: '700' }}>
-                    {t.company[key]}
-                  </Text>
-                  <Text variant="caption" tone="muted" align="center" style={{ fontSize: 11.5 }}>
-                    {t.company[`${key}Body` as const]}
-                  </Text>
-                </View>
-              ))}
-            </View>
-            <Pressable
-              accessibilityRole="button"
-              accessibilityLabel={t.company.addSite}
-              onPress={addSite.open}
-              style={{
-                flexDirection: 'row',
-                alignItems: 'center',
-                gap: 8,
-                height: 44,
-                paddingHorizontal: 28,
-                marginTop: 8,
-                borderRadius: theme.radius.pill,
-                backgroundColor: theme.color.buttonPrimary,
-              }}
-            >
-              <Ionicons
-                name="add-circle-outline"
-                size={iconSize.md}
-                color={theme.color.onButtonPrimary}
-              />
-              <Text style={{ fontWeight: '600', color: theme.color.onButtonPrimary }}>
-                {t.company.addSite}
-              </Text>
-            </Pressable>
-          </View>
+          <EmptyCard
+            icon="wallet-outline"
+            title={t.company.budgetsNone}
+            helper={t.company.budgetsNoneBody}
+            action={{ label: t.company.addSite, onPress: addSite.open }}
+          />
         ) : (
           <>
             <OwnerCashList groupId={groupId} view={view} />

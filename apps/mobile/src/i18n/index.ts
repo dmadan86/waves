@@ -2850,6 +2850,7 @@ export interface UiStrings {
     tileDue: string;
     tileDays: PluralForms;
     tabComments: string;
+    emptyList: string;
     tabDetails: string;
     dueOn: string;
     createdOn: string;
@@ -12229,6 +12230,7 @@ const en: UiStrings = {
     tileDue: 'Due in',
     tileDays: { one: '{n} day', other: '{n} days' },
     tabComments: 'Comments ({n})',
+    emptyList: 'Nothing here yet',
     tabDetails: 'Details',
     dueOn: 'Due',
     createdOn: 'Logged',
@@ -21045,6 +21047,7 @@ const ta: UiStrings = {
     tileDue: 'முடிய',
     tileDays: { one: '{n} நாள்', other: '{n} நாட்கள்' },
     tabComments: 'கருத்துகள் ({n})',
+    emptyList: 'இங்கே இன்னும் ஒன்றுமில்லை',
     tabDetails: 'விவரங்கள்',
     dueOn: 'கெடு',
     createdOn: 'பதிவு செய்தது',
@@ -29908,6 +29911,7 @@ const hi: UiStrings = {
     tileDue: 'शेष समय',
     tileDays: { one: '{n} दिन', other: '{n} दिन' },
     tabComments: 'टिप्पणियाँ ({n})',
+    emptyList: 'यहाँ अभी कुछ नहीं है',
     tabDetails: 'विवरण',
     dueOn: 'देय',
     createdOn: 'दर्ज किया',
@@ -38807,6 +38811,7 @@ const ar: UiStrings = {
       other: '{n} يوم',
     },
     tabComments: 'التعليقات ({n})',
+    emptyList: 'لا شيء هنا بعد',
     tabDetails: 'التفاصيل',
     dueOn: 'الاستحقاق',
     createdOn: 'تم التسجيل',

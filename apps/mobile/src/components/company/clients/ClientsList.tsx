@@ -321,8 +321,8 @@ export function ClientsList({ groupId }: { groupId: string }) {
               </Text>
             </StandardCard>
           ) : (
-            <View style={{ gap: theme.spacing.sm }}>
-              {rows.map((r) => {
+            <ListCard>
+              {rows.map((r, index) => {
                 const c = r.client;
                 const k = look(r);
                 const st = {
@@ -356,76 +356,76 @@ export function ClientsList({ groupId }: { groupId: string }) {
                   fuText(r.nextFollowUp) ??
                   `${doc} · ${days === 0 ? s.today : fill(s.daysAgo, { n: days })}`;
                 return (
-                  <ListCard key={c.id}>
-                    <ListItem
-                      title={c.name}
-                      accessibilityLabel={`${c.name}, ${sub}`}
-                      subtitle={
-                        <Text
-                          variant="caption"
-                          tone={r.nextFollowUp && r.nextFollowUp < today ? 'negative' : 'muted'}
-                          numberOfLines={1}
-                        >
-                          {sub}
-                        </Text>
-                      }
-                      leading={
-                        <RowTile tint={theme.color.brandSoft}>
-                          <Ionicons
-                            name="business-outline"
-                            size={iconSize.md}
-                            color={theme.color.brand}
-                          />
-                        </RowTile>
-                      }
-                      amount={
-                        r.amountMinor == null ? undefined : (
-                          <Text
-                            tabular
-                            numberOfLines={1}
-                            adjustsFontSizeToFit
-                            minimumFontScale={0.75}
-                            style={{ fontWeight: '700' }}
-                          >
-                            {fmt(r.amountMinor)}
-                          </Text>
-                        )
-                      }
-                      caption={
-                        <View
-                          style={{
-                            backgroundColor: st.bg,
-                            borderRadius: theme.radius.sm,
-                            paddingHorizontal: theme.spacing.sm,
-                            paddingVertical: 2,
-                          }}
-                        >
-                          <Text variant="micro" style={{ color: st.fg, fontWeight: '700' }}>
-                            {st.label}
-                          </Text>
-                        </View>
-                      }
-                      trailing={
-                        <RowMenu
-                          label={`${s.more}: ${c.name}`}
-                          items={[
-                            { icon: 'open-outline', label: s.open, onPress: go },
-                            {
-                              icon: fav.isFavorite(c.id) ? 'star' : 'star-outline',
-                              label: fill(fav.isFavorite(c.id) ? t.clone.unstar : t.clone.star, {
-                                name: c.name,
-                              }),
-                              onPress: () => fav.toggle(c.id),
-                            },
-                          ]}
+                  <ListItem
+                    key={c.id}
+                    divider={index > 0}
+                    title={c.name}
+                    accessibilityLabel={`${c.name}, ${sub}`}
+                    subtitle={
+                      <Text
+                        variant="caption"
+                        tone={r.nextFollowUp && r.nextFollowUp < today ? 'negative' : 'muted'}
+                        numberOfLines={1}
+                      >
+                        {sub}
+                      </Text>
+                    }
+                    leading={
+                      <RowTile tint={theme.color.brandSoft}>
+                        <Ionicons
+                          name="business-outline"
+                          size={iconSize.md}
+                          color={theme.color.brand}
                         />
-                      }
-                      onPress={go}
-                    />
-                  </ListCard>
+                      </RowTile>
+                    }
+                    amount={
+                      r.amountMinor == null ? undefined : (
+                        <Text
+                          tabular
+                          numberOfLines={1}
+                          adjustsFontSizeToFit
+                          minimumFontScale={0.75}
+                          style={{ fontWeight: '700' }}
+                        >
+                          {fmt(r.amountMinor)}
+                        </Text>
+                      )
+                    }
+                    caption={
+                      <View
+                        style={{
+                          backgroundColor: st.bg,
+                          borderRadius: theme.radius.sm,
+                          paddingHorizontal: theme.spacing.sm,
+                          paddingVertical: 2,
+                        }}
+                      >
+                        <Text variant="micro" style={{ color: st.fg, fontWeight: '700' }}>
+                          {st.label}
+                        </Text>
+                      </View>
+                    }
+                    trailing={
+                      <RowMenu
+                        label={`${s.more}: ${c.name}`}
+                        items={[
+                          { icon: 'open-outline', label: s.open, onPress: go },
+                          {
+                            icon: fav.isFavorite(c.id) ? 'star' : 'star-outline',
+                            label: fill(fav.isFavorite(c.id) ? t.clone.unstar : t.clone.star, {
+                              name: c.name,
+                            }),
+                            onPress: () => fav.toggle(c.id),
+                          },
+                        ]}
+                      />
+                    }
+                    onPress={go}
+                  />
                 );
               })}
-            </View>
+            </ListCard>
           )}
         </DashBody>
       </ScrollView>
