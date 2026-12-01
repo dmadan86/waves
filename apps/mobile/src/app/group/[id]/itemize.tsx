@@ -779,6 +779,7 @@ function ItemizeScreen() {
                 <Pressable
                   accessibilityRole="button"
                   accessibilityLabel={fill(t.itemize.removeItem, { label: item.label })}
+                  hitSlop={12}
                   onPress={() =>
                     setItems((current) => current.filter((row) => row.key !== item.key))
                   }

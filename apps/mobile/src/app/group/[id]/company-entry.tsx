@@ -521,7 +521,7 @@ function CompanyEntryScreenInner() {
                   disabled={saving || add.isPending || !view.ready}
                   onPress={() => void save()}
                   style={{
-                    height: 36,
+                    height: 40,
                     justifyContent: 'center',
                     paddingHorizontal: theme.spacing.lg,
                     borderRadius: theme.radius.sm,
@@ -857,9 +857,9 @@ function CompanyEntryScreenInner() {
                       accessibilityLabel={t.company.takePhoto}
                       onPress={() => void addPhoto('camera')}
                       style={{
-                        width: 34,
-                        height: 34,
-                        borderRadius: 17,
+                        width: 40,
+                        height: 40,
+                        borderRadius: 20,
                         alignItems: 'center',
                         justifyContent: 'center',
                         backgroundColor: theme.color.brandSoft,

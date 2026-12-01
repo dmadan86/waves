@@ -198,6 +198,7 @@ export default function CompanyBillScreen() {
       DateTimePickerAndroid.open({
         value: dateFrom(date),
         mode: 'date',
+        maximumDate: new Date(),
         onChange: (event, picked) => {
           if (event.type === 'set' && picked) setDate(isoDate(picked));
         },
@@ -738,6 +739,7 @@ export default function CompanyBillScreen() {
             <DateTimePicker
               value={dateFrom(date)}
               mode="date"
+              maximumDate={new Date()}
               display="inline"
               onChange={(_, picked) => {
                 if (picked) setDate(isoDate(picked));

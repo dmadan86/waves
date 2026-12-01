@@ -224,6 +224,7 @@ export default function CompanyFilesScreen() {
           {
             icon: 'trash-outline' as const,
             label: t.common.delete,
+            tone: 'danger' as const,
             onPress: () => void removeFile(file),
           },
         ]
@@ -241,6 +242,7 @@ export default function CompanyFilesScreen() {
           {
             icon: 'trash-outline' as const,
             label: t.common.delete,
+            tone: 'danger' as const,
             onPress: () => void removeFolder(f),
           },
         ]

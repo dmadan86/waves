@@ -620,8 +620,8 @@ function AddExpenseScreen() {
     () =>
       (members.data ?? [])
         .map((member) => displayName(member, viewerId))
-        .filter((name) => name !== getYouLabel() && name !== 'Someone'),
-    [members.data, viewerId],
+        .filter((name) => name !== getYouLabel() && name !== t.misc.someone),
+    [members.data, viewerId, t.misc.someone],
   );
   /** Every payee on this group's live expenses, newest first, for suggestions. */
   const usedPayees = useMemo(

@@ -8,7 +8,7 @@ import { Button, Sheet, Text, useTheme } from '@waves/ui';
 
 import { ActivityCards, useActivityText } from '@/components/company/CompanyActivityFeed';
 import { SectionShell } from '@/components/company/bar/SectionShell';
-import { PlainHeader } from '@/components/standard';
+import { EmptyCard, PlainHeader } from '@/components/standard';
 import { IconButton } from '@/components/company/dashboard/parts';
 import { useCompanyActivity } from '@/data/companyActivity';
 import { useCompanyEntries } from '@/data/companyEntries';
@@ -114,11 +114,7 @@ export function CompanyActivityScreen({ groupId }: { groupId: string }) {
             }}
           />
         ) : null}
-        {ready && shown.length === 0 ? (
-          <Text variant="caption" tone="muted">
-            {a.empty}
-          </Text>
-        ) : null}
+        {ready && shown.length === 0 ? <EmptyCard icon="time-outline" title={a.empty} /> : null}
         <ActivityCards groupId={groupId} events={shown} currency={view.currency} />
         {ready ? (
           <Pressable
