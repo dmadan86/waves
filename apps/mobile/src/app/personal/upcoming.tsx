@@ -229,7 +229,7 @@ function PersonalUpcomingBody() {
         subtitle={h.upcomingSubtitle}
         trailing={
           <Row style={{ gap: theme.spacing.xs }}>
-            <IconButton label={t.dates.title} onPress={() => router.push('/personal/calendar')}>
+            <IconButton label={t.calendar.title} onPress={() => router.push('/personal/calendar')}>
               <Ionicons name="calendar-outline" size={iconSize.lg} color={theme.color.brand} />
             </IconButton>
             <IconButton tone="brand" label={h.addReminder} onPress={() => setAdding(true)}>
