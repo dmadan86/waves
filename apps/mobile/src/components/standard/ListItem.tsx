@@ -77,6 +77,7 @@ export function ListPill({
 export function ListItem({
   leading,
   title,
+  titleLines = 1,
   titleColor,
   titleAccessory,
   subtitle,
@@ -97,6 +98,8 @@ export function ListItem({
 }: {
   leading?: ReactNode;
   title: string;
+  /** Lines the title may wrap to (a long question); defaults to one. */
+  titleLines?: number;
   /** An exact colour for the title (a paused row, muted). */
   titleColor?: string;
   /** Sits beside the title (a small tag). */
@@ -169,7 +172,7 @@ export function ListItem({
         <Row style={{ alignItems: 'center', gap: theme.spacing.xs }}>
           <Text
             variant="body"
-            numberOfLines={1}
+            numberOfLines={titleLines}
             style={{
               flexShrink: 1,
               fontWeight: strong ? '800' : '600',
