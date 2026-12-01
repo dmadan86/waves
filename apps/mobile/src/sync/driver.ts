@@ -397,8 +397,17 @@ class SqliteStore implements LocalStore {
       });
       // Runs inside this serial task, so `readCursors` (queued after us by the
       // engine's Promise.all) already sees the cursors gone.
+      // Best effort: a failed reset must not stop the readable rows hydrating;
+      // the group then refetches on the next launch's read instead.
       for (const groupId of damagedGroups) {
-        await database.runAsync(`DELETE FROM sync_cursors WHERE group_id = ?`, [groupId]);
+        try {
+          await database.runAsync(`DELETE FROM sync_cursors WHERE group_id = ?`, [groupId]);
+        } catch (error) {
+          reportHandled(
+            error instanceof Error ? error : new Error(String(error)),
+            'sync.quarantine.cursor_reset',
+          );
+        }
       }
       reportQuarantine('mirror_rows', skipped, rows.length, firstFailure);
       return opened.filter((row): row is StoredRow => row !== null);
