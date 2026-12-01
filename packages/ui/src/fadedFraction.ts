@@ -25,7 +25,10 @@ export function fadedFractionColor(base: string, backdrops: readonly string[]): 
   const fg = rgb(base);
   const bgs = backdrops.map(rgb);
   if (!fg || bgs.some((c) => !c)) return base;
-  for (let alpha = 0.55; alpha < 1; alpha += 0.05) {
+  for (let step = 0.55; step < 1; step += 0.05) {
+    // Check the alpha that is actually written: 8-bit, not the ideal fraction.
+    const encoded = Math.round(step * 255);
+    const alpha = encoded / 255;
     const ok = bgs.every((bg) => {
       const back = bg as number[];
       return (
@@ -35,10 +38,7 @@ export function fadedFractionColor(base: string, backdrops: readonly string[]): 
         ) >= 4.5
       );
     });
-    if (ok)
-      return `${base}${Math.round(alpha * 255)
-        .toString(16)
-        .padStart(2, '0')}`;
+    if (ok) return `${base}${encoded.toString(16).padStart(2, '0')}`;
   }
   return base;
 }
