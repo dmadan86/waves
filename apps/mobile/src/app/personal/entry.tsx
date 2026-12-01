@@ -88,8 +88,7 @@ import {
   usePersonalLedger,
   useUpsertPersonalRecord,
 } from '@/data/personal';
-import { useRecordWrites } from '@/data/personalWealth';
-import { useDefaultCurrency } from '@/lib/currency';
+import { useRecordWrites, useSpaceCurrency, useSpaceName } from '@/data/personalWealth';
 import { dateFrom, showDate } from '@/lib/expenseDay';
 import { friendlyError } from '@/lib/errors';
 import { router } from '@/lib/navigation';
@@ -122,7 +121,6 @@ import { SPEC_ACCENT, SPEC_INK, SPEC_MUTED } from '@/lib/specPalette';
 function PersonalEntryScreenBody() {
   const theme = useTheme();
   const { t } = useStrings();
-  const dc = useDefaultCurrency();
   const params = useLocalSearchParams<{
     kind?: string;
     id?: string;
@@ -141,6 +139,7 @@ function PersonalEntryScreenBody() {
     /** A couple/home group: read and write that space's records, not Personal's. */
     space?: string;
   }>();
+  const dc = useSpaceCurrency(params.space);
   const { hydrated } = useSync();
   const { txns, recurrings } = usePersonalLedger(params.space);
 
@@ -241,6 +240,7 @@ function EntryForm({
   const upsert = useUpsertPersonalRecord();
   const remove = useDeletePersonalRecord();
   const spaceWrites = useRecordWrites(space);
+  const spaceName = useSpaceName(space);
 
   const editing = editingTxn ?? editingRule;
   // Starts on the person's own currency (or the one handed in); a new entry can
@@ -404,11 +404,12 @@ function EntryForm({
           <EntryHeader
             title={title}
             subtitle={
-              editingTxn || recordPayment
+              spaceName ??
+              (editingTxn || recordPayment
                 ? null
                 : kind === 'income'
                   ? t.personal.entryScreen.incomeSub
-                  : t.personal.entryScreen.expenseSub
+                  : t.personal.entryScreen.expenseSub)
             }
             onDelete={editing ? onDelete : undefined}
           />

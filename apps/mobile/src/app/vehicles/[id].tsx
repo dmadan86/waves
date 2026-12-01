@@ -24,14 +24,18 @@ import { DocumentsCard } from '@/components/wealth/RentalExtras';
 import { ExpenseSheet, FieldsSheet, RenewalSheet } from '@/components/wealth/VehicleSheets';
 import { todayIso, usePersonalLedger } from '@/data/personal';
 import { useGroups } from '@/data/hooks';
-import { useRentalStore, useSpaceName, type RentalStore } from '@/data/personalWealth';
+import {
+  useRentalStore,
+  useSpaceName,
+  type RentalStore,
+  useSpaceCurrency,
+} from '@/data/personalWealth';
 import { moveVehicle, usePersonalVehicles, useVehicleWrites } from '@/data/vehicles';
 import { isFormer } from '@/e2ee/space';
 import { fill, useStrings } from '@/i18n';
 import { PressableScale } from '@/lib/anim';
 import { useAuth } from '@/lib/auth';
 import { useBottomClearance } from '@/lib/clearance';
-import { useDefaultCurrency } from '@/lib/currency';
 import { useDialog } from '@/lib/dialog';
 import { showDate } from '@/lib/expenseDay';
 import { friendlyError } from '@/lib/errors';
@@ -139,10 +143,10 @@ function DetailBody() {
   const { confirm, choose } = useDialog();
   const toast = useToast();
   const fmt = useWealthMoney();
-  const dc = useDefaultCurrency();
   const { profile } = useAuth();
   const region = regionOf(profile?.country_code);
   const { id, space } = useLocalSearchParams<{ id: string; space?: string }>();
+  const dc = useSpaceCurrency(space);
   const spaceName = useSpaceName(space);
   const ledger = usePersonalLedger(space);
   const { vehicles, licences } = usePersonalVehicles(space);

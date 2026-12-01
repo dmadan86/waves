@@ -42,6 +42,7 @@ import {
 } from '@/lib/rentalScope';
 import { clockId, e2eeSpace, useFormerCouples } from '@/e2ee/runtime';
 import { isFormer } from '@/e2ee/space';
+import { useDefaultCurrency } from '@/lib/currency';
 import {
   cadenceFor,
   firstDue,
@@ -172,6 +173,13 @@ export function useSpaceName(groupId?: string): string | undefined {
   const formerName = useFormerCouples().find((f) => f.groupId === groupId)?.name;
   if (former) return fill(t.wealth.formerCouple, { name: formerName ?? '' });
   return groupId ? (group.data?.name ?? undefined) : undefined;
+}
+
+/** The currency new records start on: the household's own, else the person's default. */
+export function useSpaceCurrency(groupId?: string): CurrencyCode {
+  const mine = useDefaultCurrency();
+  const { group } = useGroup(isFormer(groupId ?? '') ? '' : (groupId ?? ''));
+  return (groupId ? (group.data?.default_currency as CurrencyCode | undefined) : undefined) ?? mine;
 }
 
 export function useSpaceType(groupId?: string): string | undefined {
