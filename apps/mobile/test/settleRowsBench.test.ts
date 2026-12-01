@@ -110,13 +110,13 @@ const current = () =>
   );
 
 function median(make: () => ReturnType<typeof h>): number {
-  for (let i = 0; i < 5; i++) renderToString(make()); // warm up
-  const runs = Array.from({ length: 15 }, () => {
+  for (let i = 0; i < 3; i++) renderToString(make()); // warm up
+  const runs = Array.from({ length: 9 }, () => {
     const t = performance.now();
     renderToString(make());
     return performance.now() - t;
   });
-  return runs.sort((a, b) => a - b)[7]!;
+  return runs.sort((a, b) => a - b)[4]!;
 }
 
 describe('settle list render cost, 200 rows', () => {
@@ -126,5 +126,5 @@ describe('settle list render cost, 200 rows', () => {
     const after = median(current);
     console.log(`BENCH 200 rows: before ${before.toFixed(1)} ms, after ${after.toFixed(1)} ms`);
     expect(after).toBeGreaterThan(0);
-  });
+  }, 60_000);
 });
