@@ -491,9 +491,11 @@ describe("the app's own catch-up", () => {
       client.query(`SELECT waves_generate_my_recurring_expenses($1::date) AS r`, [day(30)]),
     );
     expect(far.rows[0].r.generated).toBe(0);
-    await client.query(`UPDATE group_recurring_expenses SET next_date = $1, anchor_date = $1`, [
-      day(0),
-    ]);
+    // Only this test's group: rows from other tests (some with fixed 2026 end dates) must not be touched.
+    await client.query(
+      `UPDATE group_recurring_expenses SET next_date = $1, anchor_date = $1 WHERE group_id = $2`,
+      [day(0), group.groupId],
+    );
     const outsider = await as(other.profileIds[0]!, () =>
       client.query(`SELECT waves_generate_my_recurring_expenses($1::date) AS r`, [day(0)]),
     );
