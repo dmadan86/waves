@@ -28,7 +28,7 @@
 import { useEffect, useMemo, useState } from 'react';
 import Ionicons from '@expo/vector-icons/Ionicons';
 import { FlashList } from '@shopify/flash-list';
-import { Pressable, View } from 'react-native';
+import { View } from 'react-native';
 
 import { Button, EmptyState, iconSize, Row, Screen, Text, useTheme } from '@waves/ui';
 
@@ -39,7 +39,7 @@ import { displayName, groupLabel } from '@/data/types';
 import { fill, plural, useStrings } from '@/i18n';
 import { offerFromOtherGroups, type OfferedPerson } from '@/lib/addFromAnotherGroup';
 import { takeAddFromAnotherGroupRequest } from '@/lib/addFromAnotherGroupBridge';
-import { PlainHeader } from '@/components/standard';
+import { LIST_TILE, ListCard, ListItem, PlainHeader } from '@/components/standard';
 import { useAuth } from '@/lib/auth';
 import { useBottomClearance } from '@/lib/clearance';
 import { fold } from '@/lib/contactMatch';
@@ -53,7 +53,6 @@ type Entry =
   | { readonly kind: 'heading'; readonly id: string; readonly label: string }
   | { readonly kind: 'person'; readonly id: string; readonly person: OfferedPerson };
 
-const ROW_HEIGHT = 64;
 const HEADING_HEIGHT = 38;
 
 /** Collapse the picks to one add per address (or per name, for the address-
@@ -183,14 +182,7 @@ export default function AddFromAnotherGroupScreen(): React.JSX.Element {
               onChange={setQuery}
               placeholder={t.people.searchPeopleInGroups}
             />
-            <View
-              style={{
-                flex: 1,
-                borderRadius: theme.radius.md,
-                backgroundColor: theme.color.surface,
-                overflow: 'hidden',
-              }}
-            >
+            <ListCard style={{ flex: 1 }}>
               <FlashList
                 data={entries}
                 extraData={listExtraData}
@@ -211,7 +203,7 @@ export default function AddFromAnotherGroupScreen(): React.JSX.Element {
                   );
                 }}
               />
-            </View>
+            </ListCard>
           </>
         )}
 
@@ -265,7 +257,6 @@ function PersonRow({
 }): React.JSX.Element {
   const theme = useTheme();
   const { t } = useStrings();
-  const inset = theme.spacing.lg + 40 + theme.spacing.md;
   const locked = person.already;
 
   // Visible subtitle: what makes the row worth a second look — already here,
@@ -281,38 +272,24 @@ function PersonRow({
     : `${person.name}, ${fill(t.people.fromGroupLabel, { group: person.groupLabel })}`;
 
   return (
-    <Pressable
-      onPress={locked ? undefined : onPress}
-      disabled={locked}
-      accessibilityRole="checkbox"
-      accessibilityState={{ checked: selected, disabled: locked }}
-      accessibilityLabel={spoken}
-      style={({ pressed }) => ({
-        opacity: locked ? 0.45 : 1,
-        backgroundColor: pressed ? theme.color.surfaceMuted : theme.color.surface,
-      })}
-    >
-      <Row
-        style={{ height: ROW_HEIGHT, paddingHorizontal: theme.spacing.lg, gap: theme.spacing.md }}
-      >
-        <PersonAvatar name={person.name} size={40} ghost />
-        <View style={{ flex: 1 }}>
-          <Text variant="body" numberOfLines={1}>
-            {person.name}
-          </Text>
-          {subtitle ? (
-            <Text variant="micro" tone="muted" numberOfLines={1}>
-              {subtitle}
-            </Text>
-          ) : null}
-        </View>
-        <Ionicons
-          name={selected ? 'checkmark-circle' : 'ellipse-outline'}
-          size={iconSize.xxl}
-          color={selected ? theme.color.brand : theme.color.border}
-        />
-      </Row>
-      <View style={{ height: 1, marginLeft: inset, backgroundColor: theme.color.border }} />
-    </Pressable>
+    <View style={{ opacity: locked ? 0.45 : 1 }}>
+      <ListItem
+        divider
+        leading={<PersonAvatar name={person.name} size={LIST_TILE} ghost />}
+        title={person.name}
+        subtitle={subtitle || undefined}
+        trailing={
+          <Ionicons
+            name={selected ? 'checkmark-circle' : 'ellipse-outline'}
+            size={iconSize.xxl}
+            color={selected ? theme.color.brand : theme.color.border}
+          />
+        }
+        onPress={locked ? undefined : onPress}
+        accessibilityRole="checkbox"
+        accessibilityState={{ checked: selected, disabled: locked }}
+        accessibilityLabel={spoken}
+      />
+    </View>
   );
 }

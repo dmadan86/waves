@@ -27,11 +27,12 @@ import { EmptyState, Text, useTheme } from '@waves/ui';
 import { withScenicGroup } from '@/components/ScenicScope';
 import { CategoryBadge } from '@/components/Category';
 import {
-  ListRow,
+  LIST_TILE,
+  ListCard,
+  ListItem,
   ScenicHeader,
   SectionHeader,
   SegmentedPills,
-  StandardCard,
   StatCard,
   useScenicOverlap,
 } from '@/components/standard';
@@ -181,7 +182,7 @@ function SpendingMonthScreen() {
           </Text>
         }
       />
-      <StandardCard style={{ paddingVertical: theme.spacing.xs }}>
+      <ListCard>
         {item.items.map(({ expense, amount }, index) => {
           const version = expense.currentVersion;
           // Who paid, by the same rule the group ledger uses (paidBy): one
@@ -195,14 +196,14 @@ function SpendingMonthScreen() {
             version?.category_meta,
           );
           return (
-            <ListRow
+            <ListItem
               key={expense.id}
               leading={
                 <CategoryBadge
                   category={version?.category}
                   meta={version?.category_meta}
                   description={version?.description}
-                  size={28}
+                  size={LIST_TILE}
                 />
               }
               title={title}
@@ -217,7 +218,7 @@ function SpendingMonthScreen() {
             />
           );
         })}
-      </StandardCard>
+      </ListCard>
     </View>
   );
 

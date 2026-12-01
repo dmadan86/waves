@@ -1285,6 +1285,12 @@ function LedgerGroupScreen() {
       route: `/group/${groupId}/invite`,
       section: 'people',
     },
+    {
+      icon: 'people-outline',
+      label: t.members,
+      route: `/group/${groupId}/members`,
+      section: 'people',
+    },
     // The old hero had only "Add expense" on the photo; Scan and Settle up live
     // here (Remind is on each Balances row).
     ...(classic
@@ -1344,6 +1350,22 @@ function LedgerGroupScreen() {
       label: voiceDefaultId === groupId ? t.spaces.removeDefault : t.spaces.makeDefault,
       onPress: () => setVoiceDefault(voiceDefaultId === groupId ? null : groupId),
       section: 'voice',
+    },
+    ...(canImport
+      ? [
+          {
+            icon: 'cloud-upload-outline',
+            label: t.groupImport.menu,
+            route: `/group/${groupId}/import`,
+            section: 'data',
+          } as OverflowMenuItem,
+        ]
+      : []),
+    {
+      icon: 'download-outline',
+      label: t.groupExport.menu,
+      route: `/group/${groupId}/export`,
+      section: 'data',
     },
     {
       icon: 'settings-outline',
@@ -1679,31 +1701,33 @@ function LedgerGroupScreen() {
               ) : (
                 <View />
               )}
-              <Pressable
-                hitSlop={{ top: 4, bottom: 4 }}
-                accessibilityRole="button"
-                onPress={() => router.push(`/group/${groupId}/simplify`)}
-                style={{
-                  flexDirection: 'row',
-                  alignItems: 'center',
-                  gap: 6,
-                  minHeight: 36,
-                  paddingHorizontal: theme.spacing.sm,
-                  maxWidth: '100%',
-                  borderRadius: theme.radius.pill,
-                  backgroundColor: theme.color.brand,
-                }}
-              >
-                <Ionicons name="swap-horizontal" size={16} color={theme.color.onBrand} />
-                <Text
-                  variant="caption"
-                  tone="onBrand"
-                  numberOfLines={1}
-                  style={{ fontWeight: '700', flexShrink: 1 }}
+              {lensLedger.transfers.length > 1 ? (
+                <Pressable
+                  hitSlop={{ top: 4, bottom: 4 }}
+                  accessibilityRole="button"
+                  onPress={() => router.push(`/group/${groupId}/simplify`)}
+                  style={{
+                    flexDirection: 'row',
+                    alignItems: 'center',
+                    gap: 6,
+                    minHeight: 36,
+                    paddingHorizontal: theme.spacing.sm,
+                    maxWidth: '100%',
+                    borderRadius: theme.radius.pill,
+                    backgroundColor: theme.color.brand,
+                  }}
                 >
-                  {t.whoPaysWhom}
-                </Text>
-              </Pressable>
+                  <Ionicons name="swap-horizontal" size={16} color={theme.color.onBrand} />
+                  <Text
+                    variant="caption"
+                    tone="onBrand"
+                    numberOfLines={1}
+                    style={{ fontWeight: '700', flexShrink: 1 }}
+                  >
+                    {t.whoPaysWhom}
+                  </Text>
+                </Pressable>
+              ) : null}
             </Row>
           </View>
         ) : null}

@@ -512,6 +512,17 @@ export function GroupHero({
                 </Text>
               </Pressable>
             </Row>
+            {/* A claim waiting for you shows on the first slide too, not only the second. */}
+            {pendingForMe.length > 0 ? (
+              <Row style={{ alignItems: 'center' }}>
+                <HeroPillButton
+                  label={fill(t.group.reviewClaims, { count: pendingForMe.length })}
+                  trailingIcon="chevron-forward"
+                  gradient={heroGradient}
+                  onPress={() => router.push(`/group/${groupId}/pending`)}
+                />
+              </Row>
+            ) : null}
           </View>
 
           {/* Exactly one claim: the fast path, amount and the two answers inline. */}

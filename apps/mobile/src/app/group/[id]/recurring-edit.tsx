@@ -17,7 +17,7 @@ import { useMemo, useState } from 'react';
 import Ionicons from '@expo/vector-icons/Ionicons';
 import DateTimePicker, { DateTimePickerAndroid } from '@react-native-community/datetimepicker';
 import { useLocalSearchParams } from 'expo-router';
-import { Platform, Pressable, ScrollView, TextInput, View } from 'react-native';
+import { Alert, Platform, Pressable, ScrollView, TextInput, View } from 'react-native';
 
 import {
   editFromRule,
@@ -450,11 +450,20 @@ function EditForm({ groupId, ruleId }: { groupId: string; ruleId: string }) {
                 label={displayName(member, viewerId)}
                 selected={state.payers.has(member.id)}
                 onPress={() => {
-                  setState((current) => ({
-                    ...current,
-                    payers: new Map([[member.id, current.amount]]),
-                  }));
-                  setPicking(null);
+                  const choose = () => {
+                    setState((current) => ({
+                      ...current,
+                      payers: new Map([[member.id, current.amount]]),
+                    }));
+                    setPicking(null);
+                  };
+                  // Several payers become one: ask first, never drop them silently.
+                  if (state.payers.size > 1)
+                    Alert.alert(r.replacePayersTitle, r.replacePayersBody, [
+                      { text: t.cancel, style: 'cancel' },
+                      { text: r.replacePayersAction, onPress: choose },
+                    ]);
+                  else choose();
                 }}
               />
             ))}
