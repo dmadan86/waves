@@ -5,6 +5,8 @@
 
 import {
   addPlanDays,
+  minorUnitScale,
+  type CurrencyCode,
   stepOccurrence,
   type Cadence,
   type PersonalVehicle,
@@ -62,6 +64,27 @@ export function classifyKind(category: string | null, income: boolean, rent: boo
   if (c.includes('loan') || c.includes('emi')) return 'loan';
   if (c.includes('insur') || c.includes('renew') || c.includes('vehicle')) return 'renewal';
   return 'bill';
+}
+
+/** Whole units from which a one-off cost counts as big; rough, ~100 USD of purchasing power-ish per tier. shortcut: unlisted currencies use 10,000. */
+const BIG_ONE_OFF_WHOLE: Record<string, bigint> = {
+  USD: 200n,
+  EUR: 200n,
+  GBP: 150n,
+  AUD: 300n,
+  CAD: 300n,
+  CHF: 200n,
+  SGD: 300n,
+  AED: 750n,
+  SAR: 750n,
+  QAR: 750n,
+  JPY: 30000n,
+};
+
+/** The smallest one-off amount (minor units) that counts as a big bill in this currency. */
+export function bigOneOffMin(currency: string): bigint {
+  const whole = BIG_ONE_OFF_WHOLE[currency] ?? 10000n;
+  return whole * minorUnitScale(currency as CurrencyCode);
 }
 
 const DAY = 864e5;

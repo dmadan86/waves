@@ -12,7 +12,7 @@ import { iconSize, Screen, Text, useTheme } from '@waves/ui';
 
 import { PersonalGuard } from '@/components/PersonalGuard';
 import { PersonalTabHeader } from '@/components/personal/PersonalTabHeader';
-import { ListCard, ListItem, RowTile } from '@/components/standard';
+import { ListCard, ListItem, RowTile, SectionHeader } from '@/components/standard';
 import { useWealthMoney } from '@/components/wealth/parts';
 import { todayIso, usePersonalLedger } from '@/data/personal';
 import { usePersonalWealth } from '@/data/personalWealth';
@@ -203,6 +203,7 @@ export function AccountsBody({
         }}
         showsVerticalScrollIndicator={false}
       >
+        {wealth ? <SectionHeader title={h.sectionHold} /> : null}
         {wealth ? (
           <ListCard>
             <AccountCard
@@ -230,6 +231,7 @@ export function AccountsBody({
           </ListCard>
         ) : null}
         {/* The tools that used to live in Home's ⋮ menu: one row each, so nothing is orphaned. */}
+        <SectionHeader title={h.sectionTools} />
         <ListCard>
           {(spaceTools ?? personalTools).map((tool, i) => (
             <ListItem

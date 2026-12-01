@@ -31,7 +31,7 @@ import {
 import Ionicons from '@expo/vector-icons/Ionicons';
 
 import { AiConsentSheet, AiRobot } from '@/components/AiConsentSheet';
-import { PlainHeader } from '@/components/standard';
+import { PlainHeader, SegmentedPills } from '@/components/standard';
 import { useSpaceName } from '@/data/personalWealth';
 import { PersonalGuard } from '@/components/PersonalGuard';
 import { todayIso } from '@/data/personal';
@@ -153,8 +153,17 @@ function AskScreenBody() {
   const [text, setText] = useState('');
   const [state, setState] = useState<State>({ name: 'idle' });
 
-  const today = todayIso();
-  const from = `${today.slice(0, 7)}-01`;
+  const todayNow = todayIso();
+  // The first week of a month has little spend yet, so start on the month that just ended.
+  const [period, setPeriod] = useState<'this' | 'last'>(
+    Number(todayNow.slice(8, 10)) <= 7 ? 'last' : 'this',
+  );
+  const monthStart = `${todayNow.slice(0, 7)}-01`;
+  const prevEnd = new Date(Date.parse(`${monthStart}T00:00:00Z`) - 864e5)
+    .toISOString()
+    .slice(0, 10);
+  const from = period === 'last' ? `${prevEnd.slice(0, 7)}-01` : monthStart;
+  const today = period === 'last' ? prevEnd : todayNow;
   const dayLabel = (iso: string): string =>
     dateTimeFormat(locale, {
       day: 'numeric',
@@ -171,6 +180,10 @@ function AskScreenBody() {
   const ask = async (): Promise<void> => {
     const question = text.trim();
     if (!question || state.name === 'asking') return;
+    if (!isPaid) {
+      router.push('/paywall');
+      return;
+    }
     // No consent, no call: nothing leaves the phone until the person allows it.
     if (!(await ensureAiConsent(viewerId, confirm, t))) {
       setState({ name: 'error', message: t.spacePrivacy.aiDeclined });
@@ -249,12 +262,24 @@ function AskScreenBody() {
             <Row style={{ alignItems: 'center', gap: theme.spacing.xs }}>
               <Ionicons name="calendar-outline" size={iconSize.sm} color={theme.color.textMuted} />
               <Text variant="caption" tone="muted" style={{ flex: 1 }}>
-                {fill(s.period, { from: dayLabel(from), to: dayLabel(today) })}
+                {fill(period === 'last' ? s.periodLast : s.period, {
+                  from: dayLabel(from),
+                  to: dayLabel(today),
+                })}
               </Text>
             </Row>
           </View>
           <AiRobot />
         </View>
+
+        <SegmentedPills
+          options={[
+            { value: 'this', label: s.thisMonth },
+            { value: 'last', label: s.lastMonth },
+          ]}
+          value={period}
+          onChange={setPeriod}
+        />
 
         {!isPaid ? (
           <Card style={{ gap: theme.spacing.sm }}>
@@ -279,7 +304,7 @@ function AskScreenBody() {
               accessibilityRole="button"
               accessibilityLabel={q}
               disabled={busy}
-              onPress={() => setText(q)}
+              onPress={() => (isPaid ? setText(q) : router.push('/paywall'))}
               style={{
                 flexDirection: 'row',
                 alignItems: 'center',
@@ -339,8 +364,8 @@ function AskScreenBody() {
           <Pressable
             accessibilityRole="button"
             accessibilityLabel={s.send}
-            accessibilityState={{ disabled: !isPaid || busy || text.trim() === '' }}
-            disabled={!isPaid || busy || text.trim() === ''}
+            accessibilityState={{ disabled: busy || text.trim() === '' }}
+            disabled={busy || text.trim() === ''}
             onPress={() => void ask()}
             style={{
               width: 48,
@@ -349,7 +374,7 @@ function AskScreenBody() {
               alignItems: 'center',
               justifyContent: 'center',
               backgroundColor: theme.color.brand,
-              opacity: !isPaid || busy || text.trim() === '' ? 0.45 : 1,
+              opacity: busy || text.trim() === '' ? 0.45 : 1,
             }}
           >
             <Ionicons name={'send'} size={iconSize.md} color={theme.color.onBrand} />

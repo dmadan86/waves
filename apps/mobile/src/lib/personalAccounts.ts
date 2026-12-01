@@ -52,7 +52,7 @@ export function budgetsSummary(
   return { count: budgets.length, ...split(entries, dc) };
 }
 
-/** Open loans and what is left on them (owed and owing together), per currency. */
+/** Open loans and the net left on them (owed to you minus what you owe), per currency. */
 export function loansSummary(
   loans: readonly {
     direction: 'borrowed' | 'lent';
@@ -67,7 +67,7 @@ export function loansSummary(
   for (const l of open) byCurrency.set(l.currency, [...(byCurrency.get(l.currency) ?? []), l]);
   const entries = [...byCurrency.entries()].map(([currency, rows]) => ({
     currency,
-    amount: loanTotals(rows).total,
+    amount: loanTotals(rows).net,
   }));
   return { count: open.length, ...split(entries, dc) };
 }
