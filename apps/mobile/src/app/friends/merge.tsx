@@ -67,9 +67,7 @@ import {
   AvatarStack,
   Button,
   Callout,
-  Card,
   directionalIcon,
-  EmptyState,
   IconButton,
   iconSize,
   Row,
@@ -111,7 +109,16 @@ import { displayPhone, normaliseContactPhone } from '@/lib/phone';
 import { useSync } from '@/sync';
 import { fill, plural, useStrings, type UiStrings } from '@/i18n';
 import { PersonAvatar } from '@/components/PersonAvatar';
-import { LIST_TILE, ListCard, ListItem, ListPill, PlainHeader } from '@/components/standard';
+import { SearchField } from '@/components/SearchToggle';
+import {
+  EmptyCard,
+  LIST_TILE,
+  ListCard,
+  ListItem,
+  ListPill,
+  PlainHeader,
+  SectionHeader,
+} from '@/components/standard';
 
 /**
  * How much of the hand-pick roster is drawn before asking. It is every ghost in
@@ -451,14 +458,19 @@ export default function MergePeopleScreen() {
         {people.isLoading ? (
           <PeopleSkeleton />
         ) : guests.length === 0 ? (
-          <EmptyState title={t.mergePeople.title} body={t.mergePeople.empty} />
+          <EmptyCard
+            icon="people-outline"
+            title={t.mergePeople.emptyTitle}
+            helper={t.mergePeople.empty}
+            action={{ label: t.mergePeople.backToFriends, onPress: () => router.back() }}
+          />
         ) : (
           <>
             {/* Likely duplicates — hidden outright when there are none, rather
                 than an empty card saying so. */}
             {duplicateSets.length > 0 ? (
               <>
-                <SectionLabel label={t.mergePeople.likelyDuplicates} />
+                <SectionHeader title={t.mergePeople.likelyDuplicates} />
                 <ListCard>
                   {duplicateSets.map((set, index) => (
                     <SuggestionRow
@@ -475,74 +487,55 @@ export default function MergePeopleScreen() {
               </>
             ) : null}
 
-            {/* Or pick yourself — label, then the contact and search icons on
-                the same line, so neither costs a row until it is used. */}
-            <Row style={{ gap: theme.spacing.xs, marginTop: theme.spacing.sm }}>
-              <View style={{ flex: 1 }}>
-                <SectionLabel
-                  label={
-                    duplicateSets.length > 0 ? t.mergePeople.pickYourself : t.mergePeople.pickPeople
-                  }
-                />
-              </View>
-              <IconButton
-                label={
-                  pickedContact
-                    ? fill(t.mergePeople.assignedTo, { name: pickedContact.name })
-                    : t.tabs.fromContacts
+            {/* Or pick yourself — title, then a labelled contact button and the
+                search icon on the same line, so neither costs a row until used. */}
+            <View style={{ marginTop: theme.spacing.sm }}>
+              <SectionHeader
+                title={
+                  duplicateSets.length > 0 ? t.mergePeople.pickYourself : t.mergePeople.pickPeople
                 }
-                onPress={() => setPickingContact(true)}
-              >
-                <MaterialCommunityIcons
-                  name={pickedContact ? 'account-check-outline' : 'book-account-outline'}
-                  size={iconSize.lg}
-                  color={pickedContact ? theme.color.brand : theme.color.textMuted}
-                />
-              </IconButton>
-              <IconButton
-                label={searchOpen ? t.common.close : t.mergePeople.searchLabel}
-                onPress={() => {
-                  // Closing the field clears it: a hidden filter still
-                  // narrowing the list would read as people gone missing.
-                  if (searchOpen) setSearchQuery('');
-                  setSearchOpen(!searchOpen);
-                }}
-              >
-                <Ionicons
-                  name={searchOpen ? 'close' : 'search'}
-                  size={iconSize.lg}
-                  color={theme.color.textMuted}
-                />
-              </IconButton>
-            </Row>
+                trailing={
+                  <Row style={{ gap: theme.spacing.xs }}>
+                    <Button
+                      label={
+                        pickedContact
+                          ? fill(t.mergePeople.assignedTo, { name: pickedContact.name })
+                          : t.tabs.fromContacts
+                      }
+                      variant="ghost"
+                      size="sm"
+                      icon={
+                        <MaterialCommunityIcons
+                          name={pickedContact ? 'account-check-outline' : 'book-account-outline'}
+                          size={iconSize.md}
+                          color={theme.color.brand}
+                        />
+                      }
+                      onPress={() => setPickingContact(true)}
+                    />
+                    <IconButton
+                      label={t.mergePeople.searchLabel}
+                      onPress={() => setSearchOpen(true)}
+                    >
+                      <Ionicons name="search" size={iconSize.lg} color={theme.color.brand} />
+                    </IconButton>
+                  </Row>
+                }
+              />
+            </View>
 
             {searchOpen ? (
-              <Row
-                style={{
-                  gap: theme.spacing.sm,
-                  paddingHorizontal: theme.spacing.md,
-                  height: 40,
-                  borderRadius: theme.radius.pill,
-                  backgroundColor: theme.color.surfaceMuted,
+              <SearchField
+                value={searchQuery}
+                placeholder={t.mergePeople.searchPlaceholder}
+                onChange={setSearchQuery}
+                // Closing clears it: a hidden filter still narrowing the list
+                // would read as people gone missing.
+                onCancel={() => {
+                  setSearchQuery('');
+                  setSearchOpen(false);
                 }}
-              >
-                <Ionicons name="search" size={iconSize.base} color={theme.color.textFaint} />
-                <TextInput
-                  value={searchQuery}
-                  onChangeText={setSearchQuery}
-                  accessibilityLabel={t.mergePeople.searchLabel}
-                  placeholder={t.mergePeople.searchPlaceholder}
-                  placeholderTextColor={theme.color.textFaint}
-                  autoFocus
-                  style={{
-                    flex: 1,
-                    fontSize: theme.typography.body.fontSize,
-                    color: theme.color.text,
-                    padding: 0,
-                    textAlign: 'auto',
-                  }}
-                />
-              </Row>
+              />
             ) : null}
 
             {/* The contact's name fitted several guests. Nobody was ticked —
@@ -554,10 +547,11 @@ export default function MergePeopleScreen() {
                 {searchNeedle ? t.mergePeople.noMatches : t.mergePeople.noMoreGuests}
               </Text>
             ) : (
-              <Card padded={false} style={{ padding: theme.spacing.xs }}>
-                {shownPickRows.map((row) => (
+              <ListCard>
+                {shownPickRows.map((row, index) => (
                   <PickRow
                     key={row.person_key}
+                    divider={index > 0}
                     row={row}
                     checked={selected.has(row.person_key)}
                     locale={locale}
@@ -565,7 +559,7 @@ export default function MergePeopleScreen() {
                     onToggle={() => toggle(row)}
                   />
                 ))}
-              </Card>
+              </ListCard>
             )}
             {shownPickRows.length < pickRows.length ? (
               <Button
@@ -1135,12 +1129,14 @@ function SuggestionRow({
 function PickRow({
   row,
   checked,
+  divider,
   locale,
   t,
   onToggle,
 }: {
   row: MergeCandidate;
   checked: boolean;
+  divider: boolean;
   locale: string;
   t: UiStrings;
   onToggle: () => void;
@@ -1150,49 +1146,37 @@ function PickRow({
   // A pending row can still be unticked (a pre-pick from Friends), never ticked.
   const inert = row.pending && !checked;
   return (
-    <Pressable
-      accessibilityRole="checkbox"
-      accessibilityState={{ checked, disabled: inert }}
+    <ListItem
+      divider={divider}
+      title={row.display_name}
       accessibilityLabel={[row.display_name, address, row.pending ? t.mergePeople.pendingTag : null]
         .filter(Boolean)
         .join(', ')}
-      disabled={inert}
-      onPress={onToggle}
-      style={({ pressed }) => ({
-        flexDirection: 'row',
-        alignItems: 'center',
-        gap: theme.spacing.sm,
-        minHeight: 52,
-        paddingHorizontal: theme.spacing.sm,
-        paddingVertical: theme.spacing.xs,
-        borderRadius: theme.radius.sm,
-        backgroundColor: checked ? theme.color.brandSoft : 'transparent',
-        opacity: inert ? 0.5 : pressed ? 0.7 : 1,
-      })}
-    >
-      <View
-        style={{
-          width: 20,
-          height: 20,
-          borderRadius: 6,
-          borderWidth: checked ? 0 : 1.5,
-          borderColor: theme.color.textFaint,
-          backgroundColor: checked ? theme.color.brand : 'transparent',
-          alignItems: 'center',
-          justifyContent: 'center',
-        }}
-      >
-        {checked ? (
-          <Ionicons name="checkmark" size={iconSize.sm} color={theme.color.onBrand} />
-        ) : null}
-      </View>
-      <PersonAvatar name={row.display_name} size={32} ghost />
-      <View style={{ flex: 1, minWidth: 0 }}>
-        <Text variant="body" numberOfLines={1} style={{ fontWeight: '600' }}>
-          {row.display_name}
-        </Text>
-        {row.pending ? (
-          <Text variant="micro" tone="muted" numberOfLines={1}>
+      onPress={inert ? undefined : onToggle}
+      leading={
+        <Row style={{ gap: theme.spacing.sm, opacity: inert ? 0.5 : 1 }}>
+          <View
+            style={{
+              width: 20,
+              height: 20,
+              borderRadius: 6,
+              borderWidth: checked ? 0 : 1.5,
+              borderColor: theme.color.textFaint,
+              backgroundColor: checked ? theme.color.brand : 'transparent',
+              alignItems: 'center',
+              justifyContent: 'center',
+            }}
+          >
+            {checked ? (
+              <Ionicons name="checkmark" size={iconSize.sm} color={theme.color.onBrand} />
+            ) : null}
+          </View>
+          <PersonAvatar name={row.display_name} size={LIST_TILE} ghost />
+        </Row>
+      }
+      subtitle={
+        row.pending ? (
+          <Text variant="caption" tone="muted" numberOfLines={1}>
             {t.mergePeople.pendingTag}
           </Text>
         ) : address ? (
@@ -1206,11 +1190,9 @@ function PickRow({
           >
             {address}
           </Text>
-        ) : null}
-      </View>
-      <Text variant="micro" tone="faint" numberOfLines={1}>
-        {plural(locale, row.group_ids.length, t.mergePeople.groupCount)}
-      </Text>
-    </Pressable>
+        ) : undefined
+      }
+      caption={plural(locale, row.group_ids.length, t.mergePeople.groupCount)}
+    />
   );
 }
