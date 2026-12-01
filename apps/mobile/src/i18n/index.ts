@@ -4857,6 +4857,8 @@ export interface UiStrings {
   spaces: {
     personal: string;
     personalBody: string;
+    /** Subtitle of the Personal row: the viewer's own money space. */
+    moneyBody: string;
     family: string;
     couple: string;
     switchTitle: string;
@@ -14165,6 +14167,7 @@ const en: UiStrings = {
   spaces: {
     personal: 'Personal',
     personalBody: 'Friends, groups & expenses',
+    moneyBody: 'Your own money',
     family: 'Family',
     couple: 'Couple',
     switchTitle: 'Switch space',
@@ -23025,6 +23028,7 @@ const ta: UiStrings = {
   spaces: {
     personal: 'தனிப்பட்டது',
     personalBody: 'நண்பர்கள், குழுக்கள் & செலவுகள்',
+    moneyBody: 'உங்கள் சொந்தப் பணம்',
     family: 'குடும்பம்',
     couple: 'தம்பதி',
     switchTitle: 'இடத்தை மாற்று',
@@ -31907,6 +31911,7 @@ const hi: UiStrings = {
   spaces: {
     personal: 'व्यक्तिगत',
     personalBody: 'दोस्त, ग्रुप और खर्च',
+    moneyBody: 'आपका अपना पैसा',
     family: 'परिवार',
     couple: 'जोड़ा',
     switchTitle: 'स्पेस बदलें',
@@ -40905,6 +40910,7 @@ const ar: UiStrings = {
   spaces: {
     personal: 'شخصي',
     personalBody: 'الأصدقاء والمجموعات والمصروفات',
+    moneyBody: 'أموالك الخاصة',
     family: 'العائلة',
     couple: 'الزوجان',
     switchTitle: 'تبديل المساحة',
