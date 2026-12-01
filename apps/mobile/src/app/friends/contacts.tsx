@@ -22,7 +22,7 @@
  * still goes nowhere.
  */
 
-import { useMemo, useState } from 'react';
+import { useEffect, useMemo, useRef, useState } from 'react';
 import { useMutation, useQueryClient } from '@tanstack/react-query';
 import { ActivityIndicator, ScrollView, View } from 'react-native';
 
@@ -163,6 +163,15 @@ export default function ContactsScreen(): React.JSX.Element {
       setError(friendlyError(caught, t.misc.couldNotAddGeneric, 'contacts.add'));
     },
   });
+
+  // A single group is the only answer to "which group?", so use it (once per pick).
+  const soleGroup = groups.data.length === 1 ? groups.data[0].id : null;
+  const autoPicked = useRef<unknown>(null);
+  useEffect(() => {
+    if (!soleGroup || picked.length === 0 || autoPicked.current === picked || add.isPending) return;
+    autoPicked.current = picked;
+    add.mutate({ groupId: soleGroup, contacts: picked });
+  }, [soleGroup, picked, add]);
 
   // Nothing picked yet: the same scenic picker the group forms use, so there is
   // one contact-picking screen. Also shown after an add (picked is cleared), with

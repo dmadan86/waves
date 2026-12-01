@@ -76,3 +76,13 @@ export function filterByDirection<T extends { entries: readonly { net: string }[
     p.entries.some((e) => (filter === 'owed' ? BigInt(e.net) > 0n : BigInt(e.net) < 0n)),
   );
 }
+
+/** Directions that actually have someone, so a chip never leads to an empty list. */
+export function availableDirections<T extends { entries: readonly { net: string }[] }>(
+  people: readonly T[],
+): { owed: boolean; owe: boolean } {
+  return {
+    owed: filterByDirection(people, 'owed').length > 0,
+    owe: filterByDirection(people, 'owe').length > 0,
+  };
+}
