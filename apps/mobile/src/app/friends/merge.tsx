@@ -1152,6 +1152,8 @@ function PickRow({
       accessibilityLabel={[row.display_name, address, row.pending ? t.mergePeople.pendingTag : null]
         .filter(Boolean)
         .join(', ')}
+      accessibilityRole="checkbox"
+      accessibilityState={{ checked, disabled: inert }}
       onPress={inert ? undefined : onToggle}
       leading={
         <Row style={{ gap: theme.spacing.sm, opacity: inert ? 0.5 : 1 }}>
