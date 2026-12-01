@@ -329,9 +329,9 @@ export default function CompanyStatementScreen() {
         <ScenicBody>
           {member && detail ? (
             <>
-              <StandardCard style={{ padding: theme.spacing.xs, borderRadius: 16 }}>
+              <>
                 <SegmentedPills options={tabs} value={tab} onChange={setTab} />
-              </StandardCard>
+              </>
               {tab === 'overview' ? (
                 <OverviewTab
                   groupId={groupId}

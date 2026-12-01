@@ -27,7 +27,6 @@ import {
   MoneyText,
   Row,
   Screen,
-  SegmentedTabs,
   Text,
   useTheme,
   useTabBarClearance,
@@ -46,7 +45,14 @@ import {
 import { myStake } from '@/data/activity';
 import { expenseCaption } from '@/lib/expenseCaption';
 import { StakePill, stakeColorFor } from '@/components/standard/StakePill';
-import { LIST_TILE, ListItem, PillButton, RowTile, SectionHeader } from '@/components/standard';
+import {
+  LIST_TILE,
+  ListItem,
+  PillButton,
+  RowTile,
+  SectionHeader,
+  SegmentedPills,
+} from '@/components/standard';
 import { CompanyHome } from '@/components/company/CompanyHome';
 import { useDialog } from '@/lib/dialog';
 import {
@@ -739,7 +745,6 @@ function LedgerGroupScreen() {
   // The Expenses tab's filters: who paid, which month, and a text search.
   const [scope, setScope] = useState<ExpenseScope>('all');
   const [monthKey, setMonthKey] = useState<string | null>(null);
-  const [searchOpen, setSearchOpen] = useState(false);
   const [query, setQuery] = useState('');
   // The expense whose ⋮ menu is open, if any.
   const [filterOpen, setFilterOpen] = useState(false);
@@ -1169,7 +1174,13 @@ function LedgerGroupScreen() {
   // activity trail, or, now that a fresh tab paints a window first, on nothing
   // at all until the rest arrived.
   const listRef = useRef<FlashListRef<FeedItem>>(null);
-  const { scrollY, onScroll: collapseScroll } = useCollapsingScroll();
+  const {
+    scrollY,
+    range,
+    onScroll: collapseScroll,
+  } = useCollapsingScroll((offset, animated) =>
+    listRef.current?.scrollToOffset({ offset, animated }),
+  );
   const windowed = expandedTab !== tab;
   // The list mounts only once the push has finished sliding. Mounting it in the
   // first frame kept the JS thread busy for ~400 ms, so the row's press stayed
@@ -1393,6 +1404,7 @@ function LedgerGroupScreen() {
     key,
     label: monthFmtWithYear.format(monthDate(key)),
   }));
+  const filterCount = (scope !== 'all' ? 1 : 0) + (activeMonth ? 1 : 0) + (byPerson ? 1 : 0);
   const pill = filterPillText(
     [
       scope === 'mine' ? t.group.filterMine : scope === 'others' ? t.group.filterOthers : null,
@@ -1849,66 +1861,39 @@ function LedgerGroupScreen() {
         gap: theme.spacing.xs,
       }}
     >
-      {/* The standard tabs (icon over word, full-size label), as on every other screen. */}
-      <View>
-        <SegmentedTabs<Tab>
-          divider
-          value={activeTab}
-          onChange={(next) => {
-            listRef.current?.scrollToOffset({ offset: 0, animated: false });
-            // Timeline and Map are not this list, so the hero must be whole there.
-            scrollY.set(0);
-            setTab(next);
-          }}
-          tabs={[
-            {
-              value: Tab.Expenses,
-              label: t.expenses,
-              icon: (color) => <Ionicons name="receipt-outline" size={iconSize.md} color={color} />,
-            },
-            ...(isEvent
-              ? [
-                  {
-                    value: Tab.Vendors,
-                    label: t.eventOrganizer.vendorsTab,
-                    icon: (color: string) => (
-                      <Ionicons name="storefront-outline" size={iconSize.md} color={color} />
-                    ),
-                  },
-                ]
-              : []),
-            {
-              value: Tab.Balances,
-              label: t.balances,
-              icon: (color) => (
-                <Ionicons name="swap-horizontal-outline" size={iconSize.md} color={color} />
-              ),
-            },
-            // A couple's or family's home has no balance timeline or map.
-            ...(hasHouseholdHome(groupData)
-              ? []
-              : [
-                  {
-                    value: Tab.Timeline,
-                    label: t.timeline.viewTimeline,
-                    icon: (color: string) => (
-                      <Ionicons name="time-outline" size={iconSize.md} color={color} />
-                    ),
-                  },
-                  {
-                    value: Tab.Map,
-                    label: t.timeline.viewMap,
-                    icon: (color: string) => (
-                      <Ionicons name="map-outline" size={iconSize.md} color={color} />
-                    ),
-                  },
-                ]),
-          ]}
-          // Up to four faces share the width (glyph over word, nothing clipped);
-          // an event's fifth would not, so only then does the row scroll.
-          scrollable={isEvent && !hasHouseholdHome(groupData)}
-        />
-      </View>
+      <SegmentedPills<Tab>
+        value={activeTab}
+        onChange={(next) => {
+          listRef.current?.scrollToOffset({ offset: 0, animated: false });
+          // Timeline and Map are not this list, so the hero must be whole there.
+          scrollY.set(0);
+          setTab(next);
+        }}
+        options={[
+          { value: Tab.Expenses, label: t.expenses, icon: 'receipt-outline' as const },
+          ...(isEvent
+            ? [
+                {
+                  value: Tab.Vendors,
+                  label: t.eventOrganizer.vendorsTab,
+                  icon: 'storefront-outline' as const,
+                },
+              ]
+            : []),
+          { value: Tab.Balances, label: t.balances, icon: 'swap-horizontal-outline' as const },
+          // A couple's or family's home has no balance timeline or map.
+          ...(hasHouseholdHome(groupData)
+            ? []
+            : [
+                {
+                  value: Tab.Timeline,
+                  label: t.timeline.viewTimeline,
+                  icon: 'time-outline' as const,
+                },
+                { value: Tab.Map, label: t.timeline.viewMap, icon: 'map-outline' as const },
+              ]),
+        ]}
+      />
     </View>
   );
 
@@ -1931,17 +1916,11 @@ function LedgerGroupScreen() {
     <>
       {activeTab === Tab.Expenses && visibleExpenses.length > 0 ? (
         <ExpenseFilterBar
-          pillText={pill.text}
-          pillActive={pill.active}
-          pillLabel={pill.active ? `${t.group.filterTitle}: ${pill.text}` : t.group.filterTitle}
+          filterCount={filterCount}
+          filterLabel={pill.active ? `${t.group.filterTitle}: ${pill.text}` : t.group.filterTitle}
           onOpenFilter={() => setFilterOpen(true)}
           searchLabel={t.group.searchExpenses}
           clearSearchLabel={t.group.clearExpenseSearch}
-          searchOpen={searchOpen}
-          onToggleSearch={() => {
-            if (searchOpen) setQuery('');
-            setSearchOpen(!searchOpen);
-          }}
           query={query}
           onQuery={setQuery}
         />
@@ -2111,7 +2090,7 @@ function LedgerGroupScreen() {
                     style={{
                       // The balances heading is a header item too, but sits close
                       // above its rows rather than a whole section away.
-                      paddingTop: theme.spacing.xl,
+                      paddingTop: tab === Tab.Expenses ? 0 : theme.spacing.xl,
                       marginBottom: hasHeaderCards
                         ? theme.spacing.xl
                         : tab === Tab.Balances
@@ -2401,10 +2380,7 @@ function LedgerGroupScreen() {
               <CalmIconButton
                 icon="search-outline"
                 label={t.group.searchExpenses}
-                onPress={() => {
-                  setTab(Tab.Expenses);
-                  setSearchOpen(true);
-                }}
+                onPress={() => setTab(Tab.Expenses)}
               />
               <CalmIconButton
                 icon="add"
@@ -2449,6 +2425,7 @@ function LedgerGroupScreen() {
       <View style={{ flex: 1 }}>
         <CollapsingHeader
           scrollY={scrollY}
+          range={range}
           slim={
             <GroupSlimBar
               groupId={groupId}
