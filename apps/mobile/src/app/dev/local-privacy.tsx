@@ -15,7 +15,7 @@ export default function LocalPrivacyAuditScreen() {
   const [audit, setAudit] = useState<LocalPrivacyAudit | null>(null);
 
   useEffect(() => {
-    void localPrivacyAudit().then(setAudit);
+    if (__DEV__) void localPrivacyAudit().then(setAudit);
   }, []);
 
   if (!__DEV__) {

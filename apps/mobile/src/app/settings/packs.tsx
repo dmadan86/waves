@@ -219,6 +219,7 @@ function AskSheet({ onClose }: { onClose: () => void }) {
             <TextInput
               value={body}
               onChangeText={setBody}
+              accessibilityLabel={t.packs.askPlaceholder}
               placeholder={t.packs.askPlaceholder}
               placeholderTextColor={theme.color.textFaint}
               multiline

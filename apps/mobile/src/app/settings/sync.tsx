@@ -79,6 +79,8 @@ export default function SyncSettingsScreen() {
                   // A picker row, not a door: choosing is idempotent and every
                   // tap should land.
                   repeatable
+                  accessibilityRole="radio"
+                  accessibilityState={{ selected: chosen }}
                   accessibilityLabel={`${row.title}${chosen ? `, ${t.sync.selected}` : ''}`}
                   leading={<Ionicons name={row.icon} size={iconSize.xl} color={theme.color.text} />}
                   trailing={

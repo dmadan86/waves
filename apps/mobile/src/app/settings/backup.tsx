@@ -115,7 +115,7 @@ import { useCallback, useEffect, useState, type ReactNode } from 'react';
 import Ionicons from '@expo/vector-icons/Ionicons';
 import * as Clipboard from 'expo-clipboard';
 import { useLocalSearchParams } from 'expo-router';
-import { ActivityIndicator, Pressable, ScrollView, TextInput, View } from 'react-native';
+import { ActivityIndicator, Platform, Pressable, ScrollView, TextInput, View } from 'react-native';
 
 import {
   Button,
@@ -1503,7 +1503,11 @@ export default function BackupSettingsScreen() {
               // Monospace so the groups line up and a mistyped character is
               // visible; selectable so it can be dragged out as well as copied.
               selectable
-              style={{ fontFamily: 'monospace', letterSpacing: 1, lineHeight: 24 }}
+              style={{
+                fontFamily: Platform.select({ ios: 'Menlo', default: 'monospace' }),
+                letterSpacing: 1,
+                lineHeight: 24,
+              }}
             >
               {shownKey ? formatRecoveryKey(shownKey) : ''}
             </Text>
@@ -1675,7 +1679,7 @@ export default function BackupSettingsScreen() {
               style={{
                 minHeight: 72,
                 fontSize: 16,
-                fontFamily: 'monospace',
+                fontFamily: Platform.select({ ios: 'Menlo', default: 'monospace' }),
                 color: theme.color.text,
                 textAlignVertical: 'top',
                 // A key is hexadecimal in either direction; forcing LTR keeps it

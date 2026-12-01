@@ -11,7 +11,7 @@
 
 import { useCallback, useMemo, useState } from 'react';
 import Ionicons from '@expo/vector-icons/Ionicons';
-import { FlatList, ScrollView, View } from 'react-native';
+import { FlatList, Platform, ScrollView, View } from 'react-native';
 
 import { Chip, IconButton, iconSize, Screen, Text, useTabBarClearance, useTheme } from '@waves/ui';
 
@@ -48,7 +48,11 @@ const PURPOSE_KEY: Record<NetPurpose, PurposeKey> = {
   other: 'other',
 };
 
-const MONO = { fontFamily: 'monospace', writingDirection: 'ltr', textAlign: 'left' } as const;
+const MONO = {
+  fontFamily: Platform.select({ ios: 'Menlo', default: 'monospace' }),
+  writingDirection: 'ltr',
+  textAlign: 'left',
+} as const;
 
 type Item =
   { kind: 'day'; key: string; label: string } | { kind: 'call'; key: string; entry: NetLogEntry };
