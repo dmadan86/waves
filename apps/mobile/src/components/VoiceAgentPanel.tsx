@@ -115,6 +115,8 @@ export interface VoiceAgentPanelProps {
   onResolved?: (outcome: 'confirmed' | 'discarded', scope: 'personal' | 'group') => void;
   /** A correction or undo on the saved bar, for telemetry. */
   onSavedBarEvent?: (event: SavedBarEvent) => void;
+  /** The saved expense, on the add and after each edit (the screen's Added list). */
+  onSavedState?: (state: SavedState) => void;
   /** Where the panel is (reading, proposal, question, saved), for the stage above it. */
   onStage?: (stage: AgentStage) => void;
   /** The screen's footer button for this panel: Add, or Done and Add another. */
@@ -192,6 +194,7 @@ export function VoiceAgentPanel({
   renderAnswerFollowUps,
   onResolved,
   onSavedBarEvent,
+  onSavedState,
   onStage,
   onFooter,
 }: VoiceAgentPanelProps) {
@@ -358,6 +361,7 @@ export function VoiceAgentPanel({
           today={today}
           onClose={onClose}
           onUndoable={setHandoff}
+          onSavedStateChange={onSavedState}
           addNow
           heard={plan.transcript || transcript}
           renderSavedBar={(bar) => (
@@ -387,6 +391,7 @@ export function VoiceAgentPanel({
           onResolved?.('confirmed', solo.type === 'add_personal' ? 'personal' : 'group');
           // Pro-only by construction: this panel exists only where the agent does.
           setSavedFollowUp(saved);
+          onSavedState?.(saved.state);
         }}
       />
     );

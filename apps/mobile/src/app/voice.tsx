@@ -148,6 +148,7 @@ import { AssistantSavedBar } from '@/components/AssistantSavedBar';
 import { VoiceFollowUps } from '@/components/VoiceFollowUps';
 import { PickChip } from '@/components/assistant/inline/PickChip';
 import { StageStrip } from '@/components/voice/StageStrip';
+import { removeAdded, upsertAdded } from '@/lib/voiceSessionAdded';
 import { VoiceAddedList } from '@/components/voice/VoiceAddedList';
 import {
   heardCaptureInput,
@@ -646,12 +647,16 @@ export default function VoiceScreen() {
   // This session's adds, newest first, for the Added tab. In memory only.
   const [sessionAdded, setSessionAdded] = useState<SavedState[]>([]);
   const [stripTab, setStripTab] = useState<'speak' | 'added'>('speak');
-  const rememberAdded = (state: SavedState): void =>
-    setSessionAdded((list) =>
-      list.some((item) => item.id === state.id)
-        ? list.map((item) => (item.id === state.id ? state : item))
-        : [state, ...list],
-    );
+  // The expense on screen, so an Undo knows which list entry to drop.
+  const lastAddedId = useRef<string | null>(null);
+  const rememberAdded = (state: SavedState): void => {
+    lastAddedId.current = state.id;
+    setSessionAdded((list) => upsertAdded(list, state));
+  };
+  const forgetAdded = (event: { name: string; what?: string }): void => {
+    if (event.name === 'assistant_undo' && event.what === 'expense')
+      setSessionAdded((list) => removeAdded(list, lastAddedId.current));
+  };
   // The split sheet (who paid, how it splits) over the review, and whether the
   // payer/people plan is shown for a sentence that named nobody.
   const [splitOpen, setSplitOpen] = useState(false);
@@ -3199,7 +3204,9 @@ export default function VoiceScreen() {
                 onUnclear={landUnclear}
                 followUp={agentFollowUp}
                 renderAfterSave={isPro ? undefined : renderFreeAfterSave}
+                onSavedState={rememberAdded}
                 onSavedBarEvent={(event) => {
+                  forgetAdded(event);
                   if (event.name === 'assistant_correction') {
                     if (event.field === 'amount') trackVoiceFix('amount');
                     trackAssistant('assistant_correction', {
@@ -3437,6 +3444,7 @@ export default function VoiceScreen() {
                         today={today()}
                         externalEntry={savedHandoff}
                         onEvent={(event) => {
+                          forgetAdded(event);
                           if (event.name === 'assistant_correction') {
                             if (event.field === 'amount') trackVoiceFix('amount');
                             trackAssistant('assistant_correction', {
