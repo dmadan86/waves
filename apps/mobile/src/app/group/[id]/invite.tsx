@@ -22,7 +22,6 @@ import {
   Callout,
   Card,
   directionalIcon,
-  IconButton,
   iconSize,
   Row,
   Screen,
@@ -43,7 +42,7 @@ import { useSync } from '@/sync';
 import { displayName, groupLabel, isGhost, isViewer } from '@/data/types';
 import { useAuth } from '@/lib/auth';
 import { fill, plural, useStrings } from '@/i18n';
-import { RowTile, StandardCard } from '@/components/standard';
+import { PlainHeader, RowTile, StandardCard } from '@/components/standard';
 import { InviteQr } from '@/components/invite/InviteQr';
 import { inviteTypeWordKey, TYPE_ICON } from '@/components/invite/inviteCardModel';
 import {
@@ -259,27 +258,11 @@ function InviteScreenInner() {
   };
 
   return (
-    <Screen>
-      <Row style={{ paddingHorizontal: theme.spacing.xl, paddingTop: theme.spacing.xs }}>
-        <IconButton label={t.common.close} onPress={() => router.back()}>
-          <Ionicons name="close" size={iconSize.lg} color={theme.color.text} />
-        </IconButton>
-        {/* Title and a one-line promise. The group's name is not here: the
-            screen is opened from inside that group, so it said what the user
-            already knew. It sits on the card, where it is part of the
-            invitation and travels with the shared image. The title is a notch
-            under the `heading` size so the whole screen fits without a scroll. */}
-        <View style={{ flex: 1, alignItems: 'center' }}>
-          <Text variant="heading" style={{ fontSize: 22, lineHeight: 27 }}>
-            {t.people.inviteTitle}
-          </Text>
-          <Text variant="caption" tone="muted" align="center" numberOfLines={2}>
-            {isCompany ? t.people.companyInviteSubtitle : t.people.inviteSubtitle}
-          </Text>
-        </View>
-        {/* Balances the close button so the title stays centred. */}
-        <View style={{ width: 44 }} />
-      </Row>
+    <Screen edges={[]}>
+      <PlainHeader
+        title={t.people.inviteTitle}
+        subtitle={isCompany ? t.people.companyInviteSubtitle : t.people.inviteSubtitle}
+      />
 
       <ScrollView
         style={{ flex: 1 }}

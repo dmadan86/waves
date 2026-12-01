@@ -9,7 +9,6 @@ import {
   Card,
   directionalIcon,
   EmptyState,
-  IconButton,
   iconSize,
   MoneyText,
   Row,
@@ -30,6 +29,7 @@ import {
   type SimplifyItem,
 } from '@waves/core';
 
+import { PlainHeader } from '@/components/standard';
 import { withScenicGroup } from '@/components/ScenicScope';
 import { familyLabel, familyTransfers, hasFamilies } from '@/lib/families';
 import { useFlagEnabled } from '@/lib/flags';
@@ -301,26 +301,11 @@ function SimplifyScreen() {
   );
 
   return (
-    <Screen>
-      <Row style={{ paddingHorizontal: theme.spacing.xl, paddingTop: theme.spacing.md }}>
-        <IconButton label={t.common.back} onPress={() => router.back()}>
-          <Ionicons
-            name={directionalIcon('chevron-back')}
-            size={iconSize.lg}
-            color={theme.color.text}
-          />
-        </IconButton>
-        <View style={{ flex: 1, alignItems: 'center' }}>
-          <Text variant="heading">{t.whoPaysWhom}</Text>
-          <Text variant="micro" tone="muted" numberOfLines={1}>
-            {/* `groupLabel`, not `group.name`: a group nobody named is called
-                after the people in it everywhere else in the app, and an empty
-                line under the title reads as a screen that failed to load. */}
-            {groupLabel(group.data, members.data ?? [], viewerId)}
-          </Text>
-        </View>
-        <View style={{ width: 44 }} />
-      </Row>
+    <Screen edges={[]}>
+      <PlainHeader
+        title={t.whoPaysWhom}
+        subtitle={groupLabel(group.data, members.data ?? [], viewerId)}
+      />
 
       {/* The same recycled list the group ledger uses. A pairwise group of
           thirty people proposes a few hundred payments, and mounting all of them

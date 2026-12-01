@@ -9,24 +9,13 @@
  */
 
 import { useMemo } from 'react';
-import Ionicons from '@expo/vector-icons/Ionicons';
 import { useLocalSearchParams } from 'expo-router';
 import { ScrollView, View } from 'react-native';
 
 import { recap, resolveCategory, type RecapExpense } from '@waves/core';
-import {
-  Card,
-  directionalIcon,
-  EmptyState,
-  IconButton,
-  iconSize,
-  MoneyText,
-  Row,
-  Screen,
-  Text,
-  useTheme,
-} from '@waves/ui';
+import { Card, EmptyState, MoneyText, Row, Screen, Text, useTheme } from '@waves/ui';
 
+import { PlainHeader } from '@/components/standard';
 import { withScenicGroup } from '@/components/ScenicScope';
 import { displayName } from '@/data/types';
 import { useGroup } from '@/data/hooks';
@@ -34,7 +23,6 @@ import { useAuth } from '@/lib/auth';
 import { InsightsSkeleton } from '@/components/Skeletons';
 import { useStrings, fill } from '@/i18n';
 import { useBottomClearance } from '@/lib/clearance';
-import { router } from '@/lib/navigation';
 
 function RecapScreen() {
   const theme = useTheme();
@@ -100,23 +88,8 @@ function RecapScreen() {
   const loading = group.isLoading || members.isLoading || expenses.isLoading;
 
   return (
-    <Screen>
-      <Row style={{ paddingHorizontal: theme.spacing.xl, paddingTop: theme.spacing.md }}>
-        <IconButton label={t.common.back} onPress={() => router.back()}>
-          <Ionicons
-            name={directionalIcon('chevron-back')}
-            size={iconSize.lg}
-            color={theme.color.text}
-          />
-        </IconButton>
-        <View style={{ flex: 1, alignItems: 'center' }}>
-          <Text variant="heading">{t.tripInsights.recap}</Text>
-          <Text variant="micro" tone="muted">
-            {group.data?.name}
-          </Text>
-        </View>
-        <View style={{ width: 44 }} />
-      </Row>
+    <Screen edges={[]}>
+      <PlainHeader title={t.tripInsights.recap} subtitle={group.data?.name ?? undefined} />
 
       <ScrollView
         style={{ flex: 1 }}
