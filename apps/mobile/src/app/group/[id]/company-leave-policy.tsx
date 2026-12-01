@@ -64,6 +64,7 @@ function Num({
       <TextInput
         value={value}
         onChangeText={onChange}
+        accessibilityLabel={label}
         placeholder={placeholder}
         placeholderTextColor={theme.color.textFaint}
         keyboardType="decimal-pad"
@@ -151,6 +152,7 @@ function TypeSheet({
           <TextInput
             value={name}
             onChangeText={setName}
+            accessibilityLabel={t.calendar.leaveTypeName}
             maxLength={40}
             placeholderTextColor={theme.color.textFaint}
             style={{

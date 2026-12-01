@@ -31,7 +31,7 @@ export function TicketForm({ groupId }: { groupId: string }) {
     clientId?: string;
   }>();
   const theme = useTheme();
-  const { t, locale } = useStrings();
+  const { t } = useStrings();
   const s = t.companyTickets;
   const clearance = useBottomClearance();
   const { notify, choose } = useDialog();
@@ -113,7 +113,7 @@ export function TicketForm({ groupId }: { groupId: string }) {
     color: theme.color.text,
     fontSize: 15,
     paddingVertical: 0,
-    textAlign: locale.startsWith('ar') ? ('right' as const) : ('left' as const),
+    textAlign: 'auto' as const,
   };
   const shown = clients.clients
     .filter(

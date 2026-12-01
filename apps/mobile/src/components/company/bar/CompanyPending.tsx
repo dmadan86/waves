@@ -22,7 +22,6 @@ export function CompanyPending({ groupId }: { groupId: string }) {
   const view = useCompanyEntries(groupId);
   const { t, locale } = useStrings();
   const fmt = useMoney(view.currency);
-  const live = view.members.filter((m) => !m.left_at);
   const requests = view.isOwner
     ? view.entries
         .filter((e) => e.kind === 'pool_request' && !e.deleted)
@@ -53,7 +52,7 @@ export function CompanyPending({ groupId }: { groupId: string }) {
           />
           <StandardCard>
             {leaveRequests.map((leave, index) => {
-              const member = live.find((person) => person.id === leave.memberId);
+              const member = view.members.find((person) => person.id === leave.memberId);
               const kind =
                 leave.kind === 'casual'
                   ? t.calendar.leaveCasual
@@ -83,7 +82,7 @@ export function CompanyPending({ groupId }: { groupId: string }) {
           <SectionHeader title={t.company.budgetRequests} />
           <StandardCard>
             {requests.map((r, i) => {
-              const m = live.find((member) => member.id === r.memberId);
+              const m = view.members.find((member) => member.id === r.memberId);
               return (
                 <ListRow
                   key={r.id}

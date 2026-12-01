@@ -67,16 +67,18 @@ export function CompanyCalendarGrid({
           accessibilityRole="button"
           accessibilityLabel={t.personal.prevMonth}
           onPress={() => move(-1)}
+          hitSlop={12}
         >
           <Text variant="heading">‹</Text>
         </Pressable>
         <Text variant="body" style={{ fontWeight: '700' }}>
-          {monthTitle} ▾
+          {monthTitle}
         </Text>
         <Pressable
           accessibilityRole="button"
           accessibilityLabel={t.personal.nextMonth}
           onPress={() => move(1)}
+          hitSlop={12}
         >
           <Text variant="heading">›</Text>
         </Pressable>

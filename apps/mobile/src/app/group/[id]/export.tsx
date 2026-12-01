@@ -82,7 +82,6 @@ function GroupExportScreen() {
     queryKey: ['credits', profile?.id],
     queryFn: queryCredits,
     enabled: !!profile?.id && !isPaid,
-    refetchInterval: 30000,
   });
   const { blockedIds } = useBlockedUsers();
 

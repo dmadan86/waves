@@ -76,12 +76,14 @@ export function TwoStepPeople({ groupId }: { groupId: string }) {
                   size="sm"
                   variant="secondary"
                   label={t.twoStep.decline}
+                  disabled={decide.isPending}
                   onPress={() => void answer(device.requestId, device.name, false)}
                 />
                 <Button
                   size="sm"
                   variant="brand"
                   label={t.twoStep.approve}
+                  disabled={decide.isPending}
                   onPress={() => void answer(device.requestId, device.name, true)}
                 />
               </View>

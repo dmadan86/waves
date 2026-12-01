@@ -59,7 +59,7 @@ import { useToast } from '@/lib/toast';
 import { dateFrom, isoDate, showDate } from '@/lib/expenseDay';
 import { router } from '@/lib/navigation';
 
-const PRIORITIES: readonly ClientPriority[] = ['normal', 'urgent', 'high'];
+const PRIORITIES: readonly ClientPriority[] = ['normal', 'high', 'urgent'];
 
 type Follow = 'today' | 'tomorrow' | 'three' | 'pick' | 'none';
 type Icon = keyof typeof Ionicons.glyphMap;

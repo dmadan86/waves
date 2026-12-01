@@ -164,6 +164,7 @@ function UpcomingBody({ groupId }: { groupId: string }) {
             value={query}
             onChangeText={setQuery}
             placeholder={t.companyDocs.searchPlaceholder}
+            accessibilityLabel={t.companyDocs.searchLabel}
             placeholderTextColor={theme.color.textMuted}
             style={{
               height: 44,
