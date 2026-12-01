@@ -2,7 +2,7 @@
   "expo": {
     "name": "Waves",
     "slug": "waves",
-    "version": "1.3.4",
+    "version": "1.3.5",
     "orientation": "default",
     "icon": "./assets/images/icon.png",
     "scheme": "waves",
@@ -27,7 +27,10 @@
       "appleTeamId": "JBAY4E524Q",
       "associatedDomains": ["applinks:app.wavs.co.in", "appclips:app.wavs.co.in"],
       "entitlements": {
-        "com.apple.security.application-groups": ["group.app.wavs.mobile"]
+        "com.apple.security.application-groups": ["group.app.wavs.mobile"],
+        "com.apple.developer.associated-appclip-app-identifiers": [
+          "$(AppIdentifierPrefix)app.wavs.mobile.clip"
+        ]
       },
       "usesAppleSignIn": true,
       "infoPlist": {
