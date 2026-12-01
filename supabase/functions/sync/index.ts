@@ -3147,7 +3147,12 @@ function companyData(value: unknown): Record<string, unknown> {
       throw new HttpError(400, 'VALIDATION_FAILED', `Invalid company field: ${key}`);
     }
   }
-  if (data.distanceUnit !== undefined && data.distanceUnit !== null && data.distanceUnit !== 'km' && data.distanceUnit !== 'mi') {
+  if (
+    data.distanceUnit !== undefined &&
+    data.distanceUnit !== null &&
+    data.distanceUnit !== 'km' &&
+    data.distanceUnit !== 'mi'
+  ) {
     throw new HttpError(400, 'VALIDATION_FAILED', 'Invalid company field: distanceUnit');
   }
   for (const key of ['projectId', 'fundingManagerId']) {
