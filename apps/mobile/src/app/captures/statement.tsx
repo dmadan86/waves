@@ -18,7 +18,7 @@
  */
 
 import { useLocalSearchParams } from 'expo-router';
-import { useCallback, useMemo, useState } from 'react';
+import { useCallback, useMemo, useRef, useState } from 'react';
 import Ionicons from '@expo/vector-icons/Ionicons';
 import { FlashList } from '@shopify/flash-list';
 import * as DocumentPicker from 'expo-document-picker';
@@ -168,8 +168,16 @@ function StatementImportBody({ pdf }: { pdf: PdfReader }): React.JSX.Element {
   const ledger = space ? shared : personal;
   const clearance = useBottomClearance(theme.spacing.xl);
 
-  const [stage, setStage] = useState<Stage>({ name: 'pick' });
-  const [error, setError] = useState<string | null>(null);
+  const [stage, setStageRaw] = useState<Stage>({ name: 'pick' });
+  const [error, setErrorRaw] = useState<string | null>(null);
+  // Set when the person cancels the reading: late results from the abandoned read are dropped.
+  const cancelled = useRef(false);
+  const setStage = useCallback((next: Stage) => {
+    if (!cancelled.current) setStageRaw(next);
+  }, []);
+  const setError = useCallback((next: string | null) => {
+    if (!cancelled.current) setErrorRaw(next);
+  }, []);
   const [plan, setPlan] = useState<StatementPlan | null>(null);
   // The rows behind the plan, kept so a changed currency can plan them again.
   const [planRows, setPlanRows] = useState<StatementRow[]>([]);
@@ -199,8 +207,8 @@ function StatementImportBody({ pdf }: { pdf: PdfReader }): React.JSX.Element {
   );
 
   const reset = useCallback(() => {
-    setStage({ name: 'pick' });
-    setError(null);
+    setStageRaw({ name: 'pick' });
+    setErrorRaw(null);
     setPassword('');
     setPlan(null);
     setTicked(new Set());
@@ -211,12 +219,14 @@ function StatementImportBody({ pdf }: { pdf: PdfReader }): React.JSX.Element {
   /** Rows to the review step: merge with what Review already holds, then show. */
   const showPlan = useCallback(
     async (rows: StatementRow[], rowsCurrency: string | null) => {
+      if (cancelled.current) return;
       if (rows.length === 0) {
         setError(s.errNothingFound);
         setStage({ name: 'pick' });
         return;
       }
       await smsDrafts.ensureLoaded(ownerId);
+      if (cancelled.current) return;
       const draftKeys = new Set<string>();
       for (const draft of smsDrafts.openDrafts(ownerId)) {
         const key = dedupeKeyOf(draft.parsed);
@@ -263,6 +273,7 @@ function StatementImportBody({ pdf }: { pdf: PdfReader }): React.JSX.Element {
           }),
       });
       if (!outcome.ok) {
+        if (cancelled.current) return;
         if (outcome.reason === 'paid') {
           router.push('/paywall');
           setStage({ name: 'pick' });
@@ -292,6 +303,7 @@ function StatementImportBody({ pdf }: { pdf: PdfReader }): React.JSX.Element {
           return;
         }
         const left = await statementPreviewsLeft();
+        if (cancelled.current) return;
         if (left <= 0) {
           setStage({ name: 'pick' });
           setError(s.noPreviewsLeft);
@@ -395,6 +407,7 @@ function StatementImportBody({ pdf }: { pdf: PdfReader }): React.JSX.Element {
     const typed = password;
     setPassword('');
     if (typed === '') return;
+    cancelled.current = false;
     setStage({ name: 'working', label: s.reading });
     try {
       await afterPdf(await pdf.unlock(typed));
@@ -404,13 +417,15 @@ function StatementImportBody({ pdf }: { pdf: PdfReader }): React.JSX.Element {
     }
   }, [afterPdf, password, pdf, s]);
 
-  const cancelPassword = useCallback(() => {
+  const cancelReading = useCallback(() => {
+    cancelled.current = true;
     pdf.cancel();
     setPassword('');
     reset();
   }, [pdf, reset]);
 
   const pickFile = useCallback(async () => {
+    cancelled.current = false;
     setError(null);
     try {
       const picked = await DocumentPicker.getDocumentAsync({
@@ -523,6 +538,7 @@ function StatementImportBody({ pdf }: { pdf: PdfReader }): React.JSX.Element {
   }, [afterPdf, finishRead, pdf, region, s, today]);
 
   const pickPhoto = useCallback(async () => {
+    cancelled.current = false;
     setError(null);
     if (!isPaid) {
       setError(s.errFreePhoto);
@@ -615,6 +631,27 @@ function StatementImportBody({ pdf }: { pdf: PdfReader }): React.JSX.Element {
 
   // -- Stages ---------------------------------------------------------------
 
+  const header = (
+    <View style={{ gap: theme.spacing.md, paddingTop: theme.spacing.md }}>
+      <Row style={{ alignItems: 'center', gap: theme.spacing.md }}>
+        <Pressable
+          accessibilityRole="button"
+          accessibilityLabel={t.common.close}
+          onPress={() => router.back()}
+          hitSlop={6}
+          style={{ width: 44, height: 44, alignItems: 'center', justifyContent: 'center' }}
+        >
+          <Ionicons name="close" size={iconSize.lg} color={ink} />
+        </Pressable>
+        <Text variant="title" style={{ flex: 1, fontWeight: '800' }} numberOfLines={1}>
+          {s.title}
+        </Text>
+      </Row>
+      {/* On the review list the error sits by the pinned Add button instead. */}
+      {error && stage.name !== 'review' ? <Callout tone="negative">{error}</Callout> : null}
+    </View>
+  );
+
   if (stage.name === 'password') {
     return (
       <Screen edges={['top']}>
@@ -625,7 +662,8 @@ function StatementImportBody({ pdf }: { pdf: PdfReader }): React.JSX.Element {
             gap: theme.spacing.lg,
           }}
         >
-          <View style={{ paddingTop: theme.spacing.md, gap: theme.spacing.xs }}>
+          {header}
+          <View style={{ gap: theme.spacing.xs }}>
             <Text variant="title" style={{ fontWeight: '800' }}>
               {s.passwordTitle}
             </Text>
@@ -663,7 +701,7 @@ function StatementImportBody({ pdf }: { pdf: PdfReader }): React.JSX.Element {
             disabled={password === ''}
             onPress={() => void submitPassword()}
           />
-          <Button label={t.common.cancel} variant="ghost" onPress={cancelPassword} />
+          <Button label={t.common.cancel} variant="ghost" onPress={cancelReading} />
         </View>
       </Screen>
     );
@@ -672,34 +710,18 @@ function StatementImportBody({ pdf }: { pdf: PdfReader }): React.JSX.Element {
   if (stage.name === 'working' || stage.name === 'saving') {
     return (
       <Screen edges={['top']}>
+        <View style={{ paddingHorizontal: theme.spacing.xl }}>{header}</View>
         <View style={{ flex: 1, alignItems: 'center', justifyContent: 'center', gap: 12 }}>
           <ActivityIndicator color={theme.color.brand} />
-          <Text tone="muted">{stage.name === 'working' ? stage.label : s.reading}</Text>
+          <Text tone="muted">{stage.name === 'working' ? stage.label : t.common.loading}</Text>
+          {/* Saving is never cancelled: stopping halfway would leave some rows saved. */}
+          {stage.name === 'working' ? (
+            <Button label={t.common.cancel} variant="ghost" onPress={cancelReading} />
+          ) : null}
         </View>
       </Screen>
     );
   }
-
-  const header = (
-    <View style={{ gap: theme.spacing.md, paddingTop: theme.spacing.md }}>
-      <Row style={{ alignItems: 'center', gap: theme.spacing.md }}>
-        <Pressable
-          accessibilityRole="button"
-          accessibilityLabel={t.common.close}
-          onPress={() => router.back()}
-          hitSlop={6}
-          style={{ width: 44, height: 44, alignItems: 'center', justifyContent: 'center' }}
-        >
-          <Ionicons name="close" size={iconSize.lg} color={ink} />
-        </Pressable>
-        <Text variant="title" style={{ flex: 1, fontWeight: '800' }} numberOfLines={1}>
-          {s.title}
-        </Text>
-      </Row>
-      {/* On the review list the error sits by the pinned Add button instead. */}
-      {error && stage.name !== 'review' ? <Callout tone="negative">{error}</Callout> : null}
-    </View>
-  );
 
   if (stage.name === 'pick') {
     return (
