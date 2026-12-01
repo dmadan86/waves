@@ -13,6 +13,8 @@
  * counted in something else.
  */
 
+import { useState } from 'react';
+
 import type { CurrencyCode } from '@waves/core';
 import { currencyForCountry } from '@waves/core';
 
@@ -23,12 +25,14 @@ import { accountDefaultCurrency } from '@/lib/seedRegionPure';
 export function useDefaultCurrency(): CurrencyCode {
   const { profile, session } = useAuth();
   const device = deviceDefaultCurrency();
+  // Read once per mount: a clock read during render breaks the React purity rule.
+  const [now] = useState(Date.now);
   if (!profile) return device;
   // Guards an empty `default_currency`, cross-checks the country, and keeps a brand-new
   // account off the database's INR default until the region seed has landed.
   return (accountDefaultCurrency(profile, device, currencyForCountry(profile.country_code), {
     accountCreatedAt: session?.user.created_at,
-    now: Date.now(),
+    now,
   }) || device) as CurrencyCode;
 }
 

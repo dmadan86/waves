@@ -60,7 +60,10 @@ export function NotificationPrompt() {
 
   // Whether to put the card up now; also loads what it needs to render.
   const hasGroup = useGroups().data.some((g) => !isDemoGroupId(g.id));
-  const evaluate = async (afterJoin: boolean): Promise<'request' | 'settings' | null> => {
+  const evaluate = async (
+    afterJoin: boolean,
+    hasGroup: boolean,
+  ): Promise<'request' | 'settings' | null> => {
     const [state, detail] = await Promise.all([loadPushPromptState(), pushPermissionDetail()]);
     permissionRef.current = detail.permission;
     if (detail.permission === PushPermission.Granted) {
@@ -85,7 +88,7 @@ export function NotificationPrompt() {
   useEffect(() => {
     if (!session || !pushSupported || !onHome) return;
     let cancelled = false;
-    void evaluate(false).then((action) => {
+    void evaluate(false, hasGroup).then((action) => {
       if (cancelled || !action) return;
       setCta(action);
       setVisible(true);
@@ -99,7 +102,7 @@ export function NotificationPrompt() {
   useEffect(() => {
     if (!session || !pushSupported) return;
     return onJoinPushPrompt((groupName) => {
-      void evaluate(true).then((action) => {
+      void evaluate(true, true).then((action) => {
         if (!action) return;
         setCta(action);
         setJoinedGroup(groupName);
