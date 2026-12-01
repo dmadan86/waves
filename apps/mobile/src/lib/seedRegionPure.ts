@@ -9,6 +9,30 @@ const FRESH_MS = 3 * 24 * 60 * 60 * 1000;
 /** The database default: the only currency that is "untouched", never a choice. */
 const UNTOUCHED = 'INR';
 
+/**
+ * The currency to start on for an account. A fresh profile carries the database
+ * default (INR) with no country until `SeedRegion` writes the phone's region,
+ * which waits on the first sync (and never runs offline) — so until then a US
+ * or UAE phone would show rupees on Home and in a new group. A profile with a
+ * country, or any other currency, was chosen: kept. Unknown device region: the
+ * stored value, never a guess.
+ */
+export function accountDefaultCurrency(
+  profile: { default_currency?: string | null; country_code?: string | null },
+  deviceCurrency: string | null,
+  countryCurrency: string | null,
+  /** Account age: an old account with no country is long settled on its stored currency. */
+  fresh: { accountCreatedAt: string | null | undefined; now: number },
+): string | null {
+  const stored = profile.default_currency || null;
+  const created = fresh.accountCreatedAt ? Date.parse(fresh.accountCreatedAt) : NaN;
+  const isFresh = Number.isFinite(created) && fresh.now - created < FRESH_MS;
+  const untouched =
+    isFresh && !profile.country_code && (stored ?? UNTOUCHED).toUpperCase() === UNTOUCHED;
+  if (untouched && deviceCurrency) return deviceCurrency;
+  return stored || countryCurrency || deviceCurrency;
+}
+
 /** The profile patch to write, or null. Country fills when null; currency only
  *  while still the untouched default, with no groups or personal records yet, and when the region's differs. */
 export function regionSeed(input: {
