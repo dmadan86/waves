@@ -247,6 +247,22 @@ export function useLock(): LockValue {
   return value;
 }
 
+/**
+ * One-off proof the person holding the phone is its owner, for a secret that must not
+ * show to whoever picks up an unlocked app. True where there is nothing to prove with
+ * (web, no screen lock set) so the check never traps anyone out of their own code.
+ */
+export async function proveOwner(promptMessage: string): Promise<boolean> {
+  if (Platform.OS === 'web') return true;
+  try {
+    const level = await LocalAuthentication.getEnrolledLevelAsync();
+    if (level === LocalAuthentication.SecurityLevel.NONE) return true;
+    return (await LocalAuthentication.authenticateAsync({ promptMessage })).success;
+  } catch {
+    return false;
+  }
+}
+
 /** "Straight away", "After 30 seconds" — the words the settings row uses too. */
 export function describeGrace(seconds: number, t: UiStrings, locale: string): string {
   if (seconds <= 0) return t.lock.graceImmediate;

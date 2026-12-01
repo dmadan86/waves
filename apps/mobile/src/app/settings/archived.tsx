@@ -28,6 +28,7 @@ import { LIST_TILE, ListCard, ListItem, ListPill } from '@/components/standard';
 import { fill, useStrings } from '@/i18n';
 import { useAuth } from '@/lib/auth';
 import { router } from '@/lib/navigation';
+import { useToast } from '@/lib/toast';
 import { useSync } from '@/sync/provider';
 
 const ARCHIVED_ART = require('../../../assets/images/archived-empty-art.webp') as number;
@@ -38,6 +39,7 @@ export default function ArchivedGroupsScreen() {
   const { t, locale } = useStrings();
   const { profile } = useAuth();
   const { mirror, mutate } = useSync();
+  const toast = useToast();
 
   const archived = useArchivedGroups();
   const groups = archived.data ?? [];
@@ -51,8 +53,14 @@ export default function ArchivedGroupsScreen() {
     membersByGroup.set(member.group_id, list);
   }
 
-  const unarchive = (groupId: string): void => {
+  const unarchive = (groupId: string, name: string): void => {
+    const archivedAt =
+      groups.find((g) => g.id === groupId)?.archived_at ?? new Date().toISOString();
     void mutate(MutationKind.GroupUpdate, groupId, { archived_at: null });
+    toast.show(fill(t.group.unarchivedToast, { name }), 'positive', {
+      label: t.common.undo,
+      onPress: () => void mutate(MutationKind.GroupUpdate, groupId, { archived_at: archivedAt }),
+    });
   };
 
   return (
@@ -140,7 +148,12 @@ export default function ArchivedGroupsScreen() {
                   <ListPill
                     label={t.group.unarchive}
                     accessibilityLabel={t.group.unarchive}
-                    onPress={() => unarchive(group.id)}
+                    onPress={() =>
+                      unarchive(
+                        group.id,
+                        groupLabel(group, membersByGroup.get(group.id) ?? [], profile?.id),
+                      )
+                    }
                   />
                 }
               />

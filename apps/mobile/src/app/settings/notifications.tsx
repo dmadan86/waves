@@ -142,7 +142,7 @@ export default function NotificationSettingsScreen() {
   const theme = useTheme();
   const clearance = useTabBarClearance();
   const { t } = useStrings();
-  const { profile } = useAuth();
+  const { profile, profileSettled, reloadProfile } = useAuth();
 
   // `null` until the server's own answer arrives: a switch saves the whole
   // object, so drawing defaults after a failed read would let one tap replace
@@ -469,7 +469,14 @@ export default function NotificationSettingsScreen() {
             <Button label={t.retry} onPress={retry} />
           </View>
         ) : !prefs ? (
-          <ActivityIndicator color={theme.color.brand} />
+          !profile && profileSettled ? (
+            <View style={{ gap: theme.spacing.lg }}>
+              <EmptyState title={t.loadError} body={t.loadErrorBody} />
+              <Button label={t.retry} onPress={reloadProfile} />
+            </View>
+          ) : (
+            <ActivityIndicator color={theme.color.brand} />
+          )
         ) : (
           <>
             <SectionHead title={t.notifications.pushSection} sub={t.notifications.pushSub} />

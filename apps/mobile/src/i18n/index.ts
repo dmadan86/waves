@@ -1274,6 +1274,8 @@ export interface UiStrings {
     codeLabel: string;
     continue: string;
     checkAgain: string;
+    confirmPrompt: string;
+    showCode: string;
     yourCode: string;
     newCodeIn: string;
     codeHint: string;
@@ -1519,6 +1521,10 @@ export interface UiStrings {
     emptyTitle: string;
     emptyBody: string;
     emptyLink: string;
+    scopeProfile: string;
+    scopeEmail: string;
+    scopePhone: string;
+    scopeOther: string;
     unnamed: string;
   };
   devices: {
@@ -4894,6 +4900,7 @@ export interface UiStrings {
     goesPill: string;
     cannotRecover: string;
     statGroups: string;
+    balancesLoading: string;
     balancesError: string;
     statExpenses: string;
     statSettlements: string;
@@ -6106,6 +6113,7 @@ export interface UiStrings {
     settleFirstClose: string;
     leave: string;
     /** Toast after archiving a group, with Undo; {name} = group name. */
+    unarchivedToast: string;
     archivedToast: string;
     archiveQuestion: string;
     archiveBody: string;
@@ -8067,6 +8075,7 @@ export interface UiStrings {
    */
   referral: {
     row: string;
+    unavailable: string;
     rowHint: string;
     title: string;
     headline: string;
@@ -10641,6 +10650,8 @@ const en: UiStrings = {
     codeLabel: '6-digit code',
     continue: 'Continue',
     checkAgain: 'Check again',
+    confirmPrompt: 'Confirm it is you',
+    showCode: 'Show code',
     yourCode: 'Your code',
     newCodeIn: 'New code in {n}s',
     codeHint: 'Your company may ask for this code when you sign in on a new phone.',
@@ -10869,6 +10880,10 @@ const en: UiStrings = {
     emptyTitle: 'No connected apps',
     emptyBody: 'AI assistants you connect to Waves will show up here.',
     emptyLink: 'How to connect an assistant',
+    scopeProfile: 'Your name and photo',
+    scopeEmail: 'Your email address',
+    scopePhone: 'Your phone number',
+    scopeOther: 'Your Waves data',
     unnamed: 'Unnamed app',
   },
   devices: {
@@ -14153,6 +14168,7 @@ const en: UiStrings = {
     goesPill: 'Permanently deleted',
     cannotRecover: 'Your data will be permanently deleted and cannot be recovered.',
     statGroups: 'Groups you are in',
+    balancesLoading: 'Checking your balances...',
     balancesError: 'Could not check your balances. You can still delete, but check Friends first.',
     statExpenses: 'Expenses that will stay',
     statSettlements: 'Settlements with your name',
@@ -15141,6 +15157,7 @@ const en: UiStrings = {
     settleFirstBalanceLabel: 'Your balance is {amount}. Opens settle up.',
     settleFirstClose: 'Close',
     leave: 'Leave',
+    unarchivedToast: '{name} restored',
     archivedToast: '{name} archived',
     archiveQuestion: 'Archive this group?',
     archiveBody:
@@ -16881,6 +16898,7 @@ const en: UiStrings = {
   },
   referral: {
     row: 'Invite your friends',
+    unavailable: 'Invites are not available right now.',
     rowHint: 'Earn 50 credits together',
     title: 'Invite your friends',
     headline: 'Invite a friend. You both get 50 credits.',
@@ -19457,6 +19475,8 @@ const ta: UiStrings = {
     codeLabel: '6 இலக்கக் குறியீடு',
     continue: 'தொடர்க',
     checkAgain: 'மீண்டும் சரிபார்',
+    confirmPrompt: 'இது நீங்கள்தான் என உறுதிப்படுத்துங்கள்',
+    showCode: 'குறியீட்டைக் காட்டு',
     yourCode: 'உங்கள் குறியீடு',
     newCodeIn: 'புதிய குறியீடு {n} வினாடியில்',
     codeHint: 'புதிய ஃபோனில் உள்நுழையும்போது உங்கள் நிறுவனம் இந்தக் குறியீட்டைக் கேட்கலாம்.',
@@ -19686,6 +19706,10 @@ const ta: UiStrings = {
     emptyTitle: 'இணைக்கப்பட்ட செயலிகள் இல்லை',
     emptyBody: 'Waves-உடன் நீங்கள் இணைக்கும் AI உதவியாளர்கள் இங்கே தோன்றும்.',
     emptyLink: 'உதவியாளரை இணைப்பது எப்படி',
+    scopeProfile: 'உங்கள் பெயர் மற்றும் புகைப்படம்',
+    scopeEmail: 'உங்கள் மின்னஞ்சல் முகவரி',
+    scopePhone: 'உங்கள் தொலைபேசி எண்',
+    scopeOther: 'உங்கள் Waves தரவு',
     unnamed: 'பெயரில்லாத செயலி',
   },
   devices: {
@@ -22977,6 +23001,7 @@ const ta: UiStrings = {
     goesPill: 'நிரந்தரமாக நீக்கப்படும்',
     cannotRecover: 'உங்கள் தரவு நிரந்தரமாக நீக்கப்படும், மீட்க முடியாது.',
     statGroups: 'நீங்கள் உள்ள குழுக்கள்',
+    balancesLoading: 'உங்கள் இருப்புகளைச் சரிபார்க்கிறது...',
     balancesError: 'உங்கள் இருப்புகளைச் சரிபார்க்க முடியவில்லை. நீக்கலாம், ஆனால் முதலில் நண்பர்களைப் பாருங்கள்.',
     statExpenses: 'இருக்கும் செலவுகள்',
     statSettlements: 'உங்கள் பெயருடன் தீர்வுகள்',
@@ -23988,6 +24013,7 @@ const ta: UiStrings = {
     settleFirstBalanceLabel: 'உங்கள் இருப்பு {amount}. கணக்கு தீர்க்கும் திரையைத் திறக்கும்.',
     settleFirstClose: 'மூடு',
     leave: 'விலகு',
+    unarchivedToast: '{name} மீட்டெடுக்கப்பட்டது',
     archivedToast: '{name} காப்பகத்தில் சேர்க்கப்பட்டது',
     archiveQuestion: 'இந்தக் குழுவைக் காப்பகப்படுத்தவா?',
     archiveBody:
@@ -25778,6 +25804,7 @@ const ta: UiStrings = {
   },
   referral: {
     row: 'நண்பர்களை அழையுங்கள்',
+    unavailable: 'அழைப்புகள் இப்போது கிடைக்கவில்லை.',
     rowHint: 'சேர்ந்து 50 கிரெடிட்கள் பெறுங்கள்',
     title: 'நண்பர்களை அழையுங்கள்',
     headline: 'ஒரு நண்பரை அழையுங்கள். இருவருக்கும் 50 கிரெடிட்கள்.',
@@ -28334,6 +28361,8 @@ const hi: UiStrings = {
     codeLabel: '6 अंकों का कोड',
     continue: 'जारी रखें',
     checkAgain: 'फिर जाँचें',
+    confirmPrompt: 'पुष्टि करें कि यह आप हैं',
+    showCode: 'कोड दिखाएं',
     yourCode: 'आपका कोड',
     newCodeIn: 'नया कोड {n} सेकंड में',
     codeHint: 'नए फ़ोन पर साइन इन करते समय आपकी कंपनी यह कोड माँग सकती है।',
@@ -28558,6 +28587,10 @@ const hi: UiStrings = {
     emptyTitle: 'कोई ऐप जुड़ा हुआ नहीं है',
     emptyBody: 'Waves से जोड़े गए AI असिस्टेंट यहाँ दिखेंगे।',
     emptyLink: 'असिस्टेंट कैसे जोड़ें',
+    scopeProfile: 'आपका नाम और फ़ोटो',
+    scopeEmail: 'आपका ईमेल पता',
+    scopePhone: 'आपका फ़ोन नंबर',
+    scopeOther: 'आपका Waves डेटा',
     unnamed: 'बिना नाम का ऐप',
   },
   devices: {
@@ -31817,6 +31850,7 @@ const hi: UiStrings = {
     goesPill: 'स्थायी रूप से हटाया जाएगा',
     cannotRecover: 'आपका डेटा स्थायी रूप से हट जाएगा और वापस नहीं आ सकेगा।',
     statGroups: 'आपके ग्रुप',
+    balancesLoading: 'आपके बैलेंस जाँचे जा रहे हैं...',
     balancesError: 'आपके बैलेंस जाँचे नहीं जा सके। आप हटा सकते हैं, पर पहले दोस्तों को देख लें।',
     statExpenses: 'खर्च जो रहेंगे',
     statSettlements: 'आपके नाम के हिसाब',
@@ -32800,6 +32834,7 @@ const hi: UiStrings = {
     settleFirstBalanceLabel: 'आपका बकाया {amount} है। हिसाब चुकाने की स्क्रीन खुलती है।',
     settleFirstClose: 'बंद करें',
     leave: 'छोड़ें',
+    unarchivedToast: '{name} वापस लाया गया',
     archivedToast: '{name} संग्रहित हुआ',
     archiveQuestion: 'यह ग्रुप संग्रहित करें?',
     archiveBody:
@@ -34515,6 +34550,7 @@ const hi: UiStrings = {
   },
   referral: {
     row: 'दोस्तों को आमंत्रित करें',
+    unavailable: 'अभी आमंत्रण उपलब्ध नहीं हैं।',
     rowHint: 'साथ में 50 क्रेडिट पाएँ',
     title: 'दोस्तों को आमंत्रित करें',
     headline: 'एक दोस्त को बुलाएँ। आप दोनों को 50 क्रेडिट मिलेंगे।',
@@ -37117,6 +37153,8 @@ const ar: UiStrings = {
     codeLabel: 'رمز من 6 أرقام',
     continue: 'متابعة',
     checkAgain: 'تحقق مجدداً',
+    confirmPrompt: 'أكّد أنك أنت',
+    showCode: 'إظهار الرمز',
     yourCode: 'رمزك',
     newCodeIn: 'رمز جديد خلال {n} ث',
     codeHint: 'قد تطلب شركتك هذا الرمز عند تسجيل الدخول على هاتف جديد.',
@@ -37384,6 +37422,10 @@ const ar: UiStrings = {
     emptyTitle: 'لا توجد تطبيقات متصلة',
     emptyBody: 'سيظهر هنا مساعدو الذكاء الاصطناعي الذين تربطهم بـ Waves.',
     emptyLink: 'كيفية ربط مساعد',
+    scopeProfile: 'اسمك وصورتك',
+    scopeEmail: 'عنوان بريدك الإلكتروني',
+    scopePhone: 'رقم هاتفك',
+    scopeOther: 'بيانات Waves الخاصة بك',
     unnamed: 'تطبيق بلا اسم',
   },
   devices: {
@@ -40783,6 +40825,7 @@ const ar: UiStrings = {
     goesPill: 'يُحذف نهائيًا',
     cannotRecover: 'ستُحذف بياناتك نهائيًا ولا يمكن استعادتها.',
     statGroups: 'المجموعات التي أنت فيها',
+    balancesLoading: 'جارٍ التحقق من أرصدتك...',
     balancesError: 'تعذّر التحقق من أرصدتك. يمكنك الحذف، لكن راجع الأصدقاء أولاً.',
     statExpenses: 'المصروفات التي ستبقى',
     statSettlements: 'التسويات باسمك',
@@ -41918,6 +41961,7 @@ const ar: UiStrings = {
     settleFirstBalanceLabel: 'رصيدك {amount}. يفتح تسوية الحساب.',
     settleFirstClose: 'إغلاق',
     leave: 'مغادرة',
+    unarchivedToast: 'تمت استعادة {name}',
     archivedToast: 'تمت أرشفة {name}',
     archiveQuestion: 'أرشفة هذه المجموعة؟',
     archiveBody:
@@ -44031,6 +44075,7 @@ const ar: UiStrings = {
   },
   referral: {
     row: 'ادعُ أصدقاءك',
+    unavailable: 'الدعوات غير متاحة حاليًا.',
     rowHint: 'اكسبوا 50 رصيدًا معًا',
     title: 'ادعُ أصدقاءك',
     headline: 'ادعُ صديقًا. تحصلان معًا على 50 رصيدًا.',

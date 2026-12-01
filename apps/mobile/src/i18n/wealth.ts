@@ -209,6 +209,7 @@ export interface WealthStrings {
   yourPhones: string;
   yourPhonesSub: string;
   thisPhone: string;
+  phoneNumbered: string;
   phoneLastSeen: string;
   removePhone: string;
   removePhoneConfirm: string;
@@ -501,6 +502,7 @@ export const wealthEn: WealthStrings = {
   yourPhones: 'Your phones',
   yourPhonesSub: 'Phones that can read your shared rentals.',
   thisPhone: 'This phone',
+  phoneNumbered: 'Phone {n}',
   phoneLastSeen: 'Last seen {when}',
   removePhone: 'Remove',
   removePhoneConfirm: 'Remove this phone? It will stop receiving shared rentals.',
@@ -800,6 +802,7 @@ export const wealthTa: WealthStrings = {
   yourPhones: 'உங்கள் ஃபோன்கள்',
   yourPhonesSub: 'உங்கள் பகிர்ந்த வாடகைகளைப் படிக்கக்கூடிய ஃபோன்கள்.',
   thisPhone: 'இந்த ஃபோன்',
+  phoneNumbered: 'ஃபோன் {n}',
   phoneLastSeen: 'கடைசியாகப் பார்த்தது {when}',
   removePhone: 'நீக்கு',
   removePhoneConfirm: 'இந்த ஃபோனை நீக்கவா? இது பகிர்ந்த வாடகைகளைப் பெறுவதை நிறுத்தும்.',
@@ -1097,6 +1100,7 @@ export const wealthHi: WealthStrings = {
   yourPhones: 'आपके फ़ोन',
   yourPhonesSub: 'वे फ़ोन जो आपके साझा किराये पढ़ सकते हैं।',
   thisPhone: 'यह फ़ोन',
+  phoneNumbered: 'फ़ोन {n}',
   phoneLastSeen: 'आखिरी बार देखा गया {when}',
   removePhone: 'हटाएँ',
   removePhoneConfirm: 'इस फ़ोन को हटाएँ? यह साझा किराये पाना बंद कर देगा।',
@@ -1394,6 +1398,7 @@ export const wealthAr: WealthStrings = {
   yourPhones: 'هواتفك',
   yourPhonesSub: 'الهواتف التي يمكنها قراءة إيجاراتك المشتركة.',
   thisPhone: 'هذا الهاتف',
+  phoneNumbered: 'هاتف {n}',
   phoneLastSeen: 'آخر ظهور {when}',
   removePhone: 'إزالة',
   removePhoneConfirm: 'إزالة هذا الهاتف؟ سيتوقف عن تلقي الإيجارات المشتركة.',

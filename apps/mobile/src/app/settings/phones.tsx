@@ -86,7 +86,7 @@ export default function PhonesScreen() {
                       />
                     </RowTile>
                   }
-                  title={mine ? t.wealth.thisPhone : t.wealth.yourPhones}
+                  title={mine ? t.wealth.thisPhone : fill(t.wealth.phoneNumbered, { n: index + 1 })}
                   subtitle={fill(t.wealth.phoneLastSeen, {
                     when: new Date(p.last_seen_at).toLocaleString(locale),
                   })}

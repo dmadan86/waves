@@ -119,6 +119,7 @@ export default function DeleteAccountScreen() {
           <Text variant="caption" tone="muted" align="center">
             {done}
           </Text>
+          <Button label={t.common.done} onPress={() => router.replace('/welcome')} />
         </View>
       </Screen>
     );
@@ -228,6 +229,11 @@ export default function DeleteAccountScreen() {
               · INR" — four numbers with nothing saying what any of them
               counted, on the screen where somebody is deciding whether to
               erase themselves. */}
+          {preview.isLoading ? (
+            <Text variant="caption" tone="muted">
+              {t.deleteForm.balancesLoading}
+            </Text>
+          ) : null}
           {preview.isError ? (
             <Text variant="caption" tone="muted">
               {t.deleteForm.balancesError}

@@ -95,13 +95,15 @@ export default function ProfileScreen() {
   if (!profile) {
     if (!profileSettled) {
       return (
-        <Screen>
+        <Screen edges={[]}>
+          <PlainHeader title={t.account.faceSettings} />
           <SkeletonList rows={6} />
         </Screen>
       );
     }
     return (
-      <Screen>
+      <Screen edges={[]}>
+        <PlainHeader title={t.account.faceSettings} />
         <EmptyState
           title={t.loadError}
           body={t.loadErrorBody}
