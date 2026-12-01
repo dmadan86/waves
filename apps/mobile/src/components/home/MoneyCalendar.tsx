@@ -95,6 +95,9 @@ export function MoneyCalendar({
   const selected = picked ?? (month === current ? today : `${month}-01`);
   const filtered = filterItems(monthItems, filter);
   const shown = filtered.filter((i) => i.date === selected);
+  // Overdue items from earlier months have no day cell on this month's grid, so list them apart.
+  const overdueEarlier =
+    month === current ? filtered.filter((i) => i.date < `${month}-01` && !i.income) : [];
   const dayTotal = shown.reduce((n, i) => (i.currency === dc ? n + i.amount : n), 0n);
   const tagText = useTagText();
   const weekdays = useMemo(() => {
@@ -147,6 +150,106 @@ export function MoneyCalendar({
         : k === 'renewal'
           ? theme.color.brandSoft
           : theme.color.negativeSoft;
+
+  const renderItem = (item: DueItem) => {
+    const picked = item.amount > 0n || item.kind === 'renewal' ? actionFor(item) : null;
+    // Only the chips that act (mark paid, renew); Pay and Remind just opened the item.
+    const action = picked === 'markPaid' || picked === 'renew' ? picked : null;
+    const tag = dueTag(item);
+    return (
+      <Pressable
+        key={item.key}
+        accessibilityRole="button"
+        accessibilityLabel={`${item.title}, ${fmt(item.amount, item.currency)}, ${tagText(item, tag)}`}
+        onPress={() => router.push(item.href as never)}
+        style={{
+          flexDirection: 'row',
+          alignItems: 'center',
+          gap: theme.spacing.sm,
+          padding: theme.spacing.xs + 2,
+          borderRadius: 14,
+          borderWidth: 1,
+          borderColor: theme.color.border,
+        }}
+      >
+        <View
+          style={{
+            width: 36,
+            height: 36,
+            borderRadius: 10,
+            alignItems: 'center',
+            justifyContent: 'center',
+            backgroundColor: kindSoft(item.kind),
+          }}
+        >
+          <Ionicons
+            name={kindIcon[item.kind]}
+            size={iconSize.lg}
+            color={dotColor(theme, item.kind)}
+          />
+        </View>
+        <View style={{ flex: 1, minWidth: 0, gap: 2 }}>
+          <Text style={{ fontWeight: '700' }}>{item.title}</Text>
+          <Row style={{ alignItems: 'center', gap: 4 }}>
+            <Ionicons name="repeat-outline" size={14} color={theme.color.textMuted} />
+            <Text variant="caption" tone="muted" style={{ flexShrink: 1 }}>
+              {item.sub}
+            </Text>
+          </Row>
+        </View>
+        <View style={{ alignItems: 'flex-end', gap: 4 }}>
+          <Text
+            style={{
+              fontWeight: '800',
+              color: item.income ? theme.color.positive : theme.color.text,
+            }}
+          >
+            {item.amount <= 0n ? '' : `${item.income ? '+' : ''}${fmt(item.amount, item.currency)}`}
+          </Text>
+          <View
+            style={{
+              paddingHorizontal: 8,
+              paddingVertical: 2,
+              borderRadius: 8,
+              backgroundColor:
+                tag === 'overdue' ? theme.color.negativeSoft : theme.color.surfaceMuted,
+            }}
+          >
+            <Text
+              variant="micro"
+              style={{
+                fontWeight: '700',
+                color: tag === 'overdue' ? theme.color.negativeText : tagColor(theme, tag),
+              }}
+            >
+              {tagText(item, tag)}
+            </Text>
+          </View>
+        </View>
+        {action ? (
+          <Pressable
+            accessibilityRole="button"
+            accessibilityLabel={`${actionLabel[action]}, ${item.title}`}
+            onPress={() => run(item)}
+            hitSlop={6}
+            style={{
+              flexDirection: 'row',
+              alignItems: 'center',
+              gap: 4,
+              paddingHorizontal: 10,
+              paddingVertical: 8,
+              borderRadius: 12,
+              backgroundColor: theme.color.brandSoft,
+            }}
+          >
+            <Text variant="caption" tone="brand" style={{ fontWeight: '700' }}>
+              {actionLabel[action]}
+            </Text>
+          </Pressable>
+        ) : null}
+      </Pressable>
+    );
+  };
 
   return (
     <Screen edges={[]}>
@@ -335,6 +438,15 @@ export function MoneyCalendar({
           </Row>
         </ScrollView>
 
+        {overdueEarlier.length > 0 ? (
+          <StandardCard style={{ gap: theme.spacing.md }}>
+            <Text style={{ fontWeight: '800', fontSize: 16, color: theme.color.negativeText }}>
+              {c.tagOverdue}
+            </Text>
+            {overdueEarlier.map(renderItem)}
+          </StandardCard>
+        ) : null}
+
         <StandardCard style={{ gap: theme.spacing.md }}>
           <Row style={{ alignItems: 'center', justifyContent: 'space-between', gap: 8 }}>
             <Text style={{ flexShrink: 1, fontWeight: '800', fontSize: 16 }}>
@@ -359,113 +471,7 @@ export function MoneyCalendar({
               {monthItems.length === 0 ? c.nothingThisMonth : c.nothingThisDay}
             </Text>
           ) : (
-            shown.map((item) => {
-              const action = item.amount > 0n || item.kind === 'renewal' ? actionFor(item) : null;
-              const tag = dueTag(item);
-              return (
-                <Pressable
-                  key={item.key}
-                  accessibilityRole="button"
-                  accessibilityLabel={`${item.title}, ${fmt(item.amount, item.currency)}, ${tagText(item, tag)}`}
-                  onPress={() => router.push(item.href as never)}
-                  style={{
-                    flexDirection: 'row',
-                    alignItems: 'center',
-                    gap: theme.spacing.sm,
-                    padding: theme.spacing.xs + 2,
-                    borderRadius: 14,
-                    borderWidth: 1,
-                    borderColor: theme.color.border,
-                  }}
-                >
-                  <View
-                    style={{
-                      width: 36,
-                      height: 36,
-                      borderRadius: 10,
-                      alignItems: 'center',
-                      justifyContent: 'center',
-                      backgroundColor: kindSoft(item.kind),
-                    }}
-                  >
-                    <Ionicons
-                      name={kindIcon[item.kind]}
-                      size={iconSize.lg}
-                      color={dotColor(theme, item.kind)}
-                    />
-                  </View>
-                  <View style={{ flex: 1, minWidth: 0, gap: 2 }}>
-                    <Text style={{ fontWeight: '700' }}>{item.title}</Text>
-                    <Row style={{ alignItems: 'center', gap: 4 }}>
-                      <Ionicons name="repeat-outline" size={14} color={theme.color.textMuted} />
-                      <Text variant="caption" tone="muted" style={{ flexShrink: 1 }}>
-                        {item.sub}
-                      </Text>
-                    </Row>
-                  </View>
-                  <View style={{ alignItems: 'flex-end', gap: 4 }}>
-                    <Text
-                      style={{
-                        fontWeight: '800',
-                        color: item.income ? theme.color.positive : theme.color.text,
-                      }}
-                    >
-                      {item.amount <= 0n
-                        ? ''
-                        : `${item.income ? '+' : ''}${fmt(item.amount, item.currency)}`}
-                    </Text>
-                    <View
-                      style={{
-                        paddingHorizontal: 8,
-                        paddingVertical: 2,
-                        borderRadius: 8,
-                        backgroundColor:
-                          tag === 'overdue' ? theme.color.negativeSoft : theme.color.surfaceMuted,
-                      }}
-                    >
-                      <Text
-                        variant="micro"
-                        style={{
-                          fontWeight: '700',
-                          color:
-                            tag === 'overdue' ? theme.color.negativeText : tagColor(theme, tag),
-                        }}
-                      >
-                        {tagText(item, tag)}
-                      </Text>
-                    </View>
-                  </View>
-                  {action ? (
-                    <Pressable
-                      accessibilityRole="button"
-                      accessibilityLabel={`${actionLabel[action]}, ${item.title}`}
-                      onPress={() => run(item)}
-                      hitSlop={6}
-                      style={{
-                        flexDirection: 'row',
-                        alignItems: 'center',
-                        gap: 4,
-                        paddingHorizontal: 10,
-                        paddingVertical: 8,
-                        borderRadius: 12,
-                        backgroundColor: theme.color.brandSoft,
-                      }}
-                    >
-                      {action === 'remind' ? (
-                        <Ionicons
-                          name="notifications-outline"
-                          size={iconSize.md}
-                          color={theme.color.brand}
-                        />
-                      ) : null}
-                      <Text variant="caption" tone="brand" style={{ fontWeight: '700' }}>
-                        {actionLabel[action]}
-                      </Text>
-                    </Pressable>
-                  ) : null}
-                </Pressable>
-              );
-            })
+            shown.map(renderItem)
           )}
         </StandardCard>
       </ScrollView>

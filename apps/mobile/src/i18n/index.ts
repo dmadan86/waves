@@ -7127,6 +7127,9 @@ export interface UiStrings {
     sub: string;
     ledgerNote: string;
     period: string;
+    periodLast: string;
+    thisMonth: string;
+    lastMonth: string;
     q1: string;
     q2: string;
     q3: string;
@@ -8955,6 +8958,8 @@ export interface UiStrings {
     navPlanning: string;
     navReports: string;
     navAccounts: string;
+    sectionHold: string;
+    sectionTools: string;
     accountsSub: string;
     accBudgets: string;
     accLoans: string;
@@ -15962,6 +15967,9 @@ const en: UiStrings = {
     ledgerNote:
       'Based on your personal ledger only. Amounts are worked out by the app, not guessed.',
     period: 'This month so far: {from} to {to}',
+    periodLast: 'Last month: {from} to {to}',
+    thisMonth: 'This month',
+    lastMonth: 'Last month',
     q1: 'Where did my money go this month?',
     q2: 'Which subscriptions am I paying for?',
     q3: 'Am I spending more on food than last month?',
@@ -17730,6 +17738,8 @@ const en: UiStrings = {
     navPlanning: 'Plan',
     navReports: 'Reports',
     navAccounts: 'Money',
+    sectionHold: 'What you hold',
+    sectionTools: 'Tools',
     accountsSub: 'Money you hold',
     accBudgets: 'Budgets',
     accLoans: 'Loans',
@@ -17738,8 +17748,8 @@ const en: UiStrings = {
     budgetsLine: { one: '{n} budget · {left} left', other: '{n} budgets · {left} left' },
     budgetsNone: 'Set a monthly limit',
     loansLine: {
-      one: '{n} loan · {amount} outstanding',
-      other: '{n} loans · {amount} outstanding',
+      one: '{n} loan · net {amount}',
+      other: '{n} loans · net {amount}',
     },
     loansNone: 'Track what you owe and are owed',
     investedLine: '{amount} invested',
@@ -24790,6 +24800,9 @@ const ta: UiStrings = {
     sub: 'உங்கள் பணத்தைப் பற்றிக் கேள்வி கேளுங்கள்.',
     ledgerNote: 'உங்கள் தனிப்பட்ட கணக்கை மட்டும் வைத்து. தொகைகளை செயலி கணக்கிடுகிறது, ஊகிப்பதில்லை.',
     period: 'இந்த மாதம் இதுவரை: {from} முதல் {to} வரை',
+    periodLast: 'கடந்த மாதம்: {from} முதல் {to} வரை',
+    thisMonth: 'இந்த மாதம்',
+    lastMonth: 'கடந்த மாதம்',
     q1: 'இந்த மாதம் என் பணம் எங்கே போனது?',
     q2: 'நான் எந்தெந்த சந்தாக்களுக்குப் பணம் செலுத்துகிறேன்?',
     q3: 'கடந்த மாதத்தை விட உணவுக்கு அதிகம் செலவு செய்கிறேனா?',
@@ -26589,6 +26602,8 @@ const ta: UiStrings = {
     navPlanning: 'திட்டம்',
     navReports: 'அறிக்கைகள்',
     navAccounts: 'பணம்',
+    sectionHold: 'உங்களிடம் உள்ளவை',
+    sectionTools: 'கருவிகள்',
     accountsSub: 'உங்களிடம் உள்ள பணம்',
     accBudgets: 'பட்ஜெட்டுகள்',
     accLoans: 'கடன்கள்',
@@ -26596,7 +26611,7 @@ const ta: UiStrings = {
     accRentals: 'வாடகைகள்',
     budgetsLine: { one: '{n} பட்ஜெட் · {left} மீதம்', other: '{n} பட்ஜெட்டுகள் · {left} மீதம்' },
     budgetsNone: 'மாத வரம்பை அமைக்கவும்',
-    loansLine: { one: '{n} கடன் · {amount} நிலுவை', other: '{n} கடன்கள் · {amount} நிலுவை' },
+    loansLine: { one: '{n} கடன் · நிகரம் {amount}', other: '{n} கடன்கள் · நிகரம் {amount}' },
     loansNone: 'நீங்கள் தர வேண்டியதையும் பெற வேண்டியதையும் கண்காணிக்கவும்',
     investedLine: '{amount} முதலீடு',
     investNone: 'முதல் முதலீட்டைச் சேர்க்கவும்',
@@ -33520,6 +33535,9 @@ const hi: UiStrings = {
     sub: 'अपने पैसे के बारे में सवाल पूछें।',
     ledgerNote: 'सिर्फ़ आपके निजी खाते के आधार पर। रकम ऐप गिनता है, अंदाज़ा नहीं लगाता।',
     period: 'इस महीने अब तक: {from} से {to}',
+    periodLast: 'पिछला महीना: {from} से {to}',
+    thisMonth: 'इस महीने',
+    lastMonth: 'पिछला महीना',
     q1: 'इस महीने मेरा पैसा कहाँ गया?',
     q2: 'मैं किन सब्सक्रिप्शन का भुगतान कर रहा हूँ?',
     q3: 'क्या मैं पिछले महीने से ज़्यादा खाने पर खर्च कर रहा हूँ?',
@@ -35258,6 +35276,8 @@ const hi: UiStrings = {
     navPlanning: 'योजना',
     navReports: 'रिपोर्ट',
     navAccounts: 'पैसा',
+    sectionHold: 'आपके पास क्या है',
+    sectionTools: 'टूल',
     accountsSub: 'आपके पास जो पैसा है',
     accBudgets: 'बजट',
     accLoans: 'ऋण',
@@ -35265,7 +35285,7 @@ const hi: UiStrings = {
     accRentals: 'किराये',
     budgetsLine: { one: '{n} बजट · {left} बाकी', other: '{n} बजट · {left} बाकी' },
     budgetsNone: 'मासिक सीमा तय करें',
-    loansLine: { one: '{n} ऋण · {amount} बकाया', other: '{n} ऋण · {amount} बकाया' },
+    loansLine: { one: '{n} ऋण · शुद्ध {amount}', other: '{n} ऋण · शुद्ध {amount}' },
     loansNone: 'जो देना और पाना है, उसका हिसाब रखें',
     investedLine: '{amount} निवेशित',
     investNone: 'अपना पहला निवेश जोड़ें',
@@ -42737,6 +42757,9 @@ const ar: UiStrings = {
     sub: 'اطرح سؤالاً عن أموالك.',
     ledgerNote: 'بناءً على دفترك الشخصي فقط. التطبيق يحسب المبالغ ولا يخمّنها.',
     period: 'هذا الشهر حتى الآن: من {from} إلى {to}',
+    periodLast: 'الشهر الماضي: من {from} إلى {to}',
+    thisMonth: 'هذا الشهر',
+    lastMonth: 'الشهر الماضي',
     q1: 'أين ذهبت أموالي هذا الشهر؟',
     q2: 'ما الاشتراكات التي أدفع ثمنها؟',
     q3: 'هل أنفق على الطعام أكثر من الشهر الماضي؟',
@@ -44877,6 +44900,8 @@ const ar: UiStrings = {
     navPlanning: 'الخطة',
     navReports: 'التقارير',
     navAccounts: 'المال',
+    sectionHold: 'ما تملكه',
+    sectionTools: 'الأدوات',
     accountsSub: 'أموالك',
     accBudgets: 'الميزانيات',
     accLoans: 'القروض',
@@ -44884,11 +44909,11 @@ const ar: UiStrings = {
     accRentals: 'الإيجارات',
     budgetsLine: { one: '{n} ميزانية · متبقٍ {left}', other: '{n} ميزانيات · متبقٍ {left}' },
     budgetsNone: 'حدّد سقفًا شهريًا',
-    loansLine: { one: '{n} قرض · {amount} مستحق', other: '{n} قروض · {amount} مستحق' },
+    loansLine: { one: '{n} قرض · الصافي {amount}', other: '{n} قروض · الصافي {amount}' },
     loansNone: 'تابع ما عليك وما لك',
     investedLine: '{amount} مستثمر',
     investNone: 'أضف أول استثمار',
-    rentalsLine: { one: '{n} عقار · {amount} مستحق', other: '{n} عقارات · {amount} مستحق' },
+    rentalsLine: { one: '{n} عقار · الصافي {amount}', other: '{n} عقارات · الصافي {amount}' },
     rentalsNone: 'أضف عقارًا',
     moreCurrencies: '{n} أخرى',
     vehiclesLine: { one: '{n} مركبة', other: '{n} مركبات' },

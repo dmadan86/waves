@@ -7,14 +7,14 @@ import { ScrollView, View } from 'react-native';
 import { encodeRecurring } from '@waves/core';
 import { Button, Row, Screen, Text, useTheme } from '@waves/ui';
 
-import { BIG_ONE_OFF_UNITS, useDueMoney } from '@/components/home/ComingUpHome';
+import { useDueMoney } from '@/components/home/ComingUpHome';
 import { EmptyCard, PlainHeader, SectionHeader, StandardCard } from '@/components/standard';
 import { useRentalStore } from '@/data/personalWealth';
 import { useComingUp } from '@/data/useComingUp';
 import { fill, useStrings } from '@/i18n';
 import { useToast } from '@/lib/toast';
 import { useBottomClearance } from '@/lib/clearance';
-import { bigBills, bigBillsStatus, FUND_CATEGORY } from '@/lib/moneyCalendar';
+import { bigBills, bigBillsStatus, bigOneOffMin, FUND_CATEGORY } from '@/lib/moneyCalendar';
 import { dateTimeFormat } from '@/lib/dateTimeFormat';
 
 export function BigBills({
@@ -36,10 +36,7 @@ export function BigBills({
   const fmt = useDueMoney(dc);
   const store = useRentalStore(ledgerGroupId);
   const [saving, setSaving] = useState(false);
-  const big = useMemo(
-    () => bigBills(sources, today, dc, BIG_ONE_OFF_UNITS * 100n),
-    [sources, today, dc],
-  );
+  const big = useMemo(() => bigBills(sources, today, dc, bigOneOffMin(dc)), [sources, today, dc]);
   const status = bigBillsStatus(big.occurrences, fund);
   const started = fundRules.size > 0;
   const canSave = (!groupId || !!ledgerGroupId) && big.perMonth > 0n && !started;

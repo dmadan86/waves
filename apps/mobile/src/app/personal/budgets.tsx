@@ -92,6 +92,10 @@ function BudgetsScreenBody() {
   const linked = link.category ? budgets.find((b) => b.category === link.category) : undefined;
   const [editing, setEditing] = useState<PersonalBudget | null>(linked ?? null);
   const [creating, setCreating] = useState(!!link.category && !linked);
+  const openExisting = (existing: PersonalBudget): void => {
+    setCreating(false);
+    setEditing(existing);
+  };
 
   const labelFor = (id: string | null): string =>
     id ? (t.categories[id as keyof typeof t.categories] ?? id) : t.personal.overall;
@@ -228,26 +232,14 @@ function BudgetsScreenBody() {
           />
         ) : (
           <>
-            <Row style={{ alignItems: 'center', justifyContent: 'space-between', gap: 12 }}>
-              <Text
-                variant="heading"
-                accessibilityRole="header"
-                numberOfLines={1}
-                style={{ flexShrink: 1, fontSize: 17, lineHeight: 22, fontWeight: '700' }}
-              >
-                {t.planMonth.byCategory}
-              </Text>
-              <Pressable
-                accessibilityRole="button"
-                accessibilityLabel={t.personal.addBudget}
-                hitSlop={8}
-                onPress={() => setCreating(true)}
-              >
-                <Text variant="caption" style={{ color: theme.color.brand, fontWeight: '700' }}>
-                  {t.planMonth.add}
-                </Text>
-              </Pressable>
-            </Row>
+            <Text
+              variant="heading"
+              accessibilityRole="header"
+              numberOfLines={1}
+              style={{ fontSize: 17, lineHeight: 22, fontWeight: '700' }}
+            >
+              {t.planMonth.byCategory}
+            </Text>
             {categoryBudgets.length === 0 ? (
               <Row
                 style={{
@@ -260,16 +252,6 @@ function BudgetsScreenBody() {
                 <Text variant="body" tone="muted" numberOfLines={1} style={{ flex: 1 }}>
                   {t.personal.noCategoryLimits}
                 </Text>
-                <Pressable
-                  accessibilityRole="button"
-                  onPress={() => setCreating(true)}
-                  hitSlop={8}
-                  style={{ minHeight: 32, justifyContent: 'center' }}
-                >
-                  <Text variant="body" style={{ color: theme.color.brand, fontWeight: '700' }}>
-                    {t.personal.addLimit}
-                  </Text>
-                </Pressable>
               </Row>
             ) : null}
             {sortedBudgets.length > 0 ? (
@@ -327,6 +309,8 @@ function BudgetsScreenBody() {
           currency={dc}
           month={month}
           txns={txns}
+          all={budgets}
+          onOpen={openExisting}
           start={link.category ? { category: link.category, limit: link.limit } : undefined}
           onClose={() => setCreating(false)}
         />
@@ -337,6 +321,8 @@ function BudgetsScreenBody() {
           currency={dc}
           month={month}
           txns={txns}
+          all={budgets}
+          onOpen={openExisting}
           onClose={() => setEditing(null)}
         />
       ) : null}
@@ -349,6 +335,8 @@ function BudgetEditor({
   currency,
   month,
   txns,
+  all,
+  onOpen,
   start,
   onClose,
 }: {
@@ -359,6 +347,9 @@ function BudgetEditor({
   /** The month the list behind this sheet is measuring, as YYYY-MM. */
   month: string;
   txns: readonly PersonalTxn[];
+  /** Every budget, so a second one for the same scope opens the first instead. */
+  all: readonly PersonalBudget[];
+  onOpen: (existing: PersonalBudget) => void;
   onClose: () => void;
 }) {
   const theme = useTheme();
@@ -457,6 +448,13 @@ function BudgetEditor({
 
   const onSave = (): void => {
     if (!canSave) return;
+    const twin = all.find(
+      (b) => b.id !== budget?.id && b.category === chosenCategory && b.currency === budgetCurrency,
+    );
+    if (twin) {
+      onOpen(twin);
+      return;
+    }
     upsert.mutate(
       {
         recordId: budget?.id,
@@ -689,7 +687,12 @@ function BudgetEditor({
                 confirmLabel: t.common.delete,
                 tone: 'danger',
               }).then((ok) => {
-                if (ok) remove.mutate(budget.id, { onSuccess: onClose });
+                if (ok) {
+                  remove.mutate(budget.id, {
+                    onSuccess: onClose,
+                    onError: () => toast.show(t.couldNotSave, 'negative'),
+                  });
+                }
               })
             }
           />

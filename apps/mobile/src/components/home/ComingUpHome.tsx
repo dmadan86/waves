@@ -21,15 +21,14 @@ import {
   applyFund,
   bigBills,
   bigBillsStatus,
+  bigOneOffMin,
   dueTag,
   expandDue,
   type DueItem,
   type DueTag,
 } from '@/lib/moneyCalendar';
 
-/** A one-off cost counts as big from this many whole units of the currency. */
 const UPCOMING_DAYS = 30;
-export const BIG_ONE_OFF_UNITS = 10000n;
 
 export interface ComingUpTile {
   readonly key: string;
@@ -144,10 +143,7 @@ export function ComingUpHome({
     () => expandDue(sources, today, addPlanDays(today, UPCOMING_DAYS)).filter((i) => !i.income),
     [sources, today],
   );
-  const big = useMemo(
-    () => bigBills(sources, today, dc, BIG_ONE_OFF_UNITS * 100n),
-    [sources, today, dc],
-  );
+  const big = useMemo(() => bigBills(sources, today, dc, bigOneOffMin(dc)), [sources, today, dc]);
   const covered = useMemo(
     () =>
       applyFund(

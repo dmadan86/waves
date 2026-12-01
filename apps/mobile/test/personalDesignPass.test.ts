@@ -74,7 +74,7 @@ describe('Accounts summaries', () => {
       ],
       'INR',
     );
-    expect(s).toEqual({ count: 2, amount: 150n, others: [] });
+    expect(s).toEqual({ count: 2, amount: -50n, others: [] });
   });
   it('has no budgets to total when none exist', () => {
     expect(budgetsSummary([], [], '2026-11', 'INR')).toEqual({ count: 0, amount: 0n, others: [] });
@@ -137,11 +137,11 @@ describe('Accounts never mix currencies', () => {
       'INR',
     );
     expect(s.count).toBe(4);
-    expect(s.amount).toBe(100n);
+    expect(s.amount).toBe(-100n);
     expect(s.others).toEqual([
       { currency: 'AED', amount: 3000n },
       { currency: 'GBP', amount: 5n },
-      { currency: 'USD', amount: 1200n },
+      { currency: 'USD', amount: -1200n },
     ]);
   });
   it('investments and rentals do the same', () => {
@@ -202,5 +202,14 @@ describe('Accounts vehicles card', () => {
   });
   it('ignores renewals already long past', () => {
     expect(vehiclesSummary([v('a', 'active', ['2026-01-01'])], '2026-11-28').nextDue).toBeNull();
+  });
+});
+
+describe('Big bills threshold', () => {
+  it('scales with the currency instead of assuming rupees', async () => {
+    const { bigOneOffMin } = await import('../src/lib/moneyCalendar');
+    expect(bigOneOffMin('INR')).toBe(1000000n);
+    expect(bigOneOffMin('USD')).toBe(20000n);
+    expect(bigOneOffMin('JPY')).toBe(30000n);
   });
 });
