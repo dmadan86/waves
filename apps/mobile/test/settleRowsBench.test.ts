@@ -1,3 +1,4 @@
+/* eslint-disable import/first */
 // @ts-nocheck -- react-native-web and react-dom/server ship no types here; this file only times renders.
 /**
  * Render cost of the "between others" list at 200 members (200 rows), before and after the move

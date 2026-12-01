@@ -31,17 +31,7 @@ import {
   type Receivable,
   fallbackCurrency,
 } from '@waves/core';
-import {
-  Button,
-  Callout,
-  IconButton,
-  directionalIcon,
-  iconSize,
-  MoneyText,
-  Row,
-  Text,
-  useTheme,
-} from '@waves/ui';
+import { Callout, IconButton, directionalIcon, iconSize, Row, Text, useTheme } from '@waves/ui';
 
 import { useBlockedUsers } from '@/data/blocked';
 import {
