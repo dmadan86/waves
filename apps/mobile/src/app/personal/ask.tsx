@@ -17,16 +17,7 @@ import { useLocalSearchParams } from 'expo-router';
 import { router } from '@/lib/navigation';
 import { ActivityIndicator, Pressable, ScrollView, TextInput, View } from 'react-native';
 
-import {
-  Button,
-  Callout,
-  Card,
-  iconSize,
-  Row,
-  Screen,
-  Text,
-  useTheme,
-} from '@waves/ui';
+import { Button, Callout, Card, iconSize, Row, Screen, Text, useTheme } from '@waves/ui';
 import Ionicons from '@expo/vector-icons/Ionicons';
 
 import { AiConsentSheet, AiRobot } from '@/components/AiConsentSheet';
