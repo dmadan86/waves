@@ -35,10 +35,12 @@ export function shouldShowPushPrompt(input: {
   permission: Permission;
   /** Just joined a group by invite: a valid moment to ask ahead of the timer. */
   afterJoin?: boolean;
+  /** Has a group of their own. The very first ask waits for one: pushes are about friends' activity, and an empty Home has none to promise. */
+  hasGroup?: boolean;
 }): boolean {
-  const { now, state, permission, afterJoin = false } = input;
+  const { now, state, permission, afterJoin = false, hasGroup = true } = input;
   if (permission === 'granted') return false;
-  if (state.lastShownAt === null) return true;
+  if (state.lastShownAt === null) return afterJoin || hasGroup;
   const elapsed = now - state.lastShownAt;
   // A clock that moved backwards must not silence the prompt for months.
   if (elapsed < 0) return true;
