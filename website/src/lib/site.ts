@@ -48,6 +48,20 @@ export function absoluteUrl(path = ''): string {
   return `${site.url}${trimmed === '/' ? '' : trimmed}`;
 }
 
+/** Target English-speaking markets. One /en page serves them all, so each tag points at it. */
+const englishMarkets = ['en-IN', 'en-GB', 'en-US', 'en-AU', 'en-AE'];
+
+/** hreflang map for a path: one tag per locale, the English page repeated per target market. */
+export function hreflangLanguages(supported: readonly Locale[], path = ''): Record<string, string> {
+  const map: Record<string, string> = {};
+  for (const l of supported) {
+    map[htmlLang[l]] = absoluteUrl(`/${l}${path}`);
+    if (l === 'en') for (const m of englishMarkets) map[m] = absoluteUrl(`/en${path}`);
+  }
+  map['x-default'] = absoluteUrl(`/en${path}`);
+  return map;
+}
+
 /**
  * The home page's canonical URL and the hreflang map that goes with it.
  *
@@ -59,10 +73,7 @@ export function absoluteUrl(path = ''): string {
 export function localeAlternates(locale: Locale): NonNullable<Metadata['alternates']> {
   return {
     canonical: absoluteUrl(`/${locale}`),
-    languages: {
-      ...Object.fromEntries(locales.map((l) => [htmlLang[l], absoluteUrl(`/${l}`)])),
-      'x-default': absoluteUrl('/en'),
-    },
+    languages: hreflangLanguages(locales),
   };
 }
 
@@ -92,12 +103,7 @@ export function pageMetadata({
     description,
     alternates: {
       canonical: url,
-      languages: {
-        ...Object.fromEntries(
-          supportedLocales.map((l) => [htmlLang[l], absoluteUrl(`/${l}${path}`)]),
-        ),
-        'x-default': absoluteUrl(`/en${path}`),
-      },
+      languages: hreflangLanguages(supportedLocales, path),
     },
     openGraph: {
       type: 'website',
@@ -106,8 +112,13 @@ export function pageMetadata({
       description,
       url,
       locale: ogLocale[locale],
-      images: [{ url: image, width: 1200, height: 630, alt: site.name }],
+      images: [{ url: image, width: 1200, height: 630, alt: title }],
     },
-    twitter: { card: 'summary_large_image', title, description, images: [image] },
+    twitter: {
+      card: 'summary_large_image',
+      title,
+      description,
+      images: [{ url: image, alt: title }],
+    },
   };
 }

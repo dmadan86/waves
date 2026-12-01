@@ -37,6 +37,11 @@ export const appNode = (opts: {
     ...(installUrl.length
       ? { installUrl: installUrl.length === 1 ? installUrl[0] : installUrl }
       : {}),
-    offers: { '@type': 'Offer', price: '0', priceCurrency: opts.priceCurrency },
+    // Free to install in every target market; the paid tiers are in-app purchases.
+    offers: [...new Set([opts.priceCurrency, 'INR', 'USD', 'GBP', 'AED', 'AUD'])].map((c) => ({
+      '@type': 'Offer',
+      price: '0',
+      priceCurrency: c,
+    })),
   };
 };
