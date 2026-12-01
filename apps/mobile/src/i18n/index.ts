@@ -7471,6 +7471,7 @@ export interface UiStrings {
     notYours: string;
     itemFallback: string;
     removeItem: string;
+    oldEntryKept: string;
     hadItem: string;
   };
   /** Importing expenses into an existing group from a spreadsheet, CSV or Splitwise file. */
@@ -16281,6 +16282,7 @@ const en: UiStrings = {
     notYours: 'They are on Waves — they tap their own lines.',
     itemFallback: 'Item {n}',
     removeItem: 'Remove {label}',
+    oldEntryKept: 'Saved, but the earlier voice entry is still there. Delete it from the list.',
     hadItem: '{name} had {label}',
   },
   groupImport: {
@@ -25106,6 +25108,7 @@ const ta: UiStrings = {
     notYours: 'அவர்கள் Waves-யில் உள்ளனர் — அவர்கள் தங்கள் வரிகளைத் தாங்களே தட்டுவார்கள்.',
     itemFallback: 'பொருள் {n}',
     removeItem: '{label} அகற்று',
+    oldEntryKept: 'சேமிக்கப்பட்டது, ஆனால் முந்தைய குரல் பதிவு இன்னும் உள்ளது. பட்டியலிலிருந்து நீக்கவும்.',
     hadItem: '{name} {label} சாப்பிட்டார்',
   },
   groupImport: {
@@ -33816,6 +33819,7 @@ const hi: UiStrings = {
     notYours: 'वे Waves पर हैं — वे अपनी पंक्तियाँ ख़ुद टैप करते हैं।',
     itemFallback: 'आइटम {n}',
     removeItem: '{label} हटाएँ',
+    oldEntryKept: 'सेव हो गया, लेकिन पहले की आवाज़ वाली एंट्री अभी भी है। उसे सूची से हटा दें।',
     hadItem: '{name} ने {label} लिया',
   },
   groupImport: {
@@ -43117,6 +43121,7 @@ const ar: UiStrings = {
     notYours: 'هم على Waves — يضغطون بنودهم بأنفسهم.',
     itemFallback: 'بند {n}',
     removeItem: 'إزالة {label}',
+    oldEntryKept: 'تم الحفظ، لكن إدخال الصوت السابق ما زال موجودًا. احذفه من القائمة.',
     hadItem: '{name} تناول {label}',
   },
   groupImport: {

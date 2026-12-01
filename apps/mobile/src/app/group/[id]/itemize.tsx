@@ -149,6 +149,8 @@ function ItemizeScreen() {
   const [items, setItems] = useState<DraftItem[]>([]);
   const [label, setLabel] = useState('');
   const [amountText, setAmountText] = useState('');
+  // Text being typed into a line's amount; dropped on blur so the field shows the stored value.
+  const [amountEdits, setAmountEdits] = useState<Record<string, string>>({});
   const [taxText, setTaxText] = useState('');
   const [tipText, setTipText] = useState('');
   const [error, setError] = useState<string | null>(null);
@@ -530,7 +532,10 @@ function ItemizeScreen() {
       });
       // Split by item from a voice follow-up replaces the entry that was saved
       // by voice. It goes only now that the itemised one is safely written.
-      if (replaces) await deleteExpense.mutateAsync(replaces).catch(() => undefined);
+      if (replaces)
+        await deleteExpense
+          .mutateAsync(replaces)
+          .catch(() => toast.show(t.itemize.oldEntryKept, 'negative'));
       router.back();
     } catch (caught) {
       setError(friendlyError(caught, t.couldNotSave, 'itemize.save'));
@@ -711,10 +716,65 @@ function ItemizeScreen() {
         {shown.map((item) => (
           <Card key={item.key} style={{ gap: theme.spacing.md }}>
             <Row style={{ justifyContent: 'space-between' }}>
-              <Text variant="subheading" style={{ flex: 1 }} numberOfLines={1}>
-                {item.label}
-              </Text>
-              <MoneyText amount={item.total} currency={currency} locale={locale} />
+              {isShared ? (
+                <>
+                  <Text variant="subheading" style={{ flex: 1 }} numberOfLines={1}>
+                    {item.label}
+                  </Text>
+                  <MoneyText amount={item.total} currency={currency} locale={locale} />
+                </>
+              ) : (
+                <>
+                  <TextInput
+                    value={item.label}
+                    onChangeText={(text) =>
+                      setItems((current) =>
+                        current.map((row) =>
+                          row.key === item.key ? { ...row, label: text } : row,
+                        ),
+                      )
+                    }
+                    accessibilityLabel={t.itemize.itemName}
+                    placeholderTextColor={theme.color.textFaint}
+                    style={{
+                      flex: 1,
+                      fontSize: 16,
+                      fontWeight: '600',
+                      color: theme.color.text,
+                      paddingVertical: 0,
+                    }}
+                  />
+                  <TextInput
+                    value={amountEdits[item.key] ?? toMajor(item.total)}
+                    keyboardType="decimal-pad"
+                    accessibilityLabel={t.itemize.itemAmount}
+                    onChangeText={(text) => {
+                      setAmountEdits((current) => ({ ...current, [item.key]: text }));
+                      const parsed = toMinor(text);
+                      if (parsed !== null && parsed > 0n)
+                        setItems((current) =>
+                          current.map((row) =>
+                            row.key === item.key ? { ...row, total: parsed } : row,
+                          ),
+                        );
+                    }}
+                    onBlur={() =>
+                      setAmountEdits((current) => {
+                        const { [item.key]: _dropped, ...rest } = current;
+                        return rest;
+                      })
+                    }
+                    style={{
+                      minWidth: 70,
+                      fontSize: 16,
+                      fontWeight: '700',
+                      textAlign: 'right',
+                      color: theme.color.text,
+                      paddingVertical: 0,
+                    }}
+                  />
+                </>
+              )}
               {isShared ? null : (
                 <Pressable
                   accessibilityRole="button"
