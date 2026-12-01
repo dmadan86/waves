@@ -88,6 +88,19 @@ export const SAVINGS_ICON = {
 export const ESCALATION_ICON: IconName = 'trending-up-outline';
 export const EATEN_EACH_ICON: IconName = 'cash-outline';
 
+/** One icon per setup bill (keys are the bill ids). */
+export const BILL_ICON = {
+  electricity: 'flash-outline',
+  mobile: 'phone-portrait-outline',
+  wifi: 'wifi-outline',
+  gas: 'flame-outline',
+  household_help: 'people-outline',
+  school: 'school-outline',
+  building_fees: 'business-outline',
+  insurance: 'shield-checkmark-outline',
+  investment_contribution: 'stats-chart-outline',
+} as const satisfies Record<string, IconName>;
+
 /** The header icon of each step. */
 export const STEP_ICON = {
   propType: 'home-outline',

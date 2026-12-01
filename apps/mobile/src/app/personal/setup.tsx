@@ -34,7 +34,8 @@ import {
 } from '@waves/ui';
 
 import { PersonalGuard } from '@/components/PersonalGuard';
-import { Pick, StepHeader } from '@/components/wealth/parts';
+import { BillRow, OptionGrid, WalletIllustration } from '@/components/personal/SetupParts';
+import { StepHeader } from '@/components/wealth/parts';
 import { DayStepper } from '@/components/RepeatPicker';
 import { todayIso, useUpsertPersonalRecord, usePersonalLedger } from '@/data/personal';
 import { deviceCountry, fill, plural, useStrings, type UiStrings } from '@/i18n';
@@ -44,6 +45,7 @@ import { router } from '@/lib/navigation';
 import { setOverlayBusy } from '@/lib/firstRun';
 import { dismissPersonalIntro } from '@/lib/onboardingSeen';
 import {
+  BILL_ICON,
   EAT_ICON,
   EATEN_EACH_ICON,
   HOME_ICON,
@@ -121,21 +123,30 @@ interface StepProps {
 function Shell({
   s,
   title,
+  subtitle,
   index,
   total,
   onSkip,
+  onContinue,
+  continueDisabled,
   children,
   privateLine,
   icon,
+  art,
 }: {
   s: S;
   title: string;
+  subtitle?: string;
   index: number;
   total: number;
   onSkip?: () => void;
+  /** The primary action; a pick only marks an answer, this moves on. */
+  onContinue?: () => void;
+  continueDisabled?: boolean;
   children: ReactNode;
   privateLine?: boolean;
   icon: IconName;
+  art?: ReactNode;
 }) {
   const theme = useTheme();
   const { t } = useStrings();
@@ -190,32 +201,53 @@ function Shell({
             <Ionicons name="close" size={iconSize.md} color={theme.color.textMuted} />
           </Pressable>
         </Row>
-        {/* The step header stays put; only the answers scroll beneath it. */}
-        <StepHeader icon={icon} />
-        <Text variant="title" accessibilityRole="header">
-          {title}
-        </Text>
+        {/* The step header stays put; the question and answers scroll beneath it. */}
+        <StepHeader icon={icon} label={fill(s.stepOf, { n: index + 1, total })} />
         <ScrollView
           style={{ flex: 1 }}
           keyboardShouldPersistTaps="handled"
           showsVerticalScrollIndicator={false}
-          contentContainerStyle={{ gap: theme.spacing.lg, paddingBottom: theme.spacing.md }}
+          contentContainerStyle={{ gap: theme.spacing.md, paddingBottom: theme.spacing.md }}
         >
+          {art}
+          <View style={{ gap: theme.spacing.xs }}>
+            <Text variant="title" accessibilityRole="header">
+              {title}
+            </Text>
+            {subtitle ? (
+              <Text variant="body" tone="muted">
+                {subtitle}
+              </Text>
+            ) : null}
+          </View>
           {children}
         </ScrollView>
         {privateLine ? (
-          <Row style={{ alignItems: 'center', gap: theme.spacing.xs }}>
+          <Row style={{ alignItems: 'center', justifyContent: 'center', gap: theme.spacing.xs }}>
             <Ionicons name="lock-closed-outline" size={14} color={theme.color.textMuted} />
-            <Text variant="caption" tone="muted" style={{ flex: 1 }}>
+            <Text variant="caption" tone="muted" style={{ flexShrink: 1 }}>
               {s.privateLine}
             </Text>
           </Row>
         ) : null}
-        {onSkip ? (
-          <View style={{ paddingBottom: clearance + theme.spacing.lg }}>
-            <Button fullWidth label={s.skip} variant="ghost" onPress={onSkip} />
-          </View>
-        ) : null}
+        <View style={{ paddingBottom: clearance + theme.spacing.lg }}>
+          {onSkip ? <Button fullWidth label={s.skip} variant="ghost" onPress={onSkip} /> : null}
+          {onContinue ? (
+            <Button
+              fullWidth
+              label={s.cont}
+              disabled={continueDisabled}
+              onPress={onContinue}
+              icon={
+                <Ionicons
+                  name={directionalIcon('arrow-forward')}
+                  size={iconSize.md}
+                  color={theme.color.onButtonPrimary}
+                />
+              }
+            />
+          ) : null}
+        </View>
       </View>
     </Screen>
   );
@@ -304,6 +336,7 @@ function AmountDay({
 
 function IncomeStep({ s, currency, save, skip, index, total, incomePrefill }: StepProps & Pos) {
   const [kind, setKind] = useState<IncomeKind | null>(incomePrefill?.kind ?? null);
+  const [picked, setPicked] = useState<IncomeKind | 'none' | null>(incomePrefill?.kind ?? null);
   const [amount, setAmount] = useState(incomePrefill?.amount ?? 0n);
   const [day, setDay] = useState(incomePrefill?.day ?? 1);
   const touched = useRef(false);
@@ -319,6 +352,7 @@ function IncomeStep({ s, currency, save, skip, index, total, incomePrefill }: St
     const next = setupPrefillForUntouched(null, incomePrefill, touched.current);
     if (next) {
       setKind(next.kind);
+      setPicked(next.kind);
       setAmount(next.amount);
       setDay(next.day);
     }
@@ -329,12 +363,29 @@ function IncomeStep({ s, currency, save, skip, index, total, incomePrefill }: St
         s={s}
         icon={STEP_ICON.income}
         title={s.incomeQ}
+        subtitle={s.incomeSub}
+        art={<WalletIllustration />}
         index={index}
         total={total}
         onSkip={skip}
         privateLine
+        continueDisabled={!picked}
+        onContinue={() => {
+          if (!picked) return;
+          if (picked === 'none') {
+            void save('income', { income: { kind: 'none', amount: 0n, day: 1 } });
+            return;
+          }
+          touched.current = true;
+          setKind(picked);
+        }}
       >
-        <Pick<IncomeKind | 'none'>
+        <OptionGrid<IncomeKind | 'none'>
+          value={picked}
+          onChange={(v) => {
+            touched.current = true;
+            setPicked(v);
+          }}
           options={[
             { value: 'salary', label: s.incomeSalary, icon: INCOME_ICON.salary },
             { value: 'business', label: s.incomeBusiness, icon: INCOME_ICON.business },
@@ -342,11 +393,6 @@ function IncomeStep({ s, currency, save, skip, index, total, incomePrefill }: St
             { value: 'pension', label: s.incomePension, icon: INCOME_ICON.pension },
             { value: 'none', label: s.incomeNone, icon: INCOME_ICON.none },
           ]}
-          onPick={(v) =>
-            v === 'none'
-              ? void save('income', { income: { kind: 'none', amount: 0n, day: 1 } })
-              : ((touched.current = true), setKind(v))
-          }
         />
       </Shell>
     );
@@ -359,6 +405,8 @@ function IncomeStep({ s, currency, save, skip, index, total, incomePrefill }: St
       index={index}
       total={total}
       onSkip={skip}
+      continueDisabled={amount <= 0n}
+      onContinue={() => void save('income', { income: { kind, amount, day } })}
     >
       <AmountDay
         s={s}
@@ -374,18 +422,13 @@ function IncomeStep({ s, currency, save, skip, index, total, incomePrefill }: St
           setDay(v);
         }}
       />
-      <Button
-        fullWidth
-        label={s.cont}
-        disabled={amount <= 0n}
-        onPress={() => void save('income', { income: { kind, amount, day } })}
-      />
     </Shell>
   );
 }
 
 function HomeStep({ s, region, currency, save, skip, index, total, homePrefill }: StepProps & Pos) {
   const [kind, setKind] = useState<HomeKind | null>(homePrefill?.kind ?? null);
+  const [picked, setPicked] = useState<HomeKind | 'none' | null>(homePrefill?.kind ?? null);
   const [amount, setAmount] = useState(homePrefill?.amount ?? 0n);
   const [day, setDay] = useState(homePrefill?.day ?? 1);
   const touched = useRef(false);
@@ -401,14 +444,37 @@ function HomeStep({ s, region, currency, save, skip, index, total, homePrefill }
     const next = setupPrefillForUntouched(null, homePrefill, touched.current);
     if (next) {
       setKind(next.kind);
+      setPicked(next.kind);
       setAmount(next.amount);
       setDay(next.day);
     }
   }, [homePrefill]);
   if (!kind) {
     return (
-      <Shell s={s} icon={STEP_ICON.home} title={s.homeQ} index={index} total={total} onSkip={skip}>
-        <Pick<HomeKind | 'none'>
+      <Shell
+        s={s}
+        icon={STEP_ICON.home}
+        title={s.homeQ}
+        index={index}
+        total={total}
+        onSkip={skip}
+        continueDisabled={!picked}
+        onContinue={() => {
+          if (!picked) return;
+          if (picked === 'none') {
+            void save('home', { home: { kind: 'none', amount: 0n, day: 1 } });
+            return;
+          }
+          touched.current = true;
+          setKind(picked);
+        }}
+      >
+        <OptionGrid<HomeKind | 'none'>
+          value={picked}
+          onChange={(v) => {
+            touched.current = true;
+            setPicked(v);
+          }}
           options={[
             { value: 'rent', label: s.homeRent, icon: HOME_ICON.rent },
             {
@@ -420,11 +486,6 @@ function HomeStep({ s, region, currency, save, skip, index, total, homePrefill }
             },
             { value: 'none', label: s.homeNone, icon: HOME_ICON.none },
           ]}
-          onPick={(v) =>
-            v === 'none'
-              ? void save('home', { home: { kind: 'none', amount: 0n, day: 1 } })
-              : ((touched.current = true), setKind(v))
-          }
         />
       </Shell>
     );
@@ -437,6 +498,8 @@ function HomeStep({ s, region, currency, save, skip, index, total, homePrefill }
       index={index}
       total={total}
       onSkip={skip}
+      continueDisabled={amount <= 0n}
+      onContinue={() => void save('home', { home: { kind, amount, day } })}
     >
       <AmountDay
         s={s}
@@ -452,16 +515,13 @@ function HomeStep({ s, region, currency, save, skip, index, total, homePrefill }
           setDay(v);
         }}
       />
-      <Button
-        fullWidth
-        label={s.cont}
-        disabled={amount <= 0n}
-        onPress={() => void save('home', { home: { kind, amount, day } })}
-      />
     </Shell>
   );
 }
 
+const newBill = (id: BillId): BillAnswer => ({ id, amount: 0n, day: 5 });
+
+/** Every bill is a row from the start; delete the ones that do not apply, add them back below. */
 function BillsStep({
   s,
   region,
@@ -473,22 +533,13 @@ function BillsStep({
   billPrefill = [],
 }: StepProps & Pos) {
   const theme = useTheme();
-  const [picked, setPicked] = useState<BillId[]>(billPrefill.map((row) => row.id));
-  const [rows, setRows] = useState<BillAnswer[] | null>(billPrefill.length ? billPrefill : null);
-  const touched = useRef(false);
-  useInnerBack(
-    rows
-      ? () => {
-          touched.current = true;
-          setRows(null);
-        }
-      : null,
+  const [rows, setRows] = useState<BillAnswer[]>(
+    billPrefill.length ? billPrefill : BILL_IDS.map(newBill),
   );
+  const [adding, setAdding] = useState(false);
+  const touched = useRef(false);
   useEffect(() => {
-    if (!touched.current && billPrefill.length) {
-      setPicked(billPrefill.map((row) => row.id));
-      setRows(billPrefill);
-    }
+    if (!touched.current && billPrefill.length) setRows(billPrefill);
   }, [billPrefill]);
   const name = (id: BillId): string => {
     const hintId =
@@ -502,99 +553,64 @@ function BillsStep({
     const hints = hintId ? regionHint(hintId, region).map((key) => s[key]) : [];
     return [s[BILL_LABEL[id]], ...hints].join(' · ');
   };
-  if (!rows) {
-    return (
-      <Shell
-        s={s}
-        icon={STEP_ICON.bills}
-        title={s.billsQ}
-        index={index}
-        total={total}
-        onSkip={skip}
-      >
-        <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: theme.spacing.sm }}>
-          {BILL_IDS.map((id) => {
-            const on = picked.includes(id);
-            return (
-              <Pressable
-                hitSlop={{ top: 4, bottom: 4 }}
-                key={id}
-                accessibilityRole="button"
-                accessibilityState={{ selected: on }}
-                accessibilityLabel={name(id)}
-                onPress={() => {
-                  touched.current = true;
-                  setPicked((p) => (on ? p.filter((x) => x !== id) : [...p, id]));
-                }}
-                style={{
-                  flexDirection: 'row',
-                  alignItems: 'center',
-                  gap: 6,
-                  minHeight: 36,
-                  paddingHorizontal: theme.spacing.lg,
-                  borderRadius: theme.radius.pill,
-                  backgroundColor: on ? theme.color.brand : theme.color.surfaceMuted,
-                }}
-              >
-                {on ? <Ionicons name="checkmark" size={14} color={theme.color.onBrand} /> : null}
-                <Text
-                  variant="caption"
-                  style={{ color: on ? theme.color.onBrand : theme.color.textMuted }}
-                >
-                  {name(id)}
-                </Text>
-              </Pressable>
-            );
-          })}
-        </View>
-        <Button
-          fullWidth
-          label={s.cont}
-          onPress={() => {
-            touched.current = true;
-            if (picked.length) {
-              setRows(
-                picked.map(
-                  (id) => billPrefill.find((row) => row.id === id) ?? { id, amount: 0n, day: 5 },
-                ),
-              );
-            } else {
-              void save('bills', { bills: [] });
-            }
-          }}
-        />
-      </Shell>
-    );
-  }
   const patch = (id: BillId, change: Partial<BillAnswer>): void => {
     touched.current = true;
-    setRows((r) => r?.map((x) => (x.id === id ? { ...x, ...change } : x)) ?? r);
+    setRows((r) => r.map((x) => (x.id === id ? { ...x, ...change } : x)));
   };
+  const missing = BILL_IDS.filter((id) => !rows.some((r) => r.id === id));
   return (
     <Shell
       s={s}
       icon={STEP_ICON.bills}
       title={s.billsDetailsQ}
+      subtitle={s.billsSub}
       index={index}
       total={total}
       onSkip={skip}
+      onContinue={() => void save('bills', { bills: rows })}
     >
       {rows.map((row) => (
-        <View key={row.id} style={{ gap: theme.spacing.xs }}>
-          <Text variant="body" style={{ fontWeight: '600' }}>
-            {name(row.id)}
-          </Text>
-          <AmountDay
-            s={s}
-            currency={currency}
-            amount={row.amount}
-            day={row.day}
-            onAmount={(amount) => patch(row.id, { amount })}
-            onDay={(day) => patch(row.id, { day })}
-          />
-        </View>
+        <BillRow
+          key={row.id}
+          name={name(row.id)}
+          icon={BILL_ICON[row.id]}
+          tintIndex={BILL_IDS.indexOf(row.id)}
+          currency={currency}
+          amount={row.amount}
+          day={row.day}
+          dayLabel={s.dayLabel}
+          amountLabel={s.amountLabel}
+          removeLabel={fill(s.removeBill, { name: name(row.id) })}
+          onAmount={(amount) => patch(row.id, { amount })}
+          onDay={(day) => patch(row.id, { day })}
+          onRemove={() => {
+            touched.current = true;
+            setRows((r) => r.filter((x) => x.id !== row.id));
+          }}
+        />
       ))}
-      <Button fullWidth label={s.cont} onPress={() => void save('bills', { bills: rows })} />
+      <Button
+        fullWidth
+        variant="secondary"
+        label={s.addExpense}
+        disabled={!missing.length}
+        icon={<Ionicons name="add" size={iconSize.md} color={theme.color.text} />}
+        onPress={() => setAdding((a) => !a)}
+      />
+      {adding && missing.length ? (
+        <ChipRow
+          wrap
+          variant="brand"
+          onCard
+          value=""
+          options={missing.map((id) => ({ value: id, label: name(id) }))}
+          onChange={(id) => {
+            touched.current = true;
+            setRows((r) => [...r, newBill(id as BillId)]);
+            setAdding(missing.length > 1);
+          }}
+        />
+      ) : null}
     </Shell>
   );
 }
@@ -603,21 +619,33 @@ const MONTH_CHOICES = ['6', '12', '24', '36', '60'];
 
 function EmiStep({ s, region, currency, save, skip, index, total }: StepProps & Pos) {
   const [ask, setAsk] = useState(true);
+  const [yes, setYes] = useState<'yes' | 'no' | null>(null);
+  const [loan, setLoan] = useState<LoanKind | null>(null);
   const [draft, setDraft] = useState<EmiAnswer | null>(null);
   useInnerBack(draft ? () => setDraft(null) : !ask ? () => setAsk(true) : null);
   if (ask) {
     return (
-      <Shell s={s} icon={STEP_ICON.emi} title={s.loanQ} index={index} total={total} onSkip={skip}>
-        <Pick<'yes' | 'no'>
+      <Shell
+        s={s}
+        icon={STEP_ICON.emi}
+        title={s.loanQ}
+        index={index}
+        total={total}
+        onSkip={skip}
+        continueDisabled={!yes}
+        onContinue={() =>
+          yes === 'no'
+            ? void save('emi', { emi: { kind: 'none', emi: 0n, day: 1, monthsLeft: 1 } })
+            : setAsk(false)
+        }
+      >
+        <OptionGrid<'yes' | 'no'>
+          value={yes}
+          onChange={setYes}
           options={[
             { value: 'yes', label: s.yes, icon: YES_NO_ICON.yes },
             { value: 'no', label: s.no, icon: YES_NO_ICON.no },
           ]}
-          onPick={(v) =>
-            v === 'no'
-              ? void save('emi', { emi: { kind: 'none', emi: 0n, day: 1, monthsLeft: 1 } })
-              : setAsk(false)
-          }
         />
       </Shell>
     );
@@ -631,8 +659,12 @@ function EmiStep({ s, region, currency, save, skip, index, total }: StepProps & 
         index={index}
         total={total}
         onSkip={skip}
+        continueDisabled={!loan}
+        onContinue={() => loan && setDraft({ kind: loan, emi: 0n, day: 5, monthsLeft: 12 })}
       >
-        <Pick<LoanKind>
+        <OptionGrid<LoanKind>
+          value={loan}
+          onChange={setLoan}
           options={[
             { value: 'car', label: s.loanCar, icon: LOAN_ICON.car },
             { value: 'personal', label: s.loanPersonal, icon: LOAN_ICON.personal },
@@ -646,7 +678,6 @@ function EmiStep({ s, region, currency, save, skip, index, total }: StepProps & 
             { value: 'education', label: s.loanEducation, icon: LOAN_ICON.education },
             { value: 'card', label: s.loanCard, icon: LOAN_ICON.card },
           ]}
-          onPick={(kind) => setDraft({ kind, emi: 0n, day: 5, monthsLeft: 12 })}
         />
       </Shell>
     );
@@ -659,6 +690,8 @@ function EmiStep({ s, region, currency, save, skip, index, total }: StepProps & 
       index={index}
       total={total}
       onSkip={skip}
+      continueDisabled={draft.emi <= 0n}
+      onContinue={() => void save('emi', { emi: draft })}
     >
       <AmountDay
         s={s}
@@ -683,33 +716,39 @@ function EmiStep({ s, region, currency, save, skip, index, total }: StepProps & 
           onChange={(m) => setDraft({ ...draft, monthsLeft: Number(m) })}
         />
       </AmountDay>
-      <Button
-        fullWidth
-        label={s.cont}
-        disabled={draft.emi <= 0n}
-        onPress={() => void save('emi', { emi: draft })}
-      />
     </Shell>
   );
 }
 
 function EatStep({ s, currency, locale, save, skip, index, total }: StepProps & Pos) {
   const [freq, setFreq] = useState<EatFreq | null>(null);
+  const [pickFreq, setPickFreq] = useState<EatFreq | null>(null);
   const [each, setEach] = useState<bigint | null>(null);
+  const [pickEach, setPickEach] = useState<string | null>(null);
   const [monthly, setMonthly] = useState(0n);
   useInnerBack(each !== null ? () => setEach(null) : freq ? () => setFreq(null) : null);
   const presets = eatOutPresets(currency);
   if (!freq) {
     return (
-      <Shell s={s} icon={STEP_ICON.eatOut} title={s.eatQ} index={index} total={total} onSkip={skip}>
-        <Pick<EatFreq>
+      <Shell
+        s={s}
+        icon={STEP_ICON.eatOut}
+        title={s.eatQ}
+        index={index}
+        total={total}
+        onSkip={skip}
+        continueDisabled={!pickFreq}
+        onContinue={() => setFreq(pickFreq)}
+      >
+        <OptionGrid<EatFreq>
+          value={pickFreq}
+          onChange={setPickFreq}
           options={[
             { value: 'rarely', label: s.eatRarely, icon: EAT_ICON.rarely },
             { value: 'week12', label: s.eat12, icon: EAT_ICON.week12 },
             { value: 'week34', label: s.eat34, icon: EAT_ICON.week34 },
             { value: 'daily', label: s.eatMost, icon: EAT_ICON.daily },
           ]}
-          onPick={setFreq}
         />
       </Shell>
     );
@@ -723,18 +762,22 @@ function EatStep({ s, currency, locale, save, skip, index, total }: StepProps & 
         index={index}
         total={total}
         onSkip={skip}
+        continueDisabled={pickEach === null}
+        onContinue={() => {
+          if (pickEach === null) return;
+          const amount = BigInt(pickEach);
+          setEach(amount);
+          setMonthly(eatOutMonthly(freq, amount, currency));
+        }}
       >
-        <Pick<string>
+        <OptionGrid<string>
+          value={pickEach}
+          onChange={setPickEach}
           options={presets.map((p) => ({
             value: String(p),
             label: format(money(p, currency), { locale }),
             icon: EATEN_EACH_ICON,
           }))}
-          onPick={(v) => {
-            const amount = BigInt(v);
-            setEach(amount);
-            setMonthly(eatOutMonthly(freq, amount, currency));
-          }}
         />
       </Shell>
     );
@@ -747,14 +790,10 @@ function EatStep({ s, currency, locale, save, skip, index, total }: StepProps & 
       index={index}
       total={total}
       onSkip={skip}
+      continueDisabled={monthly <= 0n}
+      onContinue={() => void save('eatOut', { eatOut: { freq, each, monthly } })}
     >
       <Stepper s={s} currency={currency} value={monthly} onChange={setMonthly} />
-      <Button
-        fullWidth
-        label={s.cont}
-        disabled={monthly <= 0n}
-        onPress={() => void save('eatOut', { eatOut: { freq, each, monthly } })}
-      />
     </Shell>
   );
 }
@@ -768,6 +807,7 @@ const BANDS: readonly [SavingsBand, PlainKey][] = [
 ];
 
 function SavingsStep({ s, save, skip, index, total }: StepProps & Pos) {
+  const [band, setBand] = useState<SavingsBand | null>(null);
   return (
     <Shell
       s={s}
@@ -776,10 +816,13 @@ function SavingsStep({ s, save, skip, index, total }: StepProps & Pos) {
       index={index}
       total={total}
       onSkip={skip}
+      continueDisabled={!band}
+      onContinue={() => band && void save('savings', { savings: band }, band)}
     >
-      <Pick<SavingsBand>
+      <OptionGrid<SavingsBand>
+        value={band}
+        onChange={setBand}
         options={BANDS.map(([value, key]) => ({ value, label: s[key], icon: SAVINGS_ICON[value] }))}
-        onPick={(band) => void save('savings', { savings: band }, band)}
       />
     </Shell>
   );
@@ -789,17 +832,20 @@ function CapStep({ s, currency, free, save, skip, index, total }: StepProps & Po
   const step = budgetStep(free, currency);
   const [cap, setCap] = useState(() => (free / step) * step);
   return (
-    <Shell s={s} icon={STEP_ICON.cap} title={s.capQ} index={index} total={total} onSkip={skip}>
+    <Shell
+      s={s}
+      icon={STEP_ICON.cap}
+      title={s.capQ}
+      index={index}
+      total={total}
+      onSkip={skip}
+      continueDisabled={cap <= 0n}
+      onContinue={() => void save('cap', { cap })}
+    >
       <Text variant="caption" tone="muted">
         {s.capHint}
       </Text>
       <Stepper s={s} currency={currency} value={cap} onChange={setCap} />
-      <Button
-        fullWidth
-        label={s.cont}
-        disabled={cap <= 0n}
-        onPress={() => void save('cap', { cap })}
-      />
     </Shell>
   );
 }
