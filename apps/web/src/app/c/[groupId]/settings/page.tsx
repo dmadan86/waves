@@ -18,6 +18,7 @@ import {
   type CurrencyCode,
 } from '@waves/core';
 
+import { groupDistanceUnit } from '@/lib/company/distanceUnit';
 import { useCalendarStrings } from '@/lib/company/useCompanyStrings';
 import { CompanyPage, useCompanyText } from '@/components/CompanyPage';
 import { fill } from '@/i18n';
@@ -58,6 +59,7 @@ interface GroupExtra {
   company_second_approval_threshold_minor?: string | null;
   company_policy_revision?: number;
   company_paid_holidays?: boolean;
+  distance_unit?: string | null;
   company_paid_leave?: boolean;
   company_departments?: unknown;
   company_tags?: unknown;
@@ -499,8 +501,24 @@ export default function CompanySettingsPage() {
                       );
                   }}
                 />
+                <label className="row-field" style={{ display: 'grid', gap: 4 }}>
+                  <span>
+                    <b>{s.distanceUnit}</b>
+                    <span className="faint"> · {s.distanceUnitHint}</span>
+                  </span>
+                  <select
+                    value={groupDistanceUnit(g)}
+                    disabled={rowProps.disabled}
+                    onChange={(e) =>
+                      void send(MutationKind.CompanyDistanceUnitSet, { unit: e.target.value })
+                    }
+                  >
+                    <option value="km">{s.distanceUnitKm}</option>
+                    <option value="mi">{s.distanceUnitMi}</option>
+                  </select>
+                </label>
                 <TextRow
-                  label={s.mileageRate}
+                  label={groupDistanceUnit(g) === 'mi' ? s.mileageRateMi : s.mileageRate}
                   hint={s.mileageRateHint}
                   shown={shownMoney(g.company_default_mileage_rate_minor)}
                   initial={initialMoney(g.company_default_mileage_rate_minor)}

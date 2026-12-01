@@ -100,7 +100,10 @@ function Inner({ groupId, entryId }: { groupId: string; entryId: string }) {
     [
       s.mileage,
       entry.calcMode === 'distance_rate' && entry.distanceKm && entry.rateMinor !== null
-        ? fill(s.mileageAt, { km: entry.distanceKm, rate: fmt(entry.rateMinor) })
+        ? fill(entry.distanceUnit === 'mi' ? s.mileageAtMi : s.mileageAt, {
+            km: entry.distanceKm,
+            rate: fmt(entry.rateMinor),
+          })
         : null,
     ],
     [

@@ -6,6 +6,7 @@
  */
 import { useState } from 'react';
 import { useRouter, useSearchParams } from 'next/navigation';
+import { groupDistanceUnit } from '@/lib/company/distanceUnit';
 import {
   allowanceAmount,
   BUILTIN_COMPANY_TAGS,
@@ -124,6 +125,9 @@ export function CompanyEntryForm({ groupId, entry }: { groupId: string; entry?: 
   const [note, setNote] = useState(entry?.note ?? '');
   const [mileage, setMileage] = useState(entry?.calcMode === 'distance_rate');
   const [distance, setDistance] = useState(entry?.distanceKm ?? '');
+  const distanceUnit =
+    entry?.calcMode === 'distance_rate' ? entry.distanceUnit : groupDistanceUnit(view.group);
+  const mi = distanceUnit === 'mi';
   const [kmRateText, setKmRateText] = useState<string | null>(
     entry?.calcMode === 'distance_rate' && entry.rateMinor !== null
       ? formatMinorInput(entry.rateMinor, currency)
@@ -289,6 +293,7 @@ export function CompanyEntryForm({ groupId, entry }: { groupId: string; entry?: 
         ? {
             calcMode: 'distance_rate' as const,
             distanceKm: distance.trim(),
+            distanceUnit,
             rateMinor: perKm.toString(),
             fromText: fromText.trim() || null,
             toText: toText.trim() || null,
@@ -462,7 +467,7 @@ export function CompanyEntryForm({ groupId, entry }: { groupId: string; entry?: 
       {byKm ? (
         <>
           <label>
-            {s.distance}
+            {mi ? s.distanceMi : s.distance}
             <input
               inputMode="decimal"
               value={distance}
@@ -470,7 +475,7 @@ export function CompanyEntryForm({ groupId, entry }: { groupId: string; entry?: 
             />
           </label>
           <label>
-            {s.ratePerKm}
+            {mi ? s.ratePerMile : s.ratePerKm}
             <input
               inputMode="decimal"
               value={kmRateText ?? (perKm ? formatMinorInput(perKm, currency) : '')}

@@ -53,6 +53,8 @@ export interface CompanyGroup {
   company_approvals_enabled?: boolean;
   company_default_daily_rate_minor?: string | null;
   company_default_mileage_rate_minor?: string | null;
+  /** Unit new mileage entries use; absent on an older row means km. */
+  distance_unit?: string | null;
   company_policies?: unknown;
   company_policy_revision?: number;
   company_second_approval?: boolean;
