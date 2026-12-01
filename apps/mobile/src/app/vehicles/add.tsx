@@ -23,6 +23,7 @@ import { useMyMemberId, useSpaceName } from '@/data/personalWealth';
 import { FREE_VEHICLE_CAP_ERROR, useVehicleWrites } from '@/data/vehicles';
 import { useStrings } from '@/i18n';
 import { useBottomClearance } from '@/lib/clearance';
+import { CurrencyPickField } from '@/components/personal/CurrencyPickField';
 import { useDefaultCurrency } from '@/lib/currency';
 import { useAuth } from '@/lib/auth';
 import { friendlyError } from '@/lib/errors';
@@ -38,7 +39,8 @@ function AddBody() {
   const clearance = useBottomClearance();
   const { t } = useStrings();
   const v = t.vehicles;
-  const currency = useDefaultCurrency();
+  const defaultCurrency = useDefaultCurrency();
+  const [currency, setCurrency] = useState<string>(defaultCurrency);
   const { profile } = useAuth();
   const region = regionOf(profile?.country_code);
   const second = secondRenewal(region);
@@ -156,6 +158,7 @@ function AddBody() {
             label={v.nameLabel}
             bordered
           />
+          <CurrencyPickField value={currency} onPick={setCurrency} />
           <FieldLabel>{v.registrationLabel}</FieldLabel>
           <TextAnswer
             value={reg}

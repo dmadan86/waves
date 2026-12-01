@@ -8,7 +8,7 @@ import Ionicons from '@expo/vector-icons/Ionicons';
 import { Pressable, ScrollView, View } from 'react-native';
 import { useLocalSearchParams } from 'expo-router';
 
-import { PROPERTY_TYPES, type PropertyType } from '@waves/core';
+import { PROPERTY_TYPES, type CurrencyCode, type PropertyType } from '@waves/core';
 import { Button, Callout, iconSize, Screen, Sheet, Text, useTheme } from '@waves/ui';
 
 import { PersonalGuard } from '@/components/PersonalGuard';
@@ -28,6 +28,7 @@ import {
 } from '@/data/personalWealth';
 import { useStrings } from '@/i18n';
 import { useBottomClearance } from '@/lib/clearance';
+import { CurrencyPickField } from '@/components/personal/CurrencyPickField';
 import { useDefaultCurrency } from '@/lib/currency';
 import { useEntitlement } from '@/lib/useEntitlement';
 import { router } from '@/lib/navigation';
@@ -42,7 +43,8 @@ function AddBody() {
   const clearance = useBottomClearance();
   const { t } = useStrings();
   const w = t.wealth;
-  const currency = useDefaultCurrency();
+  const defaultCurrency = useDefaultCurrency();
+  const [currency, setCurrency] = useState<string>(defaultCurrency);
   const { space } = useLocalSearchParams<{ space?: string }>();
   const writes = useWealthWrites(space);
   const ownCount = useOwnPropertyCount(space);
@@ -73,7 +75,7 @@ function AddBody() {
     const draft: RentalDraft = {
       type,
       name: name.trim() || w.propertyTypes[type],
-      currency,
+      currency: currency as CurrencyCode,
       today,
       tenant: tn,
     };
@@ -94,7 +96,7 @@ function AddBody() {
   if (stage === 'tenant') {
     return (
       <TenantFlow
-        currency={currency}
+        currency={currency as CurrencyCode}
         region={regionOf(profile?.country_code)}
         today={today}
         offset={0}
@@ -156,6 +158,7 @@ function AddBody() {
           label={w.propertyNameLabel}
           bordered
         />
+        <CurrencyPickField value={currency} onPick={setCurrency} />
         <FieldLabel>{w.currentlyRentedQ}</FieldLabel>
         <YesNoPills
           value={rented}
