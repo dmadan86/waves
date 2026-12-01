@@ -103,12 +103,8 @@ export default function CompanyCalendarScreen() {
             onOpenLeave={(item) => {
               setLeave(item);
             }}
-            onOpenEvent={(item) => {
-              if (access.isOwner) setEvent(item);
-            }}
-            onOpenHoliday={(item) => {
-              if (access.isOwner) setHoliday(item);
-            }}
+            onOpenEvent={access.isOwner ? setEvent : undefined}
+            onOpenHoliday={access.isOwner ? setHoliday : undefined}
           />
         </ScenicBody>
       </ScrollView>

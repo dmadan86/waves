@@ -35,8 +35,9 @@ export function CompanyCalendarAgenda({
   items: readonly CalendarItem[];
   selectedDay: string | null;
   onOpenLeave: (leave: MirrorLeave) => void;
-  onOpenEvent: (event: MirrorEvent) => void;
-  onOpenHoliday: (holiday: MirrorHoliday) => void;
+  /** Left out when the viewer cannot edit: the row then has nothing to open. */
+  onOpenEvent?: (event: MirrorEvent) => void;
+  onOpenHoliday?: (holiday: MirrorHoliday) => void;
   /** The calendar's one add action (Holiday / Event / Leave); absent while suspended. */
   onAdd?: (() => void) | undefined;
 }) {
@@ -80,10 +81,15 @@ export function CompanyCalendarAgenda({
     else if (item.subKind === 'leave' && item.ref && 'startDay' in item.ref)
       onOpenLeave(item.ref as MirrorLeave);
     else if (item.subKind === 'holiday' && item.ref && 'startDay' in item.ref)
-      onOpenHoliday(item.ref as MirrorHoliday);
+      onOpenHoliday?.(item.ref as MirrorHoliday);
     else if (item.subKind === 'event' && item.ref && 'day' in item.ref && 'people' in item.ref)
-      onOpenEvent(item.ref);
+      onOpenEvent?.(item.ref);
   };
+  const canOpen = (item: CalendarItem) =>
+    !!item.route ||
+    item.subKind === 'leave' ||
+    (item.subKind === 'holiday' && !!onOpenHoliday) ||
+    (item.subKind === 'event' && !!onOpenEvent);
   /** Asks first: a removal cannot be taken back from here. */
   const ask = (item: CalendarItem, label: string, run: (onError: () => void) => void) => () =>
     void confirm({
@@ -228,7 +234,7 @@ export function CompanyCalendarAgenda({
                   </View>
                 }
                 amount={amount}
-                onPress={() => open(item)}
+                onPress={canOpen(item) ? () => open(item) : undefined}
                 divider={index < visible.length - 1}
                 trailing={
                   item.overdue || options.length > 0 ? (

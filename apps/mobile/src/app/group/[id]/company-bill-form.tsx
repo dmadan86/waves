@@ -143,7 +143,7 @@ function DocumentForm({
   );
   const [pickClient, setPickClient] = useState(false);
   const [linkedClient, setLinkedClient] = useState(client?.id ?? seed?.clientId ?? undefined);
-  const [openCustomer, setOpenCustomer] = useState(false);
+  const [openCustomer, setOpenCustomer] = useState(!(seed?.customerName ?? client?.name));
   const [rowMenu, setRowMenu] = useState<number | null>(null);
   const rowAnchors = useRowAnchors<number>();
   const [statusMenu, setStatusMenu] = useState(false);

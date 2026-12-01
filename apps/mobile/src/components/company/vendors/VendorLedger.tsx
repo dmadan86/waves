@@ -392,11 +392,13 @@ export function VendorLedger({ groupId, vendorId }: { groupId: string; vendorId:
                             <View style={{ flexDirection: 'row', gap: theme.spacing.sm }}>
                               <Button
                                 label={s.confirm}
+                                variant="brand"
                                 disabled={review.isPending}
                                 onPress={() => review.mutate({ line, to: 'approved' })}
                               />
                               <Button
                                 label={s.reject}
+                                variant="secondary"
                                 disabled={review.isPending}
                                 onPress={() => review.mutate({ line, to: 'rejected' })}
                               />

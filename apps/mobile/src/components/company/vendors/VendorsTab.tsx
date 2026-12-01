@@ -332,12 +332,6 @@ function VendorRowView({
       caption={
         standing === 'toPay' ? s.filterToPay : standing === 'advance' ? s.advance : undefined
       }
-      trailing={
-        <RowMenu
-          label={`${s.more}: ${vendor.name}`}
-          items={[{ icon: 'open-outline', label: t.companyClients.open, onPress }]}
-        />
-      }
       onPress={onPress}
     />
   );

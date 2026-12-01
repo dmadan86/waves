@@ -23,7 +23,7 @@ All 25 P0s are fixed. P1 counts are approximate, taken from the PR lists, not re
 | 01      | 1 of 1   | 19 of 24          | #2164, #2168, #2169, #2171, #2172, #2183               |
 | 02      | 5 of 5   | 16 of 35          | #2165, #2167, #2170, #2175                             |
 | 03      | 3 of 3   | 36 of 106         | #2165, #2167, #2169, #2176, #2185, #2187, #2190, #2206 |
-| 04 + 05 | 4 of 4   | 40 of 85          | #2166, #2174, #2178, #2181                             |
+| 04 + 05 | 4 of 4   | 52 of 85          | #2166, #2174, #2178, #2181, #2190, #2194, #2201, #2207 |
 | 06      | 9 of 9   | 35 of 83          | #2163, #2165, #2172, #2173, #2179, #2182, #2184, #2187 |
 | 07 + 08 | 3 of 3   | 28 of 72          | #2164, #2168, #2169, #2177, #2204                      |
 
@@ -53,8 +53,8 @@ Real P1s left. Paths are under `src/app/` unless noted.
 5. Mileage in miles by region (entry form, rate settings, statements, web)
 6. Tax ID fields beyond IFSC/PAN/GSTIN (DB CHECK migration)
 7. Settings: two-step device-auth gate, delete-account copy (needs the server erase function checked), import member picker, feedback Send with only a rating, invite screen when referrals are off, notifications loading with no profile, connected-apps plain-language scopes
-8. Company: confirm before marking a follow-up lost, keyboard avoidance on client-add and bill form, files header, import preview footer and hardware back, two-step confirm on turn-off
-9. Company calendar rows open a read-only sheet; Clients single card
+8. Company: confirm lost, keyboard avoidance, files header, import footer/back and two-step confirm are already in the code (verified); still open: reason prompt on vendor line reject, vendor order/payment date picker, client-add "More details" collapse
+9. (done in batch 4: calendar rows without an action are no longer tappable, Clients single card)
 10. Friends: settled-friends chip, person overflow menu for everyone, merge flow overlays, contacts offline queue
 11. Captures: undo for "Not an expense", currency picker and per-stage header on statement
 12. Groups: hand-rolled headers left (departed, MoneyCalendar), Clone Back, MoneyCalendar earlier months (needs past-due expansion), insights duplicate Top categories, settle route hop (tests pin `/settle`), settings duplicate Exit row, hero-text and invite brand hex

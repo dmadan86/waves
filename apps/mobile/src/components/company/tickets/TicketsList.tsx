@@ -6,7 +6,7 @@ import { filterTickets, ticketCounts, type TicketTab } from '@waves/core';
 import { Button, Screen, Text, useTheme } from '@waves/ui';
 
 import { TicketRow } from '@/components/company/tickets/parts';
-import { ScenicBody, ScenicHeader, StandardCard } from '@/components/standard';
+import { EmptyCard, ScenicBody, ScenicHeader, StandardCard } from '@/components/standard';
 import { useCompanySuspended } from '@/data/companyEntries';
 import { useCompanyTickets, useNow } from '@/data/companyTickets';
 import { fill, useStrings } from '@/i18n';
@@ -37,7 +37,7 @@ export function TicketsList({ groupId, clientId }: { groupId: string; clientId?:
         <ScenicHeader
           title={s.title}
           action={
-            canAdd ? (
+            canAdd && scoped.length > 0 ? (
               <Button
                 label={s.newComplaint}
                 variant="brand"
@@ -118,46 +118,12 @@ export function TicketsList({ groupId, clientId }: { groupId: string; clientId?:
             </View>
           </ScrollView>
           {scoped.length === 0 ? (
-            <StandardCard
-              style={{
-                alignItems: 'center',
-                gap: theme.spacing.sm,
-                paddingVertical: theme.spacing.xl,
-              }}
-            >
-              <View
-                accessible={false}
-                style={{
-                  width: 132,
-                  height: 112,
-                  borderRadius: 56,
-                  alignItems: 'center',
-                  justifyContent: 'center',
-                  backgroundColor: theme.color.brandSoft,
-                  marginBottom: theme.spacing.sm,
-                }}
-              >
-                <Ionicons name="clipboard-outline" size={64} color={theme.color.brand} />
-                <View style={{ position: 'absolute', top: 10, right: 18 }}>
-                  <Ionicons name="alert-circle" size={34} color={theme.color.brand} />
-                </View>
-              </View>
-              <Text variant="title" style={{ fontSize: 22 }}>
-                {s.emptyTitle}
-              </Text>
-              <Text tone="muted" style={{ textAlign: 'center' }}>
-                {s.emptyBody}
-              </Text>
-              {canAdd ? (
-                <Button
-                  fullWidth
-                  label={s.newComplaint}
-                  variant="brand"
-                  icon={<Ionicons name="add" size={20} color={theme.color.onBrand} />}
-                  onPress={add}
-                />
-              ) : null}
-            </StandardCard>
+            <EmptyCard
+              icon="clipboard-outline"
+              title={s.emptyTitle}
+              helper={s.emptyBody}
+              action={canAdd ? { label: s.newComplaint, onPress: add } : undefined}
+            />
           ) : rows.length === 0 ? (
             <StandardCard>
               <Text tone="muted" style={{ paddingVertical: theme.spacing.md, textAlign: 'center' }}>

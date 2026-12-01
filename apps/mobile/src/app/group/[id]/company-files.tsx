@@ -206,10 +206,16 @@ export default function CompanyFilesScreen() {
     owners: s.visOwners,
   };
   const iconFor = (file: CompanyFile) => typeLook(ci)[companyFileType(file)];
-  const meta = (file: CompanyFile) =>
-    file.kind === 'link'
-      ? `${file.url?.replace(/^https?:\/\//i, '').split('/')[0] ?? ''} · ${date(file.createdAt)}`
-      : `${formatBytes(file.sizeBytes, locale)} · ${date(file.createdAt)}`;
+  const meta = (file: CompanyFile) => {
+    const base =
+      file.kind === 'link'
+        ? `${file.url?.replace(/^https?:\/\//i, '').split('/')[0] ?? ''} · ${date(file.createdAt)}`
+        : `${formatBytes(file.sizeBytes, locale)} · ${date(file.createdAt)}`;
+    // Say who can see it when it is not everyone.
+    if (file.visibility === 'managers') return `${base} · ${s.visManagers}`;
+    if (file.visibility === 'owners') return `${base} · ${s.visOwners}`;
+    return base;
+  };
 
   const fileMenu = (file: CompanyFile): OverflowMenuItem[] => [
     { icon: 'open-outline' as const, label: s.open, onPress: () => void open(file) },
