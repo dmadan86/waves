@@ -66,7 +66,7 @@ const TILES: Row[] = [
   ['income', 'push', `/group/${G}/income-edit`, 'planning', true],
   ['bills', 'view', 'bills', 'home', true],
   ['budget', 'push', `/group/${G}/budget`, 'planning', true],
-  ['settle', 'push', `/group/${G}/settle`, '', false],
+  ['settle', 'push', `/group/${G}?tab=balances`, '', false],
   ['members', 'push', `/group/${G}/members`, '', true],
   ['expenses', 'replace', `/group/${G}?view=ledger&nav=tab`, 'transactions', true],
   ['more', 'more', '', 'home', true],
@@ -93,7 +93,7 @@ const MORE: Row[] = [
 const GEAR: Row[] = [
   ['members', 'push', `/group/${G}/members`, '', true],
   ['invite', 'route', `/group/${G}/invite`, '', false],
-  ['settle', 'route', `/group/${G}/settle`, '', false],
+  ['settle', 'route', `/group/${G}?tab=balances`, '', false],
   ['settings', 'route', `/group/${G}/settings`, '', true],
   ['scene', 'route', '/settings/scene', '', true],
   ['lock', 'route', '/settings/lock', '', true],

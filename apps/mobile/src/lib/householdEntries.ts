@@ -5,6 +5,7 @@
  * a test can pin each one, and so "replace" (a bar destination: Back is Home) and
  * "push" (a screen opened from Home: Back pops to it) stay deliberate.
  */
+import { settleHref } from '@/lib/groupTab';
 import {
   householdBalancesRoute,
   householdBarRoute,
@@ -44,7 +45,7 @@ export function householdTiles(groupId: string): HouseholdEntry[] {
     { key: 'income', action: push(`/group/${groupId}/income-edit`) },
     { key: 'bills', action: view('bills') },
     { key: 'budget', action: push(`/group/${groupId}/budget`) },
-    { key: 'settle', action: push(`/group/${groupId}/settle`) },
+    { key: 'settle', action: push(settleHref(groupId)) },
     { key: 'members', action: push(`/group/${groupId}/members`) },
     { key: 'expenses', action: tab(groupId, 'transactions') },
     { key: 'more', action: { kind: 'more' } },
@@ -83,7 +84,7 @@ export function householdGearEntries(groupId: string): HouseholdEntry[] {
   return [
     { key: 'members', action: push(`/group/${groupId}/members`) },
     { key: 'invite', action: route(`/group/${groupId}/invite`) },
-    { key: 'settle', action: route(`/group/${groupId}/settle`) },
+    { key: 'settle', action: route(settleHref(groupId)) },
     { key: 'settings', action: route(`/group/${groupId}/settings`) },
     { key: 'scene', action: route('/settings/scene') },
     { key: 'lock', action: route('/settings/lock') },

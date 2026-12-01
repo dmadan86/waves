@@ -8,7 +8,13 @@ import { useState } from 'react';
 import { useLocalSearchParams } from 'expo-router';
 import { ScrollView } from 'react-native';
 
-import { formatMinorInput, type CurrencyCode, fallbackCurrency } from '@waves/core';
+import {
+  format as formatMoney,
+  formatMinorInput,
+  money as coreMoney,
+  type CurrencyCode,
+  fallbackCurrency,
+} from '@waves/core';
 import { AmountField, Button, Card, Row, Screen, Text, useTheme } from '@waves/ui';
 
 import { PlainHeader } from '@/components/standard';
@@ -27,7 +33,7 @@ function HouseholdBudgetScreen() {
   const groupId = id ?? '';
   const theme = useTheme();
   const clearance = useBottomClearance();
-  const { t } = useStrings();
+  const { t, locale } = useStrings();
   const viewerId = useViewerId();
   const { group, members, expenses } = useGroup(groupId);
   const budget = useGroupBudget(groupId);
@@ -102,7 +108,7 @@ function HouseholdBudgetScreen() {
             <Text variant="subheading">
               {current === null
                 ? t.household.noBudget
-                : formatMinorInput(current, currency as CurrencyCode)}
+                : formatMoney(coreMoney(current, currency as CurrencyCode), { locale })}
             </Text>
           )}
           {error ? (

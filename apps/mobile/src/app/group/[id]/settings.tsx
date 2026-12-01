@@ -1934,15 +1934,20 @@ function GroupSettingsScreen() {
         visible={exitOpen}
         onClose={() => setExitOpen(false)}
         items={[
-          {
-            icon: 'archive-outline',
-            label: archived ? t.group.unarchive : t.group.archiveGroup,
-            subtitle: archived ? t.group.unarchiveHint : t.group.archiveHintShort,
-            onPress: () => {
-              if (archived) unarchive();
-              else void archive();
-            },
-          },
+          // Archiving is the group's, so only an admin is offered it.
+          ...(isAdmin
+            ? [
+                {
+                  icon: 'archive-outline',
+                  label: archived ? t.group.unarchive : t.group.archiveGroup,
+                  subtitle: archived ? t.group.unarchiveHint : t.group.archiveHintShort,
+                  onPress: () => {
+                    if (archived) unarchive();
+                    else void archive();
+                  },
+                } as OverflowMenuItem,
+              ]
+            : []),
           {
             icon: 'person-remove-outline',
             label: t.group.leaveGroup,

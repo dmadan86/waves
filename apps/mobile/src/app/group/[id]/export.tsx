@@ -182,7 +182,6 @@ function GroupExportScreen() {
     }
 
     try {
-      if (!(await adGate.requireAd('export_rewarded'))) return;
       // Captured in the handler, never in render (React Compiler: no clock reads
       // during render).
       const generatedOnIso = new Date().toISOString();
@@ -243,6 +242,8 @@ function GroupExportScreen() {
 
       if (format === Format.Pdf) {
         const html = renderGroupExportHtml(model, pdfLabels(), include);
+        // Built first, so a build failure never costs a view.
+        if (!(await adGate.requireAd('export_rewarded'))) return;
         const uri = await printHtmlToFile(html);
         // Null means expo-print is not linked in this build (checked above too,
         // but the module can vanish between the guard and here on a hot reload).
@@ -276,6 +277,8 @@ function GroupExportScreen() {
       } else {
         const workbook = buildGroupExportWorkbook(model, sheetLabels(), include);
         const base64 = workbookToBase64(workbook);
+        // Built first, so a build failure never costs a view.
+        if (!(await adGate.requireAd('export_rewarded'))) return;
 
         // expo-file-system 57 API: File/Paths, base64 decoded to bytes — the
         // exact write+share+cleanup pattern the settings export uses.

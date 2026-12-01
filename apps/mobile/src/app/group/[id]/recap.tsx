@@ -13,13 +13,13 @@ import { useLocalSearchParams } from 'expo-router';
 import { ScrollView, View } from 'react-native';
 
 import { recap, resolveCategory, type RecapExpense } from '@waves/core';
-import { Card, EmptyState, MoneyText, Row, Screen, Text, useTheme } from '@waves/ui';
+import { EmptyState, MoneyText, Row, Screen, Text, useTheme } from '@waves/ui';
 
-import { PlainHeader } from '@/components/standard';
+import { PlainHeader, StandardCard } from '@/components/standard';
 import { withScenicGroup } from '@/components/ScenicScope';
 import { displayName } from '@/data/types';
 import { useGroup } from '@/data/hooks';
-import { useAuth } from '@/lib/auth';
+import { useViewerId } from '@/lib/auth';
 import { InsightsSkeleton } from '@/components/Skeletons';
 import { useStrings, fill } from '@/i18n';
 import { useBottomClearance } from '@/lib/clearance';
@@ -30,10 +30,10 @@ function RecapScreen() {
   const { t, locale } = useStrings();
   const { id } = useLocalSearchParams<{ id: string }>();
   const groupId = id ?? '';
-  const { profile } = useAuth();
+  const viewerId = useViewerId();
 
   const { group, members, expenses } = useGroup(groupId);
-  const myProfileId = profile?.id ?? null;
+  const myProfileId = viewerId;
 
   const nameOf = (memberId: string): string => {
     const member = (members.data ?? []).find((m) => m.id === memberId);
@@ -108,7 +108,7 @@ function RecapScreen() {
         ) : (
           recapData.byCurrency.map((block) => (
             <View key={block.currency} style={{ gap: theme.spacing.md }}>
-              <Card style={{ alignItems: 'center', gap: theme.spacing.xs }}>
+              <StandardCard style={{ alignItems: 'center', gap: theme.spacing.xs }}>
                 <MoneyText
                   amount={block.totalMinor}
                   currency={block.currency}
@@ -118,9 +118,9 @@ function RecapScreen() {
                 <Text variant="caption" tone="muted">
                   {fill(t.tripInsights.expenseCount, { n: String(block.expenseCount) })}
                 </Text>
-              </Card>
+              </StandardCard>
 
-              <Card style={{ gap: theme.spacing.md }}>
+              <StandardCard style={{ gap: theme.spacing.md }}>
                 <RecapRow
                   label={t.tripInsights.perDay}
                   value={
@@ -178,7 +178,7 @@ function RecapScreen() {
                     }
                   />
                 ) : null}
-              </Card>
+              </StandardCard>
             </View>
           ))
         )}
