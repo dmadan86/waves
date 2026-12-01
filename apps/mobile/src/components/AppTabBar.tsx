@@ -70,7 +70,14 @@ import {
 import { useCompanySuspended } from '@/data/companyEntries';
 import { usePendingCount } from '@/lib/companyPending';
 import { useViewerCompanyIds, useViewerRole } from '@/lib/useCompanyTab';
-import { router, runBarMove, setBackOverride, setSettingsSpace, switchTab } from '@/lib/navigation';
+import {
+  backOrHome,
+  router,
+  runBarMove,
+  setBackOverride,
+  setSettingsSpace,
+  switchTab,
+} from '@/lib/navigation';
 import { installTabBack, type TabBackDeps } from '@/lib/tabBack';
 import { useFabOverride } from '@/lib/fabOverride';
 import { fabDrawn } from '@/lib/personalLayoutRules';
@@ -100,6 +107,7 @@ import {
   barMove,
   householdBarRoute,
   isHouseholdBarRoot,
+  isHouseholdHome,
 } from '@/lib/householdTab';
 import { useHouseholdMode } from '@/lib/useHouseholdMode';
 import { useTabBarSuppressed } from '@/lib/tabBarSuppress';
@@ -530,6 +538,10 @@ export function AppTabBar() {
       ),
     [householdBack, segments],
   );
+  // The household Home itself: pops, or lands on With-people Home when a link opened it cold.
+  const householdHome =
+    household && isHouseholdHome(segments, { view: params.view, tab: params.tab, hh: params.hh });
+  useEffect(() => installTabBack(householdHome ? backOrHome : null, tabBackDeps), [householdHome]);
 
   // Company bar: Back on a sub-tab goes to Overview, on Overview to Home.
   const companyBack = company && groupId ? companyBackRoute(segments, groupId) : null;
