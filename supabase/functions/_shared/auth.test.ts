@@ -211,10 +211,14 @@ describe('readBoundedJson', () => {
   });
 
   it('refuses a body over the cap, declared or actual', async () => {
-    await expect(readBoundedJson(post('{"a":"' + 'x'.repeat(200) + '"}'), 100)).rejects.toMatchObject({
+    await expect(
+      readBoundedJson(post('{"a":"' + 'x'.repeat(200) + '"}'), 100),
+    ).rejects.toMatchObject({
       status: 413,
     });
-    await expect(readBoundedJson(post('{}', { 'content-length': '999' }), 100)).rejects.toMatchObject({
+    await expect(
+      readBoundedJson(post('{}', { 'content-length': '999' }), 100),
+    ).rejects.toMatchObject({
       status: 413,
     });
   });
