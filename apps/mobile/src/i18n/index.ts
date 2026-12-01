@@ -6240,6 +6240,9 @@ export interface UiStrings {
     ghostNote: string;
     upiForGroup: string;
     upiForGroupNote: string;
+    /** The same row where UPI is not the local rail. */
+    payForGroup: string;
+    payForGroupNote: string;
     inviteTitle: string;
     /** The whole explanation the join link gets — one plain sentence. */
     /** The trust line under the invite card. Carries `{group}`. */
@@ -15220,6 +15223,9 @@ const en: UiStrings = {
     upiForGroup: 'UPI ID for this group',
     upiForGroupNote:
       'Overrides your account UPI ID here only — useful when one group settles to a different account.',
+    payForGroup: 'Payment details for this group',
+    payForGroupNote:
+      'Overrides your account details here only — useful when one group settles to a different account.',
     inviteTitle: 'Invite people',
     inviteTrust: 'Anyone with this link can join {group}, so share it with people you trust.',
     inviteMembersHere: { one: '{n} person already here', other: '{n} people already here' },
@@ -17951,7 +17957,7 @@ const en: UiStrings = {
     loanGold: 'Other secured loan',
     loanEducation: 'Education',
     loanCard: 'Credit card',
-    loanDetailsQ: 'EMI, day and months left',
+    loanDetailsQ: 'Payment, day and months left',
     emiLabel: 'Payment',
     monthsLeft: 'Months left',
     eatQ: 'How often do you eat out or order in?',
@@ -24054,6 +24060,9 @@ const ta: UiStrings = {
     upiForGroup: 'இந்தக் குழுவுக்கான UPI ID',
     upiForGroupNote:
       'இங்கே மட்டும் உங்கள் கணக்கின் UPI ID ஐ மேலெழுதும் — ஒரு குழு வேறு கணக்குக்குத் தீர்க்கும்போது பயனுள்ளது.',
+    payForGroup: 'இந்தக் குழுவுக்கான கட்டண விவரங்கள்',
+    payForGroupNote:
+      'இங்கே மட்டும் உங்கள் கணக்கின் விவரங்களை மேலெழுதும் — ஒரு குழு வேறு கணக்குக்குத் தீர்க்கும்போது பயனுள்ளது.',
     inviteTitle: 'ஆட்களை அழை',
     inviteTrust:
       'இந்த இணைப்பு உள்ள யாரும் {group} குழுவில் சேரலாம், அதனால் நம்பிக்கையானவர்களுடன் மட்டும் பகிரவும்.',
@@ -26837,7 +26846,7 @@ const ta: UiStrings = {
     loanGold: 'பிற அடமானக் கடன்',
     loanEducation: 'கல்வி',
     loanCard: 'கிரெடிட் கார்டு',
-    loanDetailsQ: 'EMI, நாள், மீதமுள்ள மாதங்கள்',
+    loanDetailsQ: 'மாதத் தவணை, நாள், மீதமுள்ள மாதங்கள்',
     emiLabel: 'கட்டணம்',
     monthsLeft: 'மீதமுள்ள மாதங்கள்',
     eatQ: 'எவ்வளவு அடிக்கடி வெளியே சாப்பிடுவீர்கள் அல்லது ஆர்டர் செய்வீர்கள்?',
@@ -32846,6 +32855,9 @@ const hi: UiStrings = {
     upiForGroup: 'इस ग्रुप के लिए UPI ID',
     upiForGroupNote:
       'सिर्फ़ यहाँ आपके खाते की UPI ID की जगह लेता है — जब कोई ग्रुप किसी दूसरे खाते में निपटता हो तो काम आता है।',
+    payForGroup: 'इस ग्रुप के लिए भुगतान विवरण',
+    payForGroupNote:
+      'सिर्फ़ यहाँ आपके खाते के विवरण की जगह लेता है — जब कोई ग्रुप किसी दूसरे खाते में निपटता हो तो काम आता है।',
     inviteTitle: 'लोगों को बुलाएँ',
     inviteTrust: 'इस लिंक वाला कोई भी {group} में जुड़ सकता है, इसलिए इसे भरोसेमंद लोगों के साथ ही साझा करें।',
     inviteMembersHere: {
@@ -35530,7 +35542,7 @@ const hi: UiStrings = {
     loanGold: 'अन्य सुरक्षित ऋण',
     loanEducation: 'एजुकेशन',
     loanCard: 'क्रेडिट कार्ड',
-    loanDetailsQ: 'EMI, तारीख़ और बचे महीने',
+    loanDetailsQ: 'किस्त, तारीख़ और बचे महीने',
     emiLabel: 'भुगतान',
     monthsLeft: 'बचे महीने',
     eatQ: 'आप कितनी बार बाहर खाते या ऑर्डर करते हैं?',
@@ -41962,6 +41974,8 @@ const ar: UiStrings = {
     ghostNote: 'لهذا الشخص أرصدة حقيقية. حين ينضم يمكنه أن يطالب بهذا السجل.',
     upiForGroup: 'معرّف الدفع لهذه المجموعة',
     upiForGroupNote: 'يتجاوز معرّف حسابك هنا فقط — مفيد حين تُسوّى مجموعة إلى حساب مختلف.',
+    payForGroup: 'بيانات الدفع لهذه المجموعة',
+    payForGroupNote: 'يتجاوز بيانات حسابك هنا فقط — مفيد حين تُسوّى مجموعة إلى حساب مختلف.',
     inviteTitle: 'ادعُ أشخاصًا',
     inviteTrust: 'أي شخص لديه هذا الرابط يمكنه الانضمام إلى {group}، فشاركه مع من تثق بهم فقط.',
     inviteMembersHere: {
