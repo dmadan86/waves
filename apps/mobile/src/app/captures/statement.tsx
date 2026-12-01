@@ -46,6 +46,7 @@ import {
   type StatementRow,
   fallbackCurrency,
 } from '@waves/core';
+import { CurrencySheet } from '@/components/expense/CurrencySheet';
 import { Button, Callout, Card, iconSize, MoneyText, Row, Screen, Text, useTheme } from '@waves/ui';
 
 import { SignInWall } from '@/components/SignInWall';
@@ -170,6 +171,9 @@ function StatementImportBody({ pdf }: { pdf: PdfReader }): React.JSX.Element {
   const [stage, setStage] = useState<Stage>({ name: 'pick' });
   const [error, setError] = useState<string | null>(null);
   const [plan, setPlan] = useState<StatementPlan | null>(null);
+  // The rows behind the plan, kept so a changed currency can plan them again.
+  const [planRows, setPlanRows] = useState<StatementRow[]>([]);
+  const [pickingCurrency, setPickingCurrency] = useState(false);
   const [currency, setCurrency] = useState<string>(() => fallbackCurrency());
   const [ticked, setTicked] = useState<ReadonlySet<string>>(new Set());
   // The file's table, kept for the one question a file can leave open: which way round its dates are.
@@ -221,11 +225,20 @@ function StatementImportBody({ pdf }: { pdf: PdfReader }): React.JSX.Element {
       const cur = rowsCurrency ?? region.currency;
       const next = planStatementImport(rows, { currency: cur, draftKeys, existing });
       setCurrency(cur);
+      setPlanRows(rows);
       setPlan(next);
       setTicked(new Set(next.items.filter((i) => i.ticked).map((i) => i.key)));
       setStage({ name: 'review' });
     },
     [existing, ownerId, region.currency, s.errNothingFound],
+  );
+
+  const changeCurrency = useCallback(
+    (code: string) => {
+      setPickingCurrency(false);
+      void showPlan(planRows, code);
+    },
+    [planRows, showPlan],
   );
 
   const readWithAi = useCallback(
@@ -859,7 +872,12 @@ function StatementImportBody({ pdf }: { pdf: PdfReader }): React.JSX.Element {
                 onPress={() => void switchOrder()}
               />
             ) : null}
-            <Row style={{ justifyContent: 'flex-end' }}>
+            <Row style={{ justifyContent: 'space-between', alignItems: 'center' }}>
+              <Button
+                label={fill(s.currencyChange, { code: currency })}
+                variant="ghost"
+                onPress={() => setPickingCurrency(true)}
+              />
               <Button
                 label={allTicked ? s.untickAll : s.tickAll}
                 variant="ghost"
@@ -939,6 +957,13 @@ function StatementImportBody({ pdf }: { pdf: PdfReader }): React.JSX.Element {
           onPress={() => void save()}
         />
       </View>
+      {pickingCurrency ? (
+        <CurrencySheet
+          value={currency}
+          onPick={changeCurrency}
+          onClose={() => setPickingCurrency(false)}
+        />
+      ) : null}
     </Screen>
   );
 }

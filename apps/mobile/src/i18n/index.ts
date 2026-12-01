@@ -7289,6 +7289,7 @@ export interface UiStrings {
     orderDmy: string;
     orderMdy: string;
     readAsOther: string;
+    currencyChange: string;
   };
   smsInbox: {
     title: string;
@@ -16143,6 +16144,7 @@ const en: UiStrings = {
     orderDmy: 'day/month',
     orderMdy: 'month/day',
     readAsOther: 'Read as {order}',
+    currencyChange: 'Currency: {code}',
   },
   smsInbox: {
     title: 'Bank messages',
@@ -24988,6 +24990,7 @@ const ta: UiStrings = {
     orderDmy: 'நாள்/மாதம்',
     orderMdy: 'மாதம்/நாள்',
     readAsOther: '{order} எனப் படி',
+    currencyChange: 'நாணயம்: {code}',
   },
   smsInbox: {
     title: 'வங்கிச் செய்திகள்',
@@ -33726,6 +33729,7 @@ const hi: UiStrings = {
     orderDmy: 'दिन/महीना',
     orderMdy: 'महीना/दिन',
     readAsOther: '{order} के रूप में पढ़ें',
+    currencyChange: 'मुद्रा: {code}',
   },
   smsInbox: {
     title: 'बैंक संदेश',
@@ -42961,6 +42965,7 @@ const ar: UiStrings = {
     orderDmy: 'يوم/شهر',
     orderMdy: 'شهر/يوم',
     readAsOther: 'اقرأ كـ {order}',
+    currencyChange: 'العملة: {code}',
   },
   smsInbox: {
     title: 'رسائل البنك',
