@@ -835,12 +835,14 @@ function LoanEditor({
       status: loan?.status ?? 'active',
       synced: loan?.synced ?? null,
     };
+    let saved = false;
     try {
       const recordId = await upsert.mutateAsync({
         recordId: loan?.id,
         recordKind: 'loan',
         data: encodeLoan(next),
       });
+      saved = true;
       if (!loan && alsoShare) {
         await shareLoan.mutateAsync({
           loan: { ...next, id: recordId },
@@ -849,7 +851,9 @@ function LoanEditor({
       }
       onClose();
     } catch (caught) {
-      setError(friendlyError(caught, t.personal.shareFailed, 'loans.save'));
+      setError(
+        friendlyError(caught, saved ? t.personal.shareFailed : t.couldNotSave, 'loans.save'),
+      );
     }
   };
 

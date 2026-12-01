@@ -319,9 +319,7 @@ export function SpacesGrid({
       {newUser ? null : middle}
       {newUser ? (
         <View style={{ gap: theme.spacing.sm }}>
-          <CardTitle title={h.spaces} action={h.seeAll} onAction={() => router.navigate('/groups')}>
-            {plus}
-          </CardTitle>
+          <CardTitle title={h.spaces}>{plus}</CardTitle>
           <View style={card}>
             {starter('lilac', 'wallet-outline', h.startMine, h.startMineSub, () =>
               router.push('/personal/setup'),

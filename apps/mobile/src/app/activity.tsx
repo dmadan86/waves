@@ -73,7 +73,7 @@ import { useMarkGroupSeen } from '@/lib/useGroupUnread';
 import { useGroups, useRecentActivity, useUndoResplit, type RecentActivityRow } from '@/data/hooks';
 import { useStrings } from '@/i18n';
 import { useAuth } from '@/lib/auth';
-import { router } from '@/lib/navigation';
+import { router, useGoBack } from '@/lib/navigation';
 import { usePullRefresh } from '@/lib/pullRefresh';
 import { SyncStatus, useSync } from '@/sync';
 
@@ -543,6 +543,7 @@ function ActivityScreen() {
   // `cover` by hand, anchored to the bottom, as Home's hero does.
   const scale = Math.max(windowWidth / PHOTO_W, photoH / PHOTO_H);
   const heroInk = '#FFFFFF';
+  const goBack = useGoBack('/');
   const circle = (
     label: string,
     onPress: () => void,
@@ -600,7 +601,7 @@ function ActivityScreen() {
             the writing direction, the same as `groups.tsx`'s header. */}
         {circle(
           t.common.back,
-          () => router.back(),
+          goBack,
           <Ionicons name={directionalIcon('chevron-back')} size={iconSize.lg} color="#1B1840" />,
         )}
         <View style={{ flex: 1 }}>

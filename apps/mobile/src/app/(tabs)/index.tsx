@@ -697,7 +697,7 @@ function HomeScreen() {
             />
             <TabIconButton
               icon="ellipsis-vertical"
-              label={t.account.faceSettings}
+              label={t.account.faceMore}
               onPress={() => setMenuOpen(true)}
             />
           </Row>
@@ -949,6 +949,7 @@ function GuestPopup({
   onAction: () => void;
 }) {
   const theme = useTheme();
+  const { locale } = useStrings();
   const { hidden, ready, dismiss } = useDailyDismiss(GUEST_PROMPT_DISMISS_KEY);
   // Take a turn in the shared prompt queue rather than firing on its own: the
   // guest card waits behind the tour and the push/campaign asks and only shows
@@ -965,7 +966,7 @@ function GuestPopup({
   const body = expired
     ? t.tabs.guestReadOnly
     : gate
-      ? t.tabs.guestDaysLeft.replace('{days}', String(gate.daysLeft))
+      ? plural(locale, gate.daysLeft, t.tabs.guestDaysLeft)
       : t.tabs.guestBannerBody;
 
   return (

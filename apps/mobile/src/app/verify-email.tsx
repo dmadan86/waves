@@ -212,7 +212,7 @@ export default function VerifyEmailScreen() {
               <Text variant="caption" tone="muted">
                 {t.entry.resendIn.replace('{seconds}', String(seconds))}
               </Text>
-            ) : resends < MAX_RESENDS ? (
+            ) : !email ? null : resends < MAX_RESENDS ? (
               <Pressable
                 accessibilityRole="button"
                 disabled={!canResend}

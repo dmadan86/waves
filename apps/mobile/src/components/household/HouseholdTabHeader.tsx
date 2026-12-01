@@ -44,7 +44,7 @@ export function HouseholdTabHeader({
     // Personal's first row too: the private dates and reminders.
     {
       icon: 'alarm-outline',
-      label: t.personalMenu.reminders,
+      label: t.dates.title,
       section: '0',
       route: '/dates' as never,
     },

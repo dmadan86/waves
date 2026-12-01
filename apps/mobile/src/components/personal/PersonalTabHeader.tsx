@@ -45,7 +45,7 @@ export function PersonalTabHeader({ title, actions }: { title?: string; actions?
   );
 
   const items: OverflowMenuItem[] = [
-    { icon: 'alarm-outline', label: t.personalMenu.reminders, route: '/dates', section: 'a' },
+    { icon: 'alarm-outline', label: t.dates.title, route: '/dates', section: 'a' },
     {
       icon: 'document-text-outline',
       label: t.statementImport.title,

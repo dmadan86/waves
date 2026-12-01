@@ -1,22 +1,10 @@
 /**
  * The "Me" tab — the private personal-finance ledger (A48).
  *
- * A person's own money, nothing shared. It wears Home's clothes: the time of
- * day's scene runs up under the status bar, carrying just the section's name
- * and its face; one white card rides up over the scene's foot — on glass,
- * blended into it exactly like Home's balance card — carrying this month's
- * spend big with how it compares to last month, a short bar history, the
- * month picker, and the three figures beneath it (income, spent, what is
- * left). Below, on the plain page, the month reads top-down the way a person
- * scans it: the budget, what is still due, the top categories, the latest
- * spends, and the money tools (recurring bills and loans).
- *
- * Everything is local-first from the mirror and every figure is computed on
- * the device.
- *
- * Before any of that exists — no entry, no rule, no loan, no budget — the tab
- * is a first run instead (`PersonalFirstRun`), because a dashboard of zeroes
- * asks for work without ever saying what the work is for.
+ * A person's own money, nothing shared, local-first from the mirror: every
+ * figure is computed on the device. Before any entry, rule, loan or budget
+ * exists the tab is a first run instead (`PersonalFirstRun`), because a
+ * dashboard of zeroes asks for work without saying what the work is for.
  *
  * Opening the tab also posts any auto-recurring entries that have come due since
  * it was last open (idempotent — see `postDueRecurring`).
@@ -27,7 +15,6 @@ import { useCallback, useEffect, useRef, useState } from 'react';
 import Ionicons from '@expo/vector-icons/Ionicons';
 import { ScrollView, View } from 'react-native';
 
-import {} from '@waves/core';
 import {
   Button,
   EmptyState,
@@ -68,7 +55,6 @@ import { router } from '@/lib/navigation';
 import { useSync } from '@/sync';
 import { useStrings } from '@/i18n';
 
-// One faint watermark glyph, bled off the hero's corner.
 const HERO_GLYPH = 'wallet-outline' as const;
 
 /**

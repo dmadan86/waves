@@ -45,9 +45,18 @@ import { useStrings } from '@/i18n';
 import { takeCountryRequest } from '@/lib/countryPickerBridge';
 import { router } from '@/lib/navigation';
 
+/** The country's name in the reader's language; undefined where the platform has no names. */
+function regionName(code: string, locale: string): string | undefined {
+  try {
+    return new Intl.DisplayNames([locale], { type: 'region' }).of(code);
+  } catch {
+    return undefined;
+  }
+}
+
 export default function CountryScreen(): React.JSX.Element {
   const theme = useTheme();
-  const { t } = useStrings();
+  const { t, locale } = useStrings();
   const clearance = useTabBarClearance();
 
   // Taken once on mount — this captures the request and clears the bridge in
@@ -109,7 +118,7 @@ export default function CountryScreen(): React.JSX.Element {
           <Choice
             key={country.code}
             flag={countryFlag(country.code) ?? '🌐'}
-            label={country.name}
+            label={regionName(country.code, locale) ?? country.name}
             hint={railsFor(country.code)
               .slice(0, 3)
               .map((rail) => rail.label)

@@ -1210,7 +1210,6 @@ export interface UiStrings {
     shareLabel: string;
     shareComing: string;
     save: string;
-    notNow: string;
     remove: string;
     festivalsTitle: string;
     festivalsHint: string;
@@ -1577,6 +1576,7 @@ export interface UiStrings {
   account: {
     facePaying: string;
     faceSettings: string;
+    faceMore: string;
     nothingSettledYet: string;
     saved: string;
     displayName: string;
@@ -4767,7 +4767,7 @@ export interface UiStrings {
   tabs: {
     guestBanner: string;
     guestBannerBody: string;
-    guestDaysLeft: string;
+    guestDaysLeft: PluralForms;
     guestReadOnly: string;
     addYourDetails: string;
     loadingGroups: string;
@@ -8694,7 +8694,6 @@ export interface UiStrings {
     showMore: string;
     showLess: string;
     allSet: string;
-    allSetHelp: string;
     remind: string;
     markReceived: string;
     markPaid: string;
@@ -10517,7 +10516,6 @@ const en: UiStrings = {
     shareLabel: 'Show to people in my groups',
     shareComing: 'Coming soon',
     save: 'Save',
-    notNow: 'Not now',
     remove: 'Delete this date',
     festivalsTitle: 'Festivals',
     festivalsHint: 'Off until you switch one on. We then remind you a few weeks ahead.',
@@ -10908,6 +10906,7 @@ const en: UiStrings = {
   account: {
     facePaying: 'Paying',
     faceSettings: 'Settings',
+    faceMore: 'More',
     nothingSettledYet: 'Nothing settled yet',
     saved: 'Saved',
     displayName: 'Display name',
@@ -14018,7 +14017,10 @@ const en: UiStrings = {
     guestBanner: 'You are using Waves as a guest',
     guestBannerBody:
       'Nothing is missing — everything you enter is saved and yours. Add an email or phone number whenever you want to reach it from another phone.',
-    guestDaysLeft: '{days} days left as a guest — sign up to keep going after that.',
+    guestDaysLeft: {
+      one: '{n} day left as a guest — sign up to keep going after that.',
+      other: '{n} days left as a guest — sign up to keep going after that.',
+    },
     guestReadOnly: 'Your guest trial has ended — the app is read-only. Sign up to keep adding.',
     addYourDetails: 'Add your details',
     loadingGroups: 'Loading your groups…',
@@ -17477,7 +17479,6 @@ const en: UiStrings = {
     showMore: 'Show {n} more',
     showLess: 'Show less',
     allSet: "You're all set",
-    allSetHelp: 'Nothing needs you right now.',
     remind: 'Remind',
     markReceived: 'Mark received',
     markPaid: 'Mark paid',
@@ -19309,7 +19310,6 @@ const ta: UiStrings = {
     shareLabel: 'என் குழுக்களில் உள்ளவர்களுக்குக் காட்டு',
     shareComing: 'விரைவில்',
     save: 'சேமி',
-    notNow: 'இப்போது வேண்டாம்',
     remove: 'இந்தத் தேதியை நீக்கு',
     festivalsTitle: 'பண்டிகைகள்',
     festivalsHint: 'நீங்கள் இயக்கும் வரை அணைந்தே இருக்கும். இயக்கினால் சில வாரங்களுக்கு முன்பே நினைவூட்டுவோம்.',
@@ -19692,6 +19692,7 @@ const ta: UiStrings = {
   account: {
     facePaying: 'பணம் பெற',
     faceSettings: 'அமைப்புகள்',
+    faceMore: 'மேலும்',
     nothingSettledYet: 'இன்னும் எதுவும் தீரவில்லை',
     saved: 'சேமிக்கப்பட்டது',
     displayName: 'காட்டப்படும் பெயர்',
@@ -22806,7 +22807,10 @@ const ta: UiStrings = {
     guestBanner: 'நீங்கள் Waves-ஐ விருந்தினராகப் பயன்படுத்துகிறீர்கள்',
     guestBannerBody:
       'எதுவும் விடுபடவில்லை — நீங்கள் சேர்ப்பவை அனைத்தும் சேமிக்கப்பட்டு உங்களுடையவை. வேறு ஃபோனிலிருந்து அணுக விரும்பும்போது மின்னஞ்சலையோ தொலைபேசி எண்ணையோ சேர்க்கவும்.',
-    guestDaysLeft: 'விருந்தினராக இன்னும் {days} நாட்கள் — அதன் பிறகு தொடர உள்நுழையவும்.',
+    guestDaysLeft: {
+      one: 'விருந்தினராக இன்னும் {n} நாள் — அதன் பிறகு தொடர உள்நுழையவும்.',
+      other: 'விருந்தினராக இன்னும் {n} நாட்கள் — அதன் பிறகு தொடர உள்நுழையவும்.',
+    },
     guestReadOnly: 'உங்கள் விருந்தினர் காலம் முடிந்தது — செயலி படிக்க மட்டுமே. தொடர்ந்து சேர்க்க உள்நுழையவும்.',
     addYourDetails: 'உங்கள் விவரங்களைச் சேர்',
     loadingGroups: 'உங்கள் குழுக்கள் ஏற்றப்படுகின்றன…',
@@ -26346,7 +26350,6 @@ const ta: UiStrings = {
     showMore: 'மேலும் {n} காட்டு',
     showLess: 'குறைவாகக் காட்டு',
     allSet: 'எல்லாம் தயார்',
-    allSetHelp: 'இப்போது உங்களுக்கு எதுவும் தேவையில்லை.',
     remind: 'நினைவூட்டு',
     markReceived: 'பெற்றதாகக் குறி',
     markPaid: 'செலுத்தியதாகக் குறி',
@@ -28155,7 +28158,6 @@ const hi: UiStrings = {
     shareLabel: 'मेरे ग्रुप के लोगों को दिखाएँ',
     shareComing: 'जल्द आ रहा है',
     save: 'सेव करें',
-    notNow: 'अभी नहीं',
     remove: 'यह तारीख़ हटाएँ',
     festivalsTitle: 'त्योहार',
     festivalsHint: 'जब तक आप चालू न करें, बंद रहते हैं। चालू करने पर हम कुछ हफ़्ते पहले याद दिलाते हैं।',
@@ -28533,6 +28535,7 @@ const hi: UiStrings = {
   account: {
     facePaying: 'भुगतान',
     faceSettings: 'सेटिंग्स',
+    faceMore: 'और',
     nothingSettledYet: 'अभी कुछ नहीं निपटा',
     saved: 'सेव हो गया',
     displayName: 'दिखने वाला नाम',
@@ -31621,7 +31624,10 @@ const hi: UiStrings = {
     guestBanner: 'आप Waves को मेहमान के तौर पर इस्तेमाल कर रहे हैं',
     guestBannerBody:
       'कुछ छूट नहीं रहा — आप जो भी डालते हैं वह सेव है और आपका है। जब भी किसी दूसरे फ़ोन से पहुँचना हो, ईमेल या फ़ोन नंबर जोड़ लें।',
-    guestDaysLeft: 'मेहमान के तौर पर {days} दिन बाकी — उसके बाद जारी रखने के लिए साइन अप करें।',
+    guestDaysLeft: {
+      one: 'मेहमान के तौर पर {n} दिन बाकी — उसके बाद जारी रखने के लिए साइन अप करें।',
+      other: 'मेहमान के तौर पर {n} दिन बाकी — उसके बाद जारी रखने के लिए साइन अप करें।',
+    },
     guestReadOnly: 'आपकी मेहमान अवधि खत्म हो गई — ऐप सिर्फ़ पढ़ने के लिए है। जोड़ते रहने के लिए साइन अप करें।',
     addYourDetails: 'अपनी जानकारी जोड़ें',
     loadingGroups: 'आपके ग्रुप आ रहे हैं…',
@@ -35026,7 +35032,6 @@ const hi: UiStrings = {
     showMore: '{n} और दिखाएँ',
     showLess: 'कम दिखाएँ',
     allSet: 'सब ठीक है',
-    allSetHelp: 'अभी आपको कुछ नहीं करना है।',
     remind: 'याद दिलाएँ',
     markReceived: 'मिला चिह्नित करें',
     markPaid: 'चुकाया चिह्नित करें',
@@ -36882,7 +36887,6 @@ const ar: UiStrings = {
     shareLabel: 'أظهر للأشخاص في مجموعاتي',
     shareComing: 'قريبًا',
     save: 'حفظ',
-    notNow: 'ليس الآن',
     remove: 'احذف هذا التاريخ',
     festivalsTitle: 'الأعياد',
     festivalsHint: 'متوقفة حتى تفعّلها. بعد ذلك نذكّرك قبلها بأسابيع.',
@@ -37331,6 +37335,7 @@ const ar: UiStrings = {
   account: {
     facePaying: 'الدفع',
     faceSettings: 'الإعدادات',
+    faceMore: 'المزيد',
     nothingSettledYet: 'لم تتم تسوية شيء بعد',
     saved: 'تم الحفظ',
     displayName: 'الاسم الظاهر',
@@ -40522,7 +40527,14 @@ const ar: UiStrings = {
     guestBanner: 'أنت تستخدم Waves كضيف',
     guestBannerBody:
       'لا شيء ناقص — كل ما تدخله محفوظ وهو ملكك. أضف بريدًا إلكترونيًا أو رقم هاتف متى أردت الوصول إليه من هاتف آخر.',
-    guestDaysLeft: 'بقي {days} أيام كضيف — سجّل بعدها للمتابعة.',
+    guestDaysLeft: {
+      zero: 'بقي {n} يوم كضيف — سجّل بعدها للمتابعة.',
+      one: 'بقي يوم واحد كضيف — سجّل بعدها للمتابعة.',
+      two: 'بقي يومان كضيف — سجّل بعدها للمتابعة.',
+      few: 'بقيت {n} أيام كضيف — سجّل بعدها للمتابعة.',
+      many: 'بقي {n} يومًا كضيف — سجّل بعدها للمتابعة.',
+      other: 'بقي {n} يوم كضيف — سجّل بعدها للمتابعة.',
+    },
     guestReadOnly: 'انتهت فترتك كضيف — التطبيق للقراءة فقط. سجّل لمواصلة الإضافة.',
     addYourDetails: 'أضف بياناتك',
     loadingGroups: 'جارٍ تحميل مجموعاتك…',
@@ -44606,7 +44618,6 @@ const ar: UiStrings = {
     showMore: 'عرض {n} أخرى',
     showLess: 'عرض أقل',
     allSet: 'كل شيء جاهز',
-    allSetHelp: 'لا شيء يحتاجك الآن.',
     remind: 'ذكّر',
     markReceived: 'تم الاستلام',
     markPaid: 'تم الدفع',
