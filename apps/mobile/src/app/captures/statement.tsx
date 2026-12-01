@@ -275,7 +275,7 @@ function StatementImportBody({ pdf }: { pdf: PdfReader }): React.JSX.Element {
       if (!outcome.ok) {
         if (cancelled.current) return;
         if (outcome.reason === 'paid') {
-          router.push('/paywall');
+          router.push('/settings/upgrade');
           setStage({ name: 'pick' });
           return;
         }
@@ -307,7 +307,7 @@ function StatementImportBody({ pdf }: { pdf: PdfReader }): React.JSX.Element {
         if (left <= 0) {
           setStage({ name: 'pick' });
           setError(s.noPreviewsLeft);
-          router.push('/paywall');
+          router.push('/settings/upgrade');
           return;
         }
         await spendStatementPreview();
@@ -394,7 +394,7 @@ function StatementImportBody({ pdf }: { pdf: PdfReader }): React.JSX.Element {
         // A scan can only be read by the reader, which is Pro.
         setStage({ name: 'pick' });
         setError(s.errFreePhoto);
-        router.push('/paywall');
+        router.push('/settings/upgrade');
         return;
       }
       await finishRead(read, failure, aiPages);
@@ -542,7 +542,7 @@ function StatementImportBody({ pdf }: { pdf: PdfReader }): React.JSX.Element {
     setError(null);
     if (!isPaid) {
       setError(s.errFreePhoto);
-      router.push('/paywall');
+      router.push('/settings/upgrade');
       return;
     }
     try {
@@ -808,7 +808,7 @@ function StatementImportBody({ pdf }: { pdf: PdfReader }): React.JSX.Element {
           <Text variant="caption" tone="muted">
             {fill(s.previewsLeft, { n: stage.left })}
           </Text>
-          <Button label={s.unlock} onPress={() => router.push('/paywall')} />
+          <Button label={s.unlock} onPress={() => router.push('/settings/upgrade')} />
           <Button label={s.another} variant="ghost" onPress={reset} />
         </View>
       </Screen>

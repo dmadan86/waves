@@ -351,11 +351,11 @@ export default function DevicesScreen() {
                     paddingVertical: theme.spacing.md,
                     paddingHorizontal: theme.spacing.xl,
                     borderRadius: theme.radius.sm,
-                    backgroundColor: theme.color.brand,
+                    backgroundColor: theme.color.brandSoft,
                   }}
                 >
-                  <Ionicons name="add" size={iconSize.md} color={theme.color.onBrand} />
-                  <Text variant="caption" style={{ color: theme.color.onBrand, fontWeight: '700' }}>
+                  <Ionicons name="add" size={iconSize.md} color={theme.color.brand} />
+                  <Text variant="caption" style={{ color: theme.color.brand, fontWeight: '700' }}>
                     {t.devices.addDevice}
                   </Text>
                 </Pressable>

@@ -234,6 +234,7 @@ export default function ContactsScreen(): React.JSX.Element {
           busy={add.isPending}
           error={error}
           onCancel={() => {
+            if (add.isPending) return;
             setPicked([]);
             setError(null);
           }}

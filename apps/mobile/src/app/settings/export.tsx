@@ -53,7 +53,7 @@ export default function ExportScreen() {
   const groups = useGroups();
   const { t } = useStrings();
 
-  const [format, setFormat] = useState<Format>(Format.Csv);
+  const [format, setFormat] = useState<Format>(Format.Pdf);
   // 'all', or a group id. `pickingGroup` is the sheet the one-group tile opens.
   const [scope, setScope] = useState<string>('all');
   const [pickingGroup, setPickingGroup] = useState(false);
@@ -205,7 +205,8 @@ export default function ExportScreen() {
                 </RowTile>
               }
               title={t.exportData.allMyGroups}
-              subtitle={t.exportForm.everything}
+              subtitle={t.exportForm.everythingSub}
+              subtitleLines={2}
               trailing={radio(scope === 'all')}
               onPress={() => setScope('all')}
             />

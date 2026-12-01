@@ -206,7 +206,7 @@ export function HomeBalanceCard({
             <BalanceSide
               iconDisc
               uniformDecimals
-              icon="arrow-up"
+              icon="arrow-down"
               color={theme.color.positive}
               amount={owed}
               label={t.homeDash.youLent}
@@ -221,7 +221,7 @@ export function HomeBalanceCard({
             <BalanceSide
               iconDisc
               uniformDecimals
-              icon="arrow-down"
+              icon="arrow-up"
               color={theme.color.negative}
               amount={owing}
               label={t.homeDash.youOwe}

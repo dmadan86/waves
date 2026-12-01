@@ -499,14 +499,9 @@ function InviteScreenInner() {
             <Row style={{ gap: theme.spacing.md }}>
               {(
                 [
-                  {
-                    channel: 'whatsapp',
-                    label: t.people.whatsapp,
-                    icon: 'logo-whatsapp',
-                    color: '#25D366',
-                  },
-                  { channel: 'sms', label: t.extras.sms, icon: 'chatbubble', color: '#1E88E5' },
-                  { channel: 'email', label: t.extras.email, icon: 'mail', color: '#EA4335' },
+                  { channel: 'whatsapp', label: t.people.whatsapp, icon: 'logo-whatsapp' },
+                  { channel: 'sms', label: t.extras.sms, icon: 'chatbubble' },
+                  { channel: 'email', label: t.extras.email, icon: 'mail' },
                 ] as const
               ).map((option) => (
                 <Pressable
@@ -524,8 +519,8 @@ function InviteScreenInner() {
                   {/* An explicit square. `width: '100%'` with `aspectRatio`
                       resolved against the column and came out a tall oval on a
                       real screen; a circle is one number, not a proportion. */}
-                  <RowTile tint={option.color}>
-                    <Ionicons name={option.icon} size={iconSize.xl} color="#ffffff" />
+                  <RowTile tint={theme.color.brand}>
+                    <Ionicons name={option.icon} size={iconSize.xl} color={theme.color.onBrand} />
                   </RowTile>
                   <Text variant="caption" tone="muted" align="center" numberOfLines={1}>
                     {option.label}

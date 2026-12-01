@@ -79,7 +79,7 @@ import { OwedStatus, claimsToConfirm, owedRowModel } from '@/lib/settleRow';
 import { useToast } from '@/lib/toast';
 import { popEntering } from '@/lib/anim';
 import { useReducedMotion } from '@/lib/reducedMotion';
-import { ListPresence } from '@/components/standard';
+import { ListPresence, StandardCard } from '@/components/standard';
 import { useRemind } from '@/lib/useRemind';
 import { defaultSettleMethod } from '@/lib/settleMethod';
 import { filterOtherTransfers, sortPeopleDebts } from '@/lib/groupBalanceList';
@@ -958,18 +958,7 @@ const HISTORY_PREVIEW = 3;
 /** A section of compact settlement rows. */
 function Card({ children }: { children: ReactNode }) {
   const theme = useTheme();
-  return (
-    <View
-      style={{
-        gap: theme.spacing.xs,
-        backgroundColor: theme.color.surface,
-        borderRadius: theme.radius.lg,
-        padding: theme.spacing.md,
-      }}
-    >
-      {children}
-    </View>
-  );
+  return <StandardCard style={{ gap: theme.spacing.xs }}>{children}</StandardCard>;
 }
 
 /** The card's title; the optional subtitle is only for copy that changes what a row means. */

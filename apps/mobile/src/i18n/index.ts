@@ -1161,6 +1161,7 @@ export interface UiStrings {
     blockedBy: string;
     stuck: string;
     retry: string;
+    retryAll: string;
     discard: string;
     discardTitle: string;
     discardBody: string;
@@ -4920,6 +4921,7 @@ export interface UiStrings {
     csvSub: string;
     pdfSub: string;
     everything: string;
+    everythingSub: string;
     oneGroup: string;
     oneGroupSub: string;
     includedTitle: string;
@@ -4979,6 +4981,7 @@ export interface UiStrings {
     activityUndone: string;
     undo: string;
     modeTitle: string;
+    otherWays: string;
     modeKeep: string;
     modeKeepHint: string;
     modeShare: string;
@@ -6190,6 +6193,8 @@ export interface UiStrings {
   /** The people in a group, and the link that brings more in. */
   people: {
     invite: string;
+    aloneTitle: string;
+    aloneHelper: string;
     addSomeone: string;
     namePlaceholder: string;
     contactPlaceholder: string;
@@ -6442,6 +6447,8 @@ export interface UiStrings {
   };
   /** Adding and editing an expense, and reading one off a bill. */
   expense: {
+    draftRestored: string;
+    draftDiscard: string;
     edit: string;
     chooseWhoPaid: string;
     /** Hint under a disabled Save when the amount is still zero. */
@@ -7935,6 +7942,7 @@ export interface UiStrings {
     ends: string;
     ended: string;
     promoUntil: string;
+    billingIssueLine: string;
     changePlan: string;
     manageOnAndroid: string;
     manageOnIphone: string;
@@ -8157,6 +8165,7 @@ export interface UiStrings {
   /** Families inside a group: the settings screen, the split choice, the balances lens. */
   families: {
     countsAsChild: string;
+    countsAsAdult: string;
     empty: string;
     emptyBody: string;
     eachFamilyPays: string;
@@ -10482,6 +10491,7 @@ const en: UiStrings = {
     blockedBy: 'Waiting behind',
     stuck: 'Stuck: older than a day, not shown on screen',
     retry: 'Retry now',
+    retryAll: 'Retry all',
     discard: 'Discard',
     discardTitle: 'Discard this change?',
     discardBody:
@@ -14196,6 +14206,7 @@ const en: UiStrings = {
     csvSub: '(spreadsheet)',
     pdfSub: '(print friendly)',
     everything: 'Export everything',
+    everythingSub: 'Every group you are in, with all its expenses',
     oneGroup: 'One group',
     oneGroupSub: 'Selected group only',
     includedTitle: 'What’s included?',
@@ -14272,6 +14283,7 @@ const en: UiStrings = {
     activityUndone: 'Undid split after {name} left',
     undo: 'Undo',
     modeTitle: "What should happen to {name}'s share?",
+    otherWays: 'Other ways to split it',
     modeKeep: 'Keep as is',
     modeKeepHint: '{name} still owes it. Nothing changes.',
     modeShare: 'Split their part equally',
@@ -14831,7 +14843,7 @@ const en: UiStrings = {
   },
   backup: {
     title: 'Backup',
-    subtitle: 'Keep your data safe and accessible across devices.',
+    subtitle: 'Your private Me ledger, copied to your own Google Drive.',
     benefitPrivate: 'Your data stays private',
     benefitEncrypted: 'Encrypted and secure',
     benefitRestore: 'Easy to restore anytime',
@@ -15222,6 +15234,8 @@ const en: UiStrings = {
   },
   people: {
     invite: 'Invite',
+    aloneTitle: 'Just you so far',
+    aloneHelper: 'Invite the people you share costs with.',
     addSomeone: 'Add someone',
     namePlaceholder: 'e.g. Alex',
     contactPlaceholder: 'Email or phone, if you want to send them the link',
@@ -15409,6 +15423,8 @@ const en: UiStrings = {
     pickGroupBody: 'Each group keeps its own record.',
   },
   expense: {
+    draftRestored: 'Restored what you typed',
+    draftDiscard: 'Discard',
     edit: 'Edit expense',
     chooseWhoPaid: 'Choose who paid',
     saveNeedsAmount: 'Enter an amount to save',
@@ -16809,6 +16825,7 @@ const en: UiStrings = {
     ends: 'Ends {date}',
     ended: 'Ended {date}',
     promoUntil: 'Promo until {date}',
+    billingIssueLine: 'Payment failed. Update your payment method by {date} to keep Pro.',
     changePlan: 'Change plan',
     manageOnAndroid: 'Manage on Android',
     manageOnIphone: 'Manage on your iPhone',
@@ -16981,7 +16998,8 @@ const en: UiStrings = {
     stops: { one: '{n} stop', other: '{n} stops' },
   },
   families: {
-    countsAsChild: 'Counts as a child (½ share)',
+    countsAsChild: 'Counts as a child (half share)',
+    countsAsAdult: 'Counts as an adult (full share)',
     empty: 'No families yet',
     emptyBody: 'Put people who travel and settle together in one family. Tap + to start the first.',
     eachFamilyPays: 'Each family pays',
@@ -19322,6 +19340,7 @@ const ta: UiStrings = {
     blockedBy: 'இதன் பின்னால் காத்திருக்கிறது',
     stuck: 'சிக்கியது: ஒரு நாளுக்கு மேல், திரையில் காட்டப்படவில்லை',
     retry: 'இப்போதே மீண்டும் முயல்',
+    retryAll: 'அனைத்தையும் மீண்டும் முயற்சி',
     discard: 'நீக்கு',
     discardTitle: 'இந்த மாற்றத்தை நீக்கவா?',
     discardBody: 'இது ஃபோனிலிருந்து அகற்றப்படும், அனுப்பப்படாது. சர்வரில் உள்ளது காட்டப்படும்.',
@@ -23038,6 +23057,7 @@ const ta: UiStrings = {
     csvSub: '(விரிதாள்)',
     pdfSub: '(அச்சிட ஏற்றது)',
     everything: 'அனைத்தையும் ஏற்றுமதி செய்',
+    everythingSub: 'நீங்கள் உள்ள ஒவ்வொரு குழுவும், அதன் செலவுகளுடன்',
     oneGroup: 'ஒரு குழு',
     oneGroupSub: 'தேர்ந்தெடுத்த குழு மட்டும்',
     includedTitle: 'என்ன அடங்கும்?',
@@ -23114,6 +23134,7 @@ const ta: UiStrings = {
     activityUndone: '{name} வெளியேறிய பின் செய்த பிரிப்பு செயல்தவிர்க்கப்பட்டது',
     undo: 'செயல்தவிர்',
     modeTitle: '{name} பங்கை என்ன செய்வது?',
+    otherWays: 'பிரிக்க மற்ற வழிகள்',
     modeKeep: 'அப்படியே வை',
     modeKeepHint: '{name} இன்னும் தர வேண்டும். எதுவும் மாறாது.',
     modeShare: 'அவர் பங்கை சமமாகப் பிரி',
@@ -23692,7 +23713,7 @@ const ta: UiStrings = {
   },
   backup: {
     title: 'காப்புப்பிரதி',
-    subtitle: 'உங்கள் தரவைப் பாதுகாப்பாகவும் எல்லாச் சாதனங்களிலும் கிடைக்கும்படியும் வைத்திருங்கள்.',
+    subtitle: 'உங்கள் தனிப்பட்ட Me கணக்கேடு, உங்கள் சொந்த Google Drive-இல் நகலாகச் சேமிக்கப்படும்.',
     benefitPrivate: 'உங்கள் தரவு தனிப்பட்டதாகவே இருக்கும்',
     benefitEncrypted: 'மறையாக்கப்பட்டது, பாதுகாப்பானது',
     benefitRestore: 'எப்போது வேண்டுமானாலும் எளிதாக மீட்டெடுக்கலாம்',
@@ -24088,6 +24109,8 @@ const ta: UiStrings = {
   },
   people: {
     invite: 'அழை',
+    aloneTitle: 'இதுவரை நீங்கள் மட்டும்',
+    aloneHelper: 'செலவைப் பகிரும் நபர்களை அழையுங்கள்.',
     addSomeone: 'ஒருவரைச் சேர்',
     namePlaceholder: 'எ.கா. அலெக்ஸ்',
     contactPlaceholder: 'இணைப்பை அனுப்ப விரும்பினால் மின்னஞ்சல் அல்லது தொலைபேசி',
@@ -24280,6 +24303,8 @@ const ta: UiStrings = {
     pickGroupBody: 'ஒவ்வொரு குழுவும் தனக்கான பதிவை வைத்திருக்கும்.',
   },
   expense: {
+    draftRestored: 'நீங்கள் தட்டச்சு செய்தது மீட்கப்பட்டது',
+    draftDiscard: 'நீக்கு',
     edit: 'செலவைத் திருத்து',
     chooseWhoPaid: 'யார் கொடுத்தார்கள் என்று தேர்ந்தெடுக்கவும்',
     saveNeedsAmount: 'சேமிக்க ஒரு தொகையை உள்ளிடவும்',
@@ -25724,6 +25749,7 @@ const ta: UiStrings = {
     ends: '{date} அன்று முடிகிறது',
     ended: '{date} அன்று முடிந்தது',
     promoUntil: '{date} வரை சலுகை',
+    billingIssueLine: 'பணம் செலுத்த முடியவில்லை. Pro தொடர {date}க்குள் கட்டண முறையைப் புதுப்பிக்கவும்.',
     changePlan: 'திட்டத்தை மாற்று',
     manageOnAndroid: 'Android-இல் நிர்வகிக்கவும்',
     manageOnIphone: 'உங்கள் iPhone-இல் நிர்வகிக்கவும்',
@@ -25896,7 +25922,8 @@ const ta: UiStrings = {
     stops: { one: '{n} இடம்', other: '{n} இடங்கள்' },
   },
   families: {
-    countsAsChild: 'குழந்தையாகக் கணக்கிடு (½ பங்கு)',
+    countsAsChild: 'குழந்தையாகக் கணக்கிடு (அரை பங்கு)',
+    countsAsAdult: 'பெரியவராகக் கணக்கிடு (முழு பங்கு)',
     empty: 'இன்னும் குடும்பங்கள் இல்லை',
     emptyBody: 'ஒன்றாகப் பயணம் செய்து தீர்ப்பவர்களை ஒரு குடும்பத்தில் சேர்க்கவும். முதலாவதைத் தொடங்க + ஐத் தட்டவும்.',
     eachFamilyPays: 'ஒவ்வொரு குடும்பமும் செலுத்துவது',
@@ -28221,6 +28248,7 @@ const hi: UiStrings = {
     blockedBy: 'इसके पीछे रुका है',
     stuck: 'अटका हुआ: एक दिन से पुराना, स्क्रीन पर नहीं दिखता',
     retry: 'अभी दोबारा भेजें',
+    retryAll: 'सभी दोबारा आज़माएँ',
     discard: 'हटाएँ',
     discardTitle: 'यह बदलाव हटाएँ?',
     discardBody: 'यह फ़ोन से हट जाएगा और कभी भेजा नहीं जाएगा। सर्वर पर जो है वही दिखेगा।',
@@ -31896,6 +31924,7 @@ const hi: UiStrings = {
     csvSub: '(स्प्रेडशीट)',
     pdfSub: '(प्रिंट के लिए)',
     everything: 'सब कुछ निर्यात करें',
+    everythingSub: 'आप जिस भी ग्रुप में हैं, उसके सभी खर्चों के साथ',
     oneGroup: 'एक ग्रुप',
     oneGroupSub: 'केवल चुना हुआ ग्रुप',
     includedTitle: 'क्या शामिल है?',
@@ -31971,6 +32000,7 @@ const hi: UiStrings = {
     activityUndone: '{name} के जाने के बाद का बँटवारा वापस लिया',
     undo: 'वापस लें',
     modeTitle: '{name} के हिस्से का क्या करें?',
+    otherWays: 'बाँटने के दूसरे तरीके',
     modeKeep: 'जैसा है वैसा रहने दें',
     modeKeepHint: '{name} को अब भी देना है। कुछ नहीं बदलेगा।',
     modeShare: 'उनका हिस्सा बराबर बाँटें',
@@ -32533,7 +32563,7 @@ const hi: UiStrings = {
   },
   backup: {
     title: 'बैकअप',
-    subtitle: 'अपना डेटा सुरक्षित और हर डिवाइस पर उपलब्ध रखें।',
+    subtitle: 'आपकी निजी Me खाता-बही, आपके अपने Google Drive में कॉपी होती है।',
     benefitPrivate: 'आपका डेटा निजी रहता है',
     benefitEncrypted: 'एन्क्रिप्टेड और सुरक्षित',
     benefitRestore: 'कभी भी आसानी से रीस्टोर करें',
@@ -32914,6 +32944,8 @@ const hi: UiStrings = {
   },
   people: {
     invite: 'बुलाएँ',
+    aloneTitle: 'अभी तक सिर्फ़ आप',
+    aloneHelper: 'जिनके साथ खर्च बाँटते हैं, उन्हें बुलाएँ।',
     addSomeone: 'किसी को जोड़ें',
     namePlaceholder: 'जैसे एलेक्स',
     contactPlaceholder: 'ईमेल या फ़ोन, अगर उन्हें लिंक भेजना हो',
@@ -33102,6 +33134,8 @@ const hi: UiStrings = {
     pickGroupBody: 'हर ग्रुप का अपना रिकॉर्ड होता है।',
   },
   expense: {
+    draftRestored: 'आपका लिखा हुआ वापस आ गया',
+    draftDiscard: 'हटाएँ',
     edit: 'खर्च बदलें',
     chooseWhoPaid: 'चुनें किसने दिया',
     saveNeedsAmount: 'सहेजने के लिए राशि दर्ज करें',
@@ -34480,6 +34514,7 @@ const hi: UiStrings = {
     ends: '{date} को समाप्त',
     ended: '{date} को समाप्त हुआ',
     promoUntil: '{date} तक प्रोमो',
+    billingIssueLine: 'भुगतान विफल रहा। Pro बनाए रखने के लिए {date} तक भुगतान का तरीका अपडेट करें।',
     changePlan: 'प्लान बदलें',
     manageOnAndroid: 'Android पर प्रबंधित करें',
     manageOnIphone: 'अपने iPhone पर प्रबंधित करें',
@@ -34650,7 +34685,8 @@ const hi: UiStrings = {
     stops: { one: '{n} जगह', other: '{n} जगहें' },
   },
   families: {
-    countsAsChild: 'बच्चे के रूप में गिनें (½ हिस्सा)',
+    countsAsChild: 'बच्चे के रूप में गिनें (आधा हिस्सा)',
+    countsAsAdult: 'वयस्क के रूप में गिनें (पूरा हिस्सा)',
     empty: 'अभी कोई परिवार नहीं',
     emptyBody: 'जो लोग साथ यात्रा करते और हिसाब चुकाते हैं, उन्हें एक परिवार में रखें। पहला बनाने के लिए + दबाएँ।',
     eachFamilyPays: 'हर परिवार दे',
@@ -36979,6 +37015,7 @@ const ar: UiStrings = {
     blockedBy: 'ينتظر خلف',
     stuck: 'عالق: أقدم من يوم ولا يظهر على الشاشة',
     retry: 'أعد المحاولة الآن',
+    retryAll: 'إعادة محاولة الكل',
     discard: 'حذف',
     discardTitle: 'حذف هذا التغيير؟',
     discardBody: 'سيُزال من هذا الهاتف ولن يُرسل أبدًا. وسيظهر ما لدى الخادم بدلًا منه.',
@@ -40886,6 +40923,7 @@ const ar: UiStrings = {
     csvSub: '(جدول بيانات)',
     pdfSub: '(للطباعة)',
     everything: 'تصدير كل شيء',
+    everythingSub: 'كل مجموعة أنت فيها، مع جميع مصروفاتها',
     oneGroup: 'مجموعة واحدة',
     oneGroupSub: 'المجموعة المحددة فقط',
     includedTitle: 'ما المُضمَّن؟',
@@ -40965,6 +41003,7 @@ const ar: UiStrings = {
     activityUndone: 'تم التراجع عن التقسيم بعد مغادرة {name}',
     undo: 'تراجع',
     modeTitle: 'ماذا نفعل بحصة {name}؟',
+    otherWays: 'طرق أخرى للتقسيم',
     modeKeep: 'إبقاؤها كما هي',
     modeKeepHint: 'ما زال {name} مدينًا بها. لن يتغير شيء.',
     modeShare: 'تقسيم حصته بالتساوي',
@@ -41631,7 +41670,7 @@ const ar: UiStrings = {
   },
   backup: {
     title: 'النسخ الاحتياطي',
-    subtitle: 'احفظ بياناتك بأمان واجعلها متاحة على كل أجهزتك.',
+    subtitle: 'دفتر Me الخاص بك، منسوخ إلى Google Drive الخاص بك.',
     benefitPrivate: 'تبقى بياناتك خاصة',
     benefitEncrypted: 'مشفّرة وآمنة',
     benefitRestore: 'استعادة سهلة في أي وقت',
@@ -42057,6 +42096,8 @@ const ar: UiStrings = {
   },
   people: {
     invite: 'دعوة',
+    aloneTitle: 'أنت وحدك حتى الآن',
+    aloneHelper: 'ادعُ من تتشاركون معهم التكاليف.',
     addSomeone: 'أضف شخصًا',
     namePlaceholder: 'مثال: أليكس',
     contactPlaceholder: 'بريد أو هاتف، إن أردت إرسال الرابط إليه',
@@ -42266,6 +42307,8 @@ const ar: UiStrings = {
     pickGroupBody: 'لكل مجموعة سجلها الخاص.',
   },
   expense: {
+    draftRestored: 'تمت استعادة ما كتبته',
+    draftDiscard: 'تجاهل',
     edit: 'تعديل المصروف',
     chooseWhoPaid: 'اختر من دفع',
     saveNeedsAmount: 'أدخل مبلغًا للحفظ',
@@ -44007,6 +44050,7 @@ const ar: UiStrings = {
     ends: 'ينتهي في {date}',
     ended: 'انتهى في {date}',
     promoUntil: 'ترويجي حتى {date}',
+    billingIssueLine: 'فشل الدفع. حدّث طريقة الدفع قبل {date} للاحتفاظ بـ Pro.',
     changePlan: 'تغيير الخطة',
     manageOnAndroid: 'أدِر الاشتراك على Android',
     manageOnIphone: 'أدِر الاشتراك على iPhone',
@@ -44210,7 +44254,8 @@ const ar: UiStrings = {
     },
   },
   families: {
-    countsAsChild: 'يُحسب كطفل (½ حصة)',
+    countsAsChild: 'يُحسب كطفل (نصف حصة)',
+    countsAsAdult: 'يُحسب كبالغ (حصة كاملة)',
     empty: 'لا توجد عائلات بعد',
     emptyBody: 'ضع من يسافرون ويسوّون معًا في عائلة واحدة. اضغط + لبدء الأولى.',
     eachFamilyPays: 'تدفع كل عائلة',
