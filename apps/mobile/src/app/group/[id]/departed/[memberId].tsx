@@ -4,29 +4,12 @@ import * as Network from 'expo-network';
 import { ActivityIndicator, Pressable, ScrollView, View } from 'react-native';
 import { useLocalSearchParams } from 'expo-router';
 import { format, money, resolveCategory, type CurrencyCode, fallbackCurrency } from '@waves/core';
-import {
-  Button,
-  directionalIcon,
-  EmptyState,
-  Chip,
-  iconSize,
-  Row,
-  Screen,
-  Text,
-  useTheme,
-} from '@waves/ui';
+import { Button, EmptyState, Chip, iconSize, Row, Screen, Text, useTheme } from '@waves/ui';
 import { withScenicGroup } from '@/components/ScenicScope';
 import { useGroup, useGroupLedger, useResplitDeparted } from '@/data/hooks';
 import { CategoryBadge, builtinCategoryLabel } from '@/components/Category';
 import { BalanceSide } from '@/components/home/BalanceSide';
-import { PersonAvatar } from '@/components/PersonAvatar';
-import { LIST_TILE, ListCard, ListItem, StandardCard } from '@/components/standard';
-import {
-  PairHero,
-  HeroCircleButton,
-  HERO_OVERLAP,
-  HERO_TEXT_SHADOW,
-} from '@/components/person/pairParts';
+import { LIST_TILE, ListCard, ListItem, PlainHeader, StandardCard } from '@/components/standard';
 import { expenseTitle } from '@/data/expenseTitle';
 import { displayName } from '@/data/types';
 import { fill, plural, useStrings } from '@/i18n';
@@ -73,6 +56,7 @@ function DepartedExpensesScreen() {
   const [selectedIds, setSelectedIds] = useState<Set<string>>(() => new Set());
   const [category, setCategory] = useState<string | null>(null);
   const [mode, setMode] = useState<ResplitMode>('share_equally');
+  const [showAllModes, setShowAllModes] = useState(false);
   const [modeById, setModeById] = useState<Map<string, ResplitMode>>(() => new Map());
   const [sort, setSort] = useState<DepartedSort>('newest');
   const [collapsed, setCollapsed] = useState<Set<string>>(() => new Set());
@@ -277,34 +261,16 @@ function DepartedExpensesScreen() {
         showsVerticalScrollIndicator={false}
         contentContainerStyle={{ paddingBottom: theme.spacing.lg }}
       >
-        <PairHero>
-          <HeroCircleButton
-            icon={directionalIcon('chevron-back')}
-            label={t.common.back}
-            onPress={goBack}
-          />
-          <Row
-            style={{
-              alignItems: 'center',
-              gap: theme.spacing.md,
-              paddingVertical: theme.spacing.sm,
-            }}
-          >
-            <PersonAvatar name={name} size={52} />
-            <View style={{ flex: 1, gap: 2 }}>
-              <Text variant="title" style={{ color: '#FFFFFF', ...HERO_TEXT_SHADOW }}>
-                {label}
-              </Text>
-              <Text variant="caption" style={{ color: '#FFFFFF', ...HERO_TEXT_SHADOW }}>
-                {amountLine(departedOpenBalance(ledger.net, memberId)) ||
-                  fill(plural(locale, listed.length, s.owed), { name, amount: fmt(0n) })}
-              </Text>
-            </View>
-          </Row>
-        </PairHero>
+        <PlainHeader
+          title={label}
+          subtitle={
+            amountLine(departedOpenBalance(ledger.net, memberId)) ||
+            fill(plural(locale, listed.length, s.owed), { name, amount: fmt(0n) })
+          }
+          onBack={goBack}
+        />
         <View
           style={{
-            marginTop: -HERO_OVERLAP,
             paddingHorizontal: theme.spacing.md,
             gap: theme.spacing.md,
           }}
@@ -409,7 +375,7 @@ function DepartedExpensesScreen() {
           </Row>
           <StandardCard style={{ gap: 2 }}>
             <Text variant="subheading">{fill(s.modeTitle, { name })}</Text>
-            {RESPLIT_MODES.map((option) => (
+            {RESPLIT_MODES.filter((option) => showAllModes || option === mode).map((option) => (
               <Pressable
                 key={option}
                 accessibilityRole="radio"
@@ -436,6 +402,17 @@ function DepartedExpensesScreen() {
                 </View>
               </Pressable>
             ))}
+            {showAllModes ? null : (
+              <Pressable
+                accessibilityRole="button"
+                onPress={() => setShowAllModes(true)}
+                style={{ minHeight: 44, justifyContent: 'center' }}
+              >
+                <Text variant="caption" tone="brand">
+                  {s.otherWays}
+                </Text>
+              </Pressable>
+            )}
           </StandardCard>
           {[...sections].map(([date, rows]) => (
             <View key={date} style={{ gap: theme.spacing.xs }}>

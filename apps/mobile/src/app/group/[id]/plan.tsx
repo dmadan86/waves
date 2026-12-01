@@ -52,6 +52,7 @@ import {
   useTheme,
 } from '@waves/ui';
 
+import { PlainHeader } from '@/components/standard';
 import {
   useAddPlanItem,
   useCategoryBudgets,
@@ -133,6 +134,7 @@ function PlanScreen() {
 
   const [addingTo, setAddingTo] = useState<string | null>(null);
   const [title, setTitle] = useState('');
+  const [itemAmount, setItemAmount] = useState<bigint>(0n);
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState<string | null>(null);
 
@@ -457,8 +459,14 @@ function PlanScreen() {
     setBusy(true);
     setError(null);
     try {
-      await addItem.mutateAsync({ day, title: title.trim(), currency });
+      await addItem.mutateAsync({
+        day,
+        title: title.trim(),
+        currency,
+        plannedMinor: itemAmount > 0n ? itemAmount : null,
+      });
       setTitle('');
+      setItemAmount(0n);
       setAddingTo(null);
     } catch (caught) {
       setError(friendlyError(caught, t.couldNotSave, 'plan.addItem'));
@@ -498,18 +506,7 @@ function PlanScreen() {
     // read lands.
     return (
       <Screen>
-        <View style={{ paddingHorizontal: theme.spacing.xl }}>
-          <Row style={{ paddingTop: theme.spacing.md, gap: theme.spacing.sm }}>
-            <IconButton label={t.common.back} onPress={() => router.back()}>
-              <Ionicons
-                name={directionalIcon('chevron-back')}
-                size={iconSize.lg}
-                color={theme.color.text}
-              />
-            </IconButton>
-            <Text variant="heading">{t.plan}</Text>
-          </Row>
-        </View>
+        <PlainHeader title={t.plan} />
         <View style={{ paddingHorizontal: theme.spacing.xl }}>
           <SkeletonList rows={5} trailing={false} />
         </View>
@@ -522,31 +519,19 @@ function PlanScreen() {
       {isEvent ? (
         <EventPlanHeader />
       ) : (
-        <Row
-          style={{
-            paddingHorizontal: theme.spacing.xl,
-            paddingTop: theme.spacing.md,
-            gap: theme.spacing.sm,
-          }}
-        >
-          <IconButton label={t.common.back} onPress={() => router.back()}>
-            <Ionicons
-              name={directionalIcon('chevron-back')}
-              size={iconSize.lg}
-              color={theme.color.text}
-            />
-          </IconButton>
-          <Text variant="heading">{t.plan}</Text>
-          <View style={{ flex: 1 }} />
-          {group.data?.type === 'trip' ? (
-            <IconButton
-              label={t.tripMap.title}
-              onPress={() => router.push(`/group/${groupId}/map`)}
-            >
-              <Ionicons name="location-outline" size={iconSize.lg} color={theme.color.text} />
-            </IconButton>
-          ) : null}
-        </Row>
+        <PlainHeader
+          title={t.plan}
+          trailing={
+            group.data?.type === 'trip' ? (
+              <IconButton
+                label={t.tripMap.title}
+                onPress={() => router.push(`/group/${groupId}/map`)}
+              >
+                <Ionicons name="location-outline" size={iconSize.lg} color={theme.color.text} />
+              </IconButton>
+            ) : undefined
+          }
+        />
       )}
 
       <ScrollView
@@ -1007,6 +992,15 @@ function PlanScreen() {
                       onSubmitEditing={() => void submit(day.day)}
                       style={{ fontSize: 16, color: theme.color.text, paddingVertical: 4 }}
                     />
+                    <Text variant="caption" tone="muted">
+                      {t.planned}
+                    </Text>
+                    <AmountField
+                      currency={currency}
+                      value={itemAmount}
+                      onChange={setItemAmount}
+                      size="compact"
+                    />
                     <Row style={{ gap: theme.spacing.sm }}>
                       <Button
                         label={t.add}
@@ -1021,6 +1015,7 @@ function PlanScreen() {
                         onPress={() => {
                           setAddingTo(null);
                           setTitle('');
+                          setItemAmount(0n);
                         }}
                       />
                     </Row>

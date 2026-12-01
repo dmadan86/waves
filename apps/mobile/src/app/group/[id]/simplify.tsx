@@ -6,7 +6,6 @@ import { Pressable, RefreshControl, View } from 'react-native';
 
 import {
   Badge,
-  Card,
   directionalIcon,
   EmptyState,
   iconSize,
@@ -337,9 +336,13 @@ function SimplifyScreen() {
         }
         ListHeaderComponent={
           <View style={{ paddingTop: theme.spacing.lg, paddingBottom: theme.spacing.md }}>
-            <Card style={{ gap: theme.spacing.sm }}>
-              <Row style={{ justifyContent: 'space-between' }}>
-                <Text variant="subheading">
+            <Pressable
+              accessibilityRole="link"
+              accessibilityHint={t.group.settings}
+              onPress={() => router.push(`/group/${groupId}/settings`)}
+            >
+              <Row style={{ justifyContent: 'space-between', alignItems: 'center' }}>
+                <Text variant="caption" tone="muted" style={{ flex: 1 }}>
                   {group.data?.simplify_debts ? t.simplifyOn : t.simplifyOff}
                 </Text>
                 <Badge
@@ -347,10 +350,7 @@ function SimplifyScreen() {
                   tone="brand"
                 />
               </Row>
-              <Text variant="caption" tone="muted">
-                {group.data?.simplify_debts ? t.simplifySuggestBody : t.simplifyPairwiseBody}
-              </Text>
-            </Card>
+            </Pressable>
           </View>
         }
         ListEmptyComponent={
