@@ -240,7 +240,7 @@ function StatementImportBody({ pdf }: { pdf: PdfReader }): React.JSX.Element {
       setTicked(new Set(next.items.filter((i) => i.ticked).map((i) => i.key)));
       setStage({ name: 'review' });
     },
-    [existing, ownerId, region.currency, s.errNothingFound],
+    [setError, setStage, existing, ownerId, region.currency, s.errNothingFound],
   );
 
   const changeCurrency = useCallback(
@@ -285,7 +285,7 @@ function StatementImportBody({ pdf }: { pdf: PdfReader }): React.JSX.Element {
       }
       await showPlan(outcome.rows, outcome.currency);
     },
-    [locale, region, s, showPlan, today],
+    [setError, setStage, locale, region, s, showPlan, today],
   );
 
   /** What was read on the phone, if anything, to the free preview, the plan, or the AI reader. */
@@ -337,7 +337,7 @@ function StatementImportBody({ pdf }: { pdf: PdfReader }): React.JSX.Element {
       }
       await readWithAi(aiPages);
     },
-    [isPaid, readWithAi, s, showPlan],
+    [setError, setStage, isPaid, readWithAi, s, showPlan],
   );
 
   /** A PDF read (or not): to the password screen, an error, or the same road as any other file. */
@@ -399,7 +399,7 @@ function StatementImportBody({ pdf }: { pdf: PdfReader }): React.JSX.Element {
       }
       await finishRead(read, failure, aiPages);
     },
-    [finishRead, isPaid, region.currency, region.dateOrder, s, today],
+    [setError, setStage, finishRead, isPaid, region.currency, region.dateOrder, s, today],
   );
 
   /** The password the person typed, used once and gone. */
@@ -415,7 +415,7 @@ function StatementImportBody({ pdf }: { pdf: PdfReader }): React.JSX.Element {
       setStage({ name: 'pick' });
       setError(s.errGeneric);
     }
-  }, [afterPdf, password, pdf, s]);
+  }, [setError, setStage, afterPdf, password, pdf, s]);
 
   const cancelReading = useCallback(() => {
     cancelled.current = true;
@@ -535,7 +535,7 @@ function StatementImportBody({ pdf }: { pdf: PdfReader }): React.JSX.Element {
       setStage({ name: 'pick' });
       setError(s.errGeneric);
     }
-  }, [afterPdf, finishRead, pdf, region, s, today]);
+  }, [setError, setStage, afterPdf, finishRead, pdf, region, s, today]);
 
   const pickPhoto = useCallback(async () => {
     cancelled.current = false;
@@ -557,7 +557,7 @@ function StatementImportBody({ pdf }: { pdf: PdfReader }): React.JSX.Element {
       setStage({ name: 'pick' });
       setError(s.errGeneric);
     }
-  }, [isPaid, readWithAi, s]);
+  }, [setError, setStage, isPaid, readWithAi, s]);
 
   /** The person says the dates run the other way: read the same table again. */
   const switchOrder = useCallback(async () => {
@@ -616,7 +616,7 @@ function StatementImportBody({ pdf }: { pdf: PdfReader }): React.JSX.Element {
       setStage({ name: 'review' });
       setError(s.errGeneric);
     }
-  }, [currency, ownerId, plan, s.errGeneric, space, ticked, today]);
+  }, [setError, setStage, currency, ownerId, plan, s.errGeneric, space, ticked, today]);
 
   const ink = theme.color.text;
 
