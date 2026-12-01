@@ -14,7 +14,6 @@
  */
 
 import { useMemo, useState } from 'react';
-import Ionicons from '@expo/vector-icons/Ionicons';
 import DateTimePicker, { DateTimePickerAndroid } from '@react-native-community/datetimepicker';
 import { useLocalSearchParams } from 'expo-router';
 import { Platform, Pressable, ScrollView, TextInput, View } from 'react-native';
@@ -29,19 +28,7 @@ import {
   type GroupRecurringWhen,
   type MemberId,
 } from '@waves/core';
-import {
-  AmountField,
-  Button,
-  Callout,
-  Card,
-  directionalIcon,
-  IconButton,
-  iconSize,
-  Row,
-  Screen,
-  Text,
-  useTheme,
-} from '@waves/ui';
+import { AmountField, Button, Callout, Card, Row, Screen, Text, useTheme } from '@waves/ui';
 
 import { useDialog } from '@/lib/dialog';
 import { withScenicGroup } from '@/components/ScenicScope';
@@ -73,6 +60,7 @@ import { editStateFromRule, splitIsEditable, templateFromState } from '@/lib/gro
 import { fillEntries, SplitKind, type SplitEntries } from '@/lib/split';
 import { useViewerId } from '@/lib/auth';
 import { router } from '@/lib/navigation';
+import { PlainHeader } from '@/components/standard';
 import { PersonAvatar } from '@/components/PersonAvatar';
 
 function GroupRecurringEditScreen() {
@@ -86,16 +74,8 @@ function GroupRecurringEditScreen() {
 
   if (!rule) {
     return (
-      <Screen>
-        <Row style={{ paddingHorizontal: theme.spacing.xl, paddingTop: theme.spacing.md }}>
-          <IconButton label={t.common.back} onPress={() => router.back()}>
-            <Ionicons
-              name={directionalIcon('chevron-back')}
-              size={iconSize.lg}
-              color={theme.color.text}
-            />
-          </IconButton>
-        </Row>
+      <Screen edges={[]}>
+        <PlainHeader title={t.groupRecurring.editTitle} />
         {isLoading ? null : (
           <Text tone="muted" align="center" style={{ paddingTop: theme.spacing.xxxl }}>
             {t.groupRecurring.empty}
@@ -238,20 +218,8 @@ function EditForm({ groupId, ruleId }: { groupId: string; ruleId: string }) {
     .map((member) => displayName(member, viewerId));
 
   return (
-    <Screen>
-      <Row style={{ paddingHorizontal: theme.spacing.xl, paddingTop: theme.spacing.md }}>
-        <IconButton label={t.common.back} onPress={() => router.back()}>
-          <Ionicons
-            name={directionalIcon('chevron-back')}
-            size={iconSize.lg}
-            color={theme.color.text}
-          />
-        </IconButton>
-        <View style={{ flex: 1, alignItems: 'center' }}>
-          <Text variant="heading">{r.editTitle}</Text>
-        </View>
-        <View style={{ width: 44 }} />
-      </Row>
+    <Screen edges={[]}>
+      <PlainHeader title={r.editTitle} />
 
       <ScrollView
         keyboardShouldPersistTaps="handled"

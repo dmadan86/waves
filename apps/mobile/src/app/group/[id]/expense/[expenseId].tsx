@@ -16,7 +16,6 @@ import {
   Card,
   directionalIcon,
   EmptyState,
-  IconButton,
   iconSize,
   ListRow,
   MoneyText,
@@ -28,6 +27,7 @@ import {
   Text,
   useTheme,
 } from '@waves/ui';
+import { PlainHeader } from '@/components/standard';
 
 import {
   balanceDirection,
@@ -386,19 +386,9 @@ function ExpenseDetailScreen() {
     // Shell first: the back button paints instantly on navigation; the title
     // and body fill in once the mirror read lands (a few ms at launch).
     return (
-      <Screen>
+      <Screen edges={[]}>
+        <PlainHeader title="" />
         <View style={{ paddingHorizontal: theme.spacing.xl }}>
-          <Row style={{ paddingTop: theme.spacing.md }}>
-            <IconButton label={t.common.back} onPress={() => router.back()}>
-              <Ionicons
-                name={directionalIcon('chevron-back')}
-                size={iconSize.lg}
-                color={theme.color.text}
-              />
-            </IconButton>
-            <View style={{ flex: 1 }} />
-            <View style={{ width: 44 }} />
-          </Row>
           <View style={{ paddingTop: theme.spacing.xxxl, alignItems: 'center' }}>
             <ActivityIndicator color={theme.color.brand} />
           </View>

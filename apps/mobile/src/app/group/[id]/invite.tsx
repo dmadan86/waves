@@ -58,9 +58,9 @@ import { PersonAvatar } from '@/components/PersonAvatar';
 const FRIENDS = require('../../../../assets/images/welcome-friends.webp') as number;
 
 // Sizes that make the screen fit one phone (~800dp) with no scrolling: header
-// ~50, illustration 112 (16 of it under the card), card ~350, share row ~95,
+// ~50, illustration 72 (16 of it under the card), card ~350, share row ~95,
 // button 48, trust line ~28 and the gaps between.
-const ILLUSTRATION_HEIGHT = 112;
+const ILLUSTRATION_HEIGHT = 72;
 const QR_SIZE = 148;
 // The shared picture is laid out at 360x540 dp and captured at 3x: 1080x1620 px.
 const SHARED_CARD_SCALE = 3;
@@ -528,6 +528,25 @@ function InviteScreenInner() {
                   </Text>
                 </Pressable>
               ))}
+              {/* The picture and the OS sheet: same row, one place to share. */}
+              <Pressable
+                accessibilityRole="button"
+                accessibilityLabel={t.people.shareMore}
+                onPress={() => void shareCard(share)}
+                style={({ pressed }) => ({
+                  flex: 1,
+                  alignItems: 'center',
+                  gap: 2,
+                  opacity: pressed ? 0.6 : 1,
+                })}
+              >
+                <RowTile tint={theme.color.brand}>
+                  <Ionicons name="share-social" size={iconSize.xl} color={theme.color.onBrand} />
+                </RowTile>
+                <Text variant="caption" tone="muted" align="center" numberOfLines={1}>
+                  {t.people.shareMore}
+                </Text>
+              </Pressable>
             </Row>
 
             {/* Everything else the phone can do with an invitation, and the one
@@ -536,13 +555,6 @@ function InviteScreenInner() {
               // Said up front: the old link is refused on purpose for someone who was removed.
               <Callout tone="info">{t.people.removedHint}</Callout>
             ) : null}
-            <Button
-              label={t.people.shareInvite}
-              variant="brand"
-              fullWidth
-              icon={<Ionicons name="share-social" size={iconSize.lg} color={theme.color.onBrand} />}
-              onPress={() => void shareCard(share)}
-            />
 
             {/* Said once, at the bottom, naming the group it lets people into —
                 a warning is only useful if it says what is being opened. */}
