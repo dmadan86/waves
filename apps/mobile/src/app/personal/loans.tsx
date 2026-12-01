@@ -902,7 +902,8 @@ function LoanEditor({
             ).map((tab) => {
               const on = tab.value === direction;
               return (
-                <Pressable hitSlop={{ top: 1, bottom: 1 }}
+                <Pressable
+                  hitSlop={{ top: 1, bottom: 1 }}
                   key={tab.value}
                   accessibilityRole="tab"
                   accessibilityState={{ selected: on }}
