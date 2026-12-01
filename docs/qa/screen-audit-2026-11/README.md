@@ -22,10 +22,10 @@ All 25 P0s are fixed. P1 counts are approximate, taken from the PR lists, not re
 | ------- | -------- | ----------------- | ------------------------------------------------------ |
 | 01      | 1 of 1   | 19 of 24          | #2164, #2168, #2169, #2171, #2172, #2183               |
 | 02      | 5 of 5   | 16 of 35          | #2165, #2167, #2170, #2175                             |
-| 03      | 3 of 3   | 24 of 106         | #2165, #2167, #2169, #2176, #2185, #2187               |
+| 03      | 3 of 3   | 36 of 106         | #2165, #2167, #2169, #2176, #2185, #2187, #2190, #2206 |
 | 04 + 05 | 4 of 4   | 40 of 85          | #2166, #2174, #2178, #2181                             |
 | 06      | 9 of 9   | 35 of 83          | #2163, #2165, #2172, #2173, #2179, #2182, #2184, #2187 |
-| 07 + 08 | 3 of 3   | 28 of 72          | #2164, #2168, #2169, #2177, settings batch 2           |
+| 07 + 08 | 3 of 3   | 28 of 72          | #2164, #2168, #2169, #2177, #2204                      |
 
 ## Open, needs the owner
 
@@ -57,7 +57,7 @@ Real P1s left. Paths are under `src/app/` unless noted.
 9. Company calendar rows open a read-only sheet; Clients single card
 10. Friends: settled-friends chip, person overflow menu for everyone, merge flow overlays, contacts offline queue
 11. Captures: undo for "Not an expense", currency picker and per-stage header on statement
-12. Groups: hand-rolled headers left (departed, MoneyCalendar), Clone Back, add-from-another-group search
+12. Groups: hand-rolled headers left (departed, MoneyCalendar), Clone Back, MoneyCalendar earlier months (needs past-due expansion), insights duplicate Top categories, settle route hop (tests pin `/settle`), settings duplicate Exit row, hero-text and invite brand hex
 13. Sign-up code in the card (verify-email merge), AuthFlow hex palette, first-run back target (needs a device check)
 14. Personal: remove Spending nudge, Big bills "Saving on" link, Ask consent-declined note
 15. Migration-gated: Families icon, clone ledgerMode seed

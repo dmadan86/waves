@@ -4925,6 +4925,8 @@ export interface UiStrings {
   /** The Activity screen: its subtitle, filter chips and row menu. */
   departedExpenses: {
     all: string;
+    adminOnly: string;
+    offlineRetry: string;
     youLent: string;
     youOwe: string;
     selectAll: string;
@@ -14175,6 +14177,8 @@ const en: UiStrings = {
   },
   departedExpenses: {
     all: 'All',
+    adminOnly: 'Only an admin can do this.',
+    offlineRetry: 'You are offline. Reconnect and try again.',
     youLent: 'You lent to {name}',
     youOwe: 'You owe {name}',
     selectAll: 'Select all ({n})',
@@ -22992,6 +22996,8 @@ const ta: UiStrings = {
   },
   departedExpenses: {
     all: 'அனைத்தும்',
+    adminOnly: 'இதை நிர்வாகி மட்டுமே செய்யலாம்.',
+    offlineRetry: 'நீங்கள் ஆஃப்லைனில் உள்ளீர்கள். மீண்டும் இணைந்து முயற்சிக்கவும்.',
     youLent: 'நீங்கள் {name}க்கு கொடுத்தது',
     youOwe: 'நீங்கள் {name}க்கு கொடுக்க வேண்டியது',
     selectAll: 'அனைத்தையும் தேர்ந்தெடு ({n})',
@@ -31824,6 +31830,8 @@ const hi: UiStrings = {
   },
   departedExpenses: {
     all: 'सभी',
+    adminOnly: 'यह केवल एडमिन कर सकता है।',
+    offlineRetry: 'आप ऑफ़लाइन हैं। दोबारा जुड़ें और फिर कोशिश करें।',
     youLent: 'आपने {name} को दिए',
     youOwe: 'आपको {name} को देने हैं',
     selectAll: 'सभी चुनें ({n})',
@@ -40790,6 +40798,8 @@ const ar: UiStrings = {
   },
   departedExpenses: {
     all: 'الكل',
+    adminOnly: 'يمكن للمشرف فقط القيام بذلك.',
+    offlineRetry: 'أنت غير متصل. أعد الاتصال وحاول مرة أخرى.',
     youLent: 'أقرضت {name}',
     youOwe: 'عليك دفعه إلى {name}',
     selectAll: 'تحديد الكل ({n})',

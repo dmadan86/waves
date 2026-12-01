@@ -3,7 +3,9 @@
  * and Rentals with a live line each, then the space's tools (calendar, big bills, recap, scan,
  * statement import, members, categories, all actions).
  */
+import { useTheme } from '@waves/ui';
 import { useLocalSearchParams } from 'expo-router';
+import { ActivityIndicator } from 'react-native';
 
 import { AccountsBody, type MoneyTool } from '@/app/personal/accounts';
 import { HouseholdTabHeader } from '@/components/household/HouseholdTabHeader';
@@ -17,6 +19,7 @@ export default function HouseholdMoneyScreen() {
   const { id } = useLocalSearchParams<{ id: string }>();
   const groupId = id ?? '';
   const { t } = useStrings();
+  const theme = useTheme();
   const { group } = useGroup(groupId);
   const go = (path: string) => () => router.push(path as never);
   const tools: MoneyTool[] = [
@@ -69,6 +72,8 @@ export default function HouseholdMoneyScreen() {
     },
     { icon: 'grid-outline', title: t.allActions.open, onPress: go('/actions') },
   ];
+  // Wait for the group so the tools list does not grow under the user's thumb.
+  if (group.isLoading) return <ActivityIndicator style={{ flex: 1 }} color={theme.color.brand} />;
   return (
     <AccountsBody
       space={groupId}

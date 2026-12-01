@@ -254,6 +254,14 @@ function SpendingMonthScreen() {
     </>
   );
 
+  // A hand-typed or stale link: no month or currency to total, so say so, not NaN.
+  if (!/^\d{4}-(0[1-9]|1[0-2])$/.test(month) || !/^[A-Z]{3}$/.test(currency))
+    return (
+      <View style={{ flex: 1, backgroundColor: theme.color.bg }}>
+        <EmptyState title={t.nothingYet} body={t.nothingToChart} />
+      </View>
+    );
+
   return (
     <View style={{ flex: 1, backgroundColor: theme.color.bg }}>
       {expenses.isLoading ? (

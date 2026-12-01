@@ -353,7 +353,9 @@ function SimplifyScreen() {
             </Card>
           </View>
         }
-        ListEmptyComponent={<EmptyState title={t.allSettled} body={t.group.nobodyOwes} />}
+        ListEmptyComponent={
+          group.isLoading ? null : <EmptyState title={t.allSettled} body={t.group.nobodyOwes} />
+        }
       />
     </Screen>
   );
