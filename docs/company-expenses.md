@@ -196,7 +196,7 @@ No new tables: the ledger table gains nullable columns, the group gains a policy
   total. GSTIN is trimmed, upper-cased and checked for shape, state code and check character
   in `validateGstin` (core) and the same rule in SQL. It proves format only, not registration.
   The admin summary and the exports carry a GST total and vendor/GSTIN/invoice/GST columns.
-- **Mileage**: an expense with `calc_mode = distance_rate` (fuel / transport): km (two
+- **Mileage**: an expense with `calc_mode = distance_rate` (fuel / transport): distance in the entry's own `distance_unit` (km or mi; US and GB companies start in miles, old rows are km; two
   decimals) x rate per km, rounded once half up like bata, stored with the rate used so a later
   rate change never moves history. Rate: entry, else the employee's (`mileage_rate_minor`),
   else the company's (`company_default_mileage_rate_minor`); zero is a valid rate. Optional

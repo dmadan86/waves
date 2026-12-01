@@ -16,12 +16,14 @@ import { EditTextSheet } from '@/components/EditTextSheet';
 import { ListRow, RowTile, StandardCard } from '@/components/standard';
 import {
   useSetCompanySettings,
+  useSetDistanceUnit,
   useSetMileageRate,
   useSetSecondApproval,
   type CompanyView,
 } from '@/data/companyEntries';
 import { useCalendarSettings, useSetCalendarSettings } from '@/data/companyCalendar';
 import { useStrings } from '@/i18n';
+import { distanceLabels } from '@/lib/distanceUnit';
 import { router } from '@/lib/navigation';
 
 export function CompanyRules({
@@ -39,6 +41,8 @@ export function CompanyRules({
   const fmt = useMoney(view.currency);
   const settings = useSetCompanySettings(groupId);
   const setKm = useSetMileageRate(groupId);
+  const setUnit = useSetDistanceUnit(groupId);
+  const unitText = distanceLabels(t, view.distanceUnit);
   const setSecond = useSetSecondApproval(groupId);
   const calendarSettings = useCalendarSettings(groupId);
   const setCalendarSettings = useSetCalendarSettings(groupId);
@@ -178,8 +182,19 @@ export function CompanyRules({
               divider
             />
             <ListRow
+              leading={lead('speedometer-outline')}
+              title={t.company.distanceUnit}
+              subtitle={t.company.distanceUnitHint}
+              subtitleLines={2}
+              amount={
+                view.distanceUnit === 'mi' ? t.company.distanceUnitMi : t.company.distanceUnitKm
+              }
+              onPress={() => setUnit.mutate(view.distanceUnit === 'mi' ? 'km' : 'mi')}
+              divider
+            />
+            <ListRow
               leading={lead('car-outline')}
-              title={t.company.mileageRate}
+              title={unitText.rateRow}
               subtitle={t.company.mileageRateHint}
               subtitleLines={2}
               amount={
@@ -243,7 +258,7 @@ export function CompanyRules({
       />
       <EditTextSheet
         visible={km}
-        title={t.company.mileageRate}
+        title={unitText.rateRow}
         value={
           view.defaultMileageRateMinor !== null
             ? formatMinorInput(view.defaultMileageRateMinor, currency)

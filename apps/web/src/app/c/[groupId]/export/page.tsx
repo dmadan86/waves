@@ -88,7 +88,7 @@ export default function CompanyExportPage() {
     detail: (entry, all) =>
       [
         entry.calcMode === 'distance_rate' && entry.distanceKm && entry.rateMinor !== null
-          ? `${entry.distanceKm} km${entry.fromText || entry.toText ? ` (${entry.fromText ?? ''} - ${entry.toText ?? ''})` : ''}`
+          ? `${entry.distanceKm} ${entry.distanceUnit}${entry.fromText || entry.toText ? ` (${entry.fromText ?? ''} - ${entry.toText ?? ''})` : ''}`
           : null,
         reimbursedOn(entry, all)
           ? fill(e.reimbursedOn, { date: reimbursedOn(entry, all) ?? '' })

@@ -71,6 +71,7 @@ function setup(
     gst_rate_bps: 1800,
     gst_amount_minor: '19',
     distance_km: '1.25',
+    distance_unit: 'mi',
     from_text: 'From A',
     to_text: 'To B',
     rate_minor: '3',
@@ -146,6 +147,7 @@ describe('caller-visible company exports', () => {
         'test-hash',
       ])
         expect(content).toContain(value);
+      expect(content).toMatch(/1\.25"?,"?mi\b|"distance_unit": ?"mi"/);
       if (format === 'json')
         expect(JSON.parse(content).groups[0].companyEntries[0]).toMatchObject({
           vendor: '=Private, Shop',

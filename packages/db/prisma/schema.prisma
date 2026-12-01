@@ -292,6 +292,8 @@ model Group {
   companyPaidHolidays Boolean @default(true) @map("company_paid_holidays")
   companyPaidLeave Boolean @default(false) @map("company_paid_leave")
   companyDefaultMileageRateMinor BigInt? @map("company_default_mileage_rate_minor")
+  /// Unit new mileage entries default to ('km' or 'mi'); CHECK-constrained in SQL.
+  distanceUnit String @default("km") @map("distance_unit")
   companyApprovalsEnabled Boolean @default(false) @map("company_approvals_enabled")
   companyAgentsEnabled Boolean @default(false) @map("company_agents_enabled")
   companyAgentApproval Boolean @default(true) @map("company_agent_approval")
@@ -3310,7 +3312,9 @@ model CompanyEntry {
   invoiceNo String? @map("invoice_no")
   gstRateBps Int? @map("gst_rate_bps")
   gstAmountMinor BigInt? @map("gst_amount_minor")
+  /// Historical name: the value is in `distanceUnit`.
   distanceKm Decimal? @map("distance_km") @db.Decimal(8,2)
+  distanceUnit String @default("km") @map("distance_unit")
   fromText String? @map("from_text")
   toText String? @map("to_text")
   reimbursementId String? @map("reimbursement_id") @db.Uuid

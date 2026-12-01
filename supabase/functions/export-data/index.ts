@@ -153,7 +153,7 @@ export async function handleExportData(
           ? caller
               .from('company_entries')
               .select(
-                'id,group_id,member_id,paid_by_company,entry_kind,category,amount,currency,calc_mode,days,rate_minor,occurred_on,direction,status,note,review_note,reviewed_by,reviewed_at,version,created_at,updated_at,deleted_at,void_reason,vendor,gstin,invoice_no,gst_rate_bps,gst_amount_minor,distance_km,from_text,to_text,reimbursement_id,reimbursement_details',
+                'id,group_id,member_id,paid_by_company,entry_kind,category,amount,currency,calc_mode,days,rate_minor,occurred_on,direction,status,note,review_note,reviewed_by,reviewed_at,version,created_at,updated_at,deleted_at,void_reason,vendor,gstin,invoice_no,gst_rate_bps,gst_amount_minor,distance_km,distance_unit,from_text,to_text,reimbursement_id,reimbursement_details',
               )
               .eq('group_id', groupId)
           : Promise.resolve({ data: [], error: null }),
@@ -481,6 +481,7 @@ export async function handleExportData(
         'gst_rate_bps',
         'gst_amount_minor',
         'distance_km',
+        'distance_unit',
         'from_text',
         'to_text',
         'reimbursement_id',
@@ -514,7 +515,7 @@ export async function handleExportData(
         anyFamilies
           ? [
               ...cells,
-              ...Array(Math.max(0, 39 - cells.length)).fill(''),
+              ...Array(Math.max(0, 40 - cells.length)).fill(''),
               familyName(units, memberId),
             ]
           : cells;
@@ -546,6 +547,7 @@ export async function handleExportData(
               String(row.gst_rate_bps ?? ''),
               String(row.gst_amount_minor ?? ''),
               String(row.distance_km ?? ''),
+              String(row.distance_unit ?? 'km'),
               String(row.from_text ?? ''),
               String(row.to_text ?? ''),
               String(row.reimbursement_id ?? ''),

@@ -25,6 +25,7 @@ import { Button, iconSize, Text, useTheme } from '@waves/ui';
 import { capPeriodWord } from '@/components/company/capLabels';
 import { useCompanySpend } from '@/data/companyCapital';
 import { CompanyEntryPhotos } from '@/components/company/CompanyEntryPhotos';
+import { distanceLabels } from '@/lib/distanceUnit';
 import { kindLabel } from '@/components/company/CompanyStatementView';
 import { EditTextSheet } from '@/components/EditTextSheet';
 import { MoveToSheet } from '@/components/MoveToSheet';
@@ -185,7 +186,7 @@ export default function CompanyEntryViewScreen() {
                         entry.calcMode === 'distance_rate' &&
                         entry.distanceKm &&
                         entry.rateMinor !== null
-                          ? fill(t.company.mileageAt, {
+                          ? fill(distanceLabels(t, entry.distanceUnit).mileageAt, {
                               km: entry.distanceKm,
                               rate: fmt(entry.rateMinor),
                             })

@@ -61,6 +61,7 @@ import {
   useCompanyProjects,
   useUpdateCompanyEntry,
 } from '@/data/companyEntries';
+import { distanceLabels } from '@/lib/distanceUnit';
 import { captureReceipt, pickAlbumPhoto, type PickedImage } from '@/lib/image';
 import { CompanyEntryPhotos, MAX_COMPANY_PHOTOS } from '@/components/company/CompanyEntryPhotos';
 import { useSync } from '@/sync';
@@ -201,6 +202,7 @@ function CompanyEntryScreenInner() {
     employee?.mileage_rate_minor,
     view.defaultMileageRateMinor?.toString(),
   );
+  const unitText = distanceLabels(t, view.distanceUnit);
   const computed = byDays
     ? allowanceAmount(days, rate)
     : byKm && perKm !== null
@@ -362,8 +364,8 @@ function CompanyEntryScreenInner() {
       setError(
         byKm
           ? perKm === null
-            ? t.company.needMileageRate
-            : t.company.needDistance
+            ? unitText.needRate
+            : unitText.needDistance
           : gstinBad
             ? t.company.gstinBad
             : blocked
@@ -420,6 +422,7 @@ function CompanyEntryScreenInner() {
         ? {
             calcMode: 'distance_rate' as const,
             distanceKm: distance.trim(),
+            distanceUnit: view.distanceUnit,
             rateMinor: perKm.toString(),
             fromText: fromText.trim() || null,
             toText: toText.trim() || null,
@@ -646,15 +649,15 @@ function CompanyEntryScreenInner() {
 
               {byKm ? (
                 <>
-                  <FieldLabel>{t.company.formDistance}</FieldLabel>
+                  <FieldLabel>{unitText.distance}</FieldLabel>
                   <TextInput
                     value={distance}
                     onChangeText={(text) => setDistance(normaliseDecimalInput(text))}
                     keyboardType="decimal-pad"
-                    accessibilityLabel={t.company.formDistance}
+                    accessibilityLabel={unitText.distance}
                     style={{ ...lineInput, fontSize: 20 }}
                   />
-                  <FieldLabel>{t.company.formRatePerKm}</FieldLabel>
+                  <FieldLabel>{unitText.ratePer}</FieldLabel>
                   <AmountField
                     currency={currency}
                     value={perKm ?? 0n}

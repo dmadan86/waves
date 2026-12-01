@@ -2,6 +2,9 @@ import { describe, expect, it } from 'vitest';
 
 import {
   billDue,
+  defaultDistanceUnit,
+  formatDistance,
+  normaliseDistanceUnit,
   buildReimbursementPreview,
   companyEntryFromRow,
   companyGstTotal,
@@ -382,5 +385,92 @@ describe('bill due', () => {
     expect(billDue(spoken, [spoken], { version: 1, rules: [] }, new Set())).toBe(false);
     const advance = entry({ entry_kind: 'advance', amount: '500000' });
     expect(billDue(advance, [advance], policies, new Set())).toBe(false);
+  });
+});
+
+describe('distance units', () => {
+  it('reads a row without a unit as km and defaults US and GB to miles', () => {
+    expect(normaliseDistanceUnit(undefined)).toBe('km');
+    expect(normaliseDistanceUnit('mi')).toBe('mi');
+    expect(normaliseDistanceUnit('yd')).toBe('km');
+    expect(defaultDistanceUnit('us')).toBe('mi');
+    expect(defaultDistanceUnit('GB')).toBe('mi');
+    expect(defaultDistanceUnit('IN')).toBe('km');
+    expect(defaultDistanceUnit(null)).toBe('km');
+  });
+  it('prices a mile like a kilometre and formats it in the entry unit', () => {
+    expect(mileageAmount('12.5', 70n)).toBe(875n);
+    expect(formatDistance(1250n, 'mi')).toBe('12.5 mi');
+    expect(formatDistance(300n, 'km')).toBe('3 km');
+  });
+  it('sums statement distance per unit and never mixes them', () => {
+    const trip = (distance_unit: string | undefined, km: string) =>
+      entry({
+        entry_kind: 'expense',
+        amount: '100',
+        category: 'fuel',
+        calc_mode: 'distance_rate',
+        distance_km: km,
+        rate_minor: '10',
+        ...(distance_unit ? { distance_unit } : {}),
+      });
+    const { totals } = companyStatement(
+      [trip(undefined, '10'), trip('km', '2.5'), trip('mi', '4')],
+      { memberId: 'ravi', from: '2026-10-01', to: '2026-10-31' },
+    );
+    expect(totals.distance).toEqual({ km: 1250n, mi: 400n });
+  });
+  it('carries the unit on a queued entry and its edit', () => {
+    const base = { groupId: 'g1', clientCreatedAt: '2026-10-11T00:00:00Z' };
+    const queue = [
+      {
+        ...base,
+        seq: 1,
+        kind: 'company_entry.create',
+        payload: {
+          entryId: 'm1',
+          memberId: 'ravi',
+          entryKind: 'expense',
+          data: {
+            category: 'fuel',
+            calcMode: 'distance_rate',
+            distanceKm: '10',
+            distanceUnit: 'mi',
+            rateMinor: '70',
+            occurredOn: '2026-10-11',
+          },
+        },
+      },
+      {
+        ...base,
+        seq: 2,
+        kind: 'company_entry.create',
+        payload: {
+          entryId: 'm2',
+          memberId: 'ravi',
+          entryKind: 'expense',
+          data: {
+            category: 'fuel',
+            calcMode: 'distance_rate',
+            distanceKm: '10',
+            rateMinor: '70',
+            occurredOn: '2026-10-11',
+          },
+        },
+      },
+      {
+        ...base,
+        seq: 3,
+        kind: 'company_entry.update',
+        payload: { entryId: 'm1', patch: { distanceKm: '20' } },
+      },
+    ] as unknown as QueuedMutation[];
+    const rows = materialiseCompanyEntries(emptyMirror(), queue, {
+      groupId: 'g1',
+      currency: 'USD',
+    });
+    const byId = Object.fromEntries(rows.map((r) => [r.id, r]));
+    expect(byId.m1).toMatchObject({ distance_unit: 'mi', amount: '1400' });
+    expect(byId.m2).toMatchObject({ distance_unit: 'km', amount: '700' });
   });
 });
