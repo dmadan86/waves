@@ -39,7 +39,7 @@ import { Pressable, View } from 'react-native';
 import { useTheme, Row, Text, MoneyText } from '@waves/ui';
 
 import { OtherRow } from '../src/components/settle/SettleRows';
-import { ListCard } from '../src/components/standard/ListItem';
+import { rowPosition } from '../src/lib/settleRowLabels';
 
 const N = 200;
 const rows = Array.from({ length: N }, (_, i) => ({
@@ -83,20 +83,20 @@ function LegacyRow({ r }: { r: (typeof rows)[number] }) {
   );
 }
 
-const legacy = () =>
+const legacy = (n = N) =>
   h(
     View,
     null,
-    rows.map((r, i) => h(LegacyRow, { key: i, r })),
+    rows.slice(0, n).map((r, i) => h(LegacyRow, { key: i, r })),
   );
-const current = () =>
+const current = (n = N) =>
   h(
-    ListCard,
+    View,
     null,
-    rows.map((r, i) =>
+    rows.slice(0, n).map((r, i) =>
       h(OtherRow, {
         key: i,
-        divider: i > 0,
+        position: rowPosition(i === 0, i === N - 1),
         who: `${r.from} pays ${r.to}`,
         fromName: r.from,
         toName: r.to,
@@ -123,9 +123,13 @@ function median(make: () => ReturnType<typeof h>): number {
 describe('settle list render cost, 200 rows', () => {
   it('renders every row and reports before/after', () => {
     expect(renderToString(current()).match(/pays Member/g)?.length).toBe(N);
-    const before = median(legacy);
+    // 30 rows is what the list mounts at once (about two screens of rows).
+    const out = [200, 30].map(
+      (n) =>
+        `${n} rows: before ${median(() => legacy(n)).toFixed(1)} ms, after ${median(() => current(n)).toFixed(1)} ms`,
+    );
+    console.log(`BENCH ${out.join(' | ')}`);
     const after = median(current);
-    console.log(`BENCH 200 rows: before ${before.toFixed(1)} ms, after ${after.toFixed(1)} ms`);
     expect(after).toBeGreaterThan(0);
   }, 60_000);
 });

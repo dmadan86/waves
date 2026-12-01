@@ -1,6 +1,11 @@
 import { describe, expect, it } from 'vitest';
 
-import { otherRowLabel, rowPosition, transferLabel } from '../src/lib/settleRowLabels';
+import {
+  otherRowLabel,
+  rowPosition,
+  stacksActions,
+  transferLabel,
+} from '../src/lib/settleRowLabels';
 
 describe('rowPosition', () => {
   it('draws the right slice of the card', () => {
@@ -32,5 +37,19 @@ describe('otherRowLabel', () => {
       'A pays B. $10.00. 3 Nov 2026',
     );
     expect(otherRowLabel({ ...base, dateText: null, pressable: false })).toBe('A pays B. $10.00');
+  });
+});
+
+describe('stacksActions', () => {
+  it('keeps short rows on one line', () => {
+    expect(stacksActions('Ravi'.length + '₹1,500.00'.length, 1)).toBe(false);
+    expect(stacksActions(10, 2)).toBe(false);
+  });
+  it('drops the actions under a long name or a big amount so the name keeps its width', () => {
+    expect(stacksActions(32 + 12, 1)).toBe(true);
+    expect(stacksActions(5 + 12, 2)).toBe(true);
+  });
+  it('has nothing to stack without actions', () => {
+    expect(stacksActions(80, 0)).toBe(false);
   });
 });

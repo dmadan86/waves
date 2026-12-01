@@ -94,6 +94,7 @@ export function ListItem({
   captionTone = 'muted',
   captionColor,
   trailing,
+  stackTrailing = false,
   chevron = false,
   onPress,
   divider = false,
@@ -127,6 +128,8 @@ export function ListItem({
   captionColor?: string;
   /** A pill or menu button at the end. Sits beside the pressable text, not inside it. */
   trailing?: ReactNode;
+  /** Put `trailing` on its own line under the text (a long name or amount with two actions). */
+  stackTrailing?: boolean;
   chevron?: boolean;
   onPress?: () => void;
   /** A hairline above the row: every row but the first of a card. */
@@ -179,24 +182,33 @@ export function ListItem({
       color={theme.color.textMuted}
     />
   ) : null;
+  const titleText = (
+    <Text
+      variant="body"
+      numberOfLines={titleLines}
+      style={{
+        flexShrink: 1,
+        fontWeight: strong ? '800' : '600',
+        ...(titleColor ? { color: titleColor } : null),
+      }}
+    >
+      {title}
+    </Text>
+  );
+  // The wrapping row is only for a tag beside the title; most rows have none.
+  const titleNode = titleAccessory ? (
+    <Row style={{ alignItems: 'center', gap: theme.spacing.xs }}>
+      {titleText}
+      {titleAccessory}
+    </Row>
+  ) : (
+    titleText
+  );
   const body = (
     <>
       {leading}
       <View style={{ flex: 1, minWidth: 0, gap: 2 }}>
-        <Row style={{ alignItems: 'center', gap: theme.spacing.xs }}>
-          <Text
-            variant="body"
-            numberOfLines={titleLines}
-            style={{
-              flexShrink: 1,
-              fontWeight: strong ? '800' : '600',
-              ...(titleColor ? { color: titleColor } : null),
-            }}
-          >
-            {title}
-          </Text>
-          {titleAccessory}
-        </Row>
+        {titleNode}
         {typeof subtitle === 'string' ? (
           <Text variant="caption" tone="muted" numberOfLines={1}>
             {subtitle}
@@ -236,7 +248,10 @@ export function ListItem({
   );
   if (trailing) {
     return (
-      <View style={frame} testID={testID}>
+      <View
+        style={stackTrailing ? { ...frame, flexDirection: 'column', alignItems: 'stretch' } : frame}
+        testID={testID}
+      >
         <Pressable
           accessibilityRole={onPress ? (accessibilityRole ?? 'button') : undefined}
           accessibilityState={accessibilityState}
@@ -255,7 +270,20 @@ export function ListItem({
         >
           {body}
         </Pressable>
-        {trailing}
+        {stackTrailing ? (
+          <View
+            style={{
+              flexDirection: 'row',
+              justifyContent: 'flex-end',
+              alignItems: 'center',
+              gap: theme.spacing.xs,
+            }}
+          >
+            {trailing}
+          </View>
+        ) : (
+          trailing
+        )}
         {chevronNode ? (
           <Pressable
             accessible={false}

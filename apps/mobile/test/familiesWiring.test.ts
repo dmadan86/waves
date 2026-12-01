@@ -28,7 +28,7 @@ describe('families wiring', () => {
     const source = read('app/group/[id]/index.tsx');
     expect(source).toMatch(/familyTransfers\(ledger\.net, units, ledger\.myMemberId\)/);
     expect(source).toMatch(
-      /familyLens \? \(memberId\) => unitOf\(units, memberId\) \?\? memberId : undefined/,
+      /familyLens\s*\? \(memberId: string\) => unitOf\(units, memberId\) \?\? memberId\s*: undefined/,
     );
   });
 

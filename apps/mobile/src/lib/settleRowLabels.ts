@@ -34,3 +34,12 @@ export function otherRowLabel(opts: {
     ? `${opts.who}. ${amountText}`
     : `${opts.who}. ${amountText}. ${opts.dateText}`;
 }
+
+/**
+ * Whether a row's action pills drop under its text. On a 360dp phone the text column has room for
+ * about 14 characters of name plus amount beside two actions, 20 beside one; past that the name
+ * would be squeezed to nothing, so the actions go on their own line.
+ */
+export function stacksActions(textChars: number, pills: number): boolean {
+  return pills > 0 && textChars > (pills >= 2 ? 14 : 20);
+}

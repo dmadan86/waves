@@ -31,7 +31,8 @@ export function PersonRow({
   onPress,
   disabled,
   accessibilityLabel,
-  divider,
+  position,
+  stackTrailing,
 }: {
   name: string;
   member?: MemberRow;
@@ -46,11 +47,13 @@ export function PersonRow({
   onPress: () => void;
   disabled: boolean;
   accessibilityLabel: string;
-  divider: boolean;
+  position: 'first' | 'middle' | 'last' | 'only';
+  stackTrailing?: boolean;
 }) {
   return (
     <ListItem
-      divider={divider}
+      position={position}
+      stackTrailing={stackTrailing}
       leading={<PersonAvatar name={name} member={member} ghost={ghost} size={LIST_TILE} />}
       title={name}
       subtitle={
@@ -97,7 +100,8 @@ export function RatelessRow({
   noRate,
   addRateLabel,
   onAddRate,
-  divider,
+  position,
+  stackTrailing,
 }: {
   name: string;
   member?: MemberRow;
@@ -109,11 +113,13 @@ export function RatelessRow({
   noRate: string;
   addRateLabel: string;
   onAddRate: () => void;
-  divider: boolean;
+  position: 'first' | 'middle' | 'last' | 'only';
+  stackTrailing?: boolean;
 }) {
   return (
     <ListItem
-      divider={divider}
+      position={position}
+      stackTrailing={stackTrailing}
       leading={<PersonAvatar name={name} member={member} ghost={ghost} size={LIST_TILE} />}
       title={name}
       subtitle={noRate}
@@ -156,6 +162,7 @@ export function OtherRow({
   currency,
   locale,
   date,
+  position,
   divider,
 }: {
   /** The whole sentence, for the screen reader. */
@@ -171,7 +178,10 @@ export function OtherRow({
   currency: string;
   locale: string;
   date?: string;
-  divider: boolean;
+  /** In a flat list, the slice of the card this row draws. */
+  position?: 'first' | 'middle' | 'last' | 'only';
+  /** Inside a `ListCard`: a hairline above every row but the first. */
+  divider?: boolean;
 }) {
   const theme = useTheme();
   const dateText = date
@@ -181,6 +191,7 @@ export function OtherRow({
     : null;
   return (
     <ListItem
+      position={position}
       divider={divider}
       leading={
         <View style={{ flexDirection: 'row' }}>
