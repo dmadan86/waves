@@ -124,6 +124,8 @@ dependencies {
     implementation "androidx.wear.compose:compose-navigation:1.4.0"
     implementation "org.jetbrains.kotlinx:kotlinx-coroutines-android:1.8.1"
     implementation "com.google.android.gms:play-services-wearable:18.2.0"
+    // play-services-basement pulls androidx.fragment 1.1.0 (Play SDK warning); pin a current one.
+    implementation "androidx.fragment:fragment:1.8.5"
 }
 `;
 
