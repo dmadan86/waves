@@ -5,7 +5,7 @@ import { useLocalSearchParams } from 'expo-router';
 import { RecordMissing } from '@/components/wealth/parts';
 import { PersonalGuard } from '@/components/PersonalGuard';
 import { TENANT_STEPS, TenantFlow } from '@/components/wealth/TenantFlow';
-import { todayIso } from '@/data/personal';
+import { todayIso, usePersonalLedger } from '@/data/personal';
 import { useMyMemberId, usePersonalWealth, useWealthWrites } from '@/data/personalWealth';
 import { useAuth } from '@/lib/auth';
 import { router } from '@/lib/navigation';
@@ -13,12 +13,13 @@ import { friendlyError } from '@/lib/errors';
 import { useToast } from '@/lib/toast';
 import { writesReady } from '@/lib/rentalScope';
 import { useStrings } from '@/i18n';
-import { regionOf } from '@/lib/wealthPlan';
+import { regionOf, tenantHistory } from '@/lib/wealthPlan';
 
 function TenantBody() {
   const { id, space } = useLocalSearchParams<{ id: string; space?: string }>();
   const { profile } = useAuth();
-  const { properties } = usePersonalWealth(space);
+  const { properties, tenancies } = usePersonalWealth(space);
+  const ledger = usePersonalLedger(space);
   const writes = useWealthWrites(space);
   const memberId = useMyMemberId(space);
   const toast = useToast();
@@ -33,6 +34,10 @@ function TenantBody() {
       currency={prop.currency}
       region={regionOf(profile?.country_code)}
       today={today}
+      others={tenantHistory(prop.id, tenancies, ledger.recurrings, ledger.txns).map((r) => ({
+        start: r.start,
+        end: r.end,
+      }))}
       offset={0}
       total={TENANT_STEPS}
       onSkip={() => router.back()}
