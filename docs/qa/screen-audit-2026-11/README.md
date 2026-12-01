@@ -39,7 +39,7 @@ All 25 P0s are fixed. P1 counts are approximate, taken from the PR lists, not re
 - Where "Total pending" should open: `src/app/group/[id]/company-payments.tsx`
 - Leave accrual rule, and what happens to balances when a leave type is removed: `src/app/group/[id]/company-leave-policy.tsx`
 - Itemize: non-payer Save guard, replace-to-push, duplicate Currency row, second details card: `src/app/group/[id]/itemize.tsx`
-- New-group header, card and Button swap (scenic design): `src/app/group/new.tsx`
+- New-group header, card and Button swap (scenic design): `src/app/new-group.tsx`
 - Tester voice-recorder route still registered in production: `src/app/settings/voice-recorder.tsx`
 
 ## Open, can do next
