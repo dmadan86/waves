@@ -28,11 +28,11 @@ describe('Personal redesign: header and menu', () => {
     expect([...at].sort((a, b) => a - b)).toEqual(at);
     expect(read('app/(tabs)/me.tsx')).not.toContain('dateLine');
   });
-  it('the ⋮ menu has only Reminders, Import a statement and Settings', () => {
+  it('the ⋮ menu keeps Reminders, Import a statement and Settings', () => {
     expect(header).toContain("route: '/dates'");
     expect(header).toContain("route: '/captures/statement'");
     expect(header).toContain("route: '/profile?space=personal'");
-    expect(header.match(/section: '/g)).toHaveLength(3);
+    expect(header).toContain('PERSONAL_MENU.map');
   });
   it('the features that lost their menu row stay reachable from the Money tab', () => {
     const money = read('app/personal/accounts.tsx');

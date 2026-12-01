@@ -100,10 +100,10 @@ describe('Reports tab root', () => {
 
 describe('Personal Home header', () => {
   const src = read('src/components/personal/PersonalTabHeader.tsx');
-  it('shows a ⋮ menu of exactly Reminders, Import and Settings, not a gear', () => {
+  it('shows the full ⋮ menu (see personalMenu.test.ts), not a gear', () => {
     expect(src).toContain('icon="ellipsis-vertical"');
     expect(src).toContain("route: '/profile?space=personal'");
-    expect(src.match(/^ {4}\{ icon: |^ {4}\{$/gm)).toHaveLength(3);
+    expect(src).toContain('PERSONAL_MENU.map');
   });
 });
 
