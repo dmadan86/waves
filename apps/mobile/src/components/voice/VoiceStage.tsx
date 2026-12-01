@@ -72,23 +72,28 @@ export function VoiceHeader({ children }: { children?: ReactNode }) {
         accessibilityElementsHidden
         importantForAccessibility="no-hide-descendants"
         style={{
-          width: 40,
-          height: 40,
-          borderRadius: 20,
+          width: 48,
+          height: 48,
+          borderRadius: theme.radius.lg,
           alignItems: 'center',
           justifyContent: 'center',
           backgroundColor: theme.color.brandSoft,
         }}
       >
-        <Ionicons name="mic" size={iconSize.base} color={theme.color.brand} />
+        <Ionicons name="mic" size={iconSize.lg} color={theme.color.brand} />
       </View>
-      <Text
-        accessibilityRole="header"
-        numberOfLines={1}
-        style={{ flex: 1, fontSize: 22, lineHeight: 28, fontWeight: '800' }}
-      >
-        {t.voice.title}
-      </Text>
+      <View style={{ flex: 1 }}>
+        <Text
+          accessibilityRole="header"
+          numberOfLines={1}
+          style={{ fontSize: 22, lineHeight: 28, fontWeight: '800' }}
+        >
+          {t.voice.title}
+        </Text>
+        <Text variant="caption" tone="muted" numberOfLines={2}>
+          {t.voice.subtitle}
+        </Text>
+      </View>
       {children}
     </View>
   );
@@ -164,6 +169,8 @@ export interface VoiceSheetBodyProps {
   /** Hold room for the words about to arrive (the mic is open). */
   reserve?: boolean;
   onEditTranscript?: () => void;
+  /** The soft brand card with a waveform glyph, for the transcript after an add. */
+  tinted?: boolean;
   /** Under the transcript: suggestions, the error card. */
   children?: ReactNode;
 }
@@ -173,12 +180,19 @@ export function VoiceSheetBody({
   final,
   reserve,
   onEditTranscript,
+  tinted,
   children,
 }: VoiceSheetBodyProps) {
   const theme = useTheme();
   return (
     <View style={{ alignSelf: 'stretch', gap: theme.spacing.md }}>
-      <LiveTranscript text={transcript} final={final} reserve={reserve} onEdit={onEditTranscript} />
+      <LiveTranscript
+        text={transcript}
+        final={final}
+        reserve={reserve}
+        onEdit={onEditTranscript}
+        tinted={tinted}
+      />
       {children}
     </View>
   );

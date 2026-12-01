@@ -25,12 +25,15 @@ export function LiveTranscript({
   final,
   reserve,
   onEdit,
+  tinted,
 }: {
   text: string;
   final: boolean;
   /** Hold room for the words about to arrive (the mic is open). */
   reserve?: boolean;
   onEdit?: () => void;
+  /** Soft brand fill and a waveform glyph (the card after an add). */
+  tinted?: boolean;
 }) {
   const theme = useTheme();
   const { t } = useStrings();
@@ -56,12 +59,24 @@ export function LiveTranscript({
         paddingVertical: theme.spacing.sm,
         paddingHorizontal: theme.spacing.md,
         borderRadius: theme.radius.xl,
-        backgroundColor: words ? sceneCardColor(theme.scheme, theme.color.surface) : 'transparent',
-        ...(words ? theme.shadow.soft : null),
+        backgroundColor: !words
+          ? 'transparent'
+          : tinted
+            ? theme.color.brandSoft
+            : sceneCardColor(theme.scheme, theme.color.surface),
+        ...(words && !tinted ? theme.shadow.soft : null),
       }}
     >
       {words ? (
         <>
+          {tinted ? (
+            <Ionicons
+              name="pulse"
+              size={iconSize.base}
+              color={theme.color.brand}
+              accessibilityElementsHidden
+            />
+          ) : null}
           <Text variant="body" tone={final ? 'default' : 'muted'} style={{ flex: 1 }}>
             {`“${words}”`}
           </Text>

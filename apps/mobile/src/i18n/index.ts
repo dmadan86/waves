@@ -3989,6 +3989,8 @@ export interface UiStrings {
     /** Sheet title for fixing a heard name: {word} as said. */
     heardPick: string;
     title: string;
+    /** Under the title: what this screen does. */
+    subtitle: string;
     prompt: string;
     example: string;
     /** "Try saying…" and three things to say, under the mic. The blanks are
@@ -13414,6 +13416,7 @@ const en: UiStrings = {
     heardSpan: 'Heard {word}, matched {name}. Tap to change',
     heardPick: 'Who is “{word}”?',
     title: 'Speak an expense',
+    subtitle: 'Say it naturally, we’ll add it for you.',
     prompt: 'Say what you spent',
     example: 'e.g. “add 500 to Goa trip”',
     trySaying: 'Try saying…',
@@ -22275,6 +22278,7 @@ const ta: UiStrings = {
     heardSpan: '{word} என்று கேட்டது, {name} என்று பொருத்தப்பட்டது. மாற்ற தட்டவும்',
     heardPick: '“{word}” யார்?',
     title: 'செலவைப் பேசு',
+    subtitle: 'இயல்பாகச் சொல்லுங்கள், நாங்கள் சேர்த்து விடுவோம்.',
     prompt: 'நீங்கள் என்ன செலவழித்தீர்கள் என்று சொல்',
     example: 'உ.தா. “கோவா டிரிப்பில் 500 சேர்”',
     trySaying: 'இப்படிச் சொல்லிப் பாருங்கள்…',
@@ -31176,6 +31180,7 @@ const hi: UiStrings = {
     heardSpan: '{word} सुना, {name} से मिलाया। बदलने के लिए टैप करें',
     heardPick: '“{word}” कौन है?',
     title: 'खर्च बोलें',
+    subtitle: 'सहज बोलिए, हम इसे जोड़ देंगे।',
     prompt: 'बताएँ आपने क्या खर्च किया',
     example: 'जैसे “गोवा ट्रिप में 500 जोड़ें”',
     trySaying: 'ऐसे बोलकर देखें…',
@@ -40148,6 +40153,7 @@ const ar: UiStrings = {
     heardSpan: 'سُمع {word}، طابق مع {name}. اضغط للتغيير',
     heardPick: 'من هو «{word}»؟',
     title: 'انطق مصروفًا',
+    subtitle: 'قلها بشكل طبيعي وسنضيفها لك.',
     prompt: 'قل ماذا أنفقت',
     example: 'مثل: «أضف 500 إلى رحلة جوا»',
     trySaying: 'جرّب أن تقول…',

@@ -12,11 +12,13 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { useFocusEffect } from 'expo-router';
 import { randomUUID } from 'expo-crypto';
+import type { ReactNode } from 'react';
 import { Pressable, View } from 'react-native';
 
 import { MutationKind, format, money, type VoiceAgentResponse } from '@waves/core';
 import { Text, useTheme } from '@waves/ui';
 
+import { CategoryBadge } from '@/components/Category';
 import { SavedSummary, TextAction } from '@/components/voice/SavedSummary';
 
 import type { SavedBarControls } from '@/components/VoiceFollowUps';
@@ -63,6 +65,8 @@ export interface AssistantBarContext {
   readonly state: SavedState;
   /** Where it went: "Personal" or the group's name. */
   readonly where: string;
+  /** Drawn between the card and Undo (the Group / Split / Note chips). */
+  readonly below?: ReactNode;
 }
 
 /** A tally the panel can forward to telemetry; the bar has no opinion about where it goes. */
@@ -599,6 +603,14 @@ export function AssistantSavedBar({
         lead={t.voiceScreen.added}
         amount={amountOf(state)}
         detail={detail}
+        categoryBadge={
+          <CategoryBadge
+            category={state.category}
+            description={state.description}
+            size={32}
+            shape="square"
+          />
+        }
         editLabel={c.change}
         onEdit={
           typing
@@ -608,20 +620,23 @@ export function AssistantSavedBar({
                 setTyping(true);
               }
         }
-      >
-        <View style={{ flexDirection: 'row', alignItems: 'center' }}>
-          <UndoRing animated={!reduceMotion} />
-          <TextAction
-            label={c.undo}
-            disabled={busy}
-            accessibilityLabel={fill(c.undoA11y, {
-              amount: amountOf(state),
-              description: state.description,
-            })}
-            onPress={() => void doUndo()}
-          />
-        </View>
-      </SavedSummary>
+      ></SavedSummary>
+
+      {context.below}
+
+      <View style={{ flexDirection: 'row', alignItems: 'center', justifyContent: 'center' }}>
+        <UndoRing animated={!reduceMotion} />
+        <TextAction
+          icon="arrow-undo-outline"
+          label={c.undo}
+          disabled={busy}
+          accessibilityLabel={fill(c.undoA11y, {
+            amount: amountOf(state),
+            description: state.description,
+          })}
+          onPress={() => void doUndo()}
+        />
+      </View>
 
       {line ? (
         <View

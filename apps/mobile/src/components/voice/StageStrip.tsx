@@ -1,4 +1,8 @@
-/** The two-step strip at the top of the voice screen: "Speak · Added" (amber "Saved" when it was kept to finish later). */
+/**
+ * The segmented control under the voice header: "Speak | Added" (amber "Saved" when
+ * the entry was kept to finish later). It shows which step the screen is on; the
+ * Added tab is this session's add, which is the card below it.
+ */
 
 import { View } from 'react-native';
 
@@ -10,31 +14,51 @@ export function StageStrip({ step, kept }: { step: 0 | 1; kept?: boolean }) {
   const theme = useTheme();
   const { t } = useStrings();
   const s = t.voiceScreen;
-  const done = kept ? theme.color.warning : theme.color.brand;
-  const label = (text: string, on: boolean, color: string) => (
-    <Text
-      variant="micro"
-      style={{ color: on ? color : theme.color.textFaint, fontWeight: on ? '800' : '600' }}
+  const second = kept ? s.stripSaved : s.stripAdded;
+  const segment = (text: string, on: boolean, fill: string) => (
+    <View
+      accessibilityRole="tab"
+      accessibilityState={{ selected: on }}
+      style={{
+        flex: 1,
+        minHeight: 36,
+        alignItems: 'center',
+        justifyContent: 'center',
+        borderRadius: theme.radius.pill,
+        paddingHorizontal: theme.spacing.md,
+        backgroundColor: on ? fill : 'transparent',
+      }}
     >
-      {text}
-    </Text>
+      <Text
+        numberOfLines={1}
+        style={{
+          color: on ? theme.color.onButtonPrimary : theme.color.textMuted,
+          fontWeight: on ? '800' : '600',
+        }}
+      >
+        {text}
+      </Text>
+    </View>
   );
   return (
     <View
       accessible
-      accessibilityLabel={`${s.stripSpeak}, ${kept ? s.stripSaved : s.stripAdded}`}
-      style={{ flexDirection: 'row', alignItems: 'center', justifyContent: 'center', gap: 6 }}
+      accessibilityRole="tablist"
+      accessibilityLabel={`${s.stripSpeak}, ${second}`}
+      style={{
+        flexDirection: 'row',
+        alignSelf: 'center',
+        width: '100%',
+        maxWidth: 320,
+        padding: theme.spacing.xs,
+        borderRadius: theme.radius.pill,
+        backgroundColor: theme.color.surface,
+        borderWidth: 1,
+        borderColor: theme.color.border,
+      }}
     >
-      {label(s.stripSpeak, step === 0, theme.color.brand)}
-      <View
-        style={{
-          width: 16,
-          height: 2,
-          borderRadius: 1,
-          backgroundColor: step === 1 ? done : theme.color.border,
-        }}
-      />
-      {label(kept ? s.stripSaved : s.stripAdded, step === 1, done)}
+      {segment(s.stripSpeak, step === 0, theme.color.buttonPrimary)}
+      {segment(second, step === 1, kept ? theme.color.warning : theme.color.buttonPrimary)}
     </View>
   );
 }

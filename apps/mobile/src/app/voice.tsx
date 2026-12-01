@@ -3008,7 +3008,7 @@ export default function VoiceScreen() {
           }
         : phase === 'saved'
           ? {
-              primary: { label: t.voiceScreen.done, onPress: finishVoice },
+              primary: { label: t.voiceScreen.done, icon: 'checkmark', onPress: finishVoice },
               secondary: { label: t.voiceScreen.addAnother, onPress: addAnother },
             }
           : phase === 'committing' && autoBanner?.needsConfirm
@@ -3146,6 +3146,7 @@ export default function VoiceScreen() {
             <VoiceSheetBody
               transcript={heardText}
               final
+              tinted={phase === 'saved'}
               onEditTranscript={
                 phase === 'review' || phase === 'agent' || phase === 'saved' ? editHeard : undefined
               }
