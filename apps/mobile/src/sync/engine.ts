@@ -40,6 +40,7 @@ import {
 } from '@waves/core';
 
 import { reportHandled } from '@/lib/observability';
+import { startupMark } from '@/lib/startupMarks';
 import { backend } from '@/lib/backend';
 import { endSessionIfRevoked, isAuthRejection } from '@/lib/sessionLost';
 import { loadSyncNetworkPreference, networkAllows, SyncNetworkPreference } from '@/lib/syncNetwork';
@@ -70,6 +71,8 @@ export interface RejectedMutation {
 export interface SyncState {
   status: SyncStatus;
   hydrated: boolean;
+  /** The deferred tables (see `deferredTables.ts`) are in the mirror too. `hydrated` alone is enough for Home. */
+  deferredLoaded: boolean;
   mirror: MirrorState;
   queue: QueuedMutation[];
   /** Mutations the server refused. They need a person, not another retry. */
@@ -229,6 +232,7 @@ export class SyncEngine {
   private state: SyncState = {
     status: SyncStatus.Idle,
     hydrated: false,
+    deferredLoaded: false,
     mirror: emptyMirror(),
     queue: [],
     rejected: [],
@@ -291,10 +295,17 @@ export class SyncEngine {
 
   private hydrating: Promise<void> | null = null;
 
+  /** `hydrate`, plus the deferred tables: for code that dedupes against the whole mirror. */
+  async hydrateFully(): Promise<void> {
+    if (!this.state.hydrated) await this.hydrate();
+    await this.loadingDeferred;
+  }
+
   private async readDisk(): Promise<void> {
     await this.store.ready();
+    const epoch = ++this.hydrateEpoch;
     const [rows, cursors, queue] = await Promise.all([
-      this.store.readRows(),
+      this.store.readRows('home'),
       this.store.readCursors(),
       this.store.readQueue(),
     ]);
@@ -312,10 +323,39 @@ export class SyncEngine {
     this.persistedQueue = queue;
     this.set({
       hydrated: true,
+      deferredLoaded: false,
       mirror: { cursors, tables },
       queue,
       rejected: describeRejections(queue),
     });
+    startupMark('hydrated');
+    // The big tables Home never reads load right behind, without holding
+    // `hydrated`. Anything that rewrites the mirror (a pull, a forget) waits on it.
+    this.loadingDeferred = this.loadDeferred(epoch).finally(() => {
+      this.loadingDeferred = null;
+    });
+  }
+
+  /** Bumped by every hydrate and every in-memory reset, so a stale deferred read is dropped. */
+  private hydrateEpoch = 0;
+  private loadingDeferred: Promise<void> | null = null;
+
+  private async loadDeferred(epoch: number): Promise<void> {
+    let rows: StoredRow[] = [];
+    try {
+      rows = await this.store.readRows('deferred');
+    } catch (error) {
+      // Shown as loaded rather than loading forever; the next pull refills what is missing.
+      reportHandled(error, 'sync.hydrateDeferred');
+    }
+    if (epoch !== this.hydrateEpoch) return;
+    const tables = { ...this.state.mirror.tables } as Record<SyncTable, Record<string, MirrorRow>>;
+    for (const row of rows) {
+      // Never overwrites: a row already in memory came from a newer write.
+      tables[row.table] = { ...tables[row.table] };
+      tables[row.table][row.id] ??= row.row;
+    }
+    this.set({ deferredLoaded: true, mirror: { ...this.state.mirror, tables } });
   }
 
   /** Begin the 30s poll for a signed-in session (held while backgrounded). */
@@ -414,6 +454,7 @@ export class SyncEngine {
    */
   private async settleFlush(): Promise<void> {
     await this.flushing;
+    await this.loadingDeferred;
   }
 
   /** Whose unsent work, if any, this device is holding for a lost session. */
@@ -428,10 +469,12 @@ export class SyncEngine {
 
   /** Drop everything this engine holds in memory. Says nothing about disk. */
   private forgetInMemory(): void {
+    this.hydrateEpoch += 1;
     this.persistedCursors = null;
     this.persistedQueue = null;
     this.set({
       mirror: emptyMirror(),
+      deferredLoaded: true,
       queue: [],
       rejected: [],
       status: SyncStatus.Idle,
@@ -462,6 +505,7 @@ export class SyncEngine {
    */
   async forgetGroup(groupId: string): Promise<void> {
     await this.flushing;
+    await this.loadingDeferred;
     await this.dropGroup(groupId);
   }
 
@@ -603,6 +647,8 @@ export class SyncEngine {
 
   private async runFlush(options: { groupIds?: string[] }): Promise<void> {
     if (!this.state.hydrated) await this.hydrate();
+    // A pull merges into, and persists from, the whole mirror: never against half of it.
+    await this.loadingDeferred;
 
     const online = await isOnline();
     if (!online) {

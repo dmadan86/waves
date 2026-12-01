@@ -210,8 +210,9 @@ async function sortInBatches(
 
 /** Make sure the queue we are about to append to is the one on disk. */
 async function ensureHydrated(): Promise<void> {
-  if (syncEngine.getState().hydrated) return;
-  await syncEngine.hydrate();
+  // Dedupes against captures, one of the deferred tables.
+  if (!syncEngine.getState().hydrated) await syncEngine.hydrate();
+  await syncEngine.hydrateFully();
 }
 
 /**

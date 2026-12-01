@@ -40,7 +40,7 @@
 import { useCallback, useEffect, useState } from 'react';
 import { LinearGradient } from 'expo-linear-gradient';
 import * as SplashScreen from 'expo-splash-screen';
-import { Linking, Platform, StyleSheet, useWindowDimensions, View } from 'react-native';
+import { Platform, StyleSheet, useWindowDimensions, View } from 'react-native';
 import Animated, {
   cancelAnimation,
   Easing,
@@ -51,7 +51,8 @@ import Animated, {
   withTiming,
 } from 'react-native-reanimated';
 
-import { useLaunchReady } from '@/lib/launchReady';
+import { isLaunchReady, useLaunchReady } from '@/lib/launchReady';
+import { startupMark } from '@/lib/startupMarks';
 import { useReducedMotion } from '@/lib/reducedMotion';
 import { MARK_DRAWN, WaveMark } from '@/components/WaveMark';
 
@@ -99,7 +100,7 @@ const MARK_WIDTH = 140;
  * door's own contents rise a beat later (`welcome.tsx`), which makes the two
  * screens one move.
  *
- * The whole thing runs about 1.25s, down from 1.7s: launch is asked to feel
+ * The splash leaves as soon as the app is ready (a 150ms fade), mark finished or not; launch is asked to feel
  * instant, and the draw still reads as drawing at this pace. It is a floor, not
  * a fixed length — the field holds (still drifting) until the first real screen
  * says it is ready, up to `MAX_WAIT_MS`, so it never lifts onto a spinner.
@@ -110,7 +111,9 @@ const WASH_MS = 360;
     `WaveMark` owns where each beat falls inside this; here it is one span. */
 const MARK_MS = 900;
 const HOLD_MS = 60;
-const LIFT_MS = 300;
+/** Ready this soon after the native splash goes: skip the draw, just fade. */
+const SKIP_DRAW_MS = 150;
+const LIFT_MS = 150;
 /**
  * Whether the native half has already drawn the mark. On Android 12 and later
  * the OS splash plays an animated vector of the stroke inking on and the dot
@@ -126,7 +129,7 @@ const NATIVE_DRAWS_MARK =
 const MARK_START = NATIVE_DRAWS_MARK ? MARK_DRAWN : 0;
 
 /** The longest the splash waits on a screen that has not said it is ready. */
-const MAX_WAIT_MS = 5000;
+const MAX_WAIT_MS = 2000;
 /** How far the wash drifts, as a fraction of the screen — a drift, not a swipe. */
 const WASH_DRIFT = 0.12;
 
@@ -173,7 +176,6 @@ export function AnimatedSplash() {
   // revealed a white screen with a spinner before the app — the one moment of
   // the launch that looked broken. Now it simply stays a beat longer instead.
   const appReady = useLaunchReady();
-  const [drawn, setDrawn] = useState(false);
   // A screen that never says it is ready must not trap the launch behind a
   // purple field for ever: past this the splash goes regardless.
   const [waitedEnough, setWaitedEnough] = useState(false);
@@ -190,24 +192,28 @@ export function AnimatedSplash() {
     const liftAt = markMs + HOLD_MS;
 
     let cancelled = false;
-    let drawnTimer: ReturnType<typeof setTimeout> | undefined;
     let waitTimer: ReturnType<typeof setTimeout> | undefined;
+    let skipTimer: ReturnType<typeof setTimeout> | undefined;
 
     const begin = () => {
       if (cancelled) return;
-      drawnTimer = setTimeout(() => setDrawn(true), reduceMotion ? 0 : liftAt);
-      // Opened by the voice widget: the person has just spoken an expense and
-      // is waiting for it, so the field lifts the moment the screen is ready
-      // rather than finishing the mark first.
-      void Linking.getInitialURL()
-        .then((url) => {
-          if (!cancelled && url && /\/voice\b/.test(url)) {
-            if (drawnTimer) clearTimeout(drawnTimer);
-            setDrawn(true);
-          }
-        })
-        .catch(() => {});
       waitTimer = setTimeout(() => setWaitedEnough(true), MAX_WAIT_MS);
+
+      // The splash leaves the moment the app is ready (the voice deep link included),
+      // mark finished or not. Ready already, or within a beat: no draw at all.
+      if (reduceMotion || isLaunchReady()) {
+        markWave.value = 1;
+        washOpacity.value = 0;
+        washShift.value = 0;
+        return;
+      }
+      skipTimer = setTimeout(() => {
+        if (!isLaunchReady()) return;
+        cancelAnimation(markWave);
+        cancelAnimation(washOpacity);
+        cancelAnimation(washShift);
+        markWave.value = 1;
+      }, SKIP_DRAW_MS);
 
       if (reduceMotion) {
         // The mark is drawn by the animation now, so with the animation off it
@@ -255,7 +261,7 @@ export function AnimatedSplash() {
 
     return () => {
       cancelled = true;
-      if (drawnTimer) clearTimeout(drawnTimer);
+      if (skipTimer) clearTimeout(skipTimer);
       if (waitTimer) clearTimeout(waitTimer);
       // Stop every animation this effect started. Without this a re-run — which
       // `reduceMotion` can cause at any point — leaves the previous pass still
@@ -266,10 +272,11 @@ export function AnimatedSplash() {
     };
   }, [markWave, reduceMotion, washOpacity, washShift]);
 
-  const leaving = drawn && (appReady || waitedEnough);
+  const leaving = appReady || waitedEnough;
 
   useEffect(() => {
     if (!leaving || Platform.OS === 'web') return;
+    startupMark('splashLift');
 
     const done = (finished?: boolean) => {
       'worklet';
@@ -284,12 +291,10 @@ export function AnimatedSplash() {
         done,
       );
     } else {
-      // Fading and growing together: the field pulls away from the viewer's eye
-      // rather than dissolving on the spot.
-      fieldScale.value = withTiming(1.12, { duration: LIFT_MS, easing: Easing.in(Easing.cubic) });
+      // A short fade, no scale: launch is asked to feel instant.
       fieldOpacity.value = withTiming(
         0,
-        { duration: LIFT_MS, easing: Easing.in(Easing.cubic) },
+        { duration: LIFT_MS, easing: Easing.out(Easing.quad) },
         done,
       );
     }

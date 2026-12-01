@@ -45,7 +45,11 @@ export interface E2eeOutboxRow {
 export interface LocalStore {
   ready(): Promise<void>;
   putRows(rows: readonly StoredRow[]): Promise<void>;
-  readRows(): Promise<StoredRow[]>;
+  /**
+   * The mirror rows. `home` is everything Home paints from; `deferred` is the
+   * heavy tables only company/activity/inbox screens read; omitted is both.
+   */
+  readRows(scope?: 'home' | 'deferred'): Promise<StoredRow[]>;
   /** Delete mirror rows that are no longer readable by this account (a company reassignment). */
   deleteRows(keys: readonly { table: SyncTable; id: string }[]): Promise<void>;
   readCursors(): Promise<Record<string, number>>;

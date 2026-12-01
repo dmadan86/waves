@@ -73,6 +73,7 @@ import { ClipHandoffHandler } from '@/lib/ClipHandoffHandler';
 import { AuthProvider, useAuth } from '@/lib/auth';
 import { DollarMeansApply } from '@/lib/dollarMeansStore';
 import { markLaunchReady } from '@/lib/launchReady';
+import { startupMark } from '@/lib/startupMarks';
 import { AutoBackup } from '@/lib/backup/AutoBackup';
 import { backendConfigured } from '@/lib/backend';
 import { CaptureNudge } from '@/lib/captureNudge/CaptureNudge';
@@ -865,8 +866,9 @@ function AuthGate() {
     !needsRedirect &&
     !(session && ownerId && (tourSeen === null || displayFlow === 'wait'));
   useEffect(() => {
+    if (!loading) startupMark('authRestored');
     if (showingScreen) markLaunchReady();
-  }, [showingScreen]);
+  }, [loading, showingScreen]);
 
   if (loading || needsRedirect) {
     return (
