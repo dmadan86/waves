@@ -203,6 +203,7 @@ export function SmsKindTabs({
         const ink = on ? theme.color.onBrand : theme.color.text;
         return (
           <Pressable
+            hitSlop={{ top: 3, bottom: 3 }}
             key={tab.value}
             accessibilityRole="tab"
             accessibilityState={{ selected: on }}
@@ -214,7 +215,7 @@ export function SmsKindTabs({
               alignItems: 'center',
               justifyContent: 'center',
               gap: 4,
-              height: 38,
+              minHeight: 38,
               paddingHorizontal: 8,
               borderRadius: theme.radius.sm,
               backgroundColor: on ? theme.color.brand : theme.color.surface,

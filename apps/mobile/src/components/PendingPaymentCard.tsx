@@ -76,6 +76,7 @@ function Action({
         : theme.color.brand;
   return (
     <Pressable
+      hitSlop={{ top: 4, bottom: 4 }}
       onPress={onPress}
       disabled={disabled || busy}
       accessibilityRole="button"
@@ -87,7 +88,7 @@ function Action({
         alignItems: 'center',
         justifyContent: 'center',
         gap: 6,
-        height: 36,
+        minHeight: 36,
         opacity: pressed ? 0.6 : 1,
       })}
     >

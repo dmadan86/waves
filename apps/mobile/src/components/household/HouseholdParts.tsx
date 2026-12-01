@@ -28,6 +28,7 @@ export function Chip({
   const theme = useTheme();
   return (
     <Pressable
+      hitSlop={{ top: 2, bottom: 2 }}
       accessibilityRole="button"
       accessibilityLabel={label}
       accessibilityState={{ selected }}

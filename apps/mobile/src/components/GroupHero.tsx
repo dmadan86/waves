@@ -301,6 +301,7 @@ export function GroupHero({
           </View>
           <View style={{ flexShrink: 1, gap: 2 }}>
             <Text
+              accessibilityRole="header"
               numberOfLines={1}
               style={{ color: ink, fontSize: 18, lineHeight: 22, fontWeight: '700' }}
             >
@@ -489,6 +490,7 @@ export function GroupHero({
                 <Ionicons name="add" size={iconSize.lg} color={ink} />
               </Pressable>
               <Pressable
+                hitSlop={{ top: 2, bottom: 2 }}
                 accessibilityRole="button"
                 accessibilityLabel={t.addExpense}
                 onPress={() => router.push(`/group/${groupId}/add-expense`)}
@@ -497,7 +499,7 @@ export function GroupHero({
                   flexDirection: 'row',
                   alignItems: 'center',
                   gap: theme.spacing.xs,
-                  height: 40,
+                  minHeight: 40,
                   paddingHorizontal: theme.spacing.md,
                   borderRadius: theme.radius.pill,
                   backgroundColor: theme.color.onBrand,

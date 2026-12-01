@@ -48,7 +48,11 @@ export function UnassignedCapturesCard() {
             backgroundColor: theme.color.buttonPrimary,
           }}
         >
-          <Ionicons name="file-tray-full-outline" size={iconSize.xl} color={theme.color.onBrand} />
+          <Ionicons
+            name="file-tray-full-outline"
+            size={iconSize.xl}
+            color={theme.color.onButtonPrimary}
+          />
         </View>
         <View style={{ flex: 1, minWidth: 0 }}>
           <Text variant="subheading">{t.captures.unassigned}</Text>

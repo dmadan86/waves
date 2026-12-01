@@ -473,6 +473,7 @@ function ClientForm({ groupId }: { groupId: string }) {
             {attached ? null : (
               <>
                 <Pressable
+                  hitSlop={{ top: 2, bottom: 2 }}
                   accessibilityRole="button"
                   accessibilityState={{ expanded: moreOpen }}
                   onPress={() => setMoreOpen((o) => !o)}

@@ -417,6 +417,7 @@ function DepartedExpensesScreen() {
           {[...sections].map(([date, rows]) => (
             <View key={date} style={{ gap: theme.spacing.xs }}>
               <Pressable
+                hitSlop={{ top: 2, bottom: 2 }}
                 accessibilityRole="button"
                 accessibilityState={{ expanded: !collapsed.has(date) }}
                 onPress={() =>

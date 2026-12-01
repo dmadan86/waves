@@ -273,12 +273,13 @@ export function MoneyCalendar({
                     <View key={i} style={{ flex: 1, padding: 2 }}>
                       {cell ? (
                         <Pressable
+                          hitSlop={{ top: 2, bottom: 2 }}
                           accessibilityRole="button"
                           accessibilityState={{ selected: on }}
                           accessibilityLabel={`${cell.day}, ${cell.kinds.length} ${c.calendarTitle}`}
                           onPress={() => setPicked(cell.date)}
                           style={{
-                            height: 40,
+                            minHeight: 40,
                             borderRadius: 12,
                             alignItems: 'center',
                             justifyContent: 'center',
@@ -329,6 +330,7 @@ export function MoneyCalendar({
               const fg = on ? theme.color.onBrand : theme.color.text;
               return (
                 <Pressable
+                  hitSlop={{ top: 6, bottom: 6 }}
                   key={ch.value}
                   accessibilityRole="button"
                   accessibilityState={{ selected: on }}
@@ -338,7 +340,7 @@ export function MoneyCalendar({
                     alignItems: 'center',
                     gap: 4,
                     paddingHorizontal: 10,
-                    height: 32,
+                    minHeight: 32,
                     borderRadius: 16,
                     backgroundColor: on ? theme.color.brand : theme.color.surface,
                     borderWidth: 1,

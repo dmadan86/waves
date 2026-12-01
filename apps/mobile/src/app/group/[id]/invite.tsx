@@ -388,6 +388,7 @@ function InviteScreenInner() {
               {/* Opens the members screen. Over the card's corner rather than in
                   the captured row, and pinned to the end so it mirrors in RTL. */}
               <Pressable
+                hitSlop={{ top: 4, bottom: 4 }}
                 accessibilityRole="button"
                 accessibilityLabel={plural(locale, present.length, t.people.inviteMembersPill)}
                 onPress={() => router.push(`/group/${groupId}/members`)}
@@ -395,7 +396,7 @@ function InviteScreenInner() {
                   position: 'absolute',
                   top: theme.spacing.md,
                   end: theme.spacing.md,
-                  height: 36,
+                  minHeight: 36,
                   flexDirection: 'row',
                   alignItems: 'center',
                   gap: theme.spacing.xs,

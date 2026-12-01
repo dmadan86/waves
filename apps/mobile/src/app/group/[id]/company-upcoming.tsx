@@ -127,6 +127,7 @@ function UpcomingBody({ groupId }: { groupId: string }) {
         title={t.calendar.upcoming}
         trailing={
           <Pressable
+            hitSlop={2}
             accessibilityRole="button"
             accessibilityLabel={t.companyDocs.searchLabel}
             onPress={() => {

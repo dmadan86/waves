@@ -51,6 +51,7 @@ export function PlanningTabs({ value }: { value: Tab }) {
         const on = key === value;
         return (
           <Pressable
+            hitSlop={{ top: 4, bottom: 4 }}
             key={key}
             accessibilityRole="tab"
             accessibilityState={{ selected: on }}

@@ -172,7 +172,10 @@ export function PersonalReceiptRow({
               {page ? (
                 <ZoomableGallery pages={[{ url: page }]} index={0} onIndexChange={() => {}} />
               ) : url?.key === value ? (
-                <Pressable style={{ flex: 1, alignItems: 'center', justifyContent: 'center' }}>
+                <Pressable
+                  accessible={false}
+                  style={{ flex: 1, alignItems: 'center', justifyContent: 'center' }}
+                >
                   <Text tone="muted">{t.personalReceipt.unavailable}</Text>
                 </Pressable>
               ) : (

@@ -139,12 +139,12 @@ export function LanguageChoiceList() {
       {restartNeeded ? (
         <Card style={{ backgroundColor: theme.color.buttonPrimary, gap: theme.spacing.sm }}>
           <Row style={{ gap: theme.spacing.sm }}>
-            <Ionicons name="refresh" size={iconSize.md} color={theme.color.onBrand} />
-            <Text variant="subheading" tone="onBrand">
+            <Ionicons name="refresh" size={iconSize.md} color={theme.color.onButtonPrimary} />
+            <Text variant="subheading" tone="onButtonPrimary">
               {t.account.restartTitle}
             </Text>
           </Row>
-          <Text variant="caption" tone="onBrand">
+          <Text variant="caption" tone="onButtonPrimary">
             {isRtlLanguage(language)
               ? t.account.restartBannerMirror
               : t.account.restartBannerUnmirror}

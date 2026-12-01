@@ -58,6 +58,7 @@ export function PersonalSetupCard() {
       </Text>
       {left.map((step) => (
         <Pressable
+          hitSlop={{ top: 4, bottom: 4 }}
           key={step}
           accessibilityRole="button"
           accessibilityLabel={names[step]}

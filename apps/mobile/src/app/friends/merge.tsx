@@ -859,6 +859,7 @@ function ChoiceRow({
   const theme = useTheme();
   return (
     <Pressable
+      hitSlop={{ top: 2, bottom: 2 }}
       accessibilityRole="radio"
       accessibilityState={{ selected: on }}
       accessibilityLabel={label}

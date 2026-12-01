@@ -176,7 +176,7 @@ export default function VerifyEmailScreen() {
                 backgroundColor: theme.color.buttonPrimary,
               }}
             >
-              <Ionicons name="mail-unread-outline" size={44} color={theme.color.onBrand} />
+              <Ionicons name="mail-unread-outline" size={44} color={theme.color.onButtonPrimary} />
             </View>
             <Text
               align="center"

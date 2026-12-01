@@ -242,13 +242,14 @@ export function VendorsBody({
                   const selected = filter === value;
                   return (
                     <Pressable
+                      hitSlop={{ top: 7, bottom: 7 }}
                       key={value}
                       onPress={() => setFilter(value)}
                       accessibilityRole="button"
                       accessibilityState={{ selected }}
                       accessibilityLabel={label}
                       style={{
-                        height: 30,
+                        minHeight: 30,
                         paddingHorizontal: theme.spacing.md,
                         borderRadius: theme.radius.sm,
                         justifyContent: 'center',

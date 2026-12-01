@@ -3282,7 +3282,7 @@ export default function VoiceScreen() {
                           <Ionicons
                             name={current.icon}
                             size={iconSize.xs}
-                            color={theme.color.onBrand}
+                            color={theme.color.onButtonPrimary}
                           />
                         )}
                       </View>

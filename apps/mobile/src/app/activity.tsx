@@ -551,6 +551,7 @@ function ActivityScreen() {
     tinted = false,
   ) => (
     <Pressable
+      hitSlop={2}
       accessibilityRole="button"
       accessibilityLabel={label}
       onPress={onPress}

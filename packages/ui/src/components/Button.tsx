@@ -80,9 +80,12 @@ export function Button({
       accessibilityLabel={label}
       accessibilityState={{ disabled: Boolean(disabled) }}
       disabled={disabled}
+      // A 36-38pt small button plus this reaches the 44pt target (WCAG 2.5.8).
+      hitSlop={size === 'sm' ? { top: 4, bottom: 4 } : undefined}
       style={({ pressed }) => [
         {
-          height,
+          // minHeight, not height: at a large font scale the label grows and must not clip.
+          minHeight: height,
           paddingHorizontal,
           borderRadius: theme.scenic ? theme.radius.pill : theme.radius.md,
           flexDirection: 'row',
@@ -100,7 +103,7 @@ export function Button({
                   ? theme.color.brandPressed
                   : theme.color.brand
                 : variant === 'danger'
-                  ? theme.color.negative
+                  ? theme.color.negativeText
                   : variant === 'secondary'
                     ? theme.color.brandSoft
                     : variant === 'onBrand'
@@ -135,14 +138,13 @@ export function Button({
         numberOfLines={1}
         variant={size === 'sm' ? 'caption' : 'subheading'}
         tone={
-          variant === 'primary' ||
-          variant === 'brand' ||
-          variant === 'onBrandOutline' ||
-          variant === 'danger'
-            ? 'onBrand'
-            : variant === 'ghostDanger'
-              ? 'negative'
-              : 'brand'
+          variant === 'primary'
+            ? 'onButtonPrimary'
+            : variant === 'brand' || variant === 'onBrandOutline' || variant === 'danger'
+              ? 'onBrand'
+              : variant === 'ghostDanger'
+                ? 'negative'
+                : 'brand'
         }
       >
         {label}

@@ -101,6 +101,7 @@ export function WorkToolbar({
             value={query}
             onChangeText={onQueryChange}
             placeholder={t.company.workSearch}
+            accessibilityLabel={t.company.workSearch}
             placeholderTextColor={theme.color.textFaint}
             style={{ flex: 1, minWidth: 0, color: theme.color.text, fontSize: 14, padding: 0 }}
           />

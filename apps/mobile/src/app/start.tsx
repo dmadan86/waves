@@ -489,6 +489,7 @@ export default function StartScreen() {
             />
           </View>
           <Pressable
+            hitSlop={5}
             onPress={avatar.open}
             accessibilityRole="button"
             accessibilityLabel={s.addPhoto}

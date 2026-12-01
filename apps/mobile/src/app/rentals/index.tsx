@@ -335,6 +335,7 @@ function RentalsBody() {
         </ListCard>
         {views.length > 3 ? (
           <Pressable
+            hitSlop={{ top: 4, bottom: 4 }}
             accessibilityRole="button"
             onPress={() => setShowAll((x) => !x)}
             style={{ minHeight: 36, alignItems: 'center', justifyContent: 'center' }}

@@ -572,6 +572,7 @@ export function TicketDetail({ groupId, ticketId }: { groupId: string; ticketId:
               }}
             />
             <Pressable
+              hitSlop={2}
               accessibilityRole="button"
               accessibilityLabel={s.send}
               disabled={!comment.trim() || addComment.isPending}

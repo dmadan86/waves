@@ -298,6 +298,7 @@ export function TipSheet() {
             <Row style={{ justifyContent: 'center', gap: 0 }}>
               {tips.map((entry, index) => (
                 <Pressable
+                  hitSlop={{ top: 8, bottom: 8 }}
                   key={entry.id}
                   accessibilityRole="button"
                   accessibilityLabel={`${index + 1} / ${tips.length}`}
@@ -305,7 +306,7 @@ export function TipSheet() {
                   onPress={() => goTo(index)}
                   style={{
                     minWidth: 28,
-                    height: 28,
+                    minHeight: 28,
                     paddingHorizontal: 4,
                     alignItems: 'center',
                     justifyContent: 'center',

@@ -220,6 +220,7 @@ export function AttendanceMonth({
       ) : null}
       {onViewAll ? (
         <Pressable
+          hitSlop={{ top: 2, bottom: 2 }}
           accessibilityRole="button"
           onPress={onViewAll}
           style={{

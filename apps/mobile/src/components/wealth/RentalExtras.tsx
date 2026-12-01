@@ -199,6 +199,7 @@ export function DetailsCard({
                       ] as const
                     ).map(([icon, label, url]) => (
                       <Pressable
+                        hitSlop={2}
                         key={label}
                         accessibilityRole="button"
                         accessibilityLabel={`${label} ${c.label} ${c.phone}`}

@@ -153,6 +153,7 @@ export function BackupReminder(): React.JSX.Element | null {
     >
       <View style={{ alignSelf: 'stretch', flexDirection: 'row', justifyContent: 'flex-end' }}>
         <Pressable
+          hitSlop={8}
           accessibilityRole="button"
           accessibilityLabel={t.backup.reminderLater}
           onPress={answer}

@@ -46,10 +46,13 @@ export function AmountKeypad({
   currency,
   value,
   onChange,
+  keyLabels,
 }: {
   currency: CurrencyCode;
   value: bigint;
   onChange: (amount: bigint) => void;
+  /** Spoken names for the non-digit keys ("⌫" is "Delete"); the app passes translated ones. */
+  keyLabels?: Partial<Record<'⌫' | '+' | '-' | '×' | '÷' | '.', string>>;
 }) {
   const theme = useTheme();
   const exponent = minorUnitExponent(currency);
@@ -177,7 +180,7 @@ export function AmountKeypad({
             <Pressable
               key={key}
               accessibilityRole="button"
-              accessibilityLabel={key === '⌫' ? 'delete' : key}
+              accessibilityLabel={keyLabels?.[key as keyof typeof keyLabels] ?? key}
               onPress={() => press(key)}
               style={({ pressed }) => ({
                 width: '25%',

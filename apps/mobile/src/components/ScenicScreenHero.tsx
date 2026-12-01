@@ -151,6 +151,7 @@ export function HeroActionCircle({
   const glyphInk = solid ? (ink ?? theme.color.brand) : theme.color.onBrand;
   return (
     <Pressable
+      hitSlop={1}
       accessibilityRole="button"
       accessibilityLabel={label}
       accessibilityState={{ disabled: Boolean(disabled) }}
@@ -424,7 +425,7 @@ export function ScreenHero({
         </Reanimated.View>
       ) : null}
       <View style={{ flex: 1, minWidth: 0 }}>
-        <Text variant="title" tone="onBrand" numberOfLines={1}>
+        <Text variant="title" tone="onBrand" numberOfLines={1} accessibilityRole="header">
           {title}
         </Text>
         {typeof subtitle === 'string' ? (

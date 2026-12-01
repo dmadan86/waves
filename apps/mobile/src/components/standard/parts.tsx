@@ -50,7 +50,7 @@ export function PillButton({
       // Drawn 34dp tall to stay compact; the touch area reaches 46dp.
       hitSlop={{ top: 6, bottom: 6 }}
       style={{
-        height: 34,
+        minHeight: 34,
         flexDirection: 'row',
         alignItems: 'center',
         gap: 6,

@@ -1908,6 +1908,7 @@ function PersonChip({
   const tint = theme.tint[CHIP_TINTS[index % CHIP_TINTS.length] ?? 'sky'];
   return (
     <Pressable
+      hitSlop={{ top: 3, bottom: 3 }}
       accessibilityRole="button"
       accessibilityLabel={removeLabel}
       onPress={onRemove}
@@ -1917,7 +1918,7 @@ function PersonChip({
         gap: theme.spacing.xs,
         paddingStart: 4,
         paddingEnd: theme.spacing.sm,
-        height: 38,
+        minHeight: 38,
         borderRadius: theme.radius.pill,
         backgroundColor: theme.color.surfaceMuted,
         opacity: pressed ? 0.6 : 1,

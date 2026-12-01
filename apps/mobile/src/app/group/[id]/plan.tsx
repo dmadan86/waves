@@ -987,6 +987,7 @@ function PlanScreen() {
                       value={title}
                       onChangeText={setTitle}
                       placeholder={t.whatIsPlanned}
+                      accessibilityLabel={t.whatIsPlanned}
                       placeholderTextColor={theme.color.textFaint}
                       autoFocus
                       onSubmitEditing={() => void submit(day.day)}

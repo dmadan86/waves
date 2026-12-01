@@ -564,12 +564,13 @@ function CompanyEntryScreenInner() {
             action={
               saved ? null : (
                 <Pressable
+                  hitSlop={{ top: 2, bottom: 2 }}
                   accessibilityRole="button"
                   accessibilityState={{ disabled: saving || add.isPending || !view.ready }}
                   disabled={saving || add.isPending || !view.ready}
                   onPress={() => void save()}
                   style={{
-                    height: 40,
+                    minHeight: 40,
                     justifyContent: 'center',
                     paddingHorizontal: theme.spacing.lg,
                     borderRadius: theme.radius.sm,
@@ -906,6 +907,7 @@ function CompanyEntryScreenInner() {
                 trailing={
                   photoRoom && !editing ? (
                     <Pressable
+                      hitSlop={2}
                       accessibilityRole="button"
                       accessibilityLabel={t.company.takePhoto}
                       onPress={() => void addPhoto('camera')}

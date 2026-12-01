@@ -10,7 +10,15 @@ import type { typography } from '../tokens';
 
 export type TextVariant = keyof typeof typography;
 export type TextTone =
-  'default' | 'muted' | 'faint' | 'brand' | 'positive' | 'negative' | 'onBrand';
+  | 'default'
+  | 'muted'
+  | 'faint'
+  | 'brand'
+  | 'positive'
+  | 'negative'
+  | 'onBrand'
+  /** Ink on a `buttonPrimary` fill: white in both themes (`onBrand` is navy in dark). */
+  | 'onButtonPrimary';
 
 /**
  * The colour a tone resolves to.
@@ -30,7 +38,10 @@ export function toneColor(theme: Theme, tone: TextTone): string {
     case 'positive':
       return theme.color.positive;
     case 'negative':
-      return theme.color.negative;
+      // The 4.5:1 red: `negative` is the brighter fill red (3.4:1 on white).
+      return theme.color.negativeText;
+    case 'onButtonPrimary':
+      return theme.color.onButtonPrimary;
     case 'onBrand':
       return theme.color.onBrand;
     default:

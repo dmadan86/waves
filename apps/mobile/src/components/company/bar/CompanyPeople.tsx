@@ -209,6 +209,7 @@ export function CompanyPeople({
     on = false,
   ) => (
     <Pressable
+      hitSlop={2}
       key={icon}
       accessibilityRole="button"
       accessibilityLabel={label}
@@ -305,6 +306,7 @@ export function CompanyPeople({
 
         {notEmployed ? (
           <Pressable
+            hitSlop={{ top: 5, bottom: 5 }}
             accessibilityRole="button"
             onPress={onLeaveNotEmployed}
             style={{
@@ -313,7 +315,7 @@ export function CompanyPeople({
               alignItems: 'center',
               gap: 6,
               paddingHorizontal: 12,
-              height: 34,
+              minHeight: 34,
               borderRadius: theme.radius.pill,
               backgroundColor: theme.color.brandSoft,
             }}
@@ -327,6 +329,7 @@ export function CompanyPeople({
 
         {activeToday ? (
           <Pressable
+            hitSlop={{ top: 5, bottom: 5 }}
             accessibilityRole="button"
             onPress={() => router.replace(`/group/${groupId}/company-people`)}
             style={{
@@ -335,7 +338,7 @@ export function CompanyPeople({
               alignItems: 'center',
               gap: 6,
               paddingHorizontal: 12,
-              height: 34,
+              minHeight: 34,
               borderRadius: theme.radius.pill,
               backgroundColor: theme.color.brandSoft,
             }}

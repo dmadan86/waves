@@ -286,6 +286,7 @@ function LoansScreenBody() {
                 const text = `${label}${hidden ? '' : ` (${counts[value]})`}`;
                 return (
                   <Pressable
+                    hitSlop={{ top: 6, bottom: 6 }}
                     key={value}
                     accessibilityRole="tab"
                     accessibilityState={{ selected: on }}
@@ -902,6 +903,7 @@ function LoanEditor({
               const on = tab.value === direction;
               return (
                 <Pressable
+                  hitSlop={{ top: 1, bottom: 1 }}
                   key={tab.value}
                   accessibilityRole="tab"
                   accessibilityState={{ selected: on }}
@@ -910,7 +912,7 @@ function LoanEditor({
                   style={{
                     opacity: locked && !on ? 0.4 : 1,
                     flex: 1,
-                    height: 42,
+                    minHeight: 42,
                     borderRadius: 21,
                     flexDirection: 'row',
                     alignItems: 'center',

@@ -205,8 +205,12 @@ export default function AttendanceView({
         {[{ value: '' as const, label: t.company.empFilterAll }, ...options].map((o) => (
           <Pressable
             key={o.value}
+            accessibilityRole="button"
+            accessibilityState={{ selected: (value ?? '') === o.value }}
             onPress={() => change((o.value || null) as V | null)}
             style={{
+              minHeight: 44,
+              justifyContent: 'center',
               borderRadius: 12,
               paddingHorizontal: 12,
               paddingVertical: 8,

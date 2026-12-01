@@ -320,6 +320,7 @@ function MembersScreen() {
           actions={
             canAdd ? (
               <Pressable
+                hitSlop={{ top: 6, bottom: 6 }}
                 accessibilityRole="button"
                 accessibilityLabel={t.people.invite}
                 onPress={() => router.push(`/group/${groupId}/invite`)}
@@ -327,7 +328,7 @@ function MembersScreen() {
                   flexDirection: 'row',
                   alignItems: 'center',
                   gap: 6,
-                  height: 32,
+                  minHeight: 32,
                   paddingHorizontal: 12,
                   borderRadius: theme.radius.pill,
                   backgroundColor: theme.color.brandSoft,

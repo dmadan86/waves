@@ -506,6 +506,7 @@ export function ClientDetail({ groupId, clientId }: { groupId: string; clientId:
                   trailing={
                     canWrite && client.stage !== 'lost' ? (
                       <Pressable
+                        hitSlop={{ top: 2, bottom: 2 }}
                         accessibilityRole="button"
                         accessibilityLabel={s.inqNew}
                         onPress={() => setNewInquiry(true)}
@@ -513,7 +514,7 @@ export function ClientDetail({ groupId, clientId }: { groupId: string; clientId:
                           flexDirection: 'row',
                           alignItems: 'center',
                           gap: 4,
-                          height: 40,
+                          minHeight: 40,
                           paddingHorizontal: theme.spacing.lg,
                           borderRadius: theme.radius.sm,
                           backgroundColor: theme.color.brandSoft,

@@ -169,6 +169,7 @@ export function TaskBoard({ groupId }: { groupId: string }) {
           const on = pill === p.key;
           return (
             <Pressable
+              hitSlop={{ top: 4, bottom: 4 }}
               key={p.key}
               accessibilityRole="button"
               accessibilityState={{ selected: on }}

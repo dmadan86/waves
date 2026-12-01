@@ -405,6 +405,7 @@ export default function ReadMessagesScreen(): React.JSX.Element | null {
                 const selected = days === window;
                 return (
                   <Pressable
+                    hitSlop={{ top: 2, bottom: 2 }}
                     key={window}
                     accessibilityRole="radio"
                     accessibilityState={{ selected }}
@@ -413,7 +414,7 @@ export default function ReadMessagesScreen(): React.JSX.Element | null {
                       flexDirection: 'row',
                       alignItems: 'center',
                       gap: 6,
-                      height: 40,
+                      minHeight: 40,
                       paddingHorizontal: theme.spacing.lg,
                       borderRadius: theme.radius.pill,
                       backgroundColor: selected ? theme.color.brand : theme.color.brandSoft,

@@ -786,13 +786,14 @@ export function GroupCoverSheet({
               const selected = tab === entry.id;
               return (
                 <Pressable
+                  hitSlop={{ top: 2, bottom: 2 }}
                   key={entry.id}
                   accessibilityRole="tab"
                   accessibilityState={{ selected }}
                   onPress={() => setTab(entry.id)}
                   style={{
                     flex: 1,
-                    height: 40,
+                    minHeight: 40,
                     flexDirection: 'row',
                     alignItems: 'center',
                     justifyContent: 'center',

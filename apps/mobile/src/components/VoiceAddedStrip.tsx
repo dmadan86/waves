@@ -30,6 +30,7 @@ export function VoiceAddedStrip({
   if (count === 0) return null;
   return (
     <Pressable
+      hitSlop={{ top: 2, bottom: 2 }}
       accessibilityRole="button"
       onPress={() => markVoiceSeen(groupId)}
       style={{
