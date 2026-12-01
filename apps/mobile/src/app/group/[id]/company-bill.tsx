@@ -46,7 +46,7 @@ import { renderCompanyDocHtml, type CompanyDocPdfOptions } from '@/lib/companyDo
 import { useDialog } from '@/lib/dialog';
 import { closingStamp, docTimeline } from '@/lib/docTimeline';
 import { dateFrom, isoDate, showDate, showTime } from '@/lib/expenseDay';
-import { router } from '@/lib/navigation';
+import { router, useGoBack } from '@/lib/navigation';
 import { printAvailable, printHtml, printHtmlToFile } from '@/lib/print';
 
 export async function shareCompanyDocPdf(
@@ -82,6 +82,7 @@ export default function CompanyBillScreen() {
     payFailed,
   } = useLocalSearchParams<{ id: string; docId?: string; share?: string; payFailed?: string }>();
   const view = useCompanyDocs(id);
+  const goBack = useGoBack(`/group/${id}`);
   const { group } = useGroup(id);
   const logoUrl = useGroupPhotoUrl(group.data?.photo_path);
   const status = useSetEstimateStatus(id);
@@ -244,7 +245,7 @@ export default function CompanyBillScreen() {
                       })
                     ) {
                       await remove.mutateAsync({ docId: doc.id });
-                      router.back();
+                      goBack();
                     }
                   }),
               },
