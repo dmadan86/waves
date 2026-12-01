@@ -57,6 +57,7 @@ import {
   NavRow,
   PairGroupCard,
   PairHero,
+  PairTitle,
   PairSheet,
   PickGroupSheet,
 } from '@/components/person/pairParts';
@@ -207,14 +208,10 @@ function PersonDetailScreen() {
               ) : null}
             </View>
             <View style={{ flex: 1, minWidth: 0, gap: 2 }}>
-              <Text
-                variant="title"
-                numberOfLines={1}
-                style={{ color: '#FFFFFF', ...HERO_TEXT_SHADOW }}
-              >
+              <PairTitle numberOfLines={1}>
                 {title}
                 {profile?.is_you ? ` (${t.person.you})` : ''}
-              </Text>
+              </PairTitle>
               {groupCount > 0 ? (
                 <Text
                   variant="caption"

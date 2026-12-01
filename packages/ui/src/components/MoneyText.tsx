@@ -10,6 +10,7 @@ import {
   type Money,
 } from '@waves/core';
 
+import { fadedFractionColor, rgb } from '../fadedFraction';
 import { useTheme } from '../theme';
 import { Text, toneColor, type TextProps, type TextTone, type TextVariant } from './Text';
 
@@ -50,13 +51,6 @@ export interface MoneyTextProps extends Omit<TextProps, 'children' | 'tone'> {
    */
   exact?: boolean;
 }
-
-/**
- * Enough to read the paise as secondary, not so little they look disabled.
- * Written as an alpha suffix on the tone's own colour, so a faded fraction is
- * the same hue as the amount it belongs to on every surface.
- */
-const FRACTION_ALPHA = '8C';
 
 /**
  * Money is never rendered as a bare number: it carries its own colour semantics
@@ -104,7 +98,13 @@ export function MoneyText({
   const flattened = StyleSheet.flatten(style) as TextStyle | undefined;
   const base =
     typeof flattened?.color === 'string' ? flattened.color : toneColor(theme, resolvedTone);
-  const fadedColor = base.length === 7 && base.startsWith('#') ? `${base}${FRACTION_ALPHA}` : base;
+  // An overriding colour sits on a panel we cannot see (white on the brand hero): a light fade.
+  const fadedColor =
+    typeof flattened?.color === 'string'
+      ? rgb(base)
+        ? `${base}D9`
+        : base
+      : fadedFractionColor(base, [theme.color.bg, theme.color.surface]);
 
   return (
     <Text
