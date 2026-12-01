@@ -50,7 +50,6 @@ import { personalHomeIdentity } from '@/data/personalHomeIdentity';
 import { useProfileForDisplay } from '@/lib/profileCache';
 import { useDefaultCurrency } from '@/lib/currency';
 import { useAuth, useViewerId } from '@/lib/auth';
-import { shouldAutoOfferSetup } from '@/lib/personalSetup';
 import { router } from '@/lib/navigation';
 import { useSync } from '@/sync';
 import { useStrings } from '@/i18n';
@@ -75,7 +74,7 @@ function MeLedger() {
   const clearance = useTabBarClearance();
   const { t } = useStrings();
   const deviceCurrency = useDefaultCurrency();
-  const { hydrated } = useSync();
+  const { hydrated, hasSynced } = useSync();
   // Name and currency survive an offline cold start (display only).
   const displayProfile = useProfileForDisplay();
   const ledger = usePersonalLedger();
@@ -152,8 +151,10 @@ function MeLedger() {
   // rather than a screen caught mid-hydration. A month of zeroes is a form to
   // fill in with no reason attached; the first run says the promise instead,
   // and everything below comes back the moment there is one record to draw.
+  // hasSynced: after a sign-in the mirror is empty until the first pull lands.
   const blank =
     hydrated &&
+    hasSynced &&
     ledger.txns.length === 0 &&
     ledger.recurrings.length === 0 &&
     ledger.loans.length === 0 &&
@@ -162,7 +163,6 @@ function MeLedger() {
     return (
       <>
         <PersonalFirstRun t={t} />
-        <OpenSetupOnce ownerId={ownerId} />
       </>
     );
   }
@@ -202,16 +202,6 @@ function MeLedger() {
  * The privacy line stays, and stays early: the one question anybody has about
  * a personal ledger inside a bill-splitting app is who else can see it.
  */
-/** A blank ledger opens the setup flow once per account (setup records `started`); backing out leaves the first-run screen. */
-let setupOffered = false;
-function OpenSetupOnce({ ownerId }: { ownerId: string | null | undefined }) {
-  useEffect(() => {
-    if (setupOffered || !ownerId) return;
-    setupOffered = true;
-    void shouldAutoOfferSetup(ownerId).then((offer) => offer && router.push('/personal/setup'));
-  }, [ownerId]);
-  return null;
-}
 
 function PersonalFirstRun({ t }: { t: ReturnType<typeof useStrings>['t'] }) {
   const theme = useTheme();
