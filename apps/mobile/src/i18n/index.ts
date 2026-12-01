@@ -9227,6 +9227,10 @@ export interface UiStrings {
     capHint: string;
     amountLabel: string;
     dayLabel: string;
+    incomeSub: string;
+    billsSub: string;
+    addExpense: string;
+    removeBill: string;
     revealTitle: string;
     comingIn: string;
     fixedBills: string;
@@ -18081,6 +18085,10 @@ const en: UiStrings = {
     capHint: 'Your income minus fixed bills',
     amountLabel: 'Amount',
     dayLabel: 'Day of the month',
+    incomeSub: 'This helps us set up a plan that works for you.',
+    billsSub: 'Add your regular monthly and yearly expenses.',
+    addExpense: 'Add another expense',
+    removeBill: 'Remove {name}',
     revealTitle: 'Your {month}',
     comingIn: 'Coming in',
     fixedBills: 'Fixed bills',
@@ -27022,6 +27030,10 @@ const ta: UiStrings = {
     capHint: 'உங்கள் வருமானம் கழித்தல் நிலையான கட்டணங்கள்',
     amountLabel: 'தொகை',
     dayLabel: 'மாதத்தின் நாள்',
+    incomeSub: 'இது உங்களுக்கு ஏற்ற திட்டத்தை அமைக்க உதவும்.',
+    billsSub: 'உங்கள் வழக்கமான மாதாந்திர, ஆண்டு செலவுகளைச் சேர்க்கவும்.',
+    addExpense: 'மற்றொரு செலவைச் சேர்',
+    removeBill: '{name} நீக்கு',
     revealTitle: 'உங்கள் {month}',
     comingIn: 'வரவு',
     fixedBills: 'நிலையான கட்டணங்கள்',
@@ -35770,6 +35782,10 @@ const hi: UiStrings = {
     capHint: 'आपकी आमदनी में से तय बिल घटाकर',
     amountLabel: 'रकम',
     dayLabel: 'महीने की तारीख़',
+    incomeSub: 'इससे हम आपके लिए सही योजना बना पाते हैं।',
+    billsSub: 'अपने नियमित मासिक और वार्षिक खर्च जोड़ें।',
+    addExpense: 'एक और खर्च जोड़ें',
+    removeBill: '{name} हटाएँ',
     revealTitle: 'आपका {month}',
     comingIn: 'आमदनी',
     fixedBills: 'तय बिल',
@@ -45508,6 +45524,10 @@ const ar: UiStrings = {
     capHint: 'دخلك ناقص الفواتير الثابتة',
     amountLabel: 'المبلغ',
     dayLabel: 'يوم الشهر',
+    incomeSub: 'هذا يساعدنا على إعداد خطة تناسبك.',
+    billsSub: 'أضف مصروفاتك الشهرية والسنوية المنتظمة.',
+    addExpense: 'إضافة مصروف آخر',
+    removeBill: 'حذف {name}',
     revealTitle: '{month} الخاص بك',
     comingIn: 'الداخل',
     fixedBills: 'الفواتير الثابتة',

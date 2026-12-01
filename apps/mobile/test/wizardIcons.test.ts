@@ -58,6 +58,7 @@ describe('wizard icons', () => {
       ...Object.values(icons.EAT_ICON),
       ...Object.values(icons.SAVINGS_ICON),
       ...Object.values(icons.STEP_ICON),
+      ...Object.values(icons.BILL_ICON),
       icons.ESCALATION_ICON,
       icons.EATEN_EACH_ICON,
     ];

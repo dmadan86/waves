@@ -80,7 +80,7 @@ function ProgressFill({ pct }: { pct: number }) {
 const TILE_TINTS = ['lilac', 'sky', 'peach', 'mint', 'pink', 'coral'] as const;
 
 /** Step icon in a soft brand circle with "Step n of N" beside it, above the question. */
-export function StepHeader({ icon }: { icon: IconName }) {
+export function StepHeader({ icon, label }: { icon: IconName; label?: string }) {
   const theme = useTheme();
   return (
     <Row style={{ alignItems: 'center', gap: theme.spacing.md }}>
@@ -96,6 +96,11 @@ export function StepHeader({ icon }: { icon: IconName }) {
       >
         <Ionicons name={icon} size={28} color={theme.color.brand} />
       </View>
+      {label ? (
+        <Text variant="caption" tone="muted">
+          {label}
+        </Text>
+      ) : null}
     </Row>
   );
 }
