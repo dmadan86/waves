@@ -44,6 +44,20 @@ export type CompanyEntryKind =
 export type CompanyEntryStatus = 'submitted' | 'approved' | 'rejected' | 'reimbursed';
 export type CompanyCalcMode =
   'typed' | 'days_rate' | 'fixed_weekly' | 'fixed_monthly' | 'distance_rate';
+/** Unit a mileage distance is entered in. Rates are per one unit of the entry. */
+export type DistanceUnit = 'km' | 'mi';
+
+/** Anything but 'mi' (an old row or app that never sent a unit) is km. */
+export function normaliseDistanceUnit(unit: unknown): DistanceUnit {
+  return unit === 'mi' ? 'mi' : 'km';
+}
+
+/** New companies in the US and UK count miles; everywhere else kilometres. */
+export function defaultDistanceUnit(country: string | null | undefined): DistanceUnit {
+  const code = (country ?? '').toUpperCase();
+  return code === 'US' || code === 'GB' ? 'mi' : 'km';
+}
+
 export type CompanyDirection = 'company_to_employee' | 'employee_to_company';
 
 export const COMPANY_ENTRY_KINDS: readonly CompanyEntryKind[] = [
@@ -98,8 +112,9 @@ export interface CompanyEntry {
   readonly gstRateBps: number | null;
   /** GST included in `amount`, minor units. */
   readonly gstAmount: bigint | null;
-  /** Mileage: kilometres as typed ("12.5"); the rate is `rateMinor` per km. */
+  /** Mileage: the distance as typed ("12.5"), in `distanceUnit` (the name is historical); the rate is `rateMinor` per unit. */
   readonly distanceKm: string | null;
+  readonly distanceUnit: DistanceUnit;
   readonly fromText: string | null;
   readonly toText: string | null;
   /** The reimbursement entry that paid this entry (or, on a reimbursement, null). */
@@ -152,6 +167,7 @@ export interface CompanyEntryRow {
   readonly gst_rate_bps?: number | string | null;
   readonly gst_amount_minor?: string | number | null;
   readonly distance_km?: string | number | null;
+  readonly distance_unit?: string | null;
   readonly from_text?: string | null;
   readonly to_text?: string | null;
   readonly reimbursement_id?: string | null;
@@ -207,6 +223,7 @@ export function companyEntryFromRow(row: CompanyEntryRow): CompanyEntry {
         : BigInt(String(row.gst_amount_minor)),
     distanceKm:
       row.distance_km === null || row.distance_km === undefined ? null : String(row.distance_km),
+    distanceUnit: normaliseDistanceUnit(row.distance_unit),
     fromText: row.from_text ?? null,
     toText: row.to_text ?? null,
     reimbursementId: row.reimbursement_id ?? null,
@@ -268,7 +285,7 @@ export function normaliseDecimalInput(text: string): string {
   return out;
 }
 
-/** Kilometres typed to at most two decimals, as hundredths; null when not a positive distance. */
+/** A distance (km or miles alike) typed to at most two decimals, as hundredths; null when not positive. */
 export function parseDistance(text: string): bigint | null {
   const match = /^(\d{1,6})(?:\.(\d{1,2}))?$/.exec(text.trim());
   if (!match) return null;
@@ -277,7 +294,7 @@ export function parseDistance(text: string): bigint | null {
   return hundredths > 0n ? hundredths : null;
 }
 
-/** km x rate per km, rounded once to the nearest minor unit, halves up (the bata rule). */
+/** distance x rate per unit (km or mile; the maths is the same), rounded once to the nearest minor unit, halves up (the bata rule). */
 export function mileageAmount(distanceKm: string, rateMinor: bigint): bigint | null {
   const hundredths = parseDistance(distanceKm);
   if (hundredths === null || rateMinor < 0n) return null;
@@ -415,6 +432,8 @@ export interface CompanyStatementTotals {
   readonly wageGross: bigint;
   readonly wageRecovery: bigint;
   readonly wageNet: bigint;
+  /** Mileage in hundredths, per unit: kilometres and miles are never added together. */
+  readonly distance: Readonly<Record<DistanceUnit, bigint>>;
 }
 
 export interface CompanyStatement {
@@ -455,6 +474,7 @@ function emptyTotals(): MutableTotals {
     wageGross: 0n,
     wageRecovery: 0n,
     wageNet: 0n,
+    distance: { km: 0n, mi: 0n },
   };
 }
 
@@ -463,6 +483,10 @@ function addToTotals(totals: MutableTotals, entry: CompanyEntry): void {
     case 'expense':
       totals.expenses += entry.amount;
       totals.gst += entry.gstAmount ?? 0n;
+      if (entry.calcMode === 'distance_rate' && entry.distanceKm) {
+        const d = parseDistance(entry.distanceKm) ?? 0n;
+        totals.distance = { ...totals.distance, [entry.distanceUnit]: totals.distance[entry.distanceUnit] + d };
+      }
       {
         const key = entry.category ?? 'other';
         totals.byCategory[key] = (totals.byCategory[key] ?? 0n) + entry.amount;
@@ -640,7 +664,7 @@ export function formatCompanyStatement(
         entry.calcMode === 'days_rate' && entry.days
           ? ` [${entry.days} d]`
           : entry.calcMode === 'distance_rate' && entry.distanceKm
-            ? ` [${entry.distanceKm} km${entry.fromText || entry.toText ? `, ${entry.fromText ?? ''} - ${entry.toText ?? ''}` : ''}]`
+            ? ` [${entry.distanceKm} ${entry.distanceUnit}${entry.fromText || entry.toText ? `, ${entry.fromText ?? ''} - ${entry.toText ?? ''}` : ''}]`
             : '';
       const note = entry.note ? ` - ${entry.note}` : '';
       const vendor = entry.vendor ? ` ${entry.vendor}` : '';
@@ -1041,3 +1065,10 @@ export * from './documents';
 export * from './billUpi';
 export * from './leaveBalance';
 export * from './files';
+
+/** "12.5 mi" / "3 km": hundredths back to text in the entry's unit. */
+export function formatDistance(hundredths: bigint, unit: DistanceUnit): string {
+  const whole = hundredths / 100n;
+  const frac = (hundredths % 100n).toString().padStart(2, '0').replace(/0+$/, '');
+  return `${whole}${frac ? `.${frac}` : ''} ${unit}`;
+}

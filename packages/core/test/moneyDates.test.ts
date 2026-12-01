@@ -31,6 +31,7 @@ const entry = (
   gstRateBps: null,
   gstAmount: null,
   distanceKm: null,
+  distanceUnit: 'km',
   fromText: null,
   toText: null,
   reimbursementId: null,

@@ -97,6 +97,7 @@ type MutationKind =
   | 'company_tags.set'
   | 'company.policies_set'
   | 'company.mileage_rate_set'
+  | 'company.distance_unit_set'
   | 'company.reimburse'
   | 'company_member.add'
   | 'company_member.assign'
@@ -1183,6 +1184,14 @@ export class SyncSession {
           p_member_id: companyUuid(mutation.payload.memberId, 'memberId', true),
           p_rate_minor: companyDecimal(mutation.payload.rateMinor, 'rateMinor', true),
         });
+      case 'company.distance_unit_set': {
+        const unit = mutation.payload.unit;
+        if (unit !== 'km' && unit !== 'mi') companyInvalid('unit');
+        return await this.rpcAsCaller('waves_company_distance_unit_set', {
+          p_group_id: mutation.groupId,
+          p_unit: unit,
+        });
+      }
       case 'company.reimburse':
         return await this.rpcAsCaller('waves_company_reimburse', {
           p_group_id: mutation.groupId,
@@ -3118,6 +3127,7 @@ function companyData(value: unknown): Record<string, unknown> {
     'gstRateBps',
     'gstAmountMinor',
     'distanceKm',
+    'distanceUnit',
     'fromText',
     'toText',
     'projectId',
@@ -3136,6 +3146,9 @@ function companyData(value: unknown): Record<string, unknown> {
     ) {
       throw new HttpError(400, 'VALIDATION_FAILED', `Invalid company field: ${key}`);
     }
+  }
+  if (data.distanceUnit !== undefined && data.distanceUnit !== null && data.distanceUnit !== 'km' && data.distanceUnit !== 'mi') {
+    throw new HttpError(400, 'VALIDATION_FAILED', 'Invalid company field: distanceUnit');
   }
   for (const key of ['projectId', 'fundingManagerId']) {
     if (data[key] !== undefined && data[key] !== null) companyUuid(data[key], key);

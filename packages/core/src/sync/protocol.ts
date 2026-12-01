@@ -74,6 +74,7 @@ export enum MutationKind {
   CompanyTagsSet = 'company_tags.set',
   CompanyPoliciesSet = 'company.policies_set',
   CompanyMileageRateSet = 'company.mileage_rate_set',
+  CompanyDistanceUnitSet = 'company.distance_unit_set',
   CompanyReimburse = 'company.reimburse',
   // Phase 4: team, projects, manager pools and the wage run. The server decides
   // who may do what (owner / the employee's own manager); the client hides the rest.
@@ -514,8 +515,10 @@ export interface CompanyEntryData {
   readonly invoiceNo?: string | null;
   readonly gstRateBps?: number | null;
   readonly gstAmountMinor?: string | null;
-  /** Mileage: kilometres (decimal string, two places); the rate is `rateMinor` per km. */
+  /** Mileage: the distance (decimal string, two places) in `distanceUnit`; the rate is `rateMinor` per unit. */
   readonly distanceKm?: string | null;
+  /** 'km' or 'mi'; absent means km (an older app). */
+  readonly distanceUnit?: 'km' | 'mi' | null;
   readonly fromText?: string | null;
   readonly toText?: string | null;
   readonly occurredOn?: string;
@@ -570,6 +573,11 @@ export interface CompanyPoliciesSetPayload {
 export interface CompanyMileageRateSetPayload {
   readonly memberId: string | null;
   readonly rateMinor: string | null;
+}
+
+/** Admin: the unit new mileage entries default to; existing entries keep their own. */
+export interface CompanyDistanceUnitSetPayload {
+  readonly unit: 'km' | 'mi';
 }
 
 /** Admin: pay one employee's frozen list of claims (and the credits netted in) with one entry. */

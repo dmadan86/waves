@@ -479,6 +479,12 @@ it.each([
     { p_group_id: GROUP_ID, p_member_id: MEMBER_ID, p_rate_minor: null },
   ],
   [
+    'company.distance_unit_set',
+    { unit: 'mi' },
+    'waves_company_distance_unit_set',
+    { p_group_id: GROUP_ID, p_unit: 'mi' },
+  ],
+  [
     'company.reimburse',
     reimbursement,
     'waves_company_reimburse',
@@ -600,6 +606,7 @@ it.each([
   ['company.mileage_rate_set', { memberId: MEMBER_ID, rateMinor: 10 }],
   ['company.mileage_rate_set', { memberId: MEMBER_ID, rateMinor: '-1' }],
   ['company.mileage_rate_set', { memberId: 'foreign', rateMinor: '1' }],
+  ['company.distance_unit_set', { unit: 'yd' }],
   ['company.reimburse', { ...reimbursement, expectedAmountMinor: 100 }],
   ['company.reimburse', { ...reimbursement, claims: [] }],
   [

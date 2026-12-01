@@ -99,7 +99,13 @@ import type {
 } from './protocol';
 import { isStaleOverlay, type QueuedMutation } from './queue';
 import { byNewest, byOldest, compareStampsDesc } from '../time/iso';
-import { allowanceAmount, mileageAmount, normaliseEmployeeId } from '../company/index';
+import {
+  allowanceAmount,
+  defaultDistanceUnit,
+  mileageAmount,
+  normaliseDistanceUnit,
+  normaliseEmployeeId,
+} from '../company/index';
 import { firstOccurrenceOnOrAfter, nextOccurrenceAfter } from '../group/recurring';
 
 /** A row as the server sends it: snake_case, amounts as decimal strings. */
@@ -750,6 +756,8 @@ export function materialiseMembers(
 export interface MirrorGroup extends MirrorRow {
   readonly company_tags?: readonly import('../company/tags').CompanyTag[];
   readonly company_departments?: readonly { readonly id: string; readonly name: string }[];
+  /** Unit new mileage entries default to; absent on older rows means km. */
+  readonly distance_unit?: string;
   readonly company_industry?: import('../company/tags').CompanyIndustry | null;
   readonly id: string;
   readonly name: string | null;
@@ -809,6 +817,7 @@ function buildGroups(state: MirrorState, queue: readonly QueuedMutation[]): Mirr
         cover_emoji: payload.emoji ?? null,
         simplify_debts: payload.simplify !== false,
         country_code: payload.country ?? null,
+        distance_unit: payload.type === 'company' ? defaultDistanceUnit(payload.country) : 'km',
         // `waves_create_group` opts every new group in; the overlay says the
         // same so an offline group's balances do not change when it syncs.
         convert_to_group_currency: true,
@@ -818,6 +827,14 @@ function buildGroups(state: MirrorState, queue: readonly QueuedMutation[]): Mirr
         pending: true,
       });
       continue;
+    }
+
+    if (mutation.kind === 'company.distance_unit_set') {
+      const existing = byId.get(mutation.groupId);
+      if (existing) {
+        const unit = normaliseDistanceUnit((mutation.payload as { unit?: string }).unit);
+        byId.set(mutation.groupId, { ...existing, distance_unit: unit, pending: true });
+      }
     }
 
     if (mutation.kind === 'company_departments.set') {
@@ -1831,6 +1848,7 @@ export interface MirrorCompanyEntry extends MirrorRow {
   readonly gst_rate_bps?: number | null;
   readonly gst_amount_minor?: string | null;
   readonly distance_km?: string | null;
+  readonly distance_unit?: string | null;
   readonly from_text?: string | null;
   readonly to_text?: string | null;
   readonly reimbursement_id?: string | null;
@@ -1936,6 +1954,7 @@ export function materialiseCompanyEntries(
         gst_rate_bps: data.gstRateBps ?? null,
         gst_amount_minor: data.gstAmountMinor ?? null,
         distance_km: data.distanceKm ?? null,
+        distance_unit: normaliseDistanceUnit(data.distanceUnit),
         from_text: data.fromText ?? null,
         to_text: data.toText ?? null,
         reimbursement_id: null,
@@ -1972,6 +1991,7 @@ export function materialiseCompanyEntries(
       if (patch.gstRateBps !== undefined) next.gst_rate_bps = patch.gstRateBps;
       if (patch.gstAmountMinor !== undefined) next.gst_amount_minor = patch.gstAmountMinor;
       if (patch.distanceKm !== undefined) next.distance_km = patch.distanceKm;
+      if (patch.distanceUnit) next.distance_unit = patch.distanceUnit;
       if (patch.fromText !== undefined) next.from_text = patch.fromText;
       if (patch.toText !== undefined) next.to_text = patch.toText;
       if (patch.occurredOn !== undefined) next.occurred_on = patch.occurredOn;
