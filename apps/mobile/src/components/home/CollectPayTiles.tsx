@@ -61,7 +61,7 @@ export function CollectPayTiles({
         <BalanceSide
           iconDisc
           uniformDecimals
-          icon={kind === 'owed' ? 'arrow-up' : 'arrow-down'}
+          icon={kind === 'owed' ? 'arrow-down' : 'arrow-up'}
           color={kind === 'owed' ? theme.color.positive : theme.color.negative}
           amount={side.amount}
           label={label}

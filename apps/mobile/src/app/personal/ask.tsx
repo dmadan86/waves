@@ -149,7 +149,7 @@ function AskScreenBody() {
     const question = text.trim();
     if (!question || state.name === 'asking') return;
     if (!isPaid) {
-      router.push('/paywall');
+      router.push('/settings/upgrade');
       return;
     }
     // No consent, no call: nothing leaves the phone until the person allows it.
@@ -167,7 +167,7 @@ function AskScreenBody() {
     if (result.kind === 'ok') {
       setState({ name: 'answered', question, answer: result.answer });
     } else if (result.kind === 'paid') {
-      router.push('/paywall');
+      router.push('/settings/upgrade');
       setState({ name: 'idle' });
     } else {
       setState({
@@ -253,7 +253,7 @@ function AskScreenBody() {
           <Card style={{ gap: theme.spacing.sm }}>
             <Text style={{ fontWeight: '700' }}>{s.paywallTitle}</Text>
             <Text tone="muted">{s.paywallBody}</Text>
-            <Button label={s.unlock} onPress={() => router.push('/paywall')} />
+            <Button label={s.unlock} onPress={() => router.push('/settings/upgrade')} />
           </Card>
         ) : null}
 
@@ -281,7 +281,7 @@ function AskScreenBody() {
               onPress={() => {
                 if (busy) return;
                 if (isPaid) setText(q);
-                else router.push('/paywall');
+                else router.push('/settings/upgrade');
               }}
             />
           ))}

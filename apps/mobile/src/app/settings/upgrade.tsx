@@ -249,7 +249,7 @@ export default function UpgradeScreen() {
             <View style={{ flex: 1, gap: 2 }}>
               <View style={{ flexDirection: 'row', alignItems: 'center', gap: theme.spacing.sm }}>
                 <Text style={{ fontWeight: '800', fontSize: 17, flex: 1 }}>Free</Text>
-                {!isPaid ? (
+                {!isPaid && trial === null ? (
                   <View
                     style={{
                       backgroundColor: theme.color.brandSoft,
@@ -494,7 +494,7 @@ export default function UpgradeScreen() {
                       />
                     ) : null}
                     <Text tone="onBrand" style={{ fontSize: 17, fontWeight: '700' }}>
-                      {purchasing ? t.paywall.subscribing : 'Upgrade to Pro'}
+                      {ctaLabel}
                     </Text>
                   </Pressable>
                 ) : null}

@@ -31,6 +31,7 @@ import {
   useTheme,
 } from '@waves/ui';
 
+import { SkeletonList } from '@/components/Skeletons';
 import { PlainHeader } from '@/components/standard/PlainHeader';
 import { useInstalledPacks, usePacks, useRequestPack, type ShelfPack } from '@/data/packs';
 import { plural, useStrings } from '@/i18n';
@@ -71,13 +72,19 @@ export default function PacksScreen() {
           </Text>
         }
         ListEmptyComponent={
-          <View style={{ paddingTop: theme.spacing.xxxl, gap: theme.spacing.lg }}>
-            <EmptyState
-              title={packs.isError ? t.loadError : t.packs.empty}
-              body={packs.isError ? t.packs.offline : t.packs.emptyBody}
-            />
-            {packs.isError ? <Button label={t.retry} onPress={() => void packs.refetch()} /> : null}
-          </View>
+          packs.isLoading ? (
+            <SkeletonList rows={4} />
+          ) : (
+            <View style={{ paddingTop: theme.spacing.xxxl, gap: theme.spacing.lg }}>
+              <EmptyState
+                title={packs.isError ? t.loadError : t.packs.empty}
+                body={packs.isError ? t.packs.offline : t.packs.emptyBody}
+              />
+              {packs.isError ? (
+                <Button label={t.retry} onPress={() => void packs.refetch()} />
+              ) : null}
+            </View>
+          )
         }
         renderItem={({ item }) => (
           <PackRow

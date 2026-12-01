@@ -4,7 +4,7 @@ import { useState } from 'react';
 import { Pressable, ScrollView, View } from 'react-native';
 
 import { blockedBy, isStaleOverlay, type QueuedMutation } from '@waves/core';
-import { iconSize, Row, Screen, Text, useTabBarClearance, useTheme } from '@waves/ui';
+import { Button, iconSize, Row, Screen, Text, useTabBarClearance, useTheme } from '@waves/ui';
 
 import { PlainHeader } from '@/components/standard/PlainHeader';
 import { IconDisc } from '@/components/company/dashboard/overviewKit';
@@ -268,6 +268,14 @@ export default function PendingChangesScreen() {
             </Row>
           </StandardCard>
         ))}
+
+        {view.length > 1 ? (
+          <Button
+            label={p.retryAll}
+            variant="secondary"
+            onPress={() => view.forEach(({ item }) => void retry(item.clientMutationId))}
+          />
+        ) : null}
 
         <Pressable
           accessibilityRole="button"
