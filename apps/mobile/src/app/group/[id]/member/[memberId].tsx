@@ -765,8 +765,8 @@ function MemberScreen() {
 
   const greenBg = theme.color.positiveSoft;
   const greenIcon = theme.color.positive;
-  const amberBg = theme.scheme === 'dark' ? theme.color.surfaceMuted : '#FDF1DC';
-  const amberIcon = theme.scheme === 'dark' ? theme.color.textMuted : '#B9740A';
+  const amberBg = theme.tint.peach.bg;
+  const amberIcon = theme.tint.peach.ink;
 
   // The person card's identity block — avatar, name, admin crown and badges —
   // built once and wrapped in a Pressable only when there is somewhere for it

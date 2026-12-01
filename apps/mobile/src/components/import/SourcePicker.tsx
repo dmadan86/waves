@@ -34,13 +34,6 @@ export type SourceChoice = 'file' | 'splitwise' | 'screenshot';
 const BANNER = require('../../../assets/images/import-banner.webp') as number;
 const BANNER_HEIGHT = 178;
 
-// The spreadsheet green is the file's own colour (Sheets, Excel), not a money
-// hue, so it lives here rather than in the palette.
-const SHEET_GREEN = {
-  light: { fill: '#E3F4E8', ink: '#1E8E3E' },
-  dark: { fill: '#1C3A28', ink: '#7FD69B' },
-};
-
 /** The banner and the group's name, with the back arrow over the sky. */
 export function ImportHero({
   groupName,
@@ -116,7 +109,7 @@ export function SourcePicker({
   const reduceMotion = useReducedMotion();
   const busy = stage !== null;
   const dark = theme.scheme === 'dark';
-  const sheet = dark ? SHEET_GREEN.dark : SHEET_GREEN.light;
+  const sheet = { fill: theme.tint.mint.bg, ink: theme.tint.mint.ink };
 
   const rows: {
     choice: SourceChoice;

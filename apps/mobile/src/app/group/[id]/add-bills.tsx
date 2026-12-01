@@ -239,7 +239,7 @@ function AddBillsScreen() {
         ) : null}
         <Button
           label={details ? plural(locale, chosen.length, h.pickSave) : h.pickNext}
-          disabled={chosen.length === 0 || (details && (!ready || busy))}
+          disabled={chosen.length === 0 || (details && (!ready || busy || !group.data))}
           onPress={() => (details ? void save() : setDetails(true))}
         />
       </View>

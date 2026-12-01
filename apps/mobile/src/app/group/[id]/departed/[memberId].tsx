@@ -52,6 +52,7 @@ import { useDialog } from '@/lib/dialog';
 import { friendlyError } from '@/lib/errors';
 import { settleHref } from '@/lib/groupTab';
 import { router, useGoBack } from '@/lib/navigation';
+import { useToast } from '@/lib/toast';
 import { SyncStatus, useSync } from '@/sync';
 
 function DepartedExpensesScreen() {
@@ -68,6 +69,7 @@ function DepartedExpensesScreen() {
   const { status } = useSync();
   const network = Network.useNetworkState();
   const { confirm } = useDialog();
+  const toast = useToast();
   const [selectedIds, setSelectedIds] = useState<Set<string>>(() => new Set());
   const [category, setCategory] = useState<string | null>(null);
   const [mode, setMode] = useState<ResplitMode>('share_equally');
@@ -195,8 +197,14 @@ function DepartedExpensesScreen() {
     if (!(await confirm({ title: label, body, confirmLabel: plural(locale, count, s.confirm) })))
       return;
     const connection = await Network.getNetworkStateAsync().catch(() => null);
-    if (!connection || connection.isConnected === false || connection.isInternetReachable === false)
+    if (
+      !connection ||
+      connection.isConnected === false ||
+      connection.isInternetReachable === false
+    ) {
+      toast.show(s.offlineRetry, 'negative');
       return;
+    }
     mutation.mutate({ memberId, items }, { onSuccess: () => router.back() });
   };
   const checkbox = (
@@ -244,10 +252,22 @@ function DepartedExpensesScreen() {
         ),
       )
       .join(' · ');
-  if (!member || !admin || !member.left_at)
+  if (members.isLoading || everyone.isLoading)
+    return (
+      <Screen>
+        <ActivityIndicator color={theme.color.brand} style={{ marginTop: theme.spacing.xl }} />
+      </Screen>
+    );
+  if (!member || !member.left_at)
     return (
       <Screen>
         <EmptyState title={t.people.memberNotFound} body={t.people.memberNotFoundBody} />
+      </Screen>
+    );
+  if (!admin)
+    return (
+      <Screen>
+        <EmptyState title={s.adminOnly} />
       </Screen>
     );
   return (

@@ -849,7 +849,7 @@ function AddTile({
         gap: 2,
         padding: 10,
         borderRadius: theme.radius.lg,
-        backgroundColor: blue ? '#E4EEFF' : theme.color.brandSoft,
+        backgroundColor: blue ? theme.tint.sky.bg : theme.color.brandSoft,
         opacity: pressed ? 0.7 : 1,
       })}
     >
@@ -861,10 +861,14 @@ function AddTile({
             borderRadius: 14,
             alignItems: 'center',
             justifyContent: 'center',
-            backgroundColor: blue ? '#CFE0FF' : theme.color.surface,
+            backgroundColor: blue ? theme.color.surface : theme.color.surface,
           }}
         >
-          <Ionicons name={icon} size={iconSize.md} color={blue ? '#2F6FE0' : theme.color.brand} />
+          <Ionicons
+            name={icon}
+            size={iconSize.md}
+            color={blue ? theme.tint.sky.ink : theme.color.brand}
+          />
         </View>
         <View
           style={{
@@ -879,7 +883,7 @@ function AddTile({
           <Ionicons
             name={directionalIcon('chevron-forward')}
             size={12}
-            color={blue ? '#2F6FE0' : theme.color.brand}
+            color={blue ? theme.tint.sky.ink : theme.color.brand}
           />
         </View>
       </Row>

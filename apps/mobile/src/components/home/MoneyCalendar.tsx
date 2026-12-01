@@ -23,6 +23,7 @@ import { usePostRecurring } from '@/data/postRecurring';
 import { plural, useStrings } from '@/i18n';
 import { useBottomClearance } from '@/lib/clearance';
 import { router } from '@/lib/navigation';
+import { useToast } from '@/lib/toast';
 import { WEEK_START } from '@/lib/calendarGrid';
 import { shiftMonth } from '@/lib/monthNav';
 import {
@@ -74,6 +75,7 @@ export function MoneyCalendar({
   const { t, locale } = useStrings();
   const c = t.comingUp;
   const clearance = useBottomClearance();
+  const toast = useToast();
   const { sources, dc, today, ledgerRules, groupRules } = useComingUp({
     groupId,
     ledgerGroupId,
@@ -122,8 +124,9 @@ export function MoneyCalendar({
     if (action === 'markPaid') {
       const rule = ledgerRules.find((r) => r.id === item.sourceId);
       const groupRule = groupRules.find((r) => r.id === item.sourceId);
-      if (rule && !groupId) void post(rule, item.date);
-      else if (groupRule) void markGroupPaid(groupRule, item.date);
+      const failed = (): void => toast.show(t.couldNotSave, 'negative');
+      if (rule && !groupId) post(rule, item.date).catch(failed);
+      else if (groupRule) markGroupPaid(groupRule, item.date).catch(failed);
       else router.push(item.href as never);
       return;
     }

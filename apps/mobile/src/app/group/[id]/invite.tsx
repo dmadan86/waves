@@ -22,6 +22,7 @@ import {
   Callout,
   Card,
   directionalIcon,
+  EmptyState,
   iconSize,
   Row,
   Screen,
@@ -256,6 +257,14 @@ function InviteScreenInner() {
     setCopied(true);
     setTimeout(() => setCopied(false), 2000);
   };
+
+  if (!group.isLoading && !group.data)
+    return (
+      <Screen edges={[]}>
+        <PlainHeader title={t.people.inviteTitle} />
+        <EmptyState title={t.group.notFound} />
+      </Screen>
+    );
 
   return (
     <Screen edges={[]}>

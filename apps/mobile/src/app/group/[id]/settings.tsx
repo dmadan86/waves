@@ -819,7 +819,10 @@ function GroupSettingsScreen() {
     });
     if (picked !== 'split' && picked !== 'pool') return;
     if (!canSwitchLedgerMode(isAdmin, from, picked)) return;
-    updateGroup.mutate({ ledger_mode: picked });
+    updateGroup.mutate(
+      { ledger_mode: picked },
+      { onError: () => toast.show(t.couldNotSave, 'negative') },
+    );
   };
 
   const infoDot = (key: 'simplify' | 'mute', title: string): ReactNode => (
