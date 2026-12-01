@@ -340,18 +340,18 @@ export function SiteHeader({
           className={`absolute inset-x-0 flex max-h-[calc(100dvh-4.25rem)] -translate-y-2 flex-col overflow-hidden rounded-b-[24px] bg-bg opacity-0 shadow-[var(--w-shadow-lg)] transition-[opacity,translate] duration-160 ease-in group-data-shown:translate-y-0 group-data-shown:opacity-100 group-data-shown:duration-220 group-data-shown:ease-out motion-reduce:translate-y-0 motion-reduce:transition-none ${panelTop}`}
         >
           <div className="min-h-0 flex-1 overflow-y-auto overscroll-contain">
-            <div className="mx-auto max-w-[73rem] px-5 pt-2 pb-4 sm:px-8">
+            <div className="mx-auto max-w-[73rem] px-5 pt-1 pb-2 sm:px-8">
               <nav aria-label="Mobile">
                 {links.map((link, i) => (
                   <div
                     key={link.href}
                     style={{ '--i': Math.min(i, 5) } as React.CSSProperties}
-                    className="translate-y-1.5 opacity-0 transition-[opacity,translate] duration-160 group-data-shown:translate-y-0 group-data-shown:opacity-100 group-data-shown:delay-[calc(var(--i)*30ms)] group-data-shown:duration-220 group-data-shown:ease-out motion-reduce:translate-y-0 motion-reduce:transition-none"
+                    className="border-b border-line/50 last:border-0 translate-y-1.5 opacity-0 transition-[opacity,translate] duration-160 group-data-shown:translate-y-0 group-data-shown:opacity-100 group-data-shown:delay-[calc(var(--i)*30ms)] group-data-shown:duration-220 group-data-shown:ease-out motion-reduce:translate-y-0 motion-reduce:transition-none"
                   >
                     <a
                       href={link.href}
                       onClick={closeMenu}
-                      className="flex min-h-14 items-center justify-between rounded-xl px-3 text-[1.125rem] font-medium text-ink transition-colors hover:bg-chip active:bg-chip"
+                      className="flex min-h-[46px] items-center justify-between rounded-xl px-3 text-base font-medium text-ink transition-colors hover:bg-chip active:bg-chip"
                     >
                       {link.label}
                       <Chevron className="h-4 w-4 -rotate-90 text-ink-3 rtl:rotate-90" />
@@ -359,10 +359,14 @@ export function SiteHeader({
                   </div>
                 ))}
               </nav>
-              <p className="mt-5 px-3 font-mono text-[0.6875rem] tracking-[0.14em] text-ink-3 uppercase">
+            </div>
+          </div>
+          <div className="shrink-0 border-t border-line bg-bg">
+            <div className="mx-auto max-w-[73rem] px-5 pt-3 pb-3 sm:px-8">
+              <p className="px-3 font-mono text-[0.6875rem] tracking-[0.14em] text-ink-3 uppercase">
                 {nav.language}
               </p>
-              <div className="-mx-5 mt-3 flex gap-2 overflow-x-auto px-8 pb-1 [scrollbar-width:none] sm:mx-0 sm:px-3">
+              <div className="-mx-5 mt-2 flex gap-2 overflow-x-auto px-8 pb-1 [scrollbar-width:none] sm:mx-0 sm:px-3">
                 {locales.map((l) => (
                   <Link
                     key={l}
@@ -370,20 +374,16 @@ export function SiteHeader({
                     lang={l}
                     hrefLang={l}
                     aria-current={l === locale ? 'page' : undefined}
-                    className={`inline-flex h-10 shrink-0 items-center rounded-full px-4 text-sm whitespace-nowrap ${l === locale ? 'bg-accent-wash text-ink' : 'bg-chip text-ink-2'}`}
+                    className={`inline-flex h-9 shrink-0 items-center rounded-full px-4 text-sm whitespace-nowrap ${l === locale ? 'bg-accent-wash text-ink' : 'bg-chip text-ink-2'}`}
                   >
                     {languageNames[l].endonym}
                   </Link>
                 ))}
               </div>
-            </div>
-          </div>
-          <div className="shrink-0 border-t border-line bg-bg">
-            <div className="mx-auto max-w-[73rem] px-5 pt-3 pb-4 sm:px-8">
               <a
                 href="#download"
                 onClick={closeMenu}
-                className="flex h-12 items-center justify-center rounded-full bg-accent text-sm font-semibold text-accent-ink transition-[filter] hover:brightness-110"
+                className="mt-3 flex h-12 items-center justify-center rounded-full bg-accent text-sm font-semibold text-accent-ink transition-[filter] hover:brightness-110"
               >
                 {nav.download}
               </a>
