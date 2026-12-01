@@ -31,6 +31,20 @@ export function compactNumber(value: number): string {
   return Math.abs(Number(plain)) >= 1000 ? compactNumber(Number(plain)) : plain;
 }
 
+/** A compact currency figure in the reader's own locale ("$112K", "₹1.1L"); the plain K/M form when the runtime has no compact Intl. */
+export function compactMoney(value: number, currency: string, locale: string): string {
+  try {
+    return new Intl.NumberFormat(locale, {
+      style: 'currency',
+      currency,
+      notation: 'compact',
+      maximumFractionDigits: 2,
+    }).format(value);
+  } catch {
+    return compactNumber(value);
+  }
+}
+
 function trim(text: string): string {
   return text.includes('.') ? text.replace(/0+$/, '').replace(/\.$/, '') : text;
 }

@@ -32,7 +32,7 @@ const KIND_LABEL = {
   other: 'kindOther',
 } as const;
 
-function IncomeEditScreen() {
+function IncomeEditForm() {
   const { id, plan: planId } = useLocalSearchParams<{ id: string; plan?: string }>();
   const groupId = id ?? '';
   const theme = useTheme();
@@ -59,7 +59,7 @@ function IncomeEditScreen() {
   const [error, setError] = useState<string | null>(null);
 
   const finalLabel = label.trim() || h[KIND_LABEL[kind]];
-  const valid = memberId !== null && amount > 0n;
+  const valid = memberId !== null && amount > 0n && (!planId || editing !== null);
 
   const save = async (): Promise<void> => {
     if (!memberId || !valid) return;
@@ -201,6 +201,14 @@ function IncomeEditScreen() {
       </View>
     </Screen>
   );
+}
+
+/** Remount the form once the plan being edited has hydrated, so its fields seed from it and never save as a new plan. */
+function IncomeEditScreen() {
+  const { id, plan: planId } = useLocalSearchParams<{ id: string; plan?: string }>();
+  const { plans } = useGroupIncome(id ?? '');
+  const editing = plans.find((plan) => plan.id === planId);
+  return <IncomeEditForm key={editing?.id ?? 'new'} />;
 }
 
 export default withScenicGroup(IncomeEditScreen);

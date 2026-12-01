@@ -4,6 +4,7 @@ import { describe, expect, it } from 'vitest';
 import {
   arcPath,
   chartMonths,
+  compactMoney,
   compactNumber,
   donutSlices,
   niceTicks,
@@ -126,5 +127,14 @@ describe('compactNumber rounding', () => {
   it('rolls into the next unit', () => {
     expect(compactNumber(999600)).toBe('1M');
     expect(compactNumber(999.7)).toBe('1K');
+  });
+});
+
+describe('compactMoney', () => {
+  it('prints a compact figure with the currency symbol', () => {
+    expect(compactMoney(112000, 'USD', 'en-US')).toBe('$112K');
+  });
+  it('falls back to plain digits for a bad currency code', () => {
+    expect(compactMoney(71200, 'not-a-code', 'en-US')).toBe('71.2K');
   });
 });

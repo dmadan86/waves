@@ -8140,6 +8140,8 @@ export interface UiStrings {
   /** Families inside a group: the settings screen, the split choice, the balances lens. */
   families: {
     countsAsChild: string;
+    empty: string;
+    emptyBody: string;
     eachFamilyPays: string;
     same: string;
     bySize: string;
@@ -16944,6 +16946,8 @@ const en: UiStrings = {
   },
   families: {
     countsAsChild: 'Counts as a child (½ share)',
+    empty: 'No families yet',
+    emptyBody: 'Put people who travel and settle together in one family. Tap + to start the first.',
     eachFamilyPays: 'Each family pays',
     same: 'Same',
     bySize: 'By size',
@@ -25838,6 +25842,8 @@ const ta: UiStrings = {
   },
   families: {
     countsAsChild: 'குழந்தையாகக் கணக்கிடு (½ பங்கு)',
+    empty: 'இன்னும் குடும்பங்கள் இல்லை',
+    emptyBody: 'ஒன்றாகப் பயணம் செய்து தீர்ப்பவர்களை ஒரு குடும்பத்தில் சேர்க்கவும். முதலாவதைத் தொடங்க + ஐத் தட்டவும்.',
     eachFamilyPays: 'ஒவ்வொரு குடும்பமும் செலுத்துவது',
     same: 'சமமாக',
     bySize: 'அளவின்படி',
@@ -34571,6 +34577,8 @@ const hi: UiStrings = {
   },
   families: {
     countsAsChild: 'बच्चे के रूप में गिनें (½ हिस्सा)',
+    empty: 'अभी कोई परिवार नहीं',
+    emptyBody: 'जो लोग साथ यात्रा करते और हिसाब चुकाते हैं, उन्हें एक परिवार में रखें। पहला बनाने के लिए + दबाएँ।',
     eachFamilyPays: 'हर परिवार दे',
     same: 'बराबर',
     bySize: 'आकार के अनुसार',
@@ -44110,6 +44118,8 @@ const ar: UiStrings = {
   },
   families: {
     countsAsChild: 'يُحسب كطفل (½ حصة)',
+    empty: 'لا توجد عائلات بعد',
+    emptyBody: 'ضع من يسافرون ويسوّون معًا في عائلة واحدة. اضغط + لبدء الأولى.',
     eachFamilyPays: 'تدفع كل عائلة',
     same: 'بالتساوي',
     bySize: 'حسب الحجم',
