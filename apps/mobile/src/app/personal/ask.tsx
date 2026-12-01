@@ -461,15 +461,20 @@ function AskScreenBody() {
                   {s.subscriptionsHint}
                 </Text>
                 <ListCard style={{ borderWidth: 0 }}>
-                  {state.answer.subscriptions.map((sub, i) => (
-                    <ListItem
-                      key={i}
-                      divider={i > 0}
-                      title={sub.merchant}
-                      subtitle={`${cadenceLabel[sub.cadence]} · ${fill(s.lastCharge, { date: dayLabel(sub.lastDate) })}`}
-                      amount={fmt(sub.amountMinor, sub.currency)}
-                    />
-                  ))}
+                  {state.answer.subscriptions.map((sub, i) => {
+                    const detail = `${cadenceLabel[sub.cadence]} · ${fill(s.lastCharge, { date: dayLabel(sub.lastDate) })}`;
+                    const amount = fmt(sub.amountMinor, sub.currency);
+                    return (
+                      <ListItem
+                        key={i}
+                        divider={i > 0}
+                        title={sub.merchant}
+                        subtitle={detail}
+                        amount={amount}
+                        accessibilityLabel={`${sub.merchant}, ${amount}, ${detail}`}
+                      />
+                    );
+                  })}
                 </ListCard>
               </Card>
             ) : null}
