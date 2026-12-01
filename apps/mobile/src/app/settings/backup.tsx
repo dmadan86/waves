@@ -111,7 +111,7 @@
  * wrong is worse than any other mistake available on this screen.
  */
 
-import { useCallback, useEffect, useState, type ReactNode } from 'react';
+import { useCallback, useEffect, useRef, useState, type ReactNode } from 'react';
 import Ionicons from '@expo/vector-icons/Ionicons';
 import * as Clipboard from 'expo-clipboard';
 import { useLocalSearchParams } from 'expo-router';
@@ -141,7 +141,7 @@ import {
 import { PlainHeader } from '@/components/standard/PlainHeader';
 import { ListCard } from '@/components/standard';
 import { coupleRecordCount } from '@/e2ee/runtime';
-import { plural, useStrings } from '@/i18n';
+import { fill as fillText, plural, useStrings } from '@/i18n';
 import { useDialog } from '@/lib/dialog';
 import { formatBytes } from '@/lib/bytes';
 import { useBackup, type BackupOutcome } from '@/lib/backup/useBackup';
@@ -274,6 +274,11 @@ export default function BackupSettingsScreen() {
   const [pending, setPending] = useState<PendingAction | null>(null);
   const [error, setError] = useState<string | null>(null);
   const [errorCode, setErrorCode] = useState<string | null>(null);
+  // The error callout sits at the top; bring it into view when a button far down fails.
+  const scrollRef = useRef<ScrollView>(null);
+  useEffect(() => {
+    if (error) scrollRef.current?.scrollTo({ y: 0, animated: true });
+  }, [error]);
   const [shownKey, setShownKey] = useState<string | null>(null);
   const [copied, setCopied] = useState(false);
   const [entering, setEntering] = useState(false);
@@ -973,6 +978,7 @@ export default function BackupSettingsScreen() {
       />
 
       <ScrollView
+        ref={scrollRef}
         style={{ flex: 1 }}
         contentContainerStyle={{
           paddingHorizontal: theme.spacing.lg,
@@ -985,7 +991,7 @@ export default function BackupSettingsScreen() {
         {error ? <Callout tone="negative">{error}</Callout> : null}
         {error && errorCode ? (
           <Text variant="micro" tone="muted">
-            Code: {errorCode}
+            {fillText(t.backup.errorCode, { code: errorCode })}
           </Text>
         ) : null}
 

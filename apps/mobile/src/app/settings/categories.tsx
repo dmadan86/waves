@@ -40,11 +40,13 @@ import { TagEditorSheet } from '@/components/TagEditorSheet';
 import { useUpsertTag, type TagUpsertInput } from '@/data/hooks';
 import { useStrings } from '@/i18n';
 import { router } from '@/lib/navigation';
+import { useToast } from '@/lib/toast';
 
 export default function CategoriesSettingsScreen() {
   const theme = useTheme();
   const clearance = useTabBarClearance();
   const { t } = useStrings();
+  const toast = useToast();
   const upsertTag = useUpsertTag();
 
   // Stable across renders, so the order resync below runs only when the
@@ -116,6 +118,9 @@ export default function CategoriesSettingsScreen() {
       for (const { entry, index } of changed) {
         await upsertTag.mutateAsync(payloadFor(entry, { sortOrder: index }));
       }
+    } catch {
+      setOrder([...all]); // snap back to what is actually saved
+      toast.show(t.couldNotSave, 'negative');
     } finally {
       setSavingOrder(false);
     }

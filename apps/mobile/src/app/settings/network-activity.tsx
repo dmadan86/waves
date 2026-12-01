@@ -134,6 +134,11 @@ function services(): Service[] {
       name: 'Map tiles',
       hosts: [configuredHost(DEFAULT_TILE_URL, 'tile.openstreetmap.org'), 'maps.googleapis.com'],
     },
+    {
+      id: 'ads',
+      name: 'Google AdMob',
+      hosts: ['googleads.g.doubleclick.net', 'pagead2.googlesyndication.com'],
+    },
     { id: 'appStore', name: 'Apple App Store', hosts: ['itunes.apple.com'] },
   ];
 }

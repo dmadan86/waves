@@ -5846,6 +5846,8 @@ export interface UiStrings {
     /** The keystore would not give the key back, or would not take one. */
     keyUnreadable: string;
     keySaveFailed: string;
+    /** `{code}` is the support code of a failed backup step. */
+    errorCode: string;
     keyCreate: string;
     keyShow: string;
     keyEnter: string;
@@ -8340,6 +8342,7 @@ export interface UiStrings {
       | 'drive'
       | 'clarity'
       | 'maps'
+      | 'ads'
       | 'appStore',
       { purpose: string; data: string }
     >;
@@ -14889,6 +14892,7 @@ const en: UiStrings = {
     keyPresent: 'This phone has your key',
     keyUnreadable: 'This phone could not read your key. Try again in a moment.',
     keySaveFailed: 'That key could not be saved on this phone. Try again in a moment.',
+    errorCode: 'Code: {code}',
     keyCreate: 'Create a key',
     keyShow: 'Show my key',
     keyEnter: 'I already have a key',
@@ -17158,6 +17162,10 @@ const en: UiStrings = {
       maps: {
         purpose: 'The map behind a place on an expense.',
         data: 'The map area being shown, which is roughly where the place is.',
+      },
+      ads: {
+        purpose: 'Showing ads on the free plan. Not loaded on Pro.',
+        data: 'An advertising id, if you allow it, and a rough region.',
       },
       appStore: {
         purpose: 'Checking whether a newer version of Waves is out (iPhone).',
@@ -23720,6 +23728,7 @@ const ta: UiStrings = {
     keyPresent: 'இந்த ஃபோனில் உங்கள் சாவி உள்ளது',
     keyUnreadable: 'இந்த ஃபோனால் உங்கள் சாவியைப் படிக்க முடியவில்லை. சிறிது நேரம் கழித்து முயலுங்கள்.',
     keySaveFailed: 'அந்தச் சாவியை இந்த ஃபோனில் சேமிக்க முடியவில்லை. சிறிது நேரம் கழித்து முயலுங்கள்.',
+    errorCode: 'குறியீடு: {code}',
     keyCreate: 'சாவியை உருவாக்கு',
     keyShow: 'என் சாவியைக் காட்டு',
     keyEnter: 'என்னிடம் ஏற்கனவே சாவி உள்ளது',
@@ -26047,6 +26056,10 @@ const ta: UiStrings = {
       maps: {
         purpose: 'செலவில் உள்ள இடத்தின் பின்னணி வரைபடம்.',
         data: 'காட்டப்படும் வரைபடப் பகுதி, அதாவது இடம் தோராயமாக எங்கே என்பது.',
+      },
+      ads: {
+        purpose: 'இலவசத் திட்டத்தில் விளம்பரங்களைக் காட்டுதல். Pro-வில் ஏற்றப்படாது.',
+        data: 'நீங்கள் அனுமதித்தால் விளம்பர அடையாளம், மற்றும் தோராயமான பகுதி.',
       },
       appStore: {
         purpose: 'Waves-இன் புதிய பதிப்பு வந்துள்ளதா எனச் சரிபார்த்தல் (iPhone).',
@@ -32531,6 +32544,7 @@ const hi: UiStrings = {
     keyPresent: 'इस फ़ोन पर आपकी चाबी है',
     keyUnreadable: 'यह फ़ोन आपकी चाबी नहीं पढ़ सका। थोड़ी देर में फिर कोशिश करें।',
     keySaveFailed: 'वह चाबी इस फ़ोन पर सेव नहीं हो सकी। थोड़ी देर में फिर कोशिश करें।',
+    errorCode: 'कोड: {code}',
     keyCreate: 'चाबी बनाएँ',
     keyShow: 'मेरी चाबी दिखाएँ',
     keyEnter: 'मेरे पास पहले से चाबी है',
@@ -34762,6 +34776,10 @@ const hi: UiStrings = {
       maps: {
         purpose: 'खर्चे में दिए गए स्थान के पीछे का नक्शा।',
         data: 'दिखाया जा रहा नक्शे का इलाका, यानी स्थान लगभग कहाँ है।',
+      },
+      ads: {
+        purpose: 'मुफ़्त प्लान में विज्ञापन दिखाना। Pro में लोड नहीं होते।',
+        data: 'विज्ञापन आईडी, अगर आप अनुमति दें, और मोटा-मोटा क्षेत्र।',
       },
       appStore: {
         purpose: 'यह जाँच कि Waves का नया संस्करण आया है या नहीं (iPhone)।',
@@ -41607,6 +41625,7 @@ const ar: UiStrings = {
     keyPresent: 'هذا الهاتف يحمل مفتاحك',
     keyUnreadable: 'تعذّر على هذا الهاتف قراءة مفتاحك. حاول بعد قليل.',
     keySaveFailed: 'تعذّر حفظ هذا المفتاح على هذا الهاتف. حاول بعد قليل.',
+    errorCode: 'الرمز: {code}',
     keyCreate: 'أنشئ مفتاحًا',
     keyShow: 'أظهر مفتاحي',
     keyEnter: 'لديّ مفتاح بالفعل',
@@ -44320,6 +44339,10 @@ const ar: UiStrings = {
       maps: {
         purpose: 'الخريطة خلف المكان المضاف إلى مصروف.',
         data: 'منطقة الخريطة المعروضة، أي المكان التقريبي الذي يوجد فيه الموقع.',
+      },
+      ads: {
+        purpose: 'عرض الإعلانات في الخطة المجانية. لا تُحمَّل في Pro.',
+        data: 'معرّف إعلاني إن سمحت، ومنطقة تقريبية.',
       },
       appStore: {
         purpose: 'التحقق من صدور إصدار أحدث من Waves (آيفون).',

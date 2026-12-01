@@ -184,13 +184,12 @@ export default function PrivacyScreen() {
 
   return (
     <View style={{ flex: 1, backgroundColor: theme.color.bg }}>
+      <PlainHeader title={t.privacy.title} />
       <ScrollView
         style={{ flex: 1 }}
         contentContainerStyle={{ paddingBottom: clearance }}
         showsVerticalScrollIndicator={false}
       >
-        <PlainHeader title={t.privacy.title} />
-
         <View style={{ paddingHorizontal: theme.spacing.lg, gap: theme.spacing.lg }}>
           {/* Signed in, the controls over other people's view of you: who may
               find you, who may no longer reach you, and — on a build with a
