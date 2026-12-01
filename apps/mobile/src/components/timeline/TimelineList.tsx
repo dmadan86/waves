@@ -34,10 +34,10 @@ import { SPEC_ACCENT, SPEC_INK, SPEC_MUTED } from '@/lib/specPalette';
 import type { TimelineDay, TimelineEntry, TimelineRow } from '@/lib/timeline';
 import { dateTimeFormat } from '@/lib/dateTimeFormat';
 
-const TIME_COL = 44;
+const TIME_COL = 34;
 const RAIL_COL = 18;
 /** Equal space either side of the rail: time | gap | rail | gap | card. */
-const RAIL_GAP = 6;
+const RAIL_GAP = 4;
 
 /** The timeline's rows plus an ad slot the host may have placed between them. */
 export type ListRow = TimelineRow | AdItem;
