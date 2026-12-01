@@ -35,8 +35,6 @@ interface WavesShareNative {
   }) => Promise<ShareImageResult>;
   getInitialShare?: () => Promise<unknown>;
   clearShare?: (id: string) => Promise<void>;
-  getClipHandoff?: () => Promise<string | null>;
-  clearClipHandoff?: () => Promise<void>;
   addListener?: (event: 'onShare', listener: (payload: unknown) => void) => { remove: () => void };
 }
 
@@ -93,22 +91,4 @@ export function addShareListener(listener: (share: IncomingShare) => void): () =
     if (share) listener(share);
   });
   return () => subscription?.remove();
-}
-
-/** The raw App Clip handoff hint (iOS), or null. Parse it with `parseClipHandoff`. */
-export async function getClipHandoff(): Promise<string | null> {
-  try {
-    return (await load()?.getClipHandoff?.()) ?? null;
-  } catch {
-    return null;
-  }
-}
-
-/** Forget the hint once the app has routed it. */
-export async function clearClipHandoff(): Promise<void> {
-  try {
-    await load()?.clearClipHandoff?.();
-  } catch {
-    // Best effort: the hint expires on its own.
-  }
 }

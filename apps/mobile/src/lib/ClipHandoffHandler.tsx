@@ -11,7 +11,7 @@ import { useAuth } from '@/lib/auth';
 import { clipHandoffRoute, parseClipHandoff } from '@/lib/clipHandoff';
 import { openDeepLink } from '@/lib/deepLink';
 import { router } from '@/lib/navigation';
-import { clearClipHandoff, getClipHandoff } from '../../modules/waves-share';
+import { clearClipHandoff, getClipHandoff } from '@/lib/clipHandoffNative';
 
 export function ClipHandoffHandler() {
   const { session, loading } = useAuth();
