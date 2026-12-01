@@ -16,5 +16,7 @@ module.exports = {
   // edits to this plugin must not refuse phone OTAs. CAUTION: the plugin also edits
   // the phone build (settings.gradle include, root build.gradle Compose classpath);
   // if you change those parts, bump runtimeVersion in app.json by hand.
-  ignorePaths: ['plugins/withWavesWear.js'],
+  // The App Clip's target config is iOS-only, but config plugins count for both
+  // platforms; ignoring it keeps the Android fingerprint unchanged.
+  ignorePaths: ['plugins/withWavesWear.js', 'targets/clip/expo-target.config.js'],
 };
