@@ -6438,6 +6438,7 @@ export interface UiStrings {
     splitBillA11y: string;
     receiptClaimedNone: PluralForms;
     receiptClaimedSome: string;
+    photoNotUploaded: string;
     scanReadItemsCta: PluralForms;
     descriptionPlaceholder: string;
     howToSplit: string;
@@ -15340,6 +15341,7 @@ const en: UiStrings = {
       other: '{n} lines, nobody has claimed one yet. Tap what you had.',
     },
     receiptClaimedSome: '{claimed} of {items} lines claimed. Tap what you had.',
+    photoNotUploaded: 'Saved, but the photo did not upload. You can add it by editing the expense.',
     scanReadItemsCta: {
       one: 'It read {n} item — split by item instead',
       other: 'It read {n} items — split by item instead',
@@ -24142,6 +24144,7 @@ const ta: UiStrings = {
       other: '{n} வரிகள், இன்னும் யாரும் உரிமை கோரவில்லை. நீங்கள் சாப்பிட்டதைத் தட்டவும்.',
     },
     receiptClaimedSome: '{items} இல் {claimed} வரிகள் உரிமை கோரப்பட்டன. நீங்கள் சாப்பிட்டதைத் தட்டவும்.',
+    photoNotUploaded: 'சேமிக்கப்பட்டது, ஆனால் புகைப்படம் பதிவேறவில்லை. செலவைத் திருத்தி அதைச் சேர்க்கலாம்.',
     scanReadItemsCta: {
       one: '{n} வரி படிக்கப்பட்டது — பதிலாக பொருள் வாரியாகப் பிரி',
       other: '{n} வரிகள் படிக்கப்பட்டன — பதிலாக பொருள் வாரியாகப் பிரி',
@@ -32894,6 +32897,7 @@ const hi: UiStrings = {
       other: '{n} पंक्तियाँ, अभी किसी ने दावा नहीं किया। जो आपने लिया उसे टैप करें।',
     },
     receiptClaimedSome: '{items} में से {claimed} पंक्तियों का दावा हुआ। जो आपने लिया उसे टैप करें।',
+    photoNotUploaded: 'सेव हो गया, लेकिन फ़ोटो अपलोड नहीं हुई। खर्च को एडिट करके उसे जोड़ सकते हैं।',
     scanReadItemsCta: {
       one: '{n} आइटम पढ़ा — इसके बजाय चीज़-वार बाँटें',
       other: '{n} आइटम पढ़े — इसके बजाय चीज़-वार बाँटें',
@@ -41992,6 +41996,7 @@ const ar: UiStrings = {
       other: '{n} بند، لم يطالب به أحد بعد. اضغط ما كان لك.',
     },
     receiptClaimedSome: 'تمّت المطالبة بـ {claimed} من {items} بندًا. اضغط ما كان لك.',
+    photoNotUploaded: 'تم الحفظ، لكن لم يتم رفع الصورة. يمكنك إضافتها بتعديل المصروف.',
     scanReadItemsCta: {
       zero: 'لم يُقرأ أي بند',
       one: 'قرأ بندًا واحدًا — قسّمه حسب الصنف بدلاً من ذلك',
