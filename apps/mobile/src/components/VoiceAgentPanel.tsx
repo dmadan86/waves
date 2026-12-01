@@ -395,7 +395,7 @@ export function VoiceAgentPanel({
   return (
     <View style={{ gap: theme.spacing.md }}>
       {moneyQuery ? (
-        <AssistantMoneyAnswer query={moneyQuery} onNavigate={onClose} />
+        <AssistantMoneyAnswer query={moneyQuery} onNavigate={onClose} voiceStyle />
       ) : plan.clarify && clarifyOptionViews(plan.clarifyOptions).length > 0 ? (
         <VoiceClarifyCard
           question={plan.clarify}

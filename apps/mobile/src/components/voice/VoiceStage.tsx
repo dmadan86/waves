@@ -63,7 +63,14 @@ export function micLabel(t: UiStrings, mode: MicMode): string {
 }
 
 /** The title row: the brand mic, the heading, and the icon buttons at the end. */
-export function VoiceHeader({ children }: { children?: ReactNode }) {
+export function VoiceHeader({
+  children,
+  subtitle,
+}: {
+  children?: ReactNode;
+  /** Replaces the default line under the title (the answer state). */
+  subtitle?: string;
+}) {
   const theme = useTheme();
   const { t } = useStrings();
   return (
@@ -91,7 +98,7 @@ export function VoiceHeader({ children }: { children?: ReactNode }) {
           {t.voice.title}
         </Text>
         <Text variant="caption" tone="muted" numberOfLines={2}>
-          {t.voice.subtitle}
+          {subtitle ?? t.voice.subtitle}
         </Text>
       </View>
       {children}
@@ -171,6 +178,8 @@ export interface VoiceSheetBodyProps {
   onEditTranscript?: () => void;
   /** The soft brand card with a waveform glyph, for the transcript after an add. */
   tinted?: boolean;
+  /** The question card: surface fill with a border. */
+  outlined?: boolean;
   /** Under the transcript: suggestions, the error card. */
   children?: ReactNode;
 }
@@ -181,6 +190,7 @@ export function VoiceSheetBody({
   reserve,
   onEditTranscript,
   tinted,
+  outlined,
   children,
 }: VoiceSheetBodyProps) {
   const theme = useTheme();
@@ -192,6 +202,7 @@ export function VoiceSheetBody({
         reserve={reserve}
         onEdit={onEditTranscript}
         tinted={tinted}
+        outlined={outlined}
       />
       {children}
     </View>

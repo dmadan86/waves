@@ -71,18 +71,7 @@ import {
   type CurrencyCode,
   type FxRecord,
 } from '@waves/core';
-import {
-  Button,
-  Callout,
-  Card,
-  Chip,
-  Divider,
-  iconSize,
-  Row,
-  Sheet,
-  Text,
-  useTheme,
-} from '@waves/ui';
+import { Button, Callout, Card, Divider, iconSize, Row, Sheet, Text, useTheme } from '@waves/ui';
 
 import {
   useAddGhostMember,
@@ -157,6 +146,7 @@ import {
 } from '@/components/VoiceAgentPanel';
 import { AssistantSavedBar } from '@/components/AssistantSavedBar';
 import { VoiceFollowUps } from '@/components/VoiceFollowUps';
+import { PickChip } from '@/components/assistant/inline/PickChip';
 import { StageStrip } from '@/components/voice/StageStrip';
 import { VoiceAddedList } from '@/components/voice/VoiceAddedList';
 import {
@@ -2864,8 +2854,16 @@ export default function VoiceScreen() {
   const renderAnswerFollowUps = (value: Parameters<typeof answerFollowUps>[0]) => (
     <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: theme.spacing.sm }}>
       {answerFollowUps(value).map((followUp) => (
-        <Chip
+        <PickChip
           key={followUp}
+          selected={false}
+          icon={
+            followUp === 'owed' || followUp === 'owe'
+              ? 'people-outline'
+              : followUp === 'settle'
+                ? 'swap-horizontal-outline'
+                : 'add'
+          }
           label={
             followUp === 'owed'
               ? t.voiceScreen.askWhoOwes
@@ -3009,7 +3007,13 @@ export default function VoiceScreen() {
   // what sits in them changes.
   const footerSpec: FooterSpec =
     phase === 'answer'
-      ? { primary: { label: t.voiceScreen.askSomethingElse, onPress: askAgain } }
+      ? {
+          primary: {
+            label: t.voiceScreen.askSomethingElse,
+            icon: 'chatbubble-outline',
+            onPress: askAgain,
+          },
+        }
       : phase === 'review'
         ? {
             primary: {
@@ -3108,7 +3112,7 @@ export default function VoiceScreen() {
         >
           {/* Just the ✕ (and typing, while listening). Speaking another expense is
               one job with one home — the mic — so there is no second mic here. */}
-          <VoiceHeader>
+          <VoiceHeader subtitle={phase === 'answer' ? t.voiceScreen.askSubtitle : undefined}>
             {phase === 'listening' && !typedMode ? (
               <IconButton
                 label={t.assistant.composerTypeInstead}
@@ -3125,12 +3129,14 @@ export default function VoiceScreen() {
               <Ionicons name="close" size={iconSize.xl} color={theme.color.text} />
             </IconButton>
           </VoiceHeader>
-          <StageStrip
-            tab={stripTab}
-            onTab={setStripTab}
-            count={sessionAdded.length}
-            kept={phase === 'saved' && savedResult?.kind === 'unclear'}
-          />
+          {phase === 'answer' ? null : (
+            <StageStrip
+              tab={stripTab}
+              onTab={setStripTab}
+              count={sessionAdded.length}
+              kept={phase === 'saved' && savedResult?.kind === 'unclear'}
+            />
+          )}
           {stripTab === 'added' ? (
             <VoiceAddedList
               items={sessionAdded}
@@ -3173,8 +3179,9 @@ export default function VoiceScreen() {
                 transcript={heardText}
                 final
                 tinted={phase === 'saved'}
+                outlined={phase === 'answer'}
                 onEditTranscript={
-                  phase === 'review' || phase === 'agent' || phase === 'saved'
+                  phase === 'review' || phase === 'agent' || phase === 'saved' || phase === 'answer'
                     ? editHeard
                     : undefined
                 }
@@ -3494,7 +3501,7 @@ export default function VoiceScreen() {
                 ) : null}
                 {answer?.kind === 'spend' ? (
                   <View style={{ alignSelf: 'stretch' }}>
-                    <AssistantMoneyAnswer query={answer.query} onNavigate={dismiss} />
+                    <AssistantMoneyAnswer query={answer.query} onNavigate={dismiss} voiceStyle />
                   </View>
                 ) : null}
                 {answer?.kind === 'owed' ||

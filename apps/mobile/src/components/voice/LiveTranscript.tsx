@@ -26,6 +26,7 @@ export function LiveTranscript({
   reserve,
   onEdit,
   tinted,
+  outlined,
 }: {
   text: string;
   final: boolean;
@@ -34,6 +35,8 @@ export function LiveTranscript({
   onEdit?: () => void;
   /** Soft brand fill and a waveform glyph (the card after an add). */
   tinted?: boolean;
+  /** Surface fill and a border: the question card of an answer. */
+  outlined?: boolean;
 }) {
   const theme = useTheme();
   const { t } = useStrings();
@@ -63,8 +66,11 @@ export function LiveTranscript({
           ? 'transparent'
           : tinted
             ? theme.color.brandSoft
-            : sceneCardColor(theme.scheme, theme.color.surface),
-        ...(words && !tinted ? theme.shadow.soft : null),
+            : outlined
+              ? theme.color.surface
+              : sceneCardColor(theme.scheme, theme.color.surface),
+        ...(words && outlined ? { borderWidth: 1, borderColor: theme.color.border } : null),
+        ...(words && !tinted && !outlined ? theme.shadow.soft : null),
       }}
     >
       {words ? (
