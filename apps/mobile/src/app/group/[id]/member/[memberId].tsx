@@ -243,6 +243,7 @@ function MemberScreen() {
   const theme = useTheme();
   const clearance = useBottomClearance();
   const { t, locale } = useStrings();
+  const upi = deviceSupportsUpi();
   const { confirm } = useDialog();
   const { id, memberId, link } = useLocalSearchParams<{
     id: string;
@@ -1038,9 +1039,9 @@ function MemberScreen() {
                 ? [
                     {
                       icon: 'wallet-outline' as const,
-                      label: t.people.upiForGroup,
-                      hint: t.people.upiForGroupNote,
-                      value: vpa.trim() || (profile?.default_vpa ?? 'you@bank'),
+                      label: upi ? t.people.upiForGroup : t.people.payForGroup,
+                      hint: upi ? t.people.upiForGroupNote : t.people.payForGroupNote,
+                      value: vpa.trim() || (profile?.default_vpa ?? (upi ? 'you@bank' : '')),
                       valueMuted: !vpa.trim(),
                       onPress: () => setEditing('vpa'),
                     },
@@ -1172,17 +1173,17 @@ function MemberScreen() {
       />
       <EditTextSheet
         visible={editing === 'vpa'}
-        title={t.people.upiForGroup}
-        hint={t.people.upiForGroupNote}
+        title={upi ? t.people.upiForGroup : t.people.payForGroup}
+        hint={upi ? t.people.upiForGroupNote : t.people.payForGroupNote}
         value={vpa}
-        placeholder={profile?.default_vpa ?? 'you@bank'}
+        placeholder={profile?.default_vpa ?? (upi ? 'you@bank' : '')}
         autoCapitalize="none"
         saving={updateMember.isPending}
         onSave={(next) => {
           // An empty field clears the override rather than storing a blank —
           // and an unparseable handle is refused here, since the sheet is the
           // only door and the ledger should never hold one.
-          if (deviceSupportsUpi() && next.trim() !== '' && !isValidVpa(next.trim())) {
+          if (upi && next.trim() !== '' && !isValidVpa(next.trim())) {
             setStatus(t.people.upiInvalid);
             return;
           }

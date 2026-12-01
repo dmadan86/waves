@@ -21,7 +21,7 @@ import { Button, Popup, Row, Text, useTheme } from '@waves/ui';
 
 import { CountryCodePicker } from '@/components/CountryCodePicker';
 import { ContactChannel, confirmContact, startAddingContact } from '@/data/api';
-import { deviceCountry, useStrings } from '@/i18n';
+import { deviceCountry, phoneLocalExample, useStrings } from '@/i18n';
 import { useAuth } from '@/lib/auth';
 import { friendlyError } from '@/lib/errors';
 import { useFlagEnabled } from '@/lib/flags';
@@ -337,7 +337,7 @@ export function PhoneLinkPrompt() {
                 autoComplete="tel"
                 keyboardType="phone-pad"
                 accessibilityLabel={t.contact.phoneNumber}
-                placeholder={t.contact.phonePlaceholder.replace('{code}', '').trim()}
+                placeholder={phoneLocalExample()}
                 placeholderTextColor={theme.color.textFaint}
                 style={{
                   flex: 1,

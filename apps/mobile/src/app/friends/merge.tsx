@@ -107,7 +107,7 @@ import { useAuth } from '@/lib/auth';
 import { router, switchTab } from '@/lib/navigation';
 import { displayPhone, normaliseContactPhone } from '@/lib/phone';
 import { useSync } from '@/sync';
-import { fill, plural, useStrings, type UiStrings } from '@/i18n';
+import { fill, plural, useStrings, withDialCode, type UiStrings } from '@/i18n';
 import { PersonAvatar } from '@/components/PersonAvatar';
 import { SearchField } from '@/components/SearchToggle';
 import {
@@ -379,7 +379,13 @@ export default function MergePeopleScreen() {
       }
       setInviteFor({ name: request.name, groups: request.groups });
     },
-    onError: (caught) => setError(mergeErrorMessage(caught, t.mergePeople)),
+    onError: (caught) =>
+      setError(
+        mergeErrorMessage(caught, {
+          ...t.mergePeople,
+          errorPhoneInvalid: withDialCode(t.mergePeople.errorPhoneInvalid),
+        }),
+      ),
   });
 
   /** Open the confirm sheet on a suggestion, or on the hand picks. */
@@ -687,7 +693,7 @@ export default function MergePeopleScreen() {
               }
               noneLabel={t.mergePeople.noPhone}
               otherPlaceholder={t.mergePeople.otherPhone}
-              invalidLabel={t.mergePeople.errorPhoneInvalid}
+              invalidLabel={withDialCode(t.mergePeople.errorPhoneInvalid)}
               onChoose={setPhoneChoice}
             />
           ) : null}

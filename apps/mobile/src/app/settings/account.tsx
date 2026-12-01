@@ -57,7 +57,7 @@ import {
   startAddingContact,
   unlinkContact,
 } from '@/data/api';
-import { deviceCountry, fill, useStrings } from '@/i18n';
+import { deviceCountry, fill, phoneLocalExample, useStrings } from '@/i18n';
 import { useDialog } from '@/lib/dialog';
 import { displayPhone, toE164 } from '@/lib/phone';
 import { useAuth } from '@/lib/auth';
@@ -796,7 +796,7 @@ function AccountForm() {
                       autoComplete="tel"
                       keyboardType="phone-pad"
                       accessibilityLabel={t.contact.phoneNumber}
-                      placeholder={t.contact.phonePlaceholder.replace('{code}', '').trim()}
+                      placeholder={phoneLocalExample()}
                       placeholderTextColor={theme.color.textFaint}
                       style={[inputStyle, { flex: 1 }]}
                     />

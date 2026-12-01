@@ -48,7 +48,7 @@ import { findPerson, type FoundPerson } from '@/data/api';
 import { FindSomeoneFooter } from '@/components/FindSomeoneFooter';
 import { ProfileAvatar } from '@/components/ProfileAvatar';
 import { LIST_TILE, ListCard, ListItem } from '@/components/standard';
-import { useStrings } from '@/i18n';
+import { useStrings, withDialCode } from '@/i18n';
 import { friendlyError } from '@/lib/errors';
 import { channelFor } from '@/lib/linkMember';
 import { router } from '@/lib/navigation';
@@ -230,7 +230,7 @@ export default function FindPersonScreen() {
               {(
                 [
                   ['mail', 'name@example.com'],
-                  ['call', '+91 98765 43210'],
+                  ['call', withDialCode('{code} {local}')],
                 ] as const
               ).map(([icon, example]) => (
                 <Row

@@ -6240,6 +6240,9 @@ export interface UiStrings {
     ghostNote: string;
     upiForGroup: string;
     upiForGroupNote: string;
+    /** The same row where UPI is not the local rail. */
+    payForGroup: string;
+    payForGroupNote: string;
     inviteTitle: string;
     /** The whole explanation the join link gets — one plain sentence. */
     /** The trust line under the invite card. Carries `{group}`. */
@@ -13870,7 +13873,7 @@ const en: UiStrings = {
     emailAddress: 'Email address',
     phoneNumber: 'Phone number',
     emailPlaceholder: 'you@example.com',
-    phonePlaceholder: '{code} 98765 43210',
+    phonePlaceholder: '{code} {local}',
     codeEmailed: 'Enter the six-digit code we emailed you',
     codeTexted: 'Enter the six-digit code we texted you',
     verificationCode: 'Verification code',
@@ -14416,7 +14419,7 @@ const en: UiStrings = {
     errorNotMergeable: 'You can only merge guests you share a group with.',
     errorNameRequired: 'Give the merged person a name.',
     errorNotSignedIn: 'You’re signed out. Sign in and try the merge again.',
-    errorPhoneInvalid: 'Add the country code to that number, like +91.',
+    errorPhoneInvalid: 'Add the country code to that number, like {code}.',
     errorEmailInvalid: 'That doesn’t look like an email address.',
     errorGeneric: 'Could not merge. Please try again.',
     inviteSheetTitle: 'Invite to groups',
@@ -15220,6 +15223,9 @@ const en: UiStrings = {
     upiForGroup: 'UPI ID for this group',
     upiForGroupNote:
       'Overrides your account UPI ID here only — useful when one group settles to a different account.',
+    payForGroup: 'Payment details for this group',
+    payForGroupNote:
+      'Overrides your account details here only — useful when one group settles to a different account.',
     inviteTitle: 'Invite people',
     inviteTrust: 'Anyone with this link can join {group}, so share it with people you trust.',
     inviteMembersHere: { one: '{n} person already here', other: '{n} people already here' },
@@ -17951,7 +17957,7 @@ const en: UiStrings = {
     loanGold: 'Other secured loan',
     loanEducation: 'Education',
     loanCard: 'Credit card',
-    loanDetailsQ: 'EMI, day and months left',
+    loanDetailsQ: 'Payment, day and months left',
     emiLabel: 'Payment',
     monthsLeft: 'Months left',
     eatQ: 'How often do you eat out or order in?',
@@ -22675,7 +22681,7 @@ const ta: UiStrings = {
     emailAddress: 'மின்னஞ்சல் முகவரி',
     phoneNumber: 'தொலைபேசி எண்',
     emailPlaceholder: 'you@example.com',
-    phonePlaceholder: '{code} 98765 43210',
+    phonePlaceholder: '{code} {local}',
     codeEmailed: 'மின்னஞ்சலில் அனுப்பிய ஆறு இலக்கக் குறியீட்டை உள்ளிடவும்',
     codeTexted: 'குறுஞ்செய்தியில் அனுப்பிய ஆறு இலக்கக் குறியீட்டை உள்ளிடவும்',
     verificationCode: 'சரிபார்ப்புக் குறியீடு',
@@ -23234,7 +23240,7 @@ const ta: UiStrings = {
     errorNotMergeable: 'நீங்கள் பகிரும் குழுவில் உள்ள விருந்தினர்களை மட்டுமே இணைக்க முடியும்.',
     errorNameRequired: 'இணைந்த நபருக்கு ஒரு பெயரைக் கொடுக்கவும்.',
     errorNotSignedIn: 'நீங்கள் வெளியேறிவிட்டீர்கள். உள்நுழைந்து மீண்டும் இணைக்க முயற்சிக்கவும்.',
-    errorPhoneInvalid: 'அந்த எண்ணுடன் நாட்டுக் குறியீட்டைச் சேர்க்கவும், எடுத்துக்காட்டாக +91.',
+    errorPhoneInvalid: 'அந்த எண்ணுடன் நாட்டுக் குறியீட்டைச் சேர்க்கவும், எடுத்துக்காட்டாக {code}.',
     errorEmailInvalid: 'அது மின்னஞ்சல் முகவரி போலத் தெரியவில்லை.',
     errorGeneric: 'இணைக்க முடியவில்லை. மீண்டும் முயற்சிக்கவும்.',
     inviteSheetTitle: 'குழுக்களுக்கு அழைக்கவும்',
@@ -24054,6 +24060,9 @@ const ta: UiStrings = {
     upiForGroup: 'இந்தக் குழுவுக்கான UPI ID',
     upiForGroupNote:
       'இங்கே மட்டும் உங்கள் கணக்கின் UPI ID ஐ மேலெழுதும் — ஒரு குழு வேறு கணக்குக்குத் தீர்க்கும்போது பயனுள்ளது.',
+    payForGroup: 'இந்தக் குழுவுக்கான கட்டண விவரங்கள்',
+    payForGroupNote:
+      'இங்கே மட்டும் உங்கள் கணக்கின் விவரங்களை மேலெழுதும் — ஒரு குழு வேறு கணக்குக்குத் தீர்க்கும்போது பயனுள்ளது.',
     inviteTitle: 'ஆட்களை அழை',
     inviteTrust:
       'இந்த இணைப்பு உள்ள யாரும் {group} குழுவில் சேரலாம், அதனால் நம்பிக்கையானவர்களுடன் மட்டும் பகிரவும்.',
@@ -26837,7 +26846,7 @@ const ta: UiStrings = {
     loanGold: 'பிற அடமானக் கடன்',
     loanEducation: 'கல்வி',
     loanCard: 'கிரெடிட் கார்டு',
-    loanDetailsQ: 'EMI, நாள், மீதமுள்ள மாதங்கள்',
+    loanDetailsQ: 'மாதத் தவணை, நாள், மீதமுள்ள மாதங்கள்',
     emiLabel: 'கட்டணம்',
     monthsLeft: 'மீதமுள்ள மாதங்கள்',
     eatQ: 'எவ்வளவு அடிக்கடி வெளியே சாப்பிடுவீர்கள் அல்லது ஆர்டர் செய்வீர்கள்?',
@@ -31510,7 +31519,7 @@ const hi: UiStrings = {
     emailAddress: 'ईमेल पता',
     phoneNumber: 'फ़ोन नंबर',
     emailPlaceholder: 'you@example.com',
-    phonePlaceholder: '{code} 98765 43210',
+    phonePlaceholder: '{code} {local}',
     codeEmailed: 'ईमेल पर भेजा गया छह अंकों का कोड डालें',
     codeTexted: 'मैसेज पर भेजा गया छह अंकों का कोड डालें',
     verificationCode: 'सत्यापन कोड',
@@ -32052,7 +32061,7 @@ const hi: UiStrings = {
     errorNotMergeable: 'आप केवल उन मेहमानों को मर्ज कर सकते हैं जिनके साथ आप कोई ग्रुप साझा करते हैं.',
     errorNameRequired: 'मर्ज किए गए व्यक्ति को एक नाम दें.',
     errorNotSignedIn: 'आप साइन आउट हैं. साइन इन करके फिर से मर्ज करें.',
-    errorPhoneInvalid: 'उस नंबर में देश का कोड जोड़ें, जैसे +91.',
+    errorPhoneInvalid: 'उस नंबर में देश का कोड जोड़ें, जैसे {code}.',
     errorEmailInvalid: 'यह ईमेल पता नहीं लगता.',
     errorGeneric: 'मर्ज नहीं हो सका. कृपया फिर से प्रयास करें.',
     inviteSheetTitle: 'ग्रुपों में आमंत्रित करें',
@@ -32846,6 +32855,9 @@ const hi: UiStrings = {
     upiForGroup: 'इस ग्रुप के लिए UPI ID',
     upiForGroupNote:
       'सिर्फ़ यहाँ आपके खाते की UPI ID की जगह लेता है — जब कोई ग्रुप किसी दूसरे खाते में निपटता हो तो काम आता है।',
+    payForGroup: 'इस ग्रुप के लिए भुगतान विवरण',
+    payForGroupNote:
+      'सिर्फ़ यहाँ आपके खाते के विवरण की जगह लेता है — जब कोई ग्रुप किसी दूसरे खाते में निपटता हो तो काम आता है।',
     inviteTitle: 'लोगों को बुलाएँ',
     inviteTrust: 'इस लिंक वाला कोई भी {group} में जुड़ सकता है, इसलिए इसे भरोसेमंद लोगों के साथ ही साझा करें।',
     inviteMembersHere: {
@@ -35530,7 +35542,7 @@ const hi: UiStrings = {
     loanGold: 'अन्य सुरक्षित ऋण',
     loanEducation: 'एजुकेशन',
     loanCard: 'क्रेडिट कार्ड',
-    loanDetailsQ: 'EMI, तारीख़ और बचे महीने',
+    loanDetailsQ: 'किस्त, तारीख़ और बचे महीने',
     emiLabel: 'भुगतान',
     monthsLeft: 'बचे महीने',
     eatQ: 'आप कितनी बार बाहर खाते या ऑर्डर करते हैं?',
@@ -40432,7 +40444,7 @@ const ar: UiStrings = {
     emailAddress: 'البريد الإلكتروني',
     phoneNumber: 'رقم الهاتف',
     emailPlaceholder: 'you@example.com',
-    phonePlaceholder: '{code} 50 123 4567',
+    phonePlaceholder: '{code} {local}',
     codeEmailed: 'أدخل الرمز المكوّن من ستة أرقام الذي أرسلناه إلى بريدك',
     codeTexted: 'أدخل الرمز المكوّن من ستة أرقام الذي أرسلناه برسالة نصية',
     verificationCode: 'رمز التحقق',
@@ -41050,7 +41062,7 @@ const ar: UiStrings = {
     errorNotMergeable: 'يمكنك دمج الضيوف الذين تشاركهم مجموعة فقط.',
     errorNameRequired: 'أعطِ الشخص المدمج اسمًا.',
     errorNotSignedIn: 'أنت مسجّل الخروج. سجّل الدخول وحاول الدمج مرة أخرى.',
-    errorPhoneInvalid: 'أضف رمز الدولة إلى هذا الرقم، مثل +91.',
+    errorPhoneInvalid: 'أضف رمز الدولة إلى هذا الرقم، مثل ‎{code}.',
     errorEmailInvalid: 'لا يبدو هذا عنوان بريد إلكتروني.',
     errorGeneric: 'تعذّر الدمج. يرجى المحاولة مرة أخرى.',
     inviteSheetTitle: 'الدعوة إلى المجموعات',
@@ -41962,6 +41974,8 @@ const ar: UiStrings = {
     ghostNote: 'لهذا الشخص أرصدة حقيقية. حين ينضم يمكنه أن يطالب بهذا السجل.',
     upiForGroup: 'معرّف الدفع لهذه المجموعة',
     upiForGroupNote: 'يتجاوز معرّف حسابك هنا فقط — مفيد حين تُسوّى مجموعة إلى حساب مختلف.',
+    payForGroup: 'بيانات الدفع لهذه المجموعة',
+    payForGroupNote: 'يتجاوز بيانات حسابك هنا فقط — مفيد حين تُسوّى مجموعة إلى حساب مختلف.',
     inviteTitle: 'ادعُ أشخاصًا',
     inviteTrust: 'أي شخص لديه هذا الرابط يمكنه الانضمام إلى {group}، فشاركه مع من تثق بهم فقط.',
     inviteMembersHere: {
@@ -45845,10 +45859,24 @@ export function deviceDialingCode(): string {
   return dialingCodeForCountry(deviceCountry()) ?? '+';
 }
 
-/** Fills a string's `{code}` example with this phone's own dial code (never +91 for everyone). */
+/** A mobile number as locals write it (no dial code), so a sample never looks like another country's. */
+const LOCAL_PHONE_EXAMPLE: Readonly<Record<string, string>> = {
+  IN: '98765 43210',
+  US: '(201) 555 0123',
+  CA: '(204) 555 0123',
+  GB: '7400 123456',
+  AE: '50 123 4567',
+  AU: '412 345 678',
+};
+
+export function phoneLocalExample(): string {
+  return LOCAL_PHONE_EXAMPLE[deviceCountry() ?? ''] ?? '123 456 7890';
+}
+
+/** Fills a string's `{code}` and `{local}` examples from this phone's own region (never +91 for everyone). */
 export function withDialCode(text: string): string {
   const code = deviceDialingCode();
-  return text.replace('{code}', code === '+' ? '+1' : code);
+  return text.replace('{code}', code === '+' ? '+1' : code).replace('{local}', phoneLocalExample());
 }
 
 /**
