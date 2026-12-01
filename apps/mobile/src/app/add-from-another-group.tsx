@@ -45,6 +45,7 @@ import { useBottomClearance } from '@/lib/clearance';
 import { fold } from '@/lib/contactMatch';
 import { useFavorites } from '@/lib/favorites';
 import { router } from '@/lib/navigation';
+import { SearchToggle } from '@/components/SearchToggle';
 import { PersonAvatar } from '@/components/PersonAvatar';
 
 /** One row of the flat list: a group's name, or somebody in it. */
@@ -116,16 +117,22 @@ export default function AddFromAnotherGroupScreen(): React.JSX.Element {
     });
   }, [groups.data, membersByGroup, isFavorite, profile?.id, groupId]);
 
+  const [query, setQuery] = useState('');
   const entries = useMemo<Entry[]>(() => {
+    const needle = fold(query.trim());
     const list: Entry[] = [];
     for (const section of sections) {
+      const people = needle
+        ? section.people.filter((person) => fold(person.name).includes(needle))
+        : section.people;
+      if (people.length === 0) continue;
       list.push({ kind: 'heading', id: `h:${section.groupId}`, label: section.groupLabel });
-      for (const person of section.people) {
+      for (const person of people) {
         list.push({ kind: 'person', id: person.key, person });
       }
     }
     return list;
-  }, [sections]);
+  }, [sections, query]);
 
   const [picked, setPicked] = useState<ReadonlyMap<string, OfferedPerson>>(new Map());
   // What a recycled row reads from outside its own data: whether it is picked and
@@ -170,35 +177,42 @@ export default function AddFromAnotherGroupScreen(): React.JSX.Element {
             />
           </View>
         ) : (
-          <View
-            style={{
-              flex: 1,
-              borderRadius: theme.radius.md,
-              backgroundColor: theme.color.surface,
-              overflow: 'hidden',
-            }}
-          >
-            <FlashList
-              data={entries}
-              extraData={listExtraData}
-              getItemType={(entry) => entry.kind}
-              keyExtractor={(entry) => entry.id}
-              drawDistance={1500}
-              contentContainerStyle={{ paddingBottom: clearance }}
-              showsVerticalScrollIndicator={false}
-              renderItem={({ item }) => {
-                if (item.kind === 'heading') return <Heading label={item.label} />;
-                const { person } = item;
-                return (
-                  <PersonRow
-                    person={person}
-                    selected={picked.has(person.key)}
-                    onPress={() => toggle(person)}
-                  />
-                );
-              }}
+          <>
+            <SearchToggle
+              value={query}
+              onChange={setQuery}
+              placeholder={t.people.searchPeopleInGroups}
             />
-          </View>
+            <View
+              style={{
+                flex: 1,
+                borderRadius: theme.radius.md,
+                backgroundColor: theme.color.surface,
+                overflow: 'hidden',
+              }}
+            >
+              <FlashList
+                data={entries}
+                extraData={listExtraData}
+                getItemType={(entry) => entry.kind}
+                keyExtractor={(entry) => entry.id}
+                drawDistance={1500}
+                contentContainerStyle={{ paddingBottom: clearance }}
+                showsVerticalScrollIndicator={false}
+                renderItem={({ item }) => {
+                  if (item.kind === 'heading') return <Heading label={item.label} />;
+                  const { person } = item;
+                  return (
+                    <PersonRow
+                      person={person}
+                      selected={picked.has(person.key)}
+                      onPress={() => toggle(person)}
+                    />
+                  );
+                }}
+              />
+            </View>
+          </>
         )}
 
         <Text variant="micro" tone="muted">

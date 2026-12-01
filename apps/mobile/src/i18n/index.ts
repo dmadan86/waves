@@ -6320,6 +6320,7 @@ export interface UiStrings {
     /** Empty state on the "from another group" screen — nobody to offer
      *  because there is no other group yet. */
     noOtherGroupsTitle: string;
+    searchPeopleInGroups: string;
     noOtherGroupsBody: string;
   };
   /** One person's profile, finding a person, and your own say in both. */
@@ -15255,6 +15256,7 @@ const en: UiStrings = {
     fromAnotherGroupHint: 'Add people already in one of your other groups',
     fromGroupLabel: 'From {group}',
     noOtherGroupsTitle: 'No other groups yet',
+    searchPeopleInGroups: 'Search people',
     noOtherGroupsBody:
       'People from your other groups will show up here once you have more than one.',
   },
@@ -24078,6 +24080,7 @@ const ta: UiStrings = {
     fromAnotherGroupHint: 'உங்கள் மற்ற குழுக்களில் ஏற்கனவே உள்ளவர்களைச் சேர்க்கவும்',
     fromGroupLabel: '{group} இலிருந்து',
     noOtherGroupsTitle: 'இன்னும் வேறு குழுக்கள் இல்லை',
+    searchPeopleInGroups: 'நபர்களைத் தேடு',
     noOtherGroupsBody:
       'ஒன்றுக்கும் மேற்பட்ட குழுக்கள் உங்களிடம் இருந்தவுடன், உங்கள் மற்ற குழுக்களைச் சேர்ந்தவர்கள் இங்கே தோன்றுவார்கள்.',
   },
@@ -32854,6 +32857,7 @@ const hi: UiStrings = {
     fromAnotherGroupHint: 'अपने दूसरे ग्रुपों में पहले से मौजूद लोगों को जोड़ें',
     fromGroupLabel: '{group} से',
     noOtherGroupsTitle: 'अभी कोई और ग्रुप नहीं है',
+    searchPeopleInGroups: 'लोगों में खोजें',
     noOtherGroupsBody: 'एक से ज़्यादा ग्रुप होने पर आपके दूसरे ग्रुपों के लोग यहाँ दिखेंगे.',
   },
   person: {
@@ -41964,6 +41968,7 @@ const ar: UiStrings = {
     fromAnotherGroupHint: 'أضف أشخاصًا موجودين بالفعل في إحدى مجموعاتك الأخرى',
     fromGroupLabel: 'من {group}',
     noOtherGroupsTitle: 'لا توجد مجموعات أخرى بعد',
+    searchPeopleInGroups: 'ابحث في الأشخاص',
     noOtherGroupsBody: 'سيظهر هنا أشخاص من مجموعاتك الأخرى بمجرد أن تنضم إلى أكثر من مجموعة واحدة.',
   },
   person: {
