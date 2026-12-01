@@ -75,12 +75,13 @@ import { friendlyError } from '@/lib/errors';
 import { distanceLabels } from '@/lib/distanceUnit';
 import { showDate } from '@/lib/expenseDay';
 import { measureAnchor } from '@/lib/measureAnchor';
-import { router } from '@/lib/navigation';
+import { router, useGoBack } from '@/lib/navigation';
 import type { CompanyPeriod } from '@/lib/companyPeriod';
 
 export default function CompanyStatementScreen() {
   const { id, member: memberParam } = useLocalSearchParams<{ id: string; member?: string }>();
   const groupId = id ?? '';
+  const goBack = useGoBack(`/group/${groupId}`);
   const theme = useTheme();
   const clearance = useBottomClearance();
   const { t, locale } = useStrings();
@@ -192,7 +193,7 @@ export default function CompanyStatementScreen() {
       return;
     try {
       await removeMember.mutateAsync(member.id);
-      router.back();
+      goBack();
     } catch (caught) {
       await notify({
         title: t.company.employmentFailed,

@@ -27,10 +27,11 @@ import { todayIso } from '@/data/personal';
 import { fill, useStrings } from '@/i18n';
 import { useBottomClearance } from '@/lib/clearance';
 import { useDialog } from '@/lib/dialog';
-import { router } from '@/lib/navigation';
+import { router, useGoBack } from '@/lib/navigation';
 
 /** One inquiry of a client: its status, amount and details, the estimates and bills behind it, and what can be done next. */
 export function InquiryDetail({ groupId, inquiryId }: { groupId: string; inquiryId: string }) {
+  const goBack = useGoBack(`/group/${groupId}`);
   const theme = useTheme();
   const { t } = useStrings();
   const s = t.companyClients;
@@ -91,7 +92,7 @@ export function InquiryDetail({ groupId, inquiryId }: { groupId: string; inquiry
                     confirmLabel: s.inqRemove,
                     tone: 'danger',
                   }).then((yes) => {
-                    if (yes) remove.mutate(inquiry.id, { onSuccess: () => router.back() });
+                    if (yes) remove.mutate(inquiry.id, { onSuccess: goBack });
                   });
                 },
               },
