@@ -963,6 +963,8 @@ export interface UiStrings {
     keypadMultiply: string;
     keypadDivide: string;
     keypadPoint: string;
+    /** Spoken name of the amount text field ("Amount 250 INR"). */
+    amountField: string;
     /** The way past the door without an account — the Skip pill on the gateway. */
     skip: string;
     /** Generic 'Loading…' — the spoken label a skeleton screen carries. */
@@ -10283,6 +10285,7 @@ const en: UiStrings = {
     keypadMultiply: 'Times',
     keypadDivide: 'Divide by',
     keypadPoint: 'Decimal point',
+    amountField: 'Amount',
     skip: 'Skip',
     loading: 'Loading…',
     undo: 'Undo',
@@ -19134,6 +19137,7 @@ const ta: UiStrings = {
     keypadMultiply: 'பெருக்கல்',
     keypadDivide: 'வகுத்தல்',
     keypadPoint: 'புள்ளி',
+    amountField: 'தொகை',
     skip: 'தவிர்',
     loading: 'ஏற்றுகிறது…',
     undo: 'செயல்தவிர்',
@@ -28054,6 +28058,7 @@ const hi: UiStrings = {
     keypadMultiply: 'गुणा',
     keypadDivide: 'भाग',
     keypadPoint: 'दशमलव बिंदु',
+    amountField: 'राशि',
     skip: 'छोड़ें',
     loading: 'लोड हो रहा है…',
     undo: 'पूर्ववत करें',
@@ -36827,6 +36832,7 @@ const ar: UiStrings = {
     keypadMultiply: 'ضرب',
     keypadDivide: 'قسمة',
     keypadPoint: 'فاصلة عشرية',
+    amountField: 'المبلغ',
     skip: 'تخطي',
     loading: 'جارٍ التحميل…',
     undo: 'تراجع',

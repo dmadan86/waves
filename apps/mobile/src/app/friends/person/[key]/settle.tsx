@@ -38,6 +38,7 @@ import {
   HeroCircleButton,
   PairGroupCard,
   PairHero,
+  PairTitle,
   PairSheet,
 } from '@/components/person/pairParts';
 import { directionGroups, type CurrencyTotal } from '@/lib/friendsTotals';
@@ -91,13 +92,7 @@ function PairSettleScreen() {
             />
           </Row>
           <View style={{ alignItems: 'center', gap: 2 }}>
-            <Text
-              variant="title"
-              accessibilityRole="header"
-              style={{ color: '#FFFFFF', ...HERO_TEXT_SHADOW }}
-            >
-              {t.whoPaysWhom}
-            </Text>
+            <PairTitle>{t.whoPaysWhom}</PairTitle>
             <Text
               variant="body"
               numberOfLines={1}

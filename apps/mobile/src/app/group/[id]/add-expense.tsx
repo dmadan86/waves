@@ -2207,6 +2207,7 @@ function AddExpenseScreen() {
                   {t.captures.amount}
                 </Text>
                 <AmountField
+                  label={t.common.amountField}
                   currency={currency}
                   value={amount}
                   onChange={setAmount}
@@ -2758,6 +2759,7 @@ function AddExpenseScreen() {
                         label={t.eventOrganizer.balanceDueLabel}
                         trailing={
                           <AmountField
+                            label={t.common.amountField}
                             currency={currency}
                             value={balanceDueMinor ?? 0n}
                             onChange={setBalanceDueMinor}

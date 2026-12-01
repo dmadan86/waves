@@ -43,10 +43,13 @@ export function AmountField({
   autoFocus = false,
   showSymbol = true,
   align = 'default',
+  label = 'Amount',
 }: {
   currency: CurrencyCode;
   value: bigint;
   onChange: (amount: bigint) => void;
+  /** The spoken name of the field; the app passes a translated one. */
+  label?: string;
   /**
    * Wrap the field in a well — a soft fill and a bottom rule that goes solid on
    * focus — so an editable amount reads as a field rather than a printed number.
@@ -241,7 +244,7 @@ export function AmountField({
         placeholder="0"
         placeholderTextColor={placeholderInk}
         selectionColor={onBrand ? theme.color.onBrand : theme.color.brand}
-        accessibilityLabel={`Amount ${format(value) || '0'} ${currency}`}
+        accessibilityLabel={`${label} ${format(value) || '0'} ${currency}`}
         autoFocus={autoFocus}
         onFocus={() => setFocused(true)}
         onBlur={() => setFocused(false)}

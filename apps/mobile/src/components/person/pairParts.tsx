@@ -34,6 +34,26 @@ export const HERO_TEXT_SHADOW = {
   textShadowRadius: 3,
 } as const;
 
+/** The hero's title: white on the scene, and the screen's heading for a screen reader. */
+export function PairTitle({
+  children,
+  numberOfLines,
+}: {
+  children: ReactNode;
+  numberOfLines?: number;
+}) {
+  return (
+    <Text
+      variant="title"
+      accessibilityRole="header"
+      numberOfLines={numberOfLines}
+      style={{ color: '#FFFFFF', ...HERO_TEXT_SHADOW }}
+    >
+      {children}
+    </Text>
+  );
+}
+
 /**
  * The scene a person page opens on: the same time-of-day photograph Home and
  * Friends wear, with the page's own content laid over it. `children` is the
