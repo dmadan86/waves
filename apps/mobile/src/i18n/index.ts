@@ -1223,6 +1223,8 @@ export interface UiStrings {
     remove: string;
     festivalsTitle: string;
     festivalsHint: string;
+    heroTitle: string;
+    heroHint: string;
     notifTitle: string;
     reminder: {
       from: string;
@@ -10599,7 +10601,10 @@ const en: UiStrings = {
     save: 'Save',
     remove: 'Delete this date',
     festivalsTitle: 'Festivals',
-    festivalsHint: 'Off until you switch one on. We then remind you a few weeks ahead.',
+    festivalsHint:
+      "Turn on the festivals you want reminders for. We'll notify you a few weeks in advance.",
+    heroTitle: 'Never miss a special day',
+    heroHint: "Add birthdays and anniversaries and we'll remind you in time.",
     notifTitle: 'A reminder from Waves',
     reminder: {
       from: 'From Waves',
@@ -19467,7 +19472,9 @@ const ta: UiStrings = {
     save: 'சேமி',
     remove: 'இந்தத் தேதியை நீக்கு',
     festivalsTitle: 'பண்டிகைகள்',
-    festivalsHint: 'நீங்கள் இயக்கும் வரை அணைந்தே இருக்கும். இயக்கினால் சில வாரங்களுக்கு முன்பே நினைவூட்டுவோம்.',
+    festivalsHint: 'நினைவூட்டல் வேண்டிய பண்டிகைகளை இயக்குங்கள். சில வாரங்களுக்கு முன்பே தெரிவிப்போம்.',
+    heroTitle: 'முக்கியமான நாளை தவறவிடாதீர்கள்',
+    heroHint: 'பிறந்தநாள், ஆண்டுவிழாக்களைச் சேர்த்தால் சரியான நேரத்தில் நினைவூட்டுவோம்.',
     notifTitle: 'Waves நினைவூட்டல்',
     reminder: {
       from: 'Waves-இடமிருந்து',
@@ -28389,7 +28396,9 @@ const hi: UiStrings = {
     save: 'सेव करें',
     remove: 'यह तारीख़ हटाएँ',
     festivalsTitle: 'त्योहार',
-    festivalsHint: 'जब तक आप चालू न करें, बंद रहते हैं। चालू करने पर हम कुछ हफ़्ते पहले याद दिलाते हैं।',
+    festivalsHint: 'जिन त्योहारों की याद दिलानी हो उन्हें चालू करें। हम कुछ हफ़्ते पहले बता देंगे।',
+    heroTitle: 'कोई खास दिन न छूटे',
+    heroHint: 'जन्मदिन और सालगिरह जोड़ें, हम समय पर याद दिला देंगे।',
     notifTitle: 'Waves की ओर से याद दिलाना',
     reminder: {
       from: 'Waves की ओर से',
@@ -37192,7 +37201,9 @@ const ar: UiStrings = {
     save: 'حفظ',
     remove: 'احذف هذا التاريخ',
     festivalsTitle: 'الأعياد',
-    festivalsHint: 'متوقفة حتى تفعّلها. بعد ذلك نذكّرك قبلها بأسابيع.',
+    festivalsHint: 'فعّل الأعياد التي تريد تذكيرًا بها. سننبهك قبلها بأسابيع.',
+    heroTitle: 'لا تفوّت أي يوم مميز',
+    heroHint: 'أضف أعياد الميلاد والذكرى السنوية وسنذكّرك في الوقت المناسب.',
     notifTitle: 'تذكير من Waves',
     reminder: {
       from: 'من Waves',
