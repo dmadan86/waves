@@ -1811,7 +1811,9 @@ function AddExpenseScreen() {
             setScanNote(t.storage.notUploader);
             return;
           }
-          setScanNote(uploadError instanceof StorageCapError ? t.storage.full : t.couldNotSave);
+          setScanNote(
+            uploadError instanceof StorageCapError ? t.storage.full : t.expense.photoNotUploaded,
+          );
           return;
         }
       }
@@ -2721,6 +2723,12 @@ function AddExpenseScreen() {
                           mode="date"
                           display={Platform.OS === 'ios' ? 'inline' : 'default'}
                           onChange={applyBalanceDueDate}
+                        />
+                      ) : null}
+                      {editingBalanceDueDate && Platform.OS === 'ios' ? (
+                        <Button
+                          label={t.common.done}
+                          onPress={() => setEditingBalanceDueDate(false)}
                         />
                       ) : null}
                     </View>

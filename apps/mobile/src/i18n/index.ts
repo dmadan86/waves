@@ -3600,6 +3600,7 @@ export interface UiStrings {
     perYear: string;
     pickSave: PluralForms;
     pickNeed: string;
+    pickOne: string;
     presets: {
       rent: string;
       home_loan: string;
@@ -6447,6 +6448,7 @@ export interface UiStrings {
     splitBillA11y: string;
     receiptClaimedNone: PluralForms;
     receiptClaimedSome: string;
+    photoNotUploaded: string;
     scanReadItemsCta: PluralForms;
     descriptionPlaceholder: string;
     howToSplit: string;
@@ -7483,6 +7485,7 @@ export interface UiStrings {
     notYours: string;
     itemFallback: string;
     removeItem: string;
+    oldEntryKept: string;
     hadItem: string;
   };
   /** Importing expenses into an existing group from a spreadsheet, CSV or Splitwise file. */
@@ -12963,6 +12966,7 @@ const en: UiStrings = {
     perYear: 'every year',
     pickSave: { one: 'Add {n} bill', other: 'Add {n} bills' },
     pickNeed: 'Add an amount for each one.',
+    pickOne: 'Pick at least one bill to continue.',
     presets: {
       rent: 'Rent',
       home_loan: 'Home loan payment',
@@ -15364,6 +15368,7 @@ const en: UiStrings = {
       other: '{n} lines, nobody has claimed one yet. Tap what you had.',
     },
     receiptClaimedSome: '{claimed} of {items} lines claimed. Tap what you had.',
+    photoNotUploaded: 'Saved, but the photo did not upload. You can add it by editing the expense.',
     scanReadItemsCta: {
       one: 'It read {n} item — split by item instead',
       other: 'It read {n} items — split by item instead',
@@ -16309,6 +16314,7 @@ const en: UiStrings = {
     notYours: 'They are on Waves — they tap their own lines.',
     itemFallback: 'Item {n}',
     removeItem: 'Remove {label}',
+    oldEntryKept: 'Saved, but the earlier voice entry is still there. Delete it from the list.',
     hadItem: '{name} had {label}',
   },
   groupImport: {
@@ -21743,6 +21749,7 @@ const ta: UiStrings = {
     perYear: 'ஆண்டுக்கு ஒருமுறை',
     pickSave: { one: '{n} பில்லைச் சேர்', other: '{n} பில்களைச் சேர்' },
     pickNeed: 'ஒவ்வொன்றுக்கும் தொகையைச் சேர்க்கவும்.',
+    pickOne: 'தொடர குறைந்தது ஒரு கட்டணத்தைத் தேர்ந்தெடுக்கவும்.',
     presets: {
       rent: 'வாடகை',
       home_loan: 'வீட்டுக் கடன் கட்டணம்',
@@ -24180,6 +24187,7 @@ const ta: UiStrings = {
       other: '{n} வரிகள், இன்னும் யாரும் உரிமை கோரவில்லை. நீங்கள் சாப்பிட்டதைத் தட்டவும்.',
     },
     receiptClaimedSome: '{items} இல் {claimed} வரிகள் உரிமை கோரப்பட்டன. நீங்கள் சாப்பிட்டதைத் தட்டவும்.',
+    photoNotUploaded: 'சேமிக்கப்பட்டது, ஆனால் புகைப்படம் பதிவேறவில்லை. செலவைத் திருத்தி அதைச் சேர்க்கலாம்.',
     scanReadItemsCta: {
       one: '{n} வரி படிக்கப்பட்டது — பதிலாக பொருள் வாரியாகப் பிரி',
       other: '{n} வரிகள் படிக்கப்பட்டன — பதிலாக பொருள் வாரியாகப் பிரி',
@@ -25149,6 +25157,7 @@ const ta: UiStrings = {
     notYours: 'அவர்கள் Waves-யில் உள்ளனர் — அவர்கள் தங்கள் வரிகளைத் தாங்களே தட்டுவார்கள்.',
     itemFallback: 'பொருள் {n}',
     removeItem: '{label} அகற்று',
+    oldEntryKept: 'சேமிக்கப்பட்டது, ஆனால் முந்தைய குரல் பதிவு இன்னும் உள்ளது. பட்டியலிலிருந்து நீக்கவும்.',
     hadItem: '{name} {label} சாப்பிட்டார்',
   },
   groupImport: {
@@ -30566,6 +30575,7 @@ const hi: UiStrings = {
     perYear: 'हर साल',
     pickSave: { one: '{n} बिल जोड़ें', other: '{n} बिल जोड़ें' },
     pickNeed: 'हर एक के लिए रकम डालें।',
+    pickOne: 'आगे बढ़ने के लिए कम से कम एक बिल चुनें।',
     presets: {
       rent: 'किराया',
       home_loan: 'होम लोन भुगतान',
@@ -32946,6 +32956,7 @@ const hi: UiStrings = {
       other: '{n} पंक्तियाँ, अभी किसी ने दावा नहीं किया। जो आपने लिया उसे टैप करें।',
     },
     receiptClaimedSome: '{items} में से {claimed} पंक्तियों का दावा हुआ। जो आपने लिया उसे टैप करें।',
+    photoNotUploaded: 'सेव हो गया, लेकिन फ़ोटो अपलोड नहीं हुई। खर्च को एडिट करके उसे जोड़ सकते हैं।',
     scanReadItemsCta: {
       one: '{n} आइटम पढ़ा — इसके बजाय चीज़-वार बाँटें',
       other: '{n} आइटम पढ़े — इसके बजाय चीज़-वार बाँटें',
@@ -33874,6 +33885,7 @@ const hi: UiStrings = {
     notYours: 'वे Waves पर हैं — वे अपनी पंक्तियाँ ख़ुद टैप करते हैं।',
     itemFallback: 'आइटम {n}',
     removeItem: '{label} हटाएँ',
+    oldEntryKept: 'सेव हो गया, लेकिन पहले की आवाज़ वाली एंट्री अभी भी है। उसे सूची से हटा दें।',
     hadItem: '{name} ने {label} लिया',
   },
   groupImport: {
@@ -39438,6 +39450,7 @@ const ar: UiStrings = {
       other: 'إضافة {n} فاتورة',
     },
     pickNeed: 'أضف مبلغًا لكل واحدة.',
+    pickOne: 'اختر فاتورة واحدة على الأقل للمتابعة.',
     presets: {
       rent: 'الإيجار',
       home_loan: 'دفعة قرض المنزل',
@@ -42058,6 +42071,7 @@ const ar: UiStrings = {
       other: '{n} بند، لم يطالب به أحد بعد. اضغط ما كان لك.',
     },
     receiptClaimedSome: 'تمّت المطالبة بـ {claimed} من {items} بندًا. اضغط ما كان لك.',
+    photoNotUploaded: 'تم الحفظ، لكن لم يتم رفع الصورة. يمكنك إضافتها بتعديل المصروف.',
     scanReadItemsCta: {
       zero: 'لم يُقرأ أي بند',
       one: 'قرأ بندًا واحدًا — قسّمه حسب الصنف بدلاً من ذلك',
@@ -43190,6 +43204,7 @@ const ar: UiStrings = {
     notYours: 'هم على Waves — يضغطون بنودهم بأنفسهم.',
     itemFallback: 'بند {n}',
     removeItem: 'إزالة {label}',
+    oldEntryKept: 'تم الحفظ، لكن إدخال الصوت السابق ما زال موجودًا. احذفه من القائمة.',
     hadItem: '{name} تناول {label}',
   },
   groupImport: {

@@ -579,6 +579,8 @@ function NewGroupScreen() {
     // would refuse anyway.
     if (guard.blockAddGroup()) return;
     setError(null);
+    // Set once the group exists, so a later failed write cannot invite a second Create.
+    let created: string | null = null;
     try {
       const groupId = await createGroup.mutateAsync({
         // Blank is fine — the group gets labelled by who is in it instead.
@@ -597,6 +599,7 @@ function NewGroupScreen() {
         // where it is uploaded under this group's own path and paid-gated.
         simplify: effectiveSimplify,
       });
+      created = groupId;
 
       if (type === GroupType.Company && companyRate > 0n) {
         await mutate(MutationKind.CompanySettingsSet, groupId, {
@@ -791,6 +794,12 @@ function NewGroupScreen() {
       router.replace(nudgeTrip ? `/group/${groupId}?welcome=trip` : `/group/${groupId}`);
     } catch (caught) {
       if (caught instanceof AdGateCancelledError) return;
+      if (created) {
+        // The group exists; say the extras did not all save and open it.
+        toast.show(t.couldNotSave, 'negative');
+        router.replace(`/group/${created}`);
+        return;
+      }
       setError(
         isPhoneCountryError(caught)
           ? withDialCode(t.people.phoneNeedsCountryCode)
@@ -1002,7 +1011,6 @@ function NewGroupScreen() {
                   placeholder={t.newGroupForm.nameExample}
                   placeholderTextColor={theme.color.textFaint}
                   accessibilityLabel={t.group.groupName}
-                  autoFocus
                   style={{
                     flex: 1,
                     minWidth: 0,

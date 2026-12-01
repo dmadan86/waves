@@ -30,17 +30,7 @@ import Ionicons from '@expo/vector-icons/Ionicons';
 import { FlashList } from '@shopify/flash-list';
 import { Pressable, View } from 'react-native';
 
-import {
-  Button,
-  directionalIcon,
-  EmptyState,
-  IconButton,
-  iconSize,
-  Row,
-  Screen,
-  Text,
-  useTheme,
-} from '@waves/ui';
+import { Button, EmptyState, iconSize, Row, Screen, Text, useTheme } from '@waves/ui';
 
 import { type PickedContact } from '@/components/ContactPicker';
 import { useExpenseGroups } from '@/data/hooks';
@@ -49,6 +39,7 @@ import { displayName, groupLabel } from '@/data/types';
 import { fill, plural, useStrings } from '@/i18n';
 import { offerFromOtherGroups, type OfferedPerson } from '@/lib/addFromAnotherGroup';
 import { takeAddFromAnotherGroupRequest } from '@/lib/addFromAnotherGroupBridge';
+import { PlainHeader } from '@/components/standard';
 import { useAuth } from '@/lib/auth';
 import { useBottomClearance } from '@/lib/clearance';
 import { fold } from '@/lib/contactMatch';
@@ -159,28 +150,15 @@ export default function AddFromAnotherGroupScreen(): React.JSX.Element {
 
   return (
     <Screen edges={['top', 'bottom']}>
+      <PlainHeader title={t.people.fromAnotherGroup} />
       <View
         style={{
           flex: 1,
-          paddingHorizontal: theme.spacing.xl,
+          paddingHorizontal: theme.spacing.lg,
           paddingBottom: theme.spacing.md,
           gap: theme.spacing.lg,
         }}
       >
-        <Row style={{ paddingTop: theme.spacing.md }}>
-          <IconButton label={t.common.back} onPress={() => router.back()}>
-            <Ionicons
-              name={directionalIcon('chevron-back')}
-              size={iconSize.lg}
-              color={theme.color.text}
-            />
-          </IconButton>
-          <View style={{ flex: 1, alignItems: 'center' }}>
-            <Text variant="heading">{t.people.fromAnotherGroup}</Text>
-          </View>
-          <View style={{ width: 44 }} />
-        </Row>
-
         {sections.length === 0 ? (
           <View style={{ flex: 1, justifyContent: 'center' }}>
             <EmptyState
