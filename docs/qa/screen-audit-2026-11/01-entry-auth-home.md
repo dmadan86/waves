@@ -380,3 +380,12 @@ Note: the theme is forced to light (`lib/theme.tsx:43`, `THEME_HIDDEN = true`), 
 - **Pop-ups.** Nine prompts share the one-per-launch queue (`lib/promptQueue.tsx`); the daily tip and campaign pop-ups (both priority 60) mean most days start with a modal. Calm rule 7 prefers a nudge row.
 - **Ads near money.** Native ads in the group list (`groups.tsx:365-372`), in the activity feed (`activity.tsx:882-890`), a banner in Settings (`profile.tsx:368-372`) and a rewarded-ad tile in Home's main action row (`HomeQuickActions.tsx:138-150`). None is inside an add or settle flow, but all sit next to balances; worth an owner decision on which stay.
 - **No "server refused" wording found** in this slice; errors go through `friendlyError` with screen-specific fallbacks.
+
+## Status (1 Dec 2026, re-checked)
+
+19 of 24 P1s fixed, 1 owner decision, 4 still open.
+
+- apps/mobile/src/app/start.tsx:174 (and app/_layout.tsx:838): first run still replaces Create group with no Home under it, so back has no target
+- apps/mobile/src/components/home/CollectPayTiles.tsx:64: Collect still green arrow-up, Pay red arrow-down (opposite of the standard)
+- apps/mobile/src/app/paywall.tsx:17: callers (voice.tsx:3132, captures/statement.tsx) still push /paywall, which is unreachable when the paywall flag is off
+- apps/mobile/src/app/profile.tsx:95: skeleton and load-error states still render without PlainHeader, so no back control

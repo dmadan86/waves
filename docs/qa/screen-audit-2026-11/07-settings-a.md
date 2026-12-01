@@ -460,3 +460,21 @@ Result: 38 screens become about 22, and the hub drops from about 27 rows to abou
 - **Global-first**: the one India default found in this slice is account 157. Dates and relative times use `Intl` throughout. The Latin "DELETE" confirm word is the one place non-Latin keyboards are made to switch. (Outside this slice: `upgradeScreen.freePrice` is the literal "₹0 • Free forever" in the English strings.)
 - **Sync-error rule**: no "server refused this change" text was found in these 19 screens; errors go through `friendlyError` with a screen-specific fallback.
 - **OverflowMenu rule**: none of these screens has a ⋮ button. Devices uses `OverflowMenu` for a sort picker from a text link, without an anchor (365–372).
+
+## Status (1 Dec 2026, re-checked)
+
+21 of 37 P1s fixed, 3 owner decisions, 13 still open.
+
+- settings/app-updates.tsx:197 Pending changes row still sits on the app-updates screen
+- i18n/index.ts:14803 `backup.subtitle` still generic, does not say what is backed up
+- settings/categories.tsx:150 drag grip has no hitSlop and no move up / move down accessibility actions
+- settings/categories.tsx:202 PlainHeader still wrapped in extra horizontal padding
+- i18n/index.ts:17293 `privacy.deleteGoesBody` still omits Personal money, family/couple spaces, owned companies and Drive backup
+- settings/devices.tsx:452 no per-device Sign out (needs server function)
+- settings/devices.tsx:346 "Add device" is still a filled brand button
+- settings/export.tsx:73 ad gate still blocks export while the "100% free" badge shows
+- settings/export.tsx:56 default format is still CSV, not PDF
+- settings/export.tsx:208 "Export everything" still does not say what is covered
+- settings/feedback.tsx:246 Send still needs message text; a rating or topic alone does not enable it
+- settings/import.tsx:625 no "Import the next group" after a group finishes (chips hidden once done)
+- settings/invite.tsx:348 "Have a code?" still shown even if the account cannot claim

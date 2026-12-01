@@ -391,3 +391,19 @@ Standard referred to: `docs/design-standard.md` (one header via `PlainHeader`/`S
 - **Flows that leave their screen mid-way.** Settle with a person (three routes), merge (four overlays), capture → group add-expense (`capture.tsx:1097`), statement → paywall (`captures/statement.tsx:252,283,370,514`).
 - **`tone="faint"` for real information.** `(tabs)/friends.tsx:1337,1671`, `(tabs)/me.tsx:270`, `captures/sms/index.tsx:749`. The standard keeps faint for placeholders and disabled text.
 - **Very large screen files.** `voice.tsx` 3,876 lines, `(tabs)/captures.tsx` 3,073, `(tabs)/friends.tsx` 1,704. State for every phase lives in one component, so any change re-renders all of it.
+
+## Status (1 Dec 2026, re-checked)
+
+23 of 35 P1s fixed, 1 owner decisions, 11 still open.
+
+- `apps/mobile/src/app/(tabs)/friends.tsx:806` Scan tile still shown and Merge tile always present (only its badge hides at 0).
+- `apps/mobile/src/app/(tabs)/captures.tsx:1462` "Not an expense" toast has no Undo action.
+- `apps/mobile/src/app/friends/add-person.tsx:194` three writes (group, ghost, expense) still not retry-safe as one unit.
+- `apps/mobile/src/app/friends/add-person.tsx:268` form not cut down and no existing-friend name match before creating.
+- `apps/mobile/src/app/friends/contacts.tsx:128` add still calls `addGhostMember` directly, not the offline queue.
+- `apps/mobile/src/app/friends/contacts.tsx:216` header back still `router.back()`, not the "Pick different people" handler.
+- `apps/mobile/src/app/friends/contacts.tsx:310` no "New group with these people"; New group only shown when there are no groups, with no toast or open-group.
+- `apps/mobile/src/app/friends/find.tsx:204` email keyboard and `name@example.com` example not region-based.
+- `apps/mobile/src/app/friends/find.tsx:102` `search()` does not call `Keyboard.dismiss()`.
+- `apps/mobile/src/app/friends/merge.tsx:772` still confirm sheet then separate invite sheet, not one sheet plus an Invite toast.
+- `apps/mobile/src/app/captures/sms/[key].tsx:181` missing row shows a bare header, no skeleton or empty card with "Back to Bank messages".

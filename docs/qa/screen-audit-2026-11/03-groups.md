@@ -652,3 +652,51 @@ Read with `components/expense/ExpenseBanner.tsx`, `sync/provider.tsx` (drafts), 
 - **Destructive or one-way actions without a question.** Admin role flips on one tap (`member/[memberId].tsx:645-658`), income and plan items delete at once, a recurring rule's several payers collapse to one on a single pick (`recurring-edit.tsx:452-458`).
 - **Small tap targets.** Text-only links and 24–36dp icon buttons under the 40dp rule on new-group, itemize, plan, insights, recurring-edit and the group Balances tab.
 - **Missing states.** No empty state on families, bare text on clone-group, a spinner that may never end on invite for an unknown group, "member not found" shown while loading on departed.
+
+## Status (1 Dec 2026, re-checked)
+
+57 of 106 P1s fixed, 6 owner decisions, 43 still open.
+
+- new-group.tsx:229 `ledgerMode` still starts at 'split'; not seeded from the source group when cloning.
+- new-group.tsx:409 unreachable Company currency and rate code (`pickingCompanyCur`, `companyRate`) still there.
+- add-from-another-group.tsx:121 people are de-duplicated only on send, so the same person can still show twice in the list.
+- add-from-another-group.tsx:284 rows are a hand-built Pressable, not `StandardCard`/`ListItem`.
+- components/GroupHero.tsx:367 an incoming payment claim is still only the second slide, not shown on the first.
+- app/group/[id]/index.tsx:1280 classic ⋮ menu still has no Members, Import or Export rows.
+- app/group/[id]/index.tsx:1682 "Who pays whom" capsule still shown even when the transfers are already listed.
+- app/group/[id]/index.tsx:1300 ⋮ "Settle up" still routes to `/settle` instead of `setTab(Tab.Balances)`.
+- lib/householdEntries.ts:47 household entries still route via `/settle` (also :86), not `settleHref(groupId)`.
+- app/group/[id]/expense/[expenseId].tsx:1540 still the scenic header for household/calm groups.
+- app/group/[id]/expense/[expenseId].tsx:1207 duplicate "Paid by" card still shown for multi-payer bills.
+- app/group/[id]/add-expense.tsx:1433 draft still omits payment method, picked date/time, sub-event, deposit fields and repeat.
+- app/group/[id]/add-expense.tsx:905 no "Restored what you typed · Discard" line when a draft seeds a new expense.
+- app/group/[id]/add-bills.tsx:101 rule id still seeded with `anchorDate`, so a retry can duplicate.
+- app/group/[id]/members.tsx:118 no `EmptyCard`/skeleton for loading or a group of one.
+- app/group/[id]/member/[memberId].tsx:883 ⋮ still only navigates to settings, no `OverflowMenu`.
+- app/group/[id]/member/[memberId].tsx:872 hand-drawn header with pills, not `PlainHeader`.
+- app/group/[id]/departed/[memberId].tsx:295 hero still uses `#FFFFFF` and text-shadow literals, not the calm header.
+- app/group/[id]/departed/[memberId].tsx:412 all four split modes still shown by default.
+- app/group/[id]/invite.tsx:63 112dp illustration still pushes the QR and Share down.
+- app/group/[id]/invite.tsx:477 channel row and Share button are still two separate actions.
+- app/group/[id]/invite.tsx:506 brand hexes and `#ffffff` literals still used.
+- components/settle/SettleBody.tsx:959 private `Card`/`Tile` instead of `StandardCard`/`ListCard`.
+- app/group/[id]/simplify.tsx:340 read-only on/off card still shown, not a one-line summary plus link.
+- app/group/[id]/simplify.tsx:153 rows are not `ListCard`/`ListItem`.
+- app/group/[id]/money.tsx:67 Members, Categories and All-actions tiles still in the list.
+- app/group/[id]/month.tsx:69 `currency`/`month` params unguarded; a bad deep link renders a broken total.
+- app/group/[id]/month.tsx:182 per-day `StandardCard`+`ListRow` instead of `ListCard`+`ListItem`.
+- app/group/[id]/insights.tsx:564 duplicate Top-categories card and second "See all" still there.
+- app/group/[id]/insights.tsx:496 shadowed pill dropdown instead of `SegmentedPills` (6 | 12).
+- app/group/[id]/recap.tsx:111 uses plain `Card` and no `useViewerId`; only the header was moved to `PlainHeader`.
+- app/group/[id]/plan.tsx:460 items are added with no planned amount, so the "Planned" card cannot fill.
+- app/group/[id]/budget.tsx:41 no this-month spend against the ceiling (no budget bar).
+- app/group/[id]/budget.tsx:70 amount shown with `formatMinorInput`, not locale currency formatting.
+- components/home/MoneyCalendar.tsx:243 previous months still disabled (`prevDisabled={month <= current}`).
+- app/group/[id]/recurring-edit.tsx:451 picking a payer still replaces existing multi-payer data silently.
+- app/group/[id]/recurring-edit.tsx:471 repeat sheet `onChange` drops `next.interval`.
+- app/group/[id]/export.tsx:185 ad is requested before the file is built, so a build failure costs a view.
+- app/group/[id]/import.tsx:232 People step auto-skips only for known layouts, not when `matchByName` maps every name.
+- app/group/[id]/families.tsx:210 "✓" / "½" glyphs still used instead of words.
+- packages/core/src/group/families.ts:28 `familyEmoji` still returns family-shaped emoji.
+- app/group/[id]/settings.tsx:1777 duplicate "Exit actions" row kept beside the header ⋮.
+- app/group/[id]/settings.tsx:1938 Archive still offered to non-admins.

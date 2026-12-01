@@ -14,18 +14,21 @@
 | [08](08-settings-b.md)       | Settings, second half                           | 1      | 35      | 40      |
 |                              | **Total**                                       | **25** | **405** | **395** |
 
-## Status (1 Dec 2026)
+## Status (1 Dec 2026, re-checked)
 
-All 25 P0s are fixed. P1 counts are approximate, taken from the PR lists, not re-audited. All PRs are merged. Extra P2 fixes: #2188, #2190, #2191. Money tests: #2186, #2189. Language fixes: #2180.
+All 25 P0s are fixed. Every P1 was re-checked against the code on 1 Dec: 267 of 405 are fixed, 16 are owner decisions, 122 are still open. Each report ends with a "Status (1 Dec 2026, re-checked)" section listing only its open P1s. All PRs are merged. Extra P2 fixes: #2188, #2190, #2191. Money tests: #2186, #2189. Language fixes: #2180.
 
-| Report  | P0 fixed | P1 fixed (approx) | PRs                                                    |
-| ------- | -------- | ----------------- | ------------------------------------------------------ |
-| 01      | 1 of 1   | 19 of 24          | #2164, #2168, #2169, #2171, #2172, #2183               |
-| 02      | 5 of 5   | 16 of 35          | #2165, #2167, #2170, #2175                             |
-| 03      | 3 of 3   | 36 of 106         | #2165, #2167, #2169, #2176, #2185, #2187, #2190, #2206 |
-| 04 + 05 | 4 of 4   | 52 of 85          | #2166, #2174, #2178, #2181, #2190, #2194, #2201, #2207 |
-| 06      | 9 of 9   | 35 of 83          | #2163, #2165, #2172, #2173, #2179, #2182, #2184, #2187 |
-| 07 + 08 | 3 of 3   | 28 of 72          | #2164, #2168, #2169, #2177, #2204                      |
+| Report | P0 fixed | P1 fixed       | Owner  | Still open | PRs                                                                  |
+| ------ | -------- | -------------- | ------ | ---------- | -------------------------------------------------------------------- |
+| 01     | 1 of 1   | 19 of 24       | 1      | 4          | #2164, #2168, #2169, #2171, #2172, #2183, #2199                      |
+| 02     | 5 of 5   | 23 of 35       | 1      | 11         | #2165, #2167, #2170, #2175, #2196, #2200, #2202                      |
+| 03     | 3 of 3   | 57 of 106      | 6      | 43         | #2165, #2167, #2169, #2176, #2185, #2187, #2190, #2195, #2206, #2209 |
+| 04     | 3 of 3   | 35 of 47       | 1      | 11         | #2166, #2174, #2178, #2181, #2190, #2194, #2201, #2207               |
+| 05     | 1 of 1   | 25 of 38       | 1      | 12         | #2166, #2174, #2178, #2181, #2190, #2194, #2198, #2201, #2207        |
+| 06     | 9 of 9   | 66 of 83       | 0      | 17         | #2163, #2165, #2172, #2173, #2179, #2182, #2184, #2187, #2193, #2208 |
+| 07     | 2 of 2   | 21 of 37       | 3      | 13         | #2164, #2168, #2169, #2177, #2204, #2210                             |
+| 08     | 1 of 1   | 21 of 35       | 3      | 11         | #2164, #2168, #2169, #2177, #2204, #2210                             |
+|        | **25**   | **267 of 405** | **16** | **122**    |                                                                      |
 
 ## Open, needs the owner
 
@@ -44,23 +47,26 @@ All 25 P0s are fixed. P1 counts are approximate, taken from the PR lists, not re
 
 ## Open, can do next
 
-Real P1s left. Paths are under `src/app/` unless noted.
+The 122 open P1s, grouped. Each report's Status section has the file and line. Items marked "(needs migration)" need a database migration or a server function.
 
-1. Per-device sign-out (needs a server function): `settings/devices.tsx`
-2. Reverse a recorded bill payment (new mutation and migration): `group/[id]/company-bills.tsx`
-3. Offline receipt upload queue: `company-entry.tsx`
-4. Edit a saved company entry: `company-entry.tsx`
-5. Mileage in miles by region (entry form, rate settings, statements, web)
-6. Tax ID fields beyond IFSC/PAN/GSTIN (DB CHECK migration)
-7. Settings: two-step device-auth gate, delete-account copy (needs the server erase function checked), import member picker, feedback Send with only a rating, invite screen when referrals are off, notifications loading with no profile, connected-apps plain-language scopes
-8. Company: confirm lost, keyboard avoidance, files header, import footer/back and two-step confirm are already in the code (verified); still open: reason prompt on vendor line reject, vendor order/payment date picker, client-add "More details" collapse
-9. (done in batch 4: calendar rows without an action are no longer tappable, Clients single card)
-10. Friends: settled-friends chip, person overflow menu for everyone, merge flow overlays, contacts offline queue
-11. Captures: undo for "Not an expense", currency picker and per-stage header on statement
-12. Groups: hand-rolled headers left (departed, MoneyCalendar), Clone Back, MoneyCalendar earlier months (needs past-due expansion), insights duplicate Top categories, settle route hop (tests pin `/settle`), settings duplicate Exit row, hero-text and invite brand hex
-13. Sign-up code in the card (verify-email merge), AuthFlow hex palette, first-run back target (needs a device check)
-14. Personal: remove Spending nudge, Big bills "Saving on" link, Ask consent-declined note
-15. Migration-gated: Families icon, clone ledgerMode seed
+1. **Home and first run** (report 01): Collect/Pay arrows are swapped in `components/home/CollectPayTiles.tsx`; first run ends with no Home under Create group (`start.tsx`, `_layout.tsx`, needs a device check); `profile.tsx` loading and error states have no back; `/paywall` pushes from voice and statement are unreachable when the paywall flag is off.
+2. **Friends and captures** (report 02): Scan and Merge tiles on Friends; Undo for "Not an expense"; add-person retry safety and match against existing friends; contacts (offline queue, back handler, "New group with these people"); find (region keyboard, dismiss keyboard); merge confirm plus invite in one sheet; empty state for a missing bank message.
+3. **Groups** (report 03, 43 items):
+   - New group and clone: `ledgerMode` seed from the source group (needs migration), dead Company currency code.
+   - Add from another group: duplicate people, hand-built rows.
+   - Hero and group menu: incoming claim on the first slide, ⋮ lacks Members/Import/Export, "Who pays whom" capsule, `/settle` redirect hop.
+   - Expense: scenic header on calm groups, duplicate "Paid by" card, add-expense draft misses fields, no "Restored what you typed" line, add-bills rule id retry.
+   - Members: empty/loading state, member ⋮ and header, departed hero hex and split modes, invite (illustration, channel row, hex).
+   - Standard components still missing: SettleBody, simplify, month, recap, money tiles, insights duplicate Top categories and pill dropdown.
+   - Plan and budget: planned amounts, spend bar, locale format; MoneyCalendar earlier months (needs past-due expansion).
+   - Recurring, export, import: payer replace, repeat interval drop, ad before build, People step auto-skip.
+   - Families: glyphs for ✓/½, `familyEmoji` (needs migration).
+   - Settings: duplicate Exit row, Archive for non-admins.
+4. **Company, first half** (report 04): double tap on `new-company.tsx`; offline receipt upload queue; GST-too-big message; bills empty state and Cancel; reverse a recorded bill payment (needs migration); Clients header back and "More details"; tax ID fields beyond IFSC/PAN/GSTIN (needs migration); Vendors and Files tiles in More.
+5. **Company, second half** (report 05): Team tab start; storage header; ticket form (due chooser title, new client row, parts row); vendor add/line/order/payment (field order, reject reason, vendor search, remove button, "Advance with vendor", duplicate add button); two-step people list.
+6. **Personal** (report 06): Personal Today (duplicate budget bar, other-currency rent); entry screen (title, iOS date Done, currency symbol); loans (⋮ menu, in-place PaymentSheet); setup step label; transactions (filtered summary, scrollable month list, header +, one filter button); rentals add (reuse TenantFlow) and receipt icon; vehicles total and list card; dates "no longer exists" state.
+7. **Settings, first half** (report 07): app-updates Pending row; backup subtitle; categories drag a11y and padding; delete-account copy; per-device sign-out (needs migration); devices Add button; export (ad vs "100% free" badge, default format, coverage text); feedback Send with only a rating; import "next group"; invite "Have a code?" (may need a server flag).
+8. **Settings, second half** (report 08): upgrade (price on buy button, trial "Current plan", empty offering message); purchases billing-issue line; storage manage photos; paying Save disabled; packs loading text; notifications (toast, email card); Watch row when unpaired; pending-changes Retry all.
 
 ## P0 fix batches
 

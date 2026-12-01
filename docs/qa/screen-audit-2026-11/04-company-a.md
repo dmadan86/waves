@@ -379,3 +379,19 @@ How Company mode is entered: `A/index.tsx:2399` returns `CompanyHome` for a comp
 - **Date handling is mixed.** Local `todayIso()`/`isoDate()` in entry and bill forms; UTC `toISOString()` in the agenda and attendance pickers.
 - **Translated text stored as data.** Lost and reject reasons, auto-notes ("Spoke to client") and the quantity-in-note (`A/company-entry.tsx:352-358`) are saved in the writer's language.
 - **Privacy.** No leak of another employee's entries was found in this slice: lists read what row-level security returns, admin-only screens redirect (`C/bar/SectionShell.tsx:70-71`), documents are filtered to a manager's own (`data/companyDocuments.ts:49`), and the entry view only names the employee to admins (`A/company-entry-view.tsx:174-176`). Not verified on a device or against the database.
+
+## Status (1 Dec 2026, re-checked)
+
+35 of 47 P1s fixed, 1 owner decisions, 11 still open.
+
+- `new-company.tsx:57`: no busy flag before `fetchSlotStatus()`, so a double tap can still create two companies.
+- `A/company-entry.tsx:303`: receipt photos are only held in memory, none queued for upload when offline.
+- `A/company-entry.tsx:217`: `gstTooBig` still blocks Save with no message.
+- `A/company-bills.tsx:236`: empty state is still a custom illustration with two buttons, not `EmptyCard`.
+- `A/company-bill-form.tsx:836`: Cancel button is still there; Save & share is only in the menu.
+- `A/company-bill.tsx:476`: payments are a single total, no way to remove or reverse one (needs migration).
+- `C/clients/ClientsList.tsx:178`: header is a tab root with no back button.
+- `A/company-client-add.tsx:456`: optional fields are not collapsed under a "More details" row.
+- `C/details/DetailsForm.tsx:52`: India-only fields hidden elsewhere, but no tax ID fields for other regions (needs migration).
+- `C/bar/CompanyMore.tsx:135`: Vendors tile still present.
+- `C/bar/CompanyMore.tsx:196`: no Files tile in Books.
