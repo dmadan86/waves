@@ -1298,7 +1298,7 @@ function LedgerGroupScreen() {
           {
             icon: 'cash-outline',
             label: t.homeDash.settleUp,
-            route: `/group/${groupId}/settle`,
+            onPress: () => setTab(Tab.Balances),
             section: 'money',
           } as OverflowMenuItem,
         ]

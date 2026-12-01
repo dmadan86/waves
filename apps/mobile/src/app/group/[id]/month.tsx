@@ -18,7 +18,7 @@
 
 import { useMemo, useState } from 'react';
 import { FlashList } from '@shopify/flash-list';
-import { byNewest, format, formatParts, paidBy } from '@waves/core';
+import { byNewest, fallbackCurrency, format, formatParts, paidBy } from '@waves/core';
 import { useLocalSearchParams } from 'expo-router';
 import { ActivityIndicator, View } from 'react-native';
 
@@ -73,7 +73,9 @@ function SpendingMonthScreen() {
   }>();
   const groupId = params.id ?? '';
   const month = (params.month ?? '').slice(0, 7); // 'YYYY-MM'
-  const currency = params.currency ?? '';
+  const linkOk = /^\d{4}-(0[1-9]|1[0-2])$/.test(month) && /^[A-Z]{3}$/.test(params.currency ?? '');
+  // A bad link still formats safely below, then shows the empty state.
+  const currency = linkOk ? (params.currency as string) : fallbackCurrency();
   const [mine, setMine] = useState(params.scope === 'mine');
 
   // Identity for "which member am I", from the session rather than the profile:
@@ -255,7 +257,7 @@ function SpendingMonthScreen() {
   );
 
   // A hand-typed or stale link: no month or currency to total, so say so, not NaN.
-  if (!/^\d{4}-(0[1-9]|1[0-2])$/.test(month) || !/^[A-Z]{3}$/.test(currency))
+  if (!linkOk)
     return (
       <View style={{ flex: 1, backgroundColor: theme.color.bg }}>
         <EmptyState title={t.nothingYet} body={t.nothingToChart} />

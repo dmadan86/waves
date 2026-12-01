@@ -98,7 +98,7 @@ function AddBillsScreen() {
         const preset = BILL_PRESETS.find((p) => p.id === bill.preset)!;
         const anchorDate = nextDayOfMonth(today, bill.day);
         await create.mutateAsync({
-          ruleId: deterministicId(`hhbill:${groupId}:${bill.preset}:${anchorDate}:${bill.amount}`),
+          ruleId: deterministicId(`hhbill:${groupId}:${bill.preset}`),
           template: {
             description: label(bill.preset),
             category: preset.category,

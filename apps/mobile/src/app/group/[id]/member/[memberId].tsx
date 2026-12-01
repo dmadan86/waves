@@ -34,6 +34,7 @@ import {
 import { withScenicGroup } from '@/components/ScenicScope';
 import { EditTextSheet } from '@/components/EditTextSheet';
 import { LinkMemberSheet } from '@/components/LinkMemberSheet';
+import { OverflowMenu } from '@/components/OverflowMenu';
 import { ProfileAvatar } from '@/components/ProfileAvatar';
 import { SettingsSection, type SettingsRow } from '@/components/SettingsSection';
 import {
@@ -268,6 +269,7 @@ function MemberScreen() {
   const toast = useToast();
   const removeFromGroup = useRemoveMember(groupId);
   const [removing, setRemoving] = useState(false);
+  const [menuOpen, setMenuOpen] = useState(false);
   const claimAsMe = useClaimMemberAsMe(groupId);
   // "Link to a Waves user": what this group's admins have asked and are still
   // waiting on (empty for everybody else), and the three ways to act on it.
@@ -844,6 +846,17 @@ function MemberScreen() {
 
   return (
     <Screen>
+      <OverflowMenu
+        visible={menuOpen}
+        onClose={() => setMenuOpen(false)}
+        items={[
+          {
+            icon: 'settings-outline',
+            label: t.group.settings,
+            route: `/group/${groupId}/settings`,
+          },
+        ]}
+      />
       <Row
         style={{
           paddingHorizontal: theme.spacing.lg,
@@ -879,7 +892,7 @@ function MemberScreen() {
             <HeaderPill label={groupTypeLabel(group.data?.type, t)} />
           </Row>
         </View>
-        <IconButton label={t.group.more} onPress={() => router.push(`/group/${groupId}/settings`)}>
+        <IconButton label={t.group.more} onPress={() => setMenuOpen(true)}>
           <Ionicons name="ellipsis-vertical" size={iconSize.lg} color={theme.color.text} />
         </IconButton>
       </Row>

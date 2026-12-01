@@ -468,7 +468,12 @@ function EditForm({ groupId, ruleId }: { groupId: string; ruleId: string }) {
           fallback={{ frequency: Frequency.Monthly, interval: 2 }}
           canStop={false}
           onChange={(next) => {
-            if (next) setWhen((current) => ({ ...current, frequency: next.frequency }));
+            if (next)
+              setWhen((current) => ({
+                ...current,
+                frequency: next.frequency,
+                interval: next.interval,
+              }));
             setPicking(null);
           }}
           onClose={() => setPicking(null)}
