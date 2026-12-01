@@ -127,8 +127,9 @@ describe('Android personal finance regressions', () => {
   it('loan payments use payment copy and date formatting, with a single neutral empty state', () => {
     const loans = src('app/personal/loans.tsx');
     const entry = src('app/personal/entry.tsx');
-    expect(loans).toContain("recordPayment: '1'");
+    expect(loans).not.toContain("recordPayment: '1'");
     expect(loans).toContain('loanPaymentDefaults(loan)');
+    expect(loans).toContain('<PaymentSheet space={space}');
     expect(loans).toContain('formatLoanPaymentDate(p.date, locale)');
     expect(loans).toContain('<FieldLabel>{t.personalSetup.emiLabel}</FieldLabel>');
     expect(loans).toContain('carried.emiAmount = emiAmount.toString()');

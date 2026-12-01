@@ -36,6 +36,8 @@ describe('the currency picker', () => {
   it('is used by every screen that asks for a currency', () => {
     for (const file of [
       'app/capture.tsx',
+      'app/personal/entry.tsx',
+      'app/personal/loans.tsx',
       'app/group/[id]/add-expense.tsx',
       'components/QuickExpenseSheet.tsx',
       'components/TripRates.tsx',

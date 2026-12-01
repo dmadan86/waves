@@ -114,6 +114,8 @@ import {
   type EntryRepeat,
 } from '@/lib/personalEntry';
 import { recurringTabMemory } from '@/lib/recurringList';
+import { CurrencySheet } from '@/components/expense/CurrencySheet';
+import { amountInCurrency } from '@/lib/expenseForm';
 import { KindPills } from '@/components/KindPills';
 import { SPEC_ACCENT, SPEC_INK, SPEC_MUTED } from '@/lib/specPalette';
 
@@ -212,7 +214,7 @@ function EntryForm({
   startCategory,
   startAmount,
   startNote,
-  currency,
+  currency: startCurrency,
   space,
   t,
 }: {
@@ -241,6 +243,10 @@ function EntryForm({
   const spaceWrites = useRecordWrites(space);
 
   const editing = editingTxn ?? editingRule;
+  // Starts on the person's own currency (or the one handed in); a new entry can
+  // switch it through the one shared currency sheet.
+  const [currency, setCurrency] = useState(startCurrency);
+  const [pickingCurrency, setPickingCurrency] = useState(false);
   const [kind, setKind] = useState<TxnKind>(
     editingTxn?.kind ?? editingRule?.txnKind ?? defaultKind,
   );
@@ -435,6 +441,7 @@ function EntryForm({
               currency={currency}
               amount={amount}
               onChange={setAmount}
+              onPickCurrency={editing || loanId ? undefined : () => setPickingCurrency(true)}
               calculatorLabel={t.personal.entryScreen.calculator}
             />
 
@@ -664,6 +671,17 @@ function EntryForm({
         </View>
       </KeyboardAvoidingView>
 
+      {pickingCurrency ? (
+        <CurrencySheet
+          value={currency}
+          onPick={(code) => {
+            setAmount(amountInCurrency(amount, currency as CurrencyCode, code as CurrencyCode));
+            setCurrency(code);
+            setPickingCurrency(false);
+          }}
+          onClose={() => setPickingCurrency(false)}
+        />
+      ) : null}
       {picking === 'what' ? (
         kind === 'income' ? (
           <SourceSheet
@@ -802,11 +820,14 @@ function AmountCard({
   currency,
   amount,
   onChange,
+  onPickCurrency,
   calculatorLabel,
 }: {
   currency: string;
   amount: bigint;
   onChange: (next: bigint) => void;
+  /** Present when the currency can still be changed: the symbol opens the picker. */
+  onPickCurrency?: () => void;
   calculatorLabel: string;
 }) {
   const theme = useTheme();
@@ -828,7 +849,12 @@ function AmountCard({
       }}
     >
       <Row style={{ alignItems: 'center', gap: theme.spacing.md }}>
-        <View
+        <Pressable
+          accessibilityRole={onPickCurrency ? 'button' : undefined}
+          accessibilityLabel={currency}
+          disabled={!onPickCurrency}
+          onPress={onPickCurrency}
+          hitSlop={4}
           style={{
             width: 40,
             height: 40,
@@ -841,7 +867,7 @@ function AmountCard({
           <Text style={{ fontSize: 17, fontWeight: '700', color: accentOf(theme) }}>
             {currencySymbol(currency as CurrencyCode)}
           </Text>
-        </View>
+        </Pressable>
         <View style={{ width: 1.5, height: 28, backgroundColor: accentOf(theme), opacity: 0.6 }} />
         <View style={{ flex: 1, minWidth: 0 }}>
           <AmountField
