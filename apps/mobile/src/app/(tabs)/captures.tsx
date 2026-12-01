@@ -1052,13 +1052,15 @@ function CapturesScreen() {
   const undoTimers = useRef(new Map<string, ReturnType<typeof setTimeout>>());
   // Leaving the screen inside the window must not lose the dismissal: write it now.
   const flushDeletes = useRef<() => void>(() => {});
-  flushDeletes.current = () => {
-    for (const [id, timer] of undoTimers.current) {
-      clearTimeout(timer);
-      void deleteCapture.mutateAsync(id).catch(() => {});
-    }
-    undoTimers.current.clear();
-  };
+  useEffect(() => {
+    flushDeletes.current = () => {
+      for (const [id, timer] of undoTimers.current) {
+        clearTimeout(timer);
+        void deleteCapture.mutateAsync(id).catch(() => {});
+      }
+      undoTimers.current.clear();
+    };
+  });
   useEffect(() => () => flushDeletes.current(), []);
   // Closing a draft against the expense it became. The single-draft form path
   // reaches this from inside add-expense; the swipe and batch paths call it here,
