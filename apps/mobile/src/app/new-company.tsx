@@ -6,7 +6,7 @@
 
 import { Redirect, useLocalSearchParams } from 'expo-router';
 import { COMPANIES_ENABLED } from '@/lib/companiesEnabled';
-import { useState } from 'react';
+import { useRef, useState } from 'react';
 import { ScrollView, TextInput, View } from 'react-native';
 
 import { Button, Callout, Screen, Text, useTheme } from '@waves/ui';
@@ -54,7 +54,18 @@ function NewCompanyScreenBody() {
   const [error, setError] = useState<string | null>(null);
   const trimmed = name.trim();
 
+  const busy = useRef(false);
   const submit = async (slotReady = false): Promise<void> => {
+    // The slot check is async: a second tap before it returns must not start another create.
+    if (busy.current) return;
+    busy.current = true;
+    try {
+      await create(slotReady);
+    } finally {
+      busy.current = false;
+    }
+  };
+  const create = async (slotReady: boolean): Promise<void> => {
     // Same gates as a new group: guest limit here, the ad gate inside the hook.
     if (guard.blockAddGroup()) return;
     setError(null);

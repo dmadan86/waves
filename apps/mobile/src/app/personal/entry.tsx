@@ -376,7 +376,9 @@ function EntryForm({
       : editingRule
         ? t.personal.editRecurring
         : editingTxn
-          ? t.personal.transactions
+          ? kind === 'income'
+            ? t.personal.editIncome
+            : t.personal.editExpense
           : kind === 'income'
             ? t.personal.addIncome
             : t.personal.addExpense;

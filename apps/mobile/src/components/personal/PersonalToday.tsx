@@ -170,7 +170,7 @@ export function PersonalToday({
         today,
         horizonDays: 0,
         fallbackCurrency: currency,
-      }).filter((r) => r.currency === currency);
+      });
   const items = needsYou({
     bills: billRows(ledger.txns, ledger.recurrings, currency, today, 0),
     recurrings: ledger.recurrings,
@@ -329,7 +329,7 @@ export function PersonalToday({
             onPress={(date) => setPeriod(periodOf('day', date, WEEK_START))}
           />
         ) : null}
-        {figures.budget ? (
+        {figures.budget && !showCard ? (
           <View style={{ gap: theme.spacing.xs }}>
             <CalmBar ratio={figures.budget.percent / 100} over={figures.budget.over} />
             <Text variant="caption" tone="muted">

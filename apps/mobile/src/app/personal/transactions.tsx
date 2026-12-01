@@ -183,9 +183,9 @@ function PersonalTransactionsScreenBody() {
       accessibilityState={{ selected: filter !== null }}
       onPress={() => setFilterOpen(true)}
       style={({ pressed }) => ({
-        width: 44,
-        height: 44,
-        borderRadius: 22,
+        width: 40,
+        height: 40,
+        borderRadius: 20,
         alignItems: 'center',
         justifyContent: 'center',
         backgroundColor: filter ? accent : theme.color.surface,
@@ -204,11 +204,11 @@ function PersonalTransactionsScreenBody() {
       accessibilityState={{ selected: filter !== null }}
       onPress={() => setFilterOpen(true)}
       style={{
-        width: 36,
-        height: 36,
+        width: 40,
+        height: 40,
         alignItems: 'center',
         justifyContent: 'center',
-        borderRadius: 18,
+        borderRadius: 20,
         backgroundColor: filter ? accent : theme.color.surface,
       }}
     >
@@ -688,34 +688,36 @@ function PersonalTransactionsScreenBody() {
         <Text style={{ fontSize: 20, fontWeight: '800', color: ink }}>
           {t.personal.chooseMonth}
         </Text>
-        {[...months, null].map((m) => {
-          const on = m === null ? !monthEnabled : monthEnabled && m === browseMonth;
-          return (
-            <Pressable
-              key={m ?? 'all'}
-              accessibilityRole="button"
-              accessibilityState={{ selected: on }}
-              onPress={() => {
-                setMonthEnabled(m !== null);
-                if (m) setBrowseMonth(m);
-                setMonthOpen(false);
-              }}
-              style={{
-                flexDirection: 'row',
-                alignItems: 'center',
-                justifyContent: 'space-between',
-                height: 44,
-              }}
-            >
-              <Text
-                style={{ fontSize: 16, fontWeight: on ? '700' : '500', color: on ? accent : ink }}
+        <ScrollView style={{ maxHeight: 360 }}>
+          {[...months, null].map((m) => {
+            const on = m === null ? !monthEnabled : monthEnabled && m === browseMonth;
+            return (
+              <Pressable
+                key={m ?? 'all'}
+                accessibilityRole="button"
+                accessibilityState={{ selected: on }}
+                onPress={() => {
+                  setMonthEnabled(m !== null);
+                  if (m) setBrowseMonth(m);
+                  setMonthOpen(false);
+                }}
+                style={{
+                  flexDirection: 'row',
+                  alignItems: 'center',
+                  justifyContent: 'space-between',
+                  height: 44,
+                }}
               >
-                {m ? monthLabel(m, locale) : t.group.allMonths}
-              </Text>
-              {on ? <Ionicons name="checkmark" size={20} color={accent} /> : null}
-            </Pressable>
-          );
-        })}
+                <Text
+                  style={{ fontSize: 16, fontWeight: on ? '700' : '500', color: on ? accent : ink }}
+                >
+                  {m ? monthLabel(m, locale) : t.group.allMonths}
+                </Text>
+                {on ? <Ionicons name="checkmark" size={20} color={accent} /> : null}
+              </Pressable>
+            );
+          })}
+        </ScrollView>
       </Sheet>
       <Sheet
         visible={filterOpen}

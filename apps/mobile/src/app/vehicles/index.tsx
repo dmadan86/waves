@@ -150,6 +150,11 @@ function VehiclesBody() {
             <Text variant="title" style={{ fontWeight: '800' }}>
               {fmt(total, dc)}
             </Text>
+            {active.some((x) => x.currency && x.currency !== dc) ? (
+              <Text variant="caption" tone="muted">
+                {t.personal.otherCurrencies}
+              </Text>
+            ) : null}
             <Text variant="caption" tone="muted">
               {fill(v.vehiclesCount, { n: active.length })}
             </Text>

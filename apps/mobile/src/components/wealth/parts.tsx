@@ -80,17 +80,7 @@ function ProgressFill({ pct }: { pct: number }) {
 const TILE_TINTS = ['lilac', 'sky', 'peach', 'mint', 'pink', 'coral'] as const;
 
 /** Step icon in a soft brand circle with "Step n of N" beside it, above the question. */
-export function StepHeader({
-  icon,
-  index,
-  total,
-  stepLabel,
-}: {
-  icon: IconName;
-  index: number;
-  total: number;
-  stepLabel: string;
-}) {
+export function StepHeader({ icon }: { icon: IconName }) {
   const theme = useTheme();
   return (
     <Row style={{ alignItems: 'center', gap: theme.spacing.md }}>
@@ -106,9 +96,6 @@ export function StepHeader({
       >
         <Ionicons name={icon} size={28} color={theme.color.brand} />
       </View>
-      <Text variant="caption" tone="muted" accessibilityLabel={`${index + 1}/${total}`}>
-        {stepLabel}
-      </Text>
     </Row>
   );
 }
@@ -187,14 +174,7 @@ export function FlowShell({
           contentContainerStyle={{ paddingBottom: theme.spacing.xl }}
         >
           <Animated.View key={index} entering={entering} style={{ gap: theme.spacing.lg }}>
-            {icon ? (
-              <StepHeader
-                icon={icon}
-                index={index}
-                total={total}
-                stepLabel={fill(s.stepOf, { n: index + 1, total })}
-              />
-            ) : null}
+            {icon ? <StepHeader icon={icon} /> : null}
             <Text variant="title" accessibilityRole="header">
               {title}
             </Text>

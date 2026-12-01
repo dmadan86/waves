@@ -11,7 +11,8 @@ import {
   type CurrencyCode,
   type VendorOrderUnit,
 } from '@waves/core';
-import { AmountField, ChipRow, Screen, Text, useTheme } from '@waves/ui';
+import Ionicons from '@expo/vector-icons/Ionicons';
+import { AmountField, ChipRow, iconSize, Screen, Text, useTheme } from '@waves/ui';
 
 import { SuspendedGate } from '@/components/company/SuspendedBanner';
 import { FieldLabel, SaveButton } from '@/components/company/EntryForm';
@@ -187,11 +188,11 @@ function OrderForm() {
               {rows.length > 1 ? (
                 <Pressable
                   accessibilityRole="button"
+                  accessibilityLabel={s.removeItem}
                   onPress={() => setRows((x) => x.filter((y) => y.key !== r.key))}
+                  style={{ width: 40, height: 40, alignItems: 'center', justifyContent: 'center' }}
                 >
-                  <Text variant="caption" tone="negative">
-                    {s.removeItem}
-                  </Text>
+                  <Ionicons name="trash-outline" size={iconSize.md} color={theme.color.negative} />
                 </Pressable>
               ) : null}
             </StandardCard>
