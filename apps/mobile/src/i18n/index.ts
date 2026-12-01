@@ -3266,6 +3266,10 @@ export interface UiStrings {
     pendingBills: string;
     confirm: string;
     reject: string;
+    rejectWhy: string;
+    rejectWrongAmount: string;
+    rejectNotOurs: string;
+    rejectSkip: string;
     more: string;
     invite: string;
     rename: string;
@@ -12662,6 +12666,10 @@ const en: UiStrings = {
     pendingBills: 'Bills awaiting confirmation',
     confirm: 'Confirm',
     reject: 'Reject',
+    rejectWhy: 'Why reject this bill?',
+    rejectWrongAmount: 'Wrong amount',
+    rejectNotOurs: 'Not our order',
+    rejectSkip: 'Skip',
     more: 'More options',
     invite: 'Invite vendor',
     rename: 'Rename',
@@ -21493,6 +21501,10 @@ const ta: UiStrings = {
     pendingBills: 'உறுதிப்படுத்தக் காத்திருக்கும் பில்கள்',
     confirm: 'உறுதிப்படுத்து',
     reject: 'நிராகரி',
+    rejectWhy: 'இந்த பில்லை ஏன் நிராகரிக்கிறீர்கள்?',
+    rejectWrongAmount: 'தவறான தொகை',
+    rejectNotOurs: 'எங்கள் ஆர்டர் இல்லை',
+    rejectSkip: 'தவிர்',
     more: 'மேலும் விருப்பங்கள்',
     invite: 'விற்பனையாளரை அழை',
     rename: 'பெயரை மாற்று',
@@ -30370,6 +30382,10 @@ const hi: UiStrings = {
     pendingBills: 'पुष्टि की प्रतीक्षा में बिल',
     confirm: 'पुष्टि करें',
     reject: 'अस्वीकार करें',
+    rejectWhy: 'यह बिल क्यों अस्वीकार करें?',
+    rejectWrongAmount: 'गलत राशि',
+    rejectNotOurs: 'हमारा ऑर्डर नहीं',
+    rejectSkip: 'छोड़ें',
     more: 'और विकल्प',
     invite: 'विक्रेता को आमंत्रित करें',
     rename: 'नाम बदलें',
@@ -39284,6 +39300,10 @@ const ar: UiStrings = {
     pendingBills: 'فواتير بانتظار التأكيد',
     confirm: 'تأكيد',
     reject: 'رفض',
+    rejectWhy: 'لماذا ترفض هذه الفاتورة؟',
+    rejectWrongAmount: 'مبلغ خاطئ',
+    rejectNotOurs: 'ليس طلبنا',
+    rejectSkip: 'تخطي',
     more: 'المزيد من الخيارات',
     invite: 'دعوة المورد',
     rename: 'تغيير الاسم',

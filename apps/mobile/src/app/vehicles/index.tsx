@@ -9,8 +9,8 @@ import { Pressable, ScrollView, View } from 'react-native';
 import { directionalIcon, iconSize, Row, Screen, Text, useTheme } from '@waves/ui';
 
 import { PersonalGuard } from '@/components/PersonalGuard';
-import { PlainHeader, StandardCard } from '@/components/standard';
-import { StatusPill, useWealthMoney } from '@/components/wealth/parts';
+import { LIST_TILE, ListCard, ListItem, PlainHeader, StandardCard } from '@/components/standard';
+import { useWealthMoney } from '@/components/wealth/parts';
 import { todayIso, usePersonalLedger } from '@/data/personal';
 import { useSpaceName } from '@/data/personalWealth';
 import { useOwnVehicleCount, usePersonalVehicles } from '@/data/vehicles';
@@ -160,28 +160,20 @@ function VehiclesBody() {
             </Text>
           </StandardCard>
         </Stagger>
-        {rows.map((x, i) => {
-          const cur = x.currency || dc;
-          const due = x.status === 'active' ? dueSoon(x, today)[0] : undefined;
-          return (
-            <Stagger key={x.id} index={i + 2}>
-              <PressableScale
-                pressedScale={0.98}
-                accessibilityRole="button"
-                accessibilityLabel={x.name}
-                onPress={() =>
-                  router.push({
-                    pathname: '/vehicles/[id]',
-                    params: { id: x.id, ...spaceParams(space) },
-                  })
-                }
-              >
-                <StandardCard style={{ gap: theme.spacing.md }}>
-                  <Row style={{ alignItems: 'center', gap: theme.spacing.md }}>
+        <Stagger index={2}>
+          <ListCard>
+            {rows.map((x, i) => {
+              const cur = x.currency || dc;
+              const due = x.status === 'active' ? dueSoon(x, today)[0] : undefined;
+              return (
+                <ListItem
+                  key={x.id}
+                  divider={i > 0}
+                  leading={
                     <View
                       style={{
-                        width: 44,
-                        height: 44,
+                        width: LIST_TILE,
+                        height: LIST_TILE,
                         borderRadius: theme.radius.sm,
                         alignItems: 'center',
                         justifyContent: 'center',
@@ -194,34 +186,26 @@ function VehiclesBody() {
                         color={theme.color.brand}
                       />
                     </View>
-                    <View style={{ flex: 1 }}>
-                      <Text variant="body" numberOfLines={1} style={{ fontWeight: '700' }}>
-                        {x.name}
-                      </Text>
-                      <Text variant="caption" tone="muted" numberOfLines={1}>
-                        {[x.registration, v.types[x.type]].filter(Boolean).join(' · ')}
-                      </Text>
-                    </View>
-                    <View style={{ alignItems: 'flex-end' }}>
-                      <Text variant="caption" tone="muted">
-                        {v.thisMonth}
-                      </Text>
-                      <Text variant="body" style={{ fontWeight: '700' }}>
-                        {fmt(monthSpend(ledger.txns, x.id, month, cur), cur)}
-                      </Text>
-                    </View>
-                  </Row>
-                  {due ? (
-                    <StatusPill
-                      label={dueText(v, due, region)}
-                      tone={due.inDays < 0 ? 'negative' : 'warning'}
-                    />
-                  ) : null}
-                </StandardCard>
-              </PressableScale>
-            </Stagger>
-          );
-        })}
+                  }
+                  title={x.name}
+                  subtitle={[x.registration, v.types[x.type]].filter(Boolean).join(' · ')}
+                  amount={fmt(monthSpend(ledger.txns, x.id, month, cur), cur)}
+                  caption={due ? dueText(v, due, region) : v.thisMonth}
+                  captionColor={
+                    due ? (due.inDays < 0 ? theme.color.negative : theme.color.warning) : undefined
+                  }
+                  accessibilityLabel={x.name}
+                  onPress={() =>
+                    router.push({
+                      pathname: '/vehicles/[id]',
+                      params: { id: x.id, ...spaceParams(space) },
+                    })
+                  }
+                />
+              );
+            })}
+          </ListCard>
+        </Stagger>
         {sold.length > 0 ? (
           <Pressable
             accessibilityRole="button"

@@ -171,6 +171,61 @@ function LoansScreenBody() {
     return a.startDate < b.startDate ? 1 : -1;
   });
 
+  /** A loan card's one primary action (record a payment), and the rest, which live in its menu. */
+  const loanActions = (loan: PersonalLoan) => {
+    const borrowed = loan.direction === 'borrowed';
+    const left = leftOf(loan);
+    const name = loan.counterpart || (borrowed ? t.personal.borrowed : t.personal.lent);
+    const done = repaid(loan.principal, left);
+    const pay = (): void => {
+      if (loan.synced) {
+        router.push(settleHref(loan.synced.groupId));
+        return;
+      }
+      if (space) {
+        setPaying(loan);
+        return;
+      }
+      router.push({
+        pathname: '/personal/entry',
+        params: {
+          loanId: loan.id,
+          kind: borrowed ? 'expense' : 'income',
+          recordPayment: '1',
+          ...loanPaymentDefaults(loan),
+        },
+      });
+    };
+    const more: OverflowMenuItem[] = [
+      {
+        icon: 'calendar-outline',
+        label: t.personal.addReminderShort,
+        section: 'actions',
+        onPress: () => setReminding(loan),
+      },
+      {
+        icon: 'create-outline',
+        label: t.personal.editDetails,
+        section: 'actions',
+        onPress: () => setEditing(loan),
+      },
+      {
+        icon: 'share-social-outline',
+        label: t.personal.shareAction,
+        section: 'actions',
+        onPress: () =>
+          void Share.share({
+            message: fill(borrowed ? t.personal.loanShareOwe : t.personal.loanShareLent, {
+              name,
+              amount: format(money(left, loan.currency), { locale }),
+              repaid: format(money(done.amount, loan.currency), { locale }),
+            }),
+          }),
+      },
+    ];
+    return { pay, more };
+  };
+
   return (
     <Screen edges={[]}>
       {space ? (
@@ -290,67 +345,7 @@ function LoansScreenBody() {
                 const name = loan.counterpart || (borrowed ? t.personal.borrowed : t.personal.lent);
                 const done = repaid(loan.principal, left);
                 const fmt = (n: bigint) => show(n, loan.currency);
-                const actions: {
-                  key: string;
-                  icon: keyof typeof Ionicons.glyphMap;
-                  label: string;
-                  onPress: () => void;
-                  primary?: boolean;
-                }[] = [
-                  {
-                    key: 'pay',
-                    icon: 'card-outline',
-                    label: t.personal.recordPayment,
-                    primary: true,
-                    onPress: () => {
-                      if (loan.synced) {
-                        router.push(settleHref(loan.synced.groupId));
-                        return;
-                      }
-                      if (space) {
-                        setPaying(loan);
-                        return;
-                      }
-                      router.push({
-                        pathname: '/personal/entry',
-                        params: {
-                          loanId: loan.id,
-                          kind: borrowed ? 'expense' : 'income',
-                          recordPayment: '1',
-                          ...loanPaymentDefaults(loan),
-                        },
-                      });
-                    },
-                  },
-                  {
-                    key: 'remind',
-                    icon: 'calendar-outline',
-                    label: t.personal.addReminderShort,
-                    onPress: () => setReminding(loan),
-                  },
-                  {
-                    key: 'edit',
-                    icon: 'create-outline',
-                    label: t.personal.editDetails,
-                    onPress: () => setEditing(loan),
-                  },
-                  {
-                    key: 'share',
-                    icon: 'share-social-outline',
-                    label: t.personal.shareAction,
-                    onPress: () =>
-                      void Share.share({
-                        message: fill(
-                          borrowed ? t.personal.loanShareOwe : t.personal.loanShareLent,
-                          {
-                            name,
-                            amount: format(money(left, loan.currency), { locale }),
-                            repaid: format(money(done.amount, loan.currency), { locale }),
-                          },
-                        ),
-                      }),
-                  },
-                ];
+                const { pay } = loanActions(loan);
                 return (
                   <StandardCard
                     key={loan.id}
@@ -499,42 +494,25 @@ function LoansScreenBody() {
                       />
                     </View>
                     <Divider />
-                    <Row>
-                      {actions.map((a) => (
-                        <Pressable
-                          key={a.key}
-                          accessibilityRole="button"
-                          accessibilityLabel={a.label}
-                          onPress={a.onPress}
-                          style={{
-                            flex: 1,
-                            alignItems: 'center',
-                            justifyContent: 'center',
-                            gap: 2,
-                            minHeight: 56,
-                            paddingVertical: theme.spacing.xs,
-                            borderRadius: theme.radius.md,
-                            backgroundColor: a.primary ? theme.color.brandSoft : 'transparent',
-                          }}
-                        >
-                          <Ionicons
-                            name={a.icon}
-                            size={iconSize.md}
-                            color={a.primary ? theme.color.brand : theme.color.text}
-                          />
-                          <Text
-                            variant="micro"
-                            align="center"
-                            style={{
-                              fontWeight: '600',
-                              color: a.primary ? theme.color.brand : theme.color.text,
-                            }}
-                          >
-                            {a.label}
-                          </Text>
-                        </Pressable>
-                      ))}
-                    </Row>
+                    <Pressable
+                      accessibilityRole="button"
+                      accessibilityLabel={t.personal.recordPayment}
+                      onPress={pay}
+                      style={{
+                        flexDirection: 'row',
+                        alignItems: 'center',
+                        justifyContent: 'center',
+                        gap: theme.spacing.sm,
+                        minHeight: 44,
+                        borderRadius: theme.radius.md,
+                        backgroundColor: theme.color.brandSoft,
+                      }}
+                    >
+                      <Ionicons name="card-outline" size={iconSize.md} color={theme.color.brand} />
+                      <Text variant="body" style={{ fontWeight: '700', color: theme.color.brand }}>
+                        {t.personal.recordPayment}
+                      </Text>
+                    </Pressable>
                     {/* The 1:1 link: shared loans repay through the group; others can be offered to the person. */}
                     {!space && !settled && !loan.synced && shareBlocker(loan) === null ? (
                       <Pressable
@@ -584,19 +562,22 @@ function LoansScreenBody() {
         anchor={menuAnchor}
         items={
           menuLoan
-            ? loanMenuItems(
-                menuLoan,
-                leftOf(menuLoan),
-                txns,
-                t,
-                confirmLoanAction,
-                loanUpsert,
-                loanRemove,
-                loanUnshare,
-                () => setMenuLoan(null),
-                locale,
-                toast,
-              )
+            ? [
+                ...loanActions(menuLoan).more,
+                ...loanMenuItems(
+                  menuLoan,
+                  leftOf(menuLoan),
+                  txns,
+                  t,
+                  confirmLoanAction,
+                  loanUpsert,
+                  loanRemove,
+                  loanUnshare,
+                  () => setMenuLoan(null),
+                  locale,
+                  toast,
+                ),
+              ]
             : []
         }
       />
