@@ -58,6 +58,8 @@ import { useGroupIncome } from '@/data/groupIncome';
 import { useHouseholdLedger } from '@/data/householdLedger';
 import { groupWriteFromRow } from '@/lib/assistantComplete';
 import { uncategorizedTxns } from '@/lib/calm/needsYou';
+import { friendlyError } from '@/lib/errors';
+import { useToast } from '@/lib/toast';
 import { groupRentalsSummary, hasGroupRentals } from '@/lib/rentalScope';
 import { occurrenceIds, useGroupRecurring, useMarkBillPaid } from '@/data/groupRecurring';
 import {
@@ -102,6 +104,7 @@ const tabFor = (hh?: string): HTab => householdViewFor(hh);
 export function HouseholdScreen({ groupId }: { groupId: string }) {
   const theme = useTheme();
   const { t, locale } = useStrings();
+  const toast = useToast();
   const c = t.calm;
   const wmoney = useWealthMoney();
   const viewerId = useViewerId();
@@ -247,7 +250,12 @@ export function HouseholdScreen({ groupId }: { groupId: string }) {
   const onMarkPaid = async (row: HouseholdUpcoming): Promise<void> => {
     const rule = rules.find((r) => r.id === row.ruleId);
     if (!rule) return;
-    await markBillPaid(rule, row.date);
+    try {
+      await markBillPaid(rule, row.date);
+    } catch (caught) {
+      toast.show(friendlyError(caught, t.couldNotSave, 'household.bill.markPaid'), 'negative');
+      throw caught;
+    }
     setPaidKeys((prev) => new Set(prev).add(row.key));
   };
   const recent = [...live]
@@ -374,7 +382,7 @@ export function HouseholdScreen({ groupId }: { groupId: string }) {
                 {
                   label: c.markPaid,
                   accessibilityLabel: `${c.markPaid}, ${need.title}`,
-                  onPress: () => void onMarkPaid(need),
+                  onPress: () => void onMarkPaid(need).catch(() => undefined),
                 },
               ]}
             />
