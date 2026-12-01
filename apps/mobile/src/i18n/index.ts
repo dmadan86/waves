@@ -956,6 +956,13 @@ export interface UiStrings {
     expenseUpdated: string;
     savedOffline: string;
     back: string;
+    /** Screen-reader names of the calculator keypad keys. */
+    keypadDelete: string;
+    keypadPlus: string;
+    keypadMinus: string;
+    keypadMultiply: string;
+    keypadDivide: string;
+    keypadPoint: string;
     /** The way past the door without an account — the Skip pill on the gateway. */
     skip: string;
     /** Generic 'Loading…' — the spoken label a skeleton screen carries. */
@@ -10270,6 +10277,12 @@ const en: UiStrings = {
     expenseUpdated: 'Expense updated',
     savedOffline: 'Saved — will sync when online',
     back: 'Back',
+    keypadDelete: 'Delete',
+    keypadPlus: 'Plus',
+    keypadMinus: 'Minus',
+    keypadMultiply: 'Times',
+    keypadDivide: 'Divide by',
+    keypadPoint: 'Decimal point',
     skip: 'Skip',
     loading: 'Loading…',
     undo: 'Undo',
@@ -19115,6 +19128,12 @@ const ta: UiStrings = {
     expenseUpdated: 'செலவு புதுப்பிக்கப்பட்டது',
     savedOffline: 'சேமிக்கப்பட்டது — இணையம் வந்ததும் ஒத்திசைக்கப்படும்',
     back: 'பின்',
+    keypadDelete: 'அழி',
+    keypadPlus: 'கூட்டல்',
+    keypadMinus: 'கழித்தல்',
+    keypadMultiply: 'பெருக்கல்',
+    keypadDivide: 'வகுத்தல்',
+    keypadPoint: 'புள்ளி',
     skip: 'தவிர்',
     loading: 'ஏற்றுகிறது…',
     undo: 'செயல்தவிர்',
@@ -28029,6 +28048,12 @@ const hi: UiStrings = {
     expenseUpdated: 'खर्च अपडेट हुआ',
     savedOffline: 'सहेजा गया — ऑनलाइन होने पर सिंक होगा',
     back: 'वापस',
+    keypadDelete: 'मिटाएँ',
+    keypadPlus: 'जोड़',
+    keypadMinus: 'घटाव',
+    keypadMultiply: 'गुणा',
+    keypadDivide: 'भाग',
+    keypadPoint: 'दशमलव बिंदु',
     skip: 'छोड़ें',
     loading: 'लोड हो रहा है…',
     undo: 'पूर्ववत करें',
@@ -36796,6 +36821,12 @@ const ar: UiStrings = {
     expenseUpdated: 'تم تحديث المصروف',
     savedOffline: 'تم الحفظ — ستتم المزامنة عند الاتصال',
     back: 'رجوع',
+    keypadDelete: 'حذف',
+    keypadPlus: 'زائد',
+    keypadMinus: 'ناقص',
+    keypadMultiply: 'ضرب',
+    keypadDivide: 'قسمة',
+    keypadPoint: 'فاصلة عشرية',
     skip: 'تخطي',
     loading: 'جارٍ التحميل…',
     undo: 'تراجع',

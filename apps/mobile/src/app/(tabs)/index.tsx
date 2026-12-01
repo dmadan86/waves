@@ -989,7 +989,7 @@ function GuestPopup({
         <Ionicons
           name={expired ? 'lock-closed' : 'shield-checkmark'}
           size={38}
-          color={expired ? theme.color.warning : theme.color.onBrand}
+          color={expired ? theme.color.warning : theme.color.onButtonPrimary}
         />
       </View>
 

@@ -851,6 +851,7 @@ function SmallPill({
   const theme = useTheme();
   return (
     <Pressable
+      hitSlop={{ top: 6, bottom: 6 }}
       accessibilityRole="button"
       disabled={disabled}
       onPress={onPress}
@@ -859,7 +860,7 @@ function SmallPill({
         alignItems: 'center',
         gap: 4,
         paddingHorizontal: theme.spacing.md,
-        height: 32,
+        minHeight: 32,
         borderRadius: theme.radius.sm,
         borderWidth: 1,
         borderColor: theme.color.brandSoft,

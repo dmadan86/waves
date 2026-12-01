@@ -64,6 +64,7 @@ function Field({
         value={value}
         onChangeText={onChange}
         placeholder={placeholder}
+        accessibilityLabel={placeholder}
         placeholderTextColor={theme.color.textFaint}
         style={{
           borderWidth: 1,
@@ -160,6 +161,7 @@ export function CalendarChooserSheet({
       {choices.map(([key, label]) => (
         <Pressable
           key={key}
+          accessibilityRole="button"
           onPress={() => {
             onClose();
             onPick(key);
@@ -684,7 +686,13 @@ function LeaveFormSheetInner({
             {t.calendar.person}
           </Text>
           {persons.map((p) => (
-            <Pressable key={p.id} onPress={() => setMember(p.id)} style={{ padding: 8 }}>
+            <Pressable
+              key={p.id}
+              accessibilityRole="radio"
+              accessibilityState={{ selected: memberId === p.id }}
+              onPress={() => setMember(p.id)}
+              style={{ padding: 8, minHeight: 44, justifyContent: 'center' }}
+            >
               <Text>
                 {displayName(p)}
                 {memberId === p.id ? ' ✓' : ''}
@@ -715,7 +723,12 @@ function LeaveFormSheetInner({
         }}
       />
       {start === end ? (
-        <Pressable onPress={() => setHalf(!half)}>
+        <Pressable
+          accessibilityRole="checkbox"
+          accessibilityState={{ checked: half }}
+          onPress={() => setHalf(!half)}
+          style={{ minHeight: 44, justifyContent: 'center' }}
+        >
           <Text>
             {t.calendar.halfDay}
             {half ? ' ✓' : ''}

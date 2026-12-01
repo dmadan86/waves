@@ -341,6 +341,7 @@ export function ReceiptAnnotator({
                 onChangeText={setDraft}
                 autoFocus
                 placeholder={t.annotate.textPlaceholder}
+                accessibilityLabel={t.annotate.textPlaceholder}
                 placeholderTextColor={theme.color.textFaint}
                 onSubmitEditing={commitText}
                 style={{

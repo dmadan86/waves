@@ -318,6 +318,7 @@ export function VoiceConfirmCard({
             </Text>
           </View>
           <Pressable
+            hitSlop={{ top: 2, bottom: 2 }}
             accessibilityRole="button"
             accessibilityLabel={t.voice.agentEdit}
             disabled={busy}
@@ -327,7 +328,7 @@ export function VoiceConfirmCard({
               alignItems: 'center',
               gap: theme.spacing.xs,
               paddingHorizontal: theme.spacing.md,
-              height: 40,
+              minHeight: 40,
               borderRadius: theme.radius.sm,
               backgroundColor: brandSoft,
               opacity: pressed || busy ? 0.6 : 1,
@@ -475,6 +476,7 @@ export function VoiceConfirmCard({
                 </Row>
               </View>
               <Pressable
+                hitSlop={{ top: 3, bottom: 3 }}
                 accessibilityRole="button"
                 accessibilityLabel={`${t.voice.confirmWhichGroup} ${destinationLabel}`}
                 onPress={() => setPickerOpen(true)}
@@ -484,7 +486,7 @@ export function VoiceConfirmCard({
                   gap: theme.spacing.xs,
                   maxWidth: '46%',
                   paddingHorizontal: theme.spacing.md,
-                  height: 38,
+                  minHeight: 38,
                   borderRadius: theme.radius.sm,
                   backgroundColor: brandSoft,
                   borderWidth: reason === 'group' ? 1.5 : 0,

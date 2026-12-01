@@ -118,10 +118,10 @@ export function CampaignPopup() {
             alignItems: 'center',
           }}
         >
-          <Text variant="heading" tone="onBrand">
+          <Text variant="heading" tone="onButtonPrimary">
             {campaign.promo_code}
           </Text>
-          <Text variant="micro" tone="onBrand">
+          <Text variant="micro" tone="onButtonPrimary">
             {copied ? t.misc.copied : t.misc.tapToCopy}
           </Text>
         </Pressable>

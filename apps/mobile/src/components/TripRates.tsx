@@ -850,6 +850,7 @@ function TripRateSheet({
           onPickCurrency={homeFirst ? () => setPicking(true) : undefined}
         />
         <Pressable
+          hitSlop={4}
           accessibilityRole="button"
           accessibilityLabel={t.fx.swap}
           onPress={turnAround}

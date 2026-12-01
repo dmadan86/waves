@@ -295,6 +295,7 @@ export function SplitKindSegments({
         const ink = selected ? theme.color.onBrand : theme.color.textMuted;
         return (
           <Pressable
+            hitSlop={{ top: 2, bottom: 2 }}
             key={kind}
             accessibilityRole="radio"
             accessibilityState={{ checked: selected, selected }}

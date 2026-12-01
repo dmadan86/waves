@@ -187,6 +187,7 @@ function OrderForm() {
               </View>
               {rows.length > 1 ? (
                 <Pressable
+                  hitSlop={2}
                   accessibilityRole="button"
                   accessibilityLabel={s.removeItem}
                   onPress={() => setRows((x) => x.filter((y) => y.key !== r.key))}

@@ -57,7 +57,7 @@ export function ListPill({
       hitSlop={6}
       style={({ pressed }) => ({
         paddingHorizontal: theme.spacing.md,
-        height: 32,
+        minHeight: 32,
         borderRadius: theme.radius.pill,
         justifyContent: 'center',
         backgroundColor: filled ? theme.color.brand : theme.color.brandSoft,
@@ -169,6 +169,13 @@ export function ListItem({
         }
       : null),
   };
+  // A screen reader gets the whole row, not just the title: subtitle, amount and caption
+  // are read too when they are plain strings (a node must come with its own label).
+  const spoken =
+    accessibilityLabel ??
+    [title, subtitle, amount, caption]
+      .filter((x): x is string => typeof x === 'string' && !!x)
+      .join(', ');
   const chevronNode = chevron ? (
     <Ionicons
       name={directionalIcon('chevron-forward')}
@@ -237,7 +244,7 @@ export function ListItem({
         <Pressable
           accessibilityRole={onPress ? (accessibilityRole ?? 'button') : undefined}
           accessibilityState={accessibilityState}
-          accessibilityLabel={accessibilityLabel ?? title}
+          accessibilityLabel={spoken}
           disabled={!onPress}
           onPress={onPress}
           style={({ pressed }) => ({
@@ -270,7 +277,7 @@ export function ListItem({
     <Pressable
       accessibilityRole={onPress ? (accessibilityRole ?? 'button') : undefined}
       accessibilityState={accessibilityState}
-      accessibilityLabel={accessibilityLabel ?? title}
+      accessibilityLabel={spoken}
       disabled={!onPress}
       testID={testID}
       onPress={onPress}

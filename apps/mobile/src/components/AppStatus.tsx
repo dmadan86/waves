@@ -95,7 +95,7 @@ function BlockingScreen(): React.JSX.Element {
           backgroundColor: theme.color.buttonPrimary,
         }}
       >
-        <Ionicons name="arrow-up-circle" size={iconSize.huge} color={theme.color.onBrand} />
+        <Ionicons name="arrow-up-circle" size={iconSize.huge} color={theme.color.onButtonPrimary} />
       </View>
 
       <Text variant="heading" align="center">

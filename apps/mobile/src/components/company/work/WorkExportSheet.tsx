@@ -216,6 +216,7 @@ export function WorkExportSheet({
     iconColor?: string,
   ) => (
     <Pressable
+      hitSlop={{ top: 2, bottom: 2 }}
       key={label}
       accessibilityRole="radio"
       accessibilityState={{ selected: on }}
@@ -224,7 +225,7 @@ export function WorkExportSheet({
         selectable(on, theme.radius.pill),
         {
           flex: 1,
-          height: 40,
+          minHeight: 40,
           flexDirection: 'row',
           alignItems: 'center',
           justifyContent: 'center',

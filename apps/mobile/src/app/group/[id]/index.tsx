@@ -1680,6 +1680,7 @@ function LedgerGroupScreen() {
                 <View />
               )}
               <Pressable
+                hitSlop={{ top: 4, bottom: 4 }}
                 accessibilityRole="button"
                 onPress={() => router.push(`/group/${groupId}/simplify`)}
                 style={{
@@ -1747,6 +1748,7 @@ function LedgerGroupScreen() {
               }
             />
             <Pressable
+              hitSlop={6}
               accessibilityRole="button"
               accessibilityState={{ expanded: item.expanded }}
               accessibilityLabel={`${item.name}. ${moneyAccessibilityLabel(

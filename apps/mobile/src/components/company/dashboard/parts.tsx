@@ -382,6 +382,7 @@ export function DashHeader({
         )}
         {voice && !view.suspended ? (
           <Pressable
+            hitSlop={1}
             accessibilityRole="button"
             accessibilityLabel={t.company.voiceAdd}
             onPress={() => router.push({ pathname: '/voice', params: { group: groupId } })}

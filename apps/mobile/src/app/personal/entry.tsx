@@ -831,6 +831,7 @@ function AmountCard({
   calculatorLabel: string;
 }) {
   const theme = useTheme();
+  const { t } = useStrings();
   const [calculating, setCalculating] = useState(false);
   // The keypad keeps its own pending entry. An amount typed straight into the
   // field starts it afresh, or the next key would append to the old entry and
@@ -913,6 +914,14 @@ function AmountCard({
           currency={currency as CurrencyCode}
           value={amount}
           onChange={onChange}
+          keyLabels={{
+            '⌫': t.common.keypadDelete,
+            '+': t.common.keypadPlus,
+            '-': t.common.keypadMinus,
+            '×': t.common.keypadMultiply,
+            '÷': t.common.keypadDivide,
+            '.': t.common.keypadPoint,
+          }}
         />
       ) : null}
     </View>

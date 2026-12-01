@@ -622,6 +622,7 @@ function BudgetEditor({
 
         {measuring ? (
           <Pressable
+            hitSlop={{ top: 2, bottom: 2 }}
             accessibilityRole="link"
             accessibilityLabel={t.personal.viewTransactions}
             onPress={openTransactions}

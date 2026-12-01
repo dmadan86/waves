@@ -516,6 +516,7 @@ function CompanyWagesScreenInner() {
                       const label = `${f === 'all' ? t.company.wagesAll : look!.label} (${countOf(f)})`;
                       return (
                         <Pressable
+                          hitSlop={{ top: 3, bottom: 3 }}
                           key={f}
                           accessibilityRole="button"
                           accessibilityState={{ selected: on }}
@@ -524,7 +525,7 @@ function CompanyWagesScreenInner() {
                             setFilter(f);
                           }}
                           style={{
-                            height: 38,
+                            minHeight: 38,
                             paddingHorizontal: theme.spacing.md,
                             borderRadius: theme.radius.sm,
                             flexDirection: 'row',

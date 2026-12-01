@@ -220,6 +220,7 @@ export function AmountHeader({
           const label = `+${currencySymbol(currency)}${major.toString()}`;
           return (
             <Pressable
+              hitSlop={{ top: 2, bottom: 2 }}
               key={major.toString()}
               accessibilityRole="button"
               accessibilityLabel={label}

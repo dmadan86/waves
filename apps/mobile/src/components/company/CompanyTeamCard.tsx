@@ -89,6 +89,7 @@ export function CompanyTeamCard({
               const on = o.value === (member.manager_id ?? '');
               return (
                 <Pressable
+                  hitSlop={{ top: 4, bottom: 4 }}
                   key={o.value}
                   accessibilityRole="button"
                   accessibilityState={{ selected: on }}
@@ -101,7 +102,7 @@ export function CompanyTeamCard({
                     flexDirection: 'row',
                     alignItems: 'center',
                     gap: 6,
-                    height: 36,
+                    minHeight: 36,
                     paddingHorizontal: theme.spacing.md,
                     borderRadius: theme.radius.sm,
                     backgroundColor: on ? theme.color.selectedFill : theme.color.brandSoft,

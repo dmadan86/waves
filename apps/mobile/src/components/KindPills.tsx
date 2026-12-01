@@ -47,6 +47,7 @@ export function KindPills({
             : SPEC_INK;
         return (
           <Pressable
+            hitSlop={{ top: 2, bottom: 2 }}
             key={option.value}
             accessibilityRole="tab"
             accessibilityState={{ selected: active }}

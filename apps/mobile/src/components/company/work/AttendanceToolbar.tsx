@@ -50,6 +50,7 @@ export function AttendanceToolbar({
             value={query}
             onChangeText={onQueryChange}
             placeholder={t.company.attendanceSearch}
+            accessibilityLabel={t.company.attendanceSearch}
             placeholderTextColor={theme.color.textFaint}
             style={{ flex: 1, minWidth: 0, color: theme.color.text, fontSize: 14, padding: 0 }}
           />

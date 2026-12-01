@@ -280,6 +280,7 @@ export default function CompanyStatementScreen() {
   const menuButton =
     menuItems.length > 0 ? (
       <Pressable
+        hitSlop={2}
         ref={dotsRef}
         accessibilityRole="button"
         accessibilityLabel={t.company.employeeOptions}

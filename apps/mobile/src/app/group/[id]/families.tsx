@@ -279,6 +279,7 @@ function FamiliesScreen() {
             // people the admin picks out of their families.
             isAdmin ? (
               <Pressable
+                hitSlop={2}
                 accessibilityRole="button"
                 accessibilityLabel={t.families.newFamily}
                 onPress={() =>
@@ -295,7 +296,7 @@ function FamiliesScreen() {
                   backgroundColor: theme.color.buttonPrimary,
                 }}
               >
-                <Ionicons name="add" size={iconSize.lg} color={theme.color.onBrand} />
+                <Ionicons name="add" size={iconSize.lg} color={theme.color.onButtonPrimary} />
               </Pressable>
             ) : undefined
           }

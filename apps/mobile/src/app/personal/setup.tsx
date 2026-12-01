@@ -517,6 +517,7 @@ function BillsStep({
             const on = picked.includes(id);
             return (
               <Pressable
+                hitSlop={{ top: 4, bottom: 4 }}
                 key={id}
                 accessibilityRole="button"
                 accessibilityState={{ selected: on }}
@@ -529,7 +530,7 @@ function BillsStep({
                   flexDirection: 'row',
                   alignItems: 'center',
                   gap: 6,
-                  height: 36,
+                  minHeight: 36,
                   paddingHorizontal: theme.spacing.lg,
                   borderRadius: theme.radius.pill,
                   backgroundColor: on ? theme.color.brand : theme.color.surfaceMuted,

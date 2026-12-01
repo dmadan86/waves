@@ -49,6 +49,23 @@ describe.each([lightTheme, darkTheme] as Theme[])('contrast: $scheme', (theme) =
       expect(contrast(pair.inkMuted, pair.bg)).toBeGreaterThanOrEqual(4.5);
     }
   });
+  // Pass 2: the pairs buttons and status text are actually drawn in.
+  it('ink on its fill clears 4.5 (buttons, status text)', () => {
+    const c = theme.color;
+    const pairs: [string, string, string][] = [
+      ['onBrand', c.onBrand, c.brand],
+      ['onButtonPrimary', c.onButtonPrimary, c.buttonPrimary],
+      ['onBrand on danger fill', c.onBrand, c.negativeText],
+      ['negativeText (tone="negative") on bg', c.negativeText, c.bg],
+      ['negativeText on surface', c.negativeText, c.surface],
+      ['negativeText on negativeSoft', c.negativeText, c.negativeSoft],
+      ['positive on bg', c.positive, c.bg],
+      ['positive on surface', c.positive, c.surface],
+    ];
+    for (const [name, fg, bg] of pairs) {
+      expect(contrast(fg, bg), name).toBeGreaterThanOrEqual(4.5);
+    }
+  });
   it('picked-row check mark is legible on its accent', () => {
     expect(contrast(theme.color.onPickedAccent, theme.color.pickedAccent)).toBeGreaterThanOrEqual(
       4.5,
@@ -123,6 +140,46 @@ describe('pressables', () => {
     for (const [file, text] of files)
       for (const p of pressables(text))
         if (/^\s*<Chip\b/.test(p.body)) bad.push(`${file}:${p.line}`);
+    expect(bad).toEqual([]);
+  });
+});
+
+describe('pass 2 source rules', () => {
+  it('nothing turns off font scaling', () => {
+    const bad = files.filter(([, text]) => /allowFontScaling=\{false\}/.test(text)).map(([f]) => f);
+    expect(bad).toEqual([]);
+  });
+
+  it('a Pressable drawn under 44dp has hitSlop (or a floor of its own)', () => {
+    const bad: string[] = [];
+    for (const [file, text] of files) {
+      if (/^(demo|dev)\//.test(file)) continue;
+      for (const p of pressables(text)) {
+        if (/hitSlop|accessible=\{false\}|accessibilityElementsHidden/.test(p.tag)) continue;
+        const h = p.tag.match(/\bheight\s*:\s*(\d+)\b/);
+        // A fixed height under 44 also clips a larger font: use minHeight and hitSlop.
+        if (h && +h[1]! >= 28 && +h[1]! < 44) bad.push(`${file}:${p.line} height ${h[1]}`);
+      }
+    }
+    expect(bad).toEqual([]);
+  });
+
+  it('every Pressable has a role', () => {
+    const bad: string[] = [];
+    for (const [file, text] of files) {
+      if (/^(demo|dev)\//.test(file)) continue;
+      for (const p of pressables(text)) {
+        if (
+          /accessibilityRole|\brole=|\{\.\.\.|accessible=\{false\}|accessibilityElementsHidden/.test(
+            p.tag,
+          )
+        )
+          continue;
+        // A scrim that only swallows touches (a sheet's backdrop) is not a control.
+        if (/onPress=\{\(\) => \{\}\}/.test(p.tag)) continue;
+        bad.push(`${file}:${p.line}`);
+      }
+    }
     expect(bad).toEqual([]);
   });
 });

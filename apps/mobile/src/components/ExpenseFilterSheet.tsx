@@ -222,6 +222,7 @@ function Body({ onClose, scope, months, month, byPerson, onApply }: BodyProps) {
           const on = draft.byPerson === person;
           return (
             <Pressable
+              hitSlop={{ top: 2, bottom: 2 }}
               key={String(person)}
               accessibilityRole="radio"
               accessibilityState={{ selected: on }}
@@ -229,7 +230,7 @@ function Body({ onClose, scope, months, month, byPerson, onApply }: BodyProps) {
               style={{
                 ...box(on),
                 flexShrink: 1,
-                height: 40,
+                minHeight: 40,
                 borderRadius: 20,
                 flexDirection: 'row',
                 alignItems: 'center',

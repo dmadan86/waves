@@ -266,13 +266,14 @@ export function FollowUps({ groupId }: { groupId: string }) {
                 const on = filter === value;
                 return (
                   <Pressable
+                    hitSlop={{ top: 2, bottom: 2 }}
                     key={value}
                     accessibilityRole="tab"
                     accessibilityState={{ selected: on }}
                     onPress={() => setFilter(value)}
                     style={{
                       justifyContent: 'center',
-                      height: 40,
+                      minHeight: 40,
                       paddingHorizontal: 16,
                       borderRadius: 20,
                       borderWidth: 1,

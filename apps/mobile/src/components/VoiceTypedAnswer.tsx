@@ -76,6 +76,7 @@ export function VoiceTypedAnswer({ onSubmit, onVoice, autoFocus = true }: VoiceT
         </Pressable>
       ) : null}
       <Pressable
+        hitSlop={4}
         accessibilityRole="button"
         accessibilityLabel={t.voice.agentTypeSend}
         accessibilityState={{ disabled: !ready }}

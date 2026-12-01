@@ -325,6 +325,7 @@ export function CompanyStatementView({
             >
               <Text variant="subheading">{t.company.pendingForPayment}</Text>
               <Pressable
+                hitSlop={{ top: 5, bottom: 5 }}
                 accessibilityRole="button"
                 onPress={() => {
                   setThrough(null);
@@ -334,7 +335,7 @@ export function CompanyStatementView({
                   flexDirection: 'row',
                   alignItems: 'center',
                   gap: 6,
-                  height: 34,
+                  minHeight: 34,
                   paddingHorizontal: theme.spacing.md,
                   borderRadius: theme.radius.sm,
                   borderWidth: 1,

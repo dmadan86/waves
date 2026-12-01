@@ -350,10 +350,11 @@ function DocumentForm({
           <View style={{ flexDirection: 'row', alignItems: 'center', gap: theme.spacing.md }}>
             {doc && printAvailable() ? (
               <Pressable
+                hitSlop={{ top: 4, bottom: 4 }}
                 accessibilityRole="button"
                 onPress={() => void preview()}
                 style={{
-                  height: 36,
+                  minHeight: 36,
                   flexDirection: 'row',
                   alignItems: 'center',
                   gap: 6,
@@ -546,6 +547,7 @@ function DocumentForm({
               </Text>
               {items.length < 50 ? (
                 <Pressable
+                  hitSlop={{ top: 4, bottom: 4 }}
                   accessibilityRole="button"
                   onPress={() => {
                     setItems([
@@ -556,7 +558,7 @@ function DocumentForm({
                     setNextKey(nextKey + 1);
                   }}
                   style={{
-                    height: 36,
+                    minHeight: 36,
                     flexDirection: 'row',
                     alignItems: 'center',
                     gap: 4,
@@ -664,10 +666,11 @@ function DocumentForm({
             <View style={{ flexDirection: 'row', alignItems: 'center', gap: theme.spacing.md }}>
               <Text style={{ fontWeight: '600' }}>{c.discount}</Text>
               <Pressable
+                hitSlop={{ top: 6, bottom: 6 }}
                 accessibilityRole="button"
                 onPress={() => setPctMode(!pctMode)}
                 style={{
-                  height: 32,
+                  minHeight: 32,
                   flexDirection: 'row',
                   alignItems: 'center',
                   gap: 4,

@@ -149,6 +149,7 @@ export default function CompanyBillsScreen() {
             value={query}
             onChangeText={setQuery}
             placeholder={c.searchPlaceholder}
+            accessibilityLabel={c.searchPlaceholder}
             placeholderTextColor={theme.color.textMuted}
             style={{
               height: 44,

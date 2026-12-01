@@ -53,7 +53,7 @@ export function Chip({
         alignItems: 'center',
         gap: theme.spacing.xs,
         paddingHorizontal: theme.spacing.lg,
-        height: theme.scenic ? 36 : 32,
+        minHeight: theme.scenic ? 36 : 32,
         borderRadius: theme.scenic ? theme.radius.pill : theme.radius.sm,
         backgroundColor: selected
           ? selectedFill

@@ -60,6 +60,7 @@ function RoundAction({
   const theme = useTheme();
   return (
     <Pressable
+      hitSlop={2}
       accessibilityRole="button"
       accessibilityLabel={label}
       onPress={onPress}

@@ -577,6 +577,7 @@ function CaptureListRow({
             padding plus `hitSlop` still clears 44pt end to end. */}
         <View accessibilityElementsHidden importantForAccessibility="no-hide-descendants">
           <Pressable
+            accessibilityRole="button"
             onPress={(event) => {
               noteMoreTap(event);
               onMore();
@@ -732,6 +733,7 @@ function BatchGroupCard({
               it stands for rather than reverting to the taller shared disc. */}
           <View accessibilityElementsHidden importantForAccessibility="no-hide-descendants">
             <Pressable
+              accessibilityRole="button"
               onPress={(event) => {
                 noteMoreTap(event);
                 onMoreBatch();
