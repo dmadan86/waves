@@ -173,12 +173,12 @@ export default function AddPersonScreen() {
       // expense two lines down can already name me as payer or debtor.
       if (!queued.current.group) {
         await createGroup.mutateAsync({
-        name: personName,
-        type: GroupType.Other,
-        currency,
-        groupId,
-        creatorMemberId: myMemberId,
-      });
+          name: personName,
+          type: GroupType.Other,
+          currency,
+          groupId,
+          creatorMemberId: myMemberId,
+        });
         queued.current.group = true;
       }
       // A number that cannot be read in this region is left out rather than
@@ -199,7 +199,9 @@ export default function AddPersonScreen() {
         (phone !== null && digits(phone) === digits(session?.user.phone));
       if (!queued.current.ghost) {
         await addGhost.mutateAsync(
-          mine ? { name: personName, memberId: ghostId } : { name: personName, email, phone, memberId: ghostId },
+          mine
+            ? { name: personName, memberId: ghostId }
+            : { name: personName, email, phone, memberId: ghostId },
         );
         queued.current.ghost = true;
       }
