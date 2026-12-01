@@ -7,7 +7,7 @@ import { useEffect, useRef, useState, useSyncExternalStore } from 'react';
 import { languageNames, locales, type Locale } from '@/i18n/config';
 import { site } from '@/lib/site';
 import { AttributedLink } from './attributed-link';
-import { Check, Chevron, Close, Github, Globe, Menu } from './icons';
+import { Check, Chevron, Github, Globe } from './icons';
 import { Wordmark } from './logo';
 import { ThemeToggle } from './theme-toggle';
 
@@ -74,11 +74,38 @@ export function SiteHeader({
     return () => window.removeEventListener('scroll', onScroll);
   }, []);
 
+  // The native dialog gives the focus trap and Esc. `data-shown` drives the CSS transition:
+  // it is set a frame after showModal() and cleared before close(), which waits for the exit.
   useEffect(() => {
     const node = dialogRef.current;
     if (!node) return;
-    if (menuOpen && !node.open) node.showModal();
-    if (!menuOpen && node.open) node.close();
+    if (menuOpen) {
+      if (!node.open) node.showModal();
+      const frame = requestAnimationFrame(() => node.setAttribute('data-shown', ''));
+      return () => cancelAnimationFrame(frame);
+    }
+    if (!node.open) return;
+    node.removeAttribute('data-shown');
+    const reduced = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+    const timer = window.setTimeout(
+      () => {
+        node.close();
+        menuButtonRef.current?.focus();
+      },
+      reduced ? 0 : 160,
+    );
+    return () => window.clearTimeout(timer);
+  }, [menuOpen]);
+
+  // Scroll lock while the menu is open.
+  useEffect(() => {
+    if (!menuOpen) return;
+    const root = document.documentElement;
+    const before = root.style.overflow;
+    root.style.overflow = 'hidden';
+    return () => {
+      root.style.overflow = before;
+    };
   }, [menuOpen]);
 
   useEffect(() => {
@@ -133,10 +160,9 @@ export function SiteHeader({
     return `/${next}${rest ? `/${rest}` : ''}${hash}`;
   };
 
-  const closeMenu = () => {
-    setMenuOpenOn(null);
-    menuButtonRef.current?.focus();
-  };
+  // Just under the bar, which sits lower once it detaches on scroll.
+  const panelTop = scrolled ? 'top-[4.25rem] sm:top-[4.75rem]' : 'top-14 sm:top-16';
+  const closeMenu = () => setMenuOpenOn(null);
 
   return (
     <>
@@ -150,13 +176,15 @@ export function SiteHeader({
       <header
         className={`fixed inset-x-0 top-0 z-50 transition-all duration-200 ${
           scrolled ? 'px-3 pt-3 sm:px-5 bg-transparent' : 'px-0 pt-0'
-        } ${onDark && !scrolled ? 'on-dark' : ''}`}
+        } ${onDark && !scrolled && !menuOpen ? 'on-dark' : ''}`}
       >
         <div
           className={`mx-auto flex h-14 max-w-[73rem] items-center gap-3 px-5 transition-all sm:h-16 sm:px-8 ${
             scrolled
               ? 'rounded-2xl border border-white/12 bg-[color:var(--w-paper)]/88 shadow-[var(--w-shadow-md)] backdrop-blur-xl'
-              : 'bg-transparent'
+              : menuOpen
+                ? 'bg-bg'
+                : 'bg-transparent'
           }`}
         >
           <Link href={`/${locale}`} aria-label={site.name} className="shrink-0 rounded-sm">
@@ -265,13 +293,27 @@ export function SiteHeader({
             <button
               ref={menuButtonRef}
               type="button"
-              onClick={() => setMenuOpenOn(pathname)}
+              onClick={() => (menuOpen ? closeMenu() : setMenuOpenOn(pathname))}
               aria-expanded={menuOpen}
               aria-haspopup="dialog"
-              aria-label={nav.menu}
-              className={`inline-flex h-11 w-11 items-center justify-center rounded-lg text-ink hover:bg-chip ${menuOnly}`}
+              aria-label={menuOpen ? nav.close : nav.menu}
+              className={`relative inline-flex h-11 w-11 items-center justify-center rounded-lg text-ink hover:bg-chip ${menuOnly}`}
             >
-              <Menu />
+              {[-1, 1].map((side) => (
+                <span
+                  key={side}
+                  aria-hidden="true"
+                  className={`absolute h-0.5 w-5 rounded-full bg-current transition-transform duration-200 ease-out motion-reduce:transition-none ${
+                    menuOpen
+                      ? side < 0
+                        ? 'rotate-45'
+                        : '-rotate-45'
+                      : side < 0
+                        ? '-translate-y-[3px]'
+                        : 'translate-y-[3px]'
+                  }`}
+                />
+              ))}
             </button>
           </div>
         </div>
@@ -287,65 +329,73 @@ export function SiteHeader({
         onClick={(event) => {
           if (event.target === dialogRef.current) closeMenu();
         }}
-        className={`m-0 max-h-none w-full max-w-none bg-transparent p-0 backdrop:bg-[#0a0712]/60 ${menuOnly}`}
+        className={`group m-0 h-full max-h-none w-full max-w-none overflow-hidden bg-transparent p-0 text-ink backdrop:bg-transparent ${menuOnly}`}
       >
-        <div className="min-h-dvh w-full bg-bg">
-          <div className="mx-auto flex h-14 max-w-[73rem] items-center justify-between px-5 sm:h-16 sm:px-8">
-            <Wordmark />
-            <button
-              type="button"
-              onClick={closeMenu}
-              aria-label={nav.close}
-              className="inline-flex h-11 w-11 items-center justify-center rounded-lg text-ink hover:bg-chip"
-            >
-              <Close />
-            </button>
-          </div>
-          <div className="mx-auto max-w-[73rem] px-5 pb-10 sm:px-8">
-            <nav aria-label="Mobile" className="border-t border-line">
-              {links.map((link) => (
-                <a
-                  key={link.href}
-                  href={link.href}
-                  onClick={closeMenu}
-                  className="flex min-h-15 items-center border-b border-line text-[1.0625rem] text-ink"
-                >
-                  {link.label}
-                </a>
-              ))}
-            </nav>
-            <p className="mt-8 font-mono text-[0.6875rem] tracking-[0.14em] text-ink-3 uppercase">
-              {nav.language}
-            </p>
-            <div className="mt-3 grid grid-cols-2 gap-2">
-              {locales.map((l) => (
-                <Link
-                  key={l}
-                  href={localeHref(l)}
-                  lang={l}
-                  hrefLang={l}
-                  aria-current={l === locale ? 'page' : undefined}
-                  className={`flex min-h-11 items-center justify-center rounded-lg text-sm ${l === locale ? 'bg-accent-wash text-ink-2' : 'bg-chip text-ink-2'}`}
-                >
-                  {languageNames[l].endonym}
-                </Link>
-              ))}
+        {/* Full-screen and transparent, so the real header button stays visible and a tap on it lands here. */}
+        <div
+          onClick={closeMenu}
+          className={`absolute inset-x-0 bottom-0 bg-[#0a0712]/40 opacity-0 backdrop-blur-sm transition-opacity duration-160 ease-in group-data-shown:opacity-100 group-data-shown:duration-220 group-data-shown:ease-out motion-reduce:transition-none ${panelTop}`}
+        />
+        <div
+          className={`absolute inset-x-0 flex max-h-[calc(100dvh-4.25rem)] -translate-y-2 flex-col overflow-hidden rounded-b-[24px] bg-bg opacity-0 shadow-[var(--w-shadow-lg)] transition-[opacity,translate] duration-160 ease-in group-data-shown:translate-y-0 group-data-shown:opacity-100 group-data-shown:duration-220 group-data-shown:ease-out motion-reduce:translate-y-0 motion-reduce:transition-none ${panelTop}`}
+        >
+          <div className="min-h-0 flex-1 overflow-y-auto overscroll-contain">
+            <div className="mx-auto max-w-[73rem] px-5 pt-2 pb-4 sm:px-8">
+              <nav aria-label="Mobile">
+                {links.map((link, i) => (
+                  <div
+                    key={link.href}
+                    style={{ '--i': Math.min(i, 5) } as React.CSSProperties}
+                    className="translate-y-1.5 opacity-0 transition-[opacity,translate] duration-160 group-data-shown:translate-y-0 group-data-shown:opacity-100 group-data-shown:delay-[calc(var(--i)*30ms)] group-data-shown:duration-220 group-data-shown:ease-out motion-reduce:translate-y-0 motion-reduce:transition-none"
+                  >
+                    <a
+                      href={link.href}
+                      onClick={closeMenu}
+                      className="flex min-h-14 items-center justify-between rounded-xl px-3 text-[1.125rem] font-medium text-ink transition-colors hover:bg-chip active:bg-chip"
+                    >
+                      {link.label}
+                      <Chevron className="h-4 w-4 -rotate-90 text-ink-3 rtl:rotate-90" />
+                    </a>
+                  </div>
+                ))}
+              </nav>
+              <p className="mt-5 px-3 font-mono text-[0.6875rem] tracking-[0.14em] text-ink-3 uppercase">
+                {nav.language}
+              </p>
+              <div className="-mx-5 mt-3 flex gap-2 overflow-x-auto px-8 pb-1 [scrollbar-width:none] sm:mx-0 sm:px-3">
+                {locales.map((l) => (
+                  <Link
+                    key={l}
+                    href={localeHref(l)}
+                    lang={l}
+                    hrefLang={l}
+                    aria-current={l === locale ? 'page' : undefined}
+                    className={`inline-flex h-10 shrink-0 items-center rounded-full px-4 text-sm whitespace-nowrap ${l === locale ? 'bg-accent-wash text-ink' : 'bg-chip text-ink-2'}`}
+                  >
+                    {languageNames[l].endonym}
+                  </Link>
+                ))}
+              </div>
             </div>
-            <a
-              href="#download"
-              onClick={closeMenu}
-              className="mt-8 flex h-12 items-center justify-center rounded-full bg-accent text-sm font-medium text-accent-ink"
-            >
-              {nav.download}
-            </a>
-            <AttributedLink
-              href={appUrl}
-              kind="web"
-              placement="header-menu"
-              className="mt-2 flex h-12 items-center justify-center rounded-lg text-sm font-medium text-ink-2"
-            >
-              {nav.openApp}
-            </AttributedLink>
+          </div>
+          <div className="shrink-0 border-t border-line bg-bg">
+            <div className="mx-auto max-w-[73rem] px-5 pt-3 pb-4 sm:px-8">
+              <a
+                href="#download"
+                onClick={closeMenu}
+                className="flex h-12 items-center justify-center rounded-full bg-accent text-sm font-semibold text-accent-ink transition-[filter] hover:brightness-110"
+              >
+                {nav.download}
+              </a>
+              <AttributedLink
+                href={appUrl}
+                kind="web"
+                placement="header-menu"
+                className="mt-1 flex h-11 items-center justify-center rounded-lg text-sm font-medium text-ink-2 underline-offset-4 hover:text-ink hover:underline"
+              >
+                {nav.openApp}
+              </AttributedLink>
+            </div>
           </div>
         </div>
       </dialog>
