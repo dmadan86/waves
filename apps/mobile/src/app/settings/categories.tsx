@@ -24,7 +24,6 @@ import type { CatalogEntry } from '@waves/core';
 import {
   Card,
   directionalIcon,
-  EmptyState,
   IconButton,
   iconSize,
   Row,
@@ -181,7 +180,7 @@ export default function CategoriesSettingsScreen() {
               value={!entry.hidden}
               onValueChange={(shown) => persist(entry, { hidden: !shown })}
               disabled={savingOrder}
-              accessibilityLabel={entry.hidden ? t.tags.show : t.tags.hide}
+              accessibilityLabel={`${entry.hidden ? t.tags.show : t.tags.hide}, ${entry.label}`}
             />
           )}
         </Row>
@@ -229,11 +228,6 @@ export default function CategoriesSettingsScreen() {
             >
               {t.tags.manageSubtitle}
             </Text>
-          }
-          ListEmptyComponent={
-            <View style={{ paddingTop: theme.spacing.xxxl }}>
-              <EmptyState title={t.tags.noCustomTags} />
-            </View>
           }
           ListFooterComponent={
             <View style={{ gap: theme.spacing.xl, marginTop: theme.spacing.md }}>

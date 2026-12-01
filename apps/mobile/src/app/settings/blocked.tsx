@@ -50,9 +50,11 @@ export default function BlockedScreen() {
         }}
         showsVerticalScrollIndicator={false}
       >
-        <Text variant="caption" tone="muted">
-          {t.blocked.note}
-        </Text>
+        {blocked.length > 0 ? (
+          <Text variant="caption" tone="muted">
+            {t.blocked.note}
+          </Text>
+        ) : null}
 
         {blocked.length === 0 ? (
           <EmptyState

@@ -34,7 +34,7 @@ import { ContactPickerScene } from '@/components/ContactPickerScene';
 import { takeContactRequest } from '@/lib/contactPickerBridge';
 import { router } from '@/lib/navigation';
 
-export default function ContactPickerScreen(): React.JSX.Element {
+export default function ContactPickerScreen(): React.JSX.Element | null {
   // Taken once on mount — this captures the request and clears the bridge in
   // one step, so the route owns it outright and no re-render or later open can
   // see a stale request. Nothing else clears it; this screen is the sole owner.
@@ -50,6 +50,8 @@ export default function ContactPickerScreen(): React.JSX.Element {
     request?.onPicked(people);
     router.back();
   };
+
+  if (!request) return null;
 
   return (
     <ContactPickerScene

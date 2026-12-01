@@ -131,7 +131,7 @@ export default function ConnectedAppsScreen() {
                 label={t.connectedApps.emptyLink}
                 variant="ghost"
                 size="sm"
-                onPress={() => void Linking.openURL(CONNECT_GUIDE_URL)}
+                onPress={() => void Linking.openURL(CONNECT_GUIDE_URL).catch(() => undefined)}
               />
             }
           />

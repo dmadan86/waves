@@ -156,10 +156,14 @@ export default function InviteFriendsScreen() {
   const link = data ? referralLink(data.code) : null;
   const share = async (): Promise<void> => {
     if (!link) return;
-    await Share.share({
-      message: referralShareText(t.referral.shareMessage, link),
-      title: t.referral.title,
-    });
+    try {
+      await Share.share({
+        message: referralShareText(t.referral.shareMessage, link),
+        title: t.referral.title,
+      });
+    } catch {
+      // The user can retry; a failed share sheet is not worth an error.
+    }
   };
 
   return (
@@ -237,11 +241,13 @@ export default function InviteFriendsScreen() {
                 <Pressable
                   accessibilityRole="button"
                   accessibilityLabel={t.referral.share}
+                  accessibilityState={{ disabled: !link }}
+                  disabled={!link}
                   onPress={() => void share()}
                   style={({ pressed }) => ({
                     borderRadius: theme.radius.lg,
                     overflow: 'hidden',
-                    opacity: pressed ? 0.88 : 1,
+                    opacity: !link ? 0.5 : pressed ? 0.88 : 1,
                   })}
                 >
                   <View

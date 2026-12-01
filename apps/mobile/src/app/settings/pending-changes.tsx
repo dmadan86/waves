@@ -4,15 +4,7 @@ import { useState } from 'react';
 import { Pressable, ScrollView, View } from 'react-native';
 
 import { blockedBy, isStaleOverlay, type QueuedMutation } from '@waves/core';
-import {
-  directionalIcon,
-  iconSize,
-  Row,
-  Screen,
-  Text,
-  useTabBarClearance,
-  useTheme,
-} from '@waves/ui';
+import { iconSize, Row, Screen, Text, useTabBarClearance, useTheme } from '@waves/ui';
 
 import { PlainHeader } from '@/components/standard/PlainHeader';
 import { IconDisc } from '@/components/company/dashboard/overviewKit';
@@ -296,7 +288,7 @@ export default function PendingChangesScreen() {
                 </Text>
               </View>
               <Ionicons
-                name={directionalIcon('chevron-forward')}
+                name={copied ? 'checkmark' : 'copy-outline'}
                 size={iconSize.md}
                 color={theme.color.textMuted}
               />

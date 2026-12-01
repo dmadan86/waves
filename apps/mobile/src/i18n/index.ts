@@ -9566,6 +9566,7 @@ export interface UiStrings {
     empty: string;
     emptyBody: string;
     offline: string;
+    retry: string;
     notFound: string;
     askTitle: string;
     askBody: string;
@@ -10556,7 +10557,7 @@ const en: UiStrings = {
     intro: 'How many recent expenses your paired watch shows at a glance.',
     countLabel: 'Show',
     countOption: '{count} expenses',
-    watchHint: 'This applies to the Apple Watch and Wear OS apps.',
+    watchHint: 'This applies to the Apple Watch app.',
   },
   theme: {
     title: 'Appearance',
@@ -18350,6 +18351,7 @@ const en: UiStrings = {
     empty: 'Nothing on the shelf yet',
     emptyBody: 'Packs are on the way. Tell us what you need and we will make it.',
     offline: 'Packs need a connection. Everything already added stays where it is.',
+    retry: 'Try again',
     notFound: 'This pack is no longer available.',
     askTitle: 'Ask for a pack',
     askBody: 'What do you keep track of that the app has no words for?',
@@ -19338,7 +19340,7 @@ const ta: UiStrings = {
     intro: 'இணைந்த கடிகாரம் ஒரே பார்வையில் காட்டும் சமீபத்திய செலவுகளின் எண்ணிக்கை.',
     countLabel: 'காட்டு',
     countOption: '{count} செலவுகள்',
-    watchHint: 'இது Apple Watch மற்றும் Wear OS செயலிகளுக்குப் பொருந்தும்.',
+    watchHint: 'இது Apple Watch செயலிக்குப் பொருந்தும்.',
   },
   theme: {
     title: 'தோற்றம்',
@@ -27216,6 +27218,7 @@ const ta: UiStrings = {
     empty: 'இன்னும் எதுவும் இல்லை',
     emptyBody: 'தொகுப்புகள் விரைவில் வரும். உங்களுக்கு என்ன தேவை என்று சொல்லுங்கள், நாங்கள் உருவாக்குகிறோம்.',
     offline: 'தொகுப்புகளுக்கு இணைப்பு தேவை. ஏற்கெனவே சேர்த்தவை அப்படியே இருக்கும்.',
+    retry: 'மீண்டும் முயல்க',
     notFound: 'இந்தத் தொகுப்பு இப்போது கிடைக்கவில்லை.',
     askTitle: 'ஒரு தொகுப்பு கேளுங்கள்',
     askBody: 'செயலியில் சொற்கள் இல்லாத எதை நீங்கள் கணக்கு வைக்கிறீர்கள்?',
@@ -28183,7 +28186,7 @@ const hi: UiStrings = {
     intro: 'आपकी जुड़ी हुई घड़ी एक नज़र में कितने हाल के खर्च दिखाए।',
     countLabel: 'दिखाएँ',
     countOption: '{count} खर्च',
-    watchHint: 'यह Apple Watch और Wear OS ऐप पर लागू होता है।',
+    watchHint: 'यह Apple Watch ऐप पर लागू होता है।',
   },
   theme: {
     title: 'रूप-रंग',
@@ -35882,6 +35885,7 @@ const hi: UiStrings = {
     empty: 'अभी कुछ नहीं है',
     emptyBody: 'पैक जल्द आ रहे हैं। बताइए आपको क्या चाहिए, हम बना देंगे।',
     offline: 'पैक के लिए कनेक्शन चाहिए। जो पहले जोड़ा जा चुका है वह वैसे ही रहेगा।',
+    retry: 'फिर कोशिश करें',
     notFound: 'यह पैक अब उपलब्ध नहीं है।',
     askTitle: 'पैक का अनुरोध करें',
     askBody: 'आप किसका हिसाब रखते हैं जिसके लिए ऐप में शब्द ही नहीं हैं?',
@@ -36933,7 +36937,7 @@ const ar: UiStrings = {
     intro: 'عدد المصروفات الأخيرة التي تعرضها ساعتك المقترنة بنظرة واحدة.',
     countLabel: 'أظهِر',
     countOption: '{count} مصروفات',
-    watchHint: 'ينطبق هذا على تطبيقي Apple Watch وWear OS.',
+    watchHint: 'ينطبق هذا على تطبيق Apple Watch.',
   },
   theme: {
     title: 'المظهر',
@@ -45579,6 +45583,7 @@ const ar: UiStrings = {
     empty: 'لا شيء على الرف بعد',
     emptyBody: 'الحزم في الطريق. أخبرنا بما تحتاجه وسنصنعه.',
     offline: 'تحتاج الحزم إلى اتصال. وكل ما أُضيف من قبل يبقى كما هو.',
+    retry: 'حاول مرة أخرى',
     notFound: 'لم تعد هذه الحزمة متاحة.',
     askTitle: 'اطلب حزمة',
     askBody: 'ما الذي تتابعه ولا يملك التطبيق كلمات له؟',

@@ -58,6 +58,16 @@ export default function PackScreen() {
           <EmptyState
             title={packs.isLoading ? t.common.loading : t.packs.notFound}
             body={packs.isError ? t.packs.offline : undefined}
+            action={
+              packs.isError ? (
+                <Button
+                  label={t.packs.retry}
+                  variant="ghost"
+                  size="sm"
+                  onPress={() => void packs.refetch()}
+                />
+              ) : undefined
+            }
           />
         </View>
       </Screen>

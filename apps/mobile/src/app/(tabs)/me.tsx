@@ -286,9 +286,6 @@ function PrivateNote() {
 function PrivacyFooterPill() {
   const { t } = useStrings();
   return (
-    <PrivacyPill
-      label={t.personal.privateNote}
-      onPress={() => router.push('/settings/backup?space=personal')}
-    />
+    <PrivacyPill label={t.personal.privateNote} onPress={() => router.push('/settings/backup')} />
   );
 }
