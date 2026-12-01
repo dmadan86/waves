@@ -615,3 +615,25 @@ These 13 screens were read by a second pass and the P0 items re-checked against 
 - **The design standard contradicts itself in three places, and the code follows both.** `SummaryCard` is a "brand-blue gradient" that Budgets and Loans must use, while the calm rules say no gradients and "lead with a one-line summary instead of a hero card". Spending is named the reference screen but uses gradient bars and hex colours. The add-control rule says tab roots use the bar's add button, while calm rule 9 says "no FAB". Settle these in `docs/design-standard.md` before fixing screens.
 
 Not checked: nothing was run on a device; `uiStandardGuard` LEGACY lists were not compared with these findings; `PeriodSwitch`, `AddReminderSheet`, `TenantFlow` internals, `RentalExtras` and `VehicleSheets` were not read in full.
+
+## Status (1 Dec 2026, re-checked)
+
+66 of 83 P1s fixed, 0 owner decisions, 17 still open.
+
+- `components/personal/PersonalToday.tsx:332`: summary budget bar still shows with the budget card on the current month
+- `components/personal/PersonalToday.tsx:173`: other-currency rent is still dropped from "Needs you"
+- `app/personal/entry.tsx:379`: editing an entry is still titled "Transactions", not Edit expense/income
+- `app/personal/entry.tsx:550`: iOS date picker is still inline with no sheet or Done
+- `app/personal/entry.tsx:833`: currency symbol is still static text, no currency picker
+- `app/personal/loans.tsx:503`: Remind / Edit / Share are still an action bar on each card, not in the menu
+- `app/personal/loans.tsx:303`: Personal still opens the full entry screen to record a payment, not PaymentSheet
+- `app/personal/setup.tsx:198`: step label text still shown beside the progress bar (two indicators)
+- `app/personal/transactions.tsx:326`: summary still comes from the month, not the filtered rows
+- `app/personal/transactions.tsx:691`: month list in the sheet is still an unbounded plain list
+- `app/personal/transactions.tsx:428`: header + still on the tab root
+- `app/personal/transactions.tsx:200`: two filter buttons (44dp and 36dp) instead of one 40dp
+- `app/rentals/add.tsx:78`: still its own tenant fields, does not reuse TenantFlow
+- `app/rentals/[id].tsx:450`: receipt icon in the header still duplicates the menu's Share receipt
+- `app/vehicles/index.tsx:58`: monthly total is default currency only, other currencies not named
+- `app/vehicles/index.tsx:91`: vehicle rows are still StandardCard per row, not ListCard + ListItem
+- `app/dates/edit.tsx:33`: no "date no longer exists" state when the id is missing

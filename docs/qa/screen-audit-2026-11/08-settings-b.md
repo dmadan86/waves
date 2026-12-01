@@ -358,3 +358,19 @@ Two corrections to the brief: `settings/packs` is **category packs** (free word 
 - **Small tap targets on text links:** upgrade footer links, lock "Learn more", purchases Retry, period toggle (all about 32dp).
 
 Not checked: nothing was run on a device or in a simulator; `settings/devices.tsx` (named in the brief's security list but not in the file list) was not audited; the Tamil, Hindi and Arabic strings were not read beyond the lines cited; RTL layout was not verified.
+
+## Status (1 Dec 2026, re-checked)
+
+21 of 35 P1s fixed, 3 owner decisions, 11 still open.
+
+- apps/mobile/src/app/settings/upgrade.tsx:497 — buy button still shows hardcoded "Upgrade to Pro", no price
+- apps/mobile/src/app/settings/upgrade.tsx:251 — on the Pro trial the Free card still says "Current plan"
+- apps/mobile/src/app/settings/upgrade.tsx:471 — no message when plans are not live or the offering is empty
+- apps/mobile/src/app/settings/purchases.tsx:110 — billingIssue still gets the normal "renews" line, no own message
+- apps/mobile/src/app/settings/storage.tsx:165 — full Free user only gets Upgrade, no way to manage or delete photos
+- apps/mobile/src/app/settings/paying.tsx:370 — Save not disabled when the rail needs a handle and it is empty
+- apps/mobile/src/app/settings/packs.tsx:73 — empty text shown while packs load, no loading state
+- apps/mobile/src/app/settings/notifications.tsx:530 — save result is inline text, not a toast
+- apps/mobile/src/app/settings/notifications.tsx:741 — Weekly email disabled now, but email card still shown for accounts with no email
+- apps/mobile/src/app/profile.tsx:434 — Watch row shown even when no watch is paired
+- apps/mobile/src/app/settings/pending-changes.tsx:266 — no "Retry all"; Discard is still a full button

@@ -442,3 +442,20 @@ Renders `c/vendors/VendorLedger.tsx`.
 - **Hand-drawn pieces with raw values**: round header buttons, capsule radii 18 and 20, `rgba(...)` literals (`app/company-statement.tsx:325`, `c/tickets/TicketsList.tsx:102`), hand-coded RTL alignment.
 - **WhatsApp is the only named share or contact channel** (ticket, ledger, receipt). Fine for India and UAE; in the US a plain Share reads better.
 - **Privacy held up.** Every list in this slice reads from views the server has already narrowed; wages and upcoming also filter by role on the phone. No leak of another employee's entries or pay was found.
+
+## Status (1 Dec 2026, re-checked)
+
+25 of 38 P1s fixed, 1 owner decisions, 12 still open.
+
+- c/work/TeamScreen.tsx:39 - tab starts as attendance and jumps to the saved tab after the async read
+- app/group/[id]/company-storage.tsx:103 - hand-built back row and title, not PlainHeader and StandardCard
+- c/tickets/TicketForm.tsx:79 - the due chooser is still titled with the priority string
+- c/tickets/TicketForm.tsx:247 - client picker has no inline "New client" row
+- c/tickets/parts.tsx:131 - leads with the assignee avatar, not a client or ticket glyph; trailing block capped at 170dp
+- app/group/[id]/company-vendor-add.tsx:244 - lookups (scan, link, find id) still come before name, phone and category
+- app/group/[id]/company-vendor-line.tsx:120 - Reject still has no reason prompt or note
+- app/group/[id]/company-vendor-order.tsx:125 - vendor is a chip row; no search and no "Add vendor" when empty
+- app/group/[id]/company-vendor-order.tsx:193 - remove item is still a text link, not a 40dp trash button
+- app/group/[id]/company-vendor-payment.tsx:121 - a negative balance still reads "Outstanding", not "Advance with vendor"
+- c/vendors/VendorsTab.tsx:121 - header add button still sits beside the empty-state add button
+- c/twoStep/TwoStepPeople.tsx:72 - no requested-at time, blank platform when missing, buttons still beside the name
