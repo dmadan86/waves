@@ -35,7 +35,7 @@ import { router } from '@/lib/navigation';
 import { friendlyError } from '@/lib/errors';
 import { writesReady } from '@/lib/rentalScope';
 import { useAuth } from '@/lib/auth';
-import { depositTerm, regionOf } from '@/lib/wealthPlan';
+import { atPropertyLimit, depositTerm, regionOf } from '@/lib/wealthPlan';
 import { PROPERTY_ICON } from '@/lib/wizardIcons';
 
 const DAYS = Array.from({ length: 31 }, (_, i) => i + 1);
@@ -75,7 +75,7 @@ function AddBody() {
 
   const save = async (): Promise<void> => {
     setError(null);
-    if (!isPro && ownCount >= 1) {
+    if (atPropertyLimit(ownCount, isPro)) {
       router.push('/paywall');
       return;
     }

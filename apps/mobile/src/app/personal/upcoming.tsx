@@ -18,6 +18,7 @@ import {
 
 import { BALANCE_MASK } from '@/components/home/HomeBalanceCard';
 import { GroupRow } from '@/components/home/GroupRow';
+import { PersonalGuard } from '@/components/PersonalGuard';
 import { AddReminderSheet } from '@/components/personal/AddReminderSheet';
 import { ICON_FOR, useWealthRows } from '@/components/personal/PersonalHomeParts';
 import { ListCard, PlainHeader, RowTile, SegmentedPills } from '@/components/standard';
@@ -60,7 +61,7 @@ const TABS: {
   { value: 'reminders', label: 'filterReminders', icon: 'notifications-outline' },
 ];
 
-export default function PersonalUpcomingScreen() {
+function PersonalUpcomingBody() {
   const theme = useTheme();
   const clearance = useTabBarClearance();
   const { t, locale } = useStrings();
@@ -352,5 +353,13 @@ export default function PersonalUpcomingScreen() {
         onClose={() => setAdding(false)}
       />
     </View>
+  );
+}
+
+export default function PersonalUpcomingScreen() {
+  return (
+    <PersonalGuard>
+      <PersonalUpcomingBody />
+    </PersonalGuard>
   );
 }

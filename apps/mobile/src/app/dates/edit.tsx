@@ -211,9 +211,7 @@ function EditDateForm() {
               })
             }
           />
-        ) : (
-          <Button label={t.dates.notNow} variant="ghost" fullWidth onPress={() => router.back()} />
-        )}
+        ) : null}
       </ScrollView>
     </Screen>
   );

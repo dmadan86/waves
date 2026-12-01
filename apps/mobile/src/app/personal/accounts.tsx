@@ -11,6 +11,7 @@ import { investedSoFar, type CurrencyCode } from '@waves/core';
 import { iconSize, Screen, Text, useTheme } from '@waves/ui';
 
 import { PersonalGuard } from '@/components/PersonalGuard';
+import { dateTimeFormat } from '@/lib/dateTimeFormat';
 import { PersonalTabHeader } from '@/components/personal/PersonalTabHeader';
 import { ListCard, ListItem, RowTile, SectionHeader } from '@/components/standard';
 import { useWealthMoney } from '@/components/wealth/parts';
@@ -112,7 +113,7 @@ export function AccountsBody({
   const { investments, properties, tenancies } = usePersonalWealth(space);
   const { vehicles } = usePersonalVehicles(space);
   const dayLabel = (iso: string): string =>
-    new Intl.DateTimeFormat(locale, { day: 'numeric', month: 'short', timeZone: 'UTC' }).format(
+    dateTimeFormat(locale, { day: 'numeric', month: 'short', timeZone: 'UTC' }).format(
       new Date(`${iso}T00:00:00Z`),
     );
   const [today] = useState(todayIso);

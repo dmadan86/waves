@@ -382,11 +382,8 @@ export function HouseholdScreen({ groupId }: { groupId: string }) {
         )}
       </NeedsYouCard>
     ) : (
-      <View style={{ gap: 2, paddingVertical: theme.spacing.sm }}>
+      <View style={{ paddingVertical: theme.spacing.sm }}>
         <Text variant="subheading">{c.allSet}</Text>
-        <Text variant="caption" tone="muted">
-          {c.allSetHelp}
-        </Text>
       </View>
     );
   const scope: PeriodScope = {
