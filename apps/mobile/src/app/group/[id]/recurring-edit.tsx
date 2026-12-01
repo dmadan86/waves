@@ -17,7 +17,7 @@ import { useMemo, useState } from 'react';
 import Ionicons from '@expo/vector-icons/Ionicons';
 import DateTimePicker, { DateTimePickerAndroid } from '@react-native-community/datetimepicker';
 import { useLocalSearchParams } from 'expo-router';
-import { Alert, Platform, Pressable, ScrollView, TextInput, View } from 'react-native';
+import { Platform, Pressable, ScrollView, TextInput, View } from 'react-native';
 
 import {
   editFromRule,
@@ -43,6 +43,7 @@ import {
   useTheme,
 } from '@waves/ui';
 
+import { useDialog } from '@/lib/dialog';
 import { withScenicGroup } from '@/components/ScenicScope';
 import { CategoryRow, CategorySheet } from '@/components/Category';
 import { DetailRow, DetailRows } from '@/components/DetailRows';
@@ -112,6 +113,7 @@ function EditForm({ groupId, ruleId }: { groupId: string; ruleId: string }) {
   const clearance = useBottomClearance();
   const { t, locale } = useStrings();
   const r = t.groupRecurring;
+  const dialog = useDialog();
   const viewerId = useViewerId();
   const { group, members } = useGroup(groupId);
   const pool = isPoolGroup(group.data);
@@ -459,10 +461,13 @@ function EditForm({ groupId, ruleId }: { groupId: string; ruleId: string }) {
                   };
                   // Several payers become one: ask first, never drop them silently.
                   if (state.payers.size > 1)
-                    Alert.alert(r.replacePayersTitle, r.replacePayersBody, [
-                      { text: t.cancel, style: 'cancel' },
-                      { text: r.replacePayersAction, onPress: choose },
-                    ]);
+                    void dialog
+                      .confirm({
+                        title: r.replacePayersTitle,
+                        body: r.replacePayersBody,
+                        confirmLabel: r.replacePayersAction,
+                      })
+                      .then((ok) => ok && choose());
                   else choose();
                 }}
               />

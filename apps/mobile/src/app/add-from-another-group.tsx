@@ -30,7 +30,7 @@ import Ionicons from '@expo/vector-icons/Ionicons';
 import { FlashList } from '@shopify/flash-list';
 import { View } from 'react-native';
 
-import { Button, EmptyState, iconSize, Row, Screen, Text, useTheme } from '@waves/ui';
+import { Button, EmptyState, iconSize, Screen, Text, useTheme } from '@waves/ui';
 
 import { type PickedContact } from '@/components/ContactPicker';
 import { useExpenseGroups } from '@/data/hooks';
