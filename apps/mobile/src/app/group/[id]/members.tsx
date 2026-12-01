@@ -341,10 +341,7 @@ function MembersScreen() {
           }
         />
       ) : (
-        <PlainHeader
-          title={t.members}
-          subtitle={groupLabel(group.data, members.data ?? [])}
-        />
+        <PlainHeader title={t.members} subtitle={groupLabel(group.data, members.data ?? [])} />
       )}
 
       <ScrollView
