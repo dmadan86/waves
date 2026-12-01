@@ -101,6 +101,7 @@ export default function FindPersonScreen() {
 
   const search = (): void => {
     if (!channel) return;
+    Keyboard.dismiss();
     const typed = query.trim();
     setOutcome({ state: 'searching' });
     void findPerson(channel, typed)
@@ -201,8 +202,6 @@ export default function FindPersonScreen() {
                 placeholderTextColor={theme.color.textFaint}
                 autoCapitalize="none"
                 autoCorrect={false}
-                keyboardType="email-address"
-                inputMode="email"
                 returnKeyType="search"
                 onSubmitEditing={search}
                 autoFocus

@@ -15,7 +15,7 @@
  * are on screen and picking "I owe them" is a single tap before saving.
  */
 
-import { useState } from 'react';
+import { useRef, useState } from 'react';
 import Ionicons from '@expo/vector-icons/Ionicons';
 import { randomUUID } from 'expo-crypto';
 import { useLocalSearchParams } from 'expo-router';
@@ -112,6 +112,9 @@ export default function AddPersonScreen() {
   // (the add-person deviation); now it rides the queue like every other write.
   const [groupId] = useState(() => randomUUID());
   const [myMemberId] = useState(() => randomUUID());
+  const [ghostId] = useState(() => randomUUID());
+  // Steps already queued, so a retry after a later step failed does not repeat them.
+  const queued = useRef({ group: false, ghost: false });
   const createGroup = useCreateGroup();
   const addGhost = useAddGhostMember(groupId);
   const writeExpense = useWriteExpense(groupId);
@@ -168,13 +171,16 @@ export default function AddPersonScreen() {
       const personName = name.trim();
       // Create the 1:1 group with my membership under the id chosen above, so the
       // expense two lines down can already name me as payer or debtor.
-      await createGroup.mutateAsync({
+      if (!queued.current.group) {
+        await createGroup.mutateAsync({
         name: personName,
         type: GroupType.Other,
         currency,
         groupId,
         creatorMemberId: myMemberId,
       });
+        queued.current.group = true;
+      }
       // A number that cannot be read in this region is left out rather than
       // failing the save: the IOU matters more than the phone on it.
       let phone: string | null = null;
@@ -191,9 +197,12 @@ export default function AddPersonScreen() {
       const mine =
         (email !== null && email === session?.user.email?.toLowerCase()) ||
         (phone !== null && digits(phone) === digits(session?.user.phone));
-      const ghostId = await addGhost.mutateAsync(
-        mine ? personName : { name: personName, email, phone },
-      );
+      if (!queued.current.ghost) {
+        await addGhost.mutateAsync(
+          mine ? { name: personName, memberId: ghostId } : { name: personName, email, phone, memberId: ghostId },
+        );
+        queued.current.ghost = true;
+      }
 
       // One expense that books the whole amount against the debtor: the payer
       // put the money in, the debtor's share is the lot, so the debtor owes the

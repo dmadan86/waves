@@ -220,6 +220,8 @@ const CLOCK_TICK = 60_000;
  * has always had.
  */
 
+const UNDO_MS = 5000;
+
 function wasFound(capture: CaptureRow): boolean {
   return isSmsDerived(capture.parsed);
 }
@@ -1047,6 +1049,17 @@ function CapturesScreen() {
   const viewerId = session?.user?.id ?? null;
   const captures = useCaptures();
   const deleteCapture = useDeleteCapture();
+  const undoTimers = useRef(new Map<string, ReturnType<typeof setTimeout>>());
+  // Leaving the screen inside the window must not lose the dismissal: write it now.
+  const flushDeletes = useRef<() => void>(() => {});
+  flushDeletes.current = () => {
+    for (const [id, timer] of undoTimers.current) {
+      clearTimeout(timer);
+      void deleteCapture.mutateAsync(id).catch(() => {});
+    }
+    undoTimers.current.clear();
+  };
+  useEffect(() => () => flushDeletes.current(), []);
   // Closing a draft against the expense it became. The single-draft form path
   // reaches this from inside add-expense; the swipe and batch paths call it here,
   // right after queueing each expense.
@@ -1230,7 +1243,13 @@ function CapturesScreen() {
       ? shownAssigning.items[0]!
       : null);
 
-  const rows = useMemo(() => captures.data ?? [], [captures.data]);
+  // "Not an expense" waits a few seconds behind an Undo: the row is hidden at
+  // once and the delete is written when the window closes (or the screen goes).
+  const [hiddenIds, setHiddenIds] = useState<ReadonlySet<string>>(() => new Set());
+  const rows = useMemo(
+    () => (captures.data ?? []).filter((row) => !hiddenIds.has(row.id)),
+    [captures.data, hiddenIds],
+  );
   // Two errands, two tabs: what the app found in the phone's bank messages,
   // and what its user added on purpose and has not filed yet. The rule and the
   // reasoning are in `lib/reviewFeed.ts`.
@@ -1457,12 +1476,48 @@ function CapturesScreen() {
         });
         if (!ok) return;
       }
-      try {
-        await deleteCapture.mutateAsync(capture.id);
-        if (wasFound(capture)) toast.show(t.captures.notAnExpenseDone);
-      } catch (caught) {
-        toast.show(friendlyError(caught, t.captures.couldNotSave, 'captures.dismiss'), 'negative');
+      const commit = async (): Promise<void> => {
+        undoTimers.current.delete(capture.id);
+        try {
+          await deleteCapture.mutateAsync(capture.id);
+        } catch (caught) {
+          toast.show(
+            friendlyError(caught, t.captures.couldNotSave, 'captures.dismiss'),
+            'negative',
+          );
+        }
+        setHiddenIds((previous) => {
+          const next = new Set(previous);
+          next.delete(capture.id);
+          return next;
+        });
+      };
+      if (!wasFound(capture)) {
+        await commit();
+        return;
       }
+      setHiddenIds((previous) => new Set(previous).add(capture.id));
+      undoTimers.current.set(
+        capture.id,
+        setTimeout(() => void commit(), UNDO_MS),
+      );
+      toast.show(
+        t.captures.notAnExpenseDone,
+        'positive',
+        {
+          label: t.common.undo,
+          onPress: () => {
+            clearTimeout(undoTimers.current.get(capture.id));
+            undoTimers.current.delete(capture.id);
+            setHiddenIds((previous) => {
+              const next = new Set(previous);
+              next.delete(capture.id);
+              return next;
+            });
+          },
+        },
+        UNDO_MS,
+      );
     },
     [
       confirm,
@@ -1472,6 +1527,7 @@ function CapturesScreen() {
       t.captures.delete,
       t.captures.deleteConfirm,
       t.captures.notAnExpenseDone,
+      t.common.undo,
       toast,
     ],
   );

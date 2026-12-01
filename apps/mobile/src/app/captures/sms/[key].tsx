@@ -75,6 +75,8 @@ import {
 import { CategoryBadge, CategorySheet } from '@/components/Category';
 import { DestinationPicker, type DestinationChoice } from '@/components/DestinationPicker';
 import { SignInWall } from '@/components/SignInWall';
+import { InboxSkeleton } from '@/components/Skeletons';
+import { EmptyCard } from '@/components/standard';
 import { reasonWords } from '@/components/SmsMessageRow';
 import { dayHeading, relativeTime } from '@/data/activity';
 import { fill, plural, useStrings } from '@/i18n';
@@ -113,7 +115,7 @@ export default function SmsMessageScreen(): React.JSX.Element | null {
   const params = useLocalSearchParams<{ key?: string }>();
   const dedupeKey = typeof params.key === 'string' ? params.key : '';
 
-  const { rows } = useSmsMessages();
+  const { rows, loading } = useSmsMessages();
   const row = useMemo(
     () => rows.find((each) => each.dedupeKey === dedupeKey) ?? null,
     [rows, dedupeKey],
@@ -177,9 +179,9 @@ export default function SmsMessageScreen(): React.JSX.Element | null {
   // link or a stale back stack must end the same way as everything else.
   if (!reader) return null;
   if (!row) {
-    // The row was deleted on this device while this screen was open, or the
-    // link points at a message this account does not have. Neither is an error
-    // worth a dialog — there is simply nothing here.
+    // Loading: the list has not been read yet, so say nothing wrong. Otherwise
+    // the row was deleted on this device, or the link points at a message this
+    // account does not have: say so, and offer the way back to the list.
     return (
       <Screen edges={['top']}>
         <Row style={{ padding: theme.spacing.xl, alignItems: 'center', gap: theme.spacing.sm }}>
@@ -192,6 +194,17 @@ export default function SmsMessageScreen(): React.JSX.Element | null {
           </IconButton>
           <Text variant="title">{t.smsInbox.detailTitle}</Text>
         </Row>
+        <View style={{ paddingHorizontal: theme.spacing.xl }}>
+          {loading ? (
+            <InboxSkeleton />
+          ) : (
+            <EmptyCard
+              icon="chatbubble-outline"
+              title={t.smsInbox.messageGone}
+              action={{ label: t.smsInbox.title, onPress: () => router.replace('/captures/sms') }}
+            />
+          )}
+        </View>
       </Screen>
     );
   }
