@@ -41,6 +41,14 @@ type Nav = {
 
 const noSubscribe = () => () => {};
 
+// From sm up the menu is a floating card: no dim, no scroll lock, and the header is left alone.
+const wideQuery = '(min-width: 640px)';
+const subscribeWide = (cb: () => void) => {
+  const mq = window.matchMedia(wideQuery);
+  mq.addEventListener('change', cb);
+  return () => mq.removeEventListener('change', cb);
+};
+
 export function SiteHeader({
   locale,
   nav,
@@ -61,6 +69,12 @@ export function SiteHeader({
   const [menuOpenOn, setMenuOpenOn] = useState<string | null>(null);
   const [langOpenOn, setLangOpenOn] = useState<string | null>(null);
   const menuOpen = menuOpenOn === pathname;
+  const wide = useSyncExternalStore(
+    subscribeWide,
+    () => window.matchMedia(wideQuery).matches,
+    () => false,
+  );
+  const sheetOpen = menuOpen && !wide;
   const langOpen = langOpenOn === pathname;
 
   const menuButtonRef = useRef<HTMLButtonElement>(null);
@@ -99,14 +113,14 @@ export function SiteHeader({
 
   // Scroll lock while the menu is open.
   useEffect(() => {
-    if (!menuOpen) return;
+    if (!sheetOpen) return;
     const root = document.documentElement;
     const before = root.style.overflow;
     root.style.overflow = 'hidden';
     return () => {
       root.style.overflow = before;
     };
-  }, [menuOpen]);
+  }, [sheetOpen]);
 
   useEffect(() => {
     if (!langOpen) return;
@@ -161,7 +175,11 @@ export function SiteHeader({
   };
 
   // Just under the bar, which sits lower once it detaches on scroll.
-  const panelTop = scrolled ? 'top-[4.25rem] sm:top-[4.75rem]' : 'top-14 sm:top-16';
+  const panelTop = scrolled ? 'top-[4.25rem] sm:top-[5.25rem]' : 'top-14 sm:top-[4.5rem]';
+  // From sm up the panel is a card under the button; the bar's side padding is 2rem (3.25rem detached).
+  const cardEnd = scrolled
+    ? 'sm:end-[max(3.25rem,calc((100vw-73rem)/2+2rem))]'
+    : 'sm:end-[max(2rem,calc((100vw-73rem)/2+2rem))]';
   const closeMenu = () => setMenuOpenOn(null);
 
   return (
@@ -176,13 +194,13 @@ export function SiteHeader({
       <header
         className={`fixed inset-x-0 top-0 z-50 transition-all duration-200 ${
           scrolled ? 'px-3 pt-3 sm:px-5 bg-transparent' : 'px-0 pt-0'
-        } ${onDark && !scrolled && !menuOpen ? 'on-dark' : ''}`}
+        } ${onDark && !scrolled && !sheetOpen ? 'on-dark' : ''}`}
       >
         <div
           className={`mx-auto flex h-14 max-w-[73rem] items-center gap-3 px-5 transition-all sm:h-16 sm:px-8 ${
             scrolled
               ? 'rounded-2xl border border-white/12 bg-[color:var(--w-paper)]/88 shadow-[var(--w-shadow-md)] backdrop-blur-xl'
-              : menuOpen
+              : sheetOpen
                 ? 'bg-bg'
                 : 'bg-transparent'
           }`}
@@ -334,13 +352,13 @@ export function SiteHeader({
         {/* Full-screen and transparent, so the real header button stays visible and a tap on it lands here. */}
         <div
           onClick={closeMenu}
-          className={`absolute inset-x-0 bottom-0 bg-[#0a0712]/40 opacity-0 backdrop-blur-sm transition-opacity duration-160 ease-in group-data-shown:opacity-100 group-data-shown:duration-220 group-data-shown:ease-out motion-reduce:transition-none ${panelTop}`}
+          className={`absolute inset-x-0 bottom-0 sm:hidden bg-[#0a0712]/40 opacity-0 backdrop-blur-sm transition-opacity duration-160 ease-in group-data-shown:opacity-100 group-data-shown:duration-220 group-data-shown:ease-out motion-reduce:transition-none ${panelTop}`}
         />
         <div
-          className={`absolute inset-x-0 flex max-h-[calc(100dvh-4.25rem)] -translate-y-2 flex-col overflow-hidden rounded-b-[24px] bg-bg opacity-0 shadow-[var(--w-shadow-lg)] transition-[opacity,translate] duration-160 ease-in group-data-shown:translate-y-0 group-data-shown:opacity-100 group-data-shown:duration-220 group-data-shown:ease-out motion-reduce:translate-y-0 motion-reduce:transition-none ${panelTop}`}
+          className={`absolute inset-x-0 flex max-h-[calc(100dvh-4.25rem)] -translate-y-2 flex-col overflow-hidden rounded-b-[24px] sm:inset-x-auto sm:max-h-[calc(100dvh-7rem)] sm:w-[22.5rem] sm:rounded-t-2xl sm:rounded-b-2xl sm:border sm:border-line ${cardEnd} bg-bg opacity-0 shadow-[var(--w-shadow-lg)] transition-[opacity,translate] duration-160 ease-in group-data-shown:translate-y-0 group-data-shown:opacity-100 group-data-shown:duration-220 group-data-shown:ease-out motion-reduce:translate-y-0 motion-reduce:transition-none ${panelTop}`}
         >
           <div className="min-h-0 flex-1 overflow-y-auto overscroll-contain">
-            <div className="mx-auto max-w-[73rem] px-5 pt-1 pb-2 sm:px-8">
+            <div className="mx-auto max-w-[73rem] px-5 pt-1 pb-2 sm:px-2">
               <nav aria-label="Mobile">
                 {links.map((link, i) => (
                   <div
@@ -362,11 +380,11 @@ export function SiteHeader({
             </div>
           </div>
           <div className="shrink-0 border-t border-line bg-bg">
-            <div className="mx-auto max-w-[73rem] px-5 pt-3 pb-3 sm:px-8">
-              <p className="px-3 font-mono text-[0.6875rem] tracking-[0.14em] text-ink-3 uppercase">
+            <div className="mx-auto max-w-[73rem] px-5 pt-3 pb-3 sm:px-5">
+              <p className="px-3 font-mono sm:px-0 text-[0.6875rem] tracking-[0.14em] text-ink-3 uppercase">
                 {nav.language}
               </p>
-              <div className="-mx-5 mt-2 flex gap-2 overflow-x-auto px-8 pb-1 [scrollbar-width:none] sm:mx-0 sm:px-3">
+              <div className="-mx-5 mt-2 flex gap-2 overflow-x-auto px-8 pb-1 [scrollbar-width:none] sm:mx-0 sm:px-0">
                 {locales.map((l) => (
                   <Link
                     key={l}
