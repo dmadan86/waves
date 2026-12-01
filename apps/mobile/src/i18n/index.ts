@@ -26871,7 +26871,7 @@ const ta: UiStrings = {
     filterBills: 'பில்கள்',
     filterReminders: 'நினைவூட்டல்கள்',
     upcomingSubtitle: 'பில்கள், புதுப்பிப்புகள் மற்றும் நினைவூட்டல்கள்',
-    itemsCount: { one: '{n} உருப்படி', other: '{n} உருப்படிகள்' },
+    itemsCount: { one: '{n} பொருள்', other: '{n} பொருட்கள்' },
     emptyAllTitle: 'வரவிருப்பது எதுவும் இல்லை',
     emptyAllBody: 'உங்கள் வடிகட்டிகளுக்கு பொருந்தும் வரவிருப்பவை இல்லை.',
     emptyBillsTitle: 'பில்கள் எதுவும் இல்லை',
