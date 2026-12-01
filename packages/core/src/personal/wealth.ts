@@ -158,6 +158,7 @@ export function settleDeposit(held: bigint, returned: bigint): { returned: bigin
  * decimals. A bad or non-positive pct leaves the rent unchanged.
  */
 export function raisedRent(amount: bigint, pct: number, currency: CurrencyCode): bigint {
+  if (!Number.isFinite(pct)) return amount;
   const bp = BigInt(Math.round(pct * 100));
   if (bp <= 0n) return amount;
   const raised = amount + (amount * bp) / 10_000n;
