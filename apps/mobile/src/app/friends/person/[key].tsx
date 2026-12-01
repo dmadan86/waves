@@ -159,7 +159,7 @@ function PersonDetailScreen() {
               label={t.common.back}
               onPress={() => router.back()}
             />
-            {canBlock ? (
+            {!profile?.is_you ? (
               <HeroCircleButton
                 icon="ellipsis-vertical"
                 label={t.person.moreOptions}
@@ -411,18 +411,43 @@ function PersonDetailScreen() {
           visible
           onClose={() => setMenuOpen(false)}
           items={[
-            blocked
-              ? {
-                  icon: 'person-add-outline',
-                  label: t.blocked.unblock,
-                  onPress: () => unblock(key ?? ''),
-                }
-              : {
-                  icon: 'person-remove-outline',
-                  label: t.blocked.action,
-                  tone: 'danger',
-                  onPress: () => void confirmBlock(),
-                },
+            ...(person.isRealPerson
+              ? []
+              : [
+                  ...(inviteGroupId
+                    ? [
+                        {
+                          icon: 'paper-plane-outline' as const,
+                          label: t.people.invite,
+                          onPress: () => router.push(`/group/${inviteGroupId}/invite`),
+                        },
+                      ]
+                    : []),
+                  {
+                    icon: 'git-merge-outline' as const,
+                    label: t.person.mergeWith,
+                    onPress: () =>
+                      router.push(
+                        `/friends/merge?keys=${encodeURIComponent(key ?? '')}&name=${encodeURIComponent(title)}` as never,
+                      ),
+                  },
+                ]),
+            ...(canBlock
+              ? [
+                  blocked
+                    ? {
+                        icon: 'person-add-outline' as const,
+                        label: t.blocked.unblock,
+                        onPress: () => unblock(key ?? ''),
+                      }
+                    : {
+                        icon: 'person-remove-outline' as const,
+                        label: t.blocked.action,
+                        tone: 'danger' as const,
+                        onPress: () => void confirmBlock(),
+                      },
+                ]
+              : []),
           ]}
         />
       ) : null}

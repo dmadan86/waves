@@ -6395,6 +6395,7 @@ export interface UiStrings {
     afterSimplifying: string;
     onWaves: string;
     moreOptions: string;
+    mergeWith: string;
     pairSubtitle: string;
     /** Carries `{on}` and `{all}`: some of the shared groups simplify, some do not. */
     simplifyMixed: string;
@@ -15321,6 +15322,7 @@ const en: UiStrings = {
     afterSimplifying: 'after simplifying',
     onWaves: 'On Waves',
     moreOptions: 'More options',
+    mergeWith: 'Merge with another person',
     pairSubtitle: 'You and {name}',
     simplifyMixed: 'Simplify is on in {on} of {all} groups',
     settleOneByOne: 'Settle one group at a time',
@@ -24145,6 +24147,7 @@ const ta: UiStrings = {
     afterSimplifying: 'எளிமைப்படுத்திய பின்',
     onWaves: 'Waves-ல் உள்ளார்',
     moreOptions: 'மேலும் விருப்பங்கள்',
+    mergeWith: 'வேறொருவருடன் இணை',
     pairSubtitle: 'நீங்களும் {name}-உம்',
     simplifyMixed: '{all} குழுக்களில் {on}-ல் எளிமைப்படுத்தல் இயக்கத்தில் உள்ளது',
     settleOneByOne: 'ஒரு நேரத்தில் ஒரு குழுவைத் தீர்க்கவும்',
@@ -32920,6 +32923,7 @@ const hi: UiStrings = {
     afterSimplifying: 'सरल करने के बाद',
     onWaves: 'Waves पर है',
     moreOptions: 'और विकल्प',
+    mergeWith: 'किसी और के साथ मिलाएँ',
     pairSubtitle: 'आप और {name}',
     simplifyMixed: '{all} में से {on} ग्रुप में सरलीकरण चालू है',
     settleOneByOne: 'एक बार में एक ग्रुप चुकाएँ',
@@ -42038,6 +42042,7 @@ const ar: UiStrings = {
     afterSimplifying: 'بعد التبسيط',
     onWaves: 'على Waves',
     moreOptions: 'خيارات أخرى',
+    mergeWith: 'دمج مع شخص آخر',
     pairSubtitle: 'أنت و{name}',
     simplifyMixed: 'التبسيط مفعّل في {on} من {all} مجموعات',
     settleOneByOne: 'سوِّ مجموعة واحدة في كل مرة',
