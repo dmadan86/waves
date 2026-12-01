@@ -1,10 +1,9 @@
 import type { MetadataRoute } from 'next';
 
-import { htmlLang } from '@/i18n/config';
 import { competitors, compareSlug } from '@/content/competitors';
 import { useCases } from '@/content/use-cases';
 import { routeLocales } from '@/lib/route-locales';
-import { absoluteUrl } from '@/lib/site';
+import { absoluteUrl, hreflangLanguages } from '@/lib/site';
 
 // `/delete-account` is listed on purpose. Google Play requires the deletion URL
 // to be publicly reachable and findable, and a page reachable only by someone
@@ -57,11 +56,7 @@ export default function sitemap(): MetadataRoute.Sitemap {
         : {}),
       ...(pathLocales.length > 1
         ? {
-            alternates: {
-              languages: Object.fromEntries(
-                pathLocales.map((l) => [htmlLang[l], absoluteUrl(`/${l}${path}`)]),
-              ),
-            },
+            alternates: { languages: hreflangLanguages(pathLocales, path) },
           }
         : {}),
     }));

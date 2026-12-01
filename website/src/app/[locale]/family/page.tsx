@@ -7,9 +7,9 @@ import { Check } from '@/components/icons';
 import { SiteFooter } from '@/components/site-footer';
 import { SiteHeader } from '@/components/site-header';
 import { Button, Container, Kicker } from '@/components/ui';
-import { htmlLang, isLocale, locales } from '@/i18n/config';
+import { isLocale, locales } from '@/i18n/config';
 import { getDictionary } from '@/i18n/dictionaries';
-import { absoluteUrl, site } from '@/lib/site';
+import { absoluteUrl, hreflangLanguages, site } from '@/lib/site';
 
 /**
  * Waves for a couple's or family's shared home money. Read from the app:
@@ -35,10 +35,7 @@ export async function generateMetadata({
     description: p.metaDescription,
     alternates: {
       canonical: absoluteUrl(`/${locale}/family`),
-      languages: {
-        ...Object.fromEntries(locales.map((l) => [htmlLang[l], absoluteUrl(`/${l}/family`)])),
-        'x-default': absoluteUrl('/en/family'),
-      },
+      languages: hreflangLanguages(locales, '/family'),
     },
   };
 }

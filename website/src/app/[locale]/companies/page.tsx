@@ -22,9 +22,9 @@ import { SiteFooter } from '@/components/site-footer';
 import { SiteHeader } from '@/components/site-header';
 import { Check } from '@/components/icons';
 import { Button, Container, Kicker } from '@/components/ui';
-import { htmlLang, isLocale, locales, ogLocale } from '@/i18n/config';
+import { isLocale, locales, ogLocale } from '@/i18n/config';
 import { getDictionary } from '@/i18n/dictionaries';
-import { absoluteUrl, site } from '@/lib/site';
+import { absoluteUrl, hreflangLanguages, site } from '@/lib/site';
 
 /**
  * Waves for companies. Every claim below is read from the shipped app, not
@@ -73,10 +73,7 @@ export async function generateMetadata({
     description: p.metaDescription,
     alternates: {
       canonical: url,
-      languages: {
-        ...Object.fromEntries(locales.map((l) => [htmlLang[l], absoluteUrl(`/${l}/companies`)])),
-        'x-default': absoluteUrl('/en/companies'),
-      },
+      languages: hreflangLanguages(locales, '/companies'),
     },
     openGraph: {
       type: 'website',
