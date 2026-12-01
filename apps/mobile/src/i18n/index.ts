@@ -10557,7 +10557,7 @@ const en: UiStrings = {
     intro: 'How many recent expenses your paired watch shows at a glance.',
     countLabel: 'Show',
     countOption: '{count} expenses',
-    watchHint: 'This applies to the Apple Watch app.',
+    watchHint: 'This applies to the Apple Watch and Wear OS apps.',
   },
   theme: {
     title: 'Appearance',
@@ -19340,7 +19340,7 @@ const ta: UiStrings = {
     intro: 'இணைந்த கடிகாரம் ஒரே பார்வையில் காட்டும் சமீபத்திய செலவுகளின் எண்ணிக்கை.',
     countLabel: 'காட்டு',
     countOption: '{count} செலவுகள்',
-    watchHint: 'இது Apple Watch செயலிக்குப் பொருந்தும்.',
+    watchHint: 'இது Apple Watch மற்றும் Wear OS செயலிகளுக்குப் பொருந்தும்.',
   },
   theme: {
     title: 'தோற்றம்',
@@ -28186,7 +28186,7 @@ const hi: UiStrings = {
     intro: 'आपकी जुड़ी हुई घड़ी एक नज़र में कितने हाल के खर्च दिखाए।',
     countLabel: 'दिखाएँ',
     countOption: '{count} खर्च',
-    watchHint: 'यह Apple Watch ऐप पर लागू होता है।',
+    watchHint: 'यह Apple Watch और Wear OS ऐप पर लागू होता है।',
   },
   theme: {
     title: 'रूप-रंग',
@@ -36937,7 +36937,7 @@ const ar: UiStrings = {
     intro: 'عدد المصروفات الأخيرة التي تعرضها ساعتك المقترنة بنظرة واحدة.',
     countLabel: 'أظهِر',
     countOption: '{count} مصروفات',
-    watchHint: 'ينطبق هذا على تطبيق Apple Watch.',
+    watchHint: 'ينطبق هذا على تطبيقي Apple Watch وWear OS.',
   },
   theme: {
     title: 'المظهر',
