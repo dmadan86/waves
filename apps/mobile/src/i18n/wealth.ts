@@ -276,6 +276,43 @@ export interface WealthStrings {
   typeHints: Record<string, string>;
   leaseRowTitle: string;
   maturityRowTitle: string;
+  tenantsTitle: string;
+  currentTenant: string;
+  nowWord: string;
+  receivedTotal: string;
+  depositHeldNow: string;
+  depositNone: string;
+  depositReturnedAll: string;
+  depositKeptAll: string;
+  depositKeptPart: string;
+  addPastTenant: string;
+  fromDate: string;
+  toDate: string;
+  markAllReceived: string;
+  markAllReceivedHint: string;
+  errMissing: string;
+  errOrder: string;
+  errFuture: string;
+  errOverlap: string;
+  errBeforeStart: string;
+  leftOn: string;
+  noPayments: string;
+  viewMonth: string;
+  viewYear: string;
+  prevPeriod: string;
+  nextPeriod: string;
+  yearExpected: string;
+  yearReceived: string;
+  yearPending: string;
+  yearExpenses: string;
+  yearNet: string;
+  exportYear: string;
+  rentByMonth: string;
+  csvMonth: string;
+  csvTenant: string;
+  paymentsOf: string;
+  csvProperty: string;
+  csvTotal: string;
 }
 
 export const wealthEn: WealthStrings = {
@@ -576,6 +613,43 @@ export const wealthEn: WealthStrings = {
   },
   leaseRowTitle: 'Lease ends · {name}',
   maturityRowTitle: 'Matures · {name}',
+  tenantsTitle: 'Tenants',
+  currentTenant: 'Current',
+  nowWord: 'Now',
+  receivedTotal: '{amount} received',
+  depositHeldNow: 'Deposit held',
+  depositNone: 'No deposit',
+  depositReturnedAll: 'Deposit returned',
+  depositKeptAll: 'Deposit kept',
+  depositKeptPart: '{amount} of deposit kept',
+  addPastTenant: 'Add a past tenant',
+  fromDate: 'From',
+  toDate: 'To',
+  markAllReceived: 'Mark all rent as received',
+  markAllReceivedHint: 'Adds one rent entry per period. Off adds none.',
+  errMissing: 'Choose both dates.',
+  errOrder: 'The start must be before the end.',
+  errFuture: 'The end date cannot be in the future.',
+  errOverlap: 'These dates overlap another tenant of this property.',
+  errBeforeStart: 'Cannot be before the tenancy started.',
+  leftOn: 'Left on',
+  noPayments: 'No payments recorded',
+  viewMonth: 'Month',
+  viewYear: 'Year',
+  prevPeriod: 'Previous',
+  nextPeriod: 'Next',
+  yearExpected: 'Expected',
+  yearReceived: 'Received',
+  yearPending: 'Pending',
+  yearExpenses: 'Expenses',
+  yearNet: 'Net',
+  exportYear: 'Export year',
+  rentByMonth: 'Rent by month',
+  csvMonth: 'Month',
+  csvTenant: 'Tenant',
+  paymentsOf: 'Payments',
+  csvProperty: 'Property',
+  csvTotal: 'Total',
 };
 
 export const wealthTa: WealthStrings = {
@@ -876,6 +950,43 @@ export const wealthTa: WealthStrings = {
   },
   leaseRowTitle: 'குத்தகை முடிவு · {name}',
   maturityRowTitle: 'முதிர்வு · {name}',
+  tenantsTitle: 'குத்தகைதாரர்கள்',
+  currentTenant: 'தற்போது',
+  nowWord: 'இப்போது',
+  receivedTotal: '{amount} பெறப்பட்டது',
+  depositHeldNow: 'வைப்புத்தொகை உள்ளது',
+  depositNone: 'வைப்புத்தொகை இல்லை',
+  depositReturnedAll: 'வைப்புத்தொகை திருப்பப்பட்டது',
+  depositKeptAll: 'வைப்புத்தொகை வைத்துக்கொள்ளப்பட்டது',
+  depositKeptPart: 'வைப்புத்தொகையில் {amount} வைத்துக்கொள்ளப்பட்டது',
+  addPastTenant: 'முந்தைய குத்தகைதாரரைச் சேர்',
+  fromDate: 'இருந்து',
+  toDate: 'வரை',
+  markAllReceived: 'எல்லா வாடகையும் பெறப்பட்டதாகக் குறி',
+  markAllReceivedHint: 'ஒவ்வொரு காலத்திற்கும் ஒரு வாடகைப் பதிவு சேர்க்கும். அணைத்தால் எதுவும் சேர்க்காது.',
+  errMissing: 'இரு தேதிகளையும் தேர்ந்தெடுக்கவும்.',
+  errOrder: 'தொடக்கம் முடிவுக்கு முன் இருக்க வேண்டும்.',
+  errFuture: 'முடிவு தேதி எதிர்காலத்தில் இருக்கக் கூடாது.',
+  errOverlap: 'இந்த தேதிகள் இந்தச் சொத்தின் மற்றொரு குத்தகைதாரருடன் ஒன்றுடன் ஒன்று மோதுகின்றன.',
+  errBeforeStart: 'குத்தகை தொடங்கியதற்கு முன் இருக்கக் கூடாது.',
+  leftOn: 'சென்ற தேதி',
+  noPayments: 'பணம் எதுவும் பதிவாகவில்லை',
+  viewMonth: 'மாதம்',
+  viewYear: 'ஆண்டு',
+  prevPeriod: 'முந்தையது',
+  nextPeriod: 'அடுத்தது',
+  yearExpected: 'எதிர்பார்த்தது',
+  yearReceived: 'பெற்றது',
+  yearPending: 'நிலுவை',
+  yearExpenses: 'செலவுகள்',
+  yearNet: 'நிகரம்',
+  exportYear: 'ஆண்டை ஏற்றுமதி செய்',
+  rentByMonth: 'மாதவாரி வாடகை',
+  csvMonth: 'மாதம்',
+  csvTenant: 'குத்தகைதாரர்',
+  paymentsOf: 'கொடுப்பனவுகள்',
+  csvProperty: 'சொத்து',
+  csvTotal: 'மொத்தம்',
 };
 
 export const wealthHi: WealthStrings = {
@@ -1174,6 +1285,43 @@ export const wealthHi: WealthStrings = {
   },
   leaseRowTitle: 'किरायानामा खत्म · {name}',
   maturityRowTitle: 'मैच्योरिटी · {name}',
+  tenantsTitle: 'किरायेदार',
+  currentTenant: 'मौजूदा',
+  nowWord: 'अब',
+  receivedTotal: '{amount} मिले',
+  depositHeldNow: 'जमा राशि रखी है',
+  depositNone: 'कोई जमा राशि नहीं',
+  depositReturnedAll: 'जमा राशि लौटाई गई',
+  depositKeptAll: 'जमा राशि रखी गई',
+  depositKeptPart: 'जमा राशि में से {amount} रखी गई',
+  addPastTenant: 'पिछला किरायेदार जोड़ें',
+  fromDate: 'से',
+  toDate: 'तक',
+  markAllReceived: 'सारा किराया मिला हुआ मानें',
+  markAllReceivedHint: 'हर अवधि के लिए एक किराया प्रविष्टि जोड़ता है। बंद होने पर कोई नहीं जुड़ती।',
+  errMissing: 'दोनों तारीखें चुनें।',
+  errOrder: 'शुरुआत अंत से पहले होनी चाहिए।',
+  errFuture: 'अंतिम तारीख भविष्य में नहीं हो सकती।',
+  errOverlap: 'ये तारीखें इस संपत्ति के किसी और किरायेदार से टकराती हैं।',
+  errBeforeStart: 'किराये की शुरुआत से पहले नहीं हो सकती।',
+  leftOn: 'छोड़ने की तारीख',
+  noPayments: 'कोई भुगतान दर्ज नहीं',
+  viewMonth: 'महीना',
+  viewYear: 'साल',
+  prevPeriod: 'पिछला',
+  nextPeriod: 'अगला',
+  yearExpected: 'अपेक्षित',
+  yearReceived: 'मिला',
+  yearPending: 'बाकी',
+  yearExpenses: 'खर्च',
+  yearNet: 'शुद्ध',
+  exportYear: 'साल निर्यात करें',
+  rentByMonth: 'महीने के अनुसार किराया',
+  csvMonth: 'महीना',
+  csvTenant: 'किरायेदार',
+  paymentsOf: 'भुगतान',
+  csvProperty: 'संपत्ति',
+  csvTotal: 'कुल',
 };
 
 export const wealthAr: WealthStrings = {
@@ -1472,4 +1620,41 @@ export const wealthAr: WealthStrings = {
   },
   leaseRowTitle: 'انتهاء العقد · {name}',
   maturityRowTitle: 'الاستحقاق · {name}',
+  tenantsTitle: 'المستأجرون',
+  currentTenant: 'الحالي',
+  nowWord: 'الآن',
+  receivedTotal: 'تم استلام {amount}',
+  depositHeldNow: 'مبلغ التأمين محتجز',
+  depositNone: 'لا يوجد تأمين',
+  depositReturnedAll: 'تم رد التأمين',
+  depositKeptAll: 'تم الاحتفاظ بالتأمين',
+  depositKeptPart: 'تم الاحتفاظ بـ {amount} من التأمين',
+  addPastTenant: 'إضافة مستأجر سابق',
+  fromDate: 'من',
+  toDate: 'إلى',
+  markAllReceived: 'اعتبر كل الإيجار مستلمًا',
+  markAllReceivedHint: 'يضيف قيد إيجار لكل فترة. عند الإيقاف لا يضيف شيئًا.',
+  errMissing: 'اختر التاريخين.',
+  errOrder: 'يجب أن تسبق البداية النهاية.',
+  errFuture: 'لا يمكن أن يكون تاريخ النهاية في المستقبل.',
+  errOverlap: 'هذه التواريخ تتداخل مع مستأجر آخر لهذا العقار.',
+  errBeforeStart: 'لا يمكن أن يسبق بداية الإيجار.',
+  leftOn: 'تاريخ المغادرة',
+  noPayments: 'لا توجد دفعات مسجلة',
+  viewMonth: 'شهر',
+  viewYear: 'سنة',
+  prevPeriod: 'السابق',
+  nextPeriod: 'التالي',
+  yearExpected: 'المتوقع',
+  yearReceived: 'المستلم',
+  yearPending: 'المعلق',
+  yearExpenses: 'المصروفات',
+  yearNet: 'الصافي',
+  exportYear: 'تصدير السنة',
+  rentByMonth: 'الإيجار حسب الشهر',
+  csvMonth: 'الشهر',
+  csvTenant: 'المستأجر',
+  paymentsOf: 'الدفعات',
+  csvProperty: 'العقار',
+  csvTotal: 'الإجمالي',
 };

@@ -46,6 +46,8 @@ import { useDefaultCurrency } from '@/lib/currency';
 import {
   cadenceFor,
   firstDue,
+  pastTenancyPlan,
+  type PastTenancyInput,
   rentAnchor,
   investmentCategory,
   raiseRuleId,
@@ -436,6 +438,41 @@ export function useWealthWrites(groupId?: string) {
     /** A new tenant on a vacant property. */
     addTenant: (property: PersonalProperty, t: NonNullable<RentalDraft['tenant']>, today: string) =>
       putTenancy(property.id, property.name, property.currency, t, today),
+
+    /** A tenant who already left: a closed tenancy, an ended rule, and entries only if asked for. */
+    async addPastTenant(
+      property: PersonalProperty,
+      input: Omit<PastTenancyInput, 'propertyId' | 'propertyName' | 'currency'>,
+    ): Promise<void> {
+      const plan = pastTenancyPlan({
+        ...input,
+        propertyId: property.id,
+        propertyName: property.name,
+        currency: property.currency,
+      });
+      const tenancyId = randomUUID();
+      const ruleId = randomUUID();
+      await put('tenancy', tenancyId, encodeTenancy({ ...plan.tenancy }));
+      await put('recurring', ruleId, encodeRecurring({ ...plan.rule, tenancyId }));
+      for (const date of plan.paymentDates) {
+        await put(
+          'txn',
+          randomUUID(),
+          encodeTxn({
+            kind: 'income',
+            amount: input.rent,
+            currency: property.currency,
+            category: 'inc.rent',
+            note: `Rent · ${property.name}`,
+            date,
+            occurrenceDate: date,
+            loanId: null,
+            recurringId: ruleId,
+            propertyId: property.id,
+          }),
+        );
+      }
+    },
 
     async createRental(d: RentalDraft): Promise<string> {
       // Each partner's cap is their own plan's: only properties this person added count.

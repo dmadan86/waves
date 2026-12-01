@@ -21,6 +21,8 @@ import {
   type PersonalRecurring,
   type PersonalTenancy,
   type PersonalTxn,
+  minorUnitScale,
+  settleDeposit,
   type PropertyType,
   type RentFrequency,
   pendingEscalation,
@@ -555,4 +557,352 @@ export function heroCaptionKey(
         : status === 'overdue'
           ? 'statusOverdue'
           : 'statusVacant';
+}
+
+// ───────────────────────────────────────────── tenant history and years ──
+
+export interface TenancySpan {
+  readonly start: string;
+  /** Null while the tenancy is still running. */
+  readonly end: string | null;
+}
+
+/**
+ * When a tenancy began and ended. `startDate` and `endedOn` are the stored dates (the
+ * lease `endDate` is a separate, planned date and is never used here). Old records may
+ * lack them: start falls back to the first rent rule or payment, end of a closed
+ * tenancy to its last rule end or payment. No migration: all derived on read.
+ */
+export function tenancySpan(
+  tn: PersonalTenancy,
+  rules: readonly PersonalRecurring[],
+  txns: readonly PersonalTxn[],
+): TenancySpan {
+  const mine = rulesOfTenancy(rules, tn.id);
+  const paid = paymentsOfTenancy(txns, mine).map((p) => p.date);
+  const first = [...mine.map((r) => r.anchorDate), ...paid].filter(Boolean).sort()[0] ?? '';
+  const start = tn.startDate || first;
+  if (tn.status === 'active') return { start, end: null };
+  const last =
+    [...mine.flatMap((r) => (r.endDate ? [r.endDate] : [])), ...paid].sort().reverse()[0] ?? start;
+  return { start, end: tn.endedOn || last };
+}
+
+export type DepositOutcome = 'held' | 'none' | 'returned' | 'kept' | 'part';
+
+export interface TenantRow {
+  readonly tenancy: PersonalTenancy;
+  readonly start: string;
+  readonly end: string | null;
+  readonly received: bigint;
+  readonly payments: PersonalTxn[];
+  readonly deposit: DepositOutcome;
+}
+
+/** The current tenant first, then past ones, newest first. */
+export function tenantHistory(
+  propertyId: string,
+  tenancies: readonly PersonalTenancy[],
+  recurrings: readonly PersonalRecurring[],
+  txns: readonly PersonalTxn[],
+): TenantRow[] {
+  return tenancies
+    .filter((t) => t.propertyId === propertyId)
+    .map((tenancy): TenantRow => {
+      const span = tenancySpan(tenancy, recurrings, txns);
+      const payments = paymentsOfTenancy(txns, rulesOfTenancy(recurrings, tenancy.id)).sort(
+        (a, b) => (a.date < b.date ? 1 : -1),
+      );
+      const kept = tenancy.depositKept ?? 0n;
+      const deposit: DepositOutcome =
+        tenancy.status === 'active'
+          ? 'held'
+          : tenancy.depositHeld === 0n
+            ? 'none'
+            : kept === 0n
+              ? 'returned'
+              : kept >= tenancy.depositHeld
+                ? 'kept'
+                : 'part';
+      return {
+        tenancy,
+        start: span.start,
+        end: span.end,
+        received: payments.reduce((s, p) => s + p.amount, 0n),
+        payments,
+        deposit,
+      };
+    })
+    .sort((a, b) =>
+      (a.end === null) !== (b.end === null)
+        ? a.end === null
+          ? -1
+          : 1
+        : (b.end ?? b.start).localeCompare(a.end ?? a.start),
+    );
+}
+
+export type TenancyDateError = 'missing' | 'order' | 'future' | 'beforeStart' | 'overlap';
+
+/** Dates of a tenancy being added in the past: from <= to <= today, clear of the others. */
+export function checkTenancyDates(input: {
+  from: string | null;
+  to: string | null;
+  today: string;
+  others: readonly TenancySpan[];
+}): TenancyDateError | null {
+  const { from, to, today, others } = input;
+  if (!from || !to) return 'missing';
+  if (to > today) return 'future';
+  if (from > to) return 'order';
+  // Touching on one day is a handover, not an overlap.
+  return others.some((o) => from < (o.end ?? '9999-12-31') && to > o.start) ? 'overlap' : null;
+}
+
+/** "Tenant left" on a date: never before the tenancy began, never in the future. */
+export function checkLeaveDate(
+  leave: string,
+  start: string,
+  today: string,
+): 'beforeStart' | 'future' | null {
+  return leave > today ? 'future' : start && leave < start ? 'beforeStart' : null;
+}
+
+/** Every rent date from `from` to `to` for a rhythm, anchored on `from`. */
+export function periodDates(freq: RentFrequency, from: string, to: string): string[] {
+  const rule = { ...cadenceFor(freq), secondDay: null, anchorDate: from };
+  const out: string[] = [];
+  let d = from;
+  for (let i = 0; d <= to && i < 600; i += 1) {
+    out.push(d);
+    const n = stepOccurrence(rule, d);
+    if (n <= d) break;
+    d = n;
+  }
+  return out;
+}
+
+export interface PastTenancyInput {
+  readonly propertyId: string;
+  readonly propertyName: string;
+  readonly currency: PersonalProperty['currency'];
+  readonly name: string;
+  readonly rent: bigint;
+  readonly frequency: RentFrequency;
+  readonly from: string;
+  readonly to: string;
+  readonly deposit: bigint;
+  readonly depositReturned: bigint;
+  readonly markReceived: boolean;
+}
+
+/**
+ * The records for a tenant who already left. The tenancy is closed, and its one rent rule is
+ * inactive and ended on `to` with no auto-post: nothing here can remind or post going forward.
+ * Payments are only listed when the owner asked for them.
+ */
+export function pastTenancyPlan(i: PastTenancyInput): {
+  tenancy: Omit<PersonalTenancy, 'id'>;
+  rule: Omit<PersonalRecurring, 'id' | 'tenancyId'>;
+  paymentDates: string[];
+} {
+  const { returned, kept } = settleDeposit(i.deposit, i.depositReturned);
+  return {
+    tenancy: {
+      propertyId: i.propertyId,
+      unit: null,
+      tenantName: i.name,
+      tenantPhone: null,
+      depositHeld: i.deposit,
+      rentFrequency: i.frequency,
+      startDate: i.from,
+      endDate: null,
+      escalationPct: null,
+      status: 'closed',
+      endedOn: i.to,
+      depositReturned: returned,
+      depositKept: kept,
+      note: null,
+    },
+    rule: {
+      txnKind: 'income',
+      amount: i.rent,
+      currency: i.currency,
+      category: 'inc.rent',
+      note: `Rent · ${i.propertyName}`,
+      ...cadenceFor(i.frequency),
+      secondDay: null,
+      anchorDate: i.from,
+      nextDate: i.from,
+      endDate: i.to,
+      autoPost: false,
+      active: false,
+    },
+    paymentDates: i.markReceived ? periodDates(i.frequency, i.from, i.to) : [],
+  };
+}
+
+export interface RentMonthRow {
+  readonly month: string;
+  readonly tenancyId: string;
+  readonly tenant: string;
+  readonly expected: bigint;
+  readonly received: bigint;
+}
+
+export interface PeriodRent {
+  readonly expected: bigint;
+  readonly received: bigint;
+  readonly pending: bigint;
+  readonly expenses: bigint;
+  readonly net: bigint;
+  readonly months: RentMonthRow[];
+}
+
+/**
+ * One property over `from`..`to` (inclusive dates), across every tenancy it had: rent
+ * expected for the dues that fall in it, cash received in it, what is still unpaid on
+ * those dues, and the property's own expenses. A tenant change mid-period just adds both.
+ */
+export function rentPeriod(
+  propertyId: string,
+  tenancies: readonly PersonalTenancy[],
+  recurrings: readonly PersonalRecurring[],
+  txns: readonly PersonalTxn[],
+  from: string,
+  to: string,
+): PeriodRent {
+  let expected = 0n;
+  let received = 0n;
+  let pending = 0n;
+  const months: RentMonthRow[] = [];
+  for (const tn of tenancies) {
+    if (tn.propertyId !== propertyId) continue;
+    const rules = rulesOfTenancy(recurrings, tn.id);
+    const pays = paymentsOfTenancy(txns, rules);
+    // Dues run to the end of the period, so the rest of this year counts as expected.
+    const lines = rentBalance(rentDues(rules, to), pays, to).lines.filter((l) => l.date >= from);
+    for (const l of lines) {
+      expected += l.amount;
+      pending += l.amount - l.paid;
+      const m = monthKey(l.date);
+      const row = months.find((r) => r.month === m && r.tenancyId === tn.id);
+      if (row)
+        months[months.indexOf(row)] = {
+          ...row,
+          expected: row.expected + l.amount,
+          received: row.received + l.paid,
+        };
+      else
+        months.push({
+          month: m,
+          tenancyId: tn.id,
+          tenant: tn.tenantName,
+          expected: l.amount,
+          received: l.paid,
+        });
+    }
+    for (const p of pays) if (p.date >= from && p.date <= to) received += p.amount;
+  }
+  const expenses = txns
+    .filter(
+      (t) => t.kind === 'expense' && t.propertyId === propertyId && t.date >= from && t.date <= to,
+    )
+    .reduce((s, t) => s + t.amount, 0n);
+  months.sort((a, b) => a.month.localeCompare(b.month));
+  return { expected, received, pending, expenses, net: received - expenses, months };
+}
+
+const csvCell = (v: string): string => (/[",\n]/.test(v) ? `"${v.replace(/"/g, '""')}"` : v);
+
+/** A minor-unit amount as a plain decimal for a spreadsheet: 125000n in INR -> "1250.00". */
+export function plainAmount(amount: bigint, currency: PersonalProperty['currency']): string {
+  const scale = minorUnitScale(currency);
+  const digits = String(scale).length - 1;
+  const neg = amount < 0n;
+  const abs = neg ? -amount : amount;
+  const whole = abs / scale;
+  const frac = digits > 0 ? `.${String(abs % scale).padStart(digits, '0')}` : '';
+  return `${neg ? '-' : ''}${whole}${frac}`;
+}
+
+/** The year's rent by month and tenant for one property, then its totals, as CSV text. */
+export function yearCsv(
+  property: PersonalProperty,
+  year: number,
+  p: PeriodRent,
+  labels: {
+    month: string;
+    tenant: string;
+    expected: string;
+    received: string;
+    pending: string;
+    expenses: string;
+    net: string;
+  },
+): string {
+  const a = (n: bigint): string => plainAmount(n, property.currency);
+  const rows = [
+    [labels.month, labels.tenant, labels.expected, labels.received, labels.pending],
+    ...p.months.map((r) => [
+      r.month,
+      r.tenant,
+      a(r.expected),
+      a(r.received),
+      a(r.expected - r.received),
+    ]),
+    [String(year), property.name, a(p.expected), a(p.received), a(p.pending)],
+    [labels.expenses, '', a(p.expenses), '', ''],
+    [labels.net, '', a(p.net), '', ''],
+  ];
+  return rows.map((r) => r.map(csvCell).join(',')).join('\n');
+}
+
+/** All properties of one currency, one row each, then the total, as CSV text. */
+export function yearTotalsCsv(
+  rows: readonly { name: string; period: PeriodRent }[],
+  currency: PersonalProperty['currency'],
+  labels: {
+    property: string;
+    expected: string;
+    received: string;
+    pending: string;
+    expenses: string;
+    net: string;
+    total: string;
+  },
+): string {
+  const a = (n: bigint): string => plainAmount(n, currency);
+  const line = (name: string, p: PeriodRent): string[] => [
+    name,
+    a(p.expected),
+    a(p.received),
+    a(p.pending),
+    a(p.expenses),
+    a(p.net),
+  ];
+  const sum = (k: keyof Omit<PeriodRent, 'months'>): bigint =>
+    rows.reduce((t, r) => t + r.period[k], 0n);
+  const total: PeriodRent = {
+    expected: sum('expected'),
+    received: sum('received'),
+    pending: sum('pending'),
+    expenses: sum('expenses'),
+    net: sum('net'),
+    months: [],
+  };
+  return [
+    [
+      labels.property,
+      labels.expected,
+      labels.received,
+      labels.pending,
+      labels.expenses,
+      labels.net,
+    ],
+    ...rows.map((r) => line(r.name, r.period)),
+    line(labels.total, total),
+  ]
+    .map((r) => r.map(csvCell).join(','))
+    .join('\n');
 }

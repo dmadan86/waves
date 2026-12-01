@@ -293,11 +293,16 @@ export function DateAnswer({
   value,
   onChange,
   clearLabel,
+  min,
+  max,
 }: {
   label: string;
   value: string | null;
   onChange: (iso: string | null) => void;
   clearLabel?: string;
+  /** The earliest and latest day the picker offers (YYYY-MM-DD). */
+  min?: string;
+  max?: string;
 }) {
   const theme = useTheme();
   const { locale } = useStrings();
@@ -340,6 +345,8 @@ export function DateAnswer({
         <DateTimePicker
           value={dateFrom(value ?? localIsoDate(new Date()))}
           mode="date"
+          minimumDate={min ? dateFrom(min) : undefined}
+          maximumDate={max ? dateFrom(max) : undefined}
           onChange={(event, picked) => {
             if (Platform.OS !== 'ios') setOpen(false);
             if (event.type === 'set' && picked) onChange(localIsoDate(picked));
