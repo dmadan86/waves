@@ -21,6 +21,7 @@ import {
 } from '@waves/core';
 import { iconSize, Row, Screen, Text, useTabBarClearance, useTheme } from '@waves/ui';
 
+import { PLAN_CHANGE_QUERY_KEYS } from '@/lib/planChangeKeys';
 import { fill, useStrings } from '@/i18n';
 import { PlainHeader } from '@/components/standard/PlainHeader';
 import { RowTile, StandardCard } from '@/components/standard';
@@ -141,7 +142,8 @@ export default function UpgradeScreen() {
     try {
       const outcome = await purchase(pkg);
       if (outcome === 'purchased') {
-        void queryClient.invalidateQueries({ queryKey: ['voiceAgentEnabled'] });
+        for (const queryKey of PLAN_CHANGE_QUERY_KEYS)
+          void queryClient.invalidateQueries({ queryKey });
         toast.show(fill(t.paywall.purchased, { plan: t.paywall.proTitle }), 'positive');
         router.back();
       } else if (outcome === 'pending') {
@@ -158,7 +160,8 @@ export default function UpgradeScreen() {
     setRestoring(true);
     try {
       const tier = await restore();
-      void queryClient.invalidateQueries({ queryKey: ['voiceAgentEnabled'] });
+      for (const queryKey of PLAN_CHANGE_QUERY_KEYS)
+        void queryClient.invalidateQueries({ queryKey });
       const found = isPaidTier(tier);
       toast.show(
         found ? t.paywall.restoredSuccess : t.paywall.restoredNothing,

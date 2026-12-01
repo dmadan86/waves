@@ -23,6 +23,7 @@ import { groupLabel } from '@/data/types';
 import { fill, useStrings } from '@/i18n';
 import { useAuth } from '@/lib/auth';
 import { archiveSuggestion, splitFamily, viewerLeft } from '@/lib/groupSections';
+import { useToast } from '@/lib/toast';
 import { useKeptGroups } from '@/lib/archiveKept';
 import { EmptyCard, StandardCard } from '@/components/standard';
 import { SearchField } from '@/components/SearchToggle';
@@ -63,6 +64,7 @@ function AllGroupsScreen() {
   const theme = useTheme();
   const clearance = useTabBarClearance();
   const { t, locale } = useStrings();
+  const toast = useToast();
   const { profile } = useAuth();
   const summary = useHomeSummary(profile?.id ?? null);
   const groups = useGroups();
@@ -137,8 +139,12 @@ function AllGroupsScreen() {
     return { rows: out, all: decorated };
   }, [list, summary, profile?.id, query, t.homeToday.family, t.homeToday.spaces]);
   const suggestion = keptReady && !query ? archiveSuggestion(rows.all, env.nowMs, kept) : null;
-  const archiveGroup = (id: string): void => {
+  const archiveGroup = (id: string, name: string): void => {
     void mutate(MutationKind.GroupUpdate, id, { archived_at: new Date().toISOString() });
+    toast.show(fill(t.group.archivedToast, { name }), 'positive', {
+      label: t.common.undo,
+      onPress: () => void mutate(MutationKind.GroupUpdate, id, { archived_at: null }),
+    });
   };
   const rowList = rows.rows;
 
@@ -310,7 +316,10 @@ function AllGroupsScreen() {
                   >
                     <Text>{fill(t.homeToday.archiveSuggest, { name: suggestion.label })}</Text>
                     <View style={{ flexDirection: 'row', gap: theme.spacing.sm }}>
-                      <Button label={t.group.archive} onPress={() => archiveGroup(suggestion.id)} />
+                      <Button
+                        label={t.group.archive}
+                        onPress={() => archiveGroup(suggestion.id, suggestion.label)}
+                      />
                       <Button
                         label={t.homeToday.keep}
                         variant="ghost"

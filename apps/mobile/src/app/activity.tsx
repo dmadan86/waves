@@ -275,7 +275,7 @@ const ActivityFeedRow = memo(function ActivityFeedRow({
     <ListItem
       position={first && last ? 'only' : first ? 'first' : last ? 'last' : 'middle'}
       accessibilityLabel={view.label}
-      onPress={() => router.push(view.href)}
+      onPress={view.unavailable ? undefined : () => router.push(view.href)}
       leading={
         <RowTile tint={tint.bg}>
           <GlyphIcon family={view.glyph.family} name={view.glyph.name} size={22} color={tint.ink} />

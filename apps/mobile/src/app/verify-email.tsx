@@ -242,6 +242,12 @@ export default function VerifyEmailScreen() {
             ) : null}
           </View>
 
+          <Pressable accessibilityRole="button" hitSlop={8} onPress={() => router.back()}>
+            <Text align="center" style={{ fontWeight: '700', color: theme.color.brand }}>
+              {t.entry.changeEmail}
+            </Text>
+          </Pressable>
+
           {error ? <Callout tone="negative">{error}</Callout> : null}
 
           <View style={{ flex: 1 }} />

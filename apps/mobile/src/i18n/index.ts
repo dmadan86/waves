@@ -4625,6 +4625,7 @@ export interface UiStrings {
     emailCodeBody: string;
     resendIn: string;
     resendLimit: string;
+    changeEmail: string;
     guestIntroTitle: string;
     guestIntroBody: string;
     /** Carries `{terms}` and `{privacy}` placeholders — the two linked words. */
@@ -13888,6 +13889,7 @@ const en: UiStrings = {
     emailCodeBody: 'Enter the 6-digit code we sent to {email}.',
     resendIn: 'Resend available in {seconds}s',
     resendLimit: 'That is the most codes we can send. Check your spam, or try again later.',
+    changeEmail: 'Wrong email? Change it',
     guestIntroTitle: 'Start splitting with {app}',
     guestIntroBody:
       'No account needed to begin. Split bills, track who owes what, and settle up — set up your account later and nothing you added is lost.',
@@ -22667,6 +22669,7 @@ const ta: UiStrings = {
     emailCodeBody: '{email}-க்கு அனுப்பிய 6-இலக்கக் குறியீட்டை உள்ளிடுங்கள்.',
     resendIn: '{seconds} வினாடிகளில் மீண்டும் அனுப்பலாம்',
     resendLimit: 'அனுப்பக்கூடிய அதிகபட்சக் குறியீடுகள் இவைதான். ஸ்பேமைப் பார்க்கவும், அல்லது பின்னர் முயற்சிக்கவும்.',
+    changeEmail: 'தவறான மின்னஞ்சலா? மாற்றவும்',
     guestIntroTitle: '{app} உடன் பங்கிடத் தொடங்குங்கள்',
     guestIntroBody:
       'தொடங்க கணக்கு தேவையில்லை. பில்களைப் பகிருங்கள், யார் என்ன கடன்பட்டுள்ளனர் எனக் கண்காணியுங்கள், தீர்த்துக் கொள்ளுங்கள் — பிறகு உங்கள் கணக்கை அமையுங்கள், நீங்கள் சேர்த்தது எதுவும் இழக்கப்படாது.',
@@ -31474,6 +31477,7 @@ const hi: UiStrings = {
     emailCodeBody: '{email} पर भेजा गया 6-अंकों का कोड दर्ज करें।',
     resendIn: '{seconds} सेकंड में फिर भेज सकते हैं',
     resendLimit: 'इतने ही कोड भेजे जा सकते हैं। अपना स्पैम देखें, या बाद में फिर कोशिश करें।',
+    changeEmail: 'गलत ईमेल? बदलें',
     guestIntroTitle: '{app} के साथ बाँटना शुरू करें',
     guestIntroBody:
       'शुरू करने के लिए खाते की ज़रूरत नहीं। बिल बाँटें, कौन कितना देना है यह देखें, और हिसाब चुकाएँ — अपना खाता बाद में सेट करें और जो कुछ आपने जोड़ा वह नहीं खोएगा।',
@@ -40366,6 +40370,7 @@ const ar: UiStrings = {
     emailCodeBody: 'أدخل الرمز المكوّن من 6 أرقام الذي أرسلناه إلى {email}.',
     resendIn: 'يمكن إعادة الإرسال خلال {seconds} ثانية',
     resendLimit: 'هذا أقصى عدد من الرموز يمكننا إرساله. تحقّق من البريد المزعج، أو حاول لاحقًا.',
+    changeEmail: 'البريد خاطئ؟ غيّره',
     guestIntroTitle: 'ابدأ التقسيم مع {app}',
     guestIntroBody:
       'لا حاجة لحساب للبدء. قسّم الفواتير، وتابع من يدين بماذا، وسوِّ الحسابات — أعدّ حسابك لاحقًا ولن يضيع أي شيء أضفته.',
