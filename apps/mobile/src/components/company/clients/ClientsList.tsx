@@ -34,7 +34,7 @@ import {
   type DateRange,
 } from '@/lib/clientRows';
 import { measureAnchor } from '@/lib/measureAnchor';
-import { router } from '@/lib/navigation';
+import { router, useGoBack } from '@/lib/navigation';
 import { companyInk } from '@/components/company/ink';
 import { dateTimeFormat } from '@/lib/dateTimeFormat';
 
@@ -55,6 +55,7 @@ export function ClientsList({ groupId }: { groupId: string }) {
   const { t, locale } = useStrings();
   const s = t.companyClients;
   const clearance = useBottomClearance();
+  const goBack = useGoBack(`/group/${groupId}`);
   const view = useCompanyClients(groupId);
   const suspended = useCompanySuspended(groupId);
   const entries = useCompanyEntries(groupId);
@@ -176,7 +177,8 @@ export function ClientsList({ groupId }: { groupId: string }) {
         contentContainerStyle={{ paddingBottom: clearance + theme.spacing.lg }}
       >
         <DashHeader
-          tab
+          back
+          onBack={goBack}
           groupId={groupId}
           view={entries}
           subtitle=""
