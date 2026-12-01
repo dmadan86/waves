@@ -9057,6 +9057,7 @@ export interface UiStrings {
     filterBills: string;
     filterReminders: string;
     upcomingSubtitle: string;
+    itemsCount: PluralForms;
     emptyAllTitle: string;
     emptyAllBody: string;
     emptyBillsTitle: string;
@@ -17924,6 +17925,7 @@ const en: UiStrings = {
     filterBills: 'Bills',
     filterReminders: 'Reminders',
     upcomingSubtitle: 'Bills, renewals and reminders',
+    itemsCount: { one: '{n} item', other: '{n} items' },
     emptyAllTitle: 'Nothing coming up',
     emptyAllBody: 'Nothing upcoming matches your current filters.',
     emptyBillsTitle: 'No bills found',
@@ -26869,6 +26871,7 @@ const ta: UiStrings = {
     filterBills: 'பில்கள்',
     filterReminders: 'நினைவூட்டல்கள்',
     upcomingSubtitle: 'பில்கள், புதுப்பிப்புகள் மற்றும் நினைவூட்டல்கள்',
+    itemsCount: { one: '{n} உருப்படி', other: '{n} உருப்படிகள்' },
     emptyAllTitle: 'வரவிருப்பது எதுவும் இல்லை',
     emptyAllBody: 'உங்கள் வடிகட்டிகளுக்கு பொருந்தும் வரவிருப்பவை இல்லை.',
     emptyBillsTitle: 'பில்கள் எதுவும் இல்லை',
@@ -35618,6 +35621,7 @@ const hi: UiStrings = {
     filterBills: 'बिल',
     filterReminders: 'रिमाइंडर',
     upcomingSubtitle: 'बिल, नवीनीकरण और रिमाइंडर',
+    itemsCount: { one: '{n} आइटम', other: '{n} आइटम' },
     emptyAllTitle: 'कुछ आने वाला नहीं है',
     emptyAllBody: 'आपके फ़िल्टर से मेल खाता कुछ नहीं है।',
     emptyBillsTitle: 'कोई बिल नहीं मिला',
@@ -45326,6 +45330,13 @@ const ar: UiStrings = {
     filterBills: 'الفواتير',
     filterReminders: 'التذكيرات',
     upcomingSubtitle: 'الفواتير والتجديدات والتذكيرات',
+    itemsCount: {
+      one: 'عنصر واحد',
+      two: 'عنصران',
+      few: '{n} عناصر',
+      many: '{n} عنصرًا',
+      other: '{n} عنصر',
+    },
     emptyAllTitle: 'لا شيء قادم',
     emptyAllBody: 'لا شيء قادم يطابق عوامل التصفية الحالية.',
     emptyBillsTitle: 'لا توجد فواتير',

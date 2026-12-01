@@ -94,6 +94,7 @@ function PersonalUpcomingBody() {
     key: string;
     icon: keyof typeof Ionicons.glyphMap;
     status: string;
+    income: boolean;
     overdue: boolean;
   } | null>(null);
   const wealth = useWealthRows({ ...ledger, today }, 90);
@@ -156,6 +157,7 @@ function PersonalUpcomingBody() {
           subtitle,
           icon,
           status: dateLabel,
+          income: Boolean(row.income),
           overdue: row.inDays < 0,
         });
     };
@@ -225,7 +227,7 @@ function PersonalUpcomingBody() {
         subtitle={h.upcomingSubtitle}
         trailing={
           <Row style={{ gap: theme.spacing.xs }}>
-            <IconButton label={t.dates.title} onPress={() => router.push('/dates')}>
+            <IconButton label={t.dates.title} onPress={() => router.push('/personal/calendar')}>
               <Ionicons name="calendar-outline" size={iconSize.lg} color={theme.color.brand} />
             </IconButton>
             <IconButton tone="brand" label={h.addReminder} onPress={() => setAdding(true)}>
@@ -253,14 +255,16 @@ function PersonalUpcomingBody() {
         {groups.map(({ label, items }) =>
           items.length ? (
             <View key={label} style={{ gap: theme.spacing.xs }}>
-              <Text
-                accessibilityRole="header"
-                variant="caption"
-                tone="muted"
-                style={{ fontWeight: '700', paddingHorizontal: theme.spacing.xs }}
-              >
-                {label}
-              </Text>
+              <Row style={{ justifyContent: 'space-between', paddingHorizontal: theme.spacing.xs }}>
+                <Text
+                  accessibilityRole="header"
+                  variant="body"
+                  style={{ fontWeight: '700', flexShrink: 1 }}
+                >
+                  {label}
+                </Text>
+                <Badge label={plural(locale, items.length, h.itemsCount)} tone="brand" />
+              </Row>
               <ListCard>{items.map(render)}</ListCard>
             </View>
           ) : null,
@@ -281,8 +285,12 @@ function PersonalUpcomingBody() {
         {acting ? (
           <View style={{ gap: theme.spacing.sm }}>
             <Row style={{ gap: theme.spacing.md, marginBottom: theme.spacing.sm }}>
-              <RowTile tint={theme.color.brandSoft}>
-                <Ionicons name={acting.icon} size={iconSize.lg} color={theme.color.brand} />
+              <RowTile tint={acting.income ? theme.color.positiveSoft : theme.color.negativeSoft}>
+                <Ionicons
+                  name={acting.income ? 'arrow-down-outline' : 'arrow-up-outline'}
+                  size={iconSize.xl}
+                  color={acting.income ? theme.color.positive : theme.color.negative}
+                />
               </RowTile>
               <View style={{ flex: 1, gap: 2 }}>
                 <Text variant="heading" numberOfLines={2}>
@@ -299,7 +307,10 @@ function PersonalUpcomingBody() {
                   </Text>
                 </Row>
               </View>
-              <Badge label={acting.status} tone={acting.overdue ? 'negative' : 'brand'} />
+              <Badge
+                label={acting.status}
+                tone={acting.overdue ? 'negative' : acting.income ? 'positive' : 'brand'}
+              />
             </Row>
             <Button
               icon={

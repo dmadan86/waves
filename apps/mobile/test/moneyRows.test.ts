@@ -2,7 +2,7 @@ import { readFileSync } from 'node:fs';
 import { join } from 'node:path';
 import { describe, expect, it } from 'vitest';
 
-import { Language, STRINGS_BY_LANGUAGE } from '../src/i18n';
+import { Language, plural, STRINGS_BY_LANGUAGE } from '../src/i18n';
 import { dueCaption } from '../src/lib/dueCaption';
 
 const read = (p: string) => readFileSync(join(__dirname, '../src', p), 'utf8');
@@ -39,5 +39,16 @@ describe('one money row', () => {
   });
   it('Recurring has one segmented control (the Plan tabs), not a second Expense | Income pair', () => {
     expect(read('app/personal/recurring.tsx')).not.toContain('KindPills');
+  });
+});
+
+describe('upcoming section count pill', () => {
+  it('has a count string in every language and pluralises in English', () => {
+    for (const lang of [Language.En, Language.Hi, Language.Ta, Language.Ar]) {
+      expect(STRINGS_BY_LANGUAGE[lang].personalHome.itemsCount.other).toContain('{n}');
+    }
+    const f = STRINGS_BY_LANGUAGE[Language.En].personalHome.itemsCount;
+    expect(plural('en', 1, f)).toBe('1 item');
+    expect(plural('en', 5, f)).toBe('5 items');
   });
 });
