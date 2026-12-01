@@ -61,9 +61,11 @@ function CompanyRow({
       }
       subtitle={[
         plural(locale, count('member'), t.company.employeeCount),
-        plural(locale, count('manager'), t.company.managerCount),
-        plural(locale, count('admin'), t.company.ownerCount),
-      ].join(' · ')}
+        count('manager') > 0 ? plural(locale, count('manager'), t.company.managerCount) : '',
+        count('admin') > 0 ? plural(locale, count('admin'), t.company.ownerCount) : '',
+      ]
+        .filter(Boolean)
+        .join(' · ')}
       caption={current ? t.company.currentCompany : undefined}
       captionColor={theme.color.brand}
       chevron
