@@ -14,7 +14,6 @@
  */
 
 import { useMemo, useState } from 'react';
-import Ionicons from '@expo/vector-icons/Ionicons';
 import DateTimePicker, { DateTimePickerAndroid } from '@react-native-community/datetimepicker';
 import { useLocalSearchParams } from 'expo-router';
 import { Platform, Pressable, ScrollView, TextInput, View } from 'react-native';
@@ -29,19 +28,7 @@ import {
   type GroupRecurringWhen,
   type MemberId,
 } from '@waves/core';
-import {
-  AmountField,
-  Button,
-  Callout,
-  Card,
-  directionalIcon,
-  IconButton,
-  iconSize,
-  Row,
-  Screen,
-  Text,
-  useTheme,
-} from '@waves/ui';
+import { AmountField, Button, Callout, Card, Row, Screen, Text, useTheme } from '@waves/ui';
 
 import { useDialog } from '@/lib/dialog';
 import { withScenicGroup } from '@/components/ScenicScope';
