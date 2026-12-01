@@ -13870,7 +13870,7 @@ const en: UiStrings = {
     emailAddress: 'Email address',
     phoneNumber: 'Phone number',
     emailPlaceholder: 'you@example.com',
-    phonePlaceholder: '{code} 98765 43210',
+    phonePlaceholder: '{code} {local}',
     codeEmailed: 'Enter the six-digit code we emailed you',
     codeTexted: 'Enter the six-digit code we texted you',
     verificationCode: 'Verification code',
@@ -14416,7 +14416,7 @@ const en: UiStrings = {
     errorNotMergeable: 'You can only merge guests you share a group with.',
     errorNameRequired: 'Give the merged person a name.',
     errorNotSignedIn: 'You’re signed out. Sign in and try the merge again.',
-    errorPhoneInvalid: 'Add the country code to that number, like +91.',
+    errorPhoneInvalid: 'Add the country code to that number, like {code}.',
     errorEmailInvalid: 'That doesn’t look like an email address.',
     errorGeneric: 'Could not merge. Please try again.',
     inviteSheetTitle: 'Invite to groups',
@@ -22675,7 +22675,7 @@ const ta: UiStrings = {
     emailAddress: 'மின்னஞ்சல் முகவரி',
     phoneNumber: 'தொலைபேசி எண்',
     emailPlaceholder: 'you@example.com',
-    phonePlaceholder: '{code} 98765 43210',
+    phonePlaceholder: '{code} {local}',
     codeEmailed: 'மின்னஞ்சலில் அனுப்பிய ஆறு இலக்கக் குறியீட்டை உள்ளிடவும்',
     codeTexted: 'குறுஞ்செய்தியில் அனுப்பிய ஆறு இலக்கக் குறியீட்டை உள்ளிடவும்',
     verificationCode: 'சரிபார்ப்புக் குறியீடு',
@@ -23234,7 +23234,7 @@ const ta: UiStrings = {
     errorNotMergeable: 'நீங்கள் பகிரும் குழுவில் உள்ள விருந்தினர்களை மட்டுமே இணைக்க முடியும்.',
     errorNameRequired: 'இணைந்த நபருக்கு ஒரு பெயரைக் கொடுக்கவும்.',
     errorNotSignedIn: 'நீங்கள் வெளியேறிவிட்டீர்கள். உள்நுழைந்து மீண்டும் இணைக்க முயற்சிக்கவும்.',
-    errorPhoneInvalid: 'அந்த எண்ணுடன் நாட்டுக் குறியீட்டைச் சேர்க்கவும், எடுத்துக்காட்டாக +91.',
+    errorPhoneInvalid: 'அந்த எண்ணுடன் நாட்டுக் குறியீட்டைச் சேர்க்கவும், எடுத்துக்காட்டாக {code}.',
     errorEmailInvalid: 'அது மின்னஞ்சல் முகவரி போலத் தெரியவில்லை.',
     errorGeneric: 'இணைக்க முடியவில்லை. மீண்டும் முயற்சிக்கவும்.',
     inviteSheetTitle: 'குழுக்களுக்கு அழைக்கவும்',
@@ -31510,7 +31510,7 @@ const hi: UiStrings = {
     emailAddress: 'ईमेल पता',
     phoneNumber: 'फ़ोन नंबर',
     emailPlaceholder: 'you@example.com',
-    phonePlaceholder: '{code} 98765 43210',
+    phonePlaceholder: '{code} {local}',
     codeEmailed: 'ईमेल पर भेजा गया छह अंकों का कोड डालें',
     codeTexted: 'मैसेज पर भेजा गया छह अंकों का कोड डालें',
     verificationCode: 'सत्यापन कोड',
@@ -32052,7 +32052,7 @@ const hi: UiStrings = {
     errorNotMergeable: 'आप केवल उन मेहमानों को मर्ज कर सकते हैं जिनके साथ आप कोई ग्रुप साझा करते हैं.',
     errorNameRequired: 'मर्ज किए गए व्यक्ति को एक नाम दें.',
     errorNotSignedIn: 'आप साइन आउट हैं. साइन इन करके फिर से मर्ज करें.',
-    errorPhoneInvalid: 'उस नंबर में देश का कोड जोड़ें, जैसे +91.',
+    errorPhoneInvalid: 'उस नंबर में देश का कोड जोड़ें, जैसे {code}.',
     errorEmailInvalid: 'यह ईमेल पता नहीं लगता.',
     errorGeneric: 'मर्ज नहीं हो सका. कृपया फिर से प्रयास करें.',
     inviteSheetTitle: 'ग्रुपों में आमंत्रित करें',
@@ -40432,7 +40432,7 @@ const ar: UiStrings = {
     emailAddress: 'البريد الإلكتروني',
     phoneNumber: 'رقم الهاتف',
     emailPlaceholder: 'you@example.com',
-    phonePlaceholder: '{code} 50 123 4567',
+    phonePlaceholder: '{code} {local}',
     codeEmailed: 'أدخل الرمز المكوّن من ستة أرقام الذي أرسلناه إلى بريدك',
     codeTexted: 'أدخل الرمز المكوّن من ستة أرقام الذي أرسلناه برسالة نصية',
     verificationCode: 'رمز التحقق',
@@ -41050,7 +41050,7 @@ const ar: UiStrings = {
     errorNotMergeable: 'يمكنك دمج الضيوف الذين تشاركهم مجموعة فقط.',
     errorNameRequired: 'أعطِ الشخص المدمج اسمًا.',
     errorNotSignedIn: 'أنت مسجّل الخروج. سجّل الدخول وحاول الدمج مرة أخرى.',
-    errorPhoneInvalid: 'أضف رمز الدولة إلى هذا الرقم، مثل +91.',
+    errorPhoneInvalid: 'أضف رمز الدولة إلى هذا الرقم، مثل ‎{code}.',
     errorEmailInvalid: 'لا يبدو هذا عنوان بريد إلكتروني.',
     errorGeneric: 'تعذّر الدمج. يرجى المحاولة مرة أخرى.',
     inviteSheetTitle: 'الدعوة إلى المجموعات',
@@ -45845,10 +45845,24 @@ export function deviceDialingCode(): string {
   return dialingCodeForCountry(deviceCountry()) ?? '+';
 }
 
-/** Fills a string's `{code}` example with this phone's own dial code (never +91 for everyone). */
+/** A mobile number as locals write it (no dial code), so a sample never looks like another country's. */
+const LOCAL_PHONE_EXAMPLE: Readonly<Record<string, string>> = {
+  IN: '98765 43210',
+  US: '(201) 555 0123',
+  CA: '(204) 555 0123',
+  GB: '7400 123456',
+  AE: '50 123 4567',
+  AU: '412 345 678',
+};
+
+export function phoneLocalExample(): string {
+  return LOCAL_PHONE_EXAMPLE[deviceCountry() ?? ''] ?? '123 456 7890';
+}
+
+/** Fills a string's `{code}` and `{local}` examples from this phone's own region (never +91 for everyone). */
 export function withDialCode(text: string): string {
   const code = deviceDialingCode();
-  return text.replace('{code}', code === '+' ? '+1' : code);
+  return text.replace('{code}', code === '+' ? '+1' : code).replace('{local}', phoneLocalExample());
 }
 
 /**

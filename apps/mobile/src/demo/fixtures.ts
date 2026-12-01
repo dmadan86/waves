@@ -17,6 +17,8 @@
  * the viewer inside their own demo trip exactly as it would in a real one.
  */
 
+import { deviceTimeZone } from '@waves/core';
+
 import {
   GroupType,
   SettlementMethod,
@@ -27,6 +29,7 @@ import {
   type MemberRow,
   type SettlementRow,
 } from '@/data/types';
+import { deviceCountry, deviceDefaultCurrency } from '@/i18n';
 
 import {
   DEMO_EXPENSE_CLUB_ID,
@@ -43,6 +46,34 @@ import {
   DEMO_MEMBER_SAM_ID,
   DEMO_SETTLEMENT_ID,
 } from './ids';
+
+/**
+ * The sample's amounts are written in rupees. Each divisor turns them into a
+ * round figure in the phone's own currency (all divide 10,000, the gcd of the
+ * minor amounts, so every share still sums to its total). A currency not listed
+ * keeps rupees.
+ */
+const DEMO_DIVISOR: Readonly<Record<string, bigint>> = {
+  INR: 1n,
+  USD: 80n,
+  GBP: 100n,
+  EUR: 100n,
+  AUD: 50n,
+  AED: 25n,
+};
+/** Foreign 'USD' (or 'EUR' in a USD group) into each group currency, as num/den per major unit. */
+const DEMO_FOREIGN_RATE: Readonly<Record<string, [string, string]>> = {
+  GBP: ['4', '5'],
+  EUR: ['23', '25'],
+  AUD: ['3', '2'],
+  AED: ['367', '100'],
+};
+
+function demoCurrency(): string {
+  const c: string = deviceDefaultCurrency();
+  return c in DEMO_DIVISOR ? c : 'INR';
+}
+const rupeesTo = (n: bigint): bigint => n / DEMO_DIVISOR[demoCurrency()]!;
 
 /** Days ago → `YYYY-MM-DD`, local calendar — the shape `expense_date` wants. */
 function daysAgo(days: number): string {
@@ -70,15 +101,15 @@ export function demoGroupRow(): GroupRow {
     name: null,
     description: null,
     type: GroupType.Trip,
-    country_code: 'IN',
-    default_currency: 'INR',
+    country_code: demoCurrency() === 'INR' ? 'IN' : deviceCountry(),
+    default_currency: demoCurrency(),
     simplify_debts: true,
     cover_emoji: '🏖️',
     photo_path: null,
     join_token: null,
     start_date: daysAgo(10),
     end_date: daysAgo(4),
-    time_zone: 'Asia/Kolkata',
+    time_zone: demoCurrency() === 'INR' ? 'Asia/Kolkata' : deviceTimeZone(),
     remind_daily: false,
     remind_morning_at: '09:00:00',
     remind_evening_at: '20:00:00',
@@ -184,6 +215,21 @@ function version(input: {
   createdAt: string;
   fx?: ExpenseVersionRow['fx'];
 }): ExpenseVersionRow {
+  const group = demoCurrency();
+  const home = input.currency === 'INR';
+  const scale = (n: bigint): bigint => (home ? rupeesTo(n) : n);
+  const currency = home ? group : input.currency === group ? 'EUR' : input.currency;
+  const rate = DEMO_FOREIGN_RATE[group];
+  const fx =
+    input.fx && group !== 'INR'
+      ? {
+          ...input.fx,
+          from: currency,
+          to: group,
+          ...(group === 'USD' ? { num: '12', den: '11' } : { num: rate![0], den: rate![1] }),
+        }
+      : (input.fx ?? null);
+  const params = input.splitParams;
   return {
     id: `${input.id}-v1`,
     version_no: 1,
@@ -191,20 +237,36 @@ function version(input: {
     category: input.category,
     category_meta: null,
     expense_date: input.expenseDate,
-    currency: input.currency,
-    amount: input.amount.toString(),
+    currency,
+    amount: scale(input.amount).toString(),
     split_type: input.splitType,
-    split_params: input.splitParams,
+    split_params:
+      home && params.kind === 'exact'
+        ? {
+            ...params,
+            amounts: Object.fromEntries(
+              Object.entries(params.amounts).map(([id, n]) => [id, scale(n as bigint)]),
+            ),
+          }
+        : params,
     author_member_id: input.authorMemberId,
     notes: input.notes ?? null,
-    payment_method: input.paymentMethod ?? null,
+    // UPI is India's rail: the sample names a card elsewhere.
+    payment_method:
+      input.paymentMethod === 'upi' && group !== 'INR' ? 'card' : (input.paymentMethod ?? null),
     receipt_share_url: null,
     receipt_id: null,
     location: null,
-    fx: input.fx ?? null,
+    fx,
     created_at: input.createdAt,
-    payers: input.payers.map((p) => ({ member_id: p.memberId, amount: p.amount.toString() })),
-    shares: input.shares.map((s) => ({ member_id: s.memberId, amount: s.amount.toString() })),
+    payers: input.payers.map((p) => ({
+      member_id: p.memberId,
+      amount: scale(p.amount).toString(),
+    })),
+    shares: input.shares.map((s) => ({
+      member_id: s.memberId,
+      amount: scale(s.amount).toString(),
+    })),
   };
 }
 
@@ -448,9 +510,9 @@ export function demoSettlements(): SettlementRow[] {
       group_id: DEMO_GROUP_ID,
       from_member_id: DEMO_MEMBER_ALEX_ID,
       to_member_id: DEMO_MEMBER_ME_ID,
-      currency: 'INR',
-      amount: '150000',
-      method: SettlementMethod.Upi,
+      currency: demoCurrency(),
+      amount: rupeesTo(150000n).toString(),
+      method: demoCurrency() === 'INR' ? SettlementMethod.Upi : SettlementMethod.Bank,
       status: SettlementStatus.Confirmed,
       note: 'Partial settle up',
       initiated_at: timestampDaysAgo(3, 0),
