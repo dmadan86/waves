@@ -10,8 +10,12 @@ describe('Your dates lives under Personal → Upcoming, not Settings', () => {
     expect(src('app/profile.tsx')).not.toMatch(/route: '\/dates'/);
   });
 
-  it('Upcoming opens Your dates from its header, even when the list is empty', () => {
+  it('Upcoming header calendar button opens the money calendar; Your dates stays one tap away', () => {
     const upcoming = src('app/personal/upcoming.tsx');
-    expect(upcoming).toMatch(/label=\{t\.dates\.title\}[\s\S]{0,120}router\.push\('\/dates'\)/);
+    expect(upcoming).toMatch(
+      /label=\{t\.dates\.title\}[\s\S]{0,120}router\.push\('\/personal\/calendar'\)/,
+    );
+    expect(upcoming).toMatch(/router\.push\('\/dates'\)/);
+    expect(src('components/personal/PersonalTabHeader.tsx')).toMatch(/route: '\/dates'/);
   });
 });
