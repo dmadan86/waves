@@ -206,6 +206,7 @@ export default function ExportScreen() {
               }
               title={t.exportData.allMyGroups}
               subtitle={t.exportForm.everythingSub}
+              subtitleLines={2}
               trailing={radio(scope === 'all')}
               onPress={() => setScope('all')}
             />

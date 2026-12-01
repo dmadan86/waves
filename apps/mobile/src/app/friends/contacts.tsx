@@ -217,6 +217,7 @@ export default function ContactsScreen(): React.JSX.Element {
           <IconButton
             label={t.common.back}
             onPress={() => {
+              if (add.isPending) return;
               setPicked([]);
               setError(null);
             }}
@@ -240,6 +241,7 @@ export default function ContactsScreen(): React.JSX.Element {
           busy={add.isPending}
           error={error}
           onCancel={() => {
+            if (add.isPending) return;
             setPicked([]);
             setError(null);
           }}
