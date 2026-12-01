@@ -647,15 +647,11 @@ export default function VoiceScreen() {
   // This session's adds, newest first, for the Added tab. In memory only.
   const [sessionAdded, setSessionAdded] = useState<SavedState[]>([]);
   const [stripTab, setStripTab] = useState<'speak' | 'added'>('speak');
-  // The expense on screen, so an Undo knows which list entry to drop.
-  const lastAddedId = useRef<string | null>(null);
-  const rememberAdded = (state: SavedState): void => {
-    lastAddedId.current = state.id;
+  const rememberAdded = (state: SavedState): void =>
     setSessionAdded((list) => upsertAdded(list, state));
-  };
-  const forgetAdded = (event: { name: string; what?: string }): void => {
-    if (event.name === 'assistant_undo' && event.what === 'expense')
-      setSessionAdded((list) => removeAdded(list, lastAddedId.current));
+  const forgetAdded = (event: { name: string; what?: string; id?: string }): void => {
+    if (event.name === 'assistant_undo' && event.what === 'expense' && event.id)
+      setSessionAdded((list) => removeAdded(list, event.id ?? null));
   };
   // The split sheet (who paid, how it splits) over the review, and whether the
   // payer/people plan is shown for a sentence that named nobody.

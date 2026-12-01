@@ -76,7 +76,12 @@ export type SavedBarEvent =
       readonly field: 'amount' | 'date' | 'description' | 'group' | 'currency';
       readonly path: 'device' | 'llm';
     }
-  | { readonly name: 'assistant_undo'; readonly what: 'expense' | 'answer' | 'handoff' };
+  | {
+      readonly name: 'assistant_undo';
+      readonly what: 'expense' | 'answer' | 'handoff';
+      /** The expense the undo took away (set for what: 'expense'). */
+      readonly id?: string;
+    };
 
 export interface AssistantSavedBarProps {
   context: AssistantBarContext;
@@ -503,7 +508,7 @@ export function AssistantSavedBar({
       setLine(null);
       setTyping(false);
       controls.stop();
-      onEvent?.({ name: 'assistant_undo', what: 'expense' });
+      onEvent?.({ name: 'assistant_undo', what: 'expense', id: state.id });
     } finally {
       setBusy(false);
     }
