@@ -531,7 +531,7 @@ function InviteScreenInner() {
               {/* The picture and the OS sheet: same row, one place to share. */}
               <Pressable
                 accessibilityRole="button"
-                accessibilityLabel={t.people.shareInvite}
+                accessibilityLabel={t.people.shareMore}
                 onPress={() => void shareCard(share)}
                 style={({ pressed }) => ({
                   flex: 1,
