@@ -3,6 +3,7 @@ import {
   useCallback,
   useContext,
   useEffect,
+  useMemo,
   useRef,
   useState,
   type ReactNode,
@@ -222,23 +223,35 @@ export function LockProvider({ children }: { children: ReactNode }) {
     setGraceState(value);
   }, []);
 
-  return (
-    <LockContext.Provider
-      value={{
-        enabled,
-        shouldAsk: ready && supported && unasked && userId !== null && userId === coldUser,
-        locked,
-        supported,
-        ready,
-        graceSeconds,
-        setEnabled,
-        setGraceSeconds,
-        unlock,
-      }}
-    >
-      {children}
-    </LockContext.Provider>
+  const shouldAsk = ready && supported && unasked && userId !== null && userId === coldUser;
+  // Memoised: every `useLock` consumer (lock gate, prompts, settings) re-renders
+  // whenever this identity changes, and a fresh literal changed it every render.
+  const value = useMemo(
+    () => ({
+      enabled,
+      shouldAsk,
+      locked,
+      supported,
+      ready,
+      graceSeconds,
+      setEnabled,
+      setGraceSeconds,
+      unlock,
+    }),
+    [
+      enabled,
+      shouldAsk,
+      locked,
+      supported,
+      ready,
+      graceSeconds,
+      setEnabled,
+      setGraceSeconds,
+      unlock,
+    ],
   );
+
+  return <LockContext.Provider value={value}>{children}</LockContext.Provider>;
 }
 
 export function useLock(): LockValue {
