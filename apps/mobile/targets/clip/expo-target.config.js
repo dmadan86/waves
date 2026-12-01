@@ -26,7 +26,7 @@ module.exports = {
   displayName: 'Waves',
   bundleIdentifier: '.clip',
   icon: '../../assets/images/icon.png',
-  deploymentTarget: '16.0',
+  deploymentTarget: '16.4',
   exportJs: false,
   frameworks: ['AuthenticationServices', 'StoreKit'],
   entitlements: {
