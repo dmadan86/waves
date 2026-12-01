@@ -21,7 +21,15 @@ import { BudgetSummary } from '@/components/home/MonthParts';
 import { useRowAnchors } from '@/lib/useOverflowAnchor';
 import { OverflowMenu, type OverflowMenuItem } from '@/components/OverflowMenu';
 import { PersonAvatar } from '@/components/PersonAvatar';
-import { EmptyCard, StandardCard } from '@/components/standard';
+import {
+  EmptyCard,
+  LIST_TILE,
+  ListCard,
+  ListItem,
+  RowTile,
+  SectionHeader,
+  StandardCard,
+} from '@/components/standard';
 import { CardTitle } from '@/components/personal/PersonalHomeParts';
 import { useUpdateGroupRecurring } from '@/data/groupRecurring';
 import type { IncomePlan } from '@/data/groupIncome';
@@ -63,29 +71,6 @@ export interface HouseholdData {
 
 const gap = 'md' as const;
 
-function Pill({ text, tone }: { text: string; tone: 'brand' | 'negative' | 'warning' }) {
-  const theme = useTheme();
-  const soft = theme.color[`${tone}Soft` as 'brandSoft'];
-  return (
-    <View
-      style={{
-        borderRadius: theme.radius.pill,
-        backgroundColor: soft,
-        paddingHorizontal: theme.spacing.sm,
-        paddingVertical: 2,
-      }}
-    >
-      <Text
-        variant="micro"
-        numberOfLines={1}
-        style={{ color: theme.color[tone], fontWeight: '700' }}
-      >
-        {text}
-      </Text>
-    </View>
-  );
-}
-
 function AddRow({ label, onPress }: { label: string; onPress: () => void }) {
   const theme = useTheme();
   return (
@@ -119,19 +104,18 @@ function useWhenText(): (inDays: number) => string {
 function UpcomingRowView({
   row,
   data,
-  last,
+  divider,
 }: {
   row: HouseholdUpcoming;
   data: HouseholdData;
-  last: boolean;
+  divider: boolean;
 }) {
   const theme = useTheme();
   const { t, locale } = useStrings();
   const whenText = useWhenText();
   const [busy, setBusy] = useState(false);
-  const tone = row.inDays < 0 ? 'negative' : 'brand';
-  const ink = theme.color[tone];
-  const soft = theme.color[`${tone}Soft` as 'brandSoft'];
+  const overdue = row.inDays < 0;
+  const payable = row.kind === 'bill' && row.inDays <= 0;
   const day = dateTimeFormat(locale, {
     day: 'numeric',
     month: 'short',
@@ -142,62 +126,42 @@ function UpcomingRowView({
     : day;
   const pill = whenText(row.inDays);
   return (
-    <Pressable
-      accessibilityRole="button"
+    <ListItem
+      divider={divider}
       accessibilityLabel={`${row.title}, ${subtitle}, ${data.fmt(row.amount)}, ${pill}`}
       onPress={() => router.push(`/group/${data.groupId}/recurring-edit?ruleId=${row.ruleId}`)}
-      style={({ pressed }) => ({
-        flexDirection: 'row',
-        alignItems: 'center',
-        gap: theme.spacing.md,
-        minHeight: 52,
-        paddingVertical: theme.spacing.xs,
-        borderBottomWidth: last ? 0 : 1,
-        borderBottomColor: theme.color.border,
-        opacity: pressed ? 0.6 : 1,
-      })}
-    >
-      <View style={{ width: 4, alignSelf: 'stretch', borderRadius: 2, backgroundColor: ink }} />
-      <View
-        style={{
-          width: 40,
-          height: 40,
-          borderRadius: theme.radius.md,
-          backgroundColor: soft,
-          alignItems: 'center',
-          justifyContent: 'center',
-        }}
-      >
-        <Ionicons name="receipt-outline" size={iconSize.md} color={ink} />
-      </View>
-      <View style={{ flex: 1, minWidth: 0 }}>
-        <Text numberOfLines={1} style={{ fontWeight: '700' }}>
-          {row.title}
-        </Text>
-        <Text variant="caption" tone="muted" numberOfLines={1}>
-          {subtitle}
-        </Text>
-      </View>
-      <Text numberOfLines={1} style={{ fontWeight: '700' }}>
-        {data.fmt(row.amount)}
-      </Text>
-      {/* As Personal's Upcoming: the pay button only once the bill is due. */}
-      {row.kind === 'bill' && row.inDays <= 0 ? (
-        <Button
-          size="sm"
-          variant="secondary"
-          label={t.hhome.markPaid}
-          accessibilityLabel={`${t.hhome.markPaid}, ${row.title}`}
-          disabled={busy}
-          onPress={() => {
-            setBusy(true);
-            data.onMarkPaid(row).catch(() => setBusy(false));
-          }}
-        />
-      ) : (
-        <Pill text={pill} tone={row.inDays < 0 ? 'negative' : 'brand'} />
-      )}
-    </Pressable>
+      leading={
+        <RowTile tint={overdue ? theme.color.negativeSoft : theme.color.brandSoft}>
+          <Ionicons
+            name="receipt-outline"
+            size={iconSize.md}
+            color={overdue ? theme.color.negative : theme.color.brand}
+          />
+        </RowTile>
+      }
+      title={row.title}
+      subtitle={subtitle}
+      amount={data.fmt(row.amount)}
+      caption={pill}
+      captionColor={overdue ? theme.color.negativeText : undefined}
+      chevron={!payable}
+      // As Personal's Upcoming: the pay button only once the bill is due.
+      trailing={
+        payable ? (
+          <Button
+            size="sm"
+            variant="secondary"
+            label={t.hhome.markPaid}
+            accessibilityLabel={`${t.hhome.markPaid}, ${row.title}`}
+            disabled={busy}
+            onPress={() => {
+              setBusy(true);
+              data.onMarkPaid(row).catch(() => setBusy(false));
+            }}
+          />
+        ) : undefined
+      }
+    />
   );
 }
 
@@ -216,11 +180,11 @@ function UpcomingList({ rows, data }: { rows: readonly HouseholdUpcoming[]; data
       />
     );
   return (
-    <View>
+    <ListCard>
       {rows.map((row, i) => (
-        <UpcomingRowView key={row.key} row={row} data={data} last={i === rows.length - 1} />
+        <UpcomingRowView key={row.key} row={row} data={data} divider={i > 0} />
       ))}
-    </View>
+    </ListCard>
   );
 }
 
@@ -409,93 +373,82 @@ export function BillsTab({ data }: { data: HouseholdData }) {
       </StandardCard>
 
       {live.length === 0 ? (
-        <StandardCard style={{ gap: theme.spacing.xs, padding: theme.spacing.lg }}>
-          <Text style={{ fontWeight: '700' }}>{h.billsEmpty}</Text>
-          <Text variant="caption" tone="muted">
-            {h.billsEmptyHint}
-          </Text>
-        </StandardCard>
+        <EmptyCard icon="repeat" title={h.billsEmpty} helper={h.billsEmptyHint} />
       ) : null}
 
       {[...groups.entries()].map(([category, rules]) => (
-        <StandardCard key={category} style={{ gap: theme.spacing.xs, padding: theme.spacing.lg }}>
-          <CardTitle title={label(category)}>
-            <Text variant="caption" tone="muted">
-              {data.fmt(billsMonthlyTotal(rules, data.currency))}
-            </Text>
-          </CardTitle>
-          {rules.map((rule, i) => {
-            const paused = recurringDisplayStatus(rule) === 'paused';
-            const day = dateTimeFormat(locale, {
-              day: 'numeric',
-              month: 'short',
-              timeZone: 'UTC',
-            }).format(new Date(`${rule.nextDate}T00:00:00Z`));
-            const monthly = rule.cadence === 'monthly' && rule.interval === 1;
-            const when = monthly
-              ? fill(h.dayEvery, { day: Number(rule.anchorDate.slice(8, 10)) })
-              : day;
-            const sub = fill(t.household.billPays, {
-              name: data.nameOf(billPayer(rule.payers)),
-              when,
-            });
-            return (
-              <View
-                key={rule.id}
-                style={{
-                  flexDirection: 'row',
-                  alignItems: 'center',
-                  gap: theme.spacing.md,
-                  minHeight: 56,
-                  borderTopWidth: i > 0 ? 1 : 0,
-                  borderTopColor: theme.color.border,
-                  opacity: paused ? 0.55 : 1,
-                }}
-              >
-                <Pressable
-                  accessibilityRole="button"
+        <View key={category} style={{ gap: theme.spacing.sm }}>
+          <SectionHeader
+            title={label(category)}
+            trailing={
+              <Text variant="caption" tone="muted">
+                {data.fmt(billsMonthlyTotal(rules, data.currency))}
+              </Text>
+            }
+          />
+          <ListCard>
+            {rules.map((rule, i) => {
+              const paused = recurringDisplayStatus(rule) === 'paused';
+              const day = dateTimeFormat(locale, {
+                day: 'numeric',
+                month: 'short',
+                timeZone: 'UTC',
+              }).format(new Date(`${rule.nextDate}T00:00:00Z`));
+              const monthly = rule.cadence === 'monthly' && rule.interval === 1;
+              const when = monthly
+                ? fill(h.dayEvery, { day: Number(rule.anchorDate.slice(8, 10)) })
+                : day;
+              const sub = fill(t.household.billPays, {
+                name: data.nameOf(billPayer(rule.payers)),
+                when,
+              });
+              return (
+                <ListItem
+                  key={rule.id}
+                  divider={i > 0}
                   accessibilityLabel={`${rule.description}, ${sub}, ${data.fmt(rule.amount)}${paused ? `, ${t.groupRecurring.paused}` : ''}`}
                   onPress={() =>
                     router.push(`/group/${data.groupId}/recurring-edit?ruleId=${rule.id}`)
                   }
-                  style={{
-                    flex: 1,
-                    flexDirection: 'row',
-                    alignItems: 'center',
-                    gap: theme.spacing.md,
-                  }}
-                >
-                  <CategoryBadge category={rule.category} size={36} />
-                  <View style={{ flex: 1, minWidth: 0 }}>
-                    <Text numberOfLines={1} style={{ fontWeight: '700' }}>
-                      {rule.description}
-                    </Text>
-                    <Text variant="caption" tone="muted" numberOfLines={1}>
-                      {paused ? t.groupRecurring.paused : sub}
-                    </Text>
-                  </View>
-                  <Text numberOfLines={1} style={{ fontWeight: '700' }}>
-                    {data.fmt(rule.amount)}
-                  </Text>
-                </Pressable>
-                <Pressable
-                  ref={anchors.ref(rule.id)}
-                  accessibilityRole="button"
-                  accessibilityLabel={fill(h.billOptions, { name: rule.description })}
-                  onPress={() => anchors.open(rule.id, () => setMenuRule(rule))}
-                  hitSlop={8}
-                  style={{ width: 36, height: 44, alignItems: 'center', justifyContent: 'center' }}
-                >
-                  <Ionicons
-                    name="ellipsis-vertical"
-                    size={iconSize.md}
-                    color={theme.color.textMuted}
-                  />
-                </Pressable>
-              </View>
-            );
-          })}
-        </StandardCard>
+                  leading={
+                    <CategoryBadge
+                      category={rule.category}
+                      description={rule.description}
+                      meta={null}
+                      size={LIST_TILE}
+                    />
+                  }
+                  title={rule.description}
+                  titleColor={paused ? theme.color.textMuted : undefined}
+                  subtitle={paused ? t.groupRecurring.paused : sub}
+                  amount={data.fmt(rule.amount)}
+                  amountColor={paused ? theme.color.textMuted : undefined}
+                  trailing={
+                    <Pressable
+                      ref={anchors.ref(rule.id)}
+                      accessibilityRole="button"
+                      accessibilityLabel={fill(h.billOptions, { name: rule.description })}
+                      onPress={() => anchors.open(rule.id, () => setMenuRule(rule))}
+                      hitSlop={8}
+                      style={{
+                        width: 32,
+                        height: 44,
+                        alignItems: 'center',
+                        justifyContent: 'center',
+                      }}
+                    >
+                      <Ionicons
+                        name="ellipsis-vertical"
+                        size={iconSize.md}
+                        color={theme.color.textMuted}
+                      />
+                    </Pressable>
+                  }
+                />
+              );
+            })}
+          </ListCard>
+        </View>
       ))}
 
       <StandardCard
@@ -522,10 +475,10 @@ export function UpcomingTab({ data }: { data: HouseholdData }) {
   const theme = useTheme();
   const { t } = useStrings();
   return (
-    <StandardCard style={{ gap: theme.spacing.sm, padding: theme.spacing.lg }}>
-      <CardTitle title={t.hhome.upcomingTitle} />
+    <View style={{ gap: theme.spacing.sm }}>
+      <SectionHeader title={t.hhome.upcomingTitle} />
       <UpcomingList rows={data.upcoming} data={data} />
-    </StandardCard>
+    </View>
   );
 }
 
