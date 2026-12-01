@@ -72,6 +72,7 @@ import { fill, useStrings } from '@/i18n';
 import { useBottomClearance } from '@/lib/clearance';
 import { useDialog } from '@/lib/dialog';
 import { friendlyError } from '@/lib/errors';
+import { distanceLabels } from '@/lib/distanceUnit';
 import { showDate } from '@/lib/expenseDay';
 import { measureAnchor } from '@/lib/measureAnchor';
 import { router } from '@/lib/navigation';
@@ -635,7 +636,7 @@ export default function CompanyStatementScreen() {
       />
       <EditTextSheet
         visible={kmOpen}
-        title={t.company.detailMileage}
+        title={distanceLabels(t, view.distanceUnit).rateRow}
         hint={view.currency}
         value={
           member?.mileage_rate_minor

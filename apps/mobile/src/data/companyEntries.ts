@@ -13,6 +13,7 @@ import { randomUUID } from 'expo-crypto';
 
 import {
   employeeIdTaken,
+  normaliseDistanceUnit,
   normaliseEmployeeId,
   companyEntryFromRow,
   MutationKind,
@@ -29,6 +30,7 @@ import {
   SyncTable,
   gstFieldsApply,
   type CompanyPolicies,
+  type DistanceUnit,
   type CompanyReimbursePayload,
   type CompanyPoolPostPayload,
   type CompanyProjectSetPayload,
@@ -75,8 +77,10 @@ export interface CompanyView {
   readonly approvalsEnabled: boolean;
   /** The company-wide default daily bata rate, minor units, or null. */
   readonly defaultRateMinor: bigint | null;
-  /** Company default mileage rate per km, minor units, or null. */
+  /** Company default mileage rate per distance unit, minor units, or null. */
   readonly defaultMileageRateMinor: bigint | null;
+  /** Unit new mileage entries use; each entry keeps the unit it was entered in. */
+  readonly distanceUnit: DistanceUnit;
   readonly policies: CompanyPolicies;
   readonly policyRevision: number;
   /** GST and vendor fields apply (India, rupees). */
@@ -102,15 +106,19 @@ export function useCompanyEntries(groupId: string): CompanyView {
   const defaultRate = group.data?.company_default_daily_rate_minor;
 
   // A rate set offline reads as set at once: replay the queued ones over the rows.
-  const { people, defaultMileage, policies, policyRevision } = useMemo(() => {
+  const { people, defaultMileage, distanceUnit, policies, policyRevision } = useMemo(() => {
     const rows = members.data ?? [];
     let defaultMileage = group.data?.company_default_mileage_rate_minor ?? null;
+    let distanceUnit = normaliseDistanceUnit(group.data?.distance_unit);
     let policies = parseCompanyPolicies(group.data?.company_policies);
     let policyRevision = group.data?.company_policy_revision ?? 0;
     const rates = new Map<string, string | null>();
     const mileage = new Map<string, string | null>();
     for (const mutation of [...queue].sort((a, b) => a.seq - b.seq)) {
       if (mutation.groupId !== groupId || mutation.rejection) continue;
+      if (mutation.kind === MutationKind.CompanyDistanceUnitSet) {
+        distanceUnit = normaliseDistanceUnit((mutation.payload as { unit?: string }).unit);
+      }
       if (mutation.kind === MutationKind.CompanyMileageRateSet) {
         const p = mutation.payload as unknown as {
           memberId: string | null;
@@ -142,12 +150,13 @@ export function useCompanyEntries(groupId: string): CompanyView {
             ...(rates.has(row.id) ? { daily_rate_minor: rates.get(row.id) } : {}),
             ...(mileage.has(row.id) ? { mileage_rate_minor: mileage.get(row.id) } : {}),
           }));
-    return { people, defaultMileage, policies, policyRevision };
+    return { people, defaultMileage, distanceUnit, policies, policyRevision };
   }, [
     members.data,
     queue,
     groupId,
     group.data?.company_default_mileage_rate_minor,
+    group.data?.distance_unit,
     group.data?.company_policies,
     group.data?.company_policy_revision,
   ]);
@@ -285,6 +294,7 @@ export function useCompanyEntries(groupId: string): CompanyView {
     approvalsEnabled,
     defaultRateMinor: defaultRate ? BigInt(defaultRate) : null,
     defaultMileageRateMinor: defaultMileage ? BigInt(defaultMileage) : null,
+    distanceUnit,
     secondApproval: second.enabled,
     secondApprovalThresholdMinor: second.thresholdMinor,
     needsOtherOwner,
@@ -518,6 +528,15 @@ export function useSetMileageRate(groupId: string) {
   return useMutation({
     mutationFn: (input: { memberId: string | null; rateMinor: string | null }) =>
       mutate(MutationKind.CompanyMileageRateSet, groupId, { ...input }),
+  });
+}
+
+/** Admin: the unit new mileage entries use (existing entries keep theirs). */
+export function useSetDistanceUnit(groupId: string) {
+  const { mutate } = useSync();
+  return useMutation({
+    mutationFn: (unit: DistanceUnit) =>
+      mutate(MutationKind.CompanyDistanceUnitSet, groupId, { unit }),
   });
 }
 

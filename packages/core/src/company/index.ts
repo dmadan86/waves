@@ -485,7 +485,10 @@ function addToTotals(totals: MutableTotals, entry: CompanyEntry): void {
       totals.gst += entry.gstAmount ?? 0n;
       if (entry.calcMode === 'distance_rate' && entry.distanceKm) {
         const d = parseDistance(entry.distanceKm) ?? 0n;
-        totals.distance = { ...totals.distance, [entry.distanceUnit]: totals.distance[entry.distanceUnit] + d };
+        totals.distance = {
+          ...totals.distance,
+          [entry.distanceUnit]: totals.distance[entry.distanceUnit] + d,
+        };
       }
       {
         const key = entry.category ?? 'other';
@@ -681,6 +684,14 @@ export function formatCompanyStatement(
     `Wages paid: ${money(statement.totals.wages)}`,
     `Paid out: ${money(statement.totals.paidOut)}`,
     `Cash returned: ${money(statement.totals.returned)}`,
+    ...(statement.totals.distance.km > 0n || statement.totals.distance.mi > 0n
+      ? [
+          `Distance: ${(['km', 'mi'] as const)
+            .filter((unit) => statement.totals.distance[unit] > 0n)
+            .map((unit) => formatDistance(statement.totals.distance[unit], unit))
+            .join(', ')}`,
+        ]
+      : []),
     '',
     statement.side === 'company_owes'
       ? `Company owes ${options.employee}: ${money(statement.closing)}`

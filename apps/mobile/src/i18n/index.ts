@@ -2655,6 +2655,18 @@ export interface UiStrings {
     formTo: string;
     mileageAt: string;
     needDistance: string;
+    formDistanceMi: string;
+    formRatePerMile: string;
+    mileageAtMi: string;
+    needDistanceMi: string;
+    needMileageRateMi: string;
+    mileageRateMi: string;
+    distanceUnit: string;
+    distanceUnitKm: string;
+    distanceUnitMi: string;
+    unitKm: string;
+    unitMi: string;
+    distanceUnitHint: string;
     needMileageRate: string;
     mileageRate: string;
     gstSection: string;
@@ -12015,6 +12027,18 @@ const en: UiStrings = {
     formTo: 'To (optional)',
     mileageAt: '{km} km at {rate}/km',
     needDistance: 'Enter the distance in km',
+    formDistanceMi: 'Distance (miles)',
+    formRatePerMile: 'Rate per mile',
+    mileageAtMi: '{km} mi at {rate}/mi',
+    needDistanceMi: 'Enter the distance in miles',
+    needMileageRateMi: 'Set a rate per mile',
+    mileageRateMi: 'Mileage rate per mile',
+    distanceUnit: 'Distance unit',
+    distanceUnitKm: 'Kilometres',
+    distanceUnitMi: 'Miles',
+    unitKm: 'km',
+    unitMi: 'mi',
+    distanceUnitHint: 'Applies to new entries; old ones keep their unit',
     needMileageRate: 'Set a rate per km',
     mileageRate: 'Mileage rate per km',
     gstSection: 'GST and vendor (optional)',
@@ -20806,6 +20830,18 @@ const ta: UiStrings = {
     formTo: 'எங்கு (விருப்பம்)',
     mileageAt: '{km} கி.மீ x {rate}/கி.மீ',
     needDistance: 'தூரத்தை கி.மீ.யில் உள்ளிடவும்',
+    formDistanceMi: 'தூரம் (மைல்)',
+    formRatePerMile: 'மைலுக்கு கட்டணம்',
+    mileageAtMi: '{km} மைல் x {rate}/மைல்',
+    needDistanceMi: 'தூரத்தை மைலில் உள்ளிடவும்',
+    needMileageRateMi: 'மைலுக்கான கட்டணத்தை அமைக்கவும்',
+    mileageRateMi: 'மைலுக்கு மைலேஜ் கட்டணம்',
+    distanceUnit: 'தூர அலகு',
+    distanceUnitKm: 'கிலோமீட்டர்',
+    distanceUnitMi: 'மைல்',
+    unitKm: 'கி.மீ',
+    unitMi: 'மைல்',
+    distanceUnitHint: 'புதிய பதிவுகளுக்கு; பழையவை அவற்றின் அலகிலேயே இருக்கும்',
     needMileageRate: 'கி.மீ. கட்டணத்தை அமைக்கவும்',
     mileageRate: 'கி.மீ.க்கு மைலேஜ் கட்டணம்',
     gstSection: 'ஜிஎஸ்டி மற்றும் விற்பனையாளர் (விருப்பம்)',
@@ -29645,6 +29681,18 @@ const hi: UiStrings = {
     formTo: 'कहाँ तक (वैकल्पिक)',
     mileageAt: '{km} किमी x {rate}/किमी',
     needDistance: 'दूरी किमी में डालें',
+    formDistanceMi: 'दूरी (मील)',
+    formRatePerMile: 'प्रति मील दर',
+    mileageAtMi: '{km} मील x {rate}/मील',
+    needDistanceMi: 'दूरी मील में डालें',
+    needMileageRateMi: 'प्रति मील दर तय करें',
+    mileageRateMi: 'प्रति मील माइलेज दर',
+    distanceUnit: 'दूरी की इकाई',
+    distanceUnitKm: 'किलोमीटर',
+    distanceUnitMi: 'मील',
+    unitKm: 'किमी',
+    unitMi: 'मील',
+    distanceUnitHint: 'नई प्रविष्टियों पर लागू; पुरानी अपनी इकाई में रहती हैं',
     needMileageRate: 'प्रति किमी दर तय करें',
     mileageRate: 'प्रति किमी माइलेज दर',
     gstSection: 'जीएसटी और विक्रेता (वैकल्पिक)',
@@ -38511,6 +38559,18 @@ const ar: UiStrings = {
     formTo: 'إلى (اختياري)',
     mileageAt: '{km} كم x {rate}/كم',
     needDistance: 'أدخل المسافة بالكيلومتر',
+    formDistanceMi: 'المسافة (ميل)',
+    formRatePerMile: 'السعر لكل ميل',
+    mileageAtMi: '{km} ميل x {rate}/ميل',
+    needDistanceMi: 'أدخل المسافة بالأميال',
+    needMileageRateMi: 'حدد السعر لكل ميل',
+    mileageRateMi: 'سعر المسافة لكل ميل',
+    distanceUnit: 'وحدة المسافة',
+    distanceUnitKm: 'كيلومتر',
+    distanceUnitMi: 'ميل',
+    unitKm: 'كم',
+    unitMi: 'ميل',
+    distanceUnitHint: 'للإدخالات الجديدة؛ والقديمة تبقى بوحدتها',
     needMileageRate: 'حدد السعر لكل كم',
     mileageRate: 'سعر المسافة لكل كم',
     gstSection: 'ضريبة السلع والخدمات والمورد (اختياري)',
