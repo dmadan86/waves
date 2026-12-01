@@ -37,6 +37,12 @@ describe('shouldShowPushPrompt', () => {
     ).toBe(true);
   });
 
+  it('does not make the very first ask on an empty Home, but does after a join', () => {
+    expect(show(null, 0, { hasGroup: false })).toBe(false);
+    expect(show(null, 0, { hasGroup: false, afterJoin: true })).toBe(true);
+    expect(show(EARLY_GAP_MS, 1, { hasGroup: false })).toBe(true);
+  });
+
   it('waits two days after each of the first three dismissals', () => {
     for (const count of [1, 2, 3 - 1]) {
       expect(show(EARLY_GAP_MS - 1, count)).toBe(false);
