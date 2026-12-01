@@ -1665,7 +1665,7 @@ function NewGroupScreen() {
             <Pressable
               accessibilityRole="button"
               accessibilityLabel={t.clone.startFromExisting}
-              onPress={() => router.push('/clone-group')}
+              onPress={() => router.replace('/clone-group')}
               style={({ pressed }) => ({
                 flexDirection: 'row',
                 alignItems: 'center',

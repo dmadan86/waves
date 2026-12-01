@@ -61,7 +61,6 @@ import {
 import { useDefaultCurrency } from '@/lib/currency';
 import { fill, useStrings } from '@/i18n';
 import { CalmBar } from '@/components/calm/SummaryLine';
-import { NudgeRow } from '@/components/calm/NudgeRow';
 import { ListCard, ListItem, LIST_TILE, SegmentedPills } from '@/components/standard';
 import { sortCategories } from '@/lib/calm/budgetSummary';
 import { PersonalGuard } from '@/components/PersonalGuard';
@@ -217,17 +216,6 @@ function BudgetsScreenBody() {
               />
             ) : null}
           </Pressable>
-        ) : null}
-
-        {overview ? (
-          <View style={{ ...flat, padding: theme.spacing.md }}>
-            <NudgeRow
-              title={c.spendingTitle}
-              body={c.spendingBody}
-              action={c.open}
-              onAction={() => router.push('/personal/spending')}
-            />
-          </View>
         ) : null}
 
         {budgets.length === 0 ? (

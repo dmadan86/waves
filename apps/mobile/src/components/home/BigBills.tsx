@@ -2,7 +2,7 @@
 
 import { useMemo, useState } from 'react';
 import { randomUUID } from 'expo-crypto';
-import { ScrollView, View } from 'react-native';
+import { Pressable, ScrollView, View } from 'react-native';
 
 import { encodeRecurring } from '@waves/core';
 import { Button, Row, Screen, Text, useTheme } from '@waves/ui';
@@ -12,6 +12,7 @@ import { EmptyCard, PlainHeader, SectionHeader, StandardCard } from '@/component
 import { useRentalStore } from '@/data/personalWealth';
 import { useComingUp } from '@/data/useComingUp';
 import { fill, useStrings } from '@/i18n';
+import { router } from '@/lib/navigation';
 import { useToast } from '@/lib/toast';
 import { useBottomClearance } from '@/lib/clearance';
 import { bigBills, bigBillsStatus, bigOneOffMin, FUND_CATEGORY } from '@/lib/moneyCalendar';
@@ -117,12 +118,19 @@ export function BigBills({
                   </Text>
                 </View>
                 {started ? (
-                  <Text
-                    variant="caption"
-                    style={{ color: theme.color.positive, fontWeight: '700' }}
+                  <Pressable
+                    accessibilityRole="link"
+                    accessibilityLabel={c.savingOn}
+                    hitSlop={8}
+                    onPress={() => router.push(`/personal/source/${[...fundRules][0]}`)}
                   >
-                    {c.savingOn}
-                  </Text>
+                    <Text
+                      variant="caption"
+                      style={{ color: theme.color.positive, fontWeight: '700' }}
+                    >
+                      {c.savingOn}
+                    </Text>
+                  </Pressable>
                 ) : canSave ? (
                   <Button
                     label={c.startSaving}

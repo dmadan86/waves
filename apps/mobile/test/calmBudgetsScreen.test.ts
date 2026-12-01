@@ -10,10 +10,9 @@ describe('calm Budgets screen', () => {
     expect(src).toMatch(/<PlanningHeader/);
     expect(src).toMatch(/<PlanningTabs value="budgets"/);
   });
-  it('shows the month ring card, a Spending nudge and sorted flat rows', () => {
+  it('shows the month ring card and sorted flat rows', () => {
     expect(src).toMatch(/<Ring/);
     expect(src).toMatch(/t\.planMonth\.overBy/);
-    expect(src).toMatch(/<NudgeRow/);
     expect(src).toMatch(/sortCategories\(/);
   });
   it('drops the ring, gradient and pill badges', () => {

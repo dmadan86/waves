@@ -72,15 +72,6 @@ enum Stage {
 
 const RESEND_SECONDS = 60;
 
-/** The page's own light palette and type, the door's: a front-of-house screen,
-    the same in every theme. */
-const INK = '#16163A';
-const MUTED = '#5C6078';
-const FAINT = '#8F93A8';
-const FIELD_LINE = '#ECE9F5';
-const GLYPH = '#4A4E68';
-const PLACEHOLDER = '#8E92A6';
-/** The Sign in pill before it can be pressed: a quiet lavender, on purpose. */
 const DISPLAY = 'PlusJakartaSans-ExtraBold';
 const BODY = 'PlusJakartaSans-Medium';
 
@@ -294,7 +285,7 @@ export function AuthFlow({ flow }: { flow: AuthFlowKind }) {
     borderWidth: 1,
     borderColor: theme.color.border,
     borderRadius: 12,
-    backgroundColor: '#FFFFFF',
+    backgroundColor: theme.color.surface,
     paddingHorizontal: 14,
     flexDirection: 'row',
     alignItems: 'center',
@@ -351,7 +342,7 @@ export function AuthFlow({ flow }: { flow: AuthFlowKind }) {
             the profile keeps its placeholder and settings can rename it. */}
         {askName ? (
           <View style={[fieldStyle, { marginBottom: 12 }]}>
-            <Ionicons name="person-outline" size={18} color={GLYPH} />
+            <Ionicons name="person-outline" size={18} color={theme.color.textMuted} />
             <TextInput
               maxFontSizeMultiplier={COMPACT_TYPE_CAP}
               value={name}
@@ -362,13 +353,13 @@ export function AuthFlow({ flow }: { flow: AuthFlowKind }) {
               textContentType="name"
               accessibilityLabel={t.common.yourName}
               placeholder={t.common.yourName}
-              placeholderTextColor={PLACEHOLDER}
+              placeholderTextColor={theme.color.textFaint}
               style={inputStyle}
             />
           </View>
         ) : null}
         <View style={fieldStyle}>
-          <Ionicons name="mail-outline" size={18} color={GLYPH} />
+          <Ionicons name="mail-outline" size={18} color={theme.color.textMuted} />
           <TextInput
             maxFontSizeMultiplier={COMPACT_TYPE_CAP}
             value={identifier}
@@ -381,12 +372,12 @@ export function AuthFlow({ flow }: { flow: AuthFlowKind }) {
             autoComplete="username"
             accessibilityLabel={isSignup ? t.signIn.emailAddress : t.signIn.identifier}
             placeholder={isSignup ? t.signIn.emailAddress : t.signIn.identifier}
-            placeholderTextColor={PLACEHOLDER}
+            placeholderTextColor={theme.color.textFaint}
             style={inputStyle}
           />
         </View>
         <View style={[fieldStyle, { marginTop: 10 }]}>
-          <Ionicons name="lock-closed-outline" size={18} color={GLYPH} />
+          <Ionicons name="lock-closed-outline" size={18} color={theme.color.textMuted} />
           <TextInput
             maxFontSizeMultiplier={COMPACT_TYPE_CAP}
             value={password}
@@ -396,7 +387,7 @@ export function AuthFlow({ flow }: { flow: AuthFlowKind }) {
             autoComplete={isSignup ? 'new-password' : 'current-password'}
             accessibilityLabel={t.signIn.password}
             placeholder={t.signIn.password}
-            placeholderTextColor={PLACEHOLDER}
+            placeholderTextColor={theme.color.textFaint}
             style={inputStyle}
           />
           <Pressable
@@ -415,7 +406,7 @@ export function AuthFlow({ flow }: { flow: AuthFlowKind }) {
             <Ionicons
               name={passwordShown ? 'eye-off-outline' : 'eye-outline'}
               size={20}
-              color={GLYPH}
+              color={theme.color.textMuted}
             />
           </Pressable>
         </View>
@@ -449,7 +440,12 @@ export function AuthFlow({ flow }: { flow: AuthFlowKind }) {
           (!identifier.trim() || password.length < 8) ? (
             <Text
               accessibilityLiveRegion="polite"
-              style={{ fontSize: 12, color: MUTED, textAlign: 'center', marginTop: 8 }}
+              style={{
+                fontSize: 12,
+                color: theme.color.textMuted,
+                textAlign: 'center',
+                marginTop: 8,
+              }}
             >
               {!identifier.trim()
                 ? isSignup
@@ -469,7 +465,7 @@ export function AuthFlow({ flow }: { flow: AuthFlowKind }) {
         style={{ gap: 12 }}
       >
         {/* The code face: what was mailed, where, and the way back. */}
-        <Text style={{ fontSize: 14, color: MUTED }}>
+        <Text style={{ fontSize: 14, color: theme.color.textMuted }}>
           {t.signIn.emailCodeSentTo.replace('{value}', identifier.trim())}
         </Text>
         <View style={fieldStyle}>
@@ -483,13 +479,13 @@ export function AuthFlow({ flow }: { flow: AuthFlowKind }) {
             autoComplete="one-time-code"
             accessibilityLabel={t.contact.verificationCode}
             placeholder="123456"
-            placeholderTextColor={PLACEHOLDER}
+            placeholderTextColor={theme.color.textFaint}
             style={{
               flex: 1,
               fontSize: 26,
               fontWeight: '700',
               letterSpacing: 8,
-              color: INK,
+              color: theme.color.text,
               paddingVertical: 0,
             }}
           />
@@ -658,7 +654,7 @@ export function AuthFlow({ flow }: { flow: AuthFlowKind }) {
                 bottom: 0,
                 borderTopLeftRadius: 30,
                 borderTopRightRadius: 30,
-                backgroundColor: '#FFFFFF',
+                backgroundColor: theme.color.surface,
               }}
             >
               <ScrollView
@@ -684,7 +680,7 @@ export function AuthFlow({ flow }: { flow: AuthFlowKind }) {
                       fontFamily: DISPLAY,
                       fontSize: 24,
                       lineHeight: 30,
-                      color: INK,
+                      color: theme.color.text,
                       letterSpacing: -0.6,
                     }}
                   >
@@ -696,7 +692,7 @@ export function AuthFlow({ flow }: { flow: AuthFlowKind }) {
                       fontFamily: BODY,
                       fontSize: 14,
                       lineHeight: 20,
-                      color: MUTED,
+                      color: theme.color.textMuted,
                       marginTop: 2,
                     }}
                   >
@@ -717,7 +713,7 @@ export function AuthFlow({ flow }: { flow: AuthFlowKind }) {
                       <View style={{ flex: 1, height: 1, backgroundColor: theme.color.border }} />
                       <Text
                         maxFontSizeMultiplier={COMPACT_TYPE_CAP}
-                        style={{ fontSize: 14, color: MUTED }}
+                        style={{ fontSize: 14, color: theme.color.textMuted }}
                       >
                         {t.signIn.orContinueWith}
                       </Text>
@@ -753,7 +749,9 @@ export function AuthFlow({ flow }: { flow: AuthFlowKind }) {
                     {/* Only the guest upgrade, where the reassurance answers a
                         real question: "does my week of expenses come with me?" */}
                     {isGuest ? (
-                      <Text style={{ fontSize: 12, color: MUTED, textAlign: 'center' }}>
+                      <Text
+                        style={{ fontSize: 12, color: theme.color.textMuted, textAlign: 'center' }}
+                      >
                         {t.signIn.guestFootnote}
                       </Text>
                     ) : null}
@@ -925,7 +923,12 @@ function TextLink({
   testID?: string;
 }) {
   const theme = useTheme();
-  const color = tone === 'brand' ? theme.color.brand : tone === 'muted' ? MUTED : FAINT;
+  const color =
+    tone === 'brand'
+      ? theme.color.brand
+      : tone === 'muted'
+        ? theme.color.textMuted
+        : theme.color.textFaint;
   return (
     <Pressable
       testID={testID}
@@ -1038,6 +1041,7 @@ function RoundWay({
   face: string;
   children: ReactNode;
 }) {
+  const theme = useTheme();
   return (
     <Pressable
       testID={testID}
@@ -1061,12 +1065,15 @@ function RoundWay({
           justifyContent: 'center',
           backgroundColor: face,
           borderWidth: 1,
-          borderColor: FIELD_LINE,
+          borderColor: theme.color.border,
         }}
       >
         {children}
       </View>
-      <Text maxFontSizeMultiplier={COMPACT_TYPE_CAP} style={{ fontSize: 13, color: MUTED }}>
+      <Text
+        maxFontSizeMultiplier={COMPACT_TYPE_CAP}
+        style={{ fontSize: 13, color: theme.color.textMuted }}
+      >
         {caption}
       </Text>
     </Pressable>

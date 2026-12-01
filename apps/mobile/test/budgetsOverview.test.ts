@@ -70,7 +70,6 @@ describe('budgets screen shape', () => {
     expect(src).toMatch(/<PlanningTabs/);
     expect(src).toMatch(/t\.planMonth\.byCategory/);
     expect(src).toMatch(/c\.manage/);
-    expect(src).toMatch(/'\/personal\/spending'/);
     expect(src).toMatch(/'\/settings\/categories'/);
   });
   it('switches Planning screens by replace, not push', () => {

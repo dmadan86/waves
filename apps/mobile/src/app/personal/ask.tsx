@@ -44,7 +44,7 @@ type State =
   | { name: 'idle' }
   | { name: 'asking'; question: string }
   | { name: 'answered'; question: string; answer: AskAnswer }
-  | { name: 'error'; message: string };
+  | { name: 'error'; message: string; declined?: boolean };
 
 const TILE_ICON = {
   spent: 'wallet-outline',
@@ -154,7 +154,7 @@ function AskScreenBody() {
     }
     // No consent, no call: nothing leaves the phone until the person allows it.
     if (!(await ensureAiConsent(viewerId, confirm, t))) {
-      setState({ name: 'error', message: t.spacePrivacy.aiDeclined });
+      setState({ name: 'error', message: t.spacePrivacy.aiDeclined, declined: true });
       return;
     }
     setState({ name: 'asking', question });
@@ -354,7 +354,9 @@ function AskScreenBody() {
           </Row>
         ) : null}
 
-        {state.name === 'error' ? <Callout tone="negative">{state.message}</Callout> : null}
+        {state.name === 'error' ? (
+          <Callout tone={state.declined ? 'info' : 'negative'}>{state.message}</Callout>
+        ) : null}
 
         {state.name === 'answered' ? (
           <View style={{ gap: theme.spacing.md }} accessibilityLiveRegion="polite">
