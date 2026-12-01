@@ -39,6 +39,13 @@ export const INVITE_COMPONENTS = [
   { '/': '/settle-up', comment: 'Siri: settle up' },
 ];
 
+/**
+ * The App Clip's app id: the app's, plus `.clip`. Apple reads `appclips` from
+ * this same document, so an invite link can launch the clip on a phone that does
+ * not have Waves (targets/clip, docs/specs/ios-app-clip.md).
+ */
+export const CLIP_APP_ID = `${APP_ID}.clip`;
+
 export const runtime = 'nodejs';
 
 export function GET(): Response {
@@ -47,6 +54,7 @@ export function GET(): Response {
       applinks: {
         details: [{ appIDs: [APP_ID], components: INVITE_COMPONENTS }],
       },
+      appclips: { apps: [CLIP_APP_ID] },
     },
     {
       headers: {

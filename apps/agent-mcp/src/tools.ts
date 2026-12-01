@@ -286,6 +286,101 @@ async function loadSettlements(
   }));
 }
 
+/** One side of a transfer: who, and for a payee how to pay them. */
+export type PlanParty = {
+  memberId: string;
+  name: string;
+  isYou: boolean;
+  unitId?: string;
+  rail?: string | null;
+  handle?: string | null;
+};
+
+export interface SettlementPlan {
+  simplified: boolean;
+  settled: boolean;
+  transfers: { from: PlanParty; to: PlanParty; amount: string; currency: string }[];
+  pending: Record<string, unknown>[];
+}
+
+/**
+ * Who should pay whom to settle a group: the `settlement_plan` tool's body, and
+ * the App Clip's `/api/clip/summary` route. Runs as whoever `supabase` is, so RLS
+ * decides what it can see. Honours simplify_debts, placeholders and pending settlements.
+ */
+export async function settlementPlan(
+  supabase: SupabaseClient,
+  meId: string,
+  groupId: string,
+  by: 'member' | 'family' = 'member',
+): Promise<SettlementPlan | ToolResult> {
+  const { data: group, error: groupError } = await supabase
+    .from('groups')
+    .select('simplify_debts')
+    .eq('id', groupId)
+    .is('deleted_at', null)
+    .maybeSingle();
+  if (groupError) return fail(groupError.message);
+  if (!group) return fail(NO_SUCH_GROUP);
+
+  const members = await loadMembers(supabase, meId, groupId);
+  if (!Array.isArray(members)) return members;
+
+  let transfers: Transfer[];
+  const loaded = by === 'family' ? await loadUnits(supabase, groupId) : { units: null };
+  if (!('units' in loaded)) return loaded;
+  const { units } = loaded;
+  if (by === 'family' || group.simplify_debts) {
+    const { data, error } = await supabase
+      .from('group_balances')
+      .select('member_id, currency, balance')
+      .eq('group_id', groupId);
+    if (error) return fail(error.message);
+    const ghosts = new Set(members.filter((m) => m.isGhost).map((m) => m.memberId));
+    if (by === 'family' || ghosts.size === 0) {
+      transfers = simplifyNet(by === 'family' ? rollUpByFamily(data ?? [], units) : (data ?? []));
+    } else {
+      const pairs = await supabase
+        .from('pairwise_balances')
+        .select('from_member_id, to_member_id, currency, amount')
+        .eq('group_id', groupId);
+      if (pairs.error) return fail(pairs.error.message);
+      transfers = simplifyNetKeepingGhostsDirect(data ?? [], pairs.data ?? [], ghosts);
+    }
+  } else {
+    const { data, error } = await supabase
+      .from('pairwise_balances')
+      .select('from_member_id, to_member_id, currency, amount')
+      .eq('group_id', groupId);
+    if (error) return fail(error.message);
+    transfers = pairwiseTransfers(data ?? []);
+  }
+
+  const pending = await loadSettlements(supabase, groupId, members, {
+    status: 'initiated',
+    limit: 50,
+  });
+  if (!Array.isArray(pending)) return pending;
+
+  const who = partyOf(members);
+  // A family key stands for its head, who pays and is paid; the family name leads.
+  const side = (key: string) => {
+    const named = unitName(units, key);
+    return named === null ? who(key) : { ...who(headOf(units, key)), unitId: key, name: named };
+  };
+  return {
+    simplified: Boolean(group.simplify_debts),
+    settled: transfers.length === 0,
+    transfers: transfers.map((t) => ({
+      from: side(t.from),
+      to: { ...side(t.to), ...payee(members, headOf(units, t.to)) },
+      amount: t.amount.toString(),
+      currency: t.currency,
+    })),
+    pending,
+  };
+}
+
 /**
  * Every tool this server offers, over whichever transport is carrying it.
  *
@@ -439,73 +534,8 @@ export function buildWavesServer(
       inputSchema: { groupId: GroupId, by: By },
     },
     async ({ groupId, by }): Promise<ToolResult> => {
-      const { data: group, error: groupError } = await supabase
-        .from('groups')
-        .select('simplify_debts')
-        .eq('id', groupId)
-        .is('deleted_at', null)
-        .maybeSingle();
-      if (groupError) return fail(groupError.message);
-      if (!group) return fail(NO_SUCH_GROUP);
-
-      const members = await loadMembers(supabase, meId, groupId);
-      if (!Array.isArray(members)) return members;
-
-      let transfers: Transfer[];
-      const loaded = by === 'family' ? await loadUnits(supabase, groupId) : { units: null };
-      if (!('units' in loaded)) return loaded;
-      const { units } = loaded;
-      if (by === 'family' || group.simplify_debts) {
-        const { data, error } = await supabase
-          .from('group_balances')
-          .select('member_id, currency, balance')
-          .eq('group_id', groupId);
-        if (error) return fail(error.message);
-        const ghosts = new Set(members.filter((m) => m.isGhost).map((m) => m.memberId));
-        if (by === 'family' || ghosts.size === 0) {
-          transfers = simplifyNet(
-            by === 'family' ? rollUpByFamily(data ?? [], units) : (data ?? []),
-          );
-        } else {
-          const pairs = await supabase
-            .from('pairwise_balances')
-            .select('from_member_id, to_member_id, currency, amount')
-            .eq('group_id', groupId);
-          if (pairs.error) return fail(pairs.error.message);
-          transfers = simplifyNetKeepingGhostsDirect(data ?? [], pairs.data ?? [], ghosts);
-        }
-      } else {
-        const { data, error } = await supabase
-          .from('pairwise_balances')
-          .select('from_member_id, to_member_id, currency, amount')
-          .eq('group_id', groupId);
-        if (error) return fail(error.message);
-        transfers = pairwiseTransfers(data ?? []);
-      }
-
-      const pending = await loadSettlements(supabase, groupId, members, {
-        status: 'initiated',
-        limit: 50,
-      });
-      if (!Array.isArray(pending)) return pending;
-
-      const who = partyOf(members);
-      // A family key stands for its head, who pays and is paid; the family name leads.
-      const side = (key: string) => {
-        const named = unitName(units, key);
-        return named === null ? who(key) : { ...who(headOf(units, key)), unitId: key, name: named };
-      };
-      return ok({
-        simplified: Boolean(group.simplify_debts),
-        settled: transfers.length === 0,
-        transfers: transfers.map((t) => ({
-          from: side(t.from),
-          to: { ...side(t.to), ...payee(members, headOf(units, t.to)) },
-          amount: t.amount.toString(),
-          currency: t.currency,
-        })),
-        pending,
-      });
+      const plan = await settlementPlan(supabase, meId, groupId, by);
+      return 'content' in plan ? plan : ok(plan);
     },
   );
 
