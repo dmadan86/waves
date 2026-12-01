@@ -269,22 +269,38 @@ function EntryRow({
 
   return (
     <Row style={{ alignItems: 'stretch' }}>
-      <View style={{ minWidth: TIME_COL, paddingTop: theme.spacing.md }}>
+      {/* Fixed width: every card in a day starts at the same x; text wraps or shrinks to fit. */}
+      <View style={{ width: TIME_COL, paddingTop: theme.spacing.md }}>
         {time ? (
           <>
-            <Text style={{ fontSize: 12, lineHeight: 15, color: muted }}>{time[0]}</Text>
+            <Text
+              numberOfLines={1}
+              adjustsFontSizeToFit
+              minimumFontScale={0.7}
+              style={{ fontSize: 12, lineHeight: 15, color: muted }}
+            >
+              {time[0]}
+            </Text>
             {time[1] ? (
-              <Text style={{ fontSize: 11, lineHeight: 14, color: muted }}>{time[1]}</Text>
+              <Text
+                numberOfLines={1}
+                adjustsFontSizeToFit
+                minimumFontScale={0.7}
+                style={{ fontSize: 11, lineHeight: 14, color: muted }}
+              >
+                {time[1]}
+              </Text>
             ) : null}
           </>
         ) : (
           <Text
             numberOfLines={2}
             adjustsFontSizeToFit
-            minimumFontScale={0.8}
+            minimumFontScale={0.7}
             style={{ fontSize: 11, lineHeight: 14, color: muted }}
           >
-            {t.timeline.addedLater}
+            {/* One word per line where it can ("Added" / "later"), like "8:51" / "AM". */}
+            {t.timeline.addedLater.replace(' ', '\n')}
           </Text>
         )}
       </View>
