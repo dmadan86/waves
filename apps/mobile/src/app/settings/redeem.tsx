@@ -232,7 +232,7 @@ export default function RedeemScreen() {
                 <Ionicons
                   name={directionalIcon('arrow-forward')}
                   size={22}
-                  color={theme.color.onBrand}
+                  color="#FFFFFF"
                   style={{ position: 'absolute', end: 20 }}
                 />
               </View>

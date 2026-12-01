@@ -2000,7 +2000,7 @@ function LinkDriveButton({
         )}
       </View>
       <Text style={{ flex: 1, fontSize: 16, fontWeight: '700', color: '#FFFFFF' }}>{label}</Text>
-      <Ionicons name={directionalIcon('chevron-forward')} size={18} color={theme.color.onBrand} />
+      <Ionicons name={directionalIcon('chevron-forward')} size={18} color="#FFFFFF" />
     </Pressable>
   );
 }

@@ -393,9 +393,9 @@ export default function DeleteAccountScreen() {
             })}
           >
             {busy ? (
-              <ActivityIndicator color={theme.color.onBrand} />
+              <ActivityIndicator color="#FFFFFF" />
             ) : (
-              <Ionicons name="trash-outline" size={iconSize.lg} color={theme.color.onBrand} />
+              <Ionicons name="trash-outline" size={iconSize.lg} color="#FFFFFF" />
             )}
             <Text variant="subheading" style={{ color: '#FFFFFF', fontWeight: '700' }}>
               {busy ? t.privacy.deleteWorking : t.privacy.deleteButton}

@@ -184,7 +184,7 @@ export default function StorageUsageScreen() {
                 },
               ]}
             >
-              <Ionicons name="rocket-outline" size={18} color={theme.color.onBrand} />
+              <Ionicons name="rocket-outline" size={18} color="#FFFFFF" />
               <Text style={{ fontSize: 15, fontWeight: '700', color: '#FFFFFF' }}>
                 {t.storage.upgrade}
               </Text>

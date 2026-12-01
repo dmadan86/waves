@@ -290,11 +290,7 @@ export function IntroCards({
               {isLast ? t.getStarted : t.next}
             </Text>
             {/* Mirrored with the layout: "next" never points backwards. */}
-            <Ionicons
-              name={directionalIcon('arrow-forward')}
-              size={18}
-              color={theme.color.onBrand}
-            />
+            <Ionicons name={directionalIcon('arrow-forward')} size={18} color="#FFFFFF" />
           </Animated.View>
         </Pressable>
       </View>
