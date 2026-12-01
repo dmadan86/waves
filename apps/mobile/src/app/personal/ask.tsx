@@ -21,7 +21,6 @@ import {
   Button,
   Callout,
   Card,
-  directionalIcon,
   iconSize,
   Row,
   Screen,
