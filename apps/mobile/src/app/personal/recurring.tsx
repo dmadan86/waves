@@ -52,6 +52,7 @@ import { router } from '@/lib/navigation';
 import { frequencyLabel } from '@/lib/frequencyLabel';
 import { OverflowMenu, type OverflowMenuItem } from '@/components/OverflowMenu';
 import { dueCaption } from '@/lib/dueCaption';
+import { useAttempt } from '@/lib/useAttempt';
 import { useOverflowAnchor } from '@/lib/useOverflowAnchor';
 
 function RecurringScreenBody() {
@@ -65,6 +66,7 @@ function RecurringScreenBody() {
   const dc = useDefaultCurrency();
 
   const deletion = useDeletePersonalRecord();
+  const attempt = useAttempt('recurring.write');
   const [today] = useState(() => todayIso());
   const [period, setPeriod] = useState<Period>(() => planMonthOf(todayIso()));
   const [view, setView] = useState<'upcoming' | 'all'>('upcoming');
@@ -120,15 +122,17 @@ function RecurringScreenBody() {
       icon: rule.active ? 'pause-outline' : 'play-outline',
       label: rule.active ? t.personal.pauseRecurring : t.personal.resumeRecurring,
       onPress: () =>
-        upsert.mutate({
-          recordId: rule.id,
-          recordKind: 'recurring',
-          data: encodeRecurring({
-            ...rule,
-            active: !rule.active,
-            ...(!rule.active ? { nextDate: skipOverdueOccurrences(rule, today) } : {}),
+        attempt(
+          upsert.mutateAsync({
+            recordId: rule.id,
+            recordKind: 'recurring',
+            data: encodeRecurring({
+              ...rule,
+              active: !rule.active,
+              ...(!rule.active ? { nextDate: skipOverdueOccurrences(rule, today) } : {}),
+            }),
           }),
-        }),
+        ),
     },
     {
       icon: 'trash-outline',
@@ -142,7 +146,7 @@ function RecurringScreenBody() {
           {
             text: t.common.delete,
             style: 'destructive',
-            onPress: () => deletion.mutate(id),
+            onPress: () => attempt(deletion.mutateAsync(id)),
           },
         ]);
       },

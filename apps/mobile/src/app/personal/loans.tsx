@@ -728,7 +728,12 @@ function loanMenuItems(
       disabled: !unlinkable,
       hint: unlinkable ? undefined : t.personal.cannotStopSharing,
       onPress: () => {
-        if (unlinkable) void unshare.mutateAsync(loan).then(close);
+        if (unlinkable)
+          void unshare
+            .mutateAsync(loan)
+            .then(close, (caught) =>
+              toast.show(friendlyError(caught, t.couldNotSave, 'loans.unshare'), 'negative'),
+            );
       },
     });
   items.push({

@@ -254,7 +254,7 @@ function RentalsBody() {
                     r.inDays < 0
                       ? plural(locale, -r.inDays, c.billOverdue).replaceAll('{amount}', amount)
                       : r.inDays === 0
-                        ? fill(c.rentRowDue, { amount, date: t.personal.today.toLowerCase() })
+                        ? fill(c.rentRowDueToday, { amount })
                         : fill(c.rentRowDue, { amount, date: shortDate(r.dueDate) })
                   }
                   subtitleTone={r.inDays < 0 ? 'negative' : 'muted'}
