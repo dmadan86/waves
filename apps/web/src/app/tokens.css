@@ -25,6 +25,7 @@
   --w-button-primary: #0A66C2;
   --w-button-primary-pressed: #004182;
   --w-on-button-primary: #FFFFFF;
+  --w-fixed-white: #FFFFFF;
   --w-selected-fill: #181818;
   --w-on-selected-fill: #FFFFFF;
   --w-skeleton: #D9DAE6;
@@ -92,6 +93,7 @@
     --w-button-primary: #0A66C2;
     --w-button-primary-pressed: #004182;
     --w-on-button-primary: #FFFFFF;
+    --w-fixed-white: #FFFFFF;
     --w-selected-fill: #181818;
     --w-on-selected-fill: #FFFFFF;
     --w-skeleton: #2A2A47;
@@ -159,6 +161,7 @@
   --w-button-primary: #0A66C2;
   --w-button-primary-pressed: #004182;
   --w-on-button-primary: #FFFFFF;
+  --w-fixed-white: #FFFFFF;
   --w-selected-fill: #181818;
   --w-on-selected-fill: #FFFFFF;
   --w-skeleton: #2A2A47;
