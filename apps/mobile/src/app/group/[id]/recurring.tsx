@@ -85,6 +85,14 @@ function GroupRecurringScreen() {
       <PlainHeader
         title={t.groupRecurring.title}
         subtitle={group.data ? groupLabel(group.data, members.data ?? []) : undefined}
+        trailing={
+          <IconButton
+            label={t.addExpense}
+            onPress={() => router.push(`/group/${groupId}/add-expense`)}
+          >
+            <Ionicons name="add" size={iconSize.xxl} color={theme.color.brand} />
+          </IconButton>
+        }
       />
 
       <ScrollView
