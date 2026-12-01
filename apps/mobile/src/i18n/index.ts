@@ -4791,6 +4791,7 @@ export interface UiStrings {
     searchFriends: string;
     noFriendMatches: string;
     noFriendsInFilter: string;
+    settledChip: string;
     allSquare: string;
     allSquareBody: string;
     owesYou: string;
@@ -6394,6 +6395,7 @@ export interface UiStrings {
     afterSimplifying: string;
     onWaves: string;
     moreOptions: string;
+    mergeWith: string;
     pairSubtitle: string;
     /** Carries `{on}` and `{all}`: some of the shared groups simplify, some do not. */
     simplifyMixed: string;
@@ -7287,6 +7289,7 @@ export interface UiStrings {
     orderDmy: string;
     orderMdy: string;
     readAsOther: string;
+    currencyChange: string;
   };
   smsInbox: {
     title: string;
@@ -14041,6 +14044,7 @@ const en: UiStrings = {
     searchFriends: 'Search friends',
     noFriendMatches: 'No friend matches that name',
     noFriendsInFilter: 'Nobody here',
+    settledChip: 'Settled',
     allSquare: 'All square',
     allSquareBody: 'Nobody owes you and you owe nobody. New balances show up here.',
     owesYou: 'Owes you',
@@ -15319,6 +15323,7 @@ const en: UiStrings = {
     afterSimplifying: 'after simplifying',
     onWaves: 'On Waves',
     moreOptions: 'More options',
+    mergeWith: 'Merge with another person',
     pairSubtitle: 'You and {name}',
     simplifyMixed: 'Simplify is on in {on} of {all} groups',
     settleOneByOne: 'Settle one group at a time',
@@ -16139,6 +16144,7 @@ const en: UiStrings = {
     orderDmy: 'day/month',
     orderMdy: 'month/day',
     readAsOther: 'Read as {order}',
+    currencyChange: 'Currency: {code}',
   },
   smsInbox: {
     title: 'Bank messages',
@@ -22831,6 +22837,7 @@ const ta: UiStrings = {
     searchFriends: 'நண்பரைத் தேடுங்கள்',
     noFriendMatches: 'பொருந்தும் நண்பர் இல்லை',
     noFriendsInFilter: 'இங்கே யாரும் இல்லை',
+    settledChip: 'தீர்ந்தவர்கள்',
     allSquare: 'எல்லாம் சரி',
     allSquareBody:
       'உங்களுக்கு யாரும் தர வேண்டியதில்லை, நீங்களும் யாருக்கும் தர வேண்டியதில்லை. புதிய பாக்கிகள் இங்கே தோன்றும்.',
@@ -24142,6 +24149,7 @@ const ta: UiStrings = {
     afterSimplifying: 'எளிமைப்படுத்திய பின்',
     onWaves: 'Waves-ல் உள்ளார்',
     moreOptions: 'மேலும் விருப்பங்கள்',
+    mergeWith: 'வேறொருவருடன் இணை',
     pairSubtitle: 'நீங்களும் {name}-உம்',
     simplifyMixed: '{all} குழுக்களில் {on}-ல் எளிமைப்படுத்தல் இயக்கத்தில் உள்ளது',
     settleOneByOne: 'ஒரு நேரத்தில் ஒரு குழுவைத் தீர்க்கவும்',
@@ -24982,6 +24990,7 @@ const ta: UiStrings = {
     orderDmy: 'நாள்/மாதம்',
     orderMdy: 'மாதம்/நாள்',
     readAsOther: '{order} எனப் படி',
+    currencyChange: 'நாணயம்: {code}',
   },
   smsInbox: {
     title: 'வங்கிச் செய்திகள்',
@@ -31645,6 +31654,7 @@ const hi: UiStrings = {
     searchFriends: 'दोस्त खोजें',
     noFriendMatches: 'कोई दोस्त नहीं मिला',
     noFriendsInFilter: 'यहाँ कोई नहीं',
+    settledChip: 'हिसाब बराबर',
     allSquare: 'सब बराबर',
     allSquareBody: 'न किसी पर आपका बाकी है, न आप पर किसी का। नए हिसाब यहाँ दिखेंगे।',
     owesYou: 'आपको मिलने हैं',
@@ -32916,6 +32926,7 @@ const hi: UiStrings = {
     afterSimplifying: 'सरल करने के बाद',
     onWaves: 'Waves पर है',
     moreOptions: 'और विकल्प',
+    mergeWith: 'किसी और के साथ मिलाएँ',
     pairSubtitle: 'आप और {name}',
     simplifyMixed: '{all} में से {on} ग्रुप में सरलीकरण चालू है',
     settleOneByOne: 'एक बार में एक ग्रुप चुकाएँ',
@@ -33718,6 +33729,7 @@ const hi: UiStrings = {
     orderDmy: 'दिन/महीना',
     orderMdy: 'महीना/दिन',
     readAsOther: '{order} के रूप में पढ़ें',
+    currencyChange: 'मुद्रा: {code}',
   },
   smsInbox: {
     title: 'बैंक संदेश',
@@ -40553,6 +40565,7 @@ const ar: UiStrings = {
     searchFriends: 'ابحث عن صديق',
     noFriendMatches: 'لا يوجد صديق مطابق',
     noFriendsInFilter: 'لا أحد هنا',
+    settledChip: 'تمت التسوية',
     allSquare: 'كل شيء متساوٍ',
     allSquareBody: 'لا أحد يدين لك ولا أنت تدين لأحد. ستظهر هنا أي مبالغ جديدة.',
     owesYou: 'لك عندهم',
@@ -42033,6 +42046,7 @@ const ar: UiStrings = {
     afterSimplifying: 'بعد التبسيط',
     onWaves: 'على Waves',
     moreOptions: 'خيارات أخرى',
+    mergeWith: 'دمج مع شخص آخر',
     pairSubtitle: 'أنت و{name}',
     simplifyMixed: 'التبسيط مفعّل في {on} من {all} مجموعات',
     settleOneByOne: 'سوِّ مجموعة واحدة في كل مرة',
@@ -42951,6 +42965,7 @@ const ar: UiStrings = {
     orderDmy: 'يوم/شهر',
     orderMdy: 'شهر/يوم',
     readAsOther: 'اقرأ كـ {order}',
+    currencyChange: 'العملة: {code}',
   },
   smsInbox: {
     title: 'رسائل البنك',

@@ -65,7 +65,7 @@ import {
 import { sendNudge } from '@/lib/nudge';
 import { useBlockedUsers } from '@/data/blocked';
 import { defaultMergeName, duplicateNameKey } from '@/data/mergePeople';
-import { useKnownPeopleCount, usePeopleBalances } from '@/data/hooks';
+import { useKnownPeopleCount, usePeopleBalances, useSettledPeople } from '@/data/hooks';
 import { useAuth } from '@/lib/auth';
 import {
   commonOnlyGroupId,
@@ -379,10 +379,24 @@ function FriendsScreen() {
   const searchable = sorted.length >= SEARCH_FROM;
   const needle = searchable ? fold(query.trim()) : '';
   const [direction, setDirection] = useState<DirectionFilter>('all');
+  const owedKeys = useMemo(() => new Set(rows.map((r) => r.person_key)), [rows]);
+  const settledPeople = useSettledPeople(profile?.id ?? null, owedKeys);
   const persons = useMemo(() => {
+    if (direction === 'settled') {
+      return settledPeople
+        .filter((p) => !needle || fold(p.display_name).includes(needle))
+        .sort((a, b) => a.display_name.localeCompare(b.display_name))
+        .map((p): PersonGroup => ({
+          ...p,
+          entries: [],
+          topAbs: 0n,
+          lastActivityAt: null,
+          is_demo: false,
+        }));
+    }
     const byName = needle ? sorted.filter((p) => fold(p.display_name).includes(needle)) : sorted;
     return filterByDirection(byName, direction);
-  }, [sorted, needle, direction]);
+  }, [sorted, needle, direction, settledPeople]);
   const friendsAds = useAdPlan('friends', {
     rowCount: persons.length,
     surfaceState: { selectMode },
@@ -572,6 +586,9 @@ function FriendsScreen() {
                           { value: 'all', label: t.homeToday.all },
                           { value: 'owed', label: t.tabs.owesYou },
                           { value: 'owe', label: t.tabs.youOweThem },
+                          ...(settledPeople.length > 0
+                            ? [{ value: 'settled' as const, label: t.tabs.settledChip }]
+                            : []),
                         ]}
                       />
                     </View>
@@ -1313,7 +1330,11 @@ const PersonRow = memo(function PersonRow({
           // The first amount is always the same size, whether the person holds one
           // currency or four; the currencies under it are the detail. Never summed.
           <View style={{ alignItems: 'flex-end', maxWidth: '100%' }}>
-            {hidden ? (
+            {entries.length === 0 ? (
+              <Text variant="caption" tone="muted">
+                {t.tabs.settledChip}
+              </Text>
+            ) : hidden ? (
               <Text variant="subheading" style={{ fontWeight: '600' }}>
                 {BALANCE_MASK}
               </Text>
