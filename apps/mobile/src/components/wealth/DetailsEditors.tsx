@@ -2,8 +2,7 @@
 
 import { useState, type ReactNode } from 'react';
 import Ionicons from '@expo/vector-icons/Ionicons';
-import { Pressable, ScrollView, View } from 'react-native';
-import { TextInput } from 'react-native';
+import { Pressable, ScrollView, TextInput, View } from 'react-native';
 
 import {
   CONTACTS_MAX,
