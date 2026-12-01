@@ -260,6 +260,26 @@ export function TicketForm({ groupId }: { groupId: string }) {
               </Pressable>
             ))}
           </ScrollView>
+          {clients.canAdd ? (
+            <Pressable
+              accessibilityRole="button"
+              onPress={() => {
+                setPickClient(false);
+                router.push(`/group/${groupId}/company-client-add`);
+              }}
+              style={{
+                minHeight: 44,
+                flexDirection: 'row',
+                alignItems: 'center',
+                gap: theme.spacing.sm,
+              }}
+            >
+              <Ionicons name="add" size={20} color={theme.color.brand} />
+              <Text style={{ fontWeight: '700', color: theme.color.brand }}>
+                {t.companyClients.addClient}
+              </Text>
+            </Pressable>
+          ) : null}
         </View>
       </Sheet>
     </Screen>

@@ -815,7 +815,7 @@ function DocumentForm({
             disabled={busy}
             onPress={() => void submit(false)}
             style={{
-              flex: 2,
+              flex: 1,
               height: 48,
               flexDirection: 'row',
               alignItems: 'center',
@@ -830,21 +830,6 @@ function DocumentForm({
             <Text style={{ color: theme.color.onBrand, fontWeight: '700' }}>
               {doc ? c.saveChanges : c.save}
             </Text>
-          </Pressable>
-          <Pressable
-            accessibilityRole="button"
-            onPress={() => router.back()}
-            style={{
-              flex: 1,
-              height: 48,
-              alignItems: 'center',
-              justifyContent: 'center',
-              borderRadius: theme.radius.md,
-              borderWidth: 1.5,
-              borderColor: theme.color.brandSoft,
-            }}
-          >
-            <Text style={{ fontWeight: '700' }}>{t.common.cancel}</Text>
           </Pressable>
         </View>
       </KeyboardAvoidingView>

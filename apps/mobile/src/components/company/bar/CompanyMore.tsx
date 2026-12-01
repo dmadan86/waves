@@ -196,6 +196,7 @@ export function CompanyMore({ groupId }: { groupId: string }) {
             sub: h.hubFiles,
             onPress: () => router.push(`/group/${groupId}/export`),
           },
+          { name: t.companyFiles.title, icon: 'folder-outline', onPress: go('company-files') },
           ...(vendors.canManage
             ? [
                 {

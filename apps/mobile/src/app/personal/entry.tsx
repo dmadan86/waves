@@ -559,6 +559,13 @@ function EntryForm({
                 }}
               />
             ) : null}
+            {showDatePicker && Platform.OS === 'ios' ? (
+              <Button
+                variant="secondary"
+                label={t.common.done}
+                onPress={() => setShowDatePicker(false)}
+              />
+            ) : null}
 
             {/* Everything that only means something once the entry repeats, kept
             below the facts rather than inside the pattern sheet: the sheet

@@ -249,6 +249,9 @@ function ClientForm({ groupId }: { groupId: string }) {
   const [category, setCategory] = useState<string | null>(existing?.category ?? null);
   const [priority, setPriority] = useState<ClientPriority>(existing?.priority ?? 'normal');
   const [notes, setNotes] = useState('');
+  const [moreOpen, setMoreOpen] = useState(
+    Boolean(existing?.email || existing?.companyName || existing?.address),
+  );
   // An existing customer picked from the matches: the new inquiry is added to them instead of a new client.
   const [attached, setAttached] = useState<CompanyClient | null>(null);
   const today = todayIso();
@@ -469,21 +472,45 @@ function ClientForm({ groupId }: { groupId: string }) {
             />
             {attached ? null : (
               <>
-                <SelectField
-                  icon="mail-outline"
-                  label={s.emailPh}
-                  input={input(s.emailPh, email, setEmail, 200, 'email-address')}
-                />
-                <SelectField
-                  icon="business-outline"
-                  label={s.companyPh}
-                  input={input(s.companyPh, company, setCompany, 120)}
-                />
-                <SelectField
-                  icon="location-outline"
-                  label={s.addressPh}
-                  input={input(s.addressPh, address, setAddress, 300)}
-                />
+                <Pressable
+                  accessibilityRole="button"
+                  accessibilityState={{ expanded: moreOpen }}
+                  onPress={() => setMoreOpen((o) => !o)}
+                  style={{
+                    flexDirection: 'row',
+                    alignItems: 'center',
+                    gap: theme.spacing.xs,
+                    minHeight: 40,
+                  }}
+                >
+                  <Text variant="body" style={{ color: theme.color.brand, fontWeight: '700' }}>
+                    {t.expense.moreDetails}
+                  </Text>
+                  <Ionicons
+                    name={moreOpen ? 'chevron-up' : 'chevron-down'}
+                    size={18}
+                    color={theme.color.brand}
+                  />
+                </Pressable>
+                {moreOpen ? (
+                  <>
+                    <SelectField
+                      icon="mail-outline"
+                      label={s.emailPh}
+                      input={input(s.emailPh, email, setEmail, 200, 'email-address')}
+                    />
+                    <SelectField
+                      icon="business-outline"
+                      label={s.companyPh}
+                      input={input(s.companyPh, company, setCompany, 120)}
+                    />
+                    <SelectField
+                      icon="location-outline"
+                      label={s.addressPh}
+                      input={input(s.addressPh, address, setAddress, 300)}
+                    />
+                  </>
+                ) : null}
               </>
             )}
           </Section>

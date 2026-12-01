@@ -167,6 +167,54 @@ export default function AddVendorScreen() {
           wash
         />
         <ScenicBody>
+          <StandardCard>
+            <View style={{ gap: theme.spacing.md }}>
+              <View style={{ flexDirection: 'row', alignItems: 'center', gap: theme.spacing.md }}>
+                <View
+                  style={{
+                    width: 40,
+                    height: 40,
+                    borderRadius: theme.radius.md,
+                    alignItems: 'center',
+                    justifyContent: 'center',
+                    backgroundColor: theme.color.brandSoft,
+                  }}
+                >
+                  <Ionicons name="create-outline" size={20} color={theme.color.brand} />
+                </View>
+                <Text variant="heading" style={{ fontSize: 18 }}>
+                  {s.enterManually}
+                </Text>
+              </View>
+              <Field
+                icon="person-outline"
+                value={name}
+                onChange={setName}
+                placeholder={`${s.name} *`}
+              />
+              <Field
+                icon="call-outline"
+                value={phone}
+                onChange={setPhone}
+                placeholder={s.phoneOptional}
+                maxLength={20}
+                keyboardType="phone-pad"
+              />
+              <Field
+                icon="pricetag-outline"
+                value={category}
+                placeholder={s.categoryOptional}
+                onPress={() => setPicking(true)}
+              />
+            </View>
+          </StandardCard>
+          <View style={{ flexDirection: 'row', alignItems: 'center', gap: theme.spacing.md }}>
+            <View style={{ flex: 1, height: 1, backgroundColor: theme.color.border }} />
+            <Text variant="caption" tone="muted" style={{ fontWeight: '700' }}>
+              {s.or}
+            </Text>
+            <View style={{ flex: 1, height: 1, backgroundColor: theme.color.border }} />
+          </View>
           <View style={{ gap: theme.spacing.sm }}>
             <View style={{ flexDirection: 'row', gap: theme.spacing.sm }}>
               {MODES.map((m) => {
@@ -245,54 +293,6 @@ export default function AddVendorScreen() {
             </Text>
           </Pressable>
           {note ? <Callout tone="negative">{note}</Callout> : null}
-          <View style={{ flexDirection: 'row', alignItems: 'center', gap: theme.spacing.md }}>
-            <View style={{ flex: 1, height: 1, backgroundColor: theme.color.border }} />
-            <Text variant="caption" tone="muted" style={{ fontWeight: '700' }}>
-              {s.or}
-            </Text>
-            <View style={{ flex: 1, height: 1, backgroundColor: theme.color.border }} />
-          </View>
-          <StandardCard>
-            <View style={{ gap: theme.spacing.md }}>
-              <View style={{ flexDirection: 'row', alignItems: 'center', gap: theme.spacing.md }}>
-                <View
-                  style={{
-                    width: 40,
-                    height: 40,
-                    borderRadius: theme.radius.md,
-                    alignItems: 'center',
-                    justifyContent: 'center',
-                    backgroundColor: theme.color.brandSoft,
-                  }}
-                >
-                  <Ionicons name="create-outline" size={20} color={theme.color.brand} />
-                </View>
-                <Text variant="heading" style={{ fontSize: 18 }}>
-                  {s.enterManually}
-                </Text>
-              </View>
-              <Field
-                icon="person-outline"
-                value={name}
-                onChange={setName}
-                placeholder={`${s.name} *`}
-              />
-              <Field
-                icon="call-outline"
-                value={phone}
-                onChange={setPhone}
-                placeholder={s.phoneOptional}
-                maxLength={20}
-                keyboardType="phone-pad"
-              />
-              <Field
-                icon="pricetag-outline"
-                value={category}
-                placeholder={s.categoryOptional}
-                onPress={() => setPicking(true)}
-              />
-            </View>
-          </StandardCard>
         </ScenicBody>
       </ScrollView>
       <View style={{ paddingHorizontal: theme.spacing.lg, paddingBottom: theme.spacing.sm }}>

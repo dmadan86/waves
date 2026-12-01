@@ -28,7 +28,7 @@ export default function CompanyVendorLineScreen() {
   const canManage = raw.canManage && !suspended;
   const f = useVendorFormat(raw.currency);
   const methods = useMethodLabels();
-  const { confirm } = useDialog();
+  const { confirm, choose } = useDialog();
   const review = useReviewVendorLine(id);
   const remove = useVoidVendorLine(id);
   const received = useMarkVendorPaymentReceived(id);
@@ -116,9 +116,21 @@ export default function CompanyVendorLineScreen() {
                 style={{ flex: 1 }}
                 label={s.reject}
                 disabled={review.isPending}
-                onPress={() =>
-                  review.mutate({ line, to: 'rejected' }, { onSuccess: () => router.back() })
-                }
+                onPress={async () => {
+                  const note = await choose({
+                    title: s.rejectWhy,
+                    options: [
+                      { id: s.rejectWrongAmount, label: s.rejectWrongAmount },
+                      { id: s.rejectNotOurs, label: s.rejectNotOurs },
+                      { id: '', label: s.rejectSkip },
+                    ],
+                  });
+                  if (note !== null)
+                    review.mutate(
+                      { line, to: 'rejected', note: note || null },
+                      { onSuccess: () => router.back() },
+                    );
+                }}
               />
               <Button
                 style={{ flex: 1 }}
