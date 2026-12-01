@@ -115,7 +115,7 @@ export function VendorsTab({ groupId }: { groupId: string }) {
             {s.pageSubtitle}
           </Text>
         </View>
-        {canAdd ? (
+        {canAdd && dash.rows.length > 0 ? (
           <Button
             size="sm"
             label={s.addVendor}

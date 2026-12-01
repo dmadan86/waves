@@ -2683,6 +2683,7 @@ export interface UiStrings {
     gstRate: string;
     gstAmount: string;
     gstBefore: string;
+    gstTooBig: string;
     gstTotal: string;
     policiesTitle: string;
     policyReceipt: string;
@@ -3359,6 +3360,7 @@ export interface UiStrings {
     reference: string;
     proofPhoto: string;
     currentOutstanding: string;
+    advanceWithVendor: string;
     remainingAfter: string;
     keptAsAdvance: string;
     recorded: string;
@@ -9327,6 +9329,8 @@ export interface UiStrings {
     add: string;
     addExpense: string;
     addIncome: string;
+    editIncome: string;
+    editExpense: string;
     amount: string;
     note: string;
     notePlaceholder: string;
@@ -12074,6 +12078,7 @@ const en: UiStrings = {
     gstRate: 'GST rate',
     gstAmount: 'GST included',
     gstBefore: 'Before GST',
+    gstTooBig: "GST can't be more than the amount",
     gstTotal: 'GST total',
     policiesTitle: 'Policy hints',
     policyReceipt: 'Receipt above {amount}',
@@ -12751,6 +12756,7 @@ const en: UiStrings = {
     reference: 'Reference (optional)',
     proofPhoto: 'Proof photo (optional)',
     currentOutstanding: 'Current outstanding',
+    advanceWithVendor: 'Advance with vendor',
     remainingAfter: 'Remaining after this: {amount}',
     keptAsAdvance: '{amount} will be kept as advance.',
     recorded: 'Recorded',
@@ -18181,6 +18187,8 @@ const en: UiStrings = {
     add: 'Add',
     addExpense: 'Add expense',
     addIncome: 'Add income',
+    editIncome: 'Edit income',
+    editExpense: 'Edit expense',
     amount: 'Amount',
     note: 'Note',
     notePlaceholder: 'What was it for?',
@@ -20901,6 +20909,7 @@ const ta: UiStrings = {
     gstRate: 'ஜிஎஸ்டி விகிதம்',
     gstAmount: 'உள்ளடங்கிய ஜிஎஸ்டி',
     gstBefore: 'ஜிஎஸ்டிக்கு முன்',
+    gstTooBig: 'ஜிஎஸ்டி தொகையை விட அதிகமாக இருக்கக்கூடாது',
     gstTotal: 'மொத்த ஜிஎஸ்டி',
     policiesTitle: 'கொள்கை குறிப்புகள்',
     policyReceipt: '{amount}க்கு மேல் ரசீது',
@@ -21578,6 +21587,7 @@ const ta: UiStrings = {
     reference: 'குறிப்பு எண் (விருப்பம்)',
     proofPhoto: 'ஆதாரப் புகைப்படம் (விருப்பம்)',
     currentOutstanding: 'தற்போதைய நிலுவை',
+    advanceWithVendor: 'விற்பனையாளரிடம் முன்பணம்',
     remainingAfter: 'இதற்குப் பின் மீதம்: {amount}',
     keptAsAdvance: '{amount} முன்பணமாக வைக்கப்படும்.',
     recorded: 'பதிவானது',
@@ -27092,6 +27102,8 @@ const ta: UiStrings = {
     add: 'சேர்',
     addExpense: 'செலவைச் சேர்',
     addIncome: 'வருமானத்தைச் சேர்',
+    editIncome: 'வருமானத்தைத் திருத்து',
+    editExpense: 'செலவைத் திருத்து',
     amount: 'தொகை',
     note: 'குறிப்பு',
     notePlaceholder: 'எதற்காக?',
@@ -29776,6 +29788,7 @@ const hi: UiStrings = {
     gstRate: 'जीएसटी दर',
     gstAmount: 'शामिल जीएसटी',
     gstBefore: 'जीएसटी से पहले',
+    gstTooBig: 'जीएसटी राशि से ज़्यादा नहीं हो सकता',
     gstTotal: 'कुल जीएसटी',
     policiesTitle: 'नीति संकेत',
     policyReceipt: '{amount} से ऊपर रसीद',
@@ -30451,6 +30464,7 @@ const hi: UiStrings = {
     reference: 'संदर्भ (वैकल्पिक)',
     proofPhoto: 'सबूत की फोटो (वैकल्पिक)',
     currentOutstanding: 'वर्तमान बकाया',
+    advanceWithVendor: 'विक्रेता के पास अग्रिम',
     remainingAfter: 'इसके बाद शेष: {amount}',
     keptAsAdvance: '{amount} अग्रिम के रूप में रखा जाएगा।',
     recorded: 'दर्ज',
@@ -35807,6 +35821,8 @@ const hi: UiStrings = {
     add: 'जोड़ें',
     addExpense: 'खर्च जोड़ें',
     addIncome: 'आय जोड़ें',
+    editIncome: 'आय बदलें',
+    editExpense: 'खर्च बदलें',
     amount: 'राशि',
     note: 'टिप्पणी',
     notePlaceholder: 'किसके लिए था?',
@@ -38678,6 +38694,7 @@ const ar: UiStrings = {
     gstRate: 'نسبة الضريبة',
     gstAmount: 'الضريبة المضمنة',
     gstBefore: 'قبل الضريبة',
+    gstTooBig: 'لا يمكن أن تتجاوز الضريبة المبلغ',
     gstTotal: 'إجمالي الضريبة',
     policiesTitle: 'تنبيهات السياسة',
     policyReceipt: 'إيصال فوق {amount}',
@@ -39361,6 +39378,7 @@ const ar: UiStrings = {
     reference: 'المرجع (اختياري)',
     proofPhoto: 'صورة إثبات (اختياري)',
     currentOutstanding: 'المستحق الحالي',
+    advanceWithVendor: 'دفعة مقدمة لدى المورد',
     remainingAfter: 'المتبقي بعد هذا: {amount}',
     keptAsAdvance: 'سيُحتفظ بـ {amount} كدفعة مقدّمة.',
     recorded: 'مسجّل',
@@ -45542,6 +45560,8 @@ const ar: UiStrings = {
     add: 'إضافة',
     addExpense: 'إضافة مصروف',
     addIncome: 'إضافة دخل',
+    editIncome: 'تعديل الدخل',
+    editExpense: 'تعديل المصروف',
     amount: 'المبلغ',
     note: 'ملاحظة',
     notePlaceholder: 'لماذا كان؟',

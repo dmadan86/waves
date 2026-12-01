@@ -368,11 +368,13 @@ function CompanyEntryScreenInner() {
             : unitText.needDistance
           : gstinBad
             ? t.company.gstinBad
-            : blocked
-              ? flagText(blocked)
-              : byDays
-                ? t.company.needRate
-                : t.company.needAmount,
+            : gstTooBig
+              ? t.company.gstTooBig
+              : blocked
+                ? flagText(blocked)
+                : byDays
+                  ? t.company.needRate
+                  : t.company.needAmount,
       );
       return;
     }
@@ -1069,6 +1071,11 @@ function CompanyEntryScreenInner() {
                             size="compact"
                             framed
                           />
+                          {gstTooBig ? (
+                            <Text variant="caption" tone="negative">
+                              {t.company.gstTooBig}
+                            </Text>
+                          ) : null}
                           {gstAmount !== null && gstAmount <= total ? (
                             <Text variant="micro" tone="muted">
                               {`${t.company.gstBefore}: ${fmt(total - gstAmount)}  ·  ${t.company.gstAmount}: ${fmt(gstAmount)}`}

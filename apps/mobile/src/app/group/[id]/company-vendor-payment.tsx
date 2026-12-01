@@ -118,7 +118,7 @@ function PaymentForm() {
           <StandardCard style={{ gap: theme.spacing.md }}>
             <Text style={{ fontWeight: '600' }}>{vendor?.name ?? s.notFound}</Text>
             <Text variant="caption" tone="muted">
-              {`${s.currentOutstanding}: ${money(balance < 0n ? -balance : balance)}`}
+              {`${balance < 0n ? s.advanceWithVendor : s.currentOutstanding}: ${money(balance < 0n ? -balance : balance)}`}
             </Text>
             <View style={{ flexDirection: 'row', gap: theme.spacing.sm }}>
               <SegmentedPills

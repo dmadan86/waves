@@ -191,12 +191,7 @@ function Shell({
           </Pressable>
         </Row>
         {/* The step header stays put; only the answers scroll beneath it. */}
-        <StepHeader
-          icon={icon}
-          index={index}
-          total={total}
-          stepLabel={fill(s.stepOf, { n: index + 1, total })}
-        />
+        <StepHeader icon={icon} />
         <Text variant="title" accessibilityRole="header">
           {title}
         </Text>

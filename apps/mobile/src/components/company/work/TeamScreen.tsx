@@ -37,6 +37,8 @@ export default function TeamScreen({
   const [departments, setDepartments] = useState(false);
   const [notEmployed, setNotEmployed] = useState(false);
   const [tab, setTab] = useState<TeamTab>(initialTab ?? 'attendance');
+  // Without a route tab, wait for the saved one so the segment never jumps after first paint.
+  const [tabReady, setTabReady] = useState(Boolean(initialTab));
   useEffect(() => {
     if (initialTab) {
       // An explicit route is the latest choice: Team reopens there next time.
@@ -49,7 +51,10 @@ export default function TeamScreen({
       .then((saved) => {
         if (live && isTab(saved)) setTab(saved);
       })
-      .catch(() => undefined);
+      .catch(() => undefined)
+      .finally(() => {
+        if (live) setTabReady(true);
+      });
     return () => {
       live = false;
     };
@@ -61,6 +66,7 @@ export default function TeamScreen({
     setTab(next);
     void AsyncStorage.setItem(key(groupId), next).catch(() => undefined);
   };
+  if (!tabReady) return <Screen edges={[]}>{null}</Screen>;
   if (!access.canManage) {
     // Employees have no Team tab: their own attendance / tasks, and no People list.
     if (view.ready && initialTab === 'people') return <Redirect href={`/group/${groupId}`} />;

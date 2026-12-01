@@ -16,7 +16,13 @@ import { iconSize, Row, Screen, Text, useTheme } from '@waves/ui';
 
 import { OverflowMenu } from '@/components/OverflowMenu';
 import { type MenuAnchor } from '@/components/SortMenu';
-import { ListRow, PlainHeader, SegmentedPills, StandardCard } from '@/components/standard';
+import {
+  EmptyCard,
+  ListRow,
+  PlainHeader,
+  SegmentedPills,
+  StandardCard,
+} from '@/components/standard';
 import { useCompanyDocs } from '@/data/companyDocuments';
 import { fill, useStrings } from '@/i18n';
 import { useBottomClearance } from '@/lib/clearance';
@@ -234,58 +240,12 @@ export default function CompanyBillsScreen() {
         ) : view.ready && live.length ? (
           <Text tone="muted">{c.noMatch}</Text>
         ) : view.ready ? (
-          <View
-            style={{ alignItems: 'center', gap: theme.spacing.md, paddingTop: theme.spacing.xl }}
-          >
-            <View
-              style={{
-                width: 120,
-                height: 120,
-                borderRadius: 60,
-                backgroundColor: theme.color.brandSoft,
-                alignItems: 'center',
-                justifyContent: 'center',
-              }}
-            >
-              <Ionicons name="receipt-outline" size={56} color={theme.color.brand} />
-            </View>
-            <Text variant="heading" style={{ fontWeight: '800', textAlign: 'center' }}>
-              {c.noDocsTitle}
-            </Text>
-            <Text tone="muted" style={{ textAlign: 'center' }}>
-              {c.noDocsBody}
-            </Text>
-            {suspended ? null : (
-              <Row style={{ gap: theme.spacing.md, alignSelf: 'stretch' }}>
-                {(['bill', 'estimate'] as const).map((type) => (
-                  <Pressable
-                    key={type}
-                    accessibilityRole="button"
-                    onPress={() => create(type)}
-                    style={{
-                      flex: 1,
-                      height: 48,
-                      borderRadius: theme.radius.md,
-                      alignItems: 'center',
-                      justifyContent: 'center',
-                      backgroundColor: type === 'bill' ? theme.color.brand : 'transparent',
-                      borderWidth: 1.5,
-                      borderColor: theme.color.brand,
-                    }}
-                  >
-                    <Text
-                      style={{
-                        fontWeight: '700',
-                        color: type === 'bill' ? theme.color.onBrand : theme.color.brand,
-                      }}
-                    >
-                      {type === 'bill' ? c.createBill : c.createEstimate}
-                    </Text>
-                  </Pressable>
-                ))}
-              </Row>
-            )}
-          </View>
+          <EmptyCard
+            icon="receipt-outline"
+            title={c.noDocsTitle}
+            helper={c.noDocsBody}
+            action={suspended ? undefined : { label: c.createBill, onPress: () => create('bill') }}
+          />
         ) : null}
       </ScrollView>
       <OverflowMenu

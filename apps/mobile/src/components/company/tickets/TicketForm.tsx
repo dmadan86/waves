@@ -76,7 +76,7 @@ export function TicketForm({ groupId }: { groupId: string }) {
   };
   const pickDue = async () => {
     const id = await choose({
-      title: s.priority,
+      title: s.dueOn,
       options: DUE_CHOICES.map((ms) => ({
         id: String(ms),
         label: fill(s.dueIn, { t: text.span(ms) }),
