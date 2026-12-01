@@ -12,4 +12,8 @@ module.exports = {
     // otherwise change the fingerprint on every commit and refuse every OTA.
     SourceSkips.ExpoConfigExtraSection |
     SourceSkips.PackageJsonAndroidAndIosScriptsIfNotContainRun,
+  // The App Clip's target config is iOS-only, but config plugins count for both
+  // platforms; ignoring it keeps the Android fingerprint unchanged. The clip's
+  // Swift sources still change the iOS fingerprint.
+  ignorePaths: ['targets/clip/expo-target.config.js'],
 };
