@@ -25,7 +25,7 @@ import {
 } from '@waves/ui';
 
 import { PlainHeader } from '@/components/standard/PlainHeader';
-import { fill, useStrings } from '@/i18n';
+import { fill, useStrings, type UiStrings } from '@/i18n';
 import {
   CONNECT_GUIDE_URL,
   disconnectApp,
@@ -36,6 +36,24 @@ import { backend } from '@/lib/backend';
 import { CONNECTED_APPS_QUERY_KEY as QUERY_KEY, useConnectedApps } from '@/lib/useConnectedApps';
 import { useDialog } from '@/lib/dialog';
 import { friendlyError } from '@/lib/errors';
+
+/** Plain-language access for the standard OAuth scopes; `openid` alone grants nothing to show. */
+function scopeSummary(scopes: readonly string[], t: UiStrings): string {
+  const words = new Set<string>();
+  for (const scope of scopes) {
+    if (scope === 'openid') continue;
+    words.add(
+      scope === 'profile'
+        ? t.connectedApps.scopeProfile
+        : scope === 'email'
+          ? t.connectedApps.scopeEmail
+          : scope === 'phone'
+            ? t.connectedApps.scopePhone
+            : t.connectedApps.scopeOther,
+    );
+  }
+  return [...words].join(' · ');
+}
 
 export default function ConnectedAppsScreen() {
   const theme = useTheme();
@@ -204,9 +222,9 @@ function AppRow({
         <Text variant="subheading" numberOfLines={1}>
           {app.name || t.connectedApps.unnamed}
         </Text>
-        {app.scopes.length > 0 ? (
+        {scopeSummary(app.scopes, t) ? (
           <Text variant="caption" tone="muted" numberOfLines={2}>
-            {app.scopes.join(' · ')}
+            {scopeSummary(app.scopes, t)}
           </Text>
         ) : null}
         <Text variant="caption" tone="muted">

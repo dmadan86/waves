@@ -50,7 +50,7 @@ import { claimReferral, fetchMyReferral } from '@/data/api';
 import { fill, plural, useStrings, type UiStrings } from '@/i18n';
 import { useViewerId } from '@/lib/auth';
 import { friendlyError } from '@/lib/errors';
-import {} from '@/lib/navigation';
+import { router } from '@/lib/navigation';
 import {
   normalizeReferralCode,
   referralLink,
@@ -175,16 +175,25 @@ export default function InviteFriendsScreen() {
         keyboardShouldPersistTaps="handled"
         showsVerticalScrollIndicator={false}
       >
-        <View
-          style={{ paddingHorizontal: theme.spacing.lg, paddingBottom: theme.spacing.sm, gap: 2 }}
-        >
-          <Text variant="subheading" style={{ fontWeight: '700' }}>
-            {t.referral.headline}
-          </Text>
-          <Text variant="caption" tone="muted">
-            {t.referral.body}
-          </Text>
-        </View>
+        {live ? (
+          <View
+            style={{ paddingHorizontal: theme.spacing.lg, paddingBottom: theme.spacing.sm, gap: 2 }}
+          >
+            <Text variant="subheading" style={{ fontWeight: '700' }}>
+              {t.referral.headline}
+            </Text>
+            <Text variant="caption" tone="muted">
+              {t.referral.body}
+            </Text>
+          </View>
+        ) : (
+          <View style={{ paddingHorizontal: theme.spacing.lg, gap: theme.spacing.md }}>
+            <Text variant="body" tone="muted">
+              {t.referral.unavailable}
+            </Text>
+            <Button label={t.common.back} variant="secondary" onPress={() => router.back()} />
+          </View>
+        )}
 
         {!live ? null : (
           <View style={{ paddingHorizontal: theme.spacing.lg, gap: theme.spacing.md }}>

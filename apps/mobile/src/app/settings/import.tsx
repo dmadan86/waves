@@ -52,6 +52,7 @@ import {
   useTheme,
 } from '@waves/ui';
 
+import { ChoiceRow, SheetOverlay } from '@/components/expense/SheetOverlay';
 import { PlainHeader } from '@/components/standard/PlainHeader';
 import { ListCard, StandardCard } from '@/components/standard';
 import { createGroup, fetchMembers, importLedger, type ImportPerson } from '@/data/api';
@@ -379,24 +380,12 @@ export default function ImportScreen() {
     );
   };
 
-  /** A tag on somebody else's row: new person, then each existing member, round again. */
-  const cycleOther = (person: string): void => {
-    setMapping((current) => {
-      const now = current[person] ?? { kind: 'ghost' };
-      const others = members.filter((member) => !isViewer(member, viewerId));
-      if (now.kind === 'me') return current;
-      if (now.kind === 'ghost') {
-        return others[0]
-          ? { ...current, [person]: { kind: 'member', memberId: others[0].id } }
-          : current;
-      }
-      const index = others.findIndex((member) => member.id === now.memberId);
-      const following = others[index + 1];
-      return {
-        ...current,
-        [person]: following ? { kind: 'member', memberId: following.id } : { kind: 'ghost' },
-      };
-    });
+  const [linking, setLinking] = useState<string | null>(null);
+  const linkTo = (person: string, next: Mapping): void => {
+    setMapping((current) =>
+      current[person]?.kind === 'me' ? current : { ...current, [person]: next },
+    );
+    setLinking(null);
   };
 
   /** Import tapped. Never a dead end: until "you" is answered it points at the question. */
@@ -928,7 +917,7 @@ export default function ImportScreen() {
                           </View>
                         ) : (
                           <Pressable
-                            onPress={() => cycleOther(person)}
+                            onPress={() => setLinking(person)}
                             disabled={!canLink}
                             accessibilityRole="button"
                             accessibilityLabel={t.importLedger.personIsMapped
@@ -1169,6 +1158,32 @@ export default function ImportScreen() {
         </ScrollView>
         <Button label={t.misc.gotIt} fullWidth onPress={() => setHelpOpen(false)} />
       </Sheet>
+      {linking !== null ? (
+        <SheetOverlay title={linking} onClose={() => setLinking(null)}>
+          <View style={{ gap: theme.spacing.xs }}>
+            <ChoiceRow
+              leading={null}
+              label={t.importLedger.newPerson}
+              selected={(mapping[linking] ?? { kind: 'ghost' }).kind === 'ghost'}
+              onPress={() => linkTo(linking, { kind: 'ghost' })}
+            />
+            {members
+              .filter((member) => !isViewer(member, viewerId))
+              .map((member) => {
+                const current = mapping[linking];
+                return (
+                  <ChoiceRow
+                    leading={null}
+                    key={member.id}
+                    label={displayName(member, viewerId)}
+                    selected={current?.kind === 'member' && current.memberId === member.id}
+                    onPress={() => linkTo(linking, { kind: 'member', memberId: member.id })}
+                  />
+                );
+              })}
+          </View>
+        </SheetOverlay>
+      ) : null}
     </Screen>
   );
 }

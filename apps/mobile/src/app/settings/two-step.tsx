@@ -15,6 +15,7 @@ import { totpSecondsLeft } from '@waves/core';
 import { PlainHeader, ScenicBody, SectionLabel, StandardCard } from '@/components/standard';
 import { fill, useStrings } from '@/i18n';
 import { useViewerId } from '@/lib/auth';
+import { proveOwner } from '@/lib/lock';
 import { useToast } from '@/lib/toast';
 import { codeFor, readSecret, type TrustResult } from '@/lib/twoStep';
 import {
@@ -42,6 +43,8 @@ export default function TwoStepScreen() {
   const [acted, setActed] = useState(false);
   const [setup, setSetup] = useState<{ secret: string; uri: string } | null>(null);
   const [confirmCode, setConfirmCode] = useState('');
+  // The login code stays hidden until this phone's owner proves it, once per visit.
+  const [revealed, setRevealed] = useState(false);
 
   const check = useCallback(
     async (code?: string) => {
@@ -90,6 +93,7 @@ export default function TwoStepScreen() {
   };
 
   const begin = async () => {
+    if (!(await proveOwner(t.twoStep.confirmPrompt))) return;
     setBusy(true);
     try {
       setSetup(await startAuthenticator(viewer ?? ''));
@@ -183,12 +187,24 @@ export default function TwoStepScreen() {
           ) : code ? (
             <StandardCard style={{ gap: theme.spacing.sm, alignItems: 'center' }}>
               <SectionLabel icon="key-outline">{t.twoStep.yourCode}</SectionLabel>
-              <Text style={{ fontSize: 40, fontWeight: '800', letterSpacing: 8 }} selectable>
-                {code}
-              </Text>
-              <Text variant="caption" tone="muted">
-                {fill(t.twoStep.newCodeIn, { n: totpSecondsLeft(now) })}
-              </Text>
+              {revealed ? (
+                <>
+                  <Text style={{ fontSize: 40, fontWeight: '800', letterSpacing: 8 }} selectable>
+                    {code}
+                  </Text>
+                  <Text variant="caption" tone="muted">
+                    {fill(t.twoStep.newCodeIn, { n: totpSecondsLeft(now) })}
+                  </Text>
+                </>
+              ) : (
+                <Button
+                  label={t.twoStep.showCode}
+                  variant="secondary"
+                  onPress={() =>
+                    void proveOwner(t.twoStep.confirmPrompt).then((ok) => setRevealed(ok))
+                  }
+                />
+              )}
               <Text variant="caption" tone="muted" align="center">
                 {t.twoStep.codeHint}
               </Text>

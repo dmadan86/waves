@@ -52,7 +52,7 @@ export default function DiscoveryScreen() {
   const theme = useTheme();
   const clearance = useTabBarClearance();
   const { t } = useStrings();
-  const { profile } = useAuth();
+  const { profile, profileSettled, reloadProfile } = useAuth();
 
   // `null` until the server's own answer arrives: this screen saves all three
   // choices at once, so drawing defaults after a failed read would let one tap
@@ -105,7 +105,14 @@ export default function DiscoveryScreen() {
             <Button label={t.retry} onPress={retry} />
           </View>
         ) : !settings ? (
-          <ActivityIndicator color={theme.color.brand} />
+          !profile && profileSettled ? (
+            <View style={{ gap: theme.spacing.lg }}>
+              <EmptyState title={t.loadError} body={t.loadErrorBody} />
+              <Button label={t.retry} onPress={reloadProfile} />
+            </View>
+          ) : (
+            <ActivityIndicator color={theme.color.brand} />
+          )
         ) : (
           <>
             <View style={{ gap: theme.spacing.md }}>

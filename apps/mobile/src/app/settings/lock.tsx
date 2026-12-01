@@ -11,10 +11,11 @@ import Ionicons from '@expo/vector-icons/Ionicons';
 import { useQuery } from '@tanstack/react-query';
 import { useFocusEffect, useLocalSearchParams } from 'expo-router';
 import { useCallback, useEffect, useState } from 'react';
-import { Pressable, ScrollView, View } from 'react-native';
+import { Linking, Pressable, ScrollView, View } from 'react-native';
 
 import {
   Badge,
+  Button,
   directionalIcon,
   iconSize,
   Row,
@@ -169,6 +170,14 @@ export default function LockSettingsScreen() {
               divider={!supported || enabled}
             />
             {!supported ? <Badge label={t.lock.unsupported} /> : null}
+            {!supported ? (
+              <Button
+                label={t.location.openSettings}
+                variant="secondary"
+                size="sm"
+                onPress={() => void Linking.openSettings().catch(() => undefined)}
+              />
+            ) : null}
             {supported && enabled ? (
               <ListRow
                 leading={tile('time-outline')}
