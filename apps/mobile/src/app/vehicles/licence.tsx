@@ -1,5 +1,5 @@
 /** The driving licence: it belongs to the person, so it sits above the vehicles. */
-import { useState } from 'react';
+import { useEffect, useRef, useState } from 'react';
 import { Pressable, ScrollView, View } from 'react-native';
 import Ionicons from '@expo/vector-icons/Ionicons';
 import { useLocalSearchParams } from 'expo-router';
@@ -46,6 +46,17 @@ function LicenceBody() {
   const [expiry, setExpiry] = useState<string | null>(existing?.expiry ?? null);
   const [linked, setLinked] = useState<readonly string[]>(existing?.vehicleIds ?? []);
   const active = vehicles.filter((x) => x.status === 'active');
+  // The saved licence can arrive after the first render: fill the form once when it does.
+  const filled = useRef(Boolean(existing));
+  useEffect(() => {
+    if (!existing || filled.current) return;
+    filled.current = true;
+    setHolder(existing.holderName);
+    setNumber(existing.number ?? '');
+    setCls(existing.licenceClass ?? '');
+    setExpiry(existing.expiry ?? null);
+    setLinked(existing.vehicleIds);
+  }, [existing]);
 
   const save = async (): Promise<void> => {
     try {

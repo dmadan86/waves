@@ -65,6 +65,7 @@ import { dateTimeFormat } from '@/lib/dateTimeFormat';
 import { nextDateLabel, periodLabel, ruleTimeline, rulePayments } from '@/lib/recurringList';
 import { friendlyError } from '@/lib/errors';
 import { showDate as formatDay } from '@/lib/expenseDay';
+import { useAttempt } from '@/lib/useAttempt';
 import { useToast } from '@/lib/toast';
 import { PersonalGuard } from '@/components/PersonalGuard';
 import { useBottomClearance } from '@/lib/clearance';
@@ -100,6 +101,7 @@ function SourceTimelineScreenBody() {
   const upsert = useUpsertPersonalRecord();
   const { post, isPending: posting } = usePostRecurring();
   const toast = useToast();
+  const attempt = useAttempt('recurring.write');
 
   const rule = recurrings.find((candidate) => candidate.id === id) ?? null;
 
@@ -236,16 +238,20 @@ function SourceTimelineScreenBody() {
                   label={rule.active ? t.personal.pauseRecurring : t.personal.resumeRecurring}
                   disabled={upsert.isPending}
                   onPress={() =>
-                    upsert.mutate({
-                      recordId: rule.id,
-                      recordKind: 'recurring',
-                      data: encodeRecurring({
-                        ...rule,
-                        active: !rule.active,
-                        // Resuming skips the dates missed while paused, as the list does.
-                        ...(!rule.active ? { nextDate: skipOverdueOccurrences(rule, today) } : {}),
+                    attempt(
+                      upsert.mutateAsync({
+                        recordId: rule.id,
+                        recordKind: 'recurring',
+                        data: encodeRecurring({
+                          ...rule,
+                          active: !rule.active,
+                          // Resuming skips the dates missed while paused, as the list does.
+                          ...(!rule.active
+                            ? { nextDate: skipOverdueOccurrences(rule, today) }
+                            : {}),
+                        }),
                       }),
-                    })
+                    )
                   }
                 />
               </View>

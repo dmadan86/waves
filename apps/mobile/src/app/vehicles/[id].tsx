@@ -37,6 +37,7 @@ import { showDate } from '@/lib/expenseDay';
 import { friendlyError } from '@/lib/errors';
 import { router } from '@/lib/navigation';
 import { reportHandled } from '@/lib/observability';
+import { useAttempt } from '@/lib/useAttempt';
 import { useToast } from '@/lib/toast';
 import { deleteAllDocs } from '@/lib/propertyDocs';
 import { hasGroupRentals } from '@/lib/rentalScope';
@@ -146,6 +147,7 @@ function DetailBody() {
   const ledger = usePersonalLedger(space);
   const { vehicles, licences } = usePersonalVehicles(space);
   const writes = useVehicleWrites(space);
+  const attempt = useAttempt('vehicles.write');
   const store = useRentalStore(space);
   const groups = useGroups().data;
   const [sheet, setSheet] = useState<Sheet>(null);
@@ -564,7 +566,7 @@ function DetailBody() {
           currency={cur}
           onClose={() => setSheet(null)}
           onSave={(kind, amount, date, note) => {
-            void writes.addExpense(veh, kind, amount, date, note, v.expenseKinds[kind]);
+            attempt(writes.addExpense(veh, kind, amount, date, note, v.expenseKinds[kind]));
             setSheet(null);
           }}
         />

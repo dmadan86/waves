@@ -34,6 +34,7 @@ import { fill, plural, useStrings } from '@/i18n';
 import { budgetNudge } from '@/lib/calm/budgetNudge';
 import { budgetsOverview } from '@/lib/budgetsOverview';
 import { wholeAmount } from '@/lib/homeToday';
+import { useAttempt } from '@/lib/useAttempt';
 import { recentlyPaid } from '@/lib/calm/doneLine';
 import { needsYou, uncategorizedTxns, visibleNeeds } from '@/lib/calm/needsYou';
 import { rentItems, type RentItem } from '@/lib/calm/rentDue';
@@ -109,6 +110,7 @@ export function PersonalToday({
   const ledger = usePersonalLedger();
   const wealth = usePersonalWealth();
   const upsert = useUpsertPersonalRecord();
+  const attempt = useAttempt('personal.categorize');
   const { post } = usePostRecurring();
   const rentActions = useRentActions(undefined, today);
   const sourceLabel = useSourceLabel();
@@ -600,8 +602,10 @@ export function PersonalToday({
           setCategorizing(null);
           if (!txn) return;
           // The same record the entry form writes, only the category changed.
-          upsert.mutate(
-            entryRecord({ ...txn, category: key, note: txn.note ?? null }, null, { txn }),
+          attempt(
+            upsert.mutateAsync(
+              entryRecord({ ...txn, category: key, note: txn.note ?? null }, null, { txn }),
+            ),
           );
         }}
       />

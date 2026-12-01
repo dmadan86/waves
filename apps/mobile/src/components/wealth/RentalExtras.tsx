@@ -22,6 +22,7 @@ import Animated, {
 import { tenancyContacts, type PersonalProperty, type PersonalTenancy } from '@waves/core';
 import { Button, iconSize, isRtlLayout, Row, Sheet, Text, useTheme } from '@waves/ui';
 
+import { useAttempt } from '@/lib/useAttempt';
 import { useRowAnchors } from '@/lib/useOverflowAnchor';
 import { OverflowMenu } from '@/components/OverflowMenu';
 import { SectionHeader, StandardCard } from '@/components/standard';
@@ -150,6 +151,7 @@ export function DetailsCard({
   const w = t.wealth;
   const fmt = useWealthMoney();
   const writes = useWealthWrites(groupId);
+  const attempt = useAttempt('rentals.write');
   const [field, setField] = useState<Field | null>(null);
   const [picking, setPicking] = useState<'start' | 'end' | null>(null);
   const [noteOpen, setNoteOpen] = useState(false);
@@ -246,7 +248,7 @@ export function DetailsCard({
                     accessibilityRole="button"
                     accessibilityLabel={w.openEnded}
                     hitSlop={10}
-                    onPress={() => void writes.saveTenancy({ ...tenancy, endDate: null })}
+                    onPress={() => attempt(writes.saveTenancy({ ...tenancy, endDate: null }))}
                   >
                     <Ionicons
                       name="close-circle-outline"
@@ -324,8 +326,10 @@ export function DetailsCard({
             if (Platform.OS !== 'ios') setPicking(null);
             if (event.type !== 'set' || !picked) return;
             const iso = localIsoDate(picked);
-            void writes.saveTenancy(
-              picking === 'start' ? { ...tenancy, startDate: iso } : { ...tenancy, endDate: iso },
+            attempt(
+              writes.saveTenancy(
+                picking === 'start' ? { ...tenancy, startDate: iso } : { ...tenancy, endDate: iso },
+              ),
             );
           }}
         />
@@ -336,10 +340,12 @@ export function DetailsCard({
           initial={field === 'address' ? (prop.address ?? '') : note}
           dictate={field === 'note'}
           onSave={(v) => {
-            void writes.saveProperty({
-              ...prop,
-              [field === 'address' ? 'address' : 'note']: v || null,
-            });
+            attempt(
+              writes.saveProperty({
+                ...prop,
+                [field === 'address' ? 'address' : 'note']: v || null,
+              }),
+            );
             setField(null);
           }}
           onClose={() => setField(null)}
@@ -349,11 +355,13 @@ export function DetailsCard({
         <ContactsSheet
           initial={contacts}
           onSave={(list) => {
-            void writes.saveTenancy({
-              ...tenancy,
-              contacts: list,
-              tenantPhone: list[0]?.phone ?? null,
-            });
+            attempt(
+              writes.saveTenancy({
+                ...tenancy,
+                contacts: list,
+                tenantPhone: list[0]?.phone ?? null,
+              }),
+            );
             setField(null);
           }}
           onClose={() => setField(null)}
@@ -363,7 +371,7 @@ export function DetailsCard({
         <OccupantsSheet
           initial={tenancy.occupants ?? null}
           onSave={(n) => {
-            void writes.saveTenancy({ ...tenancy, occupants: n });
+            attempt(writes.saveTenancy({ ...tenancy, occupants: n }));
             setField(null);
           }}
           onClose={() => setField(null)}
@@ -375,7 +383,7 @@ export function DetailsCard({
           amount={prop.maintenance ?? 0n}
           frequency={freq}
           onSave={(amount, f) => {
-            void writes.saveProperty({ ...prop, maintenance: amount, maintenanceFrequency: f });
+            attempt(writes.saveProperty({ ...prop, maintenance: amount, maintenanceFrequency: f }));
             setField(null);
           }}
           onClose={() => setField(null)}
@@ -385,7 +393,7 @@ export function DetailsCard({
         <CustomFieldsSheet
           initial={custom}
           onSave={(list) => {
-            void writes.saveProperty({ ...prop, customFields: list });
+            attempt(writes.saveProperty({ ...prop, customFields: list }));
             setField(null);
           }}
           onClose={() => setField(null)}

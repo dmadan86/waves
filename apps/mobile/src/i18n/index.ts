@@ -8756,6 +8756,7 @@ export interface UiStrings {
     rentPaidCount: string;
     rentRowTitle: string;
     rentRowDue: string;
+    rentRowDueToday: string;
     paidInFull: string;
     andMore: string;
     leaseEnds: string;
@@ -9065,6 +9066,7 @@ export interface UiStrings {
       weekTitle: string;
       monthTitle: string;
       youSpent: string;
+      youSpentAmount: string;
       vsLess: string;
       vsMore: string;
       vsSame: string;
@@ -17566,6 +17568,7 @@ const en: UiStrings = {
     rentPaidCount: '{paid} of {count} paid',
     rentRowTitle: '{tenant} · {unit}',
     rentRowDue: '{amount} · due {date}',
+    rentRowDueToday: '{amount} · due today',
     paidInFull: '{names} paid in full',
     andMore: '{n} more',
     leaseEnds: '{unit} lease ends {date}',
@@ -17886,6 +17889,7 @@ const en: UiStrings = {
       weekTitle: 'Your week',
       monthTitle: 'Your month',
       youSpent: 'You spent',
+      youSpentAmount: 'You spent {amount}',
       vsLess: '{amount} less than a usual week',
       vsMore: '{amount} more than a usual week',
       vsSame: 'About a usual week',
@@ -26462,6 +26466,7 @@ const ta: UiStrings = {
     rentPaidCount: '{count} இல் {paid} செலுத்தினர்',
     rentRowTitle: '{tenant} · {unit}',
     rentRowDue: '{amount} · {date} அன்று செலுத்த வேண்டும்',
+    rentRowDueToday: '{amount} · இன்று செலுத்த வேண்டும்',
     paidInFull: '{names} முழுமையாகச் செலுத்தினர்',
     andMore: 'மேலும் {n}',
     leaseEnds: '{unit} குத்தகை {date} அன்று முடிகிறது',
@@ -26782,6 +26787,7 @@ const ta: UiStrings = {
       weekTitle: 'உங்கள் வாரம்',
       monthTitle: 'உங்கள் மாதம்',
       youSpent: 'நீங்கள் செலவழித்தது',
+      youSpentAmount: 'நீங்கள் {amount} செலவழித்தீர்கள்',
       vsLess: 'வழக்கமான வாரத்தை விட {amount} குறைவு',
       vsMore: 'வழக்கமான வாரத்தை விட {amount} அதிகம்',
       vsSame: 'வழக்கமான வாரம் போலவே',
@@ -35169,6 +35175,7 @@ const hi: UiStrings = {
     rentPaidCount: '{count} में से {paid} ने चुकाया',
     rentRowTitle: '{tenant} · {unit}',
     rentRowDue: '{amount} · {date} को देय',
+    rentRowDueToday: '{amount} · आज देय',
     paidInFull: '{names} ने पूरा चुकाया',
     andMore: '{n} और',
     leaseEnds: '{unit} का पट्टा {date} को खत्म',
@@ -35482,6 +35489,7 @@ const hi: UiStrings = {
       weekTitle: 'आपका हफ़्ता',
       monthTitle: 'आपका महीना',
       youSpent: 'आपने खर्च किया',
+      youSpentAmount: 'आपने {amount} खर्च किया',
       vsLess: 'सामान्य हफ़्ते से {amount} कम',
       vsMore: 'सामान्य हफ़्ते से {amount} ज़्यादा',
       vsSame: 'लगभग सामान्य हफ़्ते जितना',
@@ -44803,6 +44811,7 @@ const ar: UiStrings = {
     rentPaidCount: 'دفع {paid} من {count}',
     rentRowTitle: '{tenant} · {unit}',
     rentRowDue: '{amount} · مستحق في {date}',
+    rentRowDueToday: '{amount} · مستحق اليوم',
     paidInFull: '{names} دفعوا بالكامل',
     andMore: '{n} آخرين',
     leaseEnds: 'ينتهي عقد {unit} في {date}',
@@ -45166,6 +45175,7 @@ const ar: UiStrings = {
       weekTitle: 'أسبوعك',
       monthTitle: 'شهرك',
       youSpent: 'أنفقت',
+      youSpentAmount: 'أنفقت {amount}',
       vsLess: 'أقل بمقدار {amount} من الأسبوع المعتاد',
       vsMore: 'أكثر بمقدار {amount} من الأسبوع المعتاد',
       vsSame: 'قريب من الأسبوع المعتاد',

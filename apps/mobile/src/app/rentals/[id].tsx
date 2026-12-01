@@ -72,6 +72,7 @@ import { useDefaultCurrency } from '@/lib/currency';
 import { useDialog } from '@/lib/dialog';
 import { friendlyError } from '@/lib/errors';
 import { reportHandled } from '@/lib/observability';
+import { useAttempt } from '@/lib/useAttempt';
 import { useToast } from '@/lib/toast';
 import { router } from '@/lib/navigation';
 import { deleteAllDocs } from '@/lib/propertyDocs';
@@ -226,6 +227,7 @@ function DetailBody() {
   const ledger = usePersonalLedger(space);
   const { properties, tenancies } = usePersonalWealth(space);
   const writes = useWealthWrites(space);
+  const attempt = useAttempt('rentals.write');
   const store = useRentalStore(space);
   const del = { mutateAsync: store.del };
   const { everyone } = useGroup(space ?? '');
@@ -685,8 +687,8 @@ function DetailBody() {
                         style={{
                           flex: 1,
                           alignItems: 'center',
-                          gap: 6,
-                          paddingVertical: 6,
+                          gap: theme.spacing.xs,
+                          paddingVertical: theme.spacing.xs,
                           borderRadius: theme.radius.md,
                           backgroundColor: current ? theme.color.negativeSoft : undefined,
                         }}
@@ -757,7 +759,7 @@ function DetailBody() {
         saveLabel={w.save}
         onClose={() => setOpen(null)}
         onSave={(amount, date, note) => {
-          void writes.addExpense(prop, amount, date, note, null);
+          attempt(writes.addExpense(prop, amount, date, note, null));
           setOpen(null);
         }}
       />
@@ -769,7 +771,7 @@ function DetailBody() {
         saveLabel={w.save}
         onClose={() => setOpen(null)}
         onSave={(amount) => {
-          if (v.rule) void writes.changeRent(v.rule, amount, today);
+          if (v.rule) attempt(writes.changeRent(v.rule, amount, today));
           setOpen(null);
         }}
       />
@@ -782,7 +784,7 @@ function DetailBody() {
           saveLabel={w.save}
           onClose={() => setOpen(null)}
           onSave={(amount) => {
-            void writes.saveTenancy({ ...tn, depositHeld: amount });
+            attempt(writes.saveTenancy({ ...tn, depositHeld: amount }));
             setOpen(null);
           }}
         />
@@ -810,7 +812,7 @@ function DetailBody() {
               fullWidth
               label={w.save}
               onPress={() => {
-                void writes.tenantLeft(tn, prop, v.rules, settle.returned, settle.kept, today);
+                attempt(writes.tenantLeft(tn, prop, v.rules, settle.returned, settle.kept, today));
                 setOpen(null);
               }}
             />
@@ -824,7 +826,7 @@ function DetailBody() {
         initial={prop.name}
         onClose={() => setRenaming(false)}
         onSave={(name) => {
-          void writes.saveProperty({ ...prop, name });
+          attempt(writes.saveProperty({ ...prop, name }));
           setRenaming(false);
         }}
       />

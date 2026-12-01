@@ -54,6 +54,7 @@ import { filterTxns, groupByDay, monthSummary, type TxnTab } from '@/lib/txnLedg
 import { CategoryPicker } from '@/components/Category';
 import { usePersonalLedger, useUpsertPersonalRecord } from '@/data/personal';
 import { entryRecord } from '@/lib/personalEntry';
+import { useAttempt } from '@/lib/useAttempt';
 import { monthlySpendEntries } from '@/lib/monthlySpend';
 import { deviceCountry, useStrings } from '@/i18n';
 import { paymentMethodLabel } from '@/lib/paymentMethodLabel';
@@ -172,6 +173,7 @@ function PersonalTransactionsScreenBody() {
   // Uncategorized view: the row being given a category, in the same picker sheet.
   const [categorizing, setCategorizing] = useState<PersonalTxn | null>(null);
   const upsert = useUpsertPersonalRecord();
+  const attempt = useAttempt('personal.categorize');
   const filter = picked === undefined ? paramCategory : picked;
 
   const filterButton = (
@@ -369,7 +371,11 @@ function PersonalTransactionsScreenBody() {
   );
 
   const rangeLabel =
-    fromDate && toDate ? (fromDate === toDate ? fromDate : `${fromDate} – ${toDate}`) : null;
+    fromDate && toDate
+      ? fromDate === toDate
+        ? dayLabel(fromDate, locale)
+        : `${dayLabel(fromDate, locale)} – ${dayLabel(toDate, locale)}`
+      : null;
   const subtitle =
     [filter ? (labelFor(filter) ?? filter) : null, rangeLabel].filter(Boolean).join(' · ') ||
     t.personal.transactionsSubtitle;
@@ -760,8 +766,10 @@ function PersonalTransactionsScreenBody() {
             if (!txn) return;
             // Same record the entry form writes, only the category changed; the row
             // then no longer matches Uncategorized and leaves the list.
-            upsert.mutate(
-              entryRecord({ ...txn, category: key, note: txn.note ?? null }, null, { txn }),
+            attempt(
+              upsert.mutateAsync(
+                entryRecord({ ...txn, category: key, note: txn.note ?? null }, null, { txn }),
+              ),
             );
           }}
         />

@@ -100,7 +100,10 @@ function RecapBody() {
     const r = weekRecap(input, start);
     const vs = r.vsUsual;
     pages = [
-      { eyebrow: `${day(r.from)} – ${day(r.to)}`, headline: `${p.recap.youSpent} ${fmt(r.spent)}` },
+      {
+        eyebrow: `${day(r.from)} – ${day(r.to)}`,
+        headline: fill(p.recap.youSpentAmount, { amount: fmt(r.spent) }),
+      },
       {
         eyebrow: p.recap.weekTitle,
         headline: !vs
@@ -143,7 +146,10 @@ function RecapBody() {
               r.rank === 'best' ? p.recap.best : p.recap.worst,
             ),
           }
-        : { eyebrow: monthName(month), headline: `${p.recap.youSpent} ${fmt(r.spent)}` },
+        : {
+            eyebrow: monthName(month),
+            headline: fill(p.recap.youSpentAmount, { amount: fmt(r.spent) }),
+          },
       {
         eyebrow: p.recap.biggest,
         headline: r.topCategory ? categoryName(r.topCategory.category) : p.recap.noSpend,
@@ -283,14 +289,13 @@ function RecapBody() {
         }}
       >
         <Button label={last ? p.recap.done : p.recap.next} fullWidth onPress={advance} />
-        {page > 0 ? (
-          <Button
-            label={t.common.back}
-            variant="ghost"
-            fullWidth
-            onPress={() => setPage(page - 1)}
-          />
-        ) : null}
+        <Button
+          label={t.common.back}
+          variant="ghost"
+          fullWidth
+          disabled={page === 0}
+          onPress={() => setPage(page - 1)}
+        />
       </View>
     </Screen>
   );
