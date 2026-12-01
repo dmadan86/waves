@@ -436,6 +436,7 @@ export function SyncProvider({ children }: { children: ReactNode }) {
   const {
     status,
     hydrated,
+    deferredLoaded,
     mirror,
     queue,
     rejected,
@@ -449,6 +450,7 @@ export function SyncProvider({ children }: { children: ReactNode }) {
     () => ({
       status,
       hydrated,
+      deferredLoaded,
       mirror,
       queue,
       rejected,
@@ -465,6 +467,7 @@ export function SyncProvider({ children }: { children: ReactNode }) {
     [
       status,
       hydrated,
+      deferredLoaded,
       mirror,
       queue,
       rejected,

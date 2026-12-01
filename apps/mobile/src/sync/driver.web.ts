@@ -28,6 +28,7 @@ import type { QueuedMutation, SyncTable } from '@waves/core';
 import { legacyKeysMigrated } from '@/lib/legacyKeys';
 
 import type { RetainedWork } from './retention';
+import { DEFERRED_TABLES } from './deferredTables';
 import { Serial } from './serial';
 import type { E2eeOutboxRow, E2eeRecordRow, LocalStore, StoredRow } from './store';
 
@@ -156,8 +157,12 @@ class AsyncStorageStore implements LocalStore {
     });
   }
 
-  readRows(): Promise<StoredRow[]> {
-    return this.serial.run(() => this.read<StoredRow[]>(WEB_KEYS.rows, []));
+  readRows(scope?: 'home' | 'deferred'): Promise<StoredRow[]> {
+    return this.serial.run(async () => {
+      const rows = await this.read<StoredRow[]>(WEB_KEYS.rows, []);
+      if (!scope) return rows;
+      return rows.filter((row) => DEFERRED_TABLES.includes(row.table) === (scope === 'deferred'));
+    });
   }
 
   readCursors(): Promise<Record<string, number>> {

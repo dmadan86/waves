@@ -15,7 +15,9 @@ import { e2ee } from '@waves/core';
 import type { MirrorRow, QueuedMutation, SyncTable } from '@waves/core';
 
 import { reportHandled } from '@/lib/observability';
+import { startupMark } from '@/lib/startupMarks';
 
+import { DEFERRED_TABLES } from './deferredTables';
 import { mapYielding } from './hydrateChunk';
 import { DATABASE_NAME, migrateLegacyDatabaseFile } from './legacyDatabase';
 import {
@@ -354,8 +356,9 @@ class SqliteStore implements LocalStore {
     });
   }
 
-  readRows(): Promise<StoredRow[]> {
+  readRows(scope?: 'home' | 'deferred'): Promise<StoredRow[]> {
     return this.serial.run(async () => {
+      startupMark(scope === 'deferred' ? 'deferredStart' : 'readRowsStart');
       const database = await this.db();
       const key = await loadKey();
       const rows = await database.getAllAsync<{
@@ -364,7 +367,13 @@ class SqliteStore implements LocalStore {
         group_id: string;
         seq: number;
         json: string;
-      }>(`SELECT table_name, id, group_id, seq, json FROM mirror_rows`);
+      }>(
+        `SELECT table_name, id, group_id, seq, json FROM mirror_rows` +
+          (scope
+            ? ` WHERE table_name ${scope === 'home' ? 'NOT IN' : 'IN'} (${DEFERRED_TABLES.map(() => '?').join(',')})`
+            : ''),
+        scope ? [...DEFERRED_TABLES] : [],
+      );
       // Parse in chunks that yield to the event loop between them. This read is
       // the cold-start hydration path (see `hydrateChunk`): a heavy account's
       // whole mirror is decrypted and `JSON.parse`d here before `hydrated` flips,
@@ -392,6 +401,7 @@ class SqliteStore implements LocalStore {
         }
       });
       reportQuarantine('mirror_rows', skipped, rows.length, firstFailure);
+      startupMark(scope === 'deferred' ? 'deferredEnd' : 'readRowsEnd', rows.length);
       return opened.filter((row): row is StoredRow => row !== null);
     });
   }

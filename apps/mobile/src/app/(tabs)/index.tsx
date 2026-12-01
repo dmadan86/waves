@@ -4,6 +4,7 @@ import { collectPay } from '@/lib/homeCollectPay';
 import { useQueryClient } from '@tanstack/react-query';
 import { withScenic } from '@/components/ScenicScope';
 import { adGateQuery } from '@/lib/adGateQuery';
+import { startupMark } from '@/lib/startupMarks';
 import { useEntitlement } from '@/lib/useEntitlement';
 import { useFlagEnabled } from '@/lib/flags';
 import { AdSlot } from '@/components/AdSlot';
@@ -231,6 +232,9 @@ function HomeScreen() {
     const id = setTimeout(() => setHydrateGaveUp(true), 2500);
     return () => clearTimeout(id);
   }, []);
+  useEffect(() => {
+    startupMark(showSkeleton ? 'homeFirstRenderSkeleton' : 'homeFirstRender');
+  }, [showSkeleton]);
   const coldStartHold = useColdStartSpace(!showSkeleton, companyIds, hydrating && !hydrateGaveUp);
   const settling = !showSkeleton && summary.pendingFirstSync;
 

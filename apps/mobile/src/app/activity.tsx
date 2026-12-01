@@ -386,7 +386,9 @@ function ActivityScreen() {
   // on-disk mirror at cold start, not a network call. If that read itself fails
   // (`status` goes to Error while still unhydrated), a retry re-runs it via
   // `flush`, so the screen offers a way out rather than a skeleton forever.
-  const { hydrated, status, flush } = useSync();
+  const { hydrated: mirrorHydrated, deferredLoaded, status, flush } = useSync();
+  // The feed reads activity_log, one of the deferred tables.
+  const hydrated = mirrorHydrated && deferredLoaded;
   // The feed is built once the slide-in has finished, not during it: building
   // it walks the whole local history, and doing that on the push's frames made
   // the slide stall halfway and then jump. Until then the skeleton shows.

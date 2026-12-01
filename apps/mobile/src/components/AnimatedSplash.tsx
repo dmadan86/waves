@@ -52,6 +52,7 @@ import Animated, {
 } from 'react-native-reanimated';
 
 import { useLaunchReady } from '@/lib/launchReady';
+import { startupMark } from '@/lib/startupMarks';
 import { useReducedMotion } from '@/lib/reducedMotion';
 import { MARK_DRAWN, WaveMark } from '@/components/WaveMark';
 
@@ -126,7 +127,7 @@ const NATIVE_DRAWS_MARK =
 const MARK_START = NATIVE_DRAWS_MARK ? MARK_DRAWN : 0;
 
 /** The longest the splash waits on a screen that has not said it is ready. */
-const MAX_WAIT_MS = 5000;
+const MAX_WAIT_MS = 2000;
 /** How far the wash drifts, as a fraction of the screen — a drift, not a swipe. */
 const WASH_DRIFT = 0.12;
 
@@ -270,6 +271,7 @@ export function AnimatedSplash() {
 
   useEffect(() => {
     if (!leaving || Platform.OS === 'web') return;
+    startupMark('splashLift');
 
     const done = (finished?: boolean) => {
       'worklet';

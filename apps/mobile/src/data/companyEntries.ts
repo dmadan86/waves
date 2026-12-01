@@ -98,7 +98,7 @@ export interface CompanyView {
 }
 
 export function useCompanyEntries(groupId: string): CompanyView {
-  const { mirror, queue, hydrated } = useSync();
+  const { mirror, queue, hydrated, deferredLoaded } = useSync();
   const { group, everyone: members } = useGroup(groupId);
   const viewerId = useViewerId();
   const currency = group.data?.default_currency ?? fallbackCurrency();
@@ -303,7 +303,8 @@ export function useCompanyEntries(groupId: string): CompanyView {
     policyRevision,
     gstEnabled: gstFieldsApply(group.data?.country_code, currency),
     receiptEntryIds,
-    ready: hydrated && group.data !== null && group.data !== undefined,
+    // Attendance (wages, statements) lives in the deferred tables: no figures from half a mirror.
+    ready: hydrated && deferredLoaded && group.data !== null && group.data !== undefined,
   };
 }
 

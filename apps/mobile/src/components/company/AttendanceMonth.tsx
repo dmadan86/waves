@@ -3,10 +3,11 @@
 import { useState } from 'react';
 import Ionicons from '@expo/vector-icons/Ionicons';
 import { Pressable, View } from 'react-native';
-import { directionalIcon, iconSize, Text, useTheme } from '@waves/ui';
+import { directionalIcon, iconSize, Skeleton, Text, useTheme } from '@waves/ui';
 
 import { StandardCard } from '@/components/standard';
 import { useCalendar } from '@/data/companyCalendar';
+import { useSync } from '@/sync';
 import { useAttendance, type AttendanceStatus } from '@/data/companyWorkday';
 import { monthCounts, shiftMonth } from '@/data/employeeDetail';
 import { todayIso } from '@/data/personal';
@@ -15,7 +16,7 @@ import { firstWeekday } from '@/lib/weekStart';
 import { showDate } from '@/lib/expenseDay';
 import { dateTimeFormat } from '@/lib/dateTimeFormat';
 
-export function AttendanceMonth({
+function AttendanceMonthBody({
   groupId,
   memberId,
   onViewAll,
@@ -246,4 +247,12 @@ export function AttendanceMonth({
       ) : null}
     </StandardCard>
   );
+}
+
+type AttendanceMonthProps = Parameters<typeof AttendanceMonthBody>[0];
+
+/** Marks come from the deferred mirror tables: a skeleton until they land, never an empty month. */
+export function AttendanceMonth(props: AttendanceMonthProps) {
+  const { deferredLoaded } = useSync();
+  return deferredLoaded ? <AttendanceMonthBody {...props} /> : <Skeleton height={200} />;
 }
