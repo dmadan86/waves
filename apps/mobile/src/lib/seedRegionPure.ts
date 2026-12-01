@@ -22,11 +22,11 @@ export function accountDefaultCurrency(
   deviceCurrency: string | null,
   countryCurrency: string | null,
   /** Account age: an old account with no country is long settled on its stored currency. */
-  fresh: { accountCreatedAt: string | null | undefined; now: number },
+  fresh: { accountCreatedAt: string | null | undefined; now?: number },
 ): string | null {
   const stored = profile.default_currency || null;
   const created = fresh.accountCreatedAt ? Date.parse(fresh.accountCreatedAt) : NaN;
-  const isFresh = Number.isFinite(created) && fresh.now - created < FRESH_MS;
+  const isFresh = Number.isFinite(created) && (fresh.now ?? Date.now()) - created < FRESH_MS;
   const untouched =
     isFresh && !profile.country_code && (stored ?? UNTOUCHED).toUpperCase() === UNTOUCHED;
   if (untouched && deviceCurrency) return deviceCurrency;
