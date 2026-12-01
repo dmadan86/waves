@@ -13,7 +13,7 @@ import {
   type GroupRecurringRule,
   type HouseholdUpcoming,
 } from '@waves/core';
-import { directionalIcon, iconSize, Row, Text, useTheme } from '@waves/ui';
+import { Button, directionalIcon, iconSize, Row, Text, useTheme } from '@waves/ui';
 
 import { CategoryBadge } from '@/components/Category';
 import { AddFamilyMember } from '@/components/household/HouseholdParts';
@@ -177,29 +177,26 @@ function UpcomingRowView({
         <Text variant="caption" tone="muted" numberOfLines={1}>
           {subtitle}
         </Text>
-        {row.kind === 'bill' ? (
-          <Pressable
-            accessibilityRole="button"
-            accessibilityLabel={`${t.hhome.markPaid}, ${row.title}`}
-            accessibilityState={{ busy }}
-            disabled={busy}
-            hitSlop={8}
-            onPress={() => {
-              setBusy(true);
-              data.onMarkPaid(row).catch(() => setBusy(false));
-            }}
-            style={{ alignSelf: 'flex-start', paddingVertical: 4, opacity: busy ? 0.5 : 1 }}
-          >
-            <Text variant="caption" tone="brand" style={{ fontWeight: '700' }}>
-              {t.hhome.markPaid}
-            </Text>
-          </Pressable>
-        ) : null}
       </View>
       <Text numberOfLines={1} style={{ fontWeight: '700' }}>
         {data.fmt(row.amount)}
       </Text>
-      <Pill text={pill} tone={row.inDays < 0 ? 'negative' : 'brand'} />
+      {/* As Personal's Upcoming: the pay button only once the bill is due. */}
+      {row.kind === 'bill' && row.inDays <= 0 ? (
+        <Button
+          size="sm"
+          variant="secondary"
+          label={t.hhome.markPaid}
+          accessibilityLabel={`${t.hhome.markPaid}, ${row.title}`}
+          disabled={busy}
+          onPress={() => {
+            setBusy(true);
+            data.onMarkPaid(row).catch(() => setBusy(false));
+          }}
+        />
+      ) : (
+        <Pill text={pill} tone={row.inDays < 0 ? 'negative' : 'brand'} />
+      )}
     </Pressable>
   );
 }
