@@ -26,13 +26,13 @@ import {
   usePersonalWealth,
   useSpaceName,
   useWealthWrites,
+  useSpaceCurrency,
 } from '@/data/personalWealth';
 import { fill, useStrings } from '@/i18n';
 import { useAuth } from '@/lib/auth';
 import { useBottomClearance } from '@/lib/clearance';
 import { CurrencyPickField } from '@/components/personal/CurrencyPickField';
 import { amountInCurrency } from '@/lib/expenseForm';
-import { useDefaultCurrency } from '@/lib/currency';
 import {
   buildInvestmentDraft,
   investmentFormReady,
@@ -57,10 +57,10 @@ function AddBody() {
   const w = t.wealth;
   const { profile } = useAuth();
   const region = regionOf(profile?.country_code);
-  const defaultCurrency = useDefaultCurrency();
   const [picked, setPicked] = useState<string | null>(null);
-  const currency = (picked ?? defaultCurrency) as CurrencyCode;
   const { space } = useLocalSearchParams<{ space?: string }>();
+  const defaultCurrency = useSpaceCurrency(space);
+  const currency = (picked ?? defaultCurrency) as CurrencyCode;
   const writes = useWealthWrites(space);
   const wealth = usePersonalWealth(space);
   const subtitle = useSpaceName(space);

@@ -28,10 +28,9 @@ import {
 } from '@/components/standard';
 import { StatusPill, useWealthMoney } from '@/components/wealth/parts';
 import { todayIso, usePersonalLedger } from '@/data/personal';
-import { usePersonalWealth, useSpaceName } from '@/data/personalWealth';
+import { usePersonalWealth, useSpaceName, useSpaceCurrency } from '@/data/personalWealth';
 import { fill, useStrings } from '@/i18n';
 import { Stagger } from '@/lib/anim';
-import { useDefaultCurrency } from '@/lib/currency';
 import { useBottomClearance } from '@/lib/clearance';
 import { useEntitlement } from '@/lib/useEntitlement';
 import { router } from '@/lib/navigation';
@@ -44,8 +43,8 @@ function InvestmentsBody() {
   const { t, locale } = useStrings();
   const w = t.wealth;
   const fmt = useWealthMoney();
-  const dc = useDefaultCurrency();
   const { space } = useLocalSearchParams<{ space?: string }>();
+  const dc = useSpaceCurrency(space);
   const ledger = usePersonalLedger(space);
   const { investments } = usePersonalWealth(space);
   const spaceName = useSpaceName(space);

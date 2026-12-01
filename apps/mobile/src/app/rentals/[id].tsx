@@ -56,6 +56,7 @@ import {
   useRentalStore,
   useSpaceName,
   useWealthWrites,
+  useSpaceCurrency,
 } from '@/data/personalWealth';
 import { useBlockedUsers } from '@/data/blocked';
 import { memberLookup, useGroup } from '@/data/hooks';
@@ -68,7 +69,6 @@ import { useReducedMotion } from '@/lib/reducedMotion';
 import { shouldShowPreviousBalance } from '@/lib/rentalExtrasBehavior';
 import { useAuth, useViewerId } from '@/lib/auth';
 import { useBottomClearance } from '@/lib/clearance';
-import { useDefaultCurrency } from '@/lib/currency';
 import { useDialog } from '@/lib/dialog';
 import { friendlyError } from '@/lib/errors';
 import { reportHandled } from '@/lib/observability';
@@ -217,10 +217,10 @@ function DetailBody() {
   const [renaming, setRenaming] = useState(false);
   const w = t.wealth;
   const fmt = useWealthMoney();
-  const dc = useDefaultCurrency();
   const { profile } = useAuth();
   const region = regionOf(profile?.country_code);
   const { id, space } = useLocalSearchParams<{ id: string; space?: string }>();
+  const dc = useSpaceCurrency(space);
   const spaceName = useSpaceName(space);
   // A former couple is a read-only copy: nothing here may write.
   const readOnly = isFormer(space ?? '');

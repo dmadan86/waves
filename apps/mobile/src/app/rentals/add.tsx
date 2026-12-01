@@ -25,11 +25,11 @@ import {
   useSpaceName,
   useWealthWrites,
   type RentalDraft,
+  useSpaceCurrency,
 } from '@/data/personalWealth';
 import { useStrings } from '@/i18n';
 import { useBottomClearance } from '@/lib/clearance';
 import { CurrencyPickField } from '@/components/personal/CurrencyPickField';
-import { useDefaultCurrency } from '@/lib/currency';
 import { useEntitlement } from '@/lib/useEntitlement';
 import { router } from '@/lib/navigation';
 import { friendlyError } from '@/lib/errors';
@@ -43,9 +43,9 @@ function AddBody() {
   const clearance = useBottomClearance();
   const { t } = useStrings();
   const w = t.wealth;
-  const defaultCurrency = useDefaultCurrency();
-  const [currency, setCurrency] = useState<string>(defaultCurrency);
   const { space } = useLocalSearchParams<{ space?: string }>();
+  const defaultCurrency = useSpaceCurrency(space);
+  const [currency, setCurrency] = useState<string>(defaultCurrency);
   const writes = useWealthWrites(space);
   const ownCount = useOwnPropertyCount(space);
   const subtitle = useSpaceName(space);

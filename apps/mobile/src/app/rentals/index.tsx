@@ -28,12 +28,13 @@ import {
   usePersonalWealth,
   useSpaceName,
   useSpaceType,
+  useSpaceCurrency,
 } from '@/data/personalWealth';
 import { fill, plural, useStrings } from '@/i18n';
 import { otherCurrenciesLine } from '@/lib/personalAccounts';
 import type { CurrencyCode } from '@waves/core';
 import { useBottomClearance } from '@/lib/clearance';
-import { summaryCurrency, useDefaultCurrency } from '@/lib/currency';
+import { summaryCurrency } from '@/lib/currency';
 import { router } from '@/lib/navigation';
 import { e2eeNoteFor, spaceParams } from '@/lib/rentalScope';
 import { useEntitlement } from '@/lib/useEntitlement';
@@ -54,8 +55,8 @@ function RentalsBody() {
   const { t, locale } = useStrings();
   const w = t.wealth;
   const fmt = useWealthMoney();
-  const defaultCurrency = useDefaultCurrency();
   const { space } = useLocalSearchParams<{ space?: string }>();
+  const defaultCurrency = useSpaceCurrency(space);
   const subtitle = useSpaceName(space);
   const spaceType = useSpaceType(space);
   const ledger = usePersonalLedger(space);
