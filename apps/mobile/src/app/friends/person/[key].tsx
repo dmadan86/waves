@@ -160,7 +160,7 @@ function PersonDetailScreen() {
               label={t.common.back}
               onPress={() => router.back()}
             />
-            {!profile?.is_you ? (
+            {!person.isRealPerson || canBlock ? (
               <HeroCircleButton
                 icon="ellipsis-vertical"
                 label={t.person.moreOptions}
