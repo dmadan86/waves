@@ -271,6 +271,7 @@ export default function AddPersonScreen() {
                 placeholder={t.addPerson.namePlaceholder}
                 placeholderTextColor={theme.color.textFaint}
                 autoFocus
+                autoCapitalize="words"
                 style={{
                   fontSize: 20,
                   fontWeight: '700',
