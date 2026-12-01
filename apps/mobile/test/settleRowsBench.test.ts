@@ -1,0 +1,129 @@
+/**
+ * Render cost of the "between others" list at 200 members (200 rows), before and after the move
+ * onto ListCard + ListItem. Server-renders the real row components through react-native-web with
+ * the theme and avatar stubbed, so it times the row trees themselves. `Legacy*` is the
+ * hand-rolled Tile row this replaced, kept here as the baseline.
+ */
+import { createElement as h } from 'react';
+import { renderToString } from 'react-dom/server';
+import { describe, expect, it, vi } from 'vitest';
+
+vi.mock('react-native', async () => await import('react-native-web'));
+vi.mock('@expo/vector-icons/Ionicons', () => ({ default: () => null }));
+vi.mock('@/components/PersonAvatar', () => ({ PersonAvatar: () => null }));
+vi.mock('@/lib/dateTimeFormat', () => ({
+  dateTimeFormat: () => ({ format: () => '3 Nov 2026' }),
+}));
+vi.mock('@waves/ui', async () => {
+  const { View, Text: RNText } = await import('react-native-web');
+  const { createElement } = await import('react');
+  const theme = {
+    color: new Proxy({}, { get: () => '#000' }),
+    spacing: new Proxy({}, { get: () => 8 }),
+    radius: new Proxy({}, { get: () => 12 }),
+  };
+  return {
+    useTheme: () => theme,
+    iconSize: { sm: 14, md: 20 },
+    directionalIcon: (n: string) => n,
+    Row: (p: { style?: object; children?: unknown }) =>
+      createElement(View, { style: [{ flexDirection: 'row' }, p.style] }, p.children),
+    Text: (p: { style?: object; children?: unknown }) => createElement(RNText, p),
+    MoneyText: (p: { amount: bigint }) => createElement(RNText, null, String(p.amount)),
+  };
+});
+
+import { Pressable, View } from 'react-native';
+import { useTheme, Row, Text, MoneyText } from '@waves/ui';
+
+import { OtherRow } from '../src/components/settle/SettleRows';
+import { ListCard } from '../src/components/standard/ListItem';
+
+const N = 200;
+const rows = Array.from({ length: N }, (_, i) => ({
+  from: `Member ${i}`,
+  to: `Member ${(i + 1) % N}`,
+  amount: BigInt(1000 + i),
+}));
+
+function LegacyRow({ r }: { r: (typeof rows)[number] }) {
+  const theme = useTheme();
+  return h(
+    Pressable,
+    {
+      accessibilityRole: 'button',
+      accessibilityLabel: `${r.from}. ${r.amount}`,
+      onPress: () => {},
+    },
+    h(
+      View,
+      {
+        style: {
+          borderBottomWidth: 1,
+          paddingVertical: 8,
+          minHeight: 56,
+          justifyContent: 'center',
+        },
+      },
+      h(
+        Row,
+        { style: { gap: theme.spacing.md, alignItems: 'center' } },
+        h(View, { style: { flexDirection: 'row' } }, h(View, { style: { width: 30 } })),
+        h(
+          View,
+          { style: { flex: 1, minWidth: 0 } },
+          h(Text, { numberOfLines: 1 }, r.from),
+          h(Row, null, h(Text, { numberOfLines: 1 }, r.to)),
+        ),
+        h(View, null, h(MoneyText, { amount: r.amount })),
+      ),
+    ),
+  );
+}
+
+const legacy = () =>
+  h(
+    View,
+    null,
+    rows.map((r, i) => h(LegacyRow, { key: i, r })),
+  );
+const current = () =>
+  h(
+    ListCard,
+    null,
+    rows.map((r, i) =>
+      h(OtherRow, {
+        key: i,
+        divider: i > 0,
+        who: `${r.from} pays ${r.to}`,
+        fromName: r.from,
+        toName: r.to,
+        fromGhost: false,
+        toGhost: false,
+        amount: r.amount,
+        currency: 'USD',
+        locale: 'en-US',
+        onPress: () => {},
+      }),
+    ),
+  );
+
+function median(make: () => ReturnType<typeof h>): number {
+  for (let i = 0; i < 5; i++) renderToString(make()); // warm up
+  const runs = Array.from({ length: 15 }, () => {
+    const t = performance.now();
+    renderToString(make());
+    return performance.now() - t;
+  });
+  return runs.sort((a, b) => a - b)[7]!;
+}
+
+describe('settle list render cost, 200 rows', () => {
+  it('renders every row and reports before/after', () => {
+    expect(renderToString(current()).match(/pays Member/g)?.length).toBe(N);
+    const before = median(legacy);
+    const after = median(current);
+    console.log(`BENCH 200 rows: before ${before.toFixed(1)} ms, after ${after.toFixed(1)} ms`);
+    expect(after).toBeGreaterThan(0);
+  });
+});

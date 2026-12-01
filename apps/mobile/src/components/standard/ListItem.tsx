@@ -100,6 +100,7 @@ export function ListItem({
   position,
   strong = false,
   accessibilityLabel,
+  accessibilityHint,
   accessibilityRole,
   accessibilityState,
   testID,
@@ -138,6 +139,8 @@ export function ListItem({
   /** Heavier title, for unread. */
   strong?: boolean;
   accessibilityLabel?: string;
+  /** What a tap opens, spoken after the label. */
+  accessibilityHint?: string;
   /** Overrides the default 'button' (a selectable row is a 'checkbox'). */
   accessibilityRole?: AccessibilityRole;
   accessibilityState?: AccessibilityState;
@@ -238,6 +241,7 @@ export function ListItem({
           accessibilityRole={onPress ? (accessibilityRole ?? 'button') : undefined}
           accessibilityState={accessibilityState}
           accessibilityLabel={accessibilityLabel ?? title}
+          accessibilityHint={accessibilityHint}
           disabled={!onPress}
           onPress={onPress}
           style={({ pressed }) => ({
@@ -271,6 +275,7 @@ export function ListItem({
       accessibilityRole={onPress ? (accessibilityRole ?? 'button') : undefined}
       accessibilityState={accessibilityState}
       accessibilityLabel={accessibilityLabel ?? title}
+      accessibilityHint={accessibilityHint}
       disabled={!onPress}
       testID={testID}
       onPress={onPress}
