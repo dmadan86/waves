@@ -915,6 +915,55 @@ export function useKnownPeopleCount(profileId: string | null): LocalRead<number>
   return useLocalRead(count);
 }
 
+/** Somebody you share a group with who owes nothing either way. */
+export interface SettledPerson {
+  person_key: string;
+  display_name: string;
+  profile_id: string | null;
+  is_ghost: boolean;
+}
+
+/**
+ * The people `usePeopleBalances` leaves out because they are square: everyone
+ * you share a group with, folded by the same person key, minus those with a
+ * balance (`owedKeys`). Feeds the Friends "Settled" chip.
+ */
+export function useSettledPeople(
+  profileId: string | null,
+  owedKeys: ReadonlySet<string>,
+): SettledPerson[] {
+  const { mirror, queue } = useSync();
+  return useMemo(() => {
+    if (!profileId) return [];
+    const mergeByMember = new Map(ghostMerges(mirror).map((merge) => [merge.member_id, merge]));
+    const found = new Map<string, SettledPerson>();
+    for (const group of materialiseLedgerGroups(mirror, queue) as unknown as GroupRow[]) {
+      const members = materialiseMembers(mirror, queue, {
+        groupId: group.id,
+      }) as unknown as MemberRow[];
+      if (countOthersInGroup(members, profileId) === 0) continue;
+      for (const member of members) {
+        if (member.left_at !== null || isViewer(member, profileId)) continue;
+        const merge = mergeByMember.get(member.id);
+        const key = personKeyOf({
+          profileId: member.profile_id,
+          mergePersonId: merge?.person_id ?? null,
+          memberId: member.id,
+        });
+        if (owedKeys.has(key) || found.has(key)) continue;
+        found.set(key, {
+          person_key: key,
+          display_name:
+            member.profile?.display_name ?? merge?.display_name ?? member.ghost_name ?? 'Someone',
+          profile_id: member.profile_id,
+          is_ghost: isGhost(member),
+        });
+      }
+    }
+    return [...found.values()];
+  }, [mirror, queue, profileId, owedKeys]);
+}
+
 /**
  * member_id → the person id a viewer's own ghost merge folds that membership
  * into (A38).

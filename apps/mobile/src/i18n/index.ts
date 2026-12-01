@@ -4791,6 +4791,7 @@ export interface UiStrings {
     searchFriends: string;
     noFriendMatches: string;
     noFriendsInFilter: string;
+    settledChip: string;
     allSquare: string;
     allSquareBody: string;
     owesYou: string;
@@ -14041,6 +14042,7 @@ const en: UiStrings = {
     searchFriends: 'Search friends',
     noFriendMatches: 'No friend matches that name',
     noFriendsInFilter: 'Nobody here',
+    settledChip: 'Settled',
     allSquare: 'All square',
     allSquareBody: 'Nobody owes you and you owe nobody. New balances show up here.',
     owesYou: 'Owes you',
@@ -22831,6 +22833,7 @@ const ta: UiStrings = {
     searchFriends: 'நண்பரைத் தேடுங்கள்',
     noFriendMatches: 'பொருந்தும் நண்பர் இல்லை',
     noFriendsInFilter: 'இங்கே யாரும் இல்லை',
+    settledChip: 'தீர்ந்தவர்கள்',
     allSquare: 'எல்லாம் சரி',
     allSquareBody:
       'உங்களுக்கு யாரும் தர வேண்டியதில்லை, நீங்களும் யாருக்கும் தர வேண்டியதில்லை. புதிய பாக்கிகள் இங்கே தோன்றும்.',
@@ -31645,6 +31648,7 @@ const hi: UiStrings = {
     searchFriends: 'दोस्त खोजें',
     noFriendMatches: 'कोई दोस्त नहीं मिला',
     noFriendsInFilter: 'यहाँ कोई नहीं',
+    settledChip: 'हिसाब बराबर',
     allSquare: 'सब बराबर',
     allSquareBody: 'न किसी पर आपका बाकी है, न आप पर किसी का। नए हिसाब यहाँ दिखेंगे।',
     owesYou: 'आपको मिलने हैं',
@@ -40553,6 +40557,7 @@ const ar: UiStrings = {
     searchFriends: 'ابحث عن صديق',
     noFriendMatches: 'لا يوجد صديق مطابق',
     noFriendsInFilter: 'لا أحد هنا',
+    settledChip: 'تمت التسوية',
     allSquare: 'كل شيء متساوٍ',
     allSquareBody: 'لا أحد يدين لك ولا أنت تدين لأحد. ستظهر هنا أي مبالغ جديدة.',
     owesYou: 'لك عندهم',

@@ -64,14 +64,14 @@ export function groupByPerson(rows: PersonBalanceRow[]): PersonGroup[] {
   return [...map.values()];
 }
 
-export type DirectionFilter = 'all' | 'owed' | 'owe';
+export type DirectionFilter = 'all' | 'owed' | 'owe' | 'settled';
 
 /** Keep people with at least one currency running the chosen way (positive net: they owe you). */
 export function filterByDirection<T extends { entries: readonly { net: string }[] }>(
   people: readonly T[],
   filter: DirectionFilter,
 ): T[] {
-  if (filter === 'all') return [...people];
+  if (filter === 'all' || filter === 'settled') return [...people];
   return people.filter((p) =>
     p.entries.some((e) => (filter === 'owed' ? BigInt(e.net) > 0n : BigInt(e.net) < 0n)),
   );
