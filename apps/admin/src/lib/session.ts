@@ -12,7 +12,7 @@
  * as in server components and the two do not have the same globals.
  *
  * What this is not: it is a single shared secret, so it has no second factor
- * and no revocation short of changing the password. That is an accepted trade
+ * and no per-session revocation (bump `ADMIN_SESSION_VERSION` to revoke all). That is an accepted trade
  * for a private, single-operator console — and the reason the deployment notes
  * say to put it behind network restriction too rather than only behind this.
  */
@@ -89,10 +89,19 @@ export async function checkPassword(candidate: string): Promise<boolean> {
   return equals(candidate, required('ADMIN_PASSWORD'));
 }
 
+/**
+ * Optional `ADMIN_SESSION_VERSION`: part of what a session signs, so changing it
+ * in the deploy env revokes every session at once (a stolen cookie included)
+ * without rotating the secret or the password.
+ */
+function signedPayload(expiresAt: string): string {
+  return `${expiresAt}.${process.env.ADMIN_SESSION_VERSION ?? ''}`;
+}
+
 /** `<expiry>.<signature>`. There is nothing to say beyond "this was us". */
 export async function issueToken(): Promise<{ name: string; value: string; maxAge: number }> {
   const expiresAt = Math.floor(Date.now() / 1000) + TTL_SECONDS;
-  const signature = await hmac(String(expiresAt), sessionSecret());
+  const signature = await hmac(signedPayload(String(expiresAt)), sessionSecret());
   return { name: SESSION_COOKIE, value: `${expiresAt}.${signature}`, maxAge: TTL_SECONDS };
 }
 
@@ -102,7 +111,7 @@ export async function isValidToken(token: string | undefined): Promise<boolean> 
   if (!expiresAt || !signature) return false;
 
   // Signature first, then expiry: an unsigned token has no expiry worth reading.
-  const expected = await hmac(expiresAt, sessionSecret());
+  const expected = await hmac(signedPayload(expiresAt), sessionSecret());
   if (!(await equals(signature, expected))) return false;
 
   const seconds = Number(expiresAt);
