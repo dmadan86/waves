@@ -149,6 +149,7 @@ export default function CategoriesSettingsScreen() {
             disabled={savingOrder || isActive}
             onLongPress={drag}
             delayLongPress={120}
+            hitSlop={theme.spacing.md}
             style={({ pressed }) => ({
               paddingVertical: theme.spacing.xs,
               paddingRight: theme.spacing.xs,
@@ -198,16 +199,14 @@ export default function CategoriesSettingsScreen() {
       <View style={{ flex: 1 }}>
         {/* The nav header is a fixed sibling above the drag list, so only the
             tags scroll under it. Padded to line up with the rows below. */}
-        <View style={{ paddingHorizontal: theme.spacing.xl }}>
-          <PlainHeader
-            title={t.tags.manageTitle}
-            trailing={
-              <IconButton label={t.tags.newTag} onPress={() => setCreating(true)}>
-                <Ionicons name="add" size={iconSize.xxl} color={theme.color.brand} />
-              </IconButton>
-            }
-          />
-        </View>
+        <PlainHeader
+          title={t.tags.manageTitle}
+          trailing={
+            <IconButton label={t.tags.newTag} onPress={() => setCreating(true)}>
+              <Ionicons name="add" size={iconSize.xxl} color={theme.color.brand} />
+            </IconButton>
+          }
+        />
         <DraggableFlatList
           data={order}
           keyExtractor={(entry) => entry.key}

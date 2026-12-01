@@ -107,9 +107,11 @@ export default function PurchasesScreen() {
     ? null
     : status === 'promo'
       ? fill(p.promoUntil, { date: end })
-      : status === 'active' || status === 'trial' || status === 'billingIssue'
-        ? fill(p.renews, { date: end })
-        : fill(status === 'expired' || status === 'refunded' ? p.ended : p.ends, { date: end });
+      : status === 'billingIssue'
+        ? fill(p.billingIssueLine, { date: end })
+        : status === 'active' || status === 'trial'
+          ? fill(p.renews, { date: end })
+          : fill(status === 'expired' || status === 'refunded' ? p.ended : p.ends, { date: end });
 
   let price: string | null = null;
   if (row?.price_minor != null && row.currency) {

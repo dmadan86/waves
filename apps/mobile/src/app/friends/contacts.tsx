@@ -214,7 +214,13 @@ export default function ContactsScreen(): React.JSX.Element {
         }}
       >
         <Row style={{ paddingTop: theme.spacing.md }}>
-          <IconButton label={t.common.back} onPress={() => router.back()}>
+          <IconButton
+            label={t.common.back}
+            onPress={() => {
+              setPicked([]);
+              setError(null);
+            }}
+          >
             <Ionicons
               name={directionalIcon('chevron-back')}
               size={iconSize.lg}

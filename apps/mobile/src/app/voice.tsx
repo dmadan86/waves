@@ -3129,7 +3129,7 @@ export default function VoiceScreen() {
             />
           ) : null}
           {basicQuestion ? (
-            <Link href="/paywall" asChild>
+            <Link href="/settings/upgrade" asChild>
               <Button label={t.rewardedAds.upgrade} variant="ghost" size="sm" />
             </Link>
           ) : null}

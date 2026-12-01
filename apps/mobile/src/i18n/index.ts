@@ -1161,6 +1161,7 @@ export interface UiStrings {
     blockedBy: string;
     stuck: string;
     retry: string;
+    retryAll: string;
     discard: string;
     discardTitle: string;
     discardBody: string;
@@ -4914,6 +4915,7 @@ export interface UiStrings {
     csvSub: string;
     pdfSub: string;
     everything: string;
+    everythingSub: string;
     oneGroup: string;
     oneGroupSub: string;
     includedTitle: string;
@@ -7929,6 +7931,7 @@ export interface UiStrings {
     ends: string;
     ended: string;
     promoUntil: string;
+    billingIssueLine: string;
     changePlan: string;
     manageOnAndroid: string;
     manageOnIphone: string;
@@ -10474,6 +10477,7 @@ const en: UiStrings = {
     blockedBy: 'Waiting behind',
     stuck: 'Stuck: older than a day, not shown on screen',
     retry: 'Retry now',
+    retryAll: 'Retry all',
     discard: 'Discard',
     discardTitle: 'Discard this change?',
     discardBody:
@@ -14182,6 +14186,7 @@ const en: UiStrings = {
     csvSub: '(spreadsheet)',
     pdfSub: '(print friendly)',
     everything: 'Export everything',
+    everythingSub: 'Every group you are in, with all its expenses and people',
     oneGroup: 'One group',
     oneGroupSub: 'Selected group only',
     includedTitle: 'What’s included?',
@@ -14817,7 +14822,7 @@ const en: UiStrings = {
   },
   backup: {
     title: 'Backup',
-    subtitle: 'Keep your data safe and accessible across devices.',
+    subtitle: 'Your private Me ledger, copied to your own Google Drive.',
     benefitPrivate: 'Your data stays private',
     benefitEncrypted: 'Encrypted and secure',
     benefitRestore: 'Easy to restore anytime',
@@ -16795,6 +16800,7 @@ const en: UiStrings = {
     ends: 'Ends {date}',
     ended: 'Ended {date}',
     promoUntil: 'Promo until {date}',
+    billingIssueLine: 'Payment failed. Update your payment method by {date} to keep Pro.',
     changePlan: 'Change plan',
     manageOnAndroid: 'Manage on Android',
     manageOnIphone: 'Manage on your iPhone',
@@ -19306,6 +19312,7 @@ const ta: UiStrings = {
     blockedBy: 'இதன் பின்னால் காத்திருக்கிறது',
     stuck: 'சிக்கியது: ஒரு நாளுக்கு மேல், திரையில் காட்டப்படவில்லை',
     retry: 'இப்போதே மீண்டும் முயல்',
+    retryAll: 'அனைத்தையும் மீண்டும் முயற்சி',
     discard: 'நீக்கு',
     discardTitle: 'இந்த மாற்றத்தை நீக்கவா?',
     discardBody: 'இது ஃபோனிலிருந்து அகற்றப்படும், அனுப்பப்படாது. சர்வரில் உள்ளது காட்டப்படும்.',
@@ -23016,6 +23023,7 @@ const ta: UiStrings = {
     csvSub: '(விரிதாள்)',
     pdfSub: '(அச்சிட ஏற்றது)',
     everything: 'அனைத்தையும் ஏற்றுமதி செய்',
+    everythingSub: 'நீங்கள் உள்ள ஒவ்வொரு குழுவும், அதன் செலவுகள் மற்றும் நபர்களுடன்',
     oneGroup: 'ஒரு குழு',
     oneGroupSub: 'தேர்ந்தெடுத்த குழு மட்டும்',
     includedTitle: 'என்ன அடங்கும்?',
@@ -23670,7 +23678,7 @@ const ta: UiStrings = {
   },
   backup: {
     title: 'காப்புப்பிரதி',
-    subtitle: 'உங்கள் தரவைப் பாதுகாப்பாகவும் எல்லாச் சாதனங்களிலும் கிடைக்கும்படியும் வைத்திருங்கள்.',
+    subtitle: 'உங்கள் தனிப்பட்ட Me கணக்கேடு, உங்கள் சொந்த Google Drive-இல் நகலாகச் சேமிக்கப்படும்.',
     benefitPrivate: 'உங்கள் தரவு தனிப்பட்டதாகவே இருக்கும்',
     benefitEncrypted: 'மறையாக்கப்பட்டது, பாதுகாப்பானது',
     benefitRestore: 'எப்போது வேண்டுமானாலும் எளிதாக மீட்டெடுக்கலாம்',
@@ -25702,6 +25710,7 @@ const ta: UiStrings = {
     ends: '{date} அன்று முடிகிறது',
     ended: '{date} அன்று முடிந்தது',
     promoUntil: '{date} வரை சலுகை',
+    billingIssueLine: 'பணம் செலுத்த முடியவில்லை. Pro தொடர {date}க்குள் கட்டண முறையைப் புதுப்பிக்கவும்.',
     changePlan: 'திட்டத்தை மாற்று',
     manageOnAndroid: 'Android-இல் நிர்வகிக்கவும்',
     manageOnIphone: 'உங்கள் iPhone-இல் நிர்வகிக்கவும்',
@@ -28197,6 +28206,7 @@ const hi: UiStrings = {
     blockedBy: 'इसके पीछे रुका है',
     stuck: 'अटका हुआ: एक दिन से पुराना, स्क्रीन पर नहीं दिखता',
     retry: 'अभी दोबारा भेजें',
+    retryAll: 'सभी दोबारा आज़माएँ',
     discard: 'हटाएँ',
     discardTitle: 'यह बदलाव हटाएँ?',
     discardBody: 'यह फ़ोन से हट जाएगा और कभी भेजा नहीं जाएगा। सर्वर पर जो है वही दिखेगा।',
@@ -31866,6 +31876,7 @@ const hi: UiStrings = {
     csvSub: '(स्प्रेडशीट)',
     pdfSub: '(प्रिंट के लिए)',
     everything: 'सब कुछ निर्यात करें',
+    everythingSub: 'आप जिस भी ग्रुप में हैं, उसके सभी खर्चों और लोगों के साथ',
     oneGroup: 'एक ग्रुप',
     oneGroupSub: 'केवल चुना हुआ ग्रुप',
     includedTitle: 'क्या शामिल है?',
@@ -32503,7 +32514,7 @@ const hi: UiStrings = {
   },
   backup: {
     title: 'बैकअप',
-    subtitle: 'अपना डेटा सुरक्षित और हर डिवाइस पर उपलब्ध रखें।',
+    subtitle: 'आपकी निजी Me खाता-बही, आपके अपने Google Drive में कॉपी होती है।',
     benefitPrivate: 'आपका डेटा निजी रहता है',
     benefitEncrypted: 'एन्क्रिप्टेड और सुरक्षित',
     benefitRestore: 'कभी भी आसानी से रीस्टोर करें',
@@ -34450,6 +34461,7 @@ const hi: UiStrings = {
     ends: '{date} को समाप्त',
     ended: '{date} को समाप्त हुआ',
     promoUntil: '{date} तक प्रोमो',
+    billingIssueLine: 'भुगतान विफल रहा। Pro बनाए रखने के लिए {date} तक भुगतान का तरीका अपडेट करें।',
     changePlan: 'प्लान बदलें',
     manageOnAndroid: 'Android पर प्रबंधित करें',
     manageOnIphone: 'अपने iPhone पर प्रबंधित करें',
@@ -36947,6 +36959,7 @@ const ar: UiStrings = {
     blockedBy: 'ينتظر خلف',
     stuck: 'عالق: أقدم من يوم ولا يظهر على الشاشة',
     retry: 'أعد المحاولة الآن',
+    retryAll: 'إعادة محاولة الكل',
     discard: 'حذف',
     discardTitle: 'حذف هذا التغيير؟',
     discardBody: 'سيُزال من هذا الهاتف ولن يُرسل أبدًا. وسيظهر ما لدى الخادم بدلًا منه.',
@@ -40848,6 +40861,7 @@ const ar: UiStrings = {
     csvSub: '(جدول بيانات)',
     pdfSub: '(للطباعة)',
     everything: 'تصدير كل شيء',
+    everythingSub: 'كل مجموعة أنت فيها، مع جميع مصروفاتها وأفرادها',
     oneGroup: 'مجموعة واحدة',
     oneGroupSub: 'المجموعة المحددة فقط',
     includedTitle: 'ما المُضمَّن؟',
@@ -41593,7 +41607,7 @@ const ar: UiStrings = {
   },
   backup: {
     title: 'النسخ الاحتياطي',
-    subtitle: 'احفظ بياناتك بأمان واجعلها متاحة على كل أجهزتك.',
+    subtitle: 'دفتر Me الخاص بك، منسوخ إلى Google Drive الخاص بك.',
     benefitPrivate: 'تبقى بياناتك خاصة',
     benefitEncrypted: 'مشفّرة وآمنة',
     benefitRestore: 'استعادة سهلة في أي وقت',
@@ -43969,6 +43983,7 @@ const ar: UiStrings = {
     ends: 'ينتهي في {date}',
     ended: 'انتهى في {date}',
     promoUntil: 'ترويجي حتى {date}',
+    billingIssueLine: 'فشل الدفع. حدّث طريقة الدفع قبل {date} للاحتفاظ بـ Pro.',
     changePlan: 'تغيير الخطة',
     manageOnAndroid: 'أدِر الاشتراك على Android',
     manageOnIphone: 'أدِر الاشتراك على iPhone',
