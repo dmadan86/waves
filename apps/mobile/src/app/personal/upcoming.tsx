@@ -1,6 +1,6 @@
 import { useEffect, useRef, useState } from 'react';
 import Ionicons from '@expo/vector-icons/Ionicons';
-import { ScrollView, View } from 'react-native';
+import { ScrollView, useWindowDimensions, View } from 'react-native';
 import Animated, { FadeOut, LinearTransition } from 'react-native-reanimated';
 
 import { format, money, pickUpcoming } from '@waves/core';
@@ -77,6 +77,8 @@ function PersonalUpcomingBody() {
   const [tab, setTab] = useState<UpcomingTab>('all');
   const [adding, setAdding] = useState(false);
   const reduce = useReducedMotion();
+  // Side by side unless large fonts would clip the labels.
+  const stacked = useWindowDimensions().fontScale > 1.3;
   // The row that was just marked paid: only it fades out, and only now do the others glide up.
   const [postedKey, setPostedKey] = useState<string | null>(null);
   const clearPosted = useRef<ReturnType<typeof setTimeout> | null>(null);
@@ -332,28 +334,38 @@ function PersonalUpcomingBody() {
                 void post(rule, date);
               }}
             />
-            <Button
-              variant="secondary"
-              icon={<Ionicons name="create-outline" size={iconSize.md} color={theme.color.brand} />}
-              label={h.editBill}
-              fullWidth
-              onPress={() => {
-                const id = acting.rule.id;
-                setActing(null);
-                router.push({ pathname: '/personal/entry', params: { recurringId: id } });
-              }}
-            />
-            <Button
-              variant="secondary"
-              icon={<Ionicons name="time-outline" size={iconSize.md} color={theme.color.brand} />}
-              label={t.personal.seeHistory}
-              fullWidth
-              onPress={() => {
-                const id = acting.rule.id;
-                setActing(null);
-                router.push(`/personal/source/${id}`);
-              }}
-            />
+            <View style={{ flexDirection: stacked ? 'column' : 'row', gap: theme.spacing.sm }}>
+              <View style={{ flex: stacked ? undefined : 1 }}>
+                <Button
+                  variant="secondary"
+                  fullWidth
+                  icon={
+                    <Ionicons name="create-outline" size={iconSize.md} color={theme.color.brand} />
+                  }
+                  label={h.editBill}
+                  onPress={() => {
+                    const id = acting.rule.id;
+                    setActing(null);
+                    router.push({ pathname: '/personal/entry', params: { recurringId: id } });
+                  }}
+                />
+              </View>
+              <View style={{ flex: stacked ? undefined : 1 }}>
+                <Button
+                  variant="secondary"
+                  fullWidth
+                  icon={
+                    <Ionicons name="time-outline" size={iconSize.md} color={theme.color.brand} />
+                  }
+                  label={t.personal.seeHistory}
+                  onPress={() => {
+                    const id = acting.rule.id;
+                    setActing(null);
+                    router.push(`/personal/source/${id}`);
+                  }}
+                />
+              </View>
+            </View>
           </View>
         ) : null}
       </Sheet>
