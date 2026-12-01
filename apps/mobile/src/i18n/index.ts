@@ -7446,6 +7446,7 @@ export interface UiStrings {
     createExpense: string;
     /** The pill on the message card. */
     copyText: string;
+    messageGone: string;
     clearFilters: string;
     deleted: string;
     copiedToClipboard: string;
@@ -16310,6 +16311,7 @@ const en: UiStrings = {
     whatNext: 'What do you want to do?',
     createExpense: 'Create expense',
     copyText: 'Copy details',
+    messageGone: 'This message is no longer here',
     clearFilters: 'Clear filters',
     deleted: 'Deleted',
     copiedToClipboard: 'Copied',
@@ -25194,6 +25196,7 @@ const ta: UiStrings = {
     whatNext: 'அடுத்து என்ன செய்ய வேண்டும்?',
     createExpense: 'செலவை உருவாக்கு',
     copyText: 'விவரங்களை நகலெடு',
+    messageGone: 'இந்தச் செய்தி இனி இல்லை',
     clearFilters: 'வடிகட்டிகளை நீக்கு',
     deleted: 'நீக்கப்பட்டது',
     copiedToClipboard: 'நகலெடுக்கப்பட்டது',
@@ -33966,6 +33969,7 @@ const hi: UiStrings = {
     whatNext: 'आगे क्या करना है?',
     createExpense: 'ख़र्च बनाएँ',
     copyText: 'ब्योरा कॉपी करें',
+    messageGone: 'यह संदेश अब यहाँ नहीं है',
     clearFilters: 'फ़िल्टर हटाएँ',
     deleted: 'हटा दिया',
     copiedToClipboard: 'कॉपी हो गया',
@@ -43311,6 +43315,7 @@ const ar: UiStrings = {
     whatNext: 'ما الذي تريد فعله؟',
     createExpense: 'إنشاء مصروف',
     copyText: 'نسخ التفاصيل',
+    messageGone: 'هذه الرسالة لم تعد هنا',
     clearFilters: 'مسح عوامل التصفية',
     deleted: 'تم الحذف',
     copiedToClipboard: 'تم النسخ',

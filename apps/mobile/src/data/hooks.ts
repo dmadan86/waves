@@ -2395,35 +2395,41 @@ export function useDeleteTag() {
   });
 }
 
+type GhostInput =
+  string | { name: string; email?: string | null; phone?: string | null; memberId?: string };
+
+type SyncMutate = ReturnType<typeof useSync>['mutate'];
+
+/**
+ * Queue "add this person to a group" through the offline queue, so it works
+ * without signal. A bare local number ("9535621101") is read in the member's
+ * own region before it is queued; with no region and no country code this
+ * throws PHONE_NEEDS_COUNTRY_CODE, which the screen turns into a friendly ask.
+ * The id is chosen here so expenses queued behind this member can name them.
+ */
+export async function queueAddGhost(
+  mutate: SyncMutate,
+  groupId: string,
+  input: GhostInput,
+  accountCountry?: string | null,
+): Promise<string> {
+  const person = typeof input === 'string' ? { name: input } : input;
+  const phone = 'phone' in person ? normaliseContactPhone(person.phone, accountCountry) : null;
+  const memberId = (typeof input === 'string' ? undefined : input.memberId) ?? randomUUID();
+  await mutate(MutationKind.MemberAddGhost, groupId, {
+    memberId,
+    name: person.name,
+    email: 'email' in person ? (person.email ?? null) : null,
+    phone,
+  });
+  return memberId;
+}
+
 export function useAddGhostMember(groupId: string) {
   const { mutate } = useSync();
   const { profile } = useAuth();
   return useMutation({
-    mutationFn: async (
-      input:
-        string | { name: string; email?: string | null; phone?: string | null; memberId?: string },
-    ) => {
-      const person = typeof input === 'string' ? { name: input } : input;
-      // A bare local number ("9535621101") is read in the member's own region
-      // before it is ever queued — the account country, else the device's — so
-      // the server never sees an unroutable number to refuse. No blind default:
-      // with no region and no country code this throws PHONE_NEEDS_COUNTRY_CODE,
-      // which the screen turns into a friendly ask rather than a background
-      // banner (far better to catch it here, at the keystroke, than after sync).
-      const phone =
-        'phone' in person ? normaliseContactPhone(person.phone, profile?.country_code) : null;
-      // Chosen here so the expenses queued behind this member can already name
-      // them. Adding somebody and immediately splitting a bill with them is one
-      // action to a person, and offline it has to work like one.
-      const memberId = (typeof input === 'string' ? undefined : input.memberId) ?? randomUUID();
-      await mutate(MutationKind.MemberAddGhost, groupId, {
-        memberId,
-        name: person.name,
-        email: 'email' in person ? (person.email ?? null) : null,
-        phone,
-      });
-      return memberId;
-    },
+    mutationFn: (input: GhostInput) => queueAddGhost(mutate, groupId, input, profile?.country_code),
   });
 }
 

@@ -50,11 +50,11 @@ import { sameAddress } from '@/lib/contactMatch';
 
 import { type PickedContact } from '@/components/ContactPicker';
 import { ContactPickerScene } from '@/components/ContactPickerScene';
-import { addGhostMember } from '@/data/api';
-import { useGroupLabeller, useGroups } from '@/data/hooks';
+import { queueAddGhost, useGroupLabeller, useGroups } from '@/data/hooks';
 import { useKnownContacts } from '@/data/knownContacts';
 import { type MemberRow } from '@/data/types';
 import { useAuth } from '@/lib/auth';
+import { useSync } from '@/sync';
 import { router } from '@/lib/navigation';
 import { PersonAvatar } from '@/components/PersonAvatar';
 import { LIST_TILE, ListCard, ListItem } from '@/components/standard';
@@ -67,6 +67,7 @@ export default function ContactsScreen(): React.JSX.Element {
   // in `components/ContactPicker` for why a device's Region setting is not
   // trusted alone.
   const { profile } = useAuth();
+  const { mutate } = useSync();
 
   const [picked, setPicked] = useState<readonly PickedContact[]>([]);
   const [added, setAdded] = useState<number | null>(null);
@@ -125,10 +126,10 @@ export default function ContactsScreen(): React.JSX.Element {
       const failed: string[] = [];
       for (const contact of fresh) {
         try {
-          await addGhostMember(
+          await queueAddGhost(
+            mutate,
             groupId,
-            contact.name,
-            { email: contact.email, phone: contact.phone },
+            { name: contact.name, email: contact.email, phone: contact.phone },
             profile?.country_code,
           );
         } catch (caught) {
