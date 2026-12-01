@@ -89,7 +89,7 @@ function MeLedger() {
   const clearance = useTabBarClearance();
   const { t } = useStrings();
   const deviceCurrency = useDefaultCurrency();
-  const { hydrated } = useSync();
+  const { hydrated, hasSynced } = useSync();
   // Name and currency survive an offline cold start (display only).
   const displayProfile = useProfileForDisplay();
   const ledger = usePersonalLedger();
@@ -166,8 +166,10 @@ function MeLedger() {
   // rather than a screen caught mid-hydration. A month of zeroes is a form to
   // fill in with no reason attached; the first run says the promise instead,
   // and everything below comes back the moment there is one record to draw.
+  // hasSynced: after a sign-in the mirror is empty until the first pull lands.
   const blank =
     hydrated &&
+    hasSynced &&
     ledger.txns.length === 0 &&
     ledger.recurrings.length === 0 &&
     ledger.loans.length === 0 &&
