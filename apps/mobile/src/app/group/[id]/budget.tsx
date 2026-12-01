@@ -10,7 +10,6 @@ import { ScrollView } from 'react-native';
 
 import {
   format as formatMoney,
-  formatMinorInput,
   money as coreMoney,
   type CurrencyCode,
   fallbackCurrency,
