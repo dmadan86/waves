@@ -2497,6 +2497,8 @@ export function parseVoiceExpenses(
   const segments = segmentExpenses(maskRestatedShares(workBody));
   const items: VoiceExpenseItem[] = [];
   let carriedCurrency: string | null = null;
+  // Items whose category was guessed from the note: re-guessed if a later currency lands on them.
+  const guessed = new Set<VoiceExpenseItem>();
 
   for (const segment of segments) {
     if (isUnsupportedVoiceExpenseClause(segment, readIntent)) continue;
@@ -2511,13 +2513,15 @@ export function parseVoiceExpenses(
       (hasCategoryInstruction(segment)
         ? null
         : (category ?? guessCategory(note, marketForCurrency(currency))));
-    items.push({
+    const item: VoiceExpenseItem = {
       amountMajor,
       amountMinor: toVoiceMinorUnits(amountMajor, currency),
       currency,
       note,
       category: itemCategory,
-    });
+    };
+    if (!statedCategory && !category && !hasCategoryInstruction(segment)) guessed.add(item);
+    items.push(item);
   }
 
   // Nothing segmented out but there is still a single amount — treat the whole
@@ -2555,7 +2559,14 @@ export function parseVoiceExpenses(
           const currency = item.currency ?? [...namedCurrencies][0] ?? null;
           return currency === item.currency
             ? item
-            : { ...item, currency, amountMinor: toVoiceMinorUnits(item.amountMajor, currency) };
+            : {
+                ...item,
+                currency,
+                amountMinor: toVoiceMinorUnits(item.amountMajor, currency),
+                category: guessed.has(item)
+                  ? guessCategory(item.note, marketForCurrency(currency))
+                  : item.category,
+              };
         })
       : items;
   const finalItems = mergeItemsByCurrency(namedItems, sentence);
