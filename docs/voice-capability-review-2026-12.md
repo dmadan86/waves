@@ -50,24 +50,24 @@ Supported = works end to end. Partial = works with a limit named in the cell. Mi
 
 ### Personal
 
-| #   | Sentence                                  | Before                                                          | After                                                          | Src  |
-| --- | ----------------------------------------- | --------------------------------------------------------------- | -------------------------------------------------------------- | ---- |
-| 1   | petrol 500                                | 500, "petrol", category travel                                  |                                                                | L    |
-| 2   | coffee two fifty                          | 250, "coffee", food                                             |                                                                | L    |
-| 3   | spent 2.5k on groceries                   | 2,500, groceries                                                |                                                                | L    |
-| 4   | paid 1.5 lakh rent                        | 150,000, "rent", home                                           |                                                                | L    |
-| 5   | half a lakh for furniture                 | 50,000                                                          |                                                                | L    |
-| 6   | one fifty for parking                     | 150                                                             |                                                                | L    |
-| 7   | AED 300 taxi                              | 300 AED, travel                                                 |                                                                | L    |
-| 8   | lunch 12 dollars 50                       | 12.50 USD                                                       |                                                                | L    |
-| 9   | twenty five pounds for uber yesterday     | 25 GBP, dated yesterday                                         |                                                                | L    |
-| 10  | fifty bucks for gas                       | 50 USD, category **home** (US "gas" is fuel)                    |                                                                | L    |
-| 11  | 600 lunch just for me                     | 600 to Personal, note reads "lunch just"                        |                                                                | L    |
+| #   | Sentence                                  | Before                                                          | After                                                                                       | Src  |
+| --- | ----------------------------------------- | --------------------------------------------------------------- | ------------------------------------------------------------------------------------------- | ---- |
+| 1   | petrol 500                                | 500, "petrol", category travel                                  |                                                                                             | L    |
+| 2   | coffee two fifty                          | 250, "coffee", food                                             |                                                                                             | L    |
+| 3   | spent 2.5k on groceries                   | 2,500, groceries                                                |                                                                                             | L    |
+| 4   | paid 1.5 lakh rent                        | 150,000, "rent", home                                           |                                                                                             | L    |
+| 5   | half a lakh for furniture                 | 50,000                                                          |                                                                                             | L    |
+| 6   | one fifty for parking                     | 150                                                             |                                                                                             | L    |
+| 7   | AED 300 taxi                              | 300 AED, travel                                                 |                                                                                             | L    |
+| 8   | lunch 12 dollars 50                       | 12.50 USD                                                       |                                                                                             | L    |
+| 9   | twenty five pounds for uber yesterday     | 25 GBP, dated yesterday                                         |                                                                                             | L    |
+| 10  | fifty bucks for gas                       | 50 USD, category **home** (US "gas" is fuel)                    |                                                                                             | L    |
+| 11  | 600 lunch just for me                     | 600 to Personal, note reads "lunch just"                        |                                                                                             | L    |
 | 12  | electricity bill 2400 due on the 10th     | Saved as an **expense dated 10 Nov** (a past date), not a bill  | Agent path: `add_bill` card with the next 10th as due date; the phone hands it to the agent | L, R |
-| 13  | add rent 15000 from tenant Kumar          | Saved as an **expense** "rent from tenant Kumar" (it is income) | Agent path: told where rentals are added. Phone path unchanged | L, R |
-| 14  | car service 4500 for the Swift            | Expense "car service Swift"; not linked to a vehicle            |                                                                | L    |
-| 15  | remind me insurance renewal on 15 January | No amount: "didn't catch that"                                  | Agent path: told to use Recurring / Your dates                 | L, R |
-| 16  | what bills are due this week              | Not a spend question; agent cannot see bills                    | Agent says the Personal tab has it, with no invented figure    | L, R |
+| 13  | add rent 15000 from tenant Kumar          | Saved as an **expense** "rent from tenant Kumar" (it is income) | Agent path: told where rentals are added. Phone path unchanged                              | L, R |
+| 14  | car service 4500 for the Swift            | Expense "car service Swift"; not linked to a vehicle            |                                                                                             | L    |
+| 15  | remind me insurance renewal on 15 January | No amount: "didn't catch that"                                  | Agent path: told to use Recurring / Your dates                                              | L, R |
+| 16  | what bills are due this week              | Not a spend question; agent cannot see bills                    | Agent says the Personal tab has it, with no invented figure                                 | L, R |
 
 ### Questions
 
