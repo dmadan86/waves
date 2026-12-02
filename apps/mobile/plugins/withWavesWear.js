@@ -101,10 +101,11 @@ android {
     defaultConfig {
         applicationId "${APPLICATION_ID}"
         minSdkVersion 30
-        // Wear OS 5+ denies the reduce_motion setting to apps targeting 35+;
-        // wear-compose 1.4.0 crashed on launch with a SecurityException, 1.4.1+
-        // catches it. Play requires 35. Verified on a Wear OS 5 emulator.
-        targetSdkVersion 35
+        // Pinned to 34, not the app's target: Wear OS 5 (API 35+) makes the
+        // reduce_motion setting that wear-compose-navigation reads readable only
+        // to apps targeting <= 34, so a higher target crashes on launch with a
+        // SecurityException. Verified on a Wear OS 5 emulator.
+        targetSdkVersion 34
         versionCode ${versionCode}
         versionName "${versionName}"
     }
@@ -151,24 +152,14 @@ android {
     }
 }
 
-// The watch uses the phone's launcher icon. Copied at build time, not prebuild, because
-// Expo writes the phone's mipmaps in its own mod, which may run after this plugin's.
-def phoneIconsDir = layout.buildDirectory.dir("generated/waves-phone-icons")
-def copyPhoneIcons = tasks.register("copyPhoneIcons", Copy) {
-    from("../app/src/main/res") { include "mipmap-*/ic_launcher*" }
-    into(phoneIconsDir)
-}
-android.sourceSets.main.res.srcDir(phoneIconsDir)
-preBuild.dependsOn(copyPhoneIcons)
-
 dependencies {
     implementation platform("androidx.compose:compose-bom:2024.09.00")
     implementation "androidx.compose.runtime:runtime"
     implementation "androidx.compose.foundation:foundation"
     implementation "androidx.activity:activity-compose:1.9.2"
-    implementation "androidx.wear.compose:compose-material:1.4.1"
-    implementation "androidx.wear.compose:compose-foundation:1.4.1"
-    implementation "androidx.wear.compose:compose-navigation:1.4.1"
+    implementation "androidx.wear.compose:compose-material:1.4.0"
+    implementation "androidx.wear.compose:compose-foundation:1.4.0"
+    implementation "androidx.wear.compose:compose-navigation:1.4.0"
     implementation "org.jetbrains.kotlinx:kotlinx-coroutines-android:1.8.1"
     implementation "com.google.android.gms:play-services-wearable:18.2.0"
 }
@@ -178,11 +169,10 @@ const manifest = `<?xml version="1.0" encoding="utf-8"?>
 <manifest xmlns:android="http://schemas.android.com/apk/res/android">
 
     <uses-feature android:name="android.hardware.type.watch" />
+    <uses-permission android:name="android.permission.WAKE_LOCK" />
 
     <application
         android:allowBackup="false"
-        android:icon="@mipmap/ic_launcher"
-        android:roundIcon="@mipmap/ic_launcher_round"
         android:label="Waves"
         android:supportsRtl="true"
         android:theme="@android:style/Theme.DeviceDefault">
@@ -436,7 +426,6 @@ class PhoneListenerService : WearableListenerService() {
 const mainActivityKt = `package ${WEAR_PACKAGE}
 
 import android.app.Activity
-import android.content.ActivityNotFoundException
 import android.content.Intent
 import android.os.Bundle
 import android.speech.RecognizerIntent
@@ -444,41 +433,31 @@ import androidx.activity.ComponentActivity
 import androidx.activity.compose.setContent
 import androidx.activity.result.contract.ActivityResultContracts
 import androidx.compose.foundation.layout.Arrangement
-import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
-import androidx.compose.foundation.layout.size
 import androidx.compose.runtime.Composable
-import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.setValue
-import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalContext
-import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
 import androidx.navigation.NavHostController
-import androidx.wear.compose.foundation.lazy.AutoCenteringParams
-import androidx.wear.compose.foundation.lazy.ScalingLazyColumn
-import androidx.wear.compose.foundation.lazy.ScalingLazyListScope
-import androidx.wear.compose.foundation.lazy.items
-import androidx.wear.compose.foundation.lazy.rememberScalingLazyListState
 import androidx.wear.compose.material.Button
-import androidx.wear.compose.material.ButtonDefaults
 import androidx.wear.compose.material.Chip
 import androidx.wear.compose.material.ChipDefaults
 import androidx.wear.compose.material.MaterialTheme
-import androidx.wear.compose.material.PositionIndicator
-import androidx.wear.compose.material.Scaffold
+import androidx.wear.compose.material.Stepper
+import androidx.wear.compose.material.StepperDefaults
 import androidx.wear.compose.material.Text
-import androidx.wear.compose.material.TimeText
+import androidx.wear.compose.foundation.lazy.ScalingLazyColumn
+import androidx.wear.compose.foundation.lazy.items
 import androidx.wear.compose.navigation.SwipeDismissableNavHost
 import androidx.wear.compose.navigation.composable
 import androidx.wear.compose.navigation.rememberSwipeDismissableNavController
@@ -502,29 +481,10 @@ fun WearApp() {
     }
 }
 
-/** The standard Wear list screen: clock on top, scroll indicator, item 1 starts centred.
- *  The horizontal inset keeps chips inside round screens down to 192dp. */
-@Composable
-fun WearList(content: ScalingLazyListScope.() -> Unit) {
-    val state = rememberScalingLazyListState()
-    Scaffold(
-        timeText = { TimeText() },
-        positionIndicator = { PositionIndicator(scalingLazyListState = state) },
-    ) {
-        ScalingLazyColumn(
-            modifier = Modifier.fillMaxSize().padding(horizontal = 10.dp),
-            state = state,
-            autoCentering = AutoCenteringParams(),
-            content = content,
-        )
-    }
-}
-
 @Composable
 fun HomeScreen(nav: NavHostController) {
     val context = LocalContext.current
     val scope = rememberCoroutineScope()
-    var voiceError by remember { mutableStateOf<String?>(null) }
 
     val voiceLauncher = androidx.activity.compose.rememberLauncherForActivityResult(
         ActivityResultContracts.StartActivityForResult()
@@ -541,17 +501,13 @@ fun HomeScreen(nav: NavHostController) {
 
     val status by WearRelay.status.collectAsState()
     // Anything saved while the phone was away goes out as soon as the app opens.
-    LaunchedEffect(Unit) {
+    androidx.compose.runtime.LaunchedEffect(Unit) {
         kotlinx.coroutines.withContext(kotlinx.coroutines.Dispatchers.IO) { WearRelay.flush(context) }
     }
 
-    WearList {
-        item { Text("Waves", style = MaterialTheme.typography.title3) }
-        (voiceError ?: status)?.let { message ->
-            item {
-                Text(message, color = MaterialTheme.colors.error, textAlign = TextAlign.Center)
-            }
-        }
+    ScalingLazyColumn(modifier = Modifier.fillMaxSize()) {
+        item { Text("Waves") }
+        status?.let { message -> item { Text(message, color = MaterialTheme.colors.error) } }
         item {
             Chip(
                 modifier = Modifier.fillMaxWidth(),
@@ -564,13 +520,7 @@ fun HomeScreen(nav: NavHostController) {
                         )
                         putExtra(RecognizerIntent.EXTRA_PROMPT, "Say what you spent")
                     }
-                    // Some watches (and emulators) ship without a speech recogniser.
-                    voiceError = try {
-                        voiceLauncher.launch(intent)
-                        null
-                    } catch (e: ActivityNotFoundException) {
-                        "Voice not available on this watch"
-                    }
+                    voiceLauncher.launch(intent)
                 },
                 colors = ChipDefaults.primaryChipColors(),
             )
@@ -598,67 +548,45 @@ fun HomeScreen(nav: NavHostController) {
 }
 
 @Composable
-fun AmountButton(label: String, onClick: () -> Unit) {
-    Button(
-        onClick = onClick,
-        modifier = Modifier.padding(horizontal = 1.dp).size(ButtonDefaults.SmallButtonSize),
-        colors = ButtonDefaults.secondaryButtonColors(),
-    ) {
-        Text(label, maxLines = 1, style = MaterialTheme.typography.caption1)
-    }
-}
-
-@Composable
 fun QuickAddScreen(nav: NavHostController) {
     val context = LocalContext.current
     val currency by WearRelay.currency.collectAsState()
-    // Whole units; the phone converts to the currency's minor units.
+    // Whole units on the crown/stepper; the phone converts to the currency's minor units.
     var amount by remember { mutableStateOf(0) }
-    var added by remember { mutableStateOf<String?>(null) }
-    val max = 100000
 
-    added?.let { text ->
-        // Short confirmation, then back to Home (which shows a status if the phone is away).
-        LaunchedEffect(text) {
-            kotlinx.coroutines.delay(1200)
-            nav.popBackStack()
+    Column(
+        modifier = Modifier.fillMaxSize().padding(8.dp),
+        verticalArrangement = Arrangement.spacedBy(6.dp),
+    ) {
+        Stepper(
+            value = amount,
+            onValueChange = { amount = it },
+            valueProgression = 0..100000 step 1,
+            decreaseIcon = { Text("-") },
+            increaseIcon = { Text("+") },
+            modifier = Modifier.weight(1f),
+        ) {
+            Text("$currency $amount")
         }
-        Box(modifier = Modifier.fillMaxSize().padding(16.dp), contentAlignment = Alignment.Center) {
-            Text(text, textAlign = TextAlign.Center, style = MaterialTheme.typography.title3)
-        }
-        return
-    }
-
-    // The buttons (item 1) start centred, so the amount and Add both show on a 192dp round screen.
-    WearList {
-        item { Text("$currency $amount", style = MaterialTheme.typography.title1, maxLines = 1) }
-        item {
-            Row(horizontalArrangement = Arrangement.Center) {
-                AmountButton("+1") { amount = minOf(amount + 1, max) }
-                AmountButton("+10") { amount = minOf(amount + 10, max) }
-                AmountButton("+100") { amount = minOf(amount + 100, max) }
+        // Step 1 is precise but slow for big amounts (the crown also turns the stepper).
+        Row(horizontalArrangement = Arrangement.spacedBy(6.dp)) {
+            Button(onClick = { amount = minOf(amount + 10, 100000) }, modifier = Modifier.weight(1f)) {
+                Text("+10")
+            }
+            Button(onClick = { amount = minOf(amount + 100, 100000) }, modifier = Modifier.weight(1f)) {
+                Text("+100")
             }
         }
-        item {
-            Chip(
-                modifier = Modifier.fillMaxWidth(),
-                label = { Text("Add", modifier = Modifier.fillMaxWidth(), textAlign = TextAlign.Center) },
-                enabled = amount > 0,
-                onClick = {
+        Button(
+            onClick = {
+                if (amount > 0) {
                     WearRelay.quickAdd(context, amount.toLong(), currency, "")
-                    added = "Added $currency $amount"
-                },
-                colors = ChipDefaults.primaryChipColors(),
-            )
-        }
-        if (amount > 0) {
-            item {
-                Chip(
-                    label = { Text("Clear") },
-                    onClick = { amount = 0 },
-                    colors = ChipDefaults.secondaryChipColors(),
-                )
-            }
+                    nav.popBackStack()
+                }
+            },
+            modifier = Modifier.fillMaxWidth(),
+        ) {
+            Text("Add")
         }
     }
 }
@@ -670,10 +598,10 @@ fun RecentScreen() {
     val recent by WearRelay.recent.collectAsState()
     val connected by WearRelay.phoneConnected.collectAsState()
 
-    LaunchedEffect(Unit) { WearRelay.requestRecent(context, scope) }
+    androidx.compose.runtime.LaunchedEffect(Unit) { WearRelay.requestRecent(context, scope) }
 
-    WearList {
-        item { Text("Recent", style = MaterialTheme.typography.title3) }
+    ScalingLazyColumn(modifier = Modifier.fillMaxSize()) {
+        item { Text("Recent") }
         if (recent.isEmpty()) {
             item { Text(if (connected == false) "Phone not connected" else "Nothing yet") }
         } else {
@@ -701,23 +629,13 @@ function writeFile(filePath, contents) {
   fs.writeFileSync(filePath, contents);
 }
 
-// Play keeps every uploaded versionCode, so a watch-only rebuild needs a new code
-// without bumping the phone: WAVES_WEAR_VERSION_CODE overrides phone + offset.
-function wearVersionCode(phoneVersionCode, override = process.env.WAVES_WEAR_VERSION_CODE) {
-  if (!override) return phoneVersionCode + WEAR_VERSION_CODE_OFFSET;
-  if (!/^[1-9]\d*$/.test(override)) {
-    throw new Error(`WAVES_WEAR_VERSION_CODE must be a positive integer, got "${override}"`);
-  }
-  return Number(override);
-}
-
 function writeWearModule(projectRoot, phoneVersionCode = 1, versionName = '1.0.0') {
   const wear = path.join(projectRoot, 'android', 'wear');
   const pkgDir = path.join(wear, 'src', 'main', 'java', ...WEAR_PACKAGE.split('.'));
 
   writeFile(
     path.join(wear, 'build.gradle'),
-    wearBuildGradle(wearVersionCode(phoneVersionCode), versionName),
+    wearBuildGradle(phoneVersionCode + WEAR_VERSION_CODE_OFFSET, versionName),
   );
   writeFile(path.join(wear, 'src', 'main', 'AndroidManifest.xml'), manifest);
   writeFile(path.join(pkgDir, 'WearRelay.kt'), relayKt);
@@ -743,7 +661,6 @@ module.exports._internals = {
   APPLICATION_ID,
   MARKER,
   WEAR_VERSION_CODE_OFFSET,
-  wearVersionCode,
   wearBuildGradle,
   manifest,
   settingsWithInclude,
