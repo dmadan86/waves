@@ -299,8 +299,10 @@ function EntryRow({
             minimumFontScale={0.7}
             style={{ fontSize: 11, lineHeight: 14, color: muted }}
           >
-            {/* One word per line where it can ("Added" / "later"), like "8:51" / "AM". */}
-            {t.timeline.addedLater.replace(' ', '\n')}
+            {/* One word per line when each word is short ("Added" / "later"); long words (Tamil) wrap and shrink on their own. */}
+            {t.timeline.addedLater.split(' ').every((w) => w.length <= 8)
+              ? t.timeline.addedLater.replace(' ', '\n')
+              : t.timeline.addedLater}
           </Text>
         )}
       </View>
