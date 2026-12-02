@@ -279,9 +279,9 @@ export function ClientDetail({ groupId, clientId }: { groupId: string; clientId:
     : [];
 
   const round = {
-    width: 40,
-    height: 40,
-    borderRadius: 20,
+    width: 44,
+    height: 44,
+    borderRadius: 22,
     alignItems: 'center' as const,
     justifyContent: 'center' as const,
     backgroundColor: theme.scheme === 'dark' ? 'rgba(20,20,34,0.82)' : theme.color.surface,

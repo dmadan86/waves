@@ -338,9 +338,8 @@ export default function CompanyBillScreen() {
               {doc.customerPhone ? (
                 <Pressable
                   accessibilityRole="link"
-                  hitSlop={8}
                   onPress={() => void Linking.openURL(`tel:${doc.customerPhone}`).catch(() => {})}
-                  style={{ flexDirection: 'row', alignItems: 'center', gap: 6 }}
+                  style={{ flexDirection: 'row', alignItems: 'center', gap: 6, minHeight: 44 }}
                 >
                   <Ionicons name="call-outline" size={16} color={theme.color.textMuted} />
                   <Text tone="muted">{doc.customerPhone}</Text>
@@ -648,8 +647,8 @@ export default function CompanyBillScreen() {
               {events.length > 3 ? (
                 <Pressable
                   accessibilityRole="button"
-                  hitSlop={8}
                   onPress={() => setAllEvents(!allEvents)}
+                  style={{ minHeight: 44, justifyContent: 'center' }}
                 >
                   <Text variant="caption" tone="brand" style={{ fontWeight: '700' }}>
                     {allEvents ? c.showLess : c.viewAll}
