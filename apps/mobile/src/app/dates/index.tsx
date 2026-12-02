@@ -3,8 +3,9 @@
 import Ionicons from '@expo/vector-icons/Ionicons';
 import { ScrollView, View } from 'react-native';
 import {
-  IconButton,
+  Button,
   iconSize,
+  Row,
   Screen,
   Text,
   Toggle,
@@ -13,13 +14,26 @@ import {
 } from '@waves/ui';
 import { defaultFestivals } from '@waves/core';
 
-import { PersonalEmpty } from '@/components/personal/PersonalEmpty';
-import { ListRow, PlainHeader, SectionHeader, StandardCard } from '@/components/standard';
+import { DatesHeroArt } from '@/components/dates/DatesHeroArt';
+import { ListCard, ListItem, LIST_TILE, PlainHeader, SectionHeader } from '@/components/standard';
 import { usePersonalDates } from '@/data/personalDates';
 import { useStrings } from '@/i18n';
 import { useAuth } from '@/lib/auth';
 import { setFestivalOn, useDatePrefs } from '@/lib/dateReminders/store';
 import { router } from '@/lib/navigation';
+
+const FESTIVAL_EMOJI: Record<
+  string,
+  { emoji: string; tint: 'peach' | 'pink' | 'mint' | 'coral' | 'sky' | 'lilac' }
+> = {
+  diwali: { emoji: '🪔', tint: 'peach' },
+  holi: { emoji: '🎨', tint: 'pink' },
+  eid_al_fitr: { emoji: '🕌', tint: 'mint' },
+  eid_al_adha: { emoji: '🐑', tint: 'mint' },
+  christmas: { emoji: '🎅', tint: 'coral' },
+  pongal: { emoji: '🍯', tint: 'peach' },
+  onam: { emoji: '🛶', tint: 'sky' },
+};
 
 export default function DatesScreen() {
   const theme = useTheme();
@@ -34,16 +48,7 @@ export default function DatesScreen() {
 
   return (
     <Screen edges={[]}>
-      <PlainHeader
-        title={t.dates.title}
-        trailing={
-          dates.length === 0 ? undefined : (
-            <IconButton label={t.dates.addDate} onPress={() => router.push('/dates/edit')}>
-              <Ionicons name="add" size={iconSize.xxl} color={theme.color.brand} />
-            </IconButton>
-          )
-        }
-      />
+      <PlainHeader title={t.dates.title} />
       <ScrollView
         contentContainerStyle={{
           paddingHorizontal: theme.spacing.lg,
@@ -51,53 +56,105 @@ export default function DatesScreen() {
           gap: theme.spacing.lg,
         }}
       >
-        <View style={{ gap: theme.spacing.sm }}>
-          <StandardCard>
-            {dates.length ? (
-              dates.map((d, i) => (
-                <ListRow
-                  key={d.id}
-                  title={label(d)}
-                  subtitle={new Date(2024, d.month - 1, d.day, 12).toLocaleDateString(locale, {
-                    day: 'numeric',
-                    month: 'long',
-                  })}
-                  onPress={() => router.push({ pathname: '/dates/edit', params: { id: d.id } })}
-                  divider={i < dates.length - 1}
-                />
-              ))
-            ) : (
-              <PersonalEmpty
-                title={t.dates.empty}
-                action={t.dates.addDate}
-                onAction={() => router.push('/dates/edit')}
-              />
-            )}
-          </StandardCard>
-        </View>
+        <Row
+          style={{
+            alignItems: 'center',
+            gap: theme.spacing.sm,
+            padding: theme.spacing.lg,
+            borderRadius: theme.radius.lg,
+            backgroundColor: theme.tint.peach.bg,
+          }}
+        >
+          <View style={{ flex: 1, gap: theme.spacing.sm, alignItems: 'flex-start' }}>
+            <Text variant="heading" style={{ fontWeight: '800' }}>
+              {t.dates.heroTitle}
+            </Text>
+            <Text variant="caption" style={{ color: theme.tint.peach.inkMuted }}>
+              {t.dates.heroHint}
+            </Text>
+            <Button
+              label={t.dates.addDate}
+              size="sm"
+              icon={<Ionicons name="add" size={iconSize.md} color={theme.color.onBrand} />}
+              onPress={() => router.push('/dates/edit')}
+            />
+          </View>
+          <DatesHeroArt size={96} />
+        </Row>
 
-        <View style={{ gap: theme.spacing.sm }}>
-          <SectionHeader title={t.dates.festivalsTitle} />
-          <Text variant="caption" tone="muted">
-            {t.dates.festivalsHint}
-          </Text>
-          <StandardCard>
-            {defaultFestivals(profile?.country_code).map((id, i, all) => (
-              <ListRow
-                key={id}
-                title={t.dates.festivals[id]}
-                divider={i < all.length - 1}
-                repeatable
-                trailing={
-                  <Toggle
-                    value={festivalsOn.includes(id)}
-                    onValueChange={(on) => setFestivalOn(id, on)}
-                    accessibilityLabel={t.dates.festivals[id]}
-                  />
-                }
+        {dates.length ? (
+          <ListCard>
+            {dates.map((d, i) => (
+              <ListItem
+                key={d.id}
+                title={label(d)}
+                subtitle={new Date(2024, d.month - 1, d.day, 12).toLocaleDateString(locale, {
+                  day: 'numeric',
+                  month: 'long',
+                })}
+                chevron
+                onPress={() => router.push({ pathname: '/dates/edit', params: { id: d.id } })}
+                divider={i > 0}
               />
             ))}
-          </StandardCard>
+          </ListCard>
+        ) : null}
+
+        <View style={{ gap: theme.spacing.sm }}>
+          <Row style={{ alignItems: 'center', gap: theme.spacing.md }}>
+            <View
+              style={{
+                width: LIST_TILE,
+                height: LIST_TILE,
+                borderRadius: theme.radius.md,
+                alignItems: 'center',
+                justifyContent: 'center',
+                backgroundColor: theme.tint.lilac.bg,
+              }}
+            >
+              <Ionicons name="calendar-outline" size={iconSize.lg} color={theme.tint.lilac.ink} />
+            </View>
+            <View style={{ flex: 1, gap: 2 }}>
+              <SectionHeader title={t.dates.festivalsTitle} />
+              <Text variant="caption" tone="muted">
+                {t.dates.festivalsHint}
+              </Text>
+            </View>
+          </Row>
+          <ListCard>
+            {defaultFestivals(profile?.country_code).map((id, i) => {
+              const f = FESTIVAL_EMOJI[id];
+              const tint = theme.tint[f?.tint ?? 'lilac'];
+              return (
+                <ListItem
+                  key={id}
+                  title={t.dates.festivals[id]}
+                  divider={i > 0}
+                  leading={
+                    <View
+                      style={{
+                        width: LIST_TILE,
+                        height: LIST_TILE,
+                        borderRadius: theme.radius.md,
+                        alignItems: 'center',
+                        justifyContent: 'center',
+                        backgroundColor: tint.bg,
+                      }}
+                    >
+                      <Text style={{ fontSize: 22 }}>{f?.emoji ?? '📅'}</Text>
+                    </View>
+                  }
+                  trailing={
+                    <Toggle
+                      value={festivalsOn.includes(id)}
+                      onValueChange={(on) => setFestivalOn(id, on)}
+                      accessibilityLabel={t.dates.festivals[id]}
+                    />
+                  }
+                />
+              );
+            })}
+          </ListCard>
         </View>
       </ScrollView>
     </Screen>
