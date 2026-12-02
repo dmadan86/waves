@@ -1124,6 +1124,7 @@ export function VoiceCapture({
     clearProgress,
     clearStall,
     hints,
+    language,
     level,
     locale,
     onDone,
