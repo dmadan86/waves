@@ -1,0 +1,40 @@
+# Walks the Switch space sheet across spaces and presses Back after each. STRICTLY READ-ONLY:
+# it only opens the sheet, taps a space row and presses Back; it never adds, creates, types or saves.
+#
+#   maestro test --env SCREENSHOTS=/tmp/navtest apps/mobile/e2e/spaces/walk-spaces.yaml
+#
+# Signed in on the preview build (app.waves.mobile.preview) with an owner that has a company
+# named Test and one named Waves. Rename the env vars to match your spaces.
+appId: app.waves.mobile.preview
+env:
+  COMPANY_A: Test
+  COMPANY_B: Waves
+  FIRST_NAME: Alex # the viewer's first name: the With people Home pill is labelled with it
+  SCREENSHOTS: /tmp/navtest
+---
+- launchApp
+# With people Home -> Personal via the bar tab, Back returns to Home.
+- tapOn: Personal
+- takeScreenshot: ${SCREENSHOTS}/01-personal
+- pressKey: Back
+- assertVisible: Groups
+- takeScreenshot: ${SCREENSHOTS}/02-back-home
+# Company tab, then Back to Home.
+- tapOn: Company
+- takeScreenshot: ${SCREENSHOTS}/03-company
+- pressKey: Back
+- takeScreenshot: ${SCREENSHOTS}/04-back-from-company
+# Home -> company A through the pill, A -> company B, B -> Home, each followed by Back.
+- tapOn: ${FIRST_NAME}, Switch space
+- assertVisible: Switch space
+- tapOn: ${COMPANY_A}
+- takeScreenshot: ${SCREENSHOTS}/05-company-a
+- tapOn: ${COMPANY_A}, Switch space
+- tapOn: ${COMPANY_B}
+- takeScreenshot: ${SCREENSHOTS}/06-company-b
+- tapOn: ${COMPANY_B}, Switch space
+- tapOn: With people
+- takeScreenshot: ${SCREENSHOTS}/07-home
+- pressKey: Back
+# Leaving the app on Back from Home is expected; relaunch is not needed to hand the phone back.
+- pressKey: Home

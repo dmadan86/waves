@@ -12,13 +12,12 @@ import { PersonalGuard } from '@/components/PersonalGuard';
 import { LIST_TILE, ListCard, ListItem, PlainHeader, StandardCard } from '@/components/standard';
 import { useWealthMoney } from '@/components/wealth/parts';
 import { todayIso, usePersonalLedger } from '@/data/personal';
-import { useSpaceName } from '@/data/personalWealth';
+import { useSpaceName, useSpaceCurrency } from '@/data/personalWealth';
 import { useOwnVehicleCount, usePersonalVehicles } from '@/data/vehicles';
 import { fill, useStrings } from '@/i18n';
 import { PressableScale, Stagger } from '@/lib/anim';
 import { useAuth } from '@/lib/auth';
 import { useBottomClearance } from '@/lib/clearance';
-import { useDefaultCurrency } from '@/lib/currency';
 import { showDate } from '@/lib/expenseDay';
 import { router } from '@/lib/navigation';
 import { isFormer } from '@/e2ee/space';
@@ -35,10 +34,10 @@ function VehiclesBody() {
   const { t, locale } = useStrings();
   const v = t.vehicles;
   const fmt = useWealthMoney();
-  const dc = useDefaultCurrency();
   const { profile } = useAuth();
   const region = regionOf(profile?.country_code);
   const { space } = useLocalSearchParams<{ space?: string }>();
+  const dc = useSpaceCurrency(space);
   const subtitle = useSpaceName(space);
   const ledger = usePersonalLedger(space);
   const { vehicles, licences } = usePersonalVehicles(space);
@@ -56,6 +55,16 @@ function VehiclesBody() {
   const add = (): void =>
     router.push(limit ? '/paywall' : { pathname: '/vehicles/add', params: spaceParams(space) });
   const total = monthSpend(ledger.txns, null, month, dc);
+  // Other currencies are named, never added to the default one.
+  const otherCurrencies = [
+    ...new Set(
+      ledger.txns
+        .filter((x) => x.vehicleId && x.kind === 'expense' && x.currency !== dc)
+        .map((x) => x.currency),
+    ),
+  ]
+    .map((c) => ({ c, n: monthSpend(ledger.txns, null, month, c) }))
+    .filter((o) => o.n > 0n);
   const licence = licences[0] ?? null;
 
   const addButton = readOnly ? undefined : (
@@ -150,9 +159,9 @@ function VehiclesBody() {
             <Text variant="title" style={{ fontWeight: '800' }}>
               {fmt(total, dc)}
             </Text>
-            {active.some((x) => x.currency && x.currency !== dc) ? (
+            {otherCurrencies.length > 0 ? (
               <Text variant="caption" tone="muted">
-                {t.personal.otherCurrencies}
+                {otherCurrencies.map((o) => fmt(o.n, o.c)).join(' · ')}
               </Text>
             ) : null}
             <Text variant="caption" tone="muted">

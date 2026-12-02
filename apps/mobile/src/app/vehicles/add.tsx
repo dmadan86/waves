@@ -19,11 +19,11 @@ import { PersonalGuard } from '@/components/PersonalGuard';
 import { FieldLabel, SelectField } from '@/components/company/EntryForm';
 import { PlainHeader } from '@/components/standard';
 import { DateAnswer, TextAnswer } from '@/components/wealth/parts';
-import { useMyMemberId, useSpaceName } from '@/data/personalWealth';
+import { useMyMemberId, useSpaceName, useSpaceCurrency } from '@/data/personalWealth';
 import { FREE_VEHICLE_CAP_ERROR, useVehicleWrites } from '@/data/vehicles';
 import { useStrings } from '@/i18n';
 import { useBottomClearance } from '@/lib/clearance';
-import { useDefaultCurrency } from '@/lib/currency';
+import { CurrencyPickField } from '@/components/personal/CurrencyPickField';
 import { useAuth } from '@/lib/auth';
 import { friendlyError } from '@/lib/errors';
 import { secondRenewal } from '@/lib/vehiclePlan';
@@ -38,11 +38,12 @@ function AddBody() {
   const clearance = useBottomClearance();
   const { t } = useStrings();
   const v = t.vehicles;
-  const currency = useDefaultCurrency();
   const { profile } = useAuth();
   const region = regionOf(profile?.country_code);
   const second = secondRenewal(region);
   const { space } = useLocalSearchParams<{ space?: string }>();
+  const defaultCurrency = useSpaceCurrency(space);
+  const [currency, setCurrency] = useState<string>(defaultCurrency);
   const writes = useVehicleWrites(space);
   const subtitle = useSpaceName(space);
   const memberId = useMyMemberId(space);
@@ -156,6 +157,7 @@ function AddBody() {
             label={v.nameLabel}
             bordered
           />
+          <CurrencyPickField value={currency} onPick={setCurrency} />
           <FieldLabel>{v.registrationLabel}</FieldLabel>
           <TextAnswer
             value={reg}

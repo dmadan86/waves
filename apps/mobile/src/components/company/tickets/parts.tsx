@@ -125,10 +125,16 @@ export function TicketRow({
     <ListRow
       divider={divider}
       title={ticket.clientName ?? ticket.title}
-      subtitle={[ticket.clientName ? ticket.title : null, num].filter(Boolean).join(' · ')}
-      leading={<PersonAvatar name={view.memberName(ticket.assigneeMemberId) || '?'} size={36} />}
+      subtitle={[
+        ticket.clientName ? ticket.title : null,
+        num,
+        view.memberName(ticket.assigneeMemberId),
+      ]
+        .filter(Boolean)
+        .join(' · ')}
+      leading={<PersonAvatar name={ticket.clientName ?? ticket.title ?? '?'} size={36} />}
       trailing={
-        <View style={{ alignItems: 'flex-end', gap: 2, maxWidth: 170 }}>
+        <View style={{ alignItems: 'flex-end', gap: 2, maxWidth: '45%' }}>
           <PriorityChip priority={ticket.priority} />
           <Text
             variant="micro"

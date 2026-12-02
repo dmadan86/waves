@@ -7,7 +7,12 @@ import { useState, type ReactElement } from 'react';
 import Ionicons from '@expo/vector-icons/Ionicons';
 import { Pressable, ScrollView, StyleSheet, View } from 'react-native';
 
-import { INVESTMENT_TYPES, type InvestmentType, type RentFrequency } from '@waves/core';
+import {
+  INVESTMENT_TYPES,
+  type CurrencyCode,
+  type InvestmentType,
+  type RentFrequency,
+} from '@waves/core';
 import { Button, Callout, iconSize, Row, Screen, Sheet, Text, Toggle, useTheme } from '@waves/ui';
 
 import { PersonalGuard } from '@/components/PersonalGuard';
@@ -21,11 +26,13 @@ import {
   usePersonalWealth,
   useSpaceName,
   useWealthWrites,
+  useSpaceCurrency,
 } from '@/data/personalWealth';
 import { fill, useStrings } from '@/i18n';
 import { useAuth } from '@/lib/auth';
 import { useBottomClearance } from '@/lib/clearance';
-import { useDefaultCurrency } from '@/lib/currency';
+import { CurrencyPickField } from '@/components/personal/CurrencyPickField';
+import { amountInCurrency } from '@/lib/expenseForm';
 import {
   buildInvestmentDraft,
   investmentFormReady,
@@ -50,8 +57,10 @@ function AddBody() {
   const w = t.wealth;
   const { profile } = useAuth();
   const region = regionOf(profile?.country_code);
-  const currency = useDefaultCurrency();
+  const [picked, setPicked] = useState<string | null>(null);
   const { space } = useLocalSearchParams<{ space?: string }>();
+  const defaultCurrency = useSpaceCurrency(space);
+  const currency = (picked ?? defaultCurrency) as CurrencyCode;
   const writes = useWealthWrites(space);
   const wealth = usePersonalWealth(space);
   const subtitle = useSpaceName(space);
@@ -160,6 +169,18 @@ function AddBody() {
           placeholder={w.invNamePlaceholder}
           label={w.invNameQ}
           bordered
+        />
+        <CurrencyPickField
+          value={currency}
+          onPick={(code) => {
+            const to = code as CurrencyCode;
+            set({
+              amount: amountInCurrency(f.amount, currency, to),
+              opening: amountInCurrency(f.opening, currency, to),
+              value: amountInCurrency(f.value, currency, to),
+            });
+            setPicked(code);
+          }}
         />
         <Row style={{ gap: theme.spacing.md }}>
           <View style={{ flex: 1, gap: theme.spacing.xs }}>

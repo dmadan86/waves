@@ -3,6 +3,7 @@ import { join } from 'node:path';
 
 import { describe, expect, it } from 'vitest';
 
+import { spaceMove } from '../src/lib/spaces';
 import {
   COMPANY_TINTS,
   companyTint,
@@ -97,5 +98,37 @@ describe('family and couple rows', () => {
     expect(src.indexOf('families.map')).toBeLessThan(src.indexOf('companies.map'));
     expect(src).not.toContain('52');
     expect(read('components/standard/TopSwitcherSheet.tsx')).not.toContain('minHeight: 72');
+  });
+});
+
+describe('with people vs Personal money', () => {
+  const items = [
+    { id: 'personal', title: 'With people' },
+    { id: 'money', title: 'Personal' },
+    { id: 'co', title: 'Acme' },
+  ];
+  it('ticks only the space you are in', () => {
+    expect(switcherRows(items, 'money').map((r) => r.active)).toEqual([false, true, false]);
+    expect(switcherRows(items, 'personal').map((r) => r.active)).toEqual([true, false, false]);
+  });
+  it('choosing With people from Personal routes back to the with-people tabs', () => {
+    expect(spaceMove('money', 'personal', ['(tabs)', 'me'])).toEqual({
+      href: '/',
+      how: 'navigate',
+    });
+    expect(spaceMove('money', 'personal', ['personal', 'spending'])).toEqual({
+      href: '/',
+      how: 'dismissTo',
+    });
+  });
+  it('every space reaches every other', () => {
+    expect(spaceMove('personal', 'money', ['(tabs)']).href).toBe('/me');
+    expect(spaceMove('co', 'money', ['group']).href).toBe('/me');
+    expect(spaceMove('co', 'personal', ['group']).href).toBe('/');
+    expect(spaceMove('money', 'co', ['(tabs)', 'me'])).toEqual({ href: '/group/co', how: 'push' });
+  });
+  it('the sheet lists both spaces and the pill header uses the same names', () => {
+    expect(read('components/SpaceSwitcher.tsx')).toContain('t.homeDash.withPeople');
+    expect(read('components/personal/PersonalTabHeader.tsx')).toContain('current="money"');
   });
 });

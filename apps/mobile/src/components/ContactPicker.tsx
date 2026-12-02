@@ -1114,6 +1114,7 @@ function FilterPills({
         const active = filter === pill.key;
         return (
           <Pressable
+            hitSlop={{ top: 6, bottom: 6 }}
             key={pill.key}
             onPress={() => onChange(pill.key)}
             accessibilityRole="button"
@@ -1123,7 +1124,7 @@ function FilterPills({
               flexDirection: 'row',
               alignItems: 'center',
               gap: 4,
-              height: 32,
+              minHeight: 32,
               paddingHorizontal: theme.spacing.md,
               borderRadius: theme.radius.sm,
               backgroundColor: active ? theme.color.brandSoft : theme.color.surfaceMuted,

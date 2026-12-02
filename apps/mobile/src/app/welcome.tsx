@@ -452,12 +452,16 @@ export default function WelcomeScreen() {
                     textAlign: 'center',
                     fontSize: 15,
                     fontWeight: '700',
-                    color: '#FFFFFF',
+                    color: theme.color.onButtonPrimary,
                   }}
                 >
                   {labelFor(first)}
                 </Text>
-                <Ionicons name={directionalIcon('chevron-forward')} size={20} color="#FFFFFF" />
+                <Ionicons
+                  name={directionalIcon('chevron-forward')}
+                  size={20}
+                  color={theme.color.onButtonPrimary}
+                />
               </View>
             </Pressable>
 

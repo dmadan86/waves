@@ -17,6 +17,8 @@ import { useStrings } from '@/i18n';
 import { useViewerId } from '@/lib/auth';
 import { householdUpcomingRoute } from '@/lib/householdTab';
 import { router } from '@/lib/navigation';
+import { planningHref } from '@/lib/openPlanning';
+import { hasGroupRentals } from '@/lib/rentalScope';
 
 export function HouseholdTabHeader({
   groupId,
@@ -40,7 +42,50 @@ export function HouseholdTabHeader({
   const name = group.data?.name?.trim() || groupLabel(group.data, everyone.data ?? [], viewerId);
   const due = billUpcoming(rules, today, 3).some((row) => row.inDays <= 0);
   const at = (path: string) => ({ route: `/group/${groupId}/${path}` as never });
+  // Couple/home spaces only, like Personal's own rows (rentals and loans live in their records).
+  const own = hasGroupRentals(group.data?.type);
   const items: OverflowMenuItem[] = [
+    // Personal's own ⋮ rows, pointed at this household.
+    ...(own
+      ? [
+          {
+            icon: 'car-outline' as const,
+            label: t.vehicles.vehicles,
+            section: 'own',
+            route: `/vehicles?space=${groupId}` as never,
+          },
+          {
+            icon: 'home-outline' as const,
+            label: t.personalHome.accRentals,
+            section: 'own',
+            route: `/rentals?space=${groupId}` as never,
+          },
+          {
+            icon: 'trending-up-outline' as const,
+            label: t.personalHome.accInvestments,
+            section: 'own',
+            route: `/investments?space=${groupId}` as never,
+          },
+        ]
+      : []),
+    {
+      icon: 'speedometer-outline',
+      label: t.comingUp.tileBudgets,
+      section: 'plan',
+      ...at('budget'),
+    },
+    ...(own
+      ? [
+          {
+            icon: 'cash-outline' as const,
+            label: t.allActions.tiles.loans,
+            section: 'plan',
+            route: planningHref('loans', { space: groupId }) as never,
+          },
+        ]
+      : []),
+    { icon: 'calendar-outline', label: t.comingUp.seeCalendar, section: 'plan', ...at('calendar') },
+    { icon: 'receipt-outline', label: t.comingUp.bigTitle, section: 'plan', ...at('bigbills') },
     // Personal's first row too: the private dates and reminders.
     {
       icon: 'alarm-outline',
@@ -54,6 +99,12 @@ export function HouseholdTabHeader({
     ...(isPoolGroup(group.data)
       ? []
       : [{ icon: 'cash-outline' as const, label: t.settleUp, section: 'a', ...at('settle') }]),
+    {
+      icon: 'document-text-outline',
+      label: t.statementImport.title,
+      section: 'b',
+      route: `/captures/statement?space=${groupId}` as never,
+    },
     { icon: 'cloud-upload-outline', label: t.groupImport.menu, section: 'b', ...at('import') },
     { icon: 'download-outline', label: t.groupExport.menu, section: 'b', ...at('export') },
     { icon: 'settings-outline', label: t.group.settings, section: 'c', ...at('settings') },
@@ -66,7 +117,7 @@ export function HouseholdTabHeader({
   ];
   return (
     <TabHeaderBar
-      pill={<SpacePill plain current="personal" label={name} />}
+      pill={<SpacePill plain current={groupId} label={name} />}
       onBack={onBack}
       bell={{
         label: t.personalHome.reminders,

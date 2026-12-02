@@ -956,6 +956,15 @@ export interface UiStrings {
     expenseUpdated: string;
     savedOffline: string;
     back: string;
+    /** Screen-reader names of the calculator keypad keys. */
+    keypadDelete: string;
+    keypadPlus: string;
+    keypadMinus: string;
+    keypadMultiply: string;
+    keypadDivide: string;
+    keypadPoint: string;
+    /** Spoken name of the amount text field ("Amount 250 INR"). */
+    amountField: string;
     /** The way past the door without an account — the Skip pill on the gateway. */
     skip: string;
     /** Generic 'Loading…' — the spoken label a skeleton screen carries. */
@@ -1214,6 +1223,8 @@ export interface UiStrings {
     remove: string;
     festivalsTitle: string;
     festivalsHint: string;
+    heroTitle: string;
+    heroHint: string;
     notifTitle: string;
     reminder: {
       from: string;
@@ -2355,6 +2366,10 @@ export interface UiStrings {
     secondOwnerFromHint: string;
     voiceAdd: string;
     voiceCurrency: string;
+    voiceNotYet: string;
+    voicePendingNone: string;
+    voicePendingReview: string;
+    voicePendingMine: string;
     paymentSettings: string;
     dailyRateHint: string;
     mileageRateHint: string;
@@ -3688,6 +3703,7 @@ export interface UiStrings {
     budgetTitle: string;
     budgetMonthly: string;
     budgetHint: string;
+    budgetSpent: string;
     budgetSave: string;
     budgetClear: string;
     budgetMenu: string;
@@ -3739,6 +3755,9 @@ export interface UiStrings {
     nextOn: string;
     notesLabel: string;
     severalPayers: string;
+    replacePayersTitle: string;
+    replacePayersBody: string;
+    replacePayersAction: string;
     splitKept: string;
     problemName: string;
     problemAmount: string;
@@ -3886,6 +3905,15 @@ export interface UiStrings {
   /** The Speak-an-expense capture surface (voice.tsx, VoiceCapture). */
   voiceScreen: {
     askSomethingElse: string;
+    /** Under the title while the screen is answering a question. */
+    askSubtitle: string;
+    biggestExpense: string;
+    /** Under a long answer list: {n} more rows. */
+    showMoreRows: string;
+    /** After the count, in the answer's header: {amount}. */
+    totalIs: string;
+    sortByAmount: string;
+    sortByDate: string;
     askWhoOwes: string;
     askWhoIOwe: string;
     headline: string;
@@ -3925,6 +3953,8 @@ export interface UiStrings {
     stripSpeak: string;
     stripAdded: string;
     stripSaved: string;
+    /** The Added tab with nothing added yet. */
+    addedEmpty: string;
     added: string;
     splitEqually: string;
     youPaid: string;
@@ -3969,6 +3999,8 @@ export interface UiStrings {
     holdReadingMany: string;
     /** Hold-to-talk summary after a queued run: {n} added. */
     holdAddedMany: PluralForms;
+    /** The answer list's header count. */
+    answerCount: PluralForms;
     /** Hold-to-talk summary: {n} left as drafts in Review. */
     holdInReview: PluralForms;
     /** Name span in the heard line: {word} as said, {name} as matched. */
@@ -3976,6 +4008,8 @@ export interface UiStrings {
     /** Sheet title for fixing a heard name: {word} as said. */
     heardPick: string;
     title: string;
+    /** Under the title: what this screen does. */
+    subtitle: string;
     prompt: string;
     example: string;
     /** "Try saying…" and three things to say, under the mic. The blanks are
@@ -4167,6 +4201,7 @@ export interface UiStrings {
     sqWhenLast30: string;
     sqWhenInMonth: string;
     sqWhenInYear: string;
+    sqWhenRange: string;
     sqChipToday: string;
     sqChipYesterday: string;
     sqChipThisWeek: string;
@@ -4844,6 +4879,8 @@ export interface UiStrings {
   spaces: {
     personal: string;
     personalBody: string;
+    /** Subtitle of the Personal row: the viewer's own money space. */
+    moneyBody: string;
     family: string;
     couple: string;
     switchTitle: string;
@@ -6275,6 +6312,8 @@ export interface UiStrings {
     inviteMembersHere: PluralForms;
     /** The primary action: hand the code and the link to somebody. */
     shareInvite: string;
+    /** Short label of the last tile in the share row (opens the picture and the OS sheet). */
+    shareMore: string;
     inviteLink: string;
     /** Caption over the invite QR code. */
     scanToJoin: string;
@@ -9040,6 +9079,7 @@ export interface UiStrings {
     filterBills: string;
     filterReminders: string;
     upcomingSubtitle: string;
+    itemsCount: PluralForms;
     emptyAllTitle: string;
     emptyAllBody: string;
     emptyBillsTitle: string;
@@ -9210,6 +9250,10 @@ export interface UiStrings {
     capHint: string;
     amountLabel: string;
     dayLabel: string;
+    incomeSub: string;
+    billsSub: string;
+    addExpense: string;
+    removeBill: string;
     revealTitle: string;
     comingIn: string;
     fixedBills: string;
@@ -10270,6 +10314,13 @@ const en: UiStrings = {
     expenseUpdated: 'Expense updated',
     savedOffline: 'Saved — will sync when online',
     back: 'Back',
+    keypadDelete: 'Delete',
+    keypadPlus: 'Plus',
+    keypadMinus: 'Minus',
+    keypadMultiply: 'Times',
+    keypadDivide: 'Divide by',
+    keypadPoint: 'Decimal point',
+    amountField: 'Amount',
     skip: 'Skip',
     loading: 'Loading…',
     undo: 'Undo',
@@ -10571,7 +10622,10 @@ const en: UiStrings = {
     save: 'Save',
     remove: 'Delete this date',
     festivalsTitle: 'Festivals',
-    festivalsHint: 'Off until you switch one on. We then remind you a few weeks ahead.',
+    festivalsHint:
+      "Turn on the festivals you want reminders for. We'll notify you a few weeks in advance.",
+    heroTitle: 'Never miss a special day',
+    heroHint: "Add birthdays and anniversaries and we'll remind you in time.",
     notifTitle: 'A reminder from Waves',
     reminder: {
       from: 'From Waves',
@@ -11760,6 +11814,11 @@ const en: UiStrings = {
       'Claims at or above this amount need a second owner. Leave empty for owner-raised claims only.',
     voiceAdd: 'Speak an expense',
     voiceCurrency: "Say the amount in {currency}, the company's currency.",
+    voiceNotYet:
+      'Voice adds your own expenses here. Add advances, wages, allowances and attendance from the company screen.',
+    voicePendingNone: 'Nothing is waiting for approval.',
+    voicePendingReview: 'Waiting for your approval: {count} · {amount}',
+    voicePendingMine: 'Your entries waiting for approval: {count} · {amount}',
     paymentSettings: 'Payment settings',
     dailyRateHint: 'Use this for daily allowance calculations',
     mileageRateHint: 'Use this for travel reimbursements',
@@ -13106,6 +13165,7 @@ const en: UiStrings = {
     budgetTitle: 'Household budget',
     budgetMonthly: 'Monthly budget',
     budgetHint: 'What the household plans to spend each month.',
+    budgetSpent: '{spent} of {budget} spent this month',
     budgetSave: 'Save',
     budgetClear: 'Remove budget',
     budgetMenu: 'Budget',
@@ -13157,6 +13217,9 @@ const en: UiStrings = {
     nextOn: 'Next on',
     notesLabel: 'Notes',
     severalPayers: 'Several people paid. Their shares follow the amount.',
+    replacePayersTitle: 'Change who paid?',
+    replacePayersBody: 'This replaces the several payers with one person.',
+    replacePayersAction: 'Replace',
     splitKept:
       'This split keeps its saved amounts. To change it, stop this one and make a new one.',
     problemName: 'Give it a name.',
@@ -13302,6 +13365,12 @@ const en: UiStrings = {
   },
   voiceScreen: {
     askSomethingElse: 'Ask something else',
+    askSubtitle: 'Ask anything about your expenses',
+    biggestExpense: 'Biggest expense',
+    showMoreRows: 'Show {n} more',
+    totalIs: 'Total {amount}',
+    sortByAmount: 'Sort by amount',
+    sortByDate: 'Sort by date',
     askWhoOwes: 'Who owes me?',
     askWhoIOwe: 'Who do I owe?',
     headline: 'Just say it naturally',
@@ -13341,6 +13410,7 @@ const en: UiStrings = {
     stripSpeak: 'Speak',
     stripAdded: 'Added',
     stripSaved: 'Saved',
+    addedEmpty: 'Nothing added yet. Speak an expense to see it here.',
     added: 'Added',
     splitEqually: 'split equally',
     youPaid: 'you paid',
@@ -13378,10 +13448,12 @@ const en: UiStrings = {
     holdAdded: 'Added {amount} to {where}',
     holdReadingMany: 'Reading {count}…',
     holdAddedMany: { one: 'Added {n} expense', other: 'Added {n} expenses' },
+    answerCount: { one: '{n} expense', other: '{n} expenses' },
     holdInReview: { one: '{n} in Review', other: '{n} in Review' },
     heardSpan: 'Heard {word}, matched {name}. Tap to change',
     heardPick: 'Who is “{word}”?',
     title: 'Speak an expense',
+    subtitle: 'Say it naturally, we’ll add it for you.',
     prompt: 'Say what you spent',
     example: 'e.g. “add 500 to Goa trip”',
     trySaying: 'Try saying…',
@@ -13502,6 +13574,7 @@ const en: UiStrings = {
     sqWhenLast30: 'in the last 30 days',
     sqWhenInMonth: 'in {month}',
     sqWhenInYear: 'in {year}',
+    sqWhenRange: 'from {from} to {to}',
     sqChipToday: 'Today',
     sqChipYesterday: 'Yesterday',
     sqChipThisWeek: 'This week',
@@ -14139,6 +14212,7 @@ const en: UiStrings = {
   spaces: {
     personal: 'Personal',
     personalBody: 'Friends, groups & expenses',
+    moneyBody: 'Your own money',
     family: 'Family',
     couple: 'Couple',
     switchTitle: 'Switch space',
@@ -15290,6 +15364,7 @@ const en: UiStrings = {
     inviteTrust: 'Anyone with this link can join {group}, so share it with people you trust.',
     inviteMembersHere: { one: '{n} person already here', other: '{n} people already here' },
     shareInvite: 'Share invite',
+    shareMore: 'More',
     inviteLink: 'Invite link',
     scanToJoin: 'Scan to join',
     scanToJoinType: 'Scan this QR code to join the {type}',
@@ -16145,7 +16220,7 @@ const en: UiStrings = {
       spending: 'Spending',
       recap: 'Recap',
       rentals: 'Rentals',
-      vehicles: 'Vehicles',
+      vehicles: 'Vehicles & licence',
       investments: 'Investments',
       accounts: 'Money',
       credits: 'Credits',
@@ -17890,6 +17965,7 @@ const en: UiStrings = {
     filterBills: 'Bills',
     filterReminders: 'Reminders',
     upcomingSubtitle: 'Bills, renewals and reminders',
+    itemsCount: { one: '{n} item', other: '{n} items' },
     emptyAllTitle: 'Nothing coming up',
     emptyAllBody: 'Nothing upcoming matches your current filters.',
     emptyBillsTitle: 'No bills found',
@@ -18051,6 +18127,10 @@ const en: UiStrings = {
     capHint: 'Your income minus fixed bills',
     amountLabel: 'Amount',
     dayLabel: 'Day of the month',
+    incomeSub: 'This helps us set up a plan that works for you.',
+    billsSub: 'Add your regular monthly and yearly expenses.',
+    addExpense: 'Add another expense',
+    removeBill: 'Remove {name}',
     revealTitle: 'Your {month}',
     comingIn: 'Coming in',
     fixedBills: 'Fixed bills',
@@ -19115,6 +19195,13 @@ const ta: UiStrings = {
     expenseUpdated: 'செலவு புதுப்பிக்கப்பட்டது',
     savedOffline: 'சேமிக்கப்பட்டது — இணையம் வந்ததும் ஒத்திசைக்கப்படும்',
     back: 'பின்',
+    keypadDelete: 'அழி',
+    keypadPlus: 'கூட்டல்',
+    keypadMinus: 'கழித்தல்',
+    keypadMultiply: 'பெருக்கல்',
+    keypadDivide: 'வகுத்தல்',
+    keypadPoint: 'புள்ளி',
+    amountField: 'தொகை',
     skip: 'தவிர்',
     loading: 'ஏற்றுகிறது…',
     undo: 'செயல்தவிர்',
@@ -19340,7 +19427,7 @@ const ta: UiStrings = {
     blockedBy: 'இதன் பின்னால் காத்திருக்கிறது',
     stuck: 'சிக்கியது: ஒரு நாளுக்கு மேல், திரையில் காட்டப்படவில்லை',
     retry: 'இப்போதே மீண்டும் முயல்',
-    retryAll: 'அனைத்தையும் மீண்டும் முயற்சி',
+    retryAll: 'எல்லாம் மீண்டும் முயல்',
     discard: 'நீக்கு',
     discardTitle: 'இந்த மாற்றத்தை நீக்கவா?',
     discardBody: 'இது ஃபோனிலிருந்து அகற்றப்படும், அனுப்பப்படாது. சர்வரில் உள்ளது காட்டப்படும்.',
@@ -19422,7 +19509,9 @@ const ta: UiStrings = {
     save: 'சேமி',
     remove: 'இந்தத் தேதியை நீக்கு',
     festivalsTitle: 'பண்டிகைகள்',
-    festivalsHint: 'நீங்கள் இயக்கும் வரை அணைந்தே இருக்கும். இயக்கினால் சில வாரங்களுக்கு முன்பே நினைவூட்டுவோம்.',
+    festivalsHint: 'நினைவூட்டல் வேண்டிய பண்டிகைகளை இயக்குங்கள். சில வாரங்களுக்கு முன்பே தெரிவிப்போம்.',
+    heroTitle: 'முக்கியமான நாளை தவறவிடாதீர்கள்',
+    heroHint: 'பிறந்தநாள், ஆண்டுவிழாக்களைச் சேர்த்தால் சரியான நேரத்தில் நினைவூட்டுவோம்.',
     notifTitle: 'Waves நினைவூட்டல்',
     reminder: {
       from: 'Waves-இடமிருந்து',
@@ -20604,6 +20693,11 @@ const ta: UiStrings = {
       'இந்தத் தொகை அல்லது அதற்கு மேற்பட்ட கோரிக்கைகளுக்கு இரண்டாவது உரிமையாளர் தேவை. உரிமையாளர் எழுப்பியவற்றுக்கு மட்டும் எனில் காலியாக விடுங்கள்.',
     voiceAdd: 'செலவைச் சொல்லுங்கள்',
     voiceCurrency: 'தொகையை {currency} என்ற நிறுவன நாணயத்தில் சொல்லுங்கள்.',
+    voiceNotYet:
+      'இங்கே குரல் மூலம் உங்கள் சொந்தச் செலவுகளை மட்டும் சேர்க்கலாம். முன்பணம், சம்பளம், படி, வருகை ஆகியவற்றை நிறுவனத் திரையில் சேர்க்கவும்.',
+    voicePendingNone: 'ஒப்புதலுக்காக எதுவும் காத்திருக்கவில்லை.',
+    voicePendingReview: 'உங்கள் ஒப்புதலுக்காகக் காத்திருப்பவை: {count} · {amount}',
+    voicePendingMine: 'ஒப்புதலுக்காகக் காத்திருக்கும் உங்கள் பதிவுகள்: {count} · {amount}',
     paymentSettings: 'கட்டண அமைப்புகள்',
     dailyRateHint: 'தினசரி படி கணக்கீட்டுக்குப் பயன்படுத்தவும்',
     mileageRateHint: 'பயணச் செலவு திருப்பிக் கொடுப்பதற்குப் பயன்படுத்தவும்',
@@ -21950,6 +22044,7 @@ const ta: UiStrings = {
     budgetTitle: 'குடும்ப பட்ஜெட்',
     budgetMonthly: 'மாதாந்திர பட்ஜெட்',
     budgetHint: 'குடும்பம் ஒவ்வொரு மாதமும் செலவிடத் திட்டமிடும் தொகை.',
+    budgetSpent: 'இந்த மாதம் {budget}-இல் {spent} செலவிடப்பட்டது',
     budgetSave: 'சேமி',
     budgetClear: 'பட்ஜெட்டை நீக்கு',
     budgetMenu: 'பட்ஜெட்',
@@ -22001,6 +22096,9 @@ const ta: UiStrings = {
     nextOn: 'அடுத்த தேதி',
     notesLabel: 'குறிப்புகள்',
     severalPayers: 'பலர் செலுத்தினர். அவர்களின் பங்குகள் தொகையைப் பின்தொடரும்.',
+    replacePayersTitle: 'யார் செலுத்தினார் என்பதை மாற்றவா?',
+    replacePayersBody: 'பலர் செலுத்தியதை ஒருவர் செலுத்தியதாக மாற்றும்.',
+    replacePayersAction: 'மாற்று',
     splitKept: 'இந்தப் பிரிப்பு சேமித்த தொகைகளையே வைத்திருக்கும். மாற்ற, இதை நிறுத்தி புதியதை உருவாக்குங்கள்.',
     problemName: 'ஒரு பெயர் கொடுங்கள்.',
     problemAmount: 'தொகையை உள்ளிடுங்கள்.',
@@ -22145,6 +22243,12 @@ const ta: UiStrings = {
   },
   voiceScreen: {
     askSomethingElse: 'வேறு ஏதாவது கேளுங்கள்',
+    askSubtitle: 'உங்கள் செலவுகளைப் பற்றி எதையும் கேளுங்கள்',
+    biggestExpense: 'மிகப்பெரிய செலவு',
+    showMoreRows: 'மேலும் {n} காட்டு',
+    totalIs: 'மொத்தம் {amount}',
+    sortByAmount: 'தொகையால் வரிசைப்படுத்து',
+    sortByDate: 'தேதியால் வரிசைப்படுத்து',
     askWhoOwes: 'எனக்கு யார் பணம் தர வேண்டும்?',
     askWhoIOwe: 'நான் யாருக்குப் பணம் தர வேண்டும்?',
     headline: 'இயல்பாகச் சொல்லுங்கள்',
@@ -22185,6 +22289,7 @@ const ta: UiStrings = {
     stripSpeak: 'பேசுங்கள்',
     stripAdded: 'சேர்த்தது',
     stripSaved: 'சேமித்தது',
+    addedEmpty: 'இன்னும் எதுவும் சேர்க்கவில்லை. செலவைச் சொன்னால் இங்கே தெரியும்.',
     added: 'சேர்க்கப்பட்டது',
     splitEqually: 'சமமாகப் பிரிப்பு',
     youPaid: 'நீங்கள் செலுத்தினீர்கள்',
@@ -22222,10 +22327,12 @@ const ta: UiStrings = {
     holdAdded: '{where} இல் {amount} சேர்க்கப்பட்டது',
     holdReadingMany: '{count} படிக்கிறேன்…',
     holdAddedMany: { one: '{n} செலவு சேர்க்கப்பட்டது', other: '{n} செலவுகள் சேர்க்கப்பட்டன' },
+    answerCount: { one: '{n} செலவு', other: '{n} செலவுகள்' },
     holdInReview: { one: 'மதிப்பாய்வில் {n}', other: 'மதிப்பாய்வில் {n}' },
     heardSpan: '{word} என்று கேட்டது, {name} என்று பொருத்தப்பட்டது. மாற்ற தட்டவும்',
     heardPick: '“{word}” யார்?',
     title: 'செலவைப் பேசு',
+    subtitle: 'இயல்பாகச் சொல்லுங்கள், நாங்கள் சேர்த்து விடுவோம்.',
     prompt: 'நீங்கள் என்ன செலவழித்தீர்கள் என்று சொல்',
     example: 'உ.தா. “கோவா டிரிப்பில் 500 சேர்”',
     trySaying: 'இப்படிச் சொல்லிப் பாருங்கள்…',
@@ -22347,6 +22454,7 @@ const ta: UiStrings = {
     sqWhenLast30: 'கடந்த 30 நாட்களில்',
     sqWhenInMonth: '{month} மாதத்தில்',
     sqWhenInYear: '{year} ஆண்டில்',
+    sqWhenRange: '{from} முதல் {to} வரை',
     sqChipToday: 'இன்று',
     sqChipYesterday: 'நேற்று',
     sqChipThisWeek: 'இந்த வாரம்',
@@ -22987,6 +23095,7 @@ const ta: UiStrings = {
   spaces: {
     personal: 'தனிப்பட்டது',
     personalBody: 'நண்பர்கள், குழுக்கள் & செலவுகள்',
+    moneyBody: 'உங்கள் சொந்தப் பணம்',
     family: 'குடும்பம்',
     couple: 'தம்பதி',
     switchTitle: 'இடத்தை மாற்று',
@@ -23134,7 +23243,7 @@ const ta: UiStrings = {
     activityUndone: '{name} வெளியேறிய பின் செய்த பிரிப்பு செயல்தவிர்க்கப்பட்டது',
     undo: 'செயல்தவிர்',
     modeTitle: '{name} பங்கை என்ன செய்வது?',
-    otherWays: 'பிரிக்க மற்ற வழிகள்',
+    otherWays: 'பிரிப்பதற்கான வேறு வழிகள்',
     modeKeep: 'அப்படியே வை',
     modeKeepHint: '{name} இன்னும் தர வேண்டும். எதுவும் மாறாது.',
     modeShare: 'அவர் பங்கை சமமாகப் பிரி',
@@ -23713,7 +23822,7 @@ const ta: UiStrings = {
   },
   backup: {
     title: 'காப்புப்பிரதி',
-    subtitle: 'உங்கள் தனிப்பட்ட Me கணக்கேடு, உங்கள் சொந்த Google Drive-இல் நகலாகச் சேமிக்கப்படும்.',
+    subtitle: 'உங்கள் தனிப்பட்ட Me கணக்குப் புத்தகம், உங்கள் சொந்த Google Drive-இல் நகலாகச் சேமிக்கப்படும்.',
     benefitPrivate: 'உங்கள் தரவு தனிப்பட்டதாகவே இருக்கும்',
     benefitEncrypted: 'மறையாக்கப்பட்டது, பாதுகாப்பானது',
     benefitRestore: 'எப்போது வேண்டுமானாலும் எளிதாக மீட்டெடுக்கலாம்',
@@ -24170,6 +24279,7 @@ const ta: UiStrings = {
       other: '{n} பேர் ஏற்கனவே இங்கே',
     },
     shareInvite: 'அழைப்பைப் பகிர்',
+    shareMore: 'மேலும்',
     inviteLink: 'அழைப்பு இணைப்பு',
     scanToJoin: 'ஸ்கேன் செய்து சேரவும்',
     scanToJoinType: 'இந்த QR குறியீட்டை ஸ்கேன் செய்து சேரவும் ({type})',
@@ -25042,7 +25152,7 @@ const ta: UiStrings = {
       spending: 'செலவு',
       recap: 'சுருக்கம்',
       rentals: 'வாடகைகள்',
-      vehicles: 'வாகனங்கள்',
+      vehicles: 'வாகனங்கள் & உரிமம்',
       investments: 'முதலீடுகள்',
       accounts: 'பணம்',
       credits: 'கிரெடிட்கள்',
@@ -25922,8 +26032,8 @@ const ta: UiStrings = {
     stops: { one: '{n} இடம்', other: '{n} இடங்கள்' },
   },
   families: {
-    countsAsChild: 'குழந்தையாகக் கணக்கிடு (அரை பங்கு)',
-    countsAsAdult: 'பெரியவராகக் கணக்கிடு (முழு பங்கு)',
+    countsAsChild: 'குழந்தையாகக் கணக்கிடு (அரைப் பங்கு)',
+    countsAsAdult: 'பெரியவராகக் கணக்கிடு (முழுப் பங்கு)',
     empty: 'இன்னும் குடும்பங்கள் இல்லை',
     emptyBody: 'ஒன்றாகப் பயணம் செய்து தீர்ப்பவர்களை ஒரு குடும்பத்தில் சேர்க்கவும். முதலாவதைத் தொடங்க + ஐத் தட்டவும்.',
     eachFamilyPays: 'ஒவ்வொரு குடும்பமும் செலுத்துவது',
@@ -26818,6 +26928,7 @@ const ta: UiStrings = {
     filterBills: 'பில்கள்',
     filterReminders: 'நினைவூட்டல்கள்',
     upcomingSubtitle: 'பில்கள், புதுப்பிப்புகள் மற்றும் நினைவூட்டல்கள்',
+    itemsCount: { one: '{n} பொருள்', other: '{n} பொருட்கள்' },
     emptyAllTitle: 'வரவிருப்பது எதுவும் இல்லை',
     emptyAllBody: 'உங்கள் வடிகட்டிகளுக்கு பொருந்தும் வரவிருப்பவை இல்லை.',
     emptyBillsTitle: 'பில்கள் எதுவும் இல்லை',
@@ -26979,6 +27090,10 @@ const ta: UiStrings = {
     capHint: 'உங்கள் வருமானம் கழித்தல் நிலையான கட்டணங்கள்',
     amountLabel: 'தொகை',
     dayLabel: 'மாதத்தின் நாள்',
+    incomeSub: 'இது உங்களுக்கு ஏற்ற திட்டத்தை அமைக்க உதவும்.',
+    billsSub: 'உங்கள் வழக்கமான மாதாந்திர, ஆண்டு செலவுகளைச் சேர்க்கவும்.',
+    addExpense: 'மற்றொரு செலவைச் சேர்',
+    removeBill: '{name} நீக்கு',
     revealTitle: 'உங்கள் {month}',
     comingIn: 'வரவு',
     fixedBills: 'நிலையான கட்டணங்கள்',
@@ -28029,6 +28144,13 @@ const hi: UiStrings = {
     expenseUpdated: 'खर्च अपडेट हुआ',
     savedOffline: 'सहेजा गया — ऑनलाइन होने पर सिंक होगा',
     back: 'वापस',
+    keypadDelete: 'मिटाएँ',
+    keypadPlus: 'जोड़',
+    keypadMinus: 'घटाव',
+    keypadMultiply: 'गुणा',
+    keypadDivide: 'भाग',
+    keypadPoint: 'दशमलव बिंदु',
+    amountField: 'राशि',
     skip: 'छोड़ें',
     loading: 'लोड हो रहा है…',
     undo: 'पूर्ववत करें',
@@ -28248,7 +28370,7 @@ const hi: UiStrings = {
     blockedBy: 'इसके पीछे रुका है',
     stuck: 'अटका हुआ: एक दिन से पुराना, स्क्रीन पर नहीं दिखता',
     retry: 'अभी दोबारा भेजें',
-    retryAll: 'सभी दोबारा आज़माएँ',
+    retryAll: 'सब दोबारा भेजें',
     discard: 'हटाएँ',
     discardTitle: 'यह बदलाव हटाएँ?',
     discardBody: 'यह फ़ोन से हट जाएगा और कभी भेजा नहीं जाएगा। सर्वर पर जो है वही दिखेगा।',
@@ -28327,7 +28449,9 @@ const hi: UiStrings = {
     save: 'सेव करें',
     remove: 'यह तारीख़ हटाएँ',
     festivalsTitle: 'त्योहार',
-    festivalsHint: 'जब तक आप चालू न करें, बंद रहते हैं। चालू करने पर हम कुछ हफ़्ते पहले याद दिलाते हैं।',
+    festivalsHint: 'जिन त्योहारों की याद दिलानी हो उन्हें चालू करें। हम कुछ हफ़्ते पहले बता देंगे।',
+    heroTitle: 'कोई खास दिन न छूटे',
+    heroHint: 'जन्मदिन और सालगिरह जोड़ें, हम समय पर याद दिला देंगे।',
     notifTitle: 'Waves की ओर से याद दिलाना',
     reminder: {
       from: 'Waves की ओर से',
@@ -29498,6 +29622,10 @@ const hi: UiStrings = {
       'इस रकम या इससे ज़्यादा के दावों के लिए दूसरा मालिक चाहिए। सिर्फ़ मालिक के डाले दावों के लिए खाली छोड़ें।',
     voiceAdd: 'खर्च बोलकर जोड़ें',
     voiceCurrency: 'रकम कंपनी की मुद्रा {currency} में बोलें।',
+    voiceNotYet: 'यहाँ आवाज़ से सिर्फ़ आपके अपने खर्च जुड़ते हैं। एडवांस, वेतन, भत्ता और हाज़िरी कंपनी स्क्रीन से जोड़ें।',
+    voicePendingNone: 'मंज़ूरी के लिए कुछ भी बाकी नहीं है।',
+    voicePendingReview: 'आपकी मंज़ूरी के लिए बाकी: {count} · {amount}',
+    voicePendingMine: 'मंज़ूरी के लिए बाकी आपकी एंट्री: {count} · {amount}',
     paymentSettings: 'भुगतान सेटिंग्स',
     dailyRateHint: 'दैनिक भत्ते की गणना के लिए इसका उपयोग करें',
     mileageRateHint: 'यात्रा प्रतिपूर्ति के लिए इसका उपयोग करें',
@@ -30835,6 +30963,7 @@ const hi: UiStrings = {
     budgetTitle: 'घर का बजट',
     budgetMonthly: 'मासिक बजट',
     budgetHint: 'घर हर महीने जितना खर्च करने की योजना बनाता है।',
+    budgetSpent: 'इस महीने {budget} में से {spent} खर्च हुआ',
     budgetSave: 'सहेजें',
     budgetClear: 'बजट हटाएँ',
     budgetMenu: 'बजट',
@@ -30886,6 +31015,9 @@ const hi: UiStrings = {
     nextOn: 'अगली तारीख',
     notesLabel: 'टिप्पणी',
     severalPayers: 'कई लोगों ने भुगतान किया। उनके हिस्से राशि के साथ बदलेंगे।',
+    replacePayersTitle: 'किसने भुगतान किया, यह बदलें?',
+    replacePayersBody: 'इससे कई भुगतानकर्ताओं की जगह एक व्यक्ति आ जाएगा।',
+    replacePayersAction: 'बदलें',
     splitKept: 'इस बँटवारे की सहेजी राशियाँ वैसी ही रहेंगी। बदलने के लिए इसे बंद करके नया बनाएँ।',
     problemName: 'इसे एक नाम दें।',
     problemAmount: 'राशि दर्ज करें।',
@@ -31030,6 +31162,12 @@ const hi: UiStrings = {
   },
   voiceScreen: {
     askSomethingElse: 'कुछ और पूछें',
+    askSubtitle: 'अपने खर्चों के बारे में कुछ भी पूछें',
+    biggestExpense: 'सबसे बड़ा खर्च',
+    showMoreRows: '{n} और दिखाएँ',
+    totalIs: 'कुल {amount}',
+    sortByAmount: 'राशि के अनुसार क्रमबद्ध करें',
+    sortByDate: 'तारीख़ के अनुसार क्रमबद्ध करें',
     askWhoOwes: 'मेरा पैसा किस पर बाकी है?',
     askWhoIOwe: 'मुझे किसे पैसे देने हैं?',
     headline: 'बस सहज रूप से बोलिए',
@@ -31069,6 +31207,7 @@ const hi: UiStrings = {
     stripSpeak: 'बोलें',
     stripAdded: 'जुड़ा',
     stripSaved: 'सहेजा',
+    addedEmpty: 'अभी कुछ नहीं जुड़ा। खर्च बोलिए, वह यहाँ दिखेगा।',
     added: 'जोड़ा गया',
     splitEqually: 'बराबर बाँटा',
     youPaid: 'आपने चुकाया',
@@ -31106,10 +31245,12 @@ const hi: UiStrings = {
     holdAdded: '{where} में {amount} जोड़ दिया',
     holdReadingMany: '{count} पढ़ रहा हूँ…',
     holdAddedMany: { one: '{n} खर्च जोड़ा', other: '{n} खर्च जोड़े' },
+    answerCount: { one: '{n} खर्च', other: '{n} खर्च' },
     holdInReview: { one: 'समीक्षा में {n}', other: 'समीक्षा में {n}' },
     heardSpan: '{word} सुना, {name} से मिलाया। बदलने के लिए टैप करें',
     heardPick: '“{word}” कौन है?',
     title: 'खर्च बोलें',
+    subtitle: 'सहज बोलिए, हम इसे जोड़ देंगे।',
     prompt: 'बताएँ आपने क्या खर्च किया',
     example: 'जैसे “गोवा ट्रिप में 500 जोड़ें”',
     trySaying: 'ऐसे बोलकर देखें…',
@@ -31230,6 +31371,7 @@ const hi: UiStrings = {
     sqWhenLast30: 'पिछले 30 दिनों में',
     sqWhenInMonth: '{month} में',
     sqWhenInYear: '{year} में',
+    sqWhenRange: '{from} से {to} तक',
     sqChipToday: 'आज',
     sqChipYesterday: 'कल',
     sqChipThisWeek: 'इस हफ़्ते',
@@ -31857,6 +31999,7 @@ const hi: UiStrings = {
   spaces: {
     personal: 'व्यक्तिगत',
     personalBody: 'दोस्त, ग्रुप और खर्च',
+    moneyBody: 'आपका अपना पैसा',
     family: 'परिवार',
     couple: 'जोड़ा',
     switchTitle: 'स्पेस बदलें',
@@ -33003,6 +33146,7 @@ const hi: UiStrings = {
       other: '{n} लोग पहले से यहाँ',
     },
     shareInvite: 'निमंत्रण साझा करें',
+    shareMore: 'अन्य',
     inviteLink: 'निमंत्रण लिंक',
     scanToJoin: 'स्कैन करके जुड़ें',
     scanToJoinType: 'जुड़ने के लिए यह QR कोड स्कैन करें ({type})',
@@ -33840,7 +33984,7 @@ const hi: UiStrings = {
       spending: 'खर्च',
       recap: 'सारांश',
       rentals: 'किराये',
-      vehicles: 'वाहन',
+      vehicles: 'वाहन और लाइसेंस',
       investments: 'निवेश',
       accounts: 'पैसा',
       credits: 'क्रेडिट',
@@ -34514,7 +34658,7 @@ const hi: UiStrings = {
     ends: '{date} को समाप्त',
     ended: '{date} को समाप्त हुआ',
     promoUntil: '{date} तक प्रोमो',
-    billingIssueLine: 'भुगतान विफल रहा। Pro बनाए रखने के लिए {date} तक भुगतान का तरीका अपडेट करें।',
+    billingIssueLine: 'भुगतान नहीं हो सका। Pro बनाए रखने के लिए {date} तक भुगतान का तरीका अपडेट करें।',
     changePlan: 'प्लान बदलें',
     manageOnAndroid: 'Android पर प्रबंधित करें',
     manageOnIphone: 'अपने iPhone पर प्रबंधित करें',
@@ -35550,6 +35694,7 @@ const hi: UiStrings = {
     filterBills: 'बिल',
     filterReminders: 'रिमाइंडर',
     upcomingSubtitle: 'बिल, नवीनीकरण और रिमाइंडर',
+    itemsCount: { one: '{n} आइटम', other: '{n} आइटम' },
     emptyAllTitle: 'कुछ आने वाला नहीं है',
     emptyAllBody: 'आपके फ़िल्टर से मेल खाता कुछ नहीं है।',
     emptyBillsTitle: 'कोई बिल नहीं मिला',
@@ -35714,6 +35859,10 @@ const hi: UiStrings = {
     capHint: 'आपकी आमदनी में से तय बिल घटाकर',
     amountLabel: 'रकम',
     dayLabel: 'महीने की तारीख़',
+    incomeSub: 'इससे हम आपके लिए सही योजना बना पाते हैं।',
+    billsSub: 'अपने नियमित मासिक और वार्षिक खर्च जोड़ें।',
+    addExpense: 'एक और खर्च जोड़ें',
+    removeBill: '{name} हटाएँ',
     revealTitle: 'आपका {month}',
     comingIn: 'आमदनी',
     fixedBills: 'तय बिल',
@@ -36796,6 +36945,13 @@ const ar: UiStrings = {
     expenseUpdated: 'تم تحديث المصروف',
     savedOffline: 'تم الحفظ — ستتم المزامنة عند الاتصال',
     back: 'رجوع',
+    keypadDelete: 'حذف',
+    keypadPlus: 'زائد',
+    keypadMinus: 'ناقص',
+    keypadMultiply: 'ضرب',
+    keypadDivide: 'قسمة',
+    keypadPoint: 'فاصلة عشرية',
+    amountField: 'المبلغ',
     skip: 'تخطي',
     loading: 'جارٍ التحميل…',
     undo: 'تراجع',
@@ -37015,7 +37171,7 @@ const ar: UiStrings = {
     blockedBy: 'ينتظر خلف',
     stuck: 'عالق: أقدم من يوم ولا يظهر على الشاشة',
     retry: 'أعد المحاولة الآن',
-    retryAll: 'إعادة محاولة الكل',
+    retryAll: 'أعد المحاولة للكل',
     discard: 'حذف',
     discardTitle: 'حذف هذا التغيير؟',
     discardBody: 'سيُزال من هذا الهاتف ولن يُرسل أبدًا. وسيظهر ما لدى الخادم بدلًا منه.',
@@ -37113,7 +37269,9 @@ const ar: UiStrings = {
     save: 'حفظ',
     remove: 'احذف هذا التاريخ',
     festivalsTitle: 'الأعياد',
-    festivalsHint: 'متوقفة حتى تفعّلها. بعد ذلك نذكّرك قبلها بأسابيع.',
+    festivalsHint: 'فعّل الأعياد التي تريد تذكيرًا بها. سننبهك قبلها بأسابيع.',
+    heroTitle: 'لا تفوّت أي يوم مميز',
+    heroHint: 'أضف أعياد الميلاد والذكرى السنوية وسنذكّرك في الوقت المناسب.',
     notifTitle: 'تذكير من Waves',
     reminder: {
       from: 'من Waves',
@@ -38392,6 +38550,11 @@ const ar: UiStrings = {
       'المطالبات بهذا المبلغ أو أكثر تحتاج إلى مالك ثانٍ. اتركه فارغًا للمطالبات التي رفعها المالك فقط.',
     voiceAdd: 'انطق المصروف',
     voiceCurrency: 'قل المبلغ بعملة الشركة {currency}.',
+    voiceNotYet:
+      'الصوت يضيف مصروفاتك أنت فقط هنا. أضف السلف والرواتب والبدلات والحضور من شاشة الشركة.',
+    voicePendingNone: 'لا شيء بانتظار الموافقة.',
+    voicePendingReview: 'بانتظار موافقتك: {count} · {amount}',
+    voicePendingMine: 'إدخالاتك بانتظار الموافقة: {count} · {amount}',
     paymentSettings: 'إعدادات الدفع',
     dailyRateHint: 'استخدمه لحساب البدل اليومي',
     mileageRateHint: 'استخدمه لتعويضات السفر',
@@ -39771,6 +39934,7 @@ const ar: UiStrings = {
     budgetTitle: 'ميزانية البيت',
     budgetMonthly: 'الميزانية الشهرية',
     budgetHint: 'ما يخطط البيت لإنفاقه كل شهر.',
+    budgetSpent: 'أُنفق {spent} من {budget} هذا الشهر',
     budgetSave: 'حفظ',
     budgetClear: 'إزالة الميزانية',
     budgetMenu: 'الميزانية',
@@ -39822,6 +39986,9 @@ const ar: UiStrings = {
     nextOn: 'التالي في',
     notesLabel: 'ملاحظات',
     severalPayers: 'دفع عدة أشخاص. تتبع حصصهم المبلغ.',
+    replacePayersTitle: 'تغيير الدافع؟',
+    replacePayersBody: 'سيحل شخص واحد محل عدة أشخاص دفعوا.',
+    replacePayersAction: 'استبدال',
     splitKept: 'يحتفظ هذا التقسيم بمبالغه المحفوظة. لتغييره أوقف هذا وأنشئ واحدًا جديدًا.',
     problemName: 'أعطه اسمًا.',
     problemAmount: 'أدخل مبلغًا.',
@@ -39973,6 +40140,12 @@ const ar: UiStrings = {
   },
   voiceScreen: {
     askSomethingElse: 'اسأل عن شيء آخر',
+    askSubtitle: 'اسأل عن أي شيء بخصوص مصاريفك',
+    biggestExpense: 'أكبر مصروف',
+    showMoreRows: 'عرض {n} أخرى',
+    totalIs: 'الإجمالي {amount}',
+    sortByAmount: 'الترتيب حسب المبلغ',
+    sortByDate: 'الترتيب حسب التاريخ',
     askWhoOwes: 'من يدين لي؟',
     askWhoIOwe: 'لمن أدين؟',
     headline: 'قلها ببساطة',
@@ -40012,6 +40185,7 @@ const ar: UiStrings = {
     stripSpeak: 'تحدّث',
     stripAdded: 'أُضيف',
     stripSaved: 'حُفظ',
+    addedEmpty: 'لم تُضف أي شيء بعد. قل مصروفًا بصوتك لتراه هنا.',
     added: 'أُضيف',
     splitEqually: 'قُسّم بالتساوي',
     youPaid: 'أنت دفعت',
@@ -40055,6 +40229,13 @@ const ar: UiStrings = {
       many: 'أُضيف {n} مصروفًا',
       other: 'أُضيف {n} مصروف',
     },
+    answerCount: {
+      one: 'مصروف واحد',
+      two: 'مصروفان',
+      few: '{n} مصاريف',
+      many: '{n} مصروفًا',
+      other: '{n} مصروف',
+    },
     holdInReview: {
       one: 'واحد في المراجعة',
       two: 'اثنان في المراجعة',
@@ -40065,6 +40246,7 @@ const ar: UiStrings = {
     heardSpan: 'سُمع {word}، طابق مع {name}. اضغط للتغيير',
     heardPick: 'من هو «{word}»؟',
     title: 'انطق مصروفًا',
+    subtitle: 'قلها بشكل طبيعي وسنضيفها لك.',
     prompt: 'قل ماذا أنفقت',
     example: 'مثل: «أضف 500 إلى رحلة جوا»',
     trySaying: 'جرّب أن تقول…',
@@ -40185,6 +40367,7 @@ const ar: UiStrings = {
     sqWhenLast30: 'في آخر 30 يومًا',
     sqWhenInMonth: 'في {month}',
     sqWhenInYear: 'في {year}',
+    sqWhenRange: 'من {from} إلى {to}',
     sqChipToday: 'اليوم',
     sqChipYesterday: 'أمس',
     sqChipThisWeek: 'هذا الأسبوع',
@@ -40843,6 +41026,7 @@ const ar: UiStrings = {
   spaces: {
     personal: 'شخصي',
     personalBody: 'الأصدقاء والمجموعات والمصروفات',
+    moneyBody: 'أموالك الخاصة',
     family: 'العائلة',
     couple: 'الزوجان',
     switchTitle: 'تبديل المساحة',
@@ -41670,7 +41854,7 @@ const ar: UiStrings = {
   },
   backup: {
     title: 'النسخ الاحتياطي',
-    subtitle: 'دفتر Me الخاص بك، منسوخ إلى Google Drive الخاص بك.',
+    subtitle: 'دفترك الخاص في Me، منسوخ إلى Google Drive الخاص بك.',
     benefitPrivate: 'تبقى بياناتك خاصة',
     benefitEncrypted: 'مشفّرة وآمنة',
     benefitRestore: 'استعادة سهلة في أي وقت',
@@ -42097,7 +42281,7 @@ const ar: UiStrings = {
   people: {
     invite: 'دعوة',
     aloneTitle: 'أنت وحدك حتى الآن',
-    aloneHelper: 'ادعُ من تتشاركون معهم التكاليف.',
+    aloneHelper: 'ادعُ الأشخاص الذين تتشارك معهم التكاليف.',
     addSomeone: 'أضف شخصًا',
     namePlaceholder: 'مثال: أليكس',
     contactPlaceholder: 'بريد أو هاتف، إن أردت إرسال الرابط إليه',
@@ -42164,6 +42348,7 @@ const ar: UiStrings = {
       other: '{n} شخص هنا بالفعل',
     },
     shareInvite: 'شارك الدعوة',
+    shareMore: 'المزيد',
     inviteLink: 'رابط الدعوة',
     scanToJoin: 'امسح للانضمام',
     scanToJoinType: 'امسح رمز QR هذا للانضمام ({type})',
@@ -43129,7 +43314,7 @@ const ar: UiStrings = {
       spending: 'الإنفاق',
       recap: 'الملخص',
       rentals: 'الإيجارات',
-      vehicles: 'المركبات',
+      vehicles: 'المركبات والرخصة',
       investments: 'الاستثمارات',
       accounts: 'المال',
       credits: 'الرصيد',
@@ -45241,6 +45426,13 @@ const ar: UiStrings = {
     filterBills: 'الفواتير',
     filterReminders: 'التذكيرات',
     upcomingSubtitle: 'الفواتير والتجديدات والتذكيرات',
+    itemsCount: {
+      one: 'عنصر واحد',
+      two: 'عنصران',
+      few: '{n} عناصر',
+      many: '{n} عنصرًا',
+      other: '{n} عنصر',
+    },
     emptyAllTitle: 'لا شيء قادم',
     emptyAllBody: 'لا شيء قادم يطابق عوامل التصفية الحالية.',
     emptyBillsTitle: 'لا توجد فواتير',
@@ -45439,6 +45631,10 @@ const ar: UiStrings = {
     capHint: 'دخلك ناقص الفواتير الثابتة',
     amountLabel: 'المبلغ',
     dayLabel: 'يوم الشهر',
+    incomeSub: 'هذا يساعدنا على إعداد خطة تناسبك.',
+    billsSub: 'أضف مصروفاتك الشهرية والسنوية المنتظمة.',
+    addExpense: 'إضافة مصروف آخر',
+    removeBill: 'حذف {name}',
     revealTitle: '{month} الخاص بك',
     comingIn: 'الداخل',
     fixedBills: 'الفواتير الثابتة',

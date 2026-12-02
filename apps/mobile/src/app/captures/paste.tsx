@@ -425,14 +425,20 @@ function AddPill({
   const body = (
     <>
       <Text
-        style={{ flex: 1, textAlign: 'center', fontSize: 18, fontWeight: '700', color: '#FFFFFF' }}
+        style={{
+          flex: 1,
+          textAlign: 'center',
+          fontSize: 18,
+          fontWeight: '700',
+          color: theme.color.fixedWhite,
+        }}
       >
         {label}
       </Text>
       <Ionicons
         name={directionalIcon('arrow-forward')}
         size={22}
-        color="#FFFFFF"
+        color={theme.color.fixedWhite}
         style={{ position: 'absolute', end: 24 }}
       />
     </>

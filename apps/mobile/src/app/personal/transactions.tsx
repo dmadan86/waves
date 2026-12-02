@@ -178,6 +178,7 @@ function PersonalTransactionsScreenBody() {
 
   const filterButton = (
     <Pressable
+      hitSlop={2}
       accessibilityRole="button"
       accessibilityLabel={t.personal.filterCategory}
       accessibilityState={{ selected: filter !== null }}
@@ -199,6 +200,7 @@ function PersonalTransactionsScreenBody() {
   // Icon-only, so the four type chips beside it keep their full labels.
   const filterChip = (
     <Pressable
+      hitSlop={2}
       accessibilityRole="button"
       accessibilityLabel={t.personal.filterLabel}
       accessibilityState={{ selected: filter !== null }}
@@ -470,6 +472,7 @@ function PersonalTransactionsScreenBody() {
               const on = item.value === tab;
               return (
                 <Pressable
+                  hitSlop={{ top: 5, bottom: 5 }}
                   key={item.value}
                   accessibilityRole="tab"
                   accessibilityState={{ selected: on }}
@@ -478,7 +481,7 @@ function PersonalTransactionsScreenBody() {
                     flexDirection: 'row',
                     alignItems: 'center',
                     gap: 4,
-                    height: 34,
+                    minHeight: 34,
                     paddingHorizontal: 12,
                     borderRadius: 17,
                     backgroundColor: on ? accent : theme.color.surface,

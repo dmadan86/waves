@@ -4,6 +4,7 @@
  */
 
 import { useEffect, useMemo, useState } from 'react';
+import { PlainHeader } from '@/components/standard/PlainHeader';
 import { SearchToggle } from '@/components/SearchToggle';
 import Ionicons from '@expo/vector-icons/Ionicons';
 import * as DocumentPicker from 'expo-document-picker';
@@ -30,8 +31,6 @@ import {
 } from '@waves/core';
 import {
   Button,
-  directionalIcon,
-  IconButton,
   iconSize,
   Row,
   Screen,
@@ -340,24 +339,11 @@ export default function CompanyFilesScreen() {
 
   return (
     <Screen>
-      <Row style={{ paddingHorizontal: theme.spacing.lg, paddingTop: theme.spacing.xs }}>
-        <IconButton
-          label={t.common.back}
-          onPress={() => (folder ? setFolderId(null) : router.back())}
-        >
-          <Ionicons
-            name={directionalIcon('chevron-back')}
-            size={iconSize.lg}
-            color={theme.color.text}
-          />
-        </IconButton>
-        <View style={{ flex: 1, alignItems: 'center' }}>
-          <Text style={{ fontSize: 18, fontWeight: '700' }} numberOfLines={1}>
-            {folder ? folder.name : s.title}
-          </Text>
-        </View>
-        <View style={{ width: 44 }}>{busy ? <ActivityIndicator /> : null}</View>
-      </Row>
+      <PlainHeader
+        title={folder ? folder.name : s.title}
+        onBack={() => (folder ? setFolderId(null) : router.back())}
+        trailing={busy ? <ActivityIndicator /> : undefined}
+      />
       <ScrollView
         keyboardShouldPersistTaps="handled"
         showsVerticalScrollIndicator={false}

@@ -107,6 +107,7 @@ vi.mock('@/sync', () => ({
   syncEngine: {
     getState: () => ({ hydrated: h.hydrated, mirror: {}, queue: [] }),
     hydrate: h.hydrate,
+    hydrateFully: async () => {},
     enqueue: h.enqueue,
   },
 }));

@@ -13,10 +13,14 @@ import { OverflowMenu } from '@/components/OverflowMenu';
 import { ListRow, PlainHeader, SectionHeader, StandardCard } from '@/components/standard';
 import { AmountSheet, RecordMissing, RenameSheet, useWealthMoney } from '@/components/wealth/parts';
 import { todayIso, usePersonalLedger } from '@/data/personal';
-import { usePersonalWealth, useSpaceName, useWealthWrites } from '@/data/personalWealth';
+import {
+  usePersonalWealth,
+  useSpaceName,
+  useWealthWrites,
+  useSpaceCurrency,
+} from '@/data/personalWealth';
 import { fill, useStrings } from '@/i18n';
 import { useBottomClearance } from '@/lib/clearance';
-import { useDefaultCurrency } from '@/lib/currency';
 import { useDialog } from '@/lib/dialog';
 import { friendlyError } from '@/lib/errors';
 import { useToast } from '@/lib/toast';
@@ -32,8 +36,8 @@ function DetailBody() {
   const toast = useToast();
   const w = t.wealth;
   const fmt = useWealthMoney();
-  const dc = useDefaultCurrency();
   const { id, space } = useLocalSearchParams<{ id: string; space?: string }>();
+  const dc = useSpaceCurrency(space);
   const ledger = usePersonalLedger(space);
   const { investments } = usePersonalWealth(space);
   const spaceName = useSpaceName(space);

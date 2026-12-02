@@ -1513,6 +1513,7 @@ function GroupSettingsScreen() {
                 title={fill(t.group.membersTitle, { n: memberCount })}
                 trailing={
                   <Pressable
+                    hitSlop={{ top: 3, bottom: 3 }}
                     accessibilityRole="button"
                     accessibilityLabel={t.group.addMembers}
                     onPress={() => {
@@ -1523,7 +1524,7 @@ function GroupSettingsScreen() {
                       setAddOpen(true);
                     }}
                     style={{
-                      height: 38,
+                      minHeight: 38,
                       flexDirection: 'row',
                       alignItems: 'center',
                       gap: theme.spacing.sm,

@@ -76,6 +76,8 @@ export function MonthSwitcher({
       <Text
         accessibilityLiveRegion="polite"
         numberOfLines={1}
+        adjustsFontSizeToFit
+        minimumFontScale={0.7}
         style={{
           minWidth: 150,
           textAlign: 'center',

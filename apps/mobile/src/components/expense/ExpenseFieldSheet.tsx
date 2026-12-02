@@ -329,6 +329,7 @@ export function ExpenseFieldSheet({
     body = (
       <View style={{ gap: theme.spacing.sm }}>
         <AmountField
+          label={t.common.amountField}
           currency={state.currency as CurrencyCode}
           value={state.amount}
           autoFocus

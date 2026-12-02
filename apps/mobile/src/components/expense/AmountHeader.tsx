@@ -168,7 +168,13 @@ export function AmountHeader({
             gap: theme.spacing.xs,
           }}
         >
-          <AmountField currency={currency} value={amount} onChange={onAmountChange} size="hero" />
+          <AmountField
+            currency={currency}
+            value={amount}
+            onChange={onAmountChange}
+            size="hero"
+            label={t.common.amountField}
+          />
           <Pressable
             accessibilityRole="button"
             accessibilityLabel={`${t.captures.currencyLabel}: ${currency}`}
@@ -220,6 +226,7 @@ export function AmountHeader({
           const label = `+${currencySymbol(currency)}${major.toString()}`;
           return (
             <Pressable
+              hitSlop={{ top: 2, bottom: 2 }}
               key={major.toString()}
               accessibilityRole="button"
               accessibilityLabel={label}

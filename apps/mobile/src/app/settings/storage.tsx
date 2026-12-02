@@ -157,8 +157,8 @@ export default function StorageUsageScreen() {
           />
           <Perk
             icon="star-outline"
-            fg="#F29A1F"
-            bg="#FFF1E0"
+            fg={theme.color.warning}
+            bg={theme.color.warningSoft}
             title={fillText(t.planScreen.proFeatureDevices, { devices: PRO_DEVICE_LIMIT })}
             sub={t.storage.perkDevicesSub}
           />
@@ -184,8 +184,8 @@ export default function StorageUsageScreen() {
                 },
               ]}
             >
-              <Ionicons name="rocket-outline" size={18} color="#FFFFFF" />
-              <Text style={{ fontSize: 15, fontWeight: '700', color: '#FFFFFF' }}>
+              <Ionicons name="rocket-outline" size={18} color={theme.color.onBrand} />
+              <Text style={{ fontSize: 15, fontWeight: '700', color: theme.color.onBrand }}>
                 {t.storage.upgrade}
               </Text>
             </View>
@@ -269,11 +269,11 @@ function MeterCard({
 }) {
   const theme = useTheme();
   const { t } = useStrings();
-  const { dark, muted, accent, lavender } = useStorageInks();
+  const { muted, accent, lavender } = useStorageInks();
   return (
     <View
       style={[
-        { backgroundColor: dark ? theme.color.surface : '#FFFFFF' },
+        { backgroundColor: theme.color.surface },
         {
           borderRadius: theme.radius.md,
           padding: theme.spacing.md,

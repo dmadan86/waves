@@ -527,6 +527,7 @@ export function CurrencyRate({
               const on = method === value;
               return (
                 <Pressable
+                  hitSlop={{ top: 2, bottom: 2 }}
                   key={value}
                   onPress={() => {
                     setMethod(value);
@@ -537,7 +538,7 @@ export function CurrencyRate({
                   accessibilityState={{ selected: on }}
                   style={{
                     flex: 1,
-                    height: 40,
+                    minHeight: 40,
                     borderRadius: 12,
                     flexDirection: 'row',
                     alignItems: 'center',

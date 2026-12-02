@@ -1,0 +1,32 @@
+/**
+ * The Personal ⋮ menu, as data. GUARD: the 2026-11 redesign (#2039) cut this menu to three rows
+ * and the owner could no longer find cars, licence, rentals or investments. Every key below must
+ * stay reachable from the ⋮ (test/personalMenu.test.ts). Add rows freely; never drop one.
+ */
+export type PersonalMenuKey =
+  | 'vehicles'
+  | 'rentals'
+  | 'investments'
+  | 'budgets'
+  | 'loans'
+  | 'calendar'
+  | 'bigBills'
+  | 'statement'
+  | 'categories'
+  | 'dates'
+  | 'settings';
+
+/** In display order; `section` is the divider group: own, plan, tools, settings. */
+export const PERSONAL_MENU: readonly { key: PersonalMenuKey; section: string }[] = [
+  { key: 'vehicles', section: 'own' },
+  { key: 'rentals', section: 'own' },
+  { key: 'investments', section: 'own' },
+  { key: 'budgets', section: 'plan' },
+  { key: 'loans', section: 'plan' },
+  { key: 'calendar', section: 'plan' },
+  { key: 'bigBills', section: 'plan' },
+  { key: 'statement', section: 'tools' },
+  { key: 'categories', section: 'tools' },
+  { key: 'dates', section: 'tools' },
+  { key: 'settings', section: 'settings' },
+];

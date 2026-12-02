@@ -44,8 +44,10 @@
 import Constants from 'expo-constants';
 import { Platform } from 'react-native';
 
+import { deviceCountry } from '@/i18n';
 import { useAuth } from '@/lib/auth';
 import { useFlagVariant, useFlagVerdict } from '@/lib/flags';
+import { isIndiaRegion } from '@/lib/seedRegionPure';
 
 /** The flag row seeded in the baseline migration. */
 export const SMS_INBOX_READ_FLAG = 'sms_inbox_read';
@@ -81,8 +83,12 @@ export function smsReaderInBuild(): boolean {
  */
 export function useSmsInboxReader(): boolean {
   const variant = useFlagVariant(SMS_INBOX_READ_FLAG);
-  const { isGuest } = useAuth();
-  return Platform.OS === 'android' && smsReaderInBuild() && variant === TREATMENT && !isGuest;
+  const { isGuest, profile } = useAuth();
+  // The reader parses Indian banks only, so nobody elsewhere is offered it.
+  const india = isIndiaRegion(profile?.country_code, deviceCountry());
+  return (
+    Platform.OS === 'android' && smsReaderInBuild() && variant === TREATMENT && !isGuest && india
+  );
 }
 
 /**
@@ -105,7 +111,7 @@ export type SmsInboxReaderVerdict = 'on' | 'off' | 'unknown';
 
 export function useSmsInboxReaderVerdict(): SmsInboxReaderVerdict {
   const { variant, settled } = useFlagVerdict(SMS_INBOX_READ_FLAG);
-  const { isGuest } = useAuth();
+  const { isGuest, profile } = useAuth();
   // Neither of these can change without a new binary, so they are answers now
   // rather than answers pending, and they are checked first so a phone that can
   // never read is never left waiting on a fetch to say so.
@@ -115,6 +121,8 @@ export function useSmsInboxReaderVerdict(): SmsInboxReaderVerdict {
   // whose messages were being read hourly while every door to the results was
   // shut would be the worst of both.
   if (isGuest) return 'off';
+  // Indian banks only: elsewhere the reader is a settled "no".
+  if (!isIndiaRegion(profile?.country_code, deviceCountry())) return 'off';
   if (!settled) return 'unknown';
   return variant === TREATMENT ? 'on' : 'off';
 }

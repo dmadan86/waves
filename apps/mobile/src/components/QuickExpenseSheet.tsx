@@ -1131,6 +1131,7 @@ function SummaryBar({ children }: { children: string }) {
 
 /** The chosen pill's mark: a filled violet disc with a tick. */
 function PickedTick({ color }: { color: string }) {
+  const theme = useTheme();
   return (
     <View
       style={{
@@ -1142,7 +1143,7 @@ function PickedTick({ color }: { color: string }) {
         backgroundColor: color,
       }}
     >
-      <Ionicons name="checkmark" size={11} color="#FFFFFF" />
+      <Ionicons name="checkmark" size={11} color={theme.color.fixedWhite} />
     </View>
   );
 }

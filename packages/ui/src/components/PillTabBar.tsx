@@ -548,6 +548,8 @@ const TabItem = memo(function TabItem({
         </View>
         <Text
           variant="micro"
+          // The bar is a fixed height: past 1.3x the label would clip, not grow.
+          maxFontSizeMultiplier={1.3}
           numberOfLines={1}
           adjustsFontSizeToFit
           minimumFontScale={0.65}

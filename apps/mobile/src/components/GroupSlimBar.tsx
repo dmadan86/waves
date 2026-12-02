@@ -90,6 +90,7 @@ export function GroupSlimBar({
         </Row>
       </View>
       <Pressable
+        hitSlop={4}
         onPress={() => router.push(`/group/${groupId}/add-expense`)}
         accessibilityRole="button"
         accessibilityLabel={t.addExpense}

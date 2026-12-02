@@ -46,7 +46,7 @@ import { renderCompanyDocHtml, type CompanyDocPdfOptions } from '@/lib/companyDo
 import { useDialog } from '@/lib/dialog';
 import { closingStamp, docTimeline } from '@/lib/docTimeline';
 import { dateFrom, isoDate, showDate, showTime } from '@/lib/expenseDay';
-import { router } from '@/lib/navigation';
+import { router, useGoBack } from '@/lib/navigation';
 import { printAvailable, printHtml, printHtmlToFile } from '@/lib/print';
 
 export async function shareCompanyDocPdf(
@@ -82,6 +82,7 @@ export default function CompanyBillScreen() {
     payFailed,
   } = useLocalSearchParams<{ id: string; docId?: string; share?: string; payFailed?: string }>();
   const view = useCompanyDocs(id);
+  const goBack = useGoBack(`/group/${id}`);
   const { group } = useGroup(id);
   const logoUrl = useGroupPhotoUrl(group.data?.photo_path);
   const status = useSetEstimateStatus(id);
@@ -244,7 +245,7 @@ export default function CompanyBillScreen() {
                       })
                     ) {
                       await remove.mutateAsync({ docId: doc.id });
-                      router.back();
+                      goBack();
                     }
                   }),
               },
@@ -337,9 +338,8 @@ export default function CompanyBillScreen() {
               {doc.customerPhone ? (
                 <Pressable
                   accessibilityRole="link"
-                  hitSlop={8}
                   onPress={() => void Linking.openURL(`tel:${doc.customerPhone}`).catch(() => {})}
-                  style={{ flexDirection: 'row', alignItems: 'center', gap: 6 }}
+                  style={{ flexDirection: 'row', alignItems: 'center', gap: 6, minHeight: 44 }}
                 >
                   <Ionicons name="call-outline" size={16} color={theme.color.textMuted} />
                   <Text tone="muted">{doc.customerPhone}</Text>
@@ -647,8 +647,8 @@ export default function CompanyBillScreen() {
               {events.length > 3 ? (
                 <Pressable
                   accessibilityRole="button"
-                  hitSlop={8}
                   onPress={() => setAllEvents(!allEvents)}
+                  style={{ minHeight: 44, justifyContent: 'center' }}
                 >
                   <Text variant="caption" tone="brand" style={{ fontWeight: '700' }}>
                     {allEvents ? c.showLess : c.viewAll}
@@ -851,6 +851,7 @@ function SmallPill({
   const theme = useTheme();
   return (
     <Pressable
+      hitSlop={{ top: 6, bottom: 6 }}
       accessibilityRole="button"
       disabled={disabled}
       onPress={onPress}
@@ -859,7 +860,7 @@ function SmallPill({
         alignItems: 'center',
         gap: 4,
         paddingHorizontal: theme.spacing.md,
-        height: 32,
+        minHeight: 32,
         borderRadius: theme.radius.sm,
         borderWidth: 1,
         borderColor: theme.color.brandSoft,

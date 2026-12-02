@@ -9,7 +9,16 @@ import { useRef, type RefObject } from 'react';
 import { Pressable, ScrollView, View } from 'react-native';
 
 import { pickUpcoming, type PersonalRecurring, type PersonalTxn } from '@waves/core';
-import { Card, directionalIcon, iconSize, Row, Text, useTheme, type TintName } from '@waves/ui';
+import {
+  Button,
+  Card,
+  directionalIcon,
+  iconSize,
+  Row,
+  Text,
+  useTheme,
+  type TintName,
+} from '@waves/ui';
 
 import { useSourceLabel } from '@/components/IncomeSource';
 import { GroupRow } from '@/components/home/GroupRow';
@@ -299,6 +308,15 @@ export function PersonalUpcomingCard({
           }}
         />
       )}
+      {rows.length === 0 ? (
+        // The licence lives inside Vehicles: one tap from an empty Home.
+        <Button
+          fullWidth
+          variant="ghost"
+          label={t.vehicles.vehicles}
+          onPress={() => router.push('/vehicles')}
+        />
+      ) : null}
     </Card>
   );
 }

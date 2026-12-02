@@ -72,7 +72,7 @@
 
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import Ionicons from '@expo/vector-icons/Ionicons';
-import { FlashList } from '@shopify/flash-list';
+import { FlashList, type FlashListRef } from '@shopify/flash-list';
 import { randomUUID } from 'expo-crypto';
 import { LinearGradient } from 'expo-linear-gradient';
 import {
@@ -577,6 +577,7 @@ function CaptureListRow({
             padding plus `hitSlop` still clears 44pt end to end. */}
         <View accessibilityElementsHidden importantForAccessibility="no-hide-descendants">
           <Pressable
+            accessibilityRole="button"
             onPress={(event) => {
               noteMoreTap(event);
               onMore();
@@ -732,6 +733,7 @@ function BatchGroupCard({
               it stands for rather than reverting to the taller shared disc. */}
           <View accessibilityElementsHidden importantForAccessibility="no-hide-descendants">
             <Pressable
+              accessibilityRole="button"
               onPress={(event) => {
                 noteMoreTap(event);
                 onMoreBatch();
@@ -1020,7 +1022,14 @@ function HeroRoundButton({
 
 /** The Review tab: what was found, in two piles, one gesture each. */
 function CapturesScreen() {
-  const { scrollY, onScroll: collapseScroll } = useCollapsingScroll();
+  const listRef = useRef<FlashListRef<ReviewFeedItem>>(null);
+  const {
+    scrollY,
+    range,
+    onScroll: collapseScroll,
+  } = useCollapsingScroll((offset, animated) =>
+    listRef.current?.scrollToOffset({ offset, animated }),
+  );
   const heroScene = useHeroScene();
   const theme = useTheme();
   const insets = useSafeAreaInsets();
@@ -2270,6 +2279,7 @@ function CapturesScreen() {
           needs at the other end. */}
       <CollapsingHeader
         scrollY={scrollY}
+        range={range}
         locked={selecting}
         background={({ width, height }) => (
           <ReviewHeroBackground moment={reviewMomentFor(heroScene)} width={width} height={height} />
@@ -2516,6 +2526,7 @@ function CapturesScreen() {
       >
         {(headerHeight) => (
           <ReanimatedFlashList
+            ref={listRef}
             onScroll={collapseScroll}
             scrollEventThrottle={16}
             data={listData}

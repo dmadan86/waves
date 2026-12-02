@@ -9,7 +9,7 @@ const read = (p: string) => readFileSync(join(__dirname, '../src', p), 'utf8');
 describe('Personal redesign: header and menu', () => {
   const header = read('components/personal/PersonalTabHeader.tsx');
   it('every Personal tab root wears the one header with the space pill', () => {
-    expect(header).toContain('<SpacePill current="personal"');
+    expect(header).toContain('<SpacePill current="money"');
     for (const f of [
       'app/(tabs)/me.tsx',
       'app/personal/transactions.tsx',
@@ -28,11 +28,11 @@ describe('Personal redesign: header and menu', () => {
     expect([...at].sort((a, b) => a - b)).toEqual(at);
     expect(read('app/(tabs)/me.tsx')).not.toContain('dateLine');
   });
-  it('the ⋮ menu has only Reminders, Import a statement and Settings', () => {
+  it('the ⋮ menu keeps Reminders, Import a statement and Settings', () => {
     expect(header).toContain("route: '/dates'");
     expect(header).toContain("route: '/captures/statement'");
     expect(header).toContain("route: '/profile?space=personal'");
-    expect(header.match(/section: '/g)).toHaveLength(3);
+    expect(header).toContain('PERSONAL_MENU.map');
   });
   it('the features that lost their menu row stay reachable from the Money tab', () => {
     const money = read('app/personal/accounts.tsx');
@@ -74,7 +74,7 @@ describe('Personal redesign: one Settings, All actions in context', () => {
     expect(isPersonalMode(['actions'])).toBe(false);
     expect(personalActiveKey(['actions'], 'personal')).toBe('');
     const actions = read('app/actions.tsx');
-    expect(actions).toContain("personal ? 'personal' : 'all'");
+    expect(actions).toContain("space === 'personal' || space === 'family' ? space : 'all'");
     expect(actions).toContain('title={a.open}');
   });
 });

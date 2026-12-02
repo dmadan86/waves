@@ -516,12 +516,13 @@ export function CompanyExport({ groupId }: { groupId: string }) {
               const ink = on ? theme.color.onBrand : theme.color.text;
               return (
                 <Pressable
+                  hitSlop={{ top: 4, bottom: 4 }}
                   key={key}
                   accessibilityRole="radio"
                   accessibilityState={{ selected: on }}
                   onPress={() => setPeriod(key)}
                   style={{
-                    height: 36,
+                    minHeight: 36,
                     flexDirection: 'row',
                     alignItems: 'center',
                     gap: theme.spacing.xs,

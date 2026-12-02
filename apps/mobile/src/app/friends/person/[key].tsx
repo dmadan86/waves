@@ -41,7 +41,7 @@ import {
   useTheme,
 } from '@waves/ui';
 
-import { ListCard } from '@/components/standard';
+import { ListCard, SectionHeader } from '@/components/standard';
 import { withScenic } from '@/components/ScenicScope';
 import { OverflowMenu } from '@/components/OverflowMenu';
 import { PeopleSkeleton } from '@/components/Skeletons';
@@ -57,6 +57,7 @@ import {
   NavRow,
   PairGroupCard,
   PairHero,
+  PairTitle,
   PairSheet,
   PickGroupSheet,
 } from '@/components/person/pairParts';
@@ -159,7 +160,7 @@ function PersonDetailScreen() {
               label={t.common.back}
               onPress={() => router.back()}
             />
-            {!profile?.is_you ? (
+            {!person.isRealPerson || canBlock ? (
               <HeroCircleButton
                 icon="ellipsis-vertical"
                 label={t.person.moreOptions}
@@ -207,14 +208,10 @@ function PersonDetailScreen() {
               ) : null}
             </View>
             <View style={{ flex: 1, minWidth: 0, gap: 2 }}>
-              <Text
-                variant="title"
-                numberOfLines={1}
-                style={{ color: '#FFFFFF', ...HERO_TEXT_SHADOW }}
-              >
+              <PairTitle numberOfLines={1}>
                 {title}
                 {profile?.is_you ? ` (${t.person.you})` : ''}
-              </Text>
+              </PairTitle>
               {groupCount > 0 ? (
                 <Text
                   variant="caption"
@@ -330,28 +327,30 @@ function PersonDetailScreen() {
 
               {owingGroups.length > 0 ? (
                 <View style={{ gap: theme.spacing.sm }}>
-                  <Row style={{ justifyContent: 'space-between', alignItems: 'baseline' }}>
-                    <Text variant="subheading">
-                      {owingGroups.length === 1
+                  <SectionHeader
+                    title={
+                      owingGroups.length === 1
                         ? t.tabs.inOneGroup
-                        : t.tabs.acrossGroups.other.replace('{n}', String(owingGroups.length))}
-                    </Text>
-                    {owingGroups.length > 1 && lead ? (
-                      <Row style={{ alignItems: 'baseline', gap: theme.spacing.xs }}>
-                        <Text variant="caption" tone="muted">
-                          {t.person.total}
-                        </Text>
-                        <MoneyText
-                          amount={lead.net}
-                          currency={lead.currency as CurrencyCode}
-                          locale={locale}
-                          variant="subheading"
-                          mode="balance"
-                          numberOfLines={1}
-                        />
-                      </Row>
-                    ) : null}
-                  </Row>
+                        : t.tabs.acrossGroups.other.replace('{n}', String(owingGroups.length))
+                    }
+                    trailing={
+                      owingGroups.length > 1 && lead ? (
+                        <Row style={{ alignItems: 'baseline', gap: theme.spacing.xs }}>
+                          <Text variant="caption" tone="muted">
+                            {t.person.total}
+                          </Text>
+                          <MoneyText
+                            amount={lead.net}
+                            currency={lead.currency as CurrencyCode}
+                            locale={locale}
+                            variant="subheading"
+                            mode="balance"
+                            numberOfLines={1}
+                          />
+                        </Row>
+                      ) : undefined
+                    }
+                  />
                   <ListCard>
                     {owingGroups.map((group, index) => (
                       <PairGroupCard

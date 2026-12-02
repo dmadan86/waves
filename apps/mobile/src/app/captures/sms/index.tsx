@@ -45,6 +45,7 @@
  */
 
 import { useCallback, useEffect, useMemo, useState } from 'react';
+import { PlainHeader } from '@/components/standard/PlainHeader';
 import { SearchToggle } from '@/components/SearchToggle';
 import { InboxSkeleton } from '@/components/Skeletons';
 import { useFocusEffect } from 'expo-router';
@@ -65,7 +66,6 @@ import {
   Sheet,
   Text,
   useTheme,
-  directionalIcon,
 } from '@waves/ui';
 
 import {
@@ -621,32 +621,19 @@ export default function SmsInboxScreen(): React.JSX.Element | null {
       {/* A plain header on the screen's own background: back, the name, the
           date filter and the scan options. The figure, the search and the
           piles sit below it as cards of their own. */}
-      <Row
-        style={{
-          alignItems: 'center',
-          gap: theme.spacing.sm,
-          paddingHorizontal: theme.spacing.sm,
-          paddingTop: theme.spacing.xs,
-        }}
-      >
-        <IconButton label={t.common.back} onPress={() => router.back()}>
-          <Ionicons
-            name={directionalIcon('chevron-back')}
-            size={iconSize.xl}
-            color={theme.color.text}
-          />
-        </IconButton>
-        <Ionicons name="chatbubbles" size={iconSize.lg} color={theme.color.text} />
-        <Text variant="title" numberOfLines={1} style={{ flex: 1, fontWeight: '800' }}>
-          {t.smsInbox.title}
-        </Text>
-        <IconButton label={t.smsInbox.filterTitle} onPress={() => setFilterOpen(true)}>
-          <Ionicons name="options-outline" size={iconSize.lg} color={theme.color.text} />
-        </IconButton>
-        <IconButton label={t.smsInbox.scanTitle} onPress={() => setScanOptionsOpen(true)}>
-          <Ionicons name="refresh" size={iconSize.lg} color={theme.color.text} />
-        </IconButton>
-      </Row>
+      <PlainHeader
+        title={t.smsInbox.title}
+        trailing={
+          <Row style={{ alignItems: 'center', gap: theme.spacing.sm }}>
+            <IconButton label={t.smsInbox.filterTitle} onPress={() => setFilterOpen(true)}>
+              <Ionicons name="options-outline" size={iconSize.lg} color={theme.color.text} />
+            </IconButton>
+            <IconButton label={t.smsInbox.scanTitle} onPress={() => setScanOptionsOpen(true)}>
+              <Ionicons name="refresh" size={iconSize.lg} color={theme.color.text} />
+            </IconButton>
+          </Row>
+        }
+      />
 
       <View
         style={{

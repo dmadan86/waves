@@ -271,7 +271,7 @@ function UpdateArt({ theme, done }: { theme: Theme; done: boolean }) {
         {done ? (
           <Path
             d="M43.5 52.5l4.5 4.5 8.5-9"
-            stroke="#FFFFFF"
+            stroke={theme.color.fixedWhite}
             strokeWidth={2.8}
             strokeLinecap="round"
             strokeLinejoin="round"
@@ -280,7 +280,7 @@ function UpdateArt({ theme, done }: { theme: Theme; done: boolean }) {
         ) : (
           <Path
             d="M50 44v11M45 50.5l5 5 5-5M44 59.5h12"
-            stroke="#FFFFFF"
+            stroke={theme.color.fixedWhite}
             strokeWidth={2.8}
             strokeLinecap="round"
             strokeLinejoin="round"

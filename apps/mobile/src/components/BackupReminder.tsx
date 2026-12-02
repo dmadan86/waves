@@ -153,6 +153,7 @@ export function BackupReminder(): React.JSX.Element | null {
     >
       <View style={{ alignSelf: 'stretch', flexDirection: 'row', justifyContent: 'flex-end' }}>
         <Pressable
+          hitSlop={8}
           accessibilityRole="button"
           accessibilityLabel={t.backup.reminderLater}
           onPress={answer}
@@ -225,11 +226,11 @@ export function BackupReminder(): React.JSX.Element | null {
             gap: theme.spacing.sm,
           }}
         >
-          <Ionicons name="triangle-outline" size={16} color="#FFFFFF" />
+          <Ionicons name="triangle-outline" size={16} color={theme.color.onBrand} />
           <Text variant="subheading" tone="onBrand">
             {t.backup.reminderAction}
           </Text>
-          <Ionicons name="chevron-forward" size={16} color="#FFFFFF" />
+          <Ionicons name="chevron-forward" size={16} color={theme.color.onBrand} />
         </Gradient>
       </Pressable>
 

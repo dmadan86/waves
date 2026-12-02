@@ -1139,13 +1139,14 @@ function PayPill({
   const theme = useTheme();
   return (
     <Pressable
+      hitSlop={{ top: 6, bottom: 6 }}
       accessibilityRole="button"
       accessibilityLabel={accessibilityLabel}
       accessibilityState={{ disabled }}
       disabled={disabled}
       onPress={onPress}
       style={({ pressed }) => ({
-        height: 32,
+        minHeight: 32,
         paddingHorizontal: theme.spacing.md,
         borderRadius: theme.radius.pill,
         alignItems: 'center',
@@ -1160,7 +1161,7 @@ function PayPill({
     >
       <Text
         variant="caption"
-        tone={tinted ? 'brand' : 'onBrand'}
+        tone={tinted ? 'brand' : 'onButtonPrimary'}
         numberOfLines={1}
         style={{ fontWeight: '700' }}
       >
@@ -1226,12 +1227,13 @@ function FilterChip({
   const theme = useTheme();
   return (
     <Pressable
+      hitSlop={{ top: 6, bottom: 6 }}
       accessibilityRole="button"
       accessibilityState={{ selected }}
       onPress={onPress}
       style={{
         paddingHorizontal: theme.spacing.md,
-        height: 32,
+        minHeight: 32,
         justifyContent: 'center',
         borderRadius: theme.radius.pill,
         backgroundColor: selected ? theme.color.brand : theme.color.surfaceMuted,

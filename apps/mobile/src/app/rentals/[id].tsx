@@ -35,16 +35,20 @@ import { BALANCE_MASK } from '@/components/home/HomeBalanceCard';
 import {
   ListCard,
   ListItem,
+  MonthSwitcher,
   PlainHeader,
   RowTile,
   SectionHeader,
   StandardCard,
 } from '@/components/standard';
+import { PastTenantSheet } from '@/components/wealth/PastTenantSheet';
+import { TenantHistory } from '@/components/wealth/TenantHistory';
 import { PropertyArt } from '@/components/wealth/PropertyArt';
 import { DetailsCard, DocumentsCard } from '@/components/wealth/RentalExtras';
 import { RaiseCard, useRaisePrompts } from '@/components/wealth/RaiseCard';
 import {
   AmountSheet,
+  DateAnswer,
   RecordMissing,
   RenameSheet,
   StatusPill,
@@ -56,10 +60,13 @@ import {
   useRentalStore,
   useSpaceName,
   useWealthWrites,
+  useSpaceCurrency,
 } from '@/data/personalWealth';
 import { useBlockedUsers } from '@/data/blocked';
 import { memberLookup, useGroup } from '@/data/hooks';
 import { memberNameById } from '@/lib/memberName';
+import { monthShort } from '@/lib/monthNav';
+import { shareCsv } from '@/lib/shareCsv';
 import { fullPaymentOf, outstandingRent, spaceParams } from '@/lib/rentalScope';
 import { fill, useStrings } from '@/i18n';
 import { DetailEnter, EASE_OUT, popEntering, PressableScale, settleEntering } from '@/lib/anim';
@@ -68,7 +75,6 @@ import { useReducedMotion } from '@/lib/reducedMotion';
 import { shouldShowPreviousBalance } from '@/lib/rentalExtrasBehavior';
 import { useAuth, useViewerId } from '@/lib/auth';
 import { useBottomClearance } from '@/lib/clearance';
-import { useDefaultCurrency } from '@/lib/currency';
 import { useDialog } from '@/lib/dialog';
 import { friendlyError } from '@/lib/errors';
 import { reportHandled } from '@/lib/observability';
@@ -78,17 +84,22 @@ import { router } from '@/lib/navigation';
 import { deleteAllDocs } from '@/lib/propertyDocs';
 import { useEntitlement } from '@/lib/useEntitlement';
 import {
+  checkLeaveDate,
   depositTerm,
   heroCaptionKey,
   paymentsOfTenancy,
   propertyView,
   regionOf,
+  rentPeriod,
   rentStrip,
   stripMark,
+  tenancySpan,
+  tenantHistory,
+  yearCsv,
 } from '@/lib/wealthPlan';
 import { PROPERTY_ICON, type IconName } from '@/lib/wizardIcons';
 
-type Open = 'rent' | 'expense' | 'change' | 'left' | 'deposit' | null;
+type Open = 'rent' | 'expense' | 'change' | 'left' | 'deposit' | 'past' | null;
 
 function TintButton({
   label,
@@ -217,10 +228,18 @@ function DetailBody() {
   const [renaming, setRenaming] = useState(false);
   const w = t.wealth;
   const fmt = useWealthMoney();
-  const dc = useDefaultCurrency();
   const { profile } = useAuth();
   const region = regionOf(profile?.country_code);
-  const { id, space } = useLocalSearchParams<{ id: string; space?: string }>();
+  const {
+    id,
+    space,
+    year: yearParam,
+  } = useLocalSearchParams<{
+    id: string;
+    space?: string;
+    year?: string;
+  }>();
+  const dc = useSpaceCurrency(space);
   const spaceName = useSpaceName(space);
   // A former couple is a read-only copy: nothing here may write.
   const readOnly = isFormer(space ?? '');
@@ -241,6 +260,8 @@ function DetailBody() {
   const [asked, setAsked] = useState(true);
   const [returned, setReturned] = useState<bigint | null>(null);
   const [today] = useState(() => todayIso());
+  const [leaveOn, setLeaveOn] = useState<string | null>(null);
+  const [year, setYear] = useState(() => Number(yearParam) || Number(todayIso().slice(0, 4)));
   const raise = useRaisePrompts(today, space).find((p) => p.propertyId === id) ?? null;
 
   const prop = properties.find((p) => p.id === id);
@@ -287,6 +308,34 @@ function DetailBody() {
 
   const payments: PersonalTxn[] = tn ? paymentsOfTenancy(ledger.txns, v.rules) : [];
   const lastPayment = [...payments].sort((a, b) => (a.date < b.date ? 1 : -1))[0] ?? null;
+
+  const history = tenantHistory(prop.id, tenancies, ledger.recurrings, ledger.txns);
+  const spans = history.map((r) => ({ start: r.start, end: r.end }));
+  const yearRent = rentPeriod(
+    prop.id,
+    tenancies,
+    ledger.recurrings,
+    ledger.txns,
+    `${year}-01-01`,
+    `${year}-12-31`,
+  );
+  const startOfCurrent = tn ? tenancySpan(tn, v.rules, ledger.txns).start : '';
+  const leave = leaveOn ?? today;
+  const leaveProblem = tn ? checkLeaveDate(leave, startOfCurrent, today) : null;
+  const exportYear = (): void => {
+    const csv = yearCsv(prop, year, yearRent, {
+      month: w.csvMonth,
+      tenant: w.csvTenant,
+      expected: w.yearExpected,
+      received: w.yearReceived,
+      pending: w.yearPending,
+      expenses: w.yearExpenses,
+      net: w.yearNet,
+    });
+    void shareCsv(`${prop.name}-${year}.csv`, csv, w.exportYear).catch((caught) =>
+      toast.show(friendlyError(caught, t.couldNotSave, 'rentals.exportYear'), 'negative'),
+    );
+  };
 
   const record = (amount: bigint, date: string): void => {
     // A full payment of an untouched due date keeps one fixed id (see recordRent).
@@ -368,9 +417,21 @@ function DetailBody() {
     label: t.personal.editDetails,
     onPress: () => setRenaming(true),
   };
+  const pastItem: OverflowMenuItem = {
+    icon: 'person-add-outline',
+    label: w.addPastTenant,
+    onPress: () => setOpen('past'),
+  };
+  const exportItem: OverflowMenuItem = {
+    icon: 'download-outline',
+    label: w.exportYear,
+    onPress: exportYear,
+  };
   const items: OverflowMenuItem[] = tn
     ? [
         editItem,
+        pastItem,
+        exportItem,
         {
           icon: 'document-text-outline',
           label: w.shareReceipt,
@@ -379,7 +440,14 @@ function DetailBody() {
           onPress: () => void share(),
         },
         { icon: 'swap-vertical-outline', label: w.raiseRent, onPress: () => setOpen('change') },
-        { icon: 'exit-outline', label: w.tenantLeft, onPress: () => setOpen('left') },
+        {
+          icon: 'exit-outline',
+          label: w.tenantLeft,
+          onPress: () => {
+            setLeaveOn(null);
+            setOpen('left');
+          },
+        },
         {
           icon: 'trash-outline',
           label: t.common.delete,
@@ -402,6 +470,8 @@ function DetailBody() {
       ]
     : [
         editItem,
+        pastItem,
+        exportItem,
         {
           icon: 'trash-outline',
           label: t.common.delete,
@@ -645,6 +715,14 @@ function DetailBody() {
           ) : null}
 
           <Animated.View layout={glide}>
+            <TenantHistory
+              rows={history}
+              currency={cur}
+              onAddPast={readOnly ? undefined : () => setOpen('past')}
+            />
+          </Animated.View>
+
+          <Animated.View layout={glide}>
             <DocumentsCard
               propertyId={prop.id}
               region={region}
@@ -734,6 +812,34 @@ function DetailBody() {
               </StandardCard>
             </Animated.View>
           ) : null}
+          <Animated.View layout={glide} style={{ gap: theme.spacing.sm }}>
+            <SectionHeader title={w.rentByMonth} />
+            <MonthSwitcher
+              label={String(year)}
+              prevLabel={w.prevPeriod}
+              nextLabel={w.nextPeriod}
+              onPrev={() => setYear(year - 1)}
+              onNext={() => setYear(year + 1)}
+            />
+            <ListCard>
+              <ListItem
+                title={`${w.yearReceived} / ${w.yearExpected}`}
+                amount={`${fmt(yearRent.received, cur)} / ${fmt(yearRent.expected, cur)}`}
+                subtitle={`${w.yearPending} ${fmt(yearRent.pending, cur)} · ${w.yearExpenses} ${fmt(yearRent.expenses, cur)}`}
+                caption={`${w.yearNet} ${fmt(yearRent.net, cur)}`}
+              />
+              {yearRent.months.map((r) => (
+                <ListItem
+                  key={`${r.month}-${r.tenancyId}`}
+                  divider
+                  title={monthShort(r.month, locale)}
+                  subtitle={r.tenant}
+                  amount={fmt(r.received, cur)}
+                  caption={fmt(r.expected, cur)}
+                />
+              ))}
+            </ListCard>
+          </Animated.View>
         </ScrollView>
       </DetailEnter>
 
@@ -800,6 +906,18 @@ function DetailBody() {
             <Text variant="caption" tone="muted">
               {fill(w.depositLine, { amount: fmt(tn.depositHeld, cur), term: noun })}
             </Text>
+            <DateAnswer
+              label={w.leftOn}
+              value={leave}
+              onChange={(d) => setLeaveOn(d)}
+              min={startOfCurrent || undefined}
+              max={today}
+            />
+            {leaveProblem ? (
+              <Text variant="caption" style={{ color: theme.color.negativeText }}>
+                {leaveProblem === 'future' ? w.errFuture : w.errBeforeStart}
+              </Text>
+            ) : null}
             <Text variant="caption">{w.returned}</Text>
             <AmountField currency={cur} value={settle.returned} onChange={setReturned} />
             <Row style={{ justifyContent: 'space-between' }}>
@@ -811,14 +929,28 @@ function DetailBody() {
             <Button
               fullWidth
               label={w.save}
+              disabled={leaveProblem !== null}
               onPress={() => {
-                attempt(writes.tenantLeft(tn, prop, v.rules, settle.returned, settle.kept, today));
+                attempt(writes.tenantLeft(tn, prop, v.rules, settle.returned, settle.kept, leave));
+                setLeaveOn(null);
                 setOpen(null);
               }}
             />
           </View>
         </Sheet>
       ) : null}
+      <PastTenantSheet
+        visible={open === 'past'}
+        currency={cur}
+        today={today}
+        others={spans}
+        depositNoun={noun}
+        onClose={() => setOpen(null)}
+        onSave={(form) => {
+          attempt(writes.addPastTenant(prop, form));
+          setOpen(null);
+        }}
+      />
       <RenameSheet
         visible={renaming}
         title={t.personal.editDetails}

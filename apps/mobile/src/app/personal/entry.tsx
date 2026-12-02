@@ -88,8 +88,7 @@ import {
   usePersonalLedger,
   useUpsertPersonalRecord,
 } from '@/data/personal';
-import { useRecordWrites } from '@/data/personalWealth';
-import { useDefaultCurrency } from '@/lib/currency';
+import { useRecordWrites, useSpaceCurrency, useSpaceName } from '@/data/personalWealth';
 import { dateFrom, showDate } from '@/lib/expenseDay';
 import { friendlyError } from '@/lib/errors';
 import { router } from '@/lib/navigation';
@@ -122,7 +121,6 @@ import { SPEC_ACCENT, SPEC_INK, SPEC_MUTED } from '@/lib/specPalette';
 function PersonalEntryScreenBody() {
   const theme = useTheme();
   const { t } = useStrings();
-  const dc = useDefaultCurrency();
   const params = useLocalSearchParams<{
     kind?: string;
     id?: string;
@@ -141,6 +139,7 @@ function PersonalEntryScreenBody() {
     /** A couple/home group: read and write that space's records, not Personal's. */
     space?: string;
   }>();
+  const dc = useSpaceCurrency(params.space);
   const { hydrated } = useSync();
   const { txns, recurrings } = usePersonalLedger(params.space);
 
@@ -241,6 +240,7 @@ function EntryForm({
   const upsert = useUpsertPersonalRecord();
   const remove = useDeletePersonalRecord();
   const spaceWrites = useRecordWrites(space);
+  const spaceName = useSpaceName(space);
 
   const editing = editingTxn ?? editingRule;
   // Starts on the person's own currency (or the one handed in); a new entry can
@@ -404,11 +404,12 @@ function EntryForm({
           <EntryHeader
             title={title}
             subtitle={
-              editingTxn || recordPayment
+              spaceName ??
+              (editingTxn || recordPayment
                 ? null
                 : kind === 'income'
                   ? t.personal.entryScreen.incomeSub
-                  : t.personal.entryScreen.expenseSub
+                  : t.personal.entryScreen.expenseSub)
             }
             onDelete={editing ? onDelete : undefined}
           />
@@ -831,6 +832,7 @@ function AmountCard({
   calculatorLabel: string;
 }) {
   const theme = useTheme();
+  const { t } = useStrings();
   const [calculating, setCalculating] = useState(false);
   // The keypad keeps its own pending entry. An amount typed straight into the
   // field starts it afresh, or the next key would append to the old entry and
@@ -913,6 +915,14 @@ function AmountCard({
           currency={currency as CurrencyCode}
           value={amount}
           onChange={onChange}
+          keyLabels={{
+            '⌫': t.common.keypadDelete,
+            '+': t.common.keypadPlus,
+            '-': t.common.keypadMinus,
+            '×': t.common.keypadMultiply,
+            '÷': t.common.keypadDivide,
+            '.': t.common.keypadPoint,
+          }}
         />
       ) : null}
     </View>

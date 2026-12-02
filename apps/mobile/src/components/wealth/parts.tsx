@@ -80,7 +80,7 @@ function ProgressFill({ pct }: { pct: number }) {
 const TILE_TINTS = ['lilac', 'sky', 'peach', 'mint', 'pink', 'coral'] as const;
 
 /** Step icon in a soft brand circle with "Step n of N" beside it, above the question. */
-export function StepHeader({ icon }: { icon: IconName }) {
+export function StepHeader({ icon, label }: { icon: IconName; label?: string }) {
   const theme = useTheme();
   return (
     <Row style={{ alignItems: 'center', gap: theme.spacing.md }}>
@@ -96,6 +96,11 @@ export function StepHeader({ icon }: { icon: IconName }) {
       >
         <Ionicons name={icon} size={28} color={theme.color.brand} />
       </View>
+      {label ? (
+        <Text variant="caption" tone="muted">
+          {label}
+        </Text>
+      ) : null}
     </Row>
   );
 }
@@ -293,11 +298,16 @@ export function DateAnswer({
   value,
   onChange,
   clearLabel,
+  min,
+  max,
 }: {
   label: string;
   value: string | null;
   onChange: (iso: string | null) => void;
   clearLabel?: string;
+  /** The earliest and latest day the picker offers (YYYY-MM-DD). */
+  min?: string;
+  max?: string;
 }) {
   const theme = useTheme();
   const { locale } = useStrings();
@@ -340,6 +350,8 @@ export function DateAnswer({
         <DateTimePicker
           value={dateFrom(value ?? localIsoDate(new Date()))}
           mode="date"
+          minimumDate={min ? dateFrom(min) : undefined}
+          maximumDate={max ? dateFrom(max) : undefined}
           onChange={(event, picked) => {
             if (Platform.OS !== 'ios') setOpen(false);
             if (event.type === 'set' && picked) onChange(localIsoDate(picked));

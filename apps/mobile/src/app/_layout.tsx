@@ -69,9 +69,11 @@ import { TourOverlay } from '@/components/TourOverlay';
 import { ErrorBoundary } from '@/components/ErrorBoundary';
 import { StatusBanner, UpdateGate } from '@/components/AppStatus';
 import { SharedReceiptHandler } from '@/lib/SharedReceiptHandler';
+import { ClipHandoffHandler } from '@/lib/ClipHandoffHandler';
 import { AuthProvider, useAuth } from '@/lib/auth';
 import { DollarMeansApply } from '@/lib/dollarMeansStore';
 import { markLaunchReady } from '@/lib/launchReady';
+import { startupMark } from '@/lib/startupMarks';
 import { AutoBackup } from '@/lib/backup/AutoBackup';
 import { backendConfigured } from '@/lib/backend';
 import { CaptureNudge } from '@/lib/captureNudge/CaptureNudge';
@@ -359,6 +361,7 @@ function RootLayout() {
                                 because it reads the group list from the mirror,
                                 and the photo waits there until the app is open. */}
                                             <SharedReceiptHandler />
+                                            <ClipHandoffHandler />
                                             {/* Renders nothing: it reads the bank
                                 messages this phone is allowed to read, on a
                                 permission somebody already granted, and keeps
@@ -863,8 +866,9 @@ function AuthGate() {
     !needsRedirect &&
     !(session && ownerId && (tourSeen === null || displayFlow === 'wait'));
   useEffect(() => {
+    if (!loading) startupMark('authRestored');
     if (showingScreen) markLaunchReady();
-  }, [showingScreen]);
+  }, [loading, showingScreen]);
 
   if (loading || needsRedirect) {
     return (

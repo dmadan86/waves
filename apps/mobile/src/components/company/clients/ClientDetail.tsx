@@ -58,7 +58,7 @@ import { useBottomClearance } from '@/lib/clearance';
 import { shiftDay, whatsappUrl } from '@/lib/companyClients';
 import { useDialog } from '@/lib/dialog';
 import { friendlyError } from '@/lib/errors';
-import { router } from '@/lib/navigation';
+import { router, useGoBack } from '@/lib/navigation';
 import { companyInk } from '@/components/company/ink';
 
 type Tab = 'activity' | 'bills' | 'docs';
@@ -72,6 +72,7 @@ interface Event {
 }
 
 export function ClientDetail({ groupId, clientId }: { groupId: string; clientId: string }) {
+  const goBack = useGoBack(`/group/${groupId}`);
   const theme = useTheme();
   const ci = companyInk(theme);
   const { t, locale } = useStrings();
@@ -218,7 +219,7 @@ export function ClientDetail({ groupId, clientId }: { groupId: string; clientId:
                   }).then((yes) => {
                     if (yes)
                       removeClient.mutate(client.id, {
-                        onSuccess: () => router.back(),
+                        onSuccess: goBack,
                         onError: failed,
                       });
                   });
@@ -278,9 +279,9 @@ export function ClientDetail({ groupId, clientId }: { groupId: string; clientId:
     : [];
 
   const round = {
-    width: 40,
-    height: 40,
-    borderRadius: 20,
+    width: 44,
+    height: 44,
+    borderRadius: 22,
     alignItems: 'center' as const,
     justifyContent: 'center' as const,
     backgroundColor: theme.scheme === 'dark' ? 'rgba(20,20,34,0.82)' : theme.color.surface,
@@ -506,6 +507,7 @@ export function ClientDetail({ groupId, clientId }: { groupId: string; clientId:
                   trailing={
                     canWrite && client.stage !== 'lost' ? (
                       <Pressable
+                        hitSlop={{ top: 2, bottom: 2 }}
                         accessibilityRole="button"
                         accessibilityLabel={s.inqNew}
                         onPress={() => setNewInquiry(true)}
@@ -513,7 +515,7 @@ export function ClientDetail({ groupId, clientId }: { groupId: string; clientId:
                           flexDirection: 'row',
                           alignItems: 'center',
                           gap: 4,
-                          height: 40,
+                          minHeight: 40,
                           paddingHorizontal: theme.spacing.lg,
                           borderRadius: theme.radius.sm,
                           backgroundColor: theme.color.brandSoft,

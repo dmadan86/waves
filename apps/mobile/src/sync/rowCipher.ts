@@ -55,8 +55,8 @@ export type MirrorKey = Uint8Array;
 // --- base64 (pure, no reliance on Hermes btoa/atob) -------------------------
 
 const B64_CHARS = 'ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz0123456789+/';
-const B64_LOOKUP: Record<string, number> = {};
-for (let i = 0; i < B64_CHARS.length; i += 1) B64_LOOKUP[B64_CHARS[i] as string] = i;
+const B64_CODES = new Int8Array(128).fill(-1);
+for (let i = 0; i < B64_CHARS.length; i += 1) B64_CODES[B64_CHARS.charCodeAt(i)] = i;
 
 export function bytesToBase64(bytes: Uint8Array): string {
   let out = '';
@@ -82,14 +82,16 @@ export function bytesToBase64(bytes: Uint8Array): string {
 }
 
 export function base64ToBytes(b64: string): Uint8Array {
-  const clean = b64.replace(/[^A-Za-z0-9+/]/g, '');
-  const outLen = Math.floor((clean.length * 6) / 8);
-  const out = new Uint8Array(outLen);
+  // Char-code table, no regex pass or per-char string lookups: this runs once per
+  // mirror row at cold start. Anything outside the alphabet (padding, newlines) is skipped.
+  const out = new Uint8Array(Math.floor((b64.length * 6) / 8));
   let bits = 0;
   let val = 0;
   let oi = 0;
-  for (let i = 0; i < clean.length; i += 1) {
-    val = (val << 6) | (B64_LOOKUP[clean[i] as string] as number);
+  for (let i = 0; i < b64.length; i += 1) {
+    const v = B64_CODES[b64.charCodeAt(i)];
+    if (v === undefined || v < 0) continue;
+    val = ((val << 6) | v) & 0xffffff;
     bits += 6;
     if (bits >= 8) {
       bits -= 8;
@@ -97,7 +99,7 @@ export function base64ToBytes(b64: string): Uint8Array {
       oi += 1;
     }
   }
-  return out;
+  return out.subarray(0, oi);
 }
 
 // --- pure core --------------------------------------------------------------

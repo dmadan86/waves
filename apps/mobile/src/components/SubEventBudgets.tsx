@@ -189,13 +189,14 @@ export function SubEventBudgets({
           <Row style={{ gap: theme.spacing.sm, flexWrap: 'wrap' }}>
             {unbudgeted.map((subEvent) => (
               <Pressable
+                hitSlop={{ top: 4, bottom: 4 }}
                 key={subEvent.id}
                 onPress={() => setSubEventId(subEvent.id)}
                 accessibilityRole="button"
                 accessibilityLabel={label(subEvent.id)}
                 style={{
                   paddingHorizontal: theme.spacing.md,
-                  height: 36,
+                  minHeight: 36,
                   borderRadius: theme.radius.sm,
                   justifyContent: 'center',
                   backgroundColor:

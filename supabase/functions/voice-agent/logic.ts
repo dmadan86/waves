@@ -83,6 +83,14 @@ export interface VoiceContext {
   readonly recentGroupId?: string | null;
   readonly personal?: boolean;
   readonly today: string;
+  /**
+   * The caller's companies, by name only. A company is not a split ledger, so it
+   * is never one of `groups`: no action can name it, and its people and balances
+   * are not shown to the model.
+   */
+  readonly companies?: readonly string[];
+  /** The mic was opened inside a company: the phone reads the sentence, not the agent. */
+  readonly companyLaunch?: boolean;
   /** Set for a follow-up turn: the expense the person just saved. */
   readonly saved?: VoiceSavedExpense;
 }
@@ -152,11 +160,20 @@ export function buildContext(input: {
   personal?: boolean;
   today: string;
 }): VoiceContext {
-  const ordered = [...input.groups].sort((a, b) => {
-    if (a.id === input.currentGroupId) return -1;
-    if (b.id === input.currentGroupId) return 1;
-    return 0;
-  });
+  const isCompany = (g: RawGroup): boolean => g.type === 'company';
+  const companies = input.groups
+    .filter(isCompany)
+    .slice(0, MAX_GROUPS)
+    .map((g) => (g.name ?? '').trim())
+    .filter(Boolean);
+  const companyLaunch = input.groups.some((g) => isCompany(g) && g.id === input.currentGroupId);
+  const ordered = input.groups
+    .filter((g) => !isCompany(g))
+    .sort((a, b) => {
+      if (a.id === input.currentGroupId) return -1;
+      if (b.id === input.currentGroupId) return 1;
+      return 0;
+    });
   const groups: ContextGroup[] = ordered.slice(0, MAX_GROUPS).map((g) => {
     const currency = (g.default_currency ?? 'INR').toUpperCase();
     const members: ContextMember[] = input.members
@@ -202,6 +219,8 @@ export function buildContext(input: {
     recentGroupId: recent,
     personal: input.personal,
     today: input.today,
+    ...(companies.length > 0 ? { companies } : {}),
+    ...(companyLaunch ? { companyLaunch } : {}),
   };
 }
 
@@ -280,6 +299,13 @@ export function contextText(context: VoiceContext): string {
       lines.push(`  families (unitId "name" [memberIds]): ${fams}`);
     }
   }
+  if (context.companies?.length) {
+    lines.push(
+      `COMPANIES (employee-expense spaces, not groups; no tool can add to them): ${context.companies
+        .map((name) => `"${name.replace(/["\n]/g, ' ')}"`)
+        .join(', ')}`,
+    );
+  }
   if (context.groups.length === 0) lines.push('The caller is in no groups yet.');
   return lines.join('\n');
 }
@@ -316,6 +342,10 @@ Rules:
 - The transcript comes from speech recognition and can be wrong. A number right after "split" or similar filler, or a figure in a currency the speaker never named that does not fit the group's currency (e.g. "$3,030.30" after "Split,"), is most likely a transcription artifact of something like "split three ways" or "split equally". Prefer the amount spoken with a currency word that matches the group ("500 rupees" in a rupee group) and ignore the artifact. "split N ways", "split between N" and "split, 3" are head-counts: hints about who shares it, never amounts.
 - Ask only when there is no amount to add (or the message is not an expense at all); a missing detail is a guess, never a question. When you do ask which of several concrete values, groups or people was meant, also pass options (2-4): label is the value itself, detail says what it is, answer is the words to send back so the choice is complete on its own (e.g. "500 rupees for Breakfast"). Leave options out for open questions.
 - If the message includes an earlier command and your question about it, the new words answer that question: complete the earlier command with them. Apply the answer and call the action tool; do not ask again. If you were asking which group and the chosen group lacks some named people, drop them from the split and continue with the people who are in it; if none of them are in it, ask which group again.
+- Language: the speaker may use English, Hindi, Tamil, Arabic or a mix (Hinglish, Tanglish), in native script or Latin letters. Read grammar words as grammar, never as a name, a group or part of the description: Tamil "ku/kku/ukku" (for, to), "la/le" (in), "kooda/oda" (with), "kuduthen/kattinen/selavu" (paid, spent); Hindi "ko", "ke liye", "ka/ki/ke", "mein", "ke saath", "ne diya/diye", "kharch"; Arabic "li/ل" (for), "مع/ma3" (with), "في/fi" (in), "دفعت/dafa3t" (I paid). Keep the description in the words and script that were spoken. Write answer_question text and ask_clarification questions in the language the speaker used.
+- Spoken numbers: lakh = 100,000 and crore = 10,000,000; "k" is a thousand ("2.5k" = 2,500); "one fifty" and "two fifty" said as a price are 150 and 250; "twenty-five hundred" = 2,500; Hindi "dedh" = 1.5, "dhai" = 2.5, "sava" = 1.25, "saade" adds a half ("saade teen sau" = 350); Tamil "nooru" = 100, "aayiram" = 1,000, "latcham" = lakh; Arabic "mia/miya" = 100, "alf" = 1,000. Native digits (५००, ௫௦௦, ٥٠٠) are numbers. A spoken currency is used as said: dirham AED, riyal SAR, pound or quid GBP, euro EUR, and "dollar" is the group's currency when that is a dollar currency, else USD.
+- Questions about balances ("who owes me the most", "what do I owe in total", "am I settled with Ravi"): read the balances lines of every group, not only the CURRENT one. Name the person, the amount and the group; add amounts only within one currency and say each currency separately. You cannot see personal spending, budgets, bills or company entries: for a question about those say in one sentence that the Personal tab or the company screen has it, and never guess a figure.
+- Not every money sentence is a shared expense. A bill or renewal that is due later, a reminder for the speaker, rent from a tenant, a vehicle or document date, attendance, wages, an advance to staff or an approval is not one: call no action tool, and call answer_question with where it is added, from the APP GUIDE. The same when the speaker names one of the COMPANIES in the context: say to open that company and speak or add it there.
 - If the context has a FOLLOW-UP line and the message asks to add or create another expense ("add another 500 for cab"), that is not a correction: call ask_clarification with "Finish this one first. Do you want to change this expense?" and do not call update_expense or any add tool.
 - If the context has a FOLLOW-UP line, the message answers a question about an expense that is already saved. Call only update_expense, with exactly that expenseId, filling just what was said (place, note, category, paymentMethod, wantsReceipt, splitWith). Never add, settle or create anything new, and never invent a place or person. If nothing in the message fits, call ask_clarification or answer_question.
 - A FOLLOW-UP message that says a new number, date or description is a correction: call update_expense with that field (amountMinor, date, description, currency, or groupId to move it to another of the caller's groups, or "personal" to move a group expense to the personal ledger). A new currency only relabels, never converts. "undo", "delete that", "remove it", "hata do", "cancel that" mean delete_expense with that expenseId.
@@ -331,7 +361,8 @@ APP GUIDE (for how-to questions; names in quotes are what the screen shows):
 - Receipts: "Scan receipt" reads a bill; "Add photo" attaches one without reading it. Always check the scanned total.
 - Bank messages: in "Review", "Add from a message" pastes bank SMS; on Android Waves can read them after asking.
 - Settle up: inside the group, "Settle up" records a payment made by UPI, cash or bank. It stays pending until the other person confirms. "Remind" on a person's row nudges them. "Fewer repayments" in the group's "•••" menu suggests fewer payments.
-- Personal tab: private, never shared; "+ Expense" there with an Expense/Income switch. Its tools are Recurring, Loans and Budgets.
+- Personal tab: private, never shared; "+ Expense" there with an Expense/Income switch. Its tools are Recurring, Loans and Budgets. Bills and anything due later go in "Recurring" and show under "Upcoming"; "Rentals" and "Your dates" are tools in the Personal tab too.
+- Company: an employee adds their own expenses there (the mic inside the company does it by voice). Advances, wages, allowances, attendance, vendor bills and approvals are added and decided on the company's own screens by an owner or manager, not by voice.
 - Hide the balance on Home with "Hide balance". A guest account is one group and ten days; add an email or phone in "Your account" to keep it.`;
 
 /** Everything per-request: today's date, the caller's groups, members and balances. */
@@ -1067,6 +1098,16 @@ export function deepgramLanguage(locale: string): string {
   return 'multi';
 }
 
+/**
+ * Nova-3 `multi` hears 55 languages; a hint biases it toward the app's own
+ * language plus the English people mix in (Tanglish, Arabic with English
+ * amounts). Only codes Deepgram lists for `multi`: an unknown hint is a 400.
+ */
+export function deepgramLanguageHints(locale: string): string[] {
+  const base = locale.toLowerCase().split('-')[0];
+  return base === 'ta' || base === 'ar' ? [base, 'en'] : [];
+}
+
 export function deepgramUrl(locale: string, terms: readonly string[]): string {
   const params = new URLSearchParams({
     model: 'nova-3',
@@ -1078,6 +1119,7 @@ export function deepgramUrl(locale: string, terms: readonly string[]): string {
     numerals: 'true',
     mip_opt_out: 'true',
   });
+  for (const hint of deepgramLanguageHints(locale)) params.append('language_hint', hint);
   for (const t of terms) params.append('keyterm', t);
   return `https://api.deepgram.com/v1/listen?${params.toString()}`;
 }
@@ -1117,6 +1159,7 @@ export function deepgramStreamUrl(locale: string, terms: readonly string[], tag?
     endpointing: '300',
     mip_opt_out: 'true',
   });
+  for (const hint of deepgramLanguageHints(locale)) params.append('language_hint', hint);
   for (const t of terms) params.append('keyterm', t);
   // Deepgram usage-API tag (free): lets billed minutes be reconciled per caller.
   if (tag) params.append('tag', tag);

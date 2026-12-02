@@ -7,9 +7,10 @@
  */
 
 import { useEffect, useRef } from 'react';
+import Ionicons from '@expo/vector-icons/Ionicons';
 import { View } from 'react-native';
 
-import { Button, useTheme } from '@waves/ui';
+import { Button, iconSize, useTheme } from '@waves/ui';
 
 import { TextAction } from './SavedSummary';
 
@@ -17,6 +18,8 @@ export interface FooterAction {
   label: string;
   onPress: () => void;
   disabled?: boolean;
+  /** A glyph before the label (the check on Done). */
+  icon?: keyof typeof Ionicons.glyphMap;
 }
 
 export interface FooterSpec {
@@ -45,6 +48,15 @@ export function VoiceFooter({ spec, inset }: { spec: FooterSpec; inset: number }
             label={primary.label}
             variant="brand"
             fullWidth
+            icon={
+              primary.icon ? (
+                <Ionicons
+                  name={primary.icon}
+                  size={iconSize.base}
+                  color={theme.color.onButtonPrimary}
+                />
+              ) : undefined
+            }
             disabled={primary.disabled}
             onPress={primary.onPress}
           />
@@ -72,6 +84,7 @@ export function useReportFooter(
     latest.current = spec;
   });
   const primary = spec?.primary?.label;
+  const icon = spec?.primary?.icon;
   const disabled = spec?.primary?.disabled;
   const secondary = spec?.secondary?.label;
   useEffect(() => {
@@ -81,6 +94,7 @@ export function useReportFooter(
             primary: {
               label: primary,
               disabled,
+              icon,
               onPress: () => latest.current?.primary?.onPress(),
             },
           }
@@ -89,6 +103,6 @@ export function useReportFooter(
         ? { secondary: { label: secondary, onPress: () => latest.current?.secondary?.onPress() } }
         : null),
     });
-  }, [report, primary, disabled, secondary]);
+  }, [report, primary, icon, disabled, secondary]);
   useEffect(() => () => report?.(null), [report]);
 }

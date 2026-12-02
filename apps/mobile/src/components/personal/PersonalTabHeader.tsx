@@ -2,8 +2,7 @@
  * The one header of every Personal tab root (Home, Transactions, Plan, Reports, Money): the space
  * pill ("Personal ⌄", the same switcher the Company header uses) on the left, then the bell, the
  * voice mic and the ⋮ menu. Home goes straight to its period switch; the other tabs pass their
- * `title`, drawn under the pill row. The ⋮ is three rows (Reminders, Import a statement,
- * Settings) so it never has to scroll.
+ * `title`, drawn under the pill row. The ⋮ lists everything Personal owns (lib/personalMenu.ts, guarded by a test).
  */
 
 import { useState, type ReactNode } from 'react';
@@ -22,6 +21,8 @@ import { personalHomeIdentity } from '@/data/personalHomeIdentity';
 import { useStrings } from '@/i18n';
 import { useDefaultCurrency } from '@/lib/currency';
 import { router } from '@/lib/navigation';
+import { openPlanning } from '@/lib/openPlanning';
+import { PERSONAL_MENU, type PersonalMenuKey } from '@/lib/personalMenu';
 import { hasDue } from '@/lib/personalUpcoming';
 import { useProfileForDisplay } from '@/lib/profileCache';
 import { useOverflowAnchor } from '@/lib/useOverflowAnchor';
@@ -44,26 +45,53 @@ export function PersonalTabHeader({ title, actions }: { title?: string; actions?
     3,
   );
 
-  const items: OverflowMenuItem[] = [
-    { icon: 'alarm-outline', label: t.dates.title, route: '/dates', section: 'a' },
-    {
+  const h = t.personalHome;
+  const spec: Record<PersonalMenuKey, Omit<OverflowMenuItem, 'section'>> = {
+    vehicles: { icon: 'car-outline', label: t.vehicles.vehicles, route: '/vehicles' },
+    rentals: { icon: 'home-outline', label: h.accRentals, route: '/rentals' },
+    investments: { icon: 'trending-up-outline', label: h.accInvestments, route: '/investments' },
+    budgets: {
+      icon: 'speedometer-outline',
+      label: t.comingUp.tileBudgets,
+      onPress: () => openPlanning('budgets'),
+    },
+    loans: {
+      icon: 'cash-outline',
+      label: t.allActions.tiles.loans,
+      onPress: () => openPlanning('loans'),
+    },
+    calendar: {
+      icon: 'calendar-outline',
+      label: t.comingUp.seeCalendar,
+      route: '/personal/calendar',
+    },
+    bigBills: { icon: 'receipt-outline', label: t.comingUp.bigTitle, route: '/personal/bigbills' },
+    statement: {
       icon: 'document-text-outline',
       label: t.statementImport.title,
       route: '/captures/statement',
-      section: 'b',
     },
-    {
+    categories: {
+      icon: 'pricetags-outline',
+      label: t.personal.dash.toolCategories,
+      route: '/settings/categories?space=personal',
+    },
+    dates: { icon: 'alarm-outline', label: t.dates.title, route: '/dates' },
+    settings: {
       icon: 'settings-outline',
       label: t.account.faceSettings,
       // The bar stays Personal, and Settings opens with the Personal section on top.
       route: '/profile?space=personal',
-      section: 'c',
     },
-  ];
+  };
+  const items: OverflowMenuItem[] = PERSONAL_MENU.map(({ key, section }) => ({
+    ...spec[key],
+    section,
+  }));
 
   return (
     <TabHeaderBar
-      pill={<SpacePill current="personal" label={t.spaces.personal} />}
+      pill={<SpacePill current="money" label={t.spaces.personal} />}
       bell={{
         label: t.personalHome.reminders,
         dot: hasDue(upcoming),

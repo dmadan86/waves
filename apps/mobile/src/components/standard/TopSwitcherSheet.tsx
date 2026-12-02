@@ -48,9 +48,9 @@ export function TopSwitcherRow({
         flexDirection: 'row',
         alignItems: 'center',
         gap: 8,
-        marginBottom: 6,
-        paddingEnd: 12,
-        borderRadius: 14,
+        marginBottom: 4,
+        paddingEnd: 10,
+        borderRadius: 12,
         borderWidth: StyleSheet.hairlineWidth,
         borderColor: row.active ? theme.color.pickedBorder : theme.color.border,
         backgroundColor: row.active ? theme.color.pickedSoft : theme.color.surface,
@@ -65,10 +65,10 @@ export function TopSwitcherRow({
           flex: 1,
           flexDirection: 'row',
           alignItems: 'center',
-          gap: 12,
-          minHeight: 60,
-          paddingVertical: 10,
-          paddingStart: 12,
+          gap: 10,
+          minHeight: 52,
+          paddingVertical: 6,
+          paddingStart: 10,
         }}
       >
         {leading}
@@ -107,9 +107,9 @@ export function TopSwitcherRow({
           accessibilityLabel={`${settingsLabel}, ${row.title}`}
           onPress={onSettings}
           hitSlop={8}
-          style={{ padding: 6 }}
+          style={{ padding: 4 }}
         >
-          <Ionicons name="settings-outline" size={iconSize.lg} color={theme.color.textMuted} />
+          <Ionicons name="settings-outline" size={iconSize.md} color={theme.color.textMuted} />
         </Pressable>
       ) : null}
       {row.active ? (
@@ -117,9 +117,9 @@ export function TopSwitcherRow({
           accessibilityElementsHidden
           importantForAccessibility="no-hide-descendants"
           style={{
-            width: 26,
-            height: 26,
-            borderRadius: 13,
+            width: 22,
+            height: 22,
+            borderRadius: 11,
             alignItems: 'center',
             justifyContent: 'center',
             backgroundColor: theme.color.pickedAccent,
@@ -143,21 +143,16 @@ export function TopSwitcherAdd({ label, onPress }: { label: string; onPress: () 
       style={{
         flexDirection: 'row',
         alignItems: 'center',
-        gap: 12,
-        minHeight: 60,
-        paddingVertical: 10,
-        paddingHorizontal: 12,
-        borderRadius: 14,
-        borderWidth: StyleSheet.hairlineWidth,
-        borderColor: theme.color.border,
-        backgroundColor: theme.color.surface,
+        gap: 10,
+        minHeight: 48,
+        paddingHorizontal: 10,
       }}
     >
       <View
         style={{
-          width: 40,
-          height: 40,
-          borderRadius: 11,
+          width: 32,
+          height: 32,
+          borderRadius: 9,
           backgroundColor: theme.color.brandSoft,
           alignItems: 'center',
           justifyContent: 'center',
@@ -299,7 +294,7 @@ export function TopSwitcherSheet({
               {...responder.panHandlers}
               accessibilityElementsHidden
               importantForAccessibility="no-hide-descendants"
-              style={{ alignItems: 'center', paddingTop: 8, paddingBottom: 8 }}
+              style={{ alignItems: 'center', paddingTop: 6, paddingBottom: 4 }}
             >
               <View
                 style={{
@@ -310,10 +305,10 @@ export function TopSwitcherSheet({
                 }}
               />
             </View>
-            <ScrollView contentContainerStyle={{ paddingBottom: 12 }}>
+            <ScrollView contentContainerStyle={{ paddingBottom: 6 }}>
               {title ? (
-                <View style={{ paddingBottom: 10 }}>
-                  <Text variant="display" accessibilityRole="header">
+                <View style={{ paddingBottom: 6 }}>
+                  <Text variant="title" accessibilityRole="header">
                     {title}
                   </Text>
                   {subtitle ? (

@@ -69,12 +69,13 @@ export function OverviewTop({
           </Text>
           {o.isOwner && !o.suspended ? (
             <Pressable
+              hitSlop={{ top: 1, bottom: 1 }}
               accessibilityRole="button"
               onPress={() => router.push(`/group/${groupId}/invite`)}
               style={{
                 marginTop: 4,
                 paddingHorizontal: 18,
-                height: 42,
+                minHeight: 42,
                 borderRadius: 12,
                 justifyContent: 'center',
                 backgroundColor: theme.color.brand,

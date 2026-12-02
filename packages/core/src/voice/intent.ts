@@ -1003,6 +1003,24 @@ export function parseVoiceIntent(transcript: string, ctx: VoiceIntentContext = {
         }
         break;
       }
+      // "split 2400 between me ravi and priya, ravi paid": a closing "<name> paid"
+      // after a split list names one payer; the names before it are the sharers.
+      const last = subjectBefore(end);
+      const closing =
+        v === n - 1 &&
+        subject.names.length > 1 &&
+        last !== null &&
+        tok
+          .slice(0, subject.start)
+          .some((t) => ['between', 'among', 'amongst', 'with'].includes(t));
+      if (closing && last) {
+        payerRaw = last.text;
+        payerExplicit = true;
+        let from = last.start;
+        while (from > 0 && free(from - 1) && SEPARATORS.has(at(from - 1))) from -= 1;
+        mark(from, v + 1);
+        break;
+      }
       payerRaw = subject.names.join(' and ');
       payerExplicit = true;
       if (subject.names.length > 1) note('multiple_payers');
@@ -1327,7 +1345,7 @@ export function parseVoiceIntent(transcript: string, ctx: VoiceIntentContext = {
   const phraseAt = (i: number, strict: boolean): { text: string; end: number } | null => {
     if (!nameLike(i)) return null;
     if (EVERYONE_WORDS.has(at(i))) return { text: at(i), end: i + 1 };
-    if (memberMode && nameLike(i + 1) && !EVERYONE_WORDS.has(at(i + 1))) {
+    if (memberMode && !isMeWord(at(i)) && nameLike(i + 1) && !EVERYONE_WORDS.has(at(i + 1))) {
       const two = `${at(i)} ${at(i + 1)}`;
       if (fit && leads(fit(two)) && !isMeWord(at(i + 1))) return { text: two, end: i + 2 };
     }
@@ -1388,7 +1406,14 @@ export function parseVoiceIntent(transcript: string, ctx: VoiceIntentContext = {
       let j = i;
       while (j < n && free(j) && SEPARATORS.has(at(j))) j += 1;
       if (j > i && nameLike(j)) i = j;
-      else if (strict && nameLike(i) && !isMeWord(at(i)) && knownName(at(i))) continue;
+      // Speech has no commas: "between me ravi and priya" runs "me" straight into a member.
+      else if (
+        (strict || (memberMode && isMeWord(phrase.text))) &&
+        nameLike(i) &&
+        !isMeWord(at(i)) &&
+        knownName(at(i))
+      )
+        continue;
       else break;
     }
     // "for rose flowers" is a description, not a person: a weak list must not

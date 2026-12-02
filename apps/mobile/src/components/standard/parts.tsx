@@ -3,9 +3,10 @@
  * cards, the headline stat card and the list row. See docs/design-standard.md.
  */
 
-import type { ReactNode } from 'react';
+import { useState, type ReactNode } from 'react';
 import Ionicons from '@expo/vector-icons/Ionicons';
 import {
+  PixelRatio,
   Pressable,
   View,
   type AccessibilityRole,
@@ -16,6 +17,8 @@ import {
 import { Card, directionalIcon, iconSize, Row, Text, useSingleAction, useTheme } from '@waves/ui';
 
 import { Sparkline } from '@/components/SpendingCharts';
+
+import { MIN_TEXT_SCALE, segmentFit } from './segmentFit';
 
 /** The selected segment's ink. */
 export const PILL_SELECTED = '#1F1B4D';
@@ -50,7 +53,7 @@ export function PillButton({
       // Drawn 34dp tall to stay compact; the touch area reaches 46dp.
       hitSlop={{ top: 6, bottom: 6 }}
       style={{
-        height: 34,
+        minHeight: 34,
         flexDirection: 'row',
         alignItems: 'center',
         gap: 6,
@@ -72,7 +75,12 @@ export function PillButton({
   );
 }
 
-/** Choose one of a few: a single grey track, the chosen segment drawn on the surface in full ink. */
+/**
+ * Choose one of a few: one grey track with no frame around it, equal-width segments
+ * that always fit (no scrolling, nothing clipped). The chosen segment is a surface
+ * pill in brand ink. When labels are too wide the icons go first, then the text
+ * shrinks to 0.85, then it wraps to two lines.
+ */
 export function SegmentedPills<T extends string>({
   options,
   value,
@@ -87,9 +95,17 @@ export function SegmentedPills<T extends string>({
 }) {
   const theme = useTheme();
   const track = theme.scheme === 'dark' ? theme.color.surfaceMuted : '#E8E8ED';
+  const [width, setWidth] = useState(0);
+  const fit = segmentFit({
+    trackWidth: width,
+    labels: options.map((o) => o.label),
+    hasIcons: options.some((o) => o.icon),
+    fontScale: PixelRatio.getFontScale(),
+  });
   return (
     <View
       accessibilityRole="tablist"
+      onLayout={(event) => setWidth(event.nativeEvent.layout.width)}
       style={{
         flexDirection: 'row',
         padding: 2,
@@ -99,17 +115,26 @@ export function SegmentedPills<T extends string>({
     >
       {options.map((option) => {
         const selected = option.value === value;
+        const ink = selected
+          ? filled
+            ? theme.color.onBrand
+            : theme.color.brand
+          : theme.color.textMuted;
         return (
           <Pressable
             key={option.value}
             accessibilityRole="tab"
             accessibilityState={{ selected }}
+            accessibilityLabel={option.label}
             onPress={() => onChange(option.value)}
             // Vertical only: neighbours share the row, so sideways slop would overlap them. 32 + 12 = 44dp.
             hitSlop={{ top: 6, bottom: 6 }}
             style={{
+              flex: 1,
+              minWidth: 0,
               minHeight: 32,
-              paddingHorizontal: theme.spacing.md,
+              paddingHorizontal: theme.spacing.xs,
+              paddingVertical: fit.lines === 2 ? theme.spacing.xs : 0,
               borderRadius: theme.radius.sm,
               flexDirection: 'row',
               alignItems: 'center',
@@ -122,28 +147,20 @@ export function SegmentedPills<T extends string>({
                 : 'transparent',
             }}
           >
-            {option.icon ? (
-              <Ionicons
-                name={option.icon}
-                size={iconSize.sm}
-                color={
-                  selected
-                    ? filled
-                      ? theme.color.onBrand
-                      : theme.color.text
-                    : theme.color.textMuted
-                }
-              />
+            {option.icon && fit.showIcons ? (
+              <Ionicons name={option.icon} size={iconSize.sm} color={ink} />
             ) : null}
             <Text
               variant="caption"
+              numberOfLines={fit.lines}
+              adjustsFontSizeToFit
+              minimumFontScale={MIN_TEXT_SCALE}
               style={{
+                flexShrink: 1,
+                textAlign: 'center',
                 fontWeight: selected ? '700' : '500',
-                color: selected
-                  ? filled
-                    ? theme.color.onBrand
-                    : theme.color.text
-                  : theme.color.textMuted,
+                color: ink,
+                fontSize: 13 * fit.textScale,
               }}
             >
               {option.label}

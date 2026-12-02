@@ -66,10 +66,9 @@ import { friendlyError } from '@/lib/errors';
 import { useViewerId } from '@/lib/auth';
 import { PersonalNoteField } from '@/components/PersonalNoteField';
 import { localIsoDate, todayIso, usePersonalLedger } from '@/data/personal';
-import { useRecordWrites, useSpaceName } from '@/data/personalWealth';
+import { useRecordWrites, useSpaceName, useSpaceCurrency } from '@/data/personalWealth';
 import { CurrencySheet } from '@/components/expense/CurrencySheet';
 import { amountInCurrency } from '@/lib/expenseForm';
-import { useDefaultCurrency } from '@/lib/currency';
 import { fill, useStrings } from '@/i18n';
 import { PersonalGuard } from '@/components/PersonalGuard';
 import { EASE_OUT } from '@/lib/anim';
@@ -102,9 +101,9 @@ function LoansScreenBody() {
   const theme = useTheme();
   const clearance = useBottomClearance();
   const { t, locale } = useStrings();
-  const dc = useDefaultCurrency();
   // `space` is a couple/home group: its loans live in the group's own encrypted records.
   const { share, space } = useLocalSearchParams<{ share?: string; space?: string }>();
+  const dc = useSpaceCurrency(space);
   const { loans, txns } = usePersonalLedger(space);
   // Everyone a loan has been with before, for the sheet's "With" suggestions.
   const names = [...new Set(loans.map((loan) => loan.counterpart.trim()).filter(Boolean))];
@@ -286,6 +285,7 @@ function LoansScreenBody() {
                 const text = `${label}${hidden ? '' : ` (${counts[value]})`}`;
                 return (
                   <Pressable
+                    hitSlop={{ top: 6, bottom: 6 }}
                     key={value}
                     accessibilityRole="tab"
                     accessibilityState={{ selected: on }}
@@ -902,6 +902,7 @@ function LoanEditor({
               const on = tab.value === direction;
               return (
                 <Pressable
+                  hitSlop={{ top: 1, bottom: 1 }}
                   key={tab.value}
                   accessibilityRole="tab"
                   accessibilityState={{ selected: on }}
@@ -910,7 +911,7 @@ function LoanEditor({
                   style={{
                     opacity: locked && !on ? 0.4 : 1,
                     flex: 1,
-                    height: 42,
+                    minHeight: 42,
                     borderRadius: 21,
                     flexDirection: 'row',
                     alignItems: 'center',

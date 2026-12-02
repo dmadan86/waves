@@ -211,11 +211,12 @@ export interface LocalRead<T> {
   refetch: () => void;
 }
 
-function useLocalRead<T>(data: T): LocalRead<T> {
-  const { hydrated, status, flush } = useSync();
+/** `deferred`: the data reads a deferred table (activity, captures), so it also waits for those. */
+function useLocalRead<T>(data: T, deferred = false): LocalRead<T> {
+  const { hydrated, deferredLoaded, status, flush } = useSync();
   return {
     data,
-    isLoading: !hydrated,
+    isLoading: !hydrated || (deferred && !deferredLoaded),
     isFetching: status === 'syncing',
     isError: false,
     refetch: () => void flush(),
@@ -1516,7 +1517,7 @@ export function useGroup(groupId: string) {
   const members = useLocalRead(rows.members);
   const everyone = useLocalRead(rows.everyone);
   const settlements = useLocalRead(rows.settlements);
-  const activity = useLocalRead(rows.activity);
+  const activity = useLocalRead(rows.activity, true);
   const expenses = useLocalRead(rows.stored);
 
   const balances = useQuery({
@@ -2157,7 +2158,7 @@ export function useCaptures(): LocalRead<CaptureRow[]> {
         : [],
     [mirror, queue, ownerId, local],
   );
-  return useLocalRead(captures);
+  return useLocalRead(captures, true);
 }
 
 export interface CaptureInput {

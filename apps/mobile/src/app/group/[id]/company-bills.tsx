@@ -3,32 +3,33 @@ import { useRef, useState } from 'react';
 import { useLocalSearchParams } from 'expo-router';
 import Ionicons from '@expo/vector-icons/Ionicons';
 import { Pressable, ScrollView, TextInput, View } from 'react-native';
-import {
-  billDueMinor,
-  docNumberLabel,
-  format,
-  money,
-  unpaidBills,
-  unpaidBillsTotal,
-  type CurrencyCode,
-} from '@waves/core';
+import { docNumberLabel, format, money, type CurrencyCode } from '@waves/core';
 import { iconSize, Row, Screen, Text, useTheme } from '@waves/ui';
 
 import { OverflowMenu } from '@/components/OverflowMenu';
 import { type MenuAnchor } from '@/components/SortMenu';
 import {
   EmptyCard,
-  ListRow,
+  LIST_TILE,
+  ListCard,
+  ListItem,
   PlainHeader,
   SegmentedPills,
-  StandardCard,
 } from '@/components/standard';
 import { useCompanyDocs } from '@/data/companyDocuments';
+import {
+  filterDocs,
+  searchDocs,
+  statusLabel,
+  summarise,
+  type BillsFilter,
+} from '@/data/companyBillsView';
 import { fill, useStrings } from '@/i18n';
 import { useBottomClearance } from '@/lib/clearance';
 import { showDate } from '@/lib/expenseDay';
 import { measureAnchor } from '@/lib/measureAnchor';
 import { router } from '@/lib/navigation';
+import { BillsStatCard } from '@/components/company/BillsStatCard';
 import { companyInk } from '@/components/company/ink';
 
 export default function CompanyBillsScreen() {
@@ -39,7 +40,7 @@ export default function CompanyBillsScreen() {
   const theme = useTheme();
   const ci = companyInk(theme);
   const clearance = useBottomClearance();
-  const [filter, setFilter] = useState('all');
+  const [filter, setFilter] = useState<BillsFilter>('all');
   const [menuAnchor, setMenuAnchor] = useState<MenuAnchor | null>(null);
   const [menuOpen, setMenuOpen] = useState(false);
   const [searching, setSearching] = useState(false);
@@ -49,45 +50,22 @@ export default function CompanyBillsScreen() {
     router.push(`/group/${id}/company-bill-form?type=${type}`);
   const fmt = (v: bigint) => format(money(v, view.currency as CurrencyCode), { locale });
   const live = view.docs.filter((d) => !d.deleted);
-  const q = query.trim().toLowerCase();
-  const docs = (
-    filter === 'unpaid'
-      ? unpaidBills(live)
-      : live.filter((d) => filter === 'all' || d.docType === filter)
-  ).filter(
-    (d) =>
-      !q || `${docNumberLabel(d.docType, d.number)} ${d.customerName}`.toLowerCase().includes(q),
-  );
-  const bills = live.filter((d) => d.docType === 'bill');
-  const unpaid = unpaidBills(live);
-  const paidTotal = bills.reduce((a, d) => a + d.paidMinor, 0n);
+  const docs = searchDocs(filterDocs(live, filter), query, fmt);
+  const sum = summarise(filterDocs(live, filter));
   const stats = [
-    {
-      label: c.total,
-      // Bills only: an estimate and the bill made from it would count the same money twice.
-      amount: bills.reduce((a, d) => a + d.totalMinor, 0n),
-      count: fill(c.billsCount, { n: String(bills.length) }),
-      icon: 'document-text',
-      color: ci.green,
-      bg: ci.greenSoft,
-    },
-    {
-      label: c.unpaid,
-      amount: unpaidBillsTotal(live),
-      count: fill(c.billsCount, { n: String(unpaid.length) }),
-      icon: 'time',
-      color: ci.amber,
-      bg: ci.amberSoft,
-    },
-    {
-      label: c.paid,
-      amount: paidTotal,
-      count: fill(c.billsCount, { n: String(bills.filter((d) => d.paidMinor > 0n).length) }),
-      icon: 'checkmark-circle',
-      color: ci.blue,
-      bg: ci.blueSoft,
-    },
+    { label: c.total, ...sum.total, icon: 'document-text', color: ci.blue, bg: ci.blueSoft },
+    { label: c.unpaid, ...sum.unpaid, icon: 'time', color: ci.amber, bg: ci.amberSoft },
+    { label: c.paid, ...sum.paid, icon: 'checkmark', color: ci.green, bg: ci.greenSoft },
   ] as const;
+  const pill = (status: string) =>
+    (
+      ({
+        unpaid: [ci.amberSoft, ci.amber],
+        sent: [ci.blueSoft, ci.blue],
+        paid: [ci.greenSoft, ci.green],
+        accepted: [ci.violetSoft, ci.violet],
+      }) as Record<string, [string, string]>
+    )[status] ?? [theme.color.surfaceMuted, theme.color.textMuted];
   const iconBtn = {
     width: 40,
     height: 40,
@@ -149,6 +127,7 @@ export default function CompanyBillsScreen() {
             value={query}
             onChangeText={setQuery}
             placeholder={c.searchPlaceholder}
+            accessibilityLabel={c.searchPlaceholder}
             placeholderTextColor={theme.color.textMuted}
             style={{
               height: 44,
@@ -173,70 +152,79 @@ export default function CompanyBillsScreen() {
             ]}
             value={filter}
             onChange={setFilter}
+            filled
           />
         </ScrollView>
         <Row style={{ gap: theme.spacing.sm }}>
           {stats.map((s) => (
-            <View
+            <BillsStatCard
               key={s.label}
-              style={{
-                flex: 1,
-                padding: theme.spacing.md,
-                borderRadius: theme.radius.lg,
-                backgroundColor: s.bg,
-                gap: theme.spacing.xs,
-              }}
-            >
-              <Row style={{ alignItems: 'center', gap: theme.spacing.xs }}>
-                <Ionicons name={s.icon} size={iconSize.md} color={s.color} />
-                <Text variant="micro" style={{ color: theme.color.textMuted }}>
-                  {s.label}
-                </Text>
-              </Row>
-              <Text
-                numberOfLines={1}
-                adjustsFontSizeToFit
-                style={{ fontWeight: '800', color: theme.color.text }}
-              >
-                {fmt(s.amount)}
-              </Text>
-              <Text variant="micro" style={{ color: theme.color.textMuted }}>
-                {s.count}
-              </Text>
-            </View>
+              label={s.label}
+              amount={fmt(s.amount)}
+              count={fill(c.billsCount, { n: String(s.count) })}
+              icon={s.icon}
+              color={s.color}
+              bg={s.bg}
+            />
           ))}
         </Row>
         {docs.length ? (
-          <StandardCard>
-            {docs.map((d) => (
-              <ListRow
-                key={d.id}
-                title={`${docNumberLabel(d.docType, d.number)} · ${d.customerName}`}
-                subtitle={`${showDate(d.docDate, locale)}${d.number === null ? ` · ${c.syncing}` : ''}`}
-                amount={fmt(d.totalMinor)}
-                footer={
-                  <View
-                    style={{
-                      alignSelf: 'flex-start',
-                      backgroundColor: theme.color.brandSoft,
-                      borderRadius: theme.radius.sm,
-                      paddingHorizontal: theme.spacing.sm,
-                      paddingVertical: theme.spacing.xs,
-                    }}
-                  >
-                    <Text variant="micro">
-                      {c[d.status]}
-                      {d.status === 'part_paid'
-                        ? ` · ${c.amountLeft}: ${fmt(billDueMinor(d.totalMinor, d.paidMinor))}`
-                        : ''}
-                    </Text>
-                  </View>
-                }
-                onPress={() => router.push(`/group/${id}/company-bill?docId=${d.id}`)}
-                divider
-              />
-            ))}
-          </StandardCard>
+          <ListCard>
+            {docs.map((d, i) => {
+              const bill = d.docType === 'bill';
+              const [pillBg, pillInk] = pill(d.status);
+              const label = statusLabel(d, c, c.amountLeft, fmt);
+              return (
+                <ListItem
+                  key={d.id}
+                  divider={i > 0}
+                  chevron
+                  leading={
+                    <View
+                      style={{
+                        width: LIST_TILE,
+                        height: LIST_TILE,
+                        borderRadius: theme.radius.md,
+                        alignItems: 'center',
+                        justifyContent: 'center',
+                        backgroundColor: bill ? ci.violetSoft : ci.blueSoft,
+                      }}
+                    >
+                      <Ionicons
+                        name={bill ? 'receipt-outline' : 'document-text-outline'}
+                        size={iconSize.lg}
+                        color={bill ? ci.violet : ci.blue}
+                      />
+                    </View>
+                  }
+                  title={`${docNumberLabel(d.docType, d.number)} · ${d.customerName}`}
+                  titleLines={2}
+                  subtitle={
+                    <View style={{ gap: theme.spacing.xs, alignItems: 'flex-start' }}>
+                      <Text variant="caption" tone="muted" numberOfLines={1}>
+                        {`${showDate(d.docDate, locale)}${d.number === null ? ` · ${c.syncing}` : ''}`}
+                      </Text>
+                      <View
+                        style={{
+                          backgroundColor: pillBg,
+                          borderRadius: theme.radius.sm,
+                          paddingHorizontal: theme.spacing.sm,
+                          paddingVertical: 2,
+                        }}
+                      >
+                        <Text variant="micro" style={{ color: pillInk, fontWeight: '600' }}>
+                          {label}
+                        </Text>
+                      </View>
+                    </View>
+                  }
+                  amount={fmt(d.totalMinor)}
+                  accessibilityLabel={`${docNumberLabel(d.docType, d.number)}, ${d.customerName}, ${showDate(d.docDate, locale)}, ${label}, ${fmt(d.totalMinor)}`}
+                  onPress={() => router.push(`/group/${id}/company-bill?docId=${d.id}`)}
+                />
+              );
+            })}
+          </ListCard>
         ) : view.ready && live.length ? (
           <Text tone="muted">{c.noMatch}</Text>
         ) : view.ready ? (

@@ -283,6 +283,7 @@ export function VendorForm({
           <View style={[field, { flexWrap: 'wrap', paddingVertical: theme.spacing.xs }]}>
             {cats.map((c) => (
               <Pressable
+                hitSlop={{ top: 7, bottom: 7 }}
                 key={c}
                 accessibilityRole="button"
                 accessibilityLabel={s.removeCategory.replace('{name}', c)}
@@ -292,7 +293,7 @@ export function VendorForm({
                   alignItems: 'center',
                   gap: theme.spacing.xs,
                   paddingHorizontal: theme.spacing.sm,
-                  height: 30,
+                  minHeight: 30,
                   borderRadius: theme.radius.sm,
                   backgroundColor: theme.color.brandSoft,
                 }}
@@ -345,6 +346,7 @@ export function VendorForm({
               const on = cats.some((x) => x.toLowerCase() === c.toLowerCase());
               return (
                 <Pressable
+                  hitSlop={{ top: 2, bottom: 2 }}
                   key={c}
                   accessibilityRole="checkbox"
                   accessibilityState={{ checked: on }}
@@ -355,7 +357,7 @@ export function VendorForm({
                     alignItems: 'center',
                     gap: theme.spacing.xs,
                     paddingHorizontal: theme.spacing.md,
-                    height: 40,
+                    minHeight: 40,
                     borderRadius: theme.radius.sm,
                     borderWidth: 1,
                     borderColor: on ? theme.color.brand : theme.color.border,
@@ -465,6 +467,7 @@ export function PhotoStrip({
                 style={{ width: 64, height: 64, borderRadius: theme.radius.md }}
               />
               <Pressable
+                hitSlop={6}
                 accessibilityRole="button"
                 accessibilityLabel={t.company.removePhoto}
                 onPress={() => setPhotos((previous) => previous.filter((_, i) => i !== index))}

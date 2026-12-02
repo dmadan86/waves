@@ -458,6 +458,7 @@ export default function CompanyImportScreen() {
                     value={sheetLink}
                     onChangeText={setSheetLink}
                     placeholder={g.sheetPlaceholder}
+                    accessibilityLabel={g.sheetPlaceholder}
                     placeholderTextColor={theme.color.textFaint}
                     autoCapitalize="none"
                     autoCorrect={false}
@@ -507,6 +508,7 @@ export default function CompanyImportScreen() {
                         col === undefined ? g.none : (table?.rows[0]?.[col] ?? '') || `#${col + 1}`;
                       return (
                         <Pressable
+                          hitSlop={{ top: 4, bottom: 4 }}
                           key={col ?? 'none'}
                           accessibilityRole="button"
                           accessibilityState={{ selected: on }}

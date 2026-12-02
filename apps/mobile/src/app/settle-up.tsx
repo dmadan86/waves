@@ -4,13 +4,13 @@ import { useMemo, useState } from 'react';
 import Ionicons from '@expo/vector-icons/Ionicons';
 import { TextInput, View } from 'react-native';
 
-import { ChipRow, directionalIcon, IconButton, iconSize, Screen, Text, useTheme } from '@waves/ui';
+import { ChipRow, IconButton, iconSize, Screen, Text, useTheme } from '@waves/ui';
 
+import { PlainHeader } from '@/components/standard/PlainHeader';
 import { StandardCard } from '@/components/standard';
 import { SplitMoney } from '@/components/SplitMoney';
 import { SettleGroupList } from '@/components/home/SettleGroupList';
 import { useStrings } from '@/i18n';
-import { router } from '@/lib/navigation';
 import {
   filterSettleByBalance,
   filterSettleCandidates,
@@ -57,21 +57,10 @@ export default function SettleUpScreen() {
 
   return (
     <Screen>
-      <View style={{ paddingHorizontal: theme.spacing.lg, paddingVertical: theme.spacing.sm }}>
-        <View style={{ flexDirection: 'row', alignItems: 'center', gap: theme.spacing.sm }}>
-          <IconButton label={t.common.back} onPress={() => router.back()}>
-            <Ionicons
-              name={directionalIcon('chevron-back')}
-              size={iconSize.lg}
-              color={theme.color.text}
-            />
-          </IconButton>
-          <View style={{ flex: 1 }}>
-            <Text variant="title">{t.homeDash.settleTitle}</Text>
-            <Text variant="caption" tone="muted" numberOfLines={2}>
-              {t.homeDash.settleSubtitle}
-            </Text>
-          </View>
+      <PlainHeader
+        title={t.homeDash.settleTitle}
+        subtitle={t.homeDash.settleSubtitle}
+        trailing={
           <IconButton
             label={searchOpen ? t.common.close : t.searchGroups}
             repeatable
@@ -98,8 +87,8 @@ export default function SettleUpScreen() {
               />
             </View>
           </IconButton>
-        </View>
-      </View>
+        }
+      />
 
       {searchOpen ? (
         <View

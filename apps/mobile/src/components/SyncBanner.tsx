@@ -332,9 +332,13 @@ export function SyncBanner({ groupId }: { groupId?: string }) {
     return (
       <Card style={{ backgroundColor: theme.color.buttonPrimary, gap: theme.spacing.xs }}>
         <Row style={{ gap: theme.spacing.sm }}>
-          <Ionicons name="cloud-offline-outline" size={iconSize.md} color={theme.color.onBrand} />
+          <Ionicons
+            name="cloud-offline-outline"
+            size={iconSize.md}
+            color={theme.color.onButtonPrimary}
+          />
           <View style={{ flex: 1 }}>
-            <Text variant="caption" tone="onBrand">
+            <Text variant="caption" tone="onButtonPrimary">
               {syncNetwork === SyncNetworkPreference.Cellular
                 ? t.sync.waitingCellular
                 : t.sync.waitingWifi}
@@ -381,9 +385,9 @@ export function SyncBanner({ groupId }: { groupId?: string }) {
   return (
     <Card style={{ backgroundColor: theme.color.buttonPrimary, gap: theme.spacing.xs }}>
       <Row style={{ gap: theme.spacing.sm }}>
-        <Ionicons name={icon} size={iconSize.md} color={theme.color.onBrand} />
+        <Ionicons name={icon} size={iconSize.md} color={theme.color.onButtonPrimary} />
         <View style={{ flex: 1 }}>
-          <Text variant="caption" tone="onBrand">
+          <Text variant="caption" tone="onButtonPrimary">
             {message}
           </Text>
         </View>

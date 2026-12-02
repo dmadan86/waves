@@ -82,6 +82,7 @@ export function LockPrompt() {
       onRequestClose={() => reply(false)}
     >
       <Pressable
+        accessibilityRole="button"
         accessibilityLabel={t.entry.notifyNotNow}
         onPress={() => reply(false)}
         style={{

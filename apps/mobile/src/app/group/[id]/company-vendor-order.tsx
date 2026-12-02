@@ -85,6 +85,7 @@ function OrderForm() {
   );
   const [expectedOn, setExpectedOn] = useState(existing?.expectedOn ?? '');
   const [note, setNote] = useState(existing?.note ?? '');
+  const [query, setQuery] = useState('');
   // One id per form: a double tap or a retry is the same request to the server.
   const newId = useRef(randomUUID()).current;
   const patch = (key: string, p: Partial<Row>) =>
@@ -123,13 +124,47 @@ function OrderForm() {
                 {view.vendors.find((v) => v.id === vendorId)?.name}
               </Text>
             ) : (
-              <ChipRow
-                variant="brand"
-                wrap
-                value={vendorId}
-                onChange={setVendorId}
-                options={view.vendors.map((v) => ({ value: v.id, label: v.name }))}
-              />
+              <>
+                {view.vendors.length > 6 ? (
+                  <TextInput
+                    accessibilityLabel={s.search}
+                    placeholder={s.search}
+                    placeholderTextColor={theme.color.textMuted}
+                    value={query}
+                    onChangeText={setQuery}
+                    style={{
+                      color: theme.color.text,
+                      fontSize: 16,
+                      paddingVertical: theme.spacing.sm,
+                      borderBottomWidth: 1,
+                      borderBottomColor: theme.color.border,
+                    }}
+                  />
+                ) : null}
+                <ChipRow
+                  variant="brand"
+                  wrap
+                  value={vendorId}
+                  onChange={setVendorId}
+                  options={view.vendors
+                    .filter(
+                      (v) =>
+                        v.id === vendorId ||
+                        v.name.toLowerCase().includes(query.trim().toLowerCase()),
+                    )
+                    .map((v) => ({ value: v.id, label: v.name }))}
+                />
+                {view.vendors.length === 0 && view.canManage ? (
+                  <View style={{ flexDirection: 'row' }}>
+                    <PillButton
+                      label={s.addVendor}
+                      icon="add"
+                      chevron={false}
+                      onPress={() => router.push(`/group/${id}/company-vendor-add`)}
+                    />
+                  </View>
+                ) : null}
+              </>
             )}
           </StandardCard>
           {rows.map((r) => (
@@ -187,6 +222,7 @@ function OrderForm() {
               </View>
               {rows.length > 1 ? (
                 <Pressable
+                  hitSlop={2}
                   accessibilityRole="button"
                   accessibilityLabel={s.removeItem}
                   onPress={() => setRows((x) => x.filter((y) => y.key !== r.key))}

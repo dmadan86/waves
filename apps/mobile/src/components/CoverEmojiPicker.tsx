@@ -524,6 +524,7 @@ function QuickIconGrid({
 
 /** Step 2: eight solid circles; the picked one carries a tick inside a ring. */
 function SwatchRow({ value, onPick }: { value: string | null; onPick: (key: string) => void }) {
+  const theme = useTheme();
   const { t } = useStrings();
   // A group with no colour chosen is drawn on the app's own tile, which is the
   // indigo family; show that one as the current pick.
@@ -569,7 +570,9 @@ function SwatchRow({ value, onPick }: { value: string | null; onPick: (key: stri
                 backgroundColor: swatch.hex,
               }}
             >
-              {selected ? <Ionicons name="checkmark" size={20} color="#FFFFFF" /> : null}
+              {selected ? (
+                <Ionicons name="checkmark" size={20} color={theme.color.fixedWhite} />
+              ) : null}
             </View>
           </Pressable>
         );
@@ -786,13 +789,14 @@ export function GroupCoverSheet({
               const selected = tab === entry.id;
               return (
                 <Pressable
+                  hitSlop={{ top: 2, bottom: 2 }}
                   key={entry.id}
                   accessibilityRole="tab"
                   accessibilityState={{ selected }}
                   onPress={() => setTab(entry.id)}
                   style={{
                     flex: 1,
-                    height: 40,
+                    minHeight: 40,
                     flexDirection: 'row',
                     alignItems: 'center',
                     justifyContent: 'center',

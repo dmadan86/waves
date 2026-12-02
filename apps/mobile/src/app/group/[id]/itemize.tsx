@@ -26,7 +26,6 @@ import {
   Button,
   Callout,
   Card,
-  IconButton,
   iconSize,
   MoneyText,
   Row,
@@ -35,6 +34,7 @@ import {
   useTheme,
   useScreenClearance,
 } from '@waves/ui';
+import { PlainHeader } from '@/components/standard';
 
 import { captureReceipt } from '@/lib/image';
 import { friendlyError } from '@/lib/errors';
@@ -391,17 +391,9 @@ function ItemizeScreen() {
     // Shell first: the header paints instantly on navigation; only the items
     // region waits on the mirror read.
     return (
-      <Screen>
+      <Screen edges={[]}>
+        <PlainHeader title={t.itemize.title} />
         <View style={{ paddingHorizontal: theme.spacing.xl }}>
-          <Row style={{ paddingTop: theme.spacing.md }}>
-            <IconButton label={t.common.close} onPress={() => router.back()}>
-              <Ionicons name="close" size={iconSize.lg} color={theme.color.text} />
-            </IconButton>
-            <View style={{ flex: 1, alignItems: 'center' }}>
-              <Text variant="heading">{t.itemize.title}</Text>
-            </View>
-            <View style={{ width: 44 }} />
-          </Row>
           <View style={{ paddingTop: theme.spacing.xxxl, alignItems: 'center' }}>
             <ActivityIndicator color={theme.color.brand} />
           </View>
@@ -543,19 +535,8 @@ function ItemizeScreen() {
   };
 
   return (
-    <Screen>
-      <Row style={{ paddingHorizontal: theme.spacing.xl, paddingTop: theme.spacing.md }}>
-        <IconButton label={t.common.close} onPress={() => router.back()}>
-          <Ionicons name="close" size={iconSize.lg} color={theme.color.text} />
-        </IconButton>
-        <View style={{ flex: 1, alignItems: 'center' }}>
-          <Text variant="heading">{t.itemize.title}</Text>
-          <Text variant="micro" tone="muted">
-            {groupLabel(group.data, members.data ?? [])}
-          </Text>
-        </View>
-        <View style={{ width: 44 }} />
-      </Row>
+    <Screen edges={[]}>
+      <PlainHeader title={t.itemize.title} subtitle={groupLabel(group.data, members.data ?? [])} />
 
       <ScrollView
         style={{ flex: 1 }}

@@ -10,7 +10,9 @@ import {
   buildContext,
   contextText,
   deepgramLanguage,
+  deepgramStreamUrl,
   deepgramUrl,
+  STATIC_SYSTEM_PROMPT,
   keyterms,
   parseToolCalls,
   systemPrompt,
@@ -163,6 +165,90 @@ describe('deepgram request', () => {
     expect(url.searchParams.get('model')).toBe('nova-3');
     expect(url.searchParams.get('mip_opt_out')).toBe('true');
     expect(url.searchParams.getAll('keyterm')).toEqual(['Goa trip', 'Anu']);
+  });
+
+  it('hints Tamil and Arabic plus English to the multilingual model, nothing else', () => {
+    for (const build of [deepgramUrl, deepgramStreamUrl]) {
+      expect(new URL(build('ta-IN', [])).searchParams.getAll('language_hint')).toEqual([
+        'ta',
+        'en',
+      ]);
+      expect(new URL(build('ar-AE', [])).searchParams.getAll('language_hint')).toEqual([
+        'ar',
+        'en',
+      ]);
+      expect(new URL(build('en-IN', [])).searchParams.getAll('language_hint')).toEqual([]);
+      expect(new URL(build('hi', [])).searchParams.getAll('language_hint')).toEqual([]);
+    }
+  });
+});
+
+describe('companies', () => {
+  const withCompany = (currentGroupId: string) =>
+    buildContext({
+      groups: [
+        { id: 'g-goa', name: 'Goa trip', type: 'trip', default_currency: 'INR' },
+        { id: 'c-sri', name: 'Sri Constructions', type: 'company', default_currency: 'INR' },
+      ],
+      members: [
+        {
+          id: 'm-me',
+          group_id: 'g-goa',
+          profile_id: ME,
+          ghost_name: null,
+          profile: { display_name: 'Madan' },
+        },
+        { id: 'c-me', group_id: 'c-sri', profile_id: ME, ghost_name: null, profile: null },
+        { id: 'c-kumar', group_id: 'c-sri', profile_id: null, ghost_name: 'Kumar', profile: null },
+      ],
+      balances: [],
+      meProfileId: ME,
+      currentGroupId,
+      today: '2026-10-07',
+    });
+
+  it('are never a group an action can name, and their people are not shown', () => {
+    const c = withCompany('g-goa');
+    expect(c.groups.map((g) => g.id)).toEqual(['g-goa']);
+    expect(c.companies).toEqual(['Sri Constructions']);
+    expect(c.companyLaunch).toBeUndefined();
+    const text = contextText(c);
+    expect(text).toContain('COMPANIES');
+    expect(text).toContain('"Sri Constructions"');
+    expect(text).not.toContain('Kumar');
+    expect(text).not.toContain('c-sri');
+    expect(keyterms(c)).not.toContain('Kumar');
+    const parsed = parseToolCalls(
+      call('add_expense', {
+        groupId: 'c-sri',
+        description: 'Diesel',
+        amountMinor: '220000',
+        currency: 'INR',
+        paidByMemberId: 'c-me',
+        split: { mode: 'equal', shares: [{ memberId: 'c-me' }, { memberId: 'c-kumar' }] },
+      }),
+      c,
+    );
+    expect(parsed.ok).toBe(false);
+  });
+
+  it('flag a mic opened inside one, with no current group left to guess from', () => {
+    const c = withCompany('c-sri');
+    expect(c.companyLaunch).toBe(true);
+    expect(c.currentGroupId).toBeNull();
+  });
+
+  it('leave a context with no company exactly as it was', () => {
+    const c = context();
+    expect(c.companies).toBeUndefined();
+    expect(contextText(c)).not.toContain('COMPANIES');
+  });
+});
+
+describe('prompt covers languages, spoken numbers and what is not an expense', () => {
+  it('names the rules the model needs', () => {
+    for (const phrase of ['Tanglish', 'lakh = 100,000', '"2.5k" = 2,500', 'COMPANIES', 'due later'])
+      expect(STATIC_SYSTEM_PROMPT).toContain(phrase);
   });
 });
 

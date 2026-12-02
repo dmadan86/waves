@@ -51,6 +51,7 @@ export function GroupTagField({
     return (
       <View style={{ gap: theme.spacing.md }}>
         <Pressable
+          hitSlop={{ top: 6, bottom: 6 }}
           accessibilityRole="button"
           accessibilityLabel={t.extras.tagLabel}
           accessibilityState={{ expanded: open }}
@@ -110,6 +111,7 @@ export function GroupTagField({
                 const selected = value.trim() === suggestion;
                 return (
                   <Pressable
+                    hitSlop={{ top: 4, bottom: 4 }}
                     key={suggestion}
                     accessibilityRole="button"
                     accessibilityState={{ selected }}
@@ -121,7 +123,7 @@ export function GroupTagField({
                     }}
                     style={({ pressed }) => ({
                       paddingHorizontal: theme.spacing.lg,
-                      height: 36,
+                      minHeight: 36,
                       justifyContent: 'center',
                       borderRadius: theme.radius.sm,
                       backgroundColor: theme.color.brandSoft,

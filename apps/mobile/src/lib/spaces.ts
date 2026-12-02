@@ -1,7 +1,27 @@
 import AsyncStorage from '@react-native-async-storage/async-storage';
 
-/** A space is Personal or one company, named by its group id. */
-export type Space = 'personal' | (string & {});
+/**
+ * A space is 'personal' (the with-people Home: friends, groups and expenses), 'money' (the
+ * Personal money space with its own tab bar) or one company/household, named by its group id.
+ */
+export type Space = 'personal' | 'money' | (string & {});
+
+/** How the switcher moves from `current` to `target`: Home and Personal share one (tabs) entry, a group space is pushed from them and replaced by the next switch. */
+export function spaceMove(
+  current: Space,
+  target: Space,
+  segments: readonly string[],
+): { href: string; how: 'push' | 'navigate' | 'dismissTo' | 'replace' } {
+  const fromHome = current === 'personal' || current === 'money';
+  if (target === 'personal')
+    return {
+      href: '/',
+      how: current === 'money' && segments[0] !== '(tabs)' ? 'dismissTo' : 'navigate',
+    };
+  // navigate, like the bar's Personal tab: a pushed second (tabs) would leave two Homes to back out of.
+  if (target === 'money') return { href: '/me', how: 'navigate' };
+  return { href: `/group/${target}`, how: fromHome ? 'push' : 'replace' };
+}
 
 const key = (userId: string): string => `waves.lastSpace.${userId}`;
 // Personal overwrites lastSpace, so the Company tab keeps its own last-company memory.
@@ -93,12 +113,19 @@ export async function followSpace(userId: string | null, space: Space): Promise<
 }
 
 /** Call on an explicit switch (sheet tap, create, accept invite); the cold-start redirect never calls it. */
-export async function rememberSpace(userId: string | null, space: Space): Promise<void> {
+export async function rememberSpace(
+  userId: string | null,
+  space: Space,
+  /** False for a Family/Couple household: remembered as the last space, but not as the last company. */
+  isCompany = true,
+): Promise<void> {
   if (userId === null) return;
+  if (space === 'money') space = 'personal'; // cold start opens the with-people Home either way
   written.set(userId, space);
   try {
     await AsyncStorage.setItem(key(userId), space);
-    if (space !== 'personal') await AsyncStorage.setItem(companyKey(userId), space);
+    if (isCompany && space !== 'personal' && space !== 'money')
+      await AsyncStorage.setItem(companyKey(userId), space);
   } catch {
     // Remembering is a convenience; a failed write just means Personal next launch.
   }

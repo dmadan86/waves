@@ -105,7 +105,7 @@ export interface VehicleStrings {
 }
 
 export const vehiclesEn: VehicleStrings = {
-  vehicles: 'Vehicles',
+  vehicles: 'Vehicles & licence',
   addVehicle: 'Add vehicle',
   addShort: 'Add',
   trackTitle: 'Keep every vehicle in one place',
@@ -226,7 +226,7 @@ export const vehiclesEn: VehicleStrings = {
 };
 
 export const vehiclesTa: VehicleStrings = {
-  vehicles: 'வாகனங்கள்',
+  vehicles: 'வாகனங்கள் & உரிமம்',
   addVehicle: 'வாகனம் சேர்',
   addShort: 'சேர்',
   trackTitle: 'எல்லா வாகனங்களும் ஒரே இடத்தில்',
@@ -346,7 +346,7 @@ export const vehiclesTa: VehicleStrings = {
 };
 
 export const vehiclesHi: VehicleStrings = {
-  vehicles: 'वाहन',
+  vehicles: 'वाहन और लाइसेंस',
   addVehicle: 'वाहन जोड़ें',
   addShort: 'जोड़ें',
   trackTitle: 'हर वाहन एक ही जगह',
@@ -463,7 +463,7 @@ export const vehiclesHi: VehicleStrings = {
 };
 
 export const vehiclesAr: VehicleStrings = {
-  vehicles: 'المركبات',
+  vehicles: 'المركبات والرخصة',
   addVehicle: 'إضافة مركبة',
   addShort: 'إضافة',
   trackTitle: 'كل مركباتك في مكان واحد',

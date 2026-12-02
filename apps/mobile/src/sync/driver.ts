@@ -15,7 +15,9 @@ import { e2ee } from '@waves/core';
 import type { MirrorRow, QueuedMutation, SyncTable } from '@waves/core';
 
 import { reportHandled } from '@/lib/observability';
+import { startupMark } from '@/lib/startupMarks';
 
+import { DEFERRED_TABLES } from './deferredTables';
 import { mapYielding } from './hydrateChunk';
 import { DATABASE_NAME, migrateLegacyDatabaseFile } from './legacyDatabase';
 import {
@@ -354,8 +356,9 @@ class SqliteStore implements LocalStore {
     });
   }
 
-  readRows(): Promise<StoredRow[]> {
+  readRows(scope?: 'home' | 'deferred'): Promise<StoredRow[]> {
     return this.serial.run(async () => {
+      startupMark(scope === 'deferred' ? 'deferredStart' : 'readRowsStart');
       const database = await this.db();
       const key = await loadKey();
       const rows = await database.getAllAsync<{
@@ -364,16 +367,25 @@ class SqliteStore implements LocalStore {
         group_id: string;
         seq: number;
         json: string;
-      }>(`SELECT table_name, id, group_id, seq, json FROM mirror_rows`);
+      }>(
+        `SELECT table_name, id, group_id, seq, json FROM mirror_rows` +
+          (scope
+            ? ` WHERE table_name ${scope === 'home' ? 'NOT IN' : 'IN'} (${DEFERRED_TABLES.map(() => '?').join(',')})`
+            : ''),
+        scope ? [...DEFERRED_TABLES] : [],
+      );
       // Parse in chunks that yield to the event loop between them. This read is
       // the cold-start hydration path (see `hydrateChunk`): a heavy account's
       // whole mirror is decrypted and `JSON.parse`d here before `hydrated` flips,
       // and doing it in one synchronous burst froze the loading skeleton and the
       // first frame. The key is loaded once above; the per-row open is sync.
-      // One row that will not open is one row missing from the ledger — which
-      // the next pull refills from the server. Every other row still hydrates.
+      // One row that will not open is one row missing from the ledger. Every
+      // other row still hydrates. The server only sends changes after a group's
+      // cursor, so the row would never come back on its own: drop the cursor of
+      // each affected group and the next pull re-fetches it from seq 0.
       let firstFailure: unknown;
       let skipped = 0;
+      const damagedGroups = new Set<string>();
       const opened = await mapYielding(rows, (row): StoredRow | null => {
         try {
           return {
@@ -387,11 +399,27 @@ class SqliteStore implements LocalStore {
           };
         } catch (error) {
           skipped += 1;
+          damagedGroups.add(row.group_id);
           firstFailure ??= error;
           return null;
         }
       });
+      // Runs inside this serial task, so `readCursors` (queued after us by the
+      // engine's Promise.all) already sees the cursors gone.
+      // Best effort: a failed reset must not stop the readable rows hydrating;
+      // the group then refetches on the next launch's read instead.
+      for (const groupId of damagedGroups) {
+        try {
+          await database.runAsync(`DELETE FROM sync_cursors WHERE group_id = ?`, [groupId]);
+        } catch (error) {
+          reportHandled(
+            error instanceof Error ? error : new Error(String(error)),
+            'sync.quarantine.cursor_reset',
+          );
+        }
+      }
       reportQuarantine('mirror_rows', skipped, rows.length, firstFailure);
+      startupMark(scope === 'deferred' ? 'deferredEnd' : 'readRowsEnd', rows.length);
       return opened.filter((row): row is StoredRow => row !== null);
     });
   }

@@ -39,6 +39,7 @@ import { useToast } from '@/lib/toast';
 import { useDialog } from '@/lib/dialog';
 import { memberNameById } from '@/lib/memberName';
 import { PersonAvatar } from '@/components/PersonAvatar';
+import { listGap } from '@/components/standard/listGap';
 
 /**
  * Whole days left before a pending settlement auto-confirms — the 7-day window
@@ -145,7 +146,7 @@ function PendingConfirmationsScreen() {
           keyExtractor={(settlement) => settlement.id}
           drawDistance={1500}
           contentContainerStyle={{ paddingTop: theme.spacing.lg, paddingBottom: clearance }}
-          ItemSeparatorComponent={() => <View style={{ height: theme.spacing.md }} />}
+          ItemSeparatorComponent={listGap(theme.spacing.md)}
           showsVerticalScrollIndicator={false}
           renderItem={({ item: settlement }) => {
             const member = lookup.get(settlement.from_member_id);

@@ -1,0 +1,73 @@
+import { readdirSync, readFileSync, statSync } from 'node:fs';
+import { dirname, join, resolve } from 'node:path';
+
+import { describe, expect, it } from 'vitest';
+
+const SRC = resolve(__dirname, '../src');
+
+function files(dir: string): string[] {
+  return readdirSync(dir).flatMap((name) => {
+    const full = join(dir, name);
+    return statSync(full).isDirectory() ? files(full) : /\.tsx?$/.test(name) ? [full] : [];
+  });
+}
+
+describe('list guards', () => {
+  it('no list passes an inline component as a separator, header, footer or empty state', () => {
+    const bad = files(SRC).filter((f) =>
+      /(ItemSeparatorComponent|ListHeaderComponent|ListFooterComponent|ListEmptyComponent)=\{\(\) =>/.test(
+        readFileSync(f, 'utf8'),
+      ),
+    );
+    expect(bad).toEqual([]);
+  });
+
+  it('the root provider values are memoised, not fresh literals', () => {
+    const lock = readFileSync(join(SRC, 'lib/lock.tsx'), 'utf8');
+    expect(lock).not.toMatch(/LockContext\.Provider\s+value=\{\{/);
+    expect(lock).toMatch(/const value = useMemo\(/);
+  });
+});
+
+// Every module the root layout pulls in is evaluated before the first frame.
+// This walks the static imports from _layout.tsx, so growth shows up in review.
+describe('cold-start import graph', () => {
+  const importRe = /^\s*(?:import|export)\s+(?!type\b)(?:[^'";]*?\sfrom\s+)?['"]([^'"]+)['"]/gm;
+  function resolveSpec(spec: string, from: string): string | null {
+    const base = spec.startsWith('@/') ? join(SRC, spec.slice(2)) : resolve(dirname(from), spec);
+    for (const suffix of ['', '.ts', '.tsx', '/index.ts', '/index.tsx']) {
+      try {
+        if (statSync(base + suffix).isFile()) return base + suffix;
+      } catch {
+        // not this suffix
+      }
+    }
+    return null;
+  }
+  function graph(entry: string): Set<string> {
+    const seen = new Set<string>();
+    const visit = (file: string) => {
+      if (seen.has(file)) return;
+      seen.add(file);
+      for (const m of readFileSync(file, 'utf8').matchAll(importRe)) {
+        if (!m[1].startsWith('@/') && !m[1].startsWith('.')) continue;
+        const next = resolveSpec(m[1], file);
+        if (next) visit(next);
+      }
+    };
+    visit(entry);
+    return seen;
+  }
+
+  it('stays within the module budget', () => {
+    const modules = graph(join(SRC, 'app/_layout.tsx'));
+    // Measured 2026-12-01. Raise it on purpose, with a reason, not by accident.
+    expect(modules.size).toBeLessThanOrEqual(440);
+  });
+
+  it('keeps the heavy, screen-only modules out of the cold-start path', () => {
+    const modules = [...graph(join(SRC, 'app/_layout.tsx'))];
+    const heavy = modules.filter((f) => /pdfReaderHtml\.generated|statementImport\//.test(f));
+    expect(heavy).toEqual([]);
+  });
+});

@@ -1,4 +1,4 @@
-import { useMemo, useRef, useState } from 'react';
+import { memo, useCallback, useMemo, useRef, useState } from 'react';
 import Ionicons from '@expo/vector-icons/Ionicons';
 import { Pressable, View } from 'react-native';
 
@@ -56,7 +56,10 @@ export function VendorsTab({ groupId }: { groupId: string }) {
   const kinds = vendorKindCounts(dash.rows);
   const toPay = vendorsToPayCount(dash.rows);
   const rows = filterByCategory(filterVendorRows(dash.rows, filter, query), category);
-  const open = (id: string) => router.push(`/group/${groupId}/company-vendor?vendorId=${id}`);
+  const open = useCallback(
+    (id: string) => router.push(`/group/${groupId}/company-vendor?vendorId=${id}`),
+    [groupId],
+  );
   const filterLabel: Record<VendorFilter, string> = {
     all: s.allVendors,
     toPay: s.filterToPay,
@@ -65,20 +68,23 @@ export function VendorsTab({ groupId }: { groupId: string }) {
     overdue: s.statusOverdue,
     receipts: s.receipts,
   };
-  const labels = {
-    materials: s.catMaterials,
-    cement: s.catCement,
-    electrical: s.catElectrical,
-    plumbing: s.catPlumbing,
-    painting: s.catPainting,
-    hardware: s.catHardware,
-    labour: s.catLabour,
-    supplier: s.catSupplier,
-    contractor: s.catContractor,
-    landlord: s.catLandlord,
-    utilities: s.catUtilities,
-    transport: s.catTransport,
-  };
+  const labels = useMemo(
+    () => ({
+      materials: s.catMaterials,
+      cement: s.catCement,
+      electrical: s.catElectrical,
+      plumbing: s.catPlumbing,
+      painting: s.catPainting,
+      hardware: s.catHardware,
+      labour: s.catLabour,
+      supplier: s.catSupplier,
+      contractor: s.catContractor,
+      landlord: s.catLandlord,
+      utilities: s.catUtilities,
+      transport: s.catTransport,
+    }),
+    [s],
+  );
   const check = (on: boolean): keyof typeof Ionicons.glyphMap =>
     on ? 'checkmark' : 'ellipse-outline';
   const statusItems: OverflowMenuItem[] = FILTERS.map((f) => ({
@@ -256,7 +262,7 @@ export function VendorsTab({ groupId }: { groupId: string }) {
               money={money}
               labels={labels}
               divider={index > 0}
-              onPress={() => open(row.vendor.id)}
+              onOpen={open}
             />
           ))}
         </ListCard>
@@ -265,18 +271,18 @@ export function VendorsTab({ groupId }: { groupId: string }) {
   );
 }
 
-function VendorRowView({
+const VendorRowView = memo(function VendorRowView({
   row,
   money,
   labels,
   divider,
-  onPress,
+  onOpen,
 }: {
   row: VendorRow;
   money: (v: bigint) => string;
   labels: Record<string, string>;
   divider: boolean;
-  onPress: () => void;
+  onOpen: (id: string) => void;
 }) {
   const theme = useTheme();
   const ci = companyInk(theme);
@@ -332,7 +338,7 @@ function VendorRowView({
       caption={
         standing === 'toPay' ? s.filterToPay : standing === 'advance' ? s.advance : undefined
       }
-      onPress={onPress}
+      onPress={() => onOpen(vendor.id)}
     />
   );
-}
+});

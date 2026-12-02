@@ -63,12 +63,13 @@ export function DateReminderCard() {
   };
   const chip = (label: string, primary: boolean, onPress: () => void) => (
     <Pressable
+      hitSlop={{ top: 5, bottom: 5 }}
       key={label}
       accessibilityRole="button"
       accessibilityLabel={label}
       onPress={onPress}
       style={{
-        height: 34,
+        minHeight: 34,
         paddingHorizontal: theme.spacing.lg,
         borderRadius: theme.radius.pill,
         borderWidth: 1.5,

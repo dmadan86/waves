@@ -46,7 +46,7 @@ import { useStrings } from '@/i18n';
 import { useBottomClearance } from '@/lib/clearance';
 import { useDialog } from '@/lib/dialog';
 import { friendlyError } from '@/lib/errors';
-import { router } from '@/lib/navigation';
+import { router, useGoBack } from '@/lib/navigation';
 
 function RoundAction({
   icon,
@@ -60,6 +60,7 @@ function RoundAction({
   const theme = useTheme();
   return (
     <Pressable
+      hitSlop={2}
       accessibilityRole="button"
       accessibilityLabel={label}
       onPress={onPress}
@@ -113,6 +114,7 @@ function ActionTile({
 }
 
 export function VendorLedger({ groupId, vendorId }: { groupId: string; vendorId: string }) {
+  const goBack = useGoBack(`/group/${groupId}`);
   const theme = useTheme();
   const clearance = useBottomClearance();
   const { t } = useStrings();
@@ -218,7 +220,7 @@ export function VendorLedger({ groupId, vendorId }: { groupId: string; vendorId:
                     confirmLabel: s.delete,
                     tone: 'danger',
                   }).then((yes) => {
-                    if (yes) remove.mutate(vendor.id, { onSuccess: () => router.back() });
+                    if (yes) remove.mutate(vendor.id, { onSuccess: goBack });
                   });
                 },
               },

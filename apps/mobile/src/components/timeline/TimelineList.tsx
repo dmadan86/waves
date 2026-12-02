@@ -34,10 +34,10 @@ import { SPEC_ACCENT, SPEC_INK, SPEC_MUTED } from '@/lib/specPalette';
 import type { TimelineDay, TimelineEntry, TimelineRow } from '@/lib/timeline';
 import { dateTimeFormat } from '@/lib/dateTimeFormat';
 
-const TIME_COL = 44;
+const TIME_COL = 34;
 const RAIL_COL = 18;
 /** Equal space either side of the rail: time | gap | rail | gap | card. */
-const RAIL_GAP = 6;
+const RAIL_GAP = 4;
 
 /** The timeline's rows plus an ad slot the host may have placed between them. */
 export type ListRow = TimelineRow | AdItem;
@@ -269,22 +269,40 @@ function EntryRow({
 
   return (
     <Row style={{ alignItems: 'stretch' }}>
-      <View style={{ minWidth: TIME_COL, paddingTop: theme.spacing.md }}>
+      {/* Fixed width: every card in a day starts at the same x; text wraps or shrinks to fit. */}
+      <View style={{ width: TIME_COL, paddingTop: theme.spacing.md }}>
         {time ? (
           <>
-            <Text style={{ fontSize: 12, lineHeight: 15, color: muted }}>{time[0]}</Text>
+            <Text
+              numberOfLines={1}
+              adjustsFontSizeToFit
+              minimumFontScale={0.7}
+              style={{ fontSize: 12, lineHeight: 15, color: muted }}
+            >
+              {time[0]}
+            </Text>
             {time[1] ? (
-              <Text style={{ fontSize: 11, lineHeight: 14, color: muted }}>{time[1]}</Text>
+              <Text
+                numberOfLines={1}
+                adjustsFontSizeToFit
+                minimumFontScale={0.7}
+                style={{ fontSize: 11, lineHeight: 14, color: muted }}
+              >
+                {time[1]}
+              </Text>
             ) : null}
           </>
         ) : (
           <Text
             numberOfLines={2}
             adjustsFontSizeToFit
-            minimumFontScale={0.8}
+            minimumFontScale={0.7}
             style={{ fontSize: 11, lineHeight: 14, color: muted }}
           >
-            {t.timeline.addedLater}
+            {/* One word per line when each word is short ("Added" / "later"); long words (Tamil) wrap and shrink on their own. */}
+            {t.timeline.addedLater.split(' ').every((w) => w.length <= 8)
+              ? t.timeline.addedLater.replace(' ', '\n')
+              : t.timeline.addedLater}
           </Text>
         )}
       </View>

@@ -112,3 +112,17 @@ describe('session cookie name', () => {
     expect((await session.issueToken()).name).toBe(name);
   });
 });
+
+describe('ADMIN_SESSION_VERSION', () => {
+  afterEach(() => {
+    delete process.env.ADMIN_SESSION_VERSION;
+  });
+
+  it('revokes sessions issued under an earlier version', async () => {
+    process.env.ADMIN_SESSION_VERSION = '1';
+    const { value } = await issueToken();
+    await expect(isValidToken(value)).resolves.toBe(true);
+    process.env.ADMIN_SESSION_VERSION = '2';
+    await expect(isValidToken(value)).resolves.toBe(false);
+  });
+});

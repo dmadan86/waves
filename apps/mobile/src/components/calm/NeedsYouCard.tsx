@@ -35,6 +35,7 @@ export function CalmButton({
       : theme.color.brand;
   return (
     <Pressable
+      hitSlop={{ top: 4, bottom: 4 }}
       accessibilityRole="button"
       accessibilityLabel={accessibilityLabel ?? label}
       onPress={onPress}
@@ -201,6 +202,7 @@ export function NeedsYouCard({
       {children}
       {more ? (
         <Pressable
+          hitSlop={{ top: 4, bottom: 4 }}
           accessibilityRole="button"
           onPress={more.onPress}
           style={{ minHeight: 36, alignItems: 'center', justifyContent: 'center' }}

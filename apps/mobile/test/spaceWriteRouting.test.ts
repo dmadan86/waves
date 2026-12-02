@@ -257,4 +257,16 @@ describe('screens keep the space on their writes (source pins)', () => {
     expect(src('app/rentals/add.tsx')).toContain('useWealthWrites(space)');
     expect(src('app/vehicles/add.tsx')).toContain('useVehicleWrites(space)');
   });
+
+  it('shared Personal screens start on the household currency and name the household', () => {
+    for (const p of [
+      'app/personal/entry.tsx',
+      'app/personal/loans.tsx',
+      'app/investments/add.tsx',
+      'app/rentals/add.tsx',
+      'app/vehicles/add.tsx',
+    ])
+      expect(src(p)).toContain('useSpaceCurrency(');
+    expect(src('app/personal/entry.tsx')).toContain('useSpaceName(space)');
+  });
 });

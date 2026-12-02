@@ -278,7 +278,9 @@ function ProfileForm() {
           />
           <View style={{ alignItems: 'center', gap: theme.spacing.sm }}>
             <Row style={{ gap: theme.spacing.sm }}>
-              <Text variant="title">{profile?.display_name ?? t.account.you}</Text>
+              <Text variant="title" accessibilityRole="header">
+                {profile?.display_name ?? t.account.you}
+              </Text>
               {/* The badge says the account has no email or phone on it. When
                   somebody has not renamed themselves it repeats the name they
                   were given, which reads as a bug rather than a fact. */}

@@ -343,6 +343,7 @@ export function ExpenseComments({
       <Row style={{ gap: 10, alignItems: 'center' }}>
         <CommentAvatar name={avatarName(myMemberId)} photo={photo(myMemberId)} />
         <Pressable
+          hitSlop={{ top: 2, bottom: 2 }}
           onPress={openNew}
           accessibilityRole="button"
           accessibilityLabel={t.comments.addComment}
