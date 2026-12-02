@@ -31,7 +31,6 @@ export function PlanningTabs({ value }: { value: Tab }) {
   return (
     <SegmentedPills
       filled
-      stretch
       options={[
         { value: 'recurring', label: t.personal.recurring },
         { value: 'budgets', label: t.personal.budgets },
