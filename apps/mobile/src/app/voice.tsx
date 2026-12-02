@@ -225,6 +225,13 @@ import { SavedSummary } from '@/components/voice/SavedSummary';
 import { transcriptRoute } from '@/lib/assistantComposerPure';
 import { awaitingApprovals } from '@/lib/companyPending';
 import { approvalsAnswer, companyVoiceAsk } from '@/lib/voiceCompany';
+import {
+  companyVoiceLine,
+  parseCompanyVoice,
+  planCompanyVoice,
+  type CompanyVoicePlan,
+} from '@/lib/voiceCompanyAction';
+import { useSetAttendance, useWorkdayAccess } from '@/data/companyWorkday';
 import { hapticLight, hapticSelect, hapticSuccess } from '@/lib/assistantHaptics';
 import { trackAssistant, type AssistantScope } from '@/lib/assistantTelemetry';
 import { trackVoiceFix } from '@/lib/voiceTelemetry';
@@ -515,7 +522,12 @@ export default function VoiceScreen() {
   // A company is not a split ledger: the agent proposes splits, so it is never asked there.
   const launchIsCompany =
     spaceRows.find((row) => row.id === launchGroupId)?.type === GroupType.Company;
-  const companyView = useCompanyEntries(launchIsCompany && launchGroupId ? launchGroupId : '');
+  const companyGroupId = launchIsCompany && launchGroupId ? launchGroupId : '';
+  const companyView = useCompanyEntries(companyGroupId);
+  const companyWorkday = useWorkdayAccess(companyGroupId);
+  const addSpokenCompanyEntry = useAddCompanyEntry(companyGroupId);
+  const setSpokenAttendance = useSetAttendance(companyGroupId);
+  const companySaving = useRef(false);
   // A transcript captured by the home-screen voice widget's own recogniser and
   // handed in on the deep link — the mic already ran outside the app, so this
   // screen skips listening and goes straight to interpreting it (see the effect
@@ -763,6 +775,8 @@ export default function VoiceScreen() {
     | { kind: 'group'; groupName: string; currency: string }
     | { kind: 'owed'; direction: 'owed' | 'owe' }
     | { kind: 'spend'; query: SpendQuery }
+    // An owner's or manager's spoken advance, bata, wages or attendance, waiting for Confirm.
+    | { kind: 'company'; plan: CompanyVoicePlan; entryId: string }
     | null
   >(null);
   // The group a balance question is about — read by the ledger hook below.
@@ -1450,6 +1464,31 @@ export default function VoiceScreen() {
   // attendance sentence is never saved as the speaker's own expense.
   const tryCompanyAsk = (transcript: string): boolean => {
     if (!launchIsCompany) return false;
+    // Only an owner or manager (never an employee, never a suspended company) records for others.
+    if (companyView.isAdmin && !companyView.suspended) {
+      const intent = parseCompanyVoice(transcript, today());
+      if (intent) {
+        const name = (m: MemberRow): string => displayName(m, null, null, t.misc.someone);
+        const entryPeople = companyView.members
+          .filter(
+            (m) =>
+              !m.left_at &&
+              companyView.manageableIds.has(m.id) &&
+              (m.role === 'member' || (companyView.isOwner && m.role === 'manager')),
+          )
+          .map((m) => ({ id: m.id, name: name(m) }));
+        const plan = planCompanyVoice(intent, {
+          today: today(),
+          currency: companyView.currency,
+          isOwner: companyView.isOwner,
+          entryPeople,
+          attendancePeople: companyWorkday.people.map((m) => ({ id: m.id, name: name(m) })),
+        });
+        setAnswer({ kind: 'company', plan, entryId: randomUUID() });
+        setPhase('answer');
+        return true;
+      }
+    }
     const ask = companyVoiceAsk(transcript);
     if (!ask) return false;
     const mine = companyView.entries.filter(
@@ -2758,6 +2797,7 @@ export default function VoiceScreen() {
   const answerLine = (): { text: string } | { loading: true } => {
     if (!answer) return { text: '' };
     if (answer.kind === 'text') return { text: answer.text };
+    if (answer.kind === 'company') return { text: companyLine(answer.plan) };
     if (answer.kind === 'spend' || answer.kind === 'owed') return { text: '' };
     if (queryLedger.loading) return { loading: true };
     const balance = queryLedger.myBalance;
@@ -2776,6 +2816,76 @@ export default function VoiceScreen() {
         .replace('{group}', answer.groupName)
         .replace('{amount}', amount(-balance)),
     };
+  };
+
+  const companyLine = (plan: CompanyVoicePlan): string =>
+    companyVoiceLine(plan, {
+      today: today(),
+      strings: {
+        entryCard: t.company.voiceEntryCard,
+        attendanceCard: t.company.voiceAttendanceCard,
+        whenToday: t.company.voiceWhenToday,
+        whenYesterday: t.company.voiceWhenYesterday,
+        askAmount: t.company.voiceAskAmount,
+        askWho: t.company.voiceAskWho,
+        askUnknown: t.company.voiceAskUnknown,
+        askWhich: t.company.voiceAskWhich,
+        ownerOnly: t.company.voiceOwnerOnly,
+      },
+      kindLabel: {
+        advance: t.company.kAdvance,
+        wages: t.company.kWages,
+        allowance: t.company.kAllowance,
+      },
+      statusLabel: {
+        present: t.company.attendancePresent,
+        half: t.company.attendanceHalf,
+        absent: t.company.attendanceAbsent,
+      },
+      money: (minor) => formatMoney(money(minor, companyView.currency as CurrencyCode), { locale }),
+      fill,
+    });
+
+  // Confirm on the card: the write goes through the same hooks as the company screens, and the
+  // server applies its own rules (who may record for whom, pool funding, approvals) again.
+  const confirmCompanyVoice = async (): Promise<void> => {
+    if (answer?.kind !== 'company' || answer.plan.status !== 'confirm' || companySaving.current)
+      return;
+    companySaving.current = true;
+    const { write } = answer.plan;
+    const line = companyLine(answer.plan);
+    try {
+      if (write.type === 'add_company_entry') {
+        await addSpokenCompanyEntry.mutateAsync({
+          entryId: answer.entryId,
+          memberId: write.memberId,
+          entryKind: write.kind,
+          data: {
+            amount: write.amount.toString(),
+            calcMode: 'typed',
+            occurredOn: write.date,
+            note: null,
+            // A manager's advance comes out of their own pool.
+            ...(companyView.isManager && write.kind === 'advance'
+              ? { fundingManagerId: companyView.me?.id ?? null }
+              : {}),
+          },
+        });
+      } else {
+        await setSpokenAttendance.mutateAsync({
+          memberId: write.memberId,
+          day: write.date,
+          status: write.status,
+          note: null,
+        });
+      }
+      hapticSuccess();
+      setAnswer({ kind: 'text', text: `${line} ${t.company.voiceSaved}` });
+    } catch {
+      setAnswer({ kind: 'text', text: t.company.couldNotSave });
+    } finally {
+      companySaving.current = false;
+    }
   };
 
   // Ask another question: clear the answer and reopen the mic.
@@ -3049,37 +3159,46 @@ export default function VoiceScreen() {
   // The one action area at the foot. It holds the same slots in every step; only
   // what sits in them changes.
   const footerSpec: FooterSpec =
-    phase === 'answer'
+    phase === 'answer' && answer?.kind === 'company' && answer.plan.status === 'confirm'
       ? {
           primary: {
-            label: t.voiceScreen.askSomethingElse,
-            icon: 'chatbubble-outline',
-            onPress: askAgain,
+            label: t.company.voiceConfirm,
+            icon: 'checkmark',
+            onPress: () => void confirmCompanyVoice(),
           },
+          secondary: { label: t.cancel, onPress: askAgain },
         }
-      : phase === 'review'
+      : phase === 'answer'
         ? {
             primary: {
-              label: saving ? t.voiceScreen.statusSaving : saveLabel,
-              disabled: !canSave,
-              onPress: () => void save(),
+              label: t.voiceScreen.askSomethingElse,
+              icon: 'chatbubble-outline',
+              onPress: askAgain,
             },
           }
-        : phase === 'saved'
+        : phase === 'review'
           ? {
-              primary: { label: t.voiceScreen.done, icon: 'checkmark', onPress: finishVoice },
-              secondary: { label: t.voiceScreen.addAnother, onPress: addAnother },
+              primary: {
+                label: saving ? t.voiceScreen.statusSaving : saveLabel,
+                disabled: !canSave,
+                onPress: () => void save(),
+              },
             }
-          : phase === 'committing' && autoBanner?.needsConfirm
+          : phase === 'saved'
             ? {
-                primary: {
-                  label: t.voice.autoConfirm,
-                  onPress: () => runAutoCommit(autoBanner.fallback),
-                },
+                primary: { label: t.voiceScreen.done, icon: 'checkmark', onPress: finishVoice },
+                secondary: { label: t.voiceScreen.addAnother, onPress: addAnother },
               }
-            : phase === 'agent'
-              ? (panelFooter ?? {})
-              : {};
+            : phase === 'committing' && autoBanner?.needsConfirm
+              ? {
+                  primary: {
+                    label: t.voice.autoConfirm,
+                    onPress: () => runAutoCommit(autoBanner.fallback),
+                  },
+                }
+              : phase === 'agent'
+                ? (panelFooter ?? {})
+                : {};
 
   // The stage (headline, mic, status, wave) is the same in every phase until a
   // card is answering: while listening the mic panel reports its state up,

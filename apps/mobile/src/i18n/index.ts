@@ -2370,6 +2370,17 @@ export interface UiStrings {
     voicePendingNone: string;
     voicePendingReview: string;
     voicePendingMine: string;
+    voiceEntryCard: string;
+    voiceAttendanceCard: string;
+    voiceWhenToday: string;
+    voiceWhenYesterday: string;
+    voiceAskAmount: string;
+    voiceAskWho: string;
+    voiceAskUnknown: string;
+    voiceAskWhich: string;
+    voiceOwnerOnly: string;
+    voiceConfirm: string;
+    voiceSaved: string;
     paymentSettings: string;
     dailyRateHint: string;
     mileageRateHint: string;
@@ -11819,6 +11830,17 @@ const en: UiStrings = {
     voicePendingNone: 'Nothing is waiting for approval.',
     voicePendingReview: 'Waiting for your approval: {count} · {amount}',
     voicePendingMine: 'Your entries waiting for approval: {count} · {amount}',
+    voiceEntryCard: '{kind} {amount} to {name}, {when}',
+    voiceAttendanceCard: '{name}: {status}, {when}',
+    voiceWhenToday: 'today',
+    voiceWhenYesterday: 'yesterday',
+    voiceAskAmount: 'How much? Say it again with the amount.',
+    voiceAskWho: 'Who is it for? Say it again with the name.',
+    voiceAskUnknown: "I couldn't find {name} in your team. Say it again with the name as saved.",
+    voiceAskWhich: 'Which one: {names}? Say it again with the full name.',
+    voiceOwnerOnly: 'Only an owner records wages. Add an advance or bata instead.',
+    voiceConfirm: 'Confirm',
+    voiceSaved: 'Saved.',
     paymentSettings: 'Payment settings',
     dailyRateHint: 'Use this for daily allowance calculations',
     mileageRateHint: 'Use this for travel reimbursements',
@@ -20698,6 +20720,17 @@ const ta: UiStrings = {
     voicePendingNone: 'ஒப்புதலுக்காக எதுவும் காத்திருக்கவில்லை.',
     voicePendingReview: 'உங்கள் ஒப்புதலுக்காகக் காத்திருப்பவை: {count} · {amount}',
     voicePendingMine: 'ஒப்புதலுக்காகக் காத்திருக்கும் உங்கள் பதிவுகள்: {count} · {amount}',
+    voiceEntryCard: '{kind} {amount} - {name}, {when}',
+    voiceAttendanceCard: '{name}: {status}, {when}',
+    voiceWhenToday: 'இன்று',
+    voiceWhenYesterday: 'நேற்று',
+    voiceAskAmount: 'எவ்வளவு? தொகையுடன் மீண்டும் சொல்லுங்கள்.',
+    voiceAskWho: 'யாருக்கு? பெயருடன் மீண்டும் சொல்லுங்கள்.',
+    voiceAskUnknown: 'உங்கள் குழுவில் {name} கிடைக்கவில்லை. சேமித்த பெயரில் மீண்டும் சொல்லுங்கள்.',
+    voiceAskWhich: 'எது: {names}? முழுப் பெயருடன் மீண்டும் சொல்லுங்கள்.',
+    voiceOwnerOnly: 'சம்பளத்தை உரிமையாளர் மட்டுமே பதிவு செய்யலாம். முன்பணம் அல்லது படியைச் சேர்க்கவும்.',
+    voiceConfirm: 'உறுதி செய்',
+    voiceSaved: 'சேமிக்கப்பட்டது.',
     paymentSettings: 'கட்டண அமைப்புகள்',
     dailyRateHint: 'தினசரி படி கணக்கீட்டுக்குப் பயன்படுத்தவும்',
     mileageRateHint: 'பயணச் செலவு திருப்பிக் கொடுப்பதற்குப் பயன்படுத்தவும்',
@@ -29626,6 +29659,17 @@ const hi: UiStrings = {
     voicePendingNone: 'मंज़ूरी के लिए कुछ भी बाकी नहीं है।',
     voicePendingReview: 'आपकी मंज़ूरी के लिए बाकी: {count} · {amount}',
     voicePendingMine: 'मंज़ूरी के लिए बाकी आपकी एंट्री: {count} · {amount}',
+    voiceEntryCard: '{kind} {amount} - {name}, {when}',
+    voiceAttendanceCard: '{name}: {status}, {when}',
+    voiceWhenToday: 'आज',
+    voiceWhenYesterday: 'कल',
+    voiceAskAmount: 'कितना? रकम के साथ फिर से बोलें।',
+    voiceAskWho: 'किसके लिए? नाम के साथ फिर से बोलें।',
+    voiceAskUnknown: 'आपकी टीम में {name} नहीं मिला। सेव किए नाम से फिर बोलें।',
+    voiceAskWhich: 'कौन सा: {names}? पूरा नाम बोलकर फिर कहें।',
+    voiceOwnerOnly: 'वेतन सिर्फ़ मालिक दर्ज कर सकता है। एडवांस या भत्ता जोड़ें।',
+    voiceConfirm: 'पक्का करें',
+    voiceSaved: 'सेव हो गया।',
     paymentSettings: 'भुगतान सेटिंग्स',
     dailyRateHint: 'दैनिक भत्ते की गणना के लिए इसका उपयोग करें',
     mileageRateHint: 'यात्रा प्रतिपूर्ति के लिए इसका उपयोग करें',
@@ -38555,6 +38599,17 @@ const ar: UiStrings = {
     voicePendingNone: 'لا شيء بانتظار الموافقة.',
     voicePendingReview: 'بانتظار موافقتك: {count} · {amount}',
     voicePendingMine: 'إدخالاتك بانتظار الموافقة: {count} · {amount}',
+    voiceEntryCard: '{kind} {amount} إلى {name}، {when}',
+    voiceAttendanceCard: '{name}: {status}، {when}',
+    voiceWhenToday: 'اليوم',
+    voiceWhenYesterday: 'أمس',
+    voiceAskAmount: 'كم المبلغ؟ أعد الجملة مع المبلغ.',
+    voiceAskWho: 'لمن؟ أعد الجملة مع الاسم.',
+    voiceAskUnknown: 'لم أجد {name} في فريقك. أعد الجملة بالاسم كما هو محفوظ.',
+    voiceAskWhich: 'أي واحد: {names}؟ أعد الجملة بالاسم الكامل.',
+    voiceOwnerOnly: 'المالك فقط يسجل الرواتب. أضف سلفة أو بدل بدلاً من ذلك.',
+    voiceConfirm: 'تأكيد',
+    voiceSaved: 'تم الحفظ.',
     paymentSettings: 'إعدادات الدفع',
     dailyRateHint: 'استخدمه لحساب البدل اليومي',
     mileageRateHint: 'استخدمه لتعويضات السفر',
