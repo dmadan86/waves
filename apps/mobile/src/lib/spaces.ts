@@ -6,7 +6,7 @@ import AsyncStorage from '@react-native-async-storage/async-storage';
  */
 export type Space = 'personal' | 'money' | (string & {});
 
-/** How the switcher moves from `current` to `target`; leaving the Home stack pushes, coming back pops. */
+/** How the switcher moves from `current` to `target`: Home and Personal share one (tabs) entry, a group space is pushed from them and replaced by the next switch. */
 export function spaceMove(
   current: Space,
   target: Space,
@@ -18,7 +18,8 @@ export function spaceMove(
       href: '/',
       how: current === 'money' && segments[0] !== '(tabs)' ? 'dismissTo' : 'navigate',
     };
-  if (target === 'money') return { href: '/me', how: current === 'personal' ? 'push' : 'navigate' };
+  // navigate, like the bar's Personal tab: a pushed second (tabs) would leave two Homes to back out of.
+  if (target === 'money') return { href: '/me', how: 'navigate' };
   return { href: `/group/${target}`, how: fromHome ? 'push' : 'replace' };
 }
 
@@ -112,13 +113,18 @@ export async function followSpace(userId: string | null, space: Space): Promise<
 }
 
 /** Call on an explicit switch (sheet tap, create, accept invite); the cold-start redirect never calls it. */
-export async function rememberSpace(userId: string | null, space: Space): Promise<void> {
+export async function rememberSpace(
+  userId: string | null,
+  space: Space,
+  /** False for a Family/Couple household: remembered as the last space, but not as the last company. */
+  isCompany = true,
+): Promise<void> {
   if (userId === null) return;
   if (space === 'money') space = 'personal'; // cold start opens the with-people Home either way
   written.set(userId, space);
   try {
     await AsyncStorage.setItem(key(userId), space);
-    if (space !== 'personal' && space !== 'money')
+    if (isCompany && space !== 'personal' && space !== 'money')
       await AsyncStorage.setItem(companyKey(userId), space);
   } catch {
     // Remembering is a convenience; a failed write just means Personal next launch.

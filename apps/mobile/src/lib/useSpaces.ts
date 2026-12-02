@@ -19,9 +19,12 @@ import {
 } from '@/lib/spaces';
 
 /** Remembers the viewer's explicit space switch. */
-export function useRememberSpace(): (space: Space) => void {
+export function useRememberSpace(): (space: Space, isCompany?: boolean) => void {
   const viewerId = useViewerId();
-  return useCallback((space) => void rememberSpace(viewerId, space), [viewerId]);
+  return useCallback(
+    (space, isCompany) => void rememberSpace(viewerId, space, isCompany),
+    [viewerId],
+  );
 }
 
 /**

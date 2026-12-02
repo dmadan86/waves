@@ -172,13 +172,13 @@ export function SpaceSwitchSheet({
   const go = (space: Space) => {
     onClose();
     if (space === current) return;
-    remember(space);
+    remember(space, !families.some((g) => g.id === space));
     const name =
       space === 'personal'
         ? t.homeDash.withPeople
         : space === 'money'
           ? t.spaces.personal
-          : companies.find((g) => g.id === space)?.name?.trim() || t.company.tab;
+          : [...companies, ...families].find((g) => g.id === space)?.name?.trim() || t.company.tab;
     toast.show(fill(t.spaces.switchedTo, { name }));
     const { href, how } = spaceMove(current, space, segments);
     router[how](href as never);
@@ -227,15 +227,7 @@ export function SpaceSwitchSheet({
         }
       />
       {families.map((g) => (
-        <FamilyRow
-          key={g.id}
-          group={g}
-          current={g.id === current}
-          onPress={() => {
-            onClose();
-            if (g.id !== current) router.push(`/group/${g.id}`);
-          }}
-        />
+        <FamilyRow key={g.id} group={g} current={g.id === current} onPress={() => go(g.id)} />
       ))}
       {companies.map((g) => (
         <CompanyRow
