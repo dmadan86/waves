@@ -188,6 +188,9 @@ function RecurringScreenBody() {
           totalColor={income ? theme.color.incomeText : theme.color.expenseText}
           open={open}
           onToggle={() => toggle(key, fallbackOpen)}
+          icon={income ? 'arrow-down-outline' : 'arrow-up-outline'}
+          tint={income ? theme.color.positiveSoft : theme.color.negativeSoft}
+          card={!open}
         />
         {open ? (
           <ListCard>
@@ -278,8 +281,11 @@ function RecurringScreenBody() {
                 {paid.length > 0 ? (
                   <View style={{ gap: theme.spacing.sm }}>
                     <FoldHeader
-                      title={`✓ ${t.planMonth.paidThisMonth} · ${paid.length}`}
+                      title={`${t.planMonth.paidThisMonth} · ${paid.length}`}
                       total={totalText(paid)}
+                      icon="checkmark"
+                      tint={theme.color.brandSoft}
+                      card={!isOpen('paid', false)}
                       open={isOpen('paid', false)}
                       onToggle={() => toggle('paid', false)}
                     />

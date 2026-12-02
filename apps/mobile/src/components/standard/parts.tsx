@@ -78,7 +78,10 @@ export function SegmentedPills<T extends string>({
   value,
   onChange,
   filled = false,
+  stretch = false,
 }: {
+  /** Equal-width segments across the full row (Plan's Recurring | Budgets | Loans). */
+  stretch?: boolean;
   /** The chosen segment is a solid accent pill (Personal Home's period switch). */
   filled?: boolean;
   options: readonly { value: T; label: string; icon?: keyof typeof Ionicons.glyphMap }[];
@@ -108,6 +111,7 @@ export function SegmentedPills<T extends string>({
             // Vertical only: neighbours share the row, so sideways slop would overlap them. 32 + 12 = 44dp.
             hitSlop={{ top: 6, bottom: 6 }}
             style={{
+              ...(stretch ? { flex: 1, minWidth: 0 } : null),
               minHeight: 32,
               paddingHorizontal: theme.spacing.md,
               borderRadius: theme.radius.sm,
