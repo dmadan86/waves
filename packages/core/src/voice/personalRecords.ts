@@ -39,7 +39,10 @@ export function nextDueDate(today: string, date: string): string {
 export function dueDateForDay(today: string, day: number): string {
   const year = Number(today.slice(0, 4));
   const month = Number(today.slice(5, 7));
-  return nextDueDate(today, `${year}-${pad(month)}-${pad(Math.min(Math.max(day, 1), lastDay(year, month)))}`);
+  return nextDueDate(
+    today,
+    `${year}-${pad(month)}-${pad(Math.min(Math.max(day, 1), lastDay(year, month)))}`,
+  );
 }
 
 /** The built-in income source ids the agent may name, without the `inc.` prefix. */
@@ -49,7 +52,10 @@ export const INCOME_SOURCE_WORDS: readonly string[] = Object.values(IncomeSource
 
 /** A spoken source word to a stored income category; unknown words are "other". */
 export function incomeCategoryFor(word: string | null | undefined): string {
-  const key = (word ?? '').trim().toLowerCase().replace(/^inc\./, '');
+  const key = (word ?? '')
+    .trim()
+    .toLowerCase()
+    .replace(/^inc\./, '');
   return INCOME_SOURCE_WORDS.includes(key) ? `inc.${key}` : IncomeSourceId.Other;
 }
 
@@ -64,7 +70,9 @@ function amountOf(text: string): number | null {
   // The ordinal ("10th") is a day, not money.
   const match = NUMBER.exec(text.replace(/\b\d{1,2}(?:st|nd|rd|th)\b/gi, ' '));
   if (!match) return null;
-  const value = Number(match[1].replace(/,/g, '')) * (match[2] ? SCALE[match[2].toLowerCase()] : 1);
+  const value =
+    Number((match[1] ?? '').replace(/,/g, '')) *
+    (match[2] ? (SCALE[match[2].toLowerCase()] ?? 1) : 1);
   return Number.isFinite(value) && value > 0 ? value : null;
 }
 
@@ -110,7 +118,8 @@ export function detectPersonalRecord(
       : null;
   }
   if (INCOME_VERB.test(text)) {
-    const category = SOURCE_WORDS.find(([pattern]) => pattern.test(text))?.[1] ?? IncomeSourceId.Other;
+    const category =
+      SOURCE_WORDS.find(([pattern]) => pattern.test(text))?.[1] ?? IncomeSourceId.Other;
     return { kind: 'income', amountMajor, note: note(text) || 'Income', category };
   }
   return null;
