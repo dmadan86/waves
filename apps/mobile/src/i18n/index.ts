@@ -3899,6 +3899,15 @@ export interface UiStrings {
   /** The Speak-an-expense capture surface (voice.tsx, VoiceCapture). */
   voiceScreen: {
     askSomethingElse: string;
+    /** Under the title while the screen is answering a question. */
+    askSubtitle: string;
+    biggestExpense: string;
+    /** Under a long answer list: {n} more rows. */
+    showMoreRows: string;
+    /** After the count, in the answer's header: {amount}. */
+    totalIs: string;
+    sortByAmount: string;
+    sortByDate: string;
     askWhoOwes: string;
     askWhoIOwe: string;
     headline: string;
@@ -3938,6 +3947,8 @@ export interface UiStrings {
     stripSpeak: string;
     stripAdded: string;
     stripSaved: string;
+    /** The Added tab with nothing added yet. */
+    addedEmpty: string;
     added: string;
     splitEqually: string;
     youPaid: string;
@@ -3982,6 +3993,8 @@ export interface UiStrings {
     holdReadingMany: string;
     /** Hold-to-talk summary after a queued run: {n} added. */
     holdAddedMany: PluralForms;
+    /** The answer list's header count. */
+    answerCount: PluralForms;
     /** Hold-to-talk summary: {n} left as drafts in Review. */
     holdInReview: PluralForms;
     /** Name span in the heard line: {word} as said, {name} as matched. */
@@ -3989,6 +4002,8 @@ export interface UiStrings {
     /** Sheet title for fixing a heard name: {word} as said. */
     heardPick: string;
     title: string;
+    /** Under the title: what this screen does. */
+    subtitle: string;
     prompt: string;
     example: string;
     /** "Try saying…" and three things to say, under the mic. The blanks are
@@ -13334,6 +13349,12 @@ const en: UiStrings = {
   },
   voiceScreen: {
     askSomethingElse: 'Ask something else',
+    askSubtitle: 'Ask anything about your expenses',
+    biggestExpense: 'Biggest expense',
+    showMoreRows: 'Show {n} more',
+    totalIs: 'Total {amount}',
+    sortByAmount: 'Sort by amount',
+    sortByDate: 'Sort by date',
     askWhoOwes: 'Who owes me?',
     askWhoIOwe: 'Who do I owe?',
     headline: 'Just say it naturally',
@@ -13373,6 +13394,7 @@ const en: UiStrings = {
     stripSpeak: 'Speak',
     stripAdded: 'Added',
     stripSaved: 'Saved',
+    addedEmpty: 'Nothing added yet. Speak an expense to see it here.',
     added: 'Added',
     splitEqually: 'split equally',
     youPaid: 'you paid',
@@ -13410,10 +13432,12 @@ const en: UiStrings = {
     holdAdded: 'Added {amount} to {where}',
     holdReadingMany: 'Reading {count}…',
     holdAddedMany: { one: 'Added {n} expense', other: 'Added {n} expenses' },
+    answerCount: { one: '{n} expense', other: '{n} expenses' },
     holdInReview: { one: '{n} in Review', other: '{n} in Review' },
     heardSpan: 'Heard {word}, matched {name}. Tap to change',
     heardPick: 'Who is “{word}”?',
     title: 'Speak an expense',
+    subtitle: 'Say it naturally, we’ll add it for you.',
     prompt: 'Say what you spent',
     example: 'e.g. “add 500 to Goa trip”',
     trySaying: 'Try saying…',
@@ -22194,6 +22218,12 @@ const ta: UiStrings = {
   },
   voiceScreen: {
     askSomethingElse: 'வேறு ஏதாவது கேளுங்கள்',
+    askSubtitle: 'உங்கள் செலவுகளைப் பற்றி எதையும் கேளுங்கள்',
+    biggestExpense: 'மிகப்பெரிய செலவு',
+    showMoreRows: 'மேலும் {n} காட்டு',
+    totalIs: 'மொத்தம் {amount}',
+    sortByAmount: 'தொகையால் வரிசைப்படுத்து',
+    sortByDate: 'தேதியால் வரிசைப்படுத்து',
     askWhoOwes: 'எனக்கு யார் பணம் தர வேண்டும்?',
     askWhoIOwe: 'நான் யாருக்குப் பணம் தர வேண்டும்?',
     headline: 'இயல்பாகச் சொல்லுங்கள்',
@@ -22234,6 +22264,7 @@ const ta: UiStrings = {
     stripSpeak: 'பேசுங்கள்',
     stripAdded: 'சேர்த்தது',
     stripSaved: 'சேமித்தது',
+    addedEmpty: 'இன்னும் எதுவும் சேர்க்கவில்லை. செலவைச் சொன்னால் இங்கே தெரியும்.',
     added: 'சேர்க்கப்பட்டது',
     splitEqually: 'சமமாகப் பிரிப்பு',
     youPaid: 'நீங்கள் செலுத்தினீர்கள்',
@@ -22271,10 +22302,12 @@ const ta: UiStrings = {
     holdAdded: '{where} இல் {amount} சேர்க்கப்பட்டது',
     holdReadingMany: '{count} படிக்கிறேன்…',
     holdAddedMany: { one: '{n} செலவு சேர்க்கப்பட்டது', other: '{n} செலவுகள் சேர்க்கப்பட்டன' },
+    answerCount: { one: '{n} செலவு', other: '{n} செலவுகள்' },
     holdInReview: { one: 'மதிப்பாய்வில் {n}', other: 'மதிப்பாய்வில் {n}' },
     heardSpan: '{word} என்று கேட்டது, {name} என்று பொருத்தப்பட்டது. மாற்ற தட்டவும்',
     heardPick: '“{word}” யார்?',
     title: 'செலவைப் பேசு',
+    subtitle: 'இயல்பாகச் சொல்லுங்கள், நாங்கள் சேர்த்து விடுவோம்.',
     prompt: 'நீங்கள் என்ன செலவழித்தீர்கள் என்று சொல்',
     example: 'உ.தா. “கோவா டிரிப்பில் 500 சேர்”',
     trySaying: 'இப்படிச் சொல்லிப் பாருங்கள்…',
@@ -31096,6 +31129,12 @@ const hi: UiStrings = {
   },
   voiceScreen: {
     askSomethingElse: 'कुछ और पूछें',
+    askSubtitle: 'अपने खर्चों के बारे में कुछ भी पूछें',
+    biggestExpense: 'सबसे बड़ा खर्च',
+    showMoreRows: '{n} और दिखाएँ',
+    totalIs: 'कुल {amount}',
+    sortByAmount: 'राशि के अनुसार क्रमबद्ध करें',
+    sortByDate: 'तारीख़ के अनुसार क्रमबद्ध करें',
     askWhoOwes: 'मेरा पैसा किस पर बाकी है?',
     askWhoIOwe: 'मुझे किसे पैसे देने हैं?',
     headline: 'बस सहज रूप से बोलिए',
@@ -31135,6 +31174,7 @@ const hi: UiStrings = {
     stripSpeak: 'बोलें',
     stripAdded: 'जुड़ा',
     stripSaved: 'सहेजा',
+    addedEmpty: 'अभी कुछ नहीं जुड़ा। खर्च बोलिए, वह यहाँ दिखेगा।',
     added: 'जोड़ा गया',
     splitEqually: 'बराबर बाँटा',
     youPaid: 'आपने चुकाया',
@@ -31172,10 +31212,12 @@ const hi: UiStrings = {
     holdAdded: '{where} में {amount} जोड़ दिया',
     holdReadingMany: '{count} पढ़ रहा हूँ…',
     holdAddedMany: { one: '{n} खर्च जोड़ा', other: '{n} खर्च जोड़े' },
+    answerCount: { one: '{n} खर्च', other: '{n} खर्च' },
     holdInReview: { one: 'समीक्षा में {n}', other: 'समीक्षा में {n}' },
     heardSpan: '{word} सुना, {name} से मिलाया। बदलने के लिए टैप करें',
     heardPick: '“{word}” कौन है?',
     title: 'खर्च बोलें',
+    subtitle: 'सहज बोलिए, हम इसे जोड़ देंगे।',
     prompt: 'बताएँ आपने क्या खर्च किया',
     example: 'जैसे “गोवा ट्रिप में 500 जोड़ें”',
     trySaying: 'ऐसे बोलकर देखें…',
@@ -40056,6 +40098,12 @@ const ar: UiStrings = {
   },
   voiceScreen: {
     askSomethingElse: 'اسأل عن شيء آخر',
+    askSubtitle: 'اسأل عن أي شيء بخصوص مصاريفك',
+    biggestExpense: 'أكبر مصروف',
+    showMoreRows: 'عرض {n} أخرى',
+    totalIs: 'الإجمالي {amount}',
+    sortByAmount: 'الترتيب حسب المبلغ',
+    sortByDate: 'الترتيب حسب التاريخ',
     askWhoOwes: 'من يدين لي؟',
     askWhoIOwe: 'لمن أدين؟',
     headline: 'قلها ببساطة',
@@ -40095,6 +40143,7 @@ const ar: UiStrings = {
     stripSpeak: 'تحدّث',
     stripAdded: 'أُضيف',
     stripSaved: 'حُفظ',
+    addedEmpty: 'لم تُضف أي شيء بعد. قل مصروفًا بصوتك لتراه هنا.',
     added: 'أُضيف',
     splitEqually: 'قُسّم بالتساوي',
     youPaid: 'أنت دفعت',
@@ -40138,6 +40187,13 @@ const ar: UiStrings = {
       many: 'أُضيف {n} مصروفًا',
       other: 'أُضيف {n} مصروف',
     },
+    answerCount: {
+      one: 'مصروف واحد',
+      two: 'مصروفان',
+      few: '{n} مصاريف',
+      many: '{n} مصروفًا',
+      other: '{n} مصروف',
+    },
     holdInReview: {
       one: 'واحد في المراجعة',
       two: 'اثنان في المراجعة',
@@ -40148,6 +40204,7 @@ const ar: UiStrings = {
     heardSpan: 'سُمع {word}، طابق مع {name}. اضغط للتغيير',
     heardPick: 'من هو «{word}»؟',
     title: 'انطق مصروفًا',
+    subtitle: 'قلها بشكل طبيعي وسنضيفها لك.',
     prompt: 'قل ماذا أنفقت',
     example: 'مثل: «أضف 500 إلى رحلة جوا»',
     trySaying: 'جرّب أن تقول…',
