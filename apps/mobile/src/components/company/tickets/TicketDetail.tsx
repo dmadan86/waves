@@ -213,9 +213,9 @@ export function TicketDetail({ groupId, ticketId }: { groupId: string; ticketId:
   const comments = timeline.filter((e) => e.comment);
   const events = timeline.filter((e) => !e.comment);
   const round = {
-    width: 40,
-    height: 40,
-    borderRadius: 20,
+    width: 44,
+    height: 44,
+    borderRadius: 22,
     alignItems: 'center' as const,
     justifyContent: 'center' as const,
     backgroundColor: theme.color.surface,
@@ -305,7 +305,6 @@ export function TicketDetail({ groupId, ticketId }: { groupId: string; ticketId:
                 accessibilityRole="button"
                 accessibilityLabel={s.more}
                 onPress={() => setMenu(true)}
-                hitSlop={4}
                 style={round}
               >
                 <Ionicons name="ellipsis-vertical" size={20} color={theme.color.text} />
@@ -355,7 +354,6 @@ export function TicketDetail({ groupId, ticketId }: { groupId: string; ticketId:
                         accessibilityRole="button"
                         accessibilityLabel={s.call}
                         onPress={() => void Linking.openURL(`tel:${tk.clientPhone}`)}
-                        hitSlop={4}
                         style={round}
                       >
                         <Ionicons name="call-outline" size={20} color={ink.blue} />
@@ -364,7 +362,6 @@ export function TicketDetail({ groupId, ticketId }: { groupId: string; ticketId:
                         accessibilityRole="button"
                         accessibilityLabel={s.whatsapp}
                         onPress={() => void Linking.openURL(whatsappUrl(tk.clientPhone!))}
-                        hitSlop={4}
                         style={round}
                       >
                         <Ionicons name="logo-whatsapp" size={20} color={ink.whatsapp} />

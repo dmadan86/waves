@@ -279,9 +279,9 @@ export function ClientDetail({ groupId, clientId }: { groupId: string; clientId:
     : [];
 
   const round = {
-    width: 40,
-    height: 40,
-    borderRadius: 20,
+    width: 44,
+    height: 44,
+    borderRadius: 22,
     alignItems: 'center' as const,
     justifyContent: 'center' as const,
     backgroundColor: theme.scheme === 'dark' ? 'rgba(20,20,34,0.82)' : theme.color.surface,
@@ -439,7 +439,6 @@ export function ClientDetail({ groupId, clientId }: { groupId: string; clientId:
                       accessibilityRole="button"
                       accessibilityLabel={s.call}
                       onPress={() => void Linking.openURL(`tel:${client.phone}`)}
-                      hitSlop={4}
                       style={round}
                     >
                       <Ionicons name="call-outline" size={20} color={theme.color.brand} />
@@ -459,7 +458,6 @@ export function ClientDetail({ groupId, clientId }: { groupId: string; clientId:
                     accessibilityRole="button"
                     accessibilityLabel={s.more}
                     onPress={() => setMenu(true)}
-                    hitSlop={4}
                     style={round}
                   >
                     <Ionicons name="ellipsis-vertical" size={20} color={theme.color.text} />
