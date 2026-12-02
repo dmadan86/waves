@@ -276,6 +276,33 @@ describe('answerMoneyQuestion', () => {
   });
 });
 
+describe('longer periods and comparisons', () => {
+  it('names the dates of "last 2 months"', () => {
+    const query = parseMoneyQuestion('how much did I spend on food last 2 months', TODAY)!;
+    const answer = answerMoneyQuestion(query, ctx());
+    expect(answer.text).toMatch(/^You spent ₹300 on Food & drink from 1 Aug to 30 Sept?$/);
+    expect(answer.chips.map((chip) => chip.selected)).toEqual([true]);
+  });
+  it('answers both sides of "vs", one sentence each, with no period chips', () => {
+    const query = parseMoneyQuestion(
+      'how much did I spend on food last 2 months vs this month',
+      TODAY,
+    )!;
+    const answer = answerMoneyQuestion(query, ctx());
+    const [first, second] = answer.text.split('\n');
+    expect(first).toMatch(/^You spent ₹300 on Food & drink from 1 Aug to 30 Sept?$/);
+    expect(second).toBe('You spent ₹2,400 on Food & drink this month');
+    expect(answer.chips).toEqual([]);
+  });
+  it('says the range in every language', () => {
+    for (const language of ['hi', 'ta', 'ar'] as const) {
+      const query = parseMoneyQuestion('how much did I spend last 2 months', TODAY)!;
+      const text = answerMoneyQuestion(query, ctx(language)).text;
+      expect(text).not.toMatch(/[{}]|from/);
+    }
+  });
+});
+
 describe('period chips', () => {
   it('shows this month with last month beside it when no period was named', () => {
     const query = parseMoneyQuestion('how much did I spend on food', TODAY)!;

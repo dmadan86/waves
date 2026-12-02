@@ -238,12 +238,20 @@ export function periodPhrase(query: SpendQuery, ctx: AnswerContext): string {
   if (query.periodKey === 'year') {
     return fill(s.sqWhenInYear, { year: query.period.from.slice(0, 4) });
   }
+  if (query.periodKey === 'range') {
+    return fill(s.sqWhenRange, {
+      from: shortDate(query.period.from, ctx.locale),
+      to: shortDate(query.period.to, ctx.locale),
+    });
+  }
   return s[WHEN_KEYS[query.periodKey as FixedPeriod]];
 }
 
 function periodLabel(query: SpendQuery, ctx: AnswerContext): string {
   if (query.periodKey === 'month') return monthWord(query.period.from, ctx.today, ctx.locale);
   if (query.periodKey === 'year') return query.period.from.slice(0, 4);
+  if (query.periodKey === 'range')
+    return `${shortDate(query.period.from, ctx.locale)} – ${shortDate(query.period.to, ctx.locale)}`;
   return ctx.strings[CHIP_KEYS[query.periodKey as FixedPeriod]];
 }
 
@@ -327,6 +335,13 @@ function catalogKeyFor(query: SpendQuery, catalog: readonly SpendCatalogEntry[])
 
 /** Answer one parsed question, in words, with its chips and its link. */
 export function answerMoneyQuestion(query: SpendQuery, ctx: AnswerContext): AssistantAnswer {
+  if (query.compare) {
+    // "... vs this month": one sentence per period. No chips: there is no single period to swap.
+    const { compare, ...first } = query;
+    const a = answerMoneyQuestion(first, ctx);
+    const b = answerMoneyQuestion({ ...first, ...compare, assumedPeriod: false }, ctx);
+    return { ...a, text: `${a.text}\n${b.text}`, query, chips: [] };
+  }
   const s = ctx.strings;
   const { data } = ctx;
 

@@ -1347,7 +1347,8 @@ export function detectOwedDirection(transcript: string): 'owed' | 'owe' | null {
     .trim()
     .replace(/[?!.]+$/u, '')
     .trim();
-  const suffix = '(?: money)?(?: overall| in total| across (?:all )?(?:my )?groups)?';
+  const suffix =
+    '(?: money)?(?: the most| most)?(?: overall| in total| across (?:all )?(?:my )?groups)?';
   if (
     new RegExp(
       '^(?:who (?:owes|owe|was|owns|knows) me|what am i owed|how much am i owed)' + suffix + '$',

@@ -189,6 +189,8 @@ export interface SavedBarContext {
   /** What has been filled in so far, in the order it was. */
   readonly filled: readonly FilledKind[];
   readonly controls: SavedBarControls;
+  /** The Group / Split / Note chips, for the bar to draw between its card and Undo. */
+  readonly below?: ReactNode;
 }
 
 /** How long "Saved ✓" stays up when there is nothing to ask. */
@@ -1135,12 +1137,101 @@ export function VoiceFollowUps({
     .filter(Boolean);
   const summary = items.length > 0 ? fill(f.savedWith, { items: items.join(' + ') }) : f.saved;
 
+  // Group / Split / Note: under the saved bar's card when it draws one, else here.
+  const addNowNode = addNow ? (
+    <View style={{ gap: theme.spacing.sm }}>
+      {heard ? (
+        <HeardLine
+          transcript={heard}
+          saved={saved}
+          local={local}
+          busy={busy}
+          onFix={async (next) => {
+            const before = saved;
+            if (!(await persist(next))) return false;
+            // Lazy: analytics stays out of this screen's import graph.
+            /* eslint-disable @typescript-eslint/no-require-imports */
+            const telemetry =
+              require('@/lib/voiceTelemetry') as typeof import('@/lib/voiceTelemetry');
+            /* eslint-enable @typescript-eslint/no-require-imports */
+            telemetry.trackVoiceFix('name');
+            onUndoable?.({ kind: 'edit', previous: before, what: 'answer' });
+            return true;
+          }}
+        />
+      ) : null}
+      <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: theme.spacing.xs }}>
+        {local.groups.length > 0 ? (
+          <>
+            <PickChip
+              label={`${t.voiceScreen.chipGroup} ▾`}
+              icon="people-outline"
+              selected={false}
+              disabled={busy}
+              onPress={() =>
+                setSheet({
+                  kind: 'group',
+                  groupId: saved.groupId ?? local.groups[0]?.id ?? '',
+                  from: null,
+                })
+              }
+            />
+            <PickChip
+              label={`${t.voiceScreen.chipSplit} ▾`}
+              icon="git-branch-outline"
+              selected={false}
+              disabled={busy}
+              onPress={() =>
+                setSheet({
+                  kind: 'split',
+                  groupId: saved.groupId ?? local.groups[0]?.id ?? '',
+                  memberIds: [],
+                  from: null,
+                })
+              }
+            />
+          </>
+        ) : null}
+        {saved.kind === 'group' && !saved.hasReceipt ? (
+          <PickChip
+            label={t.voiceScreen.chipReceipt}
+            selected={false}
+            disabled={busy}
+            onPress={() => receipt.scan()}
+          />
+        ) : null}
+        <PickChip
+          icon="document-text-outline"
+          label={t.voiceScreen.chipNote}
+          selected={noting}
+          disabled={busy}
+          onPress={() => setNoting((open) => !open)}
+        />
+      </View>
+      {noting ? (
+        <VoiceTypedAnswer
+          onSubmit={(text) => {
+            void persist(applyAnswer(saved, { kind: 'note', text })).then((ok) => {
+              if (ok) setNoting(false);
+            });
+          }}
+        />
+      ) : null}
+    </View>
+  ) : null;
+
   return (
     <View style={{ gap: theme.spacing.md }}>
       {renderSavedBar ? (
         // `controls` only touches the executor box inside callbacks, never while rendering.
         // eslint-disable-next-line react-hooks/refs
-        renderSavedBar({ state: saved, where: whereLabel, filled, controls })
+        renderSavedBar({
+          state: saved,
+          where: whereLabel,
+          filled,
+          controls,
+          below: addNowNode,
+        })
       ) : (
         <SavedSummary
           amount={amountLabel}
@@ -1218,84 +1309,7 @@ export function VoiceFollowUps({
         </View>
       ) : null}
 
-      {addNow ? (
-        <View style={{ gap: theme.spacing.sm }}>
-          {heard ? (
-            <HeardLine
-              transcript={heard}
-              saved={saved}
-              local={local}
-              busy={busy}
-              onFix={async (next) => {
-                const before = saved;
-                if (!(await persist(next))) return false;
-                // Lazy: analytics stays out of this screen's import graph.
-                /* eslint-disable @typescript-eslint/no-require-imports */
-                const telemetry =
-                  require('@/lib/voiceTelemetry') as typeof import('@/lib/voiceTelemetry');
-                /* eslint-enable @typescript-eslint/no-require-imports */
-                telemetry.trackVoiceFix('name');
-                onUndoable?.({ kind: 'edit', previous: before, what: 'answer' });
-                return true;
-              }}
-            />
-          ) : null}
-          <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: theme.spacing.xs }}>
-            {local.groups.length > 0 ? (
-              <>
-                <PickChip
-                  label={`${t.voiceScreen.chipGroup} ▾`}
-                  selected={false}
-                  disabled={busy}
-                  onPress={() =>
-                    setSheet({
-                      kind: 'group',
-                      groupId: saved.groupId ?? local.groups[0]?.id ?? '',
-                      from: null,
-                    })
-                  }
-                />
-                <PickChip
-                  label={`${t.voiceScreen.chipSplit} ▾`}
-                  selected={false}
-                  disabled={busy}
-                  onPress={() =>
-                    setSheet({
-                      kind: 'split',
-                      groupId: saved.groupId ?? local.groups[0]?.id ?? '',
-                      memberIds: [],
-                      from: null,
-                    })
-                  }
-                />
-              </>
-            ) : null}
-            {saved.kind === 'group' && !saved.hasReceipt ? (
-              <PickChip
-                label={t.voiceScreen.chipReceipt}
-                selected={false}
-                disabled={busy}
-                onPress={() => receipt.scan()}
-              />
-            ) : null}
-            <PickChip
-              label={t.voiceScreen.chipNote}
-              selected={noting}
-              disabled={busy}
-              onPress={() => setNoting((open) => !open)}
-            />
-          </View>
-          {noting ? (
-            <VoiceTypedAnswer
-              onSubmit={(text) => {
-                void persist(applyAnswer(saved, { kind: 'note', text })).then((ok) => {
-                  if (ok) setNoting(false);
-                });
-              }}
-            />
-          ) : null}
-        </View>
-      ) : null}
+      {renderSavedBar ? null : addNowNode}
 
       <InlineReceiptStatus receipt={receipt} />
       {sharing ? <InlineLoanShare loan={sharing} loans={personalLedger.loans} /> : null}
