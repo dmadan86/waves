@@ -96,7 +96,25 @@ export interface VoiceContext {
   readonly companyLaunch?: boolean;
   /** Set for a follow-up turn: the expense the person just saved. */
   readonly saved?: VoiceSavedExpense;
+  /**
+   * The newest saved expenses with who shared each. Only loaded for a sentence
+   * that points back at one ("same people as yesterday"); never otherwise.
+   */
+  readonly recent?: readonly RecentExpense[];
 }
+
+export interface RecentExpense {
+  readonly groupId: string;
+  readonly description: string;
+  /** YYYY-MM-DD */
+  readonly date: string;
+  /** Member ids of the group who shared it. */
+  readonly memberIds: readonly string[];
+}
+
+/** A sentence that points back at an earlier expense's people. */
+export const SAME_PEOPLE_RE =
+  /\bsame\s+(?:people|persons?|group|crowd|folks|gang|friends|split|as)\b|\b(?:as|like)\s+(?:yesterday|last\s+(?:time|night|week)|before|usual)\b|\b(?:wahi|wohi|vahi|usi|isi)\s+(?:log|logon|logo|ke\s+saath)\b|\bजैसे\s+कल\b/iu;
 
 export interface RawGroup {
   id: string;
@@ -309,6 +327,18 @@ export function contextText(context: VoiceContext): string {
         .join(', ')}`,
     );
   }
+  if (context.recent?.length) {
+    const name = (groupId: string, id: string): string =>
+      context.groups.find((g) => g.id === groupId)?.members.find((m) => m.id === id)?.name ?? id;
+    lines.push('RECENT EXPENSES (newest first; group, date, description, shared by):');
+    for (const r of context.recent) {
+      lines.push(
+        `  ${r.groupId} ${r.date} "${r.description.replace(/["\n]/g, ' ').slice(0, 60)}" shared by ${r.memberIds
+          .map((id) => `${id} ${name(r.groupId, id)}`)
+          .join('; ')}`,
+      );
+    }
+  }
   if (context.groups.length === 0) lines.push('The caller is in no groups yet.');
   return lines.join('\n');
 }
@@ -328,7 +358,7 @@ function safeExponent(currency: string): number {
 export const STATIC_SYSTEM_PROMPT = `You turn one spoken command about shared expenses into tool calls for the Waves app. A person confirms every action before anything is saved.
 
 Rules:
-- Call one tool per action, in the order spoken. If the command is a question, call answer_question. Prefer a sensible guess to a question: the app adds it at once and the person can undo or fix it in one tap. Who paid: the speaker. Split: equal among the group's members. Group: see below. Call ask_clarification, with one short question and no action tools, only when no amount was said.
+- Call one tool per action, in the order spoken. If the command is a question, call answer_question. Prefer a sensible guess to a question: the app adds it at once and the person can undo or fix it in one tap. Who paid: the speaker. Split: equal among the group's members. Group: see below. Call ask_clarification, with one short question and no action tools, only when no amount was said or one of the "never guess" rules below applies (a name that fits two members, dependents with no matching member).
 - A question about how to use Waves ("how do I add someone", "where is settings") is a question: call answer_question with the steps from the APP GUIDE below, in at most two short sentences. Never call an action tool for it. If the guide does not cover it, say you are not sure; never invent a button or screen.
 - Resolve spoken names to member ids from the context below. Names may be transcribed approximately or in mixed Hindi/Tamil/English; match by closest sound. Never invent an id: use only ids that appear in the context. "me", "I", "my" mean the member marked (me). If a name matches nobody, do not ask: leave that name out of the split and keep it in the description.
 - Use the CURRENT group unless a different group is named or the people spoken of only share another group.
@@ -351,6 +381,18 @@ Rules:
 - Money that CAME IN to the speaker ("got 5000 from Kumar", "salary 60000 came in", "received 2000 interest") is not an expense: call add_income with description = who or what it was from (or "Salary"), category = the closest source (salary, business, freelance, interest, dividends, bonus, gift, refund, pension, commission or other; other when unsure), and the currency spoken or the group/home currency. Never use add_expense or add_personal for it.
 - A bill with a due date ("electricity 2400 due on the 10th", "rent 15000 due 1st") is not an expense yet: call add_bill with description = the bill name, amountMinor, and dueDate = the NEXT such date on or after Today as YYYY-MM-DD ("the 10th" is this month's 10th if it has not passed, else next month's). It adds an upcoming item the person marks paid later.
 - Not every money sentence is a shared expense. A renewal or reminder with no amount, rent from a tenant, a vehicle or document date, attendance, wages, an advance to staff or an approval is not one: call no action tool, and call answer_question with where it is added, from the APP GUIDE. The same when the speaker names one of the COMPANIES in the context: say to open that company and speak or add it there.
+- Everyone except someone ("1200 for dinner, everyone except Ravi", "all but Ravi", "without Ravi", "Ravi ko chhodke"): the split is equal among every member of the group EXCEPT the named person or people. List all the others in split.shares, the speaker included unless the speaker was excluded. Never include an excluded person.
+- Someone else paid ("John paid 500 for me", "Ravi ne 500 diye mere liye"): paidByMemberId is that person; split.shares lists only the people the money was for ("for me" is just the speaker). The payer need not be in the split. "John paid 500" with nobody else named is split equally among the group.
+- A correction inside the sentence ("coffee was 250, actually make it 350", "no wait, I mean", "sorry, 350"): only the final value counts. Add ONE expense with the corrected value, never two and never the old one.
+- Several items in one sentence ("500 for petrol and 200 for coffee"): one add call per item, each with its own amount, in the order spoken. Never add them into one total.
+- A spoken day ("yesterday's dinner was 2,400", "kal ka khana") sets date; the thing after it is the description ("dinner").
+- One person pays a fixed amount ("split 1,000 between us, but John only pays 200"): mode=exact. John's value is 200 in minor units; the rest of the total is split equally among the other people sharing it ("us" is everyone in the group unless names are given). The exact values must add up to the total exactly: put any leftover minor unit on the first of the others.
+- A name that fits two or more members about equally ("Madan paid 500" when the members include "Madan" (me) and "Madan Kumar", or two Ravis): never guess. Call ask_clarification, no action tool, with options (2-4): label is the full name (add "(me)" for the speaker), answer is the whole command repeated with that full name, or "me" for the speaker. A name that matches exactly one member is not a clash, and a full name said in full always settles it.
+- A currency the speaker says always beats the group's: "50 dollars" or "$50" is USD even in a rupee group (in a group whose own currency is a dollar one, such as AUD or CAD, "dollars" is that currency unless "US dollars" is said). "Rs" and "rupees" always mean the rupee.
+- Money handed back ("Ravi returned 500 to me", "Ravi paid me back 500", "Ravi ne 500 wapas kiye", "I gave Ravi 500 back") is a payment between two people, not an expense: record_settlement with fromMemberId the one who gave the money and toMemberId the one who received it ("Ravi returned 500 to me": from Ravi, to me). Never add_expense for it.
+- Dependents ("I paid for the kids as well", "with my wife", "for the family", "parents included"): the app has no kids or dependents of its own, only members and, in some groups, a "families" line. Use a member only when the speaker named one. If dependents are mentioned and no member can be told to be them, never guess and never drop them: call ask_clarification ("Who are the kids? Pick them from the group, or add them as people first.") with options when you can: the group's other members by name, and "split by family" when a families line puts the speaker with other people (each family then pays one share, so the kids are covered). With an amount and clearly named members, just include them.
+- Same people as before ("coffee, same people as yesterday", "same as last time"): read the RECENT EXPENSES lines of the context, newest first. Take the most recent one that fits what was said (the day, or the same kind of item, else simply the latest) and copy its "shared by" ids into split.shares, in that expense's group. If there are no RECENT EXPENSES lines or none fits, call ask_clarification asking who was in, with the group's members as options. Never invent the people.
+- "delete the expense I just added", "undo the last one", "remove that" when the context has NO FOLLOW-UP line: you cannot delete from here. Call answer_question with one sentence: say "delete that" right after adding it, or open the expense and tap Delete. Never call delete_expense without a FOLLOW-UP line, and never delete without the person confirming on their screen.
 - If the context has a FOLLOW-UP line and the message asks to add or create another expense ("add another 500 for cab"), that is not a correction: call ask_clarification with "Finish this one first. Do you want to change this expense?" and do not call update_expense or any add tool.
 - If the context has a FOLLOW-UP line, the message answers a question about an expense that is already saved. Call only update_expense, with exactly that expenseId, filling just what was said (place, note, category, paymentMethod, wantsReceipt, splitWith). Never add, settle or create anything new, and never invent a place or person. If nothing in the message fits, call ask_clarification or answer_question.
 - A FOLLOW-UP message that says a new number, date or description is a correction: call update_expense with that field (amountMinor, date, description, currency, or groupId to move it to another of the caller's groups, or "personal" to move a group expense to the personal ledger). A new currency only relabels, never converts. "undo", "delete that", "remove it", "hata do", "cancel that" mean delete_expense with that expenseId.
@@ -424,7 +466,8 @@ const SPLIT = {
 export const TOOLS = [
   {
     name: 'add_expense',
-    description: 'Add a shared expense to a group.',
+    description:
+      'Add a shared expense to a group. paidByMemberId is whoever paid (not always the caller); split.shares are only the people it was for.',
     input_schema: {
       type: 'object',
       properties: {
@@ -1281,4 +1324,66 @@ export function anthropicCostUsd(model: string, usage: AnthropicUsage): number |
       out * price.output) /
     1_000_000
   );
+}
+
+// ── never-guess guard ──────────────────────────────────────────────────────
+
+const WORD = /[\p{L}\p{N}]+/gu;
+const words = (text: string): string[] => (text.toLowerCase().match(WORD) ?? []).map((w) => w);
+
+/** True when `needle` (already split to words) appears in `hay` as consecutive words. */
+function hasPhrase(hay: readonly string[], needle: readonly string[]): boolean {
+  if (needle.length === 0) return false;
+  for (let i = 0; i + needle.length <= hay.length; i += 1) {
+    if (needle.every((w, k) => hay[i + k] === w)) return true;
+  }
+  return false;
+}
+
+/**
+ * The model is told to ask when a spoken name fits two members, but a prompt is
+ * not a gate. This is: when the transcript says a first name that two or more
+ * members of the action's group share, and says none of their full names, the
+ * actions are replaced by a question. The handler skips it on the answer to a
+ * question (the person has just chosen), so it cannot loop.
+ */
+export function nameClash(
+  transcript: string,
+  actions: readonly VoiceAgentAction[],
+  context: VoiceContext,
+): { question: string; options: VoiceClarifyOption[] } | null {
+  const spoken = words(transcript);
+  if (spoken.length === 0) return null;
+  const groupIds = new Set<string>();
+  for (const action of actions) {
+    if ('groupId' in action && typeof action.groupId === 'string') groupIds.add(action.groupId);
+  }
+  for (const group of context.groups.filter((g) => groupIds.has(g.id))) {
+    const byFirst = new Map<string, ContextMember[]>();
+    for (const member of group.members) {
+      const first = words(member.name)[0];
+      if (first && first.length >= 3) byFirst.set(first, [...(byFirst.get(first) ?? []), member]);
+    }
+    for (const [first, members] of byFirst) {
+      if (members.length < 2 || !spoken.includes(first)) continue;
+      const fulls = members.map((m) => words(m.name));
+      // Distinct names only: two identical names cannot be told apart by voice.
+      if (new Set(fulls.map((f) => f.join(' '))).size !== members.length) continue;
+      if (fulls.some((f) => f.length > 1 && hasPhrase(spoken, f))) continue;
+      const options = members.slice(0, MAX_OPTIONS).map((m) => {
+        const answer = m.me ? 'me' : m.name;
+        const replaced = transcript.trim().replace(new RegExp(`\\b${first}\\b`, 'iu'), answer);
+        return {
+          label: `${m.name}${m.me ? ' (me)' : ''}`.slice(0, 40),
+          detail: group.name.slice(0, 60),
+          icon: 'person' as const,
+          answer: replaced.slice(0, 200),
+        };
+      });
+      if (options.length < MIN_OPTIONS) continue;
+      const label = first.charAt(0).toUpperCase() + first.slice(1);
+      return { question: `Which ${label}?`, options };
+    }
+  }
+  return null;
 }

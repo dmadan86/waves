@@ -39,7 +39,9 @@ import {
   buildContext,
   deepgramUrl,
   keyterms,
+  nameClash,
   parseToolCalls,
+  SAME_PEOPLE_RE,
   systemPrompt,
   TOOLS,
   userMessage,
@@ -48,6 +50,7 @@ import {
   type RawBalance,
   type RawGroup,
   type RawMember,
+  type RecentExpense,
   type ToolCall,
   type VoiceContext,
 } from './logic.ts';
@@ -411,7 +414,7 @@ export async function handleVoiceAgent(request: Request, realDeps: Deps): Promis
     }
     // A follow-up turn is read against the expense just saved (never cached:
     // the cached context is shared across requests).
-    const context: VoiceContext = body.savedExpense
+    let context: VoiceContext = body.savedExpense
       ? followUpContext(loaded, body.savedExpense)
       : loaded;
     let transcript = spoken;
@@ -438,6 +441,17 @@ export async function handleVoiceAgent(request: Request, realDeps: Deps): Promis
     }
     if (!transcript) {
       throw new HttpError(422, VoiceAgentError.NothingHeard, 'Nothing was heard');
+    }
+
+    // "Same people as yesterday": the earlier expenses' sharers are read only
+    // for a sentence that points back at one. A failed read just means the
+    // model is told to ask who was in.
+    if (
+      !body.savedExpense &&
+      (SAME_PEOPLE_RE.test(transcript) || SAME_PEOPLE_RE.test(body.followUp?.transcript ?? ''))
+    ) {
+      const recent = await loadRecentExpenses(deps.caller, context, dbDeadline()).catch(() => []);
+      if (recent.length > 0) context = { ...context, recent };
     }
 
     // Down the chain until an answer validates against the context. A provider
@@ -488,6 +502,14 @@ export async function handleVoiceAgent(request: Request, realDeps: Deps): Promis
     if (!parsed) {
       console.error(JSON.stringify({ fn: 'voice-agent', event: 'llm_unavailable', failures }));
       throw unavailable('The assistant is unavailable just now');
+    }
+    // A name that fits two members is asked about, never guessed (the prompt says
+    // so; this makes it so). Not on the answer to a question: the person chose.
+    if (parsed.ok && !body.followUp && parsed.actions.length > 0) {
+      const clash = nameClash(transcript, parsed.actions, context);
+      if (clash) {
+        parsed = { ok: true, actions: [], clarify: clash.question, clarifyOptions: clash.options };
+      }
     }
     const escalated = model !== chain[0].model;
     // No step produced a usable answer: the person is asked to say it again.
@@ -793,6 +815,94 @@ async function loadContextFresh(
     personal: body.personal,
     today: body.today,
   });
+}
+
+const RECENT_LIMIT = 12;
+
+/**
+ * The newest saved expenses of the caller's groups with who shared each, read
+ * as the caller (row-level security decides what is visible). Plain reads, no
+ * joins: expenses, then their current versions, then the shares.
+ */
+export async function loadRecentExpenses(
+  caller: SupabaseClient,
+  context: VoiceContext,
+  deadlineMs: number,
+): Promise<RecentExpense[]> {
+  const gone = () => new Error('recent expenses timed out');
+  const groupIds = context.groups.map((g) => g.id);
+  if (groupIds.length === 0) return [];
+  const expenses = await raceDeadline(
+    Promise.resolve(
+      caller
+        .from('expenses')
+        .select('group_id, current_version_id')
+        .in('group_id', groupIds)
+        .is('deleted_at', null)
+        .order('created_at', { ascending: false })
+        .limit(RECENT_LIMIT),
+    ),
+    deadlineMs,
+    gone,
+  );
+  const rows = (
+    (expenses.data ?? []) as { group_id: string; current_version_id: string | null }[]
+  ).filter((r) => r.current_version_id);
+  if (expenses.error || rows.length === 0) return [];
+  const versionIds = rows.map((r) => r.current_version_id as string);
+  const [versions, shares] = await raceDeadline(
+    Promise.all([
+      Promise.resolve(
+        caller
+          .from('expense_versions')
+          .select('id, description, expense_date')
+          .in('id', versionIds),
+      ),
+      Promise.resolve(
+        caller
+          .from('expense_shares')
+          .select('expense_version_id, member_id, amount')
+          .in('expense_version_id', versionIds),
+      ),
+    ]),
+    deadlineMs,
+    gone,
+  );
+  if (versions.error || shares.error) return [];
+  const byVersion = new Map(
+    ((versions.data ?? []) as { id: string; description: string; expense_date: string }[]).map(
+      (v) => [v.id, v] as const,
+    ),
+  );
+  const out: RecentExpense[] = [];
+  for (const row of rows) {
+    const v = byVersion.get(row.current_version_id as string);
+    const group = context.groups.find((g) => g.id === row.group_id);
+    if (!v || !group) continue;
+    const memberIds = (
+      (shares.data ?? []) as {
+        expense_version_id: string;
+        member_id: string;
+        amount: string | number;
+      }[]
+    )
+      .filter(
+        (sh) =>
+          sh.expense_version_id === row.current_version_id &&
+          String(sh.amount) !== '0' &&
+          group.members.some((m) => m.id === sh.member_id),
+      )
+      .map((sh) => sh.member_id);
+    if (memberIds.length > 0) {
+      out.push({
+        groupId: row.group_id,
+        description: v.description,
+        date: String(v.expense_date).slice(0, 10),
+        memberIds,
+      });
+    }
+  }
+  return out;
 }
 
 /** What Deepgram heard, and how long the clip really was (null when it did not say). */

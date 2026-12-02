@@ -3987,6 +3987,7 @@ export interface UiStrings {
     savedReminded: string;
     savedMembers: string;
     addAnother: string;
+    nothingToDelete: string;
     done: string;
     splitEquallyWith: string;
     paidByName: string;
@@ -13465,6 +13466,7 @@ const en: UiStrings = {
     savedReminded: 'Reminder sent to {name}',
     savedMembers: 'Added {name} to {group}',
     addAnother: 'Add another',
+    nothingToDelete: 'I can only delete what you added in this session. Open the expense to delete an older one.',
     done: 'Done',
     splitEquallyWith: 'Split equally with: {names}',
     paidByName: 'Paid by {name}',
@@ -22366,6 +22368,7 @@ const ta: UiStrings = {
     savedReminded: '{name} க்கு நினைவூட்டல் அனுப்பப்பட்டது',
     savedMembers: '{name} ஐ {group} இல் சேர்த்தோம்',
     addAnother: 'இன்னொன்றைச் சேர்',
+    nothingToDelete: 'இந்த அமர்வில் நீங்கள் சேர்த்ததை மட்டுமே நீக்க முடியும். பழையதை நீக்க அதைத் திறக்கவும்.',
     done: 'முடிந்தது',
     splitEquallyWith: 'சமமாகப் பகிர்வது: {names}',
     paidByName: '{name} செலுத்தினார்',
@@ -31306,6 +31309,7 @@ const hi: UiStrings = {
     savedReminded: '{name} को याद दिलाया गया',
     savedMembers: '{name} को {group} में जोड़ा',
     addAnother: 'एक और जोड़ें',
+    nothingToDelete: 'मैं सिर्फ़ वही हटा सकता हूँ जो आपने इस सत्र में जोड़ा है। पुराना खर्च हटाने के लिए उसे खोलें।',
     done: 'हो गया',
     splitEquallyWith: 'इनके साथ बराबर बाँटें: {names}',
     paidByName: '{name} ने भुगतान किया',
@@ -40306,6 +40310,7 @@ const ar: UiStrings = {
     savedReminded: 'أُرسل تذكير إلى {name}',
     savedMembers: 'أُضيف {name} إلى {group}',
     addAnother: 'أضف آخر',
+    nothingToDelete: 'يمكنني حذف ما أضفته في هذه الجلسة فقط. افتح المصروف لحذف مصروف أقدم.',
     done: 'تم',
     splitEquallyWith: 'تقسيم بالتساوي مع: {names}',
     paidByName: 'دفع {name}',

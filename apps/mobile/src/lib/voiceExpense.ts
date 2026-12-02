@@ -380,6 +380,7 @@ const STOPWORDS: ReadonlySet<string> = new Set([
   'spend',
   'paid',
   'pay',
+  'was',
   'expense',
   'my',
   'our',
@@ -1000,7 +1001,7 @@ function stripDatePhrases(text: string): string {
   return text
     .replace(new RegExp(`(?:\\bon\\s+)?${digit}{4}-${digit}{1,2}-${digit}{1,2}`, 'gi'), ' ')
     .replace(/\bday\s+before\s+yesterday\b/gi, ' ')
-    .replace(/\b(?:today|yesterday|tomorrow)\b/gi, ' ')
+    .replace(/\b(?:today|yesterday|tomorrow)(?:['\u2019]s)?\b/gi, ' ')
     .replace(
       new RegExp(
         `(?:\\b|(?<=\\s|^))(?:${digit}{1,2}|${Object.keys(DAY_COUNT_WORDS).join('|')})\\s+days?\\s+ago\\b`,

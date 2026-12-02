@@ -3,6 +3,7 @@ import { describe, expect, it } from 'vitest';
 import {
   correctionFieldNames,
   parseCorrection,
+  readsAsUndoLast,
   type Correction,
   type CorrectionContext,
   type CorrectionFields,
@@ -209,5 +210,30 @@ describe('parseCorrection: undo and unrelated text', () => {
       'amountMinor',
       'date',
     ]);
+  });
+});
+
+describe('delete the last expense', () => {
+  it.each([
+    'Delete the expense I just added.',
+    'delete the last expense',
+    'remove the one I just added',
+    'please undo what I just added',
+    'cancel the previous expense',
+    'abhi jo add kiya hata do',
+    'pichla expense delete karo',
+  ])('%s is an undo of the last add', (text) => {
+    expect(readsAsUndoLast(text)).toBe(true);
+    expect(parseCorrection(text, personal, ctx)).toEqual({ kind: 'undo' });
+  });
+
+  it.each([
+    'undo',
+    'delete the Goa trip expense',
+    'make it 350',
+    'delete my account',
+    'last Friday',
+  ])('%s is not a fresh "delete the last one" command', (text) => {
+    expect(readsAsUndoLast(text)).toBe(false);
   });
 });

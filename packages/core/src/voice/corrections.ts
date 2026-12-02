@@ -112,6 +112,28 @@ const UNDO_TAIL =
   '(?:\\s+(?:it|that|this|the expense|that expense|one|last one|kar|karo|kardo|do|de|dena|dijiye|dijiyega|please|pls|wapas|kar do))*';
 const UNDO_RE = new RegExp(`^${UNDO_LEAD}${UNDO_VERB}${UNDO_TAIL}[.!]?$`, 'iu');
 
+// "delete the expense I just added", "remove the last one", "undo what I just did".
+// Needs a pointer at the last add, so a fresh command can use it without a saved bar.
+const UNDO_LAST_OBJECT =
+  '(?:the\\s+|my\\s+|that\\s+)?(?:(?:last|latest|previous|recent)(?:\\s+(?:expense|one|entry|item|add))?|(?:(?:expense|one|entry|item|thing)\\s+)?(?:that\\s+|which\\s+)?(?:i|we)\\s+(?:just\\s+|only\\s+)?(?:added|made|entered|saved|did|recorded)|what\\s+(?:i|we)\\s+(?:just\\s+)?(?:added|made|entered|saved|did|recorded))';
+const UNDO_LAST_RE = new RegExp(
+  `^${UNDO_LEAD}${UNDO_VERB}\\s+${UNDO_LAST_OBJECT}(?:\\s+(?:please|pls))?[.!]?$`,
+  'iu',
+);
+// Hinglish: "abhi jo add kiya wo hata do", "pichla expense delete karo".
+const UNDO_LAST_HI_RE = new RegExp(
+  `^${UNDO_LEAD}(?:abhi(?:\\s+jo\\s+(?:add|daala|dala)(?:\\s+kiya)?)?|pichla|pichhla|aakhri|last)(?:\\s+(?:wala|wali|ka|ki|jo|wo|woh))*(?:\\s+(?:expense|kharcha|kharch|entry))?\\s+${UNDO_VERB}${UNDO_TAIL}[.!]?$`,
+  'iu',
+);
+
+/** True when the text asks to remove the last expense added ("delete the expense I just added"). */
+export function readsAsUndoLast(rawText: string): boolean {
+  const text = normalise(rawText);
+  return (
+    text.length > 0 && text.length <= 200 && (UNDO_LAST_RE.test(text) || UNDO_LAST_HI_RE.test(text))
+  );
+}
+
 const UNDO_ANSWER_RE =
   /^(?:(?:no|please|ok|okay)[\s,]+)*(?:undo|revert|take back|remove)\s+(?:the\s+|that\s+|my\s+|last\s+)*(?:place|payment|category|note|answer|reply|split|change|location|currency|receipt|date|amount)(?:\s+(?:answer|please))?[.!]?$/iu;
 
@@ -456,7 +478,7 @@ export function parseCorrection(
   if (!text || text.length > 200) return null;
 
   if (UNDO_ANSWER_RE.test(text)) return { kind: 'undoAnswer' };
-  if (UNDO_RE.test(text)) return { kind: 'undo' };
+  if (UNDO_RE.test(text) || readsAsUndoLast(text)) return { kind: 'undo' };
   // A date in the future is suspicious for an expense: ask rather than guess.
   if (FUTURE_RE.test(text)) return null;
 

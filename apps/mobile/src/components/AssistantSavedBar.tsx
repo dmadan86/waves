@@ -92,6 +92,8 @@ export interface AssistantSavedBarProps {
   today: string;
   /** Moves and hand-offs the panel did on its own, to be undoable here. */
   externalEntry?: UndoEntry | null;
+  /** Bump to open the delete confirmation (a spoken "delete the last expense" on a fresh command). */
+  askDelete?: number;
   onEvent?: (event: SavedBarEvent) => void;
 }
 
@@ -140,6 +142,7 @@ export function AssistantSavedBar({
   local,
   today,
   externalEntry,
+  askDelete,
   onEvent,
 }: AssistantSavedBarProps) {
   const theme = useTheme();
@@ -163,6 +166,14 @@ export function AssistantSavedBar({
   const [notice, setNotice] = useState<string | null>(null);
   const [typing, setTyping] = useState(false);
   const [busy, setBusy] = useState(false);
+  // A spoken or typed delete is confirmed first; the Undo button itself is not.
+  const [typedAsk, setTypedAsk] = useState(false);
+  const [dismissedAsk, setDismissedAsk] = useState(0);
+  const confirmDelete = typedAsk || (askDelete ?? 0) > dismissedAsk;
+  const closeConfirm = (): void => {
+    setTypedAsk(false);
+    setDismissedAsk(askDelete ?? 0);
+  };
   // The write the group expense is saved with; a move to another group replaces it.
   const baseRef = useRef<AgentExpenseWrite | null>(groupWrite);
   // The write each move left behind, so undoing the move can take it back.
@@ -346,7 +357,7 @@ export function AssistantSavedBar({
         return;
       }
       case 'undo':
-        void doUndo();
+        setTypedAsk(true);
         return;
       case 'undoAnswer':
         void doUndoLast();
@@ -642,6 +653,27 @@ export function AssistantSavedBar({
           onPress={() => void doUndo()}
         />
       </View>
+
+      {confirmDelete ? (
+        <View style={{ gap: theme.spacing.xs }}>
+          <Text style={{ fontWeight: '700' }}>{t.expense.deleteQuestion}</Text>
+          <Text tone="muted" numberOfLines={2}>
+            {amountOf(state)} {state.description}
+          </Text>
+          <View style={{ flexDirection: 'row', alignItems: 'center', gap: theme.spacing.lg }}>
+            <Link
+              label={t.expense.deleteAction}
+              brand
+              disabled={busy}
+              onPress={() => {
+                closeConfirm();
+                void doUndo();
+              }}
+            />
+            <Link label={t.group.keep} disabled={busy} onPress={closeConfirm} />
+          </View>
+        </View>
+      ) : null}
 
       {line ? (
         <View

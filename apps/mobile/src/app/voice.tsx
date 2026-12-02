@@ -56,6 +56,7 @@ import {
   money,
   nameKey,
   peopleSignatureKey,
+  readsAsUndoLast,
   resolveIntentPeople,
   type ExpenseLocation,
   type GroupUnits,
@@ -667,6 +668,8 @@ export default function VoiceScreen() {
   // This session's adds, newest first, for the Added tab. In memory only.
   const [sessionAdded, setSessionAdded] = useState<SavedState[]>([]);
   const [stripTab, setStripTab] = useState<'speak' | 'added'>('speak');
+  // Bumped when "delete the last expense" is spoken: the saved bar then asks first.
+  const [deleteAsk, setDeleteAsk] = useState(0);
   const rememberAdded = (state: SavedState): void =>
     setSessionAdded((list) => upsertAdded(list, state));
   const forgetAdded = (event: { name: string; what?: string; id?: string }): void => {
@@ -1591,6 +1594,20 @@ export default function VoiceScreen() {
     setHeardText(transcript);
     setEditingDraft(false);
     setDetailsOpen(true);
+    // "Delete the expense I just added": the last one of this session, behind a
+    // confirm card. Never sent to the agent and never deleted without asking.
+    if (micMode !== 'append' && !agentFollowUp && readsAsUndoLast(transcript)) {
+      const last = sessionAdded[0];
+      if (last) {
+        setSavedResult({ kind: 'expense', line: '', state: last, write: null });
+        setDeleteAsk((n) => n + 1);
+        setPhase('saved');
+      } else {
+        setAnswer({ kind: 'text', text: t.voiceScreen.nothingToDelete });
+        setPhase('answer');
+      }
+      return;
+    }
     if (micMode !== 'append' && !agentFollowUp && tryCompanyAsk(transcript)) return;
     // A money question is never an expense and never needs the agent.
     if (
@@ -3620,6 +3637,7 @@ export default function VoiceScreen() {
                         local={agentLocal}
                         today={today()}
                         externalEntry={savedHandoff}
+                        askDelete={deleteAsk}
                         onEvent={(event) => {
                           forgetAdded(event);
                           if (event.name === 'assistant_correction') {
