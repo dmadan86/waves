@@ -167,18 +167,10 @@ describe('voice STT metering is not client-forgeable', () => {
 });
 
 describe('service_config text knobs', () => {
-  it('seeds the provider default and is readable by an authenticated user', async () => {
-    const value = await asRole(
-      client,
-      'authenticated',
-      { sub: free, role: 'authenticated' },
-      async () => {
-        const { rows } = await client.query(
-          `SELECT value FROM service_config WHERE key = 'voice_stt_provider'`,
-        );
-        return rows[0]?.value as string;
-      },
+  it('seeds the provider default, readable by the service role only (audit L20)', async () => {
+    const { rows } = await client.query(
+      `SELECT value FROM service_config WHERE key = 'voice_stt_provider'`,
     );
-    expect(value).toBe('deepgram');
+    expect(rows[0]?.value).toBe('deepgram');
   });
 });

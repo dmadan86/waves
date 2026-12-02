@@ -65,6 +65,10 @@ const PositiveMinorUnits = MinorUnits.refine(
   'Amount must be more than zero.',
 );
 
+/** Same bound as the developer API (200) and the notes ceiling the personal ledger already uses (5000). */
+const Description = z.string().min(1).max(200).describe('What the expense was for.');
+const Notes = z.string().max(5000).optional();
+
 const MemberId = z.string().uuid().describe('A group_members.id from list_members');
 const GroupId = z.string().uuid().describe('A group id from list_groups');
 const ISO_CURRENCIES = new Set(Intl.supportedValuesOf('currency'));
@@ -807,20 +811,34 @@ type NameMatch =
  * signed-in person, the whole name wins, and otherwise a unique first name —
  * "Renny" for Renny Benita. Two matches is an answer too: it means ask.
  */
+/**
+ * Trimmed, single-spaced, case-folded, and with Latin accents removed ("Élise" is "elise"). Marks on other
+ * scripts are kept: in Devanagari or Tamil a vowel sign is part of the letter, and dropping it would make
+ * different people ("सीता", "सता") one.
+ */
+const foldForMatch = (name: string): string =>
+  name
+    .normalize('NFKD')
+    .replace(/(\p{Script=Latin})\p{M}+/gu, '$1')
+    .normalize('NFC')
+    .trim()
+    .replace(/\s+/g, ' ')
+    .toLowerCase();
+
 function matchMember(
   known: readonly { memberId: string; name: string; isMe: boolean }[],
   name: string,
 ): NameMatch {
-  const said = name.trim().toLowerCase();
+  const said = foldForMatch(name);
   if (SELF.has(said)) {
     const me = known.find((m) => m.isMe);
     return me ? { kind: 'one', memberId: me.memberId } : { kind: 'not-in-group' };
   }
   // The whole name first, so "Raj" is the member called Raj even when a
   // "Raj Kumar" is in the group too; then the first name, for "Renny".
-  let matches = known.filter((m) => m.name.trim().toLowerCase() === said);
+  let matches = known.filter((m) => foldForMatch(m.name) === said);
   if (matches.length === 0 && !/\s/.test(said)) {
-    matches = known.filter((m) => m.name.trim().toLowerCase().split(/\s+/)[0] === said);
+    matches = known.filter((m) => foldForMatch(m.name).split(/\s+/)[0] === said);
   }
   if (matches.length > 1) return { kind: 'many', names: matches.map((m) => m.name) };
   const [only] = matches;
@@ -1173,14 +1191,14 @@ function registerWriteTools(server: McpServer, supabase: SupabaseClient, meId: s
       inputSchema: {
         idempotencyKey: IdempotencyKey,
         groupId: GroupId,
-        description: z.string().min(1).describe('What the expense was for.'),
+        description: Description,
         amount: PositiveMinorUnits.describe('Total of the expense, in minor units.'),
         currency: Currency.optional().describe("Defaults to the group's currency if omitted."),
         paidBy: MemberId.optional().describe(
           'The member who paid. Defaults to the signed-in user.',
         ),
         people: z
-          .array(z.string().min(1))
+          .array(z.string().trim().min(1).max(100))
           .min(1)
           .optional()
           .describe(
@@ -1197,8 +1215,8 @@ function registerWriteTools(server: McpServer, supabase: SupabaseClient, meId: s
           .regex(/^\d{4}-\d{2}-\d{2}$/)
           .optional()
           .describe('YYYY-MM-DD; defaults to today.'),
-        category: z.string().optional(),
-        notes: z.string().optional(),
+        category: z.string().max(60).optional(),
+        notes: Notes,
       },
     },
     async (input): Promise<ToolResult> => {
@@ -1249,7 +1267,7 @@ function registerWriteTools(server: McpServer, supabase: SupabaseClient, meId: s
           .trim()
           .min(1)
           .describe('Who it was with, named the way the user named them, e.g. "Renny".'),
-        description: z.string().min(1).describe('What the expense was for.'),
+        description: Description,
         amount: PositiveMinorUnits.describe('Total of the expense, in minor units.'),
         paidBy: z
           .enum(['me', 'them'])
@@ -1274,8 +1292,8 @@ function registerWriteTools(server: McpServer, supabase: SupabaseClient, meId: s
           .regex(/^\d{4}-\d{2}-\d{2}$/)
           .optional()
           .describe('YYYY-MM-DD; defaults to today.'),
-        category: z.string().optional(),
-        notes: z.string().optional(),
+        category: z.string().max(60).optional(),
+        notes: Notes,
       },
     },
     async (input): Promise<ToolResult> => {
@@ -1379,7 +1397,7 @@ function registerWriteTools(server: McpServer, supabase: SupabaseClient, meId: s
           .describe(
             'The versionNo you are correcting, from list_expenses. If somebody else edited it in the meantime the write is refused rather than silently overwriting them.',
           ),
-        description: z.string().min(1),
+        description: Description,
         amount: PositiveMinorUnits,
         currency: Currency.optional(),
         paidBy: MemberId,
@@ -1389,8 +1407,8 @@ function registerWriteTools(server: McpServer, supabase: SupabaseClient, meId: s
           .string()
           .regex(/^\d{4}-\d{2}-\d{2}$/)
           .optional(),
-        category: z.string().optional(),
-        notes: z.string().optional(),
+        category: z.string().max(60).optional(),
+        notes: Notes,
       },
     },
     async (input): Promise<ToolResult> => {
@@ -1466,13 +1484,13 @@ function registerWriteTools(server: McpServer, supabase: SupabaseClient, meId: s
           .describe('Who received, by name — "me" for the signed-in user. Or use toMemberId.'),
         fromMemberId: MemberId.optional().describe('Who paid, by member id.'),
         toMemberId: MemberId.optional().describe('Who received, by member id.'),
-        amount: MinorUnits,
+        amount: PositiveMinorUnits,
         rail: z
           .string()
           .default('upi')
           .describe('The payment rail id, e.g. upi, cash, bank, paypal.'),
         currency: Currency.optional(),
-        note: z.string().optional(),
+        note: z.string().max(500).optional(),
       },
     },
     async ({
@@ -1579,7 +1597,7 @@ function registerWriteTools(server: McpServer, supabase: SupabaseClient, meId: s
       inputSchema: {
         groupId: GroupId,
         names: z
-          .array(z.string().min(1))
+          .array(z.string().trim().min(1).max(100))
           .min(1)
           .describe('The people, named the way the user named them.'),
       },

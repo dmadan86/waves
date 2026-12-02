@@ -96,7 +96,12 @@ describe('owedByGroup', () => {
 
 describe('detectOwedDirection', () => {
   it('recognizes overall owed and owe questions as balance queries', () => {
-    for (const text of ['who owes me?', 'what am I owed', 'how much am I owed overall']) {
+    for (const text of [
+      'who owes me?',
+      'what am I owed',
+      'how much am I owed overall',
+      'who owes me the most across groups',
+    ]) {
       expect(detectOwedDirection(text)).toBe('owed');
       expect(detectBalanceQuery(text)).toEqual({ kind: 'balance' });
     }

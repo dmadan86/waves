@@ -190,6 +190,14 @@ export interface WealthStrings {
   customKey: string;
   customValue: string;
   removeCustom: string;
+  contactsSub: string;
+  addressSub: string;
+  notesSub: string;
+  occupantsSub: string;
+  maintenanceSub: string;
+  frequencyLabel: string;
+  customSub: string;
+  clearField: string;
   showMore: string;
   showLess: string;
   maintenancePer: { monthly: string; quarterly: string; yearly: string };
@@ -276,6 +284,43 @@ export interface WealthStrings {
   typeHints: Record<string, string>;
   leaseRowTitle: string;
   maturityRowTitle: string;
+  tenantsTitle: string;
+  currentTenant: string;
+  nowWord: string;
+  receivedTotal: string;
+  depositHeldNow: string;
+  depositNone: string;
+  depositReturnedAll: string;
+  depositKeptAll: string;
+  depositKeptPart: string;
+  addPastTenant: string;
+  fromDate: string;
+  toDate: string;
+  markAllReceived: string;
+  markAllReceivedHint: string;
+  errMissing: string;
+  errOrder: string;
+  errFuture: string;
+  errOverlap: string;
+  errBeforeStart: string;
+  leftOn: string;
+  noPayments: string;
+  viewMonth: string;
+  viewYear: string;
+  prevPeriod: string;
+  nextPeriod: string;
+  yearExpected: string;
+  yearReceived: string;
+  yearPending: string;
+  yearExpenses: string;
+  yearNet: string;
+  exportYear: string;
+  rentByMonth: string;
+  csvMonth: string;
+  csvTenant: string;
+  paymentsOf: string;
+  csvProperty: string;
+  csvTotal: string;
 }
 
 export const wealthEn: WealthStrings = {
@@ -469,7 +514,7 @@ export const wealthEn: WealthStrings = {
   whatsappTenant: 'WhatsApp',
   notAdded: 'Not added',
   contactsTitle: 'Phone',
-  addContact: 'Add contact',
+  addContact: 'Add another contact',
   contactName: 'Name or tag, e.g. Ravi (tenant)',
   contactPhone: 'Phone number',
   removeContact: 'Remove contact',
@@ -483,6 +528,14 @@ export const wealthEn: WealthStrings = {
   customKey: 'Name',
   customValue: 'Value',
   removeCustom: 'Remove detail',
+  contactsSub: 'Add a contact number for this place',
+  addressSub: 'Where this place is',
+  notesSub: 'Anything worth remembering about it',
+  occupantsSub: 'How many people live here',
+  maintenanceSub: 'Add maintenance cost and how often it occurs',
+  frequencyLabel: 'Frequency',
+  customSub: 'Add any other detail you want to keep',
+  clearField: 'Clear',
   showMore: 'more',
   showLess: 'less',
   maintenancePer: { monthly: ' / month', quarterly: ' / quarter', yearly: ' / year' },
@@ -576,6 +629,43 @@ export const wealthEn: WealthStrings = {
   },
   leaseRowTitle: 'Lease ends · {name}',
   maturityRowTitle: 'Matures · {name}',
+  tenantsTitle: 'Tenants',
+  currentTenant: 'Current',
+  nowWord: 'Now',
+  receivedTotal: '{amount} received',
+  depositHeldNow: 'Deposit held',
+  depositNone: 'No deposit',
+  depositReturnedAll: 'Deposit returned',
+  depositKeptAll: 'Deposit kept',
+  depositKeptPart: '{amount} of deposit kept',
+  addPastTenant: 'Add a past tenant',
+  fromDate: 'From',
+  toDate: 'To',
+  markAllReceived: 'Mark all rent as received',
+  markAllReceivedHint: 'Adds one rent entry per period. Off adds none.',
+  errMissing: 'Choose both dates.',
+  errOrder: 'The start must be before the end.',
+  errFuture: 'The end date cannot be in the future.',
+  errOverlap: 'These dates overlap another tenant of this property.',
+  errBeforeStart: 'Cannot be before the tenancy started.',
+  leftOn: 'Left on',
+  noPayments: 'No payments recorded',
+  viewMonth: 'Month',
+  viewYear: 'Year',
+  prevPeriod: 'Previous',
+  nextPeriod: 'Next',
+  yearExpected: 'Expected',
+  yearReceived: 'Received',
+  yearPending: 'Pending',
+  yearExpenses: 'Expenses',
+  yearNet: 'Net',
+  exportYear: 'Export year',
+  rentByMonth: 'Rent by month',
+  csvMonth: 'Month',
+  csvTenant: 'Tenant',
+  paymentsOf: 'Payments',
+  csvProperty: 'Property',
+  csvTotal: 'Total',
 };
 
 export const wealthTa: WealthStrings = {
@@ -768,7 +858,7 @@ export const wealthTa: WealthStrings = {
   whatsappTenant: 'வாட்ஸ்அப்',
   notAdded: 'சேர்க்கவில்லை',
   contactsTitle: 'போன்',
-  addContact: 'தொடர்பைச் சேர்',
+  addContact: 'மற்றொரு தொடர்பைச் சேர்',
   contactName: 'பெயர் அல்லது குறிச்சொல், எ.கா. ரவி (வாடகைதாரர்)',
   contactPhone: 'போன் எண்',
   removeContact: 'தொடர்பை நீக்கு',
@@ -782,6 +872,14 @@ export const wealthTa: WealthStrings = {
   customKey: 'பெயர்',
   customValue: 'மதிப்பு',
   removeCustom: 'விவரத்தை நீக்கு',
+  contactsSub: 'இந்த இடத்துக்கான தொடர்பு எண்ணைச் சேர்',
+  addressSub: 'இந்த இடம் எங்கே உள்ளது',
+  notesSub: 'இதைப் பற்றி நினைவில் வைக்க வேண்டியவை',
+  occupantsSub: 'இங்கே எத்தனை பேர் வசிக்கிறார்கள்',
+  maintenanceSub: 'பராமரிப்புச் செலவையும் எத்தனை முறை வருகிறது என்பதையும் சேர்',
+  frequencyLabel: 'எத்தனை முறை',
+  customSub: 'நீங்கள் வைத்திருக்க விரும்பும் வேறு விவரத்தைச் சேர்',
+  clearField: 'அழி',
   showMore: 'மேலும்',
   showLess: 'குறைவாக',
   maintenancePer: { monthly: ' / மாதம்', quarterly: ' / காலாண்டு', yearly: ' / ஆண்டு' },
@@ -876,6 +974,43 @@ export const wealthTa: WealthStrings = {
   },
   leaseRowTitle: 'குத்தகை முடிவு · {name}',
   maturityRowTitle: 'முதிர்வு · {name}',
+  tenantsTitle: 'குத்தகைதாரர்கள்',
+  currentTenant: 'தற்போது',
+  nowWord: 'இப்போது',
+  receivedTotal: '{amount} கிடைத்தது',
+  depositHeldNow: 'முன்பணம் உள்ளது',
+  depositNone: 'முன்பணம் இல்லை',
+  depositReturnedAll: 'முன்பணம் திருப்பித் தரப்பட்டது',
+  depositKeptAll: 'முன்பணம் பிடிக்கப்பட்டது',
+  depositKeptPart: 'முன்பணத்தில் {amount} பிடிக்கப்பட்டது',
+  addPastTenant: 'முந்தைய குத்தகைதாரரைச் சேர்',
+  fromDate: 'முதல்',
+  toDate: 'வரை',
+  markAllReceived: 'எல்லா வாடகையும் கிடைத்ததாகக் குறி',
+  markAllReceivedHint: 'ஒவ்வொரு காலத்திற்கும் ஒரு வாடகைப் பதிவு சேர்க்கும். அணைத்தால் எதுவும் சேர்க்காது.',
+  errMissing: 'இரு தேதிகளையும் தேர்ந்தெடுக்கவும்.',
+  errOrder: 'தொடக்கம் முடிவுக்கு முன் இருக்க வேண்டும்.',
+  errFuture: 'முடிவு தேதி எதிர்காலத்தில் இருக்கக் கூடாது.',
+  errOverlap: 'இந்தத் தேதிகள் இந்தச் சொத்தின் மற்றொரு குத்தகைதாரர் காலத்துடன் மோதுகின்றன.',
+  errBeforeStart: 'குத்தகை தொடங்கியதற்கு முன் இருக்கக் கூடாது.',
+  leftOn: 'காலி செய்த தேதி',
+  noPayments: 'பணம் எதுவும் பதிவாகவில்லை',
+  viewMonth: 'மாதம்',
+  viewYear: 'ஆண்டு',
+  prevPeriod: 'முந்தையது',
+  nextPeriod: 'அடுத்தது',
+  yearExpected: 'எதிர்பார்த்தது',
+  yearReceived: 'கிடைத்தது',
+  yearPending: 'நிலுவை',
+  yearExpenses: 'செலவுகள்',
+  yearNet: 'நிகரம்',
+  exportYear: 'ஆண்டு ஏற்றுமதி',
+  rentByMonth: 'மாதவாரி வாடகை',
+  csvMonth: 'மாதம்',
+  csvTenant: 'குத்தகைதாரர்',
+  paymentsOf: 'செலுத்தியவை',
+  csvProperty: 'சொத்து',
+  csvTotal: 'மொத்தம்',
 };
 
 export const wealthHi: WealthStrings = {
@@ -1068,7 +1203,7 @@ export const wealthHi: WealthStrings = {
   whatsappTenant: 'व्हाट्सऐप',
   notAdded: 'जोड़ा नहीं',
   contactsTitle: 'फोन',
-  addContact: 'संपर्क जोड़ें',
+  addContact: 'एक और संपर्क जोड़ें',
   contactName: 'नाम या टैग, जैसे रवि (किराएदार)',
   contactPhone: 'फोन नंबर',
   removeContact: 'संपर्क हटाएं',
@@ -1082,6 +1217,14 @@ export const wealthHi: WealthStrings = {
   customKey: 'नाम',
   customValue: 'मान',
   removeCustom: 'विवरण हटाएं',
+  contactsSub: 'इस जगह के लिए संपर्क नंबर जोड़ें',
+  addressSub: 'यह जगह कहाँ है',
+  notesSub: 'इसके बारे में याद रखने लायक बातें',
+  occupantsSub: 'यहाँ कितने लोग रहते हैं',
+  maintenanceSub: 'रखरखाव का खर्च और वह कितनी बार आता है, जोड़ें',
+  frequencyLabel: 'कितनी बार',
+  customSub: 'कोई भी और विवरण जोड़ें जो आप रखना चाहें',
+  clearField: 'साफ़ करें',
   showMore: 'और',
   showLess: 'कम',
   maintenancePer: { monthly: ' / माह', quarterly: ' / तिमाही', yearly: ' / वर्ष' },
@@ -1174,6 +1317,43 @@ export const wealthHi: WealthStrings = {
   },
   leaseRowTitle: 'किरायानामा खत्म · {name}',
   maturityRowTitle: 'मैच्योरिटी · {name}',
+  tenantsTitle: 'किरायेदार',
+  currentTenant: 'मौजूदा',
+  nowWord: 'अब',
+  receivedTotal: '{amount} मिले',
+  depositHeldNow: 'जमा राशि रखी है',
+  depositNone: 'कोई जमा राशि नहीं',
+  depositReturnedAll: 'जमा राशि लौटाई गई',
+  depositKeptAll: 'जमा राशि रख ली गई',
+  depositKeptPart: '{amount} जमा राशि रख ली गई',
+  addPastTenant: 'पिछला किरायेदार जोड़ें',
+  fromDate: 'से',
+  toDate: 'तक',
+  markAllReceived: 'सारा किराया मिला हुआ मानें',
+  markAllReceivedHint: 'हर अवधि के लिए एक किराया प्रविष्टि जोड़ता है। बंद होने पर कोई नहीं जुड़ती।',
+  errMissing: 'दोनों तारीखें चुनें।',
+  errOrder: 'शुरुआत अंत से पहले होनी चाहिए।',
+  errFuture: 'अंतिम तारीख भविष्य में नहीं हो सकती।',
+  errOverlap: 'ये तारीखें इस संपत्ति के किसी और किरायेदार से टकराती हैं।',
+  errBeforeStart: 'किराये की शुरुआत से पहले नहीं हो सकती।',
+  leftOn: 'छोड़ने की तारीख',
+  noPayments: 'कोई भुगतान दर्ज नहीं',
+  viewMonth: 'महीना',
+  viewYear: 'साल',
+  prevPeriod: 'पिछला',
+  nextPeriod: 'अगला',
+  yearExpected: 'मिलना है',
+  yearReceived: 'मिला',
+  yearPending: 'बाकी',
+  yearExpenses: 'खर्च',
+  yearNet: 'शुद्ध',
+  exportYear: 'साल एक्सपोर्ट करें',
+  rentByMonth: 'महीने के अनुसार किराया',
+  csvMonth: 'महीना',
+  csvTenant: 'किरायेदार',
+  paymentsOf: 'भुगतान',
+  csvProperty: 'संपत्ति',
+  csvTotal: 'कुल',
 };
 
 export const wealthAr: WealthStrings = {
@@ -1366,7 +1546,7 @@ export const wealthAr: WealthStrings = {
   whatsappTenant: 'واتساب',
   notAdded: 'غير مضاف',
   contactsTitle: 'الهاتف',
-  addContact: 'إضافة جهة اتصال',
+  addContact: 'إضافة جهة اتصال أخرى',
   contactName: 'الاسم أو الوسم، مثل رافي (مستأجر)',
   contactPhone: 'رقم الهاتف',
   removeContact: 'إزالة جهة الاتصال',
@@ -1380,6 +1560,14 @@ export const wealthAr: WealthStrings = {
   customKey: 'الاسم',
   customValue: 'القيمة',
   removeCustom: 'إزالة التفصيل',
+  contactsSub: 'أضف رقم تواصل لهذا المكان',
+  addressSub: 'أين يقع هذا المكان',
+  notesSub: 'أي شيء يستحق التذكر عنه',
+  occupantsSub: 'كم شخصًا يسكن هنا',
+  maintenanceSub: 'أضف تكلفة الصيانة وعدد مرات تكرارها',
+  frequencyLabel: 'التكرار',
+  customSub: 'أضف أي تفصيل آخر تريد حفظه',
+  clearField: 'مسح',
   showMore: 'المزيد',
   showLess: 'أقل',
   maintenancePer: { monthly: ' / شهر', quarterly: ' / ربع سنة', yearly: ' / سنة' },
@@ -1472,4 +1660,41 @@ export const wealthAr: WealthStrings = {
   },
   leaseRowTitle: 'انتهاء العقد · {name}',
   maturityRowTitle: 'الاستحقاق · {name}',
+  tenantsTitle: 'المستأجرون',
+  currentTenant: 'الحالي',
+  nowWord: 'الآن',
+  receivedTotal: 'تم استلام {amount}',
+  depositHeldNow: 'التأمين لديك',
+  depositNone: 'لا يوجد تأمين',
+  depositReturnedAll: 'تم رد التأمين',
+  depositKeptAll: 'تم الاحتفاظ بالتأمين',
+  depositKeptPart: 'تم الاحتفاظ بـ {amount} من التأمين',
+  addPastTenant: 'إضافة مستأجر سابق',
+  fromDate: 'من',
+  toDate: 'إلى',
+  markAllReceived: 'اعتبر كل الإيجار مستلمًا',
+  markAllReceivedHint: 'يضيف قيد إيجار لكل فترة. عند الإيقاف لا يضيف شيئًا.',
+  errMissing: 'اختر التاريخين.',
+  errOrder: 'يجب أن تسبق البداية النهاية.',
+  errFuture: 'لا يمكن أن يكون تاريخ النهاية في المستقبل.',
+  errOverlap: 'هذه التواريخ تتداخل مع مستأجر آخر لهذا العقار.',
+  errBeforeStart: 'لا يمكن أن يسبق بداية الإيجار.',
+  leftOn: 'تاريخ المغادرة',
+  noPayments: 'لا توجد دفعات مسجلة',
+  viewMonth: 'شهر',
+  viewYear: 'سنة',
+  prevPeriod: 'السابق',
+  nextPeriod: 'التالي',
+  yearExpected: 'المتوقع',
+  yearReceived: 'المستلم',
+  yearPending: 'المتبقي',
+  yearExpenses: 'المصروفات',
+  yearNet: 'الصافي',
+  exportYear: 'تصدير السنة',
+  rentByMonth: 'الإيجار حسب الشهر',
+  csvMonth: 'الشهر',
+  csvTenant: 'المستأجر',
+  paymentsOf: 'الدفعات',
+  csvProperty: 'العقار',
+  csvTotal: 'الإجمالي',
 };

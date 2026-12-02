@@ -7,10 +7,10 @@ import { useMemo } from 'react';
 import { View } from 'react-native';
 
 import { format, money, type CurrencyCode } from '@waves/core';
-import { Text, useTheme } from '@waves/ui';
+import { useTheme } from '@waves/ui';
 
 import { CategoryBadge } from '@/components/Category';
-import { LIST_TILE, ListCard, ListItem } from '@/components/standard';
+import { LIST_TILE, ListCard, ListItem, SectionHeader } from '@/components/standard';
 import { expenseTitle } from '@/data/expenseTitle';
 import { useMyTimeline } from '@/data/hooks';
 import { useStrings } from '@/i18n';
@@ -35,7 +35,7 @@ export function PersonHistory({
   if (rows.length === 0) return null;
   return (
     <View style={{ gap: theme.spacing.sm }}>
-      <Text variant="subheading">{t.person.history}</Text>
+      <SectionHeader title={t.person.history} />
       <ListCard>
         {rows.map((entry, i) => (
           <ListItem

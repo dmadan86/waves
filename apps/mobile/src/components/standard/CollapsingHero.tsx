@@ -6,11 +6,12 @@
  * on the UI thread. With reduced motion there is no in-between: it switches at
  * the halfway point.
  */
-import { useState, type ReactNode } from 'react';
+import { useEffect, useState, type ReactNode } from 'react';
 import { Image, StyleSheet, View, useWindowDimensions } from 'react-native';
 import Animated, {
   Extrapolation,
   interpolate,
+  runOnJS,
   useAnimatedProps,
   useAnimatedScrollHandler,
   useAnimatedStyle,
@@ -25,24 +26,46 @@ import { useTheme } from '@waves/ui';
 import { HOME_HERO_PHOTOS } from '@/components/home/HomeHeroBackground';
 import { useHomeHero } from '@/lib/useHomeHero';
 import { useReducedMotion } from '@/lib/reducedMotion';
+import { collapseProgress, heroFrame, snapOffset } from './collapseMath';
 
 /** The slim bar's height below the status bar. */
 const SLIM_BODY = 56;
 
-/** The list's scroll offset, plus the handler to hand to a Reanimated list. */
-export function useCollapsingScroll(): {
+/**
+ * The list's scroll offset, plus the handler to hand to a Reanimated list. When a
+ * drag or fling ends part-way through the fold, `scrollTo` settles the list to
+ * full or slim (once per gesture, never per frame). Pass `range` to CollapsingHeader.
+ */
+export function useCollapsingScroll(scrollTo?: (offset: number, animated: boolean) => void): {
   scrollY: SharedValue<number>;
+  range: SharedValue<number>;
   onScroll: ReturnType<typeof useAnimatedScrollHandler>;
 } {
   const scrollY = useSharedValue(0);
-  const onScroll = useAnimatedScrollHandler((event) => {
-    scrollY.value = event.contentOffset.y;
+  const range = useSharedValue(0);
+  const reduce = useReducedMotion();
+  const onScroll = useAnimatedScrollHandler({
+    onScroll: (event) => {
+      scrollY.value = event.contentOffset.y;
+    },
+    // A fling carries on after the finger lifts; its momentum end settles it instead.
+    onEndDrag: (event) => {
+      const to = snapOffset(event.contentOffset.y, range.value);
+      if (to !== null && Math.abs(event.velocity?.y ?? 0) < 0.1 && scrollTo) {
+        runOnJS(scrollTo)(to, !reduce);
+      }
+    },
+    onMomentumEnd: (event) => {
+      const to = snapOffset(event.contentOffset.y, range.value);
+      if (to !== null && scrollTo) runOnJS(scrollTo)(to, !reduce);
+    },
   });
-  return { scrollY, onScroll };
+  return { scrollY, range, onScroll };
 }
 
 export function CollapsingHero({
   scrollY,
+  range: rangeValue,
   slim,
   children,
   background,
@@ -50,6 +73,8 @@ export function CollapsingHero({
   onFullHeight,
 }: {
   scrollY: SharedValue<number>;
+  /** Written with the fold's length so the list can snap; from useCollapsingScroll. */
+  range?: SharedValue<number>;
   /** The slim bar's row (back, tile, name, action). White ink over the photo. */
   slim: ReactNode;
   /** The full hero. */
@@ -70,17 +95,30 @@ export function CollapsingHero({
   const slimH = insets.top + SLIM_BODY;
   const range = Math.max(1, full - slimH);
 
+  // A held hero has nothing to snap to.
+  useEffect(() => {
+    if (rangeValue) rangeValue.set(locked || full === 0 ? 0 : range);
+  }, [rangeValue, locked, full, range]);
+
   // 0 = full hero, 1 = slim bar.
   const progress = (y: number): number => {
     'worklet';
-    if (locked) return 0;
-    const p = interpolate(y, [0, range], [0, 1], Extrapolation.CLAMP);
-    return reduce ? (p > 0.5 ? 1 : 0) : p;
+    return collapseProgress(y, range, { locked, reduce });
   };
 
+  // The box never changes size: it slides up under the status bar instead, and the
+  // slim bar slides down by the same amount so it stays put. Layout is untouched.
   const boxStyle = useAnimatedStyle(() =>
-    full > 0 ? { height: interpolate(progress(scrollY.value), [0, 1], [full, slimH]) } : {},
+    full > 0
+      ? {
+          height: heroFrame(progress(scrollY.value), full, slimH).height,
+          transform: [{ translateY: heroFrame(progress(scrollY.value), full, slimH).translateY }],
+        }
+      : {},
   );
+  const slimShift = useAnimatedStyle(() => ({
+    transform: [{ translateY: -heroFrame(progress(scrollY.value), full, slimH).translateY }],
+  }));
   // Sequential, never both at once: the hero's words are gone by 45% of the fold
   // and the slim bar's arrive after 55%, so nothing ghosts through the middle.
   const fullStyle = useAnimatedStyle(() => ({
@@ -171,6 +209,7 @@ export function CollapsingHero({
             alignItems: 'center',
           },
           slimStyle,
+          slimShift,
         ]}
       >
         {slim}
@@ -191,6 +230,7 @@ export function CollapsingHero({
  */
 export function CollapsingHeader({
   scrollY,
+  range,
   slim,
   hero,
   sticky,
@@ -199,6 +239,7 @@ export function CollapsingHeader({
   children,
 }: {
   scrollY: SharedValue<number>;
+  range?: SharedValue<number>;
   slim: ReactNode;
   hero: ReactNode;
   sticky?: ReactNode;
@@ -209,12 +250,28 @@ export function CollapsingHeader({
   const theme = useTheme();
   const [full, setFull] = useState(0);
   const [stickyH, setStickyH] = useState(0);
+  const insets = useSafeAreaInsets();
+  const reduce = useReducedMotion();
+  const slimH = insets.top + SLIM_BODY;
+  // The sticky rows ride up with the hero's bottom edge, so they land under the slim bar.
+  const stickyShift = useAnimatedStyle(() => ({
+    transform: [
+      {
+        translateY: heroFrame(
+          collapseProgress(scrollY.value, Math.max(1, full - slimH), { locked, reduce }),
+          full,
+          slimH,
+        ).translateY,
+      },
+    ],
+  }));
   return (
     <View style={{ flex: 1 }}>
       {children(full + stickyH)}
-      <View style={{ position: 'absolute', top: 0, left: 0, right: 0 }}>
+      <View pointerEvents="box-none" style={{ position: 'absolute', top: 0, left: 0, right: 0 }}>
         <CollapsingHero
           scrollY={scrollY}
+          range={range}
           slim={slim}
           background={background}
           locked={locked}
@@ -222,12 +279,12 @@ export function CollapsingHeader({
         >
           {hero}
         </CollapsingHero>
-        <View
-          style={{ backgroundColor: theme.color.bg }}
+        <Animated.View
+          style={[{ backgroundColor: theme.color.bg }, stickyShift]}
           onLayout={(event) => setStickyH(Math.round(event.nativeEvent.layout.height))}
         >
           {sticky}
-        </View>
+        </Animated.View>
       </View>
     </View>
   );

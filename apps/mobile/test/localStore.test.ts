@@ -65,6 +65,8 @@ class FakeDatabase {
   // (driver.migrate) are a no-op for these tests; each step is exercised on its
   // own below by seeding an older version.
   userVersion = 4;
+  /** Make every cursor delete throw, to test the best-effort reset. */
+  failCursorDelete = false;
 
   private async enter<T>(run: () => Promise<T>): Promise<T> {
     this.live += 1;
@@ -161,6 +163,7 @@ class FakeDatabase {
         return;
       }
       if (statement === 'DELETE FROM sync_cursors') {
+        if (this.failCursorDelete) throw new Error('disk I/O error');
         if (source.includes('group_id = ?')) {
           const [groupId] = params as [string];
           this.cursors.delete(groupId);
@@ -237,10 +240,19 @@ class FakeDatabase {
     });
   }
 
-  async getAllAsync<T>(source = ''): Promise<T[]> {
+  async getAllAsync<T>(source = '', params: unknown[] = []): Promise<T[]> {
     return this.enter(async () => {
       await tick();
-      if (source.includes('FROM mirror_rows')) return [...this.mirrorRows.values()] as T[];
+      if (source.includes('FROM mirror_rows')) {
+        // The scoped read: `table_name NOT IN (…)` for home, `IN (…)` for deferred.
+        const listed = new Set(params as string[]);
+        const rows = [...this.mirrorRows.values()];
+        if (source.includes('table_name NOT IN'))
+          return rows.filter((r) => !listed.has(r.table_name)) as T[];
+        if (source.includes('table_name IN'))
+          return rows.filter((r) => listed.has(r.table_name)) as T[];
+        return rows as T[];
+      }
       if (source.includes('FROM e2ee_records')) return [...this.e2eeRecords.values()] as T[];
       if (source.includes('FROM e2ee_outbox')) return [...this.e2eeOutbox.values()] as T[];
       if (source.includes('FROM sync_cursors')) {
@@ -929,6 +941,78 @@ describe('at-rest encryption', () => {
     const [rows, cursors] = await Promise.all([store.readRows(), store.readCursors()]);
     expect(rows.map((entry) => entry.id)).toEqual(['e2']);
     expect(cursors).toEqual({ g2: 7 });
+  });
+
+  it('reads home rows and deferred rows as two disjoint scopes', async () => {
+    const store = createLocalStore();
+    await store.putRows([
+      { table: 'expenses', id: 'e1', groupId: 'g1', seq: 1, row: { id: 'e1' } },
+      { table: 'captures', id: 'c1', groupId: 'g1', seq: 2, row: { id: 'c1' } },
+      { table: 'activity_log', id: 'a1', groupId: 'g1', seq: 3, row: { id: 'a1' } },
+    ] as never);
+    expect((await store.readRows('home')).map((r) => r.id)).toEqual(['e1']);
+    expect((await store.readRows('deferred')).map((r) => r.id).sort()).toEqual(['a1', 'c1']);
+    expect((await store.readRows()).length).toBe(3);
+  });
+
+  it('reads an empty store as no rows, without touching cursors', async () => {
+    const store = createLocalStore();
+    await store.writeCursors({ g1: 3 });
+    expect(await store.readRows()).toEqual([]);
+    expect(await store.readCursors()).toEqual({ g1: 3 });
+  });
+
+  it('drops the cursor of every damaged group and only those', async () => {
+    const store = createLocalStore();
+    await store.putRows([
+      { table: 'expenses', id: 'e1', groupId: 'g1', seq: 1, row: { id: 'e1' } },
+      { table: 'expenses', id: 'e2', groupId: 'g2', seq: 2, row: { id: 'e2' } },
+      { table: 'expenses', id: 'e3', groupId: 'g3', seq: 3, row: { id: 'e3' } },
+      { table: 'expenses', id: 'e4', groupId: 'g1', seq: 4, row: { id: 'e4' } },
+    ] as never);
+    await store.writeCursors({ g1: 4, g2: 2, g3: 3 });
+    for (const key of ['expenses:e1', 'expenses:e2']) {
+      const row = database.mirrorRows.get(key);
+      if (row) row.json = `${row.json.slice(0, row.json.length - 8)}AAAAAAAA`;
+    }
+    const [rows, cursors] = await Promise.all([store.readRows(), store.readCursors()]);
+    expect(rows.map((r) => r.id).sort()).toEqual(['e3', 'e4']);
+    // g1 loses its cursor even though e4 in it was readable: a pull from seq 0
+    // is the only way to get e1 back.
+    expect(cursors).toEqual({ g3: 3 });
+  });
+
+  it('resets the cursor when only a deferred-scope row is damaged', async () => {
+    const store = createLocalStore();
+    await store.putRows([
+      { table: 'expenses', id: 'e1', groupId: 'g1', seq: 1, row: { id: 'e1' } },
+      { table: 'captures', id: 'c1', groupId: 'g1', seq: 2, row: { id: 'c1' } },
+    ] as never);
+    await store.writeCursors({ g1: 2 });
+    const row = database.mirrorRows.get('captures:c1');
+    if (row) row.json = `${row.json.slice(0, row.json.length - 8)}AAAAAAAA`;
+    // The home read sees nothing wrong and leaves the cursor alone...
+    expect((await store.readRows('home')).map((r) => r.id)).toEqual(['e1']);
+    expect(await store.readCursors()).toEqual({ g1: 2 });
+    // ...the deferred read finds the damage and resets it.
+    expect(await store.readRows('deferred')).toEqual([]);
+    expect(await store.readCursors()).toEqual({});
+  });
+
+  it('still hydrates the readable rows when the cursor reset itself fails', async () => {
+    const store = createLocalStore();
+    await store.putRows([
+      { table: 'expenses', id: 'e1', groupId: 'g1', seq: 1, row: { id: 'e1' } },
+      { table: 'expenses', id: 'e2', groupId: 'g2', seq: 2, row: { id: 'e2' } },
+    ] as never);
+    await store.writeCursors({ g1: 1, g2: 2 });
+    const row = database.mirrorRows.get('expenses:e1');
+    if (row) row.json = `${row.json.slice(0, row.json.length - 8)}AAAAAAAA`;
+    database.failCursorDelete = true;
+    expect((await store.readRows()).map((r) => r.id)).toEqual(['e2']);
+    expect(reports.some((r) => r.where === 'sync.quarantine.cursor_reset')).toBe(true);
+    database.failCursorDelete = false;
+    expect(await store.readCursors()).toEqual({ g1: 1, g2: 2 });
   });
 
   it('destroys the key on reset (crypto-erase)', async () => {

@@ -70,7 +70,7 @@ export default function HouseholdMoneyScreen() {
       title: t.personal.dash.toolCategories,
       onPress: go('/settings/categories'),
     },
-    { icon: 'grid-outline', title: t.allActions.open, onPress: go('/actions') },
+    { icon: 'grid-outline', title: t.allActions.open, onPress: go('/actions?space=family') },
   ];
   // Wait for the group so the tools list does not grow under the user's thumb.
   if (group.isLoading) return <ActivityIndicator style={{ flex: 1 }} color={theme.color.brand} />;

@@ -5,14 +5,14 @@
 import { useState } from 'react';
 
 import type { CurrencyCode, RentFrequency } from '@waves/core';
-import { AmountField, Button, Card, useTheme } from '@waves/ui';
+import { AmountField, Button, Card, Text, useTheme } from '@waves/ui';
 
 import { DayStepper } from '@/components/RepeatPicker';
 import { DateAnswer, FlowShell, Pick, TextAnswer } from '@/components/wealth/parts';
 import type { RentalDraft } from '@/data/personalWealth';
 import { ESCALATION_ICON, STEP_ICON } from '@/lib/wizardIcons';
 import { fill, useStrings } from '@/i18n';
-import { depositTerm, type Region } from '@/lib/wealthPlan';
+import { checkNewTenantStart, depositTerm, type Region, type TenancySpan } from '@/lib/wealthPlan';
 
 export type TenantDraft = NonNullable<RentalDraft['tenant']>;
 
@@ -31,6 +31,7 @@ export function TenantFlow({
   total,
   onSkip,
   onDone,
+  others = [],
 }: {
   currency: CurrencyCode;
   region: Region;
@@ -41,6 +42,8 @@ export function TenantFlow({
   /** Leave without a tenant. */
   onSkip: () => void;
   onDone: (tenant: TenantDraft) => void;
+  /** The property's other tenancies: a new tenant cannot start before they end. */
+  others?: readonly TenancySpan[];
 }) {
   const theme = useTheme();
   const { t } = useStrings();
@@ -73,6 +76,7 @@ export function TenantFlow({
       escalationPct: pct,
     });
   const next = (): void => setAt((i) => i + 1);
+  const overlap = checkNewTenantStart(start ?? today, others) !== null;
 
   switch (step) {
     case 'tenant':
@@ -155,8 +159,13 @@ export function TenantFlow({
           <Card style={{ gap: theme.spacing.md }}>
             <DateAnswer label={w.startDate} value={start} onChange={setStart} />
             <DateAnswer label={w.endDate} value={end} onChange={setEnd} clearLabel={w.openEnded} />
+            {overlap ? (
+              <Text variant="caption" style={{ color: theme.color.negativeText }}>
+                {w.errOverlap}
+              </Text>
+            ) : null}
           </Card>
-          <Button fullWidth label={cont} onPress={next} />
+          <Button fullWidth label={cont} disabled={overlap} onPress={next} />
         </FlowShell>
       );
     default:
