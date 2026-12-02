@@ -346,6 +346,25 @@ describe('long text and non-Latin names', () => {
     expect(w.expenses).toHaveLength(0);
   });
 
+  it('refuses an oversized category, settlement note or person name before any write', async () => {
+    const w = world();
+    const category = await w.call('add_expense', {
+      ...base,
+      amount: '100',
+      category: 'c'.repeat(61),
+    });
+    const note = await w.call('record_settlement', {
+      from: 'me',
+      to: 'me',
+      amount: '100',
+      note: 'n'.repeat(501),
+    });
+    const person = await w.call('add_people', { groupId: GROUP, names: ['p'.repeat(101)] });
+    for (const r of [category, note, person]) expect(r.isError).toBe(true);
+    expect(w.expenses).toHaveLength(0);
+    expect(w.rpcs).toHaveLength(0);
+  });
+
   it('accepts a 200-character description exactly', async () => {
     const w = world();
     const r = await w.call('add_expense', { ...base, amount: '100', description: 'a'.repeat(200) });
