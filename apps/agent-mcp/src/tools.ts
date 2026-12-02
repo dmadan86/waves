@@ -1198,7 +1198,7 @@ function registerWriteTools(server: McpServer, supabase: SupabaseClient, meId: s
           'The member who paid. Defaults to the signed-in user.',
         ),
         people: z
-          .array(z.string().min(1))
+          .array(z.string().trim().min(1).max(100))
           .min(1)
           .optional()
           .describe(
@@ -1215,7 +1215,7 @@ function registerWriteTools(server: McpServer, supabase: SupabaseClient, meId: s
           .regex(/^\d{4}-\d{2}-\d{2}$/)
           .optional()
           .describe('YYYY-MM-DD; defaults to today.'),
-        category: z.string().optional(),
+        category: z.string().max(60).optional(),
         notes: Notes,
       },
     },
@@ -1292,7 +1292,7 @@ function registerWriteTools(server: McpServer, supabase: SupabaseClient, meId: s
           .regex(/^\d{4}-\d{2}-\d{2}$/)
           .optional()
           .describe('YYYY-MM-DD; defaults to today.'),
-        category: z.string().optional(),
+        category: z.string().max(60).optional(),
         notes: Notes,
       },
     },
@@ -1407,7 +1407,7 @@ function registerWriteTools(server: McpServer, supabase: SupabaseClient, meId: s
           .string()
           .regex(/^\d{4}-\d{2}-\d{2}$/)
           .optional(),
-        category: z.string().optional(),
+        category: z.string().max(60).optional(),
         notes: Notes,
       },
     },
@@ -1490,7 +1490,7 @@ function registerWriteTools(server: McpServer, supabase: SupabaseClient, meId: s
           .default('upi')
           .describe('The payment rail id, e.g. upi, cash, bank, paypal.'),
         currency: Currency.optional(),
-        note: z.string().optional(),
+        note: z.string().max(500).optional(),
       },
     },
     async ({
@@ -1597,7 +1597,7 @@ function registerWriteTools(server: McpServer, supabase: SupabaseClient, meId: s
       inputSchema: {
         groupId: GroupId,
         names: z
-          .array(z.string().min(1))
+          .array(z.string().trim().min(1).max(100))
           .min(1)
           .describe('The people, named the way the user named them.'),
       },

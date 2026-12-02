@@ -251,3 +251,10 @@ The test groups were deleted: A's "QA Goa trip (agents test)", "Priya QA", the i
 9. Company entry zero amount / impossible date: fixed (#2106); needs-owner: same edge deploy and web/MCP deploy.
 10. Production AASA missing `/friends`, `/settle-up`: fixed in repo (route lists both); needs-owner: deploy the web before the iOS build.
 11. Android shortcut icons: fixed (#2108); ships with the next native build.
+
+Re-verified 2 Dec 2026 against origin/main (all 11 items above checked in code). Fixed and live once the web deploys: 1-4. Fixed in code, awaiting an owner deploy or the next native build: 5, 6, 7, 8, 9, 10, 11. Still open: none. Added since the first report:
+
+12. Description over 200 characters or notes over 5000 accepted: fixed (#2260), web/MCP deploy.
+13. Settlement of 0 accepted by `record_settlement`: fixed (#2260), web/MCP deploy.
+14. Names matched case-only ("Élise" vs "elise"): fixed (#2260, Latin accents folded, other scripts kept), web/MCP deploy.
+15. `category`, settlement `note` and person names were unbounded in the MCP schema: fixed (this PR, 60 / 500 / 100 characters), web/MCP deploy.
