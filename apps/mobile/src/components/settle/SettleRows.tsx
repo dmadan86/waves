@@ -84,6 +84,7 @@ export function PersonRow({
       }}
       accessibilityLabel={accessibilityLabel}
       accessibilityState={{ disabled }}
+      disabled={disabled}
     />
   );
 }

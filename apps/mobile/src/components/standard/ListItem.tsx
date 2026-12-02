@@ -102,6 +102,7 @@ export function ListItem({
   strong = false,
   accessibilityLabel,
   accessibilityHint,
+  disabled = false,
   accessibilityRole,
   accessibilityState,
   testID,
@@ -144,6 +145,8 @@ export function ListItem({
   accessibilityLabel?: string;
   /** What a tap opens, spoken after the label. */
   accessibilityHint?: string;
+  /** Announced and treated as disabled by the native Pressable. */
+  disabled?: boolean;
   /** Overrides the default 'button' (a selectable row is a 'checkbox'). */
   accessibilityRole?: AccessibilityRole;
   accessibilityState?: AccessibilityState;
@@ -264,7 +267,7 @@ export function ListItem({
           accessibilityState={accessibilityState}
           accessibilityLabel={spoken}
           accessibilityHint={accessibilityHint}
-          disabled={!onPress}
+          disabled={!onPress || disabled}
           onPress={onPress}
           style={({ pressed }) => ({
             flex: 1,
@@ -295,7 +298,7 @@ export function ListItem({
           <Pressable
             accessible={false}
             importantForAccessibility="no"
-            disabled={!onPress}
+            disabled={!onPress || disabled}
             onPress={onPress}
             hitSlop={8}
           >
@@ -311,7 +314,7 @@ export function ListItem({
       accessibilityState={accessibilityState}
       accessibilityLabel={spoken}
       accessibilityHint={accessibilityHint}
-      disabled={!onPress}
+      disabled={!onPress || disabled}
       testID={testID}
       onPress={onPress}
       style={({ pressed }) => ({ ...frame, opacity: pressed ? 0.6 : 1 })}

@@ -799,7 +799,7 @@ export const SettleItemRow = memo(function SettleItemRow({
     case 'settle-head':
       return <SettleHead item={item} />;
     case 'settle-owed':
-      return <OwedPersonRow item={item} flowRef={flowRef} />;
+      return <OwedPersonRow key={item.debts.memberId} item={item} flowRef={flowRef} />;
     case 'settle-owing': {
       const { debts, name } = item;
       const { amountText } = item;
