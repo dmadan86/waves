@@ -127,6 +127,13 @@ export function runBarMove(move: 'navigate' | 'push' | 'replace' | 'dismissTo', 
   else router.replace(href);
 }
 
+/** Back where there is history, else With-people Home (a deep link or cold open has none). */
+export function backOrHome(): void {
+  guard.reset();
+  if (expoRouter.canGoBack()) expoRouter.back();
+  else expoRouter.replace('/');
+}
+
 /**
  * Leaving this screen — the back chevron in a header.
  *

@@ -121,6 +121,18 @@ export function householdLocalBack(tab: string, hh?: string): string | null {
   return tab === base ? null : base;
 }
 
+/**
+ * True on the household Home itself. Back from it normally pops, but a deep link or cold
+ * open leaves nothing under it, so it falls back to With-people Home instead of exiting.
+ */
+export function isHouseholdHome(segments: readonly string[], search: HouseholdSearch): boolean {
+  return (
+    segments[0] === 'group' &&
+    segments.length <= 2 &&
+    householdBarActiveKey(segments, search) === 'home'
+  );
+}
+
 /** How a bar move reaches its href without ever unmounting a group root. */
 export type BarMove = 'navigate' | 'push' | 'replace' | 'dismissTo';
 

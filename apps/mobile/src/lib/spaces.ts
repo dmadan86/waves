@@ -6,7 +6,7 @@ import AsyncStorage from '@react-native-async-storage/async-storage';
  */
 export type Space = 'personal' | 'money' | (string & {});
 
-/** How the switcher moves from `current` to `target`; leaving the Home stack pushes, coming back pops. */
+/** How the switcher moves from `current` to `target`: Home and Personal share one (tabs) entry, a group space is pushed from them and replaced by the next switch. */
 export function spaceMove(
   current: Space,
   target: Space,
@@ -18,7 +18,8 @@ export function spaceMove(
       href: '/',
       how: current === 'money' && segments[0] !== '(tabs)' ? 'dismissTo' : 'navigate',
     };
-  if (target === 'money') return { href: '/me', how: current === 'personal' ? 'push' : 'navigate' };
+  // navigate, like the bar's Personal tab: a pushed second (tabs) would leave two Homes to back out of.
+  if (target === 'money') return { href: '/me', how: 'navigate' };
   return { href: `/group/${target}`, how: fromHome ? 'push' : 'replace' };
 }
 
