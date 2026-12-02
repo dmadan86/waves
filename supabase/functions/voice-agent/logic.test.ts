@@ -393,6 +393,65 @@ describe('parseToolCalls', () => {
     ).toBe(true);
   });
 
+  it('validates add_income and add_bill', () => {
+    expect(
+      parseToolCalls(
+        call('add_income', {
+          description: 'Kumar',
+          amountMinor: '500000',
+          currency: 'INR',
+          category: 'salary',
+        }),
+        context(),
+      ),
+    ).toMatchObject({
+      ok: true,
+      actions: [{ type: 'add_income', category: 'inc.salary', amountMinor: '500000' }],
+    });
+    // An unknown source is "other income", never a spend category.
+    expect(
+      parseToolCalls(
+        call('add_income', {
+          description: 'x',
+          amountMinor: '100',
+          currency: 'INR',
+          category: 'food',
+        }),
+        context(),
+      ),
+    ).toMatchObject({ ok: true, actions: [{ category: 'inc.other' }] });
+    expect(
+      parseToolCalls(
+        call('add_income', {
+          description: 'x',
+          amountMinor: '0',
+          currency: 'INR',
+          category: 'gift',
+        }),
+        context(),
+      ).ok,
+    ).toBe(false);
+
+    const bill = (dueDate: unknown) =>
+      parseToolCalls(
+        call('add_bill', {
+          description: 'Electricity',
+          amountMinor: '240000',
+          currency: 'INR',
+          dueDate,
+        }),
+        context(),
+      );
+    expect(bill('2026-10-10')).toMatchObject({
+      ok: true,
+      actions: [{ type: 'add_bill', dueDate: '2026-10-10' }],
+    });
+    // Today is 2026-10-07: a date already past rolls to the next such day.
+    expect(bill('2026-10-05')).toMatchObject({ ok: true, actions: [{ dueDate: '2026-11-05' }] });
+    expect(bill('10th').ok).toBe(false);
+    expect(bill(undefined).ok).toBe(false);
+  });
+
   it('returns answers and clarifications; a clarification drops actions', () => {
     expect(
       parseToolCalls(call('answer_question', { text: 'Anu owes you 1,250.' }), context()),

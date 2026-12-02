@@ -63,7 +63,7 @@ Supported = works end to end. Partial = works with a limit named in the cell. Mi
 | 9   | twenty five pounds for uber yesterday     | 25 GBP, dated yesterday                                         |                                                                | L    |
 | 10  | fifty bucks for gas                       | 50 USD, category **home** (US "gas" is fuel)                    |                                                                | L    |
 | 11  | 600 lunch just for me                     | 600 to Personal, note reads "lunch just"                        |                                                                | L    |
-| 12  | electricity bill 2400 due on the 10th     | Saved as an **expense dated 10 Nov** (a past date), not a bill  | Agent path: told where bills are added. Phone path unchanged   | L, R |
+| 12  | electricity bill 2400 due on the 10th     | Saved as an **expense dated 10 Nov** (a past date), not a bill  | Agent path: `add_bill` card with the next 10th as due date; the phone hands it to the agent | L, R |
 | 13  | add rent 15000 from tenant Kumar          | Saved as an **expense** "rent from tenant Kumar" (it is income) | Agent path: told where rentals are added. Phone path unchanged | L, R |
 | 14  | car service 4500 for the Swift            | Expense "car service Swift"; not linked to a vehicle            |                                                                | L    |
 | 15  | remind me insurance renewal on 15 January | No amount: "didn't catch that"                                  | Agent path: told to use Recurring / Your dates                 | L, R |

@@ -76,7 +76,7 @@ import { localParseIsConfident, parseLocally, type FastPathContext } from '@/lib
 import { learnedForGroup, voiceNameHints, withAliases } from '@/lib/voiceNames';
 import { useVoiceNameMemory } from '@/lib/voiceNameStore';
 import { resolveVoiceSpace } from '@/lib/voiceSpace';
-import { useOpenSpaces, useVoiceAdded } from '@/lib/voiceSpaceStore';
+import { useOpenSpaces, useVoiceAdded, useVoiceDefaultSpace } from '@/lib/voiceSpaceStore';
 import { useSync } from '@/sync';
 import { UNDO_RING_MS } from '@/lib/assistantUndo';
 
@@ -160,9 +160,10 @@ export function HoldVoiceHost({ mode, groupId, personal, onFinished }: HoldVoice
 
   // The same launch rules as the voice screen: the screen's group, else the default space.
   const launchPersonal = personal && !groupId;
+  const { defaultId: voiceDefaultId } = useVoiceDefaultSpace();
   const launchGroupId = resolveVoiceSpace({
     launchId: groupId,
-    defaultId: null,
+    defaultId: launchPersonal ? null : voiceDefaultId,
     memberIds: spaceIds,
   });
   const launchGroup = useGroup(launchGroupId ?? '');

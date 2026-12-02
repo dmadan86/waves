@@ -8,6 +8,7 @@
 import { describe, expect, it } from 'vitest';
 
 import { CATEGORIES, categoryOf, guessCategory, OTHER } from '../src/category/categories.js';
+import { marketForCurrency } from '../src/category/markets.js';
 
 describe('guessCategory', () => {
   it('reads the ordinary vocabulary of an Indian bill', () => {
@@ -192,5 +193,35 @@ describe('North America and Australia', () => {
     for (const country of ['US', 'CA', 'AU', null]) {
       expect(guessCategory('Swiggy', country), String(country)).toBe('food');
     }
+  });
+});
+
+describe('gas, Hindi and Tamil words', () => {
+  it('reads gas as fuel in the US and Canada, cooking gas elsewhere', () => {
+    expect(guessCategory('gas', 'US')).toBe('travel');
+    expect(guessCategory('gas', 'CA')).toBe('travel');
+    expect(guessCategory('gas')).toBe('home');
+    expect(guessCategory('cylinder', 'US')).toBe('home');
+    expect(marketForCurrency('USD')).toBe('US');
+    expect(marketForCurrency('INR')).toBeNull();
+  });
+
+  it.each([
+    ['petrol', 'travel'],
+    ['पेट्रोल', 'travel'],
+    ['பெட்ரோல்', 'travel'],
+    ['sabzi', 'groceries'],
+    ['सब्ज़ी', 'groceries'],
+    ['सब्ज\u093C\u0940', 'groceries'],
+    ['காய்கறி', 'groceries'],
+    ['kaapi', 'food'],
+    ['காபி', 'food'],
+    ['चाय', 'food'],
+    ['bijli', 'home'],
+    ['दवाई', 'health'],
+    ['மருந்து', 'health'],
+  ])('%s is %s', (word, category) => {
+    expect(guessCategory(word)).toBe(category);
+    expect(guessCategory(`${word} 200`)).toBe(category);
   });
 });

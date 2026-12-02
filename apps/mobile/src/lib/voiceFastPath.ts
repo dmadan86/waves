@@ -15,6 +15,7 @@
  */
 
 import {
+  detectPersonalRecord,
   resolveIntentPeople,
   type LearnedName,
   type VoiceIntent,
@@ -305,6 +306,11 @@ export function explainLocalParse(local: LocalParse, context: FastPathContext): 
   if (HINGLISH.test(text)) return no('hinglish');
   if (DROPPED_WORDS.test(text)) return no('dropped-words');
   if (MONEY_MOVEMENT.test(text) && !local.money && !local.balance) return no('money-movement');
+  // Income and a bill due later are not expenses: the agent proposes them, the
+  // expense parse would book "electricity 2400 due on the 10th" as a past spend.
+  const now = context.now ?? new Date();
+  const todayLocal = `${now.getFullYear()}-${String(now.getMonth() + 1).padStart(2, '0')}-${String(now.getDate()).padStart(2, '0')}`;
+  if (detectPersonalRecord(text, todayLocal)) return no('personal-record');
 
   // Intents the fast path does not take (adding a member, making a group) and
   // the parser's own refusals are never confident.

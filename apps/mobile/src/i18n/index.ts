@@ -4281,6 +4281,9 @@ export interface UiStrings {
     agentSplitPercent: string;
     agentSplitShares: string;
     agentJustYou: string;
+    agentIncome: string;
+    agentBill: string;
+    agentDue: string;
     agentSettle: string;
     agentRemind: string;
     agentCreateGroup: string;
@@ -13660,6 +13663,9 @@ const en: UiStrings = {
     agentSplitPercent: 'split by percent: {parts}',
     agentSplitShares: 'split by shares: {parts}',
     agentJustYou: 'Just for you',
+    agentIncome: 'Income {amount}',
+    agentBill: 'Bill {amount}',
+    agentDue: 'Due {date}',
     agentSettle: '{from} paid {to} {amount}',
     agentRemind: 'Remind {name} to settle',
     agentCreateGroup: 'Create group {name}',
@@ -22551,6 +22557,9 @@ const ta: UiStrings = {
     agentSplitPercent: 'சதவீதப்படி பிரி: {parts}',
     agentSplitShares: 'பங்குகளின்படி பிரி: {parts}',
     agentJustYou: 'உங்களுக்கு மட்டும்',
+    agentIncome: 'வருமானம் {amount}',
+    agentBill: 'பில் {amount}',
+    agentDue: 'கடைசி தேதி {date}',
     agentSettle: '{from} {to}-க்கு {amount} செலுத்தினார்',
     agentRemind: '{name}-க்கு நினைவூட்டு',
     agentCreateGroup: '{name} குழுவை உருவாக்கு',
@@ -31479,6 +31488,9 @@ const hi: UiStrings = {
     agentSplitPercent: 'प्रतिशत के अनुसार बाँटें: {parts}',
     agentSplitShares: 'हिस्सों के अनुसार बाँटें: {parts}',
     agentJustYou: 'सिर्फ आपके लिए',
+    agentIncome: 'आमदनी {amount}',
+    agentBill: 'बिल {amount}',
+    agentDue: 'देय तिथि {date}',
     agentSettle: '{from} ने {to} को {amount} दिए',
     agentRemind: '{name} को याद दिलाएँ',
     agentCreateGroup: 'ग्रुप {name} बनाएँ',
@@ -40486,6 +40498,9 @@ const ar: UiStrings = {
     agentSplitPercent: 'تقسيم بالنسبة: {parts}',
     agentSplitShares: 'تقسيم بالحصص: {parts}',
     agentJustYou: 'لك وحدك',
+    agentIncome: 'دخل {amount}',
+    agentBill: 'فاتورة {amount}',
+    agentDue: 'تاريخ الاستحقاق {date}',
     agentSettle: 'دفع {from} إلى {to} مبلغ {amount}',
     agentRemind: 'ذكّر {name} بالتسوية',
     agentCreateGroup: 'أنشئ مجموعة {name}',

@@ -188,6 +188,26 @@ export type VoiceAgentAction =
       readonly date?: string;
     }
   | {
+      /** Money that came in — the personal ledger's income. */
+      readonly type: 'add_income';
+      /** Who or what it was from ("Kumar", "Salary"). */
+      readonly description: string;
+      readonly amountMinor: string;
+      readonly currency: string;
+      /** A stored income source id (`inc.salary`); `inc.other` when unsure. */
+      readonly category: string;
+      readonly date?: string;
+    }
+  | {
+      /** A bill due later — an upcoming item on the Personal tab (a one-off reminder rule). */
+      readonly type: 'add_bill';
+      readonly description: string;
+      readonly amountMinor: string;
+      readonly currency: string;
+      /** YYYY-MM-DD, today or later. */
+      readonly dueDate: string;
+    }
+  | {
       readonly type: 'record_settlement';
       readonly groupId: string;
       readonly fromMemberId: string;

@@ -74,11 +74,11 @@ describe('eval fixture validation', () => {
     );
   }
 
-  it('EV-01..EV-71 exactly 71 unique sequential IDs and required language counts', () => {
-    expect(utterances).toHaveLength(71);
-    expect(new Set(utterances.map(({ id }) => id)).size).toBe(71);
+  it('EV-01..EV-76 exactly 76 unique sequential IDs and required language counts', () => {
+    expect(utterances).toHaveLength(76);
+    expect(new Set(utterances.map(({ id }) => id)).size).toBe(76);
     expect(utterances.map(({ id }) => id)).toEqual(
-      Array.from({ length: 71 }, (_, i) => `EV-${String(i + 1).padStart(2, '0')}`),
+      Array.from({ length: 76 }, (_, i) => `EV-${String(i + 1).padStart(2, '0')}`),
     );
     expect(
       Object.fromEntries(
@@ -87,7 +87,7 @@ describe('eval fixture validation', () => {
           utterances.filter((entry) => entry.lang === lang).length,
         ]),
       ),
-    ).toEqual({ en: 37, hinglish: 10, 'tamil-english': 6, correction: 14, clarify: 4 });
+    ).toEqual({ en: 41, hinglish: 11, 'tamil-english': 6, correction: 14, clarify: 4 });
     expect(utterances.filter(({ followUp }) => followUp).map(({ id }) => id)).toEqual([
       'EV-67',
       'EV-68',
@@ -164,6 +164,8 @@ describe('eval fixture validation', () => {
 const actionTools = new Set([
   'add_expense',
   'add_personal',
+  'add_income',
+  'add_bill',
   'record_settlement',
   'nudge',
   'create_group',

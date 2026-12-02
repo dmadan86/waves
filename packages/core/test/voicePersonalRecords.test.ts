@@ -1,0 +1,78 @@
+import { describe, expect, it } from 'vitest';
+
+import {
+  detectPersonalRecord,
+  dueDateForDay,
+  incomeCategoryFor,
+  nextDueDate,
+} from '../src/voice/personalRecords.js';
+
+describe('due dates', () => {
+  it('resolves "the 10th" to the next 10th', () => {
+    expect(dueDateForDay('2026-12-02', 10)).toBe('2026-12-10');
+    expect(dueDateForDay('2026-12-10', 10)).toBe('2026-12-10');
+    expect(dueDateForDay('2026-12-15', 10)).toBe('2027-01-10');
+    expect(dueDateForDay('2026-01-31', 30)).toBe('2026-02-28');
+    expect(dueDateForDay('2026-02-10', 31)).toBe('2026-02-28');
+  });
+
+  it('keeps a future date and rolls a past one to the next such day', () => {
+    expect(nextDueDate('2026-12-02', '2027-03-05')).toBe('2027-03-05');
+    expect(nextDueDate('2026-12-15', '2026-12-10')).toBe('2027-01-10');
+    expect(nextDueDate('2026-01-31', '2026-01-30')).toBe('2026-02-28');
+  });
+});
+
+describe('detectPersonalRecord', () => {
+  const today = '2026-12-02';
+  it('reads income', () => {
+    expect(detectPersonalRecord('got 5000 from Kumar', today)).toEqual({
+      kind: 'income',
+      amountMajor: 5000,
+      note: 'Kumar',
+      category: 'inc.other',
+    });
+    expect(detectPersonalRecord('salary 60000 came in', today)).toMatchObject({
+      kind: 'income',
+      amountMajor: 60000,
+      category: 'inc.salary',
+    });
+    expect(detectPersonalRecord('received 2.5k interest', today)).toMatchObject({
+      amountMajor: 2500,
+      category: 'inc.interest',
+    });
+  });
+
+  it('reads a bill due on a day', () => {
+    expect(detectPersonalRecord('electricity 2400 due on the 10th', today)).toEqual({
+      kind: 'bill',
+      amountMajor: 2400,
+      note: 'electricity',
+      dueDate: '2026-12-10',
+    });
+    expect(detectPersonalRecord('wifi 999 due 1st', '2026-12-02')).toMatchObject({
+      dueDate: '2027-01-01',
+    });
+  });
+
+  it('leaves expenses and money between people alone', () => {
+    for (const text of [
+      'lunch 500',
+      'paid 500 for dinner',
+      'Kumar paid me 5000',
+      'I lent Kumar 5000',
+      'got a refund of 500',
+      'dinner 5000 on the 10th',
+    ])
+      expect(detectPersonalRecord(text, today)).toBeNull();
+  });
+});
+
+describe('incomeCategoryFor', () => {
+  it('maps a source word to a stored id and anything else to other', () => {
+    expect(incomeCategoryFor('salary')).toBe('inc.salary');
+    expect(incomeCategoryFor('inc.bonus')).toBe('inc.bonus');
+    expect(incomeCategoryFor('lottery')).toBe('inc.other');
+    expect(incomeCategoryFor(undefined)).toBe('inc.other');
+  });
+});

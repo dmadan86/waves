@@ -62,7 +62,9 @@ import {
 } from '@/lib/voiceAgentListPure';
 import type { AgentFailure } from '@/lib/voiceEnginePure';
 import {
+  billWriteFromAction,
   expenseWriteFromAction,
+  incomeWriteFromAction,
   personalWriteFromAction,
   planVoiceAgentActions,
   type AgentCard,
@@ -135,6 +137,9 @@ export function agentText(t: UiStrings): VoiceAgentText {
     splitPercent: v.agentSplitPercent,
     splitShares: v.agentSplitShares,
     justYou: v.agentJustYou,
+    income: v.agentIncome,
+    bill: v.agentBill,
+    due: v.agentDue,
     settle: v.agentSettle,
     remind: v.agentRemind,
     createGroup: v.agentCreateGroup,
@@ -661,6 +666,12 @@ function AgentRow({
           await upsertPersonal.mutateAsync(personalWriteFromAction(action, expenseId, today));
           break;
         }
+        case 'add_income':
+          await upsertPersonal.mutateAsync(incomeWriteFromAction(action, expenseId, today));
+          break;
+        case 'add_bill':
+          await upsertPersonal.mutateAsync(billWriteFromAction(action, expenseId));
+          break;
         case 'record_settlement':
           // The plan marks a rate-less settle as a problem; this is the floor.
           if (group?.convertsToGroupCurrency && action.currency !== group.currency) {

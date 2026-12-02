@@ -95,6 +95,8 @@ if (args.id) utterances = utterances.filter((u) => args.id.split(',').includes(u
 const ACTION_TOOLS = new Set([
   'add_expense',
   'add_personal',
+  'add_income',
+  'add_bill',
   'record_settlement',
   'nudge',
   'create_group',

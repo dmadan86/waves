@@ -1645,5 +1645,80 @@
       }
     },
     "loose": ["description"]
+  },
+  {
+    "id": "EV-72",
+    "lang": "en",
+    "text": "got 5000 from Kumar",
+    "context": "default",
+    "expect": {
+      "tool": "add_income",
+      "args": {
+        "description": "Kumar",
+        "amountMinor": "500000",
+        "currency": "INR",
+        "category": "inc.other"
+      }
+    }
+  },
+  {
+    "id": "EV-73",
+    "lang": "en",
+    "text": "salary 60000 came in",
+    "context": "default",
+    "expect": {
+      "tool": "add_income",
+      "args": {
+        "description": "Salary",
+        "amountMinor": "6000000",
+        "currency": "INR",
+        "category": "inc.salary"
+      }
+    }
+  },
+  {
+    "id": "EV-74",
+    "lang": "hinglish",
+    "text": "Kumar se 5000 mile",
+    "context": "default",
+    "expect": {
+      "tool": "add_income",
+      "args": {
+        "description": "Kumar",
+        "amountMinor": "500000",
+        "currency": "INR",
+        "category": "inc.other"
+      }
+    }
+  },
+  {
+    "id": "EV-75",
+    "lang": "en",
+    "text": "electricity 2400 due on the 10th",
+    "context": "default",
+    "expect": {
+      "tool": "add_bill",
+      "args": {
+        "description": "Electricity",
+        "amountMinor": "240000",
+        "currency": "INR",
+        "dueDate": "2026-11-10"
+      }
+    }
+  },
+  {
+    "id": "EV-76",
+    "lang": "en",
+    "text": "wifi 999 due on the 25th",
+    "context": "default",
+    "expect": {
+      "tool": "add_bill",
+      "args": {
+        "description": "Wifi",
+        "amountMinor": "99900",
+        "currency": "INR",
+        "dueDate": "2026-10-25"
+      }
+    }
   }
 ]

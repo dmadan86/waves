@@ -19,6 +19,7 @@ import {
   findAmbiguousPriceIdioms,
   foldSpokenAmountWords,
   guessCategory,
+  marketForCurrency,
   isCurrencyCode,
   isVoiceAmountClear,
   majorToMinor,
@@ -2507,7 +2508,9 @@ export function parseVoiceExpenses(
     const statedCategory = parseVoiceCategory(segment);
     const itemCategory =
       statedCategory ??
-      (hasCategoryInstruction(segment) ? null : (category ?? guessCategory(note)));
+      (hasCategoryInstruction(segment)
+        ? null
+        : (category ?? guessCategory(note, marketForCurrency(currency))));
     items.push({
       amountMajor,
       amountMinor: toVoiceMinorUnits(amountMajor, currency),

@@ -12,9 +12,11 @@
 
 import {
   computeShares,
+  encodeRecurring,
   encodeTxn,
   format,
   guessCategory,
+  marketForCurrency,
   money,
   unitsSplitParams,
   type GroupUnits,
@@ -64,6 +66,9 @@ export interface VoiceAgentText {
   splitPercent: string; // 'split by percent: {parts}'
   splitShares: string; // 'split by shares: {parts}'
   justYou: string; // 'Just for you'
+  income: string; // 'Income {amount}'
+  bill: string; // 'Bill {amount}'
+  due: string; // 'Due {date}'
   settle: string; // '{from} paid {to} {amount}'
   remind: string; // 'Remind {name} to settle'
   createGroup: string; // 'Create group {name}'
@@ -212,6 +217,25 @@ export function planVoiceAgentActions(
         card([fill(text.add, { amount }), action.description, text.justYou], minor === null);
         return;
       }
+      case 'add_income': {
+        const minor = parseMinor(action.amountMinor);
+        const amount = minor === null ? action.amountMinor : formatMinor(minor, action.currency);
+        card([fill(text.income, { amount }), action.description, text.justYou], minor === null);
+        return;
+      }
+      case 'add_bill': {
+        const minor = parseMinor(action.amountMinor);
+        const amount = minor === null ? action.amountMinor : formatMinor(minor, action.currency);
+        card(
+          [
+            fill(text.bill, { amount }),
+            action.description,
+            fill(text.due, { date: dueLabel(action.dueDate) }),
+          ],
+          minor === null || !/^\d{4}-\d{2}-\d{2}$/.test(action.dueDate),
+        );
+        return;
+      }
       case 'record_settlement': {
         const group = groups.get(action.groupId);
         const from = group?.members.find((member) => member.id === action.fromMemberId);
@@ -280,6 +304,19 @@ export function planVoiceAgentActions(
   };
 }
 
+/** "10 Dec 2026", in the device's language; the ISO date itself when it will not format. */
+function dueLabel(iso: string): string {
+  const at = new Date(`${iso}T00:00:00Z`);
+  return Number.isNaN(at.getTime())
+    ? iso
+    : at.toLocaleDateString(undefined, {
+        day: 'numeric',
+        month: 'short',
+        year: 'numeric',
+        timeZone: 'UTC',
+      });
+}
+
 function splitPhrase(
   action: Extract<VoiceAgentAction, { type: 'add_expense' }>,
   group: AgentLocalGroup | undefined,
@@ -346,11 +383,62 @@ export function personalWriteFromAction(
       kind: 'expense',
       amount: BigInt(action.amountMinor),
       currency: action.currency,
-      category: action.category ?? guessCategory(description),
+      category: action.category ?? guessCategory(description, marketForCurrency(action.currency)),
       note: description,
       date: action.date ?? today,
       loanId: null,
       recurringId: null,
+    }),
+  };
+}
+
+/** The personal-ledger income entry for money that came in, written like an expense. */
+export function incomeWriteFromAction(
+  action: Extract<VoiceAgentAction, { type: 'add_income' }>,
+  recordId: string,
+  today: string,
+): { recordId: string; recordKind: 'txn'; data: Record<string, unknown> } {
+  return {
+    recordId,
+    recordKind: 'txn',
+    data: encodeTxn({
+      kind: 'income',
+      amount: BigInt(action.amountMinor),
+      currency: action.currency,
+      category: action.category,
+      note: action.description.trim(),
+      date: action.date ?? today,
+      loanId: null,
+      recurringId: null,
+    }),
+  };
+}
+
+/**
+ * The upcoming item for a bill: the same one-off manual reminder rule the Personal
+ * "Add reminder" sheet saves (due that day, ends that day, never auto-posted).
+ */
+export function billWriteFromAction(
+  action: Extract<VoiceAgentAction, { type: 'add_bill' }>,
+  recordId: string,
+): { recordId: string; recordKind: 'recurring'; data: Record<string, unknown> } {
+  return {
+    recordId,
+    recordKind: 'recurring',
+    data: encodeRecurring({
+      txnKind: 'expense',
+      amount: BigInt(action.amountMinor),
+      currency: action.currency,
+      category: guessCategory(action.description, marketForCurrency(action.currency)),
+      note: action.description.trim(),
+      cadence: 'monthly',
+      interval: 1,
+      secondDay: null,
+      anchorDate: action.dueDate,
+      nextDate: action.dueDate,
+      endDate: action.dueDate,
+      autoPost: false,
+      active: true,
     }),
   };
 }

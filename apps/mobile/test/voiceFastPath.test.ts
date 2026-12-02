@@ -336,3 +336,14 @@ describe('localParseIsConfident: a third-party payer refusal', () => {
     expect(parseLocally('I paid 800 for the cab in Flatmates', base).refused).toBe(null);
   });
 });
+
+describe('personal records go to the agent', () => {
+  it('never takes income or a bill due later as an expense', () => {
+    for (const transcript of [
+      'got 5000 from Kumar',
+      'salary 60000 came in',
+      'electricity 2400 due on the 10th',
+    ])
+      expect(verdict(transcript)).toEqual({ confident: false, reason: 'personal-record' });
+  });
+});
