@@ -95,7 +95,7 @@ import {
 import { nudgeToSettle } from '@/data/api';
 import { CurrencyRate } from '@/components/CurrencyRate';
 import { tripRateFor } from '@/lib/tripRates';
-import { useAddCompanyEntry } from '@/data/companyEntries';
+import { useAddCompanyEntry, useCompanyEntries } from '@/data/companyEntries';
 import { useUpsertPersonalRecord } from '@/data/personal';
 import { displayName, GroupType, isViewer, type GroupRow, type MemberRow } from '@/data/types';
 import { fill, isRtl, plural, useStrings } from '@/i18n';
@@ -223,6 +223,8 @@ import {
 import { AssistantComposer } from '@/components/AssistantComposer';
 import { SavedSummary } from '@/components/voice/SavedSummary';
 import { transcriptRoute } from '@/lib/assistantComposerPure';
+import { awaitingApprovals } from '@/lib/companyPending';
+import { approvalsAnswer, companyVoiceAsk } from '@/lib/voiceCompany';
 import { hapticLight, hapticSelect, hapticSuccess } from '@/lib/assistantHaptics';
 import { trackAssistant, type AssistantScope } from '@/lib/assistantTelemetry';
 import { trackVoiceFix } from '@/lib/voiceTelemetry';
@@ -510,6 +512,10 @@ export default function VoiceScreen() {
     defaultId: null,
     memberIds: spaceIds,
   });
+  // A company is not a split ledger: the agent proposes splits, so it is never asked there.
+  const launchIsCompany =
+    spaceRows.find((row) => row.id === launchGroupId)?.type === GroupType.Company;
+  const companyView = useCompanyEntries(launchIsCompany && launchGroupId ? launchGroupId : '');
   // A transcript captured by the home-screen voice widget's own recogniser and
   // handed in on the deep link — the mic already ran outside the app, so this
   // screen skips listening and goes straight to interpreting it (see the effect
@@ -1439,6 +1445,36 @@ export default function VoiceScreen() {
     return true;
   };
 
+  // Inside a company: "what is waiting for approval" is answered from the entries on the
+  // phone (the viewer's own, or the ones they may approve), and an advance, wages, bata or
+  // attendance sentence is never saved as the speaker's own expense.
+  const tryCompanyAsk = (transcript: string): boolean => {
+    if (!launchIsCompany) return false;
+    const ask = companyVoiceAsk(transcript);
+    if (!ask) return false;
+    const mine = companyView.entries.filter(
+      (entry) =>
+        !entry.deleted && entry.status === 'submitted' && entry.memberId === companyView.me?.id,
+    );
+    setAnswer({
+      kind: 'text',
+      text:
+        ask === 'approvals'
+          ? approvalsAnswer({
+              amounts: (companyView.isAdmin ? awaitingApprovals(companyView) : mine).map(
+                (entry) => entry.amount,
+              ),
+              reviewing: companyView.isAdmin,
+              currency: companyView.currency,
+              locale,
+              strings: t.company,
+            })
+          : t.company.voiceNotYet,
+    });
+    setPhase('answer');
+    return true;
+  };
+
   // What the fast path may resolve names against: the same 1:1 contacts the
   // settle/remind/balance paths use, and the members of the launch group (the
   // only group whose members are loaded before one is chosen).
@@ -1496,6 +1532,7 @@ export default function VoiceScreen() {
     setHeardText(transcript);
     setEditingDraft(false);
     setDetailsOpen(true);
+    if (micMode !== 'append' && !agentFollowUp && tryCompanyAsk(transcript)) return;
     // A money question is never an expense and never needs the agent.
     if (
       micMode !== 'append' &&
@@ -1522,7 +1559,7 @@ export default function VoiceScreen() {
     // An answer to the agent's own question ("Answer") always goes back to the
     // agent with what prompted it — on its own it is half a sentence.
     const route = transcriptRoute({
-      agentOn,
+      agentOn: agentOn && !launchIsCompany,
       streamed,
       phoneToAgent,
       typed,
@@ -2267,6 +2304,11 @@ export default function VoiceScreen() {
           (member) => isViewer(member, viewerId) && !member.left_at,
         );
         if (!me) throw new Error('not a member of this company');
+        // Reached by moving the batch into a company: the same rule as speaking inside one.
+        if (companyVoiceAsk(heardText)) {
+          setError(t.company.voiceNotYet);
+          return;
+        }
         const companyCurrency = target.group.data.default_currency ?? dc;
         // A spoken currency that is not the company's is asked about, never silently converted.
         if (drafts.some((draft) => draft.currency && draft.currency !== companyCurrency)) {

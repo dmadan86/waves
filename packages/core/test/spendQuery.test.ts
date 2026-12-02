@@ -374,3 +374,64 @@ describe('additional language, calendar and filters', () => {
     expect(parse('selavu naetru').periodKey).toBe('yesterday');
   });
 });
+
+describe('spend query: longer periods, comparisons, more languages', () => {
+  it('reads "last 3 months" as the three full months before this one', () => {
+    const query = parse('how much did I spend on food last 3 months');
+    expect(query.periodKey).toBe('range');
+    expect(query.period).toEqual({ from: '2026-07-01', to: '2026-09-30' });
+    expect(query.category).toBe('food');
+    expect(parse('how much did I spend last three months').period).toEqual(query.period);
+    expect(parse('pichhle 2 mahine kitna kharch hua').period).toEqual({
+      from: '2026-08-01',
+      to: '2026-09-30',
+    });
+  });
+  it('reads "past 10 days" up to today and "last 2 weeks" as full weeks', () => {
+    expect(parse('what did I spend in the past 10 days').period).toEqual({
+      from: '2026-10-10',
+      to: TODAY,
+    });
+    expect(parse('spending last 2 weeks').period).toEqual({
+      from: '2026-10-05',
+      to: '2026-10-18',
+    });
+  });
+  it('keeps an amount in the sentence an expense, not a question', () => {
+    expect(parseSpendQuery('spent 500 on lunch last 3 months', TODAY)).toBeNull();
+    expect(parseSpendQuery('how much did I spend last 900 months', TODAY)).toBeNull();
+  });
+  it('carries a second period for "vs"', () => {
+    const query = parse('how much did I spend on food last 3 months vs this month');
+    expect(query.period).toEqual({ from: '2026-07-01', to: '2026-09-30' });
+    expect(query.compare).toEqual({
+      periodKey: 'thisMonth',
+      period: { from: '2026-10-01', to: '2026-10-31' },
+    });
+    expect(query.category).toBe('food');
+    const reversed = parse('this month compared to last month how much did I spend');
+    expect([reversed.periodKey, reversed.compare?.periodKey]).toEqual(['thisMonth', 'lastMonth']);
+  });
+  it('answers a range and keeps it when the period is re-applied', () => {
+    const query = parse('how much did I spend last 3 months');
+    const answer = answerSpendQuery(
+      query,
+      ledger([txn({ date: '2026-08-15' }), txn({ id: 'p2', date: TODAY })]),
+      [],
+    );
+    expect(answer.text).toBe('You spent ₹100 from 2026-07-01 to 2026-09-30');
+    expect(withPeriod(query, 'range', TODAY).period).toEqual(query.period);
+  });
+  it('does not take an approval command for a spend question', () => {
+    expect(parseSpendQuery('approve Ravi fuel expense', TODAY)).toBeNull();
+  });
+  it('reads Tamil, Hindi and Arabic questions', () => {
+    expect(parse('pona maasam evlo selavu').periodKey).toBe('lastMonth');
+    expect(parse('போன மாதம் எவ்வளவு செலவு').periodKey).toBe('lastMonth');
+    expect(parse('இந்த வாரம் எவ்வளவு செலவாச்சு').periodKey).toBe('thisWeek');
+    expect(parse('पिछले हफ्ते कितना खर्च हुआ').periodKey).toBe('lastWeek');
+    expect(parse('كم صرفت هذا الشهر').periodKey).toBe('thisMonth');
+    expect(parse('كم أنفقت الشهر الماضي').periodKey).toBe('lastMonth');
+    expect(parse('كم صرفت اليوم').periodKey).toBe('today');
+  });
+});
