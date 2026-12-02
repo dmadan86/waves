@@ -124,6 +124,7 @@ export function InquiryDetail({ groupId, inquiryId }: { groupId: string; inquiry
                 accessibilityRole="button"
                 accessibilityLabel={s.more}
                 onPress={() => setMenu(true)}
+                hitSlop={4}
                 style={round}
               >
                 <Ionicons name="ellipsis-vertical" size={20} color={theme.color.text} />

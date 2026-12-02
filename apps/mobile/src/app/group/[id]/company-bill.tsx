@@ -338,7 +338,7 @@ export default function CompanyBillScreen() {
               {doc.customerPhone ? (
                 <Pressable
                   accessibilityRole="link"
-                  hitSlop={8}
+                  hitSlop={14}
                   onPress={() => void Linking.openURL(`tel:${doc.customerPhone}`).catch(() => {})}
                   style={{ flexDirection: 'row', alignItems: 'center', gap: 6 }}
                 >
@@ -648,7 +648,7 @@ export default function CompanyBillScreen() {
               {events.length > 3 ? (
                 <Pressable
                   accessibilityRole="button"
-                  hitSlop={8}
+                  hitSlop={14}
                   onPress={() => setAllEvents(!allEvents)}
                 >
                   <Text variant="caption" tone="brand" style={{ fontWeight: '700' }}>
