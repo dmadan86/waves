@@ -24,8 +24,9 @@ describe('group screen: one Balances tab', () => {
 
   it("shows the payments section, then everyone's balance, on Balances", () => {
     const body = read('components/settle/SettleBody.tsx');
-    expect(screen).toContain('<SettlePayments');
-    expect(body).toContain('sortControls(t.group.paymentsToSettle');
+    expect(screen).toContain('<SettleItemRow');
+    expect(screen).toContain('useSettleItems(');
+    expect(body).toContain('t.group.paymentsToSettle');
     expect(screen).toContain('title={t.group.everyonesBalance}');
     expect(screen).toContain('{balanceHeading}');
     expect(screen).toContain('{balanceBody(item.member, item.balance)}');
@@ -52,7 +53,7 @@ describe('settle deep links map to Balances', () => {
     const route = read('app/group/[id]/settle.tsx');
     expect(route).toMatch(/<Redirect/);
     expect(route).toMatch(/tab: 'balances'/);
-    expect(route).not.toMatch(/SettlePayments|SettleBody/);
+    expect(route).not.toMatch(/SettleItemRow|SettleBody/);
   });
 
   it('no caller pushes /group/<id>/settle any more', () => {

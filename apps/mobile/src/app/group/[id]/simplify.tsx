@@ -1,14 +1,11 @@
 import { useCallback, useMemo } from 'react';
-import Ionicons from '@expo/vector-icons/Ionicons';
 import { FlashList } from '@shopify/flash-list';
 import { useLocalSearchParams } from 'expo-router';
 import { Pressable, RefreshControl, View } from 'react-native';
 
 import {
   Badge,
-  directionalIcon,
   EmptyState,
-  iconSize,
   MoneyText,
   Row,
   Screen,
@@ -20,15 +17,14 @@ import {
 
 import {
   BalanceDirection,
-  format as formatMoney,
-  money as coreMoney,
   simplifyItems,
   SimplifySide,
   type CurrencyCode,
   type SimplifyItem,
 } from '@waves/core';
 
-import { PlainHeader } from '@/components/standard';
+import { LIST_TILE, ListItem, PlainHeader } from '@/components/standard';
+import { rowPosition, transferLabel } from '@/lib/settleRowLabels';
 import { withScenicGroup } from '@/components/ScenicScope';
 import { familyLabel, familyTransfers, hasFamilies } from '@/lib/families';
 import { useFlagEnabled } from '@/lib/flags';
@@ -68,7 +64,7 @@ function TransferRow({
   currency,
   locale,
   direction,
-  isLast,
+  position,
   onPress,
   openHint,
 }: {
@@ -81,76 +77,31 @@ function TransferRow({
   locale: string;
   /** Set only on the reader's own rows; null leaves the amount neutral. */
   direction: BalanceDirection | null;
-  isLast: boolean;
+  position: 'first' | 'middle' | 'last' | 'only';
   onPress?: () => void;
   openHint: string;
 }) {
-  const theme = useTheme();
-
-  const money = (
-    <MoneyText
-      amount={amount}
-      currency={currency}
-      locale={locale}
-      mode={direction === null ? 'plain' : 'balance'}
-      direction={direction ?? undefined}
-    />
-  );
-
-  const body = (
-    <Row
-      style={{
-        gap: theme.spacing.md,
-        alignItems: 'center',
-        paddingVertical: theme.spacing.md,
-        // The row is a touch target as a whole, so it holds the 44pt floor even
-        // on the shortest sentence.
-        minHeight: 44,
-      }}
-    >
-      <PersonAvatar name={avatarName} member={member} ghost={ghost} size={40} />
-      <View style={{ flex: 1 }}>
-        <Text variant="subheading" numberOfLines={2}>
-          {sentence}
-        </Text>
-      </View>
-      {money}
-      {/* A fixed slot at the trailing edge whether or not this row leads
-          anywhere, so the amounts stay in one column instead of sliding across
-          on the rows that have no chevron. The glyph itself flips with the
-          writing direction. */}
-      <View style={{ width: iconSize.md, alignItems: 'center' }}>
-        {onPress ? (
-          <Ionicons
-            name={directionalIcon('chevron-forward')}
-            size={iconSize.md}
-            color={theme.color.textFaint}
-          />
-        ) : null}
-      </View>
-    </Row>
-  );
-
   return (
-    <View>
-      {onPress ? (
-        <Pressable
-          accessibilityRole="button"
-          // Making the row one control groups its text, so everything worth
-          // hearing has to be said here: the sentence, then the amount in the
-          // words `MoneyText` would have spoken on its own.
-          accessibilityLabel={`${sentence}. ${formatMoney(coreMoney(amount, currency), { locale })}`}
-          accessibilityHint={openHint}
-          onPress={onPress}
-          style={({ pressed }) => ({ opacity: pressed ? 0.6 : 1 })}
-        >
-          {body}
-        </Pressable>
-      ) : (
-        body
-      )}
-      {!isLast ? <View style={{ height: 1, backgroundColor: theme.color.border }} /> : null}
-    </View>
+    <ListItem
+      position={position}
+      leading={<PersonAvatar name={avatarName} member={member} ghost={ghost} size={LIST_TILE} />}
+      title={sentence}
+      titleLines={2}
+      amount={
+        <MoneyText
+          amount={amount}
+          currency={currency}
+          locale={locale}
+          mode={direction === null ? 'plain' : 'balance'}
+          direction={direction ?? undefined}
+        />
+      }
+      chevron={Boolean(onPress)}
+      onPress={onPress}
+      // One control groups its text, so the label says the sentence, then the amount in words.
+      accessibilityLabel={transferLabel(sentence, amount, currency, locale)}
+      accessibilityHint={onPress ? openHint : undefined}
+    />
   );
 }
 
@@ -234,7 +185,7 @@ function SimplifyScreen() {
   );
 
   const renderItem = useCallback(
-    ({ item }: { item: SimplifyItem }) => {
+    ({ item, index }: { item: SimplifyItem; index: number }) => {
       if (item.kind === 'heading') {
         return (
           <View style={{ paddingTop: theme.spacing.sm }}>
@@ -246,6 +197,7 @@ function SimplifyScreen() {
       }
 
       const { transfer, side, personId, isLast } = item;
+      const isFirst = items[index - 1]?.kind !== 'transfer';
       const person = lookup.get(personId);
       const label = (memberId: string): string =>
         familiesOn ? familyLabel(units, memberId, nameOf(memberId)) : nameOf(memberId);
@@ -281,7 +233,7 @@ function SimplifyScreen() {
                 ? BalanceDirection.OwedToYou
                 : null
           }
-          isLast={isLast}
+          position={rowPosition(isFirst, isLast)}
           openHint={t.people.seeSharedGroups}
           onPress={
             personKey
@@ -296,7 +248,18 @@ function SimplifyScreen() {
         />
       );
     },
-    [blockedIds, familiesOn, locale, lookup, nameOf, personKeyFor, t, theme.spacing.sm, units],
+    [
+      blockedIds,
+      familiesOn,
+      items,
+      locale,
+      lookup,
+      nameOf,
+      personKeyFor,
+      t,
+      theme.spacing.sm,
+      units,
+    ],
   );
 
   return (

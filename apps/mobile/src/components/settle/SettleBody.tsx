@@ -14,10 +14,10 @@
 
 import { PaymentWithdrawnError } from '@/lib/paymentWithdrawn';
 import { randomUUID } from 'expo-crypto';
-import { useMemo, useRef, useState, type ReactNode } from 'react';
+import { memo, useMemo, useRef, useState, type ReactNode } from 'react';
 import Ionicons from '@expo/vector-icons/Ionicons';
 import { ActivityIndicator, Linking, Pressable, View } from 'react-native';
-import Animated, { LayoutAnimationConfig } from 'react-native-reanimated';
+import Animated from 'react-native-reanimated';
 
 import {
   allocateSettlement,
@@ -31,17 +31,7 @@ import {
   type Receivable,
   fallbackCurrency,
 } from '@waves/core';
-import {
-  Button,
-  Callout,
-  IconButton,
-  directionalIcon,
-  iconSize,
-  MoneyText,
-  Row,
-  Text,
-  useTheme,
-} from '@waves/ui';
+import { Callout, IconButton, directionalIcon, iconSize, Row, Text, useTheme } from '@waves/ui';
 
 import { useBlockedUsers } from '@/data/blocked';
 import {
@@ -62,14 +52,18 @@ import {
   type MemberRow,
 } from '@/data/types';
 import { fill, plural, useStrings } from '@/i18n';
-import { dateTimeFormat } from '@/lib/dateTimeFormat';
 import { friendlyError } from '@/lib/errors';
 import { useAuth } from '@/lib/auth';
 import { useDialog } from '@/lib/dialog';
 import { useGuestGuard } from '@/lib/guestGuard';
 import { createSubmitGuard } from '@/lib/submitGuard';
 import { router } from '@/lib/navigation';
-import { groupDebtsByPerson, joinAmounts, type PersonAmount } from '@/lib/debtsByPerson';
+import {
+  groupDebtsByPerson,
+  joinAmounts,
+  type PersonAmount,
+  type PersonDebts,
+} from '@/lib/debtsByPerson';
 import { isRatelessTransfer } from '@/lib/settleCurrency';
 import { SettleConfirmSheet } from '@/components/settle/SettleConfirmSheet';
 import { useAddRate } from '@/lib/useAddRate';
@@ -79,7 +73,9 @@ import { OwedStatus, claimsToConfirm, owedRowModel } from '@/lib/settleRow';
 import { useToast } from '@/lib/toast';
 import { popEntering } from '@/lib/anim';
 import { useReducedMotion } from '@/lib/reducedMotion';
-import { ListPresence, StandardCard } from '@/components/standard';
+import { ListCard, StandardCard } from '@/components/standard';
+import { OtherRow, PersonRow, RatelessRow } from '@/components/settle/SettleRows';
+import { rowPosition, stacksActions } from '@/lib/settleRowLabels';
 import { useRemind } from '@/lib/useRemind';
 import { defaultSettleMethod } from '@/lib/settleMethod';
 import { filterOtherTransfers, sortPeopleDebts } from '@/lib/groupBalanceList';
@@ -118,6 +114,7 @@ export function useSettleFlow(
   const [showAllHistory, setShowAllHistory] = useState(false);
   const [filterOpen, setFilterOpen] = useState(false);
   const [filterMember, setFilterMember] = useState<string | null>(null);
+  const [sort, setSort] = useState<SettleSort>('amount');
   // The row being confirmed stays put after the dialog closes, and only the
   // open flag flips, so the dialog keeps its words through its fade-out.
   const [settleAsk, setSettleAsk] = useState<{
@@ -380,6 +377,12 @@ export function useSettleFlow(
 
   return {
     groupId,
+    lookup,
+    blockedIds,
+    settlementRows: settlements.data,
+    labelOf,
+    sort,
+    setSort,
     activeFilter,
     addRate,
     amountsText,
@@ -443,45 +446,236 @@ export function useSettleFlow(
 
 export type SettleFlow = ReturnType<typeof useSettleFlow>;
 
-/** The payments to make or receive, by who owes whom. The flow's only write is behind these rows. */
-export function SettlePayments({ flow }: { flow: SettleFlow }) {
+export type SettleSort = 'amount' | 'amountLow' | 'name';
+
+type Position = 'first' | 'middle' | 'last' | 'only';
+
+/**
+ * The settle cards as rows of the group screen's own list (so they are virtualised with it):
+ * a heading per card, then one item per row, each carrying everything it draws so the row
+ * component is a pure function of its item. Built by `useSettleItems`; drawn by `SettleItemRow`.
+ */
+export type SettleItem =
+  | {
+      readonly kind: 'settle-note';
+      readonly key: string;
+      readonly text: string;
+      readonly done: boolean;
+    }
+  | { readonly kind: 'settle-error'; readonly key: string; readonly text: string }
+  | { readonly kind: 'settle-busy'; readonly key: string }
+  | {
+      readonly kind: 'settle-head';
+      readonly key: string;
+      readonly section: 'owed' | 'owe' | 'others';
+      readonly title: string;
+      readonly subtitle?: string;
+      readonly sort: SettleSort;
+      readonly setSort: (sort: SettleSort) => void;
+      readonly setFilterOpen: (update: (open: boolean) => boolean) => void;
+      readonly setFilterMember: (id: string | null) => void;
+      readonly filterLabel: string;
+      readonly filterOpen: boolean;
+      readonly chips: readonly { id: string | null; label: string; selected: boolean }[];
+    }
+  | {
+      readonly kind: 'settle-owed' | 'settle-owing';
+      readonly key: string;
+      readonly debts: PersonDebts;
+      readonly name: string;
+      readonly member?: MemberRow;
+      readonly ghost: boolean;
+      readonly pending: boolean;
+      readonly toConfirm: readonly string[];
+      readonly disabled: boolean;
+      readonly amountText: string;
+      readonly groupId: string;
+      readonly groupName: string;
+      readonly joinToken: string | null;
+      readonly position: Position;
+    }
+  | {
+      readonly kind: 'settle-rateless';
+      readonly key: string;
+      readonly transfer: PlanTransfer;
+      readonly owed: boolean;
+      readonly name: string;
+      readonly member?: MemberRow;
+      readonly ghost: boolean;
+      readonly position: Position;
+    }
+  | {
+      readonly kind: 'settle-other';
+      readonly key: string;
+      readonly transfer: PlanTransfer;
+      readonly who: string;
+      readonly fromName: string;
+      readonly toName: string;
+      readonly from?: MemberRow;
+      readonly to?: MemberRow;
+      readonly fromGhost: boolean;
+      readonly toGhost: boolean;
+      readonly position: Position;
+    };
+
+export function isSettleItem(item: { kind: string }): item is SettleItem {
+  return item.kind.startsWith('settle-');
+}
+
+function buildSettleItems(flow: SettleFlow): SettleItem[] {
+  const { t, sort, locale, split, nameOf, personFor, ghostFor, isPending, claimsFrom } = flow;
+  const items: SettleItem[] = [];
+  const disabled = flow.recordSettlement.isPending;
+  const rows = <T,>(
+    list: readonly T[],
+    make: (row: T, position: Position, index: number) => SettleItem,
+  ) =>
+    list.forEach((row, index) =>
+      items.push(make(row, rowPosition(index === 0, index === list.length - 1), index)),
+    );
+  const head = (
+    section: 'owed' | 'owe' | 'others',
+    title: string,
+    subtitle?: string,
+  ): SettleItem => ({
+    kind: 'settle-head',
+    key: `settle-head-${section}`,
+    section,
+    title,
+    subtitle,
+    sort,
+    setSort: flow.setSort,
+    setFilterOpen: flow.setFilterOpen,
+    setFilterMember: flow.setFilterMember,
+    filterLabel: flow.activeFilter ? nameOf(flow.activeFilter) : t.misc.settleFilterAll,
+    filterOpen: flow.filterOpen,
+    chips:
+      section === 'others' && flow.filterOpen
+        ? [null, ...flow.otherMembers].map((id) => ({
+            id,
+            label: id ? nameOf(id) : t.misc.settleFilterAll,
+            selected: id === flow.activeFilter,
+          }))
+        : [],
+  });
+  const nothing = split.owesMe.length === 0 && split.iOwe.length === 0 && split.others.length === 0;
+  if (nothing)
+    items.push({
+      kind: 'settle-note',
+      key: 'settle-note',
+      text: flow.hasActivity ? t.allSettled : t.group.noBalancesYet,
+      done: flow.hasActivity,
+    });
+  if (flow.error) items.push({ kind: 'settle-error', key: 'settle-error', text: flow.error });
+
+  const people = (kind: 'settle-owed' | 'settle-owing', list: readonly PersonDebts[]) =>
+    sortPeopleDebts(list, sort, nameOf, locale).map((debts) => {
+      const member = personFor(debts.memberId);
+      return {
+        kind,
+        key: `${kind}-${debts.memberId}`,
+        debts,
+        // Who left says so on the status line, not as a "(left)" on the name.
+        name: kind === 'settle-owed' ? nameOf(debts.memberId, true) : nameOf(debts.memberId),
+        member,
+        ghost: ghostFor(member),
+        pending: debts.amounts.some((amount) => isPending(amount.transfer)),
+        toConfirm: kind === 'settle-owed' ? claimsFrom(debts.memberId) : [],
+        disabled,
+        amountText: flow.amountsText(debts.amounts),
+        groupId: flow.groupId,
+        groupName: flow.groupName,
+        joinToken: flow.group.data?.join_token ?? null,
+        position: 'middle',
+      } as SettleItem;
+    });
+  const rateless = (list: readonly PlanTransfer[], owed: boolean): SettleItem[] =>
+    list.map((transfer) => {
+      const id = owed ? transfer.from : transfer.to;
+      const member = personFor(id);
+      return {
+        kind: 'settle-rateless',
+        key: `settle-rateless-${id}-${transfer.currency}-${owed}`,
+        transfer,
+        owed,
+        name: nameOf(id),
+        member,
+        ghost: ghostFor(member),
+        position: 'middle',
+      };
+    });
+  // A card is its people, then its rate-less debts; the position is set over the whole card.
+  const card = (
+    section: 'owed' | 'owe',
+    title: string,
+    sub: string | undefined,
+    list: SettleItem[],
+  ) => {
+    items.push(head(section, title, sub));
+    list.forEach((item, index) => {
+      const position = rowPosition(index === 0, index === list.length - 1);
+      items.push('position' in item ? { ...item, position } : item);
+    });
+  };
+  if (split.owesMe.length > 0)
+    card('owed', t.group.paymentsToSettle, undefined, [
+      ...people('settle-owed', flow.owedPeople),
+      ...rateless(flow.ratelessOwed, true),
+    ]);
+  if (split.iOwe.length > 0)
+    card('owe', t.misc.paymentsToMake, t.misc.settleYouOweTitle, [
+      ...people('settle-owing', flow.owingPeople),
+      ...rateless(flow.ratelessOwing, false),
+    ]);
+  if (disabled) items.push({ kind: 'settle-busy', key: 'settle-busy' });
+  if (split.others.length > 0) {
+    items.push(head('others', t.misc.settleBetweenOthers, t.misc.settleBetweenOthersSub));
+    rows(flow.shownOthers, (transfer, position) => ({
+      kind: 'settle-other',
+      key: `settle-other-${transfer.from}-${transfer.to}-${transfer.currency}-${transfer.amount}`,
+      transfer,
+      who: fill(t.simplifyPaysWhom, { from: nameOf(transfer.from), to: nameOf(transfer.to) }),
+      fromName: nameOf(transfer.from),
+      toName: nameOf(transfer.to),
+      from: personFor(transfer.from),
+      to: personFor(transfer.to),
+      fromGhost: ghostFor(personFor(transfer.from)),
+      toGhost: ghostFor(personFor(transfer.to)),
+      position,
+    }));
+  }
+  return items;
+}
+
+/** The settle rows for the group list. Rebuilt only when what they show changes. */
+export function useSettleItems(flow: SettleFlow): SettleItem[] {
+  return useMemo(
+    () => (flow.loading ? [] : buildSettleItems(flow)),
+    // eslint-disable-next-line react-hooks/exhaustive-deps -- `flow` is new every render; these are what the rows are made of.
+    [
+      flow.loading,
+      flow.split,
+      flow.lookup,
+      flow.blockedIds,
+      flow.settlementRows,
+      flow.locale,
+      flow.t,
+      flow.sort,
+      flow.activeFilter,
+      flow.filterOpen,
+      flow.error,
+      flow.recordSettlement.isPending,
+      flow.labelOf,
+      flow.groupName,
+      flow.currency,
+    ],
+  );
+}
+
+/** The heading of a settle card: its title, the sort button, and (between others) the member filter. */
+function SettleHead({ item }: { item: SettleItem & { kind: 'settle-head' } }) {
   const theme = useTheme();
-  const reduceMotion = useReducedMotion();
   const { t } = useStrings();
-  const {
-    groupId,
-    group,
-    groupName,
-    activeFilter,
-    addRate,
-    amountsText,
-    claimsFrom,
-    confirmClaims,
-    error,
-    explainPending,
-    filterOpen,
-    ghostFor,
-    isPending,
-    locale,
-    markPaid,
-    markReceived,
-    nameOf,
-    otherMembers,
-    owedPeople,
-    hasActivity,
-    owingPeople,
-    pay,
-    personFor,
-    pickAmount,
-    ratelessOwed,
-    ratelessOwing,
-    recordSettlement,
-    setFilterMember,
-    setFilterOpen,
-    shownOthers,
-    split,
-  } = flow;
-  const [sort, setSort] = useState<'amount' | 'amountLow' | 'name'>('amount');
   const [sortAnchor, setSortAnchor] = useState<MenuAnchor | null>(null);
   const [sortOpen, setSortOpen] = useState(false);
   const pillRef = useRef<View>(null);
@@ -498,266 +692,203 @@ export function SettlePayments({ flow }: { flow: SettleFlow }) {
       setSortOpen(true);
     });
   };
-  const sortControls = (title: string, subtitle?: string) => (
-    <>
+  const others = item.section === 'others';
+  return (
+    <View
+      style={{
+        gap: theme.spacing.sm,
+        paddingTop: theme.spacing.md,
+        paddingBottom: theme.spacing.xs,
+      }}
+    >
       <Row style={{ alignItems: 'center', gap: theme.spacing.sm }}>
         <View style={{ flex: 1 }}>
-          <CardHeader title={title} subtitle={subtitle} />
+          <CardHeader title={item.title} subtitle={item.subtitle} />
         </View>
-        <View ref={pillRef} collapsable={false}>
-          <Pressable
-            accessibilityRole="button"
-            accessibilityLabel={fill(t.misc.sortPill, { label: sortLabel[sort] })}
-            accessibilityState={{ expanded: sortOpen }}
-            hitSlop={6}
-            onPress={openSort}
-            style={{
-              width: 36,
-              height: 36,
-              borderRadius: 18,
-              alignItems: 'center',
-              justifyContent: 'center',
-              backgroundColor: theme.color.brandSoft,
-            }}
-          >
-            <Ionicons name="swap-vertical" size={18} color={theme.color.brand} />
-          </Pressable>
-        </View>
+        {others ? (
+          <FilterPill
+            label={item.filterLabel}
+            onPress={() => item.setFilterOpen((open) => !open)}
+            open={item.filterOpen}
+          />
+        ) : (
+          <View ref={pillRef} collapsable={false}>
+            <Pressable
+              accessibilityRole="button"
+              accessibilityLabel={fill(t.misc.sortPill, { label: sortLabel[item.sort] })}
+              accessibilityState={{ expanded: sortOpen }}
+              hitSlop={6}
+              onPress={openSort}
+              style={{
+                width: 36,
+                height: 36,
+                borderRadius: 18,
+                alignItems: 'center',
+                justifyContent: 'center',
+                backgroundColor: theme.color.brandSoft,
+              }}
+            >
+              <Ionicons name="swap-vertical" size={18} color={theme.color.brand} />
+            </Pressable>
+          </View>
+        )}
       </Row>
-      <OverflowMenu
-        visible={sortOpen}
-        onClose={() => setSortOpen(false)}
-        anchor={sortAnchor}
-        items={(['amount', 'amountLow', 'name'] as const).map((value) => ({
-          icon: sort === value ? 'checkmark' : 'swap-vertical-outline',
-          label: sortLabel[value],
-          onPress: () => setSort(value),
-        }))}
-      />
-    </>
+      {others && item.chips.length > 0 ? (
+        <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: theme.spacing.sm }}>
+          {item.chips.map((chip) => (
+            <FilterChip
+              key={chip.id ?? 'all'}
+              label={chip.label}
+              selected={chip.selected}
+              onPress={() => {
+                item.setFilterMember(chip.id);
+                item.setFilterOpen(() => false);
+              }}
+            />
+          ))}
+        </View>
+      ) : null}
+      {others ? null : (
+        <OverflowMenu
+          visible={sortOpen}
+          onClose={() => setSortOpen(false)}
+          anchor={sortAnchor}
+          items={(['amount', 'amountLow', 'name'] as const).map((value) => ({
+            icon: item.sort === value ? 'checkmark' : 'swap-vertical-outline',
+            label: sortLabel[value],
+            onPress: () => item.setSort(value),
+          }))}
+        />
+      )}
+    </View>
   );
-  const nothingToSettle =
-    split.owesMe.length === 0 && split.iOwe.length === 0 && split.others.length === 0;
-  return (
-    // Rows already there on open stand still; rows that leave fade and the rest glide up.
-    <LayoutAnimationConfig skipEntering>
-      {nothingToSettle ? (
+}
+
+type FlowRef = { readonly current: SettleFlow };
+
+/** One row of the settle cards. A pure function of its item, so a recycled cell on the same item does nothing. */
+export const SettleItemRow = memo(function SettleItemRow({
+  item,
+  flowRef,
+}: {
+  item: SettleItem;
+  flowRef: FlowRef;
+}) {
+  const theme = useTheme();
+  const reduceMotion = useReducedMotion();
+  const { t, locale } = useStrings();
+  switch (item.kind) {
+    case 'settle-note':
+      return (
         <Row style={{ alignItems: 'center', gap: theme.spacing.xs }}>
-          {hasActivity ? (
+          {item.done ? (
             // Pops only when the last debt clears here, not when opening a settled group.
             <Animated.View entering={reduceMotion ? undefined : popEntering()}>
               <Ionicons name="checkmark-circle" size={iconSize.md} color={theme.color.positive} />
             </Animated.View>
           ) : null}
           <Text variant="body" tone="muted">
-            {hasActivity ? t.allSettled : t.group.noBalancesYet}
+            {item.text}
           </Text>
         </Row>
-      ) : null}
-      {error ? <Callout tone="negative">{error}</Callout> : null}
-
-      {split.owesMe.length > 0 ? (
-        <ListPresence>
-          <Card>
-            {sortControls(t.group.paymentsToSettle)}
-            {sortPeopleDebts(owedPeople, sort, nameOf, locale).map((debts) => {
-              const person = personFor(debts.memberId);
-              // Who left says so on the status line, not as a "(left)" on the name.
-              const name = nameOf(debts.memberId, true);
-              return (
-                <ListPresence key={debts.memberId}>
-                  <OwedPersonRow
-                    groupId={groupId}
-                    groupName={groupName}
-                    joinToken={group.data?.join_token ?? null}
-                    memberId={debts.memberId}
-                    member={person}
-                    name={name}
-                    ghost={ghostFor(person)}
-                    amounts={debts.amounts}
-                    pending={debts.amounts.some((amount) => isPending(amount.transfer))}
-                    toConfirm={claimsFrom(debts.memberId)}
-                    onConfirm={confirmClaims}
-                    locale={locale}
-                    disabled={recordSettlement.isPending}
-                    // The row has always been the way to say "they paid me".
-                    onPress={() =>
-                      void pickAmount(debts.amounts, name).then((transfer) => {
-                        if (!transfer) return;
-                        return isPending(transfer) ? explainPending() : markReceived(transfer);
-                      })
-                    }
-                  />
-                </ListPresence>
-              );
-            })}
-            {ratelessOwed.map((transfer) => {
-              const person = personFor(transfer.from);
-              return (
-                <ListPresence key={`${transfer.from}-${transfer.currency}`}>
-                  <RatelessTile
-                    name={nameOf(transfer.from)}
-                    member={person}
-                    ghost={ghostFor(person)}
-                    amount={transfer.amount}
-                    currency={transfer.currency}
-                    direction={BalanceDirection.OwedToYou}
-                    locale={locale}
-                    onAddRate={() =>
-                      void addRate({
-                        currency: transfer.currency,
-                        parties: [transfer.from, transfer.to],
-                      })
-                    }
-                  />
-                </ListPresence>
-              );
-            })}
-          </Card>
-        </ListPresence>
-      ) : null}
-
-      {split.iOwe.length > 0 ? (
-        <ListPresence>
-          <Card>
-            {sortControls(t.misc.paymentsToMake, t.misc.settleYouOweTitle)}
-            {sortPeopleDebts(owingPeople, sort, nameOf, locale).map((debts) => {
-              const person = personFor(debts.memberId);
-              const name = nameOf(debts.memberId);
-              const amountText = amountsText(debts.amounts);
-              const pending = debts.amounts.some((amount) => isPending(amount.transfer));
-              return (
-                <ListPresence key={debts.memberId}>
-                  <PersonTile
-                    name={name}
-                    member={person}
-                    ghost={ghostFor(person)}
-                    status={
-                      !person || isGhost(person)
-                        ? t.notJoinedYet
-                        : pending
-                          ? t.misc.settleStatusPending
-                          : null
-                    }
-                    hint={t.misc.settleTapPaid}
-                    amounts={debts.amounts}
-                    direction={BalanceDirection.YouOwe}
-                    locale={locale}
-                    // Already paid outside the app: the row records it, the
-                    // button hands off to their payment app.
-                    accessibilityLabel={fill(t.misc.settleMarkPaidA11y, {
-                      name,
-                      amount: amountText,
-                    })}
-                    onPress={() =>
-                      void pickAmount(debts.amounts, name).then((transfer) => {
-                        if (!transfer) return;
-                        return isPending(transfer) ? explainPending() : markPaid(transfer);
-                      })
-                    }
-                    disabled={recordSettlement.isPending}
-                    action={
-                      <PayPill
-                        label={t.misc.settlePay}
-                        accessibilityLabel={fill(t.misc.settlePayA11y, {
-                          name,
-                          amount: amountText,
-                        })}
-                        disabled={recordSettlement.isPending}
-                        onPress={() =>
-                          void pickAmount(debts.amounts, name).then((transfer) =>
-                            transfer ? pay(transfer) : undefined,
-                          )
-                        }
-                      />
-                    }
-                  />
-                </ListPresence>
-              );
-            })}
-            {ratelessOwing.map((transfer) => {
-              const person = personFor(transfer.to);
-              return (
-                <ListPresence key={`${transfer.to}-${transfer.currency}`}>
-                  <RatelessTile
-                    name={nameOf(transfer.to)}
-                    member={person}
-                    ghost={ghostFor(person)}
-                    amount={transfer.amount}
-                    currency={transfer.currency}
-                    direction={BalanceDirection.YouOwe}
-                    locale={locale}
-                    onAddRate={() =>
-                      void addRate({
-                        currency: transfer.currency,
-                        parties: [transfer.from, transfer.to],
-                      })
-                    }
-                  />
-                </ListPresence>
-              );
-            })}
-          </Card>
-        </ListPresence>
-      ) : null}
-
-      {recordSettlement.isPending ? <ActivityIndicator color={theme.color.brand} /> : null}
-
-      {split.others.length > 0 ? (
-        <ListPresence>
-          <Card>
-            <View style={{ flexDirection: 'row', alignItems: 'flex-start', gap: theme.spacing.sm }}>
-              <View style={{ flex: 1 }}>
-                <CardHeader
-                  title={t.misc.settleBetweenOthers}
-                  subtitle={t.misc.settleBetweenOthersSub}
-                />
-              </View>
-              <FilterPill
-                label={activeFilter ? nameOf(activeFilter) : t.misc.settleFilterAll}
-                onPress={() => setFilterOpen((open) => !open)}
-                open={filterOpen}
-              />
-            </View>
-            {filterOpen ? (
-              <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: theme.spacing.sm }}>
-                {[null, ...otherMembers].map((id) => (
-                  <FilterChip
-                    key={id ?? 'all'}
-                    label={id ? nameOf(id) : t.misc.settleFilterAll}
-                    selected={id === activeFilter}
-                    onPress={() => {
-                      setFilterMember(id);
-                      setFilterOpen(false);
-                    }}
-                  />
-                ))}
-              </View>
-            ) : null}
-            {shownOthers.map((transfer) => (
-              <ListPresence
-                key={`${transfer.from}-${transfer.to}-${transfer.currency}-${transfer.amount}`}
-              >
-                <OtherTile
-                  onPress={() => router.push(`/group/${groupId}/simplify`)}
-                  fromName={nameOf(transfer.from)}
-                  toName={nameOf(transfer.to)}
-                  from={personFor(transfer.from)}
-                  to={personFor(transfer.to)}
-                  fromGhost={ghostFor(personFor(transfer.from))}
-                  toGhost={ghostFor(personFor(transfer.to))}
-                  amount={transfer.amount}
-                  currency={transfer.currency}
-                  locale={locale}
-                />
-              </ListPresence>
-            ))}
-          </Card>
-        </ListPresence>
-      ) : null}
-    </LayoutAnimationConfig>
-  );
-}
+      );
+    case 'settle-error':
+      return <Callout tone="negative">{item.text}</Callout>;
+    case 'settle-busy':
+      return <ActivityIndicator color={theme.color.brand} />;
+    case 'settle-head':
+      return <SettleHead item={item} />;
+    case 'settle-owed':
+      return <OwedPersonRow key={item.debts.memberId} item={item} flowRef={flowRef} />;
+    case 'settle-owing': {
+      const { debts, name } = item;
+      const { amountText } = item;
+      const pickAndRun = (run: (transfer: PlanTransfer) => unknown) =>
+        void flowRef.current
+          .pickAmount(debts.amounts, name)
+          .then((transfer) => (transfer ? run(transfer) : undefined));
+      return (
+        <PersonRow
+          position={item.position}
+          stackTrailing={stacksActions(name.length + amountText.length, 1)}
+          name={name}
+          member={item.member}
+          ghost={item.ghost}
+          status={
+            !item.member || isGhost(item.member)
+              ? t.notJoinedYet
+              : item.pending
+                ? t.misc.settleStatusPending
+                : null
+          }
+          hint={t.misc.settleTapPaid}
+          amounts={debts.amounts}
+          direction={BalanceDirection.YouOwe}
+          locale={locale}
+          // Already paid outside the app: the row records it, the button hands off to their payment app.
+          accessibilityLabel={fill(t.misc.settleMarkPaidA11y, { name, amount: amountText })}
+          onPress={() =>
+            pickAndRun((transfer) =>
+              flowRef.current.isPending(transfer)
+                ? flowRef.current.explainPending()
+                : flowRef.current.markPaid(transfer),
+            )
+          }
+          disabled={item.disabled}
+          action={
+            <PayPill
+              label={t.misc.settlePay}
+              accessibilityLabel={fill(t.misc.settlePayA11y, { name, amount: amountText })}
+              disabled={item.disabled}
+              onPress={() => pickAndRun((transfer) => flowRef.current.pay(transfer))}
+            />
+          }
+        />
+      );
+    }
+    case 'settle-rateless': {
+      const { transfer } = item;
+      return (
+        <RatelessRow
+          position={item.position}
+          stackTrailing={stacksActions(item.name.length + String(transfer.amount).length + 2, 1)}
+          noRate={t.fx.noRateYet}
+          addRateLabel={t.fx.addRateAction}
+          name={item.name}
+          member={item.member}
+          ghost={item.ghost}
+          amount={transfer.amount}
+          currency={transfer.currency}
+          direction={item.owed ? BalanceDirection.OwedToYou : BalanceDirection.YouOwe}
+          locale={locale}
+          onAddRate={() =>
+            void flowRef.current.addRate({
+              currency: transfer.currency,
+              parties: [transfer.from, transfer.to],
+            })
+          }
+        />
+      );
+    }
+    case 'settle-other':
+      return (
+        <OtherRow
+          position={item.position}
+          who={item.who}
+          fromName={item.fromName}
+          toName={item.toName}
+          from={item.from}
+          to={item.to}
+          fromGhost={item.fromGhost}
+          toGhost={item.toGhost}
+          amount={item.transfer.amount}
+          currency={item.transfer.currency}
+          locale={locale}
+          onPress={() => router.push(`/group/${flowRef.current.groupId}/simplify`)}
+        />
+      );
+  }
+});
 
 /** Past payments. (Who pays whom is the button beside Group totals.) */
 export function SettleHistory({ flow }: { flow: SettleFlow }) {
@@ -847,22 +978,28 @@ export function SettleHistory({ flow }: { flow: SettleFlow }) {
       </Row>
       {historyOpen && hasHistory ? (
         <Card>
-          {shownHistory.map((row) => (
-            <OtherTile
-              key={row.id}
-              fromName={nameOf(row.from_member_id)}
-              toName={nameOf(row.to_member_id)}
-              from={personFor(row.from_member_id)}
-              to={personFor(row.to_member_id)}
-              fromGhost={ghostFor(personFor(row.from_member_id))}
-              toGhost={ghostFor(personFor(row.to_member_id))}
-              amount={BigInt(row.amount)}
-              currency={row.currency}
-              locale={locale}
-              date={row.initiated_at}
-              past
-            />
-          ))}
+          <ListCard style={FLAT_LIST}>
+            {shownHistory.map((row, index) => (
+              <OtherRow
+                key={row.id}
+                divider={index > 0}
+                who={fill(t.misc.settleHistoryPaid, {
+                  from: nameOf(row.from_member_id),
+                  to: nameOf(row.to_member_id),
+                })}
+                fromName={nameOf(row.from_member_id)}
+                toName={nameOf(row.to_member_id)}
+                from={personFor(row.from_member_id)}
+                to={personFor(row.to_member_id)}
+                fromGhost={ghostFor(personFor(row.from_member_id))}
+                toGhost={ghostFor(personFor(row.to_member_id))}
+                amount={BigInt(row.amount)}
+                currency={row.currency}
+                locale={locale}
+                date={row.initiated_at}
+              />
+            ))}
+          </ListCard>
           {historyExpandable ? (
             <Pressable
               accessibilityRole="button"
@@ -929,7 +1066,7 @@ export function SettleConfirm({ flow }: { flow: SettleFlow }) {
                 : t.misc.settleConfirmPaidBody
           }
           avatar={
-            <MemberAvatar
+            <PersonAvatar
               name={settleAskName}
               member={settleAskMember}
               ghost={settleAskMember ? isGhost(settleAskMember) : false}
@@ -954,6 +1091,9 @@ export function SettleConfirm({ flow }: { flow: SettleFlow }) {
 }
 
 const HISTORY_PREVIEW = 3;
+
+/** The rows sit inside the section's own card, so the list card draws no second frame. */
+const FLAT_LIST = { borderWidth: 0, borderRadius: 0, backgroundColor: 'transparent' } as const;
 
 /** A section of compact settlement rows. */
 function Card({ children }: { children: ReactNode }) {
@@ -1031,39 +1171,6 @@ function PayPill({
   );
 }
 
-/** Standard rows, separated by a subtle rule. */
-function Tile({ children, dense = false }: { children: ReactNode; dense?: boolean }) {
-  const theme = useTheme();
-  return (
-    <View
-      style={{
-        borderBottomWidth: 1,
-        borderBottomColor: theme.color.border,
-        paddingVertical: theme.spacing.sm,
-        minHeight: dense ? 56 : 64,
-        justifyContent: 'center',
-      }}
-    >
-      {children}
-    </View>
-  );
-}
-
-/** An avatar that resolves the member's photo itself (a hook cannot run in a map). */
-function MemberAvatar({
-  name,
-  member,
-  ghost,
-  size,
-}: {
-  name: string;
-  member?: MemberRow;
-  ghost: boolean;
-  size: number;
-}) {
-  return <PersonAvatar name={name} ghost={ghost} member={member} size={size} />;
-}
-
 /**
  * The compact "All ⌄" pill. The filter is by member: every payment that
  * member is on either end of.
@@ -1139,116 +1246,6 @@ function FilterChip({
   );
 }
 
-/** The row action and reminder stay separate for screen readers. */
-function PersonTile({
-  name,
-  member,
-  ghost,
-  status,
-  hint,
-  amounts,
-  direction,
-  locale,
-  action,
-  onPress,
-  disabled,
-  accessibilityLabel,
-}: {
-  name: string;
-  member?: MemberRow;
-  ghost: boolean;
-  status: string | null;
-  /** Shown in the status line when there is no status: what a tap does. */
-  hint: string;
-  amounts: readonly PersonAmount[];
-  direction: BalanceDirection;
-  locale: string;
-  action?: ReactNode;
-  onPress: () => void;
-  disabled: boolean;
-  accessibilityLabel: string;
-}) {
-  const theme = useTheme();
-  // The tappable part and the action are siblings: nesting a button inside a
-  // button hides the inner one from a screen reader.
-  const dim = ({ pressed }: { pressed: boolean }) => ({ opacity: pressed ? 0.7 : 1 });
-  return (
-    <Tile>
-      <Row style={{ gap: theme.spacing.md, alignItems: 'flex-start' }}>
-        <MemberAvatar name={name} member={member} ghost={ghost} size={40} />
-        <View style={{ flex: 1, minWidth: 0, gap: theme.spacing.xs }}>
-          <Row style={{ alignItems: 'center', gap: theme.spacing.xs }}>
-            <Pressable
-              accessibilityRole="button"
-              accessibilityLabel={accessibilityLabel}
-              accessibilityState={{ disabled }}
-              disabled={disabled}
-              onPress={onPress}
-              style={(state) => [
-                {
-                  flex: 1,
-                  minWidth: 0,
-                  flexDirection: 'row',
-                  alignItems: 'flex-start',
-                  gap: theme.spacing.sm,
-                },
-                dim(state),
-              ]}
-            >
-              <Text variant="subheading" numberOfLines={1} style={{ flex: 1, minWidth: 0 }}>
-                {name}
-              </Text>
-            </Pressable>
-            <Pressable
-              accessible={false}
-              disabled={disabled}
-              onPress={onPress}
-              style={(state) => [{ alignItems: 'flex-end', minWidth: 0 }, dim(state)]}
-            >
-              {amounts.map((amount) => (
-                <MoneyText
-                  exact
-                  key={amount.currency}
-                  amount={amount.minor}
-                  currency={amount.currency as CurrencyCode}
-                  locale={locale}
-                  mode="plain"
-                  tone={direction === BalanceDirection.OwedToYou ? 'brand' : 'negative'}
-                  style={{ flexShrink: 1 }}
-                />
-              ))}
-            </Pressable>
-          </Row>
-          <Row style={{ gap: theme.spacing.sm, alignItems: 'center' }}>
-            <Pressable
-              accessible={false}
-              disabled={disabled}
-              onPress={onPress}
-              style={(state) => [{ flex: 1, minWidth: 0 }, dim(state)]}
-            >
-              <Text variant="caption" tone="muted" numberOfLines={2}>
-                {status ?? hint}
-              </Text>
-            </Pressable>
-          </Row>
-        </View>
-      </Row>
-      {action ? (
-        <Row
-          style={{
-            justifyContent: 'flex-end',
-            alignItems: 'center',
-            gap: theme.spacing.xs,
-            marginTop: theme.spacing.xs,
-          }}
-        >
-          {action}
-        </Row>
-      ) : null}
-    </Tile>
-  );
-}
-
 /**
  * Someone who owes me, and the one reminder they get however many currencies
  * they owe in.
@@ -1261,39 +1258,37 @@ function PersonTile({
  * off-app message names every amount and carries the group's join link.
  */
 function OwedPersonRow({
-  groupId,
-  groupName,
-  joinToken,
-  memberId,
-  member,
-  name,
-  ghost,
-  amounts,
-  pending,
-  toConfirm,
-  onConfirm,
-  locale,
-  disabled,
-  onPress,
+  item,
+  flowRef,
 }: {
-  groupId: string;
-  groupName: string;
-  joinToken: string | null;
-  memberId: string;
-  member?: MemberRow;
-  name: string;
-  ghost: boolean;
-  amounts: readonly PersonAmount[];
-  pending: boolean;
-  /** Their payments to me still waiting for my yes. */
-  toConfirm: readonly string[];
-  onConfirm: (settlementIds: readonly string[]) => void;
-  locale: string;
-  disabled: boolean;
-  onPress: () => void;
+  item: Extract<SettleItem, { debts: unknown }>;
+  flowRef: FlowRef;
 }) {
   const theme = useTheme();
-  const { t } = useStrings();
+  const { t, locale } = useStrings();
+  const {
+    debts,
+    member,
+    name,
+    ghost,
+    pending,
+    toConfirm,
+    disabled,
+    groupId,
+    groupName,
+    joinToken,
+  } = item;
+  const memberId = debts.memberId;
+  const amounts = debts.amounts;
+  const onConfirm = (ids: readonly string[]) => flowRef.current.confirmClaims(ids);
+  // The row has always been the way to say "they paid me".
+  const onPress = () =>
+    void flowRef.current.pickAmount(amounts, name).then((transfer) => {
+      if (!transfer) return;
+      return flowRef.current.isPending(transfer)
+        ? flowRef.current.explainPending()
+        : flowRef.current.markReceived(transfer);
+    });
   const joined = Boolean(member && !isGhost(member));
   const left = hasLeft(member);
   const amountText = joinAmounts(
@@ -1370,7 +1365,7 @@ function OwedPersonRow({
   );
 
   return (
-    <PersonTile
+    <PersonRow
       name={name}
       member={member}
       ghost={ghost}
@@ -1383,192 +1378,8 @@ function OwedPersonRow({
       onPress={onPress}
       disabled={disabled}
       action={action}
+      position={item.position}
+      stackTrailing={stacksActions(name.length + amountText.length, row.remind ? 2 : 1)}
     />
-  );
-}
-
-/**
- * A debt from a bill that has no rate yet, in a group that settles in its own
- * currency. It still shows (the debt is real, in the bill's own currency), but
- * it cannot be paid, marked or reminded about until the bill has a rate — then
- * it joins the group-currency total above. The one action is to add that rate.
- */
-function RatelessTile({
-  name,
-  member,
-  ghost,
-  amount,
-  currency,
-  direction,
-  locale,
-  onAddRate,
-}: {
-  name: string;
-  member?: MemberRow;
-  ghost: boolean;
-  amount: bigint;
-  currency: string;
-  direction: BalanceDirection;
-  locale: string;
-  onAddRate: () => void;
-}) {
-  const theme = useTheme();
-  const { t } = useStrings();
-  return (
-    <Tile>
-      <Row style={{ gap: theme.spacing.md, alignItems: 'center' }}>
-        <View
-          accessible
-          accessibilityLabel={`${name}. ${t.fx.noRateYet}`}
-          style={{ flex: 1, flexDirection: 'row', alignItems: 'center', gap: theme.spacing.md }}
-        >
-          <MemberAvatar name={name} member={member} ghost={ghost} size={40} />
-          <View style={{ flex: 1, minWidth: 0 }}>
-            <Text variant="subheading" numberOfLines={1}>
-              {name}
-            </Text>
-            <Text variant="caption" tone="muted" numberOfLines={1}>
-              {t.fx.noRateYet}
-            </Text>
-          </View>
-          <MoneyText
-            exact
-            amount={amount}
-            currency={currency as CurrencyCode}
-            locale={locale}
-            mode="balance"
-            direction={direction}
-          />
-        </View>
-        <Button
-          label={t.fx.addRateAction}
-          size="sm"
-          variant="secondary"
-          accessibilityLabel={`${name}. ${t.fx.noRateYet}. ${t.fx.addRateAction}`}
-          onPress={onAddRate}
-        />
-      </Row>
-    </Tile>
-  );
-}
-
-/**
- * A payment between two members: who, an arrow, whom, and the amount with its
- * date beneath when the payment has one (a recorded payment does; a planned
- * transfer is computed and has none).
- */
-function OtherTile({
-  onPress,
-  fromName,
-  toName,
-  from,
-  to,
-  fromGhost,
-  toGhost,
-  amount,
-  currency,
-  locale,
-  date,
-  past = false,
-}: {
-  fromName: string;
-  toName: string;
-  from?: MemberRow;
-  to?: MemberRow;
-  onPress?: () => void;
-  fromGhost: boolean;
-  toGhost: boolean;
-  amount: bigint;
-  currency: string;
-  locale: string;
-  date?: string;
-  /** A recorded payment (history) reads in the past tense: "paid", not "pays". */
-  past?: boolean;
-}) {
-  const theme = useTheme();
-  const { t } = useStrings();
-  const dateText = date
-    ? dateTimeFormat(locale, { day: 'numeric', month: 'short', year: 'numeric' }).format(
-        new Date(date),
-      )
-    : null;
-  const who = fill(past ? t.misc.settleHistoryPaid : t.simplifyPaysWhom, {
-    from: fromName,
-    to: toName,
-  });
-  const amountText = format(money(amount, currency as CurrencyCode), { locale });
-  return (
-    <Pressable
-      accessibilityRole={onPress ? 'button' : undefined}
-      accessible={Boolean(onPress)}
-      accessibilityLabel={onPress ? `${who}. ${amountText}` : undefined}
-      onPress={onPress}
-      disabled={!onPress}
-    >
-      <Tile dense>
-        <Row
-          accessible={!onPress}
-          accessibilityLabel={`${who}. ${amountText}${dateText ? `. ${dateText}` : ''}`}
-          style={{ gap: theme.spacing.md, alignItems: 'center' }}
-        >
-          {/* The pair, overlapped, and the names stacked beside them: the payer
-            on the first line, "→ receiver" on the second. Two names side by
-            side squeezed each into a third of the row, and a long one
-            ("Rvs R Deepak") was cut to nothing; stacked, each gets the full
-            width of the text column. */}
-          <View style={{ flexDirection: 'row' }}>
-            <MemberAvatar name={fromName} member={from} ghost={fromGhost} size={30} />
-            <View
-              style={{
-                marginStart: -8,
-                borderRadius: 17,
-                borderWidth: 2,
-                borderColor: theme.color.surfaceMuted,
-              }}
-            >
-              <MemberAvatar name={toName} member={to} ghost={toGhost} size={30} />
-            </View>
-          </View>
-          <View style={{ flex: 1, minWidth: 0 }}>
-            <Text variant="body" numberOfLines={1} style={{ fontWeight: '600' }}>
-              {fromName}
-            </Text>
-            <Row style={{ gap: 4, alignItems: 'center' }}>
-              <Ionicons
-                name={directionalIcon('arrow-forward')}
-                size={iconSize.sm}
-                color={theme.color.brand}
-              />
-              <Text variant="caption" tone="muted" numberOfLines={1} style={{ flexShrink: 1 }}>
-                {toName}
-              </Text>
-            </Row>
-          </View>
-          <View style={{ alignItems: 'flex-end' }}>
-            <MoneyText
-              exact
-              amount={amount}
-              currency={currency as CurrencyCode}
-              locale={locale}
-              variant="body"
-              mode="plain"
-              tone={onPress ? 'brand' : undefined}
-            />
-            {dateText ? (
-              <Text variant="micro" tone="muted">
-                {dateText}
-              </Text>
-            ) : null}
-          </View>
-          {onPress ? (
-            <Ionicons
-              name={directionalIcon('chevron-forward')}
-              size={iconSize.md}
-              color={theme.color.textMuted}
-            />
-          ) : null}
-        </Row>
-      </Tile>
-    </Pressable>
   );
 }

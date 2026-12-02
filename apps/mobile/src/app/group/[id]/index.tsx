@@ -148,9 +148,12 @@ import { useSync } from '@/sync';
 import { usePullRefresh } from '@/lib/pullRefresh';
 import {
   SettleConfirm,
+  isSettleItem,
   SettleHistory,
-  SettlePayments,
+  SettleItemRow,
   useSettleFlow,
+  useSettleItems,
+  type SettleItem,
 } from '@/components/settle/SettleBody';
 import { groupTabFromParam } from '@/lib/groupTab';
 import { showEmptyAddCta } from '@/lib/emptyAddCta';
@@ -380,6 +383,7 @@ function monthDate(key: string): Date {
  * item is the section heading, an `expense` item is one bill.
  */
 type FeedItem =
+  | SettleItem
   | { readonly kind: 'ad'; readonly key: string; readonly slot: number }
   | { readonly kind: 'month'; readonly key: string; readonly date: string }
   | {
@@ -814,6 +818,17 @@ function LedgerGroupScreen() {
   );
   // Settling up lives on the Balances tab: its payments, history and confirm sheet.
   // Once a payment is recorded the user stays here, on the balances that moved.
+  const settleLabelOf = useMemo(
+    () =>
+      familyLens
+        ? (memberId: string, name: string) => familyLabel(units, memberId, name)
+        : undefined,
+    [familyLens, units],
+  );
+  const settlePartyOf = useMemo(
+    () => (familyLens ? (memberId: string) => unitOf(units, memberId) ?? memberId : undefined),
+    [familyLens, units],
+  );
   const settleFlow = useSettleFlow(
     groupId,
     lensLedger,
@@ -821,9 +836,15 @@ function LedgerGroupScreen() {
       setTab(Tab.Balances);
       toast.show(t.misc.paymentRecordedToast);
     },
-    familyLens ? (memberId, name) => familyLabel(units, memberId, name) : undefined,
-    familyLens ? (memberId) => unitOf(units, memberId) ?? memberId : undefined,
+    settleLabelOf,
+    settlePartyOf,
   );
+  // The settle rows read the flow through a ref, so a row's props stay stable between renders.
+  const settleFlowRef = useRef(settleFlow);
+  useEffect(() => {
+    settleFlowRef.current = settleFlow;
+  });
+  const settleItems = useSettleItems(settleFlow);
   const removeDemo = useRemoveDemo(() => router.dismissTo('/'));
   const openReceipts = useOpenReceipts(groupId);
   const importProgress = useImportProgress();
@@ -1127,9 +1148,10 @@ function LedgerGroupScreen() {
       isFirst: index === 0,
       isLast: index === count - 1,
     });
-    if (!familyLens) return shown.map((member, index) => row(member, index, shown.length));
+    if (!familyLens)
+      return [...settleItems, ...shown.map((member, index) => row(member, index, shown.length))];
     // One row per family, its people unfolding under it on a tap.
-    const items: FeedItem[] = [];
+    const items: FeedItem[] = [...settleItems];
     for (const item of familyBalanceItems(units, shown, ledger.balances)) {
       if (item.kind === 'person') {
         items.push(row(item.member, items.length, 0));
@@ -1147,7 +1169,17 @@ function LedgerGroupScreen() {
       });
     }
     return items;
-  }, [everyone.data, ledger.balances, ledger.myMemberId, familyLens, units, openFamilies]);
+  }, [
+    everyone.data,
+    ledger.balances,
+    ledger.myMemberId,
+    familyLens,
+    units,
+    openFamilies,
+    settleItems,
+  ]);
+  // The first row after the settle cards carries the "Everyone's balance" heading.
+  const firstBalanceKey = balanceItems.find((item) => !isSettleItem(item))?.key;
   // The rows the list shows for the current tab. One source for `data`, so the
   // three tabs are the same list with different contents rather than a list plus
   // two hand-rolled footers.
@@ -1420,6 +1452,7 @@ function LedgerGroupScreen() {
   // only stable props, so a recycled cell that lands on the same expense does no
   // work — the allocation and re-render both moved out of the hot fling path.
   const renderFeedItem = ({ item, index }: { item: FeedItem; index: number }) => {
+    if (isSettleItem(item)) return <SettleItemRow item={item} flowRef={settleFlowRef} />;
     if (item.kind === 'ad')
       return (
         <AdSlot handle={adHandle} format="native" slot={item.slot} rowGap={theme.spacing.sm} />
@@ -1699,7 +1732,7 @@ function LedgerGroupScreen() {
     };
     const balanceHeading = (
       <>
-        {item.key === balanceItems[0]?.key ? (
+        {item.key === firstBalanceKey ? (
           <View style={{ padding: theme.spacing.md, gap: theme.spacing.sm }}>
             <SectionHeader title={t.group.everyonesBalance} />
             <Row
@@ -2283,11 +2316,6 @@ function LedgerGroupScreen() {
                       ))}
                       {/* Settle up is the top of Balances, not a tab: the payments to
                         make or receive come first, then everyone's balance. */}
-                      {tab === Tab.Balances ? (
-                        <View style={{ gap: theme.spacing.sm }}>
-                          {settleFlow.loading ? null : <SettlePayments flow={settleFlow} />}
-                        </View>
-                      ) : null}
                     </View>
                   </View>
                 </>

@@ -94,12 +94,15 @@ export function ListItem({
   captionTone = 'muted',
   captionColor,
   trailing,
+  stackTrailing = false,
   chevron = false,
   onPress,
   divider = false,
   position,
   strong = false,
   accessibilityLabel,
+  accessibilityHint,
+  disabled = false,
   accessibilityRole,
   accessibilityState,
   testID,
@@ -126,6 +129,8 @@ export function ListItem({
   captionColor?: string;
   /** A pill or menu button at the end. Sits beside the pressable text, not inside it. */
   trailing?: ReactNode;
+  /** Put `trailing` on its own line under the text (a long name or amount with two actions). */
+  stackTrailing?: boolean;
   chevron?: boolean;
   onPress?: () => void;
   /** A hairline above the row: every row but the first of a card. */
@@ -138,6 +143,10 @@ export function ListItem({
   /** Heavier title, for unread. */
   strong?: boolean;
   accessibilityLabel?: string;
+  /** What a tap opens, spoken after the label. */
+  accessibilityHint?: string;
+  /** Announced and treated as disabled by the native Pressable. */
+  disabled?: boolean;
   /** Overrides the default 'button' (a selectable row is a 'checkbox'). */
   accessibilityRole?: AccessibilityRole;
   accessibilityState?: AccessibilityState;
@@ -183,24 +192,33 @@ export function ListItem({
       color={theme.color.textMuted}
     />
   ) : null;
+  const titleText = (
+    <Text
+      variant="body"
+      numberOfLines={titleLines}
+      style={{
+        flexShrink: 1,
+        fontWeight: strong ? '800' : '600',
+        ...(titleColor ? { color: titleColor } : null),
+      }}
+    >
+      {title}
+    </Text>
+  );
+  // The wrapping row is only for a tag beside the title; most rows have none.
+  const titleNode = titleAccessory ? (
+    <Row style={{ alignItems: 'center', gap: theme.spacing.xs }}>
+      {titleText}
+      {titleAccessory}
+    </Row>
+  ) : (
+    titleText
+  );
   const body = (
     <>
       {leading}
       <View style={{ flex: 1, minWidth: 0, gap: 2 }}>
-        <Row style={{ alignItems: 'center', gap: theme.spacing.xs }}>
-          <Text
-            variant="body"
-            numberOfLines={titleLines}
-            style={{
-              flexShrink: 1,
-              fontWeight: strong ? '800' : '600',
-              ...(titleColor ? { color: titleColor } : null),
-            }}
-          >
-            {title}
-          </Text>
-          {titleAccessory}
-        </Row>
+        {titleNode}
         {typeof subtitle === 'string' ? (
           <Text variant="caption" tone="muted" numberOfLines={1}>
             {subtitle}
@@ -240,12 +258,16 @@ export function ListItem({
   );
   if (trailing) {
     return (
-      <View style={frame} testID={testID}>
+      <View
+        style={stackTrailing ? { ...frame, flexDirection: 'column', alignItems: 'stretch' } : frame}
+        testID={testID}
+      >
         <Pressable
           accessibilityRole={onPress ? (accessibilityRole ?? 'button') : undefined}
           accessibilityState={accessibilityState}
           accessibilityLabel={spoken}
-          disabled={!onPress}
+          accessibilityHint={accessibilityHint}
+          disabled={!onPress || disabled}
           onPress={onPress}
           style={({ pressed }) => ({
             flex: 1,
@@ -258,12 +280,25 @@ export function ListItem({
         >
           {body}
         </Pressable>
-        {trailing}
+        {stackTrailing ? (
+          <View
+            style={{
+              flexDirection: 'row',
+              justifyContent: 'flex-end',
+              alignItems: 'center',
+              gap: theme.spacing.xs,
+            }}
+          >
+            {trailing}
+          </View>
+        ) : (
+          trailing
+        )}
         {chevronNode ? (
           <Pressable
             accessible={false}
             importantForAccessibility="no"
-            disabled={!onPress}
+            disabled={!onPress || disabled}
             onPress={onPress}
             hitSlop={8}
           >
@@ -278,7 +313,8 @@ export function ListItem({
       accessibilityRole={onPress ? (accessibilityRole ?? 'button') : undefined}
       accessibilityState={accessibilityState}
       accessibilityLabel={spoken}
-      disabled={!onPress}
+      accessibilityHint={accessibilityHint}
+      disabled={!onPress || disabled}
       testID={testID}
       onPress={onPress}
       style={({ pressed }) => ({ ...frame, opacity: pressed ? 0.6 : 1 })}
