@@ -146,10 +146,12 @@ export interface AssistantMoneyAnswerProps {
   query: SpendQuery;
   /** Called just before a link navigates (only the budget link does), so the panel behind it can close. */
   onNavigate?: () => void;
+  /** The voice screen's look: highlight card, period chips and one results card. */
+  voiceStyle?: boolean;
 }
 
 /** A parsed money question, answered from the phone's own data. */
-export function AssistantMoneyAnswer({ query, onNavigate }: AssistantMoneyAnswerProps) {
+export function AssistantMoneyAnswer({ query, onNavigate, voiceStyle }: AssistantMoneyAnswerProps) {
   const answerer = useAssistantAnswerer();
   const [chosen, setChosen] = useState<PeriodChip['key'] | null>(null);
   const [open, setOpen] = useState(false);
@@ -164,6 +166,25 @@ export function AssistantMoneyAnswer({ query, onNavigate }: AssistantMoneyAnswer
     () => (lists && params ? matchingTransactions(ledger.txns, params) : []),
     [lists, params, ledger.txns],
   );
+  if (voiceStyle && lists && rows.length > 0) {
+    // Lazy: the voice screen's list pulls in the category and navigation stack, which the plain card does not need.
+    /* eslint-disable @typescript-eslint/no-require-imports */
+    const { VoiceSpendAnswer } =
+      require('@/components/voice/VoiceSpendAnswer') as typeof import('@/components/voice/VoiceSpendAnswer');
+    /* eslint-enable @typescript-eslint/no-require-imports */
+    return (
+      <VoiceSpendAnswer
+        rows={rows}
+        chips={answer.chips}
+        link={answer.link}
+        onChip={(chip) => setChosen(chip.key)}
+        onShowInSpending={(link) => {
+          onNavigate?.();
+          router.push({ pathname: link.pathname, params: link.params });
+        }}
+      />
+    );
+  }
   return (
     <AssistantAnswerCard
       text={answer.text}

@@ -14,7 +14,7 @@
 
 import { asService, serveWithCors, errorResponse, HttpError, json } from '../_shared/auth.ts';
 import { LOGICAL_BUCKETS, type LogicalBucket, objectUrl, r2, r2Configured } from '../_shared/r2.ts';
-import { safeEqual } from '../revenuecat-webhook/handler.ts';
+import { cronAuthorised } from '../_shared/cronAuth.ts';
 
 serveWithCors(async (request) => {
   try {
@@ -22,8 +22,7 @@ serveWithCors(async (request) => {
       throw new HttpError(405, 'METHOD_NOT_ALLOWED', 'POST {bucket, path} to reconcile a size');
     }
 
-    const expected = Deno.env.get('SUPABASE_SERVICE_ROLE_KEY');
-    if (!expected || !safeEqual(request.headers.get('Authorization') ?? '', `Bearer ${expected}`)) {
+    if (!cronAuthorised(request.headers.get('Authorization'), (n) => Deno.env.get(n))) {
       throw new HttpError(401, 'NOT_AUTHORISED', 'This endpoint is not for clients');
     }
     if (!r2Configured()) {

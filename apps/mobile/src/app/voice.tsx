@@ -71,18 +71,7 @@ import {
   type CurrencyCode,
   type FxRecord,
 } from '@waves/core';
-import {
-  Button,
-  Callout,
-  Card,
-  Chip,
-  Divider,
-  iconSize,
-  Row,
-  Sheet,
-  Text,
-  useTheme,
-} from '@waves/ui';
+import { Button, Callout, Card, Divider, iconSize, Row, Sheet, Text, useTheme } from '@waves/ui';
 
 import {
   useAddGhostMember,
@@ -106,7 +95,7 @@ import {
 import { nudgeToSettle } from '@/data/api';
 import { CurrencyRate } from '@/components/CurrencyRate';
 import { tripRateFor } from '@/lib/tripRates';
-import { useAddCompanyEntry } from '@/data/companyEntries';
+import { useAddCompanyEntry, useCompanyEntries } from '@/data/companyEntries';
 import { useUpsertPersonalRecord } from '@/data/personal';
 import { displayName, GroupType, isViewer, type GroupRow, type MemberRow } from '@/data/types';
 import { fill, isRtl, plural, useStrings } from '@/i18n';
@@ -157,7 +146,10 @@ import {
 } from '@/components/VoiceAgentPanel';
 import { AssistantSavedBar } from '@/components/AssistantSavedBar';
 import { VoiceFollowUps } from '@/components/VoiceFollowUps';
+import { PickChip } from '@/components/assistant/inline/PickChip';
 import { StageStrip } from '@/components/voice/StageStrip';
+import { removeAdded, upsertAdded } from '@/lib/voiceSessionAdded';
+import { VoiceAddedList } from '@/components/voice/VoiceAddedList';
 import {
   heardCaptureInput,
   defaultVoicePayerId,
@@ -231,6 +223,8 @@ import {
 import { AssistantComposer } from '@/components/AssistantComposer';
 import { SavedSummary } from '@/components/voice/SavedSummary';
 import { transcriptRoute } from '@/lib/assistantComposerPure';
+import { awaitingApprovals } from '@/lib/companyPending';
+import { approvalsAnswer, companyVoiceAsk } from '@/lib/voiceCompany';
 import { hapticLight, hapticSelect, hapticSuccess } from '@/lib/assistantHaptics';
 import { trackAssistant, type AssistantScope } from '@/lib/assistantTelemetry';
 import { trackVoiceFix } from '@/lib/voiceTelemetry';
@@ -518,6 +512,10 @@ export default function VoiceScreen() {
     defaultId: null,
     memberIds: spaceIds,
   });
+  // A company is not a split ledger: the agent proposes splits, so it is never asked there.
+  const launchIsCompany =
+    spaceRows.find((row) => row.id === launchGroupId)?.type === GroupType.Company;
+  const companyView = useCompanyEntries(launchIsCompany && launchGroupId ? launchGroupId : '');
   // A transcript captured by the home-screen voice widget's own recogniser and
   // handed in on the deep link — the mic already ran outside the app, so this
   // screen skips listening and goes straight to interpreting it (see the effect
@@ -652,6 +650,15 @@ export default function VoiceScreen() {
     | null
   >(null);
   const [savedHandoff, setSavedHandoff] = useState<UndoEntry | null>(null);
+  // This session's adds, newest first, for the Added tab. In memory only.
+  const [sessionAdded, setSessionAdded] = useState<SavedState[]>([]);
+  const [stripTab, setStripTab] = useState<'speak' | 'added'>('speak');
+  const rememberAdded = (state: SavedState): void =>
+    setSessionAdded((list) => upsertAdded(list, state));
+  const forgetAdded = (event: { name: string; what?: string; id?: string }): void => {
+    if (event.name === 'assistant_undo' && event.what === 'expense' && event.id)
+      setSessionAdded((list) => removeAdded(list, event.id ?? null));
+  };
   // The split sheet (who paid, how it splits) over the review, and whether the
   // payer/people plan is shown for a sentence that named nobody.
   const [splitOpen, setSplitOpen] = useState(false);
@@ -1438,6 +1445,36 @@ export default function VoiceScreen() {
     return true;
   };
 
+  // Inside a company: "what is waiting for approval" is answered from the entries on the
+  // phone (the viewer's own, or the ones they may approve), and an advance, wages, bata or
+  // attendance sentence is never saved as the speaker's own expense.
+  const tryCompanyAsk = (transcript: string): boolean => {
+    if (!launchIsCompany) return false;
+    const ask = companyVoiceAsk(transcript);
+    if (!ask) return false;
+    const mine = companyView.entries.filter(
+      (entry) =>
+        !entry.deleted && entry.status === 'submitted' && entry.memberId === companyView.me?.id,
+    );
+    setAnswer({
+      kind: 'text',
+      text:
+        ask === 'approvals'
+          ? approvalsAnswer({
+              amounts: (companyView.isAdmin ? awaitingApprovals(companyView) : mine).map(
+                (entry) => entry.amount,
+              ),
+              reviewing: companyView.isAdmin,
+              currency: companyView.currency,
+              locale,
+              strings: t.company,
+            })
+          : t.company.voiceNotYet,
+    });
+    setPhase('answer');
+    return true;
+  };
+
   // What the fast path may resolve names against: the same 1:1 contacts the
   // settle/remind/balance paths use, and the members of the launch group (the
   // only group whose members are loaded before one is chosen).
@@ -1495,6 +1532,7 @@ export default function VoiceScreen() {
     setHeardText(transcript);
     setEditingDraft(false);
     setDetailsOpen(true);
+    if (micMode !== 'append' && !agentFollowUp && tryCompanyAsk(transcript)) return;
     // A money question is never an expense and never needs the agent.
     if (
       micMode !== 'append' &&
@@ -1521,7 +1559,7 @@ export default function VoiceScreen() {
     // An answer to the agent's own question ("Answer") always goes back to the
     // agent with what prompted it — on its own it is half a sentence.
     const route = transcriptRoute({
-      agentOn,
+      agentOn: agentOn && !launchIsCompany,
       streamed,
       phoneToAgent,
       typed,
@@ -2107,6 +2145,8 @@ export default function VoiceScreen() {
     if (dest.kind !== 'unassigned') dropHeardDraft();
     setEditingDraft(false);
     setSavedHandoff(null);
+    if (result.kind === 'expense') rememberAdded(result.state);
+    setStripTab('speak');
     setSavedResult(result);
     setPhase('saved');
   };
@@ -2264,6 +2304,11 @@ export default function VoiceScreen() {
           (member) => isViewer(member, viewerId) && !member.left_at,
         );
         if (!me) throw new Error('not a member of this company');
+        // Reached by moving the batch into a company: the same rule as speaking inside one.
+        if (companyVoiceAsk(heardText)) {
+          setError(t.company.voiceNotYet);
+          return;
+        }
         const companyCurrency = target.group.data.default_currency ?? dc;
         // A spoken currency that is not the company's is asked about, never silently converted.
         if (drafts.some((draft) => draft.currency && draft.currency !== companyCurrency)) {
@@ -2852,8 +2897,16 @@ export default function VoiceScreen() {
   const renderAnswerFollowUps = (value: Parameters<typeof answerFollowUps>[0]) => (
     <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: theme.spacing.sm }}>
       {answerFollowUps(value).map((followUp) => (
-        <Chip
+        <PickChip
           key={followUp}
+          selected={false}
+          icon={
+            followUp === 'owed' || followUp === 'owe'
+              ? 'people-outline'
+              : followUp === 'settle'
+                ? 'swap-horizontal-outline'
+                : 'add'
+          }
           label={
             followUp === 'owed'
               ? t.voiceScreen.askWhoOwes
@@ -2997,7 +3050,13 @@ export default function VoiceScreen() {
   // what sits in them changes.
   const footerSpec: FooterSpec =
     phase === 'answer'
-      ? { primary: { label: t.voiceScreen.askSomethingElse, onPress: askAgain } }
+      ? {
+          primary: {
+            label: t.voiceScreen.askSomethingElse,
+            icon: 'chatbubble-outline',
+            onPress: askAgain,
+          },
+        }
       : phase === 'review'
         ? {
             primary: {
@@ -3008,7 +3067,7 @@ export default function VoiceScreen() {
           }
         : phase === 'saved'
           ? {
-              primary: { label: t.voiceScreen.done, onPress: finishVoice },
+              primary: { label: t.voiceScreen.done, icon: 'checkmark', onPress: finishVoice },
               secondary: { label: t.voiceScreen.addAnother, onPress: addAnother },
             }
           : phase === 'committing' && autoBanner?.needsConfirm
@@ -3096,7 +3155,7 @@ export default function VoiceScreen() {
         >
           {/* Just the ✕ (and typing, while listening). Speaking another expense is
               one job with one home — the mic — so there is no second mic here. */}
-          <VoiceHeader>
+          <VoiceHeader subtitle={phase === 'answer' ? t.voiceScreen.askSubtitle : undefined}>
             {phase === 'listening' && !typedMode ? (
               <IconButton
                 label={t.assistant.composerTypeInstead}
@@ -3113,484 +3172,511 @@ export default function VoiceScreen() {
               <Ionicons name="close" size={iconSize.xl} color={theme.color.text} />
             </IconButton>
           </VoiceHeader>
-          <StageStrip
-            step={phase === 'saved' ? 1 : 0}
-            kept={phase === 'saved' && savedResult?.kind === 'unclear'}
-          />
-          {!stageSettled ? (
-            <VoiceTop
-              status={topStatus}
-              statusMessage={basicQuestion ? t.voiceScreen.statusQuestion : undefined}
-              micMode={topMicMode}
-              onMicPress={onTopMic}
-              reduceMotion={reduceMotion}
-              level={listeningLive ? (capStage?.level ?? null) : null}
-              compact={compactTop}
+          {phase === 'answer' ? null : (
+            <StageStrip
+              tab={stripTab}
+              onTab={setStripTab}
+              count={sessionAdded.length}
+              kept={phase === 'saved' && savedResult?.kind === 'unclear'}
+            />
+          )}
+          {stripTab === 'added' ? (
+            <VoiceAddedList
+              items={sessionAdded}
+              groupName={(id) => groupRows.find((group) => group.id === id)?.name?.trim() ?? ''}
             />
           ) : null}
-          {basicQuestion ? (
-            <Link href="/settings/upgrade" asChild>
-              <Button label={t.rewardedAds.upgrade} variant="ghost" size="sm" />
-            </Link>
-          ) : null}
-          {error ? <Callout tone="negative">{error}</Callout> : null}
-          {agentQuotaNote && phase !== 'agent' ? (
-            <Text variant="caption" tone="muted">
-              {t.voice.agentQuotaFallback}
-            </Text>
-          ) : null}
-          {/* What was heard heads the sheet in every step after the sentence; the
+          {/* Kept mounted behind the Added tab, so a listening or saved step is not lost. */}
+          <View
+            style={
+              stripTab === 'added' ? { display: 'none' } : { flexGrow: 1, gap: theme.spacing.md }
+            }
+          >
+            {!stageSettled ? (
+              <VoiceTop
+                status={topStatus}
+                statusMessage={basicQuestion ? t.voiceScreen.statusQuestion : undefined}
+                micMode={topMicMode}
+                onMicPress={onTopMic}
+                reduceMotion={reduceMotion}
+                level={listeningLive ? (capStage?.level ?? null) : null}
+                compact={compactTop}
+              />
+            ) : null}
+            {basicQuestion ? (
+              <Link href="/settings/upgrade" asChild>
+                <Button label={t.rewardedAds.upgrade} variant="ghost" size="sm" />
+              </Link>
+            ) : null}
+            {error ? <Callout tone="negative">{error}</Callout> : null}
+            {agentQuotaNote && phase !== 'agent' ? (
+              <Text variant="caption" tone="muted">
+                {t.voice.agentQuotaFallback}
+              </Text>
+            ) : null}
+            {/* What was heard heads the sheet in every step after the sentence; the
               cards below it change in place. The listening phase draws the same
               transcript inside the mic panel. */}
-          {phase !== 'listening' ? (
-            <VoiceSheetBody
-              transcript={heardText}
-              final
-              onEditTranscript={
-                phase === 'review' || phase === 'agent' || phase === 'saved' ? editHeard : undefined
-              }
-            />
-          ) : null}
+            {phase !== 'listening' ? (
+              <VoiceSheetBody
+                transcript={heardText}
+                final
+                tinted={phase === 'saved'}
+                outlined={phase === 'answer'}
+                onEditTranscript={
+                  phase === 'review' || phase === 'agent' || phase === 'saved' || phase === 'answer'
+                    ? editHeard
+                    : undefined
+                }
+              />
+            ) : null}
 
-          {phase === 'agent' && agentSession ? (
-            <VoiceAgentPanel
-              key={agentRun}
-              transcript={agentSession.transcript}
-              groupId={launchGroupId}
-              personal={launchPersonal}
-              today={today()}
-              onFallback={agentFellBack}
-              onUnclear={landUnclear}
-              followUp={agentFollowUp}
-              renderAfterSave={isPro ? undefined : renderFreeAfterSave}
-              onSavedBarEvent={(event) => {
-                if (event.name === 'assistant_correction') {
-                  if (event.field === 'amount') trackVoiceFix('amount');
-                  trackAssistant('assistant_correction', {
-                    field: event.field,
-                    path: event.path,
-                  });
-                } else {
-                  trackAssistant('assistant_undo', { what: event.what });
-                }
-              }}
-              onResolved={(outcome, scope) => {
-                reportCommand(outcome, scope, 'agent');
-                if (outcome === 'confirmed') {
-                  hapticSuccess();
-                  dropHeardDraft();
-                }
-              }}
-              onAnswer={(followUp, answer) => {
-                // A tapped option is the spoken answer, with no clip in between.
-                reportCommand('clarified', 'group', 'agent');
-                setAgentFollowUp(followUp);
-                setAgentSession({ transcript: answer, alternatives: [] });
-                setAgentRun((current) => current + 1);
-              }}
-              onRetry={(followUp) => {
-                setAgentFollowUp(followUp ?? null);
-                setAgentSession(null);
-                setAttempt((current) => current + 1);
-                setPhase('listening');
-              }}
-              onAskAgain={askAgain}
-              renderAnswerFollowUps={() => renderAnswerFollowUps(null)}
-              onClose={finishVoice}
-              onAddAnother={addAnother}
-              onStage={setAgentStage}
-              onFooter={setPanelFooter}
-            />
-          ) : phase === 'thinking' ? null : phase === 'review' ? (
-            <View style={{ gap: theme.spacing.md }}>
-              {/* Confirmation, not an edit form. One open question hides the rest of
+            {phase === 'agent' && agentSession ? (
+              <VoiceAgentPanel
+                key={agentRun}
+                transcript={agentSession.transcript}
+                groupId={launchGroupId}
+                personal={launchPersonal}
+                today={today()}
+                onFallback={agentFellBack}
+                onUnclear={landUnclear}
+                followUp={agentFollowUp}
+                renderAfterSave={isPro ? undefined : renderFreeAfterSave}
+                onSavedState={rememberAdded}
+                onSavedBarEvent={(event) => {
+                  forgetAdded(event);
+                  if (event.name === 'assistant_correction') {
+                    if (event.field === 'amount') trackVoiceFix('amount');
+                    trackAssistant('assistant_correction', {
+                      field: event.field,
+                      path: event.path,
+                    });
+                  } else {
+                    trackAssistant('assistant_undo', { what: event.what });
+                  }
+                }}
+                onResolved={(outcome, scope) => {
+                  reportCommand(outcome, scope, 'agent');
+                  if (outcome === 'confirmed') {
+                    hapticSuccess();
+                    dropHeardDraft();
+                  }
+                }}
+                onAnswer={(followUp, answer) => {
+                  // A tapped option is the spoken answer, with no clip in between.
+                  reportCommand('clarified', 'group', 'agent');
+                  setAgentFollowUp(followUp);
+                  setAgentSession({ transcript: answer, alternatives: [] });
+                  setAgentRun((current) => current + 1);
+                }}
+                onRetry={(followUp) => {
+                  setAgentFollowUp(followUp ?? null);
+                  setAgentSession(null);
+                  setAttempt((current) => current + 1);
+                  setPhase('listening');
+                }}
+                onAskAgain={askAgain}
+                renderAnswerFollowUps={() => renderAnswerFollowUps(null)}
+                onClose={finishVoice}
+                onAddAnother={addAnother}
+                onStage={setAgentStage}
+                onFooter={setPanelFooter}
+              />
+            ) : phase === 'thinking' ? null : phase === 'review' ? (
+              <View style={{ gap: theme.spacing.md }}>
+                {/* Confirmation, not an edit form. One open question hides the rest of
                   the review until it is answered; settled, the review is the
                   expense, one plain split line, where it goes, and optional Details. */}
-              {question ? (
-                renderQuestion()
-              ) : (
-                <>
-                  {preview && !editingDraft ? (
-                    <ExpensePreviewCard
-                      preview={preview}
-                      locale={locale}
-                      onEdit={() => setEditingDraft(true)}
-                      split={splitProps}
-                    />
-                  ) : (
-                    <>
-                      <Card padded={false} style={{ overflow: 'hidden' }}>
-                        {drafts.map((draft, index) => (
-                          <View key={draft.key}>
-                            {index > 0 ? <Divider /> : null}
-                            <DraftRow
-                              editing={drafts.length === 1 && editingDraft ? true : undefined}
-                              draft={draft}
-                              // The currency the row shows is the one Save will persist:
-                              // the spoken one, else the group's, else the default.
-                              currency={voiceSaveCurrency(draft.currency, destCurrency, dc)}
-                              locale={locale}
-                              onEdit={editDraft}
-                              onRemove={drafts.length > 1 ? removeDraft : undefined}
-                              fallbackNote={t.voice.anExpense}
-                              editLabel={t.common.edit}
-                              removeLabel={t.captures.delete}
-                              amountLabel={t.captures.amount}
-                              noteLabel={t.captures.description}
-                              notePlaceholder={t.captures.descriptionPlaceholder}
-                            />
-                          </View>
-                        ))}
-                      </Card>
-                      {splitProps ? (
-                        <Card padded={false} style={{ overflow: 'hidden' }}>
-                          <SplitLine {...splitProps} />
-                        </Card>
-                      ) : null}
-                    </>
-                  )}
-
-                  {/* One destination row: "Save to · <where> · Change". The taxonomy of
-                      groups and people only appears once the reader taps it. */}
-                  <Card padded={false} style={{ overflow: 'hidden' }}>
-                    <Pressable
-                      onPress={() => setPickerOpen(true)}
-                      accessibilityRole="button"
-                      accessibilityLabel={`${t.voice.saveTo}: ${current.label}. ${t.voice.change}`}
-                      style={({ pressed }) => ({
-                        flexDirection: 'row',
-                        alignItems: 'center',
-                        gap: theme.spacing.sm,
-                        minHeight: 48,
-                        paddingHorizontal: theme.spacing.md,
-                        opacity: pressed ? 0.6 : 1,
-                      })}
-                    >
-                      <View
-                        style={{
-                          width: 24,
-                          height: 24,
-                          borderRadius: 12,
-                          alignItems: 'center',
-                          justifyContent: 'center',
-                          backgroundColor: theme.color.buttonPrimary,
-                        }}
-                      >
-                        {current.emoji ? (
-                          <Text style={{ fontSize: 12 }}>{current.emoji}</Text>
-                        ) : (
-                          <Ionicons
-                            name={current.icon}
-                            size={iconSize.xs}
-                            color={theme.color.onButtonPrimary}
-                          />
-                        )}
-                      </View>
-                      <Text numberOfLines={1} style={{ flex: 1, color: theme.color.text }}>
-                        <Text tone="muted">{t.voice.saveTo}</Text>
-                        <Text tone="faint"> · </Text>
-                        <Text style={{ fontWeight: '600' }}>{current.label}</Text>
-                      </Text>
-                      <Text
-                        variant="caption"
-                        style={{ color: theme.color.brand, fontWeight: '600' }}
-                      >
-                        {t.voice.change}
-                      </Text>
-                    </Pressable>
-                  </Card>
-
-                  {foreignDraft && foreignCurrency && groupCurrencyNow ? (
-                    <CurrencyRate
-                      groupCurrency={groupCurrencyNow}
-                      currency={foreignCurrency}
-                      amount={toMinor(foreignDraft.amount, foreignCurrency) ?? 0n}
-                      fx={fx}
-                      onFxChange={setFx}
-                      tripRate={tripRateFor(
-                        groupFxRates.data ?? [],
-                        foreignCurrency,
-                        groupCurrencyNow,
-                      )}
-                      expenseDate={voiceExpenseDate ?? today()}
-                      autoFetch
-                    />
-                  ) : null}
-
-                  {amountMissing ? (
-                    <Callout tone="negative">{t.voice.confirmNeedAmount}</Callout>
-                  ) : null}
-
-                  {intent?.hasSocialDetail && dest.kind !== 'existing' ? (
-                    <Callout tone="info">{t.voice.needGroupForSplit}</Callout>
-                  ) : null}
-
-                  {/* Everything optional behind one row: category and date for a single
-                      expense, and the place, read once when the review opened and pinned
-                      by default (A43), which rides onto every expense saved from here. */}
-                  <Card padded={false} style={{ overflow: 'hidden' }}>
-                    <Pressable
-                      onPress={() => setDetailsOpen((open) => !open)}
-                      accessibilityRole="button"
-                      accessibilityState={{ expanded: detailsOpen }}
-                      style={({ pressed }) => ({
-                        flexDirection: 'row',
-                        alignItems: 'center',
-                        minHeight: 48,
-                        paddingHorizontal: theme.spacing.md,
-                        opacity: pressed ? 0.6 : 1,
-                      })}
-                    >
-                      <Text tone="muted" style={{ flex: 1 }}>
-                        {t.voiceScreen.details}
-                      </Text>
-                      <Ionicons
-                        name={detailsOpen ? 'chevron-up' : 'chevron-down'}
-                        size={iconSize.sm}
-                        color={theme.color.textFaint}
+                {question ? (
+                  renderQuestion()
+                ) : (
+                  <>
+                    {preview && !editingDraft ? (
+                      <ExpensePreviewCard
+                        preview={preview}
+                        locale={locale}
+                        onEdit={() => setEditingDraft(true)}
+                        split={splitProps}
                       />
-                    </Pressable>
-                    {detailsOpen && preview && firstDraft ? (
-                      <VoiceDetailRows
-                        category={preview.category}
-                        categoryLabel={categoryLabel}
-                        onCategory={(key) => editDraft(firstDraft.key, { category: key })}
-                        date={voiceExpenseDate}
-                        onDate={setVoiceExpenseDate}
+                    ) : (
+                      <>
+                        <Card padded={false} style={{ overflow: 'hidden' }}>
+                          {drafts.map((draft, index) => (
+                            <View key={draft.key}>
+                              {index > 0 ? <Divider /> : null}
+                              <DraftRow
+                                editing={drafts.length === 1 && editingDraft ? true : undefined}
+                                draft={draft}
+                                // The currency the row shows is the one Save will persist:
+                                // the spoken one, else the group's, else the default.
+                                currency={voiceSaveCurrency(draft.currency, destCurrency, dc)}
+                                locale={locale}
+                                onEdit={editDraft}
+                                onRemove={drafts.length > 1 ? removeDraft : undefined}
+                                fallbackNote={t.voice.anExpense}
+                                editLabel={t.common.edit}
+                                removeLabel={t.captures.delete}
+                                amountLabel={t.captures.amount}
+                                noteLabel={t.captures.description}
+                                notePlaceholder={t.captures.descriptionPlaceholder}
+                              />
+                            </View>
+                          ))}
+                        </Card>
+                        {splitProps ? (
+                          <Card padded={false} style={{ overflow: 'hidden' }}>
+                            <SplitLine {...splitProps} />
+                          </Card>
+                        ) : null}
+                      </>
+                    )}
+
+                    {/* One destination row: "Save to · <where> · Change". The taxonomy of
+                      groups and people only appears once the reader taps it. */}
+                    <Card padded={false} style={{ overflow: 'hidden' }}>
+                      <Pressable
+                        onPress={() => setPickerOpen(true)}
+                        accessibilityRole="button"
+                        accessibilityLabel={`${t.voice.saveTo}: ${current.label}. ${t.voice.change}`}
+                        style={({ pressed }) => ({
+                          flexDirection: 'row',
+                          alignItems: 'center',
+                          gap: theme.spacing.sm,
+                          minHeight: 48,
+                          paddingHorizontal: theme.spacing.md,
+                          opacity: pressed ? 0.6 : 1,
+                        })}
+                      >
+                        <View
+                          style={{
+                            width: 24,
+                            height: 24,
+                            borderRadius: 12,
+                            alignItems: 'center',
+                            justifyContent: 'center',
+                            backgroundColor: theme.color.buttonPrimary,
+                          }}
+                        >
+                          {current.emoji ? (
+                            <Text style={{ fontSize: 12 }}>{current.emoji}</Text>
+                          ) : (
+                            <Ionicons
+                              name={current.icon}
+                              size={iconSize.xs}
+                              color={theme.color.onButtonPrimary}
+                            />
+                          )}
+                        </View>
+                        <Text numberOfLines={1} style={{ flex: 1, color: theme.color.text }}>
+                          <Text tone="muted">{t.voice.saveTo}</Text>
+                          <Text tone="faint"> · </Text>
+                          <Text style={{ fontWeight: '600' }}>{current.label}</Text>
+                        </Text>
+                        <Text
+                          variant="caption"
+                          style={{ color: theme.color.brand, fontWeight: '600' }}
+                        >
+                          {t.voice.change}
+                        </Text>
+                      </Pressable>
+                    </Card>
+
+                    {foreignDraft && foreignCurrency && groupCurrencyNow ? (
+                      <CurrencyRate
+                        groupCurrency={groupCurrencyNow}
+                        currency={foreignCurrency}
+                        amount={toMinor(foreignDraft.amount, foreignCurrency) ?? 0n}
+                        fx={fx}
+                        onFxChange={setFx}
+                        tripRate={tripRateFor(
+                          groupFxRates.data ?? [],
+                          foreignCurrency,
+                          groupCurrencyNow,
+                        )}
+                        expenseDate={voiceExpenseDate ?? today()}
+                        autoFetch
                       />
                     ) : null}
-                  </Card>
-                  {detailsOpen ? (
-                    <LocationField value={location} onChange={handleLocationChange} compact />
-                  ) : null}
-                </>
-              )}
-            </View>
-          ) : phase === 'saved' && savedResult ? (
-            // Saved, and still here: a compact confirmation, then — for one
-            // expense — the follow-up questions, answered in place. Add another
-            // and Done sit in the footer.
-            <View style={{ gap: theme.spacing.md }}>
-              {savedResult.kind === 'unclear' ? (
-                <UnclearCard
-                  theme={theme}
-                  onAnswer={answerUnclear}
-                  title={t.voiceScreen.unclearTitle}
-                  question={t.voiceScreen.unclearQuestion}
-                  placeholder={t.voiceScreen.unclearPlaceholder}
-                  invalid={t.voice.noAmount}
-                  drafts={t.voiceScreen.unclearDrafts}
-                />
-              ) : savedResult.kind === 'expense' ? (
-                <VoiceFollowUps
-                  addNow
-                  heard={heardText}
-                  initial={savedResult.state}
-                  groupWrite={savedResult.write}
-                  local={agentLocal}
-                  today={today()}
-                  onClose={finishVoice}
-                  onUndoable={setSavedHandoff}
-                  renderSavedBar={(bar) => (
-                    <AssistantSavedBar
-                      context={bar}
-                      controls={bar.controls}
-                      groupWrite={savedResult.write}
-                      local={agentLocal}
-                      today={today()}
-                      externalEntry={savedHandoff}
-                      onEvent={(event) => {
-                        if (event.name === 'assistant_correction') {
-                          if (event.field === 'amount') trackVoiceFix('amount');
-                          trackAssistant('assistant_correction', {
-                            field: event.field,
-                            path: event.path,
-                          });
-                        } else trackAssistant('assistant_undo', { what: event.what });
-                      }}
-                    />
-                  )}
-                />
-              ) : (
-                <SavedLine line={savedResult.line} theme={theme} />
-              )}
-            </View>
-          ) : phase === 'committing' ? (
-            // The Undo window, as one small card under what was heard: what is about
-            // to be written and Undo beside it. The stage's status line already says
-            // "Adding…", so the card carries no spinner of its own.
-            <View
-              style={{
-                padding: theme.spacing.md,
-                borderRadius: theme.radius.lg,
-                backgroundColor: theme.color.surface,
-              }}
-            >
-              <Row style={{ alignItems: 'center', gap: theme.spacing.sm }}>
-                <Ionicons
-                  name="checkmark-circle-outline"
-                  size={iconSize.lg}
-                  color={theme.color.brand}
-                />
-                <Text style={{ flex: 1, fontWeight: '700' }}>{autoBanner?.label ?? ''}</Text>
-                {/* Gone once the write has started (Confirm pressed, or the timer
+
+                    {amountMissing ? (
+                      <Callout tone="negative">{t.voice.confirmNeedAmount}</Callout>
+                    ) : null}
+
+                    {intent?.hasSocialDetail && dest.kind !== 'existing' ? (
+                      <Callout tone="info">{t.voice.needGroupForSplit}</Callout>
+                    ) : null}
+
+                    {/* Everything optional behind one row: category and date for a single
+                      expense, and the place, read once when the review opened and pinned
+                      by default (A43), which rides onto every expense saved from here. */}
+                    <Card padded={false} style={{ overflow: 'hidden' }}>
+                      <Pressable
+                        onPress={() => setDetailsOpen((open) => !open)}
+                        accessibilityRole="button"
+                        accessibilityState={{ expanded: detailsOpen }}
+                        style={({ pressed }) => ({
+                          flexDirection: 'row',
+                          alignItems: 'center',
+                          minHeight: 48,
+                          paddingHorizontal: theme.spacing.md,
+                          opacity: pressed ? 0.6 : 1,
+                        })}
+                      >
+                        <Text tone="muted" style={{ flex: 1 }}>
+                          {t.voiceScreen.details}
+                        </Text>
+                        <Ionicons
+                          name={detailsOpen ? 'chevron-up' : 'chevron-down'}
+                          size={iconSize.sm}
+                          color={theme.color.textFaint}
+                        />
+                      </Pressable>
+                      {detailsOpen && preview && firstDraft ? (
+                        <VoiceDetailRows
+                          category={preview.category}
+                          categoryLabel={categoryLabel}
+                          onCategory={(key) => editDraft(firstDraft.key, { category: key })}
+                          date={voiceExpenseDate}
+                          onDate={setVoiceExpenseDate}
+                        />
+                      ) : null}
+                    </Card>
+                    {detailsOpen ? (
+                      <LocationField value={location} onChange={handleLocationChange} compact />
+                    ) : null}
+                  </>
+                )}
+              </View>
+            ) : phase === 'saved' && savedResult ? (
+              // Saved, and still here: a compact confirmation, then — for one
+              // expense — the follow-up questions, answered in place. Add another
+              // and Done sit in the footer.
+              <View style={{ gap: theme.spacing.md }}>
+                {savedResult.kind === 'unclear' ? (
+                  <UnclearCard
+                    theme={theme}
+                    onAnswer={answerUnclear}
+                    title={t.voiceScreen.unclearTitle}
+                    question={t.voiceScreen.unclearQuestion}
+                    placeholder={t.voiceScreen.unclearPlaceholder}
+                    invalid={t.voice.noAmount}
+                    drafts={t.voiceScreen.unclearDrafts}
+                  />
+                ) : savedResult.kind === 'expense' ? (
+                  <VoiceFollowUps
+                    addNow
+                    heard={heardText}
+                    initial={savedResult.state}
+                    groupWrite={savedResult.write}
+                    local={agentLocal}
+                    today={today()}
+                    onClose={finishVoice}
+                    onUndoable={setSavedHandoff}
+                    onSavedStateChange={rememberAdded}
+                    renderSavedBar={(bar) => (
+                      <AssistantSavedBar
+                        context={bar}
+                        controls={bar.controls}
+                        groupWrite={savedResult.write}
+                        local={agentLocal}
+                        today={today()}
+                        externalEntry={savedHandoff}
+                        onEvent={(event) => {
+                          forgetAdded(event);
+                          if (event.name === 'assistant_correction') {
+                            if (event.field === 'amount') trackVoiceFix('amount');
+                            trackAssistant('assistant_correction', {
+                              field: event.field,
+                              path: event.path,
+                            });
+                          } else trackAssistant('assistant_undo', { what: event.what });
+                        }}
+                      />
+                    )}
+                  />
+                ) : (
+                  <SavedLine line={savedResult.line} theme={theme} />
+                )}
+              </View>
+            ) : phase === 'committing' ? (
+              // The Undo window, as one small card under what was heard: what is about
+              // to be written and Undo beside it. The stage's status line already says
+              // "Adding…", so the card carries no spinner of its own.
+              <View
+                style={{
+                  padding: theme.spacing.md,
+                  borderRadius: theme.radius.lg,
+                  backgroundColor: theme.color.surface,
+                }}
+              >
+                <Row style={{ alignItems: 'center', gap: theme.spacing.sm }}>
+                  <Ionicons
+                    name="checkmark-circle-outline"
+                    size={iconSize.lg}
+                    color={theme.color.brand}
+                  />
+                  <Text style={{ flex: 1, fontWeight: '700' }}>{autoBanner?.label ?? ''}</Text>
+                  {/* Gone once the write has started (Confirm pressed, or the timer
                   fired): an Undo then would reset the screen while the save still
                   lands. */}
-                {autoBanner && !autoBanner.instant ? (
-                  <Button
-                    label={t.voice.autoUndo}
-                    variant="secondary"
-                    size="sm"
-                    onPress={cancelAutoCommit}
+                  {autoBanner && !autoBanner.instant ? (
+                    <Button
+                      label={t.voice.autoUndo}
+                      variant="secondary"
+                      size="sm"
+                      onPress={cancelAutoCommit}
+                    />
+                  ) : null}
+                </Row>
+              </View>
+            ) : phase === 'answer' ? (
+              // Read-only answers with a next question or an explicit handoff.
+              <View
+                style={{
+                  alignSelf: 'stretch',
+                  gap: theme.spacing.lg,
+                  paddingTop: theme.spacing.md,
+                }}
+              >
+                {answer?.kind === 'owed' ? (
+                  <OwedCard
+                    profileId={viewerId}
+                    direction={answer.direction}
+                    onLoadingChange={setOwedLoading}
                   />
                 ) : null}
-              </Row>
-            </View>
-          ) : phase === 'answer' ? (
-            // Read-only answers with a next question or an explicit handoff.
-            <View
-              style={{
-                alignSelf: 'stretch',
-                gap: theme.spacing.lg,
-                paddingTop: theme.spacing.md,
-              }}
-            >
-              {answer?.kind === 'owed' ? (
-                <OwedCard
-                  profileId={viewerId}
-                  direction={answer.direction}
-                  onLoadingChange={setOwedLoading}
-                />
-              ) : null}
-              {answer?.kind === 'spend' ? (
-                <View style={{ alignSelf: 'stretch' }}>
-                  <AssistantMoneyAnswer query={answer.query} onNavigate={dismiss} />
-                </View>
-              ) : null}
-              {answer?.kind === 'owed' ||
-              answer?.kind === 'spend' ||
-              (answer?.kind === 'group' && queryLedger.loading)
-                ? null
-                : (() => {
-                    const line = answerLine();
-                    return 'text' in line ? (
-                      <Card>
-                        <Text style={{ fontWeight: '700', textAlign: 'center' }}>{line.text}</Text>
-                      </Card>
-                    ) : null;
-                  })()}
-              {renderAnswerFollowUps(answer)}
-            </View>
-          ) : (
-            // Listening — the mic panel owns the whole capture surface, the miss
-            // included. A heard-but-amountless try comes back as `missed`; the mic
-            // is the retry, and tapping it (via `onListen`) clears the miss. No
-            // warning banner and no separate button stacked around it.
-            <View style={{ flexGrow: 1, gap: theme.spacing.lg, paddingTop: theme.spacing.md }}>
-              {launchPersonal ? (
-                <Text variant="caption" tone="muted" align="center">
-                  {t.assistant.personalScope}
-                </Text>
-              ) : null}
-              {typedMode ? (
-                <View style={{ gap: theme.spacing.sm, paddingTop: theme.spacing.lg }}>
-                  {noAmount ? (
-                    <Callout tone="warning">
-                      {basicQuestion ? t.voiceScreen.statusQuestion : t.voice.noAmount}
-                    </Callout>
-                  ) : null}
-                  <AssistantComposer
-                    value={typedDraft}
-                    onChangeText={setTypedDraft}
-                    onSend={submitTyped}
-                    onUseMic={() => {
+                {answer?.kind === 'spend' ? (
+                  <View style={{ alignSelf: 'stretch' }}>
+                    <AssistantMoneyAnswer query={answer.query} onNavigate={dismiss} voiceStyle />
+                  </View>
+                ) : null}
+                {answer?.kind === 'owed' ||
+                answer?.kind === 'spend' ||
+                (answer?.kind === 'group' && queryLedger.loading)
+                  ? null
+                  : (() => {
+                      const line = answerLine();
+                      return 'text' in line ? (
+                        <Card>
+                          <Text style={{ fontWeight: '700', textAlign: 'center' }}>
+                            {line.text}
+                          </Text>
+                        </Card>
+                      ) : null;
+                    })()}
+                {renderAnswerFollowUps(answer)}
+              </View>
+            ) : (
+              // Listening — the mic panel owns the whole capture surface, the miss
+              // included. A heard-but-amountless try comes back as `missed`; the mic
+              // is the retry, and tapping it (via `onListen`) clears the miss. No
+              // warning banner and no separate button stacked around it.
+              <View style={{ flexGrow: 1, gap: theme.spacing.lg, paddingTop: theme.spacing.md }}>
+                {launchPersonal ? (
+                  <Text variant="caption" tone="muted" align="center">
+                    {t.assistant.personalScope}
+                  </Text>
+                ) : null}
+                {typedMode ? (
+                  <View style={{ gap: theme.spacing.sm, paddingTop: theme.spacing.lg }}>
+                    {noAmount ? (
+                      <Callout tone="warning">
+                        {basicQuestion ? t.voiceScreen.statusQuestion : t.voice.noAmount}
+                      </Callout>
+                    ) : null}
+                    <AssistantComposer
+                      value={typedDraft}
+                      onChangeText={setTypedDraft}
+                      onSend={submitTyped}
+                      onUseMic={() => {
+                        setNoAmount(false);
+                        setAttempt((current) => current + 1);
+                        setTypedMode(false);
+                      }}
+                    />
+                  </View>
+                ) : (
+                  <VoiceMicPanel
+                    key={attempt}
+                    onDone={handleTranscript}
+                    // Cloud speech-to-text for everyone; only the agent (and the
+                    // whole-clip fallback, which runs through it) is Pro.
+                    streamLive={agentOn}
+                    batchFallback={agentOn && streamsToCloud}
+                    agentReady={agentReady}
+                    // Once the server has answered, that answer stands (a "not Pro"
+                    // needs no consent read); before it, the phone's last answer.
+                    agentLastKnown={agentStatusReady ? agentServerOn : agentLastKnown}
+                    cloudConsent={agentServerOn ? cloudConsent : 'granted'}
+                    onEngine={setEngine}
+                    onStage={setCapStage}
+                    groupId={launchGroupId}
+                    hints={hints}
+                    groupNames={groupNames}
+                    missed={noAmount}
+                    heard={noAmount ? heardText : ''}
+                    onSuggestion={pickSuggestion}
+                    canPick={canPickSuggestion}
+                    autoStart={!noAmount && !consentHold}
+                    endSignal={hold.ended}
+                    onEndConsumed={() => pushToTalk.take()}
+                    onListen={() => {
+                      // A capture the reader actually started — mark it live so its
+                      // transcript is accepted (and a dismissed one's is not).
+                      captureActive.current = true;
+                      heardFromLink.current = false;
+                      setAgentQuotaNote(false);
                       setNoAmount(false);
-                      setAttempt((current) => current + 1);
-                      setTypedMode(false);
                     }}
                   />
-                </View>
-              ) : (
-                <VoiceMicPanel
-                  key={attempt}
-                  onDone={handleTranscript}
-                  // Cloud speech-to-text for everyone; only the agent (and the
-                  // whole-clip fallback, which runs through it) is Pro.
-                  streamLive={agentOn}
-                  batchFallback={agentOn && streamsToCloud}
-                  agentReady={agentReady}
-                  // Once the server has answered, that answer stands (a "not Pro"
-                  // needs no consent read); before it, the phone's last answer.
-                  agentLastKnown={agentStatusReady ? agentServerOn : agentLastKnown}
-                  cloudConsent={agentServerOn ? cloudConsent : 'granted'}
-                  onEngine={setEngine}
-                  onStage={setCapStage}
-                  groupId={launchGroupId}
-                  hints={hints}
-                  groupNames={groupNames}
-                  missed={noAmount}
-                  heard={noAmount ? heardText : ''}
-                  onSuggestion={pickSuggestion}
-                  canPick={canPickSuggestion}
-                  autoStart={!noAmount && !consentHold}
-                  endSignal={hold.ended}
-                  onEndConsumed={() => pushToTalk.take()}
-                  onListen={() => {
-                    // A capture the reader actually started — mark it live so its
-                    // transcript is accepted (and a dismissed one's is not).
-                    captureActive.current = true;
-                    heardFromLink.current = false;
-                    setAgentQuotaNote(false);
-                    setNoAmount(false);
-                  }}
-                />
-              )}
-              {/* The way out for anyone the mic keeps missing: always in sight, and after
+                )}
+                {/* The way out for anyone the mic keeps missing: always in sight, and after
                 a miss it carries what was heard, so nothing said is lost. */}
-              {!typedMode && !hold.holding ? (
-                <Pressable
-                  accessibilityRole="button"
-                  accessibilityLabel={t.assistant.composerTypeInstead}
-                  hitSlop={8}
-                  style={{ alignSelf: 'center', minHeight: 44, justifyContent: 'center' }}
-                  onPress={() => {
-                    hapticSelect();
-                    captureActive.current = false;
-                    if (noAmount && heardText) setTypedDraft(heardText);
-                    setTypedMode(true);
-                  }}
-                >
-                  <Text tone="brand" style={{ fontWeight: '600' }}>
-                    {t.assistant.composerTypeInstead}
-                  </Text>
-                </Pressable>
-              ) : null}
-              {/* Only while a finger is actually on the bar's mic. It says the one
+                {!typedMode && !hold.holding ? (
+                  <Pressable
+                    accessibilityRole="button"
+                    accessibilityLabel={t.assistant.composerTypeInstead}
+                    hitSlop={8}
+                    style={{ alignSelf: 'center', minHeight: 44, justifyContent: 'center' }}
+                    onPress={() => {
+                      hapticSelect();
+                      captureActive.current = false;
+                      if (noAmount && heardText) setTypedDraft(heardText);
+                      setTypedMode(true);
+                    }}
+                  >
+                    <Text tone="brand" style={{ fontWeight: '600' }}>
+                      {t.assistant.composerTypeInstead}
+                    </Text>
+                  </Pressable>
+                ) : null}
+                {/* Only while a finger is actually on the bar's mic. It says the one
                 thing a held button has to say and the tapped one does not: there
                 is a way out that is not "finish the sentence". The chevron points
                 the way the finger should go, which is the way the language runs
                 backwards — leftwards in English, rightwards in Arabic. */}
-              {hold.holding ? (
-                <Row gap={theme.spacing.xs} style={{ justifyContent: 'center' }}>
-                  <Ionicons
-                    name={isRtl() ? 'chevron-forward' : 'chevron-back'}
-                    size={iconSize.sm}
-                    color={theme.color.textMuted}
-                  />
-                  <Text variant="caption" tone="muted">
-                    {t.voice.slideToCancel}
-                  </Text>
-                </Row>
-              ) : null}
-            </View>
-          )}
-          {/* At least 32 dp clear of the mic, its status and the type-instead link above; the
+                {hold.holding ? (
+                  <Row gap={theme.spacing.xs} style={{ justifyContent: 'center' }}>
+                    <Ionicons
+                      name={isRtl() ? 'chevron-forward' : 'chevron-back'}
+                      size={iconSize.sm}
+                      color={theme.color.textMuted}
+                    />
+                    <Text variant="caption" tone="muted">
+                      {t.voice.slideToCancel}
+                    </Text>
+                  </Row>
+                ) : null}
+              </View>
+            )}
+            {/* At least 32 dp clear of the mic, its status and the type-instead link above; the
               auto margin pins it to the foot so the wave and transcript growing never move it. */}
-          {voiceAds.plan.inlineBanner ? (
-            <View style={{ marginTop: 'auto', paddingTop: 32 }}>
-              <AdSlot handle={voiceAds} format="inline_banner" slot={0} />
-            </View>
-          ) : null}
+            {voiceAds.plan.inlineBanner ? (
+              <View style={{ marginTop: 'auto', paddingTop: 32 }}>
+                <AdSlot handle={voiceAds} format="inline_banner" slot={0} />
+              </View>
+            ) : null}
+          </View>
         </ScrollView>
         <VoiceFooter spec={footerSpec} inset={insets.bottom} />
       </KeyboardAvoidingView>

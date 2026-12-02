@@ -51,7 +51,9 @@ describe('one screen, start to saved', () => {
 
   it('SS-03: a save lands on the success state with Add another and Done', () => {
     expect(files.voice).toContain("setPhase('saved')");
-    expect(files.voice).toContain('primary: { label: t.voiceScreen.done, onPress: finishVoice }');
+    expect(files.voice).toContain(
+      "primary: { label: t.voiceScreen.done, icon: 'checkmark', onPress: finishVoice }",
+    );
     expect(files.voice).toContain(
       'secondary: { label: t.voiceScreen.addAnother, onPress: addAnother }',
     );

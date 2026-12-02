@@ -40,6 +40,7 @@ function makeDeps(over: {
   quota?: Record<string, unknown>;
   fetchImpl?: (url: string, init: RequestInit) => Response | Promise<Response>;
   env?: Record<string, string>;
+  groups?: unknown[];
 }) {
   const rpc = vi.fn(async (name: string) => {
     if (name === 'waves_voice_agent_enabled') return { data: over.enabled ?? true, error: null };
@@ -54,7 +55,7 @@ function makeDeps(over: {
     return { data: 0, error: null };
   });
   const tables: Record<string, unknown[]> = {
-    groups: [{ id: 'g1', name: 'Goa', type: 'trip', default_currency: 'INR' }],
+    groups: over.groups ?? [{ id: 'g1', name: 'Goa', type: 'trip', default_currency: 'INR' }],
     group_members: [
       {
         id: 'm-me',
@@ -385,6 +386,36 @@ describe('LLM provider chain', () => {
     const body = (await response.json()) as { actions: { type: string }[] };
     expect(body.actions.map((a) => a.type)).toEqual(['add_expense']);
     expect(urls.filter((u) => u.includes('deepseek'))).toHaveLength(2);
+  });
+});
+
+describe('opened inside a company', () => {
+  it('503s before any provider is asked and gives the command back', async () => {
+    clearContextCache();
+    const { deps, fetchMock, rpc } = makeDeps({
+      groups: [
+        { id: 'g1', name: 'Goa', type: 'trip', default_currency: 'INR' },
+        { id: 'c1', name: 'Sri Constructions', type: 'company', default_currency: 'INR' },
+      ],
+    });
+    await expect(
+      handleVoiceAgent(
+        new Request('https://x/voice-agent', {
+          method: 'POST',
+          body: JSON.stringify({
+            schemaVersion: 1,
+            transcript: 'advance 5000 to Kumar',
+            locale: 'en',
+            today: '2026-10-07',
+            groupId: 'c1',
+          }),
+        }),
+        deps,
+      ),
+    ).rejects.toMatchObject({ status: 503, code: 'VOICE_AGENT_UNAVAILABLE' });
+    expect(fetchMock).not.toHaveBeenCalled();
+    expect(rpc).toHaveBeenCalledWith('waves_voice_agent_refund', expect.anything());
+    clearContextCache();
   });
 });
 

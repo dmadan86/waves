@@ -2364,6 +2364,10 @@ export interface UiStrings {
     secondOwnerFromHint: string;
     voiceAdd: string;
     voiceCurrency: string;
+    voiceNotYet: string;
+    voicePendingNone: string;
+    voicePendingReview: string;
+    voicePendingMine: string;
     paymentSettings: string;
     dailyRateHint: string;
     mileageRateHint: string;
@@ -3899,6 +3903,15 @@ export interface UiStrings {
   /** The Speak-an-expense capture surface (voice.tsx, VoiceCapture). */
   voiceScreen: {
     askSomethingElse: string;
+    /** Under the title while the screen is answering a question. */
+    askSubtitle: string;
+    biggestExpense: string;
+    /** Under a long answer list: {n} more rows. */
+    showMoreRows: string;
+    /** After the count, in the answer's header: {amount}. */
+    totalIs: string;
+    sortByAmount: string;
+    sortByDate: string;
     askWhoOwes: string;
     askWhoIOwe: string;
     headline: string;
@@ -3938,6 +3951,8 @@ export interface UiStrings {
     stripSpeak: string;
     stripAdded: string;
     stripSaved: string;
+    /** The Added tab with nothing added yet. */
+    addedEmpty: string;
     added: string;
     splitEqually: string;
     youPaid: string;
@@ -3982,6 +3997,8 @@ export interface UiStrings {
     holdReadingMany: string;
     /** Hold-to-talk summary after a queued run: {n} added. */
     holdAddedMany: PluralForms;
+    /** The answer list's header count. */
+    answerCount: PluralForms;
     /** Hold-to-talk summary: {n} left as drafts in Review. */
     holdInReview: PluralForms;
     /** Name span in the heard line: {word} as said, {name} as matched. */
@@ -3989,6 +4006,8 @@ export interface UiStrings {
     /** Sheet title for fixing a heard name: {word} as said. */
     heardPick: string;
     title: string;
+    /** Under the title: what this screen does. */
+    subtitle: string;
     prompt: string;
     example: string;
     /** "Try saying…" and three things to say, under the mic. The blanks are
@@ -4180,6 +4199,7 @@ export interface UiStrings {
     sqWhenLast30: string;
     sqWhenInMonth: string;
     sqWhenInYear: string;
+    sqWhenRange: string;
     sqChipToday: string;
     sqChipYesterday: string;
     sqChipThisWeek: string;
@@ -11788,6 +11808,11 @@ const en: UiStrings = {
       'Claims at or above this amount need a second owner. Leave empty for owner-raised claims only.',
     voiceAdd: 'Speak an expense',
     voiceCurrency: "Say the amount in {currency}, the company's currency.",
+    voiceNotYet:
+      'Voice adds your own expenses here. Add advances, wages, allowances and attendance from the company screen.',
+    voicePendingNone: 'Nothing is waiting for approval.',
+    voicePendingReview: 'Waiting for your approval: {count} · {amount}',
+    voicePendingMine: 'Your entries waiting for approval: {count} · {amount}',
     paymentSettings: 'Payment settings',
     dailyRateHint: 'Use this for daily allowance calculations',
     mileageRateHint: 'Use this for travel reimbursements',
@@ -13334,6 +13359,12 @@ const en: UiStrings = {
   },
   voiceScreen: {
     askSomethingElse: 'Ask something else',
+    askSubtitle: 'Ask anything about your expenses',
+    biggestExpense: 'Biggest expense',
+    showMoreRows: 'Show {n} more',
+    totalIs: 'Total {amount}',
+    sortByAmount: 'Sort by amount',
+    sortByDate: 'Sort by date',
     askWhoOwes: 'Who owes me?',
     askWhoIOwe: 'Who do I owe?',
     headline: 'Just say it naturally',
@@ -13373,6 +13404,7 @@ const en: UiStrings = {
     stripSpeak: 'Speak',
     stripAdded: 'Added',
     stripSaved: 'Saved',
+    addedEmpty: 'Nothing added yet. Speak an expense to see it here.',
     added: 'Added',
     splitEqually: 'split equally',
     youPaid: 'you paid',
@@ -13410,10 +13442,12 @@ const en: UiStrings = {
     holdAdded: 'Added {amount} to {where}',
     holdReadingMany: 'Reading {count}…',
     holdAddedMany: { one: 'Added {n} expense', other: 'Added {n} expenses' },
+    answerCount: { one: '{n} expense', other: '{n} expenses' },
     holdInReview: { one: '{n} in Review', other: '{n} in Review' },
     heardSpan: 'Heard {word}, matched {name}. Tap to change',
     heardPick: 'Who is “{word}”?',
     title: 'Speak an expense',
+    subtitle: 'Say it naturally, we’ll add it for you.',
     prompt: 'Say what you spent',
     example: 'e.g. “add 500 to Goa trip”',
     trySaying: 'Try saying…',
@@ -13534,6 +13568,7 @@ const en: UiStrings = {
     sqWhenLast30: 'in the last 30 days',
     sqWhenInMonth: 'in {month}',
     sqWhenInYear: 'in {year}',
+    sqWhenRange: 'from {from} to {to}',
     sqChipToday: 'Today',
     sqChipYesterday: 'Yesterday',
     sqChipThisWeek: 'This week',
@@ -20649,6 +20684,11 @@ const ta: UiStrings = {
       'இந்தத் தொகை அல்லது அதற்கு மேற்பட்ட கோரிக்கைகளுக்கு இரண்டாவது உரிமையாளர் தேவை. உரிமையாளர் எழுப்பியவற்றுக்கு மட்டும் எனில் காலியாக விடுங்கள்.',
     voiceAdd: 'செலவைச் சொல்லுங்கள்',
     voiceCurrency: 'தொகையை {currency} என்ற நிறுவன நாணயத்தில் சொல்லுங்கள்.',
+    voiceNotYet:
+      'இங்கே குரல் மூலம் உங்கள் சொந்தச் செலவுகளை மட்டும் சேர்க்கலாம். முன்பணம், சம்பளம், படி, வருகை ஆகியவற்றை நிறுவனத் திரையில் சேர்க்கவும்.',
+    voicePendingNone: 'ஒப்புதலுக்காக எதுவும் காத்திருக்கவில்லை.',
+    voicePendingReview: 'உங்கள் ஒப்புதலுக்காகக் காத்திருப்பவை: {count} · {amount}',
+    voicePendingMine: 'ஒப்புதலுக்காகக் காத்திருக்கும் உங்கள் பதிவுகள்: {count} · {amount}',
     paymentSettings: 'கட்டண அமைப்புகள்',
     dailyRateHint: 'தினசரி படி கணக்கீட்டுக்குப் பயன்படுத்தவும்',
     mileageRateHint: 'பயணச் செலவு திருப்பிக் கொடுப்பதற்குப் பயன்படுத்தவும்',
@@ -22194,6 +22234,12 @@ const ta: UiStrings = {
   },
   voiceScreen: {
     askSomethingElse: 'வேறு ஏதாவது கேளுங்கள்',
+    askSubtitle: 'உங்கள் செலவுகளைப் பற்றி எதையும் கேளுங்கள்',
+    biggestExpense: 'மிகப்பெரிய செலவு',
+    showMoreRows: 'மேலும் {n} காட்டு',
+    totalIs: 'மொத்தம் {amount}',
+    sortByAmount: 'தொகையால் வரிசைப்படுத்து',
+    sortByDate: 'தேதியால் வரிசைப்படுத்து',
     askWhoOwes: 'எனக்கு யார் பணம் தர வேண்டும்?',
     askWhoIOwe: 'நான் யாருக்குப் பணம் தர வேண்டும்?',
     headline: 'இயல்பாகச் சொல்லுங்கள்',
@@ -22234,6 +22280,7 @@ const ta: UiStrings = {
     stripSpeak: 'பேசுங்கள்',
     stripAdded: 'சேர்த்தது',
     stripSaved: 'சேமித்தது',
+    addedEmpty: 'இன்னும் எதுவும் சேர்க்கவில்லை. செலவைச் சொன்னால் இங்கே தெரியும்.',
     added: 'சேர்க்கப்பட்டது',
     splitEqually: 'சமமாகப் பிரிப்பு',
     youPaid: 'நீங்கள் செலுத்தினீர்கள்',
@@ -22271,10 +22318,12 @@ const ta: UiStrings = {
     holdAdded: '{where} இல் {amount} சேர்க்கப்பட்டது',
     holdReadingMany: '{count} படிக்கிறேன்…',
     holdAddedMany: { one: '{n} செலவு சேர்க்கப்பட்டது', other: '{n} செலவுகள் சேர்க்கப்பட்டன' },
+    answerCount: { one: '{n} செலவு', other: '{n} செலவுகள்' },
     holdInReview: { one: 'மதிப்பாய்வில் {n}', other: 'மதிப்பாய்வில் {n}' },
     heardSpan: '{word} என்று கேட்டது, {name} என்று பொருத்தப்பட்டது. மாற்ற தட்டவும்',
     heardPick: '“{word}” யார்?',
     title: 'செலவைப் பேசு',
+    subtitle: 'இயல்பாகச் சொல்லுங்கள், நாங்கள் சேர்த்து விடுவோம்.',
     prompt: 'நீங்கள் என்ன செலவழித்தீர்கள் என்று சொல்',
     example: 'உ.தா. “கோவா டிரிப்பில் 500 சேர்”',
     trySaying: 'இப்படிச் சொல்லிப் பாருங்கள்…',
@@ -22396,6 +22445,7 @@ const ta: UiStrings = {
     sqWhenLast30: 'கடந்த 30 நாட்களில்',
     sqWhenInMonth: '{month} மாதத்தில்',
     sqWhenInYear: '{year} ஆண்டில்',
+    sqWhenRange: '{from} முதல் {to} வரை',
     sqChipToday: 'இன்று',
     sqChipYesterday: 'நேற்று',
     sqChipThisWeek: 'இந்த வாரம்',
@@ -29560,6 +29610,10 @@ const hi: UiStrings = {
       'इस रकम या इससे ज़्यादा के दावों के लिए दूसरा मालिक चाहिए। सिर्फ़ मालिक के डाले दावों के लिए खाली छोड़ें।',
     voiceAdd: 'खर्च बोलकर जोड़ें',
     voiceCurrency: 'रकम कंपनी की मुद्रा {currency} में बोलें।',
+    voiceNotYet: 'यहाँ आवाज़ से सिर्फ़ आपके अपने खर्च जुड़ते हैं। एडवांस, वेतन, भत्ता और हाज़िरी कंपनी स्क्रीन से जोड़ें।',
+    voicePendingNone: 'मंज़ूरी के लिए कुछ भी बाकी नहीं है।',
+    voicePendingReview: 'आपकी मंज़ूरी के लिए बाकी: {count} · {amount}',
+    voicePendingMine: 'मंज़ूरी के लिए बाकी आपकी एंट्री: {count} · {amount}',
     paymentSettings: 'भुगतान सेटिंग्स',
     dailyRateHint: 'दैनिक भत्ते की गणना के लिए इसका उपयोग करें',
     mileageRateHint: 'यात्रा प्रतिपूर्ति के लिए इसका उपयोग करें',
@@ -31096,6 +31150,12 @@ const hi: UiStrings = {
   },
   voiceScreen: {
     askSomethingElse: 'कुछ और पूछें',
+    askSubtitle: 'अपने खर्चों के बारे में कुछ भी पूछें',
+    biggestExpense: 'सबसे बड़ा खर्च',
+    showMoreRows: '{n} और दिखाएँ',
+    totalIs: 'कुल {amount}',
+    sortByAmount: 'राशि के अनुसार क्रमबद्ध करें',
+    sortByDate: 'तारीख़ के अनुसार क्रमबद्ध करें',
     askWhoOwes: 'मेरा पैसा किस पर बाकी है?',
     askWhoIOwe: 'मुझे किसे पैसे देने हैं?',
     headline: 'बस सहज रूप से बोलिए',
@@ -31135,6 +31195,7 @@ const hi: UiStrings = {
     stripSpeak: 'बोलें',
     stripAdded: 'जुड़ा',
     stripSaved: 'सहेजा',
+    addedEmpty: 'अभी कुछ नहीं जुड़ा। खर्च बोलिए, वह यहाँ दिखेगा।',
     added: 'जोड़ा गया',
     splitEqually: 'बराबर बाँटा',
     youPaid: 'आपने चुकाया',
@@ -31172,10 +31233,12 @@ const hi: UiStrings = {
     holdAdded: '{where} में {amount} जोड़ दिया',
     holdReadingMany: '{count} पढ़ रहा हूँ…',
     holdAddedMany: { one: '{n} खर्च जोड़ा', other: '{n} खर्च जोड़े' },
+    answerCount: { one: '{n} खर्च', other: '{n} खर्च' },
     holdInReview: { one: 'समीक्षा में {n}', other: 'समीक्षा में {n}' },
     heardSpan: '{word} सुना, {name} से मिलाया। बदलने के लिए टैप करें',
     heardPick: '“{word}” कौन है?',
     title: 'खर्च बोलें',
+    subtitle: 'सहज बोलिए, हम इसे जोड़ देंगे।',
     prompt: 'बताएँ आपने क्या खर्च किया',
     example: 'जैसे “गोवा ट्रिप में 500 जोड़ें”',
     trySaying: 'ऐसे बोलकर देखें…',
@@ -31296,6 +31359,7 @@ const hi: UiStrings = {
     sqWhenLast30: 'पिछले 30 दिनों में',
     sqWhenInMonth: '{month} में',
     sqWhenInYear: '{year} में',
+    sqWhenRange: '{from} से {to} तक',
     sqChipToday: 'आज',
     sqChipYesterday: 'कल',
     sqChipThisWeek: 'इस हफ़्ते',
@@ -38471,6 +38535,11 @@ const ar: UiStrings = {
       'المطالبات بهذا المبلغ أو أكثر تحتاج إلى مالك ثانٍ. اتركه فارغًا للمطالبات التي رفعها المالك فقط.',
     voiceAdd: 'انطق المصروف',
     voiceCurrency: 'قل المبلغ بعملة الشركة {currency}.',
+    voiceNotYet:
+      'الصوت يضيف مصروفاتك أنت فقط هنا. أضف السلف والرواتب والبدلات والحضور من شاشة الشركة.',
+    voicePendingNone: 'لا شيء بانتظار الموافقة.',
+    voicePendingReview: 'بانتظار موافقتك: {count} · {amount}',
+    voicePendingMine: 'إدخالاتك بانتظار الموافقة: {count} · {amount}',
     paymentSettings: 'إعدادات الدفع',
     dailyRateHint: 'استخدمه لحساب البدل اليومي',
     mileageRateHint: 'استخدمه لتعويضات السفر',
@@ -40056,6 +40125,12 @@ const ar: UiStrings = {
   },
   voiceScreen: {
     askSomethingElse: 'اسأل عن شيء آخر',
+    askSubtitle: 'اسأل عن أي شيء بخصوص مصاريفك',
+    biggestExpense: 'أكبر مصروف',
+    showMoreRows: 'عرض {n} أخرى',
+    totalIs: 'الإجمالي {amount}',
+    sortByAmount: 'الترتيب حسب المبلغ',
+    sortByDate: 'الترتيب حسب التاريخ',
     askWhoOwes: 'من يدين لي؟',
     askWhoIOwe: 'لمن أدين؟',
     headline: 'قلها ببساطة',
@@ -40095,6 +40170,7 @@ const ar: UiStrings = {
     stripSpeak: 'تحدّث',
     stripAdded: 'أُضيف',
     stripSaved: 'حُفظ',
+    addedEmpty: 'لم تُضف أي شيء بعد. قل مصروفًا بصوتك لتراه هنا.',
     added: 'أُضيف',
     splitEqually: 'قُسّم بالتساوي',
     youPaid: 'أنت دفعت',
@@ -40138,6 +40214,13 @@ const ar: UiStrings = {
       many: 'أُضيف {n} مصروفًا',
       other: 'أُضيف {n} مصروف',
     },
+    answerCount: {
+      one: 'مصروف واحد',
+      two: 'مصروفان',
+      few: '{n} مصاريف',
+      many: '{n} مصروفًا',
+      other: '{n} مصروف',
+    },
     holdInReview: {
       one: 'واحد في المراجعة',
       two: 'اثنان في المراجعة',
@@ -40148,6 +40231,7 @@ const ar: UiStrings = {
     heardSpan: 'سُمع {word}، طابق مع {name}. اضغط للتغيير',
     heardPick: 'من هو «{word}»؟',
     title: 'انطق مصروفًا',
+    subtitle: 'قلها بشكل طبيعي وسنضيفها لك.',
     prompt: 'قل ماذا أنفقت',
     example: 'مثل: «أضف 500 إلى رحلة جوا»',
     trySaying: 'جرّب أن تقول…',
@@ -40268,6 +40352,7 @@ const ar: UiStrings = {
     sqWhenLast30: 'في آخر 30 يومًا',
     sqWhenInMonth: 'في {month}',
     sqWhenInYear: 'في {year}',
+    sqWhenRange: 'من {from} إلى {to}',
     sqChipToday: 'اليوم',
     sqChipYesterday: 'أمس',
     sqChipThisWeek: 'هذا الأسبوع',

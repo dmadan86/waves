@@ -4,9 +4,10 @@
  * says whether it is selected.
  */
 
+import Ionicons from '@expo/vector-icons/Ionicons';
 import { Pressable } from 'react-native';
 
-import { Text, useTheme } from '@waves/ui';
+import { iconSize, Text, useTheme } from '@waves/ui';
 
 import { chipLabel } from '@/lib/followUpApply';
 
@@ -16,12 +17,15 @@ export function PickChip({
   onPress,
   disabled = false,
   accessibilityLabel,
+  icon,
 }: {
   label: string;
   selected: boolean;
   onPress: () => void;
   disabled?: boolean;
   accessibilityLabel?: string;
+  /** A glyph before the label. */
+  icon?: keyof typeof Ionicons.glyphMap;
 }) {
   const theme = useTheme();
   return (
@@ -34,7 +38,10 @@ export function PickChip({
       style={({ pressed }) => ({
         minHeight: 44,
         minWidth: 44,
+        flexDirection: 'row',
+        alignItems: 'center',
         justifyContent: 'center',
+        gap: theme.spacing.xs,
         paddingHorizontal: theme.spacing.md,
         borderRadius: theme.radius.pill,
         borderWidth: 1,
@@ -43,6 +50,7 @@ export function PickChip({
         opacity: disabled ? 0.5 : pressed ? 0.7 : 1,
       })}
     >
+      {icon ? <Ionicons name={icon} size={iconSize.base} color={theme.color.textMuted} /> : null}
       <Text
         numberOfLines={1}
         style={{ color: theme.color.text, fontWeight: selected ? '700' : '500' }}

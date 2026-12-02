@@ -21,7 +21,9 @@ export type SpendPeriodKey =
   | 'last7'
   | 'last30'
   | 'month'
-  | 'year';
+  | 'year'
+  /** "last 3 months", "past 10 days": the dates are in `period`. */
+  | 'range';
 export interface SpendQuery {
   metric: 'sum' | 'max' | 'count' | 'budgetLeft';
   category?: string;
@@ -31,6 +33,8 @@ export interface SpendQuery {
   group?: string;
   merchant?: string;
   person?: string;
+  /** A second period to answer the same question for ("... vs this month"). */
+  compare?: { period: SpendPeriod; periodKey: SpendPeriodKey };
 }
 export interface SpendGroupExpense {
   id: string;
@@ -164,10 +168,13 @@ export function withPeriod(
   return {
     ...query,
     periodKey,
-    period: periodFor(
-      periodKey,
-      periodKey === 'month' || periodKey === 'year' ? query.period.from : today,
-    ),
+    period:
+      periodKey === 'range'
+        ? query.period
+        : periodFor(
+            periodKey,
+            periodKey === 'month' || periodKey === 'year' ? query.period.from : today,
+          ),
     assumedPeriod: false,
   };
 }
@@ -177,15 +184,98 @@ export function lastMonthOf(query: SpendQuery, today: string): SpendQuery {
 const PERIODS: readonly (readonly [SpendPeriodKey, RegExp])[] = [
   ['last30', /\blast 30 days\b/],
   ['last7', /\blast 7 days\b/],
-  ['lastMonth', /\b(?:last month|(?:pichhle|pichle|last) mahine|kadantha maasam)\b|पिछले महीने/],
-  ['thisMonth', /\b(?:this month|is mahine|iss mahine|indha maasam)\b|इस महीने|இந்த மாதம்/],
-  ['lastWeek', /\b(?:last week|pichhle hafte|pichle hafte)\b/],
-  ['thisWeek', /\b(?:this week|is hafte|iss hafte)\b/],
-  ['lastYear', /\blast year\b/],
-  ['thisYear', /\b(?:this year|is saal)\b/],
-  ['yesterday', /\b(?:yesterday|kal|naetru)\b|कल/],
-  ['today', /\b(?:today|aaj|inru)\b|आज/],
+  [
+    'lastMonth',
+    /\b(?:last month|(?:pichhle|pichle|last) mahine|(?:kadantha|pona) maasam)\b|पिछले महीने|கடந்த மாதம்|போன மாதம்|போன மாசம்|الشهر الماضي|الشهر اللي فات/,
+  ],
+  [
+    'thisMonth',
+    /\b(?:this month|is mahine|iss mahine|indha maasam)\b|इस महीने|இந்த மாதம்|இந்த மாசம்|هذا الشهر|هالشهر/,
+  ],
+  [
+    'lastWeek',
+    /\b(?:last week|pichhle hafte|pichle hafte|(?:kadantha|pona) vaaram)\b|पिछले हफ्ते|पिछले सप्ताह|கடந்த வாரம்|போன வாரம்|الأسبوع الماضي|الاسبوع الماضي/,
+  ],
+  [
+    'thisWeek',
+    /\b(?:this week|is hafte|iss hafte|indha vaaram)\b|इस हफ्ते|इस सप्ताह|இந்த வாரம்|هذا الأسبوع|هذا الاسبوع/,
+  ],
+  [
+    'lastYear',
+    /\b(?:last year|pichhle saal|pichle saal|pona varusham)\b|पिछले साल|கடந்த வருடம்|السنة الماضية/,
+  ],
+  [
+    'thisYear',
+    /\b(?:this year|is saal|iss saal|indha varusham)\b|इस साल|இந்த வருடம்|هذه السنة|هذا العام/,
+  ],
+  ['yesterday', /\b(?:yesterday|kal|naetru|nethu)\b|कल|நேற்று|أمس|امس|البارحة/],
+  ['today', /\b(?:today|aaj|inru|innaiku|inniku)\b|आज|இன்று|இன்னைக்கு|اليوم/],
 ];
+const COUNT_WORDS = [
+  'one',
+  'two',
+  'three',
+  'four',
+  'five',
+  'six',
+  'seven',
+  'eight',
+  'nine',
+  'ten',
+  'eleven',
+  'twelve',
+];
+/** "last 3 months", "past ten days", "pichhle 2 mahine", "pona 3 maasam". */
+const LAST_N = new RegExp(
+  `\\b(?:last|past|previous|pichhle|pichle|kadantha|pona) (\\d{1,3}|${COUNT_WORDS.join('|')}) (days?|din|naal|weeks?|hafte|vaaram|months?|mahine|maasam)\\b`,
+);
+/**
+ * N days run up to today (like "last 7 days"); N weeks and N months are the
+ * full ones before the current one (like "last week" and "last month"), so
+ * "last 3 months vs this month" compares two periods that do not overlap.
+ */
+function lastN(t: string, today: string): { period: SpendPeriod; match: string } | null {
+  const m = LAST_N.exec(t);
+  if (!m) return null;
+  const word = COUNT_WORDS.indexOf(m[1]!);
+  const count = word >= 0 ? word + 1 : Number(m[1]);
+  const unit = m[2]!;
+  const ms = stamp(today);
+  if (/^(?:day|din|naal)/.test(unit)) {
+    if (count < 1 || count > 366) return null;
+    return { period: { from: iso(ms - (count - 1) * DAY), to: today }, match: m[0] };
+  }
+  if (/^(?:week|hafte|vaaram)/.test(unit)) {
+    if (count < 1 || count > 52) return null;
+    const monday = ms - ((new Date(ms).getUTCDay() + 6) % 7) * DAY;
+    return { period: { from: iso(monday - count * 7 * DAY), to: iso(monday - DAY) }, match: m[0] };
+  }
+  if (count < 1 || count > 36) return null;
+  const y = Number(today.slice(0, 4));
+  const mo = Number(today.slice(5, 7)) - 1;
+  return {
+    period: { from: iso(Date.UTC(y, mo - count, 1)), to: iso(Date.UTC(y, mo, 1) - DAY) },
+    match: m[0],
+  };
+}
+/** The first period the text names, and the text without it. */
+function findPeriod(
+  t: string,
+  today: string,
+): { periodKey: SpendPeriodKey; period: SpendPeriod; rest: string } | null {
+  for (const [key, re] of PERIODS.slice(0, 2)) {
+    if (re.test(t))
+      return { periodKey: key, period: periodFor(key, today), rest: t.replace(re, ' ').trim() };
+  }
+  const n = lastN(t, today);
+  if (n) return { periodKey: 'range', period: n.period, rest: t.replace(n.match, ' ').trim() };
+  for (const [key, re] of PERIODS.slice(2)) {
+    if (re.test(t))
+      return { periodKey: key, period: periodFor(key, today), rest: t.replace(re, ' ').trim() };
+  }
+  return null;
+}
+const VERSUS = /\b(?:vs|versus|compared (?:to|with)|against|than)\b/;
 function category(text: string): string | undefined {
   const t = norm(text);
   const label = CATEGORIES.find((c) =>
@@ -213,15 +303,28 @@ export function parseSpendQuery(text: string, today: string): SpendQuery | null 
   let t = norm(text);
   if (
     /\b(?:owes?|settled|balance)\b/.test(t) ||
-    /^(?:(?:please|i)\s+)?(?:add|paid|split|remind|record|create|mark)\b/.test(t)
+    /^(?:(?:please|i)\s+)?(?:add|paid|split|remind|record|create|mark|approve|reject)\b/.test(t)
   )
     return null;
+  // "... last 3 months vs this month": the same question for a second period.
+  let compare: SpendQuery['compare'];
+  const versus = VERSUS.exec(t);
+  if (versus) {
+    const other = findPeriod(t.slice(versus.index + versus[0].length).trim(), today);
+    if (other) {
+      compare = { period: other.period, periodKey: other.periodKey };
+      t = `${t.slice(0, versus.index)} ${other.rest}`.trim();
+    }
+  }
   // A figure in the sentence ("spent 500 on lunch", "chai pe 50 kharch hua") is an expense
   // being added, never a question about totals; only period numbers ("last 7 days", "2025") pass.
-  if (/\p{N}/u.test(t.replace(/\blast (?:7|30) days\b/g, ' ').replace(/\b(?:19|20)\d{2}\b/g, ' ')))
+  const counted = lastN(t, today);
+  if (
+    /\p{N}/u.test((counted ? t.replace(counted.match, ' ') : t).replace(/\b(?:19|20)\d{2}\b/g, ' '))
+  )
     return null;
   if (
-    !/\b(?:spend|spent|spending|kharch|selavu|expenses?|cost|gaya|hua|biggest|largest|highest|costliest|how many|sabse bada|budget|bachat|bacha)\b|खर्च|செலவு/.test(
+    !/\b(?:spend|spent|spending|kharch|kharcha|selavu|expenses?|cost|gaya|hua|biggest|largest|highest|costliest|how many|sabse bada|budget|bachat|bacha)\b|खर्च|செலவ|صرف|[اأ]نفق|مصاريف/.test(
       t,
     )
   )
@@ -237,13 +340,11 @@ export function parseSpendQuery(text: string, today: string): SpendQuery | null 
   let periodKey: SpendPeriodKey = 'thisMonth';
   let assumedPeriod = true;
   let period = periodFor(periodKey, today);
-  for (const [key, re] of PERIODS) {
-    if (!re.test(t)) continue;
-    periodKey = key;
-    period = periodFor(key, today);
+  const said = findPeriod(t, today);
+  if (said) {
+    ({ periodKey, period } = said);
     assumedPeriod = false;
-    t = t.replace(re, ' ').trim();
-    break;
+    t = said.rest;
   }
   if (assumedPeriod) {
     const named = MONTHS.findIndex((m) => new RegExp(`\\b${m.toLowerCase()}\\b`).test(t));
@@ -268,7 +369,13 @@ export function parseSpendQuery(text: string, today: string): SpendQuery | null 
       }
     }
   }
-  const query: SpendQuery = { metric, period, periodKey, assumedPeriod };
+  const query: SpendQuery = {
+    metric,
+    period,
+    periodKey,
+    assumedPeriod,
+    ...(compare ? { compare } : {}),
+  };
   // Capture clauses up to the next preposition; period words were removed above.
   // Walks words rather than using a lazy regex, which is polynomial on long input.
   const words = t.split(/\s+/).filter(Boolean);
@@ -334,7 +441,9 @@ function phrase(query: SpendQuery): string {
     phrases[query.periodKey] ??
     (query.periodKey === 'year'
       ? `in ${query.period.from.slice(0, 4)}`
-      : `in ${MONTHS[Number(query.period.from.slice(5, 7)) - 1]} ${query.period.from.slice(0, 4)}`)
+      : query.periodKey === 'range'
+        ? `from ${query.period.from} to ${query.period.to}`
+        : `in ${MONTHS[Number(query.period.from.slice(5, 7)) - 1]} ${query.period.from.slice(0, 4)}`)
   );
 }
 export function answerSpendQuery(

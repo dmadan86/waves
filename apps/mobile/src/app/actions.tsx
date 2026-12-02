@@ -59,7 +59,8 @@ export default function AllActionsScreen() {
   const a = t.allActions;
   // Opened from Personal: the Personal bar stays, the page is just "All actions" and opens on the
   // Personal section. The other spaces are one chip away.
-  const personal = useLocalSearchParams<{ space?: string }>().space === 'personal';
+  const space = useLocalSearchParams<{ space?: string }>().space;
+  const startChip: ActionChip = space === 'personal' || space === 'family' ? space : 'all';
   const viewerId = useViewerId();
   const groups = useGroups().data;
   const members = useAllGroupMembers();
@@ -96,7 +97,7 @@ export default function AllActionsScreen() {
   }, [groups, members, viewerId]);
 
   const [query, setQuery] = useState('');
-  const [chip, setChip] = useState<ActionChip>(personal ? 'personal' : 'all');
+  const [chip, setChip] = useState<ActionChip>(startChip);
   const label = (key: ActionTile['key']) => a.tiles[key];
   const shown = filterActionSections(sections, chip, query, label);
   const tileWidth = (width - 2 * PAD - 3 * GAP) / 4;

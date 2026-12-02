@@ -45,7 +45,7 @@ import { useCompanyTags } from '@/data/companyTags';
 import { friendlyError } from '@/lib/errors';
 import { showDate } from '@/lib/expenseDay';
 import { useViewerId } from '@/lib/auth';
-import { router } from '@/lib/navigation';
+import { router, useGoBack } from '@/lib/navigation';
 import { restrictedImageUrl } from '@/lib/storage';
 import { useToast } from '@/lib/toast';
 import { useVoiceAdded } from '@/lib/voiceSpaceStore';
@@ -53,6 +53,7 @@ import { useVoiceAdded } from '@/lib/voiceSpaceStore';
 export default function CompanyEntryViewScreen() {
   const { id, entry: entryParam } = useLocalSearchParams<{ id: string; entry?: string }>();
   const groupId = id ?? '';
+  const goBack = useGoBack(`/group/${groupId}`);
   const theme = useTheme();
   const clearance = useBottomClearance();
   const { t, locale } = useStrings();
@@ -120,7 +121,7 @@ export default function CompanyEntryViewScreen() {
       // A decision is the end of this screen: say so and go back to the list.
       if (done) {
         toast.show(done);
-        router.back();
+        goBack();
       }
     } catch (caught) {
       setError(friendlyError(caught, t.company.couldNotSave, scope));
@@ -138,7 +139,7 @@ export default function CompanyEntryViewScreen() {
     if (!ok) return;
     await run(async () => {
       await voidEntry.mutateAsync({ entryId: entry.id });
-      router.back();
+      goBack();
     }, 'company.void');
   };
 
@@ -462,7 +463,7 @@ export default function CompanyEntryViewScreen() {
         <MoveToSheet
           visible={moveOpen}
           onClose={() => setMoveOpen(false)}
-          onMoved={() => router.back()}
+          onMoved={() => goBack()}
           move={{
             from: { kind: 'company', groupId, id: entry.id },
             amount: entry.amount,
