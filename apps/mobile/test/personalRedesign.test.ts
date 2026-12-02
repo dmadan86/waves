@@ -74,7 +74,7 @@ describe('Personal redesign: one Settings, All actions in context', () => {
     expect(isPersonalMode(['actions'])).toBe(false);
     expect(personalActiveKey(['actions'], 'personal')).toBe('');
     const actions = read('app/actions.tsx');
-    expect(actions).toContain("personal ? 'personal' : 'all'");
+    expect(actions).toContain("space === 'personal' || space === 'family' ? space : 'all'");
     expect(actions).toContain('title={a.open}');
   });
 });

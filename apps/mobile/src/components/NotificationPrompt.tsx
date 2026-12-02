@@ -25,6 +25,8 @@ import { AppState, Linking, View } from 'react-native';
 
 import { Button, Popup, Text, useTheme } from '@waves/ui';
 
+import { useGroups } from '@/data/hooks';
+import { isDemoGroupId } from '@/demo/ids';
 import { fill, useStrings } from '@/i18n';
 import { useAuth } from '@/lib/auth';
 import {
@@ -57,7 +59,11 @@ export function NotificationPrompt() {
   const permissionRef = useRef<PushPermission | null>(null);
 
   // Whether to put the card up now; also loads what it needs to render.
-  const evaluate = async (afterJoin: boolean): Promise<'request' | 'settings' | null> => {
+  const hasGroup = useGroups().data.some((g) => !isDemoGroupId(g.id));
+  const evaluate = async (
+    afterJoin: boolean,
+    hasGroup: boolean,
+  ): Promise<'request' | 'settings' | null> => {
     const [state, detail] = await Promise.all([loadPushPromptState(), pushPermissionDetail()]);
     permissionRef.current = detail.permission;
     if (detail.permission === PushPermission.Granted) {
@@ -65,7 +71,13 @@ export function NotificationPrompt() {
       return null;
     }
     if (
-      !shouldShowPushPrompt({ now: Date.now(), state, permission: detail.permission, afterJoin })
+      !shouldShowPushPrompt({
+        now: Date.now(),
+        state,
+        permission: detail.permission,
+        afterJoin,
+        hasGroup,
+      })
     ) {
       return null;
     }
@@ -76,7 +88,7 @@ export function NotificationPrompt() {
   useEffect(() => {
     if (!session || !pushSupported || !onHome) return;
     let cancelled = false;
-    void evaluate(false).then((action) => {
+    void evaluate(false, hasGroup).then((action) => {
       if (cancelled || !action) return;
       setCta(action);
       setVisible(true);
@@ -84,13 +96,13 @@ export function NotificationPrompt() {
     return () => {
       cancelled = true;
     };
-  }, [session, onHome]);
+  }, [session, onHome, hasGroup]);
 
   // Just joined a group: worth asking ahead of the timer.
   useEffect(() => {
     if (!session || !pushSupported) return;
     return onJoinPushPrompt((groupName) => {
-      void evaluate(true).then((action) => {
+      void evaluate(true, true).then((action) => {
         if (!action) return;
         setCta(action);
         setJoinedGroup(groupName);

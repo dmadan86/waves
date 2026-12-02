@@ -15,11 +15,12 @@ import {
 } from '@/data/companyVendors';
 import { fill, useStrings } from '@/i18n';
 import { useDialog } from '@/lib/dialog';
-import { router } from '@/lib/navigation';
+import { useGoBack } from '@/lib/navigation';
 
 /** One vendor bill or advance: its facts, photos, and the actions this viewer may take. */
 export default function CompanyVendorLineScreen() {
   const { id = '', entryId = '' } = useLocalSearchParams<{ id: string; entryId?: string }>();
+  const goBack = useGoBack(`/group/${id}`);
   const theme = useTheme();
   const { t } = useStrings();
   const s = t.companyVendors;
@@ -128,7 +129,7 @@ export default function CompanyVendorLineScreen() {
                   if (note !== null)
                     review.mutate(
                       { line, to: 'rejected', note: note || null },
-                      { onSuccess: () => router.back() },
+                      { onSuccess: () => goBack() },
                     );
                 }}
               />
@@ -138,7 +139,7 @@ export default function CompanyVendorLineScreen() {
                 variant="brand"
                 disabled={review.isPending}
                 onPress={() =>
-                  review.mutate({ line, to: 'approved' }, { onSuccess: () => router.back() })
+                  review.mutate({ line, to: 'approved' }, { onSuccess: () => goBack() })
                 }
               />
             </View>
@@ -161,7 +162,7 @@ export default function CompanyVendorLineScreen() {
                   confirmLabel: withdraw ? s.withdraw : s.removeEntry,
                   tone: 'danger',
                 }).then((yes) => {
-                  if (yes) remove.mutate({ entryId: line.id }, { onSuccess: () => router.back() });
+                  if (yes) remove.mutate({ entryId: line.id }, { onSuccess: () => goBack() });
                 })
               }
             />

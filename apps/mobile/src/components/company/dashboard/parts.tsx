@@ -270,6 +270,7 @@ export function DashHeader({
   overview = false,
   menuItems,
   tab = false,
+  back = false,
   actions,
 }: {
   groupId: string;
@@ -289,6 +290,8 @@ export function DashHeader({
   menuItems?: readonly OverflowMenuItem[];
   /** A company-bar tab root: the Team header (no back arrow or subtitle), with or without a menu. */
   tab?: boolean;
+  /** Keep the back arrow even with a menu (a screen reached from More, not a bar root). */
+  back?: boolean;
   /** Extra round buttons before the gear. */
   actions?: ReactNode;
 }) {
@@ -296,7 +299,7 @@ export function DashHeader({
   const { t } = useStrings();
   const { defaultId: voiceDefaultId, setDefault: setVoiceDefault } = useVoiceDefaultSpace();
   const insets = useSafeAreaInsets();
-  const bare = (!!menuItems || tab) && !overview;
+  const bare = (!!menuItems || tab) && !overview && !back;
   // Every bar tab root (Home included) shares one header: round buttons, bell, gear, then ⋮.
   const root = overview || bare;
   // The gear lives in this ⋮ now (Company settings + the app's Settings), so any gear means a ⋮.

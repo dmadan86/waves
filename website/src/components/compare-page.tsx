@@ -172,7 +172,7 @@ export function CompareShell({
           <div className="flex items-center gap-4">
             <details className="relative">
               <summary
-                aria-label="Choose language, English selected"
+                aria-label="EN, choose language"
                 className="cursor-pointer rounded-sm py-2 text-sm text-ink-2"
               >
                 EN

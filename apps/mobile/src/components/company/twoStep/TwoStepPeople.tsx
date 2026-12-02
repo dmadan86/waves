@@ -63,32 +63,40 @@ export function TwoStepPeople({ groupId }: { groupId: string }) {
     <View style={{ gap: theme.spacing.sm }}>
       <SectionHeader title={t.twoStep.peopleTitle} />
       <StandardCard style={{ paddingVertical: theme.spacing.sm }}>
-        {data.pendingDevices.map((device, index) => (
-          <ListRow
-            key={device.requestId}
-            divider={index < data.pendingDevices.length - 1 || resettable.length > 0}
-            leading={<PersonAvatar name={device.name} size={28} />}
-            title={device.name}
-            subtitle={fill(t.twoStep.newPhoneRow, { platform: device.platform ?? '' })}
-            trailing={
-              <View style={{ flexDirection: 'row', gap: 6 }}>
-                <Button
-                  size="sm"
-                  variant="secondary"
-                  label={t.twoStep.decline}
-                  disabled={decide.isPending}
-                  onPress={() => void answer(device.requestId, device.name, false)}
-                />
-                <Button
-                  size="sm"
-                  variant="brand"
-                  label={t.twoStep.approve}
-                  disabled={decide.isPending}
-                  onPress={() => void answer(device.requestId, device.name, true)}
-                />
-              </View>
-            }
-          />
+        {data.pendingDevices.map((device) => (
+          <View key={device.requestId}>
+            <ListRow
+              divider={false}
+              leading={<PersonAvatar name={device.name} size={28} />}
+              title={device.name}
+              subtitle={fill(t.twoStep.newPhoneRow, { platform: device.platform ?? '' }).trim()}
+            />
+            {/* Below the name: two buttons beside it crush the name at 360dp or a large font. */}
+            <View
+              style={{
+                flexDirection: 'row',
+                gap: theme.spacing.sm,
+                paddingBottom: theme.spacing.sm,
+              }}
+            >
+              <Button
+                style={{ flex: 1 }}
+                size="sm"
+                variant="secondary"
+                label={t.twoStep.decline}
+                disabled={decide.isPending}
+                onPress={() => void answer(device.requestId, device.name, false)}
+              />
+              <Button
+                style={{ flex: 1 }}
+                size="sm"
+                variant="brand"
+                label={t.twoStep.approve}
+                disabled={decide.isPending}
+                onPress={() => void answer(device.requestId, device.name, true)}
+              />
+            </View>
+          </View>
         ))}
         {resettable.map((member, index) => (
           <MemberRow

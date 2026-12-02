@@ -50,7 +50,7 @@ import { fill, useStrings } from '@/i18n';
 import { useBottomClearance } from '@/lib/clearance';
 import { whatsappUrl } from '@/lib/companyClients';
 import { useDialog } from '@/lib/dialog';
-import { router } from '@/lib/navigation';
+import { router, useGoBack } from '@/lib/navigation';
 
 interface Entry {
   readonly key: string;
@@ -62,6 +62,7 @@ interface Entry {
 }
 
 export function TicketDetail({ groupId, ticketId }: { groupId: string; ticketId: string }) {
+  const goBack = useGoBack(`/group/${groupId}`);
   const theme = useTheme();
   const { t, locale } = useStrings();
   const s = t.companyTickets;
@@ -131,7 +132,7 @@ export function TicketDetail({ groupId, ticketId }: { groupId: string; ticketId:
                     confirmLabel: s.remove,
                     tone: 'danger',
                   }).then((yes) => {
-                    if (yes) removeTicket.mutate(tk.id, { onSuccess: () => router.back() });
+                    if (yes) removeTicket.mutate(tk.id, { onSuccess: goBack });
                   });
                 },
               },
@@ -212,9 +213,9 @@ export function TicketDetail({ groupId, ticketId }: { groupId: string; ticketId:
   const comments = timeline.filter((e) => e.comment);
   const events = timeline.filter((e) => !e.comment);
   const round = {
-    width: 40,
-    height: 40,
-    borderRadius: 20,
+    width: 44,
+    height: 44,
+    borderRadius: 22,
     alignItems: 'center' as const,
     justifyContent: 'center' as const,
     backgroundColor: theme.color.surface,
