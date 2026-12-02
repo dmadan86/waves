@@ -2364,6 +2364,10 @@ export interface UiStrings {
     secondOwnerFromHint: string;
     voiceAdd: string;
     voiceCurrency: string;
+    voiceNotYet: string;
+    voicePendingNone: string;
+    voicePendingReview: string;
+    voicePendingMine: string;
     paymentSettings: string;
     dailyRateHint: string;
     mileageRateHint: string;
@@ -4180,6 +4184,7 @@ export interface UiStrings {
     sqWhenLast30: string;
     sqWhenInMonth: string;
     sqWhenInYear: string;
+    sqWhenRange: string;
     sqChipToday: string;
     sqChipYesterday: string;
     sqChipThisWeek: string;
@@ -11788,6 +11793,11 @@ const en: UiStrings = {
       'Claims at or above this amount need a second owner. Leave empty for owner-raised claims only.',
     voiceAdd: 'Speak an expense',
     voiceCurrency: "Say the amount in {currency}, the company's currency.",
+    voiceNotYet:
+      'Voice adds your own expenses here. Add advances, wages, allowances and attendance from the company screen.',
+    voicePendingNone: 'Nothing is waiting for approval.',
+    voicePendingReview: 'Waiting for your approval: {count} · {amount}',
+    voicePendingMine: 'Your entries waiting for approval: {count} · {amount}',
     paymentSettings: 'Payment settings',
     dailyRateHint: 'Use this for daily allowance calculations',
     mileageRateHint: 'Use this for travel reimbursements',
@@ -13534,6 +13544,7 @@ const en: UiStrings = {
     sqWhenLast30: 'in the last 30 days',
     sqWhenInMonth: 'in {month}',
     sqWhenInYear: 'in {year}',
+    sqWhenRange: 'from {from} to {to}',
     sqChipToday: 'Today',
     sqChipYesterday: 'Yesterday',
     sqChipThisWeek: 'This week',
@@ -20649,6 +20660,11 @@ const ta: UiStrings = {
       'இந்தத் தொகை அல்லது அதற்கு மேற்பட்ட கோரிக்கைகளுக்கு இரண்டாவது உரிமையாளர் தேவை. உரிமையாளர் எழுப்பியவற்றுக்கு மட்டும் எனில் காலியாக விடுங்கள்.',
     voiceAdd: 'செலவைச் சொல்லுங்கள்',
     voiceCurrency: 'தொகையை {currency} என்ற நிறுவன நாணயத்தில் சொல்லுங்கள்.',
+    voiceNotYet:
+      'இங்கே குரல் மூலம் உங்கள் சொந்தச் செலவுகளை மட்டும் சேர்க்கலாம். முன்பணம், சம்பளம், படி, வருகை ஆகியவற்றை நிறுவனத் திரையில் சேர்க்கவும்.',
+    voicePendingNone: 'ஒப்புதலுக்காக எதுவும் காத்திருக்கவில்லை.',
+    voicePendingReview: 'உங்கள் ஒப்புதலுக்காகக் காத்திருப்பவை: {count} · {amount}',
+    voicePendingMine: 'ஒப்புதலுக்காகக் காத்திருக்கும் உங்கள் பதிவுகள்: {count} · {amount}',
     paymentSettings: 'கட்டண அமைப்புகள்',
     dailyRateHint: 'தினசரி படி கணக்கீட்டுக்குப் பயன்படுத்தவும்',
     mileageRateHint: 'பயணச் செலவு திருப்பிக் கொடுப்பதற்குப் பயன்படுத்தவும்',
@@ -22396,6 +22412,7 @@ const ta: UiStrings = {
     sqWhenLast30: 'கடந்த 30 நாட்களில்',
     sqWhenInMonth: '{month} மாதத்தில்',
     sqWhenInYear: '{year} ஆண்டில்',
+    sqWhenRange: '{from} முதல் {to} வரை',
     sqChipToday: 'இன்று',
     sqChipYesterday: 'நேற்று',
     sqChipThisWeek: 'இந்த வாரம்',
@@ -29560,6 +29577,10 @@ const hi: UiStrings = {
       'इस रकम या इससे ज़्यादा के दावों के लिए दूसरा मालिक चाहिए। सिर्फ़ मालिक के डाले दावों के लिए खाली छोड़ें।',
     voiceAdd: 'खर्च बोलकर जोड़ें',
     voiceCurrency: 'रकम कंपनी की मुद्रा {currency} में बोलें।',
+    voiceNotYet: 'यहाँ आवाज़ से सिर्फ़ आपके अपने खर्च जुड़ते हैं। एडवांस, वेतन, भत्ता और हाज़िरी कंपनी स्क्रीन से जोड़ें।',
+    voicePendingNone: 'मंज़ूरी के लिए कुछ भी बाकी नहीं है।',
+    voicePendingReview: 'आपकी मंज़ूरी के लिए बाकी: {count} · {amount}',
+    voicePendingMine: 'मंज़ूरी के लिए बाकी आपकी एंट्री: {count} · {amount}',
     paymentSettings: 'भुगतान सेटिंग्स',
     dailyRateHint: 'दैनिक भत्ते की गणना के लिए इसका उपयोग करें',
     mileageRateHint: 'यात्रा प्रतिपूर्ति के लिए इसका उपयोग करें',
@@ -31296,6 +31317,7 @@ const hi: UiStrings = {
     sqWhenLast30: 'पिछले 30 दिनों में',
     sqWhenInMonth: '{month} में',
     sqWhenInYear: '{year} में',
+    sqWhenRange: '{from} से {to} तक',
     sqChipToday: 'आज',
     sqChipYesterday: 'कल',
     sqChipThisWeek: 'इस हफ़्ते',
@@ -38471,6 +38493,11 @@ const ar: UiStrings = {
       'المطالبات بهذا المبلغ أو أكثر تحتاج إلى مالك ثانٍ. اتركه فارغًا للمطالبات التي رفعها المالك فقط.',
     voiceAdd: 'انطق المصروف',
     voiceCurrency: 'قل المبلغ بعملة الشركة {currency}.',
+    voiceNotYet:
+      'الصوت يضيف مصروفاتك أنت فقط هنا. أضف السلف والرواتب والبدلات والحضور من شاشة الشركة.',
+    voicePendingNone: 'لا شيء بانتظار الموافقة.',
+    voicePendingReview: 'بانتظار موافقتك: {count} · {amount}',
+    voicePendingMine: 'إدخالاتك بانتظار الموافقة: {count} · {amount}',
     paymentSettings: 'إعدادات الدفع',
     dailyRateHint: 'استخدمه لحساب البدل اليومي',
     mileageRateHint: 'استخدمه لتعويضات السفر',
@@ -40268,6 +40295,7 @@ const ar: UiStrings = {
     sqWhenLast30: 'في آخر 30 يومًا',
     sqWhenInMonth: 'في {month}',
     sqWhenInYear: 'في {year}',
+    sqWhenRange: 'من {from} إلى {to}',
     sqChipToday: 'اليوم',
     sqChipYesterday: 'أمس',
     sqChipThisWeek: 'هذا الأسبوع',

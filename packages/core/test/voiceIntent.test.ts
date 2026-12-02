@@ -717,3 +717,40 @@ describe('one payer, one share', () => {
     ]);
   });
 });
+
+describe('a split list said without commas, and a closing payer', () => {
+  const people = (say: string) => {
+    const intent = parseVoiceIntent(say, CTX);
+    return {
+      payer: intent.payer.memberId ?? intent.payer.name,
+      sharing: intent.participants?.map((person) => person.memberId ?? person.name),
+    };
+  };
+  it('"between me Madan and Renny" is three people', () => {
+    expect(people('split 2400 between me Madan and Renny')).toEqual({
+      payer: 'm-me',
+      sharing: ['m-me', 'm-madan', 'm-renny'],
+    });
+  });
+  it('"..., Madan paid" at the end names one payer, not three', () => {
+    for (const say of [
+      'split 2400 between me Madan and Renny, Madan paid',
+      'split 2400 between me Madan and Renny Madan paid',
+      'dinner 2400 split between me Madan and Renny and Madan paid',
+    ]) {
+      const intent = parseVoiceIntent(say, CTX);
+      expect(intent.amountMinor).toBe(240000n);
+      expect(intent.payer.memberId).toBe('m-madan');
+      expect(intent.participants?.map((person) => person.memberId ?? person.name)).toEqual([
+        'm-me',
+        'm-madan',
+        'm-renny',
+      ]);
+    }
+  });
+  it('still reads two people who paid together', () => {
+    expect(parseVoiceIntent('Madan and Renny paid 500 for dinner', CTX).payer.name).toBe(
+      'madan and renny',
+    );
+  });
+});
