@@ -13,7 +13,17 @@ interface ExpectedCall {
 type Expected = ExpectedCall | ExpectedCall[];
 interface Utterance {
   id: string;
-  lang: 'en' | 'hinglish' | 'tamil-english' | 'correction' | 'clarify';
+  lang:
+    | 'en'
+    | 'hinglish'
+    | 'tamil-english'
+    | 'correction'
+    | 'clarify'
+    | 'tamil'
+    | 'hindi'
+    | 'arabic'
+    | 'comparison'
+    | 'company';
   text: string;
   context: EvalContextName;
   followUp?: { transcript: string; question: string };
@@ -74,20 +84,39 @@ describe('eval fixture validation', () => {
     );
   }
 
-  it('EV-01..EV-76 exactly 76 unique sequential IDs and required language counts', () => {
-    expect(utterances).toHaveLength(76);
-    expect(new Set(utterances.map(({ id }) => id)).size).toBe(76);
+  it('EV-01..EV-94 exactly 94 unique sequential IDs and required language counts', () => {
+    expect(utterances).toHaveLength(94);
+    expect(new Set(utterances.map(({ id }) => id)).size).toBe(94);
     expect(utterances.map(({ id }) => id)).toEqual(
-      Array.from({ length: 76 }, (_, i) => `EV-${String(i + 1).padStart(2, '0')}`),
+      Array.from({ length: 94 }, (_, i) => `EV-${String(i + 1).padStart(2, '0')}`),
     );
     expect(
       Object.fromEntries(
-        ['en', 'hinglish', 'tamil-english', 'correction', 'clarify'].map((lang) => [
-          lang,
-          utterances.filter((entry) => entry.lang === lang).length,
-        ]),
+        [
+          'en',
+          'hinglish',
+          'tamil-english',
+          'correction',
+          'clarify',
+          'tamil',
+          'hindi',
+          'arabic',
+          'comparison',
+          'company',
+        ].map((lang) => [lang, utterances.filter((entry) => entry.lang === lang).length]),
       ),
-    ).toEqual({ en: 41, hinglish: 11, 'tamil-english': 6, correction: 14, clarify: 4 });
+    ).toEqual({
+      en: 41,
+      hinglish: 11,
+      'tamil-english': 6,
+      correction: 14,
+      clarify: 4,
+      tamil: 4,
+      hindi: 4,
+      arabic: 4,
+      comparison: 2,
+      company: 4,
+    });
     expect(utterances.filter(({ followUp }) => followUp).map(({ id }) => id)).toEqual([
       'EV-67',
       'EV-68',

@@ -136,6 +136,8 @@ export interface VoiceExpenseUpdate {
 export interface VoiceStreamTokenRequest {
   readonly groupId?: string | null;
   readonly locale: string;
+  /** "Languages I speak" (two or more: Pro listens in multi-language mode with these as hints). */
+  readonly languages?: readonly string[];
 }
 
 /**

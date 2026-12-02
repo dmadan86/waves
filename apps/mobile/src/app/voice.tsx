@@ -224,7 +224,7 @@ import { AssistantComposer } from '@/components/AssistantComposer';
 import { SavedSummary } from '@/components/voice/SavedSummary';
 import { transcriptRoute } from '@/lib/assistantComposerPure';
 import { awaitingApprovals } from '@/lib/companyPending';
-import { approvalsAnswer, companyVoiceAsk } from '@/lib/voiceCompany';
+import { approvalsAnswer, companySpendAnswer, companyVoiceAsk } from '@/lib/voiceCompany';
 import {
   companyVoiceLine,
   parseCompanyVoice,
@@ -1492,7 +1492,25 @@ export default function VoiceScreen() {
       }
     }
     const ask = companyVoiceAsk(transcript);
-    if (!ask) return false;
+    if (!ask) {
+      // "how much did we spend on fuel this month", "who spent most": from the entries on the phone.
+      const spend = companySpendAnswer({
+        text: transcript,
+        today: today(),
+        entries: companyView.entries,
+        meId: companyView.me?.id,
+        isAdmin: companyView.isAdmin,
+        currency: companyView.currency,
+        locale,
+        names: new Map(companyView.members.map((m) => [m.id, displayName(m, viewerId)])),
+        categoryName: (key) => (t.categories as Record<string, string>)[key] ?? key,
+        strings: t.company,
+      });
+      if (spend === null) return false;
+      setAnswer({ kind: 'text', text: spend });
+      setPhase('answer');
+      return true;
+    }
     const mine = companyView.entries.filter(
       (entry) =>
         !entry.deleted && entry.status === 'submitted' && entry.memberId === companyView.me?.id,

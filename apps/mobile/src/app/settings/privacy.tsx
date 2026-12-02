@@ -13,6 +13,8 @@ import { useVoiceAgentEnabled } from '@/data/hooks';
 import { useStrings } from '@/i18n';
 import { useAuth } from '@/lib/auth';
 import { useVoiceConsent } from '@/lib/voiceConsentStore';
+import { useVoiceLanguages } from '@/lib/voiceLanguages';
+import { SPOKEN_LANGUAGES } from '@/lib/voiceStreamPure';
 import { useFollowUpPrefs } from '@/lib/followUpPrefs';
 import { setEnabled as setFollowUpsEnabled } from '@waves/core';
 import { clarityConfigured } from '@/lib/clarity';
@@ -72,6 +74,14 @@ import { useToast } from '@/lib/toast';
  * one row each; the full text opens in a sheet instead of a page of its own.
  */
 
+/** Each language in its own script, the same whatever the app language. */
+const SPOKEN_NAMES: Readonly<Record<string, string>> = {
+  en: 'English',
+  ta: 'தமிழ்',
+  hi: 'हिन्दी',
+  ar: 'العربية',
+};
+
 /** When the policy text below last changed. Shown, because an undated policy is not one. */
 const POLICY_UPDATED = '2026-11-29';
 
@@ -90,6 +100,8 @@ export default function PrivacyScreen() {
   const voiceConsent = useVoiceConsent(session?.user?.id);
   const followUps = useFollowUpPrefs(session?.user?.id);
   const [consentSheet, setConsentSheet] = useState(false);
+  const [languagesSheet, setLanguagesSheet] = useState(false);
+  const spoken = useVoiceLanguages();
 
   // The session-replay opt-in, mirrored from storage. Only meaningful when a
   // Clarity project is configured; on a build without one the switch is hidden
@@ -279,6 +291,7 @@ export default function PrivacyScreen() {
                     leading={tile('chatbubble-ellipses-outline')}
                     title={t.followUps.settingsRow}
                     subtitle={t.followUps.settingsHint}
+                    divider
                     trailing={
                       <Toggle
                         value={followUps.prefs.enabled}
@@ -289,6 +302,19 @@ export default function PrivacyScreen() {
                         accessibilityLabel={t.followUps.settingsRow}
                       />
                     }
+                  />
+                ) : null}
+                {/* Pro listening in more than one language at once; off until two are picked. */}
+                {voiceAgentOn ? (
+                  <ListRow
+                    leading={tile('language-outline')}
+                    title={t.voiceConsent.languagesRow}
+                    subtitle={
+                      spoken.languages.length > 1
+                        ? spoken.languages.map((code) => SPOKEN_NAMES[code]).join(' · ')
+                        : t.voiceConsent.languagesHint
+                    }
+                    onPress={() => setLanguagesSheet(true)}
                   />
                 ) : null}
               </StandardCard>
@@ -371,6 +397,33 @@ export default function PrivacyScreen() {
             </View>
           </ScrollView>
         ) : null}
+      </Sheet>
+      <Sheet
+        visible={languagesSheet}
+        onClose={() => setLanguagesSheet(false)}
+        title={t.voiceConsent.languagesRow}
+        closeLabel={t.common.close}
+      >
+        <StandardCard style={{ paddingVertical: theme.spacing.xs }}>
+          {SPOKEN_LANGUAGES.map((code, index) => (
+            <ListRow
+              key={code}
+              title={SPOKEN_NAMES[code]}
+              divider={index < SPOKEN_LANGUAGES.length - 1}
+              trailing={
+                <Toggle
+                  value={spoken.languages.includes(code)}
+                  disabled={!spoken.ready}
+                  onValueChange={() => spoken.toggle(code)}
+                  accessibilityLabel={SPOKEN_NAMES[code]}
+                />
+              }
+            />
+          ))}
+        </StandardCard>
+        <Text variant="micro" tone="muted" style={{ paddingVertical: theme.spacing.md }}>
+          {t.voiceConsent.languagesHint}
+        </Text>
       </Sheet>
       <VoiceConsentSheet
         visible={consentSheet}

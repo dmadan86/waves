@@ -1720,5 +1720,306 @@
         "dueDate": "2026-10-25"
       }
     }
+  },
+  {
+    "id": "EV-77",
+    "lang": "tamil",
+    "text": "கோவா பயணத்தில் இரவு உணவு 1200 அனு மற்றும் ரவியுடன் பிரிக்கவும்",
+    "context": "default",
+    "expect": {
+      "tool": "add_expense",
+      "args": {
+        "groupId": "g-goa",
+        "description": "dinner",
+        "amountMinor": "120000",
+        "currency": "INR",
+        "paidByMemberId": "m-me",
+        "split": {
+          "mode": "equal",
+          "shares": [
+            {
+              "memberId": "m-me"
+            },
+            {
+              "memberId": "m-anu"
+            },
+            {
+              "memberId": "m-ravi"
+            }
+          ]
+        }
+      }
+    },
+    "loose": ["description"]
+  },
+  {
+    "id": "EV-78",
+    "lang": "tamil",
+    "text": "எனக்கு யார் எவ்வளவு தர வேண்டும்",
+    "context": "default",
+    "expect": {
+      "tool": "answer_question",
+      "args": {
+        "text": "Anu owes you INR 1,250 and Ravi owes you INR 500."
+      },
+      "contains": ["Anu", "அனு"]
+    }
+  },
+  {
+    "id": "EV-79",
+    "lang": "tamil",
+    "text": "அனு எனக்கு ஐநூறு கொடுத்தார்",
+    "context": "default",
+    "expect": {
+      "tool": "record_settlement",
+      "args": {
+        "groupId": "g-goa",
+        "fromMemberId": "m-anu",
+        "toMemberId": "m-me",
+        "amountMinor": "50000",
+        "currency": "INR"
+      }
+    }
+  },
+  {
+    "id": "EV-80",
+    "lang": "tamil",
+    "text": "என் தனிப்பட்ட செலவில் 250 டீ",
+    "context": "default",
+    "expect": {
+      "tool": "add_personal",
+      "args": {
+        "description": "tea",
+        "amountMinor": "25000",
+        "currency": "INR"
+      }
+    },
+    "loose": ["description"]
+  },
+  {
+    "id": "EV-81",
+    "lang": "hindi",
+    "text": "गोवा ट्रिप में 1200 का डिनर, अनु और रवि के साथ बाँटो",
+    "context": "default",
+    "expect": {
+      "tool": "add_expense",
+      "args": {
+        "groupId": "g-goa",
+        "description": "dinner",
+        "amountMinor": "120000",
+        "currency": "INR",
+        "paidByMemberId": "m-me",
+        "split": {
+          "mode": "equal",
+          "shares": [
+            {
+              "memberId": "m-me"
+            },
+            {
+              "memberId": "m-anu"
+            },
+            {
+              "memberId": "m-ravi"
+            }
+          ]
+        }
+      }
+    },
+    "loose": ["description"]
+  },
+  {
+    "id": "EV-82",
+    "lang": "hindi",
+    "text": "मुझे कौन कितना देता है",
+    "context": "default",
+    "expect": {
+      "tool": "answer_question",
+      "args": {
+        "text": "Anu owes you INR 1,250 and Ravi owes you INR 500."
+      },
+      "contains": ["Anu", "अनु"]
+    }
+  },
+  {
+    "id": "EV-83",
+    "lang": "hindi",
+    "text": "अनु ने मुझे पाँच सौ दिए",
+    "context": "default",
+    "expect": {
+      "tool": "record_settlement",
+      "args": {
+        "groupId": "g-goa",
+        "fromMemberId": "m-anu",
+        "toMemberId": "m-me",
+        "amountMinor": "50000",
+        "currency": "INR"
+      }
+    }
+  },
+  {
+    "id": "EV-84",
+    "lang": "hindi",
+    "text": "रवि को याद दिला दो",
+    "context": "default",
+    "expect": {
+      "tool": "nudge",
+      "args": {
+        "groupId": "g-goa",
+        "toMemberId": "m-ravi",
+        "currency": "INR"
+      }
+    }
+  },
+  {
+    "id": "EV-85",
+    "lang": "arabic",
+    "text": "عشاء ١٢٠٠ في رحلة غوا بالتساوي مع أنو ورافي",
+    "context": "default",
+    "expect": {
+      "tool": "add_expense",
+      "args": {
+        "groupId": "g-goa",
+        "description": "dinner",
+        "amountMinor": "120000",
+        "currency": "INR",
+        "paidByMemberId": "m-me",
+        "split": {
+          "mode": "equal",
+          "shares": [
+            {
+              "memberId": "m-me"
+            },
+            {
+              "memberId": "m-anu"
+            },
+            {
+              "memberId": "m-ravi"
+            }
+          ]
+        }
+      }
+    },
+    "loose": ["description"]
+  },
+  {
+    "id": "EV-86",
+    "lang": "arabic",
+    "text": "كم يدين لي أنو",
+    "context": "default",
+    "expect": {
+      "tool": "answer_question",
+      "args": {
+        "text": "Anu owes you INR 1,250."
+      },
+      "contains": ["1,250", "1250", "١٢٥٠"]
+    }
+  },
+  {
+    "id": "EV-87",
+    "lang": "arabic",
+    "text": "أنو أعطاني خمسمائة",
+    "context": "default",
+    "expect": {
+      "tool": "record_settlement",
+      "args": {
+        "groupId": "g-goa",
+        "fromMemberId": "m-anu",
+        "toMemberId": "m-me",
+        "amountMinor": "50000",
+        "currency": "INR"
+      }
+    }
+  },
+  {
+    "id": "EV-88",
+    "lang": "arabic",
+    "text": "ذكّر رافي",
+    "context": "default",
+    "expect": {
+      "tool": "nudge",
+      "args": {
+        "groupId": "g-goa",
+        "toMemberId": "m-ravi",
+        "currency": "INR"
+      }
+    }
+  },
+  {
+    "id": "EV-89",
+    "lang": "comparison",
+    "text": "how much did I spend on fuel last 3 months vs this month",
+    "context": "default",
+    "expect": {
+      "tool": "answer_question",
+      "args": {
+        "text": "The Personal tab has your spending; I cannot see it here."
+      },
+      "contains": ["Personal"]
+    }
+  },
+  {
+    "id": "EV-90",
+    "lang": "comparison",
+    "text": "food this month versus last month",
+    "context": "default",
+    "expect": {
+      "tool": "answer_question",
+      "args": {
+        "text": "The Personal tab has your spending; I cannot see it here."
+      },
+      "contains": ["Personal"]
+    }
+  },
+  {
+    "id": "EV-91",
+    "lang": "company",
+    "text": "advance 5000 to Ravi",
+    "context": "default",
+    "expect": {
+      "tool": "answer_question",
+      "args": {
+        "text": "Open the company to do or see that; its own screen has it."
+      },
+      "contains": ["company"]
+    }
+  },
+  {
+    "id": "EV-92",
+    "lang": "company",
+    "text": "mark Ravi present today",
+    "context": "default",
+    "expect": {
+      "tool": "answer_question",
+      "args": {
+        "text": "Open the company to do or see that; its own screen has it."
+      },
+      "contains": ["company"]
+    }
+  },
+  {
+    "id": "EV-93",
+    "lang": "company",
+    "text": "how much did we spend on fuel this month",
+    "context": "default",
+    "expect": {
+      "tool": "answer_question",
+      "args": {
+        "text": "Open the company to do or see that; its own screen has it."
+      },
+      "contains": ["company"]
+    }
+  },
+  {
+    "id": "EV-94",
+    "lang": "company",
+    "text": "who spent the most in the company this month",
+    "context": "default",
+    "expect": {
+      "tool": "answer_question",
+      "args": {
+        "text": "Open the company to do or see that; its own screen has it."
+      },
+      "contains": ["company"]
+    }
   }
 ]

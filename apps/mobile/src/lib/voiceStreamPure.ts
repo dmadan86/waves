@@ -173,14 +173,29 @@ export function streamTokenFailure(status: number | null | undefined): StreamTok
  */
 export const RELAY_PROTOCOL = 'waves-voice-v1';
 
+/** The languages a person can say they speak (the app's own four). */
+export const SPOKEN_LANGUAGES = ['en', 'ta', 'hi', 'ar'] as const;
+
+/** The chosen languages when there are two or more known ones, else none (single-language mode). */
+export function multiLanguages(chosen: readonly string[] | undefined): string[] {
+  const known = SPOKEN_LANGUAGES.filter((code) => chosen?.includes(code));
+  return known.length > 1 ? known : [];
+}
+
 /** The relay's WebSocket URL: the functions base with ws(s), plus where and in what language. */
 export function relayStreamUrl(
   functionsBase: string,
-  request: { readonly groupId?: string | null; readonly locale: string },
+  request: {
+    readonly groupId?: string | null;
+    readonly locale: string;
+    readonly languages?: readonly string[];
+  },
 ): string {
   const base = functionsBase.replace(/^http(s?):\/\//i, (_m, s: string) => `ws${s}://`);
   const params = new URLSearchParams({ locale: request.locale });
   if (request.groupId) params.set('groupId', request.groupId);
+  const langs = multiLanguages(request.languages);
+  if (langs.length) params.set('langs', langs.join(','));
   return `${base}/voice-stream?${params.toString()}`;
 }
 
