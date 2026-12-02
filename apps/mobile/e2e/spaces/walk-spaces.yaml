@@ -9,6 +9,7 @@ appId: app.waves.mobile.preview
 env:
   COMPANY_A: Test
   COMPANY_B: Waves
+  FIRST_NAME: Alex # the viewer's first name: the With people Home pill is labelled with it
   SCREENSHOTS: /tmp/navtest
 ---
 - launchApp
@@ -24,7 +25,7 @@ env:
 - pressKey: Back
 - takeScreenshot: ${SCREENSHOTS}/04-back-from-company
 # Home -> company A through the pill, A -> company B, B -> Home, each followed by Back.
-- tapOn: ${COMPANY_A}, Switch space
+- tapOn: ${FIRST_NAME}, Switch space
 - assertVisible: Switch space
 - tapOn: ${COMPANY_A}
 - takeScreenshot: ${SCREENSHOTS}/05-company-a

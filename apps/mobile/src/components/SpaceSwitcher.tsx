@@ -172,7 +172,7 @@ export function SpaceSwitchSheet({
   const go = (space: Space) => {
     onClose();
     if (space === current) return;
-    remember(space);
+    remember(space, !families.some((g) => g.id === space));
     const name =
       space === 'personal'
         ? t.homeDash.withPeople
