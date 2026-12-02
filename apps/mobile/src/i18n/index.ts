@@ -2381,6 +2381,12 @@ export interface UiStrings {
     voiceOwnerOnly: string;
     voiceConfirm: string;
     voiceSaved: string;
+    voiceSpendAll: string;
+    voiceSpendAllCat: string;
+    voiceSpendMine: string;
+    voiceSpendMineCat: string;
+    voiceSpendNone: string;
+    voiceSpendTop: string;
     paymentSettings: string;
     dailyRateHint: string;
     mileageRateHint: string;
@@ -4491,6 +4497,8 @@ export interface UiStrings {
     learnMore: string;
     row: string;
     toggle: string;
+    languagesRow: string;
+    languagesHint: string;
   };
   /** Corrections and undo after the assistant saves an expense. */
   corrections: {
@@ -11844,6 +11852,12 @@ const en: UiStrings = {
     voiceOwnerOnly: 'Only an owner records wages. Add an advance or bata instead.',
     voiceConfirm: 'Confirm',
     voiceSaved: 'Saved.',
+    voiceSpendAll: 'Total spent: {amount} · {period}',
+    voiceSpendAllCat: 'Total spent on {category}: {amount} · {period}',
+    voiceSpendMine: 'You spent {amount} · {period}',
+    voiceSpendMineCat: 'You spent {amount} on {category} · {period}',
+    voiceSpendNone: 'No spending found · {period}',
+    voiceSpendTop: '{name} spent the most: {amount} · {period}',
     paymentSettings: 'Payment settings',
     dailyRateHint: 'Use this for daily allowance calculations',
     mileageRateHint: 'Use this for travel reimbursements',
@@ -13871,6 +13885,8 @@ const en: UiStrings = {
     learnMore: 'Learn more about how voice works and our privacy',
     row: 'Advanced voice',
     toggle: 'Allow cloud voice',
+    languagesRow: 'Languages I speak',
+    languagesHint: 'Mix them in one sentence. For Pro voice only.',
   },
   /** Corrections and undo after the assistant saves an expense. */
   corrections: {
@@ -20737,6 +20753,12 @@ const ta: UiStrings = {
     voiceOwnerOnly: 'சம்பளத்தை உரிமையாளர் மட்டுமே பதிவு செய்யலாம். முன்பணம் அல்லது படியைச் சேர்க்கவும்.',
     voiceConfirm: 'உறுதி செய்',
     voiceSaved: 'சேமிக்கப்பட்டது.',
+    voiceSpendAll: 'மொத்த செலவு: {amount} · {period}',
+    voiceSpendAllCat: '{category}க்கான மொத்த செலவு: {amount} · {period}',
+    voiceSpendMine: 'நீங்கள் செலவழித்தது: {amount} · {period}',
+    voiceSpendMineCat: '{category}க்காக நீங்கள் செலவழித்தது: {amount} · {period}',
+    voiceSpendNone: 'செலவு எதுவும் இல்லை · {period}',
+    voiceSpendTop: 'அதிகம் செலவழித்தவர் {name}: {amount} · {period}',
     paymentSettings: 'கட்டண அமைப்புகள்',
     dailyRateHint: 'தினசரி படி கணக்கீட்டுக்குப் பயன்படுத்தவும்',
     mileageRateHint: 'பயணச் செலவு திருப்பிக் கொடுப்பதற்குப் பயன்படுத்தவும்',
@@ -22767,6 +22789,8 @@ const ta: UiStrings = {
     learnMore: 'குரல் எப்படி செயல்படுகிறது, எங்கள் தனியுரிமை பற்றி மேலும் அறிக',
     row: 'மேம்பட்ட குரல்',
     toggle: 'கிளவுட் குரலை அனுமதி',
+    languagesRow: 'நான் பேசும் மொழிகள்',
+    languagesHint: 'ஒரே வாக்கியத்தில் கலந்து பேசலாம். Pro குரலுக்கு மட்டும்.',
   },
   /** Corrections and undo after the assistant saves an expense. */
   corrections: {
@@ -29679,6 +29703,12 @@ const hi: UiStrings = {
     voiceOwnerOnly: 'वेतन सिर्फ़ मालिक दर्ज कर सकता है। एडवांस या भत्ता जोड़ें।',
     voiceConfirm: 'पक्का करें',
     voiceSaved: 'सेव हो गया।',
+    voiceSpendAll: 'कुल खर्च: {amount} · {period}',
+    voiceSpendAllCat: '{category} पर कुल खर्च: {amount} · {period}',
+    voiceSpendMine: 'आपने खर्च किया: {amount} · {period}',
+    voiceSpendMineCat: 'आपने {category} पर खर्च किया: {amount} · {period}',
+    voiceSpendNone: 'कोई खर्च नहीं मिला · {period}',
+    voiceSpendTop: 'सबसे ज़्यादा खर्च {name} ने किया: {amount} · {period}',
     paymentSettings: 'भुगतान सेटिंग्स',
     dailyRateHint: 'दैनिक भत्ते की गणना के लिए इसका उपयोग करें',
     mileageRateHint: 'यात्रा प्रतिपूर्ति के लिए इसका उपयोग करें',
@@ -31696,6 +31726,8 @@ const hi: UiStrings = {
     learnMore: 'वॉइस कैसे काम करती है और हमारी प्राइवेसी के बारे में और जानें',
     row: 'एडवांस्ड वॉइस',
     toggle: 'क्लाउड वॉइस की अनुमति',
+    languagesRow: 'मैं जो भाषाएँ बोलता हूँ',
+    languagesHint: 'एक ही वाक्य में मिलाकर बोल सकते हैं। सिर्फ़ Pro वॉइस के लिए।',
   },
   /** Corrections and undo after the assistant saves an expense. */
   corrections: {
@@ -38622,6 +38654,12 @@ const ar: UiStrings = {
     voiceOwnerOnly: 'المالك فقط يسجل الرواتب. أضف سلفة أو بدل بدلاً من ذلك.',
     voiceConfirm: 'تأكيد',
     voiceSaved: 'تم الحفظ.',
+    voiceSpendAll: 'إجمالي المصروف: {amount} · {period}',
+    voiceSpendAllCat: 'إجمالي المصروف على {category}: {amount} · {period}',
+    voiceSpendMine: 'أنفقت: {amount} · {period}',
+    voiceSpendMineCat: 'أنفقت على {category}: {amount} · {period}',
+    voiceSpendNone: 'لا يوجد إنفاق · {period}',
+    voiceSpendTop: 'الأكثر إنفاقًا {name}: {amount} · {period}',
     paymentSettings: 'إعدادات الدفع',
     dailyRateHint: 'استخدمه لحساب البدل اليومي',
     mileageRateHint: 'استخدمه لتعويضات السفر',
@@ -40715,6 +40753,8 @@ const ar: UiStrings = {
     learnMore: 'اعرف المزيد عن طريقة عمل الصوت وخصوصيتنا',
     row: 'الصوت المتقدم',
     toggle: 'السماح بالصوت السحابي',
+    languagesRow: 'اللغات التي أتحدثها',
+    languagesHint: 'يمكنك المزج بينها في جملة واحدة. للصوت في Pro فقط.',
   },
   /** Corrections and undo after the assistant saves an expense. */
   corrections: {

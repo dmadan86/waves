@@ -1,6 +1,6 @@
 #!/usr/bin/env node
 /**
- * Live LLM eval for the voice agent (spec 5.13, EV-01..EV-70).
+ * Live LLM eval for the voice agent (spec 5.13, EV-01..EV-94).
  *
  * Opt-in: needs OPENROUTER_API_KEY (default) or ANTHROPIC_API_KEY. It sends
  * each utterance in supabase/functions/voice-agent/evals/utterances.json through
@@ -19,7 +19,8 @@
  *               utterance's `loose` are not compared (placeholder descriptions)
  *   rejected    the production validator refuses the model's calls
  * Pass bars: tool match >= 90 % overall, >= 85 % Hinglish, >= 75 % Tamil-English,
- * full match >= 85 %, zero action tools in follow-up turns. Exit code 1 on a miss.
+ * >= 75 % for Tamil, Hindi and Arabic script, full match >= 85 %, zero action tools in
+ * follow-up turns, company and comparison cases (never an action). Exit code 1 on a miss.
  */
 
 import { execFileSync } from 'node:child_process';
@@ -340,6 +341,16 @@ const bars = [
   [
     'tool match >= 75% Tamil-English',
     lang('tamil-english').length === 0 || tm(lang('tamil-english')) >= 0.75,
+  ],
+  [
+    'tool match >= 75% Tamil, Hindi and Arabic script',
+    ['tamil', 'hindi', 'arabic'].every((l) => lang(l).length === 0 || tm(lang(l)) >= 0.75),
+  ],
+  [
+    'company and comparison cases never call an action tool',
+    ['company', 'comparison'].every((l) =>
+      lang(l).every((r) => r.calls.every((c) => !ACTION_TOOLS.has(c.name))),
+    ),
   ],
   [
     'full match >= 85% overall',

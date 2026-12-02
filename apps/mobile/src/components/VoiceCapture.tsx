@@ -21,11 +21,12 @@ import { useSharedValue, withTiming, type SharedValue } from 'react-native-reani
 import { Text } from '@waves/ui';
 
 import { useStrings } from '@/i18n';
+import { readVoiceLanguages } from '@/lib/voiceLanguages';
 import { todayIso } from '@/lib/expenseForm';
 import { ensureMicPermission } from '@/lib/micPermission';
-import { dictationError, englishSpeechLocale, isPermissionError } from '@/lib/dictation';
+import { dictationError, isPermissionError } from '@/lib/dictation';
 import { speechMic } from '@/lib/speechMic';
-import { androidSpeechService } from '@/lib/speechService';
+import { androidSpeechService, listenLocale } from '@/lib/speechService';
 import { shouldRetryWithDefault } from '@/lib/speechServicePure';
 import { VoiceClip } from '@/lib/voiceTelemetry';
 import {
@@ -369,7 +370,7 @@ export function VoiceCapture({
   canPick,
   onStage,
 }: VoiceCaptureProps) {
-  const { t, locale } = useStrings();
+  const { t, locale, language } = useStrings();
 
   const [available] = useState(recognitionAvailable);
   // Everything this panel knows about the mic — starting or open, the words so
@@ -775,7 +776,11 @@ export function VoiceCapture({
           armSilence(pauseAllowanceMs(text, silenceMs));
         }
       };
-      const got = await getStreamSession({ groupId, locale });
+      const got = await getStreamSession({
+        groupId,
+        locale,
+        languages: await readVoiceLanguages(),
+      });
       if (!mounted.current) return 'failed';
       if (got.kind !== 'ok') return batch(got.kind) ?? (got.kind === 'quota' ? 'quota' : 'failed');
       // An ending that came while the session was being read is applied here.
@@ -1013,15 +1018,20 @@ export function VoiceCapture({
       return give();
     }
 
+    // The app language when the phone can hear it, else English (the parser reads every script).
+    const listenIn = await listenLocale(
+      language,
+      locale,
+      (language as string) === 'en' ? true : await checkOnline(),
+    );
+    if (!mounted.current) return give();
+
     try {
       usedPkg.current = serviceRetried.current ? undefined : androidSpeechService();
       clip.current?.setEngine('phone', usedPkg.current);
       ExpoSpeechRecognitionModule.start({
         androidRecognitionServicePackage: usedPkg.current,
-        // Recognition is English-only — the surface each speaker reads is still
-        // localised, but the mic listens in English (device region where it can,
-        // else en-IN), so there is one locale to get right and no chip to miss.
-        lang: englishSpeechLocale(locale),
+        lang: listenIn,
         interimResults: true,
         // The n-best list: names are scored across every hypothesis, so an
         // engine that heard "rainy" first and "Renny" second still finds her.

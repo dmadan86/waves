@@ -167,6 +167,16 @@ describe('deepgram request', () => {
     expect(url.searchParams.getAll('keyterm')).toEqual(['Goa trip', 'Anu']);
   });
 
+  it('"languages I speak" (two or more) switch the live stream to multi with those hints', () => {
+    const url = new URL(deepgramStreamUrl('en-IN', [], undefined, ['ta', 'en', 'xx']));
+    expect(url.searchParams.get('language')).toBe('multi');
+    expect(url.searchParams.getAll('language_hint')).toEqual(['en', 'ta']);
+    // One language, none, or only unknown codes: exactly the single-language URL.
+    for (const chosen of [undefined, [], ['ta'], ['xx', 'yy']]) {
+      expect(deepgramStreamUrl('en-IN', [], 't', chosen)).toBe(deepgramStreamUrl('en-IN', [], 't'));
+    }
+  });
+
   it('hints Tamil and Arabic plus English to the multilingual model, nothing else', () => {
     for (const build of [deepgramUrl, deepgramStreamUrl]) {
       expect(new URL(build('ta-IN', [])).searchParams.getAll('language_hint')).toEqual([

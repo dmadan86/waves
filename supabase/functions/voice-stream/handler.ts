@@ -123,6 +123,8 @@ export interface RelaySession {
   readonly jwt: string;
   readonly locale: string;
   readonly groupId: string | null;
+  /** "Languages I speak" from the app (`?langs=en,ta`); unknown codes are dropped downstream. */
+  readonly languages?: readonly string[];
 }
 
 /** What one stream cost, for the log and the meter. */
@@ -176,6 +178,7 @@ export function handleVoiceStream(request: Request, deps: RelayDeps): Response {
     jwt,
     locale: rawLocale.length <= 24 && LOCALE.test(rawLocale) ? rawLocale : 'en',
     groupId: GROUP_ID.test(rawGroup) ? rawGroup : null,
+    languages: (params.get('langs') ?? '').slice(0, 32).split(','),
   };
 
   const { socket, response } = deps.upgrade(request, protocol);
@@ -442,6 +445,7 @@ export function runRelay(
       session.locale,
       context ? keyterms(context) : [],
       `vst-${admitted.profileHash}`,
+      session.languages,
     );
 
     const openTimer = after(UPSTREAM_OPEN_MS, () => upstreamFailed('Live transcription timed out'));

@@ -57,6 +57,34 @@ export function englishSpeechLocale(deviceLocale: string): string {
   return region ? `en-${region.toUpperCase()}` : 'en-US';
 }
 
+/** What the phone's recogniser says it can hear (`getSupportedLocales`). */
+export interface RecogniserSupport {
+  readonly locales: readonly string[];
+  readonly installed: readonly string[];
+}
+
+/**
+ * The tag the phone recogniser listens in: the app language when the phone can
+ * hear it, else English (the parser reads every script, so only the listening
+ * needs the language). Online, any supported locale will do; offline, only an
+ * installed language pack will. Unknown support (old Android, a failed lookup)
+ * keeps English, as before.
+ */
+export function recogniserLocale(
+  language: Language,
+  deviceLocale: string,
+  support: RecogniserSupport | null,
+  online: boolean,
+): string {
+  const english = englishSpeechLocale(deviceLocale);
+  if ((language as string) === 'en' || !support) return english;
+  const norm = (tag: string): string => tag.replace('_', '-').toLowerCase();
+  const pool = online ? support.locales : support.installed;
+  const same = pool.filter((tag) => norm(tag).split('-')[0] === language);
+  const want = norm(speechLocale(language, deviceLocale));
+  return same.find((tag) => norm(tag) === want) ?? same[0] ?? english;
+}
+
 /**
  * What the field should read while somebody is speaking.
  *

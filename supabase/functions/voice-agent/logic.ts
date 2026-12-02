@@ -1165,6 +1165,18 @@ export function deepgramLanguageHints(locale: string): string[] {
   return base === 'ta' || base === 'ar' ? [base, 'en'] : [];
 }
 
+const SPOKEN_LANGUAGES = ['en', 'ta', 'hi', 'ar'] as const;
+
+/**
+ * "Languages I speak": two or more known codes switch the live stream to `multi`
+ * with them as hints (default none: nothing changes). One language, or unknown
+ * codes, count as unset.
+ */
+export function spokenLanguages(chosen: readonly string[] | undefined): string[] {
+  const known = SPOKEN_LANGUAGES.filter((code) => chosen?.includes(code));
+  return known.length > 1 ? known : [];
+}
+
 export function deepgramUrl(locale: string, terms: readonly string[]): string {
   const params = new URLSearchParams({
     model: 'nova-3',
@@ -1200,10 +1212,16 @@ export function userMessage(input: {
 /** The live (WebSocket) transcription URL for the app's stream: raw 16 kHz mono
  *  PCM in, interim results back, the same model, language, formatting and
  *  keyterms as the pre-recorded path. */
-export function deepgramStreamUrl(locale: string, terms: readonly string[], tag?: string): string {
+export function deepgramStreamUrl(
+  locale: string,
+  terms: readonly string[],
+  tag?: string,
+  languages?: readonly string[],
+): string {
+  const spoken = spokenLanguages(languages);
   const params = new URLSearchParams({
     model: 'nova-3',
-    language: deepgramLanguage(locale),
+    language: spoken.length ? 'multi' : deepgramLanguage(locale),
     encoding: 'linear16',
     sample_rate: '16000',
     channels: '1',
@@ -1216,7 +1234,8 @@ export function deepgramStreamUrl(locale: string, terms: readonly string[], tag?
     endpointing: '300',
     mip_opt_out: 'true',
   });
-  for (const hint of deepgramLanguageHints(locale)) params.append('language_hint', hint);
+  for (const hint of spoken.length ? spoken : deepgramLanguageHints(locale))
+    params.append('language_hint', hint);
   for (const t of terms) params.append('keyterm', t);
   // Deepgram usage-API tag (free): lets billed minutes be reconciled per caller.
   if (tag) params.append('tag', tag);

@@ -10,7 +10,9 @@
  * approval is answered from the entries already on the phone.
  */
 
-import { compactMoney } from '@/lib/assistantAnswers';
+import { COMPANY_EXPENSE_CATEGORIES, parseSpendQuery, type CompanyEntry } from '@waves/core';
+
+import { compactMoney, shortDate } from '@/lib/assistantAnswers';
 import { fill } from '@/i18n';
 
 export type CompanyVoiceAsk = 'approvals' | 'unsupported';
@@ -34,6 +36,100 @@ export function companyVoiceAsk(text: string): CompanyVoiceAsk | null {
   if (PAY.test(text) || DAYS_WORKED.test(text)) return 'unsupported';
   if (!figure && ATTENDANCE.test(text)) return 'unsupported';
   return null;
+}
+
+const WHO = /\b(?:who|kisne|kaun|yaar)\b|कौन|किसने|யார்|مين|من الذي|من أكثر/iu;
+const FUEL =
+  /\b(?:fuel|petrol|diesel|gas|cng)\b|ईंधन|पेट्रोल|डीज़ल|டீசல்|பெட்ரோல்|எரிபொருள்|وقود|بنزين|ديزل/iu;
+
+export interface CompanySpendStrings {
+  readonly voiceSpendAll: string;
+  readonly voiceSpendAllCat: string;
+  readonly voiceSpendMine: string;
+  readonly voiceSpendMineCat: string;
+  readonly voiceSpendNone: string;
+  readonly voiceSpendTop: string;
+}
+
+/**
+ * "How much did we spend on fuel this month", "who spent most": answered from the
+ * company entries on the phone, reusing the personal question parser. Own-entries
+ * privacy: only an owner or manager sees anyone else's entries (the view already
+ * holds just their team's); everyone else is answered from their own alone, so a
+ * "who spent most" can never name a colleague. Null: not a spend question.
+ */
+export function companySpendAnswer(input: {
+  readonly text: string;
+  readonly today: string;
+  readonly entries: readonly CompanyEntry[];
+  readonly meId: string | undefined;
+  readonly isAdmin: boolean;
+  readonly currency: string;
+  readonly locale: string;
+  /** Member id to display name. */
+  readonly names: ReadonlyMap<string, string>;
+  readonly categoryName: (key: string) => string;
+  readonly strings: CompanySpendStrings;
+}): string | null {
+  // A claim is spend, and "claimed" is not a word the personal parser knows.
+  const query = parseSpendQuery(input.text.replace(/\bclaim(?:ed|s)?\b/gi, 'spent'), input.today);
+  if (!query || query.metric === 'budgetLeft') return null;
+
+  const visible = input.entries.filter(
+    (e) =>
+      !e.deleted &&
+      e.kind === 'expense' &&
+      e.status !== 'rejected' &&
+      e.currency === input.currency &&
+      e.occurredOn >= query.period.from &&
+      e.occurredOn <= query.period.to &&
+      (input.isAdmin || (!e.paidByCompany && e.memberId === input.meId)),
+  );
+  const keys = new Set([
+    ...COMPANY_EXPENSE_CATEGORIES,
+    ...visible.map((e) => e.category ?? 'other'),
+  ]);
+  const lower = input.text.toLowerCase();
+  // The company's own category words first: "fuel" is a company category, not the personal "travel".
+  const category = FUEL.test(input.text)
+    ? 'fuel'
+    : ([...keys]
+        .filter((k) => k !== 'other')
+        .find((k) => lower.includes(k) || lower.includes(input.categoryName(k).toLowerCase())) ??
+      query.category);
+  const rows = category ? visible.filter((e) => (e.category ?? 'other') === category) : visible;
+
+  const period =
+    query.period.from === query.period.to
+      ? shortDate(query.period.from, input.locale)
+      : `${shortDate(query.period.from, input.locale)} – ${shortDate(query.period.to, input.locale)}`;
+  const money = (minor: bigint): string => compactMoney(minor, input.currency, input.locale);
+  const total = rows.reduce((sum, e) => sum + e.amount, 0n);
+  if (rows.length === 0) return fill(input.strings.voiceSpendNone, { period });
+
+  if (input.isAdmin && WHO.test(input.text)) {
+    const byPerson = new Map<string, bigint>();
+    for (const e of rows)
+      if (e.memberId) byPerson.set(e.memberId, (byPerson.get(e.memberId) ?? 0n) + e.amount);
+    const top = [...byPerson].sort(([ai, a], [bi, b]) =>
+      a === b ? (ai < bi ? -1 : 1) : a > b ? -1 : 1,
+    )[0];
+    if (top)
+      return fill(input.strings.voiceSpendTop, {
+        name: input.names.get(top[0]) ?? '',
+        amount: money(top[1]),
+        period,
+      });
+  }
+  const label = category ? input.categoryName(category) : '';
+  const template = input.isAdmin
+    ? category
+      ? input.strings.voiceSpendAllCat
+      : input.strings.voiceSpendAll
+    : category
+      ? input.strings.voiceSpendMineCat
+      : input.strings.voiceSpendMine;
+  return fill(template, { amount: money(total), category: label, period });
 }
 
 export interface ApprovalsStrings {
