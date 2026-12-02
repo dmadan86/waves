@@ -213,9 +213,9 @@ export function TicketDetail({ groupId, ticketId }: { groupId: string; ticketId:
   const comments = timeline.filter((e) => e.comment);
   const events = timeline.filter((e) => !e.comment);
   const round = {
-    width: 40,
-    height: 40,
-    borderRadius: 20,
+    width: 44,
+    height: 44,
+    borderRadius: 22,
     alignItems: 'center' as const,
     justifyContent: 'center' as const,
     backgroundColor: theme.color.surface,

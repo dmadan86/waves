@@ -1,9 +1,10 @@
 /** "Planned this month": the donut of money going out by category, then Coming in / Going out / Left. */
 
+import Ionicons from '@expo/vector-icons/Ionicons';
 import { View } from 'react-native';
 
 import { resolveCategory } from '@waves/core';
-import { Row, Text, useTheme } from '@waves/ui';
+import { iconSize, Row, Text, useTheme } from '@waves/ui';
 
 import { MINUS } from '@/components/personal/TxnRow';
 import { Ring } from '@/components/plan/Ring';
@@ -32,7 +33,13 @@ export function PlannedCard({
     amount: out,
     items: slices.map((s) => `${nameOf(s.category, s.other)} ${s.percent}%`).join(', '),
   });
-  const tile = (label: string, value: string, color?: string) => (
+  const tile = (
+    label: string,
+    value: string,
+    icon: keyof typeof Ionicons.glyphMap,
+    bg: string,
+    color: string,
+  ) => (
     <View
       style={{
         flex: 1,
@@ -40,17 +47,16 @@ export function PlannedCard({
         gap: 2,
         padding: theme.spacing.sm,
         borderRadius: theme.radius.md,
-        backgroundColor: theme.color.surfaceMuted,
+        backgroundColor: bg,
       }}
     >
-      <Text variant="caption" tone="muted" numberOfLines={1}>
-        {label}
-      </Text>
-      <Text
-        numberOfLines={1}
-        adjustsFontSizeToFit
-        style={{ fontWeight: '800', color: color ?? theme.color.text }}
-      >
+      <Row style={{ alignItems: 'center', gap: 4 }}>
+        <Ionicons name={icon} size={iconSize.sm} color={color} />
+        <Text variant="caption" tone="muted" numberOfLines={1} style={{ flex: 1 }}>
+          {label}
+        </Text>
+      </Row>
+      <Text numberOfLines={1} adjustsFontSizeToFit style={{ fontWeight: '800', color }}>
         {value}
       </Text>
     </View>
@@ -120,13 +126,27 @@ export function PlannedCard({
         </Row>
       ) : null}
       <Row style={{ gap: theme.spacing.sm }}>
-        {tile(t.planMonth.comingIn, moneyText(totals.inTotal), theme.color.incomeText)}
-        {tile(t.planMonth.goingOut, out, theme.color.expenseText)}
+        {tile(
+          t.planMonth.comingIn,
+          moneyText(totals.inTotal),
+          'arrow-down-outline',
+          theme.color.positiveSoft,
+          theme.color.incomeText,
+        )}
+        {tile(
+          t.planMonth.goingOut,
+          out,
+          'arrow-up-outline',
+          theme.color.negativeSoft,
+          theme.color.expenseText,
+        )}
         {tile(
           t.planMonth.left,
           (totals.left < 0n ? MINUS : '') +
             moneyText(totals.left < 0n ? -totals.left : totals.left),
-          totals.left < 0n ? theme.color.negativeText : undefined,
+          'wallet-outline',
+          theme.color.brandSoft,
+          totals.left < 0n ? theme.color.negativeText : theme.color.brand,
         )}
       </Row>
     </View>

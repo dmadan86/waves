@@ -86,7 +86,10 @@ export function SegmentedPills<T extends string>({
   value,
   onChange,
   filled = false,
+  stretch = false,
 }: {
+  /** Equal-width segments across the full row (Plan's Recurring | Budgets | Loans). */
+  stretch?: boolean;
   /** The chosen segment is a solid accent pill (Personal Home's period switch). */
   filled?: boolean;
   options: readonly { value: T; label: string; icon?: keyof typeof Ionicons.glyphMap }[];
