@@ -2,7 +2,9 @@ import { describe, expect, it } from 'vitest';
 import { VOICE_AGENT_SCHEMA_VERSION, type VoiceAgentResponse } from '@waves/core';
 
 import {
+  billWriteFromAction,
   expenseWriteFromAction,
+  incomeWriteFromAction,
   planVoiceAgentActions,
   quotaLeft,
   type AgentLocalData,
@@ -20,6 +22,9 @@ const text: VoiceAgentText = {
   splitPercent: 'split by percent: {parts}',
   splitShares: 'split by shares: {parts}',
   justYou: 'Just for you',
+  income: 'Income {amount}',
+  bill: 'Bill {amount}',
+  due: 'Due {date}',
   settle: '{from} paid {to} {amount}',
   remind: 'Remind {name} to settle',
   createGroup: 'Create group {name}',
@@ -288,5 +293,70 @@ describe('voice agent error mapping', () => {
     expect(resultFromError('VOICE_AGENT_CLIP_TOO_LONG', null)).toEqual({ kind: 'too-long' });
     expect(resultFromError(null, 422)).toEqual({ kind: 'nothing-heard' });
     expect(resultFromError(null, 500)).toEqual({ kind: 'error' });
+  });
+});
+
+describe('personal income and bills', () => {
+  const income = {
+    type: 'add_income' as const,
+    description: 'Kumar',
+    amountMinor: '500000',
+    currency: 'INR',
+    category: 'inc.other',
+  };
+  const bill = {
+    type: 'add_bill' as const,
+    description: 'Electricity',
+    amountMinor: '240000',
+    currency: 'INR',
+    dueDate: '2026-12-10',
+  };
+
+  it('plans an income card and a bill card showing the due date', () => {
+    const plan = planVoiceAgentActions(response([income, bill]), local, text);
+    expect(plan.cards.map((card) => card.kind)).toEqual(['add_income', 'add_bill']);
+    expect(plan.cards[0]).toMatchObject({ problem: false });
+    expect(plan.cards[0]!.segments[0]).toContain('Income');
+    expect(plan.cards[1]!.problem).toBe(false);
+    expect(plan.cards[1]!.segments.join(' ')).toMatch(/Due .*2026/);
+  });
+
+  it('flags a bad amount or due date as a problem', () => {
+    const plan = planVoiceAgentActions(
+      response([
+        { ...income, amountMinor: '0' },
+        { ...bill, dueDate: 'the 10th' },
+      ]),
+      local,
+      text,
+    );
+    expect(plan.cards.map((card) => card.problem)).toEqual([true, true]);
+  });
+
+  it('writes income as an income txn with its source', () => {
+    const write = incomeWriteFromAction(income, 'r1', '2026-12-02');
+    expect(write).toMatchObject({ recordId: 'r1', recordKind: 'txn' });
+    expect(write.data).toMatchObject({
+      kind: 'income',
+      amount: '500000',
+      category: 'inc.other',
+      note: 'Kumar',
+      date: '2026-12-02',
+    });
+  });
+
+  it('writes a bill as the one-off manual rule the Add reminder sheet saves', () => {
+    const write = billWriteFromAction(bill, 'r2');
+    expect(write).toMatchObject({ recordId: 'r2', recordKind: 'recurring' });
+    expect(write.data).toMatchObject({
+      txnKind: 'expense',
+      amount: '240000',
+      nextDate: '2026-12-10',
+      anchorDate: '2026-12-10',
+      endDate: '2026-12-10',
+      autoPost: false,
+      active: true,
+      category: 'home',
+    });
   });
 });

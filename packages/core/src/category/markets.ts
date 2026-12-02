@@ -233,6 +233,8 @@ export type Excludes = Partial<Record<CategoryId, readonly string[]>>;
  */
 const STAY_NOT_FOOD: Excludes = { food: ['hotel'] };
 
+const GAS_IS_FUEL: Excludes = { home: ['gas'] };
+
 export const MARKET_EXCLUDES: Partial<Record<MarketId, Excludes>> = {
   [MarketId.AE]: STAY_NOT_FOOD,
   [MarketId.SA]: STAY_NOT_FOOD,
@@ -241,8 +243,9 @@ export const MARKET_EXCLUDES: Partial<Record<MarketId, Excludes>> = {
   [MarketId.BH]: STAY_NOT_FOOD,
   [MarketId.OM]: STAY_NOT_FOOD,
   [MarketId.BR]: STAY_NOT_FOOD,
-  [MarketId.US]: STAY_NOT_FOOD,
-  [MarketId.CA]: STAY_NOT_FOOD,
+  // "Gas" at the pump, not the cooking-gas cylinder of the shared Home list.
+  [MarketId.US]: { ...STAY_NOT_FOOD, ...GAS_IS_FUEL },
+  [MarketId.CA]: { ...STAY_NOT_FOOD, ...GAS_IS_FUEL },
   [MarketId.AU]: STAY_NOT_FOOD,
   [MarketId.ID]: STAY_NOT_FOOD,
 };
@@ -260,3 +263,12 @@ export function excludesForMarket(countryCode: string | null | undefined): Exclu
 
 /** Every country this file knows something about. */
 export const KNOWN_MARKETS: readonly MarketId[] = Object.keys(MARKET_KEYWORDS) as MarketId[];
+
+/**
+ * The market a currency stands for, where one currency is one market: voice
+ * knows the amount's currency but not the country. Others give null.
+ */
+export function marketForCurrency(currency: string | null | undefined): MarketId | null {
+  const code = (currency ?? '').trim().toUpperCase();
+  return code === 'USD' ? MarketId.US : code === 'CAD' ? MarketId.CA : null;
+}

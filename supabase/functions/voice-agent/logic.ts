@@ -10,7 +10,10 @@
  */
 
 import {
+  incomeCategoryFor,
+  INCOME_SOURCE_WORDS,
   minorUnitExponent,
+  nextDueDate,
   type VoiceAgentAction,
   type VoiceClarifyOption,
   type VoiceExpenseUpdate,
@@ -345,7 +348,9 @@ Rules:
 - Language: the speaker may use English, Hindi, Tamil, Arabic or a mix (Hinglish, Tanglish), in native script or Latin letters. Read grammar words as grammar, never as a name, a group or part of the description: Tamil "ku/kku/ukku" (for, to), "la/le" (in), "kooda/oda" (with), "kuduthen/kattinen/selavu" (paid, spent); Hindi "ko", "ke liye", "ka/ki/ke", "mein", "ke saath", "ne diya/diye", "kharch"; Arabic "li/ل" (for), "مع/ma3" (with), "في/fi" (in), "دفعت/dafa3t" (I paid). Keep the description in the words and script that were spoken. Write answer_question text and ask_clarification questions in the language the speaker used.
 - Spoken numbers: lakh = 100,000 and crore = 10,000,000; "k" is a thousand ("2.5k" = 2,500); "one fifty" and "two fifty" said as a price are 150 and 250; "twenty-five hundred" = 2,500; Hindi "dedh" = 1.5, "dhai" = 2.5, "sava" = 1.25, "saade" adds a half ("saade teen sau" = 350); Tamil "nooru" = 100, "aayiram" = 1,000, "latcham" = lakh; Arabic "mia/miya" = 100, "alf" = 1,000. Native digits (५००, ௫௦௦, ٥٠٠) are numbers. A spoken currency is used as said: dirham AED, riyal SAR, pound or quid GBP, euro EUR, and "dollar" is the group's currency when that is a dollar currency, else USD.
 - Questions about balances ("who owes me the most", "what do I owe in total", "am I settled with Ravi"): read the balances lines of every group, not only the CURRENT one. Name the person, the amount and the group; add amounts only within one currency and say each currency separately. You cannot see personal spending, budgets, bills or company entries: for a question about those say in one sentence that the Personal tab or the company screen has it, and never guess a figure.
-- Not every money sentence is a shared expense. A bill or renewal that is due later, a reminder for the speaker, rent from a tenant, a vehicle or document date, attendance, wages, an advance to staff or an approval is not one: call no action tool, and call answer_question with where it is added, from the APP GUIDE. The same when the speaker names one of the COMPANIES in the context: say to open that company and speak or add it there.
+- Money that CAME IN to the speaker ("got 5000 from Kumar", "salary 60000 came in", "received 2000 interest") is not an expense: call add_income with description = who or what it was from (or "Salary"), category = the closest source (salary, business, freelance, interest, dividends, bonus, gift, refund, pension, commission or other; other when unsure), and the currency spoken or the group/home currency. Never use add_expense or add_personal for it.
+- A bill with a due date ("electricity 2400 due on the 10th", "rent 15000 due 1st") is not an expense yet: call add_bill with description = the bill name, amountMinor, and dueDate = the NEXT such date on or after Today as YYYY-MM-DD ("the 10th" is this month's 10th if it has not passed, else next month's). It adds an upcoming item the person marks paid later.
+- Not every money sentence is a shared expense. A renewal or reminder with no amount, rent from a tenant, a vehicle or document date, attendance, wages, an advance to staff or an approval is not one: call no action tool, and call answer_question with where it is added, from the APP GUIDE. The same when the speaker names one of the COMPANIES in the context: say to open that company and speak or add it there.
 - If the context has a FOLLOW-UP line and the message asks to add or create another expense ("add another 500 for cab"), that is not a correction: call ask_clarification with "Finish this one first. Do you want to change this expense?" and do not call update_expense or any add tool.
 - If the context has a FOLLOW-UP line, the message answers a question about an expense that is already saved. Call only update_expense, with exactly that expenseId, filling just what was said (place, note, category, paymentMethod, wantsReceipt, splitWith). Never add, settle or create anything new, and never invent a place or person. If nothing in the message fits, call ask_clarification or answer_question.
 - A FOLLOW-UP message that says a new number, date or description is a correction: call update_expense with that field (amountMinor, date, description, currency, or groupId to move it to another of the caller's groups, or "personal" to move a group expense to the personal ledger). A new currency only relabels, never converts. "undo", "delete that", "remove it", "hata do", "cancel that" mean delete_expense with that expenseId.
@@ -448,6 +453,36 @@ export const TOOLS = [
         date: str('YYYY-MM-DD, omit for today'),
       },
       required: ['description', 'amountMinor', 'currency'],
+    },
+  },
+  {
+    name: 'add_income',
+    description:
+      'Money that came in to the caller (salary, a payment received): the personal ledger.',
+    input_schema: {
+      type: 'object',
+      properties: {
+        description: str('Who or what it was from, short ("Kumar", "Salary")'),
+        amountMinor: str('Minor units, digits only'),
+        currency: str('ISO 4217 code'),
+        category: { type: 'string', enum: [...INCOME_SOURCE_WORDS], description: 'Income source' },
+        date: str('YYYY-MM-DD, omit for today'),
+      },
+      required: ['description', 'amountMinor', 'currency', 'category'],
+    },
+  },
+  {
+    name: 'add_bill',
+    description: 'A bill due on a later date: an upcoming item in the personal ledger.',
+    input_schema: {
+      type: 'object',
+      properties: {
+        description: str('The bill, short ("Electricity")'),
+        amountMinor: str('Minor units, digits only'),
+        currency: str('ISO 4217 code'),
+        dueDate: str('YYYY-MM-DD: the next such date on or after today'),
+      },
+      required: ['description', 'amountMinor', 'currency', 'dueDate'],
     },
   },
   {
@@ -1037,6 +1072,28 @@ function validateAction(
         currency: currencyOf(input.currency),
         ...(category ? { category } : {}),
         ...(date ? { date } : {}),
+      };
+    }
+    case 'add_income': {
+      const date = dateOf(input.date);
+      return {
+        type: 'add_income',
+        description: text(input.description, 'description', 120),
+        amountMinor: amount(input.amountMinor, 'amountMinor').toString(),
+        currency: currencyOf(input.currency),
+        category: incomeCategoryFor(typeof input.category === 'string' ? input.category : null),
+        ...(date ? { date } : {}),
+      };
+    }
+    case 'add_bill': {
+      const due = dateOf(input.dueDate) ?? bad('dueDate is required');
+      return {
+        type: 'add_bill',
+        description: text(input.description, 'description', 120),
+        amountMinor: amount(input.amountMinor, 'amountMinor').toString(),
+        currency: currencyOf(input.currency),
+        // A past date (the model's wrong month) rolls to the next such day.
+        dueDate: nextDueDate(context.today, due),
       };
     }
     case 'record_settlement': {

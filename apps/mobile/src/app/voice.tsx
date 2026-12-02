@@ -104,7 +104,7 @@ import { useViewerIdentity } from '@/lib/viewerIdentity';
 import { useDefaultCurrency } from '@/lib/currency';
 import { voiceNewGroupCurrency, voiceSaveCurrency } from '@/lib/voiceCurrency';
 import { resolveVoiceSpace } from '@/lib/voiceSpace';
-import { useOpenSpaces, useVoiceAdded } from '@/lib/voiceSpaceStore';
+import { useOpenSpaces, useVoiceAdded, useVoiceDefaultSpace } from '@/lib/voiceSpaceStore';
 import {
   voiceAmountQuestion,
   voiceCurrencyQuestion,
@@ -514,9 +514,11 @@ export default function VoiceScreen() {
   // Every open space the reader is in (companies too, which the expense groups leave out).
   const { rows: spaceRows, ids: spaceIds } = useOpenSpaces();
   const voiceAdded = useVoiceAdded();
+  const { defaultId: voiceDefaultId } = useVoiceDefaultSpace();
   const launchGroupId = resolveVoiceSpace({
     launchId: explicitLaunchGroupId,
-    defaultId: null,
+    // Opened from Personal, the sentence stays private unless it names a group.
+    defaultId: launchPersonal ? null : voiceDefaultId,
     memberIds: spaceIds,
   });
   // A company is not a split ledger: the agent proposes splits, so it is never asked there.

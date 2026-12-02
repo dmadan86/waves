@@ -92,6 +92,26 @@ export const CATEGORIES: readonly Category[] = [
       'cake',
       'dessert',
       'icecream',
+      // Hindi and Tamil, in script and as people type them.
+      'kaapi',
+      'kapi',
+      'khana',
+      'nashta',
+      'saapadu',
+      'saapaadu',
+      'कॉफी',
+      'कॉफ़ी',
+      'चाय',
+      'खाना',
+      'नाश्ता',
+      'समोसा',
+      'காபி',
+      'டீ',
+      'சாப்பாடு',
+      'டிபன்',
+      'பிரியாணி',
+      'தோசை',
+      'இட்லி',
     ],
   },
   {
@@ -121,6 +141,27 @@ export const CATEGORIES: readonly Category[] = [
       'jiomart',
       'supermarket',
       'market',
+      // Hindi and Tamil, in script and as people type them.
+      'sabji',
+      'sabzee',
+      'kaikari',
+      'kaaikari',
+      'doodh',
+      'paal',
+      'rashan',
+      'maligai',
+      'malligai',
+      'सब्ज़ी',
+      'सब्जी',
+      'दूध',
+      'राशन',
+      'किराना',
+      'फल',
+      'காய்கறி',
+      'பால்',
+      'மளிகை',
+      'பழம்',
+      'அரிசி',
     ],
   },
   {
@@ -163,6 +204,24 @@ export const CATEGORIES: readonly Category[] = [
       'bike',
       'scooter',
       'rental',
+      // Hindi and Tamil, in script and as people type them.
+      'पेट्रोल',
+      'डीज़ल',
+      'डीजल',
+      'ऑटो',
+      'टैक्सी',
+      'कैब',
+      'मेट्रो',
+      'पार्किंग',
+      'टोल',
+      'பெட்ரோல்',
+      'டீசல்',
+      'ஆட்டோ',
+      'டாக்ஸி',
+      'கேப்',
+      'மெட்ரோ',
+      'பஸ்',
+      'பார்கிங்',
     ],
   },
   {
@@ -278,6 +337,18 @@ export const CATEGORIES: readonly Category[] = [
       'electrician',
       'furniture',
       'utensils',
+      // Hindi and Tamil, in script and as people type them.
+      'bijli',
+      'kiraya',
+      'vaadagai',
+      'vadagai',
+      'minsaram',
+      'बिजली',
+      'किराया',
+      'पानी',
+      'வாடகை',
+      'மின்சாரம்',
+      'தண்ணீர்',
     ],
   },
   {
@@ -302,6 +373,18 @@ export const CATEGORIES: readonly Category[] = [
       'gym',
       'yoga',
       'insurance',
+      // Hindi and Tamil, in script and as people type them.
+      'dawai',
+      'dawa',
+      'marundhu',
+      'maruthuvam',
+      'दवाई',
+      'दवा',
+      'डॉक्टर',
+      'अस्पताल',
+      'மருந்து',
+      'டாக்டர்',
+      'மருத்துவமனை',
     ],
   },
   {
@@ -350,10 +433,15 @@ export function categoryOf(id: string | null | undefined): Category {
 
 /** Lowercased whole words, Unicode-aware so Tamil and Hindi survive intact. */
 function tokenise(text: string): string[] {
-  return text
-    .toLowerCase()
-    .split(/[^\p{L}\p{N}]+/u)
-    .filter((token) => token.length > 0);
+  return (
+    text
+      .toLowerCase()
+      // Marks stay in a token (Devanagari and Tamil vowel signs are \p{M}); NFC so a typed
+      // nukta and a precomposed one compare equal.
+      .normalize('NFC')
+      .split(/[^\p{L}\p{M}\p{N}]+/u)
+      .filter((token) => token.length > 0)
+  );
 }
 
 /**
