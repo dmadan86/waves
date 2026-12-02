@@ -13,7 +13,7 @@ describe('Your dates lives under Personal → Upcoming, not Settings', () => {
   it('Upcoming header calendar button opens the money calendar; Your dates stays one tap away', () => {
     const upcoming = src('app/personal/upcoming.tsx');
     expect(upcoming).toMatch(
-      /label=\{t\.dates\.title\}[\s\S]{0,120}router\.push\('\/personal\/calendar'\)/,
+      /label=\{t\.calendar\.title\}[\s\S]{0,120}router\.push\('\/personal\/calendar'\)/,
     );
     expect(upcoming).toMatch(/router\.push\('\/dates'\)/);
     expect(src('components/personal/PersonalTabHeader.tsx')).toMatch(/route: '\/dates'/);
