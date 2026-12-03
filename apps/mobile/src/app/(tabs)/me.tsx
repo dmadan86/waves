@@ -159,30 +159,37 @@ function MeLedger() {
     ledger.recurrings.length === 0 &&
     ledger.loans.length === 0 &&
     ledger.budgets.length === 0;
+  // The intro stays at the same place in the tree whichever branch shows: when
+  // the first sync turns a loading tab blank, unmounting a visible Modal on
+  // Android left an orphaned window on screen that no tap could close.
+  const intro = <PersonalIntro visible={introOpen} onDone={closeIntro} />;
   if (blank) {
     return (
       <>
         <PersonalFirstRun t={t} />
+        {intro}
       </>
     );
   }
 
   return (
-    <Screen edges={[]}>
-      <ResumeVehicleMoves />
-      <PersonalTabHeader />
-      <ScrollView
-        style={{ flex: 1 }}
-        contentContainerStyle={{ paddingBottom: clearance + 96, gap: theme.spacing.md }}
-        showsVerticalScrollIndicator={false}
-      >
-        <PersonalToday today={today} currency={dc} />
-        <View style={{ paddingHorizontal: theme.spacing.lg }}>
-          <PrivacyFooterPill />
-        </View>
-      </ScrollView>
-      <PersonalIntro visible={introOpen} onDone={closeIntro} />
-    </Screen>
+    <>
+      <Screen edges={[]}>
+        <ResumeVehicleMoves />
+        <PersonalTabHeader />
+        <ScrollView
+          style={{ flex: 1 }}
+          contentContainerStyle={{ paddingBottom: clearance + 96, gap: theme.spacing.md }}
+          showsVerticalScrollIndicator={false}
+        >
+          <PersonalToday today={today} currency={dc} />
+          <View style={{ paddingHorizontal: theme.spacing.lg }}>
+            <PrivacyFooterPill />
+          </View>
+        </ScrollView>
+      </Screen>
+      {intro}
+    </>
   );
 }
 
