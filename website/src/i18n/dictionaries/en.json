@@ -41,125 +41,101 @@
     "label": "Get the app"
   },
   "hero": {
-    "eyebrow": "Expenses made simple",
     "titleStart": "Split bills with friends.",
     "titleAccent": "Settle up in seconds.",
     "subtitle": "See who owes what, keep your own money in order and run your team's expenses. Free to start, with 15 days of Pro on us.",
     "trust": ["New accounts get 15 days of Pro free", "No credit card required", "Works offline"],
-    "alt": "Friends sharing a meal at a table by a lake at sunset",
-    "chips": [
-      {
-        "who": "Renny paid",
-        "item": "Dinner",
-        "amount": "$84"
-      },
-      {
-        "who": "You paid",
-        "item": "Villa stay",
-        "amount": "$420"
-      },
-      {
-        "who": "Nina paid",
-        "item": "Scooter",
-        "amount": "$22"
-      }
-    ],
-    "split": {
-      "label": "Animated example: a dinner bill of $84 split three ways; Sam owes Asha $28",
-      "bill": "Dinner",
-      "total": "$84",
-      "paidBy": "Asha paid",
-      "each": "$28 each",
-      "people": ["Asha", "Sam", "Lena"],
-      "result": "Sam owes Asha $28",
-      "resultNote": "Who owes whom",
-      "settle": "Settle up",
-      "upi": "Opens your payment app",
-      "replay": "Replay",
-      "example": "Example"
-    },
     "ctaBusiness": "Running a business? See Waves for companies",
-    "orbit": {
-      "label": "Example group: Lisbon Trip, $640 shared by four people. Sam owes you $28.",
-      "groupLabel": "Group",
-      "group": "Lisbon Trip",
-      "total": "$640",
-      "meta": "4 people · 62% settled",
-      "you": "You",
-      "paid": "paid",
-      "owes": "owes $28",
-      "settled": "settled",
-      "invite": "+ invite by link",
-      "statementStart": "9 bills on a trip?",
-      "statementEnd": "Waves squares everyone up in just 2 payments."
+    "split": {
+      "result": "Sam owes Asha $28"
     },
-    "scenes": {
+    "demo": {
       "nav": "Waves in action",
       "pause": "Pause animation",
       "play": "Play animation",
-      "voice": {
-        "tab": "Voice",
-        "label": "Animated example: you say \"Taxi 18, split with Sam\" and Waves adds a $18 expense, $9 each.",
-        "say": "Taxi 18, split with Sam",
-        "added": "Expense added",
-        "item": "Taxi",
-        "amount": "$18",
-        "split": "Split with Sam · $9 each",
-        "title": "Just say it",
-        "line": "Waves adds it and splits it for you."
-      },
-      "split": {
-        "tab": "Split",
-        "title": "Everyone sees who owes what",
-        "line": "Live, in one shared group."
-      },
-      "scan": {
-        "tab": "Scan",
-        "label": "Animated example: you point the camera at a dinner receipt and Waves turns it into a $84 expense with 4 items.",
-        "title": "Snap the receipt",
-        "line": "Waves reads the items and totals. No typing.",
-        "added": "Read from receipt",
+      "label": "Animated example in five scenes. At the table: you say \"Dinner 90, split with everyone\", confirm, and everyone is notified. On your watch: you say \"Fuel 60\"; it is saved for review, one tap on your phone splits it with Ride crew, and a friend is notified that they owe $15. No signal: an expense is saved on the phone and syncs when you are back online. At work: a driver photographs a fuel receipt, the owner is notified and approves it. At home: \"Groceries 54\" comes off the shared monthly budget, and nobody owes anybody.",
+      "steps": ["At the table", "On your watch", "No signal", "At work", "At home"],
+      "owed": "You are owed",
+      "table": {
+        "group": "Lisbon Trip",
+        "rows": [
+          ["Taxi", "$18"],
+          ["Museum", "$36"]
+        ],
+        "bal": ["$27", "$94.50"],
+        "say": "Dinner 90, split with everyone",
         "item": "Dinner",
-        "amount": "$84",
-        "split": "4 items"
-      },
-      "settle": {
-        "tab": "Settle",
-        "label": "Animated example: you tap Settle up on a $28 debt to Asha, pay in your payment app, and Waves marks it settled.",
-        "title": "Settle in a tap",
-        "line": "You pay in your payment app. Waves never moves your money.",
-        "owe": "You owe Asha",
-        "amount": "$28",
-        "button": "Settle up",
-        "sheet": "Pay with your payment app",
-        "sheetNote": "Payment happens in your payment app",
-        "done": "Settled",
-        "doneNote": "Paid to Asha in your payment app"
+        "amount": "$90",
+        "meta": "You paid · 4 people · $22.50 each",
+        "confirm": "Confirm",
+        "edit": "Edit",
+        "added": "Added to Lisbon Trip",
+        "notified": "Everyone notified"
       },
       "watch": {
-        "tab": "Watch",
-        "label": "Animated example: you say \"Coffee 6\" to your watch and it adds a $6 expense.",
-        "say": "Coffee 6",
-        "added": "Added",
-        "item": "Coffee $6",
-        "title": "Add from your wrist",
-        "line": "Two words and it is done."
+        "group": "Ride crew",
+        "rows": [
+          ["Coffee", "$12"],
+          ["Toll", "$8"]
+        ],
+        "bal": ["$10", "$55"],
+        "say": "Fuel 60",
+        "saved": "Saved for review",
+        "savedNote": "Check it on your phone",
+        "item": "Fuel",
+        "amount": "$60",
+        "from": "From your watch",
+        "split": "Split with Ride crew",
+        "done": "Split 4 ways · $15 each",
+        "notifTitle": "You owe $15",
+        "notifBody": "Fuel in Ride crew",
+        "now": "now"
       },
-      "widget": {
-        "tab": "Widget",
-        "label": "Animated example: you tap Food on the home-screen widget, enter $6 and it is saved.",
-        "today": "Spent today",
-        "before": "$620",
-        "after": "$626",
-        "food": "Food",
-        "travel": "Travel",
-        "bills": "Bills",
-        "shop": "Shop",
-        "entry": "$6",
-        "saved": "Saved",
-        "savedItem": "Food $6",
-        "title": "One tap from your home screen",
-        "line": "Log a spend without opening the app."
+      "offline": {
+        "group": "Mountain trek",
+        "rows": [
+          ["Camp fee", "$80"],
+          ["Stove gas", "$20"]
+        ],
+        "bal": ["$50", "$80"],
+        "off": "No connection · saved on this phone",
+        "on": "Back online · synced",
+        "typed": "Dinner 40",
+        "item": "Dinner",
+        "amount": "$40",
+        "waiting": "Waiting to sync",
+        "synced": "Synced",
+        "updated": "Everyone sees the new balances"
+      },
+      "work": {
+        "group": "Harbor Vans",
+        "rows": [
+          ["Tyres", "$120"],
+          ["Parking", "$12"]
+        ],
+        "pending": "Waiting for approval",
+        "item": "Fuel",
+        "amount": "$64",
+        "sent": "Sent to Harbor Vans",
+        "notifTitle": "Ana submitted an expense",
+        "notifBody": "$64 · Fuel",
+        "who": "Ana",
+        "approve": "Approve",
+        "approved": "Approved"
+      },
+      "home": {
+        "group": "Home",
+        "rows": [
+          ["Rent", "$900"],
+          ["Electricity", "$60"]
+        ],
+        "left": "Left this month",
+        "bal": ["$666", "$612"],
+        "say": "Groceries 54",
+        "item": "Groceries",
+        "amount": "$54",
+        "added": "Added to Home",
+        "even": "Nobody owes anybody"
       }
     }
   },
