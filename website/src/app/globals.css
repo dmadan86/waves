@@ -439,11 +439,6 @@
     line-height: 1.22;
     font-weight: 700;
   }
-  @media (prefers-reduced-motion: reduce) {
-    .orbit-spark {
-      display: none;
-    }
-  }
   .ledger-rule {
     background-image: linear-gradient(to right, var(--w-line) 50%, transparent 0);
     background-size: 10px 1px;

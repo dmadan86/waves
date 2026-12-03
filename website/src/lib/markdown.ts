@@ -69,8 +69,6 @@ export async function pageAsMarkdown(locale: Locale): Promise<string> {
   for (const ex of t.voice.examples)
     line(`- “${ex.say}” → ${ex.title} ${ex.amount}, ${ex.lines.join(', ')}`);
   line();
-  line(`- ${t.voice.points.join('\n- ')}`);
-  line();
   line(t.voice.planLine);
   line();
 
@@ -133,13 +131,12 @@ export async function pageAsMarkdown(locale: Locale): Promise<string> {
   line(`${t.openSource.cta}: ${site.githubUrl}`);
   line();
 
-  line(`## ${t.agents.title}`);
+  line(`## ${t.voice.eyebrow}: ${t.voice.tabAssistant}`);
   line();
-  line(t.agents.body);
+  for (const ex of t.agents.examples)
+    line(`- “${ex.ask}” → ${ex.reply || ex.rows.map((r) => `${r.k} ${r.v}`).join(', ')}`);
   line();
-  for (const ex of t.agents.examples) line(`- “${ex.ask}” → ${ex.reply}`);
-  line();
-  line(`- ${t.agents.safety.join('\n- ')}`);
+  line(t.agents.note);
   line();
   line(`MCP: ${mcpEndpoint(site.appUrl)}`);
   line(`${t.agents.cta}: ${absoluteUrl(`/${locale}/mcp`)}`);
