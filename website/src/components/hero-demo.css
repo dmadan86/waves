@@ -1,0 +1,95 @@
+/* Home hero demo: timeline fill and the small motions inside the phone and watch. */
+.hd-fill {
+  transform-origin: left center;
+}
+[dir='rtl'] .hd-fill {
+  transform-origin: right center;
+}
+.hd-wave {
+  display: flex;
+  align-items: center;
+  gap: 2px;
+  height: 1rem;
+}
+.hd-wave i {
+  display: block;
+  width: 2px;
+  height: 100%;
+  border-radius: 99px;
+  background: currentColor;
+  transform: scaleY(var(--h, 0.4));
+}
+.hd-typed {
+  display: inline-block;
+}
+
+@media (prefers-reduced-motion: no-preference) {
+  .hd-fill {
+    transition: transform 0.2s linear;
+  }
+  .hd-in {
+    animation: hd-in 0.45s var(--d, 0s) both cubic-bezier(0.2, 0.8, 0.2, 1);
+  }
+  .hd-live .hd-wave i {
+    animation: hd-wave 0.7s var(--d, 0s) infinite ease-in-out;
+  }
+  .hd-live .hd-typed {
+    animation: hd-typed 1.4s 0.3s both steps(24, end);
+  }
+  [dir='rtl'] .hd-live .hd-typed {
+    animation-name: hd-typed-rtl;
+  }
+  .hd-press {
+    animation: hd-press 0.4s var(--d, 0.15s) both ease-in-out;
+  }
+  .hd-scan {
+    animation: hd-scan 1.5s 0.1s both ease-in-out;
+  }
+  .hd-draw {
+    stroke-dasharray: 1;
+    animation: hd-draw 0.5s var(--d, 0.2s) both ease-out;
+  }
+}
+
+@keyframes hd-in {
+  from {
+    opacity: 0;
+    transform: translateY(8px);
+  }
+}
+@keyframes hd-wave {
+  50% {
+    transform: scaleY(1);
+  }
+}
+@keyframes hd-typed {
+  from {
+    clip-path: inset(0 100% 0 0);
+  }
+  to {
+    clip-path: inset(0 0 0 0);
+  }
+}
+@keyframes hd-typed-rtl {
+  from {
+    clip-path: inset(0 0 0 100%);
+  }
+  to {
+    clip-path: inset(0 0 0 0);
+  }
+}
+@keyframes hd-press {
+  50% {
+    transform: scale(0.93);
+  }
+}
+@keyframes hd-draw {
+  from {
+    stroke-dashoffset: 1;
+  }
+}
+@keyframes hd-scan {
+  to {
+    top: 100%;
+  }
+}
