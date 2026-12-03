@@ -178,7 +178,7 @@ export function VoiceBand({
           <div className="mt-3">{app}</div>
         </div>
         {/* on-dark swaps the tokens, so the assistant half reads as its own navy panel. */}
-        <div className="on-dark mt-4 rounded-[1.75rem] bg-bg p-5 text-ink sm:p-7">
+        <div className="on-dark mt-4 rounded-[1.75rem] bg-bg p-5 text-ink ring-1 ring-line ring-inset sm:p-7">
           <h3 id="agents" className="scroll-mt-20 text-[1.05rem] font-bold text-ink">
             {t.tabAssistant}
           </h3>
