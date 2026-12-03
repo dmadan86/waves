@@ -6,7 +6,6 @@ import { preload } from 'react-dom';
 
 import type { Dictionary } from '@/i18n/dictionaries';
 import { Mic } from './icons';
-import { WaveMark } from './logo';
 import './hero-demo.css';
 
 type Demo = Dictionary['hero']['demo'];
@@ -29,12 +28,12 @@ const BEATS = [
   [0, 1.8, 4, 5.6],
   [0, 2.5, 4.5, 6.3],
 ];
-/** Real app screens (Android, demo account) for each scene's four beats; "At work" is still drawn. */
+/** Real app screens (Android, demo account) for each scene's four beats. */
 const SHOTS = [
   ['table-card', 'table-card', 'table-added', 'table-group'],
   ['watch-card', 'watch-card', 'watch-card', 'maya-owes'],
   ['offline-saved', 'offline-saved', 'offline-synced', 'offline-synced'],
-  [],
+  ['work-form', 'work-form', 'work-home', 'work-home'],
   ['home-card', 'home-card', 'home-space', 'home-space'],
 ];
 const lastAt = (starts: number[], t: number) => starts.filter((s) => s <= t).length - 1;
@@ -48,8 +47,6 @@ const subscribeReduced = (cb: () => void) => {
 
 const delay = (s: number) => ({ '--d': `${s}s` }) as React.CSSProperties;
 const wave = [0.35, 0.6, 0.9, 0.5, 1, 0.65, 0.4];
-const tones = ['#4DA3F5', '#F5B544', '#10B981', '#8CBFF2'];
-const wallpaper = 'bg-[linear-gradient(160deg,#0A2249,#0D2C5C_55%,#1A73CF)] text-white';
 const card = 'hd-in rounded-2xl border border-[#D5E1F0] bg-white p-3';
 const button =
   'rounded-lg bg-[#0A66C2] px-3 py-1.5 text-center text-[0.78rem] font-medium text-white';
@@ -84,156 +81,7 @@ const Done = ({ children, d = 0 }: { children: ReactNode; d?: number }) => (
   </p>
 );
 
-type Fresh = { item: string; amount: string; tag?: string; warn?: boolean };
-
-/**
- * One group's screen as the app shows it: header, a headline number, the
- * ledger, then whatever the scene adds. `fresh` is the row the scene just wrote.
- */
-function App({
-  title,
-  label,
-  amount,
-  rows,
-  fresh,
-  banner,
-  bar,
-  children,
-}: {
-  title: string;
-  label: string;
-  amount: string;
-  rows: string[][];
-  fresh?: Fresh | false;
-  banner?: ReactNode;
-  bar?: number;
-  children?: ReactNode;
-}) {
-  return (
-    <>
-      <p className="flex items-center gap-2 border-b border-[#D5E1F0] bg-white px-4 pt-10 pb-2.5 text-[0.9rem] font-medium">
-        <WaveMark className="h-5 w-5 shrink-0" />
-        {title}
-        <span className="ms-auto flex shrink-0 -space-x-1.5 rtl:space-x-reverse">
-          {tones.slice(0, 3).map((c) => (
-            <i
-              key={c}
-              className="h-5 w-5 rounded-full ring-2 ring-white"
-              style={{ background: c }}
-            />
-          ))}
-        </span>
-      </p>
-      {banner}
-      <div className="flex min-h-0 flex-1 flex-col gap-2.5 p-3">
-        <div className="rounded-2xl bg-[#0A66C2] px-3.5 py-2.5 text-white">
-          <p className="text-[0.72rem] text-[#D9E9FB]">{label}</p>
-          <p key={amount} className="hd-in font-mono text-[1.45rem] leading-tight font-medium">
-            {amount}
-          </p>
-          {bar !== undefined && (
-            <p className="mt-1.5 mb-1 h-1.5 overflow-hidden rounded-full bg-white/25">
-              <i
-                className="block h-full rounded-full bg-white transition-[width] duration-700 motion-reduce:transition-none"
-                style={{ width: `${bar}%` }}
-              />
-            </p>
-          )}
-        </div>
-        <div className="divide-y divide-[#E4ECF6] rounded-2xl border border-[#D5E1F0] bg-white px-3">
-          {fresh && (
-            <p className="hd-in flex items-center gap-2 py-2">
-              <span className="min-w-0 font-medium">
-                {fresh.item}
-                {fresh.tag && (
-                  <span
-                    key={fresh.tag}
-                    className={`hd-in block text-[0.68rem] font-normal ${fresh.warn ? 'text-[#B45309]' : 'text-[#047857]'}`}
-                  >
-                    {fresh.tag}
-                  </span>
-                )}
-              </span>
-              <span className="ms-auto font-mono font-medium">{fresh.amount}</span>
-            </p>
-          )}
-          {rows.map(([item, value]) => (
-            <p key={item} className="flex items-center gap-2 py-2 text-[#4B5D78]">
-              {item}
-              <span className="ms-auto font-mono">{value}</span>
-            </p>
-          ))}
-        </div>
-        {children}
-      </div>
-    </>
-  );
-}
-
-/** Somebody else's lock screen with the push they get. */
-const Lock = ({ title, body, now }: { title: string; body: string; now: string }) => (
-  <div className={`flex flex-1 flex-col items-center px-3 pt-16 ${wallpaper}`}>
-    <p className="font-display text-[3.4rem] leading-none font-extralight">9:41</p>
-    <div
-      style={delay(0.3)}
-      className="hd-in mt-8 w-full rounded-2xl bg-white/95 p-3 text-start text-[#08182E]"
-    >
-      <p className={`${muted} flex items-center gap-1.5`}>
-        <WaveMark className="h-4 w-4" />
-        Waves
-        <span className="ms-auto">{now}</span>
-      </p>
-      <p className="mt-1.5 font-semibold">{title}</p>
-      <p className={muted}>{body}</p>
-    </div>
-  </div>
-);
-
 type Scene<K extends keyof Demo> = { t: Demo; s: Demo[K]; beat: number };
-
-/** Scene 4: staff photograph a receipt; the owner gets the push and approves. */
-function Work({ s, beat, now }: Scene<'work'> & { now: string }) {
-  if (beat === 0)
-    return (
-      <div className="grid flex-1 place-items-center bg-[#020A18]">
-        <div className="relative w-[62%] space-y-2.5 overflow-hidden rounded-md bg-white p-4">
-          <i className="block h-2 w-1/2 rounded bg-[#08182E]" />
-          {['70%', '55%', '80%', '45%'].map((w) => (
-            <i key={w} className="block h-1.5 rounded bg-[#B7C8DE]" style={{ width: w }} />
-          ))}
-          <p className="flex justify-between border-t border-dashed border-[#B7C8DE] pt-2 font-mono text-[0.8rem] font-medium">
-            {s.item}
-            <span>{s.amount}</span>
-          </p>
-          <i className="hd-scan absolute inset-x-0 top-0 h-0.5 bg-[#4DA3F5] shadow-[0_0_12px_2px_#4DA3F5]" />
-        </div>
-      </div>
-    );
-  if (beat === 2) return <Lock title={s.notifTitle} body={s.notifBody} now={now} />;
-  return (
-    <App
-      title={s.group}
-      label={s.pending}
-      amount={s.amount}
-      rows={s.rows}
-      fresh={beat === 1 && { ...s, tag: s.pending, warn: true }}
-    >
-      {beat === 1 && <Done>{s.sent}</Done>}
-      {beat === 3 && (
-        <div className={card}>
-          <p className="flex items-baseline justify-between gap-3 font-medium">
-            {s.who} · {s.item}
-            <span className="font-mono text-[1.05rem]">{s.amount}</span>
-          </p>
-          <p className={`${button} hd-press mt-2.5 mb-2`} style={delay(0.6)}>
-            {s.approve}
-          </p>
-          <Done d={1}>{s.approved}</Done>
-        </div>
-      )}
-    </App>
-  );
-}
 
 /** Scene 2, wrist: say it, and it is saved for review (a watch entry is not split from the wrist). */
 function Watch({ w, beat, on }: { w: Demo['watch']; beat: number; on: boolean }) {
@@ -329,7 +177,7 @@ export function HeroStage({ t, children }: { t: Demo; children: ReactNode }) {
   };
 
   // A new key replays the screen's entrance whenever the phone shows a different screen.
-  const screen = `${scene}-${scene === 3 ? beat : SHOTS[scene][beat]}`;
+  const screen = `${scene}-${SHOTS[scene][beat]}`;
 
   return (
     <section className="on-dark relative isolate overflow-hidden bg-[#06142B] text-white">
@@ -359,21 +207,14 @@ export function HeroStage({ t, children }: { t: Demo; children: ReactNode }) {
         >
           <div className="h-[31rem] rounded-[2.7rem] bg-[#0B1B33] p-2 shadow-[0_40px_100px_rgb(0_0_0_/_0.6)] ring-1 ring-white/25">
             <div className="relative flex h-full flex-col overflow-hidden rounded-[2.2rem] bg-[#F6FAFF]">
-              {scene === 3 && (
-                <i className="absolute top-2 left-1/2 z-10 h-5 w-20 -translate-x-1/2 rounded-full bg-[#0B1B33]" />
-              )}
               <div key={screen} className="hd-in flex min-h-0 flex-1 flex-col">
-                {scene === 3 ? (
-                  <Work t={t} s={t.work} beat={beat} now={t.watch.now} />
-                ) : (
-                  <Image
-                    src={`/home/screens/${SHOTS[scene][beat]}.webp`}
-                    width={540}
-                    height={1200}
-                    alt=""
-                    className="h-full w-full object-cover object-top"
-                  />
-                )}
+                <Image
+                  src={`/home/screens/${SHOTS[scene][beat]}.webp`}
+                  width={540}
+                  height={1200}
+                  alt=""
+                  className="h-full w-full object-cover object-top"
+                />
               </div>
             </div>
           </div>
