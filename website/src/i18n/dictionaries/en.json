@@ -367,58 +367,173 @@
     "viewLess": "Show fewer",
     "helpBefore": "Anything else, ask a person:",
     "helpEmail": "hello@wavs.co.in",
+    "categoriesLabel": "Topics",
+    "searchPlaceholder": "Search questions",
+    "noResults": "No question matches that. Try another word, or write to us.",
+    "categories": {
+      "all": "All",
+      "start": "Getting started",
+      "split": "Splitting & groups",
+      "voice": "Voice & AI",
+      "money": "Payments",
+      "pricing": "Pricing",
+      "privacy": "Privacy & data"
+    },
     "items": [
       {
+        "c": "pricing",
         "q": "Is Waves really free?",
         "a": "Yes. People, expenses, currencies, splits, offline use and settling up are unlimited on the free plan, and your first group is free. A few things cost credits, which you earn by watching a short ad. The free plan never expires, and new accounts also get 15 days of Pro free, with no card needed."
       },
       {
-        "q": "What does Pro add?",
-        "a": "Pro has no ads and adds 100 AI voice commands and 300 receipt scans a month, with use on up to 3 devices. In India Pro is ₹79 a month or ₹699 a year; other countries are priced in the app store."
-      },
-      {
-        "q": "Can couples and families share a household budget?",
-        "a": "Yes. Make a Home or Couple group and choose Share it. The home has one pot, a monthly budget, upcoming bills and income, and nobody owes anybody. Entries marked Only me stay private to the person who added them."
-      },
-      {
+        "c": "start",
         "q": "Does everyone need to install the app?",
         "a": "No. Share a link or a QR code and people can join and see the group in a browser, with no download. Joining needs a free account, made in a minute with Google, Apple or an email address. If they want the app later, the ledger follows them."
       },
       {
-        "q": "What do you do with my data?",
-        "a": "As little as we can. The ledger on your device is encrypted at rest, receipt photos can stay on your device or in your own cloud storage, and we never sell data. Free is ad-supported, with banner ads on some screens and short ads you can watch for credits; Pro has none. The shared ledger is on our server because that is what lets several phones agree — it is not end-to-end encrypted, and we would rather say so plainly."
+        "c": "split",
+        "q": "How can I split a bill?",
+        "a": "Equally, by exact amounts, by shares, by percentage, or item by item. Pick who paid and who was in, and Waves does the maths."
       },
       {
-        "q": "Does Waves show ads?",
-        "a": "On Free, yes. Banner ads show on some screens, such as Home, Friends and a group's expense list, never on the settle-up screen. You can also watch a short ad for 6 credits (you can hold up to 30). Credits pay for AI voice (1 credit), receipt scans after the first 20 a month (2), exports (6) and extra groups (6; your first group is free). They are non-personalized and we do not track you across apps. Pro has no ads at all."
-      },
-      {
-        "q": "Can I import or export my data?",
-        "a": "Yes. You can export your ledger from the app; on Free an export costs 6 credits. Your data is yours to take with you."
-      },
-      {
-        "q": "Can I add expenses by voice?",
-        "a": "Yes. Free includes 10 AI voice commands a month; after that each costs 1 credit. Pro has no ads and includes 100 AI voice commands a month."
-      },
-      {
-        "q": "What happens when I have no signal?",
-        "a": "Adding, editing and splitting keep working. Waves writes every expense to your phone first, so none of it needs the network. When you reconnect it syncs in the background and reconciles anything that changed while you were away."
-      },
-      {
-        "q": "Does Waves work with more than one currency?",
-        "a": "Yes. Every amount is stored in the currency it was spent in, as whole minor units rather than as a decimal, so nothing drifts. You can fix the exchange rate you actually got for one bill, for one person, or for a whole trip, and every ISO 4217 currency is supported."
-      },
-      {
+        "c": "money",
         "q": "Does Waves move money?",
         "a": "No, and that is deliberate. Waves works out who pays whom and how much, then hands that to a payment app you already use — a bank transfer, UPI, Pix, SEPA, PayNow, Venmo, PayPal or cash. Your money never passes through us, and Waves is not a bank."
       },
       {
+        "c": "voice",
+        "q": "Can I add expenses by voice?",
+        "a": "Yes. Free includes 10 AI voice commands a month; after that each costs 1 credit. Pro has no ads and includes 100 AI voice commands a month."
+      },
+      {
+        "c": "start",
+        "q": "What happens when I have no signal?",
+        "a": "Adding, editing and splitting keep working. Waves writes every expense to your phone first, so none of it needs the network. When you reconnect it syncs in the background and reconciles anything that changed while you were away."
+      },
+      {
+        "c": "privacy",
+        "q": "What do you do with my data?",
+        "a": "As little as we can. The ledger on your device is encrypted at rest, receipt photos can stay on your device or in your own cloud storage, and we never sell data. Free is ad-supported, with banner ads on some screens and short ads you can watch for credits; Pro has none. The shared ledger is on our server because that is what lets several phones agree — it is not end-to-end encrypted, and we would rather say so plainly."
+      },
+      {
+        "c": "pricing",
+        "q": "What does Pro add?",
+        "a": "Pro has no ads and adds 100 AI voice commands and 300 receipt scans a month, with use on up to 3 devices. In India Pro is ₹79 a month or ₹699 a year; other countries are priced in the app store."
+      },
+      {
+        "c": "start",
+        "q": "Can I add someone who is not on Waves?",
+        "a": "Yes. A name is enough to start. They do not need the app or an account to be in your group. Send them the invite link when they are ready to join."
+      },
+      {
+        "c": "start",
+        "q": "Is there a web app?",
+        "a": "Yes. Open app.wavs.co.in in any browser and sign in with the same account. Your groups, expenses and balances are the same ones you see on your phone. Personal money is in the phone app."
+      },
+      {
+        "c": "start",
+        "q": "Does Waves work on a watch? Are there widgets?",
+        "a": "On Apple Watch, yes. Say an expense or dial the amount, and it goes to your phone. There are home-screen widgets for iPhone and Android too. Wear OS is coming soon."
+      },
+      {
+        "c": "start",
         "q": "Where can I use it?",
         "a": "Waves is not tied to a payment network or a banking licence, so there is nothing to roll out country by country — you can use it wherever you can install the app or open the web app. UPI settle-up is built for India, and other payment apps work the same way: Waves hands over the amount and you pay."
       },
       {
+        "c": "start",
         "q": "Which languages does it speak?",
         "a": "English, Hindi, Tamil and Arabic, with Arabic laid out right to left."
+      },
+      {
+        "c": "split",
+        "q": "Can a family or a couple count as one in a split?",
+        "a": "Yes. In a group, put the people who pay together into a family. You can then split a bill between families instead of between people, and each family settles as one, through the person you choose."
+      },
+      {
+        "c": "split",
+        "q": "Can couples and families share a household budget?",
+        "a": "Yes. Make a Home or Couple group and choose Share it. The home has one pot, a monthly budget, upcoming bills and income, and nobody owes anybody. Entries marked Only me stay private to the person who added them."
+      },
+      {
+        "c": "split",
+        "q": "Can I set up bills that repeat, like rent?",
+        "a": "Yes. Add the expense once and turn on Repeat. Waves adds it on its date for everyone in the group. You can set an end date."
+      },
+      {
+        "c": "split",
+        "q": "What happens when a friend leaves a group?",
+        "a": "Waves asks them to settle up first, so no balance is left hanging. After they leave, the group carries on and what they added stays in the history."
+      },
+      {
+        "c": "split",
+        "q": "Does Waves work with more than one currency?",
+        "a": "Yes. Every amount is stored in the currency it was spent in, as whole minor units rather than as a decimal, so nothing drifts. You can fix the exchange rate you actually got for one bill, for one person, or for a whole trip, and every ISO 4217 currency is supported."
+      },
+      {
+        "c": "split",
+        "q": "Can I track my own spending too?",
+        "a": "Yes. The Personal space in the phone app is private to you. It shows spending by category, monthly budgets, loans you lent or borrowed, and bills that repeat. Nothing in it is shared with a group."
+      },
+      {
+        "c": "split",
+        "q": "Can a business use Waves?",
+        "a": "Yes. With Waves for companies, staff add expenses with a photo and you approve in a tap. It also keeps advances, daily allowance, wages and attendance. It works on iPhone, Android and the web."
+      },
+      {
+        "c": "voice",
+        "q": "Can I scan a receipt?",
+        "a": "Yes. Take a photo of the bill and Waves reads it. You check the details before it is saved. Free includes 20 scans a month, then 2 credits each; Pro includes 300 a month."
+      },
+      {
+        "c": "voice",
+        "q": "Can I use Waves from Claude or ChatGPT?",
+        "a": "Yes. Waves has an MCP server at https://app.wavs.co.in/api/mcp. Add that address to Claude, ChatGPT or another MCP client, then approve it in your browser. The assistant sees only your data, and it can never move money. Set-up steps are at wavs.co.in/mcp."
+      },
+      {
+        "c": "money",
+        "q": "How do I settle up?",
+        "a": "Open Settle up and Waves shows who pays whom, and how much. Tap to pay and your payment app opens with the amount ready: UPI in India, or the app you already use elsewhere. Paid in cash? Record it and the balance clears."
+      },
+      {
+        "c": "money",
+        "q": "Does Waves cut down the number of payments?",
+        "a": "Yes. Waves nets out who owes whom and gives the fewest payments. Nine bills on a trip can end as just two payments."
+      },
+      {
+        "c": "money",
+        "q": "Does Waves connect to my bank account?",
+        "a": "No. Waves has no bank or card feed. In Personal you can paste a bank message to make an entry, and Pro can import a bank statement."
+      },
+      {
+        "c": "pricing",
+        "q": "How does the free Pro trial work?",
+        "a": "Every new account gets 15 days of Pro free. No card is needed, so nothing is charged when it ends. After that you carry on with the Free plan, unless you choose Pro."
+      },
+      {
+        "c": "pricing",
+        "q": "Does Waves show ads?",
+        "a": "On Free, yes. Banner ads show on some screens, such as Home, Friends and a group's expense list, never on the settle-up screen. You can also watch a short ad for 6 credits (you can hold up to 30). Credits pay for AI voice (1 credit), receipt scans after the first 20 a month (2), exports (6) and extra groups (6; your first group is free). They are non-personalized and we do not track you across apps. Pro has no ads at all."
+      },
+      {
+        "c": "pricing",
+        "q": "Can I use Waves on more than one phone?",
+        "a": "Yes. Sign in with the same account on each one and your ledger syncs between them. Pro covers up to 3 devices at a time; Free covers fewer."
+      },
+      {
+        "c": "privacy",
+        "q": "Can I import or export my data?",
+        "a": "Yes. Export your ledger as JSON, CSV or PDF; on Free an export costs 6 credits. You can also import expenses into a group from a CSV or Excel file, including a file exported from another split app. Your data is yours to take with you."
+      },
+      {
+        "c": "privacy",
+        "q": "Can I delete my account?",
+        "a": "Yes. Go to Settings, then Delete account, in the app or on the web. Your account and personal details are removed. Expenses you added to shared groups stay, without your name, because they are also your friends' record. If you have Pro, cancel it in your app store first."
+      },
+      {
+        "c": "privacy",
+        "q": "Is Waves open source?",
+        "a": "Yes. The whole Waves app is open source under the AGPL-3.0 license, and the code is on GitHub. Anyone can read how money, data and sync are handled."
       }
     ]
   },
