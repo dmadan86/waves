@@ -2,7 +2,6 @@ import type { Dictionary } from '@/i18n/dictionaries';
 import type { Locale } from '@/i18n/config';
 import { Mic } from './icons';
 import { Button, Kicker } from './ui';
-import { VoiceTabs } from './voice-tabs';
 
 type Example = Dictionary['voice']['examples'][number];
 
@@ -165,8 +164,6 @@ export function VoiceBand({
 
   return (
     <section id="voice" aria-labelledby="voice-title" className="scroll-mt-20 py-6 lg:py-8">
-      {/* Old links to the assistant section (#agents) land here and open its tab. */}
-      <span id="agents" className="block scroll-mt-20" aria-hidden="true" />
       <div className="mx-auto w-full max-w-[73rem] px-5 sm:px-8">
         <Kicker>{t.eyebrow}</Kicker>
         <h2
@@ -176,15 +173,12 @@ export function VoiceBand({
           {t.title}
         </h2>
         <p className="mt-2.5 max-w-[40rem] text-[0.92rem] leading-[1.6] text-ink-2">{t.body}</p>
-        <div className="mt-5">
-          <VoiceTabs
-            label={t.tabsLabel}
-            tabs={[
-              { label: t.tabApp, panel: app },
-              { label: t.tabAssistant, panel: assistant },
-            ]}
-          />
-        </div>
+        <h3 className="mt-6 text-[1.05rem] font-bold text-ink">{t.tabApp}</h3>
+        <div className="mt-3">{app}</div>
+        <h3 id="agents" className="mt-8 scroll-mt-20 text-[1.05rem] font-bold text-ink">
+          {t.tabAssistant}
+        </h3>
+        <div className="mt-3">{assistant}</div>
       </div>
     </section>
   );
