@@ -1966,7 +1966,7 @@
   "showcase": {
     "eyebrow": "See it in action",
     "title": "From the bill to settled, in a few taps.",
-    "lead": "Real screens from the app. Add an expense the way you would tell a friend, and Waves works out who owes whom.",
+    "lead": "See who owes you, remind them in a tap, and scan the bill.",
     "items": [
       {
         "title": "See what you are owed",
@@ -1979,24 +1979,9 @@
         "alt": "Waves friends screen showing a dinner split, a Remind button and a message sent to a friend"
       },
       {
-        "title": "Just say it",
-        "body": "Say Dinner 120 with Sam and Maya. Waves fills in the amount, the people and the shares.",
-        "alt": "Waves add by voice screen turning a spoken sentence into a split expense"
-      },
-      {
         "title": "Scan the bill, pick what is yours",
         "body": "Photograph a receipt, tick your items and tax and tip are shared in. Nobody pays for the other table.",
         "alt": "Waves scan screen listing receipt items with the user share confirmed"
-      },
-      {
-        "title": "Your own money, planned",
-        "body": "Budgets, recurring bills, loans and every transaction in one calm place that only you can see.",
-        "alt": "Waves transactions screen with monthly income, expenses and net"
-      },
-      {
-        "title": "Couples, rentals, even your company",
-        "body": "Separate spaces for a partner, a family, a rental or a team, all inside the same app.",
-        "alt": "Waves home menu with personal, family, group and company spaces"
       }
     ]
   }
