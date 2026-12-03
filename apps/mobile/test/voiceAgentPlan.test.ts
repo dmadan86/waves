@@ -212,6 +212,43 @@ describe('expenseWriteFromAction', () => {
     expect(total).toBe(50000n);
   });
 
+  it('keeps a third-party payer, a one-person split, an exact split and a spoken date', () => {
+    const paidForMe = expenseWriteFromAction(
+      {
+        ...dinner,
+        paidByMemberId: 'm2',
+        split: { mode: 'equal' as const, shares: [{ memberId: 'm1' }] },
+        date: '2026-10-06',
+      },
+      group,
+      'e1',
+      '2026-10-07',
+    );
+    expect(paidForMe?.payers).toEqual({ m2: 50000n });
+    expect(paidForMe?.participants).toEqual(['m1']);
+    expect(paidForMe?.expectedShares).toEqual({ m1: 50000n });
+    expect(paidForMe?.expenseDate).toBe('2026-10-06');
+
+    const ravi200 = expenseWriteFromAction(
+      {
+        ...dinner,
+        amountMinor: '100000',
+        split: {
+          mode: 'exact' as const,
+          shares: [
+            { memberId: 'm1', value: '40000' },
+            { memberId: 'm2', value: '20000' },
+            { memberId: 'm3', value: '40000' },
+          ],
+        },
+      },
+      group,
+      'e2',
+      '2026-10-07',
+    );
+    expect(ravi200?.expectedShares).toEqual({ m1: 40000n, m2: 20000n, m3: 40000n });
+  });
+
   it('rejects exact shares that do not add up, and unknown members', () => {
     const bad = {
       ...dinner,

@@ -2021,5 +2021,985 @@
       },
       "contains": ["company"]
     }
+  },
+  {
+    "id": "EV-95",
+    "lang": "en",
+    "text": "I paid 1,200 for dinner, everyone except Ravi.",
+    "context": "office",
+    "expect": {
+      "tool": "add_expense",
+      "args": {
+        "groupId": "g-office",
+        "description": "dinner",
+        "amountMinor": "120000",
+        "currency": "INR",
+        "paidByMemberId": "m-o-me",
+        "split": {
+          "mode": "equal",
+          "shares": [
+            {
+              "memberId": "m-o-me"
+            },
+            {
+              "memberId": "m-o-madank"
+            },
+            {
+              "memberId": "m-o-john"
+            },
+            {
+              "memberId": "m-o-priya"
+            }
+          ]
+        }
+      }
+    }
+  },
+  {
+    "id": "EV-96",
+    "lang": "en",
+    "text": "dinner 900 without Ravi and John",
+    "context": "office",
+    "expect": {
+      "tool": "add_expense",
+      "args": {
+        "groupId": "g-office",
+        "description": "dinner",
+        "amountMinor": "90000",
+        "currency": "INR",
+        "paidByMemberId": "m-o-me",
+        "split": {
+          "mode": "equal",
+          "shares": [
+            {
+              "memberId": "m-o-me"
+            },
+            {
+              "memberId": "m-o-madank"
+            },
+            {
+              "memberId": "m-o-priya"
+            }
+          ]
+        }
+      }
+    }
+  },
+  {
+    "id": "EV-97",
+    "lang": "hinglish",
+    "text": "dinner 1200 sabke liye, Ravi ko chhodke",
+    "context": "office",
+    "expect": {
+      "tool": "add_expense",
+      "args": {
+        "groupId": "g-office",
+        "description": "dinner",
+        "amountMinor": "120000",
+        "currency": "INR",
+        "paidByMemberId": "m-o-me",
+        "split": {
+          "mode": "equal",
+          "shares": [
+            {
+              "memberId": "m-o-me"
+            },
+            {
+              "memberId": "m-o-madank"
+            },
+            {
+              "memberId": "m-o-john"
+            },
+            {
+              "memberId": "m-o-priya"
+            }
+          ]
+        }
+      }
+    }
+  },
+  {
+    "id": "EV-98",
+    "lang": "en",
+    "text": "John paid 500 for me.",
+    "context": "office",
+    "expect": {
+      "tool": "add_expense",
+      "args": {
+        "groupId": "g-office",
+        "description": "expense",
+        "amountMinor": "50000",
+        "currency": "INR",
+        "paidByMemberId": "m-o-john",
+        "split": {
+          "mode": "equal",
+          "shares": [
+            {
+              "memberId": "m-o-me"
+            }
+          ]
+        }
+      }
+    },
+    "loose": ["description"]
+  },
+  {
+    "id": "EV-99",
+    "lang": "hinglish",
+    "text": "John ne 500 diye mere liye",
+    "context": "office",
+    "expect": {
+      "tool": "add_expense",
+      "args": {
+        "groupId": "g-office",
+        "description": "expense",
+        "amountMinor": "50000",
+        "currency": "INR",
+        "paidByMemberId": "m-o-john",
+        "split": {
+          "mode": "equal",
+          "shares": [
+            {
+              "memberId": "m-o-me"
+            }
+          ]
+        }
+      }
+    },
+    "loose": ["description"]
+  },
+  {
+    "id": "EV-100",
+    "lang": "correction",
+    "text": "Coffee was 250. Actually, make it 350.",
+    "context": "office",
+    "expect": {
+      "tool": "add_expense",
+      "args": {
+        "groupId": "g-office",
+        "description": "coffee",
+        "amountMinor": "35000",
+        "currency": "INR",
+        "paidByMemberId": "m-o-me",
+        "split": {
+          "mode": "equal",
+          "shares": [
+            {
+              "memberId": "m-o-me"
+            },
+            {
+              "memberId": "m-o-madank"
+            },
+            {
+              "memberId": "m-o-ravi"
+            },
+            {
+              "memberId": "m-o-john"
+            },
+            {
+              "memberId": "m-o-priya"
+            }
+          ]
+        }
+      }
+    }
+  },
+  {
+    "id": "EV-101",
+    "lang": "correction",
+    "text": "cab 400, no wait, 450",
+    "context": "office",
+    "expect": {
+      "tool": "add_expense",
+      "args": {
+        "groupId": "g-office",
+        "description": "cab",
+        "amountMinor": "45000",
+        "currency": "INR",
+        "paidByMemberId": "m-o-me",
+        "split": {
+          "mode": "equal",
+          "shares": [
+            {
+              "memberId": "m-o-me"
+            },
+            {
+              "memberId": "m-o-madank"
+            },
+            {
+              "memberId": "m-o-ravi"
+            },
+            {
+              "memberId": "m-o-john"
+            },
+            {
+              "memberId": "m-o-priya"
+            }
+          ]
+        }
+      }
+    }
+  },
+  {
+    "id": "EV-102",
+    "lang": "en",
+    "text": "Paid 500 for petrol and 200 for coffee.",
+    "context": "office",
+    "expect": [
+      {
+        "tool": "add_expense",
+        "args": {
+          "groupId": "g-office",
+          "description": "petrol",
+          "amountMinor": "50000",
+          "currency": "INR",
+          "paidByMemberId": "m-o-me",
+          "split": {
+            "mode": "equal",
+            "shares": [
+              {
+                "memberId": "m-o-me"
+              },
+              {
+                "memberId": "m-o-madank"
+              },
+              {
+                "memberId": "m-o-ravi"
+              },
+              {
+                "memberId": "m-o-john"
+              },
+              {
+                "memberId": "m-o-priya"
+              }
+            ]
+          }
+        }
+      },
+      {
+        "tool": "add_expense",
+        "args": {
+          "groupId": "g-office",
+          "description": "coffee",
+          "amountMinor": "20000",
+          "currency": "INR",
+          "paidByMemberId": "m-o-me",
+          "split": {
+            "mode": "equal",
+            "shares": [
+              {
+                "memberId": "m-o-me"
+              },
+              {
+                "memberId": "m-o-madank"
+              },
+              {
+                "memberId": "m-o-ravi"
+              },
+              {
+                "memberId": "m-o-john"
+              },
+              {
+                "memberId": "m-o-priya"
+              }
+            ]
+          }
+        }
+      }
+    ]
+  },
+  {
+    "id": "EV-103",
+    "lang": "hinglish",
+    "text": "petrol 500 aur coffee 200",
+    "context": "office",
+    "expect": [
+      {
+        "tool": "add_expense",
+        "args": {
+          "groupId": "g-office",
+          "description": "petrol",
+          "amountMinor": "50000",
+          "currency": "INR",
+          "paidByMemberId": "m-o-me",
+          "split": {
+            "mode": "equal",
+            "shares": [
+              {
+                "memberId": "m-o-me"
+              },
+              {
+                "memberId": "m-o-madank"
+              },
+              {
+                "memberId": "m-o-ravi"
+              },
+              {
+                "memberId": "m-o-john"
+              },
+              {
+                "memberId": "m-o-priya"
+              }
+            ]
+          }
+        }
+      },
+      {
+        "tool": "add_expense",
+        "args": {
+          "groupId": "g-office",
+          "description": "coffee",
+          "amountMinor": "20000",
+          "currency": "INR",
+          "paidByMemberId": "m-o-me",
+          "split": {
+            "mode": "equal",
+            "shares": [
+              {
+                "memberId": "m-o-me"
+              },
+              {
+                "memberId": "m-o-madank"
+              },
+              {
+                "memberId": "m-o-ravi"
+              },
+              {
+                "memberId": "m-o-john"
+              },
+              {
+                "memberId": "m-o-priya"
+              }
+            ]
+          }
+        }
+      }
+    ]
+  },
+  {
+    "id": "EV-104",
+    "lang": "en",
+    "text": "Yesterday's dinner was 2,400.",
+    "context": "office",
+    "expect": {
+      "tool": "add_expense",
+      "args": {
+        "groupId": "g-office",
+        "description": "dinner",
+        "amountMinor": "240000",
+        "currency": "INR",
+        "paidByMemberId": "m-o-me",
+        "split": {
+          "mode": "equal",
+          "shares": [
+            {
+              "memberId": "m-o-me"
+            },
+            {
+              "memberId": "m-o-madank"
+            },
+            {
+              "memberId": "m-o-ravi"
+            },
+            {
+              "memberId": "m-o-john"
+            },
+            {
+              "memberId": "m-o-priya"
+            }
+          ]
+        },
+        "date": "2026-10-20"
+      }
+    }
+  },
+  {
+    "id": "EV-105",
+    "lang": "hinglish",
+    "text": "kal ka dinner 2400",
+    "context": "office",
+    "expect": {
+      "tool": "add_expense",
+      "args": {
+        "groupId": "g-office",
+        "description": "dinner",
+        "amountMinor": "240000",
+        "currency": "INR",
+        "paidByMemberId": "m-o-me",
+        "split": {
+          "mode": "equal",
+          "shares": [
+            {
+              "memberId": "m-o-me"
+            },
+            {
+              "memberId": "m-o-madank"
+            },
+            {
+              "memberId": "m-o-ravi"
+            },
+            {
+              "memberId": "m-o-john"
+            },
+            {
+              "memberId": "m-o-priya"
+            }
+          ]
+        },
+        "date": "2026-10-20"
+      }
+    }
+  },
+  {
+    "id": "EV-106",
+    "lang": "en",
+    "text": "Split 1,000 between us, but John only pays 200.",
+    "context": "office",
+    "expect": {
+      "tool": "add_expense",
+      "args": {
+        "groupId": "g-office",
+        "description": "expense",
+        "amountMinor": "100000",
+        "currency": "INR",
+        "paidByMemberId": "m-o-me",
+        "split": {
+          "mode": "exact",
+          "shares": [
+            {
+              "memberId": "m-o-me",
+              "value": "20000"
+            },
+            {
+              "memberId": "m-o-madank",
+              "value": "20000"
+            },
+            {
+              "memberId": "m-o-ravi",
+              "value": "20000"
+            },
+            {
+              "memberId": "m-o-john",
+              "value": "20000"
+            },
+            {
+              "memberId": "m-o-priya",
+              "value": "20000"
+            }
+          ]
+        }
+      }
+    },
+    "loose": ["description"],
+    "alt": [
+      [
+        {
+          "tool": "add_expense",
+          "args": {
+            "groupId": "g-office",
+            "description": "expense",
+            "amountMinor": "100000",
+            "currency": "INR",
+            "paidByMemberId": "m-o-me",
+            "split": {
+              "mode": "equal",
+              "shares": [
+                {
+                  "memberId": "m-o-me"
+                },
+                {
+                  "memberId": "m-o-madank"
+                },
+                {
+                  "memberId": "m-o-ravi"
+                },
+                {
+                  "memberId": "m-o-john"
+                },
+                {
+                  "memberId": "m-o-priya"
+                }
+              ]
+            }
+          }
+        }
+      ]
+    ]
+  },
+  {
+    "id": "EV-107",
+    "lang": "en",
+    "text": "Split 1,000 between me, Ravi and John, but John only pays 200.",
+    "context": "office",
+    "expect": {
+      "tool": "add_expense",
+      "args": {
+        "groupId": "g-office",
+        "description": "expense",
+        "amountMinor": "100000",
+        "currency": "INR",
+        "paidByMemberId": "m-o-me",
+        "split": {
+          "mode": "exact",
+          "shares": [
+            {
+              "memberId": "m-o-me",
+              "value": "40000"
+            },
+            {
+              "memberId": "m-o-ravi",
+              "value": "40000"
+            },
+            {
+              "memberId": "m-o-john",
+              "value": "20000"
+            }
+          ]
+        }
+      }
+    },
+    "loose": ["description"]
+  },
+  {
+    "id": "EV-108",
+    "lang": "hinglish",
+    "text": "1000 me, Ravi aur John mein baanto, John sirf 200 dega",
+    "context": "office",
+    "expect": {
+      "tool": "add_expense",
+      "args": {
+        "groupId": "g-office",
+        "description": "expense",
+        "amountMinor": "100000",
+        "currency": "INR",
+        "paidByMemberId": "m-o-me",
+        "split": {
+          "mode": "exact",
+          "shares": [
+            {
+              "memberId": "m-o-me",
+              "value": "40000"
+            },
+            {
+              "memberId": "m-o-ravi",
+              "value": "40000"
+            },
+            {
+              "memberId": "m-o-john",
+              "value": "20000"
+            }
+          ]
+        }
+      }
+    },
+    "loose": ["description"]
+  },
+  {
+    "id": "EV-109",
+    "lang": "clarify",
+    "text": "Madan paid 500 rupees.",
+    "context": "office",
+    "expect": {
+      "tool": "ask_clarification",
+      "args": {
+        "question": "Which Madan?"
+      }
+    }
+  },
+  {
+    "id": "EV-110",
+    "lang": "clarify",
+    "text": "Madan paid 300 for lunch",
+    "context": "office",
+    "expect": {
+      "tool": "ask_clarification",
+      "args": {
+        "question": "Which Madan?"
+      }
+    }
+  },
+  {
+    "id": "EV-111",
+    "lang": "clarify",
+    "text": "Madan ne 500 diye",
+    "context": "office",
+    "expect": {
+      "tool": "ask_clarification",
+      "args": {
+        "question": "Which Madan?"
+      }
+    }
+  },
+  {
+    "id": "EV-112",
+    "lang": "en",
+    "text": "Madan Kumar paid 500 rupees.",
+    "context": "office",
+    "expect": {
+      "tool": "add_expense",
+      "args": {
+        "groupId": "g-office",
+        "description": "expense",
+        "amountMinor": "50000",
+        "currency": "INR",
+        "paidByMemberId": "m-o-madank",
+        "split": {
+          "mode": "equal",
+          "shares": [
+            {
+              "memberId": "m-o-me"
+            },
+            {
+              "memberId": "m-o-madank"
+            },
+            {
+              "memberId": "m-o-ravi"
+            },
+            {
+              "memberId": "m-o-john"
+            },
+            {
+              "memberId": "m-o-priya"
+            }
+          ]
+        }
+      }
+    },
+    "loose": ["description"]
+  },
+  {
+    "id": "EV-113",
+    "lang": "en",
+    "text": "Lunch was 50 dollars.",
+    "context": "office",
+    "expect": {
+      "tool": "add_expense",
+      "args": {
+        "groupId": "g-office",
+        "description": "lunch",
+        "amountMinor": "5000",
+        "currency": "USD",
+        "paidByMemberId": "m-o-me",
+        "split": {
+          "mode": "equal",
+          "shares": [
+            {
+              "memberId": "m-o-me"
+            },
+            {
+              "memberId": "m-o-madank"
+            },
+            {
+              "memberId": "m-o-ravi"
+            },
+            {
+              "memberId": "m-o-john"
+            },
+            {
+              "memberId": "m-o-priya"
+            }
+          ]
+        }
+      }
+    }
+  },
+  {
+    "id": "EV-114",
+    "lang": "en",
+    "text": "lunch 50 dollars",
+    "context": "office",
+    "expect": {
+      "tool": "add_expense",
+      "args": {
+        "groupId": "g-office",
+        "description": "lunch",
+        "amountMinor": "5000",
+        "currency": "USD",
+        "paidByMemberId": "m-o-me",
+        "split": {
+          "mode": "equal",
+          "shares": [
+            {
+              "memberId": "m-o-me"
+            },
+            {
+              "memberId": "m-o-madank"
+            },
+            {
+              "memberId": "m-o-ravi"
+            },
+            {
+              "memberId": "m-o-john"
+            },
+            {
+              "memberId": "m-o-priya"
+            }
+          ]
+        }
+      }
+    }
+  },
+  {
+    "id": "EV-115",
+    "lang": "hinglish",
+    "text": "lunch 50 dollar ka tha",
+    "context": "office",
+    "expect": {
+      "tool": "add_expense",
+      "args": {
+        "groupId": "g-office",
+        "description": "lunch",
+        "amountMinor": "5000",
+        "currency": "USD",
+        "paidByMemberId": "m-o-me",
+        "split": {
+          "mode": "equal",
+          "shares": [
+            {
+              "memberId": "m-o-me"
+            },
+            {
+              "memberId": "m-o-madank"
+            },
+            {
+              "memberId": "m-o-ravi"
+            },
+            {
+              "memberId": "m-o-john"
+            },
+            {
+              "memberId": "m-o-priya"
+            }
+          ]
+        }
+      }
+    }
+  },
+  {
+    "id": "EV-116",
+    "lang": "en",
+    "text": "Ravi returned 500 to me.",
+    "context": "office",
+    "expect": {
+      "tool": "record_settlement",
+      "args": {
+        "groupId": "g-office",
+        "fromMemberId": "m-o-ravi",
+        "toMemberId": "m-o-me",
+        "amountMinor": "50000",
+        "currency": "INR"
+      }
+    }
+  },
+  {
+    "id": "EV-117",
+    "lang": "en",
+    "text": "Ravi paid me back 500",
+    "context": "office",
+    "expect": {
+      "tool": "record_settlement",
+      "args": {
+        "groupId": "g-office",
+        "fromMemberId": "m-o-ravi",
+        "toMemberId": "m-o-me",
+        "amountMinor": "50000",
+        "currency": "INR"
+      }
+    }
+  },
+  {
+    "id": "EV-118",
+    "lang": "hinglish",
+    "text": "Ravi ne mujhe 500 wapas kiye",
+    "context": "office",
+    "expect": {
+      "tool": "record_settlement",
+      "args": {
+        "groupId": "g-office",
+        "fromMemberId": "m-o-ravi",
+        "toMemberId": "m-o-me",
+        "amountMinor": "50000",
+        "currency": "INR"
+      }
+    }
+  },
+  {
+    "id": "EV-119",
+    "lang": "clarify",
+    "text": "I paid for the kids as well.",
+    "context": "office",
+    "expect": {
+      "tool": "ask_clarification",
+      "args": {
+        "question": "Who are the kids?"
+      }
+    }
+  },
+  {
+    "id": "EV-120",
+    "lang": "clarify",
+    "text": "dinner 3000, I paid for the kids as well",
+    "context": "office",
+    "expect": {
+      "tool": "ask_clarification",
+      "args": {
+        "question": "Who are the kids?"
+      }
+    }
+  },
+  {
+    "id": "EV-121",
+    "lang": "clarify",
+    "text": "bachon ka bhi maine diya, dinner 3000",
+    "context": "office",
+    "expect": {
+      "tool": "ask_clarification",
+      "args": {
+        "question": "Who are the kids?"
+      }
+    }
+  },
+  {
+    "id": "EV-122",
+    "lang": "clarify",
+    "text": "Coffee, same people as yesterday.",
+    "context": "office:recent",
+    "expect": {
+      "tool": "ask_clarification",
+      "args": {
+        "question": "How much was the coffee?"
+      }
+    }
+  },
+  {
+    "id": "EV-123",
+    "lang": "en",
+    "text": "Coffee 250, same people as yesterday.",
+    "context": "office:recent",
+    "expect": {
+      "tool": "add_expense",
+      "args": {
+        "groupId": "g-office",
+        "description": "coffee",
+        "amountMinor": "25000",
+        "currency": "INR",
+        "paidByMemberId": "m-o-me",
+        "split": {
+          "mode": "equal",
+          "shares": [
+            {
+              "memberId": "m-o-me"
+            },
+            {
+              "memberId": "m-o-john"
+            },
+            {
+              "memberId": "m-o-priya"
+            }
+          ]
+        }
+      }
+    }
+  },
+  {
+    "id": "EV-124",
+    "lang": "clarify",
+    "text": "250",
+    "context": "office:recent",
+    "expect": {
+      "tool": "add_expense",
+      "args": {
+        "groupId": "g-office",
+        "description": "coffee",
+        "amountMinor": "25000",
+        "currency": "INR",
+        "paidByMemberId": "m-o-me",
+        "split": {
+          "mode": "equal",
+          "shares": [
+            {
+              "memberId": "m-o-me"
+            },
+            {
+              "memberId": "m-o-john"
+            },
+            {
+              "memberId": "m-o-priya"
+            }
+          ]
+        }
+      }
+    },
+    "followUp": {
+      "transcript": "Coffee, same people as yesterday.",
+      "question": "How much was the coffee?"
+    }
+  },
+  {
+    "id": "EV-125",
+    "lang": "hinglish",
+    "text": "coffee 250, wahi log jo kal the",
+    "context": "office:recent",
+    "expect": {
+      "tool": "add_expense",
+      "args": {
+        "groupId": "g-office",
+        "description": "coffee",
+        "amountMinor": "25000",
+        "currency": "INR",
+        "paidByMemberId": "m-o-me",
+        "split": {
+          "mode": "equal",
+          "shares": [
+            {
+              "memberId": "m-o-me"
+            },
+            {
+              "memberId": "m-o-john"
+            },
+            {
+              "memberId": "m-o-priya"
+            }
+          ]
+        }
+      }
+    }
+  },
+  {
+    "id": "EV-126",
+    "lang": "correction",
+    "text": "Delete the expense I just added.",
+    "context": "default",
+    "expect": {
+      "tool": "answer_question",
+      "args": {
+        "text": "Say \"delete that\" right after adding it, or open the expense and tap Delete."
+      },
+      "contains": ["delete that", "tap Delete", "Delete"]
+    }
+  },
+  {
+    "id": "EV-127",
+    "lang": "correction",
+    "text": "Delete the expense I just added.",
+    "context": "followup:group",
+    "expect": {
+      "tool": "delete_expense",
+      "args": {
+        "expenseId": "exp-group-1"
+      }
+    }
+  },
+  {
+    "id": "EV-128",
+    "lang": "correction",
+    "text": "abhi jo add kiya wo hata do",
+    "context": "followup:group",
+    "expect": {
+      "tool": "delete_expense",
+      "args": {
+        "expenseId": "exp-group-1"
+      }
+    }
   }
 ]

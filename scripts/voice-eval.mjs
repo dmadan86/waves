@@ -1,6 +1,6 @@
 #!/usr/bin/env node
 /**
- * Live LLM eval for the voice agent (spec 5.13, EV-01..EV-94).
+ * Live LLM eval for the voice agent (spec 5.13, EV-01..EV-128).
  *
  * Opt-in: needs OPENROUTER_API_KEY (default) or ANTHROPIC_API_KEY. It sends
  * each utterance in supabase/functions/voice-agent/evals/utterances.json through
@@ -106,14 +106,17 @@ const ACTION_TOOLS = new Set([
 
 function contextFor(name) {
   const none = name === 'noGroups';
+  const office = name.startsWith('office');
+  const world = office ? fixtures.office : fixtures;
   const base = buildContext({
-    groups: none ? [] : fixtures.groups,
-    members: none ? [] : fixtures.members,
-    balances: none ? [] : fixtures.balances,
+    groups: none ? [] : world.groups,
+    members: none ? [] : world.members,
+    balances: none || office ? [] : fixtures.balances,
     meProfileId: fixtures.meProfileId,
-    currentGroupId: none ? null : fixtures.currentGroupId,
+    currentGroupId: none ? null : world.currentGroupId,
     today: fixtures.today,
   });
+  if (name === 'office:recent') return { ...base, recent: fixtures.office.recent };
   if (name === 'followup:personal') return { ...base, saved: fixtures.saved.personal };
   if (name === 'followup:group') return { ...base, saved: fixtures.saved.group };
   return base;

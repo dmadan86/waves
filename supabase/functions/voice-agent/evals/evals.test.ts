@@ -3,7 +3,13 @@ import { beforeEach, describe, expect, it } from 'vitest';
 
 import { breaker, clearContextCache } from '../handler.ts';
 import { parseToolCalls } from '../logic.ts';
-import { fixtureContext, fixtures, WS2_LANDED, type EvalContextName } from './harness.ts';
+import {
+  fixtureContext,
+  fixtureRows,
+  fixtures,
+  WS2_LANDED,
+  type EvalContextName,
+} from './harness.ts';
 
 interface ExpectedCall {
   tool: string;
@@ -84,11 +90,11 @@ describe('eval fixture validation', () => {
     );
   }
 
-  it('EV-01..EV-94 exactly 94 unique sequential IDs and required language counts', () => {
-    expect(utterances).toHaveLength(94);
-    expect(new Set(utterances.map(({ id }) => id)).size).toBe(94);
+  it('EV-01..EV-128 exactly 128 unique sequential IDs and required language counts', () => {
+    expect(utterances).toHaveLength(128);
+    expect(new Set(utterances.map(({ id }) => id)).size).toBe(128);
     expect(utterances.map(({ id }) => id)).toEqual(
-      Array.from({ length: 94 }, (_, i) => `EV-${String(i + 1).padStart(2, '0')}`),
+      Array.from({ length: 128 }, (_, i) => `EV-${String(i + 1).padStart(2, '0')}`),
     );
     expect(
       Object.fromEntries(
@@ -106,11 +112,11 @@ describe('eval fixture validation', () => {
         ].map((lang) => [lang, utterances.filter((entry) => entry.lang === lang).length]),
       ),
     ).toEqual({
-      en: 41,
-      hinglish: 11,
+      en: 54,
+      hinglish: 19,
       'tamil-english': 6,
-      correction: 14,
-      clarify: 4,
+      correction: 19,
+      clarify: 12,
       tamil: 4,
       hindi: 4,
       arabic: 4,
@@ -122,6 +128,7 @@ describe('eval fixture validation', () => {
       'EV-68',
       'EV-69',
       'EV-70',
+      'EV-124',
     ]);
   });
 
@@ -138,8 +145,7 @@ describe('eval fixture validation', () => {
   it('EV-01..EV-70 every expected ID and amount resolves in its fixture context', () => {
     for (const entry of utterances) {
       const context = fixtureContext(entry.context);
-      const groups = entry.context === 'noGroups' ? [] : fixtures.groups;
-      const members = entry.context === 'noGroups' ? [] : fixtures.members;
+      const { groups, members } = fixtureRows(entry.context);
       for (const variant of [entry.expect, ...(entry.alt ?? [])]) {
         for (const { tool, args } of callsOf(variant)) {
           const visit = (value: unknown, key = '', groupId = args.groupId): void => {
