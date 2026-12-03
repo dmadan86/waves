@@ -481,10 +481,7 @@
     "back": "Back to home"
   },
   "agents": {
-    "eyebrow": "Ask, and watch it happen",
-    "title": "Do it by talking to your assistant",
-    "lead": "Just say what you want, and Waves gets it done.",
-    "body": "Ask who owes you, add an expense or settle up, without opening the app. Connect the AI assistant you already use; the technical set-up lives on its own page.",
+    "askLabel": "You ask",
     "clientsLabel": "Works with",
     "clients": ["Claude", "ChatGPT", "and more"],
     "cta": "Set it up",
@@ -521,48 +518,9 @@
         "reply": "You owe Omar $65",
         "replySub": "Recorded as pending. You pay in your payment app.",
         "rows": []
-      },
-      {
-        "title": "Create a group",
-        "sub": "Make a group and add people.",
-        "ask": "Make a group called Lisbon with Sam, Maya and Lena, and give me the invite link.",
-        "reply": "Group “Lisbon” created",
-        "replySub": "4 members · Invite link ready",
-        "rows": []
-      },
-      {
-        "title": "Edit an expense",
-        "sub": "Update or correct an expense.",
-        "ask": "The cab was $88, not $80.",
-        "reply": "Updated to $88",
-        "replySub": "Each share is now $22.",
-        "rows": []
-      },
-      {
-        "title": "See recent changes",
-        "sub": "Know what changed today.",
-        "ask": "What did you change in my groups today?",
-        "reply": "",
-        "replySub": "",
-        "rows": [
-          {
-            "k": "Added",
-            "v": "Cab · $80"
-          },
-          {
-            "k": "Created",
-            "v": "Lisbon"
-          }
-        ]
       }
     ],
-    "safetyTitle": "You stay in control",
-    "safety": [
-      "Approve each connection with a Waves sign-in.",
-      "It can never move money on its own.",
-      "It sees only your own groups.",
-      "Disconnect from the assistant anytime."
-    ]
+    "note": "It can never move money on its own."
   },
   "mcpPage": {
     "metaTitle": "Connect an AI agent to Waves (MCP)",
@@ -853,28 +811,15 @@
     "voiceVideoLabel": "Video: with no signal, someone taps the mic and says “Dinner eighty, split with four”. The phone understands it on its own, and the expense is saved to sync later."
   },
   "voice": {
-    "eyebrow": "AI voice",
+    "eyebrow": "AI voice and assistants",
     "title": "Just say it. Waves does the rest.",
-    "body": "Hold the mic and speak the way you talk. Waves works out the amount, who paid and who it is split with, then shows it as a card for you to confirm. Speak in English, Hindi, Tamil or Arabic, or mix them.",
+    "body": "Speak in the app, or ask the AI assistant you already use. You confirm before anything is saved.",
     "languagesLabel": "Understands",
     "languages": ["English", "हिन्दी", "தமிழ்", "العربية", "Hinglish"],
     "sayLabel": "You say",
     "doesLabel": "Waves does",
     "confirm": "Confirm",
     "edit": "Edit",
-    "followUp": {
-      "title": "Not sure? It asks, it never guesses.",
-      "say": "Lunch 48 with Sam",
-      "ask": "Which group: Lisbon Trip or Flat 4B?",
-      "answer": "Lisbon Trip",
-      "done": "Lunch · $48 added to Lisbon Trip"
-    },
-    "points": [
-      "You see what it heard and confirm before anything is saved.",
-      "Names are matched to your groups and members. If a name fits nobody, it asks.",
-      "Other currencies work too: say “40 dirhams” and it keeps the amount in that currency.",
-      "Basic voice runs on your phone for everyone, even offline."
-    ],
     "planLine": "AI voice on every plan, with more commands on Pro.",
     "examples": [
       {
@@ -900,32 +845,11 @@
         "title": "Taxi",
         "amount": "$96",
         "lines": ["Sam paid", "Lisbon Trip · 4 people · $24 each"]
-      },
-      {
-        "lang": "ar",
-        "tag": "العربية",
-        "say": "عشاء 90 درهم، دفعت أنا، قسّم مع سارة",
-        "title": "Dinner",
-        "amount": "AED 90",
-        "lines": ["You paid", "2 people · AED 45 each"]
-      },
-      {
-        "lang": "en",
-        "tag": "English",
-        "say": "Groceries 85, I paid, split with flat",
-        "title": "Groceries",
-        "amount": "$85",
-        "lines": ["You paid", "Flat 4B · 5 people · $17 each"]
-      },
-      {
-        "lang": "hi",
-        "tag": "हिन्दी",
-        "say": "कॉफ़ी 9, सिर्फ़ मेरे लिए",
-        "title": "Coffee",
-        "amount": "$9",
-        "lines": ["Personal expense", "Not split"]
       }
-    ]
+    ],
+    "tabsLabel": "Where you ask",
+    "tabApp": "In the app",
+    "tabAssistant": "In your AI assistant"
   },
   "wearables": {
     "eyebrow": "What you can do",
