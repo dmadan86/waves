@@ -1,6 +1,7 @@
 'use client';
 
 import { useEffect, useRef, useState, useSyncExternalStore, type ReactNode } from 'react';
+import Image from 'next/image';
 import { preload } from 'react-dom';
 
 import type { Dictionary } from '@/i18n/dictionaries';
@@ -365,8 +366,10 @@ export function HeroStage({ t, children }: { t: Demo; children: ReactNode }) {
                 {scene === 3 ? (
                   <Work t={t} s={t.work} beat={beat} now={t.watch.now} />
                 ) : (
-                  <img
+                  <Image
                     src={`/home/screens/${SHOTS[scene][beat]}.webp`}
+                    width={540}
+                    height={1200}
                     alt=""
                     className="h-full w-full object-cover object-top"
                   />
