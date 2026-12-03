@@ -173,12 +173,17 @@ export function VoiceBand({
           {t.title}
         </h2>
         <p className="mt-2.5 max-w-[40rem] text-[0.92rem] leading-[1.6] text-ink-2">{t.body}</p>
-        <h3 className="mt-6 text-[1.05rem] font-bold text-ink">{t.tabApp}</h3>
-        <div className="mt-3">{app}</div>
-        <h3 id="agents" className="mt-8 scroll-mt-20 text-[1.05rem] font-bold text-ink">
-          {t.tabAssistant}
-        </h3>
-        <div className="mt-3">{assistant}</div>
+        <div className="mt-6 rounded-[1.75rem] bg-accent-wash p-5 sm:p-7">
+          <h3 className="text-[1.05rem] font-bold text-ink">{t.tabApp}</h3>
+          <div className="mt-3">{app}</div>
+        </div>
+        {/* on-dark swaps the tokens, so the assistant half reads as its own navy panel. */}
+        <div className="on-dark mt-4 rounded-[1.75rem] bg-bg p-5 text-ink sm:p-7">
+          <h3 id="agents" className="scroll-mt-20 text-[1.05rem] font-bold text-ink">
+            {t.tabAssistant}
+          </h3>
+          <div className="mt-3">{assistant}</div>
+        </div>
       </div>
     </section>
   );
