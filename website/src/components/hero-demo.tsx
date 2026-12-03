@@ -192,10 +192,10 @@ export function HeroStage({ t, children }: { t: Demo; children: ReactNode }) {
         tabIndex={-1}
         className="absolute inset-0 -z-20 h-full w-full object-cover"
       />
-      {/* Light navy scrim so the film shows; the copy brings its own darker pool (hero.tsx). */}
+      {/* Even navy shade, darker behind the copy at the top so it reads over the film. */}
       <div
         aria-hidden="true"
-        className="absolute inset-0 -z-10 bg-[linear-gradient(to_bottom,rgb(6_20_43_/_0.66),rgb(6_20_43_/_0.55)_22%,rgb(6_20_43_/_0.55)_70%,rgb(6_20_43_/_0.88))]"
+        className="absolute inset-0 -z-10 bg-[linear-gradient(to_bottom,rgb(6_20_43_/_0.8),rgb(6_20_43_/_0.72)_45%,rgb(6_20_43_/_0.55)_70%,rgb(6_20_43_/_0.88))]"
       />
       {children}
 
