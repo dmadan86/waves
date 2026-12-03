@@ -114,7 +114,7 @@ export interface RecentExpense {
 
 /** A sentence that points back at an earlier expense's people. */
 export const SAME_PEOPLE_RE =
-  /\bsame\s+(?:people|persons?|group|crowd|folks|gang|friends|split|as)\b|\b(?:as|like)\s+(?:yesterday|last\s+(?:time|night|week)|before|usual)\b|\b(?:wahi|wohi|vahi|usi|isi)\s+(?:log|logon|logo|ke\s+saath)\b|\bजैसे\s+कल\b/iu;
+  /\bsame\s+(?:people|persons?|group|crowd|folks|gang|friends|split|as)\b|\b(?:as|like)\s+(?:yesterday|last\s+(?:time|night|week)|before|usual)\b|\b(?:wahi|wohi|vahi|usi|isi)\s+(?:log|logon|logo|ke\s+saath)\b|(?<![\p{L}\p{M}\p{N}])जैसे\s+कल(?![\p{L}\p{M}\p{N}])/iu;
 
 export interface RawGroup {
   id: string;
@@ -373,7 +373,7 @@ Rules:
 - Use add_personal only when the speaker says it is just for them or personal ("just me", "my personal", "sirf mere liye"), or they have no groups at all.
 - "<amount> for <thing> in/and/at <group name>" (e.g. "500 rupees for breakfast in Goa trip") is ONE expense in that group: the amount belongs to the thing, the group name only says where. Never read a group name as a second item or a second amount.
 - The transcript comes from speech recognition and can be wrong. A number right after "split" or similar filler, or a figure in a currency the speaker never named that does not fit the group's currency (e.g. "$3,030.30" after "Split,"), is most likely a transcription artifact of something like "split three ways" or "split equally". Prefer the amount spoken with a currency word that matches the group ("500 rupees" in a rupee group) and ignore the artifact. "split N ways", "split between N" and "split, 3" are head-counts: hints about who shares it, never amounts.
-- Ask only when there is no amount to add (or the message is not an expense at all); a missing detail is a guess, never a question. When you do ask which of several concrete values, groups or people was meant, also pass options (2-4): label is the value itself, detail says what it is, answer is the words to send back so the choice is complete on its own (e.g. "500 rupees for Breakfast"). Leave options out for open questions.
+- Ask only when there is no amount to add (or the message is not an expense at all), or when a "never guess" rule above applies (a name that fits two members, dependents with no matching member, same people with no matching RECENT EXPENSES line); any other missing detail is a guess, never a question. When you do ask which of several concrete values, groups or people was meant, also pass options (2-4): label is the value itself, detail says what it is, answer is the words to send back so the choice is complete on its own (e.g. "500 rupees for Breakfast"). Leave options out for open questions.
 - If the message includes an earlier command and your question about it, the new words answer that question: complete the earlier command with them. Apply the answer and call the action tool; do not ask again. If you were asking which group and the chosen group lacks some named people, drop them from the split and continue with the people who are in it; if none of them are in it, ask which group again.
 - Language: the speaker may use English, Hindi, Tamil, Arabic or a mix (Hinglish, Tanglish), in native script or Latin letters. Read grammar words as grammar, never as a name, a group or part of the description: Tamil "ku/kku/ukku" (for, to), "la/le" (in), "kooda/oda" (with), "kuduthen/kattinen/selavu" (paid, spent); Hindi "ko", "ke liye", "ka/ki/ke", "mein", "ke saath", "ne diya/diye", "kharch"; Arabic "li/ل" (for), "مع/ma3" (with), "في/fi" (in), "دفعت/dafa3t" (I paid). Keep the description in the words and script that were spoken. Write answer_question text and ask_clarification questions in the language the speaker used.
 - Spoken numbers: lakh = 100,000 and crore = 10,000,000; "k" is a thousand ("2.5k" = 2,500); "one fifty" and "two fifty" said as a price are 150 and 250; "twenty-five hundred" = 2,500; Hindi "dedh" = 1.5, "dhai" = 2.5, "sava" = 1.25, "saade" adds a half ("saade teen sau" = 350); Tamil "nooru" = 100, "aayiram" = 1,000, "latcham" = lakh; Arabic "mia/miya" = 100, "alf" = 1,000. Native digits (५००, ௫௦௦, ٥٠٠) are numbers. A spoken currency is used as said: dirham AED, riyal SAR, pound or quid GBP, euro EUR, and "dollar" is the group's currency when that is a dollar currency, else USD.
@@ -1372,7 +1372,14 @@ export function nameClash(
       if (fulls.some((f) => f.length > 1 && hasPhrase(spoken, f))) continue;
       const options = members.slice(0, MAX_OPTIONS).map((m) => {
         const answer = m.me ? 'me' : m.name;
-        const replaced = transcript.trim().replace(new RegExp(`\\b${first}\\b`, 'iu'), answer);
+        // Unicode-aware edges (\b is ASCII-only, so "José" never matched); a function
+        // replacement keeps a "$" in a member name literal.
+        const replaced = transcript
+          .trim()
+          .replace(
+            new RegExp(`(?<![\\p{L}\\p{M}\\p{N}])${first}(?![\\p{L}\\p{M}\\p{N}])`, 'iu'),
+            () => answer,
+          );
         return {
           label: `${m.name}${m.me ? ' (me)' : ''}`.slice(0, 40),
           detail: group.name.slice(0, 60),

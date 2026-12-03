@@ -97,6 +97,28 @@ describe('nameClash', () => {
     if (!parsed.ok) throw new Error(parsed.reason);
     expect(nameClash('Madan paid 500', parsed.actions, twins)).toBeNull();
   });
+
+  it('gives each option its own answer for a name with a non-ASCII edge (José)', () => {
+    const joses = buildContext({
+      groups: [group],
+      members: [
+        members[0],
+        { ...members[1], id: 'm-j1', ghost_name: 'José' },
+        { ...members[1], id: 'm-j2', ghost_name: 'José Rao' },
+      ],
+      balances: [],
+      meProfileId: ME,
+      currentGroupId: 'g1',
+      today: '2026-10-21',
+    });
+    const parsed = parseToolCalls(
+      [{ name: 'add_expense', input: expense('m-j1', ['m-me', 'm-j1', 'm-j2']) }],
+      joses,
+    );
+    if (!parsed.ok) throw new Error(parsed.reason);
+    const clash = nameClash('José paid 500', parsed.actions, joses);
+    expect(clash?.options.map((o) => o.answer)).toEqual(['José paid 500', 'José Rao paid 500']);
+  });
 });
 
 describe('SAME_PEOPLE_RE', () => {
@@ -105,6 +127,8 @@ describe('SAME_PEOPLE_RE', () => {
     'coffee 250 same as last time',
     'coffee 250, wahi log jo kal the',
     'lunch, like yesterday',
+    'coffee 250 जैसे कल',
+    'जैसे कल वाले लोग',
   ])('matches %s', (text) => expect(SAME_PEOPLE_RE.test(text)).toBe(true));
   it.each(['Coffee 250 with Ravi', 'dinner yesterday 2400', 'the same coffee shop'])(
     'ignores %s',
@@ -267,8 +291,9 @@ describe('handleVoiceAgent: same people as before', () => {
     await handleVoiceAgent(send({ transcript: 'Coffee 250, same people as yesterday.' }), deps);
     const sent = sentToModel(fetchMock);
     expect(sent).toContain('RECENT EXPENSES (newest first');
-    expect(sent).toContain('shared by m-me Madan; m-john John');
-    expect(sent).not.toContain('m-ravi Ravi\\n');
+    // The whole RECENT line: Ravi's zero share is left out, wherever the line ends.
+    expect(sent).toMatch(/shared by m-me Madan; m-john John(?!;)/);
+    expect(sent).not.toMatch(/shared by [^"\\]*m-ravi/);
   });
 
   it('also reads them when the sentence was said earlier and this is the amount', async () => {

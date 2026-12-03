@@ -670,8 +670,13 @@ export default function VoiceScreen() {
   const [stripTab, setStripTab] = useState<'speak' | 'added'>('speak');
   // Bumped when "delete the last expense" is spoken: the saved bar then asks first.
   const [deleteAsk, setDeleteAsk] = useState(0);
-  const rememberAdded = (state: SavedState): void =>
+  // Each session add's group write, by expense id: the saved bar needs it to correct
+  // an expense picked by "delete the last expense" and then kept.
+  const addedWrites = useRef(new Map<string, AgentExpenseWrite>());
+  const rememberAdded = (state: SavedState, write?: AgentExpenseWrite | null): void => {
+    if (write) addedWrites.current.set(state.id, write);
     setSessionAdded((list) => upsertAdded(list, state));
+  };
   const forgetAdded = (event: { name: string; what?: string; id?: string }): void => {
     if (event.name === 'assistant_undo' && event.what === 'expense' && event.id)
       setSessionAdded((list) => removeAdded(list, event.id ?? null));
@@ -1599,7 +1604,12 @@ export default function VoiceScreen() {
     if (micMode !== 'append' && !agentFollowUp && readsAsUndoLast(transcript)) {
       const last = sessionAdded[0];
       if (last) {
-        setSavedResult({ kind: 'expense', line: '', state: last, write: null });
+        setSavedResult({
+          kind: 'expense',
+          line: '',
+          state: last,
+          write: addedWrites.current.get(last.id) ?? null,
+        });
         setDeleteAsk((n) => n + 1);
         setPhase('saved');
       } else {
@@ -2221,7 +2231,7 @@ export default function VoiceScreen() {
     if (dest.kind !== 'unassigned') dropHeardDraft();
     setEditingDraft(false);
     setSavedHandoff(null);
-    if (result.kind === 'expense') rememberAdded(result.state);
+    if (result.kind === 'expense') rememberAdded(result.state, result.write);
     setStripTab('speak');
     setSavedResult(result);
     setPhase('saved');
@@ -2340,26 +2350,28 @@ export default function VoiceScreen() {
               recurringId: null,
             }),
           });
-          if (drafts.length === 1)
-            single = {
-              kind: 'personal',
-              id: draft.key,
-              groupId: null,
-              description,
-              amount,
-              currency,
-              category: draft.category ?? guessCategory(description),
-              categoryStated: draft.category !== null,
-              date,
-              notes: null,
-              place: location?.name ?? null,
-              location,
-              paymentMethod: null,
-              payers: null,
-              hasReceipt: false,
-              reimbursable: false,
-              participants: [],
-            };
+          const saved: SavedState = {
+            kind: 'personal',
+            id: draft.key,
+            groupId: null,
+            description,
+            amount,
+            currency,
+            category: draft.category ?? guessCategory(description),
+            categoryStated: draft.category !== null,
+            date,
+            notes: null,
+            place: location?.name ?? null,
+            location,
+            paymentMethod: null,
+            payers: null,
+            hasReceipt: false,
+            reimbursable: false,
+            participants: [],
+          };
+          // A batch never reaches the saved bar, so each add is remembered here, in save order.
+          if (drafts.length === 1) single = saved;
+          else rememberAdded(saved);
         }
         confirmSaved();
         const line = fill(t.voiceScreen.savedTo, { where: t.voiceScreen.justYou });
@@ -2541,29 +2553,30 @@ export default function VoiceScreen() {
           fx: fx?.from === currency && fx.to === groupCurrency ? fx : null,
         });
         voiceAdded.mark(dest.groupId, [expenseId]);
-        if (drafts.length === 1)
-          single = {
-            write,
-            state: {
-              kind: 'group',
-              id: expenseId,
-              groupId: dest.groupId,
-              description,
-              amount,
-              currency,
-              category: write.category,
-              categoryStated: draft.category !== null,
-              date,
-              notes: null,
-              place: location?.name ?? null,
-              location,
-              paymentMethod: null,
-              payers: write.payers,
-              hasReceipt: false,
-              reimbursable: false,
-              participants: write.participants,
-            },
-          };
+        const saved: { state: SavedState; write: AgentExpenseWrite } = {
+          write,
+          state: {
+            kind: 'group',
+            id: expenseId,
+            groupId: dest.groupId,
+            description,
+            amount,
+            currency,
+            category: write.category,
+            categoryStated: draft.category !== null,
+            date,
+            notes: null,
+            place: location?.name ?? null,
+            location,
+            paymentMethod: null,
+            payers: write.payers,
+            hasReceipt: false,
+            reimbursable: false,
+            participants: write.participants,
+          },
+        };
+        if (drafts.length === 1) single = saved;
+        else rememberAdded(saved.state, saved.write);
       }
       confirmSaved();
       // Stay here: the group's ledger is one tap away from the success state,
@@ -2955,6 +2968,7 @@ export default function VoiceScreen() {
     ghostMemberIds.current = null;
     interpretToken.current += 1;
     setSavedResult(null);
+    setDeleteAsk(0);
     setSavedHandoff(null);
     setDrafts([]);
     setIntent(null);
