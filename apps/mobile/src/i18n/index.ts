@@ -13466,7 +13466,8 @@ const en: UiStrings = {
     savedReminded: 'Reminder sent to {name}',
     savedMembers: 'Added {name} to {group}',
     addAnother: 'Add another',
-    nothingToDelete: 'Nothing added in this session to delete. To delete an older expense, open it.',
+    nothingToDelete:
+      'Nothing added in this session to delete. To delete an older expense, open it.',
     done: 'Done',
     splitEquallyWith: 'Split equally with: {names}',
     paidByName: 'Paid by {name}',
