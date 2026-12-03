@@ -19,8 +19,7 @@ export function Hero({
 }) {
   return (
     <HeroStage t={t.demo}>
-      {/* The ::before is a soft navy pool behind the copy only, so the film stays visible around it. */}
-      <div className="relative mx-auto flex w-full max-w-[60rem] flex-col items-center px-5 pt-28 text-center [text-shadow:0_1px_16px_rgb(6_20_43_/_0.7)] before:absolute before:-inset-x-40 before:top-8 before:-bottom-16 before:-z-10 before:bg-[radial-gradient(closest-side,rgb(6_20_43_/_0.62)_55%,transparent)] sm:px-8 lg:pt-36">
+      <div className="relative mx-auto flex w-full max-w-[60rem] flex-col items-center px-5 pt-28 text-center [text-shadow:0_1px_16px_rgb(6_20_43_/_0.7)] sm:px-8 lg:pt-36">
         <a
           href={announce.href}
           className="inline-flex max-w-full items-center gap-2 rounded-full border border-white/20 bg-white/10 py-1.5 ps-4 pe-3 text-[0.82rem] text-[#E6F0FC] backdrop-blur transition-colors hover:bg-white/20"
