@@ -299,6 +299,8 @@ describe('concurrent writes', () => {
     });
   });
   it('C1034 worker stolen phone forgotten by the owner: that session loses the company', async () => {
+    // Leave the DB as found: a stray auth.sessions or two-step group changes what later suites (company-two-step) see.
+    const hadAuth = (await q("SELECT to_regclass('auth.sessions') t")).rows[0].t !== null;
     await commit(async () => {
       await q('CREATE SCHEMA IF NOT EXISTS auth');
       await q('CREATE TABLE IF NOT EXISTS auth.sessions (id uuid PRIMARY KEY, user_id uuid)');
@@ -319,6 +321,8 @@ describe('concurrent writes', () => {
       expect(await ok()).toBe(true);
       await q("UPDATE device_sessions SET revoked_at=now() WHERE profile_id=$1 AND device_id='stolen'", [env.g.profileIds[3]]);
       expect(await ok()).toBe(false);
+      await q('UPDATE groups SET require_two_step=false WHERE id=$1', [env.g.groupId]);
+      if (!hadAuth) await q('DROP TABLE auth.sessions');
     });
   });
   it('C1042 storage pack ends while a photo uploads: upload refused, existing files stay', async () => {
