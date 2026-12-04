@@ -15,7 +15,7 @@ export function GET() {
 
 How an AI agent or assistant connects to Waves on behalf of a person.
 
-## Audience
+## Agent audience
 
 AI assistants and agents (Claude, ChatGPT, custom MCP clients) acting for one Waves user. Every call runs as that user: an agent can never see or change more than the person could in the app.
 
@@ -31,11 +31,16 @@ AI assistants and agents (Claude, ChatGPT, custom MCP clients) acting for one Wa
 2. Protected-resource metadata (RFC 9728): ${mcpMetadataUrl(site.appUrl)}
 3. Authorization server metadata (RFC 8414): ${issuer}/.well-known/oauth-authorization-server (issuer \`${issuer}\`)
 
-## Registration
+## Registration endpoint
 
-Supported method: OAuth 2.0 Dynamic Client Registration (RFC 7591). No API keys, no email to us.
+No API keys, no email to us.
 
-- Register: \`POST ${issuer}/oauth/clients/register\` with your \`client_name\` and \`redirect_uris\`. Public clients use \`token_endpoint_auth_method: none\`.
+- register_uri: \`${issuer}/oauth/clients/register\` (\`POST\`)
+- Body: \`client_name\` and \`redirect_uris\`. Public clients use \`token_endpoint_auth_method: none\`.
+
+## Supported methods
+
+- \`oauth2_dynamic_client_registration\` (RFC 7591), then \`authorization_code\` with PKCE (RFC 7636).
 
 ## Getting a token
 
@@ -43,7 +48,7 @@ Supported method: OAuth 2.0 Dynamic Client Registration (RFC 7591). No API keys,
 - Scopes: \`openid\`, \`email\`, \`profile\` (add \`offline_access\` for a refresh token).
 - The person signs in to Waves and approves the connection on a consent page. For a company, they choose which one company the connection may use.
 
-## Using the credential
+## Credential use
 
 Send the access token as \`Authorization: Bearer <token>\` on every request to ${mcpEndpoint(site.appUrl)}. Tokens expire; refresh with the refresh token. The person can revoke the connection at any time from Waves settings, which stops all access at once.
 
