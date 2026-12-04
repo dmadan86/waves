@@ -1,0 +1,19 @@
+{
+  "$schema": "https://static.modelcontextprotocol.io/schemas/2025-12-11/server.schema.json",
+  "name": "in.co.wavs/waves",
+  "title": "Waves",
+  "description": "Shared expenses, balances and settle-ups for groups and teams, through your AI assistant.",
+  "version": "1.0.0",
+  "websiteUrl": "https://wavs.co.in/en/mcp",
+  "repository": {
+    "url": "https://github.com/dmadan86/waves",
+    "source": "github",
+    "subfolder": "apps/agent-mcp"
+  },
+  "remotes": [
+    {
+      "type": "streamable-http",
+      "url": "https://app.wavs.co.in/api/mcp"
+    }
+  ]
+}
