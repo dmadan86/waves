@@ -3,19 +3,18 @@
  * screen to `TenantFlow` (the tenant, rent, day, deposit and dates, one question
  * at a time) and the property is saved with its tenant when that finishes.
  */
-import { useState, type ReactElement } from 'react';
+import { useState } from 'react';
 import Ionicons from '@expo/vector-icons/Ionicons';
-import { Pressable, ScrollView, View } from 'react-native';
+import { Pressable, ScrollView, TextInput, View } from 'react-native';
 import { useLocalSearchParams } from 'expo-router';
 
 import { PROPERTY_TYPES, type CurrencyCode, type PropertyType } from '@waves/core';
-import { Button, Callout, iconSize, Screen, Sheet, Text, useTheme } from '@waves/ui';
+import { Button, Callout, iconSize, Row, Screen, Text, useTheme } from '@waves/ui';
 
 import { PersonalGuard } from '@/components/PersonalGuard';
 import { FieldLabel, SelectField } from '@/components/company/EntryForm';
 import { PlainHeader } from '@/components/standard';
 import { YesNoPills } from '@/components/wealth/FormParts';
-import { TextAnswer } from '@/components/wealth/parts';
 import { TENANT_STEPS, TenantFlow, type TenantDraft } from '@/components/wealth/TenantFlow';
 import { todayIso } from '@/data/personal';
 import {
@@ -38,6 +37,9 @@ import { useAuth } from '@/lib/auth';
 import { atPropertyLimit, regionOf } from '@/lib/wealthPlan';
 import { PROPERTY_ICON } from '@/lib/wizardIcons';
 
+/** The mockup's six cards; `other` stays a valid stored type but is not offered. */
+const SHOWN_TYPES = PROPERTY_TYPES.filter((v) => v !== 'other');
+
 function AddBody() {
   const theme = useTheme();
   const clearance = useBottomClearance();
@@ -57,7 +59,6 @@ function AddBody() {
   const [rented, setRented] = useState<'yes' | 'no'>('no');
   const [stage, setStage] = useState<'form' | 'tenant'>('form');
   const [tenant, setTenant] = useState<TenantDraft | null>(null);
-  const [sheet, setSheet] = useState<'type' | null>(null);
   const [error, setError] = useState<string | null>(null);
   const memberId = useMyMemberId(space);
   const { profile } = useAuth();
@@ -110,31 +111,15 @@ function AddBody() {
     );
   }
 
-  const row = (label: string, selected: boolean, onPress: () => void, icon?: ReactElement) => (
-    <Pressable
-      key={label}
-      accessibilityRole="button"
-      accessibilityLabel={label}
-      accessibilityState={{ selected }}
-      onPress={onPress}
-      style={{
-        flexDirection: 'row',
-        alignItems: 'center',
-        gap: theme.spacing.md,
-        minHeight: 48,
-      }}
-    >
-      {icon}
-      <Text variant="body" style={{ flex: 1, fontWeight: selected ? '700' : '400' }}>
-        {label}
-      </Text>
-      {selected ? <Ionicons name="checkmark" size={iconSize.md} color={theme.color.brand} /> : null}
-    </Pressable>
-  );
-
   return (
     <Screen edges={[]}>
-      <PlainHeader title={w.addProperty} subtitle={subtitle} />
+      <PlainHeader
+        title={w.addProperty}
+        subtitle={subtitle}
+        subtitleIcon={
+          <Ionicons name="people-outline" size={iconSize.sm} color={theme.color.textMuted} />
+        }
+      />
       <ScrollView
         keyboardShouldPersistTaps="handled"
         contentContainerStyle={{
@@ -144,19 +129,73 @@ function AddBody() {
         }}
       >
         <FieldLabel>{w.propertyTypeLabel}</FieldLabel>
-        <SelectField
-          label={w.propertyTypeLabel}
-          icon={PROPERTY_ICON[type]}
-          text={w.propertyTypes[type]}
-          onPress={() => setSheet('type')}
-        />
+        {[SHOWN_TYPES.slice(0, 3), SHOWN_TYPES.slice(3)].map((line) => (
+          <Row key={line[0]} style={{ gap: theme.spacing.sm }}>
+            {line.map((v) => {
+              const selected = v === type;
+              return (
+                <Pressable
+                  key={v}
+                  accessibilityRole="radio"
+                  accessibilityState={{ selected }}
+                  accessibilityLabel={w.propertyTypes[v]}
+                  onPress={() => setType(v)}
+                  style={{
+                    flex: 1,
+                    minHeight: 72,
+                    alignItems: 'center',
+                    justifyContent: 'center',
+                    gap: theme.spacing.xs,
+                    borderRadius: theme.radius.lg,
+                    borderWidth: selected ? 2 : 1,
+                    borderColor: selected ? theme.color.brand : theme.color.border,
+                    backgroundColor: selected ? theme.color.brandSoft : theme.color.surface,
+                  }}
+                >
+                  <Ionicons
+                    name={PROPERTY_ICON[v]}
+                    size={iconSize.lg}
+                    color={selected ? theme.color.brand : theme.color.textMuted}
+                  />
+                  <Text variant="body" style={{ fontWeight: selected ? '700' : '500' }}>
+                    {w.propertyTypes[v]}
+                  </Text>
+                  {selected ? (
+                    <View
+                      style={{
+                        position: 'absolute',
+                        top: -8,
+                        right: -6,
+                        width: 22,
+                        height: 22,
+                        borderRadius: 11,
+                        alignItems: 'center',
+                        justifyContent: 'center',
+                        backgroundColor: theme.color.brand,
+                      }}
+                    >
+                      <Ionicons name="checkmark" size={iconSize.sm} color={theme.color.onBrand} />
+                    </View>
+                  ) : null}
+                </Pressable>
+              );
+            })}
+          </Row>
+        ))}
         <FieldLabel>{w.propertyNameLabel}</FieldLabel>
-        <TextAnswer
-          value={name}
-          onChange={setName}
-          placeholder={w.propNamePlaceholder}
+        <SelectField
           label={w.propertyNameLabel}
-          bordered
+          icon="home-outline"
+          input={
+            <TextInput
+              value={name}
+              onChangeText={setName}
+              placeholder={w.propNamePlaceholder}
+              placeholderTextColor={theme.color.textFaint}
+              accessibilityLabel={w.propertyNameLabel}
+              style={{ flex: 1, fontSize: 16, color: theme.color.text, paddingVertical: 12 }}
+            />
+          }
         />
         <CurrencyPickField value={currency} onPick={setCurrency} />
         <FieldLabel>{w.currentlyRentedQ}</FieldLabel>
@@ -191,27 +230,6 @@ function AddBody() {
           }
         />
       </View>
-
-      <Sheet
-        visible={sheet === 'type'}
-        onClose={() => setSheet(null)}
-        title={w.propertyTypeLabel}
-        closeLabel={t.common.close}
-      >
-        <ScrollView style={{ maxHeight: 360 }}>
-          {PROPERTY_TYPES.map((v) =>
-            row(
-              w.propertyTypes[v],
-              v === type,
-              () => {
-                setType(v);
-                setSheet(null);
-              },
-              <Ionicons name={PROPERTY_ICON[v]} size={iconSize.md} color={theme.color.brand} />,
-            ),
-          )}
-        </ScrollView>
-      </Sheet>
     </Screen>
   );
 }
