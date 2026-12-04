@@ -36,6 +36,7 @@ import {
   type CompanyProjectSetPayload,
   type MirrorWageSplit,
   type CompanyMemberRateSetPayload,
+  type CompanyWageDuePayPayload,
   type CompanyWagePayPayload,
   type CompanyEntry,
   type CompanyEntryData,
@@ -668,6 +669,15 @@ export function usePostPool(groupId: string) {
         ...input,
         entryId: input.entryId ?? randomUUID(),
       }),
+  });
+}
+
+/** Owner or the person's manager: pay wages still due from a part payment. `entryId` is the idempotency key. */
+export function usePayWageDue(groupId: string) {
+  const { mutate } = useSync();
+  return useMutation({
+    mutationFn: (input: CompanyWageDuePayPayload) =>
+      mutate(MutationKind.CompanyWageDuePay, groupId, { ...input }),
   });
 }
 

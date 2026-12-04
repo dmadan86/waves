@@ -226,3 +226,39 @@ BEGIN
 END $$;
 REVOKE ALL ON FUNCTION public.waves_company_wage_pay(uuid,uuid,date,date,date,jsonb) FROM PUBLIC,anon,authenticated;
 GRANT EXECUTE ON FUNCTION public.waves_company_wage_pay(uuid,uuid,date,date,date,jsonb) TO authenticated,service_role;
+
+-- Pay (part of) the wages still due to a person, with no new wage period: the way to finish a final settlement
+-- after a part payment. Recorded as a zero-gross wage_payment on the person's latest paid period (so it never
+-- overlaps or reorders a later run); idempotent on the client's entry id. Owner or the person's manager.
+CREATE FUNCTION public.waves_company_wage_due_pay(p_group_id uuid,p_entry_id uuid,p_member_id uuid,p_amount bigint,p_paid_on date,p_note text DEFAULT NULL) RETURNS uuid
+ LANGUAGE plpgsql SECURITY DEFINER SET search_path TO 'public','pg_temp' AS $$
+DECLARE actor uuid; owner boolean; h text; old public.company_wage_runs%ROWTYPE; due numeric; last_start date; last_end date; cur character(3); funding uuid;
+BEGIN
+ actor:=public.waves_company_actor(p_group_id);
+ PERFORM pg_advisory_xact_lock(hashtextextended(p_group_id::text,4)); PERFORM 1 FROM public.groups WHERE id=p_group_id FOR UPDATE;
+ owner:=public.is_group_admin(p_group_id);
+ IF NOT owner AND NOT EXISTS(SELECT 1 FROM public.group_members WHERE id=actor AND role::text='manager') THEN RAISE EXCEPTION 'ADMIN_ONLY' USING ERRCODE='insufficient_privilege'; END IF;
+ IF p_entry_id IS NULL OR p_member_id IS NULL OR p_paid_on IS NULL OR p_amount IS NULL OR p_amount<=0 OR p_amount>100000000000 OR length(coalesce(p_note,''))>500 THEN RAISE EXCEPTION 'INVALID_DATA'; END IF;
+ IF NOT EXISTS(SELECT 1 FROM public.group_members WHERE id=p_member_id AND group_id=p_group_id AND role::text='member' AND merged_into_member_id IS NULL AND ((left_at IS NULL AND removed_at IS NULL) OR employment_ended_on IS NOT NULL)) OR (NOT owner AND NOT public.waves_company_team(p_group_id,p_member_id)) THEN RAISE EXCEPTION 'NOT_ALLOWED' USING ERRCODE='insufficient_privilege'; END IF;
+ h:=encode(sha256(convert_to(jsonb_build_array(p_group_id,p_member_id,p_amount::text,p_paid_on,p_note)::text,'UTF8')),'hex');
+ PERFORM pg_advisory_xact_lock(hashtextextended(p_entry_id::text,0));
+ SELECT * INTO old FROM public.company_wage_runs WHERE id=p_entry_id;
+ IF FOUND THEN
+  IF old.group_id=p_group_id AND old.request_hash=h THEN RETURN p_entry_id; END IF;
+  RAISE EXCEPTION 'IDEMPOTENCY_CONFLICT';
+ END IF;
+ IF p_paid_on>current_date+1 THEN RAISE EXCEPTION 'INVALID_DATE: not in the future' USING ERRCODE='check_violation'; END IF;
+ PERFORM public.waves_company_entry_bounds(p_amount,p_paid_on,NOT owner);
+ PERFORM pg_advisory_xact_lock(hashtextextended(p_member_id::text,3));
+ SELECT coalesce(sum(wage_due_minor),0)-coalesce(sum(due_paid_minor),0) INTO due FROM public.company_entries WHERE group_id=p_group_id AND member_id=p_member_id AND entry_kind='wage_payment' AND deleted_at IS NULL;
+ IF p_amount>due THEN RAISE EXCEPTION 'INVALID_DUE'; END IF;
+ SELECT period_start,period_end INTO last_start,last_end FROM public.company_entries WHERE group_id=p_group_id AND member_id=p_member_id AND entry_kind='wage_payment' AND deleted_at IS NULL ORDER BY period_end DESC,created_at DESC LIMIT 1;
+ SELECT default_currency INTO cur FROM public.groups WHERE id=p_group_id;
+ funding:=CASE WHEN owner THEN NULL ELSE actor END;
+ INSERT INTO public.company_wage_runs(id,group_id,period_start,period_end,paid_on,created_by,request_hash) VALUES(p_entry_id,p_group_id,last_start,last_end,p_paid_on,actor,h);
+ INSERT INTO public.company_entries(id,group_id,member_id,entry_kind,amount,currency,calc_mode,occurred_on,note,created_by,updated_by,funding_manager_id,wage_run_id,gross_minor,claims_minor,recovery_minor,period_start,period_end,due_paid_minor)
+ VALUES(p_entry_id,p_group_id,p_member_id,'wage_payment',p_amount,cur,'typed',p_paid_on,p_note,actor,actor,funding,p_entry_id,0,0,0,last_start,last_end,p_amount);
+ RETURN p_entry_id;
+END $$;
+REVOKE ALL ON FUNCTION public.waves_company_wage_due_pay(uuid,uuid,uuid,bigint,date,text) FROM PUBLIC,anon,authenticated;
+GRANT EXECUTE ON FUNCTION public.waves_company_wage_due_pay(uuid,uuid,uuid,bigint,date,text) TO authenticated,service_role;

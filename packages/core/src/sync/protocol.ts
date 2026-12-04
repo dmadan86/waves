@@ -101,6 +101,8 @@ export enum MutationKind {
   CompanyProjectSet = 'company_project.set',
   CompanyPoolPost = 'company_pool.post',
   CompanyWagePay = 'company_wage.pay',
+  /** Pay (part of) the wages still due to a person, with no new wage period. */
+  CompanyWageDuePay = 'company_wage.due_pay',
   CompanySecondApprovalSet = 'company.second_approval_set',
   // Vendors: a named payee with a ledger (bill / advance / payment) against the company.
   CompanyVendorSet = 'company_vendor.set',
@@ -918,6 +920,15 @@ export interface CompanyWageLinePayload {
   readonly paidMinor?: string;
   /** Earlier wages due paid with this line. */
   readonly dueMinor?: string;
+}
+
+/** Pay wages still due (from part payments) to one person; `entryId` makes a retry safe. */
+export interface CompanyWageDuePayPayload {
+  readonly entryId: string;
+  readonly memberId: string;
+  readonly amountMinor: string;
+  readonly paidOn: string;
+  readonly note: string | null;
 }
 
 /** One wage run: bulk, idempotent on `runId` (the same payload replays, a changed one is refused). */

@@ -409,6 +409,19 @@ const cases = [
     },
   ],
   [
+    'company_wage.due_pay',
+    { entryId: ENTRY, memberId: MEMBER_ID, amountMinor: '600', paidOn: '2026-11-07', note: null },
+    'waves_company_wage_due_pay',
+    {
+      p_group_id: GROUP_ID,
+      p_entry_id: ENTRY,
+      p_member_id: MEMBER_ID,
+      p_amount: '600',
+      p_paid_on: '2026-11-07',
+      p_note: null,
+    },
+  ],
+  [
     'company_vendor_entry.create',
     {
       entryId: ENTRY,

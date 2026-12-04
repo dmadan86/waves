@@ -375,6 +375,117 @@ describe('advance write-off in the recovery sum', () => {
     }));
 });
 
+describe('paying wages still due (no new period)', () => {
+  const dueRow = (e: string) =>
+    db.query(
+      'SELECT amount,wage_due_minor,due_paid_minor,gross_minor,period_end FROM company_entries WHERE id=$1',
+      [e],
+    );
+  const outstanding = async (who: number) =>
+    BigInt(
+      (
+        await db.query(
+          "SELECT coalesce(sum(wage_due_minor),0)-coalesce(sum(due_paid_minor),0) d FROM company_entries WHERE member_id=$1 AND entry_kind='wage_payment' AND deleted_at IS NULL",
+          [g.memberIds[who]],
+        )
+      ).rows[0].d,
+    );
+  const duePay = (who: number, amount: string, id = randomUUID(), actor = 0, on = today) =>
+    user(actor, () =>
+      db.query('SELECT waves_company_wage_due_pay($1,$2,$3,$4,$5,NULL)', [
+        g.groupId,
+        id,
+        g.memberIds[who],
+        amount,
+        on,
+      ]),
+    ).then(() => id);
+  const owe = async (who: number, paidMinor: string, gross = '1000') => {
+    await wage([typed(who, gross, { paidMinor })]);
+  };
+  it('pays part, then the rest, never more than is due; a retry replays', () =>
+    isolated(async () => {
+      await owe(2, '400');
+      expect(await outstanding(2)).toBe(600n);
+      const id = await duePay(2, '200');
+      expect((await dueRow(id)).rows[0]).toMatchObject({
+        amount: '200',
+        due_paid_minor: '200',
+        gross_minor: '0',
+        wage_due_minor: null,
+      });
+      await duePay(2, '200', id); // same id and payload: no second payment
+      expect(await outstanding(2)).toBe(400n);
+      await denied(() => duePay(2, '401'), /INVALID_DUE/);
+      await denied(() => duePay(2, '300', id), /IDEMPOTENCY_CONFLICT/);
+      await denied(() => duePay(2, '0'), /INVALID_DATA/);
+      await duePay(2, '400');
+      expect(await outstanding(2)).toBe(0n);
+      await denied(() => duePay(2, '1'), /INVALID_DUE/);
+    }));
+  it('does not block the next wage period', () =>
+    isolated(async () => {
+      await owe(2, '400');
+      await duePay(2, '600');
+      const next = typed(2, '500');
+      await wage([next], '2026-11-16', '2026-11-30');
+      expect((await paidRow(next)).amount).toBe('500');
+    }));
+  it('a person who left can be paid their due; a manager only for their own team', () =>
+    isolated(async () => {
+      await owe(4, '400');
+      await user(0, () =>
+        db.query('SELECT waves_company_employment_set($1,$2,false,$3,NULL)', [
+          g.groupId,
+          g.memberIds[4],
+          '2026-11-10',
+        ]),
+      );
+      await duePay(4, '100', randomUUID(), 1);
+      await duePay(4, '500', randomUUID(), 0);
+      expect(await outstanding(4)).toBe(0n);
+      await owe(2, '400');
+      await denied(() => duePay(2, '100', randomUUID(), 1), /NOT_ALLOWED|insufficient/i);
+    }));
+  it('refuses employees, vendors and anyone as the payer who is not owner or manager', () =>
+    isolated(async () => {
+      await owe(2, '400');
+      await denied(() => duePay(2, '100', randomUUID(), 3), /ADMIN_ONLY|insufficient/i);
+      await db.query(
+        "INSERT INTO group_members(id,group_id,profile_id,role) VALUES($1,$2,$3,'vendor')",
+        [randomUUID(), g.groupId, g.profileIds[5]],
+      );
+      const vendor = (
+        await db.query("SELECT id FROM group_members WHERE group_id=$1 AND role::text='vendor'", [
+          g.groupId,
+        ])
+      ).rows[0].id;
+      await denied(
+        () =>
+          user(0, () =>
+            db.query('SELECT waves_company_wage_due_pay($1,$2,$3,100,$4,NULL)', [
+              g.groupId,
+              randomUUID(),
+              vendor,
+              today,
+            ]),
+          ),
+        /NOT_ALLOWED|insufficient/i,
+      );
+    }));
+  it('holds the same date bounds as a wage run', () =>
+    isolated(async () => {
+      await owe(2, '400');
+      const day = (n: number) => new Date(Date.now() + n * 86400000).toISOString().slice(0, 10);
+      await denied(() => duePay(2, '100', randomUUID(), 0, day(30)), /INVALID_DATE/);
+      await setCompanyEntryBackDays(db, 92);
+      await denied(
+        () => duePay(4, '100', randomUUID(), 1, day(-125)),
+        /INVALID_DATE|NOT_ALLOWED|INVALID_DUE/i,
+      );
+    }));
+});
+
 describe('wage run date bounds', () => {
   const day = (offset: number) =>
     new Date(Date.now() + offset * 86400000).toISOString().slice(0, 10);

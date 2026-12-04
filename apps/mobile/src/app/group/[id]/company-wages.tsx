@@ -46,6 +46,7 @@ import {
   useCompanyEntries,
   useCompanyProjectMembers,
   useCompanyProjects,
+  usePayWageDue,
   usePayWages,
   useSetCompanyRate,
 } from '@/data/companyEntries';
@@ -125,6 +126,9 @@ function CompanyWagesScreenInner() {
   const { t, locale } = useStrings();
   const view = useCompanyEntries(groupId);
   const pay = usePayWages(groupId);
+  const payDueMut = usePayWageDue(groupId);
+  // One id per (person, amount): a retry after a dropped connection replays instead of paying twice.
+  const dueIds = useRef(new Map<string, string>());
   const { confirm } = useDialog();
   const toast = useToast();
   const setRate = useSetCompanyRate(groupId);
@@ -171,7 +175,9 @@ function CompanyWagesScreenInner() {
       (m.left_at
         ? !!lastDayOf(m) &&
           (view.isOwner || (view.isManager && m.manager_id === view.me?.id)) &&
-          nextWagePeriod(view.entries, m.id, shiftDay(lastDayOf(m)!, -6), lastDayOf(m)!) !== null
+          (nextWagePeriod(view.entries, m.id, shiftDay(lastDayOf(m)!, -6), lastDayOf(m)!) !==
+            null ||
+            wageDueOutstanding(view.entries, m.id) > 0n)
         : view.manageableIds.has(m.id)),
   );
   // Each person is paid up to `end`, or to their last working day if they left earlier.
@@ -317,6 +323,32 @@ function CompanyWagesScreenInner() {
       toast.show(friendlyError(caught, t.company.couldNotSave, 'company.wages'), 'negative');
     } finally {
       setPaying(false);
+    }
+  };
+
+  // Finish a part payment: pay all the wages still due to one person, without opening a new period.
+  const payDue = async (memberId: string): Promise<void> => {
+    const due = dueOf(memberId);
+    if (due <= 0n || payDueMut.isPending) return;
+    const ok = await confirm({
+      title: fill(t.company.wagesPayDue, { amount: fmt(due) }),
+      confirmLabel: t.company.wagesPayAction,
+    });
+    if (!ok) return;
+    const key = `${memberId}|${due}`;
+    const entryId = dueIds.current.get(key) ?? randomUUID();
+    dueIds.current.set(key, entryId);
+    try {
+      await payDueMut.mutateAsync({
+        entryId,
+        memberId,
+        amountMinor: due.toString(),
+        paidOn,
+        note: null,
+      });
+      dueIds.current.delete(key);
+    } catch (caught) {
+      toast.show(friendlyError(caught, t.company.couldNotSave, 'company.wages'), 'negative');
     }
   };
 
@@ -817,6 +849,15 @@ function CompanyWagesScreenInner() {
                           )}
                         </Pressable>
                       </View>
+                      {paid && dueOf(m.id) > 0n ? (
+                        <View style={{ paddingTop: theme.spacing.sm, alignItems: 'flex-start' }}>
+                          <Chip
+                            label={fill(t.company.wagesPayDue, { amount: fmt(dueOf(m.id)) })}
+                            onCard
+                            onPress={() => void payDue(m.id)}
+                          />
+                        </View>
+                      ) : null}
                       {isOpen ? (
                         <View style={{ gap: theme.spacing.sm, paddingTop: theme.spacing.sm }}>
                           <Pressable

@@ -55,6 +55,7 @@ import type {
   CompanyEntryVoidPayload,
   CompanyEntryTransitionPayload,
   CompanyReimbursePayload,
+  CompanyWageDuePayPayload,
   CompanyWagePayPayload,
   CompanyPoolPostPayload,
   CompanyProjectSetPayload,
@@ -2094,6 +2095,36 @@ export function materialiseCompanyEntries(
         created_at: mutation.clientCreatedAt,
         pending: true,
       });
+    } else if (mutation.kind === 'company_wage.due_pay') {
+      const p = mutation.payload as unknown as CompanyWageDuePayPayload;
+      if (!byId.has(p.entryId))
+        byId.set(p.entryId, {
+          id: p.entryId,
+          group_id: mutation.groupId,
+          member_id: p.memberId,
+          entry_kind: 'wage_payment',
+          category: null,
+          amount: p.amountMinor,
+          currency: options.currency,
+          calc_mode: 'typed',
+          days: null,
+          rate_minor: null,
+          occurred_on: p.paidOn,
+          direction: null,
+          status: 'approved',
+          note: p.note,
+          gross_minor: '0',
+          claims_minor: '0',
+          recovery_minor: '0',
+          wage_run_id: p.entryId,
+          period_start: null,
+          period_end: null,
+          due_paid_minor: p.amountMinor,
+          deleted_at: null,
+          created_by: options.myMemberId ?? null,
+          created_at: mutation.clientCreatedAt,
+          pending: true,
+        });
     } else if (mutation.kind === 'company_wage.pay') {
       // Each line is one payment entry; the claims it folds in read as paid at once.
       const p = mutation.payload as unknown as CompanyWagePayPayload;

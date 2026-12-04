@@ -96,6 +96,7 @@ export const wagesStrings = {
   wagesPayNow: 'Pay now (blank = all)',
   wagesDueIn: 'Include wages due {amount}',
   wagesDueTag: '{amount} due',
+  wagesPayDue: 'Pay {amount} due',
   wagesLineInvalid: 'Check this line: advance, deduction or round-off is too high',
   wagesGross: 'Wage {amount}',
   wagesBataIn: 'daily allowance {amount} included',

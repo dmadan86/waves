@@ -491,6 +491,7 @@ export const pagesHi: Pick<
     wagesPayNow: 'अभी दें (खाली = पूरा)',
     wagesDueIn: 'बकाया मज़दूरी {amount} जोड़ें',
     wagesDueTag: '{amount} बकाया',
+    wagesPayDue: '{amount} बकाया चुकाएँ',
     wagesLineInvalid: 'यह पंक्ति जाँचें: एडवांस, कटौती या राउंड ऑफ बहुत ज़्यादा है',
     wagesGross: 'वेतन {amount}',
     wagesBataIn: 'दैनिक भत्ता {amount} जोड़ा गया',

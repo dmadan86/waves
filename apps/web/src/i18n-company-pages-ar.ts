@@ -493,6 +493,7 @@ export const pagesAr: Pick<
     wagesPayNow: 'ادفع الآن (فارغ = الكل)',
     wagesDueIn: 'أضف الأجور المستحقة {amount}',
     wagesDueTag: '{amount} مستحق',
+    wagesPayDue: 'ادفع المستحق {amount}',
     wagesLineInvalid: 'راجع هذا السطر: السلفة أو الخصم أو التقريب مرتفع جدًا',
     wagesGross: 'الأجر {amount}',
     wagesBataIn: 'يشمل البدل اليومي {amount}',

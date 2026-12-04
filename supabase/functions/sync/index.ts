@@ -122,6 +122,7 @@ type MutationKind =
   | 'company_project.set'
   | 'company_pool.post'
   | 'company_wage.pay'
+  | 'company_wage.due_pay'
   | 'company.second_approval_set'
   | 'company_vendor.set'
   | 'company_vendor.remove'
@@ -1508,6 +1509,15 @@ export class SyncSession {
           p_period_end: companyDate(mutation.payload.periodEnd, 'periodEnd'),
           p_paid_on: companyDate(mutation.payload.paidOn, 'paidOn'),
           p_lines: companyWageLines(mutation.payload.lines),
+        });
+      case 'company_wage.due_pay':
+        return await this.rpcAsCaller('waves_company_wage_due_pay', {
+          p_group_id: mutation.groupId,
+          p_entry_id: companyUuid(mutation.payload.entryId, 'entryId'),
+          p_member_id: companyUuid(mutation.payload.memberId, 'memberId'),
+          p_amount: companyDecimal(mutation.payload.amountMinor, 'amountMinor'),
+          p_paid_on: companyDate(mutation.payload.paidOn, 'paidOn'),
+          p_note: companyReason(mutation.payload.note ?? null, 'note', false),
         });
       case 'company.second_approval_set':
         if (typeof mutation.payload.enabled !== 'boolean') companyInvalid('enabled');

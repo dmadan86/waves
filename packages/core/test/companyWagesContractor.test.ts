@@ -5,6 +5,7 @@ import {
   companyEntryFromRow,
   decimalTimesRate,
   entryDelta,
+  materialiseCompanyEntries,
   outstandingAdvance,
   emptyMirror,
   materialiseAttendance,
@@ -261,5 +262,28 @@ describe('attendance hours in the mirror', () => {
       hours: '9.5',
     });
     expect(get([q({ status: 'absent' }, 1)])?.hours).toBeUndefined();
+  });
+});
+
+describe('queued due payment', () => {
+  it('shows at once as a paid due, clearing the outstanding due', () => {
+    const q = {
+      clientMutationId: 'm1',
+      kind: 'company_wage.due_pay',
+      groupId: 'g',
+      payload: {
+        entryId: 'd1',
+        memberId: 'emp',
+        amountMinor: '200',
+        paidOn: '2026-11-08',
+        note: null,
+      },
+      seq: 1,
+      clientCreatedAt: '2026-11-08T00:00:00Z',
+    } as unknown as QueuedMutation;
+    const rows = materialiseCompanyEntries(emptyMirror(), [q], { groupId: 'g', currency: 'INR' });
+    const e = companyEntryFromRow(rows[0] as never);
+    expect([e.kind, e.amount, e.duePaidMinor]).toEqual(['wage_payment', 200n, 200n]);
+    expect(e.periodEnd).toBeNull();
   });
 });

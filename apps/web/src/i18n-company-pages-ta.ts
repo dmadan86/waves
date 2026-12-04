@@ -494,6 +494,7 @@ export const pagesTa: Pick<
     wagesPayNow: 'இப்போது தருவது (காலி = முழுவதும்)',
     wagesDueIn: 'நிலுவை ஊதியம் {amount} சேர்',
     wagesDueTag: '{amount} நிலுவை',
+    wagesPayDue: '{amount} நிலுவையை செலுத்து',
     wagesLineInvalid: 'இந்த வரியைச் சரிபார்க்கவும்: முன்பணம், பிடித்தம் அல்லது முழுத்தொகை அதிகம்',
     wagesGross: 'சம்பளம் {amount}',
     wagesBataIn: 'தினசரி படி {amount} சேர்த்து',

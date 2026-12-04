@@ -2553,6 +2553,7 @@ export interface UiStrings {
     wagesPayNow: string;
     wagesDueIn: string;
     wagesDueTag: string;
+    wagesPayDue: string;
     wagesLeftTag: string;
     wagesSavePay: string;
     wagesLineInvalid: string;
@@ -12055,6 +12056,7 @@ const en: UiStrings = {
     wagesPayNow: 'Pay now (blank = all)',
     wagesDueIn: 'Include wages due {amount}',
     wagesDueTag: '{amount} due',
+    wagesPayDue: 'Pay {amount} due',
     wagesLeftTag: 'Left {date}',
     wagesSavePay: 'Save as their pay',
     wagesLineInvalid: 'Check this line: advance, deduction or round-off is too high',
@@ -20986,6 +20988,7 @@ const ta: UiStrings = {
     wagesPayNow: 'இப்போது தருவது (காலி = முழுவதும்)',
     wagesDueIn: 'நிலுவை ஊதியம் {amount} சேர்',
     wagesDueTag: '{amount} நிலுவை',
+    wagesPayDue: '{amount} நிலுவையை செலுத்து',
     wagesLeftTag: '{date} அன்று விலகினார்',
     wagesSavePay: 'அவர் ஊதியமாக சேமி',
     wagesLineInvalid: 'இந்த வரியைச் சரிபார்க்கவும்: முன்பணம், பிடித்தம் அல்லது முழுத்தொகை அதிகம்',
@@ -29964,6 +29967,7 @@ const hi: UiStrings = {
     wagesPayNow: 'अभी दें (खाली = पूरा)',
     wagesDueIn: 'बकाया मज़दूरी {amount} जोड़ें',
     wagesDueTag: '{amount} बकाया',
+    wagesPayDue: '{amount} बकाया चुकाएँ',
     wagesLeftTag: '{date} को छोड़ा',
     wagesSavePay: 'इनकी मज़दूरी के रूप में सहेजें',
     wagesLineInvalid: 'यह पंक्ति जाँचें: एडवांस, कटौती या राउंड ऑफ बहुत ज़्यादा है',
@@ -38965,6 +38969,7 @@ const ar: UiStrings = {
     wagesPayNow: 'ادفع الآن (فارغ = الكل)',
     wagesDueIn: 'أضف الأجور المستحقة {amount}',
     wagesDueTag: '{amount} مستحق',
+    wagesPayDue: 'ادفع المستحق {amount}',
     wagesLeftTag: 'غادر في {date}',
     wagesSavePay: 'احفظ كأجره',
     wagesLineInvalid: 'راجع هذا السطر: السلفة أو الخصم أو التقريب مرتفع جدًا',

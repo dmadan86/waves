@@ -245,6 +245,32 @@ export default function CompanyWagesPage() {
     }
   };
 
+  // Finish a part payment: pay all the wages still due to one person, without opening a new period.
+  const dueIds = useRef(new Map<string, string>());
+  const payDue = async (memberId: string): Promise<void> => {
+    const due = dueOf(memberId);
+    if (due <= 0n || busy) return;
+    const key = `${memberId}|${due}`;
+    const entryId = dueIds.current.get(key) ?? crypto.randomUUID();
+    dueIds.current.set(key, entryId);
+    setBusy(true);
+    setError(null);
+    try {
+      await actions.payWageDue({
+        entryId,
+        memberId,
+        amountMinor: due.toString(),
+        paidOn: todayIso(),
+        note: null,
+      });
+      dueIds.current.delete(key);
+    } catch (e) {
+      setError(friendlyError(e, 'web.company.wages', { fallback: s.couldNotSave }));
+    } finally {
+      setBusy(false);
+    }
+  };
+
   const saveRate = async (): Promise<void> => {
     const minor = parseMinorInput(rateText, currency);
     const target = rateFor;
@@ -397,6 +423,16 @@ export default function CompanyWagesPage() {
                                 })`
                               : ''}
                           </label>{' '}
+                          {paid && dueOf(m.id) > 0n ? (
+                            <button
+                              type="button"
+                              className="btn soft"
+                              disabled={busy}
+                              onClick={() => void payDue(m.id)}
+                            >
+                              {fillText(s.wagesPayDue, { amount: fmt(dueOf(m.id)) })}
+                            </button>
+                          ) : null}
                           {paid ? null : (
                             <button
                               type="button"
