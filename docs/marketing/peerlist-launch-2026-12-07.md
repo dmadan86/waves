@@ -12,17 +12,17 @@ Status: draft for owner review. Nothing has been submitted. Fields checked again
 
 ## Fields
 
-| Field | Value |
-|---|---|
-| Project name | Waves |
-| Tagline | Shared money for friends, families and small teams. Just say it. |
-| Project URL | https://wavs.co.in |
-| Video URL | None yet (no launch video exists). Leave empty rather than link an old loop. |
-| Open source | Yes (AGPL-3.0). Repo: https://github.com/dmadan86/waves |
-| Category | Pick the closest of Peerlist's list: Mobile App (fallback: Productivity or Fintech if offered). Check the dropdown on the day. |
-| Tools and tech stack | TypeScript, React Native, Expo, Next.js, Supabase, PostgreSQL, Deno, Swift, Kotlin (the last two are the watch apps; drop them if the field is short of space), Model Context Protocol |
+| Field                  | Value                                                                                                                                                                                                                                                                                                                               |
+| ---------------------- | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| Project name           | Waves                                                                                                                                                                                                                                                                                                                               |
+| Tagline                | Shared money for friends, families and small teams. Just say it.                                                                                                                                                                                                                                                                    |
+| Project URL            | https://wavs.co.in                                                                                                                                                                                                                                                                                                                  |
+| Video URL              | None yet (no launch video exists). Leave empty rather than link an old loop.                                                                                                                                                                                                                                                        |
+| Open source            | Yes (AGPL-3.0). Repo: https://github.com/dmadan86/waves                                                                                                                                                                                                                                                                             |
+| Category               | Pick the closest of Peerlist's list: Mobile App (fallback: Productivity or Fintech if offered). Check the dropdown on the day.                                                                                                                                                                                                      |
+| Tools and tech stack   | TypeScript, React Native, Expo, Next.js, Supabase, PostgreSQL, Deno, Swift, Kotlin (the last two are the watch apps; drop them if the field is short of space), Model Context Protocol                                                                                                                                              |
 | Cover images (up to 4) | In this order: 1. `website/public/shots/app-01.webp` 2. `website/public/shots/app-02.webp` 3. `website/public/shots/app-03.webp` 4. `website/public/shots/app-04.webp`. If a square logo slot is offered: `website/public/brand/waves-mark.png` (512 x 512). The other two shots, `app-05.webp` and `app-06.webp`, stay in reserve. |
-| Description | See below |
+| Description            | See below                                                                                                                                                                                                                                                                                                                           |
 
 The screenshots are 600 x 1200 WebP. If Peerlist rejects WebP, convert with `sips -s format png <file> --out <file>.png` (macOS) and upload the PNGs. Open each one before uploading to confirm it matches what you mean to show.
 
@@ -49,6 +49,7 @@ Written for Peerlist's builder audience, not copied from Product Hunt.
 > The part I enjoyed building most is saying an expense out loud. Hold the mic, say "Ravi ne 300 diye chai ke liye", and a card appears with the amount, who paid and who it is split with. You confirm it. Hindi, Tamil, English and Arabic work, even mixed.
 >
 > A few choices you may care about as builders:
+>
 > - Offline first. Every entry is saved on the phone first and synced in order later.
 > - One TypeScript codebase for Android, iPhone and web, plus the watch apps.
 > - Open source (AGPL-3.0), so you can read exactly what happens to your data.

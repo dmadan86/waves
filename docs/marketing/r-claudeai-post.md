@@ -27,6 +27,7 @@ Reason: the Reddit cap is about 3 promotional items a day. 4 Dec is over it. 5 D
 > You add an expense by typing or by speaking ("Dinner 1,200 split with Ravi and Priya"), it works out who owes whom, and settling opens your own payment app with the amount filled in. It never holds money. It works offline and syncs later. Android, iPhone and web. The code is open source (AGPL-3.0): https://github.com/dmadan86/waves
 >
 > **How Claude helped**
+>
 > - Claude Code wrote a large share of the code across the phone app, the web app and the database migrations, with me reviewing and steering.
 > - I used it to write and review the Postgres migrations and their tests, which mattered most for a money app where the sums must add up.
 > - It helped write the MCP server itself, including the checks that stop a tool from doing something unsafe.
@@ -41,6 +42,7 @@ Reason: the Reddit cap is about 3 promotional items a day. 4 Dec is over it. 5 D
 > I would like to know what a money connector should refuse to do, and anything that confused you in the first five minutes. I will answer every comment.
 
 Check before posting:
+
 - Owner: confirm the three "How Claude helped" bullets match how it really went, and edit them. They are written from the project's history, not from a log of Claude sessions. Say only what is true.
 - No referral link anywhere. The links above are the project, the repo and the setup page only.
 - The owner fills in the "where it got things wrong" line with something true, or deletes it.
