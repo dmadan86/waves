@@ -302,7 +302,9 @@ export function TopSwitcherSheet({
               maxHeight,
               paddingTop,
               paddingHorizontal: 16,
-              borderRadius: 28,
+              // Hangs from the header: square top (no gap against it), rounded bottom.
+              borderBottomLeftRadius: 28,
+              borderBottomRightRadius: 28,
               backgroundColor: theme.color.surface,
               ...theme.shadow.lifted,
             }}
