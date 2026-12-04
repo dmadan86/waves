@@ -1834,6 +1834,11 @@ export interface UiStrings {
     total: string;
     payments: string;
     amountLeft: string;
+    dueDate: string;
+    noDueDate: string;
+    overdue: string;
+    dueOn: string;
+    remind: string;
     markReceived: string;
     upiTitle: string;
     upiScan: string;
@@ -2596,6 +2601,8 @@ export interface UiStrings {
     wagesConfirmTitle: string;
     /** Under the confirm, when the status filter hides people who are left out. */
     wagesConfirmHidden: string;
+    wagesProgress: string;
+    wagesPartial: string;
     wagesTotalPayout: string;
     wagesPayDate: string;
     wagesPayAction: string;
@@ -11371,6 +11378,11 @@ const en: UiStrings = {
     total: 'Total',
     payments: 'Payments received',
     amountLeft: 'Balance due',
+    dueDate: 'Due date (optional)',
+    noDueDate: 'No due date',
+    overdue: 'Overdue',
+    dueOn: 'Due {date}',
+    remind: 'Remind on WhatsApp',
     markReceived: 'Mark received',
     upiTitle: 'Pay by UPI',
     upiScan: 'Scan to pay {amount}',
@@ -12141,6 +12153,8 @@ const en: UiStrings = {
     wagesSelected: '{n} selected',
     wagesConfirmTitle: 'Pay {n} people {amount}?',
     wagesConfirmHidden: '{n} people hidden by the filter are not included.',
+    wagesProgress: 'Paying {n} of {total}…',
+    wagesPartial: '{paid} paid. {left} still unpaid: {names}. Tap Pay to send the rest.',
     wagesTotalPayout: 'Total payout',
     wagesPayDate: 'Date paid',
     wagesPayAction: 'Pay wages',
@@ -20346,6 +20360,11 @@ const ta: UiStrings = {
     total: 'மொத்தம்',
     payments: 'பெற்ற தொகைகள்',
     amountLeft: 'மீதித் தொகை',
+    dueDate: 'செலுத்த வேண்டிய நாள் (விருப்பம்)',
+    noDueDate: 'நாள் இல்லை',
+    overdue: 'தாமதம்',
+    dueOn: 'கடைசி நாள் {date}',
+    remind: 'WhatsApp-ல் நினைவூட்டு',
     markReceived: 'பெற்றதாகக் குறி',
     upiTitle: 'UPI மூலம் செலுத்து',
     upiScan: '{amount} செலுத்த ஸ்கேன் செய்யுங்கள்',
@@ -21117,6 +21136,9 @@ const ta: UiStrings = {
     wagesSelected: '{n} தேர்வு',
     wagesConfirmTitle: '{n} பேருக்கு {amount} செலுத்தவா?',
     wagesConfirmHidden: 'வடிகட்டியால் மறைந்த {n} பேர் சேர்க்கப்படவில்லை.',
+    wagesProgress: '{total}-ல் {n} செலுத்துகிறது…',
+    wagesPartial:
+      '{paid} பேருக்கு செலுத்தப்பட்டது. {left} பேர் இன்னும் செலுத்தப்படவில்லை: {names}. மீதியை அனுப்ப செலுத்து என்பதைத் தட்டுங்கள்.',
     wagesTotalPayout: 'மொத்த கொடுப்பனவு',
     wagesPayDate: 'செலுத்திய தேதி',
     wagesPayAction: 'சம்பளம் கொடு',
@@ -29375,6 +29397,11 @@ const hi: UiStrings = {
     total: 'कुल',
     payments: 'प्राप्त भुगतान',
     amountLeft: 'बकाया राशि',
+    dueDate: 'भुगतान की तारीख़ (वैकल्पिक)',
+    noDueDate: 'कोई तारीख़ नहीं',
+    overdue: 'बकाया',
+    dueOn: 'देय {date}',
+    remind: 'WhatsApp पर याद दिलाएँ',
     markReceived: 'प्राप्त हुआ चिह्नित करें',
     upiTitle: 'UPI से भुगतान',
     upiScan: '{amount} चुकाने के लिए स्कैन करें',
@@ -30140,6 +30167,8 @@ const hi: UiStrings = {
     wagesSelected: '{n} चुने गए',
     wagesConfirmTitle: '{n} लोगों को {amount} दें?',
     wagesConfirmHidden: 'फ़िल्टर से छिपे {n} लोग शामिल नहीं हैं।',
+    wagesProgress: '{total} में से {n} का भुगतान हो रहा है…',
+    wagesPartial: '{paid} को भुगतान हुआ। {left} का भुगतान बाकी है: {names}। बाकी भेजने के लिए भुगतान दबाएँ।',
     wagesTotalPayout: 'कुल भुगतान',
     wagesPayDate: 'भुगतान की तारीख',
     wagesPayAction: 'वेतन दें',
@@ -38369,6 +38398,11 @@ const ar: UiStrings = {
     total: 'الإجمالي',
     payments: 'الدفعات المستلمة',
     amountLeft: 'الرصيد المستحق',
+    dueDate: 'تاريخ الاستحقاق (اختياري)',
+    noDueDate: 'بدون تاريخ',
+    overdue: 'متأخرة',
+    dueOn: 'تستحق {date}',
+    remind: 'ذكّر عبر WhatsApp',
     markReceived: 'تحديد كمستلم',
     upiTitle: 'الدفع عبر UPI',
     upiScan: 'امسح للدفع {amount}',
@@ -39186,6 +39220,8 @@ const ar: UiStrings = {
     wagesSelected: '{n} محدد',
     wagesConfirmTitle: 'دفع {amount} إلى {n} أشخاص؟',
     wagesConfirmHidden: '{n} أشخاص مخفيون بالفلتر غير مشمولين.',
+    wagesProgress: 'جارٍ دفع {n} من {total}…',
+    wagesPartial: 'تم الدفع لـ {paid}. لم يُدفع بعد لـ {left}: {names}. اضغط دفع لإرسال الباقي.',
     wagesTotalPayout: 'إجمالي الدفع',
     wagesPayDate: 'تاريخ الدفع',
     wagesPayAction: 'ادفع الأجور',

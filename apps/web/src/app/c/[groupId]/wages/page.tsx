@@ -14,6 +14,8 @@ import {
   startingRow,
   wageDueOutstanding,
   wageLinePayload,
+  planWageRuns,
+  sendWageRuns,
   wageRunTotals,
   wageSiteSplit,
   type CurrencyCode,
@@ -77,6 +79,9 @@ export default function CompanyWagesPage() {
   const [error, setError] = useState<string | null>(null);
   // One id per run (per period start): a retry after a dropped connection replays instead of paying twice.
   const runIds = useRef(new Map<string, string>());
+  // A line keeps its payment id across retries too: the server replays a run only when its lines are identical.
+  const lineIds = useRef(new Map<string, string>());
+  const [progress, setProgress] = useState<string | null>(null);
 
   const defaultRate = view.group?.company_default_daily_rate_minor
     ? BigInt(view.group.company_default_daily_rate_minor)
@@ -199,48 +204,75 @@ export default function CompanyWagesPage() {
     if (chosen.length === 0) return;
     setBusy(true);
     setError(null);
-    // The server takes one period per run, so people last paid on different days go in separate runs.
-    const runs = new Map<string, typeof chosen>();
-    for (const l of chosen) {
-      const from = periodOf(l.memberId)?.start;
-      if (from) runs.set(from, [...(runs.get(from) ?? []), l]);
-    }
+    // The server takes one period and up to 100 people per run: split into runs, each with its own id.
+    const chunks = planWageRuns(chosen, (id) => periodOf(id)?.start);
     try {
-      for (const [periodStart, group] of runs) {
-        const runId = runIds.current.get(periodStart) ?? crypto.randomUUID();
-        runIds.current.set(periodStart, runId);
-        await actions.payWages({
-          runId,
-          periodStart,
-          periodEnd: end,
-          paidOn: todayIso(),
-          lines: group.map((l) => {
-            // The wage base (not folded bata) is divided evenly; the first sites take any remainder.
-            const picked = pickedFor(l.memberId);
-            return {
-              paymentEntryId: crypto.randomUUID(),
-              memberId: l.memberId,
-              ...wageSiteSplit(l.base, picked),
-              fundingManagerId: view.isManager ? (view.me?.id ?? null) : null,
-              calcMode: l.calcMode as WageMode,
-              days: l.days,
-              rateMinor: l.rateMinor?.toString() ?? null,
-              fixedMinor: l.fixedMinor?.toString() ?? null,
-              claimIds: l.claimIds,
-              expectedGrossMinor: l.gross.toString(),
-              expectedRecoveryMinor: l.recovery.toString(),
-              expectedNetMinor: l.net.toString(),
-              note: null,
-              ...wageLinePayload(l),
-            };
-          }),
-        });
-        runIds.current.delete(periodStart);
+      const result = await sendWageRuns(
+        chunks,
+        async (chunk) => {
+          const runId = runIds.current.get(chunk.key) ?? crypto.randomUUID();
+          runIds.current.set(chunk.key, runId);
+          await actions.payWages({
+            runId,
+            periodStart: chunk.periodStart,
+            periodEnd: end,
+            paidOn: todayIso(),
+            lines: chunk.lines.map((l) => {
+              // The wage base (not folded bata) is divided evenly; the first sites take any remainder.
+              const picked = pickedFor(l.memberId);
+              const lineKey = `${chunk.periodStart}:${l.memberId}`;
+              const paymentEntryId = lineIds.current.get(lineKey) ?? crypto.randomUUID();
+              lineIds.current.set(lineKey, paymentEntryId);
+              return {
+                paymentEntryId,
+                memberId: l.memberId,
+                ...wageSiteSplit(l.base, picked),
+                fundingManagerId: view.isManager ? (view.me?.id ?? null) : null,
+                calcMode: l.calcMode as WageMode,
+                days: l.days,
+                rateMinor: l.rateMinor?.toString() ?? null,
+                fixedMinor: l.fixedMinor?.toString() ?? null,
+                claimIds: l.claimIds,
+                expectedGrossMinor: l.gross.toString(),
+                expectedRecoveryMinor: l.recovery.toString(),
+                expectedNetMinor: l.net.toString(),
+                note: null,
+                ...wageLinePayload(l),
+              };
+            }),
+          });
+          runIds.current.delete(chunk.key);
+          for (const l of chunk.lines) lineIds.current.delete(`${chunk.periodStart}:${l.memberId}`);
+        },
+        (n, total) =>
+          setProgress(
+            total > 1 && n < total ? fillText(s.wagesProgress, { n: n + 1, total }) : null,
+          ),
+      );
+      if (result.unpaid.length > 0) {
+        // Who is still unpaid; pressing pay again offers only them (the paid ones are not due any more).
+        const names = result.unpaid.map((u) =>
+          memberName(
+            view.members.find((m) => m.id === u.line.memberId),
+            'Someone',
+          ),
+        );
+        setError(
+          friendlyError(result.unpaid[0]?.error, 'web.company.wages', {
+            fallback: s.couldNotSave,
+          }) +
+            ' ' +
+            fillText(s.wagesPartial, {
+              paid: result.paid.length,
+              left: names.length,
+              names: names.slice(0, 5).join(', ') + (names.length > 5 ? ' …' : ''),
+            }),
+        );
+        return;
       }
       setDone(true);
-    } catch (e) {
-      setError(friendlyError(e, 'web.company.wages', { fallback: s.couldNotSave }));
     } finally {
+      setProgress(null);
       setBusy(false);
     }
   };
@@ -679,7 +711,7 @@ export default function CompanyWagesPage() {
                         disabled={chosen.length === 0 || busy}
                         onClick={() => void record()}
                       >
-                        {busy ? s.wagesRecording : s.wagesPayAction}
+                        {busy ? (progress ?? s.wagesRecording) : s.wagesPayAction}
                       </button>
                     </div>
                   )}

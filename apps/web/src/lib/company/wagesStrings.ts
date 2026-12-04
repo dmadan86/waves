@@ -27,6 +27,8 @@ export const wagesStrings = {
   payAlreadyOne: '{name} already recorded one of these.',
   payAlreadyMany: '{name} already recorded {count} of these.',
   couldNotSave: 'Could not save. Try again in a moment.',
+  wagesProgress: 'Paying {n} of {total}…',
+  wagesPartial: '{paid} paid. {left} still unpaid: {names}. Press pay again to send the rest.',
   receipt: 'Receipt',
   rejected: 'Rejected',
   awaiting: 'Awaiting approval',

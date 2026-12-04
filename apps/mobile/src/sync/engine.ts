@@ -17,6 +17,7 @@ import * as Network from 'expo-network';
 import {
   applyOutcomes,
   companyEntryFromRefusedExpense,
+  companyError,
   dialingCodeForCountry,
   discard as discardMutation,
   emptyMirror,
@@ -251,6 +252,8 @@ export class SyncEngine {
   private timer: ReturnType<typeof setInterval> | null = null;
   /** `start()` was called and `stop()` has not been since: a session wants the poll. */
   private polling = false;
+  /** Refused as "somebody else changed it" and already sent once more after a fresh pull. */
+  private staleRetried = new Set<string>();
   /** The app is in the background: the poll is held until it comes back. */
   private paused = false;
 
@@ -758,6 +761,23 @@ export class SyncEngine {
       const converted: MutationEnvelope[] = [];
       for (const entry of folded.rejected) {
         if (isTransientRefusal(entry.code)) {
+          retryQuietly.add(entry.mutation.clientMutationId);
+          continue;
+        }
+        // The company left us (removed): a change for it can never succeed, and
+        // would block the company's removal from this phone. Drop it quietly.
+        const info = companyError(entry.code);
+        if (
+          info?.fix === 'drop' &&
+          response.memberOf &&
+          !response.memberOf.includes(entry.mutation.groupId)
+        ) {
+          healedIds.add(entry.mutation.clientMutationId);
+          continue;
+        }
+        // Somebody else changed it: this flush already pulled their change, so send once more.
+        if (info?.fix === 'refetch' && !this.staleRetried.has(entry.mutation.clientMutationId)) {
+          this.staleRetried.add(entry.mutation.clientMutationId);
           retryQuietly.add(entry.mutation.clientMutationId);
           continue;
         }

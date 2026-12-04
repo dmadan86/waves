@@ -2918,6 +2918,8 @@ export interface MirrorCompanyDoc {
   readonly clientId?: string | null;
   /** The client's inquiry this estimate or bill belongs to. */
   readonly inquiryId?: string | null;
+  /** A bill's due date (YYYY-MM-DD); null when none was set. */
+  readonly dueOn?: string | null;
   readonly deleted: boolean;
   readonly pending: boolean;
 }
@@ -2959,6 +2961,7 @@ function docFromRow(r: Record<string, unknown>): MirrorCompanyDoc {
     updatedBy: (r.updated_by as string | null) ?? null,
     clientId: (r.client_id as string | null) ?? null,
     inquiryId: (r.inquiry_id as string | null) ?? null,
+    dueOn: r.due_on ? String(r.due_on).slice(0, 10) : null,
     deleted: !!r.deleted_at,
     pending: false,
   };
@@ -3005,6 +3008,7 @@ export function materialiseCompanyDocs(
         notes: p.data.notes,
         ...(p.data.clientId === undefined ? {} : { clientId: p.data.clientId }),
         ...(p.data.inquiryId === undefined ? {} : { inquiryId: p.data.inquiryId }),
+        ...(p.data.dueOn === undefined ? {} : { dueOn: p.data.dueOn }),
       };
       byId.set(
         p.docId,

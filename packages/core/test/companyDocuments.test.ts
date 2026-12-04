@@ -1,7 +1,10 @@
 import { describe, expect, it } from 'vitest';
 
 import {
+  billReminderText,
   billStatus,
+  isOverdueBill,
+  overdueBills,
   computeDocTotals,
   docNumberLabel,
   formatQty,
@@ -155,5 +158,56 @@ describe('bills', () => {
     expect(
       materialiseCompanyDocs(state([row()]), [q(1, 'company_doc.void', { docId: 'd1' })], opts),
     ).toHaveLength(0);
+  });
+});
+
+describe('client bill due date and reminders', () => {
+  const bill = (over: Record<string, unknown> = {}) => ({
+    docType: 'bill' as const,
+    status: 'unpaid' as const,
+    totalMinor: 1000n,
+    paidMinor: 0n,
+    dueOn: '2027-03-10' as string | null,
+    ...over,
+  });
+  it('a bill is overdue only after its due date, while unpaid', () => {
+    expect(isOverdueBill(bill(), '2027-03-10')).toBe(false);
+    expect(isOverdueBill(bill(), '2027-03-11')).toBe(true);
+    expect(isOverdueBill(bill({ dueOn: null }), '2027-03-11')).toBe(false);
+    expect(isOverdueBill(bill({ paidMinor: 1000n, status: 'paid' }), '2027-03-11')).toBe(false);
+    expect(isOverdueBill(bill({ docType: 'estimate', status: 'sent' }), '2027-03-11')).toBe(false);
+  });
+  it('lists overdue bills oldest due date first', () => {
+    const list = [
+      bill({ dueOn: '2027-03-05' }),
+      bill({ dueOn: '2027-03-01' }),
+      bill({ dueOn: '2027-04-01' }),
+    ];
+    expect(overdueBills(list, '2027-03-11').map((d) => d.dueOn)).toEqual([
+      '2027-03-01',
+      '2027-03-05',
+    ]);
+  });
+  it('reads the due date from the synced row', () => {
+    const [synced] = materialiseCompanyDocs(
+      state([row({ id: 'b1', doc_type: 'bill', due_on: '2027-03-10' })]),
+      [],
+      opts,
+    );
+    expect(synced?.dueOn).toBe('2027-03-10');
+  });
+  it('says the reminder in every language with every part filled', () => {
+    for (const lang of ['en', 'ta', 'hi', 'ar']) {
+      const text = billReminderText(lang, {
+        customer: 'Ravi',
+        billNumber: 'BILL-0007',
+        amount: '4,200',
+        dueOn: '10 Mar 2027',
+        company: 'Balaji Works',
+      });
+      for (const part of ['Ravi', 'BILL-0007', '4,200', '10 Mar 2027', 'Balaji Works'])
+        expect(text).toContain(part);
+      expect(text).not.toMatch(/[{}]/);
+    }
   });
 });

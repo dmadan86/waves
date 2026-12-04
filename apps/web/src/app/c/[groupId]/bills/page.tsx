@@ -5,7 +5,7 @@ import Link from 'next/link';
 import { useParams } from 'next/navigation';
 import { Receipt } from 'lucide-react';
 
-import { billDueMinor, docNumberLabel } from '@waves/core';
+import { billDueMinor, docNumberLabel, isOverdueBill } from '@waves/core';
 
 import { CompanyPage, useCompanyText } from '@/components/CompanyPage';
 import { EmptyState } from '@/components/EmptyState';
@@ -14,6 +14,7 @@ import { SkeletonRows } from '@/components/Skeleton';
 import { fill } from '@/i18n';
 import { docStats, filterDocs, type DocFilter } from '@/lib/company/documents';
 import { useCompanyDocs } from '@/lib/company/useCompanyDocs';
+import { todayIso } from '@/lib/company/view';
 
 export default function CompanyBillsPage() {
   const { groupId } = useParams<{ groupId: string }>();
@@ -23,7 +24,14 @@ export default function CompanyBillsPage() {
   const [filter, setFilter] = useState<DocFilter>('all');
   const [query, setQuery] = useState('');
 
-  const docs = filterDocs(view.docs, filter, query, (d) => docNumberLabel(d.docType, d.number));
+  const today = todayIso();
+  const docs = filterDocs(
+    view.docs,
+    filter,
+    query,
+    (d) => docNumberLabel(d.docType, d.number),
+    today,
+  );
   const stats = docStats(view.docs);
   const base = `/c/${groupId}/bills`;
 
@@ -72,6 +80,7 @@ export default function CompanyBillsPage() {
               { value: 'estimate', label: c.estimates },
               { value: 'bill', label: c.bills },
               { value: 'unpaid', label: c.unpaid },
+              { value: 'overdue', label: c.overdue },
             ]}
           />
           <input
@@ -98,7 +107,12 @@ export default function CompanyBillsPage() {
                     <br />
                     <span className="faint">
                       {new Date(`${d.docDate}T00:00:00`).toLocaleDateString(locale)}
-                      {d.number === null ? ` · ${c.syncing}` : ''} · {c[d.status]}
+                      {d.dueOn
+                        ? ` · ${fill(c.dueOn, { date: new Date(`${d.dueOn}T00:00:00`).toLocaleDateString(locale) })}`
+                        : ''}
+                      {d.number === null ? ` · ${c.syncing}` : ''} ·{' '}
+                      {isOverdueBill(d, today) ? `${c.overdue} · ` : ''}
+                      {c[d.status]}
                       {d.status === 'part_paid'
                         ? ` · ${c.amountLeft}: ${fmt(billDueMinor(d.totalMinor, d.paidMinor))}`
                         : ''}

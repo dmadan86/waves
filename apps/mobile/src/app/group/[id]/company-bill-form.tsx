@@ -158,6 +158,8 @@ function DocumentForm({
   const [name, setName] = useState(seed?.customerName ?? client?.name ?? '');
   const [phone, setPhone] = useState(seed?.customerPhone ?? client?.phone ?? '');
   const [date, setDate] = useState(doc?.docDate ?? todayIso());
+  const [dueOn, setDueOn] = useState<string | null>(doc?.dueOn ?? null);
+  const [pickingDue, setPickingDue] = useState(false);
   const [picking, setPicking] = useState(false);
   const [notes, setNotes] = useState(seed?.notes ?? '');
   const [amountDiscount, setDiscount] = useState(seed?.discountMinor ?? 0n);
@@ -200,6 +202,17 @@ function DocumentForm({
       });
     else setPicking(!picking);
   };
+  const openDue = () => {
+    if (Platform.OS === 'android')
+      DateTimePickerAndroid.open({
+        value: dateFrom(dueOn ?? date),
+        mode: 'date',
+        onChange: (event, picked) => {
+          if (event.type === 'set' && picked) setDueOn(isoDate(picked));
+        },
+      });
+    else setPickingDue(!pickingDue);
+  };
   const submit = async (share: boolean) => {
     if (save.isPending || pay.isPending || setStatus.isPending) return;
     const values = {
@@ -210,9 +223,15 @@ function DocumentForm({
       items: parsed,
       discountMinor: discount,
       notes,
+      // Bills only; an edit always sends it so clearing the date sticks.
+      ...(docType !== 'bill' || (!doc && !dueOn) ? {} : { dueOn }),
       ...(doc || !linkedClient ? {} : { clientId: linkedClient }),
       ...(doc || !inquiryId || linkedClient !== clientId ? {} : { inquiryId }),
     };
+    if (docType === 'bill' && dueOn && dueOn < date) {
+      setError(c.dueDate);
+      return;
+    }
     const code = validateDoc(values, doc?.paidMinor ?? 0n);
     if (code) {
       setError(c[`${code}Error`]);
@@ -501,6 +520,30 @@ function DocumentForm({
                   <Text>{showDate(date, locale)}</Text>
                 </Pressable>
               </View>
+              {docType === 'bill' ? (
+                <View style={{ flex: 1, minWidth: 140, gap: 4 }}>
+                  <Text variant="caption" tone="muted">
+                    {c.dueDate}
+                  </Text>
+                  <Pressable accessibilityRole="button" onPress={openDue} style={box}>
+                    <Ionicons name="alarm-outline" size={18} color={theme.color.textMuted} />
+                    <Text style={{ flex: 1 }}>{dueOn ? showDate(dueOn, locale) : c.noDueDate}</Text>
+                    {dueOn ? (
+                      <Pressable
+                        accessibilityRole="button"
+                        accessibilityLabel={c.noDueDate}
+                        hitSlop={8}
+                        onPress={() => {
+                          setDueOn(null);
+                          setPickingDue(false);
+                        }}
+                      >
+                        <Ionicons name="close-circle" size={18} color={theme.color.textMuted} />
+                      </Pressable>
+                    ) : null}
+                  </Pressable>
+                </View>
+              ) : null}
               {doc && docType === 'estimate' ? (
                 <View style={{ flex: 1, minWidth: 140, gap: 4 }}>
                   <Text variant="caption" tone="muted">
@@ -530,6 +573,16 @@ function DocumentForm({
               display="inline"
               onChange={(_, picked) => {
                 if (picked) setDate(isoDate(picked));
+              }}
+            />
+          ) : null}
+          {pickingDue && Platform.OS !== 'android' ? (
+            <DateTimePicker
+              value={dateFrom(dueOn ?? date)}
+              mode="date"
+              display="inline"
+              onChange={(_, picked) => {
+                if (picked) setDueOn(isoDate(picked));
               }}
             />
           ) : null}

@@ -123,6 +123,7 @@ function Form({
   const [name, setName] = useState(seed?.customerName ?? client?.name ?? '');
   const [phone, setPhone] = useState(seed?.customerPhone ?? client?.phone ?? '');
   const [date, setDate] = useState(doc?.docDate ?? todayIso());
+  const [dueOn, setDueOn] = useState(doc?.dueOn ?? '');
   const [notes, setNotes] = useState(seed?.notes ?? '');
   const [status, setStatus] = useState<EstimateStatus>((doc?.status as EstimateStatus) ?? 'draft');
   const [pctMode, setPctMode] = useState(false);
@@ -180,6 +181,8 @@ function Form({
     items: parsed,
     discountMinor: discount,
     notes,
+    // Bills only; an edit always sends it so clearing the date sticks.
+    ...(docType !== 'bill' || (!doc && !dueOn) ? {} : { dueOn: dueOn || null }),
     // A link is only set on a new document; an edit keeps the saved one.
     ...(doc || !linkedClient ? {} : { clientId: linkedClient }),
     ...(doc || !inquiryId || linkedClient !== clientId ? {} : { inquiryId }),
@@ -190,6 +193,7 @@ function Form({
     const v = values();
     if (lines.some((l) => unreadable(l.rate))) return setError(c.itemError);
     if (!pctMode && unreadable(discountText)) return setError(c.discountError);
+    if (docType === 'bill' && dueOn && dueOn < date) return setError(c.dueDate);
     const code = validateDoc(v, doc?.paidMinor ?? 0n);
     if (code) return setError(c[`${code}Error` as keyof typeof c] as string);
     const owed =
@@ -316,6 +320,17 @@ function Form({
           <span className="field-label">{c.billDate}</span>
           <input type="date" value={date} onChange={(e) => setDate(e.target.value)} />
         </label>
+        {docType === 'bill' ? (
+          <label className="field">
+            <span className="field-label">{c.dueDate}</span>
+            <input
+              type="date"
+              value={dueOn}
+              min={date}
+              onChange={(e) => setDueOn(e.target.value)}
+            />
+          </label>
+        ) : null}
         {doc && docType === 'estimate' ? (
           <label className="field">
             <span className="field-label">{c.status}</span>

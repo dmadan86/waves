@@ -78,6 +78,8 @@ export interface DocFormValues {
   readonly clientId?: string | null;
   /** The client's inquiry this document answers; leave out to keep the saved link. */
   readonly inquiryId?: string | null;
+  /** A bill's due date (YYYY-MM-DD); null clears it, leave out to keep the saved one. */
+  readonly dueOn?: string | null;
 }
 
 export function docSavePayload(docId: string, v: DocFormValues): CompanyDocSavePayload {
@@ -97,6 +99,7 @@ export function docSavePayload(docId: string, v: DocFormValues): CompanyDocSaveP
       notes: v.notes.trim().slice(0, 1000) || null,
       ...(v.clientId === undefined ? {} : { clientId: v.clientId }),
       ...(v.inquiryId === undefined ? {} : { inquiryId: v.inquiryId }),
+      ...(v.dueOn === undefined ? {} : { dueOn: v.dueOn }),
     },
   };
 }

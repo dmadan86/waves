@@ -55,6 +55,7 @@ import { I18nManager, Platform } from 'react-native';
 
 import { setLayoutDirection } from '@waves/ui';
 
+import { setErrorLanguage } from '@/lib/errorLanguage';
 import { legacyKeysMigrated } from '@/lib/legacyKeys';
 
 import {
@@ -237,6 +238,8 @@ export function LanguageProvider({ children }: { children: ReactNode }) {
     () => ({ prompt: restartPrompt, clear: clearRestartPrompt }),
     [restartPrompt, clearRestartPrompt],
   );
+
+  setErrorLanguage(language);
 
   return (
     <LanguageContext.Provider value={value}>
