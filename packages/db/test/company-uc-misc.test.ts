@@ -444,7 +444,7 @@ describe('scale (DB half)', () => {
       );
       const ms1 = await ms(() => as(0, () => q('SELECT waves_company_project_report($1,$2,$3)', [env.g.groupId, day(-30), day(0)])));
       expect(ms1).toBeLessThan(1000);
-    }));
+    }), 120_000); // the 10,000-row seed insert runs every row trigger: ~15 s locally, 26-30 s on a CI runner
 
   it('C1219 pool balance with 2,000 entries for one manager under 300 ms', () =>
     scenario(async () => {
