@@ -21,7 +21,7 @@ export function generateStaticParams() {
 
 const title = 'Compare Waves with other expense splitters';
 const description =
-  'Side-by-side comparisons of Waves with Splitwise, Tricount, Settle Up, Splid, Spliit, Kittysplit, Splitkaro, UPI apps, Venmo and spreadsheets, with sources.';
+  'Side-by-side comparisons of Waves with Splitwise, Tricount, Settle Up, Splid, Spliit, Kittysplit, Splitkaro, goDutch, UPI apps, Venmo and spreadsheets, with sources.';
 
 export const metadata: Metadata = socialMetadata({ title, description, path: '/compare' });
 

@@ -749,6 +749,116 @@ export const competitors: Competitor[] = [
     ],
   },
   {
+    slug: 'godutch',
+    name: 'goDutch',
+    blurb:
+      'Two different apps share the name: a 2019 Indian UPI group-payments startup (listed inactive) and a current multi-currency splitter on iOS and Android.',
+    seoTitle: 'Waves vs goDutch: expense splitters compared',
+    seoDescription:
+      'Waves and goDutch compared: the Indian UPI startup and the current goDutch app, price, currencies, UPI, voice, export and offline, with where goDutch is better.',
+    summary: [
+      'The name covers two products. The Indian goDutch (2019) paid friends back through UPI inside the app and had chat, but Y Combinator lists it as inactive. The goDutch on the App Store and Google Play today is a separate multi-currency splitter with a free tier, ads and optional VIP.',
+      'Waves adds offline-first entry, voice in Hindi, Tamil and Arabic, receipt scanning and JSON, CSV and PDF export, and opens your UPI app with the exact amount.',
+    ],
+    rows: [
+      {
+        feature: 'Which goDutch',
+        waves: 'One app, live on iPhone, Android and web',
+        them: 'Indian UPI startup (2019, listed inactive) and a separate current app; the rows below describe the current app unless noted',
+      },
+      {
+        feature: 'Price',
+        waves: W.price,
+        them: 'Free with ads and in-app purchases; VIP from $0.99 a week to $39.99 lifetime (App Store)',
+      },
+      { feature: 'Currencies', waves: W.currency, them: 'Multi-currency support' },
+      {
+        feature: 'UPI',
+        waves: W.upi,
+        them: 'Indian goDutch: pay friends through PhonePe, Google Pay, WhatsApp or BHIM (2020 report). Current app: not listed',
+      },
+      {
+        feature: 'Chat',
+        waves: 'Not in the app',
+        them: 'Indian goDutch: group and one-to-one chat (2020 report). Current app: not listed',
+      },
+      { feature: 'Voice entry', waves: W.voice, them: NL },
+      { feature: 'Receipt scanning', waves: W.receipts, them: NL },
+      {
+        feature: 'Works offline',
+        waves: W.offline,
+        them: 'Not listed; iCloud backup and local backups are listed',
+      },
+      { feature: 'Data export', waves: W.export, them: NL },
+      { feature: 'Family splitting', waves: W.families, them: NL },
+      { feature: 'Languages', waves: W.languages, them: 'English and 32 more on iOS' },
+      {
+        feature: 'Platforms',
+        waves: W.platforms,
+        them: 'iPhone, iPad, Mac, Apple Vision and Android',
+      },
+    ],
+    switchReasons: [
+      {
+        title: 'Maintained and built for India',
+        body: 'Waves opens your UPI app with the exact amount, speaks Hindi and Tamil, and works offline. The Indian goDutch is listed inactive by Y Combinator.',
+      },
+      {
+        title: 'More on the free plan',
+        body: 'Waves Free includes receipt scans, voice commands and JSON, CSV and PDF export (credits apply beyond the monthly allowance); none are listed for goDutch.',
+      },
+      {
+        title: 'Web and family splits',
+        body: 'Waves runs in a browser as well as on phones, and splits by family with per-family amounts.',
+      },
+    ],
+    theyAreBetter: [
+      {
+        title: 'UPI payments inside the app (Indian goDutch)',
+        body: 'The Indian goDutch let users start UPI payments from inside the app and chat in groups. Waves hands the payment to your UPI app and has no chat. That product is listed inactive, so check it still runs before relying on it.',
+      },
+      {
+        title: 'Lifetime option and Apple-device reach',
+        body: 'The current goDutch sells a one-time lifetime VIP ($39.99) and lists Mac, Apple Vision and desktop widgets. Waves Pro is a subscription.',
+      },
+      {
+        title: 'Cheap weekly or monthly VIP',
+        body: 'Its VIP starts at $0.99 a week or $1.99 a month on the App Store.',
+      },
+    ],
+    move: moveGeneric('goDutch'),
+    faq: [
+      {
+        q: 'Is goDutch the same as the Indian UPI app?',
+        a: 'No. The Indian goDutch was a 2019 Mumbai startup from IIT Bombay alumni, listed inactive by Y Combinator. The goDutch: split group expenses app on the App Store and Google Play is a separate product.',
+      },
+      {
+        q: 'Is goDutch still maintained?',
+        a: 'The current app shows version 1.6.25 on the App Store and was updated on Google Play on 12 October 2026. For the Indian startup we found no recent news, and Y Combinator lists it as inactive.',
+      },
+      {
+        q: 'Does Waves pay friends through UPI?',
+        a: 'Waves works out who pays whom and opens your UPI app with the exact amount. It never holds or moves the money.',
+      },
+      {
+        q: 'Can I import from goDutch?',
+        a: "No one-tap import. Use Import inside a Waves group if you have a CSV or spreadsheet; otherwise start from today's balances.",
+      },
+    ],
+    sources: [
+      { label: 'goDutch on the App Store', url: 'https://apps.apple.com/app/id1363868328' },
+      {
+        label: 'goDutch on Google Play',
+        url: 'https://play.google.com/store/apps/details?id=com.momostudio.godutch',
+      },
+      {
+        label: 'YourStory on the Indian goDutch (2020)',
+        url: 'https://yourstory.com/2020/07/group-payments-startup-go-dutch-iit-bombay-alumni-matrix-partners',
+      },
+      { label: 'Y Combinator: goDutch', url: 'https://www.ycombinator.com/companies/godutch' },
+    ],
+  },
+  {
     slug: 'google-pay',
     name: 'Google Pay split',
     blurb:
