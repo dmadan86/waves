@@ -6,6 +6,7 @@ import { useRouter } from 'next/navigation';
 import {
   EMPLOYEE_ID_MAX,
   format,
+  leavingSettlement,
   materialiseCompanyProjects,
   materialiseProjectMembers,
   money,
@@ -16,6 +17,7 @@ import {
 import { useStrings } from '@/i18n-context';
 import { departmentName, useDepartmentEditor } from '@/lib/company/departments';
 import { useEmployeeActions } from '@/lib/company/employeeDetail';
+import { LEAVING_REASONS, undoErrorKey, useCompanyUndo } from '@/lib/company/undo';
 import { hasHistory } from '@/lib/company/employeeHistory';
 import { useEmployeeStrings } from '@/lib/company/useCompanyStrings';
 import {
@@ -544,6 +546,31 @@ function EmploymentControl({ groupId, member }: { groupId: string; member: Compa
   const s = useEmployeeStrings();
   const view = useCompanyView(groupId);
   const actions = useEmployeeActions(groupId);
+  const leaving = useCompanyUndo(groupId);
+  const [reason, setReason] = useState<string>('');
+  const settlement = leavingSettlement(view.entries, member.id);
+  const fmtMoney = (minor: bigint): string => format(money(minor, view.currency as CurrencyCode));
+  const reasonLabel: Record<string, string> = {
+    resigned: s.leaveReasonResigned,
+    job_over: s.leaveReasonJobOver,
+    removed: s.leaveReasonRemoved,
+    absconded: s.leaveReasonAbsconded,
+    deceased: s.leaveReasonDeceased,
+    other: s.leaveReasonOther,
+  };
+  const writeOff = async (): Promise<void> => {
+    const why = window.prompt(s.leaveWriteOffAsk);
+    if (!why?.trim()) return;
+    setBusy(true);
+    setError(null);
+    try {
+      await leaving.writeOff(member.id, settlement.writeOffMax, why);
+    } catch (caught) {
+      setError(s[undoErrorKey(caught)]);
+    } finally {
+      setBusy(false);
+    }
+  };
   const employed = !member.left_at;
   const [open, setOpen] = useState(false);
   const [endedOn, setEndedOn] = useState(todayIso());
@@ -581,8 +608,9 @@ function EmploymentControl({ groupId, member }: { groupId: string; member: Compa
   const markOut = (): void => {
     const date = endedOn.trim();
     if (date && !isEmploymentDate(date)) return setError(s.invalidDate);
+    if (!reason) return setError(s.leaveReasonTitle);
     if (!window.confirm(s.confirmNotEmployed)) return;
-    void send({ memberId: member.id, employed: false, endedOn: date || null, note });
+    void send({ memberId: member.id, employed: false, endedOn: date || null, note, reason });
   };
   const markIn = async (): Promise<void> => {
     if (
@@ -610,6 +638,40 @@ function EmploymentControl({ groupId, member }: { groupId: string; member: Compa
       ) : employed ? (
         <div className="field">
           <p className="faint">{s.employmentHint}</p>
+          <p>
+            {settlement.companyOwes > 0n
+              ? s.leaveCompanyOwes.replace('{amount}', fmtMoney(settlement.companyOwes))
+              : settlement.theyOwe > 0n
+                ? s.leaveTheyOwe.replace('{amount}', fmtMoney(settlement.theyOwe))
+                : s.leaveAllSettled}
+          </p>
+          {settlement.companyOwes > 0n ? (
+            <a className="btn soft" href={`/c/${groupId}/statement/${member.id}`}>
+              {s.leaveSettleNow}
+            </a>
+          ) : null}
+          {view.isOwner && settlement.writeOffMax > 0n ? (
+            <button
+              type="button"
+              className="btn soft"
+              disabled={busy}
+              onClick={() => void writeOff()}
+            >
+              {s.leaveWriteOffConfirm.replace('{amount}', fmtMoney(settlement.writeOffMax))}
+            </button>
+          ) : null}
+          <select
+            aria-label={s.leaveReasonTitle}
+            value={reason}
+            onChange={(e) => setReason(e.target.value)}
+          >
+            <option value="">{s.leaveReasonTitle}</option>
+            {LEAVING_REASONS.map((r) => (
+              <option key={r} value={r}>
+                {reasonLabel[r]}
+              </option>
+            ))}
+          </select>
           <input
             placeholder={s.endedOn}
             aria-label={s.endedOn}

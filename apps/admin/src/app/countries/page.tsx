@@ -4,10 +4,11 @@ import { redirect } from 'next/navigation';
 import { COUNTRIES, countryFlag, dialingCodeForCountry } from '@waves/core';
 
 import { CsrfField } from '@/components/CsrfField';
-import { Icon } from '@/components/icons';
 import { Card, Lede, Outcome, PageHeader } from '@/components/ui';
 import { guardMutation } from '@/lib/csrf';
 import { countrySettings, saveCountrySettings } from '@/lib/data';
+
+import { CountryList } from './CountryList';
 
 export const dynamic = 'force-dynamic';
 
@@ -79,33 +80,15 @@ export default async function Countries({
       <Card bare>
         <form action={save}>
           <CsrfField />
-          {/* A fieldset with a legend, because a hundred and ninety loose
-              checkboxes with no group name is a hundred and ninety questions
-              with no question. */}
-          <fieldset className="card-body">
-            <legend className="sr-only">Countries offered at sign-in</legend>
-            <div className="check-grid">
-              {DIALABLE.map((country) => (
-                <label key={country.code} className="check plain">
-                  <input
-                    type="checkbox"
-                    name={country.code}
-                    defaultChecked={!disabled.has(country.code)}
-                  />
-                  <span>
-                    <span aria-hidden>{countryFlag(country.code)}</span> {country.name}{' '}
-                    <span className="muted small">{dialingCodeForCountry(country.code)}</span>
-                  </span>
-                </label>
-              ))}
-            </div>
-          </fieldset>
-          <div className="card-body" style={{ paddingTop: 0 }}>
-            <button type="submit" className="btn">
-              {Icon.save}
-              <span>Save countries</span>
-            </button>
-          </div>
+          <CountryList
+            rows={DIALABLE.map((country) => ({
+              code: country.code,
+              name: country.name,
+              flag: countryFlag(country.code) ?? '',
+              dial: dialingCodeForCountry(country.code) ?? '',
+            }))}
+            disabled={[...disabled]}
+          />
         </form>
       </Card>
     </main>

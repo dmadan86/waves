@@ -122,6 +122,7 @@ type MutationKind =
   | 'company_project.set'
   | 'company_pool.post'
   | 'company_wage.pay'
+  | 'company_wage.due_pay'
   | 'company.second_approval_set'
   | 'company_vendor.set'
   | 'company_vendor.remove'
@@ -129,6 +130,10 @@ type MutationKind =
   | 'company_vendor_entry.review'
   | 'company_vendor_entry.void'
   | 'company_vendor_entry.received'
+  | 'company_vendor_entry.update'
+  | 'company_vendor_entry.dispute'
+  | 'company_vendor_entry.reply'
+  | 'company_vendor_entry.remind'
   | 'company_client.set'
   | 'company_client.remove'
   | 'company_client_note.add'
@@ -280,6 +285,50 @@ interface SyncRequest {
   deviceId?: string;
   mutations?: MutationEnvelope[];
   cursors?: Record<string, number>;
+  /** Row kinds the client can parse beyond the original set; old builds send none. */
+  caps?: string[];
+}
+
+/** A bigint column as the row carried it (PostgREST sends numbers, a test may send strings), shifted by `by`. */
+function shifted(value: unknown, by: bigint): string | number {
+  const next = BigInt(String(value ?? 0)) + by;
+  return typeof value === 'string' ? next.toString() : Number(next);
+}
+
+/**
+ * Rows for a client that did not declare `advance_writeoff` (builds 1.3.4 to 1.3.6, which read a balance as
+ * recovery - claims on a wage_payment and know no wage-due columns). The same money in kinds they parse:
+ *  - an owner's write-off becomes a wage_payment of 0 with the advance "taken back" (recovery = amount): +amount
+ *    owed, the advance is cleared, and no cash is shown as handed back;
+ *  - a wage_payment that kept wages due (part payment) or paid earlier due moves that difference d =
+ *    wage_due - due_paid into claims and gross alike: balance is recovery - claims', so +d is owed, and the wage
+ *    base (gross - claims) stays what it was.
+ * `advance_writeoff` is declared by the same builds that read the due columns, so one cap covers both.
+ * Rows already pulled in another shape are re-sent by the migration that bumps their updated_seq.
+ */
+export function downlevelEntryRow(row: Record<string, unknown>): Record<string, unknown> {
+  if (row.entry_kind === 'advance_writeoff') {
+    return {
+      ...row,
+      entry_kind: 'wage_payment',
+      amount: typeof row.amount === 'string' ? '0' : 0,
+      direction: null,
+      reimbursement_details: null,
+      gross_minor: typeof row.amount === 'string' ? '0' : 0,
+      claims_minor: typeof row.amount === 'string' ? '0' : 0,
+      recovery_minor: row.amount,
+    };
+  }
+  if (row.entry_kind !== 'wage_payment') return row;
+  const d = BigInt(String(row.wage_due_minor ?? 0)) - BigInt(String(row.due_paid_minor ?? 0));
+  if (d === 0n) return row;
+  return {
+    ...row,
+    gross_minor: shifted(row.gross_minor, -d),
+    claims_minor: shifted(row.claims_minor, -d),
+    wage_due_minor: null,
+    due_paid_minor: null,
+  };
 }
 
 type Outcome =
@@ -588,7 +637,14 @@ serveWithCors(async (request) => {
       changes,
       cursors: nextCursors,
       hasMore,
-    } = await pull(caller, groupIds, cursors, profileId, session.touchedGroups);
+    } = await pull(
+      caller,
+      groupIds,
+      cursors,
+      profileId,
+      session.touchedGroups,
+      new Set(body.caps ?? []),
+    );
     // Any phone that is not an owner's may still hold detail it can no longer read (an employee
     // moved to another manager, a manager demoted); owners see everyone, so they never purge.
     const managerGroupIds = mine.filter((row) => row.role !== 'admin').map((row) => row.group_id);
@@ -1256,6 +1312,9 @@ export class SyncSession {
           p_day: companyDate(mutation.payload.day, 'day'),
           p_status: status,
           p_note: companyReason(mutation.payload.note, 'note', false),
+          // Older phones send no hours: omitted so the saved hours are kept.
+          ...companyOptionalNumber(mutation.payload.hours, 'hours', 2, 'p_hours'),
+          ...companyOptionalNumber(mutation.payload.otHours, 'otHours', 2, 'p_ot_hours'),
         });
       }
       case 'company_work.set': {
@@ -1506,6 +1565,15 @@ export class SyncSession {
           p_paid_on: companyDate(mutation.payload.paidOn, 'paidOn'),
           p_lines: companyWageLines(mutation.payload.lines),
         });
+      case 'company_wage.due_pay':
+        return await this.rpcAsCaller('waves_company_wage_due_pay', {
+          p_group_id: mutation.groupId,
+          p_entry_id: companyUuid(mutation.payload.entryId, 'entryId'),
+          p_member_id: companyUuid(mutation.payload.memberId, 'memberId'),
+          p_amount: companyDecimal(mutation.payload.amountMinor, 'amountMinor'),
+          p_paid_on: companyDate(mutation.payload.paidOn, 'paidOn'),
+          p_note: companyReason(mutation.payload.note ?? null, 'note', false),
+        });
       case 'company.second_approval_set':
         if (typeof mutation.payload.enabled !== 'boolean') companyInvalid('enabled');
         return await this.rpcAsCaller('waves_company_second_approval_set', {
@@ -1555,7 +1623,42 @@ export class SyncSession {
             ...(mutation.payload.reference
               ? { reference: companyReason(mutation.payload.reference, 'reference', false) }
               : {}),
+            ...(mutation.payload.invoiceNo
+              ? { invoiceNo: companyReason(mutation.payload.invoiceNo, 'invoiceNo', false) }
+              : {}),
+            ...(mutation.payload.projectId
+              ? { projectId: companyUuid(mutation.payload.projectId, 'projectId') }
+              : {}),
           },
+        });
+      case 'company_vendor_entry.update':
+        return await this.rpcAsCaller('waves_company_vendor_entry_update', {
+          p_entry_id: companyUuid(mutation.payload.entryId, 'entryId'),
+          p_data: {
+            amount: companyDecimal(mutation.payload.amountMinor, 'amountMinor'),
+            occurredOn: companyDate(mutation.payload.occurredOn, 'occurredOn'),
+            note: companyReason(mutation.payload.note ?? null, 'note', false),
+            dueOn: mutation.payload.dueOn ? companyDate(mutation.payload.dueOn, 'dueOn') : null,
+            invoiceNo: companyReason(mutation.payload.invoiceNo ?? null, 'invoiceNo', false),
+            projectId: mutation.payload.projectId
+              ? companyUuid(mutation.payload.projectId, 'projectId')
+              : null,
+          },
+          p_version: companyNonnegativeInteger(mutation.payload.expectedVersion, 'expectedVersion'),
+        });
+      case 'company_vendor_entry.dispute':
+        return await this.rpcAsCaller('waves_company_vendor_entry_dispute', {
+          p_entry_id: companyUuid(mutation.payload.entryId, 'entryId'),
+          p_note: companyReason(mutation.payload.note, 'note', true),
+        });
+      case 'company_vendor_entry.reply':
+        return await this.rpcAsCaller('waves_company_vendor_entry_reply', {
+          p_entry_id: companyUuid(mutation.payload.entryId, 'entryId'),
+          p_note: companyReason(mutation.payload.note, 'note', true),
+        });
+      case 'company_vendor_entry.remind':
+        return await this.rpcAsCaller('waves_company_vendor_entry_remind', {
+          p_entry_id: companyUuid(mutation.payload.entryId, 'entryId'),
         });
       case 'company_vendor_entry.review':
         return await this.rpcAsCaller('waves_company_vendor_entry_review', {
@@ -1743,6 +1846,7 @@ export class SyncSession {
           p_group_id: mutation.groupId,
           p_member_id: requireString(mutation.payload.memberId, 'memberId'),
           p_daily_rate_minor: nullableString(mutation.payload.dailyRateMinor, 'dailyRateMinor'),
+          ...companyRatePay(mutation.payload),
         });
       case 'group_recurring.create':
         return await this.rpcAsCaller('waves_create_group_recurring_expense', {
@@ -2682,6 +2786,7 @@ export async function pull(
   cursors: Record<string, number>,
   profileId: string,
   mustInclude: ReadonlySet<string> = new Set(),
+  caps: ReadonlySet<string> = new Set(),
 ): Promise<{ changes: SyncChange[]; cursors: Record<string, number>; hasMore: boolean }> {
   const changes: SyncChange[] = [];
   const nextCursors: Record<string, number> = {};
@@ -2832,7 +2937,10 @@ export async function pull(
           table,
           groupId,
           seq: Number(record.updated_seq ?? 0),
-          row: record,
+          row:
+            table === 'company_entries' && !caps.has('advance_writeoff')
+              ? downlevelEntryRow(record)
+              : record,
         });
       }
       if (rows.length === MAX_ROWS_PER_TABLE) {
@@ -3260,6 +3368,10 @@ function companyDocData(value: unknown): Record<string, unknown> {
     ...(d.inquiryId === undefined
       ? {}
       : { inquiryId: companyUuid(d.inquiryId, 'inquiryId', true) }),
+    // Absent keeps the saved due date; null clears it.
+    ...(d.dueOn === undefined
+      ? {}
+      : { dueOn: d.dueOn === null ? null : companyDate(d.dueOn, 'dueOn') }),
     notes:
       d.notes === null || d.notes === undefined || d.notes === ''
         ? null
@@ -3286,7 +3398,7 @@ function companyMemberData(p: Record<string, unknown>): Record<string, unknown> 
 }
 function companyWageLines(value: unknown): unknown[] {
   if (!Array.isArray(value) || value.length === 0 || value.length > 500) companyInvalid('lines');
-  const modes = ['typed', 'days_rate', 'fixed_weekly', 'fixed_monthly'];
+  const modes = ['typed', 'days_rate', 'fixed_weekly', 'fixed_monthly', 'hours_rate', 'qty_rate'];
   const seen = new Set<string>();
   return value.map((raw) => {
     if (!raw || typeof raw !== 'object' || Array.isArray(raw)) companyInvalid('lines');
@@ -3306,12 +3418,69 @@ function companyWageLines(value: unknown): unknown[] {
       fixedMinor: l.fixedMinor == null ? null : companyDecimal(l.fixedMinor, 'fixedMinor'),
       claimIds: companySelection(l.claimIds, 'claimIds', false),
       ...companySplits(l.splits),
+      ...companyWageExtras(l),
       expectedGrossMinor: companyDecimal(l.expectedGrossMinor, 'expectedGrossMinor'),
       expectedRecoveryMinor: companyDecimal(l.expectedRecoveryMinor, 'expectedRecoveryMinor'),
       expectedNetMinor: companyDecimal(l.expectedNetMinor, 'expectedNetMinor'),
       note: companyReason(l.note ?? null, 'note', false),
     };
   });
+}
+/** Optional decimal number with at most `places` decimals; omitted when absent so old payloads keep their shape. */
+function companyOptionalNumber(
+  value: unknown,
+  field: string,
+  places: number,
+  key: string,
+): Record<string, string> {
+  if (value === undefined || value === null) return {};
+  if (typeof value !== 'string' || !new RegExp(`^\\d{1,9}(?:\\.\\d{1,${places}})?$`).test(value))
+    companyInvalid(field);
+  return { [key]: value };
+}
+/** Pay type and rates saved on a person; each only when sent. */
+function companyRatePay(p: Record<string, unknown>): Record<string, unknown> {
+  const types = ['daily', 'weekly', 'monthly', 'hourly', 'piece'];
+  const out: Record<string, unknown> = {};
+  if (p.payType != null) {
+    if (typeof p.payType !== 'string' || !types.includes(p.payType)) companyInvalid('payType');
+    out.p_pay_type = p.payType;
+    out.p_pay_amount_minor = companyDecimal(p.payAmountMinor, 'payAmountMinor');
+  }
+  if (p.hourlyRateMinor != null)
+    out.p_hourly_rate_minor = companyDecimal(p.hourlyRateMinor, 'hourlyRateMinor');
+  if (p.otRateMinor != null) out.p_ot_rate_minor = companyDecimal(p.otRateMinor, 'otRateMinor');
+  return out;
+}
+/** Contractor wage fields (hours, piece qty, overtime, recovery, deductions, rounding, part pay); emitted only when present. */
+function companyWageExtras(l: Record<string, unknown>): Record<string, unknown> {
+  const out: Record<string, unknown> = {};
+  for (const [k, places] of [
+    ['hours', 2],
+    ['qty', 3],
+    ['otHours', 2],
+  ] as const)
+    Object.assign(out, companyOptionalNumber(l[k], k, places, k));
+  for (const k of ['otRateMinor', 'recoveryMinor', 'paidMinor', 'dueMinor'])
+    if (l[k] != null) out[k] = companyDecimal(l[k], k);
+  if (l.unitLabel != null) out.unitLabel = companyReason(l.unitLabel, 'unitLabel', false);
+  if (l.roundingMinor != null) {
+    if (typeof l.roundingMinor !== 'string' || !/^-?\d{1,18}$/.test(l.roundingMinor))
+      companyInvalid('roundingMinor');
+    out.roundingMinor = l.roundingMinor;
+  }
+  if (l.deductions != null && !(Array.isArray(l.deductions) && l.deductions.length === 0)) {
+    if (!Array.isArray(l.deductions) || l.deductions.length > 5) companyInvalid('deductions');
+    out.deductions = l.deductions.map((raw: unknown) => {
+      if (!raw || typeof raw !== 'object' || Array.isArray(raw)) companyInvalid('deductions');
+      const d = raw as Record<string, unknown>;
+      return {
+        label: companyReason(d.label, 'label', true),
+        amountMinor: companyDecimal(d.amountMinor, 'amountMinor'),
+      };
+    });
+  }
+  return out;
 }
 /** Wage base divided across sites; emitted only when present so older payloads keep their request hash. */
 function companySplits(value: unknown): { splits?: unknown[] } {

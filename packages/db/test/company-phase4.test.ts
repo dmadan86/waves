@@ -804,14 +804,30 @@ describe('company Phase 4: people, invites and approvals', () => {
         ).rows[0].n,
       ).toBe(1);
     }));
+  it('a wage fully covered by an advance is payable at net 0 and records the recovery', () =>
+    isolated(async () => {
+      await user(0, () => entry(3, 'advance', { amount: '800' }));
+      await user(1, () => wage([line(3, '800', '800', '0')]));
+      expect(
+        (
+          await db.query(
+            "SELECT amount::text a, recovery_minor::text r FROM company_entries WHERE entry_kind='wage_payment' AND member_id=$1",
+            [g.memberIds[3]],
+          )
+        ).rows[0],
+      ).toEqual({ a: '0', r: '800' });
+    }));
   it('only approved advances reduce a wage; project budgets sync with a sequence', () =>
     isolated(async () => {
       await db.query('UPDATE groups SET company_approvals_enabled=true WHERE id=$1', [g.groupId]);
       await user(0, () => entry(3, 'advance', { amount: '1000' }));
+      // An owner's advance is approved by the review guard; force it back to submitted past the triggers.
+      await db.query('SET LOCAL session_replication_role = replica');
       await db.query(
         "UPDATE company_entries SET status='submitted' WHERE entry_kind='advance' AND group_id=$1",
         [g.groupId],
       );
+      await db.query('SET LOCAL session_replication_role = origin');
       await user(1, () => wage([line(3, '600', '0', '600')]));
       const b = (
         await db.query(

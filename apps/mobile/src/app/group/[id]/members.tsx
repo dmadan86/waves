@@ -40,6 +40,7 @@ import {
   useMemberClaims,
 } from '@/data/hooks';
 import { useBlockedUsers } from '@/data/blocked';
+import { useCompanyVendors } from '@/data/companyVendors';
 import {
   useAssignCompanyMember,
   useEmployeeIdTaken,
@@ -55,6 +56,7 @@ import {
   isGhost,
   isViewer,
   payableAt,
+  type MemberRow,
 } from '@/data/types';
 import { deviceSupportsUpi, fill, plural, useStrings, withDialCode } from '@/i18n';
 import { useAuth } from '@/lib/auth';
@@ -121,6 +123,16 @@ function MembersScreen() {
   // A company's roster is private: only its admins add people (the server
   // refuses anybody else). Normal groups are unchanged — any member adds.
   const isCompany = group.data?.type === GroupType.Company;
+  // A vendor's login has no name of its own: it carries the vendor's.
+  const vendorNames = new Map(
+    useCompanyVendors(groupId).vendors.flatMap((v) =>
+      v.memberId ? [[v.memberId, v.name] as const] : [],
+    ),
+  );
+  const nameOf = (member: MemberRow): string =>
+    member.role === 'vendor'
+      ? (vendorNames.get(member.id) ?? t.companyVendors.vendorTitle)
+      : displayName(member, profile?.id, blockedIds, t.misc.someone);
   const iAmAdmin = (members.data ?? []).some(
     (member) => isViewer(member, profile?.id) && member.role === 'admin' && !member.left_at,
   );
@@ -403,7 +415,7 @@ function MembersScreen() {
               <ListItem
                 key={member.id}
                 divider={index > 0}
-                title={displayName(member, profile?.id, blockedIds, t.misc.someone)}
+                title={nameOf(member)}
                 subtitle={
                   [
                     isCompany ? member.employee_id : null,
@@ -434,7 +446,7 @@ function MembersScreen() {
                 leading={
                   <PersonAvatar
                     member={member}
-                    name={displayName(member, null, blockedIds, t.misc.someone)}
+                    name={nameOf(member)}
                     ghost={isGhost(member) || isBlockedMember(member, blockedIds)}
                     size={LIST_TILE}
                   />
@@ -447,6 +459,9 @@ function MembersScreen() {
                     ) : null}
                     {member.role === 'manager' ? (
                       <Badge label={t.company.manager} tone="brand" />
+                    ) : null}
+                    {member.role === 'vendor' ? (
+                      <Badge label={t.companyVendors.vendorTitle} />
                     ) : null}
                     {member.role === 'admin' && !isGhost(member) ? (
                       <Badge

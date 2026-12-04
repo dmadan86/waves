@@ -113,6 +113,7 @@ export interface DocSummaryRow {
   readonly status: CompanyDocStatus;
   readonly totalMinor: bigint;
   readonly paidMinor: bigint;
+  readonly dueOn?: string | null;
   readonly deleted?: boolean;
 }
 
@@ -122,4 +123,41 @@ export function unpaidBills<T extends DocSummaryRow>(docs: readonly T[]): T[] {
 }
 export function unpaidBillsTotal(docs: readonly DocSummaryRow[]): bigint {
   return unpaidBills(docs).reduce((a, d) => a + billDueMinor(d.totalMinor, d.paidMinor), 0n);
+}
+
+/** An unpaid bill whose due date is before `today` (both YYYY-MM-DD). No due date is never overdue. */
+export function isOverdueBill(doc: DocSummaryRow, today: string): boolean {
+  return (
+    !doc.deleted &&
+    doc.docType === 'bill' &&
+    doc.paidMinor < doc.totalMinor &&
+    !!doc.dueOn &&
+    doc.dueOn < today
+  );
+}
+/** The Overdue filter: oldest due date first. */
+export function overdueBills<T extends DocSummaryRow>(docs: readonly T[], today: string): T[] {
+  return docs
+    .filter((d) => isOverdueBill(d, today))
+    .sort((a, b) => (a.dueOn ?? '').localeCompare(b.dueOn ?? ''));
+}
+
+/**
+ * The payment reminder a company shares to a customer on WhatsApp (plain text: the company
+ * sends it themselves, nothing goes out from Waves). `amount` and `dueOn` come already formatted.
+ */
+export function billReminderText(
+  language: string,
+  v: { customer: string; billNumber: string; amount: string; dueOn: string; company: string },
+): string {
+  const t: Record<string, string> = {
+    en: 'Hello {customer}, a gentle reminder: {billNumber} has {amount} still to pay. It was due on {dueOn}. Please pay when you can. Thank you. {company}',
+    ta: 'வணக்கம் {customer}, ஒரு நினைவூட்டல்: {billNumber}-க்கு {amount} இன்னும் செலுத்த வேண்டியுள்ளது. அது {dueOn} அன்று செலுத்த வேண்டியது. முடிந்தவுடன் செலுத்துங்கள். நன்றி. {company}',
+    hi: 'नमस्ते {customer}, एक छोटी याद दिलाना: {billNumber} का {amount} अभी बाकी है। इसकी तारीख {dueOn} थी। कृपया जब हो सके भुगतान करें। धन्यवाद। {company}',
+    ar: 'مرحبًا {customer}، تذكير لطيف: لا يزال {amount} مستحقًا على {billNumber}. كان موعد استحقاقه {dueOn}. يرجى الدفع عندما تستطيع. شكرًا. {company}',
+  };
+  return (t[language] ?? t.en!).replace(
+    /\{(\w+)\}/g,
+    (_, k: string) => (v as Record<string, string>)[k] ?? '',
+  );
 }

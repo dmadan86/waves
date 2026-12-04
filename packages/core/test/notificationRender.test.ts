@@ -175,6 +175,7 @@ describe('company notifications', () => {
     'company_claim_rejected',
     'company_claim_reimbursed',
     'company_payment',
+    'company_payment_undone',
     'company_task_assigned',
     'company_task_done',
     'company_task_blocked',
@@ -186,6 +187,20 @@ describe('company notifications', () => {
     'company_ticket_resolved',
     'company_vendor_payment',
     'company_vendor_order',
+    'company_vendor_bill_submitted',
+    'company_vendor_bill_confirmed',
+    'company_vendor_bill_rejected',
+    'company_vendor_bill_reply',
+    'company_vendor_bill_remind',
+    'company_vendor_payment_received',
+    'company_vendor_payment_voided',
+    'company_vendor_payment_disputed',
+    'company_vendor_order_accepted',
+    'company_vendor_order_rejected',
+    'company_vendor_order_delivered',
+    'company_vendor_bill_due',
+    'company_vendor_bill_overdue',
+    'company_vendor_bills_summary',
   ];
 
   it.each(KINDS)('%s reads cleanly in every language', (kind) => {
@@ -196,6 +211,22 @@ describe('company notifications', () => {
       expect(`${title} ${body}`).not.toMatch(/[{}]|undefined/);
       if (locale !== 'en') expect(title).not.toBe(en.title);
     }
+  });
+
+  it('carries the reviewer note, and drops it cleanly when there is none', () => {
+    const facts = { ...FACTS, note: 'rate is 380', count: '3' };
+    expect(renderNotification('company_vendor_bill_rejected', facts, 'en').body).toBe(
+      '₹500.00 · rate is 380',
+    );
+    expect(renderNotification('company_vendor_bill_rejected', FACTS, 'en').body).toBe('₹500.00');
+    expect(renderNotification('company_vendor_bill_overdue', facts, 'en').body).toContain(
+      '3 day(s) late',
+    );
+  });
+
+  it('an app that does not know a vendor kind shows the stored English line', () => {
+    const row = { title: 'Sri Steels sent a bill', body: 'Waiting' };
+    expect(renderNotification('company_vendor_from_the_future', FACTS, 'ta', row)).toEqual(row);
   });
 
   it('names the employee and the task', () => {

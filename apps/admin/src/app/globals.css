@@ -1326,12 +1326,90 @@ td strong,
   font-weight: 600;
 }
 
-/* A dense grid of checkboxes — one per market, one per anything. */
-.check-grid {
+/* Countries: region fieldsets of compact divider-separated rows. `clip`, not
+   `hidden`, so the card still rounds its corners but the footer can stick. */
+.card:has(.cty-footer) {
+  overflow: clip;
+}
+
+.cty-toolbar {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0.5rem;
+  padding: 1rem 1.25rem 0.5rem;
+}
+
+.cty-toolbar input[type='search'] {
+  flex: 1 1 16rem;
+  max-width: 24rem;
+}
+
+.cty-region {
+  margin-bottom: 1.25rem;
+}
+
+.cty-region[hidden],
+.cty-row[hidden] {
+  display: none;
+}
+
+.cty-region legend {
+  display: flex;
+  align-items: center;
+  gap: 0.75rem;
   width: 100%;
+  padding: 0 0 0.375rem;
+  border-bottom: 1px solid var(--line);
+}
+
+.cty-title {
+  font-weight: 700;
+  color: var(--ink);
+}
+
+.cty-grid {
   display: grid;
-  grid-template-columns: repeat(auto-fill, minmax(14rem, 1fr));
-  gap: 0.25rem 1rem;
+  grid-template-columns: repeat(auto-fill, minmax(240px, 1fr));
+  column-gap: 1.5rem;
+}
+
+.cty-row {
+  display: flex;
+  align-items: center;
+  gap: 0.5rem;
+  padding: 0.5rem 0.25rem;
+  border-bottom: 1px solid var(--hairline);
+  font-size: 0.875rem;
+  color: var(--ink-2);
+  cursor: pointer;
+}
+
+.cty-name {
+  flex: 1 1 auto;
+  min-width: 0;
+  overflow-wrap: anywhere;
+}
+
+.cty-footer {
+  position: sticky;
+  bottom: 0;
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0.75rem;
+  padding: 0.75rem 1.25rem;
+  background: var(--surface);
+  border-top: 1px solid var(--line);
+}
+
+.cty-spacer {
+  flex: 1 1 auto;
+}
+
+.cty-dirty {
+  color: var(--warn);
+  font-weight: 600;
 }
 
 /* ═══ feed (feedback, voice attempts) ════════════════════════════════════ */

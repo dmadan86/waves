@@ -13,10 +13,12 @@
  */
 
 import { announceGroupsRemoved } from '@/lib/groupRemoved';
+import AsyncStorage from '@react-native-async-storage/async-storage';
 import * as Network from 'expo-network';
 import {
   applyOutcomes,
   companyEntryFromRefusedExpense,
+  companyError,
   dialingCodeForCountry,
   discard as discardMutation,
   emptyMirror,
@@ -33,6 +35,7 @@ import {
   SyncTable,
   type MirrorRow,
   type MirrorState,
+  SYNC_CAPS,
   type MutationEnvelope,
   type QueuedMutation,
   type SyncChange,
@@ -141,6 +144,10 @@ interface SyncResponseBody {
  * request volume (and the free-tier logs/egress) low. Coming back to the app
  * still flushes at once (AppState listener).
  */
+/** The caps this phone's rows were last pulled under (see `capsToRecord`). */
+const CAPS_SEEN_KEY = 'waves.sync.caps';
+const CAPS_NOW = SYNC_CAPS.join(',');
+
 const POLL_INTERVAL_MS = 5 * 60_000;
 
 /** A sync request that has connected but is never answered would otherwise hang
@@ -250,6 +257,8 @@ export class SyncEngine {
   private timer: ReturnType<typeof setInterval> | null = null;
   /** `start()` was called and `stop()` has not been since: a session wants the poll. */
   private polling = false;
+  /** Refused as "somebody else changed it" and already sent once more after a fresh pull. */
+  private staleRetried = new Set<string>();
   /** The app is in the background: the poll is held until it comes back. */
   private paused = false;
 
@@ -294,6 +303,8 @@ export class SyncEngine {
   }
 
   private hydrating: Promise<void> | null = null;
+  /** The caps on record for this phone differ from this build's: the first pull starts from nothing, then records them. */
+  private capsToRecord = false;
 
   /** `hydrate`, plus the deferred tables: for code that dedupes against the whole mirror. */
   async hydrateFully(): Promise<void> {
@@ -319,12 +330,16 @@ export class SyncEngine {
     // A refusal is part of the queue on disk now, so it survives a restart —
     // and so must the list the UI reads from it, or the group would be back on
     // screen with nothing explaining why it is not syncing.
+    // Rows pulled while this phone declared other caps may be in a shape for those caps (the server sends an
+    // older build a projection of newer rows). When the caps differ, or were never recorded, pull everything
+    // again: the rows are merged by id, so nothing is lost and the right shape replaces the old.
+    this.capsToRecord = (await AsyncStorage.getItem(CAPS_SEEN_KEY).catch(() => null)) !== CAPS_NOW;
     this.persistedCursors = cursors;
     this.persistedQueue = queue;
     this.set({
       hydrated: true,
       deferredLoaded: false,
-      mirror: { cursors, tables },
+      mirror: { cursors: this.capsToRecord ? {} : cursors, tables },
       queue,
       rejected: describeRejections(queue),
     });
@@ -650,8 +665,8 @@ export class SyncEngine {
     // A pull merges into, and persists from, the whole mirror: never against half of it.
     await this.loadingDeferred;
 
-    const online = await isOnline();
-    if (!online) {
+    const connected = await isConnected();
+    if (!connected) {
       this.set({ status: SyncStatus.Offline });
       return;
     }
@@ -693,6 +708,7 @@ export class SyncEngine {
         backend.functions.invoke('sync', {
           body: {
             deviceId: 'mobile',
+            caps: SYNC_CAPS,
             mutations: batch.map((item) => ({
               clientMutationId: item.clientMutationId,
               kind: item.kind,
@@ -756,6 +772,23 @@ export class SyncEngine {
       const converted: MutationEnvelope[] = [];
       for (const entry of folded.rejected) {
         if (isTransientRefusal(entry.code)) {
+          retryQuietly.add(entry.mutation.clientMutationId);
+          continue;
+        }
+        // The company left us (removed): a change for it can never succeed, and
+        // would block the company's removal from this phone. Drop it quietly.
+        const info = companyError(entry.code);
+        if (
+          info?.fix === 'drop' &&
+          response.memberOf &&
+          !response.memberOf.includes(entry.mutation.groupId)
+        ) {
+          healedIds.add(entry.mutation.clientMutationId);
+          continue;
+        }
+        // Somebody else changed it: this flush already pulled their change, so send once more.
+        if (info?.fix === 'refetch' && !this.staleRetried.has(entry.mutation.clientMutationId)) {
+          this.staleRetried.add(entry.mutation.clientMutationId);
           retryQuietly.add(entry.mutation.clientMutationId);
           continue;
         }
@@ -838,6 +871,10 @@ export class SyncEngine {
       const madeProgress = mirrorChanged || cursorsChanged;
 
       await this.persist(appliedChanges, mirror, queue);
+      if (this.capsToRecord) {
+        this.capsToRecord = false;
+        await AsyncStorage.setItem(CAPS_SEEN_KEY, CAPS_NOW).catch(() => undefined);
+      }
 
       // A mutation enqueued while the disk write above was out changed the live
       // queue after `queue` was folded from it. Setting `queue` as it stands
@@ -906,7 +943,6 @@ export class SyncEngine {
       );
       const removed: { id: string; name: string | null }[] = [];
       for (const groupId of dropped) {
-        if (this.state.queue.some((mutation) => mutation.groupId === groupId)) continue;
         const name = this.state.mirror.tables[SyncTable.Groups]?.[groupId]?.name;
         removed.push({ id: groupId, name: typeof name === 'string' ? name : null });
         await this.dropGroup(groupId);
@@ -1111,13 +1147,18 @@ export class SyncEngine {
   }
 }
 
-async function isOnline(): Promise<boolean> {
+/**
+ * Whether to try the send at all. Android's "internet reachable" is the
+ * OS probing a Google URL; behind a proxy, a captive-style Wi-Fi, a VPN or a
+ * region that blocks that URL it stays false while our own host answers fine,
+ * and trusting it left every queued change on the phone for good. So only a
+ * missing link skips the send; a link the OS could not validate is tried, and a
+ * failure there is handled by the backoff.
+ */
+async function isConnected(): Promise<boolean> {
   try {
     const state = await Network.getNetworkStateAsync();
-    // `isInternetReachable` is undefined on some platforms; a connected
-    // interface is the best signal available there, and a failed request is
-    // handled by the backoff anyway.
-    return state.isInternetReachable ?? state.isConnected ?? true;
+    return state.isConnected ?? state.isInternetReachable ?? true;
   } catch {
     return true;
   }
@@ -1181,7 +1222,11 @@ export function groupsNoLongerMine(
   if (!memberOf) return [];
   const mine = new Set([...memberOf, ...twoStepRequired]);
   const queued = new Set(queue.map((mutation) => mutation.groupId));
+  // Unsent work protects only a group the server has never seen (made offline, no cursor yet). For a
+  // group it already listed, queued edits can never land once we are out of it, and they used to keep
+  // a removed vendor's company on the phone for good.
   return Object.keys(mirror.tables[SyncTable.Groups] ?? {}).filter(
-    (groupId) => !mine.has(groupId) && !queued.has(groupId),
+    (groupId) =>
+      !mine.has(groupId) && !(queued.has(groupId) && !((mirror.cursors[groupId] ?? 0) > 0)),
   );
 }

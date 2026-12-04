@@ -493,6 +493,11 @@ model GroupMember {
   employmentType     String?    @map("employment_type")
   employmentEndedOn  DateTime?  @map("employment_ended_on") @db.Date
   employmentNote     String?    @map("employment_note")
+  employmentReason   String?    @map("employment_reason")
+  payType            String?    @map("pay_type")
+  payAmountMinor     BigInt?    @map("pay_amount_minor")
+  hourlyRateMinor    BigInt?    @map("hourly_rate_minor")
+  otRateMinor        BigInt?    @map("ot_rate_minor")
   /// The import that minted this ghost (`import_batches`); null for everyone else.
   importBatchId      String?    @map("import_batch_id") @db.Uuid
   leftAt             DateTime?  @map("left_at") @db.Timestamptz(6)
@@ -3315,6 +3320,15 @@ model CompanyEntry {
   /// Historical name: the value is in `distanceUnit`.
   distanceKm Decimal? @map("distance_km") @db.Decimal(8,2)
   distanceUnit String @default("km") @map("distance_unit")
+  hours Decimal? @db.Decimal(8,2)
+  qty Decimal? @db.Decimal(12,3)
+  unitLabel String? @map("unit_label")
+  otHours Decimal? @map("ot_hours") @db.Decimal(8,2)
+  otRateMinor BigInt? @map("ot_rate_minor")
+  deductions Json?
+  roundingMinor BigInt? @map("rounding_minor")
+  wageDueMinor BigInt? @map("wage_due_minor")
+  duePaidMinor BigInt? @map("due_paid_minor")
   fromText String? @map("from_text")
   toText String? @map("to_text")
   reimbursementId String? @map("reimbursement_id") @db.Uuid
@@ -3447,6 +3461,7 @@ model CompanyProject {
   wageSplits CompanyWageSplit[]
   workTasks CompanyWorkTask[]
   events CompanyEvent[]
+  vendorEntries CompanyVendorEntry[]
   @@unique([id,groupId])
   @@index([groupId,updatedSeq], map: "company_projects_sync_idx")
   @@map("company_projects")
@@ -3530,11 +3545,19 @@ model CompanyVendorEntry {
   method String?
   reference String?
   receiptNo Int? @map("receipt_no")
+  invoiceNo String? @map("invoice_no")
+  projectId String? @map("project_id") @db.Uuid
+  disputedAt DateTime? @map("disputed_at") @db.Timestamptz(6)
+  disputeNote String? @map("dispute_note")
+  replyNote String? @map("reply_note")
+  repliedAt DateTime? @map("replied_at") @db.Timestamptz(6)
+  lastRemindedAt DateTime? @map("last_reminded_at") @db.Timestamptz(6)
   version Int @default(1)
   createdAt DateTime @default(now()) @map("created_at") @db.Timestamptz(6)
   updatedAt DateTime @default(now()) @map("updated_at") @db.Timestamptz(6)
   deletedAt DateTime? @map("deleted_at") @db.Timestamptz(6)
   updatedSeq BigInt @default(0) @map("updated_seq")
+  project CompanyProject? @relation(fields: [projectId,groupId], references: [id,groupId], onDelete: NoAction, onUpdate: NoAction)
   vendor CompanyVendor @relation(fields: [vendorId,groupId], references: [id,groupId], onDelete: Cascade, onUpdate: NoAction)
   creator GroupMember @relation("CompanyVendorLineCreator", fields: [createdBy,groupId], references: [id,groupId], onDelete: NoAction, onUpdate: NoAction)
   funder GroupMember? @relation("CompanyVendorLineFunder", fields: [fundingManagerId,groupId], references: [id,groupId], onDelete: NoAction, onUpdate: NoAction)
@@ -3600,6 +3623,7 @@ model CompanyDocument {
   status String
   payments Json @default("[]")
   paidMinor BigInt @default(0) @map("paid_minor")
+  voidedPayments Json? @map("voided_payments")
   convertedTo String? @map("converted_to") @db.Uuid
   convertedFrom String? @map("converted_from") @db.Uuid
   createdBy String @map("created_by") @db.Uuid
@@ -3615,6 +3639,7 @@ model CompanyDocument {
   client CompanyClient? @relation(fields: [clientId,groupId], references: [id,groupId], onDelete: NoAction, onUpdate: NoAction)
   inquiryId String? @map("inquiry_id") @db.Uuid
   inquiry CompanyInquiry? @relation(fields: [inquiryId,groupId], references: [id,groupId], onDelete: NoAction, onUpdate: NoAction)
+  dueOn DateTime? @map("due_on") @db.Date
   @@unique([groupId,docType,number])
   @@index([groupId,updatedSeq], map: "company_documents_sync_idx")
   @@index([groupId,createdBy], map: "company_documents_creator_idx")
@@ -3629,6 +3654,8 @@ model CompanyAttendance {
   status String
   note String?
   markedBy String @map("marked_by") @db.Uuid
+  hours Decimal? @db.Decimal(4,2)
+  otHours Decimal? @map("ot_hours") @db.Decimal(4,2)
   createdAt DateTime @default(now()) @map("created_at") @db.Timestamptz(6)
   updatedAt DateTime @default(now()) @map("updated_at") @db.Timestamptz(6)
   deletedAt DateTime? @map("deleted_at") @db.Timestamptz(6)

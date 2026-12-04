@@ -47,6 +47,9 @@ export const LEFT_GROUP = 'LEFT_GROUP';
 const LEFT_GROUP_MESSAGE = 'You left this group. Ask a member to send you a new invite link.';
 const REMOVED_FROM_GROUP_MESSAGE =
   'You were removed from this group. Ask an admin for a new invite.';
+/** The apps look for NOT_EMPLOYED in the message to show "ask the owner to mark you as working again". */
+const NOT_EMPLOYED_MESSAGE =
+  'NOT_EMPLOYED: You are not marked as working here. Ask the owner to mark you as working again.';
 
 interface AcceptRequest {
   token: string;
@@ -121,7 +124,12 @@ export async function handleInviteAccept(
 
     if (body.mode !== 'join' && group.type === 'company') {
       // Empty, not absent: shipped clients (web and apps) read claimable.length and crash on undefined.
-      return json({ group, memberCount: 0, claimable: [] });
+      return json({
+        group,
+        memberCount: 0,
+        claimable: [],
+        ...(invite.company_vendor_id ? { vendor: true } : {}),
+      });
     }
 
     const { data: members } = await service
@@ -265,7 +273,12 @@ export async function handleInviteAccept(
         throw new HttpError(403, ACCOUNT_REQUIRED, ACCOUNT_REQUIRED_MESSAGE);
       }
       if (joined?.reason === 'REMOVED') {
-        throw new HttpError(403, REMOVED_FROM_GROUP, REMOVED_FROM_GROUP_MESSAGE);
+        // A company employee marked not employed: same code (old apps), but the message names who to ask.
+        throw new HttpError(
+          403,
+          REMOVED_FROM_GROUP,
+          joined.not_employed ? NOT_EMPLOYED_MESSAGE : REMOVED_FROM_GROUP_MESSAGE,
+        );
       }
       if (joined?.reason === 'LEFT') {
         throw new HttpError(403, LEFT_GROUP, LEFT_GROUP_MESSAGE);

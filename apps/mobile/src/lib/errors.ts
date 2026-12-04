@@ -15,6 +15,9 @@
  * where a message naming a function signature is actually useful.
  */
 
+import { companyErrorText } from '@waves/core';
+
+import { errorLanguage } from '@/lib/errorLanguage';
 import { reportHandled } from '@/lib/observability';
 
 /** The shape supabase-js hands back on a failed rpc or auth call. */
@@ -60,6 +63,11 @@ export function friendlyError(
     void import('@/lib/sessionLost').then((m) => m.endSessionIfRevoked()).catch(() => undefined);
     return fallback;
   }
+  // A company refusal (wages, leave, ids...) has its own plain sentence: say what to fix.
+  const own =
+    companyErrorText(error.code, errorLanguage()) ?? companyErrorText(message, errorLanguage());
+  if (own) return own;
+
   // Anything the database rejected by name is still not a sentence.
   if (/violates|constraint|permission denied|relation .* does not exist/i.test(message)) {
     return fallback;

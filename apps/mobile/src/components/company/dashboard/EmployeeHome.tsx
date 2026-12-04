@@ -11,6 +11,7 @@ import Ionicons from '@expo/vector-icons/Ionicons';
 import { companyStatement } from '@waves/core';
 import { Screen, Text, iconSize, useTheme } from '@waves/ui';
 
+import { AttendanceMonth } from '@/components/company/AttendanceMonth';
 import { MyWorkTodayCard } from '@/components/company/WorkdayEntries';
 import { CompanyUpcomingCard } from '@/components/company/CompanyUpcomingCard';
 import { LeaveFormSheet, MyDatesSheet } from '@/components/company/CompanyCalendarSheets';
@@ -18,6 +19,7 @@ import { LeaveBalanceCard } from '@/components/company/LeaveBalances';
 import { UpcomingTimeOff } from '@/components/company/UpcomingTimeOff';
 import { VoiceAddedStrip } from '@/components/VoiceAddedStrip';
 import { DashBody, DashHeader, useMoney } from '@/components/company/dashboard/parts';
+import { useCompanyRefresh } from '@/components/company/useCompanyRefresh';
 import { CompanyStatementView } from '@/components/company/CompanyStatementView';
 import { ListRow, StandardCard } from '@/components/standard';
 import { useCompanyEntries, useCompanyPeople, useCompanySuspended } from '@/data/companyEntries';
@@ -29,6 +31,7 @@ import { useBottomClearance } from '@/lib/clearance';
 export function EmployeeHome({ groupId }: { groupId: string }) {
   const theme = useTheme();
   const clearance = useBottomClearance();
+  const refresh = useCompanyRefresh();
   const { t } = useStrings();
   const view = useCompanyEntries(groupId);
   const suspended = useCompanySuspended(groupId);
@@ -65,6 +68,7 @@ export function EmployeeHome({ groupId }: { groupId: string }) {
   return (
     <Screen edges={[]}>
       <ScrollView
+        refreshControl={refresh}
         contentContainerStyle={{ paddingBottom: clearance + 24 }}
         showsVerticalScrollIndicator={false}
       >
@@ -121,6 +125,7 @@ export function EmployeeHome({ groupId }: { groupId: string }) {
             </View>
           </StandardCard>
           <MyWorkTodayCard groupId={groupId} />
+          {me ? <AttendanceMonth groupId={groupId} memberId={me.id} /> : null}
           <LeaveBalanceCard groupId={groupId} memberId={me?.id ?? null} />
           <UpcomingTimeOff groupId={groupId} memberId={me?.id ?? null} />
           {!suspended ? (

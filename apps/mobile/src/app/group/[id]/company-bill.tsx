@@ -5,14 +5,16 @@ import DateTimePicker, { DateTimePickerAndroid } from '@react-native-community/d
 import { useLocalSearchParams } from 'expo-router';
 import * as FileSystem from 'expo-file-system';
 import * as Sharing from 'expo-sharing';
-import { Linking, Platform, Pressable, ScrollView, View } from 'react-native';
+import { Linking, Platform, Pressable, ScrollView, Share, View } from 'react-native';
 import {
   billDueMinor,
+  billReminderText,
   billUpiLink,
   computeDocTotals,
   docNumberLabel,
   format,
   formatQty,
+  isOverdueBill,
   lineAmount,
   money,
   validatePayment,
@@ -36,9 +38,12 @@ import {
   useVoidCompanyDoc,
 } from '@/data/companyDocuments';
 import { useGroup } from '@/data/hooks';
+import { EditTextSheet } from '@/components/EditTextSheet';
+import { undoErrorKey, useCompanyLeaving } from '@/data/companyUndo';
 import { displayName, type MemberRow } from '@/data/types';
 import { todayIso } from '@/data/personal';
 import { fill, useStrings } from '@/i18n';
+import { phoneDigits, whatsappAppUrl } from '@/lib/ghostReminder';
 import { friendlyError } from '@/lib/errors';
 import { useToast } from '@/lib/toast';
 import { useBottomClearance } from '@/lib/clearance';
@@ -91,12 +96,14 @@ export default function CompanyBillScreen() {
   const remove = useVoidCompanyDoc(id);
   const clients = useCompanyClients(id);
   const setClient = useSetClient(id);
-  const { t, locale } = useStrings();
+  const { t, locale, language } = useStrings();
   const c = t.companyDocs;
   const theme = useTheme();
   const clearance = useBottomClearance();
   const { confirm } = useDialog();
   const [menu, setMenu] = useState(false);
+  const [undoing, setUndoing] = useState<string | null>(null);
+  const { undo } = useCompanyLeaving(id);
   const [recording, setRecording] = useState(false);
   const [amount, setAmount] = useState(0n);
   const [date, setDate] = useState(todayIso());
@@ -277,6 +284,26 @@ export default function CompanyBillScreen() {
       : [];
   const canConvert = doc.docType === 'estimate' && !doc.convertedTo;
   const canPay = doc.docType === 'bill' && due > 0n;
+  const overdue = isOverdueBill(doc, todayIso());
+  // Plain text the company sends itself: WhatsApp to the customer's number when there is one, else the share sheet.
+  const remind = async (): Promise<void> => {
+    const text = billReminderText(language, {
+      customer: doc.customerName,
+      billNumber: docNumberLabel('bill', doc.number),
+      amount: fmt(due),
+      dueOn: showDate(doc.dueOn ?? doc.docDate, locale),
+      company: view.companyName,
+    });
+    if (phoneDigits(doc.customerPhone)) {
+      try {
+        await Linking.openURL(whatsappAppUrl(doc.customerPhone ?? '', text));
+        return;
+      } catch {
+        // WhatsApp is not installed: fall through to the share sheet.
+      }
+    }
+    await Share.share({ message: text }).catch(() => undefined);
+  };
   const upiLink =
     vpa && doc.docType === 'bill'
       ? billUpiLink({
@@ -474,10 +501,48 @@ export default function CompanyBillScreen() {
           {doc.docType === 'bill' ? (
             <>
               <ListRow title={c.payments} amount={fmt(doc.paidMinor)} />
+              {entries.isOwner
+                ? doc.payments.map((p) => (
+                    <ListRow
+                      key={p.id}
+                      title={showDate(p.paidOn, locale)}
+                      amount={fmt(p.amountMinor)}
+                      trailing={
+                        <SmallPill
+                          label={t.company.undoPayment}
+                          icon="arrow-undo"
+                          disabled={busy}
+                          onPress={() => setUndoing(p.id)}
+                        />
+                      }
+                    />
+                  ))
+                : null}
               <ListRow title={c.amountLeft} amount={fmt(due)} />
             </>
           ) : null}
         </StandardCard>
+        <EditTextSheet
+          visible={undoing !== null}
+          title={t.company.undoTitle}
+          hint={t.company.undoBody}
+          placeholder={t.company.undoReasonLabel}
+          value=""
+          required
+          multiline
+          maxLength={500}
+          autoCapitalize="sentences"
+          saving={undo.isPending}
+          onClose={() => setUndoing(null)}
+          onSave={(reason) => {
+            if (!undoing) return;
+            undo
+              .mutateAsync({ target: { kind: 'bill', docId: doc.id, paymentId: undoing }, reason })
+              .then(() => toast.show(t.company.undoDone))
+              .catch((caught: unknown) => setError(t.company[undoErrorKey(caught)]))
+              .finally(() => setUndoing(null));
+          }}
+        />
         {doc.notes ? (
           <StandardCard>
             <Text>{doc.notes}</Text>
@@ -600,6 +665,14 @@ export default function CompanyBillScreen() {
         ) : null}
         <StandardCard>
           <View style={{ flexDirection: 'row', gap: theme.spacing.sm }}>
+            {overdue ? (
+              <QuickAction
+                label={c.remind}
+                icon="logo-whatsapp"
+                disabled={busy}
+                onPress={() => void remind()}
+              />
+            ) : null}
             <QuickAction
               label={c.sharePdf}
               icon="share-social-outline"

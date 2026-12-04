@@ -661,8 +661,8 @@
         "id": "claude",
         "name": "Claude",
         "steps": [
-          "Open Claude on the web or the desktop app and go to the connectors settings.",
-          "Add a custom connector, paste the server address above, and save.",
+          "Open Claude on the web or the desktop app and go to Settings, then Connectors.",
+          "Choose Add custom connector, name it Waves, paste the server address above, and save.",
           "Press Connect. A Waves page opens in your browser: sign in and approve.",
           "Start a chat and ask about your groups."
         ],
@@ -697,6 +697,16 @@
           "Paste the server address above, name it Waves, and choose OAuth if it asks how to sign in.",
           "Approve on the Waves page that opens, then ask about your groups."
         ]
+      },
+      {
+        "id": "codex",
+        "name": "Codex",
+        "steps": [
+          "Add the entry below to ~/.codex/config.toml (or .codex/config.toml in a trusted project), or run: codex mcp add waves --url https://app.wavs.co.in/api/mcp",
+          "Run codex mcp login waves. A browser opens: sign in to Waves and approve. On a machine with no browser, add --no-browser and paste the redirect URL back.",
+          "Run codex mcp list to check it, then ask Codex about your groups."
+        ],
+        "snippetLabel": "~/.codex/config.toml"
       },
       {
         "id": "cursor",

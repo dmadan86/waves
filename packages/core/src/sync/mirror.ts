@@ -55,6 +55,7 @@ import type {
   CompanyEntryVoidPayload,
   CompanyEntryTransitionPayload,
   CompanyReimbursePayload,
+  CompanyWageDuePayPayload,
   CompanyWagePayPayload,
   CompanyPoolPostPayload,
   CompanyProjectSetPayload,
@@ -1907,6 +1908,8 @@ export function materialiseCompanyEntries(
     readonly myMemberId?: string | null;
     /** The viewer is a manager: their queued company-paid entries come out of their pool. */
     readonly myIsManager?: boolean;
+    /** The viewer is an owner: money they give out (advance, reimbursement) is approved at once, like a manager's. */
+    readonly myIsAdmin?: boolean;
     /** The company needs approval: a queued entry reads as submitted, not approved. */
     readonly approvalsEnabled?: boolean;
   },
@@ -1968,7 +1971,15 @@ export function materialiseCompanyEntries(
         occurred_on: data.occurredOn ?? mutation.clientCreatedAt.slice(0, 10),
         direction:
           payload.entryKind === 'reimbursement' ? (data.direction ?? 'company_to_employee') : null,
-        status: options.approvalsEnabled && data.paidByCompany !== true ? 'submitted' : 'approved',
+        status:
+          options.approvalsEnabled &&
+          data.paidByCompany !== true &&
+          !(
+            (payload.entryKind === 'advance' || payload.entryKind === 'reimbursement') &&
+            (options.myIsManager || options.myIsAdmin)
+          )
+            ? 'submitted'
+            : 'approved',
         note: data.note ?? null,
         deleted_at: null,
         created_by: options.myMemberId ?? null,
@@ -2094,6 +2105,38 @@ export function materialiseCompanyEntries(
         created_at: mutation.clientCreatedAt,
         pending: true,
       });
+    } else if (mutation.kind === 'company_wage.due_pay') {
+      const p = mutation.payload as unknown as CompanyWageDuePayPayload;
+      if (!byId.has(p.entryId))
+        byId.set(p.entryId, {
+          id: p.entryId,
+          group_id: mutation.groupId,
+          member_id: p.memberId,
+          entry_kind: 'wage_payment',
+          category: null,
+          amount: p.amountMinor,
+          currency: options.currency,
+          calc_mode: 'typed',
+          days: null,
+          rate_minor: null,
+          occurred_on: p.paidOn,
+          direction: null,
+          status: 'approved',
+          note: p.note,
+          gross_minor: '0',
+          claims_minor: '0',
+          recovery_minor: '0',
+          // As the server writes it: a manager's payment comes out of their own pool, an owner's from no one's.
+          funding_manager_id: options.myIsManager ? (options.myMemberId ?? null) : null,
+          wage_run_id: p.entryId,
+          period_start: null,
+          period_end: null,
+          due_paid_minor: p.amountMinor,
+          deleted_at: null,
+          created_by: options.myMemberId ?? null,
+          created_at: mutation.clientCreatedAt,
+          pending: true,
+        });
     } else if (mutation.kind === 'company_wage.pay') {
       // Each line is one payment entry; the claims it folds in read as paid at once.
       const p = mutation.payload as unknown as CompanyWagePayPayload;
@@ -2109,13 +2152,16 @@ export function materialiseCompanyEntries(
               pending: true,
             });
         }
+        // Net plus earlier due paid now, less what is kept back as wages due (part payment).
+        const payable = BigInt(line.expectedNetMinor) + BigInt(line.dueMinor ?? '0');
+        const paid = line.paidMinor === undefined ? payable : BigInt(line.paidMinor);
         byId.set(line.paymentEntryId, {
           id: line.paymentEntryId,
           group_id: mutation.groupId,
           member_id: line.memberId,
           entry_kind: 'wage_payment',
           category: null,
-          amount: line.expectedNetMinor,
+          amount: paid.toString(),
           currency: options.currency,
           calc_mode: line.calcMode,
           days: line.days,
@@ -2137,6 +2183,16 @@ export function materialiseCompanyEntries(
           wage_run_id: p.runId,
           period_start: p.periodStart,
           period_end: p.periodEnd,
+          hours: line.hours ?? null,
+          qty: line.qty ?? null,
+          unit_label: line.unitLabel ?? null,
+          ot_hours: line.otHours ?? null,
+          ot_rate_minor: line.otRateMinor ?? null,
+          deductions: line.deductions?.length ? [...line.deductions] : null,
+          rounding_minor:
+            line.roundingMinor && line.roundingMinor !== '0' ? line.roundingMinor : null,
+          wage_due_minor: payable > paid ? (payable - paid).toString() : null,
+          due_paid_minor: line.dueMinor && line.dueMinor !== '0' ? line.dueMinor : null,
           deleted_at: null,
           created_by: options.myMemberId ?? null,
           created_at: mutation.clientCreatedAt,
@@ -2416,6 +2472,9 @@ export interface MirrorAttendance {
   readonly day: string;
   readonly status: 'present' | 'half' | 'absent';
   readonly note: string | null;
+  /** Hours worked and overtime hours on the day ("8", "2.5"); absent when not marked. */
+  readonly hours?: string;
+  readonly otHours?: string;
 }
 
 /** Attendance marks of one company, keyed `${memberId}|${day}`, with this phone's queued marks on top. */
@@ -2430,6 +2489,8 @@ export function materialiseAttendance(
     day: string;
     status: MirrorAttendance['status'];
     note: string | null;
+    hours?: string | number | null;
+    ot_hours?: string | number | null;
     deleted_at: string | null;
   }[]) {
     if (!row.deleted_at)
@@ -2438,6 +2499,8 @@ export function materialiseAttendance(
         day: row.day,
         status: row.status,
         note: row.note,
+        ...(row.hours != null ? { hours: trimDecimal(row.hours) } : {}),
+        ...(row.ot_hours != null ? { otHours: trimDecimal(row.ot_hours) } : {}),
       });
   }
   for (const mutation of [...queue].sort((a, b) => a.seq - b.seq)) {
@@ -2450,9 +2513,40 @@ export function materialiseAttendance(
     const p = mutation.payload as unknown as CompanyAttendanceSetPayload;
     const key = `${p.memberId}|${p.day}`;
     if (p.status === null) out.delete(key);
-    else out.set(key, { memberId: p.memberId, day: p.day, status: p.status, note: p.note });
+    else {
+      // An omitted hours field keeps the saved value; "0" clears it; absent days carry none.
+      const keep = out.get(key);
+      const pick = (sent: string | undefined, saved: string | undefined): string | undefined =>
+        p.status === 'absent'
+          ? undefined
+          : sent === undefined
+            ? saved
+            : Number(sent) === 0
+              ? undefined
+              : trimDecimal(sent);
+      const hours = pick(p.hours, keep?.hours);
+      const otHours = pick(p.otHours, keep?.otHours);
+      out.set(key, {
+        memberId: p.memberId,
+        day: p.day,
+        status: p.status,
+        note: p.note,
+        ...(hours ? { hours } : {}),
+        ...(otHours ? { otHours } : {}),
+      });
+    }
   }
   return out;
+}
+
+/** "8.00" -> "8", "2.50" -> "2.5": the way an hours figure is typed and shown. */
+function trimDecimal(v: string | number): string {
+  const s = String(v);
+  if (!s.includes('.')) return s;
+  let end = s.length;
+  while (s[end - 1] === '0') end--; // no regex: /0+$/ is quadratic on long runs of zeros
+  if (s[end - 1] === '.') end--;
+  return s.slice(0, end);
 }
 
 export interface MirrorWorkTask {
@@ -2840,6 +2934,8 @@ export interface MirrorCompanyDoc {
   readonly clientId?: string | null;
   /** The client's inquiry this estimate or bill belongs to. */
   readonly inquiryId?: string | null;
+  /** A bill's due date (YYYY-MM-DD); null when none was set. */
+  readonly dueOn?: string | null;
   readonly deleted: boolean;
   readonly pending: boolean;
 }
@@ -2881,6 +2977,7 @@ function docFromRow(r: Record<string, unknown>): MirrorCompanyDoc {
     updatedBy: (r.updated_by as string | null) ?? null,
     clientId: (r.client_id as string | null) ?? null,
     inquiryId: (r.inquiry_id as string | null) ?? null,
+    dueOn: r.due_on ? String(r.due_on).slice(0, 10) : null,
     deleted: !!r.deleted_at,
     pending: false,
   };
@@ -2927,6 +3024,7 @@ export function materialiseCompanyDocs(
         notes: p.data.notes,
         ...(p.data.clientId === undefined ? {} : { clientId: p.data.clientId }),
         ...(p.data.inquiryId === undefined ? {} : { inquiryId: p.data.inquiryId }),
+        ...(p.data.dueOn === undefined ? {} : { dueOn: p.data.dueOn }),
       };
       byId.set(
         p.docId,

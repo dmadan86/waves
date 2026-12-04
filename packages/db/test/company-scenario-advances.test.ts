@@ -98,7 +98,7 @@ describe('advance ledger compositions', () => {
         ).rows[0].n,
       ).toBe('500');
     }));
-  it('employees cannot create advances; owner-created advances are submitted and contribute only after approval', () =>
+  it('employees cannot create advances; an owner-created advance counts at once, with no approval step', () =>
     scenario(async () => {
       const id = randomUUID();
       let denied = false;
@@ -111,22 +111,11 @@ describe('advance ledger compositions', () => {
       await create(0, 2, 'advance', '340', id);
       let row = (await db.query('SELECT status,version FROM company_entries WHERE id=$1', [id]))
         .rows[0];
-      expect(row.status).toBe('submitted');
-      expect(
-        (
-          await db.query(
-            "SELECT coalesce(sum(amount),0)::text n FROM company_entries WHERE member_id=$1 AND entry_kind='advance' AND status='approved'",
-            [g.memberIds[2]],
-          )
-        ).rows[0].n,
-      ).toBe('0');
-      await as(0, () =>
-        db.query("SELECT waves_company_entry_transition($1,'approved',NULL,$2)", [id, row.version]),
-      );
+      expect(row.status).toBe('approved');
       row = (await db.query('SELECT status,amount FROM company_entries WHERE id=$1', [id])).rows[0];
       expect(row).toMatchObject({ status: 'approved', amount: '340' });
     }));
-  it('employees cannot create or approve advances for themselves; owner can approve a submitted advance', () =>
+  it('employees cannot create or approve advances for themselves; an owner advance is already approved', () =>
     scenario(async () => {
       const id = randomUUID();
       let createDenied = false;
@@ -149,11 +138,6 @@ describe('advance ledger compositions', () => {
         denied = true;
       }
       expect(denied).toBe(true);
-      const version = (await db.query('SELECT version FROM company_entries WHERE id=$1', [id]))
-        .rows[0].version;
-      await as(0, () =>
-        db.query("SELECT waves_company_entry_transition($1,'approved',NULL,$2)", [id, version]),
-      );
       expect(
         (await db.query('SELECT status FROM company_entries WHERE id=$1', [id])).rows[0].status,
       ).toBe('approved');
@@ -184,11 +168,6 @@ describe('advance ledger compositions', () => {
       expect(
         (await db.query('SELECT amount FROM company_entries WHERE id=$1', [id])).rows[0].amount,
       ).toBe('260');
-      const version = (await db.query('SELECT version FROM company_entries WHERE id=$1', [id]))
-        .rows[0].version;
-      await as(0, () =>
-        db.query("SELECT waves_company_entry_transition($1,'approved',NULL,$2)", [id, version]),
-      );
       await as(1, () =>
         db.query('SELECT waves_company_entry_update($1,\'{"amount":"300"}\')', [id]),
       );

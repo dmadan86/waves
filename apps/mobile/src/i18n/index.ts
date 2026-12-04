@@ -1834,6 +1834,11 @@ export interface UiStrings {
     total: string;
     payments: string;
     amountLeft: string;
+    dueDate: string;
+    noDueDate: string;
+    overdue: string;
+    dueOn: string;
+    remind: string;
     markReceived: string;
     upiTitle: string;
     upiScan: string;
@@ -2158,6 +2163,34 @@ export interface UiStrings {
     kAllowance: string;
     kAdvance: string;
     kWages: string;
+    kWriteoff: string;
+    leaveCompanyOwes: string;
+    leaveTheyOwe: string;
+    leaveAllSettled: string;
+    leaveSettleNow: string;
+    leaveWriteOff: string;
+    leaveWriteOffTitle: string;
+    leaveWriteOffBody: string;
+    undoReasonLabel: string;
+    leaveWriteOffConfirm: string;
+    leaveReasonTitle: string;
+    leaveReasonResigned: string;
+    leaveReasonJobOver: string;
+    leaveReasonRemoved: string;
+    leaveReasonAbsconded: string;
+    leaveReasonDeceased: string;
+    leaveReasonOther: string;
+    writeoffTooHigh: string;
+    undoPayment: string;
+    undoTitle: string;
+    undoBody: string;
+    undoDone: string;
+    undoLaterDepends: string;
+    undoNotAllowed: string;
+    undoReasonRequired: string;
+    undoFailed: string;
+    restoreTitle: string;
+    restoreHint: string;
     salaryPayment: string;
     tabOverview: string;
     overviewTasks: string;
@@ -2505,6 +2538,11 @@ export interface UiStrings {
     periodThisWeek: string;
     periodLastWeek: string;
     wagesToPay: string;
+    giveAdvance: string;
+    wageRateTitle: string;
+    willSend: string;
+    balanceOwesCompany: string;
+    balanceCompanyOwes: string;
     wagesAdvanceCut: string;
     wagesAdvanceLeft: string;
     wagesBataIn: string;
@@ -2534,11 +2572,42 @@ export interface UiStrings {
     wagesDailyTag: string;
     wagesFixedTag: string;
     wagesRateTimesDays: string;
+    wagesHours: string;
+    wagesPerPiece: string;
+    wagesMonthly: string;
+    wagesQuantity: string;
+    wagesUnit: string;
+    wagesRateField: string;
+    wagesHoursTimes: string;
+    wagesPiecesTimes: string;
+    wagesOtPlus: string;
+    wagesOtHours: string;
+    wagesOtRate: string;
+    wagesRecovery: string;
+    wagesAddDeduction: string;
+    wagesDeductionFor: string;
+    wagesDeductionAmount: string;
+    wagesRound: string;
+    wagesPayNow: string;
+    wagesDueIn: string;
+    wagesDueTag: string;
+    wagesPayDue: string;
+    wagesLeftTag: string;
+    wagesSavePay: string;
+    wagesLineInvalid: string;
+    attendanceHoursTitle: string;
+    attendanceHoursWorked: string;
+    attendanceOtWorked: string;
+    attendanceHoursTag: string;
+    attendanceOtTag: string;
+    attendanceMarkFirst: string;
     wagesSelected: string;
     /** Confirm before recording a wage run. {n} people, {amount} total. */
     wagesConfirmTitle: string;
     /** Under the confirm, when the status filter hides people who are left out. */
     wagesConfirmHidden: string;
+    wagesProgress: string;
+    wagesPartial: string;
     wagesTotalPayout: string;
     wagesPayDate: string;
     wagesPayAction: string;
@@ -3295,6 +3364,21 @@ export interface UiStrings {
     rejected: string;
     received: string;
     markReceived: string;
+    invoiceNo: string;
+    site: string;
+    duplicateHint: string;
+    editBill: string;
+    notReceived: string;
+    notReceivedWhy: string;
+    notReceivedHint: string;
+    vendorSays: string;
+    reply: string;
+    replyWhy: string;
+    replyHint: string;
+    yourReply: string;
+    remind: string;
+    reminded: string;
+    send: string;
     history: string;
     pendingBills: string;
     confirm: string;
@@ -3302,6 +3386,9 @@ export interface UiStrings {
     rejectWhy: string;
     rejectWrongAmount: string;
     rejectNotOurs: string;
+    rejectNote: string;
+    removeLogin: string;
+    removeLoginBody: string;
     rejectSkip: string;
     more: string;
     invite: string;
@@ -6293,6 +6380,7 @@ export interface UiStrings {
     /** Confirm sheet body; `{name}` is the person. */
     removeConfirmBody: string;
     /** Prefixed to the body when the person owes; `{name}`, `{amount}`. */
+    removeConfirmBodyCompany: string;
     removeStillOwes: string;
     /** Prefixed to the body when the person is owed; `{name}`, `{amount}`. */
     removeIsOwed: string;
@@ -6959,6 +7047,13 @@ export interface UiStrings {
     /** The server refused a guest join (an older screen, or a race). */
     joinAccountRequired: string;
     joinRemoved: string;
+    joinNotEmployed: string;
+    joinRemovedCompany: string;
+    joinLeftCompany: string;
+    joinVendorAddTitle: string;
+    joinVendorAddBody: string;
+    joinVendorTeamTitle: string;
+    joinVendorTeamBody: string;
     joinLeft: string;
     /** Calm line when an admin removed you and the group left this phone. */
     removedFromGroup: string;
@@ -11298,6 +11393,11 @@ const en: UiStrings = {
     total: 'Total',
     payments: 'Payments received',
     amountLeft: 'Balance due',
+    dueDate: 'Due date (optional)',
+    noDueDate: 'No due date',
+    overdue: 'Overdue',
+    dueOn: 'Due {date}',
+    remind: 'Remind on WhatsApp',
     markReceived: 'Mark received',
     upiTitle: 'Pay by UPI',
     upiScan: 'Scan to pay {amount}',
@@ -11626,6 +11726,36 @@ const en: UiStrings = {
     kAllowance: 'Daily allowance',
     kAdvance: 'Advance given',
     kWages: 'Wages paid',
+    kWriteoff: 'Advance written off',
+    leaveCompanyOwes: 'Company owes {amount}',
+    leaveTheyOwe: 'They owe {amount}',
+    leaveAllSettled: 'Nothing owed either way',
+    leaveSettleNow: 'Settle now',
+    leaveWriteOff: 'Write off',
+    leaveWriteOffTitle: 'Write off what they owe',
+    leaveWriteOffBody:
+      'This clears the advance without any cash moving. It stays in the statement and cannot be undone.',
+    undoReasonLabel: 'Reason (required)',
+    leaveWriteOffConfirm: 'Write off {amount}',
+    leaveReasonTitle: 'Why are they leaving?',
+    leaveReasonResigned: 'Resigned',
+    leaveReasonJobOver: 'Job is over',
+    leaveReasonRemoved: 'Removed',
+    leaveReasonAbsconded: 'Absconded',
+    leaveReasonDeceased: 'Passed away',
+    leaveReasonOther: 'Other',
+    writeoffTooHigh: 'That is more than they owe.',
+    undoPayment: 'Undo payment',
+    undoTitle: 'Undo this payment?',
+    undoBody:
+      'The payment is voided and what it covered goes back to unpaid. The employee is told.',
+    undoDone: 'Payment undone',
+    undoLaterDepends: 'A later payment depends on this one. Undo the latest payment first.',
+    undoNotAllowed: 'Only the owner can do this, or whoever made it within 24 hours.',
+    undoReasonRequired: 'Write a reason first.',
+    undoFailed: 'Could not finish this. Check your connection and try again.',
+    restoreTitle: 'Past employees',
+    restoreHint: 'Did they work here before? Mark them as working again, then send their invite.',
     salaryPayment: 'Salary payment',
     tabOverview: 'Overview',
     overviewTasks: 'Tasks',
@@ -11956,8 +12086,9 @@ const en: UiStrings = {
     addPerson: 'Add a person',
     moreOptions: 'More',
     wageFormula: '{gross} - advance {cut} = {net}',
-    canPayPeople: 'Can record payments',
-    canPayPeopleHint: 'Lets this employee record payments to team members.',
+    canPayPeople: 'Make manager',
+    canPayPeopleHint:
+      'A manager records payments and leads a team. Other employees can then report to them.',
     employeeDetails: 'Employee Details',
     permissions: 'Permissions',
     setDailyRate: 'Set daily rate',
@@ -11977,6 +12108,11 @@ const en: UiStrings = {
     periodThisWeek: 'This week',
     periodLastWeek: 'Last week',
     wagesToPay: 'To pay',
+    giveAdvance: 'Give advance',
+    wageRateTitle: 'Daily wage rate',
+    willSend: 'Will send when online',
+    balanceOwesCompany: '{name} owes the company {amount}',
+    balanceCompanyOwes: 'Company owes {name} {amount}',
     wagesAdvanceCut: 'Advance cut {amount}',
     wagesAdvanceLeft: 'Advance left {amount}',
     wagesBataIn: 'Daily allowance {amount} included',
@@ -12008,9 +12144,40 @@ const en: UiStrings = {
     wagesDailyTag: 'Daily',
     wagesFixedTag: 'Fixed',
     wagesRateTimesDays: '{rate} × {n} days',
+    wagesHours: 'Hours',
+    wagesPerPiece: 'Per piece',
+    wagesMonthly: 'Monthly',
+    wagesQuantity: 'Quantity',
+    wagesUnit: 'Unit (bricks, sq ft)',
+    wagesRateField: 'Rate',
+    wagesHoursTimes: '{rate} × {n} h',
+    wagesPiecesTimes: '{rate} × {n} {unit}',
+    wagesOtPlus: ' + {ot} h OT',
+    wagesOtHours: 'Overtime hours',
+    wagesOtRate: 'Overtime rate',
+    wagesRecovery: 'Advance to take back (up to {max})',
+    wagesAddDeduction: 'Add deduction',
+    wagesDeductionFor: 'What for',
+    wagesDeductionAmount: 'Amount',
+    wagesRound: 'Round off (+ or −)',
+    wagesPayNow: 'Pay now (blank = all)',
+    wagesDueIn: 'Include wages due {amount}',
+    wagesDueTag: '{amount} due',
+    wagesPayDue: 'Pay {amount} due',
+    wagesLeftTag: 'Left {date}',
+    wagesSavePay: 'Save as their pay',
+    wagesLineInvalid: 'Check this line: advance, deduction or round-off is too high',
+    attendanceHoursTitle: 'Hours / Overtime',
+    attendanceHoursWorked: 'Hours worked',
+    attendanceOtWorked: 'Overtime hours',
+    attendanceHoursTag: '{h} h',
+    attendanceOtTag: '+{ot} h OT',
+    attendanceMarkFirst: 'Mark present or half day first',
     wagesSelected: '{n} selected',
     wagesConfirmTitle: 'Pay {n} people {amount}?',
     wagesConfirmHidden: '{n} people hidden by the filter are not included.',
+    wagesProgress: 'Paying {n} of {total}…',
+    wagesPartial: '{paid} paid. {left} still unpaid: {names}. Tap Pay to send the rest.',
     wagesTotalPayout: 'Total payout',
     wagesPayDate: 'Date paid',
     wagesPayAction: 'Pay wages',
@@ -12771,6 +12938,21 @@ const en: UiStrings = {
     rejected: 'Rejected',
     received: 'Received',
     markReceived: 'Mark received',
+    invoiceNo: 'Invoice number',
+    site: 'Site',
+    duplicateHint: 'A bill for {amount} on {date} is already recorded.',
+    editBill: 'Edit bill',
+    notReceived: 'Not received',
+    notReceivedWhy: 'What happened to this payment?',
+    notReceivedHint: 'Tell the company, for example "cash never came".',
+    vendorSays: 'Vendor says',
+    reply: 'Reply',
+    replyWhy: 'Reply to the company',
+    replyHint: 'One short reply. The company sees it with your declined bill.',
+    yourReply: 'Your reply',
+    remind: 'Remind',
+    reminded: 'Reminded',
+    send: 'Send',
     history: 'History',
     pendingBills: 'Bills awaiting confirmation',
     confirm: 'Confirm',
@@ -12778,6 +12960,10 @@ const en: UiStrings = {
     rejectWhy: 'Why reject this bill?',
     rejectWrongAmount: 'Wrong amount',
     rejectNotOurs: 'Not our order',
+    rejectNote: 'Add a note for the vendor (optional)',
+    removeLogin: 'Remove login',
+    removeLoginBody:
+      '{name} will lose access to this company. Their bills and payments stay in the company history. A new invite can bring them back.',
     rejectSkip: 'Skip',
     more: 'More options',
     invite: 'Invite vendor',
@@ -15384,6 +15570,8 @@ const en: UiStrings = {
     removeConfirmTitle: 'Remove {name}?',
     removeConfirmBody:
       '{name} will lose access to this group. Their expenses and balance stay in the group history. A new invite can bring them back.',
+    removeConfirmBodyCompany:
+      '{name} will lose access to this company. Their entries and balance stay in the company history. A new invite can bring them back.',
     removeStillOwes: '{name} still owes {amount}.',
     removeIsOwed: '{name} is owed {amount}.',
     adminNote: 'Admins can edit the group, manage members, and set the overall budget.',
@@ -15918,6 +16106,14 @@ const en: UiStrings = {
     joinAccountRequired:
       'You need an account to join this group. Sign up or log in, then open the link again.',
     joinRemoved: 'You were removed from this group. Ask an admin for a new invite.',
+    joinNotEmployed:
+      'You are not marked as working here. Ask the owner to mark you as working again.',
+    joinRemovedCompany: 'You were removed from this company. Ask an admin for a new invite.',
+    joinLeftCompany: 'You left this company. Ask an admin for a new invite link.',
+    joinVendorAddTitle: 'Send bills',
+    joinVendorAddBody: 'Bills and payments with the company',
+    joinVendorTeamTitle: 'One ledger',
+    joinVendorTeamBody: 'You and the company see the same balance',
     joinLeft: 'You left this group. Ask a member to send you a new invite link.',
     removedFromGroup: 'You are no longer in {group}.',
     fromYourContacts: 'From your contacts',
@@ -20200,6 +20396,11 @@ const ta: UiStrings = {
     total: 'மொத்தம்',
     payments: 'பெற்ற தொகைகள்',
     amountLeft: 'மீதித் தொகை',
+    dueDate: 'செலுத்த வேண்டிய நாள் (விருப்பம்)',
+    noDueDate: 'நாள் இல்லை',
+    overdue: 'தாமதம்',
+    dueOn: 'கடைசி நாள் {date}',
+    remind: 'WhatsApp-ல் நினைவூட்டு',
     markReceived: 'பெற்றதாகக் குறி',
     upiTitle: 'UPI மூலம் செலுத்து',
     upiScan: '{amount} செலுத்த ஸ்கேன் செய்யுங்கள்',
@@ -20530,6 +20731,36 @@ const ta: UiStrings = {
     kAllowance: 'தினசரி படி',
     kAdvance: 'கொடுத்த முன்பணம்',
     kWages: 'செலுத்திய சம்பளம்',
+    kWriteoff: 'முன்பணம் தள்ளுபடி',
+    leaveCompanyOwes: 'நிறுவனம் {amount} தர வேண்டும்',
+    leaveTheyOwe: 'அவர் {amount} தர வேண்டும்',
+    leaveAllSettled: 'இருவருக்கும் நிலுவை இல்லை',
+    leaveSettleNow: 'இப்போதே தீர்க்கவும்',
+    leaveWriteOff: 'தள்ளுபடி செய்',
+    leaveWriteOffTitle: 'அவர் தர வேண்டியதைத் தள்ளுபடி செய்',
+    leaveWriteOffBody:
+      'பணம் எதுவும் கைமாறாமல் முன்பணம் நீக்கப்படும். அறிக்கையில் இருக்கும்; திரும்பப் பெற முடியாது.',
+    undoReasonLabel: 'காரணம் (அவசியம்)',
+    leaveWriteOffConfirm: '{amount} தள்ளுபடி',
+    leaveReasonTitle: 'ஏன் விலகுகிறார்?',
+    leaveReasonResigned: 'ராஜினாமா',
+    leaveReasonJobOver: 'வேலை முடிந்தது',
+    leaveReasonRemoved: 'நீக்கப்பட்டார்',
+    leaveReasonAbsconded: 'தலைமறைவு',
+    leaveReasonDeceased: 'காலமானார்',
+    leaveReasonOther: 'மற்றவை',
+    writeoffTooHigh: 'அவர் தர வேண்டியதைவிட அதிகம்.',
+    undoPayment: 'கட்டணத்தை ரத்து செய்',
+    undoTitle: 'இந்தக் கட்டணத்தை ரத்து செய்யவா?',
+    undoBody:
+      'கட்டணம் செல்லாததாகும்; அது ஈடுசெய்தவை மீண்டும் செலுத்தப்படாதவையாகும். ஊழியருக்குத் தெரிவிக்கப்படும்.',
+    undoDone: 'கட்டணம் ரத்து செய்யப்பட்டது',
+    undoLaterDepends: 'பின்வரும் ஒரு கட்டணம் இதைச் சார்ந்துள்ளது. முதலில் சமீபத்திய கட்டணத்தை ரத்து செய்யுங்கள்.',
+    undoNotAllowed: 'உரிமையாளர் மட்டுமே இதைச் செய்யலாம்; அல்லது இதைப் பதிவு செய்தவர் 24 மணி நேரத்திற்குள்.',
+    undoReasonRequired: 'முதலில் ஒரு காரணம் எழுதுங்கள்.',
+    undoFailed: 'இதை முடிக்க இயலவில்லை. இணைப்பைச் சரிபார்த்து மீண்டும் முயலுங்கள்.',
+    restoreTitle: 'முன்னாள் ஊழியர்கள்',
+    restoreHint: 'முன்பு இங்கு வேலை செய்தார்களா? மீண்டும் பணியில் எனக் குறியுங்கள், பின்னர் அழைப்பை அனுப்புங்கள்.',
     salaryPayment: 'சம்பளம் கொடுப்பு',
     tabOverview: 'கண்ணோட்டம்',
     overviewTasks: 'பணிகள்',
@@ -20859,8 +21090,9 @@ const ta: UiStrings = {
     addPerson: 'நபரைச் சேர்',
     moreOptions: 'மேலும்',
     wageFormula: '{gross} - முன்பணம் {cut} = {net}',
-    canPayPeople: 'பணம் கொடுத்ததைப் பதிவு செய்யலாம்',
-    canPayPeopleHint: 'இந்த ஊழியர் குழு உறுப்பினர்களுக்கான கட்டணங்களைப் பதிவு செய்ய அனுமதிக்கும்.',
+    canPayPeople: 'மேலாளர் ஆக்கு',
+    canPayPeopleHint:
+      'மேலாளர் பணம் செலுத்தியதைப் பதிவு செய்து குழுவை வழிநடத்துவார். மற்ற ஊழியர்கள் அவருக்குப் புகாரளிக்கலாம்.',
     employeeDetails: 'ஊழியர் விவரங்கள்',
     permissions: 'அனுமதிகள்',
     setDailyRate: 'தினசரி விகிதம் அமை',
@@ -20880,6 +21112,11 @@ const ta: UiStrings = {
     periodThisWeek: 'இந்த வாரம்',
     periodLastWeek: 'கடந்த வாரம்',
     wagesToPay: 'செலுத்த',
+    giveAdvance: 'முன்பணம் கொடு',
+    wageRateTitle: 'தினசரி ஊதிய விகிதம்',
+    willSend: 'இணையத்தில் வந்ததும் அனுப்பப்படும்',
+    balanceOwesCompany: '{name} நிறுவனத்துக்கு {amount} தர வேண்டும்',
+    balanceCompanyOwes: 'நிறுவனம் {name}-க்கு {amount} தர வேண்டும்',
     wagesAdvanceCut: 'முன்பணம் கழிவு {amount}',
     wagesAdvanceLeft: 'மீதி முன்பணம் {amount}',
     wagesBataIn: 'தினசரி படி {amount} சேர்க்கப்பட்டது',
@@ -20911,9 +21148,41 @@ const ta: UiStrings = {
     wagesDailyTag: 'தினசரி',
     wagesFixedTag: 'நிலையான',
     wagesRateTimesDays: '{rate} × {n} நாட்கள்',
+    wagesHours: 'மணிநேரம்',
+    wagesPerPiece: 'ஒரு துண்டுக்கு',
+    wagesMonthly: 'மாதம்',
+    wagesQuantity: 'எண்ணிக்கை',
+    wagesUnit: 'அலகு (செங்கல், சதுர அடி)',
+    wagesRateField: 'விலை',
+    wagesHoursTimes: '{rate} × {n} மணி',
+    wagesPiecesTimes: '{rate} × {n} {unit}',
+    wagesOtPlus: ' + {ot} மணி கூடுதல் நேரம்',
+    wagesOtHours: 'கூடுதல் நேர மணி',
+    wagesOtRate: 'கூடுதல் நேர விலை',
+    wagesRecovery: 'திரும்பப் பெறும் முன்பணம் ({max} வரை)',
+    wagesAddDeduction: 'பிடித்தம் சேர்',
+    wagesDeductionFor: 'எதற்காக',
+    wagesDeductionAmount: 'தொகை',
+    wagesRound: 'முழுத்தொகையாக்கு (+ அல்லது −)',
+    wagesPayNow: 'இப்போது தருவது (காலி = முழுவதும்)',
+    wagesDueIn: 'நிலுவை ஊதியம் {amount} சேர்',
+    wagesDueTag: '{amount} நிலுவை',
+    wagesPayDue: '{amount} நிலுவையை செலுத்து',
+    wagesLeftTag: '{date} அன்று விலகினார்',
+    wagesSavePay: 'அவர் ஊதியமாக சேமி',
+    wagesLineInvalid: 'இந்த வரியைச் சரிபார்க்கவும்: முன்பணம், பிடித்தம் அல்லது முழுத்தொகை அதிகம்',
+    attendanceHoursTitle: 'மணிநேரம் / கூடுதல் நேரம்',
+    attendanceHoursWorked: 'வேலை செய்த மணி',
+    attendanceOtWorked: 'கூடுதல் நேர மணி',
+    attendanceHoursTag: '{h} மணி',
+    attendanceOtTag: '+{ot} மணி கூ.நே',
+    attendanceMarkFirst: 'முதலில் வந்தார் அல்லது அரை நாள் குறிக்கவும்',
     wagesSelected: '{n} தேர்வு',
     wagesConfirmTitle: '{n} பேருக்கு {amount} செலுத்தவா?',
     wagesConfirmHidden: 'வடிகட்டியால் மறைந்த {n} பேர் சேர்க்கப்படவில்லை.',
+    wagesProgress: '{total}-ல் {n} செலுத்துகிறது…',
+    wagesPartial:
+      '{paid} பேருக்கு செலுத்தப்பட்டது. {left} பேர் இன்னும் செலுத்தப்படவில்லை: {names}. மீதியை அனுப்ப செலுத்து என்பதைத் தட்டுங்கள்.',
     wagesTotalPayout: 'மொத்த கொடுப்பனவு',
     wagesPayDate: 'செலுத்திய தேதி',
     wagesPayAction: 'சம்பளம் கொடு',
@@ -21674,6 +21943,21 @@ const ta: UiStrings = {
     rejected: 'நிராகரிக்கப்பட்டது',
     received: 'பெறப்பட்டது',
     markReceived: 'பெற்றதாகக் குறி',
+    invoiceNo: 'இன்வாய்ஸ் எண்',
+    site: 'தளம்',
+    duplicateHint: '{amount} தொகைக்கான, {date} தேதியிட்ட பில் ஏற்கனவே பதிவாகியுள்ளது.',
+    editBill: 'பில்லைத் திருத்து',
+    notReceived: 'கிடைக்கவில்லை',
+    notReceivedWhy: 'இந்தக் கட்டணத்துக்கு என்ன ஆனது?',
+    notReceivedHint: 'நிறுவனத்திடம் சொல்லுங்கள், எ.கா. "பணம் வரவில்லை".',
+    vendorSays: 'விற்பனையாளர் கூறுவது',
+    reply: 'பதில்',
+    replyWhy: 'நிறுவனத்துக்குப் பதில்',
+    replyHint: 'ஒரு சிறிய பதில். நிராகரிக்கப்பட்ட பில்லுடன் நிறுவனம் இதைப் பார்க்கும்.',
+    yourReply: 'உங்கள் பதில்',
+    remind: 'நினைவூட்டு',
+    reminded: 'நினைவூட்டப்பட்டது',
+    send: 'அனுப்பு',
     history: 'வரலாறு',
     pendingBills: 'உறுதிப்படுத்தக் காத்திருக்கும் பில்கள்',
     confirm: 'உறுதிப்படுத்து',
@@ -21681,6 +21965,10 @@ const ta: UiStrings = {
     rejectWhy: 'இந்த பில்லை ஏன் நிராகரிக்கிறீர்கள்?',
     rejectWrongAmount: 'தவறான தொகை',
     rejectNotOurs: 'எங்கள் ஆர்டர் இல்லை',
+    rejectNote: 'விற்பனையாளருக்கான குறிப்பு (விருப்பம்)',
+    removeLogin: 'உள்நுழைவை நீக்கு',
+    removeLoginBody:
+      '{name} இந்த நிறுவனத்தின் அணுகலை இழப்பார். அவர்களின் பில்களும் கட்டணங்களும் நிறுவன வரலாற்றில் இருக்கும். புதிய அழைப்பு அவர்களை மீண்டும் சேர்க்கலாம்.',
     rejectSkip: 'தவிர்',
     more: 'மேலும் விருப்பங்கள்',
     invite: 'விற்பனையாளரை அழை',
@@ -24317,6 +24605,8 @@ const ta: UiStrings = {
     removeConfirmTitle: '{name} ஐ நீக்கவா?',
     removeConfirmBody:
       '{name} இந்தக் குழுவை அணுக முடியாது. அவர்களின் செலவுகளும் இருப்பும் குழுவின் வரலாற்றில் இருக்கும். புதிய அழைப்பு மூலம் மீண்டும் சேர்க்கலாம்.',
+    removeConfirmBodyCompany:
+      '{name} இந்த நிறுவனத்தின் அணுகலை இழப்பார். அவர்களின் பதிவுகளும் இருப்பும் நிறுவன வரலாற்றில் இருக்கும். புதிய அழைப்பு அவர்களை மீண்டும் சேர்க்கலாம்.',
     removeStillOwes: '{name} இன்னும் {amount} தர வேண்டும்.',
     removeIsOwed: '{name} க்கு {amount} வர வேண்டும்.',
     adminNote: 'நிர்வாகிகள் குழுவைத் திருத்தலாம், உறுப்பினர்களை நிர்வகிக்கலாம், மொத்த பட்ஜெட்டை அமைக்கலாம்.',
@@ -24861,6 +25151,15 @@ const ta: UiStrings = {
     joinAccountRequired:
       'இந்தக் குழுவில் சேர கணக்கு தேவை. பதிவு செய்யுங்கள் அல்லது உள்நுழையுங்கள், பிறகு இணைப்பை மீண்டும் திறக்கவும்.',
     joinRemoved: 'நீங்கள் இந்தக் குழுவிலிருந்து நீக்கப்பட்டீர்கள். புதிய அழைப்பிற்கு நிர்வாகியிடம் கேளுங்கள்.',
+    joinNotEmployed:
+      'நீங்கள் இங்கு பணிபுரிபவராகக் குறிக்கப்படவில்லை. மீண்டும் பணியில் உள்ளவராகக் குறிக்க உரிமையாளரிடம் கேளுங்கள்.',
+    joinRemovedCompany: 'நீங்கள் இந்த நிறுவனத்திலிருந்து நீக்கப்பட்டீர்கள். புதிய அழைப்பை நிர்வாகியிடம் கேளுங்கள்.',
+    joinLeftCompany:
+      'நீங்கள் இந்த நிறுவனத்தை விட்டு வெளியேறிவிட்டீர்கள். புதிய அழைப்பு இணைப்பை நிர்வாகியிடம் கேளுங்கள்.',
+    joinVendorAddTitle: 'பில்களை அனுப்பு',
+    joinVendorAddBody: 'நிறுவனத்துடன் பில்களும் கட்டணங்களும்',
+    joinVendorTeamTitle: 'ஒரே கணக்கு',
+    joinVendorTeamBody: 'நீங்களும் நிறுவனமும் ஒரே இருப்பைப் பார்ப்பீர்கள்',
     joinLeft:
       'நீங்கள் இந்தக் குழுவிலிருந்து வெளியேறிவிட்டீர்கள். புதிய அழைப்பு இணைப்பை அனுப்ப ஒரு உறுப்பினரிடம் கேளுங்கள்.',
     fromYourContacts: 'உங்கள் தொடர்புகளிலிருந்து',
@@ -29156,6 +29455,11 @@ const hi: UiStrings = {
     total: 'कुल',
     payments: 'प्राप्त भुगतान',
     amountLeft: 'बकाया राशि',
+    dueDate: 'भुगतान की तारीख़ (वैकल्पिक)',
+    noDueDate: 'कोई तारीख़ नहीं',
+    overdue: 'बकाया',
+    dueOn: 'देय {date}',
+    remind: 'WhatsApp पर याद दिलाएँ',
     markReceived: 'प्राप्त हुआ चिह्नित करें',
     upiTitle: 'UPI से भुगतान',
     upiScan: '{amount} चुकाने के लिए स्कैन करें',
@@ -29483,6 +29787,34 @@ const hi: UiStrings = {
     kAllowance: 'दैनिक भत्ता',
     kAdvance: 'दिया गया अग्रिम',
     kWages: 'दिया गया वेतन',
+    kWriteoff: 'अग्रिम माफ़',
+    leaveCompanyOwes: 'कंपनी को {amount} देना है',
+    leaveTheyOwe: 'उन्हें {amount} देना है',
+    leaveAllSettled: 'किसी का कुछ बकाया नहीं',
+    leaveSettleNow: 'अभी निपटाएँ',
+    leaveWriteOff: 'माफ़ करें',
+    leaveWriteOffTitle: 'उनका बकाया माफ़ करें',
+    leaveWriteOffBody: 'इससे बिना नकदी के अग्रिम साफ़ हो जाता है। यह स्टेटमेंट में दिखेगा और वापस नहीं हो सकता।',
+    undoReasonLabel: 'कारण (ज़रूरी)',
+    leaveWriteOffConfirm: '{amount} माफ़ करें',
+    leaveReasonTitle: 'वे क्यों जा रहे हैं?',
+    leaveReasonResigned: 'इस्तीफ़ा दिया',
+    leaveReasonJobOver: 'काम पूरा हुआ',
+    leaveReasonRemoved: 'हटाया गया',
+    leaveReasonAbsconded: 'फ़रार',
+    leaveReasonDeceased: 'निधन हो गया',
+    leaveReasonOther: 'अन्य',
+    writeoffTooHigh: 'यह उनके बकाया से ज़्यादा है।',
+    undoPayment: 'भुगतान वापस लें',
+    undoTitle: 'यह भुगतान वापस लें?',
+    undoBody: 'भुगतान रद्द होगा, उससे चुकाई चीज़ें फिर बिना चुकाई हो जाएँगी, और कर्मचारी को बताया जाएगा।',
+    undoDone: 'भुगतान वापस ले लिया गया',
+    undoLaterDepends: 'बाद का एक भुगतान इस पर निर्भर है। पहले सबसे नया भुगतान वापस लें।',
+    undoNotAllowed: 'यह सिर्फ़ मालिक कर सकता है, या जिसने दर्ज किया वह 24 घंटे के भीतर।',
+    undoReasonRequired: 'पहले कारण लिखें।',
+    undoFailed: 'यह पूरा नहीं हो सका। कनेक्शन जाँचकर फिर कोशिश करें।',
+    restoreTitle: 'पुराने कर्मचारी',
+    restoreHint: 'क्या वे पहले यहाँ काम करते थे? उन्हें फिर से कार्यरत करें, फिर निमंत्रण भेजें।',
     salaryPayment: 'वेतन भुगतान',
     tabOverview: 'अवलोकन',
     overviewTasks: 'कार्य',
@@ -29810,8 +30142,8 @@ const hi: UiStrings = {
     addPerson: 'व्यक्ति जोड़ें',
     moreOptions: 'और',
     wageFormula: '{gross} - एडवांस {cut} = {net}',
-    canPayPeople: 'भुगतान दर्ज कर सकते हैं',
-    canPayPeopleHint: 'यह कर्मचारी टीम के सदस्यों को किए भुगतान दर्ज कर सकेगा।',
+    canPayPeople: 'मैनेजर बनाएँ',
+    canPayPeopleHint: 'मैनेजर भुगतान दर्ज करता है और टीम संभालता है। बाकी कर्मचारी उसे रिपोर्ट कर सकते हैं।',
     employeeDetails: 'कर्मचारी विवरण',
     permissions: 'अनुमतियाँ',
     setDailyRate: 'दैनिक दर तय करें',
@@ -29831,6 +30163,11 @@ const hi: UiStrings = {
     periodThisWeek: 'इस सप्ताह',
     periodLastWeek: 'पिछला सप्ताह',
     wagesToPay: 'देना है',
+    giveAdvance: 'अग्रिम दें',
+    wageRateTitle: 'दैनिक मजदूरी दर',
+    willSend: 'ऑनलाइन होते ही भेजा जाएगा',
+    balanceOwesCompany: '{name} पर कंपनी का {amount} बकाया है',
+    balanceCompanyOwes: 'कंपनी पर {name} का {amount} बकाया है',
     wagesAdvanceCut: 'एडवांस कटा {amount}',
     wagesAdvanceLeft: 'बचा एडवांस {amount}',
     wagesBataIn: 'दैनिक भत्ता {amount} शामिल',
@@ -29861,9 +30198,40 @@ const hi: UiStrings = {
     wagesDailyTag: 'दैनिक',
     wagesFixedTag: 'तय',
     wagesRateTimesDays: '{rate} × {n} दिन',
+    wagesHours: 'घंटे',
+    wagesPerPiece: 'प्रति पीस',
+    wagesMonthly: 'मासिक',
+    wagesQuantity: 'मात्रा',
+    wagesUnit: 'इकाई (ईंट, वर्ग फुट)',
+    wagesRateField: 'दर',
+    wagesHoursTimes: '{rate} × {n} घंटे',
+    wagesPiecesTimes: '{rate} × {n} {unit}',
+    wagesOtPlus: ' + {ot} घंटे ओवरटाइम',
+    wagesOtHours: 'ओवरटाइम घंटे',
+    wagesOtRate: 'ओवरटाइम दर',
+    wagesRecovery: 'एडवांस काटना ({max} तक)',
+    wagesAddDeduction: 'कटौती जोड़ें',
+    wagesDeductionFor: 'किसलिए',
+    wagesDeductionAmount: 'राशि',
+    wagesRound: 'राउंड ऑफ (+ या −)',
+    wagesPayNow: 'अभी दें (खाली = पूरा)',
+    wagesDueIn: 'बकाया मज़दूरी {amount} जोड़ें',
+    wagesDueTag: '{amount} बकाया',
+    wagesPayDue: '{amount} बकाया चुकाएँ',
+    wagesLeftTag: '{date} को छोड़ा',
+    wagesSavePay: 'इनकी मज़दूरी के रूप में सहेजें',
+    wagesLineInvalid: 'यह पंक्ति जाँचें: एडवांस, कटौती या राउंड ऑफ बहुत ज़्यादा है',
+    attendanceHoursTitle: 'घंटे / ओवरटाइम',
+    attendanceHoursWorked: 'काम के घंटे',
+    attendanceOtWorked: 'ओवरटाइम घंटे',
+    attendanceHoursTag: '{h} घंटे',
+    attendanceOtTag: '+{ot} घंटे ओटी',
+    attendanceMarkFirst: 'पहले उपस्थित या आधा दिन चुनें',
     wagesSelected: '{n} चुने गए',
     wagesConfirmTitle: '{n} लोगों को {amount} दें?',
     wagesConfirmHidden: 'फ़िल्टर से छिपे {n} लोग शामिल नहीं हैं।',
+    wagesProgress: '{total} में से {n} का भुगतान हो रहा है…',
+    wagesPartial: '{paid} को भुगतान हुआ। {left} का भुगतान बाकी है: {names}। बाकी भेजने के लिए भुगतान दबाएँ।',
     wagesTotalPayout: 'कुल भुगतान',
     wagesPayDate: 'भुगतान की तारीख',
     wagesPayAction: 'वेतन दें',
@@ -30621,6 +30989,21 @@ const hi: UiStrings = {
     rejected: 'अस्वीकृत',
     received: 'प्राप्त',
     markReceived: 'प्राप्त चिह्नित करें',
+    invoiceNo: 'इनवॉइस नंबर',
+    site: 'साइट',
+    duplicateHint: '{date} को {amount} का बिल पहले से दर्ज है।',
+    editBill: 'बिल संपादित करें',
+    notReceived: 'नहीं मिला',
+    notReceivedWhy: 'इस भुगतान का क्या हुआ?',
+    notReceivedHint: 'कंपनी को बताएँ, जैसे "नकद नहीं पहुँचा"।',
+    vendorSays: 'वेंडर का कहना',
+    reply: 'जवाब',
+    replyWhy: 'कंपनी को जवाब',
+    replyHint: 'एक छोटा जवाब। कंपनी इसे आपके अस्वीकृत बिल के साथ देखेगी।',
+    yourReply: 'आपका जवाब',
+    remind: 'याद दिलाएँ',
+    reminded: 'याद दिलाया',
+    send: 'भेजें',
     history: 'इतिहास',
     pendingBills: 'पुष्टि की प्रतीक्षा में बिल',
     confirm: 'पुष्टि करें',
@@ -30628,6 +31011,10 @@ const hi: UiStrings = {
     rejectWhy: 'यह बिल क्यों अस्वीकार करें?',
     rejectWrongAmount: 'गलत राशि',
     rejectNotOurs: 'हमारा ऑर्डर नहीं',
+    rejectNote: 'विक्रेता के लिए नोट (वैकल्पिक)',
+    removeLogin: 'लॉगिन हटाएँ',
+    removeLoginBody:
+      '{name} इस कंपनी की पहुँच खो देंगे। उनके बिल और भुगतान कंपनी के इतिहास में रहेंगे। नया निमंत्रण उन्हें वापस ला सकता है।',
     rejectSkip: 'छोड़ें',
     more: 'और विकल्प',
     invite: 'विक्रेता को आमंत्रित करें',
@@ -33209,6 +33596,8 @@ const hi: UiStrings = {
     removeConfirmTitle: '{name} को हटाएँ?',
     removeConfirmBody:
       '{name} इस ग्रुप को नहीं देख पाएँगे. इनके खर्च और बकाया ग्रुप के इतिहास में बने रहेंगे. नया इनवाइट इन्हें वापस ला सकता है.',
+    removeConfirmBodyCompany:
+      '{name} इस कंपनी की पहुँच खो देंगे। उनकी एंट्री और बकाया कंपनी के इतिहास में रहेंगे। नया निमंत्रण उन्हें वापस ला सकता है।',
     removeStillOwes: '{name} पर अभी भी {amount} बकाया है.',
     removeIsOwed: '{name} को {amount} मिलने हैं.',
     adminNote: 'एडमिन ग्रुप बदल सकते हैं, सदस्य संभाल सकते हैं, और कुल बजट तय कर सकते हैं.',
@@ -33738,6 +34127,13 @@ const hi: UiStrings = {
       'आप Waves को मेहमान के तौर पर इस्तेमाल कर रहे हैं। {group} से जुड़ने के लिए मुफ़्त खाता बनाएँ। अब तक का सब कुछ आपके साथ रहेगा।',
     joinAccountRequired: 'इस ग्रुप से जुड़ने के लिए खाता चाहिए। साइन अप या लॉग इन करें, फिर लिंक दोबारा खोलें।',
     joinRemoved: 'आपको इस ग्रुप से हटा दिया गया था। नए निमंत्रण के लिए किसी एडमिन से पूछें।',
+    joinNotEmployed: 'आप यहाँ काम करते हुए दर्ज नहीं हैं। मालिक से कहें कि आपको फिर से कार्यरत दर्ज करें।',
+    joinRemovedCompany: 'आपको इस कंपनी से हटा दिया गया है। किसी एडमिन से नया निमंत्रण माँगें।',
+    joinLeftCompany: 'आप यह कंपनी छोड़ चुके हैं। किसी एडमिन से नया निमंत्रण लिंक माँगें।',
+    joinVendorAddTitle: 'बिल भेजें',
+    joinVendorAddBody: 'कंपनी के साथ बिल और भुगतान',
+    joinVendorTeamTitle: 'एक ही खाता',
+    joinVendorTeamBody: 'आप और कंपनी एक ही बकाया देखते हैं',
     joinLeft: 'आप यह ग्रुप छोड़ चुके हैं। किसी सदस्य से नया निमंत्रण लिंक भेजने को कहें।',
     fromYourContacts: 'आपके संपर्कों से',
     continueWith: 'इनके साथ जारी रखें',
@@ -38077,6 +38473,11 @@ const ar: UiStrings = {
     total: 'الإجمالي',
     payments: 'الدفعات المستلمة',
     amountLeft: 'الرصيد المستحق',
+    dueDate: 'تاريخ الاستحقاق (اختياري)',
+    noDueDate: 'بدون تاريخ',
+    overdue: 'متأخرة',
+    dueOn: 'تستحق {date}',
+    remind: 'ذكّر عبر WhatsApp',
     markReceived: 'تحديد كمستلم',
     upiTitle: 'الدفع عبر UPI',
     upiScan: 'امسح للدفع {amount}',
@@ -38427,6 +38828,34 @@ const ar: UiStrings = {
     kAllowance: 'البدل اليومي',
     kAdvance: 'سلفة مُعطاة',
     kWages: 'أجور مدفوعة',
+    kWriteoff: 'سلفة مشطوبة',
+    leaveCompanyOwes: 'على الشركة {amount}',
+    leaveTheyOwe: 'عليه {amount}',
+    leaveAllSettled: 'لا مستحقات على أي طرف',
+    leaveSettleNow: 'سوِّ الآن',
+    leaveWriteOff: 'شطب',
+    leaveWriteOffTitle: 'شطب المبلغ المستحق عليه',
+    leaveWriteOffBody: 'يُلغي هذا السلفة دون حركة نقد. يبقى في الكشف ولا يمكن التراجع عنه.',
+    undoReasonLabel: 'السبب (مطلوب)',
+    leaveWriteOffConfirm: 'شطب {amount}',
+    leaveReasonTitle: 'لماذا يغادر؟',
+    leaveReasonResigned: 'استقال',
+    leaveReasonJobOver: 'انتهى العمل',
+    leaveReasonRemoved: 'أُنهيت خدمته',
+    leaveReasonAbsconded: 'انقطع عن العمل',
+    leaveReasonDeceased: 'توفي',
+    leaveReasonOther: 'أخرى',
+    writeoffTooHigh: 'هذا أكثر مما عليه.',
+    undoPayment: 'التراجع عن الدفعة',
+    undoTitle: 'التراجع عن هذه الدفعة؟',
+    undoBody: 'تُلغى الدفعة ويعود ما غطّته إلى غير مدفوع، ويُبلَّغ الموظف.',
+    undoDone: 'تم التراجع عن الدفعة',
+    undoLaterDepends: 'دفعة لاحقة تعتمد على هذه. تراجع أولاً عن الأحدث.',
+    undoNotAllowed: 'يمكن للمالك فقط فعل ذلك، أو من سجّلها خلال 24 ساعة.',
+    undoReasonRequired: 'اكتب السبب أولاً.',
+    undoFailed: 'تعذّر إكمال ذلك. تحقق من الاتصال وأعد المحاولة.',
+    restoreTitle: 'موظفون سابقون',
+    restoreHint: 'هل عملوا هنا سابقاً؟ أعدهم إلى العمل ثم أرسل دعوتهم.',
     salaryPayment: 'دفعة راتب',
     tabOverview: 'نظرة عامة',
     overviewTasks: 'المهام',
@@ -38783,8 +39212,8 @@ const ar: UiStrings = {
     addPerson: 'أضف شخصاً',
     moreOptions: 'المزيد',
     wageFormula: '{gross} - سلفة {cut} = {net}',
-    canPayPeople: 'يمكنه تسجيل المدفوعات',
-    canPayPeopleHint: 'يتيح لهذا الموظف تسجيل المدفوعات لأعضاء الفريق.',
+    canPayPeople: 'اجعله مديراً',
+    canPayPeopleHint: 'المدير يسجّل المدفوعات ويقود فريقاً، ويمكن لباقي الموظفين أن يتبعوا له.',
     employeeDetails: 'بيانات الموظف',
     permissions: 'الصلاحيات',
     setDailyRate: 'حدد الأجر اليومي',
@@ -38804,6 +39233,11 @@ const ar: UiStrings = {
     periodThisWeek: 'هذا الأسبوع',
     periodLastWeek: 'الأسبوع الماضي',
     wagesToPay: 'المستحق',
+    giveAdvance: 'إعطاء سلفة',
+    wageRateTitle: 'معدل الأجر اليومي',
+    willSend: 'سيُرسل عند الاتصال بالإنترنت',
+    balanceOwesCompany: 'على {name} للشركة {amount}',
+    balanceCompanyOwes: 'على الشركة لـ{name} {amount}',
     wagesAdvanceCut: 'خصم السلفة {amount}',
     wagesAdvanceLeft: 'المتبقي من السلفة {amount}',
     wagesBataIn: 'البدل اليومي {amount} مشمول',
@@ -38834,9 +39268,40 @@ const ar: UiStrings = {
     wagesDailyTag: 'يومي',
     wagesFixedTag: 'ثابت',
     wagesRateTimesDays: '{rate} × {n} أيام',
+    wagesHours: 'ساعات',
+    wagesPerPiece: 'بالقطعة',
+    wagesMonthly: 'شهري',
+    wagesQuantity: 'الكمية',
+    wagesUnit: 'الوحدة (طوب، قدم مربع)',
+    wagesRateField: 'السعر',
+    wagesHoursTimes: '{rate} × {n} ساعة',
+    wagesPiecesTimes: '{rate} × {n} {unit}',
+    wagesOtPlus: ' + {ot} ساعة إضافية',
+    wagesOtHours: 'ساعات إضافية',
+    wagesOtRate: 'سعر الساعة الإضافية',
+    wagesRecovery: 'السلفة المستردة (حتى {max})',
+    wagesAddDeduction: 'إضافة خصم',
+    wagesDeductionFor: 'السبب',
+    wagesDeductionAmount: 'المبلغ',
+    wagesRound: 'تقريب (+ أو −)',
+    wagesPayNow: 'ادفع الآن (فارغ = الكل)',
+    wagesDueIn: 'أضف الأجور المستحقة {amount}',
+    wagesDueTag: '{amount} مستحق',
+    wagesPayDue: 'ادفع المستحق {amount}',
+    wagesLeftTag: 'غادر في {date}',
+    wagesSavePay: 'احفظ كأجره',
+    wagesLineInvalid: 'راجع هذا السطر: السلفة أو الخصم أو التقريب مرتفع جدًا',
+    attendanceHoursTitle: 'ساعات / وقت إضافي',
+    attendanceHoursWorked: 'ساعات العمل',
+    attendanceOtWorked: 'ساعات إضافية',
+    attendanceHoursTag: '{h} س',
+    attendanceOtTag: '+{ot} س إضافية',
+    attendanceMarkFirst: 'علّم حاضرًا أو نصف يوم أولًا',
     wagesSelected: '{n} محدد',
     wagesConfirmTitle: 'دفع {amount} إلى {n} أشخاص؟',
     wagesConfirmHidden: '{n} أشخاص مخفيون بالفلتر غير مشمولين.',
+    wagesProgress: 'جارٍ دفع {n} من {total}…',
+    wagesPartial: 'تم الدفع لـ {paid}. لم يُدفع بعد لـ {left}: {names}. اضغط دفع لإرسال الباقي.',
     wagesTotalPayout: 'إجمالي الدفع',
     wagesPayDate: 'تاريخ الدفع',
     wagesPayAction: 'ادفع الأجور',
@@ -39606,6 +40071,21 @@ const ar: UiStrings = {
     rejected: 'مرفوض',
     received: 'تم الاستلام',
     markReceived: 'تأكيد الاستلام',
+    invoiceNo: 'رقم الفاتورة',
+    site: 'الموقع',
+    duplicateHint: 'توجد فاتورة بمبلغ {amount} بتاريخ {date} مسجلة بالفعل.',
+    editBill: 'تعديل الفاتورة',
+    notReceived: 'لم تُستلم',
+    notReceivedWhy: 'ماذا حدث لهذه الدفعة؟',
+    notReceivedHint: 'أخبر الشركة، مثل "لم يصل المبلغ النقدي".',
+    vendorSays: 'يقول المورد',
+    reply: 'ردّ',
+    replyWhy: 'الرد على الشركة',
+    replyHint: 'ردّ قصير واحد. تراه الشركة مع فاتورتك المرفوضة.',
+    yourReply: 'ردّك',
+    remind: 'ذكّر',
+    reminded: 'تم التذكير',
+    send: 'إرسال',
     history: 'السجل',
     pendingBills: 'فواتير بانتظار التأكيد',
     confirm: 'تأكيد',
@@ -39613,6 +40093,10 @@ const ar: UiStrings = {
     rejectWhy: 'لماذا ترفض هذه الفاتورة؟',
     rejectWrongAmount: 'مبلغ خاطئ',
     rejectNotOurs: 'ليس طلبنا',
+    rejectNote: 'أضف ملاحظة للمورّد (اختياري)',
+    removeLogin: 'إزالة تسجيل الدخول',
+    removeLoginBody:
+      'سيفقد {name} الوصول إلى هذه الشركة. تبقى فواتيره ودفعاته في سجل الشركة. يمكن لدعوة جديدة أن تعيده.',
     rejectSkip: 'تخطي',
     more: 'المزيد من الخيارات',
     invite: 'دعوة المورد',
@@ -42432,6 +42916,8 @@ const ar: UiStrings = {
     removeConfirmTitle: 'إزالة {name}؟',
     removeConfirmBody:
       'سيفقد {name} الوصول إلى هذه المجموعة. تبقى مصروفاته ورصيده في سجل المجموعة. يمكن لدعوة جديدة إعادته.',
+    removeConfirmBodyCompany:
+      'سيفقد {name} الوصول إلى هذه الشركة. تبقى قيوده ورصيده في سجل الشركة. يمكن لدعوة جديدة أن تعيده.',
     removeStillOwes: '{name} ما زال عليه {amount}.',
     removeIsOwed: '{name} له {amount}.',
     adminNote: 'يمكن للمشرفين تعديل المجموعة وإدارة الأعضاء وتحديد الميزانية الإجمالية.',
@@ -43014,6 +43500,13 @@ const ar: UiStrings = {
     joinAccountRequired:
       'تحتاج إلى حساب للانضمام إلى هذه المجموعة. سجّل أو سجّل الدخول ثم افتح الرابط مرة أخرى.',
     joinRemoved: 'تمت إزالتك من هذه المجموعة. اطلب دعوة جديدة من أحد المشرفين.',
+    joinNotEmployed: 'لم يعد اسمك مسجلاً كعامل هنا. اطلب من المالك إعادتك إلى العمل.',
+    joinRemovedCompany: 'تمت إزالتك من هذه الشركة. اطلب من أحد المسؤولين دعوة جديدة.',
+    joinLeftCompany: 'لقد غادرت هذه الشركة. اطلب من أحد المسؤولين رابط دعوة جديدًا.',
+    joinVendorAddTitle: 'إرسال الفواتير',
+    joinVendorAddBody: 'الفواتير والدفعات مع الشركة',
+    joinVendorTeamTitle: 'سجل واحد',
+    joinVendorTeamBody: 'ترى أنت والشركة الرصيد نفسه',
     joinLeft: 'لقد غادرت هذه المجموعة. اطلب من أحد الأعضاء أن يرسل لك رابط دعوة جديدًا.',
     fromYourContacts: 'من جهات اتصالك',
     continueWith: 'المتابعة مع',

@@ -15,6 +15,7 @@ import { ScenicBody, ScenicHeader, StandardCard } from '@/components/standard';
 import { findPerson } from '@/data/api';
 import { useCompanyVendors, useSetVendor } from '@/data/companyVendors';
 import { useStrings } from '@/i18n';
+import { useBottomClearance } from '@/lib/clearance';
 import { channelFor } from '@/lib/linkMember';
 import { categoryToKey } from '@/lib/vendorCategories';
 import { router } from '@/lib/navigation';
@@ -96,6 +97,8 @@ export default function AddVendorScreen() {
   const { id } = useLocalSearchParams<{ id: string }>();
   const groupId = id ?? '';
   const theme = useTheme();
+  // The company bar is drawn over this route: a footer without this foot sits under it.
+  const clearance = useBottomClearance();
   const { t } = useStrings();
   const s = t.companyVendors;
   const save = useSetVendor(groupId);
@@ -295,7 +298,12 @@ export default function AddVendorScreen() {
           {note ? <Callout tone="negative">{note}</Callout> : null}
         </ScenicBody>
       </ScrollView>
-      <View style={{ paddingHorizontal: theme.spacing.lg, paddingBottom: theme.spacing.sm }}>
+      <View
+        style={{
+          paddingHorizontal: theme.spacing.lg,
+          paddingBottom: Math.max(theme.spacing.sm, clearance),
+        }}
+      >
         {!canManage ? (
           <Text variant="caption" tone="muted" style={{ marginBottom: theme.spacing.xs }}>
             {t.household.adminOnly}

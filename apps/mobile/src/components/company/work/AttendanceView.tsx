@@ -3,7 +3,7 @@ import Ionicons from '@expo/vector-icons/Ionicons';
 import DateTimePicker, { DateTimePickerAndroid } from '@react-native-community/datetimepicker';
 import { useLocalSearchParams } from 'expo-router';
 import { Platform, Pressable, ScrollView, TextInput, View } from 'react-native';
-import { dashboardStats } from '@waves/core';
+import { dashboardStats, normaliseDecimalInput } from '@waves/core';
 import { ReadOnlyWhenSuspended } from '@/components/company/SuspendedBanner';
 import { PersonAvatar } from '@/components/PersonAvatar';
 import { OverflowMenu, type OverflowMenuItem } from '@/components/OverflowMenu';
@@ -97,6 +97,8 @@ export default function AttendanceView({
   const [pickFor, setPickFor] = useState<string | null>(null),
     [draftStatus, setDraftStatus] = useState<AttendanceStatus | null>(null),
     [draftNote, setDraftNote] = useState(''),
+    [draftHours, setDraftHours] = useState(''),
+    [draftOt, setDraftOt] = useState(''),
     [error, setError] = useState(false);
   const busy = save.isPending;
   const people = useMemo(
@@ -159,6 +161,7 @@ export default function AttendanceView({
     status: AttendanceStatus | null,
     note: string | null,
     onSuccess?: () => void,
+    hours?: { hours?: string; otHours?: string },
   ) => {
     if (
       !access.enabled ||
@@ -171,7 +174,7 @@ export default function AttendanceView({
       return;
     setError(false);
     save.mutate(
-      { memberId, day: date, status, note },
+      { memberId, day: date, status, note, ...hours },
       { onSuccess, onError: () => setError(true) },
     );
   };
@@ -287,17 +290,35 @@ export default function AttendanceView({
     const m = marks.get(`${memberId}|${date}`);
     setDraftStatus(m?.status ?? null);
     setDraftNote(m?.note ?? '');
+    setDraftHours(m?.hours ?? '');
+    setDraftOt(m?.otHours ?? '');
     setPickFor(memberId);
+  };
+  // Hours and overtime ride on a present or half-day mark; blank clears, an unchanged figure is not resent.
+  const hoursOn = draftStatus === 'present' || draftStatus === 'half';
+  const okHours = (v: string) => v === '' || (/^\d{1,2}(\.\d{1,2})?$/.test(v) && Number(v) <= 24);
+  const hoursBad = hoursOn && !(okHours(draftHours) && okHours(draftOt));
+  const hoursPayload = () => {
+    const out: { hours?: string; otHours?: string } = {};
+    if (!hoursOn) return out;
+    if (draftHours !== (pickMark?.hours ?? '')) out.hours = draftHours === '' ? '0' : draftHours;
+    if (draftOt !== (pickMark?.otHours ?? '')) out.otHours = draftOt === '' ? '0' : draftOt;
+    return out;
   };
   const locked = !!pickFor && (date > today || leaveOf(pickFor) === 'approved');
   const changed =
     draftStatus !== (pickMark?.status ?? null) ||
-    (!!draftStatus && draftNote.trim() !== (pickMark?.note ?? ''));
+    (!!draftStatus && draftNote.trim() !== (pickMark?.note ?? '')) ||
+    (hoursOn && (draftHours !== (pickMark?.hours ?? '') || draftOt !== (pickMark?.otHours ?? '')));
   const saveDraft = () => {
     // Stay open on failure so the draft survives for a retry.
     if (pickFor)
-      write(pickFor, draftStatus, draftStatus ? draftNote.trim() || null : null, () =>
-        setPickFor(null),
+      write(
+        pickFor,
+        draftStatus,
+        draftStatus ? draftNote.trim() || null : null,
+        () => setPickFor(null),
+        hoursPayload(),
       );
   };
   return (
@@ -362,7 +383,19 @@ export default function AttendanceView({
                               subtitle={person.employee_id ?? ''}
                               status={mark?.status}
                               leave={lv}
-                              chip={mark?.status === 'half' ? t.company.attendanceHalfDay : null}
+                              chip={
+                                [
+                                  mark?.status === 'half' ? t.company.attendanceHalfDay : null,
+                                  mark?.hours
+                                    ? fill(t.company.attendanceHoursTag, { h: mark.hours })
+                                    : null,
+                                  mark?.otHours
+                                    ? fill(t.company.attendanceOtTag, { ot: mark.otHours })
+                                    : null,
+                                ]
+                                  .filter(Boolean)
+                                  .join(' · ') || null
+                              }
                               hasNote={!!mark?.note}
                               canEdit={!busy && date <= today}
                               labels={{
@@ -585,6 +618,42 @@ export default function AttendanceView({
               style={{ flex: 1, minHeight: 44, color: theme.color.text }}
             />
           </View>
+          {hoursOn ? (
+            <Text variant="caption" tone="muted" style={{ fontWeight: '700' }}>
+              {t.company.attendanceHoursTitle}
+            </Text>
+          ) : null}
+          {hoursOn ? (
+            <View style={{ flexDirection: 'row', gap: 8 }}>
+              {(
+                [
+                  [t.company.attendanceHoursWorked, draftHours, setDraftHours],
+                  [t.company.attendanceOtWorked, draftOt, setDraftOt],
+                ] as const
+              ).map(([label, value, set]) => (
+                <TextInput
+                  key={label}
+                  value={value}
+                  onChangeText={(v) => set(normaliseDecimalInput(v))}
+                  editable={!locked}
+                  keyboardType="decimal-pad"
+                  maxLength={5}
+                  placeholder={label}
+                  placeholderTextColor={theme.color.textFaint}
+                  accessibilityLabel={label}
+                  style={{
+                    flex: 1,
+                    minHeight: 44,
+                    paddingHorizontal: 12,
+                    borderRadius: 12,
+                    borderWidth: 1,
+                    borderColor: theme.color.border,
+                    color: theme.color.text,
+                  }}
+                />
+              ))}
+            </View>
+          ) : null}
           <Pressable
             accessibilityRole="button"
             onPress={() => {
@@ -608,7 +677,7 @@ export default function AttendanceView({
           <Button
             label={t.common.save}
             icon="checkmark"
-            disabled={locked || busy || !changed}
+            disabled={locked || busy || !changed || hoursBad}
             onPress={saveDraft}
           />
         </View>

@@ -95,7 +95,12 @@ describe('advance recovery carries across runs', () => {
     expect(outstandingAdvance([adv, pay1], 'emp', '2026-11-14')).toBe(400n);
     const r2 = buildWageRun([adv, pay1], terms, '2026-11-14')[0]!;
     expect([r2.recovery, r2.net, r2.carry]).toEqual([400n, 200n, 0n]);
-    expect(wageRunTotals([r1, r2])).toEqual({ gross: 1200n, recovery: 1000n, net: 200n });
+    expect(wageRunTotals([r1, r2])).toEqual({
+      gross: 1200n,
+      recovery: 1000n,
+      net: 200n,
+      paid: 200n,
+    });
   });
   it('folds approved bata into gross and lists it', () => {
     const bata = e({ entry_kind: 'allowance', amount: 300 });

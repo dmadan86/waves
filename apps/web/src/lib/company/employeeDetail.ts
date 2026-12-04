@@ -5,12 +5,13 @@ import { employeeIdTaken, MutationKind, normaliseEmployeeId } from '@waves/core'
 
 import { useSync } from '@/lib/sync';
 import { supabase } from '@/lib/waves';
+import type { CompanyMemberRateSetPayload } from '@waves/core';
 import type { CompanyMember as MemberRow } from './view';
 
 export function useEmployeeActions(groupId: string) {
   const { mutate, refresh } = useSync();
   return {
-    setRate: (i: { memberId: string; dailyRateMinor: string | null }) =>
+    setRate: (i: CompanyMemberRateSetPayload) =>
       mutate(MutationKind.CompanyMemberRateSet, groupId, { ...i }),
     setMileageRate: (i: { memberId: string | null; rateMinor: string | null }) =>
       mutate(MutationKind.CompanyMileageRateSet, groupId, { ...i }),
@@ -37,6 +38,7 @@ export function useEmployeeActions(groupId: string) {
       note?: string | null;
       clearEmployeeId?: boolean;
       newEmployeeId?: string;
+      reason?: string | null;
     }) => {
       const { error } = await supabase.rpc('waves_company_employment_set', {
         p_group_id: groupId,
@@ -46,6 +48,7 @@ export function useEmployeeActions(groupId: string) {
         p_note: i.note?.trim().slice(0, 200) || null,
         p_clear_employee_id: i.clearEmployeeId ?? false,
         p_new_employee_id: i.newEmployeeId?.trim() || null,
+        p_reason: i.reason ?? null,
       });
       if (error) throw new Error(error.message);
       await refresh();

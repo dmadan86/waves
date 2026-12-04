@@ -16,6 +16,7 @@
 import { createContext, useContext, useMemo, type ReactNode } from 'react';
 
 import { stringsFor, type Language, type WebStrings } from '@/i18n';
+import { setErrorLanguage } from '@/lib/errorLanguage';
 
 interface Value {
   language: Language;
@@ -34,6 +35,7 @@ export function StringsProvider({
   locale: string;
   children: ReactNode;
 }) {
+  setErrorLanguage(language);
   const value = useMemo<Value>(
     () => ({ language, locale, t: stringsFor(language) }),
     [language, locale],

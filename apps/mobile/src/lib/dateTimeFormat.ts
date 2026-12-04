@@ -18,7 +18,15 @@ export function dateTimeFormat(
   const key = `${locale}|${JSON.stringify(options)}`;
   let formatter = formatters.get(key);
   if (!formatter) {
-    formatter = new Intl.DateTimeFormat(locale, options);
+    // A region the engine has no data for (ar-IN) must not drop the language: ar, not English.
+    let use = locale;
+    try {
+      if (Intl.DateTimeFormat.supportedLocalesOf([locale]).length === 0)
+        use = locale.split('-')[0]!;
+    } catch {
+      // A malformed tag: let the constructor below throw as it always did.
+    }
+    formatter = new Intl.DateTimeFormat(use, options);
     formatters.set(key, formatter);
   }
   return formatter;

@@ -30,6 +30,7 @@ import { useGuestGuard } from '@/lib/guestGuard';
 import type { PickedImage } from '@/lib/image';
 import { uploadWhenAllowed } from '@/lib/logoUploadWhenReady';
 import { router } from '@/lib/navigation';
+import { requestJoinPushPrompt } from '@/lib/pushPromptStore';
 import { useToast } from '@/lib/toast';
 import { useRememberSpace } from '@/lib/useSpaces';
 
@@ -104,6 +105,7 @@ function NewCompanyScreenBody() {
       // until there is a team.
       remember(groupId);
       router.replace(`/group/${groupId}`);
+      requestJoinPushPrompt(trimmed);
     } catch (caught) {
       if (caught instanceof AdGateCancelledError) return;
       if (isSlotRequired(caught)) {

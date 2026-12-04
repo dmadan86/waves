@@ -10,6 +10,8 @@ import { ClientMark, clientOrder } from '@/components/client-icons';
 import { CopyCode } from '@/components/copy-code';
 import { ArrowRight, Check, Lock, Plug } from '@/components/icons';
 import { Wordmark } from '@/components/logo';
+import { McpDemo } from '@/components/mcp-demo';
+import { McpGuide } from '@/components/mcp-guide';
 import { McpSetup, type SetupTab } from '@/components/mcp-setup';
 import {
   AddressVisual,
@@ -24,6 +26,7 @@ import {
 import { Container, Kicker } from '@/components/ui';
 import { htmlLang, isLocale, locales } from '@/i18n/config';
 import { getDictionary } from '@/i18n/dictionaries';
+import { demoChats, guides, howToJsonLd, toc } from '@/lib/mcp-guide';
 import { mcpEndpoint, mcpMetadataUrl, mcpTools } from '@/lib/mcp-tools';
 import { absoluteUrl, site } from '@/lib/site';
 
@@ -62,7 +65,7 @@ import { absoluteUrl, site } from '@/lib/site';
  */
 
 /** When the content last changed. Bump it with any edit to the claims. */
-const UPDATED = new Date('2026-11-30T00:00:00Z');
+const UPDATED = new Date('2026-12-04T00:00:00Z');
 
 /** Where the server answers. One string, used in prose and in the snippets. */
 const ENDPOINT = mcpEndpoint(site.appUrl);
@@ -92,6 +95,7 @@ export async function generateMetadata({
 /** Config snippets are code: identical in every language. */
 const snippets = {
   claude: `claude mcp add --transport http waves ${ENDPOINT}`,
+  codex: `[mcp_servers.waves]\nurl = "${ENDPOINT}"`,
   cursor: JSON.stringify({ mcpServers: { waves: { url: ENDPOINT } } }, null, 2),
   vscode: JSON.stringify({ servers: { waves: { type: 'http', url: ENDPOINT } } }, null, 2),
   other: `curl -i -X POST ${ENDPOINT} \\\n  -H 'content-type: application/json' -d '{}'`,
@@ -161,6 +165,12 @@ export default async function McpPage({ params }: { params: Promise<{ locale: st
         path="/mcp"
         name={t.mcpPage.metaTitle}
         description={t.mcpPage.metaDescription}
+      />
+      <script
+        type="application/ld+json"
+        dangerouslySetInnerHTML={{
+          __html: JSON.stringify(howToJsonLd(locale)).replace(/</g, '\\u003c'),
+        }}
       />
       <header className="border-b border-line/70">
         <Container className="flex h-14 items-center justify-between gap-4">
@@ -243,6 +253,23 @@ export default async function McpPage({ params }: { params: Promise<{ locale: st
           </Container>
         </section>
 
+        <nav aria-label="On this page" lang="en" className="border-b border-line/60">
+          <Container>
+            <ul className="flex gap-1 overflow-x-auto py-2">
+              {toc.map(([id, label]) => (
+                <li key={id} className="shrink-0">
+                  <a
+                    href={`#${id}`}
+                    className="inline-flex h-9 items-center rounded-lg px-3 text-[0.84rem] font-medium text-ink-2 transition-colors hover:bg-chip hover:text-ink"
+                  >
+                    {label}
+                  </a>
+                </li>
+              ))}
+            </ul>
+          </Container>
+        </nav>
+
         <Container className="space-y-10 pt-9 sm:space-y-12 sm:pt-11">
           {/* What it is */}
           <section
@@ -284,6 +311,52 @@ export default async function McpPage({ params }: { params: Promise<{ locale: st
             </ul>
           </section>
 
+          {/* Setup */}
+          <section aria-labelledby="setup">
+            <h2 id="setup" className={h2}>
+              {m.setupTitle}
+            </h2>
+            <p className={lead}>{m.setupIntro}</p>
+            <figure className="mt-4">
+              {/* preload="none": nothing but the poster loads until the visitor presses play. */}
+              <video
+                controls
+                playsInline
+                preload="none"
+                poster="/films/mcp-install.jpg"
+                aria-label={m.filmLabel}
+                width={1920}
+                height={1080}
+                className="block aspect-video w-full rounded-2xl bg-chip shadow-[var(--w-shadow-card)]"
+              >
+                <source src="/films/mcp-install.mp4" type="video/mp4" />
+                <track
+                  kind="captions"
+                  src={`/films/mcp-install.${locale}.vtt`}
+                  srcLang={htmlLang[locale]}
+                  label={m.filmTrack}
+                  default
+                />
+              </video>
+              <figcaption className="mt-2 text-[0.8rem] leading-[1.55] text-ink-2">
+                <span className="font-semibold text-ink">{m.filmTitle}.</span> {m.filmCaption}
+              </figcaption>
+            </figure>
+            <div className={`${card} mt-4 p-4 sm:p-5`}>
+              {locale === 'en' ? (
+                <McpGuide guides={guides} endpoint={ENDPOINT} />
+              ) : (
+                <McpSetup
+                  tabs={tabs}
+                  endpoint={ENDPOINT}
+                  endpointLabel={m.endpointLabel}
+                  label={m.setupTitle}
+                  {...copyProps}
+                />
+              )}
+            </div>
+          </section>
+
           {/* Sign in */}
           <section aria-labelledby="signin">
             <h2 id="signin" className={h2}>
@@ -321,52 +394,84 @@ export default async function McpPage({ params }: { params: Promise<{ locale: st
                 </Fragment>
               ))}
             </ol>
+            <div lang="en" className="mt-5 grid items-start gap-4 lg:grid-cols-[17rem_1fr]">
+              <figure>
+                <Image
+                  src="/mcp/signin.webp"
+                  alt="The Waves sign-in page: email and password, with Google, Apple and email-code options."
+                  width={560}
+                  height={728}
+                  sizes="(min-width: 1024px) 272px, 90vw"
+                  className="h-auto w-full max-w-sm rounded-2xl shadow-[var(--w-shadow-card)]"
+                />
+                <figcaption className="mt-2 text-[0.8rem] leading-[1.55] text-ink-2">
+                  <span className="font-semibold text-ink">1. Sign in.</span> Your assistant opens
+                  this Waves page. Use your usual way in.
+                </figcaption>
+              </figure>
+              <figure>
+                <Image
+                  src="/mcp/consent.webp"
+                  alt="The Waves approval page: what the assistant can read and add, that it acts as you and cannot move money, with Approve and Deny buttons."
+                  width={1000}
+                  height={387}
+                  sizes="(min-width: 1024px) 640px, 90vw"
+                  className="h-auto w-full rounded-2xl shadow-[var(--w-shadow-card)]"
+                />
+                <figcaption className="mt-2 text-[0.8rem] leading-[1.55] text-ink-2">
+                  <span className="font-semibold text-ink">2. Approve.</span> Check what it asks for
+                  and press Approve. If you use a company in Waves, a Company access box also lets
+                  you choose the one company it may see, or none. Real screens from Waves.
+                </figcaption>
+              </figure>
+            </div>
             <p className="mt-3 flex max-w-3xl items-start gap-2 text-[0.8rem] leading-[1.55] text-ink-2">
               <Lock className="mt-0.5 h-3.5 w-3.5 shrink-0 text-accent" />
               {m.signinNote}
             </p>
           </section>
 
-          {/* Setup */}
-          <section aria-labelledby="setup">
-            <h2 id="setup" className={h2}>
-              {m.setupTitle}
+          {/* Demo */}
+          <section aria-labelledby="demo">
+            <h2 id="demo" className={h2}>
+              Try it: things to ask
             </h2>
-            <p className={lead}>{m.setupIntro}</p>
-            <figure className="mt-4">
-              {/* preload="none": nothing but the poster loads until the visitor presses play. */}
-              <video
-                controls
-                playsInline
-                preload="none"
-                poster="/films/mcp-install.jpg"
-                aria-label={m.filmLabel}
-                width={1920}
-                height={1080}
-                className="block aspect-video w-full rounded-2xl bg-chip shadow-[var(--w-shadow-card)]"
-              >
-                <source src="/films/mcp-install.mp4" type="video/mp4" />
-                <track
-                  kind="captions"
-                  src={`/films/mcp-install.${locale}.vtt`}
-                  srcLang={htmlLang[locale]}
-                  label={m.filmTrack}
-                  default
-                />
-              </video>
-              <figcaption className="mt-2 text-[0.8rem] leading-[1.55] text-ink-2">
-                <span className="font-semibold text-ink">{m.filmTitle}.</span> {m.filmCaption}
-              </figcaption>
-            </figure>
-            <div className={`${card} mt-4 p-4 sm:p-5`}>
-              <McpSetup
-                tabs={tabs}
-                endpoint={ENDPOINT}
-                endpointLabel={m.endpointLabel}
-                label={m.setupTitle}
-                {...copyProps}
-              />
+            <p lang="en" className={lead}>
+              Once Waves is connected, talk to your assistant the way you would to a friend. Here
+              are six things to try. Pick one, or just watch.
+            </p>
+            <div className="mt-4">
+              <McpDemo chats={demoChats} />
             </div>
+            <p lang="en" className="mt-2.5 text-[0.78rem] text-ink-3">
+              A mock-up. The figures are examples, and every assistant words its replies a little
+              differently.
+            </p>
+          </section>
+
+          {/* Safety */}
+          <section aria-labelledby="safety">
+            <h2 id="safety" className={h2}>
+              Safety and control
+            </h2>
+            <p lang="en" className={lead}>
+              You decide what your assistant may do, and you can take it back any time. It can read
+              and add things in your own account, as you. It cannot move money, and it cannot see
+              anyone else&apos;s data. A company connection reaches the one company you chose,
+              nothing more. The full list of what it can touch is below.
+            </p>
+            <p lang="en" className="mt-2 text-[0.85rem] text-ink-2">
+              <Link
+                className="text-accent underline underline-offset-4"
+                href={`/${locale}/privacy`}
+              >
+                Privacy policy
+              </Link>
+              {' · '}
+              <Link className="text-accent underline underline-offset-4" href={`/${locale}/terms`}>
+                Terms
+              </Link>
+            </p>
           </section>
 
           {/* Tools */}

@@ -990,6 +990,8 @@ export interface InvitePreview {
   } | null;
   memberCount: number;
   claimable: { memberId: string; name: string | null }[];
+  /** A vendor's own invite: the join screen speaks of bills, not expenses and leave. */
+  vendor?: boolean;
 }
 
 export async function previewInvite(token: string): Promise<InvitePreview> {
@@ -2522,6 +2524,7 @@ export async function setCompanyEmployment(
     note?: string | null;
     clearEmployeeId?: boolean;
     newEmployeeId?: string;
+    reason?: string | null;
   },
 ): Promise<void> {
   const { error } = await backend.rpc('waves_company_employment_set', {
@@ -2532,6 +2535,7 @@ export async function setCompanyEmployment(
     p_note: input.note?.trim().slice(0, 200) || null,
     p_clear_employee_id: input.clearEmployeeId ?? false,
     p_new_employee_id: input.newEmployeeId?.trim() || null,
+    p_reason: input.reason ?? null,
   });
   if (error) throw new Error(error.message);
 }

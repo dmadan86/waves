@@ -13,6 +13,8 @@ export const entryStrings = {
   kAllowance: 'Daily allowance',
   kAdvance: 'Advance',
   kWages: 'Wages paid',
+  kWriteoff: 'Advance written off',
+
   kReimbursement: 'Reimbursement',
   kinds: {
     expense: 'Expense',
@@ -25,6 +27,7 @@ export const entryStrings = {
     pool_adjustment: 'Budget adjustment',
     pool_request: 'Budget request',
     wage_payment: 'Wages paid',
+    advance_writeoff: 'Advance written off',
   },
   employee: 'Employee',
   paidBy: 'Paid by',

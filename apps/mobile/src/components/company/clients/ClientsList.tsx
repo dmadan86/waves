@@ -7,6 +7,7 @@ import { docNumberLabel } from '@waves/core';
 import { Button, iconSize, Row, Screen, Sheet, Text, useTheme } from '@waves/ui';
 
 import { DashBody, DashHeader, IconButton, useMoney } from '@/components/company/dashboard/parts';
+import { useCompanyRefresh } from '@/components/company/useCompanyRefresh';
 import { OverflowMenu, type OverflowMenuItem } from '@/components/OverflowMenu';
 import { type MenuAnchor } from '@/components/SortMenu';
 import { RowMenu } from '@/components/company/listParts';
@@ -55,6 +56,7 @@ export function ClientsList({ groupId }: { groupId: string }) {
   const { t, locale } = useStrings();
   const s = t.companyClients;
   const clearance = useBottomClearance();
+  const refresh = useCompanyRefresh();
   const goBack = useGoBack(`/group/${groupId}`);
   const view = useCompanyClients(groupId);
   const suspended = useCompanySuspended(groupId);
@@ -173,6 +175,7 @@ export function ClientsList({ groupId }: { groupId: string }) {
   return (
     <Screen edges={[]}>
       <ScrollView
+        refreshControl={refresh}
         keyboardShouldPersistTaps="handled"
         contentContainerStyle={{ paddingBottom: clearance + theme.spacing.lg }}
       >

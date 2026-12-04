@@ -128,6 +128,9 @@ export function useAddVendorLine(groupId: string) {
       dueOn?: string | null;
       method?: VendorPayMethod | null;
       reference?: string | null;
+      /** Bills only. */
+      invoiceNo?: string | null;
+      projectId?: string | null;
       /** Reuse one id for a retry of the same form, so a double tap cannot record twice. */
       entryId?: string;
     }) => {
@@ -142,9 +145,61 @@ export function useAddVendorLine(groupId: string) {
         dueOn: input.dueOn || null,
         method: input.method || null,
         reference: input.reference?.trim() || null,
+        ...(input.invoiceNo?.trim() ? { invoiceNo: input.invoiceNo.trim() } : {}),
+        ...(input.projectId ? { projectId: input.projectId } : {}),
       });
       return entryId;
     },
+  });
+}
+
+/** The author fixes a bill that is still pending (the whole form again). */
+export function useUpdateVendorBill(groupId: string) {
+  const { mutate } = useSync();
+  return useMutation({
+    mutationFn: (input: {
+      line: VendorLine;
+      amountMinor: bigint;
+      occurredOn: string;
+      note?: string | null;
+      dueOn?: string | null;
+      invoiceNo?: string | null;
+      projectId?: string | null;
+    }) =>
+      mutate(MutationKind.CompanyVendorEntryUpdate, groupId, {
+        entryId: input.line.id,
+        amountMinor: input.amountMinor.toString(),
+        occurredOn: input.occurredOn,
+        note: input.note?.trim() || null,
+        dueOn: input.dueOn || null,
+        invoiceNo: input.invoiceNo?.trim() || null,
+        projectId: input.projectId || null,
+        expectedVersion: input.line.version,
+      }),
+  });
+}
+
+/** The vendor says a payment did not reach them (with a note), or replies once to a rejected bill. */
+export function useVendorNote(groupId: string, kind: 'dispute' | 'reply') {
+  const { mutate } = useSync();
+  return useMutation({
+    mutationFn: (input: { entryId: string; note: string }) =>
+      mutate(
+        kind === 'dispute'
+          ? MutationKind.CompanyVendorEntryDispute
+          : MutationKind.CompanyVendorEntryReply,
+        groupId,
+        { entryId: input.entryId, note: input.note.trim() },
+      ),
+  });
+}
+
+/** The vendor nudges the company about an unpaid confirmed bill. */
+export function useRemindVendorBill(groupId: string) {
+  const { mutate } = useSync();
+  return useMutation({
+    mutationFn: (entryId: string) =>
+      mutate(MutationKind.CompanyVendorEntryRemind, groupId, { entryId }),
   });
 }
 

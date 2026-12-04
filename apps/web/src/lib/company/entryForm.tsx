@@ -22,7 +22,6 @@ import {
   parseMinorInput,
   resolveMileageRate,
   validateGstin,
-  type CompanyCalcMode,
   type CompanyEntry,
   type CompanyEntryData,
   type CompanyEntryKind,
@@ -52,6 +51,9 @@ const COMPANY_PAID_TAGS = [
   'other',
 ] as const;
 const GST_RATES = [0, 500, 1200, 1800, 2800];
+
+/** The ways a typed wages entry can be worked out (the wage run has more). */
+type WagesMode = 'typed' | 'fixed_weekly' | 'fixed_monthly' | 'days_rate';
 
 export function CompanyEntryForm({ groupId, entry }: { groupId: string; entry?: CompanyEntry }) {
   const s = useEntryStrings();
@@ -115,8 +117,8 @@ export function CompanyEntryForm({ groupId, entry }: { groupId: string; entry?: 
       ? formatMinorInput(entry.rateMinor, currency)
       : null,
   );
-  const [wagesMode, setWagesMode] = useState<CompanyCalcMode>(
-    entry?.kind === 'wages' && entry.calcMode ? entry.calcMode : 'typed',
+  const [wagesMode, setWagesMode] = useState<WagesMode>(
+    entry?.kind === 'wages' && entry.calcMode ? (entry.calcMode as WagesMode) : 'typed',
   );
   const [direction, setDirection] = useState<Direction>(
     (entry?.direction as Direction | null) ?? 'company_to_employee',
@@ -418,7 +420,7 @@ export function CompanyEntryForm({ groupId, entry }: { groupId: string; entry?: 
           {s.typed}
           <select
             value={wagesMode}
-            onChange={(e) => setWagesMode(e.target.value as CompanyCalcMode)}
+            onChange={(e) => setWagesMode(e.target.value as WagesMode)}
             disabled={editing}
           >
             <option value="typed">{s.typed}</option>

@@ -13,7 +13,8 @@ import {
 import { CompanyFrame } from '@/components/CompanyFrame';
 import { useEntryActions } from '@/lib/company/entryActions';
 import { CompanyEntryPhotos } from '@/lib/company/entryPhotos';
-import { useEntryStrings } from '@/lib/company/useCompanyStrings';
+import { useEmployeeStrings, useEntryStrings } from '@/lib/company/useCompanyStrings';
+import { canOfferUndo, undoErrorKey, undoTargetOf, useCompanyUndo } from '@/lib/company/undo';
 import { memberName, useCompanyView } from '@/lib/company/view';
 import { money } from '@/lib/money';
 import { NO_QUEUE, useSync } from '@/lib/sync';
@@ -22,6 +23,8 @@ import { friendlyError } from '@/lib/errors';
 
 function Inner({ groupId, entryId }: { groupId: string; entryId: string }) {
   const s = useEntryStrings();
+  const es = useEmployeeStrings();
+  const leaving = useCompanyUndo(groupId);
   const router = useRouter();
   const view = useCompanyView(groupId);
   const actions = useEntryActions(groupId);
@@ -243,6 +246,27 @@ function Inner({ groupId, entryId }: { groupId: string; entryId: string }) {
 
       {blockFlag && view.isAdmin ? (
         <p role="alert">{fill(s.policyBlocked, { limit: fmt(blockFlag.limitMinor) })}</p>
+      ) : null}
+      {canOfferUndo(entry, { isOwner: view.isOwner, meId: view.me?.id ?? null }) ? (
+        <button
+          type="button"
+          className="btn soft"
+          disabled={busy || !!entry.pending}
+          onClick={() => {
+            const target = undoTargetOf(entry);
+            const why = window.prompt(es.undoAsk);
+            if (!target || !why?.trim()) return;
+            setBusy(true);
+            setError(null);
+            leaving
+              .undo(target, why)
+              .then(() => router.back())
+              .catch((caught: unknown) => setError(es[undoErrorKey(caught)]))
+              .finally(() => setBusy(false));
+          }}
+        >
+          {es.undoPayment}
+        </button>
       ) : null}
       {error ? <p role="alert">{error}</p> : null}
 
