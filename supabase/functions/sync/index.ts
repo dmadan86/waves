@@ -3260,6 +3260,10 @@ function companyDocData(value: unknown): Record<string, unknown> {
     ...(d.inquiryId === undefined
       ? {}
       : { inquiryId: companyUuid(d.inquiryId, 'inquiryId', true) }),
+    // Absent keeps the saved due date; null clears it.
+    ...(d.dueOn === undefined
+      ? {}
+      : { dueOn: d.dueOn === null ? null : companyDate(d.dueOn, 'dueOn') }),
     notes:
       d.notes === null || d.notes === undefined || d.notes === ''
         ? null

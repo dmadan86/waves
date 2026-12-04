@@ -423,6 +423,9 @@ export const pagesHi: Pick<
     payAlreadyOne: '{name} इनमें से एक पहले ही दर्ज कर चुके हैं।',
     payAlreadyMany: '{name} इनमें से {count} पहले ही दर्ज कर चुके हैं।',
     couldNotSave: 'सेव नहीं हो सका। थोड़ी देर में फिर कोशिश करें।',
+    wagesProgress: '{total} में से {n} का भुगतान हो रहा है…',
+    wagesPartial:
+      '{paid} को भुगतान हुआ। {left} का भुगतान बाकी है: {names}। बाकी भेजने के लिए फिर भुगतान दबाएँ।',
     receipt: 'रसीद',
     rejected: 'मना किया',
     awaiting: 'मंज़ूरी का इंतज़ार',

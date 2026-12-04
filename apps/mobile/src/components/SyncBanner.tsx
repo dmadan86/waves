@@ -12,6 +12,8 @@ import Ionicons from '@expo/vector-icons/Ionicons';
 import { Animated, Easing, Pressable, View } from 'react-native';
 
 import {
+  companyError,
+  companyErrorText,
   deadLettered,
   pendingMutations,
   RefusalReason,
@@ -193,7 +195,7 @@ export function SyncStatusIcon({
 
 export function SyncBanner({ groupId }: { groupId?: string }) {
   const theme = useTheme();
-  const { t, locale } = useStrings();
+  const { t, locale, language } = useStrings();
   const { status, queue, rejected, retry, discard, mirror, twoStepRequired } = useSync();
   const { preference: syncNetwork } = useSyncNetwork();
   const { confirm } = useDialog();
@@ -242,8 +244,17 @@ export function SyncBanner({ groupId }: { groupId?: string }) {
     // Trying again only helps when the cause can pass; for the rest the one
     // honest action is to let the change go.
     const reason = refusalReason(refused[0]?.code ?? '');
+    // A company code with its own sentence (wages, leave, ids...) says exactly what to fix.
+    // The older reasons keep their wording; this only replaces the vague ones.
+    const companyWords =
+      reason === RefusalReason.Generic || reason === RefusalReason.Conflict
+        ? companyErrorText(refused[0]?.code, language)
+        : null;
+    // A stored change that can never succeed (figures moved) is only worth letting go.
     const canRetry =
-      !isRefused || reason === RefusalReason.Conflict || reason === RefusalReason.Generic;
+      !isRefused ||
+      ((reason === RefusalReason.Conflict || reason === RefusalReason.Generic) &&
+        companyError(refused[0]?.code)?.fix !== 'review');
     // Never the raw server string; a bare uncoded number gets the one friendly
     // sentence, anything else the specific reason for its code. The raw reason
     // still travels to Sentry via the sync engine.
@@ -251,7 +262,7 @@ export function SyncBanner({ groupId }: { groupId?: string }) {
       ? t.sync.stuckShort
       : isPhoneCountryError(stopped)
         ? withDialCode(t.people.phoneNeedsCountryCode)
-        : t.sync.refusal[reason];
+        : (companyWords ?? t.sync.refusal[reason]);
     const letGo = async () => {
       // ✕ reads as "dismiss", but it drops data only this phone has, so ask once.
       const ok = await confirm({

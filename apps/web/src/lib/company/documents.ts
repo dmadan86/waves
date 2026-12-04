@@ -4,6 +4,7 @@
  */
 
 import {
+  overdueBills,
   unpaidBills,
   unpaidBillsTotal,
   type CompanyDocSavePayload,
@@ -24,6 +25,8 @@ export interface DocFormValues {
   readonly clientId?: string | null;
   /** The client's inquiry this document answers; leave out to keep the saved link. */
   readonly inquiryId?: string | null;
+  /** A bill's due date (YYYY-MM-DD); null clears it, leave out to keep the saved one. */
+  readonly dueOn?: string | null;
 }
 
 export type EstimateStatus = 'draft' | 'sent' | 'accepted' | 'declined';
@@ -45,6 +48,7 @@ export function docSavePayload(docId: string, v: DocFormValues): CompanyDocSaveP
       notes: v.notes.trim().slice(0, 1000) || null,
       ...(v.clientId === undefined ? {} : { clientId: v.clientId }),
       ...(v.inquiryId === undefined ? {} : { inquiryId: v.inquiryId }),
+      ...(v.dueOn === undefined ? {} : { dueOn: v.dueOn }),
     },
   };
 }
@@ -60,20 +64,23 @@ export const docPaymentPayload = (
 ) => ({ docId, paymentId, amountMinor: amountMinor.toString(), paidOn });
 
 /** Live (not deleted) documents, then the filter chips of the list. */
-export type DocFilter = 'all' | 'estimate' | 'bill' | 'unpaid';
+export type DocFilter = 'all' | 'estimate' | 'bill' | 'unpaid' | 'overdue';
 
 export function filterDocs(
   docs: readonly MirrorCompanyDoc[],
   filter: DocFilter,
   query: string,
   label: (d: MirrorCompanyDoc) => string,
+  today = '',
 ): MirrorCompanyDoc[] {
   const live = docs.filter((d) => !d.deleted);
   const q = query.trim().toLowerCase();
   return (
-    filter === 'unpaid'
-      ? unpaidBills(live)
-      : live.filter((d) => filter === 'all' || d.docType === filter)
+    filter === 'overdue'
+      ? overdueBills(live, today)
+      : filter === 'unpaid'
+        ? unpaidBills(live)
+        : live.filter((d) => filter === 'all' || d.docType === filter)
   ).filter((d) => !q || `${label(d)} ${d.customerName}`.toLowerCase().includes(q));
 }
 

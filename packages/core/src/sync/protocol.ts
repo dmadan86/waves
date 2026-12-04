@@ -778,6 +778,8 @@ export interface CompanyDocSavePayload {
     readonly clientId?: string | null;
     /** The inquiry (of that client) this document answers. Absent keeps the saved link; null clears it. */
     readonly inquiryId?: string | null;
+    /** A bill's due date. Absent keeps the saved date (old apps never send it); null clears it. */
+    readonly dueOn?: string | null;
   };
 }
 export type ClientStage = 'inquiry' | 'quoted' | 'client' | 'lost';

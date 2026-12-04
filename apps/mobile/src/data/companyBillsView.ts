@@ -2,15 +2,17 @@
 import {
   billDueMinor,
   docNumberLabel,
+  overdueBills,
   unpaidBills,
   unpaidBillsTotal,
   type MirrorCompanyDoc,
 } from '@waves/core';
 
-export type BillsFilter = 'all' | 'estimate' | 'bill' | 'unpaid';
+export type BillsFilter = 'all' | 'estimate' | 'bill' | 'unpaid' | 'overdue';
 
-export function filterDocs(docs: readonly MirrorCompanyDoc[], filter: BillsFilter) {
+export function filterDocs(docs: readonly MirrorCompanyDoc[], filter: BillsFilter, today = '') {
   const live = docs.filter((d) => !d.deleted);
+  if (filter === 'overdue') return overdueBills(live, today);
   return filter === 'unpaid'
     ? unpaidBills(live)
     : live.filter((d) => filter === 'all' || d.docType === filter);

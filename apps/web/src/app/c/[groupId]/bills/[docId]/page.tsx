@@ -11,7 +11,9 @@ import {
   computeDocTotals,
   docNumberLabel,
   formatMinorInput,
+  billReminderText,
   formatQty,
+  isOverdueBill,
   lineAmount,
   materialiseClients,
   materialiseCompanyCard,
@@ -23,6 +25,7 @@ import {
 
 import { CompanyPage, useCompanyText } from '@/components/CompanyPage';
 import { fill } from '@/i18n';
+import { useStrings } from '@/i18n-context';
 import { closingStamp, docTimeline } from '@/lib/company/docTimeline';
 import { renderCompanyDocHtml, type CompanyDocPdfOptions } from '@/lib/company/docPdf';
 import {
@@ -54,6 +57,7 @@ function BillPage() {
   const { mirror, mutate } = useSync();
   const { t, locale, fmt, err } = useCompanyText(view.currency);
   const c = t.company.docs;
+  const { language } = useStrings();
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState('');
   // Set by the bill form when the first payment did not come back as saved.
@@ -98,6 +102,18 @@ function BillPage() {
   const readOnly = view.suspended;
   const linked = doc.convertedTo ?? doc.convertedFrom;
   const canPay = doc.docType === 'bill' && due > 0n;
+  // Plain text the company sends itself: opens WhatsApp with the words ready; nothing goes out from Waves.
+  const remindUrl = isOverdueBill(doc, todayIso())
+    ? `https://wa.me/${(doc.customerPhone ?? '').replace(/\D/g, '')}?text=${encodeURIComponent(
+        billReminderText(language, {
+          customer: doc.customerName,
+          billNumber: docNumberLabel('bill', doc.number),
+          amount: fmt(due),
+          dueOn: new Date(`${doc.dueOn ?? doc.docDate}T00:00:00`).toLocaleDateString(locale),
+          company: company.name,
+        }),
+      )}`
+    : null;
   const upiLink =
     vpa && doc.docType === 'bill'
       ? billUpiLink({
@@ -400,6 +416,11 @@ function BillPage() {
       ) : null}
 
       <div style={{ display: 'flex', flexWrap: 'wrap', gap: 8 }}>
+        {remindUrl ? (
+          <a className="btn brand" href={remindUrl} target="_blank" rel="noopener noreferrer">
+            {c.remind}
+          </a>
+        ) : null}
         <button type="button" className="btn soft" onClick={print}>
           {c.print}
         </button>

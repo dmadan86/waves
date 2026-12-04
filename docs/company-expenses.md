@@ -340,6 +340,12 @@ anyone, is never reimbursable or a wage claim, and is never sent for approval.
 - **Open**: a manager demoted to employee keeps their cached company-paid rows on the phone until reinstall (same gap as a demoted owner above); the server stops delivering them at once.
 - **Deploy**: the sync edge function changed (null `memberId` + `paidByCompany`); deploy it with the prod rollout.
 
+## Plain errors, big wage runs, client bill due dates
+
+- Server error codes: one map, `packages/core/src/company/errors.ts` (`COMPANY_ERRORS`), gives each code a translated sentence (en/ta/hi/ar) and a fix: `retry`, `refetch` (pull fresh data, send once more, then say so), `drop` (a change for a company the person was removed from is dropped quietly) or `review` (figures moved: say so, let the stored run go, pay again from fresh figures). The phone shows it in the sync banner, the web in `friendlyError`. `packages/db/test/company-error-codes.test.ts` fails when a `RAISE EXCEPTION` in a company function has no entry: add the code to the map when you add it in SQL.
+- A wage run for more than 100 people is split on the phone and web (`planWageRuns` / `sendWageRuns`) into runs of 100 per pay period. Each chunk keeps its run id and line ids until it succeeds, so pressing Pay again replays what went through. One progress line while paying; if some runs fail, one summary names who is still unpaid. No server change.
+- Client bills have an optional `due_on` (migration `20270304000000_company_bill_due_on`; bills only, never before the bill date). Old apps never send it: an edit from them keeps the saved date. The list has an Overdue filter (oldest due first) and an overdue bill offers a plain-text reminder the company sends itself on WhatsApp.
+
 ## Later
 
 - Receipt-required as a hard block (needs an upload that survives offline, then hold the claim

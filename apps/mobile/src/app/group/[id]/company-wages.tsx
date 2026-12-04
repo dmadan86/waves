@@ -21,6 +21,8 @@ import {
   nextWagePeriod,
   normaliseDecimalInput,
   parseMinorInput,
+  planWageRuns,
+  sendWageRuns,
   wageRunTotals,
   wageSiteSplit,
   type CurrencyCode,
@@ -148,6 +150,9 @@ function CompanyWagesScreenInner() {
   const glass = useGlass();
   // One id per run (keyed by its first day): a retry after a dropped connection replays instead of paying twice.
   const runIds = useRef(new Map<string, string>());
+  // A line keeps its payment id across retries too: the server replays a run only when its lines are identical.
+  const lineIds = useRef(new Map<string, string>());
+  const [progress, setProgress] = useState<string | null>(null);
   const [paying, setPaying] = useState(false);
   // Each person is paid from the day after their last paid day up to `end`, so no day is
   // skipped or locked; `start` is only where someone never paid begins. Null = paid through `end`.
@@ -228,50 +233,73 @@ function CompanyWagesScreenInner() {
       confirmLabel: t.company.wagesPayAction,
     });
     if (!ok || paying) return;
-    // The server takes one period per run, so people last paid on different days go in separate runs.
-    const runs = new Map<string, typeof chosen>();
-    for (const l of chosen) {
-      const from = periodOf(l.memberId)?.start;
-      if (from) runs.set(from, [...(runs.get(from) ?? []), l]);
-    }
+    // The server takes one period and up to 100 people per run: split into runs, each with its own id.
+    const chunks = planWageRuns(chosen, (id) => periodOf(id)?.start);
     setPaying(true);
     try {
-      for (const [periodStart, group] of runs) {
-        const runId = runIds.current.get(periodStart) ?? randomUUID();
-        runIds.current.set(periodStart, runId);
-        await pay.mutateAsync({
-          runId,
-          periodStart,
-          periodEnd: end,
-          paidOn,
-          lines: group.map((l) => {
-            // The wage base (not folded bata) is divided evenly; the first sites take any remainder.
-            const picked = pickedFor(l.memberId);
-            return {
-              paymentEntryId: randomUUID(),
-              memberId: l.memberId,
-              ...wageSiteSplit(l.base, picked),
-              fundingManagerId: view.isManager ? (view.me?.id ?? null) : null,
-              calcMode: l.calcMode as 'typed' | 'days_rate' | 'fixed_weekly' | 'fixed_monthly',
-              days: l.days,
-              rateMinor: l.rateMinor?.toString() ?? null,
-              fixedMinor: l.fixedMinor?.toString() ?? null,
-              claimIds: l.claimIds,
-              expectedGrossMinor: l.gross.toString(),
-              expectedRecoveryMinor: l.recovery.toString(),
-              expectedNetMinor: l.net.toString(),
-              note: null,
-            };
-          }),
+      const result = await sendWageRuns(
+        chunks,
+        async (chunk) => {
+          const runId = runIds.current.get(chunk.key) ?? randomUUID();
+          runIds.current.set(chunk.key, runId);
+          await pay.mutateAsync({
+            runId,
+            periodStart: chunk.periodStart,
+            periodEnd: end,
+            paidOn,
+            lines: chunk.lines.map((l) => {
+              // The wage base (not folded bata) is divided evenly; the first sites take any remainder.
+              const picked = pickedFor(l.memberId);
+              const lineKey = `${chunk.periodStart}:${l.memberId}`;
+              const paymentEntryId = lineIds.current.get(lineKey) ?? randomUUID();
+              lineIds.current.set(lineKey, paymentEntryId);
+              return {
+                paymentEntryId,
+                memberId: l.memberId,
+                ...wageSiteSplit(l.base, picked),
+                fundingManagerId: view.isManager ? (view.me?.id ?? null) : null,
+                calcMode: l.calcMode as 'typed' | 'days_rate' | 'fixed_weekly' | 'fixed_monthly',
+                days: l.days,
+                rateMinor: l.rateMinor?.toString() ?? null,
+                fixedMinor: l.fixedMinor?.toString() ?? null,
+                claimIds: l.claimIds,
+                expectedGrossMinor: l.gross.toString(),
+                expectedRecoveryMinor: l.recovery.toString(),
+                expectedNetMinor: l.net.toString(),
+                note: null,
+              };
+            }),
+          });
+          runIds.current.delete(chunk.key);
+          for (const l of chunk.lines) lineIds.current.delete(`${chunk.periodStart}:${l.memberId}`);
+        },
+        (n, total) =>
+          setProgress(
+            total > 1 && n < total ? fill(t.company.wagesProgress, { n: n + 1, total }) : null,
+          ),
+      );
+      if (result.unpaid.length > 0) {
+        // Who is still unpaid, by name; paying again sends only them (the paid ones are not offered).
+        const names = result.unpaid.map((u) => {
+          const m = view.members.find((x) => x.id === u.line.memberId);
+          return m ? displayName(m, null, null, t.misc.someone) : t.misc.someone;
         });
-        runIds.current.delete(periodStart);
+        toast.show(
+          fill(t.company.wagesPartial, {
+            paid: result.paid.length,
+            left: names.length,
+            names: names.slice(0, 5).join(', ') + (names.length > 5 ? ' …' : ''),
+          }),
+          'negative',
+        );
+        return;
       }
       setPaidTotal(totals.net);
       setDone(true);
     } catch (caught) {
-      // Runs already recorded show as Paid; a retry sends only the rest.
       toast.show(friendlyError(caught, t.company.couldNotSave, 'company.wages'), 'negative');
     } finally {
+      setProgress(null);
       setPaying(false);
     }
   };
@@ -975,7 +1003,7 @@ function CompanyWagesScreenInner() {
               {fmt(totals.net)}
             </Text>
             <Button
-              label={t.company.wagesPayAction}
+              label={progress ?? t.company.wagesPayAction}
               icon={
                 <Ionicons
                   name="wallet-outline"

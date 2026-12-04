@@ -425,6 +425,9 @@ export const pagesAr: Pick<
     payAlreadyOne: '{name} سجّل واحدة من هذه بالفعل.',
     payAlreadyMany: '{name} سجّل {count} من هذه بالفعل.',
     couldNotSave: 'تعذّر الحفظ. حاول مرة أخرى بعد قليل.',
+    wagesProgress: 'جارٍ دفع {n} من {total}…',
+    wagesPartial:
+      'تم الدفع لـ {paid}. لم يُدفع بعد لـ {left}: {names}. اضغط دفع مرة أخرى لإرسال الباقي.',
     receipt: 'إيصال',
     rejected: 'مرفوض',
     awaiting: 'بانتظار الموافقة',
