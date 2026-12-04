@@ -49,7 +49,7 @@ import { useEntitlement } from '@/lib/useEntitlement';
 import { router } from '@/lib/navigation';
 import { friendlyError } from '@/lib/errors';
 import { writesReady } from '@/lib/rentalScope';
-import { atPropertyLimit, quickTenant } from '@/lib/wealthPlan';
+import { atPropertyLimit, quickTenant, rescaleMinor } from '@/lib/wealthPlan';
 import { PROPERTY_ICON } from '@/lib/wizardIcons';
 
 /** The picker's five cards; `room` and `other` stay valid stored types but are not offered. */
@@ -82,6 +82,11 @@ function AddBody() {
   const [error, setError] = useState<string | null>(null);
   const memberId = useMyMemberId(space);
 
+  const FREQ_LABEL: Record<string, string> = {
+    monthly: w.payMonthly,
+    quarterly: w.payQuarterly,
+    yearly: w.payYearly,
+  };
   const loaded = writesReady(space, memberId);
 
   const save = async (): Promise<void> => {
@@ -281,7 +286,7 @@ function AddBody() {
                 <View style={{ flex: 1 }}>
                   <Pick<RentFrequency>
                     value={frequency}
-                    options={FREQS.map((f) => ({ value: f, label: w.frequencies[f] }))}
+                    options={FREQS.map((f) => ({ value: f, label: FREQ_LABEL[f] }))}
                     onPick={setFrequency}
                   />
                 </View>
@@ -289,7 +294,7 @@ function AddBody() {
               <SelectField
                 label={w.rentIncreaseOpt}
                 icon="trending-up-outline"
-                text={increase === null ? w.noIncrease : fill(w.escalationPct, { pct: increase })}
+                text={increase === null ? w.noIncrease : fill(w.increasePerYear, { pct: increase })}
                 onPress={() => setSheet('increase')}
               />
             </>
@@ -329,8 +334,8 @@ function AddBody() {
         <CurrencySheet
           value={currency}
           onPick={(code) => {
+            setRent(rescaleMinor(rent, currency as CurrencyCode, code as CurrencyCode));
             setCurrency(code);
-            setRent(0n);
             setSheet(null);
           }}
           onClose={() => setSheet(null)}
@@ -343,7 +348,7 @@ function AddBody() {
         closeLabel={t.common.close}
       >
         {[null, ...INCREASES].map((pct) => {
-          const label = pct === null ? w.noIncrease : fill(w.escalationPct, { pct });
+          const label = pct === null ? w.noIncrease : fill(w.increasePerYear, { pct });
           const selected = pct === increase;
           return (
             <Pressable

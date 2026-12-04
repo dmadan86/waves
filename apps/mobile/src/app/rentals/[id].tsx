@@ -41,6 +41,7 @@ import {
   SectionHeader,
   StandardCard,
 } from '@/components/standard';
+import { DayStepper } from '@/components/RepeatPicker';
 import { PastTenantSheet } from '@/components/wealth/PastTenantSheet';
 import { TenantHistory } from '@/components/wealth/TenantHistory';
 import { PropertyArt } from '@/components/wealth/PropertyArt';
@@ -99,7 +100,9 @@ import {
 } from '@/lib/wealthPlan';
 import { PROPERTY_ICON, type IconName } from '@/lib/wizardIcons';
 
-type Open = 'rent' | 'expense' | 'change' | 'left' | 'deposit' | 'past' | null;
+const dueDayOf = (r: { anchorDate: string }): number => Number(r.anchorDate.slice(8, 10));
+
+type Open = 'rent' | 'expense' | 'change' | 'left' | 'deposit' | 'dueDay' | 'lease' | 'past' | null;
 
 function TintButton({
   label,
@@ -247,6 +250,8 @@ function DetailBody() {
   const { properties, tenancies } = usePersonalWealth(space);
   const writes = useWealthWrites(space);
   const attempt = useAttempt('rentals.write');
+  const [dueDraft, setDueDraft] = useState(1);
+  const [leaseDraft, setLeaseDraft] = useState<string | null>(null);
   const store = useRentalStore(space);
   const del = { mutateAsync: store.del };
   const { everyone } = useGroup(space ?? '');
@@ -293,10 +298,36 @@ function DetailBody() {
     overdue: w.statusOverdue,
     vacant: w.statusVacant,
   };
+  const weeklyRent = tn?.rentFrequency === 'weekly' || tn?.rentFrequency === 'fortnightly';
   const facts: [IconName, string, string, (() => void)?][] = tn
     ? [
         ['person-outline', w.tenantRow, tn.tenantName],
-        ['calendar-outline', w.leaseRow, tn.endDate ? day(tn.endDate) : w.openEnded],
+        ...(v.rule && !weeklyRent
+          ? ([
+              [
+                'today-outline',
+                w.rentDueDay,
+                String(dueDayOf(v.rule)),
+                readOnly
+                  ? undefined
+                  : () => {
+                      setDueDraft(dueDayOf(v.rule!));
+                      setOpen('dueDay');
+                    },
+              ],
+            ] as [IconName, string, string, (() => void)?][])
+          : []),
+        [
+          'calendar-outline',
+          w.leaseRow,
+          tn.endDate ? day(tn.endDate) : w.openEnded,
+          readOnly
+            ? undefined
+            : () => {
+                setLeaseDraft(tn.endDate);
+                setOpen('lease');
+              },
+        ],
         [
           'cash-outline',
           w.refundableDepositHeld,
@@ -894,6 +925,53 @@ function DetailBody() {
             setOpen(null);
           }}
         />
+      ) : null}
+      {tn && open === 'dueDay' && v.rule ? (
+        <Sheet
+          visible
+          onClose={() => setOpen(null)}
+          title={w.rentDueDay}
+          closeLabel={t.common.close}
+        >
+          <View style={{ gap: theme.spacing.lg }}>
+            <DayStepper
+              label={w.rentDueDay}
+              value={dueDraft}
+              min={1}
+              max={31}
+              onChange={setDueDraft}
+            />
+            <Button
+              fullWidth
+              label={w.save}
+              onPress={() => {
+                attempt(writes.setRentDueDay(v.rule!, dueDraft));
+                setOpen(null);
+              }}
+            />
+          </View>
+        </Sheet>
+      ) : null}
+      {tn && open === 'lease' ? (
+        <Sheet visible onClose={() => setOpen(null)} title={w.leaseEnd} closeLabel={t.common.close}>
+          <View style={{ gap: theme.spacing.lg }}>
+            <DateAnswer
+              label={w.leaseEnd}
+              value={leaseDraft}
+              onChange={setLeaseDraft}
+              clearLabel={w.noEndDate}
+              min={startOfCurrent || undefined}
+            />
+            <Button
+              fullWidth
+              label={w.save}
+              onPress={() => {
+                attempt(writes.saveTenancy({ ...tn, endDate: leaseDraft }));
+                setOpen(null);
+              }}
+            />
+          </View>
+        </Sheet>
       ) : null}
       {tn && settle ? (
         <Sheet

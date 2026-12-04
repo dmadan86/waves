@@ -100,6 +100,12 @@ export interface WealthStrings {
   propWhatQ: string;
   propNameQ: string;
   propNamePlaceholder: string;
+  payMonthly: string;
+  payQuarterly: string;
+  payYearly: string;
+  increasePerYear: string;
+  leaseEnd: string;
+
   rentDetails: string;
   currentlyRented: string;
   rentAmountLabel: string;
@@ -461,6 +467,11 @@ export const wealthEn: WealthStrings = {
   noIncrease: 'No increase',
   tenantOptional: 'Tenant (optional)',
   tenantPhoneLabel: 'Phone number',
+  payMonthly: 'Monthly',
+  payQuarterly: 'Quarterly',
+  payYearly: 'Yearly',
+  increasePerYear: '{pct}% a year',
+  leaseEnd: 'Lease end',
   rentedNowQ: 'Is someone renting it now?',
   tenantNameQ: "Tenant's name",
   tenantPhone: 'Phone (optional)',
@@ -814,6 +825,11 @@ export const wealthTa: WealthStrings = {
   noIncrease: 'உயர்வு இல்லை',
   tenantOptional: 'குத்தகைதாரர் (விருப்பம்)',
   tenantPhoneLabel: 'போன் எண்',
+  payMonthly: 'மாதந்தோறும்',
+  payQuarterly: 'காலாண்டு',
+  payYearly: 'ஆண்டுதோறும்',
+  increasePerYear: 'ஆண்டுக்கு {pct}%',
+  leaseEnd: 'குத்தகை முடிவு',
   rentedNowQ: 'இப்போது யாரேனும் வாடகைக்கு இருக்கிறார்களா?',
   tenantNameQ: 'குத்தகைதாரர் பெயர்',
   tenantPhone: 'போன் (விருப்பமானால்)',
@@ -1168,6 +1184,11 @@ export const wealthHi: WealthStrings = {
   noIncrease: 'कोई वृद्धि नहीं',
   tenantOptional: 'किरायेदार (वैकल्पिक)',
   tenantPhoneLabel: 'फोन नंबर',
+  payMonthly: 'मासिक',
+  payQuarterly: 'तिमाही',
+  payYearly: 'वार्षिक',
+  increasePerYear: 'साल में {pct}%',
+  leaseEnd: 'लीज़ की समाप्ति',
   rentedNowQ: 'क्या अभी कोई किराये पर है?',
   tenantNameQ: 'किरायेदार का नाम',
   tenantPhone: 'फोन (वैकल्पिक)',
@@ -1520,6 +1541,11 @@ export const wealthAr: WealthStrings = {
   noIncrease: 'بدون زيادة',
   tenantOptional: 'المستأجر (اختياري)',
   tenantPhoneLabel: 'رقم الهاتف',
+  payMonthly: 'شهريًا',
+  payQuarterly: 'ربع سنوي',
+  payYearly: 'سنويًا',
+  increasePerYear: '{pct}% في السنة',
+  leaseEnd: 'نهاية العقد',
   rentedNowQ: 'هل يسكنه مستأجر الآن؟',
   tenantNameQ: 'اسم المستأجر',
   tenantPhone: 'الهاتف (اختياري)',

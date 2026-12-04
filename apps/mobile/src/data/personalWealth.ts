@@ -51,6 +51,7 @@ import {
   rentAnchor,
   investmentCategory,
   raiseRuleId,
+  rentDueOn,
   rentRaiseDates,
   rulesToCloseOnLeave,
 } from '@/lib/wealthPlan';
@@ -433,6 +434,12 @@ export function useWealthWrites(groupId?: string) {
     setRuleActive: (rule: PersonalRecurring, active: boolean) => {
       const { id, ...rest } = rule;
       return put('recurring', id, encodeRecurring({ ...rest, active }));
+    },
+
+    /** Moves the rent's due day (same months, new day of the month). */
+    setRentDueDay: (rule: PersonalRecurring, day: number) => {
+      const { id, ...rest } = rule;
+      return put('recurring', id, encodeRecurring({ ...rest, ...rentDueOn(rule, day) }));
     },
 
     /** A new tenant on a vacant property. */

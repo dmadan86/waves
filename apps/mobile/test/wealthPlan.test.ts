@@ -17,6 +17,8 @@ import {
   depositTerm,
   monthRent,
   quickTenant,
+  rentDueOn,
+  rescaleMinor,
   monthTotals,
   stripMark,
   planWealthReminders,
@@ -369,5 +371,21 @@ describe('quickTenant', () => {
       frequency: 'quarterly',
       escalationPct: 5,
     });
+  });
+});
+
+describe('rentDueOn', () => {
+  it('moves the due day in place and clamps to short months', () => {
+    expect(rentDueOn({ anchorDate: '2026-02-05', nextDate: '2026-12-05' }, 31)).toEqual({
+      anchorDate: '2026-02-28',
+      nextDate: '2026-12-31',
+    });
+  });
+});
+
+describe('rescaleMinor', () => {
+  it('keeps the typed number across decimal places', () => {
+    expect(rescaleMinor(500000n, 'INR', 'JPY')).toBe(5000n);
+    expect(rescaleMinor(5000n, 'JPY', 'INR')).toBe(500000n);
   });
 });
