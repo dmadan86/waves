@@ -1326,7 +1326,12 @@ td strong,
   font-weight: 600;
 }
 
-/* Countries: region fieldsets of compact divider-separated rows. */
+/* Countries: region fieldsets of compact divider-separated rows. `clip`, not
+   `hidden`, so the card still rounds its corners but the footer can stick. */
+.card:has(.cty-footer) {
+  overflow: clip;
+}
+
 .cty-toolbar {
   display: flex;
   flex-wrap: wrap;

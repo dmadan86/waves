@@ -10,7 +10,25 @@ const REGIONS: [string, string[]][] = [
   ['Southeast & East Asia', ['SG', 'MY', 'ID', 'TH', 'PH', 'VN', 'JP', 'KR', 'CN', 'HK', 'TW']],
   [
     'Europe',
-    ['GB', 'DE', 'FR', 'ES', 'IT', 'NL', 'PT', 'IE', 'CH', 'AT', 'BE', 'GR', 'FI', 'SE', 'NO', 'DK', 'PL'],
+    [
+      'GB',
+      'DE',
+      'FR',
+      'ES',
+      'IT',
+      'NL',
+      'PT',
+      'IE',
+      'CH',
+      'AT',
+      'BE',
+      'GR',
+      'FI',
+      'SE',
+      'NO',
+      'DK',
+      'PL',
+    ],
   ],
   ['Americas', ['US', 'CA', 'BR', 'MX', 'AR', 'CL', 'CO']],
   ['Oceania', ['AU', 'NZ', 'FJ']],
@@ -90,7 +108,11 @@ export function CountryList({ rows, disabled }: { rows: CountryRow[]; disabled: 
       </div>
 
       <div className="card-body">
-        {!rows.some(visible) && <p className="muted small">No countries match.</p>}
+        {!rows.some(visible) && (
+          <p className="muted small" role="status">
+            No countries match.
+          </p>
+        )}
         {groups.map((g) => {
           const anyOff = g.items.filter(visible).some((r) => !on.has(r.code));
           return (
@@ -103,6 +125,7 @@ export function CountryList({ rows, disabled }: { rows: CountryRow[]; disabled: 
                 <button
                   type="button"
                   className="btn btn-quiet btn-sm"
+                  aria-label={`${anyOff ? 'Turn on all' : 'Turn off all'} in ${g.name}`}
                   onClick={() => set(g.items, anyOff)}
                 >
                   {anyOff ? 'All' : 'None'}
@@ -134,7 +157,12 @@ export function CountryList({ rows, disabled }: { rows: CountryRow[]; disabled: 
         </span>
         {dirty && <span className="small cty-dirty">Unsaved changes</span>}
         <span className="cty-spacer" />
-        <button type="button" className="btn btn-outline" disabled={!dirty} onClick={() => setOn(initial)}>
+        <button
+          type="button"
+          className="btn btn-outline"
+          disabled={!dirty}
+          onClick={() => setOn(initial)}
+        >
           Reset
         </button>
         <button type="submit" className="btn">
