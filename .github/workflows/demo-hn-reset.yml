@@ -1,0 +1,47 @@
+name: Demo reset
+
+# Nightly rebuild of the public Show HN demo account (apps/agent-mcp/scripts/demo-hn.ts).
+# Needs repo secrets DEMO_SUPABASE_URL, DEMO_ANON_KEY, DEMO_SERVICE_KEY (production service role)
+# and DEMO_PASSWORD. Without them the job ends green with a notice; the account then just keeps its data.
+# Refuses to run until the public-demo guard migration is deployed.
+
+on:
+  schedule:
+    - cron: '30 20 * * *' # 02:00 IST
+  workflow_dispatch:
+
+concurrency:
+  group: demo-hn-reset
+
+jobs:
+  reset:
+    runs-on: ubuntu-latest
+    env:
+      DEMO_SUPABASE_URL: ${{ secrets.DEMO_SUPABASE_URL }}
+      DEMO_ANON_KEY: ${{ secrets.DEMO_ANON_KEY }}
+      DEMO_SERVICE_KEY: ${{ secrets.DEMO_SERVICE_KEY }}
+      DEMO_PASSWORD: ${{ secrets.DEMO_PASSWORD }}
+    steps:
+      - name: Check secrets
+        id: have
+        run: |
+          if [ -z "$DEMO_SERVICE_KEY" ] || [ -z "$DEMO_PASSWORD" ] || [ -z "$DEMO_ANON_KEY" ] || [ -z "$DEMO_SUPABASE_URL" ]; then
+            echo "::notice::Demo reset skipped: DEMO_* secrets are not set"
+            echo "run=false" >> "$GITHUB_OUTPUT"
+          else
+            echo "run=true" >> "$GITHUB_OUTPUT"
+          fi
+      - if: steps.have.outputs.run == 'true'
+        uses: actions/checkout@v7
+      - if: steps.have.outputs.run == 'true'
+        uses: pnpm/action-setup@v6
+      - if: steps.have.outputs.run == 'true'
+        uses: actions/setup-node@v7
+        with:
+          node-version-file: .nvmrc
+          cache: pnpm
+      - if: steps.have.outputs.run == 'true'
+        run: pnpm install --frozen-lockfile --filter @waves/agent-mcp...
+      - if: steps.have.outputs.run == 'true'
+        working-directory: apps/agent-mcp
+        run: pnpm exec tsx scripts/demo-hn.ts

@@ -390,6 +390,7 @@ describe('writes: every company table and the RPCs', () => {
       waves_create_group: 'creates a new group (never requires two-step yet)',
       waves_delete_my_account: 'erases the caller; anonymising own member rows is allowed',
       waves_find_person: 'returns a profile id by contact, no company data',
+      waves_guard_demo_invites: 'trigger that only refuses; writes nothing',
       waves_import_into_group: 'writes expenses (guarded)',
       waves_import_ledger: 'writes expenses (guarded)',
       waves_log_member_changes: 'trigger on a guarded write',
