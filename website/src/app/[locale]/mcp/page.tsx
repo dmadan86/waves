@@ -414,7 +414,7 @@ export default async function McpPage({ params }: { params: Promise<{ locale: st
                   src="/mcp/consent.webp"
                   alt="The Waves approval page: what the assistant can read and add, that it acts as you and cannot move money, with Approve and Deny buttons."
                   width={1000}
-                  height={477}
+                  height={387}
                   sizes="(min-width: 1024px) 640px, 90vw"
                   className="h-auto w-full rounded-2xl shadow-[var(--w-shadow-card)]"
                 />
