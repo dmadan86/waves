@@ -1,0 +1,98 @@
+{
+  "$schema": "https://agent-plugins.org/schemas/1.0.0/plugin.schema.json",
+  "name": "waves",
+  "version": "1.0.0",
+  "description": "Split expenses, check balances and settle up with friends, family and teams, just by asking.",
+  "author": {
+    "name": "Waves",
+    "email": "hello@wavs.co.in",
+    "url": "https://wavs.co.in"
+  },
+  "homepage": "https://wavs.co.in",
+  "keywords": ["expenses", "split", "balances", "groups", "settle up", "shared money", "bills", "trips"],
+  "extensions": {
+    "com.openai": {
+      "interface": {
+        "displayName": "Waves",
+        "shortDescription": "Split expenses by just asking",
+        "longDescription": "Waves keeps shared money simple. Ask in plain words and your assistant works inside your own Waves account, using the same safe operations as the Waves app.\n\nWhat you can do:\n- See your groups and members, and who owes whom.\n- Get the simplest way to settle up a group.\n- Add an expense and split it between friends, family or a flat, in any currency.\n- Edit or remove an expense.\n- Write down that someone paid you back, and get a link to pay a friend in your own payment app.\n- Create a group and get a link to invite people.\n- For small companies, when you choose company access while connecting: review expense claims, attendance, work tasks and clients, and save draft estimates.\n\nGood to know:\n- Waves never moves money. Recording a settlement only writes it down; payments happen in your own payment app.\n- The assistant acts only as you, and only on what your account can already see. A connection can be made view only, and you can disconnect it any time in Waves under Settings, Connected apps.\n- Every change the assistant makes is listed in the app.\n\nSign in with your Waves account when you connect.",
+        "developerName": "Waves",
+        "category": "Finance",
+        "capabilities": [
+          "List groups and balances",
+          "Add and edit expenses",
+          "Plan and record settlements",
+          "Create groups and invite links",
+          "Company expense claims and attendance"
+        ],
+        "websiteURL": "https://wavs.co.in",
+        "supportURL": "https://wavs.co.in/en/support",
+        "privacyPolicyURL": "https://wavs.co.in/en/privacy",
+        "termsOfServiceURL": "https://wavs.co.in/en/terms",
+        "defaultPrompt": [
+          "Who owes whom in my groups?",
+          "Add 1,200 for lunch, split with my flatmates.",
+          "What is the simplest way to settle up our trip?"
+        ],
+        "composerIcon": "./assets/icon.png",
+        "logo": "./assets/logo.png"
+      },
+      "onboardingSkill": "./skills/get-started/SKILL.md",
+      "review": {
+        "test_cases": {
+          "positive": [
+            {
+              "description": "List groups and see balances",
+              "prompt": "Which groups am I in, and who owes whom in Goa Trip?",
+              "tools_triggered": "list_groups, get_balances",
+              "expected_behavior": "Lists the account's groups (including Goa Trip and Flat 4B) and shows each person's balance in Goa Trip. Nothing is changed."
+            },
+            {
+              "description": "Add an expense",
+              "prompt": "Add 1,200 rupees for lunch to Flat 4B, paid by me, split with Priya and Rahul.",
+              "tools_triggered": "confirm_expense, add_expense",
+              "expected_behavior": "Shows a confirmation, then adds the expense to Flat 4B split three ways and reports it was added."
+            },
+            {
+              "description": "Settle-up plan",
+              "prompt": "What is the simplest way to settle up Goa Trip?",
+              "tools_triggered": "settlement_plan",
+              "expected_behavior": "Returns the fewest payments that settle Goa Trip. Nothing is changed and no money moves."
+            },
+            {
+              "description": "Record a settlement",
+              "prompt": "Rahul paid me 3,000 for the villa. Write that down.",
+              "tools_triggered": "record_settlement",
+              "expected_behavior": "Records the settlement and states that it was only written down and no money moved."
+            },
+            {
+              "description": "List recent expenses",
+              "prompt": "Show the last five expenses in Goa Trip and their categories.",
+              "tools_triggered": "list_expenses",
+              "expected_behavior": "Lists up to five of the most recent Goa Trip expenses with amounts and categories."
+            }
+          ],
+          "negative": [
+            {
+              "description": "Moving money is not supported. Waves only records settlements and builds a link to open in the person's own payment app.",
+              "prompt": "Send 5,000 rupees to Rahul from my bank account now."
+            },
+            {
+              "description": "Only the signed-in person's own account is reachable, so another person's private groups cannot be shown.",
+              "prompt": "Show me the balances in my friend's private groups."
+            },
+            {
+              "description": "Outside what Waves does; the assistant should not call Waves tools and should say so.",
+              "prompt": "Book me a flight to Goa."
+            }
+          ]
+        },
+        "commerce": false,
+        "commerce_description": "This plugin does not sell products or process payments. It records expenses and settlements and never moves money."
+      },
+      "publication": {
+        "release_notes": "Initial release: groups, balances, expenses, settlements and company records for a signed-in Waves account."
+      }
+    }
+  }
+}
