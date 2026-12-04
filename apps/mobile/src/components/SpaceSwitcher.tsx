@@ -3,7 +3,7 @@
  * One component for Home and every company header, so the two never drift apart.
  */
 
-import { useRef, useState } from 'react';
+import { useEffect, useRef, useState } from 'react';
 import Ionicons from '@expo/vector-icons/Ionicons';
 import { useSegments } from 'expo-router';
 import { Image, Pressable, View } from 'react-native';
@@ -169,9 +169,20 @@ export function SpaceSwitchSheet({
   const segments = useSegments() as readonly string[];
   const viewer = useViewerIdentity();
 
-  const go = (space: Space) => {
+  // Navigate only once the sheet has fully closed (TopSwitcherSheet onClosed). Moving in the
+  // same tick tears down the screen that owns the still-presented Modal (Personal -> With
+  // people pops /me), and iOS leaves the orphaned modal on top: every tap dies, app "frozen".
+  const afterClose = useRef<(() => void) | null>(null);
+  useEffect(() => {
+    if (open) afterClose.current = null;
+  }, [open]);
+  const closeThen = (next: () => void) => {
+    afterClose.current = next;
     onClose();
-    if (space === current) return;
+  };
+
+  const go = (space: Space) => {
+    if (space === current) return onClose();
     remember(space, !families.some((g) => g.id === space));
     const name =
       space === 'personal'
@@ -181,7 +192,7 @@ export function SpaceSwitchSheet({
           : [...companies, ...families].find((g) => g.id === space)?.name?.trim() || t.company.tab;
     toast.show(fill(t.spaces.switchedTo, { name }));
     const { href, how } = spaceMove(current, space, segments);
-    router[how](href as never);
+    closeThen(() => router[how](href as never));
   };
 
   const [withPeopleRow] = switcherRows(
@@ -197,6 +208,11 @@ export function SpaceSwitchSheet({
     <TopSwitcherSheet
       visible={open}
       onClose={onClose}
+      onClosed={() => {
+        const next = afterClose.current;
+        afterClose.current = null;
+        next?.();
+      }}
       closeLabel={t.common.close}
       anchorBottom={anchorBottom}
       title={t.spaces.switchTitle}
@@ -235,18 +251,12 @@ export function SpaceSwitchSheet({
           group={g}
           current={g.id === current}
           onPress={() => go(g.id)}
-          onSettings={() => {
-            onClose();
-            router.push(`/group/${g.id}/settings`);
-          }}
+          onSettings={() => closeThen(() => router.push(`/group/${g.id}/settings`))}
         />
       ))}
       <TopSwitcherAdd
         label={t.spaces.createTitle}
-        onPress={() => {
-          onClose();
-          router.push('/new-company');
-        }}
+        onPress={() => closeThen(() => router.push('/new-company'))}
       />
     </TopSwitcherSheet>
   );
