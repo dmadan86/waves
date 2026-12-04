@@ -1644,6 +1644,17 @@ export interface UiStrings {
     upgradeHint: string;
     yourAccount: string;
     yourAccountHint: string;
+    finishTitle: string;
+    finishName: string;
+    finishNameHint: string;
+    finishPhoto: string;
+    finishPhotoHint: string;
+    finishContact: string;
+    finishContactHint: string;
+    finishCountry: string;
+    finishCountryHint: string;
+    finishPayment: string;
+    finishPaymentHint: string;
     notifications: string;
     notificationsHint: string;
     importSplitwise: string;
@@ -11183,6 +11194,17 @@ const en: UiStrings = {
     upgradeHint: 'Free plan',
     yourAccount: 'Your account',
     yourAccountHint: 'Email, phone, or a linked account',
+    finishTitle: 'Finish your profile · {done} of {total}',
+    finishName: 'Add your name',
+    finishNameHint: 'So friends know it’s you',
+    finishPhoto: 'Add a photo',
+    finishPhotoHint: 'Friends spot you faster in groups',
+    finishContact: 'Add an email or phone',
+    finishContactHint: 'Keeps your account safe if you change phones',
+    finishCountry: 'Set your country',
+    finishCountryHint: 'Picks your currency and payment apps',
+    finishPayment: 'Add how you get paid',
+    finishPaymentHint: 'UPI or PayPal, so friends can pay you back in one tap',
     notifications: 'Notifications',
     notificationsHint: 'Only what involves me',
     importSplitwise: 'Import your data',
@@ -20187,6 +20209,17 @@ const ta: UiStrings = {
     upgradeHint: 'இலவசத் திட்டம்',
     yourAccount: 'உங்கள் கணக்கு',
     yourAccountHint: 'மின்னஞ்சல், தொலைபேசி, அல்லது இணைத்த கணக்கு',
+    finishTitle: 'உங்கள் சுயவிவரத்தை முடிக்கவும் · {done}/{total}',
+    finishName: 'உங்கள் பெயரைச் சேர்க்கவும்',
+    finishNameHint: 'நண்பர்கள் உங்களை அடையாளம் காண',
+    finishPhoto: 'புகைப்படம் சேர்க்கவும்',
+    finishPhotoHint: 'குழுக்களில் நண்பர்கள் உங்களை எளிதில் காண',
+    finishContact: 'மின்னஞ்சல் அல்லது தொலைபேசியைச் சேர்க்கவும்',
+    finishContactHint: 'தொலைபேசி மாற்றினாலும் கணக்கு பாதுகாப்பாக இருக்கும்',
+    finishCountry: 'உங்கள் நாட்டைத் தேர்ந்தெடுக்கவும்',
+    finishCountryHint: 'உங்கள் நாணயம் மற்றும் கட்டண செயலிகளைத் தேர்வு செய்யும்',
+    finishPayment: 'பணம் பெறும் வழியைச் சேர்க்கவும்',
+    finishPaymentHint: 'UPI அல்லது PayPal: நண்பர்கள் ஒரே தட்டலில் திருப்பிச் செலுத்தலாம்',
     notifications: 'அறிவிப்புகள்',
     notificationsHint: 'என்னைச் சார்ந்தவை மட்டும்',
     importSplitwise: 'உங்கள் தரவை இறக்குமதி செய்',
@@ -29248,6 +29281,17 @@ const hi: UiStrings = {
     upgradeHint: 'मुफ़्त प्लान',
     yourAccount: 'आपका खाता',
     yourAccountHint: 'ईमेल, फ़ोन, या कोई लिंक किया खाता',
+    finishTitle: 'अपनी प्रोफ़ाइल पूरी करें · {total} में से {done}',
+    finishName: 'अपना नाम जोड़ें',
+    finishNameHint: 'ताकि दोस्त आपको पहचानें',
+    finishPhoto: 'फ़ोटो जोड़ें',
+    finishPhotoHint: 'ग्रुप में दोस्त आपको जल्दी पहचानें',
+    finishContact: 'ईमेल या फ़ोन जोड़ें',
+    finishContactHint: 'फ़ोन बदलने पर भी खाता सुरक्षित रहे',
+    finishCountry: 'अपना देश चुनें',
+    finishCountryHint: 'आपकी मुद्रा और पेमेंट ऐप तय करता है',
+    finishPayment: 'पैसे पाने का तरीका जोड़ें',
+    finishPaymentHint: 'UPI या PayPal, ताकि दोस्त एक टैप में पैसे लौटा सकें',
     notifications: 'सूचनाएँ',
     notificationsHint: 'सिर्फ़ वही जिनसे मेरा वास्ता है',
     importSplitwise: 'अपना डेटा आयात करें',
@@ -38260,6 +38304,17 @@ const ar: UiStrings = {
     upgradeHint: 'خطة مجانية',
     yourAccount: 'حسابك',
     yourAccountHint: 'بريد، هاتف، أو حساب مرتبط',
+    finishTitle: 'أكمل ملفك الشخصي · {done} من {total}',
+    finishName: 'أضف اسمك',
+    finishNameHint: 'ليعرفك أصدقاؤك',
+    finishPhoto: 'أضف صورة',
+    finishPhotoHint: 'ليجدك أصدقاؤك بسرعة في المجموعات',
+    finishContact: 'أضف بريدًا أو هاتفًا',
+    finishContactHint: 'يحمي حسابك إذا غيّرت هاتفك',
+    finishCountry: 'حدّد بلدك',
+    finishCountryHint: 'يحدد عملتك وتطبيقات الدفع',
+    finishPayment: 'أضف طريقة استلام الأموال',
+    finishPaymentHint: 'UPI أو PayPal ليردّ لك أصدقاؤك المبلغ بنقرة',
     notifications: 'الإشعارات',
     notificationsHint: 'ما يخصّني فقط',
     importSplitwise: 'استيراد بياناتك',
