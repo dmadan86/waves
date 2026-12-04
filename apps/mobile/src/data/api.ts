@@ -990,6 +990,8 @@ export interface InvitePreview {
   } | null;
   memberCount: number;
   claimable: { memberId: string; name: string | null }[];
+  /** A vendor's own invite: the join screen speaks of bills, not expenses and leave. */
+  vendor?: boolean;
 }
 
 export async function previewInvite(token: string): Promise<InvitePreview> {

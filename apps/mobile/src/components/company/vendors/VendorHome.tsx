@@ -4,6 +4,7 @@ import { ScrollView } from 'react-native';
 import { Button, Screen, Text, useTheme } from '@waves/ui';
 
 import { DashBody, DashHeader, useMoney } from '@/components/company/dashboard/parts';
+import { useCompanyRefresh } from '@/components/company/useCompanyRefresh';
 import { VendorLineForm } from '@/components/company/vendors/forms';
 import { BankChangedNotice } from '@/components/company/details/DetailsCard';
 import { useCompanyCard, useBankNotice } from '@/data/companyDetails';
@@ -20,6 +21,7 @@ import { useBottomClearance } from '@/lib/clearance';
 export function VendorHome({ groupId }: { groupId: string }) {
   const theme = useTheme();
   const clearance = useBottomClearance();
+  const refresh = useCompanyRefresh();
   const { t } = useStrings();
   const s = t.companyVendors;
   const company = useCompanyEntries(groupId);
@@ -33,7 +35,10 @@ export function VendorHome({ groupId }: { groupId: string }) {
   const balance = vendor ? (view.balances.get(vendor.id) ?? 0n) : 0n;
   return (
     <Screen edges={[]}>
-      <ScrollView contentContainerStyle={{ paddingBottom: clearance + theme.spacing.xl }}>
+      <ScrollView
+        refreshControl={refresh}
+        contentContainerStyle={{ paddingBottom: clearance + theme.spacing.xl }}
+      >
         <DashHeader
           groupId={groupId}
           view={company}

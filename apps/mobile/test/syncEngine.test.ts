@@ -603,6 +603,12 @@ describe('groupsNoLongerMine', () => {
     const queued = [{ groupId: 'g-b' }] as unknown as QueuedMutation[];
     expect(groupsNoLongerMine(mirror, queued, ['g-a'])).toEqual([]);
   });
+
+  it('drops a removed group despite queued work once the server has seen it (a removed vendor)', () => {
+    const seen = { ...mirror, cursors: { 'g-b': 7 } } as unknown as MirrorState;
+    const queued = [{ groupId: 'g-b' }] as unknown as QueuedMutation[];
+    expect(groupsNoLongerMine(seen, queued, ['g-a'])).toEqual(['g-b']);
+  });
 });
 
 describe('network gates and failure handling', () => {

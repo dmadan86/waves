@@ -1111,6 +1111,7 @@ function CompanyEntryScreenInner() {
               <Text variant="caption" tone="muted">
                 {[
                   `${t.company.savedAnother} ✓ ${saved.summary}`,
+                  view.entries.find((e) => e.id === saved.id)?.pending ? t.company.willSend : null,
                   // Say where it went: an employee's claim now waits for a manager.
                   view.entries.find((e) => e.id === saved.id)?.status === 'submitted'
                     ? t.company.awaiting

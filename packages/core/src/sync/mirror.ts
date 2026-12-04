@@ -1907,6 +1907,8 @@ export function materialiseCompanyEntries(
     readonly myMemberId?: string | null;
     /** The viewer is a manager: their queued company-paid entries come out of their pool. */
     readonly myIsManager?: boolean;
+    /** The viewer is an owner: money they give out (advance, reimbursement) is approved at once, like a manager's. */
+    readonly myIsAdmin?: boolean;
     /** The company needs approval: a queued entry reads as submitted, not approved. */
     readonly approvalsEnabled?: boolean;
   },
@@ -1968,7 +1970,15 @@ export function materialiseCompanyEntries(
         occurred_on: data.occurredOn ?? mutation.clientCreatedAt.slice(0, 10),
         direction:
           payload.entryKind === 'reimbursement' ? (data.direction ?? 'company_to_employee') : null,
-        status: options.approvalsEnabled && data.paidByCompany !== true ? 'submitted' : 'approved',
+        status:
+          options.approvalsEnabled &&
+          data.paidByCompany !== true &&
+          !(
+            (payload.entryKind === 'advance' || payload.entryKind === 'reimbursement') &&
+            (options.myIsManager || options.myIsAdmin)
+          )
+            ? 'submitted'
+            : 'approved',
         note: data.note ?? null,
         deleted_at: null,
         created_by: options.myMemberId ?? null,

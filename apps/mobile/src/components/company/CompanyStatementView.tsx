@@ -701,7 +701,7 @@ function Bubble({
           showDate(entry.occurredOn, locale),
           waiting ? (entry.status === 'rejected' ? t.company.rejected : t.company.awaiting) : null,
           needsBill ? t.company.billDue : null,
-          entry.pending ? '\u23F2' : null,
+          entry.pending ? t.company.willSend : null,
           running === null ? null : `${t.company.balance}: ${fmt(running)}`,
         ]
           .filter(Boolean)

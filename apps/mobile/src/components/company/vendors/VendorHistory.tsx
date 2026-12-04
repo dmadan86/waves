@@ -96,7 +96,7 @@ export function VendorHistory({
                   line.kind === 'payment'
                     ? () =>
                         router.push(`/group/${groupId}/company-vendor-receipt?entryId=${line.id}`)
-                    : undefined
+                    : () => router.push(`/group/${groupId}/company-vendor-line?entryId=${line.id}`)
                 }
                 amount={`${line.kind === 'bill' ? '+' : '−'}${fmt(line.amount)}`}
                 subtitle={[
@@ -104,6 +104,7 @@ export function VendorHistory({
                   line.method ? methods[line.method] : null,
                   line.dueOn ? fill(s.dueOn, { date: line.dueOn }) : null,
                   line.note,
+                  line.status === 'rejected' ? line.reviewNote : null,
                 ]
                   .filter(Boolean)
                   .join(' · ')}

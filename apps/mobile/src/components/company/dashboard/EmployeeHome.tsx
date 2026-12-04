@@ -19,6 +19,7 @@ import { LeaveBalanceCard } from '@/components/company/LeaveBalances';
 import { UpcomingTimeOff } from '@/components/company/UpcomingTimeOff';
 import { VoiceAddedStrip } from '@/components/VoiceAddedStrip';
 import { DashBody, DashHeader, useMoney } from '@/components/company/dashboard/parts';
+import { useCompanyRefresh } from '@/components/company/useCompanyRefresh';
 import { CompanyStatementView } from '@/components/company/CompanyStatementView';
 import { ListRow, StandardCard } from '@/components/standard';
 import { useCompanyEntries, useCompanyPeople, useCompanySuspended } from '@/data/companyEntries';
@@ -30,6 +31,7 @@ import { useBottomClearance } from '@/lib/clearance';
 export function EmployeeHome({ groupId }: { groupId: string }) {
   const theme = useTheme();
   const clearance = useBottomClearance();
+  const refresh = useCompanyRefresh();
   const { t } = useStrings();
   const view = useCompanyEntries(groupId);
   const suspended = useCompanySuspended(groupId);
@@ -66,6 +68,7 @@ export function EmployeeHome({ groupId }: { groupId: string }) {
   return (
     <Screen edges={[]}>
       <ScrollView
+        refreshControl={refresh}
         contentContainerStyle={{ paddingBottom: clearance + 24 }}
         showsVerticalScrollIndicator={false}
       >

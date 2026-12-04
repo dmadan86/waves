@@ -717,13 +717,23 @@ function CompanyWagesScreenInner() {
                                   : t.company.wagesSetPay}
                             </Text>
                             {line ? (
-                              <Text variant="micro" tone="muted" numberOfLines={1}>
-                                {line.calcMode === 'days_rate'
-                                  ? fill(t.company.wagesRateTimesDays, {
-                                      rate: fmt(line.rateMinor ?? 0n),
-                                      n: line.days ?? '',
-                                    })
-                                  : t.company.wagesFixedTag}
+                              <Text variant="micro" tone="muted" numberOfLines={2}>
+                                {[
+                                  line.calcMode === 'days_rate'
+                                    ? fill(t.company.wagesRateTimesDays, {
+                                        rate: fmt(line.rateMinor ?? 0n),
+                                        n: line.days ?? '',
+                                      })
+                                    : t.company.wagesFixedTag,
+                                  // Net can read ₹0.00 when the advance covers the wage: say why.
+                                  line.recovery > 0n
+                                    ? fill(t.company.wagesAdvanceCut, {
+                                        amount: fmt(line.recovery),
+                                      })
+                                    : null,
+                                ]
+                                  .filter(Boolean)
+                                  .join(' · ')}
                               </Text>
                             ) : null}
                           </View>
@@ -898,7 +908,7 @@ function CompanyWagesScreenInner() {
       </ScrollView>
       <EditTextSheet
         visible={rateFor !== null}
-        title={t.company.rateTitle}
+        title={t.company.wageRateTitle}
         hint={view.currency}
         value=""
         autoCapitalize="none"

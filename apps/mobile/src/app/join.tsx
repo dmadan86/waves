@@ -200,9 +200,13 @@ export default function JoinScreen() {
         isAccountRequired(caught)
           ? t.misc.joinAccountRequired
           : isRemovedFromGroup(caught)
-            ? t.misc.joinRemoved
+            ? preview?.group?.type === 'company'
+              ? t.misc.joinRemovedCompany
+              : t.misc.joinRemoved
             : isLeftGroup(caught)
-              ? t.misc.joinLeft
+              ? preview?.group?.type === 'company'
+                ? t.misc.joinLeftCompany
+                : t.misc.joinLeft
               : friendlyError(caught, t.misc.couldNotJoin, 'join.accept'),
       );
     } finally {
@@ -372,15 +376,19 @@ export default function JoinScreen() {
       ? [
           {
             icon: 'add-circle',
-            title: t.misc.joinCompanyAddTitle,
-            body: t.misc.joinCompanyAddBody,
+            title: preview.vendor ? t.misc.joinVendorAddTitle : t.misc.joinCompanyAddTitle,
+            body: preview.vendor ? t.misc.joinVendorAddBody : t.misc.joinCompanyAddBody,
           },
           {
             icon: 'lock-closed',
             title: t.misc.joinCompanyPrivateTitle,
             body: t.misc.joinCompanyPrivateBody,
           },
-          { icon: 'people', title: t.misc.joinCompanyTeamTitle, body: t.misc.joinCompanyTeamBody },
+          {
+            icon: 'people',
+            title: preview.vendor ? t.misc.joinVendorTeamTitle : t.misc.joinCompanyTeamTitle,
+            body: preview.vendor ? t.misc.joinVendorTeamBody : t.misc.joinCompanyTeamBody,
+          },
         ]
       : [
           { icon: 'flash', title: t.misc.joinFeatureQuickTitle, body: t.misc.joinFeatureQuickBody },

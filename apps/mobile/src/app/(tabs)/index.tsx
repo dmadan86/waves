@@ -265,21 +265,23 @@ function HomeScreen() {
   // from the moment we know it is owed (ready, not seen), through the wait for
   // data and the tour itself, until it finishes and marks itself seen. While it
   // holds the slot the daily tip stands down; see `TipSheet`.
+  // Home stays mounted under every screen opened from it. An unseen tour that claimed the queue
+  // from there held the top slot while unable to start, starving the push and phone asks.
+  const navigation = useNavigation();
+  const [focused, setFocused] = useState(() => navigation.isFocused());
   const tourSlot = usePromptSlot({
     id: 'tour',
     priority: 100,
     // The tour follows full-screen onboarding, but still spends the single
     // launch prompt allowance before every other launch-time ask.
     allowAfterPrompt: true,
-    active: tour.active || (tour.ready && !tour.seen),
+    active: tour.active || (tour.ready && !tour.seen && focused),
   });
 
   const tourStarted = useRef(false);
   // The tour waits for the intro, any dialog/sheet/ad/permission prompt, this
   // screen being focused, and entrance animations to finish (`lib/firstRun`).
   const overlayIsBusy = useOverlayBusy();
-  const navigation = useNavigation();
-  const [focused, setFocused] = useState(() => navigation.isFocused());
   useEffect(() => {
     const off = [
       navigation.addListener('focus', () => setFocused(true)),

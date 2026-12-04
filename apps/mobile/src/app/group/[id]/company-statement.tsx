@@ -345,6 +345,14 @@ export default function CompanyStatementScreen() {
                       ? () => router.push(`/group/${groupId}/company-entry?member=${member.id}`)
                       : undefined
                   }
+                  onGiveAdvance={
+                    canEdit && view.isAdmin && member.id !== view.me?.id
+                      ? () =>
+                          router.push(
+                            `/group/${groupId}/company-entry?member=${member.id}&kind=advance`,
+                          )
+                      : undefined
+                  }
                   datesSummary={canDates || datesSummary ? datesSummary : null}
                   onDates={canDates ? () => setDatesOpen(true) : undefined}
                   typeText={typeText}

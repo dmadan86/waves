@@ -1,9 +1,11 @@
 import { useLocalSearchParams } from 'expo-router';
+import { useState } from 'react';
 import { ScrollView, View } from 'react-native';
 
 import { Button, Screen, Text, useTheme } from '@waves/ui';
 
 import { CompanyEntryPhotos } from '@/components/company/CompanyEntryPhotos';
+import { RejectBillSheet } from '@/components/company/vendors/RejectBillSheet';
 import { Pill, useMethodLabels, useVendorFormat } from '@/components/company/vendors/parts';
 import { PlainHeader, ScenicBody, StandardCard } from '@/components/standard';
 import { useCompanySuspended } from '@/data/companyEntries';
@@ -29,7 +31,8 @@ export default function CompanyVendorLineScreen() {
   const canManage = raw.canManage && !suspended;
   const f = useVendorFormat(raw.currency);
   const methods = useMethodLabels();
-  const { confirm, choose } = useDialog();
+  const { confirm } = useDialog();
+  const [rejecting, setRejecting] = useState(false);
   const review = useReviewVendorLine(id);
   const remove = useVoidVendorLine(id);
   const received = useMarkVendorPaymentReceived(id);
@@ -117,21 +120,7 @@ export default function CompanyVendorLineScreen() {
                 style={{ flex: 1 }}
                 label={s.reject}
                 disabled={review.isPending}
-                onPress={async () => {
-                  const note = await choose({
-                    title: s.rejectWhy,
-                    options: [
-                      { id: s.rejectWrongAmount, label: s.rejectWrongAmount },
-                      { id: s.rejectNotOurs, label: s.rejectNotOurs },
-                      { id: '', label: s.rejectSkip },
-                    ],
-                  });
-                  if (note !== null)
-                    review.mutate(
-                      { line, to: 'rejected', note: note || null },
-                      { onSuccess: () => goBack() },
-                    );
-                }}
+                onPress={() => setRejecting(true)}
               />
               <Button
                 style={{ flex: 1 }}
@@ -152,6 +141,17 @@ export default function CompanyVendorLineScreen() {
               onPress={() => received.mutate({ entryId: line.id, received: true })}
             />
           ) : null}
+          <RejectBillSheet
+            visible={rejecting}
+            pending={review.isPending}
+            onClose={() => setRejecting(false)}
+            onReject={(note) =>
+              review.mutate(
+                { line, to: 'rejected', note },
+                { onSuccess: () => goBack(), onSettled: () => setRejecting(false) },
+              )
+            }
+          />
           {canRemove ? (
             <Button
               fullWidth
