@@ -348,7 +348,7 @@ BEGIN
  IF length(v_reason)<1 THEN RAISE EXCEPTION 'REASON_REQUIRED' USING ERRCODE='check_violation'; END IF;
  IF length(v_reason)>500 THEN RAISE EXCEPTION 'INVALID_DATA' USING ERRCODE='check_violation'; END IF;
  -- A reimbursement already took this run's recovery into account, and a later run's recovery was computed after it.
- IF r.reimbursement_id IS NOT NULL OR EXISTS(SELECT 1 FROM public.company_entries x WHERE x.group_id=r.group_id AND x.member_id=r.member_id AND x.entry_kind='wage_payment' AND x.deleted_at IS NULL AND x.id<>r.id AND x.period_end>r.period_end) THEN
+ IF r.reimbursement_id IS NOT NULL OR EXISTS(SELECT 1 FROM public.company_entries x WHERE x.group_id=r.group_id AND x.member_id=r.member_id AND x.entry_kind='wage_payment' AND x.deleted_at IS NULL AND x.id<>r.id AND (x.period_end>r.period_end OR (r.wage_due_minor IS NOT NULL AND x.due_paid_minor IS NOT NULL AND x.created_at>r.created_at))) THEN
   RAISE EXCEPTION 'UNDO_LATER_DEPENDS' USING ERRCODE='check_violation'; END IF;
  PERFORM set_config('waves.company_undo',r.id::text,true); PERFORM set_config('waves.company_reimburse',r.id::text,true);
  UPDATE public.company_entries SET reimbursement_id=NULL,status='approved',version=version+1,updated_by=actor,updated_at=now() WHERE reimbursement_id=r.id AND id<>r.id;

@@ -235,6 +235,7 @@ CREATE OR REPLACE FUNCTION public.waves_pref_key_for_kind(p_kind text) RETURNS t
     WHEN 'company_claim_rejected'    THEN 'companyUpdates'
     WHEN 'company_claim_reimbursed'  THEN 'companyUpdates'
     WHEN 'company_payment'           THEN 'companyUpdates'
+    WHEN 'company_payment_undone'    THEN 'companyUpdates'
     WHEN 'company_task_assigned'     THEN 'companyUpdates'
     WHEN 'company_task_done'         THEN 'companyUpdates'
     WHEN 'company_task_blocked'      THEN 'companyUpdates'

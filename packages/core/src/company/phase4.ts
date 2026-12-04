@@ -188,12 +188,8 @@ export function outstandingAdvance(
     else if (e.kind === 'wage_payment' && e.reimbursementId === null && e.occurredOn <= through)
       recovered += e.recoveryMinor ?? 0n;
     // An owner's write-off clears part of the advance without cash.
-    else if (
-      e.kind === 'advance_writeoff' &&
-      e.status === 'approved' &&
-      e.reimbursementId === null &&
-      e.occurredOn <= through
-    )
+    else if (e.kind === 'advance_writeoff' && e.status === 'approved' && e.reimbursementId === null)
+      // any date: a forgiven advance is never recovered by a backdated run
       recovered += e.amount;
     // Cash the employee handed back reduces what they still owe.
     else if (
