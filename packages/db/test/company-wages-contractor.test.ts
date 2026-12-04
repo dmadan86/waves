@@ -359,6 +359,22 @@ describe('contractor wages: recovery, deductions, rounding, part pay', () => {
     }));
 });
 
+describe('advance write-off in the recovery sum', () => {
+  it('an approved write-off lowers what a wage run takes back', () =>
+    isolated(async () => {
+      await user(0, () => advance(2, '1000'));
+      // The kind itself arrives with the leaving flow; allow it for this test only (rolled back).
+      await db.query('ALTER TABLE company_entries DROP CONSTRAINT company_entries_kind_v4');
+      await db.query(
+        "INSERT INTO company_entries(id,group_id,member_id,entry_kind,amount,currency,calc_mode,occurred_on,status,created_by,updated_by) VALUES($1,$2,$3,'advance_writeoff',300,'INR','typed','2026-10-25','approved',$4,$4)",
+        [randomUUID(), g.groupId, g.memberIds[2], g.memberIds[0]],
+      );
+      const l = typed(2, '2000', { expectedRecoveryMinor: '700', expectedNetMinor: '1300' });
+      await wage([l]);
+      expect(await paidRow(l)).toMatchObject({ recovery_minor: '700', amount: '1300' });
+    }));
+});
+
 describe('wage run date bounds', () => {
   const day = (offset: number) =>
     new Date(Date.now() + offset * 86400000).toISOString().slice(0, 10);

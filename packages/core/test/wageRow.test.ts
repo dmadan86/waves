@@ -19,10 +19,20 @@ describe('startingRow: prefill from the saved pay type', () => {
     expect(start({}, 0n).mode).toBe('fixed_weekly');
   });
   it('monthly, hourly, piece and weekly carry their saved amounts', () => {
-    expect(start({ payType: 'monthly', payAmountMinor: '2200000' })).toMatchObject({
-      mode: 'fixed_monthly',
-      fixed: '22000.00',
-    });
+    const monthly = { payType: 'monthly' as const, payAmountMinor: '2200000' };
+    // A week never prefills the whole monthly salary; a month-long period does.
+    expect(start(monthly)).toMatchObject({ mode: 'fixed_monthly', fixed: '' });
+    expect(
+      startingRow({
+        saved: monthly,
+        dailyRate: 0n,
+        currency: 'INR',
+        daysText: '',
+        hoursText: '',
+        otHoursText: '',
+        periodDays: 30,
+      }).fixed,
+    ).toBe('22000.00');
     expect(
       start({
         payType: 'hourly',
@@ -53,6 +63,12 @@ describe('rowTerms', () => {
     const ok = rowTerms({ ...start(), otRate: '100' }, ctx);
     expect(ok.invalid).toBe(false);
     expect(ok.terms).toMatchObject({ otHours: '3', otRateMinor: 10000n });
+  });
+  it('daily with no rate set waits instead of paying zero', () => {
+    expect(rowTerms(start({}, 0n), { ...ctx, dailyRate: 0n }).terms).toBeNull();
+    expect(
+      rowTerms({ ...start({}, 0n), mode: 'days_rate' }, { ...ctx, dailyRate: 0n }).terms,
+    ).toBeNull();
   });
   it('missing main figure leaves the line out, not invalid', () => {
     expect(rowTerms({ ...start(), mode: 'qty_rate' }, ctx)).toEqual({

@@ -187,6 +187,14 @@ export function outstandingAdvance(
       advanced += e.amount;
     else if (e.kind === 'wage_payment' && e.reimbursementId === null && e.occurredOn <= through)
       recovered += e.recoveryMinor ?? 0n;
+    // An owner's write-off clears advance without cash (kind added by the leaving flow; harmless before it exists).
+    else if (
+      (e.kind as string) === 'advance_writeoff' &&
+      e.status === 'approved' &&
+      e.reimbursementId === null &&
+      e.occurredOn <= through
+    )
+      recovered += e.amount;
     // Cash the employee handed back reduces what they still owe.
     else if (
       e.kind === 'reimbursement' &&

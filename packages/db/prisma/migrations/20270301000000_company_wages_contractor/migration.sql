@@ -103,9 +103,6 @@ BEGIN
  IF NOT owner AND NOT EXISTS(SELECT 1 FROM public.group_members WHERE id=actor AND role::text='manager') THEN RAISE EXCEPTION 'ADMIN_ONLY' USING ERRCODE='insufficient_privilege'; END IF;
  IF p_run_id IS NULL OR p_period_start IS NULL OR p_period_end IS NULL OR p_period_start>p_period_end OR p_paid_on IS NULL OR jsonb_typeof(p_lines) IS DISTINCT FROM 'array' THEN RAISE EXCEPTION 'INVALID_DATA'; END IF;
  IF jsonb_array_length(p_lines) NOT BETWEEN 1 AND 100 THEN RAISE EXCEPTION 'INVALID_DATA'; END IF;
- -- Same date bounds as other company entries: nobody dates a payment in the future; a manager is also held to the back-date window.
- IF p_paid_on>current_date+1 THEN RAISE EXCEPTION 'INVALID_DATE: not in the future' USING ERRCODE='check_violation'; END IF;
- PERFORM public.waves_company_entry_bounds(1,p_paid_on,NOT owner);
  -- Authorization precedes replay: a former manager cannot retrieve a former-team result.
  FOR line IN SELECT value FROM jsonb_array_elements(p_lines) LOOP
   employee:=(line->>'memberId')::uuid;
@@ -119,6 +116,9 @@ BEGIN
   IF old.group_id=p_group_id AND old.request_hash=h THEN RETURN p_run_id; END IF;
   RAISE EXCEPTION 'IDEMPOTENCY_CONFLICT';
  END IF;
+ -- After the replay lookup, so an exact retry of a payment that already went through still answers. Same date bounds as other company entries: nobody dates a payment in the future; a manager is also held to the back-date window.
+ IF p_paid_on>current_date+1 THEN RAISE EXCEPTION 'INVALID_DATE: not in the future' USING ERRCODE='check_violation'; END IF;
+ PERFORM public.waves_company_entry_bounds(1,p_paid_on,NOT owner);
  FOR lock_id IN SELECT (l->>'memberId')::uuid FROM jsonb_array_elements(p_lines) l ORDER BY (l->>'memberId')::uuid LOOP
   PERFORM pg_advisory_xact_lock(hashtextextended(lock_id::text,3));
  END LOOP;
@@ -171,7 +171,7 @@ BEGIN
    IF r.group_id<>p_group_id OR r.member_id<>employee OR r.version IS DISTINCT FROM (claim->>'expectedVersion')::integer OR r.status<>'approved' OR r.deleted_at IS NOT NULL OR r.reimbursement_id IS NOT NULL OR r.reimbursement_details IS NOT NULL OR r.entry_kind NOT IN ('expense','allowance') OR (r.entry_kind='expense' AND r.calc_mode<>'distance_rate') OR r.occurred_on>p_period_end THEN RAISE EXCEPTION 'SELECTION_CHANGED'; END IF;
    claims:=claims+r.amount;
   END LOOP;
-  SELECT greatest(0,coalesce(sum(CASE WHEN entry_kind='advance' AND status='approved' AND reimbursement_id IS NULL AND occurred_on<=p_period_end THEN amount WHEN entry_kind='wage_payment' AND period_end<p_period_start AND reimbursement_id IS NULL THEN -recovery_minor WHEN entry_kind='reimbursement' AND direction='employee_to_company' AND status='approved' AND reimbursement_id IS NULL AND reimbursement_details IS NULL AND occurred_on<=p_period_end THEN -amount ELSE 0 END),0)) INTO outstanding FROM public.company_entries WHERE group_id=p_group_id AND member_id=employee AND deleted_at IS NULL;
+  SELECT greatest(0,coalesce(sum(CASE WHEN entry_kind='advance' AND status='approved' AND reimbursement_id IS NULL AND occurred_on<=p_period_end THEN amount WHEN entry_kind='wage_payment' AND period_end<p_period_start AND reimbursement_id IS NULL THEN -recovery_minor WHEN entry_kind='reimbursement' AND direction='employee_to_company' AND status='approved' AND reimbursement_id IS NULL AND reimbursement_details IS NULL AND occurred_on<=p_period_end THEN -amount WHEN entry_kind::text='advance_writeoff' AND status='approved' AND reimbursement_id IS NULL AND occurred_on<=p_period_end THEN -amount ELSE 0 END),0)) INTO outstanding FROM public.company_entries WHERE group_id=p_group_id AND member_id=employee AND deleted_at IS NULL;
   -- Splits divide the wage base (not the folded claims, which keep their own site) across sites.
   splits:=coalesce(line->'splits','[]'::jsonb); split_sum:=0;
   IF jsonb_typeof(splits) IS DISTINCT FROM 'array' OR jsonb_array_length(splits)>20 THEN RAISE EXCEPTION 'INVALID_SPLITS'; END IF;

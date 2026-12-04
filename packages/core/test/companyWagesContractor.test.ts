@@ -5,6 +5,7 @@ import {
   companyEntryFromRow,
   decimalTimesRate,
   entryDelta,
+  outstandingAdvance,
   emptyMirror,
   materialiseAttendance,
   reconcile,
@@ -44,6 +45,15 @@ describe('decimalTimesRate', () => {
     expect(decimalTimesRate('1.234', 2, 100n)).toBeNull();
     expect(decimalTimesRate('x', 2, 100n)).toBeNull();
     expect(decimalTimesRate('1', 2, -1n)).toBeNull();
+  });
+});
+
+describe('advance write-off', () => {
+  it('reduces the advance still to recover', () => {
+    const e = (row: Partial<CompanyEntryRow>) => entry({ occurred_on: '2026-11-01', ...row });
+    const adv = e({ id: 'a1', entry_kind: 'advance', amount: '1000' });
+    const off = e({ id: 'a2', entry_kind: 'advance_writeoff', amount: '300' });
+    expect(outstandingAdvance([adv, off], 'emp', '2026-11-30')).toBe(700n);
   });
 });
 

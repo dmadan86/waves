@@ -70,6 +70,9 @@ function shiftDay(iso: string, days: number): string {
   d.setUTCDate(d.getUTCDate() + days);
   return d.toISOString().slice(0, 10);
 }
+function daysBetween(a: string, b: string): number {
+  return Math.round((Date.parse(`${b}T00:00:00Z`) - Date.parse(`${a}T00:00:00Z`)) / 86400000) + 1;
+}
 function spanRange(span: Span, today: string): { start: string; end: string } {
   if (span === 'week') return { start: shiftDay(today, -6), end: today };
   if (span === 'last') return { start: shiftDay(today, -13), end: shiftDay(today, -7) };
@@ -206,6 +209,7 @@ function CompanyWagesScreenInner() {
       },
       dailyRate: rateOf(memberId),
       currency,
+      periodDays: daysBetween(from, endOf(memberId)),
       daysText: workedDaysText(attendance.values(), memberId, from, endOf(memberId), rule),
       hoursText: h.hours,
       otHoursText: h.otHours,
@@ -905,7 +909,10 @@ function CompanyWagesScreenInner() {
                                 ? () =>
                                     setRate.mutate({
                                       memberId: m.id,
-                                      dailyRateMinor: m.daily_rate_minor ?? null,
+                                      dailyRateMinor:
+                                        m.daily_rate_minor == null
+                                          ? null
+                                          : String(m.daily_rate_minor),
                                       ...save,
                                     })
                                 : null;

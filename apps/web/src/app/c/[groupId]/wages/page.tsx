@@ -116,6 +116,11 @@ export default function CompanyWagesPage() {
       },
       dailyRate: rateOf(memberId),
       currency,
+      periodDays:
+        Math.round(
+          (Date.parse(`${end}T00:00:00Z`) - Date.parse(`${startOf(memberId)}T00:00:00Z`)) /
+            86400000,
+        ) + 1,
       daysText: daysOf(memberId),
       hoursText: h.hours,
       otHoursText: h.otHours,

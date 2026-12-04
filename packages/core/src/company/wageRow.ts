@@ -65,6 +65,8 @@ export function startingRow(input: {
   readonly daysText: string;
   readonly hoursText: string;
   readonly otHoursText: string;
+  /** Days the period covers. A saved monthly salary is only prefilled for a month-long period. */
+  readonly periodDays?: number;
 }): WageRow {
   const { saved, currency } = input;
   const mode: WageMode = saved.payType
@@ -85,7 +87,10 @@ export function startingRow(input: {
         : mode === 'qty_rate'
           ? amount
           : '',
-    fixed: mode === 'fixed_weekly' || mode === 'fixed_monthly' ? amount : '',
+    fixed:
+      mode === 'fixed_weekly' || (mode === 'fixed_monthly' && (input.periodDays ?? 0) >= 28)
+        ? amount
+        : '',
     otHours: input.otHoursText,
     otRate: text(saved.otRateMinor, currency),
     recovery: '',
@@ -124,7 +129,8 @@ export function rowTerms(
   let invalid = false;
   let main: WageTerms | null = null;
   if (row.mode === 'days_rate') {
-    if (allowanceAmount(row.days, ctx.dailyRate) !== null)
+    // No daily rate yet is not a rate of zero: the line waits until one is set.
+    if (ctx.dailyRate > 0n && allowanceAmount(row.days, ctx.dailyRate) !== null)
       main = { calcMode: 'days_rate', days: row.days.trim(), rateMinor: ctx.dailyRate };
   } else if (row.mode === 'hours_rate') {
     if (row.hours.trim() !== '' && row.rate.trim() !== '')
