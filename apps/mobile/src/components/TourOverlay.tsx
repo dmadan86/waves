@@ -156,7 +156,10 @@ export function TourOverlay() {
   // children become alpha-0 and stop hit-testing, so touches fall through to Home
   // instead of a full-screen invisible layer freezing the app with no way out.
   return (
-    <View pointerEvents="box-none" style={{ position: 'absolute', top: 0, left: 0, right: 0, bottom: 0 }}>
+    <View
+      pointerEvents="box-none"
+      style={{ position: 'absolute', top: 0, left: 0, right: 0, bottom: 0 }}
+    >
       {/* The scrim. Four rects around the hole keep the target lit and swallow
           every tap on the dim area, so nothing behind the tour is reachable. */}
       {hole ? (
