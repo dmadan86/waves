@@ -228,6 +228,10 @@ function DocumentForm({
       ...(doc || !linkedClient ? {} : { clientId: linkedClient }),
       ...(doc || !inquiryId || linkedClient !== clientId ? {} : { inquiryId }),
     };
+    if (docType === 'bill' && dueOn && dueOn < date) {
+      setError(c.dueDate);
+      return;
+    }
     const code = validateDoc(values, doc?.paidMinor ?? 0n);
     if (code) {
       setError(c[`${code}Error`]);

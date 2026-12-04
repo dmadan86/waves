@@ -254,7 +254,7 @@ export function SyncBanner({ groupId }: { groupId?: string }) {
     const canRetry =
       !isRefused ||
       ((reason === RefusalReason.Conflict || reason === RefusalReason.Generic) &&
-        companyError(refused[0]?.code)?.fix !== 'review');
+        !['review', 'refetch'].includes(companyError(refused[0]?.code)?.fix ?? ''));
     // Never the raw server string; a bare uncoded number gets the one friendly
     // sentence, anything else the specific reason for its code. The raw reason
     // still travels to Sentry via the sync engine.

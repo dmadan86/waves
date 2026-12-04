@@ -98,9 +98,14 @@ describe('client bill due date (G-22)', () => {
     );
   });
 
-  it('refuses moving the bill date past an existing due date', async () => {
+  it('an old app moving the bill date past the saved due date clears it instead of failing', async () => {
     const id = randomUUID();
     await save(id, 'bill', { dueOn: '2027-03-05' });
-    await expect(save(id, 'bill', { docDate: '2027-03-10' })).rejects.toThrow(/INVALID_DATA/);
+    await save(id, 'bill', { docDate: '2027-03-10' });
+    expect(await dueOf(id)).toBeNull();
+    await save(id, 'bill', { dueOn: '2027-03-12', docDate: '2027-03-10' });
+    await expect(save(id, 'bill', { dueOn: '2027-03-12', docDate: '2027-03-13' })).rejects.toThrow(
+      /INVALID_DATA/,
+    );
   });
 });

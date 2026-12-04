@@ -40,6 +40,8 @@ BEGIN
   v_eff_client := CASE WHEN p_data ? 'clientId' THEN v_client ELSE r.client_id END;
   v_eff_inq := CASE WHEN p_data ? 'inquiryId' THEN v_inq ELSE r.inquiry_id END;
   v_eff_due := CASE WHEN p_data ? 'dueOn' THEN v_due ELSE r.due_on END;
+  -- An old app (no dueOn) moving the bill date past the saved due date cannot see or clear it: drop the stale date instead of refusing.
+  IF v_eff_due IS NOT NULL AND v_eff_due < v_date::date AND NOT (p_data ? 'dueOn') THEN v_eff_due := NULL; END IF;
   IF v_eff_due IS NOT NULL AND v_eff_due < v_date::date THEN RAISE EXCEPTION 'INVALID_DATA: due'; END IF;
   -- An inquiry must belong to the document's client: an explicit mismatch is refused, a stale link (client changed) is cleared.
   IF v_eff_inq IS NOT NULL AND NOT EXISTS(SELECT 1 FROM public.company_inquiries WHERE id = v_eff_inq AND group_id = p_group_id AND deleted_at IS NULL AND client_id IS NOT DISTINCT FROM v_eff_client) THEN

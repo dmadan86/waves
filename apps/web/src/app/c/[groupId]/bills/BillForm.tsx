@@ -193,6 +193,7 @@ function Form({
     const v = values();
     if (lines.some((l) => unreadable(l.rate))) return setError(c.itemError);
     if (!pctMode && unreadable(discountText)) return setError(c.discountError);
+    if (docType === 'bill' && dueOn && dueOn < date) return setError(c.dueDate);
     const code = validateDoc(v, doc?.paidMinor ?? 0n);
     if (code) return setError(c[`${code}Error` as keyof typeof c] as string);
     const owed =
