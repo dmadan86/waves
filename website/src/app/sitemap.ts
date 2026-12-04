@@ -1,5 +1,6 @@
 import type { MetadataRoute } from 'next';
 
+import { posts } from '@/content/blog';
 import { competitors, compareSlug } from '@/content/competitors';
 import { useCases } from '@/content/use-cases';
 import { routeLocales } from '@/lib/route-locales';
@@ -14,6 +15,7 @@ import { absoluteUrl, hreflangLanguages } from '@/lib/site';
 const compareChecked = new Date('2026-10-25');
 const isSeoLanding = (p: string) =>
   p.startsWith('/compare') || p.startsWith('/alternatives') || p.startsWith('/use-cases');
+const blogDate = (p: string) => posts.find((x) => p === `/blog/${x.slug}`)?.date;
 
 const paths = [
   '',
@@ -31,6 +33,8 @@ const paths = [
   '/alternatives/splitwise-alternative',
   '/press',
   ...useCases.map((u) => `/use-cases/${u.slug}`),
+  '/blog',
+  ...posts.map((p) => `/blog/${p.slug}`),
 ];
 
 // lastModified is set only where a real date exists: the compare pages carry the
@@ -51,6 +55,7 @@ export default function sitemap(): MetadataRoute.Sitemap {
             : ['/personal', '/companies'].includes(path)
               ? 0.7
               : 0.4,
+      ...(blogDate(path) ? { lastModified: new Date(blogDate(path)!) } : {}),
       ...(path.startsWith('/compare/') || path.startsWith('/alternatives')
         ? { lastModified: compareChecked }
         : {}),

@@ -1,0 +1,31 @@
+import { post as voice } from './add-expenses-by-voice';
+import { post as introducing } from './introducing-waves';
+import { post as crew } from './pay-a-small-crew';
+import { post as flat } from './split-rent-and-bills-with-flatmates';
+import { post as trip } from './split-group-trip-with-families';
+import type { Block, Post } from './types';
+
+export type { Block, Post };
+
+/** Newest first. */
+export const posts: Post[] = [introducing, trip, flat, crew, voice].sort((a, b) =>
+  b.date.localeCompare(a.date),
+);
+
+export const findPost = (slug: string) => posts.find((p) => p.slug === slug);
+
+const textOf = (b: Block) => (typeof b === 'string' ? b : 'h' in b ? b.h : b.list.join(' '));
+
+export const wordCount = (p: Post) =>
+  p.body.map(textOf).join(' ').split(/\s+/).filter(Boolean).length;
+
+export const readingMinutes = (p: Post) => Math.max(1, Math.round(wordCount(p) / 220));
+
+/** Posts sharing the most tags first, then the newest, up to `n`. */
+export function relatedPosts(p: Post, n = 3): Post[] {
+  const score = (o: Post) => o.tags.filter((t) => p.tags.includes(t)).length;
+  return posts
+    .filter((o) => o.slug !== p.slug)
+    .sort((a, b) => score(b) - score(a))
+    .slice(0, n);
+}

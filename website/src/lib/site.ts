@@ -36,6 +36,9 @@ export const site = {
   xUrl: process.env.NEXT_PUBLIC_X_URL ?? '',
 } as const;
 
+/** Official public launch (Product Hunt launch day). Single source for JSON-LD and the launch post. */
+export const launchDate = '2026-12-04';
+
 /** Profiles that are actually configured, for the footer and structured data. */
 export const socialLinks = [
   { name: 'Instagram', href: site.instagramUrl },

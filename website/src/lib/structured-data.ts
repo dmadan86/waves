@@ -1,4 +1,4 @@
-import { absoluteUrl, site, socialLinks } from './site';
+import { absoluteUrl, launchDate, site, socialLinks } from './site';
 
 /** Stable ids so every page's JSON-LD points at the same two entities. */
 export const orgId = `${site.url}#org`;
@@ -9,6 +9,7 @@ export const organizationNode = () => ({
   '@id': orgId,
   name: site.name,
   url: site.url,
+  foundingDate: launchDate,
   email: site.supportEmail,
   logo: absoluteUrl('/brand/waves-mark.png'),
   sameAs: [site.githubUrl, ...socialLinks.map((l) => l.href)],
@@ -28,6 +29,7 @@ export const appNode = (opts: {
     name: site.name,
     applicationCategory: 'FinanceApplication',
     applicationSubCategory: 'Expense sharing',
+    datePublished: launchDate,
     // iOS is claimed while an App Store URL is configured (default: the live listing).
     operatingSystem: site.iosUrl ? 'Android, iOS, Web' : 'Android, Web',
     description: opts.description,

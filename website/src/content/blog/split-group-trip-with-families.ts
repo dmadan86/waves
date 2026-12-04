@@ -1,0 +1,57 @@
+import type { Post } from './types';
+
+export const post: Post = {
+  slug: 'split-group-trip-with-families',
+  title: 'How to split a group trip fairly when families travel together',
+  description:
+    'A practical guide to splitting trip costs between families: by family or by person, uneven days, kids counting as half, and settling in the fewest payments.',
+  date: '2026-12-04',
+  author: 'The Waves team',
+  tags: ['trips', 'families', 'how-to'],
+  body: [
+    'Splitting a trip between friends is easy: add everything up, divide by the number of people. Splitting it between families is where the arguments start. One family has four people and the other has three. One couple joined late. The kids ate less than the adults but the hotel room cost the same. Nobody wants to be the person who brings out a calculator over dinner.',
+    'This guide is a set of rules that work in practice. They apply whether you use a notebook, a spreadsheet or Waves, and we will show how Waves handles each one.',
+    { h: '1. Decide what is shared and what is personal' },
+    "Before the trip, agree on a simple line. Shared: stays, group transport, group meals, fuel, tickets for everyone. Personal: souvenirs, one family's extra snacks, a spa visit that only two people took. Personal costs do not go into the group at all. This one decision removes about half of the arguments, because nobody is subsidising something they did not use.",
+    { h: '2. Choose: by person or by family' },
+    'There are two honest ways to split a shared cost. By person, every human counts the same. By family, each family pays its share and sorts it out inside the household.',
+    'By person suits friends. By family suits families, because inside a household the money is already shared: nobody in the Patel family wants to track what the Patel kids owe the Patel dad.',
+    'In Waves, you open the group settings, create the families, and put people into them. Then each expense can be split by family. You pick one person per family who settles for them, so the Sharmas pay as one, not as four.',
+    { h: '3. Same, or by size?' },
+    'Once you split by family, you have a second choice: should each family pay the same amount, or should the amount depend on how many people it has?',
+    'Take a £1,100 villa for the week. The Sharmas are two adults and two children. The Patels are two adults and one child.',
+    {
+      list: [
+        'Same: each family pays £550. Simple, but the smaller family subsidises the larger one.',
+        'By size, with children counting as half: the Sharmas are 3 shares (1 + 1 + 0.5 + 0.5) and the Patels are 2.5 shares. That is 5.5 shares in total, so one share is £200. The Sharmas pay £600 and the Patels pay £500.',
+      ],
+    },
+    'Waves has both choices for each expense: "Same" or "By size", and you can mark each person as counting as a child (half share) or an adult (full share). Which is fairer is a conversation for your group. The point is to have the conversation once, before the trip, rather than at the end of every meal.',
+    { h: '4. Handle uneven days' },
+    'Somebody always arrives a day late or leaves early. The cleanest way to handle that is to split the stay per night rather than as one bill, and include only the people who were there.',
+    'Say a 5 night apartment costs $1,000, which is $200 a night. A third couple joins for the last two nights only. The first three nights are split between the original families, and the last two nights between everyone. In Waves you add each block as its own expense and choose who is in it, which takes about a minute for the whole stay.',
+    'You do not need to be this exact for everything. Use per night splits for the big costs like accommodation. For groceries and snacks across the whole trip, a rough split between the people who were around is fine.',
+    { h: '5. Be clear about kids' },
+    'Kids are the part families argue about most, mostly because everyone has a different idea. Some groups say under 5s are free, some say under 12s are half, some say kids are full price for stays but half for food. Any of these is fine. What matters is that you pick one before the trip and write it down.',
+    'In Waves, the "counts as a child (half share)" setting applies to a person in a family. That makes the half-share rule automatic for every expense split by size, so you do not have to apply it by hand at the end of each day.',
+    { h: '6. Record as you go, offline if needed' },
+    'The classic failure is recording expenses at the end of the trip from memory. You forget, you guess, and the guesses add up to real money. Record each cost as it happens, even roughly, and fix the details later.',
+    'In Waves you can type, scan a receipt, or say it ("paid 3,400 for dinner, split by family"), and the expense saves on your phone straight away. It works with no signal and syncs when you are back online, which is handy on a mountain road or an island.',
+    { h: '7. Settle in the fewest payments' },
+    "At the end of the trip, resist the urge to have everyone pay everyone. Work out each family's net balance (what they paid minus what they owe) and settle only the net.",
+    'For example, three families split $1,200 of shared costs evenly, so each owes $400. The first family paid $900 for the hotel, the second paid $300 for food, and the third paid nothing. Net balances: the first family is owed $500, the second owes $100, and the third owes $400. That is only two payments: the third family sends $400, the second sends $100, both to the first family. Three families, two transfers.',
+    'Waves calculates this for you and shows the suggested payments. When you tap one, it opens your payment app, such as UPI in India, with the exact amount filled in. Waves does not move money itself, so you stay in control of how you pay.',
+    { h: 'A quick checklist' },
+    {
+      list: [
+        'Agree before the trip what is shared and what is personal.',
+        'Decide by person or by family, and same or by size.',
+        'Agree how kids count, and write it down.',
+        'Split big costs like stays per night, with only the people who were there.',
+        'Record expenses the day they happen.',
+        'At the end, settle the net balances only.',
+      ],
+    },
+    'Trips are supposed to be memorable for the places, not the maths. Settle the rules early, record as you go, and the last evening can be spent on the balcony instead of over a calculator.',
+  ],
+};
