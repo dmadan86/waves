@@ -694,6 +694,28 @@ export default async function McpPage({ params }: { params: Promise<{ locale: st
               {site.supportEmail}
             </a>
           </p>
+
+          <p className="text-[0.8rem] text-ink-3">
+            Listed in the{' '}
+            <a
+              className="rounded-xs underline decoration-line-strong underline-offset-4 transition-colors hover:text-ink hover:decoration-accent"
+              href="https://registry.modelcontextprotocol.io/v0/servers?search=in.co.wavs"
+              target="_blank"
+              rel="noopener noreferrer"
+            >
+              official MCP Registry
+            </a>{' '}
+            and on{' '}
+            <a
+              className="rounded-xs underline decoration-line-strong underline-offset-4 transition-colors hover:text-ink hover:decoration-accent"
+              href="https://glama.ai/mcp/connectors/in.co.wavs/waves"
+              target="_blank"
+              rel="noopener noreferrer"
+            >
+              Glama
+            </a>
+            .
+          </p>
         </Container>
       </main>
     </>
