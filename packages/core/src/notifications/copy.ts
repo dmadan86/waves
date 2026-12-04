@@ -118,6 +118,7 @@ export enum NotificationKind {
   CompanyClaimRejected = 'company_claim_rejected',
   CompanyClaimReimbursed = 'company_claim_reimbursed',
   CompanyPayment = 'company_payment',
+  CompanyPaymentUndone = 'company_payment_undone',
   CompanyTaskAssigned = 'company_task_assigned',
   CompanyTaskDone = 'company_task_done',
   CompanyTaskBlocked = 'company_task_blocked',
@@ -367,6 +368,10 @@ const en: CopyStrings = {
       title: 'A payment was recorded for you',
       body: '{amount} · {group}',
     },
+    [NotificationKind.CompanyPaymentUndone]: {
+      title: 'A payment to you was undone',
+      body: '{description}',
+    },
     [NotificationKind.CompanyTaskAssigned]: {
       title: 'You were given a task',
       body: '{description}',
@@ -600,6 +605,10 @@ const ta: CopyStrings = {
       title: 'உங்களுக்கான கட்டணம் பதிவானது',
       body: '{amount} · {group}',
     },
+    [NotificationKind.CompanyPaymentUndone]: {
+      title: 'உங்களுக்கான ஒரு கட்டணம் ரத்து செய்யப்பட்டது',
+      body: '{description}',
+    },
     [NotificationKind.CompanyTaskAssigned]: {
       title: 'உங்களுக்கு ஒரு பணி வழங்கப்பட்டது',
       body: '{description}',
@@ -830,6 +839,10 @@ const hi: CopyStrings = {
       title: 'आपके लिए भुगतान दर्ज हुआ',
       body: '{amount} · {group}',
     },
+    [NotificationKind.CompanyPaymentUndone]: {
+      title: 'आपके लिए एक भुगतान वापस ले लिया गया',
+      body: '{description}',
+    },
     [NotificationKind.CompanyTaskAssigned]: {
       title: 'आपको एक काम मिला',
       body: '{description}',
@@ -1058,6 +1071,10 @@ const ar: CopyStrings = {
     [NotificationKind.CompanyPayment]: {
       title: 'تم تسجيل دفعة لك',
       body: '{amount} · {group}',
+    },
+    [NotificationKind.CompanyPaymentUndone]: {
+      title: 'تم التراجع عن دفعة لك',
+      body: '{description}',
     },
     [NotificationKind.CompanyTaskAssigned]: {
       title: 'أُسندت إليك مهمة',

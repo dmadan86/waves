@@ -36,6 +36,8 @@ import {
   useVoidCompanyDoc,
 } from '@/data/companyDocuments';
 import { useGroup } from '@/data/hooks';
+import { EditTextSheet } from '@/components/EditTextSheet';
+import { undoErrorKey, useCompanyLeaving } from '@/data/companyUndo';
 import { displayName, type MemberRow } from '@/data/types';
 import { todayIso } from '@/data/personal';
 import { fill, useStrings } from '@/i18n';
@@ -97,6 +99,8 @@ export default function CompanyBillScreen() {
   const clearance = useBottomClearance();
   const { confirm } = useDialog();
   const [menu, setMenu] = useState(false);
+  const [undoing, setUndoing] = useState<string | null>(null);
+  const { undo } = useCompanyLeaving(id);
   const [recording, setRecording] = useState(false);
   const [amount, setAmount] = useState(0n);
   const [date, setDate] = useState(todayIso());
@@ -474,10 +478,48 @@ export default function CompanyBillScreen() {
           {doc.docType === 'bill' ? (
             <>
               <ListRow title={c.payments} amount={fmt(doc.paidMinor)} />
+              {entries.isOwner
+                ? doc.payments.map((p) => (
+                    <ListRow
+                      key={p.id}
+                      title={showDate(p.paidOn, locale)}
+                      amount={fmt(p.amountMinor)}
+                      trailing={
+                        <SmallPill
+                          label={t.company.undoPayment}
+                          icon="arrow-undo"
+                          disabled={busy}
+                          onPress={() => setUndoing(p.id)}
+                        />
+                      }
+                    />
+                  ))
+                : null}
               <ListRow title={c.amountLeft} amount={fmt(due)} />
             </>
           ) : null}
         </StandardCard>
+        <EditTextSheet
+          visible={undoing !== null}
+          title={t.company.undoTitle}
+          hint={t.company.undoBody}
+          placeholder={t.company.undoReasonLabel}
+          value=""
+          required
+          multiline
+          maxLength={500}
+          autoCapitalize="sentences"
+          saving={undo.isPending}
+          onClose={() => setUndoing(null)}
+          onSave={(reason) => {
+            if (!undoing) return;
+            undo
+              .mutateAsync({ target: { kind: 'bill', docId: doc.id, paymentId: undoing }, reason })
+              .then(() => toast.show(t.company.undoDone))
+              .catch((caught: unknown) => setError(t.company[undoErrorKey(caught)]))
+              .finally(() => setUndoing(null));
+          }}
+        />
         {doc.notes ? (
           <StandardCard>
             <Text>{doc.notes}</Text>

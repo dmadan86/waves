@@ -105,7 +105,8 @@ export const companyHi: CompanyStrings = {
   kind: {
     expense: 'खर्च',
     bata: 'दैनिक भत्ता',
-    advance: 'एडवांस',
+    advance: 'एडवांस',    writeoff: 'अग्रिम माफ़',
+
     wages: 'वेतन',
     allocation: 'बजट दिया',
     poolReturn: 'बजट लौटाया',
@@ -1068,6 +1069,7 @@ export const companyHi: CompanyStrings = {
       catStay: 'ठहरना',
       catOther: 'अन्य',
       kAdvance: 'एडवांस दिया',
+      kWriteoff: 'अग्रिम माफ़',
       kWages: 'दिया गया वेतन',
       kAllocation: 'मैनेजर को दिया कैश',
       kPoolReturn: 'वापस लिया कैश',

@@ -175,6 +175,7 @@ describe('company notifications', () => {
     'company_claim_rejected',
     'company_claim_reimbursed',
     'company_payment',
+    'company_payment_undone',
     'company_task_assigned',
     'company_task_done',
     'company_task_blocked',

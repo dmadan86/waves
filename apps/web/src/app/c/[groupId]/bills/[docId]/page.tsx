@@ -23,6 +23,8 @@ import {
 
 import { CompanyPage, useCompanyText } from '@/components/CompanyPage';
 import { fill } from '@/i18n';
+import { useEmployeeStrings } from '@/lib/company/useCompanyStrings';
+import { undoErrorKey, useCompanyUndo } from '@/lib/company/undo';
 import { closingStamp, docTimeline } from '@/lib/company/docTimeline';
 import { renderCompanyDocHtml, type CompanyDocPdfOptions } from '@/lib/company/docPdf';
 import {
@@ -54,6 +56,8 @@ function BillPage() {
   const { mirror, mutate } = useSync();
   const { t, locale, fmt, err } = useCompanyText(view.currency);
   const c = t.company.docs;
+  const es = useEmployeeStrings();
+  const leaving = useCompanyUndo(groupId);
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState('');
   // Set by the bill form when the first payment did not come back as saved.
@@ -274,6 +278,33 @@ function BillPage() {
               <span>{c.payments}</span>
               <span className="row-right">{fmt(doc.paidMinor)}</span>
             </div>
+            {company.isOwner
+              ? doc.payments.map((p) => (
+                  <div className="row" key={p.id}>
+                    <span>{p.paidOn}</span>
+                    <span className="row-right">
+                      {fmt(p.amountMinor)}{' '}
+                      <button
+                        type="button"
+                        className="btn soft"
+                        disabled={busy}
+                        onClick={() => {
+                          const why = window.prompt(es.undoAsk);
+                          if (!why?.trim()) return;
+                          setBusy(true);
+                          setError('');
+                          leaving
+                            .undo({ kind: 'bill', docId: doc.id, paymentId: p.id }, why)
+                            .catch((caught: unknown) => setError(es[undoErrorKey(caught)]))
+                            .finally(() => setBusy(false));
+                        }}
+                      >
+                        {es.undoPayment}
+                      </button>
+                    </span>
+                  </div>
+                ))
+              : null}
             <div className="row">
               <span>{c.amountLeft}</span>
               <span className="row-right">{fmt(due)}</span>

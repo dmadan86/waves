@@ -493,6 +493,7 @@ model GroupMember {
   employmentType     String?    @map("employment_type")
   employmentEndedOn  DateTime?  @map("employment_ended_on") @db.Date
   employmentNote     String?    @map("employment_note")
+  employmentReason   String?    @map("employment_reason")
   /// The import that minted this ghost (`import_batches`); null for everyone else.
   importBatchId      String?    @map("import_batch_id") @db.Uuid
   leftAt             DateTime?  @map("left_at") @db.Timestamptz(6)
@@ -3600,6 +3601,7 @@ model CompanyDocument {
   status String
   payments Json @default("[]")
   paidMinor BigInt @default(0) @map("paid_minor")
+  voidedPayments Json? @map("voided_payments")
   convertedTo String? @map("converted_to") @db.Uuid
   convertedFrom String? @map("converted_from") @db.Uuid
   createdBy String @map("created_by") @db.Uuid

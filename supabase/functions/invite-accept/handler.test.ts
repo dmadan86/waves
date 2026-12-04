@@ -194,6 +194,17 @@ describe('invite-accept requires an account to join', () => {
     expect(inserts).toEqual([]);
   });
 
+  it('keeps the REMOVED code for a not-employed company person but says who to ask', async () => {
+    const { deps } = harness({
+      joinResult: { data: { ok: false, reason: 'REMOVED', not_employed: true }, error: null },
+    });
+    const response = await handleInviteAccept(post({ token: 't', mode: 'join' }), deps);
+    expect(response.status).toBe(403);
+    const body = await response.json();
+    expect(body.code).toBe(REMOVED_FROM_GROUP);
+    expect(body.message).toContain('NOT_EMPLOYED');
+  });
+
   it('maps LEFT on a direct join and on a ghost claim to 403 LEFT_GROUP', async () => {
     const direct = harness({ joinResult: { data: { ok: false, reason: 'LEFT' }, error: null } });
     const response = await handleInviteAccept(post({ token: 't', mode: 'join' }), direct.deps);

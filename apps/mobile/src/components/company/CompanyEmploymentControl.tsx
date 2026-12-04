@@ -1,11 +1,21 @@
-import { useCallback, useEffect, useRef, useState } from 'react';
+import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { TextInput, View } from 'react-native';
 import { Button, Sheet, Text, useTheme } from '@waves/ui';
+import { format, leavingSettlement, money, type CurrencyCode } from '@waves/core';
+
+import { EditTextSheet } from '@/components/EditTextSheet';
+import { useCompanyEntries, useEmployeeIdTaken } from '@/data/companyEntries';
+import {
+  LEAVING_REASONS,
+  undoErrorKey,
+  useCompanyLeaving,
+  type LeavingReason,
+} from '@/data/companyUndo';
+import { router } from '@/lib/navigation';
 
 import { useGroup, useSetCompanyEmployment } from '@/data/hooks';
 import { employeeIdHolder, employmentErrorKey, isEmploymentDate } from '@/data/companyEmployment';
 import { displayName, type MemberRow } from '@/data/types';
-import { useEmployeeIdTaken } from '@/data/companyEntries';
 import { useStrings } from '@/i18n';
 import { useDialog } from '@/lib/dialog';
 import { todayIso } from '@/data/personal';
@@ -22,8 +32,25 @@ export function CompanyEmploymentControl({
   onClose?: () => void;
 }) {
   const theme = useTheme();
-  const { t } = useStrings();
-  const { confirm, notify } = useDialog();
+  const { t, locale } = useStrings();
+  const { confirm, notify, choose } = useDialog();
+  const view = useCompanyEntries(groupId);
+  const { writeOff } = useCompanyLeaving(groupId);
+  const [writingOff, setWritingOff] = useState(false);
+  const settlement = leavingSettlement(view.entries, member.id);
+  const fmt = (minor: bigint): string =>
+    format(money(minor, view.currency as CurrencyCode), { locale });
+  const reasonLabel = useMemo<Record<LeavingReason, string>>(
+    () => ({
+      resigned: t.company.leaveReasonResigned,
+      job_over: t.company.leaveReasonJobOver,
+      removed: t.company.leaveReasonRemoved,
+      absconded: t.company.leaveReasonAbsconded,
+      deceased: t.company.leaveReasonDeceased,
+      other: t.company.leaveReasonOther,
+    }),
+    [t.company],
+  );
   const mutation = useSetCompanyEmployment(groupId);
   const { members } = useGroup(groupId);
   const people = members.data ?? [];
@@ -46,6 +73,11 @@ export function CompanyEmploymentControl({
         await notify({ title: t.company.employmentFailed, body: t.company.employmentInvalidDate });
         return;
       }
+      const reason = await choose({
+        title: t.company.leaveReasonTitle,
+        options: LEAVING_REASONS.map((id) => ({ id, label: reasonLabel[id] })),
+      });
+      if (!reason) return;
       if (
         !(await confirm({
           title: t.company.markNotEmployed,
@@ -62,6 +94,7 @@ export function CompanyEmploymentControl({
           employed: false,
           endedOn: date || null,
           note,
+          reason,
         });
         onClose?.();
       } catch (error) {
@@ -102,6 +135,8 @@ export function CompanyEmploymentControl({
     note,
     confirm,
     notify,
+    choose,
+    reasonLabel,
     onClose,
     t.company,
     isTaken,
@@ -230,6 +265,41 @@ export function CompanyEmploymentControl({
             <>
               <Text variant="heading">{t.company.markNotEmployed}</Text>
               <Text variant="body">{t.company.employmentHint}</Text>
+              {settlement.companyOwes > 0n ? (
+                <Text variant="subheading">
+                  {t.company.leaveCompanyOwes.replace('{amount}', fmt(settlement.companyOwes))}
+                </Text>
+              ) : settlement.theyOwe > 0n ? (
+                <Text variant="subheading" tone="negative">
+                  {t.company.leaveTheyOwe.replace('{amount}', fmt(settlement.theyOwe))}
+                </Text>
+              ) : (
+                <Text variant="body" tone="muted">
+                  {t.company.leaveAllSettled}
+                </Text>
+              )}
+              {settlement.companyOwes > 0n ? (
+                <Button
+                  fullWidth
+                  variant="secondary"
+                  label={t.company.leaveSettleNow}
+                  onPress={() => {
+                    setOpen(false);
+                    router.push(`/group/${groupId}/company-statement?member=${member.id}`);
+                  }}
+                />
+              ) : null}
+              {view.isOwner && settlement.writeOffMax > 0n ? (
+                <Button
+                  fullWidth
+                  variant="secondary"
+                  label={t.company.leaveWriteOffConfirm.replace(
+                    '{amount}',
+                    fmt(settlement.writeOffMax),
+                  )}
+                  onPress={() => setWritingOff(true)}
+                />
+              ) : null}
               <TextInput
                 value={endedOn}
                 onChangeText={setEndedOn}
@@ -267,6 +337,27 @@ export function CompanyEmploymentControl({
           )}
         </View>
       </Sheet>
+      <EditTextSheet
+        visible={writingOff}
+        title={t.company.leaveWriteOffTitle}
+        hint={t.company.leaveWriteOffBody}
+        placeholder={t.company.undoReasonLabel}
+        value=""
+        required
+        multiline
+        maxLength={200}
+        autoCapitalize="sentences"
+        saving={writeOff.isPending}
+        onClose={() => setWritingOff(false)}
+        onSave={(reason) => {
+          void writeOff
+            .mutateAsync({ memberId: member.id, amountMinor: settlement.writeOffMax, reason })
+            .then(() => setWritingOff(false))
+            .catch((error: unknown) =>
+              notify({ title: t.company.leaveWriteOff, body: t.company[undoErrorKey(error)] }),
+            );
+        }}
+      />
     </>
   );
 }

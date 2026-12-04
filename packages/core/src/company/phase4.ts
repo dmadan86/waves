@@ -187,9 +187,9 @@ export function outstandingAdvance(
       advanced += e.amount;
     else if (e.kind === 'wage_payment' && e.reimbursementId === null && e.occurredOn <= through)
       recovered += e.recoveryMinor ?? 0n;
-    // An owner's write-off clears advance without cash (kind added by the leaving flow; harmless before it exists).
+    // An owner's write-off clears part of the advance without cash.
     else if (
-      (e.kind as string) === 'advance_writeoff' &&
+      e.kind === 'advance_writeoff' &&
       e.status === 'approved' &&
       e.reimbursementId === null &&
       e.occurredOn <= through
@@ -229,6 +229,38 @@ export function wageDueOutstanding(entries: readonly CompanyEntry[], memberId: s
     if (e.memberId === memberId && !e.deleted && e.kind === 'wage_payment')
       due += (e.wageDueMinor ?? 0n) - (e.duePaidMinor ?? 0n);
   return due > 0n ? due : 0n;
+}
+
+export interface LeavingSettlement {
+  /** What the company owes them now (approved claims and bata not yet paid, net of advances). */
+  readonly companyOwes: bigint;
+  /** What they owe the company now (advances beyond their claims). */
+  readonly theyOwe: bigint;
+  /** The most an owner can write off: what they owe, never more than the advances still outstanding. */
+  readonly writeOffMax: bigint;
+}
+
+/** The "End employment" summary: one side or the other, never both. */
+export function leavingSettlement(
+  entries: readonly CompanyEntry[],
+  memberId: string,
+): LeavingSettlement {
+  const net = owedNet(entries, memberId);
+  const theyOwe = net < 0n ? -net : 0n;
+  const outstanding = outstandingAdvance(entries, memberId, '9999-12-31');
+  return {
+    companyOwes: net > 0n ? net : 0n,
+    theyOwe,
+    writeOffMax: theyOwe < outstanding ? theyOwe : outstanding,
+  };
+}
+
+function owedNet(entries: readonly CompanyEntry[], memberId: string): bigint {
+  let net = 0n;
+  for (const e of entries) {
+    if (e.memberId === memberId && !e.deleted && counted(e)) net += entryDeltaOf(e);
+  }
+  return net;
 }
 
 export interface WageLineInput {

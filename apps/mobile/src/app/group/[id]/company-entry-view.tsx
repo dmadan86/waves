@@ -24,6 +24,7 @@ import { Button, iconSize, Text, useTheme } from '@waves/ui';
 
 import { capPeriodWord } from '@/components/company/capLabels';
 import { useCompanySpend } from '@/data/companyCapital';
+import { canOfferUndo, undoErrorKey, undoTargetOf, useCompanyLeaving } from '@/data/companyUndo';
 import { CompanyEntryPhotos } from '@/components/company/CompanyEntryPhotos';
 import { distanceLabels } from '@/lib/distanceUnit';
 import { kindLabel } from '@/components/company/CompanyStatementView';
@@ -66,6 +67,8 @@ export default function CompanyEntryViewScreen() {
   const review = useReviewCompanyEntry(groupId);
   const voidEntry = useVoidCompanyEntry(groupId);
   const [moveOpen, setMoveOpen] = useState(false);
+  const [undoOpen, setUndoOpen] = useState(false);
+  const { undo } = useCompanyLeaving(groupId);
   const voiceAdded = useVoiceAdded();
   const viewerId = useViewerId();
   const photos = useCompanyPhotos(entryParam ?? '');
@@ -422,6 +425,14 @@ export default function CompanyEntryViewScreen() {
                   }
                 />
               ) : null}
+              {canOfferUndo(entry, { isOwner: view.isOwner, meId: view.me?.id ?? null }) ? (
+                <Button
+                  label={t.company.undoPayment}
+                  variant="secondary"
+                  fullWidth
+                  onPress={() => setUndoOpen(true)}
+                />
+              ) : null}
               {view.isAdmin && flags.some((f) => f.effect === 'block') ? (
                 <Text variant="caption" tone="negative">
                   {fill(t.company.policyBlocked, {
@@ -459,6 +470,37 @@ export default function CompanyEntryViewScreen() {
           ) : null}
         </ScenicBody>
       </ScrollView>
+      {entry ? (
+        <EditTextSheet
+          visible={undoOpen}
+          title={t.company.undoTitle}
+          hint={t.company.undoBody}
+          placeholder={t.company.undoReasonLabel}
+          value=""
+          required
+          multiline
+          maxLength={500}
+          autoCapitalize="sentences"
+          saving={undo.isPending}
+          onClose={() => setUndoOpen(false)}
+          onSave={(reason) => {
+            const target = undoTargetOf(entry);
+            if (!target) return;
+            setError(null);
+            undo
+              .mutateAsync({ target, reason })
+              .then(() => {
+                setUndoOpen(false);
+                toast.show(t.company.undoDone);
+                goBack();
+              })
+              .catch((caught: unknown) => {
+                setUndoOpen(false);
+                setError(t.company[undoErrorKey(caught)]);
+              });
+          }}
+        />
+      ) : null}
       {entry ? (
         <MoveToSheet
           visible={moveOpen}
