@@ -6,8 +6,9 @@
  * name alone the copy got a "Not on Waves yet" placeholder of a person who is
  * on Waves. `p_profile_id` names the account instead. What is pinned:
  *
- *   - a co-member named by profile joins the copy as themselves, once, and is
- *     told (`group_added`) — the same tap a contact match gets;
+ *   - a co-member named by profile is ASKED, once (`group_invite`): the copy
+ *     gets a placeholder named for them plus a pending invite, never a link —
+ *     joining a group is theirs to accept;
  *   - a placeholder from the source stays a placeholder with its address;
  *   - a profile the caller shares no group with is ignored (a ghost, no tap):
  *     the argument is not a door to strangers, nor an oracle for ids;
@@ -120,14 +121,14 @@ async function add(
 async function taps(profileId: string, groupId: string): Promise<number> {
   const { rows } = await client.query(
     `SELECT count(*)::int AS n FROM notifications
-      WHERE profile_id = $1 AND group_id = $2 AND kind = 'group_added'`,
+      WHERE profile_id = $1 AND group_id = $2 AND kind = 'group_invite'`,
     [profileId, groupId],
   );
   return rows[0].n;
 }
 
 describe('duplicating a group: members named by account', () => {
-  it('re-adds a co-member on Waves as themselves, a placeholder as a placeholder', async () => {
+  it('asks a co-member on Waves to join, and re-adds a placeholder as a placeholder', async () => {
     const madan = await person('Madan');
     const matt = await person('Matt');
     const source = await group(madan);
@@ -139,7 +140,13 @@ describe('duplicating a group: members named by account', () => {
     const asMatt = await add(madan, copy, { name: 'Matt', profileId: matt });
     const asRenny = await add(madan, copy, { name: 'Renny', email: 'renny@example.com' });
 
-    expect(asMatt).toMatchObject({ profile_id: matt, ghost_name: null, joined_via: 'contact' });
+    // Matt is not linked: a placeholder carrying his name, and an invite to him.
+    expect(asMatt).toMatchObject({ profile_id: null, ghost_name: 'Matt', joined_via: 'ghost' });
+    const { rows: invites } = await client.query(
+      `SELECT status, kind, member_id FROM member_link_requests WHERE group_id = $1 AND target_profile_id = $2`,
+      [copy, matt],
+    );
+    expect(invites).toEqual([{ status: 'pending', kind: 'invite', member_id: asMatt.id }]);
     expect(asRenny).toMatchObject({
       profile_id: null,
       ghost_name: 'Renny',

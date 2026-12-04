@@ -45,12 +45,14 @@ import {
   useGroup,
   useGroupLedger,
   useGroupMemberLinks,
+  useGroupInvites,
   useMergeMemberInto,
   useRemoveMember,
   useRequestMemberLink,
   useSetMemberRole,
   useUpdateMember,
 } from '@/data/hooks';
+import { inviteLabel, inviteStatusByMember } from '@/lib/groupInvite';
 import { syncEngine } from '@/sync';
 import { classifyDepartedExpenses, departedIds } from '@/lib/departedExpenses';
 import { friendlyError } from '@/lib/errors';
@@ -229,6 +231,7 @@ function MemberScreen() {
   // "Link to a Waves user": what this group's admins have asked and are still
   // waiting on (empty for everybody else), and the three ways to act on it.
   const links = useGroupMemberLinks(groupId);
+  const inviteStates = inviteStatusByMember(useGroupInvites(groupId).data);
   const mergeInto = useMergeMemberInto(groupId);
   const requestLink = useRequestMemberLink(groupId);
   const cancelLink = useCancelMemberLink(groupId);
@@ -757,7 +760,9 @@ function MemberScreen() {
           ) : null}
         </Row>
         <Row style={{ gap: theme.spacing.xs, flexWrap: 'wrap' }}>
-          {ghost ? <Badge label={t.notJoinedYet} /> : null}
+          {ghost ? (
+            <Badge label={inviteLabel(inviteStates.get(member.id), t) ?? t.notJoinedYet} />
+          ) : null}
           {blocked ? <Badge label={t.blocked.badge} /> : null}
           {family ? <Badge label={family.name} /> : null}
           {member.role === 'admin' ? <Badge label={t.people.admin} tone="brand" /> : null}

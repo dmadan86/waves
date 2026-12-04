@@ -37,6 +37,20 @@ describe('reading a notification', () => {
     expect(title).not.toContain('{group}');
   });
 
+  it('asks, in every language, who wants to add you to which group', () => {
+    for (const lang of SPOKEN) {
+      const { title, body } = renderNotification(
+        'group_invite',
+        { counterparty: 'Ravi', group: 'Goa' },
+        lang,
+      );
+      expect(title, lang).toContain('Ravi');
+      expect(title, lang).toContain('Goa');
+      expect(title, lang).not.toContain('{');
+      expect(body, lang).not.toBe('');
+    }
+  });
+
   it('says who imported how many expenses into which group, in every language', () => {
     // The one digest an import sends: `count` is the batch total as text.
     const facts = { counterparty: 'Ravi', group: 'Goa', count: '42' };

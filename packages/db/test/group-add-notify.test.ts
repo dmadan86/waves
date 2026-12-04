@@ -1,19 +1,19 @@
 /**
- * Tapping the people already on Waves when they are added to a group — and
- * putting them in it as themselves, not as a "Not on Waves yet" ghost.
+ * Asking the people already on Waves when they are added to a group.
  *
- * The clone flow's promise is that someone you add — by an email or a number
- * that already belongs to an account — hears about it, the same way they hear
- * about an expense. As with the nudge, the feature lives in the refusals, and
- * those are what is pinned here:
+ * Joining a group is consented to (owner decision 2026-12-04): an email or a
+ * number that belongs to an account never links that account. The add makes a
+ * placeholder carrying the address, plus a pending invite to the account, and
+ * the account is sent `group_invite`. As with the nudge, the feature lives in
+ * the refusals, and those are what is pinned here:
  *
- *   - a genuine match, by email or by number, is notified once;
+ *   - a genuine match, by email or by number, is asked once;
  *   - adding yourself by your own address does not tap you;
  *   - somebody already in the group is not tapped (they are already inside);
  *   - a re-add — the offline replay or a double-tap — does not tap twice;
  *   - a plain ghost, and a contact matching no account, tap no one at all;
- *   - a match joins as the account itself; a contact add never brings back
- *     someone who left or was removed.
+ *   - a match is a placeholder with a pending invite, never a membership; a
+ *     contact add never brings back someone who left or was removed.
  *
  * The read of `auth.users` is why this file makes sure the stub has the columns
  * the function reads (`phone`, `deleted_at`) — the bare-Postgres test database
@@ -134,7 +134,7 @@ async function notificationsFor(profileId: string): Promise<
 }
 
 describe('adding someone already on Waves', () => {
-  it('taps a match by email, once, about the right group', async () => {
+  it('asks a match by email, once, about the right group', async () => {
     const owner = await person('Asha');
     const ravi = await person('Ravi');
     const groupId = await group(owner.id);
@@ -143,14 +143,15 @@ describe('adding someone already on Waves', () => {
 
     const notes = await notificationsFor(ravi.id);
     expect(notes).toHaveLength(1);
-    expect(notes[0]?.kind).toBe('group_added');
+    expect(notes[0]?.kind).toBe('group_invite');
     expect(notes[0]?.group_id).toBe(groupId);
-    expect(notes[0]?.deep_link).toBe(`waves://group/${groupId}`);
+    expect(notes[0]?.deep_link).toBe('/link-requests');
     // `counterparty` is the fact the reader's `{actor}` renders from.
     expect(notes[0]?.payload?.counterparty).toBe('Asha');
+    expect(notes[0]?.payload?.group_type).toBe('trip');
   });
 
-  it('taps a match by phone', async () => {
+  it('asks a match by phone', async () => {
     const owner = await person('Asha');
     const mira = await person('Mira');
     const groupId = await group(owner.id);
@@ -254,8 +255,18 @@ async function memberRow(memberId: string): Promise<{
   return rows[0];
 }
 
-describe('a contact who is already on Waves joins as themselves', () => {
-  it('links a match by phone to the account, not a ghost', async () => {
+/** The pending/declined invite that rides on a placeholder, if any. */
+async function inviteOf(memberId: string): Promise<{ target: string; status: string } | undefined> {
+  const { rows } = await client.query(
+    `SELECT target_profile_id AS target, status FROM member_link_requests
+      WHERE member_id = $1 AND kind = 'invite'`,
+    [memberId],
+  );
+  return rows[0];
+}
+
+describe('a contact who is already on Waves is invited, not linked', () => {
+  it('adds a match by phone as an invited placeholder, not the account', async () => {
     const owner = await person('Asha');
     const mira = await person('Mira');
     const groupId = await group(owner.id);
@@ -263,19 +274,21 @@ describe('a contact who is already on Waves joins as themselves', () => {
     const memberId = await addGhost(owner.id, groupId, { name: 'Mira', phone: `+${mira.phone}` });
 
     const row = await memberRow(memberId);
-    expect(row.profile_id).toBe(mira.id);
-    expect(row.ghost_name).toBeNull();
-    expect(row.joined_via).toBe('contact');
+    expect(row.profile_id).toBeNull();
+    expect(row.ghost_name).toBe('Mira');
+    expect(row.joined_via).toBe('ghost');
+    expect(await inviteOf(memberId)).toMatchObject({ target: mira.id, status: 'pending' });
   });
 
-  it('links a match by email', async () => {
+  it('invites a match by email', async () => {
     const owner = await person('Asha');
     const ravi = await person('Ravi');
     const groupId = await group(owner.id);
 
     const memberId = await addGhost(owner.id, groupId, { name: 'Ravi', email: ravi.email });
 
-    expect((await memberRow(memberId)).profile_id).toBe(ravi.id);
+    expect((await memberRow(memberId)).profile_id).toBeNull();
+    expect((await inviteOf(memberId))?.target).toBe(ravi.id);
   });
 
   it('keeps a contact matching no account a ghost', async () => {
@@ -362,7 +375,7 @@ describe('adding from contacts: the other ways it goes', () => {
 
     const memberId = await addGhost(owner.id, groupId, { name: 'Mira', phone: spaced });
 
-    expect((await memberRow(memberId)).profile_id).toBe(mira.id);
+    expect((await inviteOf(memberId))?.target).toBe(mira.id);
   });
 
   it('matches an email whatever its case', async () => {
@@ -375,7 +388,7 @@ describe('adding from contacts: the other ways it goes', () => {
       email: `  ${ravi.email.toUpperCase()} `,
     });
 
-    expect((await memberRow(memberId)).profile_id).toBe(ravi.id);
+    expect((await inviteOf(memberId))?.target).toBe(ravi.id);
   });
 
   it('prefers the email when the email and the number belong to two accounts', async () => {
@@ -390,11 +403,11 @@ describe('adding from contacts: the other ways it goes', () => {
       phone: `+${mira.phone}`,
     });
 
-    expect((await memberRow(memberId)).profile_id).toBe(ravi.id);
+    expect((await inviteOf(memberId))?.target).toBe(ravi.id);
     expect(await notificationsFor(mira.id)).toHaveLength(0);
   });
 
-  it('links by email when the number is hidden but the email is not', async () => {
+  it('invites by email when the number is hidden but the email is not', async () => {
     const owner = await person('Asha');
     const mira = await person('Mira');
     const groupId = await group(owner.id);
@@ -408,7 +421,7 @@ describe('adding from contacts: the other ways it goes', () => {
       phone: `+${mira.phone}`,
     });
 
-    expect((await memberRow(memberId)).profile_id).toBe(mira.id);
+    expect((await inviteOf(memberId))?.target).toBe(mira.id);
   });
 
   it('keeps a ghost when the account hides its email', async () => {
@@ -497,7 +510,7 @@ describe('adding from contacts: the other ways it goes', () => {
     expect(await notificationsFor(ravi.id)).toHaveLength(0);
   });
 
-  it('adding the same contact again returns the linked member, once', async () => {
+  it('adding the same contact again returns the same placeholder, one invite', async () => {
     const owner = await person('Asha');
     const mira = await person('Mira');
     const groupId = await group(owner.id);
@@ -511,7 +524,7 @@ describe('adding from contacts: the other ways it goes', () => {
     expect(await notificationsFor(mira.id)).toHaveLength(1);
   });
 
-  it('an offline replay with the same member id links once and taps once', async () => {
+  it('an offline replay with the same member id invites once and taps once', async () => {
     const owner = await person('Asha');
     const mira = await person('Mira');
     const groupId = await group(owner.id);
@@ -527,11 +540,11 @@ describe('adding from contacts: the other ways it goes', () => {
 
     expect(await replay()).toBe(memberId);
     expect(await replay()).toBe(memberId);
-    expect((await memberRow(memberId)).profile_id).toBe(mira.id);
+    expect((await inviteOf(memberId))?.target).toBe(mira.id);
     expect(await notificationsFor(mira.id)).toHaveLength(1);
   });
 
-  it('the linked person can open the group straight away', async () => {
+  it('the invited person cannot open the group until they accept', async () => {
     const owner = await person('Asha');
     const mira = await person('Mira');
     const groupId = await group(owner.id);
@@ -542,7 +555,7 @@ describe('adding from contacts: the other ways it goes', () => {
       const { rows } = await client.query(`SELECT id FROM groups WHERE id = $1`, [groupId]);
       return rows.length;
     });
-    expect(seen).toBe(1);
+    expect(seen).toBe(0);
   });
 
   it('a ghost cannot open the group: nobody gets in without a match', async () => {

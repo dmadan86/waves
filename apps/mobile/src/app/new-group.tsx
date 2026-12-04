@@ -78,6 +78,7 @@ import { requestContacts } from '@/lib/contactPickerBridge';
 import { useCaptures, useCreateGroup, useGroup, useGroups } from '@/data/hooks';
 import { useKnownContacts } from '@/data/knownContacts';
 import { sameHuman, suggestPeople } from '@/lib/addFromAnotherGroup';
+import { mergePeople } from '@/lib/mergePeople';
 import { membersToClone } from '@/lib/cloneMembers';
 import { NEW_GROUP_TILES, tileForType } from '@/lib/newGroupType';
 import { COMPANIES_ENABLED } from '@/lib/companiesEnabled';
@@ -823,10 +824,12 @@ function NewGroupScreen() {
       .map((part) => part.trim())
       .filter(Boolean);
     if (names.length === 0) return;
-    setGhosts((current) => [
-      ...current,
-      ...names.map((name) => ({ name, email: null, phone: null })),
-    ]);
+    setGhosts((current) =>
+      mergePeople(
+        current,
+        names.map((name) => ({ name, email: null, phone: null })),
+      ),
+    );
     setGhostName('');
   };
 
@@ -834,18 +837,7 @@ function NewGroupScreen() {
   // may have typed a name or picked already — and de-duplicated so the same
   // person picked twice is added once.
   const addContacts = (people: readonly PickedContact[]): void => {
-    setGhosts((current) => {
-      const seen = new Set(current.map(keyOfGhost));
-      const merged = [...current];
-      for (const person of people) {
-        const key = keyOfGhost(person);
-        if (!seen.has(key)) {
-          seen.add(key);
-          merged.push(person);
-        }
-      }
-      return merged;
-    });
+    setGhosts((current) => mergePeople(current, people));
   };
 
   // Hand the picker who is already chosen and what to do with the answer, then
