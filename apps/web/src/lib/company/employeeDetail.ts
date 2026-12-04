@@ -5,12 +5,13 @@ import { employeeIdTaken, MutationKind, normaliseEmployeeId } from '@waves/core'
 
 import { useSync } from '@/lib/sync';
 import { supabase } from '@/lib/waves';
+import type { CompanyMemberRateSetPayload } from '@waves/core';
 import type { CompanyMember as MemberRow } from './view';
 
 export function useEmployeeActions(groupId: string) {
   const { mutate, refresh } = useSync();
   return {
-    setRate: (i: { memberId: string; dailyRateMinor: string | null }) =>
+    setRate: (i: CompanyMemberRateSetPayload) =>
       mutate(MutationKind.CompanyMemberRateSet, groupId, { ...i }),
     setMileageRate: (i: { memberId: string | null; rateMinor: string | null }) =>
       mutate(MutationKind.CompanyMileageRateSet, groupId, { ...i }),

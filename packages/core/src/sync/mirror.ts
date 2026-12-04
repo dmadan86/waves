@@ -2109,13 +2109,16 @@ export function materialiseCompanyEntries(
               pending: true,
             });
         }
+        // Net plus earlier due paid now, less what is kept back as wages due (part payment).
+        const payable = BigInt(line.expectedNetMinor) + BigInt(line.dueMinor ?? '0');
+        const paid = line.paidMinor === undefined ? payable : BigInt(line.paidMinor);
         byId.set(line.paymentEntryId, {
           id: line.paymentEntryId,
           group_id: mutation.groupId,
           member_id: line.memberId,
           entry_kind: 'wage_payment',
           category: null,
-          amount: line.expectedNetMinor,
+          amount: paid.toString(),
           currency: options.currency,
           calc_mode: line.calcMode,
           days: line.days,
@@ -2137,6 +2140,16 @@ export function materialiseCompanyEntries(
           wage_run_id: p.runId,
           period_start: p.periodStart,
           period_end: p.periodEnd,
+          hours: line.hours ?? null,
+          qty: line.qty ?? null,
+          unit_label: line.unitLabel ?? null,
+          ot_hours: line.otHours ?? null,
+          ot_rate_minor: line.otRateMinor ?? null,
+          deductions: line.deductions?.length ? [...line.deductions] : null,
+          rounding_minor:
+            line.roundingMinor && line.roundingMinor !== '0' ? line.roundingMinor : null,
+          wage_due_minor: payable > paid ? (payable - paid).toString() : null,
+          due_paid_minor: line.dueMinor && line.dueMinor !== '0' ? line.dueMinor : null,
           deleted_at: null,
           created_by: options.myMemberId ?? null,
           created_at: mutation.clientCreatedAt,
@@ -2416,6 +2429,9 @@ export interface MirrorAttendance {
   readonly day: string;
   readonly status: 'present' | 'half' | 'absent';
   readonly note: string | null;
+  /** Hours worked and overtime hours on the day ("8", "2.5"); absent when not marked. */
+  readonly hours?: string;
+  readonly otHours?: string;
 }
 
 /** Attendance marks of one company, keyed `${memberId}|${day}`, with this phone's queued marks on top. */
@@ -2430,6 +2446,8 @@ export function materialiseAttendance(
     day: string;
     status: MirrorAttendance['status'];
     note: string | null;
+    hours?: string | number | null;
+    ot_hours?: string | number | null;
     deleted_at: string | null;
   }[]) {
     if (!row.deleted_at)
@@ -2438,6 +2456,8 @@ export function materialiseAttendance(
         day: row.day,
         status: row.status,
         note: row.note,
+        ...(row.hours != null ? { hours: trimDecimal(row.hours) } : {}),
+        ...(row.ot_hours != null ? { otHours: trimDecimal(row.ot_hours) } : {}),
       });
   }
   for (const mutation of [...queue].sort((a, b) => a.seq - b.seq)) {
@@ -2450,9 +2470,36 @@ export function materialiseAttendance(
     const p = mutation.payload as unknown as CompanyAttendanceSetPayload;
     const key = `${p.memberId}|${p.day}`;
     if (p.status === null) out.delete(key);
-    else out.set(key, { memberId: p.memberId, day: p.day, status: p.status, note: p.note });
+    else {
+      // An omitted hours field keeps the saved value; "0" clears it; absent days carry none.
+      const keep = out.get(key);
+      const pick = (sent: string | undefined, saved: string | undefined): string | undefined =>
+        p.status === 'absent'
+          ? undefined
+          : sent === undefined
+            ? saved
+            : Number(sent) === 0
+              ? undefined
+              : trimDecimal(sent);
+      const hours = pick(p.hours, keep?.hours);
+      const otHours = pick(p.otHours, keep?.otHours);
+      out.set(key, {
+        memberId: p.memberId,
+        day: p.day,
+        status: p.status,
+        note: p.note,
+        ...(hours ? { hours } : {}),
+        ...(otHours ? { otHours } : {}),
+      });
+    }
   }
   return out;
+}
+
+/** "8.00" -> "8", "2.50" -> "2.5": the way an hours figure is typed and shown. */
+function trimDecimal(v: string | number): string {
+  const s = String(v);
+  return s.includes('.') ? s.replace(/0+$/, '').replace(/\.$/, '') : s;
 }
 
 export interface MirrorWorkTask {

@@ -35,6 +35,7 @@ import {
   type CompanyPoolPostPayload,
   type CompanyProjectSetPayload,
   type MirrorWageSplit,
+  type CompanyMemberRateSetPayload,
   type CompanyWagePayPayload,
   type CompanyEntry,
   type CompanyEntryData,
@@ -97,6 +98,17 @@ export interface CompanyView {
   readonly ready: boolean;
 }
 
+/** A queued rate / pay-type change, as the member row fields it will become. */
+function ratePatch(p: CompanyMemberRateSetPayload | undefined): Partial<MemberRow> {
+  if (!p) return {};
+  return {
+    daily_rate_minor: p.dailyRateMinor,
+    ...(p.payType ? { pay_type: p.payType, pay_amount_minor: p.payAmountMinor ?? null } : {}),
+    ...(p.hourlyRateMinor ? { hourly_rate_minor: p.hourlyRateMinor } : {}),
+    ...(p.otRateMinor ? { ot_rate_minor: p.otRateMinor } : {}),
+  };
+}
+
 export function useCompanyEntries(groupId: string): CompanyView {
   const { mirror, queue, hydrated, deferredLoaded } = useSync();
   const { group, everyone: members } = useGroup(groupId);
@@ -112,7 +124,7 @@ export function useCompanyEntries(groupId: string): CompanyView {
     let distanceUnit = normaliseDistanceUnit(group.data?.distance_unit);
     let policies = parseCompanyPolicies(group.data?.company_policies);
     let policyRevision = group.data?.company_policy_revision ?? 0;
-    const rates = new Map<string, string | null>();
+    const rates = new Map<string, CompanyMemberRateSetPayload>();
     const mileage = new Map<string, string | null>();
     for (const mutation of [...queue].sort((a, b) => a.seq - b.seq)) {
       if (mutation.groupId !== groupId || mutation.rejection) continue;
@@ -136,18 +148,15 @@ export function useCompanyEntries(groupId: string): CompanyView {
         continue;
       }
       if (mutation.kind !== MutationKind.CompanyMemberRateSet) continue;
-      const payload = mutation.payload as unknown as {
-        memberId: string;
-        dailyRateMinor: string | null;
-      };
-      rates.set(payload.memberId, payload.dailyRateMinor);
+      const payload = mutation.payload as unknown as CompanyMemberRateSetPayload;
+      rates.set(payload.memberId, { ...rates.get(payload.memberId), ...payload });
     }
     const people =
       rates.size === 0 && mileage.size === 0
         ? rows
         : rows.map((row) => ({
             ...row,
-            ...(rates.has(row.id) ? { daily_rate_minor: rates.get(row.id) } : {}),
+            ...ratePatch(rates.get(row.id)),
             ...(mileage.has(row.id) ? { mileage_rate_minor: mileage.get(row.id) } : {}),
           }));
     return { people, defaultMileage, distanceUnit, policies, policyRevision };
@@ -373,7 +382,7 @@ export function useVoidCompanyEntry(groupId: string) {
 export function useSetCompanyRate(groupId: string) {
   const { mutate } = useSync();
   return useMutation({
-    mutationFn: (input: { memberId: string; dailyRateMinor: string | null }) =>
+    mutationFn: (input: CompanyMemberRateSetPayload) =>
       mutate(MutationKind.CompanyMemberRateSet, groupId, { ...input }),
   });
 }

@@ -11,23 +11,32 @@ import { useMemo, useRef, useState } from 'react';
 import Ionicons from '@expo/vector-icons/Ionicons';
 import { randomUUID } from 'expo-crypto';
 import { useLocalSearchParams } from 'expo-router';
-import { Pressable, ScrollView, TextInput, View } from 'react-native';
+import { Pressable, ScrollView, View } from 'react-native';
 
 import {
-  allowanceAmount,
+  attendanceHoursText,
   buildWageRun,
   format,
+  minorUnitScale,
   money,
   nextWagePeriod,
-  normaliseDecimalInput,
+  outstandingAdvance,
+  payToSave,
+  rowTerms,
+  startingRow,
   parseMinorInput,
+  wageDueOutstanding,
+  wageLinePayload,
   wageRunTotals,
   wageSiteSplit,
   type CurrencyCode,
+  type WageMode,
+  type WageRow,
   type WageTerms,
 } from '@waves/core';
+import { WageRowEditor } from '@/components/company/WageRowEditor';
 import { usePayRule, workedDaysText } from '@/data/companyCalendar';
-import { Button, Chip, ChipRow, Screen, Text, iconSize, useTheme } from '@waves/ui';
+import { Button, Chip, Screen, Text, iconSize, useTheme } from '@waves/ui';
 import { teamWorkingDays, wageStatus, type WageStatus } from '@/lib/wageStatusPure';
 
 import { PersonAvatar } from '@/components/PersonAvatar';
@@ -54,7 +63,6 @@ import { router } from '@/lib/navigation';
 import { useToast } from '@/lib/toast';
 
 type Span = 'week' | 'last' | 'month';
-type Mode = 'days_rate' | 'fixed_weekly';
 type Filter = 'all' | WageStatus;
 
 function shiftDay(iso: string, days: number): string {
@@ -136,9 +144,7 @@ function CompanyWagesScreenInner() {
 
   const [span, setSpan] = useState<Span>('week');
   const { start, end } = spanRange(span, todayIso());
-  const [terms, setTerms] = useState<Record<string, { mode: Mode; days: string; fixed: string }>>(
-    {},
-  );
+  const [terms, setTerms] = useState<Record<string, WageRow>>({});
   const [skipped, setSkipped] = useState<Set<string>>(new Set());
   const [done, setDone] = useState(false);
   const [paidOn, setPaidOn] = useState(todayIso());
@@ -149,16 +155,35 @@ function CompanyWagesScreenInner() {
   // One id per run (keyed by its first day): a retry after a dropped connection replays instead of paying twice.
   const runIds = useRef(new Map<string, string>());
   const [paying, setPaying] = useState(false);
-  // Each person is paid from the day after their last paid day up to `end`, so no day is
-  // skipped or locked; `start` is only where someone never paid begins. Null = paid through `end`.
-  const periodOf = (memberId: string) => nextWagePeriod(view.entries, memberId, start, end);
-  const startOf = (memberId: string): string => periodOf(memberId)?.start ?? start;
-
+  // Someone who left is paid their last wages: only up to their last working day, and only
+  // while it is recent and not yet paid (the owner, or the manager of their team).
+  const lastDayOf = (m: { left_at: string | null; employment_ended_on?: string | null }) =>
+    m.left_at && m.employment_ended_on && m.employment_ended_on >= shiftDay(todayIso(), -60)
+      ? m.employment_ended_on
+      : null;
   const people = view.members.filter(
     (m) =>
       // The server pays members only (waves_company_wage_pay rejects any other role).
-      !m.left_at && view.manageableIds.has(m.id) && m.role === 'member',
+      m.role === 'member' &&
+      (m.left_at
+        ? !!lastDayOf(m) &&
+          (view.isOwner || (view.isManager && m.manager_id === view.me?.id)) &&
+          nextWagePeriod(view.entries, m.id, shiftDay(lastDayOf(m)!, -6), lastDayOf(m)!) !== null
+        : view.manageableIds.has(m.id)),
   );
+  // Each person is paid up to `end`, or to their last working day if they left earlier.
+  const endOf = (memberId: string): string => {
+    const last = lastDayOf(people.find((p) => p.id === memberId) ?? { left_at: null });
+    return last && last < end ? last : end;
+  };
+  const periodOf = (memberId: string) =>
+    nextWagePeriod(
+      view.entries,
+      memberId,
+      endOf(memberId) < start ? shiftDay(endOf(memberId), -6) : start,
+      endOf(memberId),
+    );
+  const startOf = (memberId: string): string => periodOf(memberId)?.start ?? start;
   const rateOf = (memberId: string): bigint => {
     const m = people.find((p) => p.id === memberId);
     return m?.daily_rate_minor ? BigInt(m.daily_rate_minor) : (view.defaultRateMinor ?? 0n);
@@ -167,38 +192,51 @@ function CompanyWagesScreenInner() {
   // Days come from attendance for this period (present = 1, half = 0.5) until the person is edited.
   const attendance = useAttendance(groupId);
   const rule = usePayRule(groupId);
-  const defaultRow = (memberId: string): { mode: Mode; days: string; fixed: string } => ({
-    mode: rateOf(memberId) > 0n ? 'days_rate' : 'fixed_weekly',
-    days: workedDaysText(attendance.values(), memberId, startOf(memberId), end, rule),
-    fixed: '',
-  });
+  // The person's saved pay type decides how the row starts; attendance fills days, hours and overtime.
+  const defaultRow = (memberId: string): WageRow => {
+    const m = people.find((p) => p.id === memberId);
+    const from = startOf(memberId);
+    const h = attendanceHoursText(attendance.values(), memberId, from, endOf(memberId));
+    return startingRow({
+      saved: {
+        payType: m?.pay_type,
+        payAmountMinor: m?.pay_amount_minor,
+        hourlyRateMinor: m?.hourly_rate_minor,
+        otRateMinor: m?.ot_rate_minor,
+      },
+      dailyRate: rateOf(memberId),
+      currency,
+      daysText: workedDaysText(attendance.values(), memberId, from, endOf(memberId), rule),
+      hoursText: h.hours,
+      otHoursText: h.otHours,
+    });
+  };
+  const dueOf = (memberId: string): bigint => wageDueOutstanding(view.entries, memberId);
 
-  const termMap = useMemo(() => {
+  const { termMap, badIds } = useMemo(() => {
     const map = new Map<string, WageTerms>();
+    const bad = new Set<string>();
     for (const m of people) {
       if (!periodOf(m.id)) continue;
-      const row = terms[m.id] ?? defaultRow(m.id);
-      if (row.mode === 'days_rate') {
-        if (allowanceAmount(row.days, rateOf(m.id)) === null) continue;
-        map.set(m.id, { calcMode: 'days_rate', days: row.days.trim(), rateMinor: rateOf(m.id) });
-      } else if (row.fixed.trim() !== '') {
-        map.set(m.id, {
-          calcMode: 'fixed_weekly',
-          fixedMinor: parseMinorInput(row.fixed, currency),
-        });
-      }
+      const r = rowTerms(terms[m.id] ?? defaultRow(m.id), {
+        currency,
+        dailyRate: rateOf(m.id),
+        dueOutstanding: dueOf(m.id),
+      });
+      if (r.invalid) bad.add(m.id);
+      else if (r.terms) map.set(m.id, r.terms);
     }
-    return map;
+    return { termMap: map, badIds: bad };
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [terms, view.entries, people.length, start, end, attendance, rule]);
 
   const statusOf = (memberId: string): WageStatus =>
     wageStatus(
       memberId,
-      workedDaysText(attendance.values(), memberId, startOf(memberId), end, rule),
+      workedDaysText(attendance.values(), memberId, startOf(memberId), endOf(memberId), rule),
       rule.leave,
       startOf(memberId),
-      end,
+      endOf(memberId),
     );
   const statuses = new Map(people.map((m) => [m.id, statusOf(m.id)] as const));
   const countOf = (f: Filter): number =>
@@ -209,7 +247,7 @@ function CompanyWagesScreenInner() {
     (m) => teamIds.has(m.memberId) && m.day >= start && m.day <= end,
   );
   const shown = people.filter((m) => !marked || filter === 'all' || statuses.get(m.id) === filter);
-  const lines = buildWageRun(view.entries, termMap, end);
+  const lines = buildWageRun(view.entries, termMap, endOf, minorUnitScale(currency));
   // Only people in the current filter are paid, so nobody is paid out of sight.
   const visible = new Set(shown.map((m) => m.id));
   const chosen = lines.filter((l) => !skipped.has(l.memberId) && visible.has(l.memberId));
@@ -222,27 +260,28 @@ function CompanyWagesScreenInner() {
     const ok = await confirm({
       title: fill(t.company.wagesConfirmTitle, {
         n: String(chosen.length),
-        amount: fmt(totals.net),
+        amount: fmt(totals.paid),
       }),
       body: hidden > 0 ? fill(t.company.wagesConfirmHidden, { n: String(hidden) }) : undefined,
       confirmLabel: t.company.wagesPayAction,
     });
     if (!ok || paying) return;
-    // The server takes one period per run, so people last paid on different days go in separate runs.
+    // The server takes one period per run, so people last paid on different days (or who left) go in separate runs.
     const runs = new Map<string, typeof chosen>();
     for (const l of chosen) {
-      const from = periodOf(l.memberId)?.start;
-      if (from) runs.set(from, [...(runs.get(from) ?? []), l]);
+      const p = periodOf(l.memberId);
+      if (p) runs.set(`${p.start}|${p.end}`, [...(runs.get(`${p.start}|${p.end}`) ?? []), l]);
     }
     setPaying(true);
     try {
-      for (const [periodStart, group] of runs) {
-        const runId = runIds.current.get(periodStart) ?? randomUUID();
-        runIds.current.set(periodStart, runId);
+      for (const [key, group] of runs) {
+        const [periodStart = '', periodEnd = ''] = key.split('|');
+        const runId = runIds.current.get(key) ?? randomUUID();
+        runIds.current.set(key, runId);
         await pay.mutateAsync({
           runId,
           periodStart,
-          periodEnd: end,
+          periodEnd,
           paidOn,
           lines: group.map((l) => {
             // The wage base (not folded bata) is divided evenly; the first sites take any remainder.
@@ -252,7 +291,7 @@ function CompanyWagesScreenInner() {
               memberId: l.memberId,
               ...wageSiteSplit(l.base, picked),
               fundingManagerId: view.isManager ? (view.me?.id ?? null) : null,
-              calcMode: l.calcMode as 'typed' | 'days_rate' | 'fixed_weekly' | 'fixed_monthly',
+              calcMode: l.calcMode as WageMode,
               days: l.days,
               rateMinor: l.rateMinor?.toString() ?? null,
               fixedMinor: l.fixedMinor?.toString() ?? null,
@@ -261,12 +300,13 @@ function CompanyWagesScreenInner() {
               expectedRecoveryMinor: l.recovery.toString(),
               expectedNetMinor: l.net.toString(),
               note: null,
+              ...wageLinePayload(l),
             };
           }),
         });
-        runIds.current.delete(periodStart);
+        runIds.current.delete(key);
       }
-      setPaidTotal(totals.net);
+      setPaidTotal(totals.paid);
       setDone(true);
     } catch (caught) {
       // Runs already recorded show as Paid; a retry sends only the rest.
@@ -277,7 +317,7 @@ function CompanyWagesScreenInner() {
   };
 
   const workingDays = teamWorkingDays(attendance.values(), teamIds, start, end);
-  const totalWages = lines.reduce((sum, l) => sum + l.net, 0n);
+  const totalWages = lines.reduce((sum, l) => sum + l.paid, 0n);
   const statusLook = (s: WageStatus) =>
     s === 'present'
       ? {
@@ -682,7 +722,11 @@ function CompanyWagesScreenInner() {
                                   name={
                                     row.mode === 'days_rate'
                                       ? 'calendar-outline'
-                                      : 'document-text-outline'
+                                      : row.mode === 'hours_rate'
+                                        ? 'time-outline'
+                                        : row.mode === 'qty_rate'
+                                          ? 'cube-outline'
+                                          : 'document-text-outline'
                                   }
                                   size={iconSize.xs}
                                   color={theme.color.brand}
@@ -693,9 +737,27 @@ function CompanyWagesScreenInner() {
                                 >
                                   {row.mode === 'days_rate'
                                     ? t.company.wagesDailyTag
-                                    : t.company.wagesFixedTag}
+                                    : row.mode === 'hours_rate'
+                                      ? t.company.wagesHours
+                                      : row.mode === 'qty_rate'
+                                        ? t.company.wagesPerPiece
+                                        : row.mode === 'fixed_monthly'
+                                          ? t.company.wagesMonthly
+                                          : t.company.wagesFixedTag}
                                 </Text>
                               </View>
+                              {lastDayOf(m) ? (
+                                <Text variant="micro" tone="muted" numberOfLines={1}>
+                                  {fill(t.company.wagesLeftTag, {
+                                    date: showDate(lastDayOf(m)!, locale),
+                                  })}
+                                </Text>
+                              ) : null}
+                              {dueOf(m.id) > 0n ? (
+                                <Text variant="micro" style={{ color: theme.color.warning }}>
+                                  {fill(t.company.wagesDueTag, { amount: fmt(dueOf(m.id)) })}
+                                </Text>
+                              ) : null}
                               {period && period.start !== start ? (
                                 <Text
                                   variant="micro"
@@ -711,19 +773,33 @@ function CompanyWagesScreenInner() {
                           <View style={{ alignItems: 'flex-end' }}>
                             <Text variant="body" style={{ fontWeight: '800' }}>
                               {line
-                                ? fmt(line.net)
+                                ? fmt(line.paid)
                                 : paid
                                   ? t.company.wagesPaidTag
                                   : t.company.wagesSetPay}
                             </Text>
                             {line ? (
                               <Text variant="micro" tone="muted" numberOfLines={1}>
-                                {line.calcMode === 'days_rate'
+                                {(line.calcMode === 'days_rate'
                                   ? fill(t.company.wagesRateTimesDays, {
                                       rate: fmt(line.rateMinor ?? 0n),
                                       n: line.days ?? '',
                                     })
-                                  : t.company.wagesFixedTag}
+                                  : line.calcMode === 'hours_rate'
+                                    ? fill(t.company.wagesHoursTimes, {
+                                        rate: fmt(line.rateMinor ?? 0n),
+                                        n: line.hours ?? '',
+                                      })
+                                    : line.calcMode === 'qty_rate'
+                                      ? fill(t.company.wagesPiecesTimes, {
+                                          rate: fmt(line.rateMinor ?? 0n),
+                                          n: line.qty ?? '',
+                                          unit: line.unitLabel ?? '',
+                                        })
+                                      : t.company.wagesFixedTag) +
+                                  (line.otHours
+                                    ? fill(t.company.wagesOtPlus, { ot: line.otHours })
+                                    : '')}
                               </Text>
                             ) : null}
                           </View>
@@ -765,6 +841,9 @@ function CompanyWagesScreenInner() {
                                 line.carry > 0n
                                   ? fill(t.company.wagesAdvanceLeft, { amount: fmt(line.carry) })
                                   : null,
+                                line.due > 0n
+                                  ? fill(t.company.wagesDueTag, { amount: fmt(line.due) })
+                                  : null,
                               ]
                                 .filter(Boolean)
                                 .join(' · ')}
@@ -801,72 +880,37 @@ function CompanyWagesScreenInner() {
                               })}
                             </View>
                           ) : null}
-                          {
-                            <View
-                              style={{
-                                flexDirection: 'row',
-                                alignItems: 'center',
-                                gap: theme.spacing.sm,
-                              }}
-                            >
-                              {rateOf(m.id) === 0n ? (
-                                <Chip
-                                  label={t.company.setDailyRate}
-                                  onCard
-                                  onPress={() => {
-                                    setRateError(null);
-                                    setRateFor(m.id);
-                                  }}
-                                />
-                              ) : (
-                                <ChipRow
-                                  onCard
-                                  options={[
-                                    { value: 'days_rate' as Mode, label: t.company.wagesDays },
-                                    {
-                                      value: 'fixed_weekly' as Mode,
-                                      label: t.company.wagesFixedAmount,
-                                    },
-                                  ]}
-                                  value={row.mode}
-                                  onChange={(mode) => patch({ mode })}
-                                />
-                              )}
-                              <TextInput
-                                value={row.mode === 'days_rate' ? row.days : row.fixed}
-                                onChangeText={(text) =>
-                                  patch(
-                                    row.mode === 'days_rate'
-                                      ? { days: normaliseDecimalInput(text) }
-                                      : { fixed: normaliseDecimalInput(text) },
-                                  )
-                                }
-                                keyboardType="decimal-pad"
-                                placeholder={
-                                  row.mode === 'days_rate'
-                                    ? t.company.wagesDays
-                                    : t.company.wagesFixedAmount
-                                }
-                                placeholderTextColor={theme.color.textFaint}
-                                accessibilityLabel={
-                                  row.mode === 'days_rate'
-                                    ? t.company.wagesDays
-                                    : t.company.wagesFixedAmount
-                                }
-                                style={{
-                                  flex: 1,
-                                  borderWidth: 1,
-                                  borderColor: theme.color.border,
-                                  borderRadius: theme.radius.lg,
-                                  paddingHorizontal: theme.spacing.md,
-                                  height: 40,
-                                  fontSize: 16,
-                                  color: theme.color.text,
-                                  backgroundColor: theme.color.surface,
-                                }}
-                              />
-                            </View>
-                          }
+                          <WageRowEditor
+                            row={row}
+                            patch={patch}
+                            t={t.company}
+                            dailyRateSet={rateOf(m.id) > 0n}
+                            maxRecovery={
+                              outstandingAdvance(view.entries, m.id, endOf(m.id)) > 0n
+                                ? fmt(outstandingAdvance(view.entries, m.id, endOf(m.id)))
+                                : null
+                            }
+                            dueOutstanding={dueOf(m.id)}
+                            dueLabel={fill(t.company.wagesDueIn, { amount: fmt(dueOf(m.id)) })}
+                            invalid={badIds.has(m.id) || (!!termMap.get(m.id) && !line)}
+                            onSetDailyRate={() => {
+                              setRateError(null);
+                              setRateFor(m.id);
+                            }}
+                            onSavePay={(() => {
+                              const save = payToSave(row, currency);
+                              return save &&
+                                (m.pay_type !== save.payType ||
+                                  m.pay_amount_minor !== save.payAmountMinor)
+                                ? () =>
+                                    setRate.mutate({
+                                      memberId: m.id,
+                                      dailyRateMinor: m.daily_rate_minor ?? null,
+                                      ...save,
+                                    })
+                                : null;
+                            })()}
+                          />
                         </View>
                       ) : null}
                     </View>
@@ -916,7 +960,12 @@ function CompanyWagesScreenInner() {
           }
           setRateError(null);
           setRate.mutate(
-            { memberId: target, dailyRateMinor: minor.toString() },
+            {
+              memberId: target,
+              dailyRateMinor: minor.toString(),
+              payType: 'daily',
+              payAmountMinor: minor.toString(),
+            },
             {
               onSuccess: () => setRateFor(null),
               onError: (caught) =>

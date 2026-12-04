@@ -35,6 +35,10 @@ export type CompanyMember = MirrorMember & {
   profile?: { display_name: string | null; avatar_url: string | null } | null;
   role?: 'admin' | 'manager' | 'member' | 'vendor';
   daily_rate_minor?: string | null;
+  pay_type?: 'daily' | 'weekly' | 'monthly' | 'hourly' | 'piece' | null;
+  pay_amount_minor?: string | null;
+  hourly_rate_minor?: string | null;
+  ot_rate_minor?: string | null;
 };
 
 /** The columns of the group row a company page reads. */

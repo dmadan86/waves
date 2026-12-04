@@ -442,7 +442,12 @@ describe('company wage maths', () => {
     ]);
     const lines = buildWageRun(entries, terms, '2026-11-30');
     expect(lines.map((l) => l.memberId)).toEqual(['a', 'b']);
-    expect(wageRunTotals(lines)).toEqual({ gross: 4_000n, recovery: 2_100n, net: 1_900n });
+    expect(wageRunTotals(lines)).toEqual({
+      gross: 4_000n,
+      recovery: 2_100n,
+      net: 1_900n,
+      paid: 1_900n,
+    });
     expect(lines[0]).toMatchObject({ carry: 1_000n, net: 0n });
   });
 

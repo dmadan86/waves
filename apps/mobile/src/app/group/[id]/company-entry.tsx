@@ -35,7 +35,6 @@ import {
   packTags,
   resolveMileageRate,
   validateGstin,
-  type CompanyCalcMode,
   type CompanyEntryData,
   type CompanyEntryKind,
   type CompanyIndustry,
@@ -159,7 +158,7 @@ function CompanyEntryScreenInner() {
   const [amount, setAmount] = useState(0n);
   const [days, setDays] = useState('1');
   const [rateTouched, setRateTouched] = useState<bigint | null>(null);
-  const [wagesMode, setWagesMode] = useState<CompanyCalcMode>('typed');
+  const [wagesMode, setWagesMode] = useState<WagesMode>('typed');
   const [direction, setDirection] = useState<Direction>('company_to_employee');
   const [date, setDate] = useState(todayIso());
   const [pickingDate, setPickingDate] = useState(false);
@@ -629,9 +628,9 @@ function CompanyEntryScreenInner() {
                   wrap
                   onCard
                   options={[
-                    { value: 'typed' as CompanyCalcMode, label: t.company.wagesTyped },
-                    { value: 'fixed_weekly' as CompanyCalcMode, label: t.company.wagesWeekly },
-                    { value: 'days_rate' as CompanyCalcMode, label: t.company.wagesDaysRate },
+                    { value: 'typed' as WagesMode, label: t.company.wagesTyped },
+                    { value: 'fixed_weekly' as WagesMode, label: t.company.wagesWeekly },
+                    { value: 'days_rate' as WagesMode, label: t.company.wagesDaysRate },
                   ]}
                   value={wagesMode}
                   onChange={setWagesMode}
@@ -1180,6 +1179,9 @@ function CompanyEntryScreenInner() {
     </View>
   );
 }
+
+/** The ways a typed wages entry can be worked out (the wage run has more). */
+type WagesMode = 'typed' | 'fixed_weekly' | 'days_rate';
 
 export default function CompanyEntryScreen() {
   const { id } = useLocalSearchParams<{ id: string }>();
