@@ -29,6 +29,7 @@ import {
 import { useCompanyVendors } from '@/data/companyVendors';
 import { useSetVendorOrder, useVendorOrders } from '@/data/companyVendorOrders';
 import { fill, useStrings } from '@/i18n';
+import { useBottomClearance } from '@/lib/clearance';
 import { useDialog } from '@/lib/dialog';
 import { router } from '@/lib/navigation';
 
@@ -62,6 +63,7 @@ function OrderForm() {
     orderId?: string;
   }>();
   const theme = useTheme();
+  const clearance = useBottomClearance();
   const { t } = useStrings();
   const s = t.companyVendors;
   const view = useCompanyVendors(id);
@@ -113,7 +115,7 @@ function OrderForm() {
     <Screen edges={[]}>
       <ScrollView
         keyboardShouldPersistTaps="handled"
-        contentContainerStyle={{ paddingBottom: 120 }}
+        contentContainerStyle={{ paddingBottom: clearance + 96 }}
       >
         <PlainHeader title={existing ? s.editOrder : s.orderTitle} />
         <ScenicBody flush>
@@ -266,7 +268,14 @@ function OrderForm() {
         </ScenicBody>
       </ScrollView>
       <View
-        style={{ position: 'absolute', start: 0, end: 0, bottom: 0, padding: theme.spacing.lg }}
+        style={{
+          position: 'absolute',
+          start: 0,
+          end: 0,
+          bottom: 0,
+          padding: theme.spacing.lg,
+          paddingBottom: Math.max(theme.spacing.lg, clearance),
+        }}
       >
         <SaveButton
           label={existing ? s.save : s.sendOrder}

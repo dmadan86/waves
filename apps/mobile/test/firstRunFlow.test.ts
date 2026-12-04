@@ -5,6 +5,7 @@ import {
   firstRunDisplayDecision,
   isInviteRoute,
   nameForField,
+  nameFromEmail,
   routeForIntents,
   shouldShowIntro,
   shouldRouteToFirstRun,
@@ -81,6 +82,15 @@ describe('nameForField', () => {
     expect(nameForField('Guest')).toBe('');
     expect(nameForField(null)).toBe('');
     expect(nameForField(' Madan ')).toBe('Madan');
+  });
+});
+
+describe('nameFromEmail', () => {
+  it('reads a name from the local part', () => {
+    expect(nameFromEmail('raju.k+qa@gmail.com')).toBe('Raju K');
+    expect(nameFromEmail('selvi@x.in')).toBe('Selvi');
+    expect(nameFromEmail('12345@x.in')).toBe('');
+    expect(nameFromEmail(undefined)).toBe('');
   });
 });
 

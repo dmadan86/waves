@@ -160,13 +160,9 @@ export default function CompanyStatementScreen() {
     ? view.members.find((m) => m.id === member.manager_id)
     : undefined;
 
-  // The reports-to chips (in the Permissions card) show for an owner viewing an employee when a manager exists.
+  // Tapping Reports to jumps an owner to the Permissions card: the Make manager toggle, and the chips once a manager exists.
   const canPickManager =
-    !!member &&
-    view.isOwner &&
-    member.role === 'member' &&
-    member.id !== view.me?.id &&
-    view.members.some((m) => m.role === 'manager' && !m.left_at);
+    !!member && view.isOwner && member.role === 'member' && member.id !== view.me?.id;
   const scrollToPerms = (): void => {
     const root = scrollRef.current;
     if (root)
