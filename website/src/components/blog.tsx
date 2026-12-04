@@ -1,0 +1,59 @@
+import Link from 'next/link';
+
+import { readingMinutes, type Block, type Post } from '@/content/blog';
+
+export const postDate = (iso: string) =>
+  new Date(iso).toLocaleDateString('en-GB', { dateStyle: 'long', timeZone: 'UTC' });
+
+export function PostMeta({ post }: { post: Post }) {
+  return (
+    <p className="text-[0.85rem] text-ink-3">
+      <time dateTime={post.date}>{postDate(post.date)}</time> · {readingMinutes(post)} min read
+    </p>
+  );
+}
+
+export function PostCard({ post }: { post: Post }) {
+  return (
+    <li>
+      <Link
+        href={`/en/blog/${post.slug}`}
+        className="block rounded-xl border border-line bg-paper px-5 py-4 transition-colors hover:border-brand-300"
+      >
+        <PostMeta post={post} />
+        <h2 className="mt-1 text-[1.15rem] font-semibold tracking-[-0.02em] text-ink">
+          {post.title}
+        </h2>
+        <p className="mt-1.5 text-[0.95rem] leading-[1.6] text-ink-2">{post.description}</p>
+      </Link>
+    </li>
+  );
+}
+
+/** Reading column: ~65 characters wide, generous leading, design-token colours only. */
+export function PostBody({ body }: { body: Block[] }) {
+  return (
+    <div className="mt-8 text-[1.0625rem] leading-[1.8] text-ink-2">
+      {body.map((b, i) =>
+        typeof b === 'string' ? (
+          <p key={i} className="mt-5">
+            {b}
+          </p>
+        ) : 'h' in b ? (
+          <h2
+            key={i}
+            className="mt-10 text-[1.4rem] leading-snug font-semibold tracking-[-0.02em] text-ink"
+          >
+            {b.h}
+          </h2>
+        ) : (
+          <ul key={i} className="mt-5 list-disc space-y-2 ps-6 marker:text-ink-3">
+            {b.list.map((item) => (
+              <li key={item}>{item}</li>
+            ))}
+          </ul>
+        ),
+      )}
+    </div>
+  );
+}
