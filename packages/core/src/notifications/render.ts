@@ -35,6 +35,8 @@ export interface NotificationFacts {
   readonly count?: string;
   /** The ghost member being claimed — used by the ghost-claim kinds. */
   readonly name?: string;
+  /** A short free-text note a person wrote (a review note, a reply). Dropped from the sentence when absent. */
+  readonly note?: string;
   /**
    * How the device that just signed in describes itself ("Pixel 9 · Android").
    * Written by `waves_register_device` from what the client reported, so it is
@@ -71,6 +73,7 @@ export function renderNotification(
   values.description = facts.description?.trim() || copy.notificationFallbacks.description;
   if (facts.count) values.count = facts.count;
   if (facts.name) values.name = facts.name;
+  if (facts.note?.trim()) values.note = facts.note.trim();
   if (facts.device) values.device = facts.device;
 
   const amount = formatAmount(facts, locale);

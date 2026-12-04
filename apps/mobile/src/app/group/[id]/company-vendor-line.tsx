@@ -5,14 +5,10 @@ import { Button, Screen, Text, useTheme } from '@waves/ui';
 
 import { CompanyEntryPhotos } from '@/components/company/CompanyEntryPhotos';
 import { Pill, useMethodLabels, useVendorFormat } from '@/components/company/vendors/parts';
+import { VendorLineActions } from '@/components/company/vendors/VendorLineActions';
 import { PlainHeader, ScenicBody, StandardCard } from '@/components/standard';
-import { useCompanySuspended } from '@/data/companyEntries';
-import {
-  useCompanyVendors,
-  useMarkVendorPaymentReceived,
-  useReviewVendorLine,
-  useVoidVendorLine,
-} from '@/data/companyVendors';
+import { useCompanyProjects, useCompanySuspended } from '@/data/companyEntries';
+import { useCompanyVendors, useReviewVendorLine, useVoidVendorLine } from '@/data/companyVendors';
 import { fill, useStrings } from '@/i18n';
 import { useDialog } from '@/lib/dialog';
 import { useGoBack } from '@/lib/navigation';
@@ -32,7 +28,7 @@ export default function CompanyVendorLineScreen() {
   const { confirm, choose } = useDialog();
   const review = useReviewVendorLine(id);
   const remove = useVoidVendorLine(id);
-  const received = useMarkVendorPaymentReceived(id);
+  const projects = useCompanyProjects(id);
   const line = raw.lines.find((l) => l.id === entryId);
   const vendor = line ? raw.vendors.find((v) => v.id === line.vendorId) : undefined;
   if (!line || !vendor)
@@ -59,9 +55,11 @@ export default function CompanyVendorLineScreen() {
         ? s.rejected
         : line.kind === 'bill'
           ? s.confirmed
-          : line.receivedAt
-            ? s.received
-            : s.recorded;
+          : line.disputedAt
+            ? s.notReceived
+            : line.receivedAt
+              ? s.received
+              : s.recorded;
   const rows = [
     [
       s.date,
@@ -71,8 +69,12 @@ export default function CompanyVendorLineScreen() {
     ],
     [s.method, line.method ? methods[line.method] : null],
     [s.reference, line.reference],
+    [s.invoiceNo, line.invoiceNo],
+    [s.site, projects.find((p) => p.id === line.projectId)?.name],
     [s.note, line.note],
     [s.rejected, line.status === 'rejected' ? line.reviewNote : null],
+    [s.reply, line.replyNote],
+    [s.vendorSays, line.disputedAt ? line.disputeNote : null],
   ].filter((r): r is [string, string] => !!r[1]);
   const withdraw = vendorView && pending;
   return (
@@ -89,7 +91,13 @@ export default function CompanyVendorLineScreen() {
             </Text>
             <Pill
               label={status}
-              tone={line.status === 'rejected' ? 'bad' : line.receivedAt ? 'good' : undefined}
+              tone={
+                line.status === 'rejected' || line.disputedAt
+                  ? 'bad'
+                  : line.receivedAt
+                    ? 'good'
+                    : undefined
+              }
             />
             {rows.map(([k, v]) => (
               <View key={k} style={{ flexDirection: 'row', gap: theme.spacing.md }}>
@@ -144,14 +152,7 @@ export default function CompanyVendorLineScreen() {
               />
             </View>
           ) : null}
-          {!line.receivedAt && vendorView && line.kind !== 'bill' && line.status === 'approved' ? (
-            <Button
-              fullWidth
-              label={s.markReceived}
-              disabled={received.isPending}
-              onPress={() => received.mutate({ entryId: line.id, received: true })}
-            />
-          ) : null}
+          {vendorView ? <VendorLineActions groupId={id} line={line} /> : null}
           {canRemove ? (
             <Button
               fullWidth

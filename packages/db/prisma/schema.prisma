@@ -3447,6 +3447,7 @@ model CompanyProject {
   wageSplits CompanyWageSplit[]
   workTasks CompanyWorkTask[]
   events CompanyEvent[]
+  vendorEntries CompanyVendorEntry[]
   @@unique([id,groupId])
   @@index([groupId,updatedSeq], map: "company_projects_sync_idx")
   @@map("company_projects")
@@ -3530,11 +3531,19 @@ model CompanyVendorEntry {
   method String?
   reference String?
   receiptNo Int? @map("receipt_no")
+  invoiceNo String? @map("invoice_no")
+  projectId String? @map("project_id") @db.Uuid
+  disputedAt DateTime? @map("disputed_at") @db.Timestamptz(6)
+  disputeNote String? @map("dispute_note")
+  replyNote String? @map("reply_note")
+  repliedAt DateTime? @map("replied_at") @db.Timestamptz(6)
+  lastRemindedAt DateTime? @map("last_reminded_at") @db.Timestamptz(6)
   version Int @default(1)
   createdAt DateTime @default(now()) @map("created_at") @db.Timestamptz(6)
   updatedAt DateTime @default(now()) @map("updated_at") @db.Timestamptz(6)
   deletedAt DateTime? @map("deleted_at") @db.Timestamptz(6)
   updatedSeq BigInt @default(0) @map("updated_seq")
+  project CompanyProject? @relation(fields: [projectId,groupId], references: [id,groupId], onDelete: NoAction, onUpdate: NoAction)
   vendor CompanyVendor @relation(fields: [vendorId,groupId], references: [id,groupId], onDelete: Cascade, onUpdate: NoAction)
   creator GroupMember @relation("CompanyVendorLineCreator", fields: [createdBy,groupId], references: [id,groupId], onDelete: NoAction, onUpdate: NoAction)
   funder GroupMember? @relation("CompanyVendorLineFunder", fields: [fundingManagerId,groupId], references: [id,groupId], onDelete: NoAction, onUpdate: NoAction)

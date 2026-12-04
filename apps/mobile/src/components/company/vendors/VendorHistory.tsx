@@ -3,18 +3,15 @@ import Ionicons from '@expo/vector-icons/Ionicons';
 import { Pressable, View } from 'react-native';
 
 import { receiptLabel, sortVendorLines, type VendorLine } from '@waves/core';
-import { Button, Text, useTheme } from '@waves/ui';
+import { Text, useTheme } from '@waves/ui';
 
 import { CompanyEntryPhotos } from '@/components/company/CompanyEntryPhotos';
 import { useMoney } from '@/components/company/dashboard/parts';
 import { Pill, useMethodLabels } from '@/components/company/vendors/parts';
+import { VendorLineActions } from '@/components/company/vendors/VendorLineActions';
 import { OverflowMenu } from '@/components/OverflowMenu';
 import { ListRow, StandardCard } from '@/components/standard';
-import {
-  useCompanyVendors,
-  useMarkVendorPaymentReceived,
-  useVoidVendorLine,
-} from '@/data/companyVendors';
+import { useCompanyVendors, useVoidVendorLine } from '@/data/companyVendors';
 import { fill, useStrings } from '@/i18n';
 import { useDialog } from '@/lib/dialog';
 import { router } from '@/lib/navigation';
@@ -52,7 +49,6 @@ export function VendorHistory({
   const methods = useMethodLabels();
   const { confirm } = useDialog();
   const remove = useVoidVendorLine(groupId);
-  const received = useMarkVendorPaymentReceived(groupId);
   const [selected, setSelected] = useState<VendorLine | null>(null);
   const withdraw = vendorView && selected?.status === 'pending';
   return (
@@ -78,9 +74,11 @@ export function VendorHistory({
                 : line.status === 'rejected'
                   ? s.rejected
                   : line.kind !== 'bill'
-                    ? line.receivedAt
-                      ? s.received
-                      : s.recorded
+                    ? line.disputedAt
+                      ? s.notReceived
+                      : line.receivedAt
+                        ? s.received
+                        : s.recorded
                     : vendorView
                       ? s.confirmed
                       : null;
@@ -103,7 +101,12 @@ export function VendorHistory({
                   dateTimeFormat(locale, {}).format(new Date(`${line.occurredOn}T12:00:00`)),
                   line.method ? methods[line.method] : null,
                   line.dueOn ? fill(s.dueOn, { date: line.dueOn }) : null,
+                  line.invoiceNo ? `${s.invoiceNo} ${line.invoiceNo}` : null,
                   line.note,
+                  line.disputedAt && line.disputeNote
+                    ? `${s.vendorSays}: ${line.disputeNote}`
+                    : null,
+                  line.replyNote ? `${s.yourReply}: ${line.replyNote}` : null,
                 ]
                   .filter(Boolean)
                   .join(' · ')}
@@ -127,20 +130,15 @@ export function VendorHistory({
                       <Pill
                         label={status}
                         tone={
-                          line.status === 'rejected' ? 'bad' : line.receivedAt ? 'good' : undefined
+                          line.status === 'rejected' || line.disputedAt
+                            ? 'bad'
+                            : line.receivedAt
+                              ? 'good'
+                              : undefined
                         }
                       />
                     ) : null}
-                    {!line.receivedAt &&
-                    vendorView &&
-                    line.kind !== 'bill' &&
-                    line.status === 'approved' ? (
-                      <Button
-                        label={s.markReceived}
-                        disabled={received.isPending}
-                        onPress={() => received.mutate({ entryId: line.id, received: true })}
-                      />
-                    ) : null}
+                    {vendorView ? <VendorLineActions groupId={groupId} line={line} /> : null}
                   </View>
                 }
               />

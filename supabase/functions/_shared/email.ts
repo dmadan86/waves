@@ -373,6 +373,7 @@ export function factsOf(payload: Record<string, unknown>): Record<string, string
     count: text('count'),
     device: text('device'),
     name: text('name') ?? text('ghost_name'),
+    note: text('note'),
   };
 }
 
