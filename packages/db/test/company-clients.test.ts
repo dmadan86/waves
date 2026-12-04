@@ -306,10 +306,10 @@ describe('follow-up tasks and documents link to a client', () => {
       await denied(() => task(5, randomUUID(), 5, forA));
     }));
 
-  it('the owner can follow up themself; a plain task still needs an employee', () =>
+  it('the owner can give himself a task, with or without a client', () =>
     isolated(async () => {
       await task(0, randomUUID(), 0, forA);
-      await denied(() => task(0, randomUUID(), 0, null));
+      await task(0, randomUUID(), 0, null);
     }));
 
   it('editing a task without naming a client keeps the link (10-argument form); null unlinks', () =>
