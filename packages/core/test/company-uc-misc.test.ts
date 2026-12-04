@@ -43,6 +43,9 @@ describe('amount typing', () => {
   it('C1103 [FAIL] Devanagari digits "१५००" read as 1500', () => {
     expect(parseMinorInput('१५००', 'INR')).toBe(150000n);
   });
+  it('Arabic decimal separator "١٢٫٥٠" reads as 12.50', () => {
+    expect(parseMinorInput('١٢٫٥٠', 'INR')).toBe(1250n);
+  });
 });
 
 describe('import phone formats', () => {

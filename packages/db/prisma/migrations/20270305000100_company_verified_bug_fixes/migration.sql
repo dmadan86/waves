@@ -3,7 +3,8 @@
 -- C1196 account deletion unlinks a vendor login.
 
 -- C0103: the placeholder check no longer refuses company groups (the join decides who may take what).
-CREATE OR REPLACE FUNCTION public.waves_placeholder_is_contact_of(p_member_id uuid, p_profile_id uuid) RETURNS boolean
+DROP FUNCTION public.waves_placeholder_is_contact_of(uuid, uuid);
+CREATE FUNCTION public.waves_placeholder_is_contact_of(p_member_id uuid, p_profile_id uuid, p_invite_id uuid DEFAULT NULL) RETURNS boolean
     LANGUAGE plpgsql STABLE SECURITY DEFINER
     SET search_path TO 'public', 'pg_temp'
     AS $$
@@ -21,6 +22,10 @@ BEGIN
      AND gm.profile_id IS NULL
      AND gm.left_at IS NULL
      AND gm.merged_into_member_id IS NULL
+     -- Company: only through a staff invite (never a vendor's), and a manager's invite only takes that manager's people.
+     AND (NOT public.waves_is_company(gm.group_id) OR EXISTS (
+          SELECT 1 FROM public.invites i WHERE i.id = p_invite_id AND i.company_vendor_id IS NULL
+             AND (i.company_manager_id IS NULL OR i.company_manager_id IS NOT DISTINCT FROM gm.manager_id)))
      AND (
        (gm.invite_email IS NOT NULL
         AND (to_jsonb(u) ->> 'email_confirmed_at') IS NOT NULL
@@ -100,16 +105,12 @@ BEGIN
   -- NEW (1): a placeholder added with this person's own verified address.
   -- Only for somebody with no row here yet (a returning member keeps theirs),
   -- and only when exactly one placeholder matches.
-  -- Company groups too (an owner types the employee's number); a manager's invite only takes that manager's
-  -- placeholders, and a vendor invite never takes a staff placeholder.
+  -- Company groups too (an owner types the employee's number); the helper applies the invite rules.
   IF v_member_id IS NULL THEN
     SELECT count(*)::int, (array_agg(gm.id))[1] INTO v_matches, v_match
       FROM public.group_members gm
      WHERE gm.group_id = v_group_id
-       AND (NOT v_company OR (
-            (SELECT i.company_vendor_id IS NULL AND (i.company_manager_id IS NULL OR i.company_manager_id IS NOT DISTINCT FROM gm.manager_id)
-               FROM public.invites i WHERE i.id = p_invite_id)))
-       AND public.waves_placeholder_is_contact_of(gm.id, p_profile_id);
+       AND public.waves_placeholder_is_contact_of(gm.id, p_profile_id, p_invite_id);
     IF v_matches = 1 AND public.waves_take_own_placeholder(v_match, p_profile_id) THEN
       v_member_id := v_match;
       v_claimed := true;
@@ -147,8 +148,8 @@ END
 $$;
 REVOKE ALL ON FUNCTION public.waves_join_via_invite_base(uuid, uuid) FROM PUBLIC, anon, authenticated;
 GRANT EXECUTE ON FUNCTION public.waves_join_via_invite_base(uuid, uuid) TO service_role;
-REVOKE ALL ON FUNCTION public.waves_placeholder_is_contact_of(uuid, uuid) FROM PUBLIC, anon, authenticated;
-GRANT EXECUTE ON FUNCTION public.waves_placeholder_is_contact_of(uuid, uuid) TO service_role;
+REVOKE ALL ON FUNCTION public.waves_placeholder_is_contact_of(uuid, uuid, uuid) FROM PUBLIC, anon, authenticated;
+GRANT EXECUTE ON FUNCTION public.waves_placeholder_is_contact_of(uuid, uuid, uuid) TO service_role;
 
 -- C0781
 CREATE OR REPLACE FUNCTION public.waves_company_vendor_entry_create(p_group_id uuid, p_entry_id uuid, p_vendor_id uuid, p_kind text, p_data jsonb)
@@ -191,7 +192,7 @@ BEGIN
   v_status:='pending';
  ELSIF rl NOT IN ('admin','manager') THEN RAISE EXCEPTION 'NOT_ALLOWED' USING ERRCODE='insufficient_privilege';
  END IF;
- PERFORM public.waves_company_entry_bounds(v_amount,(p_data->>'occurredOn')::date,rl<>'admin'); -- same date window as other entries
+ PERFORM public.waves_company_entry_bounds(0,(p_data->>'occurredOn')::date,rl<>'admin'); -- same date window as other entries (amount 0: vendor ledgers keep their own, larger, cap)
  IF p_kind IN ('advance','payment') AND rl='manager' THEN v_fund:=me; END IF;
  IF p_kind='payment' THEN
   PERFORM 1 FROM public.company_vendors WHERE id=p_vendor_id FOR UPDATE;
@@ -285,3 +286,7 @@ REVOKE ALL ON FUNCTION public.waves_company_vendor_login_erased() FROM PUBLIC,an
 CREATE TRIGGER company_vendor_login_erased AFTER UPDATE OF profile_id ON public.group_members
  FOR EACH ROW WHEN (OLD.profile_id IS NOT NULL AND NEW.profile_id IS NULL)
  EXECUTE FUNCTION public.waves_company_vendor_login_erased();
+
+-- Vendor logins already erased before this fix.
+UPDATE public.company_vendors v SET member_id=NULL,version=v.version+1,updated_at=now()
+ FROM public.group_members m WHERE m.id=v.member_id AND m.profile_id IS NULL;
