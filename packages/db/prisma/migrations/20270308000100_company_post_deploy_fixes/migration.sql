@@ -229,17 +229,20 @@ $function$;
 
 -- 11. Old apps (1.3.4 to 1.3.6) were sent wage rows that read as nothing owed, and a write-off as "cash returned";
 --     the sync function now projects both for a client that declares no caps. Rows already pulled keep the old shape
---     on those phones, and a phone that has since started declaring caps holds projected rows: send every such row
---     again by moving its updated_seq on. Only updated_seq changes, so the row's version and review state stay as
+--     on those phones: send every such row again by moving its updated_seq on. (A phone that starts declaring caps
+--     holds projected rows and re-pulls from the start by itself: apps/mobile/src/sync/engine.ts, capsToRecord.) Only updated_seq changes, so the row's version and review state stay as
 --     they are. A handful of rows: part wage payments, due payments and write-offs, all newer than #2298.
 DO $$
 DECLARE v_n integer;
 BEGIN
  -- Skip the entry guards and the stamp trigger: this is a metadata touch, not a user edit. Without the privilege the
- -- plain UPDATE below still works: the stamp trigger moves updated_seq itself.
+ -- guards would refuse it (a part-paid wage is frozen), so nothing is touched: phones on 1.3.4 and 1.3.5 then keep
+ -- the old shape until the rows change, and the notice says so. Phones that update re-pull everything on their own.
  BEGIN
   SET LOCAL session_replication_role = replica;
- EXCEPTION WHEN insufficient_privilege THEN NULL;
+ EXCEPTION WHEN insufficient_privilege THEN
+  RAISE NOTICE 'company_entries not re-sent: this role cannot set session_replication_role';
+  RETURN;
  END;
  UPDATE public.company_entries
     SET updated_seq = public.waves_next_group_seq(group_id)
