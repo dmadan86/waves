@@ -326,6 +326,34 @@ describe('C0317 wage paid to the wrong worker', () => {
   });
 });
 
+describe('write-off guards', () => {
+  it('freezes the advance it was sized against, but still lets a payout link it', async () => {
+    await isolated(async () => {
+      const adv = await entry(4, 'advance', '100');
+      await writeoff(0, 4, '100');
+      expect(
+        await denied(() =>
+          as(0, () =>
+            db.query('SELECT waves_company_entry_update($1,$2)', [adv, '{"amount":"40"}']),
+          ),
+        ),
+      ).toMatch(/ENTRY_FROZEN/);
+      const claim = await entry(4, 'expense', '120');
+      expect(await reimburse(0, 4, [claim], '120')).not.toBeNull();
+      expect((await row(adv)).reimbursement_id).not.toBeNull();
+    });
+  });
+  it('does not reveal an entry kind to someone with no authority over it', async () => {
+    await isolated(async () => {
+      const a = await entry(5, 'expense', '10');
+      const paid = (await reimburse(0, 5, [a], '10'))!;
+      const plain = await entry(5, 'reimbursement', '5');
+      expect(await denied(() => reimburseUndo(1, paid))).toMatch(/NOT_ALLOWED/);
+      expect(await denied(() => reimburseUndo(1, plain))).toMatch(/NOT_ALLOWED/);
+    });
+  });
+});
+
 describe('undo a reimbursement', () => {
   it('puts covered claims back to approved, voids the payout and allows paying again', async () => {
     await isolated(async () => {
@@ -569,11 +597,14 @@ describe('void a client bill payment', () => {
       expect(await denied(() => voidPay(3, id, p))).toMatch(/NOT_ALLOWED/);
       expect(await denied(() => voidPay(2, id, p))).toMatch(/NOT_ALLOWED/);
       expect(await denied(() => voidPay(0, id, randomUUID()))).toMatch(/NOT_ALLOWED/);
-      await voidPay(1, id, p); // the author, just now
-      const p2 = await pay(id, 1000); // refreshes updated_at
-      await backdate('company_documents', id, 'updated_at', '30 hours');
-      expect(await denied(() => voidPay(1, id, p2))).toMatch(/NOT_ALLOWED/);
-      await voidPay(0, id, p2);
+      // Bill payments carry neither author nor time, so the creator may not void them either.
+      expect(await denied(() => voidPay(1, id, p))).toMatch(/NOT_ALLOWED/);
+      await voidPay(0, id, p);
+      // A replayed payment request does not bring a voided payment back.
+      await as(1, () =>
+        db.query('SELECT waves_company_doc_payment($1,$2,$3,$4)', [id, p, 4000, '2026-11-15']),
+      );
+      expect((await total(id)).paid_minor).toBe('0');
     });
   });
 });

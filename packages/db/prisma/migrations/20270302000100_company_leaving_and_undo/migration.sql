@@ -164,6 +164,8 @@ BEGIN
  -- Undo of a wage payment: only the void columns change.
  IF TG_OP='UPDATE' AND OLD.entry_kind='wage_payment' AND current_setting('waves.company_undo',true)=OLD.id::text
   AND (to_jsonb(NEW)-ARRAY['deleted_at','void_reason','version','updated_by','updated_at','updated_seq'])=(to_jsonb(OLD)-ARRAY['deleted_at','void_reason','version','updated_by','updated_at','updated_seq']) THEN RETURN NEW; END IF;
+ -- An advance that a write-off was sized against is frozen (editing it would turn the write-off into money owed to the person).
+ IF TG_OP<>'INSERT' AND OLD.entry_kind='advance' AND EXISTS(SELECT 1 FROM public.company_entries w WHERE w.group_id=OLD.group_id AND w.member_id=OLD.member_id AND w.entry_kind='advance_writeoff' AND w.deleted_at IS NULL) AND NOT (TG_OP='UPDATE' AND (to_jsonb(NEW)-ARRAY['reimbursement_id','version','updated_by','updated_at','updated_seq'])=(to_jsonb(OLD)-ARRAY['reimbursement_id','version','updated_by','updated_at','updated_seq'])) AND EXISTS(SELECT 1 FROM public.groups WHERE id=OLD.group_id) THEN RAISE EXCEPTION 'ENTRY_FROZEN: advance already written off'; END IF;
  -- A write-off is never edited or voided; only a reimbursement may link/release it.
  IF OLD.entry_kind='advance_writeoff' AND TG_OP<>'INSERT' AND NOT (TG_OP='UPDATE' AND (to_jsonb(NEW)-ARRAY['reimbursement_id','version','updated_by','updated_at','updated_seq'])=(to_jsonb(OLD)-ARRAY['reimbursement_id','version','updated_by','updated_at','updated_seq'])) AND EXISTS(SELECT 1 FROM public.groups WHERE id=OLD.group_id) THEN RAISE EXCEPTION 'ENTRY_FROZEN'; END IF;
  IF TG_OP<>'INSERT' AND OLD.entry_kind IN ('allocation','pool_return','pool_adjustment','pool_request','wage_payment') AND NOT (TG_OP='DELETE' AND NOT EXISTS(SELECT 1 FROM public.groups WHERE id=OLD.group_id)) THEN RAISE EXCEPTION 'ENTRY_FROZEN'; END IF;
@@ -313,8 +315,8 @@ DECLARE r public.company_entries%ROWTYPE; actor uuid; v_reason text:=btrim(coale
 BEGIN
  r:=public.waves_company_entry_lock(p_reimbursement_id);
  actor:=public.waves_company_actor(r.group_id);
- IF r.entry_kind<>'reimbursement' OR r.reimbursement_details IS NULL THEN RAISE EXCEPTION 'NOT_UNDOABLE' USING ERRCODE='check_violation'; END IF;
  IF NOT public.waves_company_undo_allowed(r.group_id,r.member_id,r.created_by,r.created_at,actor) THEN RAISE EXCEPTION 'NOT_ALLOWED' USING ERRCODE='insufficient_privilege'; END IF;
+ IF r.entry_kind<>'reimbursement' OR r.reimbursement_details IS NULL THEN RAISE EXCEPTION 'NOT_UNDOABLE' USING ERRCODE='check_violation'; END IF;
  IF r.deleted_at IS NOT NULL THEN RETURN; END IF;
  IF length(v_reason)<1 THEN RAISE EXCEPTION 'REASON_REQUIRED' USING ERRCODE='check_violation'; END IF;
  IF length(v_reason)>500 THEN RAISE EXCEPTION 'INVALID_DATA' USING ERRCODE='check_violation'; END IF;
@@ -358,7 +360,7 @@ END $function$;
 REVOKE ALL ON FUNCTION public.waves_company_wage_undo(uuid,uuid,text) FROM PUBLIC,anon;
 GRANT EXECUTE ON FUNCTION public.waves_company_wage_undo(uuid,uuid,text) TO authenticated,service_role;
 
--- Client bill payment: the payment leaves the live list (so old apps and PDFs show the right balance) and is kept in voided_payments.
+-- Client bill payment (owner only: a payment row carries neither author nor time): the payment leaves the live list (so old apps and PDFs show the right balance) and is kept in voided_payments.
 CREATE FUNCTION public.waves_company_doc_payment_void(p_doc_id uuid, p_payment_id uuid, p_reason text) RETURNS void
  LANGUAGE plpgsql SECURITY DEFINER SET search_path TO 'public','pg_temp' AS $function$
 DECLARE r public.company_documents%ROWTYPE; actor uuid; v_reason text:=btrim(coalesce(p_reason,'')); pay jsonb; v_paid bigint;
@@ -367,7 +369,7 @@ BEGIN
  IF NOT FOUND OR r.deleted_at IS NOT NULL THEN RAISE EXCEPTION 'NOT_ALLOWED' USING ERRCODE='insufficient_privilege'; END IF;
  actor:=public.waves_company_actor(r.group_id);
  IF public.waves_agent_client_id() IS NOT NULL OR NOT public.waves_company_paid_visible(r.group_id,r.created_by)
-  OR NOT (public.is_group_admin(r.group_id) OR (r.created_by IS NOT DISTINCT FROM actor AND r.updated_at>now()-interval '24 hours')) THEN RAISE EXCEPTION 'NOT_ALLOWED' USING ERRCODE='insufficient_privilege'; END IF;
+  OR NOT public.is_group_admin(r.group_id) THEN RAISE EXCEPTION 'NOT_ALLOWED' USING ERRCODE='insufficient_privilege'; END IF;
  IF r.doc_type<>'bill' OR p_payment_id IS NULL THEN RAISE EXCEPTION 'INVALID_DATA'; END IF;
  IF EXISTS(SELECT 1 FROM jsonb_array_elements(coalesce(r.voided_payments,'[]')) p WHERE p->>'id'=p_payment_id::text) THEN RETURN; END IF;
  SELECT p INTO pay FROM jsonb_array_elements(r.payments) p WHERE p->>'id'=p_payment_id::text;
@@ -409,4 +411,26 @@ BEGIN
  UPDATE public.group_members SET role='vendor',manager_id=NULL WHERE id=v_member;
  UPDATE public.company_vendors SET member_id=v_member,version=version+1,updated_at=now() WHERE id=v_vendor;
  RETURN res;
+END $function$;
+
+-- A retried payment request whose payment was voided is a no-op, not a second payment.
+CREATE OR REPLACE FUNCTION public.waves_company_doc_payment(p_doc_id uuid, p_payment_id uuid, p_amount bigint, p_paid_on date)
+ RETURNS void
+ LANGUAGE plpgsql
+ SECURITY DEFINER
+ SET search_path TO 'public', 'pg_temp'
+AS $function$
+DECLARE r public.company_documents%ROWTYPE; v_me uuid; v_paid bigint;
+BEGIN
+ SELECT * INTO r FROM public.company_documents WHERE id = p_doc_id FOR UPDATE;
+ IF NOT FOUND OR r.deleted_at IS NOT NULL THEN RAISE EXCEPTION 'NOT_ALLOWED' USING ERRCODE = 'insufficient_privilege'; END IF;
+ v_me := public.waves_company_actor(r.group_id);
+ IF NOT public.waves_company_paid_visible(r.group_id, r.created_by) THEN RAISE EXCEPTION 'NOT_ALLOWED' USING ERRCODE = 'insufficient_privilege'; END IF;
+ IF r.doc_type <> 'bill' OR p_payment_id IS NULL OR p_amount IS NULL OR p_amount <= 0 OR p_paid_on IS NULL THEN RAISE EXCEPTION 'INVALID_DATA'; END IF;
+ IF EXISTS(SELECT 1 FROM jsonb_array_elements(r.payments||coalesce(r.voided_payments,'[]'::jsonb)) p WHERE p->>'id' = p_payment_id::text) THEN RETURN; END IF;
+ v_paid := r.paid_minor + p_amount;
+ IF v_paid > r.total_minor THEN RAISE EXCEPTION 'OVERPAID'; END IF;
+ UPDATE public.company_documents SET payments = payments || jsonb_build_array(jsonb_build_object('id', p_payment_id, 'amountMinor', p_amount, 'paidOn', p_paid_on)),
+  paid_minor = v_paid, status = CASE WHEN v_paid < total_minor THEN 'part_paid' ELSE 'paid' END,
+  version = version + 1, updated_by = v_me, updated_at = now() WHERE id = p_doc_id;
 END $function$;

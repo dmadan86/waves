@@ -478,7 +478,7 @@ export default function CompanyBillScreen() {
           {doc.docType === 'bill' ? (
             <>
               <ListRow title={c.payments} amount={fmt(doc.paidMinor)} />
-              {entries.isOwner || (!!entries.me && entries.me.id === doc.createdBy)
+              {entries.isOwner
                 ? doc.payments.map((p) => (
                     <ListRow
                       key={p.id}

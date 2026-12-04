@@ -278,7 +278,7 @@ function BillPage() {
               <span>{c.payments}</span>
               <span className="row-right">{fmt(doc.paidMinor)}</span>
             </div>
-            {company.isOwner || (!!company.me && company.me.id === doc.createdBy)
+            {company.isOwner
               ? doc.payments.map((p) => (
                   <div className="row" key={p.id}>
                     <span>{p.paidOn}</span>

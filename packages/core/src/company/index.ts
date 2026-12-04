@@ -986,7 +986,7 @@ export function buildReimbursementPreview(
         e.status === 'approved' &&
         e.reimbursementId === null &&
         !e.coversClaims &&
-        (e.kind === 'advance' || e.kind === 'reimbursement') &&
+        (e.kind === 'advance' || e.kind === 'reimbursement' || e.kind === 'advance_writeoff') &&
         e.occurredOn <= cutoff,
     )
     .sort(byDate);
