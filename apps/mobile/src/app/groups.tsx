@@ -264,7 +264,6 @@ function AllGroupsScreen() {
                     onAddExpense={() => setQuickExpenseOpen(true)}
                     onAddExpenseLong={() => setQuickAddOpen(true)}
                     onSettleUp={() => router.push('/settle-up')}
-                    onReview={() => router.navigate('/captures')}
                     onRemind={() => switchTab('/(tabs)/friends')}
                     onJoin={() => router.push('/scan' as never)}
                     leadWithFriends

@@ -748,7 +748,6 @@ function HomeScreen() {
             onAddExpense={whenLive(() => setQuickExpenseOpen(true))}
             onAddExpenseLong={whenLive(() => setQuickAddOpen(true))}
             onSettleUp={() => router.push('/settle-up')}
-            onReview={() => router.navigate('/captures')}
             onRemind={() => switchTab('/(tabs)/friends')}
             // Slot 2 is Create group; the menu covers create, scan and join.
             onCreateGroup={() => {
