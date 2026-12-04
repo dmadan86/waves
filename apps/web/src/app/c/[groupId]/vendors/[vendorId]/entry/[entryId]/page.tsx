@@ -11,11 +11,8 @@ import { useStrings } from '@/i18n-context';
 import { fill } from '@/i18n';
 import { friendlyError } from '@/lib/errors';
 import { useAction, useVendorsData } from '@/lib/company/useVendors';
-import {
-  vendorEntryReceivedPayload,
-  vendorEntryReviewPayload,
-  vendorEntryVoidPayload,
-} from '@/lib/company/vendors';
+import { vendorEntryReviewPayload, vendorEntryVoidPayload } from '@/lib/company/vendors';
+import { LineActions } from '../../../_components/LineActions';
 import { BackLink, Page, Pill, VendorPhotos, useVendorFormat } from '../../../_components/parts';
 
 export default function VendorEntryPage() {
@@ -72,9 +69,11 @@ function Inner({
         ? s.rejected
         : line.kind === 'bill'
           ? s.confirmed
-          : line.receivedAt
-            ? s.received
-            : s.recorded;
+          : line.disputedAt
+            ? s.notReceived
+            : line.receivedAt
+              ? s.received
+              : s.recorded;
   const rows = [
     [
       s.date,
@@ -84,8 +83,11 @@ function Inner({
     ],
     [s.method, line.method ? f.methods[line.method] : null],
     [s.reference, line.reference],
+    [s.invoiceNo, line.invoiceNo],
     [s.note, line.note],
     [s.rejected, line.status === 'rejected' ? line.reviewNote : null],
+    [s.reply, line.replyNote],
+    [s.vendorSays, line.disputedAt ? line.disputeNote : null],
   ].filter((r): r is [string, string] => !!r[1]);
   const withdraw = vendorView && pending;
   const review = (to: 'approved' | 'rejected') =>
@@ -108,7 +110,15 @@ function Inner({
         <p
           style={{ fontSize: 28, fontWeight: 800 }}
         >{`${line.kind === 'bill' ? '+' : '−'}${f.money(line.amount)}`}</p>
-        <Pill tone={line.status === 'rejected' ? 'bad' : line.receivedAt ? 'good' : undefined}>
+        <Pill
+          tone={
+            line.status === 'rejected' || line.disputedAt
+              ? 'bad'
+              : line.receivedAt
+                ? 'good'
+                : undefined
+          }
+        >
           {status}
         </Pill>
         {rows.map(([k, v]) => (
@@ -154,26 +164,7 @@ function Inner({
             </button>{' '}
           </>
         ) : null}
-        {!line.receivedAt && vendorView && line.kind !== 'bill' && line.status === 'approved' ? (
-          <button
-            type="button"
-            className="btn soft"
-            disabled={action.busy}
-            onClick={() =>
-              void action.run(
-                () =>
-                  d.mutate(
-                    MutationKind.CompanyVendorEntryReceived,
-                    groupId,
-                    vendorEntryReceivedPayload({ entryId: line.id, received: true }),
-                  ),
-                fail,
-              )
-            }
-          >
-            {s.markReceived}
-          </button>
-        ) : null}{' '}
+        {vendorView ? <LineActions groupId={groupId} line={line} /> : null}{' '}
         {canRemove ? (
           <button
             type="button"

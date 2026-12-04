@@ -111,6 +111,11 @@ export enum MutationKind {
   CompanyVendorEntryReview = 'company_vendor_entry.review',
   CompanyVendorEntryVoid = 'company_vendor_entry.void',
   CompanyVendorEntryReceived = 'company_vendor_entry.received',
+  // A vendor's own bill: edit while pending; "not received" on a payment; one reply to a rejection; remind about an unpaid bill.
+  CompanyVendorEntryUpdate = 'company_vendor_entry.update',
+  CompanyVendorEntryDispute = 'company_vendor_entry.dispute',
+  CompanyVendorEntryReply = 'company_vendor_entry.reply',
+  CompanyVendorEntryRemind = 'company_vendor_entry.remind',
   // Clients and inquiries (one record with a stage); notes are append-only text.
   CompanyClientSet = 'company_client.set',
   CompanyClientRemove = 'company_client.remove',

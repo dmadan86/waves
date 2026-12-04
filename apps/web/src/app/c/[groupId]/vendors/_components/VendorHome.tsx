@@ -18,8 +18,9 @@ import { fill } from '@/i18n';
 import { friendlyError } from '@/lib/errors';
 import { shouldShowBankNotice, bankNotedKey } from '@/lib/company/details';
 import { useAction, useVendorsData } from '@/lib/company/useVendors';
-import { vendorEntryReceivedPayload, vendorEntryVoidPayload } from '@/lib/company/vendors';
+import { vendorEntryVoidPayload } from '@/lib/company/vendors';
 import { BankNotice, useNoted } from '../../details/_components/DetailsCard';
+import { LineActions } from './LineActions';
 import { LineForm } from './LineForm';
 import { OrderStatusChip, Page, Pill, VendorPhotos, useVendorFormat } from './parts';
 
@@ -44,9 +45,11 @@ export function VendorHome({ groupId }: { groupId: string }) {
       : line.status === 'rejected'
         ? s.rejected
         : line.kind !== 'bill'
-          ? line.receivedAt
-            ? s.received
-            : s.recorded
+          ? line.disputedAt
+            ? s.notReceived
+            : line.receivedAt
+              ? s.received
+              : s.recorded
           : s.confirmed;
 
   return (
@@ -125,7 +128,7 @@ export function VendorHome({ groupId }: { groupId: string }) {
                     </Link>{' '}
                     {line.kind === 'bill' ? '+' : '−'}
                     {f.money(line.amount)}{' '}
-                    <Pill tone={line.status === 'rejected' ? 'bad' : undefined}>
+                    <Pill tone={line.status === 'rejected' || line.disputedAt ? 'bad' : undefined}>
                       {status(line)}
                     </Pill>
                   </p>
@@ -134,7 +137,12 @@ export function VendorHome({ groupId }: { groupId: string }) {
                       f.date(line.occurredOn),
                       line.method ? f.methods[line.method] : null,
                       line.dueOn ? fill(s.dueOn, { date: line.dueOn }) : null,
+                      line.invoiceNo ? `${s.invoiceNo} ${line.invoiceNo}` : null,
                       line.note,
+                      line.disputedAt && line.disputeNote
+                        ? `${s.vendorSays}: ${line.disputeNote}`
+                        : null,
+                      line.replyNote ? `${s.yourReply}: ${line.replyNote}` : null,
                     ]
                       .filter(Boolean)
                       .join(' · ')}
@@ -145,26 +153,7 @@ export function VendorHome({ groupId }: { groupId: string }) {
                     canAdd={ownPendingBill}
                     canRemove={(uploader) => ownPendingBill && uploader === d.vendors.myMemberId}
                   />
-                  {!line.receivedAt && line.kind !== 'bill' && line.status === 'approved' ? (
-                    <button
-                      type="button"
-                      className="btn soft"
-                      disabled={action.busy}
-                      onClick={() =>
-                        void action.run(
-                          () =>
-                            d.mutate(
-                              MutationKind.CompanyVendorEntryReceived,
-                              groupId,
-                              vendorEntryReceivedPayload({ entryId: line.id, received: true }),
-                            ),
-                          fail,
-                        )
-                      }
-                    >
-                      {s.markReceived}
-                    </button>
-                  ) : null}
+                  <LineActions groupId={groupId} line={line} />
                   {ownPendingBill && !d.company.suspended ? (
                     <button
                       type="button"

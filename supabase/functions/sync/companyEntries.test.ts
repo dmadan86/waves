@@ -472,6 +472,48 @@ const cases = [
     'waves_company_vendor_entry_received',
     { p_entry_id: ENTRY, p_received: true },
   ],
+  [
+    'company_vendor_entry.update',
+    {
+      entryId: ENTRY,
+      amountMinor: '250000',
+      occurredOn: '2026-11-10',
+      note: null,
+      invoiceNo: 'INV-7',
+      expectedVersion: 2,
+    },
+    'waves_company_vendor_entry_update',
+    {
+      p_entry_id: ENTRY,
+      p_data: {
+        amount: '250000',
+        occurredOn: '2026-11-10',
+        note: null,
+        dueOn: null,
+        invoiceNo: 'INV-7',
+        projectId: null,
+      },
+      p_version: 2,
+    },
+  ],
+  [
+    'company_vendor_entry.dispute',
+    { entryId: ENTRY, note: 'cash never came' },
+    'waves_company_vendor_entry_dispute',
+    { p_entry_id: ENTRY, p_note: 'cash never came' },
+  ],
+  [
+    'company_vendor_entry.reply',
+    { entryId: ENTRY, note: 'po attached' },
+    'waves_company_vendor_entry_reply',
+    { p_entry_id: ENTRY, p_note: 'po attached' },
+  ],
+  [
+    'company_vendor_entry.remind',
+    { entryId: ENTRY },
+    'waves_company_vendor_entry_remind',
+    { p_entry_id: ENTRY },
+  ],
 ] as const;
 describe('company sync mutations', () => {
   it.each(cases)('dispatches %s as caller', async (kind, payload, rpc, args) => {
@@ -525,6 +567,17 @@ describe('company sync mutations', () => {
       },
     ],
     ['company_vendor_entry.received', { entryId: ENTRY, received: 'yes' }],
+    ['company_vendor_entry.dispute', { entryId: ENTRY, note: '  ' }],
+    ['company_vendor_entry.reply', { entryId: ENTRY }],
+    ['company_vendor_entry.remind', { entryId: 'nope' }],
+    [
+      'company_vendor_entry.update',
+      { entryId: ENTRY, amountMinor: '-1', occurredOn: '2026-11-10', expectedVersion: 1 },
+    ],
+    [
+      'company_vendor_entry.update',
+      { entryId: ENTRY, amountMinor: '5', occurredOn: '2026-11-10', expectedVersion: 'x' },
+    ],
     ['company_vendor.set', { vendorId: MEMBER_ID, name: '  ' }],
     ['company_vendor.set', { vendorId: MEMBER_ID, name: 'R', categories: 'Cement' }],
     ['company_vendor.set', { vendorId: MEMBER_ID, name: 'R', categories: ['A', ''] }],

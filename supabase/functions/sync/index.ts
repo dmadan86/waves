@@ -130,6 +130,10 @@ type MutationKind =
   | 'company_vendor_entry.review'
   | 'company_vendor_entry.void'
   | 'company_vendor_entry.received'
+  | 'company_vendor_entry.update'
+  | 'company_vendor_entry.dispute'
+  | 'company_vendor_entry.reply'
+  | 'company_vendor_entry.remind'
   | 'company_client.set'
   | 'company_client.remove'
   | 'company_client_note.add'
@@ -1591,7 +1595,42 @@ export class SyncSession {
             ...(mutation.payload.reference
               ? { reference: companyReason(mutation.payload.reference, 'reference', false) }
               : {}),
+            ...(mutation.payload.invoiceNo
+              ? { invoiceNo: companyReason(mutation.payload.invoiceNo, 'invoiceNo', false) }
+              : {}),
+            ...(mutation.payload.projectId
+              ? { projectId: companyUuid(mutation.payload.projectId, 'projectId') }
+              : {}),
           },
+        });
+      case 'company_vendor_entry.update':
+        return await this.rpcAsCaller('waves_company_vendor_entry_update', {
+          p_entry_id: companyUuid(mutation.payload.entryId, 'entryId'),
+          p_data: {
+            amount: companyDecimal(mutation.payload.amountMinor, 'amountMinor'),
+            occurredOn: companyDate(mutation.payload.occurredOn, 'occurredOn'),
+            note: companyReason(mutation.payload.note ?? null, 'note', false),
+            dueOn: mutation.payload.dueOn ? companyDate(mutation.payload.dueOn, 'dueOn') : null,
+            invoiceNo: companyReason(mutation.payload.invoiceNo ?? null, 'invoiceNo', false),
+            projectId: mutation.payload.projectId
+              ? companyUuid(mutation.payload.projectId, 'projectId')
+              : null,
+          },
+          p_version: companyNonnegativeInteger(mutation.payload.expectedVersion, 'expectedVersion'),
+        });
+      case 'company_vendor_entry.dispute':
+        return await this.rpcAsCaller('waves_company_vendor_entry_dispute', {
+          p_entry_id: companyUuid(mutation.payload.entryId, 'entryId'),
+          p_note: companyReason(mutation.payload.note, 'note', true),
+        });
+      case 'company_vendor_entry.reply':
+        return await this.rpcAsCaller('waves_company_vendor_entry_reply', {
+          p_entry_id: companyUuid(mutation.payload.entryId, 'entryId'),
+          p_note: companyReason(mutation.payload.note, 'note', true),
+        });
+      case 'company_vendor_entry.remind':
+        return await this.rpcAsCaller('waves_company_vendor_entry_remind', {
+          p_entry_id: companyUuid(mutation.payload.entryId, 'entryId'),
         });
       case 'company_vendor_entry.review':
         return await this.rpcAsCaller('waves_company_vendor_entry_review', {

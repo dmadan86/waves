@@ -3,21 +3,31 @@ import Ionicons from '@expo/vector-icons/Ionicons';
 import { Image } from 'expo-image';
 import { Pressable, ScrollView, TextInput, View } from 'react-native';
 
-import type { CurrencyCode, Vendor, VendorLineKind } from '@waves/core';
-import { AmountField, Sheet, Text, useTheme } from '@waves/ui';
+import {
+  duplicateVendorBill,
+  type CurrencyCode,
+  type Vendor,
+  type VendorLine,
+  type VendorLineKind,
+} from '@waves/core';
+import { AmountField, ChipRow, Sheet, Text, useTheme } from '@waves/ui';
 
 import { FieldLabel, SaveButton } from '@/components/company/EntryForm';
 import { MAX_COMPANY_PHOTOS } from '@/components/company/CompanyEntryPhotos';
 import { PillButton, SegmentedPills } from '@/components/standard';
+import { useMoney } from '@/components/company/dashboard/parts';
+import { useCompanyProjects } from '@/data/companyEntries';
 import {
   attachVendorPhoto,
   useAddVendorLine,
   useCompanyVendors,
   useSetVendor,
+  useUpdateVendorBill,
+  useVendorNote,
 } from '@/data/companyVendors';
 import { todayIso } from '@/data/personal';
 import { DateField } from '@/components/goals/DateField';
-import { useStrings } from '@/i18n';
+import { fill, useStrings } from '@/i18n';
 import { showDate } from '@/lib/expenseDay';
 import { useDialog } from '@/lib/dialog';
 import { StorageCapError } from '@/lib/storage';
@@ -519,6 +529,7 @@ export function VendorLineForm({
   currency,
   payment = false,
   submitted = false,
+  line,
   onClose,
 }: {
   groupId: string;
@@ -526,26 +537,40 @@ export function VendorLineForm({
   currency: string;
   payment?: boolean;
   submitted?: boolean;
+  /** Set to fix a bill that is still pending, instead of adding a new one. */
+  line?: VendorLine;
   onClose: () => void;
 }) {
   const theme = useTheme();
-  const { t } = useStrings();
+  const { t, locale } = useStrings();
   const s = t.companyVendors;
   const add = useAddVendorLine(groupId);
-  const [amount, setAmount] = useState(0n);
-  const [date, setDate] = useState(todayIso());
-  const [note, setNote] = useState('');
-  const [dueOn, setDueOn] = useState('');
+  const update = useUpdateVendorBill(groupId);
+  // The version the form was opened at: a sync refresh while typing must not slip past the server's check.
+  const [base] = useState(line);
+  const fmt = useMoney(currency);
+  const view = useCompanyVendors(groupId);
+  const projects = useCompanyProjects(groupId).filter((p) => !p.archived_at);
+  const [amount, setAmount] = useState(line?.amount ?? 0n);
+  const [date, setDate] = useState(line?.occurredOn ?? todayIso());
+  const [note, setNote] = useState(line?.note ?? '');
+  const [dueOn, setDueOn] = useState(line?.dueOn ?? '');
+  const [invoiceNo, setInvoiceNo] = useState(line?.invoiceNo ?? '');
+  const [projectId, setProjectId] = useState<string | null>(line?.projectId ?? null);
   const [kind, setKind] = useState<VendorLineKind>(payment ? 'payment' : 'bill');
   const { photos, setPhotos, uploadPhotos, pickPhoto } = useLinePhotos(groupId);
   const valid = amount > 0n && validDate(date) && (!dueOn || validDate(dueOn));
+  const duplicate =
+    kind === 'bill' && amount > 0n && validDate(date)
+      ? duplicateVendorBill(view.lines, { vendorId, amount, occurredOn: date, ignoreId: line?.id })
+      : undefined;
   return (
     <Sheet visible onClose={onClose} closeLabel={s.close}>
       <ScrollView
         keyboardShouldPersistTaps="handled"
         contentContainerStyle={{ gap: theme.spacing.lg }}
       >
-        <Text variant="title">{payment ? s.recordPayment : s.addBill}</Text>
+        <Text variant="title">{line ? s.editBill : payment ? s.recordPayment : s.addBill}</Text>
         {submitted ? (
           <Text variant="caption" tone="muted">
             {s.billHint}
@@ -579,13 +604,55 @@ export function VendorLineForm({
         {kind === 'bill' ? (
           <VendorDateField label={s.dueDate} value={dueOn} onChange={setDueOn} optional />
         ) : null}
+        {kind === 'bill' ? (
+          <VendorField
+            label={s.invoiceNo}
+            value={invoiceNo}
+            onChange={setInvoiceNo}
+            maxLength={40}
+          />
+        ) : null}
+        {kind === 'bill' && projects.length > 0 ? (
+          <View style={{ gap: theme.spacing.sm }}>
+            <FieldLabel>{s.site}</FieldLabel>
+            <ChipRow
+              wrap
+              options={[
+                { value: '', label: t.company.noSite },
+                ...projects.map((p) => ({ value: p.id, label: p.name })),
+              ]}
+              value={projectId ?? ''}
+              onChange={(next) => setProjectId(next || null)}
+            />
+          </View>
+        ) : null}
         <VendorField label={s.note} value={note} onChange={setNote} maxLength={500} />
-        <PhotoStrip photos={photos} setPhotos={setPhotos} pickPhoto={pickPhoto} />
+        {duplicate ? (
+          <Text variant="caption" tone="muted">
+            {fill(s.duplicateHint, { amount: fmt(amount), date: showDate(date, locale) })}
+          </Text>
+        ) : null}
+        {line ? null : <PhotoStrip photos={photos} setPhotos={setPhotos} pickPhoto={pickPhoto} />}
         <SaveButton
-          label={payment ? s.recordPayment : s.addBill}
-          disabled={!valid || add.isPending}
+          label={line ? s.save : payment ? s.recordPayment : s.addBill}
+          disabled={!valid || add.isPending || update.isPending}
           onPress={() => {
-            if (!valid || add.isPending) return;
+            if (!valid || add.isPending || update.isPending) return;
+            if (base) {
+              update.mutate(
+                {
+                  line: base,
+                  amountMinor: amount,
+                  occurredOn: date,
+                  note,
+                  dueOn,
+                  invoiceNo,
+                  projectId,
+                },
+                { onSuccess: onClose },
+              );
+              return;
+            }
             add.mutate(
               {
                 vendorId,
@@ -594,6 +661,8 @@ export function VendorLineForm({
                 occurredOn: date,
                 note,
                 dueOn: kind === 'bill' ? dueOn : null,
+                invoiceNo: kind === 'bill' ? invoiceNo : null,
+                projectId: kind === 'bill' ? projectId : null,
               },
               {
                 onSuccess: (lineId) => {
@@ -602,6 +671,47 @@ export function VendorLineForm({
                 },
               },
             );
+          }}
+        />
+      </ScrollView>
+    </Sheet>
+  );
+}
+
+/** One short free-text note (why a payment did not arrive, or a reply to a declined bill). */
+export function VendorNoteSheet({
+  groupId,
+  entryId,
+  mode,
+  onClose,
+}: {
+  groupId: string;
+  entryId: string;
+  mode: 'dispute' | 'reply';
+  onClose: () => void;
+}) {
+  const theme = useTheme();
+  const { t } = useStrings();
+  const s = t.companyVendors;
+  const send = useVendorNote(groupId, mode);
+  const [note, setNote] = useState('');
+  const valid = note.trim().length > 0;
+  return (
+    <Sheet visible onClose={onClose} closeLabel={s.close}>
+      <ScrollView
+        keyboardShouldPersistTaps="handled"
+        contentContainerStyle={{ gap: theme.spacing.lg }}
+      >
+        <Text variant="title">{mode === 'dispute' ? s.notReceivedWhy : s.replyWhy}</Text>
+        <Text variant="caption" tone="muted">
+          {mode === 'dispute' ? s.notReceivedHint : s.replyHint}
+        </Text>
+        <VendorField label={s.note} value={note} onChange={setNote} maxLength={500} />
+        <SaveButton
+          label={s.send}
+          disabled={!valid || send.isPending}
+          onPress={() => {
+            if (valid && !send.isPending) send.mutate({ entryId, note }, { onSuccess: onClose });
           }}
         />
       </ScrollView>

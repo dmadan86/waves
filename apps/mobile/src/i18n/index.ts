@@ -3352,6 +3352,21 @@ export interface UiStrings {
     rejected: string;
     received: string;
     markReceived: string;
+    invoiceNo: string;
+    site: string;
+    duplicateHint: string;
+    editBill: string;
+    notReceived: string;
+    notReceivedWhy: string;
+    notReceivedHint: string;
+    vendorSays: string;
+    reply: string;
+    replyWhy: string;
+    replyHint: string;
+    yourReply: string;
+    remind: string;
+    reminded: string;
+    send: string;
     history: string;
     pendingBills: string;
     confirm: string;
@@ -12886,6 +12901,21 @@ const en: UiStrings = {
     rejected: 'Rejected',
     received: 'Received',
     markReceived: 'Mark received',
+    invoiceNo: 'Invoice number',
+    site: 'Site',
+    duplicateHint: 'A bill for {amount} on {date} is already recorded.',
+    editBill: 'Edit bill',
+    notReceived: 'Not received',
+    notReceivedWhy: 'What happened to this payment?',
+    notReceivedHint: 'Tell the company, for example "cash never came".',
+    vendorSays: 'Vendor says',
+    reply: 'Reply',
+    replyWhy: 'Reply to the company',
+    replyHint: 'One short reply. The company sees it with your declined bill.',
+    yourReply: 'Your reply',
+    remind: 'Remind',
+    reminded: 'Reminded',
+    send: 'Send',
     history: 'History',
     pendingBills: 'Bills awaiting confirmation',
     confirm: 'Confirm',
@@ -21847,6 +21877,21 @@ const ta: UiStrings = {
     rejected: 'நிராகரிக்கப்பட்டது',
     received: 'பெறப்பட்டது',
     markReceived: 'பெற்றதாகக் குறி',
+    invoiceNo: 'இன்வாய்ஸ் எண்',
+    site: 'தளம்',
+    duplicateHint: '{amount} தொகைக்கான, {date} தேதியிட்ட பில் ஏற்கனவே பதிவாகியுள்ளது.',
+    editBill: 'பில்லைத் திருத்து',
+    notReceived: 'கிடைக்கவில்லை',
+    notReceivedWhy: 'இந்தக் கட்டணத்துக்கு என்ன ஆனது?',
+    notReceivedHint: 'நிறுவனத்திடம் சொல்லுங்கள், எ.கா. "பணம் வரவில்லை".',
+    vendorSays: 'விற்பனையாளர் கூறுவது',
+    reply: 'பதில்',
+    replyWhy: 'நிறுவனத்துக்குப் பதில்',
+    replyHint: 'ஒரு சிறிய பதில். நிராகரிக்கப்பட்ட பில்லுடன் நிறுவனம் இதைப் பார்க்கும்.',
+    yourReply: 'உங்கள் பதில்',
+    remind: 'நினைவூட்டு',
+    reminded: 'நினைவூட்டப்பட்டது',
+    send: 'அனுப்பு',
     history: 'வரலாறு',
     pendingBills: 'உறுதிப்படுத்தக் காத்திருக்கும் பில்கள்',
     confirm: 'உறுதிப்படுத்து',
@@ -30852,6 +30897,21 @@ const hi: UiStrings = {
     rejected: 'अस्वीकृत',
     received: 'प्राप्त',
     markReceived: 'प्राप्त चिह्नित करें',
+    invoiceNo: 'इनवॉइस नंबर',
+    site: 'साइट',
+    duplicateHint: '{date} को {amount} का बिल पहले से दर्ज है।',
+    editBill: 'बिल संपादित करें',
+    notReceived: 'नहीं मिला',
+    notReceivedWhy: 'इस भुगतान का क्या हुआ?',
+    notReceivedHint: 'कंपनी को बताएँ, जैसे "नकद नहीं पहुँचा"।',
+    vendorSays: 'वेंडर का कहना',
+    reply: 'जवाब',
+    replyWhy: 'कंपनी को जवाब',
+    replyHint: 'एक छोटा जवाब। कंपनी इसे आपके अस्वीकृत बिल के साथ देखेगी।',
+    yourReply: 'आपका जवाब',
+    remind: 'याद दिलाएँ',
+    reminded: 'याद दिलाया',
+    send: 'भेजें',
     history: 'इतिहास',
     pendingBills: 'पुष्टि की प्रतीक्षा में बिल',
     confirm: 'पुष्टि करें',
@@ -39895,6 +39955,21 @@ const ar: UiStrings = {
     rejected: 'مرفوض',
     received: 'تم الاستلام',
     markReceived: 'تأكيد الاستلام',
+    invoiceNo: 'رقم الفاتورة',
+    site: 'الموقع',
+    duplicateHint: 'توجد فاتورة بمبلغ {amount} بتاريخ {date} مسجلة بالفعل.',
+    editBill: 'تعديل الفاتورة',
+    notReceived: 'لم تُستلم',
+    notReceivedWhy: 'ماذا حدث لهذه الدفعة؟',
+    notReceivedHint: 'أخبر الشركة، مثل "لم يصل المبلغ النقدي".',
+    vendorSays: 'يقول المورد',
+    reply: 'ردّ',
+    replyWhy: 'الرد على الشركة',
+    replyHint: 'ردّ قصير واحد. تراه الشركة مع فاتورتك المرفوضة.',
+    yourReply: 'ردّك',
+    remind: 'ذكّر',
+    reminded: 'تم التذكير',
+    send: 'إرسال',
     history: 'السجل',
     pendingBills: 'فواتير بانتظار التأكيد',
     confirm: 'تأكيد',

@@ -356,4 +356,7 @@ const NOTIFICATION_PATHS = [
   new RegExp(`^/group/${ID}/member/${ID}(\\?link=1)?$`),
   // "Not confirmed" (ghost_claim_declined): the join screen explaining how to join as yourself. Never a token.
   /^\/join\?declined=1$/,
+  // Vendor pushes: the bill or payment line, or the order, the push is about.
+  new RegExp(`^/group/${ID}/company-vendor-line\\?entryId=${ID}$`),
+  new RegExp(`^/group/${ID}/company-vendor-order-detail\\?orderId=${ID}$`),
 ];
