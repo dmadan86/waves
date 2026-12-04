@@ -106,6 +106,8 @@ export default function CompanyExportPage() {
           return e.bata;
         case 'advance':
           return e.kAdvance;
+        case 'advance_writeoff':
+          return e.kWriteoff;
         case 'wages':
         case 'wage_payment':
           return e.kWages;

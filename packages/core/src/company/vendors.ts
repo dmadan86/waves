@@ -47,6 +47,16 @@ export interface VendorLine {
   readonly method?: VendorPayMethod | null;
   readonly reference?: string | null;
   readonly receiptNo?: number | null;
+  /** Bills: the vendor's own invoice number, and the site (project) it was for. */
+  readonly invoiceNo?: string | null;
+  readonly projectId?: string | null;
+  /** Payments: the vendor said it never arrived (shown to the company as a red chip), with their note. */
+  readonly disputedAt?: string | null;
+  readonly disputeNote?: string | null;
+  /** Rejected bills: the vendor's one reply. */
+  readonly replyNote?: string | null;
+  /** Confirmed bills: when the vendor last nudged the company. */
+  readonly lastRemindedAt?: string | null;
 }
 
 export type VendorPayMethod = 'upi' | 'bank' | 'cash' | 'other';
@@ -106,6 +116,31 @@ export interface CompanyVendorEntryCreatePayload {
   readonly dueOn?: string | null;
   readonly method?: VendorPayMethod | null;
   readonly reference?: string | null;
+  /** Bills only; sent only when set so an older client's request is unchanged. */
+  readonly invoiceNo?: string | null;
+  readonly projectId?: string | null;
+}
+/** The author's edit of a still-pending bill: the whole form again, with the version it was read at. */
+export interface CompanyVendorEntryUpdatePayload {
+  readonly entryId: string;
+  readonly amountMinor: string;
+  readonly occurredOn: string;
+  readonly note: string | null;
+  readonly dueOn?: string | null;
+  readonly invoiceNo?: string | null;
+  readonly projectId?: string | null;
+  readonly expectedVersion: number;
+}
+export interface CompanyVendorEntryDisputePayload {
+  readonly entryId: string;
+  readonly note: string;
+}
+export interface CompanyVendorEntryReplyPayload {
+  readonly entryId: string;
+  readonly note: string;
+}
+export interface CompanyVendorEntryRemindPayload {
+  readonly entryId: string;
 }
 export interface CompanyVendorEntryReviewPayload {
   readonly entryId: string;
@@ -120,4 +155,72 @@ export interface CompanyVendorEntryVoidPayload {
 export interface CompanyVendorEntryReceivedPayload {
   readonly entryId: string;
   readonly received: boolean;
+}
+
+const DAY_MS = 24 * 60 * 60 * 1000;
+
+/** The most bills one vendor may nudge about in a day (the server holds the same limit). */
+export const VENDOR_REMINDS_PER_DAY = 3;
+
+/**
+ * Whether a vendor may press "Remind" on this bill now: confirmed, still unpaid, not nudged in the
+ * last 24 hours, and the vendor has not used up the day's nudges. The server enforces the same rules.
+ */
+export function canRemindVendorBill(
+  line: VendorLine,
+  lines: readonly VendorLine[],
+  now: number = Date.now(),
+): boolean {
+  if (line.deleted || line.kind !== 'bill' || line.status !== 'approved' || line.pending)
+    return false;
+  const recent = (l: VendorLine): boolean =>
+    !!l.lastRemindedAt && now - Date.parse(l.lastRemindedAt) < DAY_MS;
+  if (recent(line)) return false;
+  if (
+    lines.filter((l) => l.vendorId === line.vendorId && recent(l)).length >= VENDOR_REMINDS_PER_DAY
+  )
+    return false;
+  return openVendorBills(lines).some((b) => b.id === line.id);
+}
+
+/** Confirmed bills the vendor has not been paid for yet: payments and advances cover the oldest bills first. */
+export function openVendorBills(lines: readonly VendorLine[]): VendorLine[] {
+  const open: VendorLine[] = [];
+  for (const vendorId of new Set(lines.map((l) => l.vendorId))) {
+    const mine = lines.filter((l) => l.vendorId === vendorId && vendorLineCounts(l));
+    let paid = mine.reduce((sum, l) => (l.kind === 'bill' ? sum : sum + l.amount), 0n);
+    const bills = mine
+      .filter((l) => l.kind === 'bill')
+      .sort(
+        (a, b) =>
+          a.occurredOn.localeCompare(b.occurredOn) ||
+          a.createdAt.localeCompare(b.createdAt) ||
+          a.id.localeCompare(b.id),
+      );
+    for (const bill of bills) {
+      if (paid >= bill.amount) paid -= bill.amount;
+      else {
+        open.push(bill);
+        paid = 0n;
+      }
+    }
+  }
+  return open;
+}
+
+/** Another bill from the same vendor with the same amount and date: probably a double entry. */
+export function duplicateVendorBill(
+  lines: readonly VendorLine[],
+  candidate: { vendorId: string; amount: bigint; occurredOn: string; ignoreId?: string },
+): VendorLine | undefined {
+  return lines.find(
+    (l) =>
+      !l.deleted &&
+      l.kind === 'bill' &&
+      l.status !== 'rejected' &&
+      l.id !== candidate.ignoreId &&
+      l.vendorId === candidate.vendorId &&
+      l.amount === candidate.amount &&
+      l.occurredOn === candidate.occurredOn,
+  );
 }

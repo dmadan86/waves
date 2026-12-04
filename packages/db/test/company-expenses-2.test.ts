@@ -239,9 +239,10 @@ describe('company Phase 2', () => {
               [ids],
             )
           ).rows[0].net;
-        expect(await net()).toBe(approvals ? '0' : '-108');
+        // The owner's own advance and reimbursements (-200 -20 +10) skip review; the rest wait for it.
+        expect(await net()).toBe(approvals ? '-210' : '-108');
         if (approvals) {
-          for (const id of ids)
+          for (const id of ids.filter((_, i) => i < 2 || i === 3))
             await db.query(`SELECT waves_company_entry_transition($1,'approved',NULL,1)`, [id]);
           expect(await net()).toBe('-108');
         }
@@ -420,6 +421,19 @@ describe('company Phase 2', () => {
         db.query('SELECT waves_company_cancel_upload($1,$2,$3)', [entry, path, g.profileIds[1]]),
       ),
     ).toMatch(/IMMUTABLE_OBJECT/);
+  });
+  it('an advance the owner gives is approved at once even with approvals on; an expense claim still waits', async () => {
+    await user(0, async () => {
+      await db.query('SELECT waves_company_settings_set($1,NULL,true)', [g.groupId]);
+      const adv = randomUUID();
+      const exp = randomUUID();
+      await create(adv, 'advance');
+      await create(exp, 'expense');
+      const status = async (id: string) =>
+        (await db.query('SELECT status FROM company_entries WHERE id=$1', [id])).rows[0].status;
+      expect(await status(adv)).toBe('approved');
+      expect(await status(exp)).toBe('submitted');
+    });
   });
   it('attachment change resubmits, increments version; void releases original and thumbnail', async () => {
     await user(0, async () => {

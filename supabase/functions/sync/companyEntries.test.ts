@@ -1,6 +1,6 @@
 import { describe, expect, it, vi } from 'vitest';
 
-import { SyncSession } from './index.ts';
+import { downlevelEntryRow, SyncSession } from './index.ts';
 
 const OWNER = 'owner-profile-id';
 const GROUP_ID = '99999999-8888-7777-6666-555555555555';
@@ -116,6 +116,48 @@ const cases = [
     { memberId: MEMBER_ID, dailyRateMinor: null },
     'waves_company_member_rate_set',
     { p_group_id: GROUP_ID, p_member_id: MEMBER_ID, p_daily_rate_minor: null },
+  ],
+  [
+    'company_member.rate_set',
+    {
+      memberId: MEMBER_ID,
+      dailyRateMinor: '40000',
+      payType: 'hourly',
+      payAmountMinor: '5000',
+      hourlyRateMinor: '5000',
+      otRateMinor: '7500',
+    },
+    'waves_company_member_rate_set',
+    {
+      p_group_id: GROUP_ID,
+      p_member_id: MEMBER_ID,
+      p_daily_rate_minor: '40000',
+      p_pay_type: 'hourly',
+      p_pay_amount_minor: '5000',
+      p_hourly_rate_minor: '5000',
+      p_ot_rate_minor: '7500',
+    },
+  ],
+  [
+    'company_attendance.set',
+    {
+      memberId: MEMBER_ID,
+      day: '2026-10-30',
+      status: 'present',
+      note: null,
+      hours: '8',
+      otHours: '2.5',
+    },
+    'waves_company_attendance_set',
+    {
+      p_group_id: GROUP_ID,
+      p_member_id: MEMBER_ID,
+      p_day: '2026-10-30',
+      p_status: 'present',
+      p_note: null,
+      p_hours: '8',
+      p_ot_hours: '2.5',
+    },
   ],
   [
     'company_member.employee_id_set',
@@ -298,6 +340,88 @@ const cases = [
     },
   ],
   [
+    'company_wage.pay',
+    {
+      runId: ENTRY,
+      periodStart: '2026-11-01',
+      periodEnd: '2026-11-07',
+      paidOn: '2026-11-07',
+      lines: [
+        {
+          paymentEntryId: ENTRY.replace('aa', 'bb'),
+          memberId: MEMBER_ID,
+          projectId: null,
+          fundingManagerId: null,
+          calcMode: 'qty_rate',
+          days: null,
+          rateMinor: '200',
+          fixedMinor: null,
+          claimIds: [],
+          expectedGrossMinor: '240500',
+          expectedRecoveryMinor: '0',
+          expectedNetMinor: '240000',
+          note: null,
+          qty: '1202.5',
+          unitLabel: 'bricks',
+          otHours: '1',
+          otRateMinor: '100',
+          recoveryMinor: '0',
+          deductions: [{ label: 'Tool', amountMinor: '500' }],
+          roundingMinor: '-1',
+          paidMinor: '200000',
+          dueMinor: '0',
+        },
+      ],
+    },
+    'waves_company_wage_pay',
+    {
+      p_group_id: GROUP_ID,
+      p_run_id: ENTRY,
+      p_period_start: '2026-11-01',
+      p_period_end: '2026-11-07',
+      p_paid_on: '2026-11-07',
+      p_lines: [
+        {
+          paymentEntryId: ENTRY.replace('aa', 'bb'),
+          memberId: MEMBER_ID,
+          projectId: null,
+          fundingManagerId: null,
+          calcMode: 'qty_rate',
+          days: null,
+          rateMinor: '200',
+          fixedMinor: null,
+          claimIds: [],
+          expectedGrossMinor: '240500',
+          expectedRecoveryMinor: '0',
+          expectedNetMinor: '240000',
+          note: null,
+          qty: '1202.5',
+          unitLabel: 'bricks',
+          otHours: '1',
+          otRateMinor: '100',
+          recoveryMinor: '0',
+          deductions: [{ label: 'Tool', amountMinor: '500' }],
+          roundingMinor: '-1',
+          paidMinor: '200000',
+          dueMinor: '0',
+        },
+      ],
+    },
+  ],
+  [
+    'company_wage.due_pay',
+    { entryId: ENTRY, memberId: MEMBER_ID, amountMinor: '600', paidOn: '2026-11-07', note: null },
+    'waves_company_wage_due_pay',
+    {
+      p_group_id: GROUP_ID,
+      p_entry_id: ENTRY,
+      p_member_id: MEMBER_ID,
+      p_amount: '600',
+      p_paid_on: '2026-11-07',
+      p_note: null,
+    },
+  ],
+  [
     'company_vendor_entry.create',
     {
       entryId: ENTRY,
@@ -347,6 +471,48 @@ const cases = [
     { entryId: ENTRY, received: true },
     'waves_company_vendor_entry_received',
     { p_entry_id: ENTRY, p_received: true },
+  ],
+  [
+    'company_vendor_entry.update',
+    {
+      entryId: ENTRY,
+      amountMinor: '250000',
+      occurredOn: '2026-11-10',
+      note: null,
+      invoiceNo: 'INV-7',
+      expectedVersion: 2,
+    },
+    'waves_company_vendor_entry_update',
+    {
+      p_entry_id: ENTRY,
+      p_data: {
+        amount: '250000',
+        occurredOn: '2026-11-10',
+        note: null,
+        dueOn: null,
+        invoiceNo: 'INV-7',
+        projectId: null,
+      },
+      p_version: 2,
+    },
+  ],
+  [
+    'company_vendor_entry.dispute',
+    { entryId: ENTRY, note: 'cash never came' },
+    'waves_company_vendor_entry_dispute',
+    { p_entry_id: ENTRY, p_note: 'cash never came' },
+  ],
+  [
+    'company_vendor_entry.reply',
+    { entryId: ENTRY, note: 'po attached' },
+    'waves_company_vendor_entry_reply',
+    { p_entry_id: ENTRY, p_note: 'po attached' },
+  ],
+  [
+    'company_vendor_entry.remind',
+    { entryId: ENTRY },
+    'waves_company_vendor_entry_remind',
+    { p_entry_id: ENTRY },
   ],
 ] as const;
 describe('company sync mutations', () => {
@@ -401,6 +567,17 @@ describe('company sync mutations', () => {
       },
     ],
     ['company_vendor_entry.received', { entryId: ENTRY, received: 'yes' }],
+    ['company_vendor_entry.dispute', { entryId: ENTRY, note: '  ' }],
+    ['company_vendor_entry.reply', { entryId: ENTRY }],
+    ['company_vendor_entry.remind', { entryId: 'nope' }],
+    [
+      'company_vendor_entry.update',
+      { entryId: ENTRY, amountMinor: '-1', occurredOn: '2026-11-10', expectedVersion: 1 },
+    ],
+    [
+      'company_vendor_entry.update',
+      { entryId: ENTRY, amountMinor: '5', occurredOn: '2026-11-10', expectedVersion: 'x' },
+    ],
     ['company_vendor.set', { vendorId: MEMBER_ID, name: '  ' }],
     ['company_vendor.set', { vendorId: MEMBER_ID, name: 'R', categories: 'Cement' }],
     ['company_vendor.set', { vendorId: MEMBER_ID, name: 'R', categories: ['A', ''] }],
@@ -850,5 +1027,43 @@ describe('company task helpers', () => {
       ),
     ).toMatchObject({ status: 'rejected', code: 'VALIDATION_FAILED' });
     expect(scoped.rpc).not.toHaveBeenCalled();
+  });
+});
+
+describe('pull to a client that has not declared advance_writeoff', () => {
+  const row = {
+    id: 'e1',
+    group_id: GROUP_ID,
+    member_id: MEMBER_ID,
+    paid_by_company: false,
+    entry_kind: 'advance_writeoff',
+    amount: '3200',
+    currency: 'INR',
+    occurred_on: '2026-12-04',
+    status: 'approved',
+    direction: null,
+  };
+  it('never carries a kind an old build cannot parse, and keeps the balance right', () => {
+    const old = downlevelEntryRow(row);
+    expect(old.entry_kind).toBe('reimbursement');
+    expect(old.direction).toBe('employee_to_company');
+    expect(old.reimbursement_details).toBeNull();
+    // Cash handed back: +3200 to what the company owes, exactly what the write-off is worth.
+    const advance = { ...row, id: 'a1', entry_kind: 'advance', amount: '4200' };
+    const net = [advance, old].reduce(
+      (sum, r) =>
+        sum +
+        (r.entry_kind === 'advance'
+          ? -BigInt(r.amount as string)
+          : r.direction === 'employee_to_company'
+            ? BigInt(r.amount as string)
+            : -BigInt(r.amount as string)),
+      0n,
+    );
+    expect(net).toBe(-1000n);
+  });
+  it('leaves other rows, and the real kind for a declaring client, alone', () => {
+    const plain = { ...row, entry_kind: 'expense' };
+    expect(downlevelEntryRow(plain)).toBe(plain);
   });
 });

@@ -14,6 +14,7 @@
 
 import { useCallback, useEffect, useRef, useState } from 'react';
 import Ionicons from '@expo/vector-icons/Ionicons';
+import { useSegments } from 'expo-router';
 import { Image, Pressable, TextInput, useWindowDimensions, View } from 'react-native';
 
 import { dialingCodeForCountry } from '@waves/core';
@@ -120,7 +121,9 @@ export function PhoneLinkPrompt() {
 
   // Once linked the mode drops to hidden, but the "you're set" card is still
   // worth a moment on screen — so the done stage keeps the slot until closed.
-  const wants = mode !== PhonePromptMode.Hidden || stage === Stage.Done;
+  // Home only: never over a company space or the join screens.
+  const onHome = useSegments()[0] === '(tabs)';
+  const wants = onHome && (mode !== PhonePromptMode.Hidden || stage === Stage.Done);
   // Above the push ask: being findable is the reason the app works between
   // friends, and the push ask will still be there after. Below the restore
   // prompt, which is about data already on the account.

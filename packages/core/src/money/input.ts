@@ -15,6 +15,7 @@
  * back is minor units and never passes through a float.
  */
 
+import { normaliseForParsing } from '../text/digits';
 import { minorUnitExponent, minorUnitScale, type CurrencyCode } from './currency';
 
 /**
@@ -28,7 +29,7 @@ import { minorUnitExponent, minorUnitScale, type CurrencyCode } from './currency
  */
 export function sanitiseMinorInput(raw: string, currency: CurrencyCode): string {
   const exponent = minorUnitExponent(currency);
-  const value = raw.replace(/[^0-9.,]/g, '');
+  const value = normaliseForParsing(raw).replace(/[^0-9.,]/g, '');
   const comma = value.lastIndexOf(',');
   const dot = value.lastIndexOf('.');
   let normalized = value;

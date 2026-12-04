@@ -1,7 +1,10 @@
 import { describe, expect, it } from 'vitest';
 import {
+  canRemindVendorBill,
+  duplicateVendorBill,
   emptyMirror,
   materialiseVendors,
+  openVendorBills,
   pendingVendorBills,
   poolBalance,
   reconcile,
@@ -186,5 +189,171 @@ describe('materialiseVendors', () => {
       rejection: { code: 'X', message: 'x' },
     } as unknown as QueuedMutation;
     expect(materialiseVendors(state, [refused], opts).lines).toHaveLength(1);
+  });
+});
+
+describe('vendor bill details, dispute, reply and remind', () => {
+  const now = Date.parse('2026-12-10T12:00:00Z');
+  const hoursAgo = (h: number) => new Date(now - h * 3600_000).toISOString();
+
+  it('payments and advances cover the oldest bills first', () => {
+    const a = line({ id: 'a', amount: 1000n, occurredOn: '2026-11-01' });
+    const b = line({ id: 'b', amount: 1000n, occurredOn: '2026-11-05' });
+    const c = line({ id: 'c', amount: 500n, occurredOn: '2026-11-09' });
+    const pay = line({ id: 'p', kind: 'payment', amount: 1500n });
+    expect(openVendorBills([a, b, c, pay]).map((l) => l.id)).toEqual(['b', 'c']);
+    expect(openVendorBills([a, b, c]).map((l) => l.id)).toEqual(['a', 'b', 'c']);
+    // A pending or voided line never counts either way.
+    const voided = line({ id: 'x', kind: 'payment', amount: 9999n, deleted: true });
+    const pending = line({ id: 'y', status: 'pending', amount: 5n });
+    expect(openVendorBills([a, voided, pending]).map((l) => l.id)).toEqual(['a']);
+  });
+
+  it('remind: only an unpaid confirmed bill, once a day, three bills a day', () => {
+    const open = line({ id: 'a', amount: 100n });
+    expect(canRemindVendorBill(open, [open], now)).toBe(true);
+    expect(canRemindVendorBill(open, [open, line({ kind: 'payment', amount: 100n })], now)).toBe(
+      false,
+    );
+    expect(canRemindVendorBill(line({ status: 'pending' }), [], now)).toBe(false);
+    expect(canRemindVendorBill(line({ status: 'rejected' }), [], now)).toBe(false);
+    const recent = line({ id: 'r', lastRemindedAt: hoursAgo(3) });
+    expect(canRemindVendorBill(recent, [recent], now)).toBe(false);
+    const old = line({ id: 'o', lastRemindedAt: hoursAgo(25) });
+    expect(canRemindVendorBill(old, [old], now)).toBe(true);
+    const three = [1, 2, 3].map((n) => line({ id: `t${n}`, lastRemindedAt: hoursAgo(n) }));
+    expect(canRemindVendorBill(open, [open, ...three], now)).toBe(false);
+  });
+
+  it('duplicate hint: same vendor, amount and date; rejected bills and itself do not count', () => {
+    const a = line({ id: 'a', amount: 1200n, occurredOn: '2026-11-10' });
+    const probe = { vendorId: 'v', amount: 1200n, occurredOn: '2026-11-10' };
+    expect(duplicateVendorBill([a], probe)?.id).toBe('a');
+    expect(duplicateVendorBill([a], { ...probe, ignoreId: 'a' })).toBeUndefined();
+    expect(duplicateVendorBill([a], { ...probe, amount: 1201n })).toBeUndefined();
+    expect(duplicateVendorBill([a], { ...probe, vendorId: 'w' })).toBeUndefined();
+    expect(duplicateVendorBill([line({ ...a, status: 'rejected' })], probe)).toBeUndefined();
+  });
+
+  describe('queued changes show at once', () => {
+    const state = mirrorWith([
+      row(SyncTable.CompanyVendors, {
+        id: 'v',
+        name: 'Ravi',
+        added_by: 'o',
+        member_id: 'vm',
+        version: 1,
+      }),
+      row(SyncTable.CompanyVendorEntries, {
+        id: 'b',
+        vendor_id: 'v',
+        kind: 'bill',
+        amount: '1200',
+        occurred_on: '2026-11-10',
+        status: 'pending',
+        created_by: 'vm',
+        version: 3,
+        created_at: '2026-11-10T00:00:00Z',
+      }),
+      row(SyncTable.CompanyVendorEntries, {
+        id: 'r',
+        vendor_id: 'v',
+        kind: 'bill',
+        amount: '10',
+        occurred_on: '2026-11-10',
+        status: 'rejected',
+        created_by: 'vm',
+        version: 2,
+        created_at: '2026-11-10T00:00:00Z',
+      }),
+      row(SyncTable.CompanyVendorEntries, {
+        id: 'p',
+        vendor_id: 'v',
+        kind: 'payment',
+        amount: '5',
+        occurred_on: '2026-11-10',
+        status: 'approved',
+        created_by: 'o',
+        received_at: '2026-11-11T00:00:00Z',
+        version: 2,
+        created_at: '2026-11-10T00:00:00Z',
+      }),
+    ]);
+    const opts = { groupId: 'g', myMemberId: 'vm', isVendor: true };
+    const get = (q: QueuedMutation[], id: string) =>
+      materialiseVendors(state, q, opts).lines.find((l) => l.id === id)!;
+
+    it('pulled details', () => {
+      const s2 = mirrorWith([
+        row(SyncTable.CompanyVendorEntries, {
+          id: 'z',
+          vendor_id: 'v',
+          kind: 'bill',
+          amount: '1',
+          occurred_on: '2026-11-10',
+          status: 'pending',
+          created_by: 'vm',
+          invoice_no: 'INV-9',
+          project_id: 'site1',
+          disputed_at: null,
+          reply_note: 'ok',
+          last_reminded_at: '2026-12-01T00:00:00Z',
+        }),
+      ]);
+      const z = materialiseVendors(s2, [], opts).lines[0]!;
+      expect([z.invoiceNo, z.projectId, z.replyNote, z.lastRemindedAt]).toEqual([
+        'INV-9',
+        'site1',
+        'ok',
+        '2026-12-01T00:00:00Z',
+      ]);
+    });
+    it('edit only changes a pending bill', () => {
+      const edit = (id: string) =>
+        queued(
+          'company_vendor_entry.update',
+          {
+            entryId: id,
+            amountMinor: '999',
+            occurredOn: '2026-11-12',
+            note: 'n',
+            invoiceNo: 'I1',
+            expectedVersion: 3,
+          },
+          1,
+        );
+      expect(get([edit('b')], 'b')).toMatchObject({
+        amount: 999n,
+        invoiceNo: 'I1',
+        occurredOn: '2026-11-12',
+      });
+      expect(get([edit('r')], 'r').amount).toBe(10n);
+    });
+    it('"not received" clears received; "received" clears the dispute', () => {
+      const disputed = get(
+        [queued('company_vendor_entry.dispute', { entryId: 'p', note: 'no cash' }, 1)],
+        'p',
+      );
+      expect(disputed).toMatchObject({ disputeNote: 'no cash', receivedAt: null });
+      expect(disputed.disputedAt).not.toBeNull();
+      const back = get(
+        [
+          queued('company_vendor_entry.dispute', { entryId: 'p', note: 'no cash' }, 1),
+          queued('company_vendor_entry.received', { entryId: 'p', received: true }, 2),
+        ],
+        'p',
+      );
+      expect(back.disputedAt).toBeNull();
+      expect(back.receivedAt).not.toBeNull();
+    });
+    it('reply and remind', () => {
+      expect(
+        get([queued('company_vendor_entry.reply', { entryId: 'r', note: 'attached' }, 1)], 'r')
+          .replyNote,
+      ).toBe('attached');
+      expect(
+        get([queued('company_vendor_entry.remind', { entryId: 'b' }, 1)], 'b').lastRemindedAt,
+      ).toBe('2026-11-11T00:00:00Z');
+    });
   });
 });

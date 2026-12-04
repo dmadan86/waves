@@ -28,6 +28,7 @@ import {
 import {
   isAccountRequired,
   isLeftGroup,
+  isNotEmployedFailure,
   isRemovedFromGroup,
   JoinGate,
   joinGate,
@@ -41,6 +42,7 @@ import { COMPANIES_ENABLED, COMPANIES_SOON_MESSAGE } from '@/lib/companiesEnable
 import { acceptInvite, previewInvite, type InvitePreview } from '@/data/api';
 import { keys } from '@/data/hooks';
 import { useAuth } from '@/lib/auth';
+import { nameForField, nameFromEmail } from '@/lib/firstRunFlow';
 import { joinActions, routeForJoinAction, type JoinAction } from '@/lib/joinActions';
 import { joinFailureKind, type JoinFailure } from '@/lib/joinFailure';
 import { pendingInvite } from '@/lib/pendingInvite';
@@ -76,7 +78,7 @@ export default function JoinScreen() {
     from?: string;
     resume?: string;
   }>();
-  const { session, isGuest } = useAuth();
+  const { session, isGuest, profile, updateProfile } = useAuth();
   // Joining a shared group needs an account (ADR-006 amendment, 2026-10-11):
   // nothing on this screen joins as a guest.
   const gate = joinGate({ signedIn: Boolean(session), anonymous: isGuest });
@@ -152,6 +154,10 @@ export default function JoinScreen() {
     setJoining(true);
     setError(null);
     try {
+      // A joiner with no name shows to the owner as "Someone": give them one from their email, never block the join.
+      const given = nameFromEmail(session?.user.email);
+      if (profile && !nameForField(profile.display_name) && given)
+        await updateProfile({ display_name: given }).catch(() => undefined);
       const result = await acceptInvite({ token, claimMemberId: claim });
       // Claiming somebody's place only asks. Routing into the group here would
       // land on a screen the person cannot read yet, because they are not a
@@ -194,11 +200,17 @@ export default function JoinScreen() {
       setError(
         isAccountRequired(caught)
           ? t.misc.joinAccountRequired
-          : isRemovedFromGroup(caught)
-            ? t.misc.joinRemoved
-            : isLeftGroup(caught)
-              ? t.misc.joinLeft
-              : friendlyError(caught, t.misc.couldNotJoin, 'join.accept'),
+          : isNotEmployedFailure(caught)
+            ? t.misc.joinNotEmployed
+            : isRemovedFromGroup(caught)
+              ? preview?.group?.type === 'company'
+                ? t.misc.joinRemovedCompany
+                : t.misc.joinRemoved
+              : isLeftGroup(caught)
+                ? preview?.group?.type === 'company'
+                  ? t.misc.joinLeftCompany
+                  : t.misc.joinLeft
+                : friendlyError(caught, t.misc.couldNotJoin, 'join.accept'),
       );
     } finally {
       setJoining(false);
@@ -367,15 +379,19 @@ export default function JoinScreen() {
       ? [
           {
             icon: 'add-circle',
-            title: t.misc.joinCompanyAddTitle,
-            body: t.misc.joinCompanyAddBody,
+            title: preview.vendor ? t.misc.joinVendorAddTitle : t.misc.joinCompanyAddTitle,
+            body: preview.vendor ? t.misc.joinVendorAddBody : t.misc.joinCompanyAddBody,
           },
           {
             icon: 'lock-closed',
             title: t.misc.joinCompanyPrivateTitle,
             body: t.misc.joinCompanyPrivateBody,
           },
-          { icon: 'people', title: t.misc.joinCompanyTeamTitle, body: t.misc.joinCompanyTeamBody },
+          {
+            icon: 'people',
+            title: preview.vendor ? t.misc.joinVendorTeamTitle : t.misc.joinCompanyTeamTitle,
+            body: preview.vendor ? t.misc.joinVendorTeamBody : t.misc.joinCompanyTeamBody,
+          },
         ]
       : [
           { icon: 'flash', title: t.misc.joinFeatureQuickTitle, body: t.misc.joinFeatureQuickBody },

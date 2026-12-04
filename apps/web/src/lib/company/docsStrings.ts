@@ -59,6 +59,10 @@ export const docsEn = {
   total: 'Total',
   payments: 'Payments received',
   amountLeft: 'Balance due',
+  dueDate: 'Due date (optional)',
+  overdue: 'Overdue',
+  dueOn: 'Due {date}',
+  remind: 'Remind on WhatsApp',
   markReceived: 'Record payment',
   upiTitle: 'Pay by UPI',
   upiScan: 'Scan to pay {amount}',
@@ -308,6 +312,7 @@ export const docsEn = {
 
     catOther: 'Other',
     kAdvance: 'Advance given',
+    kWriteoff: 'Advance written off',
     kWages: 'Wages paid',
     kAllocation: 'Cash given to manager',
     kPoolReturn: 'Cash taken back',

@@ -3,7 +3,7 @@ import { useRef, useState } from 'react';
 import { useLocalSearchParams } from 'expo-router';
 import Ionicons from '@expo/vector-icons/Ionicons';
 import { Pressable, ScrollView, TextInput, View } from 'react-native';
-import { docNumberLabel, format, money, type CurrencyCode } from '@waves/core';
+import { docNumberLabel, format, isOverdueBill, money, type CurrencyCode } from '@waves/core';
 import { iconSize, Row, Screen, Text, useTheme } from '@waves/ui';
 
 import { OverflowMenu } from '@/components/OverflowMenu';
@@ -17,6 +17,7 @@ import {
   SegmentedPills,
 } from '@/components/standard';
 import { useCompanyDocs } from '@/data/companyDocuments';
+import { todayIso } from '@/data/personal';
 import {
   filterDocs,
   searchDocs,
@@ -50,8 +51,9 @@ export default function CompanyBillsScreen() {
     router.push(`/group/${id}/company-bill-form?type=${type}`);
   const fmt = (v: bigint) => format(money(v, view.currency as CurrencyCode), { locale });
   const live = view.docs.filter((d) => !d.deleted);
-  const docs = searchDocs(filterDocs(live, filter), query, fmt);
-  const sum = summarise(filterDocs(live, filter));
+  const today = todayIso();
+  const docs = searchDocs(filterDocs(live, filter, today), query, fmt);
+  const sum = summarise(filterDocs(live, filter, today));
   const stats = [
     { label: c.total, ...sum.total, icon: 'document-text', color: ci.blue, bg: ci.blueSoft },
     { label: c.unpaid, ...sum.unpaid, icon: 'time', color: ci.amber, bg: ci.amberSoft },
@@ -149,6 +151,7 @@ export default function CompanyBillsScreen() {
               { value: 'estimate', label: c.estimates, icon: 'document-text-outline' },
               { value: 'bill', label: c.bills, icon: 'receipt-outline' },
               { value: 'unpaid', label: c.unpaid, icon: 'time-outline' },
+              { value: 'overdue', label: c.overdue, icon: 'alert-circle-outline' },
             ]}
             value={filter}
             onChange={setFilter}
@@ -173,7 +176,10 @@ export default function CompanyBillsScreen() {
             {docs.map((d, i) => {
               const bill = d.docType === 'bill';
               const [pillBg, pillInk] = pill(d.status);
-              const label = statusLabel(d, c, c.amountLeft, fmt);
+              const late = isOverdueBill(d, today);
+              const label = late
+                ? `${c.overdue} · ${statusLabel(d, c, c.amountLeft, fmt)}`
+                : statusLabel(d, c, c.amountLeft, fmt);
               return (
                 <ListItem
                   key={d.id}
@@ -202,17 +208,23 @@ export default function CompanyBillsScreen() {
                   subtitle={
                     <View style={{ gap: theme.spacing.xs, alignItems: 'flex-start' }}>
                       <Text variant="caption" tone="muted" numberOfLines={1}>
-                        {`${showDate(d.docDate, locale)}${d.number === null ? ` · ${c.syncing}` : ''}`}
+                        {`${showDate(d.docDate, locale)}${d.dueOn ? ` · ${fill(c.dueOn, { date: showDate(d.dueOn, locale) })}` : ''}${d.number === null ? ` · ${c.syncing}` : ''}`}
                       </Text>
                       <View
                         style={{
-                          backgroundColor: pillBg,
+                          backgroundColor: late ? theme.color.negativeSoft : pillBg,
                           borderRadius: theme.radius.sm,
                           paddingHorizontal: theme.spacing.sm,
                           paddingVertical: 2,
                         }}
                       >
-                        <Text variant="micro" style={{ color: pillInk, fontWeight: '600' }}>
+                        <Text
+                          variant="micro"
+                          style={{
+                            color: late ? theme.color.negative : pillInk,
+                            fontWeight: '600',
+                          }}
+                        >
                           {label}
                         </Text>
                       </View>

@@ -22,6 +22,8 @@
  */
 
 import * as Sentry from '@sentry/nextjs';
+import { companyErrorText } from '@waves/core';
+import { errorLanguage } from '@/lib/errorLanguage';
 
 /** The shape supabase-js hands back on a failed rpc or auth call. */
 interface Postgrestish {
@@ -63,6 +65,11 @@ export function friendlyError(caught: unknown, where: string, words: ErrorWords)
   ) {
     return words.signedOut;
   }
+
+  // A company refusal (wages, leave, ids...) has its own plain sentence: say what to fix.
+  const own =
+    companyErrorText(error.code, errorLanguage()) ?? companyErrorText(message, errorLanguage());
+  if (own) return own;
 
   // Too many requests in too short a window — the sign-in buttons hit
   // Supabase's send-rate limit if tapped repeatedly. "Could not sign in" reads

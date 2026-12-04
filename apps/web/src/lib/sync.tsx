@@ -26,6 +26,7 @@ import {
   emptyMirror,
   purgeCompanyInvisible,
   reconcile,
+  SYNC_CAPS,
   type MirrorState,
   type MutationKind,
   type QueuedMutation,
@@ -87,7 +88,7 @@ export async function postSync(
   mutations: readonly SyncMutation[] = [],
 ): Promise<SyncResponse> {
   const { data, error } = await supabase.functions.invoke('sync', {
-    body: { deviceId: 'web', mutations, cursors },
+    body: { deviceId: 'web', caps: SYNC_CAPS, mutations, cursors },
   });
   if (error) throw await describeInvokeError(error);
   const response = data as SyncResponse;

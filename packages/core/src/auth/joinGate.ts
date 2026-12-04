@@ -70,6 +70,17 @@ export function isRemovedFromGroup(caught: unknown): boolean {
 }
 
 /**
+ * A company employee the owner marked as not employed. The edge function sends the usual removal code
+ * (old apps read that one) with this marker in the message, so new apps can say who to ask.
+ */
+export const NOT_EMPLOYED = 'NOT_EMPLOYED';
+
+/** Whether a failure from the join call is "you are not marked as working here; ask the owner". */
+export function isNotEmployedFailure(caught: unknown): boolean {
+  return failsWith(caught, NOT_EMPLOYED);
+}
+
+/**
  * The code the server refuses somebody who left by themselves with, when they
  * present an invite from before they left. Stable across apps.
  */

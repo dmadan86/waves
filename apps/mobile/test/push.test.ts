@@ -136,6 +136,7 @@ describe('pushPermission', () => {
   it('says denied on a simulator, which has no token to give', async () => {
     const push = await load();
     h.isDevice = false;
+    h.os = 'ios';
     await expect(push.pushPermission()).resolves.toBe('denied');
     expect(h.getPermissionsAsync).not.toHaveBeenCalled();
   });
@@ -291,6 +292,25 @@ describe('routeForNotification', () => {
       '/group/g1/member/m1',
     );
     for (const url of ['/group/g1/member/m1?link=1&x=/join', '/group/g1/member/m1/../../join']) {
+      expect(push.routeForNotification(response({ url }))).toBeNull();
+    }
+  });
+
+  it('opens the vendor bill, payment or order a push is about, and nothing looser', async () => {
+    const push = await load();
+    const g = '6f1c2f6e-0000-4000-8000-000000000001';
+    const e = '6f1c2f6e-0000-4000-8000-000000000002';
+    for (const path of [
+      `/group/${g}/company-vendor-line?entryId=${e}`,
+      `/group/${g}/company-vendor-order-detail?orderId=${e}`,
+    ]) {
+      expect(push.routeForNotification(response({ url: `waves:/${path}` }))).toBe(path);
+    }
+    for (const url of [
+      `/group/${g}/company-vendor-line?entryId=${e}&x=/join`,
+      `/group/${g}/company-vendor-line?entryId=../join`,
+      `/group/${g}/company-vendor-line`,
+    ]) {
       expect(push.routeForNotification(response({ url }))).toBeNull();
     }
   });

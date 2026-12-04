@@ -107,6 +107,8 @@ export function SegmentedPills<T extends string>({
       accessibilityRole="tablist"
       onLayout={(event) => setWidth(event.nativeEvent.layout.width)}
       style={{
+        // Fill the parent even inside a row wrapper, where an auto-width track collapsed to nothing.
+        width: '100%',
         flexDirection: 'row',
         padding: 2,
         borderRadius: theme.radius.sm + 2,

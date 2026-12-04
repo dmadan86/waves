@@ -118,6 +118,7 @@ export enum NotificationKind {
   CompanyClaimRejected = 'company_claim_rejected',
   CompanyClaimReimbursed = 'company_claim_reimbursed',
   CompanyPayment = 'company_payment',
+  CompanyPaymentUndone = 'company_payment_undone',
   CompanyTaskAssigned = 'company_task_assigned',
   CompanyTaskDone = 'company_task_done',
   CompanyTaskBlocked = 'company_task_blocked',
@@ -129,6 +130,20 @@ export enum NotificationKind {
   CompanyTicketResolved = 'company_ticket_resolved',
   CompanyVendorPayment = 'company_vendor_payment',
   CompanyVendorOrder = 'company_vendor_order',
+  CompanyVendorBillSubmitted = 'company_vendor_bill_submitted',
+  CompanyVendorBillConfirmed = 'company_vendor_bill_confirmed',
+  CompanyVendorBillRejected = 'company_vendor_bill_rejected',
+  CompanyVendorBillReply = 'company_vendor_bill_reply',
+  CompanyVendorBillRemind = 'company_vendor_bill_remind',
+  CompanyVendorPaymentReceived = 'company_vendor_payment_received',
+  CompanyVendorPaymentVoided = 'company_vendor_payment_voided',
+  CompanyVendorPaymentDisputed = 'company_vendor_payment_disputed',
+  CompanyVendorOrderAccepted = 'company_vendor_order_accepted',
+  CompanyVendorOrderRejected = 'company_vendor_order_rejected',
+  CompanyVendorOrderDelivered = 'company_vendor_order_delivered',
+  CompanyVendorBillDue = 'company_vendor_bill_due',
+  CompanyVendorBillOverdue = 'company_vendor_bill_overdue',
+  CompanyVendorBillsSummary = 'company_vendor_bills_summary',
 }
 
 /**
@@ -367,6 +382,10 @@ const en: CopyStrings = {
       title: 'A payment was recorded for you',
       body: '{amount} · {group}',
     },
+    [NotificationKind.CompanyPaymentUndone]: {
+      title: 'A payment to you was undone',
+      body: '{description}',
+    },
     [NotificationKind.CompanyTaskAssigned]: {
       title: 'You were given a task',
       body: '{description}',
@@ -410,6 +429,62 @@ const en: CopyStrings = {
     [NotificationKind.CompanyVendorOrder]: {
       title: 'You have a new order',
       body: '{group}',
+    },
+    [NotificationKind.CompanyVendorBillSubmitted]: {
+      title: '{name} sent a bill',
+      body: '{amount} · waiting for you to confirm',
+    },
+    [NotificationKind.CompanyVendorBillConfirmed]: {
+      title: 'Your bill was confirmed',
+      body: '{amount} · {group}',
+    },
+    [NotificationKind.CompanyVendorBillRejected]: {
+      title: 'Your bill was declined',
+      body: '{amount} · {note}',
+    },
+    [NotificationKind.CompanyVendorBillReply]: {
+      title: '{name} replied about a declined bill',
+      body: '{note}',
+    },
+    [NotificationKind.CompanyVendorBillRemind]: {
+      title: '{name} is asking about a bill',
+      body: '{amount} · still unpaid',
+    },
+    [NotificationKind.CompanyVendorPaymentReceived]: {
+      title: '{name} received the payment',
+      body: '{amount}',
+    },
+    [NotificationKind.CompanyVendorPaymentVoided]: {
+      title: 'A payment to you was cancelled',
+      body: '{amount} · {group}',
+    },
+    [NotificationKind.CompanyVendorPaymentDisputed]: {
+      title: '{name} says a payment was not received',
+      body: '{amount} · {note}',
+    },
+    [NotificationKind.CompanyVendorOrderAccepted]: {
+      title: '{name} accepted your order',
+      body: 'Order #{count}',
+    },
+    [NotificationKind.CompanyVendorOrderRejected]: {
+      title: '{name} declined your order',
+      body: 'Order #{count}',
+    },
+    [NotificationKind.CompanyVendorOrderDelivered]: {
+      title: '{name} delivered your order',
+      body: 'Order #{count}',
+    },
+    [NotificationKind.CompanyVendorBillDue]: {
+      title: "{name}'s bill is due tomorrow",
+      body: '{amount} · {group}',
+    },
+    [NotificationKind.CompanyVendorBillOverdue]: {
+      title: "{name}'s bill is overdue",
+      body: '{amount} · {count} day(s) late',
+    },
+    [NotificationKind.CompanyVendorBillsSummary]: {
+      title: '{count} vendor bills need attention',
+      body: 'Due soon or overdue in {group}',
     },
   },
   email: {
@@ -600,6 +675,10 @@ const ta: CopyStrings = {
       title: 'உங்களுக்கான கட்டணம் பதிவானது',
       body: '{amount} · {group}',
     },
+    [NotificationKind.CompanyPaymentUndone]: {
+      title: 'உங்களுக்கான ஒரு கட்டணம் ரத்து செய்யப்பட்டது',
+      body: '{description}',
+    },
     [NotificationKind.CompanyTaskAssigned]: {
       title: 'உங்களுக்கு ஒரு பணி வழங்கப்பட்டது',
       body: '{description}',
@@ -643,6 +722,62 @@ const ta: CopyStrings = {
     [NotificationKind.CompanyVendorOrder]: {
       title: 'உங்களுக்குப் புதிய ஆர்டர் வந்துள்ளது',
       body: '{group}',
+    },
+    [NotificationKind.CompanyVendorBillSubmitted]: {
+      title: '{name} ஒரு பில் அனுப்பினார்',
+      body: '{amount} · உங்கள் உறுதிக்காகக் காத்திருக்கிறது',
+    },
+    [NotificationKind.CompanyVendorBillConfirmed]: {
+      title: 'உங்கள் பில் உறுதி செய்யப்பட்டது',
+      body: '{amount} · {group}',
+    },
+    [NotificationKind.CompanyVendorBillRejected]: {
+      title: 'உங்கள் பில் நிராகரிக்கப்பட்டது',
+      body: '{amount} · {note}',
+    },
+    [NotificationKind.CompanyVendorBillReply]: {
+      title: '{name} நிராகரிக்கப்பட்ட பில் பற்றிப் பதிலளித்தார்',
+      body: '{note}',
+    },
+    [NotificationKind.CompanyVendorBillRemind]: {
+      title: '{name} ஒரு பில் பற்றிக் கேட்கிறார்',
+      body: '{amount} · இன்னும் செலுத்தப்படவில்லை',
+    },
+    [NotificationKind.CompanyVendorPaymentReceived]: {
+      title: '{name} கட்டணத்தைப் பெற்றார்',
+      body: '{amount}',
+    },
+    [NotificationKind.CompanyVendorPaymentVoided]: {
+      title: 'உங்களுக்கான கட்டணம் ரத்து செய்யப்பட்டது',
+      body: '{amount} · {group}',
+    },
+    [NotificationKind.CompanyVendorPaymentDisputed]: {
+      title: 'கட்டணம் கிடைக்கவில்லை என {name} கூறுகிறார்',
+      body: '{amount} · {note}',
+    },
+    [NotificationKind.CompanyVendorOrderAccepted]: {
+      title: '{name} உங்கள் ஆர்டரை ஏற்றார்',
+      body: 'ஆர்டர் #{count}',
+    },
+    [NotificationKind.CompanyVendorOrderRejected]: {
+      title: '{name} உங்கள் ஆர்டரை நிராகரித்தார்',
+      body: 'ஆர்டர் #{count}',
+    },
+    [NotificationKind.CompanyVendorOrderDelivered]: {
+      title: '{name} உங்கள் ஆர்டரை வழங்கினார்',
+      body: 'ஆர்டர் #{count}',
+    },
+    [NotificationKind.CompanyVendorBillDue]: {
+      title: '{name} பில் நாளை செலுத்த வேண்டியது',
+      body: '{amount} · {group}',
+    },
+    [NotificationKind.CompanyVendorBillOverdue]: {
+      title: '{name} பில் தாமதமாகிவிட்டது',
+      body: '{amount} · {count} நாள் தாமதம்',
+    },
+    [NotificationKind.CompanyVendorBillsSummary]: {
+      title: '{count} விற்பனையாளர் பில்களுக்குக் கவனம் தேவை',
+      body: '{group} இல் விரைவில் அல்லது தாமதமாக',
     },
   },
   email: {
@@ -830,6 +965,10 @@ const hi: CopyStrings = {
       title: 'आपके लिए भुगतान दर्ज हुआ',
       body: '{amount} · {group}',
     },
+    [NotificationKind.CompanyPaymentUndone]: {
+      title: 'आपके लिए एक भुगतान वापस ले लिया गया',
+      body: '{description}',
+    },
     [NotificationKind.CompanyTaskAssigned]: {
       title: 'आपको एक काम मिला',
       body: '{description}',
@@ -873,6 +1012,62 @@ const hi: CopyStrings = {
     [NotificationKind.CompanyVendorOrder]: {
       title: 'आपके पास नया ऑर्डर है',
       body: '{group}',
+    },
+    [NotificationKind.CompanyVendorBillSubmitted]: {
+      title: '{name} ने बिल भेजा',
+      body: '{amount} · आपकी पुष्टि का इंतज़ार',
+    },
+    [NotificationKind.CompanyVendorBillConfirmed]: {
+      title: 'आपके बिल की पुष्टि हुई',
+      body: '{amount} · {group}',
+    },
+    [NotificationKind.CompanyVendorBillRejected]: {
+      title: 'आपका बिल अस्वीकार हुआ',
+      body: '{amount} · {note}',
+    },
+    [NotificationKind.CompanyVendorBillReply]: {
+      title: '{name} ने अस्वीकृत बिल पर जवाब दिया',
+      body: '{note}',
+    },
+    [NotificationKind.CompanyVendorBillRemind]: {
+      title: '{name} एक बिल के बारे में पूछ रहे हैं',
+      body: '{amount} · अभी भुगतान बाकी',
+    },
+    [NotificationKind.CompanyVendorPaymentReceived]: {
+      title: '{name} को भुगतान मिल गया',
+      body: '{amount}',
+    },
+    [NotificationKind.CompanyVendorPaymentVoided]: {
+      title: 'आपके लिए भुगतान रद्द हुआ',
+      body: '{amount} · {group}',
+    },
+    [NotificationKind.CompanyVendorPaymentDisputed]: {
+      title: '{name} का कहना है कि भुगतान नहीं मिला',
+      body: '{amount} · {note}',
+    },
+    [NotificationKind.CompanyVendorOrderAccepted]: {
+      title: '{name} ने आपका ऑर्डर स्वीकार किया',
+      body: 'ऑर्डर #{count}',
+    },
+    [NotificationKind.CompanyVendorOrderRejected]: {
+      title: '{name} ने आपका ऑर्डर अस्वीकार किया',
+      body: 'ऑर्डर #{count}',
+    },
+    [NotificationKind.CompanyVendorOrderDelivered]: {
+      title: '{name} ने आपका ऑर्डर पहुँचा दिया',
+      body: 'ऑर्डर #{count}',
+    },
+    [NotificationKind.CompanyVendorBillDue]: {
+      title: '{name} का बिल कल देय है',
+      body: '{amount} · {group}',
+    },
+    [NotificationKind.CompanyVendorBillOverdue]: {
+      title: '{name} का बिल अतिदेय है',
+      body: '{amount} · {count} दिन देर',
+    },
+    [NotificationKind.CompanyVendorBillsSummary]: {
+      title: '{count} वेंडर बिलों पर ध्यान चाहिए',
+      body: '{group} में जल्द देय या अतिदेय',
     },
   },
   email: {
@@ -1059,6 +1254,10 @@ const ar: CopyStrings = {
       title: 'تم تسجيل دفعة لك',
       body: '{amount} · {group}',
     },
+    [NotificationKind.CompanyPaymentUndone]: {
+      title: 'تم التراجع عن دفعة لك',
+      body: '{description}',
+    },
     [NotificationKind.CompanyTaskAssigned]: {
       title: 'أُسندت إليك مهمة',
       body: '{description}',
@@ -1102,6 +1301,62 @@ const ar: CopyStrings = {
     [NotificationKind.CompanyVendorOrder]: {
       title: 'لديك طلب جديد',
       body: '{group}',
+    },
+    [NotificationKind.CompanyVendorBillSubmitted]: {
+      title: 'أرسل {name} فاتورة',
+      body: '{amount} · بانتظار تأكيدك',
+    },
+    [NotificationKind.CompanyVendorBillConfirmed]: {
+      title: 'تم تأكيد فاتورتك',
+      body: '{amount} · {group}',
+    },
+    [NotificationKind.CompanyVendorBillRejected]: {
+      title: 'تم رفض فاتورتك',
+      body: '{amount} · {note}',
+    },
+    [NotificationKind.CompanyVendorBillReply]: {
+      title: 'ردّ {name} على فاتورة مرفوضة',
+      body: '{note}',
+    },
+    [NotificationKind.CompanyVendorBillRemind]: {
+      title: '{name} يسأل عن فاتورة',
+      body: '{amount} · لم تُدفع بعد',
+    },
+    [NotificationKind.CompanyVendorPaymentReceived]: {
+      title: 'استلم {name} الدفعة',
+      body: '{amount}',
+    },
+    [NotificationKind.CompanyVendorPaymentVoided]: {
+      title: 'أُلغيت دفعة لك',
+      body: '{amount} · {group}',
+    },
+    [NotificationKind.CompanyVendorPaymentDisputed]: {
+      title: 'يقول {name} إنه لم يستلم دفعة',
+      body: '{amount} · {note}',
+    },
+    [NotificationKind.CompanyVendorOrderAccepted]: {
+      title: 'قبل {name} طلبك',
+      body: 'الطلب #{count}',
+    },
+    [NotificationKind.CompanyVendorOrderRejected]: {
+      title: 'رفض {name} طلبك',
+      body: 'الطلب #{count}',
+    },
+    [NotificationKind.CompanyVendorOrderDelivered]: {
+      title: 'سلّم {name} طلبك',
+      body: 'الطلب #{count}',
+    },
+    [NotificationKind.CompanyVendorBillDue]: {
+      title: 'فاتورة {name} مستحقة غدًا',
+      body: '{amount} · {group}',
+    },
+    [NotificationKind.CompanyVendorBillOverdue]: {
+      title: 'فاتورة {name} متأخرة',
+      body: '{amount} · متأخرة {count} يوم',
+    },
+    [NotificationKind.CompanyVendorBillsSummary]: {
+      title: '{count} فواتير موردين تحتاج انتباهك',
+      body: 'مستحقة قريبًا أو متأخرة في {group}',
     },
   },
   email: {

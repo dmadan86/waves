@@ -105,7 +105,7 @@ export enum PushPermission {
 }
 
 export async function pushPermission(): Promise<PushPermission> {
-  if (!pushSupported || !Device.isDevice) return PushPermission.Denied;
+  if (!pushSupported || (Platform.OS === 'ios' && !Device.isDevice)) return PushPermission.Denied;
   const { status } = await Notifications.getPermissionsAsync();
   return status === 'granted'
     ? PushPermission.Granted
@@ -125,7 +125,7 @@ export async function pushPermissionDetail(): Promise<{
   permission: PushPermission;
   canAskAgain: boolean;
 }> {
-  if (!pushSupported || !Device.isDevice) {
+  if (!pushSupported || (Platform.OS === 'ios' && !Device.isDevice)) {
     return { permission: PushPermission.Denied, canAskAgain: false };
   }
   const { status, canAskAgain } = await Notifications.getPermissionsAsync();
@@ -356,4 +356,7 @@ const NOTIFICATION_PATHS = [
   new RegExp(`^/group/${ID}/member/${ID}(\\?link=1)?$`),
   // "Not confirmed" (ghost_claim_declined): the join screen explaining how to join as yourself. Never a token.
   /^\/join\?declined=1$/,
+  // Vendor pushes: the bill or payment line, or the order, the push is about.
+  new RegExp(`^/group/${ID}/company-vendor-line\\?entryId=${ID}$`),
+  new RegExp(`^/group/${ID}/company-vendor-order-detail\\?orderId=${ID}$`),
 ];

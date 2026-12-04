@@ -859,7 +859,10 @@ function GroupSettingsScreen() {
         currency,
         locale,
         strings: {
-          body: t.people.removeConfirmBody,
+          body:
+            group.data?.type === 'company'
+              ? t.people.removeConfirmBodyCompany
+              : t.people.removeConfirmBody,
           stillOwes: t.people.removeStillOwes,
           isOwed: t.people.removeIsOwed,
         },

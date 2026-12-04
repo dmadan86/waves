@@ -40,6 +40,8 @@ export function kindLabel(s: CompanyStrings['wages'], entry: CompanyEntry): stri
       return s.kBata;
     case 'advance':
       return s.kAdvance;
+    case 'advance_writeoff':
+      return s.kWriteoff;
     case 'wages':
     case 'wage_payment':
       return s.kWages;

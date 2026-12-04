@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { companyEntryFromRow, owedByMember } from '../src';
+import { companyEntryFromRow, leavingSettlement, outstandingAdvance, owedByMember } from '../src';
 
 const row = (id: string, member: string, kind: string, amount: string, extra = {}) =>
   companyEntryFromRow({
@@ -29,5 +29,25 @@ describe('owedByMember', () => {
     expect(owed.has('m2')).toBe(false);
     expect(owed.has('m3')).toBe(false);
     expect(owedByMember([], ['m1']).size).toBe(0);
+  });
+});
+
+describe('leavingSettlement and write-offs', () => {
+  it('shows one side only, and a write-off moves what they owe to nothing', () => {
+    const adv = row('a', 'm1', 'advance', '4200');
+    const claim = row('b', 'm1', 'expense', '1000');
+    expect(leavingSettlement([adv, claim], 'm1')).toEqual({
+      companyOwes: 0n,
+      theyOwe: 3200n,
+      writeOffMax: 3200n,
+    });
+    const off = row('c', 'm1', 'advance_writeoff', '3200');
+    expect(leavingSettlement([adv, claim, off], 'm1')).toEqual({
+      companyOwes: 0n,
+      theyOwe: 0n,
+      writeOffMax: 0n,
+    });
+    expect(outstandingAdvance([adv, claim, off], 'm1', '9999-12-31')).toBe(1000n);
+    expect(leavingSettlement([claim], 'm1').companyOwes).toBe(1000n);
   });
 });

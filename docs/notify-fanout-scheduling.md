@@ -61,3 +61,14 @@ Same `service_role_key` secret name the trigger reads — set it once, both
 paths use it. See `docs/r2-storage.md` for the same pattern applied to
 `storage-sweep`, which needs the identical one-time setup and, as of this
 writing, still doesn't have its cron scheduled.
+
+## `waves-company-daily-reminders`
+
+Hourly (`5 * * * *`), calls `waves_company_daily_reminders()`: due-tomorrow and
+1 / 7 / 30-day overdue vendor bills go to the owners and the manager who added
+the vendor, in the hour each company's own clock (`groups.time_zone`) reads 9.
+More than five lines for one person become one summary. Suspended companies are
+skipped and the dedupe key makes a rerun harmless. Migration
+`20270303090000_company_vendor_notify` schedules it only when `pg_cron` exists;
+on a project where it was applied before the extension, run the
+`cron.schedule(...)` block from that migration by hand.

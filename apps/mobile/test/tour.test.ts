@@ -90,7 +90,7 @@ describe('walking the steps', () => {
 
     value().next();
     expect(value()).toMatchObject({ active: false, seen: true });
-    expect(env.remembered).toEqual(['u1']);
+    expect(env.remembered).toEqual(['u1', 'u1']); // on start, and again on finish
   });
 
   it('can be left early, which also counts as seen', async () => {
@@ -98,7 +98,7 @@ describe('walking the steps', () => {
     value().start();
     value().finish();
     expect(value()).toMatchObject({ active: false, seen: true });
-    expect(env.remembered).toEqual(['u1']);
+    expect(env.remembered).toEqual(['u1', 'u1']); // on start, and again on finish
   });
 
   it('remembers nothing for nobody when signed out', async () => {

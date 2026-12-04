@@ -135,7 +135,15 @@ export function NotificationPrompt() {
   // tour or the 3-card intro — it waits its turn and shows only when it is the
   // live winner. It outranks the campaign and guest asks (a permission the OS
   // will only offer once is worth more than an announcement).
-  const granted = usePromptSlot({ id: 'notifPrompt', priority: 50, active: visible, delayMs: 300 });
+  // Asked right after joining or creating a space, it is the moment's own ask: it may follow another
+  // prompt this launch, or a joiner would never see it.
+  const granted = usePromptSlot({
+    id: 'notifPrompt',
+    priority: 50,
+    active: visible,
+    delayMs: 300,
+    allowAfterPrompt: joinedGroup !== null,
+  });
   const showing = visible && granted;
 
   // Counted as shown only once it is actually on screen, and the moment it is,

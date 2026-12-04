@@ -35,7 +35,6 @@ import {
   packTags,
   resolveMileageRate,
   validateGstin,
-  type CompanyCalcMode,
   type CompanyEntryData,
   type CompanyEntryKind,
   type CompanyIndustry,
@@ -112,7 +111,15 @@ function CompanyEntryScreenInner() {
   const projects = useCompanyProjects(groupId).filter((p) => !p.archived_at);
   const [projectId, setProjectId] = useState<string | null>(null);
   const [pickedKind, setKind] = useState<CompanyEntryKind | null>(null);
-  const [memberId, setMemberId] = useState<string | null>(memberParam ?? null);
+  const [pickedMember, setMemberId] = useState<string | null>(memberParam ?? null);
+  // Giving an advance with nobody chosen yet (a manager's quick action) starts on their first team member,
+  // not on themselves, where the form can only say "I spent".
+  const firstGiveTarget =
+    kindParam === 'advance' && !memberParam && view.isAdmin
+      ? view.members.find((m) => !m.left_at && m.role === 'member' && view.manageableIds.has(m.id))
+          ?.id
+      : undefined;
+  const memberId = pickedMember ?? firstGiveTarget ?? null;
   const [payer, setPayer] = useState<'employee' | 'company'>('employee');
   const paidByCompany = editing
     ? editing.paidByCompany
@@ -159,7 +166,7 @@ function CompanyEntryScreenInner() {
   const [amount, setAmount] = useState(0n);
   const [days, setDays] = useState('1');
   const [rateTouched, setRateTouched] = useState<bigint | null>(null);
-  const [wagesMode, setWagesMode] = useState<CompanyCalcMode>('typed');
+  const [wagesMode, setWagesMode] = useState<WagesMode>('typed');
   const [direction, setDirection] = useState<Direction>('company_to_employee');
   const [date, setDate] = useState(todayIso());
   const [pickingDate, setPickingDate] = useState(false);
@@ -277,6 +284,7 @@ function CompanyEntryScreenInner() {
     pool_adjustment: t.company.kPoolAdjustment,
     pool_request: t.company.askTitle,
     wage_payment: t.company.kWages,
+    advance_writeoff: t.company.kWriteoff,
   };
 
   const pickEmployee = async (): Promise<void> => {
@@ -629,9 +637,9 @@ function CompanyEntryScreenInner() {
                   wrap
                   onCard
                   options={[
-                    { value: 'typed' as CompanyCalcMode, label: t.company.wagesTyped },
-                    { value: 'fixed_weekly' as CompanyCalcMode, label: t.company.wagesWeekly },
-                    { value: 'days_rate' as CompanyCalcMode, label: t.company.wagesDaysRate },
+                    { value: 'typed' as WagesMode, label: t.company.wagesTyped },
+                    { value: 'fixed_weekly' as WagesMode, label: t.company.wagesWeekly },
+                    { value: 'days_rate' as WagesMode, label: t.company.wagesDaysRate },
                   ]}
                   value={wagesMode}
                   onChange={setWagesMode}
@@ -1111,6 +1119,7 @@ function CompanyEntryScreenInner() {
               <Text variant="caption" tone="muted">
                 {[
                   `${t.company.savedAnother} ✓ ${saved.summary}`,
+                  view.entries.find((e) => e.id === saved.id)?.pending ? t.company.willSend : null,
                   // Say where it went: an employee's claim now waits for a manager.
                   view.entries.find((e) => e.id === saved.id)?.status === 'submitted'
                     ? t.company.awaiting
@@ -1180,6 +1189,9 @@ function CompanyEntryScreenInner() {
     </View>
   );
 }
+
+/** The ways a typed wages entry can be worked out (the wage run has more). */
+type WagesMode = 'typed' | 'fixed_weekly' | 'days_rate';
 
 export default function CompanyEntryScreen() {
   const { id } = useLocalSearchParams<{ id: string }>();

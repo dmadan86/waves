@@ -10,7 +10,11 @@ import type {
 import type { Vendor, VendorLine } from '../company/vendors';
 import type {
   CompanyVendorEntryCreatePayload,
+  CompanyVendorEntryDisputePayload,
   CompanyVendorEntryReceivedPayload,
+  CompanyVendorEntryRemindPayload,
+  CompanyVendorEntryReplyPayload,
+  CompanyVendorEntryUpdatePayload,
   CompanyVendorEntryReviewPayload,
   CompanyVendorEntryVoidPayload,
   CompanyVendorSetPayload,
@@ -76,6 +80,12 @@ export function materialiseVendors(
       method: str(r.method) as VendorLine['method'],
       reference: str(r.reference),
       receiptNo: r.receipt_no == null ? null : Number(r.receipt_no),
+      invoiceNo: str(r.invoice_no),
+      projectId: str(r.project_id),
+      disputedAt: str(r.disputed_at),
+      disputeNote: str(r.dispute_note),
+      replyNote: str(r.reply_note),
+      lastRemindedAt: str(r.last_reminded_at),
     });
 
   for (const m of [...queue].sort((a, b) => a.seq - b.seq)) {
@@ -122,6 +132,8 @@ export function materialiseVendors(
         method: p.method ?? null,
         reference: p.reference ?? null,
         receiptNo: null,
+        invoiceNo: p.invoiceNo ?? null,
+        projectId: p.projectId ?? null,
       });
     } else if (m.kind === 'company_vendor_entry.review') {
       const p = m.payload as unknown as CompanyVendorEntryReviewPayload;
@@ -131,6 +143,39 @@ export function materialiseVendors(
     } else if (m.kind === 'company_vendor_entry.void') {
       const old = lines.get((m.payload as unknown as CompanyVendorEntryVoidPayload).entryId);
       if (old) lines.set(old.id, { ...old, deleted: true, pending: true });
+    } else if (m.kind === 'company_vendor_entry.update') {
+      const p = m.payload as unknown as CompanyVendorEntryUpdatePayload;
+      const old = lines.get(p.entryId);
+      if (old?.status === 'pending')
+        lines.set(old.id, {
+          ...old,
+          amount: BigInt(p.amountMinor),
+          occurredOn: p.occurredOn,
+          note: p.note,
+          dueOn: p.dueOn ?? null,
+          invoiceNo: p.invoiceNo ?? null,
+          projectId: p.projectId ?? null,
+          pending: true,
+        });
+    } else if (m.kind === 'company_vendor_entry.dispute') {
+      const p = m.payload as unknown as CompanyVendorEntryDisputePayload;
+      const old = lines.get(p.entryId);
+      if (old && !old.disputedAt)
+        lines.set(old.id, {
+          ...old,
+          disputedAt: m.clientCreatedAt,
+          disputeNote: p.note,
+          receivedAt: null,
+          pending: true,
+        });
+    } else if (m.kind === 'company_vendor_entry.reply') {
+      const p = m.payload as unknown as CompanyVendorEntryReplyPayload;
+      const old = lines.get(p.entryId);
+      if (old && !old.replyNote) lines.set(old.id, { ...old, replyNote: p.note, pending: true });
+    } else if (m.kind === 'company_vendor_entry.remind') {
+      const p = m.payload as unknown as CompanyVendorEntryRemindPayload;
+      const old = lines.get(p.entryId);
+      if (old) lines.set(old.id, { ...old, lastRemindedAt: m.clientCreatedAt, pending: true });
     } else if (m.kind === 'company_vendor_entry.received') {
       const p = m.payload as unknown as CompanyVendorEntryReceivedPayload;
       const old = lines.get(p.entryId);
@@ -138,6 +183,8 @@ export function materialiseVendors(
         lines.set(old.id, {
           ...old,
           receivedAt: p.received ? m.clientCreatedAt : null,
+          disputedAt: null,
+          disputeNote: null,
           pending: true,
         });
     }

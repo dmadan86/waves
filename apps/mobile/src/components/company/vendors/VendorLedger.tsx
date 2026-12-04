@@ -8,9 +8,11 @@ import {
   pendingVendorBills,
   sortVendorLines,
   vendorOverdue,
+  type VendorLine,
 } from '@waves/core';
 import { Button, Screen, Text, useTheme } from '@waves/ui';
 
+import { RejectBillSheet } from '@/components/company/vendors/RejectBillSheet';
 import { OrderRow } from '@/components/company/vendors/orderParts';
 import { useVendorOrders } from '@/data/companyVendorOrders';
 import { todayIso } from '@/data/personal';
@@ -42,9 +44,11 @@ import {
   useRemoveVendor,
   useReviewVendorLine,
 } from '@/data/companyVendors';
-import { useStrings } from '@/i18n';
+import { fill, useStrings } from '@/i18n';
 import { useBottomClearance } from '@/lib/clearance';
 import { useDialog } from '@/lib/dialog';
+import { useRemoveMember } from '@/data/hooks';
+import { useToast } from '@/lib/toast';
 import { friendlyError } from '@/lib/errors';
 import { router, useGoBack } from '@/lib/navigation';
 
@@ -136,8 +140,11 @@ export function VendorLedger({ groupId, vendorId }: { groupId: string; vendorId:
   const methods = useMethodLabels();
   const company = useCompanyEntries(groupId);
   const { confirm, notify } = useDialog();
+  const toast = useToast();
+  const removeLogin = useRemoveMember(groupId);
   const remove = useRemoveVendor(groupId);
   const review = useReviewVendorLine(groupId);
+  const [rejecting, setRejecting] = useState<VendorLine | null>(null);
   const [menu, setMenu] = useState(false);
   const [rename, setRename] = useState(false);
   const [form, setForm] = useState<'bill' | null>(null);
@@ -203,7 +210,27 @@ export function VendorLedger({ groupId, vendorId }: { groupId: string; vendorId:
                       },
                     },
                   ]
-                : []),
+                : [
+                    {
+                      icon: 'log-out-outline' as const,
+                      label: s.removeLogin,
+                      tone: 'danger' as const,
+                      onPress: () => {
+                        void confirm({
+                          title: fill(t.people.removeConfirmTitle, { name: vendor.name }),
+                          body: fill(s.removeLoginBody, { name: vendor.name }),
+                          confirmLabel: s.removeLogin,
+                          tone: 'danger',
+                        }).then((yes) => {
+                          if (yes && vendor.memberId)
+                            removeLogin.mutate(vendor.memberId, {
+                              onSuccess: () =>
+                                toast.show(fill(t.people.removedToast, { name: vendor.name })),
+                            });
+                        });
+                      },
+                    },
+                  ]),
               {
                 icon: 'business-outline',
                 label: t.companyDetails.title,
@@ -402,7 +429,7 @@ export function VendorLedger({ groupId, vendorId }: { groupId: string; vendorId:
                                 label={s.reject}
                                 variant="secondary"
                                 disabled={review.isPending}
-                                onPress={() => review.mutate({ line, to: 'rejected' })}
+                                onPress={() => setRejecting(line)}
                               />
                             </View>
                           </View>
@@ -461,6 +488,18 @@ export function VendorLedger({ groupId, vendorId }: { groupId: string; vendorId:
           )}
         </ScenicBody>
       </ScrollView>
+      <RejectBillSheet
+        visible={rejecting !== null}
+        pending={review.isPending}
+        onClose={() => setRejecting(null)}
+        onReject={(note) => {
+          if (rejecting)
+            review.mutate(
+              { line: rejecting, to: 'rejected', note },
+              { onSettled: () => setRejecting(null) },
+            );
+        }}
+      />
       <OverflowMenu visible={menu} onClose={() => setMenu(false)} items={items} />
       {rename && vendor ? (
         <VendorForm groupId={groupId} vendor={vendor} onClose={() => setRename(false)} />

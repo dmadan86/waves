@@ -252,6 +252,7 @@ export function OverviewTab({
   showAttendance,
   onTab,
   onAddExpense,
+  onGiveAdvance,
   datesSummary,
   onDates,
   typeText,
@@ -272,6 +273,8 @@ export function OverviewTab({
   onTab: (tab: EmployeeTab) => void;
   /** Omitted when the viewer cannot add entries for this person. */
   onAddExpense?: () => void;
+  /** Owner or manager of this person: one tap to give them an advance. */
+  onGiveAdvance?: () => void;
   /** null = nothing to show and nothing to edit: the card is hidden. */
   datesSummary: string | null;
   onDates?: () => void;
@@ -383,6 +386,9 @@ export function OverviewTab({
         <View style={{ flexDirection: 'row', gap: theme.spacing.xs }}>
           {onAddExpense ? (
             <ActionChip icon="add" title={t.company.addEntry} onPress={onAddExpense} />
+          ) : null}
+          {onGiveAdvance ? (
+            <ActionChip icon="cash-outline" title={t.company.giveAdvance} onPress={onGiveAdvance} />
           ) : null}
           <ActionChip
             icon="document-text-outline"

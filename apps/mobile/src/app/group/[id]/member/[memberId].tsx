@@ -56,6 +56,7 @@ import { classifyDepartedExpenses, departedIds } from '@/lib/departedExpenses';
 import { friendlyError } from '@/lib/errors';
 import { directionForViewer } from '@/lib/groupBalanceList';
 import { expenseTitle } from '@/data/expenseTitle';
+import { useCompanyVendors } from '@/data/companyVendors';
 import { openBalances, removeMemberBody } from '@/data/removeMemberConfirm';
 import { personKeyOf } from '@/data/peopleBalances';
 import { useBlockedUsers } from '@/data/blocked';
@@ -216,6 +217,7 @@ function MemberScreen() {
   const familiesOn = useFlagEnabled('group_units');
 
   const { group, members, everyone, expenses } = useGroup(groupId);
+  const { vendors } = useCompanyVendors(groupId);
   const ledger = useGroupLedger(groupId, viewerId);
   const updateMember = useUpdateMember(groupId);
   const setRole = useSetMemberRole(groupId);
@@ -280,7 +282,12 @@ function MemberScreen() {
   // exception is the block card below, which needs their real name to name the
   // action. Blocking is display-only; it never touches the balance shown here.
   const shownName = displayName(member, viewerId, blockedIds, t.misc.someone);
-  const realName = member.profile?.display_name ?? member.ghost_name ?? t.misc.someone;
+  const isCompany = group.data?.type === 'company';
+  const vendorName = vendors.find((v) => v.memberId === member.id)?.name;
+  const realName =
+    member.role === 'vendor'
+      ? (vendorName ?? t.companyVendors.vendorTitle)
+      : (member.profile?.display_name ?? member.ghost_name ?? t.misc.someone);
 
   // Where the name+chevron on the person card leads: that person, un-collapsed
   // across every group shared with them — the same destination and the same
@@ -486,7 +493,7 @@ function MemberScreen() {
         currency,
         locale,
         strings: {
-          body: t.people.removeConfirmBody,
+          body: isCompany ? t.people.removeConfirmBodyCompany : t.people.removeConfirmBody,
           stillOwes: t.people.removeStillOwes,
           isOwed: t.people.removeIsOwed,
         },

@@ -20,6 +20,8 @@ export function kindLabel(
       return t.kind.bata;
     case 'advance':
       return t.kind.advance;
+    case 'advance_writeoff':
+      return t.kind.writeoff;
     case 'wages':
     case 'wage_payment':
       return t.kind.wages;

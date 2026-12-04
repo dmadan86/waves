@@ -32,6 +32,7 @@ import { SuspendedGate } from '@/components/company/SuspendedBanner';
 import { useAddVendorLine, useCompanyVendors } from '@/data/companyVendors';
 import { todayIso } from '@/data/personal';
 import { deviceSupportsUpi, fill, useStrings } from '@/i18n';
+import { useBottomClearance } from '@/lib/clearance';
 import { useDialog } from '@/lib/dialog';
 import { router } from '@/lib/navigation';
 
@@ -48,6 +49,7 @@ export default function CompanyVendorPaymentScreen() {
 function PaymentForm() {
   const { id = '', vendorId = '' } = useLocalSearchParams<{ id: string; vendorId?: string }>();
   const theme = useTheme();
+  const clearance = useBottomClearance();
   const { t } = useStrings();
   const s = t.companyVendors;
   const view = useCompanyVendors(id);
@@ -111,7 +113,7 @@ function PaymentForm() {
     <Screen edges={[]}>
       <ScrollView
         keyboardShouldPersistTaps="handled"
-        contentContainerStyle={{ paddingBottom: 120 }}
+        contentContainerStyle={{ paddingBottom: clearance + 96 }}
       >
         <PlainHeader title={s.recordPayment} />
         <ScenicBody flush>
@@ -120,16 +122,14 @@ function PaymentForm() {
             <Text variant="caption" tone="muted">
               {`${balance < 0n ? s.advanceWithVendor : s.currentOutstanding}: ${money(balance < 0n ? -balance : balance)}`}
             </Text>
-            <View style={{ flexDirection: 'row', gap: theme.spacing.sm }}>
-              <SegmentedPills
-                options={[
-                  { value: 'payment', label: s.payment },
-                  { value: 'advance', label: s.advance },
-                ]}
-                value={kind}
-                onChange={setKind}
-              />
-            </View>
+            <SegmentedPills
+              options={[
+                { value: 'payment', label: s.payment },
+                { value: 'advance', label: s.advance },
+              ]}
+              value={kind}
+              onChange={setKind}
+            />
             <FieldLabel>{s.amountLabel}</FieldLabel>
             <AmountField
               currency={view.currency as CurrencyCode}
@@ -168,20 +168,18 @@ function PaymentForm() {
             {kind === 'payment' ? (
               <>
                 <FieldLabel>{s.paidBy}</FieldLabel>
-                <View style={{ flexDirection: 'row', gap: theme.spacing.sm, flexWrap: 'wrap' }}>
-                  <SegmentedPills
-                    options={[
-                      ...(deviceSupportsUpi() || method === 'upi'
-                        ? [{ value: 'upi' as const, label: s.mUpi }]
-                        : []),
-                      { value: 'bank', label: s.mBank },
-                      { value: 'cash', label: s.mCash },
-                      { value: 'other', label: s.mOther },
-                    ]}
-                    value={method}
-                    onChange={setMethod}
-                  />
-                </View>
+                <SegmentedPills
+                  options={[
+                    ...(deviceSupportsUpi() || method === 'upi'
+                      ? [{ value: 'upi' as const, label: s.mUpi }]
+                      : []),
+                    { value: 'bank', label: s.mBank },
+                    { value: 'cash', label: s.mCash },
+                    { value: 'other', label: s.mOther },
+                  ]}
+                  value={method}
+                  onChange={setMethod}
+                />
               </>
             ) : null}
             <VendorDateField label={s.date} value={date} onChange={setDate} />
@@ -203,7 +201,14 @@ function PaymentForm() {
         </ScenicBody>
       </ScrollView>
       <View
-        style={{ position: 'absolute', start: 0, end: 0, bottom: 0, padding: theme.spacing.lg }}
+        style={{
+          position: 'absolute',
+          start: 0,
+          end: 0,
+          bottom: 0,
+          padding: theme.spacing.lg,
+          paddingBottom: Math.max(theme.spacing.lg, clearance),
+        }}
       >
         <SaveButton
           label={s.recordPayment}

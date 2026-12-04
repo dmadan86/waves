@@ -103,6 +103,8 @@ export const vendorEntryCreatePayload = (input: {
   dueOn?: string | null;
   method?: VendorPayMethod | null;
   reference?: string | null;
+  invoiceNo?: string | null;
+  projectId?: string | null;
 }): Payload => ({
   entryId: input.entryId,
   vendorId: input.vendorId,
@@ -113,7 +115,37 @@ export const vendorEntryCreatePayload = (input: {
   dueOn: input.dueOn || null,
   method: input.method || null,
   reference: input.reference?.trim() || null,
+  ...(input.invoiceNo?.trim() ? { invoiceNo: input.invoiceNo.trim() } : {}),
+  ...(input.projectId ? { projectId: input.projectId } : {}),
 });
+
+/** The author fixes a bill that is still pending. */
+export const vendorEntryUpdatePayload = (input: {
+  line: Pick<VendorLine, 'id' | 'version'>;
+  amountMinor: bigint;
+  occurredOn: string;
+  note?: string | null;
+  dueOn?: string | null;
+  invoiceNo?: string | null;
+  projectId?: string | null;
+}): Payload => ({
+  entryId: input.line.id,
+  amountMinor: input.amountMinor.toString(),
+  occurredOn: input.occurredOn,
+  note: input.note?.trim() || null,
+  dueOn: input.dueOn || null,
+  invoiceNo: input.invoiceNo?.trim() || null,
+  projectId: input.projectId || null,
+  expectedVersion: input.line.version,
+});
+
+/** "Not received" on a payment, or the one reply to a rejected bill. */
+export const vendorEntryNotePayload = (input: { entryId: string; note: string }): Payload => ({
+  entryId: input.entryId,
+  note: input.note.trim(),
+});
+
+export const vendorEntryRemindPayload = (entryId: string): Payload => ({ entryId });
 
 export const vendorEntryReviewPayload = (input: {
   line: Pick<VendorLine, 'id' | 'version'>;
