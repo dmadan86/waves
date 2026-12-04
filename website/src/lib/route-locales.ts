@@ -5,7 +5,14 @@ import { defaultLocale, locales, type Locale } from '../i18n/config';
  * future translation links read this one list, so they cannot disagree. When a
  * family gets translations, drop it here and add the locales it now has.
  */
-const englishOnlyPrefixes = ['/compare', '/alternatives', '/press', '/use-cases', '/blog'] as const;
+const englishOnlyPrefixes = [
+  '/compare',
+  '/alternatives',
+  '/press',
+  '/security',
+  '/use-cases',
+  '/blog',
+] as const;
 
 /** Exact path-boundary match: `/press` and `/press/x`, never `/pressroom`. */
 export function isEnglishOnlyPath(path: string): boolean {
