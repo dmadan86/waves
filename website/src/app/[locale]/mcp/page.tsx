@@ -92,6 +92,7 @@ export async function generateMetadata({
 /** Config snippets are code: identical in every language. */
 const snippets = {
   claude: `claude mcp add --transport http waves ${ENDPOINT}`,
+  codex: `[mcp_servers.waves]\nurl = "${ENDPOINT}"`,
   cursor: JSON.stringify({ mcpServers: { waves: { url: ENDPOINT } } }, null, 2),
   vscode: JSON.stringify({ servers: { waves: { type: 'http', url: ENDPOINT } } }, null, 2),
   other: `curl -i -X POST ${ENDPOINT} \\\n  -H 'content-type: application/json' -d '{}'`,

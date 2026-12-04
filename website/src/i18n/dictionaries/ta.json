@@ -703,6 +703,16 @@
         ]
       },
       {
+        "id": "codex",
+        "name": "Codex",
+        "steps": [
+          "Add the entry below to ~/.codex/config.toml (or .codex/config.toml in a trusted project), or run: codex mcp add waves --url https://app.wavs.co.in/api/mcp",
+          "Run codex mcp login waves. A browser opens: sign in to Waves and approve. On a machine with no browser, add --no-browser and paste the redirect URL back.",
+          "Run codex mcp list to check it, then ask Codex about your groups."
+        ],
+        "snippetLabel": "~/.codex/config.toml"
+      },
+      {
         "id": "cursor",
         "name": "Cursor",
         "steps": [
