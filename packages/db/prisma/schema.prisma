@@ -4273,3 +4273,15 @@ model TestAccount {
   @@map("test_accounts")
   @@schema("public")
 }
+
+/// Admin-only: shared logins whose password is public (the Show HN demo). The
+/// `waves_guard_demo_*` triggers keep them away from real accounts. Service
+/// role only; a column on `profiles` would let the account unflag itself.
+model PublicDemoAccount {
+  profileId String   @id @map("profile_id") @db.Uuid
+  markedAt  DateTime @default(now()) @map("marked_at") @db.Timestamptz(6)
+  note      String?
+
+  @@map("public_demo_accounts")
+  @@schema("public")
+}
