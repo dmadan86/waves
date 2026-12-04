@@ -1,0 +1,242 @@
+import { beforeEach, describe, expect, it, vi } from 'vitest';
+
+import {
+  handleTelegram,
+  MAX_MEMBERS_PER_CHAT,
+  type ApplyExpenseInput,
+  type Deps,
+  type MemberRow,
+  type Store,
+  type TgUpdate,
+} from './handler.ts';
+
+/** An in-memory ledger standing in for the database. */
+function fakeStore() {
+  const chats = new Map<number, { groupId: string; currency: string }>();
+  const links = new Map<string, string>();
+  const members: (MemberRow & { groupId: string })[] = [];
+  const expenses: (ApplyExpenseInput & { deleted?: boolean })[] = [];
+  const store: Store = {
+    chat: async (id) => chats.get(id) ?? null,
+    createChat: async (id, _t, currency) => {
+      chats.set(id, { groupId: `g${id}`, currency });
+      return `g${id}`;
+    },
+    members: async (g) => members.filter((m) => m.groupId === g),
+    linkedMember: async (c, u) => links.get(`${c}:${u}`) ?? null,
+    addGhost: async (c, g, u, name) => {
+      const id = `m${members.length + 1}`;
+      members.push({ id, name, groupId: g, isGhost: true, rail: null, handle: null });
+      links.set(`${c}:${u}`, id);
+      return id;
+    },
+    expensesSince: async () => 0,
+    applyExpense: async (e) => {
+      expenses.push(e);
+    },
+    balances: async () => {
+      const per = new Map<string, bigint>();
+      for (const e of expenses.filter((x) => !x.deleted)) {
+        per.set(e.payerId, (per.get(e.payerId) ?? 0n) + e.amount);
+        for (const [id, s] of e.shares) per.set(id, (per.get(id) ?? 0n) - s);
+      }
+      const cur = expenses[0]?.currency ?? 'USD';
+      return { net: new Map([[cur, per]]), edges: [] };
+    },
+    lastExpense: async (_g, m) => {
+      const e = [...expenses].reverse().find((x) => x.authorMemberId === m && !x.deleted);
+      return e
+        ? { id: e.expenseId, description: e.description, amount: e.amount, currency: e.currency }
+        : null;
+    },
+    deleteExpense: async (_g, id) => {
+      const e = expenses.find((x) => x.expenseId === id);
+      if (e) e.deleted = true;
+    },
+    setPayHandle: async (m, rail, handle) => {
+      const row = members.find((x) => x.id === m);
+      if (row) Object.assign(row, { rail, handle });
+    },
+  };
+  return { store, members, expenses };
+}
+
+let sent: { chat_id: number; text: string }[];
+let n: number;
+
+function deps(store: Store, env: Record<string, string> = {}): Deps {
+  return {
+    env: (k) => ({ TELEGRAM_WEBHOOK_SECRET: 's3cret', TELEGRAM_BOT_TOKEN: 'tok', ...env })[k],
+    store,
+    fetch: vi.fn(async (_url: string, init?: RequestInit) => {
+      sent.push(JSON.parse(String(init?.body)));
+      return new Response('{}');
+    }) as unknown as typeof fetch,
+    now: () => new Date('2027-03-09T10:00:00Z'),
+    newId: () => `exp-${(n += 1)}`,
+  };
+}
+
+const post = (update: TgUpdate, secret: string | null = 's3cret') =>
+  new Request('https://x/telegram-bot', {
+    method: 'POST',
+    headers: secret === null ? {} : { 'X-Telegram-Bot-Api-Secret-Token': secret },
+    body: JSON.stringify(update),
+  });
+
+const say = (text: string, user = 1, name = 'Madan', updateId = 1): TgUpdate => ({
+  update_id: updateId,
+  message: {
+    text,
+    from: { id: user, first_name: name },
+    chat: { id: -100, type: 'supergroup', title: 'Goa trip' },
+  },
+});
+
+beforeEach(() => {
+  sent = [];
+  n = 0;
+});
+
+describe('telegram-bot webhook', () => {
+  it('rejects a wrong or missing secret token and does nothing', async () => {
+    const { store, members } = fakeStore();
+    for (const secret of ['nope', null]) {
+      const res = await handleTelegram(post(say('I paid 300 for airbnb'), secret), deps(store));
+      expect(res.status).toBe(401);
+    }
+    expect(sent).toEqual([]);
+    expect(members).toEqual([]);
+  });
+
+  it('fails closed when no secret is configured', async () => {
+    const { store } = fakeStore();
+    const d = deps(store, { TELEGRAM_WEBHOOK_SECRET: '' });
+    expect((await handleTelegram(post(say('/help'), ''), d)).status).toBe(401);
+  });
+
+  it('answers /start with onboarding and writes nothing', async () => {
+    const { store, members } = fakeStore();
+    const res = await handleTelegram(post(say('/start')), deps(store));
+    expect(res.status).toBe(200);
+    expect(sent[0]?.text).toContain('Add me to a group');
+    expect(members).toEqual([]);
+  });
+
+  it('stays silent and stores nothing for ordinary chatter', async () => {
+    const { store, members } = fakeStore();
+    await handleTelegram(post(say('lunch at 1? bring 2 friends')), deps(store));
+    await handleTelegram(post(say('hello everyone')), deps(store));
+    expect(sent).toEqual([]);
+    expect(members).toEqual([]);
+  });
+
+  it('turns "I paid $300 for Airbnb" into an expense split among the chat, and replies', async () => {
+    const { store, members, expenses } = fakeStore();
+    const d = deps(store);
+    await handleTelegram(post(say('hi all', 2, 'Sam')), d); // chatter: no ghost yet
+    await handleTelegram(post(say('/join', 1, 'Madan', 6)), d);
+    await handleTelegram(post(say('/join', 2, 'Sam', 6)), d);
+    await handleTelegram(post(say('I paid $300 for Airbnb', 1, 'Madan', 7)), d);
+
+    expect(members.map((m) => m.name)).toEqual(['Madan', 'Sam']);
+    expect(expenses).toHaveLength(1);
+    expect(expenses[0]).toMatchObject({
+      groupId: 'g-100',
+      amount: 30000n,
+      currency: 'USD',
+      description: 'Airbnb',
+      payerId: 'm1',
+      clientMutationId: expect.stringMatching(
+        /^[0-9a-f]{8}-[0-9a-f]{4}-5[0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/,
+      ),
+    });
+    expect(sent.at(-1)?.text).toContain('Recorded: Airbnb, 300 USD');
+    expect([...expenses[0]!.shares.values()]).toEqual([15000n, 15000n]);
+
+    // Someone who writes an expense is added too, and shares the next one.
+    await handleTelegram(post(say('taxi 90 usd', 3, 'Priya', 8)), d);
+    expect(members.map((m) => m.name)).toEqual(['Madan', 'Sam', 'Priya']);
+    expect([...expenses[1]!.shares.values()]).toEqual([3000n, 3000n, 3000n]);
+  });
+
+  it('shows who owes whom on /balances, and /undo removes your last expense', async () => {
+    const { store } = fakeStore();
+    const d = deps(store);
+    await handleTelegram(post(say('/join', 1, 'Madan', 0)), d);
+    await handleTelegram(post(say('/join', 2, 'Sam', 0)), d);
+    await handleTelegram(post(say('I paid 90 usd for taxi', 1, 'Madan', 1)), d);
+    await handleTelegram(post(say('I paid 30 usd for snacks', 2, 'Sam', 2)), d);
+    await handleTelegram(post(say('/balances', 2, 'Sam', 3)), d);
+    expect(sent.at(-1)?.text).toBe('Madan is owed 30 USD\nSam owes 30 USD');
+
+    await handleTelegram(post(say('/undo', 2, 'Sam', 4)), d);
+    expect(sent.at(-1)?.text).toContain('Removed: Snacks');
+    await handleTelegram(post(say('/balances', 2, 'Sam', 5)), d);
+    expect(sent.at(-1)?.text).toBe('Madan is owed 45 USD\nSam owes 45 USD');
+  });
+
+  it('/settle lists payments and shows a pay handle once the payee shared one', async () => {
+    const { store } = fakeStore();
+    const d = deps(store);
+    await handleTelegram(post(say('/join', 1, 'Madan', 0)), d);
+    await handleTelegram(post(say('/join', 2, 'Sam', 0)), d);
+    await handleTelegram(post(say('I paid 90 usd for taxi', 1, 'Madan', 1)), d);
+    await handleTelegram(post(say('/settle', 2, 'Sam', 3)), d);
+    expect(sent.at(-1)?.text).toContain('Madan can type /payme');
+
+    await handleTelegram(post(say('/payme cashapp \$madan', 1, 'Madan', 4)), d);
+    expect(sent.at(-1)?.text).toContain('Saved');
+    await handleTelegram(post(say('/settle', 2, 'Sam', 6)), d);
+    expect(sent.at(-1)?.text).toMatch(
+      /Sam pays Madan [\d.]+ USD\n {2}Cash App: \$madan https:\/\/cash\.app\/%24madan\/45/,
+    );
+    expect(sent.at(-1)?.text).toContain('I never move money');
+  });
+
+  it('refuses account numbers in /payme', async () => {
+    const { store, members } = fakeStore();
+    const d = deps(store);
+    await handleTelegram(post(say('I paid 10 usd for chai', 1)), d);
+    await handleTelegram(post(say('/payme bank 123456789012', 1, 'Madan', 2)), d);
+    expect(sent.at(-1)?.text).toContain('Use: /payme');
+    expect(members[0]?.handle).toBeNull();
+  });
+
+  it('asks about a name it does not know and records nothing', async () => {
+    const { store, expenses } = fakeStore();
+    await handleTelegram(post(say('dinner 900 split with Zed')), deps(store));
+    expect(sent.at(-1)?.text).toContain("don't know Zed");
+    expect(expenses).toEqual([]);
+  });
+
+  it('ignores commands aimed at another bot and bot senders', async () => {
+    const { store } = fakeStore();
+    const d = deps(store, { TELEGRAM_BOT_USERNAME: 'WavesBot' });
+    await handleTelegram(post(say('/balances@OtherBot')), d);
+    await handleTelegram(post(say('/undo@OtherBot')), deps(store)); // username not configured
+    const bot = say('I paid 300 for airbnb');
+    bot.message!.from!.is_bot = true;
+    await handleTelegram(post(bot), d);
+    expect(sent).toEqual([]);
+  });
+
+  it('caps how many people one chat can add', async () => {
+    const { store, members } = fakeStore();
+    const d = deps(store);
+    await handleTelegram(post(say('I paid 10 usd for chai', 1, 'U1', 1)), d);
+    for (let i = 2; i <= MAX_MEMBERS_PER_CHAT; i += 1) {
+      members.push({
+        id: `x${i}`,
+        name: `U${i}`,
+        groupId: 'g-100',
+        isGhost: true,
+        rail: null,
+        handle: null,
+      });
+    }
+    await handleTelegram(post(say('I paid 10 usd for tea', 999, 'Late', 2)), d);
+    expect(sent.at(-1)?.text).toContain("can't add more");
+    expect(members.some((m) => m.name === 'Late')).toBe(false);
+  });
+});

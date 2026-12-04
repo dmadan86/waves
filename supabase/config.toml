@@ -469,5 +469,11 @@ verify_jwt = false
 [functions.voice-stream]
 verify_jwt = false
 
+# Telegram's webhook. Telegram has no Supabase session; the
+# X-Telegram-Bot-Api-Secret-Token header (TELEGRAM_WEBHOOK_SECRET) is checked
+# before the body is read. See docs/telegram-bot.md.
+[functions.telegram-bot]
+verify_jwt = false
+
 [analytics]
 enabled = false

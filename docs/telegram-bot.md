@@ -1,0 +1,100 @@
+# Telegram expense bot
+
+Add the Waves bot to a Telegram group, type "I paid 300 for Airbnb", and it
+records the expense in a Waves group and splits it. Friends need no app. Code:
+`supabase/functions/telegram-bot/`. Help-center article for users:
+`apps/docs/docs/using-waves/telegram-bot.md`.
+
+## Model
+
+- **Chat -> group.** `telegram_chats(chat_id -> group_id)`. The first command or
+  expense in a chat creates an ordinary Waves group (type `friends`, named from the
+  chat title, currency from the first expense, else USD) with `created_by = NULL`.
+- **Sender -> member.** `telegram_links(chat_id, tg_user_id -> member_id)`. Each
+  person who types `/join`, an expense or a command becomes a **ghost member**
+  named from their Telegram display name. Ghosts are the whole of v1.
+- **Expense.** The line is read by `parseVoiceIntent` (`packages/core/src/voice`,
+  the same text parser the voice flow uses; no new parser, no LLM). Payer defaults
+  to the sender, the split is equal among the chat's members unless the text names
+  people ("split with Sam and Priya"), currency comes from the text or the group.
+  Shares come from `computeShares`; the write is `waves_apply_expense` with args
+  from `buildApplyExpenseArgs`, the same RPC and builder `expense-write` and
+  `/sync` use. Σpayers = Σshares = amount is enforced by the database trigger.
+- **Who writes.** A service-role writer, scoped by construction: the group id
+  only ever comes from `telegram_chats`, never from message text, and the author
+  is the sender's own mapped member. The alternative (acting as a linked user)
+  needs a real account per sender, which is the thing this feature avoids.
+  `waves_delete_expense` needs `auth.uid()`, so `/undo` does the same soft delete
+  (+ `activity_log` row) directly.
+- **Idempotency.** `client_mutation_id` is a UUID derived from `(chat_id,
+update_id)`, so Telegram retrying a webhook cannot record twice.
+- **What it does not do (v1).** Non-equal splits (it says so), recording a
+  settlement (only shows who should pay whom), claiming a ghost with a real Waves
+  account (the `waves:///link-telegram?token=...` deep link is not built),
+  editing an expense (only `/undo` of your last one).
+
+## Settling with app-less friends
+
+`/settle` prints the transfers (`simplifyKeepingGhostsDirect`: ghosts are never
+middlemen, so each ghost's transfer is a direct debt). Each payee shows how to be
+paid if they have set it: `/payme <rail> <handle>` stores a rail + handle (UPI id,
+Cash App tag, Venmo...) on their member row. Web rails (Cash App, ...) get a
+tappable https link from `buildPaymentUri` with the amount filled; app rails
+(UPI) show the id to copy, since Telegram does not open `upi://`. Account-number
+rails (bank, wire, Wise account) are refused. The bot never moves money.
+
+## Privacy and security
+
+- Ordinary chatter is read in memory and dropped: no storage, no logging. Only
+  expense lines and commands addressed to the bot cause writes.
+- Stored: Telegram chat id + title, Telegram user id, display name (as the ghost
+  name), expenses. No message text is kept beyond the parsed description.
+- No bank data: `/payme` takes a payment id only; account numbers are refused.
+- Webhook is open to the internet (`verify_jwt = false`): the
+  `X-Telegram-Bot-Api-Secret-Token` header is compared (constant time) with
+  `TELEGRAM_WEBHOOK_SECRET` before the body is read; no secret configured = 401.
+- Tables are service-role only (RLS on, no policies, grants revoked).
+- Limits: amount <= 10,000,000; 50 members per chat; 20 expenses/min/chat; one
+  amount per message; messages over 300 chars ignored.
+
+## Abuse surface (honest list)
+
+- **Anyone can add the bot to any group.** It writes nothing until someone sends
+  a command or expense, but then it creates a group + ghosts. No global cap on
+  chats yet; a spammer could create many empty groups (cheap rows).
+- **Impersonation inside a chat.** Anyone in the chat can name someone else as
+  payer ("Sam paid 500") or split with them. Telegram has no consent step; any
+  member can `/undo` only their _own_ last expense, but cannot remove others'.
+  Sam sees it in chat and can say so; there is no dispute flow in Telegram.
+- **Non-consenting members.** "Everyone" means those who have joined (typed
+  `/join`, an expense or a command). A quiet member is never charged unless
+  named, and names must match an existing member.
+- **Display-name spoofing.** The ghost name is the Telegram name; two people can
+  choose look-alike names. Identity is the Telegram user id, not the name.
+- **Rate limit** is per chat via the DB, not per Telegram user.
+- **Known gaps:** a member who leaves the chat stays in future "everyone" splits until the claim/roster work lands; a group upgraded to a supergroup gets a new chat id and so a new Waves group; concurrent first messages from one person can briefly create two ghosts (the loser is deleted when unreferenced); the per-chat caps are checked before the write, so a burst can slightly exceed them.
+- **Ghosts are invisible in the app** until the (not yet built) claim flow exists.
+
+## Owner setup
+
+1. In Telegram, message **@BotFather** -> `/newbot` -> pick a name and username.
+   Copy the **token**.
+2. `/setprivacy` -> choose the bot -> **Disable**, so it can read plain group
+   messages (not only commands). Re-add the bot to existing groups afterwards.
+   Optionally `/setjoingroups` -> Enable, and `/setcommands`:
+   `join, balances, settle, undo, payme, help`.
+3. Set the secrets (do not commit them):
+   `supabase secrets set TELEGRAM_BOT_TOKEN=<token> TELEGRAM_WEBHOOK_SECRET=<random 32+ chars, A-Z a-z 0-9 _ ->`
+   Also `TELEGRAM_BOT_USERNAME=<username without @>`: commands written `/cmd@Name` (what Telegram's command menu inserts in groups) are only obeyed when `Name` is this bot.
+4. Apply the migration `20270309100000_telegram_bot`, then
+   `pnpm edge:deploy` (the function is in the deploy list; `verify_jwt = false` is
+   in `supabase/config.toml`).
+5. Point Telegram at it:
+   ```
+   curl "https://api.telegram.org/bot<TOKEN>/setWebhook" \
+     --data-urlencode "url=https://<project-ref>.supabase.co/functions/v1/telegram-bot" \
+     --data-urlencode "secret_token=<TELEGRAM_WEBHOOK_SECRET>" \
+     --data-urlencode 'allowed_updates=["message","my_chat_member"]'
+   ```
+6. Test in a throwaway group: add the bot, `/join`, "I paid 300 for Airbnb",
+   `/balances`.
