@@ -165,10 +165,13 @@ export function TourProvider({ children }: { children: ReactNode }) {
     [],
   );
 
+  // Counted as seen the moment it is shown, not when it is finished: a tour left up and force-stopped,
+  // or covered by another screen, must not come back on every launch.
   const start = useCallback(() => {
     setStep(0);
     setActive(true);
-  }, []);
+    if (ownerId) void rememberTourSeen(ownerId);
+  }, [ownerId]);
 
   const remember = useCallback(() => {
     // Signed out there is nobody to remember it for — and nobody can be looking

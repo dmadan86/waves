@@ -285,6 +285,7 @@ export function CompanyStatementView({
             hasPhoto={view.receiptEntryIds.has(entry.id)}
             billDue={needsBill}
             running={running}
+            who={who}
             onPress={() => open(entry)}
           />
         ))
@@ -608,6 +609,7 @@ export function CompanyStatementView({
               hasPhoto={view.receiptEntryIds.has(entry.id)}
               billDue={needsBill}
               running={running}
+              who={who}
               onPress={() => open(entry)}
             />
           ))}
@@ -635,6 +637,7 @@ function Bubble({
   hasPhoto,
   billDue: needsBill,
   running,
+  who,
   onPress,
 }: {
   entry: CompanyEntry;
@@ -646,6 +649,8 @@ function Bubble({
   billDue: boolean;
   /** Balance after this entry; null on a claim still waiting. */
   running: bigint | null;
+  /** The person this statement is about, for the balance in words. */
+  who: string;
   onPress: () => void;
 }) {
   const theme = useTheme();
@@ -702,7 +707,13 @@ function Bubble({
           waiting ? (entry.status === 'rejected' ? t.company.rejected : t.company.awaiting) : null,
           needsBill ? t.company.billDue : null,
           entry.pending ? t.company.willSend : null,
-          running === null ? null : `${t.company.balance}: ${fmt(running)}`,
+          running === null
+            ? null
+            : running < 0n
+              ? fill(t.company.balanceOwesCompany, { name: who, amount: fmt(-running) })
+              : running > 0n
+                ? fill(t.company.balanceCompanyOwes, { name: who, amount: fmt(running) })
+                : `${t.company.balance}: ${fmt(running)}`,
         ]
           .filter(Boolean)
           .join(' · ')}

@@ -2508,6 +2508,8 @@ export interface UiStrings {
     giveAdvance: string;
     wageRateTitle: string;
     willSend: string;
+    balanceOwesCompany: string;
+    balanceCompanyOwes: string;
     wagesAdvanceCut: string;
     wagesAdvanceLeft: string;
     wagesBataIn: string;
@@ -11994,6 +11996,8 @@ const en: UiStrings = {
     giveAdvance: 'Give advance',
     wageRateTitle: 'Daily wage rate',
     willSend: 'Will send when online',
+    balanceOwesCompany: '{name} owes the company {amount}',
+    balanceCompanyOwes: 'Company owes {name} {amount}',
     wagesAdvanceCut: 'Advance cut {amount}',
     wagesAdvanceLeft: 'Advance left {amount}',
     wagesBataIn: 'Daily allowance {amount} included',
@@ -20913,6 +20917,8 @@ const ta: UiStrings = {
     giveAdvance: 'முன்பணம் கொடு',
     wageRateTitle: 'தினசரி ஊதிய விகிதம்',
     willSend: 'இணையத்தில் வந்ததும் அனுப்பப்படும்',
+    balanceOwesCompany: '{name} நிறுவனத்துக்கு {amount} தர வேண்டும்',
+    balanceCompanyOwes: 'நிறுவனம் {name}-க்கு {amount} தர வேண்டும்',
     wagesAdvanceCut: 'முன்பணம் கழிவு {amount}',
     wagesAdvanceLeft: 'மீதி முன்பணம் {amount}',
     wagesBataIn: 'தினசரி படி {amount} சேர்க்கப்பட்டது',
@@ -29880,6 +29886,8 @@ const hi: UiStrings = {
     giveAdvance: 'अग्रिम दें',
     wageRateTitle: 'दैनिक मजदूरी दर',
     willSend: 'ऑनलाइन होते ही भेजा जाएगा',
+    balanceOwesCompany: '{name} पर कंपनी का {amount} बकाया है',
+    balanceCompanyOwes: 'कंपनी पर {name} का {amount} बकाया है',
     wagesAdvanceCut: 'एडवांस कटा {amount}',
     wagesAdvanceLeft: 'बचा एडवांस {amount}',
     wagesBataIn: 'दैनिक भत्ता {amount} शामिल',
@@ -38868,6 +38876,8 @@ const ar: UiStrings = {
     giveAdvance: 'إعطاء سلفة',
     wageRateTitle: 'معدل الأجر اليومي',
     willSend: 'سيُرسل عند الاتصال بالإنترنت',
+    balanceOwesCompany: 'على {name} للشركة {amount}',
+    balanceCompanyOwes: 'على الشركة لـ{name} {amount}',
     wagesAdvanceCut: 'خصم السلفة {amount}',
     wagesAdvanceLeft: 'المتبقي من السلفة {amount}',
     wagesBataIn: 'البدل اليومي {amount} مشمول',

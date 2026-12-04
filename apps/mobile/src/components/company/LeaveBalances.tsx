@@ -11,6 +11,7 @@ import { Text, useTheme } from '@waves/ui';
 import { StandardCard } from '@/components/standard';
 import { daysText, useLeaveBalances } from '@/data/companyLeave';
 import { useStrings } from '@/i18n';
+import { leaveTypeLabel } from '@/lib/leaveTypeLabel';
 
 export function LeaveBalanceCard({
   groupId,
@@ -38,7 +39,7 @@ export function LeaveBalanceCard({
           <View key={type.id} style={{ gap: 6 }}>
             <View style={{ flexDirection: 'row', alignItems: 'baseline', gap: 8 }}>
               <Text style={{ flex: 1, fontWeight: '700' }} numberOfLines={1}>
-                {type.name}
+                {leaveTypeLabel(type.name, t)}
               </Text>
               <Text
                 style={{

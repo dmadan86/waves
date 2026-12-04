@@ -105,7 +105,7 @@ export enum PushPermission {
 }
 
 export async function pushPermission(): Promise<PushPermission> {
-  if (!pushSupported || !Device.isDevice) return PushPermission.Denied;
+  if (!pushSupported || (Platform.OS === 'ios' && !Device.isDevice)) return PushPermission.Denied;
   const { status } = await Notifications.getPermissionsAsync();
   return status === 'granted'
     ? PushPermission.Granted
@@ -125,7 +125,7 @@ export async function pushPermissionDetail(): Promise<{
   permission: PushPermission;
   canAskAgain: boolean;
 }> {
-  if (!pushSupported || !Device.isDevice) {
+  if (!pushSupported || (Platform.OS === 'ios' && !Device.isDevice)) {
     return { permission: PushPermission.Denied, canAskAgain: false };
   }
   const { status, canAskAgain } = await Notifications.getPermissionsAsync();

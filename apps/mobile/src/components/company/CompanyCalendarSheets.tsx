@@ -35,6 +35,7 @@ import { useCompanyEntries, useCompanyProjects, useCompanySuspended } from '@/da
 import { todayIso } from '@/data/personal';
 import { displayName, isGhost } from '@/data/types';
 import { useStrings } from '@/i18n';
+import { leaveTypeLabel } from '@/lib/leaveTypeLabel';
 
 type Kind = 'holiday' | 'event' | 'leave-request' | 'leave-record' | 'dates';
 type Props = { groupId: string; visible: boolean; onClose: () => void };
@@ -673,7 +674,7 @@ function LeaveFormSheetInner({
               : check && !check.ok
                 ? t.calendar.leaveOverBalance
                     .replace('{n}', daysText(Math.max(0, check.available)))
-                    .replace('{type}', check.type.name)
+                    .replace('{type}', leaveTypeLabel(check.type.name, t))
                 : null;
   return (
     <FormSheet visible={visible} onClose={onClose}>
@@ -849,7 +850,7 @@ function LeaveDecisionSheetInner({
         <Callout tone="negative">
           {t.calendar.leaveCannotApprove
             .replace('{n}', daysText(Math.max(0, check.available)))
-            .replace('{type}', check.type.name)}
+            .replace('{type}', leaveTypeLabel(check.type.name, t))}
         </Callout>
       ) : null}
       {leave.reason ? <Text>{leave.reason}</Text> : null}

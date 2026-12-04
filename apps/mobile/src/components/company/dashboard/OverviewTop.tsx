@@ -18,6 +18,7 @@ import { useOverview } from '@/data/companyOverview';
 import { todayIso } from '@/data/personal';
 import { fill, useStrings } from '@/i18n';
 import { dateFrom, isoDate } from '@/lib/expenseDay';
+import { dateTimeFormat } from '@/lib/dateTimeFormat';
 import { router } from '@/lib/navigation';
 import { attendanceSegments, attendanceSummary, type AttendanceKey } from '@/lib/overviewMath';
 import { companyInk } from '@/components/company/ink';
@@ -109,11 +110,11 @@ export function OverviewTop({
     .filter((k) => k === 'present' || o.counts[k] > 0)
     .map((k) => ({ key: k, label: label[k], color: color[k], n: o.counts[k] }));
   const title = day === today ? t.company.ovAttendanceToday : t.company.ovAttendance;
-  const dateText = dateFrom(day).toLocaleDateString(locale, {
+  const dateText = dateTimeFormat(locale, {
     weekday: 'short',
     day: 'numeric',
     month: 'short',
-  });
+  }).format(dateFrom(day));
   // Present / pending / absent open the attendance list filtered to that mark; leave has no mark to filter by.
   const open = (status?: AttendanceKey) =>
     router.push(
