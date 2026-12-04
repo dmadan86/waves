@@ -11,6 +11,7 @@ import Ionicons from '@expo/vector-icons/Ionicons';
 import { companyStatement } from '@waves/core';
 import { Screen, Text, iconSize, useTheme } from '@waves/ui';
 
+import { AttendanceMonth } from '@/components/company/AttendanceMonth';
 import { MyWorkTodayCard } from '@/components/company/WorkdayEntries';
 import { CompanyUpcomingCard } from '@/components/company/CompanyUpcomingCard';
 import { LeaveFormSheet, MyDatesSheet } from '@/components/company/CompanyCalendarSheets';
@@ -121,6 +122,7 @@ export function EmployeeHome({ groupId }: { groupId: string }) {
             </View>
           </StandardCard>
           <MyWorkTodayCard groupId={groupId} />
+          {me ? <AttendanceMonth groupId={groupId} memberId={me.id} /> : null}
           <LeaveBalanceCard groupId={groupId} memberId={me?.id ?? null} />
           <UpcomingTimeOff groupId={groupId} memberId={me?.id ?? null} />
           {!suspended ? (

@@ -109,6 +109,20 @@ export const nameForField = (displayName: string | null | undefined): string => 
   return name === 'Guest' ? '' : name;
 };
 
+/**
+ * A readable name from an email, for a joiner who never gave one: "raju.k+qa@x.com" -> "Raju K".
+ * Empty when the address gives nothing to work with (a phone account has no email).
+ */
+export const nameFromEmail = (email: string | null | undefined): string =>
+  (email ?? '')
+    .split('@')[0]!
+    .split('+')[0]!
+    .split(/[._-]+/)
+    .filter((w) => /\p{L}/u.test(w))
+    .map((w) => w.charAt(0).toUpperCase() + w.slice(1))
+    .join(' ')
+    .slice(0, 60);
+
 export interface HeardExpense {
   note: string;
   amount: number;

@@ -32,6 +32,7 @@ import { SuspendedGate } from '@/components/company/SuspendedBanner';
 import { useAddVendorLine, useCompanyVendors } from '@/data/companyVendors';
 import { todayIso } from '@/data/personal';
 import { deviceSupportsUpi, fill, useStrings } from '@/i18n';
+import { useBottomClearance } from '@/lib/clearance';
 import { useDialog } from '@/lib/dialog';
 import { router } from '@/lib/navigation';
 
@@ -48,6 +49,7 @@ export default function CompanyVendorPaymentScreen() {
 function PaymentForm() {
   const { id = '', vendorId = '' } = useLocalSearchParams<{ id: string; vendorId?: string }>();
   const theme = useTheme();
+  const clearance = useBottomClearance();
   const { t } = useStrings();
   const s = t.companyVendors;
   const view = useCompanyVendors(id);
@@ -111,7 +113,7 @@ function PaymentForm() {
     <Screen edges={[]}>
       <ScrollView
         keyboardShouldPersistTaps="handled"
-        contentContainerStyle={{ paddingBottom: 120 }}
+        contentContainerStyle={{ paddingBottom: clearance + 96 }}
       >
         <PlainHeader title={s.recordPayment} />
         <ScenicBody flush>
@@ -203,7 +205,14 @@ function PaymentForm() {
         </ScenicBody>
       </ScrollView>
       <View
-        style={{ position: 'absolute', start: 0, end: 0, bottom: 0, padding: theme.spacing.lg }}
+        style={{
+          position: 'absolute',
+          start: 0,
+          end: 0,
+          bottom: 0,
+          padding: theme.spacing.lg,
+          paddingBottom: Math.max(theme.spacing.lg, clearance),
+        }}
       >
         <SaveButton
           label={s.recordPayment}
