@@ -105,7 +105,8 @@ export const companyHi: CompanyStrings = {
   kind: {
     expense: 'खर्च',
     bata: 'दैनिक भत्ता',
-    advance: 'एडवांस',    writeoff: 'अग्रिम माफ़',
+    advance: 'एडवांस',
+    writeoff: 'अग्रिम माफ़',
 
     wages: 'वेतन',
     allocation: 'बजट दिया',

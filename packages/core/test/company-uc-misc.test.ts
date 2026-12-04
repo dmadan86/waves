@@ -19,7 +19,9 @@ import {
 } from '../src';
 
 let n = 0;
-const entry = (over: Partial<CompanyEntryRow> & { entry_kind: string; amount: string }): CompanyEntry => {
+const entry = (
+  over: Partial<CompanyEntryRow> & { entry_kind: string; amount: string },
+): CompanyEntry => {
   n += 1;
   return companyEntryFromRow({
     id: `e${n}`,
@@ -66,8 +68,20 @@ describe('import phone formats', () => {
 
 describe('distance units', () => {
   it('C1137 mileage money is per entry (rate is per unit), so mixed km/mi never sum a distance', () => {
-    const km = entry({ entry_kind: 'expense', amount: String(mileageAmount('10', 800n)), calc_mode: 'distance_rate', distance_km: '10', distance_unit: 'km' });
-    const mi = entry({ entry_kind: 'expense', amount: String(mileageAmount('10', 1300n)), calc_mode: 'distance_rate', distance_km: '10', distance_unit: 'mi' });
+    const km = entry({
+      entry_kind: 'expense',
+      amount: String(mileageAmount('10', 800n)),
+      calc_mode: 'distance_rate',
+      distance_km: '10',
+      distance_unit: 'km',
+    });
+    const mi = entry({
+      entry_kind: 'expense',
+      amount: String(mileageAmount('10', 1300n)),
+      calc_mode: 'distance_rate',
+      distance_km: '10',
+      distance_unit: 'mi',
+    });
     const s = companyStatement([km, mi], { memberId: 'm1', from: '2026-10-01', to: '2026-10-31' });
     expect(s.totals.expenses).toBe(8000n + 13000n);
     expect(formatDistance(1000n, 'km')).toBe('10 km');
@@ -82,7 +96,8 @@ describe('distance units', () => {
 
 describe('currency symbols', () => {
   it('C1141 SAR, QAR, OMR, KWD: symbol/code shown and decimals right', () => {
-    for (const c of ['SAR', 'QAR', 'OMR', 'KWD']) expect(currencySymbol(c, 'en-US').length).toBeGreaterThan(0);
+    for (const c of ['SAR', 'QAR', 'OMR', 'KWD'])
+      expect(currencySymbol(c, 'en-US').length).toBeGreaterThan(0);
     expect(minorUnitExponent('KWD')).toBe(3);
     expect(minorUnitExponent('OMR')).toBe(3);
     expect(minorUnitExponent('SAR')).toBe(2);
@@ -140,7 +155,10 @@ describe('scale (core half)', () => {
     expect(s.closing).toBe(exp - adv);
   });
   it('C1214 200 vendors with 5,000 lines: dashboard under 1 s', () => {
-    const vendors = Array.from({ length: 200 }, (_, i) => ({ id: `v${i}`, name: `V${i}` }) as never);
+    const vendors = Array.from(
+      { length: 200 },
+      (_, i) => ({ id: `v${i}`, name: `V${i}` }) as never,
+    );
     const lines = Array.from({ length: 5000 }, (_, i) => ({
       id: `l${i}`,
       vendorId: `v${i % 200}`,
@@ -169,7 +187,13 @@ describe('scale (core half)', () => {
     const e = big(2000, 1);
     const t = ms(() =>
       evaluateCompanyPolicies(
-        { memberId: 'm0', kind: 'expense', category: 'fuel', amount: 5000n, occurredOn: '2026-10-05' },
+        {
+          memberId: 'm0',
+          kind: 'expense',
+          category: 'fuel',
+          amount: 5000n,
+          occurredOn: '2026-10-05',
+        },
         e,
         pol,
         { hasReceipt: true },

@@ -26,10 +26,18 @@ const ctx = (over: Partial<ImportContext> = {}): ImportContext => ({
   ...over,
 });
 let n = 0;
-const e = (row: Partial<CompanyEntryRow> & { entry_kind: string; amount: string | number }): CompanyEntry =>
+const e = (
+  row: Partial<CompanyEntryRow> & { entry_kind: string; amount: string | number },
+): CompanyEntry =>
   companyEntryFromRow({
-    id: `e${++n}`, group_id: 'g', member_id: 'emp', currency: 'INR', occurred_on: '2026-11-01',
-    status: 'approved', created_at: `2026-11-01T00:00:${String(n % 60).padStart(2, '0')}Z`, ...row,
+    id: `e${++n}`,
+    group_id: 'g',
+    member_id: 'emp',
+    currency: 'INR',
+    occurred_on: '2026-11-01',
+    status: 'approved',
+    created_at: `2026-11-01T00:00:${String(n % 60).padStart(2, '0')}Z`,
+    ...row,
   });
 
 describe('import', () => {
@@ -43,7 +51,12 @@ describe('import', () => {
     const table = readTable(lines.join('\n'));
     const mapping = matchColumns(table.rows[0] ?? [], 'employee');
     const body = table.rows.slice(1);
-    const rows = buildImportRows(body, body.map((_, i) => i + 2), mapping, ctx());
+    const rows = buildImportRows(
+      body,
+      body.map((_, i) => i + 2),
+      mapping,
+      ctx(),
+    );
     expect(body).toHaveLength(40);
     expect(countRows(rows)).toEqual({ added: 36, duplicates: 1, errors: 3 });
   });
@@ -52,8 +65,16 @@ describe('import', () => {
   });
   it('C0031 sheet where 3 phone numbers repeat: duplicates flagged and skipped', () => {
     const rows = buildImportRows(
-      [['A', '9000000001'], ['B', '9000000001'], ['C', '9000000001'], ['D', '9000000002']],
-      [2, 3, 4, 5], { name: 0, phone: 1 }, ctx());
+      [
+        ['A', '9000000001'],
+        ['B', '9000000001'],
+        ['C', '9000000001'],
+        ['D', '9000000002'],
+      ],
+      [2, 3, 4, 5],
+      { name: 0, phone: 1 },
+      ctx(),
+    );
     expect(rows.map((r) => r.status)).toEqual(['new', 'duplicate', 'duplicate', 'new']);
   });
   it('C0034 US sheet 03/04/2026: order is read by region or from the data, not always day-first', () => {
@@ -69,13 +90,26 @@ describe('wage days and dashboard', () => {
   it('C0038 paid holidays on, paid leave off: wage days count holidays, not unpaid leave', () => {
     const rule = {
       holidays: [{ startDay: '2026-11-02', endDay: '2026-11-02' }],
-      leave: [{ memberId: 'a', startDay: '2026-11-03', endDay: '2026-11-03', halfDay: false, kind: 'casual' as const, status: 'approved' as const }],
+      leave: [
+        {
+          memberId: 'a',
+          startDay: '2026-11-03',
+          endDay: '2026-11-03',
+          halfDay: false,
+          kind: 'casual' as const,
+          status: 'approved' as const,
+        },
+      ],
       paidHolidays: true,
       paidLeave: false,
     };
     expect(workedDaysText([], 'a', '2026-11-02', '2026-11-03', rule)).toBe('1');
-    expect(workedDaysText([], 'a', '2026-11-02', '2026-11-03', { ...rule, paidLeave: true })).toBe('2');
-    expect(workedDaysText([], 'a', '2026-11-02', '2026-11-03', { ...rule, paidHolidays: false })).toBe('');
+    expect(workedDaysText([], 'a', '2026-11-02', '2026-11-03', { ...rule, paidLeave: true })).toBe(
+      '2',
+    );
+    expect(
+      workedDaysText([], 'a', '2026-11-02', '2026-11-03', { ...rule, paidHolidays: false }),
+    ).toBe('');
   });
   it('C0131 Raju left owing a 3,000 advance: stays in Advances out on the dashboard', () => {
     const adv = e({ entry_kind: 'advance', amount: 3000, member_id: 'raju' });

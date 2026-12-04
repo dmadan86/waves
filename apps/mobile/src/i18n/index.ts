@@ -11733,7 +11733,8 @@ const en: UiStrings = {
     leaveSettleNow: 'Settle now',
     leaveWriteOff: 'Write off',
     leaveWriteOffTitle: 'Write off what they owe',
-    leaveWriteOffBody: 'This clears the advance without any cash moving. It stays in the statement and cannot be undone.',
+    leaveWriteOffBody:
+      'This clears the advance without any cash moving. It stays in the statement and cannot be undone.',
     undoReasonLabel: 'Reason (required)',
     leaveWriteOffConfirm: 'Write off {amount}',
     leaveReasonTitle: 'Why are they leaving?',
@@ -11746,7 +11747,8 @@ const en: UiStrings = {
     writeoffTooHigh: 'That is more than they owe.',
     undoPayment: 'Undo payment',
     undoTitle: 'Undo this payment?',
-    undoBody: 'The payment is voided and what it covered goes back to unpaid. The employee is told.',
+    undoBody:
+      'The payment is voided and what it covered goes back to unpaid. The employee is told.',
     undoDone: 'Payment undone',
     undoLaterDepends: 'A later payment depends on this one. Undo the latest payment first.',
     undoNotAllowed: 'Only the owner can do this, or whoever made it within 24 hours.',
@@ -16104,7 +16106,8 @@ const en: UiStrings = {
     joinAccountRequired:
       'You need an account to join this group. Sign up or log in, then open the link again.',
     joinRemoved: 'You were removed from this group. Ask an admin for a new invite.',
-    joinNotEmployed: 'You are not marked as working here. Ask the owner to mark you as working again.',
+    joinNotEmployed:
+      'You are not marked as working here. Ask the owner to mark you as working again.',
     joinRemovedCompany: 'You were removed from this company. Ask an admin for a new invite.',
     joinLeftCompany: 'You left this company. Ask an admin for a new invite link.',
     joinVendorAddTitle: 'Send bills',
@@ -20735,7 +20738,8 @@ const ta: UiStrings = {
     leaveSettleNow: 'இப்போதே தீர்க்கவும்',
     leaveWriteOff: 'தள்ளுபடி செய்',
     leaveWriteOffTitle: 'அவர் தர வேண்டியதைத் தள்ளுபடி செய்',
-    leaveWriteOffBody: 'பணம் எதுவும் கைமாறாமல் முன்பணம் நீக்கப்படும். அறிக்கையில் இருக்கும்; திரும்பப் பெற முடியாது.',
+    leaveWriteOffBody:
+      'பணம் எதுவும் கைமாறாமல் முன்பணம் நீக்கப்படும். அறிக்கையில் இருக்கும்; திரும்பப் பெற முடியாது.',
     undoReasonLabel: 'காரணம் (அவசியம்)',
     leaveWriteOffConfirm: '{amount} தள்ளுபடி',
     leaveReasonTitle: 'ஏன் விலகுகிறார்?',
@@ -20748,7 +20752,8 @@ const ta: UiStrings = {
     writeoffTooHigh: 'அவர் தர வேண்டியதைவிட அதிகம்.',
     undoPayment: 'கட்டணத்தை ரத்து செய்',
     undoTitle: 'இந்தக் கட்டணத்தை ரத்து செய்யவா?',
-    undoBody: 'கட்டணம் செல்லாததாகும்; அது ஈடுசெய்தவை மீண்டும் செலுத்தப்படாதவையாகும். ஊழியருக்குத் தெரிவிக்கப்படும்.',
+    undoBody:
+      'கட்டணம் செல்லாததாகும்; அது ஈடுசெய்தவை மீண்டும் செலுத்தப்படாதவையாகும். ஊழியருக்குத் தெரிவிக்கப்படும்.',
     undoDone: 'கட்டணம் ரத்து செய்யப்பட்டது',
     undoLaterDepends: 'பின்வரும் ஒரு கட்டணம் இதைச் சார்ந்துள்ளது. முதலில் சமீபத்திய கட்டணத்தை ரத்து செய்யுங்கள்.',
     undoNotAllowed: 'உரிமையாளர் மட்டுமே இதைச் செய்யலாம்; அல்லது இதைப் பதிவு செய்தவர் 24 மணி நேரத்திற்குள்.',
@@ -25146,7 +25151,8 @@ const ta: UiStrings = {
     joinAccountRequired:
       'இந்தக் குழுவில் சேர கணக்கு தேவை. பதிவு செய்யுங்கள் அல்லது உள்நுழையுங்கள், பிறகு இணைப்பை மீண்டும் திறக்கவும்.',
     joinRemoved: 'நீங்கள் இந்தக் குழுவிலிருந்து நீக்கப்பட்டீர்கள். புதிய அழைப்பிற்கு நிர்வாகியிடம் கேளுங்கள்.',
-    joinNotEmployed: 'நீங்கள் இங்கு பணிபுரிபவராகக் குறிக்கப்படவில்லை. மீண்டும் பணியில் உள்ளவராகக் குறிக்க உரிமையாளரிடம் கேளுங்கள்.',
+    joinNotEmployed:
+      'நீங்கள் இங்கு பணிபுரிபவராகக் குறிக்கப்படவில்லை. மீண்டும் பணியில் உள்ளவராகக் குறிக்க உரிமையாளரிடம் கேளுங்கள்.',
     joinRemovedCompany: 'நீங்கள் இந்த நிறுவனத்திலிருந்து நீக்கப்பட்டீர்கள். புதிய அழைப்பை நிர்வாகியிடம் கேளுங்கள்.',
     joinLeftCompany:
       'நீங்கள் இந்த நிறுவனத்தை விட்டு வெளியேறிவிட்டீர்கள். புதிய அழைப்பு இணைப்பை நிர்வாகியிடம் கேளுங்கள்.',

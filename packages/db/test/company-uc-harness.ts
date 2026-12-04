@@ -57,42 +57,70 @@ export function ucEnv() {
     for (let i = 0; i < 5; i++)
       await q(
         'INSERT INTO group_members(id,group_id,profile_id,role,manager_id) VALUES($1,$2,$3,$4,$5)',
-        [env.g.memberIds[i], env.g.groupId, env.g.profileIds[i], ROLES[i], i === 2 ? env.g.memberIds[1]! : null],
+        [
+          env.g.memberIds[i],
+          env.g.groupId,
+          env.g.profileIds[i],
+          ROLES[i],
+          i === 2 ? env.g.memberIds[1]! : null,
+        ],
       );
   }
   /** Add profile i (5 or 6) as a member with a role and optional manager member id. */
   const addMember = async (i: number, role: string, managerId: string | null = null) =>
     q('INSERT INTO group_members(id,group_id,profile_id,role,manager_id) VALUES($1,$2,$3,$4,$5)', [
-      env.g.memberIds[i], env.g.groupId, env.g.profileIds[i], role, managerId,
+      env.g.memberIds[i],
+      env.g.groupId,
+      env.g.profileIds[i],
+      role,
+      managerId,
     ]);
   const invite = async (actor = 0, vendorId: string | null = null) => {
     if (vendorId) {
       await as(actor, () => q('SELECT waves_company_vendor_invite($1)', [vendorId]));
       return (
-        await q('SELECT id FROM invites WHERE company_vendor_id=$1 AND revoked_at IS NULL', [vendorId])
+        await q('SELECT id FROM invites WHERE company_vendor_id=$1 AND revoked_at IS NULL', [
+          vendorId,
+        ])
       ).rows[0].id as string;
     }
     const id = randomUUID();
     await as(actor, () =>
-      q("INSERT INTO invites(id,group_id,token_hash,expires_at) VALUES($1,$2,$3,now()+interval '7 days')", [
-        id, env.g.groupId, randomUUID(),
-      ]),
+      q(
+        "INSERT INTO invites(id,group_id,token_hash,expires_at) VALUES($1,$2,$3,now()+interval '7 days')",
+        [id, env.g.groupId, randomUUID()],
+      ),
     );
     return id;
   };
   const backdate = (member: string) =>
-    q("UPDATE group_members SET left_at=left_at-interval '1 hour', removed_at=removed_at-interval '1 hour' WHERE id=$1", [member]);
+    q(
+      "UPDATE group_members SET left_at=left_at-interval '1 hour', removed_at=removed_at-interval '1 hour' WHERE id=$1",
+      [member],
+    );
   const join = async (inviteId: string, i: number) =>
-    (await q('SELECT waves_join_via_invite($1,$2) AS r', [inviteId, env.g.profileIds[i]])).rows[0].r;
+    (await q('SELECT waves_join_via_invite($1,$2) AS r', [inviteId, env.g.profileIds[i]])).rows[0]
+      .r;
   const entry = (actor: number, member: string, kind: string, data: object, id = randomUUID()) =>
     as(actor, () =>
-      q('SELECT waves_company_entry_create($1,$2,$3,$4,$5)', [env.g.groupId, id, member, kind, JSON.stringify(data)]),
+      q('SELECT waves_company_entry_create($1,$2,$3,$4,$5)', [
+        env.g.groupId,
+        id,
+        member,
+        kind,
+        JSON.stringify(data),
+      ]),
     ).then(() => id);
-  const approvalsOn = () => as(0, () => q('SELECT waves_company_settings_set($1,NULL,true)', [env.g.groupId]));
+  const approvalsOn = () =>
+    as(0, () => q('SELECT waves_company_settings_set($1,NULL,true)', [env.g.groupId]));
   const addVendor = async (name = 'Ravi Steel', actor = 0) => {
     const vendor = randomUUID();
     await as(actor, () =>
-      q('SELECT waves_company_vendor_set($1,$2,$3)', [env.g.groupId, vendor, JSON.stringify({ name })]),
+      q('SELECT waves_company_vendor_set($1,$2,$3)', [
+        env.g.groupId,
+        vendor,
+        JSON.stringify({ name }),
+      ]),
     );
     return vendor;
   };
@@ -104,5 +132,20 @@ export function ucEnv() {
   afterAll(async () => {
     if (env.db) await env.db.end();
   });
-  return { env, q, row, as, tryAs, scenario, setup, addMember, invite, backdate, join, entry, approvalsOn, addVendor };
+  return {
+    env,
+    q,
+    row,
+    as,
+    tryAs,
+    scenario,
+    setup,
+    addMember,
+    invite,
+    backdate,
+    join,
+    entry,
+    approvalsOn,
+    addVendor,
+  };
 }

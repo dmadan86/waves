@@ -16,20 +16,38 @@ const refused = (r: string, re?: RegExp) => {
 };
 const today = () => new Date().toISOString().slice(0, 10);
 const exp = (amount = '300') => ({ amount, occurredOn: today() });
-const rpc = (sql: string, ...p: unknown[]) => () => q(`SELECT ${sql}`, p);
+const rpc =
+  (sql: string, ...p: unknown[]) =>
+  () =>
+    q(`SELECT ${sql}`, p);
 const endEmp = (actor: number, member: string, ...rest: unknown[]) =>
-  tryAs(actor, () => q('SELECT waves_company_employment_set($1,$2,false,$3,$4,false,NULL)', [g().groupId, member, rest[0] ?? null, rest[1] ?? null]));
+  tryAs(actor, () =>
+    q('SELECT waves_company_employment_set($1,$2,false,$3,$4,false,NULL)', [
+      g().groupId,
+      member,
+      rest[0] ?? null,
+      rest[1] ?? null,
+    ]),
+  );
 const reEmploy = (actor: number, member: string) =>
   tryAs(actor, () => q('SELECT waves_company_employment_set($1,$2,true)', [g().groupId, member]));
 const addGhost = async (name: string, manager: string | null = null, actor = 0) => {
   const id = randomUUID();
-  await as(actor, () => q('SELECT waves_company_member_add($1,$2,$3)', [g().groupId, id, JSON.stringify({ name, ...(manager ? { managerId: manager } : {}) })]));
+  await as(actor, () =>
+    q('SELECT waves_company_member_add($1,$2,$3)', [
+      g().groupId,
+      id,
+      JSON.stringify({ name, ...(manager ? { managerId: manager } : {}) }),
+    ]),
+  );
   return id;
 };
 
 const blockCompany = async () => {
   await q('SAVEPOINT svc');
-  await q("SELECT set_config('request.jwt.claims',$1,true)", [JSON.stringify({ role: 'service_role' })]);
+  await q("SELECT set_config('request.jwt.claims',$1,true)", [
+    JSON.stringify({ role: 'service_role' }),
+  ]);
   await q('SET LOCAL ROLE service_role');
   await q("SELECT waves_admin_company_block($1,'complaint','uc test')", [g().groupId]);
   await q('RESET ROLE');
@@ -39,7 +57,10 @@ const blockCompany = async () => {
 describe('owner leaves / last owner', () => {
   it('C0083 only owner tries to leave with people present: LAST_OWNER', () =>
     scenario(async () => {
-      refused(await tryAs(0, () => q('UPDATE group_members SET left_at=now() WHERE id=$1', [m(0)])), /LAST_OWNER/);
+      refused(
+        await tryAs(0, () => q('UPDATE group_members SET left_at=now() WHERE id=$1', [m(0)])),
+        /LAST_OWNER/,
+      );
     }));
   it('C0084 two co-owners leave at the same second: one owner always remains', async () => {
     // real concurrency: two connections, committed rows, cleaned up after
@@ -51,7 +72,9 @@ describe('owner leaves / last owner', () => {
     const leave = async (c: typeof a, i: number) => {
       await c.query('BEGIN');
       try {
-        await c.query("SELECT set_config('request.jwt.claims',$1,true)", [JSON.stringify({ sub: g().profileIds[i], role: 'authenticated' })]);
+        await c.query("SELECT set_config('request.jwt.claims',$1,true)", [
+          JSON.stringify({ sub: g().profileIds[i], role: 'authenticated' }),
+        ]);
         await c.query('SET LOCAL ROLE authenticated');
         await c.query('UPDATE group_members SET left_at=now() WHERE id=$1', [m(i)]);
         await c.query('COMMIT');
@@ -62,7 +85,10 @@ describe('owner leaves / last owner', () => {
       }
     };
     const res = await Promise.all([leave(a, 0), leave(b, 4)]);
-    const live = await row("SELECT count(*)::int n FROM group_members WHERE group_id=$1 AND role='admin' AND left_at IS NULL", [g().groupId]);
+    const live = await row(
+      "SELECT count(*)::int n FROM group_members WHERE group_id=$1 AND role='admin' AND left_at IS NULL",
+      [g().groupId],
+    );
     await a.end();
     await b.end();
     expect(res.filter((r) => r === 'left')).toHaveLength(1);
@@ -75,25 +101,52 @@ describe('add person / invite', () => {
   it('C0098 owner adds Raju by name only; entries can be recorded for him', () =>
     scenario(async () => {
       const raju = await addGhost('Raju');
-      expect((await row('SELECT profile_id FROM group_members WHERE id=$1', [raju])).profile_id).toBeNull();
+      expect(
+        (await row('SELECT profile_id FROM group_members WHERE id=$1', [raju])).profile_id,
+      ).toBeNull();
       await entry(0, raju, 'advance', exp('500'));
-      expect((await row('SELECT count(*)::int n FROM company_entries WHERE member_id=$1', [raju])).n).toBe(1);
+      expect(
+        (await row('SELECT count(*)::int n FROM company_entries WHERE member_id=$1', [raju])).n,
+      ).toBe(1);
     }));
   // [FAIL] observed: waves_join_via_invite_base skips the placeholder takeover for companies (NOT v_company): a second row is created
   it('C0103 [FAIL] Raju joins with the phone the owner typed: takes over the row, no duplicate', () =>
     scenario(async () => {
       await q('CREATE SCHEMA IF NOT EXISTS auth');
       await q('CREATE TABLE IF NOT EXISTS auth.users (id uuid PRIMARY KEY)');
-      for (const c of ['phone text', 'phone_confirmed_at timestamptz', 'email text', 'email_confirmed_at timestamptz'])
+      for (const c of [
+        'phone text',
+        'phone_confirmed_at timestamptz',
+        'email text',
+        'email_confirmed_at timestamptz',
+      ])
         await q(`ALTER TABLE auth.users ADD COLUMN IF NOT EXISTS ${c}`);
-      const phone = `44${Math.floor(Math.random() * 1e10).toString().padStart(10, '0')}`;
-      await q('INSERT INTO auth.users(id,phone,phone_confirmed_at) VALUES($1,$2,now()) ON CONFLICT (id) DO UPDATE SET phone=$2,phone_confirmed_at=now()', [g().profileIds[5], phone]);
-      await q('UPDATE profiles SET discoverable_by_phone=true, discoverable_by_email=true WHERE id=$1', [g().profileIds[5]]);
+      const phone = `44${Math.floor(Math.random() * 1e10)
+        .toString()
+        .padStart(10, '0')}`;
+      await q(
+        'INSERT INTO auth.users(id,phone,phone_confirmed_at) VALUES($1,$2,now()) ON CONFLICT (id) DO UPDATE SET phone=$2,phone_confirmed_at=now()',
+        [g().profileIds[5], phone],
+      );
+      await q(
+        'UPDATE profiles SET discoverable_by_phone=true, discoverable_by_email=true WHERE id=$1',
+        [g().profileIds[5]],
+      );
       const ghost = randomUUID();
-      await q("INSERT INTO group_members(id,group_id,ghost_name,joined_via,invite_phone) VALUES($1,$2,'Raju','ghost',$3)", [ghost, g().groupId, `+${phone}`]);
+      await q(
+        "INSERT INTO group_members(id,group_id,ghost_name,joined_via,invite_phone) VALUES($1,$2,'Raju','ghost',$3)",
+        [ghost, g().groupId, `+${phone}`],
+      );
       const r = await join(await invite(0), 5);
       expect(r).toMatchObject({ ok: true, member_id: ghost });
-      expect((await row('SELECT count(*)::int n FROM group_members WHERE group_id=$1 AND profile_id=$2', [g().groupId, g().profileIds[5]])).n).toBe(1);
+      expect(
+        (
+          await row(
+            'SELECT count(*)::int n FROM group_members WHERE group_id=$1 AND profile_id=$2',
+            [g().groupId, g().profileIds[5]],
+          )
+        ).n,
+      ).toBe(1);
     }));
   it('C0105 invite link 91 days old has lapsed', () =>
     scenario(async () => {
@@ -108,26 +161,41 @@ describe('add person / invite', () => {
       await as(0, () => q('SELECT waves_ensure_group_join_token($1)', [g().groupId]));
       const rows = await as(3, () => q('SELECT join_token FROM groups WHERE id=$1', [g().groupId]));
       expect(rows.rows[0]?.join_token ?? null).toBeNull();
-      refused(await tryAs(3, () => q('SELECT join_token FROM company_plans WHERE group_id=$1', [g().groupId])));
-      refused(await tryAs(3, rpc('waves_ensure_group_join_token($1)', g().groupId)), /ADMIN|NOT_ALLOWED/);
+      refused(
+        await tryAs(3, () =>
+          q('SELECT join_token FROM company_plans WHERE group_id=$1', [g().groupId]),
+        ),
+      );
+      refused(
+        await tryAs(3, rpc('waves_ensure_group_join_token($1)', g().groupId)),
+        /ADMIN|NOT_ALLOWED/,
+      );
     }));
   it('C0107 manager invites by link: joiner lands on that manager team', () =>
     scenario(async () => {
       const id = await invite(1);
-      expect((await row('SELECT company_manager_id FROM invites WHERE id=$1', [id])).company_manager_id).toBe(m(1));
+      expect(
+        (await row('SELECT company_manager_id FROM invites WHERE id=$1', [id])).company_manager_id,
+      ).toBe(m(1));
       const r = await join(id, 5);
       expect(r.ok).toBe(true);
-      expect((await row('SELECT manager_id FROM group_members WHERE id=$1', [r.member_id])).manager_id).toBe(m(1));
+      expect(
+        (await row('SELECT manager_id FROM group_members WHERE id=$1', [r.member_id])).manager_id,
+      ).toBe(m(1));
     }));
 });
 
 describe('employee id', () => {
   const setId = (actor: number, member: string, id: string | null) =>
-    tryAs(actor, () => q('SELECT waves_company_employee_id_set($1,$2,$3)', [g().groupId, member, id]));
+    tryAs(actor, () =>
+      q('SELECT waves_company_employee_id_set($1,$2,$3)', [g().groupId, member, id]),
+    );
   it('C0108 owner sets employee id MC-014', () =>
     scenario(async () => {
       ok(await setId(0, m(2), 'MC-014'));
-      expect((await row('SELECT employee_id FROM group_members WHERE id=$1', [m(2)])).employee_id).toBe('MC-014');
+      expect(
+        (await row('SELECT employee_id FROM group_members WHERE id=$1', [m(2)])).employee_id,
+      ).toBe('MC-014');
     }));
   it('C0109 duplicate id differing in case is refused', () =>
     scenario(async () => {
@@ -140,9 +208,14 @@ describe('employee id', () => {
     const set = async (c: typeof a, member: string) => {
       await c.query('BEGIN');
       try {
-        await c.query("SELECT set_config('request.jwt.claims',$1,true)", [JSON.stringify({ sub: g().profileIds[0], role: 'authenticated' })]);
+        await c.query("SELECT set_config('request.jwt.claims',$1,true)", [
+          JSON.stringify({ sub: g().profileIds[0], role: 'authenticated' }),
+        ]);
         await c.query('SET LOCAL ROLE authenticated');
-        await c.query("SELECT waves_company_employee_id_set($1,$2,'RACE-1')", [g().groupId, member]);
+        await c.query("SELECT waves_company_employee_id_set($1,$2,'RACE-1')", [
+          g().groupId,
+          member,
+        ]);
         await c.query('COMMIT');
         return 'ok';
       } catch (e) {
@@ -166,29 +239,55 @@ describe('employee id', () => {
     scenario(async () => {
       ok(await setId(0, m(2), 'MC-014'));
       ok(await setId(0, m(2), ''));
-      expect((await row('SELECT employee_id FROM group_members WHERE id=$1', [m(2)])).employee_id).toBeNull();
+      expect(
+        (await row('SELECT employee_id FROM group_members WHERE id=$1', [m(2)])).employee_id,
+      ).toBeNull();
     }));
 });
 
 describe('details, dates, sites', () => {
   it('C0114 owner sets employment type to contractor', () =>
     scenario(async () => {
-      ok(await tryAs(0, rpc("waves_company_employment_type_set($1,$2,'contractor')", g().groupId, m(2))));
-      expect((await row('SELECT employment_type FROM group_members WHERE id=$1', [m(2)])).employment_type).toBe('contractor');
+      ok(
+        await tryAs(
+          0,
+          rpc("waves_company_employment_type_set($1,$2,'contractor')", g().groupId, m(2)),
+        ),
+      );
+      expect(
+        (await row('SELECT employment_type FROM group_members WHERE id=$1', [m(2)]))
+          .employment_type,
+      ).toBe('contractor');
     }));
   it('C0115 joining date saved; leave accrual reads from it', () =>
     scenario(async () => {
-      ok(await tryAs(0, rpc("waves_company_dates_set($1,$2,NULL,NULL,'2026-01-01',false)", g().groupId, m(2))));
-      expect((await row('SELECT joined_on::text d FROM company_member_dates WHERE member_id=$1', [m(2)])).d).toBe('2026-01-01');
+      ok(
+        await tryAs(
+          0,
+          rpc("waves_company_dates_set($1,$2,NULL,NULL,'2026-01-01',false)", g().groupId, m(2)),
+        ),
+      );
+      expect(
+        (await row('SELECT joined_on::text d FROM company_member_dates WHERE member_id=$1', [m(2)]))
+          .d,
+      ).toBe('2026-01-01');
     }));
   it('C0116 joining date in the future is refused', () =>
     scenario(async () => {
-      refused(await tryAs(0, rpc("waves_company_dates_set($1,$2,NULL,NULL,current_date+10,false)", g().groupId, m(2))), /INVALID_DATA/);
+      refused(
+        await tryAs(
+          0,
+          rpc('waves_company_dates_set($1,$2,NULL,NULL,current_date+10,false)', g().groupId, m(2)),
+        ),
+        /INVALID_DATA/,
+      );
     }));
   it('C0117 birthday without year saved, shown to others only when opted in', () =>
     scenario(async () => {
       ok(await tryAs(2, rpc('waves_company_dates_set($1,$2,14,3,NULL,false)', g().groupId, m(2))));
-      let seen = await as(3, () => q('SELECT id FROM company_member_dates WHERE member_id=$1', [m(2)]));
+      let seen = await as(3, () =>
+        q('SELECT id FROM company_member_dates WHERE member_id=$1', [m(2)]),
+      );
       expect(seen.rows).toHaveLength(0);
       ok(await tryAs(2, rpc('waves_company_dates_set($1,$2,14,3,NULL,true)', g().groupId, m(2))));
       seen = await as(3, () => q('SELECT id FROM company_member_dates WHERE member_id=$1', [m(2)]));
@@ -198,14 +297,22 @@ describe('details, dates, sites', () => {
     scenario(async () => {
       await q("UPDATE group_members SET role='manager' WHERE id=$1", [m(3)]);
       const e = await entry(0, m(2), 'advance', exp('700'));
-      expect((await as(1, () => q('SELECT id FROM company_entries WHERE id=$1', [e]))).rows).toHaveLength(1);
+      expect(
+        (await as(1, () => q('SELECT id FROM company_entries WHERE id=$1', [e]))).rows,
+      ).toHaveLength(1);
       ok(await tryAs(0, rpc('waves_company_member_assign($1,$2,NULL)', m(2), m(3))));
-      expect((await as(3, () => q('SELECT id FROM company_entries WHERE id=$1', [e]))).rows).toHaveLength(1);
-      expect((await as(1, () => q('SELECT id FROM company_entries WHERE id=$1', [e]))).rows).toHaveLength(0);
+      expect(
+        (await as(3, () => q('SELECT id FROM company_entries WHERE id=$1', [e]))).rows,
+      ).toHaveLength(1);
+      expect(
+        (await as(1, () => q('SELECT id FROM company_entries WHERE id=$1', [e]))).rows,
+      ).toHaveLength(0);
     }));
   const site = async (name: string) => {
     const id = randomUUID();
-    await as(0, () => q('SELECT waves_company_project_set($1,$2,$3)', [g().groupId, id, JSON.stringify({ name })]));
+    await as(0, () =>
+      q('SELECT waves_company_project_set($1,$2,$3)', [g().groupId, id, JSON.stringify({ name })]),
+    );
     return id;
   };
   it('C0120 owner moves Raju from Site A to Site B; old entries keep Site A', () =>
@@ -215,16 +322,29 @@ describe('details, dates, sites', () => {
       ok(await tryAs(0, rpc('waves_company_member_projects_set($1,$2)', m(2), [a])));
       const e = await entry(0, m(2), 'advance', { ...exp('100'), projectId: a }).catch(() => null);
       ok(await tryAs(0, rpc('waves_company_member_projects_set($1,$2)', m(2), [b])));
-      const rows = await q('SELECT project_id FROM company_project_members WHERE member_id=$1 AND deleted_at IS NULL', [m(2)]);
+      const rows = await q(
+        'SELECT project_id FROM company_project_members WHERE member_id=$1 AND deleted_at IS NULL',
+        [m(2)],
+      );
       expect(rows.rows.map((r: any) => r.project_id)).toEqual([b]);
-      if (e) expect((await row('SELECT project_id FROM company_entries WHERE id=$1', [e])).project_id).toBe(a);
+      if (e)
+        expect(
+          (await row('SELECT project_id FROM company_entries WHERE id=$1', [e])).project_id,
+        ).toBe(a);
     }));
   it('C0121 Raju on both Site A and Site B', () =>
     scenario(async () => {
       const a = await site('Site A');
       const b = await site('Site B');
       ok(await tryAs(0, rpc('waves_company_member_projects_set($1,$2)', m(2), [a, b])));
-      expect((await row('SELECT count(*)::int n FROM company_project_members WHERE member_id=$1 AND deleted_at IS NULL', [m(2)])).n).toBe(2);
+      expect(
+        (
+          await row(
+            'SELECT count(*)::int n FROM company_project_members WHERE member_id=$1 AND deleted_at IS NULL',
+            [m(2)],
+          )
+        ).n,
+      ).toBe(2);
     }));
 });
 
@@ -233,15 +353,35 @@ describe('ending employment', () => {
     scenario(async () => {
       const e = await entry(2, m(2), 'expense', exp());
       ok(await endEmp(0, m(2), '2026-11-30', 'left for native'));
-      const r = await row('SELECT employment_ended_on::text d, employment_note n, left_at FROM group_members WHERE id=$1', [m(2)]);
+      const r = await row(
+        'SELECT employment_ended_on::text d, employment_note n, left_at FROM group_members WHERE id=$1',
+        [m(2)],
+      );
       expect(r).toMatchObject({ d: '2026-11-30', n: 'left for native' });
       expect(r.left_at).not.toBeNull();
-      refused(await tryAs(2, () => q("SELECT waves_company_entry_create($1,$2,$3,'expense',$4)", [g().groupId, randomUUID(), m(2), JSON.stringify(exp())])));
+      refused(
+        await tryAs(2, () =>
+          q("SELECT waves_company_entry_create($1,$2,$3,'expense',$4)", [
+            g().groupId,
+            randomUUID(),
+            m(2),
+            JSON.stringify(exp()),
+          ]),
+        ),
+      );
       expect((await row('SELECT count(*)::int n FROM company_entries WHERE id=$1', [e])).n).toBe(1);
     }));
   it('C0123 last day in the future is refused', () =>
     scenario(async () => {
-      refused(await tryAs(0, () => q("SELECT waves_company_employment_set($1,$2,false,current_date+5,NULL)", [g().groupId, m(2)])), /INVALID_DATA/);
+      refused(
+        await tryAs(0, () =>
+          q('SELECT waves_company_employment_set($1,$2,false,current_date+5,NULL)', [
+            g().groupId,
+            m(2),
+          ]),
+        ),
+        /INVALID_DATA/,
+      );
     }));
   it('C0124 300-character leaving note is refused', () =>
     scenario(async () => {
@@ -252,11 +392,23 @@ describe('ending employment', () => {
       const e = await entry(2, m(2), 'expense', exp());
       ok(await endEmp(0, m(2), '2026-08-30'));
       ok(await reEmploy(0, m(2)));
-      const r = await row('SELECT left_at, removed_at, employment_ended_on FROM group_members WHERE id=$1', [m(2)]);
+      const r = await row(
+        'SELECT left_at, removed_at, employment_ended_on FROM group_members WHERE id=$1',
+        [m(2)],
+      );
       expect(r.left_at).toBeNull();
       expect(r.employment_ended_on).toBeNull();
-      expect((await row('SELECT count(*)::int n FROM group_members WHERE group_id=$1 AND profile_id=$2', [g().groupId, g().profileIds[2]])).n).toBe(1);
-      expect((await as(2, () => q('SELECT id FROM company_entries WHERE id=$1', [e]))).rows).toHaveLength(1);
+      expect(
+        (
+          await row(
+            'SELECT count(*)::int n FROM group_members WHERE group_id=$1 AND profile_id=$2',
+            [g().groupId, g().profileIds[2]],
+          )
+        ).n,
+      ).toBe(1);
+      expect(
+        (await as(2, () => q('SELECT id FROM company_entries WHERE id=$1', [e]))).rows,
+      ).toHaveLength(1);
     }));
   it('C0129 owner pays approved claims to Raju after he left', () =>
     scenario(async () => {
@@ -266,18 +418,42 @@ describe('ending employment', () => {
       ok(
         await tryAs(0, () =>
           q('SELECT waves_company_reimburse($1,$2,$3,$4,$5,current_date,current_date,4200,NULL)', [
-            g().groupId, randomUUID(), m(3), JSON.stringify([{ entryId: e, expectedVersion: v }]), '[]',
+            g().groupId,
+            randomUUID(),
+            m(3),
+            JSON.stringify([{ entryId: e, expectedVersion: v }]),
+            '[]',
           ]),
         ),
       );
-      expect((await row('SELECT status FROM company_entries WHERE id=$1', [e])).status).toBe('reimbursed');
+      expect((await row('SELECT status FROM company_entries WHERE id=$1', [e])).status).toBe(
+        'reimbursed',
+      );
     }));
   it('C0130 wage run past the last working day of a not-employed person is refused', () =>
     scenario(async () => {
       ok(await endEmp(0, m(3)));
       refused(
-        await tryAs(0, rpc("waves_company_wage_pay($1,$2,'2026-10-01',(current_date+1)::text::date,current_date,$3)", g().groupId, randomUUID(),
-          JSON.stringify([{ paymentEntryId: randomUUID(), memberId: m(3), calcMode: 'typed', fixedMinor: '500', claimIds: [], expectedGrossMinor: '500', expectedRecoveryMinor: '0', expectedNetMinor: '500' }]))),
+        await tryAs(
+          0,
+          rpc(
+            "waves_company_wage_pay($1,$2,'2026-10-01',(current_date+1)::text::date,current_date,$3)",
+            g().groupId,
+            randomUUID(),
+            JSON.stringify([
+              {
+                paymentEntryId: randomUUID(),
+                memberId: m(3),
+                calcMode: 'typed',
+                fixedMinor: '500',
+                claimIds: [],
+                expectedGrossMinor: '500',
+                expectedRecoveryMinor: '0',
+                expectedNetMinor: '500',
+              },
+            ]),
+          ),
+        ),
       );
     }));
   it('C0137 employee who left by himself cannot rejoin through the old invite', () =>
@@ -291,7 +467,9 @@ describe('ending employment', () => {
     scenario(async () => {
       const e = await entry(3, m(3), 'expense', exp());
       ok(await tryAs(0, rpc('waves_remove_member($1)', m(3))));
-      expect((await as(3, () => q('SELECT id FROM company_entries WHERE id=$1', [e]))).rows).toHaveLength(0);
+      expect(
+        (await as(3, () => q('SELECT id FROM company_entries WHERE id=$1', [e]))).rows,
+      ).toHaveLength(0);
       expect((await row('SELECT count(*)::int n FROM company_entries WHERE id=$1', [e])).n).toBe(1);
     }));
   it('C0139 removed worker rejoins by fresh invite: same row, history readable', () =>
@@ -301,7 +479,9 @@ describe('ending employment', () => {
       await backdate(m(3));
       const r = await join(await invite(0), 3);
       expect(r).toMatchObject({ ok: true, member_id: m(3) });
-      expect((await as(3, () => q('SELECT id FROM company_entries WHERE id=$1', [e]))).rows).toHaveLength(1);
+      expect(
+        (await as(3, () => q('SELECT id FROM company_entries WHERE id=$1', [e]))).rows,
+      ).toHaveLength(1);
     }));
   it('C0140 manager ends employment of own-team worker', () =>
     scenario(async () => {
@@ -322,9 +502,14 @@ describe('ending employment', () => {
       for (let i = 0; i < 8; i++) ids.push(await addGhost(`Helper ${i}`, m(1)));
       const inv = await invite(1);
       ok(await endEmp(0, m(1)));
-      const n = await row('SELECT count(*)::int n FROM group_members WHERE group_id=$1 AND manager_id IS NOT NULL', [g().groupId]);
+      const n = await row(
+        'SELECT count(*)::int n FROM group_members WHERE group_id=$1 AND manager_id IS NOT NULL',
+        [g().groupId],
+      );
       expect(n.n).toBe(0);
-      expect((await row('SELECT revoked_at FROM invites WHERE id=$1', [inv])).revoked_at).not.toBeNull();
+      expect(
+        (await row('SELECT revoked_at FROM invites WHERE id=$1', [inv])).revoked_at,
+      ).not.toBeNull();
     }));
   it('C0144 owner cannot end his own employment', () =>
     scenario(async () => {
@@ -333,7 +518,14 @@ describe('ending employment', () => {
   it('C0146 ending employment of a worker with pending leave: requests no longer need action', () =>
     scenario(async () => {
       const id = randomUUID();
-      ok(await tryAs(2, () => q("SELECT waves_company_leave_set($1,$2,$3,current_date+3,current_date+4,false,'casual',NULL,NULL)", [g().groupId, id, m(2)])));
+      ok(
+        await tryAs(2, () =>
+          q(
+            "SELECT waves_company_leave_set($1,$2,$3,current_date+3,current_date+4,false,'casual',NULL,NULL)",
+            [g().groupId, id, m(2)],
+          ),
+        ),
+      );
       ok(await endEmp(0, m(2)));
       const r = await row('SELECT status FROM company_leave WHERE id=$1', [id]);
       // Expected: no longer a pending item for owners (cancelled/rejected/hidden).
@@ -342,10 +534,17 @@ describe('ending employment', () => {
   it('C0147 ending employment of a helper drops him from tasks', () =>
     scenario(async () => {
       const tk = randomUUID();
-      await as(0, () => q("SELECT waves_company_work_set($1,$2,$3,current_date,'Paint',NULL,'todo',NULL,NULL,NULL)", [g().groupId, tk, m(3)]));
+      await as(0, () =>
+        q(
+          "SELECT waves_company_work_set($1,$2,$3,current_date,'Paint',NULL,'todo',NULL,NULL,NULL)",
+          [g().groupId, tk, m(3)],
+        ),
+      );
       ok(await tryAs(0, rpc('waves_company_work_helpers_set($1,$2,$3)', g().groupId, tk, [m(2)])));
       ok(await endEmp(0, m(2)));
-      expect((await row('SELECT helper_ids FROM company_work_tasks WHERE id=$1', [tk])).helper_ids ?? []).not.toContain(m(2));
+      expect(
+        (await row('SELECT helper_ids FROM company_work_tasks WHERE id=$1', [tk])).helper_ids ?? [],
+      ).not.toContain(m(2));
     }));
   it('C0148 three leave/rejoin cycles: one row, history intact', () =>
     scenario(async () => {
@@ -354,14 +553,25 @@ describe('ending employment', () => {
         ok(await endEmp(0, m(2)));
         ok(await reEmploy(0, m(2)));
       }
-      expect((await row('SELECT count(*)::int n FROM group_members WHERE group_id=$1 AND profile_id=$2', [g().groupId, g().profileIds[2]])).n).toBe(1);
-      expect((await as(2, () => q('SELECT id FROM company_entries WHERE id=$1', [e]))).rows).toHaveLength(1);
+      expect(
+        (
+          await row(
+            'SELECT count(*)::int n FROM group_members WHERE group_id=$1 AND profile_id=$2',
+            [g().groupId, g().profileIds[2]],
+          )
+        ).n,
+      ).toBe(1);
+      expect(
+        (await as(2, () => q('SELECT id FROM company_entries WHERE id=$1', [e]))).rows,
+      ).toHaveLength(1);
     }));
   it('C0155 manager past people: only her former team', () =>
     scenario(async () => {
       ok(await endEmp(0, m(2)));
       ok(await endEmp(0, m(3)));
-      const r = await as(1, () => q('SELECT member_id FROM waves_company_people($1)', [g().groupId]));
+      const r = await as(1, () =>
+        q('SELECT member_id FROM waves_company_people($1)', [g().groupId]),
+      );
       const ids = r.rows.map((x: any) => x.member_id);
       expect(ids).toContain(m(2));
       expect(ids).not.toContain(m(3));
@@ -370,7 +580,9 @@ describe('ending employment', () => {
     scenario(async () => {
       ok(await tryAs(0, rpc('waves_company_member_rate_set($1,$2,80000)', g().groupId, m(2))));
       ok(await tryAs(0, rpc('waves_company_member_rate_set($1,$2,85000)', g().groupId, m(2))));
-      expect((await row('SELECT daily_rate_minor::text r FROM group_members WHERE id=$1', [m(2)])).r).toBe('85000');
+      expect(
+        (await row('SELECT daily_rate_minor::text r FROM group_members WHERE id=$1', [m(2)])).r,
+      ).toBe('85000');
     }));
 });
 
@@ -380,16 +592,28 @@ describe('suspended company and active-today', () => {
       const inv = await invite(0);
       await blockCompany();
       const r = await join(inv, 5).catch((e: Error) => ({ ok: false, reason: e.message }));
-      const wrote = await tryAs(3, () => q("SELECT waves_company_entry_create($1,$2,$3,'expense',$4)", [g().groupId, randomUUID(), m(3), JSON.stringify(exp())]));
+      const wrote = await tryAs(3, () =>
+        q("SELECT waves_company_entry_create($1,$2,$3,'expense',$4)", [
+          g().groupId,
+          randomUUID(),
+          m(3),
+          JSON.stringify(exp()),
+        ]),
+      );
       expect(r.ok === false || wrote !== 'ok').toBe(true);
       expect(wrote).not.toBe('ok');
     }));
-  const session = (i: number) => q('INSERT INTO device_sessions(profile_id,device_id) VALUES($1,$2)', [g().profileIds[i], randomUUID()]);
+  const session = (i: number) =>
+    q('INSERT INTO device_sessions(profile_id,device_id) VALUES($1,$2)', [
+      g().profileIds[i],
+      randomUUID(),
+    ]);
   it('C0170 owner active-today: count and names only', () =>
     scenario(async () => {
       await session(2);
       await session(3);
-      const r = (await as(0, () => q('SELECT waves_company_active_today($1,330) r', [g().groupId]))).rows[0].r;
+      const r = (await as(0, () => q('SELECT waves_company_active_today($1,330) r', [g().groupId])))
+        .rows[0].r;
       expect(r.active).toBe(2);
       expect(r.total).toBe(3);
       expect(Object.keys(r).sort()).toEqual(['active', 'activeMemberIds', 'total']);
@@ -398,7 +622,8 @@ describe('suspended company and active-today', () => {
     scenario(async () => {
       await session(2);
       await session(3);
-      const r = (await as(1, () => q('SELECT waves_company_active_today($1,330) r', [g().groupId]))).rows[0].r;
+      const r = (await as(1, () => q('SELECT waves_company_active_today($1,330) r', [g().groupId])))
+        .rows[0].r;
       expect(r.activeMemberIds).toEqual([m(2)]);
     }));
   it('C0172 employee calling active-today is refused', () =>
@@ -408,16 +633,47 @@ describe('suspended company and active-today', () => {
   it('C0035 add past people: only from companies he administers', () =>
     scenario(async () => {
       const other = randomUUID();
-      await q("INSERT INTO groups(id,name,type,default_currency,created_by) VALUES($1,'Other Co','company','INR',$2)", [other, g().profileIds[5]]);
-      await q("INSERT INTO group_members(id,group_id,profile_id,role) VALUES($1,$2,$3,'admin')", [randomUUID(), other, g().profileIds[5]]);
+      await q(
+        "INSERT INTO groups(id,name,type,default_currency,created_by) VALUES($1,'Other Co','company','INR',$2)",
+        [other, g().profileIds[5]],
+      );
+      await q("INSERT INTO group_members(id,group_id,profile_id,role) VALUES($1,$2,$3,'admin')", [
+        randomUUID(),
+        other,
+        g().profileIds[5],
+      ]);
       const ghost = randomUUID();
-      await q("INSERT INTO group_members(id,group_id,ghost_name,joined_via) VALUES($1,$2,'Mani','ghost')", [ghost, other]);
+      await q(
+        "INSERT INTO group_members(id,group_id,ghost_name,joined_via) VALUES($1,$2,'Mani','ghost')",
+        [ghost, other],
+      );
       // owner 0 does not administer `other`
-      expect((await as(0, () => q('SELECT * FROM waves_company_past_people($1)', [g().groupId]))).rows.map((r: any) => r.source_member_id)).not.toContain(ghost);
-      refused(await tryAs(0, () => q('SELECT * FROM waves_company_add_past_people($1,$2::uuid[])', [g().groupId, [ghost]])), /FORBIDDEN/);
+      expect(
+        (
+          await as(0, () => q('SELECT * FROM waves_company_past_people($1)', [g().groupId]))
+        ).rows.map((r: any) => r.source_member_id),
+      ).not.toContain(ghost);
+      refused(
+        await tryAs(0, () =>
+          q('SELECT * FROM waves_company_add_past_people($1,$2::uuid[])', [g().groupId, [ghost]]),
+        ),
+        /FORBIDDEN/,
+      );
       // once he administers it, the person is suggested and added
-      await q("INSERT INTO group_members(id,group_id,profile_id,role) VALUES($1,$2,$3,'admin')", [randomUUID(), other, g().profileIds[0]]);
-      expect((await as(0, () => q('SELECT * FROM waves_company_past_people($1)', [g().groupId]))).rows.map((r: any) => r.source_member_id)).toContain(ghost);
-      ok(await tryAs(0, () => q('SELECT * FROM waves_company_add_past_people($1,$2::uuid[])', [g().groupId, [ghost]])));
+      await q("INSERT INTO group_members(id,group_id,profile_id,role) VALUES($1,$2,$3,'admin')", [
+        randomUUID(),
+        other,
+        g().profileIds[0],
+      ]);
+      expect(
+        (
+          await as(0, () => q('SELECT * FROM waves_company_past_people($1)', [g().groupId]))
+        ).rows.map((r: any) => r.source_member_id),
+      ).toContain(ghost);
+      ok(
+        await tryAs(0, () =>
+          q('SELECT * FROM waves_company_add_past_people($1,$2::uuid[])', [g().groupId, [ghost]]),
+        ),
+      );
     }));
 });

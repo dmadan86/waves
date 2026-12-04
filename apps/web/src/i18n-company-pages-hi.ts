@@ -250,7 +250,8 @@ export const pagesHi: Pick<
     leaveAllSettled: 'किसी का कुछ बकाया नहीं',
     leaveSettleNow: 'अभी निपटाएँ',
     leaveWriteOffConfirm: '{amount} माफ़ करें',
-    leaveWriteOffAsk: 'उनका बकाया माफ़ करें। इससे बिना नकदी के अग्रिम साफ़ होता है, स्टेटमेंट में दिखेगा और वापस नहीं हो सकता। कारण (ज़रूरी):',
+    leaveWriteOffAsk:
+      'उनका बकाया माफ़ करें। इससे बिना नकदी के अग्रिम साफ़ होता है, स्टेटमेंट में दिखेगा और वापस नहीं हो सकता। कारण (ज़रूरी):',
     leaveReasonTitle: 'वे क्यों जा रहे हैं?',
     leaveReasonResigned: 'इस्तीफ़ा दिया',
     leaveReasonJobOver: 'काम पूरा हुआ',
@@ -260,7 +261,8 @@ export const pagesHi: Pick<
     leaveReasonOther: 'अन्य',
     writeoffTooHigh: 'यह उनके बकाया से ज़्यादा है।',
     undoPayment: 'भुगतान वापस लें',
-    undoAsk: 'यह भुगतान वापस लें? यह रद्द होगा, इससे चुकाई चीज़ें फिर बिना चुकाई होंगी, और कर्मचारी को बताया जाएगा। कारण (ज़रूरी):',
+    undoAsk:
+      'यह भुगतान वापस लें? यह रद्द होगा, इससे चुकाई चीज़ें फिर बिना चुकाई होंगी, और कर्मचारी को बताया जाएगा। कारण (ज़रूरी):',
     undoLaterDepends: 'बाद का एक भुगतान इस पर निर्भर है। पहले सबसे नया भुगतान वापस लें।',
     undoNotAllowed: 'यह सिर्फ़ मालिक कर सकता है, या जिसने दर्ज किया वह 24 घंटे के भीतर।',
     undoReasonRequired: 'पहले कारण लिखें।',
@@ -317,7 +319,8 @@ export const pagesHi: Pick<
     kExpense: 'खर्च',
     kAllowance: 'दैनिक भत्ता',
     kAdvance: 'एडवांस',
-    kWages: 'दिया गया वेतन',    kWriteoff: 'अग्रिम माफ़',
+    kWages: 'दिया गया वेतन',
+    kWriteoff: 'अग्रिम माफ़',
 
     kReimbursement: 'खर्च की वापसी',
     kinds: {
@@ -330,8 +333,8 @@ export const pagesHi: Pick<
       pool_return: 'लौटाया गया बजट',
       pool_adjustment: 'बजट में बदलाव',
       pool_request: 'बजट की रिक्वेस्ट',
-      wage_payment: 'दिया गया वेतन',      advance_writeoff: 'अग्रिम माफ़',
-
+      wage_payment: 'दिया गया वेतन',
+      advance_writeoff: 'अग्रिम माफ़',
     },
     employee: 'कर्मचारी',
     paidBy: 'किसने दिया',
@@ -467,7 +470,8 @@ export const pagesHi: Pick<
     kOther: 'दूसरा',
     kBata: 'दैनिक भत्ता',
     kAdvance: 'एडवांस',
-    kWages: 'वेतन',    kWriteoff: 'अग्रिम माफ़',
+    kWages: 'वेतन',
+    kWriteoff: 'अग्रिम माफ़',
 
     kAllocation: 'दिया गया पैसा',
     kPoolReturn: 'बजट वापसी',

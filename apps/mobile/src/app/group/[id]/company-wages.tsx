@@ -282,7 +282,12 @@ function CompanyWagesScreenInner() {
     });
     if (!ok || paying) return;
     // The server takes one period and up to 100 people per run: split into runs, each with its own id.
-    const chunks = planWageRuns(chosen, (id) => periodOf(id)?.start, undefined, (id) => periodOf(id)?.end);
+    const chunks = planWageRuns(
+      chosen,
+      (id) => periodOf(id)?.start,
+      undefined,
+      (id) => periodOf(id)?.end,
+    );
     setPaying(true);
     try {
       const result = await sendWageRuns(

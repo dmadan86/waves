@@ -252,7 +252,8 @@ export const pagesAr: Pick<
     leaveAllSettled: 'لا مستحقات على أي طرف',
     leaveSettleNow: 'سوِّ الآن',
     leaveWriteOffConfirm: 'شطب {amount}',
-    leaveWriteOffAsk: 'شطب المبلغ المستحق عليه. يُلغي السلفة دون نقد، ويبقى في الكشف ولا يمكن التراجع. السبب (مطلوب):',
+    leaveWriteOffAsk:
+      'شطب المبلغ المستحق عليه. يُلغي السلفة دون نقد، ويبقى في الكشف ولا يمكن التراجع. السبب (مطلوب):',
     leaveReasonTitle: 'لماذا يغادر؟',
     leaveReasonResigned: 'استقال',
     leaveReasonJobOver: 'انتهى العمل',
@@ -319,7 +320,8 @@ export const pagesAr: Pick<
     kExpense: 'مصروف',
     kAllowance: 'البدل اليومي',
     kAdvance: 'سلفة',
-    kWages: 'أجور مدفوعة',    kWriteoff: 'سلفة مشطوبة',
+    kWages: 'أجور مدفوعة',
+    kWriteoff: 'سلفة مشطوبة',
 
     kReimbursement: 'تعويض',
     kinds: {
@@ -332,8 +334,8 @@ export const pagesAr: Pick<
       pool_return: 'ميزانية مُعادة',
       pool_adjustment: 'تعديل الميزانية',
       pool_request: 'طلب ميزانية',
-      wage_payment: 'أجور مدفوعة',      advance_writeoff: 'سلفة مشطوبة',
-
+      wage_payment: 'أجور مدفوعة',
+      advance_writeoff: 'سلفة مشطوبة',
     },
     employee: 'الموظف',
     paidBy: 'دفعه',
@@ -469,7 +471,8 @@ export const pagesAr: Pick<
     kOther: 'أخرى',
     kBata: 'البدل اليومي',
     kAdvance: 'سلفة',
-    kWages: 'أجور',    kWriteoff: 'سلفة مشطوبة',
+    kWages: 'أجور',
+    kWriteoff: 'سلفة مشطوبة',
 
     kAllocation: 'مال مُعطى',
     kPoolReturn: 'إرجاع من الميزانية',

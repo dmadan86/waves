@@ -105,7 +105,8 @@ export const companyTa: CompanyStrings = {
   kind: {
     expense: 'செலவு',
     bata: 'தினசரி படி',
-    advance: 'முன்பணம்',    writeoff: 'முன்பணம் தள்ளுபடி',
+    advance: 'முன்பணம்',
+    writeoff: 'முன்பணம் தள்ளுபடி',
 
     wages: 'சம்பளம்',
     allocation: 'கொடுத்த பட்ஜெட்',

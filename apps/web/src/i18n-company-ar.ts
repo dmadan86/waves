@@ -105,7 +105,8 @@ export const companyAr: CompanyStrings = {
   kind: {
     expense: 'مصروف',
     bata: 'البدل اليومي',
-    advance: 'سلفة',    writeoff: 'سلفة مشطوبة',
+    advance: 'سلفة',
+    writeoff: 'سلفة مشطوبة',
 
     wages: 'أجور',
     allocation: 'ميزانية مُسلَّمة',

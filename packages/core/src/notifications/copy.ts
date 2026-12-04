@@ -475,11 +475,11 @@ const en: CopyStrings = {
       body: 'Order #{count}',
     },
     [NotificationKind.CompanyVendorBillDue]: {
-      title: '{name}\'s bill is due tomorrow',
+      title: "{name}'s bill is due tomorrow",
       body: '{amount} · {group}',
     },
     [NotificationKind.CompanyVendorBillOverdue]: {
-      title: '{name}\'s bill is overdue',
+      title: "{name}'s bill is overdue",
       body: '{amount} · {count} day(s) late',
     },
     [NotificationKind.CompanyVendorBillsSummary]: {
