@@ -1,0 +1,55 @@
+import type { Post } from './types';
+
+export const post: Post = {
+  slug: 'split-rent-and-bills-with-flatmates',
+  title: 'Splitting rent and bills with flatmates without the awkward chats',
+  description:
+    'A simple system for sharing rent and utilities in a flat: treat rent and bills differently, set up recurring bills once, remind people kindly, and handle someone moving out.',
+  date: '2026-12-06',
+  author: 'The Waves team',
+  tags: ['flatmates', 'rent', 'bills', 'how-to'],
+  body: [
+    'Most flatmate arguments are not about money. They are about the feeling of having to ask. Nobody wants to be the one who messages the group chat on the first of the month saying "rent?" or the person who works out the electricity bill on a napkin and gets it wrong. The trick is to set things up once so nobody has to ask.',
+    'Here is a system that works for flats of two to six people, in any country.',
+    { h: 'Treat rent and bills as two different things' },
+    'Rent is fixed. It is the same amount on the same date every month, and it usually depends on the room rather than on how much you use it. Utilities (electricity, water, gas, internet) vary every month and are usually split evenly, or close to it.',
+    'Mixing them in one total is where confusion starts. Keep them as separate lines from day one.',
+    { h: 'Rent: split by room, not by head' },
+    'If every room is the same size, split rent equally. If not, do not argue about it each month. Agree the split once and write it down.',
+    'For example, a three bedroom flat in London costs £2,400 a month. The big room with the en-suite is £900, the middle room is £800, and the small room is £700. Each person pays their share to whoever holds the tenancy or the standing order with the landlord.',
+    'In Waves you add the rent as one expense paid by the person who pays the landlord, and choose "exact amounts" for the split: £900, £800 and £700. The app checks that the amounts add up to £2,400, so a typo cannot slip through. Then you turn on Repeat once, and it is added on the same date every month, for everyone.',
+    { h: 'Utilities: split equally unless there is a reason not to' },
+    'For bills, equal is usually the right default. Say the electricity is $150 this month and there are three of you: that is $50 each. If one flatmate is away for the whole month, you might agree they pay less. If you want to be exact, use shares or percentages. But decide it once as a house rule, not as a debate each month.',
+    'A good house rule is something like: "Bills are split equally. If you are away for more than two weeks, say so and we will exclude you for that month." It takes ten seconds to agree and saves a lot of silence later.',
+    { h: 'Recurring bills: set up once' },
+    'Anything that comes round on a schedule should be set up as repeating, not typed in each time. In Waves you add the expense, turn on Repeat, and choose how often: every week, every two weeks, twice a month, every few months, or every year. Each one is added on its date for everyone.',
+    'The things that go wrong with repeating bills are amounts changing and the bill ending. Both are covered. You can edit a repeating expense, and the change applies to future ones, while expenses already added stay as they were. You can pause it for a month, or stop it for good when the contract ends. Stopping does not remove expenses already added.',
+    'Good candidates for repeating: rent, broadband, a cleaner, a shared streaming subscription, a weekly grocery top-up. Not good candidates: electricity and gas if the amount changes every month, unless you edit the amount when the bill arrives.',
+    { h: 'Reminders without the awkwardness' },
+    "The second hardest thing after asking for money is asking for it again. Make it the app's job instead of yours. When someone owes you, Waves has a Remind button that sends them a nudge, so it comes from the app and not from you personally.",
+    "It also helps that everyone sees the same numbers. Every expense keeps its history and comments, so if someone disagrees with the internet bill, the answer is in the group, not in anyone's memory.",
+    'And when it is time to settle, Waves suggests the fewest payments and opens your payment app with the amount filled in. In India that is UPI, but any payment app works, and Waves never holds the money.',
+    { h: 'Someone is moving out' },
+    'Flatmates move out. Do it cleanly with four steps.',
+    {
+      list: [
+        'Settle up first. Get their balance to zero, so nobody is chasing a few hundred rupees in six months.',
+        'Stop any repeating expenses that included them, and add them again for the remaining flatmates. For example, rent for a room that is now £1,050 with two people in the flat.',
+        'Let them leave the group. Their past expenses stay in the group history, so the records still make sense.',
+        'Add the new person and set the split again. A new flatmate joins from a link or QR code and sees the group straight away.',
+      ],
+    },
+    'The most common mistake is the deposit. If you paid a £1,200 deposit as a flat, record it as an expense with the right split on the day, so when the deposit is returned, each person gets back exactly what they put in.',
+    { h: 'A house rule starter pack' },
+    {
+      list: [
+        'Rent is split by room, fixed, and goes in as a repeating expense.',
+        'Bills are split equally unless someone is away for two weeks or more.',
+        'Anyone can add an expense at any time. If it is over a set amount, say £50, mention it in the chat first.',
+        'Settle up on the first of every month, or when someone owes more than a set amount.',
+        'When someone moves out, settle first, then update the repeating expenses.',
+      ],
+    },
+    'None of this is complicated, and that is the point. A flat runs best when money is boring. Put the numbers somewhere everyone can see them, let the app do the reminding, and save your energy for the more important flatmate discussions, like whose turn it is to take out the bins.',
+  ],
+};

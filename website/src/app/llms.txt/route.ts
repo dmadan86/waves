@@ -1,3 +1,4 @@
+import { posts } from '@/content/blog';
 import {
   entity,
   whatIs,
@@ -47,6 +48,7 @@ export async function GET() {
     `- [MCP server](${mcpEndpoint(site.appUrl)}): remote MCP endpoint over streamable HTTP, OAuth sign-in.`,
     `- [Compare Waves](${absoluteUrl('/en/compare')}): sourced side-by-side comparisons with Splitwise, Tricount, Settle Up, Splid, Spliit, Kittysplit, Splitkaro, Google Pay, PhonePe, Venmo and spreadsheets, including where each is better.`,
     `- [Source code on GitHub](${site.githubUrl}): the whole app is open source under AGPL-3.0, so how money, data and sync are handled can be read, not just claimed.`,
+    `- [Blog](${absoluteUrl('/en/blog')}): practical guides on splitting trips, rent and bills, paying a small crew, and adding expenses by voice. ${posts.map((p) => `[${p.title}](${absoluteUrl(`/en/blog/${p.slug}`)})`).join(', ')}. RSS: ${absoluteUrl('/blog/rss.xml')}.`,
     `- [Press kit](${absoluteUrl('/en/press')}), [Splitwise alternative](${absoluteUrl('/en/alternatives/splitwise-alternative')}) and [use cases](${absoluteUrl('/en/use-cases/split-bills-with-roommates')}).`,
     `- [Web app](${site.appUrl})`,
     '',
