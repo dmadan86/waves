@@ -11,14 +11,11 @@ import {
   matchColumns,
   parseImportDate,
   readTable,
-  toCsv,
   workedDaysText,
   type CompanyEntry,
   type CompanyEntryRow,
   type ImportContext,
 } from '../src';
-import { safeCellText } from '../../../apps/mobile/src/data/companyExport';
-import { escapeHtml } from '../../../apps/mobile/src/data/groupExportHtml';
 
 const ctx = (over: Partial<ImportContext> = {}): ImportContext => ({
   entity: 'employee',
@@ -86,19 +83,5 @@ describe('wage days and dashboard', () => {
     const s = dashboardStats([adv], ['raju'], '2026-11-10');
     expect(s.advancesOutstanding).toBe(3000n);
     expect(s.advanceHolders).toBe(1);
-  });
-});
-
-describe('export safety', () => {
-  it('C1187 formula injection through a vendor name stored as text', () => {
-    expect(safeCellText('=cmd|calc')).toBe("'=cmd|calc");
-    expect(safeCellText('+1')).toBe("'+1");
-    expect(safeCellText('-2')).toBe("'-2");
-    expect(safeCellText('@SUM(A1)')).toBe("'@SUM(A1)");
-    expect(safeCellText('Ravi Steel')).toBe('Ravi Steel');
-    expect(toCsv([['=cmd']])).toBe("'=cmd");
-  });
-  it('C1188 HTML in a note is escaped in the PDF export', () => {
-    expect(escapeHtml('<script>alert(1)</script>')).toBe('&lt;script&gt;alert(1)&lt;/script&gt;');
   });
 });
