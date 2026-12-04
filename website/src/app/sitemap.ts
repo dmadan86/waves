@@ -20,6 +20,7 @@ const blogDate = (p: string) => posts.find((x) => p === `/blog/${x.slug}`)?.date
 const paths = [
   '',
   '/privacy',
+  '/security',
   '/terms',
   '/refund',
   '/support',

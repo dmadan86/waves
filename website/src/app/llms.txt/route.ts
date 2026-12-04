@@ -39,6 +39,7 @@ export async function GET() {
     `- [Home, as Markdown](${absoluteUrl('/en/index.md')}): the full landing page in prose.`,
     `- [Everything in one file](${absoluteUrl('/llms-full.txt')}): the landing page plus every MCP tool.`,
     `- [Privacy](${absoluteUrl('/en/privacy')}): what is held, what is not, and what this does not protect against.`,
+    `- [Security](${absoluteUrl('/en/security')}): open source (AGPL-3.0), encrypted in transit and at rest but not end-to-end encrypted, never holds or moves money, what is shared with ad and analytics providers, how to delete your data, and how to report a vulnerability.`,
     `- [Terms](${absoluteUrl('/en/terms')})`,
     `- [Support](${absoluteUrl('/en/support')}): how to reach a person, and help with accounts, balances and subscriptions.`,
     `- [Cancellation & Refund Policy](${absoluteUrl('/en/refund')}): how to cancel Pro and how app-store refunds work.`,

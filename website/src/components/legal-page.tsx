@@ -8,7 +8,18 @@ import { ArrowRight } from './icons';
 import { Wordmark } from './logo';
 import { Container } from './ui';
 
-export type LegalSection = { heading: string; body: string[] };
+export type LegalSection = {
+  heading: string;
+  body: string[];
+  /** Optional links shown under the paragraphs. */
+  links?: { label: string; href: string }[];
+};
+
+const slug = (s: string) =>
+  s
+    .toLowerCase()
+    .replace(/[^a-z0-9]+/g, '-')
+    .replace(/^-|-$/g, '');
 
 /**
  * The shell every legal page shares. The document itself is published in
@@ -26,6 +37,7 @@ export function LegalPage({
   t,
   note,
   path,
+  toc,
 }: {
   locale: Locale;
   title: string;
@@ -41,6 +53,8 @@ export function LegalPage({
   note?: string;
   /** Locale-less path (`/privacy`), for the breadcrumb. */
   path?: string;
+  /** Show an in-page table of contents above the sections (long pages). */
+  toc?: boolean;
 }) {
   return (
     <>
@@ -71,8 +85,28 @@ export function LegalPage({
           <div lang="en" dir="ltr" className="mt-12 space-y-10">
             <p className="text-pretty text-[1.0625rem] leading-[1.65] text-ink-2">{intro}</p>
 
+            {toc ? (
+              <nav
+                aria-label="On this page"
+                className="rounded-xl bg-surface p-4 shadow-[var(--w-shadow-sm)]"
+              >
+                <ol className="grid gap-x-6 gap-y-1.5 text-[0.9rem] sm:grid-cols-2">
+                  {sections.map((section) => (
+                    <li key={section.heading}>
+                      <a
+                        href={`#${slug(section.heading)}`}
+                        className="rounded-xs text-ink-2 transition-colors hover:text-ink"
+                      >
+                        {section.heading}
+                      </a>
+                    </li>
+                  ))}
+                </ol>
+              </nav>
+            ) : null}
+
             {sections.map((section) => (
-              <section key={section.heading}>
+              <section key={section.heading} id={slug(section.heading)} className="scroll-mt-24">
                 <h2 className="text-[1.0625rem] font-semibold tracking-[-0.015em] text-ink">
                   {section.heading}
                 </h2>
@@ -82,6 +116,20 @@ export function LegalPage({
                       {paragraph}
                     </p>
                   ))}
+                  {section.links ? (
+                    <ul className="space-y-1 text-[0.9375rem]">
+                      {section.links.map((l) => (
+                        <li key={l.href}>
+                          <a
+                            className="rounded-xs text-ink underline decoration-line-strong underline-offset-4 transition-colors hover:decoration-accent"
+                            href={l.href}
+                          >
+                            {l.label}
+                          </a>
+                        </li>
+                      ))}
+                    </ul>
+                  ) : null}
                 </div>
               </section>
             ))}
