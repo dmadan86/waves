@@ -299,7 +299,9 @@ describe('concurrent writes', () => {
     });
   });
   it('C1034 worker stolen phone forgotten by the owner: that session loses the company', async () => {
-    await commit(async () => {
+    await q('BEGIN');
+    try {
+      await (async () => {
       await q('CREATE SCHEMA IF NOT EXISTS auth');
       await q('CREATE TABLE IF NOT EXISTS auth.sessions (id uuid PRIMARY KEY, user_id uuid)');
       const sid = randomUUID();
@@ -319,7 +321,10 @@ describe('concurrent writes', () => {
       expect(await ok()).toBe(true);
       await q("UPDATE device_sessions SET revoked_at=now() WHERE profile_id=$1 AND device_id='stolen'", [env.g.profileIds[3]]);
       expect(await ok()).toBe(false);
-    });
+      })();
+    } finally {
+      await q('ROLLBACK'); // DDL is transactional: leave no auth.sessions behind for device-cap
+    }
   });
   it('C1042 storage pack ends while a photo uploads: upload refused, existing files stay', async () => {
     const e = await commit(() => entry(3, M(3), 'expense', { amount: '100', occurredOn: day(-1) }));
