@@ -272,11 +272,11 @@ describe('ending employment', () => {
       );
       expect((await row('SELECT status FROM company_entries WHERE id=$1', [e])).status).toBe('reimbursed');
     }));
-  it('C0130 wage run for a not-employed person is refused', () =>
+  it('C0130 wage run past the last working day of a not-employed person is refused', () =>
     scenario(async () => {
       ok(await endEmp(0, m(3)));
       refused(
-        await tryAs(0, rpc("waves_company_wage_pay($1,$2,'2026-10-01','2026-10-31','2026-11-01',$3)", g().groupId, randomUUID(),
+        await tryAs(0, rpc("waves_company_wage_pay($1,$2,'2026-10-01',(current_date+1)::text::date,current_date,$3)", g().groupId, randomUUID(),
           JSON.stringify([{ paymentEntryId: randomUUID(), memberId: m(3), calcMode: 'typed', fixedMinor: '500', claimIds: [], expectedGrossMinor: '500', expectedRecoveryMinor: '0', expectedNetMinor: '500' }]))),
       );
     }));
@@ -330,8 +330,7 @@ describe('ending employment', () => {
     scenario(async () => {
       refused(await endEmp(0, m(0)));
     }));
-  // [FAIL] observed: the pending leave request stays status 'pending' in company_leave after employment ends
-  it.fails('C0146 [FAIL] ending employment of a worker with pending leave: requests no longer need action', () =>
+  it('C0146 ending employment of a worker with pending leave: requests no longer need action', () =>
     scenario(async () => {
       const id = randomUUID();
       ok(await tryAs(2, () => q("SELECT waves_company_leave_set($1,$2,$3,current_date+3,current_date+4,false,'casual',NULL,NULL)", [g().groupId, id, m(2)])));
@@ -340,8 +339,7 @@ describe('ending employment', () => {
       // Expected: no longer a pending item for owners (cancelled/rejected/hidden).
       expect(r?.status).not.toBe('pending');
     }));
-  // [FAIL] observed: access ends (is_helper needs a live member) but the stale id stays in company_work_tasks.helper_ids
-  it.fails('C0147 [FAIL] ending employment of a helper drops him from tasks', () =>
+  it('C0147 ending employment of a helper drops him from tasks', () =>
     scenario(async () => {
       const tk = randomUUID();
       await as(0, () => q("SELECT waves_company_work_set($1,$2,$3,current_date,'Paint',NULL,'todo',NULL,NULL,NULL)", [g().groupId, tk, m(3)]));

@@ -397,7 +397,7 @@ describe('undo a reimbursement', () => {
       expect((await row(adv)).reimbursement_id).toBe(id);
       await backdate('company_entries', id, 'created_at', '2 hours');
       // A later wage run (recovery nothing left to take) now depends on this payout.
-      await wage(0, 4, '2026-12-01', '2026-12-15', '1000');
+      await wage(0, 4, '2026-12-01', '2026-12-03', '1000');
       expect(await denied(() => reimburseUndo(0, id))).toMatch(/UNDO_LATER_DEPENDS/);
     });
     await isolated(async () => {

@@ -141,11 +141,11 @@ describe('wage lines: amounts', () => {
       const id = await entry(0, env.g.memberIds[3]!, 'wages', { amount: '150000', occurredOn: day(1) });
       expect(await row('SELECT amount,status,entry_kind FROM company_entries WHERE id=$1', [id])).toMatchObject({ amount: '150000', status: 'approved', entry_kind: 'wages' });
     }));
-  it('C0352 monthly run 1 to 30 Nov paid on 7 Dec', () =>
+  it('C0352 monthly run 1 to 30 Nov paid on 3 Dec', () =>
     scenario(async () => {
-      await pay(0, [line({ m: 3, days: '26', rate: 80000, gross: 2080000 })], '2026-11-01', '2026-11-30', '2026-12-07');
+      await pay(0, [line({ m: 3, days: '26', rate: 80000, gross: 2080000 })], '2026-11-01', '2026-11-30', '2026-12-03');
       expect(await wageRow(3)).toMatchObject({ period_start: expect.anything() });
-      expect((await q("SELECT to_char(occurred_on,'YYYY-MM-DD') d FROM company_entries WHERE entry_kind='wage_payment'")).rows[0].d).toBe('2026-12-07');
+      expect((await q("SELECT to_char(occurred_on,'YYYY-MM-DD') d FROM company_entries WHERE entry_kind='wage_payment'")).rows[0].d).toBe('2026-12-03');
     }));
 });
 
@@ -285,18 +285,18 @@ describe('wage runs: guards', () => {
       const r = await tryAs(0, () => q('SELECT waves_company_wage_pay($1,$2,$3,$4,$5,$6)', [env.g.groupId, run, day(6), day(1), TODAY, JSON.stringify([{ ...l, rateMinor: '90000', expectedGrossMinor: '540000', expectedNetMinor: '540000' }])]));
       expect(r).toMatch(/IDEMPOTENCY_CONFLICT/);
     }));
-  it('C0312 worker marked not employed cannot be paid', () =>
+  it('C0312 worker marked not employed cannot be paid for days after they left', () =>
     scenario(async () => {
       await as(0, () => q('SELECT waves_company_employment_set($1,$2,false)', [env.g.groupId, env.g.memberIds[3]]));
-      const r = await tryAs(0, () => q('SELECT waves_company_wage_pay($1,$2,$3,$4,$5,$6)', [env.g.groupId, randomUUID(), day(6), day(1), TODAY, JSON.stringify([line({ m: 3, days: '6', rate: 80000, gross: 480000 })])]));
+      const r = await tryAs(0, () => q('SELECT waves_company_wage_pay($1,$2,$3,$4,$5,$6)', [env.g.groupId, randomUUID(), day(6), day(-1), TODAY, JSON.stringify([line({ m: 3, days: '6', rate: 80000, gross: 480000 })])]));
       expect(r).toMatch(/NOT_ALLOWED|insufficient/i);
     }));
-  it.fails('C0313 [FAIL] wage dated in the future is refused or limited', () =>
+  it('C0313 wage dated in the future is refused or limited', () =>
     scenario(async () => {
       const r = await tryAs(0, () => q('SELECT waves_company_wage_pay($1,$2,$3,$4,$5,$6)', [env.g.groupId, randomUUID(), day(6), day(1), day(-30), JSON.stringify([line({ m: 3, days: '6', rate: 80000, gross: 480000 })])]));
       expect(r).not.toBe('ok');
     }));
-  it.fails('C0314 [FAIL] owner back-dates paid-on by 4 months; a manager is limited to 92 days', () =>
+  it('C0314 owner back-dates paid-on by 4 months; a manager is limited to 92 days', () =>
     scenario(async () => {
       await pay(0, [line({ m: 3, days: '6', rate: 80000, gross: 480000 })], day(130), day(125), day(122));
       const r = await tryAs(1, () => q('SELECT waves_company_wage_pay($1,$2,$3,$4,$5,$6)', [env.g.groupId, randomUUID(), day(130), day(125), day(122), JSON.stringify([line({ m: 2, days: '6', rate: 80000, gross: 480000 })])]));
@@ -359,14 +359,14 @@ describe('wage runs: guards', () => {
       await pay(0, [line({ m: 3, days: '6', rate: 80000, gross: 480000 })], day(6), day(1));
       expect((await wageRow(3)).status).toBe('approved');
     }));
-  it('C0317 [FAIL] voiding a wage payment: refused (ENTRY_FROZEN) and no undo RPC exists', () =>
+  it('C0317 voiding a wage payment: refused (ENTRY_FROZEN); the only way back is waves_company_wage_undo', () =>
     scenario(async () => {
       await pay(0, [line({ m: 3, days: '6', rate: 80000, gross: 480000 })], day(6), day(1));
       const w = await wageRow(3);
       const r = await tryAs(0, () => q("SELECT waves_company_entry_void($1,'wrong worker')", [w.id]));
       expect(r).toMatch(/ENTRY_FROZEN/);
       const fns = (await q("SELECT proname FROM pg_proc WHERE proname ~ 'wage.*(void|undo|cancel|reverse)|(void|undo|cancel|reverse).*wage'")).rows;
-      expect(fns).toHaveLength(0);
+      expect(fns).toEqual([{ proname: 'waves_company_wage_undo' }]);
     }));
   it('C0318 owner voids a legacy "Wages paid" entry; a non-author employee cannot', () =>
     scenario(async () => {

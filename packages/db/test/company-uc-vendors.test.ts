@@ -174,7 +174,7 @@ describe('vendor ledger lines', () => {
       expect([await r(p1), await r(p2)]).toEqual([1, 2]);
       expect(await row('SELECT void_reason FROM company_vendor_entries WHERE id=$1', [p1])).toMatchObject({ void_reason: 'wrong vendor' });
     }));
-  it('C0666 a ledger line cannot be edited: no update RPC, direct UPDATE refused; void and re-add works', () =>
+  it('C0666 a ledger line is edited only through the author-only update RPC (pending bills); direct UPDATE refused; void and re-add works', () =>
     scenario(async () => {
       const v = await addVendor();
       const b = await ve(0, v, 'bill', { amount: '4200000' });
@@ -182,7 +182,7 @@ describe('vendor ledger lines', () => {
         (await q("SELECT 1 FROM pg_proc WHERE pronamespace='public'::regnamespace AND proname LIKE 'waves_company_vendor_entry%'")).rows.length,
       ).toBeGreaterThan(0);
       const names = (await q("SELECT proname FROM pg_proc WHERE pronamespace='public'::regnamespace AND proname LIKE 'waves_company_vendor_entry%'")).rows.map((r) => r.proname);
-      expect(names).not.toContain('waves_company_vendor_entry_update');
+      expect(names).toContain('waves_company_vendor_entry_update');
       expect(await tryAs(0, () => q('UPDATE company_vendor_entries SET amount=2400000 WHERE id=$1', [b]))).toMatch(/permission denied|row-level/);
       expect((await row('SELECT amount::text a FROM company_vendor_entries WHERE id=$1', [b])).a).toBe('4200000');
       await voidE(0, b);
@@ -562,10 +562,10 @@ describe('vendor privacy, removal and rejoin', () => {
       const b = await ve(5, v, 'bill', { amount: '1000' });
       expect(await tryAs(1, () => q("SELECT waves_company_vendor_entry_review($1,'approved',NULL,1)", [b]))).toMatch(/NOT_ALLOWED/);
     }));
-  it('C0750 a vendor line cannot be tagged to a site (no project column)', () =>
+  it('C0750 a vendor line can be tagged to a site (project column)', () =>
     scenario(async () => {
       const cols = (await q("SELECT column_name FROM information_schema.columns WHERE table_name='company_vendor_entries'")).rows.map((r) => r.column_name);
-      expect(cols.some((c) => /project|site/.test(c))).toBe(false);
+      expect(cols.some((c) => /project|site/.test(c))).toBe(true);
     }));
   it('C0777 vendor reports the company: lands in complaints, which only the admin console reads', () =>
     scenario(async () => {

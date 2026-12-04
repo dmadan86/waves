@@ -544,6 +544,9 @@ describe('bill details and edits', () => {
 });
 
 describe('daily reminders', () => {
+  // Raw inserts dated after the real clock: #2291's insert-date bound would refuse them (the reminders are what is under test).
+  beforeAll(() => db.query('ALTER TABLE company_vendor_entries DISABLE TRIGGER company_vendor_entry_bounds'));
+  afterAll(() => db.query('ALTER TABLE company_vendor_entries ENABLE TRIGGER company_vendor_entry_bounds'));
   // 03:30 UTC is 09:00 in Asia/Kolkata (the default company time zone).
   const day = '2027-03-10';
   const at9 = `${day}T03:30:00Z`;

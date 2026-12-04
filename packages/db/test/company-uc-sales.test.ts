@@ -197,16 +197,15 @@ describe('bills and payments', () => {
       const e = await save(0, randomUUID());
       expect(await tryAs(0, () => q('SELECT waves_company_doc_save($1,$2,$3)', [gid(), e, JSON.stringify({ docType: 'bill', customerName: 'Mrs Rao', docDate: day, items: tiling })]))).toMatch(/DOC_TYPE_IMMUTABLE/);
     }));
-  // Missing: no payment removal and no due date column; asserted so a future builder notices.
-  it('C0807 there is no way to remove or correct a received payment', () =>
+    it('C0807 a received payment is removed only through the undo RPC', () =>
     scenario(async () => {
       const fns = (await q("SELECT proname FROM pg_proc WHERE pronamespace='public'::regnamespace AND proname LIKE 'waves_company_doc%'")).rows.map((r) => r.proname);
-      expect(fns.filter((f) => /payment/.test(f))).toEqual(['waves_company_doc_payment']);
+      expect(fns.filter((f) => /payment/.test(f))).toEqual(['waves_company_doc_payment', 'waves_company_doc_payment_void']);
     }));
-  it('C0817 a bill has no due date column', () =>
+  it('C0817 a bill has a due date column', () =>
     scenario(async () => {
       const cols = (await q("SELECT column_name FROM information_schema.columns WHERE table_name='company_documents'")).rows.map((r) => r.column_name);
-      expect(cols.some((c) => /due/.test(c))).toBe(false);
+      expect(cols.some((c) => /due/.test(c))).toBe(true);
     }));
 });
 
