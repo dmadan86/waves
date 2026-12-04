@@ -105,7 +105,8 @@ export const companyTa: CompanyStrings = {
   kind: {
     expense: 'செலவு',
     bata: 'தினசரி படி',
-    advance: 'முன்பணம்',
+    advance: 'முன்பணம்',    writeoff: 'முன்பணம் தள்ளுபடி',
+
     wages: 'சம்பளம்',
     allocation: 'கொடுத்த பட்ஜெட்',
     poolReturn: 'திரும்பிய பட்ஜெட்',
@@ -1074,6 +1075,7 @@ export const companyTa: CompanyStrings = {
       catStay: 'தங்குமிடம்',
       catOther: 'மற்றவை',
       kAdvance: 'முன்பணம் கொடுக்கப்பட்டது',
+      kWriteoff: 'முன்பணம் தள்ளுபடி',
       kWages: 'செலுத்திய சம்பளம்',
       kAllocation: 'மேலாளருக்கு பணம்',
       kPoolReturn: 'திரும்பப் பெற்ற பணம்',

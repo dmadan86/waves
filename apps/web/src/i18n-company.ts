@@ -115,7 +115,8 @@ export const companyEn = {
   kind: {
     expense: 'Expense',
     bata: 'Daily allowance',
-    advance: 'Advance',
+    advance: 'Advance',    writeoff: 'Advance written off',
+
     wages: 'Wages',
     allocation: 'Budget given',
     poolReturn: 'Budget returned',

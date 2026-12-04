@@ -277,6 +277,7 @@ function CompanyEntryScreenInner() {
     pool_adjustment: t.company.kPoolAdjustment,
     pool_request: t.company.askTitle,
     wage_payment: t.company.kWages,
+    advance_writeoff: t.company.kWriteoff,
   };
 
   const pickEmployee = async (): Promise<void> => {

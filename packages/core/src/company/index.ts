@@ -40,7 +40,9 @@ export type CompanyEntryKind =
   | 'pool_return'
   | 'pool_adjustment'
   | 'pool_request'
-  | 'wage_payment';
+  | 'wage_payment'
+  // An owner clears an advance nobody will repay, without cash (acts like a repayment).
+  | 'advance_writeoff';
 export type CompanyEntryStatus = 'submitted' | 'approved' | 'rejected' | 'reimbursed';
 export type CompanyCalcMode =
   'typed' | 'days_rate' | 'fixed_weekly' | 'fixed_monthly' | 'distance_rate';
@@ -386,6 +388,8 @@ export function entryDelta(entry: CompanyEntry): bigint {
       return entry.amount;
     case 'advance':
       return -entry.amount;
+    case 'advance_writeoff':
+      return entry.amount;
     case 'reimbursement':
       return entry.direction === 'employee_to_company' ? entry.amount : -entry.amount;
     case 'wages':
@@ -635,6 +639,7 @@ const KIND_LABEL: Record<CompanyEntryKind, string> = {
   pool_adjustment: 'Pool adjustment',
   pool_request: 'Budget request',
   wage_payment: 'Wages paid',
+  advance_writeoff: 'Advance written off',
 };
 
 /**

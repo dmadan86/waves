@@ -37,6 +37,7 @@ export function useEmployeeActions(groupId: string) {
       note?: string | null;
       clearEmployeeId?: boolean;
       newEmployeeId?: string;
+      reason?: string | null;
     }) => {
       const { error } = await supabase.rpc('waves_company_employment_set', {
         p_group_id: groupId,
@@ -46,6 +47,7 @@ export function useEmployeeActions(groupId: string) {
         p_note: i.note?.trim().slice(0, 200) || null,
         p_clear_employee_id: i.clearEmployeeId ?? false,
         p_new_employee_id: i.newEmployeeId?.trim() || null,
+        p_reason: i.reason ?? null,
       });
       if (error) throw new Error(error.message);
       await refresh();

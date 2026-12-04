@@ -24,6 +24,7 @@ import type { InvitePreview } from '@waves/api-client';
 import {
   isAccountRequired,
   isLeftGroup,
+  isNotEmployedFailure,
   isRemovedFromGroup,
   JoinGate,
   joinGate,
@@ -112,14 +113,16 @@ export function JoinFlow({ token, resume = false }: { token: string; resume?: bo
         setError(
           isAccountRequired(caught)
             ? t.join.accountRequired
-            : isRemovedFromGroup(caught)
-              ? t.join.removedFromGroup
-              : isLeftGroup(caught)
-                ? t.join.leftGroup
-                : friendlyError(caught, 'web.join.accept', {
-                    fallback: t.errors.couldNotSave,
-                    offline: t.errors.offline,
-                  }),
+            : isNotEmployedFailure(caught)
+              ? t.join.notEmployed
+              : isRemovedFromGroup(caught)
+                ? t.join.removedFromGroup
+                : isLeftGroup(caught)
+                  ? t.join.leftGroup
+                  : friendlyError(caught, 'web.join.accept', {
+                      fallback: t.errors.couldNotSave,
+                      offline: t.errors.offline,
+                    }),
         );
         setJoining(false);
       }
@@ -133,6 +136,7 @@ export function JoinFlow({ token, resume = false }: { token: string; resume?: bo
       t.join.accountRequired,
       t.join.leftGroup,
       t.join.removedFromGroup,
+      t.join.notEmployed,
     ],
   );
 

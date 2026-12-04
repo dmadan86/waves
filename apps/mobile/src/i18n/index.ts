@@ -2158,6 +2158,34 @@ export interface UiStrings {
     kAllowance: string;
     kAdvance: string;
     kWages: string;
+    kWriteoff: string;
+    leaveCompanyOwes: string;
+    leaveTheyOwe: string;
+    leaveAllSettled: string;
+    leaveSettleNow: string;
+    leaveWriteOff: string;
+    leaveWriteOffTitle: string;
+    leaveWriteOffBody: string;
+    undoReasonLabel: string;
+    leaveWriteOffConfirm: string;
+    leaveReasonTitle: string;
+    leaveReasonResigned: string;
+    leaveReasonJobOver: string;
+    leaveReasonRemoved: string;
+    leaveReasonAbsconded: string;
+    leaveReasonDeceased: string;
+    leaveReasonOther: string;
+    writeoffTooHigh: string;
+    undoPayment: string;
+    undoTitle: string;
+    undoBody: string;
+    undoDone: string;
+    undoLaterDepends: string;
+    undoNotAllowed: string;
+    undoReasonRequired: string;
+    undoFailed: string;
+    restoreTitle: string;
+    restoreHint: string;
     salaryPayment: string;
     tabOverview: string;
     overviewTasks: string;
@@ -6959,6 +6987,7 @@ export interface UiStrings {
     /** The server refused a guest join (an older screen, or a race). */
     joinAccountRequired: string;
     joinRemoved: string;
+    joinNotEmployed: string;
     joinLeft: string;
     /** Calm line when an admin removed you and the group left this phone. */
     removedFromGroup: string;
@@ -11626,6 +11655,34 @@ const en: UiStrings = {
     kAllowance: 'Daily allowance',
     kAdvance: 'Advance given',
     kWages: 'Wages paid',
+    kWriteoff: 'Advance written off',
+    leaveCompanyOwes: 'Company owes {amount}',
+    leaveTheyOwe: 'They owe {amount}',
+    leaveAllSettled: 'Nothing owed either way',
+    leaveSettleNow: 'Settle now',
+    leaveWriteOff: 'Write off',
+    leaveWriteOffTitle: 'Write off what they owe',
+    leaveWriteOffBody: 'This clears the advance without any cash moving. It stays in the statement and cannot be undone.',
+    undoReasonLabel: 'Reason (required)',
+    leaveWriteOffConfirm: 'Write off {amount}',
+    leaveReasonTitle: 'Why are they leaving?',
+    leaveReasonResigned: 'Resigned',
+    leaveReasonJobOver: 'Job is over',
+    leaveReasonRemoved: 'Removed',
+    leaveReasonAbsconded: 'Absconded',
+    leaveReasonDeceased: 'Passed away',
+    leaveReasonOther: 'Other',
+    writeoffTooHigh: 'That is more than they owe.',
+    undoPayment: 'Undo payment',
+    undoTitle: 'Undo this payment?',
+    undoBody: 'The payment is voided and what it covered goes back to unpaid. The employee is told.',
+    undoDone: 'Payment undone',
+    undoLaterDepends: 'A later payment depends on this one. Undo the latest payment first.',
+    undoNotAllowed: 'Only the owner can do this, or whoever made it within 24 hours.',
+    undoReasonRequired: 'Write a reason first.',
+    undoFailed: 'Could not finish this. Check your connection and try again.',
+    restoreTitle: 'Past employees',
+    restoreHint: 'Did they work here before? Mark them as working again, then send their invite.',
     salaryPayment: 'Salary payment',
     tabOverview: 'Overview',
     overviewTasks: 'Tasks',
@@ -15918,6 +15975,7 @@ const en: UiStrings = {
     joinAccountRequired:
       'You need an account to join this group. Sign up or log in, then open the link again.',
     joinRemoved: 'You were removed from this group. Ask an admin for a new invite.',
+    joinNotEmployed: 'You are not marked as working here. Ask the owner to mark you as working again.',
     joinLeft: 'You left this group. Ask a member to send you a new invite link.',
     removedFromGroup: 'You are no longer in {group}.',
     fromYourContacts: 'From your contacts',
@@ -20530,6 +20588,34 @@ const ta: UiStrings = {
     kAllowance: 'தினசரி படி',
     kAdvance: 'கொடுத்த முன்பணம்',
     kWages: 'செலுத்திய சம்பளம்',
+    kWriteoff: 'முன்பணம் தள்ளுபடி',
+    leaveCompanyOwes: 'நிறுவனம் {amount} தர வேண்டும்',
+    leaveTheyOwe: 'அவர் {amount} தர வேண்டும்',
+    leaveAllSettled: 'இருவருக்கும் நிலுவை இல்லை',
+    leaveSettleNow: 'இப்போதே தீர்க்கவும்',
+    leaveWriteOff: 'தள்ளுபடி செய்',
+    leaveWriteOffTitle: 'அவர் தர வேண்டியதைத் தள்ளுபடி செய்',
+    leaveWriteOffBody: 'பணம் எதுவும் கைமாறாமல் முன்பணம் நீக்கப்படும். அறிக்கையில் இருக்கும்; திரும்பப் பெற முடியாது.',
+    undoReasonLabel: 'காரணம் (அவசியம்)',
+    leaveWriteOffConfirm: '{amount} தள்ளுபடி',
+    leaveReasonTitle: 'ஏன் விலகுகிறார்?',
+    leaveReasonResigned: 'ராஜினாமா',
+    leaveReasonJobOver: 'வேலை முடிந்தது',
+    leaveReasonRemoved: 'நீக்கப்பட்டார்',
+    leaveReasonAbsconded: 'தலைமறைவு',
+    leaveReasonDeceased: 'காலமானார்',
+    leaveReasonOther: 'மற்றவை',
+    writeoffTooHigh: 'அவர் தர வேண்டியதைவிட அதிகம்.',
+    undoPayment: 'கட்டணத்தை ரத்து செய்',
+    undoTitle: 'இந்தக் கட்டணத்தை ரத்து செய்யவா?',
+    undoBody: 'கட்டணம் செல்லாததாகும்; அது ஈடுசெய்தவை மீண்டும் செலுத்தப்படாதவையாகும். ஊழியருக்குத் தெரிவிக்கப்படும்.',
+    undoDone: 'கட்டணம் ரத்து செய்யப்பட்டது',
+    undoLaterDepends: 'பின்வரும் ஒரு கட்டணம் இதைச் சார்ந்துள்ளது. முதலில் சமீபத்திய கட்டணத்தை ரத்து செய்யுங்கள்.',
+    undoNotAllowed: 'உரிமையாளர் மட்டுமே இதைச் செய்யலாம்; அல்லது இதைப் பதிவு செய்தவர் 24 மணி நேரத்திற்குள்.',
+    undoReasonRequired: 'முதலில் ஒரு காரணம் எழுதுங்கள்.',
+    undoFailed: 'இதை முடிக்க இயலவில்லை. இணைப்பைச் சரிபார்த்து மீண்டும் முயலுங்கள்.',
+    restoreTitle: 'முன்னாள் ஊழியர்கள்',
+    restoreHint: 'முன்பு இங்கு வேலை செய்தார்களா? மீண்டும் பணியில் எனக் குறியுங்கள், பின்னர் அழைப்பை அனுப்புங்கள்.',
     salaryPayment: 'சம்பளம் கொடுப்பு',
     tabOverview: 'கண்ணோட்டம்',
     overviewTasks: 'பணிகள்',
@@ -24861,6 +24947,7 @@ const ta: UiStrings = {
     joinAccountRequired:
       'இந்தக் குழுவில் சேர கணக்கு தேவை. பதிவு செய்யுங்கள் அல்லது உள்நுழையுங்கள், பிறகு இணைப்பை மீண்டும் திறக்கவும்.',
     joinRemoved: 'நீங்கள் இந்தக் குழுவிலிருந்து நீக்கப்பட்டீர்கள். புதிய அழைப்பிற்கு நிர்வாகியிடம் கேளுங்கள்.',
+    joinNotEmployed: 'நீங்கள் இங்கு பணிபுரிபவராகக் குறிக்கப்படவில்லை. மீண்டும் பணியில் உள்ளவராகக் குறிக்க உரிமையாளரிடம் கேளுங்கள்.',
     joinLeft:
       'நீங்கள் இந்தக் குழுவிலிருந்து வெளியேறிவிட்டீர்கள். புதிய அழைப்பு இணைப்பை அனுப்ப ஒரு உறுப்பினரிடம் கேளுங்கள்.',
     fromYourContacts: 'உங்கள் தொடர்புகளிலிருந்து',
@@ -29483,6 +29570,34 @@ const hi: UiStrings = {
     kAllowance: 'दैनिक भत्ता',
     kAdvance: 'दिया गया अग्रिम',
     kWages: 'दिया गया वेतन',
+    kWriteoff: 'अग्रिम माफ़',
+    leaveCompanyOwes: 'कंपनी को {amount} देना है',
+    leaveTheyOwe: 'उन्हें {amount} देना है',
+    leaveAllSettled: 'किसी का कुछ बकाया नहीं',
+    leaveSettleNow: 'अभी निपटाएँ',
+    leaveWriteOff: 'माफ़ करें',
+    leaveWriteOffTitle: 'उनका बकाया माफ़ करें',
+    leaveWriteOffBody: 'इससे बिना नकदी के अग्रिम साफ़ हो जाता है। यह स्टेटमेंट में दिखेगा और वापस नहीं हो सकता।',
+    undoReasonLabel: 'कारण (ज़रूरी)',
+    leaveWriteOffConfirm: '{amount} माफ़ करें',
+    leaveReasonTitle: 'वे क्यों जा रहे हैं?',
+    leaveReasonResigned: 'इस्तीफ़ा दिया',
+    leaveReasonJobOver: 'काम पूरा हुआ',
+    leaveReasonRemoved: 'हटाया गया',
+    leaveReasonAbsconded: 'फ़रार',
+    leaveReasonDeceased: 'निधन हो गया',
+    leaveReasonOther: 'अन्य',
+    writeoffTooHigh: 'यह उनके बकाया से ज़्यादा है।',
+    undoPayment: 'भुगतान वापस लें',
+    undoTitle: 'यह भुगतान वापस लें?',
+    undoBody: 'भुगतान रद्द होगा, उससे चुकाई चीज़ें फिर बिना चुकाई हो जाएँगी, और कर्मचारी को बताया जाएगा।',
+    undoDone: 'भुगतान वापस ले लिया गया',
+    undoLaterDepends: 'बाद का एक भुगतान इस पर निर्भर है। पहले सबसे नया भुगतान वापस लें।',
+    undoNotAllowed: 'यह सिर्फ़ मालिक कर सकता है, या जिसने दर्ज किया वह 24 घंटे के भीतर।',
+    undoReasonRequired: 'पहले कारण लिखें।',
+    undoFailed: 'यह पूरा नहीं हो सका। कनेक्शन जाँचकर फिर कोशिश करें।',
+    restoreTitle: 'पुराने कर्मचारी',
+    restoreHint: 'क्या वे पहले यहाँ काम करते थे? उन्हें फिर से कार्यरत करें, फिर निमंत्रण भेजें।',
     salaryPayment: 'वेतन भुगतान',
     tabOverview: 'अवलोकन',
     overviewTasks: 'कार्य',
@@ -33738,6 +33853,7 @@ const hi: UiStrings = {
       'आप Waves को मेहमान के तौर पर इस्तेमाल कर रहे हैं। {group} से जुड़ने के लिए मुफ़्त खाता बनाएँ। अब तक का सब कुछ आपके साथ रहेगा।',
     joinAccountRequired: 'इस ग्रुप से जुड़ने के लिए खाता चाहिए। साइन अप या लॉग इन करें, फिर लिंक दोबारा खोलें।',
     joinRemoved: 'आपको इस ग्रुप से हटा दिया गया था। नए निमंत्रण के लिए किसी एडमिन से पूछें।',
+    joinNotEmployed: 'आप यहाँ काम करते हुए दर्ज नहीं हैं। मालिक से कहें कि आपको फिर से कार्यरत दर्ज करें।',
     joinLeft: 'आप यह ग्रुप छोड़ चुके हैं। किसी सदस्य से नया निमंत्रण लिंक भेजने को कहें।',
     fromYourContacts: 'आपके संपर्कों से',
     continueWith: 'इनके साथ जारी रखें',
@@ -38427,6 +38543,34 @@ const ar: UiStrings = {
     kAllowance: 'البدل اليومي',
     kAdvance: 'سلفة مُعطاة',
     kWages: 'أجور مدفوعة',
+    kWriteoff: 'سلفة مشطوبة',
+    leaveCompanyOwes: 'على الشركة {amount}',
+    leaveTheyOwe: 'عليه {amount}',
+    leaveAllSettled: 'لا مستحقات على أي طرف',
+    leaveSettleNow: 'سوِّ الآن',
+    leaveWriteOff: 'شطب',
+    leaveWriteOffTitle: 'شطب المبلغ المستحق عليه',
+    leaveWriteOffBody: 'يُلغي هذا السلفة دون حركة نقد. يبقى في الكشف ولا يمكن التراجع عنه.',
+    undoReasonLabel: 'السبب (مطلوب)',
+    leaveWriteOffConfirm: 'شطب {amount}',
+    leaveReasonTitle: 'لماذا يغادر؟',
+    leaveReasonResigned: 'استقال',
+    leaveReasonJobOver: 'انتهى العمل',
+    leaveReasonRemoved: 'أُنهيت خدمته',
+    leaveReasonAbsconded: 'انقطع عن العمل',
+    leaveReasonDeceased: 'توفي',
+    leaveReasonOther: 'أخرى',
+    writeoffTooHigh: 'هذا أكثر مما عليه.',
+    undoPayment: 'التراجع عن الدفعة',
+    undoTitle: 'التراجع عن هذه الدفعة؟',
+    undoBody: 'تُلغى الدفعة ويعود ما غطّته إلى غير مدفوع، ويُبلَّغ الموظف.',
+    undoDone: 'تم التراجع عن الدفعة',
+    undoLaterDepends: 'دفعة لاحقة تعتمد على هذه. تراجع أولاً عن الأحدث.',
+    undoNotAllowed: 'يمكن للمالك فقط فعل ذلك، أو من سجّلها خلال 24 ساعة.',
+    undoReasonRequired: 'اكتب السبب أولاً.',
+    undoFailed: 'تعذّر إكمال ذلك. تحقق من الاتصال وأعد المحاولة.',
+    restoreTitle: 'موظفون سابقون',
+    restoreHint: 'هل عملوا هنا سابقاً؟ أعدهم إلى العمل ثم أرسل دعوتهم.',
     salaryPayment: 'دفعة راتب',
     tabOverview: 'نظرة عامة',
     overviewTasks: 'المهام',
@@ -43014,6 +43158,7 @@ const ar: UiStrings = {
     joinAccountRequired:
       'تحتاج إلى حساب للانضمام إلى هذه المجموعة. سجّل أو سجّل الدخول ثم افتح الرابط مرة أخرى.',
     joinRemoved: 'تمت إزالتك من هذه المجموعة. اطلب دعوة جديدة من أحد المشرفين.',
+    joinNotEmployed: 'لم يعد اسمك مسجلاً كعامل هنا. اطلب من المالك إعادتك إلى العمل.',
     joinLeft: 'لقد غادرت هذه المجموعة. اطلب من أحد الأعضاء أن يرسل لك رابط دعوة جديدًا.',
     fromYourContacts: 'من جهات اتصالك',
     continueWith: 'المتابعة مع',

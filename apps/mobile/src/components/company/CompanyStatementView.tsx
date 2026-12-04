@@ -60,6 +60,8 @@ export function kindLabel(
       return c.bata;
     case 'advance':
       return c.kAdvance;
+    case 'advance_writeoff':
+      return c.kWriteoff;
     case 'wages':
     case 'wage_payment':
       return c.kWages;

@@ -46,6 +46,8 @@ export const wagesStrings = {
   kBata: 'Daily allowance',
   kAdvance: 'Advance',
   kWages: 'Wages',
+  kWriteoff: 'Advance written off',
+
   kAllocation: 'Money given',
   kPoolReturn: 'Pool return',
   kPoolAdjustment: 'Pool adjustment',

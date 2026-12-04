@@ -105,7 +105,8 @@ export const companyAr: CompanyStrings = {
   kind: {
     expense: 'مصروف',
     bata: 'البدل اليومي',
-    advance: 'سلفة',
+    advance: 'سلفة',    writeoff: 'سلفة مشطوبة',
+
     wages: 'أجور',
     allocation: 'ميزانية مُسلَّمة',
     poolReturn: 'ميزانية مُرجَعة',
@@ -1072,6 +1073,7 @@ export const companyAr: CompanyStrings = {
       catStay: 'إقامة',
       catOther: 'أخرى',
       kAdvance: 'سلفة مُعطاة',
+      kWriteoff: 'سلفة مشطوبة',
       kWages: 'أجور مدفوعة',
       kAllocation: 'نقد مُسلَّم للمدير',
       kPoolReturn: 'نقد مُسترَد',

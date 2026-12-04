@@ -308,6 +308,7 @@ export const docsEn = {
 
     catOther: 'Other',
     kAdvance: 'Advance given',
+    kWriteoff: 'Advance written off',
     kWages: 'Wages paid',
     kAllocation: 'Cash given to manager',
     kPoolReturn: 'Cash taken back',

@@ -1,5 +1,6 @@
 import { useEffect, useRef, useState } from 'react';
 import { withScenicGroup } from '@/components/ScenicScope';
+import { RestoreEmployees } from '@/components/company/RestoreEmployees';
 import { SuspendedGate } from '@/components/company/SuspendedBanner';
 import Ionicons from '@expo/vector-icons/Ionicons';
 import * as Clipboard from 'expo-clipboard';
@@ -286,6 +287,7 @@ function InviteScreenInner() {
         }}
         showsVerticalScrollIndicator={false}
       >
+        {isCompany ? <RestoreEmployees groupId={groupId} /> : null}
         {link ? (
           <>
             {/* Friends above the card, cropped from the top so it is faces that

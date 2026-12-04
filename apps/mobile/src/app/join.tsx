@@ -28,6 +28,7 @@ import {
 import {
   isAccountRequired,
   isLeftGroup,
+  isNotEmployedFailure,
   isRemovedFromGroup,
   JoinGate,
   joinGate,
@@ -194,11 +195,13 @@ export default function JoinScreen() {
       setError(
         isAccountRequired(caught)
           ? t.misc.joinAccountRequired
-          : isRemovedFromGroup(caught)
-            ? t.misc.joinRemoved
-            : isLeftGroup(caught)
-              ? t.misc.joinLeft
-              : friendlyError(caught, t.misc.couldNotJoin, 'join.accept'),
+          : isNotEmployedFailure(caught)
+            ? t.misc.joinNotEmployed
+            : isRemovedFromGroup(caught)
+              ? t.misc.joinRemoved
+              : isLeftGroup(caught)
+                ? t.misc.joinLeft
+                : friendlyError(caught, t.misc.couldNotJoin, 'join.accept'),
       );
     } finally {
       setJoining(false);
