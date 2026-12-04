@@ -34,6 +34,19 @@ export function filterWork(
   });
 }
 
+/** The four tiles over a task list: all, overdue (open and before today), due today (open) and completed. */
+export function taskStatCounts(
+  tasks: readonly Pick<MirrorWorkTask, 'status' | 'day'>[],
+  today: string,
+) {
+  return {
+    all: tasks.length,
+    overdue: tasks.filter((task) => isLate(task, today)).length,
+    dueToday: tasks.filter((task) => task.status !== 'done' && task.day === today).length,
+    completed: tasks.filter((task) => task.status === 'done').length,
+  };
+}
+
 export type EmptyTasks =
   { kind: 'search' } | { kind: 'mine'; blockedInTeam: number } | { kind: 'none' };
 /** Why the task list is empty: a search, "mine" hiding the team's tasks, or truly nothing. */

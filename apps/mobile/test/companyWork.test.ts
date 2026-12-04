@@ -9,6 +9,7 @@ import {
   toggleHelper,
   countWork,
   emptyTasksState,
+  taskStatCounts,
   formatWorkTime,
   filterWork,
   groupWorkTasks,
@@ -278,5 +279,26 @@ describe('taskDayTones', () => {
         '2026-11-10',
       ),
     ).toEqual({ '2026-11-05': 'done', '2026-11-09': 'late', '2026-11-12': 'open' });
+  });
+});
+
+describe('taskStatCounts', () => {
+  const t = (status: string, day: string) => ({ status, day }) as never;
+  it('splits overdue, due today and completed at the today boundary', () => {
+    const tasks = [
+      t('todo', '2026-12-03'),
+      t('blocked', '2026-12-03'),
+      t('done', '2026-12-03'),
+      t('doing', '2026-12-04'),
+      t('done', '2026-12-04'),
+      t('todo', '2026-12-05'),
+    ];
+    expect(taskStatCounts(tasks, '2026-12-04')).toEqual({
+      all: 6,
+      overdue: 2,
+      dueToday: 1,
+      completed: 2,
+    });
+    expect(taskStatCounts([], '2026-12-04').all).toBe(0);
   });
 });
