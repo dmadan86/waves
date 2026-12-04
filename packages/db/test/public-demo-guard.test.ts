@@ -7,7 +7,6 @@ import type { Client } from 'pg';
 import { connect } from './helpers.js';
 
 let client: Client;
-const tag = randomUUID().slice(0, 8);
 const made: string[] = [];
 
 async function profile(demo = false): Promise<string> {
