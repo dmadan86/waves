@@ -47,6 +47,7 @@ const sidebars: SidebarsConfig = {
       collapsed: false,
       items: [
         'privacy/how-your-data-is-handled',
+        'privacy/security',
         'privacy/discovery-settings',
         'privacy/export-your-data',
         'privacy/delete-your-account',
