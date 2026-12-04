@@ -154,10 +154,6 @@ export default function JoinScreen() {
     setJoining(true);
     setError(null);
     try {
-      // A joiner with no name shows to the owner as "Someone": give them one from their email, never block the join.
-      const given = nameFromEmail(session?.user.email);
-      if (profile && !nameForField(profile.display_name) && given)
-        await updateProfile({ display_name: given }).catch(() => undefined);
       const result = await acceptInvite({ token, claimMemberId: claim });
       // Claiming somebody's place only asks. Routing into the group here would
       // land on a screen the person cannot read yet, because they are not a
@@ -167,6 +163,10 @@ export default function JoinScreen() {
         return;
       }
 
+      // A joiner with no name shows to the owner as "Someone": give them one from their email, only once the join has succeeded (a refused invite must not rename the account).
+      const given = nameFromEmail(session?.user.email);
+      if (profile && !nameForField(profile.display_name) && given)
+        await updateProfile({ display_name: given }).catch(() => undefined);
       await queryClient.invalidateQueries({ queryKey: keys.groups });
       // The membership exists on the server; this phone's mirror does not have
       // the group yet, and the group screens read the mirror. Pull it before

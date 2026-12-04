@@ -286,4 +286,30 @@ describe('queued due payment', () => {
     expect([e.kind, e.amount, e.duePaidMinor]).toEqual(['wage_payment', 200n, 200n]);
     expect(e.periodEnd).toBeNull();
   });
+  it("a manager's queued due payment is funded from their pool, an owner's from no one", () => {
+    const q = {
+      clientMutationId: 'm1',
+      kind: 'company_wage.due_pay',
+      groupId: 'g',
+      payload: {
+        entryId: 'd1',
+        memberId: 'emp',
+        amountMinor: '200',
+        paidOn: '2026-11-08',
+        note: null,
+      },
+      seq: 1,
+      clientCreatedAt: '2026-11-08T00:00:00Z',
+    } as unknown as QueuedMutation;
+    const rowOf = (extra: object) =>
+      materialiseCompanyEntries(emptyMirror(), [q], {
+        groupId: 'g',
+        currency: 'INR',
+        ...extra,
+      })[0] as never as {
+        funding_manager_id: string | null;
+      };
+    expect(rowOf({ myMemberId: 'mgr', myIsManager: true }).funding_manager_id).toBe('mgr');
+    expect(rowOf({ myMemberId: 'own', myIsAdmin: true }).funding_manager_id).toBeNull();
+  });
 });

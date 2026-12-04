@@ -140,6 +140,18 @@ describe('pushPermission', () => {
     await expect(push.pushPermission()).resolves.toBe('denied');
     expect(h.getPermissionsAsync).not.toHaveBeenCalled();
   });
+
+  it('on a real Android phone reads the OS status exactly as before (the emulator relaxation is not a change for it)', async () => {
+    const push = await load('android');
+    h.isDevice = true;
+    h.getPermissionsAsync.mockResolvedValueOnce({ status: 'undetermined', canAskAgain: true });
+    await expect(push.pushPermission()).resolves.toBe('undetermined');
+    h.getPermissionsAsync.mockResolvedValueOnce({ status: 'denied', canAskAgain: false });
+    await expect(push.pushPermissionDetail()).resolves.toEqual({
+      permission: 'denied',
+      canAskAgain: false,
+    });
+  });
 });
 
 describe('local notifications', () => {
