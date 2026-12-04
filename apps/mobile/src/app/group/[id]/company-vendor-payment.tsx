@@ -122,16 +122,14 @@ function PaymentForm() {
             <Text variant="caption" tone="muted">
               {`${balance < 0n ? s.advanceWithVendor : s.currentOutstanding}: ${money(balance < 0n ? -balance : balance)}`}
             </Text>
-            <View style={{ flexDirection: 'row', gap: theme.spacing.sm }}>
-              <SegmentedPills
-                options={[
-                  { value: 'payment', label: s.payment },
-                  { value: 'advance', label: s.advance },
-                ]}
-                value={kind}
-                onChange={setKind}
-              />
-            </View>
+            <SegmentedPills
+              options={[
+                { value: 'payment', label: s.payment },
+                { value: 'advance', label: s.advance },
+              ]}
+              value={kind}
+              onChange={setKind}
+            />
             <FieldLabel>{s.amountLabel}</FieldLabel>
             <AmountField
               currency={view.currency as CurrencyCode}
@@ -170,20 +168,18 @@ function PaymentForm() {
             {kind === 'payment' ? (
               <>
                 <FieldLabel>{s.paidBy}</FieldLabel>
-                <View style={{ flexDirection: 'row', gap: theme.spacing.sm, flexWrap: 'wrap' }}>
-                  <SegmentedPills
-                    options={[
-                      ...(deviceSupportsUpi() || method === 'upi'
-                        ? [{ value: 'upi' as const, label: s.mUpi }]
-                        : []),
-                      { value: 'bank', label: s.mBank },
-                      { value: 'cash', label: s.mCash },
-                      { value: 'other', label: s.mOther },
-                    ]}
-                    value={method}
-                    onChange={setMethod}
-                  />
-                </View>
+                <SegmentedPills
+                  options={[
+                    ...(deviceSupportsUpi() || method === 'upi'
+                      ? [{ value: 'upi' as const, label: s.mUpi }]
+                      : []),
+                    { value: 'bank', label: s.mBank },
+                    { value: 'cash', label: s.mCash },
+                    { value: 'other', label: s.mOther },
+                  ]}
+                  value={method}
+                  onChange={setMethod}
+                />
               </>
             ) : null}
             <VendorDateField label={s.date} value={date} onChange={setDate} />

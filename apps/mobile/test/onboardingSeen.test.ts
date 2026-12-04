@@ -120,8 +120,8 @@ describe('when storage will not answer', () => {
     expect(await onboardingSeen(ALICE)).toBe(true);
   });
 
-  it('offers the coach-marks, because the worst case is a tap on the X', async () => {
-    expect(await tourSeen(ALICE)).toBe(false);
+  it('holds the coach-marks back, because one that returns on every launch is the worse failure', async () => {
+    expect(await tourSeen(ALICE)).toBe(true);
   });
 
   it('reports rather than throws, so a gate is never left waiting', async () => {

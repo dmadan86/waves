@@ -136,6 +136,7 @@ describe('pushPermission', () => {
   it('says denied on a simulator, which has no token to give', async () => {
     const push = await load();
     h.isDevice = false;
+    h.os = 'ios';
     await expect(push.pushPermission()).resolves.toBe('denied');
     expect(h.getPermissionsAsync).not.toHaveBeenCalled();
   });

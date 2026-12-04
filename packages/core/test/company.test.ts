@@ -321,6 +321,27 @@ describe('approvals', () => {
     expect(off[0]?.status).toBe('approved');
   });
 
+  it('a queued advance from an owner or manager is approved at once even when approvals are on', () => {
+    const queue = [
+      queued(1, MutationKind.CompanyEntryCreate, {
+        entryId: 'q1',
+        memberId: 'ravi',
+        entryKind: 'advance',
+        data: { amount: '800' },
+      }),
+    ];
+    const read = (extra: Record<string, boolean>) =>
+      materialiseCompanyEntries(emptyMirror(), queue, {
+        groupId: G,
+        currency: 'INR',
+        approvalsEnabled: true,
+        ...extra,
+      })[0]?.status;
+    expect(read({})).toBe('submitted');
+    expect(read({ myIsAdmin: true })).toBe('approved');
+    expect(read({ myIsManager: true })).toBe('approved');
+  });
+
   it('shows a queued rejection with its note', () => {
     const { state } = reconcile(emptyMirror(), [
       {

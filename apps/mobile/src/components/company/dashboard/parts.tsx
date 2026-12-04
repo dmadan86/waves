@@ -331,6 +331,27 @@ export function DashHeader({
           <View style={{ flex: 1, minWidth: 0 }}>
             <SpacePill current={groupId} label={view.name || t.extras.typeCompany} />
           </View>
+          {voice && !view.suspended ? (
+            <Pressable
+              hitSlop={2}
+              accessibilityRole="button"
+              accessibilityLabel={t.company.voiceAdd}
+              onPress={() => router.push({ pathname: '/voice', params: { group: groupId } })}
+              style={{
+                width: 42,
+                height: 42,
+                borderRadius: 21,
+                marginStart: theme.spacing.xs,
+                alignItems: 'center',
+                justifyContent: 'center',
+                backgroundColor: theme.color.surface,
+                borderWidth: 1,
+                borderColor: theme.color.border,
+              }}
+            >
+              <Ionicons name="mic-outline" size={iconSize.lg} color={theme.color.text} />
+            </Pressable>
+          ) : null}
           {actions}
           {root ? <OverviewBell groupId={groupId} round /> : null}
           {dots ? (
@@ -387,30 +408,6 @@ export function DashHeader({
             {pill ? <RolePill label={pill} /> : null}
           </View>
         )}
-        {voice && !view.suspended ? (
-          <Pressable
-            hitSlop={1}
-            accessibilityRole="button"
-            accessibilityLabel={t.company.voiceAdd}
-            onPress={() => router.push({ pathname: '/voice', params: { group: groupId } })}
-            style={{
-              position: 'absolute',
-              right: theme.spacing.lg,
-              bottom: 10,
-              width: 42,
-              height: 42,
-              borderRadius: 21,
-              alignItems: 'center',
-              justifyContent: 'center',
-              backgroundColor: theme.color.surface,
-              borderWidth: 1,
-              borderColor: theme.color.border,
-              zIndex: 2,
-            }}
-          >
-            <Ionicons name="mic-outline" size={iconSize.lg} color={theme.color.text} />
-          </Pressable>
-        ) : null}
       </View>
       {view.suspended ? <SuspendedBanner groupId={groupId} /> : null}
       {overview && view.isAdmin ? <CompanyStorageBanner groupId={groupId} /> : null}

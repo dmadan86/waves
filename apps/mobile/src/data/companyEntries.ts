@@ -49,6 +49,7 @@ import { isViewer, type MemberRow } from '@/data/types';
 import { useAuth, useViewerId } from '@/lib/auth';
 import { canQueryCompanyPeople, shouldRetryCompanyPeople } from '@/data/companyPeopleQuery';
 import { backend } from '@/lib/backend';
+import { useCompanyFreshness } from '@/lib/companyFreshness';
 import { pickAlbumPhoto, captureReceipt, type PickedImage } from '@/lib/image';
 import { putImage, removeRestrictedImage } from '@/lib/storage';
 import { useSync } from '@/sync';
@@ -113,6 +114,7 @@ function ratePatch(p: CompanyMemberRateSetPayload | undefined): Partial<MemberRo
 export function useCompanyEntries(groupId: string): CompanyView {
   const { mirror, queue, hydrated, deferredLoaded } = useSync();
   const { group, everyone: members } = useGroup(groupId);
+  useCompanyFreshness(group.data?.type === 'company' ? groupId : '');
   const viewerId = useViewerId();
   const currency = group.data?.default_currency ?? fallbackCurrency();
   const approvalsEnabled = group.data?.company_approvals_enabled === true;
@@ -219,6 +221,7 @@ export function useCompanyEntries(groupId: string): CompanyView {
         currency,
         myMemberId: myId,
         myIsManager: isManager,
+        myIsAdmin: isOwner,
         approvalsEnabled,
       })
         .map((row) => companyEntryFromRow(row as unknown as CompanyEntryRow))

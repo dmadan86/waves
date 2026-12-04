@@ -5,6 +5,7 @@ import { Screen, useTheme } from '@waves/ui';
 
 import type { OverflowMenuItem } from '@/components/OverflowMenu';
 import { DashBody, DashHeader } from '@/components/company/dashboard/parts';
+import { useCompanyRefresh } from '@/components/company/useCompanyRefresh';
 import { VendorsTab } from '@/components/company/vendors/VendorsTab';
 import { useCompanyEntries, useCompanySuspended } from '@/data/companyEntries';
 import { useCompanyVendors } from '@/data/companyVendors';
@@ -17,6 +18,7 @@ export default function CompanyVendorsScreen() {
   const theme = useTheme();
   const { t } = useStrings();
   const clearance = useBottomClearance();
+  const refresh = useCompanyRefresh();
   const view = useCompanyVendors(id);
   const suspended = useCompanySuspended(id);
   const entries = useCompanyEntries(id);
@@ -41,6 +43,7 @@ export default function CompanyVendorsScreen() {
   return (
     <Screen edges={[]}>
       <ScrollView
+        refreshControl={refresh}
         showsVerticalScrollIndicator={false}
         keyboardShouldPersistTaps="handled"
         contentContainerStyle={{ paddingBottom: clearance + theme.spacing.xl }}

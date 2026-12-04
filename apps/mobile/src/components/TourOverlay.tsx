@@ -20,6 +20,7 @@
 
 import { useEffect, useState } from 'react';
 import Ionicons from '@expo/vector-icons/Ionicons';
+import { useSegments } from 'expo-router';
 import { BackHandler, Pressable, useWindowDimensions, View } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import Animated, { useAnimatedStyle, useSharedValue, withTiming } from 'react-native-reanimated';
@@ -75,6 +76,13 @@ export function TourOverlay() {
     cardEnter.value = 0;
     cardEnter.value = reduce ? 1 : withTiming(1, { duration: 220 });
   }, [active, step, cardEnter, reduce]);
+
+  // The tour is only ever about Home. Left standing over a company or join screen it is
+  // wrong there, so leaving Home ends it and it stays dismissed.
+  const onHome = useSegments()[0] === '(tabs)';
+  useEffect(() => {
+    if (active && !onHome) finish();
+  }, [active, onHome, finish]);
 
   // Hardware back ends the tour rather than driving the Stack behind the scrim.
   useEffect(() => {

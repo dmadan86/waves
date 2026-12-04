@@ -105,11 +105,10 @@ export const rememberOnboardingSeen = (ownerId: string): Promise<void> => {
 /**
  * Has this account already had the Home coach-marks? Never rejects.
  *
- * Unreadable storage reports "not seen", the opposite of the intro and for the
- * same reason: the coach-marks are a dismissable overlay on a screen that works
- * without them, so the cost of a spurious one is a tap on the X.
+ * Unreadable storage reports "seen": a tour that returns on every launch because a read
+ * failed is worse than one that is missed (it can be replayed from the Home menu).
  */
-export const tourSeen = (ownerId: string): Promise<boolean> => readFlag(tourSlot(ownerId), false);
+export const tourSeen = (ownerId: string): Promise<boolean> => readFlag(tourSlot(ownerId), true);
 
 /** Remember that this account is done with the coach-marks. Never rejects. */
 export const rememberTourSeen = (ownerId: string): Promise<void> => writeFlag(tourSlot(ownerId));

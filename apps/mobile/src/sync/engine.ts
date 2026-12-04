@@ -928,7 +928,6 @@ export class SyncEngine {
       );
       const removed: { id: string; name: string | null }[] = [];
       for (const groupId of dropped) {
-        if (this.state.queue.some((mutation) => mutation.groupId === groupId)) continue;
         const name = this.state.mirror.tables[SyncTable.Groups]?.[groupId]?.name;
         removed.push({ id: groupId, name: typeof name === 'string' ? name : null });
         await this.dropGroup(groupId);
@@ -1208,7 +1207,11 @@ export function groupsNoLongerMine(
   if (!memberOf) return [];
   const mine = new Set([...memberOf, ...twoStepRequired]);
   const queued = new Set(queue.map((mutation) => mutation.groupId));
+  // Unsent work protects only a group the server has never seen (made offline, no cursor yet). For a
+  // group it already listed, queued edits can never land once we are out of it, and they used to keep
+  // a removed vendor's company on the phone for good.
   return Object.keys(mirror.tables[SyncTable.Groups] ?? {}).filter(
-    (groupId) => !mine.has(groupId) && !queued.has(groupId),
+    (groupId) =>
+      !mine.has(groupId) && !(queued.has(groupId) && !((mirror.cursors[groupId] ?? 0) > 0)),
   );
 }

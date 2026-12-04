@@ -554,7 +554,8 @@ const TabItem = memo(function TabItem({
           adjustsFontSizeToFit
           minimumFontScale={0.65}
           tone={focused ? 'brand' : 'muted'}
-          style={{ fontWeight: focused ? '700' : '600' }}
+          // maxWidth: without a bounded width Android never shrinks a long label, it clips it.
+          style={{ fontWeight: focused ? '700' : '600', maxWidth: '100%' }}
         >
           {item.label}
         </Text>

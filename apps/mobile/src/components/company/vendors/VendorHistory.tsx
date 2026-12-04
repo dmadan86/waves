@@ -94,7 +94,7 @@ export function VendorHistory({
                   line.kind === 'payment'
                     ? () =>
                         router.push(`/group/${groupId}/company-vendor-receipt?entryId=${line.id}`)
-                    : undefined
+                    : () => router.push(`/group/${groupId}/company-vendor-line?entryId=${line.id}`)
                 }
                 amount={`${line.kind === 'bill' ? '+' : '−'}${fmt(line.amount)}`}
                 subtitle={[
@@ -107,6 +107,7 @@ export function VendorHistory({
                     ? `${s.vendorSays}: ${line.disputeNote}`
                     : null,
                   line.replyNote ? `${s.yourReply}: ${line.replyNote}` : null,
+                  line.status === 'rejected' ? line.reviewNote : null,
                 ]
                   .filter(Boolean)
                   .join(' · ')}

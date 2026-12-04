@@ -2538,6 +2538,11 @@ export interface UiStrings {
     periodThisWeek: string;
     periodLastWeek: string;
     wagesToPay: string;
+    giveAdvance: string;
+    wageRateTitle: string;
+    willSend: string;
+    balanceOwesCompany: string;
+    balanceCompanyOwes: string;
     wagesAdvanceCut: string;
     wagesAdvanceLeft: string;
     wagesBataIn: string;
@@ -3381,6 +3386,9 @@ export interface UiStrings {
     rejectWhy: string;
     rejectWrongAmount: string;
     rejectNotOurs: string;
+    rejectNote: string;
+    removeLogin: string;
+    removeLoginBody: string;
     rejectSkip: string;
     more: string;
     invite: string;
@@ -6372,6 +6380,7 @@ export interface UiStrings {
     /** Confirm sheet body; `{name}` is the person. */
     removeConfirmBody: string;
     /** Prefixed to the body when the person owes; `{name}`, `{amount}`. */
+    removeConfirmBodyCompany: string;
     removeStillOwes: string;
     /** Prefixed to the body when the person is owed; `{name}`, `{amount}`. */
     removeIsOwed: string;
@@ -7039,6 +7048,12 @@ export interface UiStrings {
     joinAccountRequired: string;
     joinRemoved: string;
     joinNotEmployed: string;
+    joinRemovedCompany: string;
+    joinLeftCompany: string;
+    joinVendorAddTitle: string;
+    joinVendorAddBody: string;
+    joinVendorTeamTitle: string;
+    joinVendorTeamBody: string;
     joinLeft: string;
     /** Calm line when an admin removed you and the group left this phone. */
     removedFromGroup: string;
@@ -12070,7 +12085,8 @@ const en: UiStrings = {
     moreOptions: 'More',
     wageFormula: '{gross} - advance {cut} = {net}',
     canPayPeople: 'Make manager',
-    canPayPeopleHint: 'A manager records payments and leads a team. Other employees can then report to them.',
+    canPayPeopleHint:
+      'A manager records payments and leads a team. Other employees can then report to them.',
     employeeDetails: 'Employee Details',
     permissions: 'Permissions',
     setDailyRate: 'Set daily rate',
@@ -12090,6 +12106,11 @@ const en: UiStrings = {
     periodThisWeek: 'This week',
     periodLastWeek: 'Last week',
     wagesToPay: 'To pay',
+    giveAdvance: 'Give advance',
+    wageRateTitle: 'Daily wage rate',
+    willSend: 'Will send when online',
+    balanceOwesCompany: '{name} owes the company {amount}',
+    balanceCompanyOwes: 'Company owes {name} {amount}',
     wagesAdvanceCut: 'Advance cut {amount}',
     wagesAdvanceLeft: 'Advance left {amount}',
     wagesBataIn: 'Daily allowance {amount} included',
@@ -12937,6 +12958,10 @@ const en: UiStrings = {
     rejectWhy: 'Why reject this bill?',
     rejectWrongAmount: 'Wrong amount',
     rejectNotOurs: 'Not our order',
+    rejectNote: 'Add a note for the vendor (optional)',
+    removeLogin: 'Remove login',
+    removeLoginBody:
+      '{name} will lose access to this company. Their bills and payments stay in the company history. A new invite can bring them back.',
     rejectSkip: 'Skip',
     more: 'More options',
     invite: 'Invite vendor',
@@ -15543,6 +15568,8 @@ const en: UiStrings = {
     removeConfirmTitle: 'Remove {name}?',
     removeConfirmBody:
       '{name} will lose access to this group. Their expenses and balance stay in the group history. A new invite can bring them back.',
+    removeConfirmBodyCompany:
+      '{name} will lose access to this company. Their entries and balance stay in the company history. A new invite can bring them back.',
     removeStillOwes: '{name} still owes {amount}.',
     removeIsOwed: '{name} is owed {amount}.',
     adminNote: 'Admins can edit the group, manage members, and set the overall budget.',
@@ -16078,6 +16105,12 @@ const en: UiStrings = {
       'You need an account to join this group. Sign up or log in, then open the link again.',
     joinRemoved: 'You were removed from this group. Ask an admin for a new invite.',
     joinNotEmployed: 'You are not marked as working here. Ask the owner to mark you as working again.',
+    joinRemovedCompany: 'You were removed from this company. Ask an admin for a new invite.',
+    joinLeftCompany: 'You left this company. Ask an admin for a new invite link.',
+    joinVendorAddTitle: 'Send bills',
+    joinVendorAddBody: 'Bills and payments with the company',
+    joinVendorTeamTitle: 'One ledger',
+    joinVendorTeamBody: 'You and the company see the same balance',
     joinLeft: 'You left this group. Ask a member to send you a new invite link.',
     removedFromGroup: 'You are no longer in {group}.',
     fromYourContacts: 'From your contacts',
@@ -21053,7 +21086,8 @@ const ta: UiStrings = {
     moreOptions: 'மேலும்',
     wageFormula: '{gross} - முன்பணம் {cut} = {net}',
     canPayPeople: 'மேலாளர் ஆக்கு',
-    canPayPeopleHint: 'மேலாளர் பணம் செலுத்தியதைப் பதிவு செய்து குழுவை வழிநடத்துவார். மற்ற ஊழியர்கள் அவருக்குப் புகாரளிக்கலாம்.',
+    canPayPeopleHint:
+      'மேலாளர் பணம் செலுத்தியதைப் பதிவு செய்து குழுவை வழிநடத்துவார். மற்ற ஊழியர்கள் அவருக்குப் புகாரளிக்கலாம்.',
     employeeDetails: 'ஊழியர் விவரங்கள்',
     permissions: 'அனுமதிகள்',
     setDailyRate: 'தினசரி விகிதம் அமை',
@@ -21073,6 +21107,11 @@ const ta: UiStrings = {
     periodThisWeek: 'இந்த வாரம்',
     periodLastWeek: 'கடந்த வாரம்',
     wagesToPay: 'செலுத்த',
+    giveAdvance: 'முன்பணம் கொடு',
+    wageRateTitle: 'தினசரி ஊதிய விகிதம்',
+    willSend: 'இணையத்தில் வந்ததும் அனுப்பப்படும்',
+    balanceOwesCompany: '{name} நிறுவனத்துக்கு {amount} தர வேண்டும்',
+    balanceCompanyOwes: 'நிறுவனம் {name}-க்கு {amount} தர வேண்டும்',
     wagesAdvanceCut: 'முன்பணம் கழிவு {amount}',
     wagesAdvanceLeft: 'மீதி முன்பணம் {amount}',
     wagesBataIn: 'தினசரி படி {amount} சேர்க்கப்பட்டது',
@@ -21921,6 +21960,10 @@ const ta: UiStrings = {
     rejectWhy: 'இந்த பில்லை ஏன் நிராகரிக்கிறீர்கள்?',
     rejectWrongAmount: 'தவறான தொகை',
     rejectNotOurs: 'எங்கள் ஆர்டர் இல்லை',
+    rejectNote: 'விற்பனையாளருக்கான குறிப்பு (விருப்பம்)',
+    removeLogin: 'உள்நுழைவை நீக்கு',
+    removeLoginBody:
+      '{name} இந்த நிறுவனத்தின் அணுகலை இழப்பார். அவர்களின் பில்களும் கட்டணங்களும் நிறுவன வரலாற்றில் இருக்கும். புதிய அழைப்பு அவர்களை மீண்டும் சேர்க்கலாம்.',
     rejectSkip: 'தவிர்',
     more: 'மேலும் விருப்பங்கள்',
     invite: 'விற்பனையாளரை அழை',
@@ -24557,6 +24600,8 @@ const ta: UiStrings = {
     removeConfirmTitle: '{name} ஐ நீக்கவா?',
     removeConfirmBody:
       '{name} இந்தக் குழுவை அணுக முடியாது. அவர்களின் செலவுகளும் இருப்பும் குழுவின் வரலாற்றில் இருக்கும். புதிய அழைப்பு மூலம் மீண்டும் சேர்க்கலாம்.',
+    removeConfirmBodyCompany:
+      '{name} இந்த நிறுவனத்தின் அணுகலை இழப்பார். அவர்களின் பதிவுகளும் இருப்பும் நிறுவன வரலாற்றில் இருக்கும். புதிய அழைப்பு அவர்களை மீண்டும் சேர்க்கலாம்.',
     removeStillOwes: '{name} இன்னும் {amount} தர வேண்டும்.',
     removeIsOwed: '{name} க்கு {amount} வர வேண்டும்.',
     adminNote: 'நிர்வாகிகள் குழுவைத் திருத்தலாம், உறுப்பினர்களை நிர்வகிக்கலாம், மொத்த பட்ஜெட்டை அமைக்கலாம்.',
@@ -25102,6 +25147,13 @@ const ta: UiStrings = {
       'இந்தக் குழுவில் சேர கணக்கு தேவை. பதிவு செய்யுங்கள் அல்லது உள்நுழையுங்கள், பிறகு இணைப்பை மீண்டும் திறக்கவும்.',
     joinRemoved: 'நீங்கள் இந்தக் குழுவிலிருந்து நீக்கப்பட்டீர்கள். புதிய அழைப்பிற்கு நிர்வாகியிடம் கேளுங்கள்.',
     joinNotEmployed: 'நீங்கள் இங்கு பணிபுரிபவராகக் குறிக்கப்படவில்லை. மீண்டும் பணியில் உள்ளவராகக் குறிக்க உரிமையாளரிடம் கேளுங்கள்.',
+    joinRemovedCompany: 'நீங்கள் இந்த நிறுவனத்திலிருந்து நீக்கப்பட்டீர்கள். புதிய அழைப்பை நிர்வாகியிடம் கேளுங்கள்.',
+    joinLeftCompany:
+      'நீங்கள் இந்த நிறுவனத்தை விட்டு வெளியேறிவிட்டீர்கள். புதிய அழைப்பு இணைப்பை நிர்வாகியிடம் கேளுங்கள்.',
+    joinVendorAddTitle: 'பில்களை அனுப்பு',
+    joinVendorAddBody: 'நிறுவனத்துடன் பில்களும் கட்டணங்களும்',
+    joinVendorTeamTitle: 'ஒரே கணக்கு',
+    joinVendorTeamBody: 'நீங்களும் நிறுவனமும் ஒரே இருப்பைப் பார்ப்பீர்கள்',
     joinLeft:
       'நீங்கள் இந்தக் குழுவிலிருந்து வெளியேறிவிட்டீர்கள். புதிய அழைப்பு இணைப்பை அனுப்ப ஒரு உறுப்பினரிடம் கேளுங்கள்.',
     fromYourContacts: 'உங்கள் தொடர்புகளிலிருந்து',
@@ -30105,6 +30157,11 @@ const hi: UiStrings = {
     periodThisWeek: 'इस सप्ताह',
     periodLastWeek: 'पिछला सप्ताह',
     wagesToPay: 'देना है',
+    giveAdvance: 'अग्रिम दें',
+    wageRateTitle: 'दैनिक मजदूरी दर',
+    willSend: 'ऑनलाइन होते ही भेजा जाएगा',
+    balanceOwesCompany: '{name} पर कंपनी का {amount} बकाया है',
+    balanceCompanyOwes: 'कंपनी पर {name} का {amount} बकाया है',
     wagesAdvanceCut: 'एडवांस कटा {amount}',
     wagesAdvanceLeft: 'बचा एडवांस {amount}',
     wagesBataIn: 'दैनिक भत्ता {amount} शामिल',
@@ -30948,6 +31005,10 @@ const hi: UiStrings = {
     rejectWhy: 'यह बिल क्यों अस्वीकार करें?',
     rejectWrongAmount: 'गलत राशि',
     rejectNotOurs: 'हमारा ऑर्डर नहीं',
+    rejectNote: 'विक्रेता के लिए नोट (वैकल्पिक)',
+    removeLogin: 'लॉगिन हटाएँ',
+    removeLoginBody:
+      '{name} इस कंपनी की पहुँच खो देंगे। उनके बिल और भुगतान कंपनी के इतिहास में रहेंगे। नया निमंत्रण उन्हें वापस ला सकता है।',
     rejectSkip: 'छोड़ें',
     more: 'और विकल्प',
     invite: 'विक्रेता को आमंत्रित करें',
@@ -33529,6 +33590,8 @@ const hi: UiStrings = {
     removeConfirmTitle: '{name} को हटाएँ?',
     removeConfirmBody:
       '{name} इस ग्रुप को नहीं देख पाएँगे. इनके खर्च और बकाया ग्रुप के इतिहास में बने रहेंगे. नया इनवाइट इन्हें वापस ला सकता है.',
+    removeConfirmBodyCompany:
+      '{name} इस कंपनी की पहुँच खो देंगे। उनकी एंट्री और बकाया कंपनी के इतिहास में रहेंगे। नया निमंत्रण उन्हें वापस ला सकता है।',
     removeStillOwes: '{name} पर अभी भी {amount} बकाया है.',
     removeIsOwed: '{name} को {amount} मिलने हैं.',
     adminNote: 'एडमिन ग्रुप बदल सकते हैं, सदस्य संभाल सकते हैं, और कुल बजट तय कर सकते हैं.',
@@ -34059,6 +34122,12 @@ const hi: UiStrings = {
     joinAccountRequired: 'इस ग्रुप से जुड़ने के लिए खाता चाहिए। साइन अप या लॉग इन करें, फिर लिंक दोबारा खोलें।',
     joinRemoved: 'आपको इस ग्रुप से हटा दिया गया था। नए निमंत्रण के लिए किसी एडमिन से पूछें।',
     joinNotEmployed: 'आप यहाँ काम करते हुए दर्ज नहीं हैं। मालिक से कहें कि आपको फिर से कार्यरत दर्ज करें।',
+    joinRemovedCompany: 'आपको इस कंपनी से हटा दिया गया है। किसी एडमिन से नया निमंत्रण माँगें।',
+    joinLeftCompany: 'आप यह कंपनी छोड़ चुके हैं। किसी एडमिन से नया निमंत्रण लिंक माँगें।',
+    joinVendorAddTitle: 'बिल भेजें',
+    joinVendorAddBody: 'कंपनी के साथ बिल और भुगतान',
+    joinVendorTeamTitle: 'एक ही खाता',
+    joinVendorTeamBody: 'आप और कंपनी एक ही बकाया देखते हैं',
     joinLeft: 'आप यह ग्रुप छोड़ चुके हैं। किसी सदस्य से नया निमंत्रण लिंक भेजने को कहें।',
     fromYourContacts: 'आपके संपर्कों से',
     continueWith: 'इनके साथ जारी रखें',
@@ -39158,6 +39227,11 @@ const ar: UiStrings = {
     periodThisWeek: 'هذا الأسبوع',
     periodLastWeek: 'الأسبوع الماضي',
     wagesToPay: 'المستحق',
+    giveAdvance: 'إعطاء سلفة',
+    wageRateTitle: 'معدل الأجر اليومي',
+    willSend: 'سيُرسل عند الاتصال بالإنترنت',
+    balanceOwesCompany: 'على {name} للشركة {amount}',
+    balanceCompanyOwes: 'على الشركة لـ{name} {amount}',
     wagesAdvanceCut: 'خصم السلفة {amount}',
     wagesAdvanceLeft: 'المتبقي من السلفة {amount}',
     wagesBataIn: 'البدل اليومي {amount} مشمول',
@@ -40013,6 +40087,10 @@ const ar: UiStrings = {
     rejectWhy: 'لماذا ترفض هذه الفاتورة؟',
     rejectWrongAmount: 'مبلغ خاطئ',
     rejectNotOurs: 'ليس طلبنا',
+    rejectNote: 'أضف ملاحظة للمورّد (اختياري)',
+    removeLogin: 'إزالة تسجيل الدخول',
+    removeLoginBody:
+      'سيفقد {name} الوصول إلى هذه الشركة. تبقى فواتيره ودفعاته في سجل الشركة. يمكن لدعوة جديدة أن تعيده.',
     rejectSkip: 'تخطي',
     more: 'المزيد من الخيارات',
     invite: 'دعوة المورد',
@@ -42832,6 +42910,8 @@ const ar: UiStrings = {
     removeConfirmTitle: 'إزالة {name}؟',
     removeConfirmBody:
       'سيفقد {name} الوصول إلى هذه المجموعة. تبقى مصروفاته ورصيده في سجل المجموعة. يمكن لدعوة جديدة إعادته.',
+    removeConfirmBodyCompany:
+      'سيفقد {name} الوصول إلى هذه الشركة. تبقى قيوده ورصيده في سجل الشركة. يمكن لدعوة جديدة أن تعيده.',
     removeStillOwes: '{name} ما زال عليه {amount}.',
     removeIsOwed: '{name} له {amount}.',
     adminNote: 'يمكن للمشرفين تعديل المجموعة وإدارة الأعضاء وتحديد الميزانية الإجمالية.',
@@ -43415,6 +43495,12 @@ const ar: UiStrings = {
       'تحتاج إلى حساب للانضمام إلى هذه المجموعة. سجّل أو سجّل الدخول ثم افتح الرابط مرة أخرى.',
     joinRemoved: 'تمت إزالتك من هذه المجموعة. اطلب دعوة جديدة من أحد المشرفين.',
     joinNotEmployed: 'لم يعد اسمك مسجلاً كعامل هنا. اطلب من المالك إعادتك إلى العمل.',
+    joinRemovedCompany: 'تمت إزالتك من هذه الشركة. اطلب من أحد المسؤولين دعوة جديدة.',
+    joinLeftCompany: 'لقد غادرت هذه الشركة. اطلب من أحد المسؤولين رابط دعوة جديدًا.',
+    joinVendorAddTitle: 'إرسال الفواتير',
+    joinVendorAddBody: 'الفواتير والدفعات مع الشركة',
+    joinVendorTeamTitle: 'سجل واحد',
+    joinVendorTeamBody: 'ترى أنت والشركة الرصيد نفسه',
     joinLeft: 'لقد غادرت هذه المجموعة. اطلب من أحد الأعضاء أن يرسل لك رابط دعوة جديدًا.',
     fromYourContacts: 'من جهات اتصالك',
     continueWith: 'المتابعة مع',

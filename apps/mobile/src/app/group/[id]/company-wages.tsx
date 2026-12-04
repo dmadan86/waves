@@ -842,7 +842,7 @@ function CompanyWagesScreenInner() {
                                   : t.company.wagesSetPay}
                             </Text>
                             {line ? (
-                              <Text variant="micro" tone="muted" numberOfLines={1}>
+                              <Text variant="micro" tone="muted" numberOfLines={2}>
                                 {(line.calcMode === 'days_rate'
                                   ? fill(t.company.wagesRateTimesDays, {
                                       rate: fmt(line.rateMinor ?? 0n),
@@ -862,6 +862,10 @@ function CompanyWagesScreenInner() {
                                       : t.company.wagesFixedTag) +
                                   (line.otHours
                                     ? fill(t.company.wagesOtPlus, { ot: line.otHours })
+                                    : '') +
+                                  // Net can read zero when the advance covers the wage: say why.
+                                  (line.recovery > 0n
+                                    ? ` · ${fill(t.company.wagesAdvanceCut, { amount: fmt(line.recovery) })}`
                                     : '')}
                               </Text>
                             ) : null}
@@ -1017,7 +1021,7 @@ function CompanyWagesScreenInner() {
       </ScrollView>
       <EditTextSheet
         visible={rateFor !== null}
-        title={t.company.rateTitle}
+        title={t.company.wageRateTitle}
         hint={view.currency}
         value=""
         autoCapitalize="none"

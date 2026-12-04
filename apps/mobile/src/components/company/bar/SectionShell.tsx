@@ -13,6 +13,7 @@ import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { Screen, useTheme } from '@waves/ui';
 
 import { DashBody, DashHeader, useCompanyCounts } from '@/components/company/dashboard/parts';
+import { useCompanyRefresh } from '@/components/company/useCompanyRefresh';
 import type { OverflowMenuItem } from '@/components/OverflowMenu';
 import type { CompanyView } from '@/data/companyEntries';
 import { fill, plural, useStrings } from '@/i18n';
@@ -57,6 +58,7 @@ export function SectionShell({
   children: ReactNode;
 }) {
   const clearance = useBottomClearance();
+  const refresh = useCompanyRefresh();
   const insets = useSafeAreaInsets();
   const theme = useTheme();
   // The header photo runs under the status bar; once it scrolls away, back the clock with the page colour.
@@ -107,6 +109,7 @@ export function SectionShell({
   return (
     <Screen edges={[]}>
       <Scroller
+        refreshControl={refresh}
         contentContainerStyle={{ paddingBottom: clearance + 24 }}
         showsVerticalScrollIndicator={false}
         scrollEventThrottle={32}

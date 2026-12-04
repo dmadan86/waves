@@ -111,7 +111,15 @@ function CompanyEntryScreenInner() {
   const projects = useCompanyProjects(groupId).filter((p) => !p.archived_at);
   const [projectId, setProjectId] = useState<string | null>(null);
   const [pickedKind, setKind] = useState<CompanyEntryKind | null>(null);
-  const [memberId, setMemberId] = useState<string | null>(memberParam ?? null);
+  const [pickedMember, setMemberId] = useState<string | null>(memberParam ?? null);
+  // Giving an advance with nobody chosen yet (a manager's quick action) starts on their first team member,
+  // not on themselves, where the form can only say "I spent".
+  const firstGiveTarget =
+    kindParam === 'advance' && !memberParam && view.isAdmin
+      ? view.members.find((m) => !m.left_at && m.role === 'member' && view.manageableIds.has(m.id))
+          ?.id
+      : undefined;
+  const memberId = pickedMember ?? firstGiveTarget ?? null;
   const [payer, setPayer] = useState<'employee' | 'company'>('employee');
   const paidByCompany = editing
     ? editing.paidByCompany
@@ -1111,6 +1119,7 @@ function CompanyEntryScreenInner() {
               <Text variant="caption" tone="muted">
                 {[
                   `${t.company.savedAnother} ✓ ${saved.summary}`,
+                  view.entries.find((e) => e.id === saved.id)?.pending ? t.company.willSend : null,
                   // Say where it went: an employee's claim now waits for a manager.
                   view.entries.find((e) => e.id === saved.id)?.status === 'submitted'
                     ? t.company.awaiting

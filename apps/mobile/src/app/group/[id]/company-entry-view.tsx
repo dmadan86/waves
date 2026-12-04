@@ -99,8 +99,9 @@ export default function CompanyEntryViewScreen() {
   const flags = entry
     ? flagsForEntry(entry, view.entries, view.policies, view.receiptEntryIds, spend)
     : [];
-  const status =
-    entry?.status === 'submitted'
+  const status = entry?.pending
+    ? t.company.willSend
+    : entry?.status === 'submitted'
       ? t.company.awaiting
       : entry?.status === 'rejected'
         ? t.company.rejected
