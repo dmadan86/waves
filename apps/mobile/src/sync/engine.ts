@@ -650,8 +650,8 @@ export class SyncEngine {
     // A pull merges into, and persists from, the whole mirror: never against half of it.
     await this.loadingDeferred;
 
-    const online = await isOnline();
-    if (!online) {
+    const connected = await isConnected();
+    if (!connected) {
       this.set({ status: SyncStatus.Offline });
       return;
     }
@@ -1111,13 +1111,18 @@ export class SyncEngine {
   }
 }
 
-async function isOnline(): Promise<boolean> {
+/**
+ * Whether to try the send at all. Android's "internet reachable" is the
+ * OS probing a Google URL; behind a proxy, a captive-style Wi-Fi, a VPN or a
+ * region that blocks that URL it stays false while our own host answers fine,
+ * and trusting it left every queued change on the phone for good. So only a
+ * missing link skips the send; a link the OS could not validate is tried, and a
+ * failure there is handled by the backoff.
+ */
+async function isConnected(): Promise<boolean> {
   try {
     const state = await Network.getNetworkStateAsync();
-    // `isInternetReachable` is undefined on some platforms; a connected
-    // interface is the best signal available there, and a failed request is
-    // handled by the backoff anyway.
-    return state.isInternetReachable ?? state.isConnected ?? true;
+    return state.isConnected ?? state.isInternetReachable ?? true;
   } catch {
     return true;
   }
