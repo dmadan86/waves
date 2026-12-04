@@ -29,7 +29,8 @@ export function GET() {
     }),
     {
       headers: {
-        'Content-Type': 'application/linkset+json; profile="https://www.rfc-editor.org/info/rfc9727"',
+        'Content-Type':
+          'application/linkset+json; profile="https://www.rfc-editor.org/info/rfc9727"',
       },
     },
   );
