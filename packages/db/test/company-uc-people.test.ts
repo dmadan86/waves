@@ -80,7 +80,7 @@ describe('add person / invite', () => {
       expect((await row('SELECT count(*)::int n FROM company_entries WHERE member_id=$1', [raju])).n).toBe(1);
     }));
   // [FAIL] observed: waves_join_via_invite_base skips the placeholder takeover for companies (NOT v_company): a second row is created
-  it.fails('C0103 [FAIL] Raju joins with the phone the owner typed: takes over the row, no duplicate', () =>
+  it('C0103 [FAIL] Raju joins with the phone the owner typed: takes over the row, no duplicate', () =>
     scenario(async () => {
       await q('CREATE SCHEMA IF NOT EXISTS auth');
       await q('CREATE TABLE IF NOT EXISTS auth.users (id uuid PRIMARY KEY)');

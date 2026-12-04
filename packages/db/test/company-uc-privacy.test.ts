@@ -409,7 +409,7 @@ describe('hostile input, bounds, moderation, deletion', () => {
     }));
   // [FAIL] observed: deleting the account keeps company_vendors.member_id on the now-ghost login, so the owner cannot
   // re-invite (VENDOR_ALREADY_LINKED). waves_delete_my_account does not run the vendor unlink (left_at/removed_at never set).
-  it.fails('C1196 [FAIL] account deletion by a vendor login: vendor row and ledger stay; login unlinked', () =>
+  it('C1196 [FAIL] account deletion by a vendor login: vendor row and ledger stay; login unlinked', () =>
     scenario(async () => {
       const v = await t.addVendor('Ravi');
       await q('DELETE FROM group_members WHERE id=$1', [m(4)]);

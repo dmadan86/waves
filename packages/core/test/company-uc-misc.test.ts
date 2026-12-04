@@ -37,10 +37,10 @@ describe('amount typing', () => {
     expect(parseMinorInput('1,500', 'INR')).toBe(150000n);
   });
   // Observed: sanitiseMinorInput strips every non 0-9 char, so Arabic-Indic digits read as 0.
-  it.fails('C1102 [FAIL] Arabic-Indic digits "١٥٠٠" read as 1500', () => {
+  it('C1102 [FAIL] Arabic-Indic digits "١٥٠٠" read as 1500', () => {
     expect(parseMinorInput('١٥٠٠', 'INR')).toBe(150000n);
   });
-  it.fails('C1103 [FAIL] Devanagari digits "१५००" read as 1500', () => {
+  it('C1103 [FAIL] Devanagari digits "१५००" read as 1500', () => {
     expect(parseMinorInput('१५००', 'INR')).toBe(150000n);
   });
 });

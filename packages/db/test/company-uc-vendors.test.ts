@@ -220,7 +220,7 @@ describe('vendor ledger lines', () => {
       expect(await tryAs(0, () => q('SELECT waves_company_vendor_entry_create($1,$2,$3,$4,$5)', [gid(), id, v, 'bill', JSON.stringify({ amount: '2000', occurredOn: today })]))).toMatch(/IDEMPOTENCY_CONFLICT/);
     }));
   // Observed: accepted. company_entry_back_days (92) is enforced for company_entries only, not vendor lines.
-  it.fails('C0781 [FAIL] manager back-dates a vendor payment 100 days (entry bound is 92 days for non-owners)', async () => {
+  it('C0781 [FAIL] manager back-dates a vendor payment 100 days (entry bound is 92 days for non-owners)', async () => {
     await scenario(async () => {
       await addMember(5, 'manager');
       const v = await addVendor('Mgr vendor', 1);

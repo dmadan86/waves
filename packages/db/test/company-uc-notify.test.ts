@@ -49,7 +49,7 @@ describe('who hears what', () => {
       expect(await heard('company_task_done')).toEqual(['company_task_done:0']);
     }));
   // FAIL: owners cannot be task assignees at all (waves_company_work_set v_roles = member only) -> UNKNOWN_MEMBER.
-  it.fails('C0897 [FAIL] owner gives himself a task: no push to himself', () =>
+  it('C0897 [FAIL] owner gives himself a task: no push to himself', () =>
     scenario(async () => {
       await as(0, () => q('SELECT waves_company_work_set($1,$2,$3,$4,$5,NULL,$6,NULL,NULL)', [env.g.groupId, randomUUID(), M(0), day(0), 'Pay GST', 'todo']));
       expect(await heard()).toEqual([]);

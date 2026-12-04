@@ -318,7 +318,7 @@ describe('sites (projects)', () => {
       await as(0, () => q('SELECT waves_company_event_set($1,$2,$3,$4,NULL,$5,NULL)', [env.g.groupId, ev, 'Pour slab', day(2), p]));
       expect((await row('SELECT project_id FROM company_events WHERE id=$1', [ev])).project_id).toBe(p);
     }));
-  it.fails('C0573b [FAIL] archiving by id with only {archived:true} (no name) should work', () =>
+  it('C0573b [FAIL] archiving by id with only {archived:true} (no name) should work', () =>
     scenario(async () => {
       // Observed: NOT NULL violation on company_projects.name; INSERT..ON CONFLICT checks the null name first.
       const p = await project('X');
