@@ -54,3 +54,26 @@ export function leaseNudge(
   }
   return best;
 }
+
+/** Rents settled in a period: of those with rent expected, how many came in full. */
+export function periodPaid(periods: readonly { expected: bigint; received: bigint }[]): {
+  paid: number;
+  count: number;
+} {
+  const owed = periods.filter((p) => p.expected > 0n);
+  return { paid: owed.filter((p) => p.received >= p.expected).length, count: owed.length };
+}
+
+/**
+ * The dues shown as red cards: overdue and, only in a month view, due today. Only the current
+ * month/year has any (a past or future period is not "now"). Overdue first.
+ */
+export function dueCards<T extends DueLike>(
+  items: readonly T[],
+  mode: 'month' | 'year',
+  isCurrent: boolean,
+): T[] {
+  if (!isCurrent) return [];
+  const last = mode === 'month' ? 0 : -1;
+  return items.filter((i) => i.inDays <= last).sort((a, b) => a.inDays - b.inDays);
+}
