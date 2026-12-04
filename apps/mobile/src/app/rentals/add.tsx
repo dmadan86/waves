@@ -1,73 +1,90 @@
 /**
- * Add a property to rent out: one form. When it is rented, "Next" swaps the same
- * screen to `TenantFlow` (the tenant, rent, day, deposit and dates, one question
- * at a time) and the property is saved with its tenant when that finishes.
+ * Add a property to rent out: one form, one Save. When "Currently rented" is on, the rent, how
+ * often it is paid, a yearly increase and an optional tenant are asked right here and the
+ * property is saved with its tenancy in one go (due day = today, no deposit, open-ended: all
+ * editable later from the property page).
  */
 import { useState } from 'react';
 import Ionicons from '@expo/vector-icons/Ionicons';
 import { Pressable, ScrollView, TextInput, View } from 'react-native';
 import { useLocalSearchParams } from 'expo-router';
 
-import { PROPERTY_TYPES, type CurrencyCode, type PropertyType } from '@waves/core';
-import { Button, Callout, iconSize, Row, Screen, Text, useTheme } from '@waves/ui';
+import {
+  currencySymbol,
+  type CurrencyCode,
+  type PropertyType,
+  type RentFrequency,
+} from '@waves/core';
+import {
+  AmountField,
+  Button,
+  Callout,
+  Card,
+  iconSize,
+  Row,
+  Screen,
+  Sheet,
+  Text,
+  Toggle,
+  useTheme,
+} from '@waves/ui';
 
 import { PersonalGuard } from '@/components/PersonalGuard';
 import { FieldLabel, SelectField } from '@/components/company/EntryForm';
+import { CurrencySheet } from '@/components/expense/CurrencySheet';
 import { PlainHeader } from '@/components/standard';
-import { YesNoPills } from '@/components/wealth/FormParts';
-import { TENANT_STEPS, TenantFlow, type TenantDraft } from '@/components/wealth/TenantFlow';
+import { Pick } from '@/components/wealth/parts';
 import { todayIso } from '@/data/personal';
 import {
   FREE_CAP_ERROR,
   useMyMemberId,
   useOwnPropertyCount,
-  useSpaceName,
   useWealthWrites,
   type RentalDraft,
   useSpaceCurrency,
 } from '@/data/personalWealth';
-import { useStrings } from '@/i18n';
+import { fill, useStrings } from '@/i18n';
 import { useBottomClearance } from '@/lib/clearance';
-import { CurrencyPickField } from '@/components/personal/CurrencyPickField';
 import { useEntitlement } from '@/lib/useEntitlement';
 import { router } from '@/lib/navigation';
 import { friendlyError } from '@/lib/errors';
 import { writesReady } from '@/lib/rentalScope';
-import { useAuth } from '@/lib/auth';
-import { atPropertyLimit, regionOf } from '@/lib/wealthPlan';
+import { atPropertyLimit, quickTenant } from '@/lib/wealthPlan';
 import { PROPERTY_ICON } from '@/lib/wizardIcons';
 
-/** The mockup's six cards; `other` stays a valid stored type but is not offered. */
-const SHOWN_TYPES = PROPERTY_TYPES.filter((v) => v !== 'other');
+/** The picker's five cards; `room` and `other` stay valid stored types but are not offered. */
+const SHOWN_TYPES: readonly PropertyType[] = ['house', 'apartment', 'shop', 'commercial', 'land'];
+const FREQS: readonly RentFrequency[] = ['monthly', 'quarterly', 'yearly'];
+const INCREASES = [3, 5, 7, 10];
 
 function AddBody() {
   const theme = useTheme();
   const clearance = useBottomClearance();
-  const { t } = useStrings();
+  const { t, locale } = useStrings();
   const w = t.wealth;
   const { space } = useLocalSearchParams<{ space?: string }>();
   const defaultCurrency = useSpaceCurrency(space);
   const [currency, setCurrency] = useState<string>(defaultCurrency);
   const writes = useWealthWrites(space);
   const ownCount = useOwnPropertyCount(space);
-  const subtitle = useSpaceName(space);
   const { isPro } = useEntitlement();
   const [today] = useState(() => todayIso());
 
   const [type, setType] = useState<PropertyType>('house');
   const [name, setName] = useState('');
-  const [rented, setRented] = useState<'yes' | 'no'>('no');
-  const [stage, setStage] = useState<'form' | 'tenant'>('form');
-  const [tenant, setTenant] = useState<TenantDraft | null>(null);
+  const [rented, setRented] = useState(false);
+  const [rent, setRent] = useState(0n);
+  const [frequency, setFrequency] = useState<RentFrequency>('monthly');
+  const [increase, setIncrease] = useState<number | null>(null);
+  const [tenantName, setTenantName] = useState('');
+  const [tenantPhone, setTenantPhone] = useState('');
+  const [sheet, setSheet] = useState<'currency' | 'increase' | null>(null);
   const [error, setError] = useState<string | null>(null);
   const memberId = useMyMemberId(space);
-  const { profile } = useAuth();
 
-  const isRented = rented === 'yes';
   const loaded = writesReady(space, memberId);
-  const ready = loaded;
 
-  const save = async (tn: TenantDraft | null): Promise<void> => {
+  const save = async (): Promise<void> => {
     setError(null);
     if (atPropertyLimit(ownCount, isPro)) {
       router.push('/paywall');
@@ -78,7 +95,17 @@ function AddBody() {
       name: name.trim() || w.propertyTypes[type],
       currency: currency as CurrencyCode,
       today,
-      tenant: tn,
+      tenant: rented
+        ? quickTenant({
+            name: tenantName,
+            phone: tenantPhone,
+            rent,
+            frequency,
+            escalationPct: increase,
+            today,
+            fallbackName: w.tenantRow,
+          })
+        : null,
     };
     try {
       await writes.createRental(draft);
@@ -88,38 +115,53 @@ function AddBody() {
         router.push('/paywall');
         return;
       }
-      // The write never reached the phone: back to the form, tenant kept, and say so.
-      setStage('form');
       setError(friendlyError(error, t.couldNotSave, 'rentals.add.save'));
     }
   };
 
-  if (stage === 'tenant') {
-    return (
-      <TenantFlow
-        currency={currency as CurrencyCode}
-        region={regionOf(profile?.country_code)}
-        today={today}
-        offset={0}
-        total={TENANT_STEPS}
-        onSkip={() => void save(null)}
-        onDone={(done) => {
-          setTenant(done);
-          void save(done);
-        }}
-      />
-    );
-  }
+  const field = {
+    minHeight: 46,
+    flexDirection: 'row' as const,
+    alignItems: 'center' as const,
+    gap: theme.spacing.sm,
+    paddingHorizontal: theme.spacing.md,
+    borderRadius: theme.radius.lg,
+    borderWidth: 1,
+    borderColor: theme.color.border,
+  };
+  const input = {
+    flex: 1,
+    fontSize: 16,
+    color: theme.color.text,
+    paddingVertical: 12,
+  };
+  const textField = (
+    icon: 'business-outline' | 'person-outline' | 'call-outline',
+    value: string,
+    onChange: (v: string) => void,
+    placeholder: string,
+    keyboardType?: 'phone-pad',
+  ) => (
+    <SelectField
+      label={placeholder}
+      icon={icon}
+      input={
+        <TextInput
+          value={value}
+          onChangeText={onChange}
+          placeholder={placeholder}
+          placeholderTextColor={theme.color.textFaint}
+          accessibilityLabel={placeholder}
+          keyboardType={keyboardType}
+          style={input}
+        />
+      }
+    />
+  );
 
   return (
     <Screen edges={[]}>
-      <PlainHeader
-        title={w.addProperty}
-        subtitle={subtitle}
-        subtitleIcon={
-          <Ionicons name="people-outline" size={iconSize.sm} color={theme.color.textMuted} />
-        }
-      />
+      <PlainHeader title={w.addProperty} />
       <ScrollView
         keyboardShouldPersistTaps="handled"
         contentContainerStyle={{
@@ -129,84 +171,144 @@ function AddBody() {
         }}
       >
         <FieldLabel>{w.propertyTypeLabel}</FieldLabel>
-        {[SHOWN_TYPES.slice(0, 3), SHOWN_TYPES.slice(3)].map((line) => (
-          <Row key={line[0]} style={{ gap: theme.spacing.sm }}>
-            {line.map((v) => {
-              const selected = v === type;
-              return (
+        <Row accessibilityRole="radiogroup" style={{ gap: theme.spacing.sm }}>
+          {SHOWN_TYPES.map((v) => {
+            const selected = v === type;
+            return (
+              <Pressable
+                key={v}
+                accessibilityRole="radio"
+                accessibilityState={{ selected }}
+                accessibilityLabel={w.propertyTypes[v]}
+                onPress={() => setType(v)}
+                style={{
+                  flex: 1,
+                  minHeight: 72,
+                  alignItems: 'center',
+                  justifyContent: 'center',
+                  gap: theme.spacing.xs,
+                  borderRadius: theme.radius.lg,
+                  borderWidth: selected ? 2 : 1,
+                  borderColor: selected ? theme.color.brand : theme.color.border,
+                  backgroundColor: selected ? theme.color.brandSoft : theme.color.surface,
+                }}
+              >
+                <Ionicons
+                  name={PROPERTY_ICON[v]}
+                  size={iconSize.lg}
+                  color={selected ? theme.color.brand : theme.color.textMuted}
+                />
+                <Text
+                  variant="micro"
+                  numberOfLines={1}
+                  style={{ fontWeight: selected ? '700' : '500' }}
+                >
+                  {w.propertyTypes[v]}
+                </Text>
+                {selected ? (
+                  <View
+                    style={{
+                      position: 'absolute',
+                      top: -8,
+                      right: -4,
+                      width: 20,
+                      height: 20,
+                      borderRadius: 10,
+                      alignItems: 'center',
+                      justifyContent: 'center',
+                      backgroundColor: theme.color.brand,
+                    }}
+                  >
+                    <Ionicons name="checkmark" size={iconSize.xs} color={theme.color.onBrand} />
+                  </View>
+                ) : null}
+              </Pressable>
+            );
+          })}
+        </Row>
+
+        <FieldLabel>{w.propertyNameLabel}</FieldLabel>
+        {textField('business-outline', name, setName, w.propNamePlaceholder)}
+
+        <Card style={{ gap: theme.spacing.md }}>
+          <Row style={{ alignItems: 'center', justifyContent: 'space-between' }}>
+            <Text variant="heading">{w.rentDetails}</Text>
+            <Row style={{ alignItems: 'center', gap: theme.spacing.sm }}>
+              <Text variant="body">{w.currentlyRented}</Text>
+              <Toggle
+                value={rented}
+                onValueChange={setRented}
+                accessibilityLabel={w.currentlyRented}
+              />
+            </Row>
+          </Row>
+          {rented ? (
+            <>
+              <FieldLabel>{w.rentAmountLabel}</FieldLabel>
+              <View style={field}>
+                {/* The space's currency; tapping the symbol picks another (a property abroad). */}
                 <Pressable
-                  key={v}
-                  accessibilityRole="radio"
-                  accessibilityState={{ selected }}
-                  accessibilityLabel={w.propertyTypes[v]}
-                  onPress={() => setType(v)}
+                  accessibilityRole="button"
+                  accessibilityLabel={`${t.captures.currencyPickerTitle}: ${currency}`}
+                  onPress={() => setSheet('currency')}
                   style={{
-                    flex: 1,
-                    minHeight: 72,
-                    alignItems: 'center',
+                    minWidth: 32,
+                    alignSelf: 'stretch',
                     justifyContent: 'center',
-                    gap: theme.spacing.xs,
-                    borderRadius: theme.radius.lg,
-                    borderWidth: selected ? 2 : 1,
-                    borderColor: selected ? theme.color.brand : theme.color.border,
-                    backgroundColor: selected ? theme.color.brandSoft : theme.color.surface,
+                    borderRightWidth: 1,
+                    borderRightColor: theme.color.border,
+                    paddingRight: theme.spacing.md,
                   }}
                 >
-                  <Ionicons
-                    name={PROPERTY_ICON[v]}
-                    size={iconSize.lg}
-                    color={selected ? theme.color.brand : theme.color.textMuted}
-                  />
-                  <Text variant="body" style={{ fontWeight: selected ? '700' : '500' }}>
-                    {w.propertyTypes[v]}
+                  <Text variant="body" style={{ fontWeight: '700' }}>
+                    {currencySymbol(currency, locale)}
                   </Text>
-                  {selected ? (
-                    <View
-                      style={{
-                        position: 'absolute',
-                        top: -8,
-                        right: -6,
-                        width: 22,
-                        height: 22,
-                        borderRadius: 11,
-                        alignItems: 'center',
-                        justifyContent: 'center',
-                        backgroundColor: theme.color.brand,
-                      }}
-                    >
-                      <Ionicons name="checkmark" size={iconSize.sm} color={theme.color.onBrand} />
-                    </View>
-                  ) : null}
                 </Pressable>
-              );
-            })}
-          </Row>
-        ))}
-        <FieldLabel>{w.propertyNameLabel}</FieldLabel>
-        <SelectField
-          label={w.propertyNameLabel}
-          icon="home-outline"
-          input={
-            <TextInput
-              value={name}
-              onChangeText={setName}
-              placeholder={w.propNamePlaceholder}
-              placeholderTextColor={theme.color.textFaint}
-              accessibilityLabel={w.propertyNameLabel}
-              style={{ flex: 1, fontSize: 16, color: theme.color.text, paddingVertical: 12 }}
-            />
-          }
-        />
-        <CurrencyPickField value={currency} onPick={setCurrency} />
-        <FieldLabel>{w.currentlyRentedQ}</FieldLabel>
-        <YesNoPills
-          value={rented}
-          onChange={setRented}
-          options={[
-            { value: 'yes', label: w.yes },
-            { value: 'no', label: w.no },
-          ]}
-        />
+                <View style={{ flex: 1 }}>
+                  <AmountField
+                    currency={currency as CurrencyCode}
+                    value={rent}
+                    onChange={setRent}
+                    size="compact"
+                    align="start"
+                    showSymbol={false}
+                    label={w.enterAmount}
+                  />
+                </View>
+              </View>
+              <Row style={{ alignItems: 'center', gap: theme.spacing.md }}>
+                <Text variant="body">{w.paymentEvery}</Text>
+                <View style={{ flex: 1 }}>
+                  <Pick<RentFrequency>
+                    value={frequency}
+                    options={FREQS.map((f) => ({ value: f, label: w.frequencies[f] }))}
+                    onPick={setFrequency}
+                  />
+                </View>
+              </Row>
+              <SelectField
+                label={w.rentIncreaseOpt}
+                icon="trending-up-outline"
+                text={increase === null ? w.noIncrease : fill(w.escalationPct, { pct: increase })}
+                onPress={() => setSheet('increase')}
+              />
+            </>
+          ) : null}
+        </Card>
+
+        {rented ? (
+          <>
+            <FieldLabel>{w.tenantOptional}</FieldLabel>
+            {textField('person-outline', tenantName, setTenantName, w.tenantNameLabel)}
+            {textField(
+              'call-outline',
+              tenantPhone,
+              setTenantPhone,
+              w.tenantPhoneLabel,
+              'phone-pad',
+            )}
+          </>
+        ) : null}
       </ScrollView>
       <View
         style={{
@@ -216,20 +318,60 @@ function AddBody() {
       >
         {error ? <Callout tone="negative">{error}</Callout> : null}
         <Button
-          label={
-            !loaded
-              ? t.common.loading
-              : isRented && !tenant
-                ? t.personalSetup.cont
-                : w.savePropertyBtn
-          }
-          disabled={!ready}
+          label={loaded ? w.savePropertyBtn : t.common.loading}
+          disabled={!loaded || (rented && rent <= 0n)}
           fullWidth
-          onPress={() =>
-            isRented && !tenant ? setStage('tenant') : void save(isRented ? tenant : null)
-          }
+          onPress={() => void save()}
         />
       </View>
+
+      {sheet === 'currency' ? (
+        <CurrencySheet
+          value={currency}
+          onPick={(code) => {
+            setCurrency(code);
+            setRent(0n);
+            setSheet(null);
+          }}
+          onClose={() => setSheet(null)}
+        />
+      ) : null}
+      <Sheet
+        visible={sheet === 'increase'}
+        onClose={() => setSheet(null)}
+        title={w.rentIncreaseOpt}
+        closeLabel={t.common.close}
+      >
+        {[null, ...INCREASES].map((pct) => {
+          const label = pct === null ? w.noIncrease : fill(w.escalationPct, { pct });
+          const selected = pct === increase;
+          return (
+            <Pressable
+              key={label}
+              accessibilityRole="button"
+              accessibilityLabel={label}
+              accessibilityState={{ selected }}
+              onPress={() => {
+                setIncrease(pct);
+                setSheet(null);
+              }}
+              style={{
+                flexDirection: 'row',
+                alignItems: 'center',
+                minHeight: 48,
+                gap: theme.spacing.md,
+              }}
+            >
+              <Text variant="body" style={{ flex: 1, fontWeight: selected ? '700' : '400' }}>
+                {label}
+              </Text>
+              {selected ? (
+                <Ionicons name="checkmark" size={iconSize.md} color={theme.color.brand} />
+              ) : null}
+            </Pressable>
+          );
+        })}
+      </Sheet>
     </Screen>
   );
 }

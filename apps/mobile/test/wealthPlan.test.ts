@@ -16,6 +16,7 @@ import {
   cadenceFor,
   depositTerm,
   monthRent,
+  quickTenant,
   monthTotals,
   stripMark,
   planWealthReminders,
@@ -345,5 +346,28 @@ describe('rental detail hero', () => {
     expect(heroCaptionKey('due')).toBe('dueThisMonthCap');
     expect(heroCaptionKey('overdue')).toBe('statusOverdue');
     expect(heroCaptionKey('vacant')).toBe('statusVacant');
+  });
+});
+
+describe('quickTenant', () => {
+  it('starts today, due on today, no deposit, open-ended', () => {
+    const tn = quickTenant({
+      name: '  ',
+      phone: '',
+      rent: 5000n,
+      frequency: 'quarterly',
+      escalationPct: 5,
+      today: '2026-12-05',
+      fallbackName: 'Tenant',
+    });
+    expect(tn).toMatchObject({
+      name: 'Tenant',
+      day: 5,
+      deposit: 0n,
+      startDate: '2026-12-05',
+      endDate: null,
+      frequency: 'quarterly',
+      escalationPct: 5,
+    });
   });
 });

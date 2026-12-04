@@ -4,6 +4,7 @@
  * Region only changes hint text and the deposit word, never a stored value.
  */
 
+import type { RentalDraft } from '@/data/personalWealth';
 import {
   addPlanDays,
   monthKey,
@@ -916,4 +917,30 @@ export function yearTotalsCsv(
   ]
     .map((r) => r.map(csvCell).join(','))
     .join('\n');
+}
+
+/**
+ * The one-screen "Add property" tenancy: only rent, cadence, increase, name and phone are asked.
+ * It starts today, due on today's day of the month, no deposit, open-ended (all editable later).
+ */
+export function quickTenant(input: {
+  name: string;
+  phone: string;
+  rent: bigint;
+  frequency: RentFrequency;
+  escalationPct: number | null;
+  today: string;
+  fallbackName: string;
+}): NonNullable<RentalDraft['tenant']> {
+  return {
+    name: input.name.trim() || input.fallbackName,
+    phone: input.phone,
+    rent: input.rent,
+    frequency: input.frequency,
+    day: Number(input.today.slice(8, 10)),
+    deposit: 0n,
+    startDate: input.today,
+    endDate: null,
+    escalationPct: input.escalationPct,
+  };
 }
