@@ -280,6 +280,22 @@ interface SyncRequest {
   deviceId?: string;
   mutations?: MutationEnvelope[];
   cursors?: Record<string, number>;
+  /** Row kinds the client can parse beyond the original set; old builds send none. */
+  caps?: string[];
+}
+
+/**
+ * An owner's write-off of an advance, for a client that did not declare `advance_writeoff`: the same money
+ * as cash handed back (+amount to what the company owes), a kind every build already parses.
+ */
+export function downlevelEntryRow(row: Record<string, unknown>): Record<string, unknown> {
+  if (row.entry_kind !== 'advance_writeoff') return row;
+  return {
+    ...row,
+    entry_kind: 'reimbursement',
+    direction: 'employee_to_company',
+    reimbursement_details: null,
+  };
 }
 
 type Outcome =
@@ -588,7 +604,14 @@ serveWithCors(async (request) => {
       changes,
       cursors: nextCursors,
       hasMore,
-    } = await pull(caller, groupIds, cursors, profileId, session.touchedGroups);
+    } = await pull(
+      caller,
+      groupIds,
+      cursors,
+      profileId,
+      session.touchedGroups,
+      new Set(body.caps ?? []),
+    );
     // Any phone that is not an owner's may still hold detail it can no longer read (an employee
     // moved to another manager, a manager demoted); owners see everyone, so they never purge.
     const managerGroupIds = mine.filter((row) => row.role !== 'admin').map((row) => row.group_id);
@@ -2682,6 +2705,7 @@ export async function pull(
   cursors: Record<string, number>,
   profileId: string,
   mustInclude: ReadonlySet<string> = new Set(),
+  caps: ReadonlySet<string> = new Set(),
 ): Promise<{ changes: SyncChange[]; cursors: Record<string, number>; hasMore: boolean }> {
   const changes: SyncChange[] = [];
   const nextCursors: Record<string, number> = {};
@@ -2832,7 +2856,10 @@ export async function pull(
           table,
           groupId,
           seq: Number(record.updated_seq ?? 0),
-          row: record,
+          row:
+            table === 'company_entries' && !caps.has('advance_writeoff')
+              ? downlevelEntryRow(record)
+              : record,
         });
       }
       if (rows.length === MAX_ROWS_PER_TABLE) {

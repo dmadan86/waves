@@ -33,6 +33,7 @@ import {
   SyncTable,
   type MirrorRow,
   type MirrorState,
+  SYNC_CAPS,
   type MutationEnvelope,
   type QueuedMutation,
   type SyncChange,
@@ -693,6 +694,7 @@ export class SyncEngine {
         backend.functions.invoke('sync', {
           body: {
             deviceId: 'mobile',
+            caps: SYNC_CAPS,
             mutations: batch.map((item) => ({
               clientMutationId: item.clientMutationId,
               kind: item.kind,

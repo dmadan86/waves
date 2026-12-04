@@ -1037,8 +1037,13 @@ export interface GroupMuteClearPayload {
   readonly muteId: string;
 }
 
+/** What this build can parse, sent with every sync. A server never sends a client a row kind it did not declare. */
+export const SYNC_CAPS: readonly string[] = ['advance_writeoff'];
+
 export interface SyncRequest {
   readonly deviceId: string;
+  /** Row kinds beyond the original set this client understands (see SYNC_CAPS); absent on old builds. */
+  readonly caps?: readonly string[];
   readonly mutations: readonly MutationEnvelope[];
   /** Cursor per group the client already has, keyed by group id. */
   readonly cursors: Readonly<Record<string, number>>;
