@@ -150,8 +150,13 @@ export function TourOverlay() {
       : Math.abs(cardTop - (hole.y - CARD_GAP - cardH)) < 1
     : false;
 
+  // box-none, never the default: the container must not be a touch target itself.
+  // Only its children (the dim scrim rects, the hole catcher, the card) take
+  // touches. If the fade-in animation stalls at opacity 0 (seen on iOS), those
+  // children become alpha-0 and stop hit-testing, so touches fall through to Home
+  // instead of a full-screen invisible layer freezing the app with no way out.
   return (
-    <View style={{ position: 'absolute', top: 0, left: 0, right: 0, bottom: 0 }}>
+    <View pointerEvents="box-none" style={{ position: 'absolute', top: 0, left: 0, right: 0, bottom: 0 }}>
       {/* The scrim. Four rects around the hole keep the target lit and swallow
           every tap on the dim area, so nothing behind the tour is reachable. */}
       {hole ? (
