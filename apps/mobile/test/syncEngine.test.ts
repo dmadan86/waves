@@ -317,6 +317,18 @@ describe('runFlush on a fresh install', () => {
     expect(engine.getState().status).toBe('offline');
     expect(groupIds(engine.getState().mirror)).toEqual([]);
   });
+
+  it('still sends on a link Android could not validate (proxy, VPN, blocked probe URL)', async () => {
+    // Connected, but the OS's own reachability probe failed: our host may well answer.
+    h.net.mockResolvedValue({ isConnected: true, isInternetReachable: false });
+    h.invoke.mockResolvedValue({ data: discoveryResponse(), error: null });
+
+    const engine = new SyncEngine();
+    await engine.flush();
+
+    expect(h.invoke).toHaveBeenCalledTimes(1);
+    expect(groupIds(engine.getState().mirror)).toEqual(['g-goa']);
+  });
 });
 
 describe('runFlush once groups are already known', () => {
