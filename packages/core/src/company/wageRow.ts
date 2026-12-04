@@ -107,7 +107,7 @@ export function parseSignedMinor(textValue: string, currency: CurrencyCode): big
   if (t === '') return 0n;
   const negative = t.startsWith('-') || t.startsWith('−');
   const body = negative || t.startsWith('+') ? t.slice(1) : t;
-  if (!/^\d*\.?\d*$/.test(body) || body === '' || body === '.') return null;
+  if (!/^(?:\d+(?:\.\d*)?|\.\d+)$/.test(body)) return null;
   const v = parseMinorInput(body, currency);
   return negative ? -v : v;
 }

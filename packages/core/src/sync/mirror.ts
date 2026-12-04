@@ -2540,7 +2540,11 @@ export function materialiseAttendance(
 /** "8.00" -> "8", "2.50" -> "2.5": the way an hours figure is typed and shown. */
 function trimDecimal(v: string | number): string {
   const s = String(v);
-  return s.includes('.') ? s.replace(/0+$/, '').replace(/\.$/, '') : s;
+  if (!s.includes('.')) return s;
+  let end = s.length;
+  while (s[end - 1] === '0') end--; // no regex: /0+$/ is quadratic on long runs of zeros
+  if (s[end - 1] === '.') end--;
+  return s.slice(0, end);
 }
 
 export interface MirrorWorkTask {
