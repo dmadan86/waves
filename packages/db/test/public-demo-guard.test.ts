@@ -69,10 +69,9 @@ describe('public demo guard', () => {
     await join(demoGroup, demo2); // two demos together is fine
     await expect(join(demoGroup, real)).rejects.toThrow(/PUBLIC_DEMO/);
     await expect(join(realGroup, demo)).rejects.toThrow(/PUBLIC_DEMO/);
-    await client.query(
-      `INSERT INTO group_members (group_id, ghost_name) VALUES ($1, 'Ghost')`,
-      [demoGroup],
-    ); // a ghost is nobody
+    await client.query(`INSERT INTO group_members (group_id, ghost_name) VALUES ($1, 'Ghost')`, [
+      demoGroup,
+    ]); // a ghost is nobody
   });
 
   it('refuses invite links for a demo group, and allows them elsewhere', async () => {
@@ -120,7 +119,10 @@ describe('public demo guard', () => {
     const demo = await profile(true);
     const real = await profile();
     for (const id of [demo, real]) {
-      await client.query(`INSERT INTO auth.users (id, email) VALUES ($1, $2)`, [id, `${id}@x.test`]);
+      await client.query(`INSERT INTO auth.users (id, email) VALUES ($1, $2)`, [
+        id,
+        `${id}@x.test`,
+      ]);
     }
     const upd = (id: string, set: string) =>
       client.query(`UPDATE auth.users SET ${set} WHERE id = $1`, [id]);

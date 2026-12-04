@@ -25,7 +25,8 @@ const PASSWORD = need('DEMO_PASSWORD');
 const EMAIL = process.env.DEMO_EMAIL ?? 'wavesapp.hq+demo-hn@gmail.com';
 const allowUnguarded = process.argv.includes('--allow-unguarded');
 // Only ever a +demo- alias: the script deletes this account, so it must not be pointable at a real one.
-if (!/^wavesapp\.hq\+demo-[a-z0-9-]+@gmail\.com$/i.test(EMAIL)) throw new Error(`refusing: ${EMAIL} is not a demo address`);
+if (!/^wavesapp\.hq\+demo-[a-z0-9-]+@gmail\.com$/i.test(EMAIL))
+  throw new Error(`refusing: ${EMAIL} is not a demo address`);
 
 const svc = createClient(URL_, SERVICE, { auth: { persistSession: false } });
 const anon = createClient(URL_, ANON, { auth: { persistSession: false } });
@@ -44,7 +45,9 @@ async function findUser(): Promise<string | null> {
 /** true when the guard table exists. */
 async function setFlag(id: string, on: boolean): Promise<boolean> {
   const q = svc.from('public_demo_accounts');
-  const { error } = on ? await q.upsert({ profile_id: id, note: 'Show HN demo' }) : await q.delete().eq('profile_id', id);
+  const { error } = on
+    ? await q.upsert({ profile_id: id, note: 'Show HN demo' })
+    : await q.delete().eq('profile_id', id);
   if (!error) return true;
   if (/public_demo_accounts|schema cache|does not exist/i.test(error.message)) return false;
   throw error;
@@ -60,7 +63,11 @@ async function wipe(): Promise<void> {
   const id = await findUser();
   if (!id) return;
   // The target must be the flagged demo user (or, before the guard exists, only with --allow-unguarded).
-  const { data: flag, error: flagError } = await svc.from('public_demo_accounts').select('profile_id').eq('profile_id', id).maybeSingle();
+  const { data: flag, error: flagError } = await svc
+    .from('public_demo_accounts')
+    .select('profile_id')
+    .eq('profile_id', id)
+    .maybeSingle();
   if (flagError ? !allowUnguarded : !flag && !allowUnguarded) {
     throw new Error('refusing to delete: the account is not flagged as the public demo');
   }
@@ -71,7 +78,11 @@ async function wipe(): Promise<void> {
   }
   const res = await fetch(`${URL_}/functions/v1/account-delete`, {
     method: 'POST',
-    headers: { Authorization: `Bearer ${session.access_token}`, apikey: ANON, 'content-type': 'application/json' },
+    headers: {
+      Authorization: `Bearer ${session.access_token}`,
+      apikey: ANON,
+      'content-type': 'application/json',
+    },
     body: JSON.stringify({ reason: 'nightly demo reset' }),
   });
   if (!res.ok) throw new Error(`account-delete ${res.status}: ${await res.text()}`);
@@ -88,9 +99,12 @@ async function create(): Promise<string> {
   const flagged = await setFlag(data.user.id, true);
   if (!flagged && !allowUnguarded) {
     await svc.auth.admin.deleteUser(data.user.id);
-    throw new Error('guard migration not deployed (no public_demo_accounts table): refusing to leave a public login unguarded');
+    throw new Error(
+      'guard migration not deployed (no public_demo_accounts table): refusing to leave a public login unguarded',
+    );
   }
-  if (!flagged) console.warn('WARNING: demo account is NOT guarded yet. Do not publish the password.');
+  if (!flagged)
+    console.warn('WARNING: demo account is NOT guarded yet. Do not publish the password.');
   return data.user.id;
 }
 
@@ -113,17 +127,31 @@ async function seed(): Promise<void> {
     }),
   );
   const call = async (name: string, args: Json): Promise<Json> => {
-    const r = (await mcp.callTool({ name, arguments: args })) as { isError?: boolean; content: { text: string }[] };
+    const r = (await mcp.callTool({ name, arguments: args })) as {
+      isError?: boolean;
+      content: { text: string }[];
+    };
     const text = r.content?.[0]?.text ?? '{}';
     if (r.isError) throw new Error(`${name}: ${text}`);
     return JSON.parse(text) as Json;
   };
   const key = (s: string) => `demo-hn-${s}-${Date.now()}`.slice(0, 64);
-  const date = (daysAgo: number) => new Date(Date.now() - daysAgo * 86400000).toISOString().slice(0, 10);
+  const date = (daysAgo: number) =>
+    new Date(Date.now() - daysAgo * 86400000).toISOString().slice(0, 10);
   const group = async (name: string, type: string, emoji: string, people: string[]) => {
-    const { groupId } = (await call('create_group', { idempotencyKey: key(name), name, type, currency: 'INR', emoji })) as { groupId: string };
+    const { groupId } = (await call('create_group', {
+      idempotencyKey: key(name),
+      name,
+      type,
+      currency: 'INR',
+      emoji,
+    })) as { groupId: string };
     await call('add_people', { groupId, names: people });
-    const members = (await call('list_members', { groupId })) as unknown as { memberId?: string; id?: string; name: string }[];
+    const members = (await call('list_members', { groupId })) as unknown as {
+      memberId?: string;
+      id?: string;
+      name: string;
+    }[];
     const id = (n: string) => {
       const m = members.find((x) => x.name === n);
       return (m?.memberId ?? m?.id) as string;
@@ -131,20 +159,57 @@ async function seed(): Promise<void> {
     return { groupId, id, members };
   };
   const spend = (groupId: string, description: string, rupees: number, extra: Json = {}) =>
-    call('add_expense', { idempotencyKey: key(description), groupId, description, amount: String(rupees * 100), ...extra });
+    call('add_expense', {
+      idempotencyKey: key(description),
+      groupId,
+      description,
+      amount: String(rupees * 100),
+      ...extra,
+    });
 
   // 1. A trip.
   const trip = await group('Goa trip', 'trip', '🏖️', ['Asha', 'Ravi', 'Meera']);
-  await spend(trip.groupId, 'Beach shack dinner', 4800, { people: ['Asha', 'Ravi', 'Meera'], category: 'food', expenseDate: date(6) });
-  await spend(trip.groupId, 'Scooter rental', 2400, { paidBy: trip.id('Ravi'), people: ['Asha', 'Ravi', 'Meera'], expenseDate: date(5) });
-  await spend(trip.groupId, 'Villa, 3 nights', 18000, { paidBy: trip.id('Asha'), people: ['Asha', 'Ravi', 'Meera'], category: 'stay', expenseDate: date(7) });
-  await spend(trip.groupId, 'Cab from the airport', 1500, { paidBy: trip.id('Meera'), people: ['Asha', 'Ravi', 'Meera'], expenseDate: date(7) });
+  await spend(trip.groupId, 'Beach shack dinner', 4800, {
+    people: ['Asha', 'Ravi', 'Meera'],
+    category: 'food',
+    expenseDate: date(6),
+  });
+  await spend(trip.groupId, 'Scooter rental', 2400, {
+    paidBy: trip.id('Ravi'),
+    people: ['Asha', 'Ravi', 'Meera'],
+    expenseDate: date(5),
+  });
+  await spend(trip.groupId, 'Villa, 3 nights', 18000, {
+    paidBy: trip.id('Asha'),
+    people: ['Asha', 'Ravi', 'Meera'],
+    category: 'stay',
+    expenseDate: date(7),
+  });
+  await spend(trip.groupId, 'Cab from the airport', 1500, {
+    paidBy: trip.id('Meera'),
+    people: ['Asha', 'Ravi', 'Meera'],
+    expenseDate: date(7),
+  });
 
   // 2. A flat.
   const flat = await group('Flat 4B', 'home', '🏠', ['Karan', 'Isha']);
-  await spend(flat.groupId, 'Electricity bill', 1840, { people: ['Karan', 'Isha'], category: 'bills', expenseDate: date(10) });
-  await spend(flat.groupId, 'Wi-Fi', 799, { paidBy: flat.id('Karan'), people: ['Karan', 'Isha'], category: 'bills', expenseDate: date(9) });
-  await spend(flat.groupId, 'Groceries', 2350, { paidBy: flat.id('Isha'), people: ['Karan', 'Isha'], category: 'groceries', expenseDate: date(2) });
+  await spend(flat.groupId, 'Electricity bill', 1840, {
+    people: ['Karan', 'Isha'],
+    category: 'bills',
+    expenseDate: date(10),
+  });
+  await spend(flat.groupId, 'Wi-Fi', 799, {
+    paidBy: flat.id('Karan'),
+    people: ['Karan', 'Isha'],
+    category: 'bills',
+    expenseDate: date(9),
+  });
+  await spend(flat.groupId, 'Groceries', 2350, {
+    paidBy: flat.id('Isha'),
+    people: ['Karan', 'Isha'],
+    category: 'groceries',
+    expenseDate: date(2),
+  });
 
   // 3. Two families on one weekend away: the family split.
   const farm = await group('Farmhouse weekend', 'event', '🌳', ['Pooja', 'Aman', 'Sana']);
@@ -157,15 +222,39 @@ async function seed(): Promise<void> {
     global: { headers: { Authorization: `Bearer ${session.access_token}` } },
   })
     .from('groups')
-    .update({ units: { sharma: { name: 'The Sharmas', members: sharmas, head: meId }, verma: { name: 'The Vermas', members: vermas, head: vermas[0] } } })
+    .update({
+      units: {
+        sharma: { name: 'The Sharmas', members: sharmas, head: meId },
+        verma: { name: 'The Vermas', members: vermas, head: vermas[0] },
+      },
+    })
     .eq('id', farm.groupId);
   if (error) throw new Error(`families: ${error.message}`);
-  await spend(farm.groupId, 'Farmhouse rental', 12000, { participants: [...sharmas, ...vermas], split: { kind: 'units', units: { sharma: sharmas, verma: vermas } }, expenseDate: date(3) });
-  await spend(farm.groupId, 'Barbecue and drinks', 3600, { paidBy: farm.id('Aman'), participants: [...sharmas, ...vermas], split: { kind: 'units', units: { sharma: sharmas, verma: vermas } }, expenseDate: date(3) });
+  await spend(farm.groupId, 'Farmhouse rental', 12000, {
+    participants: [...sharmas, ...vermas],
+    split: { kind: 'units', units: { sharma: sharmas, verma: vermas } },
+    expenseDate: date(3),
+  });
+  await spend(farm.groupId, 'Barbecue and drinks', 3600, {
+    paidBy: farm.id('Aman'),
+    participants: [...sharmas, ...vermas],
+    split: { kind: 'units', units: { sharma: sharmas, verma: vermas } },
+    expenseDate: date(3),
+  });
 
   // 4. A few one-to-one expenses.
-  for (const [person, description, rupees] of [['Ravi', 'Coffee', 240], ['Asha', 'Auto to the station', 180], ['Karan', 'Movie tickets', 700]] as const) {
-    await call('add_expense_with_person', { idempotencyKey: key(description), person, description, amount: String(rupees * 100), expenseDate: date(1) });
+  for (const [person, description, rupees] of [
+    ['Ravi', 'Coffee', 240],
+    ['Asha', 'Auto to the station', 180],
+    ['Karan', 'Movie tickets', 700],
+  ] as const) {
+    await call('add_expense_with_person', {
+      idempotencyKey: key(description),
+      person,
+      description,
+      amount: String(rupees * 100),
+      expenseDate: date(1),
+    });
   }
   await mcp.close();
 }
