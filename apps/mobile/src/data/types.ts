@@ -184,6 +184,11 @@ export interface MemberRow {
   employment_note?: string | null;
   /** Company groups: this employee's default daily bata rate, minor units (decimal string). */
   daily_rate_minor?: string | null;
+  /** Company groups: the pay type saved on this person (wage screen prefill) and its amount / rates. */
+  pay_type?: 'daily' | 'weekly' | 'monthly' | 'hourly' | 'piece' | null;
+  pay_amount_minor?: string | null;
+  hourly_rate_minor?: string | null;
+  ot_rate_minor?: string | null;
   /** Company groups: this employee's mileage rate per km, minor units (decimal string). */
   mileage_rate_minor?: string | null;
   profile?: {

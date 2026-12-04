@@ -8,6 +8,7 @@ import {
   type CompanyEntryData,
   type CompanyPoolPostPayload,
   type CompanyReimbursePayload,
+  type CompanyWageDuePayPayload,
   type CompanyWagePayPayload,
 } from '@waves/core';
 
@@ -44,6 +45,8 @@ export function useEntryActions(groupId: string) {
         ...input,
         entryId: input.entryId ?? crypto.randomUUID(),
       }),
+    payWageDue: (input: CompanyWageDuePayPayload) =>
+      mutate(MutationKind.CompanyWageDuePay, groupId, { ...input }),
     payWages: (input: CompanyWagePayPayload) =>
       mutate(MutationKind.CompanyWagePay, groupId, { ...input }),
   };

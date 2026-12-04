@@ -101,6 +101,8 @@ export enum MutationKind {
   CompanyProjectSet = 'company_project.set',
   CompanyPoolPost = 'company_pool.post',
   CompanyWagePay = 'company_wage.pay',
+  /** Pay (part of) the wages still due to a person, with no new wage period. */
+  CompanyWageDuePay = 'company_wage.due_pay',
   CompanySecondApprovalSet = 'company.second_approval_set',
   // Vendors: a named payee with a ledger (bill / advance / payment) against the company.
   CompanyVendorSet = 'company_vendor.set',
@@ -561,6 +563,11 @@ export interface CompanySettingsSetPayload {
 export interface CompanyMemberRateSetPayload {
   readonly memberId: string;
   readonly dailyRateMinor: string | null;
+  /** Pay type saved on the person; the wage screen prefills from it. Optional: older phones omit all four. */
+  readonly payType?: 'daily' | 'weekly' | 'monthly' | 'hourly' | 'piece';
+  readonly payAmountMinor?: string;
+  readonly hourlyRateMinor?: string;
+  readonly otRateMinor?: string;
 }
 
 /** Admin: the company's policy rules (`CompanyPolicies`); names the revision it edited. */
@@ -630,6 +637,9 @@ export interface CompanyAttendanceSetPayload {
   readonly day: string;
   readonly status: 'present' | 'half' | 'absent' | null;
   readonly note: string | null;
+  /** Worked and overtime hours (0 to 24, 2 decimals); omitted = keep, "0" = clear. */
+  readonly hours?: string;
+  readonly otHours?: string;
 }
 
 /** Create/edit a task (owner, manager); the employee it is for may only change status, reason and note. */
@@ -882,7 +892,8 @@ export interface CompanyWageLinePayload {
   readonly memberId: string;
   readonly projectId: string | null;
   readonly fundingManagerId: string | null;
-  readonly calcMode: 'typed' | 'days_rate' | 'fixed_weekly' | 'fixed_monthly';
+  readonly calcMode:
+    'typed' | 'days_rate' | 'fixed_weekly' | 'fixed_monthly' | 'hours_rate' | 'qty_rate';
   readonly days: string | null;
   readonly rateMinor: string | null;
   readonly fixedMinor: string | null;
@@ -892,6 +903,31 @@ export interface CompanyWageLinePayload {
   readonly expectedGrossMinor: string;
   readonly expectedRecoveryMinor: string;
   readonly expectedNetMinor: string;
+  readonly note: string | null;
+  /** hours_rate: hours worked (2 decimals) at `rateMinor`. qty_rate: quantity (3 decimals) at `rateMinor`. */
+  readonly hours?: string;
+  readonly qty?: string;
+  readonly unitLabel?: string;
+  /** Overtime on any line: round_half_up(otHours x otRateMinor) joins the wage base. */
+  readonly otHours?: string;
+  readonly otRateMinor?: string;
+  /** Advance taken back, 0..the maximum; omitted = the maximum. */
+  readonly recoveryMinor?: string;
+  readonly deductions?: readonly { readonly label: string; readonly amountMinor: string }[];
+  /** Signed, at most one major unit. */
+  readonly roundingMinor?: string;
+  /** Cash actually paid now (default: all of it); the rest stays as wages due. */
+  readonly paidMinor?: string;
+  /** Earlier wages due paid with this line. */
+  readonly dueMinor?: string;
+}
+
+/** Pay wages still due (from part payments) to one person; `entryId` makes a retry safe. */
+export interface CompanyWageDuePayPayload {
+  readonly entryId: string;
+  readonly memberId: string;
+  readonly amountMinor: string;
+  readonly paidOn: string;
   readonly note: string | null;
 }
 

@@ -187,6 +187,14 @@ export function outstandingAdvance(
       advanced += e.amount;
     else if (e.kind === 'wage_payment' && e.reimbursementId === null && e.occurredOn <= through)
       recovered += e.recoveryMinor ?? 0n;
+    // An owner's write-off clears advance without cash (kind added by the leaving flow; harmless before it exists).
+    else if (
+      (e.kind as string) === 'advance_writeoff' &&
+      e.status === 'approved' &&
+      e.reimbursementId === null &&
+      e.occurredOn <= through
+    )
+      recovered += e.amount;
     // Cash the employee handed back reduces what they still owe.
     else if (
       e.kind === 'reimbursement' &&
@@ -201,48 +209,127 @@ export function outstandingAdvance(
   return advanced > recovered ? advanced - recovered : 0n;
 }
 
+/**
+ * A decimal typed to at most `places` places ("1200.5") times a rate in minor units, rounded once,
+ * halves up. Null when the text is not a positive number of that precision. The server applies the same rule.
+ */
+export function decimalTimesRate(text: string, places: number, rateMinor: bigint): bigint | null {
+  const m = new RegExp(`^(\\d{1,9})(?:\\.(\\d{1,${places}}))?$`).exec(text.trim());
+  if (!m || rateMinor < 0n) return null;
+  const scale = 10n ** BigInt(places);
+  const units = BigInt(m[1] ?? '0') * scale + BigInt((m[2] ?? '').padEnd(places, '0') || '0');
+  if (units === 0n) return null;
+  return (units * rateMinor + scale / 2n) / scale;
+}
+
+/** Wages kept back by part payments and not yet paid, for one person. */
+export function wageDueOutstanding(entries: readonly CompanyEntry[], memberId: string): bigint {
+  let due = 0n;
+  for (const e of entries)
+    if (e.memberId === memberId && !e.deleted && e.kind === 'wage_payment')
+      due += (e.wageDueMinor ?? 0n) - (e.duePaidMinor ?? 0n);
+  return due > 0n ? due : 0n;
+}
+
 export interface WageLineInput {
   readonly calcMode: CompanyCalcMode;
   /** days_rate: "2.5" days at `rateMinor`; fixed_*: `fixedMinor`; typed: `fixedMinor` as typed. */
   readonly days?: string | null;
+  /** hours_rate: "7.5" hours at `rateMinor`. qty_rate: "1200" pieces at `rateMinor`. */
+  readonly hours?: string | null;
+  readonly qty?: string | null;
   readonly rateMinor?: bigint | null;
   readonly fixedMinor?: bigint | null;
+  /** Overtime on any line: round_half_up(otHours x otRateMinor) joins the base. */
+  readonly otHours?: string | null;
+  readonly otRateMinor?: bigint | null;
   /** Approved, unpaid bata / mileage folded into this payment. */
   readonly claimsMinor: bigint;
   readonly outstandingAdvanceMinor: bigint;
+  /** Advance taken back, 0..the maximum; null = the maximum. */
+  readonly recoveryMinor?: bigint | null;
+  readonly deductions?: readonly { readonly label: string; readonly amountMinor: bigint }[];
+  /** Signed rounding; at most `maxRoundingMinor` (one major unit) either way. */
+  readonly roundingMinor?: bigint;
+  readonly maxRoundingMinor?: bigint;
+  /** Earlier wages due paid with this line (at most `dueOutstandingMinor`). */
+  readonly dueMinor?: bigint;
+  readonly dueOutstandingMinor?: bigint;
+  /** Cash paid now; null = everything payable. The rest stays as wages due. */
+  readonly paidMinor?: bigint | null;
 }
 
 export interface WageLine {
+  /** Wage base: days / hours / pieces / fixed amount, plus overtime. Folded bata is not in it. */
   readonly base: bigint;
+  readonly overtime: bigint;
   readonly claims: bigint;
   readonly gross: bigint;
-  /** Advance taken back, capped so net is never below zero. */
+  /** Advance taken back, never above the maximum (min(outstanding, gross)). */
   readonly recovery: bigint;
+  readonly deductions: bigint;
+  readonly rounding: bigint;
+  /** gross - recovery - deductions + rounding, never negative. */
   readonly net: bigint;
   /** Advance still to recover in a later period. */
   readonly carry: bigint;
+  /** net + earlier due paid now. */
+  readonly payable: bigint;
+  /** Cash paid now. */
+  readonly paid: bigint;
+  /** Part payment: what stays owed (payable - paid). */
+  readonly due: bigint;
 }
 
-/** Null when the inputs are not a valid wage (bad days, negative amount). */
+/** Null when the inputs are not a valid wage (bad days, negative amount, recovery above the maximum, net below zero). */
 export function wageLine(input: WageLineInput): WageLine | null {
-  let base: bigint;
-  if (input.calcMode === 'days_rate') {
-    const b = allowanceAmount(input.days ?? '', input.rateMinor ?? -1n);
-    if (b === null) return null;
-    base = b;
-  } else {
-    base = input.fixedMinor ?? -1n;
+  let base: bigint | null;
+  if (input.calcMode === 'days_rate')
+    base = allowanceAmount(input.days ?? '', input.rateMinor ?? -1n);
+  else if (input.calcMode === 'hours_rate')
+    base = decimalTimesRate(input.hours ?? '', 2, input.rateMinor ?? -1n);
+  else if (input.calcMode === 'qty_rate')
+    base = decimalTimesRate(input.qty ?? '', 3, input.rateMinor ?? -1n);
+  else base = input.fixedMinor ?? -1n;
+  if (base === null) return null;
+  let overtime = 0n;
+  if (input.otHours || input.otRateMinor != null) {
+    const ot = decimalTimesRate(input.otHours ?? '', 2, input.otRateMinor ?? -1n);
+    if (ot === null) return null;
+    overtime = ot;
   }
+  base += overtime;
   if (base < 0n || input.claimsMinor < 0n || input.outstandingAdvanceMinor < 0n) return null;
   const gross = base + input.claimsMinor;
-  const recovery = input.outstandingAdvanceMinor < gross ? input.outstandingAdvanceMinor : gross;
+  const max = input.outstandingAdvanceMinor < gross ? input.outstandingAdvanceMinor : gross;
+  const recovery = input.recoveryMinor ?? max;
+  if (recovery < 0n || recovery > max) return null;
+  const list = input.deductions ?? [];
+  if (list.length > 5 || list.some((d) => d.amountMinor <= 0n || !d.label.trim())) return null;
+  const deductions = list.reduce((sum, d) => sum + d.amountMinor, 0n);
+  const rounding = input.roundingMinor ?? 0n;
+  const cap = input.maxRoundingMinor ?? 0n;
+  if (rounding !== 0n && (rounding > cap || rounding < -cap)) return null;
+  const net = gross - recovery - deductions + rounding;
+  if (net < 0n) return null;
+  const due = input.dueMinor ?? 0n;
+  if (due < 0n || due > (input.dueOutstandingMinor ?? 0n)) return null;
+  const payable = net + due;
+  const paid = input.paidMinor ?? payable;
+  if (paid < 0n || paid > payable) return null;
   return {
     base,
+    overtime,
     claims: input.claimsMinor,
     gross,
     recovery,
-    net: gross - recovery,
+    deductions,
+    rounding,
+    net,
     carry: input.outstandingAdvanceMinor - recovery,
+    payable,
+    paid,
+    due: payable - paid,
   };
 }
 
@@ -267,8 +354,16 @@ export interface WageRunDraftLine extends WageLine {
   readonly memberId: string;
   readonly calcMode: CompanyCalcMode;
   readonly days: string | null;
+  readonly hours: string | null;
+  readonly qty: string | null;
+  readonly unitLabel: string | null;
+  readonly otHours: string | null;
+  readonly otRateMinor: bigint | null;
   readonly rateMinor: bigint | null;
   readonly fixedMinor: bigint | null;
+  readonly deductionList: readonly { readonly label: string; readonly amountMinor: bigint }[];
+  /** True when the owner set the recovery (so it goes on the wire). */
+  readonly recoverySet: boolean;
   readonly claimIds: readonly { readonly entryId: string; readonly expectedVersion: number }[];
   readonly outstanding: bigint;
 }
@@ -276,8 +371,18 @@ export interface WageRunDraftLine extends WageLine {
 export interface WageTerms {
   readonly calcMode: CompanyCalcMode;
   readonly days?: string | null;
+  readonly hours?: string | null;
+  readonly qty?: string | null;
+  readonly unitLabel?: string | null;
+  readonly otHours?: string | null;
+  readonly otRateMinor?: bigint | null;
   readonly rateMinor?: bigint | null;
   readonly fixedMinor?: bigint | null;
+  readonly recoveryMinor?: bigint | null;
+  readonly deductions?: readonly { readonly label: string; readonly amountMinor: bigint }[];
+  readonly roundingMinor?: bigint;
+  readonly dueMinor?: bigint;
+  readonly paidMinor?: bigint | null;
 }
 
 /**
@@ -287,19 +392,21 @@ export interface WageTerms {
 export function buildWageRun(
   entries: readonly CompanyEntry[],
   terms: ReadonlyMap<string, WageTerms>,
-  periodEnd: string,
+  periodEnd: string | ((memberId: string) => string),
+  maxRoundingMinor = 0n,
 ): WageRunDraftLine[] {
   const out: WageRunDraftLine[] = [];
   for (const [memberId, t] of terms) {
-    const claims = wageClaims(entries, memberId, periodEnd);
-    const outstanding = outstandingAdvance(entries, memberId, periodEnd);
+    // A person who left is paid only up to their last working day, so the end can differ per person.
+    const end = typeof periodEnd === 'function' ? periodEnd(memberId) : periodEnd;
+    const claims = wageClaims(entries, memberId, end);
+    const outstanding = outstandingAdvance(entries, memberId, end);
     const line = wageLine({
-      calcMode: t.calcMode,
-      days: t.days ?? null,
-      rateMinor: t.rateMinor ?? null,
-      fixedMinor: t.fixedMinor ?? null,
+      ...t,
       claimsMinor: claims.reduce((s, c) => s + c.amount, 0n),
       outstandingAdvanceMinor: outstanding,
+      maxRoundingMinor,
+      dueOutstandingMinor: wageDueOutstanding(entries, memberId),
     });
     if (!line) continue;
     out.push({
@@ -307,8 +414,15 @@ export function buildWageRun(
       memberId,
       calcMode: t.calcMode,
       days: t.days ?? null,
+      hours: t.hours ?? null,
+      qty: t.qty ?? null,
+      unitLabel: t.unitLabel ?? null,
+      otHours: t.otHours ?? null,
+      otRateMinor: t.otRateMinor ?? null,
       rateMinor: t.rateMinor ?? null,
       fixedMinor: t.fixedMinor ?? null,
+      deductionList: t.deductions ?? [],
+      recoverySet: t.recoveryMinor != null,
       claimIds: claims.map((c) => ({ entryId: c.id, expectedVersion: c.version })),
       outstanding,
     });
@@ -320,11 +434,42 @@ export function wageRunTotals(lines: readonly WageRunDraftLine[]): {
   gross: bigint;
   recovery: bigint;
   net: bigint;
+  /** Cash going out now (net + earlier due, less what is kept back). */
+  paid: bigint;
 } {
   return lines.reduce(
-    (t, l) => ({ gross: t.gross + l.gross, recovery: t.recovery + l.recovery, net: t.net + l.net }),
-    { gross: 0n, recovery: 0n, net: 0n },
+    (t, l) => ({
+      gross: t.gross + l.gross,
+      recovery: t.recovery + l.recovery,
+      net: t.net + l.net,
+      paid: t.paid + l.paid,
+    }),
+    { gross: 0n, recovery: 0n, net: 0n, paid: 0n },
   );
+}
+
+/** The wire form of one draft line's contractor fields: only what was used, so plain lines keep their old shape. */
+export function wageLinePayload(l: WageRunDraftLine): Record<string, unknown> {
+  const out: Record<string, unknown> = {};
+  if (l.calcMode === 'hours_rate') out.hours = l.hours;
+  if (l.calcMode === 'qty_rate') {
+    out.qty = l.qty;
+    if (l.unitLabel) out.unitLabel = l.unitLabel;
+  }
+  if (l.otHours) {
+    out.otHours = l.otHours;
+    out.otRateMinor = (l.otRateMinor ?? 0n).toString();
+  }
+  if (l.recoverySet) out.recoveryMinor = l.recovery.toString();
+  if (l.deductions > 0n)
+    out.deductions = l.deductionList.map((d) => ({
+      label: d.label.trim(),
+      amountMinor: d.amountMinor.toString(),
+    }));
+  if (l.rounding !== 0n) out.roundingMinor = l.rounding.toString();
+  if (l.payable > l.net) out.dueMinor = (l.payable - l.net).toString();
+  if (l.paid !== l.payable) out.paidMinor = l.paid.toString();
+  return out;
 }
 
 // ─────────────────────────────────────────────────────────── projects ──

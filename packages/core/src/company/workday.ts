@@ -126,3 +126,26 @@ export function workedDaysText(
   const whole = Math.floor(hundredths / 100);
   return hundredths % 100 === 0 ? String(whole) : `${whole}.5`;
 }
+
+/** Hours and overtime hours marked for one person in [start, end], as typed text ("" when none): the wage prefill. */
+export function attendanceHoursText(
+  marks: Iterable<{
+    memberId: string;
+    day: string;
+    hours?: string | undefined;
+    otHours?: string | undefined;
+  }>,
+  memberId: string,
+  start: string,
+  end: string,
+): { hours: string; otHours: string } {
+  let h = 0;
+  let ot = 0;
+  for (const m of marks) {
+    if (m.memberId !== memberId || m.day < start || m.day > end) continue;
+    h += Math.round(Number(m.hours ?? 0) * 100);
+    ot += Math.round(Number(m.otHours ?? 0) * 100);
+  }
+  const text = (hundredths: number): string => (hundredths === 0 ? '' : String(hundredths / 100));
+  return { hours: text(h), otHours: text(ot) };
+}

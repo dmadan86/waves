@@ -3,14 +3,22 @@
 import { useMemo, useRef, useState } from 'react';
 import { useParams } from 'next/navigation';
 import {
-  allowanceAmount,
+  attendanceHoursText,
   buildWageRun,
+  minorUnitScale,
   normaliseDecimalInput,
+  outstandingAdvance,
   parseMinorInput,
   nextWagePeriod,
+  rowTerms,
+  startingRow,
+  wageDueOutstanding,
+  wageLinePayload,
   wageRunTotals,
   wageSiteSplit,
   type CurrencyCode,
+  type WageMode,
+  type WageRow,
   type WageTerms,
 } from '@waves/core';
 
@@ -28,10 +36,9 @@ import { money } from '@/lib/money';
 import { friendlyError } from '@/lib/errors';
 
 type Span = 'week' | 'last' | 'month';
-type Mode = 'days_rate' | 'fixed_weekly';
 type Status = 'present' | 'leave' | 'absent';
 type Filter = 'all' | Status;
-type Row = { mode: Mode; days: string; fixed: string };
+type Row = WageRow;
 
 function shiftDay(iso: string, days: number): string {
   const d = new Date(`${iso}T00:00:00Z`);
@@ -96,28 +103,45 @@ export default function CompanyWagesPage() {
   // Days come from attendance for this period (present = 1, half = 0.5) until the person is edited.
   const daysOf = (memberId: string): string =>
     workedDaysText(attendance.values(), memberId, startOf(memberId), end, rule);
-  const defaultRow = (memberId: string): Row => ({
-    mode: rateOf(memberId) > 0n ? 'days_rate' : 'fixed_weekly',
-    days: daysOf(memberId),
-    fixed: '',
-  });
+  // The saved pay type decides how the row starts; attendance fills days, hours and overtime.
+  const defaultRow = (memberId: string): Row => {
+    const m = people.find((p) => p.id === memberId);
+    const h = attendanceHoursText(attendance.values(), memberId, startOf(memberId), end);
+    return startingRow({
+      saved: {
+        payType: m?.pay_type,
+        payAmountMinor: m?.pay_amount_minor,
+        hourlyRateMinor: m?.hourly_rate_minor,
+        otRateMinor: m?.ot_rate_minor,
+      },
+      dailyRate: rateOf(memberId),
+      currency,
+      periodDays:
+        Math.round(
+          (Date.parse(`${end}T00:00:00Z`) - Date.parse(`${startOf(memberId)}T00:00:00Z`)) /
+            86400000,
+        ) + 1,
+      daysText: daysOf(memberId),
+      hoursText: h.hours,
+      otHoursText: h.otHours,
+    });
+  };
+  const dueOf = (memberId: string): bigint => wageDueOutstanding(view.entries, memberId);
 
-  const termMap = useMemo(() => {
+  const { termMap, badIds } = useMemo(() => {
     const map = new Map<string, WageTerms>();
+    const bad = new Set<string>();
     for (const m of people) {
       if (!periodOf(m.id)) continue;
-      const row = terms[m.id] ?? defaultRow(m.id);
-      if (row.mode === 'days_rate') {
-        if (allowanceAmount(row.days, rateOf(m.id)) === null) continue;
-        map.set(m.id, { calcMode: 'days_rate', days: row.days.trim(), rateMinor: rateOf(m.id) });
-      } else if (row.fixed.trim() !== '') {
-        map.set(m.id, {
-          calcMode: 'fixed_weekly',
-          fixedMinor: parseMinorInput(row.fixed, currency),
-        });
-      }
+      const r = rowTerms(terms[m.id] ?? defaultRow(m.id), {
+        currency,
+        dailyRate: rateOf(m.id),
+        dueOutstanding: dueOf(m.id),
+      });
+      if (r.invalid) bad.add(m.id);
+      else if (r.terms) map.set(m.id, r.terms);
     }
-    return map;
+    return { termMap: map, badIds: bad };
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [
     terms,
@@ -149,12 +173,12 @@ export default function CompanyWagesPage() {
   const countOf = (f: Filter): number =>
     f === 'all' ? people.length : people.filter((m) => statuses.get(m.id) === f).length;
   const shown = people.filter((m) => filter === 'all' || statuses.get(m.id) === filter);
-  const lines = buildWageRun(view.entries, termMap, end);
+  const lines = buildWageRun(view.entries, termMap, end, minorUnitScale(currency));
   // Only people in the current filter are paid, so nobody is paid out of sight.
   const visible = new Set(shown.map((m) => m.id));
   const chosen = lines.filter((l) => !skipped.has(l.memberId) && visible.has(l.memberId));
   const totals = wageRunTotals(chosen);
-  const totalWages = chosen.reduce((sum, l) => sum + l.net, 0n);
+  const totalWages = chosen.reduce((sum, l) => sum + l.paid, 0n);
 
   const teamIds = new Set(people.map((m) => m.id));
   const workingDays = new Set(
@@ -198,7 +222,7 @@ export default function CompanyWagesPage() {
               memberId: l.memberId,
               ...wageSiteSplit(l.base, picked),
               fundingManagerId: view.isManager ? (view.me?.id ?? null) : null,
-              calcMode: l.calcMode as 'typed' | 'days_rate' | 'fixed_weekly' | 'fixed_monthly',
+              calcMode: l.calcMode as WageMode,
               days: l.days,
               rateMinor: l.rateMinor?.toString() ?? null,
               fixedMinor: l.fixedMinor?.toString() ?? null,
@@ -207,12 +231,39 @@ export default function CompanyWagesPage() {
               expectedRecoveryMinor: l.recovery.toString(),
               expectedNetMinor: l.net.toString(),
               note: null,
+              ...wageLinePayload(l),
             };
           }),
         });
         runIds.current.delete(periodStart);
       }
       setDone(true);
+    } catch (e) {
+      setError(friendlyError(e, 'web.company.wages', { fallback: s.couldNotSave }));
+    } finally {
+      setBusy(false);
+    }
+  };
+
+  // Finish a part payment: pay all the wages still due to one person, without opening a new period.
+  const dueIds = useRef(new Map<string, string>());
+  const payDue = async (memberId: string): Promise<void> => {
+    const due = dueOf(memberId);
+    if (due <= 0n || busy) return;
+    const key = `${memberId}|${due}`;
+    const entryId = dueIds.current.get(key) ?? crypto.randomUUID();
+    dueIds.current.set(key, entryId);
+    setBusy(true);
+    setError(null);
+    try {
+      await actions.payWageDue({
+        entryId,
+        memberId,
+        amountMinor: due.toString(),
+        paidOn: todayIso(),
+        note: null,
+      });
+      dueIds.current.delete(key);
     } catch (e) {
       setError(friendlyError(e, 'web.company.wages', { fallback: s.couldNotSave }));
     } finally {
@@ -227,7 +278,12 @@ export default function CompanyWagesPage() {
     setError(null);
     setBusy(true);
     try {
-      await employee.setRate({ memberId: target, dailyRateMinor: minor.toString() });
+      await employee.setRate({
+        memberId: target,
+        dailyRateMinor: minor.toString(),
+        payType: 'daily',
+        payAmountMinor: minor.toString(),
+      });
       setRateFor(null);
       setRateText('');
     } catch (e) {
@@ -331,19 +387,52 @@ export default function CompanyWagesPage() {
                               }}
                             />{' '}
                             <strong>{name}</strong> · {statusLabel[statuses.get(m.id) ?? 'absent']}{' '}
-                            · {row.mode === 'days_rate' ? s.wagesDailyTag : s.wagesFixedTag} ·{' '}
-                            {paid ? s.wagesPaid : line ? fmt(line.net) : '—'}
+                            ·{' '}
+                            {row.mode === 'days_rate'
+                              ? s.wagesDailyTag
+                              : row.mode === 'hours_rate'
+                                ? s.wagesHours
+                                : row.mode === 'qty_rate'
+                                  ? s.wagesPerPiece
+                                  : row.mode === 'fixed_monthly'
+                                    ? s.wagesMonthly
+                                    : s.wagesFixedTag}{' '}
+                            · {paid ? s.wagesPaid : line ? fmt(line.paid) : '—'}
                             {line && !paid
                               ? ` (${
-                                  line.calcMode === 'days_rate'
+                                  (line.calcMode === 'days_rate'
                                     ? fillText(s.wagesRateTimesDays, {
                                         rate: fmt(line.rateMinor ?? 0n),
                                         n: line.days ?? '',
                                       })
-                                    : s.wagesFixedTag
+                                    : line.calcMode === 'hours_rate'
+                                      ? fillText(s.wagesHoursTimes, {
+                                          rate: fmt(line.rateMinor ?? 0n),
+                                          n: line.hours ?? '',
+                                        })
+                                      : line.calcMode === 'qty_rate'
+                                        ? fillText(s.wagesPiecesTimes, {
+                                            rate: fmt(line.rateMinor ?? 0n),
+                                            n: line.qty ?? '',
+                                            unit: line.unitLabel ?? '',
+                                          })
+                                        : s.wagesFixedTag) +
+                                  (line.otHours
+                                    ? fillText(s.wagesOtPlus, { ot: line.otHours })
+                                    : '')
                                 })`
                               : ''}
                           </label>{' '}
+                          {paid && dueOf(m.id) > 0n ? (
+                            <button
+                              type="button"
+                              className="btn soft"
+                              disabled={busy}
+                              onClick={() => void payDue(m.id)}
+                            >
+                              {fillText(s.wagesPayDue, { amount: fmt(dueOf(m.id)) })}
+                            </button>
+                          ) : null}
                           {paid ? null : (
                             <button
                               type="button"
@@ -368,6 +457,9 @@ export default function CompanyWagesPage() {
                                       : null,
                                     line.carry > 0n
                                       ? fillText(s.wagesAdvanceLeft, { amount: fmt(line.carry) })
+                                      : null,
+                                    line.due > 0n
+                                      ? fillText(s.wagesDueTag, { amount: fmt(line.due) })
                                       : null,
                                   ]
                                     .filter(Boolean)
@@ -400,7 +492,7 @@ export default function CompanyWagesPage() {
                                   })}
                                 </div>
                               ) : null}
-                              {rateOf(m.id) === 0n ? (
+                              {rateOf(m.id) === 0n && row.mode === 'days_rate' ? (
                                 <button
                                   type="button"
                                   className="btn soft"
@@ -411,33 +503,133 @@ export default function CompanyWagesPage() {
                                 >
                                   {s.setDailyRate}
                                 </button>
-                              ) : (
-                                <select
-                                  value={row.mode}
-                                  aria-label={s.wagesTitle}
-                                  onChange={(e) => patch({ mode: e.target.value as Mode })}
+                              ) : null}
+                              <select
+                                value={row.mode}
+                                aria-label={s.wagesTitle}
+                                onChange={(e) => patch({ mode: e.target.value as WageMode })}
+                              >
+                                <option value="days_rate">{s.wagesDays}</option>
+                                <option value="hours_rate">{s.wagesHours}</option>
+                                <option value="qty_rate">{s.wagesPerPiece}</option>
+                                <option value="fixed_weekly">{s.wagesFixedAmount}</option>
+                                <option value="fixed_monthly">{s.wagesMonthly}</option>
+                              </select>{' '}
+                              {(
+                                [
+                                  ['days_rate', 'days', s.wagesDays],
+                                  ['hours_rate', 'hours', s.wagesHours],
+                                  ['qty_rate', 'qty', s.wagesQuantity],
+                                  ['fixed_weekly', 'fixed', s.wagesFixedAmount],
+                                  ['fixed_monthly', 'fixed', s.wagesMonthly],
+                                  ['hours_rate', 'rate', s.wagesRateField],
+                                  ['qty_rate', 'rate', s.wagesRateField],
+                                  ['all', 'otHours', s.wagesOtHours],
+                                  ['all', 'otRate', s.wagesOtRate],
+                                  [
+                                    'all',
+                                    'recovery',
+                                    fillText(s.wagesRecovery, {
+                                      max: fmt(outstandingAdvance(view.entries, m.id, end)),
+                                    }),
+                                  ],
+                                  ['all', 'rounding', s.wagesRound],
+                                  ['all', 'payNow', s.wagesPayNow],
+                                ] as const
+                              )
+                                .filter(
+                                  ([mode, key]) =>
+                                    (mode === 'all' || mode === row.mode) &&
+                                    (key !== 'recovery' ||
+                                      outstandingAdvance(view.entries, m.id, end) > 0n),
+                                )
+                                .map(([mode, key, label]) => (
+                                  <input
+                                    key={`${mode}-${key}`}
+                                    inputMode="decimal"
+                                    value={row[key]}
+                                    placeholder={label}
+                                    aria-label={label}
+                                    onChange={(e) =>
+                                      patch({
+                                        [key]:
+                                          key === 'rounding'
+                                            ? e.target.value.replace(/[^0-9.+\-\u2212]/g, '')
+                                            : normaliseDecimalInput(e.target.value),
+                                      } as Partial<Row>)
+                                    }
+                                  />
+                                ))}
+                              {row.mode === 'qty_rate' ? (
+                                <input
+                                  value={row.unit}
+                                  maxLength={20}
+                                  placeholder={s.wagesUnit}
+                                  aria-label={s.wagesUnit}
+                                  onChange={(e) => patch({ unit: e.target.value })}
+                                />
+                              ) : null}
+                              {row.deductions.map((d, i) => (
+                                <div key={i}>
+                                  <input
+                                    value={d.label}
+                                    maxLength={40}
+                                    placeholder={s.wagesDeductionFor}
+                                    aria-label={s.wagesDeductionFor}
+                                    onChange={(e) =>
+                                      patch({
+                                        deductions: row.deductions.map((x, j) =>
+                                          j === i ? { ...x, label: e.target.value } : x,
+                                        ),
+                                      })
+                                    }
+                                  />{' '}
+                                  <input
+                                    inputMode="decimal"
+                                    value={d.amount}
+                                    placeholder={s.wagesDeductionAmount}
+                                    aria-label={s.wagesDeductionAmount}
+                                    onChange={(e) =>
+                                      patch({
+                                        deductions: row.deductions.map((x, j) =>
+                                          j === i
+                                            ? {
+                                                ...x,
+                                                amount: normaliseDecimalInput(e.target.value),
+                                              }
+                                            : x,
+                                        ),
+                                      })
+                                    }
+                                  />
+                                </div>
+                              ))}
+                              {row.deductions.length < 5 ? (
+                                <button
+                                  type="button"
+                                  className="btn soft"
+                                  onClick={() =>
+                                    patch({
+                                      deductions: [...row.deductions, { label: '', amount: '' }],
+                                    })
+                                  }
                                 >
-                                  <option value="days_rate">{s.wagesDays}</option>
-                                  <option value="fixed_weekly">{s.wagesFixedAmount}</option>
-                                </select>
-                              )}{' '}
-                              <input
-                                inputMode="decimal"
-                                value={row.mode === 'days_rate' ? row.days : row.fixed}
-                                placeholder={
-                                  row.mode === 'days_rate' ? s.wagesDays : s.wagesFixedAmount
-                                }
-                                aria-label={
-                                  row.mode === 'days_rate' ? s.wagesDays : s.wagesFixedAmount
-                                }
-                                onChange={(e) =>
-                                  patch(
-                                    row.mode === 'days_rate'
-                                      ? { days: normaliseDecimalInput(e.target.value) }
-                                      : { fixed: normaliseDecimalInput(e.target.value) },
-                                  )
-                                }
-                              />
+                                  {s.wagesAddDeduction}
+                                </button>
+                              ) : null}
+                              {dueOf(m.id) > 0n ? (
+                                <label>
+                                  <input
+                                    type="checkbox"
+                                    checked={row.includeDue}
+                                    onChange={() => patch({ includeDue: !row.includeDue })}
+                                  />{' '}
+                                  {fillText(s.wagesDueIn, { amount: fmt(dueOf(m.id)) })}
+                                </label>
+                              ) : null}
+                              {badIds.has(m.id) || (!!termMap.get(m.id) && !line) ? (
+                                <p role="alert">{s.wagesLineInvalid}</p>
+                              ) : null}
                               {rateFor === m.id ? (
                                 <div>
                                   <label>
@@ -479,7 +671,7 @@ export default function CompanyWagesPage() {
                     <div className="card">
                       <p>
                         {fillText(s.wagesSelected, { n: chosen.length })} · {s.wagesTotalPayout}:{' '}
-                        <strong>{fmt(totals.net)}</strong>
+                        <strong>{fmt(totals.paid)}</strong>
                       </p>
                       <button
                         type="button"

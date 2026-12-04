@@ -2534,6 +2534,35 @@ export interface UiStrings {
     wagesDailyTag: string;
     wagesFixedTag: string;
     wagesRateTimesDays: string;
+    wagesHours: string;
+    wagesPerPiece: string;
+    wagesMonthly: string;
+    wagesQuantity: string;
+    wagesUnit: string;
+    wagesRateField: string;
+    wagesHoursTimes: string;
+    wagesPiecesTimes: string;
+    wagesOtPlus: string;
+    wagesOtHours: string;
+    wagesOtRate: string;
+    wagesRecovery: string;
+    wagesAddDeduction: string;
+    wagesDeductionFor: string;
+    wagesDeductionAmount: string;
+    wagesRound: string;
+    wagesPayNow: string;
+    wagesDueIn: string;
+    wagesDueTag: string;
+    wagesPayDue: string;
+    wagesLeftTag: string;
+    wagesSavePay: string;
+    wagesLineInvalid: string;
+    attendanceHoursTitle: string;
+    attendanceHoursWorked: string;
+    attendanceOtWorked: string;
+    attendanceHoursTag: string;
+    attendanceOtTag: string;
+    attendanceMarkFirst: string;
     wagesSelected: string;
     /** Confirm before recording a wage run. {n} people, {amount} total. */
     wagesConfirmTitle: string;
@@ -12008,6 +12037,35 @@ const en: UiStrings = {
     wagesDailyTag: 'Daily',
     wagesFixedTag: 'Fixed',
     wagesRateTimesDays: '{rate} × {n} days',
+    wagesHours: 'Hours',
+    wagesPerPiece: 'Per piece',
+    wagesMonthly: 'Monthly',
+    wagesQuantity: 'Quantity',
+    wagesUnit: 'Unit (bricks, sq ft)',
+    wagesRateField: 'Rate',
+    wagesHoursTimes: '{rate} × {n} h',
+    wagesPiecesTimes: '{rate} × {n} {unit}',
+    wagesOtPlus: ' + {ot} h OT',
+    wagesOtHours: 'Overtime hours',
+    wagesOtRate: 'Overtime rate',
+    wagesRecovery: 'Advance to take back (up to {max})',
+    wagesAddDeduction: 'Add deduction',
+    wagesDeductionFor: 'What for',
+    wagesDeductionAmount: 'Amount',
+    wagesRound: 'Round off (+ or −)',
+    wagesPayNow: 'Pay now (blank = all)',
+    wagesDueIn: 'Include wages due {amount}',
+    wagesDueTag: '{amount} due',
+    wagesPayDue: 'Pay {amount} due',
+    wagesLeftTag: 'Left {date}',
+    wagesSavePay: 'Save as their pay',
+    wagesLineInvalid: 'Check this line: advance, deduction or round-off is too high',
+    attendanceHoursTitle: 'Hours / Overtime',
+    attendanceHoursWorked: 'Hours worked',
+    attendanceOtWorked: 'Overtime hours',
+    attendanceHoursTag: '{h} h',
+    attendanceOtTag: '+{ot} h OT',
+    attendanceMarkFirst: 'Mark present or half day first',
     wagesSelected: '{n} selected',
     wagesConfirmTitle: 'Pay {n} people {amount}?',
     wagesConfirmHidden: '{n} people hidden by the filter are not included.',
@@ -20911,6 +20969,35 @@ const ta: UiStrings = {
     wagesDailyTag: 'தினசரி',
     wagesFixedTag: 'நிலையான',
     wagesRateTimesDays: '{rate} × {n} நாட்கள்',
+    wagesHours: 'மணிநேரம்',
+    wagesPerPiece: 'ஒரு துண்டுக்கு',
+    wagesMonthly: 'மாதம்',
+    wagesQuantity: 'எண்ணிக்கை',
+    wagesUnit: 'அலகு (செங்கல், சதுர அடி)',
+    wagesRateField: 'விலை',
+    wagesHoursTimes: '{rate} × {n} மணி',
+    wagesPiecesTimes: '{rate} × {n} {unit}',
+    wagesOtPlus: ' + {ot} மணி கூடுதல் நேரம்',
+    wagesOtHours: 'கூடுதல் நேர மணி',
+    wagesOtRate: 'கூடுதல் நேர விலை',
+    wagesRecovery: 'திரும்பப் பெறும் முன்பணம் ({max} வரை)',
+    wagesAddDeduction: 'பிடித்தம் சேர்',
+    wagesDeductionFor: 'எதற்காக',
+    wagesDeductionAmount: 'தொகை',
+    wagesRound: 'முழுத்தொகையாக்கு (+ அல்லது −)',
+    wagesPayNow: 'இப்போது தருவது (காலி = முழுவதும்)',
+    wagesDueIn: 'நிலுவை ஊதியம் {amount} சேர்',
+    wagesDueTag: '{amount} நிலுவை',
+    wagesPayDue: '{amount} நிலுவையை செலுத்து',
+    wagesLeftTag: '{date} அன்று விலகினார்',
+    wagesSavePay: 'அவர் ஊதியமாக சேமி',
+    wagesLineInvalid: 'இந்த வரியைச் சரிபார்க்கவும்: முன்பணம், பிடித்தம் அல்லது முழுத்தொகை அதிகம்',
+    attendanceHoursTitle: 'மணிநேரம் / கூடுதல் நேரம்',
+    attendanceHoursWorked: 'வேலை செய்த மணி',
+    attendanceOtWorked: 'கூடுதல் நேர மணி',
+    attendanceHoursTag: '{h} மணி',
+    attendanceOtTag: '+{ot} மணி கூ.நே',
+    attendanceMarkFirst: 'முதலில் வந்தார் அல்லது அரை நாள் குறிக்கவும்',
     wagesSelected: '{n} தேர்வு',
     wagesConfirmTitle: '{n} பேருக்கு {amount} செலுத்தவா?',
     wagesConfirmHidden: 'வடிகட்டியால் மறைந்த {n} பேர் சேர்க்கப்படவில்லை.',
@@ -29861,6 +29948,35 @@ const hi: UiStrings = {
     wagesDailyTag: 'दैनिक',
     wagesFixedTag: 'तय',
     wagesRateTimesDays: '{rate} × {n} दिन',
+    wagesHours: 'घंटे',
+    wagesPerPiece: 'प्रति पीस',
+    wagesMonthly: 'मासिक',
+    wagesQuantity: 'मात्रा',
+    wagesUnit: 'इकाई (ईंट, वर्ग फुट)',
+    wagesRateField: 'दर',
+    wagesHoursTimes: '{rate} × {n} घंटे',
+    wagesPiecesTimes: '{rate} × {n} {unit}',
+    wagesOtPlus: ' + {ot} घंटे ओवरटाइम',
+    wagesOtHours: 'ओवरटाइम घंटे',
+    wagesOtRate: 'ओवरटाइम दर',
+    wagesRecovery: 'एडवांस काटना ({max} तक)',
+    wagesAddDeduction: 'कटौती जोड़ें',
+    wagesDeductionFor: 'किसलिए',
+    wagesDeductionAmount: 'राशि',
+    wagesRound: 'राउंड ऑफ (+ या −)',
+    wagesPayNow: 'अभी दें (खाली = पूरा)',
+    wagesDueIn: 'बकाया मज़दूरी {amount} जोड़ें',
+    wagesDueTag: '{amount} बकाया',
+    wagesPayDue: '{amount} बकाया चुकाएँ',
+    wagesLeftTag: '{date} को छोड़ा',
+    wagesSavePay: 'इनकी मज़दूरी के रूप में सहेजें',
+    wagesLineInvalid: 'यह पंक्ति जाँचें: एडवांस, कटौती या राउंड ऑफ बहुत ज़्यादा है',
+    attendanceHoursTitle: 'घंटे / ओवरटाइम',
+    attendanceHoursWorked: 'काम के घंटे',
+    attendanceOtWorked: 'ओवरटाइम घंटे',
+    attendanceHoursTag: '{h} घंटे',
+    attendanceOtTag: '+{ot} घंटे ओटी',
+    attendanceMarkFirst: 'पहले उपस्थित या आधा दिन चुनें',
     wagesSelected: '{n} चुने गए',
     wagesConfirmTitle: '{n} लोगों को {amount} दें?',
     wagesConfirmHidden: 'फ़िल्टर से छिपे {n} लोग शामिल नहीं हैं।',
@@ -38834,6 +38950,35 @@ const ar: UiStrings = {
     wagesDailyTag: 'يومي',
     wagesFixedTag: 'ثابت',
     wagesRateTimesDays: '{rate} × {n} أيام',
+    wagesHours: 'ساعات',
+    wagesPerPiece: 'بالقطعة',
+    wagesMonthly: 'شهري',
+    wagesQuantity: 'الكمية',
+    wagesUnit: 'الوحدة (طوب، قدم مربع)',
+    wagesRateField: 'السعر',
+    wagesHoursTimes: '{rate} × {n} ساعة',
+    wagesPiecesTimes: '{rate} × {n} {unit}',
+    wagesOtPlus: ' + {ot} ساعة إضافية',
+    wagesOtHours: 'ساعات إضافية',
+    wagesOtRate: 'سعر الساعة الإضافية',
+    wagesRecovery: 'السلفة المستردة (حتى {max})',
+    wagesAddDeduction: 'إضافة خصم',
+    wagesDeductionFor: 'السبب',
+    wagesDeductionAmount: 'المبلغ',
+    wagesRound: 'تقريب (+ أو −)',
+    wagesPayNow: 'ادفع الآن (فارغ = الكل)',
+    wagesDueIn: 'أضف الأجور المستحقة {amount}',
+    wagesDueTag: '{amount} مستحق',
+    wagesPayDue: 'ادفع المستحق {amount}',
+    wagesLeftTag: 'غادر في {date}',
+    wagesSavePay: 'احفظ كأجره',
+    wagesLineInvalid: 'راجع هذا السطر: السلفة أو الخصم أو التقريب مرتفع جدًا',
+    attendanceHoursTitle: 'ساعات / وقت إضافي',
+    attendanceHoursWorked: 'ساعات العمل',
+    attendanceOtWorked: 'ساعات إضافية',
+    attendanceHoursTag: '{h} س',
+    attendanceOtTag: '+{ot} س إضافية',
+    attendanceMarkFirst: 'علّم حاضرًا أو نصف يوم أولًا',
     wagesSelected: '{n} محدد',
     wagesConfirmTitle: 'دفع {amount} إلى {n} أشخاص؟',
     wagesConfirmHidden: '{n} أشخاص مخفيون بالفلتر غير مشمولين.',

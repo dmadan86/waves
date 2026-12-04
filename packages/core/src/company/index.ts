@@ -9,6 +9,7 @@ export * from './vendorViews';
 export * from './vendorOrders';
 export * from './details';
 export * from './workday';
+export * from './wageRow';
 export * from './moneyDates';
 import { capWindow, spentIn, type CapPeriod, type SpendItem } from './capital';
 import { companyTagLabel, type CompanyTag } from './tags';
@@ -42,8 +43,20 @@ export type CompanyEntryKind =
   | 'pool_request'
   | 'wage_payment';
 export type CompanyEntryStatus = 'submitted' | 'approved' | 'rejected' | 'reimbursed';
+/** A named amount taken off a wage (tool damage, canteen); at most 5 per line. */
+export interface WageDeduction {
+  readonly label: string;
+  readonly amountMinor: string;
+}
 export type CompanyCalcMode =
-  'typed' | 'days_rate' | 'fixed_weekly' | 'fixed_monthly' | 'distance_rate';
+  | 'typed'
+  | 'days_rate'
+  | 'fixed_weekly'
+  | 'fixed_monthly'
+  | 'distance_rate'
+  // Contractor wages: hours x hourly rate, piece quantity x rate.
+  | 'hours_rate'
+  | 'qty_rate';
 /** Unit a mileage distance is entered in. Rates are per one unit of the entry. */
 export type DistanceUnit = 'km' | 'mi';
 
@@ -133,6 +146,17 @@ export interface CompanyEntry {
   /** Phase 4 wage_payment: the days the payment covers (yyyy-mm-dd, inclusive). */
   readonly periodStart: string | null;
   readonly periodEnd: string | null;
+  /** wage_payment only, all optional: hours (hours_rate), quantity + unit (qty_rate), overtime, deductions, rounding. */
+  readonly hours?: string | null;
+  readonly qty?: string | null;
+  readonly unitLabel?: string | null;
+  readonly otHours?: string | null;
+  readonly otRateMinor?: bigint | null;
+  readonly deductions?: readonly WageDeduction[] | null;
+  readonly roundingMinor?: bigint | null;
+  /** Part payment: this much of the wage is still owed to the person; `duePaidMinor` is earlier due paid here. */
+  readonly wageDueMinor?: bigint | null;
+  readonly duePaidMinor?: bigint | null;
   /** Row version: a review names the version it saw, so an edited entry cannot be approved blind. */
   readonly version: number;
   readonly createdAt: string;
@@ -180,6 +204,15 @@ export interface CompanyEntryRow {
   readonly wage_run_id?: string | null;
   readonly period_start?: string | null;
   readonly period_end?: string | null;
+  readonly hours?: string | number | null;
+  readonly qty?: string | number | null;
+  readonly unit_label?: string | null;
+  readonly ot_hours?: string | number | null;
+  readonly ot_rate_minor?: string | number | null;
+  readonly deductions?: readonly WageDeduction[] | null;
+  readonly rounding_minor?: string | number | null;
+  readonly wage_due_minor?: string | number | null;
+  readonly due_paid_minor?: string | number | null;
   readonly version?: number | string | null;
   readonly created_at?: string | null;
   readonly created_by?: string | null;
@@ -236,6 +269,15 @@ export function companyEntryFromRow(row: CompanyEntryRow): CompanyEntry {
     wageRunId: row.wage_run_id ?? null,
     periodStart: row.period_start ? String(row.period_start).slice(0, 10) : null,
     periodEnd: row.period_end ? String(row.period_end).slice(0, 10) : null,
+    hours: row.hours == null ? null : String(row.hours),
+    qty: row.qty == null ? null : String(row.qty),
+    unitLabel: row.unit_label ?? null,
+    otHours: row.ot_hours == null ? null : String(row.ot_hours),
+    otRateMinor: optBig(row.ot_rate_minor),
+    deductions: row.deductions ?? null,
+    roundingMinor: optBig(row.rounding_minor),
+    wageDueMinor: optBig(row.wage_due_minor),
+    duePaidMinor: optBig(row.due_paid_minor),
     version: Number(row.version ?? 1),
     createdAt: row.created_at ?? '',
     createdBy: row.created_by ?? null,
@@ -398,7 +440,13 @@ export function entryDelta(entry: CompanyEntry): bigint {
       return 0n;
     // Claims folded into the run are paid (-claims); advance taken back counts as returned (+recovery).
     case 'wage_payment':
-      return (entry.recoveryMinor ?? 0n) - (entry.claimsMinor ?? 0n);
+      // Wages kept back (part payment) are still owed to the person; earlier due paid here is not.
+      return (
+        (entry.recoveryMinor ?? 0n) -
+        (entry.claimsMinor ?? 0n) +
+        (entry.wageDueMinor ?? 0n) -
+        (entry.duePaidMinor ?? 0n)
+      );
   }
 }
 
@@ -666,14 +714,24 @@ export function formatCompanyStatement(
       const calc =
         entry.calcMode === 'days_rate' && entry.days
           ? ` [${entry.days} d]`
-          : entry.calcMode === 'distance_rate' && entry.distanceKm
-            ? ` [${entry.distanceKm} ${entry.distanceUnit}${entry.fromText || entry.toText ? `, ${entry.fromText ?? ''} - ${entry.toText ?? ''}` : ''}]`
-            : '';
+          : entry.calcMode === 'hours_rate' && entry.hours
+            ? ` [${entry.hours} h x ${money(entry.rateMinor ?? 0n)}]`
+            : entry.calcMode === 'qty_rate' && entry.qty
+              ? ` [${entry.qty}${entry.unitLabel ? ` ${entry.unitLabel}` : ''} x ${money(entry.rateMinor ?? 0n)}]`
+              : entry.calcMode === 'distance_rate' && entry.distanceKm
+                ? ` [${entry.distanceKm} ${entry.distanceUnit}${entry.fromText || entry.toText ? `, ${entry.fromText ?? ''} - ${entry.toText ?? ''}` : ''}]`
+                : '';
       const note = entry.note ? ` - ${entry.note}` : '';
       const vendor = entry.vendor ? ` ${entry.vendor}` : '';
       const wageRun =
         entry.kind === 'wage_payment'
-          ? ` [gross ${money(entry.grossMinor ?? entry.amount)}, advance taken back ${money(entry.recoveryMinor ?? 0n)}, net ${money(entry.amount)}]`
+          ? ` [gross ${money(entry.grossMinor ?? entry.amount)}, advance taken back ${money(entry.recoveryMinor ?? 0n)}, net ${money(entry.amount)}${
+              entry.otHours
+                ? `, overtime ${entry.otHours} h x ${money(entry.otRateMinor ?? 0n)}`
+                : ''
+            }${(entry.deductions ?? []).map((d) => `, ${d.label} -${money(BigInt(d.amountMinor))}`).join('')}${
+              entry.roundingMinor ? `, round-off ${money(entry.roundingMinor)}` : ''
+            }${entry.wageDueMinor ? `, wages due ${money(entry.wageDueMinor)}` : ''}]`
           : '';
       return `${entry.occurredOn}  ${what}${vendor}${calc}${wageRun}  ${money(entry.kind === 'wages' || entry.kind === 'wage_payment' ? entry.amount : delta)}${note}  (balance ${money(running)})`;
     }),

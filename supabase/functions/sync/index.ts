@@ -122,6 +122,7 @@ type MutationKind =
   | 'company_project.set'
   | 'company_pool.post'
   | 'company_wage.pay'
+  | 'company_wage.due_pay'
   | 'company.second_approval_set'
   | 'company_vendor.set'
   | 'company_vendor.remove'
@@ -1256,6 +1257,9 @@ export class SyncSession {
           p_day: companyDate(mutation.payload.day, 'day'),
           p_status: status,
           p_note: companyReason(mutation.payload.note, 'note', false),
+          // Older phones send no hours: omitted so the saved hours are kept.
+          ...companyOptionalNumber(mutation.payload.hours, 'hours', 2, 'p_hours'),
+          ...companyOptionalNumber(mutation.payload.otHours, 'otHours', 2, 'p_ot_hours'),
         });
       }
       case 'company_work.set': {
@@ -1506,6 +1510,15 @@ export class SyncSession {
           p_paid_on: companyDate(mutation.payload.paidOn, 'paidOn'),
           p_lines: companyWageLines(mutation.payload.lines),
         });
+      case 'company_wage.due_pay':
+        return await this.rpcAsCaller('waves_company_wage_due_pay', {
+          p_group_id: mutation.groupId,
+          p_entry_id: companyUuid(mutation.payload.entryId, 'entryId'),
+          p_member_id: companyUuid(mutation.payload.memberId, 'memberId'),
+          p_amount: companyDecimal(mutation.payload.amountMinor, 'amountMinor'),
+          p_paid_on: companyDate(mutation.payload.paidOn, 'paidOn'),
+          p_note: companyReason(mutation.payload.note ?? null, 'note', false),
+        });
       case 'company.second_approval_set':
         if (typeof mutation.payload.enabled !== 'boolean') companyInvalid('enabled');
         return await this.rpcAsCaller('waves_company_second_approval_set', {
@@ -1743,6 +1756,7 @@ export class SyncSession {
           p_group_id: mutation.groupId,
           p_member_id: requireString(mutation.payload.memberId, 'memberId'),
           p_daily_rate_minor: nullableString(mutation.payload.dailyRateMinor, 'dailyRateMinor'),
+          ...companyRatePay(mutation.payload),
         });
       case 'group_recurring.create':
         return await this.rpcAsCaller('waves_create_group_recurring_expense', {
@@ -3286,7 +3300,7 @@ function companyMemberData(p: Record<string, unknown>): Record<string, unknown> 
 }
 function companyWageLines(value: unknown): unknown[] {
   if (!Array.isArray(value) || value.length === 0 || value.length > 500) companyInvalid('lines');
-  const modes = ['typed', 'days_rate', 'fixed_weekly', 'fixed_monthly'];
+  const modes = ['typed', 'days_rate', 'fixed_weekly', 'fixed_monthly', 'hours_rate', 'qty_rate'];
   const seen = new Set<string>();
   return value.map((raw) => {
     if (!raw || typeof raw !== 'object' || Array.isArray(raw)) companyInvalid('lines');
@@ -3306,12 +3320,69 @@ function companyWageLines(value: unknown): unknown[] {
       fixedMinor: l.fixedMinor == null ? null : companyDecimal(l.fixedMinor, 'fixedMinor'),
       claimIds: companySelection(l.claimIds, 'claimIds', false),
       ...companySplits(l.splits),
+      ...companyWageExtras(l),
       expectedGrossMinor: companyDecimal(l.expectedGrossMinor, 'expectedGrossMinor'),
       expectedRecoveryMinor: companyDecimal(l.expectedRecoveryMinor, 'expectedRecoveryMinor'),
       expectedNetMinor: companyDecimal(l.expectedNetMinor, 'expectedNetMinor'),
       note: companyReason(l.note ?? null, 'note', false),
     };
   });
+}
+/** Optional decimal number with at most `places` decimals; omitted when absent so old payloads keep their shape. */
+function companyOptionalNumber(
+  value: unknown,
+  field: string,
+  places: number,
+  key: string,
+): Record<string, string> {
+  if (value === undefined || value === null) return {};
+  if (typeof value !== 'string' || !new RegExp(`^\\d{1,9}(?:\\.\\d{1,${places}})?$`).test(value))
+    companyInvalid(field);
+  return { [key]: value };
+}
+/** Pay type and rates saved on a person; each only when sent. */
+function companyRatePay(p: Record<string, unknown>): Record<string, unknown> {
+  const types = ['daily', 'weekly', 'monthly', 'hourly', 'piece'];
+  const out: Record<string, unknown> = {};
+  if (p.payType != null) {
+    if (typeof p.payType !== 'string' || !types.includes(p.payType)) companyInvalid('payType');
+    out.p_pay_type = p.payType;
+    out.p_pay_amount_minor = companyDecimal(p.payAmountMinor, 'payAmountMinor');
+  }
+  if (p.hourlyRateMinor != null)
+    out.p_hourly_rate_minor = companyDecimal(p.hourlyRateMinor, 'hourlyRateMinor');
+  if (p.otRateMinor != null) out.p_ot_rate_minor = companyDecimal(p.otRateMinor, 'otRateMinor');
+  return out;
+}
+/** Contractor wage fields (hours, piece qty, overtime, recovery, deductions, rounding, part pay); emitted only when present. */
+function companyWageExtras(l: Record<string, unknown>): Record<string, unknown> {
+  const out: Record<string, unknown> = {};
+  for (const [k, places] of [
+    ['hours', 2],
+    ['qty', 3],
+    ['otHours', 2],
+  ] as const)
+    Object.assign(out, companyOptionalNumber(l[k], k, places, k));
+  for (const k of ['otRateMinor', 'recoveryMinor', 'paidMinor', 'dueMinor'])
+    if (l[k] != null) out[k] = companyDecimal(l[k], k);
+  if (l.unitLabel != null) out.unitLabel = companyReason(l.unitLabel, 'unitLabel', false);
+  if (l.roundingMinor != null) {
+    if (typeof l.roundingMinor !== 'string' || !/^-?\d{1,18}$/.test(l.roundingMinor))
+      companyInvalid('roundingMinor');
+    out.roundingMinor = l.roundingMinor;
+  }
+  if (l.deductions != null && !(Array.isArray(l.deductions) && l.deductions.length === 0)) {
+    if (!Array.isArray(l.deductions) || l.deductions.length > 5) companyInvalid('deductions');
+    out.deductions = l.deductions.map((raw: unknown) => {
+      if (!raw || typeof raw !== 'object' || Array.isArray(raw)) companyInvalid('deductions');
+      const d = raw as Record<string, unknown>;
+      return {
+        label: companyReason(d.label, 'label', true),
+        amountMinor: companyDecimal(d.amountMinor, 'amountMinor'),
+      };
+    });
+  }
+  return out;
 }
 /** Wage base divided across sites; emitted only when present so older payloads keep their request hash. */
 function companySplits(value: unknown): { splits?: unknown[] } {
