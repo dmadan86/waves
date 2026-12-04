@@ -5,7 +5,7 @@ import { describe, expect, it } from 'vitest';
 import { ucEnv } from './company-uc-harness';
 
 const t = ucEnv();
-const { env, q, row, as, tryAs, scenario, entry, approvalsOn, addMember } = t;
+const { env, q, row, as, tryAs, scenario, entry, approvalsOn } = t;
 const g = () => env.g;
 const m = (i: number) => env.g.memberIds[i]!;
 const ok = (r: string) => expect(r).toBe('ok');

@@ -321,7 +321,7 @@ describe('wage runs: guards', () => {
     }));
   it('C0305 101 workers refused by the server', () =>
     scenario(async () => {
-      const ids = [];
+      const ids: string[] = [];
       for (let i = 0; i < 101; i++) ids.push(await ghost(`W${i}`));
       const r = await tryAs(0, () => q('SELECT waves_company_wage_pay($1,$2,$3,$4,$5,$6)', [env.g.groupId, randomUUID(), day(6), day(1), TODAY, JSON.stringify(ids.map((m) => line({ m, days: '1', rate: 1000, gross: 1000 })))]));
       expect(r).toMatch(/INVALID_DATA/);

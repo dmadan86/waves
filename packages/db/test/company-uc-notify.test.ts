@@ -4,7 +4,7 @@ import { randomUUID } from 'node:crypto';
 import { describe, expect, it } from 'vitest';
 import { ucEnv } from './company-uc-harness';
 
-const { env, q, row, as, tryAs, scenario, entry, approvalsOn, addMember, addVendor, join, invite } = ucEnv();
+const { env, q, row, as, scenario, entry, approvalsOn, addMember, addVendor, join, invite } = ucEnv();
 const day = (n = 0) => new Date(Date.now() + n * 86400000).toISOString().slice(0, 10);
 const M = (i: number) => env.g.memberIds[i]!;
 const clear = () => q('DELETE FROM notifications WHERE group_id=$1', [env.g.groupId]);
@@ -93,7 +93,7 @@ describe('who hears what', () => {
     scenario(async () => {
       await q('ALTER TABLE notifications ADD CONSTRAINT uc_break_notify CHECK (false) NOT VALID');
       const notices: string[] = [];
-      const on = (n: { message: string }) => notices.push(n.message);
+      const on = (n: { message?: string }) => notices.push(n.message ?? '');
       env.db.on('notice', on);
       await approvalsOn();
       const id = await entry(3, M(3), 'expense', { amount: '500', occurredOn: day(-1) });

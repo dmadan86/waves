@@ -6,7 +6,7 @@ import { connect } from './helpers';
 import { ucEnv } from './company-uc-harness';
 
 const t = ucEnv();
-const { env, q, row, as, tryAs, scenario, entry, approvalsOn, addMember, invite, join, backdate } = t;
+const { env, q, row, as, tryAs, scenario, entry, invite, join, backdate } = t;
 const g = () => env.g;
 const m = (i: number) => env.g.memberIds[i]!;
 const ok = (r: string) => expect(r).toBe('ok');

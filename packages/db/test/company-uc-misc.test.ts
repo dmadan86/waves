@@ -6,7 +6,7 @@ import { describe, expect, it } from 'vitest';
 import { ucEnv } from './company-uc-harness';
 
 const t = ucEnv();
-const { env, q, row, as, tryAs, scenario, entry, addVendor, approvalsOn, addMember, invite, join, backdate } = t;
+const { env, q, row, as, tryAs, scenario, entry, addVendor, invite, join } = t;
 const day = (offset = 0) => new Date(Date.now() + offset * 86400000).toISOString().slice(0, 10);
 const today = day(-1);
 const GB = 1024 ** 3;
