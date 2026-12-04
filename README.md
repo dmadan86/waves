@@ -1,5 +1,7 @@
 # Waves
 
+[![mcptry](https://mcptry.com/badge/in.co.wavs/waves)](https://mcptry.com/servers/in.co.wavs/waves)
+
 **Split the bill, settle up, move on.** An expense-splitting app for people
 everywhere: unlimited free ledger, link-based guest joining, multi-currency from
 the first expense, deep-link settlement with partial and per-expense payments
