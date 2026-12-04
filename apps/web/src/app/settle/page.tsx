@@ -16,6 +16,7 @@
  */
 
 import { Suspense, useEffect, useMemo, useState } from 'react';
+import Link from 'next/link';
 import { useSearchParams } from 'next/navigation';
 
 import {
@@ -187,6 +188,7 @@ function GroupSettle({
   const [nudged, setNudged] = useState<Set<string>>(new Set());
   const [openSettle, setOpenSettle] = useState<string | null>(null);
   const [error, setError] = useState<string | null>(null);
+  const [inviteName, setInviteName] = useState<string | null>(null);
   const familiesOn = useFlagEnabled('group_units');
 
   useEffect(() => {
@@ -367,8 +369,18 @@ function GroupSettle({
   }
 
   async function nudge(toMemberId: string, currency: string) {
-    setBusy(toMemberId);
     setError(null);
+    setInviteName(null);
+    // A name-only member has no inbox: the server refuses (GHOST_NO_INBOX), so
+    // do not ask it; say what is missing instead of "didn't save".
+    const target = members.find((member) => member.id === toMemberId);
+    if (target && !target.profile_id) {
+      const name = memberName(target);
+      setError(t.settle.nudgeNoContact.replace('{name}', name));
+      setInviteName(name);
+      return;
+    }
+    setBusy(toMemberId);
     try {
       await waves.nudgeToSettle({ groupId: group.id, toMemberId, currency });
       setNudged((prev) => new Set(prev).add(toMemberId));
@@ -395,6 +407,11 @@ function GroupSettle({
   return (
     <>
       {error ? <p className="error">{error}</p> : null}
+      {inviteName ? (
+        <Link className="btn soft" href={`/g/${group.id}/invite`}>
+          {t.settle.nudgeInvite.replace('{name}', inviteName)}
+        </Link>
+      ) : null}
 
       {iOwe.length > 0 ? (
         <section className="panel">
