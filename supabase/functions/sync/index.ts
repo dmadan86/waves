@@ -289,17 +289,45 @@ interface SyncRequest {
   caps?: string[];
 }
 
+/** A bigint column as the row carried it (PostgREST sends numbers, a test may send strings), shifted by `by`. */
+function shifted(value: unknown, by: bigint): string | number {
+  const next = BigInt(String(value ?? 0)) + by;
+  return typeof value === 'string' ? next.toString() : Number(next);
+}
+
 /**
- * An owner's write-off of an advance, for a client that did not declare `advance_writeoff`: the same money
- * as cash handed back (+amount to what the company owes), a kind every build already parses.
+ * Rows for a client that did not declare `advance_writeoff` (builds 1.3.4 to 1.3.6, which read a balance as
+ * recovery - claims on a wage_payment and know no wage-due columns). The same money in kinds they parse:
+ *  - an owner's write-off becomes a wage_payment of 0 with the advance "taken back" (recovery = amount): +amount
+ *    owed, the advance is cleared, and no cash is shown as handed back;
+ *  - a wage_payment that kept wages due (part payment) or paid earlier due moves that difference d =
+ *    wage_due - due_paid into claims and gross alike: balance is recovery - claims', so +d is owed, and the wage
+ *    base (gross - claims) stays what it was.
+ * `advance_writeoff` is declared by the same builds that read the due columns, so one cap covers both.
+ * Rows already pulled in another shape are re-sent by the migration that bumps their updated_seq.
  */
 export function downlevelEntryRow(row: Record<string, unknown>): Record<string, unknown> {
-  if (row.entry_kind !== 'advance_writeoff') return row;
+  if (row.entry_kind === 'advance_writeoff') {
+    return {
+      ...row,
+      entry_kind: 'wage_payment',
+      amount: typeof row.amount === 'string' ? '0' : 0,
+      direction: null,
+      reimbursement_details: null,
+      gross_minor: typeof row.amount === 'string' ? '0' : 0,
+      claims_minor: typeof row.amount === 'string' ? '0' : 0,
+      recovery_minor: row.amount,
+    };
+  }
+  if (row.entry_kind !== 'wage_payment') return row;
+  const d = BigInt(String(row.wage_due_minor ?? 0)) - BigInt(String(row.due_paid_minor ?? 0));
+  if (d === 0n) return row;
   return {
     ...row,
-    entry_kind: 'reimbursement',
-    direction: 'employee_to_company',
-    reimbursement_details: null,
+    gross_minor: shifted(row.gross_minor, -d),
+    claims_minor: shifted(row.claims_minor, -d),
+    wage_due_minor: null,
+    due_paid_minor: null,
   };
 }
 

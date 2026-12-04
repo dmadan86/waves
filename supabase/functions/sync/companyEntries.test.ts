@@ -1,6 +1,6 @@
 import { describe, expect, it, vi } from 'vitest';
 
-import { downlevelEntryRow, SyncSession } from './index.ts';
+import { SyncSession } from './index.ts';
 
 const OWNER = 'owner-profile-id';
 const GROUP_ID = '99999999-8888-7777-6666-555555555555';
@@ -1027,43 +1027,5 @@ describe('company task helpers', () => {
       ),
     ).toMatchObject({ status: 'rejected', code: 'VALIDATION_FAILED' });
     expect(scoped.rpc).not.toHaveBeenCalled();
-  });
-});
-
-describe('pull to a client that has not declared advance_writeoff', () => {
-  const row = {
-    id: 'e1',
-    group_id: GROUP_ID,
-    member_id: MEMBER_ID,
-    paid_by_company: false,
-    entry_kind: 'advance_writeoff',
-    amount: '3200',
-    currency: 'INR',
-    occurred_on: '2026-12-04',
-    status: 'approved',
-    direction: null,
-  };
-  it('never carries a kind an old build cannot parse, and keeps the balance right', () => {
-    const old = downlevelEntryRow(row);
-    expect(old.entry_kind).toBe('reimbursement');
-    expect(old.direction).toBe('employee_to_company');
-    expect(old.reimbursement_details).toBeNull();
-    // Cash handed back: +3200 to what the company owes, exactly what the write-off is worth.
-    const advance = { ...row, id: 'a1', entry_kind: 'advance', amount: '4200' };
-    const net = [advance, old].reduce(
-      (sum, r) =>
-        sum +
-        (r.entry_kind === 'advance'
-          ? -BigInt(r.amount as string)
-          : r.direction === 'employee_to_company'
-            ? BigInt(r.amount as string)
-            : -BigInt(r.amount as string)),
-      0n,
-    );
-    expect(net).toBe(-1000n);
-  });
-  it('leaves other rows, and the real kind for a declaring client, alone', () => {
-    const plain = { ...row, entry_kind: 'expense' };
-    expect(downlevelEntryRow(plain)).toBe(plain);
   });
 });

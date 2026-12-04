@@ -2126,6 +2126,8 @@ export function materialiseCompanyEntries(
           gross_minor: '0',
           claims_minor: '0',
           recovery_minor: '0',
+          // As the server writes it: a manager's payment comes out of their own pool, an owner's from no one's.
+          funding_manager_id: options.myIsManager ? (options.myMemberId ?? null) : null,
           wage_run_id: p.entryId,
           period_start: null,
           period_end: null,

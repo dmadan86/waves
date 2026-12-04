@@ -13,6 +13,7 @@
  */
 
 import { announceGroupsRemoved } from '@/lib/groupRemoved';
+import AsyncStorage from '@react-native-async-storage/async-storage';
 import * as Network from 'expo-network';
 import {
   applyOutcomes,
@@ -143,6 +144,10 @@ interface SyncResponseBody {
  * request volume (and the free-tier logs/egress) low. Coming back to the app
  * still flushes at once (AppState listener).
  */
+/** The caps this phone's rows were last pulled under (see `capsToRecord`). */
+const CAPS_SEEN_KEY = 'waves.sync.caps';
+const CAPS_NOW = SYNC_CAPS.join(',');
+
 const POLL_INTERVAL_MS = 5 * 60_000;
 
 /** A sync request that has connected but is never answered would otherwise hang
@@ -298,6 +303,8 @@ export class SyncEngine {
   }
 
   private hydrating: Promise<void> | null = null;
+  /** The caps on record for this phone differ from this build's: the first pull starts from nothing, then records them. */
+  private capsToRecord = false;
 
   /** `hydrate`, plus the deferred tables: for code that dedupes against the whole mirror. */
   async hydrateFully(): Promise<void> {
@@ -323,12 +330,16 @@ export class SyncEngine {
     // A refusal is part of the queue on disk now, so it survives a restart —
     // and so must the list the UI reads from it, or the group would be back on
     // screen with nothing explaining why it is not syncing.
+    // Rows pulled while this phone declared other caps may be in a shape for those caps (the server sends an
+    // older build a projection of newer rows). When the caps differ, or were never recorded, pull everything
+    // again: the rows are merged by id, so nothing is lost and the right shape replaces the old.
+    this.capsToRecord = (await AsyncStorage.getItem(CAPS_SEEN_KEY).catch(() => null)) !== CAPS_NOW;
     this.persistedCursors = cursors;
     this.persistedQueue = queue;
     this.set({
       hydrated: true,
       deferredLoaded: false,
-      mirror: { cursors, tables },
+      mirror: { cursors: this.capsToRecord ? {} : cursors, tables },
       queue,
       rejected: describeRejections(queue),
     });
@@ -860,6 +871,10 @@ export class SyncEngine {
       const madeProgress = mirrorChanged || cursorsChanged;
 
       await this.persist(appliedChanges, mirror, queue);
+      if (this.capsToRecord) {
+        this.capsToRecord = false;
+        await AsyncStorage.setItem(CAPS_SEEN_KEY, CAPS_NOW).catch(() => undefined);
+      }
 
       // A mutation enqueued while the disk write above was out changed the live
       // queue after `queue` was folded from it. Setting `queue` as it stands

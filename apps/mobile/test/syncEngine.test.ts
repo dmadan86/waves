@@ -307,6 +307,27 @@ describe('runFlush on a fresh install', () => {
     expect(relaunched.getState().mirror.cursors['g-goa']).toBe(2);
   });
 
+  it('pulls from the start again when the caps on record differ from this build, once', async () => {
+    const AsyncStorage = (await import('@react-native-async-storage/async-storage')).default;
+    const { SYNC_CAPS } = await import('@waves/core');
+    online();
+    h.invoke.mockResolvedValue({ data: discoveryResponse(), error: null });
+    // A phone whose rows were pulled while it declared nothing (or something else): cursor kept on disk.
+    await AsyncStorage.removeItem('waves.sync.caps');
+    h.disk.cursors = { 'g-goa': 9 };
+    const first = new SyncEngine();
+    await first.hydrate();
+    expect(first.getState().mirror.cursors).toEqual({});
+    await first.flush();
+    expect(h.invoke.mock.calls[0]?.[1].body.cursors).toEqual({});
+    expect(await AsyncStorage.getItem('waves.sync.caps')).toBe(SYNC_CAPS.join(','));
+    // Recorded: the next launch keeps its cursors.
+    h.disk.cursors = { 'g-goa': 9 };
+    const second = new SyncEngine();
+    await second.hydrate();
+    expect(second.getState().mirror.cursors).toEqual({ 'g-goa': 9 });
+  });
+
   it('does not call out while offline, and says it is offline', async () => {
     offline();
 

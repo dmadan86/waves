@@ -226,6 +226,18 @@ export function VendorLedger({ groupId, vendorId }: { groupId: string; vendorId:
                             removeLogin.mutate(vendor.memberId, {
                               onSuccess: () =>
                                 toast.show(fill(t.people.removedToast, { name: vendor.name })),
+                              // A manager is refused (only the owner removes a login): say so, not nothing.
+                              onError: (error) =>
+                                void notify({
+                                  title: friendlyError(
+                                    /^NOT_ADMIN/.test(error.message)
+                                      ? { code: 'ADMIN_ONLY' }
+                                      : error,
+                                    t.misc.tryAgainMoment,
+                                    'vendor.removeLogin',
+                                  ),
+                                  tone: 'danger',
+                                }),
                             });
                         });
                       },
