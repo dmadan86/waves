@@ -5,7 +5,7 @@ export const post: Post = {
   title: 'Paying a small crew: daily wages, advances and bata in one place',
   description:
     'How contractors and small businesses can track daily wages, advances and bata with Waves: days times rate, advances recovered from wages, and each worker seeing only their own entries.',
-  date: '2026-12-07',
+  date: '2026-12-04',
   author: 'The Waves team',
   tags: ['business', 'wages', 'company'],
   body: [

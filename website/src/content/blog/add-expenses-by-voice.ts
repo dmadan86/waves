@@ -5,7 +5,7 @@ export const post: Post = {
   title: 'Add expenses by voice: say it once, split it right',
   description:
     'How to add and split an expense by speaking to Waves: example phrases, supported languages, what happens to your recording, and why you always review before saving.',
-  date: '2026-12-08',
+  date: '2026-12-04',
   author: 'The Waves team',
   tags: ['voice', 'how-to', 'features'],
   body: [

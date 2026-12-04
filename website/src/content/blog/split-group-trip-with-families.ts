@@ -5,7 +5,7 @@ export const post: Post = {
   title: 'How to split a group trip fairly when families travel together',
   description:
     'A practical guide to splitting trip costs between families: by family or by person, uneven days, kids counting as half, and settling in the fewest payments.',
-  date: '2026-12-05',
+  date: '2026-12-04',
   author: 'The Waves team',
   tags: ['trips', 'families', 'how-to'],
   body: [

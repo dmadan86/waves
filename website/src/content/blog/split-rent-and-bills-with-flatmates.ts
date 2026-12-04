@@ -5,7 +5,7 @@ export const post: Post = {
   title: 'Splitting rent and bills with flatmates without the awkward chats',
   description:
     'A simple system for sharing rent and utilities in a flat: treat rent and bills differently, set up recurring bills once, remind people kindly, and handle someone moving out.',
-  date: '2026-12-06',
+  date: '2026-12-04',
   author: 'The Waves team',
   tags: ['flatmates', 'rent', 'bills', 'how-to'],
   body: [
