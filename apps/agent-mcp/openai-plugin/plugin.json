@@ -9,7 +9,16 @@
     "url": "https://wavs.co.in"
   },
   "homepage": "https://wavs.co.in",
-  "keywords": ["expenses", "split", "balances", "groups", "settle up", "shared money", "bills", "trips"],
+  "keywords": [
+    "expenses",
+    "split",
+    "balances",
+    "groups",
+    "settle up",
+    "shared money",
+    "bills",
+    "trips"
+  ],
   "extensions": {
     "com.openai": {
       "interface": {
