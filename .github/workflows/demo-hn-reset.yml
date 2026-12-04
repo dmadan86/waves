@@ -10,20 +10,24 @@ on:
     - cron: '30 20 * * *' # 02:00 IST
   workflow_dispatch:
 
+permissions:
+  contents: read
+
 concurrency:
   group: demo-hn-reset
 
 jobs:
   reset:
     runs-on: ubuntu-latest
-    env:
-      DEMO_SUPABASE_URL: ${{ secrets.DEMO_SUPABASE_URL }}
-      DEMO_ANON_KEY: ${{ secrets.DEMO_ANON_KEY }}
-      DEMO_SERVICE_KEY: ${{ secrets.DEMO_SERVICE_KEY }}
-      DEMO_PASSWORD: ${{ secrets.DEMO_PASSWORD }}
     steps:
+      # Secrets are given only to the two steps that need them.
       - name: Check secrets
         id: have
+        env:
+          DEMO_SUPABASE_URL: ${{ secrets.DEMO_SUPABASE_URL }}
+          DEMO_ANON_KEY: ${{ secrets.DEMO_ANON_KEY }}
+          DEMO_SERVICE_KEY: ${{ secrets.DEMO_SERVICE_KEY }}
+          DEMO_PASSWORD: ${{ secrets.DEMO_PASSWORD }}
         run: |
           if [ -z "$DEMO_SERVICE_KEY" ] || [ -z "$DEMO_PASSWORD" ] || [ -z "$DEMO_ANON_KEY" ] || [ -z "$DEMO_SUPABASE_URL" ]; then
             echo "::notice::Demo reset skipped: DEMO_* secrets are not set"
@@ -32,16 +36,24 @@ jobs:
             echo "run=true" >> "$GITHUB_OUTPUT"
           fi
       - if: steps.have.outputs.run == 'true'
-        uses: actions/checkout@v7
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
+        with:
+          persist-credentials: false
       - if: steps.have.outputs.run == 'true'
-        uses: pnpm/action-setup@v6
+        uses: pnpm/action-setup@73e46992e05b19abd31f2f3c20e0e7370d762115 # v6
       - if: steps.have.outputs.run == 'true'
-        uses: actions/setup-node@v7
+        uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7
         with:
           node-version-file: .nvmrc
           cache: pnpm
       - if: steps.have.outputs.run == 'true'
         run: pnpm install --frozen-lockfile --filter @waves/agent-mcp...
-      - if: steps.have.outputs.run == 'true'
+      - name: Rebuild the demo account
+        if: steps.have.outputs.run == 'true'
         working-directory: apps/agent-mcp
+        env:
+          DEMO_SUPABASE_URL: ${{ secrets.DEMO_SUPABASE_URL }}
+          DEMO_ANON_KEY: ${{ secrets.DEMO_ANON_KEY }}
+          DEMO_SERVICE_KEY: ${{ secrets.DEMO_SERVICE_KEY }}
+          DEMO_PASSWORD: ${{ secrets.DEMO_PASSWORD }}
         run: pnpm exec tsx scripts/demo-hn.ts

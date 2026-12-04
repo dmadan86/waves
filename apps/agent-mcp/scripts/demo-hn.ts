@@ -24,6 +24,8 @@ const SERVICE = need('DEMO_SERVICE_KEY');
 const PASSWORD = need('DEMO_PASSWORD');
 const EMAIL = process.env.DEMO_EMAIL ?? 'wavesapp.hq+demo-hn@gmail.com';
 const allowUnguarded = process.argv.includes('--allow-unguarded');
+// Only ever a +demo- alias: the script deletes this account, so it must not be pointable at a real one.
+if (!/^wavesapp\.hq\+demo-[a-z0-9-]+@gmail\.com$/i.test(EMAIL)) throw new Error(`refusing: ${EMAIL} is not a demo address`);
 
 const svc = createClient(URL_, SERVICE, { auth: { persistSession: false } });
 const anon = createClient(URL_, ANON, { auth: { persistSession: false } });
@@ -57,8 +59,16 @@ async function signIn() {
 async function wipe(): Promise<void> {
   const id = await findUser();
   if (!id) return;
+  // The target must be the flagged demo user (or, before the guard exists, only with --allow-unguarded).
+  const { data: flag, error: flagError } = await svc.from('public_demo_accounts').select('profile_id').eq('profile_id', id).maybeSingle();
+  if (flagError ? !allowUnguarded : !flag && !allowUnguarded) {
+    throw new Error('refusing to delete: the account is not flagged as the public demo');
+  }
   await setFlag(id, false);
   const session = await signIn();
+  if (session.user.id !== id || session.user.email?.toLowerCase() !== EMAIL.toLowerCase()) {
+    throw new Error('refusing to delete: signed-in user is not the demo user');
+  }
   const res = await fetch(`${URL_}/functions/v1/account-delete`, {
     method: 'POST',
     headers: { Authorization: `Bearer ${session.access_token}`, apikey: ANON, 'content-type': 'application/json' },
