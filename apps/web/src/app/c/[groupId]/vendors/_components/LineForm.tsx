@@ -62,6 +62,8 @@ export function LineForm({
   const { mutate, refresh } = useSync();
   const action = useAction();
   const d = useVendorsData(groupId);
+  // The version and site the form was opened at: a refresh while typing must not slip past the server's check.
+  const [base] = useState(line);
   const f = useVendorFormat(currency);
   const [amount, setAmount] = useState(line ? majorText(line.amount, currency) : '');
   const [date, setDate] = useState(line?.occurredOn ?? todayIso());
@@ -87,12 +89,13 @@ export function LineForm({
   const submit = () =>
     void action.run(
       async () => {
-        if (line) {
+        if (base) {
           await mutate(
             MutationKind.CompanyVendorEntryUpdate,
             groupId,
             vendorEntryUpdatePayload({
-              line,
+              line: base,
+              projectId: base.projectId,
               amountMinor: minor,
               occurredOn: date,
               note,

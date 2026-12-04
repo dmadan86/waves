@@ -546,6 +546,8 @@ export function VendorLineForm({
   const s = t.companyVendors;
   const add = useAddVendorLine(groupId);
   const update = useUpdateVendorBill(groupId);
+  // The version the form was opened at: a sync refresh while typing must not slip past the server's check.
+  const [base] = useState(line);
   const fmt = useMoney(currency);
   const view = useCompanyVendors(groupId);
   const projects = useCompanyProjects(groupId).filter((p) => !p.archived_at);
@@ -636,9 +638,17 @@ export function VendorLineForm({
           disabled={!valid || add.isPending || update.isPending}
           onPress={() => {
             if (!valid || add.isPending || update.isPending) return;
-            if (line) {
+            if (base) {
               update.mutate(
-                { line, amountMinor: amount, occurredOn: date, note, dueOn, invoiceNo, projectId },
+                {
+                  line: base,
+                  amountMinor: amount,
+                  occurredOn: date,
+                  note,
+                  dueOn,
+                  invoiceNo,
+                  projectId,
+                },
                 { onSuccess: onClose },
               );
               return;

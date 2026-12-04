@@ -18,7 +18,7 @@ ALTER TABLE public.company_vendor_entries
 
 -- ── bills still unpaid, oldest first ──────────────────────────────────────
 -- The ledger has one balance per vendor, so "this bill is paid" means payments and advances (oldest first) cover it.
-CREATE OR REPLACE FUNCTION public.waves_company_vendor_open_bills(p_group_id uuid) RETURNS TABLE(id uuid, vendor_id uuid, amount bigint, due_on date)
+CREATE OR REPLACE FUNCTION public.waves_company_vendor_open_bills(p_group_id uuid) RETURNS TABLE(id uuid, vendor_id uuid, amount bigint, due_on date, remaining bigint)
  LANGUAGE sql STABLE SECURITY DEFINER SET search_path TO 'public','pg_temp' AS $$
  WITH paid AS (
   SELECT e.vendor_id, sum(e.amount) AS p FROM public.company_vendor_entries e
@@ -28,7 +28,7 @@ CREATE OR REPLACE FUNCTION public.waves_company_vendor_open_bills(p_group_id uui
          sum(e.amount) OVER (PARTITION BY e.vendor_id ORDER BY e.occurred_on, e.created_at, e.id) AS cum
     FROM public.company_vendor_entries e
    WHERE e.group_id=p_group_id AND e.kind='bill' AND e.status='approved' AND e.deleted_at IS NULL)
- SELECT b.id, b.vendor_id, b.amount, b.due_on FROM bills b LEFT JOIN paid ON paid.vendor_id=b.vendor_id WHERE b.cum > coalesce(paid.p,0);
+ SELECT b.id, b.vendor_id, b.amount, b.due_on, least(b.amount, b.cum - coalesce(paid.p,0)) FROM bills b LEFT JOIN paid ON paid.vendor_id=b.vendor_id WHERE b.cum > coalesce(paid.p,0);
 $$;
 REVOKE ALL ON FUNCTION public.waves_company_vendor_open_bills(uuid) FROM PUBLIC,anon,authenticated;
 GRANT EXECUTE ON FUNCTION public.waves_company_vendor_open_bills(uuid) TO service_role;
@@ -167,6 +167,8 @@ BEGIN
  IF rl<>'vendor' OR r.kind<>'bill' OR r.status<>'approved' OR r.deleted_at IS NOT NULL
   OR NOT public.waves_company_vendor_visible(r.group_id,r.vendor_id) THEN RAISE EXCEPTION 'NOT_ALLOWED' USING ERRCODE='insufficient_privilege'; END IF;
  IF NOT EXISTS(SELECT 1 FROM public.waves_company_vendor_open_bills(r.group_id) b WHERE b.id=r.id) THEN RETURN; END IF;
+ -- Serialise the per-vendor daily cap across bills.
+ PERFORM 1 FROM public.company_vendors WHERE id=r.vendor_id FOR UPDATE;
  IF r.last_reminded_at > now()-interval '24 hours'
   OR (SELECT count(*) FROM public.company_vendor_entries e WHERE e.vendor_id=r.vendor_id AND e.last_reminded_at > now()-interval '24 hours')>=3 THEN RETURN; END IF;
  UPDATE public.company_vendor_entries SET last_reminded_at=now(), version=version+1, updated_at=now() WHERE id=r.id;
@@ -452,7 +454,8 @@ BEGIN
         v_cur   := (SELECT g.default_currency FROM public.groups g WHERE g.id = NEW.group_id);
         v_facts := jsonb_build_object('amount', NEW.amount::text, 'currency', v_cur, 'name', v_vname);
         -- Who runs this vendor on the company side: every owner and whoever added the vendor.
-        v_to    := public.waves_company_owners(NEW.group_id) || ARRAY[v_added];
+        v_to    := public.waves_company_owners(NEW.group_id)
+                   || ARRAY(SELECT m.id FROM public.group_members m WHERE m.id = v_added AND m.role::text = 'manager');
         v_link  := 'waves://group/' || NEW.group_id::text || '/company-vendor-line?entryId=' || NEW.id::text;
         IF TG_OP = 'INSERT' THEN
           IF NEW.kind = 'bill' THEN
@@ -462,7 +465,7 @@ BEGIN
           ELSIF v_vendor IS NOT NULL THEN
             PERFORM public.waves_company_notify(NEW.group_id, ARRAY[v_vendor], NEW.created_by,
               'company_vendor_payment', 'A payment was recorded for you', 'Tap to open',
-              v_facts, 'company_vendor_payment:' || NEW.id, v_link);
+              v_facts, 'company_vendor_payment:' || NEW.id);
           END IF;
         ELSE
           IF NEW.kind = 'bill' AND OLD.status = 'pending' AND NEW.status IN ('approved', 'rejected') AND v_vendor IS NOT NULL THEN
@@ -473,9 +476,9 @@ BEGIN
               v_kind || ':' || NEW.id || ':' || NEW.updated_seq, v_link);
           END IF;
           IF NEW.kind <> 'bill' AND NEW.received_at IS NOT NULL AND OLD.received_at IS NULL THEN
-            PERFORM public.waves_company_notify(NEW.group_id, ARRAY[NEW.created_by], v_vendor,
+            PERFORM public.waves_company_notify(NEW.group_id, ARRAY(SELECT x FROM unnest(v_to) x WHERE x = NEW.created_by), v_vendor,
               'company_vendor_payment_received', v_vname || ' received the payment', 'Tap to open', v_facts,
-              'company_vendor_payment_received:' || NEW.id || ':' || NEW.updated_seq, v_link);
+              'company_vendor_payment_received:' || NEW.id, v_link);
           END IF;
           IF NEW.kind <> 'bill' AND NEW.deleted_at IS NOT NULL AND OLD.deleted_at IS NULL AND v_vendor IS NOT NULL THEN
             PERFORM public.waves_company_notify(NEW.group_id, ARRAY[v_vendor], NULL,
@@ -484,20 +487,21 @@ BEGIN
               'waves://group/' || NEW.group_id::text);
           END IF;
           IF NEW.kind <> 'bill' AND NEW.disputed_at IS NOT NULL AND OLD.disputed_at IS NULL THEN
-            PERFORM public.waves_company_notify(NEW.group_id, v_to || ARRAY[NEW.created_by], v_vendor,
+            PERFORM public.waves_company_notify(NEW.group_id, v_to, v_vendor,
               'company_vendor_payment_disputed', v_vname || ' says a payment was not received', COALESCE(NEW.dispute_note, 'Tap to open'),
               v_facts || jsonb_build_object('note', COALESCE(NEW.dispute_note, '')),
-              'company_vendor_payment_disputed:' || NEW.id || ':' || NEW.updated_seq, v_link);
+              'company_vendor_payment_disputed:' || NEW.id, v_link);
           END IF;
           IF NEW.kind = 'bill' AND NEW.replied_at IS NOT NULL AND OLD.replied_at IS NULL THEN
-            PERFORM public.waves_company_notify(NEW.group_id, v_to || ARRAY[NEW.reviewed_by], v_vendor,
+            PERFORM public.waves_company_notify(NEW.group_id, v_to, v_vendor,
               'company_vendor_bill_reply', v_vname || ' replied about a declined bill', COALESCE(NEW.reply_note, 'Tap to open'),
               v_facts || jsonb_build_object('note', COALESCE(NEW.reply_note, '')),
               'company_vendor_bill_reply:' || NEW.id || ':' || NEW.updated_seq, v_link);
           END IF;
           IF NEW.kind = 'bill' AND NEW.last_reminded_at IS NOT NULL AND OLD.last_reminded_at IS DISTINCT FROM NEW.last_reminded_at THEN
             PERFORM public.waves_company_notify(NEW.group_id, v_to, v_vendor,
-              'company_vendor_bill_remind', v_vname || ' is asking about a bill', 'Tap to open', v_facts,
+              'company_vendor_bill_remind', v_vname || ' is asking about a bill', 'Tap to open',
+              v_facts || jsonb_build_object('amount', COALESCE((SELECT b.remaining FROM public.waves_company_vendor_open_bills(NEW.group_id) b WHERE b.id = NEW.id), NEW.amount)::text),
               'company_vendor_bill_remind:' || NEW.id || ':' || NEW.updated_seq, v_link);
           END IF;
         END IF;
@@ -513,7 +517,8 @@ BEGIN
       ELSE
         -- The vendor answered or delivered: whoever sent the order hears.
         v_kind := 'company_vendor_order_' || NEW.status;
-        PERFORM public.waves_company_notify(NEW.group_id, ARRAY[NEW.created_by], v_vendor, v_kind,
+        PERFORM public.waves_company_notify(NEW.group_id,
+          ARRAY(SELECT m.id FROM public.group_members m WHERE m.id = NEW.created_by AND m.role::text IN ('admin', 'manager')), v_vendor, v_kind,
           v_vname || ' updated your order', 'Order #' || NEW.order_no,
           jsonb_build_object('name', COALESCE(v_vname, ''), 'count', NEW.order_no::text),
           v_kind || ':' || NEW.id || ':' || NEW.updated_seq,
@@ -553,13 +558,13 @@ CREATE OR REPLACE FUNCTION public.waves_company_vendor_reminder_rows(p_group_id 
  RETURNS TABLE(member_id uuid, bill_id uuid, vendor_name text, amount bigint, kind text, days integer)
  LANGUAGE sql STABLE SECURITY DEFINER SET search_path TO 'public','pg_temp' AS $$
  WITH due AS (
-  SELECT b.id, b.amount, v.name, v.added_by,
+  SELECT b.id, b.remaining, v.name, v.added_by,
          CASE WHEN b.due_on = p_day + 1 THEN 'company_vendor_bill_due' ELSE 'company_vendor_bill_overdue' END AS kind,
          p_day - b.due_on AS days
     FROM public.waves_company_vendor_open_bills(p_group_id) b
     JOIN public.company_vendors v ON v.id = b.vendor_id AND v.deleted_at IS NULL
    WHERE b.due_on IS NOT NULL AND (b.due_on = p_day + 1 OR p_day - b.due_on IN (1, 7, 30)))
- SELECT m.id, due.id, due.name, due.amount, due.kind, due.days
+ SELECT m.id, due.id, due.name, due.remaining, due.kind, due.days
    FROM due JOIN public.group_members m ON m.group_id = p_group_id AND m.profile_id IS NOT NULL
     AND m.left_at IS NULL AND m.removed_at IS NULL AND m.merged_into_member_id IS NULL
     AND (m.role::text = 'admin' OR (m.role::text = 'manager' AND m.id = due.added_by));
@@ -571,9 +576,10 @@ CREATE OR REPLACE FUNCTION public.waves_company_daily_reminders(p_now timestampt
 DECLARE g record; r record; b record; v_day date; v_sent integer := 0;
 BEGIN
  FOR g IN SELECT x.id, x.default_currency, x.time_zone FROM public.groups x
-           WHERE x.type = 'company' AND x.deleted_at IS NULL AND x.suspended_at IS NULL
-             AND extract(hour FROM p_now AT TIME ZONE x.time_zone) = 9 LOOP
+           WHERE x.type = 'company' AND x.deleted_at IS NULL AND x.suspended_at IS NULL LOOP
   BEGIN
+   -- Inside the guard: one company with a bad time zone must not stop the rest.
+   IF extract(hour FROM p_now AT TIME ZONE g.time_zone) <> 9 THEN CONTINUE; END IF;
    v_day := (p_now AT TIME ZONE g.time_zone)::date;
    FOR r IN SELECT t.member_id, count(*) AS n FROM public.waves_company_vendor_reminder_rows(g.id, v_day) t GROUP BY t.member_id LOOP
     IF r.n > 5 THEN

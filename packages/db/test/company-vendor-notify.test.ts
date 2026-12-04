@@ -282,6 +282,28 @@ describe('vendor events: who hears', () => {
       expect(await heard()).toEqual({});
     }));
 
+  it('a manager demoted to crew no longer hears about the vendor', () =>
+    isolated(async () => {
+      await as(0, () => db.query("UPDATE group_members SET role='member' WHERE id=$1", [m(1)]));
+      await create(4, 'bill', {});
+      expect(await heard()).toEqual({ company_vendor_bill_submitted: [0, 2] });
+    }));
+
+  it('dispute and receipt ping-pong notifies once each, not every time', () =>
+    isolated(async () => {
+      await confirmedBill();
+      const pay = await create(0, 'payment', { amount: '1000' });
+      await clear();
+      for (let i = 0; i < 3; i++) {
+        await call(4, 'waves_company_vendor_entry_dispute', pay, 'no');
+        await call(4, 'waves_company_vendor_entry_received', pay, true);
+        await call(4, 'waves_company_vendor_entry_received', pay, false);
+      }
+      const h = await heard();
+      expect(h.company_vendor_payment_disputed).toEqual([0, 1, 2]);
+      expect(h.company_vendor_payment_received).toEqual([0]);
+    }));
+
   it('companyUpdates=false suppresses the new kinds too', () =>
     isolated(async () => {
       await db.query('DELETE FROM push_tokens WHERE profile_id=$1', [g.profileIds[0]]);
@@ -597,6 +619,30 @@ describe('daily reminders', () => {
       await clear();
       await run();
       expect(Object.keys(await heard())).toEqual(['company_vendor_bill_overdue']);
+    }));
+
+  it('a partly paid bill is announced at what is still owed', () =>
+    isolated(async () => {
+      await confirmedBill({ amount: '10000', dueOn: shift(day, -1) });
+      await create(0, 'advance', { amount: '9000' });
+      await clear();
+      await run();
+      const { rows } = await db.query(
+        "SELECT payload FROM notifications WHERE kind='company_vendor_bill_overdue' AND profile_id=$1",
+        [g.profileIds[0]],
+      );
+      expect(rows[0].payload.amount).toBe('1000');
+    }));
+
+  it('one company with a broken time zone does not stop the others', () =>
+    isolated(async () => {
+      await confirmedBill({ dueOn: shift(day, 1) });
+      const bad = randomUUID();
+      await db.query(
+        "INSERT INTO groups(id,name,type,default_currency,country_code,created_by,time_zone) VALUES($1,'Bad','company','INR','IN',$2,'Mars/Base')",
+        [bad, g.profileIds[0]!],
+      );
+      expect(await run()).toBe(3);
     }));
 
   it('a suspended company is skipped', () =>
