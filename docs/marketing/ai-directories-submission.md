@@ -7,21 +7,23 @@ Researched 2026-12-04 from the vendors' own docs. Nothing here has been submitte
 Source: developers.openai.com/plugins/deploy/app-review.md.
 
 Steps:
+
 1. OWNER: in the OpenAI Platform dashboard, complete individual or business verification for the name to publish under. An unverified name is rejected. The account needs the `api.apps.write` permission (organisation owners have it) and a global data-residency project (EU residency cannot submit MCP plugins).
 2. Open platform.openai.com/plugins, start a submission, enter the MCP server URL, choose OAuth and enter the OAuth details, press Scan Tools. The scan imports tool names, schemas, annotations and server instructions. The origin (scheme, host, port) cannot change between versions.
 3. Fill the form, tick every confirmation, Submit for review. One version in review at a time; Cancel Review to edit. Approval is followed by a Publish click; a plugin only appears after it is published.
 
 Form fields and our answers:
-| Field | Answer |
-| --- | --- |
-| Plugin name | Waves (must not end in "MCP" or "Plugin") |
-| Logo | `website/public/brand/waves-mark.png` |
-| Description | Same 500-character text as the Claude pack. No pricing, no upgrade prompts. |
-| Company URL / privacy policy | https://wavs.co.in / https://wavs.co.in/en/privacy |
-| MCP details | URL above; OAuth; credentials come from dynamic registration, nothing to paste (if the form insists on a client ID, ask the owner to check the form, or register one in Supabase Auth OAuth apps) |
+
+| Field                             | Answer                                                                                                                                                                                                                                                |
+| --------------------------------- | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| Plugin name                       | Waves (must not end in "MCP" or "Plugin")                                                                                                                                                                                                             |
+| Logo                              | `website/public/brand/waves-mark.png`                                                                                                                                                                                                                 |
+| Description                       | Same 500-character text as the Claude pack. No pricing, no upgrade prompts.                                                                                                                                                                           |
+| Company URL / privacy policy      | https://wavs.co.in / https://wavs.co.in/en/privacy                                                                                                                                                                                                    |
+| MCP details                       | URL above; OAuth; credentials come from dynamic registration, nothing to paste (if the form insists on a client ID, ask the owner to check the form, or register one in Supabase Auth OAuth apps)                                                     |
 | Test prompts and expected replies | The five prompts in the Claude pack, with the expected tool and the seeded data: Goa Trip balances (Priya, Rahul, you); a Flat 4B expense added; settlement plan; settlement recorded with status initiated and "no money moved"; last five expenses. |
-| Demo account | `wavesapp.hq+claude-review@gmail.com`, password in the owner's `claude-review-pass.txt`. Password sign-in on the consent page, no MFA, no email code, works from any network. |
-| Localisation | The app and docs are in English, Hindi, Tamil and Arabic. |
+| Demo account                      | `wavesapp.hq+claude-review@gmail.com`, password in the owner's `claude-review-pass.txt`. Password sign-in on the consent page, no MFA, no email code, works from any network.                                                                         |
+| Localisation                      | The app and docs are in English, Hindi, Tamil and Arabic.                                                                                                                                                                                             |
 
 Server rules we already meet (re-checked in `directory-requirements.md`): explicit `readOnlyHint`, `destructiveHint`, `openWorldHint` booleans on every tool; no money transfer (5.2); no ads; privacy policy covers data; permissions limited to the person's own account.
 
