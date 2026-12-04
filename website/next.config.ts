@@ -13,7 +13,7 @@ const nextConfig: NextConfig = {
     return [
       {
         source:
-          '/:locale/compare/:slug(splitwise|tricount|settle-up|splid|spliit|kittysplit|splitkaro|google-pay|phonepe|venmo|spreadsheets)',
+          '/:locale/compare/:slug(splitwise|tricount|settle-up|splid|spliit|kittysplit|splitkaro|godutch|google-pay|phonepe|venmo|spreadsheets)',
         destination: '/:locale/compare/waves-vs-:slug',
         permanent: true,
       },

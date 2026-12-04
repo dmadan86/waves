@@ -69,6 +69,7 @@ export function SiteFooter({
           en('Splitwise alternative', '/alternatives/splitwise-alternative'),
           en('Waves vs Splitwise', '/compare/waves-vs-splitwise'),
           en('Waves vs Splitkaro', '/compare/waves-vs-splitkaro'),
+          en('Waves vs goDutch', '/compare/waves-vs-godutch'),
           en('Waves vs Tricount', '/compare/waves-vs-tricount'),
           en('Waves vs Settle Up', '/compare/waves-vs-settle-up'),
           en('Waves vs Google Pay split', '/compare/waves-vs-google-pay'),
