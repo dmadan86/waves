@@ -5,7 +5,7 @@
  * header through SpaceSwitcher; rows come from lib/topSwitcher.
  */
 
-import { useEffect, useState, type ReactNode } from 'react';
+import { useEffect, useRef, useState, type ReactNode } from 'react';
 import Ionicons from '@expo/vector-icons/Ionicons';
 import {
   Animated,
@@ -174,6 +174,7 @@ export function TopSwitcherAdd({ label, onPress }: { label: string; onPress: () 
 export function TopSwitcherSheet({
   visible,
   onClose,
+  onClosed,
   closeLabel,
   anchorBottom,
   title,
@@ -184,6 +185,12 @@ export function TopSwitcherSheet({
   anchorBottom?: number | null;
   visible: boolean;
   onClose: () => void;
+  /**
+   * Called once the sheet has fully closed and its Modal is gone. Navigate here, never in the
+   * same tick as onClose: tearing down the screen that owns a still-presented Modal leaves iOS
+   * with an orphaned, invisible modal on top that swallows every tap (the app looks frozen).
+   */
+  onClosed?: () => void;
   closeLabel: string;
   /** Large title above the rows. */
   title?: string;
@@ -196,6 +203,10 @@ export function TopSwitcherSheet({
   const [mounted, setMounted] = useState(visible);
   const [progress] = useState(() => new Animated.Value(0));
   const [drag] = useState(() => new Animated.Value(0));
+  const closedRef = useRef(onClosed);
+  useEffect(() => {
+    closedRef.current = onClosed;
+  }, [onClosed]);
   if (visible && !mounted) setMounted(true);
 
   const reduceMotion = useReducedMotion();
@@ -215,7 +226,13 @@ export function TopSwitcherSheet({
         duration: reduceMotion ? 0 : 180,
         easing: EASE_OUT,
         useNativeDriver: true,
-      }).start(({ finished }) => finished && setMounted(false));
+      }).start(({ finished }) => {
+        if (!finished) return;
+        setMounted(false);
+        // A frame later the Modal's removal has been committed, so whatever runs next
+        // (a navigation that unmounts this sheet's screen) can no longer orphan it.
+        requestAnimationFrame(() => closedRef.current?.());
+      });
     }
   }, [visible, progress, drag, reduceMotion]);
 
