@@ -520,6 +520,14 @@ function CaptureListRow({
             }}
           >
             {bare ? null : <DestinationChip name={destinationName} t={t} />}
+            {(capture.parsed as { source?: unknown } | null)?.source === 'watch' ? (
+              <Row gap={3} style={{ alignItems: 'center' }}>
+                <Ionicons name="watch-outline" size={iconSize.xs} color={theme.color.textMuted} />
+                <Text tone="muted" numberOfLines={1} style={{ fontSize: 12, lineHeight: 14 }}>
+                  {t.captures.fromWatch}
+                </Text>
+              </Row>
+            ) : null}
             {/* An icon as well as the words, so the uncertainty is not carried
                 by colour (#191) — and the words themselves, so "check this"
                 names something a person can actually go and check. */}

@@ -106,6 +106,9 @@ export function buildRecentItems(
   });
 }
 
+/** Marks a capture as made on the watch (Review shows a ⌚ tag), as `source: 'sms'` marks bank messages. */
+const WATCH_SOURCE = { source: 'watch' } as const;
+
 export function WatchBridgeProvider({ children }: { children?: ReactNode }) {
   const createCapture = useCreateCapture();
   // The mirror, not the joined feed: the feed is built only when a list is
@@ -286,6 +289,8 @@ export function WatchBridgeProvider({ children }: { children?: ReactNode }) {
                 description: msg.note,
                 expenseDate: localDate(Date.now()),
                 rawText: msg.note || null,
+                location: await placeForCapture(captureLocationIfGranted),
+                parsed: WATCH_SOURCE,
               });
               // No recent relay here: the write is only queued at this point,
               // so the list would still be the pre-write one. The effect above
@@ -326,6 +331,7 @@ export function WatchBridgeProvider({ children }: { children?: ReactNode }) {
                   expenseDate: localDate(Date.now()),
                   rawText: msg.transcript,
                   location,
+                  parsed: { ...WATCH_SOURCE, voiceTranscript: msg.transcript },
                 });
               }
               sendToWatch({ t: 'ack', ok: true });
@@ -398,6 +404,7 @@ export function WatchBridgeProvider({ children }: { children?: ReactNode }) {
               expenseDate: today,
               rawText: outcome.rawText,
               location,
+              parsed: WATCH_SOURCE,
             });
           }
           const reply = { t: 'voiceResult', id: clip.id, ...outcome.result } as const;
