@@ -22,7 +22,7 @@ const filled = (v?: string | null) => Boolean(v && v.trim());
 export function profileCompletion(
   profile: ProfileCompletionInput | null | undefined,
   user?: ProfileCompletionAuth | null,
-): { percent: number; missing: ProfileItem[] } {
+): { percent: number; missing: ProfileItem[]; total: number } {
   const done: Record<ProfileItem, boolean> = {
     name: filled(profile?.display_name) && profile?.display_name?.trim() !== 'Guest',
     photo: filled(profile?.avatar_url),
@@ -32,5 +32,9 @@ export function profileCompletion(
   };
   const items = Object.keys(done) as ProfileItem[];
   const missing = items.filter((i) => !done[i]);
-  return { percent: Math.round(((items.length - missing.length) / items.length) * 100), missing };
+  return {
+    percent: Math.round(((items.length - missing.length) / items.length) * 100),
+    missing,
+    total: items.length,
+  };
 }
