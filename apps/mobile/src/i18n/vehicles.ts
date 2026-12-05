@@ -5,6 +5,8 @@
  */
 import type { FuelType, RenewalKind, VehicleExpenseKind, VehicleType } from '@waves/core';
 
+import type { PluralForms } from './index';
+
 export interface VehicleStrings {
   vehicles: string;
   addVehicle: string;
@@ -14,7 +16,7 @@ export interface VehicleStrings {
   thisMonth: string;
   spent: string;
   /** {n} */
-  vehiclesCount: string;
+  vehiclesCount: PluralForms;
   freeLimit: string;
   types: Record<VehicleType, string>;
   fuels: Record<FuelType, string>;
@@ -113,7 +115,7 @@ export const vehiclesEn: VehicleStrings = {
     'Fuel, service, insurance, licence and papers, with a reminder before anything expires.',
   thisMonth: 'This month',
   spent: 'Spent',
-  vehiclesCount: '{n} vehicles',
+  vehiclesCount: { one: '{n} vehicle', other: '{n} vehicles' },
   freeLimit: 'Free plan: 2 vehicles. Upgrade for more.',
   types: {
     car: 'Car',
@@ -233,7 +235,7 @@ export const vehiclesTa: VehicleStrings = {
   trackSub: 'எரிபொருள், சர்வீஸ், காப்பீடு, உரிமம், ஆவணங்கள் எல்லாம் இங்கே; காலாவதிக்கு முன் நினைவூட்டலும் வரும்.',
   thisMonth: 'இந்த மாதம்',
   spent: 'செலவு',
-  vehiclesCount: '{n} வாகனங்கள்',
+  vehiclesCount: { one: '{n} வாகனம்', other: '{n} வாகனங்கள்' },
   freeLimit: 'இலவச திட்டம்: 2 வாகனங்கள். மேலும் சேர்க்க மேம்படுத்தவும்.',
   types: {
     car: 'கார்',
@@ -353,7 +355,7 @@ export const vehiclesHi: VehicleStrings = {
   trackSub: 'ईंधन, सर्विस, बीमा, लाइसेंस और कागज़ात, और कुछ भी खत्म होने से पहले याद दिलाना।',
   thisMonth: 'इस महीने',
   spent: 'खर्च',
-  vehiclesCount: '{n} वाहन',
+  vehiclesCount: { one: '{n} वाहन', other: '{n} वाहन' },
   freeLimit: 'फ़्री प्लान: 2 वाहन। और जोड़ने के लिए अपग्रेड करें।',
   types: {
     car: 'कार',
@@ -470,7 +472,7 @@ export const vehiclesAr: VehicleStrings = {
   trackSub: 'الوقود والصيانة والتأمين والرخصة والأوراق، مع تذكير قبل انتهاء أي منها.',
   thisMonth: 'هذا الشهر',
   spent: 'المصروف',
-  vehiclesCount: 'المركبات: {n}',
+  vehiclesCount: { one: '{n} مركبة', other: '{n} مركبات' },
   freeLimit: 'الخطة المجانية: مركبتان. قم بالترقية لإضافة المزيد.',
   types: {
     car: 'سيارة',

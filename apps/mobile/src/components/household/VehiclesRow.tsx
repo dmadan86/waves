@@ -5,15 +5,15 @@ import { directionalIcon, iconSize, Text, useTheme } from '@waves/ui';
 
 import { usePersonalVehicles } from '@/data/vehicles';
 import { StandardCard } from '@/components/standard';
-import { fill, useStrings } from '@/i18n';
+import { plural, useStrings } from '@/i18n';
 import { router } from '@/lib/navigation';
 
 export function VehiclesRow({ groupId }: { groupId: string }) {
   const theme = useTheme();
-  const { t } = useStrings();
+  const { t, locale } = useStrings();
   const v = t.vehicles;
   const count = usePersonalVehicles(groupId).vehicles.filter((x) => x.status === 'active').length;
-  const sub = count === 0 ? v.accountsCardSub : fill(v.vehiclesCount, { n: count });
+  const sub = count === 0 ? v.accountsCardSub : plural(locale, count, v.vehiclesCount);
   return (
     <StandardCard style={{ padding: 0 }}>
       <Pressable

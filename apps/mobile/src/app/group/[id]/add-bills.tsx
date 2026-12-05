@@ -35,6 +35,7 @@ import { displayName, isViewer } from '@/data/types';
 import { plural, useStrings } from '@/i18n';
 import { useViewerId } from '@/lib/auth';
 import { friendlyError } from '@/lib/errors';
+import { useBottomClearance } from '@/lib/clearance';
 import { router } from '@/lib/navigation';
 
 interface Pick {
@@ -53,6 +54,7 @@ function AddBillsScreen() {
   const { id, preset: startPreset } = useLocalSearchParams<{ id: string; preset?: string }>();
   const groupId = id ?? '';
   const theme = useTheme();
+  const clearance = useBottomClearance(theme.spacing.md);
   const { t, locale } = useStrings();
   const h = t.hhome;
   const viewerId = useViewerId();
@@ -176,18 +178,13 @@ function AddBillsScreen() {
                   />
                   {preset.estimate ? null : (
                     <>
-                      <Row style={{ alignItems: 'center', justifyContent: 'space-between' }}>
-                        <Text variant="caption" tone="muted">
-                          {h.pickDay}
-                        </Text>
-                        <DayStepper
-                          label={`${label(preset.id)} ${h.pickDay}`}
-                          value={pick.day}
-                          min={1}
-                          max={28}
-                          onChange={(day) => patch(preset.id, { day })}
-                        />
-                      </Row>
+                      <DayStepper
+                        label={h.pickDay}
+                        value={pick.day}
+                        min={1}
+                        max={28}
+                        onChange={(day) => patch(preset.id, { day })}
+                      />
                       {people.length > 1 ? (
                         <View style={{ gap: theme.spacing.xs }}>
                           <Text variant="caption" tone="muted">
@@ -234,7 +231,7 @@ function AddBillsScreen() {
       <View
         style={{
           paddingHorizontal: theme.spacing.lg,
-          paddingBottom: theme.spacing.md,
+          paddingBottom: clearance,
           gap: theme.spacing.xs,
         }}
       >
