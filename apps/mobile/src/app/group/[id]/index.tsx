@@ -1779,6 +1779,8 @@ function LedgerGroupScreen() {
       </>
     );
     if (item.kind === 'family') {
+      // Mine when the viewer is one of its people; otherwise it is another family's balance.
+      const mine = item.members.some((member) => member.id === ledger.myMemberId);
       const toggle = () =>
         setOpenFamilies((current) => {
           const next = new Set(current);
@@ -1813,18 +1815,36 @@ function LedgerGroupScreen() {
               locale={locale}
               mode="balance"
               tone={
-                balanceDirection(item.balance) === BalanceDirection.OwedToYou ? 'brand' : undefined
+                directionForViewer(item.balance, mine) === BalanceDirection.OwedToYou
+                  ? 'brand'
+                  : undefined
               }
             />
             <Pressable
               hitSlop={6}
               accessibilityRole="button"
               accessibilityState={{ expanded: item.expanded }}
-              accessibilityLabel={`${item.name}. ${moneyAccessibilityLabel(
-                { minor: item.balance, currency },
-                balanceDirection(item.balance),
-                copyFor(locale).money,
-                { locale },
+              accessibilityLabel={`${item.name}. ${spokenRowBalance(
+                item.balance,
+                mine,
+                item.name,
+                format(
+                  money(item.balance < 0n ? -item.balance : item.balance, currency as CurrencyCode),
+                  {
+                    locale,
+                  },
+                ),
+                {
+                  own: moneyAccessibilityLabel(
+                    { minor: item.balance, currency },
+                    balanceDirection(item.balance),
+                    copyFor(locale).money,
+                    { locale },
+                  ),
+                  isOwed: t.expense.rowOwed,
+                  owes: t.expense.rowOwes,
+                  square: t.expense.rowSquare,
+                },
               )}`}
               onPress={toggle}
               style={({ pressed }) => ({

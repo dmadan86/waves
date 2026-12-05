@@ -21,6 +21,7 @@ import { displayName, isGhost, isViewer } from '@/data/types';
 import { useStrings } from '@/i18n';
 import { useViewerId } from '@/lib/auth';
 import { friendlyError } from '@/lib/errors';
+import { useBottomClearance } from '@/lib/clearance';
 import { router } from '@/lib/navigation';
 import { useDialog } from '@/lib/dialog';
 
@@ -36,6 +37,7 @@ function IncomeEditForm() {
   const { id, plan: planId } = useLocalSearchParams<{ id: string; plan?: string }>();
   const groupId = id ?? '';
   const theme = useTheme();
+  const clearance = useBottomClearance(theme.spacing.md);
   const { t } = useStrings();
   const { confirm } = useDialog();
   const h = t.hhome;
@@ -191,7 +193,7 @@ function IncomeEditForm() {
       <View
         style={{
           paddingHorizontal: theme.spacing.lg,
-          paddingBottom: theme.spacing.md,
+          paddingBottom: clearance,
           gap: theme.spacing.xs,
         }}
       >

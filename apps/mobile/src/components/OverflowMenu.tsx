@@ -229,12 +229,15 @@ export function OverflowMenu({
           carries a label so a screen reader announces "Close" rather than a bare
           unnamed button covering the whole screen. Its own fade rides `progress`
           rather than the Modal's, so scrim and card open and close together. */}
-      <AnimatedPressable
-        onPress={onClose}
-        style={[{ flex: 1, backgroundColor: 'rgba(0,0,0,0.12)' }, scrimStyle]}
-        accessibilityRole="button"
-        accessibilityLabel={t.common.close}
-      >
+      <View style={{ flex: 1 }}>
+        {/* A sibling of the card, not its parent: a Pressable is one accessible
+            element on iOS and would swallow the rows inside it from VoiceOver. */}
+        <AnimatedPressable
+          onPress={onClose}
+          style={[StyleSheet.absoluteFill, { backgroundColor: 'rgba(0,0,0,0.12)' }, scrimStyle]}
+          accessibilityRole="button"
+          accessibilityLabel={t.common.close}
+        />
         <Animated.View
           // Marks the dropdown as the modal layer so a screen reader confines
           // itself to the menu while it is open, instead of reading the screen
@@ -338,7 +341,7 @@ export function OverflowMenu({
                         item.toggle ? item.toggle.onChange(!item.toggle.value) : activate(item)
                       }
                       disabled={item.disabled}
-                      accessibilityRole={item.toggle ? 'switch' : 'button'}
+                      accessibilityRole={item.toggle ? 'switch' : 'menuitem'}
                       accessibilityState={{
                         disabled: !!item.disabled,
                         checked: item.toggle?.value,
@@ -402,7 +405,7 @@ export function OverflowMenu({
             </ScrollView>
           </View>
         </Animated.View>
-      </AnimatedPressable>
+      </View>
     </Modal>
   );
 }

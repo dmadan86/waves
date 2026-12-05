@@ -94,3 +94,15 @@ export function compactAmount(parts: {
 /** A headline tile only needs the short form (₹1.2L, $120K) from 100,000 major units up. */
 export const needsCompactTile = (minor: bigint): boolean =>
   minor >= 10_000_000n || minor <= -10_000_000n;
+
+/** "Asha pays · day 10" or, when the payer is the viewer, "You pay · day 10" (own string, no verb glued on). */
+export function billPaysLine(
+  t: { billPays: string; billPaysYou: string },
+  name: string,
+  when: string,
+  you: string,
+): string {
+  return (name === you ? t.billPaysYou : t.billPays)
+    .replace('{name}', name)
+    .replace('{when}', when);
+}
