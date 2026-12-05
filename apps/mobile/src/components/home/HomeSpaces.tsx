@@ -31,6 +31,9 @@ import { measureAnchor } from '@/lib/measureAnchor';
 import { router, switchTab } from '@/lib/navigation';
 import { TourTarget } from '@/lib/tour';
 import type { MenuAnchor } from '@/components/home/NewGroupMenu';
+import { AskCard } from '@/components/personal/AskCard';
+import { chooseAskChips } from '@/lib/askChips';
+import { personalTxnCategoryLabel } from '@/lib/personalTxnCategoryLabel';
 import { useImportedGroupId } from '@/lib/importProgress';
 import { useVoiceDefaultSpace, useVoiceNewCount } from '@/lib/voiceSpaceStore';
 
@@ -104,6 +107,24 @@ export function SpacesGrid({
     ledger.today,
   ).expense;
   const personalRaw = plainAmount(spent < 0n ? -spent : spent, ledger.currency, locale);
+  // The same Ask card as Personal Home, over the personal ledger this dashboard already reads.
+  const askChips = useMemo(
+    () =>
+      chooseAskChips({
+        txns: ledger.txns,
+        currency: ledger.currency,
+        today: ledger.today,
+        hasRepeating: ledger.recurrings.length > 0,
+      }),
+    [ledger.txns, ledger.currency, ledger.today, ledger.recurrings],
+  );
+  const askCategoryLabel = (id: string | null): string =>
+    id === null
+      ? t.categories.other
+      : (personalTxnCategoryLabel(
+          id,
+          (k) => t.categories[k as keyof typeof t.categories] ?? null,
+        ) ?? id);
   const personalLabel = h.spentMonth;
   const wealth = usePersonalWealth();
   const fig = moneyFigures(ledger.txns, wealth.investments, month, ledger.currency as never);
@@ -257,6 +278,7 @@ export function SpacesGrid({
             locale={locale}
             loading={ledgerPending}
           />
+          <AskCard today={ledger.today} chips={askChips} categoryLabel={askCategoryLabel} />
           <View style={{ gap: theme.spacing.sm }}>
             <SectionHeader
               title={h.myMoney}
