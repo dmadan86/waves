@@ -41,6 +41,7 @@ import {
 import { PlainHeader } from '@/components/standard/PlainHeader';
 import { ContactPicker, type PickedContact } from '@/components/ContactPicker';
 import { friendlyError } from '@/lib/errors';
+import { requestPhonePrompt } from '@/lib/phonePrompt';
 import { DictateButton } from '@/components/DictateButton';
 import { useAddGhostMember, useCreateGroup, useWriteExpense } from '@/data/hooks';
 import { GroupType } from '@/data/types';
@@ -228,6 +229,7 @@ export default function AddPersonScreen() {
       // synchronously — the now-local Friends list already shows the new person,
       // and the whole IOU syncs when there is a connection. Nothing to refetch.
       router.back();
+      requestPhonePrompt();
     } catch (caught) {
       setError(friendlyError(caught, t.addPerson.couldNotRecord, 'addPerson.save'));
     } finally {
