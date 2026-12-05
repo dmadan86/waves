@@ -42,7 +42,16 @@ export interface WatchRecentItem {
   amountText: string;
   /** Preformatted relative time, e.g. "2h ago". */
   whenText: string;
+  /** Set on an expense the watch can add again in one tap (Quick add's repeat list):
+   *  its name, whole-unit amount as a digit string, currency and category key. */
+  repeatNote?: string;
+  repeatAmount?: string;
+  repeatCurrency?: string;
+  repeatCategory?: string;
 }
+
+/** The categories Quick add offers on the watch; a quickAdd may carry only these. */
+export const WATCH_QUICK_CATEGORIES = ['food', 'groceries', 'travel', 'shopping'] as const;
 
 /** Messages the watch sends to the phone. */
 export type WatchToPhone =
@@ -63,6 +72,8 @@ export type WatchToPhone =
       currency?: string;
       note: string;
       confirmedCurrency?: string;
+      /** A built-in category key, from the watch's category step or a repeated expense. */
+      category?: string;
     }
   | { t: 'voiceAdd'; id: string; transcript: string }
   // The metadata of a recorded clip sent as a file (`transferFile`); the audio
@@ -211,6 +222,10 @@ export function parseWatchToPhone(raw: unknown): WatchToPhone | null {
         amountMinor,
         ...(raw.currency !== undefined ? { currency: raw.currency } : {}),
         note: raw.note,
+        // Any built-in key (a repeat keeps its own); anything else is dropped, not refused.
+        ...(typeof raw.category === 'string' && /^[a-z]{2,20}$/.test(raw.category)
+          ? { category: raw.category }
+          : {}),
         ...(isValidCurrency(raw.confirmedCurrency)
           ? { confirmedCurrency: raw.confirmedCurrency.toUpperCase() }
           : {}),

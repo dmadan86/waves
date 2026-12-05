@@ -135,7 +135,7 @@ struct QuickAddView: View {
         VStack(spacing: 6) {
           if relay.lastAckOk == true {
             Image(systemName: "checkmark.circle.fill").font(.title2).foregroundStyle(accent)
-            Text("Added \(sent) \(relay.currency ?? "")").font(.footnote)
+            Text("Added \(sentNote.isEmpty ? "" : sentNote + " ")\(sent)").font(.footnote)
             Text("It's in Review on your phone").font(.caption2).foregroundStyle(.secondary)
               .multilineTextAlignment(.center).fixedSize(horizontal: false, vertical: true)
           } else if relay.lastAckOk == false || relay.lastSendFailed {
@@ -165,18 +165,102 @@ struct QuickAddView: View {
     }
   }
 
+  /// Quick add is one flow: repeat a recent spend, or pick a category and then an amount.
+  private enum Step { case pick, category, amount }
+  @State private var step: Step? = nil
+  @State private var category: QuickCategory? = nil
+  @State private var sentNote = ""
+
+  /// Recent expenses that can be added again in one tap, newest first, no duplicates.
+  private var repeats: [RecentItem] {
+    var seen = Set<String>()
+    return relay.recent.filter {
+      guard $0.repeatAmount != nil else { return false }
+      return seen.insert("\($0.repeatNote)|\($0.repeatAmount!)").inserted
+    }.prefix(4).map { $0 }
+  }
+
+  private func add(amount: Int, currency: String?, note: String, category: String?) {
+    // Whole units; the phone converts to the currency's minor units.
+    relay.quickAdd(amount: amount, currency: currency, note: note, category: category)
+    sentNote = note
+    sent = amount
+  }
+
   private var entry: some View {
+    let current = step ?? (repeats.isEmpty ? .category : .pick)
+    return Group {
+      switch current {
+      case .pick: pickStep
+      case .category: categoryStep
+      case .amount: amountStep
+      }
+    }
+    .toolbar {
+      if current != .pick && !repeats.isEmpty || current == .amount {
+        ToolbarItem(placement: .topBarLeading) {
+          Button { step = current == .amount ? .category : .pick } label: {
+            Image(systemName: "chevron.left")
+          }
+          .accessibilityLabel("Back")
+        }
+      }
+    }
+  }
+
+  private var pickStep: some View {
+    List {
+      ForEach(repeats) { item in
+        Button {
+          add(amount: Int(item.repeatAmount!) ?? 0, currency: item.repeatCurrency,
+              note: item.repeatNote, category: item.repeatCategory)
+        } label: {
+          HStack {
+            Text(QuickCategory(rawValue: item.repeatCategory ?? "")?.emoji ?? "🧾")
+            Text(item.repeatNote).lineLimit(1)
+            Spacer(minLength: 4)
+            Text(item.repeatAmount!).fontWeight(.semibold).monospacedDigit()
+          }
+        }
+        .accessibilityLabel("Add \(item.repeatNote) \(item.repeatAmount!) again")
+      }
+      Button { step = .category } label: {
+        Label("New amount", systemImage: "plus")
+          .font(.headline).foregroundStyle(.white).frame(maxWidth: .infinity)
+      }
+      .listRowBackground(RoundedRectangle(cornerRadius: 14).fill(brand))
+    }
+    .navigationTitle("Quick add")
+  }
+
+  private var categoryStep: some View {
+    ScrollView {
+      LazyVGrid(columns: [GridItem(.flexible()), GridItem(.flexible())], spacing: 6) {
+        ForEach(QuickCategory.allCases, id: \.self) { c in
+          Button { category = c; step = .amount } label: {
+            VStack(spacing: 2) {
+              Text(c.emoji).font(.title3)
+              Text(c.label).font(.caption2).lineLimit(1).minimumScaleFactor(0.8)
+            }
+            .frame(maxWidth: .infinity, minHeight: 52)
+          }
+          .buttonStyle(.bordered)
+        }
+      }
+      Button("Skip") { category = nil; step = .amount }
+        .buttonStyle(.bordered).padding(.top, 4)
+    }
+    .navigationTitle("What for?")
+  }
+
+  private var amountStep: some View {
     ScrollView {
       VStack(spacing: 6) {
         VStack(spacing: 0) {
-          Text(String(format: "%.0f", amount))
-            .font(.system(size: 40, weight: .bold))
-            .minimumScaleFactor(0.5)
-            .lineLimit(1)
-          // The currency the phone will book this in; blank until the phone has said.
-          if let code = relay.currency {
-            Text(code).font(.caption2).foregroundStyle(.secondary)
-          }
+          Text("\(relay.currency.map { $0 + " " } ?? "")\(Int(amount))")
+            .font(.system(size: 34, weight: .bold)).monospacedDigit()
+            .minimumScaleFactor(0.5).lineLimit(1)
+          Text("Turn the crown to change").font(.caption2).foregroundStyle(.secondary)
         }
         .focusable(true)
         .digitalCrownRotation($amount, from: 0, through: maxAmount, by: 1, sensitivity: .medium)
@@ -191,30 +275,49 @@ struct QuickAddView: View {
           @unknown default: break
           }
         }
-        HStack(spacing: 6) {
-          Button { bump(-1) } label: { Image(systemName: "minus").frame(maxWidth: .infinity) }
-            .accessibilityLabel("Minus 1")
-          Button { bump(1) } label: { Image(systemName: "plus").frame(maxWidth: .infinity) }
-            .accessibilityLabel("Plus 1")
-        }
-        HStack(spacing: 6) {
-          Button { bump(10) } label: { Text("+10").frame(maxWidth: .infinity) }
-          Button { bump(100) } label: { Text("+100").frame(maxWidth: .infinity) }
+        HStack(spacing: 4) {
+          ForEach([50, 100, 250, 500], id: \.self) { preset in
+            Button { amount = Double(preset) } label: {
+              Text("\(preset)").font(.caption2).frame(maxWidth: .infinity)
+            }
+            .buttonStyle(.bordered)
+            .tint(Int(amount) == preset ? brand : nil)
+          }
         }
         Button {
-          // Whole units as dialled; the phone converts to the currency's minor units.
-          relay.quickAdd(amount: Int(amount), currency: relay.currency, note: "")
-          sent = Int(amount)
+          add(amount: Int(amount), currency: relay.currency,
+              note: category?.label ?? "", category: category?.rawValue)
         } label: {
-          Text("Add").frame(maxWidth: .infinity)
+          Text(amount > 0 ? "Add \(Int(amount))" : "Add").frame(maxWidth: .infinity)
         }
         .buttonStyle(.borderedProminent)
         .tint(brand)
         .disabled(amount <= 0)
       }
-      .padding(.horizontal)
+      .padding(.horizontal, 4)
     }
-    .navigationTitle("Quick add")
+    .navigationTitle(category.map { "\($0.emoji) \($0.label)" } ?? "How much?")
+  }
+}
+
+/// The four categories Quick add offers; raw values are the app's built-in category keys.
+enum QuickCategory: String, CaseIterable {
+  case food, groceries, travel, shopping
+  var label: String {
+    switch self {
+    case .food: return "Food"
+    case .groceries: return "Groceries"
+    case .travel: return "Travel"
+    case .shopping: return "Shopping"
+    }
+  }
+  var emoji: String {
+    switch self {
+    case .food: return "🍽"
+    case .groceries: return "🛒"
+    case .travel: return "🚕"
+    case .shopping: return "🛍"
+    }
   }
 }
 

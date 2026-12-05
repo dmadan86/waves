@@ -180,6 +180,31 @@ describe('buildRecentItems', () => {
     expect(item!.subtitle).toBe('Personal');
     expect(item!.amountText).toBe('');
   });
+
+  it('offers an added expense with a whole amount for one-tap repeat, with its category', () => {
+    const [item] = buildRecentItems(
+      [activity('a1', { category: { key: 'food', meta: null } })] as never,
+      5,
+      opts,
+    );
+    expect(item).toMatchObject({
+      repeatNote: 'Dinner a1',
+      repeatAmount: '1200',
+      repeatCurrency: 'INR',
+      repeatCategory: 'food',
+    });
+  });
+
+  it('does not offer a repeat for a fractional amount, a settle-up or a nameless row', () => {
+    const rows = [
+      activity('a1', { payload: { description: 'Tea', amount: '1250', currency: 'INR' } }),
+      activity('a2', { verb: 'settled' }),
+      activity('a3', { payload: { amount: '5000', currency: 'INR' } }),
+    ];
+    for (const item of buildRecentItems(rows as never, 5, opts)) {
+      expect(item.repeatAmount).toBeUndefined();
+    }
+  });
 });
 
 describe('WatchBridgeProvider', () => {

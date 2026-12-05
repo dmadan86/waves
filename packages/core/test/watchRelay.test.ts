@@ -22,6 +22,12 @@ describe('coerceRecentCount', () => {
 });
 
 describe('parseWatchToPhone', () => {
+  it('keeps a quickAdd category key and drops a malformed one', () => {
+    const base = { t: 'quickAdd', id: 'w1', amount: '250', currency: 'INR', note: '' };
+    expect(parseWatchToPhone({ ...base, category: 'food' })).toMatchObject({ category: 'food' });
+    expect(parseWatchToPhone({ ...base, category: 'DROP TABLE' })).not.toHaveProperty('category');
+  });
+
   it('accepts a well-formed quickAdd', () => {
     expect(
       parseWatchToPhone({

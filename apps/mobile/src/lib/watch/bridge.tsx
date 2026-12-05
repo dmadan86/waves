@@ -18,6 +18,7 @@ import { AppState } from 'react-native';
 import {
   coerceRecentCount,
   format as formatMoney,
+  minorUnitScale,
   money as toMoney,
   parseWatchToPhone,
   resolveWatchQuickAdd,
@@ -102,8 +103,29 @@ export function buildRecentItems(
           })
         : '',
       whenText: relativeTime(opts.locale, row.created_at, opts.now),
+      ...repeatOf(row, parsed),
     };
   });
+}
+
+/**
+ * An expense the watch can add again in one tap: one that was added, has a name,
+ * and a whole amount (Quick add sends whole units, so ₹12.50 is not offered).
+ */
+function repeatOf(
+  row: RecentActivityRow,
+  parsed: { amount: bigint; currency: string } | null,
+): Partial<WatchRecentItem> {
+  const note = typeof row.payload.description === 'string' ? row.payload.description.trim() : '';
+  if (row.verb !== 'added' || !note || !parsed || parsed.amount <= 0n) return {};
+  const scale = minorUnitScale(parsed.currency);
+  if (parsed.amount % scale !== 0n) return {};
+  return {
+    repeatNote: note.slice(0, 80),
+    repeatAmount: String(parsed.amount / scale),
+    repeatCurrency: parsed.currency,
+    ...(row.category?.key ? { repeatCategory: row.category.key } : {}),
+  };
 }
 
 /** Marks a capture as made on the watch (Review shows a ⌚ tag), as `source: 'sms'` marks bank messages. */
@@ -287,6 +309,7 @@ export function WatchBridgeProvider({ children }: { children?: ReactNode }) {
                 amount: booked.amountMinor,
                 currency: booked.currency,
                 description: msg.note,
+                ...(msg.category ? { category: msg.category } : {}),
                 expenseDate: localDate(Date.now()),
                 rawText: msg.note || null,
                 location: await placeForCapture(captureLocationIfGranted),

@@ -21,6 +21,11 @@ struct RecentItem: Identifiable {
   let subtitle: String
   let amountText: String
   let whenText: String
+  /// Set when Quick add can add this expense again in one tap.
+  var repeatNote = ""
+  var repeatAmount: String? = nil
+  var repeatCurrency: String? = nil
+  var repeatCategory: String? = nil
 }
 
 /// Where a recorded clip is on its way to becoming an expense.
@@ -73,7 +78,7 @@ final class WatchRelay: NSObject, ObservableObject, WCSessionDelegate {
   /// `amount` is what was dialled, in whole units. No minor-unit scaling here: the
   /// watch knows nothing of a currency's decimals (JPY has none, KWD three), so the
   /// phone scales it for the currency it books in.
-  func quickAdd(amount: Int, currency: String?, note: String) {
+  func quickAdd(amount: Int, currency: String?, note: String, category: String? = nil) {
     lastAckOk = nil
     var payload: [String: Any] = [
       "t": "quickAdd",
@@ -83,6 +88,7 @@ final class WatchRelay: NSObject, ObservableObject, WCSessionDelegate {
       "amount": String(amount),
       "note": note,
     ]
+    if let category { payload["category"] = category }
     // Echoed so the phone can tell a watch holding its current settings from a stale one.
     if let currency {
       payload["currency"] = currency
@@ -250,7 +256,11 @@ final class WatchRelay: NSObject, ObservableObject, WCSessionDelegate {
             title: $0["title"] as? String ?? "",
             subtitle: $0["subtitle"] as? String ?? "",
             amountText: $0["amountText"] as? String ?? "",
-            whenText: $0["whenText"] as? String ?? ""
+            whenText: $0["whenText"] as? String ?? "",
+            repeatNote: $0["repeatNote"] as? String ?? "",
+            repeatAmount: $0["repeatAmount"] as? String,
+            repeatCurrency: $0["repeatCurrency"] as? String,
+            repeatCategory: $0["repeatCategory"] as? String
           )
         }
       case "settings":
