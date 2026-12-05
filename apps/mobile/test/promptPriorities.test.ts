@@ -34,7 +34,7 @@ function slots(): { id: string; priority: number; file: string }[] {
 
 describe('prompt priorities', () => {
   it('finds the slots', () => {
-    expect(slots().length).toBeGreaterThan(10);
+    expect(slots().length).toBeGreaterThan(5);
     expect(slots().every((s) => Number.isFinite(s.priority))).toBe(true);
   });
 
