@@ -12,6 +12,7 @@ import type { PersonalRecurring, PersonalTxn } from '@waves/core';
 
 import { useSourceLabel } from '@/components/IncomeSource';
 import { PersonAvatar } from '@/components/PersonAvatar';
+import { PromptTrailing, usePromptRow, type PromptRow } from '@/components/home/HomePromptRows';
 import { CardTitle } from '@/components/personal/PersonalHomeParts';
 import type { SnapRow } from '@/lib/homeSnapshot';
 import { LIST_TILE, ListCard, ListPill, ListItem, RowTile } from '@/components/standard';
@@ -59,8 +60,11 @@ export function NeedsYouCard({
   all = false,
   only,
   currency,
+  prompt,
 }: {
   ledger: Ledger;
+  /** Home only: a dismissible ask (lock, backup, tip...) drawn as the last row. */
+  prompt?: PromptRow | null;
   viewerId: string | null;
   hidden: boolean;
   /** The full list on its own screen: every need, no title or "See all". */
@@ -204,7 +208,7 @@ export function NeedsYouCard({
     // eslint-disable-next-line react-hooks/exhaustive-deps -- keyed on the rows' content
   }, [rowsJson, total]);
 
-  const settled = items.length === 0;
+  const settled = items.length === 0 && !prompt;
   return (
     <View style={{ gap: theme.spacing.sm }}>
       {settled || all ? null : (
@@ -213,7 +217,7 @@ export function NeedsYouCard({
           action={h.seeAll}
           // The full list of the same needs, so its rows match the count shown here.
           onAction={() => router.push('/needs')}
-          count={total}
+          count={total + (prompt ? 1 : 0)}
         />
       )}
       <ListCard>
@@ -249,9 +253,30 @@ export function NeedsYouCard({
             />
           ))
         )}
+        {prompt ? (
+          <ListItem
+            accessibilityLabel={prompt.title}
+            onPress={prompt.onAction}
+            divider={items.length > 0}
+            leading={
+              <RowTile tint={theme.tint.lilac.bg}>
+                <Ionicons name={prompt.icon} size={iconSize.md} color={theme.tint.lilac.ink} />
+              </RowTile>
+            }
+            title={prompt.title}
+            subtitle={prompt.subtitle}
+            trailing={<PromptTrailing row={prompt} />}
+          />
+        ) : null}
       </ListCard>
     </View>
   );
+}
+
+/** Home's "Needs your attention": the needs plus at most one dismissible ask. */
+export function HomeNeedsCard(props: Omit<Parameters<typeof NeedsYouCard>[0], 'prompt'>) {
+  const prompt = usePromptRow(props.ledger.txns);
+  return <NeedsYouCard {...props} prompt={prompt} />;
 }
 
 function NeedRow({

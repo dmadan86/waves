@@ -21,6 +21,7 @@ const base: BackupReminderInput = {
   isGuest: false,
   configured: true,
   recordCount: 12,
+  daysUsed: 0,
   lastBackupAt: null,
   frequency: BackupFrequency.Off,
   answeredOn: null,
@@ -40,6 +41,12 @@ describe('wantsBackupReminder', () => {
 
   it('stays quiet after a backup inside the last day', () => {
     expect(wantsBackupReminder({ ...base, lastBackupAt: NOW - 60_000 })).toBe(false);
+  });
+
+  it('waits for 10 records or day 7', () => {
+    expect(wantsBackupReminder({ ...base, recordCount: 4, daysUsed: 6 })).toBe(false);
+    expect(wantsBackupReminder({ ...base, recordCount: 4, daysUsed: 7 })).toBe(true);
+    expect(wantsBackupReminder({ ...base, recordCount: 10, daysUsed: 0 })).toBe(true);
   });
 
   it('does not nag a weekly or monthly schedule daily', () => {
