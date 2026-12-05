@@ -23,6 +23,16 @@ export function lerpBig(from: bigint, to: bigint, p: number): bigint {
 }
 
 /**
+ * One frame of a rolling figure: eased progress `p` from `from` to `to`, stepped in
+ * whole `unit`s (a currency's major unit) so a figure that ends without paise never
+ * flickers paise on the way. Lands exactly on `to`, whatever its remainder.
+ */
+export function rollFrame(from: bigint, to: bigint, p: number, unit = 1n): bigint {
+  if (p >= 1 || unit <= 0n) return to;
+  return lerpBig(from / unit, to / unit, easeOutCubic(p)) * unit;
+}
+
+/**
  * How long the row at `index` waits before it arrives. Capped, so a long list
  * lands in a bounded window rather than staggering on for as long as it is.
  */

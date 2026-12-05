@@ -10,7 +10,7 @@
  * a test rather than by watching the screen.
  */
 
-import { useEffect, type ReactNode, type Ref } from 'react';
+import { useEffect, useRef, useState, type ReactNode, type Ref } from 'react';
 import { Pressable, type PressableProps, type View, type ViewStyle } from 'react-native';
 import Animated, {
   Easing,
@@ -23,10 +23,50 @@ import Animated, {
   type EntryExitAnimationFunction,
 } from 'react-native-reanimated';
 
-import { useReducedMotion } from './reducedMotion';
-import { staggerDelay } from './motionMath';
+import { minorUnitScale, type CurrencyCode } from '@waves/core';
 
-export { easeOutCubic, lerpBig, MAX_SAFE_MINOR, staggerDelay } from './motionMath';
+import { useReducedMotion } from './reducedMotion';
+import { rollFrame, staggerDelay } from './motionMath';
+
+export { easeOutCubic, lerpBig, MAX_SAFE_MINOR, rollFrame, staggerDelay } from './motionMath';
+
+/** How long a figure takes to roll to its new value. */
+export const ROLL_MS = 400;
+
+/**
+ * A money total or counter that rolls to its new value instead of jumping.
+ * Returns the figure to draw this frame; the caller formats it exactly as it
+ * formats the real value, so the last frame is the real figure, byte for byte.
+ * The first value shows at once (only changes roll), and reduced motion never rolls.
+ * Pass `currency` to step in whole major units (no paise flicker mid-roll).
+ */
+export function useRollingAmount(target: bigint, currency?: string): bigint {
+  const reduceMotion = useReducedMotion();
+  const [shown, setShown] = useState(target);
+  const shownRef = useRef(target);
+  let unit = 1n;
+  try {
+    if (currency) unit = minorUnitScale(currency as CurrencyCode);
+  } catch {
+    // An unknown or not-yet-loaded currency: step in minor units.
+  }
+  useEffect(() => {
+    const from = shownRef.current;
+    // Under reduced motion the ref keeps the last drawn figure, so turning motion back on rolls from it.
+    if (reduceMotion || from === target) return;
+    let frame = 0;
+    const start = Date.now();
+    const tick = () => {
+      const next = rollFrame(from, target, (Date.now() - start) / ROLL_MS, unit);
+      shownRef.current = next;
+      setShown(next);
+      if (next !== target) frame = requestAnimationFrame(tick);
+    };
+    frame = requestAnimationFrame(tick);
+    return () => cancelAnimationFrame(frame);
+  }, [target, reduceMotion, unit]);
+  return reduceMotion ? target : shown;
+}
 
 /**
  * A short opacity crossfade between a skeleton value and the real one it
