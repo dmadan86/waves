@@ -49,6 +49,7 @@ const sidebars: SidebarsConfig = {
       items: [
         'privacy/how-your-data-is-handled',
         'privacy/security',
+        'privacy/data-and-ai',
         'privacy/discovery-settings',
         'privacy/export-your-data',
         'privacy/delete-your-account',
