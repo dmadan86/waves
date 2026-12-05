@@ -16,6 +16,9 @@ import { buildRecentItems, WatchBridgeProvider } from '@/lib/watch/bridge';
 
 import { renderHook } from './support/fakeReact';
 
+// The bridge imports this lazily; the real one pulls expo-notifications in after teardown.
+vi.mock('@/lib/watch/nudge', () => ({ nudgeOpenWaves: vi.fn() }));
+
 vi.mock('react', async () => (await import('./support/fakeReact')).reactModule());
 vi.mock('react/jsx-runtime', async () => (await import('./support/fakeReact')).jsxModule());
 vi.mock('react/jsx-dev-runtime', async () => (await import('./support/fakeReact')).jsxModule());
