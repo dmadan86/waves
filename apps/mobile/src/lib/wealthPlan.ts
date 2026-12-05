@@ -4,6 +4,7 @@
  * Region only changes hint text and the deposit word, never a stored value.
  */
 
+import type { RentalDraft } from '@/data/personalWealth';
 import {
   addPlanDays,
   monthKey,
@@ -22,6 +23,7 @@ import {
   type PersonalTenancy,
   type PersonalTxn,
   minorUnitScale,
+  type CurrencyCode,
   settleDeposit,
   type PropertyType,
   type RentFrequency,
@@ -916,4 +918,46 @@ export function yearTotalsCsv(
   ]
     .map((r) => r.map(csvCell).join(','))
     .join('\n');
+}
+
+/**
+ * The one-screen "Add property" tenancy: only rent, cadence, increase, name and phone are asked.
+ * It starts today, due on today's day of the month, no deposit, open-ended (all editable later).
+ */
+export function quickTenant(input: {
+  name: string;
+  phone: string;
+  rent: bigint;
+  frequency: RentFrequency;
+  escalationPct: number | null;
+  today: string;
+  fallbackName: string;
+}): NonNullable<RentalDraft['tenant']> {
+  return {
+    name: input.name.trim() || input.fallbackName,
+    phone: input.phone,
+    rent: input.rent,
+    frequency: input.frequency,
+    day: Number(input.today.slice(8, 10)),
+    deposit: 0n,
+    startDate: input.today,
+    endDate: null,
+    escalationPct: input.escalationPct,
+  };
+}
+
+/** The rent rule's dates with the due day moved inside the same month (29-31 clamp to short months). */
+export function rentDueOn(
+  rule: Pick<PersonalRecurring, 'anchorDate' | 'nextDate'>,
+  day: number,
+): { anchorDate: string; nextDate: string } {
+  return {
+    anchorDate: dateInMonth(rule.anchorDate.slice(0, 7), day),
+    nextDate: dateInMonth(rule.nextDate.slice(0, 7), day),
+  };
+}
+
+/** The same typed number in another currency's minor units (5,000.00 INR -> 5,000 JPY). */
+export function rescaleMinor(amount: bigint, from: CurrencyCode, to: CurrencyCode): bigint {
+  return (amount * minorUnitScale(to)) / minorUnitScale(from);
 }
