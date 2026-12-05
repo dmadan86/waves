@@ -618,7 +618,13 @@ function FamiliesScreen() {
               fullWidth
               disabled={picking.name.trim() === '' || picking.picked.size === 0}
               onPress={() => {
-                save(createFamily(units, randomUUID(), picking.name.trim(), [...picking.picked]));
+                save(
+                  createFamily(units, randomUUID(), picking.name.trim(), [...picking.picked], {
+                    creator: people.find((member) => isViewer(member, viewerId))?.id,
+                    hasAccount: (id) =>
+                      people.some((member) => member.id === id && !isGhost(member)),
+                  }),
+                );
                 setPicking(null);
               }}
             />

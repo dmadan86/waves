@@ -55,6 +55,9 @@ import {
   rowsFor,
   simplifyKeepingGhostsDirect,
   SyncTable,
+  familyTransfers,
+  hasFamilies,
+  memberUnitBalance,
   type CatalogEntry,
   type CategoryMeta,
   type CategoryTagRow,
@@ -1059,7 +1062,15 @@ function useBalanceContributions(profileId: string | null) {
       );
 
       const activity = lastActivityByMember(snapshots, settlementSnapshots);
-      const edges = computePairwiseBalances(settleSnapshots, settlementSnapshots);
+      // With families the group settles family to family (the Balances tab's
+      // plan); per-person edges would keep a debt the family settler already paid.
+      const edges = hasFamilies(group.units)
+        ? familyTransfers(
+            computeNetBalances(settleSnapshots, settlementSnapshots),
+            group.units,
+            me.id,
+          )
+        : computePairwiseBalances(settleSnapshots, settlementSnapshots);
 
       for (const edge of edges) {
         // Keep only the edges I am on, oriented from my side: they owe me is
@@ -1202,19 +1213,24 @@ export function usePairBalances(profileId: string | null, personKey: string): Lo
             }) as unknown as SettlementRow[])) as unknown as SettlementRow[],
       );
       const simplifies = group.simplify_debts === true;
+      const familyPlan = hasFamilies(group.units)
+        ? familyTransfers(computeNetBalances(ledgerSnapshots, settlements), group.units, me.id)
+        : null;
       inputs.push({
         groupId: group.id,
-        simplify: simplifies,
+        simplify: simplifies || familyPlan !== null,
         viewerMemberId: me.id,
         otherMemberIds: others.map((member) => member.id),
         edges: computePairwiseBalances(ledgerSnapshots, settlements),
-        suggested: simplifies
-          ? simplifyKeepingGhostsDirect(
-              computeNetBalances(ledgerSnapshots, settlements),
-              computePairwiseBalances(ledgerSnapshots, settlements),
-              new Set(members.filter(isGhost).map((member) => member.id)),
-            )
-          : null,
+        suggested:
+          familyPlan ??
+          (simplifies
+            ? simplifyKeepingGhostsDirect(
+                computeNetBalances(ledgerSnapshots, settlements),
+                computePairwiseBalances(ledgerSnapshots, settlements),
+                new Set(members.filter(isGhost).map((member) => member.id)),
+              )
+            : null),
       });
       metas.set(group.id, {
         groupId: group.id,
@@ -1700,9 +1716,11 @@ export function useGroupLedger(groupId: string, myProfileId: string | null): Gro
 
     const myMemberId =
       (members.data ?? []).find((member) => isViewer(member, myProfileId))?.id ?? null;
-    const myBalance = myMemberId ? (computed.get(myMemberId) ?? 0n) : 0n;
+    // Families settle as one, so the viewer stands where their family stands.
+    const units = group.data?.units;
+    const myBalance = myMemberId ? memberUnitBalance(computed, units, myMemberId) : 0n;
     const myPending = myMemberId
-      ? (withPending.get(currency)?.get(myMemberId) ?? 0n) - myBalance
+      ? memberUnitBalance(withPending.get(currency) ?? new Map(), units, myMemberId) - myBalance
       : 0n;
 
     // Cross-check against what the database derived independently, but only

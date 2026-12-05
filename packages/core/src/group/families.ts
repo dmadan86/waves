@@ -143,16 +143,23 @@ export function warningTransfers(
   return lines.length === 0 && !ledger.groupSettled ? [...ledger.transfers] : lines;
 }
 
-/** A new family of `memberIds`, each taken out of the family they were in. */
+/** A new family of `memberIds`, each taken out of the family they were in.
+ *  The settler is the creator when they are in it, else the first member with
+ *  an account: a settler added by name only can never confirm a payment. */
 export function createFamily(
   units: GroupUnits | null | undefined,
   id: string,
   name: string,
   memberIds: readonly MemberId[],
+  settler: { creator?: MemberId | null; hasAccount?: (memberId: MemberId) => boolean } = {},
 ): GroupUnits | null {
   let next: GroupUnits | null = units ?? null;
   for (const memberId of memberIds) next = placeMember(next, memberId, null);
-  return withFamily(next, id, { name, members: [...memberIds] });
+  const hasAccount = settler.hasAccount ?? (() => false);
+  const head =
+    memberIds.find((member) => member === settler.creator && hasAccount(member)) ??
+    memberIds.find(hasAccount);
+  return withFamily(next, id, { name, members: [...memberIds], ...(head ? { head } : {}) });
 }
 
 /** "Sharma family (Ravi)" for a head on a family-lens settle row; the plain
