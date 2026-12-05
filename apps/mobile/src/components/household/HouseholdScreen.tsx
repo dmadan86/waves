@@ -400,6 +400,7 @@ export function HouseholdScreen({ groupId }: { groupId: string }) {
     budgets: overallBudget,
     upcoming: openUpcoming,
     monthlyIncome: income,
+    askSpace: groupId,
     needs: needsNode,
     // A shared entry has no posting rule: any entry paid today or yesterday is Done.
     paidTxns: spendTxns.map((x) => ({ ...x, recurringId: x.id })),

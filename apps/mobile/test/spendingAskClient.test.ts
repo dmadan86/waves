@@ -97,3 +97,11 @@ describe('callSpendingAsk', () => {
     expect(invoke.mock.calls[0]![1]!.body).toMatchObject({ space: 'g1' });
   });
 });
+
+describe('askRefusal on React Native', () => {
+  it('reads a response that is not the global Response class', async () => {
+    const body = { code: 'SPENDING_ASK_PAID' };
+    const rnLike = { status: 403, clone: () => ({ json: async () => body }) };
+    expect(await askRefusal({ context: rnLike })).toEqual({ kind: 'paid' });
+  });
+});

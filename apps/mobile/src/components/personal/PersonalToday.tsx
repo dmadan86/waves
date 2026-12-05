@@ -13,6 +13,7 @@ import { Row, Sheet, Text, useTheme } from '@waves/ui';
 import { type HouseholdUpcoming, type PersonalBudget, type PersonalTxn } from '@waves/core';
 
 import { CategoryBadge, CategoryPicker } from '@/components/Category';
+import { AskCard } from '@/components/personal/AskCard';
 import { CategoryRows } from '@/components/personal/CategoryRows';
 import { PeriodArt } from '@/components/personal/PeriodArt';
 import { PersonalEmpty } from '@/components/personal/PersonalEmpty';
@@ -31,6 +32,7 @@ import { usePersonalWealth } from '@/data/personalWealth';
 import { usePersonalLedger, useUpsertPersonalRecord } from '@/data/personal';
 import { usePostRecurring } from '@/data/postRecurring';
 import { fill, plural, useStrings } from '@/i18n';
+import { chooseAskChips } from '@/lib/askChips';
 import { budgetNudge } from '@/lib/calm/budgetNudge';
 import { budgetsOverview } from '@/lib/budgetsOverview';
 import { wholeAmount } from '@/lib/homeToday';
@@ -69,6 +71,8 @@ export interface PeriodScope {
   readonly monthlyIncome: bigint;
   /** What counts as paid for the Done line (a household has no posting rule, so every entry). */
   readonly paidTxns: readonly PersonalTxn[];
+  /** The group's id: the Home ask card asks about this space instead of the owner's ledger. */
+  readonly askSpace?: string;
   /** The "Needs you" card, or its all-set line. */
   readonly needs: ReactNode;
   readonly go: {
@@ -243,6 +247,16 @@ export function PersonalToday({
       label: `${longDay(date)}, ${fmt(spent, currency)}`,
     };
   });
+  const askChips = useMemo(
+    () =>
+      chooseAskChips({
+        txns,
+        currency,
+        today,
+        hasRepeating: scope ? scope.upcoming.length > 0 : ledger.recurrings.length > 0,
+      }),
+    [txns, currency, today, scope, ledger.recurrings],
+  );
   const hasEntries = txns.some(
     (x) => x.currency === currency && x.date >= period.from && x.date <= period.to,
   );
@@ -357,6 +371,13 @@ export function PersonalToday({
           </Row>
         ) : null}
       </StandardCard>
+
+      <AskCard
+        today={today}
+        space={scope?.askSpace}
+        chips={askChips}
+        categoryLabel={categoryLabel}
+      />
 
       {periodTxns.length > 0 ? (
         <View style={{ gap: theme.spacing.sm }}>

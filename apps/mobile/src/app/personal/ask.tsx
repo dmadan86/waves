@@ -12,7 +12,7 @@
  * gate is the server's, the screen only decides what to show.
  */
 
-import { useRef, useState } from 'react';
+import { useState } from 'react';
 import { useLocalSearchParams } from 'expo-router';
 import { router } from '@/lib/navigation';
 import { ActivityIndicator, Pressable, ScrollView, TextInput, View } from 'react-native';
@@ -29,22 +29,12 @@ import { fill, useStrings } from '@/i18n';
 import { dateTimeFormat } from '@/lib/dateTimeFormat';
 import { answerParts, changePercent, factTiles, type Tile } from '@/lib/askDisplay';
 import { wholeAmount } from '@/lib/homeToday';
-import { ensureAiConsent } from '@/lib/aiConsent';
-import { useViewerId } from '@/lib/auth';
 import { useBottomClearance } from '@/lib/clearance';
-import { useDefaultCurrency } from '@/lib/currency';
-import { callSpendingAsk, type AskAnswer } from '@/lib/spendingAsk/client';
-import { useEntitlement } from '@/lib/useEntitlement';
+import { askTileLabel, defaultAskRange, useSpendingAsk } from '@/lib/spendingAsk/useSpendingAsk';
 
 const MAX = 500;
 /** Shown once the question is this close to the limit. */
 const COUNTER_FROM = 400;
-
-type State =
-  | { name: 'idle' }
-  | { name: 'asking'; question: string }
-  | { name: 'answered'; question: string; answer: AskAnswer }
-  | { name: 'error'; message: string; declined?: boolean };
 
 const TILE_ICON = {
   spent: 'wallet-outline',
@@ -99,39 +89,19 @@ function AskScreenBody() {
   const clearance = useBottomClearance();
   const { t, locale } = useStrings();
   const s = t.spendingAsk;
-  const { isPaid } = useEntitlement();
-  const viewerId = useViewerId();
   // Opened from a household (`?space=`): the same question over the group's shared spend.
-  const { space } = useLocalSearchParams<{ space?: string }>();
+  const { space, q } = useLocalSearchParams<{ space?: string; q?: string }>();
   const spaceName = useSpaceName(space);
-  const [consentOpen, setConsentOpen] = useState(false);
-  const consentAnswer = useRef<((yes: boolean) => void) | null>(null);
-  // The consent question is a bottom sheet, handed to ensureAiConsent as its `confirm`.
-  const confirm = (): Promise<boolean> =>
-    new Promise((resolve) => {
-      consentAnswer.current = resolve;
-      setConsentOpen(true);
-    });
-  const answerConsent = (yes: boolean): void => {
-    setConsentOpen(false);
-    consentAnswer.current?.(yes);
-    consentAnswer.current = null;
-  };
-  const dc = useDefaultCurrency();
-  const [text, setText] = useState('');
-  const [state, setState] = useState<State>({ name: 'idle' });
+  const { state, ask: runAsk, reset, isPaid, consent } = useSpendingAsk(space);
+  // `q`: the Home card's question, carried over to continue here.
+  const [text, setText] = useState((q ?? '').slice(0, MAX));
 
   const todayNow = todayIso();
   // The first week of a month has little spend yet, so start on the month that just ended.
   const [period, setPeriod] = useState<'this' | 'last'>(
     Number(todayNow.slice(8, 10)) <= 7 ? 'last' : 'this',
   );
-  const monthStart = `${todayNow.slice(0, 7)}-01`;
-  const prevEnd = new Date(Date.parse(`${monthStart}T00:00:00Z`) - 864e5)
-    .toISOString()
-    .slice(0, 10);
-  const from = period === 'last' ? `${prevEnd.slice(0, 7)}-01` : monthStart;
-  const today = period === 'last' ? prevEnd : todayNow;
+  const { from, to: today } = defaultAskRange(todayNow, period);
   const dayLabel = (iso: string): string =>
     dateTimeFormat(locale, {
       day: 'numeric',
@@ -145,59 +115,13 @@ function AskScreenBody() {
     return neg ? `−${out}` : out;
   };
 
-  const ask = async (): Promise<void> => {
-    const question = text.trim();
-    if (!question || state.name === 'asking') return;
-    if (!isPaid) {
-      router.push('/settings/upgrade');
-      return;
-    }
-    // No consent, no call: nothing leaves the phone until the person allows it.
-    if (!(await ensureAiConsent(viewerId, confirm, t))) {
-      setState({ name: 'error', message: t.spacePrivacy.aiDeclined, declined: true });
-      return;
-    }
-    setState({ name: 'asking', question });
-    const result = await callSpendingAsk({
-      question,
-      from,
-      to: today,
-      ...(space ? { space } : { currency: dc }),
-    });
-    if (result.kind === 'ok') {
-      setState({ name: 'answered', question, answer: result.answer });
-    } else if (result.kind === 'paid') {
-      router.push('/settings/upgrade');
-      setState({ name: 'idle' });
-    } else {
-      setState({
-        name: 'error',
-        message:
-          result.kind === 'quota'
-            ? fill(s.quota, { limit: result.limit })
-            : result.kind === 'rate'
-              ? s.rate
-              : result.kind === 'unavailable'
-                ? s.unavailable
-                : s.failed,
-      });
-    }
-  };
+  const ask = (): Promise<void> => runAsk(text, { from, to: today });
 
   const busy = state.name === 'asking';
   const answered = state.name === 'answered' ? state.answer : null;
   const pct = answered ? changePercent(answered.facts) : null;
   const tiles = answered ? factTiles(answered.facts) : [];
-  const tileLabel = (tile: Tile): string =>
-    tile.kind === 'spent'
-      ? s.tileSpent
-      : tile.kind === 'previous'
-        ? s.tilePrevious
-        : tile.kind === 'change'
-          ? s.tileChange
-          : tile.kind === 'category'
-            ? fill(s.tileCategory, { name: tile.name ?? '' })
-            : s.tileMerchant;
+  const tileLabel = (tile: Tile): string => askTileLabel(s, tile);
   const cadenceLabel = { monthly: s.monthly, weekly: s.weekly, yearly: s.yearly } as const;
 
   return (
@@ -488,16 +412,16 @@ function AskScreenBody() {
               icon={<Ionicons name="refresh" size={iconSize.md} color={theme.color.brand} />}
               onPress={() => {
                 setText('');
-                setState({ name: 'idle' });
+                reset();
               }}
             />
           </View>
         ) : null}
       </ScrollView>
       <AiConsentSheet
-        visible={consentOpen}
-        onAllow={() => answerConsent(true)}
-        onNotNow={() => answerConsent(false)}
+        visible={consent.visible}
+        onAllow={consent.onAllow}
+        onNotNow={consent.onNotNow}
       />
     </Screen>
   );

@@ -78,8 +78,15 @@ export function parseAskAnswer(data: unknown): AskAnswer | null {
 
 /** Reads a refusal by its status and code only; the body is never logged. */
 export async function askRefusal(error: unknown): Promise<AskResult> {
-  const response = (error as { context?: unknown })?.context;
-  if (typeof Response !== 'undefined' && response instanceof Response) {
+  // Duck-typed, not `instanceof Response`: on React Native the functions client's
+  // response is not the global Response class, so the check failed and every
+  // refusal (Pro, quota, rate) fell through to the generic error.
+  const response = (error as { context?: unknown })?.context as Response | undefined;
+  if (
+    response &&
+    typeof response.status === 'number' &&
+    typeof (response as { clone?: unknown }).clone === 'function'
+  ) {
     const body = (await response
       .clone()
       .json()

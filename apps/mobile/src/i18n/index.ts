@@ -7332,6 +7332,22 @@ export interface UiStrings {
    * two were one screen and should not have been.
    */
   /** "Ask about my spending" (Me tab): a question, answered from a digest of your own ledger. */
+  askCard: {
+    shortSpent: string;
+    shortPrevious: string;
+    title: string;
+    pro: string;
+    placeholder: string;
+    speak: string;
+    chipUp: string;
+    chipWhere: string;
+    chipSubs: string;
+    followUp: string;
+    close: string;
+    retry: string;
+    freeLine: string;
+    tryPro: string;
+  };
   spendingAsk: {
     title: string;
     tileSub: string;
@@ -16438,6 +16454,22 @@ const en: UiStrings = {
       continue: 'Continue',
     },
   },
+  askCard: {
+    shortSpent: 'This period',
+    shortPrevious: 'Before',
+    title: 'Ask about your spending',
+    pro: 'PRO',
+    placeholder: 'Ask anything about your money…',
+    speak: 'Speak your question',
+    chipUp: 'Why is {category} up {pct}%?',
+    chipWhere: 'Where did most go this month?',
+    chipSubs: 'Which subscriptions do I pay?',
+    followUp: 'Ask a follow-up',
+    close: 'Close',
+    retry: 'Try again',
+    freeLine: 'Answers come with Pro',
+    tryPro: 'Try Pro',
+  },
   spendingAsk: {
     title: 'Ask about my spending',
     tileSub: 'Ask in plain words',
@@ -25539,6 +25571,22 @@ const ta: UiStrings = {
       continue: 'தொடரவும்',
     },
   },
+  askCard: {
+    shortSpent: 'இந்தக் காலம்',
+    shortPrevious: 'முன்பு',
+    title: 'உங்கள் செலவுகளைப் பற்றி கேளுங்கள்',
+    pro: 'PRO',
+    placeholder: 'உங்கள் பணத்தைப் பற்றி எதையும் கேளுங்கள்…',
+    speak: 'கேள்வியைப் பேசுங்கள்',
+    chipUp: '{category} ஏன் {pct}% உயர்ந்தது?',
+    chipWhere: 'இந்த மாதம் அதிகம் எங்கே சென்றது?',
+    chipSubs: 'எந்த சந்தாக்களுக்கு நான் பணம் செலுத்துகிறேன்?',
+    followUp: 'மேலும் கேளுங்கள்',
+    close: 'மூடு',
+    retry: 'மீண்டும் முயற்சி',
+    freeLine: 'பதில்கள் Pro உடன் கிடைக்கும்',
+    tryPro: 'Pro முயற்சிக்கவும்',
+  },
   spendingAsk: {
     title: 'என் செலவைப் பற்றிக் கேளுங்கள்',
     tileSub: 'எளிய வார்த்தைகளில் கேளுங்கள்',
@@ -34533,6 +34581,22 @@ const hi: UiStrings = {
       sampleBank: 'आपका बैंक',
       continue: 'जारी रखें',
     },
+  },
+  askCard: {
+    shortSpent: 'इस अवधि',
+    shortPrevious: 'पहले',
+    title: 'अपने खर्च के बारे में पूछें',
+    pro: 'PRO',
+    placeholder: 'अपने पैसों के बारे में कुछ भी पूछें…',
+    speak: 'सवाल बोलकर पूछें',
+    chipUp: '{category} {pct}% क्यों बढ़ा?',
+    chipWhere: 'इस महीने ज़्यादातर पैसा कहाँ गया?',
+    chipSubs: 'मैं किन सब्सक्रिप्शन का भुगतान करता हूँ?',
+    followUp: 'आगे पूछें',
+    close: 'बंद करें',
+    retry: 'फिर कोशिश करें',
+    freeLine: 'जवाब Pro के साथ मिलते हैं',
+    tryPro: 'Pro आज़माएँ',
   },
   spendingAsk: {
     title: 'मेरे खर्च के बारे में पूछें',
@@ -44023,6 +44087,22 @@ const ar: UiStrings = {
       sampleBank: 'مصرفك',
       continue: 'متابعة',
     },
+  },
+  askCard: {
+    shortSpent: 'هذه الفترة',
+    shortPrevious: 'قبل',
+    title: 'اسأل عن إنفاقك',
+    pro: 'PRO',
+    placeholder: 'اسأل أي شيء عن أموالك…',
+    speak: 'انطق سؤالك',
+    chipUp: 'لماذا ارتفع {category} بنسبة {pct}%؟',
+    chipWhere: 'أين ذهب معظم المال هذا الشهر؟',
+    chipSubs: 'ما الاشتراكات التي أدفعها؟',
+    followUp: 'اسأل متابعة',
+    close: 'إغلاق',
+    retry: 'حاول مرة أخرى',
+    freeLine: 'الإجابات تأتي مع Pro',
+    tryPro: 'جرّب Pro',
   },
   spendingAsk: {
     title: 'اسأل عن مصروفاتي',
