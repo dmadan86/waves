@@ -8,7 +8,7 @@
 import Ionicons from '@expo/vector-icons/Ionicons';
 import { Image, View } from 'react-native';
 
-import { Button, iconSize, Text, useTheme } from '@waves/ui';
+import { Button, Text, useTheme } from '@waves/ui';
 
 import { EMPTY_ART_RATIO, GROUP_EMPTY_ART } from '@/components/EmptyStateCta';
 
@@ -47,13 +47,22 @@ export function PersonalEmpty({
       }}
     >
       {icon ? (
-        <Ionicons
-          name={icon}
-          size={iconSize.xxxl}
-          color={theme.color.textMuted}
+        // Same soft tile as the Big Bills empty state, so empty screens look alike.
+        <View
           accessibilityElementsHidden
           importantForAccessibility="no-hide-descendants"
-        />
+          style={{
+            width: 96,
+            height: 96,
+            borderRadius: 28,
+            marginBottom: theme.spacing.xs,
+            alignItems: 'center',
+            justifyContent: 'center',
+            backgroundColor: theme.color.brandSoft,
+          }}
+        >
+          <Ionicons name={icon} size={48} color={theme.color.brand} />
+        </View>
       ) : (
         <Image
           source={GROUP_EMPTY_ART}

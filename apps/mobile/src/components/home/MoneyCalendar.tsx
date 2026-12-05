@@ -155,6 +155,14 @@ export function MoneyCalendar({
     income: 'download-outline',
     rent: 'storefront-outline',
   };
+  /** Each filter keeps its own colour so the row reads at a glance (owner liked the coloured icons). */
+  const chipHue: Record<DueFilter, string> = {
+    all: theme.color.brand,
+    bills: '#DC2626',
+    loans: '#EA7A1A',
+    renewals: '#7C4DCC',
+    income: GREEN,
+  };
   const chips: { value: DueFilter; label: string; icon: keyof typeof Ionicons.glyphMap }[] = [
     { value: 'all', label: c.filterAll, icon: 'layers-outline' },
     { value: 'bills', label: c.filterBills, icon: kindIcon.bill },
@@ -424,8 +432,8 @@ export function MoneyCalendar({
                 accessibilityState={{ selected: on }}
                 onPress={() => setFilter(ch.value)}
                 style={{
-                  flexGrow: 1,
-                  flexShrink: 1,
+                  flex: 1,
+                  minWidth: 0,
                   alignItems: 'center',
                   gap: 2,
                   paddingHorizontal: 4,
@@ -442,17 +450,19 @@ export function MoneyCalendar({
                 <Ionicons
                   name={ch.icon}
                   size={iconSize.md}
-                  color={ch.value === 'income' && !on ? GREEN : fg}
+                  color={on ? theme.color.onBrand : chipHue[ch.value]}
                 />
                 <Text
                   numberOfLines={1}
                   adjustsFontSizeToFit
                   minimumFontScale={0.75}
-                  style={{ fontSize: 13, fontWeight: '500', color: fg }}
+                  style={{ fontSize: 13, fontWeight: '600', color: fg }}
                 >
-                  {ch.value === 'income'
-                    ? ch.label
-                    : `${ch.label} (${filterItems(monthItems, ch.value).length})`}
+                  {(() => {
+                    const n = ch.value === 'income' ? 0 : filterItems(monthItems, ch.value).length;
+                    // A count only when there is one: rows of "(0)" read as clutter.
+                    return n > 0 ? `${ch.label} (${n})` : ch.label;
+                  })()}
                 </Text>
               </Pressable>
             );
