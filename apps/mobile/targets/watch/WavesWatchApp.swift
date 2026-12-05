@@ -41,6 +41,10 @@ final class WatchRelay: NSObject, ObservableObject, WCSessionDelegate {
   /// launches. nil until the phone has told us: the watch never guesses one, and
   /// an add sent without a currency is booked in the phone's own default.
   @Published var currency: String? = UserDefaults.standard.string(forKey: "phoneCurrency")
+  /// Pro: Speak records audio for the server to understand. Free: Speak uses the watch's own
+  /// dictation and sends text, which the phone can add without Waves being open (audio on Free
+  /// needs the iPhone app in front to transcribe). Unknown until the phone says: assume Free.
+  @Published var audioVoice: Bool = UserDefaults.standard.bool(forKey: "audioVoice")
   @Published var lastAckOk: Bool? = nil
   @Published var reachable: Bool = false
   /// An expense this watch sent that WatchConnectivity could not deliver.
@@ -121,7 +125,10 @@ final class WatchRelay: NSObject, ObservableObject, WCSessionDelegate {
     // Not reachable: say so rather than spin on "Sending…" for minutes. The
     // transfer stays queued and the answer still lands when it arrives.
     queuedTimer?.invalidate()
-    queuedTimer = Timer.scheduledTimer(withTimeInterval: 12, repeats: false) { [weak self] _ in
+    // A reachable phone is working on it (speech to text, then the expense): give it longer
+    // before saying "queued", which read as broken with the phone right there.
+    let wait: TimeInterval = session.isReachable ? 40 : 12
+    queuedTimer = Timer.scheduledTimer(withTimeInterval: wait, repeats: false) { [weak self] _ in
       guard let self, self.currentClipId == id, self.voiceOutcome == .sending else { return }
       self.voiceOutcome = .queued
     }
@@ -248,6 +255,10 @@ final class WatchRelay: NSObject, ObservableObject, WCSessionDelegate {
         }
       case "settings":
         if let n = message["recentCount"] as? Int { self.recentCount = n }
+        if let a = message["audioVoice"] as? Bool {
+          self.audioVoice = a
+          UserDefaults.standard.set(a, forKey: "audioVoice")
+        }
         if let c = message["currency"] as? String, !c.isEmpty {
           self.currency = c
           UserDefaults.standard.set(c, forKey: "phoneCurrency")

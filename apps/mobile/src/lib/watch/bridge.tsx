@@ -106,6 +106,9 @@ export function buildRecentItems(
   });
 }
 
+/** Marks a capture as made on the watch (Review shows a ⌚ tag), as `source: 'sms'` marks bank messages. */
+const WATCH_SOURCE = { source: 'watch' } as const;
+
 export function WatchBridgeProvider({ children }: { children?: ReactNode }) {
   const createCapture = useCreateCapture();
   // The mirror, not the joined feed: the feed is built only when a list is
@@ -169,6 +172,8 @@ export function WatchBridgeProvider({ children }: { children?: ReactNode }) {
       t: 'settings',
       recentCount: coerceRecentCount(s.count),
       currency: s.defaultCurrency,
+      // Free records nothing: the watch dictates and sends text, which needs no Waves in front here.
+      audioVoice: s.agentEnabled,
     });
   }, []);
 
@@ -284,6 +289,8 @@ export function WatchBridgeProvider({ children }: { children?: ReactNode }) {
                 description: msg.note,
                 expenseDate: localDate(Date.now()),
                 rawText: msg.note || null,
+                location: await placeForCapture(captureLocationIfGranted),
+                parsed: WATCH_SOURCE,
               });
               // No recent relay here: the write is only queued at this point,
               // so the list would still be the pre-write one. The effect above
@@ -324,6 +331,7 @@ export function WatchBridgeProvider({ children }: { children?: ReactNode }) {
                   expenseDate: localDate(Date.now()),
                   rawText: msg.transcript,
                   location,
+                  parsed: { ...WATCH_SOURCE, voiceTranscript: msg.transcript },
                 });
               }
               sendToWatch({ t: 'ack', ok: true });
@@ -358,6 +366,10 @@ export function WatchBridgeProvider({ children }: { children?: ReactNode }) {
   const handledClips = useRef(new Map<string, unknown>());
   /** Clips that arrived while the app was not in the foreground (free path only). */
   const deferredClips = useRef<WatchClip[]>([]);
+  const nudgeText = useRef({ title: '', body: '' });
+  useEffect(() => {
+    nudgeText.current = { title: t.captures.watchWaitingTitle, body: t.captures.watchWaitingBody };
+  });
   const runClip = useRef<(clip: WatchClip) => void>(() => undefined);
   useEffect(() => {
     runClip.current = (clip) => {
@@ -392,6 +404,7 @@ export function WatchBridgeProvider({ children }: { children?: ReactNode }) {
               expenseDate: today,
               rawText: outcome.rawText,
               location,
+              parsed: WATCH_SOURCE,
             });
           }
           const reply = { t: 'voiceResult', id: clip.id, ...outcome.result } as const;
@@ -444,6 +457,11 @@ export function WatchBridgeProvider({ children }: { children?: ReactNode }) {
       // and wrongly tell the watch so): hold the clip until the app is in front.
       if (!stateRef.current.agentEnabled && AppState.currentState !== 'active') {
         deferredClips.current.push(clip);
+        // Nothing on the phone said a watch expense was waiting; the watch just sat on "Queued".
+        if (deferredClips.current.length === 1)
+          void import('@/lib/watch/nudge').then((m) =>
+            m.nudgeOpenWaves(nudgeText.current.title, nudgeText.current.body),
+          );
         return;
       }
       runClip.current(clip);

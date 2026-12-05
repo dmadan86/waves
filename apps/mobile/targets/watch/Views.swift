@@ -4,7 +4,9 @@ import SwiftUI
 // Brand purple accent; glanceable rows; Digital-Crown scroll on the list.
 // UNVERIFIED: authored without Xcode.
 
-private let accent = Color(red: 0.478, green: 0.353, blue: 0.973)
+/// Waves brand blue (#0A66C2) for filled buttons; a lighter tint of it for text and icons on black.
+private let brand = Color(red: 0.039, green: 0.400, blue: 0.761)
+private let accent = Color(red: 0.353, green: 0.663, blue: 0.961)
 
 struct HomeView: View {
   @EnvironmentObject var relay: WatchRelay
@@ -12,14 +14,23 @@ struct HomeView: View {
   var body: some View {
     NavigationStack {
       List {
-        NavigationLink(destination: VoiceView()) {
-          Label("Speak", systemImage: "mic.fill")
+        // The main action as one big brand-blue button at the top, like To Do's "Add a task".
+        // Free: the watch's own dictation (works with Waves closed on the phone). Pro: recorded audio.
+        NavigationLink {
+          if relay.audioVoice { VoiceView() } else { TypeInsteadView(onSent: {}) }
+        } label: {
+          Label("Speak an expense", systemImage: "mic.fill")
+            .font(.headline)
+            .foregroundStyle(.white)
+            .frame(maxWidth: .infinity, alignment: .center)
+            .padding(.vertical, 6)
         }
+        .listRowBackground(RoundedRectangle(cornerRadius: 14).fill(brand))
         NavigationLink(destination: QuickAddView()) {
-          Label("Quick add", systemImage: "plus.circle.fill")
+          Label { Text("Quick add") } icon: { Image(systemName: "plus.circle").foregroundStyle(accent) }
         }
         NavigationLink(destination: RecentView()) {
-          Label("Recent", systemImage: "clock.fill")
+          Label { Text("Recent") } icon: { Image(systemName: "clock").foregroundStyle(accent) }
         }
 
         // The one place a dropped intent can be seen. Quick-add and Speak both
@@ -46,7 +57,7 @@ struct HomeView: View {
           .foregroundStyle(.orange)
         }
       }
-      .tint(accent)
+      .tint(brand)
       .navigationTitle("Waves")
       .onAppear { relay.requestRecent() }
     }
@@ -88,6 +99,9 @@ struct QuickAddView: View {
   @EnvironmentObject var relay: WatchRelay
   @Environment(\.dismiss) private var dismiss
   @State private var amount: Double = 0
+  /// The amount just sent: the screen then says what happened instead of closing silently.
+  @State private var sent: Int? = nil
+  @State private var waited = false
 
   private let maxAmount: Double = 1_000_000
 
@@ -96,6 +110,42 @@ struct QuickAddView: View {
   }
 
   var body: some View {
+    if let sent {
+      ScrollView {
+        VStack(spacing: 6) {
+          if relay.lastAckOk == true {
+            Image(systemName: "checkmark.circle.fill").font(.title2).foregroundStyle(accent)
+            Text("Added \(sent) \(relay.currency ?? "")").font(.footnote)
+            Text("It's in Review on your phone").font(.caption2).foregroundStyle(.secondary)
+              .multilineTextAlignment(.center).fixedSize(horizontal: false, vertical: true)
+          } else if relay.lastAckOk == false || relay.lastSendFailed {
+            Image(systemName: "exclamationmark.triangle.fill").font(.title2).foregroundStyle(accent)
+            Text("Couldn't add it").font(.footnote)
+          } else if waited {
+            Image(systemName: "iphone.radiowaves.left.and.right").font(.title2).foregroundStyle(accent)
+            Text("Sent to your phone").font(.footnote)
+            Text("Open Waves on your iPhone to add it").font(.caption2).foregroundStyle(.secondary)
+              .multilineTextAlignment(.center).fixedSize(horizontal: false, vertical: true)
+          } else {
+            ProgressView()
+            Text("Sending…").font(.footnote)
+          }
+          Button("Done") { dismiss() }.buttonStyle(.bordered)
+        }
+        .padding(.horizontal, 4)
+      }
+      .navigationTitle("Quick add")
+      .task {
+        // No answer in 8s: the phone app is not running, so the amount waits there.
+        try? await Task.sleep(nanoseconds: 8_000_000_000)
+        waited = true
+      }
+    } else {
+      entry
+    }
+  }
+
+  private var entry: some View {
     ScrollView {
       VStack(spacing: 6) {
         VStack(spacing: 0) {
@@ -134,12 +184,12 @@ struct QuickAddView: View {
         Button {
           // Whole units as dialled; the phone converts to the currency's minor units.
           relay.quickAdd(amount: Int(amount), currency: relay.currency, note: "")
-          dismiss()
+          sent = Int(amount)
         } label: {
           Text("Add").frame(maxWidth: .infinity)
         }
         .buttonStyle(.borderedProminent)
-        .tint(accent)
+        .tint(brand)
         .disabled(amount <= 0)
       }
       .padding(.horizontal)
@@ -165,7 +215,7 @@ struct VoiceView: View {
         status(
           icon: "iphone.radiowaves.left.and.right",
           text: "Queued",
-          detail: "Will add when your phone is near",
+          detail: "Your phone will add it when Waves opens there",
           spinner: false)
       case .added(let text):
         status(icon: "checkmark.circle.fill", text: "Added \(text)", detail: nil, spinner: false)
@@ -200,7 +250,7 @@ struct VoiceView: View {
         Label("Tap to speak", systemImage: "mic.fill").frame(maxWidth: .infinity)
       }
       .buttonStyle(.borderedProminent)
-      .tint(accent)
+      .tint(brand)
       typeInstead
     case .recording:
       Image(systemName: "mic.fill")
@@ -218,7 +268,7 @@ struct VoiceView: View {
         Label("Stop", systemImage: "stop.fill").frame(maxWidth: .infinity)
       }
       .buttonStyle(.borderedProminent)
-      .tint(accent)
+      .tint(brand)
       typeInstead
     case .denied:
       Image(systemName: "mic.slash.fill").font(.title2).foregroundStyle(.orange)
@@ -235,7 +285,7 @@ struct VoiceView: View {
         Label("Try again", systemImage: "mic.fill").frame(maxWidth: .infinity)
       }
       .buttonStyle(.borderedProminent)
-      .tint(accent)
+      .tint(brand)
       typeInstead
     }
   }
@@ -250,6 +300,8 @@ struct VoiceView: View {
   }
 
   private func status(icon: String, text: String, detail: String?, spinner: Bool) -> some View {
+    // Scrolls, and the text wraps: a long line was cut off ("Will add when your p…") under Done.
+    ScrollView {
     VStack(spacing: 6) {
       if spinner {
         ProgressView()
@@ -257,8 +309,10 @@ struct VoiceView: View {
         Image(systemName: icon).font(.title2).foregroundStyle(accent)
       }
       Text(text).font(.footnote).multilineTextAlignment(.center)
+        .fixedSize(horizontal: false, vertical: true)
       if let detail {
         Text(detail).font(.caption2).foregroundStyle(.secondary).multilineTextAlignment(.center)
+          .fixedSize(horizontal: false, vertical: true)
       }
       if !spinner {
         Button("Done") {
@@ -267,6 +321,7 @@ struct VoiceView: View {
         }
         .buttonStyle(.bordered)
       }
+    }
     }
   }
 }
@@ -301,7 +356,7 @@ struct TypeInsteadView: View {
           text = spoken
         }
         .buttonStyle(.borderedProminent)
-        .tint(accent)
+        .tint(brand)
 
         if transcript.isEmpty {
           Text("e.g. add 500 to Goa")
