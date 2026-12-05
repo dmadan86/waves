@@ -335,15 +335,18 @@ export function WatchBridgeProvider({ children }: { children?: ReactNode }) {
                 sendToWatch({ t: 'ack', ok: false, error: 'no-amount' });
                 break;
               }
-              // Always land as unassigned captures — the safe group-less path;
-              // the person tags a destination later on the phone. Group-target
-              // routing from the wrist is a later refinement.
+              // Always land in Review — nothing is filed from the wrist; a named
+              // group only pre-selects the destination there.
               //
               // The single-expense case (the common one) reuses the watch id as
               // the capture id, so a replayed utterance is idempotent. A
               // multi-expense utterance keeps server-generated ids — a replay of
               // that rarer case can duplicate, a documented v1 limitation.
               const single = items.length === 1;
+              // A group the sentence named becomes the capture's tag: it still
+              // lands in Review, with that group offered as where to file it.
+              const target =
+                result.group?.kind === 'existing' ? { targetGroupId: result.group.groupId } : {};
               const location = await placeForCapture(captureLocationIfGranted);
               for (const item of items) {
                 await createRef.current.mutateAsync({
@@ -354,6 +357,7 @@ export function WatchBridgeProvider({ children }: { children?: ReactNode }) {
                   expenseDate: localDate(Date.now()),
                   rawText: msg.transcript,
                   location,
+                  ...target,
                   parsed: { ...WATCH_SOURCE, voiceTranscript: msg.transcript },
                 });
               }
@@ -427,6 +431,7 @@ export function WatchBridgeProvider({ children }: { children?: ReactNode }) {
               expenseDate: today,
               rawText: outcome.rawText,
               location,
+              ...(item.targetGroupId ? { targetGroupId: item.targetGroupId } : {}),
               parsed: WATCH_SOURCE,
             });
           }

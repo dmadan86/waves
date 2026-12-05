@@ -68,6 +68,13 @@ describe('outcomeFromTranscript (free path)', () => {
     expect(out.rawText).toBe('8000 for Renny');
   });
 
+  it('tags the capture with the group the sentence names, and only then', () => {
+    expect(
+      outcomeFromTranscript('500 for dinner in Goa trip', ctx).captures[0]?.targetGroupId,
+    ).toBe('g1');
+    expect(outcomeFromTranscript('500 for dinner', ctx).captures[0]?.targetGroupId).toBeUndefined();
+  });
+
   it('refuses a sentence with no amount', () => {
     const out = outcomeFromTranscript('hello there', ctx);
     expect(out.captures).toEqual([]);

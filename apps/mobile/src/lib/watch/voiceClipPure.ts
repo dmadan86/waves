@@ -41,6 +41,8 @@ export interface ClipCapture {
   amountMinor: bigint;
   currency: string;
   note: string;
+  /** The group the sentence named; Review offers it as the destination. */
+  targetGroupId?: string;
 }
 
 export interface ClipOutcome {
@@ -87,12 +89,14 @@ function capturesFromTranscript(
   if (result.intent?.payer.explicit && result.intent.payer.kind === 'member') {
     return { captures: [], error: 'payer' };
   }
+  const target = result.group?.kind === 'existing' ? { targetGroupId: result.group.groupId } : {};
   const captures = result.items
     .filter((item) => item.amountMinor > 0n)
     .map((item) => ({
       amountMinor: item.amountMinor,
       currency: item.currency ?? ctx.defaultCurrency,
       note: item.note,
+      ...target,
     }));
   return captures.length === 0 ? { captures, error: 'no-amount' } : { captures };
 }
