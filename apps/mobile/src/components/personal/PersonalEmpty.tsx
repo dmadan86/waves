@@ -52,16 +52,16 @@ export function PersonalEmpty({
           accessibilityElementsHidden
           importantForAccessibility="no-hide-descendants"
           style={{
-            width: 96,
-            height: 96,
-            borderRadius: 28,
+            width: 64,
+            height: 64,
+            borderRadius: 20,
             marginBottom: theme.spacing.xs,
             alignItems: 'center',
             justifyContent: 'center',
             backgroundColor: theme.color.brandSoft,
           }}
         >
-          <Ionicons name={icon} size={48} color={theme.color.brand} />
+          <Ionicons name={icon} size={30} color={theme.color.brand} />
         </View>
       ) : (
         <Image
