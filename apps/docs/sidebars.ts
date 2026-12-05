@@ -36,6 +36,7 @@ const sidebars: SidebarsConfig = {
         'using-waves/people-and-placeholders',
         'using-waves/balances',
         'using-waves/settle-up',
+        'using-waves/telegram-bot',
         'using-waves/receipts',
         'using-waves/bank-messages',
         'using-waves/personal-ledger',

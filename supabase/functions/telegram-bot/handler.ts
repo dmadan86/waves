@@ -1,0 +1,370 @@
+/**
+ * telegram-bot -- Telegram webhook -> Waves ledger.
+ *
+ * A Telegram group chat is one Waves group; each person who writes in it is one
+ * member (a ghost named from their Telegram display name). "I paid 300 for
+ * Airbnb" becomes a real expense through `waves_apply_expense`, the same RPC
+ * `expense-write` and `/sync` use, with shares computed by `@waves/core`.
+ *
+ * Everything the handler needs from the outside is in `Deps`, so the whole flow
+ * is unit-tested against an in-memory store (handler.test.ts).
+ *
+ * Privacy: ordinary chatter is read in memory and dropped. Nothing is stored or
+ * logged unless the line is an expense or a command addressed to the bot.
+ */
+
+import {
+  buildPaymentUri,
+  HandleKind,
+  isValidHandle,
+  minorToDecimal,
+  railById,
+  simplifyKeepingGhostsDirect,
+  type NetBalances,
+  type PairwiseEdge,
+} from '../_shared/core.js';
+import {
+  equalShares,
+  HELP_TEXT,
+  memberNameFrom,
+  money,
+  mutationId,
+  planExpense,
+  START_TEXT,
+  type ChatMember,
+} from './logic.ts';
+
+/** Most people one chat can add as members: caps a stranger flooding ghosts in. */
+export const MAX_MEMBERS_PER_CHAT = 50;
+/** Most expenses one chat may add per minute. */
+export const MAX_EXPENSES_PER_MINUTE = 20;
+
+export interface TgUser {
+  id: number;
+  is_bot?: boolean;
+  first_name?: string;
+  last_name?: string;
+  username?: string;
+}
+export interface TgUpdate {
+  update_id: number;
+  message?: {
+    text?: string;
+    from?: TgUser;
+    chat: { id: number; type: string; title?: string };
+  };
+  my_chat_member?: {
+    chat: { id: number; type: string };
+    new_chat_member?: { status?: string };
+  };
+}
+
+export interface MemberRow extends ChatMember {
+  readonly isGhost: boolean;
+  readonly rail: string | null;
+  readonly handle: string | null;
+}
+
+export interface ApplyExpenseInput {
+  groupId: string;
+  expenseId: string;
+  authorMemberId: string;
+  description: string;
+  currency: string;
+  amount: bigint;
+  payerId: string;
+  shares: ReadonlyMap<string, bigint>;
+  clientMutationId: string;
+  expenseDate: string;
+}
+
+/** Everything the bot reads and writes. The real one is store.ts; tests use a fake. */
+export interface Store {
+  chat(chatId: number): Promise<{ groupId: string; currency: string } | null>;
+  createChat(chatId: number, title: string, currency: string): Promise<string>;
+  members(groupId: string): Promise<MemberRow[]>;
+  linkedMember(chatId: number, tgUserId: number): Promise<string | null>;
+  addGhost(chatId: number, groupId: string, tgUserId: number, name: string): Promise<string>;
+  expensesSince(groupId: string, sinceIso: string): Promise<number>;
+  applyExpense(input: ApplyExpenseInput): Promise<void>;
+  balances(groupId: string): Promise<{ net: NetBalances; edges: PairwiseEdge[] }>;
+  lastExpense(
+    groupId: string,
+    memberId: string,
+  ): Promise<{ id: string; description: string; amount: bigint; currency: string } | null>;
+  deleteExpense(groupId: string, expenseId: string, memberId: string): Promise<void>;
+  setPayHandle(memberId: string, rail: string, handle: string): Promise<void>;
+}
+
+export interface Deps {
+  env: (name: string) => string | undefined;
+  store: Store;
+  fetch: typeof fetch;
+  now: () => Date;
+  newId: () => string;
+}
+
+function sameSecret(a: string, b: string): boolean {
+  if (a.length !== b.length) return false;
+  let diff = 0;
+  for (let i = 0; i < a.length; i += 1) diff |= a.charCodeAt(i) ^ b.charCodeAt(i);
+  return diff === 0;
+}
+
+const OK = () => new Response('ok');
+
+export async function handleTelegram(request: Request, deps: Deps): Promise<Response> {
+  if (request.method !== 'POST') return new Response('method not allowed', { status: 405 });
+  const secret = deps.env('TELEGRAM_WEBHOOK_SECRET');
+  const given = request.headers.get('X-Telegram-Bot-Api-Secret-Token') ?? '';
+  // No secret configured means the webhook is not set up: refuse, never fail open.
+  if (!secret || !sameSecret(secret, given)) return new Response('unauthorized', { status: 401 });
+  const token = deps.env('TELEGRAM_BOT_TOKEN');
+  if (!token) return new Response('not configured', { status: 500 });
+
+  let update: TgUpdate;
+  try {
+    update = (await request.json()) as TgUpdate;
+  } catch {
+    return OK();
+  }
+
+  const reply = async (chatId: number, text: string): Promise<void> => {
+    try {
+      await deps.fetch(`https://api.telegram.org/bot${token}/sendMessage`, {
+        method: 'POST',
+        headers: { 'content-type': 'application/json' },
+        body: JSON.stringify({ chat_id: chatId, text, disable_web_page_preview: true }),
+      });
+    } catch {
+      // Telegram is down or the bot was removed: nothing to retry, and 200 stops Telegram's own retries.
+    }
+  };
+
+  try {
+    await route(update, deps, reply);
+  } catch (error) {
+    // Codes only, never message text or names.
+    console.error('telegram-bot failed', (error as { code?: string }).code ?? 'UNKNOWN');
+    const chatId = update.message?.chat.id;
+    if (chatId !== undefined)
+      await reply(chatId, 'Something went wrong on my side. Try again in a minute.');
+  }
+  return OK();
+}
+
+type Reply = (chatId: number, text: string) => Promise<void>;
+
+async function route(update: TgUpdate, deps: Deps, reply: Reply): Promise<void> {
+  const joined = update.my_chat_member;
+  if (
+    joined &&
+    joined.chat.type !== 'private' &&
+    ['member', 'administrator'].includes(joined.new_chat_member?.status ?? '')
+  ) {
+    await reply(
+      joined.chat.id,
+      'Hi! I keep track of who paid what. Write "I paid 300 for Airbnb" and I will split it between everyone here. /help shows the rest.',
+    );
+    return;
+  }
+
+  const message = update.message;
+  const text = message?.text?.trim();
+  const from = message?.from;
+  if (!message || !text || !from || from.is_bot) return;
+  const chatId = message.chat.id;
+
+  const command = /^\/([a-z_]+)(?:@(\w+))?(?:\s+([\s\S]*))?$/i.exec(text);
+  const verb = command?.[1]?.toLowerCase();
+  const wanted = deps.env('TELEGRAM_BOT_USERNAME')?.toLowerCase();
+  // "/balances@OtherBot" is for another bot in the same chat.
+  if (command?.[2] && command[2].toLowerCase() !== wanted) return;
+
+  if (message.chat.type === 'private') {
+    await reply(chatId, verb === 'help' ? HELP_TEXT : START_TEXT);
+    return;
+  }
+
+  if (verb === 'start' || verb === 'help') {
+    await reply(chatId, verb === 'help' ? HELP_TEXT : START_TEXT);
+    return;
+  }
+
+  const { store } = deps;
+  const known = await store.chat(chatId);
+  const senderName = memberNameFrom(from);
+
+  if (!command) {
+    // Ordinary chat. Cheap look first, with a stand-in for a sender we have not met: no writes for chatter.
+    const existing = known ? await store.members(known.groupId) : [];
+    const linked = known ? await store.linkedMember(chatId, from.id) : null;
+    const asked = linked ?? '__sender';
+    const roster = linked ? existing : [...existing, { id: '__sender', name: senderName }];
+    if (planExpense(text, roster, asked, deps.now()).kind === 'ignore') return;
+  } else if (!['join', 'balances', 'settle', 'undo', 'payme'].includes(verb ?? '')) {
+    return; // someone else's command
+  }
+
+  const ctx = await ensureSender(deps, chatId, message.chat.title ?? 'Telegram group', from, known);
+  if (ctx === 'full') {
+    await reply(chatId, `This chat already has ${MAX_MEMBERS_PER_CHAT} people. I can't add more.`);
+    return;
+  }
+
+  if (command) {
+    if (verb === 'join')
+      return reply(chatId, `Added ${senderName}. I will include you when expenses are split.`);
+    if (verb === 'balances') return reply(chatId, await balancesText(store, ctx.groupId));
+    if (verb === 'settle') return reply(chatId, await settleText(store, ctx.groupId));
+    if (verb === 'undo') return reply(chatId, await undo(store, ctx));
+    return reply(chatId, await payme(store, ctx.memberId, command[3] ?? ''));
+  }
+
+  const members = await store.members(ctx.groupId);
+  const plan = planExpense(text, members, ctx.memberId, deps.now());
+  if (plan.kind === 'ignore') return;
+  if (plan.kind === 'ask') return reply(chatId, plan.text);
+
+  const since = new Date(deps.now().getTime() - 60_000).toISOString();
+  if ((await store.expensesSince(ctx.groupId, since)) >= MAX_EXPENSES_PER_MINUTE) {
+    return reply(chatId, 'That is a lot of expenses at once. Wait a minute and try again.');
+  }
+
+  const currency = plan.currency ?? ctx.currency;
+  const expenseId = deps.newId();
+  const shares = equalShares(plan.amountMinor, currency, plan.participantIds, expenseId);
+  await store.applyExpense({
+    groupId: ctx.groupId,
+    expenseId,
+    authorMemberId: ctx.memberId,
+    description: plan.description,
+    currency,
+    amount: plan.amountMinor,
+    payerId: plan.payerId,
+    shares,
+    clientMutationId: await mutationId(chatId, update.update_id),
+    expenseDate: deps.now().toISOString().slice(0, 10),
+  });
+
+  const names = new Map(members.map((m) => [m.id, m.name]));
+  const each = shares.size > 0 ? [...shares.values()][0] : 0n;
+  const lines = [
+    `Recorded: ${plan.description}, ${money(plan.amountMinor, currency)}`,
+    `Paid by ${names.get(plan.payerId) ?? 'someone'}, split ${shares.size} ways (${money(each, currency)} each).`,
+    '',
+    await balancesText(store, ctx.groupId).catch(
+      () => '(Balances unavailable right now: type /balances.)',
+    ),
+    ...(shares.size < 2
+      ? [
+          '',
+          'Nobody else has joined yet, so nothing is owed. Ask everyone to type /join, then /undo and send this again.',
+        ]
+      : []),
+    '',
+    'Wrong? /undo removes it.',
+  ];
+  await reply(chatId, lines.join('\n'));
+}
+
+interface Ctx {
+  groupId: string;
+  memberId: string;
+  currency: string;
+}
+
+/** Map the chat to a group and the sender to a member, creating each on first use. */
+async function ensureSender(
+  deps: Deps,
+  chatId: number,
+  title: string,
+  from: TgUser,
+  known: { groupId: string; currency: string } | null,
+): Promise<Ctx | 'full'> {
+  const { store } = deps;
+  let groupId = known?.groupId;
+  const currency = known?.currency ?? 'USD';
+  groupId ??= await store.createChat(chatId, title.slice(0, 100), currency);
+  let memberId = await store.linkedMember(chatId, from.id);
+  if (!memberId) {
+    if ((await store.members(groupId)).length >= MAX_MEMBERS_PER_CHAT) return 'full';
+    memberId = await store.addGhost(chatId, groupId, from.id, memberNameFrom(from));
+  }
+  return { groupId, memberId, currency };
+}
+
+async function balancesText(store: Store, groupId: string): Promise<string> {
+  const [members, { net }] = await Promise.all([store.members(groupId), store.balances(groupId)]);
+  const names = new Map(members.map((m) => [m.id, m.name]));
+  const lines: string[] = [];
+  for (const [currency, per] of net) {
+    for (const [id, balance] of per) {
+      if (balance === 0n) continue;
+      const who = names.get(id) ?? 'Someone';
+      lines.push(
+        balance > 0n
+          ? `${who} is owed ${money(balance, currency)}`
+          : `${who} owes ${money(-balance, currency)}`,
+      );
+    }
+  }
+  return lines.length > 0 ? lines.join('\n') : 'Everyone is settled up.';
+}
+
+async function settleText(store: Store, groupId: string): Promise<string> {
+  const [members, { net, edges }] = await Promise.all([
+    store.members(groupId),
+    store.balances(groupId),
+  ]);
+  const byId = new Map(members.map((m) => [m.id, m]));
+  const ghosts = new Set(members.filter((m) => m.isGhost).map((m) => m.id));
+  const transfers = simplifyKeepingGhostsDirect(net, edges, ghosts);
+  if (transfers.length === 0) return 'Everyone is settled up.';
+  const lines: string[] = [];
+  for (const t of transfers) {
+    const to = byId.get(t.to);
+    lines.push(
+      `${byId.get(t.from)?.name ?? 'Someone'} pays ${to?.name ?? 'someone'} ${money(t.amount, t.currency)}`,
+    );
+    if (to?.rail && to.handle) {
+      const link = buildPaymentUri(
+        {
+          railId: to.rail,
+          handle: to.handle,
+          payeeName: to.name,
+          amount: t.amount,
+          currency: t.currency,
+        },
+        minorToDecimal,
+      );
+      lines.push(
+        `  ${railById(to.rail)?.label ?? to.rail}: ${to.handle}${link?.kind === 'web' ? ` ${link.uri}` : ''}`,
+      );
+    } else {
+      lines.push(`  ${to?.name ?? 'They'} can type /payme to show how to be paid.`);
+    }
+  }
+  lines.push('', 'I never move money. Pay in your own app, then tell each other.');
+  return lines.join('\n');
+}
+
+async function undo(store: Store, ctx: Ctx): Promise<string> {
+  const last = await store.lastExpense(ctx.groupId, ctx.memberId);
+  if (!last) return 'You have no expense here to remove.';
+  await store.deleteExpense(ctx.groupId, last.id, ctx.memberId);
+  return `Removed: ${last.description}, ${money(last.amount, last.currency)}.`;
+}
+
+async function payme(store: Store, memberId: string, args: string): Promise<string> {
+  const [rail, handle] = args.trim().split(/\s+/);
+  const known = rail ? railById(rail.toLowerCase()) : null;
+  const usage = 'Use: /payme upi name@bank  (or paypal, venmo, cashapp, wise, zelle ...)';
+  if (!rail || !handle) return usage;
+  // Account numbers (bank, wire) have no business in a group chat.
+  if (!known || known.handle === HandleKind.None || known.handle === HandleKind.Account)
+    return usage;
+  if (!isValidHandle(known.id, handle)) return `That doesn't look like a valid ${known.label} id.`;
+  await store.setPayHandle(memberId, known.id, handle);
+  return `Saved. People who owe you will see your ${known.label} id in /settle.`;
+}
