@@ -23,6 +23,7 @@ import { useEffect, useRef } from 'react';
 import { STRINGS_BY_LANGUAGE } from '@/i18n';
 import { useRestartPrompt } from '@/i18n/language';
 import { useDialog } from '@/lib/dialog';
+import { usePromptSlot } from '@/lib/promptQueue';
 import { canRestart, restartApp } from '@/lib/restart';
 
 export function LanguageRestartPrompt(): null {
@@ -34,14 +35,26 @@ export function LanguageRestartPrompt(): null {
   // mirror when it is opened again, which is what is already being read. Without
   // this the second one queues behind the first and has to be dismissed twice.
   const open = useRef(false);
+  // Through the queue so it never stacks on another ask; essential because it
+  // answers the person's own choice.
+  const granted = usePromptSlot({
+    id: 'languageRestart',
+    priority: 300,
+    active: prompt !== null,
+    essential: true,
+  });
 
   useEffect(() => {
     if (prompt === null) return;
+    if (open.current) {
+      clear();
+      return;
+    }
+    if (!granted) return;
     const { language, rtl } = prompt;
     const words = STRINGS_BY_LANGUAGE[language];
     // Consumed as it is read, so a re-render never asks twice.
     clear();
-    if (open.current) return;
     open.current = true;
     const done = (): void => {
       open.current = false;
@@ -68,7 +81,7 @@ export function LanguageRestartPrompt(): null {
         okLabel: words.common.ok,
       }).finally(done);
     }
-  }, [prompt, clear, confirm, notify]);
+  }, [prompt, granted, clear, confirm, notify]);
 
   return null;
 }
