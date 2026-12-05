@@ -1975,8 +1975,17 @@ export async function watchUsage(): Promise<WatchUsage> {
     rows.push(...(data ?? []));
     if ((data ?? []).length < 1000) break;
   }
-  const { data: test } = await client().from('test_accounts').select('user_id');
-  const skip = new Set((test ?? []).map((t: { user_id: string }) => t.user_id));
+  const skip = new Set<string>();
+  for (let from = 0; ; from += 1000) {
+    const { data, error } = await client()
+      .from('test_accounts')
+      .select('user_id')
+      .order('user_id')
+      .range(from, from + 999);
+    if (error) throw new Error(`reading test accounts failed: ${error.message}`);
+    for (const t of data ?? []) skip.add(t.user_id);
+    if ((data ?? []).length < 1000) break;
+  }
   const real = rows.filter((r) => !skip.has(r.owner_user_id));
   const now = Date.now();
   const since = (days: number) =>
