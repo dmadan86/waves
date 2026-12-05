@@ -32,9 +32,12 @@ async function fetchFlags(): Promise<FeatureFlag[]> {
     .from('feature_flags')
     .select('key, enabled, rollout_percent, variants');
 
-  // A flag table that cannot be read is not worth an error state on somebody's
-  // expense screen. Every caller falls back to off.
-  if (error) return [];
+  // A failed read (offline at launch) must not be cached as "no flags": that
+  // would count as a fresh success and switch every flag off for the hour of
+  // staleTime, even after the phone is back online. Throwing keeps it an error,
+  // so callers still fall back to off, `useFlagVerdict` stays unsettled, and the
+  // next screen that asks refetches.
+  if (error) throw new Error(error.message);
 
   return (data ?? []).map((row: FlagRow) => ({
     key: row.key,
