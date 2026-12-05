@@ -27,6 +27,7 @@ import { rentItems } from '@/lib/calm/rentDue';
 import { dueCards, leaseNudge, periodPaid } from '@/lib/calm/rentSummary';
 import { monthLabel, shiftMonth } from '@/lib/monthNav';
 import { shareCsv } from '@/lib/shareCsv';
+import { useRollingAmount } from '@/lib/anim';
 import { friendlyError } from '@/lib/errors';
 import { useToast } from '@/lib/toast';
 import { StatusPill, useWealthMoney, type PillTone } from '@/components/wealth/parts';
@@ -127,6 +128,8 @@ function RentalsBody() {
     mode === 'year' ? { received: yearSum('received'), expected: yearSum('expected') } : sum;
   const totals = monthTotals(shown.received, shown.expected);
   const paidCount = periodPaid(mode === 'year' ? yearRows.map((r) => r.period) : monthPeriods);
+  const rolledReceived = useRollingAmount(shown.received, dc);
+  const rolledPaid = useRollingAmount(BigInt(paidCount.paid));
   const pill = (status: string): ReactElement => (
     <StatusPill label={statusText[status] ?? ''} tone={STATUS_TONE[status] ?? 'neutral'} />
   );
@@ -313,9 +316,9 @@ function RentalsBody() {
         ) : null}
         <RentSummaryCard
           label={c.collectedLabel}
-          amount={`${fmt(shown.received, dc)} / ${fmt(shown.expected, dc)}`}
+          amount={`${fmt(rolledReceived, dc)} / ${fmt(shown.expected, dc)}`}
           sub={fill(c.rentsPaid, {
-            paid: String(paidCount.paid),
+            paid: String(rolledPaid),
             count: String(paidCount.count),
           })}
           ratio={totals.percent / 100}

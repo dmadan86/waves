@@ -17,6 +17,7 @@ import { iconSize, Row, Skeleton, Text, useTheme } from '@waves/ui';
 import { builtinCategoryLabel, CategoryBadge } from '@/components/Category';
 import { StandardCard } from '@/components/standard';
 import { fill, useStrings } from '@/i18n';
+import { useRollingAmount } from '@/lib/anim';
 import { wholeAmount } from '@/lib/homeToday';
 import { homeSpending } from '@/lib/homeSpending';
 import { switchTab } from '@/lib/navigation';
@@ -47,6 +48,7 @@ export function HomeSpendingCard({
 }) {
   const theme = useTheme();
   const { t } = useStrings();
+  const rolledSpent = useRollingAmount(spent, currency);
   const s = homeSpending(txns, budgets, month, currency as CurrencyCode);
   const show = (n: bigint): string =>
     hidden ? BALANCE_MASK : wholeAmount(n < 0n ? -n : n, currency, locale);
@@ -79,7 +81,7 @@ export function HomeSpendingCard({
                 minimumFontScale={0.6}
                 style={{ fontSize: 28, lineHeight: 34, fontWeight: '800' }}
               >
-                {show(spent)}
+                {show(rolledSpent)}
               </Text>
             )}
             {loading ? null : s.delta !== null && s.delta !== 0n ? (
