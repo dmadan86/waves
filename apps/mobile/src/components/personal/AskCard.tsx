@@ -245,7 +245,14 @@ export function AskCard({
                       }}
                     >
                       <Text variant="micro" tone="muted" numberOfLines={1}>
-                        {askTileLabel(t.spendingAsk, tile)}
+                        {/* Short labels: three tiles share one row, the full wording lives on the Ask screen. */}
+                        {tile.kind === 'spent'
+                          ? t.askCard.shortSpent
+                          : tile.kind === 'previous'
+                            ? t.askCard.shortPrevious
+                            : tile.kind === 'category' || tile.kind === 'merchant'
+                              ? tile.name
+                              : askTileLabel(t.spendingAsk, tile)}
                       </Text>
                       <Text
                         tabular

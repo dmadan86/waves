@@ -7333,6 +7333,8 @@ export interface UiStrings {
    */
   /** "Ask about my spending" (Me tab): a question, answered from a digest of your own ledger. */
   askCard: {
+    shortSpent: string;
+    shortPrevious: string;
     title: string;
     pro: string;
     placeholder: string;
@@ -16438,6 +16440,8 @@ const en: UiStrings = {
     },
   },
   askCard: {
+    shortSpent: 'This period',
+    shortPrevious: 'Before',
     title: 'Ask about your spending',
     pro: 'PRO',
     placeholder: 'Ask anything about your money…',
@@ -25542,6 +25546,8 @@ const ta: UiStrings = {
     },
   },
   askCard: {
+    shortSpent: 'இந்தக் காலம்',
+    shortPrevious: 'முன்பு',
     title: 'உங்கள் செலவுகளைப் பற்றி கேளுங்கள்',
     pro: 'PRO',
     placeholder: 'உங்கள் பணத்தைப் பற்றி எதையும் கேளுங்கள்…',
@@ -34540,6 +34546,8 @@ const hi: UiStrings = {
     },
   },
   askCard: {
+    shortSpent: 'इस अवधि',
+    shortPrevious: 'पहले',
     title: 'अपने खर्च के बारे में पूछें',
     pro: 'PRO',
     placeholder: 'अपने पैसों के बारे में कुछ भी पूछें…',
@@ -44034,6 +44042,8 @@ const ar: UiStrings = {
     },
   },
   askCard: {
+    shortSpent: 'هذه الفترة',
+    shortPrevious: 'قبل',
     title: 'اسأل عن إنفاقك',
     pro: 'PRO',
     placeholder: 'اسأل أي شيء عن أموالك…',
