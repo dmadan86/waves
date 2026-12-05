@@ -8,7 +8,7 @@
 import { Pressable, View } from 'react-native';
 
 import { format, money } from '@waves/core';
-import { Text, useTheme } from '@waves/ui';
+import { useTheme } from '@waves/ui';
 
 import { BALANCE_MASK } from '@/components/home/ScenicBalanceCard';
 
@@ -26,15 +26,12 @@ export function CollectPayTiles({
   locale,
   hidden,
   loading,
-  line = false,
 }: {
   data: CollectPay;
   currency: string;
   locale: string;
   hidden: boolean;
   loading: boolean;
-  /** One quiet line under the hero figure ("From 4 people · you owe nothing") instead of two halves. */
-  line?: boolean;
 }) {
   const theme = useTheme();
   const { t } = useStrings();
@@ -79,34 +76,6 @@ export function CollectPayTiles({
       </Pressable>
     );
   };
-
-  if (line) {
-    if (loading) return null;
-    const parts = [
-      data.collect.people > 0 ? plural(locale, data.collect.people, d.acrossPeople) : null,
-      data.pay.people > 0
-        ? d.youOweAmount.replace(
-            '{amount}',
-            hidden ? BALANCE_MASK : whole(data.pay.amount, currency, locale),
-          )
-        : d.oweNothing,
-    ].filter((x): x is string => x !== null);
-    const owe = data.pay.people > 0;
-    return (
-      <Pressable
-        accessibilityRole="button"
-        onPress={() => router.push(`/needs?only=${owe ? 'owe' : 'owed'}&currency=${currency}`)}
-        style={({ pressed }) => ({
-          paddingHorizontal: theme.spacing.lg,
-          opacity: pressed ? 0.7 : 1,
-        })}
-      >
-        <Text variant="caption" tone="muted" numberOfLines={1}>
-          {parts.join(' · ')}
-        </Text>
-      </Pressable>
-    );
-  }
 
   return (
     <View

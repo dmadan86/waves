@@ -5260,10 +5260,6 @@ export interface UiStrings {
   };
   /** The dashboard: the balance card, the action tiles and the groups list. */
   homeDash: {
-    pillRemind: string;
-    pillMore: string;
-    oweNothing: string;
-    youOweAmount: string;
     creditsTitle: string;
     getCredits: string;
     creditOne: string;
@@ -14775,10 +14771,6 @@ const en: UiStrings = {
     noCurrencyMatch: 'No currency matches',
   },
   homeDash: {
-    pillRemind: 'Remind',
-    pillMore: 'More',
-    oweNothing: 'you owe nothing',
-    youOweAmount: 'you owe {amount}',
     creditsTitle: 'Credits',
     getCredits: 'Get credits',
     creditOne: '{n} credit',
@@ -23855,10 +23847,6 @@ const ta: UiStrings = {
     noCurrencyMatch: 'பொருந்தும் நாணயம் இல்லை',
   },
   homeDash: {
-    pillRemind: 'நினைவூட்டு',
-    pillMore: 'மேலும்',
-    oweNothing: 'நீங்கள் யாருக்கும் தர வேண்டியதில்லை',
-    youOweAmount: 'நீங்கள் {amount} தர வேண்டும்',
     creditsTitle: 'கிரெடிட்கள்',
     getCredits: 'கிரெடிட்களைப் பெறு',
     creditOne: '{n} கிரெடிட்',
@@ -32937,10 +32925,6 @@ const hi: UiStrings = {
     noCurrencyMatch: 'कोई मुद्रा नहीं मिली',
   },
   homeDash: {
-    pillRemind: 'याद दिलाएँ',
-    pillMore: 'और',
-    oweNothing: 'आपको कुछ नहीं देना',
-    youOweAmount: 'आपको {amount} देना है',
     creditsTitle: 'क्रेडिट',
     getCredits: 'क्रेडिट पाएं',
     creditOne: '{n} क्रेडिट',
@@ -42172,10 +42156,6 @@ const ar: UiStrings = {
     noCurrencyMatch: 'لا توجد عملة مطابقة',
   },
   homeDash: {
-    pillRemind: 'تذكير',
-    pillMore: 'المزيد',
-    oweNothing: 'لا تدين لأحد بشيء',
-    youOweAmount: 'عليك {amount}',
     creditsTitle: 'أرصدة',
     getCredits: 'احصل على أرصدة',
     creditOne: '{n} رصيد',
