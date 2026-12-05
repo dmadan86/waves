@@ -901,6 +901,23 @@ export async function scanBackup(input: RestoreScanInput): Promise<RestoreScan> 
 }
 
 /**
+ * Is there a backup file on Drive for this account? One folder lookup, nothing
+ * downloaded or opened. Any doubt (offline, not linked, a failed call) is "no":
+ * the restore row on Home is shown only for a backup that is really there.
+ */
+export async function backupExists(ownerId: string): Promise<boolean> {
+  const provider = providerFor(PRIMARY_PROVIDER);
+  if (!provider.isConfigured() || !(await connection()).online) return false;
+  const lookup = await freshTokens(PRIMARY_PROVIDER, ownerId);
+  if (lookup.kind !== 'ok') return false;
+  try {
+    return (await readFolder(provider, lookup.tokens, ownerId)).blob !== null;
+  } catch {
+    return false;
+  }
+}
+
+/**
  * Does this key open the backup on Drive? `'unchecked'` when there is nothing to
  * check against (no backup, not linked, offline): the caller may accept the key,
  * because `runBackup` refuses an Extra run whose key cannot open the file.
