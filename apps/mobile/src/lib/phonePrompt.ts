@@ -77,7 +77,9 @@ export function phonePromptMode(
 }
 
 function cooldownDays(laterCount: number): number {
-  return PHONE_PROMPT_COOLDOWN_DAYS[Math.min(laterCount, PHONE_PROMPT_COOLDOWN_DAYS.length) - 1] ?? 0;
+  return (
+    PHONE_PROMPT_COOLDOWN_DAYS[Math.min(laterCount, PHONE_PROMPT_COOLDOWN_DAYS.length) - 1] ?? 0
+  );
 }
 
 function daysBetween(from: string, to: string): number {
