@@ -4,7 +4,7 @@ import { useMemo, useState } from 'react';
 import { randomUUID } from 'expo-crypto';
 import { Pressable, ScrollView, View } from 'react-native';
 
-import { encodeRecurring } from '@waves/core';
+import { currencySymbol, encodeRecurring, type CurrencyCode } from '@waves/core';
 import Ionicons from '@expo/vector-icons/Ionicons';
 import { Button, iconSize, Row, Screen, Text, useTheme } from '@waves/ui';
 
@@ -28,6 +28,9 @@ import { dateTimeFormat } from '@/lib/dateTimeFormat';
 
 /** The mockup's purple for School Fees: no theme token is purple; the alpha soft tint reads in both themes. */
 const PURPLE = '#7C4DCC';
+/** Mockup green and orange: the calm theme's positive/warning tokens read blue/lavender, not these. */
+const GREEN = '#16A34A';
+const ORANGE = '#EA7A1A';
 
 /** Prefill the add flow with an example's name (Personal's form takes `note`; a group's has no such param). */
 function addRoute(groupId: string | undefined, note: string): never {
@@ -85,14 +88,14 @@ export function BigBills({
     {
       label: c.exTax,
       icon: 'home-outline',
-      color: theme.color.positive,
-      soft: theme.color.positiveSoft,
+      color: GREEN,
+      soft: `${GREEN}1F`,
     },
     {
       label: c.exVehicle,
       icon: 'car-outline',
-      color: theme.color.warning,
-      soft: theme.color.warningSoft,
+      color: ORANGE,
+      soft: `${ORANGE}1F`,
     },
   ];
 
@@ -127,7 +130,7 @@ export function BigBills({
 
   return (
     <Screen edges={[]}>
-      <PlainHeader title={c.bigTitle} subtitle={c.bigScreenSub} />
+      <PlainHeader title={c.bigHeader} subtitle={c.bigScreenSub} />
       <ScrollView
         contentContainerStyle={{
           paddingHorizontal: theme.spacing.lg,
@@ -141,37 +144,79 @@ export function BigBills({
             <View
               style={{
                 alignItems: 'center',
-                gap: theme.spacing.sm,
-                paddingVertical: theme.spacing.lg,
+                gap: theme.spacing.md,
+                paddingTop: theme.spacing.xxl * 2,
+                paddingBottom: theme.spacing.xl,
               }}
             >
               <View
                 accessibilityElementsHidden
                 importantForAccessibility="no-hide-descendants"
                 style={{
-                  width: 72,
-                  height: 72,
-                  borderRadius: theme.radius.lg,
+                  width: 108,
+                  height: 108,
+                  borderRadius: 32,
+                  marginBottom: theme.spacing.sm,
                   alignItems: 'center',
                   justifyContent: 'center',
                   backgroundColor: theme.color.brandSoft,
                 }}
               >
-                <Ionicons name="calendar-outline" size={iconSize.xl} color={theme.color.brand} />
+                <Ionicons name="calendar-clear-outline" size={64} color={theme.color.brand} />
+                <Text
+                  style={{
+                    position: 'absolute',
+                    top: 44,
+                    fontSize: 24,
+                    fontWeight: '800',
+                    color: theme.color.brand,
+                  }}
+                >
+                  {currencySymbol(dc as CurrencyCode)}
+                </Text>
+                {[-50, -20, 10].map((deg, i) => (
+                  <View
+                    key={deg}
+                    style={{
+                      position: 'absolute',
+                      width: 3,
+                      height: 12,
+                      borderRadius: 2,
+                      backgroundColor: theme.color.brand,
+                      top: [-8, -4, 8][i],
+                      right: [22, 8, -2][i],
+                      transform: [{ rotate: `${deg + 70}deg` }],
+                    }}
+                  />
+                ))}
               </View>
-              <Text style={{ fontSize: 20, fontWeight: '800', textAlign: 'center' }}>
+              <Text style={{ fontSize: 24, fontWeight: '800', textAlign: 'center' }}>
                 {c.nothingBig}
               </Text>
-              <Text tone="muted" style={{ textAlign: 'center' }}>
+              <Text
+                tone="muted"
+                style={{
+                  textAlign: 'center',
+                  fontSize: 16,
+                  lineHeight: 23,
+                  paddingHorizontal: theme.spacing.md,
+                }}
+              >
                 {c.bigEmptyHelp}
               </Text>
               <Button
+                style={{ marginTop: theme.spacing.md, minWidth: '58%', alignSelf: 'center' }}
                 label={c.addBigBill}
                 icon={<Ionicons name="add" size={iconSize.lg} color={theme.color.onBrand} />}
                 onPress={() => router.push(addBillRoute(groupId))}
               />
             </View>
-            <SectionHeader title={c.examples} />
+            <Text
+              tone="muted"
+              style={{ fontSize: 17, fontWeight: '700', marginTop: theme.spacing.md }}
+            >
+              {c.examples}
+            </Text>
             <Row style={{ gap: theme.spacing.sm }}>
               {examples.map((ex) => (
                 <Pressable
@@ -184,18 +229,21 @@ export function BigBills({
                     alignItems: 'center',
                     gap: theme.spacing.xs,
                     paddingVertical: theme.spacing.md,
-                    paddingHorizontal: theme.spacing.xs,
+                    paddingHorizontal: 2,
                     borderRadius: theme.radius.lg,
-                    borderWidth: 1,
-                    borderColor: theme.color.border,
                     backgroundColor: theme.color.surface,
+                    shadowColor: '#0B1B3F',
+                    shadowOpacity: 0.06,
+                    shadowRadius: 10,
+                    shadowOffset: { width: 0, height: 3 },
+                    elevation: 2,
                   }}
                 >
                   <View
                     style={{
-                      width: 40,
-                      height: 40,
-                      borderRadius: 20,
+                      width: 44,
+                      height: 44,
+                      borderRadius: 22,
                       alignItems: 'center',
                       justifyContent: 'center',
                       backgroundColor: ex.soft,
@@ -205,8 +253,10 @@ export function BigBills({
                   </View>
                   <Text
                     variant="caption"
-                    style={{ fontWeight: '600', textAlign: 'center' }}
-                    numberOfLines={2}
+                    style={{ fontWeight: '500', textAlign: 'center' }}
+                    numberOfLines={1}
+                    adjustsFontSizeToFit
+                    minimumFontScale={0.8}
                   >
                     {ex.label}
                   </Text>

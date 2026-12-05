@@ -9023,6 +9023,8 @@ export interface UiStrings {
     addBigBill: string;
     examples: string;
     exInsurance: string;
+    bigHeader: string;
+    calendarHeader: string;
     exSchool: string;
     exTax: string;
     exVehicle: string;
@@ -9580,6 +9582,7 @@ export interface UiStrings {
     noEnd: string;
     autoPost: string;
     autoPostHint: string;
+    activeHint: string;
     active: string;
     paused: string;
     due: string;
@@ -18056,6 +18059,8 @@ const en: UiStrings = {
     addBigBill: 'Add Big Bill',
     examples: 'Examples',
     exInsurance: 'Insurance',
+    bigHeader: 'Big Bills',
+    calendarHeader: 'Money Calendar',
     exSchool: 'School Fees',
     exTax: 'Property Tax',
     exVehicle: 'Vehicle EMI',
@@ -18640,6 +18645,7 @@ const en: UiStrings = {
     noEnd: 'No end',
     autoPost: 'Add automatically',
     autoPostHint: 'Post the entry on its own when due. Off just reminds you.',
+    activeHint: 'Turn off to pause it. Nothing is deleted, and you can turn it back on any time.',
     active: 'Active',
     paused: 'Paused',
     due: 'Due',
@@ -27173,6 +27179,8 @@ const ta: UiStrings = {
     addBigBill: 'பெரிய பில் சேர்க்கவும்',
     examples: 'எடுத்துக்காட்டுகள்',
     exInsurance: 'காப்பீடு',
+    bigHeader: 'பெரிய பில்கள்',
+    calendarHeader: 'பண நாட்காட்டி',
     exSchool: 'பள்ளிக் கட்டணம்',
     exTax: 'சொத்து வரி',
     exVehicle: 'வாகன EMI',
@@ -27757,6 +27765,7 @@ const ta: UiStrings = {
     noEnd: 'முடிவு இல்லை',
     autoPost: 'தானாகச் சேர்',
     autoPostHint: 'நேரம் வரும்போது பதிவைத் தானாகச் சேர்க்கும். இல்லையெனில் நினைவூட்டும்.',
+    activeHint: 'இடைநிறுத்த அணைக்கவும். எதுவும் நீக்கப்படாது; எப்போது வேண்டுமானாலும் மீண்டும் இயக்கலாம்.',
     active: 'செயலில்',
     paused: 'இடைநிறுத்தம்',
     due: 'நிலுவை',
@@ -36092,6 +36101,8 @@ const hi: UiStrings = {
     addBigBill: 'बड़ा बिल जोड़ें',
     examples: 'उदाहरण',
     exInsurance: 'बीमा',
+    bigHeader: 'बड़े बिल',
+    calendarHeader: 'पैसे का कैलेंडर',
     exSchool: 'स्कूल फीस',
     exTax: 'प्रॉपर्टी टैक्स',
     exVehicle: 'वाहन EMI',
@@ -36669,6 +36680,7 @@ const hi: UiStrings = {
     noEnd: 'कोई अंत नहीं',
     autoPost: 'अपने आप जोड़ें',
     autoPostHint: 'देय होने पर प्रविष्टि अपने आप जुड़ेगी। बंद रहने पर सिर्फ़ याद दिलाएगा।',
+    activeHint: 'रोकने के लिए बंद करें। कुछ भी नहीं मिटता, और आप इसे कभी भी फिर चालू कर सकते हैं।',
     active: 'सक्रिय',
     paused: 'रुका हुआ',
     due: 'देय',
@@ -45960,6 +45972,8 @@ const ar: UiStrings = {
     addBigBill: 'إضافة فاتورة كبيرة',
     examples: 'أمثلة',
     exInsurance: 'التأمين',
+    bigHeader: 'الفواتير الكبيرة',
+    calendarHeader: 'تقويم المال',
     exSchool: 'الرسوم المدرسية',
     exTax: 'ضريبة العقار',
     exVehicle: 'قسط المركبة',
@@ -46616,6 +46630,7 @@ const ar: UiStrings = {
     noEnd: 'بلا نهاية',
     autoPost: 'إضافة تلقائية',
     autoPostHint: 'يضيف الإدخال تلقائياً عند استحقاقه. عند الإيقاف يذكّرك فقط.',
+    activeHint: 'أوقفه مؤقتاً بإطفائه. لا يُحذف شيء، ويمكنك تشغيله مجدداً في أي وقت.',
     active: 'نشط',
     paused: 'متوقف',
     due: 'مستحق',

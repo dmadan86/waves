@@ -305,3 +305,13 @@ describe('gridRows', () => {
     expect(gridRows(monthGrid('2026-11', []))[0]![6]?.day).toBe(1);
   });
 });
+
+describe('billGlyph', () => {
+  it('picks a picture from the title words', async () => {
+    const { billGlyph } = await import('@/lib/moneyCalendar');
+    expect(billGlyph('Rent – Building Tiruppur')?.icon).toBe('home-outline');
+    expect(billGlyph('Electricity')?.icon).toBe('flash-outline');
+    expect(billGlyph('Internet')?.icon).toBe('wifi-outline');
+    expect(billGlyph('Something else')).toBeNull();
+  });
+});

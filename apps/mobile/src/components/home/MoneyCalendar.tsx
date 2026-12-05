@@ -27,6 +27,7 @@ import { useToast } from '@/lib/toast';
 import { WEEK_START } from '@/lib/calendarGrid';
 import { shiftMonth } from '@/lib/monthNav';
 import {
+  billGlyph,
   expandDue,
   dueTag,
   filterItems,
@@ -38,6 +39,10 @@ import {
   type DueKind,
 } from '@/lib/moneyCalendar';
 import { dateTimeFormat } from '@/lib/dateTimeFormat';
+
+/** The mockup's green "Due today" pill: the calm theme's positive token is blue. */
+const GREEN = '#16A34A';
+const GREEN_INK = '#15803D';
 
 type Action = 'pay' | 'markPaid' | 'renew' | 'remind';
 
@@ -105,7 +110,10 @@ export function MoneyCalendar({
   const next = nextUp(monthItems, today, dc);
   const selected = picked ?? (month === current ? today : `${month}-01`);
   const filtered = filterItems(monthItems, filter);
-  const shown = filtered.filter((i) => i.date === selected);
+  // Biggest first within the day, as in the design.
+  const shown = filtered
+    .filter((i) => i.date === selected)
+    .sort((a, b) => (b.amount > a.amount ? 1 : b.amount < a.amount ? -1 : 0));
   // Overdue items from earlier months have no day cell on this month's grid, so list them apart.
   const overdueEarlier =
     month === current ? filtered.filter((i) => i.date < `${month}-01` && !i.income) : [];
@@ -168,6 +176,8 @@ export function MoneyCalendar({
     // Only the chips that act (mark paid, renew); Pay and Remind just opened the item.
     const action = picked === 'markPaid' || picked === 'renew' ? picked : null;
     const tag = dueTag(item);
+    const glyph = billGlyph(item.title);
+    const today0 = item.inDays === 0 && tag === 'inDays';
     return (
       <ListItem
         key={item.key}
@@ -175,16 +185,16 @@ export function MoneyCalendar({
         accessibilityLabel={`${item.title}, ${fmt(item.amount, item.currency)}, ${tagText(item, tag)}`}
         onPress={() => router.push(item.href as never)}
         leading={
-          <RowTile tint={kindSoft(item.kind)}>
+          <RowTile tint={glyph ? `${glyph.hue}1A` : kindSoft(item.kind)}>
             <Ionicons
-              name={kindIcon[item.kind]}
+              name={(glyph?.icon as keyof typeof Ionicons.glyphMap) ?? kindIcon[item.kind]}
               size={iconSize.lg}
-              color={dotColor(theme, item.kind)}
+              color={glyph?.hue ?? dotColor(theme, item.kind)}
             />
           </RowTile>
         }
         title={item.title}
-        subtitle={item.sub}
+        subtitle={item.sub.split(' · ').pop()}
         amount={
           item.amount <= 0n ? '' : `${item.income ? '+' : ''}${fmt(item.amount, item.currency)}`
         }
@@ -195,22 +205,18 @@ export function MoneyCalendar({
             style={{
               paddingHorizontal: theme.spacing.sm,
               borderRadius: theme.radius.pill,
-              backgroundColor:
-                item.inDays === 0 && tag === 'inDays'
-                  ? theme.color.positiveSoft
-                  : theme.color.surfaceMuted,
+              backgroundColor: today0 ? `${GREEN}1F` : theme.color.surfaceMuted,
             }}
           >
             <Text
               variant="micro"
               style={{
                 fontWeight: '700',
-                color:
-                  item.inDays === 0 && tag === 'inDays'
-                    ? theme.color.positive
-                    : tag === 'overdue'
-                      ? theme.color.negativeText
-                      : tagColor(theme, tag),
+                color: today0
+                  ? GREEN_INK
+                  : tag === 'overdue'
+                    ? theme.color.negativeText
+                    : tagColor(theme, tag),
               }}
             >
               {item.inDays === 0 && tag === 'inDays' ? c.dueToday : tagText(item, tag)}
@@ -233,7 +239,7 @@ export function MoneyCalendar({
   return (
     <Screen edges={[]}>
       <PlainHeader
-        title={c.calendarTitle}
+        title={c.calendarHeader}
         subtitle={c.calendarSub}
         trailing={
           <Pressable
@@ -242,9 +248,9 @@ export function MoneyCalendar({
             onPress={() => router.push(addBillRoute(groupId))}
             hitSlop={6}
             style={{
-              width: 40,
-              height: 40,
-              borderRadius: 20,
+              width: 48,
+              height: 48,
+              borderRadius: 24,
               alignItems: 'center',
               justifyContent: 'center',
               backgroundColor: theme.color.brand,
@@ -299,7 +305,7 @@ export function MoneyCalendar({
                 {week.map((cell, i) => {
                   const on = selected === cell?.date;
                   return (
-                    <View key={i} style={{ flex: 1, padding: 2 }}>
+                    <View key={i} style={{ flex: 1, paddingHorizontal: 3, paddingVertical: 1 }}>
                       {cell ? (
                         <Pressable
                           hitSlop={{ top: 2, bottom: 2 }}
@@ -308,7 +314,7 @@ export function MoneyCalendar({
                           accessibilityLabel={`${cell.day}, ${cell.kinds.length} ${c.calendarTitle}`}
                           onPress={() => setPicked(cell.date)}
                           style={{
-                            minHeight: 40,
+                            minHeight: 38,
                             borderRadius: 12,
                             alignItems: 'center',
                             justifyContent: 'center',
@@ -329,18 +335,24 @@ export function MoneyCalendar({
                           >
                             {cell.day}
                           </Text>
-                          <Row style={{ gap: 2, height: 5 }}>
-                            {cell.kinds.slice(0, 3).map((k) => (
-                              <View
-                                key={k}
-                                style={{
-                                  width: 5,
-                                  height: 5,
-                                  borderRadius: 3,
-                                  backgroundColor: on ? theme.color.onBrand : dotColor(theme, k),
-                                }}
-                              />
-                            ))}
+                          <Row style={{ gap: 3, height: 6 }}>
+                            {monthItems
+                              .filter((it) => it.date === cell.date)
+                              .slice(0, 3)
+                              .map((it) => (
+                                <View
+                                  key={it.key}
+                                  style={{
+                                    width: 6,
+                                    height: 6,
+                                    borderRadius: 3,
+                                    backgroundColor:
+                                      billGlyph(it.title)?.hue ?? dotColor(theme, it.kind),
+                                    borderWidth: on ? 1 : 0,
+                                    borderColor: theme.color.onBrand,
+                                  }}
+                                />
+                              ))}
                           </Row>
                         </Pressable>
                       ) : null}
@@ -363,20 +375,31 @@ export function MoneyCalendar({
                 justifyContent: 'space-between',
                 gap: theme.spacing.sm,
                 paddingHorizontal: theme.spacing.md,
-                minHeight: 40,
+                minHeight: 52,
                 borderRadius: theme.radius.md,
                 backgroundColor: theme.color.brandSoft,
               }}
             >
-              <Text variant="caption" style={{ fontWeight: '600' }}>
-                {c.nextUp}
-                {': '}
-                <Text variant="caption" style={{ fontWeight: '800', color: theme.color.brand }}>
-                  {fmt(next.total)}
+              <Row style={{ alignItems: 'center', gap: theme.spacing.sm, flexShrink: 1 }}>
+                <Ionicons name="calendar-outline" size={iconSize.lg} color={theme.color.brand} />
+                <Text numberOfLines={1} style={{ fontSize: 15 }}>
+                  {c.nextUp}
+                  {': '}
+                  <Text style={{ fontSize: 18, fontWeight: '800', color: theme.color.brand }}>
+                    {fmt(next.total)}
+                  </Text>
                 </Text>
-              </Text>
-              <Row style={{ alignItems: 'center', gap: 2 }}>
-                <Text variant="caption" tone="muted" style={{ fontWeight: '600' }}>
+              </Row>
+              <Row style={{ alignItems: 'center', gap: 4 }}>
+                <View
+                  style={{
+                    width: 1,
+                    height: 24,
+                    marginRight: theme.spacing.sm,
+                    backgroundColor: theme.color.border,
+                  }}
+                />
+                <Text style={{ fontSize: 15 }}>
                   {plural(locale, next.count, c.dueCount).replace('{n}', String(next.count))}
                 </Text>
                 <Ionicons
@@ -389,41 +412,52 @@ export function MoneyCalendar({
           ) : null}
         </StandardCard>
 
-        <ScrollView horizontal showsHorizontalScrollIndicator={false}>
-          <Row style={{ gap: theme.spacing.xs }}>
-            {chips.map((ch) => {
-              const on = filter === ch.value;
-              const fg = on ? theme.color.onBrand : theme.color.text;
-              return (
-                <Pressable
-                  hitSlop={{ top: 6, bottom: 6 }}
-                  key={ch.value}
-                  accessibilityRole="button"
-                  accessibilityState={{ selected: on }}
-                  onPress={() => setFilter(ch.value)}
-                  style={{
-                    alignItems: 'center',
-                    gap: 2,
-                    paddingHorizontal: theme.spacing.md,
-                    paddingVertical: theme.spacing.xs,
-                    minWidth: 64,
-                    borderRadius: theme.radius.md,
-                    backgroundColor: on ? theme.color.brand : theme.color.surface,
-                    borderWidth: 1,
-                    borderColor: on ? theme.color.brand : theme.color.border,
-                  }}
+        <Row style={{ gap: 6 }}>
+          {chips.map((ch) => {
+            const on = filter === ch.value;
+            const fg = on ? theme.color.onBrand : theme.color.text;
+            return (
+              <Pressable
+                hitSlop={{ top: 6, bottom: 6 }}
+                key={ch.value}
+                accessibilityRole="button"
+                accessibilityState={{ selected: on }}
+                onPress={() => setFilter(ch.value)}
+                style={{
+                  flexGrow: 1,
+                  flexShrink: 1,
+                  alignItems: 'center',
+                  gap: 2,
+                  paddingHorizontal: 4,
+                  paddingVertical: theme.spacing.sm,
+                  borderRadius: theme.radius.md,
+                  backgroundColor: on ? theme.color.brand : theme.color.surface,
+                  shadowColor: '#0B1B3F',
+                  shadowOpacity: on ? 0.18 : 0.05,
+                  shadowRadius: 6,
+                  shadowOffset: { width: 0, height: 2 },
+                  elevation: on ? 3 : 1,
+                }}
+              >
+                <Ionicons
+                  name={ch.icon}
+                  size={iconSize.md}
+                  color={ch.value === 'income' && !on ? GREEN : fg}
+                />
+                <Text
+                  numberOfLines={1}
+                  adjustsFontSizeToFit
+                  minimumFontScale={0.75}
+                  style={{ fontSize: 13, fontWeight: '500', color: fg }}
                 >
-                  <Ionicons name={ch.icon} size={iconSize.md} color={fg} />
-                  <Text variant="caption" style={{ fontWeight: '600', color: fg }}>
-                    {ch.value === 'income'
-                      ? ch.label
-                      : `${ch.label} (${filterItems(monthItems, ch.value).length})`}
-                  </Text>
-                </Pressable>
-              );
-            })}
-          </Row>
-        </ScrollView>
+                  {ch.value === 'income'
+                    ? ch.label
+                    : `${ch.label} (${filterItems(monthItems, ch.value).length})`}
+                </Text>
+              </Pressable>
+            );
+          })}
+        </Row>
 
         {overdueEarlier.length > 0 ? (
           <View style={{ gap: theme.spacing.sm }}>

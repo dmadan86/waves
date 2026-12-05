@@ -375,3 +375,23 @@ export function vehicleSources(
         })),
     );
 }
+
+/** A picture for a due item from words in its title (rent → house, power → bolt…); null keeps the kind's icon. */
+// shortcut: English keywords only; add locale words when users name bills in other languages.
+export function billGlyph(title: string): { icon: string; hue: string } | null {
+  const t = title.toLowerCase();
+  const rules: [RegExp, string, string][] = [
+    [/\brent\b|house|flat|apartment/, 'home-outline', '#0A66C2'],
+    [/electric|power|\beb\b/, 'flash-outline', '#E8A100'],
+    [/internet|wi-?fi|broadband|fiber|fibre/, 'wifi-outline', '#7C4DCC'],
+    [/water/, 'water-outline', '#0891B2'],
+    [/phone|mobile|recharge/, 'phone-portrait-outline', '#0A66C2'],
+    [/gas\b|lpg|cylinder/, 'flame-outline', '#EA7A1A'],
+    [/insurance|policy/, 'shield-checkmark-outline', '#0A66C2'],
+    [/school|fees?\b|tuition/, 'school-outline', '#7C4DCC'],
+    [/\bcar\b|vehicle|bike|\bemi\b/, 'car-outline', '#EA7A1A'],
+    [/netflix|spotify|prime|subscription|youtube/, 'play-circle-outline', '#DC2626'],
+  ];
+  for (const [re, icon, hue] of rules) if (re.test(t)) return { icon, hue };
+  return null;
+}
