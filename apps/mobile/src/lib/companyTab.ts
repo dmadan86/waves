@@ -32,11 +32,6 @@ export function viewerCompanyIds(
   ];
 }
 
-/** Chooses the destination occupying the Review slot. */
-export function reviewSlotKey(companyIds: readonly string[]): 'company' | 'captures' {
-  return companyIds.length > 0 ? 'company' : 'captures';
-}
-
 /** Highlights Company on its list and any of the viewer's company screens. */
 export function companyActiveKey(
   segments: readonly string[],
@@ -62,11 +57,6 @@ export function isCompanyTabRoot(
       segments[0] === 'group' &&
       groupId === companyIds[0])
   );
-}
-
-/** Home's second quick action: Review swaps in for Settle up when it swaps the Review tab out. */
-export function homeSecondActionKey(companyIds: readonly string[]): 'review' | 'settle' {
-  return reviewSlotKey(companyIds) === 'company' ? 'review' : 'settle';
 }
 
 // ───────────────────────────────────────────── company mode (owner / manager) ──

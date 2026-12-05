@@ -58,14 +58,11 @@ import { useAuth, useViewerId } from '@/lib/auth';
 import { foldedCaptureCount } from '@/lib/captureBatch';
 import { captureInboxActionState } from '@/lib/dashboardActions';
 import {
-  companyActiveKey,
   companyBackRoute,
   companyBarActiveKey,
   companyBarRoute,
   isCompanyBarRoot,
   isCompanyMode,
-  isCompanyTabRoot,
-  reviewSlotKey,
 } from '@/lib/companyTab';
 import { useCompanySuspended } from '@/data/companyEntries';
 import { usePendingCount } from '@/lib/companyPending';
@@ -81,7 +78,6 @@ import {
 import { installTabBack, type TabBackDeps } from '@/lib/tabBack';
 import { useFabOverride } from '@/lib/fabOverride';
 import { fabDrawn } from '@/lib/personalLayoutRules';
-import { companyTabTarget, readLastSpace } from '@/lib/spaces';
 import { useFollowSpace } from '@/lib/useSpaces';
 import { pushToTalk } from '@/lib/pushToTalk';
 import { HoldVoiceHost } from '@/components/voice/HoldVoiceHost';
@@ -260,11 +256,9 @@ export function AppTabBar() {
     opacity: p.value,
     transform: reduced ? [] : [{ scale: 0.6 + mic.value * 0.4 }],
   }));
-  // Company users get a Company tab where Review was (Review moves to Settings).
-  // Derived from the local mirror, so it flips the moment they create/join/leave.
-  const companySlot = reviewSlotKey(companyIds) === 'company';
-  const sharedActive =
-    companyActiveKey(segments, groupId, companyIds) === 'company' ? 'company' : sharedKey;
+  // The shared bar is the same for everyone: Home · Groups · Review · Personal. Companies are
+  // reached from the top space switcher, never by swapping a tab in (owner's call).
+  const sharedActive = sharedKey;
   const altActive = company
     ? companyBarActiveKey(segments)
     : household
@@ -401,38 +395,26 @@ export function AppTabBar() {
           />
         ),
       },
-      companySlot
-        ? {
-            key: 'company',
-            label: t.company.tab,
-            icon: (color, focused) => (
-              <Ionicons
-                name={focused ? 'business' : 'business-outline'}
-                size={iconSize.lg}
-                color={color}
-              />
-            ),
-          }
-        : {
-            key: 'captures',
-            label: t.review,
-            // The visible pill has room for one short word; a screen reader gets
-            // the count too, in the same sentence the inbox's own empty/non-empty
-            // states already speak (`captures.unassignedBody`) — one wording for
-            // "how many are waiting", not a second one invented for the tab.
-            accessibilityLabel:
-              waitingCount > 0
-                ? `${t.review} — ${plural(locale, waitingCount, t.captures.unassignedBody)}`
-                : t.review,
-            icon: (color, focused) => (
-              <Ionicons
-                name={focused ? 'file-tray-full' : 'file-tray-full-outline'}
-                size={iconSize.lg}
-                color={color}
-              />
-            ),
-            badge: captureBadge,
-          },
+      {
+        key: 'captures',
+        label: t.review,
+        // The visible pill has room for one short word; a screen reader gets
+        // the count too, in the same sentence the inbox's own empty/non-empty
+        // states already speak (`captures.unassignedBody`) — one wording for
+        // "how many are waiting", not a second one invented for the tab.
+        accessibilityLabel:
+          waitingCount > 0
+            ? `${t.review} — ${plural(locale, waitingCount, t.captures.unassignedBody)}`
+            : t.review,
+        icon: (color, focused) => (
+          <Ionicons
+            name={focused ? 'file-tray-full' : 'file-tray-full-outline'}
+            size={iconSize.lg}
+            color={color}
+          />
+        ),
+        badge: captureBadge,
+      },
       {
         key: 'me',
         label: t.personal.tab,
@@ -443,8 +425,6 @@ export function AppTabBar() {
     ],
     [
       captureBadge,
-      companySlot,
-      t.company.tab,
       locale,
       t.captures.unassignedBody,
       t.groupsTitle,
@@ -485,18 +465,10 @@ export function AppTabBar() {
         else switchTab(route);
         return;
       }
-      if (key === 'company') {
-        void readLastSpace(viewerId, true).then((last) => {
-          const target = companyTabTarget(companyIds, last);
-          if (target && !(activeKey === key && isCompanyTabRoot(segments, groupId, companyIds)))
-            switchTab(target as never);
-        });
-        return;
-      }
       const route = tabBarRouteForSelection(activeKey, key, isTabRoot(segments, key));
       if (route) switchTab(route);
     },
-    [activeKey, company, companyIds, groupId, household, params, personal, segments, viewerId],
+    [activeKey, company, groupId, household, params, personal, segments],
   );
 
   // Nested Personal screens (entry, source, budgets, loans) pop their own stack.

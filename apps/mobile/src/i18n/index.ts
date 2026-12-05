@@ -13944,7 +13944,8 @@ const en: UiStrings = {
     sheetFullBody: 'You have {n} of {max} credits. Use some, then watch again.',
     sheetGap: 'Next ad in a minute',
     sheetUnavailable: 'Ads unavailable right now',
-    sheetRetry: 'Please try again later.',
+    sheetRetry:
+      'An ad blocker, VPN or Private DNS can stop ads loading. Turn it off for Waves, or try again later.',
     sheetPro: 'No ads · {n} voice commands/month',
     sheetProSubtitle: 'No ads and {n} voice commands a month',
     sheetVoice: '{n} voice commands per month',
@@ -22950,7 +22951,8 @@ const ta: UiStrings = {
       'உங்களிடம் {max} கிரெடிட்களில் {n} உள்ளன. சிலவற்றைப் பயன்படுத்திவிட்டு, மீண்டும் விளம்பரம் பாருங்கள்.',
     sheetGap: 'அடுத்த விளம்பரம் ஒரு நிமிடத்தில்',
     sheetUnavailable: 'இப்போது விளம்பரங்கள் கிடைக்கவில்லை',
-    sheetRetry: 'பிறகு மீண்டும் முயற்சிக்கவும்.',
+    sheetRetry:
+      'விளம்பரத் தடுப்பான், VPN அல்லது Private DNS விளம்பரங்களைத் தடுக்கலாம். Waves-க்கு அதை அணைக்கவும், அல்லது பிறகு மீண்டும் முயற்சிக்கவும்.',
     sheetPro: 'விளம்பரமில்லை · மாதம் {n} குரல் கட்டளைகள்',
     sheetProSubtitle: 'விளம்பரமில்லை, மாதம் {n} குரல் கட்டளைகள்',
     sheetVoice: 'மாதத்திற்கு {n} குரல் கட்டளைகள்',
@@ -31988,7 +31990,8 @@ const hi: UiStrings = {
     sheetFullBody: 'आपके पास {max} में से {n} क्रेडिट हैं। कुछ इस्तेमाल करें, फिर विज्ञापन देखें।',
     sheetGap: 'अगला विज्ञापन एक मिनट में',
     sheetUnavailable: 'अभी विज्ञापन उपलब्ध नहीं हैं',
-    sheetRetry: 'कृपया बाद में फिर कोशिश करें।',
+    sheetRetry:
+      'ऐड ब्लॉकर, VPN या Private DNS विज्ञापन लोड होने से रोक सकते हैं। Waves के लिए इसे बंद करें, या बाद में फिर कोशिश करें।',
     sheetPro: 'कोई विज्ञापन नहीं · {n} वॉइस कमांड/माह',
     sheetProSubtitle: 'कोई विज्ञापन नहीं और हर महीने {n} वॉइस कमांड',
     sheetVoice: 'हर महीने {n} वॉइस कमांड',
@@ -41105,7 +41108,8 @@ const ar: UiStrings = {
     sheetFullBody: 'لديك {n} من أصل {max} رصيدًا. استخدم بعضها، ثم شاهد إعلانًا آخر.',
     sheetGap: 'الإعلان التالي خلال دقيقة',
     sheetUnavailable: 'الإعلانات غير متاحة الآن',
-    sheetRetry: 'يرجى المحاولة لاحقًا.',
+    sheetRetry:
+      'قد يمنع مانع الإعلانات أو VPN أو Private DNS تحميل الإعلانات. أوقفه لتطبيق Waves، أو حاول مرة أخرى لاحقًا.',
     sheetPro: 'بلا إعلانات · {n} أمر صوتي/شهر',
     sheetProSubtitle: 'بلا إعلانات و{n} أمر صوتي شهريًا',
     sheetVoice: '{n} أمر صوتي شهريًا',
