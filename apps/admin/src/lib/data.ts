@@ -1946,3 +1946,46 @@ export async function proTrials(): Promise<TrialStats> {
   ]);
   return trialStats(trials, paid, new Set(test.map((t) => t.user_id)), now);
 }
+
+export interface WatchUsage {
+  /** People who added at least one expense from the watch. */
+  allTime: number;
+  last30: number;
+  last7: number;
+  /** Expenses added from the watch in the last 30 days. */
+  expenses30: number;
+}
+
+/**
+ * Watch use, from the expenses the watch made: the phone tags those captures
+ * `parsed.source = 'watch'` (shipped 2026-12-05, so nothing before then). Counts
+ * people who used it, not people who merely own a watch. Test accounts excluded.
+ */
+export async function watchUsage(): Promise<WatchUsage> {
+  await requireSession();
+  const rows: { owner_user_id: string; created_at: string }[] = [];
+  for (let from = 0; ; from += 1000) {
+    const { data, error } = await client()
+      .from('captures')
+      .select('owner_user_id, created_at')
+      .eq('parsed->>source', 'watch')
+      .order('id')
+      .range(from, from + 999);
+    if (error) throw new Error(`reading watch captures failed: ${error.message}`);
+    rows.push(...(data ?? []));
+    if ((data ?? []).length < 1000) break;
+  }
+  const { data: test } = await client().from('test_accounts').select('user_id');
+  const skip = new Set((test ?? []).map((t: { user_id: string }) => t.user_id));
+  const real = rows.filter((r) => !skip.has(r.owner_user_id));
+  const now = Date.now();
+  const since = (days: number) =>
+    real.filter((r) => now - Date.parse(r.created_at) <= days * 86_400_000);
+  const people = (list: typeof real) => new Set(list.map((r) => r.owner_user_id)).size;
+  return {
+    allTime: people(real),
+    last30: people(since(30)),
+    last7: people(since(7)),
+    expenses30: since(30).length,
+  };
+}
