@@ -124,7 +124,7 @@ export default function StartScreen() {
   const currency = useDefaultCurrency();
   const reduceMotion = useReducedMotion();
   // Nothing may pop up over the flow (the lock, ads and asks all queue behind this).
-  usePromptSlot({ id: 'first-run', priority: 1000, active: true });
+  usePromptSlot({ id: 'first-run', priority: 1010, active: true });
 
   const [picked, setStep] = useState<Step | null>(null);
   // With the keyboard up the photo gives its room to the sheet, so Continue
