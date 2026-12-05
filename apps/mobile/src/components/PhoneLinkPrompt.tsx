@@ -124,7 +124,14 @@ export function PhoneLinkPrompt() {
   // worth a moment on screen — so the done stage keeps the slot until closed.
   // Only after a social action, never on launch: `asked` is set by that signal and cleared on close.
   const [asked, setAsked] = useState(false);
-  useEffect(() => onPhonePrompt(() => setAsked(true)), []);
+  // A request the rules would turn down (cooldown, already asked today, has a phone) is
+  // ignored, so it cannot surface days later without a fresh social action. While the
+  // stored state is still loading, the request is kept and the rules decide once it lands.
+  const eligible = useRef<boolean | null>(null);
+  useEffect(() => {
+    eligible.current = state === null ? null : mode !== PhonePromptMode.Hidden;
+  }, [state, mode]);
+  useEffect(() => onPhonePrompt(() => eligible.current !== false && setAsked(true)), []);
   const wants = asked && (mode !== PhonePromptMode.Hidden || stage === Stage.Done);
   // Above the push ask: being findable is the reason the app works between
   // friends, and the push ask will still be there after. Below the restore

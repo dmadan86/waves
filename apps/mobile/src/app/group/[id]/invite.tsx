@@ -206,7 +206,7 @@ function InviteScreenInner() {
     target: ShareTarget = 'any',
   ): Promise<void> => {
     if (!link) return;
-    await shareInviteCard({
+    const outcome = await shareInviteCard({
       cardRef: sharedCardRef,
       width: SHARED_CARD_WIDTH * SHARED_CARD_SCALE,
       height: SHARED_CARD_HEIGHT * SHARED_CARD_SCALE,
@@ -217,7 +217,7 @@ function InviteScreenInner() {
       target,
       fallback,
     });
-    requestPhonePrompt();
+    if (outcome !== 'cancelled') requestPhonePrompt();
   };
 
   const openChannelLink = async (channel: 'whatsapp' | 'sms' | 'email'): Promise<void> => {

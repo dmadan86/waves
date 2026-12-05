@@ -1,6 +1,7 @@
 import { owedByGroup, viewerEdge, type OwedDirection, type OwedGroupMeta } from '@/lib/owedByGroup';
 import { COMPANIES_ENABLED, visibleGroups } from '@/lib/companiesEnabled';
 import { requestActionAd, AdGateCancelledError } from '@/lib/adGateBridge';
+import { requestFirstExpensePushPrompt } from '@/lib/pushPromptStore';
 import { assertStillPending } from '@/lib/paymentWithdrawn';
 /**
  * React Query hooks + the realtime bridge.
@@ -1968,6 +1969,9 @@ export function useWriteExpense(groupId: string) {
       if (input.expenseId) {
         await syncEngine.flush({ groupIds: [groupId] }).catch(() => undefined);
         await queryClient.invalidateQueries({ queryKey: ['expense', expenseId, 'versions'] });
+      } else {
+        // Every new group expense (quick sheet, itemize, voice) can be the first shared one.
+        void requestFirstExpensePushPrompt();
       }
       return expenseId;
     },

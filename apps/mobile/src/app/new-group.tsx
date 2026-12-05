@@ -784,6 +784,8 @@ function NewGroupScreen() {
         const capture = captures.data?.find((row) => row.id === assignCaptureId);
         if (capture) {
           router.replace(assignCaptureHref(capture, groupId));
+          requestJoinPushPrompt(name.trim());
+          requestPhonePrompt();
           return;
         }
       }

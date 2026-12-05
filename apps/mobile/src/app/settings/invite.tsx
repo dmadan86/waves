@@ -158,11 +158,11 @@ export default function InviteFriendsScreen() {
   const share = async (): Promise<void> => {
     if (!link) return;
     try {
-      await Share.share({
+      const result = await Share.share({
         message: referralShareText(t.referral.shareMessage, link),
         title: t.referral.title,
       });
-      requestPhonePrompt();
+      if (result.action === Share.sharedAction) requestPhonePrompt();
     } catch {
       // The user can retry; a failed share sheet is not worth an error.
     }
