@@ -10,12 +10,12 @@ import Ionicons from '@expo/vector-icons/Ionicons';
 import { Pressable, View } from 'react-native';
 
 import { hasHouseholdHome, monthOutlook, type PersonalBudget, fallbackCurrency } from '@waves/core';
-import { iconSize, Skeleton, Text, useTheme } from '@waves/ui';
+import { iconSize, Row, Text, useTheme } from '@waves/ui';
 
 import { GroupRow as SpaceRow } from '@/components/home/GroupRow';
 import { HomeSpendingCard } from '@/components/home/HomeSpendingCard';
 import { CardTitle } from '@/components/personal/PersonalHomeParts';
-import { SectionHeader, StandardCard } from '@/components/standard';
+import { SectionHeader } from '@/components/standard';
 import { BALANCE_MASK } from '@/components/home/ScenicBalanceCard';
 import type { PoolFigure } from '@/data/homeSpaces';
 import { useCaptures, type useHomeSummary } from '@/data/hooks';
@@ -26,7 +26,6 @@ import { groupLabel, type GroupRow } from '@/data/types';
 import { fill, plural, useStrings } from '@/i18n';
 import { homeGroupRows, viewerLeft } from '@/lib/groupSections';
 import { plainAmount } from '@/lib/homeToday';
-import { familyTileCaption, familyTileHref } from '@/lib/homeTiles';
 import { measureAnchor } from '@/lib/measureAnchor';
 import { router, switchTab } from '@/lib/navigation';
 import { TourTarget } from '@/lib/tour';
@@ -241,103 +240,12 @@ export function SpacesGrid({
       </Pressable>
     </TourTarget>
   );
-  // Family has its own tile beside My money; its rows still lead the Groups list.
+  // Family rows lead the Groups list (pinned first); no separate tile.
   const sections = [{ title: h.spaces, rows: shown }];
-  // shortcut: several family spaces show the first one's figure; the tile opens the list.
-  const storedFamily = stored?.groups.filter((row) => row.family) ?? [];
-  const familyIds = stored ? storedFamily.map((row) => row.key) : family.map((g) => g.id);
-  const familyCurrency = stored ? storedFamily[0]?.currency : family[0]?.default_currency;
-  const familyBalance = familyIds.length
-    ? familyTileCaption(
-        stored ? BigInt(storedFamily[0]!.balance ?? '0') : summary.balanceFor(family[0]!.id),
-      )
-    : null;
-  const familyAmount = familyBalance
-    ? plainAmount(familyBalance.amount, familyCurrency ?? fallbackCurrency(), locale)
-    : '';
-  const familyLabel = familyBalance
-    ? familyBalance.kind === 'owed'
-      ? t.group.rowOwed
-      : familyBalance.kind === 'owe'
-        ? t.group.rowYouOwe
-        : t.group.rowSettled
-    : '';
-  const familyHref = familyTileHref(familyIds);
 
   return (
     <View style={{ gap: theme.spacing.lg }}>
-      {newUser ? null : (
-        <>
-          <HomeSpendingCard
-            txns={ledger.txns}
-            budgets={ledger.budgets}
-            month={month}
-            currency={ledger.currency}
-            spent={spent}
-            hidden={hidden || personalHidden}
-            locale={locale}
-            loading={ledgerPending}
-          />
-          <AskCard today={ledger.today} chips={askChips} categoryLabel={askCategoryLabel} />
-          <View style={{ gap: theme.spacing.sm }}>
-            <SectionHeader
-              title={h.myMoney}
-              action={{ label: t.people.viewDetails, onPress: () => switchTab('/(tabs)/me') }}
-            />
-            <View style={{ flexDirection: 'row', gap: theme.spacing.sm }}>
-              <MoneyTile
-                icon="wallet-outline"
-                tint="brand"
-                title={h.savings}
-                amount={fig.savedThisMonth === null ? null : money(fig.savedThisMonth)}
-                label={h.savedMonth}
-                loading={ledgerPending}
-                onPress={() => router.push('/personal/setup')}
-              />
-              <MoneyTile
-                icon="stats-chart-outline"
-                tint="lilac"
-                title={h.toolInvestments}
-                amount={fig.invested ? money(fig.invested.value) : null}
-                label={h.valueNow}
-                trend={fig.invested?.gainPercent ?? null}
-                loading={ledgerPending}
-                onPress={() => router.push(fig.invested ? '/investments' : '/investments/add')}
-              />
-              <MoneyTile
-                icon="cash-outline"
-                tint="warning"
-                title={h.cash}
-                amount={fig.cashSpent === null ? null : money(fig.cashSpent)}
-                label={h.spentMonth}
-                loading={ledgerPending}
-                onPress={() =>
-                  router.push({ pathname: '/personal/entry', params: { kind: 'expense' } } as never)
-                }
-              />
-            </View>
-            <View>
-              {familyBalance && familyHref ? (
-                <FamilyTile
-                  icon="people-outline"
-                  tint="lilac"
-                  title={h.family}
-                  amount={hidden ? BALANCE_MASK : familyAmount}
-                  label={familyLabel}
-                  tone={
-                    familyBalance.kind === 'owe'
-                      ? 'negative'
-                      : familyBalance.kind === 'owed'
-                        ? 'brand'
-                        : 'ink'
-                  }
-                  onPress={() => router.push(familyHref as never)}
-                />
-              ) : null}
-            </View>
-          </View>
-        </>
-      )}
+      {/* What needs you comes first, then your groups, then your own month (owner-approved redesign). */}
       {newUser ? null : middle}
       {newUser ? (
         <View style={{ gap: theme.spacing.sm }}>
@@ -370,173 +278,39 @@ export function SpacesGrid({
           </View>
         ))
       )}
-    </View>
-  );
-}
-
-/**
- * One of My money's three compact tiles (Savings, Investments, Cash): icon,
- * title, figure, caption. With no data it is a quiet "Add" instead of a zero.
- */
-function MoneyTile({
-  icon,
-  tint,
-  title,
-  amount,
-  label,
-  trend = null,
-  loading = false,
-  onPress,
-}: {
-  icon: keyof typeof Ionicons.glyphMap;
-  tint: 'brand' | 'lilac' | 'warning';
-  title: string;
-  /** null: nothing recorded yet. */
-  amount: string | null;
-  label: string;
-  /** Percent change, drawn only when known. */
-  trend?: number | null;
-  /** The ledger is not read yet: placeholder instead of a figure or the add prompt. */
-  loading?: boolean;
-  onPress: () => void;
-}) {
-  const theme = useTheme();
-  const { t } = useStrings();
-  const ink = tint === 'lilac' ? theme.tint.lilac.ink : theme.color[tint];
-  const soft = tint === 'lilac' ? theme.tint.lilac.bg : theme.color[`${tint}Soft` as 'brandSoft'];
-  const up = trend !== null && trend >= 0;
-  const trendColor = up ? theme.color.positive : theme.color.negative;
-  return (
-    <Pressable
-      accessibilityRole="button"
-      accessibilityLabel={
-        amount === null ? `${title}, ${t.homeToday.addTile}` : `${title}, ${amount} ${label}`
-      }
-      onPress={onPress}
-      style={({ pressed }) => ({ flex: 1, opacity: pressed ? 0.85 : 1 })}
-    >
-      <StandardCard
-        style={{
-          flex: 1,
-          backgroundColor: soft,
-          borderColor: soft,
-          padding: theme.spacing.sm + 2,
-          gap: 4,
-        }}
-      >
-        <Ionicons name={icon} size={iconSize.md} color={ink} />
-        <Text variant="caption" numberOfLines={1} style={{ fontWeight: '600' }}>
-          {title}
-        </Text>
-        {loading ? (
-          <View style={{ gap: 4, paddingVertical: 2 }}>
-            <Skeleton width="70%" height={18} />
-            <Skeleton width="50%" height={10} />
-          </View>
-        ) : amount === null ? (
-          <Text variant="caption" tone="muted" numberOfLines={1}>
-            {`+ ${t.homeToday.addTile}`}
-          </Text>
-        ) : (
-          <>
-            <Text
-              numberOfLines={1}
-              adjustsFontSizeToFit
-              minimumFontScale={0.6}
-              style={{ fontSize: 17, lineHeight: 22, fontWeight: '800' }}
-            >
-              {amount}
-            </Text>
-            {trend !== null ? (
-              <Text variant="micro" numberOfLines={1} style={{ color: trendColor }}>
-                {`${up ? '↗ +' : '↘ '}${trend}%`}
-              </Text>
-            ) : (
-              <Text variant="micro" tone="muted" numberOfLines={1}>
-                {label}
-              </Text>
-            )}
-          </>
-        )}
-      </StandardCard>
-    </Pressable>
-  );
-}
-
-/** Home's Family tile: a full-width tinted row under the My money tiles. */
-function FamilyTile({
-  icon,
-  tint,
-  title,
-  amount,
-  label,
-  tone,
-  onPress,
-}: {
-  icon: keyof typeof Ionicons.glyphMap;
-  tint: 'brand' | 'lilac';
-  title: string;
-  amount: string;
-  label: string;
-  tone: 'negative' | 'brand' | 'ink';
-  onPress: () => void;
-}) {
-  const theme = useTheme();
-  const ink = tint === 'brand' ? theme.color.brand : theme.tint.lilac.ink;
-  const soft = tint === 'brand' ? theme.color.brandSoft : theme.tint.lilac.bg;
-  const amountColor =
-    tone === 'negative'
-      ? theme.color.negative
-      : tone === 'brand'
-        ? theme.color.brand
-        : theme.color.text;
-  return (
-    <Pressable
-      accessibilityRole="button"
-      accessibilityLabel={`${title}, ${amount} ${label}`}
-      onPress={onPress}
-      style={({ pressed }) => ({ opacity: pressed ? 0.85 : 1 })}
-    >
-      <StandardCard style={{ backgroundColor: soft, borderColor: soft }}>
-        <View style={{ flexDirection: 'row', alignItems: 'center', gap: theme.spacing.sm }}>
-          <View
-            style={{
-              width: 36,
-              height: 36,
-              borderRadius: 999,
-              alignItems: 'center',
-              justifyContent: 'center',
-              backgroundColor: theme.color.surface,
-            }}
-          >
-            <Ionicons name={icon} size={iconSize.md} color={ink} />
-          </View>
-          <View style={{ flex: 1, minWidth: 0, gap: 2 }}>
-            <Text variant="subheading" numberOfLines={1}>
-              {title}
-            </Text>
-            <Text
-              numberOfLines={1}
-              adjustsFontSizeToFit
-              minimumFontScale={0.6}
-              style={{ color: amountColor, fontSize: 20, lineHeight: 25, fontWeight: '800' }}
-            >
-              {amount}
-            </Text>
-            <Text
-              variant="caption"
-              tone="muted"
-              numberOfLines={1}
-              adjustsFontSizeToFit
-              minimumFontScale={0.75}
-            >
-              {label}
-            </Text>
-          </View>
-          <Ionicons name="chevron-forward" size={iconSize.sm} color={theme.color.textMuted} />
+      {newUser ? null : (
+        <View style={{ gap: theme.spacing.sm }}>
+          <SectionHeader
+            title={h.thisMonthYou}
+            action={{ label: t.people.viewDetails, onPress: () => switchTab('/(tabs)/me') }}
+          />
+          <HomeSpendingCard
+            txns={ledger.txns}
+            budgets={ledger.budgets}
+            month={month}
+            currency={ledger.currency}
+            spent={spent}
+            hidden={hidden || personalHidden}
+            locale={locale}
+            loading={ledgerPending}
+          />
+          <AskCard today={ledger.today} chips={askChips} categoryLabel={askCategoryLabel} />
+          {/* Savings and investments as quiet links: a full tile with "+ Add" was a block of nothing. */}
+          <Row style={{ gap: theme.spacing.lg, paddingHorizontal: theme.spacing.xs }}>
+            <MoneyLink
+              label={h.savings}
+              amount={fig.savedThisMonth === null ? null : money(fig.savedThisMonth)}
+              onPress={() => router.push('/personal/setup')}
+            />
+            <MoneyLink
+              label={h.toolInvestments}
+              amount={fig.invested ? money(fig.invested.value) : null}
+              onPress={() => router.push(fig.invested ? '/investments' : '/investments/add')}
+            />
+          </Row>
         </View>
-      </StandardCard>
-    </Pressable>
+      )}
+    </View>
   );
 }
 
@@ -758,5 +532,31 @@ export function GroupSpaceRow({
       enter={group.id === env.justAddedId}
       pendingBalance={group.id === env.justAddedId && !summary.hasLedger(group.id)}
     />
+  );
+}
+
+/** A one-line money entry under the month card: the figure when there is one, "＋ title" when not. */
+function MoneyLink({
+  label,
+  amount,
+  onPress,
+}: {
+  label: string;
+  amount: string | null;
+  onPress: () => void;
+}) {
+  const theme = useTheme();
+  return (
+    <Pressable
+      accessibilityRole="button"
+      accessibilityLabel={amount === null ? `${label}, add` : `${label}, ${amount}`}
+      onPress={onPress}
+      hitSlop={8}
+      style={({ pressed }) => ({ opacity: pressed ? 0.6 : 1 })}
+    >
+      <Text variant="caption" style={{ fontWeight: '600', color: theme.color.brand }}>
+        {amount === null ? `＋ ${label}` : `${label} · ${amount}`}
+      </Text>
+    </Pressable>
   );
 }
