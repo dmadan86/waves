@@ -388,7 +388,7 @@ export function billGlyph(title: string): { icon: string; hue: string } | null {
     [/phone|mobile|recharge/, 'phone-portrait-outline', '#0A66C2'],
     [/gas\b|lpg|cylinder/, 'flame-outline', '#EA7A1A'],
     [/insurance|policy/, 'shield-checkmark-outline', '#0A66C2'],
-    [/school|fees?\b|tuition/, 'school-outline', '#7C4DCC'],
+    [/school|\bfees?\b|tuition/, 'school-outline', '#7C4DCC'],
     [/\bcar\b|vehicle|bike|\bemi\b/, 'car-outline', '#EA7A1A'],
     [/netflix|spotify|prime|subscription|youtube/, 'play-circle-outline', '#DC2626'],
   ];

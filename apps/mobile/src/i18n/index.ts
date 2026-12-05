@@ -45978,7 +45978,13 @@ const ar: UiStrings = {
     exTax: 'ضريبة العقار',
     exVehicle: 'قسط المركبة',
     nextUp: 'التالي',
-    dueCount: { one: '{n} عنصر مستحق', other: '{n} عناصر مستحقة' },
+    dueCount: {
+      one: '{n} عنصر مستحق',
+      two: 'عنصران مستحقان',
+      few: '{n} عناصر مستحقة',
+      many: '{n} عنصرًا مستحقًا',
+      other: '{n} عنصر مستحق',
+    },
     dueToday: 'مستحق اليوم',
   },
   planMonth: {

@@ -32,11 +32,16 @@ const PURPLE = '#7C4DCC';
 const GREEN = '#16A34A';
 const ORANGE = '#EA7A1A';
 
-/** Prefill the add flow with an example's name (Personal's form takes `note`; a group's has no such param). */
-function addRoute(groupId: string | undefined, note: string): never {
+/**
+ * Prefill the add flow with an example. Personal's form takes the name as `note`;
+ * a group's form is a list of bill presets, so the example ticks its matching one.
+ */
+function addRoute(groupId: string | undefined, note: string, preset?: string): never {
   return (
     groupId
-      ? addBillRoute(groupId)
+      ? preset
+        ? { pathname: '/group/[id]/add-bills', params: { id: groupId, preset } }
+        : addBillRoute(groupId)
       : {
           pathname: '/personal/entry',
           params: { repeats: '1', addRecurring: '1', note },
@@ -77,14 +82,23 @@ export function BigBills({
     icon: keyof typeof Ionicons.glyphMap;
     color: string;
     soft: string;
+    /** The group bill preset it maps to, where one exists. */
+    preset?: string;
   }[] = [
     {
       label: c.exInsurance,
+      preset: 'insurance',
       icon: 'shield-checkmark-outline',
       color: theme.color.brand,
       soft: theme.color.brandSoft,
     },
-    { label: c.exSchool, icon: 'school-outline', color: PURPLE, soft: `${PURPLE}22` },
+    {
+      label: c.exSchool,
+      preset: 'childcare_school',
+      icon: 'school-outline',
+      color: PURPLE,
+      soft: `${PURPLE}22`,
+    },
     {
       label: c.exTax,
       icon: 'home-outline',
@@ -223,7 +237,7 @@ export function BigBills({
                   key={ex.label}
                   accessibilityRole="button"
                   accessibilityLabel={ex.label}
-                  onPress={() => router.push(addRoute(groupId, ex.label))}
+                  onPress={() => router.push(addRoute(groupId, ex.label, ex.preset))}
                   style={{
                     flex: 1,
                     alignItems: 'center',
