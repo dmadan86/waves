@@ -2432,8 +2432,10 @@ export async function queueAddGhost(
 export function useAddGhostMember(groupId: string) {
   const { mutate } = useSync();
   const { profile } = useAuth();
+  const queryClient = useQueryClient();
   return useMutation({
     mutationFn: (input: GhostInput) => queueAddGhost(mutate, groupId, input, profile?.country_code),
+    onSuccess: () => queryClient.invalidateQueries({ queryKey: keys.groupInvites(groupId) }),
   });
 }
 
@@ -3354,6 +3356,7 @@ export function useGroupInvites(groupId: string) {
     queryKey: keys.groupInvites(groupId),
     queryFn: () => fetchGroupInvites(groupId),
     enabled: groupId !== '' && !isDemoGroupId(groupId),
+    retry: false,
   });
 }
 
@@ -3425,6 +3428,7 @@ export function useCancelMemberLink(groupId: string) {
       isDemoGroupId(groupId) ? rejectDemoWrite<LinkVerdict>() : cancelMemberLink(requestId),
     onSuccess: async () => {
       await queryClient.invalidateQueries({ queryKey: keys.memberLinks(groupId) });
+      await queryClient.invalidateQueries({ queryKey: keys.groupInvites(groupId) });
     },
   });
 }

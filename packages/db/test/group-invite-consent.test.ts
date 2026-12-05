@@ -445,3 +445,152 @@ describe('invite links stay consent by action', () => {
     expect(String(rows[0].prosrc)).not.toContain('member_link_requests');
   });
 });
+
+async function requests(memberId: string): Promise<string[]> {
+  const { rows } = await client.query(
+    `SELECT status FROM member_link_requests WHERE member_id = $1 ORDER BY created_at, status`,
+    [memberId],
+  );
+  return rows.map((r) => String(r.status));
+}
+
+async function joinAs(groupId: string, profileId: string): Promise<string> {
+  const { rows } = await client.query(
+    `INSERT INTO group_members (group_id, profile_id, joined_via) VALUES ($1, $2, 'invite_link') RETURNING id`,
+    [groupId, profileId],
+  );
+  return String(rows[0].id);
+}
+
+describe('review fixes', () => {
+  it('re-adding after a cancelled invite asks again', async () => {
+    const asha = await person('Asha');
+    const mira = await person('Mira');
+    const g = await group(asha.id);
+    const id = await add(asha.id, g, { name: 'Mira', phone: `+${mira.phone}` });
+    const cancelled = await asUser(asha.id, async () => {
+      const { rows } = await client.query(`SELECT waves_cancel_member_link($1) AS r`, [
+        (await invite(id)).id,
+      ]);
+      return rows[0].r;
+    });
+    expect(cancelled.ok).toBe(true);
+
+    expect(await add(asha.id, g, { name: 'Mira', phone: `+${mira.phone}` })).toBe(id);
+
+    expect(await requests(id)).toEqual(['cancelled', 'pending']);
+  });
+
+  it('a placeholder made past the daily cap is asked once the cap has room', async () => {
+    const asha = await person('Asha');
+    const g = await group(asha.id);
+    for (let i = 0; i < 30; i += 1) {
+      const p = await person(`Cap${i}`);
+      await add(asha.id, g, { name: `Cap${i}`, email: p.email });
+    }
+    const late = await person('Late');
+    const id = await add(asha.id, g, { name: 'Late', email: late.email });
+    expect(await requests(id)).toEqual([]);
+    await client.query(
+      `UPDATE member_link_requests SET created_at = now() - interval '25 hours' WHERE requested_by = $1`,
+      [asha.id],
+    );
+
+    expect(await add(asha.id, g, { name: 'Late', email: late.email })).toBe(id);
+
+    expect(await requests(id)).toEqual(['pending']);
+    expect(await kinds(late.id, g)).toEqual(['group_invite']);
+  });
+
+  it('admins never see an invite in the pending link asks', async () => {
+    const asha = await person('Asha');
+    const mira = await person('Mira');
+    const g = await group(asha.id);
+    await add(asha.id, g, { name: 'Mira', phone: `+${mira.phone}` });
+
+    const rows = await asUser(asha.id, async () => {
+      const r = await client.query(`SELECT * FROM waves_group_member_links($1)`, [g]);
+      return r.rows;
+    });
+    expect(rows).toEqual([]);
+  });
+
+  it('accepting an invite to a deleted group is refused and cancels it', async () => {
+    const asha = await person('Asha');
+    const mira = await person('Mira');
+    const g = await group(asha.id);
+    const id = await add(asha.id, g, { name: 'Mira', phone: `+${mira.phone}` });
+    await client.query(`UPDATE groups SET deleted_at = now() WHERE id = $1`, [g]);
+
+    expect(await answer(mira.id, 'accept', (await invite(id)).id)).toMatchObject({
+      ok: false,
+      reason: 'NOT_CLAIMABLE',
+    });
+    expect((await invite(id)).status).toBe('cancelled');
+    expect((await member(id)).profile_id).toBeNull();
+  });
+
+  it('accepting after being removed from the group is refused and cancels it', async () => {
+    const asha = await person('Asha');
+    const mira = await person('Mira');
+    const g = await group(asha.id);
+    const id = await add(asha.id, g, { name: 'Mira', phone: `+${mira.phone}` });
+    await client.query(
+      `INSERT INTO group_members (group_id, profile_id, joined_via, left_at, removed_at)
+       VALUES ($1, $2, 'invite_link', now(), now())`,
+      [g, mira.id],
+    );
+
+    expect(await answer(mira.id, 'accept', (await invite(id)).id)).toMatchObject({
+      ok: false,
+      reason: 'NOT_CLAIMABLE',
+    });
+    expect((await invite(id)).status).toBe('cancelled');
+    expect((await member(id)).profile_id).toBeNull();
+  });
+
+  it('a name typed for somebody already in folds into their row', async () => {
+    const asha = await person('Asha');
+    const mira = await person('Mira');
+    const g = await group(asha.id);
+    const miraRow = await joinAs(g, mira.id);
+
+    const typed = await add(asha.id, g, { name: 'Mira' });
+    expect(await add(asha.id, g, { name: 'Mira', phone: `+${mira.phone}` })).toBe(miraRow);
+
+    const { rows } = await client.query(
+      `SELECT left_at, merged_into_member_id FROM group_members WHERE id = $1`,
+      [typed],
+    );
+    expect(rows[0].left_at).not.toBeNull();
+    expect(rows[0].merged_into_member_id).toBe(miraRow);
+  });
+
+  it("never takes another member's same-named placeholder", async () => {
+    const asha = await person('Asha');
+    const ravi = await person('Ravi');
+    const g = await group(asha.id);
+    await joinAs(g, ravi.id);
+
+    const ravis = await add(ravi.id, g, { name: 'Sam' });
+    const ashas = await add(asha.id, g, { name: 'Sam', phone: '+919000000125' });
+
+    expect(ashas).not.toBe(ravis);
+    expect((await member(ravis)).invite_phone).toBeNull();
+  });
+
+  it('accepting tells every other member, the inviter once', async () => {
+    const asha = await person('Asha');
+    const ravi = await person('Ravi');
+    const mira = await person('Mira');
+    const g = await group(asha.id);
+    await joinAs(g, ravi.id);
+    const id = await add(asha.id, g, { name: 'Mira', phone: `+${mira.phone}` });
+
+    await answer(mira.id, 'accept', (await invite(id)).id);
+
+    expect((await kinds(ravi.id, g)).filter((k) => k === 'group_invite_accepted')).toHaveLength(1);
+    expect((await kinds(asha.id, g)).filter((k) => k === 'group_invite_accepted')).toHaveLength(1);
+    expect(await kinds(mira.id, g)).not.toContain('group_invite_accepted');
+  });
+});

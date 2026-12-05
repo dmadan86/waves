@@ -53,6 +53,8 @@ DECLARE
   v_group_type text;
   v_attach     uuid;
   v_request_id uuid;
+  v_contact    boolean := false;
+  v_my_member  uuid;
 BEGIN
   IF v_profile_id IS NULL OR NOT EXISTS (
     SELECT 1 FROM public.group_members gm
@@ -105,7 +107,19 @@ BEGIN
      LIMIT 1;
     IF v_member_id IS NOT NULL THEN
       IF public.waves_is_company(p_group_id) AND NOT public.waves_company_detail(p_group_id,v_member_id) THEN RAISE EXCEPTION 'NOT_ALLOWED' USING ERRCODE='insufficient_privilege'; END IF;
-      RETURN v_member_id;
+      -- A placeholder whose ask was cancelled, or never sent (the daily cap),
+      -- goes on to the account lookup below so the person can be asked now.
+      -- One still waiting or declined is the answer as it is.
+      IF public.waves_is_company(p_group_id)
+         OR EXISTS (SELECT 1 FROM public.group_members gm
+                     WHERE gm.id = v_member_id AND gm.profile_id IS NOT NULL)
+         OR EXISTS (SELECT 1 FROM public.member_link_requests r
+                     WHERE r.member_id = v_member_id AND r.status IN ('pending', 'declined')) THEN
+        RETURN v_member_id;
+      END IF;
+      v_attach  := v_member_id;
+      v_contact := true;
+      v_member_id := NULL;
     END IF;
   END IF;
 
@@ -114,7 +128,10 @@ BEGIN
   -- not leave a "Renny" with no address next to the account her number matched.
   -- Only a placeholder with no address, the same name, made in the last two
   -- minutes, and not in a company (whose onboarding sets people up in steps).
-  IF v_name IS NOT NULL AND (v_email IS NOT NULL OR v_phone IS NOT NULL)
+  SELECT gm.id INTO v_my_member FROM public.group_members gm
+   WHERE gm.group_id = p_group_id AND gm.profile_id = v_profile_id AND gm.left_at IS NULL;
+
+  IF v_attach IS NULL AND v_name IS NOT NULL AND (v_email IS NOT NULL OR v_phone IS NOT NULL)
      AND NOT public.waves_is_company(p_group_id) THEN
     SELECT gm.id INTO v_attach
       FROM public.group_members gm
@@ -124,6 +141,11 @@ BEGIN
        AND gm.created_at > now() - interval '2 minutes'
        AND NOT EXISTS (SELECT 1 FROM public.member_link_requests r WHERE r.member_id = gm.id)
        AND lower(btrim(gm.ghost_name)) = lower(v_name)
+       -- Only one this caller just added: never another member's same-named one.
+       AND EXISTS (SELECT 1 FROM public.activity_log a
+                    WHERE a.group_id = p_group_id AND a.object_type = 'member'
+                      AND a.object_id = gm.id AND a.verb = 'member_added'
+                      AND a.actor_member_id = v_my_member)
      ORDER BY gm.created_at DESC
      LIMIT 1
      FOR UPDATE;
@@ -172,7 +194,7 @@ BEGIN
     -- Yourself, picked from your own contacts: you are already in, so that row
     -- is the answer. Checked against your own account whatever its
     -- discoverability, which only hides you from other people.
-    IF EXISTS (
+    IF NOT v_contact AND EXISTS (
       SELECT 1 FROM auth.users u
        WHERE u.id = v_profile_id
          AND ((v_email IS NOT NULL AND lower(u.email) = v_email)
@@ -199,6 +221,15 @@ BEGIN
       -- Already inside: that row is who they meant.
       IF v_existing.left_at IS NULL THEN
         IF public.waves_is_company(p_group_id) AND NOT public.waves_company_detail(p_group_id,v_existing.id) THEN RAISE EXCEPTION 'NOT_ALLOWED' USING ERRCODE='insufficient_privilege'; END IF;
+        -- A placeholder found by its address stays the answer, as before.
+        IF v_contact THEN
+          RETURN v_attach;
+        END IF;
+        -- The name typed a moment ago was this member: fold that empty
+        -- placeholder in rather than leave two rows for one person.
+        IF v_attach IS NOT NULL AND NOT public.waves_member_has_history(v_attach) THEN
+          PERFORM public.waves_fold_member_into(v_attach, v_existing.id, v_my_member);
+        END IF;
         RETURN v_existing.id;
       END IF;
       -- Left or removed: a ghost, and no tap — they are not being let back in.
@@ -275,7 +306,8 @@ BEGIN
 
   IF v_target IS NOT NULL THEN
     IF v_attach IS NOT NULL THEN
-      UPDATE public.group_members SET invite_email = v_email, invite_phone = v_phone
+      UPDATE public.group_members
+         SET invite_email = COALESCE(v_email, invite_email), invite_phone = COALESCE(v_phone, invite_phone)
        WHERE id = v_attach;
       v_member_id := v_attach;
     ELSE
@@ -317,7 +349,8 @@ BEGIN
   END IF;
 
   IF v_attach IS NOT NULL THEN
-    UPDATE public.group_members SET invite_email = v_email, invite_phone = v_phone
+    UPDATE public.group_members
+       SET invite_email = COALESCE(v_email, invite_email), invite_phone = COALESCE(v_phone, invite_phone)
      WHERE id = v_attach;
     RETURN v_attach;
   END IF;
@@ -400,6 +433,18 @@ BEGIN
     RETURN jsonb_build_object('ok', false, 'reason', 'ACCOUNT_REQUIRED');
   END IF;
 
+  -- An invite to a deleted group, or one the person was removed from, is void.
+  IF v_req.kind = 'invite' AND (
+       EXISTS (SELECT 1 FROM public.groups g WHERE g.id = v_req.group_id AND g.deleted_at IS NOT NULL)
+    OR EXISTS (SELECT 1 FROM public.group_members gm
+                WHERE gm.group_id = v_req.group_id AND gm.profile_id = v_profile
+                  AND gm.removed_at IS NOT NULL)) THEN
+    UPDATE public.member_link_requests
+       SET status = 'cancelled', decided_at = now()
+     WHERE id = p_request_id;
+    RETURN jsonb_build_object('ok', false, 'reason', 'NOT_CLAIMABLE');
+  END IF;
+
   -- The place must still be free.
   IF v_ghost.id IS NULL OR v_ghost.profile_id IS NOT NULL OR v_ghost.left_at IS NOT NULL THEN
     UPDATE public.member_link_requests
@@ -459,16 +504,9 @@ BEGIN
    WHERE id = p_request_id;
 
   IF v_req.kind = 'invite' THEN
-    PERFORM public.waves_notify(
-      v_req.requested_by,
-      v_req.group_id,
-      'group_invite_accepted',
-      COALESCE(v_me, 'Someone') || ' joined ' || COALESCE(v_group, 'your group'),
-      'Say hello',
-      '/group/' || v_req.group_id::text,
-      jsonb_build_object('counterparty', v_me, 'group', v_group, 'member_id', v_member, 'claimed', true),
-      'group_invite_accepted:' || p_request_id::text
-    );
+    -- "<name> joined <group>" to every other member, the inviter among them,
+    -- exactly as a link-join tells them.
+    PERFORM public.waves_notify_member_joined(v_req.group_id, v_member, v_profile, true);
   ELSE
   PERFORM public.waves_notify(
     v_req.requested_by,
@@ -533,6 +571,10 @@ GRANT EXECUTE ON FUNCTION public.waves_decline_group_invite(uuid) TO authenticat
 
 -- The asks waiting on me — now of both kinds, and with what the invite screen
 -- shows: the group's type, and the placeholder still free to take.
+-- DROP then CREATE in one transaction: `prisma migrate deploy` does not wrap a
+-- migration (a failed statement leaves the ones before it applied), and callers
+-- must never find the function missing between the two.
+BEGIN;
 DROP FUNCTION public.waves_my_member_links();
 CREATE FUNCTION public.waves_my_member_links()
 RETURNS TABLE(
@@ -564,6 +606,33 @@ $$;
 
 REVOKE ALL ON FUNCTION public.waves_my_member_links() FROM PUBLIC, anon;
 GRANT EXECUTE ON FUNCTION public.waves_my_member_links() TO authenticated, service_role;
+COMMIT;
+
+-- An admin's list of pending "this placeholder is X" asks must not show who
+-- was invited: until they accept, that is theirs to tell. Same as
+-- 20261206090000_company_two_step, only `r.kind = 'link'` added.
+CREATE OR REPLACE FUNCTION public.waves_group_member_links(p_group_id uuid)
+ RETURNS TABLE(id uuid, member_id uuid, target_id uuid, target_name text, target_avatar text, created_at timestamp with time zone)
+ LANGUAGE sql
+ STABLE SECURITY DEFINER
+ SET search_path TO 'public', 'pg_temp'
+AS $function$
+  SELECT r.id, r.member_id, r.target_profile_id, p.display_name, p.avatar_url, r.created_at
+    FROM public.member_link_requests r
+    JOIN public.profiles p ON p.id = r.target_profile_id
+   WHERE r.group_id = p_group_id
+     AND r.status = 'pending'
+     AND r.kind = 'link'
+     AND EXISTS (
+       SELECT 1 FROM public.group_members gm
+        WHERE gm.group_id = p_group_id
+          AND gm.profile_id = public.waves_current_profile_id()
+          AND gm.role = 'admin'
+          AND gm.left_at IS NULL
+          AND public.waves_two_step_ok(p_group_id)
+     )
+   ORDER BY r.created_at;
+$function$;
 
 -- Who in this group is still "Invited · waiting", and who said no. Any member
 -- of the group may ask; nothing but the placeholder's id and the state leaves.
