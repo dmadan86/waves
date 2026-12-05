@@ -587,7 +587,6 @@ function HomeScreen() {
   const pendingTap = useRef<(() => void) | null>(null);
   const whenLive = (fn: () => void) => () => {
     // Only runs from a tap, never while rendering.
-    // eslint-disable-next-line react-hooks/refs
     if (showSkeleton) pendingTap.current = fn;
     else fn();
   };
@@ -734,31 +733,28 @@ function HomeScreen() {
               catchUp={catchUp}
               loading={(showSkeleton && !showStale) || !balanceReady}
               blurTarget={sceneRef}
+              footer={
+                <HomeQuickActions
+                  inline
+                  onCreateGroup={() => {
+                    if (guard.blockAddGroup()) return;
+                    openNewGroupMenu(null);
+                  }}
+                  onAddExpense={whenLive(() => setQuickExpenseOpen(true))}
+                  onAddExpenseLong={whenLive(() => setQuickAddOpen(true))}
+                  onSettleUp={() => router.push('/settle-up')}
+                  onRemind={() => switchTab('/(tabs)/friends')}
+                  canSettle={canSettle}
+                  radius={theme.radius.xl}
+                />
+              }
             />
           </TourTarget>
         )}
       >
         {/* A background import's progress lands here, just above the groups —
               the person tapped Import, came home, and watches it fill. */}
-        <View style={{ paddingTop: theme.spacing.sm }}>
-          <HomeQuickActions
-            // The quick sheet, not the capture screen: most spends know
-            // where they belong and need an amount and a place. The long
-            // press raises type / scan / speak, unchanged.
-            onAddExpense={whenLive(() => setQuickExpenseOpen(true))}
-            onAddExpenseLong={whenLive(() => setQuickAddOpen(true))}
-            onSettleUp={() => router.push('/settle-up')}
-            onRemind={() => switchTab('/(tabs)/friends')}
-            // Slot 2 is Create group; the menu covers create, scan and join.
-            onCreateGroup={() => {
-              if (guard.blockAddGroup()) return;
-              openNewGroupMenu(null);
-            }}
-            canSettle={canSettle}
-            radius={theme.radius.xl}
-            tile
-          />
-        </View>
+        {/* The actions now sit inside the balance card (owner-picked design 8). */}
         <ImportProgressBanner />
 
         {/* "Madan says you are Renny in Goa trip": somebody has named this
