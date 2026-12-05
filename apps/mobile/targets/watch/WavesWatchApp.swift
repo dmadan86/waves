@@ -217,6 +217,22 @@ final class WatchRelay: NSObject, ObservableObject, WCSessionDelegate, CLLocatio
     guard let session, session.activationState == .activated else { return false }
     var payload = message
     payload["version"] = relayVersion
+    let kind = message["t"] as? String
+    if kind == "quickAdd" || kind == "voiceAdd" {
+      // An expense always goes through Apple's queue, which survives the phone
+      // app being closed, the phone being off and either device restarting. A
+      // live sendMessage can report success and still be lost (seen on a phone
+      // that was switched off). The live message is only a nudge that wakes the
+      // phone app to take the queue now; requestRecent is harmless to repeat.
+      session.transferUserInfo(payload)
+      refreshWaiting()
+      if session.isReachable {
+        session.sendMessage(
+          ["t": "requestRecent", "count": recentCount, "version": relayVersion],
+          replyHandler: nil, errorHandler: nil)
+      }
+      return true
+    }
     if session.isReachable {
       session.sendMessage(payload, replyHandler: nil) { [weak self] _ in
         session.transferUserInfo(payload)
