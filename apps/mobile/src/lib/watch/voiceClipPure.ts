@@ -16,7 +16,9 @@ import {
   money as toMoney,
   parseWatchToPhone,
   type VoiceAgentResponse,
+  type ExpenseLocation,
   type WatchVoiceStatus,
+  type WatchWhenWhere,
 } from '@waves/core';
 
 import { parseVoiceExpenses, type VoiceGroupRef } from '@/lib/voiceExpense';
@@ -25,6 +27,8 @@ export interface WatchClip {
   id: string;
   durationMs: number;
   uri: string;
+  /** When and where it was recorded, as the watch stamped it. */
+  where: WatchWhenWhere;
 }
 
 /** Decode a `onWatchFile` event. Null for anything that is not a well-formed clip. */
@@ -34,7 +38,8 @@ export function parseWatchClip(event: unknown): WatchClip | null {
   if (typeof uri !== 'string' || uri.length === 0) return null;
   const msg = parseWatchToPhone(metadata);
   if (!msg || msg.t !== 'voiceClip') return null;
-  return { id: msg.id, durationMs: msg.durationMs, uri };
+  const { on, lat, lng } = msg;
+  return { id: msg.id, durationMs: msg.durationMs, uri, where: { on, lat, lng } };
 }
 
 export interface ClipCapture {
@@ -240,6 +245,26 @@ export async function placeForCapture<T>(
   } finally {
     clearTimeout(timer);
   }
+}
+
+/** The day the wearer spoke or tapped; this phone's today only for an older watch. */
+export function captureDay(where: WatchWhenWhere, today: string): string {
+  return where.on ?? today;
+}
+
+/**
+ * Where the wearer was. The phone's own fix is only a fallback (an older watch, or
+ * no fix on the wrist): a capture queued while the phone was elsewhere must not
+ * take the phone's position at arrival.
+ */
+export async function captureWhere(
+  where: WatchWhenWhere,
+  readPhone: () => Promise<ExpenseLocation | null>,
+): Promise<ExpenseLocation | null> {
+  if (where.lat !== undefined && where.lng !== undefined) {
+    return { lat: where.lat, lng: where.lng, name: null };
+  }
+  return placeForCapture(readPhone);
 }
 
 /** The most a clip may take to process before the watch is told it failed. */

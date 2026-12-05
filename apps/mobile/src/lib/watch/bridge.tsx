@@ -49,10 +49,11 @@ import {
 import { captureLocationIfGranted } from '@/lib/location';
 import {
   CLIP_TIMEOUT_MS,
+  captureDay,
+  captureWhere,
   clipFailure,
   outcomeFromTranscript,
   parseWatchClip,
-  placeForCapture,
   processClip,
   withTimeout,
   type WatchClip,
@@ -317,9 +318,9 @@ export function WatchBridgeProvider({ children }: { children?: ReactNode }) {
                 currency: booked.currency,
                 description: msg.note,
                 ...(msg.category ? { category: msg.category } : {}),
-                expenseDate: localDate(Date.now()),
+                expenseDate: captureDay(msg, localDate(Date.now())),
                 rawText: msg.note || null,
-                location: await placeForCapture(captureLocationIfGranted),
+                location: await captureWhere(msg, captureLocationIfGranted),
                 parsed: WATCH_SOURCE,
               });
               // No recent relay here: the write is only queued at this point,
@@ -346,14 +347,14 @@ export function WatchBridgeProvider({ children }: { children?: ReactNode }) {
               // multi-expense utterance keeps server-generated ids — a replay of
               // that rarer case can duplicate, a documented v1 limitation.
               const single = outcome.captures.length === 1;
-              const location = await placeForCapture(captureLocationIfGranted);
+              const location = await captureWhere(msg, captureLocationIfGranted);
               for (const item of outcome.captures) {
                 await createRef.current.mutateAsync({
                   captureId: single ? msg.id : undefined,
                   amount: item.amountMinor,
                   currency: item.currency,
                   description: item.note,
-                  expenseDate: localDate(Date.now()),
+                  expenseDate: captureDay(msg, localDate(Date.now())),
                   rawText: msg.transcript,
                   location,
                   ...(item.targetGroupId ? { targetGroupId: item.targetGroupId } : {}),
@@ -401,7 +402,7 @@ export function WatchBridgeProvider({ children }: { children?: ReactNode }) {
     runClip.current = (clip) => {
       void (async () => {
         const s = stateRef.current;
-        const today = localDate(Date.now());
+        const today = captureDay(clip.where, localDate(Date.now()));
         try {
           // Bounded, so a recogniser that never answers still ends in an answer.
           const outcome = await withTimeout(
@@ -420,7 +421,7 @@ export function WatchBridgeProvider({ children }: { children?: ReactNode }) {
             clipFailure('failed'),
           );
           const single = outcome.captures.length === 1;
-          const location = await placeForCapture(captureLocationIfGranted);
+          const location = await captureWhere(clip.where, captureLocationIfGranted);
           for (const item of outcome.captures) {
             await createRef.current.mutateAsync({
               captureId: single ? clip.id : undefined,
