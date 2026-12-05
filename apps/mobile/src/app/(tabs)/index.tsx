@@ -29,7 +29,7 @@ import { useHouseholdBillReminders, useRecurringCatchUp } from '@/data/groupRecu
 import { hasUnseenActivity, useActivitySeenAt } from '@/lib/activitySeen';
 import { useGroupUnread } from '@/lib/useGroupUnread';
 import { orderByActivity } from '@/lib/groupActivityOrder';
-import { plural, useStrings } from '@/i18n';
+import { fill, plural, useStrings } from '@/i18n';
 import { trialDaysLeft } from '@/lib/proTrial';
 import { useProTrial } from '@/lib/useProTrial';
 import { useAuth } from '@/lib/auth';
@@ -80,7 +80,6 @@ import { SnapshotNeeds } from '@/components/home/HomeSnapshotView';
 import { serialiseSnapshot, type HomeSnapshot, type SnapRow } from '@/lib/homeSnapshot';
 import { clearHomeSnapshot, saveHomeSnapshot, useHomeSnapshot } from '@/lib/homeSnapshotStore';
 import { usePullRefresh } from '@/lib/pullRefresh';
-import { fill } from '@/i18n';
 
 /** Dashboard route with duplicate-safe jumps to stable primary destinations. */
 // Read the eye preference at launch, in parallel with the mirror, not on first mount.
