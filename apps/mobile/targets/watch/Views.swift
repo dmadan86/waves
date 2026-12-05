@@ -4,7 +4,9 @@ import SwiftUI
 // Brand purple accent; glanceable rows; Digital-Crown scroll on the list.
 // UNVERIFIED: authored without Xcode.
 
-private let accent = Color(red: 0.478, green: 0.353, blue: 0.973)
+/// Waves brand blue (#0A66C2) for filled buttons; a lighter tint of it for text and icons on black.
+private let brand = Color(red: 0.039, green: 0.400, blue: 0.761)
+private let accent = Color(red: 0.353, green: 0.663, blue: 0.961)
 
 struct HomeView: View {
   @EnvironmentObject var relay: WatchRelay
@@ -12,21 +14,23 @@ struct HomeView: View {
   var body: some View {
     NavigationStack {
       List {
+        // The main action as one big brand-blue button at the top, like To Do's "Add a task".
         // Free: the watch's own dictation (works with Waves closed on the phone). Pro: recorded audio.
-        if relay.audioVoice {
-          NavigationLink(destination: VoiceView()) {
-            Label("Speak", systemImage: "mic.fill")
-          }
-        } else {
-          NavigationLink(destination: TypeInsteadView(onSent: {})) {
-            Label("Speak", systemImage: "mic.fill")
-          }
+        NavigationLink {
+          if relay.audioVoice { VoiceView() } else { TypeInsteadView(onSent: {}) }
+        } label: {
+          Label("Speak an expense", systemImage: "mic.fill")
+            .font(.headline)
+            .foregroundStyle(.white)
+            .frame(maxWidth: .infinity, alignment: .center)
+            .padding(.vertical, 6)
         }
+        .listRowBackground(RoundedRectangle(cornerRadius: 14).fill(brand))
         NavigationLink(destination: QuickAddView()) {
-          Label("Quick add", systemImage: "plus.circle.fill")
+          Label { Text("Quick add") } icon: { Image(systemName: "plus.circle").foregroundStyle(accent) }
         }
         NavigationLink(destination: RecentView()) {
-          Label("Recent", systemImage: "clock.fill")
+          Label { Text("Recent") } icon: { Image(systemName: "clock").foregroundStyle(accent) }
         }
 
         // The one place a dropped intent can be seen. Quick-add and Speak both
@@ -53,7 +57,7 @@ struct HomeView: View {
           .foregroundStyle(.orange)
         }
       }
-      .tint(accent)
+      .tint(brand)
       .navigationTitle("Waves")
       .onAppear { relay.requestRecent() }
     }
@@ -185,7 +189,7 @@ struct QuickAddView: View {
           Text("Add").frame(maxWidth: .infinity)
         }
         .buttonStyle(.borderedProminent)
-        .tint(accent)
+        .tint(brand)
         .disabled(amount <= 0)
       }
       .padding(.horizontal)
@@ -246,7 +250,7 @@ struct VoiceView: View {
         Label("Tap to speak", systemImage: "mic.fill").frame(maxWidth: .infinity)
       }
       .buttonStyle(.borderedProminent)
-      .tint(accent)
+      .tint(brand)
       typeInstead
     case .recording:
       Image(systemName: "mic.fill")
@@ -264,7 +268,7 @@ struct VoiceView: View {
         Label("Stop", systemImage: "stop.fill").frame(maxWidth: .infinity)
       }
       .buttonStyle(.borderedProminent)
-      .tint(accent)
+      .tint(brand)
       typeInstead
     case .denied:
       Image(systemName: "mic.slash.fill").font(.title2).foregroundStyle(.orange)
@@ -281,7 +285,7 @@ struct VoiceView: View {
         Label("Try again", systemImage: "mic.fill").frame(maxWidth: .infinity)
       }
       .buttonStyle(.borderedProminent)
-      .tint(accent)
+      .tint(brand)
       typeInstead
     }
   }
@@ -352,7 +356,7 @@ struct TypeInsteadView: View {
           text = spoken
         }
         .buttonStyle(.borderedProminent)
-        .tint(accent)
+        .tint(brand)
 
         if transcript.isEmpty {
           Text("e.g. add 500 to Goa")
