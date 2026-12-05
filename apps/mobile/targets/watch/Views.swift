@@ -88,6 +88,9 @@ struct QuickAddView: View {
   @EnvironmentObject var relay: WatchRelay
   @Environment(\.dismiss) private var dismiss
   @State private var amount: Double = 0
+  /// The amount just sent: the screen then says what happened instead of closing silently.
+  @State private var sent: Int? = nil
+  @State private var waited = false
 
   private let maxAmount: Double = 1_000_000
 
@@ -96,6 +99,42 @@ struct QuickAddView: View {
   }
 
   var body: some View {
+    if let sent {
+      ScrollView {
+        VStack(spacing: 6) {
+          if relay.lastAckOk == true {
+            Image(systemName: "checkmark.circle.fill").font(.title2).foregroundStyle(accent)
+            Text("Added \(sent) \(relay.currency ?? "")").font(.footnote)
+            Text("It's in Review on your phone").font(.caption2).foregroundStyle(.secondary)
+              .multilineTextAlignment(.center).fixedSize(horizontal: false, vertical: true)
+          } else if relay.lastAckOk == false || relay.lastSendFailed {
+            Image(systemName: "exclamationmark.triangle.fill").font(.title2).foregroundStyle(accent)
+            Text("Couldn't add it").font(.footnote)
+          } else if waited {
+            Image(systemName: "iphone.radiowaves.left.and.right").font(.title2).foregroundStyle(accent)
+            Text("Sent to your phone").font(.footnote)
+            Text("Open Waves on your iPhone to add it").font(.caption2).foregroundStyle(.secondary)
+              .multilineTextAlignment(.center).fixedSize(horizontal: false, vertical: true)
+          } else {
+            ProgressView()
+            Text("Sending…").font(.footnote)
+          }
+          Button("Done") { dismiss() }.buttonStyle(.bordered)
+        }
+        .padding(.horizontal, 4)
+      }
+      .navigationTitle("Quick add")
+      .task {
+        // No answer in 8s: the phone app is not running, so the amount waits there.
+        try? await Task.sleep(nanoseconds: 8_000_000_000)
+        waited = true
+      }
+    } else {
+      entry
+    }
+  }
+
+  private var entry: some View {
     ScrollView {
       VStack(spacing: 6) {
         VStack(spacing: 0) {
@@ -134,7 +173,7 @@ struct QuickAddView: View {
         Button {
           // Whole units as dialled; the phone converts to the currency's minor units.
           relay.quickAdd(amount: Int(amount), currency: relay.currency, note: "")
-          dismiss()
+          sent = Int(amount)
         } label: {
           Text("Add").frame(maxWidth: .infinity)
         }
