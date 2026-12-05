@@ -36,12 +36,12 @@ struct HomeView: View {
               let text = spoken.trimmingCharacters(in: .whitespacesAndNewlines)
               guard !text.isEmpty else { return }
               relay.voiceAdd(text)
-              sent = text
+              sent = relay.lastSendFailed ? nil : text
             }
           }
         }
         .listRowBackground(RoundedRectangle(cornerRadius: 14).fill(brand))
-        if let sent {
+        if let sent, !relay.lastSendFailed {
           Label { Text("Sent: \(sent)").font(.footnote) } icon: {
             Image(systemName: "checkmark.circle.fill").foregroundStyle(.green)
           }
