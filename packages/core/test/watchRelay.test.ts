@@ -36,6 +36,8 @@ describe('parseWatchToPhone', () => {
       lng: 77.59,
     });
     // Plist numbers can arrive as strings.
+    // A blank coordinate is dropped, not read as 0.
+    expect(parseWatchToPhone({ ...v, lat: '', lng: '77.5' })).not.toHaveProperty('lat');
     expect(parseWatchToPhone({ ...v, lat: '12.5', lng: '77.5' })).toMatchObject({
       lat: 12.5,
       lng: 77.5,

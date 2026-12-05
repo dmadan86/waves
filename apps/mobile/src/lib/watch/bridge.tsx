@@ -294,9 +294,12 @@ export function WatchBridgeProvider({ children }: { children?: ReactNode }) {
     t.captures.unassigned,
   ]);
 
-  // Subscribe once. Everything the handler needs comes from the refs above.
+  // Subscribe once someone is signed in. Everything the handler needs comes from the refs
+  // above. Until then nothing listens, so the native side keeps every watch expense on
+  // disk instead of handing it to a handler that has no account to save it to.
+  const signedIn = Boolean(session?.user?.id);
   useEffect(() => {
-    if (!watchAvailable()) return;
+    if (!watchAvailable() || !signedIn) return;
 
     const unsubscribe = onWatchMessage((raw) => {
       const msg = parseWatchToPhone(raw);
@@ -392,8 +395,8 @@ export function WatchBridgeProvider({ children }: { children?: ReactNode }) {
     });
 
     return unsubscribe;
-    // `relayRecent` and `sendSettings` are stable: this subscribes exactly once.
-  }, [relayRecent, sendSettings]);
+    // `relayRecent` and `sendSettings` are stable: this subscribes once per sign-in.
+  }, [relayRecent, sendSettings, signedIn]);
 
   // A voice clip recorded on the watch arrives as a file. Transcribe it (Pro:
   // the voice-agent; otherwise on this phone), save what it says the way a

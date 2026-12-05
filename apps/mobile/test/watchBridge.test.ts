@@ -438,6 +438,13 @@ describe('WatchBridgeProvider', () => {
       expect(calls[0].amount).toBe(25000n);
     });
 
+    it('does not take watch messages while signed out, so the phone keeps them', async () => {
+      h.session = null;
+      renderHook(() => WatchBridgeProvider({}));
+      await settle();
+      expect(h.messageHandler).toBeNull();
+    });
+
     it('answers an expense from a watch on another relay version instead of dropping it', async () => {
       renderHook(() => WatchBridgeProvider({}));
       h.messageHandler!({ t: 'voiceAdd', id: 'v', transcript: 'tea 20', version: 2 });

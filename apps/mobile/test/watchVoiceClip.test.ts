@@ -190,7 +190,7 @@ describe('outcomeFromAgent (Pro path)', () => {
 });
 
 describe('processClip', () => {
-  const clip = { id: 'c1', durationMs: 4000, uri: 'file:///c/a.m4a' };
+  const clip = { id: 'c1', durationMs: 4000, uri: 'file:///c/a.m4a', where: {} };
   function deps(over: Partial<ClipDeps> = {}): ClipDeps {
     return {
       agentEnabled: false,

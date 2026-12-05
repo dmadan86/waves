@@ -208,8 +208,11 @@ function whenWhere(raw: Record<string, unknown>): WatchWhenWhere {
     if (!Number.isNaN(d.getTime()) && d.toISOString().slice(0, 10) === raw.on) out.on = raw.on;
   }
   // A property list may carry numbers as strings; accept both, like durationMs.
-  const lat = typeof raw.lat === 'string' ? Number(raw.lat) : raw.lat;
-  const lng = typeof raw.lng === 'string' ? Number(raw.lng) : raw.lng;
+  // A blank string is not a coordinate (Number('') is 0, a real place off Africa).
+  const num = (v: unknown): unknown =>
+    typeof v === 'string' ? (v.trim() === '' ? undefined : Number(v)) : v;
+  const lat = num(raw.lat);
+  const lng = num(raw.lng);
   if (
     typeof lat === 'number' &&
     typeof lng === 'number' &&
