@@ -5611,6 +5611,8 @@ export interface UiStrings {
   };
   /** Captures (A34): an expense caught before it has a group, kept in a personal inbox. */
   captures: {
+    watchWaitingTitle: string;
+    watchWaitingBody: string;
     /**
      * The reader's own state, which replaced the paragraph of instructions that
      * used to sit at the top of Review. An instruction is what you show somebody
@@ -15011,6 +15013,8 @@ const en: UiStrings = {
     pickCurrency: 'Currency, {currency}',
   },
   captures: {
+    watchWaitingTitle: 'Your watch expense is waiting',
+    watchWaitingBody: 'Open Waves to add it.',
     watching: 'Not checked yet',
     watchingSince: 'Checked {when}',
     checkingNow: 'Checking…',
@@ -24090,6 +24094,8 @@ const ta: UiStrings = {
     pickCurrency: 'நாணயம், {currency}',
   },
   captures: {
+    watchWaitingTitle: 'உங்கள் வாட்ச் செலவு காத்திருக்கிறது',
+    watchWaitingBody: 'சேர்க்க Waves-ஐத் திறக்கவும்.',
     watching: 'இன்னும் பார்க்கவில்லை',
     watchingSince: '{when} பார்க்கப்பட்டது',
     checkingNow: 'பார்க்கிறது…',
@@ -33162,6 +33168,8 @@ const hi: UiStrings = {
     pickCurrency: 'मुद्रा, {currency}',
   },
   captures: {
+    watchWaitingTitle: 'आपका वॉच वाला खर्च इंतज़ार में है',
+    watchWaitingBody: 'जोड़ने के लिए Waves खोलें।',
     watching: 'अभी तक देखा नहीं',
     watchingSince: '{when} देखा गया',
     checkingNow: 'देखा जा रहा है…',
@@ -42446,6 +42454,8 @@ const ar: UiStrings = {
     pickCurrency: 'العملة، {currency}',
   },
   captures: {
+    watchWaitingTitle: 'مصروف ساعتك في الانتظار',
+    watchWaitingBody: 'افتح Waves لإضافته.',
     watching: 'لم يتم التحقق بعد',
     watchingSince: 'تم التحقق {when}',
     checkingNow: 'جارٍ التحقق…',
