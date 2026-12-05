@@ -270,7 +270,10 @@ object WearRelay {
     private val _phoneConnected = MutableStateFlow<Boolean?>(null)
     val phoneConnected: StateFlow<Boolean?> = _phoneConnected
 
-    private const val NOT_CONNECTED = "Phone not connected. Saved here, will send when it is."
+    // How many are saved on the wrist, so a queued expense is never mistaken for a sent one.
+    private const val WAITING_SUFFIX = " saved here. Sends when your phone connects."
+    private fun waitingText(count: Int) =
+        (if (count == 1) "1 expense" else count.toString() + " expenses") + WAITING_SUFFIX
     private const val REFUSED = "Your phone couldn't add that. Open Waves to check."
 
     // Expenses outlive the screen that made them, so sending is not tied to a composition.
@@ -359,8 +362,8 @@ object WearRelay {
             val arr = loadPending(context)
             arr.put(message)
             prefs(context).edit().putString("pending", arr.toString()).commit()
+            _status.value = waitingText(arr.length())
         }
-        _status.value = NOT_CONNECTED
     }
 
     /**
@@ -380,8 +383,8 @@ object WearRelay {
                 remaining.put(item)
             }
             prefs(context).edit().putString("pending", remaining.toString()).commit()
-            if (remaining.length() > 0) _status.value = NOT_CONNECTED
-            else if (_status.value == NOT_CONNECTED) _status.value = null
+            if (remaining.length() > 0) _status.value = waitingText(remaining.length())
+            else if (_status.value?.endsWith(WAITING_SUFFIX) == true) _status.value = null
         }
     }
 
@@ -411,7 +414,9 @@ object WearRelay {
                 .put("id", UUID.randomUUID().toString())
                 .put("amount", amount.toString())
                 .put("currency", currency).put("note", note)
-                .apply { if (category != null) put("category", category) },
+                .apply { if (category != null) put("category", category) }
+                // The wearer's day: a queued add can reach the phone days later.
+                .put("on", java.time.LocalDate.now().toString()),
         )
         flushAsync(context)
     }
@@ -420,7 +425,8 @@ object WearRelay {
         enqueue(
             context,
             JSONObject().put("t", "voiceAdd").put("version", RELAY_VERSION)
-                .put("id", UUID.randomUUID().toString()).put("transcript", transcript),
+                .put("id", UUID.randomUUID().toString()).put("transcript", transcript)
+                .put("on", java.time.LocalDate.now().toString()),
         )
         flushAsync(context)
     }

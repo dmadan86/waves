@@ -10,6 +10,8 @@ import { describe, expect, it, vi } from 'vitest';
 import type { VoiceAgentResponse } from '@waves/core';
 
 import {
+  captureDay,
+  captureWhere,
   outcomeFromAgent,
   outcomeFromTranscript,
   parseWatchClip,
@@ -42,6 +44,7 @@ describe('parseWatchClip', () => {
       id: 'c1',
       durationMs: 3000,
       uri: 'file:///c/a.m4a',
+      where: { on: undefined, lat: undefined, lng: undefined },
     });
   });
 
@@ -187,7 +190,7 @@ describe('outcomeFromAgent (Pro path)', () => {
 });
 
 describe('processClip', () => {
-  const clip = { id: 'c1', durationMs: 4000, uri: 'file:///c/a.m4a' };
+  const clip = { id: 'c1', durationMs: 4000, uri: 'file:///c/a.m4a', where: {} };
   function deps(over: Partial<ClipDeps> = {}): ClipDeps {
     return {
       agentEnabled: false,
@@ -246,6 +249,25 @@ describe('processClip', () => {
   it('fails when recognition cannot run at all', async () => {
     const out = await processClip(clip, deps({ transcribe: vi.fn(async () => null) }));
     expect(out.result).toMatchObject({ status: 'error', error: 'failed' });
+  });
+});
+
+describe('captureDay / captureWhere', () => {
+  it("books the wearer's day and place, not the phone's at arrival", async () => {
+    const phone = vi.fn(async () => ({ lat: 13.08, lng: 80.27, name: null }));
+    expect(captureDay({ on: '2026-12-04' }, '2026-12-05')).toBe('2026-12-04');
+    expect(await captureWhere({ lat: 12.97, lng: 77.59 }, phone)).toEqual({
+      lat: 12.97,
+      lng: 77.59,
+      name: null,
+    });
+    expect(phone).not.toHaveBeenCalled();
+  });
+
+  it("falls back to the phone's day and place for an older watch", async () => {
+    const phone = vi.fn(async () => ({ lat: 13.08, lng: 80.27, name: null }));
+    expect(captureDay({}, '2026-12-05')).toBe('2026-12-05');
+    expect(await captureWhere({}, phone)).toEqual({ lat: 13.08, lng: 80.27, name: null });
   });
 });
 

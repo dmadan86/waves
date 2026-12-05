@@ -49,10 +49,11 @@ import {
 import { captureLocationIfGranted } from '@/lib/location';
 import {
   CLIP_TIMEOUT_MS,
+  captureDay,
+  captureWhere,
   clipFailure,
   outcomeFromTranscript,
   parseWatchClip,
-  placeForCapture,
   processClip,
   withTimeout,
   type WatchClip,
@@ -293,13 +294,25 @@ export function WatchBridgeProvider({ children }: { children?: ReactNode }) {
     t.captures.unassigned,
   ]);
 
-  // Subscribe once. Everything the handler needs comes from the refs above.
+  // Subscribe once someone is signed in. Everything the handler needs comes from the refs
+  // above. Until then nothing listens, so the native side keeps every watch expense on
+  // disk instead of handing it to a handler that has no account to save it to.
+  const signedIn = Boolean(session?.user?.id);
   useEffect(() => {
-    if (!watchAvailable()) return;
+    if (!watchAvailable() || !signedIn) return;
 
     const unsubscribe = onWatchMessage((raw) => {
       const msg = parseWatchToPhone(raw);
-      if (!msg) return;
+      if (!msg) {
+        // An expense this phone cannot read (a newer or older relay version, or a
+        // malformed one) is answered, never dropped in silence: the watch then
+        // warns instead of showing "Sent" for something that was not saved.
+        const kind = (raw as { t?: unknown } | null)?.t;
+        if (kind === 'quickAdd' || kind === 'voiceAdd') {
+          sendToWatch({ t: 'ack', ok: false, error: 'unsupported' });
+        }
+        return;
+      }
       sendSettings();
       void (async () => {
         const s = stateRef.current;
@@ -317,9 +330,9 @@ export function WatchBridgeProvider({ children }: { children?: ReactNode }) {
                 currency: booked.currency,
                 description: msg.note,
                 ...(msg.category ? { category: msg.category } : {}),
-                expenseDate: localDate(Date.now()),
+                expenseDate: captureDay(msg, localDate(Date.now())),
                 rawText: msg.note || null,
-                location: await placeForCapture(captureLocationIfGranted),
+                location: await captureWhere(msg, captureLocationIfGranted),
                 parsed: WATCH_SOURCE,
               });
               // No recent relay here: the write is only queued at this point,
@@ -346,14 +359,14 @@ export function WatchBridgeProvider({ children }: { children?: ReactNode }) {
               // multi-expense utterance keeps server-generated ids — a replay of
               // that rarer case can duplicate, a documented v1 limitation.
               const single = outcome.captures.length === 1;
-              const location = await placeForCapture(captureLocationIfGranted);
+              const location = await captureWhere(msg, captureLocationIfGranted);
               for (const item of outcome.captures) {
                 await createRef.current.mutateAsync({
                   captureId: single ? msg.id : undefined,
                   amount: item.amountMinor,
                   currency: item.currency,
                   description: item.note,
-                  expenseDate: localDate(Date.now()),
+                  expenseDate: captureDay(msg, localDate(Date.now())),
                   rawText: msg.transcript,
                   location,
                   ...(item.targetGroupId ? { targetGroupId: item.targetGroupId } : {}),
@@ -382,8 +395,8 @@ export function WatchBridgeProvider({ children }: { children?: ReactNode }) {
     });
 
     return unsubscribe;
-    // `relayRecent` and `sendSettings` are stable: this subscribes exactly once.
-  }, [relayRecent, sendSettings]);
+    // `relayRecent` and `sendSettings` are stable: this subscribes once per sign-in.
+  }, [relayRecent, sendSettings, signedIn]);
 
   // A voice clip recorded on the watch arrives as a file. Transcribe it (Pro:
   // the voice-agent; otherwise on this phone), save what it says the way a
@@ -401,7 +414,7 @@ export function WatchBridgeProvider({ children }: { children?: ReactNode }) {
     runClip.current = (clip) => {
       void (async () => {
         const s = stateRef.current;
-        const today = localDate(Date.now());
+        const today = captureDay(clip.where, localDate(Date.now()));
         try {
           // Bounded, so a recogniser that never answers still ends in an answer.
           const outcome = await withTimeout(
@@ -420,7 +433,7 @@ export function WatchBridgeProvider({ children }: { children?: ReactNode }) {
             clipFailure('failed'),
           );
           const single = outcome.captures.length === 1;
-          const location = await placeForCapture(captureLocationIfGranted);
+          const location = await captureWhere(clip.where, captureLocationIfGranted);
           for (const item of outcome.captures) {
             await createRef.current.mutateAsync({
               captureId: single ? clip.id : undefined,

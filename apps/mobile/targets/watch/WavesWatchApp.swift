@@ -1,4 +1,5 @@
 import SwiftUI
+import CoreLocation
 import WatchConnectivity
 
 // Waves — Apple Watch companion.
@@ -39,7 +40,7 @@ enum VoiceOutcome: Equatable {
   case failed(String)
 }
 
-final class WatchRelay: NSObject, ObservableObject, WCSessionDelegate {
+final class WatchRelay: NSObject, ObservableObject, WCSessionDelegate, CLLocationManagerDelegate {
   @Published var recent: [RecentItem] = []
   @Published var recentCount: Int = 5
   /// The phone's default currency from the last `settings` message, kept across
@@ -54,19 +55,57 @@ final class WatchRelay: NSObject, ObservableObject, WCSessionDelegate {
   @Published var reachable: Bool = false
   /// An expense this watch sent that WatchConnectivity could not deliver.
   @Published var lastSendFailed: Bool = false
+  /// Expenses and clips handed to WatchConnectivity that have not reached the phone yet.
+  @Published var waiting: Int = 0
   /// The latest voice clip's journey, shown on the Speak screen.
   @Published var voiceOutcome: VoiceOutcome = .idle
   private var currentClipId: String?
   private var queuedTimer: Timer?
 
   private var session: WCSession? { WCSession.isSupported() ? WCSession.default : nil }
+  private let locator = CLLocationManager()
 
   override init() {
     super.init()
+    locator.delegate = self
+    locator.desiredAccuracy = kCLLocationAccuracyHundredMeters
     guard let session else { return }
     session.delegate = self
     session.activate()
   }
+
+  /// When and where this capture happened, from the wrist. It can reach the phone
+  /// hours later, so the phone's clock and GPS at arrival would be wrong. A fix
+  /// older than 10 minutes is left out; the phone then uses its own.
+  private func whenWhere() -> [String: Any] {
+    let day = DateFormatter()
+    day.calendar = Calendar(identifier: .gregorian)
+    day.locale = Locale(identifier: "en_US_POSIX")
+    day.timeZone = .current
+    day.dateFormat = "yyyy-MM-dd"
+    var out: [String: Any] = ["on": day.string(from: Date())]
+    switch locator.authorizationStatus {
+    case .notDetermined:
+      locator.requestWhenInUseAuthorization()
+    case .authorizedWhenInUse, .authorizedAlways:
+      if let fix = locator.location, fix.timestamp.timeIntervalSinceNow > -600 {
+        out["lat"] = fix.coordinate.latitude
+        out["lng"] = fix.coordinate.longitude
+      }
+      locator.requestLocation() // fresh for the next one
+    default:
+      break
+    }
+    return out
+  }
+
+  func locationManagerDidChangeAuthorization(_ manager: CLLocationManager) {
+    if manager.authorizationStatus == .authorizedWhenInUse || manager.authorizationStatus == .authorizedAlways {
+      manager.requestLocation()
+    }
+  }
+  func locationManager(_ manager: CLLocationManager, didUpdateLocations locations: [CLLocation]) {}
+  func locationManager(_ manager: CLLocationManager, didFailWithError error: Error) {}
 
   // Matches @waves/core's WATCH_RELAY_VERSION so a version-skewed phone rejects us.
   private let relayVersion = 1
@@ -87,7 +126,7 @@ final class WatchRelay: NSObject, ObservableObject, WCSessionDelegate {
       "id": UUID().uuidString,
       "amount": String(amount),
       "note": note,
-    ]
+    ].merging(whenWhere()) { current, _ in current }
     if let category { payload["category"] = category }
     // Echoed so the phone can tell a watch holding its current settings from a stale one.
     if let currency {
@@ -103,7 +142,8 @@ final class WatchRelay: NSObject, ObservableObject, WCSessionDelegate {
 
   func voiceAdd(_ transcript: String) {
     lastAckOk = nil
-    lastSendFailed = !send(["t": "voiceAdd", "id": UUID().uuidString, "transcript": transcript])
+    let payload: [String: Any] = ["t": "voiceAdd", "id": UUID().uuidString, "transcript": transcript]
+    lastSendFailed = !send(payload.merging(whenWhere()) { current, _ in current })
   }
 
   /// Send a recorded clip to the phone with `transferFile`, which is queued and
@@ -122,7 +162,9 @@ final class WatchRelay: NSObject, ObservableObject, WCSessionDelegate {
     session.transferFile(
       url,
       metadata: ["t": "voiceClip", "id": id, "durationMs": durationMs, "version": relayVersion]
+        .merging(whenWhere()) { current, _ in current }
     )
+    refreshWaiting()
     // transferFile alone waits until Waves next runs on the phone. A live message
     // wakes the iOS app in the background, which then takes the queued file now.
     if session.isReachable {
@@ -159,17 +201,46 @@ final class WatchRelay: NSObject, ObservableObject, WCSessionDelegate {
   /// caller (an expense send) must surface that rather than assume it left.
   /// `requestRecent` ignores the result — a missed recent-list refresh is not a
   /// lost expense and must not raise the expense-drop warning.
+  /// Counted from WatchConnectivity's own queue, so it is right after a relaunch too.
+  private func refreshWaiting() {
+    guard let session else { return }
+    let expenses = session.outstandingUserInfoTransfers.filter {
+      let kind = $0.userInfo["t"] as? String
+      return kind == "quickAdd" || kind == "voiceAdd"
+    }.count
+    let count = expenses + session.outstandingFileTransfers.count
+    DispatchQueue.main.async { self.waiting = count }
+  }
+
   @discardableResult
   private func send(_ message: [String: Any]) -> Bool {
     guard let session, session.activationState == .activated else { return false }
     var payload = message
     payload["version"] = relayVersion
+    let kind = message["t"] as? String
+    if kind == "quickAdd" || kind == "voiceAdd" {
+      // An expense always goes through Apple's queue, which survives the phone
+      // app being closed, the phone being off and either device restarting. A
+      // live sendMessage can report success and still be lost (seen on a phone
+      // that was switched off). The live message is only a nudge that wakes the
+      // phone app to take the queue now; requestRecent is harmless to repeat.
+      session.transferUserInfo(payload)
+      refreshWaiting()
+      if session.isReachable {
+        session.sendMessage(
+          ["t": "requestRecent", "count": recentCount, "version": relayVersion],
+          replyHandler: nil, errorHandler: nil)
+      }
+      return true
+    }
     if session.isReachable {
-      session.sendMessage(payload, replyHandler: nil) { _ in
+      session.sendMessage(payload, replyHandler: nil) { [weak self] _ in
         session.transferUserInfo(payload)
+        self?.refreshWaiting()
       }
     } else {
       session.transferUserInfo(payload)
+      refreshWaiting()
     }
     return true
   }
@@ -185,6 +256,7 @@ final class WatchRelay: NSObject, ObservableObject, WCSessionDelegate {
       self.reachable = session.isReachable
       if activationState == .activated { self.requestRecent() }
     }
+    refreshWaiting()
   }
 
   func session(_ session: WCSession, didReceiveMessage message: [String: Any]) {
@@ -201,6 +273,7 @@ final class WatchRelay: NSObject, ObservableObject, WCSessionDelegate {
 
   func sessionReachabilityDidChange(_ session: WCSession) {
     DispatchQueue.main.async { self.reachable = session.isReachable }
+    refreshWaiting()
   }
 
   /**
@@ -221,6 +294,7 @@ final class WatchRelay: NSObject, ObservableObject, WCSessionDelegate {
     didFinish userInfoTransfer: WCSessionUserInfoTransfer,
     error: Error?
   ) {
+    refreshWaiting()
     let kind = userInfoTransfer.userInfo["t"] as? String
     guard kind == "quickAdd" || kind == "voiceAdd" else { return }
     let failed = error != nil
@@ -235,6 +309,7 @@ final class WatchRelay: NSObject, ObservableObject, WCSessionDelegate {
     error: Error?
   ) {
     try? FileManager.default.removeItem(at: fileTransfer.file.fileURL)
+    refreshWaiting()
     guard error != nil else { return }
     DispatchQueue.main.async {
       self.queuedTimer?.invalidate()
