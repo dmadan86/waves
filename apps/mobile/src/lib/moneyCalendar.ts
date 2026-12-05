@@ -294,6 +294,21 @@ export function gridRows<T>(cells: readonly (T | null)[]): (T | null)[][] {
   return rows;
 }
 
+/** The next payment going out (default currency, priced) from `today`: its date, what falls due that day, and how many items. */
+export function nextUp(
+  items: readonly DueItem[],
+  today: string,
+  dc: string,
+): { date: string; total: bigint; count: number } | null {
+  const out = items.filter(
+    (i) => !i.income && i.amount > 0n && i.currency === dc && i.date >= today,
+  );
+  const date = out[0]?.date;
+  if (date === undefined) return null;
+  const day = out.filter((i) => i.date === date);
+  return { date, total: day.reduce((n, i) => n + i.amount, 0n), count: day.length };
+}
+
 export function filterItems(items: readonly DueItem[], filter: DueFilter): DueItem[] {
   switch (filter) {
     case 'bills':

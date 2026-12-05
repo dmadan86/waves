@@ -5,11 +5,11 @@ import { randomUUID } from 'expo-crypto';
 import { Pressable, ScrollView, View } from 'react-native';
 
 import { encodeRecurring } from '@waves/core';
-import { Button, Row, Screen, Text, useTheme } from '@waves/ui';
+import Ionicons from '@expo/vector-icons/Ionicons';
+import { Button, iconSize, Row, Screen, Text, useTheme } from '@waves/ui';
 
-import { useDueMoney } from '@/components/home/ComingUpHome';
+import { addBillRoute, useDueMoney } from '@/components/home/ComingUpHome';
 import {
-  EmptyCard,
   ListCard,
   ListItem,
   PlainHeader,
@@ -25,6 +25,21 @@ import { useToast } from '@/lib/toast';
 import { useBottomClearance } from '@/lib/clearance';
 import { bigBills, bigBillsStatus, bigOneOffMin, FUND_CATEGORY } from '@/lib/moneyCalendar';
 import { dateTimeFormat } from '@/lib/dateTimeFormat';
+
+/** The mockup's purple for School Fees: no theme token is purple; the alpha soft tint reads in both themes. */
+const PURPLE = '#7C4DCC';
+
+/** Prefill the add flow with an example's name (Personal's form takes `note`; a group's has no such param). */
+function addRoute(groupId: string | undefined, note: string): never {
+  return (
+    groupId
+      ? addBillRoute(groupId)
+      : {
+          pathname: '/personal/entry',
+          params: { repeats: '1', addRecurring: '1', note },
+        }
+  ) as never;
+}
 
 export function BigBills({
   groupId,
@@ -53,6 +68,33 @@ export function BigBills({
   const startMonth = Number(today.slice(5, 7)) - 1;
   const initial = dateTimeFormat(locale, { month: 'narrow', timeZone: 'UTC' });
   const when = dateTimeFormat(locale, { month: 'short', timeZone: 'UTC' });
+
+  const examples: {
+    label: string;
+    icon: keyof typeof Ionicons.glyphMap;
+    color: string;
+    soft: string;
+  }[] = [
+    {
+      label: c.exInsurance,
+      icon: 'shield-checkmark-outline',
+      color: theme.color.brand,
+      soft: theme.color.brandSoft,
+    },
+    { label: c.exSchool, icon: 'school-outline', color: PURPLE, soft: `${PURPLE}22` },
+    {
+      label: c.exTax,
+      icon: 'home-outline',
+      color: theme.color.positive,
+      soft: theme.color.positiveSoft,
+    },
+    {
+      label: c.exVehicle,
+      icon: 'car-outline',
+      color: theme.color.warning,
+      soft: theme.color.warningSoft,
+    },
+  ];
 
   const start = async (): Promise<void> => {
     setSaving(true);
@@ -95,7 +137,83 @@ export function BigBills({
         showsVerticalScrollIndicator={false}
       >
         {big.total === 0n ? (
-          <EmptyCard icon="umbrella-outline" title={c.nothingBig} helper={c.bigEmptyHelp} />
+          <>
+            <View
+              style={{
+                alignItems: 'center',
+                gap: theme.spacing.sm,
+                paddingVertical: theme.spacing.lg,
+              }}
+            >
+              <View
+                accessibilityElementsHidden
+                importantForAccessibility="no-hide-descendants"
+                style={{
+                  width: 72,
+                  height: 72,
+                  borderRadius: theme.radius.lg,
+                  alignItems: 'center',
+                  justifyContent: 'center',
+                  backgroundColor: theme.color.brandSoft,
+                }}
+              >
+                <Ionicons name="calendar-outline" size={iconSize.xl} color={theme.color.brand} />
+              </View>
+              <Text style={{ fontSize: 20, fontWeight: '800', textAlign: 'center' }}>
+                {c.nothingBig}
+              </Text>
+              <Text tone="muted" style={{ textAlign: 'center' }}>
+                {c.bigEmptyHelp}
+              </Text>
+              <Button
+                label={c.addBigBill}
+                icon={<Ionicons name="add" size={iconSize.lg} color={theme.color.onBrand} />}
+                onPress={() => router.push(addBillRoute(groupId))}
+              />
+            </View>
+            <SectionHeader title={c.examples} />
+            <Row style={{ gap: theme.spacing.sm }}>
+              {examples.map((ex) => (
+                <Pressable
+                  key={ex.label}
+                  accessibilityRole="button"
+                  accessibilityLabel={ex.label}
+                  onPress={() => router.push(addRoute(groupId, ex.label))}
+                  style={{
+                    flex: 1,
+                    alignItems: 'center',
+                    gap: theme.spacing.xs,
+                    paddingVertical: theme.spacing.md,
+                    paddingHorizontal: theme.spacing.xs,
+                    borderRadius: theme.radius.lg,
+                    borderWidth: 1,
+                    borderColor: theme.color.border,
+                    backgroundColor: theme.color.surface,
+                  }}
+                >
+                  <View
+                    style={{
+                      width: 40,
+                      height: 40,
+                      borderRadius: 20,
+                      alignItems: 'center',
+                      justifyContent: 'center',
+                      backgroundColor: ex.soft,
+                    }}
+                  >
+                    <Ionicons name={ex.icon} size={iconSize.lg} color={ex.color} />
+                  </View>
+                  <Text
+                    variant="caption"
+                    style={{ fontWeight: '600', textAlign: 'center' }}
+                    numberOfLines={2}
+                  >
+                    {ex.label}
+                  </Text>
+                </Pressable>
+              ))}
+            </Row>
+          </>
         ) : (
           <>
             <StandardCard style={{ gap: theme.spacing.md }}>

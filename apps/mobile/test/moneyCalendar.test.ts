@@ -14,6 +14,7 @@ import {
   filterItems,
   gridRows,
   monthGrid,
+  nextUp,
   summarizeDue,
   vehicleSources,
   type DueSource,
@@ -147,6 +148,15 @@ describe('calendar', () => {
     expect(five?.kinds).toEqual(['bill']);
     expect(grid.find((c) => c?.day === 22)?.kinds).toEqual(['loan']);
     expect(grid.filter((c) => c !== null)).toHaveLength(31);
+  });
+  it('finds the next payment going out and what falls due that day', () => {
+    expect(nextUp(items, '2026-12-01', 'INR')).toEqual({
+      date: '2026-12-05',
+      total: 1000n,
+      count: 1,
+    });
+    expect(nextUp(items, '2026-12-23', 'INR')).toBeNull();
+    expect(nextUp(items, '2026-12-01', 'USD')).toBeNull();
   });
   it('starts the week on the given weekday (Sunday-first for US)', () => {
     // 1 Dec 2026 is a Tuesday: two blanks when the week starts on Sunday.
