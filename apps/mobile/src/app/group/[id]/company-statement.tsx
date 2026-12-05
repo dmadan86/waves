@@ -109,6 +109,8 @@ export default function CompanyStatementScreen() {
   const dotsRef = useRef<View>(null);
   const scrollRef = useRef<ScrollViewType>(null);
   const permsRef = useRef<View>(null);
+  const editRef = useRef<View>(null);
+  const [editMenu, setEditMenu] = useState<MenuAnchor | null | false>(false);
   const [tab, setTab] = useState<EmployeeTab>('overview');
   const [attMonth, setAttMonth] = useState(todayIso().slice(0, 7));
   const [period, setPeriod] = useState<CompanyPeriod>('all');
@@ -271,6 +273,55 @@ export default function CompanyStatementScreen() {
     { value: 'expenses' as const, label: t.company.expenses, icon: 'receipt-outline' as const },
     { value: 'details' as const, label: t.company.tabDetails, icon: 'person-outline' as const },
   ];
+  // The Edit pill lists every field the viewer may change, each opening its own editor.
+  const editItems: OverflowMenuItem[] = member
+    ? [
+        { icon: 'id-card-outline', label: t.company.employeeId, onPress: openIdEditor },
+        ...(canType
+          ? [
+              {
+                icon: 'briefcase-outline' as const,
+                label: t.company.employmentType,
+                onPress: () => setTypeOpen(true),
+              },
+            ]
+          : []),
+        ...(employee
+          ? [
+              {
+                icon: 'people-outline' as const,
+                label: t.company.department,
+                onPress: () => setDepartmentOpen(true),
+              },
+              {
+                icon: 'wallet-outline' as const,
+                label: t.company.rateTitle,
+                onPress: () => {
+                  setRateError(null);
+                  setRateOpen(true);
+                },
+              },
+              {
+                icon: 'car-outline' as const,
+                label: t.company.detailMileage,
+                onPress: () => {
+                  setKmError(null);
+                  setKmOpen(true);
+                },
+              },
+            ]
+          : []),
+        ...(canDates
+          ? [
+              {
+                icon: 'calendar-outline' as const,
+                label: `${t.company.joiningDate} · ${t.calendar.birthday}`,
+                onPress: () => setDatesOpen(true),
+              },
+            ]
+          : []),
+      ]
+    : [];
   const { due, total: dueTotal } =
     member && detail ? employeeDue(view.entries, member.id) : { due: [], total: 0n };
 
@@ -367,7 +418,6 @@ export default function CompanyStatementScreen() {
                   <AttendanceMonth
                     groupId={groupId}
                     memberId={member.id}
-                    list
                     month={attMonth}
                     onMonth={setAttMonth}
                   />
@@ -412,6 +462,32 @@ export default function CompanyStatementScreen() {
                       >
                         {t.company.employeeDetails}
                       </Text>
+                      {canEdit ? (
+                        <Pressable
+                          ref={editRef}
+                          accessibilityRole="button"
+                          accessibilityLabel={t.common.edit}
+                          hitSlop={6}
+                          onPress={() => measureAnchor(editRef, (a) => setEditMenu(a))}
+                          style={{
+                            flexDirection: 'row',
+                            alignItems: 'center',
+                            gap: 4,
+                            paddingHorizontal: theme.spacing.md,
+                            minHeight: 32,
+                            borderRadius: theme.radius.pill,
+                            backgroundColor: theme.color.brandSoft,
+                          }}
+                        >
+                          <Ionicons name="pencil" size={iconSize.sm} color={theme.color.brand} />
+                          <Text
+                            variant="caption"
+                            style={{ color: theme.color.brand, fontWeight: '700' }}
+                          >
+                            {t.common.edit}
+                          </Text>
+                        </Pressable>
+                      ) : null}
                     </View>
                     <DetailRow
                       icon="id-card-outline"
@@ -519,6 +595,7 @@ export default function CompanyStatementScreen() {
                             : undefined
                         }
                       />
+                      <View style={{ width: 1, backgroundColor: theme.color.border }} />
                       <RateTile
                         icon="car-outline"
                         label={t.company.detailMileage}
@@ -567,6 +644,12 @@ export default function CompanyStatementScreen() {
           ) : null}
         </ScenicBody>
       </ScrollView>
+      <OverflowMenu
+        visible={editMenu !== false}
+        onClose={() => setEditMenu(false)}
+        items={editItems}
+        anchor={editMenu || null}
+      />
       <OverflowMenu
         visible={menuOpen}
         onClose={() => setMenuOpen(false)}

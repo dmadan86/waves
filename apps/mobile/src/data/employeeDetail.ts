@@ -27,6 +27,21 @@ export function monthCounts(
   return { ...c, daysInMonth };
 }
 
+/** The month's calendar cells: empty cells before the 1st (for a week starting on `start`, 0 = Sunday), then every date as YYYY-MM-DD. */
+export function monthCells(month: string, start: number): (string | null)[] {
+  const [y, m] = month.split('-').map(Number);
+  const first = new Date(Date.UTC(y!, m! - 1, 1)).getUTCDay();
+  const days = new Date(Date.UTC(y!, m!, 0)).getUTCDate();
+  const lead = (first - start + 7) % 7;
+  return [
+    ...Array<null>(lead).fill(null),
+    ...Array.from({ length: days }, (_, i) => `${month}-${String(i + 1).padStart(2, '0')}`),
+  ];
+}
+
+/** Sunday or Saturday: the days the calendar paints red. */
+export const isWeekend = (weekday: number): boolean => weekday === 0 || weekday === 6;
+
 /** "2026-10" moved by n months, safe across year ends. */
 export function shiftMonth(month: string, n: number): string {
   const [y, m] = month.split('-').map(Number);

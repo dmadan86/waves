@@ -4,7 +4,8 @@ import { randomUUID } from 'expo-crypto';
 import { ScrollView } from 'react-native';
 import { useFocusEffect } from 'expo-router';
 import { isSelfMadeTask, type CompanyWorkSetPayload } from '@waves/core';
-import { Button, Text, useTheme } from '@waves/ui';
+import Ionicons from '@expo/vector-icons/Ionicons';
+import { Button, iconSize, Text, useTheme } from '@waves/ui';
 import { CompanyCalendarGrid } from '@/components/company/CompanyCalendarGrid';
 import { OverflowMenu, type OverflowMenuItem } from '@/components/OverflowMenu';
 import { ScenicBody } from '@/components/standard';
@@ -27,10 +28,10 @@ import {
   filterWork,
   canChangeTask,
   groupWorkTasks,
-  isLate,
   isOwnTask,
   maxTaskDay,
   taskDayTones,
+  taskStatCounts,
   type WorkMode,
 } from '@/lib/companyWork';
 import { WorkTaskSections } from './WorkTaskSections';
@@ -245,37 +246,40 @@ export default function DailyWorkView({
           ) : (
             <>
               {memberId && access.canManage && access.assignees.some((p) => p.id === memberId) ? (
-                <Button label={t.company.workAdd} onPress={openAdd} disabled={busy} />
+                <Button
+                  label={t.company.workAdd}
+                  onPress={openAdd}
+                  disabled={busy}
+                  icon={<Ionicons name="add" size={iconSize.md} color={theme.color.onBrand} />}
+                />
               ) : null}
               <WorkToolbar
                 mode={access.canManage ? mode : null}
                 onMode={setMode}
                 query={query}
                 onQueryChange={setQuery}
-                onMore={(a) => setMoreAnchor(a ?? 'open')}
+                onMore={memberId ? undefined : (a) => setMoreAnchor(a ?? 'open')}
+                modes={memberId ? ['date', 'status'] : undefined}
                 title={embedded ? t.company.teamTabTasks : undefined}
                 onAdd={access.assignees.length > 0 ? openAdd : undefined}
               />
-              <TaskStatTiles
-                all={ownTasks.length}
-                overdue={ownTasks.filter((task) => isLate(task, today)).length}
-                dueToday={
-                  ownTasks.filter((task) => task.status !== 'done' && task.day === today).length
-                }
-                completed={ownTasks.filter((task) => task.status === 'done').length}
-              />
-              <CompanyCalendarGrid
-                year={cal.year}
-                month={cal.month}
-                items={[]}
-                selectedDay={dayFilter ?? today}
-                onSelect={(day) => setDayFilter(day === dayFilter ? null : day)}
-                onMonthChange={(year, month) => {
-                  setCal({ year, month });
-                  setDayFilter(null);
-                }}
-                dots={Object.fromEntries(Object.entries(tones).map(([d, k]) => [d, toneColor[k]]))}
-              />
+              <TaskStatTiles {...taskStatCounts(ownTasks, today)} doneBlue={!!memberId} />
+              {memberId ? null : (
+                <CompanyCalendarGrid
+                  year={cal.year}
+                  month={cal.month}
+                  items={[]}
+                  selectedDay={dayFilter ?? today}
+                  onSelect={(day) => setDayFilter(day === dayFilter ? null : day)}
+                  onMonthChange={(year, month) => {
+                    setCal({ year, month });
+                    setDayFilter(null);
+                  }}
+                  dots={Object.fromEntries(
+                    Object.entries(tones).map(([d, k]) => [d, toneColor[k]]),
+                  )}
+                />
+              )}
               <WorkTaskSections
                 groupId={id}
                 sections={grouped.sections}

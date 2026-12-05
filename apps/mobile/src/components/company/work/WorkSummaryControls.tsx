@@ -59,13 +59,17 @@ export function WorkToolbar({
   onMore,
   title,
   onAdd,
+  modes,
 }: {
   /** Null hides the switch (an employee only sees their own tasks). */
   mode: WorkMode | null;
   onMode: (mode: WorkMode) => void;
   query: string;
   onQueryChange: (value: string) => void;
-  onMore: (anchor: MenuAnchor | null) => void;
+  /** Omitted: no ⋮ (one person's tasks have nothing to export or switch). */
+  onMore?: (anchor: MenuAnchor | null) => void;
+  /** Which switch options to show (default all): one person's tasks leave out By person. */
+  modes?: readonly WorkMode[];
   /** The Tasks page header: title with its subtitle, and the brand Add pill for those who can add. */
   title?: string;
   onAdd?: () => void;
@@ -129,13 +133,15 @@ export function WorkToolbar({
       >
         <Ionicons name="search-outline" size={iconSize.base} color={theme.color.text} />
       </Pressable>
-      <Anchored onAnchor={onMore} label={t.company.workFilter} style={round}>
-        <Ionicons
-          name={title ? 'options-outline' : 'ellipsis-vertical'}
-          size={iconSize.base}
-          color={theme.color.text}
-        />
-      </Anchored>
+      {onMore ? (
+        <Anchored onAnchor={onMore} label={t.company.workFilter} style={round}>
+          <Ionicons
+            name={title ? 'options-outline' : 'ellipsis-vertical'}
+            size={iconSize.base}
+            color={theme.color.text}
+          />
+        </Anchored>
+      ) : null}
       {title && onAdd ? (
         <Pressable
           accessibilityRole="button"
@@ -181,7 +187,7 @@ export function WorkToolbar({
                 borderColor: theme.color.border,
               }}
             >
-              {MODES.map((option) => {
+              {MODES.filter((option) => !modes || modes.includes(option.value)).map((option) => {
                 const on = option.value === mode;
                 const ink = on ? theme.color.onBrand : theme.color.textMuted;
                 return (
