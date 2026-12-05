@@ -48,6 +48,7 @@ import { joinFailureKind, type JoinFailure } from '@/lib/joinFailure';
 import { pendingInvite } from '@/lib/pendingInvite';
 import { expectGroup } from '@/lib/groupArrival';
 import { useRememberSpace } from '@/lib/useSpaces';
+import { requestPhonePrompt } from '@/lib/phonePrompt';
 import { requestJoinPushPrompt } from '@/lib/pushPromptStore';
 import { router, useGoBack } from '@/lib/navigation';
 import { useToast } from '@/lib/toast';
@@ -196,6 +197,7 @@ export default function JoinScreen() {
       if (result.group.name) toast.show(fill(t.misc.joinedToast, { name: result.group.name }));
       // A good moment to offer notifications, if the phone is not yet set up.
       requestJoinPushPrompt(result.group.name);
+      requestPhonePrompt();
     } catch (caught) {
       setError(
         isAccountRequired(caught)
