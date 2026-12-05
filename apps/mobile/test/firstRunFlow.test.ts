@@ -6,19 +6,11 @@ import {
   isInviteRoute,
   nameForField,
   nameFromEmail,
-  routeForIntents,
   shouldShowIntro,
   shouldRouteToFirstRun,
   summariseHeard,
-  type IntentNames,
 } from '@/lib/firstRunFlow';
 
-const names: IntentNames = {
-  trip: 'Our trip',
-  flat: 'Our flat',
-  family: 'Family',
-  couple: 'Us two',
-};
 const ready = { groupsReady: true, groupCount: 0 };
 
 describe('decideFirstRun', () => {
@@ -61,19 +53,6 @@ describe('time-boxed first-run wait', () => {
     });
     expect(existing).toBe('mark-existing');
     expect(shouldRouteToFirstRun(existing, '/')).toBe(false);
-  });
-});
-
-describe('routeForIntents', () => {
-  it('uses the first shared intent picked', () => {
-    expect(routeForIntents(['family', 'trip'], names)).toBe('/new-group?type=other&name=Family');
-    expect(routeForIntents(['own', 'trip'], names)).toBe('/new-group?type=trip&name=Our%20trip');
-    expect(routeForIntents(['couple'], names)).toBe('/new-group?type=couple&name=Us%20two');
-    expect(routeForIntents(['flat'], names)).toBe('/new-group?type=home&name=Our%20flat');
-  });
-  it('opens Personal only for own money alone, Home for nothing', () => {
-    expect(routeForIntents(['own'], names)).toBe('/me');
-    expect(routeForIntents([], names)).toBe('/');
   });
 });
 

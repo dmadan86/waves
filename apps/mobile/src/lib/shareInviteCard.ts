@@ -35,14 +35,17 @@ export interface ShareInviteCardOptions {
  * and it is captured whole. If capture or native sharing is unavailable, the
  * caller's link-only share remains the fallback.
  */
-export async function shareInviteCard(options: ShareInviteCardOptions): Promise<void> {
+/** `'cancelled'` when the person closed the share sheet without sharing. */
+export async function shareInviteCard(
+  options: ShareInviteCardOptions,
+): Promise<'done' | 'cancelled'> {
   try {
     // The native share does not need expo-sharing, so only a card-only share
     // is cut short by its absence.
     const withText = options.text != null && options.target != null;
     if (!withText && !(await Sharing.isAvailableAsync())) {
       await options.fallback();
-      return;
+      return 'done';
     }
 
     const base64 = await captureRef(options.cardRef, {
@@ -55,7 +58,7 @@ export async function shareInviteCard(options: ShareInviteCardOptions): Promise<
     });
     if (!base64) {
       await options.fallback();
-      return;
+      return 'done';
     }
 
     const file = new FileSystem.File(FileSystem.Paths.cache, options.filename);
@@ -70,10 +73,11 @@ export async function shareInviteCard(options: ShareInviteCardOptions): Promise<
         subject: options.subject,
         target: options.target,
       });
-      if (result === 'shared' || result === 'cancelled') return;
+      if (result === 'shared' || result === 'cancelled')
+        return result === 'shared' ? 'done' : 'cancelled';
       if (options.target !== 'any' || !(await Sharing.isAvailableAsync())) {
         await options.fallback();
-        return;
+        return 'done';
       }
     }
     await Sharing.shareAsync(file.uri, {
@@ -84,4 +88,5 @@ export async function shareInviteCard(options: ShareInviteCardOptions): Promise<
   } catch {
     await options.fallback();
   }
+  return 'done';
 }

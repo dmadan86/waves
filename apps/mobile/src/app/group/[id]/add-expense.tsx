@@ -3,6 +3,7 @@ import { RowTile } from '@/components/standard';
 import { withScanCredits } from '@/lib/scanCredits';
 import { quietAdsFor } from '@/lib/adSensitiveMoment';
 import { afterGroupExpense, startAdSession, prewarmExpenseAd } from '@/lib/adGates';
+import { requestFirstExpensePushPrompt } from '@/lib/pushPromptStore';
 import { useEffect, useMemo, useRef, useState } from 'react';
 import { useQuery, useQueryClient } from '@tanstack/react-query';
 import DateTimePicker, {
@@ -1861,6 +1862,7 @@ function AddExpenseScreen() {
         'positive',
       );
       router.back();
+      if (!expenseId) void requestFirstExpensePushPrompt();
       if (viewerId && !movedFrom) {
         void afterGroupExpense(
           viewerId,
