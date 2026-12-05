@@ -202,7 +202,9 @@ describe('WatchBridgeProvider', () => {
     h.count = 3;
     h.currency = 'AED';
     renderHook(() => WatchBridgeProvider({}));
-    expect(sentOf('settings')).toEqual([{ t: 'settings', recentCount: 3, currency: 'AED', audioVoice: expect.any(Boolean) }]);
+    expect(sentOf('settings')).toEqual([
+      { t: 'settings', recentCount: 3, currency: 'AED', audioVoice: expect.any(Boolean) },
+    ]);
     expect(sentOf('recent')).toHaveLength(1);
     expect((sentOf('recent')[0]!.items as unknown[]).length).toBe(1);
   });
@@ -352,7 +354,9 @@ describe('WatchBridgeProvider', () => {
       h.sent = [];
       h.messageHandler!({ t: 'requestRecent', count: 5 });
       await settle();
-      expect(sentOf('settings')).toEqual([{ t: 'settings', recentCount: 5, currency: 'INR', audioVoice: expect.any(Boolean) }]);
+      expect(sentOf('settings')).toEqual([
+        { t: 'settings', recentCount: 5, currency: 'INR', audioVoice: expect.any(Boolean) },
+      ]);
       h.messageHandler!({ t: 'quickAdd', id: 's2', amount: '1', currency: 'USD', note: '' });
       await settle();
       expect(sentOf('settings')).toHaveLength(2);
