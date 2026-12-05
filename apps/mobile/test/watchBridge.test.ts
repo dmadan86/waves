@@ -195,11 +195,13 @@ describe('buildRecentItems', () => {
     });
   });
 
-  it('does not offer a repeat for a fractional amount, a settle-up or a nameless row', () => {
+  it('does not offer a repeat for a fractional amount, a settle-up, a nameless or foreign-currency row', () => {
     const rows = [
       activity('a1', { payload: { description: 'Tea', amount: '1250', currency: 'INR' } }),
       activity('a2', { verb: 'settled' }),
       activity('a3', { payload: { amount: '5000', currency: 'INR' } }),
+      // Another currency: the phone would re-book it as INR, so no one-tap repeat.
+      activity('a4', { payload: { description: 'Cab', amount: '2000', currency: 'USD' } }),
     ];
     for (const item of buildRecentItems(rows as never, 5, opts)) {
       expect(item.repeatAmount).toBeUndefined();
@@ -436,12 +438,20 @@ describe('WatchBridgeProvider', () => {
       expect(calls[0].amount).toBe(25000n);
     });
 
-    it('refuses a voice-add with no amount instead of booking a zero', async () => {
+    it('saves a voice-add with no amount to Review as "amount unknown", with date', async () => {
       renderHook(() => WatchBridgeProvider({}));
       h.messageHandler!({ t: 'voiceAdd', id: 'i', transcript: 'hello there' });
       await settle();
-      expect(h.mutateAsync).not.toHaveBeenCalled();
-      expect(sentOf('ack')).toEqual([{ t: 'ack', ok: false, error: 'no-amount' }]);
+      expect(h.mutateAsync).toHaveBeenCalledWith(
+        expect.objectContaining({
+          captureId: 'i',
+          amount: 0n,
+          description: 'hello there',
+          expenseDate: expect.any(String),
+          parsed: expect.objectContaining({ source: 'watch' }),
+        }),
+      );
+      expect(sentOf('ack')).toEqual([{ t: 'ack', ok: true }]);
     });
 
     it('answers a request for the list even when it is unchanged, and clamps the count', async () => {
@@ -505,7 +515,6 @@ describe('voice clips from the watch', () => {
   it.each([
     ['silent transcript', ''],
     ['recogniser could not run', null],
-    ['no amount spoken', 'hello there'],
   ])('answers error (not silence) for %s', async (_name, transcript) => {
     h.transcribe.mockResolvedValue(transcript as string | null);
     renderHook(() => WatchBridgeProvider({}));
@@ -513,6 +522,17 @@ describe('voice clips from the watch', () => {
     await settle();
     expect(h.mutateAsync).not.toHaveBeenCalled();
     expect(results()).toEqual([expect.objectContaining({ id: 'v2', status: 'error' })]);
+  });
+
+  it('saves a clip with no amount spoken to Review instead of refusing it', async () => {
+    h.transcribe.mockResolvedValue('hello there');
+    renderHook(() => WatchBridgeProvider({}));
+    h.fileHandler!(clip('v5'));
+    await settle();
+    expect(h.mutateAsync).toHaveBeenCalledWith(
+      expect.objectContaining({ amount: 0n, description: 'hello there' }),
+    );
+    expect(results()).toEqual([expect.objectContaining({ id: 'v5', status: 'review' })]);
   });
 
   it('answers error when the transcription throws', async () => {

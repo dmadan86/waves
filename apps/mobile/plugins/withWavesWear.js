@@ -638,8 +638,13 @@ fun QuickAddScreen(nav: NavHostController) {
         recent.filter { it.repeatAmount != null && it.repeatNote.isNotEmpty() }
             .distinctBy { it.repeatNote + "|" + it.repeatAmount }.take(4)
     }
-    // "pick" | "category" | "amount"; with nothing to repeat, start at the category.
-    var step by remember { mutableStateOf(if (repeats.isEmpty()) "category" else "pick") }
+    // Ask the phone for recent spends: Quick add may be the first screen opened.
+    val scope = rememberCoroutineScope()
+    LaunchedEffect(Unit) { WearRelay.requestRecent(context, scope) }
+    // "pick" | "category" | "amount"; until one is chosen it follows the list, so
+    // repeats arriving late still show — with nothing to repeat, start at category.
+    var chosen by remember { mutableStateOf<String?>(null) }
+    val step = chosen ?: if (repeats.isEmpty()) "category" else "pick"
     var category by remember { mutableStateOf<Triple<String, String, String>?>(null) }
     // Whole units; the phone converts to the currency's minor units.
     var amount by remember { mutableStateOf(0) }
@@ -662,7 +667,7 @@ fun QuickAddScreen(nav: NavHostController) {
     }
     // Swipe-back walks the steps before it leaves Quick add.
     androidx.activity.compose.BackHandler(enabled = step == "amount" || (step == "category" && repeats.isNotEmpty())) {
-        step = if (step == "amount") "category" else "pick"
+        chosen = if (step == "amount") "category" else "pick"
     }
 
     when (step) {
@@ -685,7 +690,7 @@ fun QuickAddScreen(nav: NavHostController) {
                     modifier = Modifier.fillMaxWidth(),
                     label = { Text("New amount") },
                     icon = { Icon(painterResource(android.R.drawable.ic_input_add), contentDescription = null) },
-                    onClick = { step = "category" },
+                    onClick = { chosen = "category" },
                     colors = ChipDefaults.primaryChipColors(),
                 )
             }
@@ -705,7 +710,7 @@ fun QuickAddScreen(nav: NavHostController) {
                                     }
                                 },
                                 contentPadding = androidx.compose.foundation.layout.PaddingValues(horizontal = 4.dp, vertical = 2.dp),
-                                onClick = { category = c; step = "amount" },
+                                onClick = { category = c; chosen = "amount" },
                                 colors = ChipDefaults.secondaryChipColors(),
                             )
                         }
@@ -715,7 +720,7 @@ fun QuickAddScreen(nav: NavHostController) {
             item {
                 Chip(
                     label = { Text("Skip") },
-                    onClick = { category = null; step = "amount" },
+                    onClick = { category = null; chosen = "amount" },
                     colors = ChipDefaults.secondaryChipColors(),
                 )
             }

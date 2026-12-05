@@ -13,6 +13,7 @@
  * form), exactly like the mutation-queue boundary (`serialiseCapture`).
  */
 
+import { CategoryId } from '../category/categories';
 import { minorUnitScale } from '../money/currency';
 
 /** Bumped only on a breaking change to the shapes below. */
@@ -223,7 +224,8 @@ export function parseWatchToPhone(raw: unknown): WatchToPhone | null {
         ...(raw.currency !== undefined ? { currency: raw.currency } : {}),
         note: raw.note,
         // Any built-in key (a repeat keeps its own); anything else is dropped, not refused.
-        ...(typeof raw.category === 'string' && /^[a-z]{2,20}$/.test(raw.category)
+        ...(typeof raw.category === 'string' &&
+        (Object.values(CategoryId) as string[]).includes(raw.category)
           ? { category: raw.category }
           : {}),
         ...(isValidCurrency(raw.confirmedCurrency)

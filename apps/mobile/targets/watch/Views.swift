@@ -181,6 +181,8 @@ struct QuickAddView: View {
   }
 
   private func add(amount: Int, currency: String?, note: String, category: String?) {
+    // A second tap before the confirmation replaces the list must not add twice.
+    guard sent == nil else { return }
     // Whole units; the phone converts to the currency's minor units.
     relay.quickAdd(amount: amount, currency: currency, note: note, category: category)
     sentNote = note

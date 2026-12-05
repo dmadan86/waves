@@ -75,10 +75,10 @@ describe('outcomeFromTranscript (free path)', () => {
     expect(outcomeFromTranscript('500 for dinner', ctx).captures[0]?.targetGroupId).toBeUndefined();
   });
 
-  it('refuses a sentence with no amount', () => {
+  it('saves a sentence with no amount to Review as "amount unknown"', () => {
     const out = outcomeFromTranscript('hello there', ctx);
-    expect(out.captures).toEqual([]);
-    expect(out.result).toMatchObject({ status: 'error', error: 'no-amount' });
+    expect(out.captures).toEqual([{ amountMinor: 0n, currency: 'INR', note: 'hello there' }]);
+    expect(out.result).toEqual({ status: 'review', text: 'hello there' });
   });
 
   it('reports silence as nothing heard', () => {
@@ -93,9 +93,11 @@ describe('outcomeFromTranscript (free path)', () => {
       ...ctx,
       groups: [],
     });
-    // Either refused as another payer, or no amount: never a capture.
-    expect(out.captures).toEqual([]);
-    expect(out.result.status).toBe('error');
+    // Saved as the sentence with no amount: never booked as the wearer's ₹500.
+    expect(out.captures).toEqual([
+      { amountMinor: 0n, currency: 'INR', note: 'Madan paid 500 for dinner' },
+    ]);
+    expect(out.result.status).toBe('review');
   });
 });
 
@@ -151,15 +153,24 @@ describe('outcomeFromAgent (Pro path)', () => {
       ),
       ctx,
     );
-    expect(out.captures).toEqual([]);
-    expect(out.result.status).toBe('error');
+    // No settlement is run; the sentence waits in Review instead.
+    expect(out.captures).toEqual([
+      { amountMinor: 0n, currency: 'INR', note: 'I settled up with Anu' },
+    ]);
+    expect(out.result.status).toBe('review');
   });
 
-  it("shows the agent's question when there is nothing to save", () => {
+  it('saves a sentence the agent could not price to Review', () => {
     const out = outcomeFromAgent(
       agent([], { transcript: 'dinner', clarify: 'How much was it?' }),
       ctx,
     );
+    expect(out.captures[0]?.amountMinor).toBe(0n);
+    expect(out.result).toEqual({ status: 'review', text: 'dinner' });
+  });
+
+  it("shows the agent's question only when nothing was heard", () => {
+    const out = outcomeFromAgent(agent([], { transcript: ' ', clarify: 'How much was it?' }), ctx);
     expect(out.result).toEqual({ status: 'error', text: 'How much was it?', error: 'clarify' });
   });
 
@@ -170,7 +181,8 @@ describe('outcomeFromAgent (Pro path)', () => {
       }),
       ctx,
     );
-    expect(out.captures).toEqual([]);
+    // The zero is not booked as ₹0; the sentence goes to Review instead.
+    expect(out.captures).toEqual([{ amountMinor: 0n, currency: 'INR', note: 'nothing' }]);
   });
 });
 

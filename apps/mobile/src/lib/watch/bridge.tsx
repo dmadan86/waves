@@ -16,6 +16,7 @@ import { useCallback, useEffect, useRef, type ReactNode } from 'react';
 import { AppState } from 'react-native';
 
 import {
+  CategoryId,
   coerceRecentCount,
   format as formatMoney,
   minorUnitScale,
@@ -37,7 +38,6 @@ import { useStrings } from '@/i18n';
 import { useAuth } from '@/lib/auth';
 import { useDefaultCurrency } from '@/lib/currency';
 import { useRecentCount } from '@/lib/recentCount';
-import { parseVoiceExpenses, type VoiceGroupRef } from '@/lib/voiceExpense';
 import { useSync } from '@/sync';
 import {
   agentCall,
@@ -50,6 +50,7 @@ import { captureLocationIfGranted } from '@/lib/location';
 import {
   CLIP_TIMEOUT_MS,
   clipFailure,
+  outcomeFromTranscript,
   parseWatchClip,
   placeForCapture,
   processClip,
@@ -103,7 +104,7 @@ export function buildRecentItems(
           })
         : '',
       whenText: relativeTime(opts.locale, row.created_at, opts.now),
-      ...repeatOf(row, parsed),
+      ...repeatOf(row, parsed, opts.fallbackCurrency),
     };
   });
 }
@@ -115,16 +116,22 @@ export function buildRecentItems(
 function repeatOf(
   row: RecentActivityRow,
   parsed: { amount: bigint; currency: string } | null,
+  homeCurrency: string,
 ): Partial<WatchRecentItem> {
   const note = typeof row.payload.description === 'string' ? row.payload.description.trim() : '';
   if (row.verb !== 'added' || !note || !parsed || parsed.amount <= 0n) return {};
+  // The phone re-books a quickAdd in its own currency, so a USD row repeated
+  // on an INR phone would come back as INR — offer only home-currency repeats.
+  if (parsed.currency.toUpperCase() !== homeCurrency.toUpperCase()) return {};
   const scale = minorUnitScale(parsed.currency);
   if (parsed.amount % scale !== 0n) return {};
   return {
     repeatNote: note.slice(0, 80),
     repeatAmount: String(parsed.amount / scale),
     repeatCurrency: parsed.currency,
-    ...(row.category?.key ? { repeatCategory: row.category.key } : {}),
+    ...(row.category?.key && (Object.values(CategoryId) as string[]).includes(row.category.key)
+      ? { repeatCategory: row.category.key }
+      : {}),
   };
 }
 
@@ -322,42 +329,34 @@ export function WatchBridgeProvider({ children }: { children?: ReactNode }) {
               break;
             }
             case 'voiceAdd': {
-              const refs: VoiceGroupRef[] = s.groups.map((g) => ({ id: g.id, name: g.name }));
-              const result = parseVoiceExpenses(msg.transcript, refs);
-              const items = result.items.filter((item) => item.amountMinor > 0n);
-              // "Madan paid 500": a capture has nowhere to keep who paid, and the
-              // wrist cannot ask — so it is not booked as the wearer's own.
-              if (result.intent?.payer.explicit && result.intent.payer.kind === 'member') {
+              // Every sentence lands in Review — with its amounts when they
+              // were heard, else as the sentence ("amount unknown"), and with
+              // a group it named pre-selected. Nothing is filed from the wrist.
+              const outcome = outcomeFromTranscript(msg.transcript, {
+                groups: s.groups.map((g) => ({ id: g.id, name: g.name })),
+                defaultCurrency: s.defaultCurrency,
+                locale: s.locale,
+              });
+              if (outcome.captures.length === 0) {
                 sendToWatch({ t: 'ack', ok: false, error: 'no-amount' });
                 break;
               }
-              if (items.length === 0) {
-                sendToWatch({ t: 'ack', ok: false, error: 'no-amount' });
-                break;
-              }
-              // Always land in Review — nothing is filed from the wrist; a named
-              // group only pre-selects the destination there.
-              //
               // The single-expense case (the common one) reuses the watch id as
               // the capture id, so a replayed utterance is idempotent. A
               // multi-expense utterance keeps server-generated ids — a replay of
               // that rarer case can duplicate, a documented v1 limitation.
-              const single = items.length === 1;
-              // A group the sentence named becomes the capture's tag: it still
-              // lands in Review, with that group offered as where to file it.
-              const target =
-                result.group?.kind === 'existing' ? { targetGroupId: result.group.groupId } : {};
+              const single = outcome.captures.length === 1;
               const location = await placeForCapture(captureLocationIfGranted);
-              for (const item of items) {
+              for (const item of outcome.captures) {
                 await createRef.current.mutateAsync({
                   captureId: single ? msg.id : undefined,
                   amount: item.amountMinor,
-                  currency: item.currency ?? s.defaultCurrency,
+                  currency: item.currency,
                   description: item.note,
                   expenseDate: localDate(Date.now()),
                   rawText: msg.transcript,
                   location,
-                  ...target,
+                  ...(item.targetGroupId ? { targetGroupId: item.targetGroupId } : {}),
                   parsed: { ...WATCH_SOURCE, voiceTranscript: msg.transcript },
                 });
               }
