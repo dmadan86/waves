@@ -438,6 +438,33 @@ describe('WatchBridgeProvider', () => {
       expect(calls[0].amount).toBe(25000n);
     });
 
+    it('answers an expense from a watch on another relay version instead of dropping it', async () => {
+      renderHook(() => WatchBridgeProvider({}));
+      h.messageHandler!({ t: 'voiceAdd', id: 'v', transcript: 'tea 20', version: 2 });
+      await settle();
+      expect(h.mutateAsync).not.toHaveBeenCalled();
+      expect(sentOf('ack')).toEqual([{ t: 'ack', ok: false, error: 'unsupported' }]);
+    });
+
+    it("books the wearer's day and place from the watch, not the phone's", async () => {
+      renderHook(() => WatchBridgeProvider({}));
+      h.messageHandler!({
+        t: 'voiceAdd',
+        id: 'w',
+        transcript: 'tea 20',
+        on: '2026-12-01',
+        lat: 12.97,
+        lng: 77.59,
+      });
+      await settle();
+      expect(h.mutateAsync).toHaveBeenCalledWith(
+        expect.objectContaining({
+          expenseDate: '2026-12-01',
+          location: { lat: 12.97, lng: 77.59, name: null },
+        }),
+      );
+    });
+
     it('saves a voice-add with no amount to Review as "amount unknown", with date', async () => {
       renderHook(() => WatchBridgeProvider({}));
       h.messageHandler!({ t: 'voiceAdd', id: 'i', transcript: 'hello there' });
@@ -473,13 +500,13 @@ describe('WatchBridgeProvider', () => {
       expect(sentOf('ack')).toEqual([{ t: 'ack', ok: false, error: 'unsupported' }]);
     });
 
-    it('ignores a malformed message', async () => {
+    it('writes nothing for a malformed message, and tells the watch when it was an expense', async () => {
       renderHook(() => WatchBridgeProvider({}));
       h.sent = [];
       h.messageHandler!({ t: 'quickAdd', id: 'i', amountMinor: '0', currency: 'INR', note: '' });
       h.messageHandler!('garbage');
       await settle();
-      expect(h.sent).toEqual([]);
+      expect(h.sent).toEqual([{ t: 'ack', ok: false, error: 'unsupported' }]);
       expect(h.mutateAsync).not.toHaveBeenCalled();
     });
 

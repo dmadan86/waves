@@ -411,7 +411,9 @@ object WearRelay {
                 .put("id", UUID.randomUUID().toString())
                 .put("amount", amount.toString())
                 .put("currency", currency).put("note", note)
-                .apply { if (category != null) put("category", category) },
+                .apply { if (category != null) put("category", category) }
+                // The wearer's day: a queued add can reach the phone days later.
+                .put("on", java.time.LocalDate.now().toString()),
         )
         flushAsync(context)
     }
@@ -420,7 +422,8 @@ object WearRelay {
         enqueue(
             context,
             JSONObject().put("t", "voiceAdd").put("version", RELAY_VERSION)
-                .put("id", UUID.randomUUID().toString()).put("transcript", transcript),
+                .put("id", UUID.randomUUID().toString()).put("transcript", transcript)
+                .put("on", java.time.LocalDate.now().toString()),
         )
         flushAsync(context)
     }

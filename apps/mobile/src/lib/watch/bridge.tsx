@@ -300,7 +300,16 @@ export function WatchBridgeProvider({ children }: { children?: ReactNode }) {
 
     const unsubscribe = onWatchMessage((raw) => {
       const msg = parseWatchToPhone(raw);
-      if (!msg) return;
+      if (!msg) {
+        // An expense this phone cannot read (a newer or older relay version, or a
+        // malformed one) is answered, never dropped in silence: the watch then
+        // warns instead of showing "Sent" for something that was not saved.
+        const kind = (raw as { t?: unknown } | null)?.t;
+        if (kind === 'quickAdd' || kind === 'voiceAdd') {
+          sendToWatch({ t: 'ack', ok: false, error: 'unsupported' });
+        }
+        return;
+      }
       sendSettings();
       void (async () => {
         const s = stateRef.current;
