@@ -285,7 +285,12 @@ export function DeviceSessionProvider({ children }: { children: ReactNode }) {
   // tip sheet (or any other ask) could slide up over it and the screen showed
   // two popups at once. Claiming the highest priority means everything else
   // waits until this one is answered or put away.
-  const showGate = usePromptSlot({ id: 'deviceLimit', priority: 200, active: wantsGate });
+  const showGate = usePromptSlot({
+    id: 'deviceLimit',
+    priority: 200,
+    active: wantsGate,
+    essential: true,
+  });
 
   const value = useMemo(
     () => ({ status, signOutOthers, refresh }),

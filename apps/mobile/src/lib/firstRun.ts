@@ -84,14 +84,15 @@ export function tourMayStart(g: TourGate): boolean {
 
 /**
  * True while a first-run gate covers Home: the intro cards, or the setup flow
- * (its spinner while `/start` loads, and `/start` itself). The tour stays down.
+ * (its spinner while `/start` loads, and `/start` itself), or while it is still
+ * undecided, so no prompt lands in the moment before the intro takes the screen.
  */
 export function firstRunGateUp(g: {
   showIntro: boolean;
   signedIn: boolean;
   flow: 'wait' | 'show' | 'skip' | 'mark-existing';
 }): boolean {
-  return (g.showIntro && g.signedIn) || g.flow === 'show';
+  return (g.signedIn && (g.showIntro || g.flow === 'wait')) || g.flow === 'show';
 }
 
 /** A measured target is only worth a spotlight if it sits on the screen. */
