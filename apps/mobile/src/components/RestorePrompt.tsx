@@ -82,7 +82,7 @@ import { useE2eeReady } from '@/e2ee/runtime';
  * all three, and none of them is lost by waiting — each holds its claim and is
  * granted the moment this one releases.
  */
-const PROMPT_PRIORITY = 90;
+const PROMPT_PRIORITY = 95;
 
 /** A beat after the dashboard has settled, so the card arrives rather than flashes. */
 const PROMPT_DELAY_MS = 400;

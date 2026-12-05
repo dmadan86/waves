@@ -14,6 +14,7 @@ import { MODAL_ORIENTATIONS } from '@waves/ui';
 
 import { IntroCards, type IntroSlide } from '@/components/Onboarding';
 import { useStrings } from '@/i18n';
+import { usePromptSlot } from '@/lib/promptQueue';
 
 const PERSONAL_SLIDES: readonly IntroSlide[] = [
   {
@@ -60,6 +61,9 @@ const PERSONAL_SLIDES: readonly IntroSlide[] = [
 
 export function PersonalIntro({ visible, onDone }: { visible: boolean; onDone: () => void }) {
   const { t } = useStrings();
+  // A full-screen claim: it takes the screen from any ask already up (the phone
+  // prompt used to stay on top of these cards), which comes back once they close.
+  usePromptSlot({ id: 'personalIntro', priority: 1005, active: visible });
   return (
     <Modal
       visible={visible}

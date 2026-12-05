@@ -12,6 +12,8 @@ import { loadAdsSdk } from '@/lib/adsSdk';
 import { useViewerId } from '@/lib/auth';
 import { useFlagVariant } from '@/lib/flags';
 import { nativeDailyCap } from '@/lib/nativeAdsPure';
+import { setOverlayBusy } from '@/lib/firstRun';
+import { usePromptFirstValue } from '@/lib/promptQueue';
 import { gatherConsentSafe } from '@/lib/rewardedAd';
 import { useEntitlement } from '@/lib/useEntitlement';
 import { isOnline } from '@/lib/voiceEnginePure';
@@ -40,7 +42,11 @@ function wireAppState() {
 let consent: Promise<boolean> | null = null;
 function canRequestAds() {
   consent ??= loadAdsSdk()
-    .then(gatherConsentSafe)
+    .then((sdk) => {
+      // The UMP form (UK/EEA) is a full-screen ask: hold queued prompts while it is up.
+      setOverlayBusy('ad-consent', true);
+      return gatherConsentSafe(sdk).finally(() => setOverlayBusy('ad-consent', false));
+    })
     .then((c) => c.canRequestAds)
     .catch(() => false);
   return consent;
@@ -110,16 +116,18 @@ export function useAdPlan(
     }, [capture]),
   );
   const eligibleSoFar = !!profileId && variant !== null && !isPaid && status?.enabled === true;
+  // The consent form is the same interruption as a prompt: not before first value.
+  const firstValue = usePromptFirstValue();
   useEffect(() => {
     if (!profileId || !eligibleSoFar) return;
     wireAppState();
     let alive = true;
     void adBudget.hydrate(profileId).then(() => alive && capture());
-    void canRequestAds().then((ok) => alive && setConsented(ok));
+    if (firstValue) void canRequestAds().then((ok) => alive && setConsented(ok));
     return () => {
       alive = false;
     };
-  }, [profileId, eligibleSoFar, capture]);
+  }, [profileId, eligibleSoFar, capture, firstValue]);
 
   let input: PlanInput | null = null;
   let plan = NONE;

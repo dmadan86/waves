@@ -15,6 +15,7 @@
  */
 
 import { useEffect, useState } from 'react';
+import AsyncStorage from '@react-native-async-storage/async-storage';
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import { Pressable, View } from 'react-native';
 import * as Clipboard from 'expo-clipboard';
@@ -35,6 +36,19 @@ interface Campaign {
   ends_at: string;
 }
 
+const WEEK_MS = 7 * 24 * 60 * 60 * 1000;
+const shownKey = (owner: string): string => `waves.campaign_shown.${owner}`;
+
+/** Pure: not in the account's first week, and at most once a week after that. */
+export function campaignEligible(
+  createdAt: string | undefined,
+  lastShown: number | null,
+  now: number,
+): boolean {
+  const created = createdAt ? Date.parse(createdAt) : NaN;
+  return now - created >= WEEK_MS && (lastShown === null || now - lastShown >= WEEK_MS);
+}
+
 async function fetchCampaign(): Promise<Campaign | null> {
   const { data, error } = await backend.rpc('waves_my_campaign');
   // An announcement is never worth an error state on somebody's expense screen.
@@ -51,10 +65,30 @@ export function CampaignPopup() {
   const [dismissed, setDismissed] = useState(false);
   const [copied, setCopied] = useState(false);
 
+  // When this account last saw a campaign on this phone; null until read.
+  const owner = session?.user.id ?? null;
+  const [lastShown, setLastShown] = useState<{ owner: string; at: number | null } | null>(null);
+  useEffect(() => {
+    if (!owner) return undefined;
+    let live = true;
+    void AsyncStorage.getItem(shownKey(owner))
+      .catch(() => null)
+      .then((raw) => live && setLastShown({ owner, at: raw ? Number(raw) || null : null }));
+    return () => {
+      live = false;
+    };
+  }, [owner]);
+  // Read once per launch, so marking it shown below does not pull it off screen.
+  const [now] = useState(() => Date.now());
+  const eligible =
+    lastShown !== null &&
+    lastShown.owner === owner &&
+    campaignEligible(session?.user.created_at, lastShown.at, now);
+
   const { data: campaign } = useQuery({
     queryKey: ['campaign'],
     queryFn: fetchCampaign,
-    enabled: Boolean(session),
+    enabled: Boolean(session) && eligible,
     // Checked once a session. A campaign that starts while somebody is mid-tap
     // can wait until the next launch.
     staleTime: Infinity,
@@ -71,14 +105,18 @@ export function CampaignPopup() {
   // Wait its turn behind the tour and the push ask rather than stacking on them:
   // the announcement claims a queue slot while there is one to show and only
   // renders when it is the live winner.
-  const wants = Boolean(campaign) && !dismissed;
-  const granted = usePromptSlot({ id: 'campaign', priority: 60, active: wants, delayMs: 300 });
+  const wants = Boolean(campaign) && !dismissed && eligible;
+  // 55: under the daily tip (60), over the push ask (50).
+  const granted = usePromptSlot({ id: 'campaign', priority: 55, active: wants, delayMs: 300 });
 
   // On show, not on dismiss, and only once it is actually granted the screen:
   // somebody who reads this and force-quits has still been reached, but one that
   // never surfaced (a higher-priority prompt held the queue) has not.
   useEffect(() => {
-    if (campaign && !dismissed && granted) seen.mutate({ id: campaign.id, acted: false });
+    if (!campaign || dismissed || !granted) return;
+    seen.mutate({ id: campaign.id, acted: false });
+    if (owner)
+      void AsyncStorage.setItem(shownKey(owner), String(Date.now())).catch(() => undefined);
     // Only when the campaign changes or it is first granted — re-running on every
     // render of the mutation object would report the same impression forever.
     // eslint-disable-next-line react-hooks/exhaustive-deps
