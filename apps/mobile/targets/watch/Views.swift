@@ -10,22 +10,42 @@ private let accent = Color(red: 0.353, green: 0.663, blue: 0.961)
 
 struct HomeView: View {
   @EnvironmentObject var relay: WatchRelay
+  /// The last dictated expense sent from Home, shown under the button as a receipt.
+  @State private var sent: String?
+
+  private var speakLabel: some View {
+    Label("Speak an expense", systemImage: "mic.fill")
+      .font(.headline)
+      .foregroundStyle(.white)
+      .frame(maxWidth: .infinity, alignment: .center)
+      .padding(.vertical, 6)
+  }
 
   var body: some View {
     NavigationStack {
       List {
         // The main action as one big brand-blue button at the top, like To Do's "Add a task".
         // Free: the watch's own dictation (works with Waves closed on the phone). Pro: recorded audio.
-        NavigationLink {
-          if relay.audioVoice { VoiceView() } else { TypeInsteadView(onSent: {}) }
-        } label: {
-          Label("Speak an expense", systemImage: "mic.fill")
-            .font(.headline)
-            .foregroundStyle(.white)
-            .frame(maxWidth: .infinity, alignment: .center)
-            .padding(.vertical, 6)
+        Group {
+          if relay.audioVoice {
+            NavigationLink { VoiceView() } label: { speakLabel }
+          } else {
+            // One tap straight into the system dictation; what comes back is sent as is
+            // and lands in Review on the phone, where a misheard amount can be fixed.
+            TextFieldLink(prompt: Text("Say what you spent")) { speakLabel } onSubmit: { spoken in
+              let text = spoken.trimmingCharacters(in: .whitespacesAndNewlines)
+              guard !text.isEmpty else { return }
+              relay.voiceAdd(text)
+              sent = relay.lastSendFailed ? nil : text
+            }
+          }
         }
         .listRowBackground(RoundedRectangle(cornerRadius: 14).fill(brand))
+        if let sent, !relay.lastSendFailed {
+          Label { Text("Sent: \(sent)").font(.footnote) } icon: {
+            Image(systemName: "checkmark.circle.fill").foregroundStyle(.green)
+          }
+        }
         NavigationLink(destination: QuickAddView()) {
           Label { Text("Quick add") } icon: { Image(systemName: "plus.circle").foregroundStyle(accent) }
         }
