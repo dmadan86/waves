@@ -14,8 +14,9 @@
 
 import { useQuery } from '@tanstack/react-query';
 import Ionicons from '@expo/vector-icons/Ionicons';
+import { Pressable } from 'react-native';
 
-import { useTheme } from '@waves/ui';
+import { Row, Text, useTheme } from '@waves/ui';
 
 import { QuickActionsRow, type QuickAction } from '@/components/home/QuickActionsRow';
 import { fill, plural, useStrings } from '@/i18n';
@@ -37,6 +38,7 @@ export function HomeQuickActions({
   canSettle = true,
   radius,
   tile = false,
+  pills = false,
 }: {
   onAddExpense: () => void;
   onAddExpenseLong: () => void;
@@ -56,6 +58,8 @@ export function HomeQuickActions({
   radius: number;
   /** Home's own look: separate rounded tiles below the hero, not a strip inside it. */
   tile?: boolean;
+  /** Small pill buttons inside the hero (Settle up · Remind · Expense · More) instead of the tile row. */
+  pills?: boolean;
 }) {
   const theme = useTheme();
   const { t, locale } = useStrings();
@@ -141,6 +145,94 @@ export function HomeQuickActions({
       },
     ] as (QuickAction | null)[]
   ).filter((a): a is QuickAction => a !== null);
+
+  if (pills) {
+    const items: {
+      key: string;
+      label: string;
+      icon: keyof typeof Ionicons.glyphMap;
+      primary?: boolean;
+      onPress: () => void;
+      onLongPress?: () => void;
+    }[] = [
+      ...(canSettle
+        ? [
+            {
+              key: 'settle',
+              label: t.homeDash.settleUp,
+              icon: 'cash-outline' as const,
+              onPress: onSettleUp,
+            },
+          ]
+        : []),
+      {
+        key: 'remind',
+        label: t.homeDash.pillRemind,
+        icon: 'notifications-outline',
+        onPress: onRemind,
+      },
+      {
+        key: 'expense',
+        label: t.homeDash.addExpense,
+        icon: 'add',
+        primary: true,
+        onPress: onAddExpense,
+        onLongPress: onAddExpenseLong,
+      },
+      {
+        key: 'more',
+        label: t.homeDash.pillMore,
+        icon: 'grid-outline',
+        onPress: () => router.push('/actions'),
+      },
+    ];
+    return (
+      <Row
+        style={{
+          flexWrap: 'wrap',
+          gap: theme.spacing.xs,
+          // Same inset as the figure and its line above, so the pills line up with the text.
+          paddingHorizontal: theme.spacing.lg,
+          paddingBottom: theme.spacing.md,
+        }}
+      >
+        {items.map((a) => (
+          <Pressable
+            key={a.key}
+            accessibilityRole="button"
+            accessibilityLabel={a.label}
+            onPress={a.onPress}
+            onLongPress={a.onLongPress}
+            style={({ pressed }) => ({
+              flexDirection: 'row',
+              alignItems: 'center',
+              gap: 4,
+              minHeight: 36,
+              paddingHorizontal: theme.spacing.md,
+              borderRadius: theme.radius.pill,
+              backgroundColor: a.primary ? theme.color.brand : theme.color.brandSoft,
+              opacity: pressed ? 0.75 : 1,
+            })}
+          >
+            <Ionicons
+              name={a.icon}
+              size={16}
+              color={a.primary ? theme.color.onBrand : theme.color.brand}
+            />
+            <Text
+              style={{
+                fontSize: 13,
+                fontWeight: '600',
+                color: a.primary ? theme.color.onBrand : theme.color.brand,
+              }}
+            >
+              {a.label}
+            </Text>
+          </Pressable>
+        ))}
+      </Row>
+    );
+  }
 
   return (
     <>

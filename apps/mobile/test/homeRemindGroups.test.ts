@@ -14,12 +14,13 @@ describe('Home Remind', () => {
     expect(qa).toContain('label: t.friends');
     expect(qa).not.toContain('label: t.people.remind');
   });
-  it('Home slot 2 is Create group; the Groups page leads with Friends', () => {
+  it('Home actions are hero pills (Settle up · Remind · Add expense · More); the Groups page leads with Friends', () => {
     const qa = readFileSync(join(__dirname, '../src/components/home/HomeQuickActions.tsx'), 'utf8');
     expect(qa).toContain('label: t.newGroup');
     expect(qa).toContain('leadWithFriends');
+    expect(qa).toContain('t.homeDash.pillRemind');
     const home = readFileSync(join(__dirname, '../src/app/(tabs)/index.tsx'), 'utf8');
-    expect(home).toContain('onCreateGroup=');
+    expect(home).toMatch(/<HomeQuickActions\s+pills/);
     const groups = readFileSync(join(__dirname, '../src/app/groups.tsx'), 'utf8');
     expect(groups).toContain('leadWithFriends');
   });

@@ -11,9 +11,11 @@ describe('Home My money + Family tiles', () => {
     expect(familyTileHref(['c1', 'h2'])).toBe('/groups');
   });
 
-  it('draws My money and Family as side-by-side tiles; family rows join Groups', () => {
+  it('no separate Family or Cash tile: family rows lead Groups; savings/investments are quiet links', () => {
     const src = readFileSync(join(__dirname, '../src/components/home/HomeSpaces.tsx'), 'utf8');
-    expect(src).toContain('<MoneyTile');
+    expect(src).not.toContain('<FamilyTile');
+    expect(src).not.toContain('<MoneyTile');
+    expect(src).toContain('<MoneyLink');
     expect(src).not.toMatch(/title:\s*h\.family,\s*rows:\s*family/);
   });
 });

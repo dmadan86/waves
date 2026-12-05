@@ -20,6 +20,7 @@ import { useCaptures, usePeopleBalances } from '@/data/hooks';
 import { useHomeSpaceFigures } from '@/data/homeSpaces';
 import { usePostRecurring } from '@/data/postRecurring';
 import { fill, useStrings } from '@/i18n';
+import { billGlyph } from '@/lib/moneyCalendar';
 import { foldedCaptureCount } from '@/lib/captureBatch';
 import { billRows, daysBetween } from '@/lib/personalUpcoming';
 import {
@@ -168,7 +169,11 @@ export function NeedsYouCard({
               amountText: money(bill.amount, bill.currency),
               directionLabel: label,
               strong: need.action === 'pay',
-              icon: need.kind === 'overdue' ? 'alert-circle-outline' : 'home-outline',
+              icon:
+                need.kind === 'overdue'
+                  ? 'alert-circle-outline'
+                  : ((billGlyph(bill.title)?.icon as keyof typeof Ionicons.glyphMap) ??
+                    'receipt-outline'),
               href:
                 bill.source === 'group' && bill.groupId
                   ? `/group/${bill.groupId}`
@@ -304,7 +309,11 @@ function NeedRow({
     sub = fill(h.dueOn, { date: shortDate(bill.date, locale) });
     billAmount = amount;
     tint = need.kind === 'overdue' ? theme.tint.coral : theme.tint.mint;
-    icon = need.kind === 'overdue' ? 'alert-circle-outline' : 'home-outline';
+    // The bill's own picture (rent → house, power → bolt), as on the Money Calendar.
+    icon =
+      need.kind === 'overdue'
+        ? 'alert-circle-outline'
+        : ((billGlyph(bill.title)?.icon as keyof typeof Ionicons.glyphMap) ?? 'receipt-outline');
     if (need.action === 'markPaid') {
       label = paidPending ? t.voice.autoUndo : h.markPaid;
       const paidKey = `paid:${bill.ruleId}:${bill.date}`;

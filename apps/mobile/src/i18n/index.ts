@@ -374,6 +374,7 @@ export interface UiStrings {
     spaces: string;
     family: string;
     myMoney: string;
+    thisMonthYou: string;
     /** Last row of All groups; `{n}` is how many are archived. */
     archivedRow: string;
     /** One-time offer on a settled, quiet group; `{name}` is the group. */
@@ -5259,6 +5260,10 @@ export interface UiStrings {
   };
   /** The dashboard: the balance card, the action tiles and the groups list. */
   homeDash: {
+    pillRemind: string;
+    pillMore: string;
+    oweNothing: string;
+    youOweAmount: string;
     creditsTitle: string;
     getCredits: string;
     creditOne: string;
@@ -10061,6 +10066,7 @@ const en: UiStrings = {
     spaces: 'Groups',
     family: 'Family',
     myMoney: 'My money',
+    thisMonthYou: 'This month · you',
     archivedRow: 'Archived ({n})',
     archiveSuggest: "Archive {name}? It's settled and quiet.",
     keep: 'Keep',
@@ -14769,6 +14775,10 @@ const en: UiStrings = {
     noCurrencyMatch: 'No currency matches',
   },
   homeDash: {
+    pillRemind: 'Remind',
+    pillMore: 'More',
+    oweNothing: 'you owe nothing',
+    youOweAmount: 'you owe {amount}',
     creditsTitle: 'Credits',
     getCredits: 'Get credits',
     creditOne: '{n} credit',
@@ -19126,6 +19136,7 @@ const ta: UiStrings = {
     spaces: 'குழுக்கள்',
     family: 'குடும்பம்',
     myMoney: 'என் பணம்',
+    thisMonthYou: 'இந்த மாதம் · நீங்கள்',
     archivedRow: 'காப்பகத்தில் ({n})',
     archiveSuggest: '{name}ஐ காப்பகப்படுத்தவா? எல்லாம் தீர்ந்து அமைதியாக உள்ளது.',
     keep: 'வைத்திரு',
@@ -23844,6 +23855,10 @@ const ta: UiStrings = {
     noCurrencyMatch: 'பொருந்தும் நாணயம் இல்லை',
   },
   homeDash: {
+    pillRemind: 'நினைவூட்டு',
+    pillMore: 'மேலும்',
+    oweNothing: 'நீங்கள் யாருக்கும் தர வேண்டியதில்லை',
+    youOweAmount: 'நீங்கள் {amount} தர வேண்டும்',
     creditsTitle: 'கிரெடிட்கள்',
     getCredits: 'கிரெடிட்களைப் பெறு',
     creditOne: '{n} கிரெடிட்',
@@ -28259,6 +28274,7 @@ const hi: UiStrings = {
     spaces: 'ग्रुप',
     family: 'परिवार',
     myMoney: 'मेरा पैसा',
+    thisMonthYou: 'इस महीने · आप',
     archivedRow: 'संग्रहित ({n})',
     archiveSuggest: '{name} संग्रहित करें? सब चुकता है और शांत है।',
     keep: 'रहने दें',
@@ -32921,6 +32937,10 @@ const hi: UiStrings = {
     noCurrencyMatch: 'कोई मुद्रा नहीं मिली',
   },
   homeDash: {
+    pillRemind: 'याद दिलाएँ',
+    pillMore: 'और',
+    oweNothing: 'आपको कुछ नहीं देना',
+    youOweAmount: 'आपको {amount} देना है',
     creditsTitle: 'क्रेडिट',
     getCredits: 'क्रेडिट पाएं',
     creditOne: '{n} क्रेडिट',
@@ -37215,6 +37235,7 @@ const ar: UiStrings = {
     spaces: 'المجموعات',
     family: 'العائلة',
     myMoney: 'أموالي',
+    thisMonthYou: 'هذا الشهر · أنت',
     archivedRow: 'المؤرشفة ({n})',
     archiveSuggest: 'أرشفة {name}؟ كل شيء مسدّد وهادئ.',
     keep: 'إبقاء',
@@ -42151,6 +42172,10 @@ const ar: UiStrings = {
     noCurrencyMatch: 'لا توجد عملة مطابقة',
   },
   homeDash: {
+    pillRemind: 'تذكير',
+    pillMore: 'المزيد',
+    oweNothing: 'لا تدين لأحد بشيء',
+    youOweAmount: 'عليك {amount}',
     creditsTitle: 'أرصدة',
     getCredits: 'احصل على أرصدة',
     creditOne: '{n} رصيد',
