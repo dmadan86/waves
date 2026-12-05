@@ -169,6 +169,8 @@ export function WatchBridgeProvider({ children }: { children?: ReactNode }) {
       t: 'settings',
       recentCount: coerceRecentCount(s.count),
       currency: s.defaultCurrency,
+      // Free records nothing: the watch dictates and sends text, which needs no Waves in front here.
+      audioVoice: s.agentEnabled,
     });
   }, []);
 

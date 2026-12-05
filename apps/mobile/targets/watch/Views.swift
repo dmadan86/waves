@@ -12,8 +12,15 @@ struct HomeView: View {
   var body: some View {
     NavigationStack {
       List {
-        NavigationLink(destination: VoiceView()) {
-          Label("Speak", systemImage: "mic.fill")
+        // Free: the watch's own dictation (works with Waves closed on the phone). Pro: recorded audio.
+        if relay.audioVoice {
+          NavigationLink(destination: VoiceView()) {
+            Label("Speak", systemImage: "mic.fill")
+          }
+        } else {
+          NavigationLink(destination: TypeInsteadView(onSent: {})) {
+            Label("Speak", systemImage: "mic.fill")
+          }
         }
         NavigationLink(destination: QuickAddView()) {
           Label("Quick add", systemImage: "plus.circle.fill")

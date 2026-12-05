@@ -78,7 +78,12 @@ export type PhoneToWatch =
   // knowledge of its own, so it books a quick-add in whatever the phone relays,
   // and echoes it back as `confirmedCurrency` so the phone can tell a current watch
   // from a stale one.
-  | { t: 'settings'; recentCount: RecentCount; currency: string }
+  | {
+      t: 'settings';
+      recentCount: RecentCount;
+      currency: string;
+      /** Pro: Speak records audio; Free: the watch dictates text. */ audioVoice?: boolean;
+    }
   | { t: 'ack'; ok: boolean; error?: string }
   // The outcome of a voice clip, keyed by the clip's id. `text` is preformatted
   // on the phone ("₹8,000 · Renny") so the watch needs no money formatting; a failure
