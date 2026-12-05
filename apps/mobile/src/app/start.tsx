@@ -1,10 +1,10 @@
 /**
- * First run, for a brand-new account: three questions on one screen, swapped in
- * place (name, what brings you, say an expense), then wherever that points.
+ * First run, for a brand-new account: two steps on one screen, swapped in place
+ * (name, say an expense), then Home.
  *
  * Nothing here saves an expense: the mic step only shows what was heard, so the
  * first thing a new person sees the app do is understand them. Steps 1 and 2
- * sit on a photograph with a white sheet over it, as Home does; step 3 is the
+ * Step 1 sits on a photograph with a white sheet over it, as Home does; step 2 is the
  * night photograph with a glass card. The wash and glass tints are the same
  * fixed overlays the Home hero uses over its photographs.
  */
@@ -25,15 +25,7 @@ import {
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
 import { format, money } from '@waves/core';
-import {
-  Avatar,
-  Button,
-  directionalIcon,
-  iconSize,
-  Text,
-  useTheme,
-  type TintName,
-} from '@waves/ui';
+import { Avatar, Button, directionalIcon, iconSize, Text, useTheme } from '@waves/ui';
 
 import { HOME_HERO_PHOTOS } from '@/components/home/HomeHeroBackground';
 import { avatarPhotoUrl } from '@/data/api';
@@ -43,13 +35,11 @@ import { useAvatarEditor } from '@/lib/avatarEditor';
 import { track } from '@/lib/events';
 import {
   firstRunSeenAfter,
-  INTENTS,
+  HOME_ROUTE,
   nameForField,
-  routeForIntents,
   sampleDinnerAmount,
   summariseHeard,
   type HeardExpense,
-  type Intent,
 } from '@/lib/firstRunFlow';
 import { ensureMicPermission } from '@/lib/micPermission';
 import { router } from '@/lib/navigation';
@@ -57,7 +47,6 @@ import { usePromptSlot } from '@/lib/promptQueue';
 import { useReducedMotion } from '@/lib/reducedMotion';
 import { COMPACT_TYPE_CAP } from '@/lib/typeCap';
 import { useSignedUrl } from '@/lib/useSignedUrl';
-import { patchUiPrefs } from '@/lib/uiPrefsStore';
 import { useDefaultCurrency } from '@/lib/currency';
 
 import type { HoldRecorderProps } from '@/components/voice/HoldRecorder';
@@ -90,14 +79,6 @@ const Recorder: ComponentType<HoldRecorderProps> | null = (() => {
   }
 })();
 
-const TILES: readonly { key: Intent; icon: keyof typeof Ionicons.glyphMap; tint: TintName }[] = [
-  { key: 'trip', icon: 'airplane-outline', tint: 'sky' },
-  { key: 'flat', icon: 'home-outline', tint: 'peach' },
-  { key: 'family', icon: 'people-outline', tint: 'mint' },
-  { key: 'couple', icon: 'heart-outline', tint: 'pink' },
-  { key: 'own', icon: 'wallet-outline', tint: 'lilac' },
-];
-
 // Fixed overlays on a photograph, as the Home hero's scrim: not theme colours.
 const GLASS = 'rgba(255, 255, 255, 0.18)';
 const GLASS_EDGE = 'rgba(255, 255, 255, 0.34)';
@@ -107,9 +88,9 @@ const PHOTO_W = 1440;
 const PHOTO_H = 640;
 const SHEET_RADIUS = 28;
 
-type Step = 1 | 2 | 3;
+type Step = 1 | 2;
 // No speech module (Expo Go, web): the voice step is left out, not shown dead.
-const TOTAL_STEPS = Recorder ? 3 : 2;
+const TOTAL_STEPS = Recorder ? 2 : 1;
 
 function Photo({ source, width, height }: { source: number; width: number; height: number }) {
   // `cover` by hand with explicit sizes, as the Home hero does (release builds drop the bundled photo otherwise).
@@ -143,7 +124,7 @@ export default function StartScreen() {
   const currency = useDefaultCurrency();
   const reduceMotion = useReducedMotion();
   // Nothing may pop up over the flow (the lock, ads and asks all queue behind this).
-  usePromptSlot({ id: 'first-run', priority: 1000, active: true });
+  usePromptSlot({ id: 'first-run', priority: 1010, active: true });
 
   const [picked, setStep] = useState<Step | null>(null);
   // With the keyboard up the photo gives its room to the sheet, so Continue
@@ -160,18 +141,17 @@ export default function StartScreen() {
   // The field shows the profile's name until the person types; the profile can land a beat late.
   const [typed, setTyped] = useState<string | null>(null);
   const name = typed ?? nameForField(profile?.display_name);
-  // A name they already gave (email sign-up, Google, Apple) is not asked twice: open on step 2.
-  const step: Step = picked ?? (typed === null && name.trim() !== '' ? 2 : 1);
-  const [intents, setIntents] = useState<readonly Intent[]>([]);
+  // A name they already gave (email sign-up, Google, Apple) is not asked twice: open on the mic.
+  const step: Step = picked ?? (Recorder && typed === null && name.trim() !== '' ? 2 : 1);
   const [saving, setSaving] = useState(false);
 
   const trimmed = name.trim();
   const ownerId = session?.user.id ?? null;
 
-  const finish = async (picked: readonly Intent[]): Promise<void> => {
+  const finish = async (): Promise<void> => {
     track('onboarding_completed', { screen: 'first_run' });
     if (ownerId) await firstRunSeenAfter(ownerId);
-    router.replace(routeForIntents(picked, s.suggested) as never);
+    router.replace(HOME_ROUTE as never);
   };
 
   const saveName = async (): Promise<void> => {
@@ -184,21 +164,11 @@ export default function StartScreen() {
     } finally {
       setSaving(false);
     }
-    setStep(2);
+    if (Recorder) setStep(2);
+    else void finish();
   };
 
-  const saveIntents = (): void => {
-    if (profile) {
-      patchUiPrefs(profile.id, (prefs) => ({ ...prefs, intent: [...intents] }));
-    }
-    if (Recorder) setStep(3);
-    else void finish(intents);
-  };
-
-  const toggle = (key: Intent): void =>
-    setIntents((now) => (now.includes(key) ? now.filter((k) => k !== key) : [...now, key]));
-
-  // ── step 3: the mic ──
+  // ── step 2: the mic ──
   const [recording, setRecording] = useState(false);
   const [lifted, setLifted] = useState(false);
   const [heard, setHeard] = useState<HeardExpense | null>(null);
@@ -302,7 +272,7 @@ export default function StartScreen() {
     </View>
   );
 
-  if (step === 3) {
+  if (step === 2) {
     const bars = [14, 26, 38, 26, 14];
     return (
       <View style={{ flex: 1, backgroundColor: theme.color.text }}>
@@ -312,7 +282,7 @@ export default function StartScreen() {
           colors={['rgba(8, 12, 32, 0.45)', 'rgba(8, 12, 32, 0)', 'rgba(8, 12, 32, 0.5)']}
           style={{ position: 'absolute', left: 0, right: 0, top: 0, bottom: 0 }}
         />
-        {chrome(s.typeInstead, () => void finish(intents))}
+        {chrome(s.typeInstead, () => void finish())}
         <View style={{ position: 'absolute', start: 20, end: 20, top: insets.top + 96 }}>
           <Text variant="display" style={{ color: WHITE }} accessibilityRole="header">
             {s.voiceTitle}
@@ -375,7 +345,7 @@ export default function StartScreen() {
                 variant="brand"
                 size="lg"
                 fullWidth
-                onPress={() => void finish(intents)}
+                onPress={() => void finish()}
               />
             </View>
           ) : (
@@ -443,12 +413,7 @@ export default function StartScreen() {
     );
   }
 
-  const photoH = keyboardOpen
-    ? insets.top + 56
-    : step === 1
-      ? Math.round(height * 0.4)
-      : Math.round(height * 0.3);
-  const first = trimmed.split(/\s+/)[0] ?? '';
+  const photoH = keyboardOpen ? insets.top + 56 : Math.round(height * 0.4);
   return (
     <KeyboardAvoidingView
       style={{ flex: 1, backgroundColor: theme.color.surface }}
@@ -457,19 +422,15 @@ export default function StartScreen() {
       <View
         style={{ height: photoH + SHEET_RADIUS, position: 'absolute', top: 0, left: 0, right: 0 }}
       >
-        <Photo
-          source={step === 1 ? HOME_HERO_PHOTOS.sunset : HOME_HERO_PHOTOS['late-morning']}
-          width={width}
-          height={photoH + SHEET_RADIUS}
-        />
+        <Photo source={HOME_HERO_PHOTOS.sunset} width={width} height={photoH + SHEET_RADIUS} />
         <LinearGradient
           pointerEvents="none"
           colors={['rgba(8, 12, 32, 0.5)', 'rgba(8, 12, 32, 0)']}
           style={{ position: 'absolute', left: 0, right: 0, top: 0, height: 140 }}
         />
       </View>
-      {chrome(s.skip, step === 1 ? null : () => void finish([]))}
-      {keyboardOpen ? null : step === 1 ? (
+      {chrome(s.skip, null)}
+      {keyboardOpen ? null : (
         <View
           style={{
             position: 'absolute',
@@ -508,13 +469,6 @@ export default function StartScreen() {
             <Ionicons name="camera-outline" size={iconSize.md} color={theme.color.brand} />
           </Pressable>
         </View>
-      ) : (
-        <Text
-          variant="heading"
-          style={{ position: 'absolute', start: 20, top: photoH - 24, color: WHITE }}
-        >
-          {fill(s.hi, { name: first })} {'\u{1F44B}'}
-        </Text>
       )}
       <View
         style={{
@@ -529,106 +483,42 @@ export default function StartScreen() {
         }}
       >
         <Text variant="display" accessibilityRole="header">
-          {step === 1 ? s.nameTitle : s.intentTitle}
+          {s.nameTitle}
         </Text>
         <Text variant="body" tone="muted" style={{ marginTop: 6 }}>
-          {step === 1 ? s.nameHint : s.intentHint}
+          {s.nameHint}
         </Text>
-        {step === 1 ? (
-          <TextInput
-            value={name}
-            onChangeText={setTyped}
-            placeholder={s.namePlaceholder}
-            placeholderTextColor={theme.color.textFaint}
-            accessibilityLabel={s.nameTitle}
-            autoCapitalize="words"
-            autoComplete="name"
-            maxLength={60}
-            returnKeyType="done"
-            onSubmitEditing={() => !saving && (isGuest || trimmed !== '') && void saveName()}
-            style={{
-              marginTop: 16,
-              height: 52,
-              paddingHorizontal: 16,
-              borderRadius: theme.radius.xxl,
-              borderWidth: 1.5,
-              borderColor: theme.color.brand,
-              color: theme.color.text,
-              fontSize: 17,
-              textAlign: 'auto',
-            }}
-          />
-        ) : (
-          <View style={{ marginTop: 14, flexDirection: 'row', flexWrap: 'wrap', gap: 10 }}>
-            {INTENTS.map((key) => {
-              const tile = TILES.find((x) => x.key === key)!;
-              const on = intents.includes(key);
-              const tint = theme.tint[tile.tint];
-              return (
-                <Pressable
-                  key={key}
-                  onPress={() => toggle(key)}
-                  accessibilityRole="checkbox"
-                  accessibilityState={{ checked: on }}
-                  accessibilityLabel={s.intents[key]}
-                  style={{
-                    flexBasis: key === 'own' ? '100%' : '48%',
-                    flexGrow: 1,
-                    flexDirection: key === 'own' ? 'row' : 'column',
-                    alignItems: key === 'own' ? 'center' : 'flex-start',
-                    gap: key === 'own' ? 14 : 10,
-                    padding: 14,
-                    borderRadius: theme.radius.xxl,
-                    borderWidth: 1.5,
-                    borderColor: on ? theme.color.brand : 'transparent',
-                    backgroundColor: on ? theme.color.brandSoft : theme.color.surfaceMuted,
-                  }}
-                >
-                  <View
-                    style={{
-                      width: 44,
-                      height: 44,
-                      borderRadius: theme.radius.lg,
-                      alignItems: 'center',
-                      justifyContent: 'center',
-                      backgroundColor: tint.bg,
-                    }}
-                  >
-                    <Ionicons name={tile.icon} size={iconSize.xl} color={tint.ink} />
-                  </View>
-                  <Text variant="subheading" tone={on ? 'brand' : 'default'}>
-                    {s.intents[key]}
-                  </Text>
-                  {on ? (
-                    <View
-                      style={{
-                        position: 'absolute',
-                        top: 10,
-                        end: 10,
-                        width: 22,
-                        height: 22,
-                        borderRadius: 11,
-                        alignItems: 'center',
-                        justifyContent: 'center',
-                        backgroundColor: theme.color.brand,
-                      }}
-                    >
-                      <Ionicons name="checkmark" size={iconSize.sm} color={theme.color.onBrand} />
-                    </View>
-                  ) : null}
-                </Pressable>
-              );
-            })}
-          </View>
-        )}
+        <TextInput
+          value={name}
+          onChangeText={setTyped}
+          placeholder={s.namePlaceholder}
+          placeholderTextColor={theme.color.textFaint}
+          accessibilityLabel={s.nameTitle}
+          autoCapitalize="words"
+          autoComplete="name"
+          maxLength={60}
+          returnKeyType="done"
+          onSubmitEditing={() => !saving && (isGuest || trimmed !== '') && void saveName()}
+          style={{
+            marginTop: 16,
+            height: 52,
+            paddingHorizontal: 16,
+            borderRadius: theme.radius.xxl,
+            borderWidth: 1.5,
+            borderColor: theme.color.brand,
+            color: theme.color.text,
+            fontSize: 17,
+            textAlign: 'auto',
+          }}
+        />
         <View style={{ flex: 1 }} />
         <Button
           label={s.continue}
           variant="brand"
           size="lg"
           fullWidth
-          disabled={saving || (step === 1 && !isGuest && trimmed === '')}
-          onPress={() => (step === 1 ? void saveName() : saveIntents())}
+          disabled={saving || (!isGuest && trimmed === '')}
+          onPress={() => void saveName()}
         />
       </View>
     </KeyboardAvoidingView>

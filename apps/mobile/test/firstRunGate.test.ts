@@ -128,6 +128,8 @@ describe('first-run gate and tour spotlight', () => {
     expect(firstRunGateUp({ showIntro: false, signedIn: true, flow: 'show' })).toBe(true);
     expect(firstRunGateUp({ showIntro: false, signedIn: true, flow: 'skip' })).toBe(false);
     expect(firstRunGateUp({ showIntro: true, signedIn: false, flow: 'wait' })).toBe(false);
+    // Undecided still holds prompts back, even for an account past the intro.
+    expect(firstRunGateUp({ showIntro: false, signedIn: true, flow: 'wait' })).toBe(true);
   });
   it('ignores a target that is unmeasured or off screen', () => {
     expect(tourRectVisible(undefined, 400, 800)).toBe(false);

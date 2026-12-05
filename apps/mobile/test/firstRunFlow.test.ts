@@ -6,19 +6,11 @@ import {
   isInviteRoute,
   nameForField,
   nameFromEmail,
-  routeForIntents,
   shouldShowIntro,
   shouldRouteToFirstRun,
   summariseHeard,
-  type IntentNames,
 } from '@/lib/firstRunFlow';
 
-const names: IntentNames = {
-  trip: 'Our trip',
-  flat: 'Our flat',
-  family: 'Family',
-  couple: 'Us two',
-};
 const ready = { groupsReady: true, groupCount: 0 };
 
 describe('decideFirstRun', () => {
@@ -64,19 +56,6 @@ describe('time-boxed first-run wait', () => {
   });
 });
 
-describe('routeForIntents', () => {
-  it('uses the first shared intent picked', () => {
-    expect(routeForIntents(['family', 'trip'], names)).toBe('/new-group?type=other&name=Family');
-    expect(routeForIntents(['own', 'trip'], names)).toBe('/new-group?type=trip&name=Our%20trip');
-    expect(routeForIntents(['couple'], names)).toBe('/new-group?type=couple&name=Us%20two');
-    expect(routeForIntents(['flat'], names)).toBe('/new-group?type=home&name=Our%20flat');
-  });
-  it('opens Personal only for own money alone, Home for nothing', () => {
-    expect(routeForIntents(['own'], names)).toBe('/me');
-    expect(routeForIntents([], names)).toBe('/');
-  });
-});
-
 describe('nameForField', () => {
   it('treats Guest as empty', () => {
     expect(nameForField('Guest')).toBe('');
@@ -116,19 +95,10 @@ describe('isInviteRoute', () => {
 });
 
 describe('shouldShowIntro', () => {
-  const base = { signedIn: true, introSeen: false, flow: 'mark-existing' as const, path: '/' };
-  it('shows to a signed-in account that has not seen it', () => {
-    expect(shouldShowIntro(base)).toBe(true);
-    expect(shouldShowIntro({ ...base, introSeen: null })).toBe(true);
-  });
-  it('stays away once seen, signed out, or while the first-run flow shows', () => {
-    expect(shouldShowIntro({ ...base, introSeen: true })).toBe(false);
-    expect(shouldShowIntro({ ...base, signedIn: false })).toBe(false);
-    expect(shouldShowIntro({ ...base, flow: 'show' })).toBe(false);
-  });
-  it('never covers the join screen or a short invite link', () => {
-    expect(shouldShowIntro({ ...base, path: '/join' })).toBe(false);
-    expect(shouldShowIntro({ ...base, path: '/r/ABC123' })).toBe(false);
-    expect(shouldShowIntro({ ...base, path: '/group/1' })).toBe(true);
+  it('never covers the app by itself: the cards open from Settings > What Waves does', () => {
+    const base = { signedIn: true, introSeen: false, flow: 'mark-existing' as const, path: '/' };
+    expect(shouldShowIntro(base)).toBe(false);
+    expect(shouldShowIntro({ ...base, introSeen: null })).toBe(false);
+    expect(shouldShowIntro({ ...base, flow: 'skip' })).toBe(false);
   });
 });

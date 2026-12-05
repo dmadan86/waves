@@ -44,6 +44,7 @@ import { PlainHeader } from '@/components/standard/PlainHeader';
 import { fill, plural, useStrings } from '@/i18n';
 import { friendlyError } from '@/lib/errors';
 import { sameAddress } from '@/lib/contactMatch';
+import { requestPhonePrompt } from '@/lib/phonePrompt';
 
 import { type PickedContact } from '@/components/ContactPicker';
 import { ContactPickerScene } from '@/components/ContactPickerScene';
@@ -150,6 +151,7 @@ export default function ContactsScreen(): React.JSX.Element {
       // Only announce a count when at least one landed; on a total failure the
       // error below carries the whole story.
       setAdded(added > 0 ? added : null);
+      if (added > 0) requestPhonePrompt();
       setSkipped(skipped);
       setPicked([]);
       setError(failed.length > 0 ? fill(t.misc.couldNotAdd, { names: failed.join(', ') }) : null);

@@ -39,7 +39,6 @@ import {
   useTheme,
 } from '@waves/ui';
 
-import { Onboarding } from '@/components/Onboarding';
 import { PermissionHost } from '@/components/PermissionHost';
 import { firstRunGateUp, setOverlayBusy } from '@/lib/firstRun';
 import {
@@ -61,7 +60,6 @@ import { AppTabBar } from '@/components/AppTabBar';
 import { LanguageRestartPrompt } from '@/components/LanguageRestartPrompt';
 import { TransferProgressBar } from '@/components/TransferProgressBar';
 import { CampaignPopup } from '@/components/CampaignPopup';
-import { LockPrompt } from '@/components/LockPrompt';
 import { NotificationPrompt } from '@/components/NotificationPrompt';
 import { SeedRegion } from '@/components/SeedRegion';
 import { PhoneLinkPrompt } from '@/components/PhoneLinkPrompt';
@@ -90,7 +88,7 @@ import { LocaleSync } from '@/i18n/localeSync';
 import { LockProvider, useLock } from '@/lib/lock';
 import { useRouter } from '@/lib/navigation';
 import { knownInitialUrl, readInitialUrl } from '@/lib/initialUrl';
-import { knownOnboardingSeen, onboardingSeen, rememberOnboardingSeen } from '@/lib/onboardingSeen';
+import { knownOnboardingSeen, onboardingSeen } from '@/lib/onboardingSeen';
 import { decideAuthRedirect } from '@/lib/authRedirect';
 import { ReducedMotionProvider, useReducedMotion } from '@/lib/reducedMotion';
 import { RecentCountProvider } from '@/lib/recentCount';
@@ -109,7 +107,7 @@ import { ToastProvider } from '@/lib/toast';
 import { AppStatusProvider } from '@/lib/appStatus';
 import { StoreUpdateProvider } from '@/lib/storeUpdate';
 import { initClarity } from '@/lib/clarity';
-import { track, trackInstallOnce } from '@/lib/events';
+import { trackInstallOnce } from '@/lib/events';
 import { initObservability, withObservability } from '@/lib/observability';
 import { purchasesAvailable, useCustomerTier } from '@/lib/purchases';
 import { PLAN_CHANGE_QUERY_KEYS } from '@/lib/planChangeKeys';
@@ -389,7 +387,6 @@ function RootLayout() {
                                               <NotificationPrompt />
                                               <SeedRegion />
                                               {/* The one-time ask to turn the app lock on. */}
-                                              <LockPrompt />
                                               {/* The ask to add a phone number, so
                                         friends can find this account. */}
                                               <PhoneLinkPrompt />
@@ -1130,19 +1127,8 @@ function AuthGate() {
       {((showIntro && ownerId) ||
         (displayFlow === 'show' && segments[0] !== 'start' && !isInviteRoute(here))) && (
         <View style={[StyleSheet.absoluteFill, { backgroundColor: theme.color.bg }]}>
-          {tourSeen === null || displayFlow === 'wait' || displayFlow === 'show' || !ownerId ? (
-            <ActivityIndicator style={{ flex: 1 }} color={theme.color.brand} />
-          ) : (
-            <Onboarding
-              onDone={() => {
-                setTourAnswer({ owner: ownerId, seen: true });
-                // Not awaited: the tour is over the moment they say so, and a write
-                // that fails costs them one repeat, not a stuck screen.
-                void rememberOnboardingSeen(ownerId);
-                track('onboarding_completed');
-              }}
-            />
-          )}
+          {/* Covers Home while the first-run decision settles; the intro cards no longer show here. */}
+          <ActivityIndicator style={{ flex: 1 }} color={theme.color.brand} />
         </View>
       )}
     </View>

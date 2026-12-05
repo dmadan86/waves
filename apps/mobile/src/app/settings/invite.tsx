@@ -50,6 +50,7 @@ import { claimReferral, fetchMyReferral } from '@/data/api';
 import { fill, plural, useStrings, type UiStrings } from '@/i18n';
 import { useViewerId } from '@/lib/auth';
 import { friendlyError } from '@/lib/errors';
+import { requestPhonePrompt } from '@/lib/phonePrompt';
 import { router } from '@/lib/navigation';
 import {
   normalizeReferralCode,
@@ -157,10 +158,11 @@ export default function InviteFriendsScreen() {
   const share = async (): Promise<void> => {
     if (!link) return;
     try {
-      await Share.share({
+      const result = await Share.share({
         message: referralShareText(t.referral.shareMessage, link),
         title: t.referral.title,
       });
+      if (result.action === Share.sharedAction) requestPhonePrompt();
     } catch {
       // The user can retry; a failed share sheet is not worth an error.
     }

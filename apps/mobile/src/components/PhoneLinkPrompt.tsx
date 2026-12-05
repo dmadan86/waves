@@ -6,7 +6,8 @@
  * whole verification happens in the card, number then code, so saying yes never
  * means a trip into settings to hunt for the right row.
  *
- * How often it asks is `lib/phonePrompt`'s decision. It always stays optional.
+ * It appears only after a social action (`requestPhonePrompt`); how often is
+ * `lib/phonePrompt`'s decision. It always stays optional.
  * The proving is the same Firebase-then-`phone-verify` path the
  * account screen uses (`startAddingContact` / `confirmContact`), so the two can
  * never disagree about what counts as a linked number.
@@ -14,7 +15,6 @@
 
 import { useCallback, useEffect, useRef, useState } from 'react';
 import Ionicons from '@expo/vector-icons/Ionicons';
-import { useSegments } from 'expo-router';
 import { Image, Pressable, TextInput, useWindowDimensions, View } from 'react-native';
 
 import { dialingCodeForCountry } from '@waves/core';
@@ -29,6 +29,7 @@ import { useFlagEnabled } from '@/lib/flags';
 import { phoneSignInAvailable } from '@/lib/phoneAuth';
 import {
   localDay,
+  onPhonePrompt,
   PhonePromptMode,
   phonePromptMode,
   readPhonePromptShown,
@@ -121,14 +122,25 @@ export function PhoneLinkPrompt() {
 
   // Once linked the mode drops to hidden, but the "you're set" card is still
   // worth a moment on screen — so the done stage keeps the slot until closed.
-  // Home only: never over a company space or the join screens.
-  const onHome = useSegments()[0] === '(tabs)';
-  const wants = onHome && (mode !== PhonePromptMode.Hidden || stage === Stage.Done);
+  // Only after a social action, never on launch: `asked` is set by that signal and cleared on close.
+  const [asked, setAsked] = useState(false);
+  // A request the rules would turn down (cooldown, already asked today, has a phone) is
+  // ignored, so it cannot surface days later without a fresh social action. While the
+  // stored state is still loading, the request is kept and the rules decide once it lands.
+  const eligible = useRef<boolean | null>(null);
+  useEffect(() => {
+    eligible.current = state === null ? null : mode !== PhonePromptMode.Hidden;
+  }, [state, mode]);
+  useEffect(() => onPhonePrompt(() => eligible.current !== false && setAsked(true)), []);
+  const wants = asked && (mode !== PhonePromptMode.Hidden || stage === Stage.Done);
   // Above the push ask: being findable is the reason the app works between
   // friends, and the push ask will still be there after. Below the restore
   // prompt, which is about data already on the account.
   const granted = usePromptSlot({
     id: 'phonePrompt',
+    // Only ever asked right after the person's own action (invite, add, create, join), so it
+    // is not an interruption: exempt from the first-expense gate and the daily cap.
+    essential: true,
     priority: 80,
     active: wants,
     delayMs: 400,
@@ -152,9 +164,10 @@ export function PhoneLinkPrompt() {
     setStage(Stage.Ask);
     setLocal('');
     setError(null);
-    setAnswer({ owner: ownerId, state: next, shownOn: answer?.shownOn ?? null });
+    setAsked(false);
+    setAnswer({ owner: ownerId, state: next, shownOn: localDay() });
     void writePhonePromptState(ownerId, next);
-  }, [ownerId, state, answer]);
+  }, [ownerId, state]);
 
   const send = async (): Promise<void> => {
     setError(null);
@@ -198,6 +211,7 @@ export function PhoneLinkPrompt() {
   const onClose = (): void => {
     if (stage === Stage.Done) {
       setStage(Stage.Ask);
+      setAsked(false);
       return;
     }
     later();

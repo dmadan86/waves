@@ -52,3 +52,17 @@ export function onJoinPushPrompt(listener: JoinListener): () => void {
     joinListeners.delete(listener);
   };
 }
+
+const FIRST_EXPENSE_KEY = 'waves.push_prompt_first_expense';
+
+/** After a shared expense is saved: asks once, on the first one only. Never rejects. */
+export async function requestFirstExpensePushPrompt(): Promise<void> {
+  try {
+    if (await AsyncStorage.getItem(FIRST_EXPENSE_KEY)) return;
+    await AsyncStorage.setItem(FIRST_EXPENSE_KEY, '1');
+  } catch {
+    return;
+  }
+  // An empty name reads as the generic body, not "you joined ...".
+  requestJoinPushPrompt('');
+}

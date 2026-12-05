@@ -1,73 +1,45 @@
 import { describe, expect, it } from 'vitest';
-
 import {
-  EARLY_GAP_MS,
-  JOIN_GAP_MS,
-  LATE_GAP_MS,
+  FIRST_GAP_MS,
   parsePushPromptState,
   pushCtaAction,
+  SECOND_GAP_MS,
   shouldShowPushPrompt,
 } from '@/lib/pushPromptPolicy';
 
 const NOW = 1_800_000_000_000;
-const denied = 'denied' as const;
 const state = (agoMs: number | null, dismissCount: number) => ({
   lastShownAt: agoMs === null ? null : NOW - agoMs,
   dismissCount,
 });
-const show = (agoMs: number | null, dismissCount: number, extra = {}) =>
-  shouldShowPushPrompt({
-    now: NOW,
-    state: state(agoMs, dismissCount),
-    permission: denied,
-    ...extra,
-  });
+const show = (agoMs: number | null, dismissCount: number, permission = 'denied' as const) =>
+  shouldShowPushPrompt({ now: NOW, state: state(agoMs, dismissCount), permission });
 
 describe('shouldShowPushPrompt', () => {
   it('never shows once permission is granted', () => {
-    expect(shouldShowPushPrompt({ now: NOW, state: state(null, 0), permission: 'granted' })).toBe(
-      false,
-    );
+    expect(show(null, 0, 'granted' as never)).toBe(false);
   });
 
-  it('shows when it has never been shown', () => {
+  it('shows at a moment that earns it when it has never been shown', () => {
     expect(show(null, 0)).toBe(true);
-    expect(
-      shouldShowPushPrompt({ now: NOW, state: state(null, 0), permission: 'undetermined' }),
-    ).toBe(true);
   });
 
-  it('does not make the very first ask on an empty Home, but does after a join', () => {
-    expect(show(null, 0, { hasGroup: false })).toBe(false);
-    expect(show(null, 0, { hasGroup: false, afterJoin: true })).toBe(true);
-    expect(show(EARLY_GAP_MS, 1, { hasGroup: false })).toBe(true);
+  it('waits a week after the first Not now', () => {
+    expect(show(FIRST_GAP_MS - 1, 1)).toBe(false);
+    expect(show(FIRST_GAP_MS, 1)).toBe(true);
   });
 
-  it('waits two days after each of the first three dismissals', () => {
-    for (const count of [1, 2, 3 - 1]) {
-      expect(show(EARLY_GAP_MS - 1, count)).toBe(false);
-      expect(show(EARLY_GAP_MS, count)).toBe(true);
-    }
+  it('waits 30 days after the second', () => {
+    expect(show(SECOND_GAP_MS - 1, 2)).toBe(false);
+    expect(show(SECOND_GAP_MS, 2)).toBe(true);
   });
 
-  it('goes weekly from the third dismissal on', () => {
-    for (const count of [3, 4, 10]) {
-      expect(show(EARLY_GAP_MS, count)).toBe(false);
-      expect(show(LATE_GAP_MS - 1, count)).toBe(false);
-      expect(show(LATE_GAP_MS, count)).toBe(true);
-    }
-  });
-
-  it('lets a group join ask sooner, but not more than once a day', () => {
-    expect(show(JOIN_GAP_MS - 1, 1, { afterJoin: true })).toBe(false);
-    expect(show(JOIN_GAP_MS, 1, { afterJoin: true })).toBe(true);
-    // Even in the weekly phase.
-    expect(show(JOIN_GAP_MS, 5, { afterJoin: true })).toBe(true);
-    expect(show(null, 0, { afterJoin: true })).toBe(true);
+  it('stops asking after the third', () => {
+    expect(show(SECOND_GAP_MS * 10, 3)).toBe(false);
   });
 
   it('is not silenced by a clock that moved backwards', () => {
-    expect(show(-EARLY_GAP_MS, 1)).toBe(true);
+    expect(show(-FIRST_GAP_MS, 1)).toBe(true);
   });
 });
 

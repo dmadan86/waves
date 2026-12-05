@@ -10,12 +10,11 @@ import { useFlagEnabled } from '@/lib/flags';
 import { AdSlot } from '@/components/AdSlot';
 import { useAdPlan } from '@/lib/useAdPlan';
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
-import AsyncStorage from '@react-native-async-storage/async-storage';
 import Ionicons from '@expo/vector-icons/Ionicons';
 import { InteractionManager, Pressable, RefreshControl, View } from 'react-native';
 
-import { fallbackCurrency, type GuestGate } from '@waves/core';
-import { Button, Popup, Row, Screen, Text, iconSize, useTheme } from '@waves/ui';
+import { fallbackCurrency } from '@waves/core';
+import { Row, Screen, Text, iconSize, useTheme } from '@waves/ui';
 
 import { measureAnchor } from '@/lib/measureAnchor';
 
@@ -30,7 +29,7 @@ import { useHouseholdBillReminders, useRecurringCatchUp } from '@/data/groupRecu
 import { hasUnseenActivity, useActivitySeenAt } from '@/lib/activitySeen';
 import { useGroupUnread } from '@/lib/useGroupUnread';
 import { orderByActivity } from '@/lib/groupActivityOrder';
-import { plural, useStrings, type UiStrings } from '@/i18n';
+import { fill, plural, useStrings } from '@/i18n';
 import { trialDaysLeft } from '@/lib/proTrial';
 import { useProTrial } from '@/lib/useProTrial';
 import { useAuth } from '@/lib/auth';
@@ -38,6 +37,7 @@ import { useGuestGuard } from '@/lib/guestGuard';
 import { router, switchTab } from '@/lib/navigation';
 import { useNavigation } from 'expo-router';
 import { usePromptSlot } from '@/lib/promptQueue';
+import { bumpHomeVisits, tourDue } from '@/lib/homePrompts';
 import { TourTarget, useTour } from '@/lib/tour';
 import { tourMayStart, useOverlayBusy } from '@/lib/firstRun';
 import { useViewerCompanyIds } from '@/lib/useCompanyTab';
@@ -63,7 +63,7 @@ import { TabIconButton } from '@/components/home/TabHeader';
 import { HomeHeroBackground } from '@/components/home/HomeHeroBackground';
 import { NewGroupMenu, type MenuAnchor } from '@/components/home/NewGroupMenu';
 import { HomeQuickActions } from '@/components/home/HomeQuickActions';
-import { NeedsYouCard } from '@/components/home/HomeToday';
+import { HomeNeedsCard } from '@/components/home/HomeToday';
 import { CollectPayTiles } from '@/components/home/CollectPayTiles';
 import { SpacesGrid } from '@/components/home/HomeSpaces';
 import { useHomeSpaceFigures } from '@/data/homeSpaces';
@@ -72,18 +72,14 @@ import { personalHomeIdentity } from '@/data/personalHomeIdentity';
 import { useProfileForDisplay } from '@/lib/profileCache';
 import { usePersonalAmountsHidden } from '@/lib/amountsHidden';
 import { DateReminderCard } from '@/components/dates/DateReminderCard';
-import { TipSheet } from '@/components/home/TipSheet';
 import { ScenicScreen } from '@/components/hero/ScenicScreen';
 import { OverflowMenu, type OverflowMenuItem } from '@/components/OverflowMenu';
 import { useVoiceNewCount } from '@/lib/voiceSpaceStore';
-import { BackupReminder } from '@/components/BackupReminder';
-import { RestorePrompt } from '@/components/RestorePrompt';
 import { preloadBalanceHidden, useBalanceHidden } from '@/lib/balanceHidden';
 import { SnapshotNeeds } from '@/components/home/HomeSnapshotView';
 import { serialiseSnapshot, type HomeSnapshot, type SnapRow } from '@/lib/homeSnapshot';
 import { clearHomeSnapshot, saveHomeSnapshot, useHomeSnapshot } from '@/lib/homeSnapshotStore';
 import { usePullRefresh } from '@/lib/pullRefresh';
-import { fill } from '@/i18n';
 
 /** Dashboard route with duplicate-safe jumps to stable primary destinations. */
 // Read the eye preference at launch, in parallel with the mirror, not on first mount.
@@ -139,6 +135,12 @@ function HomeScreen() {
   const { catchUp } = useSync();
   const guard = useGuestGuard();
   const tour = useTour();
+  // The coach-marks wait for the second Home visit (counted per account).
+  const [homeVisits, setHomeVisits] = useState<number | null>(null);
+  useEffect(() => {
+    if (viewerId) void bumpHomeVisits(viewerId).then(setHomeVisits);
+  }, [viewerId]);
+  const tourWanted = tourDue(homeVisits);
 
   // A press-and-hold on any add icon raises the same quick-add sheet — type,
   // scan, or speak an expense — the phone-home-screen quick-actions gesture.
@@ -275,7 +277,7 @@ function HomeScreen() {
     // The tour follows full-screen onboarding, but still spends the single
     // launch prompt allowance before every other launch-time ask.
     allowAfterPrompt: true,
-    active: tour.active || (tour.ready && !tour.seen && focused),
+    active: tour.active || (tour.ready && !tour.seen && focused && tourWanted),
   });
 
   const tourStarted = useRef(false);
@@ -298,7 +300,7 @@ function HomeScreen() {
     if (tourStarted.current) return;
     if (
       tourMayStart({
-        tourReady: tour.ready,
+        tourReady: tour.ready && tourWanted,
         tourSeen: tour.seen,
         // Live data only: the snapshot is never what the tour spotlights.
         dataReady: !showSkeleton && balanceReady,
@@ -315,6 +317,7 @@ function HomeScreen() {
   }, [
     tour.ready,
     tour.seen,
+    tourWanted,
     tour,
     showSkeleton,
     balanceReady,
@@ -791,7 +794,7 @@ function HomeScreen() {
                 showStale && stored ? (
                   <SnapshotNeeds snapshot={stored} hidden={amountsHidden} />
                 ) : (
-                  <NeedsYouCard
+                  <HomeNeedsCard
                     ledger={todayLedger}
                     viewerId={viewerId}
                     hidden={amountsHidden}
@@ -849,26 +852,6 @@ function HomeScreen() {
         onCreate={() => openNewGroup()}
       />
 
-      {/* Signed in on a phone that holds no personal ledger — a new handset, a
-          reinstall, a sign-out and back in — and asked once whether to bring the
-          Drive backup back. It decides for itself whether it applies; see
-          `lib/backup/restorePrompt`. Outranks the guest and tip prompts. */}
-      <RestorePrompt />
-
-      {/* Once a day, when the personal ledger has something a backup would
-          save and none has landed in the last day: back it up to Drive. See
-          `lib/backup/reminder`. */}
-      <BackupReminder />
-
-      {/* Guests are nudged to secure their account as a popup — once a day,
-          dismissible, held back while the tour is up. */}
-      {isGuest ? (
-        <GuestPopup gate={guard.gate} t={t} onAction={() => router.push('/settings/account')} />
-      ) : null}
-
-      {/* The daily tip, surfaced as a sheet on the first Home open of the day. */}
-      <TipSheet />
-
       <QuickAddSheet
         visible={quickAddOpen}
         onClose={() => setQuickAddOpen(false)}
@@ -877,147 +860,6 @@ function HomeScreen() {
 
       <QuickExpenseSheet visible={quickExpenseOpen} onClose={() => setQuickExpenseOpen(false)} />
     </Screen>
-  );
-}
-
-/** The AsyncStorage key holding the day the guest last closed the prompt. */
-const GUEST_PROMPT_DISMISS_KEY = 'guestPrompt:dismissedOn';
-
-/** Today as `YYYY-MM-DD` in the device's own zone — the unit a daily nudge counts in. */
-function localToday(): string {
-  try {
-    return new Intl.DateTimeFormat('en-CA').format(new Date());
-  } catch {
-    return new Date().toISOString().slice(0, 10);
-  }
-}
-
-/**
- * A dismissal that only lasts the day. The prompt can be closed, but the close
- * is good until midnight: we store the day it was closed on and show the card
- * again on any later day. So a guest is nudged once a day — not nagged on every
- * open, and not silenced for good. `ready` gates the first paint so the card
- * never flashes in and then vanishes when a same-day dismissal loads a beat later.
- */
-function useDailyDismiss(key: string): { hidden: boolean; ready: boolean; dismiss: () => void } {
-  const [dismissedOn, setDismissedOn] = useState<string | null>(null);
-  const [ready, setReady] = useState(false);
-  useEffect(() => {
-    let alive = true;
-    AsyncStorage.getItem(key)
-      .then((value) => {
-        if (alive) setDismissedOn(value);
-      })
-      .catch(() => {})
-      .finally(() => {
-        if (alive) setReady(true);
-      });
-    return () => {
-      alive = false;
-    };
-  }, [key]);
-  const dismiss = useCallback(() => {
-    const today = localToday();
-    setDismissedOn(today);
-    void AsyncStorage.setItem(key, today).catch(() => {});
-  }, [key]);
-  return { hidden: dismissedOn === localToday(), ready, dismiss };
-}
-
-/**
- * The guest's standing prompt — a neutral welcome card, not a second brand block.
- *
- * The balance hero right below it wears the brand wash. The old banner sat in
- * `brandSoft`, so the top of a guest's screen was two purple blocks with no
- * hierarchy — the thing the user flagged. This sits quiet in `surface` behind a
- * hairline with a brand icon chip, so the coloured balance reads as the hero and
- * this reads as the aside: the colour-hero-then-neutral-prompt rhythm the finance
- * references lean on (Starling's welcome card over its balance, Buddy's white
- * setup card under its total).
- *
- * A progress bar draws the trial running down — filled for the time left, so a
- * shrinking bar is the countdown you feel at a glance, not a number you have to
- * read. It empties and turns to warning as the days run out, and once the trial
- * is spent the whole card does (the chip, the bar), so "read-only" lands as a
- * real state rather than decoration.
- *
- * The card carries a close: a guest can dismiss it, but only for the day — it
- * returns tomorrow (see `useDailyDismiss`).
- */
-function GuestPopup({
-  gate,
-  t,
-  onAction,
-}: {
-  gate: GuestGate | null;
-  t: UiStrings;
-  onAction: () => void;
-}) {
-  const theme = useTheme();
-  const { locale } = useStrings();
-  const { hidden, ready, dismiss } = useDailyDismiss(GUEST_PROMPT_DISMISS_KEY);
-  // Take a turn in the shared prompt queue rather than firing on its own: the
-  // guest card waits behind the tour and the push/campaign asks and only shows
-  // when it is the live winner. `active` is exactly "would show today" (ready and
-  // not dismissed), so it never holds the queue — and blocks the lower-priority
-  // tip — while it is hidden for the day.
-  const wants = ready && !hidden;
-  const granted = usePromptSlot({ id: 'guest', priority: 40, active: wants, delayMs: 300 });
-  const visible = wants && granted;
-
-  if (!visible) return null;
-
-  const expired = gate?.expired ?? false;
-  const body = expired
-    ? t.tabs.guestReadOnly
-    : gate
-      ? plural(locale, gate.daysLeft, t.tabs.guestDaysLeft)
-      : t.tabs.guestBannerBody;
-
-  return (
-    <Popup
-      visible
-      onClose={dismiss}
-      closeLabel={t.entry.notifyNotNow}
-      style={{ maxWidth: 360, alignItems: 'center', gap: theme.spacing.lg }}
-    >
-      <View
-        style={{
-          width: 72,
-          height: 72,
-          borderRadius: 36,
-          backgroundColor: theme.color.buttonPrimary,
-          alignItems: 'center',
-          justifyContent: 'center',
-        }}
-      >
-        <Ionicons
-          name={expired ? 'lock-closed' : 'shield-checkmark'}
-          size={38}
-          color={expired ? theme.color.warning : theme.color.onButtonPrimary}
-        />
-      </View>
-
-      <View style={{ gap: theme.spacing.sm }}>
-        <Text variant="heading" align="center">
-          {t.tabs.addYourDetails}
-        </Text>
-        <Text variant="body" tone="muted" align="center">
-          {body}
-        </Text>
-      </View>
-
-      <View style={{ alignSelf: 'stretch', gap: theme.spacing.sm }}>
-        <Button label={t.signIn.createAccount} size="lg" fullWidth onPress={onAction} />
-        <Button
-          label={t.entry.notifyNotNow}
-          variant="ghost"
-          size="lg"
-          fullWidth
-          onPress={dismiss}
-        />
-      </View>
-    </Popup>
   );
 }
 
