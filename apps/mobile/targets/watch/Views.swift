@@ -165,7 +165,7 @@ struct VoiceView: View {
         status(
           icon: "iphone.radiowaves.left.and.right",
           text: "Queued",
-          detail: "Will add when your phone is near",
+          detail: "Your phone will add it when Waves opens there",
           spinner: false)
       case .added(let text):
         status(icon: "checkmark.circle.fill", text: "Added \(text)", detail: nil, spinner: false)
@@ -250,6 +250,8 @@ struct VoiceView: View {
   }
 
   private func status(icon: String, text: String, detail: String?, spinner: Bool) -> some View {
+    // Scrolls, and the text wraps: a long line was cut off ("Will add when your p…") under Done.
+    ScrollView {
     VStack(spacing: 6) {
       if spinner {
         ProgressView()
@@ -257,8 +259,10 @@ struct VoiceView: View {
         Image(systemName: icon).font(.title2).foregroundStyle(accent)
       }
       Text(text).font(.footnote).multilineTextAlignment(.center)
+        .fixedSize(horizontal: false, vertical: true)
       if let detail {
         Text(detail).font(.caption2).foregroundStyle(.secondary).multilineTextAlignment(.center)
+          .fixedSize(horizontal: false, vertical: true)
       }
       if !spinner {
         Button("Done") {
@@ -267,6 +271,7 @@ struct VoiceView: View {
         }
         .buttonStyle(.bordered)
       }
+    }
     }
   }
 }

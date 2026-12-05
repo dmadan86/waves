@@ -121,7 +121,10 @@ final class WatchRelay: NSObject, ObservableObject, WCSessionDelegate {
     // Not reachable: say so rather than spin on "Sending…" for minutes. The
     // transfer stays queued and the answer still lands when it arrives.
     queuedTimer?.invalidate()
-    queuedTimer = Timer.scheduledTimer(withTimeInterval: 12, repeats: false) { [weak self] _ in
+    // A reachable phone is working on it (speech to text, then the expense): give it longer
+    // before saying "queued", which read as broken with the phone right there.
+    let wait: TimeInterval = session.isReachable ? 40 : 12
+    queuedTimer = Timer.scheduledTimer(withTimeInterval: wait, repeats: false) { [weak self] _ in
       guard let self, self.currentClipId == id, self.voiceOutcome == .sending else { return }
       self.voiceOutcome = .queued
     }
