@@ -13,6 +13,7 @@
  * automatic schedule — means there is nothing to remind about.
  */
 
+import { backupWorthAsking } from '../homePrompts';
 import { BackupFrequency, nextDueAt } from './schedule';
 
 /** How long past its due time a scheduled backup may run late before we nag. */
@@ -29,6 +30,8 @@ export interface BackupReminderInput {
   readonly configured: boolean;
   /** Personal records on this phone. None means nothing for a backup to save. */
   readonly recordCount: number;
+  /** Days since the account was created: day 7 is reason enough on its own. */
+  readonly daysUsed: number;
   /** When the last backup landed (epoch ms), or null if there has never been one. */
   readonly lastBackupAt: number | null;
   /** The automatic schedule: weekly and monthly people are not asked daily. */
@@ -48,7 +51,7 @@ export interface BackupReminderInput {
 
 export function wantsBackupReminder(input: BackupReminderInput): boolean {
   if (!input.settled || !input.signedIn || input.isGuest || !input.configured) return false;
-  if (input.recordCount <= 0) return false;
+  if (input.recordCount <= 0 || !backupWorthAsking(input.recordCount, input.daysUsed)) return false;
   if (input.answeredOn === input.today) return false;
   if (input.lastBackupAt !== null) {
     // On a schedule the backup is not late until its next due time plus grace.

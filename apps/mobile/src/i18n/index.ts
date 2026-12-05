@@ -1393,6 +1393,8 @@ export interface UiStrings {
     askTitle: string;
     askBody: string;
     askYes: string;
+    rowTitle: string;
+    rowAction: string;
     askFingerprint: string;
     askFace: string;
     unlockPrompt: string;
@@ -1632,6 +1634,7 @@ export interface UiStrings {
     nothingToAdd: string;
     sectionAccount: string;
     sectionHelp: string;
+    introRow: string;
     sectionPreferences: string;
     sectionSecurity: string;
     sectionData: string;
@@ -10952,6 +10955,8 @@ const en: UiStrings = {
     askBody:
       'Use your fingerprint, face or phone passcode to keep your money and data private. You can change this anytime in Settings.',
     askYes: 'Turn on App Lock',
+    rowTitle: 'Lock Waves',
+    rowAction: 'Turn on',
     askFingerprint: 'Fingerprint',
     askFace: 'Face ID',
     unlockPrompt: 'Unlock Waves',
@@ -11173,6 +11178,7 @@ const en: UiStrings = {
     nothingToAdd: 'Nothing to add — people will record what they paid you by hand.',
     sectionAccount: 'Account',
     sectionHelp: 'Help',
+    introRow: 'What Waves does',
     sectionPreferences: 'Preferences',
     sectionSecurity: 'Security',
     sectionData: 'Privacy & security',
@@ -19957,6 +19963,8 @@ const ta: UiStrings = {
     askBody:
       'Waves திறக்கும் ஒவ்வொரு முறையும் கைரேகை, முகம் அல்லது ஃபோன் கடவுக்குறியீடு கேட்கும், அதனால் உங்கள் ஃபோனை வைத்திருப்பவர் உங்கள் பணத்தைப் பார்க்க முடியாது. இதை அமைப்புகளில் மாற்றலாம்.',
     askYes: 'செயலி பூட்டை இயக்கு',
+    rowTitle: 'Waves-ஐ பூட்டு',
+    rowAction: 'இயக்கு',
     askFingerprint: 'கைரேகை',
     askFace: 'Face ID',
     unlockPrompt: 'Waves-ஐத் திற',
@@ -20178,6 +20186,7 @@ const ta: UiStrings = {
     nothingToAdd: 'சேர்க்க ஒன்றுமில்லை — கொடுத்ததை மற்றவர்கள் கையால் பதிவு செய்வார்கள்.',
     sectionAccount: 'கணக்கு',
     sectionHelp: 'உதவி',
+    introRow: 'Waves என்ன செய்கிறது',
     sectionPreferences: 'விருப்பங்கள்',
     sectionSecurity: 'பாதுகாப்பு',
     sectionData: 'தனியுரிமை & பாதுகாப்பு',
@@ -29021,6 +29030,8 @@ const hi: UiStrings = {
     askBody:
       'Waves खुलने पर हर बार फ़िंगरप्रिंट, चेहरा या फ़ोन पासकोड माँगा जाएगा, ताकि आपका फ़ोन पकड़ने वाला आपका पैसा न देख सके। इसे सेटिंग्स में बदल सकते हैं।',
     askYes: 'ऐप लॉक चालू करें',
+    rowTitle: 'Waves को लॉक करें',
+    rowAction: 'चालू करें',
     askFingerprint: 'फ़िंगरप्रिंट',
     askFace: 'Face ID',
     unlockPrompt: 'Waves अनलॉक करें',
@@ -29240,6 +29251,7 @@ const hi: UiStrings = {
     nothingToAdd: 'जोड़ने को कुछ नहीं — लोग जो चुकाया है उसे खुद दर्ज करेंगे।',
     sectionAccount: 'खाता',
     sectionHelp: 'सहायता',
+    introRow: 'Waves क्या करता है',
     sectionPreferences: 'प्राथमिकताएँ',
     sectionSecurity: 'सुरक्षा',
     sectionData: 'गोपनीयता और सुरक्षा',
@@ -37992,6 +38004,8 @@ const ar: UiStrings = {
     askBody:
       'سيطلب Waves بصمتك أو وجهك أو رمز مرور الهاتف في كل مرة يُفتح فيها، حتى لا يرى من يحمل هاتفك أموالك. يمكنك تغيير ذلك من الإعدادات.',
     askYes: 'تفعيل قفل التطبيق',
+    rowTitle: 'قفل Waves',
+    rowAction: 'تفعيل',
     askFingerprint: 'البصمة',
     askFace: 'Face ID',
     unlockPrompt: 'فتح Waves',
@@ -38253,6 +38267,7 @@ const ar: UiStrings = {
     nothingToAdd: 'لا شيء تضيفه — سيسجّل الناس ما دفعوه لك يدويًا.',
     sectionAccount: 'الحساب',
     sectionHelp: 'المساعدة',
+    introRow: 'ما الذي يفعله Waves',
     sectionPreferences: 'التفضيلات',
     sectionSecurity: 'الأمان',
     sectionData: 'الخصوصية والأمان',

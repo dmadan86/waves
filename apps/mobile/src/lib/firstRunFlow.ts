@@ -51,19 +51,16 @@ export const isInviteRoute = (path: string): boolean =>
   path === '/join' || path.startsWith('/join?') || path.startsWith('/r/');
 
 /**
- * Whether the device-level intro cards cover the app right now. Never on the
- * join screen or a short invite link: the cards used to pop up as the session
- * landed, swallowing the first Join tap. They wait until the person has left
- * the invite (joining takes them to the group), and are still shown then.
+ * The intro cards no longer cover the app on their own: everyone meets the
+ * first-run flow (`/start`) instead, and "What Waves does" in Settings opens the
+ * same cards on request. Kept as a function so the root layout's gate needs no edit.
  */
-export const shouldShowIntro = (input: {
+export const shouldShowIntro = (_input: {
   signedIn: boolean;
-  /** The intro's flag for this account; null until storage has answered. */
   introSeen: boolean | null;
   flow: FirstRunDecision;
   path: string;
-}): boolean =>
-  input.signedIn && input.introSeen !== true && input.flow !== 'show' && !isInviteRoute(input.path);
+}): boolean => false;
 
 /** Where the first run ends. */
 export const HOME_ROUTE = '/';
