@@ -74,7 +74,7 @@ export const faq: [string, string][] = [
   ],
   [
     'Is Waves free?',
-    `Yes to start: Free has unlimited people, expenses and splits (your first group is free, extra groups use credits) and is ad-supported. Pro is from ₹${plans.pro.monthly}/month in India. ${proTrialDays} days of Pro are free for new accounts.`,
+    `Yes to start: Free has unlimited people, expenses and splits (your first two groups are free, extra groups use credits) and is ad-supported. Pro is from ₹${plans.pro.monthly}/month in India. ${proTrialDays} days of Pro are free for new accounts.`,
   ],
 ];
 

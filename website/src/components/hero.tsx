@@ -3,6 +3,7 @@ import Link from 'next/link';
 import type { Dictionary } from '@/i18n/dictionaries';
 import { ArrowRight, Check } from './icons';
 import { HeroStage } from './hero-demo';
+import { site } from '@/lib/site';
 import { StoreBadges } from './store-badges';
 
 /** The home hero: centred copy over a background film, with a phone demo that follows the film below. */
@@ -37,7 +38,16 @@ export function Hero({
         <p className="mt-5 max-w-[39rem] text-[1.08rem] leading-[1.55] text-[#E6F0FC]">
           {t.subtitle}
         </p>
-        <StoreBadges t={stores} className="mt-8 justify-center" />
+        <div className="mt-8 flex flex-wrap items-center justify-center gap-2.5">
+          <StoreBadges t={stores} className="justify-center" />
+          <a
+            href={site.appUrl}
+            className="inline-flex h-11 min-w-[8.75rem] items-center justify-center gap-2 rounded-lg border border-white/30 bg-white/10 px-3.5 text-[1.02rem] font-semibold text-white backdrop-blur transition-transform hover:-translate-y-0.5 hover:bg-white/20"
+          >
+            {t.openWeb}
+            <ArrowRight className="h-4 w-4 rtl:-scale-x-100" />
+          </a>
+        </div>
         <Link
           href={`/${locale}/companies`}
           className="mt-5 inline-flex items-center gap-1.5 text-[0.92rem] font-medium text-[#CFE4FB] hover:underline"

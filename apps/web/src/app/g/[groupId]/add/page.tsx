@@ -15,6 +15,8 @@ import { useParams, useSearchParams } from 'next/navigation';
 import { AppFrame } from '@/components/AppFrame';
 import { Section } from '@/components/Shell';
 import { ExpenseForm } from '@/components/ExpenseForm';
+import { useStrings } from '@/i18n-context';
+import { APP_STORE_URL, playStoreUrl } from '@/lib/storeLinks';
 
 export default function AddExpensePage() {
   return (
@@ -31,11 +33,24 @@ export default function AddExpensePage() {
 function AddOrEdit({ profileId }: { profileId: string }) {
   const params = useParams<{ groupId: string }>();
   const search = useSearchParams();
+  const { t } = useStrings();
   return (
-    <ExpenseForm
-      groupId={params.groupId}
-      myProfileId={profileId}
-      expenseId={search.get('expense')}
-    />
+    <>
+      <ExpenseForm
+        groupId={params.groupId}
+        myProfileId={profileId}
+        expenseId={search.get('expense')}
+      />
+      <p className="faint">
+        {t.add.phoneAppNote}{' '}
+        <a href={APP_STORE_URL} rel="noopener noreferrer">
+          {t.referral.appStore}
+        </a>
+        {' · '}
+        <a href={playStoreUrl()} rel="noopener noreferrer">
+          {t.referral.googlePlay}
+        </a>
+      </p>
+    </>
   );
 }

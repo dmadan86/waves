@@ -228,6 +228,7 @@ export interface WebStrings {
   /** Adding one expense, equally split, and nothing cleverer. */
   add: {
     title: string;
+    phoneAppNote: string;
     defaultDescription: string;
     whatWasIt: string;
     categoryLabel: string;
@@ -363,6 +364,7 @@ export interface WebStrings {
     /** Labels on the signed gap. Over is the one people came to find. */
     over: string;
     under: string;
+    noBudget: string;
     /** A day of the trip with nothing on it — an invitation, not a fault. */
     emptyDay: string;
     nothingYet: string;
@@ -932,6 +934,9 @@ export interface WebStrings {
     withdrawConfirm: string;
     nudge: string;
     nudged: string;
+    /** The person has no email or phone yet, so there is nobody to nudge. */
+    nudgeNoContact: string;
+    nudgeInvite: string;
     /** A debt from a bill with no rate yet, in a group that settles in its own
      *  currency: not payable until the bill has one (ADR-003 amendment). */
     noRateYet: string;
@@ -1575,6 +1580,7 @@ const en: WebStrings = {
   },
   add: {
     title: 'Add an expense',
+    phoneAppNote: 'Voice and receipt scan are in the phone app',
     defaultDescription: 'Expense',
     whatWasIt: 'What was it?',
     categoryLabel: 'What kind of spend',
@@ -1675,6 +1681,7 @@ const en: WebStrings = {
     spent: 'Spent',
     over: 'Over',
     under: 'Under',
+    noBudget: 'No budget set',
     emptyDay: 'Nothing on this day yet.',
     nothingYet: 'Nothing planned yet',
     nothingBody: 'Add the days and what you mean to do. What it actually costs fills itself in.',
@@ -2108,6 +2115,8 @@ const en: WebStrings = {
     withdrawConfirm: 'Withdraw this payment?',
     nudge: 'Nudge',
     nudged: 'Nudged',
+    nudgeNoContact: 'Add {name}’s email or phone to nudge them.',
+    nudgeInvite: 'Invite {name}',
     noRateYet: 'No rate yet',
     noRateHint: 'Add this bill’s rate in the Waves app, then settle it in {currency}.',
     openBill: 'Open bill',
@@ -2706,6 +2715,7 @@ const ta: WebStrings = {
   },
   add: {
     title: 'ஒரு செலவைச் சேர்',
+    phoneAppNote: 'குரல் மற்றும் ரசீது ஸ்கேன் மொபைல் செயலியில் உள்ளன',
     defaultDescription: 'செலவு',
     whatWasIt: 'எதற்காக?',
     categoryLabel: 'எந்த வகைச் செலவு',
@@ -2807,6 +2817,7 @@ const ta: WebStrings = {
     spent: 'செலவானது',
     over: 'அதிகம்',
     under: 'குறைவு',
+    noBudget: 'பட்ஜெட் அமைக்கப்படவில்லை',
     emptyDay: 'இந்த நாளில் இன்னும் ஒன்றுமில்லை.',
     nothingYet: 'இன்னும் திட்டம் ஏதுமில்லை',
     nothingBody: 'நாட்களையும் செய்யப் போவதையும் சேருங்கள். உண்மையில் ஆன செலவு தானே நிரம்பிக்கொள்ளும்.',
@@ -3248,6 +3259,8 @@ const ta: WebStrings = {
     withdrawConfirm: 'இந்தக் கொடுப்பனவைத் திரும்பப் பெறவா?',
     nudge: 'நினைவூட்டு',
     nudged: 'நினைவூட்டப்பட்டது',
+    nudgeNoContact: '{name} நினைவூட்ட, அவர்களின் மின்னஞ்சல் அல்லது ஃபோன் எண்ணைச் சேர்க்கவும்.',
+    nudgeInvite: '{name} ஐ அழைக்கவும்',
     noRateYet: 'இன்னும் விகிதம் இல்லை',
     noRateHint: 'Waves செயலியில் இந்த பில்லுக்கு விகிதம் சேர்த்து, பிறகு {currency}-இல் கணக்கை முடிக்கவும்.',
     openBill: 'பில்லைத் திற',
@@ -3839,6 +3852,7 @@ const hi: WebStrings = {
   },
   add: {
     title: 'खर्च जोड़ें',
+    phoneAppNote: 'वॉइस और रसीद स्कैन फ़ोन ऐप में हैं',
     defaultDescription: 'खर्च',
     whatWasIt: 'किस चीज़ का था?',
     categoryLabel: 'किस तरह का ख़र्च',
@@ -3939,6 +3953,7 @@ const hi: WebStrings = {
     spent: 'खर्च हुआ',
     over: 'ज़्यादा',
     under: 'कम',
+    noBudget: 'बजट सेट नहीं है',
     emptyDay: 'इस दिन अभी कुछ नहीं।',
     nothingYet: 'अभी कोई योजना नहीं',
     nothingBody: 'दिन और जो करना है वह जोड़िए। असल में जो लगा वह अपने आप भर जाएगा।',
@@ -4366,6 +4381,8 @@ const hi: WebStrings = {
     withdrawConfirm: 'यह भुगतान वापस लें?',
     nudge: 'याद दिलाएँ',
     nudged: 'याद दिला दिया',
+    nudgeNoContact: '{name} को याद दिलाने के लिए उनका ईमेल या फ़ोन नंबर जोड़ें।',
+    nudgeInvite: '{name} को बुलाएँ',
     noRateYet: 'अभी दर नहीं',
     noRateHint: 'Waves ऐप में इस बिल की दर जोड़ें, फिर {currency} में हिसाब करें।',
     openBill: 'बिल खोलें',
@@ -4964,6 +4981,7 @@ const ar: WebStrings = {
   },
   add: {
     title: 'أضف مصروفًا',
+    phoneAppNote: 'الصوت ومسح الإيصالات متاحان في تطبيق الهاتف',
     defaultDescription: 'مصروف',
     whatWasIt: 'على ماذا؟',
     categoryLabel: 'أي نوع من الصرف',
@@ -5064,6 +5082,7 @@ const ar: WebStrings = {
     spent: 'المصروف',
     over: 'تجاوز',
     under: 'أقل',
+    noBudget: 'لم تُحدَّد ميزانية',
     emptyDay: 'لا شيء في هذا اليوم بعد.',
     nothingYet: 'لا خطة بعد',
     nothingBody: 'أضف الأيام وما تنوي فعله. أما التكلفة الفعلية فتُملأ من تلقاء نفسها.',
@@ -5539,6 +5558,8 @@ const ar: WebStrings = {
     withdrawConfirm: 'سحب هذه الدفعة؟',
     nudge: 'تذكير',
     nudged: 'تم التذكير',
+    nudgeNoContact: 'أضف بريد {name} الإلكتروني أو هاتفه لتذكيره.',
+    nudgeInvite: 'ادعُ {name}',
     noRateYet: 'لا يوجد سعر بعد',
     noRateHint: 'أضف سعر هذه الفاتورة في تطبيق Waves، ثم سوِّها بـ {currency}.',
     openBill: 'افتح الفاتورة',
