@@ -113,6 +113,18 @@ export function unitBalances(
   return rolled;
 }
 
+/** A member's balance as families settle: their family's sum when they are in
+ *  one, so a debt the family's settler has paid reads as square for every member. */
+export function memberUnitBalance(
+  balances: ReadonlyMap<MemberId, bigint>,
+  units: GroupUnits | null | undefined,
+  memberId: MemberId,
+): bigint {
+  const key = unitOf(units, memberId);
+  const members = key ? unitMembers(units?.[key]) : [memberId];
+  return members.reduce((sum, member) => sum + (balances.get(member) ?? 0n), 0n);
+}
+
 /** `unitBalances` for every currency, shaped for `simplify()`. */
 export function unitNetBalances(
   net: NetBalances,
