@@ -1644,6 +1644,17 @@ export interface UiStrings {
     upgradeHint: string;
     yourAccount: string;
     yourAccountHint: string;
+    finishTitle: string;
+    finishName: string;
+    finishNameHint: string;
+    finishPhoto: string;
+    finishPhotoHint: string;
+    finishContact: string;
+    finishContactHint: string;
+    finishCountry: string;
+    finishCountryHint: string;
+    finishPayment: string;
+    finishPaymentHint: string;
     notifications: string;
     notificationsHint: string;
     importSplitwise: string;
@@ -8963,6 +8974,12 @@ export interface UiStrings {
     leaseAway: PluralForms;
     renew: string;
     properties: string;
+    manageProperties: string;
+    collectedLabel: string;
+    rentsPaid: string;
+    propertyOne: string;
+    propertyMany: string;
+    dueToday: string;
     daysLeft: PluralForms;
     remindMessage: string;
     menuRentals: string;
@@ -9018,6 +9035,17 @@ export interface UiStrings {
     fundNote: string;
     nothingBig: string;
     addDueDate: string;
+    addBigBill: string;
+    examples: string;
+    exInsurance: string;
+    bigHeader: string;
+    calendarHeader: string;
+    exSchool: string;
+    exTax: string;
+    exVehicle: string;
+    nextUp: string;
+    dueCount: PluralForms;
+    dueToday: string;
   };
   planMonth: {
     plannedThisMonth: string;
@@ -9569,6 +9597,7 @@ export interface UiStrings {
     noEnd: string;
     autoPost: string;
     autoPostHint: string;
+    activeHint: string;
     active: string;
     paused: string;
     due: string;
@@ -11198,6 +11227,17 @@ const en: UiStrings = {
     upgradeHint: 'Free plan',
     yourAccount: 'Your account',
     yourAccountHint: 'Email, phone, or a linked account',
+    finishTitle: 'Finish your profile · {done} of {total}',
+    finishName: 'Add your name',
+    finishNameHint: 'So friends know it’s you',
+    finishPhoto: 'Add a photo',
+    finishPhotoHint: 'Friends spot you faster in groups',
+    finishContact: 'Add an email or phone',
+    finishContactHint: 'Keeps your account safe if you change phones',
+    finishCountry: 'Set your country',
+    finishCountryHint: 'Picks your currency and payment apps',
+    finishPayment: 'Add how you get paid',
+    finishPaymentHint: 'UPI or PayPal, so friends can pay you back in one tap',
     notifications: 'Notifications',
     notificationsHint: 'Only what involves me',
     importSplitwise: 'Import your data',
@@ -13959,7 +13999,8 @@ const en: UiStrings = {
     sheetFullBody: 'You have {n} of {max} credits. Use some, then watch again.',
     sheetGap: 'Next ad in a minute',
     sheetUnavailable: 'Ads unavailable right now',
-    sheetRetry: 'Please try again later.',
+    sheetRetry:
+      'An ad blocker, VPN or Private DNS can stop ads loading. Turn it off for Waves, or try again later.',
     sheetPro: 'No ads · {n} voice commands/month',
     sheetProSubtitle: 'No ads and {n} voice commands a month',
     sheetVoice: '{n} voice commands per month',
@@ -17977,6 +18018,12 @@ const en: UiStrings = {
     leaseAway: { one: '{tenant} · {n} day away', other: '{tenant} · {n} days away' },
     renew: 'Renew',
     properties: 'Properties · {n}',
+    manageProperties: 'Manage your properties',
+    collectedLabel: 'Collected',
+    rentsPaid: '{paid} of {count} rent paid',
+    propertyOne: 'Property',
+    propertyMany: 'Properties',
+    dueToday: 'Due today',
     daysLeft: { one: '{n} day left', other: '{n} days left' },
     remindMessage:
       'Hi {tenant}, a gentle reminder: rent of {amount} for {unit} was due on {date}. Thank you!',
@@ -18002,7 +18049,8 @@ const en: UiStrings = {
     bigSetAside: 'Set aside {amount} / month',
     onTrack: 'On track',
     behind: 'Behind',
-    bigEmptyHelp: 'Yearly and termly costs like insurance and school fees show up here.',
+    bigEmptyHelp:
+      'Add yearly or termly costs like insurance, school fees, or property tax to stay prepared.',
     thisMonth: 'This month',
     inLabel: 'In',
     spentLabel: 'Spent',
@@ -18024,7 +18072,7 @@ const en: UiStrings = {
     nothingThisMonth: 'Nothing due this month',
     nothingThisDay: 'Nothing due on this day',
     nothingThisMonthHelp: 'Bills, loan payments, renewals and rent for this month show up here.',
-    bigScreenSub: "The costs that don't come every month",
+    bigScreenSub: 'Yearly or term-based costs',
     bigNext12: 'Coming in the next 12 months',
     setAsideEach: 'Set aside each month',
     startSaving: 'Start saving',
@@ -18032,8 +18080,19 @@ const en: UiStrings = {
     setAsideSoFar: "You've set aside {amount}: {pct}% ready",
     byMonth: 'By month',
     fundNote: 'Set aside for big bills',
-    nothingBig: 'No big bills found yet',
+    nothingBig: 'No big bills yet',
     addDueDate: 'Add a bill',
+    addBigBill: 'Add Big Bill',
+    examples: 'Examples',
+    exInsurance: 'Insurance',
+    bigHeader: 'Big Bills',
+    calendarHeader: 'Money Calendar',
+    exSchool: 'School Fees',
+    exTax: 'Property Tax',
+    exVehicle: 'Vehicle EMI',
+    nextUp: 'Next up',
+    dueCount: { one: '{n} item due', other: '{n} items due' },
+    dueToday: 'Due today',
   },
   planMonth: {
     plannedThisMonth: 'Planned this month',
@@ -18612,6 +18671,7 @@ const en: UiStrings = {
     noEnd: 'No end',
     autoPost: 'Add automatically',
     autoPostHint: 'Post the entry on its own when due. Off just reminds you.',
+    activeHint: 'Turn off to pause it. Nothing is deleted, and you can turn it back on any time.',
     active: 'Active',
     paused: 'Paused',
     due: 'Due',
@@ -20212,6 +20272,17 @@ const ta: UiStrings = {
     upgradeHint: 'இலவசத் திட்டம்',
     yourAccount: 'உங்கள் கணக்கு',
     yourAccountHint: 'மின்னஞ்சல், தொலைபேசி, அல்லது இணைத்த கணக்கு',
+    finishTitle: 'உங்கள் சுயவிவரத்தை முடிக்கவும் · {done}/{total}',
+    finishName: 'உங்கள் பெயரைச் சேர்க்கவும்',
+    finishNameHint: 'நண்பர்கள் உங்களை அடையாளம் காண',
+    finishPhoto: 'புகைப்படம் சேர்க்கவும்',
+    finishPhotoHint: 'குழுக்களில் நண்பர்கள் உங்களை எளிதில் காண',
+    finishContact: 'மின்னஞ்சல் அல்லது தொலைபேசியைச் சேர்க்கவும்',
+    finishContactHint: 'தொலைபேசி மாற்றினாலும் கணக்கு பாதுகாப்பாக இருக்கும்',
+    finishCountry: 'உங்கள் நாட்டைத் தேர்ந்தெடுக்கவும்',
+    finishCountryHint: 'உங்கள் நாணயம் மற்றும் கட்டண செயலிகளைத் தேர்வு செய்யும்',
+    finishPayment: 'பணம் பெறும் வழியைச் சேர்க்கவும்',
+    finishPaymentHint: 'UPI அல்லது PayPal: நண்பர்கள் ஒரே தட்டலில் திருப்பிச் செலுத்தலாம்',
     notifications: 'அறிவிப்புகள்',
     notificationsHint: 'என்னைச் சார்ந்தவை மட்டும்',
     importSplitwise: 'உங்கள் தரவை இறக்குமதி செய்',
@@ -22976,7 +23047,8 @@ const ta: UiStrings = {
       'உங்களிடம் {max} கிரெடிட்களில் {n} உள்ளன. சிலவற்றைப் பயன்படுத்திவிட்டு, மீண்டும் விளம்பரம் பாருங்கள்.',
     sheetGap: 'அடுத்த விளம்பரம் ஒரு நிமிடத்தில்',
     sheetUnavailable: 'இப்போது விளம்பரங்கள் கிடைக்கவில்லை',
-    sheetRetry: 'பிறகு மீண்டும் முயற்சிக்கவும்.',
+    sheetRetry:
+      'விளம்பரத் தடுப்பான், VPN அல்லது Private DNS விளம்பரங்களைத் தடுக்கலாம். Waves-க்கு அதை அணைக்கவும், அல்லது பிறகு மீண்டும் முயற்சிக்கவும்.',
     sheetPro: 'விளம்பரமில்லை · மாதம் {n} குரல் கட்டளைகள்',
     sheetProSubtitle: 'விளம்பரமில்லை, மாதம் {n} குரல் கட்டளைகள்',
     sheetVoice: 'மாதத்திற்கு {n} குரல் கட்டளைகள்',
@@ -27077,6 +27149,12 @@ const ta: UiStrings = {
     leaseAway: { one: '{tenant} · {n} நாள் உள்ளது', other: '{tenant} · {n} நாட்கள் உள்ளன' },
     renew: 'புதுப்பி',
     properties: 'சொத்துகள் · {n}',
+    manageProperties: 'உங்கள் சொத்துகளை நிர்வகிக்கவும்',
+    collectedLabel: 'வசூல்',
+    rentsPaid: '{count} இல் {paid} வாடகை செலுத்தப்பட்டது',
+    propertyOne: 'சொத்து',
+    propertyMany: 'சொத்துகள்',
+    dueToday: 'இன்று செலுத்த வேண்டியது',
     daysLeft: { one: '{n} நாள் மீதம்', other: '{n} நாட்கள் மீதம்' },
     remindMessage:
       'வணக்கம் {tenant}, அன்பான நினைவூட்டல்: {unit}க்கான {amount} வாடகை {date} அன்று செலுத்த வேண்டியிருந்தது. நன்றி!',
@@ -27102,7 +27180,8 @@ const ta: UiStrings = {
     bigSetAside: 'மாதம் {amount} ஒதுக்கவும்',
     onTrack: 'சரியான பாதையில்',
     behind: 'பின்தங்கியுள்ளது',
-    bigEmptyHelp: 'காப்பீடு, பள்ளிக் கட்டணம் போன்ற ஆண்டு மற்றும் பருவச் செலவுகள் இங்கே தோன்றும்.',
+    bigEmptyHelp:
+      'காப்பீடு, பள்ளிக் கட்டணம் அல்லது சொத்து வரி போன்ற ஆண்டு அல்லது பருவச் செலவுகளைச் சேர்த்து தயாராக இருங்கள்.',
     thisMonth: 'இந்த மாதம்',
     inLabel: 'வரவு',
     spentLabel: 'செலவு',
@@ -27124,7 +27203,7 @@ const ta: UiStrings = {
     nothingThisMonth: 'இந்த மாதம் செலுத்த எதுவும் இல்லை',
     nothingThisDay: 'இந்த நாள் செலுத்த எதுவும் இல்லை',
     nothingThisMonthHelp: 'இந்த மாதத்தின் பில்கள், கடன் தவணைகள், புதுப்பிப்புகள், வாடகை இங்கே தோன்றும்.',
-    bigScreenSub: 'ஒவ்வொரு மாதமும் வராத செலவுகள்',
+    bigScreenSub: 'ஆண்டு அல்லது பருவ அடிப்படையிலான செலவுகள்',
     bigNext12: 'அடுத்த 12 மாதங்களில் வருபவை',
     setAsideEach: 'ஒவ்வொரு மாதமும் ஒதுக்க',
     startSaving: 'சேமிக்கத் தொடங்கு',
@@ -27132,8 +27211,19 @@ const ta: UiStrings = {
     setAsideSoFar: 'நீங்கள் {amount} ஒதுக்கியுள்ளீர்கள்: {pct}% தயார்',
     byMonth: 'மாதவாரியாக',
     fundNote: 'பெரிய செலவுகளுக்கு ஒதுக்கீடு',
-    nothingBig: 'பெரிய செலவுகள் இன்னும் இல்லை',
+    nothingBig: 'இன்னும் பெரிய செலவுகள் இல்லை',
     addDueDate: 'பில் சேர்க்கவும்',
+    addBigBill: 'பெரிய பில் சேர்க்கவும்',
+    examples: 'எடுத்துக்காட்டுகள்',
+    exInsurance: 'காப்பீடு',
+    bigHeader: 'பெரிய பில்கள்',
+    calendarHeader: 'பண நாட்காட்டி',
+    exSchool: 'பள்ளிக் கட்டணம்',
+    exTax: 'சொத்து வரி',
+    exVehicle: 'வாகன EMI',
+    nextUp: 'அடுத்து',
+    dueCount: { one: '{n} உருப்படி செலுத்த வேண்டும்', other: '{n} உருப்படிகள் செலுத்த வேண்டும்' },
+    dueToday: 'இன்று செலுத்த வேண்டும்',
   },
   planMonth: {
     plannedThisMonth: 'இந்த மாதத் திட்டம்',
@@ -27712,6 +27802,7 @@ const ta: UiStrings = {
     noEnd: 'முடிவு இல்லை',
     autoPost: 'தானாகச் சேர்',
     autoPostHint: 'நேரம் வரும்போது பதிவைத் தானாகச் சேர்க்கும். இல்லையெனில் நினைவூட்டும்.',
+    activeHint: 'இடைநிறுத்த அணைக்கவும். எதுவும் நீக்கப்படாது; எப்போது வேண்டுமானாலும் மீண்டும் இயக்கலாம்.',
     active: 'செயலில்',
     paused: 'இடைநிறுத்தம்',
     due: 'நிலுவை',
@@ -29283,6 +29374,17 @@ const hi: UiStrings = {
     upgradeHint: 'मुफ़्त प्लान',
     yourAccount: 'आपका खाता',
     yourAccountHint: 'ईमेल, फ़ोन, या कोई लिंक किया खाता',
+    finishTitle: 'अपनी प्रोफ़ाइल पूरी करें · {total} में से {done}',
+    finishName: 'अपना नाम जोड़ें',
+    finishNameHint: 'ताकि दोस्त आपको पहचानें',
+    finishPhoto: 'फ़ोटो जोड़ें',
+    finishPhotoHint: 'ग्रुप में दोस्त आपको जल्दी पहचानें',
+    finishContact: 'ईमेल या फ़ोन जोड़ें',
+    finishContactHint: 'फ़ोन बदलने पर भी खाता सुरक्षित रहे',
+    finishCountry: 'अपना देश चुनें',
+    finishCountryHint: 'आपकी मुद्रा और पेमेंट ऐप तय करता है',
+    finishPayment: 'पैसे पाने का तरीका जोड़ें',
+    finishPaymentHint: 'UPI या PayPal, ताकि दोस्त एक टैप में पैसे लौटा सकें',
     notifications: 'सूचनाएँ',
     notificationsHint: 'सिर्फ़ वही जिनसे मेरा वास्ता है',
     importSplitwise: 'अपना डेटा आयात करें',
@@ -32025,7 +32127,8 @@ const hi: UiStrings = {
     sheetFullBody: 'आपके पास {max} में से {n} क्रेडिट हैं। कुछ इस्तेमाल करें, फिर विज्ञापन देखें।',
     sheetGap: 'अगला विज्ञापन एक मिनट में',
     sheetUnavailable: 'अभी विज्ञापन उपलब्ध नहीं हैं',
-    sheetRetry: 'कृपया बाद में फिर कोशिश करें।',
+    sheetRetry:
+      'ऐड ब्लॉकर, VPN या Private DNS विज्ञापन लोड होने से रोक सकते हैं। Waves के लिए इसे बंद करें, या बाद में फिर कोशिश करें।',
     sheetPro: 'कोई विज्ञापन नहीं · {n} वॉइस कमांड/माह',
     sheetProSubtitle: 'कोई विज्ञापन नहीं और हर महीने {n} वॉइस कमांड',
     sheetVoice: 'हर महीने {n} वॉइस कमांड',
@@ -35980,6 +36083,12 @@ const hi: UiStrings = {
     leaseAway: { one: '{tenant} · {n} दिन बाकी', other: '{tenant} · {n} दिन बाकी' },
     renew: 'नवीनीकरण',
     properties: 'संपत्तियाँ · {n}',
+    manageProperties: 'अपनी संपत्तियाँ संभालें',
+    collectedLabel: 'वसूल',
+    rentsPaid: '{count} में से {paid} किराया चुकाया',
+    propertyOne: 'संपत्ति',
+    propertyMany: 'संपत्तियाँ',
+    dueToday: 'आज देय',
     daysLeft: { one: '{n} दिन बाकी', other: '{n} दिन बाकी' },
     remindMessage: 'नमस्ते {tenant}, एक छोटी याद: {unit} का {amount} किराया {date} को देय था। धन्यवाद!',
     menuRentals: 'किराये',
@@ -36004,7 +36113,7 @@ const hi: UiStrings = {
     bigSetAside: 'हर महीने {amount} अलग रखें',
     onTrack: 'सही रास्ते पर',
     behind: 'पीछे',
-    bigEmptyHelp: 'बीमा और स्कूल फीस जैसे सालाना और सत्र के खर्च यहाँ दिखेंगे।',
+    bigEmptyHelp: 'बीमा, स्कूल फीस या प्रॉपर्टी टैक्स जैसे सालाना या सत्र के खर्च जोड़ें और तैयार रहें।',
     thisMonth: 'इस महीने',
     inLabel: 'आय',
     spentLabel: 'खर्च',
@@ -36026,7 +36135,7 @@ const hi: UiStrings = {
     nothingThisMonth: 'इस महीने कुछ देय नहीं',
     nothingThisDay: 'इस दिन कुछ देय नहीं',
     nothingThisMonthHelp: 'इस महीने के बिल, ऋण किस्तें, नवीनीकरण और किराया यहाँ दिखेंगे।',
-    bigScreenSub: 'जो खर्च हर महीने नहीं आते',
+    bigScreenSub: 'सालाना या सत्र आधारित खर्च',
     bigNext12: 'अगले 12 महीनों में आने वाले',
     setAsideEach: 'हर महीने अलग रखें',
     startSaving: 'बचत शुरू करें',
@@ -36036,6 +36145,17 @@ const hi: UiStrings = {
     fundNote: 'बड़े बिलों के लिए अलग रखा',
     nothingBig: 'अभी कोई बड़ा बिल नहीं',
     addDueDate: 'बिल जोड़ें',
+    addBigBill: 'बड़ा बिल जोड़ें',
+    examples: 'उदाहरण',
+    exInsurance: 'बीमा',
+    bigHeader: 'बड़े बिल',
+    calendarHeader: 'पैसे का कैलेंडर',
+    exSchool: 'स्कूल फीस',
+    exTax: 'प्रॉपर्टी टैक्स',
+    exVehicle: 'वाहन EMI',
+    nextUp: 'अगला',
+    dueCount: { one: '{n} आइटम देय', other: '{n} आइटम देय' },
+    dueToday: 'आज देय',
   },
   planMonth: {
     plannedThisMonth: 'इस महीने की योजना',
@@ -36607,6 +36727,7 @@ const hi: UiStrings = {
     noEnd: 'कोई अंत नहीं',
     autoPost: 'अपने आप जोड़ें',
     autoPostHint: 'देय होने पर प्रविष्टि अपने आप जुड़ेगी। बंद रहने पर सिर्फ़ याद दिलाएगा।',
+    activeHint: 'रोकने के लिए बंद करें। कुछ भी नहीं मिटता, और आप इसे कभी भी फिर चालू कर सकते हैं।',
     active: 'सक्रिय',
     paused: 'रुका हुआ',
     due: 'देय',
@@ -38304,6 +38425,17 @@ const ar: UiStrings = {
     upgradeHint: 'خطة مجانية',
     yourAccount: 'حسابك',
     yourAccountHint: 'بريد، هاتف، أو حساب مرتبط',
+    finishTitle: 'أكمل ملفك الشخصي · {done} من {total}',
+    finishName: 'أضف اسمك',
+    finishNameHint: 'ليعرفك أصدقاؤك',
+    finishPhoto: 'أضف صورة',
+    finishPhotoHint: 'ليجدك أصدقاؤك بسرعة في المجموعات',
+    finishContact: 'أضف بريدًا أو هاتفًا',
+    finishContactHint: 'يحمي حسابك إذا غيّرت هاتفك',
+    finishCountry: 'حدّد بلدك',
+    finishCountryHint: 'يحدد عملتك وتطبيقات الدفع',
+    finishPayment: 'أضف طريقة استلام الأموال',
+    finishPaymentHint: 'UPI أو PayPal ليردّ لك أصدقاؤك المبلغ بنقرة',
     notifications: 'الإشعارات',
     notificationsHint: 'ما يخصّني فقط',
     importSplitwise: 'استيراد بياناتك',
@@ -41152,7 +41284,8 @@ const ar: UiStrings = {
     sheetFullBody: 'لديك {n} من أصل {max} رصيدًا. استخدم بعضها، ثم شاهد إعلانًا آخر.',
     sheetGap: 'الإعلان التالي خلال دقيقة',
     sheetUnavailable: 'الإعلانات غير متاحة الآن',
-    sheetRetry: 'يرجى المحاولة لاحقًا.',
+    sheetRetry:
+      'قد يمنع مانع الإعلانات أو VPN أو Private DNS تحميل الإعلانات. أوقفه لتطبيق Waves، أو حاول مرة أخرى لاحقًا.',
     sheetPro: 'بلا إعلانات · {n} أمر صوتي/شهر',
     sheetProSubtitle: 'بلا إعلانات و{n} أمر صوتي شهريًا',
     sheetVoice: '{n} أمر صوتي شهريًا',
@@ -45823,6 +45956,12 @@ const ar: UiStrings = {
     },
     renew: 'تجديد',
     properties: 'العقارات · {n}',
+    manageProperties: 'إدارة عقاراتك',
+    collectedLabel: 'المحصّل',
+    rentsPaid: 'دُفع إيجار {paid} من {count}',
+    propertyOne: 'عقار',
+    propertyMany: 'عقارات',
+    dueToday: 'مستحق اليوم',
     daysLeft: {
       one: 'بقي {n} يوم',
       two: 'بقي يومان',
@@ -45854,7 +45993,8 @@ const ar: UiStrings = {
     bigSetAside: 'ادخر {amount} / شهر',
     onTrack: 'على المسار',
     behind: 'متأخر',
-    bigEmptyHelp: 'التكاليف السنوية والفصلية مثل التأمين والرسوم المدرسية تظهر هنا.',
+    bigEmptyHelp:
+      'أضف التكاليف السنوية أو الفصلية مثل التأمين أو الرسوم المدرسية أو ضريبة العقار لتكون مستعداً.',
     thisMonth: 'هذا الشهر',
     inLabel: 'الدخل',
     spentLabel: 'المصروف',
@@ -45876,7 +46016,7 @@ const ar: UiStrings = {
     nothingThisMonth: 'لا شيء مستحق هذا الشهر',
     nothingThisDay: 'لا شيء مستحق في هذا اليوم',
     nothingThisMonthHelp: 'تظهر هنا فواتير هذا الشهر وأقساط القروض والتجديدات والإيجار.',
-    bigScreenSub: 'التكاليف التي لا تأتي كل شهر',
+    bigScreenSub: 'التكاليف السنوية أو حسب الفصل',
     bigNext12: 'قادم خلال 12 شهرًا',
     setAsideEach: 'ادخر كل شهر',
     startSaving: 'ابدأ الادخار',
@@ -45886,6 +46026,23 @@ const ar: UiStrings = {
     fundNote: 'مدخر للفواتير الكبيرة',
     nothingBig: 'لا فواتير كبيرة بعد',
     addDueDate: 'إضافة فاتورة',
+    addBigBill: 'إضافة فاتورة كبيرة',
+    examples: 'أمثلة',
+    exInsurance: 'التأمين',
+    bigHeader: 'الفواتير الكبيرة',
+    calendarHeader: 'تقويم المال',
+    exSchool: 'الرسوم المدرسية',
+    exTax: 'ضريبة العقار',
+    exVehicle: 'قسط المركبة',
+    nextUp: 'التالي',
+    dueCount: {
+      one: '{n} عنصر مستحق',
+      two: 'عنصران مستحقان',
+      few: '{n} عناصر مستحقة',
+      many: '{n} عنصرًا مستحقًا',
+      other: '{n} عنصر مستحق',
+    },
+    dueToday: 'مستحق اليوم',
   },
   planMonth: {
     plannedThisMonth: 'المخطط لهذا الشهر',
@@ -46536,6 +46693,7 @@ const ar: UiStrings = {
     noEnd: 'بلا نهاية',
     autoPost: 'إضافة تلقائية',
     autoPostHint: 'يضيف الإدخال تلقائياً عند استحقاقه. عند الإيقاف يذكّرك فقط.',
+    activeHint: 'أوقفه مؤقتاً بإطفائه. لا يُحذف شيء، ويمكنك تشغيله مجدداً في أي وقت.',
     active: 'نشط',
     paused: 'متوقف',
     due: 'مستحق',

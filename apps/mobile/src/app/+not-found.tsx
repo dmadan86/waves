@@ -3,11 +3,11 @@
  * instead of Expo Router's developer "Unmatched Route" page.
  */
 
-import Ionicons from '@expo/vector-icons/Ionicons';
-import { View } from 'react-native';
+import { ScrollView } from 'react-native';
 
-import { Button, iconSize, Screen, Text, useTheme } from '@waves/ui';
+import { Button, Screen, Text, useTheme } from '@waves/ui';
 
+import { LostPicture } from '@/components/LostPicture';
 import { useStrings } from '@/i18n';
 import { router } from '@/lib/navigation';
 
@@ -16,24 +16,34 @@ export default function NotFoundScreen() {
   const { t } = useStrings();
   return (
     <Screen>
-      <View
-        style={{
-          flex: 1,
+      {/* Scrolls on a short screen or with large text, so the button stays reachable. */}
+      <ScrollView
+        contentContainerStyle={{
+          flexGrow: 1,
           alignItems: 'center',
           justifyContent: 'center',
-          padding: theme.spacing.xxl,
+          padding: theme.spacing.xl,
+          // Sit a little above centre, as in the design.
+          paddingBottom: 120,
           gap: theme.spacing.md,
         }}
       >
-        <Ionicons name="compass-outline" size={iconSize.xl * 2} color={theme.color.brand} />
-        <Text variant="heading" align="center">
+        <LostPicture />
+        <Text
+          align="center"
+          style={{ fontSize: 24, fontWeight: '800', marginTop: theme.spacing.sm }}
+        >
           {t.lostPage.title}
         </Text>
-        <Text tone="muted" align="center">
+        <Text tone="muted" align="center" style={{ fontSize: 16 }}>
           {t.lostPage.body}
         </Text>
-        <Button label={t.lostPage.action} onPress={() => router.replace('/')} />
-      </View>
+        <Button
+          label={t.lostPage.action}
+          onPress={() => router.replace('/')}
+          style={{ alignSelf: 'center', minWidth: '58%', marginTop: theme.spacing.md }}
+        />
+      </ScrollView>
     </Screen>
   );
 }

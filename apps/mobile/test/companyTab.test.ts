@@ -9,9 +9,7 @@ import {
   companyBarRoute,
   isCompanyMode,
   viewerRoleIn,
-  homeSecondActionKey,
   isCompanyTabRoot,
-  reviewSlotKey,
   viewerCompanyIds,
 } from '../src/lib/companyTab';
 
@@ -59,20 +57,6 @@ describe('viewerCompanyIds', () => {
         'viewer',
       ),
     ).toEqual(['first']);
-  });
-});
-
-describe('company tab destinations', () => {
-  it('uses the Review slot for Company only when companies exist', () => {
-    expect(reviewSlotKey([])).toBe('captures');
-    expect(reviewSlotKey(['a'])).toBe('company');
-    expect(reviewSlotKey(['a', 'b'])).toBe('company');
-  });
-
-  it('swaps Settle up for Review on Home only for company users', () => {
-    expect(homeSecondActionKey([])).toBe('settle');
-    expect(homeSecondActionKey(['a'])).toBe('review');
-    expect(homeSecondActionKey(['a', 'b'])).toBe('review');
   });
 });
 

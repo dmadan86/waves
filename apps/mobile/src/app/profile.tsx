@@ -27,13 +27,14 @@ import { DOLLAR_ASK } from '@waves/core';
 import { useDollarMeans } from '@/lib/dollarMeansStore';
 import { SignOutSheet } from '@/components/SignOutSheet';
 import { SkeletonList } from '@/components/Skeletons';
-import { isRtlLanguage, LANGUAGE_NAMES, useStrings } from '@/i18n';
+import { fill, isRtlLanguage, LANGUAGE_NAMES, useStrings } from '@/i18n';
 import { useLanguage } from '@/i18n/language';
 import { useAuth } from '@/lib/auth';
 import { COMPANIES_ENABLED } from '@/lib/companiesEnabled';
 import { notificationsRowStatus } from '@/lib/notificationStatus';
 import { pushPermission, type PushPermission } from '@/lib/push';
 import { useAvatarEditor } from '@/lib/avatarEditor';
+import { profileCompletion, type ProfileItem } from '@/lib/profileCompletion';
 import { buildStamp } from '@/lib/buildIdentity';
 import { loadUpdates } from '@/lib/restart';
 import { router } from '@/lib/navigation';
@@ -121,7 +122,7 @@ function ProfileForm() {
   const clearance = useTabBarClearance();
   const { t, locale } = useStrings();
   const referralsLive = useReferralsLive();
-  const { profile, isGuest, signOut } = useAuth();
+  const { profile, isGuest, signOut, session } = useAuth();
   const { isPaid } = useEntitlement();
   const credits = useQuery({
     queryKey: ['credits', profile?.id],
@@ -219,6 +220,49 @@ function ProfileForm() {
 
   const signOutHint = isGuest ? t.account.signOutGuestHint : t.account.signOutHint;
 
+  // What Home's % ring around the avatar counts, each with the place to finish it.
+  const completion = profileCompletion(profile, session?.user);
+  const finishRow = (item: ProfileItem) => {
+    const a = t.account;
+    switch (item) {
+      case 'name':
+        return {
+          icon: 'person-outline' as const,
+          label: a.finishName,
+          hint: a.finishNameHint,
+          route: '/settings/account' as const,
+        };
+      case 'photo':
+        return {
+          icon: 'camera-outline' as const,
+          label: a.finishPhoto,
+          hint: a.finishPhotoHint,
+          onPress: photo.open,
+        };
+      case 'contact':
+        return {
+          icon: 'mail-outline' as const,
+          label: a.finishContact,
+          hint: a.finishContactHint,
+          route: '/settings/account' as const,
+        };
+      case 'country':
+        return {
+          icon: 'flag-outline' as const,
+          label: a.finishCountry,
+          hint: a.finishCountryHint,
+          route: '/settings/account' as const,
+        };
+      case 'payment':
+        return {
+          icon: 'wallet-outline' as const,
+          label: a.finishPayment,
+          hint: a.finishPaymentHint,
+          route: '/settings/paying' as const,
+        };
+    }
+  };
+  const finishRows = isGuest || !profile ? [] : completion.missing.map(finishRow);
   return (
     <Screen edges={[]}>
       <PlainHeader title={t.account.faceSettings} />
@@ -296,6 +340,17 @@ function ProfileForm() {
             ) : null}
           </View>
         </View>
+
+        {/* What's left to reach 100%, right under the face it belongs to. Gone when complete. */}
+        {finishRows.length > 0 ? (
+          <SettingsSection
+            title={fill(t.account.finishTitle, {
+              done: completion.total - completion.missing.length,
+              total: completion.total,
+            })}
+            rows={finishRows}
+          />
+        ) : null}
 
         {/* Account: who you are, how people pay you, what plan you're on. The
             things you edit about *yourself*, above everything you set about the

@@ -294,6 +294,21 @@ export function gridRows<T>(cells: readonly (T | null)[]): (T | null)[][] {
   return rows;
 }
 
+/** The next payment going out (default currency, priced) from `today`: its date, what falls due that day, and how many items. */
+export function nextUp(
+  items: readonly DueItem[],
+  today: string,
+  dc: string,
+): { date: string; total: bigint; count: number } | null {
+  const out = items.filter(
+    (i) => !i.income && i.amount > 0n && i.currency === dc && i.date >= today,
+  );
+  const date = out[0]?.date;
+  if (date === undefined) return null;
+  const day = out.filter((i) => i.date === date);
+  return { date, total: day.reduce((n, i) => n + i.amount, 0n), count: day.length };
+}
+
 export function filterItems(items: readonly DueItem[], filter: DueFilter): DueItem[] {
   switch (filter) {
     case 'bills':
@@ -359,4 +374,24 @@ export function vehicleSources(
           href: `/vehicles/${v.id}`,
         })),
     );
+}
+
+/** A picture for a due item from words in its title (rent → house, power → bolt…); null keeps the kind's icon. */
+// shortcut: English keywords only; add locale words when users name bills in other languages.
+export function billGlyph(title: string): { icon: string; hue: string } | null {
+  const t = title.toLowerCase();
+  const rules: [RegExp, string, string][] = [
+    [/\brent\b|house|flat|apartment/, 'home-outline', '#0A66C2'],
+    [/electric|power|\beb\b/, 'flash-outline', '#E8A100'],
+    [/internet|wi-?fi|broadband|fiber|fibre/, 'wifi-outline', '#7C4DCC'],
+    [/water/, 'water-outline', '#0891B2'],
+    [/phone|mobile|recharge/, 'phone-portrait-outline', '#0A66C2'],
+    [/gas\b|lpg|cylinder/, 'flame-outline', '#EA7A1A'],
+    [/insurance|policy/, 'shield-checkmark-outline', '#0A66C2'],
+    [/school|\bfees?\b|tuition/, 'school-outline', '#7C4DCC'],
+    [/\bcar\b|vehicle|bike|\bemi\b/, 'car-outline', '#EA7A1A'],
+    [/netflix|spotify|prime|subscription|youtube/, 'play-circle-outline', '#DC2626'],
+  ];
+  for (const [re, icon, hue] of rules) if (re.test(t)) return { icon, hue };
+  return null;
 }

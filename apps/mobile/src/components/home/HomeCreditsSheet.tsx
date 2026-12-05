@@ -67,6 +67,9 @@ export function HomeCreditsSheet({
   const full = status?.reason === 'wallet_full' || !!(status && status.credits >= status.walletCap);
   const gap = status?.reason === 'gap';
   const blocked = full || gap || !status?.canWatch || !!watchBlocked(status) || failedAvailability;
+  // Ads failed or are off: shown in red (not a greyed, disabled-looking card), with a hint
+  // that something on the phone may be blocking them.
+  const unavailable = !full && !gap;
   const blockedTitle = full
     ? t.credits.sheetFull
     : gap
@@ -297,21 +300,25 @@ export function HomeCreditsSheet({
                 accessibilityLabel={[blockedTitle, blockedBody].filter(Boolean).join('. ')}
                 style={{
                   ...card,
-                  backgroundColor: full ? c.positiveSoft : c.border,
+                  backgroundColor: full ? c.positiveSoft : unavailable ? c.negativeSoft : c.border,
                   flexDirection: 'row',
                   alignItems: 'center',
                 }}
               >
                 {circle(
                   full ? 'checkmark-circle' : 'play',
-                  full ? c.positiveSoft : c.surfaceMuted,
-                  full ? c.positive : c.textFaint,
+                  full ? c.positiveSoft : unavailable ? c.surface : c.surfaceMuted,
+                  full ? c.positive : unavailable ? c.negative : c.textFaint,
                   40,
                 )}
                 <View style={{ flex: 1, gap: theme.spacing.xs }}>
-                  <Text style={{ fontWeight: '700', color: c.textMuted }}>{blockedTitle}</Text>
+                  <Text
+                    style={{ fontWeight: '700', color: unavailable ? c.negative : c.textMuted }}
+                  >
+                    {blockedTitle}
+                  </Text>
                   {blockedBody ? (
-                    <Text variant="caption" tone="muted">
+                    <Text variant="caption" tone={unavailable ? undefined : 'muted'}>
                       {blockedBody}
                     </Text>
                   ) : null}

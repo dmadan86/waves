@@ -86,7 +86,7 @@ import {
   householdViewFor,
 } from '@/lib/householdTab';
 import { monthLabel } from '@/lib/monthNav';
-import { router, runBarMove, useGoBack } from '@/lib/navigation';
+import { router, runBarMove } from '@/lib/navigation';
 import {
   householdHomeButtons,
   runHouseholdAction,
@@ -110,7 +110,6 @@ export function HouseholdScreen({ groupId }: { groupId: string }) {
   const viewerId = useViewerId();
   const pull = usePullRefresh();
   const clearance = useTabBarClearance();
-  const goBack = useGoBack('/');
   const { blockedIds } = useBlockedUsers();
   const { hidden } = usePersonalAmountsHidden();
   useGroupRealtime(groupId);
@@ -141,7 +140,9 @@ export function HouseholdScreen({ groupId }: { groupId: string }) {
     });
     return () => listener.remove();
   }, [localBack]);
-  const backPress = () => (tab === 'overview' ? goBack() : hh ? router.back() : setTab('overview'));
+  // The overview is a space root, like Personal: no back arrow (you switch spaces from the
+  // pill). Inner tabs keep one: back to their bar entry, or to the overview.
+  const backPress = () => (hh ? router.back() : setTab('overview'));
   const ledger = useGroupLedger(groupId, viewerId);
 
   const currency = group.data?.default_currency ?? fallbackCurrency();
@@ -419,7 +420,7 @@ export function HouseholdScreen({ groupId }: { groupId: string }) {
       <HouseholdTabHeader
         groupId={groupId}
         title={tab === 'overview' ? undefined : tabTitle(tab, t)}
-        onBack={backPress}
+        onBack={tab === 'overview' ? undefined : backPress}
         onBell={go(pick(buttons, 'bell'))}
       />
       <ScrollView

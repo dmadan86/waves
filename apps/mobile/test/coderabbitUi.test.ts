@@ -81,10 +81,10 @@ describe('wiring', () => {
     expect(tail.slice(0, tail.indexOf('};'))).toMatch(/router\.back\(\);\s*\} catch/);
     expect(s).toMatch(/setError\(friendlyError\(error, t\.couldNotSave/);
   });
-  it('add-a-rental reuses TenantFlow for the tenant step on the same screen', () => {
+  it('add-a-rental saves the tenancy from the same single screen', () => {
     const s = src('app/rentals/add.tsx');
-    expect(s).toMatch(/<TenantFlow/);
-    expect(s).not.toMatch(/tenantPhone|MoneyBox|DateTimePicker/);
+    expect(s).toMatch(/quickTenant\(/);
+    expect(s).not.toMatch(/<TenantFlow|MoneyBox|DateTimePicker/);
     expect(s).not.toMatch(/router\.push\('\/rentals\/tenant/);
   });
   it('the tenant form waits for the member id and keeps itself on failure', () => {

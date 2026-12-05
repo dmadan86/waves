@@ -95,6 +95,8 @@ export function PersonalNoteField({
                   fontSize: 15,
                   lineHeight: 20,
                   color: theme.color.text,
+                  // Android pads a TextInput's sides by default; zero keeps the text flush with the label above it.
+                  paddingHorizontal: 0,
                   paddingVertical: 2,
                   textAlignVertical: 'top',
                 }

@@ -41,6 +41,7 @@
     "label": "Get the app"
   },
   "hero": {
+    "openWeb": "Open web app",
     "titleStart": "Split bills with friends.",
     "titleAccent": "Settle up in seconds.",
     "subtitle": "See who owes what, keep your own money in order and run your team's expenses. Free to start, with 15 days of Pro on us.",
@@ -307,7 +308,7 @@
           "Unlimited people, expenses, currencies and splits",
           "Settle up is unlimited",
           "Watch a short ad for 6 credits; hold up to 30",
-          "AI voice: 10 a month, then 1 credit · receipt scan 2 · export 6 · extra group 6 (first group free)"
+          "AI voice: 10 a month, then 1 credit · receipt scan 2 · export 6 · extra group 6 (first 2 groups free)"
         ]
       },
       {
@@ -323,7 +324,7 @@
         ]
       }
     ],
-    "freeNote": "Free is ad-supported: banner ads show on some screens, and you can watch a short ad whenever you like for 6 credits (hold up to 30). AI voice costs 1 credit after the first 10 a month, a receipt scan 2 after the first 20 a month, an export 6 and an extra group 6; your first group is free. People, expenses, currencies, splits and settling up are unlimited, with no card at sign-up. Pro has no ads.",
+    "freeNote": "Free is ad-supported: banner ads show on some screens, and you can watch a short ad whenever you like for 6 credits (hold up to 30). AI voice costs 1 credit after the first 10 a month, a receipt scan 2 after the first 20 a month, an export 6 and an extra group 6; your first two groups are free. People, expenses, currencies, splits and settling up are unlimited, with no card at sign-up. Pro has no ads.",
     "priceNote": "Prices shown are for India. In other countries the app store shows your local price. Subscribe from inside the app. New accounts get 15 days of Pro free, no card needed.",
     "ctaFree": "Start free",
     "ctaPro": "Try Pro free for 15 days"
@@ -359,7 +360,7 @@
       {
         "c": "pricing",
         "q": "Is Waves really free?",
-        "a": "Yes. People, expenses, currencies, splits, offline use and settling up are unlimited on the free plan, and your first group is free. A few things cost credits, which you earn by watching a short ad. The free plan never expires, and new accounts also get 15 days of Pro free, with no card needed."
+        "a": "Yes. People, expenses, currencies, splits, offline use and settling up are unlimited on the free plan, and your first two groups are free. A few things cost credits, which you earn by watching a short ad. The free plan never expires, and new accounts also get 15 days of Pro free, with no card needed."
       },
       {
         "c": "start",
@@ -489,7 +490,7 @@
       {
         "c": "pricing",
         "q": "Does Waves show ads?",
-        "a": "On Free, yes. Banner ads show on some screens, such as Home, Friends and a group's expense list, never on the settle-up screen. You can also watch a short ad for 6 credits (you can hold up to 30). Credits pay for AI voice (1 credit), receipt scans after the first 20 a month (2), exports (6) and extra groups (6; your first group is free). They are non-personalized and we do not track you across apps. Pro has no ads at all."
+        "a": "On Free, yes. Banner ads show on some screens, such as Home, Friends and a group's expense list, never on the settle-up screen. You can also watch a short ad for 6 credits (you can hold up to 30). Credits pay for AI voice (1 credit), receipt scans after the first 20 a month (2), exports (6) and extra groups (6; your first two groups are free). They are non-personalized and we do not track you across apps. Pro has no ads at all."
       },
       {
         "c": "pricing",

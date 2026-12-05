@@ -20,13 +20,11 @@ import {
   SegmentedPills,
 } from '@/components/standard';
 import { HEADER_BUTTON } from '@/components/standard/HeaderBar';
-import { DoneLine } from '@/components/calm/DoneLine';
-import { NeedRow } from '@/components/calm/NeedsYouCard';
 import { DueCard, RentSummaryCard } from '@/components/rentals/RentalsParts';
 import { NudgeRow } from '@/components/calm/NudgeRow';
 import { useRentActions } from '@/components/calm/useRentActions';
-import { monthHorizon, rentItems } from '@/lib/calm/rentDue';
-import { dueNow, leaseNudge, nameList, paidTenancies } from '@/lib/calm/rentSummary';
+import { rentItems } from '@/lib/calm/rentDue';
+import { dueCards, leaseNudge, periodPaid } from '@/lib/calm/rentSummary';
 import { monthLabel, shiftMonth } from '@/lib/monthNav';
 import { shareCsv } from '@/lib/shareCsv';
 import { friendlyError } from '@/lib/errors';
@@ -41,8 +39,6 @@ import {
   useSpaceCurrency,
 } from '@/data/personalWealth';
 import { fill, plural, useStrings } from '@/i18n';
-import { otherCurrenciesLine } from '@/lib/personalAccounts';
-import type { CurrencyCode } from '@waves/core';
 import { useBottomClearance } from '@/lib/clearance';
 import { summaryCurrency } from '@/lib/currency';
 import { router } from '@/lib/navigation';
@@ -113,7 +109,7 @@ function RentalsBody() {
   }));
   const yearSum = (k: 'expected' | 'received' | 'pending' | 'expenses' | 'net'): bigint =>
     yearRows.reduce((n, r) => n + r.period[k], 0n);
-  const isNow = month === today.slice(0, 7);
+  const isNow = mode === 'month' ? month === today.slice(0, 7) : year === Number(today.slice(0, 4));
   const limit = atPropertyLimit(ownCount, isPro);
   // A former couple is a read-only copy: nothing to add.
   const readOnly = isFormer(space ?? '');
@@ -127,7 +123,10 @@ function RentalsBody() {
     vacant: w.statusVacant,
   };
 
-  const totals = monthTotals(sum.received, sum.expected);
+  const shown =
+    mode === 'year' ? { received: yearSum('received'), expected: yearSum('expected') } : sum;
+  const totals = monthTotals(shown.received, shown.expected);
+  const paidCount = periodPaid(mode === 'year' ? yearRows.map((r) => r.period) : monthPeriods);
   const pill = (status: string): ReactElement => (
     <StatusPill label={statusText[status] ?? ''} tone={STATUS_TONE[status] ?? 'neutral'} />
   );
@@ -173,32 +172,11 @@ function RentalsBody() {
     recurrings: ledger.recurrings,
     txns: ledger.txns,
     today,
-    horizonDays: 7,
+    horizonDays: 0,
     fallbackCurrency: dc,
   });
   const activeTenancies = views.flatMap(({ v }) => (v.tenancy ? [v.tenancy] : []));
-  const due = dueNow(items, dc);
-  // The total is the default currency only; rows in another currency are named, never added in.
-  const otherTotals = new Map<string, bigint>();
-  for (const r of items)
-    if (r.currency !== dc)
-      otherTotals.set(r.currency, (otherTotals.get(r.currency) ?? 0n) + r.amount);
-  const otherDue = otherCurrenciesLine(
-    [...otherTotals].map(([currency, amount]) => ({ currency, amount })),
-    (amount, currency) => fmt(amount, currency as CurrencyCode),
-    (n) => fill(t.personalHome.moreCurrencies, { n }),
-  );
-  // Paid means this month's rent is settled, not merely "outside the week's horizon".
-  const unsettled = rentItems({
-    properties: active,
-    tenancies,
-    recurrings: ledger.recurrings,
-    txns: ledger.txns,
-    today,
-    horizonDays: monthHorizon(today),
-    fallbackCurrency: dc,
-  });
-  const paid = paidTenancies(activeTenancies, unsettled);
+  const dues = dueCards(items, mode, isNow);
   const lease = readOnly ? null : leaseNudge(activeTenancies, today);
   const c = t.calm;
   const shortDate = (iso: string): string =>
@@ -207,17 +185,6 @@ function RentalsBody() {
       day: 'numeric',
       month: 'short',
     });
-  const names = nameList(
-    paid.map((x) => x.tenantName),
-    (parts) => {
-      try {
-        return new Intl.ListFormat(locale, { style: 'long', type: 'conjunction' }).format(parts);
-      } catch {
-        return parts.join(', ');
-      }
-    },
-    (n) => fill(c.andMore, { n: String(n) }),
-  );
   const open = (id: string): void =>
     router.push({ pathname: '/rentals/[id]', params: { id, ...spaceParams(space) } });
   const shownViews = showAll ? views : views.slice(0, 3);
@@ -226,23 +193,28 @@ function RentalsBody() {
     <Screen edges={[]}>
       <PlainHeader
         title={w.rentals}
-        subtitle={mode === 'year' ? String(year) : monthLabel(month, locale)}
+        subtitle={subtitle ?? c.manageProperties}
         trailing={
           readOnly ? undefined : (
             <Pressable
               accessibilityRole="button"
               accessibilityLabel={w.addRental}
               onPress={add}
-              style={{
-                width: HEADER_BUTTON,
+              style={({ pressed }) => ({
                 height: HEADER_BUTTON,
+                paddingHorizontal: theme.spacing.md,
                 borderRadius: HEADER_BUTTON / 2,
+                flexDirection: 'row',
                 alignItems: 'center',
-                justifyContent: 'center',
-                backgroundColor: theme.color.brandSoft,
-              }}
+                gap: theme.spacing.xs,
+                backgroundColor: theme.color.brand,
+                opacity: pressed ? 0.7 : 1,
+              })}
             >
-              <Ionicons name="add" size={iconSize.xl} color={theme.color.brand} />
+              <Ionicons name="add" size={iconSize.lg} color={theme.color.onBrand} />
+              <Text variant="body" style={{ fontWeight: '700', color: theme.color.onBrand }}>
+                {t.add}
+              </Text>
             </Pressable>
           )
         }
@@ -257,14 +229,17 @@ function RentalsBody() {
         {lock}
         <NewPhoneNotice groupId={space} />
         <SegmentedPills
+          filled
           value={mode}
           onChange={setMode}
           options={[
-            { value: 'month', label: w.viewMonth },
-            { value: 'year', label: w.viewYear },
+            { value: 'month', label: w.viewMonth, icon: 'calendar-outline' },
+            { value: 'year', label: w.viewYear, icon: 'bar-chart-outline' },
           ]}
         />
         <MonthSwitcher
+          pill
+          icon="calendar-outline"
           label={mode === 'year' ? String(year) : monthLabel(month, locale)}
           prevLabel={w.prevPeriod}
           nextLabel={w.nextPeriod}
@@ -336,72 +311,45 @@ function RentalsBody() {
             </Pressable>
           </>
         ) : null}
-        {mode === 'month' ? (
-          <>
-            <RentSummaryCard
-              head={fill(c.rentCollectedHead, {
-                received: fmt(sum.received, dc),
-                expected: fmt(sum.expected, dc),
-              })}
-              sub={fill(c.rentPaidCount, {
-                paid: String(paid.length),
-                count: String(activeTenancies.length),
-              })}
-              ratio={totals.percent / 100}
+        <RentSummaryCard
+          label={c.collectedLabel}
+          amount={`${fmt(shown.received, dc)} / ${fmt(shown.expected, dc)}`}
+          sub={fill(c.rentsPaid, {
+            paid: String(paidCount.paid),
+            count: String(paidCount.count),
+          })}
+          ratio={totals.percent / 100}
+          count={active.length}
+          countLabel={active.length === 1 ? c.propertyOne : c.propertyMany}
+        />
+        {dues.map((r) => {
+          const amount = fmt(r.amount, r.currency);
+          return (
+            <DueCard
+              key={r.key}
+              title={r.inDays < 0 ? w.statusOverdue : c.dueToday}
+              amount={amount}
+              leading={<Avatar name={r.tenant} />}
+              tenant={r.tenant}
+              property={active.find((p) => p.id === r.propertyId)?.name ?? r.unit}
+              onOpen={() => open(r.propertyId)}
+              remind={
+                readOnly ? undefined : { label: c.remind, onPress: () => actions.remind(r, amount) }
+              }
+              markPaid={
+                readOnly
+                  ? undefined
+                  : {
+                      label: c.markPaid,
+                      accessibilityLabel: `${c.markPaid}, ${r.tenant}`,
+                      onPress: () => actions.markReceived(r),
+                    }
+              }
             />
-          </>
-        ) : null}
-
+          );
+        })}
         {isNow && mode === 'month' ? (
           <>
-            {items.length > 0 ? (
-              <DueCard title={fill(c.dueNow, { total: fmt(due.total, dc) })}>
-                {otherDue ? (
-                  <Text variant="caption" tone="muted">
-                    {otherDue}
-                  </Text>
-                ) : null}
-                {items.map((r) => {
-                  const amount = fmt(r.amount, r.currency);
-                  return (
-                    <NeedRow
-                      key={r.key}
-                      icon="person-outline"
-                      leading={<Avatar name={r.tenant} />}
-                      title={fill(c.rentRowTitle, { tenant: r.tenant, unit: r.unit })}
-                      subtitle={
-                        r.inDays < 0
-                          ? plural(locale, -r.inDays, c.billOverdue).replaceAll('{amount}', amount)
-                          : r.inDays === 0
-                            ? fill(c.rentRowDueToday, { amount })
-                            : fill(c.rentRowDue, { amount, date: shortDate(r.dueDate) })
-                      }
-                      subtitleTone={r.inDays < 0 ? 'negative' : 'muted'}
-                      actions={
-                        readOnly
-                          ? []
-                          : [
-                              { label: c.remind, onPress: () => actions.remind(r, amount) },
-                              {
-                                label: c.markPaid,
-                                primary: true,
-                                accessibilityLabel: `${c.markPaid}, ${r.tenant}`,
-                                onPress: () => actions.markReceived(r),
-                              },
-                            ]
-                      }
-                    />
-                  );
-                })}
-              </DueCard>
-            ) : (
-              <View style={{ paddingVertical: theme.spacing.sm }}>
-                <Text variant="subheading">{c.allSet}</Text>
-              </View>
-            )}
-
-            {paid.length > 0 ? <DoneLine positive text={fill(c.paidInFull, { names })} /> : null}
-
             {lease ? (
               <NudgeRow
                 title={fill(c.leaseEnds, {

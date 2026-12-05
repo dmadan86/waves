@@ -71,7 +71,14 @@ export function CompanyTeamCard({
         }
       />
       {!isManager && managers.length > 0 ? (
-        <View style={{ gap: theme.spacing.sm }}>
+        <View
+          style={{
+            gap: theme.spacing.sm,
+            borderTopWidth: 1,
+            borderTopColor: theme.color.border,
+            paddingTop: theme.spacing.md,
+          }}
+        >
           <View style={{ flexDirection: 'row', alignItems: 'center', gap: theme.spacing.sm }}>
             <Ionicons name="git-network-outline" size={iconSize.md} color={theme.color.brand} />
             <Text variant="body" style={{ fontWeight: '700' }}>

@@ -430,6 +430,7 @@ function PlanTotals({
     <section className="panel">
       {currencies.map((currency) => {
         const over = variance[currency] ?? 0n;
+        const noBudget = (planned[currency] ?? 0n) === 0n;
         return (
           <div key={currency} className="plan-total">
             <span className="plan-total-pair">
@@ -441,12 +442,18 @@ function PlanTotals({
               <span className="v">{money(spent[currency] ?? 0n, currency, locale)}</span>
             </span>
             <span className="plan-total-pair">
-              <span className="k">{over > 0n ? t.plan.over : t.plan.under}</span>
-              {/* Over is the warning colour, under is not a celebration — an
-                  under-budget trip is just a trip, so it stays plain ink. */}
-              <span className={over > 0n ? 'v tone-negative' : 'v'}>
-                {money(over < 0n ? -over : over, currency, locale)}
-              </span>
+              {noBudget ? (
+                <span className="k">{t.plan.noBudget}</span>
+              ) : (
+                <>
+                  <span className="k">{over > 0n ? t.plan.over : t.plan.under}</span>
+                  {/* Over is the warning colour, under is not a celebration — an
+                      under-budget trip is just a trip, so it stays plain ink. */}
+                  <span className={over > 0n ? 'v tone-negative' : 'v'}>
+                    {money(over < 0n ? -over : over, currency, locale)}
+                  </span>
+                </>
+              )}
             </span>
           </div>
         );

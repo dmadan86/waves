@@ -415,6 +415,7 @@ model Group {
   settlements        Settlement[]
   activity           ActivityLog[]
   importBatches      ImportBatch[]
+  telegramChat       TelegramChat?
   resplitBatches     ResplitBatch[]
   reminders          Reminder[]
   balances           GroupBalance[]
@@ -575,6 +576,7 @@ model GroupMember {
   tripBudget         TripMemberBudget?
   ghostMerges        GhostMerge[]
   importsRun         ImportBatch[]           @relation("BatchActor")
+  telegramLink       TelegramLink?
   importsUndone      ImportBatch[]           @relation("BatchUndoneBy")
   resplitBatches     ResplitBatch[]           @relation("ResplitMember")
   resplitsRun        ResplitBatch[]           @relation("ResplitActor")
@@ -4287,5 +4289,35 @@ model PublicDemoAccount {
   note      String?
 
   @@map("public_demo_accounts")
+  @@schema("public")
+}
+
+/// A Telegram chat and the one Waves group it records into (supabase/functions/telegram-bot).
+/// Service-role only: RLS is on and no policy grants anyone else a row.
+model TelegramChat {
+  chatId    BigInt   @id @map("chat_id")
+  groupId   String   @unique @map("group_id") @db.Uuid
+  title     String?
+  createdAt DateTime @default(now()) @map("created_at") @db.Timestamptz(6)
+
+  group Group          @relation(fields: [groupId], references: [id], onDelete: Cascade)
+  links TelegramLink[]
+
+  @@map("telegram_chats")
+  @@schema("public")
+}
+
+/// A Telegram sender and the group member (a ghost until claimed) they stand for in one chat.
+model TelegramLink {
+  chatId    BigInt   @map("chat_id")
+  tgUserId  BigInt   @map("tg_user_id")
+  memberId  String   @unique @map("member_id") @db.Uuid
+  createdAt DateTime @default(now()) @map("created_at") @db.Timestamptz(6)
+
+  chat   TelegramChat @relation(fields: [chatId], references: [chatId], onDelete: Cascade)
+  member GroupMember  @relation(fields: [memberId], references: [id], onDelete: Cascade)
+
+  @@id([chatId, tgUserId])
+  @@map("telegram_links")
   @@schema("public")
 }

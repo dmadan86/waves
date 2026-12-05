@@ -12,11 +12,14 @@ export function TaskStatTiles({
   overdue,
   dueToday,
   completed,
+  doneBlue = false,
 }: {
   all: number;
   overdue: number;
   dueToday: number;
   completed: number;
+  /** One person's page paints Completed blue (the mockup); the team page keeps it green. */
+  doneBlue?: boolean;
 }) {
   const { t } = useStrings();
   const theme = useTheme();
@@ -29,7 +32,7 @@ export function TaskStatTiles({
       n: completed,
       label: t.company.workCompleted,
       icon: 'checkmark-circle-outline',
-      ink: ci.green,
+      ink: doneBlue ? ci.blue : ci.green,
     },
   ] as const;
   return (

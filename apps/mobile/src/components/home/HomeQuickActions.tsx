@@ -21,12 +21,7 @@ import { QuickActionsRow, type QuickAction } from '@/components/home/QuickAction
 import { fill, plural, useStrings } from '@/i18n';
 import { queryCredits } from '@/lib/adCredits';
 import { useViewerId } from '@/lib/auth';
-import { useCaptures } from '@/data/hooks';
-import { foldedCaptureCount } from '@/lib/captureBatch';
-import { homeSecondActionKey } from '@/lib/companyTab';
-import { captureInboxActionState } from '@/lib/dashboardActions';
 import { router } from '@/lib/navigation';
-import { useViewerCompanyIds } from '@/lib/useCompanyTab';
 import { homeCreditsAction } from '@/lib/isHomeCreditsLow';
 import { useEntitlement } from '@/lib/useEntitlement';
 import { useRewardedAdOffer } from '@/lib/useRewardedAdOffer';
@@ -35,7 +30,6 @@ export function HomeQuickActions({
   onAddExpense,
   onAddExpenseLong,
   onSettleUp,
-  onReview,
   onRemind,
   onJoin,
   onCreateGroup,
@@ -48,7 +42,6 @@ export function HomeQuickActions({
   onAddExpenseLong: () => void;
   onSettleUp: () => void;
   /** Company users: opens Review, which has no tab of its own for them. */
-  onReview: () => void;
   /** Opens Friends (the Friends screen), where each balance carries its own nudge. */
   onRemind: () => void;
   /** All groups: Join group takes Remind's place (join by code or QR). */
@@ -74,10 +67,6 @@ export function HomeQuickActions({
     queryFn: queryCredits,
     enabled: !!viewerId,
   });
-
-  const isReview = homeSecondActionKey(useViewerCompanyIds()) === 'review';
-  // Same folded count as the Review tab's badge.
-  const reviewBadge = captureInboxActionState(foldedCaptureCount(useCaptures().data ?? [])).badge;
 
   const balance = credits.data?.credits;
   const creditAction = homeCreditsAction(balance, credits.data?.costs.voice);
@@ -117,23 +106,15 @@ export function HomeQuickActions({
               glyph: (color) => <Ionicons name="people-outline" size={28} color={color} />,
               onPress: onRemind,
             },
-      isReview
+      // Review lives in the bottom bar for everyone; the hero never takes it (owner's call).
+      canSettle
         ? {
-            key: 'review',
-            label: t.review,
-            badge: reviewBadge,
-            badgeColor: theme.color.negative,
-            glyph: (color) => <Ionicons name="file-tray-full-outline" size={28} color={color} />,
-            onPress: onReview,
+            key: 'settle',
+            label: t.homeDash.settleUp,
+            glyph: (color) => <Ionicons name="cash-outline" size={28} color={color} />,
+            onPress: onSettleUp,
           }
-        : canSettle
-          ? {
-              key: 'settle',
-              label: t.homeDash.settleUp,
-              glyph: (color) => <Ionicons name="cash-outline" size={28} color={color} />,
-              onPress: onSettleUp,
-            }
-          : null,
+        : null,
       // Not while the plan is still being read: Free is the default, and the tile would vanish for Pro.
       ...(viewerId && !isPaid && !resolving
         ? [

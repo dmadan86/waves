@@ -100,6 +100,21 @@ export interface WealthStrings {
   propWhatQ: string;
   propNameQ: string;
   propNamePlaceholder: string;
+  payMonthly: string;
+  payQuarterly: string;
+  payYearly: string;
+  increasePerYear: string;
+  leaseEnd: string;
+
+  rentDetails: string;
+  currentlyRented: string;
+  rentAmountLabel: string;
+  enterAmount: string;
+  paymentEvery: string;
+  rentIncreaseOpt: string;
+  noIncrease: string;
+  tenantOptional: string;
+  tenantPhoneLabel: string;
   rentedNowQ: string;
   tenantNameQ: string;
   tenantPhone: string;
@@ -442,7 +457,21 @@ export const wealthEn: WealthStrings = {
   withdrawal: 'Money taken out',
   propWhatQ: 'What do you rent out?',
   propNameQ: 'What do you call it?',
-  propNamePlaceholder: 'Name, like Shop 2',
+  propNamePlaceholder: 'e.g. Home, Shop 2',
+  rentDetails: 'Rent details',
+  currentlyRented: 'Currently rented',
+  rentAmountLabel: 'Rent amount',
+  enterAmount: 'Enter amount',
+  paymentEvery: 'Payment every',
+  rentIncreaseOpt: 'Rent increase (optional)',
+  noIncrease: 'No increase',
+  tenantOptional: 'Tenant (optional)',
+  tenantPhoneLabel: 'Phone number',
+  payMonthly: 'Monthly',
+  payQuarterly: 'Quarterly',
+  payYearly: 'Yearly',
+  increasePerYear: '{pct}% a year',
+  leaseEnd: 'Lease end',
   rentedNowQ: 'Is someone renting it now?',
   tenantNameQ: "Tenant's name",
   tenantPhone: 'Phone (optional)',
@@ -786,7 +815,21 @@ export const wealthTa: WealthStrings = {
   withdrawal: 'எடுத்த பணம்',
   propWhatQ: 'என்ன வாடகைக்கு விடுகிறீர்கள்?',
   propNameQ: 'என்ன பெயர் வைக்கிறீர்கள்?',
-  propNamePlaceholder: 'பெயர், எ.கா. கடை 2',
+  propNamePlaceholder: 'எ.கா. வீடு, கடை 2',
+  rentDetails: 'வாடகை விவரங்கள்',
+  currentlyRented: 'தற்போது வாடகைக்கு',
+  rentAmountLabel: 'வாடகைத் தொகை',
+  enterAmount: 'தொகையை உள்ளிடவும்',
+  paymentEvery: 'செலுத்தும் இடைவெளி',
+  rentIncreaseOpt: 'வாடகை உயர்வு (விருப்பம்)',
+  noIncrease: 'உயர்வு இல்லை',
+  tenantOptional: 'குத்தகைதாரர் (விருப்பம்)',
+  tenantPhoneLabel: 'போன் எண்',
+  payMonthly: 'மாதந்தோறும்',
+  payQuarterly: 'காலாண்டு',
+  payYearly: 'ஆண்டுதோறும்',
+  increasePerYear: 'ஆண்டுக்கு {pct}%',
+  leaseEnd: 'குத்தகை முடிவு',
   rentedNowQ: 'இப்போது யாரேனும் வாடகைக்கு இருக்கிறார்களா?',
   tenantNameQ: 'குத்தகைதாரர் பெயர்',
   tenantPhone: 'போன் (விருப்பமானால்)',
@@ -1131,7 +1174,21 @@ export const wealthHi: WealthStrings = {
   withdrawal: 'निकाले गए पैसे',
   propWhatQ: 'आप क्या किराये पर दे रहे हैं?',
   propNameQ: 'आप इसे क्या कहते हैं?',
-  propNamePlaceholder: 'नाम, जैसे दुकान 2',
+  propNamePlaceholder: 'जैसे घर, दुकान 2',
+  rentDetails: 'किराये का विवरण',
+  currentlyRented: 'अभी किराये पर',
+  rentAmountLabel: 'किराया राशि',
+  enterAmount: 'राशि दर्ज करें',
+  paymentEvery: 'भुगतान हर',
+  rentIncreaseOpt: 'किराया वृद्धि (वैकल्पिक)',
+  noIncrease: 'कोई वृद्धि नहीं',
+  tenantOptional: 'किरायेदार (वैकल्पिक)',
+  tenantPhoneLabel: 'फोन नंबर',
+  payMonthly: 'मासिक',
+  payQuarterly: 'तिमाही',
+  payYearly: 'वार्षिक',
+  increasePerYear: 'साल में {pct}%',
+  leaseEnd: 'लीज़ की समाप्ति',
   rentedNowQ: 'क्या अभी कोई किराये पर है?',
   tenantNameQ: 'किरायेदार का नाम',
   tenantPhone: 'फोन (वैकल्पिक)',
@@ -1474,7 +1531,21 @@ export const wealthAr: WealthStrings = {
   withdrawal: 'مبلغ مسحوب',
   propWhatQ: 'ماذا تؤجّر؟',
   propNameQ: 'ماذا تسمّيه؟',
-  propNamePlaceholder: 'الاسم، مثل محل 2',
+  propNamePlaceholder: 'مثل: المنزل، محل 2',
+  rentDetails: 'تفاصيل الإيجار',
+  currentlyRented: 'مؤجَّر حاليًا',
+  rentAmountLabel: 'مبلغ الإيجار',
+  enterAmount: 'أدخل المبلغ',
+  paymentEvery: 'الدفع كل',
+  rentIncreaseOpt: 'زيادة الإيجار (اختياري)',
+  noIncrease: 'بدون زيادة',
+  tenantOptional: 'المستأجر (اختياري)',
+  tenantPhoneLabel: 'رقم الهاتف',
+  payMonthly: 'شهريًا',
+  payQuarterly: 'ربع سنوي',
+  payYearly: 'سنويًا',
+  increasePerYear: '{pct}% في السنة',
+  leaseEnd: 'نهاية العقد',
   rentedNowQ: 'هل يسكنه مستأجر الآن؟',
   tenantNameQ: 'اسم المستأجر',
   tenantPhone: 'الهاتف (اختياري)',

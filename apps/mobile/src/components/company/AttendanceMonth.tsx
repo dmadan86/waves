@@ -1,17 +1,18 @@
-/** One employee's attendance month: a dot per day by status, counts, and (full) the list of marks. */
+/** One employee's attendance month: a tappable calendar (weekends red, today filled), counts by status and the picked day. */
 
 import { useState } from 'react';
 import Ionicons from '@expo/vector-icons/Ionicons';
 import { Pressable, View } from 'react-native';
 import { directionalIcon, iconSize, Skeleton, Text, useTheme } from '@waves/ui';
 
+import { withAlpha } from '@/components/company/dashboard/overviewKit';
 import { StandardCard } from '@/components/standard';
 import { useCalendar } from '@/data/companyCalendar';
 import { useSync } from '@/sync';
 import { useAttendance, type AttendanceStatus } from '@/data/companyWorkday';
-import { monthCounts, shiftMonth } from '@/data/employeeDetail';
+import { isWeekend, monthCells, monthCounts, shiftMonth } from '@/data/employeeDetail';
 import { todayIso } from '@/data/personal';
-import { deviceCountry, fill, useStrings } from '@/i18n';
+import { deviceCountry, useStrings } from '@/i18n';
 import { firstWeekday } from '@/lib/weekStart';
 import { showDate } from '@/lib/expenseDay';
 import { dateTimeFormat } from '@/lib/dateTimeFormat';
@@ -20,7 +21,6 @@ function AttendanceMonthBody({
   groupId,
   memberId,
   onViewAll,
-  list = false,
   month: controlled,
   onMonth,
 }: {
@@ -28,8 +28,6 @@ function AttendanceMonthBody({
   memberId: string;
   /** Overview card: shows the "View full attendance" button. */
   onViewAll?: () => void;
-  /** Attendance tab: also lists every mark of the month. */
-  list?: boolean;
   /** YYYY-MM kept by the parent so the Overview and Attendance tabs show the same month. */
   month?: string;
   onMonth?: (month: string) => void;
@@ -40,13 +38,18 @@ function AttendanceMonthBody({
   const calendar = useCalendar(groupId);
   const today = todayIso();
   const [own, setOwn] = useState(today.slice(0, 7));
+  const [picked, setPicked] = useState(today);
   const month = controlled ?? own;
   const setMonth = onMonth ?? setOwn;
-  const first = new Date(`${month}-01T00:00:00Z`);
   const start = firstWeekday(locale, deviceCountry());
-  const lead = (first.getUTCDay() - start + 7) % 7;
   const counts = monthCounts(marks, memberId, month);
-  const monthName = first.toLocaleDateString(locale, {
+  // The picked day follows the month: today in this month, else the 1st.
+  const selected = picked.startsWith(month)
+    ? picked
+    : month === today.slice(0, 7)
+      ? today
+      : `${month}-01`;
+  const monthName = new Date(`${month}-01T00:00:00Z`).toLocaleDateString(locale, {
     month: 'long',
     year: 'numeric',
     timeZone: 'UTC',
@@ -89,15 +92,23 @@ function AttendanceMonthBody({
     </Pressable>
   );
   const legend = [
-    { status: 'present', n: counts.present },
-    { status: 'half', n: counts.half },
-    { status: 'absent', n: counts.absent },
+    { status: 'present', n: counts.present, icon: 'checkmark' },
+    { status: 'half', n: counts.half, icon: 'contrast' },
+    { status: 'absent', n: counts.absent, icon: 'close' },
   ] as const;
-  const marked = Array.from({ length: counts.daysInMonth }, (_, i) => {
-    const day = `${month}-${String(i + 1).padStart(2, '0')}`;
-    return { day, status: marks.get(`${memberId}|${day}`)?.status };
-  }).filter((row) => row.status);
-  const presentDays = counts.present + counts.half / 2;
+  const divider = { borderTopWidth: 1, borderTopColor: theme.color.border } as const;
+  const selectedStatus = marks.get(`${memberId}|${selected}`)?.status;
+  const holiday = calendar.holidays.find(
+    (item) => item.startDay <= selected && item.endDay >= selected,
+  );
+  const onLeave = calendar.leave.some(
+    (item) =>
+      item.memberId === memberId &&
+      item.status === 'approved' &&
+      item.startDay <= selected &&
+      item.endDay >= selected,
+  );
+  const note = [holiday?.name, onLeave ? t.calendar.leaveOnDay : null].filter(Boolean).join(' · ');
 
   return (
     <StandardCard style={{ gap: theme.spacing.sm, padding: theme.spacing.md }}>
@@ -116,109 +127,139 @@ function AttendanceMonthBody({
       <View style={{ flexDirection: 'row', flexWrap: 'wrap' }}>
         {Array.from({ length: 7 }, (_, i) => (
           <View key={`weekday-${i}`} style={{ width: '14.2857%', alignItems: 'center' }}>
-            <Text variant="micro" tone="muted">
-              {dateTimeFormat(locale, { weekday: 'narrow', timeZone: 'UTC' }).format(
+            <Text
+              variant="caption"
+              tone={isWeekend((start + i) % 7) ? undefined : 'muted'}
+              style={isWeekend((start + i) % 7) ? { color: theme.color.negative } : undefined}
+            >
+              {dateTimeFormat(locale, { weekday: 'short', timeZone: 'UTC' }).format(
                 new Date(Date.UTC(2026, 0, 4 + start + i)),
               )}
             </Text>
           </View>
         ))}
-        {Array.from({ length: lead + counts.daysInMonth }, (_, i) => {
-          const day = i - lead + 1;
-          const date = day > 0 ? `${month}-${String(day).padStart(2, '0')}` : '';
-          const status = date ? marks.get(`${memberId}|${date}`)?.status : undefined;
-          const holiday = date
-            ? calendar.holidays.find((item) => item.startDay <= date && item.endDay >= date)
-            : undefined;
-          const onLeave = date
-            ? calendar.leave.some(
-                (item) =>
-                  item.memberId === memberId &&
-                  item.status === 'approved' &&
-                  item.startDay <= date &&
-                  item.endDay >= date,
-              )
-            : false;
+        {monthCells(month, start).map((date, i) => {
+          if (!date) return <View key={i} style={{ width: '14.2857%', height: 44 }} />;
+          const day = Number(date.slice(8));
+          const isToday = date === today;
+          const isSelected = date === selected;
+          const weekend = isWeekend(new Date(`${date}T00:00:00Z`).getUTCDay());
+          return (
+            <Pressable
+              key={i}
+              accessibilityRole="button"
+              accessibilityState={{ selected: isSelected }}
+              accessibilityLabel={`${showDate(date, locale)} ${statusLabel(marks.get(`${memberId}|${date}`)?.status)}`}
+              onPress={() => setPicked(date)}
+              style={{
+                width: '14.2857%',
+                height: 44,
+                alignItems: 'center',
+                justifyContent: 'center',
+              }}
+            >
+              <View
+                style={{
+                  width: 34,
+                  height: 34,
+                  borderRadius: 17,
+                  alignItems: 'center',
+                  justifyContent: 'center',
+                  backgroundColor: isToday ? theme.color.brand : 'transparent',
+                  borderWidth: isSelected && !isToday ? 1.5 : 0,
+                  borderColor: theme.color.brand,
+                }}
+              >
+                <Text
+                  variant="caption"
+                  style={{
+                    fontWeight: isToday ? '700' : '500',
+                    color: isToday
+                      ? theme.color.onBrand
+                      : weekend
+                        ? theme.color.negative
+                        : theme.color.text,
+                  }}
+                >
+                  {day}
+                </Text>
+              </View>
+            </Pressable>
+          );
+        })}
+      </View>
+      <View style={{ ...divider, flexDirection: 'row', paddingTop: theme.spacing.sm }}>
+        {legend.map((item, i) => {
+          const color = statusColor(item.status) ?? theme.color.text;
           return (
             <View
-              key={i}
-              accessible={day > 0}
-              accessibilityLabel={`${day} ${statusLabel(status)}${holiday ? `, ${t.calendar.holidayOnDay.replace('{name}', holiday.name)}` : ''}${onLeave ? `, ${t.calendar.leaveOnDay}` : ''}`}
-              style={{ width: '14.2857%', minHeight: 36, alignItems: 'center', gap: 2 }}
+              key={item.status}
+              accessible
+              accessibilityLabel={`${statusLabel(item.status)}: ${item.n}`}
+              style={{
+                flex: 1,
+                flexDirection: 'row',
+                alignItems: 'center',
+                justifyContent: 'center',
+                gap: theme.spacing.sm,
+                borderLeftWidth: i > 0 ? 1 : 0,
+                borderLeftColor: theme.color.border,
+              }}
             >
-              <Text variant="caption" tone="muted">
-                {day > 0 ? day : ''}
-              </Text>
-              {day > 0 ? (
-                <View
-                  style={{
-                    width: 7,
-                    height: 7,
-                    borderRadius: 4,
-                    borderWidth: 1,
-                    borderColor: holiday ? theme.color.warning : theme.color.border,
-                    backgroundColor:
-                      statusColor(status) ?? (onLeave ? theme.color.brand : 'transparent'),
-                  }}
-                />
-              ) : null}
+              <View
+                style={{
+                  width: 32,
+                  height: 32,
+                  borderRadius: 16,
+                  alignItems: 'center',
+                  justifyContent: 'center',
+                  backgroundColor: withAlpha(color, 0.16),
+                }}
+              >
+                <Ionicons name={item.icon} size={iconSize.base} color={color} />
+              </View>
+              <View>
+                <Text variant="micro" tone="muted" numberOfLines={1}>
+                  {statusLabel(item.status)}
+                </Text>
+                <Text variant="subheading" style={{ fontWeight: '700' }}>
+                  {item.n}
+                </Text>
+              </View>
             </View>
           );
         })}
       </View>
-      <View
-        style={{ flexDirection: 'row', justifyContent: 'space-between', gap: theme.spacing.sm }}
-      >
-        {legend.map((item) => (
-          <View
-            key={item.status}
-            style={{ flex: 1, flexDirection: 'row', alignItems: 'center', gap: theme.spacing.xs }}
-          >
+      <View style={{ ...divider, paddingTop: theme.spacing.sm, gap: 2 }}>
+        <View style={{ flexDirection: 'row', alignItems: 'center', gap: theme.spacing.sm }}>
+          <Ionicons name="calendar-outline" size={iconSize.md} color={theme.color.brand} />
+          <Text variant="body" style={{ flex: 1, fontWeight: '700' }} numberOfLines={1}>
+            {showDate(selected, locale)}
+          </Text>
+          {selectedStatus ? (
             <View
               style={{
-                width: 8,
-                height: 8,
-                borderRadius: 4,
-                backgroundColor: statusColor(item.status),
+                paddingHorizontal: 10,
+                paddingVertical: 3,
+                borderRadius: theme.radius.pill,
+                backgroundColor: withAlpha(statusColor(selectedStatus) ?? theme.color.text, 0.16),
               }}
-            />
-            <Text variant="micro" tone="muted" numberOfLines={1} style={{ flexShrink: 1 }}>
-              {statusLabel(item.status)}
-            </Text>
-            <Text variant="micro" style={{ fontWeight: '700' }}>
-              {item.n}
-            </Text>
-          </View>
-        ))}
-      </View>
-      <Text variant="caption" tone="muted">
-        {fill(t.company.daysPresentIn, { n: String(presentDays), month: monthName })}
-      </Text>
-      {list && marked.length > 0 ? (
-        <View style={{ gap: theme.spacing.xs }}>
-          {marked.map((row) => (
-            <View
-              key={row.day}
-              style={{ flexDirection: 'row', alignItems: 'center', gap: theme.spacing.sm }}
             >
-              <View
-                style={{
-                  width: 8,
-                  height: 8,
-                  borderRadius: 4,
-                  backgroundColor: statusColor(row.status),
-                }}
-              />
-              <Text variant="caption" style={{ flex: 1 }} numberOfLines={1}>
-                {showDate(row.day, locale)}
-              </Text>
-              <Text variant="caption" tone="muted">
-                {statusLabel(row.status)}
+              <Text
+                variant="caption"
+                style={{ fontWeight: '700', color: statusColor(selectedStatus) }}
+              >
+                {statusLabel(selectedStatus)}
               </Text>
             </View>
-          ))}
+          ) : null}
         </View>
-      ) : null}
+        {note ? (
+          <Text variant="micro" tone="muted">
+            {note}
+          </Text>
+        ) : null}
+      </View>
       {onViewAll ? (
         <Pressable
           hitSlop={{ top: 2, bottom: 2 }}

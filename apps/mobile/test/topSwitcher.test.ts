@@ -125,7 +125,10 @@ describe('with people vs Personal money', () => {
     expect(spaceMove('personal', 'money', ['(tabs)']).href).toBe('/me');
     expect(spaceMove('co', 'money', ['group']).href).toBe('/me');
     expect(spaceMove('co', 'personal', ['group']).href).toBe('/');
-    expect(spaceMove('money', 'co', ['(tabs)', 'me'])).toEqual({ href: '/group/co', how: 'push' });
+    expect(spaceMove('money', 'co', ['(tabs)', 'me'])).toEqual({
+      href: '/group/co?nav=tab',
+      how: 'push',
+    });
   });
   it('the sheet lists both spaces and the pill header uses the same names', () => {
     expect(read('components/SpaceSwitcher.tsx')).toContain('t.homeDash.withPeople');

@@ -1,12 +1,12 @@
 /**
- * Leave balances of one person, one block per leave type: what is left in a large number, a bar of how much
- * of the year's allowance is taken, and Earned / Taken / Requested underneath. The employee sees their own
- * on their home; the owner sees a member's on that member's profile.
+ * Leave balances of one person, one row per leave type: Earned / Taken (/ Requested) and a pill of the days
+ * still available. The employee sees their own on their home; the owner sees a member's on that member's profile.
  */
 
+import Ionicons from '@expo/vector-icons/Ionicons';
 import { View } from 'react-native';
 
-import { Text, useTheme } from '@waves/ui';
+import { iconSize, Text, useTheme } from '@waves/ui';
 
 import { StandardCard } from '@/components/standard';
 import { daysText, useLeaveBalances } from '@/data/companyLeave';
@@ -24,54 +24,62 @@ export function LeaveBalanceCard({
   const { t } = useStrings();
   const rows = useLeaveBalances(groupId, memberId);
   if (rows.length === 0) return null;
-  const track = theme.color.surfaceMuted;
   return (
-    <StandardCard style={{ padding: 14, gap: 14 }}>
-      <Text variant="caption" tone="muted">
-        {t.calendar.leaveBalances}
-      </Text>
-      {rows.map(({ type, balance, requested }) => {
+    <StandardCard style={{ gap: theme.spacing.xs }}>
+      <View style={{ flexDirection: 'row', alignItems: 'center', gap: theme.spacing.sm }}>
+        <Ionicons name="calendar-outline" size={iconSize.lg} color={theme.color.brand} />
+        <Text variant="heading" accessibilityRole="header" style={{ fontSize: 18 }}>
+          {t.calendar.leaveBalances}
+        </Text>
+      </View>
+      {rows.map(({ type, balance, requested }, i) => {
+        // balance.balance is earned (carried in + accrued) minus taken, from the leave rule itself.
         const earned = balance.carriedIn + balance.accrued;
-        const taken = Math.min(balance.used, earned);
-        const pct = earned > 0 ? Math.round((taken / earned) * 100) : balance.used > 0 ? 100 : 0;
         const negative = balance.balance < 0;
         return (
-          <View key={type.id} style={{ gap: 6 }}>
-            <View style={{ flexDirection: 'row', alignItems: 'baseline', gap: 8 }}>
-              <Text style={{ flex: 1, fontWeight: '700' }} numberOfLines={1}>
+          <View
+            key={type.id}
+            style={{
+              flexDirection: 'row',
+              alignItems: 'center',
+              gap: theme.spacing.sm,
+              paddingVertical: theme.spacing.sm,
+              borderTopWidth: i > 0 ? 1 : 0,
+              borderTopColor: theme.color.border,
+            }}
+          >
+            <View style={{ flex: 1, minWidth: 0 }}>
+              <Text style={{ fontWeight: '700' }} numberOfLines={1}>
                 {leaveTypeLabel(type.name, t)}
               </Text>
+              <Text variant="caption" tone="muted">
+                {[
+                  `${t.calendar.leaveEarned} ${daysText(earned)}`,
+                  `${t.calendar.leaveTaken} ${daysText(balance.used)}`,
+                  requested > 0 ? `${t.calendar.leaveRequested} ${daysText(requested)}` : null,
+                ]
+                  .filter(Boolean)
+                  .join(' · ')}
+              </Text>
+            </View>
+            <View
+              style={{
+                paddingHorizontal: theme.spacing.md,
+                paddingVertical: 6,
+                borderRadius: theme.radius.pill,
+                backgroundColor: negative ? theme.color.negativeSoft : theme.color.brandSoft,
+              }}
+            >
               <Text
+                variant="caption"
                 style={{
-                  fontSize: 18,
-                  fontWeight: '800',
+                  fontWeight: '700',
                   color: negative ? theme.color.negative : theme.color.brand,
                 }}
               >
                 {t.calendar.leaveDaysAvailable.replace('{n}', daysText(balance.balance))}
               </Text>
             </View>
-            <View
-              style={{ height: 6, borderRadius: 3, backgroundColor: track, overflow: 'hidden' }}
-            >
-              <View
-                style={{
-                  width: `${Math.min(100, pct)}%`,
-                  height: 6,
-                  borderRadius: 3,
-                  backgroundColor: negative ? theme.color.negative : theme.color.brand,
-                }}
-              />
-            </View>
-            <Text variant="caption" tone="muted">
-              {[
-                `${t.calendar.leaveEarned} ${daysText(earned)}`,
-                `${t.calendar.leaveTaken} ${daysText(balance.used)}`,
-                requested > 0 ? `${t.calendar.leaveRequested} ${daysText(requested)}` : null,
-              ]
-                .filter(Boolean)
-                .join(' · ')}
-            </Text>
           </View>
         );
       })}

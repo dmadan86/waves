@@ -14,6 +14,7 @@ describe('profileCompletion', () => {
     expect(profileCompletion(full, { email_confirmed_at: 'x' })).toEqual({
       percent: 100,
       missing: [],
+      total: 5,
     });
   });
   it('is 0 for no profile', () => {
@@ -25,7 +26,7 @@ describe('profileCompletion', () => {
       { ...full, display_name: 'Guest', avatar_url: '  ' },
       { phone_confirmed_at: 'x' },
     );
-    expect(r).toEqual({ percent: 60, missing: ['name', 'photo'] });
+    expect(r).toEqual({ percent: 60, missing: ['name', 'photo'], total: 5 });
   });
   it('accepts the legacy default_vpa as a payment handle', () => {
     const r = profileCompletion(

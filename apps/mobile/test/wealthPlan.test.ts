@@ -16,6 +16,9 @@ import {
   cadenceFor,
   depositTerm,
   monthRent,
+  quickTenant,
+  rentDueOn,
+  rescaleMinor,
   monthTotals,
   stripMark,
   planWealthReminders,
@@ -345,5 +348,44 @@ describe('rental detail hero', () => {
     expect(heroCaptionKey('due')).toBe('dueThisMonthCap');
     expect(heroCaptionKey('overdue')).toBe('statusOverdue');
     expect(heroCaptionKey('vacant')).toBe('statusVacant');
+  });
+});
+
+describe('quickTenant', () => {
+  it('starts today, due on today, no deposit, open-ended', () => {
+    const tn = quickTenant({
+      name: '  ',
+      phone: '',
+      rent: 5000n,
+      frequency: 'quarterly',
+      escalationPct: 5,
+      today: '2026-12-05',
+      fallbackName: 'Tenant',
+    });
+    expect(tn).toMatchObject({
+      name: 'Tenant',
+      day: 5,
+      deposit: 0n,
+      startDate: '2026-12-05',
+      endDate: null,
+      frequency: 'quarterly',
+      escalationPct: 5,
+    });
+  });
+});
+
+describe('rentDueOn', () => {
+  it('moves the due day in place and clamps to short months', () => {
+    expect(rentDueOn({ anchorDate: '2026-02-05', nextDate: '2026-12-05' }, 31)).toEqual({
+      anchorDate: '2026-02-28',
+      nextDate: '2026-12-31',
+    });
+  });
+});
+
+describe('rescaleMinor', () => {
+  it('keeps the typed number across decimal places', () => {
+    expect(rescaleMinor(500000n, 'INR', 'JPY')).toBe(5000n);
+    expect(rescaleMinor(5000n, 'JPY', 'INR')).toBe(500000n);
   });
 });
