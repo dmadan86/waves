@@ -55,6 +55,8 @@ final class WatchRelay: NSObject, ObservableObject, WCSessionDelegate, CLLocatio
   @Published var reachable: Bool = false
   /// An expense this watch sent that WatchConnectivity could not deliver.
   @Published var lastSendFailed: Bool = false
+  /// Expenses and clips handed to WatchConnectivity that have not reached the phone yet.
+  @Published var waiting: Int = 0
   /// The latest voice clip's journey, shown on the Speak screen.
   @Published var voiceOutcome: VoiceOutcome = .idle
   private var currentClipId: String?
@@ -162,6 +164,7 @@ final class WatchRelay: NSObject, ObservableObject, WCSessionDelegate, CLLocatio
       metadata: ["t": "voiceClip", "id": id, "durationMs": durationMs, "version": relayVersion]
         .merging(whenWhere()) { current, _ in current }
     )
+    refreshWaiting()
     // transferFile alone waits until Waves next runs on the phone. A live message
     // wakes the iOS app in the background, which then takes the queued file now.
     if session.isReachable {
@@ -198,17 +201,30 @@ final class WatchRelay: NSObject, ObservableObject, WCSessionDelegate, CLLocatio
   /// caller (an expense send) must surface that rather than assume it left.
   /// `requestRecent` ignores the result — a missed recent-list refresh is not a
   /// lost expense and must not raise the expense-drop warning.
+  /// Counted from WatchConnectivity's own queue, so it is right after a relaunch too.
+  private func refreshWaiting() {
+    guard let session else { return }
+    let expenses = session.outstandingUserInfoTransfers.filter {
+      let kind = $0.userInfo["t"] as? String
+      return kind == "quickAdd" || kind == "voiceAdd"
+    }.count
+    let count = expenses + session.outstandingFileTransfers.count
+    DispatchQueue.main.async { self.waiting = count }
+  }
+
   @discardableResult
   private func send(_ message: [String: Any]) -> Bool {
     guard let session, session.activationState == .activated else { return false }
     var payload = message
     payload["version"] = relayVersion
     if session.isReachable {
-      session.sendMessage(payload, replyHandler: nil) { _ in
+      session.sendMessage(payload, replyHandler: nil) { [weak self] _ in
         session.transferUserInfo(payload)
+        self?.refreshWaiting()
       }
     } else {
       session.transferUserInfo(payload)
+      refreshWaiting()
     }
     return true
   }
@@ -224,6 +240,7 @@ final class WatchRelay: NSObject, ObservableObject, WCSessionDelegate, CLLocatio
       self.reachable = session.isReachable
       if activationState == .activated { self.requestRecent() }
     }
+    refreshWaiting()
   }
 
   func session(_ session: WCSession, didReceiveMessage message: [String: Any]) {
@@ -240,6 +257,7 @@ final class WatchRelay: NSObject, ObservableObject, WCSessionDelegate, CLLocatio
 
   func sessionReachabilityDidChange(_ session: WCSession) {
     DispatchQueue.main.async { self.reachable = session.isReachable }
+    refreshWaiting()
   }
 
   /**
@@ -260,6 +278,7 @@ final class WatchRelay: NSObject, ObservableObject, WCSessionDelegate, CLLocatio
     didFinish userInfoTransfer: WCSessionUserInfoTransfer,
     error: Error?
   ) {
+    refreshWaiting()
     let kind = userInfoTransfer.userInfo["t"] as? String
     guard kind == "quickAdd" || kind == "voiceAdd" else { return }
     let failed = error != nil
@@ -274,6 +293,7 @@ final class WatchRelay: NSObject, ObservableObject, WCSessionDelegate, CLLocatio
     error: Error?
   ) {
     try? FileManager.default.removeItem(at: fileTransfer.file.fileURL)
+    refreshWaiting()
     guard error != nil else { return }
     DispatchQueue.main.async {
       self.queuedTimer?.invalidate()

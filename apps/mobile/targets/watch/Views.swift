@@ -57,6 +57,16 @@ struct HomeView: View {
         // dismiss the moment they send, and the phone's `ack` never arrives when
         // the message itself did not, so without this row an expense entered
         // here could vanish with nothing to show for it.
+        // Queued on the wrist, not lost: says how many so "Sent" is never the whole story.
+        if relay.waiting > 0 {
+          Label {
+            Text(relay.waiting == 1 ? "1 expense waiting for your phone" : "\(relay.waiting) expenses waiting for your phone")
+              .font(.caption2)
+          } icon: {
+            Image(systemName: "clock.arrow.circlepath")
+          }
+          .foregroundStyle(.secondary)
+        }
         if relay.lastSendFailed {
           Label {
             Text("Last expense didn't reach your phone. Open Waves there and try again.")
