@@ -131,6 +131,9 @@ export function PhoneLinkPrompt() {
   // prompt, which is about data already on the account.
   const granted = usePromptSlot({
     id: 'phonePrompt',
+    // Only ever asked right after the person's own action (invite, add, create, join), so it
+    // is not an interruption: exempt from the first-expense gate and the daily cap.
+    essential: true,
     priority: 80,
     active: wants,
     delayMs: 400,

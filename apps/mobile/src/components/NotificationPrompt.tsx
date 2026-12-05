@@ -107,10 +107,12 @@ export function NotificationPrompt() {
   // prompt this launch, or a joiner would never see it.
   const granted = usePromptSlot({
     id: 'notifPrompt',
+    // Only ever asked right after the person's own action (invite, add, create, join), so it
+    // is not an interruption: exempt from the first-expense gate and the daily cap.
+    essential: true,
     priority: 50,
     active: visible,
     delayMs: 300,
-    allowAfterPrompt: joinedGroup !== null,
   });
   const showing = visible && granted;
 
