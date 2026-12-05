@@ -7,11 +7,9 @@
  * this. Android 13+ has the same one-shot shape. So a small centred card:
  * why we would notify, and Turn on / Not now.
  *
- * A person without push is missing what their friends do and never learns it,
- * so the card comes back on Home while permission is not granted: two days
- * after the last "Not now" for the first three, weekly after that
- * (`pushPromptPolicy`). Joining a group by invite asks too, in that group's
- * words. Once the system will not show its dialog any more, the button opens
+ * It asks only at a moment that earns it, never on launch: right after joining
+ * or creating a group, and after the first shared expense. "Not now" waits a
+ * week, then a month, then stops (`pushPromptPolicy`). Once the system will not show its dialog any more, the button opens
  * the app's system settings instead of doing nothing. Coming back to the app
  * with permission newly granted registers the token at once.
  *
@@ -20,13 +18,10 @@
 
 import { useEffect, useRef, useState } from 'react';
 import Ionicons from '@expo/vector-icons/Ionicons';
-import { useSegments } from 'expo-router';
 import { AppState, Linking, View } from 'react-native';
 
 import { Button, Popup, Text, useTheme } from '@waves/ui';
 
-import { useGroups } from '@/data/hooks';
-import { isDemoGroupId } from '@/demo/ids';
 import { fill, useStrings } from '@/i18n';
 import { useAuth } from '@/lib/auth';
 import {
@@ -49,8 +44,6 @@ export function NotificationPrompt() {
   const theme = useTheme();
   const { t } = useStrings();
   const { session } = useAuth();
-  // Home only: not over sign-in, onboarding or the join screen itself.
-  const onHome = useSegments()[0] === '(tabs)';
   const [visible, setVisible] = useState(false);
   const [busy, setBusy] = useState(false);
   const [joinedGroup, setJoinedGroup] = useState<string | null>(null);
@@ -59,50 +52,25 @@ export function NotificationPrompt() {
   const permissionRef = useRef<PushPermission | null>(null);
 
   // Whether to put the card up now; also loads what it needs to render.
-  const hasGroup = useGroups().data.some((g) => !isDemoGroupId(g.id));
-  const evaluate = async (
-    afterJoin: boolean,
-    hasGroup: boolean,
-  ): Promise<'request' | 'settings' | null> => {
+  const evaluate = async (): Promise<'request' | 'settings' | null> => {
     const [state, detail] = await Promise.all([loadPushPromptState(), pushPermissionDetail()]);
     permissionRef.current = detail.permission;
     if (detail.permission === PushPermission.Granted) {
       if (state.lastShownAt !== null) void resetPushPromptState();
       return null;
     }
-    if (
-      !shouldShowPushPrompt({
-        now: Date.now(),
-        state,
-        permission: detail.permission,
-        afterJoin,
-        hasGroup,
-      })
-    ) {
+    if (!shouldShowPushPrompt({ now: Date.now(), state, permission: detail.permission })) {
       return null;
     }
     stateRef.current = state;
     return pushCtaAction(detail);
   };
 
-  useEffect(() => {
-    if (!session || !pushSupported || !onHome) return;
-    let cancelled = false;
-    void evaluate(false, hasGroup).then((action) => {
-      if (cancelled || !action) return;
-      setCta(action);
-      setVisible(true);
-    });
-    return () => {
-      cancelled = true;
-    };
-  }, [session, onHome, hasGroup]);
-
-  // Just joined a group: worth asking ahead of the timer.
+  // Joined or created a group, or saved a first shared expense: the only moments it asks.
   useEffect(() => {
     if (!session || !pushSupported) return;
     return onJoinPushPrompt((groupName) => {
-      void evaluate(true, true).then((action) => {
+      void evaluate().then((action) => {
         if (!action) return;
         setCta(action);
         setJoinedGroup(groupName);

@@ -52,6 +52,7 @@ import { GroupPhoto } from '@/components/GroupPhoto';
 import { friendlyError } from '@/lib/errors';
 import { GROUP_DESCRIPTION_MAX, normaliseGroupDescription } from '@/lib/groupDescription';
 import { router } from '@/lib/navigation';
+import { requestPhonePrompt } from '@/lib/phonePrompt';
 import { requestJoinPushPrompt } from '@/lib/pushPromptStore';
 import { isPhoneCountryError, normaliseContactPhone } from '@/lib/phone';
 import { type PickedContact } from '@/components/ContactPicker';
@@ -795,6 +796,7 @@ function NewGroupScreen() {
       const nudgeTrip = type === GroupType.Trip && !(tripDates.start_date && tripDates.end_date);
       router.replace(nudgeTrip ? `/group/${groupId}?welcome=trip` : `/group/${groupId}`);
       requestJoinPushPrompt(name.trim());
+      requestPhonePrompt();
     } catch (caught) {
       if (caught instanceof AdGateCancelledError) return;
       if (created) {

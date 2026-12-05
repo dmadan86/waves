@@ -50,6 +50,7 @@ import { claimReferral, fetchMyReferral } from '@/data/api';
 import { fill, plural, useStrings, type UiStrings } from '@/i18n';
 import { useViewerId } from '@/lib/auth';
 import { friendlyError } from '@/lib/errors';
+import { requestPhonePrompt } from '@/lib/phonePrompt';
 import { router } from '@/lib/navigation';
 import {
   normalizeReferralCode,
@@ -161,6 +162,7 @@ export default function InviteFriendsScreen() {
         message: referralShareText(t.referral.shareMessage, link),
         title: t.referral.title,
       });
+      requestPhonePrompt();
     } catch {
       // The user can retry; a failed share sheet is not worth an error.
     }

@@ -4,12 +4,14 @@
  * A number on the account is how friends find you (`waves_find_person` reads
  * `auth.users.phone`), so an account without one is an account nobody can add
  * by the thing they actually know about you. The ask after sign-in is the fix,
- * and it stays optional: a popup put off daily at first, then less often.
+ * and it stays optional, asked only when somebody does something social
+ * (invites, adds a friend, makes or joins a group — `requestPhonePrompt`),
+ * never on launch.
  *
- * Not a hard wall from the first launch, on purpose. Waves works without a
- * number, App Review rejects apps that demand personal data they do not need,
- * and some people cannot receive an SMS on the day they install. Three days of
- * "Later" is room for all of that, with a longer pause after repeated asks.
+ * Not a hard wall, on purpose. Waves works without a number, App Review
+ * rejects apps that demand personal data they do not need, and some people
+ * cannot receive an SMS on the day they install. "Later" waits a week, then a
+ * month, then the ask stops; Settings still has the row.
  *
  * The answer lives on the device, one slot per account, the same as the tour
  * (`lib/onboardingSeen`): a second account signed in on the same phone starts
@@ -18,14 +20,13 @@
 
 import AsyncStorage from '@react-native-async-storage/async-storage';
 
-/** After this many "Later"s, wait 30 local days between asks. */
-export const PHONE_PROMPT_LATER_LIMIT = 3;
-export const PHONE_PROMPT_LATER_BACKOFF_DAYS = 30;
+/** Days to wait after the 1st and 2nd "Later"; the 3rd ends the unprompted asks. */
+export const PHONE_PROMPT_COOLDOWN_DAYS = [7, 30] as const;
 
 export enum PhonePromptMode {
-  /** Nothing to show: a number is linked, it was put off today, or it does not apply. */
+  /** Nothing to show: a number is linked, it is cooling down, or it does not apply. */
   Hidden = 'hidden',
-  /** The ask, with a "Later" that hides it until tomorrow. */
+  /** The ask, with a "Later" that hides it for a week, then a month. */
   Soft = 'soft',
 }
 
@@ -68,6 +69,7 @@ export function phonePromptMode(
   if (!facts.enabled || !facts.canVerify || facts.hasPhone || facts.isGuest) {
     return PhonePromptMode.Hidden;
   }
+  if (state.laterCount > PHONE_PROMPT_COOLDOWN_DAYS.length) return PhonePromptMode.Hidden;
   if (state.lastLaterOn && daysBetween(state.lastLaterOn, today) < cooldownDays(state.laterCount)) {
     return PhonePromptMode.Hidden;
   }
@@ -75,7 +77,7 @@ export function phonePromptMode(
 }
 
 function cooldownDays(laterCount: number): number {
-  return laterCount > PHONE_PROMPT_LATER_LIMIT ? PHONE_PROMPT_LATER_BACKOFF_DAYS : 1;
+  return PHONE_PROMPT_COOLDOWN_DAYS[Math.min(laterCount, PHONE_PROMPT_COOLDOWN_DAYS.length) - 1] ?? 0;
 }
 
 function daysBetween(from: string, to: string): number {
@@ -160,4 +162,19 @@ export async function writePhonePromptShown(ownerId: string, today: string): Pro
   } catch {
     // Costs one repeat of the ask.
   }
+}
+
+type Listener = () => void;
+const listeners = new Set<Listener>();
+
+/** A social action just happened (invite, add friend, create or join a group): the card may ask. */
+export function requestPhonePrompt(): void {
+  listeners.forEach((listener) => listener());
+}
+
+export function onPhonePrompt(listener: Listener): () => void {
+  listeners.add(listener);
+  return () => {
+    listeners.delete(listener);
+  };
 }

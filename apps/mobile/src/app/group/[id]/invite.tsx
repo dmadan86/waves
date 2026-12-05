@@ -34,6 +34,7 @@ import {
 
 import { ensureGroupJoinToken, groupJoinLink, resetGroupJoinToken } from '@/data/api';
 import { offerNewInviteLink } from '@/lib/inviteLink';
+import { requestPhonePrompt } from '@/lib/phonePrompt';
 import { useDialog } from '@/lib/dialog';
 import { requestDemoGate } from '@/demo/gateStore';
 import { isDemoGroupId } from '@/demo/ids';
@@ -216,6 +217,7 @@ function InviteScreenInner() {
       target,
       fallback,
     });
+    requestPhonePrompt();
   };
 
   const openChannelLink = async (channel: 'whatsapp' | 'sms' | 'email'): Promise<void> => {
@@ -247,6 +249,7 @@ function InviteScreenInner() {
     if (!link) return;
     if (channel === 'sms') {
       await openChannelLink(channel);
+      requestPhonePrompt();
       return;
     }
     await shareCard(() => openChannelLink(channel), channel);
@@ -256,6 +259,7 @@ function InviteScreenInner() {
     if (!link) return;
     await Clipboard.setStringAsync(link);
     setCopied(true);
+    requestPhonePrompt();
     setTimeout(() => setCopied(false), 2000);
   };
 
