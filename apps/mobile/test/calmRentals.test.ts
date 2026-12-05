@@ -1,7 +1,14 @@
 import { describe, expect, it } from 'vitest';
 import type { PersonalTenancy } from '@waves/core';
 
-import { dueNow, leaseNudge, nameList, paidTenancies } from '../src/lib/calm/rentSummary';
+import {
+  dueCards,
+  dueNow,
+  leaseNudge,
+  nameList,
+  paidTenancies,
+  periodPaid,
+} from '../src/lib/calm/rentSummary';
 
 const due = (tenancyId: string, amount: bigint, inDays: number, currency = 'INR') => ({
   tenancyId,
@@ -44,5 +51,25 @@ describe('calm rentals', () => {
     expect(r?.tenancy.id).toBe('soon');
     expect(r?.days).toBe(64);
     expect(leaseNudge([tn('far', '2027-03-01')], '2026-11-28')).toBeNull();
+  });
+});
+
+describe('rentals overview period maths', () => {
+  it('counts rents paid in full among those expected', () => {
+    expect(
+      periodPaid([
+        { expected: 100n, received: 100n },
+        { expected: 100n, received: 40n },
+        { expected: 0n, received: 0n },
+        { expected: 50n, received: 60n },
+      ]),
+    ).toEqual({ paid: 2, count: 3 });
+    expect(periodPaid([])).toEqual({ paid: 0, count: 0 });
+  });
+  it('picks overdue and due-today cards, overdue first, only for the current period', () => {
+    const items = [due('a', 1n, 0), due('b', 1n, 3), due('c', 1n, -2)];
+    expect(dueCards(items, 'month', true).map((i) => i.tenancyId)).toEqual(['c', 'a']);
+    expect(dueCards(items, 'year', true).map((i) => i.tenancyId)).toEqual(['c']);
+    expect(dueCards(items, 'month', false)).toEqual([]);
   });
 });

@@ -52,6 +52,7 @@ export function MonthSwitcher({
   prevDisabled = false,
   nextDisabled = false,
   pill = false,
+  icon,
 }: {
   label: string;
   prevLabel: string;
@@ -62,6 +63,8 @@ export function MonthSwitcher({
   nextDisabled?: boolean;
   /** A soft brand-tinted pill with the arrows at its ends. */
   pill?: boolean;
+  /** A small icon before the label. */
+  icon?: keyof typeof Ionicons.glyphMap;
 }) {
   const theme = useTheme();
   return (
@@ -73,20 +76,23 @@ export function MonthSwitcher({
       }}
     >
       <Step icon="chevron-back" label={prevLabel} disabled={prevDisabled} onPress={onPrev} />
-      <Text
-        accessibilityLiveRegion="polite"
-        numberOfLines={1}
-        adjustsFontSizeToFit
-        minimumFontScale={0.7}
-        style={{
-          minWidth: 150,
-          textAlign: 'center',
-          fontSize: pill ? 18 : 16,
-          fontWeight: pill ? '800' : '700',
-        }}
-      >
-        {label}
-      </Text>
+      <Row style={{ alignItems: 'center', gap: theme.spacing.sm }}>
+        {icon ? <Ionicons name={icon} size={iconSize.md} color={theme.color.text} /> : null}
+        <Text
+          accessibilityLiveRegion="polite"
+          numberOfLines={1}
+          adjustsFontSizeToFit
+          minimumFontScale={0.7}
+          style={{
+            minWidth: 150,
+            textAlign: 'center',
+            fontSize: pill ? 18 : 16,
+            fontWeight: pill ? '800' : '700',
+          }}
+        >
+          {label}
+        </Text>
+      </Row>
       <Step icon="chevron-forward" label={nextLabel} disabled={nextDisabled} onPress={onNext} />
     </Row>
   );

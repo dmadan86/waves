@@ -8959,6 +8959,12 @@ export interface UiStrings {
     leaseAway: PluralForms;
     renew: string;
     properties: string;
+    manageProperties: string;
+    collectedLabel: string;
+    rentsPaid: string;
+    propertyOne: string;
+    propertyMany: string;
+    dueToday: string;
     daysLeft: PluralForms;
     remindMessage: string;
     menuRentals: string;
@@ -17974,6 +17980,12 @@ const en: UiStrings = {
     leaseAway: { one: '{tenant} · {n} day away', other: '{tenant} · {n} days away' },
     renew: 'Renew',
     properties: 'Properties · {n}',
+    manageProperties: 'Manage your properties',
+    collectedLabel: 'Collected',
+    rentsPaid: '{paid} of {count} rent paid',
+    propertyOne: 'Property',
+    propertyMany: 'Properties',
+    dueToday: 'Due today',
     daysLeft: { one: '{n} day left', other: '{n} days left' },
     remindMessage:
       'Hi {tenant}, a gentle reminder: rent of {amount} for {unit} was due on {date}. Thank you!',
@@ -27075,6 +27087,12 @@ const ta: UiStrings = {
     leaseAway: { one: '{tenant} · {n} நாள் உள்ளது', other: '{tenant} · {n} நாட்கள் உள்ளன' },
     renew: 'புதுப்பி',
     properties: 'சொத்துகள் · {n}',
+    manageProperties: 'உங்கள் சொத்துகளை நிர்வகிக்கவும்',
+    collectedLabel: 'வசூல்',
+    rentsPaid: '{count} இல் {paid} வாடகை செலுத்தப்பட்டது',
+    propertyOne: 'சொத்து',
+    propertyMany: 'சொத்துகள்',
+    dueToday: 'இன்று செலுத்த வேண்டியது',
     daysLeft: { one: '{n} நாள் மீதம்', other: '{n} நாட்கள் மீதம்' },
     remindMessage:
       'வணக்கம் {tenant}, அன்பான நினைவூட்டல்: {unit}க்கான {amount} வாடகை {date} அன்று செலுத்த வேண்டியிருந்தது. நன்றி!',
@@ -35980,6 +35998,12 @@ const hi: UiStrings = {
     leaseAway: { one: '{tenant} · {n} दिन बाकी', other: '{tenant} · {n} दिन बाकी' },
     renew: 'नवीनीकरण',
     properties: 'संपत्तियाँ · {n}',
+    manageProperties: 'अपनी संपत्तियाँ संभालें',
+    collectedLabel: 'वसूल',
+    rentsPaid: '{count} में से {paid} किराया चुकाया',
+    propertyOne: 'संपत्ति',
+    propertyMany: 'संपत्तियाँ',
+    dueToday: 'आज देय',
     daysLeft: { one: '{n} दिन बाकी', other: '{n} दिन बाकी' },
     remindMessage: 'नमस्ते {tenant}, एक छोटी याद: {unit} का {amount} किराया {date} को देय था। धन्यवाद!',
     menuRentals: 'किराये',
@@ -45825,6 +45849,12 @@ const ar: UiStrings = {
     },
     renew: 'تجديد',
     properties: 'العقارات · {n}',
+    manageProperties: 'إدارة عقاراتك',
+    collectedLabel: 'المحصّل',
+    rentsPaid: 'دُفع إيجار {paid} من {count}',
+    propertyOne: 'عقار',
+    propertyMany: 'عقارات',
+    dueToday: 'مستحق اليوم',
     daysLeft: {
       one: 'بقي {n} يوم',
       two: 'بقي يومان',

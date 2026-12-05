@@ -19,7 +19,7 @@ export function CalmButton({
 }: {
   icon?: keyof typeof Ionicons.glyphMap;
   /** `positive`: the soft green pill (Pick category). */
-  tone?: 'brand' | 'positive';
+  tone?: 'brand' | 'positive' | 'outline';
   label: string;
   onPress: () => void;
   /** The single filled button of the screen's verb. */
@@ -33,6 +33,7 @@ export function CalmButton({
     : tone === 'positive'
       ? theme.color.incomeText
       : theme.color.brand;
+  const outline = !primary && tone === 'outline';
   return (
     <Pressable
       hitSlop={{ top: 4, bottom: 4 }}
@@ -52,7 +53,10 @@ export function CalmButton({
           ? theme.color.brand
           : tone === 'positive'
             ? theme.color.positiveSoft
-            : theme.color.brandSoft,
+            : outline
+              ? theme.color.surface
+              : theme.color.brandSoft,
+        ...(outline ? { borderWidth: 1, borderColor: theme.color.border } : null),
         opacity: pressed ? 0.7 : 1,
       })}
     >
