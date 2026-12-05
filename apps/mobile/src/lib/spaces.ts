@@ -20,7 +20,8 @@ export function spaceMove(
     };
   // navigate, like the bar's Personal tab: a pushed second (tabs) would leave two Homes to back out of.
   if (target === 'money') return { href: '/me', how: 'navigate' };
-  return { href: `/group/${target}`, how: fromHome ? 'push' : 'replace' };
+  // `nav=tab`: a space switch cuts like a tab switch (no slide), see group/[id]/index in _layout.
+  return { href: `/group/${target}?nav=tab`, how: fromHome ? 'push' : 'replace' };
 }
 
 const key = (userId: string): string => `waves.lastSpace.${userId}`;
