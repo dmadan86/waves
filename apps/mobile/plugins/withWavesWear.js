@@ -461,6 +461,7 @@ import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
@@ -493,7 +494,8 @@ class MainActivity : ComponentActivity() {
 @Composable
 fun WearApp() {
     val nav: NavHostController = rememberSwipeDismissableNavController()
-    MaterialTheme {
+    // Waves brand blue (#0A66C2), same as the Apple Watch app; filled chips and buttons use it.
+    MaterialTheme(colors = MaterialTheme.colors.copy(primary = Color(0xFF0A66C2), onPrimary = Color.White)) {
         SwipeDismissableNavHost(navController = nav, startDestination = "home") {
             composable("home") { HomeScreen(nav) }
             composable("add") { QuickAddScreen(nav) }
@@ -546,7 +548,7 @@ fun HomeScreen(nav: NavHostController) {
     }
 
     WearList {
-        item { Text("Waves", style = MaterialTheme.typography.title3) }
+        item { Text("Waves", style = MaterialTheme.typography.title3, color = Color(0xFF5AA9F5)) }
         (voiceError ?: status)?.let { message ->
             item {
                 Text(message, color = MaterialTheme.colors.error, textAlign = TextAlign.Center)
@@ -555,7 +557,7 @@ fun HomeScreen(nav: NavHostController) {
         item {
             Chip(
                 modifier = Modifier.fillMaxWidth(),
-                label = { Text("Speak") },
+                label = { Text("Speak an expense", modifier = Modifier.fillMaxWidth(), textAlign = TextAlign.Center) },
                 onClick = {
                     val intent = Intent(RecognizerIntent.ACTION_RECOGNIZE_SPEECH).apply {
                         putExtra(
@@ -578,7 +580,7 @@ fun HomeScreen(nav: NavHostController) {
         item {
             Chip(
                 modifier = Modifier.fillMaxWidth(),
-                label = { Text("Add") },
+                label = { Text("Quick add") },
                 onClick = { nav.navigate("add") },
                 colors = ChipDefaults.secondaryChipColors(),
             )
