@@ -36,7 +36,8 @@ export function Sparkline({ values, height = 64 }: { values: readonly number[]; 
           y: dot + 2 + usable - (value / largest) * usable,
         }))
       : [];
-  const line = smoothPath(points, height);
+  // Clamp to the zero baseline, not the SVG bottom, so the curve never dips under a zero month.
+  const line = smoothPath(points, dot + 2 + usable);
   const last = points[points.length - 1];
   return (
     <View
@@ -128,7 +129,7 @@ export function Donut({
         })}
       </Svg>
       {slices.map(({ item, start, end, percent }) => {
-        if (percent < 4 || item.color === null) return null;
+        if (percent < 4 || percent >= 100 || item.color === null) return null;
         const mid = (start + end) / 2;
         return (
           <Text
