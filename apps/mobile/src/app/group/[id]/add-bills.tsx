@@ -50,7 +50,7 @@ const FREQUENCY = {
 } as const;
 
 function AddBillsScreen() {
-  const { id } = useLocalSearchParams<{ id: string }>();
+  const { id, preset: startPreset } = useLocalSearchParams<{ id: string; preset?: string }>();
   const groupId = id ?? '';
   const theme = useTheme();
   const { t, locale } = useStrings();
@@ -64,7 +64,11 @@ function AddBillsScreen() {
   const currency = (group.data?.default_currency ?? fallbackCurrency()) as CurrencyCode;
 
   const [details, setDetails] = useState(false);
-  const [picks, setPicks] = useState<Partial<Record<BillPresetId, Pick>>>({});
+  // An example tapped on Big Bills arrives ticked; its payer is filled in at save if still unknown.
+  const [picks, setPicks] = useState<Partial<Record<BillPresetId, Pick>>>(() => {
+    const start = BILL_PRESETS.find((p) => p.id === startPreset);
+    return start ? { [start.id]: { amount: 0n, day: start.day, payerId: '' } } : {};
+  });
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState<string | null>(null);
 
@@ -91,7 +95,10 @@ function AddBillsScreen() {
     setBusy(true);
     setError(null);
     try {
-      const flat = chosen.map((preset) => ({ preset: preset.id, ...picks[preset.id]! }));
+      const flat = chosen.map((preset) => {
+        const pick = picks[preset.id]!;
+        return { preset: preset.id, ...pick, payerId: pick.payerId || meId };
+      });
       const { bills, budgets } = savablePicks(flat);
       const today = todayIso();
       for (const bill of bills) {
@@ -191,7 +198,7 @@ function AddBillsScreen() {
                               <Chip
                                 key={member.id}
                                 label={displayName(member, viewerId, null, t.misc.someone)}
-                                selected={pick.payerId === member.id}
+                                selected={(pick.payerId || meId) === member.id}
                                 onPress={() => patch(preset.id, { payerId: member.id })}
                               />
                             ))}

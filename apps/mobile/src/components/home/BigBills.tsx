@@ -4,12 +4,12 @@ import { useMemo, useState } from 'react';
 import { randomUUID } from 'expo-crypto';
 import { Pressable, ScrollView, View } from 'react-native';
 
-import { encodeRecurring } from '@waves/core';
-import { Button, Row, Screen, Text, useTheme } from '@waves/ui';
+import { currencySymbol, encodeRecurring, type CurrencyCode } from '@waves/core';
+import Ionicons from '@expo/vector-icons/Ionicons';
+import { Button, iconSize, Row, Screen, Text, useTheme } from '@waves/ui';
 
-import { useDueMoney } from '@/components/home/ComingUpHome';
+import { addBillRoute, useDueMoney } from '@/components/home/ComingUpHome';
 import {
-  EmptyCard,
   ListCard,
   ListItem,
   PlainHeader,
@@ -25,6 +25,29 @@ import { useToast } from '@/lib/toast';
 import { useBottomClearance } from '@/lib/clearance';
 import { bigBills, bigBillsStatus, bigOneOffMin, FUND_CATEGORY } from '@/lib/moneyCalendar';
 import { dateTimeFormat } from '@/lib/dateTimeFormat';
+
+/** The mockup's purple for School Fees: no theme token is purple; the alpha soft tint reads in both themes. */
+const PURPLE = '#7C4DCC';
+/** Mockup green and orange: the calm theme's positive/warning tokens read blue/lavender, not these. */
+const GREEN = '#16A34A';
+const ORANGE = '#EA7A1A';
+
+/**
+ * Prefill the add flow with an example. Personal's form takes the name as `note`;
+ * a group's form is a list of bill presets, so the example ticks its matching one.
+ */
+function addRoute(groupId: string | undefined, note: string, preset?: string): never {
+  return (
+    groupId
+      ? preset
+        ? { pathname: '/group/[id]/add-bills', params: { id: groupId, preset } }
+        : addBillRoute(groupId)
+      : {
+          pathname: '/personal/entry',
+          params: { repeats: '1', addRecurring: '1', note },
+        }
+  ) as never;
+}
 
 export function BigBills({
   groupId,
@@ -53,6 +76,42 @@ export function BigBills({
   const startMonth = Number(today.slice(5, 7)) - 1;
   const initial = dateTimeFormat(locale, { month: 'narrow', timeZone: 'UTC' });
   const when = dateTimeFormat(locale, { month: 'short', timeZone: 'UTC' });
+
+  const examples: {
+    label: string;
+    icon: keyof typeof Ionicons.glyphMap;
+    color: string;
+    soft: string;
+    /** The group bill preset it maps to, where one exists. */
+    preset?: string;
+  }[] = [
+    {
+      label: c.exInsurance,
+      preset: 'insurance',
+      icon: 'shield-checkmark-outline',
+      color: theme.color.brand,
+      soft: theme.color.brandSoft,
+    },
+    {
+      label: c.exSchool,
+      preset: 'childcare_school',
+      icon: 'school-outline',
+      color: PURPLE,
+      soft: `${PURPLE}22`,
+    },
+    {
+      label: c.exTax,
+      icon: 'home-outline',
+      color: GREEN,
+      soft: `${GREEN}1F`,
+    },
+    {
+      label: c.exVehicle,
+      icon: 'car-outline',
+      color: ORANGE,
+      soft: `${ORANGE}1F`,
+    },
+  ];
 
   const start = async (): Promise<void> => {
     setSaving(true);
@@ -85,7 +144,7 @@ export function BigBills({
 
   return (
     <Screen edges={[]}>
-      <PlainHeader title={c.bigTitle} subtitle={c.bigScreenSub} />
+      <PlainHeader title={c.bigHeader} subtitle={c.bigScreenSub} />
       <ScrollView
         contentContainerStyle={{
           paddingHorizontal: theme.spacing.lg,
@@ -95,7 +154,130 @@ export function BigBills({
         showsVerticalScrollIndicator={false}
       >
         {big.total === 0n ? (
-          <EmptyCard icon="umbrella-outline" title={c.nothingBig} helper={c.bigEmptyHelp} />
+          <>
+            <View
+              style={{
+                alignItems: 'center',
+                gap: theme.spacing.md,
+                paddingTop: theme.spacing.xxl * 2,
+                paddingBottom: theme.spacing.xl,
+              }}
+            >
+              <View
+                accessibilityElementsHidden
+                importantForAccessibility="no-hide-descendants"
+                style={{
+                  width: 108,
+                  height: 108,
+                  borderRadius: 32,
+                  marginBottom: theme.spacing.sm,
+                  alignItems: 'center',
+                  justifyContent: 'center',
+                  backgroundColor: theme.color.brandSoft,
+                }}
+              >
+                <Ionicons name="calendar-clear-outline" size={64} color={theme.color.brand} />
+                <Text
+                  style={{
+                    position: 'absolute',
+                    top: 44,
+                    fontSize: 24,
+                    fontWeight: '800',
+                    color: theme.color.brand,
+                  }}
+                >
+                  {currencySymbol(dc as CurrencyCode)}
+                </Text>
+                {[-50, -20, 10].map((deg, i) => (
+                  <View
+                    key={deg}
+                    style={{
+                      position: 'absolute',
+                      width: 3,
+                      height: 12,
+                      borderRadius: 2,
+                      backgroundColor: theme.color.brand,
+                      top: [-8, -4, 8][i],
+                      right: [22, 8, -2][i],
+                      transform: [{ rotate: `${deg + 70}deg` }],
+                    }}
+                  />
+                ))}
+              </View>
+              <Text style={{ fontSize: 24, fontWeight: '800', textAlign: 'center' }}>
+                {c.nothingBig}
+              </Text>
+              <Text
+                tone="muted"
+                style={{
+                  textAlign: 'center',
+                  fontSize: 16,
+                  lineHeight: 23,
+                  paddingHorizontal: theme.spacing.md,
+                }}
+              >
+                {c.bigEmptyHelp}
+              </Text>
+              <Button
+                style={{ marginTop: theme.spacing.md, minWidth: '58%', alignSelf: 'center' }}
+                label={c.addBigBill}
+                icon={<Ionicons name="add" size={iconSize.lg} color={theme.color.onBrand} />}
+                onPress={() => router.push(addBillRoute(groupId))}
+              />
+            </View>
+            <Text
+              tone="muted"
+              style={{ fontSize: 17, fontWeight: '700', marginTop: theme.spacing.md }}
+            >
+              {c.examples}
+            </Text>
+            <Row style={{ gap: theme.spacing.sm }}>
+              {examples.map((ex) => (
+                <Pressable
+                  key={ex.label}
+                  accessibilityRole="button"
+                  accessibilityLabel={ex.label}
+                  onPress={() => router.push(addRoute(groupId, ex.label, ex.preset))}
+                  style={{
+                    flex: 1,
+                    alignItems: 'center',
+                    gap: theme.spacing.xs,
+                    paddingVertical: theme.spacing.md,
+                    paddingHorizontal: 2,
+                    borderRadius: theme.radius.lg,
+                    backgroundColor: theme.color.surface,
+                    shadowColor: '#0B1B3F',
+                    shadowOpacity: 0.06,
+                    shadowRadius: 10,
+                    shadowOffset: { width: 0, height: 3 },
+                    elevation: 2,
+                  }}
+                >
+                  <View
+                    style={{
+                      width: 44,
+                      height: 44,
+                      borderRadius: 22,
+                      alignItems: 'center',
+                      justifyContent: 'center',
+                      backgroundColor: ex.soft,
+                    }}
+                  >
+                    <Ionicons name={ex.icon} size={iconSize.lg} color={ex.color} />
+                  </View>
+                  <Text
+                    variant="caption"
+                    style={{ fontWeight: '500', textAlign: 'center' }}
+                    numberOfLines={1}
+                    adjustsFontSizeToFit
+                    minimumFontScale={0.8}
+                  >
+                    {ex.label}
+                  </Text>
+                </Pressable>
+              ))}
+            </Row>
+          </>
         ) : (
           <>
             <StandardCard style={{ gap: theme.spacing.md }}>

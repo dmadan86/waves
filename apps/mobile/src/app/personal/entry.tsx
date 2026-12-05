@@ -73,6 +73,7 @@ import {
 
 import { TranslucentBackButton } from '@/components/ContactPickerScene';
 import { CategoryBadge, CategorySheet } from '@/components/Category';
+import { InfoDisclosure } from '@/components/InfoDisclosure';
 import { ChoiceRow, SheetOverlay } from '@/components/expense/SheetOverlay';
 import { DetailRow, DetailRows } from '@/components/DetailRows';
 import { DayStepper, RepeatSheet } from '@/components/RepeatPicker';
@@ -608,34 +609,32 @@ function EntryForm({
 
             {repeat ? (
               <FormCard style={{ gap: theme.spacing.md, padding: theme.spacing.md }}>
-                <Row style={{ alignItems: 'center', gap: theme.spacing.md }}>
-                  <Ionicons name="checkmark-circle-outline" size={22} color={accentOf(theme)} />
-                  <View style={{ flex: 1, minWidth: 0 }}>
-                    <Text style={{ fontSize: 15, fontWeight: '700', color: inkOf(theme) }}>
-                      {t.personal.autoPost}
-                    </Text>
-                    <Text style={{ fontSize: 13, color: mutedOf(theme) }}>
-                      {t.personal.autoPostHint}
-                    </Text>
-                  </View>
-                  <Toggle
-                    value={repeat.autoPost}
-                    onValueChange={(autoPost) => setRepeat({ ...repeat, autoPost })}
-                    accessibilityLabel={t.personal.autoPost}
-                  />
-                </Row>
-
+                {/* Both switches read the same: title, ⓘ for the why, toggle. */}
+                <InfoDisclosure
+                  title={t.personal.autoPost}
+                  info={t.personal.autoPostHint}
+                  right={
+                    <Toggle
+                      value={repeat.autoPost}
+                      onValueChange={(autoPost) => setRepeat({ ...repeat, autoPost })}
+                      accessibilityLabel={t.personal.autoPost}
+                    />
+                  }
+                />
                 {/* Pausing belongs to a rule that already exists — a new one is
                 being written precisely because it is meant to run. */}
                 {editingRule ? (
-                  <Row style={{ justifyContent: 'space-between', alignItems: 'center' }}>
-                    <Text variant="body">{t.personal.active}</Text>
-                    <Toggle
-                      value={repeat.active}
-                      onValueChange={(active) => setRepeat({ ...repeat, active })}
-                      accessibilityLabel={t.personal.active}
-                    />
-                  </Row>
+                  <InfoDisclosure
+                    title={t.personal.active}
+                    info={t.personal.activeHint}
+                    right={
+                      <Toggle
+                        value={repeat.active}
+                        onValueChange={(active) => setRepeat({ ...repeat, active })}
+                        accessibilityLabel={t.personal.active}
+                      />
+                    }
+                  />
                 ) : null}
               </FormCard>
             ) : null}
@@ -987,7 +986,8 @@ function QuickPicks({
           />
         </Pressable>
       </Row>
-      <Row style={{ gap: 4 }}>
+      {/* Top-aligned: a two-line label must not lift its tile above the others. */}
+      <Row style={{ gap: 4, alignItems: 'flex-start' }}>
         {ids.map((id) => (
           <PickTile
             key={id}
@@ -1060,12 +1060,26 @@ function PickTile({
           width: PICK_DISC,
           height: PICK_DISC,
           borderRadius: PICK_RADIUS,
-          borderWidth: selected ? 1.5 : 0,
-          borderColor: selected ? accentOf(theme) : 'transparent',
           overflow: 'hidden',
         }}
       >
         {disc}
+        {/* Ring drawn over the disc: a border would shrink the box and push the icon off-centre. */}
+        {selected ? (
+          <View
+            pointerEvents="none"
+            style={{
+              position: 'absolute',
+              top: 0,
+              left: 0,
+              right: 0,
+              bottom: 0,
+              borderRadius: PICK_RADIUS,
+              borderWidth: 1.5,
+              borderColor: accentOf(theme),
+            }}
+          />
+        ) : null}
       </View>
       <Text
         numberOfLines={2}
@@ -1141,6 +1155,7 @@ function NoteCard({
           placeholder={t.personal.entryScreen.notePlaceholder}
           accessibilityLabel={t.personal.note}
           plain
+          minHeight={24}
         />
       </View>
     </FormCard>
