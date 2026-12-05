@@ -1155,6 +1155,7 @@ function NoteCard({
           placeholder={t.personal.entryScreen.notePlaceholder}
           accessibilityLabel={t.personal.note}
           plain
+          minHeight={24}
         />
       </View>
     </FormCard>
