@@ -119,6 +119,8 @@ import {
   fetchCompanyPastPeople,
   fetchMemberLinkCandidates,
   fetchMyMemberLinks,
+  fetchGroupInvites,
+  answerGroupInvite,
   mergeMemberInto,
   requestMemberLink,
   type LinkVerdict,
@@ -188,6 +190,7 @@ export const keys = {
   memberClaims: (id: string) => ['group', id, 'member-claims'] as const,
   memberLinks: (id: string) => ['group', id, 'member-links'] as const,
   myMemberLinks: ['member-links', 'mine'] as const,
+  groupInvites: (id: string) => ['group', id, 'invites'] as const,
   linkCandidates: (id: string) => ['group', id, 'link-candidates'] as const,
   memberBudgets: (id: string) => ['group', id, 'member-budgets'] as const,
   groupBudget: (id: string) => ['group', id, 'budget'] as const,
@@ -2429,8 +2432,10 @@ export async function queueAddGhost(
 export function useAddGhostMember(groupId: string) {
   const { mutate } = useSync();
   const { profile } = useAuth();
+  const queryClient = useQueryClient();
   return useMutation({
     mutationFn: (input: GhostInput) => queueAddGhost(mutate, groupId, input, profile?.country_code),
+    onSuccess: () => queryClient.invalidateQueries({ queryKey: keys.groupInvites(groupId) }),
   });
 }
 
@@ -3345,6 +3350,16 @@ export function useMyMemberLinks(enabled = true) {
   });
 }
 
+/** Who in a group is Invited · waiting or declined — fetched, never mirrored. */
+export function useGroupInvites(groupId: string) {
+  return useQuery({
+    queryKey: keys.groupInvites(groupId),
+    queryFn: () => fetchGroupInvites(groupId),
+    enabled: groupId !== '' && !isDemoGroupId(groupId),
+    retry: false,
+  });
+}
+
 /** Who a placeholder could be; fetched only while the sheet is open. */
 export function useMemberLinkCandidates(groupId: string, enabled: boolean) {
   return useQuery({
@@ -3413,6 +3428,7 @@ export function useCancelMemberLink(groupId: string) {
       isDemoGroupId(groupId) ? rejectDemoWrite<LinkVerdict>() : cancelMemberLink(requestId),
     onSuccess: async () => {
       await queryClient.invalidateQueries({ queryKey: keys.memberLinks(groupId) });
+      await queryClient.invalidateQueries({ queryKey: keys.groupInvites(groupId) });
     },
   });
 }
@@ -3426,6 +3442,19 @@ export function useDecideMemberLink() {
   return useMutation({
     mutationFn: ({ requestId, accept }: { requestId: string; accept: boolean }) =>
       decideMemberLink(requestId, accept),
+    onSuccess: async (_verdict, { accept }) => {
+      await queryClient.invalidateQueries({ queryKey: keys.myMemberLinks });
+      if (accept) await queryClient.invalidateQueries({ queryKey: keys.groups });
+    },
+  });
+}
+
+/** Join or decline an invite to a group. Joining brings the group into my list. */
+export function useAnswerGroupInvite() {
+  const queryClient = useQueryClient();
+  return useMutation({
+    mutationFn: ({ requestId, accept }: { requestId: string; accept: boolean }) =>
+      answerGroupInvite(requestId, accept),
     onSuccess: async (_verdict, { accept }) => {
       await queryClient.invalidateQueries({ queryKey: keys.myMemberLinks });
       if (accept) await queryClient.invalidateQueries({ queryKey: keys.groups });

@@ -38,7 +38,9 @@ import {
   useGroup,
   useGroupLedger,
   useMemberClaims,
+  useGroupInvites,
 } from '@/data/hooks';
+import { inviteLabel, inviteStatusByMember } from '@/lib/groupInvite';
 import { useBlockedUsers } from '@/data/blocked';
 import { useCompanyVendors } from '@/data/companyVendors';
 import {
@@ -95,6 +97,10 @@ function MembersScreen() {
   const [employeeIdError, setEmployeeIdError] = useState<string | null>(null);
   const [checkingId, setCheckingId] = useState(false);
   const addGhost = useAddGhostMember(groupId);
+  // Who has been asked to join (Invited · waiting) or said no (Declined).
+  const inviteStates = inviteStatusByMember(useGroupInvites(groupId).data);
+  const placeholderLabel = (memberId: string): string =>
+    inviteLabel(inviteStates.get(memberId), t) ?? t.notJoinedYet;
   const claims = useMemberClaims(groupId);
   const decide = useDecideMemberClaim(groupId);
 
@@ -424,9 +430,9 @@ function MembersScreen() {
                         (session?.user?.email ?? undefined)
                       : isCompany && !isBlockedMember(member, blockedIds)
                         ? (member.invite_email ?? member.invite_phone ?? undefined) ||
-                          (isGhost(member) ? t.notJoinedYet : undefined)
+                          (isGhost(member) ? placeholderLabel(member.id) : undefined)
                         : isGhost(member)
-                          ? t.notJoinedYet
+                          ? placeholderLabel(member.id)
                           : isBlockedMember(member, blockedIds)
                             ? // A payment handle carries a name, an address or a
                               // phone number — masked for a blocked person.

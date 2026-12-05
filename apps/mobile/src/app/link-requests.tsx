@@ -21,7 +21,7 @@ export default function LinkRequestsScreen() {
 
   return (
     <Screen>
-      <PlainHeader title={t.link.cardTitle} />
+      <PlainHeader title={t.link.screenTitle} />
       <ScrollView
         style={{ flex: 1 }}
         contentContainerStyle={{ paddingHorizontal: theme.spacing.lg, paddingBottom: clearance }}

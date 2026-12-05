@@ -79,6 +79,11 @@ export enum NotificationKind {
    */
   GroupAdded = 'group_added',
   /**
+   * Somebody wants to add you to a group and you already have an account.
+   * Joining is yours to accept: Join / Decline, on the invite screen.
+   */
+  GroupInvite = 'group_invite',
+  /**
    * An admin took you out of a group. Your past expenses stay in its history;
    * a fresh invite is the way back in.
    */
@@ -325,6 +330,10 @@ const en: CopyStrings = {
     [NotificationKind.GroupAdded]: {
       title: '{actor} added you to {group}',
       body: 'Tap to open the group',
+    },
+    [NotificationKind.GroupInvite]: {
+      title: '{actor} wants to add you to {group}',
+      body: 'Tap to join or decline',
     },
     [NotificationKind.MemberRemoved]: {
       title: 'You were removed from {group}',
@@ -619,6 +628,10 @@ const ta: CopyStrings = {
       title: '{actor} உங்களை {group} இல் சேர்த்தார்',
       body: 'குழுவைத் திறக்கத் தட்டவும்',
     },
+    [NotificationKind.GroupInvite]: {
+      title: '{group} இல் உங்களைச் சேர்க்க {actor} விரும்புகிறார்',
+      body: 'சேர அல்லது மறுக்கத் தட்டவும்',
+    },
     [NotificationKind.MemberRemoved]: {
       title: 'நீங்கள் {group} இலிருந்து நீக்கப்பட்டீர்கள்',
       body: 'உங்கள் கடந்த செலவுகள் குழுவின் வரலாற்றில் இருக்கும்',
@@ -909,6 +922,10 @@ const hi: CopyStrings = {
       title: '{actor} ने आपको {group} में जोड़ा',
       body: 'ग्रुप खोलने के लिए टैप करें',
     },
+    [NotificationKind.GroupInvite]: {
+      title: '{actor} आपको {group} में जोड़ना चाहते हैं',
+      body: 'जुड़ने या मना करने के लिए टैप करें',
+    },
     [NotificationKind.MemberRemoved]: {
       title: 'आपको {group} से हटा दिया गया',
       body: 'आपके पिछले खर्च ग्रुप के इतिहास में बने रहेंगे',
@@ -1197,6 +1214,10 @@ const ar: CopyStrings = {
     [NotificationKind.GroupAdded]: {
       title: 'أضافك {actor} إلى {group}',
       body: 'اضغط لفتح المجموعة',
+    },
+    [NotificationKind.GroupInvite]: {
+      title: 'يريد {actor} إضافتك إلى {group}',
+      body: 'اضغط للانضمام أو الرفض',
     },
     [NotificationKind.MemberRemoved]: {
       title: 'تمت إزالتك من {group}',

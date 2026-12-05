@@ -690,6 +690,9 @@ model MemberLinkRequest {
   requestedBy     String    @map("requested_by") @db.Uuid
   /// 'pending' | 'accepted' | 'declined' | 'cancelled' (CHECK in migration SQL).
   status          String    @default("pending")
+  /// 'link' (an admin says a placeholder is this person) | 'invite' (somebody
+  /// added this person to the group and they must accept). CHECK in migration SQL.
+  kind            String    @default("link")
   decidedAt       DateTime? @map("decided_at") @db.Timestamptz(6)
   createdAt       DateTime  @default(now()) @map("created_at") @db.Timestamptz(6)
 
@@ -701,6 +704,7 @@ model MemberLinkRequest {
   @@index([memberId, status], map: "member_link_requests_member_id_status_idx")
   @@index([targetProfileId, status], map: "member_link_requests_target_profile_id_status_idx")
   @@index([requestedBy, createdAt], map: "member_link_requests_requested_by_created_at_idx")
+  @@index([requestedBy, kind, createdAt], map: "member_link_requests_requested_by_kind_created_at_idx")
   @@index([groupId, status], map: "member_link_requests_group_id_status_idx")
   @@map("member_link_requests")
   @@schema("public")

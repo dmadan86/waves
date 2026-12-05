@@ -100,12 +100,14 @@ import {
   useLeaveGroup,
   useCancelMemberLink,
   useGroupMemberLinks,
+  useGroupInvites,
   useMergeMemberInto,
   useRemoveMember,
   useRequestMemberLink,
   useSetMemberRole,
   useUpdateGroup,
 } from '@/data/hooks';
+import { inviteLabel, inviteStatusByMember } from '@/lib/groupInvite';
 import { useKnownContacts } from '@/data/knownContacts';
 import { GroupNotFound } from '@/components/GroupNotFound';
 import { GroupSkeleton } from '@/components/Skeletons';
@@ -184,6 +186,7 @@ function GroupSettingsScreen() {
   const { isFavorite, toggle: toggleFavorite } = useFavorites();
   const { blockedIds } = useBlockedUsers();
   const addGhost = useAddGhostMember(groupId);
+  const inviteStates = inviteStatusByMember(useGroupInvites(groupId).data);
   const muted = useGroupMuted(groupId);
   const setGroupMute = useSetGroupMute();
   // Families (behind `group_units`): the row says how many, and how many people in them.
@@ -1571,7 +1574,7 @@ function GroupSettingsScreen() {
                             ? fill(t.link.waiting, {
                                 who: pendingLinkFor(member.id)?.target_name ?? t.misc.someone,
                               })
-                            : t.notJoinedYet
+                            : (inviteLabel(inviteStates.get(member.id), t) ?? t.notJoinedYet)
                           : // A handle carries a name, an address or a phone number,
                             // so a blocked person's is masked here exactly as it is
                             // on the members screen.

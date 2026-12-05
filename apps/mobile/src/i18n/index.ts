@@ -8451,6 +8451,21 @@ export interface UiStrings {
     needsAccount: string;
     placeTaken: string;
     empty: string;
+    /** Screen title over every ask waiting on me. */
+    screenTitle: string;
+    /** Somebody added me to a group: I must Join (accept) or Decline. */
+    inviteTitle: string;
+    /** {who} {group} */
+    inviteBody: string;
+    inviteHint: string;
+    join: string;
+    decline: string;
+    /** {group} */
+    joined: string;
+    inviteDeclined: string;
+    /** Member list: a placeholder whose person has been asked, or said no. */
+    invitedWaiting: string;
+    invitedDeclined: string;
   };
   /** The rest: one or two strings each, from a dozen screens. */
   /** Feedback, the policy screens, and erasure. */
@@ -17478,6 +17493,17 @@ const en: UiStrings = {
     needsAccount: 'Sign up first — a guest cannot take a place in a group.',
     placeTaken: 'That place belongs to somebody now.',
     empty: 'Nothing is waiting on you.',
+    screenTitle: 'Requests',
+    inviteTitle: 'You are invited',
+    inviteBody: '{who} wants to add you to {group}.',
+    inviteHint:
+      'Join to see the group and what is already split with you. Decline and nothing is added to your account.',
+    join: 'Join',
+    decline: 'Decline',
+    joined: 'You joined {group}.',
+    inviteDeclined: 'Declined. Nothing was added to your account.',
+    invitedWaiting: 'Invited · waiting',
+    invitedDeclined: 'Declined',
   },
   blocked: {
     row: 'Blocked people',
@@ -26594,6 +26620,17 @@ const ta: UiStrings = {
     needsAccount: 'முதலில் பதிவு செய்யுங்கள் — விருந்தினர் ஒரு குழுவில் இடம் பெற முடியாது.',
     placeTaken: 'அந்த இடம் இப்போது வேறொருவருடையது.',
     empty: 'உங்களுக்காக எதுவும் காத்திருக்கவில்லை.',
+    screenTitle: 'கோரிக்கைகள்',
+    inviteTitle: 'உங்களுக்கு அழைப்பு',
+    inviteBody: '{group} இல் உங்களைச் சேர்க்க {who} விரும்புகிறார்.',
+    inviteHint:
+      'சேர்ந்தால் குழுவையும் உங்களுடன் ஏற்கனவே பிரிக்கப்பட்டவற்றையும் பார்க்கலாம். மறுத்தால் உங்கள் கணக்கில் எதுவும் சேராது.',
+    join: 'சேர்',
+    decline: 'மறு',
+    joined: 'நீங்கள் {group} இல் சேர்ந்தீர்கள்.',
+    inviteDeclined: 'மறுக்கப்பட்டது. உங்கள் கணக்கில் எதுவும் சேர்க்கப்படவில்லை.',
+    invitedWaiting: 'அழைக்கப்பட்டார் · காத்திருக்கிறது',
+    invitedDeclined: 'மறுத்தார்',
   },
   blocked: {
     row: 'தடுக்கப்பட்டவர்கள்',
@@ -35538,6 +35575,16 @@ const hi: UiStrings = {
     needsAccount: 'पहले साइन अप करें — मेहमान ग्रुप में जगह नहीं ले सकता।',
     placeTaken: 'वह जगह अब किसी और की है।',
     empty: 'आपके लिए कुछ भी इंतज़ार में नहीं है।',
+    screenTitle: 'अनुरोध',
+    inviteTitle: 'आपको आमंत्रण मिला है',
+    inviteBody: '{who} आपको {group} में जोड़ना चाहते हैं।',
+    inviteHint: 'जुड़ें तो ग्रुप और आपके साथ पहले से बँटा हिसाब दिखेगा। मना करने पर आपके खाते में कुछ नहीं जुड़ेगा।',
+    join: 'जुड़ें',
+    decline: 'मना करें',
+    joined: 'आप {group} में जुड़ गए।',
+    inviteDeclined: 'मना किया। आपके खाते में कुछ नहीं जुड़ा।',
+    invitedWaiting: 'आमंत्रित · इंतज़ार में',
+    invitedDeclined: 'मना किया',
   },
   blocked: {
     row: 'अवरोधित लोग',
@@ -45319,6 +45366,16 @@ const ar: UiStrings = {
     needsAccount: 'سجّل أولًا — لا يمكن لضيف أن يأخذ مكانًا في مجموعة.',
     placeTaken: 'ذلك المكان صار لشخص آخر الآن.',
     empty: 'لا شيء بانتظارك.',
+    screenTitle: 'الطلبات',
+    inviteTitle: 'تمت دعوتك',
+    inviteBody: 'يريد {who} إضافتك إلى {group}.',
+    inviteHint: 'انضم لترى المجموعة وما قُسّم معك مسبقًا. إن رفضت فلن يُضاف شيء إلى حسابك.',
+    join: 'انضمام',
+    decline: 'رفض',
+    joined: 'انضممت إلى {group}.',
+    inviteDeclined: 'تم الرفض. لم يُضف شيء إلى حسابك.',
+    invitedWaiting: 'مدعو · بانتظار الرد',
+    invitedDeclined: 'رفض',
   },
   blocked: {
     row: 'الأشخاص المحظورون',

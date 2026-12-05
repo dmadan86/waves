@@ -1126,6 +1126,15 @@ export interface MemberLinkForMe {
   ghost_name: string | null;
   requester_name: string | null;
   created_at: string;
+  /** 'invite': somebody added me to the group and I must accept. Older servers omit it. */
+  kind?: 'link' | 'invite';
+  group_type?: string | null;
+}
+
+/** Where an Invited placeholder stands, for the member list. */
+export interface GroupInviteState {
+  member_id: string;
+  status: 'pending' | 'declined';
 }
 
 /** Somebody the viewer already shares a group with, offered as "who Renny is". */
@@ -1176,6 +1185,24 @@ export async function decideMemberLink(requestId: string, accept: boolean): Prom
   });
   if (error) throw new Error(error.message);
   return (data ?? { ok: false }) as LinkVerdict;
+}
+
+/** Join or decline a group I was invited to (joining is always mine to accept). */
+export async function answerGroupInvite(requestId: string, accept: boolean): Promise<LinkVerdict> {
+  const { data, error } = await backend.rpc(
+    accept ? 'waves_accept_group_invite' : 'waves_decline_group_invite',
+    { p_request_id: requestId },
+  );
+  if (error) throw new Error(error.message);
+  return (data ?? { ok: false }) as LinkVerdict;
+}
+
+/** Who in this group is Invited · waiting, or declined. Online only, like the other link reads. */
+export async function fetchGroupInvites(groupId: string): Promise<GroupInviteState[]> {
+  if (isDemoGroupId(groupId)) return [];
+  const { data, error } = await backend.rpc('waves_group_invites', { p_group_id: groupId });
+  if (error) throw new Error(error.message);
+  return (data ?? []) as GroupInviteState[];
 }
 
 /** The asker (or an admin) takes the ask back. */
