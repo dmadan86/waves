@@ -1,5 +1,5 @@
 import { withScenicGroup } from '@/components/ScenicScope';
-import { RowTile } from '@/components/standard';
+import { RowTile, SaveMomentButton, useSaveMoment } from '@/components/standard';
 import { withScanCredits } from '@/lib/scanCredits';
 import { quietAdsFor } from '@/lib/adSensitiveMoment';
 import { afterGroupExpense, startAdSession, prewarmExpenseAd } from '@/lib/adGates';
@@ -11,6 +11,7 @@ import DateTimePicker, {
   type DateTimePickerEvent,
 } from '@react-native-community/datetimepicker';
 import Ionicons from '@expo/vector-icons/Ionicons';
+import Animated from 'react-native-reanimated';
 import { randomUUID } from 'expo-crypto';
 import { useLocalSearchParams } from 'expo-router';
 import {
@@ -23,7 +24,6 @@ import {
 } from 'react-native';
 
 import {
-  CategoryId,
   currencySymbol,
   deterministicId,
   Frequency,
@@ -118,6 +118,10 @@ import { GroupNotFound } from '@/components/GroupNotFound';
 import { fill, plural, useStrings } from '@/i18n';
 import { isQueuedOffline, saveToastText } from '@/lib/saveToast';
 import { useToast } from '@/lib/toast';
+import { lastPaymentFor, noteLastPayment } from '@/lib/captureDefaults';
+import { typedDuplicate } from '@/lib/typedDuplicate';
+import { settleEntering } from '@/lib/anim';
+import { useReducedMotion } from '@/lib/reducedMotion';
 import { useAuth, useViewerId } from '@/lib/auth';
 import { useGuestGuard } from '@/lib/guestGuard';
 import { handoverKey } from '@/lib/handover';
@@ -570,6 +574,25 @@ function AddExpenseScreen() {
   // How it was paid — a free-text tag on the expense. Defaults to cash; the
   // picker offers UPI only where the region settles over it.
   const [paymentMethod, setPaymentMethod] = useState<PaymentMethod>('cash');
+  // Once one is picked or seeded (an edit, a draft, a capture), the remembered
+  // default must not move it.
+  const [paymentSettled, setPaymentSettled] = useState(false);
+  const saveMoment = useSaveMoment();
+  const reduceMotion = useReducedMotion();
+  // The id of a possible duplicate the person has said "add anyway" to.
+  const [dupAnyway, setDupAnyway] = useState<string | null>(null);
+  // A new expense opens on how this space was last paid, not always on cash.
+  const paySpace = saveOnlyMe ? 'personal' : groupId;
+  useEffect(() => {
+    if (expenseId) return;
+    let live = true;
+    void lastPaymentFor(paySpace).then((last) => {
+      if (live && last && !paymentSettled) setPaymentMethod(last);
+    });
+    return () => {
+      live = false;
+    };
+  }, [expenseId, paySpace, paymentSettled]);
   // The day the expense is filed under. It opens on the answer `expenseDateFor`
   // has always computed — a capture's own day, a saved expense's own day, or
   // today for a new one — and, now that there is a picker, the person can move
@@ -596,7 +619,7 @@ function AddExpenseScreen() {
   // point the guess must stop moving it — see `categoryChosen`.
   // A built-in id or a custom tag's id; `categoryMeta` carries a custom tag's
   // display so it rides onto the expense for every member (extends TDR §8).
-  const [category, setCategory] = useState<string | null>(CategoryId.Food);
+  const [category, setCategory] = useState<string | null>(null);
   const [categoryMeta, setCategoryMeta] = useState<CategoryMeta | null>(null);
   const [categoryChosen, setCategoryChosen] = useState(false);
   // "Repeat" (a flat's monthly rent): null is a one-off. Only offered when adding,
@@ -913,6 +936,7 @@ function AddExpenseScreen() {
       // card payment into cash. A voice hand-off carries none and keeps the
       // default; anything the ledger does not know falls back to it too.
       setPaymentMethod(capturePaymentMethod(capturePayment));
+      if (capturePayment) setPaymentSettled(true);
       seedSolePayer(handed?.payer ?? myMemberId, routeAmount(captureAmount));
       if (handedSubEventId) setSubEventId(handedSubEventId);
     } else if (draft) {
@@ -965,13 +989,17 @@ function AddExpenseScreen() {
         // version; left at their defaults, Save wrote Cash and dropped a deposit.
         const seeded = editStateFromVersion(version, myMemberId);
         setPaymentMethod(seeded.paymentMethod);
+        setPaymentSettled(true);
         setSubEventId(seeded.subEventId);
         setIsDeposit(seeded.isDeposit);
         setBalanceDueMinor(seeded.balanceDueMinor);
         setBalanceDueDate(seeded.balanceDueDate);
       }
       // What the draft remembers wins over the saved version or the defaults.
-      if (draft.paymentMethod) setPaymentMethod(draft.paymentMethod);
+      if (draft.paymentMethod) {
+        setPaymentMethod(draft.paymentMethod);
+        setPaymentSettled(true);
+      }
       if (draft.pickedDate !== undefined) setPickedDate(draft.pickedDate);
       if (draft.pickedTime !== undefined) setPickedTime(draft.pickedTime);
       if (draft.subEventId !== undefined) setSubEventId(draft.subEventId);
@@ -1014,6 +1042,7 @@ function AddExpenseScreen() {
       );
       setPayersFor(`${seeded.amount}:${seeded.currency}`);
       setPaymentMethod(seeded.paymentMethod);
+      setPaymentSettled(true);
       setLocation(seeded.location);
       setPayee(seeded.payee);
       setReimbursable(seeded.reimbursable);
@@ -1050,7 +1079,8 @@ function AddExpenseScreen() {
     setGuessedFrom(description);
     // Keep the current category when the text matches no bucket: guessCategory
     // returns null for unrecognised descriptions, and clearing on null would
-    // wipe the Food & drink default (or an earlier guess).
+    // wipe an earlier guess. With no guess it stays unset: nothing is filed as
+    // Food that nobody chose.
     const guess = guessCategory(description, accountProfile?.country_code);
     if (guess) {
       setCategory(guess);
@@ -1640,7 +1670,7 @@ function AddExpenseScreen() {
   const submit = async (): Promise<void> => {
     // Read-only once the guest trial is up (ADR-006 addendum): the group and its
     // history stay visible, but a new or edited expense sends them to sign up.
-    if (guard.blockWrite()) return;
+    if (guard.blockWrite() || saveMoment.done) return;
     setError(null);
     if (saveOnlyMe) {
       setSaving(true);
@@ -1658,7 +1688,8 @@ function AddExpenseScreen() {
         );
         await clearDraft(draftKey);
         toast.show(t.spacePrivacy.savedToPersonal, 'positive');
-        router.back();
+        void noteLastPayment('personal', paymentMethod);
+        saveMoment.play(() => router.back());
       } catch (caught) {
         setDraftsPaused(false);
         setError(friendlyError(caught, t.couldNotSave, 'expense.save'));
@@ -1862,18 +1893,21 @@ function AddExpenseScreen() {
         }),
         'positive',
       );
-      router.back();
-      if (!expenseId) void requestFirstExpensePushPrompt();
-      if (viewerId && !movedFrom) {
-        void afterGroupExpense(
-          viewerId,
-          isPro,
-          !isQueuedOffline(syncStatus),
-          groupId,
-          targetExpenseId,
-          Boolean(expenseId),
-        );
-      }
+      void noteLastPayment(groupId, paymentMethod);
+      saveMoment.play(() => {
+        router.back();
+        if (!expenseId) void requestFirstExpensePushPrompt();
+        if (viewerId && !movedFrom) {
+          void afterGroupExpense(
+            viewerId,
+            isPro,
+            !isQueuedOffline(syncStatus),
+            groupId,
+            targetExpenseId,
+            Boolean(expenseId),
+          );
+        }
+      });
     } catch (caught) {
       // Not saved: what was typed is still the only copy, so keep drafting it.
       quietAdsFor();
@@ -2088,6 +2122,12 @@ function AddExpenseScreen() {
         : // Only worth saying once the bill has a total: "₹0 left to assign" on an
           // empty form is noise, not guidance.
           payerMessage;
+  // A soft heads-up above Save when the same name, day and amount is already in
+  // this group. Never blocks the save.
+  const duplicate =
+    !editing && !saveOnlyMe
+      ? typedDuplicate({ rows: expenses.rows, description, date: expenseDate, currency, amount })
+      : null;
   const canSave =
     amount > 0n &&
     isAmountWithinLimit(amount) &&
@@ -3009,6 +3049,26 @@ function AddExpenseScreen() {
           }}
         >
           {error ? <Callout tone="negative">{error}</Callout> : null}
+          {duplicate && duplicate.id !== dupAnyway ? (
+            <Animated.View entering={reduceMotion ? undefined : settleEntering()}>
+              <Callout tone="warning">
+                <Row style={{ alignItems: 'center', gap: theme.spacing.sm }}>
+                  <Text variant="caption" style={{ flex: 1 }}>
+                    {fill(t.expense.duplicateLine, {
+                      what: description.trim(),
+                      amount: format(money(amount, currency), { locale }),
+                    })}
+                  </Text>
+                  <Button
+                    label={t.expense.addAnyway}
+                    variant="ghost"
+                    size="sm"
+                    onPress={() => setDupAnyway(duplicate.id)}
+                  />
+                </Row>
+              </Callout>
+            </Animated.View>
+          ) : null}
           <Row style={{ justifyContent: 'space-between', gap: theme.spacing.lg }}>
             <View style={{ flex: 1, minWidth: 0 }}>
               <MoneyText amount={amount} currency={currency} locale={locale} variant="title" />
@@ -3021,7 +3081,10 @@ function AddExpenseScreen() {
               {/* 46pt, not the stock 56pt `lg` button: a slimmer footer needs a
                   shorter Save to match, and the label stays one line at this
                   height on every locale this form ships in. */}
-              <Button
+              {/* The save toast already buzzes, so the tick does not. */}
+              <SaveMomentButton
+                done={saveMoment.done}
+                haptic={false}
                 label={
                   namePrompted && isDeposit && !description.trim()
                     ? t.eventOrganizer.saveWithoutName
@@ -3031,7 +3094,6 @@ function AddExpenseScreen() {
                 }
                 variant="brand"
                 size="lg"
-                icon={<Ionicons name="checkmark" size={iconSize.lg} color={theme.color.onBrand} />}
                 style={{ height: 52, ...theme.shadow.soft }}
                 disabled={!canSave || saving}
                 onPress={() => void submit()}
@@ -3112,6 +3174,7 @@ function AddExpenseScreen() {
           value={paymentMethod}
           onChange={(picked) => {
             setPaymentMethod(picked);
+            setPaymentSettled(true);
             setPickingPayment(false);
           }}
           onClose={() => setPickingPayment(false)}

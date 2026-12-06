@@ -12,7 +12,6 @@ import {
   dayNumber,
   guessCategory,
   isCurrencyCode,
-  CategoryId,
   type CategoryMeta,
   type CurrencyCode,
   type ExpenseLocation,
@@ -76,6 +75,7 @@ import { useViewerIdentity } from '@/lib/viewerIdentity';
 import { plural, useStrings, type UiStrings } from '@/i18n';
 import { withScanCredits } from '@/lib/scanCredits';
 import { useToast } from '@/lib/toast';
+import { SaveMorph, useSaveMoment } from '@/components/standard';
 import { assignCaptureHref, captureDraftFields } from '@/lib/captureAssign';
 import { planPersonalPlacement } from '@/lib/personalPlacement';
 import { dateFrom, isoDate, showDate } from '@/lib/expenseDay';
@@ -450,7 +450,7 @@ export default function CaptureScreen() {
   // A built-in id or a custom tag's id; `categoryMeta` carries the display of a
   // custom tag so it rides onto the capture (extends TDR §8). On an edit both
   // come from the draft; otherwise Food & drink is the default.
-  const [category, setCategory] = useState<string | null>(() => categoryParam || CategoryId.Food);
+  const [category, setCategory] = useState<string | null>(() => categoryParam || null);
   const [categoryMeta, setCategoryMeta] = useState<CategoryMeta | null>(() =>
     jsonParam<CategoryMeta>(categoryMetaParam),
   );
@@ -546,13 +546,13 @@ export default function CaptureScreen() {
   // empty description means the guess does not fire on mount, so that default
   // survives until the person types.
   // Seeded to the carried-in note (or empty) so the category guesser does not
-  // fire on mount and overwrite the Food default before the person types.
+  // fire on mount before the person types.
   const [guessedFrom, setGuessedFrom] = useState<string | null>(() => descParam ?? '');
   if (!categoryChosen && description !== guessedFrom) {
     setGuessedFrom(description);
     // Keep the current category when the description matches no bucket:
     // guessCategory returns null for unrecognised text, and clearing on null
-    // would wipe the Food default (or a prior guess) leaving the row blank.
+    // would wipe a prior guess. With none, the category stays unset.
     const guess = guessCategory(description, profile?.country_code);
     if (guess) {
       setCategory(guess);
@@ -667,7 +667,9 @@ export default function CaptureScreen() {
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [entryNonce]);
 
+  const saveMoment = useSaveMoment();
   const submit = async (): Promise<void> => {
+    if (saveMoment.done) return;
     setError(null);
     setSaving(true);
     try {
@@ -719,7 +721,7 @@ export default function CaptureScreen() {
           label: t.captures.openSaved,
           onPress: () => router.navigate('/(tabs)/me'),
         });
-        router.back();
+        saveMoment.play(() => router.back());
         return;
       }
 
@@ -789,7 +791,7 @@ export default function CaptureScreen() {
         label: t.captures.openSaved,
         onPress: () => router.navigate('/captures'),
       });
-      router.back();
+      saveMoment.play(() => router.back());
     } catch (caught) {
       setError(friendlyError(caught, t.captures.couldNotSave, 'capture.save'));
     } finally {
@@ -1000,6 +1002,7 @@ export default function CaptureScreen() {
         {saving ? <ActivityIndicator color={theme.color.brand} /> : null}
         <SaveButton
           label={t.captures.save}
+          done={saveMoment.done}
           disabled={amount === 0n || saving}
           onPress={() => void submit()}
         />
@@ -1366,10 +1369,12 @@ function CaptureHeader({ title }: { title: string }) {
 /** Save: a full-width brand button with an arrow after the word. */
 function SaveButton({
   label,
+  done,
   disabled,
   onPress,
 }: {
   label: string;
+  done: boolean;
   disabled: boolean;
   onPress: () => void;
 }) {
@@ -1394,14 +1399,19 @@ function SaveButton({
           minHeight: 46,
         }}
       >
-        <Text variant="subheading" style={{ color: theme.color.onBrand, fontWeight: '700' }}>
-          {label}
-        </Text>
-        <Ionicons
-          name={directionalIcon('arrow-forward')}
-          size={iconSize.lg}
-          color={theme.color.onBrand}
-        />
+        {/* The save toast already buzzes, so the tick does not. */}
+        <SaveMorph done={done} haptic={false}>
+          <Row style={{ alignItems: 'center', gap: theme.spacing.sm }}>
+            <Text variant="subheading" style={{ color: theme.color.onBrand, fontWeight: '700' }}>
+              {label}
+            </Text>
+            <Ionicons
+              name={directionalIcon('arrow-forward')}
+              size={iconSize.lg}
+              color={theme.color.onBrand}
+            />
+          </Row>
+        </SaveMorph>
       </Gradient>
     </Pressable>
   );
