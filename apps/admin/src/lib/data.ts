@@ -880,6 +880,33 @@ export async function listUsers(params: {
     }
   }
   for (const row of rows) row.companies_created = created.get(row.id) ?? 0;
+  // Version fallback: guests and most people have no device_sessions row, so take
+  // their latest app_events row that names a version or platform. One batched query.
+  const missing = rows.filter((r) => !r.app_version && !r.platform).map((r) => r.id);
+  if (missing.length > 0) {
+    const { data: events, error: eventsError } = await client()
+      .from('app_events')
+      .select('profile_id, app_version, platform')
+      .in('profile_id', missing)
+      .or('app_version.not.is.null,platform.not.is.null')
+      .order('occurred_at', { ascending: false })
+      .limit(1000); // shortcut: a very chatty page can push a quiet user past the cap and show "—"
+    if (eventsError) throw new Error(`reading app events failed: ${eventsError.message}`);
+    const seen = new Map<string, { app_version: string | null; platform: string | null }>();
+    for (const e of events ?? []) {
+      const id = e.profile_id as string;
+      if (!seen.has(id)) {
+        seen.set(id, {
+          app_version: (e.app_version as string | null) ?? null,
+          platform: (e.platform as string | null) ?? null,
+        });
+      }
+    }
+    for (const row of rows) {
+      const hit = seen.get(row.id);
+      if (hit) Object.assign(row, hit);
+    }
+  }
   // Pro that comes only from the automatic trial: show it as a trial, not as paid.
   const plus = rows.filter((r) => r.is_plus).map((r) => r.id);
   if (plus.length > 0) {
@@ -902,6 +929,23 @@ export async function listUsers(params: {
     }
   }
   return { total: Number(payload.total ?? 0), testTotal: Number(payload.test_total ?? 0), rows };
+}
+
+export interface GuestFunnel {
+  guests: number;
+  converted: number;
+}
+
+/** Guests who signed up in the last `days`, and how many later linked an email or phone. */
+export async function guestFunnel(days = 30): Promise<GuestFunnel | null> {
+  await requireSession();
+  const { data, error } = await client().rpc('waves_admin_guest_funnel', { p_days: days });
+  if (error) {
+    if (error.code === FUNCTION_MISSING) return null;
+    throw new Error(`waves_admin_guest_funnel failed: ${error.message}`);
+  }
+  const d = (data ?? {}) as { guests?: number | string; converted?: number | string };
+  return { guests: Number(d.guests ?? 0), converted: Number(d.converted ?? 0) };
 }
 
 /** Mark or unmark one account as a test account. */
