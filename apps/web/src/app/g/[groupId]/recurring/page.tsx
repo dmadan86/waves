@@ -6,11 +6,12 @@
  * The expenses themselves are posted by the server on their dates; this page is
  * the list of rules with pause, resume and stop. Making one, and changing its
  * amount or split, is the phone's job (the split maths and the offline queue
- * live there) — the page says so rather than pretending to a half-form.
+ * now also has a focused editor for creating and changing rules.
  * A stopped rule is final, so stopping asks first.
  */
 
 import { useCallback, useEffect, useState } from 'react';
+import Link from 'next/link';
 import { useParams } from 'next/navigation';
 import { Repeat } from 'lucide-react';
 
@@ -131,6 +132,9 @@ function Recurring({ groupId }: { groupId: string }) {
           <h1>{r.title}</h1>
           <div className="sub">{group?.name?.trim() || r.sub}</div>
         </div>
+        <Link className="btn" href={`/g/${groupId}/recurring/edit`}>
+          {r.addRule}
+        </Link>
       </div>
       {error ? <p className="error">{error}</p> : null}
       <p className="sub">{r.sub}</p>
@@ -165,6 +169,14 @@ function Recurring({ groupId }: { groupId: string }) {
                 <span className="title">{money(BigInt(rule.amount), rule.currency, locale)}</span>
                 {ended ? null : (
                   <span style={{ display: 'flex', gap: 8 }}>
+                    {rule.status === 'active' ? (
+                      <Link
+                        className="btn soft"
+                        href={`/g/${groupId}/recurring/edit?rule=${encodeURIComponent(rule.id)}`}
+                      >
+                        {r.edit}
+                      </Link>
+                    ) : null}
                     <button
                       type="button"
                       className="btn soft"
@@ -190,7 +202,6 @@ function Recurring({ groupId }: { groupId: string }) {
           })}
         </div>
       )}
-      <p className="sub">{r.editInApp}</p>
     </div>
   );
 }

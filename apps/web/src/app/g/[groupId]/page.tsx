@@ -27,10 +27,10 @@
  * out of the dashboard's feed.
  */
 
-import { useEffect, useMemo, useState } from 'react';
+import { useEffect, useMemo, useRef, useState } from 'react';
 import Link from 'next/link';
 import { useParams, useRouter } from 'next/navigation';
-import { History, Receipt, Scale } from 'lucide-react';
+import { History, MoreVertical, Receipt, Scale } from 'lucide-react';
 
 import {
   familyBalanceItems,
@@ -61,6 +61,8 @@ import { SegmentedTabs } from '@/components/SegmentedTabs';
 import { SkeletonRows } from '@/components/Skeleton';
 import { memberLabel } from '@/lib/memberLabel';
 import { waves } from '@/lib/waves';
+import { showFlash } from '@/lib/flash';
+import { matchesRowFilter, type RowFilter } from '@/lib/expenseRowTools';
 import { money } from '@/lib/money';
 import { groupByMonth, monthLabel } from '@/lib/ledgerFeed';
 import { activityAmount, describeActivity, VerbIcon } from '@/lib/activity';
@@ -125,6 +127,7 @@ function GroupDetail({
   // The family lens on Balances: families by default once the group has any.
   const familiesOn = useFlagEnabled('group_units');
   const [byPerson, setByPerson] = useState(false);
+  const [rowFilter, setRowFilter] = useState<RowFilter>('all');
   const [openFamilies, setOpenFamilies] = useState<ReadonlySet<string>>(new Set());
 
   useEffect(() => {
@@ -314,9 +317,30 @@ function GroupDetail({
   const q = query.trim().toLowerCase();
   const inView = expenses.filter((expense) => {
     if (!expense.currentVersion || expense.deleted_at) return false;
+    if (!matchesRowFilter(rowFilter, expense.currentVersion, myMember?.id ?? null)) return false;
     return q ? expense.currentVersion.description.toLowerCase().includes(q) : true;
   });
   const months = groupByMonth(inView);
+  const markDeleted = (id: string, at: string | null) =>
+    setExpenses((prev) => prev.map((e) => (e.id === id ? { ...e, deleted_at: at } : e)));
+  const removeRow = async (id: string) => {
+    try {
+      await waves.deleteExpense(id);
+      markDeleted(id, new Date().toISOString());
+      showFlash({
+        message: t.expense.deletedToast,
+        undo: {
+          label: t.expense.undo,
+          run: async () => {
+            await waves.restoreExpense(id);
+            markDeleted(id, null);
+          },
+        },
+      });
+    } catch {
+      showFlash({ message: t.parityPages.rowFailed });
+    }
+  };
 
   return (
     <div className="app-body">
@@ -411,6 +435,28 @@ function GroupDetail({
             id={`panel-${Face.Expenses}`}
             aria-labelledby={`tab-${Face.Expenses}`}
           >
+            <div
+              className="people"
+              role="group"
+              aria-label={t.parityPages.filterLabel}
+              style={{ marginBottom: 10 }}
+            >
+              {(['all', 'mine', 'others'] as const).map((value) => (
+                <button
+                  key={value}
+                  type="button"
+                  className="chip"
+                  aria-pressed={rowFilter === value}
+                  onClick={() => setRowFilter(value)}
+                >
+                  {value === 'all'
+                    ? t.parityPages.filterAll
+                    : value === 'mine'
+                      ? t.parityPages.filterMine
+                      : t.parityPages.filterOthers}
+                </button>
+              ))}
+            </div>
             {months.length === 0 ? (
               <EmptyState Icon={Receipt} title={t.group.noneYet} body={t.group.noneYetBody} />
             ) : (
@@ -427,6 +473,7 @@ function GroupDetail({
                         groupId={groupId}
                         myMemberId={myMemberId}
                         dayFormat={dayFormat}
+                        onDelete={removeRow}
                       />
                     ))}
                   </div>
@@ -693,13 +740,36 @@ function ExpenseRow({
   groupId,
   myMemberId,
   dayFormat,
+  onDelete,
 }: {
   expense: Expense;
   groupId: string;
   myMemberId: string | null;
   dayFormat: Intl.DateTimeFormat;
+  onDelete: (id: string) => void | Promise<void>;
 }) {
   const { t, locale } = useStrings();
+  const router = useRouter();
+  const [menuOpen, setMenuOpen] = useState(false);
+  const wrap = useRef<HTMLSpanElement>(null);
+  const trigger = useRef<HTMLButtonElement>(null);
+  useEffect(() => {
+    if (!menuOpen) return;
+    const away = (e: PointerEvent) => {
+      if (!wrap.current?.contains(e.target as Node)) setMenuOpen(false);
+    };
+    const key = (e: KeyboardEvent) => {
+      if (e.key !== 'Escape') return;
+      setMenuOpen(false);
+      trigger.current?.focus();
+    };
+    document.addEventListener('pointerdown', away);
+    document.addEventListener('keydown', key);
+    return () => {
+      document.removeEventListener('pointerdown', away);
+      document.removeEventListener('keydown', key);
+    };
+  }, [menuOpen]);
   const version = expense.currentVersion;
   if (!version) return null;
 
@@ -717,25 +787,64 @@ function ExpenseRow({
   const total = money(BigInt(version.amount), version.currency, locale);
 
   return (
-    <Link className="item expense-row" href={`/g/${groupId}/expense/${expense.id}`}>
-      <span className="grow">
-        <span className="title">{version.description}</span>
-        <span className="meta">
-          {total}
-          {version.reimbursable ? ` · ${t.expense.workBadge}` : ''}
-        </span>
-      </span>
-      <span className="row-right">
-        {stake !== null && stake !== 0n ? (
-          <span className={`amount ${stake > 0n ? 'pos' : 'neg'}`}>
-            {money(stake < 0n ? -stake : stake, version.currency, locale)}
+    <div className="item-pair">
+      <Link className="item expense-row" href={`/g/${groupId}/expense/${expense.id}`}>
+        <span className="grow">
+          <span className="title">{version.description}</span>
+          <span className="meta">
+            {total}
+            {version.reimbursable ? ` · ${t.expense.workBadge}` : ''}
           </span>
-        ) : null}
-        <span className="row-meta">
-          {direction} · {day}
         </span>
+        <span className="row-right">
+          {stake !== null && stake !== 0n ? (
+            <span className={`amount ${stake > 0n ? 'pos' : 'neg'}`}>
+              {money(stake < 0n ? -stake : stake, version.currency, locale)}
+            </span>
+          ) : null}
+          <span className="row-meta">
+            {direction} · {day}
+          </span>
+        </span>
+      </Link>
+      <span ref={wrap} style={{ position: 'relative' }}>
+        <button
+          ref={trigger}
+          type="button"
+          className="icon-btn"
+          aria-haspopup="menu"
+          aria-expanded={menuOpen}
+          aria-label={fill(t.parityPages.rowMenu, { name: version.description })}
+          onClick={() => setMenuOpen((open) => !open)}
+        >
+          <MoreVertical size={18} aria-hidden />
+        </button>
+        {menuOpen ? (
+          <div role="menu" className="acct-menu">
+            <button
+              type="button"
+              role="menuitem"
+              className="acct-item"
+              autoFocus
+              onClick={() => router.push(`/g/${groupId}/add?from=${expense.id}`)}
+            >
+              {t.parityPages.duplicate}
+            </button>
+            <button
+              type="button"
+              role="menuitem"
+              className="acct-item"
+              onClick={() => {
+                setMenuOpen(false);
+                void onDelete(expense.id);
+              }}
+            >
+              {t.expense.delete}
+            </button>
+          </div>
+        ) : null}
       </span>
-    </Link>
+    </div>
   );
 }
 
