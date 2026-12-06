@@ -3,6 +3,8 @@ import { describe, expect, it } from 'vitest';
 import { computeShares, familyStatement, type GroupUnits, type NetBalances } from '@waves/core';
 
 import {
+  awaitingMyConfirm,
+  balanceVerdict,
   createFamily,
   familyBalanceItems,
   familyEmoji,
@@ -62,7 +64,7 @@ describe('family rows and balances', () => {
     ]);
   });
 
-  it('names the viewer for their own family, so anyone in it can record the payment', () => {
+  it('names each family by its settler, never a viewer who is not one', () => {
     const net: NetBalances = new Map([
       [
         'INR',
@@ -76,15 +78,12 @@ describe('family rows and balances', () => {
         ]),
       ],
     ]);
-    // Meera is in the paying Patel family but not its head: the line is hers to record.
-    expect(familyTransfers(net, UNITS, 'meera')).toEqual([
-      { from: 'meera', to: 'priya', currency: 'INR', amount: 300n },
+    // Meera is in the paying Patel family but not its settler (Sam, its first
+    // member), and Anu is in Sharma but not its settler (Priya): neither is named.
+    expect(familyTransfers(net, UNITS)).toEqual([
+      { from: 'sam', to: 'priya', currency: 'INR', amount: 300n },
       { from: 'zara', to: 'priya', currency: 'INR', amount: 100n },
     ]);
-    // Anu is in the receiving Sharma family: both lines come to her.
-    expect(familyTransfers(net, UNITS, 'anu').map((x) => x.to)).toEqual(['anu', 'anu']);
-    // Somebody on their own is unchanged.
-    expect(familyTransfers(net, UNITS, 'zara')).toEqual(familyTransfers(net, UNITS));
   });
 
   it('settles family to family, said as the two heads', () => {
@@ -141,10 +140,20 @@ describe('warningTransfers', () => {
         ['ravi', -1000n],
         ['priya', 1000n],
       ]),
-      transfers: [t('ravi', 'priya', 1000n)],
-      groupSettled: false,
     };
     expect(warningTransfers(ledger, UNITS)).toEqual([t('ravi', 'priya', 1000n)]);
+  });
+
+  it('does not list a debt the family settler has paid again', () => {
+    // Sam (Patel's settler) paid Priya for Meera's share: Meera now owes Sam,
+    // not Priya, and nothing is left between the families.
+    const ledger = {
+      net: inr([
+        ['sam', 500n],
+        ['meera', -500n],
+      ]),
+    };
+    expect(warningTransfers(ledger, UNITS)).toEqual([t('meera', 'sam', 500n)]);
   });
 
   it('lists the family lines and the intra-family debts together', () => {
@@ -164,9 +173,7 @@ describe('warningTransfers', () => {
   });
 
   it('is empty for a square group', () => {
-    expect(warningTransfers({ net: inr([]), transfers: [], groupSettled: true }, UNITS)).toEqual(
-      [],
-    );
+    expect(warningTransfers({ net: inr([]) }, UNITS)).toEqual([]);
   });
 });
 
@@ -412,4 +419,62 @@ describe('weighted family choices', () => {
       ).toBe(mode === 'weights' ? '2' : mode === 'exact' ? '3.00' : '100');
     },
   );
+});
+
+describe('the group header verdict with families', () => {
+  const t = {
+    allSettled: 'All settled',
+    youAreOwed: 'You are owed',
+    youOwe: 'You owe',
+    families: {
+      settlesForYou: '{name} settles for your family',
+      familyOwes: 'Your family owes',
+      familyIsOwed: 'Your family is owed',
+    },
+  };
+  const none = { settlerName: null, forFamily: false };
+
+  it('tells a non-settler who settles, and speaks for the family to the settler', () => {
+    expect(balanceVerdict(0n, { settlerName: 'Ravi', forFamily: false }, t)).toBe(
+      'Ravi settles for your family',
+    );
+    expect(balanceVerdict(-10384n, { settlerName: null, forFamily: true }, t)).toBe(
+      'Your family owes',
+    );
+    expect(balanceVerdict(10384n, { settlerName: null, forFamily: true }, t)).toBe(
+      'Your family is owed',
+    );
+    expect(balanceVerdict(0n, { settlerName: null, forFamily: true }, t)).toBe('All settled');
+  });
+
+  it('is unchanged without families', () => {
+    expect(balanceVerdict(-5n, none, t)).toBe('You owe');
+    expect(balanceVerdict(5n, none, t)).toBe('You are owed');
+    expect(balanceVerdict(0n, none, t)).toBe('All settled');
+  });
+});
+
+describe('payments waiting on my confirmation', () => {
+  const row = (id: string, from: string, to: string, status = 'initiated') => ({
+    id,
+    status,
+    from_member_id: from,
+    to_member_id: to,
+  });
+  // Maya confirms for Mother A, her family's settler with no account.
+  const ledger = { myMemberId: 'maya', confirmsFor: new Set(['maya', 'motherA']) };
+
+  it('includes payments to me and to my account-less settler', () => {
+    const rows = [row('1', 'ravi', 'maya'), row('2', 'ravi', 'motherA')];
+    expect(awaitingMyConfirm(rows, ledger).map((r) => r.id)).toEqual(['1', '2']);
+  });
+
+  it('leaves out a payment I made to my own settler, and settled or others’ ones', () => {
+    const rows = [
+      row('mine', 'maya', 'motherA'),
+      row('done', 'ravi', 'maya', 'confirmed'),
+      row('elsewhere', 'ravi', 'sam'),
+    ];
+    expect(awaitingMyConfirm(rows, ledger)).toEqual([]);
+  });
 });

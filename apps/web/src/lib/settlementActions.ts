@@ -43,14 +43,18 @@ export interface SettlementActions {
 export function settlementActions(
   settlement: SettlementFacts,
   myMemberId: string | null,
+  /** Payees the reader may confirm for (`confirmsFor` in @waves/core): their
+   *  family's settler with no account. Confirm only, as the server allows. */
+  confirmsFor: ReadonlySet<string> = new Set(),
 ): SettlementActions {
   const isPayee = myMemberId !== null && settlement.to_member_id === myMemberId;
   const isPayer = myMemberId !== null && settlement.from_member_id === myMemberId;
+  const confirmsForPayee = !isPayer && confirmsFor.has(settlement.to_member_id);
   const allows = (transition: SettlementTransition) =>
     canTransition(settlement.status as never, transition);
 
   return {
-    canConfirm: isPayee && allows(SettlementTransition.Confirm),
+    canConfirm: (isPayee || confirmsForPayee) && allows(SettlementTransition.Confirm),
     canDispute: isPayee && allows(SettlementTransition.Dispute),
     canWithdraw: isPayer && allows(SettlementTransition.Cancel),
     isOpen: allows(SettlementTransition.Confirm) || allows(SettlementTransition.Dispute),

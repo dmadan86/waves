@@ -98,6 +98,7 @@ export function GroupHero({
   profileId,
   currency,
   myBalance,
+  verdict,
   convertedFrom = [],
   pending,
   pendingForMe,
@@ -113,6 +114,8 @@ export function GroupHero({
   profileId: string | null;
   currency: string;
   myBalance: bigint;
+  /** Overrides the verdict line (families); with no figure when it names who settles. */
+  verdict?: { label: string; showAmount: boolean };
   /** Currencies of bills counted in `currency` at their recorded rates
    *  (ADR-003 amendment); named under the figure so a converted ₫ bill is
    *  never mistaken for a rupee one. */
@@ -403,11 +406,12 @@ export function GroupHero({
                     flexShrink: 1,
                   }}
                 >
-                  {myBalance === 0n ? t.allSettled : myBalance > 0n ? t.youAreOwed : t.youOwe}
+                  {verdict?.label ??
+                    (myBalance === 0n ? t.allSettled : myBalance > 0n ? t.youAreOwed : t.youOwe)}
                 </Text>
                 {pending !== 0n ? <Badge label={t.pendingConfirmation} tone="brand" /> : null}
               </Row>
-              {masked ? (
+              {verdict?.showAmount === false ? null : masked ? (
                 <Text style={{ color: ink, fontSize: 26, lineHeight: 30, fontWeight: '800' }}>
                   {BALANCE_MASK}
                 </Text>

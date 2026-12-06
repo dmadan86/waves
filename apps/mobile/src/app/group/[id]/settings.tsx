@@ -1907,7 +1907,7 @@ function GroupSettingsScreen() {
         amount={format(
           money(
             ledger.myBalance < 0n ? -ledger.myBalance : ledger.myBalance,
-            currency as CurrencyCode,
+            ledger.myCurrency as CurrencyCode,
           ),
           { locale },
         )}

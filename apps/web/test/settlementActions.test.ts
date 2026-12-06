@@ -22,6 +22,19 @@ const at = (status: string) => ({
   to_member_id: PAYEE,
 });
 
+describe('confirming for a family settler with no account', () => {
+  it('lets a family member confirm, but not dispute, for the settler', () => {
+    const actions = settlementActions(at('initiated'), BYSTANDER, new Set([BYSTANDER, PAYEE]));
+    expect(actions).toMatchObject({ canConfirm: true, canDispute: false, canWithdraw: false });
+  });
+
+  it('never lets the payer confirm their own payment', () => {
+    expect(settlementActions(at('initiated'), PAYER, new Set([PAYER, PAYEE])).canConfirm).toBe(
+      false,
+    );
+  });
+});
+
 describe('settlementActions', () => {
   it('offers the payee both answers while a claim is waiting', () => {
     const actions = settlementActions(at('initiated'), PAYEE);

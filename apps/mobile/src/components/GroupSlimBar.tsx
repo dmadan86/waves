@@ -17,6 +17,7 @@ export function GroupSlimBar({
   name,
   currency,
   myBalance,
+  verdict,
   hidden: hiddenOverride,
   onBack,
 }: {
@@ -25,6 +26,8 @@ export function GroupSlimBar({
   name: string;
   currency: string;
   myBalance: bigint;
+  /** Overrides the verdict line (families). */
+  verdict?: string;
   /** Overrides the dashboard balance mask. */
   hidden?: boolean;
   /** Overrides the Back press. */
@@ -68,7 +71,8 @@ export function GroupSlimBar({
             numberOfLines={1}
             style={{ color: ink, fontSize: 12, lineHeight: 16, opacity: 0.9 }}
           >
-            {myBalance === 0n ? t.allSettled : myBalance > 0n ? t.youAreOwed : t.youOwe}
+            {verdict ??
+              (myBalance === 0n ? t.allSettled : myBalance > 0n ? t.youAreOwed : t.youOwe)}
           </Text>
           {myBalance === 0n ? null : masked ? (
             <Text style={{ color: ink, fontSize: 12, lineHeight: 16, fontWeight: '700' }}>

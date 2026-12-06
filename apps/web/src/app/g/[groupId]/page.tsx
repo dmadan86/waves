@@ -291,21 +291,18 @@ function GroupDetail({
    * "Someone", which inside an otherwise-Tamil sentence is worse than the gap
    * it fills.
    */
-  const familyLens = familiesOn && hasFamilies(group.units) && !byPerson;
+  // Who pays whom follows the family plan in both lenses (as on Home and
+  // /settle): By person only changes how the balance rows are listed.
+  const familyPlan = hasFamilies(group.units);
+  const familyLens = familiesOn && familyPlan && !byPerson;
   const who = (memberId: string) => {
     const member = byId.get(memberId);
     const name = member
       ? memberLabel(member, profileId, t.add.you, t.group.memberLeft)
       : t.join.someone;
-    return familyLens ? familyLabel(group.units, memberId, name) : name;
+    return familyPlan ? familyLabel(group.units, memberId, name) : name;
   };
-  const transfers = familyLens
-    ? familyTransfers(
-        ledger.net,
-        group.units,
-        members.find((member) => member.profile_id === profileId)?.id ?? null,
-      )
-    : ledger.transfers;
+  const transfers = familyPlan ? familyTransfers(ledger.net, group.units) : ledger.transfers;
   const live = expenses.filter((expense) => !expense.deleted_at && expense.currentVersion);
   const household = group.type === GroupType.Home || group.type === GroupType.Couple;
   const hasPlaces = live.some((expense) => expense.currentVersion?.location);

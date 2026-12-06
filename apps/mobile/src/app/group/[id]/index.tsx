@@ -56,6 +56,8 @@ import {
 import { CompanyHome } from '@/components/company/CompanyHome';
 import { useDialog } from '@/lib/dialog';
 import {
+  awaitingMyConfirm,
+  balanceVerdict,
   familyBalanceItems,
   familyEmoji,
   familyLabel,
@@ -797,6 +799,8 @@ function LedgerGroupScreen() {
   const familiesOn = useFlagEnabled('group_units') && hasFamilies(units);
   const [lens, setLens] = useState<'families' | 'people'>('families');
   const familyLens = familiesOn && lens === 'families';
+  // Stored families decide who pays (as on Home), whatever the flag or lens.
+  const familyPlan = hasFamilies(units);
   const { choose } = useDialog();
   const pickLens = async (): Promise<void> => {
     const picked = await choose({
@@ -809,25 +813,29 @@ function LedgerGroupScreen() {
     if (picked === 'families' || picked === 'people') setLens(picked);
   };
   const [openFamilies, setOpenFamilies] = useState<ReadonlySet<string>>(new Set());
+  // Payments follow the family plan in both lenses: the People lens only
+  // changes how balances are listed, or a member could pay a share the
+  // family's settler has already paid.
   const lensLedger = useMemo(
     () =>
-      familyLens
-        ? { ...ledger, transfers: familyTransfers(ledger.net, units, ledger.myMemberId) }
+      familyPlan
+        ? // Settler to settler: only a family's settler pays or collects for it.
+          { ...ledger, transfers: familyTransfers(ledger.net, units) }
         : ledger,
-    [familyLens, ledger, units],
+    [familyPlan, ledger, units],
   );
   // Settling up lives on the Balances tab: its payments, history and confirm sheet.
   // Once a payment is recorded the user stays here, on the balances that moved.
   const settleLabelOf = useMemo(
     () =>
-      familyLens
+      familyPlan
         ? (memberId: string, name: string) => familyLabel(units, memberId, name)
         : undefined,
-    [familyLens, units],
+    [familyPlan, units],
   );
   const settlePartyOf = useMemo(
-    () => (familyLens ? (memberId: string) => unitOf(units, memberId) ?? memberId : undefined),
-    [familyLens, units],
+    () => (familyPlan ? (memberId: string) => unitOf(units, memberId) ?? memberId : undefined),
+    [familyPlan, units],
   );
   const settleFlow = useSettleFlow(
     groupId,
@@ -894,6 +902,14 @@ function LedgerGroupScreen() {
       });
     },
     [blockedIds, lookup, viewerId, t.misc.someone, t.misc.memberLeft],
+  );
+  const verdict = balanceVerdict(
+    ledger.myBalance,
+    {
+      settlerName: ledger.familySettler ? nameOf(ledger.familySettler) : null,
+      forFamily: ledger.forFamily,
+    },
+    t,
   );
 
   // Where a Balances row goes when it is tapped: that person, un-collapsed
@@ -1274,10 +1290,7 @@ function LedgerGroupScreen() {
     twoStepRequired.includes(groupId) ||
     rejected.some((item) => item.groupId === groupId) ||
     deadLettered(queue.filter((item) => item.groupId === groupId)).length > 0;
-  const pendingForMe = (settlements.data ?? []).filter(
-    (settlement) =>
-      settlement.status === 'initiated' && settlement.to_member_id === ledger.myMemberId,
-  );
+  const pendingForMe = awaitingMyConfirm(settlements.data ?? [], ledger);
   // The other side of the same coin: settlements I said I made that the payee
   // has not yet confirmed. These earn their own card so the payer has somewhere
   // to attach a payment proof — and simply to be told their claim is in flight,
@@ -2479,8 +2492,9 @@ function LedgerGroupScreen() {
               groupId={groupId}
               group={groupData}
               name={groupData.name?.trim() || groupLabel(groupData, members.data ?? [], viewerId)}
-              currency={currency}
+              currency={ledger.myCurrency}
               myBalance={ledger.myBalance}
+              verdict={verdict}
             />
           }
           hero={
@@ -2489,9 +2503,10 @@ function LedgerGroupScreen() {
               group={groupData}
               members={members.data ?? []}
               profileId={viewerId}
-              currency={currency}
+              currency={ledger.myCurrency}
               myBalance={ledger.myBalance}
-              convertedFrom={ledger.convertedFrom}
+              verdict={{ label: verdict, showAmount: ledger.familySettler === null }}
+              convertedFrom={ledger.myCurrency === currency ? ledger.convertedFrom : []}
               pending={ledger.pending}
               pendingForMe={pendingForMe}
               nameOf={nameOf}
