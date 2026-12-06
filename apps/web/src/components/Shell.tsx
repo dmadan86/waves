@@ -28,7 +28,7 @@
  * a group at the far end.
  */
 
-import { useEffect, useRef, useState, type ReactNode } from 'react';
+import { useEffect, useRef, useState, ViewTransition, type ReactNode } from 'react';
 import Link from 'next/link';
 import {
   Activity,
@@ -246,7 +246,11 @@ export function Shell({
           {/* The landmark every page was missing. Screen-reader users could
               reach the navigation and the header by name and then had nothing
               to jump to — the content was a div like any other. */}
-          <main id="main">{children}</main>
+          <ViewTransition default="none" enter="page" exit="page">
+            <ViewTransition default="page">
+              <main id="main">{children}</main>
+            </ViewTransition>
+          </ViewTransition>
         </div>
       </div>
 

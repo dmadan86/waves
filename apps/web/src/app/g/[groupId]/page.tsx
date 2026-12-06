@@ -27,7 +27,7 @@
  * out of the dashboard's feed.
  */
 
-import { useEffect, useMemo, useState } from 'react';
+import { useEffect, useMemo, useState, ViewTransition } from 'react';
 import Link from 'next/link';
 import { useParams, useRouter } from 'next/navigation';
 import { History, Receipt, Scale } from 'lucide-react';
@@ -56,6 +56,7 @@ import {
 import { AppFrame } from '@/components/AppFrame';
 import { AskSpending } from '@/components/AskSpending';
 import { EmptyState } from '@/components/EmptyState';
+import { ValueTick } from '@/components/ValueTick';
 import { Section } from '@/components/Shell';
 import { SegmentedTabs } from '@/components/SegmentedTabs';
 import { SkeletonRows } from '@/components/Skeleton';
@@ -421,13 +422,22 @@ function GroupDetail({
                   ) : null}
                   <div className="list">
                     {month.rows.map((expense) => (
-                      <ExpenseRow
+                      // Keyed by id so an added or deleted row enters and leaves
+                      // (classes in globals.css); no effect where unsupported.
+                      <ViewTransition
                         key={expense.id}
-                        expense={expense}
-                        groupId={groupId}
-                        myMemberId={myMemberId}
-                        dayFormat={dayFormat}
-                      />
+                        default="none"
+                        enter="row-enter"
+                        exit="row-exit"
+                        update="row-move"
+                      >
+                        <ExpenseRow
+                          expense={expense}
+                          groupId={groupId}
+                          myMemberId={myMemberId}
+                          dayFormat={dayFormat}
+                        />
+                      </ViewTransition>
                     ))}
                   </div>
                 </div>
@@ -659,9 +669,13 @@ function GroupDetail({
           <span className="k">{t.dash.yourNet}</span>
           <span className="v">
             <span className={`amount ${myNet > 0n ? 'pos' : myNet < 0n ? 'neg' : 'zero'}`}>
-              {myNet === 0n
-                ? t.dash.settledUp
-                : `${myNet > 0n ? '+' : '−'}${money(myNet < 0n ? -myNet : myNet, currency, locale)}`}
+              <ValueTick
+                text={
+                  myNet === 0n
+                    ? t.dash.settledUp
+                    : `${myNet > 0n ? '+' : '−'}${money(myNet < 0n ? -myNet : myNet, currency, locale)}`
+                }
+              />
             </span>
           </span>
         </div>

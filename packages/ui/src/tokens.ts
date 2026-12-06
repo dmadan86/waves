@@ -203,8 +203,23 @@ export const shadow = {
 } as const;
 
 export const duration = {
+  instant: 90,
   fast: 140,
   normal: 220,
+  slow: 320,
+  sheet: 420,
+} as const;
+
+/**
+ * Easings for the web's CSS (the phone drives its own curves). `spring` is a
+ * `linear()` ramp with a 3% overshoot: never on money or text.
+ */
+export const easing = {
+  out: 'cubic-bezier(0.23, 1, 0.32, 1)',
+  in: 'cubic-bezier(0.4, 0, 1, 1)',
+  inOut: 'cubic-bezier(0.77, 0, 0.175, 1)',
+  sheet: 'cubic-bezier(0.32, 0.72, 0, 1)',
+  spring: 'linear(0, 0.36 9%, 0.74 20%, 0.96 31%, 1.03 41%, 1.02 52%, 1 68%, 1)',
 } as const;
 
 /**

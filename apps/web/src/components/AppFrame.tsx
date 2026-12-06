@@ -9,14 +9,14 @@
  * which is handed the reader's profile id and the current search text.
  */
 
-import { useEffect, useState, type ReactNode } from 'react';
+import { useCallback, useEffect, useState, type ReactNode } from 'react';
 import { Sparkles } from 'lucide-react';
 
 import { useAccount, useAuth } from '@/lib/auth';
 import { useStrings } from '@/i18n-context';
 import { Shell, type Section } from '@/components/Shell';
 import { SignIn } from '@/components/SignIn';
-import { dismissFlash, useFlash } from '@/lib/flash';
+import { currentFlash, dismissFlash, useFlash, type Flash } from '@/lib/flash';
 
 export function AppFrame({
   current,
@@ -83,21 +83,48 @@ function GuestBanner() {
 /** The message a page left behind before navigating (see lib/flash). */
 function FlashToast() {
   const flash = useFlash();
+  const [hovered, setHovered] = useState(false);
+  const [focused, setFocused] = useState(false);
+  const [leavingFlash, setLeavingFlash] = useState<Flash | null>(null);
+  const paused = hovered || focused;
+  const leaving = leavingFlash !== null && leavingFlash === flash;
+
+  // Leave with the exit animation (140ms); drop it only if it is still the
+  // message on screen (a newer one may have replaced it meanwhile).
+  const leave = useCallback((target: Flash) => {
+    setLeavingFlash(target);
+    setTimeout(() => {
+      if (currentFlash() === target) dismissFlash();
+      setLeavingFlash((now) => (now === target ? null : now));
+    }, 140);
+  }, []);
+
+  // Hovering or focusing the toast holds it, so Undo can be reached.
   useEffect(() => {
-    if (!flash) return;
-    const timer = setTimeout(dismissFlash, 8000);
+    if (!flash || paused) return;
+    const timer = setTimeout(() => leave(flash), 8000);
     return () => clearTimeout(timer);
-  }, [flash]);
+  }, [flash, paused, leave]);
+
   if (!flash) return null;
   return (
-    <div className="toast" role="status">
+    <div
+      className="toast"
+      role="status"
+      data-leaving={leaving ? '' : undefined}
+      onMouseEnter={() => setHovered(true)}
+      onMouseLeave={() => setHovered(false)}
+      onFocus={() => setFocused(true)}
+      onBlur={() => setFocused(false)}
+    >
       <span>{flash.message}</span>
       {flash.undo ? (
         <button
           type="button"
           className="btn soft"
           onClick={() => {
-            dismissFlash();
+            if (leaving) return;
+            leave(flash);
             void flash.undo?.run();
           }}
         >

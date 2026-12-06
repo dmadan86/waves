@@ -28,6 +28,7 @@ import scenicHero from '@/assets/scenic-hero.webp';
 import scenicNight from '@/assets/scenic-hero-night.webp';
 import { waves } from '@/lib/waves';
 import { SkeletonRows } from '@/components/Skeleton';
+import { ValueTick } from '@/components/ValueTick';
 import { money } from '@/lib/money';
 import { activityAmount, describeActivity, VerbIcon, type ExpenseFigures } from '@/lib/activity';
 import { buildFeed, loadFeedExtras } from '@/lib/globalFeed';
@@ -210,7 +211,13 @@ export function Overview({ profileId, query }: { profileId: string; query: strin
                 {heroTop.net > 0n ? t.dash.youGetBack : t.dash.youNeedToPay}
               </div>
               <div className="hero-amount">
-                {money(heroTop.net < 0n ? -heroTop.net : heroTop.net, heroTop.currency, locale)}
+                <ValueTick
+                  text={money(
+                    heroTop.net < 0n ? -heroTop.net : heroTop.net,
+                    heroTop.currency,
+                    locale,
+                  )}
+                />
               </div>
               {heroRest > 0 ? (
                 <div className="hero-extra">{plural(locale, heroRest, t.dash.moreCurrencies)}</div>

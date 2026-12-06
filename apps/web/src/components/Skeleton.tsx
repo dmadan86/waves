@@ -17,7 +17,7 @@ export function SkeletonRows({
   lead?: boolean;
 }) {
   return (
-    <div className="list" aria-hidden>
+    <div className="list sk-list" aria-hidden>
       {Array.from({ length: rows }, (_, i) => (
         <div key={i} className="item" style={{ cursor: 'default' }}>
           {lead ? <span className="sk sk-emoji" /> : null}

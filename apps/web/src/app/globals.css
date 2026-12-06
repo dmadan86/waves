@@ -240,15 +240,16 @@
     }
   }
 
-  @media (prefers-reduced-motion: reduce) {
-    *,
-    *::before,
-    *::after {
-      animation-duration: 0.01ms !important;
-      animation-iteration-count: 1 !important;
-      scroll-behavior: auto !important;
-      transition-duration: 0.01ms !important;
-    }
+  /* Reduced motion keeps what is not movement: fades (capped short), colour
+     change, the spinner. Every transform below is scaled by --w-motion-distance
+     and --w-motion-scale, so zeroing them removes slides and dips at once. */
+  :root {
+    --dir: 1;
+    --w-motion-distance: 1;
+    --w-motion-scale: 1;
+  }
+  [dir='rtl'] {
+    --dir: -1;
   }
 }
 
@@ -3723,4 +3724,309 @@
 
 .gsi-host[hidden] {
   display: none;
+}
+
+/*
+ * ─────────────────────────────────────────────────────────────────
+ * Motion. One language, from the tokens: press answers in 90ms and
+ * releases in 140ms, rows enter in 200ms, dialogs in 320ms. Only
+ * transform, opacity and colour move. Declared last so it wins over
+ * the per-component transitions above.
+ * ─────────────────────────────────────────────────────────────────
+ */
+@layer components {
+  .btn,
+  .item,
+  .tab-link,
+  .side-link,
+  .icon-btn {
+    transition:
+      transform var(--w-duration-fast) var(--w-ease-out),
+      background-color var(--w-duration-instant) ease,
+      color var(--w-duration-instant) ease,
+      opacity var(--w-duration-fast) ease;
+  }
+  .btn:active:not(:disabled),
+  .icon-btn:active:not(:disabled),
+  .tab-link:active {
+    transform: scale(calc(1 - 0.03 * var(--w-motion-scale)));
+    transition-duration: var(--w-duration-instant);
+  }
+  .item:active,
+  a.card:active,
+  button.card:active {
+    transform: scale(calc(1 - 0.01 * var(--w-motion-scale)));
+    transition-duration: var(--w-duration-instant);
+  }
+  a.card,
+  button.card {
+    transition: transform var(--w-duration-fast) var(--w-ease-out);
+  }
+  /* A saving button keeps its width and shows a spinner (status, so it keeps turning). */
+  .btn[aria-busy='true'] {
+    position: relative;
+    color: transparent;
+    pointer-events: none;
+  }
+  .btn[aria-busy='true']::after {
+    content: '';
+    position: absolute;
+    inline-size: 14px;
+    block-size: 14px;
+    border: 2px solid var(--w-on-button-primary);
+    border-inline-end-color: transparent;
+    border-radius: 50%;
+    animation: w-spin 700ms linear infinite;
+  }
+  @keyframes w-spin {
+    to {
+      rotate: 360deg;
+    }
+  }
+
+  /* List rows enter (first 8 staggered 24ms); a row leaves via <ViewTransition>. */
+  .item {
+    animation: w-row-in 200ms var(--w-ease-out) backwards;
+  }
+  .list > .item:nth-child(2) {
+    animation-delay: 24ms;
+  }
+  .list > .item:nth-child(3) {
+    animation-delay: 48ms;
+  }
+  .list > .item:nth-child(4) {
+    animation-delay: 72ms;
+  }
+  .list > .item:nth-child(5) {
+    animation-delay: 96ms;
+  }
+  .list > .item:nth-child(6) {
+    animation-delay: 120ms;
+  }
+  .list > .item:nth-child(7) {
+    animation-delay: 144ms;
+  }
+  .list > .item:nth-child(8) {
+    animation-delay: 168ms;
+  }
+  @keyframes w-row-in {
+    from {
+      opacity: 0;
+      transform: translateY(calc(6px * var(--w-motion-distance)));
+    }
+  }
+  @keyframes w-fade-in {
+    from {
+      opacity: 0;
+    }
+  }
+  @keyframes w-fade-out {
+    to {
+      opacity: 0;
+    }
+  }
+  ::view-transition-old(.row-exit) {
+    animation: 180ms var(--w-ease-in) both w-row-out;
+  }
+  ::view-transition-new(.row-enter) {
+    animation: 200ms var(--w-ease-out) both w-row-in;
+  }
+  ::view-transition-group(.row-move) {
+    animation-duration: var(--w-duration-normal);
+    animation-timing-function: var(--w-ease-in-out);
+  }
+  @keyframes w-row-out {
+    to {
+      opacity: 0;
+      transform: scale(calc(1 - 0.02 * var(--w-motion-scale)));
+    }
+  }
+
+  /* Skeletons: held back 150ms so a fast load never flashes one, and the real
+     rows fade in over the same geometry. */
+  .sk-list {
+    animation: w-fade-in var(--w-duration-fast) var(--w-ease-out) 150ms backwards;
+  }
+  .sk-list > .item {
+    animation: none;
+  }
+
+  /* Page transition: the canvas cross-fades; the shell is outside it. */
+  ::view-transition-old(.page) {
+    animation: 120ms var(--w-ease-in) both w-fade-out;
+  }
+  ::view-transition-new(.page) {
+    animation: 200ms var(--w-ease-out) 60ms both w-fade-in;
+  }
+
+  /* Number roll (ValueTick): the new figure rises into place. */
+  .vt {
+    display: inline-block;
+    font-variant-numeric: tabular-nums;
+  }
+  .vt[data-roll='up'] {
+    animation: w-roll-up var(--w-duration-slow) var(--w-ease-out);
+  }
+  .vt[data-roll='down'] {
+    animation: w-roll-down var(--w-duration-slow) var(--w-ease-out);
+  }
+  @keyframes w-roll-up {
+    from {
+      opacity: 0;
+      transform: translateY(calc(8px * var(--w-motion-distance)));
+    }
+  }
+  @keyframes w-roll-down {
+    from {
+      opacity: 0;
+      transform: translateY(calc(-8px * var(--w-motion-distance)));
+    }
+  }
+
+  /* Toast */
+  .toast {
+    animation: w-toast-in var(--w-duration-normal) var(--w-ease-out);
+  }
+  .toast[data-leaving] {
+    animation: w-toast-out var(--w-duration-fast) var(--w-ease-in) forwards;
+  }
+  @keyframes w-toast-in {
+    from {
+      opacity: 0;
+      transform: translateY(calc(12px * var(--w-motion-distance)));
+    }
+  }
+  @keyframes w-toast-out {
+    to {
+      opacity: 0;
+      transform: translateY(calc(4px * var(--w-motion-distance)));
+    }
+  }
+
+  /* Dialog: modal on a wide screen, bottom sheet under 1024px, or a side panel.
+     Closed is the "from" state; the discrete transitions keep it painted while
+     it leaves (Chrome 117, Safari 17.5, Firefox 129; older just snaps). */
+  dialog.dlg {
+    inline-size: min(480px, calc(100vw - 32px));
+    max-block-size: calc(100dvh - 32px);
+    margin: auto;
+    padding: 0;
+    border: 1px solid var(--w-border);
+    border-radius: var(--w-radius-lg);
+    background: var(--w-surface);
+    color: var(--w-text);
+    box-shadow: var(--w-shadow-lifted);
+    opacity: 0;
+    transform: translateY(calc(8px * var(--w-motion-distance)))
+      scale(calc(1 - 0.04 * var(--w-motion-scale)));
+    transition:
+      opacity var(--w-duration-fast) var(--w-ease-in),
+      transform var(--w-duration-fast) var(--w-ease-in),
+      overlay var(--w-duration-fast) allow-discrete,
+      display var(--w-duration-fast) allow-discrete;
+  }
+  dialog.dlg[open] {
+    opacity: 1;
+    transform: none;
+    transition-duration: var(--w-duration-slow);
+    transition-timing-function: var(--w-ease-out);
+  }
+  dialog.dlg::backdrop {
+    background: rgb(14 14 26 / 0.45);
+    opacity: 0;
+    transition:
+      opacity var(--w-duration-fast) ease,
+      overlay var(--w-duration-fast) allow-discrete,
+      display var(--w-duration-fast) allow-discrete;
+  }
+  dialog.dlg[open]::backdrop {
+    opacity: 1;
+    transition-duration: var(--w-duration-normal);
+  }
+  @starting-style {
+    dialog.dlg[open] {
+      opacity: 0;
+      transform: translateY(calc(8px * var(--w-motion-distance)))
+        scale(calc(1 - 0.04 * var(--w-motion-scale)));
+    }
+    dialog.dlg[open]::backdrop {
+      opacity: 0;
+    }
+  }
+  dialog.dlg.side {
+    margin-inline: auto 0;
+    margin-block: 0;
+    inline-size: min(440px, 100vw);
+    block-size: 100dvh;
+    max-block-size: none;
+    border-radius: 0;
+    transform: translateX(calc(var(--dir) * 24px * var(--w-motion-distance)));
+    transition-timing-function: var(--w-ease-in);
+  }
+  dialog.dlg.side[open] {
+    transform: none;
+    transition-timing-function: var(--w-ease-sheet);
+  }
+  @starting-style {
+    dialog.dlg.side[open] {
+      transform: translateX(calc(var(--dir) * 24px * var(--w-motion-distance)));
+    }
+  }
+  @media (max-width: 1023px) {
+    dialog.dlg:not(.side) {
+      inline-size: 100%;
+      max-inline-size: none;
+      margin-block: auto 0;
+      margin-inline: 0;
+      border-radius: var(--w-radius-lg) var(--w-radius-lg) 0 0;
+      padding-block-end: env(safe-area-inset-bottom, 0px);
+      transform: translateY(calc(100% * var(--w-motion-distance)));
+    }
+    dialog.dlg:not(.side)[open] {
+      transform: none;
+      transition-duration: var(--w-duration-sheet);
+      transition-timing-function: var(--w-ease-sheet);
+    }
+    @starting-style {
+      dialog.dlg:not(.side)[open] {
+        transform: translateY(calc(100% * var(--w-motion-distance)));
+      }
+    }
+  }
+  .dlg-body {
+    display: flex;
+    flex-direction: column;
+    gap: 12px;
+    padding: 20px;
+  }
+  .dlg-body h2 {
+    margin: 0;
+  }
+  .dlg-actions {
+    display: flex;
+    justify-content: flex-end;
+    gap: 8px;
+  }
+}
+
+/* Reduced motion, unlayered and last so it beats the tokens and every layer. */
+@media (prefers-reduced-motion: reduce) {
+  :root {
+    --w-duration-normal: 120ms;
+    --w-duration-slow: 140ms;
+    --w-duration-sheet: 140ms;
+    --w-motion-distance: 0;
+    --w-motion-scale: 0;
+  }
+  * {
+    scroll-behavior: auto !important;
+  }
+  ::view-transition-group(*),
+  ::view-transition-old(*),
+  ::view-transition-new(*) {
+    animation-duration: 120ms;
+  }
+  ::view-transition-group(.row-move) {
+    animation: none;
+  }
 }

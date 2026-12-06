@@ -260,6 +260,14 @@
   --w-font-micro: 11px;
   --w-leading-micro: 15px;
   --w-weight-micro: 600;
+  --w-duration-instant: 90ms;
   --w-duration-fast: 140ms;
   --w-duration-normal: 220ms;
+  --w-duration-slow: 320ms;
+  --w-duration-sheet: 420ms;
+  --w-ease-out: cubic-bezier(0.23, 1, 0.32, 1);
+  --w-ease-in: cubic-bezier(0.4, 0, 1, 1);
+  --w-ease-in-out: cubic-bezier(0.77, 0, 0.175, 1);
+  --w-ease-sheet: cubic-bezier(0.32, 0.72, 0, 1);
+  --w-ease-spring: linear(0, 0.36 9%, 0.74 20%, 0.96 31%, 1.03 41%, 1.02 52%, 1 68%, 1);
 }
