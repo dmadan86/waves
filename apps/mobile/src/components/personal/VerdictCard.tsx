@@ -23,7 +23,6 @@ import { useWealthMoney } from '@/components/wealth/parts';
 import { fill, plural, useStrings } from '@/i18n';
 import { EASE_OUT } from '@/lib/anim';
 import { dateTimeFormat } from '@/lib/dateTimeFormat';
-import { wholeAmount } from '@/lib/homeToday';
 import { useReducedMotion } from '@/lib/reducedMotion';
 
 const CHEVRON = I18nManager.isRTL ? '‹' : '›';
@@ -49,7 +48,7 @@ export function VerdictCard({
   const { t, locale } = useStrings();
   const s = t.verdict;
   const fmt = useWealthMoney();
-  const whole = (amount: bigint): string => wholeAmount(amount, currency, locale);
+  const whole = (amount: bigint): string => fmt(amount, currency);
   const signed = (amount: bigint): string =>
     amount < 0n ? `${MINUS}${whole(-amount)}` : `+${whole(amount)}`;
   const full = v.status !== 'low';

@@ -212,11 +212,14 @@ export function monthVerdict(input: VerdictInput): MonthVerdict {
     groups.set(s.groupId, { ...g, share: g.share + s.share });
   }
 
-  // The usual month: the median of the last three before this one that had any spending.
-  const past = recentMonths(month, 4)
-    .slice(0, 3)
-    .map((m) => ({ m, lines: collect(input, m, `${m}-31`) }));
-  const totals = past.map((p) => p.lines.personal + p.lines.shared).filter((total) => total > 0n);
+  // The usual month: the median of the three most recent earlier months (within a year) that
+  // had any spending.
+  const past = recentMonths(month, 13)
+    .slice(0, 12)
+    .map((m) => ({ m, lines: collect(input, m, `${m}-31`) }))
+    .filter((p) => p.lines.personal + p.lines.shared > 0n)
+    .slice(-3);
+  const totals = past.map((p) => p.lines.personal + p.lines.shared);
   const usual = totals.length > 0 ? medianMinor(totals) : null;
 
   let lowReason: LowReason | null = null;
@@ -279,7 +282,7 @@ export function monthVerdict(input: VerdictInput): MonthVerdict {
     projection,
     pool,
     paceLine,
-    nudge: pickNudge(input, now, past, today, projection, paceLine, spent),
+    nudge: pickNudge(input, now, past, today, projection, paceLine, spent, usual, daysInMonth),
   };
 }
 
@@ -291,6 +294,8 @@ function pickNudge(
   projection: bigint | null,
   paceLine: bigint,
   spent: bigint,
+  usual: bigint | null,
+  daysInMonth: number,
 ): VerdictNudge | null {
   const day = Number(today.slice(8, 10));
   // The same slice of each earlier month: day 1 to today's day-of-month.
@@ -313,18 +318,26 @@ function pickNudge(
       ...past.flatMap((p) => p.lines.byCategory.get(category) ?? []),
     ]);
     const need = typical > 0n ? Number((over + typical - 1n) / typical) : 1;
+    const skip = Math.min(Math.max(need, 1), amounts.length);
     best = {
       kind: 'over',
       category,
       amount: over,
       typical,
-      skip: Math.min(Math.max(need, 1), amounts.length),
-      fixes: projection === null ? null : projection + over >= 0n,
+      skip,
+      fixes: projection === null ? null : projection + BigInt(skip) * typical >= 0n,
     };
   }
   if (best) return best;
   const slack = paceLine - spent;
-  if (projection !== null && projection > 0n && slack > 0n) {
+  // Lighter than the usual month's pace too, not just than the income-based line.
+  const usualPace = usual === null ? null : (usual * BigInt(day)) / BigInt(daysInMonth);
+  if (
+    projection !== null &&
+    projection > 0n &&
+    slack > 0n &&
+    (usualPace === null || spent <= usualPace)
+  ) {
     return {
       kind: 'lighter',
       category: null,

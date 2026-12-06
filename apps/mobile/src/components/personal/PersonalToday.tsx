@@ -182,14 +182,14 @@ export function PersonalToday({
     if (!n || nudgeSeen.dismissed !== false) return null;
     const v = t.verdict;
     if (n.kind === 'lighter') {
-      return fill(v.nudgeLighter, { amount: wholeAmount(n.amount, currency, locale) });
+      return fill(v.nudgeLighter, { amount: fmt(n.amount, currency) });
     }
     const label = t.categories[n.category as keyof typeof t.categories] ?? n.category ?? '';
     return fill(n.fixes === true ? v.nudgeFix : v.nudgeOver, {
       category: label,
-      amount: wholeAmount(n.amount, currency, locale),
+      amount: fmt(n.amount, currency),
       n: String(n.skip),
-      typical: wholeAmount(n.typical, currency, locale),
+      typical: fmt(n.typical, currency),
     });
   })();
 
@@ -320,7 +320,7 @@ export function PersonalToday({
       (x) =>
         x.currency === currency &&
         (!breakdown || (x.date >= period.from && x.date <= period.to)) &&
-        (!breakdown || period.kind === 'day' || x.date <= today),
+        ((breakdown && period.kind === 'day') || x.date <= today),
     )
     .sort((a, b) => (a.date < b.date ? 1 : a.date > b.date ? -1 : 0))
     .slice(0, period.kind === 'day' ? 5 : 3);
