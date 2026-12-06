@@ -29,7 +29,7 @@
  * is said rather than hidden.
  */
 
-import { useEffect, useState } from 'react';
+import { useEffect, useRef, useState } from 'react';
 import { ExternalLink, ImageOff, Receipt as ReceiptIcon, X } from 'lucide-react';
 
 import type { ExpenseVersion } from '@waves/api-client';
@@ -79,6 +79,7 @@ export function ExpenseReceipts({
   const [canAdd, setCanAdd] = useState(false);
   const [visibility, setVisibility] = useState<AttachmentVisibility>('group');
   const [busy, setBusy] = useState(false);
+  const addInput = useRef<HTMLInputElement>(null);
   const [problem, setProblem] = useState<string | null>(null);
 
   useEffect(() => {
@@ -228,7 +229,7 @@ export function ExpenseReceipts({
           {tiles.map((tile) => (
             <div key={tile.key} className="receipt-cell">
               <ReceiptTile tile={tile} onOpen={() => setOpen(tile)} />
-              {canRemove && tile.attachment ? (
+              {(canRemove || canAdd) && tile.attachment ? (
                 <button
                   type="button"
                   className="btn soft receipt-tile-remove"
@@ -245,21 +246,26 @@ export function ExpenseReceipts({
 
       {canAdd ? (
         <div className="people" style={{ marginTop: 10 }}>
-          <label className="btn soft">
+          <button
+            type="button"
+            className="btn soft"
+            disabled={busy}
+            onClick={() => addInput.current?.click()}
+          >
             {busy ? p.receiptUploading : p.receiptAdd}
-            <input
-              type="file"
-              accept="image/*"
-              multiple
-              hidden
-              disabled={busy}
-              data-testid="receipt-add"
-              onChange={(event) => {
-                void add(event.target.files);
-                event.target.value = '';
-              }}
-            />
-          </label>
+          </button>
+          <input
+            ref={addInput}
+            type="file"
+            accept="image/*"
+            multiple
+            hidden
+            data-testid="receipt-add"
+            onChange={(event) => {
+              void add(event.target.files);
+              event.target.value = '';
+            }}
+          />
           <select
             aria-label={p.receiptVisibility}
             value={visibility}

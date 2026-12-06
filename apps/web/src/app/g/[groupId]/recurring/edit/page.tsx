@@ -26,6 +26,7 @@ import { goAfterSave } from '@/lib/navigate';
 import { parseAmountText } from '@/lib/amount';
 import {
   recurringCreatePayload,
+  recurringShapeLocked,
   recurringUpdatePatch,
   type RecurringFormState,
 } from '@/lib/recurringForm';
@@ -231,6 +232,9 @@ function Editor({ groupId, profileId }: { groupId: string; profileId: string | n
             <div className="sub">{group?.name?.trim() || r.sub}</div>
           </div>
         </div>
+        {rule && recurringShapeLocked(rule) ? (
+          <p className="muted">{t.add.cannotEditSplit}</p>
+        ) : null}
         <form className="panel" onSubmit={(event) => void save(event)}>
           {error ? (
             <p className="error" role="alert">

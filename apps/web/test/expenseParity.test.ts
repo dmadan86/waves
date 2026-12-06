@@ -80,6 +80,18 @@ describe('several payers', () => {
     expect(over.problem && payerProblemKey(over.problem)).toBe('over');
   });
 
+  it('an unreadable figure is a problem, never quietly a blank', () => {
+    const r = resolvePayers({
+      amount: 10000n,
+      selected: ['a', 'b'],
+      typed: { a: '-5' },
+      currency: 'INR',
+      seed,
+    });
+    expect(r.unreadable).toBe(true);
+    expect(r.problem && payerProblemKey(r.problem, r.unreadable)).toBe('unreadable');
+  });
+
   it('nobody selected is a problem, not a crash', () => {
     expect(
       resolvePayers({ amount: 1n, selected: [], typed: {}, currency: 'INR', seed }).problem,

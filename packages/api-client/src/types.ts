@@ -87,6 +87,8 @@ export interface ExpenseVersion {
   reimbursable?: boolean;
   /** How the money moved: cash | upi | credit | debit | forex; null when not said. */
   payment_method?: string | null;
+  /** The free-text note; carried forward on an edit so a re-save never blanks it. */
+  notes?: string | null;
   payers: { member_id: MemberId; amount: string }[];
   shares: { member_id: MemberId; amount: string }[];
 }

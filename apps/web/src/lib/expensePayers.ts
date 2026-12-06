@@ -20,6 +20,8 @@ export interface ResolvedPayers {
   readonly payers: Map<string, bigint>;
   /** Null when the payers are writable. */
   readonly problem: PayerProblem | null;
+  /** A payer's typed text could not be read as an amount. */
+  readonly unreadable?: boolean;
 }
 
 export function resolvePayers(input: {
@@ -40,11 +42,17 @@ export function resolvePayers(input: {
   }
   const current = new Map<string, bigint>();
   const locked = new Set<string>();
+  let unreadable = false;
   for (const id of selected) {
     const text = input.typed[id];
     if (text === undefined || text.trim() === '') continue;
     const minor = parseAmountText(text, input.currency);
-    if (minor === null) continue;
+    if (minor === null) {
+      // Typed but not an amount: never quietly treated as blank, which would
+      // let Save record a different split from the one on screen.
+      unreadable = true;
+      continue;
+    }
     current.set(id, minor);
     locked.add(id);
   }
@@ -56,11 +64,21 @@ export function resolvePayers(input: {
     locked,
     seed: input.seed,
   });
-  return { payers, problem: validatePayers(input.amount, payers) };
+  return {
+    payers,
+    problem: unreadable
+      ? { code: PayerProblemCode.Negative, delta: 0n }
+      : validatePayers(input.amount, payers),
+    unreadable,
+  };
 }
 
 /** Which key of the form's strings words a payer problem. */
-export function payerProblemKey(problem: PayerProblem): 'short' | 'over' | 'none' | 'negative' {
+export function payerProblemKey(
+  problem: PayerProblem,
+  unreadable = false,
+): 'short' | 'over' | 'none' | 'negative' | 'unreadable' {
+  if (unreadable) return 'unreadable';
   switch (problem.code) {
     case PayerProblemCode.Short:
       return 'short';

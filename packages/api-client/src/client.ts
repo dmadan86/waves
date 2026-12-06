@@ -119,7 +119,7 @@ const EXPENSE_COLUMNS = `
   currentVersion:expense_versions!expenses_current_version_id_fkey (
     id, version_no, description, category, category_meta, expense_date, currency, amount,
     split_type, split_params, location, receipt_id, receipt_share_url, fx, reimbursable,
-    payment_method,
+    payment_method, notes,
     payers:expense_payers ( member_id, amount ),
     shares:expense_shares ( member_id, amount )
   )

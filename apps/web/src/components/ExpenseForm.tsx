@@ -13,7 +13,7 @@
  * written (TDR §4). The server still recomputes and owns the answer.
  */
 
-import { useCallback, useEffect, useMemo, useState, useSyncExternalStore } from 'react';
+import { useCallback, useEffect, useMemo, useRef, useState, useSyncExternalStore } from 'react';
 import Link from 'next/link';
 import { useRouter } from 'next/navigation';
 
@@ -135,6 +135,9 @@ export function ExpenseForm({
   const [fx, setFx] = useState<FxRecord | null>(null);
   const [rateText, setRateText] = useState('');
   const [rateBusy, setRateBusy] = useState(false);
+  /** Bumped whenever a pending rate lookup stops being the one that matters. */
+  const rateRequest = useRef(0);
+  const scanInput = useRef<HTMLInputElement>(null);
   const [rateNote, setRateNote] = useState<string | null>(null);
   /** A rate from another day, offered and never applied unasked. */
   const [staleRate, setStaleRate] = useState<{ record: FxRecord; day: string } | null>(null);
@@ -142,6 +145,12 @@ export function ExpenseForm({
   const [catalog, setCatalog] = useState<CatalogEntry[] | null>(null);
   const [chosenMeta, setChosenMeta] = useState<CategoryMeta | null>(null);
   const [adjust, setAdjust] = useState<Record<string, string>>({});
+  // What an edit must carry forward: the API writes null for anything left out.
+  const [kept, setKept] = useState<{
+    notes: string | null;
+    receiptId: string | null;
+    receiptShareUrl: string | null;
+  }>({ notes: null, receiptId: null, receiptShareUrl: null });
   const [lastExpense, setLastExpense] = useState<ExpenseVersion | null>(null);
   const [lastNote, setLastNote] = useState<string | null>(null);
   // Receipts: chosen here, uploaded once the expense exists.
@@ -271,6 +280,13 @@ export function ExpenseForm({
           if (!split) {
             setUnsupported(true);
             return;
+          }
+          if (editing) {
+            setKept({
+              notes: version.notes ?? null,
+              receiptId: version.receipt_id ?? null,
+              receiptShareUrl: version.receipt_share_url ?? null,
+            });
           }
           setDescription(version.description);
           setAmountText(toMajorString(coreMoney(BigInt(version.amount), currency)));
@@ -499,10 +515,13 @@ export function ExpenseForm({
   /** The rate to the group's currency, as of the bill's day. A stale one is offered, never applied. */
   const getRate = useCallback(
     async (code: string, day: string) => {
+      const request = ++rateRequest.current;
       setRateBusy(true);
       setRateNote(null);
       setStaleRate(null);
       const result = await fetchFx(code, groupCurrency, day);
+      // The person moved on (another currency, or typed a rate): this answer is for something else.
+      if (request !== rateRequest.current) return;
       setRateBusy(false);
       if (result.kind === 'fresh') {
         setFx(result.record);
@@ -518,6 +537,8 @@ export function ExpenseForm({
 
   const pickCurrency = useCallback(
     async (code: string, day: string) => {
+      rateRequest.current += 1;
+      setRateBusy(false);
       setRateNote(null);
       setStaleRate(null);
       if (code === groupCurrency) {
@@ -571,8 +592,10 @@ export function ExpenseForm({
       return;
     }
     setLastNote(null);
-    setSplitTouched(true);
-    setSnapshot(null);
+    // A by-family bill keeps the composition it was written with, untouched.
+    setSplitTouched(split.snapshot === null);
+    setSnapshot(split.snapshot);
+    setLens(null);
     setParticipants(version.shares.map((row) => row.member_id));
     setKind(split.kind as SplitKind);
     setExact(split.exact);
@@ -636,7 +659,9 @@ export function ExpenseForm({
         reimbursable,
         paymentMethod,
         fx: foreign ? fx : null,
-        ...(scan ? { receiptId: scan.receiptId } : {}),
+        notes: kept.notes,
+        receiptShareUrl: kept.receiptShareUrl,
+        receiptId: scan ? scan.receiptId : kept.receiptId,
         clientMutationId: crypto.randomUUID(),
       });
       // The expense exists now, so receipts can hang off it. The money is saved
@@ -676,6 +701,7 @@ export function ExpenseForm({
     foreign,
     fx,
     scan,
+    kept,
     receiptFiles,
     receiptVisibility,
     paymentMethod,
@@ -799,6 +825,8 @@ export function ExpenseForm({
                   inputMode="decimal"
                   aria-describedby="fx-hint"
                   onChange={(event) => {
+                    rateRequest.current += 1;
+                    setRateBusy(false);
                     setRateText(event.target.value);
                     setFx(fxFromText(event.target.value, currency, groupCurrency));
                   }}
@@ -947,28 +975,33 @@ export function ExpenseForm({
             onVisibility={setReceiptVisibility}
             max={MAX_RECEIPTS}
           >
-            <label className="btn soft">
+            <button
+              type="button"
+              className="btn soft"
+              disabled={scanBusy}
+              onClick={() => scanInput.current?.click()}
+            >
               {scanBusy ? t.parity.scanning : t.parity.scan}
-              <input
-                type="file"
-                accept="image/*"
-                hidden
-                disabled={scanBusy}
-                data-testid="scan-input"
-                onChange={(event) => {
-                  const file = event.target.files?.[0];
-                  event.target.value = '';
-                  if (file) void runScan(file);
-                }}
-              />
-            </label>
+            </button>
+            <input
+              ref={scanInput}
+              type="file"
+              accept="image/*"
+              hidden
+              data-testid="scan-input"
+              onChange={(event) => {
+                const file = event.target.files?.[0];
+                event.target.value = '';
+                if (file) void runScan(file);
+              }}
+            />
           </ReceiptPicker>
           {scanNote ? (
             <p className="muted" role="status">
               {scanNote}
             </p>
           ) : null}
-          {scan ? (
+          {scan && scan.parsed.currency === groupCurrency ? (
             <Link
               className="chip"
               href={`/g/${groupId}/itemize`}
@@ -1102,7 +1135,7 @@ export function ExpenseForm({
           {resolved?.problem && payerIds.length > 0 ? (
             <p className="error" role="alert">
               {(() => {
-                const key = payerProblemKey(resolved.problem);
+                const key = payerProblemKey(resolved.problem, resolved.unreadable);
                 const gap = fmtMoney(
                   resolved.problem.delta < 0n ? -resolved.problem.delta : resolved.problem.delta,
                   currency,
@@ -1112,7 +1145,9 @@ export function ExpenseForm({
                   ? fill(t.parity.payersShort, { amount: gap })
                   : key === 'over'
                     ? fill(t.parity.payersOver, { amount: gap })
-                    : t.parity.payersNegative;
+                    : key === 'unreadable'
+                      ? t.add.notAnAmount
+                      : t.parity.payersNegative;
               })()}
             </p>
           ) : null}

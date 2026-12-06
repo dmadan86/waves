@@ -71,6 +71,8 @@ export async function attachReceipt(input: {
   file: File;
   visibility: AttachmentVisibility;
 }): Promise<void> {
+  // Ask first, so a full expense never leaves an uploaded object nothing points at.
+  if (!(await canAddAttachment(input.expenseId))) throw new Error('ATTACHMENT_CAP');
   const { body, contentType } = await shrinkImage(input.file);
   const attachmentId = crypto.randomUUID();
   const path = `${input.expenseId}/${crypto.randomUUID()}.${contentType === 'image/png' ? 'png' : 'jpg'}`;

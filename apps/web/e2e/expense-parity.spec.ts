@@ -28,6 +28,7 @@ test.describe('expense parity (fixtures, no real account)', () => {
     await signInAs(page, OWNER_PROFILE);
     await mockBackend(page, {
       changes: [],
+      rpc: { waves_can_add_expense_attachment: true },
       rest: {
         groups: [
           {
