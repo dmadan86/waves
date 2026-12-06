@@ -1946,6 +1946,33 @@ export interface UiStrings {
     attendanceHalf: string;
     attendanceAbsent: string;
     attendanceMarkAll: string;
+    approveAllShown: string;
+    approveAllTitle: string;
+    approveAllSkipped: string;
+    approvedMany: string;
+    reviewedMany: string;
+    sentToReview: string;
+    rejectedOne: string;
+    swipeApprove: string;
+    swipeReject: string;
+    attendancePresentCount: string;
+    earnedWeekDays: string;
+    earnedWeekHours: string;
+    shareSlip: string;
+    payslipTitle: string;
+    payslipEmployee: string;
+    payslipPeriod: string;
+    payslipPaidOn: string;
+    payslipDays: string;
+    payslipWages: string;
+    payslipAllowances: string;
+    payslipGross: string;
+    payslipAdvanceCut: string;
+    payslipDeductions: string;
+    payslipNet: string;
+    payslipPaidNow: string;
+    payslipStillDue: string;
+    payslipFooter: string;
     attendanceTotal: string;
     attendanceDaily: string;
     attendanceWeekly: string;
@@ -11597,6 +11624,33 @@ const en: UiStrings = {
     attendanceHalf: 'Half',
     attendanceAbsent: 'Absent',
     attendanceMarkAll: 'Mark all present',
+    approveAllShown: 'Approve all shown',
+    approveAllTitle: 'Approve {n} requests, {amount}?',
+    approveAllSkipped: '{n} need a closer look and are left out.',
+    approvedMany: '{n} approved',
+    reviewedMany: '{n} reviewed',
+    sentToReview: 'Sent',
+    rejectedOne: 'Rejected · {name}',
+    swipeApprove: 'Approve',
+    swipeReject: 'Reject',
+    attendancePresentCount: '{n} present',
+    earnedWeekDays: 'This week: {days} days, about {amount}',
+    earnedWeekHours: 'This week: {hours} hours, about {amount}',
+    shareSlip: 'Share slip',
+    payslipTitle: 'Payslip',
+    payslipEmployee: 'Employee',
+    payslipPeriod: 'Period',
+    payslipPaidOn: 'Paid on',
+    payslipDays: 'Days worked',
+    payslipWages: 'Wages',
+    payslipAllowances: 'Allowances',
+    payslipGross: 'Gross',
+    payslipAdvanceCut: 'Advance recovered',
+    payslipDeductions: 'Deductions',
+    payslipNet: 'Net pay',
+    payslipPaidNow: 'Paid now',
+    payslipStillDue: 'Still due',
+    payslipFooter: 'A record of wages paid, made with Waves.',
     attendanceTotal: 'Total',
     attendanceDaily: 'Daily',
     attendanceWeekly: 'Weekly',
@@ -20686,6 +20740,33 @@ const ta: UiStrings = {
     attendanceHalf: 'அரை நாள்',
     attendanceAbsent: 'வரவில்லை',
     attendanceMarkAll: 'அனைவருக்கும் வருகை',
+    approveAllShown: 'காட்டியவை அனைத்தையும் ஒப்புக்கொள்',
+    approveAllTitle: '{n} கோரிக்கைகள், {amount} ஒப்புக்கொள்ளவா?',
+    approveAllSkipped: '{n} கவனமாகப் பார்க்க வேண்டியவை, சேர்க்கவில்லை.',
+    approvedMany: '{n} ஒப்புக்கொள்ளப்பட்டது',
+    reviewedMany: '{n} பார்க்கப்பட்டது',
+    sentToReview: 'அனுப்பப்பட்டது',
+    rejectedOne: 'நிராகரிக்கப்பட்டது · {name}',
+    swipeApprove: 'ஒப்புக்கொள்',
+    swipeReject: 'நிராகரி',
+    attendancePresentCount: '{n} பேர் வந்தனர்',
+    earnedWeekDays: 'இந்த வாரம்: {days} நாட்கள், சுமார் {amount}',
+    earnedWeekHours: 'இந்த வாரம்: {hours} மணி, சுமார் {amount}',
+    shareSlip: 'சீட்டைப் பகிர்',
+    payslipTitle: 'சம்பளச் சீட்டு',
+    payslipEmployee: 'பணியாளர்',
+    payslipPeriod: 'காலம்',
+    payslipPaidOn: 'செலுத்திய நாள்',
+    payslipDays: 'வேலை நாட்கள்',
+    payslipWages: 'சம்பளம்',
+    payslipAllowances: 'படிகள்',
+    payslipGross: 'மொத்தம்',
+    payslipAdvanceCut: 'பிடித்த முன்பணம்',
+    payslipDeductions: 'பிடித்தங்கள்',
+    payslipNet: 'நிகர சம்பளம்',
+    payslipPaidNow: 'இப்போது செலுத்தியது',
+    payslipStillDue: 'இன்னும் நிலுவை',
+    payslipFooter: 'Waves மூலம் உருவான, செலுத்திய சம்பளப் பதிவு.',
     attendanceTotal: 'மொத்தம்',
     attendanceDaily: 'தினசரி',
     attendanceWeekly: 'வாராந்திர',
@@ -29832,6 +29913,33 @@ const hi: UiStrings = {
     attendanceHalf: 'आधा दिन',
     attendanceAbsent: 'गैरहाज़िर',
     attendanceMarkAll: 'सबकी हाज़िरी लगाएँ',
+    approveAllShown: 'सब दिखाए गए स्वीकृत करें',
+    approveAllTitle: '{n} अनुरोध, {amount} स्वीकृत करें?',
+    approveAllSkipped: '{n} को ध्यान से देखना है, इसलिए छोड़े गए।',
+    approvedMany: '{n} स्वीकृत',
+    reviewedMany: '{n} की समीक्षा हुई',
+    sentToReview: 'भेज दिया',
+    rejectedOne: 'अस्वीकृत · {name}',
+    swipeApprove: 'स्वीकृत',
+    swipeReject: 'अस्वीकार',
+    attendancePresentCount: '{n} उपस्थित',
+    earnedWeekDays: 'इस हफ़्ते: {days} दिन, लगभग {amount}',
+    earnedWeekHours: 'इस हफ़्ते: {hours} घंटे, लगभग {amount}',
+    shareSlip: 'पर्ची भेजें',
+    payslipTitle: 'वेतन पर्ची',
+    payslipEmployee: 'कर्मचारी',
+    payslipPeriod: 'अवधि',
+    payslipPaidOn: 'भुगतान की तारीख़',
+    payslipDays: 'काम के दिन',
+    payslipWages: 'मज़दूरी',
+    payslipAllowances: 'भत्ते',
+    payslipGross: 'कुल',
+    payslipAdvanceCut: 'अग्रिम वसूला',
+    payslipDeductions: 'कटौती',
+    payslipNet: 'निवल वेतन',
+    payslipPaidNow: 'अभी दिया',
+    payslipStillDue: 'अभी बाकी',
+    payslipFooter: 'Waves से बनी, दिए गए वेतन का रिकॉर्ड।',
     attendanceTotal: 'कुल',
     attendanceDaily: 'दैनिक',
     attendanceWeekly: 'साप्ताहिक',
@@ -38935,6 +39043,33 @@ const ar: UiStrings = {
     attendanceHalf: 'نصف يوم',
     attendanceAbsent: 'غائب',
     attendanceMarkAll: 'تسجيل حضور الجميع',
+    approveAllShown: 'الموافقة على كل المعروض',
+    approveAllTitle: 'الموافقة على {n} طلبات، {amount}؟',
+    approveAllSkipped: '{n} تحتاج إلى مراجعة أدق وتم استبعادها.',
+    approvedMany: 'تمت الموافقة على {n}',
+    reviewedMany: 'تمت مراجعة {n}',
+    sentToReview: 'تم الإرسال',
+    rejectedOne: 'مرفوض · {name}',
+    swipeApprove: 'موافقة',
+    swipeReject: 'رفض',
+    attendancePresentCount: '{n} حاضر',
+    earnedWeekDays: 'هذا الأسبوع: {days} أيام، حوالي {amount}',
+    earnedWeekHours: 'هذا الأسبوع: {hours} ساعات، حوالي {amount}',
+    shareSlip: 'مشاركة القسيمة',
+    payslipTitle: 'قسيمة الراتب',
+    payslipEmployee: 'الموظف',
+    payslipPeriod: 'الفترة',
+    payslipPaidOn: 'تاريخ الدفع',
+    payslipDays: 'أيام العمل',
+    payslipWages: 'الأجور',
+    payslipAllowances: 'البدلات',
+    payslipGross: 'الإجمالي',
+    payslipAdvanceCut: 'سلفة مستردة',
+    payslipDeductions: 'الخصومات',
+    payslipNet: 'صافي الراتب',
+    payslipPaidNow: 'المدفوع الآن',
+    payslipStillDue: 'المتبقي',
+    payslipFooter: 'سجل بالأجور المدفوعة أُعد عبر Waves.',
     attendanceTotal: 'الإجمالي',
     attendanceDaily: 'يومي',
     attendanceWeekly: 'أسبوعي',

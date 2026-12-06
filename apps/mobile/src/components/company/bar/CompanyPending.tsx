@@ -5,7 +5,13 @@ import { PendingApprovals } from '@/components/company/dashboard/PendingApproval
 import { LeaveDecisionSheet } from '@/components/company/CompanyCalendarSheets';
 import { PersonAvatar } from '@/components/PersonAvatar';
 import { useMoney } from '@/components/company/dashboard/parts';
-import { EmptyCard, ListRow, SectionHeader, StandardCard } from '@/components/standard';
+import {
+  EmptyCard,
+  ListPresence,
+  ListRow,
+  SectionHeader,
+  StandardCard,
+} from '@/components/standard';
 import { useCompanyEntries } from '@/data/companyEntries';
 import { usePendingLeave, type MirrorLeave } from '@/data/companyCalendar';
 import { usePendingVendorBills } from '@/data/companyVendors';
@@ -60,18 +66,21 @@ export function CompanyPending({ groupId }: { groupId: string }) {
                     ? t.calendar.leaveSick
                     : t.calendar.leaveOther;
               return (
-                <ListRow
-                  key={leave.id}
-                  leading={
-                    member ? (
-                      <PersonAvatar member={member} name={displayName(member)} size={40} />
-                    ) : undefined
-                  }
-                  title={member ? displayName(member, null, null, t.misc.someone) : t.misc.someone}
-                  subtitle={`${showDate(leave.startDay, locale)} – ${showDate(leave.endDay, locale)} · ${kind}${leave.halfDay ? ` · ${t.calendar.halfDay}` : ''}`}
-                  onPress={() => setSelectedLeave(leave)}
-                  divider={index < leaveRequests.length - 1}
-                />
+                <ListPresence key={leave.id}>
+                  <ListRow
+                    leading={
+                      member ? (
+                        <PersonAvatar member={member} name={displayName(member)} size={40} />
+                      ) : undefined
+                    }
+                    title={
+                      member ? displayName(member, null, null, t.misc.someone) : t.misc.someone
+                    }
+                    subtitle={`${showDate(leave.startDay, locale)} – ${showDate(leave.endDay, locale)} · ${kind}${leave.halfDay ? ` · ${t.calendar.halfDay}` : ''}`}
+                    onPress={() => setSelectedLeave(leave)}
+                    divider={index < leaveRequests.length - 1}
+                  />
+                </ListPresence>
               );
             })}
           </StandardCard>
