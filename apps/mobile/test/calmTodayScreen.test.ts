@@ -29,7 +29,8 @@ describe('Personal Today screen', () => {
     expect(today).toMatch(/<CategoryPicker/);
     expect(today).toMatch(/entryRecord\(/);
     expect(today).toMatch(/usePostRecurring/);
-    expect(today).toMatch(/c\.allSet/);
+    // An empty Needs list draws nothing, not an "all set" heading.
+    expect(today).not.toMatch(/c\.allSet/);
     expect(today).toMatch(/visibleNeeds\(items, expanded\)/);
   });
   it('has every calm string in all four languages', () => {

@@ -82,16 +82,6 @@ export function VerdictCard({
   const projectionLine =
     v.projection !== null ? fill(s.atThisPace, { amount: signed(v.projection) }) : null;
 
-  const topGroup = v.groups[0];
-  const known =
-    v.status === 'low' && topGroup && v.sharesSpent > 0n
-      ? fill(s.soFarIncl, {
-          amount: fmt(v.spent, currency),
-          share: whole(topGroup.share),
-          group: topGroup.groupName || t.misc.someone,
-        })
-      : null;
-
   const spoken = [
     headline,
     v.safeToday !== null ? `${s.safeToday}: ${fmt(big, currency)}` : fmt(big, currency),
@@ -128,11 +118,6 @@ export function VerdictCard({
         {full && v.status !== 'noIncome' ? (
           <Text variant="caption" tone="muted">
             {s.safeToday}
-          </Text>
-        ) : null}
-        {known ? (
-          <Text variant="caption" tone="muted">
-            {known}
           </Text>
         ) : null}
       </View>
@@ -172,7 +157,6 @@ export function VerdictCard({
       {!full ? (
         <Text variant="caption" tone="muted">
           {s.lowLine}
-          {v.entries > 0 ? ` ${plural(locale, v.entries, s.basedOn)}.` : ''}
         </Text>
       ) : null}
 
@@ -196,9 +180,9 @@ export function VerdictCard({
       ))}
 
       {!full ? (
-        <View style={{ gap: theme.spacing.xs }}>
-          <Button label={s.uploadStatement} size="sm" onPress={actions.statement} />
-          <Button label={s.addExpense} variant="secondary" size="sm" onPress={actions.addExpense} />
+        <View style={{ gap: theme.spacing.sm }}>
+          <Button label={s.uploadStatement} fullWidth onPress={actions.statement} />
+          <Button label={s.addExpense} variant="secondary" fullWidth onPress={actions.addExpense} />
           {v.smsLink ? (
             <Pressable
               accessibilityRole="link"
@@ -214,6 +198,11 @@ export function VerdictCard({
         </View>
       ) : v.status === 'noIncome' ? (
         <Button label={s.addIncome} variant="secondary" size="sm" onPress={actions.addIncome} />
+      ) : null}
+      {!full && v.entries > 0 ? (
+        <Text variant="micro" tone="muted">
+          {plural(locale, v.entries, s.basedOn)}
+        </Text>
       ) : null}
     </StandardCard>
   );

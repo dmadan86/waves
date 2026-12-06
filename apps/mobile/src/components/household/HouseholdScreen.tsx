@@ -391,11 +391,7 @@ export function HouseholdScreen({ groupId }: { groupId: string }) {
           ),
         )}
       </NeedsYouCard>
-    ) : (
-      <View style={{ paddingVertical: theme.spacing.sm }}>
-        <Text variant="subheading">{c.allSet}</Text>
-      </View>
-    );
+    ) : null;
   const scope: PeriodScope = {
     txns: spendTxns,
     budgets: overallBudget,

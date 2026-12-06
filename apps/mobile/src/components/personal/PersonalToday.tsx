@@ -621,11 +621,7 @@ export function PersonalToday({
             );
           })}
         </NeedsYouCard>
-      ) : (
-        <View style={{ paddingVertical: theme.spacing.sm }}>
-          <Text variant="subheading">{c.allSet}</Text>
-        </View>
-      )}
+      ) : null}
 
       {showCard && overview ? (
         <StandardCard style={{ gap: theme.spacing.xs, overflow: 'hidden' }}>
