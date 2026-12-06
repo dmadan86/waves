@@ -642,22 +642,29 @@ function GroupSettle({
                       >
                         {isNudged ? t.settle.nudged : t.settle.nudge}
                       </button>
-                      <button
-                        type="button"
-                        className="btn soft"
-                        style={{ marginInlineStart: 6 }}
-                        disabled={busy === transfer.from}
-                        onClick={() =>
-                          setReceivedAsk({
-                            from: transfer.from,
-                            amount: transfer.amount,
-                            currency: transfer.currency,
-                            id: crypto.randomUUID(),
-                          })
-                        }
-                      >
-                        {t.settle.received}
-                      </button>
+                      {isAwaiting(transfer) ? (
+                        // Already marked and waiting on this person: recording again would count it twice.
+                        <span className="faint" style={{ marginInlineStart: 10 }}>
+                          {t.settle.pendingHead}
+                        </span>
+                      ) : (
+                        <button
+                          type="button"
+                          className="btn soft"
+                          style={{ marginInlineStart: 6 }}
+                          disabled={busy === transfer.from}
+                          onClick={() =>
+                            setReceivedAsk({
+                              from: transfer.from,
+                              amount: transfer.amount,
+                              currency: transfer.currency,
+                              id: crypto.randomUUID(),
+                            })
+                          }
+                        >
+                          {t.settle.received}
+                        </button>
+                      )}
                     </>
                   )}
                 </div>

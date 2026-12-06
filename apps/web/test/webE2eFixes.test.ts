@@ -2,7 +2,7 @@ import { afterEach, describe, expect, it, vi } from 'vitest';
 
 import { localIsoDate } from '../src/lib/localDate';
 import { planTotalRows } from '../src/lib/planTotals';
-import { receivedSettlement } from '../src/lib/settlementActions';
+import { pendingPairKey, receivedSettlement } from '../src/lib/settlementActions';
 import { fetchFx } from '../src/lib/expenseFx';
 
 const invoke = vi.fn();
@@ -67,5 +67,13 @@ describe('payee records a payment received', () => {
       currency: 'INR',
       clientMutationId: 'k',
     });
+  });
+});
+
+describe('Received while a payment is already pending', () => {
+  it('matches the pending line, so the button is replaced by the pending note', () => {
+    const awaiting = new Set([pendingPairKey('them', 'me', 'INR')]);
+    expect(awaiting.has(pendingPairKey('them', 'me', 'INR'))).toBe(true);
+    expect(awaiting.has(pendingPairKey('them', 'me', 'USD'))).toBe(false);
   });
 });
