@@ -35,6 +35,8 @@ function isRtlLocale(locale: string): boolean {
 export interface CompanyCell {
   readonly text: string;
   readonly value?: number;
+  /** Money only: the exact major-unit string from the bigint (the number above can round). */
+  readonly exact?: string;
 }
 
 export interface CompanyExportSection {
@@ -128,6 +130,7 @@ export function buildCompanyExport(
   const cell = (minor: bigint): CompanyCell => ({
     text: format({ minor, currency: code }, { locale }),
     value: Number(toMajorString({ minor, currency: code })),
+    exact: toMajorString({ minor, currency: code }),
   });
   const text = (value: string | null | undefined): CompanyCell => ({ text: value ?? '' });
   const abs = (minor: bigint): bigint => (minor < 0n ? -minor : minor);
@@ -396,4 +399,32 @@ export function buildCompanyExportCsv(model: CompanyExportModel): string {
     );
   }
   return `\uFEFF${blocks.join('\n\n')}\n`;
+}
+
+/** Workbook rows preserve every displayed amount as text, including values above 2^53. */
+export function companyExportSheets(
+  model: CompanyExportModel,
+): { name: string; rows: string[][] }[] {
+  const sheets = [
+    {
+      name: 'Summary',
+      rows: [
+        [model.title],
+        [model.subtitle],
+        [model.generatedOn],
+        ...model.headline.map(([a, b]) => [a, b]),
+      ],
+    },
+  ];
+  for (const section of model.sections) {
+    sheets.push({
+      name: (section.heading.replace(/[\\/?*:[\]]/g, ' ').trim() || 'Report').slice(0, 31),
+      rows: [
+        [section.heading],
+        [...section.columns],
+        ...section.rows.map((row) => row.map((cell) => cell.exact ?? cell.text)),
+      ],
+    });
+  }
+  return sheets;
 }

@@ -20,6 +20,7 @@ import {
   type ImportRow,
   type TableRead,
 } from '@waves/core';
+import * as XLSX from 'xlsx';
 
 export type FileFailure = 'too_large' | 'too_many_rows' | 'empty' | 'encoding' | 'unreadable';
 
@@ -30,10 +31,56 @@ export class ImportFileError extends Error {
   }
 }
 
+/** One spreadsheet cell as the CSV path would see it: dates as YYYY-MM-DD, numbers without exponent. */
+function cellText(cell: unknown): string {
+  if (cell instanceof Date) {
+    const pad = (n: number) => String(n).padStart(2, '0');
+    return `${cell.getFullYear()}-${pad(cell.getMonth() + 1)}-${pad(cell.getDate())}`;
+  }
+  if (typeof cell === 'number')
+    return Number.isInteger(cell) ? BigInt(cell).toString() : cell.toString();
+  // A guarded cell (leading quote) reads back the way the CSV reader reads it.
+  const text = String(cell ?? '').trim();
+  return /^'[=+\-@\t\r]/.test(text) ? text.slice(1) : text;
+}
+
 export function tableFromBytes(bytes: Uint8Array, name: string): TableRead {
   if (bytes.byteLength > MAX_IMPORT_BYTES) throw new ImportFileError('too_large');
   if (bytes.byteLength === 0) throw new ImportFileError('empty');
-  if (/\.xlsx?$/i.test(name)) throw new ImportFileError('unreadable');
+  if (/\.xlsx?$/i.test(name)) {
+    try {
+      const isZip =
+        bytes[0] === 0x50 && bytes[1] === 0x4b && bytes[2] === 0x03 && bytes[3] === 0x04;
+      const isOle =
+        bytes[0] === 0xd0 && bytes[1] === 0xcf && bytes[2] === 0x11 && bytes[3] === 0xe0;
+      if (!isZip && !isOle) throw new ImportFileError('unreadable');
+      const book = XLSX.read(bytes, { type: 'array', cellDates: true });
+      const sheet = book.Sheets[book.SheetNames[0] ?? ''];
+      if (!sheet) throw new ImportFileError('empty');
+      // Check the used range before expanding it: a stray far-away cell must not freeze the tab.
+      const range = sheet['!ref'] ? XLSX.utils.decode_range(sheet['!ref']) : null;
+      if (range && range.e.r - range.s.r > MAX_IMPORT_ROWS + 1)
+        throw new ImportFileError('too_many_rows');
+      // Underlying values, not the displayed text: a rate of 123.45 shown as "123" must stay 123.45.
+      const raw = XLSX.utils.sheet_to_json<unknown[]>(sheet, { header: 1, raw: true, defval: '' });
+      const rows: string[][] = [];
+      const lines: number[] = [];
+      raw.forEach((row, index) => {
+        const cells = row.map((cell) => cellText(cell));
+        if (cells.some((c) => c !== '')) {
+          rows.push(cells);
+          lines.push(index + 1);
+        }
+      });
+      const table: TableRead = { rows, lines, delimiter: ',' };
+      if (table.rows.length === 0) throw new ImportFileError('empty');
+      if (table.rows.length - 1 > MAX_IMPORT_ROWS) throw new ImportFileError('too_many_rows');
+      return table;
+    } catch (caught) {
+      if (caught instanceof ImportFileError) throw caught;
+      throw new ImportFileError('unreadable');
+    }
+  }
   const decoded = decodeBytes(bytes);
   // A guessed character in a name becomes a person who does not exist: send the file back.
   if (decoded.lossy) throw new ImportFileError('encoding');

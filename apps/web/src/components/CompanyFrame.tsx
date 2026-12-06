@@ -7,7 +7,7 @@
  * `/more`, so the bar itself stays at six entries.
  */
 
-import type { ReactNode } from 'react';
+import { useEffect, type ReactNode } from 'react';
 import Link from 'next/link';
 import { usePathname } from 'next/navigation';
 
@@ -31,6 +31,14 @@ function Inner({ groupId, children }: { groupId: string; children: ReactNode }) 
   const view = useCompanyView(groupId);
   const pathname = usePathname();
   const base = `/c/${groupId}`;
+  // The companies list marks the company last opened.
+  useEffect(() => {
+    try {
+      localStorage.setItem('waves.currentCompany', groupId);
+    } catch {
+      // private mode: the marker just does not show
+    }
+  }, [groupId]);
 
   if (!view.ready) {
     return (
