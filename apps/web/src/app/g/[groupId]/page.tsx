@@ -56,6 +56,7 @@ import {
 import { AppFrame } from '@/components/AppFrame';
 import { AskSpending } from '@/components/AskSpending';
 import { EmptyState } from '@/components/EmptyState';
+import { PlanShare } from '@/components/PlanShare';
 import { Section } from '@/components/Shell';
 import { SegmentedTabs } from '@/components/SegmentedTabs';
 import { SkeletonRows } from '@/components/Skeleton';
@@ -280,6 +281,7 @@ function GroupDetail({
     currency,
     group.convert_to_group_currency === true,
     new Set(everyone.filter((m) => !m.profile_id).map((m) => m.id)),
+    group.simplify_debts !== false,
   );
   const byId = new Map(everyone.map((member) => [member.id, member]));
   /**
@@ -356,6 +358,9 @@ function GroupDetail({
           </Link>
           <Link className="btn soft" href={`/g/${groupId}/recurring`}>
             {t.groupRecurring.title}
+          </Link>
+          <Link className="btn soft" href={`/g/${groupId}/import`}>
+            {t.groupsTools.importFile.title}
           </Link>
           {/* The two trip reads. Both are offered only when there is
                 something behind them: a recap of a flatshare's whole history is
@@ -528,6 +533,16 @@ function GroupDetail({
               <section className="panel">
                 <div className="panel-head">
                   <h2>{t.group.whoPaysWhom}</h2>
+                  <PlanShare
+                    title={t.group.whoPaysWhom}
+                    lines={transfers.map((transfer) => ({
+                      text: fill(t.group.paysWhom, {
+                        from: who(transfer.from),
+                        to: who(transfer.to),
+                      }),
+                      amount: money(transfer.amount, transfer.currency, locale),
+                    }))}
+                  />
                 </div>
                 {/* Split into the payments that touch the reader and everybody
                     else's, and said as a sentence rather than as two names with

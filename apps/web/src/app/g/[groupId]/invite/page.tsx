@@ -177,6 +177,32 @@ function Invite() {
                   {copied ? t.invite.copied : t.invite.copyLink}
                 </button>
               </div>
+              <div className="people" style={{ justifyContent: 'center' }}>
+                <a
+                  className="btn soft"
+                  href={`https://wa.me/?text=${encodeURIComponent(`${fill(t.join.invitedTo, { group: groupName })} ${link}`)}`}
+                  target="_blank"
+                  rel="noopener noreferrer"
+                >
+                  {t.groupsIo.shareWhatsApp}
+                </a>
+                <a
+                  className="btn soft"
+                  href={`sms:?body=${encodeURIComponent(`${fill(t.join.invitedTo, { group: groupName })} ${link}`)}`}
+                  target="_blank"
+                  rel="noopener noreferrer"
+                >
+                  {t.groupsIo.shareSms}
+                </a>
+                <a
+                  className="btn soft"
+                  href={`mailto:?subject=${encodeURIComponent(groupName)}&body=${encodeURIComponent(`${fill(t.join.invitedTo, { group: groupName })} ${link}`)}`}
+                  target="_blank"
+                  rel="noopener noreferrer"
+                >
+                  {t.groupsIo.shareEmail}
+                </a>
+              </div>
             </>
           ) : (
             <p className="muted" style={{ marginBlock: 24 }}>

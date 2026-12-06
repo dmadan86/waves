@@ -68,6 +68,10 @@ function Person() {
   // Rows that netted to zero in a group are not interesting here: they are the
   // groups you share, squared up, and listing them buries the ones that matter.
   const open = rows.filter((row) => BigInt(row.net) !== 0n);
+  // One total per currency: money never crosses currencies (ADR-003).
+  const totals = new Map<string, bigint>();
+  for (const row of open)
+    totals.set(row.currency, (totals.get(row.currency) ?? 0n) + BigInt(row.net));
 
   return (
     <div className="app-body">
@@ -92,31 +96,64 @@ function Person() {
                 const net = BigInt(row.net);
                 const owed = net > 0n;
                 return (
-                  <Link
+                  <div
                     key={`${row.group_id}-${row.currency}`}
-                    href={`/g/${row.group_id}`}
                     className="item"
+                    style={{ cursor: 'default' }}
                   >
-                    <span className="avatar" aria-hidden style={{ width: 38, height: 38 }}>
-                      {row.cover_emoji ?? '👥'}
-                    </span>
-                    <span className="grow">
-                      <span className="title">{row.group_name?.trim() || t.join.aGroup}</span>
-                      <span className="meta">{owed ? t.friends.owesYou : t.friends.youOwe}</span>
-                    </span>
-                    <span className={`amount ${owed ? 'pos' : 'neg'}`}>
-                      {money(net < 0n ? -net : net, row.currency, locale)}
-                    </span>
-                  </Link>
+                    <Link
+                      href={`/g/${row.group_id}`}
+                      className="item"
+                      style={{ padding: 0, flex: 1 }}
+                    >
+                      <span className="avatar" aria-hidden style={{ width: 38, height: 38 }}>
+                        {row.cover_emoji ?? '👥'}
+                      </span>
+                      <span className="grow">
+                        <span className="title">{row.group_name?.trim() || t.join.aGroup}</span>
+                        <span className="meta">{owed ? t.friends.owesYou : t.friends.youOwe}</span>
+                      </span>
+                      <span className={`amount ${owed ? 'pos' : 'neg'}`}>
+                        {money(net < 0n ? -net : net, row.currency, locale)}
+                      </span>
+                    </Link>
+                    <Link
+                      className="btn soft"
+                      style={{ marginInlineStart: 10 }}
+                      href={`/settle?group=${row.group_id}`}
+                    >
+                      {t.groupsDepth.personSettleIn}
+                    </Link>
+                  </div>
                 );
               })}
             </div>
           )}
         </section>
 
-        <Link className="btn" href="/settle">
-          {t.friends.settleUp}
-        </Link>
+        {totals.size > 0 ? (
+          <p className="muted">
+            {t.groupsDepth.personTotal}:{' '}
+            {[...totals]
+              .map(
+                ([code, net]) =>
+                  `${net < 0n ? '−' : '+'}${money(net < 0n ? -net : net, code, locale)}`,
+              )
+              .join(' · ')}
+          </p>
+        ) : null}
+
+        <div className="people">
+          <Link className="btn" href="/settle">
+            {t.friends.settleUp}
+          </Link>
+          <Link className="btn soft" href="/friends/add">
+            {t.groupsDepth.personAddExpense}
+          </Link>
+          <Link className="btn soft" href="/friends/merge">
+            {t.groupsDepth.personMerge}
+          </Link>
+        </div>
       </div>
       <aside className="detail" />
     </div>

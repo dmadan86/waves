@@ -101,6 +101,33 @@ export interface Settlement {
   allocations?: { expense_id: string; amount: string }[];
 }
 
+/** A payment screenshot on a settlement (`settlement_proofs`). */
+export interface SettlementProof {
+  id: string;
+  settlement_id: string;
+  group_id: string;
+  uploader_member_id: string;
+  storage_path: string;
+  created_at: string;
+}
+
+/** A pending "this is me" claim, as an admin sees it. */
+export interface PendingClaim {
+  id: string;
+  member_id: string;
+  ghost_name: string | null;
+  requester_name: string | null;
+  requested_name: string | null;
+  created_at: string;
+}
+
+/** The answer a claim call gives: `ok`, or a reason (`HAS_HISTORY`, `ALREADY_CLAIMED`, ...) a screen can word. */
+export interface ClaimVerdict {
+  ok: boolean;
+  reason?: string;
+  status?: string;
+}
+
 /** What a link shows before anybody has committed to joining. */
 export interface InvitePreview {
   group: {

@@ -14,10 +14,10 @@
  * start splitting tonight, not to fill in a contact book.
  */
 
-import { useState } from 'react';
+import { useEffect, useState } from 'react';
 import { useRouter } from 'next/navigation';
 
-import { GroupType } from '@waves/api-client';
+import { GroupType, type GroupRow } from '@waves/api-client';
 
 import { AppFrame } from '@/components/AppFrame';
 import { Section } from '@/components/Shell';
@@ -25,19 +25,34 @@ import { waves } from '@/lib/waves';
 import { useStrings } from '@/i18n-context';
 import { friendlyError } from '@/lib/errors';
 import { goAfterSave } from '@/lib/navigate';
+import { GroupExtraFields } from '@/components/GroupExtraFields';
+import {
+  DatesCheck,
+  EMOJI_CHOICES,
+  EMPTY_EXTRAS,
+  budgetMinor,
+  checkTripDates,
+  clonePeople,
+  createPatch,
+  extrasOf,
+  firstGrapheme,
+  hasDates,
+  type GroupExtras,
+} from '@/lib/groupSetup';
 import { X } from 'lucide-react';
 
 /** The currencies the picker offers. Anything else is set on the phone. */
 const CURRENCIES = ['INR', 'USD', 'EUR', 'GBP', 'AED', 'SGD', 'AUD', 'CAD', 'JPY'] as const;
 
-/** A few icons, so a group is recognisable in a list at a glance. */
-const EMOJI = ['🏖️', '🏠', '❤️', '🎉', '👥', '🍽️', '✈️', '🎬', '🏔️', '🛒'] as const;
-
 export default function NewGroupPage() {
-  return <AppFrame current={Section.Groups}>{() => <NewGroup />}</AppFrame>;
+  return (
+    <AppFrame current={Section.Groups}>
+      {({ profileId }) => <NewGroup profileId={profileId} />}
+    </AppFrame>
+  );
 }
 
-function NewGroup() {
+function NewGroup({ profileId }: { profileId: string }) {
   const { t } = useStrings();
   const router = useRouter();
 
@@ -48,8 +63,43 @@ function NewGroup() {
   const [simplify, setSimplify] = useState(true);
   const [people, setPeople] = useState<string[]>([]);
   const [person, setPerson] = useState('');
+  const [extras, setExtras] = useState<GroupExtras>(EMPTY_EXTRAS);
+  const [ownEmoji, setOwnEmoji] = useState('');
+  const [sources, setSources] = useState<GroupRow[]>([]);
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState<string | null>(null);
+
+  // Groups to copy from. A failed read just leaves the picker empty.
+  useEffect(() => {
+    let active = true;
+    void waves
+      .myGroups()
+      .then((rows) => {
+        if (active) setSources(rows.filter((row) => row.type !== GroupType.Company));
+      })
+      .catch(() => undefined);
+    return () => {
+      active = false;
+    };
+  }, []);
+
+  /** Copy a group's name, icon, type, currency, settings and the people still in it. */
+  const cloneFrom = async (sourceId: string) => {
+    const source = sources.find((row) => row.id === sourceId);
+    if (!source) return;
+    setName(source.name ?? '');
+    setEmoji(source.cover_emoji ?? '🏖️');
+    setCurrency(source.default_currency);
+    setType(source.type);
+    setSimplify(source.simplify_debts);
+    // Dates and budget belong to the trip that happened, not the next one.
+    setExtras({ ...extrasOf(source), startDate: '', endDate: '', budget: '' });
+    try {
+      setPeople(clonePeople(await waves.members(sourceId), profileId));
+    } catch {
+      setPeople([]);
+    }
+  };
 
   const types: { value: GroupType; label: string }[] = [
     { value: GroupType.Trip, label: t.newGroup.typeTrip },
@@ -68,8 +118,17 @@ function NewGroup() {
   };
 
   const create = async () => {
-    setBusy(true);
     setError(null);
+    if (hasDates(type)) {
+      const check = checkTripDates(extras.startDate, extras.endDate);
+      if (check === DatesCheck.Incomplete || check === DatesCheck.Order) {
+        setError(
+          check === DatesCheck.Order ? t.groupsDepth.datesOrder : t.groupsDepth.datesIncomplete,
+        );
+        return;
+      }
+    }
+    setBusy(true);
     let groupId: string;
     try {
       groupId = await waves.createGroup({
@@ -96,6 +155,16 @@ function NewGroup() {
     // first would still be sitting there. So whatever happens next, this goes
     // to the group, where whoever is missing can be added without starting
     // over.
+    // The optional fields ride behind the create, so a refusal of one of them
+    // can never cost the group itself; the settings page is where it is retried.
+    try {
+      const patch = createPatch(type, extras, Intl.DateTimeFormat().resolvedOptions().timeZone);
+      if (Object.keys(patch).length > 0) await waves.updateGroup(groupId, patch);
+      const cap = type === GroupType.Trip ? budgetMinor(extras.budget, currency) : null;
+      if (cap !== null) await waves.setGroupBudget({ groupId, amountMinor: cap, currency });
+    } catch {
+      // Swallowed for the same reason as the people below.
+    }
     try {
       // Together, not one after another: each is a round trip and the page is
       // waiting on all of them before it can leave.
@@ -127,10 +196,28 @@ function NewGroup() {
             />
           </label>
 
+          {sources.length > 0 ? (
+            <label className="field">
+              <span className="field-label">{t.groupsDepth.cloneLabel}</span>
+              <select
+                defaultValue=""
+                onChange={(event) => event.target.value && void cloneFrom(event.target.value)}
+              >
+                <option value="">{t.groupsDepth.cloneNone}</option>
+                {sources.map((row) => (
+                  <option key={row.id} value={row.id}>
+                    {row.cover_emoji ?? '👥'} {row.name?.trim() || t.join.aGroup}
+                  </option>
+                ))}
+              </select>
+              <span className="faint">{t.groupsDepth.cloneBody}</span>
+            </label>
+          ) : null}
+
           <div className="field">
             <span className="field-label">{t.newGroup.emojiLabel}</span>
             <div className="people">
-              {EMOJI.map((icon) => (
+              {EMOJI_CHOICES.map((icon) => (
                 <button
                   key={icon}
                   type="button"
@@ -142,6 +229,17 @@ function NewGroup() {
                 </button>
               ))}
             </div>
+            <input
+              value={ownEmoji}
+              aria-label={t.groupsDepth.emojiOwn}
+              placeholder={t.groupsDepth.emojiOwn}
+              style={{ marginBlockStart: 8, maxWidth: 220 }}
+              onChange={(event) => {
+                setOwnEmoji(event.target.value);
+                const own = firstGrapheme(event.target.value);
+                if (own) setEmoji(own);
+              }}
+            />
           </div>
 
           <div className="field">
@@ -183,6 +281,8 @@ function NewGroup() {
               <span className="faint"> {t.newGroup.simplifyBody}</span>
             </span>
           </label>
+
+          <GroupExtraFields type={type} currency={currency} value={extras} onChange={setExtras} />
         </section>
 
         <section className="panel">

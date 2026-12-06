@@ -18,6 +18,7 @@ import { AppFrame } from '@/components/AppFrame';
 import { Section } from '@/components/Shell';
 import { SkeletonRows } from '@/components/Skeleton';
 import { initialOf } from '@/lib/memberLabel';
+import { sortRows, splitTotals, type ListSort } from '@/lib/listSort';
 import { waves } from '@/lib/waves';
 import { money } from '@/lib/money';
 import { plural } from '@/i18n';
@@ -31,6 +32,7 @@ interface Person {
   isGhost: boolean;
   groupCount: number;
   onlyGroupId: string | null;
+  memberId: string;
   /** One entry per currency this person and I are out of balance in. */
   nets: { currency: string; net: bigint }[];
 }
@@ -43,6 +45,9 @@ function Friends({ query }: { query: string }) {
   const { t, locale } = useStrings();
   const [rows, setRows] = useState<PersonBalanceRow[]>([]);
   const [loading, setLoading] = useState(true);
+  const [sort, setSort] = useState<ListSort>('money');
+  const [reminded, setReminded] = useState<ReadonlySet<string>>(new Set());
+  const [remindError, setRemindError] = useState<string | null>(null);
 
   useEffect(() => {
     let active = true;
@@ -62,7 +67,47 @@ function Friends({ query }: { query: string }) {
   const people = useMemo(() => groupByPerson(rows), [rows]);
 
   const q = query.trim().toLowerCase();
-  const shown = q ? people.filter((person) => person.name.toLowerCase().includes(q)) : people;
+  const shown = useMemo(
+    () =>
+      sortRows(
+        (q ? people.filter((person) => person.name.toLowerCase().includes(q)) : people).map(
+          (person) => ({ ...person, at: null }),
+        ),
+        sort,
+      ),
+    [people, q, sort],
+  );
+  const totals = useMemo(() => splitTotals(shown), [shown]);
+
+  async function remind(person: Person) {
+    const owed = person.nets.find((row) => row.net > 0n);
+    if (!owed || !person.onlyGroupId) return;
+    setRemindError(null);
+    try {
+      await waves.nudgeToSettle({
+        groupId: person.onlyGroupId,
+        toMemberId: person.memberId,
+        currency: owed.currency,
+      });
+      setReminded((prev) => new Set(prev).add(person.key));
+    } catch (caught) {
+      // The one-a-day rule already sent today's reminder: that is "reminded", not a failure.
+      if (String(caught instanceof Error ? caught.message : caught).includes('NUDGE_RATE_LIMIT'))
+        setReminded((prev) => new Set(prev).add(person.key));
+      else setRemindError(t.groupsList.remindFailed);
+    }
+  }
+  const totalLine = (label: string, map: Map<string, bigint>, cls: string) =>
+    map.size === 0 ? null : (
+      <span>
+        <span className="faint">{label} </span>
+        {[...map].map(([currency, amount]) => (
+          <span key={currency} className={`amount ${cls}`} style={{ marginInlineEnd: 8 }}>
+            {money(amount, currency, locale)}
+          </span>
+        ))}
+      </span>
+    );
 
   return (
     <div className="app-body">
@@ -84,7 +129,24 @@ function Friends({ query }: { query: string }) {
           </div>
         </div>
 
+        {!loading && shown.length > 0 ? (
+          <section className="panel" aria-label={t.friends.title}>
+            <div style={{ display: 'flex', flexWrap: 'wrap', gap: 16 }}>
+              {totalLine(t.groupsList.totalOwedToYou, totals.owedToMe, 'pos')}
+              {totalLine(t.groupsList.totalYouOwe, totals.iOwe, 'neg')}
+            </div>
+            <label className="field row-field" style={{ marginBlockStart: 8 }}>
+              <span className="field-label">{t.groupsList.sortLabel}</span>
+              <select value={sort} onChange={(event) => setSort(event.target.value as ListSort)}>
+                <option value="money">{t.groupsList.sortMoney}</option>
+                <option value="name">{t.groupsList.sortName}</option>
+              </select>
+            </label>
+          </section>
+        ) : null}
+
         <section className="panel">
+          {remindError ? <p className="error">{remindError}</p> : null}
           {loading ? (
             <SkeletonRows rows={6} />
           ) : shown.length === 0 ? (
@@ -102,6 +164,11 @@ function Friends({ query }: { query: string }) {
                     </span>
                     <span className="grow">
                       <span className="title">{person.name}</span>
+                      {person.isGhost ? (
+                        <span className="chip" style={{ marginInlineStart: 6 }}>
+                          {t.groupsList.notJoined}
+                        </span>
+                      ) : null}
                       <span className="meta">
                         {plural(locale, person.groupCount, t.friends.inGroups)}
                       </span>
@@ -131,6 +198,23 @@ function Friends({ query }: { query: string }) {
                       })}
                     </span>
                   </Link>
+                  {person.nets.some((row) => row.net > 0n) &&
+                  person.onlyGroupId &&
+                  !person.isGhost ? (
+                    <button
+                      type="button"
+                      className="btn soft"
+                      disabled={reminded.has(person.key)}
+                      onClick={() => void remind(person)}
+                    >
+                      {reminded.has(person.key) ? t.groupsList.reminded : t.groupsList.remind}
+                    </button>
+                  ) : null}
+                  {person.isGhost && person.onlyGroupId ? (
+                    <Link className="btn soft" href={`/g/${person.onlyGroupId}/invite`}>
+                      {t.groupsList.invite}
+                    </Link>
+                  ) : null}
                   <Link className="btn soft" href="/settle">
                     {t.friends.settleUp}
                   </Link>
@@ -159,6 +243,7 @@ function groupByPerson(rows: readonly PersonBalanceRow[]): Person[] {
         isGhost: row.is_ghost,
         groupCount: row.group_count,
         onlyGroupId: row.only_group_id,
+        memberId: row.member_id,
         nets: [],
       };
       byPerson.set(row.person_key, person);

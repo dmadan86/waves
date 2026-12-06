@@ -125,8 +125,53 @@ import { meEn, type MeStrings } from './i18n-me';
 import { companyTa, meTa } from './i18n-company-ta';
 import { companyHi, meHi } from './i18n-company-hi';
 import { companyAr, meAr } from './i18n-company-ar';
+import {
+  groupsIoEn,
+  groupsIoTa,
+  groupsIoHi,
+  groupsIoAr,
+  type GroupsIoStrings,
+} from './i18n-groups-io';
+import {
+  groupsDepthEn,
+  groupsDepthTa,
+  groupsDepthHi,
+  groupsDepthAr,
+  type GroupsDepthStrings,
+} from './i18n-groups';
+import {
+  groupsListEn,
+  groupsListTa,
+  groupsListHi,
+  groupsListAr,
+  type GroupsListStrings,
+} from './i18n-groups-list';
+import {
+  groupsPeopleEn,
+  groupsPeopleTa,
+  groupsPeopleHi,
+  groupsPeopleAr,
+  type GroupsPeopleStrings,
+} from './i18n-groups-people';
+import {
+  groupsToolsEn,
+  groupsToolsTa,
+  groupsToolsHi,
+  groupsToolsAr,
+  type GroupsToolsStrings,
+} from './i18n-groups-tools';
 
 export interface WebStrings {
+  /** Export, invite and join depth (web parity batch 4). */
+  groupsIo: GroupsIoStrings;
+  /** Group setup, settle, people depth (web parity batch 4). */
+  groupsDepth: GroupsDepthStrings;
+  /** Groups list, activity, friends, home depth (web parity batch 4). */
+  groupsList: GroupsListStrings;
+  /** Member lifecycle and blocking (web parity batch 4). */
+  groupsPeople: GroupsPeopleStrings;
+  /** Recurring create/edit, import, trip budgets, plan share (web parity batch 4). */
+  groupsTools: GroupsToolsStrings;
   company: CompanyStrings;
   me: MeStrings;
   /** The page somebody reaches by typing the domain in. */
@@ -1476,6 +1521,11 @@ export interface WebStrings {
 }
 
 const en: WebStrings = {
+  groupsIo: groupsIoEn,
+  groupsDepth: groupsDepthEn,
+  groupsList: groupsListEn,
+  groupsPeople: groupsPeopleEn,
+  groupsTools: groupsToolsEn,
   company: companyEn,
   me: meEn,
   home: {
@@ -2609,6 +2659,11 @@ const en: WebStrings = {
 };
 
 const ta: WebStrings = {
+  groupsIo: groupsIoTa,
+  groupsDepth: groupsDepthTa,
+  groupsList: groupsListTa,
+  groupsPeople: groupsPeopleTa,
+  groupsTools: groupsToolsTa,
   company: companyTa,
   me: meTa,
   home: {
@@ -3754,6 +3809,11 @@ const ta: WebStrings = {
 };
 
 const hi: WebStrings = {
+  groupsIo: groupsIoHi,
+  groupsDepth: groupsDepthHi,
+  groupsList: groupsListHi,
+  groupsPeople: groupsPeopleHi,
+  groupsTools: groupsToolsHi,
   company: companyHi,
   me: meHi,
   home: {
@@ -4865,6 +4925,11 @@ const hi: WebStrings = {
 };
 
 const ar: WebStrings = {
+  groupsIo: groupsIoAr,
+  groupsDepth: groupsDepthAr,
+  groupsList: groupsListAr,
+  groupsPeople: groupsPeopleAr,
+  groupsTools: groupsToolsAr,
   company: companyAr,
   me: meAr,
   home: {
