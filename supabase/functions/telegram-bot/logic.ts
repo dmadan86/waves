@@ -216,3 +216,8 @@ export async function mutationId(chatId: number, updateId: number): Promise<stri
   const hex = [...digest.slice(0, 16)].map((b) => b.toString(16).padStart(2, '0')).join('');
   return `${hex.slice(0, 8)}-${hex.slice(8, 12)}-${hex.slice(12, 16)}-${hex.slice(16, 20)}-${hex.slice(20, 32)}`;
 }
+
+/** A `startgroup` payload worth keeping as a chat's source: letters, digits, `_` and `-`, up to 64. */
+export function sanitizeSource(raw: string | undefined | null): string | null {
+  return raw && /^[A-Za-z0-9_-]{1,64}$/.test(raw) ? raw : null;
+}

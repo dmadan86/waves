@@ -133,13 +133,17 @@ link was placed (`web`, `ig_bio`, `invite_screen`, `reddit_launch`). After the
 bot is added, Telegram sends it `/start <source>` in the group; the bot answers
 the usual hello. `?start=<source>` is the same for a private chat.
 
-## Events (not built: needs a migration)
+## Events
 
-Wanted: `bot_chat_created`, `bot_member_joined`, `bot_expense_recorded`,
-`bot_claim_opened`, `bot_claim_completed`, each with the startgroup source. The
-first-party table `app_events` only accepts four event names (a CHECK
-constraint and the `waves_track_event` allow-list, props keys `method`,
-`source`, `screen`, `medium`, `campaign`), and `telegram_chats` has nowhere to
-keep the source, so this needs a migration: widen both lists, add
-`telegram_chats.source`, and let the bot (service role) insert rows. Deliberately
-left out of this change.
+The bot (service role) inserts rows straight into `app_events`: `bot_chat_created`,
+`bot_member_joined` (props `via` = `join` or `message`), `bot_expense_recorded`
+(`members`), `bot_claim_opened` (a claim link was issued) and `bot_claim_completed`
+(written by `invite-accept` when a claim token is redeemed). Each carries `source`
+when the chat has one. They are in the `app_events_name_known` CHECK but not in
+`waves_track_event`'s allow-list, so no client can send them.
+
+`telegram_chats.source` is the sanitized `startgroup` payload (`[A-Za-z0-9_-]{1,64}`,
+else none). Telegram sends `/start <payload>` into the group when the bot is added,
+so a valid payload creates the chat right then (same daily cap) and records
+`bot_chat_created`; a bare `/start` still writes nothing. A failing event insert is
+logged (code only) and never changes the reply.

@@ -152,14 +152,18 @@ export async function handleInviteAccept(
     // The one ghost a verified Telegram claim token names (signed by the bot in a private chat
     // with that person, for this group's chat, unexpired). Only this may be taken without an admin.
     let verified: string | null = null;
+    let claimSource: string | null = null;
     const claim = claimToken ? await verifyClaim(deps.claimSecret, claimToken, Date.now()) : null;
     if (claim && claimable.some((c) => c.memberId === claim.memberId)) {
       const { data: tgChat } = await service
         .from('telegram_chats')
-        .select('chat_id')
+        .select('chat_id, source')
         .eq('group_id', invite.group_id)
         .maybeSingle();
-      if (tgChat && Number(tgChat.chat_id) === claim.chatId) verified = claim.memberId;
+      if (tgChat && Number(tgChat.chat_id) === claim.chatId) {
+        verified = claim.memberId;
+        claimSource = (tgChat as { source?: string | null }).source ?? null;
+      }
     }
 
     if (body.mode !== 'join') {
@@ -213,6 +217,18 @@ export async function handleInviteAccept(
       }
       memberId = verified;
       tookPlaceholder = true;
+      // First-party event; a failure here must never undo or fail the claim.
+      try {
+        const { error: eventError } = await service.from('app_events').insert({
+          install_id: crypto.randomUUID(),
+          profile_id: profileId,
+          name: 'bot_claim_completed',
+          props: claimSource ? { source: claimSource } : {},
+        });
+        if (eventError) console.error('invite-accept event failed', eventError.code ?? 'DB');
+      } catch {
+        console.error('invite-accept event failed', 'THROWN');
+      }
     } else if (body.claimMemberId) {
       const ghost = (members ?? []).find(
         (member) => member.id === body.claimMemberId && member.profile_id === null,

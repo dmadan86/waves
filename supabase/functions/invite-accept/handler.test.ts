@@ -38,6 +38,8 @@ interface Options {
   anonymous?: boolean | null;
   noUser?: boolean;
   telegramChat?: number;
+  telegramSource?: string | null;
+  failEvents?: boolean;
   members?: { id: string; ghost_name: string | null; profile_id: string | null }[];
   joinResult?: { data: unknown; error: { message: string } | null };
   claimResult?: { data: unknown; error: { message: string } | null };
@@ -73,7 +75,7 @@ function harness(options: Options = {}) {
           state.name === 'telegram_chats'
             ? options.telegramChat === undefined
               ? null
-              : { chat_id: options.telegramChat }
+              : { chat_id: options.telegramChat, source: options.telegramSource ?? null }
             : state.name === 'invites'
               ? { ...INVITE, company_vendor_id: options.vendorInvite ? 'v-1' : null }
               : {
@@ -86,6 +88,7 @@ function harness(options: Options = {}) {
         error: null,
       }),
       insert: async (row: unknown) => {
+        if (state.name === 'app_events' && options.failEvents) throw new Error('db down');
         inserts.push({ table: state.name, row });
         return { data: null, error: null };
       },
@@ -379,6 +382,34 @@ describe('a Telegram claim token is the only way to take a ghost without an admi
       expect(body.pending).toBe(true);
       expect(h.rpc).not.toHaveBeenCalledWith('waves_take_own_placeholder', expect.anything());
     }
+  });
+
+  it('records bot_claim_completed with the chat source, once, when the token is redeemed', async () => {
+    const h = harness({ members: ghosts, telegramChat: -100, telegramSource: 'reddit_dec' });
+    const token = `t~${await signClaim(SECRET, { memberId: 'm-sam', chatId: -100 }, Date.now())}`;
+    await handleInviteAccept(join(token), withSecret(h));
+    const events = h.inserts.filter((i) => i.table === 'app_events');
+    expect(events).toHaveLength(1);
+    expect(events[0]!.row).toMatchObject({
+      name: 'bot_claim_completed',
+      profile_id: 'u-1',
+      props: { source: 'reddit_dec' },
+    });
+    // A replay is refused and records nothing more.
+    await handleInviteAccept(join(token), withSecret(h));
+    expect(h.inserts.filter((i) => i.table === 'app_events')).toHaveLength(1);
+  });
+
+  it('records no event for an unverified claim, and a failing event never fails the claim', async () => {
+    const plain = harness({ members: ghosts, telegramChat: -100 });
+    await handleInviteAccept(join('t'), withSecret(plain));
+    expect(plain.inserts.some((i) => i.table === 'app_events')).toBe(false);
+
+    const h = harness({ members: ghosts, telegramChat: -100, failEvents: true });
+    const token = `t~${await signClaim(SECRET, { memberId: 'm-sam', chatId: -100 }, Date.now())}`;
+    const res = await handleInviteAccept(join(token), withSecret(h));
+    expect(res.status).toBe(200);
+    expect(await res.json()).toMatchObject({ memberId: 'm-sam', claimed: true });
   });
 
   it('works once: a replay finds the place already taken', async () => {

@@ -143,3 +143,48 @@ describe('writing for the chat', () => {
     expect(after.rows).toEqual([]);
   });
 });
+
+describe('telegram events', () => {
+  const insertEvent = (name: string, props: unknown = {}) =>
+    client.query(`INSERT INTO app_events (install_id, name, props) VALUES ($1, $2, $3)`, [
+      randomUUID(),
+      name,
+      JSON.stringify(props),
+    ]);
+
+  it.each([
+    'bot_chat_created',
+    'bot_member_joined',
+    'bot_expense_recorded',
+    'bot_claim_opened',
+    'bot_claim_completed',
+  ])('app_events accepts %s from the service writer', async (name) => {
+    await insertEvent(name, { source: 'hn' });
+    const { rows } = await client.query(
+      `SELECT props FROM app_events WHERE name = $1 ORDER BY id DESC LIMIT 1`,
+      [name],
+    );
+    expect(rows[0].props).toEqual({ source: 'hn' });
+  });
+
+  it('still refuses an unknown name, and clients cannot send bot events', async () => {
+    await expect(insertEvent('bot_unknown')).rejects.toThrow(/app_events_name_known/);
+    await expect(
+      client.query(`SELECT public.waves_track_event($1, 'bot_chat_created')`, [randomUUID()]),
+    ).rejects.toThrow(/UNKNOWN_EVENT/);
+  });
+
+  it('telegram_chats.source is nullable and capped at 64 characters', async () => {
+    const insert = async (source: string | null) => {
+      const id = randomUUID();
+      await client.query(`INSERT INTO groups (id, name, type) VALUES ($1, 'g', 'friends')`, [id]);
+      return client.query(
+        `INSERT INTO telegram_chats (chat_id, group_id, source) VALUES ($1, $2, $3)`,
+        [-(Math.floor(Math.random() * 1e9) + 1e9), id, source],
+      );
+    };
+    await insert(null);
+    await insert('a'.repeat(64));
+    await expect(insert('a'.repeat(65))).rejects.toThrow(/telegram_chats_source_check/);
+  });
+});

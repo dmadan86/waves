@@ -4298,6 +4298,7 @@ model TelegramChat {
   chatId    BigInt   @id @map("chat_id")
   groupId   String   @unique @map("group_id") @db.Uuid
   title     String?
+  source    String?
   createdAt DateTime @default(now()) @map("created_at") @db.Timestamptz(6)
 
   group Group          @relation(fields: [groupId], references: [id], onDelete: Cascade)

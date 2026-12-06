@@ -32,6 +32,7 @@ import {
   money,
   mutationId,
   planExpense,
+  sanitizeSource,
   START_TEXT,
   type ChatMember,
 } from './logic.ts';
@@ -63,6 +64,16 @@ export interface TgUpdate {
   };
 }
 
+export type BotEvent =
+  'bot_chat_created' | 'bot_member_joined' | 'bot_expense_recorded' | 'bot_claim_opened';
+
+export interface ChatRow {
+  groupId: string;
+  currency: string;
+  /** The sanitized `startgroup` payload the chat was created with. */
+  source?: string | null;
+}
+
 export interface MemberRow extends ChatMember {
   readonly isGhost: boolean;
   readonly rail: string | null;
@@ -84,8 +95,15 @@ export interface ApplyExpenseInput {
 
 /** Everything the bot reads and writes. The real one is store.ts; tests use a fake. */
 export interface Store {
-  chat(chatId: number): Promise<{ groupId: string; currency: string } | null>;
-  createChat(chatId: number, title: string, currency: string): Promise<string>;
+  chat(chatId: number): Promise<ChatRow | null>;
+  createChat(
+    chatId: number,
+    title: string,
+    currency: string,
+    source: string | null,
+  ): Promise<string>;
+  /** First-party analytics row (`app_events`). Callers must never let a failure reach the reply. */
+  recordEvent(name: BotEvent, props: Record<string, string | number>): Promise<void>;
   members(groupId: string): Promise<MemberRow[]>;
   linkedMember(chatId: number, tgUserId: number): Promise<string | null>;
   addGhost(chatId: number, groupId: string, tgUserId: number, name: string): Promise<string>;
@@ -93,7 +111,8 @@ export interface Store {
   chatsCreatedSince(sinceIso: string): Promise<number>;
   /** The group's durable join token: reused when it exists, minted once when it does not. */
   joinToken(groupId: string): Promise<string | null>;
-  applyExpense(input: ApplyExpenseInput): Promise<void>;
+  /** False when the RPC reports a replay (Telegram retried the update); anything else is a fresh write. */
+  applyExpense(input: ApplyExpenseInput): Promise<boolean | void>;
   balances(groupId: string): Promise<{ net: NetBalances; edges: PairwiseEdge[] }>;
   lastExpense(
     groupId: string,
@@ -162,6 +181,20 @@ export async function handleTelegram(request: Request, deps: Deps): Promise<Resp
 
 type Reply = (chatId: number, text: string) => Promise<void>;
 
+/** Record an event; a failure is logged (code only) and never reaches the reply. */
+async function track(
+  deps: Deps,
+  name: BotEvent,
+  source: string | null | undefined,
+  extra: Record<string, string | number> = {},
+): Promise<void> {
+  try {
+    await deps.store.recordEvent(name, { ...(source ? { source } : {}), ...extra });
+  } catch (error) {
+    console.error('telegram-bot event failed', (error as { code?: string }).code ?? 'UNKNOWN');
+  }
+}
+
 async function route(update: TgUpdate, deps: Deps, reply: Reply): Promise<void> {
   const joined = update.my_chat_member;
   if (
@@ -197,6 +230,19 @@ async function route(update: TgUpdate, deps: Deps, reply: Reply): Promise<void> 
   }
 
   if (verb === 'start' || verb === 'help') {
+    // "t.me/<bot>?startgroup=<payload>" makes Telegram send "/start <payload>" here: that is
+    // the one moment the source is known, so a valid payload maps the chat now.
+    const source = verb === 'start' ? sanitizeSource(command?.[3]?.trim()) : null;
+    if (source) {
+      const known = await deps.store.chat(chatId);
+      const made = known
+        ? null
+        : await ensureChat(deps, chatId, message.chat.title ?? 'Telegram group', null, source);
+      if (made === 'busy') {
+        await reply(chatId, 'Waves is busy, please try again tomorrow');
+        return;
+      }
+    }
     await reply(chatId, verb === 'help' ? HELP_TEXT : START_TEXT);
     return;
   }
@@ -228,6 +274,12 @@ async function route(update: TgUpdate, deps: Deps, reply: Reply): Promise<void> 
     return;
   }
 
+  if (ctx.newMember) {
+    await track(deps, 'bot_member_joined', ctx.source, {
+      via: verb === 'join' ? 'join' : 'message',
+    });
+  }
+
   if (command) {
     if (verb === 'join')
       return reply(chatId, `Added ${senderName}. I will include you when expenses are split.`);
@@ -250,7 +302,7 @@ async function route(update: TgUpdate, deps: Deps, reply: Reply): Promise<void> 
   const currency = plan.currency ?? ctx.currency;
   const expenseId = deps.newId();
   const shares = equalShares(plan.amountMinor, currency, plan.participantIds, expenseId);
-  await store.applyExpense({
+  const written = await store.applyExpense({
     groupId: ctx.groupId,
     expenseId,
     authorMemberId: ctx.memberId,
@@ -262,6 +314,8 @@ async function route(update: TgUpdate, deps: Deps, reply: Reply): Promise<void> 
     clientMutationId: await mutationId(chatId, update.update_id),
     expenseDate: deps.now().toISOString().slice(0, 10),
   });
+  if (written !== false)
+    await track(deps, 'bot_expense_recorded', ctx.source, { members: shares.size });
 
   const names = new Map(members.map((m) => [m.id, m.name]));
   const each = shares.size > 0 ? [...shares.values()][0] : 0n;
@@ -288,6 +342,29 @@ interface Ctx {
   groupId: string;
   memberId: string;
   currency: string;
+  source: string | null;
+  /** The sender was linked just now. */
+  newMember: boolean;
+}
+
+/** Map the chat to a group, creating it (and counting it) on first use. */
+async function ensureChat(
+  deps: Deps,
+  chatId: number,
+  title: string,
+  known: ChatRow | null,
+  source: string | null,
+): Promise<(ChatRow & { source: string | null }) | 'busy'> {
+  if (known) return { ...known, source: known.source ?? null };
+  const { store } = deps;
+  const configured = Number(deps.env('TELEGRAM_MAX_NEW_CHATS_PER_DAY'));
+  const cap =
+    Number.isFinite(configured) && configured > 0 ? configured : DEFAULT_MAX_NEW_CHATS_PER_DAY;
+  const since = new Date(deps.now().getTime() - 24 * 60 * 60 * 1000).toISOString();
+  if ((await store.chatsCreatedSince(since)) >= cap) return 'busy';
+  const groupId = await store.createChat(chatId, title.slice(0, 100), 'USD', source);
+  await track(deps, 'bot_chat_created', source);
+  return { groupId, currency: 'USD', source };
 }
 
 /** Map the chat to a group and the sender to a member, creating each on first use. */
@@ -296,25 +373,19 @@ async function ensureSender(
   chatId: number,
   title: string,
   from: TgUser,
-  known: { groupId: string; currency: string } | null,
+  known: ChatRow | null,
 ): Promise<Ctx | 'full' | 'busy'> {
   const { store } = deps;
-  let groupId = known?.groupId;
-  const currency = known?.currency ?? 'USD';
-  if (!groupId) {
-    const configured = Number(deps.env('TELEGRAM_MAX_NEW_CHATS_PER_DAY'));
-    const cap =
-      Number.isFinite(configured) && configured > 0 ? configured : DEFAULT_MAX_NEW_CHATS_PER_DAY;
-    const since = new Date(deps.now().getTime() - 24 * 60 * 60 * 1000).toISOString();
-    if ((await store.chatsCreatedSince(since)) >= cap) return 'busy';
-    groupId = await store.createChat(chatId, title.slice(0, 100), currency);
-  }
+  const chat = await ensureChat(deps, chatId, title, known, null);
+  if (chat === 'busy') return 'busy';
+  const { groupId, currency, source } = chat;
   let memberId = await store.linkedMember(chatId, from.id);
+  const newMember = !memberId;
   if (!memberId) {
     if ((await store.members(groupId)).length >= MAX_MEMBERS_PER_CHAT) return 'full';
     memberId = await store.addGhost(chatId, groupId, from.id, memberNameFrom(from));
   }
-  return { groupId, memberId, currency };
+  return { groupId, memberId, currency, source, newMember };
 }
 
 /**
@@ -350,6 +421,7 @@ async function claimText(deps: Deps, groupChatId: number, from: TgUser): Promise
       { memberId: me.id, chatId: groupChatId },
       deps.now().getTime(),
     );
+    await track(deps, 'bot_claim_opened', known.source);
     const base = deps.env('WAVES_WEB_URL') ?? 'https://app.wavs.co.in';
     return [
       `Open this to keep your history as ${me.name} in Waves. The link works for 30 minutes. Keep it private, whoever opens it first gets the place:`,
