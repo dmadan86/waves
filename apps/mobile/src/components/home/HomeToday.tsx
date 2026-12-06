@@ -6,6 +6,7 @@
 import { useEffect, useMemo, useState } from 'react';
 import Ionicons from '@expo/vector-icons/Ionicons';
 import { View } from 'react-native';
+import Animated, { FadeIn, FadeOut, LinearTransition } from 'react-native-reanimated';
 
 import { iconSize, Text, useTheme } from '@waves/ui';
 import type { PersonalRecurring, PersonalTxn } from '@waves/core';
@@ -34,7 +35,9 @@ import {
   type Need,
   type PersonNeed,
 } from '@/lib/homeToday';
+import { EASE_OUT } from '@/lib/anim';
 import { router } from '@/lib/navigation';
+import { useReducedMotion } from '@/lib/reducedMotion';
 import { useNudge } from '@/lib/nudge';
 import { useUndoableAction } from '@/lib/useUndoableAction';
 import { useToast } from '@/lib/toast';
@@ -209,6 +212,7 @@ export function NeedsYouCard({
   }, [rowsJson, total]);
 
   const settled = items.length === 0 && !prompt;
+  const reduceMotion = useReducedMotion();
   return (
     <View style={{ gap: theme.spacing.sm }}>
       {settled || all ? null : (
@@ -238,19 +242,25 @@ export function NeedsYouCard({
           </View>
         ) : (
           items.map((need, i) => (
-            <NeedRow
+            // A paid row leaves and the rows below slide up into its place.
+            <Animated.View
               key={need.key}
-              need={need}
-              first={i === 0}
-              hidden={hidden}
-              locale={locale}
-              onMarkPaid={async () => {
-                const rule = ledger.recurrings.find((r) => r.id === need.bill?.ruleId);
-                if (rule && need.bill) {
-                  await post(rule, need.bill.date);
-                }
-              }}
-            />
+              layout={reduceMotion ? undefined : LinearTransition.duration(250).easing(EASE_OUT)}
+              exiting={reduceMotion ? undefined : FadeOut.duration(200)}
+            >
+              <NeedRow
+                need={need}
+                first={i === 0}
+                hidden={hidden}
+                locale={locale}
+                onMarkPaid={async () => {
+                  const rule = ledger.recurrings.find((r) => r.id === need.bill?.ruleId);
+                  if (rule && need.bill) {
+                    await post(rule, need.bill.date);
+                  }
+                }}
+              />
+            </Animated.View>
           ))
         )}
         {prompt ? (
@@ -307,6 +317,11 @@ function NeedRow({
   const remindPending = undoable.isPending(nudgeKey);
   const paidPending = bill ? undoable.isPending(`paid:${bill.ruleId}:${bill.date}`) : false;
   const [paying, setPaying] = useState(false);
+  // Marked paid and written: keep the strip until the row leaves the list.
+  const [committed, setCommitted] = useState(false);
+  // Only a row the user acted on crossfades; the list's first paint does not.
+  const [touched, setTouched] = useState(false);
+  const reduceMotion = useReducedMotion();
   const money = (amount: bigint, currency: string): string =>
     hidden ? BALANCE_MASK : plainAmount(amount, currency, locale);
 
@@ -337,10 +352,20 @@ function NeedRow({
         ? () => undoable.undo(paidKey)
         : () => {
             setPaying(true);
-            undoable.run(() => onMarkPaid().catch(() => {}), {
-              key: paidKey,
-              message: fill(t.common.markedPaid, { title: bill.title }),
-            });
+            setTouched(true);
+            // The write waits on the strip's Undo (the same scheduler as before), then runs as today.
+            undoable.run(
+              () => {
+                setCommitted(true);
+                return onMarkPaid().catch(() => setCommitted(false));
+              },
+              {
+                key: paidKey,
+                message: fill(t.common.markedPaid, { title: bill.title }),
+                delayMs: 3000,
+                toast: false,
+              },
+            );
             setPaying(false);
           };
     } else {
@@ -396,38 +421,71 @@ function NeedRow({
     open = onPress;
   }
 
+  const crossfade = touched && !reduceMotion ? FadeIn.duration(200) : undefined;
+  // The exit must be set before the first tap: that tap swaps the row in the same render.
+  const crossfadeOut = reduceMotion ? undefined : FadeOut.duration(200);
+  if (bill && need.action === 'markPaid' && (paidPending || committed)) {
+    const paidTitle = fill(t.common.markedPaid, { title: bill.title });
+    return (
+      <Animated.View key="paid" entering={crossfade} exiting={crossfadeOut}>
+        <ListItem
+          accessibilityLabel={paidTitle}
+          divider={!first}
+          leading={
+            <RowTile tint={theme.color.positiveSoft}>
+              <Ionicons name="checkmark-circle" size={iconSize.md} color={theme.color.positive} />
+            </RowTile>
+          }
+          title={paidTitle}
+          // A blank second line keeps the strip as tall as the bill row at large text sizes.
+          subtitle={sub ? '\u00A0' : undefined}
+          trailing={
+            <ListPill
+              label={t.voice.autoUndo}
+              accessibilityLabel={`${t.voice.autoUndo}, ${paidTitle}`}
+              disabled={!paidPending}
+              onPress={onPress}
+            />
+          }
+        />
+      </Animated.View>
+    );
+  }
+
   return (
-    <ListItem
-      accessibilityLabel={title}
-      onPress={open}
-      divider={!first}
-      leading={
-        person ? (
-          <PersonAvatar name={person.name} avatarUrl={person.avatarUrl} size={LIST_TILE} />
-        ) : (
-          <RowTile tint={tint.bg}>
-            <Ionicons name={icon} size={iconSize.md} color={tint.ink} />
-          </RowTile>
-        )
-      }
-      title={title}
-      subtitle={sub || undefined}
-      trailing={
-        <View style={{ flexDirection: 'row', alignItems: 'center', gap: theme.spacing.sm }}>
-          {billAmount ? <Text style={{ fontWeight: '600' }}>{billAmount}</Text> : null}
-          <ListPill
-            label={label}
-            accessibilityLabel={`${label}, ${title}`}
-            disabled={
-              paying ||
-              nudge.pending ||
-              (need.kind === 'owed' && nudge.outcome?.ok === true && !remindPending)
-            }
-            onPress={onPress}
-            filled={need.action === 'pay'}
-          />
-        </View>
-      }
-    />
+    <Animated.View key="row" entering={crossfade} exiting={crossfadeOut}>
+      <ListItem
+        accessibilityLabel={title}
+        onPress={open}
+        divider={!first}
+        leading={
+          person ? (
+            <PersonAvatar name={person.name} avatarUrl={person.avatarUrl} size={LIST_TILE} />
+          ) : (
+            <RowTile tint={tint.bg}>
+              <Ionicons name={icon} size={iconSize.md} color={tint.ink} />
+            </RowTile>
+          )
+        }
+        title={title}
+        subtitle={sub || undefined}
+        trailing={
+          <View style={{ flexDirection: 'row', alignItems: 'center', gap: theme.spacing.sm }}>
+            {billAmount ? <Text style={{ fontWeight: '600' }}>{billAmount}</Text> : null}
+            <ListPill
+              label={label}
+              accessibilityLabel={`${label}, ${title}`}
+              disabled={
+                paying ||
+                nudge.pending ||
+                (need.kind === 'owed' && nudge.outcome?.ok === true && !remindPending)
+              }
+              onPress={onPress}
+              filled={need.action === 'pay'}
+            />
+          </View>
+        }
+      />
+    </Animated.View>
   );
 }

@@ -313,11 +313,13 @@ function RentalsBody() {
         ) : null}
         <RentSummaryCard
           label={c.collectedLabel}
-          amount={`${fmt(shown.received, dc)} / ${fmt(shown.expected, dc)}`}
-          sub={fill(c.rentsPaid, {
-            paid: String(paidCount.paid),
-            count: String(paidCount.count),
-          })}
+          received={shown.received}
+          currency={dc}
+          formatAmount={(n) => fmt(n, dc)}
+          expectedText={fmt(shown.expected, dc)}
+          paid={paidCount.paid}
+          paidTotal={paidCount.count}
+          paidSub={(paid, count) => fill(c.rentsPaid, { paid, count })}
           ratio={totals.percent / 100}
           count={active.length}
           countLabel={active.length === 1 ? c.propertyOne : c.propertyMany}

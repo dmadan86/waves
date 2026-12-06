@@ -9,6 +9,10 @@ export interface UndoableActionOptions {
   message: string;
   undoMessage?: string;
   key?: string;
+  /** How long Undo stays open before the commit runs. */
+  delayMs?: number;
+  /** False when the row itself shows the Undo (the paid strip): no second Undo toast. */
+  toast?: boolean;
 }
 
 export function useUndoableAction() {
@@ -34,15 +38,17 @@ export function useUndoableAction() {
   const run = useCallback(
     (commit: () => void | Promise<void>, options: UndoableActionOptions) => {
       const key = options.key ?? 'default';
+      const delayMs = options.delayMs ?? 5000;
       scheduler.schedule(
         key,
         () => {
           void commit();
         },
-        5000,
+        delayMs,
         () => refresh((n) => n + 1),
       );
       refresh((n) => n + 1);
+      if (options.toast === false) return;
       toast.show(
         options.message,
         'positive',
@@ -55,7 +61,7 @@ export function useUndoableAction() {
             }
           },
         },
-        5000,
+        delayMs,
       );
     },
     [scheduler, t.voice.autoUndo, t.common.cancelled, toast],
