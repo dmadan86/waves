@@ -414,6 +414,7 @@ export function HouseholdScreen({ groupId }: { groupId: string }) {
         barTo(ledgerDrillRoute(groupId, category, from, to, currency)),
       calendar: () => router.push(`/group/${groupId}/calendar` as never),
       budgets: () => router.push(`/group/${groupId}/budget` as never),
+      income: () => router.push(`/group/${groupId}/income-edit` as never),
     },
   };
   return (

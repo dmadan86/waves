@@ -8949,6 +8949,37 @@ export interface UiStrings {
   /** The private personal-finance ledger (A48): the "Me" tab and its screens —
    *  solo expenses/income, recurring rules, loans and monthly budgets. */
   /** Personal home: the daily ring, save tip and weekly / monthly recaps. */
+  /** Personal Home verdict card: coverage, safe to spend, pace, nudge. */
+  verdict: {
+    thisMonth: string;
+    onTrack: string;
+    heading: string;
+    over: string;
+    noIncome: string;
+    addIncome: string;
+    safeToday: string;
+    atThisPace: string;
+    pace: string;
+    paceUsual: string;
+    soFar: string;
+    soFarIncl: string;
+    basedOn: PluralForms;
+    lowHint: string;
+    lowTitle: string;
+    lowLine: string;
+    uploadStatement: string;
+    addExpense: string;
+    smsLink: string;
+    groupShare: string;
+    nudgeFix: string;
+    nudgeOver: string;
+    nudgeLighter: string;
+    notNow: string;
+    seeBreakdown: string;
+    hideBreakdown: string;
+    a11yPace: string;
+  };
+
   calm: {
     needsTitle: PluralForms;
     needsAttention: PluralForms;
@@ -18017,6 +18048,36 @@ const en: UiStrings = {
     todaysRate: 'Today’s rate',
     removeConfirm: 'Bills already saved keep the rate they were saved with.',
     appliesNote: 'Changing a rate never moves a bill already saved.',
+  },
+
+  verdict: {
+    thisMonth: 'This month',
+    onTrack: 'You\'re on track',
+    heading: 'Heading for {amount} by {date}',
+    over: 'You\'re {amount} past this month\'s income',
+    noIncome: 'Add your monthly income to see where you\'re heading',
+    addIncome: 'Add income',
+    safeToday: 'Safe to spend today',
+    atThisPace: 'At this pace: {amount} at month end',
+    pace: '{spent} of {pool}',
+    paceUsual: '{spent} so far · a usual month is {usual}',
+    soFar: 'This month so far',
+    soFarIncl: '{amount}, including {share} from {group}',
+    basedOn: { one: 'Based on {n} entry', other: 'Based on {n} entries' },
+    lowHint: 'Add a little more and we\'ll show where you\'re heading.',
+    lowTitle: 'Show Waves your month',
+    lowLine: 'Upload a statement and see where your money actually went.',
+    uploadStatement: 'Upload your bank statement',
+    addExpense: 'Add an expense',
+    smsLink: 'Or read spending from SMS',
+    groupShare: '{group}: your share {amount}',
+    nudgeFix: '{category} is {amount} above usual. Skip {n} like your usual {typical} to end the month positive.',
+    nudgeOver: '{category} is {amount} above usual. Skipping {n} like your usual {typical} would help.',
+    nudgeLighter: 'Spending is lighter than usual. {amount} more could go to something you enjoy.',
+    notNow: 'Not now',
+    seeBreakdown: 'See breakdown',
+    hideBreakdown: 'Hide breakdown',
+    a11yPace: 'Spent {spent} against an even pace of {line} by today',
   },
 
   calm: {
@@ -27182,6 +27243,36 @@ const ta: UiStrings = {
     appliesNote: 'விகிதத்தை மாற்றினாலும் ஏற்கெனவே சேமித்த பில் மாறாது.',
   },
 
+  verdict: {
+    thisMonth: 'இந்த மாதம்',
+    onTrack: 'சரியான பாதையில் இருக்கிறீர்கள்',
+    heading: '{date} க்குள் {amount} ஆகும் போக்கு',
+    over: 'இந்த மாத வருமானத்தை {amount} தாண்டிவிட்டீர்கள்',
+    noIncome: 'எங்கே செல்கிறீர்கள் என்று பார்க்க மாத வருமானத்தைச் சேர்க்கவும்',
+    addIncome: 'வருமானம் சேர்',
+    safeToday: 'இன்று செலவிடப் பாதுகாப்பான தொகை',
+    atThisPace: 'இதே வேகத்தில்: மாத இறுதியில் {amount}',
+    pace: '{pool}-இல் {spent}',
+    paceUsual: 'இதுவரை {spent} · வழக்கமான மாதம் {usual}',
+    soFar: 'இந்த மாதம் இதுவரை',
+    soFarIncl: '{amount}, அதில் {group}-இலிருந்து {share}',
+    basedOn: { one: '{n} பதிவின் அடிப்படையில்', other: '{n} பதிவுகளின் அடிப்படையில்' },
+    lowHint: 'இன்னும் கொஞ்சம் சேர்த்தால் உங்கள் நிலையைக் காட்டுவோம்.',
+    lowTitle: 'உங்கள் மாதத்தை Waves-க்குக் காட்டுங்கள்',
+    lowLine: 'அறிக்கையைப் பதிவேற்றி பணம் உண்மையில் எங்கே போனது என்று பாருங்கள்.',
+    uploadStatement: 'வங்கி அறிக்கையைப் பதிவேற்று',
+    addExpense: 'செலவு சேர்',
+    smsLink: 'அல்லது SMS-இலிருந்து செலவுகளைப் படி',
+    groupShare: '{group}: உங்கள் பங்கு {amount}',
+    nudgeFix: 'வழக்கத்தை விட {category} {amount} அதிகம். வழக்கமான {typical} போல {n} முறை தவிர்த்தால் மாதம் மிச்சத்துடன் முடியும்.',
+    nudgeOver: 'வழக்கத்தை விட {category} {amount} அதிகம். வழக்கமான {typical} போல {n} முறை தவிர்த்தால் உதவும்.',
+    nudgeLighter: 'வழக்கத்தை விடச் செலவு குறைவு. மேலும் {amount} பிடித்ததற்குச் செலவிடலாம்.',
+    notNow: 'இப்போது வேண்டாம்',
+    seeBreakdown: 'விவரம் பார்',
+    hideBreakdown: 'விவரத்தை மறை',
+    a11yPace: 'இன்றைய சம வேகம் {line}, செலவு {spent}',
+  },
+
   calm: {
     needsTitle: { one: 'உங்களுக்கு · {n} விஷயம்', other: 'உங்களுக்கு · {n} விஷயங்கள்' },
     needsAttention: { one: 'உங்கள் கவனம் தேவை · {n} விஷயம்', other: 'உங்கள் கவனம் தேவை · {n} விஷயங்கள்' },
@@ -36143,6 +36234,36 @@ const hi: UiStrings = {
     todaysRate: 'आज की दर',
     removeConfirm: 'पहले सहेजे गए बिल उसी दर पर रहेंगे जिस पर सहेजे गए थे।',
     appliesNote: 'दर बदलने से पहले सहेजा गया बिल कभी नहीं बदलता।',
+  },
+
+  verdict: {
+    thisMonth: 'इस महीने',
+    onTrack: 'आप सही रास्ते पर हैं',
+    heading: '{date} तक {amount} की ओर बढ़ रहे हैं',
+    over: 'आप इस महीने की कमाई से {amount} आगे निकल गए',
+    noIncome: 'कहाँ पहुँचेंगे यह देखने के लिए अपनी मासिक कमाई जोड़ें',
+    addIncome: 'कमाई जोड़ें',
+    safeToday: 'आज खर्च करना सुरक्षित',
+    atThisPace: 'इसी रफ़्तार से: महीने के अंत में {amount}',
+    pace: '{pool} में से {spent}',
+    paceUsual: 'अब तक {spent} · आम महीना {usual}',
+    soFar: 'इस महीने अब तक',
+    soFarIncl: '{amount}, जिसमें {group} से {share}',
+    basedOn: { one: '{n} एंट्री के आधार पर', other: '{n} एंट्री के आधार पर' },
+    lowHint: 'थोड़ा और जोड़ें तो हम दिखा देंगे कि आप कहाँ जा रहे हैं।',
+    lowTitle: 'Waves को अपना महीना दिखाएँ',
+    lowLine: 'स्टेटमेंट अपलोड करें और देखें कि पैसा असल में कहाँ गया।',
+    uploadStatement: 'अपना बैंक स्टेटमेंट अपलोड करें',
+    addExpense: 'खर्च जोड़ें',
+    smsLink: 'या SMS से खर्च पढ़ें',
+    groupShare: '{group}: आपका हिस्सा {amount}',
+    nudgeFix: '{category} आम से {amount} ज़्यादा है। आपके आम {typical} जैसे {n} खर्च छोड़ दें तो महीना बचत के साथ खत्म होगा।',
+    nudgeOver: '{category} आम से {amount} ज़्यादा है। आपके आम {typical} जैसे {n} खर्च छोड़ना मदद करेगा।',
+    nudgeLighter: 'खर्च आम से हल्का है। {amount} और अपनी पसंद की चीज़ पर लगा सकते हैं।',
+    notNow: 'अभी नहीं',
+    seeBreakdown: 'ब्योरा देखें',
+    hideBreakdown: 'ब्योरा छिपाएँ',
+    a11yPace: 'आज तक बराबर रफ़्तार {line}, खर्च {spent}',
   },
 
   calm: {
@@ -45997,6 +46118,36 @@ const ar: UiStrings = {
     todaysRate: 'سعر اليوم',
     removeConfirm: 'الفواتير المحفوظة تبقى على السعر الذي حُفظت به.',
     appliesNote: 'تغيير السعر لا يحرّك فاتورة محفوظة أبداً.',
+  },
+
+  verdict: {
+    thisMonth: 'هذا الشهر',
+    onTrack: 'أنت على المسار الصحيح',
+    heading: 'متجه إلى {amount} بحلول {date}',
+    over: 'تجاوزت دخل هذا الشهر بمقدار {amount}',
+    noIncome: 'أضف دخلك الشهري لترى إلى أين تتجه',
+    addIncome: 'أضف الدخل',
+    safeToday: 'آمن للإنفاق اليوم',
+    atThisPace: 'بهذا المعدل: {amount} في نهاية الشهر',
+    pace: '{spent} من {pool}',
+    paceUsual: '{spent} حتى الآن · الشهر المعتاد {usual}',
+    soFar: 'هذا الشهر حتى الآن',
+    soFarIncl: '{amount}، منها {share} من {group}',
+    basedOn: { one: 'بناءً على إدخال واحد', two: 'بناءً على إدخالين', few: 'بناءً على {n} إدخالات', many: 'بناءً على {n} إدخالًا', other: 'بناءً على {n} إدخال' },
+    lowHint: 'أضف المزيد قليلًا وسنُظهر لك إلى أين تتجه.',
+    lowTitle: 'أرِ Waves شهرك',
+    lowLine: 'ارفع كشف حساب وانظر أين ذهبت أموالك فعلًا.',
+    uploadStatement: 'ارفع كشف حسابك البنكي',
+    addExpense: 'أضف مصروفًا',
+    smsLink: 'أو اقرأ المصروفات من الرسائل',
+    groupShare: '{group}: حصتك {amount}',
+    nudgeFix: '{category} أعلى من المعتاد بمقدار {amount}. تجاوز {n} مثل {typical} المعتاد لتنهي الشهر بفائض.',
+    nudgeOver: '{category} أعلى من المعتاد بمقدار {amount}. تجاوز {n} مثل {typical} المعتاد سيساعد.',
+    nudgeLighter: 'إنفاقك أخف من المعتاد. يمكن توجيه {amount} إضافية إلى شيء تستمتع به.',
+    notNow: 'ليس الآن',
+    seeBreakdown: 'عرض التفاصيل',
+    hideBreakdown: 'إخفاء التفاصيل',
+    a11yPace: 'أُنفق {spent} مقابل معدل متساوٍ قدره {line} حتى اليوم',
   },
 
   calm: {
