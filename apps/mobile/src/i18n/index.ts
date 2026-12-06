@@ -31,6 +31,13 @@
 
 import { wealthAr, wealthEn, wealthHi, wealthTa, type WealthStrings } from './wealth';
 import { vehiclesAr, vehiclesEn, vehiclesHi, vehiclesTa, type VehicleStrings } from './vehicles';
+import {
+  personalToolsAr,
+  personalToolsEn,
+  personalToolsHi,
+  personalToolsTa,
+  type PersonalToolStrings,
+} from './personalTools';
 import { createContext, useContext } from 'react';
 import type { ActivityText } from '@/lib/companyActivity';
 import { getLocales } from 'expo-localization';
@@ -192,6 +199,7 @@ export function plural(locale: string, count: number, forms: PluralForms): strin
 export interface UiStrings {
   wealth: WealthStrings;
   vehicles: VehicleStrings;
+  personalTools: PersonalToolStrings;
   calendar: {
     title: string;
     today: string;
@@ -9892,6 +9900,7 @@ export interface UiStrings {
 const en: UiStrings = {
   wealth: wealthEn,
   vehicles: vehiclesEn,
+  personalTools: personalToolsEn,
   calendar: {
     title: 'Calendar',
     today: 'Today',
@@ -18964,6 +18973,7 @@ const en: UiStrings = {
 const ta: UiStrings = {
   wealth: wealthTa,
   vehicles: vehiclesTa,
+  personalTools: personalToolsTa,
   calendar: {
     title: 'நாட்காட்டி',
     today: 'இன்று',
@@ -28111,6 +28121,7 @@ const ta: UiStrings = {
 const hi: UiStrings = {
   wealth: wealthHi,
   vehicles: vehiclesHi,
+  personalTools: personalToolsHi,
   calendar: {
     title: 'कैलेंडर',
     today: 'आज',
@@ -37061,6 +37072,7 @@ const hi: UiStrings = {
 const ar: UiStrings = {
   wealth: wealthAr,
   vehicles: vehiclesAr,
+  personalTools: personalToolsAr,
   calendar: {
     title: 'التقويم',
     today: 'اليوم',

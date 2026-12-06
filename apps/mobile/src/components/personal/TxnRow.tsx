@@ -32,6 +32,8 @@ export function TxnRow({
   trailing,
   chevron,
   onPress,
+  onLongPress,
+  selected,
   divider,
   position,
   accessibilityLabel,
@@ -55,6 +57,9 @@ export function TxnRow({
   trailing?: ReactNode;
   chevron?: boolean;
   onPress?: () => void;
+  onLongPress?: () => void;
+  /** Set while rows are being selected: the row is a checkbox, ticked or not. */
+  selected?: boolean;
   divider?: boolean;
   position?: 'first' | 'middle' | 'last' | 'only';
   accessibilityLabel?: string;
@@ -78,6 +83,9 @@ export function TxnRow({
         accessibilityLabel ?? `${title}, ${signed}${caption ? `, ${caption}` : ''}`
       }
       onPress={onPress}
+      onLongPress={onLongPress}
+      accessibilityRole={selected === undefined ? undefined : 'checkbox'}
+      accessibilityState={selected === undefined ? undefined : { checked: selected }}
       divider={divider}
       position={position}
       chevron={chevron}

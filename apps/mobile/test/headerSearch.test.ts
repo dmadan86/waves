@@ -39,6 +39,6 @@ describe('Transactions screen', () => {
   it('renders the filter control outside search mode', () => {
     const src = readFileSync('src/app/personal/transactions.tsx', 'utf8');
     expect(src).toMatch(/\{filterChip\}/);
-    expect(src).toContain('t.personal.filterLabel');
+    expect(src).toContain('t.personalTools.filters.openLabel');
   });
 });

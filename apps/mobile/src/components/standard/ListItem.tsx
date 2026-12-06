@@ -112,6 +112,7 @@ export function ListItem({
   stackTrailing = false,
   chevron = false,
   onPress,
+  onLongPress,
   divider = false,
   position,
   strong = false,
@@ -148,6 +149,8 @@ export function ListItem({
   stackTrailing?: boolean;
   chevron?: boolean;
   onPress?: () => void;
+  /** Press and hold (starts a selection). */
+  onLongPress?: () => void;
   /** A hairline above the row: every row but the first of a card. */
   divider?: boolean;
   /**
@@ -285,6 +288,7 @@ export function ListItem({
           accessibilityHint={accessibilityHint}
           disabled={!onPress || disabled}
           onPress={onPress}
+          onLongPress={onLongPress}
           {...handlers}
           style={{
             flex: 1,
@@ -334,6 +338,7 @@ export function ListItem({
       disabled={!onPress || disabled}
       testID={testID}
       onPress={onPress}
+      onLongPress={onLongPress}
       {...handlers}
       style={frame}
     >

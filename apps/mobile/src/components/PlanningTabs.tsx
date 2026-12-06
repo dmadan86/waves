@@ -4,6 +4,12 @@
  * are siblings, so Back leaves Planning instead of walking through every tab.
  */
 
+import { useMemo, useState } from 'react';
+
+import { PersonalPlanCards } from '@/components/PersonalPlanCards';
+import { todayIso, usePersonalLedger } from '@/data/personal';
+import { useViewerId } from '@/lib/auth';
+import { useDefaultCurrency } from '@/lib/currency';
 import { CalmIconButton } from '@/components/calm/CalmHeader';
 import { SegmentedPills } from '@/components/standard';
 import { PersonalTabHeader } from '@/components/personal/PersonalTabHeader';
@@ -28,18 +34,29 @@ export function PlanningHeader({ addLabel, onAdd }: { addLabel?: string; onAdd?:
 
 export function PlanningTabs({ value }: { value: Tab }) {
   const { t } = useStrings();
+  const { txns, recurrings, budgets } = usePersonalLedger();
+  const viewerId = useViewerId();
+  const currency = useDefaultCurrency();
+  const [today] = useState(() => todayIso());
+  const plan = useMemo(
+    () => ({ txns, recurrings, budgets, currency, today }),
+    [txns, recurrings, budgets, currency, today],
+  );
   return (
-    <SegmentedPills
-      filled
-      options={[
-        { value: 'recurring', label: t.personal.recurring },
-        { value: 'budgets', label: t.personal.budgets },
-        { value: 'loans', label: t.personal.loans },
-      ]}
-      value={value}
-      onChange={(key) => {
-        if (key !== value) router.replace(PLANNING_ROUTE[key]);
-      }}
-    />
+    <>
+      <SegmentedPills
+        filled
+        options={[
+          { value: 'recurring', label: t.personal.recurring },
+          { value: 'budgets', label: t.personal.budgets },
+          { value: 'loans', label: t.personal.loans },
+        ]}
+        value={value}
+        onChange={(key) => {
+          if (key !== value) router.replace(PLANNING_ROUTE[key]);
+        }}
+      />
+      <PersonalPlanCards only="tip" plan={plan} ownerId={viewerId} hidden={false} />
+    </>
   );
 }

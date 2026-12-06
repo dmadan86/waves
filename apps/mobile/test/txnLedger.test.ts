@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import { format, money, type PersonalTxn } from '@waves/core';
-import { dayNet, filterTxns, groupByDay, monthSummary } from '../src/lib/txnLedger';
+import { dayNet, filterTxns, groupByDay, rowsSummary } from '../src/lib/txnLedger';
 
 function txn(id: string, overrides: Partial<PersonalTxn> = {}): PersonalTxn {
   return {
@@ -80,28 +80,51 @@ describe('transaction ledger', () => {
   });
 });
 
-describe('month summary card', () => {
+describe('summary card follows the rows', () => {
   const salary = txn('salary', { kind: 'income', amount: 500000n, date: '2026-11-01' });
   const rent = txn('rent', { amount: 120000n, date: '2026-11-05' });
-  it('totals the month in its main currency, ignoring other months', () => {
+  it('totals the rows in their main currency, across months', () => {
     const old = txn('old', { kind: 'income', amount: 999n, date: '2026-10-31' });
-    expect(monthSummary([salary, rent, old], '2026-11')).toEqual({
+    expect(rowsSummary([salary, rent, old])).toEqual({
       currency: 'INR',
-      income: 500000n,
+      income: 500999n,
       expense: 120000n,
-      net: 380000n,
+      net: 380999n,
       otherCurrencies: 0,
     });
   });
-  it('goes negative when spending passes income', () => {
-    expect(monthSummary([rent], '2026-11')?.net).toBe(-120000n);
+  it('shrinks with the rows: only the filtered entries are summed', () => {
+    expect(rowsSummary([rent])).toMatchObject({ income: 0n, expense: 120000n, net: -120000n });
   });
   it('never sums currencies: the busiest one wins, the rest are counted', () => {
     const usd = txn('usd', { currency: 'USD', date: '2026-11-02' });
-    const s = monthSummary([usd, salary, rent], '2026-11');
-    expect(s).toMatchObject({ currency: 'INR', net: 380000n, otherCurrencies: 1 });
+    expect(rowsSummary([usd, salary, rent])).toMatchObject({
+      currency: 'INR',
+      net: 380000n,
+      otherCurrencies: 1,
+    });
   });
-  it('is null when the month has no entries', () => {
-    expect(monthSummary([salary], '2026-12')).toBeNull();
+  it('is null when there are no rows', () => {
+    expect(rowsSummary([])).toBeNull();
+  });
+});
+
+describe('filter sheet filters', () => {
+  const cash = txn('cash', { amount: 5000n, paymentMethod: 'cash' });
+  const card = txn('card', { amount: 250000n, paymentMethod: 'card', reimbursable: true });
+  const upi = txn('upi', { amount: 99950n, paymentMethod: 'upi', receiptKey: 'k' });
+  const all = [cash, card, upi];
+  const base = { tab: 'all' as const, needle: '' };
+  it('matches a payment method, treating upi and instant_transfer as one', () => {
+    expect(filterTxns(all, { ...base, method: 'cash' })).toEqual([cash]);
+    expect(filterTxns(all, { ...base, method: 'instant_transfer' })).toEqual([upi]);
+  });
+  it('bounds the amount in major units, exactly, ignoring bad text', () => {
+    expect(filterTxns(all, { ...base, minMajor: '999.50', maxMajor: '2500' })).toEqual([card, upi]);
+    expect(filterTxns(all, { ...base, minMajor: 'abc', maxMajor: '50' })).toEqual([cash]);
+  });
+  it('narrows to reimbursable and to entries with a receipt', () => {
+    expect(filterTxns(all, { ...base, reimbursable: true })).toEqual([card]);
+    expect(filterTxns(all, { ...base, hasReceipt: true })).toEqual([upi]);
   });
 });
