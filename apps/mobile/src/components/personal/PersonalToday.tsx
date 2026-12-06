@@ -484,7 +484,7 @@ export function PersonalToday({
         categoryLabel={categoryLabel}
       />
 
-      {!hasEntries ? (
+      {!hasEntries && verdict.status !== 'low' ? (
         <PersonalEmpty
           icon="receipt-outline"
           title={p.emptyTitle}
