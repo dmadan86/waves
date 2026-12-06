@@ -283,24 +283,60 @@ describe('telegram-bot webhook', () => {
     expect(sent.at(-1)?.text).toContain('Added Madan');
   });
 
-  it('ends the recorded reply and /balances with the group join link', async () => {
+  it('ends the recorded reply and /balances with a bot deep link, never a token', async () => {
     const { store } = fakeStore();
-    const d = deps(store);
+    const d = deps(store, { TELEGRAM_BOT_USERNAME: 'WavesBot' });
     await handleTelegram(post(say('I paid 300 for Airbnb')), d);
-    const link = 'Open this in Waves: https://app.wavs.co.in/join#tok-g-100';
+    const link = 'Open this in Waves: https://t.me/WavesBot?start=claim_-100';
     expect(sent.at(-1)?.text).toContain(link);
     await handleTelegram(post(say('/balances', 2)), d);
     expect(sent.at(-1)?.text).toContain(link);
-    expect(store.joinToken).toHaveBeenCalledTimes(2);
+    expect(sent.at(-1)?.text).not.toContain('/join#');
+    expect(store.joinToken).not.toHaveBeenCalled();
   });
 
-  it('uses WAVES_WEB_URL and still replies when the link cannot be made', async () => {
+  it('adds no claim line when the bot username is not configured', async () => {
     const { store } = fakeStore();
-    await handleTelegram(post(say('/balances')), deps(store, { WAVES_WEB_URL: 'https://x.test' }));
-    expect(sent.at(-1)?.text).toContain('https://x.test/join#tok-');
-    vi.mocked(store.joinToken).mockRejectedValueOnce(new Error('db'));
-    await handleTelegram(post(say('/balances', 2)), deps(store));
+    await handleTelegram(post(say('/balances')), deps(store));
     expect(sent.at(-1)?.text).toBe('Everyone is settled up.');
+  });
+
+  describe('private /start claim_<chat>', () => {
+    const env = { CLAIM_TOKEN_SECRET: 'k', TELEGRAM_BOT_USERNAME: 'WavesBot' };
+    const dm = (text: string, user: number): TgUpdate => ({
+      update_id: 9,
+      message: { text, from: { id: user, first_name: 'X' }, chat: { id: user, type: 'private' } },
+    });
+
+    it('gives the sender their own ghost link, and only theirs', async () => {
+      const { store } = fakeStore();
+      await handleTelegram(post(say('/join', 1, 'Madan', 1)), deps(store, env));
+      await handleTelegram(post(say('/join', 2, 'Sam', 2)), deps(store, env));
+      await handleTelegram(post(dm('/start claim_-100', 2)), deps(store, env));
+      const text = sent.at(-1)!.text;
+      expect(text).toContain('as Sam');
+      const [, claim] = /#(\S+)~(\S+)/.exec(text)!.slice(1);
+      const memberId = claim!.split('.')[0];
+      expect(memberId).toBe('m2');
+      expect(claim!.split('.')[1]).toBe('-100');
+    });
+
+    it('refuses someone who is not in that chat, and when no secret is set', async () => {
+      const { store } = fakeStore();
+      await handleTelegram(post(say('/join', 1)), deps(store, env));
+      await handleTelegram(post(dm('/start claim_-100', 77)), deps(store, env));
+      expect(sent.at(-1)?.text).toContain('could not find you');
+      await handleTelegram(post(dm('/start claim_-100', 1)), deps(store, {}));
+      expect(sent.at(-1)?.text).toContain('could not find you');
+    });
+
+    it('refuses once the member has an account', async () => {
+      const { store, members } = fakeStore();
+      await handleTelegram(post(say('/join', 1)), deps(store, env));
+      members[0]!.isGhost = false;
+      await handleTelegram(post(dm('/start claim_-100', 1)), deps(store, env));
+      expect(sent.at(-1)?.text).toContain('could not find you');
+    });
   });
 
   it('/help links the privacy policy and the handler source', async () => {

@@ -15,6 +15,7 @@
  * function rather than an RLS-guarded insert (ADR-013).
  */
 
+import { verifyClaim } from '../_shared/claimToken.ts';
 import { errorResponse, HttpError, json, type SupabaseClient } from '../_shared/auth.ts';
 
 /** The side-effecting boundaries `index.ts` injects and tests mock. */
@@ -26,6 +27,8 @@ export interface InviteAcceptDeps {
     request: Request,
     bucket: 'invite-accept',
   ): Promise<void>;
+  /** CLAIM_TOKEN_SECRET: verifies the Telegram claim token riding on the link. */
+  claimSecret?: string;
 }
 
 /**
@@ -85,10 +88,12 @@ export async function handleInviteAccept(
     // what makes it worth guarding.
     await deps.enforceRateLimit(service, request, 'invite-accept');
 
+    // A Telegram claim link is `<invite token>~<claim token>`; the invite part is all that is hashed.
+    const [inviteToken = '', claimToken] = body.token.split('~', 2);
     const { data: invite, error } = await service
       .from('invites')
       .select('id, group_id, expires_at, revoked_at, max_uses, use_count, company_vendor_id')
-      .eq('token_hash', await sha256Hex(body.token))
+      .eq('token_hash', await sha256Hex(inviteToken))
       .maybeSingle();
     if (error) throw new HttpError(500, 'INTERNAL', error.message);
 
@@ -144,11 +149,24 @@ export async function handleInviteAccept(
       .filter((member) => member.profile_id === null)
       .map((member) => ({ memberId: member.id, name: member.ghost_name }));
 
+    // The one ghost a verified Telegram claim token names (signed by the bot in a private chat
+    // with that person, for this group's chat, unexpired). Only this may be taken without an admin.
+    let verified: string | null = null;
+    const claim = claimToken ? await verifyClaim(deps.claimSecret, claimToken, Date.now()) : null;
+    if (claim && claimable.some((c) => c.memberId === claim.memberId)) {
+      const { data: tgChat } = await service
+        .from('telegram_chats')
+        .select('chat_id')
+        .eq('group_id', invite.group_id)
+        .maybeSingle();
+      if (tgChat && Number(tgChat.chat_id) === claim.chatId) verified = claim.memberId;
+    }
+
     if (body.mode !== 'join') {
       return json({
         group,
         memberCount: members?.length ?? 0,
-        claimable,
+        claimable: verified ? claimable.filter((c) => c.memberId === verified) : claimable,
       });
     }
 
@@ -184,36 +202,16 @@ export async function handleInviteAccept(
     /** The join took the placeholder added with the caller's own address. */
     let tookPlaceholder = false;
 
-    // A Telegram group has no admin to ask (the bot made it, created_by is null), so a
-    // claim would wait forever. The link only appears in that chat, so the claim is
-    // taken on the spot, like a placeholder added with your own address.
-    const adminless =
-      Boolean(body.claimMemberId) &&
-      !(members ?? []).some((m) => m.role === 'admin' && m.profile_id !== null) &&
-      Boolean(
-        (
-          await service
-            .from('telegram_chats')
-            .select('chat_id')
-            .eq('group_id', invite.group_id)
-            .maybeSingle()
-        ).data,
-      );
-
-    if (adminless) {
-      const ghost = (members ?? []).find(
-        (member) => member.id === body.claimMemberId && member.profile_id === null,
-      );
-      const { data: taken } = ghost
-        ? await service.rpc('waves_take_own_placeholder', {
-            p_member_id: ghost.id,
-            p_profile_id: profileId,
-          })
-        : { data: false };
+    if (verified && body.claimMemberId === verified) {
+      // Single use: taking the ghost makes it a non-ghost, so a replay finds nothing to take.
+      const { data: taken } = await service.rpc('waves_take_own_placeholder', {
+        p_member_id: verified,
+        p_profile_id: profileId,
+      });
       if (taken !== true) {
         throw new HttpError(409, 'NOT_CLAIMABLE', 'That place is no longer free to claim');
       }
-      memberId = ghost!.id;
+      memberId = verified;
       tookPlaceholder = true;
     } else if (body.claimMemberId) {
       const ghost = (members ?? []).find(

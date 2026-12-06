@@ -13,6 +13,7 @@
  * logged unless the line is an expense or a command addressed to the bot.
  */
 
+import { signClaim } from '../_shared/claimToken.ts';
 import {
   buildPaymentUri,
   HandleKind,
@@ -188,6 +189,9 @@ async function route(update: TgUpdate, deps: Deps, reply: Reply): Promise<void> 
   if (command?.[2] && command[2].toLowerCase() !== wanted) return;
 
   if (message.chat.type === 'private') {
+    const claimChat =
+      verb === 'start' ? /^claim_(-?\d{1,20})$/.exec(command?.[3]?.trim() ?? '') : null;
+    if (claimChat) return reply(chatId, await claimText(deps, Number(claimChat[1]), from));
     await reply(chatId, verb === 'help' ? HELP_TEXT : START_TEXT);
     return;
   }
@@ -227,7 +231,7 @@ async function route(update: TgUpdate, deps: Deps, reply: Reply): Promise<void> 
   if (command) {
     if (verb === 'join')
       return reply(chatId, `Added ${senderName}. I will include you when expenses are split.`);
-    if (verb === 'balances') return reply(chatId, await balancesText(deps, ctx.groupId));
+    if (verb === 'balances') return reply(chatId, await balancesText(deps, ctx.groupId, chatId));
     if (verb === 'settle') return reply(chatId, await settleText(store, ctx.groupId));
     if (verb === 'undo') return reply(chatId, await undo(store, ctx));
     return reply(chatId, await payme(store, ctx.memberId, command[3] ?? ''));
@@ -265,7 +269,7 @@ async function route(update: TgUpdate, deps: Deps, reply: Reply): Promise<void> 
     `Recorded: ${plan.description}, ${money(plan.amountMinor, currency)}`,
     `Paid by ${names.get(plan.payerId) ?? 'someone'}, split ${shares.size} ways (${money(each, currency)} each).`,
     '',
-    await balancesText(deps, ctx.groupId).catch(
+    await balancesText(deps, ctx.groupId, chatId).catch(
       () => '(Balances unavailable right now: type /balances.)',
     ),
     ...(shares.size < 2
@@ -313,19 +317,50 @@ async function ensureSender(
   return { groupId, memberId, currency };
 }
 
-/** "Open this in Waves: <link>": how a Telegram ghost becomes a Waves account. Never blocks a reply. */
-async function claimLine(deps: Deps, groupId: string): Promise<string[]> {
+/**
+ * Group side of the claim: only a deep link to the bot, never a token. The private chat it
+ * opens is where Telegram tells us who is asking (see `claimText`).
+ */
+function claimLine(deps: Deps, chatId: number): string[] {
+  const bot = deps.env('TELEGRAM_BOT_USERNAME');
+  return bot ? ['', `Open this in Waves: https://t.me/${bot}?start=claim_${chatId}`] : [];
+}
+
+/**
+ * Private /start claim_<chatId>: the sender's real Telegram id picks the ghost, so nobody can
+ * ask for somebody else's. Replies with a 30 minute link that only takes that one ghost.
+ */
+async function claimText(deps: Deps, groupChatId: number, from: TgUser): Promise<string> {
+  const { store } = deps;
+  const none = 'I could not find you in that group, or you already have a Waves account there.';
+  const secret = deps.env('CLAIM_TOKEN_SECRET');
+  if (!secret) return none;
   try {
-    const token = await deps.store.joinToken(groupId);
-    if (!token) return [];
+    const known = await store.chat(groupChatId);
+    const memberId = known ? await store.linkedMember(groupChatId, from.id) : null;
+    const me =
+      known && memberId
+        ? (await store.members(known.groupId)).find((m) => m.id === memberId)
+        : null;
+    if (!known || !me?.isGhost) return none;
+    const joinToken = await store.joinToken(known.groupId);
+    if (!joinToken) return none;
+    const claim = await signClaim(
+      secret,
+      { memberId: me.id, chatId: groupChatId },
+      deps.now().getTime(),
+    );
     const base = deps.env('WAVES_WEB_URL') ?? 'https://app.wavs.co.in';
-    return ['', `Open this in Waves: ${base}/join#${token}`];
+    return [
+      `Open this to keep your history as ${me.name} in Waves. The link works for 30 minutes and only for you:`,
+      `${base}/join#${joinToken}~${claim}`,
+    ].join('\n');
   } catch {
-    return [];
+    return 'Something went wrong on my side. Try again in a minute.';
   }
 }
 
-async function balancesText(deps: Deps, groupId: string): Promise<string> {
+async function balancesText(deps: Deps, groupId: string, chatId: number): Promise<string> {
   const { store } = deps;
   const [members, { net }] = await Promise.all([store.members(groupId), store.balances(groupId)]);
   const names = new Map(members.map((m) => [m.id, m.name]));
@@ -342,7 +377,7 @@ async function balancesText(deps: Deps, groupId: string): Promise<string> {
     }
   }
   const summary = lines.length > 0 ? lines : ['Everyone is settled up.'];
-  return [...summary, ...(await claimLine(deps, groupId))].join('\n');
+  return [...summary, ...claimLine(deps, chatId)].join('\n');
 }
 
 async function settleText(store: Store, groupId: string): Promise<string> {

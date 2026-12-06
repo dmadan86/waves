@@ -14,6 +14,7 @@
 
 import { describe, expect, it, vi } from 'vitest';
 
+import { signClaim } from '../_shared/claimToken.ts';
 import {
   ACCOUNT_REQUIRED,
   handleInviteAccept,
@@ -36,21 +37,26 @@ interface Options {
   vendorInvite?: boolean;
   anonymous?: boolean | null;
   noUser?: boolean;
-  telegram?: boolean;
-  members?: { id: string; ghost_name: string | null; profile_id: string | null; role?: string }[];
+  telegramChat?: number;
+  members?: { id: string; ghost_name: string | null; profile_id: string | null }[];
   joinResult?: { data: unknown; error: { message: string } | null };
   claimResult?: { data: unknown; error: { message: string } | null };
 }
 
 function harness(options: Options = {}) {
+  let taken = false;
   const rpc = vi.fn(async (name: string) => {
+    if (name === 'waves_take_own_placeholder') {
+      const ok = !taken;
+      taken = true;
+      return { data: ok, error: null };
+    }
     if (name === 'waves_join_via_invite') {
       return options.joinResult ?? { data: { ok: true, member_id: 'm-new' }, error: null };
     }
     if (name === 'waves_request_member_claim') {
       return options.claimResult ?? { data: { ok: true, claim_id: 'c-1' }, error: null };
     }
-    if (name === 'waves_take_own_placeholder') return { data: true, error: null };
     return { data: null, error: null };
   });
   const inserts: { table: string; row: unknown }[] = [];
@@ -65,9 +71,9 @@ function harness(options: Options = {}) {
       maybeSingle: async () => ({
         data:
           state.name === 'telegram_chats'
-            ? options.telegram
-              ? { chat_id: 1 }
-              : null
+            ? options.telegramChat === undefined
+              ? null
+              : { chat_id: options.telegramChat }
             : state.name === 'invites'
               ? { ...INVITE, company_vendor_id: options.vendorInvite ? 'v-1' : null }
               : {
@@ -321,35 +327,65 @@ it('picking your own name when it was added with your address joins at once, not
   expect(body.pending).toBeUndefined();
 });
 
-describe('a Telegram group has no admin, so a claim is taken at once', () => {
-  const ghosts = [{ id: 'm-sam', ghost_name: 'Sam', profile_id: null, role: 'member' }];
+describe('a Telegram claim token is the only way to take a ghost without an admin', () => {
+  const SECRET = 'claim-secret';
+  const ghosts = [
+    { id: 'm-sam', ghost_name: 'Sam', profile_id: null },
+    { id: 'm-ravi', ghost_name: 'Ravi', profile_id: null },
+  ];
+  const withSecret = (h: ReturnType<typeof harness>) => ({ ...h.deps, claimSecret: SECRET });
+  const join = (token: string, claimMemberId = 'm-sam') =>
+    post({ token, mode: 'join', claimMemberId });
 
-  it('takes the ghost without asking an admin', async () => {
-    const { deps, rpc } = harness({ telegram: true, members: ghosts });
-    const response = await handleInviteAccept(
-      post({ token: 't', mode: 'join', claimMemberId: 'm-sam' }),
-      deps,
+  it('without a token the claim still waits for an admin: nothing is taken', async () => {
+    const h = harness({ members: ghosts, telegramChat: -100 });
+    const body = await (await handleInviteAccept(join('t'), withSecret(h))).json();
+    expect(body.pending).toBe(true);
+    expect(h.rpc).not.toHaveBeenCalledWith('waves_take_own_placeholder', expect.anything());
+  });
+
+  it('a valid token takes exactly the ghost it names, and preview offers only that ghost', async () => {
+    const h = harness({ members: ghosts, telegramChat: -100 });
+    const token = `t~${await signClaim(SECRET, { memberId: 'm-sam', chatId: -100 }, Date.now())}`;
+    const preview = await (
+      await handleInviteAccept(post({ token, mode: 'preview' }), withSecret(h))
+    ).json();
+    expect(preview.claimable).toEqual([{ memberId: 'm-sam', name: 'Sam' }]);
+    const body = await (await handleInviteAccept(join(token), withSecret(h))).json();
+    expect(body).toMatchObject({ memberId: 'm-sam', claimed: true });
+  });
+
+  it('a token for one ghost cannot take another', async () => {
+    const h = harness({ members: ghosts, telegramChat: -100 });
+    const token = `t~${await signClaim(SECRET, { memberId: 'm-sam', chatId: -100 }, Date.now())}`;
+    const body = await (await handleInviteAccept(join(token, 'm-ravi'), withSecret(h))).json();
+    expect(body.pending).toBe(true);
+    expect(h.rpc).not.toHaveBeenCalledWith('waves_take_own_placeholder', expect.anything());
+  });
+
+  it('rejects a forged, expired, wrong-secret or wrong-chat token', async () => {
+    const good = await signClaim(SECRET, { memberId: 'm-sam', chatId: -100 }, Date.now());
+    const expired = await signClaim(
+      SECRET,
+      { memberId: 'm-sam', chatId: -100 },
+      Date.now() - 3_600_000,
     );
-    expect(await response.json()).toMatchObject({ memberId: 'm-sam', claimed: true });
-    expect(rpc).toHaveBeenCalledWith('waves_take_own_placeholder', {
-      p_member_id: 'm-sam',
-      p_profile_id: 'u-1',
-    });
-    expect(rpc).not.toHaveBeenCalledWith('waves_request_member_claim', expect.anything());
+    const otherSecret = await signClaim('other', { memberId: 'm-sam', chatId: -100 }, Date.now());
+    const otherChat = await signClaim(SECRET, { memberId: 'm-sam', chatId: -999 }, Date.now());
+    const forged = good.replace('m-sam', 'm-ravi');
+    for (const bad of [expired, otherSecret, otherChat, forged]) {
+      const h = harness({ members: ghosts, telegramChat: -100 });
+      const body = await (await handleInviteAccept(join(`t~${bad}`), withSecret(h))).json();
+      expect(body.pending).toBe(true);
+      expect(h.rpc).not.toHaveBeenCalledWith('waves_take_own_placeholder', expect.anything());
+    }
   });
 
-  it('still asks when the Telegram group has a real admin', async () => {
-    const { deps, rpc } = harness({
-      telegram: true,
-      members: [...ghosts, { id: 'm-a', ghost_name: null, profile_id: 'p-a', role: 'admin' }],
-    });
-    await handleInviteAccept(post({ token: 't', mode: 'join', claimMemberId: 'm-sam' }), deps);
-    expect(rpc).toHaveBeenCalledWith('waves_request_member_claim', expect.anything());
-  });
-
-  it('still asks in an ordinary group with no admin on the row', async () => {
-    const { deps, rpc } = harness({ members: ghosts });
-    await handleInviteAccept(post({ token: 't', mode: 'join', claimMemberId: 'm-sam' }), deps);
-    expect(rpc).toHaveBeenCalledWith('waves_request_member_claim', expect.anything());
+  it('works once: a replay finds the place already taken', async () => {
+    const h = harness({ members: ghosts, telegramChat: -100 });
+    const token = `t~${await signClaim(SECRET, { memberId: 'm-sam', chatId: -100 }, Date.now())}`;
+    expect((await handleInviteAccept(join(token), withSecret(h))).status).toBe(200);
+    const second = await handleInviteAccept(join(token), withSecret(h));
+    expect(second.status).toBe(409);
   });
 });

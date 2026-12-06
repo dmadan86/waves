@@ -28,16 +28,23 @@ records the expense in a Waves group and splits it. Friends need no app. Code:
   (+ `activity_log` row) directly.
 - **Idempotency.** `client_mutation_id` is a UUID derived from `(chat_id,
 update_id)`, so Telegram retrying a webhook cannot record twice.
-- **Claim link.** The "Recorded" reply and `/balances` end with "Open this in
-  Waves: <link>", the group's durable join link (`groups.join_token`, the same
-  `/join#<token>` link the invite screen shows). The bot reads it, and mints one
-  with `waves_new_group_join_token` (service role) only when the group has none,
-  so it is minted once per chat, never per message. On the join page the person
-  picks "I am <ghost name>" (the existing claim step, shown only when unclaimed
-  name-only members exist). A Telegram group has no admin, so `invite-accept`
-  takes that claim at once (`waves_take_own_placeholder`) instead of waiting for
-  an admin who does not exist; the history becomes theirs. Trade-off: anyone who
-  sees the link in the chat can claim any unclaimed name.
+- **Claim link (bound to the Telegram identity).** The group message never
+  carries a link that can take a name. "Recorded" and `/balances` end with
+  "Open this in Waves: https://t.me/<bot>?start=claim_<chatId>" (needs
+  `TELEGRAM_BOT_USERNAME`). That opens a private chat with the bot, where Telegram
+  tells us the real user id; if `telegram_links(chat, user)` maps to a member that
+  is still a ghost, the bot replies privately with
+  `<WAVES_WEB_URL>/join#<group join token>~<claim token>`. The claim token is
+  `memberId.chatId.expiresMs.hmac` (HMAC-SHA256 with `CLAIM_TOKEN_SECRET`, 30
+  minutes), stateless, no table. `invite-accept` auto-takes a name
+  (`waves_take_own_placeholder`) only for a valid token whose member matches
+  `claimMemberId` and whose chat id is this group's `telegram_chats` row; the join
+  page then lists only that one ghost. Single use: taking the ghost makes it a
+  non-ghost, so a replay finds nothing. Without a valid token the old pending claim
+  (admin approval) applies, which in a bot-made group has no admin to approve, so
+  those people should join as new. The group join token itself is only ever sent
+  privately, the same durable `groups.join_token` the invite screen shows, minted
+  once (`waves_new_group_join_token`) when a group has none.
 - **What it does not do (v1).** Non-equal splits (it says so), recording a
   settlement (only shows who should pay whom), editing an expense (only `/undo`
   of your last one).
@@ -101,6 +108,7 @@ rails (bank, wire, Wise account) are refused. The bot never moves money.
    same link and the handler source, so "we drop chatter" can be checked.
 3. Set the secrets (do not commit them):
    `supabase secrets set TELEGRAM_BOT_TOKEN=<token> TELEGRAM_WEBHOOK_SECRET=<random 32+ chars, A-Z a-z 0-9 _ ->`
+   Required for the claim link, set on BOTH `telegram-bot` and `invite-accept` (secrets are project-wide): `CLAIM_TOKEN_SECRET=<random 32+ chars>`.
    Optional: `TELEGRAM_MAX_NEW_CHATS_PER_DAY` (default 200) and `WAVES_WEB_URL`
    (default `https://app.wavs.co.in`, the host of the claim link).
    Also `TELEGRAM_BOT_USERNAME=<username without @>`: commands written `/cmd@Name` (what Telegram's command menu inserts in groups) are only obeyed when `Name` is this bot.
