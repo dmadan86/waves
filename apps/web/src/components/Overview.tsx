@@ -278,7 +278,6 @@ export function Overview({ profileId, query }: { profileId: string; query: strin
             </div>
           )}
         </section>
-
       </div>
       <aside className="detail home-panel" aria-label={t.dash.recentActivity}>
         <section className="panel">
@@ -322,8 +321,21 @@ export function Overview({ profileId, query }: { profileId: string; query: strin
 function ScenicBand() {
   return (
     <div className="scenic" aria-hidden>
-      <Image className="scenic-day" src={scenicHero} alt="" fill priority sizes="100vw" />
-      <Image className="scenic-night" src={scenicNight} alt="" fill sizes="100vw" />
+      <Image
+        className="scenic-day"
+        src={scenicHero}
+        alt=""
+        fill
+        priority
+        sizes="(min-width: 1280px) 900px, 100vw"
+      />
+      <Image
+        className="scenic-night"
+        src={scenicNight}
+        alt=""
+        fill
+        sizes="(min-width: 1280px) 900px, 100vw"
+      />
     </div>
   );
 }

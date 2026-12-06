@@ -60,6 +60,7 @@ import { WaveMark } from '@/components/WaveMark';
 import { CommandPalette, ShortcutsSheet } from '@/components/CommandPalette';
 import { shellStrings } from '@/i18n-shell';
 import { paletteData, type PaletteData } from '@/lib/paletteData';
+import { toggleRail, useRailCollapsed } from '@/lib/railState';
 import { useShortcuts, useShortcutsEnabled, type ShortcutHandlers } from '@/lib/shortcuts';
 import { webHidden } from '@/lib/webFeatures';
 
@@ -150,24 +151,7 @@ export function Shell({
   const inGroup = /^\/g\/([^/]+)/.exec(pathname)?.[1];
   const addHref = inGroup && inGroup !== 'add' ? `/g/${inGroup}/add` : '/add';
 
-  const [collapsed, setCollapsed] = useState(false);
-  useEffect(() => {
-    try {
-      setCollapsed(localStorage.getItem('waves.rail') === 'collapsed');
-    } catch {
-      /* no storage: stays open */
-    }
-  }, []);
-  function toggleRail() {
-    setCollapsed((was) => {
-      try {
-        localStorage.setItem('waves.rail', was ? 'open' : 'collapsed');
-      } catch {
-        /* fine */
-      }
-      return !was;
-    });
-  }
+  const collapsed = useRailCollapsed();
 
   const [paletteOpen, setPaletteOpen] = useState(false);
   const [helpOpen, setHelpOpen] = useState(false);

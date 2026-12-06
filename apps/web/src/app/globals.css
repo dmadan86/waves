@@ -2416,7 +2416,6 @@
   .split-input.code {
     font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
     letter-spacing: 0.08em;
-    text-transform: uppercase;
     direction: ltr;
   }
   /* A license identifier is machine text too: SPDX strings read the same way
@@ -4067,7 +4066,6 @@
     font-size: var(--w-font-micro);
     font-weight: 600;
     letter-spacing: 0.04em;
-    text-transform: uppercase;
     color: var(--w-text-muted);
   }
   .side-group {
@@ -4224,7 +4222,6 @@
     font-size: var(--w-font-micro);
     font-weight: 600;
     letter-spacing: 0.04em;
-    text-transform: uppercase;
     color: var(--w-text-muted);
   }
   .gp-list {
@@ -4262,20 +4259,29 @@
   .home-panel .panel {
     max-width: none;
   }
+  /* Under 1280 the panel gives way to a one-line strip inside the page. */
+  .gp-inline {
+    display: flex;
+    align-items: center;
+    gap: 12px;
+    margin: -6px 0 14px;
+    font-size: var(--w-font-caption);
+  }
+  .gp-inline .btn {
+    flex: none;
+  }
+  @media (min-width: 1280px) {
+    .gp-inline {
+      display: none;
+    }
+  }
   @media (max-width: 1279px) {
-    /* The panel folds up above the ledger, keeping only what you act on. */
     .group-panel {
-      order: -1;
-      border-top: 0;
-      border-bottom: 1px solid var(--w-border);
-      padding-block: 16px;
-    }
-    .group-panel .gp-more {
       display: none;
     }
-    .group-panel .gp-row:nth-child(n + 3) {
-      display: none;
-    }
+  }
+  .home-panel .tile-emoji {
+    display: none;
   }
 
   /* Home: the photo is a contained banner holding the title, not a layer behind the cards */
@@ -4322,6 +4328,7 @@
     inline-size: min(640px, calc(100vw - 32px));
   }
   dialog.dlg.palette .dlg-body {
+    display: block;
     padding: 0;
   }
   dialog.dlg.palette h2 {
@@ -4355,7 +4362,6 @@
     font-size: var(--w-font-micro);
     font-weight: 600;
     letter-spacing: 0.04em;
-    text-transform: uppercase;
     color: var(--w-text-muted);
   }
   .palette-opt {

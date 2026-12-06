@@ -325,9 +325,7 @@ function GroupDetail({
     { label: t.insights.title, href: `/g/${groupId}/insights`, className: 'menu-narrow' },
     { label: t.invite.title, href: `/g/${groupId}/invite` },
     { label: t.groupRecurring.title, href: `/g/${groupId}/recurring` },
-    ...(group.type === GroupType.Trip
-      ? [{ label: t.plan.title, href: `/g/${groupId}/plan` }]
-      : []),
+    ...(group.type === GroupType.Trip ? [{ label: t.plan.title, href: `/g/${groupId}/plan` }] : []),
     ...(group.type === GroupType.Trip || household
       ? [
           {
@@ -376,6 +374,22 @@ function GroupDetail({
             </>
           }
         />
+        {transfers[0] ? (
+          <div className="gp-inline">
+            <span className="grow">
+              {fill(t.group.paysWhom, {
+                from: who(transfers[0].from),
+                to: who(transfers[0].to),
+              })}{' '}
+              <span className="amount">
+                {money(transfers[0].amount, transfers[0].currency, locale)}
+              </span>
+            </span>
+            <Link className="btn soft" href={`/settle?group=${groupId}`}>
+              {sh.settleUp}
+            </Link>
+          </div>
+        ) : null}
 
         <SegmentedTabs
           label={t.group.yourGroup}

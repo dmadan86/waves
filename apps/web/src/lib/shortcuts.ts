@@ -70,8 +70,7 @@ const GO: Record<string, GoTarget> = {
 };
 
 export type KeyHit =
-  | { action: 'palette' | 'help' | 'add' | 'newGroup' | 'pending' }
-  | { action: 'go'; to: GoTarget };
+  { action: 'palette' | 'help' | 'add' | 'newGroup' | 'pending' } | { action: 'go'; to: GoTarget };
 
 /** What a key press means, or null. `pending` is true after a lone `g`. */
 export function resolveKey(

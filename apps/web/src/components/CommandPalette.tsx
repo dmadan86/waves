@@ -111,7 +111,6 @@ export function CommandPalette({
     }
   }
 
-  let lastGroup = '';
   return (
     <Dialog open={open} onClose={close} title={s.paletteTitle} variant="palette">
       <input
@@ -135,8 +134,7 @@ export function CommandPalette({
           <p className="muted palette-empty">{data ? s.paletteEmpty : s.paletteLoading}</p>
         ) : null}
         {shown.map((item, index) => {
-          const head = item.group !== lastGroup ? heads[item.group] : null;
-          lastGroup = item.group;
+          const head = item.group !== shown[index - 1]?.group ? heads[item.group] : null;
           return (
             <div key={item.id}>
               {head ? (
