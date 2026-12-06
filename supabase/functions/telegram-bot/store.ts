@@ -103,7 +103,8 @@ export function realStore(db: SupabaseClient): Store {
           vpa: r.vpa,
           payment_rail: r.payment_rail,
           payment_handle: r.payment_handle,
-          profile: r.profile,
+          // Never the Waves profile's own payment details: a claimed member's /settle line is posted in a group.
+          profile: null,
         });
         return {
           id: r.id,

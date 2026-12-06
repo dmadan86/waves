@@ -352,7 +352,7 @@ async function claimText(deps: Deps, groupChatId: number, from: TgUser): Promise
     );
     const base = deps.env('WAVES_WEB_URL') ?? 'https://app.wavs.co.in';
     return [
-      `Open this to keep your history as ${me.name} in Waves. The link works for 30 minutes and only for you:`,
+      `Open this to keep your history as ${me.name} in Waves. The link works for 30 minutes. Keep it private, whoever opens it first gets the place:`,
       `${base}/join#${joinToken}~${claim}`,
     ].join('\n');
   } catch {
