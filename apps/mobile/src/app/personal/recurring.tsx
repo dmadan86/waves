@@ -153,10 +153,10 @@ function RecurringScreenBody() {
     },
   ];
 
-  const addRule = (kind: 'expense' | 'income' = 'expense'): void =>
+  const addRule = (kind: 'expense' | 'income' = 'expense', currency?: string): void =>
     router.push({
       pathname: '/personal/entry',
-      params: { repeats: '1', addRecurring: '1', kind },
+      params: { repeats: '1', addRecurring: '1', kind, ...(currency ? { currency } : {}) },
     });
 
   const rowOf = (item: PlanItem, divider: boolean) => (
@@ -254,7 +254,7 @@ function RecurringScreenBody() {
                 <PlannedCard
                   items={items.filter((i) => i.rule.currency === totalCurrency)}
                   moneyText={moneyText}
-                  onAddIncome={() => addRule('income')}
+                  onAddIncome={() => addRule('income', totalCurrency)}
                 />
                 {items.some((i) => i.rule.currency !== totalCurrency) ? (
                   <Text variant="caption" tone="muted" style={{ textAlign: 'center' }}>

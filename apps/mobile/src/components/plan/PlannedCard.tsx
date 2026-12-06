@@ -43,31 +43,33 @@ export function PlannedCard({
     bg: string,
     color: string,
     onPress?: () => void,
-  ) => (
-    <Pressable
-      disabled={!onPress}
-      accessibilityRole={onPress ? 'button' : undefined}
-      onPress={onPress}
-      style={{
-        flex: 1,
-        minWidth: 0,
-        gap: 2,
-        padding: theme.spacing.sm,
-        borderRadius: theme.radius.md,
-        backgroundColor: bg,
-      }}
-    >
-      <Row style={{ alignItems: 'center', gap: 4 }}>
-        <Ionicons name={icon} size={iconSize.sm} color={color} />
-        <Text variant="caption" tone="muted" numberOfLines={1} style={{ flex: 1 }}>
-          {label}
+  ) => {
+    // A plain View unless the tile is a prompt, so static totals are not announced as buttons.
+    const Wrap = onPress ? Pressable : View;
+    return (
+      <Wrap
+        {...(onPress ? { accessibilityRole: 'button' as const, onPress } : {})}
+        style={{
+          flex: 1,
+          minWidth: 0,
+          gap: 2,
+          padding: theme.spacing.sm,
+          borderRadius: theme.radius.md,
+          backgroundColor: bg,
+        }}
+      >
+        <Row style={{ alignItems: 'center', gap: 4 }}>
+          <Ionicons name={icon} size={iconSize.sm} color={color} />
+          <Text variant="caption" tone="muted" numberOfLines={1} style={{ flex: 1 }}>
+            {label}
+          </Text>
+        </Row>
+        <Text numberOfLines={1} adjustsFontSizeToFit style={{ fontWeight: '800', color }}>
+          {value}
         </Text>
-      </Row>
-      <Text numberOfLines={1} adjustsFontSizeToFit style={{ fontWeight: '800', color }}>
-        {value}
-      </Text>
-    </Pressable>
-  );
+      </Wrap>
+    );
+  };
   return (
     <View
       style={{
