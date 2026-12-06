@@ -43,6 +43,16 @@ describe('payslip PDF', () => {
     expect(result).toContain('logo?a=1&amp;b=2');
     expect(result).toContain('&lt;confidential&gt;');
   });
+  it('sets lang and dir from the locale', () => {
+    const rtl = renderPayslipHtml(data, labels, {
+      money: String,
+      date: String,
+      lang: 'ar',
+      rtl: true,
+    });
+    expect(rtl).toContain('<html lang="ar" dir="rtl">');
+    expect(html()).toContain('<html lang="en" dir="ltr">');
+  });
   it('hides zero rows while always showing gross and net', () => {
     const result = html();
     expect(result).not.toContain('>Allowances<');

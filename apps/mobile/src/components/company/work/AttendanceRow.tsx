@@ -82,11 +82,13 @@ export function AttendanceRow({
     thumbShown.set(withTiming(target ? 1 : 0, config));
     thumbRed.set(withTiming(status === 'absent' ? 1 : 0, config));
   }, [target, status, reduceMotion, thumbX, thumbW, thumbShown, thumbRed]);
+  // Computed here: withAlpha is plain JS and cannot run on the UI thread.
+  const absentTint = withAlpha(ci.red, 0.08);
   const thumbStyle = useAnimatedStyle(() => ({
     opacity: thumbShown.get(),
     width: thumbW.get(),
     transform: [{ translateX: thumbX.get() }],
-    backgroundColor: interpolateColor(thumbRed.get(), [0, 1], [ci.green, withAlpha(ci.red, 0.08)]),
+    backgroundColor: interpolateColor(thumbRed.get(), [0, 1], [ci.green, absentTint]),
     borderWidth: thumbRed.get() * 1.5,
   }));
   const seg = (which: 'present' | 'absent') => {
@@ -207,7 +209,15 @@ export function AttendanceRow({
           <Animated.View
             pointerEvents="none"
             style={[
-              { position: 'absolute', top: 2, height: 32, borderRadius: 12, borderColor: ci.red },
+              // left: 0 pins the origin to the physical left in RTL too, where the segment x is measured from.
+              {
+                position: 'absolute',
+                left: 0,
+                top: 2,
+                height: 32,
+                borderRadius: 12,
+                borderColor: ci.red,
+              },
               thumbStyle,
             ]}
           />

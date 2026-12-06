@@ -49,7 +49,7 @@ in the `company-entry-images` bucket, vendors, documents, attendance, two-step r
    group `storage_purged_at`. The SQL purge only takes companies where that column is set.
 3. Drop the `type <> 'company'` filter in a new `CREATE OR REPLACE` of the function, guarded by
    `AND (type <> 'company' OR storage_purged_at IS NOT NULL)`.
-4. Keep the 30-day window, and run first with `p_limit = 1` in production.
+4. Keep the 30-day window. For the first production run, unschedule or pause the daily `waves-purge-deleted-groups` job (its default limit is 50), run the function by hand with `p_limit = 1`, check the result, then restore the schedule.
 
 **Tests.** A local-Postgres test that builds a deleted company with one row in every child table
 and checks the purge removes all of it and leaves other companies untouched.

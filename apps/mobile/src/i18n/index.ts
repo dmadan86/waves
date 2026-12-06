@@ -1939,6 +1939,8 @@ export interface UiStrings {
     approveAllTitle: string;
     approveAllSkipped: string;
     approvedMany: string;
+    reviewedMany: string;
+    sentToReview: string;
     rejectedOne: string;
     swipeApprove: string;
     swipeReject: string;
@@ -11594,6 +11596,8 @@ const en: UiStrings = {
     approveAllTitle: 'Approve {n} requests, {amount}?',
     approveAllSkipped: '{n} need a closer look and are left out.',
     approvedMany: '{n} approved',
+    reviewedMany: '{n} reviewed',
+    sentToReview: 'Sent',
     rejectedOne: 'Rejected · {name}',
     swipeApprove: 'Approve',
     swipeReject: 'Reject',
@@ -20687,6 +20691,8 @@ const ta: UiStrings = {
     approveAllTitle: '{n} கோரிக்கைகள், {amount} ஒப்புக்கொள்ளவா?',
     approveAllSkipped: '{n} கவனமாகப் பார்க்க வேண்டியவை, சேர்க்கவில்லை.',
     approvedMany: '{n} ஒப்புக்கொள்ளப்பட்டது',
+    reviewedMany: '{n} பார்க்கப்பட்டது',
+    sentToReview: 'அனுப்பப்பட்டது',
     rejectedOne: 'நிராகரிக்கப்பட்டது · {name}',
     swipeApprove: 'ஒப்புக்கொள்',
     swipeReject: 'நிராகரி',
@@ -29837,6 +29843,8 @@ const hi: UiStrings = {
     approveAllTitle: '{n} अनुरोध, {amount} स्वीकृत करें?',
     approveAllSkipped: '{n} को ध्यान से देखना है, इसलिए छोड़े गए।',
     approvedMany: '{n} स्वीकृत',
+    reviewedMany: '{n} की समीक्षा हुई',
+    sentToReview: 'भेज दिया',
     rejectedOne: 'अस्वीकृत · {name}',
     swipeApprove: 'स्वीकृत',
     swipeReject: 'अस्वीकार',
@@ -38944,6 +38952,8 @@ const ar: UiStrings = {
     approveAllTitle: 'الموافقة على {n} طلبات، {amount}؟',
     approveAllSkipped: '{n} تحتاج إلى مراجعة أدق وتم استبعادها.',
     approvedMany: 'تمت الموافقة على {n}',
+    reviewedMany: 'تمت مراجعة {n}',
+    sentToReview: 'تم الإرسال',
     rejectedOne: 'مرفوض · {name}',
     swipeApprove: 'موافقة',
     swipeReject: 'رفض',

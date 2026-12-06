@@ -24,6 +24,7 @@ import { ValueTick } from '@/components/standard/ValueTick';
 import { CompanyStatementView } from '@/components/company/CompanyStatementView';
 import { ListRow, StandardCard } from '@/components/standard';
 import { useCompanyEntries, useCompanyPeople, useCompanySuspended } from '@/data/companyEntries';
+import { usePayRule } from '@/data/companyCalendar';
 import { useAttendance } from '@/data/companyWorkday';
 import { advanceLeft } from '@/lib/advanceLeftPure';
 import { todayIso } from '@/data/personal';
@@ -45,13 +46,22 @@ export function EmployeeHome({ groupId }: { groupId: string }) {
   const fmt = useMoney(view.currency);
   const me = view.me;
   const attendance = useAttendance(groupId);
+  const rule = usePayRule(groupId);
   const earned = me
     ? earnedThisWeek({
         memberId: me.id,
-        payType: me.pay_type,
-        payAmountMinor: me.pay_amount_minor,
-        hourlyRateMinor: me.hourly_rate_minor,
-        marks: attendance,
+        saved: {
+          payType: me.pay_type,
+          payAmountMinor: me.pay_amount_minor,
+          hourlyRateMinor: me.hourly_rate_minor,
+          otRateMinor: me.ot_rate_minor,
+        },
+        dailyRate: me.daily_rate_minor
+          ? BigInt(me.daily_rate_minor)
+          : (view.defaultRateMinor ?? 0n),
+        currency: view.currency,
+        rule,
+        marks: attendance.values(),
         today: todayIso(),
         firstWeekday: firstWeekday(locale, deviceCountry()),
       })

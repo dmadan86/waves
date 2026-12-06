@@ -38,7 +38,7 @@ import {
 } from '@waves/core';
 import { WageRowEditor } from '@/components/company/WageRowEditor';
 import { usePayRule, workedDaysText } from '@/data/companyCalendar';
-import { Button, Chip, Screen, Text, iconSize, useTheme } from '@waves/ui';
+import { Button, Chip, Screen, Text, iconSize, isRtlLayout, useTheme } from '@waves/ui';
 import { teamWorkingDays, wageStatus, type WageStatus } from '@/lib/wageStatusPure';
 
 import { PersonAvatar } from '@/components/PersonAvatar';
@@ -51,6 +51,7 @@ import {
   ValueTick,
 } from '@/components/standard';
 import { sharePayslipPdf } from '@/lib/payslipPdf';
+import { syncedSlip, type SlipKey } from '@/lib/payslipSlip';
 import { useGroupPhotoUrl } from '@/components/GroupPhoto';
 import { useGroup } from '@/data/hooks';
 import { EditTextSheet } from '@/components/EditTextSheet';
@@ -131,10 +132,8 @@ function IconCircle({
 }
 
 /** What a paid row needs to print its slip. */
-interface Slip {
+interface Slip extends SlipKey {
   readonly line: ReturnType<typeof buildWageRun>[number];
-  readonly start: string;
-  readonly end: string;
   readonly paidOn: string;
 }
 
@@ -185,6 +184,8 @@ function CompanyWagesScreenInner() {
   const runIds = useRef(new Map<string, string>());
   // A line keeps its payment id across retries too: the server replays a run only when its lines are identical.
   const lineIds = useRef(new Map<string, string>());
+  // The payment entry id of each line sent in this run, kept after the run for its slips.
+  const paidIds = useRef(new Map<string, string>());
   const [progress, setProgress] = useState<string | null>(null);
   const [paying, setPaying] = useState(false);
   // Someone who left is paid their last wages: only up to their last working day, and only
@@ -290,9 +291,9 @@ function CompanyWagesScreenInner() {
 
   const { group } = useGroup(groupId);
   const logoUrl = useGroupPhotoUrl(group.data?.photo_path);
-  const shareSlip = async (m: (typeof people)[number]): Promise<void> => {
-    const slip = slips.get(m.id);
-    if (!slip) return;
+  // A slip only for a payment made now, in the period on screen, once it has reached the server.
+  const slipFor = (memberId: string) => syncedSlip(slips, memberId, { start, end }, view.entries);
+  const shareSlip = async (m: (typeof people)[number], slip: Slip): Promise<void> => {
     const { line } = slip;
     try {
       const shared = await sharePayslipPdf(
@@ -326,7 +327,7 @@ function CompanyWagesScreenInner() {
           net: t.company.payslipNet,
           footer: t.company.payslipFooter,
         },
-        { money: fmt, date: (iso) => showDate(iso, locale) },
+        { money: fmt, date: (iso) => showDate(iso, locale), lang: locale, rtl: isRtlLayout() },
       );
       if (!shared) toast.show(t.groupExport.exportFailed, 'negative');
     } catch (caught) {
@@ -372,6 +373,7 @@ function CompanyWagesScreenInner() {
               const lineKey = `${chunk.periodStart}:${l.memberId}`;
               const paymentEntryId = lineIds.current.get(lineKey) ?? randomUUID();
               lineIds.current.set(lineKey, paymentEntryId);
+              paidIds.current.set(lineKey, paymentEntryId);
               return {
                 paymentEntryId,
                 memberId: l.memberId,
@@ -415,19 +417,23 @@ function CompanyWagesScreenInner() {
         return;
       }
       setPaidTotal(totals.paid);
-      setSlips(
-        new Map(
-          chosen.map((l) => [
-            l.memberId,
-            {
-              line: l,
-              start: periodOf(l.memberId)?.start ?? start,
-              end: periodOf(l.memberId)?.end ?? end,
-              paidOn,
-            },
-          ]),
-        ),
-      );
+      setSlips((prev) => {
+        const next = new Map(prev);
+        for (const chunk of chunks)
+          for (const l of chunk.lines) {
+            const id = paidIds.current.get(`${chunk.periodStart}:${l.memberId}`);
+            if (id)
+              next.set(id, {
+                id,
+                memberId: l.memberId,
+                line: l,
+                start: chunk.periodStart,
+                end: chunk.periodEnd ?? end,
+                paidOn,
+              });
+          }
+        return next;
+      });
       setDone(true);
     } catch (caught) {
       toast.show(friendlyError(caught, t.company.couldNotSave, 'company.wages'), 'negative');
@@ -766,7 +772,7 @@ function CompanyWagesScreenInner() {
                     <View
                       key={m.id}
                       style={{
-                        opacity: paid && !slips.has(m.id) ? 0.5 : 1,
+                        opacity: paid && !slipFor(m.id) ? 0.5 : 1,
                         paddingVertical: theme.spacing.sm,
                         borderTopWidth: idx === 0 ? 0 : 1,
                         borderTopColor: theme.color.border,
@@ -964,12 +970,12 @@ function CompanyWagesScreenInner() {
                           )}
                         </Pressable>
                       </View>
-                      {paid && slips.has(m.id) ? (
+                      {paid && slipFor(m.id) ? (
                         <View style={{ paddingTop: theme.spacing.sm, alignItems: 'flex-start' }}>
                           <Chip
                             label={t.company.shareSlip}
                             onCard
-                            onPress={() => void shareSlip(m)}
+                            onPress={() => void shareSlip(m, slipFor(m.id)!)}
                           />
                         </View>
                       ) : null}

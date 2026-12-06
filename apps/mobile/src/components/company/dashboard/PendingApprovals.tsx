@@ -1,11 +1,15 @@
 /**
  * Claims and advances waiting for review: an owner sees all, a manager their team's (never their own).
  * Swipe a row right to approve, left to reject (with a reason); "Approve all shown" clears the rest.
- * Nothing is sent for 5 seconds, so Undo on the toast just brings the row back.
+ * Nothing is sent for 5 seconds, so Undo on the toast just brings the rows back. There is no
+ * server-side way to reverse a review, so the wait is the Undo: leaving the screen sends what is
+ * waiting (and drops the Undo), and anything still waiting when the app is killed is kept on the
+ * phone and sent on the next start.
  */
 
-import { useEffect, useRef, useState } from 'react';
+import { useEffect, useState } from 'react';
 import Ionicons from '@expo/vector-icons/Ionicons';
+import AsyncStorage from '@react-native-async-storage/async-storage';
 import { View } from 'react-native';
 import { LayoutAnimationConfig } from 'react-native-reanimated';
 
@@ -27,93 +31,86 @@ import { awaitingApprovals } from '@/lib/companyPending';
 import { useDialog } from '@/lib/dialog';
 import { friendlyError } from '@/lib/errors';
 import { router } from '@/lib/navigation';
+import { createReviewQueue, type ReviewItem, type ReviewQueue } from '@/lib/reviewQueue';
 import { useToast } from '@/lib/toast';
 
 /** How long Undo stays on the toast before the change is sent. */
 const UNDO_MS = 5000;
 
-interface Batch {
-  readonly timer: ReturnType<typeof setTimeout>;
-  readonly send: () => void;
-}
+const storeKey = (groupId: string) => `company-review-waiting:${groupId}`;
 
-/**
- * Approve or reject without a second tap: the row leaves the list at once and the change is sent
- * only after `UNDO_MS`, so Undo just brings the row back. Leaving the screen sends whatever is
- * still waiting, so nothing is lost.
- */
 function useDeferredReview(groupId: string) {
   const { t } = useStrings();
   const toast = useToast();
   const review = useReviewCompanyEntry(groupId);
   const [hidden, setHidden] = useState<ReadonlySet<string>>(new Set());
-  const batches = useRef(new Set<Batch>());
-  const sendRef = useRef(review.mutate);
-  useEffect(() => {
-    sendRef.current = review.mutate;
-  });
   const unhide = (ids: readonly string[]) =>
     setHidden((prev) => new Set([...prev].filter((id) => !ids.includes(id))));
 
+  const [queue] = useState<ReviewQueue>(() =>
+    createReviewQueue({
+      delayMs: UNDO_MS,
+      send: (item) =>
+        review.mutateAsync({
+          entryId: item.entryId,
+          to: item.to,
+          expectedVersion: item.version,
+          ...(item.note ? { note: item.note } : {}),
+        }),
+      // Queued for sync: the entry leaves the list on its own now. A failed send brings its row back.
+      onSettled: (id, error) => {
+        unhide([id]);
+        if (error)
+          toast.show(friendlyError(error, t.company.couldNotSave, 'company.approve'), 'negative');
+      },
+      persist: (waiting) => {
+        void (
+          waiting.length > 0
+            ? AsyncStorage.setItem(storeKey(groupId), JSON.stringify(waiting))
+            : AsyncStorage.removeItem(storeKey(groupId))
+        ).catch(() => undefined);
+      },
+    }),
+  );
+
   useEffect(() => {
-    const open = batches.current;
+    // Decisions the app was killed on: send them now.
+    void AsyncStorage.getItem(storeKey(groupId))
+      .then((raw) => {
+        if (!raw) return;
+        void AsyncStorage.removeItem(storeKey(groupId)).catch(() => undefined);
+        queue.recover(JSON.parse(raw) as ReviewItem[]);
+      })
+      .catch(() => undefined);
     return () => {
-      for (const b of open) {
-        clearTimeout(b.timer);
-        b.send();
-      }
-      open.clear();
+      // Leaving: send what is waiting, and replace the toast so its Undo is not left lying.
+      if (queue.waiting().length > 0) toast.show(t.company.sentToReview);
+      queue.flush();
     };
+    // eslint-disable-next-line react-hooks/exhaustive-deps -- once per mount
   }, []);
 
-  const queue = (
+  const add = (
     entries: readonly CompanyEntry[],
     to: 'approved' | 'rejected',
     message: string,
     note?: string,
   ) => {
     if (entries.length === 0) return;
-    hapticLight();
-    const ids = entries.map((e) => e.id);
-    setHidden((prev) => new Set([...prev, ...ids]));
-    const send = () => {
-      for (const entry of entries)
-        sendRef.current(
-          { entryId: entry.id, to, expectedVersion: entry.version, ...(note ? { note } : {}) },
-          {
-            onError: (caught) => {
-              unhide([entry.id]);
-              toast.show(
-                friendlyError(caught, t.company.couldNotSave, 'company.approve'),
-                'negative',
-              );
-            },
-          },
-        );
-    };
-    const batch: Batch = {
-      send,
-      timer: setTimeout(() => {
-        batches.current.delete(batch);
-        send();
-      }, UNDO_MS),
-    };
-    batches.current.add(batch);
+    setHidden((prev) => new Set([...prev, ...entries.map((e) => e.id)]));
+    queue.add(
+      entries.map((e) => ({ entryId: e.id, to, version: e.version, ...(note ? { note } : {}) })),
+    );
+    const n = queue.waiting().length;
+    // Undo cancels everything still waiting, so the toast says how much that is.
     toast.show(
-      message,
+      n === entries.length ? message : fill(t.company.reviewedMany, { n: String(n) }),
       'positive',
-      {
-        label: t.common.undo,
-        onPress: () => {
-          clearTimeout(batch.timer);
-          batches.current.delete(batch);
-          unhide(ids);
-        },
-      },
+      { label: t.common.undo, onPress: () => unhide(queue.undoAll()) },
       UNDO_MS,
     );
   };
-  return { hidden, queue };
+  return { hidden, add };
 }
 
 export function PendingApprovals({
@@ -129,7 +126,7 @@ export function PendingApprovals({
   const { t } = useStrings();
   const theme = useTheme();
   const { confirm } = useDialog();
-  const { hidden, queue } = useDeferredReview(groupId);
+  const { hidden, add } = useDeferredReview(groupId);
   const [rejecting, setRejecting] = useState<CompanyEntry | null>(null);
   const fmt = useMoney(view.currency);
   const tagLabel = useCompanyTags(groupId, view).label;
@@ -154,7 +151,9 @@ export function PendingApprovals({
       body: skipped > 0 ? fill(t.company.approveAllSkipped, { n: String(skipped) }) : undefined,
       confirmLabel: t.company.approve,
     });
-    if (ok) queue(bulk, 'approved', fill(t.company.approvedMany, { n: String(bulk.length) }));
+    if (!ok) return;
+    hapticLight();
+    add(bulk, 'approved', fill(t.company.approvedMany, { n: String(bulk.length) }));
   };
   const rejectSheet = (
     <EditTextSheet
@@ -169,7 +168,7 @@ export function PendingApprovals({
         if (!rejecting || !note) return;
         const entry = rejecting;
         setRejecting(null);
-        queue([entry], 'rejected', fill(t.company.rejectedOne, { name: nameOf(entry) }), note);
+        add([entry], 'rejected', fill(t.company.rejectedOne, { name: nameOf(entry) }), note);
       }}
     />
   );
@@ -202,9 +201,10 @@ export function PendingApprovals({
             const flags = flagsOf(e);
             // One-tap approve from the list; a blocked or unsynced claim still opens the full view.
             const quick = !e.pending && !flags.some((f) => f.effect === 'block');
-            const approve = () => queue([e], 'approved', `${t.company.statusApproved} · ${name}`);
+            const approve = () => add([e], 'approved', `${t.company.statusApproved} · ${name}`);
             return (
               <ListPresence key={e.id}>
+                {/* The swipe gives its own haptic, so only the tap on the button adds one. */}
                 <SwipeRow
                   leading={
                     quick
@@ -249,7 +249,10 @@ export function PendingApprovals({
                       quick ? (
                         <IconButton
                           label={`${t.company.approve}: ${name}, ${fmt(e.amount)}`}
-                          onPress={approve}
+                          onPress={() => {
+                            hapticLight();
+                            approve();
+                          }}
                         >
                           <Ionicons
                             name="checkmark-circle"

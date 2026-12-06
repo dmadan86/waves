@@ -31,6 +31,9 @@ export interface PayslipData {
 export interface PayslipFormat {
   money: (minor: bigint) => string;
   date: (iso: string) => string;
+  /** The active locale, so Arabic reads right to left. */
+  lang?: string;
+  rtl?: boolean;
 }
 
 const escape = (text: string): string =>
@@ -62,7 +65,7 @@ export function renderPayslipHtml(
       ? `<tr><td>${escape(label)}</td><td class="num">${escape(fmt.money(amount))}</td></tr>`
       : '';
   const person = data.employeeId ? `${data.employeeName} · ${data.employeeId}` : data.employeeName;
-  return `<!doctype html><html><head><meta charset="utf-8"><style>
+  return `<!doctype html><html lang="${escape(fmt.lang ?? 'en')}" dir="${fmt.rtl ? 'rtl' : 'ltr'}"><head><meta charset="utf-8"><style>
   @page{size:A4;margin:20mm}body{font:13px Arial,sans-serif;color:#242238}header{display:flex;align-items:center;gap:16px}img{width:64px;height:64px;object-fit:contain}h1{font-size:24px}h2{font-size:16px}table{width:100%;border-collapse:collapse;margin:20px 0}td{padding:10px;border-bottom:1px solid #ddd;overflow-wrap:anywhere}.num{text-align:end;white-space:nowrap}.summary{margin-inline-start:auto;width:65%}footer{font-size:10px;color:#777;margin-top:36px}
   </style></head><body><header>${logo}<h1>${escape(data.companyName)}</h1></header>
   <h2>${escape(labels.title)}</h2><p>${escape(labels.employee)}: ${escape(person)}<br>${escape(labels.period)}: ${escape(fmt.date(data.periodStart))} – ${escape(fmt.date(data.periodEnd))}<br>${escape(labels.paidOn)}: ${escape(fmt.date(data.paidOn))}</p>
