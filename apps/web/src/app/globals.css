@@ -4412,3 +4412,11 @@
     display: none;
   }
 }
+
+@layer components {
+  .dlg-close {
+    position: absolute;
+    inset-block-start: 12px;
+    inset-inline-end: 12px;
+  }
+}

@@ -8,6 +8,7 @@
 
 import { useEffect, useMemo, useState } from 'react';
 import { useRouter } from 'next/navigation';
+import { X } from 'lucide-react';
 
 import { Dialog } from '@/components/Dialog';
 import { shellStrings } from '@/i18n-shell';
@@ -69,7 +70,7 @@ export function CommandPalette({
         id: `p-${p.key}`,
         group: 'people' as const,
         label: p.name,
-        href: `/g/${p.groupId}/members`,
+        href: `/g/${p.groupId}/member/${p.memberId}`,
       })),
       ...data.expenses.map((e) => ({
         id: `e-${e.id}`,
@@ -82,6 +83,12 @@ export function CommandPalette({
   }, [data, t, s]);
 
   const shown = useMemo(() => filterItems(items, query), [items, query]);
+  const activeId = shown[active]?.id;
+  useEffect(() => {
+    if (open && activeId) {
+      document.getElementById(`po-${activeId}`)?.scrollIntoView?.({ block: 'nearest' });
+    }
+  }, [open, activeId]);
   const heads: Record<PaletteItem['group'], string> = {
     actions: s.headActions,
     goto: s.headGoTo,
@@ -101,6 +108,8 @@ export function CommandPalette({
     router.push(item.href);
   }
   function onKeyDown(event: React.KeyboardEvent) {
+    // An IME uses Enter and the arrows to pick a candidate, not to navigate.
+    if (event.nativeEvent.isComposing) return;
     if (event.key === 'ArrowDown' || event.key === 'ArrowUp') {
       event.preventDefault();
       const n = shown.length || 1;
@@ -179,6 +188,9 @@ export function ShortcutsSheet({ open, onClose }: { open: boolean; onClose: () =
   ];
   return (
     <Dialog open={open} onClose={onClose} title={s.shortcutsTitle}>
+      <button type="button" className="icon-btn dlg-close" onClick={onClose} aria-label={s.close}>
+        <X size={18} strokeWidth={1.75} aria-hidden />
+      </button>
       <dl className="sc-list">
         {rows.map(([keys, label]) => (
           <div key={keys} className="sc-row">

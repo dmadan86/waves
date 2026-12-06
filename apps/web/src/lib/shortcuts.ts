@@ -45,10 +45,16 @@ export function useShortcutsEnabled(): boolean {
 
 /** True when the key press belongs to a field, not to the app. */
 export function isTypingTarget(target: EventTarget | null): boolean {
-  if (!(target instanceof HTMLElement)) return false;
-  if (target.isContentEditable) return true;
-  const tag = target.tagName;
+  const el = target as Partial<HTMLElement> | null;
+  if (!el || typeof el.tagName !== 'string') return false;
+  if (el.isContentEditable) return true;
+  const tag = el.tagName;
   return tag === 'INPUT' || tag === 'TEXTAREA' || tag === 'SELECT';
+}
+
+/** No shortcut, Cmd/Ctrl+K included, fires from a field or while a dialog is open. */
+export function isBlocked(target: EventTarget | null, dialogOpen: boolean): boolean {
+  return dialogOpen || isTypingTarget(target);
 }
 
 export type GoTarget = 'home' | 'groups' | 'friends' | 'activity' | 'settings';
@@ -99,10 +105,7 @@ export function useShortcuts(handlers: ShortcutHandlers, enabled: boolean): void
     let timer: ReturnType<typeof setTimeout> | undefined;
     function onKey(event: KeyboardEvent) {
       if (event.defaultPrevented) return;
-      const cmdK = (event.metaKey || event.ctrlKey) && event.key.toLowerCase() === 'k';
-      if (!cmdK && (isTypingTarget(event.target) || document.querySelector('dialog[open]'))) {
-        return;
-      }
+      if (isBlocked(event.target, !!document.querySelector('dialog[open]'))) return;
       const hit = resolveKey(event, pending, enabled);
       pending = false;
       clearTimeout(timer);

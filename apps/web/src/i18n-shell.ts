@@ -7,6 +7,7 @@
 import { Language } from '@/i18n';
 
 const en = {
+  close: 'Close',
   search: 'Search',
   searchHint: 'Search or jump to…',
   paletteTitle: 'Search and commands',
@@ -48,6 +49,7 @@ const en = {
 export type ShellStrings = typeof en;
 
 const ta: ShellStrings = {
+  close: 'மூடு',
   search: 'தேடு',
   searchHint: 'தேடு அல்லது செல்லுங்கள்…',
   paletteTitle: 'தேடல் மற்றும் கட்டளைகள்',
@@ -87,6 +89,7 @@ const ta: ShellStrings = {
 };
 
 const hi: ShellStrings = {
+  close: 'बंद करें',
   search: 'खोजें',
   searchHint: 'खोजें या कहीं जाएँ…',
   paletteTitle: 'खोज और कमांड',
@@ -126,6 +129,7 @@ const hi: ShellStrings = {
 };
 
 const ar: ShellStrings = {
+  close: 'إغلاق',
   search: 'بحث',
   searchHint: 'ابحث أو انتقل إلى…',
   paletteTitle: 'البحث والأوامر',

@@ -58,6 +58,7 @@ import { AskSpending } from '@/components/AskSpending';
 import { EmptyState } from '@/components/EmptyState';
 import { OverflowMenu, type OverflowItem } from '@/components/OverflowMenu';
 import { PageHeader } from '@/components/PageHeader';
+import { memberNets, spentTotals } from '@/lib/groupFigures';
 import { shellStrings } from '@/i18n-shell';
 import { Section } from '@/components/Shell';
 import { SegmentedTabs } from '@/components/SegmentedTabs';
@@ -310,14 +311,7 @@ function GroupDetail({
   const live = expenses.filter((expense) => !expense.deleted_at && expense.currentVersion);
   const household = group.type === GroupType.Home || group.type === GroupType.Couple;
   const hasPlaces = live.some((expense) => expense.currentVersion?.location);
-  // Spend in the group's own currency only: adding other currencies in would be a figure in none.
-  const totalSpent = live.reduce(
-    (sum, expense) =>
-      expense.currentVersion?.currency === currency
-        ? sum + BigInt(expense.currentVersion.amount)
-        : sum,
-    0n,
-  );
+  const spent = spentTotals(expenses, currency, group.convert_to_group_currency === true);
   // Everything that is not a tab. Trip reads only where there is something behind them.
   const overflow: OverflowItem[] = [
     { label: t.invite.title, href: `/g/${groupId}/invite` },
@@ -695,16 +689,22 @@ function GroupDetail({
           <h2 className="gp-head">{sh.members}</h2>
           <ul className="gp-list">
             {members.slice(0, 6).map((member) => {
-              const net = ledger.balances.get(member.id) ?? 0n;
+              const nets = memberNets(ledger.net, member.id, currency);
+              const first = nets[0]?.amount ?? 0n;
               return (
                 <li key={member.id} className="gp-row">
                   <span className="grow">
                     {memberLabel(member, profileId, t.add.you, t.group.memberLeft)}
                   </span>
-                  <span className={`amount ${net > 0n ? 'pos' : net < 0n ? 'neg' : 'zero'}`}>
-                    {net === 0n
+                  <span className={`amount ${first > 0n ? 'pos' : first < 0n ? 'neg' : 'zero'}`}>
+                    {nets.length === 0
                       ? t.group.settledUp
-                      : `${net > 0n ? '+' : '−'}${money(net < 0n ? -net : net, currency, locale)}`}
+                      : nets
+                          .map(
+                            ({ amount, currency: code }) =>
+                              `${amount > 0n ? '+' : '−'}${money(amount < 0n ? -amount : amount, code, locale)}`,
+                          )
+                          .join(' · ')}
                   </span>
                 </li>
               );
@@ -721,7 +721,11 @@ function GroupDetail({
           <h2 className="gp-head">{sh.quickStats}</h2>
           <div className="detail-field">
             <span className="k">{sh.totalSpent}</span>
-            <span className="v">{money(totalSpent, currency, locale)}</span>
+            <span className="v">
+              {spent.length === 0
+                ? money(0n, currency, locale)
+                : spent.map((x) => money(x.amount, x.currency, locale)).join(' · ')}
+            </span>
           </div>
           <div className="detail-field">
             <span className="k">{sh.expenses}</span>

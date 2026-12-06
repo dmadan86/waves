@@ -45,7 +45,15 @@ export function OverflowMenu({ label, items }: { label: string; items: OverflowI
 
   if (items.length === 0) return null;
   return (
-    <div ref={root} className="acct" onKeyDown={onKeyDown}>
+    <div
+      ref={root}
+      className="acct"
+      onKeyDown={onKeyDown}
+      // Tabbing out of the menu closes it; focus moving between its own items does not.
+      onBlur={(event) => {
+        if (!root.current?.contains(event.relatedTarget as Node | null)) setOpen(false);
+      }}
+    >
       <button
         ref={button}
         type="button"
