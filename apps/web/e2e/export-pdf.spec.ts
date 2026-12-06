@@ -1,3 +1,7 @@
+import { createRequire } from 'node:module';
+import path from 'node:path';
+import { pathToFileURL } from 'node:url';
+
 import { test, expect } from '@playwright/test';
 
 import { renderExportHtml, type ExportRow } from '../src/lib/groupExport';
@@ -40,7 +44,11 @@ for (const [name, sample] of Object.entries(SAMPLES)) {
     );
     await page.setContent(html);
     const pdf = await page.pdf({ format: 'A4' });
-    const pdfjs = await import('pdfjs-dist/legacy/build/pdf.mjs');
+    // pdfjs-dist is a dependency of the mobile app only, so resolve it from there.
+    const fromMobile = createRequire(path.join(__dirname, '../../mobile/package.json'));
+    const pdfjs = (await import(
+      pathToFileURL(fromMobile.resolve('pdfjs-dist/legacy/build/pdf.mjs')).href
+    )) as typeof import('pdfjs-dist');
     const doc = await pdfjs.getDocument({ data: new Uint8Array(pdf) }).promise;
     const content = await (await doc.getPage(1)).getTextContent();
     const text = content.items
