@@ -12,6 +12,7 @@
  *   same row for everybody on it, whatever time it is where they are reading.
  */
 
+import { localIsoDate } from '../src/lib/localDate';
 import { afterEach, describe, expect, it, vi } from 'vitest';
 
 import { budgetProgress, buildTimeline, dayNumber, fairness, spendByMember } from '@waves/core';
@@ -156,7 +157,8 @@ describe('todayIn', () => {
     vi.useFakeTimers();
     vi.setSystemTime(new Date('2026-03-14T22:30:00Z'));
     // A planner that cannot name today is still a planner.
-    expect(todayIn('Mars/Olympus_Mons')).toBe('2026-03-14');
+    // Falls back to the viewer's own day.
+    expect(todayIn('Mars/Olympus_Mons')).toBe(localIsoDate());
   });
 
   it('is the string dayNumber compares against', () => {

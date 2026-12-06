@@ -30,6 +30,7 @@ import {
   recurringUpdatePatch,
   type RecurringFormState,
 } from '@/lib/recurringForm';
+import { localIsoDate } from '@/lib/localDate';
 import { useSync } from '@/lib/sync';
 import { supabase, waves } from '@/lib/waves';
 
@@ -63,7 +64,7 @@ function Editor({ groupId, profileId }: { groupId: string; profileId: string | n
   const [frequency, setFrequency] = useState<Frequency>(Frequency.Monthly);
   const [interval, setInterval] = useState('2');
   const [secondDay, setSecondDay] = useState('15');
-  const [startDate, setStartDate] = useState(new Date().toISOString().slice(0, 10));
+  const [startDate, setStartDate] = useState(localIsoDate());
   const [endDate, setEndDate] = useState('');
   const [payerId, setPayerId] = useState('');
   const [participantIds, setParticipantIds] = useState<string[]>([]);

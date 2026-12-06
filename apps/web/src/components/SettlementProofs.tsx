@@ -17,7 +17,6 @@ import { waves } from '@/lib/waves';
 
 /** Proofs one payment can carry; the attach RPC enforces the same number. */
 export const MAX_PROOFS = 2;
-const r2Enabled = process.env.NEXT_PUBLIC_R2_ENABLED === 'true';
 
 export function SettlementProofs({
   groupId,
@@ -127,11 +126,7 @@ export function SettlementProofs({
           </button>
         </span>
       ))}
-      {!r2Enabled ? (
-        list.length === 0 ? (
-          <span className="faint">{g.proofNeedsCloud}</span>
-        ) : null
-      ) : list.length < MAX_PROOFS ? (
+      {list.length < MAX_PROOFS ? (
         <>
           <button
             type="button"

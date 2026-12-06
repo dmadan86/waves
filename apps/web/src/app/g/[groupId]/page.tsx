@@ -76,6 +76,7 @@ import { commentRows, mergeFeed } from '@/lib/commentActivity';
 import { fill, plural } from '@/i18n';
 import { useStrings } from '@/i18n-context';
 import { friendlyError } from '@/lib/errors';
+import { localIsoDate } from '@/lib/localDate';
 import { useFlagEnabled } from '@/lib/flags';
 
 enum Face {
@@ -249,6 +250,11 @@ function GroupDetail({
   );
   const dayFormat = useMemo(
     () => new Intl.DateTimeFormat(locale, { day: 'numeric', month: 'short', timeZone: 'UTC' }),
+    [locale],
+  );
+  // An instant (an activity row), unlike a bill's calendar date: read in the viewer's own zone.
+  const instantFormat = useMemo(
+    () => new Intl.DateTimeFormat(locale, { day: 'numeric', month: 'short' }),
     [locale],
   );
 
@@ -427,11 +433,7 @@ function GroupDetail({
         />
 
         {face === Face.Expenses && household ? (
-          <AskSpending
-            month={new Date().toISOString().slice(0, 7)}
-            currency={currency}
-            space={groupId}
-          />
+          <AskSpending month={localIsoDate().slice(0, 7)} currency={currency} space={groupId} />
         ) : null}
 
         {face === Face.Expenses ? (
@@ -685,7 +687,7 @@ function GroupDetail({
                         </span>
                         {entry.created_at ? (
                           <span className="meta">
-                            {dayFormat.format(new Date(entry.created_at))}
+                            {instantFormat.format(new Date(entry.created_at))}
                           </span>
                         ) : null}
                       </span>

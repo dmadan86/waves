@@ -16,6 +16,8 @@
 
 import type { PlanItem, TimelineExpense } from '@waves/core';
 
+import { localIsoDate } from './localDate';
+
 /** The half of an expense a timeline needs. */
 export interface TimelineSource {
   readonly id: string;
@@ -95,7 +97,7 @@ export function todayIn(timeZone: string): string {
   } catch {
     // An unknown zone throws rather than falling back, and a planner that
     // cannot name today is still a planner.
-    return new Date().toISOString().slice(0, 10);
+    return localIsoDate();
   }
 }
 
