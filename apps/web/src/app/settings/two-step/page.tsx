@@ -8,9 +8,11 @@ import { AppFrame } from '@/components/AppFrame';
 import { Section } from '@/components/Shell';
 import { useStrings } from '@/i18n-context';
 import { invokeErrorCode } from '@/lib/twoStep';
+import { guardWebRoute } from '@/lib/webFeatures';
 import { supabase } from '@/lib/waves';
 
 export default function TwoStepSetupPage() {
+  guardWebRoute('/settings/two-step');
   return <AppFrame current={Section.Settings}>{() => <Setup />}</AppFrame>;
 }
 
