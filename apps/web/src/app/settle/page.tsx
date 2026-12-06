@@ -58,7 +58,7 @@ import { money } from '@/lib/money';
 import { shortDate } from '@/lib/dateFormat';
 import { useStrings } from '@/i18n-context';
 import { friendlyError } from '@/lib/errors';
-import { r2Enabled, SettlementProofs } from '@/components/SettlementProofs';
+import { SettlementProofs } from '@/components/SettlementProofs';
 import { openSettlements, pendingPairKey, settlementActions } from '@/lib/settlementActions';
 
 export default function SettlePage() {
@@ -771,13 +771,6 @@ function SettleHistory({
         <p className="muted">{g.historyEmpty}</p>
       ) : (
         <div className="list">
-          {!r2Enabled &&
-          myMemberId !== null &&
-          shown.some(
-            (row) => row.from_member_id === myMemberId || row.to_member_id === myMemberId,
-          ) ? (
-            <p className="faint">{g.proofNeedsCloud}</p>
-          ) : null}
           {shown.map((row) => (
             <div key={row.id}>
               <div className="item" style={{ cursor: 'default' }}>
@@ -796,7 +789,6 @@ function SettleHistory({
               <SettlementProofs
                 groupId={groupId}
                 settlementId={row.id}
-                quiet
                 isParty={
                   myMemberId !== null &&
                   (row.from_member_id === myMemberId || row.to_member_id === myMemberId)

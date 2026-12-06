@@ -11,6 +11,7 @@ import {
   rateFromDecimal,
   rateToDecimal,
   toFxRecord,
+  usableFx,
   fromFxRecord,
   type CurrencyCode,
   type FxRecord,
@@ -90,4 +91,21 @@ export async function fetchFx(
   } catch {
     return { kind: 'none' };
   }
+}
+
+/**
+ * What a foreign bill's amount counts as in the group's currency, or null when
+ * the stored rate does not describe that pair (a wrong-currency figure, or a
+ * rate core's convert would throw on).
+ */
+export function groupAmountOf(
+  amount: bigint,
+  currency: string,
+  groupCurrency: string,
+  fx: FxRecord | null | undefined,
+): bigint | null {
+  if (!fx || currency === groupCurrency || usableFx(fx, currency, groupCurrency) === null) {
+    return null;
+  }
+  return convertedMinor(amount, currency as CurrencyCode, fx);
 }

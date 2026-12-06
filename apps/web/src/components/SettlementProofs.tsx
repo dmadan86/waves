@@ -17,20 +17,17 @@ import { waves } from '@/lib/waves';
 
 /** Proofs one payment can carry; the attach RPC enforces the same number. */
 export const MAX_PROOFS = 2;
-export const r2Enabled = process.env.NEXT_PUBLIC_R2_ENABLED === 'true';
+const r2Enabled = process.env.NEXT_PUBLIC_R2_ENABLED === 'true';
 
 export function SettlementProofs({
   groupId,
   settlementId,
   isParty,
-  quiet = false,
 }: {
   groupId: string;
   settlementId: string;
   /** Only the payer and the payee may add or remove. */
   isParty: boolean;
-  /** The caller says "needs cloud storage" once for the whole list. */
-  quiet?: boolean;
 }) {
   const { t } = useStrings();
   const g = t.groupsDepth;
@@ -131,7 +128,7 @@ export function SettlementProofs({
         </span>
       ))}
       {!r2Enabled ? (
-        list.length === 0 && !quiet ? (
+        list.length === 0 ? (
           <span className="faint">{g.proofNeedsCloud}</span>
         ) : null
       ) : list.length < MAX_PROOFS ? (

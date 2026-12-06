@@ -1,5 +1,8 @@
-import { describe, expect, it } from 'vitest';
+import { describe, expect, it, vi } from 'vitest';
 
+vi.mock('../src/lib/waves', () => ({ supabase: {}, waves: {} }));
+
+import { fxFromText, groupAmountOf } from '../src/lib/expenseFx';
 import { shortDate } from '../src/lib/dateFormat';
 import { signedMoney } from '../src/lib/money';
 
@@ -25,5 +28,23 @@ describe('signedMoney', () => {
   it('uses the locale sign for gains and losses', () => {
     expect(signedMoney(26763n, 'USD', 'en-US')).toBe('+$267.63');
     expect(signedMoney(-1500n, 'USD', 'en-US')).toBe('-$15.00');
+  });
+});
+
+describe('groupAmountOf', () => {
+  const eurToInr = fxFromText('90', 'EUR', 'INR');
+
+  it('converts at a rate that describes the pair', () => {
+    expect(groupAmountOf(1000n, 'EUR', 'INR', eurToInr)).toBe(90000n);
+  });
+
+  it('shows nothing for a rate of another pair, instead of a wrong figure or a crash', () => {
+    expect(groupAmountOf(1000n, 'EUR', 'USD', eurToInr)).toBeNull();
+    expect(groupAmountOf(1000n, 'GBP', 'INR', eurToInr)).toBeNull();
+  });
+
+  it('shows nothing for a bill already in the group currency or without a rate', () => {
+    expect(groupAmountOf(1000n, 'INR', 'INR', eurToInr)).toBeNull();
+    expect(groupAmountOf(1000n, 'EUR', 'INR', null)).toBeNull();
   });
 });

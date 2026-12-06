@@ -39,7 +39,6 @@ import {
   familyTransfers,
   hasFamilies,
   myStake,
-  type CurrencyCode,
   simplifyItems,
   SimplifySide,
 } from '@waves/core';
@@ -73,7 +72,7 @@ import { money, signedMoney } from '@/lib/money';
 import { FillBdi } from '@/components/FillBdi';
 import { GroupPanel } from '@/components/GroupPanel';
 import { polishStrings } from '@/i18n-polish';
-import { convertedMinor } from '@/lib/expenseFx';
+import { groupAmountOf } from '@/lib/expenseFx';
 import { isGroupDeleted } from '@/lib/groupGone';
 import { clearSavedExpense, peekSavedExpense } from '@/lib/flash';
 import { groupByMonth, monthLabel } from '@/lib/ledgerFeed';
@@ -825,6 +824,10 @@ function ExpenseRow({
           : t.group.settledUp;
 
   const day = dayFormat.format(new Date(version.expense_date));
+  const converted =
+    stake !== null && stake !== 0n
+      ? groupAmountOf(stake < 0n ? -stake : stake, version.currency, groupCurrency, version.fx)
+      : null;
   const total = money(BigInt(version.amount), version.currency, locale);
 
   return (
@@ -848,18 +851,9 @@ function ExpenseRow({
             </span>
           ) : null}
           {/* A foreign bill also says what it counts as in the group's currency. */}
-          {version.fx && version.currency !== groupCurrency && stake !== null && stake !== 0n ? (
+          {converted !== null ? (
             <span className="row-meta">
-              ≈{' '}
-              {money(
-                convertedMinor(
-                  stake < 0n ? -stake : stake,
-                  version.currency as CurrencyCode,
-                  version.fx,
-                ),
-                groupCurrency,
-                locale,
-              )}
+              <bdi dir="ltr">≈ {money(converted, groupCurrency, locale)}</bdi>
             </span>
           ) : null}
           <span className="row-meta">
