@@ -17,7 +17,6 @@ import { randomUUID } from 'expo-crypto';
 import { memo, useMemo, useRef, useState, type ReactNode } from 'react';
 import Ionicons from '@expo/vector-icons/Ionicons';
 import { ActivityIndicator, Linking, Pressable, View } from 'react-native';
-import Animated from 'react-native-reanimated';
 
 import {
   allocateSettlement,
@@ -71,9 +70,7 @@ import { pendingPairKey, splitSettlePlan, type PlanTransfer } from '@/lib/settle
 import { hasLeft, memberNameById } from '@/lib/memberName';
 import { OwedStatus, claimsToConfirm, owedRowModel } from '@/lib/settleRow';
 import { useToast } from '@/lib/toast';
-import { popEntering } from '@/lib/anim';
-import { useReducedMotion } from '@/lib/reducedMotion';
-import { ListCard, StandardCard } from '@/components/standard';
+import { DoneMoment, ListCard, StandardCard } from '@/components/standard';
 import { OtherRow, PersonRow, RatelessRow } from '@/components/settle/SettleRows';
 import { rowPosition, stacksActions } from '@/lib/settleRowLabels';
 import { useRemind } from '@/lib/useRemind';
@@ -775,18 +772,14 @@ export const SettleItemRow = memo(function SettleItemRow({
   flowRef: FlowRef;
 }) {
   const theme = useTheme();
-  const reduceMotion = useReducedMotion();
   const { t, locale } = useStrings();
   switch (item.kind) {
     case 'settle-note':
       return (
         <Row style={{ alignItems: 'center', gap: theme.spacing.xs }}>
-          {item.done ? (
-            // Pops only when the last debt clears here, not when opening a settled group.
-            <Animated.View entering={reduceMotion ? undefined : popEntering()}>
-              <Ionicons name="checkmark-circle" size={iconSize.md} color={theme.color.positive} />
-            </Animated.View>
-          ) : null}
+          {/* Reference use of DoneMoment. No haptic of its own: this row also mounts when a
+              settled group is merely opened; the recorded toast carries the success haptic. */}
+          {item.done ? <DoneMoment haptic={false} size={iconSize.md} /> : null}
           <Text variant="body" tone="muted">
             {item.text}
           </Text>

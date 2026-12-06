@@ -1,6 +1,7 @@
 import type { ReactNode } from 'react';
 import { Pressable, View, type AccessibilityRole, type AccessibilityState } from 'react-native';
 
+import { usePressWash } from '../pressFeedback';
 import { useTheme } from '../theme';
 import { useSingleAction } from '../useSingleAction';
 import { Text } from './Text';
@@ -63,6 +64,7 @@ export function ListRow({
 }: ListRowProps) {
   const theme = useTheme();
   const press = useSingleAction(onPress, { repeatable });
+  const { wash, handlers } = usePressWash();
   const content = (
     <View
       style={{
@@ -108,8 +110,9 @@ export function ListRow({
       accessibilityState={accessibilityState}
       accessibilityLabel={accessibilityLabel ?? `${title}${subtitle ? `, ${subtitle}` : ''}`}
       onPress={press}
-      style={({ pressed }) => ({ opacity: pressed ? 0.7 : 1 })}
+      {...handlers}
     >
+      {wash}
       {content}
     </Pressable>
   );

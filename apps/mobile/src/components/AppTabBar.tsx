@@ -25,24 +25,26 @@ import { useCallback, useEffect, useMemo, useRef, useState, type ReactNode } fro
 import Ionicons from '@expo/vector-icons/Ionicons';
 import MaterialCommunityIcons from '@expo/vector-icons/MaterialCommunityIcons';
 import { useGlobalSearchParams, useSegments } from 'expo-router';
-import { AppState, BackHandler, Platform, Vibration, View } from 'react-native';
+import { AppState, BackHandler, View } from 'react-native';
 import Animated, {
   Easing,
   Extrapolation,
   interpolate,
   useAnimatedStyle,
-  useReducedMotion,
   useSharedValue,
   withSpring,
   withTiming,
   type SharedValue,
 } from 'react-native-reanimated';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
+import { useReducedMotion } from '../lib/reducedMotion';
 
 import {
   BAR_HEIGHT,
   CenterButton,
   FAB_GAP,
+  hapticLight,
+  hapticWarning,
   iconSize,
   PillTabBar,
   setTabBarFab,
@@ -117,22 +119,6 @@ import { useVoiceWarmup } from '@/lib/voiceWarmup';
  * reaches it, near enough to be an easy flick.
  */
 const CANCEL_DISTANCE = 72;
-
-/**
- * A short buzz under the finger — Android only.
- *
- * A press-to-talk control that answers silently feels broken: there is no click
- * and, while the screen is still arriving, nothing to look at either. React
- * Native's own `Vibration` is the whole haptics vocabulary this app has, and it
- * is enough on Android, where the duration is honoured and 15ms reads as a tick.
- * iOS ignores the duration and buzzes the entire phone, which is far too much
- * for a button press — a real iOS haptic needs `expo-haptics`, a native module,
- * so it waits for a build rather than riding this change.
- */
-function buzz(ms: number): void {
-  if (Platform.OS !== 'android') return;
-  Vibration.vibrate(ms);
-}
 
 /** Each item reads the same clock, so a stagger never schedules React work. */
 function ModeItem({
@@ -570,7 +556,7 @@ export function AppTabBar() {
 
   const holdStart = useCallback((): void => {
     cancelled.current = false;
-    buzz(15);
+    hapticLight();
     const { recognition, micGranted } = holdMicState();
     inPlace.current =
       holdPlan({
@@ -598,7 +584,7 @@ export function AppTabBar() {
     const result = pushToTalk.release();
     if (inPlace.current) {
       if (result === 'send') {
-        buzz(15);
+        hapticLight();
         setHoldMode('send');
       } else {
         setHoldMode('off');
@@ -606,7 +592,7 @@ export function AppTabBar() {
       }
       return;
     }
-    if (result === 'send') buzz(15);
+    if (result === 'send') hapticLight();
   }, [openVoice]);
 
   // Sliding off the button abandons the whole thing, the way it does on a voice
@@ -621,7 +607,7 @@ export function AppTabBar() {
     setHoldMode('off');
     pushToTalk.cancel();
     // Two beats, so calling it off never feels like sending it.
-    buzz(30);
+    hapticWarning();
   }, []);
 
   // The raised mic: speak an expense from anywhere the bar is showing. The
