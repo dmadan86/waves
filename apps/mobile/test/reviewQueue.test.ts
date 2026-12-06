@@ -1,6 +1,12 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 
-import { createReviewQueue, type ReviewItem } from '../src/lib/reviewQueue';
+import {
+  createReviewQueue,
+  legacyReviewStoreKey,
+  parseWaiting,
+  reviewStoreKey,
+  type ReviewItem,
+} from '../src/lib/reviewQueue';
 
 const item = (entryId: string): ReviewItem => ({ entryId, to: 'approved', version: 1 });
 const tick = () => Promise.resolve().then(() => Promise.resolve());
@@ -59,5 +65,21 @@ describe('createReviewQueue', () => {
     vi.advanceTimersByTime(10_000);
     expect(send).toHaveBeenCalledTimes(1);
     expect(saved).toEqual([['a'], []]);
+  });
+});
+
+describe('saved waiting decisions', () => {
+  it('are kept per signed-in person, never under the old shared key', () => {
+    expect(reviewStoreKey('alice', 'g1')).not.toBe(reviewStoreKey('bob', 'g1'));
+    expect(reviewStoreKey('alice', 'g1')).not.toBe(legacyReviewStoreKey('g1'));
+    expect(reviewStoreKey('alice', 'g1')).toContain('alice');
+  });
+  it('keeps well-formed items and drops anything else', () => {
+    const good = { entryId: 'a', to: 'approved', version: 2 };
+    expect(
+      parseWaiting(JSON.stringify([good, { entryId: 1 }, null, { ...good, to: 'x' }])),
+    ).toEqual([good]);
+    expect(parseWaiting('not json')).toEqual([]);
+    expect(parseWaiting(null)).toEqual([]);
   });
 });

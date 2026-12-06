@@ -13,6 +13,8 @@ const labels: PayslipLabels = {
   advanceCut: 'Advance',
   deductions: 'Deductions',
   net: 'Net pay',
+  paidNow: 'Paid now',
+  stillDue: 'Still due',
   footer: '<confidential>',
 };
 const data: PayslipData = {
@@ -52,6 +54,15 @@ describe('payslip PDF', () => {
     });
     expect(rtl).toContain('<html lang="ar" dir="rtl">');
     expect(html()).toContain('<html lang="en" dir="ltr">');
+  });
+  it('shows paid now and still due only when a part payment differs from net', () => {
+    const part = html({ ...data, net: 1000n, paidNow: 600n, stillDue: 400n });
+    expect(part).toContain('>Net pay<');
+    expect(part).toContain('>Paid now<');
+    expect(part).toContain('>Still due<');
+    const full = html({ ...data, paidNow: 1000n, stillDue: 0n });
+    expect(full).not.toContain('>Paid now<');
+    expect(full).not.toContain('>Still due<');
   });
   it('hides zero rows while always showing gross and net', () => {
     const result = html();

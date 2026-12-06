@@ -80,3 +80,29 @@ export function createReviewQueue(opts: {
     waiting,
   };
 }
+
+/** Where waiting decisions are kept: per signed-in person, so another account on this phone never sees them. */
+export const reviewStoreKey = (viewerId: string, groupId: string): string =>
+  `company-review-waiting:${viewerId}:${groupId}`;
+
+/** The key older builds used (no person in it): its contents are dropped, never sent. */
+export const legacyReviewStoreKey = (groupId: string): string =>
+  `company-review-waiting:${groupId}`;
+
+/** Saved decisions, keeping only well-formed ones. */
+export function parseWaiting(raw: string | null): ReviewItem[] {
+  try {
+    const list: unknown = JSON.parse(raw ?? '[]');
+    return Array.isArray(list)
+      ? list.filter(
+          (i): i is ReviewItem =>
+            !!i &&
+            typeof i.entryId === 'string' &&
+            (i.to === 'approved' || i.to === 'rejected') &&
+            typeof i.version === 'number',
+        )
+      : [];
+  } catch {
+    return [];
+  }
+}

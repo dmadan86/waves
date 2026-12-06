@@ -1962,6 +1962,8 @@ export interface UiStrings {
     payslipAdvanceCut: string;
     payslipDeductions: string;
     payslipNet: string;
+    payslipPaidNow: string;
+    payslipStillDue: string;
     payslipFooter: string;
     attendanceTotal: string;
     attendanceDaily: string;
@@ -11630,7 +11632,9 @@ const en: UiStrings = {
     payslipGross: 'Gross',
     payslipAdvanceCut: 'Advance recovered',
     payslipDeductions: 'Deductions',
-    payslipNet: 'Paid',
+    payslipNet: 'Net pay',
+    payslipPaidNow: 'Paid now',
+    payslipStillDue: 'Still due',
     payslipFooter: 'A record of wages paid, made with Waves.',
     attendanceTotal: 'Total',
     attendanceDaily: 'Daily',
@@ -20737,7 +20741,9 @@ const ta: UiStrings = {
     payslipGross: 'மொத்தம்',
     payslipAdvanceCut: 'பிடித்த முன்பணம்',
     payslipDeductions: 'பிடித்தங்கள்',
-    payslipNet: 'செலுத்தியது',
+    payslipNet: 'நிகர சம்பளம்',
+    payslipPaidNow: 'இப்போது செலுத்தியது',
+    payslipStillDue: 'இன்னும் நிலுவை',
     payslipFooter: 'Waves மூலம் உருவான, செலுத்திய சம்பளப் பதிவு.',
     attendanceTotal: 'மொத்தம்',
     attendanceDaily: 'தினசரி',
@@ -29901,7 +29907,9 @@ const hi: UiStrings = {
     payslipGross: 'कुल',
     payslipAdvanceCut: 'अग्रिम वसूला',
     payslipDeductions: 'कटौती',
-    payslipNet: 'दिया गया',
+    payslipNet: 'निवल वेतन',
+    payslipPaidNow: 'अभी दिया',
+    payslipStillDue: 'अभी बाकी',
     payslipFooter: 'Waves से बनी, दिए गए वेतन का रिकॉर्ड।',
     attendanceTotal: 'कुल',
     attendanceDaily: 'दैनिक',
@@ -39022,7 +39030,9 @@ const ar: UiStrings = {
     payslipGross: 'الإجمالي',
     payslipAdvanceCut: 'سلفة مستردة',
     payslipDeductions: 'الخصومات',
-    payslipNet: 'المدفوع',
+    payslipNet: 'صافي الراتب',
+    payslipPaidNow: 'المدفوع الآن',
+    payslipStillDue: 'المتبقي',
     payslipFooter: 'سجل بالأجور المدفوعة أُعد عبر Waves.',
     attendanceTotal: 'الإجمالي',
     attendanceDaily: 'يومي',

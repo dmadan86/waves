@@ -7,7 +7,7 @@
  * phone and sent on the next start.
  */
 
-import { useEffect, useState } from 'react';
+import { useEffect, useRef, useState } from 'react';
 import Ionicons from '@expo/vector-icons/Ionicons';
 import AsyncStorage from '@react-native-async-storage/async-storage';
 import { View } from 'react-native';
@@ -29,24 +29,36 @@ import { displayName } from '@/data/types';
 import { fill, useStrings } from '@/i18n';
 import { awaitingApprovals } from '@/lib/companyPending';
 import { useDialog } from '@/lib/dialog';
+import { useViewerId } from '@/lib/auth';
 import { friendlyError } from '@/lib/errors';
 import { router } from '@/lib/navigation';
-import { createReviewQueue, type ReviewItem, type ReviewQueue } from '@/lib/reviewQueue';
+import {
+  createReviewQueue,
+  legacyReviewStoreKey,
+  parseWaiting,
+  reviewStoreKey,
+  type ReviewQueue,
+} from '@/lib/reviewQueue';
 import { useToast } from '@/lib/toast';
 
 /** How long Undo stays on the toast before the change is sent. */
 const UNDO_MS = 5000;
 
-const storeKey = (groupId: string) => `company-review-waiting:${groupId}`;
-
 function useDeferredReview(groupId: string) {
   const { t } = useStrings();
   const toast = useToast();
   const review = useReviewCompanyEntry(groupId);
+  const viewerId = useViewerId();
+  const viewerRef = useRef(viewerId);
+  useEffect(() => {
+    viewerRef.current = viewerId;
+  });
   const [hidden, setHidden] = useState<ReadonlySet<string>>(new Set());
   const unhide = (ids: readonly string[]) =>
     setHidden((prev) => new Set([...prev].filter((id) => !ids.includes(id))));
 
+  // The queue only reads viewerRef later, from a timer or callback, never while rendering.
+  // eslint-disable-next-line react-hooks/refs
   const [queue] = useState<ReviewQueue>(() =>
     createReviewQueue({
       delayMs: UNDO_MS,
@@ -64,31 +76,42 @@ function useDeferredReview(groupId: string) {
           toast.show(friendlyError(error, t.company.couldNotSave, 'company.approve'), 'negative');
       },
       persist: (waiting) => {
+        const viewer = viewerRef.current;
+        if (!viewer) return;
+        const key = reviewStoreKey(viewer, groupId);
         void (
           waiting.length > 0
-            ? AsyncStorage.setItem(storeKey(groupId), JSON.stringify(waiting))
-            : AsyncStorage.removeItem(storeKey(groupId))
+            ? AsyncStorage.setItem(key, JSON.stringify(waiting))
+            : AsyncStorage.removeItem(key)
         ).catch(() => undefined);
       },
     }),
   );
 
   useEffect(() => {
-    // Decisions the app was killed on: send them now.
-    void AsyncStorage.getItem(storeKey(groupId))
+    // Decisions the app was killed on, for this signed-in person only: send them now.
+    // The old un-scoped key may belong to someone else, so it is cleared and never sent.
+    void AsyncStorage.removeItem(legacyReviewStoreKey(groupId)).catch(() => undefined);
+    if (!viewerId) return;
+    const key = reviewStoreKey(viewerId, groupId);
+    void AsyncStorage.getItem(key)
       .then((raw) => {
         if (!raw) return;
-        void AsyncStorage.removeItem(storeKey(groupId)).catch(() => undefined);
-        queue.recover(JSON.parse(raw) as ReviewItem[]);
+        void AsyncStorage.removeItem(key).catch(() => undefined);
+        queue.recover(parseWaiting(raw));
       })
       .catch(() => undefined);
-    return () => {
+  }, [viewerId, groupId, queue]);
+
+  useEffect(
+    () => () => {
       // Leaving: send what is waiting, and replace the toast so its Undo is not left lying.
       if (queue.waiting().length > 0) toast.show(t.company.sentToReview);
       queue.flush();
-    };
+    },
     // eslint-disable-next-line react-hooks/exhaustive-deps -- once per mount
-  }, []);
+    [],
+  );
 
   const add = (
     entries: readonly CompanyEntry[],
