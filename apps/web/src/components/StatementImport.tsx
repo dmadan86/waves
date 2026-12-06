@@ -14,7 +14,7 @@
  * double it. PDFs are not read on the web yet.
  */
 
-import { useMemo, useRef, useState } from 'react';
+import { useEffect, useMemo, useRef, useState } from 'react';
 import Link from 'next/link';
 
 import {
@@ -53,7 +53,7 @@ import {
   statementEntry,
   type RowEdit,
 } from '@/lib/me';
-import { callParseStatement } from '@/lib/meCloud';
+import { callParseStatement, fetchFreeFirst } from '@/lib/meCloud';
 import { money } from '@/lib/money';
 import { usePlan } from '@/lib/plan';
 import { useSync } from '@/lib/sync';
@@ -78,7 +78,22 @@ const randomId = (): string => crypto.randomUUID().replace(/-/g, '');
 export function StatementImport({ profileId }: { profileId: string }) {
   const { t, locale } = useStrings();
   const s = t.me.importPage;
-  const { isPaid, loading: planLoading } = usePlan();
+  const { isPaid: paidPlan, loading: planLoading } = usePlan();
+  // The server owns "has this account had its free one": asked on opening, never remembered here.
+  const [freeFirst, setFreeFirst] = useState(false);
+  const [usedFreeFirst, setUsedFreeFirst] = useState(false);
+  useEffect(() => {
+    if (paidPlan || planLoading) return;
+    let live = true;
+    void fetchFreeFirst().then((open) => {
+      if (live) setFreeFirst(open);
+    });
+    return () => {
+      live = false;
+    };
+  }, [paidPlan, planLoading]);
+  // Pro, or Free with the free one still to spend: the whole statement, every row.
+  const isPaid = paidPlan || freeFirst;
   const { mirror, mutate } = useSync();
   const [stage, setStage] = useState<Stage>({ name: 'pick' });
   const [error, setError] = useState<string | null>(null);
@@ -116,8 +131,15 @@ export function StatementImport({ profileId }: { profileId: string }) {
       hints: { currency: 'INR', today, locale, country: null, bank: null, dateOrder: null },
       call: callParseStatement,
     });
-    if (outcome.ok) return showPlan(outcome.rows, outcome.currency ?? 'INR');
+    if (outcome.ok) {
+      if (!paidPlan) {
+        setFreeFirst(false);
+        setUsedFreeFirst(true);
+      }
+      return showPlan(outcome.rows, outcome.currency ?? 'INR');
+    }
     if (outcome.reason === 'paid') {
+      setFreeFirst(false);
       setUpgrade(true);
       return fail('freeUnknown');
     }
@@ -154,7 +176,9 @@ export function StatementImport({ profileId }: { profileId: string }) {
         if (unknown && read.pages) return await readWithAi(read.pages);
         return fail(read.failure);
       }
-      if (isPaid) return showPlan(read.rows, read.currency);
+      if (paidPlan) return showPlan(read.rows, read.currency);
+      // The free one is spent by the reader, on the server: a file it cannot take is the teaser.
+      if (freeFirst && read.pages) return await readWithAi(read.pages);
       // Free: a teaser read in this browser, never sent anywhere.
       const raw = localStorage.getItem(PREVIEW_STORAGE_KEY);
       const left = previewsLeft(raw, new Date());
@@ -246,6 +270,11 @@ export function StatementImport({ profileId }: { profileId: string }) {
         <section className="panel">
           <h2>{fill(s.doneTitle, { n: stage.added })}</h2>
           <p className="meta">{s.doneBody}</p>
+          {usedFreeFirst ? (
+            <Link className="btn soft" href="/settings/plan">
+              {s.freeFirstUpsell}
+            </Link>
+          ) : null}
           <Link className="btn brand" href="/me">
             {s.back}
           </Link>
@@ -419,6 +448,7 @@ export function StatementImport({ profileId }: { profileId: string }) {
       <section className="panel">
         <p>{s.intro}</p>
         <p className="meta">{s.consent}</p>
+        {freeFirst ? <p className="meta">{s.freeFirst}</p> : null}
         <input
           ref={input}
           type="file"

@@ -64,6 +64,8 @@ import { smsDrafts } from '@/lib/smsDraftStore';
 import { dedupeKeyOf } from '@/lib/smsLocalDrafts';
 import { useEntitlement } from '@/lib/useEntitlement';
 import { callParseStatement } from '@/lib/statementImport/client';
+import { importMode, pickerNote } from '@/lib/statementImport/freeFirst';
+import { useFreeFirst } from '@/lib/statementImport/useFreeFirst';
 import { applyStatementPlan, draftDescription } from '@/lib/statementImport/drafts';
 import { looksLikePdf, statementFileKind } from '@/lib/statementImport/fileKind';
 import { PDF_READING_AVAILABLE, type PdfReadResult } from '@/lib/statementImport/pdfReader';
@@ -157,7 +159,14 @@ function StatementImportBody({ pdf }: { pdf: PdfReader }): React.JSX.Element {
   const s = t.statementImport;
   const { session } = useAuth();
   const ownerId = session?.user?.id ?? '';
-  const { isPaid } = useEntitlement();
+  const { isPaid: paidPlan } = useEntitlement();
+  // The server owns "has this account had its free one": asked on opening, never remembered here.
+  const [freeFirst, setFreeFirst] = useFreeFirst(paidPlan);
+  const [usedFreeFirst, setUsedFreeFirst] = useState(false);
+  const mode = importMode(paidPlan, freeFirst);
+  // Pro, or Free with the free one still to spend: the whole statement, every draft.
+  const isPaid = mode !== 'teaser';
+  const note = pickerNote(mode, s.freeFirst, s.freeNote);
   const { profile } = useAuth();
   const region = useMemo(() => statementRegion(profile?.country_code), [profile?.country_code]);
   // Opened from a household (`?space=`): the same flow, duplicates checked against, and drafts
@@ -275,6 +284,7 @@ function StatementImportBody({ pdf }: { pdf: PdfReader }): React.JSX.Element {
       if (!outcome.ok) {
         if (cancelled.current) return;
         if (outcome.reason === 'paid') {
+          setFreeFirst(false);
           router.push('/settings/upgrade');
           setStage({ name: 'pick' });
           return;
@@ -283,9 +293,14 @@ function StatementImportBody({ pdf }: { pdf: PdfReader }): React.JSX.Element {
         setStage({ name: 'pick' });
         return;
       }
+      if (!paidPlan) {
+        // The server has now spent the free one (and refunds it itself on a failed read).
+        setFreeFirst(false);
+        setUsedFreeFirst(true);
+      }
       await showPlan(outcome.rows, outcome.currency);
     },
-    [setError, setStage, locale, region, s, showPlan, today],
+    [setError, setStage, setFreeFirst, locale, region, s, showPlan, today, paidPlan],
   );
 
   /** What was read on the phone, if anything, to the free preview, the plan, or the AI reader. */
@@ -295,7 +310,8 @@ function StatementImportBody({ pdf }: { pdf: PdfReader }): React.JSX.Element {
       failure: 'unknown_layout' | 'no_transactions' | null,
       aiPages: StatementPageInput[],
     ) => {
-      if (!isPaid) {
+      // A file nothing can send to the reader (an OFX) cannot spend the free one: teaser.
+      if (!isPaid || (!paidPlan && aiPages.length === 0)) {
         // Free: a teaser, read on this phone, never sent anywhere.
         if (!read) {
           setStage({ name: 'pick' });
@@ -323,7 +339,7 @@ function StatementImportBody({ pdf }: { pdf: PdfReader }): React.JSX.Element {
         return;
       }
 
-      if (read) {
+      if (read && paidPlan) {
         setSource(read.table ? { table: read.table, order: read.order } : null);
         setDateAmbiguous(read.ambiguous);
         await showPlan(read.rows, read.currency);
@@ -337,7 +353,7 @@ function StatementImportBody({ pdf }: { pdf: PdfReader }): React.JSX.Element {
       }
       await readWithAi(aiPages);
     },
-    [setError, setStage, isPaid, readWithAi, s, showPlan],
+    [setError, setStage, isPaid, paidPlan, readWithAi, s, showPlan],
   );
 
   /** A PDF read (or not): to the password screen, an error, or the same road as any other file. */
@@ -755,9 +771,9 @@ function StatementImportBody({ pdf }: { pdf: PdfReader }): React.JSX.Element {
               {s.pdfNotYet}
             </Text>
           ) : null}
-          {!isPaid ? (
+          {note ? (
             <Text variant="caption" tone="muted">
-              {s.freeNote}
+              {note}
             </Text>
           ) : null}
         </View>
@@ -833,6 +849,13 @@ function StatementImportBody({ pdf }: { pdf: PdfReader }): React.JSX.Element {
           <Text tone="muted">
             {fill(s.summary, { added: stage.added, skipped: stage.skipped })}
           </Text>
+          {usedFreeFirst ? (
+            <Button
+              label={s.freeFirstUpsell}
+              variant="secondary"
+              onPress={() => router.push('/settings/upgrade')}
+            />
+          ) : null}
           <Button label={s.openReview} onPress={() => router.replace('/captures')} />
           <Button label={s.another} variant="ghost" onPress={reset} />
         </View>

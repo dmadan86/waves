@@ -44,6 +44,8 @@ export type StatementRead =
       readonly bank: string | null;
       readonly currency: string;
       readonly rows: StatementRow[];
+      /** The same table as redacted text pages: what the reader takes when a Free person's one free import is open. */
+      readonly pages?: StatementPageInput[];
     }
   | {
       readonly ok: false;
@@ -109,7 +111,14 @@ function readParsedTable(table: TableRead, today: string): StatementRead {
     return { ok: false, failure: parsed.reason, ...(pages.length > 0 ? { pages } : {}) };
   }
   if (parsed.rows.length > STATEMENT_MAX_ROWS) return { ok: false, failure: 'too_many_rows' };
-  return { ok: true, bank: parsed.bank, currency: parsed.currency, rows: parsed.rows };
+  const pages = tableToPages(table.rows);
+  return {
+    ok: true,
+    bank: parsed.bank,
+    currency: parsed.currency,
+    rows: parsed.rows,
+    ...(pages.length > 0 ? { pages } : {}),
+  };
 }
 
 /** The first sheet with anything on it, as the table CSV would give. The reader loads on first use. */

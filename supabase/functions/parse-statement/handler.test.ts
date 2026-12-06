@@ -11,6 +11,7 @@ import {
   CHUNK_FEATURE,
   DEFAULT_MODELS,
   FEATURE,
+  FREE_FEATURE,
   handleParseStatement,
   MAX_CHUNKS_PER_IMPORT,
   MONTHLY_REQUEST_LIMIT,
@@ -69,9 +70,13 @@ function makeDeps(
     env?: Record<string, string>;
     rateLimit?: () => Promise<void>;
     signedIn?: boolean;
+    /** The statement_import flag row, and the months the free one was used in. */
+    flagOn?: boolean;
+    freeUsedCounts?: number[];
+    reserveFree?: Record<string, unknown>;
   } = {},
 ) {
-  const rpc = vi.fn(async (name: string) => {
+  const rpc = vi.fn(async (name: string, args?: Record<string, unknown>) => {
     if (name === 'waves_statement_import_enabled') {
       return over.gateError
         ? { data: null, error: { message: 'boom' } }
@@ -87,6 +92,12 @@ function makeDeps(
       };
     }
     if (name === 'waves_ai_usage_reserve') {
+      if (args?.p_feature === FREE_FEATURE) {
+        return {
+          data: over.reserveFree ?? { used: 1, limit: 1, allowed: true, month: '2026-10' },
+          error: null,
+        };
+      }
       return {
         data: { used: 1, limit: MONTHLY_REQUEST_LIMIT, allowed: over.chunkAllowed ?? true },
         error: null,
@@ -96,6 +107,20 @@ function makeDeps(
       return { data: { chunks: 1, limit: 24, allowed: over.sessionAllowed ?? true }, error: null };
     }
     return { data: 0, error: null };
+  });
+  // from('feature_flags' | 'ai_usage').select().eq()...: a thenable query stub.
+  const from = vi.fn((table: string) => {
+    const result =
+      table === 'feature_flags'
+        ? { data: over.flagOn ? { enabled: true } : null, error: null }
+        : { data: (over.freeUsedCounts ?? []).map((count) => ({ count })), error: null };
+    const q: Record<string, unknown> = {
+      select: () => q,
+      eq: () => q,
+      maybeSingle: async () => result,
+      then: (resolve: (r: unknown) => unknown) => resolve(result),
+    };
+    return q;
   });
   const fetchMock = vi.fn(over.fetchImpl ?? (async () => modelReply()));
   const rateLimit = vi.fn(over.rateLimit ?? (async () => undefined));
@@ -110,7 +135,7 @@ function makeDeps(
             : { data: { user: { id: ME } }, error: null },
       },
     } as unknown as Deps['caller'],
-    service: { rpc } as unknown as Deps['service'],
+    service: { rpc, from } as unknown as Deps['service'],
     fetch: fetchMock as unknown as typeof fetch,
     now: () => NOW,
     rateLimit,
@@ -567,5 +592,103 @@ describe('the model', () => {
       { code: 'rows_dropped_invalid', count: 1 },
       { code: 'summary_rows_dropped', count: 1 },
     ]);
+  });
+});
+
+describe('the first statement is free', () => {
+  const free = { enabled: false, flagOn: true };
+  const refunds = (rpc: ReturnType<typeof makeDeps>['rpc']) =>
+    rpc.mock.calls.filter((c) => c[0] === 'waves_ai_usage_refund').map((c) => c[1]);
+
+  it('lets a Free person who has not used it read the whole file, metered on the free feature', async () => {
+    const { deps, rpc } = makeDeps(free);
+    const out = await (await handleParseStatement(req(goodBody()), deps)).json();
+    expect(out.rows).toHaveLength(1);
+    expect(out.tier).toBe('free');
+    expect(rpc).toHaveBeenCalledWith('waves_ai_usage_reserve', {
+      p_profile: ME,
+      p_feature: FREE_FEATURE,
+      p_limit: 1,
+    });
+    expect(rpcNames(rpc)).not.toContain('waves_statement_import_quota');
+  });
+
+  it('blocks the second one, in any month, with the paywall code and no model call', async () => {
+    const { deps, fetchMock } = makeDeps({ ...free, freeUsedCounts: [1] });
+    const error = await refusal(handleParseStatement(req(goodBody()), deps));
+    expect(error.status).toBe(402);
+    expect(error.code).toBe('STATEMENT_IMPORT_PAID');
+    expect(fetchMock).not.toHaveBeenCalled();
+  });
+
+  it('blocks a first request that loses the race for the one meter', async () => {
+    const { deps, fetchMock } = makeDeps({
+      ...free,
+      reserveFree: { used: 1, limit: 1, allowed: false },
+    });
+    expect((await refusal(handleParseStatement(req(goodBody()), deps))).status).toBe(402);
+    expect(fetchMock).not.toHaveBeenCalled();
+  });
+
+  it('stays closed when the feature is switched off, and for a guest', async () => {
+    const off = makeDeps({ enabled: false, flagOn: false });
+    expect((await refusal(handleParseStatement(req(goodBody()), off.deps))).status).toBe(402);
+    const guest = makeDeps(free);
+    (guest.deps.caller as unknown as { auth: { getUser: unknown } }).auth.getUser = async () => ({
+      data: { user: { id: ME, is_anonymous: true } },
+      error: null,
+    });
+    expect((await refusal(handleParseStatement(req(goodBody()), guest.deps))).status).toBe(402);
+  });
+
+  it('gives the free one back when the read fails, even after the model was asked', async () => {
+    const { deps, rpc } = makeDeps({
+      ...free,
+      fetchImpl: async () => new Response('x', { status: 500 }),
+    });
+    expect((await refusal(handleParseStatement(req(goodBody()), deps))).status).toBe(502);
+    expect(refunds(rpc)).toEqual([{ p_profile: ME, p_feature: FREE_FEATURE, p_month: '2026-10' }]);
+  });
+
+  it('lets the file’s later requests through on its continuation, and refunds if one fails', async () => {
+    const first = makeDeps(free);
+    const { continuation } = await (await handleParseStatement(req(goodBody()), first.deps)).json();
+    // The free one is now spent, yet the same file may go on.
+    const next = makeDeps({ ...free, freeUsedCounts: [1] });
+    const out = await (
+      await handleParseStatement(req(goodBody({ continuation })), next.deps)
+    ).json();
+    expect(out.continuation).toBe(continuation);
+    const bad = makeDeps({
+      ...free,
+      freeUsedCounts: [1],
+      fetchImpl: async () => new Response('x', { status: 500 }),
+    });
+    await refusal(handleParseStatement(req(goodBody({ continuation })), bad.deps));
+    expect(refunds(bad.rpc)).toHaveLength(1);
+  });
+
+  it('answers a status question without spending anything', async () => {
+    const open = makeDeps(free);
+    const a = await (await handleParseStatement(req({ status: true }), open.deps)).json();
+    expect(a).toEqual({ paid: false, freeFirst: true, freeFirstUsed: false });
+    const used = makeDeps({ ...free, freeUsedCounts: [1] });
+    const b = await (await handleParseStatement(req({ status: true }), used.deps)).json();
+    expect(b).toEqual({ paid: false, freeFirst: false, freeFirstUsed: true });
+    const pro = makeDeps();
+    const c = await (await handleParseStatement(req({ status: true }), pro.deps)).json();
+    expect(c.paid).toBe(true);
+    expect(rpcNames(open.rpc)).toEqual(['waves_statement_import_enabled']);
+  });
+
+  it('leaves Pro as it was: the paid meter, no free lookups', async () => {
+    const { deps, rpc, from } = (() => {
+      const m = makeDeps();
+      return { ...m, from: (m.deps.service as unknown as { from: unknown }).from };
+    })();
+    const out = await (await handleParseStatement(req(goodBody()), deps)).json();
+    expect(out.tier).toBe('pro');
+    expect(rpcNames(rpc)).toContain('waves_statement_import_quota');
+    expect(from).not.toHaveBeenCalled();
   });
 });
