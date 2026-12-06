@@ -108,6 +108,7 @@ export function PersonalPlanCards({
       ...(x.params.usual !== undefined ? { limit: String(x.params.usual) } : {}),
     });
 
+  if (only === 'tip' && (!tip || hidden)) return null;
   return (
     <View style={{ gap: theme.spacing.md }}>
       {only !== 'tip' && showRecap && target ? (
@@ -153,7 +154,7 @@ export function PersonalPlanCards({
             accessibilityLabel={`${tip.kind === 'subscriptions' ? p.review : p.setLimit}. ${tipText(tip)}`}
             hitSlop={8}
             onPress={() =>
-              tip.kind === 'subscriptions' ? openPlanning('recurring') : setLimit(tip)
+              tip.kind === 'subscriptions' ? router.push('/personal/subscriptions') : setLimit(tip)
             }
           >
             <Text variant="caption" tone="brand" style={{ fontWeight: '700' }}>

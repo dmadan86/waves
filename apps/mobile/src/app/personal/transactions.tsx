@@ -25,8 +25,9 @@
 import Ionicons from '@expo/vector-icons/Ionicons';
 import { FlashList } from '@shopify/flash-list';
 import { useLocalSearchParams } from 'expo-router';
-import { useEffect, useMemo, useState } from 'react';
+import { useEffect, useMemo, useRef, useState } from 'react';
 import { Pressable, ScrollView, View } from 'react-native';
+import Animated from 'react-native-reanimated';
 
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { HEADER_BUTTON } from '@/components/standard/HeaderBar';
@@ -41,22 +42,59 @@ import {
   isInvestmentCategory,
   money,
   monthlyIncomeEntries,
+  normalizePaymentMethod,
   resolveCategory,
   type PersonalTxn,
 } from '@waves/core';
 import { localMonth } from '@/lib/expenseForm';
-import { Button, iconSize, Row, Screen, Sheet, Text, useTheme } from '@waves/ui';
+import {
+  Button,
+  hapticSelect,
+  iconSize,
+  isRtlLayout,
+  Row,
+  Screen,
+  Sheet,
+  Text,
+  useTheme,
+} from '@waves/ui';
 
 import { FilterChip } from '@/components/personal/FilterChip';
 import { PersonalEmpty } from '@/components/personal/PersonalEmpty';
 import { personalTxnCategoryLabel } from '@/lib/personalTxnCategoryLabel';
-import { filterTxns, groupByDay, monthSummary, type TxnTab } from '@/lib/txnLedger';
+import {
+  filterTxns,
+  groupByDay,
+  recategoriseRecord,
+  rowsSummary,
+  type TxnTab,
+} from '@/lib/txnLedger';
+import { SwipeRow } from '@/components/SwipeRow';
+import {
+  filterCount,
+  TxnFilterSheet,
+  type TxnFilterValue,
+} from '@/components/personal/TxnFilterSheet';
+import { settleEntering } from '@/lib/anim';
+import { useReducedMotion } from '@/lib/reducedMotion';
+import { useViewerId } from '@/lib/auth';
+import { friendlyError } from '@/lib/errors';
+import { removePersonalReceipt } from '@/lib/personalReceipt';
+import { shareCsv } from '@/lib/shareCsv';
+import { shareTxnPdf } from '@/lib/shareTxnPdf';
+import { txnsToCsv, txnsToHtml, type TxnExportLabels } from '@/lib/txnExport';
+import { useAdGate } from '@/lib/useAdGate';
+import { useToast } from '@/lib/toast';
 import { CategoryPicker } from '@/components/Category';
-import { usePersonalLedger, useUpsertPersonalRecord } from '@/data/personal';
-import { entryRecord } from '@/lib/personalEntry';
+import {
+  todayIso,
+  useDeletePersonalRecord,
+  usePersonalLedger,
+  useUpsertPersonalRecord,
+} from '@/data/personal';
 import { useAttempt } from '@/lib/useAttempt';
 import { monthlySpendEntries } from '@/lib/monthlySpend';
-import { deviceCountry, useStrings } from '@/i18n';
+import { deviceCountry, fill, useStrings } from '@/i18n';
 import { paymentMethodLabel } from '@/lib/paymentMethodLabel';
 import { PersonalGuard } from '@/components/PersonalGuard';
 import { useBottomClearance } from '@/lib/clearance';
@@ -74,6 +112,17 @@ import {
 } from '@/lib/headerSearch';
 
 type Tab = TxnTab;
+
+/** How long Undo stays on screen before a deleted entry is really removed. */
+const UNDO_MS = 5000;
+
+const NO_EXTRA: Omit<TxnFilterValue, 'category'> = {
+  method: null,
+  minMajor: '',
+  maxMajor: '',
+  reimbursable: false,
+  hasReceipt: false,
+};
 
 /** One row of the flattened ledger: a day heading, or an entry under it. The
  *  entry knows whether it opens or closes its day, so the rows of one day draw
@@ -161,6 +210,7 @@ function PersonalTransactionsScreenBody() {
     router.push({ pathname: '/personal/entry', params: { kind: 'expense' } });
   const clearFilters = (): void => {
     setPicked(null);
+    setExtra(NO_EXTRA);
     setQuery('');
     setTab('all');
     setBrowseMonth(localMonth());
@@ -170,40 +220,26 @@ function PersonalTransactionsScreenBody() {
   // The filter sheet's pick replaces the one the screen was opened with.
   const [picked, setPicked] = useState<string | null | undefined>(undefined);
   const [filterOpen, setFilterOpen] = useState(false);
-  // Uncategorized view: the row being given a category, in the same picker sheet.
-  const [categorizing, setCategorizing] = useState<PersonalTxn | null>(null);
+  const [extra, setExtra] = useState(NO_EXTRA);
+  // The rows being given a category, in the same picker sheet: one (Uncategorized view, swipe)
+  // or the whole selection.
+  const [categorizing, setCategorizing] = useState<readonly PersonalTxn[] | null>(null);
   const upsert = useUpsertPersonalRecord();
   const attempt = useAttempt('personal.categorize');
   const filter = picked === undefined ? paramCategory : picked;
+  const filterValue: TxnFilterValue = { category: filter, ...extra };
+  const activeFilters = filterCount(filterValue);
+  const toast = useToast();
+  const adGate = useAdGate();
+  const reduceMotion = useReducedMotion();
 
-  const filterButton = (
-    <Pressable
-      hitSlop={2}
-      accessibilityRole="button"
-      accessibilityLabel={t.personal.filterCategory}
-      accessibilityState={{ selected: filter !== null }}
-      onPress={() => setFilterOpen(true)}
-      style={({ pressed }) => ({
-        width: 40,
-        height: 40,
-        borderRadius: 20,
-        alignItems: 'center',
-        justifyContent: 'center',
-        backgroundColor: filter ? accent : theme.color.surface,
-        opacity: pressed ? 0.8 : 1,
-      })}
-    >
-      <Ionicons name="filter" size={20} color={filter ? '#FFFFFF' : ink} />
-    </Pressable>
-  );
-
-  // Icon-only, so the four type chips beside it keep their full labels.
+  // The one filter button: a count badge says how many narrowings are on.
   const filterChip = (
     <Pressable
       hitSlop={2}
       accessibilityRole="button"
-      accessibilityLabel={t.personal.filterLabel}
-      accessibilityState={{ selected: filter !== null }}
+      accessibilityLabel={t.personalTools.filters.openLabel}
+      accessibilityState={{ selected: activeFilters > 0 }}
       onPress={() => setFilterOpen(true)}
       style={{
         width: 40,
@@ -211,10 +247,30 @@ function PersonalTransactionsScreenBody() {
         alignItems: 'center',
         justifyContent: 'center',
         borderRadius: 20,
-        backgroundColor: filter ? accent : theme.color.surface,
+        backgroundColor: activeFilters > 0 ? accent : theme.color.surface,
       }}
     >
-      <Ionicons name="funnel-outline" size={16} color={filter ? '#FFFFFF' : ink} />
+      <Ionicons name="funnel-outline" size={16} color={activeFilters > 0 ? '#FFFFFF' : ink} />
+      {activeFilters > 0 ? (
+        <View
+          style={{
+            position: 'absolute',
+            top: 0,
+            end: 0,
+            minWidth: 16,
+            height: 16,
+            borderRadius: 8,
+            paddingHorizontal: 3,
+            alignItems: 'center',
+            justifyContent: 'center',
+            backgroundColor: ink,
+          }}
+        >
+          <Text style={{ fontSize: 10, fontWeight: '800', color: theme.color.bg }}>
+            {activeFilters}
+          </Text>
+        </View>
+      ) : null}
     </Pressable>
   );
 
@@ -227,7 +283,7 @@ function PersonalTransactionsScreenBody() {
    * so days do too. FlashList recycles each kind against its own pool, the way
    * the group month screen does.
    */
-  const items: LedgerItem[] = useMemo(() => {
+  const shown: PersonalTxn[] = useMemo(() => {
     // The same entries the dashboard's income total counts (one shared selector).
     const selectedMonth = monthEnabled ? browseMonth : null;
     const incomeIds =
@@ -255,6 +311,7 @@ function PersonalTransactionsScreenBody() {
       month: monthEnabled ? browseMonth : null,
       from: fromDate,
       to: toDate,
+      ...extra,
     }).filter((txn) =>
       incomeIds
         ? incomeIds.has(txn.id)
@@ -262,22 +319,7 @@ function PersonalTransactionsScreenBody() {
           ? spendIds.has(txn.id)
           : !(kindParam === 'income' && isInvestmentCategory(txn.category)),
     );
-    const list: LedgerItem[] = [];
-    for (const { rows, ...day } of groupByDay(shown)) {
-      list.push({ kind: 'day', key: `day-${day.day}`, ...day });
-      if (!collapsedDays.has(day.day)) {
-        rows.forEach((txn, at) =>
-          list.push({
-            kind: 'txn',
-            key: txn.id,
-            txn,
-            first: at === 0,
-            last: at === rows.length - 1,
-          }),
-        );
-      }
-    }
-    return list;
+    return shown;
   }, [
     currencyParam,
     kindParam,
@@ -297,8 +339,171 @@ function PersonalTransactionsScreenBody() {
     debouncedQuery,
     locale,
     t,
-    collapsedDays,
+    extra,
   ]);
+
+  // Entries deleted a moment ago stay out of the list (and the summary) while Undo is on offer.
+  const [hidden, setHidden] = useState<ReadonlySet<string>>(() => new Set());
+  const rows = useMemo(() => shown.filter((txn) => !hidden.has(txn.id)), [shown, hidden]);
+  const items: LedgerItem[] = useMemo(() => {
+    const list: LedgerItem[] = [];
+    for (const { rows: dayRows, ...day } of groupByDay(rows)) {
+      list.push({ kind: 'day', key: `day-${day.day}`, ...day });
+      if (!collapsedDays.has(day.day)) {
+        dayRows.forEach((txn, at) =>
+          list.push({
+            kind: 'txn',
+            key: txn.id,
+            txn,
+            first: at === 0,
+            last: at === dayRows.length - 1,
+          }),
+        );
+      }
+    }
+    return list;
+  }, [rows, collapsedDays]);
+
+  const ownerId = useViewerId();
+  const remove = useDeletePersonalRecord();
+  const [selecting, setSelecting] = useState(false);
+  const [selected, setSelected] = useState<ReadonlySet<string>>(() => new Set());
+  const selectedRows = useMemo(() => rows.filter((txn) => selected.has(txn.id)), [rows, selected]);
+  const endSelecting = (): void => {
+    setSelecting(false);
+    setSelected(new Set());
+  };
+  const toggleSelected = (id: string): void =>
+    setSelected((previous) => {
+      const next = new Set(previous);
+      if (next.has(id)) next.delete(id);
+      else next.add(id);
+      return next;
+    });
+
+  // Delete waits for the Undo window, then really removes: nothing is written that Undo would
+  // have to take back, and leaving the screen commits what is waiting.
+  const queued = useRef<PersonalTxn[]>([]);
+  const timer = useRef<ReturnType<typeof setTimeout> | null>(null);
+  const flush = (): void => {
+    if (timer.current) clearTimeout(timer.current);
+    timer.current = null;
+    const waiting = queued.current;
+    queued.current = [];
+    // Once committed, Undo cannot work: take its toast down.
+    if (waiting.length > 0) toast.hide();
+    for (const txn of waiting) {
+      attempt(
+        remove
+          .mutateAsync(txn.id)
+          .then(() => {
+            if (txn.receiptKey) void removePersonalReceipt(ownerId, txn.receiptKey);
+          })
+          .catch((caught: unknown) => {
+            setHidden((previous) => {
+              const next = new Set(previous);
+              next.delete(txn.id);
+              return next;
+            });
+            throw caught;
+          }),
+      );
+    }
+  };
+  const flushRef = useRef(flush);
+  useEffect(() => {
+    flushRef.current = flush;
+  });
+  useEffect(() => () => flushRef.current(), []);
+  const removeRows = (list: readonly PersonalTxn[]): void => {
+    if (list.length === 0) return;
+    flush();
+    queued.current = [...list];
+    const ids = list.map((txn) => txn.id);
+    setHidden((previous) => new Set([...previous, ...ids]));
+    timer.current = setTimeout(flush, UNDO_MS);
+    toast.show(
+      fill(t.personalTools.select.deleted, { n: String(list.length) }),
+      'info',
+      {
+        label: t.common.undo,
+        onPress: () => {
+          if (timer.current) clearTimeout(timer.current);
+          timer.current = null;
+          queued.current = [];
+          setHidden((previous) => {
+            const next = new Set(previous);
+            for (const id of ids) next.delete(id);
+            return next;
+          });
+        },
+      },
+      UNDO_MS,
+    );
+  };
+  const startSelecting = (id: string): void => {
+    hapticSelect();
+    setSelecting(true);
+    setSelected(new Set([id]));
+  };
+
+  const methods = useMemo(
+    () => [
+      ...new Set(
+        txns.flatMap((txn) => {
+          const method = normalizePaymentMethod(txn.paymentMethod);
+          return method ? [method] : [];
+        }),
+      ),
+    ],
+    [txns],
+  );
+  const [exportOpen, setExportOpen] = useState(false);
+  const exportRows = async (kind: 'csv' | 'pdf'): Promise<void> => {
+    setExportOpen(false);
+    if (rows.length === 0) return;
+    const x = t.personalTools.exportTx;
+    const labels: TxnExportLabels = {
+      title: x.pdfTitle,
+      generatedOn: x.generatedOn,
+      date: x.date,
+      type: x.type,
+      amount: x.amount,
+      currency: x.currency,
+      category: x.category,
+      note: x.note,
+      method: x.method,
+      reimbursable: x.reimbursable,
+      income: x.income,
+      expense: x.expense,
+      yes: x.yes,
+      categoryName: (id) => labelFor(id) ?? t.categories.other,
+      methodName: (id) => paymentMethodLabel(t.personal.entryScreen.methods, id, deviceCountry()),
+    };
+    const name = `waves-transactions-${monthEnabled ? browseMonth : 'all'}`;
+    try {
+      if (kind === 'csv') {
+        const text = txnsToCsv(rows, labels);
+        if (!(await adGate.requireAd('export_rewarded'))) return;
+        await shareCsv(`${name}.csv`, text, t.groupExport.shareTitle);
+      } else {
+        const html = txnsToHtml(rows, labels, {
+          locale,
+          generatedOn: todayIso(),
+          dir: isRtlLayout() ? 'rtl' : 'ltr',
+        });
+        if (!(await adGate.requireAd('export_rewarded'))) return;
+        if (!(await shareTxnPdf(html, t.groupExport.shareTitle))) {
+          toast.show(t.groupExport.updateNeeded, 'negative');
+        }
+      }
+    } catch (caught) {
+      toast.show(
+        friendlyError(caught, t.groupExport.exportFailed, 'personalExport.run'),
+        'negative',
+      );
+    }
+  };
 
   const signed = (amount: bigint, currency: string, income: boolean): string =>
     `${income ? '+' : MINUS}${format(money(amount < 0n ? -amount : amount, currency), { locale, trimZeros: true })}`;
@@ -325,7 +530,7 @@ function PersonalTransactionsScreenBody() {
     { value: 'transfer', label: t.personal.transfers, icon: 'swap-horizontal', color: accent },
   ];
 
-  const summary = monthEnabled ? monthSummary(txns, browseMonth) : null;
+  const summary = rowsSummary(rows);
   const fmt = (amount: bigint, currency: string) =>
     format(money(amount < 0n ? -amount : amount, currency), { locale, trimZeros: true });
   const months = useMemo(() => {
@@ -400,7 +605,6 @@ function PersonalTransactionsScreenBody() {
               setSearch(closeHeaderSearch());
             }}
             placeholder={t.personal.searchTransactions}
-            trailing={filterButton}
           />
         </View>
       ) : drillIn ? (
@@ -507,6 +711,22 @@ function PersonalTransactionsScreenBody() {
             })}
           </ScrollView>
           {filterChip}
+          <Pressable
+            hitSlop={2}
+            accessibilityRole="button"
+            accessibilityLabel={t.personalTools.exportTx.action}
+            onPress={() => setExportOpen(true)}
+            style={{
+              width: 40,
+              height: 40,
+              alignItems: 'center',
+              justifyContent: 'center',
+              borderRadius: 20,
+              backgroundColor: theme.color.surface,
+            }}
+          >
+            <Ionicons name="share-outline" size={18} color={ink} />
+          </Pressable>
         </Row>
 
         {creditOnly || uncategorizedOnly || loanId ? (
@@ -538,7 +758,7 @@ function PersonalTransactionsScreenBody() {
 
       <FlashList
         data={items}
-        extraData={`${locale}|${theme.scheme}`}
+        extraData={`${locale}|${theme.scheme}|${selecting}|${selected.size}`}
         keyExtractor={(item) => item.key}
         getItemType={(item) => item.kind}
         // The group ledger's settings: render well beyond the viewport so a hard
@@ -546,7 +766,7 @@ function PersonalTransactionsScreenBody() {
         drawDistance={1500}
         contentContainerStyle={{
           paddingHorizontal: theme.spacing.lg,
-          paddingBottom: clearance + theme.spacing.lg,
+          paddingBottom: clearance + theme.spacing.lg + (selecting ? 72 : 0),
         }}
         showsVerticalScrollIndicator={false}
         keyboardShouldPersistTaps="handled"
@@ -654,13 +874,37 @@ function PersonalTransactionsScreenBody() {
           const caption = [method, txn.reimbursable ? t.followUps.reimbursableTag : null]
             .filter(Boolean)
             .join(' · ');
-          return (
+          const isPicked = selecting && selected.has(txn.id);
+          const row = (
             <TxnRow
               accessibilityLabel={`${title}, ${categoryLabel}, ${signed(txn.amount, txn.currency, income)}`}
               onPress={() =>
-                uncategorizedOnly
-                  ? setCategorizing(txn)
-                  : router.push({ pathname: '/personal/entry', params: { id: txn.id } })
+                selecting
+                  ? toggleSelected(txn.id)
+                  : uncategorizedOnly
+                    ? setCategorizing([txn])
+                    : router.push({ pathname: '/personal/entry', params: { id: txn.id } })
+              }
+              onLongPress={selecting ? undefined : () => startSelecting(txn.id)}
+              selected={selecting ? isPicked : undefined}
+              leading={
+                selecting ? (
+                  <Animated.View
+                    entering={reduceMotion ? undefined : settleEntering()}
+                    style={{
+                      width: 44,
+                      height: 44,
+                      borderRadius: 22,
+                      alignItems: 'center',
+                      justifyContent: 'center',
+                      backgroundColor: isPicked ? accent : theme.color.surfaceMuted,
+                      borderWidth: isPicked ? 0 : 1,
+                      borderColor: theme.color.border,
+                    }}
+                  >
+                    {isPicked ? <Ionicons name="checkmark" size={22} color="#FFFFFF" /> : null}
+                  </Animated.View>
+                ) : undefined
               }
               position={last ? 'last' : 'middle'}
               category={txn.category}
@@ -681,8 +925,35 @@ function PersonalTransactionsScreenBody() {
               currency={txn.currency}
               income={income}
               caption={caption || undefined}
-              chevron
+              chevron={!selecting}
             />
+          );
+          return (
+            <SwipeRow
+              key={txn.id}
+              leading={
+                selecting
+                  ? null
+                  : {
+                      label: t.personalTools.select.category,
+                      icon: 'pricetag-outline',
+                      tone: 'brand',
+                      onAction: () => setCategorizing([txn]),
+                    }
+              }
+              trailing={
+                selecting
+                  ? null
+                  : {
+                      label: t.common.delete,
+                      icon: 'trash-outline',
+                      tone: 'muted',
+                      onAction: () => removeRows([txn]),
+                    }
+              }
+            >
+              {row}
+            </SwipeRow>
           );
         }}
       />
@@ -722,36 +993,23 @@ function PersonalTransactionsScreenBody() {
           })}
         </ScrollView>
       </Sheet>
-      <Sheet
+      <TxnFilterSheet
         visible={filterOpen}
         onClose={() => setFilterOpen(false)}
-        padded={false}
-        closeLabel={t.common.close}
-        style={{ paddingHorizontal: theme.spacing.xl, paddingTop: theme.spacing.lg, gap: 14 }}
-      >
-        <Text style={{ fontSize: 20, fontWeight: '800', color: ink }}>
-          {t.personal.filterCategory}
-        </Text>
-        <CategoryPicker
-          wrap
-          value={filter}
-          onChange={(key) => {
-            setPicked(key);
-            setFilterOpen(false);
-          }}
-        />
-        {filter ? (
-          <Button
-            label={t.personal.clearFilter}
-            variant="secondary"
-            fullWidth
-            onPress={() => {
-              setPicked(null);
-              setFilterOpen(false);
-            }}
-          />
-        ) : null}
-      </Sheet>
+        value={filterValue}
+        onChange={({ category, ...rest }) => {
+          if (category !== undefined) setPicked(category);
+          if (Object.keys(rest).length > 0) setExtra((previous) => ({ ...previous, ...rest }));
+        }}
+        methods={methods}
+        methodLabel={(id) =>
+          paymentMethodLabel(t.personal.entryScreen.methods, id, deviceCountry())
+        }
+        onClear={() => {
+          setPicked(null);
+          setExtra(NO_EXTRA);
+        }}
+      />
       <Sheet
         visible={categorizing !== null}
         onClose={() => setCategorizing(null)}
@@ -760,25 +1018,100 @@ function PersonalTransactionsScreenBody() {
         style={{ paddingHorizontal: theme.spacing.xl, paddingTop: theme.spacing.lg, gap: 14 }}
       >
         <Text style={{ fontSize: 20, fontWeight: '800', color: ink }}>
-          {t.personalHome.categorize}
+          {categorizing && categorizing.length > 1
+            ? t.personalTools.select.changeCategory
+            : t.personalHome.categorize}
         </Text>
         <CategoryPicker
           wrap
           value={null}
           onChange={(key) => {
-            const txn = categorizing;
+            const list = categorizing;
             setCategorizing(null);
-            if (!txn) return;
-            // Same record the entry form writes, only the category changed; the row
-            // then no longer matches Uncategorized and leaves the list.
+            if (!list || list.length === 0) return;
+            // Same record the entry form writes, only the category changed; a row that then no
+            // longer matches Uncategorized leaves the list.
             attempt(
-              upsert.mutateAsync(
-                entryRecord({ ...txn, category: key, note: txn.note ?? null }, null, { txn }),
+              Promise.all(list.map((txn) => upsert.mutateAsync(recategoriseRecord(txn, key)))).then(
+                () => {
+                  if (list.length > 1) {
+                    toast.show(
+                      fill(t.personalTools.select.updated, { n: String(list.length) }),
+                      'positive',
+                    );
+                    endSelecting();
+                  }
+                },
               ),
             );
           }}
         />
       </Sheet>
+      <Sheet visible={exportOpen} onClose={() => setExportOpen(false)} closeLabel={t.common.close}>
+        <View style={{ gap: theme.spacing.md }}>
+          <Text variant="title">{t.personalTools.exportTx.title}</Text>
+          <Text tone="muted">
+            {rows.length > 0
+              ? fill(t.personalTools.exportTx.body, { n: String(rows.length) })
+              : t.personalTools.exportTx.nothing}
+          </Text>
+          <Button
+            label={t.personalTools.exportTx.csv}
+            fullWidth
+            disabled={rows.length === 0}
+            onPress={() => void exportRows('csv')}
+          />
+          <Button
+            label={t.personalTools.exportTx.pdf}
+            variant="secondary"
+            fullWidth
+            disabled={rows.length === 0}
+            onPress={() => void exportRows('pdf')}
+          />
+        </View>
+      </Sheet>
+      {adGate.sheet}
+      {selecting ? (
+        <Animated.View
+          entering={reduceMotion ? undefined : settleEntering()}
+          style={{
+            position: 'absolute',
+            start: theme.spacing.lg,
+            end: theme.spacing.lg,
+            bottom: clearance,
+            flexDirection: 'row',
+            alignItems: 'center',
+            gap: theme.spacing.sm,
+            padding: theme.spacing.sm,
+            borderRadius: theme.radius.lg,
+            borderWidth: 1,
+            borderColor: theme.color.border,
+            backgroundColor: theme.color.surface,
+          }}
+        >
+          <Text style={{ flex: 1, fontWeight: '700', color: ink }} numberOfLines={1}>
+            {fill(t.personalTools.select.selected, { n: String(selectedRows.length) })}
+          </Text>
+          <Button
+            label={t.personalTools.select.category}
+            size="sm"
+            variant="secondary"
+            disabled={selectedRows.length === 0}
+            onPress={() => setCategorizing(selectedRows)}
+          />
+          <Button
+            label={t.common.delete}
+            size="sm"
+            variant="secondary"
+            disabled={selectedRows.length === 0}
+            onPress={() => {
+              removeRows(selectedRows);
+              endSelecting();
+            }}
+          />
+          <Button label={t.personalTools.select.cancel} size="sm" onPress={endSelecting} />
+        </Animated.View>
+      ) : null}
     </Screen>
   );
 }

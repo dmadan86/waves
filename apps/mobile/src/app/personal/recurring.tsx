@@ -21,7 +21,7 @@ import { CategoryBadge } from '@/components/Category';
 import { FoldHeader } from '@/components/plan/FoldHeader';
 import { PlannedCard } from '@/components/plan/PlannedCard';
 import { PlanMonthRow } from '@/components/plan/PlanMonthRow';
-import { ListCard, LIST_TILE, SegmentedPills } from '@/components/standard';
+import { ListCard, ListItem, LIST_TILE, SegmentedPills } from '@/components/standard';
 import { MINUS, TxnRow } from '@/components/personal/TxnRow';
 import { SourceGlyph, useSourceLabel } from '@/components/IncomeSource';
 import { MarkPaidButton } from '@/components/personal/MarkPaidButton';
@@ -246,6 +246,14 @@ function RecurringScreenBody() {
         showsVerticalScrollIndicator={false}
       >
         <PlanningTabs value="recurring" />
+        <ListCard>
+          <ListItem
+            title={t.personalTools.subs.link}
+            leading={<Ionicons name="repeat" size={iconSize.md} color={theme.color.brand} />}
+            chevron
+            onPress={() => router.push('/personal/subscriptions')}
+          />
+        </ListCard>
         {recurrings.length > 0 ? (
           <>
             <PlanMonthRow period={period} today={today} monthsAhead={12} onChange={setPeriod} />

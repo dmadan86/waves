@@ -32,12 +32,11 @@
 
 import { useState, type ReactNode } from 'react';
 import Ionicons from '@expo/vector-icons/Ionicons';
-import DateTimePicker from '@react-native-community/datetimepicker';
+import { DatePickerBlock } from '@/components/personal/DatePickerBlock';
 import { useLocalSearchParams } from 'expo-router';
 import {
   ActivityIndicator,
   KeyboardAvoidingView,
-  Platform,
   Pressable,
   ScrollView,
   useWindowDimensions,
@@ -83,14 +82,13 @@ import { PersonalNoteField } from '@/components/PersonalNoteField';
 import { PersonalReceiptRow } from '@/components/PersonalReceiptRow';
 import { SourceSheet, useSourceLabel } from '@/components/IncomeSource';
 import {
-  localIsoDate,
   todayIso,
   useDeletePersonalRecord,
   usePersonalLedger,
   useUpsertPersonalRecord,
 } from '@/data/personal';
 import { useRecordWrites, useSpaceCurrency, useSpaceName } from '@/data/personalWealth';
-import { dateFrom, showDate } from '@/lib/expenseDay';
+import { showDate } from '@/lib/expenseDay';
 import { friendlyError } from '@/lib/errors';
 import { router } from '@/lib/navigation';
 import { useToast } from '@/lib/toast';
@@ -557,24 +555,12 @@ function EntryForm({
               </DetailRows>
             </FormCard>
 
-            {showDatePicker ? (
-              <DateTimePicker
-                value={dateFrom(date)}
-                mode="date"
-                onChange={(event, picked) => {
-                  // Android fires once and dismisses itself; iOS stays open.
-                  if (Platform.OS !== 'ios') setShowDatePicker(false);
-                  if (event.type === 'set' && picked) setDate(localIsoDate(picked));
-                }}
-              />
-            ) : null}
-            {showDatePicker && Platform.OS === 'ios' ? (
-              <Button
-                variant="secondary"
-                label={t.common.done}
-                onPress={() => setShowDatePicker(false)}
-              />
-            ) : null}
+            <DatePickerBlock
+              open={showDatePicker}
+              value={date}
+              onChange={setDate}
+              onClose={() => setShowDatePicker(false)}
+            />
 
             {/* Everything that only means something once the entry repeats, kept
             below the facts rather than inside the pattern sheet: the sheet

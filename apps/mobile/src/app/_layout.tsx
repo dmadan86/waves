@@ -1051,6 +1051,7 @@ function AuthGate() {
           <Stack.Screen name="personal/loans" options={{ animation: 'none' }} />
           <Stack.Screen name="personal/calendar" />
           <Stack.Screen name="personal/bigbills" />
+          <Stack.Screen name="personal/subscriptions" />
           <Stack.Screen name="personal/budgets" options={{ animation: 'none' }} />
           <Stack.Screen name="personal/setup" options={slide} />
           <Stack.Screen name="personal/source/[id]" />

@@ -69,6 +69,7 @@ import { PersonalEmpty } from '@/components/personal/PersonalEmpty';
 import { PlanningHeader, PlanningTabs } from '@/components/PlanningTabs';
 import { PlanMonthRow } from '@/components/plan/PlanMonthRow';
 import { Ring } from '@/components/plan/Ring';
+import { useCrossedLimit } from '@/lib/limitHaptic';
 import { planMonthOf } from '@/lib/planMonth';
 import { budgetsOverview } from '@/lib/budgetsOverview';
 import { router } from '@/lib/navigation';
@@ -103,6 +104,7 @@ function BudgetsScreenBody() {
     ? dc
     : (budgets[0]?.currency ?? dc);
   const overview = budgetsOverview(budgets, txns, month, summaryCurrency);
+  useCrossedLimit(overview?.over ?? false);
   const fmt = (amount: bigint, currency: string): string =>
     format(money(amount, currency), { locale, trimZeros: true });
   const categoryBudgets = budgets.filter((x) => x.category !== null);

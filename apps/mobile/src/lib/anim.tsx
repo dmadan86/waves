@@ -106,6 +106,23 @@ export function useCrossfade(active: boolean, duration = 180) {
   return { fromStyle, toStyle };
 }
 
+/** How long a bar or ring takes to fill from its old value to the new one. */
+export const FILL_MS = 260;
+
+/**
+ * A shared value that eases to `target` on the UI thread: a budget bar or ring filling from
+ * where it was. The first value is drawn at once (nothing fills on mount), and reduced motion
+ * never eases.
+ */
+export function useEasedValue(target: number, duration = FILL_MS) {
+  const reduceMotion = useReducedMotion();
+  const value = useSharedValue(target);
+  useEffect(() => {
+    value.set(reduceMotion ? target : withTiming(target, { duration, easing: EASE_OUT }));
+  }, [target, reduceMotion, duration, value]);
+  return value;
+}
+
 /** How long a screen transition runs. Short enough to feel like a response,
     not a scene — used by the navigator's `animationDuration`. */
 export const TRANSITION_MS = 260;
