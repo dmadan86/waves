@@ -193,7 +193,9 @@ function GroupSettings({ profileId }: { profileId: string }) {
       ? {
           start_date: extras.startDate,
           end_date: extras.endDate,
-          time_zone: Intl.DateTimeFormat().resolvedOptions().timeZone,
+          time_zone: group?.start_date
+            ? group.time_zone
+            : Intl.DateTimeFormat().resolvedOptions().timeZone,
         }
       : datesCheck === DatesCheck.Empty
         ? { start_date: null, end_date: null }

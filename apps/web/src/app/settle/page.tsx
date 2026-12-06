@@ -286,7 +286,10 @@ function GroupSettle({
   // Debts between two other people (or families): anyone may record that those
   // two settled outside Waves, which is what the phone offers too.
   const mine = new Set([myMemberId, mySettlerId]);
-  const others = transfers.filter((line) => !mine.has(line.from) && !mine.has(line.to));
+  // Families hide each other's debts (#2348); the server only lets a party record, so this is read-only.
+  const others = familyLens
+    ? []
+    : transfers.filter((line) => !mine.has(line.from) && !mine.has(line.to));
 
   // A group that settles in its own currency (ADR-003 amendment) takes only that
   // currency: the server refuses anything else. A debt still in another currency
@@ -607,8 +610,6 @@ function GroupSettle({
               const payer = byId.get(transfer.from);
               const payee = byId.get(transfer.to);
               const rowKey = `other-${transfer.from}-${transfer.to}-${transfer.currency}`;
-              const noRate = rateless(transfer);
-              const open = !noRate && openSettle === rowKey;
               return (
                 <div key={rowKey}>
                   <div className="item" style={{ cursor: 'default' }}>
@@ -622,34 +623,7 @@ function GroupSettle({
                     <span className="amount">
                       {money(transfer.amount, transfer.currency, locale)}
                     </span>
-                    {noRate ? (
-                      noRateNote(transfer)
-                    ) : (
-                      <button
-                        type="button"
-                        className="btn soft"
-                        style={{ marginInlineStart: 10 }}
-                        aria-expanded={open}
-                        onClick={() => setOpenSettle(open ? null : rowKey)}
-                      >
-                        {t.groupsDepth.recordFor}
-                      </button>
-                    )}
                   </div>
-                  {open && payee ? (
-                    <SettleForm
-                      group={group}
-                      payee={payee}
-                      fromMemberId={transfer.from}
-                      amount={transfer.amount}
-                      currency={transfer.currency}
-                      onCancel={() => setOpenSettle(null)}
-                      onRecorded={async () => {
-                        setOpenSettle(null);
-                        await refresh();
-                      }}
-                    />
-                  ) : null}
                 </div>
               );
             })}
