@@ -23,18 +23,37 @@ export default function ExportPage() {
   return <AppFrame current={Section.Groups}>{() => <ExportGroup />}</AppFrame>;
 }
 
-/** Print a statement through a hidden frame: "Save as PDF" in the browser's dialog. */
-function printStatement(html: string) {
-  const frame = document.createElement('iframe');
-  frame.style.cssText = 'position:fixed;inset-inline-end:0;bottom:0;width:0;height:0;border:0';
-  frame.setAttribute('aria-hidden', 'true');
-  frame.srcdoc = html;
-  frame.onload = () => {
-    frame.contentWindow?.focus();
-    frame.contentWindow?.print();
-    setTimeout(() => frame.remove(), 60_000);
-  };
-  document.body.appendChild(frame);
+/**
+ * Print a statement through a hidden frame: "Save as PDF" in the browser's dialog.
+ * Resolves once the dialog has been handed over (Chromium returns when it closes),
+ * rejects if the frame never loads or the browser refuses to print.
+ */
+function printStatement(html: string): Promise<void> {
+  return new Promise((resolve, reject) => {
+    const frame = document.createElement('iframe');
+    frame.style.cssText = 'position:fixed;inset-inline-end:0;bottom:0;width:0;height:0;border:0';
+    frame.setAttribute('aria-hidden', 'true');
+    const cleanup = () => setTimeout(() => frame.remove(), 60_000);
+    const stall = setTimeout(() => {
+      frame.remove();
+      reject(new Error('print frame did not load'));
+    }, 15_000);
+    frame.onload = () => {
+      clearTimeout(stall);
+      try {
+        frame.contentWindow?.focus();
+        frame.contentWindow?.print();
+        resolve();
+      } catch (caught) {
+        frame.remove();
+        reject(caught);
+        return;
+      }
+      cleanup();
+    };
+    frame.srcdoc = html;
+    document.body.appendChild(frame);
+  });
 }
 
 function ExportGroup() {
@@ -46,6 +65,7 @@ function ExportGroup() {
     settlements: true,
   });
   const [busy, setBusy] = useState(false);
+  const [preparingPdf, setPreparingPdf] = useState(false);
   const [error, setError] = useState<string | null>(null);
   const none = !include.expenses && !include.balances && !include.settlements;
   const toggle = (key: keyof ExportInclude) =>
@@ -146,7 +166,8 @@ function ExportGroup() {
         );
         return;
       }
-      printStatement(
+      setPreparingPdf(true);
+      await printStatement(
         renderExportHtml(
           rows,
           {
@@ -168,6 +189,10 @@ function ExportGroup() {
         ),
       );
     } catch (caught) {
+      if (format === 'pdf') {
+        setError(t.groupsIo.pdfFailed);
+        return;
+      }
       setError(
         friendlyError(caught, 'web.export.download', {
           fallback: t.errors.couldNotLoad,
@@ -176,6 +201,7 @@ function ExportGroup() {
       );
     } finally {
       setBusy(false);
+      setPreparingPdf(false);
     }
   };
 
@@ -219,7 +245,7 @@ function ExportGroup() {
               disabled={busy || none}
               onClick={() => void download('pdf')}
             >
-              {t.groupsIo.pdf}
+              {preparingPdf ? t.groupsIo.preparingPdf : t.groupsIo.pdf}
             </button>
             <button
               type="button"

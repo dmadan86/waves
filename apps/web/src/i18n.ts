@@ -385,6 +385,10 @@ export interface WebStrings {
     resume: string;
     stop: string;
     stopConfirm: string;
+    showEnded: string;
+    hideEnded: string;
+    stopYes: string;
+    keep: string;
     editInApp: string;
     weekly: string;
     twiceAMonth: string;
@@ -1009,6 +1013,9 @@ export interface WebStrings {
     withdrawConfirm: string;
     nudge: string;
     nudged: string;
+    received: string;
+    receivedAsk: string;
+    receivedYes: string;
     /** The person has no email or phone yet, so there is nobody to nudge. */
     nudgeNoContact: string;
     nudgeInvite: string;
@@ -1673,7 +1680,8 @@ const en: WebStrings = {
     workExpense: 'Work expense (to claim)',
     you: 'You',
     splitBetween: 'Split between',
-    splitEquallyNote: 'Split equally. For exact shares or an itemised bill, use the app.',
+    splitEquallyNote:
+      'Split equally. Pick exact, percentage, shares or adjustment above to change it.',
     saving: 'Saving…',
     save: 'Save',
     cancel: 'Cancel',
@@ -1744,6 +1752,10 @@ const en: WebStrings = {
     resume: 'Resume',
     stop: 'Stop repeating',
     stopConfirm: 'Stop "{name}"? No more will be added. This cannot be undone.',
+    showEnded: 'Show ended ({n})',
+    hideEnded: 'Hide ended',
+    stopYes: 'Stop it',
+    keep: 'Keep it',
     editInApp: 'To change the amount or split, use the app.',
     weekly: 'Weekly',
     twiceAMonth: 'Twice a month',
@@ -2223,6 +2235,9 @@ const en: WebStrings = {
     withdrawConfirm: 'Withdraw this payment?',
     nudge: 'Nudge',
     nudged: 'Nudged',
+    received: 'Received',
+    receivedAsk: 'Got {amount} from {name}? This records their payment and updates the balances.',
+    receivedYes: 'Yes, received',
     nudgeNoContact: 'Add {name}’s email or phone to nudge them.',
     nudgeInvite: 'Invite {name}',
     noRateYet: 'No rate yet',
@@ -2842,7 +2857,7 @@ const ta: WebStrings = {
     you: 'நீங்கள்',
     splitBetween: 'யாருக்கிடையே',
     splitEquallyNote:
-      'சமமாகப் பிரிக்கப்பட்டது. சரியான பங்குகளுக்கோ பொருள் வாரியான ரசீதுக்கோ செயலியைப் பயன்படுத்துங்கள்.',
+      'சமமாகப் பிரிக்கப்பட்டது. மாற்ற மேலே சரியான தொகை, சதவீதம், பங்குகள் அல்லது சரிசெய்தலைத் தேர்ந்தெடுங்கள்.',
     saving: 'சேமிக்கிறது…',
     save: 'சேமி',
     cancel: 'ரத்து',
@@ -2913,6 +2928,10 @@ const ta: WebStrings = {
     resume: 'மீண்டும் தொடங்கு',
     stop: 'மீண்டும் வருவதை நிறுத்து',
     stopConfirm: '"{name}" நிறுத்தவா? இனி எதுவும் சேர்க்கப்படாது. இதைத் திரும்பப் பெற முடியாது.',
+    showEnded: 'முடிந்தவற்றைக் காட்டு ({n})',
+    hideEnded: 'முடிந்தவற்றை மறை',
+    stopYes: 'நிறுத்து',
+    keep: 'வைத்திரு',
     editInApp: 'தொகை அல்லது பிரிப்பை மாற்ற செயலியைப் பயன்படுத்தவும்.',
     weekly: 'வாரந்தோறும்',
     twiceAMonth: 'மாதம் இருமுறை',
@@ -3400,6 +3419,10 @@ const ta: WebStrings = {
     withdrawConfirm: 'இந்தக் கொடுப்பனவைத் திரும்பப் பெறவா?',
     nudge: 'நினைவூட்டு',
     nudged: 'நினைவூட்டப்பட்டது',
+    received: 'பெற்றேன்',
+    receivedAsk:
+      '{name} இடமிருந்து {amount} கிடைத்ததா? இது அவர்களின் கொடுப்பனவைப் பதிவுசெய்து நிலுவைகளைப் புதுப்பிக்கும்.',
+    receivedYes: 'ஆம், பெற்றேன்',
     nudgeNoContact: '{name} நினைவூட்ட, அவர்களின் மின்னஞ்சல் அல்லது ஃபோன் எண்ணைச் சேர்க்கவும்.',
     nudgeInvite: '{name} ஐ அழைக்கவும்',
     noRateYet: 'இன்னும் விகிதம் இல்லை',
@@ -4011,7 +4034,7 @@ const hi: WebStrings = {
     workExpense: 'कार्य खर्च (दावा करना है)',
     you: 'आप',
     splitBetween: 'किनके बीच',
-    splitEquallyNote: 'बराबर बाँटा गया। सटीक हिस्सों या चीज़-वार बिल के लिए ऐप इस्तेमाल करें।',
+    splitEquallyNote: 'बराबर बाँटा गया। बदलने के लिए ऊपर सटीक, प्रतिशत, हिस्से या समायोजन चुनें।',
     saving: 'सेव हो रहा है…',
     save: 'सेव करें',
     cancel: 'रद्द करें',
@@ -4082,6 +4105,10 @@ const hi: WebStrings = {
     resume: 'फिर शुरू करें',
     stop: 'दोहराना बंद करें',
     stopConfirm: '"{name}" बंद करें? आगे कुछ नहीं जुड़ेगा। इसे वापस नहीं किया जा सकता।',
+    showEnded: 'समाप्त दिखाएँ ({n})',
+    hideEnded: 'समाप्त छिपाएँ',
+    stopYes: 'बंद करें',
+    keep: 'रहने दें',
     editInApp: 'राशि या बँटवारा बदलने के लिए ऐप का उपयोग करें।',
     weekly: 'साप्ताहिक',
     twiceAMonth: 'महीने में दो बार',
@@ -4555,6 +4582,9 @@ const hi: WebStrings = {
     withdrawConfirm: 'यह भुगतान वापस लें?',
     nudge: 'याद दिलाएँ',
     nudged: 'याद दिला दिया',
+    received: 'मिल गया',
+    receivedAsk: '{name} से {amount} मिला? इससे उनका भुगतान दर्ज होगा और बैलेंस अपडेट होंगे।',
+    receivedYes: 'हाँ, मिल गया',
     nudgeNoContact: '{name} को याद दिलाने के लिए उनका ईमेल या फ़ोन नंबर जोड़ें।',
     nudgeInvite: '{name} को बुलाएँ',
     noRateYet: 'अभी दर नहीं',
@@ -5173,7 +5203,7 @@ const ar: WebStrings = {
     workExpense: 'مصروف عمل (للمطالبة به)',
     you: 'أنت',
     splitBetween: 'التقسيم بين',
-    splitEquallyNote: 'قُسّم بالتساوي. للحصص المحددة أو فاتورة بالأصناف، استخدم التطبيق.',
+    splitEquallyNote: 'قُسّم بالتساوي. اختر أعلاه مبلغًا محددًا أو نسبة أو حصصًا أو تعديلًا لتغيير ذلك.',
     saving: 'جارٍ الحفظ…',
     save: 'حفظ',
     cancel: 'إلغاء',
@@ -5244,6 +5274,10 @@ const ar: WebStrings = {
     resume: 'استئناف',
     stop: 'إيقاف التكرار',
     stopConfirm: 'إيقاف «{name}»؟ لن يُضاف المزيد. لا يمكن التراجع عن هذا.',
+    showEnded: 'إظهار المنتهية ({n})',
+    hideEnded: 'إخفاء المنتهية',
+    stopYes: 'إيقاف',
+    keep: 'إبقاء',
     editInApp: 'لتغيير المبلغ أو التقسيم استخدم التطبيق.',
     weekly: 'أسبوعيًا',
     twiceAMonth: 'مرتان في الشهر',
@@ -5765,6 +5799,9 @@ const ar: WebStrings = {
     withdrawConfirm: 'سحب هذه الدفعة؟',
     nudge: 'تذكير',
     nudged: 'تم التذكير',
+    received: 'تم الاستلام',
+    receivedAsk: 'استلمت {amount} من {name}؟ سيسجَّل دفعهم وتُحدَّث الأرصدة.',
+    receivedYes: 'نعم، استلمت',
     nudgeNoContact: 'أضف بريد {name} الإلكتروني أو هاتفه لتذكيره.',
     nudgeInvite: 'ادعُ {name}',
     noRateYet: 'لا يوجد سعر بعد',

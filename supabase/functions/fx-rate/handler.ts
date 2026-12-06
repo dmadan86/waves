@@ -160,11 +160,14 @@ export async function handleFxRate(request: Request, deps: FxRateDeps): Promise<
 
     const today = new Date(now()).toISOString().slice(0, 10);
     // Optional day, for a bill dated in the past. Omitted means the latest.
-    const date = url.searchParams.get('date') ?? '';
+    let date = url.searchParams.get('date') ?? '';
     if (date) {
       const real = /^\d{4}-\d{2}-\d{2}$/.test(date) && !Number.isNaN(Date.parse(date));
       if (!real) throw new HttpError(400, 'BAD_DATE', 'Pass the date as YYYY-MM-DD');
-      if (date > today) {
+      // Tomorrow in UTC is still today somewhere east of it (IST mornings): answer with the latest.
+      const tomorrow = new Date(Date.parse(today) + 86_400_000).toISOString().slice(0, 10);
+      if (date > today && date <= tomorrow) date = '';
+      else if (date > tomorrow) {
         throw new HttpError(400, 'BAD_DATE', 'There is no published rate for a future day');
       }
     }

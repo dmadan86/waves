@@ -19,6 +19,7 @@ import { Frequency, frequencyOf } from '@waves/core';
 import type { GroupRecurringRow, GroupRow } from '@waves/api-client';
 
 import { AppFrame } from '@/components/AppFrame';
+import { ConfirmDialog } from '@/components/Dialog';
 import { EmptyState } from '@/components/EmptyState';
 import { Section } from '@/components/Shell';
 import { SkeletonRows } from '@/components/Skeleton';
@@ -69,6 +70,8 @@ function Recurring({ groupId }: { groupId: string }) {
   const [failed, setFailed] = useState<string | null>(null);
   const [error, setError] = useState<string | null>(null);
   const [busy, setBusy] = useState<string | null>(null);
+  const [stopping, setStopping] = useState<GroupRecurringRow | null>(null);
+  const [showEnded, setShowEnded] = useState(false);
 
   const load = useCallback(async () => {
     const [row, list] = await Promise.all([waves.groupRow(groupId), waves.groupRecurring(groupId)]);
@@ -99,9 +102,6 @@ function Recurring({ groupId }: { groupId: string }) {
   }, [load, t.errors.couldNotLoad, t.errors.offline]);
 
   const change = async (rule: GroupRecurringRow, status: 'active' | 'paused' | 'stopped') => {
-    if (status === 'stopped' && !window.confirm(fill(r.stopConfirm, { name: rule.description }))) {
-      return;
-    }
     setBusy(rule.id);
     setError(null);
     try {
@@ -124,7 +124,11 @@ function Recurring({ groupId }: { groupId: string }) {
 
   const over = (rule: GroupRecurringRow) =>
     rule.status === 'stopped' || (rule.end_date !== null && rule.next_date > rule.end_date);
-  const ordered = [...rules.filter((rule) => !over(rule)), ...rules.filter(over)];
+  const endedCount = rules.filter(over).length;
+  // Ended rules are history: hidden until asked for, as on the phone.
+  const ordered = showEnded
+    ? [...rules.filter((rule) => !over(rule)), ...rules.filter(over)]
+    : rules.filter((rule) => !over(rule));
 
   return (
     <div>
@@ -137,8 +141,26 @@ function Recurring({ groupId }: { groupId: string }) {
           {r.addRule}
         </Link>
       </div>
+      <ConfirmDialog
+        open={stopping !== null}
+        title={stopping ? fill(r.stopConfirm, { name: stopping.description }) : ''}
+        confirmLabel={r.stopYes}
+        cancelLabel={r.keep}
+        danger
+        onConfirm={() => {
+          const rule = stopping;
+          setStopping(null);
+          if (rule) void change(rule, 'stopped');
+        }}
+        onCancel={() => setStopping(null)}
+      />
       {error ? <p className="error">{error}</p> : null}
       <p className="sub">{r.sub}</p>
+      {endedCount > 0 ? (
+        <button type="button" className="btn soft" onClick={() => setShowEnded((on) => !on)}>
+          {showEnded ? r.hideEnded : fill(r.showEnded, { n: String(endedCount) })}
+        </button>
+      ) : null}
 
       {ordered.length === 0 ? (
         <EmptyState Icon={Repeat} title={r.empty} />
@@ -192,7 +214,7 @@ function Recurring({ groupId }: { groupId: string }) {
                       type="button"
                       className="btn soft"
                       disabled={busy === rule.id}
-                      onClick={() => void change(rule, 'stopped')}
+                      onClick={() => setStopping(rule)}
                     >
                       {r.stop}
                     </button>

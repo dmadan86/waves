@@ -14,6 +14,8 @@ export interface GroupsIoStrings {
   colAmount: string;
   colFromTo: string;
   generatedOn: string;
+  preparingPdf: string;
+  pdfFailed: string;
   group: string;
   someone: string;
   untitled: string;
@@ -40,6 +42,8 @@ export const groupsIoEn: GroupsIoStrings = {
   colAmount: 'Amount',
   colFromTo: 'From → To',
   generatedOn: 'Generated {date}',
+  preparingPdf: 'Preparing PDF…',
+  pdfFailed: 'Could not open the print dialog. Try CSV or Excel instead.',
   group: 'Group',
   someone: 'Someone',
   untitled: 'Untitled expense',
@@ -65,6 +69,8 @@ export const groupsIoTa: GroupsIoStrings = {
   colAmount: 'தொகை',
   colFromTo: 'யாரிடமிருந்து → யாருக்கு',
   generatedOn: 'உருவாக்கப்பட்டது: {date}',
+  preparingPdf: 'PDF தயாராகிறது…',
+  pdfFailed: 'அச்சு உரையாடலைத் திறக்க முடியவில்லை. CSV அல்லது Excel முயற்சிக்கவும்.',
   group: 'குழு',
   someone: 'யாரோ ஒருவர்',
   untitled: 'பெயரிடப்படாத செலவு',
@@ -90,6 +96,8 @@ export const groupsIoHi: GroupsIoStrings = {
   colAmount: 'राशि',
   colFromTo: 'किससे → किसको',
   generatedOn: 'बनाया गया {date}',
+  preparingPdf: 'PDF तैयार हो रहा है…',
+  pdfFailed: 'प्रिंट विंडो नहीं खुली। CSV या Excel आज़माएँ।',
   group: 'समूह',
   someone: 'कोई',
   untitled: 'बिना शीर्षक का खर्च',
@@ -115,6 +123,8 @@ export const groupsIoAr: GroupsIoStrings = {
   colAmount: 'المبلغ',
   colFromTo: 'من ← إلى',
   generatedOn: 'تاريخ الإنشاء {date}',
+  preparingPdf: 'جارٍ تجهيز PDF…',
+  pdfFailed: 'تعذر فتح نافذة الطباعة. جرّب CSV أو Excel.',
   group: 'المجموعة',
   someone: 'شخص ما',
   untitled: 'مصروف بلا عنوان',

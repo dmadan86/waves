@@ -812,16 +812,15 @@ export function createWavesClient({ supabase, r2Enabled = false }: WavesClientOp
      *
      * Addressed by *subject* (the expense or settlement), not by path: the edge
      * function re-checks that the caller is a party to it before signing, so a
-     * leaked key is not a readable object. These live only on R2, so with R2 off
-     * there is nothing to resolve and this answers null rather than reaching for
-     * a bucket that would not gate the read.
+     * leaked key is not a readable object. These live only on R2, so the flag
+     * does not apply: they always go through the edge function.
      */
     async restrictedImageUrl(
       bucket: string,
       subjectId: string,
       path: string | null,
     ): Promise<string | null> {
-      if (!path || !r2Enabled) return null;
+      if (!path) return null;
       try {
         const { data, error } = await supabase.functions.invoke('r2-sign', {
           body: { action: 'get', bucket, subjectId, path },

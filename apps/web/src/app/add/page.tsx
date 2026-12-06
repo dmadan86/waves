@@ -28,7 +28,7 @@ import { ChevronRight } from 'lucide-react';
 
 export default function AddPage() {
   return (
-    <AppFrame current={Section.Overview}>
+    <AppFrame current={Section.Groups}>
       {({ profileId }) => <Picker profileId={profileId} />}
     </AppFrame>
   );
