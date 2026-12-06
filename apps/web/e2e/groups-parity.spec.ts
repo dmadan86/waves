@@ -140,7 +140,7 @@ test.describe('groups depth (fixtures, no real account)', () => {
     });
     await page.goto(`/settle?group=${GROUP}`);
     await expect(page.getByRole('heading', { name: /payment history/i })).toBeVisible();
-    await expect(page.getByText(/Ravi paid Me/)).toBeVisible();
+    await expect(page.getByText(/Ravi paid You/)).toBeVisible();
     await page.getByRole('button', { name: /^settle up$/i }).click();
     await page.getByRole('button', { name: /^mark as paid/i }).click();
     await expect.poll(() => recorded.length).toBe(1);
