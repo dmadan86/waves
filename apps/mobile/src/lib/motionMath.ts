@@ -29,7 +29,11 @@ export function lerpBig(from: bigint, to: bigint, p: number): bigint {
  */
 export function rollFrame(from: bigint, to: bigint, p: number, unit = 1n): bigint {
   if (p >= 1 || unit <= 0n) return to;
-  return lerpBig(from / unit, to / unit, easeOutCubic(p)) * unit;
+  // Interpolate in minor units, snap to whole units, and never leave the [from, to] range.
+  const v = lerpBig(from, to, easeOutCubic(p));
+  const snapped = ((v + unit / 2n) / unit) * unit;
+  const [lo, hi] = from < to ? [from, to] : [to, from];
+  return snapped < lo ? lo : snapped > hi ? hi : snapped;
 }
 
 /**

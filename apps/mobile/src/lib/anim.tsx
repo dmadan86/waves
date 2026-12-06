@@ -51,17 +51,17 @@ export function useRollingAmount(target: bigint, currency?: string): bigint {
     // An unknown or not-yet-loaded currency: step in minor units.
   }
   // A new unit (currency) is a different figure, not a change: show it at once, no roll.
-  const [seenUnit, setSeenUnit] = useState(unit);
-  if (seenUnit !== unit) {
-    setSeenUnit(unit);
+  const [seenCurrency, setSeenCurrency] = useState(currency);
+  if (seenCurrency !== currency) {
+    setSeenCurrency(currency);
     setShown(target);
   } else if (reduceMotion && shown !== target) {
     setShown(target); // keep the stored figure current for when motion comes back
   }
-  const unitRef = useRef(unit);
+  const currencyRef = useRef(currency);
   useEffect(() => {
-    if (unitRef.current !== unit) {
-      unitRef.current = unit;
+    if (currencyRef.current !== currency) {
+      currencyRef.current = currency;
       shownRef.current = target;
       return;
     }
@@ -81,7 +81,7 @@ export function useRollingAmount(target: bigint, currency?: string): bigint {
     };
     frame = requestAnimationFrame(tick);
     return () => cancelAnimationFrame(frame);
-  }, [target, reduceMotion, unit]);
+  }, [target, reduceMotion, unit, currency]);
   return reduceMotion ? target : shown;
 }
 

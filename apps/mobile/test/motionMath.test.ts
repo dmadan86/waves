@@ -151,3 +151,13 @@ describe('clampRolled', () => {
     expect(clampRolled(0n, 0n)).toBe(0n);
   });
 });
+
+describe('rollFrame range', () => {
+  it('stays within [from, to] in minor units (1.99 to 1.98 never shows 1.00)', () => {
+    for (const p of [0.1, 0.5, 0.9, 0.99]) {
+      const v = rollFrame(199n, 198n, p, 100n);
+      expect(v).toBeGreaterThanOrEqual(198n);
+      expect(v).toBeLessThanOrEqual(199n);
+    }
+  });
+});
