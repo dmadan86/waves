@@ -410,6 +410,17 @@ describe('telegram-bot webhook', () => {
       expect(events[0]).toEqual({ name: 'bot_chat_created', props: {} });
     });
 
+    it('a replayed update records no second expense event', async () => {
+      const { store, events } = fakeStore();
+      const real = store.applyExpense;
+      store.applyExpense = async (e) => {
+        await real(e);
+        return false;
+      };
+      await handleTelegram(post(say('I paid 300 for Airbnb')), deps(store));
+      expect(names(events)).not.toContain('bot_expense_recorded');
+    });
+
     it('records bot_claim_opened only when a link is actually issued', async () => {
       const { store, events } = fakeStore();
       const dm = (user: number): TgUpdate => ({

@@ -182,7 +182,7 @@ export function realStore(db: SupabaseClient): Store {
 
     async applyExpense(input: ApplyExpenseInput) {
       // The same builder and RPC `expense-write` and `/sync` use: one definition of a write.
-      const { error } = await db.rpc(
+      const { data, error } = await db.rpc(
         'waves_apply_expense',
         buildApplyExpenseArgs({
           groupId: input.groupId,
@@ -203,6 +203,7 @@ export function realStore(db: SupabaseClient): Store {
           code: /^([A-Z_]+):/.exec(error.message)?.[1] ?? 'RPC',
         });
       }
+      return (data as { replayed?: boolean } | null)?.replayed !== true;
     },
 
     async balances(groupId) {

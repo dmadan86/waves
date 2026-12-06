@@ -219,14 +219,15 @@ export async function handleInviteAccept(
       tookPlaceholder = true;
       // First-party event; a failure here must never undo or fail the claim.
       try {
-        await service.from('app_events').insert({
+        const { error: eventError } = await service.from('app_events').insert({
           install_id: crypto.randomUUID(),
           profile_id: profileId,
           name: 'bot_claim_completed',
           props: claimSource ? { source: claimSource } : {},
         });
+        if (eventError) console.error('invite-accept event failed', eventError.code ?? 'DB');
       } catch {
-        // dropped on purpose
+        console.error('invite-accept event failed', 'THROWN');
       }
     } else if (body.claimMemberId) {
       const ghost = (members ?? []).find(

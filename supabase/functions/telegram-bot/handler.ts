@@ -111,7 +111,8 @@ export interface Store {
   chatsCreatedSince(sinceIso: string): Promise<number>;
   /** The group's durable join token: reused when it exists, minted once when it does not. */
   joinToken(groupId: string): Promise<string | null>;
-  applyExpense(input: ApplyExpenseInput): Promise<void>;
+  /** False when the RPC reports a replay (Telegram retried the update); anything else is a fresh write. */
+  applyExpense(input: ApplyExpenseInput): Promise<boolean | void>;
   balances(groupId: string): Promise<{ net: NetBalances; edges: PairwiseEdge[] }>;
   lastExpense(
     groupId: string,
@@ -296,7 +297,7 @@ async function route(update: TgUpdate, deps: Deps, reply: Reply): Promise<void> 
   const currency = plan.currency ?? ctx.currency;
   const expenseId = deps.newId();
   const shares = equalShares(plan.amountMinor, currency, plan.participantIds, expenseId);
-  await store.applyExpense({
+  const written = await store.applyExpense({
     groupId: ctx.groupId,
     expenseId,
     authorMemberId: ctx.memberId,
@@ -308,7 +309,8 @@ async function route(update: TgUpdate, deps: Deps, reply: Reply): Promise<void> 
     clientMutationId: await mutationId(chatId, update.update_id),
     expenseDate: deps.now().toISOString().slice(0, 10),
   });
-  await track(deps, 'bot_expense_recorded', ctx.source, { members: shares.size });
+  if (written !== false)
+    await track(deps, 'bot_expense_recorded', ctx.source, { members: shares.size });
 
   const names = new Map(members.map((m) => [m.id, m.name]));
   const each = shares.size > 0 ? [...shares.values()][0] : 0n;
