@@ -40,6 +40,8 @@ export default defineConfig({
       // with E2E_SUPABASE_URL / E2E_SUPABASE_ANON_KEY; without them it is skipped.
       NEXT_PUBLIC_SUPABASE_URL: process.env.E2E_SUPABASE_URL ?? 'https://example.supabase.co',
       NEXT_PUBLIC_SUPABASE_ANON_KEY: process.env.E2E_SUPABASE_ANON_KEY ?? 'e2e-anon-key-not-real',
+      // Private receipts only exist on R2; the expense spec stubs r2-sign and the PUT.
+      NEXT_PUBLIC_R2_ENABLED: 'true',
     },
   },
 });

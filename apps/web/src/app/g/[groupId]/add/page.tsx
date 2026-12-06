@@ -40,6 +40,7 @@ function AddOrEdit({ profileId }: { profileId: string }) {
         groupId={params.groupId}
         myProfileId={profileId}
         expenseId={search.get('expense')}
+        copyFrom={search.get('from')}
       />
       <p className="faint">
         {t.add.phoneAppNote}{' '}

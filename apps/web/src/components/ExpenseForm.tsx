@@ -2,9 +2,10 @@
 
 /**
  * Adding or editing an expense, with the split methods the web can express:
- * equal, exact amounts, percentages, and shares. Itemised and per-member
- * adjustment splits are the app's (and the receipt flow's) — editing one of
- * those here would flatten it, so the form says so and stays out of the way.
+ * equal, exact amounts, percentages, shares and per-member adjustments, with
+ * one or several payers, in any currency (with its rate), plus receipts and a
+ * bill scan. Itemised splits are their own screen — editing one here would
+ * flatten it, so the form says so and stays out of the way.
  *
  * Numbers never become floats on their way to the ledger: amounts are parsed
  * to minor units with @waves/core (ADR-003), and every share is previewed by
@@ -12,12 +13,12 @@
  * written (TDR §4). The server still recomputes and owns the answer.
  */
 
-import { useCallback, useEffect, useMemo, useState, useSyncExternalStore } from 'react';
+import { useCallback, useEffect, useMemo, useRef, useState, useSyncExternalStore } from 'react';
 import Link from 'next/link';
 import { useRouter } from 'next/navigation';
 
 import {
-  CATEGORIES,
+  buildCatalog,
   computeShares,
   familyEmoji,
   familyRows,
@@ -27,24 +28,43 @@ import {
   unitsFromSnapshot,
   money as coreMoney,
   guessCategory,
-  parseSplitParams,
   serialiseSplitParams,
   toMajorString,
+  type CatalogEntry,
+  type CategoryMeta,
   type CurrencyCode,
   type ExpenseLocation,
+  type FxRecord,
+  type GroupFxRates,
+  type PaymentMethod,
   type SplitParams,
   type UnitsParams,
 } from '@waves/core';
-import type { Group, Member } from '@waves/api-client';
+import type { ExpenseVersion, Group, Member } from '@waves/api-client';
 
 import { waves } from '@/lib/waves';
 import { money as fmtMoney } from '@/lib/money';
-import { tooManyPayersForWeb } from '@/lib/editable';
+import { catalogRows } from '@/lib/catalog';
+import { editorFromVersion } from '@/lib/expenseEditor';
+import { currencyOptions } from '@/lib/currencies';
+import { attachReceipt, type AttachmentVisibility } from '@/lib/expenseAttachments';
+import { convertedMinor, fetchFx, fxFromText, fxToText, pinnedFx } from '@/lib/expenseFx';
+import { payerProblemKey, resolvePayers } from '@/lib/expensePayers';
+import {
+  formFromScan,
+  scanHandoffKey,
+  scanReceipt,
+  ScanError,
+  type ScanResult,
+} from '@/lib/receiptScan';
+import { StorageCapError } from '@/lib/upload';
+import { ReceiptPicker } from '@/components/ReceiptPicker';
 import { captureLocation, coordLabel, geolocationSupported, LocationFailure } from '@/lib/geo';
 import { fill, plural } from '@/i18n';
 import { useStrings } from '@/i18n-context';
 import { friendlyError } from '@/lib/errors';
-import { parseAmountText } from '@/lib/amount';
+import { showFlash } from '@/lib/flash';
+import { parseAmountText, parseSignedAmountText } from '@/lib/amount';
 import { isExpenseGone } from '@/lib/expenseGone';
 import { localIsoDate } from '@/lib/localDate';
 import { goAfterSave } from '@/lib/navigate';
@@ -59,17 +79,30 @@ enum SplitKind {
   Exact = 'exact',
   Percent = 'percent',
   Shares = 'shares',
+  Adjustment = 'adjustment',
 }
-const KINDS: SplitKind[] = [SplitKind.Equal, SplitKind.Exact, SplitKind.Percent, SplitKind.Shares];
+const KINDS: SplitKind[] = [
+  SplitKind.Equal,
+  SplitKind.Exact,
+  SplitKind.Percent,
+  SplitKind.Shares,
+  SplitKind.Adjustment,
+];
+const PAYMENT_METHODS: PaymentMethod[] = ['cash', 'upi', 'credit', 'debit', 'forex'];
+/** Receipts one expense may take from the browser in one go. */
+const MAX_RECEIPTS = 5;
 
 export function ExpenseForm({
   groupId,
   myProfileId,
   expenseId,
+  copyFrom = null,
 }: {
   groupId: string;
   myProfileId: string;
   expenseId: string | null;
+  /** Start a new expense from this one (Duplicate). */
+  copyFrom?: string | null;
 }) {
   const router = useRouter();
   const { t, locale } = useStrings();
@@ -92,8 +125,40 @@ export function ExpenseForm({
   /** True once a person has picked, which retires the guess for this expense. */
   const [categoryChosen, setCategoryChosen] = useState(false);
   const [expenseDate, setExpenseDate] = useState(() => localIsoDate());
-  const [payer, setPayer] = useState<string | null>(null);
+  /** Everyone who paid. One person carries the whole bill; several each carry what they put in. */
+  const [payerIds, setPayerIds] = useState<string[]>([]);
+  /** What was typed against each payer when several paid; blank shares what is left. */
+  const [payerTyped, setPayerTyped] = useState<Record<string, string>>({});
   const [participants, setParticipants] = useState<string[]>([]);
+  // The currency this bill is in, when it is not the group's, and the rate to the group's.
+  const [expenseCurrency, setExpenseCurrency] = useState<string | null>(null);
+  const [fx, setFx] = useState<FxRecord | null>(null);
+  const [rateText, setRateText] = useState('');
+  const [rateBusy, setRateBusy] = useState(false);
+  /** Bumped whenever a pending rate lookup stops being the one that matters. */
+  const rateRequest = useRef(0);
+  const scanInput = useRef<HTMLInputElement>(null);
+  const [rateNote, setRateNote] = useState<string | null>(null);
+  /** A rate from another day, offered and never applied unasked. */
+  const [staleRate, setStaleRate] = useState<{ record: FxRecord; day: string } | null>(null);
+  const [paymentMethod, setPaymentMethod] = useState<PaymentMethod | null>(null);
+  const [catalog, setCatalog] = useState<CatalogEntry[] | null>(null);
+  const [chosenMeta, setChosenMeta] = useState<CategoryMeta | null>(null);
+  const [adjust, setAdjust] = useState<Record<string, string>>({});
+  // What an edit must carry forward: the API writes null for anything left out.
+  const [kept, setKept] = useState<{
+    notes: string | null;
+    receiptId: string | null;
+    receiptShareUrl: string | null;
+  }>({ notes: null, receiptId: null, receiptShareUrl: null });
+  const [lastExpense, setLastExpense] = useState<ExpenseVersion | null>(null);
+  const [lastNote, setLastNote] = useState<string | null>(null);
+  // Receipts: chosen here, uploaded once the expense exists.
+  const [receiptFiles, setReceiptFiles] = useState<File[]>([]);
+  const [receiptVisibility, setReceiptVisibility] = useState<AttachmentVisibility>('group');
+  const [scan, setScan] = useState<ScanResult | null>(null);
+  const [scanBusy, setScanBusy] = useState(false);
+  const [scanNote, setScanNote] = useState<string | null>(null);
   const [kind, setKind] = useState<SplitKind>(SplitKind.Equal);
   // Per-member raw text, kept as typed; parsed only when building the params.
   const [exact, setExact] = useState<Record<string, string>>({});
@@ -185,114 +250,86 @@ export function ExpenseForm({
     let active = true;
     void (async () => {
       try {
-        const [g, m, existing] = await Promise.all([
+        const [g, m, existing, source, tags, recent] = await Promise.all([
           waves.group(groupId),
           waves.members(groupId),
           expenseId ? waves.expense(expenseId) : Promise.resolve(null),
+          !expenseId && copyFrom ? waves.expense(copyFrom) : Promise.resolve(null),
+          // The pickers fall back to the built-ins for a guest or a failed read.
+          waves.categoryTags().catch(() => []),
+          waves.expenses(groupId).catch(() => null),
         ]);
         if (!active) return;
         setGroup(g);
         setMembers(m);
 
-        const version = existing?.currentVersion ?? null;
+        setCatalog(
+          buildCatalog(catalogRows(tags), (id) => t.categories[id]).visible as CatalogEntry[],
+        );
+        setLastExpense(
+          (recent ?? [])
+            .filter((row) => row.deleted_at === null && row.currentVersion)
+            .sort((a, b) => (a.created_at < b.created_at ? 1 : -1))[0]?.currentVersion ?? null,
+        );
+
+        // Edit loads the expense itself; Duplicate loads another one as a starting point.
+        const version = (existing ?? source)?.currentVersion ?? null;
         if (version) {
           const currency = version.currency as CurrencyCode;
-          // Several payers is the app's own split; rewriting it here would
-          // collapse everyone's contribution onto the first payer. Bail out to
-          // the read-only note instead of silently changing the ledger.
-          if (tooManyPayersForWeb(version)) {
+          const split = editorFromVersion(version);
+          if (!split) {
             setUnsupported(true);
             return;
           }
+          if (editing) {
+            setKept({
+              notes: version.notes ?? null,
+              receiptId: version.receipt_id ?? null,
+              receiptShareUrl: version.receipt_share_url ?? null,
+            });
+          }
           setDescription(version.description);
           setAmountText(toMajorString(coreMoney(BigInt(version.amount), currency)));
-          setExpenseDate(version.expense_date);
-          setPayer(version.payers[0]?.member_id ?? null);
+          setExpenseDate(editing ? version.expense_date : localIsoDate());
+          setPayerIds(version.payers.map((row) => row.member_id));
+          // Several payers keep exactly what was recorded; a lone payer carries the whole bill.
+          setPayerTyped(
+            version.payers.length > 1
+              ? Object.fromEntries(
+                  version.payers.map((row) => [
+                    row.member_id,
+                    toMajorString(coreMoney(BigInt(row.amount), currency)),
+                  ]),
+                )
+              : {},
+          );
           setParticipants(version.shares.map((s) => s.member_id));
           setLocation(version.location ?? null);
           setReimbursable(version.reimbursable === true);
+          setPaymentMethod((version.payment_method as PaymentMethod | null | undefined) ?? null);
+          if (currency !== g?.default_currency) {
+            setExpenseCurrency(currency);
+            if (version.fx) {
+              setFx(version.fx);
+              setRateText(fxToText(version.fx));
+            }
+          }
           // An expense already carries whatever whoever filed it decided, and
           // that stands: an edit must not let the guesser re-file it.
           setChosenCategory(version.category ?? null);
+          setChosenMeta(version.category_meta ?? null);
           setCategoryChosen(true);
-          try {
-            // Deserialise the stored split back into the editor. Anything the web
-            // cannot express (adjustment, itemised) drops to a read-only note.
-            const parsed = parseSplitParams(version.split_params);
-            switch (parsed.kind) {
-              case 'equal':
-                setKind(SplitKind.Equal);
-                break;
-              case 'units':
-                setKind(
-                  parsed.mode === 'exact'
-                    ? SplitKind.Exact
-                    : parsed.mode === 'percent'
-                      ? SplitKind.Percent
-                      : parsed.mode === 'weights'
-                        ? SplitKind.Shares
-                        : SplitKind.Equal,
-                );
-                setSnapshot(parsed);
-                setFamilyBySize(parsed.bySize ?? false);
-                setWeights(
-                  Object.fromEntries(
-                    Object.entries(parsed.weights ?? {}).map(([id, value]) => [id, String(value)]),
-                  ),
-                );
-                setPercent(
-                  Object.fromEntries(
-                    Object.entries(parsed.basisPoints ?? {}).map(([id, value]) => [
-                      id,
-                      String(value / 100),
-                    ]),
-                  ),
-                );
-                setExact(
-                  Object.fromEntries(
-                    Object.entries(parsed.amounts ?? {}).map(([id, value]) => [
-                      id,
-                      toMajorString(coreMoney(value, currency)),
-                    ]),
-                  ),
-                );
-                break;
-              case 'exact':
-                setKind(SplitKind.Exact);
-                setExact(
-                  Object.fromEntries(
-                    Object.entries(parsed.amounts).map(([id, minor]) => [
-                      id,
-                      toMajorString(coreMoney(minor, currency)),
-                    ]),
-                  ),
-                );
-                break;
-              case 'percent':
-                setKind(SplitKind.Percent);
-                setPercent(
-                  Object.fromEntries(
-                    Object.entries(parsed.basisPoints).map(([id, bp]) => [id, String(bp / 100)]),
-                  ),
-                );
-                break;
-              case 'shares':
-                setKind(SplitKind.Shares);
-                setWeights(
-                  Object.fromEntries(
-                    Object.entries(parsed.weights).map(([id, w]) => [id, String(w)]),
-                  ),
-                );
-                break;
-              default:
-                setUnsupported(true);
-            }
-          } catch {
-            setUnsupported(true);
-          }
+          setKind(split.kind as SplitKind);
+          setExact(split.exact);
+          setPercent(split.percent);
+          setWeights(split.weights);
+          setAdjust(split.adjust);
+          setSnapshot(split.snapshot);
+          setFamilyBySize(split.familyBySize);
         } else {
           setParticipants(m.map((member) => member.id));
-          setPayer(m.find((member) => member.profile_id === myProfileId)?.id ?? null);
+          const mine = m.find((member) => member.profile_id === myProfileId)?.id;
+          setPayerIds(mine ? [mine] : []);
         }
       } catch (caught) {
         if (active)
@@ -309,9 +346,30 @@ export function ExpenseForm({
     return () => {
       active = false;
     };
-  }, [groupId, expenseId, myProfileId, t.errors.couldNotLoad, t.errors.offline]);
+  }, [
+    editing,
+    groupId,
+    expenseId,
+    copyFrom,
+    myProfileId,
+    t.categories,
+    t.errors.couldNotLoad,
+    t.errors.offline,
+  ]);
 
-  const currency = (group?.default_currency ?? 'INR') as CurrencyCode;
+  const groupCurrency = (group?.default_currency ?? 'INR') as CurrencyCode;
+  const currency = (expenseCurrency ?? groupCurrency) as CurrencyCode;
+  const foreign = currency !== groupCurrency;
+  const groupRates = (group?.fx_rates ?? null) as GroupFxRates | null;
+  const currencyChoices = useMemo(
+    () =>
+      currencyOptions(locale, [
+        groupCurrency,
+        ...Object.keys(groupRates ?? {}),
+        ...(expenseCurrency ? [expenseCurrency] : []),
+      ]),
+    [locale, groupCurrency, groupRates, expenseCurrency],
+  );
 
   const amount = useMemo(() => {
     return parseAmountText(amountText, currency);
@@ -327,7 +385,11 @@ export function ExpenseForm({
   const units = group?.units ?? null;
   const familiesAvail = familiesOn && hasFamilies(units);
   const showLens = familiesAvail || snapshot !== null;
-  const byFamily = showLens && (lens ?? (snapshot !== null || (!editing && familiesAvail)));
+  // An adjustment is per person, so it has no by-family form.
+  const byFamily =
+    showLens &&
+    kind !== SplitKind.Adjustment &&
+    (lens ?? (snapshot !== null || (!editing && familiesAvail)));
 
   const editorUnits =
     snapshot && !splitTouched
@@ -373,6 +435,15 @@ export function ExpenseForm({
           }
           return { kind: 'percent', basisPoints };
         }
+        case SplitKind.Adjustment: {
+          const adjustments: Record<string, bigint> = {};
+          for (const id of ids) {
+            const value = parseSignedAmountText(adjust[id] ?? '', currency);
+            if (value === null) return null;
+            adjustments[id] = value;
+          }
+          return { kind: 'adjustment', adjustments };
+        }
         case SplitKind.Shares: {
           const w: Record<string, number> = {};
           for (const id of ids) {
@@ -399,6 +470,7 @@ export function ExpenseForm({
     exact,
     percent,
     weights,
+    adjust,
     currency,
   ]);
 
@@ -417,6 +489,129 @@ export function ExpenseForm({
       return null;
     }
   }, [amount, currency, params, participants, targetExpenseId]);
+
+  /** Who paid what, by core's rules: typed figures stand, the rest share what is left. */
+  const resolved = useMemo(
+    () =>
+      amount && amount > 0n
+        ? resolvePayers({
+            amount,
+            selected: payerIds,
+            typed: payerTyped,
+            currency,
+            seed: targetExpenseId,
+          })
+        : null,
+    [amount, payerIds, payerTyped, currency, targetExpenseId],
+  );
+
+  const togglePayer = useCallback((memberId: string) => {
+    setPayerFamily(null);
+    setPayerIds((current) =>
+      current.includes(memberId) ? current.filter((id) => id !== memberId) : [...current, memberId],
+    );
+  }, []);
+
+  /** The rate to the group's currency, as of the bill's day. A stale one is offered, never applied. */
+  const getRate = useCallback(
+    async (code: string, day: string) => {
+      const request = ++rateRequest.current;
+      setRateBusy(true);
+      setRateNote(null);
+      setStaleRate(null);
+      const result = await fetchFx(code, groupCurrency, day);
+      // The person moved on (another currency, or typed a rate): this answer is for something else.
+      if (request !== rateRequest.current) return;
+      setRateBusy(false);
+      if (result.kind === 'fresh') {
+        setFx(result.record);
+        setRateText(fxToText(result.record));
+      } else if (result.kind === 'stale') {
+        setStaleRate({ record: result.record, day: result.day });
+      } else {
+        setRateNote(t.parity.rateUnavailable);
+      }
+    },
+    [groupCurrency, t.parity.rateUnavailable],
+  );
+
+  const pickCurrency = useCallback(
+    async (code: string, day: string) => {
+      rateRequest.current += 1;
+      setRateBusy(false);
+      setRateNote(null);
+      setStaleRate(null);
+      if (code === groupCurrency) {
+        setExpenseCurrency(null);
+        setFx(null);
+        setRateText('');
+        return;
+      }
+      setExpenseCurrency(code);
+      const pinned = pinnedFx(groupRates, code, groupCurrency);
+      setFx(pinned);
+      setRateText(pinned ? fxToText(pinned) : '');
+      if (!pinned) await getRate(code, day);
+    },
+    [groupCurrency, groupRates, getRate],
+  );
+
+  const runScan = useCallback(
+    async (file: File) => {
+      setScanBusy(true);
+      setScanNote(null);
+      try {
+        const result = await scanReceipt({ groupId, file, currency });
+        const filled = formFromScan(result.parsed, currency);
+        const day = filled.date ?? expenseDate;
+        setScan(result);
+        setAmountText(filled.amountText);
+        if (filled.description && !description.trim()) setDescription(filled.description);
+        if (filled.date) setExpenseDate(filled.date);
+        if (filled.currency !== currency) await pickCurrency(filled.currency, day);
+        setScanNote(result.status === 'needs_review' ? t.parity.scanReview : t.parity.scanDone);
+      } catch (caught) {
+        setScanNote(
+          caught instanceof ScanError && caught.code === 'SCAN_QUOTA_REACHED'
+            ? t.parity.scanQuota
+            : t.parity.scanFailed,
+        );
+      } finally {
+        setScanBusy(false);
+      }
+    },
+    [groupId, currency, expenseDate, description, pickCurrency, t.parity],
+  );
+
+  /** Copy the split (people, method, figures, payers) of the group's latest expense. */
+  const copyLastSplit = useCallback(() => {
+    const version = lastExpense;
+    const split = version ? editorFromVersion(version) : null;
+    if (!version || !split || version.currency !== currency) {
+      setLastNote(t.parity.sameAsLastNone);
+      return;
+    }
+    setLastNote(null);
+    // A by-family bill keeps the composition it was written with, untouched.
+    setSplitTouched(split.snapshot === null);
+    setSnapshot(split.snapshot);
+    setLens(null);
+    setParticipants(version.shares.map((row) => row.member_id));
+    setKind(split.kind as SplitKind);
+    setExact(split.exact);
+    setPercent(split.percent);
+    setWeights(split.weights);
+    setAdjust(split.adjust);
+    setFamilyBySize(split.familyBySize);
+  }, [lastExpense, currency, t.parity.sameAsLastNone]);
+
+  const categoryMeta = useMemo<CategoryMeta | null>(() => {
+    if (!category) return null;
+    const entry = catalog?.find((row) => row.key === category);
+    if (entry)
+      return entry.custom ? { label: entry.label, icon: entry.icon, tint: entry.tint } : null;
+    return categoryChosen ? chosenMeta : null;
+  }, [category, catalog, categoryChosen, chosenMeta]);
 
   const toggleFamily = useCallback((ids: readonly string[]) => {
     setSplitTouched(true);
@@ -437,7 +632,8 @@ export function ExpenseForm({
   }, []);
 
   const save = useCallback(async () => {
-    if (!amount || amount <= 0n || !payer || !params || !preview) return;
+    if (!amount || amount <= 0n || !resolved || resolved.problem || !params || !preview) return;
+    if (foreign && !fx) return;
     setError(null);
     setSaving(true);
     try {
@@ -455,13 +651,38 @@ export function ExpenseForm({
         amount,
         splitParams: serialiseSplitParams(params),
         participants,
-        payers: { [payer]: amount },
+        payers: Object.fromEntries([...resolved.payers].filter(([, paid]) => paid > 0n)),
         expectedShares: Object.fromEntries(preview),
         category,
+        categoryMeta,
         location,
         reimbursable,
+        paymentMethod,
+        fx: foreign ? fx : null,
+        notes: kept.notes,
+        receiptShareUrl: kept.receiptShareUrl,
+        receiptId: scan ? scan.receiptId : kept.receiptId,
         clientMutationId: crypto.randomUUID(),
       });
+      // The expense exists now, so receipts can hang off it. The money is saved
+      // whatever happens here: a failed upload is said, not retried silently.
+      let failed = 0;
+      for (const file of receiptFiles) {
+        try {
+          await attachReceipt({
+            groupId,
+            expenseId: targetExpenseId,
+            file,
+            visibility: receiptVisibility,
+          });
+        } catch (caught) {
+          failed += 1;
+          if (caught instanceof StorageCapError) break;
+        }
+      }
+      if (failed > 0) {
+        showFlash({ message: fill(t.parity.receiptPartial, { n: String(failed) }) });
+      }
       goAfterSave(router, `/g/${groupId}`);
     } catch (caught) {
       setError(
@@ -476,7 +697,15 @@ export function ExpenseForm({
   }, [
     editing,
     amount,
-    payer,
+    resolved,
+    foreign,
+    fx,
+    scan,
+    kept,
+    receiptFiles,
+    receiptVisibility,
+    paymentMethod,
+    categoryMeta,
     params,
     preview,
     groupId,
@@ -490,6 +719,7 @@ export function ExpenseForm({
     reimbursable,
     router,
     t.add.defaultDescription,
+    t.parity,
     t.errors.couldNotSave,
     t.errors.offline,
     t.errors.signedOut,
@@ -531,7 +761,15 @@ export function ExpenseForm({
     );
   }
 
-  const canSave = Boolean(amount && amount > 0n && payer && participants.length > 0 && preview);
+  const canSave = Boolean(
+    amount &&
+    amount > 0n &&
+    resolved &&
+    !resolved.problem &&
+    participants.length > 0 &&
+    preview &&
+    (!foreign || fx),
+  );
   const invalid = Boolean(amount && amount > 0n && participants.length > 0 && !preview);
 
   return (
@@ -565,6 +803,111 @@ export function ExpenseForm({
           {amountText.trim() && amount === null ? (
             <p className="error">{t.add.notAnAmount}</p>
           ) : null}
+          <label className="field" style={{ marginTop: 10 }}>
+            <span className="field-label">{t.parity.currencyLabel}</span>
+            <select
+              value={currency}
+              onChange={(event) => void pickCurrency(event.target.value, expenseDate)}
+            >
+              {currencyChoices.map((option) => (
+                <option key={option.code} value={option.code}>
+                  {option.label}
+                </option>
+              ))}
+            </select>
+          </label>
+          {foreign ? (
+            <div role="group" aria-label={fill(t.parity.rateUnit, { to: groupCurrency })}>
+              <label className="split-input">
+                <span className="grow">{fill(t.parity.rateLabel, { from: currency })}</span>
+                <input
+                  value={rateText}
+                  inputMode="decimal"
+                  aria-describedby="fx-hint"
+                  onChange={(event) => {
+                    rateRequest.current += 1;
+                    setRateBusy(false);
+                    setRateText(event.target.value);
+                    setFx(fxFromText(event.target.value, currency, groupCurrency));
+                  }}
+                />
+                <span className="unit">{groupCurrency}</span>
+              </label>
+              <div className="people" style={{ marginTop: 6 }}>
+                <button
+                  type="button"
+                  className="btn soft"
+                  disabled={rateBusy}
+                  onClick={() => void getRate(currency, expenseDate)}
+                >
+                  {rateBusy ? t.parity.rateFetching : t.parity.rateToday}
+                </button>
+              </div>
+              {staleRate ? (
+                <p className="muted">
+                  {fill(t.parity.rateStale, { date: staleRate.day })}{' '}
+                  <button
+                    type="button"
+                    className="btn soft"
+                    onClick={() => {
+                      setFx(staleRate.record);
+                      setRateText(fxToText(staleRate.record));
+                      setStaleRate(null);
+                    }}
+                  >
+                    {t.parity.rateUse}
+                  </button>
+                </p>
+              ) : null}
+              <p id="fx-hint" className={fx ? 'faint' : 'error'} role={fx ? undefined : 'alert'}>
+                {fx
+                  ? amount && amount > 0n
+                    ? fill(t.parity.converted, {
+                        amount: fmtMoney(
+                          convertedMinor(amount, currency, fx),
+                          groupCurrency,
+                          locale,
+                        ),
+                        group: groupCurrency,
+                      })
+                    : fx.source === 'manual'
+                      ? t.parity.rateTyped
+                      : t.parity.rateGroup
+                  : rateText.trim()
+                    ? t.parity.rateInvalid
+                    : fill(t.parity.rateNeeded, { currency })}
+              </p>
+              {rateNote ? <p className="muted">{rateNote}</p> : null}
+            </div>
+          ) : null}
+          <div
+            className="people"
+            role="group"
+            aria-label={t.parity.paymentLabel}
+            style={{ marginTop: 10 }}
+          >
+            <span className="faint">{t.parity.paymentLabel}</span>
+            {PAYMENT_METHODS.map((method) => (
+              <button
+                key={method}
+                type="button"
+                className="chip"
+                aria-pressed={paymentMethod === method}
+                onClick={() => setPaymentMethod(paymentMethod === method ? null : method)}
+              >
+                {
+                  t.parity[
+                    `payment${method[0]!.toUpperCase()}${method.slice(1)}` as
+                      | 'paymentCash'
+                      | 'paymentUpi'
+                      | 'paymentCredit'
+                      | 'paymentDebit'
+                      | 'paymentForex'
+                  ]
+                }
+              </button>
+            ))}
+          </div>
           <label
             style={{
               display: 'flex',
@@ -592,12 +935,12 @@ export function ExpenseForm({
             <h2>{t.add.categoryLabel}</h2>
           </div>
           <div className="people">
-            {CATEGORIES.map((option) => (
+            {(catalog ?? []).map((option) => (
               <button
-                key={option.id}
+                key={option.key}
                 type="button"
                 className="chip"
-                aria-pressed={category === option.id}
+                aria-pressed={category === option.key}
                 onClick={() => {
                   setCategoryChosen(true);
                   // Tapping your own choice again clears it: "none of these"
@@ -606,14 +949,73 @@ export function ExpenseForm({
                   // holds the guess, so tapping the category "Uber" already
                   // suggested would have read as unpicking it and saved none.
                   setChosenCategory(
-                    categoryChosen && chosenCategory === option.id ? null : option.id,
+                    categoryChosen && chosenCategory === option.key ? null : option.key,
                   );
+                  setChosenMeta(null);
                 }}
               >
-                {t.categories[option.id]}
+                {option.label}
               </button>
             ))}
           </div>
+          <Link className="faint" href="/settings/categories">
+            {t.parity.manageCategories}
+          </Link>
+        </section>
+
+        {/* Receipts: chosen here, uploaded when the expense is saved. */}
+        <section className="panel">
+          <div className="panel-head">
+            <h2>{t.parity.receiptsTitle}</h2>
+          </div>
+          <ReceiptPicker
+            files={receiptFiles}
+            onChange={setReceiptFiles}
+            visibility={receiptVisibility}
+            onVisibility={setReceiptVisibility}
+            max={MAX_RECEIPTS}
+          >
+            <button
+              type="button"
+              className="btn soft"
+              disabled={scanBusy}
+              onClick={() => scanInput.current?.click()}
+            >
+              {scanBusy ? t.parity.scanning : t.parity.scan}
+            </button>
+            <input
+              ref={scanInput}
+              type="file"
+              accept="image/*"
+              hidden
+              data-testid="scan-input"
+              onChange={(event) => {
+                const file = event.target.files?.[0];
+                event.target.value = '';
+                if (file) void runScan(file);
+              }}
+            />
+          </ReceiptPicker>
+          {scanNote ? (
+            <p className="muted" role="status">
+              {scanNote}
+            </p>
+          ) : null}
+          {scan && scan.parsed.currency === groupCurrency ? (
+            <Link
+              className="chip"
+              href={`/g/${groupId}/itemize`}
+              onClick={() => {
+                try {
+                  sessionStorage.setItem(scanHandoffKey(groupId), JSON.stringify(scan.parsed));
+                } catch {
+                  // The itemiser then simply starts empty.
+                }
+              }}
+            >
+              {t.parity.scanItemize}
+            </Link>
+          ) : null}
         </section>
 
         {/* Where it happened (A43) — optional, opt-in, coordinates only on the
@@ -663,6 +1065,7 @@ export function ExpenseForm({
           <div className="panel-head">
             <h2>{t.add.whoPaid}</h2>
           </div>
+          <p className="faint">{t.parity.payersHint}</p>
           {payerFamily && units?.[payerFamily] ? <p>{units[payerFamily].name}</p> : null}
           <div className="people">
             {familiesAvail
@@ -674,9 +1077,9 @@ export function ExpenseForm({
                       key={id}
                       type="button"
                       className="chip"
-                      aria-pressed={payerFamily === id}
+                      aria-pressed={payerFamily === id && payerIds.length === 1}
                       onClick={() => {
-                        setPayer(head);
+                        setPayerIds([head]);
                         setPayerFamily(id);
                       }}
                     >
@@ -690,16 +1093,64 @@ export function ExpenseForm({
                 key={member.id}
                 type="button"
                 className="chip"
-                aria-pressed={payer === member.id}
-                onClick={() => {
-                  setPayer(member.id);
-                  setPayerFamily(null);
-                }}
+                aria-pressed={payerIds.includes(member.id)}
+                onClick={() => togglePayer(member.id)}
               >
                 {who(member)}
               </button>
             ))}
           </div>
+          {payerIds.length > 1 ? (
+            <div className="list" style={{ marginTop: 12 }}>
+              {payerIds.map((id) => {
+                const member = members.find((row) => row.id === id);
+                const name = member ? who(member) : id;
+                return (
+                  <div key={id} className="split-input">
+                    <span className="grow">{name}</span>
+                    <input
+                      value={payerTyped[id] ?? ''}
+                      inputMode="decimal"
+                      placeholder={
+                        resolved?.payers.has(id)
+                          ? toMajorString(coreMoney(resolved.payers.get(id) ?? 0n, currency))
+                          : ''
+                      }
+                      aria-label={fill(t.parity.payerAmount, { name })}
+                      onChange={(event) =>
+                        setPayerTyped((current) => ({ ...current, [id]: event.target.value }))
+                      }
+                    />
+                    <span className="unit">{currency}</span>
+                  </div>
+                );
+              })}
+              <div className="people">
+                <button type="button" className="btn soft" onClick={() => setPayerTyped({})}>
+                  {t.parity.payersEvenly}
+                </button>
+              </div>
+            </div>
+          ) : null}
+          {resolved?.problem && payerIds.length > 0 ? (
+            <p className="error" role="alert">
+              {(() => {
+                const key = payerProblemKey(resolved.problem, resolved.unreadable);
+                const gap = fmtMoney(
+                  resolved.problem.delta < 0n ? -resolved.problem.delta : resolved.problem.delta,
+                  currency,
+                  locale,
+                );
+                return key === 'short'
+                  ? fill(t.parity.payersShort, { amount: gap })
+                  : key === 'over'
+                    ? fill(t.parity.payersOver, { amount: gap })
+                    : key === 'unreadable'
+                      ? t.add.notAnAmount
+                      : t.parity.payersNegative;
+              })()}
+            </p>
+          ) : null}
         </section>
 
         <section className="panel">
@@ -848,6 +1299,11 @@ export function ExpenseForm({
             </div>
           )}
 
+          {kind === SplitKind.Adjustment ? (
+            <p className="faint" style={{ marginTop: 10 }}>
+              {t.parity.adjustNote}
+            </p>
+          ) : null}
           {kind !== SplitKind.Equal ? (
             <div className="list" style={{ marginTop: 12 }}>
               {(byFamily
@@ -863,13 +1319,17 @@ export function ExpenseForm({
                     ? (exact[id] ?? '')
                     : kind === SplitKind.Percent
                       ? (percent[id] ?? '')
-                      : (weights[id] ?? '1');
+                      : kind === SplitKind.Adjustment
+                        ? (adjust[id] ?? '')
+                        : (weights[id] ?? '1');
                 const setter =
                   kind === SplitKind.Exact
                     ? setExact
                     : kind === SplitKind.Percent
                       ? setPercent
-                      : setWeights;
+                      : kind === SplitKind.Adjustment
+                        ? setAdjust
+                        : setWeights;
                 return (
                   <div key={id} className="split-input">
                     <span className="grow">
@@ -877,17 +1337,33 @@ export function ExpenseForm({
                     </span>
                     <input
                       value={value}
-                      inputMode={kind === SplitKind.Shares ? 'numeric' : 'decimal'}
+                      inputMode={
+                        kind === SplitKind.Shares
+                          ? 'numeric'
+                          : kind === SplitKind.Adjustment
+                            ? 'text'
+                            : 'decimal'
+                      }
                       onChange={(e) => {
                         setSplitTouched(true);
                         setter((cur) => ({ ...cur, [id]: e.target.value }));
                       }}
                       aria-label={
-                        byFamily && units?.[id] ? units[id].name : member ? who(member) : id
+                        kind === SplitKind.Adjustment
+                          ? fill(t.parity.adjustFor, { name: member ? who(member) : id })
+                          : byFamily && units?.[id]
+                            ? units[id].name
+                            : member
+                              ? who(member)
+                              : id
                       }
                     />
                     <span className="unit">
-                      {kind === SplitKind.Exact ? currency : kind === SplitKind.Percent ? '%' : '×'}
+                      {kind === SplitKind.Exact || kind === SplitKind.Adjustment
+                        ? currency
+                        : kind === SplitKind.Percent
+                          ? '%'
+                          : '×'}
                     </span>
                   </div>
                 );
@@ -902,6 +1378,21 @@ export function ExpenseForm({
           {invalid ? (
             <p className="error" style={{ marginTop: 8 }}>
               {t.add.invalidSplit}
+            </p>
+          ) : null}
+          {!editing ? (
+            <div className="people" style={{ marginTop: 10 }}>
+              <button type="button" className="btn soft" onClick={copyLastSplit}>
+                {t.parity.sameAsLast}
+              </button>
+              <Link className="chip" href={`/g/${groupId}/recurring/edit`}>
+                {t.parity.repeat}
+              </Link>
+            </div>
+          ) : null}
+          {lastNote ? (
+            <p className="muted" role="status">
+              {lastNote}
             </p>
           ) : null}
         </section>

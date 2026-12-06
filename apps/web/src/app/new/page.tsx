@@ -23,6 +23,7 @@ import { AppFrame } from '@/components/AppFrame';
 import { Section } from '@/components/Shell';
 import { waves } from '@/lib/waves';
 import { useStrings } from '@/i18n-context';
+import { currencyOptions } from '@/lib/currencies';
 import { friendlyError } from '@/lib/errors';
 import { goAfterSave } from '@/lib/navigate';
 import { X } from 'lucide-react';
@@ -38,7 +39,7 @@ export default function NewGroupPage() {
 }
 
 function NewGroup() {
-  const { t } = useStrings();
+  const { t, locale } = useStrings();
   const router = useRouter();
 
   const [name, setName] = useState('');
@@ -164,9 +165,9 @@ function NewGroup() {
           <label className="field">
             <span className="field-label">{t.newGroup.currencyLabel}</span>
             <select value={currency} onChange={(event) => setCurrency(event.target.value)}>
-              {CURRENCIES.map((code) => (
-                <option key={code} value={code}>
-                  {code}
+              {currencyOptions(locale, [currency, ...CURRENCIES]).map((option) => (
+                <option key={option.code} value={option.code}>
+                  {option.label}
                 </option>
               ))}
             </select>

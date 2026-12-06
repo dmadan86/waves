@@ -16,8 +16,9 @@
  *
  * Two things the phone has that this deliberately does not:
  *
- * - **Scanning the bill.** That is a camera and an on-device OCR model. The
- *   browser types its lines.
+ * - **A live camera.** A bill is scanned on the add form (the same server-side
+ *   reader the phone calls) and its lines arrive here to be claimed; otherwise
+ *   the browser types its lines.
  * - **Claiming round a table.** The phone can hand a scanned bill to everybody
  *   present and let each person tap their own lines, live. That needs the
  *   published-receipt half of the flow; this is the single-editor mode, where
@@ -57,6 +58,8 @@ import {
 } from '@/lib/itemize';
 import { localIsoDate } from '@/lib/localDate';
 import { memberLabel } from '@/lib/memberLabel';
+import { scanHandoffKey } from '@/lib/receiptScan';
+import { seedFromScan } from '@/lib/scanSeed';
 import { money } from '@/lib/money';
 import { waves } from '@/lib/waves';
 
@@ -126,6 +129,24 @@ export function ItemizeForm({ groupId, myProfileId }: { groupId: string; myProfi
         if (!active) return;
         setGroup(loadedGroup);
         setMembers(loadedMembers);
+        // A bill scanned on the add form arrives here once, to be claimed line by line.
+        try {
+          const raw = sessionStorage.getItem(scanHandoffKey(groupId));
+          sessionStorage.removeItem(scanHandoffKey(groupId));
+          const seed = raw
+            ? seedFromScan(
+                JSON.parse(raw),
+                (loadedGroup?.default_currency ?? 'INR') as CurrencyCode,
+              )
+            : null;
+          if (seed) {
+            setDescription(seed.description);
+            setLines(seed.lines.map((line) => ({ ...emptyLine(), ...line })));
+            setExtras(seed.extras);
+          }
+        } catch {
+          // No hand-off, or one this browser cannot read: start empty.
+        }
         // Whoever is holding the bill is usually the one who paid it.
         setPayer(loadedMembers.find((row) => row.profile_id === myProfileId)?.id ?? null);
         setReady(true);
