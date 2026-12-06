@@ -45,6 +45,8 @@ export function usePlaceInPersonal(): (input: {
   /** What the per-target lock is taken on: the row, or the batch's first row. */
   lockKey: string;
   items: readonly CaptureRow[];
+  /** The Undo toast already confirmed this; say nothing more on success. */
+  quiet?: boolean;
 }) => Promise<string[]> {
   const { t, locale } = useStrings();
   const upsertPersonal = useUpsertPersonalRecord();
@@ -91,7 +93,8 @@ export function usePlaceInPersonal(): (input: {
 
         const placed = done.length;
         if (failed === 0) {
-          if (placed > 0) toast.show(plural(locale, placed, t.captures.placedInPersonal));
+          if (placed > 0 && !input.quiet)
+            toast.show(plural(locale, placed, t.captures.placedInPersonal));
           return done;
         }
         // Something did not land, so this is said in a dialog rather than a

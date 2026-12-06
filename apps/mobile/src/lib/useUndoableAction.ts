@@ -13,6 +13,8 @@ export interface UndoableActionOptions {
   delayMs?: number;
   /** False when the row itself shows the Undo (the paid strip): no second Undo toast. */
   toast?: boolean;
+  /** Runs when Undo is tapped, so a caller that hid the row can show it again. */
+  onUndo?: () => void;
 }
 
 export function useUndoableAction() {
@@ -56,6 +58,7 @@ export function useUndoableAction() {
           label: t.voice.autoUndo,
           onPress: () => {
             if (scheduler.cancel(key)) {
+              options.onUndo?.();
               refresh((n) => n + 1);
               toast.show(options.undoMessage ?? t.common.cancelled, 'info', undefined, 1800);
             }

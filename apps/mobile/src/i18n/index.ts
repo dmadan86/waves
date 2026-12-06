@@ -5618,6 +5618,7 @@ export interface UiStrings {
     stepDown: string;
     /** The unit pill beside the figure. {currency} is the code it shows. */
     pickCurrency: string;
+    again: string;
   };
   /** Captures (A34): an expense caught before it has a group, kept in a personal inbox. */
   captures: {
@@ -5678,6 +5679,7 @@ export interface UiStrings {
      *  meant to be; the other three dictionaries had been saying "add to" all
      *  along, so English was the odd one out rather than the standard. */
     fileTo: string;
+    fileAllSuggested: string;
     /**
      * The other gesture: a credit-card bill, a transfer to yourself, rent nobody
      * splits. An inbox you can only add from fills with noise and gets abandoned.
@@ -6706,6 +6708,8 @@ export interface UiStrings {
     saveChanges: string;
     /** Bottom-bar Save on a new expense — more than a bare "Save". */
     saveExpense: string;
+    duplicateLine: string;
+    addAnyway: string;
     /** Compact receipt actions under the amount. */
     scanReceipt: string;
     addPhoto: string;
@@ -15045,6 +15049,7 @@ const en: UiStrings = {
     stepUp: 'Add {amount}',
     stepDown: 'Take off {amount}',
     pickCurrency: 'Currency, {currency}',
+    again: 'Again',
   },
   captures: {
     fromWatch: 'Watch',
@@ -15072,6 +15077,7 @@ const en: UiStrings = {
     lookCount: { one: '{n} worth a look', other: '{n} worth a look' },
     whichGroup: 'Which group?',
     fileTo: 'Add to {name}',
+    fileAllSuggested: 'File {n} as suggested',
     notAnExpense: 'Not an expense',
     notAnExpenseDone: 'Taken off your list',
     emptyTabTitle: 'Nothing to review here',
@@ -15927,6 +15933,8 @@ const en: UiStrings = {
     selectAll: 'Select all',
     saveChanges: 'Save changes',
     saveExpense: 'Save expense',
+    duplicateLine: 'Already added: {what}, {amount}, on this day.',
+    addAnyway: 'Add anyway',
     scanReceipt: 'Scan receipt',
     addPhoto: 'Add photo',
     moreDetails: 'More details',
@@ -24148,6 +24156,7 @@ const ta: UiStrings = {
     stepUp: '{amount} கூட்டு',
     stepDown: '{amount} குறை',
     pickCurrency: 'நாணயம், {currency}',
+    again: 'மீண்டும்',
   },
   captures: {
     fromWatch: 'வாட்ச்',
@@ -24175,6 +24184,7 @@ const ta: UiStrings = {
     lookCount: { one: '{n} ஒரு பார்வை தேவை', other: '{n} ஒரு பார்வை தேவை' },
     whichGroup: 'எந்தக் குழு?',
     fileTo: '{name} இல் சேர்',
+    fileAllSuggested: 'பரிந்துரைத்தபடி {n} ஐச் சேர்',
     notAnExpense: 'இது செலவு அல்ல',
     notAnExpenseDone: 'உங்கள் பட்டியலிலிருந்து நீக்கப்பட்டது',
     emptyTabTitle: 'இங்கே பார்க்க எதுவும் இல்லை',
@@ -25048,6 +25058,8 @@ const ta: UiStrings = {
     selectAll: 'எல்லோரையும் தேர்ந்தெடு',
     saveChanges: 'மாற்றங்களைச் சேமி',
     saveExpense: 'செலவைச் சேமி',
+    duplicateLine: 'ஏற்கெனவே சேர்த்தது: {what}, {amount}, இதே நாளில்.',
+    addAnyway: 'அப்படியே சேர்',
     scanReceipt: 'ரசீதை ஸ்கேன் செய்',
     addPhoto: 'படத்தைச் சேர்',
     moreDetails: 'மேலும் விவரங்கள்',
@@ -33244,6 +33256,7 @@ const hi: UiStrings = {
     stepUp: '{amount} बढ़ाएँ',
     stepDown: '{amount} घटाएँ',
     pickCurrency: 'मुद्रा, {currency}',
+    again: 'फिर से',
   },
   captures: {
     fromWatch: 'वॉच',
@@ -33271,6 +33284,7 @@ const hi: UiStrings = {
     lookCount: { one: '{n} पर एक नज़र डालें', other: '{n} पर एक नज़र डालें' },
     whichGroup: 'कौन-सा ग्रुप?',
     fileTo: '{name} में डालें',
+    fileAllSuggested: 'सुझाए अनुसार {n} जोड़ें',
     notAnExpense: 'यह खर्च नहीं है',
     notAnExpenseDone: 'आपकी सूची से हटा दिया',
     emptyTabTitle: 'यहाँ देखने को कुछ नहीं',
@@ -34115,6 +34129,8 @@ const hi: UiStrings = {
     selectAll: 'सभी चुनें',
     saveChanges: 'बदलाव सेव करें',
     saveExpense: 'खर्च सेव करें',
+    duplicateLine: 'पहले से जुड़ा है: {what}, {amount}, इसी दिन।',
+    addAnyway: 'फिर भी जोड़ें',
     scanReceipt: 'बिल स्कैन करें',
     addPhoto: 'फ़ोटो जोड़ें',
     moreDetails: 'और जानकारी',
@@ -42552,6 +42568,7 @@ const ar: UiStrings = {
     stepUp: 'زد {amount}',
     stepDown: 'انقص {amount}',
     pickCurrency: 'العملة، {currency}',
+    again: 'مرة أخرى',
   },
   captures: {
     fromWatch: 'الساعة',
@@ -42593,6 +42610,7 @@ const ar: UiStrings = {
     },
     whichGroup: 'أي مجموعة؟',
     fileTo: 'أضِف إلى {name}',
+    fileAllSuggested: 'أضِف {n} كما هو مقترح',
     notAnExpense: 'ليس مصروفًا',
     notAnExpenseDone: 'أُزيل من قائمتك',
     emptyTabTitle: 'لا شيء للمراجعة هنا',
@@ -43538,6 +43556,8 @@ const ar: UiStrings = {
     selectAll: 'تحديد الكل',
     saveChanges: 'حفظ التغييرات',
     saveExpense: 'احفظ المصروف',
+    duplicateLine: 'أُضيف من قبل: {what}، {amount}، في هذا اليوم.',
+    addAnyway: 'أضِف على أي حال',
     scanReceipt: 'امسح الفاتورة',
     addPhoto: 'أضف صورة',
     moreDetails: 'المزيد من التفاصيل',
