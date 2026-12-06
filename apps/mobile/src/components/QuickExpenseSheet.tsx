@@ -1092,6 +1092,7 @@ function QuickPersonalFooter({
   onSaved: () => void;
 }) {
   const theme = useTheme();
+  const viewerId = useViewerId();
   const { t } = useStrings();
   const upsert = useUpsertPersonalRecord();
   const createCapture = useCreateCapture();
