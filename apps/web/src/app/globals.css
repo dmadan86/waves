@@ -251,23 +251,6 @@
   [dir='rtl'] {
     --dir: -1;
   }
-  @media (prefers-reduced-motion: reduce) {
-    :root {
-      --w-duration-normal: 120ms;
-      --w-duration-slow: 140ms;
-      --w-duration-sheet: 140ms;
-      --w-motion-distance: 0;
-      --w-motion-scale: 0;
-    }
-    * {
-      scroll-behavior: auto !important;
-    }
-    ::view-transition-group(*),
-    ::view-transition-old(*),
-    ::view-transition-new(*) {
-      animation-duration: 120ms;
-    }
-  }
 }
 
 @layer components {
@@ -3981,6 +3964,7 @@
     transition-timing-function: var(--w-ease-in);
   }
   dialog.dlg.side[open] {
+    transform: none;
     transition-timing-function: var(--w-ease-sheet);
   }
   @starting-style {
@@ -3999,6 +3983,7 @@
       transform: translateY(calc(100% * var(--w-motion-distance)));
     }
     dialog.dlg:not(.side)[open] {
+      transform: none;
       transition-duration: var(--w-duration-sheet);
       transition-timing-function: var(--w-ease-sheet);
     }
@@ -4021,5 +4006,27 @@
     display: flex;
     justify-content: flex-end;
     gap: 8px;
+  }
+}
+
+/* Reduced motion, unlayered and last so it beats the tokens and every layer. */
+@media (prefers-reduced-motion: reduce) {
+  :root {
+    --w-duration-normal: 120ms;
+    --w-duration-slow: 140ms;
+    --w-duration-sheet: 140ms;
+    --w-motion-distance: 0;
+    --w-motion-scale: 0;
+  }
+  * {
+    scroll-behavior: auto !important;
+  }
+  ::view-transition-group(*),
+  ::view-transition-old(*),
+  ::view-transition-new(*) {
+    animation-duration: 120ms;
+  }
+  ::view-transition-group(.row-move) {
+    animation: none;
   }
 }
