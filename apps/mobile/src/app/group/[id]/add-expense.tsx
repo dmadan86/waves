@@ -2189,7 +2189,14 @@ function AddExpenseScreen() {
   // this group. Never blocks the save.
   const duplicate =
     !editing && !saveOnlyMe
-      ? typedDuplicate({ rows: expenses.rows, description, date: expenseDate, currency, amount })
+      ? typedDuplicate({
+          rows: expenses.rows,
+          description,
+          date: expenseDate,
+          currency,
+          amount,
+          excludeId: targetExpenseId,
+        })
       : null;
   const canSave =
     amount > 0n &&

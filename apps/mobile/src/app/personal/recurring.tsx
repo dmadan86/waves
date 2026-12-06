@@ -421,11 +421,13 @@ function RecurringRow({
         paused={!rule.active}
         accessibilityLabel={`${title} · ${t.personal.history}`}
         onPress={() => router.push(`/personal/source/${rule.id}`)}
+        action={
+          rule.active && !paid && date <= today ? (
+            <MarkPaidButton compact rule={rule} date={date} today={today} />
+          ) : undefined
+        }
         trailing={
           <Row style={{ alignItems: 'center', gap: theme.spacing.xs }}>
-            {rule.active && !paid && date <= today ? (
-              <MarkPaidButton rule={rule} date={date} today={today} />
-            ) : null}
             <IconButton
               label={`${t.personal.recurringMenuLabel}: ${title}`}
               repeatable

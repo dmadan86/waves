@@ -8,7 +8,9 @@
 
 import type { ReactNode } from 'react';
 
-import { useTheme } from '@waves/ui';
+import { View } from 'react-native';
+
+import { Row, Text, useTheme } from '@waves/ui';
 import type { CurrencyCode } from '@waves/core';
 
 import { CategoryBadge } from '@/components/Category';
@@ -39,6 +41,7 @@ export function TxnRow({
   accessibilityLabel,
   titleAccessory,
   leading,
+  action,
 }: {
   category: string | null | undefined;
   /** The entry's own words, for the specific icon. Always pass it when there is one. */
@@ -66,6 +69,8 @@ export function TxnRow({
   titleAccessory?: ReactNode;
   /** Replaces the category badge (a rent tile, a vehicle). */
   leading?: ReactNode;
+  /** A compact button under the amount (Mark paid): the amount then sits in the trailing column. */
+  action?: ReactNode;
 }) {
   const theme = useTheme();
   const fmt = useWealthMoney();
@@ -103,11 +108,25 @@ export function TxnRow({
       titleColor={paused ? theme.color.textMuted : undefined}
       titleAccessory={titleAccessory}
       subtitle={subtitle}
-      amount={signed}
+      amount={action ? undefined : signed}
       amountColor={ink}
-      caption={caption}
+      caption={action ? undefined : caption}
       captionColor={overdue && !paused ? theme.color.negativeText : undefined}
-      trailing={trailing}
+      trailing={
+        action ? (
+          <Row style={{ alignItems: 'center', gap: theme.spacing.xs }}>
+            <View style={{ alignItems: 'flex-end', gap: theme.spacing.xs, flexShrink: 0 }}>
+              <Text numberOfLines={1} style={{ fontWeight: '700', color: ink }}>
+                {signed}
+              </Text>
+              {action}
+            </View>
+            {trailing}
+          </Row>
+        ) : (
+          trailing
+        )
+      }
     />
   );
 }
