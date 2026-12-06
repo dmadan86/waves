@@ -1468,8 +1468,8 @@ function CapturesScreen() {
     [undoable],
   );
   const suggestedRows = useMemo(
-    () => rows.filter((row) => destinations.has(row.id)),
-    [rows, destinations],
+    () => tabRows.filter((row) => destinations.has(row.id)),
+    [tabRows, destinations],
   );
 
   // Which row the picker opens with ticked: the group the capture was tagged
@@ -1730,6 +1730,8 @@ function CapturesScreen() {
       /** Who the viewer is in that group — the payer. Resolved by the caller. */
       myMemberId: string | null;
       currency: string;
+      /** The Undo toast already confirmed this; say nothing more on success. */
+      quiet?: boolean;
     }): Promise<void> => {
       if (placing.current.has(input.lockKey)) return;
       if (guard.blockWrite()) return;
@@ -1775,7 +1777,7 @@ function CapturesScreen() {
         }
 
         if (failed === 0) {
-          if (placed > 0) {
+          if (placed > 0 && !input.quiet) {
             toast.show(
               plural(locale, placed, t.captures.assignedBatch).replaceAll('{name}', input.label),
             );
@@ -1848,6 +1850,7 @@ function CapturesScreen() {
           // would put somebody else's name on the expense.
           myMemberId: members.find((member) => isViewer(member, viewerId))?.id ?? null,
           currency: group?.default_currency ?? capture.currency,
+          quiet: true,
         });
       if (!deferUndo) return file();
       runUndoable(
@@ -2631,7 +2634,7 @@ function CapturesScreen() {
                         runUndoable(
                           items.map((item) => item.id),
                           () => Promise.all(items.map((item) => fileWhereItSays(item, false))),
-                          'capture-file-all-suggested',
+                          `capture-file-all:${items.map((item) => item.id).join(',')}`,
                           t.captures.fileAllSuggested.replace('{n}', String(items.length)),
                         );
                       }}
@@ -2898,7 +2901,7 @@ function CapturesScreen() {
                 runUndoable(
                   items.map((item) => item.id),
                   () =>
-                    placeInPersonal({ lockKey: items[0]!.id, items }).then((done) =>
+                    placeInPersonal({ lockKey: items[0]!.id, items, quiet: true }).then((done) =>
                       setSelected((current) => {
                         const next = new Set(current);
                         for (const id of done) next.delete(id);
@@ -3047,7 +3050,7 @@ function CapturesScreen() {
                   runUndoable(
                     items.map((item) => item.id),
                     () =>
-                      placeInPersonal({ lockKey: items[0]!.id, items }).then((done) =>
+                      placeInPersonal({ lockKey: items[0]!.id, items, quiet: true }).then((done) =>
                         setSelected((current) => {
                           const next = new Set(current);
                           for (const id of done) next.delete(id);

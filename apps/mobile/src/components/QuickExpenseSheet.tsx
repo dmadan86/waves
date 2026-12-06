@@ -230,17 +230,18 @@ export function QuickExpenseSheet({ visible, onClose }: { visible: boolean; onCl
 
   // "Again": the last few expenses typed, one tap to repeat. Read each time the
   // sheet opens, since a save elsewhere may have added one.
-  const [again, setAgain] = useState<AgainEntry[]>([]);
+  // Kept with the viewer it was read for, so another account never sees it.
+  const [againRead, setAgainRead] = useState<{ viewer: string; list: AgainEntry[] } | null>(null);
   useEffect(() => {
-    if (!visible) return;
+    if (!visible || !viewerId) return;
     let live = true;
-    void loadAgain().then((list) => {
-      if (live) setAgain(list.slice(0, AGAIN_CHIPS));
+    void loadAgain(viewerId).then((list) => {
+      if (live) setAgainRead({ viewer: viewerId, list });
     });
     return () => {
       live = false;
     };
-  }, [visible]);
+  }, [visible, viewerId]);
   /**
    * Closing empties it.
    *
@@ -321,6 +322,12 @@ export function QuickExpenseSheet({ visible, onClose }: { visible: boolean; onCl
       personalOffered,
     );
   const personalPicked = effectiveId === 'personal';
+  // Only repeats whose destination is still there (a group you left is not).
+  const again = (againRead && againRead.viewer === viewerId ? againRead.list : [])
+    .filter((entry) =>
+      entry.dest === 'personal' ? personalOffered : byId.has(entry.dest.slice('group:'.length)),
+    )
+    .slice(0, AGAIN_CHIPS);
   const chosen = effectiveId && !personalPicked ? byId.get(effectiveId) : undefined;
 
   // The private ledger has no column for a receipt (A48's blob has none), so a
@@ -338,10 +345,7 @@ export function QuickExpenseSheet({ visible, onClose }: { visible: boolean; onCl
     setAmount(BigInt(entry.amount));
     setNote(entry.note);
     setCategory(entry.category, entry.categoryMeta);
-    // Only to a destination that still exists; otherwise the pre-picked one stays.
-    if (entry.dest === 'personal' ? personalOffered : byId.has(entry.dest.slice('group:'.length))) {
-      setChosenId(entry.dest === 'personal' ? 'personal' : entry.dest.slice('group:'.length));
-    }
+    setChosenId(entry.dest === 'personal' ? 'personal' : entry.dest.slice('group:'.length));
   };
 
   /**
@@ -886,7 +890,7 @@ function QuickExpenseFooter({
   // telling somebody who has just paid for dinner that they have filled the
   // form in wrong. The full form is one tap away through Advanced for the cases
   // that genuinely need answering.
-  const canSave = amount > 0n && !saving;
+  const canSave = amount > 0n && !saving && !done;
   // Whether an actual expense can be written, as opposed to a draft. Not a
   // gate on saving — nothing here refuses — only on what the sentence above
   // the buttons is allowed to promise.
@@ -998,14 +1002,15 @@ function QuickExpenseFooter({
           }).catch(() => toast.show(t.receipts.couldNotAdd, 'negative'));
         }
         noteDestination(groupDestination(group.id));
-        void noteAgain({
-          dest: groupDestination(group.id),
-          amount: amount.toString(),
-          currency,
-          note: note.trim(),
-          category,
-          categoryMeta,
-        });
+        if (viewerId)
+          void noteAgain(viewerId, {
+            dest: groupDestination(group.id),
+            amount: amount.toString(),
+            currency,
+            note: note.trim(),
+            category,
+            categoryMeta,
+          });
         play(onSaved);
       } finally {
         setSaving(false);
@@ -1094,7 +1099,7 @@ function QuickPersonalFooter({
   const { done, play } = useSaveMoment();
   const guard = useRef(createSubmitGuard(randomUUID)).current;
 
-  const canSave = amount > 0n && !saving;
+  const canSave = amount > 0n && !saving && !done;
 
   // Personal has no draft of its own; the existing one is a capture with no
   // group, which waits in Review until a destination is chosen.
@@ -1145,14 +1150,15 @@ function QuickPersonalFooter({
           }),
         });
         noteDestination(PERSONAL_DESTINATION);
-        void noteAgain({
-          dest: PERSONAL_DESTINATION,
-          amount: amount.toString(),
-          currency,
-          note: note.trim(),
-          category: null,
-          categoryMeta: null,
-        });
+        if (viewerId)
+          void noteAgain(viewerId, {
+            dest: PERSONAL_DESTINATION,
+            amount: amount.toString(),
+            currency,
+            note: note.trim(),
+            category: null,
+            categoryMeta: null,
+          });
         play(onSaved);
       } finally {
         setSaving(false);

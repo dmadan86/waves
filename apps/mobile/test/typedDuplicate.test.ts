@@ -27,4 +27,9 @@ describe('typedDuplicate', () => {
       typedDuplicate({ rows: [row('c', '', '120000')], description: '', ...typed }),
     ).toBeNull();
   });
+
+  it('does not call 10.00 and 10.01 the same bill', () => {
+    const rows = [row('a', 'Tea', '1001')];
+    expect(typedDuplicate({ rows, description: 'Tea', ...typed, amount: 1000n })).toBeNull();
+  });
 });

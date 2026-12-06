@@ -584,15 +584,15 @@ function AddExpenseScreen() {
   // A new expense opens on how this space was last paid, not always on cash.
   const paySpace = saveOnlyMe ? 'personal' : groupId;
   useEffect(() => {
-    if (expenseId) return;
+    if (expenseId || !viewerId) return;
     let live = true;
-    void lastPaymentFor(paySpace).then((last) => {
+    void lastPaymentFor(viewerId, paySpace).then((last) => {
       if (live && last && !paymentSettled) setPaymentMethod(last);
     });
     return () => {
       live = false;
     };
-  }, [expenseId, paySpace, paymentSettled]);
+  }, [expenseId, paySpace, paymentSettled, viewerId]);
   // The day the expense is filed under. It opens on the answer `expenseDateFor`
   // has always computed — a capture's own day, a saved expense's own day, or
   // today for a new one — and, now that there is a picker, the person can move
@@ -1688,7 +1688,7 @@ function AddExpenseScreen() {
         );
         await clearDraft(draftKey);
         toast.show(t.spacePrivacy.savedToPersonal, 'positive');
-        void noteLastPayment('personal', paymentMethod);
+        if (viewerId) void noteLastPayment(viewerId, 'personal', paymentMethod);
         saveMoment.play(() => router.back());
       } catch (caught) {
         setDraftsPaused(false);
@@ -1893,7 +1893,7 @@ function AddExpenseScreen() {
         }),
         'positive',
       );
-      void noteLastPayment(groupId, paymentMethod);
+      if (viewerId) void noteLastPayment(viewerId, groupId, paymentMethod);
       saveMoment.play(() => {
         router.back();
         if (!expenseId) void requestFirstExpensePushPrompt();

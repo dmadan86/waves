@@ -14,17 +14,21 @@ import type { CategoryMeta, PaymentMethod } from '@waves/core';
 
 import type { DestinationKey } from '@/lib/recentDestinations';
 
-const PAYMENT_KEY = 'capture.lastPayment';
-const AGAIN_KEY = 'capture.again';
+// Per signed-in user: a shared phone must not show one person's notes to the next.
+const PAYMENT_KEY = (viewerId: string): string => `capture.lastPayment.${viewerId}`;
+const AGAIN_KEY = (viewerId: string): string => `capture.again.${viewerId}`;
 const METHODS: readonly string[] = ['cash', 'upi', 'credit', 'debit', 'forex'];
 const KEEP = 20;
 /** How many "Again" chips the sheet offers. */
 export const AGAIN_CHIPS = 3;
 
 /** The space a payment method is remembered for: a group id, or 'personal'. */
-export async function lastPaymentFor(space: string): Promise<PaymentMethod | null> {
+export async function lastPaymentFor(
+  viewerId: string,
+  space: string,
+): Promise<PaymentMethod | null> {
   try {
-    const raw = await AsyncStorage.getItem(PAYMENT_KEY);
+    const raw = await AsyncStorage.getItem(PAYMENT_KEY(viewerId));
     const found = (raw ? (JSON.parse(raw) as Record<string, unknown>) : {})[space];
     return typeof found === 'string' && METHODS.includes(found) ? (found as PaymentMethod) : null;
   } catch {
@@ -32,11 +36,15 @@ export async function lastPaymentFor(space: string): Promise<PaymentMethod | nul
   }
 }
 
-export async function noteLastPayment(space: string, method: PaymentMethod): Promise<void> {
+export async function noteLastPayment(
+  viewerId: string,
+  space: string,
+  method: PaymentMethod,
+): Promise<void> {
   try {
-    const raw = await AsyncStorage.getItem(PAYMENT_KEY);
+    const raw = await AsyncStorage.getItem(PAYMENT_KEY(viewerId));
     const all = raw ? (JSON.parse(raw) as Record<string, unknown>) : {};
-    await AsyncStorage.setItem(PAYMENT_KEY, JSON.stringify({ ...all, [space]: method }));
+    await AsyncStorage.setItem(PAYMENT_KEY(viewerId), JSON.stringify({ ...all, [space]: method }));
   } catch {
     // A default lost, nothing more.
   }
@@ -63,9 +71,9 @@ export function withAgain(current: readonly AgainEntry[], entry: AgainEntry): Ag
   return [entry, ...current.filter((other) => !sameAs(other, entry))].slice(0, KEEP);
 }
 
-export async function loadAgain(): Promise<AgainEntry[]> {
+export async function loadAgain(viewerId: string): Promise<AgainEntry[]> {
   try {
-    const raw = await AsyncStorage.getItem(AGAIN_KEY);
+    const raw = await AsyncStorage.getItem(AGAIN_KEY(viewerId));
     const parsed: unknown = raw ? JSON.parse(raw) : [];
     return Array.isArray(parsed)
       ? parsed.filter(
@@ -82,10 +90,13 @@ export async function loadAgain(): Promise<AgainEntry[]> {
   }
 }
 
-export async function noteAgain(entry: AgainEntry): Promise<void> {
+export async function noteAgain(viewerId: string, entry: AgainEntry): Promise<void> {
   if (!/^\d+$/.test(entry.amount) || BigInt(entry.amount) <= 0n) return;
   try {
-    await AsyncStorage.setItem(AGAIN_KEY, JSON.stringify(withAgain(await loadAgain(), entry)));
+    await AsyncStorage.setItem(
+      AGAIN_KEY(viewerId),
+      JSON.stringify(withAgain(await loadAgain(viewerId), entry)),
+    );
   } catch {
     // A chip lost, nothing more.
   }

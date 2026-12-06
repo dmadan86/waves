@@ -34,6 +34,7 @@ export function typedDuplicate(input: {
   const hit = findDuplicateReceipt(
     { merchant, date: input.date, currency: input.currency, totalMinor: Number(input.amount) },
     existing,
+    { tolerance: 0 }, // typed money is exact: 10.00 is not 10.01
   );
   return hit?.match ?? null;
 }

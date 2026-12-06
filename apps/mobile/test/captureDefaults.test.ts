@@ -26,11 +26,16 @@ beforeEach(async () => {
 
 describe('last payment method', () => {
   it('is remembered per space', async () => {
-    await noteLastPayment('g1', 'debit');
-    await noteLastPayment('personal', 'upi');
-    expect(await lastPaymentFor('g1')).toBe('debit');
-    expect(await lastPaymentFor('personal')).toBe('upi');
-    expect(await lastPaymentFor('g2')).toBeNull();
+    await noteLastPayment('u1', 'g1', 'debit');
+    await noteLastPayment('u1', 'personal', 'upi');
+    expect(await lastPaymentFor('u1', 'g1')).toBe('debit');
+    expect(await lastPaymentFor('u1', 'personal')).toBe('upi');
+    expect(await lastPaymentFor('u1', 'g2')).toBeNull();
+  });
+
+  it('is not shared with another account on the same phone', async () => {
+    await noteLastPayment('u1', 'g1', 'debit');
+    expect(await lastPaymentFor('u2', 'g1')).toBeNull();
   });
 });
 
@@ -42,8 +47,13 @@ describe('again entries', () => {
   });
 
   it('keeps only positive amounts', async () => {
-    await noteAgain({ ...chai, amount: '0' });
-    await noteAgain(chai);
-    expect((await loadAgain()).map((e) => e.amount)).toEqual(['2000']);
+    await noteAgain('u1', { ...chai, amount: '0' });
+    await noteAgain('u1', chai);
+    expect((await loadAgain('u1')).map((e) => e.amount)).toEqual(['2000']);
+  });
+
+  it('is not shown to another account on the same phone', async () => {
+    await noteAgain('u1', chai);
+    expect(await loadAgain('u2')).toEqual([]);
   });
 });
