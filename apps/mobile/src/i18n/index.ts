@@ -3812,6 +3812,7 @@ export interface UiStrings {
     whoPaid: string;
     whoPaidA11y: string;
     billPays: string;
+    billPaysYou: string;
     everyWeek: string;
     everyTwoWeeks: string;
     twiceMonth: string;
@@ -13438,7 +13439,7 @@ const en: UiStrings = {
       petrol: 'Petrol',
       society_maintenance: 'Society maintenance',
       hoa: 'HOA',
-      fuel_gas: 'Gas',
+      fuel_gas: 'Gasoline',
       council_tax: 'Council tax',
       service_charge: 'Service charge',
       strata: 'Strata',
@@ -13467,6 +13468,7 @@ const en: UiStrings = {
     whoPaid: 'Who paid',
     whoPaidA11y: 'See who paid',
     billPays: '{name} pays · {when}',
+    billPaysYou: 'You pay · {when}',
     everyWeek: 'every week',
     everyTwoWeeks: 'every 2 weeks',
     twiceMonth: 'twice a month',
@@ -22509,7 +22511,7 @@ const ta: UiStrings = {
       petrol: 'பெட்ரோல்',
       society_maintenance: 'சொசைட்டி பராமரிப்பு',
       hoa: 'HOA',
-      fuel_gas: 'காஸ்',
+      fuel_gas: 'பெட்ரோல்',
       council_tax: 'கவுன்சில் வரி',
       service_charge: 'சேவை கட்டணம்',
       strata: 'ஸ்ட்ராட்டா',
@@ -22539,6 +22541,7 @@ const ta: UiStrings = {
     whoPaid: 'யார் கொடுத்தார்',
     whoPaidA11y: 'யார் கொடுத்தார் என்பதைப் பார்க்கவும்',
     billPays: '{name} செலுத்துவார் · {when}',
+    billPaysYou: 'நீங்கள் செலுத்துவீர்கள் · {when}',
     everyWeek: 'ஒவ்வொரு வாரமும்',
     everyTwoWeeks: '2 வாரங்களுக்கு ஒருமுறை',
     twiceMonth: 'மாதம் இருமுறை',
@@ -31618,7 +31621,7 @@ const hi: UiStrings = {
       petrol: 'पेट्रोल',
       society_maintenance: 'सोसायटी रखरखाव',
       hoa: 'HOA',
-      fuel_gas: 'गैस',
+      fuel_gas: 'पेट्रोल',
       council_tax: 'काउंसिल टैक्स',
       service_charge: 'सर्विस चार्ज',
       strata: 'स्ट्राटा',
@@ -31647,6 +31650,7 @@ const hi: UiStrings = {
     whoPaid: 'किसने दिया',
     whoPaidA11y: 'देखें किसने दिया',
     billPays: '{name} देंगे · {when}',
+    billPaysYou: 'आप देंगे · {when}',
     everyWeek: 'हर हफ़्ते',
     everyTwoWeeks: 'हर 2 हफ़्ते',
     twiceMonth: 'महीने में दो बार',
@@ -40773,7 +40777,7 @@ const ar: UiStrings = {
       petrol: 'بنزين',
       society_maintenance: 'صيانة المجمع',
       hoa: 'رسوم HOA',
-      fuel_gas: 'الغاز',
+      fuel_gas: 'البنزين',
       council_tax: 'ضريبة البلدية',
       service_charge: 'رسوم الخدمة',
       strata: 'ستراتا',
@@ -40803,6 +40807,7 @@ const ar: UiStrings = {
     whoPaid: 'من دفع',
     whoPaidA11y: 'اعرض من دفع',
     billPays: 'يدفع {name} · {when}',
+    billPaysYou: 'تدفع · {when}',
     everyWeek: 'كل أسبوع',
     everyTwoWeeks: 'كل أسبوعين',
     twiceMonth: 'مرتين في الشهر',

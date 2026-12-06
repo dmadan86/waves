@@ -13,7 +13,8 @@ import { RentalsRow } from '@/components/household/RentalsRow';
 import { VehiclesRow } from '@/components/household/VehiclesRow';
 import { StandardCard } from '@/components/standard';
 import { fill, useStrings } from '@/i18n';
-import { billPayer, billWhen, monthProgress } from '@/lib/householdHome';
+import { getYouLabel } from '@/data/types';
+import { billPayer, billPaysLine, billWhen, monthProgress } from '@/lib/householdHome';
 import { router } from '@/lib/navigation';
 import { dateTimeFormat } from '@/lib/dateTimeFormat';
 
@@ -159,10 +160,12 @@ export function HouseholdHome({
             <Pressable
               key={rule.id}
               accessibilityRole="button"
-              accessibilityLabel={`${rule.description}, ${fill(t.household.billPays, {
-                name: nameOf(billPayer(rule.payers)),
-                when: whenText(rule),
-              })}, ${amountText(rule.amount)}`}
+              accessibilityLabel={`${rule.description}, ${billPaysLine(
+                t.household,
+                nameOf(billPayer(rule.payers)),
+                whenText(rule),
+                getYouLabel(),
+              )}, ${amountText(rule.amount)}`}
               onPress={() => router.push(`/group/${groupId}/recurring`)}
               style={{
                 flexDirection: 'row',
@@ -182,10 +185,12 @@ export function HouseholdHome({
                   {rule.description}
                 </Text>
                 <Text numberOfLines={1} variant="caption" tone="muted">
-                  {fill(t.household.billPays, {
-                    name: nameOf(billPayer(rule.payers)),
-                    when: whenText(rule),
-                  })}
+                  {billPaysLine(
+                    t.household,
+                    nameOf(billPayer(rule.payers)),
+                    whenText(rule),
+                    getYouLabel(),
+                  )}
                 </Text>
               </View>
               <Text style={{ fontSize: 17, fontWeight: '800', color: theme.color.text }}>

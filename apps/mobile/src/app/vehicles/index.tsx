@@ -14,7 +14,7 @@ import { useWealthMoney } from '@/components/wealth/parts';
 import { todayIso, usePersonalLedger } from '@/data/personal';
 import { useSpaceName, useSpaceCurrency } from '@/data/personalWealth';
 import { useOwnVehicleCount, usePersonalVehicles } from '@/data/vehicles';
-import { fill, useStrings } from '@/i18n';
+import { fill, plural, useStrings } from '@/i18n';
 import { PressableScale, Stagger } from '@/lib/anim';
 import { useAuth } from '@/lib/auth';
 import { useBottomClearance } from '@/lib/clearance';
@@ -165,7 +165,7 @@ function VehiclesBody() {
               </Text>
             ) : null}
             <Text variant="caption" tone="muted">
-              {fill(v.vehiclesCount, { n: active.length })}
+              {plural(locale, active.length, v.vehiclesCount)}
             </Text>
           </StandardCard>
         </Stagger>
