@@ -289,7 +289,7 @@ export function VerdictNudge({ text, onDismiss }: { text: string; onDismiss: () 
         style={{
           alignItems: 'center',
           gap: theme.spacing.md,
-          backgroundColor: theme.color.surface,
+          backgroundColor: theme.color.brandSoft,
           borderRadius: theme.radius.md,
           padding: theme.spacing.md,
         }}
