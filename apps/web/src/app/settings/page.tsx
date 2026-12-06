@@ -47,6 +47,7 @@ import { useTwoStepStatus } from '@/components/TwoStepGuard';
 import { useAuth } from '@/lib/auth';
 import { useFlagEnabled } from '@/lib/flags';
 import { THEME_HIDDEN, useTheme } from '@/lib/theme';
+import { webHidden } from '@/lib/webFeatures';
 
 interface RowLink {
   href: string;
@@ -141,6 +142,8 @@ function Settings() {
       ],
     },
   ];
+
+  for (const g of groups) g.rows = g.rows.filter((r) => !webHidden(r.href));
 
   return (
     <div className="app-body">

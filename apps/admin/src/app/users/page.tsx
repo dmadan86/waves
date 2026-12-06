@@ -15,10 +15,12 @@ import {
   type Tone,
 } from '@/components/ui';
 import { assertSameOrigin, guardMutation } from '@/lib/csrf';
+import { countryLabel } from '@/lib/country';
 import { userSignal } from '@/lib/uninstalls';
 import {
   confirmUserEmail,
   deadPushUsers,
+  guestFunnel,
   listUsers,
   markTestByEmail,
   setUserTest,
@@ -96,13 +98,16 @@ export default async function Users({
   const rawOffset = Number(sp.offset ?? 0);
   const offset = Number.isSafeInteger(rawOffset) && rawOffset > 0 ? rawOffset : 0;
 
-  const { total, testTotal, rows } = await listUsers({
-    limit: PAGE,
-    offset,
-    namePrefix: name,
-    country,
-    test: test || undefined,
-  });
+  const [{ total, testTotal, rows }, funnel] = await Promise.all([
+    listUsers({
+      limit: PAGE,
+      offset,
+      namePrefix: name,
+      country,
+      test: test || undefined,
+    }),
+    guestFunnel(30),
+  ]);
   const dead = await deadPushUsers(rows.map((r) => r.id)).catch(() => new Map<string, string>());
   const back = backTo(name, country, test, offset);
   const filtered = Boolean(name || country || test);
@@ -214,10 +219,17 @@ export default async function Users({
       <Outcome error={sp.error} done={sp.done} />
 
       <Lede>
-        Sorted newest first. Type, devices and app version come from the account, its subscription
-        and the devices it has registered — the device columns fill in once the device-session
-        feature is live on this project.
+        Sorted newest first. Type comes from the account and its subscription. App version comes
+        from the newest registered device, or from the latest app event when the person has none
+        (guests, for one). Devices counts only registered devices.
       </Lede>
+      {funnel ? (
+        <p className="small muted">
+          Guests (last 30 days): {funnel.guests.toLocaleString('en-IN')} signed up ·{' '}
+          {funnel.converted.toLocaleString('en-IN')} became accounts (
+          {funnel.guests > 0 ? Math.round((funnel.converted / funnel.guests) * 100) : 0}%)
+        </p>
+      ) : null}
 
       <Card bare>
         <form action={filter} className="form card-body" role="search">
@@ -327,7 +339,7 @@ export default async function Users({
                             return s === 'inactive' ? <Badge>Inactive 14d+</Badge> : null;
                           })()}
                         </td>
-                        <td>{u.country_code ?? <span className="muted">—</span>}</td>
+                        <td>{countryLabel(u.country_code) ?? <span className="muted">—</span>}</td>
                         <td className="n">
                           {u.device_count > 0 ? u.device_count : <span className="muted">0</span>}
                         </td>
