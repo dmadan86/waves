@@ -62,7 +62,13 @@ import {
 import { FilterChip } from '@/components/personal/FilterChip';
 import { PersonalEmpty } from '@/components/personal/PersonalEmpty';
 import { personalTxnCategoryLabel } from '@/lib/personalTxnCategoryLabel';
-import { filterTxns, groupByDay, rowsSummary, type TxnTab } from '@/lib/txnLedger';
+import {
+  filterTxns,
+  groupByDay,
+  recategoriseRecord,
+  rowsSummary,
+  type TxnTab,
+} from '@/lib/txnLedger';
 import { SwipeRow } from '@/components/SwipeRow';
 import {
   filterCount,
@@ -86,7 +92,6 @@ import {
   usePersonalLedger,
   useUpsertPersonalRecord,
 } from '@/data/personal';
-import { entryRecord } from '@/lib/personalEntry';
 import { useAttempt } from '@/lib/useAttempt';
 import { monthlySpendEntries } from '@/lib/monthlySpend';
 import { deviceCountry, fill, useStrings } from '@/i18n';
@@ -385,6 +390,8 @@ function PersonalTransactionsScreenBody() {
     timer.current = null;
     const waiting = queued.current;
     queued.current = [];
+    // Once committed, Undo cannot work: take its toast down.
+    if (waiting.length > 0) toast.hide();
     for (const txn of waiting) {
       attempt(
         remove
@@ -1025,21 +1032,17 @@ function PersonalTransactionsScreenBody() {
             // Same record the entry form writes, only the category changed; a row that then no
             // longer matches Uncategorized leaves the list.
             attempt(
-              Promise.all(
-                list.map((txn) =>
-                  upsert.mutateAsync(
-                    entryRecord({ ...txn, category: key, note: txn.note ?? null }, null, { txn }),
-                  ),
-                ),
-              ).then(() => {
-                if (list.length > 1) {
-                  toast.show(
-                    fill(t.personalTools.select.updated, { n: String(list.length) }),
-                    'positive',
-                  );
-                  endSelecting();
-                }
-              }),
+              Promise.all(list.map((txn) => upsert.mutateAsync(recategoriseRecord(txn, key)))).then(
+                () => {
+                  if (list.length > 1) {
+                    toast.show(
+                      fill(t.personalTools.select.updated, { n: String(list.length) }),
+                      'positive',
+                    );
+                    endSelecting();
+                  }
+                },
+              ),
             );
           }}
         />

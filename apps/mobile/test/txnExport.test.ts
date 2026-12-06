@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import type { PersonalTxn } from '@waves/core';
 
-import { txnsToCsv, txnsToHtml, txnTotals, type TxnExportLabels } from '../src/lib/txnExport';
+import { txnsToCsv, txnsToHtml, type TxnExportLabels } from '../src/lib/txnExport';
 
 const labels: TxnExportLabels = {
   title: 'Transactions',
@@ -52,18 +52,7 @@ describe('txnsToCsv', () => {
   });
 });
 
-describe('txnTotals / txnsToHtml', () => {
-  it('totals per currency without mixing them', () => {
-    const rows = [
-      txn('a'),
-      txn('b', { kind: 'income', amount: 1000n }),
-      txn('c', { currency: 'USD' }),
-    ];
-    expect(txnTotals(rows)).toEqual([
-      { currency: 'INR', income: 1000n, expense: 12345n },
-      { currency: 'USD', income: 0n, expense: 12345n },
-    ]);
-  });
+describe('txnsToHtml', () => {
   it('escapes markup in notes', () => {
     const html = txnsToHtml([txn('a', { note: '<b>x</b>' })], labels, {
       locale: 'en-IN',

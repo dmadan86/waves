@@ -1,9 +1,11 @@
 import {
   format,
+  encodeTxn,
+  minorUnitScale,
   money,
   monthlySummary,
+  normaliseForParsing,
   normalizePaymentMethod,
-  parseMajor,
   type CurrencyCode,
   type PersonalTxn,
 } from '@waves/core';
@@ -39,19 +41,43 @@ export interface TxnFilters {
   hasReceipt?: boolean;
 }
 
-/** Whether `txn.amount` lies in the typed bounds, in its own currency; bad text is no bound. */
+/** Typed amount text as plain ASCII digits and one dot: localised digits and separators read. */
+export function cleanBoundText(text: string): string {
+  const plain = normaliseForParsing(text).replace(/,/g, '.');
+  const [whole = '', ...rest] = plain.replace(/[^0-9.]/g, '').split('.');
+  return rest.length > 0 ? `${whole}.${rest.join('')}` : whole;
+}
+
+/** "10.50" as 1050 over 10^2 — exact, whatever the currency's own scale. */
+function parseBound(text: string | undefined): { n: bigint; places: number } | null {
+  const clean = cleanBoundText(text ?? '');
+  if (!/^\d+(\.\d*)?$/.test(clean)) return null;
+  const [whole = '0', fraction = ''] = clean.split('.');
+  return { n: BigInt(whole + fraction), places: fraction.length };
+}
+
+/**
+ * Whether `txn.amount` lies in the typed bounds (major units). Compared as exact fractions, so
+ * "10.50" bounds a yen entry (no minor digits) correctly; bad text is no bound.
+ */
 export function amountInRange(txn: PersonalTxn, minMajor?: string, maxMajor?: string): boolean {
-  const bound = (text: string | undefined): bigint | null => {
-    if (!text?.trim()) return null;
-    try {
-      return parseMajor(text, txn.currency as CurrencyCode).minor;
-    } catch {
-      return null;
-    }
-  };
-  const low = bound(minMajor);
-  const high = bound(maxMajor);
-  return (low === null || txn.amount >= low) && (high === null || txn.amount <= high);
+  const scale = minorUnitScale(txn.currency as CurrencyCode);
+  const low = parseBound(minMajor);
+  const high = parseBound(maxMajor);
+  // amount / scale >= n / 10^places  <=>  amount * 10^places >= n * scale
+  const side = (bound: { n: bigint; places: number }): [bigint, bigint] => [
+    txn.amount * 10n ** BigInt(bound.places),
+    bound.n * scale,
+  ];
+  if (low) {
+    const [x, y] = side(low);
+    if (x < y) return false;
+  }
+  if (high) {
+    const [x, y] = side(high);
+    if (x > y) return false;
+  }
+  return true;
 }
 
 /** Search the same displayed note, category label and formatted amount as the ledger. */
@@ -109,24 +135,30 @@ export function groupByDay(txns: readonly PersonalTxn[]) {
  * the rows hold. Each month is totalled by Home's own rule (`monthlySummary`), so with only a
  * month chosen the card matches Home, and every other filter narrows it with the list.
  */
-export function rowsSummary(rows: readonly PersonalTxn[]) {
-  const counts = new Map<string, number>();
+export function rowsSummaries(rows: readonly PersonalTxn[]) {
+  const counts = new Map<CurrencyCode, number>();
   for (const txn of rows) counts.set(txn.currency, (counts.get(txn.currency) ?? 0) + 1);
-  const ranked = [...counts].sort((a, b) => b[1] - a[1]);
-  const main = ranked[0]?.[0] as CurrencyCode | undefined;
-  if (!main) return null;
-  let income = 0n;
-  let expense = 0n;
-  for (const month of new Set(rows.map((txn) => txn.date.slice(0, 7)))) {
-    const part = monthlySummary(rows, month, main);
-    income += part.income;
-    expense += part.expense;
-  }
-  return {
-    currency: main,
-    income,
-    expense,
-    net: income - expense,
-    otherCurrencies: ranked.length - 1,
-  };
+  return [...counts]
+    .sort((x, y) => y[1] - x[1])
+    .map(([currency]) => {
+      let income = 0n;
+      let expense = 0n;
+      for (const month of new Set(rows.map((txn) => txn.date.slice(0, 7)))) {
+        const part = monthlySummary(rows, month, currency);
+        income += part.income;
+        expense += part.expense;
+      }
+      return { currency, income, expense, net: income - expense };
+    });
+}
+
+export function rowsSummary(rows: readonly PersonalTxn[]) {
+  const [main, ...others] = rowsSummaries(rows);
+  return main ? { ...main, otherCurrencies: others.length } : null;
+}
+
+/** The record that moves one entry to another category: every field it has is kept (property,
+ *  vehicle, investment, receipt, fields a newer app wrote). */
+export function recategoriseRecord(txn: PersonalTxn, category: string) {
+  return { recordId: txn.id, recordKind: 'txn' as const, data: encodeTxn({ ...txn, category }) };
 }

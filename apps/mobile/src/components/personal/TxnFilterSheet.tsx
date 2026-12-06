@@ -9,6 +9,7 @@ import { Button, Chip, Row, Sheet, Text, Toggle, useTheme } from '@waves/ui';
 
 import { CategoryPicker } from '@/components/Category';
 import { useStrings } from '@/i18n';
+import { cleanBoundText } from '@/lib/txnLedger';
 
 export interface TxnFilterValue {
   category: string | null;
@@ -121,7 +122,7 @@ export function TxnFilterSheet({
           <Row style={{ gap: theme.spacing.sm }}>
             <TextInput
               value={value.minMajor}
-              onChangeText={(text) => onChange({ minMajor: text.replace(/[^0-9.]/g, '') })}
+              onChangeText={(text) => onChange({ minMajor: cleanBoundText(text) })}
               keyboardType="decimal-pad"
               placeholder={f.min}
               placeholderTextColor={theme.color.textFaint}
@@ -130,7 +131,7 @@ export function TxnFilterSheet({
             />
             <TextInput
               value={value.maxMajor}
-              onChangeText={(text) => onChange({ maxMajor: text.replace(/[^0-9.]/g, '') })}
+              onChangeText={(text) => onChange({ maxMajor: cleanBoundText(text) })}
               keyboardType="decimal-pad"
               placeholder={f.max}
               placeholderTextColor={theme.color.textFaint}

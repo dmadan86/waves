@@ -1,6 +1,15 @@
 import { describe, expect, it } from 'vitest';
 import { format, money, type PersonalTxn } from '@waves/core';
-import { dayNet, filterTxns, groupByDay, rowsSummary } from '../src/lib/txnLedger';
+import {
+  dayNet,
+  filterTxns,
+  groupByDay,
+  recategoriseRecord,
+  rowsSummaries,
+  rowsSummary,
+  amountInRange,
+  cleanBoundText,
+} from '../src/lib/txnLedger';
 
 function txn(id: string, overrides: Partial<PersonalTxn> = {}): PersonalTxn {
   return {
@@ -126,5 +135,73 @@ describe('filter sheet filters', () => {
   it('narrows to reimbursable and to entries with a receipt', () => {
     expect(filterTxns(all, { ...base, reimbursable: true })).toEqual([card]);
     expect(filterTxns(all, { ...base, hasReceipt: true })).toEqual([upi]);
+  });
+});
+
+describe('bounds across currency scales', () => {
+  it('compares decimal bounds exactly for a currency with no minor units', () => {
+    const yen = txn('yen', { currency: 'JPY', amount: 11n });
+    expect(amountInRange(yen, '10.50', undefined)).toBe(true);
+    expect(amountInRange(txn('y10', { currency: 'JPY', amount: 10n }), '10.50')).toBe(false);
+    expect(amountInRange(yen, undefined, '10.50')).toBe(false);
+  });
+  it('keeps two-decimal currencies exact', () => {
+    expect(amountInRange(txn('a', { amount: 1050n }), '10.5', '10.50')).toBe(true);
+    expect(amountInRange(txn('b', { amount: 1051n }), undefined, '10.50')).toBe(false);
+  });
+});
+
+describe('localised amount text', () => {
+  it('reads Arabic-Indic digits and the Arabic decimal separator', () => {
+    expect(cleanBoundText('\u0661\u0662\u066b\u0665')).toBe('12.5');
+    expect(cleanBoundText('\u0967\u0968,\u096b')).toBe('12.5');
+    expect(cleanBoundText('1,5x')).toBe('1.5');
+  });
+  it('filters by an Arabic-typed bound', () => {
+    const rows = [txn('a', { amount: 5000n }), txn('b', { amount: 20000n })];
+    expect(filterTxns(rows, { tab: 'all', needle: '', minMajor: '\u0661\u0660\u0660' })).toEqual([
+      rows[1],
+    ]);
+  });
+});
+
+describe('bulk category change', () => {
+  it('keeps the property, vehicle, investment and receipt links', () => {
+    const linked = txn('l', {
+      propertyId: 'p1',
+      vehicleId: 'v1',
+      vehicleKind: 'fuel',
+      investmentId: 'i1',
+      receiptKey: 'r1',
+      reimbursable: true,
+    } as Partial<PersonalTxn>);
+    const record = recategoriseRecord(linked, 'travel');
+    expect(record).toMatchObject({ recordId: 'l', recordKind: 'txn' });
+    expect(record.data).toMatchObject({
+      category: 'travel',
+      propertyId: 'p1',
+      vehicleId: 'v1',
+      investmentId: 'i1',
+      receiptKey: 'r1',
+      reimbursable: true,
+    });
+  });
+});
+
+describe('summaries per currency', () => {
+  it('does not count an investment withdrawal as income', () => {
+    const rows = [
+      txn('s', { kind: 'income', amount: 100000n, category: 'salary' }),
+      txn('w', { kind: 'income', amount: 50000n, category: 'inv.fd' }),
+      txn('e', { amount: 20000n }),
+    ];
+    expect(rowsSummaries(rows)[0]).toMatchObject({ income: 100000n, expense: -30000n });
+  });
+  it('lists each currency with the ledger rule', () => {
+    const rows = [txn('a'), txn('b', { currency: 'USD', amount: 5n, kind: 'income' })];
+    expect(rowsSummaries(rows).map((x) => [x.currency, x.income, x.expense])).toEqual([
+      ['INR', 0n, 10000n],
+      ['USD', 5n, 0n],
+    ]);
   });
 });

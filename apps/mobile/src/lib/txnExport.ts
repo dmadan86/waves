@@ -7,6 +7,7 @@
 import { format, money, toMajorString, type CurrencyCode, type PersonalTxn } from '@waves/core';
 
 import { escapeHtml } from '@/data/groupExportHtml';
+import { rowsSummaries } from '@/lib/txnLedger';
 
 export interface TxnExportLabels {
   readonly title: string;
@@ -64,20 +65,6 @@ export function txnsToCsv(rows: readonly PersonalTxn[], labels: TxnExportLabels)
   return `﻿${[head.map(csvCell).join(','), ...lines].join('\r\n')}\r\n`;
 }
 
-/** Per-currency income and expense of the rows — never summed across currencies. */
-export function txnTotals(
-  rows: readonly PersonalTxn[],
-): { currency: CurrencyCode; income: bigint; expense: bigint }[] {
-  const totals = new Map<string, { currency: CurrencyCode; income: bigint; expense: bigint }>();
-  for (const txn of rows) {
-    const t = totals.get(txn.currency) ?? { currency: txn.currency, income: 0n, expense: 0n };
-    if (txn.kind === 'income') t.income += txn.amount;
-    else t.expense += txn.amount;
-    totals.set(txn.currency, t);
-  }
-  return [...totals.values()];
-}
-
 export function txnsToHtml(
   rows: readonly PersonalTxn[],
   labels: TxnExportLabels,
@@ -85,7 +72,7 @@ export function txnsToHtml(
 ): string {
   const fmt = (amount: bigint, currency: CurrencyCode): string =>
     format(money(amount, currency), { locale: opts.locale });
-  const totals = txnTotals(rows)
+  const totals = rowsSummaries(rows)
     .map(
       (t) =>
         `<div>${escapeHtml(labels.income)} ${escapeHtml(fmt(t.income, t.currency))} · ` +

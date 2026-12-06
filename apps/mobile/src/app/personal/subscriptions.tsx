@@ -20,6 +20,7 @@ import { PlainHeader } from '@/components/standard/PlainHeader';
 import { SummaryCard } from '@/components/standard/SummaryCard';
 import { todayIso, usePersonalLedger } from '@/data/personal';
 import { fill, useStrings } from '@/i18n';
+import { useViewerId } from '@/lib/auth';
 import { useBottomClearance } from '@/lib/clearance';
 import { showDate } from '@/lib/expenseDay';
 import { frequencyLabel } from '@/lib/frequencyLabel';
@@ -34,7 +35,8 @@ function SubscriptionsBody() {
   const { t, locale } = useStrings();
   const s = t.personalTools.subs;
   const { txns } = usePersonalLedger();
-  const dismissed = useDismissedSubscriptions();
+  const ownerId = useViewerId();
+  const dismissed = useDismissedSubscriptions(ownerId);
   const [today] = useState(() => todayIso());
   const rows = useMemo(
     () => subscriptionRows(txns, { today, dismissed }),
@@ -120,7 +122,7 @@ function SubscriptionsBody() {
             icon: 'eye-off-outline',
             label: s.notOne,
             onPress: () => {
-              if (openKey) dismissSubscription(openKey);
+              if (openKey && ownerId) dismissSubscription(ownerId, openKey);
             },
           },
         ]}
