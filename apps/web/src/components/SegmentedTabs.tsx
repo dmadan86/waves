@@ -14,7 +14,7 @@
  * it cannot use.
  */
 
-import { useRef } from 'react';
+import { useRef, type ReactNode } from 'react';
 
 export interface Tab<T extends string> {
   value: T;
@@ -28,12 +28,15 @@ export function SegmentedTabs<T extends string>({
   value,
   onChange,
   label,
+  trailing,
 }: {
   tabs: readonly Tab<T>[];
   value: T;
   onChange: (next: T) => void;
   /** Names the set for a screen reader — "Group views", not "Tabs". */
   label: string;
+  /** Links and menus that sit in the same bar, after the tabs. */
+  trailing?: ReactNode;
 }) {
   const strip = useRef<HTMLDivElement>(null);
 
@@ -63,7 +66,7 @@ export function SegmentedTabs<T extends string>({
     strip.current?.querySelectorAll<HTMLButtonElement>('[role="tab"]')[next]?.focus();
   }
 
-  return (
+  const bar = (
     <div ref={strip} role="tablist" aria-label={label} className="tabs" onKeyDown={onKeyDown}>
       {tabs.map((tab) => {
         const selected = tab.value === value;
@@ -87,6 +90,13 @@ export function SegmentedTabs<T extends string>({
           </button>
         );
       })}
+    </div>
+  );
+  if (!trailing) return bar;
+  return (
+    <div className="tabbar">
+      {bar}
+      <div className="tabbar-end">{trailing}</div>
     </div>
   );
 }

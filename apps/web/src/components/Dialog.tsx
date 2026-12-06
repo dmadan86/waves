@@ -14,6 +14,7 @@ export function Dialog({
   onClose,
   title,
   side = false,
+  variant,
   children,
 }: {
   open: boolean;
@@ -21,6 +22,8 @@ export function Dialog({
   title: string;
   /** A panel on the inline end instead of a centred modal. */
   side?: boolean;
+  /** `palette`: top-anchored, no visible heading (the command palette). */
+  variant?: 'palette';
   children: ReactNode;
 }) {
   const ref = useRef<HTMLDialogElement>(null);
@@ -36,7 +39,7 @@ export function Dialog({
   return (
     <dialog
       ref={ref}
-      className={side ? 'dlg side' : 'dlg'}
+      className={['dlg', side ? 'side' : '', variant ?? ''].filter(Boolean).join(' ')}
       aria-labelledby={titleId}
       // Escape: let the owner of `open` decide, so state and element agree.
       onCancel={(event) => {

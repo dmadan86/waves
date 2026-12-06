@@ -28,16 +28,20 @@
  * a group at the far end.
  */
 
-import { useEffect, useRef, useState, ViewTransition, type ReactNode } from 'react';
+import { useEffect, useMemo, useRef, useState, ViewTransition, type ReactNode } from 'react';
 import Link from 'next/link';
+import { usePathname, useRouter } from 'next/navigation';
 import {
   Activity,
   ArrowLeftRight,
   Building2,
+  Keyboard,
   LayoutGrid,
   LogOut,
   Monitor,
   Moon,
+  PanelLeftClose,
+  PanelLeftOpen,
   Plus,
   Search,
   Settings as SettingsIcon,
@@ -53,6 +57,10 @@ import { useStrings } from '@/i18n-context';
 import { initialOf } from '@/lib/memberLabel';
 import { THEME_HIDDEN, useTheme, type ThemeChoice } from '@/lib/theme';
 import { WaveMark } from '@/components/WaveMark';
+import { CommandPalette, ShortcutsSheet } from '@/components/CommandPalette';
+import { shellStrings } from '@/i18n-shell';
+import { paletteData, type PaletteData } from '@/lib/paletteData';
+import { useShortcuts, useShortcutsEnabled, type ShortcutHandlers } from '@/lib/shortcuts';
 import { webHidden } from '@/lib/webFeatures';
 
 export enum Section {
@@ -90,8 +98,7 @@ interface Destination {
 
 export function Shell({
   current,
-  query,
-  onQuery,
+  profileId,
   userName,
   avatarUrl,
   isGuest,
@@ -99,15 +106,17 @@ export function Shell({
   children,
 }: {
   current: Section;
-  query: string;
-  onQuery: (value: string) => void;
+  profileId: string;
   userName: string;
   avatarUrl: string | null;
   isGuest: boolean;
   onSignOut: () => void;
   children: ReactNode;
 }) {
-  const { t } = useStrings();
+  const { t, language } = useStrings();
+  const s = shellStrings(language);
+  const router = useRouter();
+  const pathname = usePathname();
 
   const nav: Destination[] = (
     [
@@ -117,121 +126,227 @@ export function Shell({
       { key: Section.Activity, label: t.dash.nav.activity, href: '/activity', Icon: Activity },
       { key: Section.Friends, label: t.dash.nav.friends, href: '/friends', Icon: UserRound },
       { key: Section.Me, label: t.me.nav, href: '/me', Icon: Wallet },
-      { key: Section.Settle, label: t.dash.nav.settle, href: '/settle', Icon: ArrowLeftRight },
-      { key: Section.Settings, label: t.settings.title, href: '/settings', Icon: SettingsIcon },
     ] as Destination[]
   ).filter((item) => !webHidden(item.href));
+  const settle: Destination = {
+    key: Section.Settle,
+    label: s.settleUp,
+    href: '/settle',
+    Icon: ArrowLeftRight,
+  };
+  const settings: Destination = {
+    key: Section.Settings,
+    label: t.settings.title,
+    href: '/settings',
+    Icon: SettingsIcon,
+  };
 
-  // The five the bottom bar has room for. Settle, Companies and Activity are reached from the account
-  // menu at those widths, so nothing becomes unreachable.
-  const SPARE = [Section.Settle, Section.Companies, Section.Activity];
-  const tabs = nav.filter((item) => !SPARE.includes(item.key));
-  const spare = nav.filter((item) => SPARE.includes(item.key));
+  // Four fit the bottom bar with Settings; Companies and Activity live in the account menu there.
+  const SPARE = [Section.Companies, Section.Activity];
+  const tabs = [...nav.filter((item) => !SPARE.includes(item.key)), settings];
+  const spare = [...nav.filter((item) => SPARE.includes(item.key)), settle];
+
+  // The one primary action follows the page: inside a group it adds to that group.
+  const inGroup = /^\/g\/([^/]+)/.exec(pathname)?.[1];
+  const addHref = inGroup && inGroup !== 'add' ? `/g/${inGroup}/add` : '/add';
+
+  const [collapsed, setCollapsed] = useState(false);
+  useEffect(() => {
+    try {
+      setCollapsed(localStorage.getItem('waves.rail') === 'collapsed');
+    } catch {
+      /* no storage: stays open */
+    }
+  }, []);
+  function toggleRail() {
+    setCollapsed((was) => {
+      try {
+        localStorage.setItem('waves.rail', was ? 'open' : 'collapsed');
+      } catch {
+        /* fine */
+      }
+      return !was;
+    });
+  }
+
+  const [paletteOpen, setPaletteOpen] = useState(false);
+  const [helpOpen, setHelpOpen] = useState(false);
+  const enabled = useShortcutsEnabled();
+  const handlers = useMemo<ShortcutHandlers>(
+    () => ({
+      palette: () => setPaletteOpen(true),
+      help: () => setHelpOpen(true),
+      add: () => router.push(addHref),
+      newGroup: () => router.push('/new'),
+      go: (to) =>
+        router.push(
+          {
+            home: '/',
+            groups: '/groups',
+            friends: '/friends',
+            activity: '/activity',
+            settings: '/settings',
+          }[to],
+        ),
+    }),
+    [router, addHref],
+  );
+  useShortcuts(handlers, enabled);
+
+  const [recent, setRecent] = useState<PaletteData['groups']>([]);
+  useEffect(() => {
+    let live = true;
+    paletteData(profileId)
+      .then((d) => live && setRecent(d.groups.slice(0, 5)))
+      .catch(() => {});
+    return () => {
+      live = false;
+    };
+  }, [profileId]);
 
   return (
-    <div className="app">
-      {/*
-        The first thing a keyboard reaches, on every page.
-
-        Without it, somebody tabbing lands in the sidebar and has to walk the
-        whole of it — every section, the search box, the add button, the theme
-        switch, the account menu — before touching the page they opened. That
-        is the cost on *every* navigation, not once.
-
-        A plain anchor rather than a button, because moving focus to a landmark
-        is what a fragment link already does; `#main` is the landmark the shell
-        now names. It is invisible until focused, so the only person who ever
-        sees it is the one it is for.
-      */}
+    <div className="app" data-rail={collapsed ? 'collapsed' : 'open'}>
+      {/* First thing a keyboard reaches: jump past the rail to the page. */}
       <a className="skip-link" href="#main">
         {t.a11y.skipToContent}
       </a>
       <div className="app-shell">
         <aside className="sidebar">
-          <div className="side-brand">
+          <Link href="/" className="side-brand" aria-label="Waves">
             <span className="brand-mark" aria-hidden>
               <WaveMark size={20} />
             </span>
-            Waves
-          </div>
+            <span className="side-text">Waves</span>
+          </Link>
 
-          <nav className="side-nav">
+          <nav className="side-nav" aria-label={s.mainNav}>
             {nav.map(({ key, label, href, Icon }) => (
               <Link
                 key={key}
                 href={href}
                 className="side-link"
+                title={label}
                 aria-current={key === current ? 'page' : undefined}
               >
                 <span className="side-ico" aria-hidden>
                   <Icon size={RAIL_ICON} strokeWidth={1.75} />
                 </span>
-                {label}
+                <span className="side-text">{label}</span>
               </Link>
             ))}
+
+            {recent.length > 0 ? (
+              <div className="side-recent" role="group" aria-label={s.recentGroups}>
+                <div className="side-label">{s.recentGroups}</div>
+                {recent.map((g) => (
+                  <Link
+                    key={g.id}
+                    href={`/g/${g.id}`}
+                    className="side-link side-group"
+                    title={g.name}
+                    aria-current={pathname === `/g/${g.id}` ? 'page' : undefined}
+                  >
+                    <span className="side-ico side-emoji" aria-hidden>
+                      {g.emoji ?? '💫'}
+                    </span>
+                    <span className="side-text">{g.name}</span>
+                  </Link>
+                ))}
+              </div>
+            ) : null}
           </nav>
+
+          <div className="side-foot">
+            {[settle, settings].map(({ key, label, href, Icon }) => (
+              <Link
+                key={key}
+                href={href}
+                className="side-link"
+                title={label}
+                aria-current={key === current ? 'page' : undefined}
+              >
+                <span className="side-ico" aria-hidden>
+                  <Icon size={RAIL_ICON} strokeWidth={1.75} />
+                </span>
+                <span className="side-text">{label}</span>
+              </Link>
+            ))}
+            <button
+              type="button"
+              className="side-link side-toggle"
+              onClick={toggleRail}
+              aria-label={collapsed ? s.expandRail : s.collapseRail}
+              title={collapsed ? s.expandRail : s.collapseRail}
+            >
+              <span className="side-ico" aria-hidden>
+                {collapsed ? (
+                  <PanelLeftOpen size={RAIL_ICON} strokeWidth={1.75} />
+                ) : (
+                  <PanelLeftClose size={RAIL_ICON} strokeWidth={1.75} />
+                )}
+              </span>
+              <span className="side-text">{s.collapseRail}</span>
+            </button>
+          </div>
         </aside>
 
         <div className="main-col">
           <header className="topbar">
-            {/* The brand only appears here once the rail has gone, so the bar
-                is not saying the app's name twice on a desktop. */}
             <span className="brand only-narrow" aria-hidden>
               <span className="brand-mark">
                 <WaveMark size={20} />
               </span>
             </span>
 
-            <label className="search">
+            {/* Not a text field: a button that opens the palette, so the box
+                never pretends to filter the page behind it. */}
+            <button
+              type="button"
+              className="search search-trigger"
+              onClick={() => setPaletteOpen(true)}
+              aria-label={s.search}
+              aria-keyshortcuts="Control+K Meta+K"
+            >
               <Search size={BAR_ICON} strokeWidth={1.75} aria-hidden />
-              <input
-                type="search"
-                value={query}
-                placeholder={t.dash.searchPlaceholder}
-                onChange={(event) => onQuery(event.target.value)}
-                aria-label={t.dash.searchPlaceholder}
-              />
-            </label>
+              <span className="search-text">{s.searchHint}</span>
+              <kbd className="search-kbd" aria-hidden>
+                ⌘K
+              </kbd>
+            </button>
 
-            {/*
-              The actions, as one group at the end of the bar.
-
-              They used to be four loose children after the search box, which in
-              a flex row means four things crowded against it and half a desktop
-              bar left empty. Grouping them is what lets the search have the
-              space between.
-            */}
             <div className="topbar-tools">
-              {/*
-                Starting a group. `/new` has existed since the browser could do
-                it at all and nothing outside the Groups page pointed at it, so
-                on every other screen the app could split a bill but not begin
-                one. The phone offers the same two things side by side on its
-                dashboard — the expense pill, and a disc that starts a group.
-              */}
               <Link
                 href="/new"
-                className="btn topbar-action"
-                title={t.groups.newGroup}
+                className="icon-btn"
+                title={`${t.groups.newGroup} (N)`}
                 aria-label={t.groups.newGroup}
               >
-                <UserRoundPlus size={BAR_ICON} strokeWidth={2} aria-hidden />
-                <span className="topbar-action-label">{t.groups.newGroup}</span>
+                <UserRoundPlus size={BAR_ICON} strokeWidth={1.75} aria-hidden />
               </Link>
 
-              {/* The one action a splitting app is for, on every page — no need
-                  to open a group first, since the picker at /add does that. */}
+              {/* The one primary action on every screen. */}
               <Link
-                href="/add"
+                href={addHref}
                 className="btn brand topbar-action"
-                title={t.dash.addExpense}
+                title={`${t.dash.addExpense} (A)`}
                 aria-label={t.dash.addExpense}
+                aria-keyshortcuts="A"
               >
                 <Plus size={BAR_ICON} strokeWidth={2.25} aria-hidden />
                 <span className="topbar-action-label">{t.dash.addExpense}</span>
               </Link>
 
               {THEME_HIDDEN ? null : <ThemeSwitch />}
+
+              <button
+                type="button"
+                className="icon-btn only-wide"
+                onClick={() => setHelpOpen(true)}
+                aria-label={s.shortcutsTitle}
+                title={`${s.shortcutsTitle} (?)`}
+              >
+                <Keyboard size={BAR_ICON} strokeWidth={1.75} aria-hidden />
+              </button>
 
               <Account
                 userName={userName}
@@ -243,9 +358,6 @@ export function Shell({
             </div>
           </header>
 
-          {/* The landmark every page was missing. Screen-reader users could
-              reach the navigation and the header by name and then had nothing
-              to jump to — the content was a div like any other. */}
           <ViewTransition default="none" enter="page" exit="page">
             <ViewTransition default="page">
               <main id="main">{children}</main>
@@ -254,7 +366,7 @@ export function Shell({
         </div>
       </div>
 
-      <nav className="bottombar">
+      <nav className="bottombar" aria-label={s.mainNav}>
         {tabs.map(({ key, label, href, Icon }) => (
           <Link
             key={key}
@@ -267,6 +379,13 @@ export function Shell({
           </Link>
         ))}
       </nav>
+
+      <CommandPalette
+        open={paletteOpen}
+        onClose={() => setPaletteOpen(false)}
+        profileId={profileId}
+      />
+      <ShortcutsSheet open={helpOpen} onClose={() => setHelpOpen(false)} />
     </div>
   );
 }
