@@ -178,6 +178,11 @@ describe('inside a family after its settler has paid', () => {
     expect(warningTransfers({ net: after }, UNITS)).toEqual([line]);
   });
 
+  it('skips a malformed family entry instead of crashing', () => {
+    const broken = { ...UNITS, junk: null } as unknown as GroupUnits;
+    expect(intraFamilyTransfers(after, broken)).toEqual(intraFamilyTransfers(after, UNITS));
+  });
+
   it('before it pays, the settler carries the family debt and the rest owe them', () => {
     expect(warningTransfers({ net: before }, UNITS)).toEqual([
       { from: 'ravi', to: 'maya', currency: 'USD', amount: 10384n },

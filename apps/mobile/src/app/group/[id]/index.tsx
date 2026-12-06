@@ -799,6 +799,8 @@ function LedgerGroupScreen() {
   const familiesOn = useFlagEnabled('group_units') && hasFamilies(units);
   const [lens, setLens] = useState<'families' | 'people'>('families');
   const familyLens = familiesOn && lens === 'families';
+  // Stored families decide who pays (as on Home), whatever the flag or lens.
+  const familyPlan = hasFamilies(units);
   const { choose } = useDialog();
   const pickLens = async (): Promise<void> => {
     const picked = await choose({
@@ -816,24 +818,24 @@ function LedgerGroupScreen() {
   // family's settler has already paid.
   const lensLedger = useMemo(
     () =>
-      familiesOn
+      familyPlan
         ? // Settler to settler: only a family's settler pays or collects for it.
           { ...ledger, transfers: familyTransfers(ledger.net, units) }
         : ledger,
-    [familiesOn, ledger, units],
+    [familyPlan, ledger, units],
   );
   // Settling up lives on the Balances tab: its payments, history and confirm sheet.
   // Once a payment is recorded the user stays here, on the balances that moved.
   const settleLabelOf = useMemo(
     () =>
-      familiesOn
+      familyPlan
         ? (memberId: string, name: string) => familyLabel(units, memberId, name)
         : undefined,
-    [familiesOn, units],
+    [familyPlan, units],
   );
   const settlePartyOf = useMemo(
-    () => (familiesOn ? (memberId: string) => unitOf(units, memberId) ?? memberId : undefined),
-    [familiesOn, units],
+    () => (familyPlan ? (memberId: string) => unitOf(units, memberId) ?? memberId : undefined),
+    [familyPlan, units],
   );
   const settleFlow = useSettleFlow(
     groupId,
@@ -2504,7 +2506,7 @@ function LedgerGroupScreen() {
               currency={ledger.myCurrency}
               myBalance={ledger.myBalance}
               verdict={{ label: verdict, showAmount: ledger.familySettler === null }}
-              convertedFrom={ledger.convertedFrom}
+              convertedFrom={ledger.myCurrency === currency ? ledger.convertedFrom : []}
               pending={ledger.pending}
               pendingForMe={pendingForMe}
               nameOf={nameOf}

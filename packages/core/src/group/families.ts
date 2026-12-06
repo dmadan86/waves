@@ -130,6 +130,8 @@ export function intraFamilyTransfers(
 ): Transfer[] {
   const transfers: Transfer[] = [];
   for (const unit of Object.values(units ?? {})) {
+    // A malformed entry (written past validation) is no family at all.
+    if (unitMembers(unit).length === 0) continue;
     const head = headOf(unit);
     if (!head) continue;
     const members = unitMembers(unit);

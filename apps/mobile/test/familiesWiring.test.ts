@@ -30,10 +30,10 @@ describe('families wiring', () => {
     // People lens must not bring back per-person payments a settler has paid.
     const lens = source.slice(source.indexOf('const lensLedger = useMemo('));
     expect(lens.slice(0, lens.indexOf(');'))).toMatch(
-      /familiesOn\s*\?[\s\S]*?familyTransfers\(ledger\.net, units\)[\s\S]*\[familiesOn, ledger, units\]/,
+      /familyPlan\s*\?[\s\S]*?familyTransfers\(ledger\.net, units\)[\s\S]*\[familyPlan, ledger, units\]/,
     );
     expect(source).toMatch(
-      /familiesOn\s*\? \(memberId: string\) => unitOf\(units, memberId\) \?\? memberId\s*: undefined/,
+      /familyPlan\s*\? \(memberId: string\) => unitOf\(units, memberId\) \?\? memberId\s*: undefined/,
     );
     // Neither the hero nor the pending screen offers a payer their own payment to confirm.
     expect(source).toContain('awaitingMyConfirm(settlements.data ?? [], ledger)');

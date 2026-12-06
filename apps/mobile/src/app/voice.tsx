@@ -2852,7 +2852,7 @@ export default function VoiceScreen() {
     if (queryLedger.loading) return { loading: true };
     const balance = queryLedger.myBalance;
     const amount = (minor: bigint): string =>
-      `${Number(minor) / Number(minorUnitScale(answer.currency))} ${answer.currency}`;
+      `${Number(minor) / Number(minorUnitScale(queryLedger.myCurrency))} ${queryLedger.myCurrency}`;
     if (balance === 0n)
       return { text: t.voice.ansGroupSettled.replace('{group}', answer.groupName) };
     if (balance > 0n)
