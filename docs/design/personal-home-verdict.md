@@ -354,28 +354,28 @@ Use the applicable state layout above. The income and spending figures represent
 
 ## 7. Color token mapping
 
-| Element | Token |
-|---|---|
-| Screen background | `color.bg` |
-| Standard card | `color.surface` |
-| Nudge card and muted pace track | `color.surfaceMuted` |
-| Card border and separators | `color.border` |
-| Main text and figures | `color.text` |
-| Supporting text and labels | `color.textMuted` |
-| Optional faint decoration | `color.textFaint` |
-| Links, disclosure, primary button fill | `color.brand` |
-| Nudge emphasis surface | `color.brandSoft` |
-| On-track verdict and pace fill | `color.positive` |
-| Positive status surface, if needed | `color.positiveSoft` |
-| Negative projection text | `color.negativeText` |
-| Negative pace fill | `color.negative` |
-| Negative status surface, if needed | `color.negativeSoft` |
-| Income values | `color.incomeText` |
-| Expense values | `color.expenseText` |
-| Heading-over verdict and pace fill | `color.warning` |
-| Warning surface, if needed | `color.warningSoft` |
-| Primary button label | `color.surface` |
-| Pace marker | `color.text` |
+| Element                                | Token                |
+| -------------------------------------- | -------------------- |
+| Screen background                      | `color.bg`           |
+| Standard card                          | `color.surface`      |
+| Nudge card and muted pace track        | `color.surfaceMuted` |
+| Card border and separators             | `color.border`       |
+| Main text and figures                  | `color.text`         |
+| Supporting text and labels             | `color.textMuted`    |
+| Optional faint decoration              | `color.textFaint`    |
+| Links, disclosure, primary button fill | `color.brand`        |
+| Nudge emphasis surface                 | `color.brandSoft`    |
+| On-track verdict and pace fill         | `color.positive`     |
+| Positive status surface, if needed     | `color.positiveSoft` |
+| Negative projection text               | `color.negativeText` |
+| Negative pace fill                     | `color.negative`     |
+| Negative status surface, if needed     | `color.negativeSoft` |
+| Income values                          | `color.incomeText`   |
+| Expense values                         | `color.expenseText`  |
+| Heading-over verdict and pace fill     | `color.warning`      |
+| Warning surface, if needed             | `color.warningSoft`  |
+| Primary button label                   | `color.surface`      |
+| Pace marker                            | `color.text`         |
 
 ## 8. Translation keys
 
@@ -385,6 +385,7 @@ Use the applicable state layout above. The income and spending figures represent
 4. `home.monthlyCheckIn.safeToSpendToday` — “Safe to spend today: {amount}”
 5. `home.monthlyCheckIn.lowCoverageSummary` — “This month so far: {spent}, including {groupShare} from {groupName}”
 6. `home.monthlyCheckIn.addIncome` — “Add your monthly income”
+
 ## 9. Owner decisions that override sections 2 to 4 (applied in the build)
 
 - The low-coverage state is titled "Show Waves your month" with the line "Upload a statement and see where your money actually went." It shows what is known ("This month so far: $380, including $340 from Goa trip"), "Based on N entries", then: primary button "Upload your bank statement" (the existing, Pro-gated statement import with its Free preview), secondary button "Add an expense", and, only on Android where SMS reading is available and off, a text link "Or read spending from SMS". The older ordered single-step rule is dropped.

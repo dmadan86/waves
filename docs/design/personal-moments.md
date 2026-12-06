@@ -69,13 +69,13 @@ notification. Each moment below says what it shows, what it needs, and whether i
 
 ## Summary
 
-| Moment | Local or server | Cron | New data |
-|---|---|---|---|
-| Payday | local | no | none |
-| Bill due | local | no | none |
-| Sunday check-in | local | no | none |
-| Month-end recap | local | no | none |
-| Statement on the 1st | in-app | no | "uploaded for {month}" device flag |
+| Moment               | Local or server | Cron | New data                           |
+| -------------------- | --------------- | ---- | ---------------------------------- |
+| Payday               | local           | no   | none                               |
+| Bill due             | local           | no   | none                               |
+| Sunday check-in      | local           | no   | none                               |
+| Month-end recap      | local           | no   | none                               |
+| Statement on the 1st | in-app          | no   | "uploaded for {month}" device flag |
 
 Nothing here needs a migration or an edge function. The only server involvement is the existing
 content-free push, if a person has push on and the device is asleep.
