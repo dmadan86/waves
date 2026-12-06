@@ -650,10 +650,10 @@ describe('the first statement is free', () => {
     expect(refunds(rpc)).toEqual([{ p_profile: ME, p_feature: FREE_FEATURE, p_month: '2026-10' }]);
   });
 
-  it('lets the file’s later requests through on its continuation, and refunds if one fails', async () => {
+  it('lets the file’s later requests through on its continuation, and never refunds from one', async () => {
     const first = makeDeps(free);
     const { continuation } = await (await handleParseStatement(req(goodBody()), first.deps)).json();
-    // The free one is now spent, yet the same file may go on.
+    // Rows were delivered by chunk 1: the free one is consumed, yet the same file may go on.
     const next = makeDeps({ ...free, freeUsedCounts: [1] });
     const out = await (
       await handleParseStatement(req(goodBody({ continuation })), next.deps)
@@ -664,8 +664,20 @@ describe('the first statement is free', () => {
       freeUsedCounts: [1],
       fetchImpl: async () => new Response('x', { status: 500 }),
     });
-    await refusal(handleParseStatement(req(goodBody({ continuation })), bad.deps));
-    expect(refunds(bad.rpc)).toHaveLength(1);
+    for (let i = 0; i < 2; i += 1) {
+      // The same continuation replayed: still no refund, however often it fails.
+      await refusal(handleParseStatement(req(goodBody({ continuation })), bad.deps));
+    }
+    expect(refunds(bad.rpc)).toHaveLength(0);
+  });
+
+  it('refunds when the first chunk fails with no rows delivered, once per reservation', async () => {
+    const { deps, rpc } = makeDeps({
+      ...free,
+      fetchImpl: async () => new Response('x', { status: 500 }),
+    });
+    await refusal(handleParseStatement(req(goodBody()), deps));
+    expect(refunds(rpc)).toHaveLength(1);
   });
 
   it('answers a status question without spending anything', async () => {

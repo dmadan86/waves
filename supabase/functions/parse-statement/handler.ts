@@ -463,9 +463,10 @@ export async function handleParseStatement(request: Request, deps: Deps): Promis
           p_month: q?.month ?? null,
         }),
       ).catch(() => null);
-    // The Free person's one is given back on any failure, even after the model: they
-    // got nothing for it. (A later request of the file refunds the first one's, too.)
-    if (free) await give(FREE_FEATURE, fileReserved);
+    // The Free person's one is given back only by the request that reserved it, and only
+    // because that request failed, so no rows reached the app. Once a chunk has returned
+    // rows the one is consumed: a continuation never refunds it.
+    if (free && fileReserved) await give(FREE_FEATURE, fileReserved);
     if (spent) return;
     if (fileReserved && !free) await give(FEATURE, fileReserved);
     if (chunkReserved) await give(CHUNK_FEATURE, chunkReserved);
