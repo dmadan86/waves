@@ -3417,7 +3417,10 @@ export interface UiStrings {
     inviteFailed: string;
     save: string;
     close: string;
+    addTitle: string;
     addSubtitle: string;
+    selectCategory: string;
+    chooseCategory: string;
     scanQr: string;
     fromLink: string;
     wavesId: string;
@@ -13064,7 +13067,10 @@ const en: UiStrings = {
     inviteFailed: 'Could not create an invite. Connect to the internet and try again.',
     save: 'Save',
     close: 'Close',
-    addSubtitle: 'Add a vendor to manage payments and bills in Waves.',
+    addTitle: 'Add vendor',
+    addSubtitle: 'Save a vendor to manage payments and bills',
+    selectCategory: 'Select category',
+    chooseCategory: 'Choose category (Optional)',
     scanQr: 'Scan QR',
     fromLink: 'From Link',
     wavesId: 'Waves ID',
@@ -22137,7 +22143,10 @@ const ta: UiStrings = {
     inviteFailed: 'அழைப்பை உருவாக்க முடியவில்லை. இணையத்தில் இணைந்து மீண்டும் முயலவும்.',
     save: 'சேமி',
     close: 'மூடு',
-    addSubtitle: 'Waves-இல் பணம் மற்றும் பில்களை நிர்வகிக்க விற்பனையாளரைச் சேர்க்கவும்.',
+    addTitle: 'விற்பனையாளரைச் சேர்',
+    addSubtitle: 'பணம் மற்றும் பில்களை நிர்வகிக்க விற்பனையாளரைச் சேமிக்கவும்',
+    selectCategory: 'வகையைத் தேர்ந்தெடுக்கவும்',
+    chooseCategory: 'வகையைத் தேர்ந்தெடு (விருப்பம்)',
     scanQr: 'QR ஸ்கேன்',
     fromLink: 'இணைப்பிலிருந்து',
     wavesId: 'Waves ID',
@@ -31251,7 +31260,10 @@ const hi: UiStrings = {
     inviteFailed: 'आमंत्रण नहीं बन सका। इंटरनेट से जुड़कर फिर कोशिश करें।',
     save: 'सहेजें',
     close: 'बंद करें',
-    addSubtitle: 'Waves में भुगतान और बिल संभालने के लिए विक्रेता जोड़ें।',
+    addTitle: 'विक्रेता जोड़ें',
+    addSubtitle: 'भुगतान और बिल संभालने के लिए विक्रेता सहेजें',
+    selectCategory: 'श्रेणी चुनें',
+    chooseCategory: 'श्रेणी चुनें (वैकल्पिक)',
     scanQr: 'QR स्कैन',
     fromLink: 'लिंक से',
     wavesId: 'Waves ID',
@@ -40399,7 +40411,10 @@ const ar: UiStrings = {
     inviteFailed: 'تعذر إنشاء دعوة. اتصل بالإنترنت وحاول مجددًا.',
     save: 'حفظ',
     close: 'إغلاق',
-    addSubtitle: 'أضف مورّدًا لإدارة المدفوعات والفواتير في Waves.',
+    addTitle: 'إضافة مورّد',
+    addSubtitle: 'احفظ مورّدًا لإدارة المدفوعات والفواتير',
+    selectCategory: 'اختر الفئة',
+    chooseCategory: 'اختر الفئة (اختياري)',
     scanQr: 'مسح QR',
     fromLink: 'من رابط',
     wavesId: 'معرّف Waves',
