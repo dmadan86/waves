@@ -422,7 +422,8 @@ function NeedRow({
   }
 
   const crossfade = touched && !reduceMotion ? FadeIn.duration(200) : undefined;
-  const crossfadeOut = touched && !reduceMotion ? FadeOut.duration(200) : undefined;
+  // The exit must be set before the first tap: that tap swaps the row in the same render.
+  const crossfadeOut = reduceMotion ? undefined : FadeOut.duration(200);
   if (bill && need.action === 'markPaid' && (paidPending || committed)) {
     const paidTitle = fill(t.common.markedPaid, { title: bill.title });
     return (
