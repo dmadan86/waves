@@ -48,7 +48,18 @@
   /* Group tab bar: scrolls sideways on a phone, with a fade where more is hidden */
   @media (max-width: 599px) {
     .tab {
-      padding-inline: 11px;
+      padding-inline: 5px;
+      font-size: 12px;
+      gap: 0;
+    }
+    .tabs {
+      gap: 0;
+      padding: 2px;
+    }
+    /* The count is already in the header line; dropping it here keeps every
+       label whole so the row fits (or scrolls) without a word cut in half. */
+    .tab .tab-count {
+      display: none;
     }
     .tabs {
       scroll-snap-type: x proximity;

@@ -51,7 +51,7 @@ import {
 } from '@waves/core';
 
 import { AppFrame } from '@/components/AppFrame';
-import { ConfirmDialog } from '@/components/Dialog';
+import { Dialog } from '@/components/Dialog';
 import { Section } from '@/components/Shell';
 import { SkeletonRows } from '@/components/Skeleton';
 import { waves } from '@/lib/waves';
@@ -202,6 +202,8 @@ function GroupSettle({
     currency: string;
     id: string;
   } | null>(null);
+  // What the payee says arrived: the whole amount to start, lowerable to a part payment.
+  const [receivedTyped, setReceivedTyped] = useState('');
   const [openSettle, setOpenSettle] = useState<string | null>(null);
   const [error, setError] = useState<string | null>(null);
   const [inviteName, setInviteName] = useState<string | null>(null);
@@ -461,7 +463,9 @@ function GroupSettle({
   /** The payee records a payment that reached them, as the phone does. */
   async function recordReceived() {
     if (!receivedAsk || !myMemberId) return;
-    const ask = receivedAsk;
+    const entered = parseMinorInput(receivedTyped, receivedAsk.currency as CurrencyCode);
+    if (checkPartialAmount(entered, receivedAsk.amount) !== PartialCheck.Ok) return;
+    const ask = { ...receivedAsk, amount: entered as bigint };
     setReceivedAsk(null);
     setBusy(ask.from);
     setError(null);
@@ -519,8 +523,9 @@ function GroupSettle({
 
   return (
     <>
-      <ConfirmDialog
+      <Dialog
         open={receivedAsk !== null}
+        onClose={() => setReceivedAsk(null)}
         title={
           receivedAsk
             ? t.settle.receivedAsk
@@ -528,11 +533,56 @@ function GroupSettle({
                 .replace('{name}', labelFor(byId.get(receivedAsk.from)))
             : ''
         }
-        confirmLabel={t.settle.receivedYes}
-        cancelLabel={t.settle.cancel}
-        onConfirm={() => void recordReceived()}
-        onCancel={() => setReceivedAsk(null)}
-      />
+      >
+        {receivedAsk ? (
+          <div className="detail-field">
+            <span className="k">{t.settle.amountLabel}</span>
+            <input
+              className="split-input"
+              inputMode="decimal"
+              aria-label={t.settle.amountLabel}
+              value={receivedTyped}
+              onChange={(event) =>
+                setReceivedTyped(
+                  sanitiseMinorInput(event.target.value, receivedAsk.currency as CurrencyCode),
+                )
+              }
+              style={{ width: 140, textAlign: 'end' }}
+            />
+          </div>
+        ) : null}
+        {receivedAsk &&
+        checkPartialAmount(
+          parseMinorInput(receivedTyped, receivedAsk.currency as CurrencyCode),
+          receivedAsk.amount,
+        ) === PartialCheck.Over ? (
+          <p className="error">
+            {t.settle.amountOver.replace(
+              '{amount}',
+              money(receivedAsk.amount, receivedAsk.currency, locale),
+            )}
+          </p>
+        ) : null}
+        <div className="dlg-actions">
+          <button type="button" className="btn soft" onClick={() => setReceivedAsk(null)}>
+            {t.settle.cancel}
+          </button>
+          <button
+            type="button"
+            className="btn"
+            disabled={
+              !receivedAsk ||
+              checkPartialAmount(
+                parseMinorInput(receivedTyped, receivedAsk.currency as CurrencyCode),
+                receivedAsk.amount,
+              ) !== PartialCheck.Ok
+            }
+            onClick={() => void recordReceived()}
+          >
+            {t.settle.receivedYes}
+          </button>
+        </div>
+      </Dialog>
       {error ? <p className="error">{error}</p> : null}
       {!familyLens && group.simplify_debts === false ? (
         <p className="faint">{t.groupsDepth.simplifyOff}</p>
@@ -657,14 +707,17 @@ function GroupSettle({
                           className="btn soft"
                           style={{ marginInlineStart: 6 }}
                           disabled={busy === transfer.from}
-                          onClick={() =>
+                          onClick={() => {
+                            setReceivedTyped(
+                              formatMinorInput(transfer.amount, transfer.currency as CurrencyCode),
+                            );
                             setReceivedAsk({
                               from: transfer.from,
                               amount: transfer.amount,
                               currency: transfer.currency,
                               id: crypto.randomUUID(),
-                            })
-                          }
+                            });
+                          }}
                         >
                           {t.settle.received}
                         </button>

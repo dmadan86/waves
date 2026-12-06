@@ -77,6 +77,8 @@ function Editor({ groupId, profileId }: { groupId: string; profileId: string | n
   const [payerId, setPayerId] = useState('');
   const [participantIds, setParticipantIds] = useState<string[]>([]);
   const [category, setCategory] = useState<string>('');
+  const [exactSplit, setExactSplit] = useState(false);
+  const [exactText, setExactText] = useState<Record<string, string>>({});
 
   useEffect(() => {
     let live = true;
@@ -120,6 +122,20 @@ function Editor({ groupId, profileId }: { groupId: string; profileId: string | n
           setPayerId(Object.keys(fullRule.payers)[0] ?? '');
           setParticipantIds([...fullRule.participants]);
           setCategory(fullRule.category ?? '');
+          if (fullRule.splitParams.kind === 'exact') {
+            setExactSplit(true);
+            setExactText(
+              Object.fromEntries(
+                Object.entries(fullRule.splitParams.amounts).map(([id, minor]) => [
+                  id,
+                  formatMinorInput(
+                    minor,
+                    fullRule.currency as Parameters<typeof formatMinorInput>[1],
+                  ),
+                ]),
+              ),
+            );
+          }
         } else {
           setPayerId(
             activeMembers.find((person) => person.profile_id === profileId)?.id ??
@@ -158,6 +174,24 @@ function Editor({ groupId, profileId }: { groupId: string; profileId: string | n
     () => parseAmountText(amountText, currency as Parameters<typeof parseAmountText>[1]),
     [amountText, currency],
   );
+  // Exact amounts for the ticked people; null while the split is equal.
+  const exactAmounts = useMemo(
+    () =>
+      exactSplit
+        ? Object.fromEntries(
+            participantIds.map((id) => [
+              id,
+              parseAmountText(
+                exactText[id] ?? '',
+                currency as Parameters<typeof parseAmountText>[1],
+              ) ?? 0n,
+            ]),
+          )
+        : null,
+    [exactSplit, exactText, participantIds, currency],
+  );
+  const exactSum = exactAmounts ? Object.values(exactAmounts).reduce((a, b) => a + b, 0n) : 0n;
+  const exactInvalid = exactAmounts !== null && (amount === null || exactSum !== amount);
   const toggleParticipant = (id: string) =>
     setParticipantIds((current) =>
       current.includes(id) ? current.filter((item) => item !== id) : [...current, id],
@@ -181,6 +215,7 @@ function Editor({ groupId, profileId }: { groupId: string; profileId: string | n
       secondDay: Number(secondDay),
       startDate,
       endDate,
+      exact: exactAmounts,
     };
     const edit = {
       template: {
@@ -188,7 +223,9 @@ function Editor({ groupId, profileId }: { groupId: string; profileId: string | n
         amount,
         currency,
         category: category || null,
-        splitParams: { kind: 'equal' as const },
+        splitParams: exactAmounts
+          ? { kind: 'exact' as const, amounts: exactAmounts }
+          : { kind: 'equal' as const },
         participants: participantIds,
         payers: payerId ? { [payerId]: amount } : {},
       },
@@ -202,6 +239,10 @@ function Editor({ groupId, profileId }: { groupId: string; profileId: string | n
     };
     const problem = recurringEditProblem(edit);
     if (problem) {
+      if (problem === 'split') {
+        setError(t.add.invalidSplit);
+        return;
+      }
       setError(r[`${problem}Required` as keyof typeof r] as string);
       return;
     }
@@ -361,6 +402,45 @@ function Editor({ groupId, profileId }: { groupId: string; profileId: string | n
               ))}
             </div>
           </fieldset>
+          {rule && recurringShapeLocked(rule) ? null : (
+            <div className="field">
+              <label className="field-label" htmlFor="recurring-split-kind">
+                {t.add.splitMethod}
+              </label>
+              <select
+                id="recurring-split-kind"
+                value={exactSplit ? 'exact' : 'equal'}
+                onChange={(event) => setExactSplit(event.target.value === 'exact')}
+              >
+                <option value="equal">{t.expense.splitKind.equal}</option>
+                <option value="exact">{t.expense.splitKind.exact}</option>
+              </select>
+              {exactSplit ? (
+                <div className="list" style={{ marginTop: 12 }}>
+                  {members
+                    .filter((member) => participantIds.includes(member.id))
+                    .map((member) => (
+                      <div key={member.id} className="split-input">
+                        <span className="grow">{memberText(member)}</span>
+                        <input
+                          inputMode="decimal"
+                          aria-label={memberText(member)}
+                          value={exactText[member.id] ?? ''}
+                          onChange={(event) =>
+                            setExactText((current) => ({
+                              ...current,
+                              [member.id]: event.target.value,
+                            }))
+                          }
+                        />
+                        <span className="unit">{currency}</span>
+                      </div>
+                    ))}
+                  {exactInvalid ? <p className="error">{t.add.invalidSplit}</p> : null}
+                </div>
+              ) : null}
+            </div>
+          )}
           <label className="field">
             <span className="field-label">{r.category}</span>
             <select value={category} onChange={(event) => setCategory(event.target.value)}>

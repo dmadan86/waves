@@ -92,6 +92,8 @@ const KINDS: SplitKind[] = [
 const PAYMENT_METHODS: PaymentMethod[] = ['cash', 'upi', 'credit', 'debit', 'forex'];
 /** Receipts one expense may take from the browser in one go. */
 const MAX_RECEIPTS = 5;
+/** A scan that has not answered by now is treated as failed. */
+const SCAN_TIMEOUT_MS = 60_000;
 
 export function ExpenseForm({
   groupId,
@@ -554,7 +556,14 @@ export function ExpenseForm({
       setScanBusy(true);
       setScanNote(null);
       try {
-        const result = await scanReceipt({ groupId, file, currency });
+        // A stalled upload (a blocked cross-origin PUT can leave the request
+        // hanging) must still end, or "Reading the bill…" never clears.
+        const result = await Promise.race([
+          scanReceipt({ groupId, file, currency }),
+          new Promise<never>((_, reject) =>
+            setTimeout(() => reject(new Error('Scan timed out')), SCAN_TIMEOUT_MS),
+          ),
+        ]);
         const filled = formFromScan(result.parsed, currency);
         const day = filled.date ?? expenseDate;
         setScan(result);
