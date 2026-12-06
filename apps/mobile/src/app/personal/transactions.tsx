@@ -94,7 +94,7 @@ import {
 } from '@/data/personal';
 import { useAttempt } from '@/lib/useAttempt';
 import { monthlySpendEntries } from '@/lib/monthlySpend';
-import { deviceCountry, fill, useStrings } from '@/i18n';
+import { deviceCountry, fill, plural, useStrings } from '@/i18n';
 import { paymentMethodLabel } from '@/lib/paymentMethodLabel';
 import { PersonalGuard } from '@/components/PersonalGuard';
 import { useBottomClearance } from '@/lib/clearance';
@@ -441,8 +441,13 @@ function PersonalTransactionsScreenBody() {
       UNDO_MS,
     );
   };
+  // The finger lifting after the long press can still arrive as a tap on the row that has just
+  // turned into a checkbox, and that tap would un-pick it again ("0 selected").
+  const justLongPressed = useRef(false);
   const startSelecting = (id: string): void => {
     hapticSelect();
+    justLongPressed.current = true;
+    setTimeout(() => (justLongPressed.current = false), 600);
     setSelecting(true);
     setSelected(new Set([id]));
   };
@@ -880,7 +885,7 @@ function PersonalTransactionsScreenBody() {
               accessibilityLabel={`${title}, ${categoryLabel}, ${signed(txn.amount, txn.currency, income)}`}
               onPress={() =>
                 selecting
-                  ? toggleSelected(txn.id)
+                  ? justLongPressed.current || toggleSelected(txn.id)
                   : uncategorizedOnly
                     ? setCategorizing([txn])
                     : router.push({ pathname: '/personal/entry', params: { id: txn.id } })
@@ -1052,7 +1057,7 @@ function PersonalTransactionsScreenBody() {
           <Text variant="title">{t.personalTools.exportTx.title}</Text>
           <Text tone="muted">
             {rows.length > 0
-              ? fill(t.personalTools.exportTx.body, { n: String(rows.length) })
+              ? plural(locale, rows.length, t.personalTools.exportTx.body)
               : t.personalTools.exportTx.nothing}
           </Text>
           <Button

@@ -34,7 +34,7 @@ interface CalloutColors {
   readonly bg: string;
 }
 
-function calloutColors(theme: Theme, tone: CalloutTone): CalloutColors {
+export function calloutColors(theme: Theme, tone: CalloutTone): CalloutColors {
   switch (tone) {
     case 'warning':
       return { fg: theme.color.warning, bg: theme.color.warningSoft };

@@ -13,6 +13,8 @@ export function typedDuplicate(input: {
   date: string;
   currency: string;
   amount: bigint;
+  /** The expense being saved or edited: it is never its own duplicate (it lands in `rows` the moment it saves). */
+  excludeId?: string;
 }): DedupeReceipt | null {
   const merchant = input.description.trim();
   // A nameless amount on the same day is too common to call a duplicate.
@@ -22,7 +24,7 @@ export function typedDuplicate(input: {
   const existing: DedupeReceipt[] = [];
   for (const row of input.rows) {
     const v = row.currentVersion;
-    if (!v || row.deleted_at) continue;
+    if (!v || row.deleted_at || row.id === input.excludeId) continue;
     existing.push({
       id: row.id,
       merchant: v.description,

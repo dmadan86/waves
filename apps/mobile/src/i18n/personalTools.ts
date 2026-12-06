@@ -3,6 +3,8 @@
  * Transactions filter sheet and multi-select. Shared by Family and Couple spaces.
  */
 
+import type { PluralForms } from './index';
+
 export interface PersonalToolStrings {
   subs: {
     title: string;
@@ -26,7 +28,7 @@ export interface PersonalToolStrings {
     action: string;
     title: string;
     /** {n} */
-    body: string;
+    body: PluralForms;
     csv: string;
     pdf: string;
     nothing: string;
@@ -85,7 +87,10 @@ export const personalToolsEn: PersonalToolStrings = {
   exportTx: {
     action: 'Export',
     title: 'Export transactions',
-    body: 'The {n} entries on this screen, as a file you can share.',
+    body: {
+      one: 'The 1 entry on this screen, as a file you can share.',
+      other: 'The {n} entries on this screen, as a file you can share.',
+    },
     csv: 'Spreadsheet (CSV)',
     pdf: 'PDF',
     nothing: 'Nothing to export',
@@ -141,7 +146,10 @@ export const personalToolsTa: PersonalToolStrings = {
   exportTx: {
     action: 'ஏற்றுமதி',
     title: 'பரிவர்த்தனைகளை ஏற்றுமதி செய்',
-    body: 'இந்தத் திரையில் உள்ள {n} பதிவுகள், பகிரக்கூடிய கோப்பாக.',
+    body: {
+      one: 'இந்தத் திரையில் உள்ள 1 பதிவு, பகிரக்கூடிய கோப்பாக.',
+      other: 'இந்தத் திரையில் உள்ள {n} பதிவுகள், பகிரக்கூடிய கோப்பாக.',
+    },
     csv: 'விரிதாள் (CSV)',
     pdf: 'PDF',
     nothing: 'ஏற்றுமதி செய்ய எதுவும் இல்லை',
@@ -196,7 +204,10 @@ export const personalToolsHi: PersonalToolStrings = {
   exportTx: {
     action: 'निर्यात',
     title: 'लेन-देन निर्यात करें',
-    body: 'इस स्क्रीन की {n} प्रविष्टियाँ, साझा करने लायक फ़ाइल के रूप में।',
+    body: {
+      one: 'इस स्क्रीन की 1 प्रविष्टि, साझा करने लायक फ़ाइल के रूप में।',
+      other: 'इस स्क्रीन की {n} प्रविष्टियाँ, साझा करने लायक फ़ाइल के रूप में।',
+    },
     csv: 'स्प्रेडशीट (CSV)',
     pdf: 'PDF',
     nothing: 'निर्यात करने के लिए कुछ नहीं',
@@ -251,7 +262,11 @@ export const personalToolsAr: PersonalToolStrings = {
   exportTx: {
     action: 'تصدير',
     title: 'تصدير المعاملات',
-    body: 'القيود الـ {n} في هذه الشاشة، كملف يمكن مشاركته.',
+    body: {
+      one: 'القيد الواحد في هذه الشاشة، كملف يمكن مشاركته.',
+      two: 'القيدان في هذه الشاشة، كملف يمكن مشاركته.',
+      other: 'القيود الـ {n} في هذه الشاشة، كملف يمكن مشاركته.',
+    },
     csv: 'جدول بيانات (CSV)',
     pdf: 'PDF',
     nothing: 'لا شيء للتصدير',

@@ -28,6 +28,11 @@ describe('typedDuplicate', () => {
     ).toBeNull();
   });
 
+  it('never matches the expense being saved, by id', () => {
+    const rows = [row('a', 'Dinner', '120000')];
+    expect(typedDuplicate({ rows, description: 'Dinner', ...typed, excludeId: 'a' })).toBeNull();
+  });
+
   it('does not call 10.00 and 10.01 the same bill', () => {
     const rows = [row('a', 'Tea', '1001')];
     expect(typedDuplicate({ rows, description: 'Tea', ...typed, amount: 1000n })).toBeNull();

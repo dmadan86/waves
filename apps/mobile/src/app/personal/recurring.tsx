@@ -405,6 +405,7 @@ function RecurringRow({
           </Row>
         }
         title={title}
+        titleLines={2}
         // Lateness sits under the name, not beside it: a badge on the title line left the name
         // about 30dp next to Mark as paid on a phone, wrapping "1 day late" a letter per line.
         subtitle={lateText ?? subtitle}
@@ -421,11 +422,13 @@ function RecurringRow({
         paused={!rule.active}
         accessibilityLabel={`${title} · ${t.personal.history}`}
         onPress={() => router.push(`/personal/source/${rule.id}`)}
+        action={
+          rule.active && !paid && date <= today ? (
+            <MarkPaidButton compact rule={rule} date={date} today={today} />
+          ) : undefined
+        }
         trailing={
           <Row style={{ alignItems: 'center', gap: theme.spacing.xs }}>
-            {rule.active && !paid && date <= today ? (
-              <MarkPaidButton rule={rule} date={date} today={today} />
-            ) : null}
             <IconButton
               label={`${t.personal.recurringMenuLabel}: ${title}`}
               repeatable
