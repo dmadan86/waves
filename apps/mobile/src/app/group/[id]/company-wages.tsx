@@ -42,7 +42,17 @@ import { Button, Chip, Screen, Text, iconSize, useTheme } from '@waves/ui';
 import { teamWorkingDays, wageStatus, type WageStatus } from '@/lib/wageStatusPure';
 
 import { PersonAvatar } from '@/components/PersonAvatar';
-import { ScenicBody, ScenicHeader, StandardCard, useGlass } from '@/components/standard';
+import {
+  DoneMoment,
+  ScenicBody,
+  ScenicHeader,
+  StandardCard,
+  useGlass,
+  ValueTick,
+} from '@/components/standard';
+import { sharePayslipPdf } from '@/lib/payslipPdf';
+import { useGroupPhotoUrl } from '@/components/GroupPhoto';
+import { useGroup } from '@/data/hooks';
 import { EditTextSheet } from '@/components/EditTextSheet';
 import {
   useCompanyEntries,
@@ -120,6 +130,14 @@ function IconCircle({
   );
 }
 
+/** What a paid row needs to print its slip. */
+interface Slip {
+  readonly line: ReturnType<typeof buildWageRun>[number];
+  readonly start: string;
+  readonly end: string;
+  readonly paidOn: string;
+}
+
 function CompanyWagesScreenInner() {
   const { id } = useLocalSearchParams<{ id: string }>();
   const groupId = id ?? '';
@@ -156,6 +174,8 @@ function CompanyWagesScreenInner() {
   const [terms, setTerms] = useState<Record<string, WageRow>>({});
   const [skipped, setSkipped] = useState<Set<string>>(new Set());
   const [done, setDone] = useState(false);
+  // The people paid in the run just finished, so each paid row can offer their slip.
+  const [slips, setSlips] = useState<ReadonlyMap<string, Slip>>(new Map());
   const [paidOn, setPaidOn] = useState(todayIso());
   const [paidTotal, setPaidTotal] = useState(0n);
   const [filter, setFilter] = useState<Filter>('all');
@@ -268,6 +288,52 @@ function CompanyWagesScreenInner() {
   const chosen = lines.filter((l) => !skipped.has(l.memberId) && visible.has(l.memberId));
   const totals = wageRunTotals(chosen);
 
+  const { group } = useGroup(groupId);
+  const logoUrl = useGroupPhotoUrl(group.data?.photo_path);
+  const shareSlip = async (m: (typeof people)[number]): Promise<void> => {
+    const slip = slips.get(m.id);
+    if (!slip) return;
+    const { line } = slip;
+    try {
+      const shared = await sharePayslipPdf(
+        {
+          companyName: view.name,
+          logoUrl,
+          employeeName: displayName(m, null, null, t.misc.someone),
+          employeeId: m.employee_id,
+          periodStart: slip.start,
+          periodEnd: slip.end,
+          paidOn: slip.paidOn,
+          days: line.calcMode === 'days_rate' ? line.days : null,
+          wages: line.base,
+          allowances: line.claims,
+          gross: line.gross,
+          advanceCut: line.recovery,
+          deductions: line.deductions,
+          net: line.paid,
+        },
+        {
+          title: t.company.payslipTitle,
+          employee: t.company.payslipEmployee,
+          period: t.company.payslipPeriod,
+          paidOn: t.company.payslipPaidOn,
+          days: t.company.payslipDays,
+          wages: t.company.payslipWages,
+          allowances: t.company.payslipAllowances,
+          gross: t.company.payslipGross,
+          advanceCut: t.company.payslipAdvanceCut,
+          deductions: t.company.payslipDeductions,
+          net: t.company.payslipNet,
+          footer: t.company.payslipFooter,
+        },
+        { money: fmt, date: (iso) => showDate(iso, locale) },
+      );
+      if (!shared) toast.show(t.groupExport.exportFailed, 'negative');
+    } catch (caught) {
+      toast.show(friendlyError(caught, t.groupExport.exportFailed, 'company.payslip'), 'negative');
+    }
+  };
+
   const record = async (): Promise<void> => {
     if (chosen.length === 0) return;
     // A bulk money write: say who and how much first, and who the filter leaves out.
@@ -349,6 +415,19 @@ function CompanyWagesScreenInner() {
         return;
       }
       setPaidTotal(totals.paid);
+      setSlips(
+        new Map(
+          chosen.map((l) => [
+            l.memberId,
+            {
+              line: l,
+              start: periodOf(l.memberId)?.start ?? start,
+              end: periodOf(l.memberId)?.end ?? end,
+              paidOn,
+            },
+          ]),
+        ),
+      );
       setDone(true);
     } catch (caught) {
       toast.show(friendlyError(caught, t.company.couldNotSave, 'company.wages'), 'negative');
@@ -687,7 +766,7 @@ function CompanyWagesScreenInner() {
                     <View
                       key={m.id}
                       style={{
-                        opacity: paid ? 0.5 : 1,
+                        opacity: paid && !slips.has(m.id) ? 0.5 : 1,
                         paddingVertical: theme.spacing.sm,
                         borderTopWidth: idx === 0 ? 0 : 1,
                         borderTopColor: theme.color.border,
@@ -885,6 +964,15 @@ function CompanyWagesScreenInner() {
                           )}
                         </Pressable>
                       </View>
+                      {paid && slips.has(m.id) ? (
+                        <View style={{ paddingTop: theme.spacing.sm, alignItems: 'flex-start' }}>
+                          <Chip
+                            label={t.company.shareSlip}
+                            onCard
+                            onPress={() => void shareSlip(m)}
+                          />
+                        </View>
+                      ) : null}
                       {paid && dueOf(m.id) > 0n ? (
                         <View style={{ paddingTop: theme.spacing.sm, alignItems: 'flex-start' }}>
                           <Chip
@@ -1074,13 +1162,11 @@ function CompanyWagesScreenInner() {
       >
         {done ? (
           <>
-            <View style={{ flex: 1 }}>
+            <View style={{ flex: 1, gap: 2 }}>
               <Text variant="caption" style={{ fontWeight: '700' }}>
                 {t.company.wagesDone}
               </Text>
-              <Text variant="micro" tone="muted" numberOfLines={1}>
-                {fmt(paidTotal)}
-              </Text>
+              <DoneMoment figure={fmt(paidTotal)} size={iconSize.lg} />
             </View>
             <Button label={t.common.done} onPress={() => router.back()} />
           </>
@@ -1094,19 +1180,15 @@ function CompanyWagesScreenInner() {
                 {t.company.wagesTotalPayout}
               </Text>
             </View>
-            <Text
-              variant="heading"
-              numberOfLines={1}
-              style={{
-                flex: 1,
-                minWidth: 72,
-                fontSize: 18,
-                fontWeight: '800',
-                color: theme.color.brand,
-              }}
-            >
-              {fmt(totals.net)}
-            </Text>
+            <ValueTick value={fmt(totals.net)} style={{ flex: 1, minWidth: 72 }}>
+              <Text
+                variant="heading"
+                numberOfLines={1}
+                style={{ fontSize: 18, fontWeight: '800', color: theme.color.brand }}
+              >
+                {fmt(totals.net)}
+              </Text>
+            </ValueTick>
             <Button
               label={progress ?? t.company.wagesPayAction}
               icon={

@@ -20,19 +20,23 @@ import { UpcomingTimeOff } from '@/components/company/UpcomingTimeOff';
 import { VoiceAddedStrip } from '@/components/VoiceAddedStrip';
 import { DashBody, DashHeader, useMoney } from '@/components/company/dashboard/parts';
 import { useCompanyRefresh } from '@/components/company/useCompanyRefresh';
+import { ValueTick } from '@/components/standard/ValueTick';
 import { CompanyStatementView } from '@/components/company/CompanyStatementView';
 import { ListRow, StandardCard } from '@/components/standard';
 import { useCompanyEntries, useCompanyPeople, useCompanySuspended } from '@/data/companyEntries';
+import { useAttendance } from '@/data/companyWorkday';
 import { advanceLeft } from '@/lib/advanceLeftPure';
 import { todayIso } from '@/data/personal';
-import { fill, useStrings } from '@/i18n';
+import { deviceCountry, fill, useStrings } from '@/i18n';
 import { useBottomClearance } from '@/lib/clearance';
+import { earnedThisWeek } from '@/lib/earnedThisWeek';
+import { firstWeekday } from '@/lib/weekStart';
 
 export function EmployeeHome({ groupId }: { groupId: string }) {
   const theme = useTheme();
   const clearance = useBottomClearance();
   const refresh = useCompanyRefresh();
-  const { t } = useStrings();
+  const { t, locale } = useStrings();
   const view = useCompanyEntries(groupId);
   const suspended = useCompanySuspended(groupId);
   const [leaveForm, setLeaveForm] = useState(false);
@@ -40,6 +44,24 @@ export function EmployeeHome({ groupId }: { groupId: string }) {
   const people = useCompanyPeople(groupId, 'company').data ?? [];
   const fmt = useMoney(view.currency);
   const me = view.me;
+  const attendance = useAttendance(groupId);
+  const earned = me
+    ? earnedThisWeek({
+        memberId: me.id,
+        payType: me.pay_type,
+        payAmountMinor: me.pay_amount_minor,
+        hourlyRateMinor: me.hourly_rate_minor,
+        marks: attendance,
+        today: todayIso(),
+        firstWeekday: firstWeekday(locale, deviceCountry()),
+      })
+    : null;
+  const earnedText = earned
+    ? fill(earned.kind === 'days' ? t.company.earnedWeekDays : t.company.earnedWeekHours, {
+        ...(earned.kind === 'days' ? { days: earned.days } : { hours: earned.hours }),
+        amount: fmt(earned.amount),
+      })
+    : '';
   const boss =
     people.find((p) => p.member_id === me?.manager_id) ?? people.find((p) => p.role === 'admin');
   const month = todayIso().slice(0, 7);
@@ -117,6 +139,13 @@ export function EmployeeHome({ groupId }: { groupId: string }) {
               <Text variant="micro" tone="muted">
                 {t.company.tilesHint}
               </Text>
+              {earned ? (
+                <ValueTick value={earnedText}>
+                  <Text variant="caption" style={{ fontWeight: '600' }}>
+                    {earnedText}
+                  </Text>
+                </ValueTick>
+              ) : null}
               {sums.advanceLeft > 0n ? (
                 <Text variant="caption" style={{ fontWeight: '600' }}>
                   {fill(t.company.advanceLeft, { amount: fmt(sums.advanceLeft) })}
