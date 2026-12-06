@@ -19,6 +19,7 @@ import {
   segmentWidth,
   segmentX,
   staggerDelay,
+  clampRolled,
 } from '@/lib/motionMath';
 
 describe('easeOutCubic', () => {
@@ -140,5 +141,13 @@ describe('rollFrame', () => {
     const unit = minorUnitScale(currency);
     expect(show(rollFrame(0n, target, 1, unit))).toBe(show(target));
     if (unit > 1n) expect(rollFrame(0n, target, 0.5, unit) % unit).toBe(0n);
+  });
+});
+
+describe('clampRolled', () => {
+  it('never shows more than the current total', () => {
+    expect(clampRolled(5n, 1n)).toBe(1n);
+    expect(clampRolled(1n, 5n)).toBe(1n);
+    expect(clampRolled(0n, 0n)).toBe(0n);
   });
 });

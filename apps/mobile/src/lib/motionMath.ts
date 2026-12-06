@@ -63,3 +63,8 @@ export function segmentWidth(count: number, width: number, inset = 0, gap = 0): 
 export function segmentX(index: number, count: number, width: number, inset = 0, gap = 0): number {
   return inset + index * (segmentWidth(count, width, inset, gap) + gap);
 }
+
+/** A rolling counter never shows more than its current total (a period change can shrink the total mid-roll). */
+export function clampRolled(rolled: bigint, max: bigint): bigint {
+  return rolled > max ? max : rolled;
+}

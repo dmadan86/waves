@@ -50,10 +50,27 @@ export function useRollingAmount(target: bigint, currency?: string): bigint {
   } catch {
     // An unknown or not-yet-loaded currency: step in minor units.
   }
+  // A new unit (currency) is a different figure, not a change: show it at once, no roll.
+  const [seenUnit, setSeenUnit] = useState(unit);
+  if (seenUnit !== unit) {
+    setSeenUnit(unit);
+    setShown(target);
+  } else if (reduceMotion && shown !== target) {
+    setShown(target); // keep the stored figure current for when motion comes back
+  }
+  const unitRef = useRef(unit);
   useEffect(() => {
+    if (unitRef.current !== unit) {
+      unitRef.current = unit;
+      shownRef.current = target;
+      return;
+    }
+    if (reduceMotion) {
+      shownRef.current = target;
+      return;
+    }
     const from = shownRef.current;
-    // Under reduced motion the ref keeps the last drawn figure, so turning motion back on rolls from it.
-    if (reduceMotion || from === target) return;
+    if (from === target) return;
     let frame = 0;
     const start = Date.now();
     const tick = () => {

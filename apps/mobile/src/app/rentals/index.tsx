@@ -28,6 +28,7 @@ import { dueCards, leaseNudge, periodPaid } from '@/lib/calm/rentSummary';
 import { monthLabel, shiftMonth } from '@/lib/monthNav';
 import { shareCsv } from '@/lib/shareCsv';
 import { useRollingAmount } from '@/lib/anim';
+import { clampRolled } from '@/lib/motionMath';
 import { friendlyError } from '@/lib/errors';
 import { useToast } from '@/lib/toast';
 import { StatusPill, useWealthMoney, type PillTone } from '@/components/wealth/parts';
@@ -318,7 +319,7 @@ function RentalsBody() {
           label={c.collectedLabel}
           amount={`${fmt(rolledReceived, dc)} / ${fmt(shown.expected, dc)}`}
           sub={fill(c.rentsPaid, {
-            paid: String(rolledPaid),
+            paid: String(clampRolled(rolledPaid, BigInt(paidCount.count))),
             count: String(paidCount.count),
           })}
           ratio={totals.percent / 100}

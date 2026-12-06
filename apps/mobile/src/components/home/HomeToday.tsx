@@ -422,10 +422,11 @@ function NeedRow({
   }
 
   const crossfade = touched && !reduceMotion ? FadeIn.duration(200) : undefined;
+  const crossfadeOut = touched && !reduceMotion ? FadeOut.duration(200) : undefined;
   if (bill && need.action === 'markPaid' && (paidPending || committed)) {
     const paidTitle = fill(t.common.markedPaid, { title: bill.title });
     return (
-      <Animated.View key="paid" entering={crossfade}>
+      <Animated.View key="paid" entering={crossfade} exiting={crossfadeOut}>
         <ListItem
           accessibilityLabel={paidTitle}
           divider={!first}
@@ -435,6 +436,8 @@ function NeedRow({
             </RowTile>
           }
           title={paidTitle}
+          // A blank second line keeps the strip as tall as the bill row at large text sizes.
+          subtitle={sub ? '\u00A0' : undefined}
           trailing={
             <ListPill
               label={t.voice.autoUndo}
@@ -449,7 +452,7 @@ function NeedRow({
   }
 
   return (
-    <Animated.View key="row" entering={crossfade}>
+    <Animated.View key="row" entering={crossfade} exiting={crossfadeOut}>
       <ListItem
         accessibilityLabel={title}
         onPress={open}
