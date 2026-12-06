@@ -296,7 +296,7 @@ export default function CompanyImportPage() {
                 </span>
                 <input
                   type="file"
-                  accept=".csv,.tsv,.txt,text/csv"
+                  accept=".csv,.tsv,.txt,.xlsx,.xls,text/csv,application/vnd.openxmlformats-officedocument.spreadsheetml.sheet,application/vnd.ms-excel"
                   onChange={(e) => void pickFile(e.target.files?.[0])}
                 />
               </label>

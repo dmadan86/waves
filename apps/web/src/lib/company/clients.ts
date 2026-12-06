@@ -147,6 +147,9 @@ export function clientSetPayload(input: ClientInput, id: string = crypto.randomU
       phone: input.phone?.trim() || null,
       need: input.need?.trim() || null,
       address: input.address?.trim() || null,
+      // Left out (undefined) keeps what the server has; an empty string clears it.
+      ...(input.email === undefined ? {} : { email: input.email?.trim() || null }),
+      ...(input.company === undefined ? {} : { company: input.company?.trim() || null }),
       lostReason: input.stage === 'lost' ? input.lostReason?.trim() || null : null,
     } as Record<string, unknown>,
   };

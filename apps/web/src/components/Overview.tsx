@@ -13,6 +13,7 @@
 import { useEffect, useMemo, useState } from 'react';
 import Image from 'next/image';
 import Link from 'next/link';
+import { Users } from 'lucide-react';
 
 import {
   groupLabel,
@@ -29,6 +30,9 @@ import scenicHero from '@/assets/scenic-hero.webp';
 import scenicNight from '@/assets/scenic-hero-night.webp';
 import { waves } from '@/lib/waves';
 import { SkeletonRows } from '@/components/Skeleton';
+import { EmptyState } from '@/components/EmptyState';
+import { PageHeader } from '@/components/PageHeader';
+import { ValueTick } from '@/components/ValueTick';
 import { money } from '@/lib/money';
 import { activityAmount, describeActivity, VerbIcon, type ExpenseFigures } from '@/lib/activity';
 import { buildFeed, loadFeedExtras } from '@/lib/globalFeed';
@@ -231,18 +235,20 @@ export function Overview({ profileId, query }: { profileId: string; query: strin
     <div className="app-body">
       <ScenicBand />
       <div className="app-main">
-        <div className="page-head">
-          <h1>{t.dash.overviewTitle}</h1>
-          <button
-            type="button"
-            className="icon-btn"
-            aria-pressed={hidden}
-            aria-label={hidden ? t.groupsList.showBalance : t.groupsList.hideBalance}
-            onClick={toggleHidden}
-          >
-            {hidden ? <EyeOff size={18} aria-hidden /> : <Eye size={18} aria-hidden />}
-          </button>
-        </div>
+        <PageHeader
+          title={t.dash.overviewTitle}
+          actions={
+            <button
+              type="button"
+              className="icon-btn"
+              aria-pressed={hidden}
+              aria-label={hidden ? t.groupsList.showBalance : t.groupsList.hideBalance}
+              onClick={toggleHidden}
+            >
+              {hidden ? <EyeOff size={18} aria-hidden /> : <Eye size={18} aria-hidden />}
+            </button>
+          }
+        />
 
         {/* One dominant answer instead of four boxes of equal weight: are you
             up, down, or square. The per-group rows below carry the detail. */}
@@ -253,7 +259,9 @@ export function Overview({ profileId, query }: { profileId: string; query: strin
                 {heroTop.net > 0n ? t.dash.youGetBack : t.dash.youNeedToPay}
               </div>
               <div className="hero-amount">
-                {shownMoney(heroTop.net < 0n ? -heroTop.net : heroTop.net, heroTop.currency)}
+                <ValueTick
+                  text={shownMoney(heroTop.net < 0n ? -heroTop.net : heroTop.net, heroTop.currency)}
+                />
               </div>
               {heroRest > 0 ? (
                 <div className="hero-extra">{plural(locale, heroRest, t.dash.moreCurrencies)}</div>
@@ -314,7 +322,11 @@ export function Overview({ profileId, query }: { profileId: string; query: strin
             <h2>{t.dash.yourGroups}</h2>
           </div>
           {filtered.length === 0 ? (
-            <p className="muted">{t.dash.noGroups}</p>
+            <EmptyState
+              Icon={Users}
+              title={t.dash.noGroups}
+              action={{ label: t.groups.newGroup, href: '/new' }}
+            />
           ) : (
             <div className="list">
               {filtered.map((entry) => {
@@ -357,7 +369,8 @@ export function Overview({ profileId, query }: { profileId: string; query: strin
             </div>
           )}
         </section>
-
+      </div>
+      <aside className="detail home-panel" aria-label={t.dash.recentActivity}>
         <section className="panel">
           <div className="panel-head">
             <h2>{t.dash.recentActivity}</h2>
@@ -366,7 +379,7 @@ export function Overview({ profileId, query }: { profileId: string; query: strin
             <p className="muted">{t.dash.noActivity}</p>
           ) : (
             <div className="list">
-              {filteredActivity.slice(0, 6).map((entry) => {
+              {filteredActivity.slice(0, 8).map((entry) => {
                 const figure = activityAmount(entry, figures);
                 return (
                   <div key={entry.id} className="item" style={{ cursor: 'default' }}>
@@ -390,7 +403,7 @@ export function Overview({ profileId, query }: { profileId: string; query: strin
             </div>
           )}
         </section>
-      </div>
+      </aside>
     </div>
   );
 }
@@ -399,8 +412,21 @@ export function Overview({ profileId, query }: { profileId: string; query: strin
 function ScenicBand() {
   return (
     <div className="scenic" aria-hidden>
-      <Image className="scenic-day" src={scenicHero} alt="" fill priority sizes="100vw" />
-      <Image className="scenic-night" src={scenicNight} alt="" fill sizes="100vw" />
+      <Image
+        className="scenic-day"
+        src={scenicHero}
+        alt=""
+        fill
+        priority
+        sizes="(min-width: 1280px) 900px, 100vw"
+      />
+      <Image
+        className="scenic-night"
+        src={scenicNight}
+        alt=""
+        fill
+        sizes="(min-width: 1280px) 900px, 100vw"
+      />
     </div>
   );
 }
