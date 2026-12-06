@@ -405,6 +405,7 @@ function RecurringRow({
           </Row>
         }
         title={title}
+        titleLines={2}
         // Lateness sits under the name, not beside it: a badge on the title line left the name
         // about 30dp next to Mark as paid on a phone, wrapping "1 day late" a letter per line.
         subtitle={lateText ?? subtitle}
