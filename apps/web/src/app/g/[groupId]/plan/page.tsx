@@ -348,6 +348,7 @@ function Plan({ groupId, myProfileId }: { groupId: string; myProfileId: string }
           forecasts={forecasts}
           fairness={fairnessSignals}
           nameOf={who}
+          myMemberId={myMember?.id}
           onSetOverall={(amountMinor, denomination) =>
             void mutate(() =>
               waves.setGroupBudget({ groupId, amountMinor, currency: denomination }),
@@ -447,11 +448,11 @@ function PlanTotals({
 
   return (
     <section className="panel">
-      {rows.map(({ currency, planned: itemised, spent: spend, budget, over }) => (
+      {rows.map(({ currency, spent: spend, budget, over }) => (
         <div key={currency} className="plan-total">
           <span className="plan-total-pair">
             <span className="k">{t.plan.planned}</span>
-            <span className="v">{money(itemised, currency, locale)}</span>
+            <span className="v">{money(budget, currency, locale)}</span>
           </span>
           <span className="plan-total-pair">
             <span className="k">{t.plan.spent}</span>

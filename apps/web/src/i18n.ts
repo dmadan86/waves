@@ -489,9 +489,12 @@ export interface WebStrings {
     fairness: string;
     /** `{name}` has fronted `{percent}`% of the trip. */
     paidShare: string;
+    /** The same, said to the person who fronted it. */
+    paidShareYou: string;
     evenlyMatched: string;
     /** Suggest `{name}` picks up the next one. */
     nextUp: string;
+    nextUpYou: string;
     /** Somebody who shared a budget but is no longer in the group. */
     someone: string;
   };
@@ -1830,8 +1833,10 @@ const en: WebStrings = {
     onTrack: 'On track',
     fairness: 'Fairness',
     paidShare: '{name} has fronted {percent}% of the trip',
+    paidShareYou: 'You have fronted {percent}% of the trip',
     evenlyMatched: 'Everyone’s chipping in evenly',
     nextUp: '{name} could pick up the next one',
+    nextUpYou: 'You could pick up the next one',
     someone: 'Someone',
   },
   tags: {
@@ -3006,8 +3011,10 @@ const ta: WebStrings = {
     onTrack: 'சரியான பாதையில்',
     fairness: 'நியாயம்',
     paidShare: '{name} பயணத்தில் {percent}% செலுத்தியுள்ளார்',
+    paidShareYou: 'நீங்கள் பயணத்தில் {percent}% செலுத்தியுள்ளீர்கள்',
     evenlyMatched: 'அனைவரும் சமமாக பங்களிக்கிறார்கள்',
     nextUp: 'அடுத்த பில்லை {name} எடுக்கலாம்',
+    nextUpYou: 'அடுத்த பில்லை நீங்கள் எடுக்கலாம்',
     someone: 'யாரோ',
   },
   tags: {
@@ -4183,8 +4190,10 @@ const hi: WebStrings = {
     onTrack: 'सही राह पर',
     fairness: 'बराबरी',
     paidShare: '{name} ने ट्रिप का {percent}% चुकाया है',
+    paidShareYou: 'आपने ट्रिप का {percent}% चुकाया है',
     evenlyMatched: 'सब बराबर योगदान दे रहे हैं',
     nextUp: 'अगला बिल {name} ले सकते हैं',
+    nextUpYou: 'अगला बिल आप ले सकते हैं',
     someone: 'कोई',
   },
   tags: {
@@ -5352,8 +5361,10 @@ const ar: WebStrings = {
     onTrack: 'على المسار',
     fairness: 'الإنصاف',
     paidShare: 'دفع {name} ‏{percent}٪ من الرحلة',
+    paidShareYou: 'دفعتَ {percent}٪ من الرحلة',
     evenlyMatched: 'الجميع يساهمون بالتساوي',
     nextUp: 'يمكن أن يدفع {name} الفاتورة التالية',
+    nextUpYou: 'يمكنك دفع الفاتورة التالية',
     someone: 'شخص ما',
   },
   tags: {

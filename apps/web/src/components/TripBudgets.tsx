@@ -57,6 +57,7 @@ export function TripBudgets({
   forecasts,
   fairness,
   nameOf,
+  myMemberId,
   onSetOverall,
   onSetMine,
   onClearMine,
@@ -72,6 +73,8 @@ export function TripBudgets({
   forecasts: readonly Forecast[];
   fairness: readonly CurrencyFairness[];
   nameOf: (memberId: string) => string;
+  /** The viewer's own member id, so their line says "You". */
+  myMemberId?: string;
   onSetOverall: (amountMinor: bigint | null, currency: string) => void;
   onSetMine: (amountMinor: bigint, shared: boolean, currency: string) => void;
   onClearMine: () => void;
@@ -155,16 +158,23 @@ export function TripBudgets({
           {fairness.map((block) => (
             <p key={block.currency} className="meta">
               {block.overpayer
-                ? fill(t.budgets.paidShare, {
-                    name: nameOf(block.overpayer.member),
-                    percent: String(Math.round(block.overpayer.paidRatio * 100)),
-                  })
+                ? fill(
+                    block.overpayer.member === myMemberId
+                      ? t.budgets.paidShareYou
+                      : t.budgets.paidShare,
+                    {
+                      name: nameOf(block.overpayer.member),
+                      percent: String(Math.round(block.overpayer.paidRatio * 100)),
+                    },
+                  )
                 : t.budgets.evenlyMatched}
               {block.nextPayer ? (
                 <>
                   {' · '}
                   <span className="tone-brand">
-                    {fill(t.budgets.nextUp, { name: nameOf(block.nextPayer) })}
+                    {fill(block.nextPayer === myMemberId ? t.budgets.nextUpYou : t.budgets.nextUp, {
+                      name: nameOf(block.nextPayer),
+                    })}
                   </span>
                 </>
               ) : null}

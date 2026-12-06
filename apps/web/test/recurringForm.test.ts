@@ -2,6 +2,8 @@ import { describe, expect, it } from 'vitest';
 
 import { Frequency } from '@waves/core';
 
+import { money } from '../src/lib/money';
+
 import {
   recurringCreatePayload,
   recurringFormEdit,
@@ -71,5 +73,18 @@ describe('recurring form payloads', () => {
     expect(recurringUpdatePatch(rule, { ...form, description: 'Utilities' })?.description).toBe(
       'Utilities',
     );
+  });
+});
+
+describe('exact split and money isolation', () => {
+  it('carries exact amounts into the template', () => {
+    const exact = { 'member-a': 6001n, 'member-b': 4000n };
+    const edit = recurringFormEdit({ ...form, exact });
+    expect(edit.template.splitParams).toEqual({ kind: 'exact', amounts: exact });
+  });
+
+  it('isolates money in right-to-left locales only', () => {
+    expect(money(5000n, 'USD', 'ar')).toMatch(/^\u2066.*\u2069$/);
+    expect(money(5000n, 'USD', 'en-IN')).not.toMatch(/\u2066/);
   });
 });

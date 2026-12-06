@@ -18,15 +18,18 @@ export interface RecurringFormState {
   secondDay: number;
   startDate: string;
   endDate: string;
+  /** Exact amounts per participant, or null for an equal split. */
+  exact?: Readonly<Record<string, bigint>> | null;
 }
 
 /**
- * True when the rule splits unevenly or has several payers, which this form
- * cannot express. Its split, payers, people and notes are kept exactly as
+ * True when the rule splits in a way this form cannot express (anything but
+ * equal or exact amounts) or has several payers. Its split, payers, people and notes are kept exactly as
  * stored, so changing only the schedule never rewrites every future bill.
  */
 export function recurringShapeLocked(rule: GroupRecurringRule): boolean {
-  return rule.splitParams.kind !== 'equal' || Object.keys(rule.payers).length !== 1;
+  const kind = rule.splitParams.kind;
+  return (kind !== 'equal' && kind !== 'exact') || Object.keys(rule.payers).length !== 1;
 }
 
 export function recurringFormEdit(
@@ -42,7 +45,12 @@ export function recurringFormEdit(
       category: form.category,
       currency: form.currency,
       amount,
-      splitParams: rule && locked ? rule.splitParams : { kind: 'equal' as const },
+      splitParams:
+        rule && locked
+          ? rule.splitParams
+          : form.exact
+            ? { kind: 'exact' as const, amounts: { ...form.exact } }
+            : { kind: 'equal' as const },
       participants: rule && locked ? [...rule.participants] : [...form.participantIds],
       payers: rule && locked ? { ...rule.payers } : form.payerId ? { [form.payerId]: amount } : {},
       notes: rule?.notes ?? null,
