@@ -37,7 +37,11 @@ function mediaTypeForPath(path: string): 'image/png' | 'image/webp' | 'image/jpe
 }
 
 interface ParseRequest {
-  groupId: string;
+  /** Absent for a bill read before it has a group (the capture screen): see `imageBase64`. */
+  groupId?: string;
+  /** Group-less only: the photo itself, base64, since there is no group folder to store it in. */
+  imageBase64?: string;
+  imageMime?: string;
   receiptId?: string;
   /** Object path in the private `receipts` bucket. */
   storagePath?: string;
@@ -170,6 +174,9 @@ export function receiptModels(env: (name: string) => string | undefined): string
 /** A pasted bill is a few hundred characters; this is many bills. */
 export const MAX_RAW_TEXT_CHARS = 8_000;
 const SOURCES: ReadonlySet<string> = new Set(['camera', 'gallery', 'text_paste']);
+/** About 6 MB of photo; the app downscales a bill well below this. */
+const MAX_INLINE_IMAGE_CHARS = 8_000_000;
+const INLINE_MIMES: ReadonlySet<string> = new Set(['image/jpeg', 'image/png', 'image/webp']);
 const UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
 
 interface ScanReservation {
@@ -276,7 +283,26 @@ export async function handleReceiptParse(request: Request, deps: Deps): Promise<
         'Company images cannot be parsed through the receipt ledger',
       );
     }
-    if (!body.storagePath && !body.rawText) {
+    // No group: the caller's own monthly scan quota is the only gate, nothing is
+    // stored or recorded (a receipt row belongs to a group), the photo rides inline.
+    const grouped = typeof body.groupId === 'string' && body.groupId.length > 0;
+    if (!grouped) {
+      if (body.storagePath || body.receiptId) {
+        throw new HttpError(400, 'BAD_INPUT', 'A scan without a group cannot use stored images');
+      }
+      if (body.imageBase64 !== undefined) {
+        if (
+          typeof body.imageBase64 !== 'string' ||
+          body.imageBase64.length > MAX_INLINE_IMAGE_CHARS
+        ) {
+          throw new HttpError(413, 'IMAGE_TOO_LARGE', 'That photo is too large to read');
+        }
+        if (!INLINE_MIMES.has(String(body.imageMime))) {
+          throw new HttpError(400, 'BAD_IMAGE_TYPE', 'imageMime must be jpeg, png or webp');
+        }
+      }
+    }
+    if (!body.storagePath && !body.rawText && !(!grouped && body.imageBase64)) {
       throw new HttpError(400, 'NOTHING_TO_PARSE', 'Send a photo or some text');
     }
     // Everything the recorder will refuse is refused HERE, before any spend: a
@@ -293,7 +319,14 @@ export async function handleReceiptParse(request: Request, deps: Deps): Promise<
     }
 
     const caller = deps.caller;
-    const { profileId } = await requireMembership(caller, body.groupId);
+    let profileId: string;
+    if (grouped) {
+      ({ profileId } = await requireMembership(caller, body.groupId!));
+    } else {
+      const { data: user, error: userError } = await caller.auth.getUser();
+      if (userError || !user?.user) throw new HttpError(401, 'NOT_AUTHENTICATED', 'Sign in first');
+      profileId = user.user.id;
+    }
     const service = deps.service;
 
     // Speed first, then the monthly allowance. Both refuse with a 429 and they
@@ -373,6 +406,35 @@ export async function handleReceiptParse(request: Request, deps: Deps): Promise<
     const content: unknown[] = [];
     const currency = body.currency ?? 'INR';
     const version = deps.promptVersion ?? PROMPT_VERSION;
+
+    if (!grouped) {
+      const { used, limit } = await reserveScan();
+      if (body.imageBase64) {
+        content.push({
+          type: 'image_url',
+          image_url: { url: `data:${body.imageMime};base64,${body.imageBase64}` },
+        });
+      }
+      content.push({
+        type: 'text',
+        text: body.rawText ? TRANSCRIBE_TEXT(currency, body.rawText) : TRANSCRIBE_PHOTO(currency),
+      });
+      const {
+        parsed,
+        model: answeredBy,
+        usage,
+      } = await askModels(deps, apiKey, receiptModels(deps.env), content);
+      const check = checkReceipt(parsed);
+      console.log(JSON.stringify({ fn: 'receipt-parse', cache: 'none', model: answeredBy, usage }));
+      return json({
+        receiptId: null,
+        status: check.reconciles && check.problems.length === 0 ? 'parsed' : 'needs_review',
+        parsed,
+        check,
+        quota: { used, limit },
+      });
+    }
+
     // Only a photo on its own is cacheable: pasted text is already cheap to
     // resend, and text beside a photo is part of the question.
     let cacheKey: string | null = null;

@@ -118,7 +118,7 @@ import { GroupNotFound } from '@/components/GroupNotFound';
 import { fill, plural, useStrings } from '@/i18n';
 import { isQueuedOffline, saveToastText } from '@/lib/saveToast';
 import { useToast } from '@/lib/toast';
-import { useViewerId } from '@/lib/auth';
+import { useAuth, useViewerId } from '@/lib/auth';
 import { useGuestGuard } from '@/lib/guestGuard';
 import { handoverKey } from '@/lib/handover';
 import { resolveDraftCurrency, resolveDraftFx, shouldRestoreDraft } from '@/lib/expenseDraft';
@@ -456,6 +456,7 @@ function AddExpenseScreen() {
   // to match, but only if it is given the right thing to compare. See
   // `lib/auth.useViewerId`.
   const viewerId = useViewerId();
+  const { profile: accountProfile } = useAuth();
   useEffect(() => {
     if (viewerId && !movePersonal) void prewarmExpenseAd(viewerId);
   }, [viewerId, movePersonal]);
@@ -1050,7 +1051,7 @@ function AddExpenseScreen() {
     // Keep the current category when the text matches no bucket: guessCategory
     // returns null for unrecognised descriptions, and clearing on null would
     // wipe the Food & drink default (or an earlier guess).
-    const guess = guessCategory(description);
+    const guess = guessCategory(description, accountProfile?.country_code);
     if (guess) {
       setCategory(guess);
       // The guess is always a built-in, so it carries no custom snapshot.

@@ -11,7 +11,7 @@ import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import {
   dayNumber,
   guessCategory,
-  parseReceiptText,
+  isCurrencyCode,
   CategoryId,
   type CategoryMeta,
   type CurrencyCode,
@@ -74,14 +74,14 @@ import { usePersonalOffered } from '@/lib/guestGuard';
 import { ProfileAvatar } from '@/components/ProfileAvatar';
 import { useViewerIdentity } from '@/lib/viewerIdentity';
 import { plural, useStrings, type UiStrings } from '@/i18n';
+import { withScanCredits } from '@/lib/scanCredits';
 import { useToast } from '@/lib/toast';
 import { assignCaptureHref, captureDraftFields } from '@/lib/captureAssign';
 import { planPersonalPlacement } from '@/lib/personalPlacement';
 import { dateFrom, isoDate, showDate } from '@/lib/expenseDay';
 import { captureReceipt, pickReceiptImage, type PickedImage } from '@/lib/image';
 import { router } from '@/lib/navigation';
-import { recogniseReceipt } from '@/lib/ocr';
-import { uploadCapturePhoto } from '@/data/api';
+import { scanReceiptNoGroup, uploadCapturePhoto } from '@/data/api';
 import { StorageCapError } from '@/lib/storage';
 import { friendlyError } from '@/lib/errors';
 
@@ -553,7 +553,7 @@ export default function CaptureScreen() {
     // Keep the current category when the description matches no bucket:
     // guessCategory returns null for unrecognised text, and clearing on null
     // would wipe the Food default (or a prior guess) leaving the row blank.
-    const guess = guessCategory(description);
+    const guess = guessCategory(description, profile?.country_code);
     if (guess) {
       setCategory(guess);
       // The guess is always a built-in, so it carries no custom snapshot.
@@ -568,9 +568,8 @@ export default function CaptureScreen() {
   };
 
   /**
-   * Photograph the bill and keep it. On-device OCR (A5) reads the text so it can
-   * travel with the capture as `rawText`; there is no group here, so nothing is
-   * sent to be parsed — the amount stays the user's to type.
+   * Photograph the bill and keep it. The photo is read on the server (no group
+   * needed), which fills the amount and shop; both stay the person's to edit.
    */
   const addReceipt = async (opts?: {
     scanEntry?: boolean;
@@ -610,24 +609,29 @@ export default function CaptureScreen() {
    */
   const decodePhoto = async (picked: PickedImage): Promise<void> => {
     setPhoto(picked);
+    setRawText(null); // a replaced bill must not keep the old bill's text
     setScanning(true);
+    setError(null);
     try {
-      const recognised = await recogniseReceipt(picked.uri);
-      setRawText(recognised?.text ?? null);
-
-      // Read the total and the line items off the OCR text on the phone (A34 /
-      // A5). The model path (`receipt-parse`) stays the eventual source of truth
-      // once it is funded, but the heuristic is what makes the amount appear now
-      // rather than leaving it for the user to type off the photo.
-      const receipt = recognised ? parseReceiptText(recognised.text, { currency }) : null;
-      setParsed(receipt);
-      if (receipt && receipt.grandTotal > 0) {
-        setAmount(safeMinor(receipt.grandTotal));
-        if (receipt.merchant && description.trim().length === 0) setDescription(receipt.merchant);
+      // On-device OCR is switched off, so the photo goes to the same server
+      // read as an in-group scan (metered against the same monthly quota). The
+      // amount and shop fill in when it answers; the person can type over them.
+      const result = await withScanCredits(
+        () => scanReceiptNoGroup({ base64: picked.base64, mimeType: picked.mimeType, currency }),
+        (n) => toast.show((n === 1 ? t.credits.usedOne : t.credits.used).replace('{n}', String(n))),
+      );
+      setParsed({ ...result.parsed, confidence: result.check.reconciles ? 0.9 : 0.4 });
+      if (result.parsed.grandTotal > 0) {
+        // The bill's own currency wins, or the figure would land in the wrong one.
+        if (isCurrencyCode(result.parsed.currency)) setPickedCurrency(result.parsed.currency);
+        setAmount(safeMinor(result.parsed.grandTotal));
+        if (result.parsed.merchant && description.trim().length === 0) {
+          setDescription(result.parsed.merchant);
+        }
       }
-    } catch {
-      setRawText(null);
+    } catch (caught) {
       setParsed(null);
+      setError(friendlyError(caught, t.captures.couldNotRead, 'capture.scan'));
     } finally {
       setScanning(false);
     }
