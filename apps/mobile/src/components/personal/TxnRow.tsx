@@ -122,10 +122,17 @@ export function TxnRow({
                 {subtitle}
               </Text>
             ) : null}
-            <Row style={{ alignItems: 'center', justifyContent: 'space-between' }}>
-              <Text numberOfLines={1} style={{ fontWeight: '700', color: ink, flexShrink: 1 }}>
-                {signed}
-              </Text>
+            {/* A money figure is never cut: it keeps its width, and the action wraps below it. */}
+            <Row
+              style={{
+                alignItems: 'center',
+                justifyContent: 'space-between',
+                flexWrap: 'wrap',
+                columnGap: theme.spacing.sm,
+                rowGap: theme.spacing.xs,
+              }}
+            >
+              <Text style={{ fontWeight: '700', color: ink, flexShrink: 0 }}>{signed}</Text>
               {action}
             </Row>
           </>
