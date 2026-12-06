@@ -14,16 +14,17 @@ import {
 function fakeStore() {
   const chats = new Map<number, { groupId: string; currency: string }>();
   const links = new Map<string, string>();
+  const tokens = new Map<string, string>();
   const members: (MemberRow & { groupId: string })[] = [];
   const expenses: (ApplyExpenseInput & { deleted?: boolean })[] = [];
   const store: Store = {
-    chat: async (id) => chats.get(id) ?? null,
-    createChat: async (id, _t, currency) => {
+    chat: vi.fn(async (id) => chats.get(id) ?? null),
+    createChat: vi.fn(async (id, _t, currency) => {
       chats.set(id, { groupId: `g${id}`, currency });
       return `g${id}`;
-    },
-    members: async (g) => members.filter((m) => m.groupId === g),
-    linkedMember: async (c, u) => links.get(`${c}:${u}`) ?? null,
+    }),
+    members: vi.fn(async (g) => members.filter((m) => m.groupId === g)),
+    linkedMember: vi.fn(async (c, u) => links.get(`${c}:${u}`) ?? null),
     addGhost: async (c, g, u, name) => {
       const id = `m${members.length + 1}`;
       members.push({ id, name, groupId: g, isGhost: true, rail: null, handle: null });
@@ -31,6 +32,11 @@ function fakeStore() {
       return id;
     },
     expensesSince: async () => 0,
+    chatsCreatedSince: async () => chats.size,
+    joinToken: vi.fn(async (g) => {
+      tokens.set(g, tokens.get(g) ?? `tok-${g}`);
+      return tokens.get(g)!;
+    }),
     applyExpense: async (e) => {
       expenses.push(e);
     },
@@ -131,6 +137,15 @@ describe('telegram-bot webhook', () => {
     expect(members).toEqual([]);
   });
 
+  it('does no store lookups for ordinary group chat', async () => {
+    const { store } = fakeStore();
+    await handleTelegram(post(say('see you at 5')), deps(store));
+    expect(store.chat).not.toHaveBeenCalled();
+    expect(store.members).not.toHaveBeenCalled();
+    expect(store.linkedMember).not.toHaveBeenCalled();
+    expect(sent).toEqual([]);
+  });
+
   it('turns "I paid $300 for Airbnb" into an expense split among the chat, and replies', async () => {
     const { store, members, expenses } = fakeStore();
     const d = deps(store);
@@ -168,12 +183,12 @@ describe('telegram-bot webhook', () => {
     await handleTelegram(post(say('I paid 90 usd for taxi', 1, 'Madan', 1)), d);
     await handleTelegram(post(say('I paid 30 usd for snacks', 2, 'Sam', 2)), d);
     await handleTelegram(post(say('/balances', 2, 'Sam', 3)), d);
-    expect(sent.at(-1)?.text).toBe('Madan is owed 30 USD\nSam owes 30 USD');
+    expect(sent.at(-1)?.text).toContain('Madan is owed 30 USD\nSam owes 30 USD');
 
     await handleTelegram(post(say('/undo', 2, 'Sam', 4)), d);
     expect(sent.at(-1)?.text).toContain('Removed: Snacks');
     await handleTelegram(post(say('/balances', 2, 'Sam', 5)), d);
-    expect(sent.at(-1)?.text).toBe('Madan is owed 45 USD\nSam owes 45 USD');
+    expect(sent.at(-1)?.text).toContain('Madan is owed 45 USD\nSam owes 45 USD');
   });
 
   it('/settle lists payments and shows a pay handle once the payee shared one', async () => {
@@ -238,5 +253,60 @@ describe('telegram-bot webhook', () => {
     await handleTelegram(post(say('I paid 10 usd for tea', 999, 'Late', 2)), d);
     expect(sent.at(-1)?.text).toContain("can't add more");
     expect(members.some((m) => m.name === 'Late')).toBe(false);
+  });
+
+  it('creates new chats below the global daily cap', async () => {
+    const { store } = fakeStore();
+    await handleTelegram(post(say('/join')), deps(store, { TELEGRAM_MAX_NEW_CHATS_PER_DAY: '2' }));
+    expect(store.createChat).toHaveBeenCalledTimes(1);
+    expect(sent.at(-1)?.text).toContain('Added Madan');
+  });
+
+  it('replies with the busy message at the global daily cap', async () => {
+    const { store } = fakeStore();
+    // One existing chat means the next one reaches a cap of one.
+    await handleTelegram(
+      post(say('/join', 1, 'Madan', 1)),
+      deps(store, { TELEGRAM_MAX_NEW_CHATS_PER_DAY: '2' }),
+    );
+    const secondChat = say('/join', 2, 'Sam', 2);
+    secondChat.message!.chat.id = -200;
+    await handleTelegram(post(secondChat), deps(store, { TELEGRAM_MAX_NEW_CHATS_PER_DAY: '1' }));
+    expect(store.createChat).toHaveBeenCalledTimes(1);
+    expect(sent.at(-1)?.text).toBe('Waves is busy, please try again tomorrow');
+  });
+
+  it('honors the new chat cap environment override', async () => {
+    const { store } = fakeStore();
+    await handleTelegram(post(say('/join')), deps(store, { TELEGRAM_MAX_NEW_CHATS_PER_DAY: '0' }));
+    expect(store.createChat).toHaveBeenCalledTimes(1);
+    expect(sent.at(-1)?.text).toContain('Added Madan');
+  });
+
+  it('ends the recorded reply and /balances with the group join link', async () => {
+    const { store } = fakeStore();
+    const d = deps(store);
+    await handleTelegram(post(say('I paid 300 for Airbnb')), d);
+    const link = 'Open this in Waves: https://app.wavs.co.in/join#tok-g-100';
+    expect(sent.at(-1)?.text).toContain(link);
+    await handleTelegram(post(say('/balances', 2)), d);
+    expect(sent.at(-1)?.text).toContain(link);
+    expect(store.joinToken).toHaveBeenCalledTimes(2);
+  });
+
+  it('uses WAVES_WEB_URL and still replies when the link cannot be made', async () => {
+    const { store } = fakeStore();
+    await handleTelegram(post(say('/balances')), deps(store, { WAVES_WEB_URL: 'https://x.test' }));
+    expect(sent.at(-1)?.text).toContain('https://x.test/join#tok-');
+    vi.mocked(store.joinToken).mockRejectedValueOnce(new Error('db'));
+    await handleTelegram(post(say('/balances', 2)), deps(store));
+    expect(sent.at(-1)?.text).toBe('Everyone is settled up.');
+  });
+
+  it('/help links the privacy policy and the handler source', async () => {
+    const { store } = fakeStore();
+    await handleTelegram(post(say('/help')), deps(store));
+    expect(sent.at(-1)?.text).toContain('https://wavs.co.in/en/privacy');
+    expect(sent.at(-1)?.text).toContain('/supabase/functions/telegram-bot/handler.ts');
   });
 });

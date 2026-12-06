@@ -28,10 +28,19 @@ records the expense in a Waves group and splits it. Friends need no app. Code:
   (+ `activity_log` row) directly.
 - **Idempotency.** `client_mutation_id` is a UUID derived from `(chat_id,
 update_id)`, so Telegram retrying a webhook cannot record twice.
+- **Claim link.** The "Recorded" reply and `/balances` end with "Open this in
+  Waves: <link>", the group's durable join link (`groups.join_token`, the same
+  `/join#<token>` link the invite screen shows). The bot reads it, and mints one
+  with `waves_new_group_join_token` (service role) only when the group has none,
+  so it is minted once per chat, never per message. On the join page the person
+  picks "I am <ghost name>" (the existing claim step, shown only when unclaimed
+  name-only members exist). A Telegram group has no admin, so `invite-accept`
+  takes that claim at once (`waves_take_own_placeholder`) instead of waiting for
+  an admin who does not exist; the history becomes theirs. Trade-off: anyone who
+  sees the link in the chat can claim any unclaimed name.
 - **What it does not do (v1).** Non-equal splits (it says so), recording a
-  settlement (only shows who should pay whom), claiming a ghost with a real Waves
-  account (the `waves:///link-telegram?token=...` deep link is not built),
-  editing an expense (only `/undo` of your last one).
+  settlement (only shows who should pay whom), editing an expense (only `/undo`
+  of your last one).
 
 ## Settling with app-less friends
 
@@ -60,8 +69,10 @@ rails (bank, wire, Wise account) are refused. The bot never moves money.
 ## Abuse surface (honest list)
 
 - **Anyone can add the bot to any group.** It writes nothing until someone sends
-  a command or expense, but then it creates a group + ghosts. No global cap on
-  chats yet; a spammer could create many empty groups (cheap rows).
+  a command or expense, but then it creates a group + ghosts. New chats are
+  capped globally per rolling 24 hours (`TELEGRAM_MAX_NEW_CHATS_PER_DAY`, default
+  200, counted from `telegram_chats.created_at`); above it the bot replies "Waves
+  is busy, please try again tomorrow" and creates nothing.
 - **Impersonation inside a chat.** Anyone in the chat can name someone else as
   payer ("Sam paid 500") or split with them. Telegram has no consent step; any
   member can `/undo` only their _own_ last expense, but cannot remove others'.
@@ -73,18 +84,25 @@ rails (bank, wire, Wise account) are refused. The bot never moves money.
   choose look-alike names. Identity is the Telegram user id, not the name.
 - **Rate limit** is per chat via the DB, not per Telegram user.
 - **Known gaps:** a member who leaves the chat stays in future "everyone" splits until the claim/roster work lands; a group upgraded to a supergroup gets a new chat id and so a new Waves group; concurrent first messages from one person can briefly create two ghosts (the loser is deleted when unreferenced); the per-chat caps are checked before the write, so a burst can slightly exceed them.
-- **Ghosts are invisible in the app** until the (not yet built) claim flow exists.
+- **Ghosts are invisible in the app** until someone opens the claim link.
 
 ## Owner setup
 
 1. In Telegram, message **@BotFather** -> `/newbot` -> pick a name and username.
    Copy the **token**.
-2. `/setprivacy` -> choose the bot -> **Disable**, so it can read plain group
-   messages (not only commands). Re-add the bot to existing groups afterwards.
-   Optionally `/setjoingroups` -> Enable, and `/setcommands`:
+2. `/setprivacy` -> choose the bot. **Pending owner decision**: privacy mode on
+   (the bot sees only commands and replies to it) or off (it also reads plain
+   expense lines like "I paid 300 for Airbnb"). Plain-line recording needs it
+   off; decide before the first public link. Re-add the bot to existing groups
+   after changing it. Optionally `/setjoingroups` -> Enable, and `/setcommands`:
    `join, balances, settle, undo, payme, help`.
+   Also `/setprivacypolicy` -> choose the bot -> `https://wavs.co.in/en/privacy`
+   (Telegram's developer terms need a policy users can reach). `/help` shows the
+   same link and the handler source, so "we drop chatter" can be checked.
 3. Set the secrets (do not commit them):
    `supabase secrets set TELEGRAM_BOT_TOKEN=<token> TELEGRAM_WEBHOOK_SECRET=<random 32+ chars, A-Z a-z 0-9 _ ->`
+   Optional: `TELEGRAM_MAX_NEW_CHATS_PER_DAY` (default 200) and `WAVES_WEB_URL`
+   (default `https://app.wavs.co.in`, the host of the claim link).
    Also `TELEGRAM_BOT_USERNAME=<username without @>`: commands written `/cmd@Name` (what Telegram's command menu inserts in groups) are only obeyed when `Name` is this bot.
 4. Apply the migration `20270309100000_telegram_bot`, then
    `pnpm edge:deploy` (the function is in the deploy list; `verify_jwt = false` is
@@ -98,3 +116,22 @@ rails (bank, wire, Wise account) are refused. The bot never moves money.
    ```
 6. Test in a throwaway group: add the bot, `/join`, "I paid 300 for Airbnb",
    `/balances`.
+
+## "Add to Telegram group" links (marketing)
+
+`https://t.me/<bot_username>?startgroup=<source>` opens Telegram's group picker
+for the bot. `<source>` is 1-64 characters of `A-Z a-z 0-9 _ -` naming where the
+link was placed (`web`, `ig_bio`, `invite_screen`, `reddit_launch`). After the
+bot is added, Telegram sends it `/start <source>` in the group; the bot answers
+the usual hello. `?start=<source>` is the same for a private chat.
+
+## Events (not built: needs a migration)
+
+Wanted: `bot_chat_created`, `bot_member_joined`, `bot_expense_recorded`,
+`bot_claim_opened`, `bot_claim_completed`, each with the startgroup source. The
+first-party table `app_events` only accepts four event names (a CHECK
+constraint and the `waves_track_event` allow-list, props keys `method`,
+`source`, `screen`, `medium`, `campaign`), and `telegram_chats` has nowhere to
+keep the source, so this needs a migration: widen both lists, add
+`telegram_chats.source`, and let the bot (service role) insert rows. Deliberately
+left out of this change.

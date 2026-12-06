@@ -26,6 +26,7 @@ import {
 import {
   equalShares,
   HELP_TEXT,
+  looksLikeMoney,
   memberNameFrom,
   money,
   mutationId,
@@ -38,6 +39,8 @@ import {
 export const MAX_MEMBERS_PER_CHAT = 50;
 /** Most expenses one chat may add per minute. */
 export const MAX_EXPENSES_PER_MINUTE = 20;
+/** Maximum new Telegram chats mapped in a rolling 24-hour period. */
+export const DEFAULT_MAX_NEW_CHATS_PER_DAY = 200;
 
 export interface TgUser {
   id: number;
@@ -86,6 +89,9 @@ export interface Store {
   linkedMember(chatId: number, tgUserId: number): Promise<string | null>;
   addGhost(chatId: number, groupId: string, tgUserId: number, name: string): Promise<string>;
   expensesSince(groupId: string, sinceIso: string): Promise<number>;
+  chatsCreatedSince(sinceIso: string): Promise<number>;
+  /** The group's durable join token: reused when it exists, minted once when it does not. */
+  joinToken(groupId: string): Promise<string | null>;
   applyExpense(input: ApplyExpenseInput): Promise<void>;
   balances(groupId: string): Promise<{ net: NetBalances; edges: PairwiseEdge[] }>;
   lastExpense(
@@ -191,6 +197,8 @@ async function route(update: TgUpdate, deps: Deps, reply: Reply): Promise<void> 
     return;
   }
 
+  if (!command && !looksLikeMoney(text)) return;
+
   const { store } = deps;
   const known = await store.chat(chatId);
   const senderName = memberNameFrom(from);
@@ -207,6 +215,10 @@ async function route(update: TgUpdate, deps: Deps, reply: Reply): Promise<void> 
   }
 
   const ctx = await ensureSender(deps, chatId, message.chat.title ?? 'Telegram group', from, known);
+  if (ctx === 'busy') {
+    await reply(chatId, 'Waves is busy, please try again tomorrow');
+    return;
+  }
   if (ctx === 'full') {
     await reply(chatId, `This chat already has ${MAX_MEMBERS_PER_CHAT} people. I can't add more.`);
     return;
@@ -215,7 +227,7 @@ async function route(update: TgUpdate, deps: Deps, reply: Reply): Promise<void> 
   if (command) {
     if (verb === 'join')
       return reply(chatId, `Added ${senderName}. I will include you when expenses are split.`);
-    if (verb === 'balances') return reply(chatId, await balancesText(store, ctx.groupId));
+    if (verb === 'balances') return reply(chatId, await balancesText(deps, ctx.groupId));
     if (verb === 'settle') return reply(chatId, await settleText(store, ctx.groupId));
     if (verb === 'undo') return reply(chatId, await undo(store, ctx));
     return reply(chatId, await payme(store, ctx.memberId, command[3] ?? ''));
@@ -253,7 +265,7 @@ async function route(update: TgUpdate, deps: Deps, reply: Reply): Promise<void> 
     `Recorded: ${plan.description}, ${money(plan.amountMinor, currency)}`,
     `Paid by ${names.get(plan.payerId) ?? 'someone'}, split ${shares.size} ways (${money(each, currency)} each).`,
     '',
-    await balancesText(store, ctx.groupId).catch(
+    await balancesText(deps, ctx.groupId).catch(
       () => '(Balances unavailable right now: type /balances.)',
     ),
     ...(shares.size < 2
@@ -281,11 +293,18 @@ async function ensureSender(
   title: string,
   from: TgUser,
   known: { groupId: string; currency: string } | null,
-): Promise<Ctx | 'full'> {
+): Promise<Ctx | 'full' | 'busy'> {
   const { store } = deps;
   let groupId = known?.groupId;
   const currency = known?.currency ?? 'USD';
-  groupId ??= await store.createChat(chatId, title.slice(0, 100), currency);
+  if (!groupId) {
+    const configured = Number(deps.env('TELEGRAM_MAX_NEW_CHATS_PER_DAY'));
+    const cap =
+      Number.isFinite(configured) && configured > 0 ? configured : DEFAULT_MAX_NEW_CHATS_PER_DAY;
+    const since = new Date(deps.now().getTime() - 24 * 60 * 60 * 1000).toISOString();
+    if ((await store.chatsCreatedSince(since)) >= cap) return 'busy';
+    groupId = await store.createChat(chatId, title.slice(0, 100), currency);
+  }
   let memberId = await store.linkedMember(chatId, from.id);
   if (!memberId) {
     if ((await store.members(groupId)).length >= MAX_MEMBERS_PER_CHAT) return 'full';
@@ -294,7 +313,20 @@ async function ensureSender(
   return { groupId, memberId, currency };
 }
 
-async function balancesText(store: Store, groupId: string): Promise<string> {
+/** "Open this in Waves: <link>": how a Telegram ghost becomes a Waves account. Never blocks a reply. */
+async function claimLine(deps: Deps, groupId: string): Promise<string[]> {
+  try {
+    const token = await deps.store.joinToken(groupId);
+    if (!token) return [];
+    const base = deps.env('WAVES_WEB_URL') ?? 'https://app.wavs.co.in';
+    return ['', `Open this in Waves: ${base}/join#${token}`];
+  } catch {
+    return [];
+  }
+}
+
+async function balancesText(deps: Deps, groupId: string): Promise<string> {
+  const { store } = deps;
   const [members, { net }] = await Promise.all([store.members(groupId), store.balances(groupId)]);
   const names = new Map(members.map((m) => [m.id, m.name]));
   const lines: string[] = [];
@@ -309,7 +341,8 @@ async function balancesText(store: Store, groupId: string): Promise<string> {
       );
     }
   }
-  return lines.length > 0 ? lines.join('\n') : 'Everyone is settled up.';
+  const summary = lines.length > 0 ? lines : ['Everyone is settled up.'];
+  return [...summary, ...(await claimLine(deps, groupId))].join('\n');
 }
 
 async function settleText(store: Store, groupId: string): Promise<string> {

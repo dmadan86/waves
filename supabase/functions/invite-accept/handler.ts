@@ -184,7 +184,38 @@ export async function handleInviteAccept(
     /** The join took the placeholder added with the caller's own address. */
     let tookPlaceholder = false;
 
-    if (body.claimMemberId) {
+    // A Telegram group has no admin to ask (the bot made it, created_by is null), so a
+    // claim would wait forever. The link only appears in that chat, so the claim is
+    // taken on the spot, like a placeholder added with your own address.
+    const adminless =
+      Boolean(body.claimMemberId) &&
+      !(members ?? []).some((m) => m.role === 'admin' && m.profile_id !== null) &&
+      Boolean(
+        (
+          await service
+            .from('telegram_chats')
+            .select('chat_id')
+            .eq('group_id', invite.group_id)
+            .maybeSingle()
+        ).data,
+      );
+
+    if (adminless) {
+      const ghost = (members ?? []).find(
+        (member) => member.id === body.claimMemberId && member.profile_id === null,
+      );
+      const { data: taken } = ghost
+        ? await service.rpc('waves_take_own_placeholder', {
+            p_member_id: ghost.id,
+            p_profile_id: profileId,
+          })
+        : { data: false };
+      if (taken !== true) {
+        throw new HttpError(409, 'NOT_CLAIMABLE', 'That place is no longer free to claim');
+      }
+      memberId = ghost!.id;
+      tookPlaceholder = true;
+    } else if (body.claimMemberId) {
       const ghost = (members ?? []).find(
         (member) => member.id === body.claimMemberId && member.profile_id === null,
       );

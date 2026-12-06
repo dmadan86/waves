@@ -36,7 +36,8 @@ interface Options {
   vendorInvite?: boolean;
   anonymous?: boolean | null;
   noUser?: boolean;
-  members?: { id: string; ghost_name: string | null; profile_id: string | null }[];
+  telegram?: boolean;
+  members?: { id: string; ghost_name: string | null; profile_id: string | null; role?: string }[];
   joinResult?: { data: unknown; error: { message: string } | null };
   claimResult?: { data: unknown; error: { message: string } | null };
 }
@@ -49,6 +50,7 @@ function harness(options: Options = {}) {
     if (name === 'waves_request_member_claim') {
       return options.claimResult ?? { data: { ok: true, claim_id: 'c-1' }, error: null };
     }
+    if (name === 'waves_take_own_placeholder') return { data: true, error: null };
     return { data: null, error: null };
   });
   const inserts: { table: string; row: unknown }[] = [];
@@ -62,15 +64,19 @@ function harness(options: Options = {}) {
       is: self,
       maybeSingle: async () => ({
         data:
-          state.name === 'invites'
-            ? { ...INVITE, company_vendor_id: options.vendorInvite ? 'v-1' : null }
-            : {
-                id: 'g-1',
-                name: 'Goa',
-                cover_emoji: null,
-                default_currency: 'INR',
-                type: options.company ? 'company' : 'trip',
-              },
+          state.name === 'telegram_chats'
+            ? options.telegram
+              ? { chat_id: 1 }
+              : null
+            : state.name === 'invites'
+              ? { ...INVITE, company_vendor_id: options.vendorInvite ? 'v-1' : null }
+              : {
+                  id: 'g-1',
+                  name: 'Goa',
+                  cover_emoji: null,
+                  default_currency: 'INR',
+                  type: options.company ? 'company' : 'trip',
+                },
         error: null,
       }),
       insert: async (row: unknown) => {
@@ -313,4 +319,37 @@ it('picking your own name when it was added with your address joins at once, not
   const body = await response.json();
   expect(body).toMatchObject({ memberId: 'm-sam', claimed: true });
   expect(body.pending).toBeUndefined();
+});
+
+describe('a Telegram group has no admin, so a claim is taken at once', () => {
+  const ghosts = [{ id: 'm-sam', ghost_name: 'Sam', profile_id: null, role: 'member' }];
+
+  it('takes the ghost without asking an admin', async () => {
+    const { deps, rpc } = harness({ telegram: true, members: ghosts });
+    const response = await handleInviteAccept(
+      post({ token: 't', mode: 'join', claimMemberId: 'm-sam' }),
+      deps,
+    );
+    expect(await response.json()).toMatchObject({ memberId: 'm-sam', claimed: true });
+    expect(rpc).toHaveBeenCalledWith('waves_take_own_placeholder', {
+      p_member_id: 'm-sam',
+      p_profile_id: 'u-1',
+    });
+    expect(rpc).not.toHaveBeenCalledWith('waves_request_member_claim', expect.anything());
+  });
+
+  it('still asks when the Telegram group has a real admin', async () => {
+    const { deps, rpc } = harness({
+      telegram: true,
+      members: [...ghosts, { id: 'm-a', ghost_name: null, profile_id: 'p-a', role: 'admin' }],
+    });
+    await handleInviteAccept(post({ token: 't', mode: 'join', claimMemberId: 'm-sam' }), deps);
+    expect(rpc).toHaveBeenCalledWith('waves_request_member_claim', expect.anything());
+  });
+
+  it('still asks in an ordinary group with no admin on the row', async () => {
+    const { deps, rpc } = harness({ members: ghosts });
+    await handleInviteAccept(post({ token: 't', mode: 'join', claimMemberId: 'm-sam' }), deps);
+    expect(rpc).toHaveBeenCalledWith('waves_request_member_claim', expect.anything());
+  });
 });

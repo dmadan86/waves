@@ -144,6 +144,28 @@ export function realStore(db: SupabaseClient): Store {
       return count ?? 0;
     },
 
+    async chatsCreatedSince(sinceIso) {
+      const { count, error } = await db
+        .from('telegram_chats')
+        .select('chat_id', { count: 'exact', head: true })
+        .gte('created_at', sinceIso);
+      if (error) throw Object.assign(new Error('db'), { code: error.code ?? 'DB' });
+      return count ?? 0;
+    },
+
+    async joinToken(groupId) {
+      const row = check(
+        await db.from('groups').select('join_token').eq('id', groupId).maybeSingle(),
+      ) as { join_token: string | null } | null;
+      if (row?.join_token) return row.join_token;
+      // The member-only `waves_ensure_group_join_token` needs auth.uid(); this service-role helper is what it calls.
+      const minted = await db.rpc('waves_new_group_join_token', {
+        p_group_id: groupId,
+        p_revoke_existing: false,
+      });
+      return check(minted) as string | null;
+    },
+
     async applyExpense(input: ApplyExpenseInput) {
       // The same builder and RPC `expense-write` and `/sync` use: one definition of a write.
       const { error } = await db.rpc(
