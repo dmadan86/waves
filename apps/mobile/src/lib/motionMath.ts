@@ -23,6 +23,20 @@ export function lerpBig(from: bigint, to: bigint, p: number): bigint {
 }
 
 /**
+ * One frame of a rolling figure: eased progress `p` from `from` to `to`, stepped in
+ * whole `unit`s (a currency's major unit) so a figure that ends without paise never
+ * flickers paise on the way. Lands exactly on `to`, whatever its remainder.
+ */
+export function rollFrame(from: bigint, to: bigint, p: number, unit = 1n): bigint {
+  if (p >= 1 || unit <= 0n) return to;
+  // Interpolate in minor units, snap to whole units, and never leave the [from, to] range.
+  const v = lerpBig(from, to, easeOutCubic(p));
+  const snapped = ((v + unit / 2n) / unit) * unit;
+  const [lo, hi] = from < to ? [from, to] : [to, from];
+  return snapped < lo ? lo : snapped > hi ? hi : snapped;
+}
+
+/**
  * How long the row at `index` waits before it arrives. Capped, so a long list
  * lands in a bounded window rather than staggering on for as long as it is.
  */
@@ -52,4 +66,9 @@ export function segmentWidth(count: number, width: number, inset = 0, gap = 0): 
 /** Where segment `index` starts, measured from the row's start edge (before any RTL mirroring). */
 export function segmentX(index: number, count: number, width: number, inset = 0, gap = 0): number {
   return inset + index * (segmentWidth(count, width, inset, gap) + gap);
+}
+
+/** A rolling counter never shows more than its current total (a period change can shrink the total mid-roll). */
+export function clampRolled(rolled: bigint, max: bigint): bigint {
+  return rolled > max ? max : rolled;
 }

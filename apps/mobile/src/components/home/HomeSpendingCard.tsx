@@ -17,6 +17,7 @@ import { iconSize, Row, Skeleton, Text, useTheme } from '@waves/ui';
 import { builtinCategoryLabel, CategoryBadge } from '@/components/Category';
 import { StandardCard } from '@/components/standard';
 import { fill, useStrings } from '@/i18n';
+import { useRollingAmount } from '@/lib/anim';
 import { wholeAmount } from '@/lib/homeToday';
 import { homeSpending } from '@/lib/homeSpending';
 import { switchTab } from '@/lib/navigation';
@@ -24,6 +25,31 @@ import { BALANCE_MASK } from '@/components/home/ScenicBalanceCard';
 
 const RING = 64;
 const STROKE = 7;
+
+/** The big figure, with its own rolling hook so each animation frame re-renders only this label. */
+function SpentFigure({
+  spent,
+  currency,
+  hidden,
+  locale,
+}: {
+  spent: bigint;
+  currency: string;
+  hidden: boolean;
+  locale: string;
+}) {
+  const rolled = useRollingAmount(spent, currency);
+  return (
+    <Text
+      numberOfLines={1}
+      adjustsFontSizeToFit
+      minimumFontScale={0.6}
+      style={{ fontSize: 28, lineHeight: 34, fontWeight: '800' }}
+    >
+      {hidden ? BALANCE_MASK : wholeAmount(rolled < 0n ? -rolled : rolled, currency, locale)}
+    </Text>
+  );
+}
 
 export function HomeSpendingCard({
   txns,
@@ -73,14 +99,7 @@ export function HomeSpendingCard({
                 <Skeleton width={120} height={26} />
               </View>
             ) : (
-              <Text
-                numberOfLines={1}
-                adjustsFontSizeToFit
-                minimumFontScale={0.6}
-                style={{ fontSize: 28, lineHeight: 34, fontWeight: '800' }}
-              >
-                {show(spent)}
-              </Text>
+              <SpentFigure spent={spent} currency={currency} hidden={hidden} locale={locale} />
             )}
             {loading ? null : s.delta !== null && s.delta !== 0n ? (
               <Row style={{ alignItems: 'center', gap: 4 }}>

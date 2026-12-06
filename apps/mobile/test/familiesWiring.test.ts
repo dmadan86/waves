@@ -2,7 +2,7 @@
  * The three places the family lens is wired into screens that cannot be
  * rendered here (the same source-text approach as balancesSettleOneTab):
  * the expense draft keeps the People/Families choice and the saved units
- * snapshot, the Balances lens names the viewer for their own family, and the
+ * snapshot, the Balances lens settles settler to settler, and the
  * delete-group warning lists the families' debts under the Balances labels.
  */
 
@@ -24,11 +24,21 @@ describe('families wiring', () => {
     expect(source).toMatch(/setSplitBy\(draft\.splitBy \?\? 'people'\)/);
   });
 
-  it('names the viewer for their own family in the Balances lens, and pends by family', () => {
+  it('settles settler to settler in both lenses, and pends by family', () => {
     const source = read('app/group/[id]/index.tsx');
-    expect(source).toMatch(/familyTransfers\(ledger\.net, units, ledger\.myMemberId\)/);
+    // Only a family's settler pays or collects for it (owner rule), and the
+    // People lens must not bring back per-person payments a settler has paid.
+    const lens = source.slice(source.indexOf('const lensLedger = useMemo('));
+    expect(lens.slice(0, lens.indexOf(');'))).toMatch(
+      /familyPlan\s*\?[\s\S]*?familyTransfers\(ledger\.net, units\)[\s\S]*\[familyPlan, ledger, units\]/,
+    );
     expect(source).toMatch(
-      /familyLens\s*\? \(memberId: string\) => unitOf\(units, memberId\) \?\? memberId\s*: undefined/,
+      /familyPlan\s*\? \(memberId: string\) => unitOf\(units, memberId\) \?\? memberId\s*: undefined/,
+    );
+    // Neither the hero nor the pending screen offers a payer their own payment to confirm.
+    expect(source).toContain('awaitingMyConfirm(settlements.data ?? [], ledger)');
+    expect(read('app/group/[id]/pending.tsx')).toContain(
+      'awaitingMyConfirm(settlements.data ?? [], ledger)',
     );
   });
 

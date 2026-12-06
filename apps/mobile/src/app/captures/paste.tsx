@@ -106,6 +106,7 @@ import { plural, useStrings, type UiStrings } from '@/i18n';
 import { useAuth } from '@/lib/auth';
 import { useBottomClearance } from '@/lib/clearance';
 import { useToast } from '@/lib/toast';
+import { smsParseContext } from '@/lib/smsContext';
 import { friendlyError } from '@/lib/errors';
 import { useGuestGuard } from '@/lib/guestGuard';
 import { router } from '@/lib/navigation';
@@ -497,7 +498,9 @@ function PasteMessages(): React.JSX.Element {
   const accent = theme.scheme === 'dark' ? theme.color.brand : SPEC_ACCENT;
   const clearance = useBottomClearance(theme.spacing.xl);
   const { t, locale } = useStrings();
-  const { session } = useAuth();
+  const { session, profile } = useAuth();
+  const countryCode = profile?.country_code ?? null;
+  const smsContext = useMemo(() => smsParseContext(countryCode), [countryCode]);
   const ownerId = session?.user?.id ?? '';
   const guard = useGuestGuard();
   const toast = useToast();
@@ -552,7 +555,7 @@ function PasteMessages(): React.JSX.Element {
     }, []),
   );
 
-  const pastedBlocks = useMemo(() => splitMessages(blob), [blob]);
+  const pastedBlocks = useMemo(() => splitMessages(blob, smsContext), [blob, smsContext]);
   const pasted = useMemo(
     () =>
       pastedBlocks.map((body) => ({
@@ -568,19 +571,20 @@ function PasteMessages(): React.JSX.Element {
   // Read first, so that when the same message is both read and pasted the read
   // one wins the dedupe — and therefore the stricter no-body rule applies.
   const candidates = useMemo(
-    () => proposeFromSms([...readMessages, ...pasted]),
-    [readMessages, pasted],
+    () => proposeFromSms([...readMessages, ...pasted], { context: smsContext }),
+    [readMessages, pasted, smsContext],
   );
 
   // Which of these came out of the inbox. Computed from the read messages alone
   // rather than inferred from what is missing, so a body can never be attached
   // to a read draft by an accident of ordering.
   const readKeys = useMemo(
-    () => new Set(proposeFromSms(readMessages).map((item) => item.dedupeKey)),
-    [readMessages],
+    () =>
+      new Set(proposeFromSms(readMessages, { context: smsContext }).map((item) => item.dedupeKey)),
+    [readMessages, smsContext],
   );
 
-  const bodies = useMemo(() => bodiesByKey(pasted), [pasted]);
+  const bodies = useMemo(() => bodiesByKey(pasted, smsContext), [pasted, smsContext]);
 
   // Drafts already waiting in Review, by the key of the message behind them.
   // Named rather than hidden: a re-paste that silently showed fewer rows than
@@ -610,7 +614,10 @@ function PasteMessages(): React.JSX.Element {
   // How many pasted blocks produced nothing. Only pasted ones are counted: a
   // read window sweeps up every message in it, most of which are not payments,
   // and "412 of those were not payments" would be noise rather than news.
-  const notPayments = useMemo(() => unreadableCount(pastedBlocks), [pastedBlocks]);
+  const notPayments = useMemo(
+    () => unreadableCount(pastedBlocks, smsContext),
+    [pastedBlocks, smsContext],
+  );
 
   const chosen = useMemo(() => {
     const keys = new Set<string>();
@@ -701,7 +708,7 @@ function PasteMessages(): React.JSX.Element {
     if (guard.blockWrite()) return;
     if (!ownerId) return;
 
-    const drafts = planSmsDrafts({ candidates: fresh, chosen, readKeys, bodies });
+    const drafts = planSmsDrafts({ candidates: fresh, chosen, readKeys, bodies, countryCode });
     if (drafts.length === 0) return;
 
     setSaving(true);
@@ -737,6 +744,7 @@ function PasteMessages(): React.JSX.Element {
     }
   }, [
     bodies,
+    countryCode,
     chosen,
     createCapture,
     fresh,

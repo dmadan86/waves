@@ -8388,6 +8388,11 @@ export interface UiStrings {
     byPeople: string;
     byFamilies: string;
     byFamily: string;
+    /** Group header for a family member who is not its settler: "{name} settles for your family". */
+    settlesForYou: string;
+    /** Group header verdicts for a family's settler, who carries the family's balance. */
+    familyOwes: string;
+    familyIsOwed: string;
     byPerson: string;
     partOf: string;
     couldNotSave: string;
@@ -17451,6 +17456,9 @@ const en: UiStrings = {
     byPeople: 'People',
     byFamilies: 'Families',
     byFamily: 'By family',
+    settlesForYou: '{name} settles for your family',
+    familyOwes: 'Your family owes',
+    familyIsOwed: 'Your family is owed',
     byPerson: 'By person',
     partOf: 'Part of {name} — the family settles together',
     couldNotSave: 'Could not save the families.',
@@ -26601,6 +26609,9 @@ const ta: UiStrings = {
     byPeople: 'நபர்கள்',
     byFamilies: 'குடும்பங்கள்',
     byFamily: 'குடும்ப வாரியாக',
+    settlesForYou: '{name} உங்கள் குடும்பத்திற்காகத் தீர்க்கிறார்',
+    familyOwes: 'உங்கள் குடும்பம் தர வேண்டியது',
+    familyIsOwed: 'உங்கள் குடும்பத்திற்கு வர வேண்டியது',
     byPerson: 'நபர் வாரியாக',
     partOf: '{name} குடும்பத்தில் — குடும்பம் ஒன்றாகத் தீர்த்துக்கொள்கிறது',
     couldNotSave: 'குடும்பங்களைச் சேமிக்க முடியவில்லை.',
@@ -35583,6 +35594,9 @@ const hi: UiStrings = {
     byPeople: 'लोग',
     byFamilies: 'परिवार',
     byFamily: 'परिवार के हिसाब से',
+    settlesForYou: '{name} आपके परिवार के लिए हिसाब चुकाते हैं',
+    familyOwes: 'आपके परिवार को देना है',
+    familyIsOwed: 'आपके परिवार को मिलना है',
     byPerson: 'व्यक्ति के हिसाब से',
     partOf: '{name} का हिस्सा — परिवार साथ में हिसाब चुकाता है',
     couldNotSave: 'परिवार सहेजे नहीं जा सके।',
@@ -45390,6 +45404,9 @@ const ar: UiStrings = {
     byPeople: 'الأشخاص',
     byFamilies: 'العائلات',
     byFamily: 'حسب العائلة',
+    settlesForYou: '{name} يسدّد عن عائلتك',
+    familyOwes: 'على عائلتك',
+    familyIsOwed: 'لعائلتك',
     byPerson: 'حسب الشخص',
     partOf: 'ضمن {name} — تسدّد العائلة معًا',
     couldNotSave: 'تعذّر حفظ العائلات.',

@@ -1821,6 +1821,28 @@ export async function scanReceipt(input: {
   return data as ScanResult;
 }
 
+/**
+ * Read a bill that has no group yet (the capture screen). The photo rides in the
+ * request, nothing is stored or recorded, and the caller's own monthly scan
+ * quota applies, as for a group scan.
+ */
+export async function scanReceiptNoGroup(input: {
+  base64: string;
+  mimeType?: string | null;
+  currency?: string;
+}): Promise<Omit<ScanResult, 'receiptId'>> {
+  const { data, error } = await backend.functions.invoke('receipt-parse', {
+    body: {
+      imageBase64: input.base64,
+      imageMime: normaliseImageMime(input.mimeType),
+      source: 'camera',
+      currency: input.currency ?? fallbackCurrency(),
+    },
+  });
+  if (error) throw new Error(await readFunctionError(error));
+  return data as Omit<ScanResult, 'receiptId'>;
+}
+
 /** A pasted Swiggy/Zomato/WhatsApp bill — no photograph involved. */
 export async function scanReceiptText(input: {
   groupId: string;

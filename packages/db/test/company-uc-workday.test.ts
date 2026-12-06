@@ -230,7 +230,8 @@ describe('attendance', () => {
     }));
   it('C0196 Sunday marks count as normal days (no weekly-off rule)', () =>
     scenario(async () => {
-      let d = day(0);
+      // Start from yesterday: on a Sunday, today already carries the fixture's own attendance.
+      let d = day(1);
       while (new Date(`${d}T00:00:00Z`).getUTCDay() !== 0) {
         const x = new Date(`${d}T00:00:00Z`);
         x.setUTCDate(x.getUTCDate() - 1);

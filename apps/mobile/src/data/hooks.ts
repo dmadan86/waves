@@ -55,6 +55,11 @@ import {
   rowsFor,
   simplifyKeepingGhostsDirect,
   SyncTable,
+  familyTransfers,
+  hasFamilies,
+  memberSettleView,
+  memberSettleBuckets,
+  confirmsFor,
   type CatalogEntry,
   type CategoryMeta,
   type CategoryTagRow,
@@ -638,19 +643,19 @@ export function useHomeSummary(profileId: string | null) {
         isViewer(member, profileId),
       );
       if (mine) {
-        const groupBalance = net.get(currency)?.get(mine.id) ?? 0n;
+        // With families, the settler carries the family's balance and the rest
+        // of the family none (`memberSettleView`), in every currency.
+        const myBalances = memberSettleBuckets(net, group.units, mine.id).balances;
+        const groupBalance = myBalances.get(currency) ?? 0n;
         byGroup.set(group.id, groupBalance);
         currencyByGroup.set(group.id, currency);
         myBuckets.push([currency, groupBalance]);
         // Every other bucket I hold here too: a ₫ bill with no rate still
         // leaves me owing ₫, and the headline total must say so.
-        for (const [bucketCurrency, perMember] of net) {
+        for (const [bucketCurrency, balance] of myBalances) {
           if (bucketCurrency === currency) continue;
-          const balance = perMember.get(mine.id) ?? 0n;
-          if (balance !== 0n) {
-            myBuckets.push([bucketCurrency, balance]);
-            openOtherCurrency.add(group.id);
-          }
+          myBuckets.push([bucketCurrency, balance]);
+          openOtherCurrency.add(group.id);
         }
         for (const snapshot of snapshots) {
           if (snapshot.deletedAt) continue;
@@ -1059,7 +1064,12 @@ function useBalanceContributions(profileId: string | null) {
       );
 
       const activity = lastActivityByMember(snapshots, settlementSnapshots);
-      const edges = computePairwiseBalances(settleSnapshots, settlementSnapshots);
+      // With families the group settles family to family, settler to settler:
+      // only a settler is on these lines, so a family debt is counted once and
+      // is gone for everyone once paid (per-person edges would keep it).
+      const edges = hasFamilies(group.units)
+        ? familyTransfers(computeNetBalances(settleSnapshots, settlementSnapshots), group.units)
+        : computePairwiseBalances(settleSnapshots, settlementSnapshots);
 
       for (const edge of edges) {
         // Keep only the edges I am on, oriented from my side: they owe me is
@@ -1202,19 +1212,24 @@ export function usePairBalances(profileId: string | null, personKey: string): Lo
             }) as unknown as SettlementRow[])) as unknown as SettlementRow[],
       );
       const simplifies = group.simplify_debts === true;
+      const familyPlan = hasFamilies(group.units)
+        ? familyTransfers(computeNetBalances(ledgerSnapshots, settlements), group.units)
+        : null;
       inputs.push({
         groupId: group.id,
-        simplify: simplifies,
+        simplify: simplifies || familyPlan !== null,
         viewerMemberId: me.id,
         otherMemberIds: others.map((member) => member.id),
         edges: computePairwiseBalances(ledgerSnapshots, settlements),
-        suggested: simplifies
-          ? simplifyKeepingGhostsDirect(
-              computeNetBalances(ledgerSnapshots, settlements),
-              computePairwiseBalances(ledgerSnapshots, settlements),
-              new Set(members.filter(isGhost).map((member) => member.id)),
-            )
-          : null,
+        suggested:
+          familyPlan ??
+          (simplifies
+            ? simplifyKeepingGhostsDirect(
+                computeNetBalances(ledgerSnapshots, settlements),
+                computePairwiseBalances(ledgerSnapshots, settlements),
+                new Set(members.filter(isGhost).map((member) => member.id)),
+              )
+            : null),
       });
       metas.set(group.id, {
         groupId: group.id,
@@ -1629,6 +1644,17 @@ export interface GroupLedger {
   transfers: Transfer[];
   myMemberId: MemberId | null;
   myBalance: bigint;
+  /** The currency `myBalance` is in: the group's, unless the viewer is square
+   *  there and open in another. */
+  myCurrency: string;
+  /** In a family but not its settler: who settles for the viewer's family
+   *  (`myBalance` is then 0). Null otherwise. */
+  familySettler: MemberId | null;
+  /** The viewer is their family's settler, so `myBalance` is the family's. */
+  forFamily: boolean;
+  /** Payees whose payments the viewer may confirm: themselves, plus their
+   *  family's settler when that settler has no account. */
+  confirmsFor: ReadonlySet<MemberId>;
   /** Whether the WHOLE group is square — every member, in every currency (A49).
    *  Not a gate on deleting a group any more, but the reason the delete
    *  confirmation has to spell out which debts are about to vanish. */
@@ -1700,9 +1726,18 @@ export function useGroupLedger(groupId: string, myProfileId: string | null): Gro
 
     const myMemberId =
       (members.data ?? []).find((member) => isViewer(member, myProfileId))?.id ?? null;
-    const myBalance = myMemberId ? (computed.get(myMemberId) ?? 0n) : 0n;
+    // Families settle as one: the settler carries the family's balance, the
+    // rest of the family is told who settles for them.
+    const units = group.data?.units;
+    // Every currency counts: a family square in the group currency but owing
+    // in another is not settled, so the header names that other bucket.
+    const mine = myMemberId ? memberSettleBuckets(net, units, myMemberId) : null;
+    const myCurrency =
+      mine && !mine.balances.has(currency) ? ([...mine.balances.keys()][0] ?? currency) : currency;
+    const myBalance = mine?.balances.get(myCurrency) ?? 0n;
     const myPending = myMemberId
-      ? (withPending.get(currency)?.get(myMemberId) ?? 0n) - myBalance
+      ? memberSettleView(withPending.get(myCurrency) ?? new Map(), units, myMemberId).balance -
+        myBalance
       : 0n;
 
     // Cross-check against what the database derived independently, but only
@@ -1743,6 +1778,14 @@ export function useGroupLedger(groupId: string, myProfileId: string | null): Gro
       transfers,
       myMemberId,
       myBalance,
+      myCurrency,
+      familySettler: mine?.settler ?? null,
+      forFamily: mine?.forFamily ?? false,
+      confirmsFor: myMemberId
+        ? confirmsFor(units, myMemberId, (id) =>
+            (members.data ?? []).some((member) => member.id === id && !isGhost(member)),
+          )
+        : new Set<MemberId>(),
       groupSettled,
       pending: myPending,
       convertsToGroupCurrency,

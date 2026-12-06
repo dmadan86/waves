@@ -6,26 +6,43 @@ import { Pressable, View } from 'react-native';
 
 import { directionalIcon, iconSize, Row, Text, useTheme } from '@waves/ui';
 
+import { useRollingAmount } from '@/lib/anim';
+import { clampRolled } from '@/lib/motionMath';
 import { CalmBar } from '@/components/calm/SummaryLine';
 import { CalmButton } from '@/components/calm/NeedsYouCard';
 
 export function RentSummaryCard({
   label,
-  amount,
-  sub,
+  received,
+  currency,
+  formatAmount,
+  expectedText,
+  paid,
+  paidTotal,
+  paidSub,
   ratio,
   count,
   countLabel,
 }: {
   label: string;
-  /** "₹0 / ₹30,500". */
-  amount: string;
-  sub: string;
+  received: bigint;
+  currency: string;
+  formatAmount: (n: bigint) => string;
+  /** The formatted expected total, shown after the rolling received figure. */
+  expectedText: string;
+  paid: number;
+  paidTotal: number;
+  paidSub: (paid: string, count: string) => string;
   ratio: number;
   count: number;
   countLabel: string;
 }) {
   const theme = useTheme();
+  // The rolling hooks live here so each animation frame re-renders only this card.
+  const rolledReceived = useRollingAmount(received, currency);
+  const rolledPaid = useRollingAmount(BigInt(paid));
+  const amount = `${formatAmount(rolledReceived)} / ${expectedText}`;
+  const sub = paidSub(String(clampRolled(rolledPaid, BigInt(paidTotal))), String(paidTotal));
   return (
     <Row
       accessible

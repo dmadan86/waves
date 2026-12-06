@@ -46,6 +46,7 @@ import {
   unitOf,
   usableFx,
   type CurrencyCode,
+  confirmsFor,
 } from '@waves/core';
 
 import { AppFrame } from '@/components/AppFrame';
@@ -55,7 +56,6 @@ import { waves } from '@/lib/waves';
 import { money } from '@/lib/money';
 import { useStrings } from '@/i18n-context';
 import { friendlyError } from '@/lib/errors';
-import { useFlagEnabled } from '@/lib/flags';
 import { openSettlements, pendingPairKey, settlementActions } from '@/lib/settlementActions';
 
 export default function SettlePage() {
@@ -189,7 +189,6 @@ function GroupSettle({
   const [openSettle, setOpenSettle] = useState<string | null>(null);
   const [error, setError] = useState<string | null>(null);
   const [inviteName, setInviteName] = useState<string | null>(null);
-  const familiesOn = useFlagEnabled('group_units');
 
   useEffect(() => {
     // The component is keyed by group id, so a group switch remounts with
@@ -221,6 +220,11 @@ function GroupSettle({
 
   const byId = useMemo(() => new Map(members.map((member) => [member.id, member])), [members]);
   const myMemberId = members.find((member) => member.profile_id === profileId)?.id ?? null;
+  const mayConfirmFor = myMemberId
+    ? confirmsFor(group.units, myMemberId, (id) =>
+        members.some((member) => member.id === id && member.profile_id !== null),
+      )
+    : new Set<string>();
 
   const ledger = useMemo(
     () =>
@@ -243,10 +247,11 @@ function GroupSettle({
   }
 
   // Families settle as one: the lines are family to family, named by their
-  // heads, except the reader's own family, which names the reader: whoever pays records it.
+  // settlers, so only a settler pays or collects for a family.
   const units = group.units ?? null;
-  const familyLens = familiesOn && hasFamilies(units);
-  const transfers = familyLens ? familyTransfers(ledger.net, units, myMemberId) : ledger.transfers;
+  // Stored families decide the plan (as on Home), not the flag.
+  const familyLens = hasFamilies(units);
+  const transfers = familyLens ? familyTransfers(ledger.net, units) : ledger.transfers;
   const labelFor = (member: MemberRow | undefined) =>
     member
       ? familyLens
@@ -525,7 +530,7 @@ function GroupSettle({
           </div>
           <div className="list">
             {pending.map((settlement) => {
-              const actions = settlementActions(settlement, myMemberId);
+              const actions = settlementActions(settlement, myMemberId, mayConfirmFor);
               // The row is about the other person: whoever is not the reader.
               const other = byId.get(
                 actions.canConfirm || actions.canDispute
