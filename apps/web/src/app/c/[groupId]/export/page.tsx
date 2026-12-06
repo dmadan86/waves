@@ -2,6 +2,7 @@
 
 import { useMemo, useState } from 'react';
 import { useParams } from 'next/navigation';
+import * as XLSX from 'xlsx';
 
 import {
   companyTagLabel,
@@ -17,9 +18,11 @@ import { fill } from '@/i18n';
 import {
   buildCompanyExport,
   buildCompanyExportCsv,
+  companyExportSheets,
   renderCompanyExportHtml,
   type CompanyExportLabels,
 } from '@/lib/company/export';
+import { exportFormatLabel } from '@/lib/company/b510Strings';
 import { printHtml, downloadText } from '@/lib/company/print';
 import { periodRange, type CompanyPeriod } from '@/lib/company/period';
 import { parseCompanyTags } from '@/lib/company/settings';
@@ -29,7 +32,7 @@ import { NO_QUEUE, useSync } from '@/lib/sync';
 
 type Report = 'summary' | 'attendance' | 'payments' | 'tasks';
 type Range = CompanyPeriod | 'custom';
-type Format = 'pdf' | 'csv';
+type Format = 'pdf' | 'csv' | 'xlsx';
 const PAYMENT_KINDS = ['advance', 'wages', 'wage_payment', 'reimbursement'];
 
 export default function CompanyExportPage() {
@@ -286,7 +289,14 @@ export default function CompanyExportPage() {
           .toLowerCase()
           .replace(/[^\p{L}\p{N}]+/gu, '-')
           .slice(0, 40);
-        downloadText(`waves-${slug}-${report}.csv`, buildCompanyExportCsv(model), 'text/csv');
+        if (format === 'csv') {
+          downloadText(`waves-${slug}-${report}.csv`, buildCompanyExportCsv(model), 'text/csv');
+        } else {
+          const book = XLSX.utils.book_new();
+          for (const sheet of companyExportSheets(model))
+            XLSX.utils.book_append_sheet(book, XLSX.utils.aoa_to_sheet(sheet.rows), sheet.name);
+          XLSX.writeFile(book, `waves-${slug}-${report}.xlsx`);
+        }
       }
     } catch {
       setError(e.g_exportFailed);
@@ -344,6 +354,7 @@ export default function CompanyExportPage() {
             [
               ['pdf', e.print],
               ['csv', 'CSV'],
+              ['xlsx', exportFormatLabel(locale)],
             ],
             format,
             setFormat,

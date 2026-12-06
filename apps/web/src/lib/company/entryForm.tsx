@@ -2,7 +2,7 @@
 
 /**
  * Add / edit one company entry (web port of mobile company-entry.tsx). Same payload
- * as the phone. Skipped: custom tags, per-tag units/quantity, wages screen link.
+ * as the phone. Skipped: wages screen link.
  */
 import { useState } from 'react';
 import { useRouter, useSearchParams } from 'next/navigation';
@@ -16,6 +16,11 @@ import {
   formatMinorInput,
   gstFromInclusive,
   materialiseCompanyProjects,
+  MutationKind,
+  mergeCompanyTags,
+  slugifyTagKey,
+  COMPANY_TAG_KEY_RE,
+  type CompanyTag,
   mileageAmount,
   normaliseDecimalInput,
   normaliseGstin,
@@ -30,6 +35,8 @@ import {
 } from '@waves/core';
 
 import { fill } from '@/i18n';
+import { b58 } from './b58Strings';
+import { useLocalized } from './localized';
 import { useSync, NO_QUEUE } from '@/lib/sync';
 import { money } from '@/lib/money';
 import { memberName, todayIso, useCompanyView } from './view';
@@ -59,7 +66,8 @@ export function CompanyEntryForm({ groupId, entry }: { groupId: string; entry?: 
   const s = useEntryStrings();
   const router = useRouter();
   const params = useSearchParams();
-  const { mirror } = useSync();
+  const { mirror, mutate } = useSync();
+  const B = useLocalized(b58);
   const view = useCompanyView(groupId);
   const actions = useEntryActions(groupId);
   const currency = view.currency as CurrencyCode;
@@ -100,13 +108,36 @@ export function CompanyEntryForm({ groupId, entry }: { groupId: string; entry?: 
 
   const [pickedTag, setPickedTag] = useState<string | null>(entry?.category ?? null);
   const category = pickedTag ?? (paidByCompany ? 'materials' : 'other');
-  const tagKeys = [
-    ...(paidByCompany ? COMPANY_PAID_TAGS : BUILTIN_COMPANY_TAGS),
-    ...(pickedTag &&
-    !(paidByCompany ? COMPANY_PAID_TAGS : BUILTIN_COMPANY_TAGS).includes(pickedTag as never)
-      ? [pickedTag]
-      : []),
-  ] as string[];
+  // The company's shared tags (with their units) lead; the built-in list is the fallback.
+  const sharedTags: readonly CompanyTag[] = mergeCompanyTags(
+    (view.group as { company_tags?: readonly CompanyTag[] } | null)?.company_tags ?? [],
+    [],
+  );
+  const base: readonly string[] = paidByCompany
+    ? COMPANY_PAID_TAGS
+    : [
+        ...new Set([
+          ...sharedTags.filter((t) => !t.hidden).map((t) => t.key),
+          ...BUILTIN_COMPANY_TAGS,
+        ]),
+      ];
+  const tagKeys = [...base, ...(pickedTag && !base.includes(pickedTag) ? [pickedTag] : [])];
+  const tagUnit = paidByCompany ? null : (sharedTags.find((t) => t.key === category)?.unit ?? null);
+  const tagLabel = (k: string) => companyTagLabel(k, sharedTags);
+  const [qty, setQty] = useState('');
+  const [newTag, setNewTag] = useState('');
+  const addTag = async (): Promise<void> => {
+    const label = newTag.trim().slice(0, 40);
+    const key = slugifyTagKey(label);
+    if (!label || !COMPANY_TAG_KEY_RE.test(key)) return;
+    try {
+      await mutate(MutationKind.CompanyTagAdd, groupId, { key, label });
+      setPickedTag(key);
+      setNewTag('');
+    } catch (e) {
+      setError(e instanceof Error && e.message ? e.message : s.couldNotSave);
+    }
+  };
 
   const [amountText, setAmountText] = useState(
     entry ? formatMinorInput(entry.amount, currency) : '',
@@ -238,6 +269,7 @@ export function CompanyEntryForm({ groupId, entry }: { groupId: string; entry?: 
   const addAnother = (): void => {
     setAmountText('');
     setPickedTag(null);
+    setQty('');
     setNote('');
     setPhotos([]);
     setDate(todayIso());
@@ -284,7 +316,17 @@ export function CompanyEntryForm({ groupId, entry }: { groupId: string; entry?: 
       ...(paidByCompany && !editing ? { paidByCompany: true } : {}),
       amount: total.toString(),
       occurredOn: date,
-      note: note.trim().slice(0, 500) || null,
+      // No column for quantity: it rides in the note ("20 bag · site 2"), as on the phone.
+      note:
+        [
+          !paidByCompany && kind === 'expense' && tagUnit && qty.trim() && !byKm
+            ? `${qty.trim()} ${tagUnit}`
+            : '',
+          note.trim(),
+        ]
+          .filter(Boolean)
+          .join(' · ')
+          .slice(0, 500) || null,
       ...(kind === 'expense' ? { category } : {}),
       ...(byDays
         ? { calcMode: 'days_rate' as const, days: days.trim(), rateMinor: rate.toString() }
@@ -342,7 +384,7 @@ export function CompanyEntryForm({ groupId, entry }: { groupId: string; entry?: 
         }
       }
       setSaved(
-        `${fmt(total)} · ${kind === 'expense' ? companyTagLabel(category, []) : s.kinds[kind]}${photoFailed ? ` (${s.photoFailed})` : ''}`,
+        `${fmt(total)} · ${kind === 'expense' ? tagLabel(category) : s.kinds[kind]}${photoFailed ? ` (${s.photoFailed})` : ''}`,
       );
     } catch (e) {
       setError(e instanceof Error && e.message ? e.message : s.couldNotSave);
@@ -446,11 +488,36 @@ export function CompanyEntryForm({ groupId, entry }: { groupId: string; entry?: 
             <select value={category} onChange={(e) => setPickedTag(e.target.value)}>
               {tagKeys.map((k) => (
                 <option key={k} value={k}>
-                  {companyTagLabel(k, [])}
+                  {tagLabel(k)}
                 </option>
               ))}
             </select>
           </label>
+          {!paidByCompany && !entry ? (
+            <div style={{ display: 'flex', gap: 8, flexWrap: 'wrap' }}>
+              <input
+                value={newTag}
+                maxLength={40}
+                placeholder={B.newTag}
+                aria-label={B.newTag}
+                onChange={(e) => setNewTag(e.target.value)}
+              />
+              <button
+                type="button"
+                className="btn soft"
+                disabled={!newTag.trim()}
+                onClick={() => void addTag()}
+              >
+                {B.addTag}
+              </button>
+            </div>
+          ) : null}
+          {tagUnit && !byKm && !entry ? (
+            <label>
+              {fill(B.quantity, { unit: tagUnit })}
+              <input inputMode="decimal" value={qty} onChange={(e) => setQty(e.target.value)} />
+            </label>
+          ) : null}
           {!paidByCompany && (category === 'fuel' || category === 'transport') ? (
             <label>
               {s.mileage}

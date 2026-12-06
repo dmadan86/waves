@@ -14,6 +14,8 @@ import {
 
 import { CompanyFrame } from '@/components/CompanyFrame';
 import { EmptyState } from '@/components/EmptyState';
+import { b58 } from '@/lib/company/b58Strings';
+import { useLocalized } from '@/lib/company/localized';
 import { categoryLabel, categoryLabels } from '@/lib/company/vendorCategories';
 import { useStrings } from '@/i18n-context';
 import { fill } from '@/i18n';
@@ -55,11 +57,16 @@ function List({ groupId }: { groupId: string }) {
   const [filter, setFilter] = useState<VendorFilter>('all');
   const [period, setPeriod] = useState<VendorPeriod>('month');
   const [query, setQuery] = useState('');
+  const [category, setCategory] = useState('');
+  const b = useLocalized(b58);
   const dash = useMemo(
     () => vendorDashboard(d.vendors.vendors, d.vendors.lines, todayIso(), period),
     [d.vendors.vendors, d.vendors.lines, period],
   );
-  const rows = filterVendorRows(dash.rows, filter, query);
+  const cats = [...new Set(dash.rows.flatMap((r) => r.vendor.categories))];
+  const rows = filterVendorRows(dash.rows, filter, query).filter(
+    (r) => !category || r.vendor.categories.includes(category),
+  );
   const periodLabel: Record<VendorPeriod, string> = {
     month: s.periodMonth,
     lastMonth: s.periodLast,
@@ -126,6 +133,20 @@ function List({ groupId }: { groupId: string }) {
             </option>
           ))}
         </select>
+        {cats.length > 1 ? (
+          <select
+            aria-label={b.categoryFilter}
+            value={category}
+            onChange={(e) => setCategory(e.target.value)}
+          >
+            <option value="">{b.allCategories}</option>
+            {cats.map((c) => (
+              <option key={c} value={c}>
+                {categoryLabel(c, categoryLabels(s))}
+              </option>
+            ))}
+          </select>
+        ) : null}
         <input
           type="search"
           aria-label={s.search}

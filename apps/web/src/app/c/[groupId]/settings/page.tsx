@@ -18,6 +18,7 @@ import {
   type CurrencyCode,
 } from '@waves/core';
 
+import { CapitalCaps } from '@/components/company/CapitalCaps';
 import { groupDistanceUnit } from '@/lib/company/distanceUnit';
 import { useCalendarStrings } from '@/lib/company/useCompanyStrings';
 import { CompanyPage, useCompanyText } from '@/components/CompanyPage';
@@ -534,7 +535,7 @@ export default function CompanySettingsPage() {
               <Section title={s.policiesTitle}>
                 <p className="faint">{s.policiesHint}</p>
                 {policies.rules.length === 0 ? <p className="muted">{s.policyNone}</p> : null}
-                {/* Working capital and company caps are edited in the mobile app. */}
+                {/* Working capital and company caps have their own panels below. */}
                 {policies.rules.map((rule) =>
                   rule.type === 'capital' || rule.type === 'company_cap' ? null : (
                     <div key={rule.id} className="row">
@@ -657,6 +658,14 @@ export default function CompanySettingsPage() {
                   </button>
                 </div>
               </Section>
+
+              <CapitalCaps
+                groupId={groupId}
+                policies={policies}
+                currency={currency}
+                disabled={busy || readOnly}
+                commit={commitRules}
+              />
 
               <Section title={s.departments}>
                 {departments.length === 0 ? <p className="muted">{s.departmentNone}</p> : null}

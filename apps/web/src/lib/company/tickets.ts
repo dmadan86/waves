@@ -8,6 +8,8 @@ import {
   escalatedTo,
   materialiseTickets,
   MutationKind,
+  ticketDueIn,
+  ticketSpan,
   ticketVisibleTo,
   type CompanyTicket,
   type CompanyTicketSetPayload,
@@ -130,3 +132,24 @@ export const ticketKinds = {
   comment: MutationKind.CompanyTicketCommentAdd,
   remove: MutationKind.CompanyTicketRemove,
 } as const;
+
+/** The due tile: how late (overdue) or how long left (due) in ms; null once the complaint is finished. */
+export function dueTile(
+  tk: Pick<CompanyTicket, 'status' | 'dueAt'>,
+  now: number,
+): { kind: 'overdue' | 'due'; ms: number } | null {
+  if (tk.status === 'resolved' || tk.status === 'closed' || !tk.dueAt) return null;
+  const ms = ticketDueIn(tk, now);
+  if (Number.isNaN(ms)) return null;
+  return { kind: ms < 0 ? 'overdue' : 'due', ms };
+}
+
+/** "17 days" with the right plural; hours and minutes keep the short unit text from `short`. */
+export function tileSpanText(
+  ms: number,
+  days: (n: number) => string,
+  short: (ms: number) => string,
+): string {
+  const { n, unit } = ticketSpan(ms);
+  return unit === 'd' ? days(n) : short(ms);
+}

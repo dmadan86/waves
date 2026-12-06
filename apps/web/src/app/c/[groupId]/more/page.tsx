@@ -6,6 +6,8 @@ import Link from 'next/link';
 import { CompanyFrame } from '@/components/CompanyFrame';
 import { Page } from '@/components/company/Bits';
 import { useStrings } from '@/i18n-context';
+import { filesStrings } from '@/lib/company/b57Strings';
+import { useLocalized } from '@/lib/company/localized';
 import { useCompanyView } from '@/lib/company/view';
 
 export default function CompanyMorePage() {
@@ -21,6 +23,7 @@ export default function CompanyMorePage() {
 function More({ groupId }: { groupId: string }) {
   const { t } = useStrings();
   const m = t.company.more;
+  const files = useLocalized(filesStrings);
   const view = useCompanyView(groupId);
   const base = `/c/${groupId}`;
   const owner = view.isOwner;
@@ -60,6 +63,7 @@ function More({ groupId }: { groupId: string }) {
       links: [
         { label: m.importData, path: 'import', show: owner },
         { label: m.exportData, path: 'export', show: admin },
+        { label: files.title, path: 'files', show: true },
         { label: m.storage, path: 'storage', show: owner },
         { label: m.settings, path: 'settings', show: owner },
       ],

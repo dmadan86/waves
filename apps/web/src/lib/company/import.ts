@@ -20,6 +20,7 @@ import {
   type ImportRow,
   type TableRead,
 } from '@waves/core';
+import * as XLSX from 'xlsx';
 
 export type FileFailure = 'too_large' | 'too_many_rows' | 'empty' | 'encoding' | 'unreadable';
 
@@ -33,7 +34,32 @@ export class ImportFileError extends Error {
 export function tableFromBytes(bytes: Uint8Array, name: string): TableRead {
   if (bytes.byteLength > MAX_IMPORT_BYTES) throw new ImportFileError('too_large');
   if (bytes.byteLength === 0) throw new ImportFileError('empty');
-  if (/\.xlsx?$/i.test(name)) throw new ImportFileError('unreadable');
+  if (/\.xlsx?$/i.test(name)) {
+    try {
+      const isZip =
+        bytes[0] === 0x50 && bytes[1] === 0x4b && bytes[2] === 0x03 && bytes[3] === 0x04;
+      const isOle =
+        bytes[0] === 0xd0 && bytes[1] === 0xcf && bytes[2] === 0x11 && bytes[3] === 0xe0;
+      if (!isZip && !isOle) throw new ImportFileError('unreadable');
+      const book = XLSX.read(bytes, { type: 'array', cellDates: false });
+      const sheet = book.Sheets[book.SheetNames[0] ?? ''];
+      if (!sheet) throw new ImportFileError('empty');
+      const rows = XLSX.utils.sheet_to_json<unknown[]>(sheet, {
+        header: 1,
+        raw: false,
+        defval: '',
+      });
+      const table = readTable(
+        rows.map((row) => row.map((cell) => String(cell ?? '')).join('\t')).join('\n'),
+      );
+      if (table.rows.length === 0) throw new ImportFileError('empty');
+      if (table.rows.length - 1 > MAX_IMPORT_ROWS) throw new ImportFileError('too_many_rows');
+      return table;
+    } catch (caught) {
+      if (caught instanceof ImportFileError) throw caught;
+      throw new ImportFileError('unreadable');
+    }
+  }
   const decoded = decodeBytes(bytes);
   // A guessed character in a name becomes a person who does not exist: send the file back.
   if (decoded.lossy) throw new ImportFileError('encoding');
