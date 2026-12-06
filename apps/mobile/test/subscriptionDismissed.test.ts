@@ -11,7 +11,6 @@ vi.mock('@react-native-async-storage/async-storage', () => ({
 }));
 vi.mock('react', () => ({ useSyncExternalStore: () => undefined }));
 
-
 describe('dismissed subscriptions', () => {
   beforeEach(() => store.clear());
   it('is kept per account, in memory and in storage', () => {
