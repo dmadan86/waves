@@ -63,3 +63,6 @@ BEGIN
   VALUES (v_group_id, v_actor, 'confirmed', 'settlement', p_settlement_id, '{}'::jsonb);
 END
 $$;
+
+REVOKE ALL ON FUNCTION public.waves_confirm_settlement(p_settlement_id uuid) FROM PUBLIC;
+GRANT EXECUTE ON FUNCTION public.waves_confirm_settlement(p_settlement_id uuid) TO authenticated, service_role;
