@@ -27,6 +27,7 @@ import type { DeviceSession } from '@waves/core';
 import { AppFrame } from '@/components/AppFrame';
 import { EmptyState } from '@/components/EmptyState';
 import { Section } from '@/components/Shell';
+import { guardWebRoute } from '@/lib/webFeatures';
 import { SkeletonRows } from '@/components/Skeleton';
 import { useStrings } from '@/i18n-context';
 import { fill, plural } from '@/i18n';
@@ -44,6 +45,7 @@ import { waves } from '@/lib/waves';
 const NOT_A_DEVICE = 'web-browser-not-a-registered-device';
 
 export default function DevicesPage() {
+  guardWebRoute('/settings/devices');
   return <AppFrame current={Section.Settings}>{() => <Devices />}</AppFrame>;
 }
 

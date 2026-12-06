@@ -53,6 +53,7 @@ import { useStrings } from '@/i18n-context';
 import { initialOf } from '@/lib/memberLabel';
 import { THEME_HIDDEN, useTheme, type ThemeChoice } from '@/lib/theme';
 import { WaveMark } from '@/components/WaveMark';
+import { webHidden } from '@/lib/webFeatures';
 
 export enum Section {
   Overview = 'overview',
@@ -108,16 +109,18 @@ export function Shell({
 }) {
   const { t } = useStrings();
 
-  const nav: Destination[] = [
-    { key: Section.Overview, label: t.dash.nav.overview, href: '/', Icon: LayoutGrid },
-    { key: Section.Groups, label: t.groups.title, href: '/groups', Icon: Users },
-    { key: Section.Companies, label: t.company.list.title, href: '/companies', Icon: Building2 },
-    { key: Section.Activity, label: t.dash.nav.activity, href: '/activity', Icon: Activity },
-    { key: Section.Friends, label: t.dash.nav.friends, href: '/friends', Icon: UserRound },
-    { key: Section.Me, label: t.me.nav, href: '/me', Icon: Wallet },
-    { key: Section.Settle, label: t.dash.nav.settle, href: '/settle', Icon: ArrowLeftRight },
-    { key: Section.Settings, label: t.settings.title, href: '/settings', Icon: SettingsIcon },
-  ];
+  const nav: Destination[] = (
+    [
+      { key: Section.Overview, label: t.dash.nav.overview, href: '/', Icon: LayoutGrid },
+      { key: Section.Groups, label: t.groups.title, href: '/groups', Icon: Users },
+      { key: Section.Companies, label: t.company.list.title, href: '/companies', Icon: Building2 },
+      { key: Section.Activity, label: t.dash.nav.activity, href: '/activity', Icon: Activity },
+      { key: Section.Friends, label: t.dash.nav.friends, href: '/friends', Icon: UserRound },
+      { key: Section.Me, label: t.me.nav, href: '/me', Icon: Wallet },
+      { key: Section.Settle, label: t.dash.nav.settle, href: '/settle', Icon: ArrowLeftRight },
+      { key: Section.Settings, label: t.settings.title, href: '/settings', Icon: SettingsIcon },
+    ] as Destination[]
+  ).filter((item) => !webHidden(item.href));
 
   // The five the bottom bar has room for. Settle, Companies and Activity are reached from the account
   // menu at those widths, so nothing becomes unreachable.
