@@ -24,6 +24,8 @@ import {
   computeNetBalances,
   computePairwiseBalances,
   convertedCurrencies,
+  groupSpend,
+  type GroupSpend,
   ghostMerges,
   groupMuteId,
   groupMutesScope,
@@ -1668,6 +1670,10 @@ export interface GroupLedger {
   /** Currencies of live bills that were converted into the group currency, for
    *  the "includes ₫ bills at their recorded rates" caption. Empty otherwise. */
   convertedFrom: CurrencyCode[];
+  /** What the group has cost per currency and the viewer's share (their family's, in a family). */
+  spend: GroupSpend[];
+  /** The share is the viewer's whole family's, not just their own. */
+  spendForFamily: boolean;
   /**
    * True when the server's stored balances disagree with our recomputation,
    * *and* the comparison was a fair one — see `comparable` below. Never
@@ -1758,6 +1764,7 @@ export function useGroupLedger(groupId: string, myProfileId: string | null): Gro
       }
     }
 
+    const { spend, forFamily: spendForFamily } = groupSpend(snapshots, units, myMemberId);
     const pairwise = computePairwiseBalances(snapshots, settlementSnapshots);
     const transfers = group.data?.simplify_debts
       ? simplifyKeepingGhostsDirect(
@@ -1790,6 +1797,8 @@ export function useGroupLedger(groupId: string, myProfileId: string | null): Gro
       pending: myPending,
       convertsToGroupCurrency,
       convertedFrom: convertedCurrencies(snapshots),
+      spend,
+      spendForFamily,
       mismatch,
       loading,
     };

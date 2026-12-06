@@ -12,6 +12,10 @@
  * be the one bug a shared package exists to prevent (TDR §1).
  */
 
+import { unitMembers, unitOf, type GroupUnits } from '../group/units';
+import type { MemberId } from '../split/types';
+import type { ExpenseSnapshot } from './types';
+
 /** What is owed and owing in one currency. Never a mixture of several. */
 export interface CurrencyTotals {
   readonly currency: string;
@@ -50,4 +54,41 @@ export function totalsByCurrency(
       if (left === right) return a.currency.localeCompare(b.currency);
       return right > left ? 1 : -1;
     });
+}
+
+/** What a group has cost in one currency, and the part that is the reader's. */
+export interface GroupSpend {
+  readonly currency: string;
+  readonly total: bigint;
+  readonly share: bigint;
+}
+
+/**
+ * The group's total spend per currency (live bills only, never summed across
+ * currencies) and the reader's share of it. A family settles as one, so for a
+ * member of a family of two or more the share is the whole family's, the same
+ * rule as `memberSettleView`; `forFamily` says so. Exact bigint minor units.
+ */
+export function groupSpend(
+  snapshots: readonly ExpenseSnapshot[],
+  units: GroupUnits | null | undefined,
+  memberId: MemberId | null,
+): { spend: GroupSpend[]; forFamily: boolean } {
+  const unitId = memberId ? unitOf(units, memberId) : null;
+  const family = unitMembers(unitId ? units?.[unitId] : undefined);
+  const mine: readonly MemberId[] = family.length > 1 ? family : memberId ? [memberId] : [];
+  const byCurrency = new Map<string, { total: bigint; share: bigint }>();
+  for (const snapshot of snapshots) {
+    if (snapshot.deletedAt) continue;
+    const running = byCurrency.get(snapshot.currency) ?? { total: 0n, share: 0n };
+    running.total += snapshot.amount;
+    for (const member of mine) running.share += snapshot.shares[member] ?? 0n;
+    byCurrency.set(snapshot.currency, running);
+  }
+  const spend = [...byCurrency]
+    .map(([currency, { total, share }]) => ({ currency, total, share }))
+    .sort((a, b) =>
+      a.total === b.total ? a.currency.localeCompare(b.currency) : b.total > a.total ? 1 : -1,
+    );
+  return { spend, forFamily: family.length > 1 };
 }

@@ -27,7 +27,15 @@ import { hasDue } from '@/lib/personalUpcoming';
 import { useProfileForDisplay } from '@/lib/profileCache';
 import { useOverflowAnchor } from '@/lib/useOverflowAnchor';
 
-export function PersonalTabHeader({ title, actions }: { title?: string; actions?: ReactNode }) {
+export function PersonalTabHeader({
+  title,
+  subtitle,
+  actions,
+}: {
+  title?: string;
+  subtitle?: string;
+  actions?: ReactNode;
+}) {
   const { t } = useStrings();
   const ledger = usePersonalLedger();
   const deviceCurrency = useDefaultCurrency();
@@ -103,6 +111,7 @@ export function PersonalTabHeader({ title, actions }: { title?: string; actions?
       }}
       items={items}
       title={title}
+      subtitle={subtitle}
       actions={actions}
     />
   );
@@ -120,6 +129,7 @@ export function TabHeaderBar({
   mic,
   items,
   title,
+  subtitle,
   actions,
 }: {
   pill: ReactNode;
@@ -130,6 +140,8 @@ export function TabHeaderBar({
   mic: { label: string; onPress: () => void };
   items: OverflowMenuItem[];
   title?: string;
+  /** One muted line under the title. */
+  subtitle?: string;
   actions?: ReactNode;
 }) {
   const theme = useTheme();
@@ -174,14 +186,21 @@ export function TabHeaderBar({
         // The tab's own actions (search, add) sit on the title row, so the pill row keeps its room at 320dp.
         <Row style={{ alignItems: 'center', justifyContent: 'space-between' }}>
           {title ? (
-            <Text
-              accessibilityRole="header"
-              variant="title"
-              numberOfLines={1}
-              style={{ fontWeight: '800', flexShrink: 1 }}
-            >
-              {title}
-            </Text>
+            <View style={{ flexShrink: 1 }}>
+              <Text
+                accessibilityRole="header"
+                variant="title"
+                numberOfLines={1}
+                style={{ fontWeight: '800' }}
+              >
+                {title}
+              </Text>
+              {subtitle ? (
+                <Text variant="caption" tone="muted" numberOfLines={2}>
+                  {subtitle}
+                </Text>
+              ) : null}
+            </View>
           ) : (
             <View />
           )}

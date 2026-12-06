@@ -76,3 +76,15 @@ export async function callParseStatement(request: ParseRequest): Promise<ParseCa
     return { kind: 'error' };
   }
 }
+
+/** Does the server still owe this Free account its one full import? Unknown means no. */
+export async function fetchFreeFirst(): Promise<boolean> {
+  try {
+    const { data, error } = await backend.functions.invoke('parse-statement', {
+      body: { status: true },
+    });
+    return !error && (data as { freeFirst?: unknown } | null)?.freeFirst === true;
+  } catch {
+    return false;
+  }
+}

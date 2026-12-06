@@ -14,7 +14,7 @@
 
 import { PaymentWithdrawnError } from '@/lib/paymentWithdrawn';
 import { randomUUID } from 'expo-crypto';
-import { memo, useMemo, useRef, useState, type ReactNode } from 'react';
+import { memo, useEffect, useMemo, useRef, useState, type ReactNode } from 'react';
 import Ionicons from '@expo/vector-icons/Ionicons';
 import { ActivityIndicator, Linking, Pressable, View } from 'react-native';
 
@@ -30,7 +30,16 @@ import {
   type Receivable,
   fallbackCurrency,
 } from '@waves/core';
-import { Callout, IconButton, directionalIcon, iconSize, Row, Text, useTheme } from '@waves/ui';
+import {
+  Callout,
+  IconButton,
+  directionalIcon,
+  hapticSuccess,
+  iconSize,
+  Row,
+  Text,
+  useTheme,
+} from '@waves/ui';
 
 import { useBlockedUsers } from '@/data/blocked';
 import {
@@ -80,6 +89,8 @@ import { PersonAvatar } from '@/components/PersonAvatar';
 import { OverflowMenu } from '@/components/OverflowMenu';
 import { type MenuAnchor } from '@/components/SortMenu';
 
+const RECORDED_BEAT_MS = 4000;
+
 /**
  * Everything the settle flow knows and does for one group; the sections below only draw it.
  *
@@ -112,6 +123,14 @@ export function useSettleFlow(
   const [filterOpen, setFilterOpen] = useState(false);
   const [filterMember, setFilterMember] = useState<string | null>(null);
   const [sort, setSort] = useState<SettleSort>('amount');
+  // A payment just went in: the "Payment recorded" beat shows for a few seconds. `n` is
+  // the key, so a second payment inside the window plays its own beat and haptic.
+  const [recorded, setRecorded] = useState<{ n: number } | null>(null);
+  useEffect(() => {
+    if (!recorded) return;
+    const timer = setTimeout(() => setRecorded(null), RECORDED_BEAT_MS);
+    return () => clearTimeout(timer);
+  }, [recorded]);
   // The row being confirmed stays put after the dialog closes, and only the
   // open flag flips, so the dialog keeps its words through its fade-out.
   const [settleAsk, setSettleAsk] = useState<{
@@ -198,6 +217,8 @@ export function useSettleFlow(
             // The transfer the person tapped, so a part payment says "of" the right total (B-368).
             owed: owed ?? transfer.amount,
           });
+          hapticSuccess();
+          setRecorded((previous) => ({ n: (previous?.n ?? 0) + 1 }));
           onRecorded();
         } catch (caught) {
           setError(friendlyError(caught, t.couldNotSave, 'settle.record'));
@@ -437,6 +458,7 @@ export function useSettleFlow(
     split,
     t,
     loading,
+    recorded,
     // "Nothing to settle" and "nothing added yet" are different answers.
     hasActivity:
       expenses.rows.some((row) => !row.deleted_at) || (settlements.data ?? []).length > 0,
@@ -460,6 +482,8 @@ export type SettleItem =
       readonly key: string;
       readonly text: string;
       readonly done: boolean;
+      /** The calm "All settled" card rather than a one-line note. */
+      readonly card?: boolean;
     }
   | { readonly kind: 'settle-error'; readonly key: string; readonly text: string }
   | { readonly kind: 'settle-busy'; readonly key: string }
@@ -564,6 +588,14 @@ function buildSettleItems(flow: SettleFlow): SettleItem[] {
       key: 'settle-note',
       text: flow.hasActivity ? t.allSettled : t.group.noBalancesYet,
       done: flow.hasActivity,
+      card: flow.hasActivity,
+    });
+  else if (flow.recorded)
+    items.push({
+      kind: 'settle-note',
+      key: `settle-recorded-${flow.recorded.n}`,
+      text: t.misc.paymentRecordedToast,
+      done: true,
     });
   if (flow.error) items.push({ kind: 'settle-error', key: 'settle-error', text: flow.error });
 
@@ -663,6 +695,7 @@ export function useSettleItems(flow: SettleFlow): SettleItem[] {
       flow.activeFilter,
       flow.filterOpen,
       flow.error,
+      flow.recorded,
       flow.recordSettlement.isPending,
       flow.labelOf,
       flow.groupName,
@@ -776,17 +809,23 @@ export const SettleItemRow = memo(function SettleItemRow({
   const theme = useTheme();
   const { t, locale } = useStrings();
   switch (item.kind) {
-    case 'settle-note':
-      return (
+    case 'settle-note': {
+      // No haptic here: this row also mounts when a settled group is merely opened. The success
+      // haptic fires once, when the payment is written.
+      const note = (
         <Row style={{ alignItems: 'center', gap: theme.spacing.xs }}>
-          {/* Reference use of DoneMoment. No haptic of its own: this row also mounts when a
-              settled group is merely opened; the recorded toast carries the success haptic. */}
           {item.done ? <DoneMoment haptic={false} size={iconSize.md} /> : null}
-          <Text variant="body" tone="muted">
+          <Text variant="body" tone={item.card ? undefined : 'muted'}>
             {item.text}
           </Text>
         </Row>
       );
+      return item.card ? (
+        <StandardCard style={{ alignItems: 'center' }}>{note}</StandardCard>
+      ) : (
+        <View accessibilityLiveRegion="polite">{note}</View>
+      );
+    }
     case 'settle-error':
       return <Callout tone="negative">{item.text}</Callout>;
     case 'settle-busy':

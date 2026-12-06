@@ -1318,6 +1318,8 @@ export const meAr: MeStrings = {
     freeSummary: '{count} معاملات، المصروف {spent}. أول ثلاث:',
     freeLeft: 'المعاينات المجانية المتبقية هذا الشهر: {n}',
     upgradeTitle: 'استورد الكشف كاملًا مع Pro',
+    freeFirst: 'كشفك الأول مجاني',
+    freeFirstUpsell: 'استورد كل شهر مع Pro',
     upgradeBody: 'يراجع Pro كل صف ويضيف ما تختاره إلى سجلك.',
     upgrade: 'عرض Pro',
     reviewTitle: 'مراجعة {count} صفوف',

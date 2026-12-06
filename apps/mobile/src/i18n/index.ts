@@ -656,6 +656,9 @@ export interface UiStrings {
     expenseCount: string;
     noneYet: string;
     categoryBudgets: string;
+    budget: string;
+    budgetHint: string;
+    budgetSpent: string;
   };
   /** Event organizer (docs/event-organizer.md): templates, sub-event tagging,
    *  the per-sub-event budget and vendor-deposit tracking on an Event group. */
@@ -6327,6 +6330,8 @@ export interface UiStrings {
     /** Caption on an archived row — `{date}` is when it was archived. */
     archivedOn: string;
     nobodyOwes: string;
+    spendLine: string;
+    spendLineFamily: string;
     recordedNotMoved: string;
     /** Payee's reject action on an incoming "they paid you" claim, and its prompt. */
     rejectSettlement: string;
@@ -6620,6 +6625,8 @@ export interface UiStrings {
   expense: {
     draftRestored: string;
     draftDiscard: string;
+    sameSplitAsLastTime: string;
+    resetLastSplit: string;
     edit: string;
     chooseWhoPaid: string;
     /** Hint under a disabled Save when the amount is still zero. */
@@ -6808,6 +6815,7 @@ export interface UiStrings {
     history: string;
     restore: string;
     deleteAction: string;
+    duplicateAction: string;
     splitEqually: string;
     exactAmounts: string;
     byPercentage: string;
@@ -7474,6 +7482,8 @@ export interface UiStrings {
     consent: string;
     pdfNotYet: string;
     freeNote: string;
+    freeFirst: string;
+    freeFirstUpsell: string;
     previewsLeft: string;
     noPreviewsLeft: string;
     reading: string;
@@ -9080,6 +9090,7 @@ export interface UiStrings {
   };
   planMonth: {
     plannedThisMonth: string;
+    subtitle: string;
     goingOutCentre: string;
     comingIn: string;
     goingOut: string;
@@ -10277,6 +10288,9 @@ const en: UiStrings = {
     expenseCount: '{n} expenses',
     noneYet: 'Nothing to recap yet',
     categoryBudgets: 'Category budgets',
+    budget: 'Trip budget',
+    budgetHint: 'What the whole trip should cost.',
+    budgetSpent: '{spent} of {budget} spent',
   },
   eventOrganizer: {
     templateLabel: 'Event template',
@@ -15616,6 +15630,8 @@ const en: UiStrings = {
     unarchiveHint: 'Put it back on your list',
     archivedOn: 'Archived {date}',
     nobodyOwes: 'Nobody owes anybody in this group.',
+    spendLine: 'Total {total} · your share {share}',
+    spendLineFamily: 'Total {total} · your family’s share {share}',
     recordedNotMoved: 'Recorded, not moved by Waves',
     rejectSettlement: 'Not received',
     rejectTitle: 'Say you didn’t get this?',
@@ -15832,6 +15848,8 @@ const en: UiStrings = {
   expense: {
     draftRestored: 'Restored what you typed',
     draftDiscard: 'Discard',
+    sameSplitAsLastTime: 'Same split as last time',
+    resetLastSplit: 'Reset',
     edit: 'Edit expense',
     chooseWhoPaid: 'Choose who paid',
     saveNeedsAmount: 'Enter an amount to save',
@@ -15972,6 +15990,7 @@ const en: UiStrings = {
     history: 'History',
     restore: 'Restore this expense',
     deleteAction: 'Delete expense',
+    duplicateAction: 'Duplicate expense',
     splitEqually: 'Split equally',
     exactAmounts: 'Exact amounts',
     byPercentage: 'By percentage',
@@ -16616,6 +16635,8 @@ const en: UiStrings = {
     pdfNotYet:
       'PDF statements are not supported in this version yet. Download the CSV or Excel version from your bank, or use a screenshot.',
     freeNote: 'Free shows a preview of your statement. Pro imports it.',
+    freeFirst: 'Your first statement is free',
+    freeFirstUpsell: 'Import every month with Pro',
     previewsLeft: '{n} previews left this month',
     noPreviewsLeft: 'You have used your previews this month.',
     reading: 'Reading your statement',
@@ -18156,6 +18177,7 @@ const en: UiStrings = {
   },
   planMonth: {
     plannedThisMonth: 'Planned this month',
+    subtitle: 'Organize recurring bills, budgets and loans',
     goingOutCentre: 'going out',
     comingIn: 'Coming in',
     goingOut: 'Going out',
@@ -19353,6 +19375,9 @@ const ta: UiStrings = {
     expenseCount: '{n} செலவுகள்',
     noneYet: 'இன்னும் சுருக்க எதுவும் இல்லை',
     categoryBudgets: 'வகை பட்ஜெட்',
+    budget: 'பயண பட்ஜெட்',
+    budgetHint: 'முழுப் பயணத்துக்கும் ஆகக்கூடிய செலவு.',
+    budgetSpent: '{budget}-இல் {spent} செலவானது',
   },
   eventOrganizer: {
     templateLabel: 'நிகழ்வு வார்ப்புரு',
@@ -24722,6 +24747,8 @@ const ta: UiStrings = {
     unarchiveHint: 'உங்கள் பட்டியலுக்குத் திரும்பக் கொண்டுவா',
     archivedOn: '{date} அன்று காப்பகப்படுத்தப்பட்டது',
     nobodyOwes: 'இந்தக் குழுவில் யாரும் யாருக்கும் தர வேண்டியதில்லை.',
+    spendLine: 'மொத்தம் {total} · உங்கள் பங்கு {share}',
+    spendLineFamily: 'மொத்தம் {total} · உங்கள் குடும்பப் பங்கு {share}',
     recordedNotMoved: 'பதிவு செய்யப்பட்டது, Waves பணத்தை அனுப்பவில்லை',
     rejectSettlement: 'கிடைக்கவில்லை',
     rejectTitle: 'இது உங்களுக்குக் கிடைக்கவில்லையா?',
@@ -24943,6 +24970,8 @@ const ta: UiStrings = {
   expense: {
     draftRestored: 'நீங்கள் தட்டச்சு செய்தது மீட்கப்பட்டது',
     draftDiscard: 'நீக்கு',
+    sameSplitAsLastTime: 'கடைசியாகப் பிரித்தது போலவே',
+    resetLastSplit: 'மீட்டமை',
     edit: 'செலவைத் திருத்து',
     chooseWhoPaid: 'யார் கொடுத்தார்கள் என்று தேர்ந்தெடுக்கவும்',
     saveNeedsAmount: 'சேமிக்க ஒரு தொகையை உள்ளிடவும்',
@@ -25085,6 +25114,7 @@ const ta: UiStrings = {
     history: 'வரலாறு',
     restore: 'இந்தச் செலவை மீட்டெடு',
     deleteAction: 'செலவை நீக்கு',
+    duplicateAction: 'செலவை நகலெடு',
     splitEqually: 'சமமாகப் பிரி',
     exactAmounts: 'சரியான தொகைகள்',
     byPercentage: 'சதவீதப்படி',
@@ -25745,6 +25775,8 @@ const ta: UiStrings = {
     pdfNotYet:
       'PDF கணக்கு விவரங்கள் இந்த பதிப்பில் இன்னும் ஆதரிக்கப்படவில்லை. உங்கள் வங்கியிலிருந்து CSV அல்லது Excel பதிவிறக்கிக் கொள்ளுங்கள், அல்லது ஸ்கிரீன்ஷாட் பயன்படுத்துங்கள்.',
     freeNote: 'இலவசம் உங்கள் கணக்கு விவரத்தின் முன்னோட்டத்தை காட்டும். Pro இதை இறக்குமதி செய்யும்.',
+    freeFirst: 'உங்கள் முதல் கணக்கு விவரம் இலவசம்',
+    freeFirstUpsell: 'ஒவ்வொரு மாதமும் இறக்குமதி செய்ய Pro',
     previewsLeft: 'இந்த மாதம் {n} முன்னோட்டங்கள் மீதமுள்ளன',
     noPreviewsLeft: 'இந்த மாதம் உங்கள் முன்னோட்டங்கள் தீர்ந்துவிட்டன.',
     reading: 'உங்கள் கணக்கு விவரம் படிக்கப்படுகிறது',
@@ -27316,6 +27348,7 @@ const ta: UiStrings = {
   },
   planMonth: {
     plannedThisMonth: 'இந்த மாதத் திட்டம்',
+    subtitle: 'தொடர் பில்கள், பட்ஜெட்கள், கடன்களை ஒழுங்கமைக்கவும்',
     goingOutCentre: 'செலவு',
     comingIn: 'வரவு',
     goingOut: 'செலவு',
@@ -28501,6 +28534,9 @@ const hi: UiStrings = {
     expenseCount: '{n} खर्च',
     noneYet: 'अभी सार के लिए कुछ नहीं',
     categoryBudgets: 'श्रेणी बजट',
+    budget: 'यात्रा बजट',
+    budgetHint: 'पूरी यात्रा पर कितना खर्च होना चाहिए।',
+    budgetSpent: '{budget} में से {spent} खर्च हुए',
   },
   eventOrganizer: {
     templateLabel: 'इवेंट टेम्पलेट',
@@ -33786,6 +33822,8 @@ const hi: UiStrings = {
     unarchiveHint: 'इसे फिर आपकी सूची में लाएँ',
     archivedOn: '{date} को संग्रहित',
     nobodyOwes: 'इस ग्रुप में किसी पर किसी का कुछ बाकी नहीं है।',
+    spendLine: 'कुल {total} · आपका हिस्सा {share}',
+    spendLineFamily: 'कुल {total} · आपके परिवार का हिस्सा {share}',
     recordedNotMoved: 'दर्ज किया गया, Waves ने पैसा नहीं भेजा',
     rejectSettlement: 'नहीं मिला',
     rejectTitle: 'कहें कि आपको यह नहीं मिला?',
@@ -34001,6 +34039,8 @@ const hi: UiStrings = {
   expense: {
     draftRestored: 'आपका लिखा हुआ वापस आ गया',
     draftDiscard: 'हटाएँ',
+    sameSplitAsLastTime: 'पिछली बार जैसा ही बँटवारा',
+    resetLastSplit: 'रीसेट',
     edit: 'खर्च बदलें',
     chooseWhoPaid: 'चुनें किसने दिया',
     saveNeedsAmount: 'सहेजने के लिए राशि दर्ज करें',
@@ -34141,6 +34181,7 @@ const hi: UiStrings = {
     history: 'इतिहास',
     restore: 'यह खर्च वापस लाएँ',
     deleteAction: 'खर्च मिटाएँ',
+    duplicateAction: 'खर्च की कॉपी बनाएँ',
     splitEqually: 'बराबर बाँटें',
     exactAmounts: 'सटीक रकम',
     byPercentage: 'प्रतिशत से',
@@ -34766,6 +34807,8 @@ const hi: UiStrings = {
     pdfNotYet:
       'PDF स्टेटमेंट अभी इस वर्ज़न में समर्थित नहीं हैं। अपने बैंक से CSV या Excel वर्ज़न डाउनलोड करें, या स्क्रीनशॉट इस्तेमाल करें।',
     freeNote: 'Free में आपके स्टेटमेंट का प्रीव्यू दिखता है। Pro उसे इम्पोर्ट करता है।',
+    freeFirst: 'आपका पहला स्टेटमेंट मुफ़्त है',
+    freeFirstUpsell: 'हर महीने इम्पोर्ट करें, Pro के साथ',
     previewsLeft: 'इस महीने {n} प्रीव्यू बाकी हैं',
     noPreviewsLeft: 'इस महीने के आपके प्रीव्यू खत्म हो गए हैं।',
     reading: 'आपका स्टेटमेंट पढ़ा जा रहा है',
@@ -36277,6 +36320,7 @@ const hi: UiStrings = {
   },
   planMonth: {
     plannedThisMonth: 'इस महीने की योजना',
+    subtitle: 'आवर्ती बिल, बजट और लोन व्यवस्थित करें',
     goingOutCentre: 'खर्च',
     comingIn: 'आमदनी',
     goingOut: 'खर्च',
@@ -37477,6 +37521,9 @@ const ar: UiStrings = {
     expenseCount: '{n} مصاريف',
     noneYet: 'لا شيء للتلخيص بعد',
     categoryBudgets: 'ميزانيات الفئات',
+    budget: 'ميزانية الرحلة',
+    budgetHint: 'كم يجب أن تكلّف الرحلة كلها.',
+    budgetSpent: 'تم إنفاق {spent} من {budget}',
   },
   eventOrganizer: {
     templateLabel: 'قالب المناسبة',
@@ -43167,6 +43214,8 @@ const ar: UiStrings = {
     unarchiveHint: 'أعِدها إلى قائمتك',
     archivedOn: 'أُرشفت في {date}',
     nobodyOwes: 'لا أحد يدين لأحد في هذه المجموعة.',
+    spendLine: 'الإجمالي {total} · حصتك {share}',
+    spendLineFamily: 'الإجمالي {total} · حصة عائلتك {share}',
     recordedNotMoved: 'مسجَّل، ولم يحوّل Waves المال',
     rejectSettlement: 'لم يصل',
     rejectTitle: 'هل تقول إنك لم تستلم هذا؟',
@@ -43404,6 +43453,8 @@ const ar: UiStrings = {
   expense: {
     draftRestored: 'تمت استعادة ما كتبته',
     draftDiscard: 'تجاهل',
+    sameSplitAsLastTime: 'نفس تقسيم المرة السابقة',
+    resetLastSplit: 'إعادة ضبط',
     edit: 'تعديل المصروف',
     chooseWhoPaid: 'اختر من دفع',
     saveNeedsAmount: 'أدخل مبلغًا للحفظ',
@@ -43577,6 +43628,7 @@ const ar: UiStrings = {
     history: 'السجل',
     restore: 'استرجاع هذا المصروف',
     deleteAction: 'حذف المصروف',
+    duplicateAction: 'تكرار المصروف',
     splitEqually: 'تقسيم بالتساوي',
     exactAmounts: 'مبالغ محددة',
     byPercentage: 'بالنسبة المئوية',
@@ -44285,6 +44337,8 @@ const ar: UiStrings = {
     pdfNotYet:
       'ملفات PDF غير مدعومة في هذا الإصدار بعد. نزّل نسخة CSV أو Excel من بنكك أو استخدم لقطة شاشة.',
     freeNote: 'تعرض الخطة المجانية معاينة لكشفك. وتقوم Pro باستيراده.',
+    freeFirst: 'كشفك الأول مجاني',
+    freeFirstUpsell: 'استورد كل شهر مع Pro',
     previewsLeft: 'تبقّت {n} معاينات هذا الشهر',
     noPreviewsLeft: 'استخدمت معاينات هذا الشهر.',
     reading: 'جارٍ قراءة كشفك',
@@ -46193,6 +46247,7 @@ const ar: UiStrings = {
   },
   planMonth: {
     plannedThisMonth: 'المخطط لهذا الشهر',
+    subtitle: 'نظّم الفواتير المتكررة والميزانيات والقروض',
     goingOutCentre: 'خارج',
     comingIn: 'داخل',
     goingOut: 'خارج',
