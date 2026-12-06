@@ -882,7 +882,7 @@ export async function listUsers(params: {
   for (const row of rows) row.companies_created = created.get(row.id) ?? 0;
   // Version fallback: guests and most people have no device_sessions row, so take
   // their latest app_events row that names a version or platform. One batched query.
-  const missing = rows.filter((r) => !r.app_version && !r.platform).map((r) => r.id);
+  const missing = rows.filter((r) => !r.app_version || !r.platform).map((r) => r.id);
   if (missing.length > 0) {
     const { data: events, error: eventsError } = await client()
       .from('app_events')
@@ -904,7 +904,9 @@ export async function listUsers(params: {
     }
     for (const row of rows) {
       const hit = seen.get(row.id);
-      if (hit) Object.assign(row, hit);
+      if (!hit) continue;
+      row.app_version ??= hit.app_version;
+      row.platform ??= hit.platform;
     }
   }
   // Pro that comes only from the automatic trial: show it as a trial, not as paid.
