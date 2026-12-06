@@ -15,8 +15,10 @@ import {
   type Tone,
 } from '@/components/ui';
 import { assertSameOrigin, guardMutation } from '@/lib/csrf';
+import { userSignal } from '@/lib/uninstalls';
 import {
   confirmUserEmail,
+  deadPushUsers,
   listUsers,
   markTestByEmail,
   setUserTest,
@@ -101,6 +103,7 @@ export default async function Users({
     country,
     test: test || undefined,
   });
+  const dead = await deadPushUsers(rows.map((r) => r.id)).catch(() => new Map<string, string>());
   const back = backTo(name, country, test, offset);
   const filtered = Boolean(name || country || test);
 
@@ -314,6 +317,15 @@ export default async function Users({
                         <td>
                           <Badge tone={k.tone}>{k.label}</Badge>
                           {u.is_test ? <Badge tone="warn">Test</Badge> : null}
+                          {(() => {
+                            const s = userSignal({
+                              diedAt: dead.get(u.id) ?? null,
+                              lastSeen: u.last_sign_in_at,
+                            });
+                            if (s === 'probably-uninstalled')
+                              return <Badge tone="danger">Probably uninstalled</Badge>;
+                            return s === 'inactive' ? <Badge>Inactive 14d+</Badge> : null;
+                          })()}
                         </td>
                         <td>{u.country_code ?? <span className="muted">—</span>}</td>
                         <td className="n">

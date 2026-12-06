@@ -1998,3 +1998,16 @@ export async function watchUsage(): Promise<WatchUsage> {
     expenses30: since(30).length,
   };
 }
+
+/**
+ * People whose every push token is dead and who have not been seen since
+ * (`waves_admin_dead_push_users`): profile id to when the last token died.
+ * Degrades to nobody before the `push_token_invalidated_at` migration is live.
+ */
+export async function deadPushUsers(ids: string[]): Promise<Map<string, string>> {
+  if (ids.length === 0) return new Map();
+  const rows = await call<{ profile_id: string; died_at: string }>('waves_admin_dead_push_users', {
+    p_ids: ids,
+  });
+  return new Map(rows.map((r) => [r.profile_id, r.died_at]));
+}
