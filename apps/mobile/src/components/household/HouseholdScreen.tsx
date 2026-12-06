@@ -391,11 +391,7 @@ export function HouseholdScreen({ groupId }: { groupId: string }) {
           ),
         )}
       </NeedsYouCard>
-    ) : (
-      <View style={{ paddingVertical: theme.spacing.sm }}>
-        <Text variant="subheading">{c.allSet}</Text>
-      </View>
-    );
+    ) : null;
   const scope: PeriodScope = {
     txns: spendTxns,
     budgets: overallBudget,
@@ -414,6 +410,7 @@ export function HouseholdScreen({ groupId }: { groupId: string }) {
         barTo(ledgerDrillRoute(groupId, category, from, to, currency)),
       calendar: () => router.push(`/group/${groupId}/calendar` as never),
       budgets: () => router.push(`/group/${groupId}/budget` as never),
+      income: () => router.push(`/group/${groupId}/income-edit` as never),
     },
   };
   return (
