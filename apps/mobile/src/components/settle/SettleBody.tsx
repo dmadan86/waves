@@ -687,6 +687,7 @@ export function useSettleItems(flow: SettleFlow): SettleItem[] {
       flow.activeFilter,
       flow.filterOpen,
       flow.error,
+      flow.recorded,
       flow.recordSettlement.isPending,
       flow.labelOf,
       flow.groupName,

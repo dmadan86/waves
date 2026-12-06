@@ -128,6 +128,7 @@ import { useToast } from '@/lib/toast';
 
 import { CategoryBadge } from '@/components/Category';
 import { OverflowMenu, type OverflowMenuItem } from '@/components/OverflowMenu';
+import { withinRestoreWindow } from '@/data/recentActivity';
 import { type MenuAnchor } from '@/components/SortMenu';
 import { VoiceAddedStrip } from '@/components/VoiceAddedStrip';
 import { useVoiceDefaultSpace, useVoiceAdded } from '@/lib/voiceSpaceStore';
@@ -866,19 +867,22 @@ function LedgerGroupScreen() {
     const expense = rowMenu?.expense;
     if (!expense) return [];
     if (expense.deleted_at)
-      return [
-        {
-          icon: 'refresh',
-          label: t.expense.restore,
-          onPress: () => {
-            if (guestGuard.blockWrite()) return;
-            restoreExpense.mutate(expense.id, {
-              onError: () => toast.show(t.expense.restoreFailed, 'negative'),
-              onSuccess: () => toast.show(t.expense.restoredToast),
-            });
-          },
-        },
-      ];
+      // Past the server's 30-day window a restore is refused, so it is not offered.
+      return !withinRestoreWindow(expense.deleted_at)
+        ? []
+        : [
+            {
+              icon: 'refresh',
+              label: t.expense.restore,
+              onPress: () => {
+                if (guestGuard.blockWrite()) return;
+                restoreExpense.mutate(expense.id, {
+                  onError: () => toast.show(t.expense.restoreFailed, 'negative'),
+                  onSuccess: () => toast.show(t.expense.restoredToast),
+                });
+              },
+            },
+          ];
     return [
       {
         icon: 'copy-outline',

@@ -12,8 +12,21 @@ export interface LastSplitSeed {
   payer: MemberId | null;
 }
 
-/** The split and sole payer to carry forward from the group's newest bill. */
+/** The split and sole payer to carry forward from the group's newest bill; null if there is none or it cannot be read. */
 export function lastSplitSeed(
+  rows: readonly ExpenseRow[],
+  liveMemberIds: readonly MemberId[],
+  myMemberId: MemberId | null,
+): LastSplitSeed | null {
+  try {
+    return seedFrom(rows, liveMemberIds, myMemberId);
+  } catch {
+    // A malformed old row must never stop a new bill from opening.
+    return null;
+  }
+}
+
+function seedFrom(
   rows: readonly ExpenseRow[],
   liveMemberIds: readonly MemberId[],
   myMemberId: MemberId | null,

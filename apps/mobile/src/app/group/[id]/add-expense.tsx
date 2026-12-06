@@ -528,7 +528,8 @@ function AddExpenseScreen() {
   );
 
   // ADR-005: a crash mid-entry must not cost the user their typing.
-  const draftKey = `expense:${groupId}:${expenseId ?? 'new'}`;
+  // A duplicate in progress never shares the ordinary new bill's draft.
+  const draftKey = `expense:${groupId}:${expenseId ?? (duplicateOf ? `dup-${duplicateOf}` : 'new')}`;
   const restored = useRestoredDraft<ExpenseDraft>(draftKey);
 
   const [amount, setAmount] = useState<bigint>(0n);
@@ -1067,6 +1068,8 @@ function AddExpenseScreen() {
           : null;
       if (lastSplit && !pair) {
         setSplitKind(lastSplit.splitKind);
+        // The seed is per person; the family default would re-read it per family.
+        setSplitBy('people');
         setParticipants(lastSplit.participants);
         setWeights(lastSplit.weights);
         setPercents(lastSplit.percents);
@@ -2720,6 +2723,7 @@ function AddExpenseScreen() {
                     accessibilityRole="button"
                     onPress={() => {
                       setLastSplitRestored(false);
+                      setSplitBy('families');
                       setSplitKind(SplitKind.Equal);
                       setParticipants((members.data ?? []).map((member) => member.id));
                       setWeights({});

@@ -1,12 +1,13 @@
 import { describe, expect, it } from 'vitest';
 
-import { restorableDeletes } from '../src/data/recentActivity';
+import { restorableDeletes, withinRestoreWindow } from '../src/data/recentActivity';
 
 const row = (id: string, verb: string, objectId: string | null = 'e1', type = 'expense') => ({
   id,
   verb,
   object_type: type,
   object_id: objectId,
+  created_at: new Date().toISOString(),
 });
 
 describe('restorableDeletes', () => {
@@ -42,5 +43,15 @@ describe('restorableDeletes', () => {
       row('n1', 'deleted', null),
     ]);
     expect([...out].sort()).toEqual(['d-a', 'd-b']);
+  });
+
+  it('stops offering a delete older than the 30-day restore window', () => {
+    const old = { ...row('d-old', 'deleted'), created_at: '2026-01-01T00:00:00Z' };
+    expect(restorableDeletes([old], Date.parse('2026-01-20T00:00:00Z')).size).toBe(1);
+    expect(restorableDeletes([old], Date.parse('2026-02-05T00:00:00Z')).size).toBe(0);
+    expect(withinRestoreWindow('2026-01-01T00:00:00Z', Date.parse('2026-01-31T00:00:00Z'))).toBe(
+      true,
+    );
+    expect(withinRestoreWindow(null)).toBe(false);
   });
 });

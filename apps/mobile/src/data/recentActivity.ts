@@ -341,10 +341,23 @@ export function resplitBatchId(row: ActivityRow): string | null {
  * The ids of the "deleted" expense events that can still be restored: the newest
  * thing that happened to that expense is its deletion. An older delete that a
  * later restore (or a delete after a restore) has overtaken is not offered.
- * Takes the feed newest first, as `recentActivityFrom` returns it.
+ * Takes the feed newest first, as `recentActivityFrom` returns it. A delete older than the
+ * server's 30-day restore window is not offered either (the database would refuse it).
  */
+export const RESTORE_WINDOW_MS = 30 * 24 * 3600 * 1000;
+
+/** Whether something deleted at `deletedAt` can still be restored. */
+export function withinRestoreWindow(
+  deletedAt: string | null | undefined,
+  now = Date.now(),
+): boolean {
+  const at = deletedAt ? Date.parse(deletedAt) : NaN;
+  return Number.isFinite(at) && now - at <= RESTORE_WINDOW_MS;
+}
+
 export function restorableDeletes(
-  rows: readonly Pick<ActivityRow, 'id' | 'verb' | 'object_type' | 'object_id'>[],
+  rows: readonly Pick<ActivityRow, 'id' | 'verb' | 'object_type' | 'object_id' | 'created_at'>[],
+  now = Date.now(),
 ): ReadonlySet<string> {
   const seen = new Set<string>();
   const out = new Set<string>();
@@ -352,7 +365,7 @@ export function restorableDeletes(
     if (row.object_type !== 'expense' || !row.object_id || seen.has(row.object_id)) continue;
     if (!['created', 'edited', 'deleted', 'restored'].includes(row.verb)) continue;
     seen.add(row.object_id);
-    if (row.verb === 'deleted') out.add(row.id);
+    if (row.verb === 'deleted' && withinRestoreWindow(String(row.created_at), now)) out.add(row.id);
   }
   return out;
 }
