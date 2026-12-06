@@ -13,12 +13,12 @@ bills and unmarked attendance produce no nudge.
 each reusing `waves_company_notify` and its per-day dedupe key, with the existing "more than 5
 becomes one summary" rule:
 
-| Reminder | Who gets it | Rule |
-| --- | --- | --- |
-| Claims or advances pending 3 days | The reviewer (owner, or the manager of that team; never the claimant) | `status = 'submitted'` and `created_at < now() - 3 days`; one push, "N claims waiting" |
-| Overdue task | Assignee and creator | task past its day and not done |
-| Overdue client bill | Owner only, never the client | bill past `due_on`, unpaid |
-| Attendance not marked | Owner or manager of that team | off by default; a per-company hour setting is needed, so this one adds one column (`attendance_nudge_hour smallint null`) |
+| Reminder                          | Who gets it                                                           | Rule                                                                                                                      |
+| --------------------------------- | --------------------------------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------- |
+| Claims or advances pending 3 days | The reviewer (owner, or the manager of that team; never the claimant) | `status = 'submitted'` and `created_at < now() - 3 days`; one push, "N claims waiting"                                    |
+| Overdue task                      | Assignee and creator                                                  | task past its day and not done                                                                                            |
+| Overdue client bill               | Owner only, never the client                                          | bill past `due_on`, unpaid                                                                                                |
+| Attendance not marked             | Owner or manager of that team                                         | off by default; a per-company hour setting is needed, so this one adds one column (`attendance_nudge_hour smallint null`) |
 
 **Open check before building.** The vendor reminder titles are English text built in SQL. Confirm
 whether `notify-fanout` renders by `kind` in the reader's language. If it does not, the new
@@ -42,6 +42,7 @@ in the `company-entry-images` bucket, vendors, documents, attendance, two-step r
 `DELETE FROM groups` either fails on a foreign key or orphans storage objects.
 
 **Proposal.**
+
 1. Inventory every table with a `group_id` (or reachable from one) and confirm each has
    `ON DELETE CASCADE`, or add the missing cascades in the migration.
 2. Remove the storage objects first: a small edge function (or the existing storage sweeper) lists
