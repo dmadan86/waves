@@ -40,6 +40,10 @@ export type Plan =
 const MONEY_CUE =
   /[$€£₹]|\b(?:paid|pay|spent|bought|owe[sd]?|split|rs|inr|usd|eur|gbp|aed|aud|cad|rupees?|dollars?|bucks|pounds?|euros?|dirhams?)\b/i;
 
+export function looksLikeMoney(text: string): boolean {
+  return MONEY_CUE.test(text);
+}
+
 /**
  * Turn one chat line into an expense, a question for the sender, or nothing.
  * Anything that is not clearly an expense is `ignore`: the bot must stay quiet
@@ -53,7 +57,7 @@ export function planExpense(
 ): Plan {
   const line = text.trim();
   if (line.length === 0 || line.length > 300 || line.endsWith('?')) return { kind: 'ignore' };
-  if (!MONEY_CUE.test(line)) return { kind: 'ignore' };
+  if (!looksLikeMoney(line)) return { kind: 'ignore' };
 
   const intent = parseVoiceIntent(line, {
     members: members.map((m) => ({ id: m.id, name: m.name })),
@@ -166,6 +170,11 @@ export function memberNameFrom(user: {
   return clean.replace(/\s+/g, ' ').trim().slice(0, 40) || 'Friend';
 }
 
+const PRIVACY_URL = 'https://wavs.co.in/en/privacy';
+// The repo is public (checked with `gh repo view`), so this link works for anyone.
+const SOURCE_URL =
+  'https://github.com/dmadan86/waves/blob/main/supabase/functions/telegram-bot/handler.ts';
+
 export const HELP_TEXT = [
   'I split group expenses. Just write them in the chat:',
   '',
@@ -181,6 +190,10 @@ export const HELP_TEXT = [
   '/payme <app> <id> - let me show your pay link (example: /payme upi name@bank)',
   '',
   'I never move money and I never need bank details.',
+  'Ordinary chat is read in memory and dropped; only expense lines and commands are kept.',
+  '',
+  `Privacy policy: ${PRIVACY_URL}`,
+  `Source code, so you can check: ${SOURCE_URL}`,
 ].join('\n');
 
 export const START_TEXT = [
