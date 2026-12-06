@@ -58,6 +58,7 @@ import {
   familyTransfers,
   hasFamilies,
   memberSettleView,
+  memberSettleBuckets,
   confirmsFor,
   type CatalogEntry,
   type CategoryMeta,
@@ -642,19 +643,19 @@ export function useHomeSummary(profileId: string | null) {
         isViewer(member, profileId),
       );
       if (mine) {
-        const groupBalance = net.get(currency)?.get(mine.id) ?? 0n;
+        // With families, the settler carries the family's balance and the rest
+        // of the family none (`memberSettleView`), in every currency.
+        const myBalances = memberSettleBuckets(net, group.units, mine.id).balances;
+        const groupBalance = myBalances.get(currency) ?? 0n;
         byGroup.set(group.id, groupBalance);
         currencyByGroup.set(group.id, currency);
         myBuckets.push([currency, groupBalance]);
         // Every other bucket I hold here too: a ₫ bill with no rate still
         // leaves me owing ₫, and the headline total must say so.
-        for (const [bucketCurrency, perMember] of net) {
+        for (const [bucketCurrency, balance] of myBalances) {
           if (bucketCurrency === currency) continue;
-          const balance = perMember.get(mine.id) ?? 0n;
-          if (balance !== 0n) {
-            myBuckets.push([bucketCurrency, balance]);
-            openOtherCurrency.add(group.id);
-          }
+          myBuckets.push([bucketCurrency, balance]);
+          openOtherCurrency.add(group.id);
         }
         for (const snapshot of snapshots) {
           if (snapshot.deletedAt) continue;
@@ -1643,6 +1644,9 @@ export interface GroupLedger {
   transfers: Transfer[];
   myMemberId: MemberId | null;
   myBalance: bigint;
+  /** The currency `myBalance` is in: the group's, unless the viewer is square
+   *  there and open in another. */
+  myCurrency: string;
   /** In a family but not its settler: who settles for the viewer's family
    *  (`myBalance` is then 0). Null otherwise. */
   familySettler: MemberId | null;
@@ -1725,10 +1729,14 @@ export function useGroupLedger(groupId: string, myProfileId: string | null): Gro
     // Families settle as one: the settler carries the family's balance, the
     // rest of the family is told who settles for them.
     const units = group.data?.units;
-    const mine = myMemberId ? memberSettleView(computed, units, myMemberId) : null;
-    const myBalance = mine?.balance ?? 0n;
+    // Every currency counts: a family square in the group currency but owing
+    // in another is not settled, so the header names that other bucket.
+    const mine = myMemberId ? memberSettleBuckets(net, units, myMemberId) : null;
+    const myCurrency =
+      mine && !mine.balances.has(currency) ? ([...mine.balances.keys()][0] ?? currency) : currency;
+    const myBalance = mine?.balances.get(myCurrency) ?? 0n;
     const myPending = myMemberId
-      ? memberSettleView(withPending.get(currency) ?? new Map(), units, myMemberId).balance -
+      ? memberSettleView(withPending.get(myCurrency) ?? new Map(), units, myMemberId).balance -
         myBalance
       : 0n;
 
@@ -1770,6 +1778,7 @@ export function useGroupLedger(groupId: string, myProfileId: string | null): Gro
       transfers,
       myMemberId,
       myBalance,
+      myCurrency,
       familySettler: mine?.settler ?? null,
       forFamily: mine?.forFamily ?? false,
       confirmsFor: myMemberId

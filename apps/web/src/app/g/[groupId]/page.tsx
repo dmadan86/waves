@@ -299,13 +299,7 @@ function GroupDetail({
       : t.join.someone;
     return familyLens ? familyLabel(group.units, memberId, name) : name;
   };
-  const transfers = familyLens
-    ? familyTransfers(
-        ledger.net,
-        group.units,
-        members.find((member) => member.profile_id === profileId)?.id ?? null,
-      )
-    : ledger.transfers;
+  const transfers = familyLens ? familyTransfers(ledger.net, group.units) : ledger.transfers;
   const live = expenses.filter((expense) => !expense.deleted_at && expense.currentVersion);
   const household = group.type === GroupType.Home || group.type === GroupType.Couple;
   const hasPlaces = live.some((expense) => expense.currentVersion?.location);

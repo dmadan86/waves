@@ -243,10 +243,10 @@ function GroupSettle({
   }
 
   // Families settle as one: the lines are family to family, named by their
-  // heads, except the reader's own family, which names the reader: whoever pays records it.
+  // settlers, so only a settler pays or collects for a family.
   const units = group.units ?? null;
   const familyLens = familiesOn && hasFamilies(units);
-  const transfers = familyLens ? familyTransfers(ledger.net, units, myMemberId) : ledger.transfers;
+  const transfers = familyLens ? familyTransfers(ledger.net, units) : ledger.transfers;
   const labelFor = (member: MemberRow | undefined) =>
     member
       ? familyLens

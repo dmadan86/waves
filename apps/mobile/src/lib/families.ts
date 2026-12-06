@@ -32,3 +32,20 @@ export function balanceVerdict(
   if (family.forFamily) return balance > 0n ? t.families.familyIsOwed : t.families.familyOwes;
   return balance > 0n ? t.youAreOwed : t.youOwe;
 }
+
+/** Payments waiting on the viewer's confirmation: to them, or to their family's
+ *  settler with no account — never one the viewer made, which the server
+ *  refuses to let a payer confirm. */
+export function awaitingMyConfirm<
+  S extends { status: string; from_member_id: string; to_member_id: string },
+>(
+  settlements: readonly S[],
+  ledger: { myMemberId: string | null; confirmsFor: ReadonlySet<string> },
+): S[] {
+  return settlements.filter(
+    (settlement) =>
+      settlement.status === 'initiated' &&
+      settlement.from_member_id !== ledger.myMemberId &&
+      ledger.confirmsFor.has(settlement.to_member_id),
+  );
+}

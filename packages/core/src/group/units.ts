@@ -135,6 +135,28 @@ export function memberSettleView(
   return { balance: 0n, settler: family === 0n ? null : (head ?? null), forFamily: false };
 }
 
+/**
+ * `memberSettleView` in every currency: the non-zero balances one member's own
+ * screens count, keyed by currency (never summed across currencies), and who
+ * settles for them while their family is open in any currency.
+ */
+export function memberSettleBuckets(
+  net: NetBalances,
+  units: GroupUnits | null | undefined,
+  memberId: MemberId,
+): { balances: Map<string, bigint>; settler: MemberId | null; forFamily: boolean } {
+  const balances = new Map<string, bigint>();
+  let settler: MemberId | null = null;
+  let forFamily = false;
+  for (const [currency, perMember] of net) {
+    const view = memberSettleView(perMember, units, memberId);
+    if (view.balance !== 0n) balances.set(currency, view.balance);
+    settler ??= view.settler;
+    forFamily = view.forFamily;
+  }
+  return { balances, settler, forFamily };
+}
+
 /** Whose payments a member may confirm: their own, and their family's
  *  settler's when that settler has no account and so never could (the same
  *  rule as `waves_confirm_settlement`). */

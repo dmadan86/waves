@@ -8,8 +8,19 @@
 
 import { describe, expect, it } from 'vitest';
 
-import { createFamily, familyTransfers } from '../src/group/families.js';
-import { confirmsFor, headOf, memberSettleView, type GroupUnits } from '../src/group/units.js';
+import {
+  createFamily,
+  familyTransfers,
+  intraFamilyTransfers,
+  warningTransfers,
+} from '../src/group/families.js';
+import {
+  confirmsFor,
+  headOf,
+  memberSettleBuckets,
+  memberSettleView,
+  type GroupUnits,
+} from '../src/group/units.js';
 import type { NetBalances } from '../src/balances/types.js';
 
 const UNITS: GroupUnits = {
@@ -113,5 +124,64 @@ describe('confirming for a settler with no account', () => {
   it('does not reach a settler with an account, or anyone outside the family', () => {
     expect([...confirmsFor(UNITS, 'qa', hasAccount)]).toEqual(['qa']);
     expect([...confirmsFor(ghostLed, 'zara', hasAccount)]).toEqual(['zara']);
+  });
+});
+
+describe('every currency, for Home and the group header', () => {
+  // Square in USD, but Family B still owes Family A EUR 20 (Arjun's euro bill).
+  const mixed: NetBalances = new Map([
+    [
+      'USD',
+      new Map([
+        ['maya', 0n],
+        ['ravi', 7922n],
+        ['arjun', -7922n],
+      ]),
+    ],
+    [
+      'EUR',
+      new Map([
+        ['maya', 2000n],
+        ['arjun', -2000n],
+      ]),
+    ],
+  ]);
+
+  it('keeps a family open in another currency open, for the settler only', () => {
+    expect(memberSettleBuckets(mixed, UNITS, 'ravi')).toEqual({
+      balances: new Map([['EUR', -2000n]]),
+      settler: null,
+      forFamily: true,
+    });
+    // Arjun owes nothing himself and is told Ravi settles, though only EUR is open.
+    expect(memberSettleBuckets(mixed, UNITS, 'arjun')).toEqual({
+      balances: new Map(),
+      settler: 'ravi',
+      forFamily: false,
+    });
+  });
+
+  it('is empty, with no note, once every currency is square', () => {
+    expect(memberSettleBuckets(after, UNITS, 'arjun')).toEqual({
+      balances: new Map(),
+      settler: null,
+      forFamily: false,
+    });
+    expect(memberSettleBuckets(after, UNITS, 'ravi').balances.size).toBe(0);
+  });
+});
+
+describe('inside a family after its settler has paid', () => {
+  it('owes the settler, not the other family, and the warning says the same', () => {
+    const line = { from: 'arjun', to: 'ravi', currency: 'USD', amount: 7922n };
+    expect(intraFamilyTransfers(after, UNITS)).toEqual([line]);
+    expect(warningTransfers({ net: after }, UNITS)).toEqual([line]);
+  });
+
+  it('before it pays, the settler carries the family debt and the rest owe them', () => {
+    expect(warningTransfers({ net: before }, UNITS)).toEqual([
+      { from: 'ravi', to: 'maya', currency: 'USD', amount: 10384n },
+      { from: 'arjun', to: 'ravi', currency: 'USD', amount: 7922n },
+    ]);
   });
 });

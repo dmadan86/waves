@@ -36,6 +36,7 @@ import { useBottomClearance } from '@/lib/clearance';
 import { formatPaidDay, paidDay } from '@/lib/paymentProof';
 import { router } from '@/lib/navigation';
 import { useToast } from '@/lib/toast';
+import { awaitingMyConfirm } from '@/lib/families';
 import { useDialog } from '@/lib/dialog';
 import { memberNameById } from '@/lib/memberName';
 import { PersonAvatar } from '@/components/PersonAvatar';
@@ -91,10 +92,7 @@ function PendingConfirmationsScreen() {
     });
   };
 
-  const pending: SettlementRow[] = (settlements.data ?? []).filter(
-    (settlement) =>
-      settlement.status === 'initiated' && ledger.confirmsFor.has(settlement.to_member_id),
-  );
+  const pending: SettlementRow[] = awaitingMyConfirm(settlements.data ?? [], ledger);
 
   const total = pending.reduce((sum, settlement) => sum + BigInt(settlement.amount), 0n);
   const busy = confirmSettlement.isPending || disputeSettlement.isPending;
