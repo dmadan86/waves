@@ -55,3 +55,25 @@ describe('re-splitting a departed member', () => {
     expect(sum(item.shares)).toBe(10001n);
   });
 });
+
+import { distributeByWeight } from '../src/lib/departedResplit';
+
+describe('distributeByWeight', () => {
+  it('keeps distinct shares above 2^53 exact and sums to the total', () => {
+    const big = 9007199254740993n;
+    const out = distributeByWeight(big * 2n + 1n, [
+      ['a', big],
+      ['b', big + 2n],
+    ]);
+    expect([...out.values()].reduce((x, y) => x + y, 0n)).toBe(big * 2n + 1n);
+    expect(out.get('b')! > out.get('a')!).toBe(true);
+  });
+  it('splits equally when nothing is weighted', () => {
+    const out = distributeByWeight(10n, [
+      ['a', 0n],
+      ['b', 0n],
+      ['c', 0n],
+    ]);
+    expect([...out.values()]).toEqual([4n, 3n, 3n]);
+  });
+});

@@ -108,6 +108,8 @@ export function RecurringEditor({
   const locked =
     rule !== null && rule.splitParams.kind !== 'equal' && rule.splitParams.kind !== 'exact';
   const [form, setForm] = useState(() => initial(rule, currency, members, myMemberId));
+  // One id for the life of the form, so a retry after a lost reply never makes a second rule.
+  const [newRuleId] = useState(() => crypto.randomUUID());
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState<string | null>(null);
   const set = (patch: Partial<RecurringForm>) => setForm((current) => ({ ...current, ...patch }));
@@ -129,19 +131,23 @@ export function RecurringEditor({
     setError(null);
     const edit = formToEdit(form, currency);
     // A locked rule keeps its own template: only the schedule and wording move.
+    const withNotes = {
+      ...edit,
+      template: { ...edit.template, notes: rule?.notes ?? edit.template.notes },
+    };
     const effective =
       locked && rule
         ? {
-            ...edit,
+            ...withNotes,
             template: {
-              ...edit.template,
+              ...withNotes.template,
               amount: rule.amount,
               splitParams: rule.splitParams,
               participants: rule.participants,
               payers: rule.payers,
             },
           }
-        : edit;
+        : withNotes;
     const problem = recurringEditProblem(effective);
     if (problem) {
       setError(r.problems[problem]);
@@ -157,11 +163,7 @@ export function RecurringEditor({
         await mutate(
           MutationKind.GroupRecurringCreate,
           groupId,
-          buildGroupRecurringCreate(
-            crypto.randomUUID(),
-            effective.template,
-            effective.when,
-          ) as never,
+          buildGroupRecurringCreate(newRuleId, effective.template, effective.when) as never,
         );
       }
     } catch (caught) {

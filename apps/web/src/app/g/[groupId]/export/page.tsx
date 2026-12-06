@@ -3,21 +3,42 @@
 import { useState } from 'react';
 import { useParams } from 'next/navigation';
 import * as XLSX from 'xlsx';
-import { PdfBuilder } from '@waves/core';
+import { isSettled, type SettlementStatus } from '@waves/core';
+import { computeLedger } from '@waves/api-client';
 import { AppFrame } from '@/components/AppFrame';
 import { Section } from '@/components/Shell';
 import { useStrings } from '@/i18n-context';
 import { waves } from '@/lib/waves';
 import { saveBytes } from '@/lib/download';
-import { buildGroupExportRows, type ExportInclude } from '@/lib/groupExport';
+import {
+  buildGroupExportRows,
+  csvCell,
+  renderExportHtml,
+  safeRows,
+  type ExportInclude,
+} from '@/lib/groupExport';
 import { friendlyError } from '@/lib/errors';
 
 export default function ExportPage() {
   return <AppFrame current={Section.Groups}>{() => <ExportGroup />}</AppFrame>;
 }
 
+/** Print a statement through a hidden frame: "Save as PDF" in the browser's dialog. */
+function printStatement(html: string) {
+  const frame = document.createElement('iframe');
+  frame.style.cssText = 'position:fixed;inset-inline-end:0;bottom:0;width:0;height:0;border:0';
+  frame.setAttribute('aria-hidden', 'true');
+  frame.srcdoc = html;
+  frame.onload = () => {
+    frame.contentWindow?.focus();
+    frame.contentWindow?.print();
+    setTimeout(() => frame.remove(), 60_000);
+  };
+  document.body.appendChild(frame);
+}
+
 function ExportGroup() {
-  const { t } = useStrings();
+  const { t, language } = useStrings();
   const { groupId } = useParams<{ groupId: string }>();
   const [include, setInclude] = useState<ExportInclude>({
     expenses: true,
@@ -46,26 +67,22 @@ function ExportGroup() {
     const active = expenses.flatMap((expense) =>
       expense.deleted_at || !expense.currentVersion ? [] : [expense.currentVersion],
     );
-    const balances = new Map<string, bigint>();
-    for (const expense of active) {
-      for (const item of expense.payers)
-        balances.set(
-          `${expense.currency}:${item.member_id}`,
-          (balances.get(`${expense.currency}:${item.member_id}`) ?? 0n) + BigInt(item.amount),
-        );
-      for (const item of expense.shares)
-        balances.set(
-          `${expense.currency}:${item.member_id}`,
-          (balances.get(`${expense.currency}:${item.member_id}`) ?? 0n) - BigInt(item.amount),
-        );
-    }
-    for (const settlement of settlements.filter((row) => row.status === 'confirmed')) {
-      const amount = BigInt(settlement.amount);
-      const fromKey = `${settlement.currency}:${settlement.from_member_id}`;
-      const toKey = `${settlement.currency}:${settlement.to_member_id}`;
-      balances.set(fromKey, (balances.get(fromKey) ?? 0n) + amount);
-      balances.set(toKey, (balances.get(toKey) ?? 0n) - amount);
-    }
+    // The same ledger the group page draws: converts at saved rates when the
+    // group settles in its own currency, and counts auto-confirmed payments.
+    const ledger = computeLedger(
+      expenses,
+      settlements,
+      group?.default_currency ?? 'INR',
+      group?.convert_to_group_currency === true,
+    );
+    const balances = [...ledger.net].flatMap(([currency, byMember]) =>
+      [...byMember].map(([member, amount]) => ({
+        currency,
+        amount,
+        member: names.get(member) ?? t.groupsIo.someone,
+      })),
+    );
+    const settled = settlements.filter((row) => isSettled(row.status as SettlementStatus));
     const rows = buildGroupExportRows({
       include,
       expenses: active.map((row) => ({
@@ -74,22 +91,14 @@ function ExportGroup() {
         currency: row.currency,
         amount: row.amount,
       })),
-      settlements: settlements
-        .filter((row) => row.status === 'confirmed')
-        .map((row) => ({
-          date: row.confirmed_at ?? row.initiated_at,
-          currency: row.currency,
-          amount: row.amount,
-          from: names.get(row.from_member_id) ?? t.groupsIo.someone,
-          to: names.get(row.to_member_id) ?? t.groupsIo.someone,
-        })),
-      balances: [...balances].flatMap(([key, amount]) => {
-        const separator = key.indexOf(':');
-        if (separator < 0) return [];
-        const currency = key.slice(0, separator);
-        const member = key.slice(separator + 1);
-        return [{ currency, amount, member: names.get(member) ?? t.groupsIo.someone }];
-      }),
+      settlements: settled.map((row) => ({
+        date: row.confirmed_at ?? row.initiated_at,
+        currency: row.currency,
+        amount: row.amount,
+        from: names.get(row.from_member_id) ?? t.groupsIo.someone,
+        to: names.get(row.to_member_id) ?? t.groupsIo.someone,
+      })),
+      balances,
     });
     return { rows, title: group?.name?.trim() || t.groupsIo.group };
   };
@@ -118,16 +127,15 @@ function ExportGroup() {
           'from',
           'to',
         ] as const;
-        const quote = (value: string) => `"${value.replaceAll('"', '""')}"`;
         const csv = [
           columns.join(','),
-          ...rows.map((row) => columns.map((column) => quote(row[column])).join(',')),
+          ...safeRows(rows).map((row) => columns.map((column) => csvCell(row[column])).join(',')),
         ].join('\r\n');
         saveBytes(`\uFEFF${csv}`, 'text/csv;charset=utf-8', `${filename}.csv`);
         return;
       }
       if (format === 'xlsx') {
-        const sheet = XLSX.utils.json_to_sheet(rows);
+        const sheet = XLSX.utils.json_to_sheet(safeRows(rows));
         const book = XLSX.utils.book_new();
         XLSX.utils.book_append_sheet(book, sheet, t.groupsIo.sheetName);
         const bytes = XLSX.write(book, { type: 'array', bookType: 'xlsx' });
@@ -138,17 +146,27 @@ function ExportGroup() {
         );
         return;
       }
-      const pdf = new PdfBuilder()
-        .heading(title)
-        .body(t.groupsIo.generatedOn.replace('{date}', new Date().toLocaleDateString()));
-      for (const row of rows)
-        pdf.body(
-          `${row.section} | ${row.date} | ${row.description} | ${row.amount} ${row.currency} | ${row.from}${row.to ? ` → ${row.to}` : ''}`,
-        );
-      const binary = pdf.build();
-      const bytes = new Uint8Array(binary.length);
-      for (let i = 0; i < binary.length; i += 1) bytes[i] = binary.charCodeAt(i);
-      saveBytes(bytes, 'application/pdf', `${filename}.pdf`);
+      printStatement(
+        renderExportHtml(
+          rows,
+          {
+            title,
+            generated: t.groupsIo.generatedOn.replace('{date}', new Date().toLocaleDateString()),
+            kinds: {
+              expense: t.groupsIo.expenses,
+              balance: t.groupsIo.balances,
+              settlement: t.groupsIo.settlements,
+              total: t.groupsIo.total,
+            },
+            colDate: t.groupsIo.colDate,
+            colDescription: t.groupsIo.colDescription,
+            colAmount: t.groupsIo.colAmount,
+            colFromTo: t.groupsIo.colFromTo,
+          },
+          language,
+          language === 'ar',
+        ),
+      );
     } catch (caught) {
       setError(
         friendlyError(caught, 'web.export.download', {

@@ -1,6 +1,9 @@
 /** Strings for web parity batch 4: group setup, settle and person depth. */
 
 export interface GroupsDepthStrings {
+  partialSave: string;
+  retry: string;
+  continueAnyway: string;
   descriptionLabel: string;
   tagLabel: string;
   colorLabel: string;
@@ -76,6 +79,10 @@ export interface GroupsDepthStrings {
 }
 
 export const groupsDepthEn: GroupsDepthStrings = {
+  partialSave:
+    'The group was created, but some details or people did not save. Retry, or continue and add them in the group.',
+  retry: 'Retry',
+  continueAnyway: 'Continue to the group',
   descriptionLabel: 'What is this group for? (optional)',
   tagLabel: 'Short tag (optional)',
   colorLabel: 'Icon colour',
@@ -152,6 +159,10 @@ export const groupsDepthEn: GroupsDepthStrings = {
 };
 
 export const groupsDepthTa: GroupsDepthStrings = {
+  partialSave:
+    'குழு உருவாக்கப்பட்டது, ஆனால் சில விவரங்கள் அல்லது நபர்கள் சேமிக்கப்படவில்லை. மீண்டும் முயற்சிக்கவும், அல்லது குழுவில் சேர்க்கவும்.',
+  retry: 'மீண்டும் முயற்சி',
+  continueAnyway: 'குழுவுக்குச் செல்',
   descriptionLabel: 'இந்தக் குழு எதற்காக? (விருப்பம்)',
   tagLabel: 'சிறு குறிச்சொல் (விருப்பம்)',
   colorLabel: 'ஐகான் நிறம்',
@@ -227,6 +238,9 @@ export const groupsDepthTa: GroupsDepthStrings = {
 };
 
 export const groupsDepthHi: GroupsDepthStrings = {
+  partialSave: 'समूह बन गया, लेकिन कुछ जानकारी या लोग सेव नहीं हुए। दोबारा कोशिश करें, या समूह में जाकर जोड़ें।',
+  retry: 'फिर कोशिश करें',
+  continueAnyway: 'समूह पर जाएँ',
   descriptionLabel: 'यह समूह किसलिए है? (वैकल्पिक)',
   tagLabel: 'छोटा टैग (वैकल्पिक)',
   colorLabel: 'आइकन का रंग',
@@ -302,6 +316,10 @@ export const groupsDepthHi: GroupsDepthStrings = {
 };
 
 export const groupsDepthAr: GroupsDepthStrings = {
+  partialSave:
+    'تم إنشاء المجموعة لكن بعض التفاصيل أو الأشخاص لم تُحفظ. أعد المحاولة أو تابع وأضفهم داخل المجموعة.',
+  retry: 'إعادة المحاولة',
+  continueAnyway: 'المتابعة إلى المجموعة',
   descriptionLabel: 'ما الغرض من هذه المجموعة؟ (اختياري)',
   tagLabel: 'وسم قصير (اختياري)',
   colorLabel: 'لون الأيقونة',

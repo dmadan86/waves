@@ -15,6 +15,7 @@
  */
 
 import { useEffect, useState } from 'react';
+import Link from 'next/link';
 import { useRouter } from 'next/navigation';
 
 import { GroupType, type GroupRow } from '@waves/api-client';
@@ -66,6 +67,8 @@ function NewGroup({ profileId }: { profileId: string }) {
   const [extras, setExtras] = useState<GroupExtras>(EMPTY_EXTRAS);
   const [ownEmoji, setOwnEmoji] = useState('');
   const [sources, setSources] = useState<GroupRow[]>([]);
+  const [made, setMade] = useState<string | null>(null);
+  const [left, setLeft] = useState<{ details: boolean; people: string[] } | null>(null);
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState<string | null>(null);
 
@@ -129,51 +132,62 @@ function NewGroup({ profileId }: { profileId: string }) {
       }
     }
     setBusy(true);
-    let groupId: string;
-    try {
-      groupId = await waves.createGroup({
-        name: name.trim() || null,
-        type,
-        currency,
-        emoji,
-        simplify,
-      });
-    } catch (caught) {
-      setError(
-        friendlyError(caught, 'web.newGroup.create', {
-          fallback: t.errors.couldNotSave,
-          offline: t.errors.offline,
-        }),
-      );
-      setBusy(false);
+    // Once the group exists a second press must never make a second group: it
+    // only retries what did not land (`left`), against the same group.
+    let groupId = made;
+    if (groupId === null) {
+      try {
+        groupId = await waves.createGroup({
+          name: name.trim() || null,
+          type,
+          currency,
+          emoji,
+          simplify,
+        });
+      } catch (caught) {
+        setError(
+          friendlyError(caught, 'web.newGroup.create', {
+            fallback: t.errors.couldNotSave,
+            offline: t.errors.offline,
+          }),
+        );
+        setBusy(false);
+        return;
+      }
+      setMade(groupId);
+    }
+    const id = groupId;
+    const todo = left ?? { details: true, people };
+    const failed = { details: false, people: [] as string[] };
+
+    // The optional fields ride behind the create, so a refusal of one of them
+    // can never cost the group itself.
+    if (todo.details) {
+      try {
+        const patch = createPatch(type, extras, Intl.DateTimeFormat().resolvedOptions().timeZone);
+        if (Object.keys(patch).length > 0) await waves.updateGroup(id, patch);
+        const cap = type === GroupType.Trip ? budgetMinor(extras.budget, currency) : null;
+        if (cap !== null) await waves.setGroupBudget({ groupId: id, amountMinor: cap, currency });
+      } catch {
+        failed.details = true;
+      }
+    }
+    // Together, not one after another: each is a round trip.
+    const results = await Promise.allSettled(
+      todo.people.map((who) => waves.addGhostMember({ groupId: id, name: who })),
+    );
+    results.forEach((result, index) => {
+      if (result.status === 'rejected') failed.people.push(todo.people[index]!);
+    });
+
+    if (!failed.details && failed.people.length === 0) {
+      goAfterSave(router, `/g/${id}`);
       return;
     }
-
-    // Past this line the group exists, and that is the whole reason the two
-    // steps are separated. A failure adding people must never leave the button
-    // ready to press again: pressing it would make a *second* group and the
-    // first would still be sitting there. So whatever happens next, this goes
-    // to the group, where whoever is missing can be added without starting
-    // over.
-    // The optional fields ride behind the create, so a refusal of one of them
-    // can never cost the group itself; the settings page is where it is retried.
-    try {
-      const patch = createPatch(type, extras, Intl.DateTimeFormat().resolvedOptions().timeZone);
-      if (Object.keys(patch).length > 0) await waves.updateGroup(groupId, patch);
-      const cap = type === GroupType.Trip ? budgetMinor(extras.budget, currency) : null;
-      if (cap !== null) await waves.setGroupBudget({ groupId, amountMinor: cap, currency });
-    } catch {
-      // Swallowed for the same reason as the people below.
-    }
-    try {
-      // Together, not one after another: each is a round trip and the page is
-      // waiting on all of them before it can leave.
-      await Promise.all(people.map((who) => waves.addGhostMember({ groupId, name: who })));
-    } catch {
-      // Deliberately swallowed. The group page is the honest place to see who
-      // made it in and who did not.
-    }
-    goAfterSave(router, `/g/${groupId}`);
+    // Say so, and keep what was typed: Retry sends only what is missing.
+    setLeft(failed);
+    setError(t.groupsDepth.partialSave);
+    setBusy(false);
   };
 
   return (
@@ -326,8 +340,13 @@ function NewGroup({ profileId }: { profileId: string }) {
         {error ? <p className="error">{error}</p> : null}
 
         <button type="button" className="btn" disabled={busy} onClick={() => void create()}>
-          {busy ? t.newGroup.creating : t.newGroup.create}
+          {busy ? t.newGroup.creating : made ? t.groupsDepth.retry : t.newGroup.create}
         </button>
+        {made ? (
+          <Link className="btn soft" href={`/g/${made}`}>
+            {t.groupsDepth.continueAnyway}
+          </Link>
+        ) : null}
       </div>
       <aside className="detail" />
     </div>

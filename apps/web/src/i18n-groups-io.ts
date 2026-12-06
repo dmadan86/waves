@@ -8,6 +8,11 @@ export interface GroupsIoStrings {
   pdf: string;
   excel: string;
   sheetName: string;
+  total: string;
+  colDate: string;
+  colDescription: string;
+  colAmount: string;
+  colFromTo: string;
   generatedOn: string;
   group: string;
   someone: string;
@@ -29,6 +34,11 @@ export const groupsIoEn: GroupsIoStrings = {
   pdf: 'PDF',
   excel: 'Excel',
   sheetName: 'Ledger',
+  total: 'Total',
+  colDate: 'Date',
+  colDescription: 'Description',
+  colAmount: 'Amount',
+  colFromTo: 'From → To',
   generatedOn: 'Generated {date}',
   group: 'Group',
   someone: 'Someone',
@@ -49,6 +59,11 @@ export const groupsIoTa: GroupsIoStrings = {
   pdf: 'PDF',
   excel: 'Excel',
   sheetName: 'பேரேடு',
+  total: 'மொத்தம்',
+  colDate: 'தேதி',
+  colDescription: 'விவரம்',
+  colAmount: 'தொகை',
+  colFromTo: 'யாரிடமிருந்து → யாருக்கு',
   generatedOn: 'உருவாக்கப்பட்டது: {date}',
   group: 'குழு',
   someone: 'யாரோ ஒருவர்',
@@ -69,6 +84,11 @@ export const groupsIoHi: GroupsIoStrings = {
   pdf: 'PDF',
   excel: 'Excel',
   sheetName: 'लेज़र',
+  total: 'कुल',
+  colDate: 'तारीख',
+  colDescription: 'विवरण',
+  colAmount: 'राशि',
+  colFromTo: 'किससे → किसको',
   generatedOn: 'बनाया गया {date}',
   group: 'समूह',
   someone: 'कोई',
@@ -89,6 +109,11 @@ export const groupsIoAr: GroupsIoStrings = {
   pdf: 'PDF',
   excel: 'Excel',
   sheetName: 'السجل',
+  total: 'الإجمالي',
+  colDate: 'التاريخ',
+  colDescription: 'الوصف',
+  colAmount: 'المبلغ',
+  colFromTo: 'من ← إلى',
   generatedOn: 'تاريخ الإنشاء {date}',
   group: 'المجموعة',
   someone: 'شخص ما',

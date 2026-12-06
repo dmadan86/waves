@@ -102,7 +102,7 @@ export function buildResplitItem(
   };
   const params = parseSplitParams(v.split_params);
   let next: SplitParams;
-  let amounts: Map<string, bigint>;
+  let amounts = new Map<string, bigint>();
   if (v.split_type === 'equal' || mode === 'equal') {
     next = { kind: 'equal' };
     amounts = computeShares({ ...base, params: next });
@@ -132,12 +132,17 @@ export function buildResplitItem(
     } else if (params.kind === 'shares') {
       next = { kind: 'shares', weights: weights(params.weights) };
     } else {
-      next = { kind: 'shares', weights: weights(Object.fromEntries(original)) };
-    }
-    amounts = computeShares({ ...base, params: next });
-    // Anything but percent or shares was a fixed amount, and stays one.
-    if (next.kind === 'shares' && params.kind !== 'shares')
+      // Exact amounts stay exact: proportional to what each kept, in bigint, so
+      // shares above 2^53 are never rounded through a double.
+      amounts = distributeByWeight(
+        base.amount,
+        remainingParticipants.map((id) => [id, original.get(id) ?? 0n] as const),
+      );
       next = { kind: 'exact', amounts: Object.fromEntries(amounts) };
+    }
+    if (params.kind === 'percent' || params.kind === 'shares') {
+      amounts = computeShares({ ...base, params: next });
+    }
   }
   const kept = [...amounts].filter(([, amount]) => amount !== 0n);
   return {
@@ -147,4 +152,33 @@ export function buildResplitItem(
     split_params: serialiseSplitParams(next),
     shares: kept.map(([member_id, amount]) => ({ member_id, amount_minor: String(amount) })),
   };
+}
+
+/**
+ * `total` split in proportion to bigint weights, largest remainder first (ties
+ * by input order), so the parts always add up to `total` exactly. Equal split
+ * when every weight is zero.
+ */
+export function distributeByWeight(
+  total: bigint,
+  weights: readonly (readonly [string, bigint])[],
+): Map<string, bigint> {
+  const sum = weights.reduce((acc, [, weight]) => acc + weight, 0n);
+  const parts = weights.map(([id, weight]) =>
+    sum === 0n
+      ? ([id, total / BigInt(weights.length), total % BigInt(weights.length)] as const)
+      : ([id, (total * weight) / sum, (total * weight) % sum] as const),
+  );
+  let left = total - parts.reduce((acc, [, floor]) => acc + floor, 0n);
+  const order = parts
+    .map((_, index) => index)
+    .sort((a, b) => (parts[b]![2] > parts[a]![2] ? 1 : parts[b]![2] < parts[a]![2] ? -1 : a - b));
+  const out = new Map(parts.map(([id, floor]) => [id, floor]));
+  for (const index of order) {
+    if (left <= 0n) break;
+    const id = parts[index]![0];
+    out.set(id, (out.get(id) ?? 0n) + 1n);
+    left -= 1n;
+  }
+  return out;
 }

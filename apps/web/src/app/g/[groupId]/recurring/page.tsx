@@ -151,7 +151,9 @@ function Recurring({ groupId, profileId }: { groupId: string; profileId: string 
         <RecurringEditor
           key={editing}
           groupId={groupId}
-          currency={group?.default_currency ?? 'INR'}
+          currency={
+            rules.find((rule) => rule.id === editing)?.currency ?? group?.default_currency ?? 'INR'
+          }
           members={members}
           myMemberId={members.find((member) => member.profile_id === profileId)?.id ?? null}
           row={rules.find((rule) => rule.id === editing) ?? null}
