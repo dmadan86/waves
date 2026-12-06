@@ -75,16 +75,21 @@ test.describe('expense parity (fixtures, no real account)', () => {
     let written: Record<string, any> | null = null;
     const signed: string[] = [];
     const attached: Record<string, unknown>[] = [];
-    await page.route(`${SUPABASE}/functions/v1/fx-rate**`, (route) =>
-      json(route, {
+    await page.route(`${SUPABASE}/functions/v1/fx-rate**`, (route) => {
+      // The real function answers 400 for a day after UTC's today (IST mornings).
+      const q = new URL(route.request().url()).searchParams;
+      const day = q.get('date');
+      if (q.get('from') !== 'EUR' || (day && day > new Date().toISOString().slice(0, 10)))
+        return route.fulfill({ status: 400, headers: CORS, body: '{}' });
+      return json(route, {
         num: '9125',
         den: '100',
         from: 'EUR',
         to: 'INR',
         ts: '2026-12-06T00:00:00Z',
         source: 'ecb',
-      }),
-    );
+      });
+    });
     await page.route(`${SUPABASE}/functions/v1/expense-write`, (route) => {
       if (route.request().method() === 'OPTIONS')
         return route.fulfill({ status: 204, headers: CORS });

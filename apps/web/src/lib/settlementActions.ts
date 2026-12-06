@@ -88,3 +88,24 @@ export function pendingPairKey(
 ): string {
   return `${partyOf(from)}>${partyOf(to)}>${currency}`;
 }
+
+/**
+ * The payee saying a payment reached them: the settlement is from the payer to
+ * the reader, in cash terms (the phone's "Yes, received"). `id` is the
+ * idempotency key, minted when the question opens so a double tap dedups.
+ */
+export function receivedSettlement(
+  groupId: string,
+  myMemberId: string,
+  ask: { from: string; amount: bigint; currency: string; id: string },
+) {
+  return {
+    groupId,
+    fromMemberId: ask.from,
+    toMemberId: myMemberId,
+    amount: ask.amount,
+    rail: 'cash',
+    currency: ask.currency,
+    clientMutationId: ask.id,
+  };
+}

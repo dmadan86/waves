@@ -51,6 +51,7 @@ import {
 } from '@waves/core';
 
 import { AppFrame } from '@/components/AppFrame';
+import { ConfirmDialog } from '@/components/Dialog';
 import { Section } from '@/components/Shell';
 import { SkeletonRows } from '@/components/Skeleton';
 import { waves } from '@/lib/waves';
@@ -58,7 +59,12 @@ import { money } from '@/lib/money';
 import { useStrings } from '@/i18n-context';
 import { friendlyError } from '@/lib/errors';
 import { SettlementProofs } from '@/components/SettlementProofs';
-import { openSettlements, pendingPairKey, settlementActions } from '@/lib/settlementActions';
+import {
+  openSettlements,
+  pendingPairKey,
+  receivedSettlement,
+  settlementActions,
+} from '@/lib/settlementActions';
 
 export default function SettlePage() {
   return (
@@ -188,6 +194,13 @@ function GroupSettle({
   const [loading, setLoading] = useState(true);
   const [busy, setBusy] = useState<string | null>(null);
   const [nudged, setNudged] = useState<Set<string>>(new Set());
+  // A payment the payee says arrived, waiting on "Yes, received".
+  const [receivedAsk, setReceivedAsk] = useState<{
+    from: string;
+    amount: bigint;
+    currency: string;
+    id: string;
+  } | null>(null);
   const [openSettle, setOpenSettle] = useState<string | null>(null);
   const [error, setError] = useState<string | null>(null);
   const [inviteName, setInviteName] = useState<string | null>(null);
@@ -441,6 +454,29 @@ function GroupSettle({
     setBusy(null);
   }
 
+  /** The payee records a payment that reached them, as the phone does. */
+  async function recordReceived() {
+    if (!receivedAsk || !myMemberId) return;
+    const ask = receivedAsk;
+    setReceivedAsk(null);
+    setBusy(ask.from);
+    setError(null);
+    try {
+      await waves.recordSettlement(receivedSettlement(group.id, myMemberId, ask));
+    } catch (caught) {
+      setError(
+        friendlyError(caught, 'web.settle.received', {
+          fallback: t.errors.couldNotSave,
+          offline: t.errors.offline,
+        }),
+      );
+      setBusy(null);
+      return;
+    }
+    await refresh().catch(() => undefined);
+    setBusy(null);
+  }
+
   async function nudge(toMemberId: string, currency: string) {
     setError(null);
     setInviteName(null);
@@ -479,6 +515,20 @@ function GroupSettle({
 
   return (
     <>
+      <ConfirmDialog
+        open={receivedAsk !== null}
+        title={
+          receivedAsk
+            ? t.settle.receivedAsk
+                .replace('{amount}', money(receivedAsk.amount, receivedAsk.currency, locale))
+                .replace('{name}', labelFor(byId.get(receivedAsk.from)))
+            : ''
+        }
+        confirmLabel={t.settle.receivedYes}
+        cancelLabel={t.settle.cancel}
+        onConfirm={() => void recordReceived()}
+        onCancel={() => setReceivedAsk(null)}
+      />
       {error ? <p className="error">{error}</p> : null}
       {!familyLens && group.simplify_debts === false ? (
         <p className="faint">{t.groupsDepth.simplifyOff}</p>
@@ -582,15 +632,40 @@ function GroupSettle({
                   {rateless(transfer) ? (
                     noRateNote(transfer)
                   ) : (
-                    <button
-                      type="button"
-                      className="btn soft"
-                      style={{ marginInlineStart: 10 }}
-                      disabled={isNudged || busy === transfer.from}
-                      onClick={() => void nudge(transfer.from, transfer.currency)}
-                    >
-                      {isNudged ? t.settle.nudged : t.settle.nudge}
-                    </button>
+                    <>
+                      <button
+                        type="button"
+                        className="btn soft"
+                        style={{ marginInlineStart: 10 }}
+                        disabled={isNudged || busy === transfer.from}
+                        onClick={() => void nudge(transfer.from, transfer.currency)}
+                      >
+                        {isNudged ? t.settle.nudged : t.settle.nudge}
+                      </button>
+                      {isAwaiting(transfer) ? (
+                        // Already marked and waiting on this person: recording again would count it twice.
+                        <span className="faint" style={{ marginInlineStart: 10 }}>
+                          {t.settle.pendingHead}
+                        </span>
+                      ) : (
+                        <button
+                          type="button"
+                          className="btn soft"
+                          style={{ marginInlineStart: 6 }}
+                          disabled={busy === transfer.from}
+                          onClick={() =>
+                            setReceivedAsk({
+                              from: transfer.from,
+                              amount: transfer.amount,
+                              currency: transfer.currency,
+                              id: crypto.randomUUID(),
+                            })
+                          }
+                        >
+                          {t.settle.received}
+                        </button>
+                      )}
+                    </>
                   )}
                 </div>
               );

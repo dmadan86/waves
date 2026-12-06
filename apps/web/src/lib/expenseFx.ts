@@ -79,7 +79,11 @@ export async function fetchFx(
   to: CurrencyCode,
   date?: string,
 ): Promise<FxFetch> {
-  const day = date ? `&date=${encodeURIComponent(date)}` : '';
+  // A local day ahead of UTC (IST early morning) is "the future" to the server: ask for the latest.
+  const day =
+    date && date <= new Date().toISOString().slice(0, 10)
+      ? `&date=${encodeURIComponent(date)}`
+      : '';
   try {
     const { data, error } = await supabase.functions.invoke(
       `fx-rate?from=${encodeURIComponent(from)}&to=${encodeURIComponent(to)}${day}&stale=1`,

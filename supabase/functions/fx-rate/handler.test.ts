@@ -86,7 +86,7 @@ describe('validation', () => {
     expect((await call('from=EU&to=INR', deps())).status).toBe(400);
     expect((await call('from=INR&to=INR', deps())).status).toBe(400);
     expect((await call('from=EUR&to=INR&date=2026-13-40', deps())).status).toBe(400);
-    expect((await call('from=EUR&to=INR&date=2026-10-10', deps())).status).toBe(400);
+    expect((await call('from=EUR&to=INR&date=2099-10-10', deps())).status).toBe(400);
     expect((await call('from=EUR&to=INR', deps({ callerId: async () => null }))).status).toBe(401);
   });
 });

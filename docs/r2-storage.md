@@ -27,6 +27,44 @@ Until step 4, uploads keep landing in Supabase Storage. After it, **new** upload
 go to R2 and old images keep serving from Supabase (dual-read) — there is no
 backfill.
 
+## Browser uploads: bucket CORS
+
+The web app PUTs to the presigned URL straight from the browser, and the
+`content-type` header triggers a preflight, so the R2 bucket needs a CORS rule.
+There is **one** physical bucket (`R2_BUCKET`, e.g. `waves-images`); every logical
+bucket `r2-sign` signs for (`receipts`, `group-photos`, `avatars`, `captures`,
+`trip-photos`, `settlement-proofs`, `expense-attachments`, `company-entry-images`)
+is a key prefix inside it, so one rule covers them all. Without it browser
+receipt and proof uploads fail before the PUT. The phone is not affected.
+
+`cors.json`:
+
+```json
+{
+  "rules": [
+    {
+      "allowed": {
+        "origins": ["https://app.wavs.co.in", "https://*.vercel.app"],
+        "methods": ["PUT"],
+        "headers": ["content-type", "if-none-match"]
+      },
+      "maxAgeSeconds": 3600
+    }
+  ]
+}
+```
+
+Apply with wrangler (`npx wrangler r2 bucket cors set waves-images --file cors.json`)
+or the Cloudflare API:
+
+```sh
+curl -X PUT "https://api.cloudflare.com/client/v4/accounts/$CF_ACCOUNT_ID/r2/buckets/waves-images/cors" \
+  -H "Authorization: Bearer $CF_API_TOKEN" -H "Content-Type: application/json" \
+  --data '{"rules":[{"allowed":{"origins":["https://app.wavs.co.in","https://*.vercel.app"],"methods":["PUT"],"headers":["content-type","if-none-match"]},"maxAgeSeconds":3600}]}'
+```
+
+Narrow `https://*.vercel.app` to the project's preview pattern if you prefer.
+
 ## Edge-function secrets (Supabase)
 
 Set on the project so both `r2-sign` and `receipt-parse` can reach R2:
