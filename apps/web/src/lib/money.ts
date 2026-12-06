@@ -13,6 +13,11 @@ export function money(minor: bigint, currency: string, locale = 'en-IN'): string
   return format({ minor, currency: currency as CurrencyCode }, { locale });
 }
 
+/** A balance with its sign: the locale's own +/- (signDisplay), so RTL scripts place it correctly. */
+export function signedMoney(minor: bigint, currency: string, locale = 'en-IN'): string {
+  return format({ minor, currency: currency as CurrencyCode }, { locale, signDisplay: 'always' });
+}
+
 /**
  * "you are owed" / "you owe", said out loud for a screen reader (TDR §11).
  *

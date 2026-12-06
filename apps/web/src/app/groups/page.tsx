@@ -21,7 +21,7 @@ import { waves } from '@/lib/waves';
 import { plural } from '@/i18n';
 import { useStrings } from '@/i18n-context';
 import { friendlyError } from '@/lib/errors';
-import { money } from '@/lib/money';
+import { signedMoney } from '@/lib/money';
 import { sortRows, topNet, type ListSort, type Net } from '@/lib/listSort';
 import { Users } from 'lucide-react';
 import { EmptyState } from '@/components/EmptyState';
@@ -144,8 +144,7 @@ function Groups({ query, profileId }: { query: string; profileId: string }) {
     const owed = top.net > 0n;
     return (
       <span className={`amount ${owed ? 'pos' : 'neg'}`}>
-        {owed ? '+' : '−'}
-        {money(top.net < 0n ? -top.net : top.net, top.currency, locale)}
+        {signedMoney(top.net, top.currency, locale)}
       </span>
     );
   };

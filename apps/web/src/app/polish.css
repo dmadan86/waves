@@ -1,0 +1,204 @@
+/*
+ * Polish pass from the end-to-end usability test: rail tooltips, the bottom
+ * bar's More tab, the scrollable group tab bar, the family panel, the currency
+ * combobox, the saved-row highlight and the Home banner. Loaded after
+ * globals.css so the rules here win on equal specificity.
+ */
+@layer components {
+  /* Rail tooltip (icon-only rail) */
+  .rail-tip {
+    position: fixed;
+    z-index: 60;
+    transform: translateY(-50%);
+    max-inline-size: 260px;
+    border-radius: var(--w-radius-sm);
+    background: var(--w-text);
+    padding: 6px 10px;
+    font-size: var(--w-font-caption);
+    font-weight: 600;
+    color: var(--w-bg);
+    pointer-events: none;
+    white-space: nowrap;
+    overflow: hidden;
+    text-overflow: ellipsis;
+  }
+
+  /* Bottom bar: the More tab and its menu */
+  .more-tab {
+    position: relative;
+    display: flex;
+    flex: 1;
+    min-width: 0;
+  }
+  .more-tab > .tab-link {
+    width: 100%;
+    cursor: pointer;
+    font-family: inherit;
+  }
+  .more-menu {
+    top: auto;
+    bottom: calc(100% + 12px);
+    inset-inline-end: 0;
+  }
+  .more-menu .acct-item[aria-current] {
+    color: var(--w-brand);
+    font-weight: 700;
+  }
+
+  /* Group tab bar: scrolls sideways on a phone, with a fade where more is hidden */
+  @media (max-width: 599px) {
+    .tab {
+      padding-inline: 11px;
+    }
+    .tabs {
+      scroll-snap-type: x proximity;
+    }
+  }
+  @property --tabs-fade {
+    syntax: '<length>';
+    inherits: false;
+    initial-value: 0px;
+  }
+  @supports (animation-timeline: scroll()) {
+    @media (max-width: 599px) {
+      .tabs {
+        mask-image: linear-gradient(to right, #000 calc(100% - var(--tabs-fade)), transparent);
+        animation: tabs-fade linear both;
+        animation-timeline: scroll(self inline);
+      }
+      :root[dir='rtl'] .tabs {
+        mask-image: linear-gradient(to left, #000 calc(100% - var(--tabs-fade)), transparent);
+      }
+    }
+  }
+  @keyframes tabs-fade {
+    from {
+      --tabs-fade: 28px;
+    }
+    90% {
+      --tabs-fade: 28px;
+    }
+    to {
+      --tabs-fade: 0px;
+    }
+  }
+
+  /* Dates never push a form wider than the screen */
+  input[type='date'],
+  input[type='datetime-local'],
+  input[type='time'] {
+    min-width: 0;
+    max-width: 100%;
+    box-sizing: border-box;
+  }
+
+  /* The Starts/Ends pair shares the row instead of pushing it 3px wide */
+  .row-field > label {
+    min-width: 0;
+    flex: 1 1 0;
+  }
+
+  /* Money keeps its own direction inside a right-to-left line */
+  .amount {
+    unicode-bidi: isolate;
+  }
+  :root[dir='rtl'] .amount {
+    direction: ltr;
+  }
+  .gp-note bdi,
+  .gp-row bdi {
+    white-space: nowrap;
+  }
+
+  /* Group panel: families */
+  .gp-note {
+    margin: 10px 0 0;
+    font-size: var(--w-font-caption);
+    line-height: 1.45;
+    color: var(--w-text-muted);
+  }
+  .gp-family {
+    border-top: 1px solid var(--w-border);
+    padding-top: 2px;
+  }
+  .gp-family:first-child {
+    border-top: 0;
+  }
+  .gp-family-head {
+    border-top: 0;
+    font-weight: 700;
+  }
+  .gp-family .gp-list {
+    border-inline-start: 2px solid var(--w-border);
+    margin-inline-start: 2px;
+    padding-inline-start: 10px;
+  }
+  .gp-family .gp-row {
+    padding-block: 6px;
+    font-weight: 400;
+    color: var(--w-text-muted);
+  }
+
+  /* Currency combobox */
+  .ccy {
+    position: relative;
+  }
+  .ccy-list {
+    position: absolute;
+    inset-inline: 0;
+    top: calc(100% + 4px);
+    z-index: 40;
+    max-height: 288px;
+    overflow-y: auto;
+    border: 1px solid var(--w-border);
+    border-radius: var(--w-radius-md);
+    background: var(--w-surface);
+    padding: 4px;
+    box-shadow: var(--w-shadow-menu);
+  }
+  .ccy-head {
+    padding: 8px 10px 4px;
+    font-size: var(--w-font-micro);
+    font-weight: 600;
+    letter-spacing: 0.04em;
+    color: var(--w-text-muted);
+  }
+  .ccy-opt {
+    border-radius: var(--w-radius-sm);
+    padding: 8px 10px;
+    font-size: var(--w-font-caption);
+    cursor: pointer;
+  }
+  .ccy-opt[data-active] {
+    background: color-mix(in srgb, var(--w-text) 7%, transparent);
+  }
+  .ccy-opt[aria-selected='true'] {
+    font-weight: 700;
+    color: var(--w-brand);
+  }
+  .ccy-empty {
+    margin: 0;
+    padding: 10px;
+  }
+
+  /* The row a form just saved settles in with a brief highlight */
+  .item[data-fresh] {
+    animation: w-fresh 1800ms var(--w-ease-out) 200ms backwards;
+  }
+  @keyframes w-fresh {
+    from {
+      background: color-mix(in srgb, var(--w-brand) 14%, transparent);
+    }
+  }
+
+  /* Home banner: the title keeps its whole line, in every script */
+  .app-body:has(> .scenic) .page-head {
+    height: auto;
+    min-height: 96px;
+    padding-block: 12px 18px;
+  }
+  .app-body:has(> .scenic) .page-head h1 {
+    line-height: 1.4;
+    padding-block-end: 2px;
+  }
+}

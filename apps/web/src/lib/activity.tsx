@@ -7,6 +7,7 @@
  * verbs are the same on both.
  */
 
+import { shortDate } from '@/lib/dateFormat';
 import { createElement } from 'react';
 import {
   Banknote,
@@ -194,7 +195,7 @@ function groupChange(payload: ActivityRow['payload']): string {
       const start = text(toRecord?.start);
       const end = text(toRecord?.end);
       if (!start && !end) return 'cleared the dates';
-      return `set the dates to ${start ?? end} – ${end ?? start}`;
+      return `set the dates to ${shortDate(start ?? end ?? '', 'en')} – ${shortDate(end ?? start ?? '', 'en')}`;
     }
     case 'tag':
       return text(to) ? `changed the tag to ${text(to)}` : 'cleared the tag';

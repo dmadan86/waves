@@ -39,6 +39,7 @@ import {
   familyTransfers,
   hasFamilies,
   myStake,
+  type CurrencyCode,
   simplifyItems,
   SimplifySide,
 } from '@waves/core';
@@ -59,7 +60,7 @@ import { EmptyState } from '@/components/EmptyState';
 import { PlanShare } from '@/components/PlanShare';
 import { OverflowMenu, type OverflowItem } from '@/components/OverflowMenu';
 import { PageHeader } from '@/components/PageHeader';
-import { memberNets, spentTotals } from '@/lib/groupFigures';
+import { spentTotals } from '@/lib/groupFigures';
 import { shellStrings } from '@/i18n-shell';
 import { Section } from '@/components/Shell';
 import { SegmentedTabs } from '@/components/SegmentedTabs';
@@ -68,7 +69,13 @@ import { memberLabel } from '@/lib/memberLabel';
 import { waves } from '@/lib/waves';
 import { showFlash } from '@/lib/flash';
 import { matchesRowFilter, type RowFilter } from '@/lib/expenseRowTools';
-import { money } from '@/lib/money';
+import { money, signedMoney } from '@/lib/money';
+import { FillBdi } from '@/components/FillBdi';
+import { GroupPanel } from '@/components/GroupPanel';
+import { polishStrings } from '@/i18n-polish';
+import { convertedMinor } from '@/lib/expenseFx';
+import { isGroupDeleted } from '@/lib/groupGone';
+import { clearSavedExpense, peekSavedExpense } from '@/lib/flash';
 import { groupByMonth, monthLabel } from '@/lib/ledgerFeed';
 import { activityAmount, describeActivity, VerbIcon } from '@/lib/activity';
 import { groupComments } from '@/lib/groupWrites';
@@ -114,6 +121,7 @@ function GroupDetail({
 }) {
   const { t, locale, language } = useStrings();
   const sh = shellStrings(language);
+  const pl = polishStrings(language);
   const router = useRouter();
 
   const [group, setGroup] = useState<Group | null>(null);
@@ -127,6 +135,13 @@ function GroupDetail({
   const [activityFailed, setActivityFailed] = useState(false);
   const [comments, setComments] = useState<ExpenseComment[]>([]);
   const [loading, setLoading] = useState(true);
+  const [deleted, setDeleted] = useState(false);
+  // The row a form just saved: it enters with a highlight, once.
+  const [justSaved] = useState(peekSavedExpense);
+  useEffect(() => {
+    const timer = setTimeout(clearSavedExpense, 3000);
+    return () => clearTimeout(timer);
+  }, []);
   const [error, setError] = useState<string | null>(null);
 
   const [face, setFace] = useState<Face>(Face.Expenses);
@@ -159,6 +174,8 @@ function GroupDetail({
           router.replace(`/c/${groupId}`);
           return;
         }
+        if (!g) setDeleted(await isGroupDeleted(groupId));
+        if (!active) return;
         setGroup(g);
         setEveryone(m);
         setExpenses(e);
@@ -273,8 +290,10 @@ function GroupDetail({
       <div className="app-body">
         <div className="app-main">
           <div className="panel">
-            <h2>{t.group.notYours}</h2>
-            <p className="muted">{error ?? t.group.notYoursBody}</p>
+            <h2>{deleted ? pl.groupDeleted : t.group.notYours}</h2>
+            <p className="muted">
+              {error ?? (deleted ? pl.groupDeletedBody : t.group.notYoursBody)}
+            </p>
           </div>
         </div>
         <aside className="detail" />
@@ -386,20 +405,20 @@ function GroupDetail({
                 <>
                   {' · '}
                   <span className={`amount ${myNet > 0n ? 'pos' : 'neg'}`}>
-                    {`${myNet > 0n ? '+' : '−'}${money(myNet < 0n ? -myNet : myNet, currency, locale)}`}
+                    {signedMoney(myNet, currency, locale)}
                   </span>
                 </>
               ) : null}
             </>
           }
         />
-        {transfers[0] ? (
+        {transfers[0] && face !== Face.Balances ? (
           <div className="gp-inline">
             <span className="grow">
-              {fill(t.group.paysWhom, {
-                from: who(transfers[0].from),
-                to: who(transfers[0].to),
-              })}{' '}
+              <FillBdi
+                template={t.group.paysWhom}
+                values={{ from: who(transfers[0].from), to: who(transfers[0].to) }}
+              />{' '}
               <span className="amount">
                 {money(transfers[0].amount, transfers[0].currency, locale)}
               </span>
@@ -487,6 +506,8 @@ function GroupDetail({
                           groupId={groupId}
                           myMemberId={myMemberId}
                           dayFormat={dayFormat}
+                          groupCurrency={currency}
+                          fresh={expense.id === justSaved}
                           onDelete={removeRow}
                         />
                       </ViewTransition>
@@ -529,9 +550,7 @@ function GroupDetail({
                   const net = (id: string) => ledger.balances.get(id) ?? 0n;
                   const figure = (value: bigint) => (
                     <span className={`amount ${value > 0n ? 'pos' : value < 0n ? 'neg' : 'zero'}`}>
-                      {value === 0n
-                        ? t.group.settledUp
-                        : `${value > 0n ? '+' : '−'}${money(value < 0n ? -value : value, currency, locale)}`}
+                      {value === 0n ? t.group.settledUp : signedMoney(value, currency, locale)}
                     </span>
                   );
                   const personRow = (member: Member, indented: boolean) => (
@@ -616,18 +635,25 @@ function GroupDetail({
                       <div key={item.key} className="item" style={{ cursor: 'default' }}>
                         <span className="grow">
                           <span className="title sentence">
-                            {item.side === SimplifySide.YouPay
-                              ? fill(t.group.youPayName, {
-                                  name: who(item.transfer.to),
-                                })
-                              : item.side === SimplifySide.YouReceive
-                                ? fill(t.group.namePaysYou, {
-                                    name: who(item.transfer.from),
-                                  })
-                                : fill(t.group.paysWhom, {
-                                    from: who(item.transfer.from),
-                                    to: who(item.transfer.to),
-                                  })}
+                            {item.side === SimplifySide.YouPay ? (
+                              <FillBdi
+                                template={t.group.youPayName}
+                                values={{ name: who(item.transfer.to) }}
+                              />
+                            ) : item.side === SimplifySide.YouReceive ? (
+                              <FillBdi
+                                template={t.group.namePaysYou}
+                                values={{ name: who(item.transfer.from) }}
+                              />
+                            ) : (
+                              <FillBdi
+                                template={t.group.paysWhom}
+                                values={{
+                                  from: who(item.transfer.from),
+                                  to: who(item.transfer.to),
+                                }}
+                              />
+                            )}
                           </span>
                         </span>
                         {/* Coloured only when the reader is on the row: money
@@ -718,82 +744,20 @@ function GroupDetail({
         ) : null}
       </div>
 
-      {/* The group's side panel: where the money stands and who to pay, not a
-          second copy of the header. */}
-      <aside className="detail group-panel" aria-label={t.group.whoPaysWhom}>
-        <section className="gp-section">
-          <h2 className="gp-head">{sh.whoPays}</h2>
-          {transfers.length === 0 ? (
-            <p className="muted gp-square">{sh.allSquare}</p>
-          ) : (
-            <ul className="gp-list">
-              {transfers.slice(0, 4).map((transfer, index) => (
-                <li key={index} className="gp-row">
-                  <span className="grow">
-                    {fill(t.group.paysWhom, { from: who(transfer.from), to: who(transfer.to) })}
-                  </span>
-                  <span className="amount">
-                    {money(transfer.amount, transfer.currency, locale)}
-                  </span>
-                </li>
-              ))}
-            </ul>
-          )}
-          {transfers.length > 0 ? (
-            <Link className="btn soft gp-settle" href={`/settle?group=${groupId}`}>
-              {sh.settleUp}
-            </Link>
-          ) : null}
-        </section>
-
-        <section className="gp-section gp-more">
-          <h2 className="gp-head">{sh.members}</h2>
-          <ul className="gp-list">
-            {members.slice(0, 6).map((member) => {
-              const nets = memberNets(ledger.net, member.id, currency);
-              const first = nets[0]?.amount ?? 0n;
-              return (
-                <li key={member.id} className="gp-row">
-                  <span className="grow">
-                    {memberLabel(member, profileId, t.add.you, t.group.memberLeft)}
-                  </span>
-                  <span className={`amount ${first > 0n ? 'pos' : first < 0n ? 'neg' : 'zero'}`}>
-                    {nets.length === 0
-                      ? t.group.settledUp
-                      : nets
-                          .map(
-                            ({ amount, currency: code }) =>
-                              `${amount > 0n ? '+' : '−'}${money(amount < 0n ? -amount : amount, code, locale)}`,
-                          )
-                          .join(' · ')}
-                  </span>
-                </li>
-              );
-            })}
-          </ul>
-          {members.length > 6 ? (
-            <Link className="gp-link" href={`/g/${groupId}/members`}>
-              {t.members.title}
-            </Link>
-          ) : null}
-        </section>
-
-        <section className="gp-section gp-more">
-          <h2 className="gp-head">{sh.quickStats}</h2>
-          <div className="detail-field">
-            <span className="k">{sh.totalSpent}</span>
-            <span className="v">
-              {spent.length === 0
-                ? money(0n, currency, locale)
-                : spent.map((x) => money(x.amount, x.currency, locale)).join(' · ')}
-            </span>
-          </div>
-          <div className="detail-field">
-            <span className="k">{sh.expenses}</span>
-            <span className="v">{live.length}</span>
-          </div>
-        </section>
-      </aside>
+      <GroupPanel
+        groupId={groupId}
+        profileId={profileId}
+        currency={currency}
+        units={group.units}
+        transfers={transfers}
+        who={who}
+        members={members}
+        net={ledger.net}
+        balances={ledger.balances}
+        spent={spent}
+        expenseCount={live.length}
+        showMoney={face !== Face.Balances}
+      />
     </div>
   );
 }
@@ -813,12 +777,16 @@ function ExpenseRow({
   groupId,
   myMemberId,
   dayFormat,
+  groupCurrency,
+  fresh,
   onDelete,
 }: {
   expense: Expense;
   groupId: string;
   myMemberId: string | null;
   dayFormat: Intl.DateTimeFormat;
+  groupCurrency: string;
+  fresh: boolean;
   onDelete: (id: string) => void | Promise<void>;
 }) {
   const { t, locale } = useStrings();
@@ -861,7 +829,11 @@ function ExpenseRow({
 
   return (
     <div className="item-pair">
-      <Link className="item expense-row" href={`/g/${groupId}/expense/${expense.id}`}>
+      <Link
+        className="item expense-row"
+        href={`/g/${groupId}/expense/${expense.id}`}
+        data-fresh={fresh ? '' : undefined}
+      >
         <span className="grow">
           <span className="title">{version.description}</span>
           <span className="meta">
@@ -873,6 +845,21 @@ function ExpenseRow({
           {stake !== null && stake !== 0n ? (
             <span className={`amount ${stake > 0n ? 'pos' : 'neg'}`}>
               {money(stake < 0n ? -stake : stake, version.currency, locale)}
+            </span>
+          ) : null}
+          {/* A foreign bill also says what it counts as in the group's currency. */}
+          {version.fx && version.currency !== groupCurrency && stake !== null && stake !== 0n ? (
+            <span className="row-meta">
+              ≈{' '}
+              {money(
+                convertedMinor(
+                  stake < 0n ? -stake : stake,
+                  version.currency as CurrencyCode,
+                  version.fx,
+                ),
+                groupCurrency,
+                locale,
+              )}
             </span>
           ) : null}
           <span className="row-meta">

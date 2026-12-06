@@ -130,10 +130,13 @@ function FlashToast() {
     }, 140);
   }, []);
 
-  // Hovering or focusing the toast holds it, so Undo can be reached.
+  // Hovering or focusing the toast holds it, so Undo can be reached. A message
+  // left behind by an earlier page only has the rest of its 8 seconds: a
+  // remounted frame must not replay a toast that was already shown.
   useEffect(() => {
     if (!flash || paused) return;
-    const timer = setTimeout(() => leave(flash), 8000);
+    const left = Math.max(0, 8000 - (Date.now() - (flash.at ?? Date.now())));
+    const timer = setTimeout(() => leave(flash), left);
     return () => clearTimeout(timer);
   }, [flash, paused, leave]);
 

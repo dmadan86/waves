@@ -46,7 +46,7 @@ import { waves } from '@/lib/waves';
 import { money as fmtMoney } from '@/lib/money';
 import { catalogRows } from '@/lib/catalog';
 import { editorFromVersion } from '@/lib/expenseEditor';
-import { currencyOptions } from '@/lib/currencies';
+import { CurrencyCombobox } from '@/components/CurrencyCombobox';
 import { attachReceipt, type AttachmentVisibility } from '@/lib/expenseAttachments';
 import { convertedMinor, fetchFx, fxFromText, fxToText, pinnedFx } from '@/lib/expenseFx';
 import { payerProblemKey, resolvePayers } from '@/lib/expensePayers';
@@ -63,7 +63,8 @@ import { captureLocation, coordLabel, geolocationSupported, LocationFailure } fr
 import { fill, plural } from '@/i18n';
 import { useStrings } from '@/i18n-context';
 import { friendlyError } from '@/lib/errors';
-import { showFlash } from '@/lib/flash';
+import { markSavedExpense, showFlash } from '@/lib/flash';
+import { polishStrings } from '@/i18n-polish';
 import { parseAmountText, parseSignedAmountText } from '@/lib/amount';
 import { isExpenseGone } from '@/lib/expenseGone';
 import { localIsoDate } from '@/lib/localDate';
@@ -105,7 +106,8 @@ export function ExpenseForm({
   copyFrom?: string | null;
 }) {
   const router = useRouter();
-  const { t, locale } = useStrings();
+  const { t, locale, language } = useStrings();
+  const pl = polishStrings(language);
   const editing = Boolean(expenseId);
 
   const [group, setGroup] = useState<Group | null>(null);
@@ -361,15 +363,6 @@ export function ExpenseForm({
   const currency = (expenseCurrency ?? groupCurrency) as CurrencyCode;
   const foreign = currency !== groupCurrency;
   const groupRates = (group?.fx_rates ?? null) as GroupFxRates | null;
-  const currencyChoices = useMemo(
-    () =>
-      currencyOptions(locale, [
-        groupCurrency,
-        ...Object.keys(groupRates ?? {}),
-        ...(expenseCurrency ? [expenseCurrency] : []),
-      ]),
-    [locale, groupCurrency, groupRates, expenseCurrency],
-  );
 
   const amount = useMemo(() => {
     return parseAmountText(amountText, currency);
@@ -682,7 +675,10 @@ export function ExpenseForm({
       }
       if (failed > 0) {
         showFlash({ message: fill(t.parity.receiptPartial, { n: String(failed) }) });
+      } else {
+        showFlash({ message: pl.expenseSaved });
       }
+      markSavedExpense(targetExpenseId);
       goAfterSave(router, `/g/${groupId}`);
     } catch (caught) {
       setError(
@@ -720,6 +716,7 @@ export function ExpenseForm({
     router,
     t.add.defaultDescription,
     t.parity,
+    pl.expenseSaved,
     t.errors.couldNotSave,
     t.errors.offline,
     t.errors.signedOut,
@@ -803,19 +800,16 @@ export function ExpenseForm({
           {amountText.trim() && amount === null ? (
             <p className="error">{t.add.notAnAmount}</p>
           ) : null}
-          <label className="field" style={{ marginTop: 10 }}>
+          <div className="field" style={{ marginTop: 10 }}>
             <span className="field-label">{t.parity.currencyLabel}</span>
-            <select
+            <CurrencyCombobox
               value={currency}
-              onChange={(event) => void pickCurrency(event.target.value, expenseDate)}
-            >
-              {currencyChoices.map((option) => (
-                <option key={option.code} value={option.code}>
-                  {option.label}
-                </option>
-              ))}
-            </select>
-          </label>
+              label={t.parity.currencyLabel}
+              groupCurrency={groupCurrency}
+              pinned={Object.keys(groupRates ?? {})}
+              onChange={(code) => void pickCurrency(code, expenseDate)}
+            />
+          </div>
           {foreign ? (
             <div role="group" aria-label={fill(t.parity.rateUnit, { to: groupCurrency })}>
               <label className="split-input">

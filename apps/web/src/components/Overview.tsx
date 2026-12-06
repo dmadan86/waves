@@ -33,7 +33,7 @@ import { SkeletonRows } from '@/components/Skeleton';
 import { EmptyState } from '@/components/EmptyState';
 import { PageHeader } from '@/components/PageHeader';
 import { ValueTick } from '@/components/ValueTick';
-import { money } from '@/lib/money';
+import { money, signedMoney } from '@/lib/money';
 import { activityAmount, describeActivity, VerbIcon, type ExpenseFigures } from '@/lib/activity';
 import { buildFeed, loadFeedExtras } from '@/lib/globalFeed';
 import { fill, plural } from '@/i18n';
@@ -481,8 +481,7 @@ function NetAmount({
   const positive = total.net > 0n;
   return (
     <span className={`amount ${positive ? 'pos' : 'neg'}`}>
-      {positive ? '+' : '−'}
-      {money(total.net < 0n ? -total.net : total.net, total.currency, locale)}
+      {signedMoney(total.net, total.currency, locale)}
     </span>
   );
 }

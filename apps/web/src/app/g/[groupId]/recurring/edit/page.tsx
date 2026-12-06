@@ -48,6 +48,14 @@ export default function RecurringEditPage() {
 function Editor({ groupId, profileId }: { groupId: string; profileId: string | null }) {
   const { t } = useStrings();
   const r = t.groupRecurring;
+  const memberText = (member: {
+    profile_id: string | null;
+    profile?: { display_name?: string | null } | null;
+    ghost_name: string | null;
+  }) =>
+    member.profile_id && member.profile_id === profileId
+      ? t.add.you
+      : member.profile?.display_name?.trim() || member.ghost_name || r.unknownMember;
   const router = useRouter();
   const search = useSearchParams();
   const ruleId = search.get('rule');
@@ -332,7 +340,7 @@ function Editor({ groupId, profileId }: { groupId: string; profileId: string | n
             <select required value={payerId} onChange={(event) => setPayerId(event.target.value)}>
               {members.map((member) => (
                 <option key={member.id} value={member.id}>
-                  {member.profile?.display_name?.trim() || member.ghost_name || r.unknownMember}
+                  {memberText(member)}
                 </option>
               ))}
             </select>
@@ -347,9 +355,7 @@ function Editor({ groupId, profileId }: { groupId: string; profileId: string | n
                     checked={participantIds.includes(member.id)}
                     onChange={() => toggleParticipant(member.id)}
                   />
-                  <span>
-                    {member.profile?.display_name?.trim() || member.ghost_name || r.unknownMember}
-                  </span>
+                  <span>{memberText(member)}</span>
                 </label>
               ))}
             </div>
