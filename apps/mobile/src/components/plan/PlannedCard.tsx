@@ -1,7 +1,7 @@
 /** "Planned this month": the donut of money going out by category, then Coming in / Going out / Left. */
 
 import Ionicons from '@expo/vector-icons/Ionicons';
-import { View } from 'react-native';
+import { Pressable, View } from 'react-native';
 
 import { resolveCategory } from '@waves/core';
 import { iconSize, Row, Text, useTheme } from '@waves/ui';
@@ -14,9 +14,12 @@ import { donutSlices, planTotals, type PlanItem } from '@/lib/planMonth';
 export function PlannedCard({
   items,
   moneyText,
+  onAddIncome,
 }: {
   items: readonly PlanItem[];
   moneyText: (amount: bigint) => string;
+  /** With no income planned, "Left" becomes this prompt: a negative balance would mislead. */
+  onAddIncome?: () => void;
 }) {
   const theme = useTheme();
   const { t } = useStrings();
@@ -39,28 +42,34 @@ export function PlannedCard({
     icon: keyof typeof Ionicons.glyphMap,
     bg: string,
     color: string,
-  ) => (
-    <View
-      style={{
-        flex: 1,
-        minWidth: 0,
-        gap: 2,
-        padding: theme.spacing.sm,
-        borderRadius: theme.radius.md,
-        backgroundColor: bg,
-      }}
-    >
-      <Row style={{ alignItems: 'center', gap: 4 }}>
-        <Ionicons name={icon} size={iconSize.sm} color={color} />
-        <Text variant="caption" tone="muted" numberOfLines={1} style={{ flex: 1 }}>
-          {label}
+    onPress?: () => void,
+  ) => {
+    // A plain View unless the tile is a prompt, so static totals are not announced as buttons.
+    const Wrap = onPress ? Pressable : View;
+    return (
+      <Wrap
+        {...(onPress ? { accessibilityRole: 'button' as const, onPress } : {})}
+        style={{
+          flex: 1,
+          minWidth: 0,
+          gap: 2,
+          padding: theme.spacing.sm,
+          borderRadius: theme.radius.md,
+          backgroundColor: bg,
+        }}
+      >
+        <Row style={{ alignItems: 'center', gap: 4 }}>
+          <Ionicons name={icon} size={iconSize.sm} color={color} />
+          <Text variant="caption" tone="muted" numberOfLines={1} style={{ flex: 1 }}>
+            {label}
+          </Text>
+        </Row>
+        <Text numberOfLines={1} adjustsFontSizeToFit style={{ fontWeight: '800', color }}>
+          {value}
         </Text>
-      </Row>
-      <Text numberOfLines={1} adjustsFontSizeToFit style={{ fontWeight: '800', color }}>
-        {value}
-      </Text>
-    </View>
-  );
+      </Wrap>
+    );
+  };
   return (
     <View
       style={{
@@ -140,14 +149,23 @@ export function PlannedCard({
           theme.color.negativeSoft,
           theme.color.expenseText,
         )}
-        {tile(
-          t.planMonth.left,
-          (totals.left < 0n ? MINUS : '') +
-            moneyText(totals.left < 0n ? -totals.left : totals.left),
-          'wallet-outline',
-          theme.color.brandSoft,
-          totals.left < 0n ? theme.color.negativeText : theme.color.brand,
-        )}
+        {totals.inTotal === 0n && onAddIncome
+          ? tile(
+              t.planMonth.left,
+              t.personal.addIncome,
+              'wallet-outline',
+              theme.color.brandSoft,
+              theme.color.brand,
+              onAddIncome,
+            )
+          : tile(
+              t.planMonth.left,
+              (totals.left < 0n ? MINUS : '') +
+                moneyText(totals.left < 0n ? -totals.left : totals.left),
+              'wallet-outline',
+              theme.color.brandSoft,
+              totals.left < 0n ? theme.color.negativeText : theme.color.brand,
+            )}
       </Row>
     </View>
   );
