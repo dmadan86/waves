@@ -153,10 +153,10 @@ function RecurringScreenBody() {
     },
   ];
 
-  const addRule = (): void =>
+  const addRule = (kind: 'expense' | 'income' = 'expense', currency?: string): void =>
     router.push({
       pathname: '/personal/entry',
-      params: { repeats: '1', addRecurring: '1', kind: 'expense' },
+      params: { repeats: '1', addRecurring: '1', kind, ...(currency ? { currency } : {}) },
     });
 
   const rowOf = (item: PlanItem, divider: boolean) => (
@@ -235,7 +235,7 @@ function RecurringScreenBody() {
     <Screen edges={[]}>
       <PlanningHeader
         addLabel={t.personal.addRecurringItem.replace(/^\+\s*/, '')}
-        onAdd={recurrings.length > 0 ? addRule : undefined}
+        onAdd={recurrings.length > 0 ? () => addRule() : undefined}
       />
       <ScrollView
         contentContainerStyle={{
@@ -262,6 +262,7 @@ function RecurringScreenBody() {
                 <PlannedCard
                   items={items.filter((i) => i.rule.currency === totalCurrency)}
                   moneyText={moneyText}
+                  onAddIncome={() => addRule('income', totalCurrency)}
                 />
                 {items.some((i) => i.rule.currency !== totalCurrency) ? (
                   <Text variant="caption" tone="muted" style={{ textAlign: 'center' }}>
@@ -327,7 +328,7 @@ function RecurringScreenBody() {
             title={t.personal.noRecurringExpense}
             body={t.personal.recurringEmptyBody}
             action={t.personal.addRecurringItem.replace(/^\+\s*/, '')}
-            onAction={addRule}
+            onAction={() => addRule()}
           />
         )}
       </ScrollView>
@@ -377,7 +378,15 @@ function RecurringRow({
         note={rule.note}
         leading={
           <Row style={{ alignItems: 'center', gap: theme.spacing.sm }}>
-            <View style={{ width: 34, alignItems: 'center' }}>
+            <View
+              style={{
+                width: 36,
+                paddingVertical: 4,
+                alignItems: 'center',
+                borderRadius: theme.radius.sm,
+                backgroundColor: theme.color.surfaceMuted,
+              }}
+            >
               <Text variant="caption" tone="muted" style={{ fontSize: 11 }}>
                 {weekday}
               </Text>
@@ -396,25 +405,11 @@ function RecurringRow({
           </Row>
         }
         title={title}
-        subtitle={subtitle}
+        // Lateness sits under the name, not beside it: a badge on the title line left the name
+        // about 30dp next to Mark as paid on a phone, wrapping "1 day late" a letter per line.
+        subtitle={lateText ?? subtitle}
         titleAccessory={
-          lateText ? (
-            <View
-              style={{
-                paddingHorizontal: 6,
-                paddingVertical: 1,
-                borderRadius: theme.radius.pill,
-                backgroundColor: theme.color.negativeSoft,
-              }}
-            >
-              <Text
-                variant="caption"
-                style={{ fontSize: 11, fontWeight: '700', color: theme.color.negativeText }}
-              >
-                {lateText}
-              </Text>
-            </View>
-          ) : paid ? (
+          paid ? (
             <Ionicons name="checkmark-circle" size={iconSize.sm} color={theme.color.incomeText} />
           ) : undefined
         }

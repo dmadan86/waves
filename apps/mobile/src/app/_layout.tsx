@@ -1004,7 +1004,6 @@ function AuthGate() {
           <Stack.Screen name="group/[id]/export" options={slide} />
           <Stack.Screen name="group/[id]/import" options={slide} />
           <Stack.Screen name="group/[id]/insights" options={tabCut} />
-          <Stack.Screen name="group/[id]/map" />
           <Stack.Screen name="group/[id]/month" />
           <Stack.Screen name="group/[id]/pending" />
           <Stack.Screen name="group/[id]/plan" />

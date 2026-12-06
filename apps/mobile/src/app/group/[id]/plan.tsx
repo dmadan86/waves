@@ -41,7 +41,6 @@ import {
   Card,
   directionalIcon,
   EmptyState,
-  IconButton,
   iconSize,
   MoneyText,
   Row,
@@ -516,23 +515,7 @@ function PlanScreen() {
 
   return (
     <Screen edges={isEvent ? ['bottom'] : undefined}>
-      {isEvent ? (
-        <EventPlanHeader />
-      ) : (
-        <PlainHeader
-          title={t.plan}
-          trailing={
-            group.data?.type === 'trip' ? (
-              <IconButton
-                label={t.tripMap.title}
-                onPress={() => router.push(`/group/${groupId}/map`)}
-              >
-                <Ionicons name="location-outline" size={iconSize.lg} color={theme.color.text} />
-              </IconButton>
-            ) : undefined
-          }
-        />
-      )}
+      {isEvent ? <EventPlanHeader /> : <PlainHeader title={t.plan} />}
 
       <ScrollView
         style={{ flex: 1 }}

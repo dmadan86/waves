@@ -5,6 +5,7 @@ import {
   View,
   type AccessibilityRole,
   type AccessibilityState,
+  type GestureResponderEvent,
   type ViewStyle,
 } from 'react-native';
 import {
@@ -149,8 +150,8 @@ export function ListItem({
   stackTrailing?: boolean;
   chevron?: boolean;
   onPress?: () => void;
-  /** Press and hold (starts a selection). */
-  onLongPress?: () => void;
+  /** Press and hold: a row's own menu (duplicate, delete) or a selection. Always a second way in, never the only one. */
+  onLongPress?: (event: GestureResponderEvent) => void;
   /** A hairline above the row: every row but the first of a card. */
   divider?: boolean;
   /**

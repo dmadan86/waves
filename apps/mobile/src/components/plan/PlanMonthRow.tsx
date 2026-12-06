@@ -72,6 +72,7 @@ export function PlanMonthRow({
           hitSlop={{ top: 8, bottom: 8 }}
           style={{ flexDirection: 'row', alignItems: 'center', gap: 4, flexShrink: 1 }}
         >
+          <Ionicons name="calendar-outline" size={iconSize.sm} color={theme.color.text} />
           <Text numberOfLines={1} style={{ fontWeight: '700', flexShrink: 1 }}>
             {label}
           </Text>

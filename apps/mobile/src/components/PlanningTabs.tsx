@@ -4,13 +4,16 @@
  * are siblings, so Back leaves Planning instead of walking through every tab.
  */
 
+import Ionicons from '@expo/vector-icons/Ionicons';
 import { useMemo, useState } from 'react';
+import { Pressable } from 'react-native';
+
+import { iconSize, useTheme } from '@waves/ui';
 
 import { PersonalPlanCards } from '@/components/PersonalPlanCards';
 import { todayIso, usePersonalLedger } from '@/data/personal';
 import { useViewerId } from '@/lib/auth';
 import { useDefaultCurrency } from '@/lib/currency';
-import { CalmIconButton } from '@/components/calm/CalmHeader';
 import { SegmentedPills } from '@/components/standard';
 import { PersonalTabHeader } from '@/components/personal/PersonalTabHeader';
 import { useStrings } from '@/i18n';
@@ -22,11 +25,31 @@ type Tab = PlanningSegment;
 /** The three siblings are the Planning tab, however they were opened: the Personal tab header, never a back button. */
 export function PlanningHeader({ addLabel, onAdd }: { addLabel?: string; onAdd?: () => void }) {
   const { t } = useStrings();
+  const theme = useTheme();
   return (
     <PersonalTabHeader
       title={t.personalHome.navPlanning}
+      subtitle={t.planMonth.subtitle}
       actions={
-        onAdd ? <CalmIconButton icon="add" label={addLabel ?? ''} onPress={onAdd} /> : undefined
+        onAdd ? (
+          <Pressable
+            accessibilityRole="button"
+            accessibilityLabel={addLabel ?? ''}
+            onPress={onAdd}
+            hitSlop={4}
+            style={({ pressed }) => ({
+              width: 40,
+              height: 40,
+              borderRadius: 20,
+              alignItems: 'center',
+              justifyContent: 'center',
+              backgroundColor: theme.color.brand,
+              opacity: pressed ? 0.7 : 1,
+            })}
+          >
+            <Ionicons name="add" size={iconSize.lg} color={theme.color.onBrand} />
+          </Pressable>
+        ) : undefined
       }
     />
   );
@@ -47,9 +70,9 @@ export function PlanningTabs({ value }: { value: Tab }) {
       <SegmentedPills
         filled
         options={[
-          { value: 'recurring', label: t.personal.recurring },
-          { value: 'budgets', label: t.personal.budgets },
-          { value: 'loans', label: t.personal.loans },
+          { value: 'recurring', label: t.personal.recurring, icon: 'sync-outline' },
+          { value: 'budgets', label: t.personal.budgets, icon: 'pie-chart-outline' },
+          { value: 'loans', label: t.personal.loans, icon: 'layers-outline' },
         ]}
         value={value}
         onChange={(key) => {

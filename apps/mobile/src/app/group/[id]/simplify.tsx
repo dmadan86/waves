@@ -1,11 +1,14 @@
-import { useCallback, useMemo } from 'react';
+import { useCallback, useMemo, useRef, useState } from 'react';
+import Ionicons from '@expo/vector-icons/Ionicons';
 import { FlashList } from '@shopify/flash-list';
 import { useLocalSearchParams } from 'expo-router';
-import { Pressable, RefreshControl, View } from 'react-native';
+import { Pressable, RefreshControl, Share, View } from 'react-native';
 
 import {
   Badge,
   EmptyState,
+  IconButton,
+  iconSize,
   MoneyText,
   Row,
   Screen,
@@ -17,6 +20,7 @@ import {
 
 import {
   BalanceDirection,
+  formatParts,
   simplifyItems,
   SimplifySide,
   type CurrencyCode,
@@ -24,6 +28,11 @@ import {
 } from '@waves/core';
 
 import { LIST_TILE, ListItem, PlainHeader } from '@/components/standard';
+import { SharedPlanCard, PLAN_CARD_WIDTH } from '@/components/invite/SharedPlanCard';
+import { ensureGroupJoinToken, groupJoinLink } from '@/data/api';
+import { isDemoGroupId } from '@/demo/ids';
+import { shareInviteCard } from '@/lib/shareInviteCard';
+import { recapCategoryLabel, tripRecap } from '@/lib/tripRecap';
 import { rowPosition, transferLabel } from '@/lib/settleRowLabels';
 import { withScenicGroup } from '@/components/ScenicScope';
 import { familyLabel, familyTransfers, hasFamilies } from '@/lib/families';
@@ -126,7 +135,7 @@ function SimplifyScreen() {
   // `lib/auth.useViewerId`.
   const viewerId = useViewerId();
 
-  const { group, members, everyone } = useGroup(groupId);
+  const { group, members, everyone, expenses } = useGroup(groupId);
   const ledger = useGroupLedger(groupId, viewerId);
   const { blockedIds } = useBlockedUsers();
   const mergePersonIds = useGhostMergePersonIds();
@@ -184,6 +193,126 @@ function SimplifyScreen() {
     [ledger.myMemberId, transfers],
   );
 
+  const labelOf = useCallback(
+    (memberId: string): string =>
+      familiesOn ? familyLabel(units, memberId, nameOf(memberId)) : nameOf(memberId),
+    [familiesOn, nameOf, units],
+  );
+
+  // Share the plan as a picture plus text, both carrying the group's join link: the people who
+  // have to pay are usually in a chat, not in the app, and each share is also an invite.
+  const planCardRef = useRef<View | null>(null);
+  const [ensuredToken, setEnsuredToken] = useState<string | null>(null);
+  const [sharing, setSharing] = useState(false);
+  const joinToken = group.data?.join_token ?? ensuredToken;
+  const link = joinToken ? groupJoinLink(joinToken) : null;
+  const groupName = groupLabel(group.data, members.data ?? [], viewerId);
+  const planRows = useMemo(
+    () =>
+      transfers.map((transfer, index) => ({
+        key: `${index}-${transfer.from}-${transfer.to}-${transfer.currency}`,
+        // Names, never "You": this goes to other people.
+        sentence: fill(t.simplifyPaysWhom, {
+          from: labelOf(transfer.from),
+          to: labelOf(transfer.to),
+        }),
+        amount: formatParts(
+          { minor: transfer.amount, currency: transfer.currency as CurrencyCode },
+          { locale, trimZeros: true },
+        ).text,
+      })),
+    [labelOf, locale, t.simplifyPaysWhom, transfers],
+  );
+  // A trip's recap rides along on the card and in the text: its total and the numbers people repeat.
+  const planRecap = useMemo(() => {
+    if (group.data?.type !== 'trip') return null;
+    const blocks = tripRecap(expenses.rows, group.data).byCurrency;
+    const block = blocks.find((b) => b.currency === group.data?.default_currency) ?? blocks[0];
+    if (!block) return null;
+    const fmt = (minor: bigint): string =>
+      formatParts({ minor, currency: block.currency as CurrencyCode }, { locale, trimZeros: true })
+        .text;
+    const rows = [
+      block.biggestExpense && {
+        key: 'biggest',
+        label: `${t.tripInsights.biggestBill}: ${block.biggestExpense.description}`,
+        amount: fmt(block.biggestExpense.amountMinor),
+      },
+      block.topCategory && {
+        key: 'category',
+        label: `${t.tripInsights.mostSpentOn}: ${recapCategoryLabel(t, expenses.rows, block.topCategory.category)}`,
+        amount: fmt(block.topCategory.totalMinor),
+      },
+      block.topPayer && {
+        key: 'payer',
+        label: `${t.tripInsights.paidMost}: ${nameOf(block.topPayer.member)}`,
+        amount: fmt(block.topPayer.paidMinor),
+      },
+    ].filter((row): row is { key: string; label: string; amount: string } => Boolean(row));
+    return {
+      title: t.tripInsights.recap,
+      // Every currency's subtotal and count: the picture never drops a currency the trip was billed in.
+      total: blocks
+        .map(
+          (b) =>
+            `${formatParts({ minor: b.totalMinor, currency: b.currency as CurrencyCode }, { locale, trimZeros: true }).text} · ${fill(t.tripInsights.expenseCount, { n: String(b.expenseCount) })}`,
+        )
+        .join(' + '),
+      rows,
+    };
+  }, [expenses.rows, group.data, locale, nameOf, t]);
+  const sharePlan = async (): Promise<void> => {
+    if (sharing || (planRows.length === 0 && !planRecap)) return;
+    setSharing(true);
+    try {
+      let token = joinToken;
+      if (!token && !isDemoGroupId(groupId)) {
+        try {
+          token = await ensureGroupJoinToken(groupId);
+          setEnsuredToken(token);
+          // Let the card repaint with the QR before it is captured.
+          await new Promise<void>((resolve) =>
+            requestAnimationFrame(() => requestAnimationFrame(() => resolve())),
+          );
+        } catch {
+          token = null;
+        }
+      }
+      const url = token ? groupJoinLink(token) : null;
+      const text = [
+        `${groupName} · ${t.whoPaysWhom}`,
+        ...planRows.map((row) => `${row.sentence} ${row.amount}`),
+        ...(planRecap
+          ? [
+              '',
+              `${planRecap.title}: ${planRecap.total}`,
+              ...planRecap.rows.map((row) => `${row.label} ${row.amount}`),
+            ]
+          : []),
+        ...(url
+          ? ['', t.people.shareMessage.replace('{group}', groupName).replace('{link}', url)]
+          : []),
+      ].join('\n');
+      const textOnly = async (): Promise<void> => {
+        await Share.share({ message: text });
+      };
+      if (!url) await textOnly();
+      else
+        await shareInviteCard({
+          cardRef: planCardRef,
+          width: PLAN_CARD_WIDTH * 3,
+          filename: 'waves-plan-card.png',
+          dialogTitle: text,
+          text,
+          subject: groupName,
+          target: 'any',
+          fallback: textOnly,
+        });
+    } finally {
+      setSharing(false);
+    }
+  };
+
   const renderItem = useCallback(
     ({ item, index }: { item: SimplifyItem; index: number }) => {
       if (item.kind === 'heading') {
@@ -199,8 +328,7 @@ function SimplifyScreen() {
       const { transfer, side, personId, isLast } = item;
       const isFirst = items[index - 1]?.kind !== 'transfer';
       const person = lookup.get(personId);
-      const label = (memberId: string): string =>
-        familiesOn ? familyLabel(units, memberId, nameOf(memberId)) : nameOf(memberId);
+      const label = labelOf;
       const personName = label(personId);
       // Three sentences for three positions, rather than one sentence with the
       // reader's name dropped into it. `youPayName` and `namePaysYou` are the
@@ -248,25 +376,21 @@ function SimplifyScreen() {
         />
       );
     },
-    [
-      blockedIds,
-      familiesOn,
-      items,
-      locale,
-      lookup,
-      nameOf,
-      personKeyFor,
-      t,
-      theme.spacing.sm,
-      units,
-    ],
+    [blockedIds, items, labelOf, locale, lookup, personKeyFor, t, theme.spacing.sm],
   );
 
   return (
     <Screen edges={[]}>
       <PlainHeader
         title={t.whoPaysWhom}
-        subtitle={groupLabel(group.data, members.data ?? [], viewerId)}
+        subtitle={groupName}
+        trailing={
+          planRows.length > 0 || planRecap ? (
+            <IconButton label={t.common.share} onPress={() => void sharePlan()}>
+              <Ionicons name="share-outline" size={iconSize.lg} color={theme.color.brand} />
+            </IconButton>
+          ) : undefined
+        }
       />
 
       {/* The same recycled list the group ledger uses. A pairwise group of
@@ -320,6 +444,29 @@ function SimplifyScreen() {
           group.isLoading ? null : <EmptyState title={t.allSettled} body={t.group.nobodyOwes} />
         }
       />
+      {/* The picture "Share" sends, laid out far off to the side so it is never seen. Not
+          opacity 0 or hidden: a view that is not painted captures blank. */}
+      {planRows.length > 0 || planRecap ? (
+        <View
+          ref={planCardRef}
+          collapsable={false}
+          pointerEvents="none"
+          accessibilityElementsHidden
+          importantForAccessibility="no-hide-descendants"
+          style={{ position: 'absolute', left: -10000, top: 0 }}
+        >
+          <SharedPlanCard
+            groupName={groupName}
+            title={t.whoPaysWhom}
+            countLabel={plural(locale, planRows.length, t.simplifyPaymentsCount)}
+            rows={planRows}
+            recap={planRecap}
+            link={link}
+            scanTitle={t.people.cardScanTitle}
+            joinLink={t.people.cardJoinLink}
+          />
+        </View>
+      ) : null}
     </Screen>
   );
 }
