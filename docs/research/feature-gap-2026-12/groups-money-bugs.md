@@ -6,7 +6,7 @@ Latest migration at the time of writing: `20270311090000_family_confirms_for_set
 
 ## B-242: the last admin can leave, or delete their account
 
-**What happens.** `leaveGroup` (`apps/mobile/src/data/api.ts:936`) is a plain `update group_members set left_at = now()`. RLS policy `group_members_update_self` allows it. The only last-admin guard is inside `waves_set_member_role` (baseline), which stops a *demotion* of the last admin and nothing else. `waves_delete_my_account` turns every membership into a ghost (`profile_id NULL`, name "Former member") but leaves `role = 'admin'`, so the group keeps an admin nobody can log in as. Either way the group has nobody who can remove members, change roles or delete it.
+**What happens.** `leaveGroup` (`apps/mobile/src/data/api.ts:936`) is a plain `update group_members set left_at = now()`. RLS policy `group_members_update_self` allows it. The only last-admin guard is inside `waves_set_member_role` (baseline), which stops a _demotion_ of the last admin and nothing else. `waves_delete_my_account` turns every membership into a ghost (`profile_id NULL`, name "Former member") but leaves `role = 'admin'`, so the group keeps an admin nobody can log in as. Either way the group has nobody who can remove members, change roles or delete it.
 
 **Proposal.** One AFTER UPDATE trigger on `group_members`. When a real admin goes (their `left_at` is set, or their `profile_id` is erased) and no other live admin with an account remains, promote the longest-standing live member with an account, in the same transaction. No client change is needed; the promoted row syncs through the existing `updated_seq` stamp. If nobody else is live, nothing is promoted (the group is empty, which harms nobody, and account deletion must never be blocked).
 
@@ -47,7 +47,7 @@ A trigger rather than editing `waves_delete_my_account` because that function ca
 
 **What happens.** The payer's phone and the receiver's phone each mint their own `client_mutation_id` (`submitGuard` in `components/settle/SettleBody.tsx` hands out a random id per tap). `waves_record_settlement` dedupes only on that id, so two phones give two settlements for one real payment: the balance flips by the same amount again.
 
-**Proposal.** Make the two phones mint the *same* id for the same payment, and let the server's existing idempotency do the rest.
+**Proposal.** Make the two phones mint the _same_ id for the same payment, and let the server's existing idempotency do the rest.
 
 1. Client, no SQL: the id for a transfer is a UUID v5 over `group | from | to | currency | amount | paidAt | n`, where `n` is how many settlements with the identical tuple the local mirror already holds. Two phones offline with the same mirror compute the same `n`, so the same id. A genuine second payment of the same amount on the same day, made after the first synced, has `n + 1` and gets its own id. Add the derivation next to `createSubmitGuard`, with a unit test of both cases.
 2. Server: today, when the id already exists, the RPC returns the existing row and stops. If the caller is the receiver and the existing row is still `initiated`, it should confirm it (the receiver's say-so is the confirmation, ADR-007). Hunk, inside the `IF p_client_mutation_id IS NOT NULL THEN ... IF FOUND THEN` block, replacing the bare `RETURN v_parties.id;`:
@@ -69,7 +69,7 @@ The migration is a `CREATE OR REPLACE` of the full `20270118090000` body with th
 
 ## B-368: part-payment notice uses the wrong total under simplify
 
-**What happens.** The notice "paid 40 of 100" reads `owed` from the activity and notification payload. The RPC computes it as the *direct pairwise* debt payer to payee (`v_owed`, from `pairwise_balances`). Under simplify the transfer the person tapped can be between two people with no direct debt at all (owed = 0, so the notice is left off) or with a different one (a wrong "of"). The core reader (`packages/core/src/settlement/partial.ts`) only displays what the server wrote.
+**What happens.** The notice "paid 40 of 100" reads `owed` from the activity and notification payload. The RPC computes it as the _direct pairwise_ debt payer to payee (`v_owed`, from `pairwise_balances`). Under simplify the transfer the person tapped can be between two people with no direct debt at all (owed = 0, so the notice is left off) or with a different one (a wrong "of"). The core reader (`packages/core/src/settlement/partial.ts`) only displays what the server wrote.
 
 **Proposal.** The app knows the total of the transfer that was tapped (`PlanTransfer.amount`, before the payer typed a part amount). Send it, and let the server prefer it over the pairwise figure.
 
@@ -88,7 +88,7 @@ The migration is a `CREATE OR REPLACE` of the full `20270118090000` body with th
   END IF;
 ```
 
-Note the cap uses the payer's gross pairwise debts to *anyone*, since under simplify the money may route to a third person; it only has to stop an absurd figure. If it ends up at or below `p_amount` the existing `CASE WHEN v_owed > p_amount` leaves the notice off, which is the safe outcome.
+Note the cap uses the payer's gross pairwise debts to _anyone_, since under simplify the money may route to a third person; it only has to stop an absurd figure. If it ends up at or below `p_amount` the existing `CASE WHEN v_owed > p_amount` leaves the notice off, which is the safe outcome.
 
 3. Client: `useRecordSettlement` / `recordSettlement` in `data/api.ts` pass `p_owed` from the transfer; `SettleBody.record` already holds the transfer. Add `owed` to the queued mutation payload with a default so a queued old-shape mutation still replays. Unit test beside `partial.test.ts`.
 
@@ -96,10 +96,10 @@ Note the cap uses the payer's gross pairwise debts to *anyone*, since under simp
 
 ## Order and risk
 
-| Fix | Risk if wrong | Suggested order |
-| --- | --- | --- |
-| B-242 | A wrong promotion hands admin to someone the group did not choose. Only fires when no admin is left, so it replaces a dead end. | 1 |
-| B-368 | A wrong "of" in a notice; money untouched. | 2 |
-| B-259 | Touches the settlement RPC: a mistake can swallow or double a payment. Needs the two-phone test first. | 3, with its own review |
+| Fix   | Risk if wrong                                                                                                                   | Suggested order        |
+| ----- | ------------------------------------------------------------------------------------------------------------------------------- | ---------------------- |
+| B-242 | A wrong promotion hands admin to someone the group did not choose. Only fires when no admin is left, so it replaces a dead end. | 1                      |
+| B-368 | A wrong "of" in a notice; money untouched.                                                                                      | 2                      |
+| B-259 | Touches the settlement RPC: a mistake can swallow or double a payment. Needs the two-phone test first.                          | 3, with its own review |
 
 Prod migrations need the owner's OK. None is included in this PR.
