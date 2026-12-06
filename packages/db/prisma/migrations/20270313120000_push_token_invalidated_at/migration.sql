@@ -69,3 +69,6 @@ $$;
 
 REVOKE ALL ON FUNCTION public.waves_admin_dead_push_users(uuid[]) FROM PUBLIC, anon, authenticated;
 GRANT EXECUTE ON FUNCTION public.waves_admin_dead_push_users(uuid[]) TO service_role;
+
+REVOKE ALL ON FUNCTION public.waves_finish_push(uuid[], uuid[], text[]) FROM PUBLIC, anon, authenticated;
+GRANT EXECUTE ON FUNCTION public.waves_finish_push(uuid[], uuid[], text[]) TO service_role;
