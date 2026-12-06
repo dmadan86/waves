@@ -8,9 +8,14 @@ import { buildReimbursementPreview, MutationKind } from '@waves/core';
 
 import { CompanyFrame } from '@/components/CompanyFrame';
 import { EntryRow, ErrorLine, Page, useAction, useMoney } from '@/components/company/Bits';
+import { SegmentedTabs } from '@/components/SegmentedTabs';
 import { fill } from '@/i18n';
 import { useStrings } from '@/i18n-context';
+import { b58 } from '@/lib/company/b58Strings';
 import { employeeDue } from '@/lib/company/employee';
+import { useLocalized } from '@/lib/company/localized';
+import { paymentsHero } from '@/lib/company/moneyDates';
+import { useVendorsData } from '@/lib/company/useVendors';
 import { memberName, todayIso, useCompanyView } from '@/lib/company/view';
 import { useSync } from '@/lib/sync';
 
@@ -31,6 +36,9 @@ function Payments({ groupId }: { groupId: string }) {
   const { mutate } = useSync();
   const action = useAction('web.company.reimburse');
   const [all, setAll] = useState(false);
+  const [tab, setTab] = useState<'tx' | 'exp'>('tx');
+  const s = useLocalized(b58);
+  const { vendors } = useVendorsData(groupId);
 
   if (!view.isAdmin) return <Page title={p.title}>{null}</Page>;
 
@@ -42,6 +50,18 @@ function Payments({ groupId }: { groupId: string }) {
         e.kind === 'advance' ||
         e.kind === 'reimbursement') &&
       (view.isOwner || teamIds.has(e.memberId)),
+  );
+  const expenses = view.entries
+    .filter((e) => e.kind === 'expense' && !e.deleted && (view.isOwner || teamIds.has(e.memberId)))
+    .sort((a, b) => b.occurredOn.localeCompare(a.occurredOn));
+  // Same inputs as the Overview's "Payments due" tile; departed people stay in.
+  let toVendors = 0n;
+  if (view.isOwner) for (const v of vendors.balances.values()) if (v > 0n) toVendors += v;
+  const hero = paymentsHero(
+    view.entries,
+    view.members.filter((m) => view.isOwner || teamIds.has(m.id)).map((m) => m.id),
+    todayIso(),
+    toVendors,
   );
   const owed = view.members
     .filter((m) => view.manageableIds.has(m.id))
@@ -72,6 +92,18 @@ function Payments({ groupId }: { groupId: string }) {
   const shown = all ? payments : payments.slice(0, 5);
   return (
     <Page title={p.title}>
+      <section className="panel">
+        <p className="faint">{s.totalPending}</p>
+        <p>
+          <strong style={{ fontSize: 'var(--w-font-title, 1.5rem)' }}>{fmt(hero.pending)}</strong>
+        </p>
+        <p className="faint">
+          {s.paidThisMonth}: {fmt(hero.paid)}
+        </p>
+        <Link className="btn soft" href={`/c/${groupId}/upcoming`}>
+          {s.viewPending}
+        </Link>
+      </section>
       <section className="panel">
         <h2>{p.record}</h2>
         <p className="faint">{p.recordBody}</p>
@@ -113,22 +145,40 @@ function Payments({ groupId }: { groupId: string }) {
         ))}
       </section>
 
-      <section className="panel">
+      <SegmentedTabs
+        label={s.tabsLabel}
+        value={tab}
+        onChange={setTab}
+        tabs={[
+          { value: 'tx', label: s.tabTransactions },
+          { value: 'exp', label: s.tabExpenses },
+        ]}
+      />
+      <section className="panel" role="tabpanel" id={`panel-${tab}`}>
         <div className="page-head">
-          <h2>{p.recent}</h2>
-          {!all && payments.length > 5 ? (
+          <h2>{tab === 'exp' ? s.tabExpenses : p.recent}</h2>
+          {tab === 'tx' && !all && payments.length > 5 ? (
             <button type="button" className="btn soft" onClick={() => setAll(true)}>
               {t.company.home.viewAll}
             </button>
           ) : null}
         </div>
-        {payments.length === 0 ? (
+        {tab === 'exp' ? (
+          expenses.length === 0 ? (
+            <strong>{s.expensesNone}</strong>
+          ) : (
+            expenses.map((entry) => (
+              <EntryRow key={entry.id} view={view} entry={entry} groupId={groupId} />
+            ))
+          )
+        ) : null}
+        {tab === 'tx' && payments.length === 0 ? (
           <>
             <strong>{p.none}</strong>
             <p className="faint">{p.noneBody}</p>
           </>
         ) : null}
-        {shown.map((entry) => (
+        {(tab === 'tx' ? shown : []).map((entry) => (
           <EntryRow key={entry.id} view={view} entry={entry} groupId={groupId} />
         ))}
       </section>

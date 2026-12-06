@@ -1,17 +1,20 @@
 'use client';
 
-import { useMemo } from 'react';
+import { useMemo, useSyncExternalStore } from 'react';
 import Link from 'next/link';
 import { Building2 } from 'lucide-react';
 
 import { materialiseLedgerGroups, rowsFor, SyncTable } from '@waves/core';
 
 import { AppFrame } from '@/components/AppFrame';
+import { PageHeader } from '@/components/PageHeader';
 import { EmptyState } from '@/components/EmptyState';
 import { Section } from '@/components/Shell';
 import { SkeletonRows } from '@/components/Skeleton';
 import { fill } from '@/i18n';
 import { useStrings } from '@/i18n-context';
+import { b58 } from '@/lib/company/b58Strings';
+import { useLocalized } from '@/lib/company/localized';
 import { NO_QUEUE, useSync } from '@/lib/sync';
 
 export default function CompaniesPage() {
@@ -24,6 +27,19 @@ function Companies({ query }: { query: string }) {
   const { t } = useStrings();
   const c = t.company.list;
   const { mirror, hydrated } = useSync();
+  const s = useLocalized(b58);
+  // Server and first paint see no marker; the browser's last-opened company follows.
+  const currentId = useSyncExternalStore(
+    () => () => {},
+    () => {
+      try {
+        return localStorage.getItem('waves.currentCompany');
+      } catch {
+        return null;
+      }
+    },
+    () => null,
+  );
 
   const companies = useMemo(() => {
     const members = rowsFor(mirror, SyncTable.GroupMembers) as unknown as {
@@ -52,12 +68,17 @@ function Companies({ query }: { query: string }) {
   return (
     <div className="app-body">
       <div className="app-main">
-        <div className="page-head">
-          <h1>{c.title}</h1>
-          <Link className="btn" href="/companies/new">
-            {c.create}
-          </Link>
-        </div>
+        <PageHeader
+          title={c.title}
+          actions={
+            // The empty state below carries the one action while there is nothing yet.
+            hydrated && companies.length > 0 ? (
+              <Link className="btn" href="/companies/new">
+                {c.create}
+              </Link>
+            ) : null
+          }
+        />
         <section className="panel">
           {!hydrated ? (
             <SkeletonRows rows={4} />
@@ -73,6 +94,9 @@ function Companies({ query }: { query: string }) {
               <Link key={x.id} href={`/c/${x.id}`} className="item">
                 <span className="grow">
                   <span className="title">{x.name}</span>
+                  {x.id === currentId ? (
+                    <span className="pill-badge">{s.currentCompany}</span>
+                  ) : null}
                   <span className="meta">
                     {fill(c.employees, { n: x.employees })} · {fill(c.managers, { n: x.managers })}{' '}
                     · {fill(c.owners, { n: x.owners })}

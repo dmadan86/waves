@@ -12,6 +12,9 @@ import {
 
 import { EmptyTasksArt, HelpersField, StatTiles, TaskMonth } from '@/components/TaskParts';
 import { SegmentedTabs } from '@/components/SegmentedTabs';
+import { WorkExportPanel } from '@/components/WorkExportPanel';
+import { b513 } from '@/lib/company/b513Strings';
+import { useLocalized } from '@/lib/company/localized';
 import { memberName, todayIso, useCompanyView, type CompanyMember } from '@/lib/company/view';
 import { useCompanyPhotos } from '@/lib/company/entryActions';
 import { useWorkStrings } from '@/lib/company/useCompanyStrings';
@@ -137,6 +140,8 @@ export function TeamWork({ groupId }: { groupId: string }) {
   const [searching, setSearching] = useState(false);
   const [pickedDay, setPickedDay] = useState<string | null>(null);
   const [showDone, setShowDone] = useState(false);
+  const [exporting, setExporting] = useState(false);
+  const x = useLocalized(b513);
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState('');
 
@@ -341,6 +346,14 @@ export function TeamWork({ groupId }: { groupId: string }) {
             >
               <Search size={16} aria-hidden />
             </button>
+            <button
+              type="button"
+              className="btn soft"
+              aria-expanded={exporting}
+              onClick={() => setExporting((v) => !v)}
+            >
+              {x.exportTasks}
+            </button>
             {access.assignees.length > 0 ? (
               <button
                 type="button"
@@ -352,6 +365,15 @@ export function TeamWork({ groupId }: { groupId: string }) {
               </button>
             ) : null}
           </div>
+          {exporting ? (
+            <WorkExportPanel
+              groupId={groupId}
+              company={view.name}
+              tasks={own}
+              people={people}
+              onClose={() => setExporting(false)}
+            />
+          ) : null}
           <StatTiles
             all={own.length}
             overdue={own.filter((t) => t.status !== 'done' && t.day < today).length}

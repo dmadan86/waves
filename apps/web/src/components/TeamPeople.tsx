@@ -4,6 +4,9 @@
 import { useMemo, useState } from 'react';
 import Link from 'next/link';
 
+import { departmentName, useDepartments } from '@/lib/company/departments';
+import { b58 } from '@/lib/company/b58Strings';
+import { useLocalized } from '@/lib/company/localized';
 import { employmentPeople, isNotEmployed } from '@/lib/company/employment';
 import {
   attendanceToday,
@@ -23,6 +26,8 @@ const SETTLED: Balance = { kind: 'settled', amount: 0n };
 
 export function TeamPeople({ groupId }: { groupId: string }) {
   const s = useTeamStrings();
+  const b = useLocalized(b58);
+  const departments = useDepartments(groupId);
   const view = useCompanyView(groupId);
   const marks = useAttendance(groupId);
   const allTasks = useWorkTasks(groupId);
@@ -74,6 +79,47 @@ export function TeamPeople({ groupId }: { groupId: string }) {
   }, [view, marks, allTasks, today]);
 
   const shown = listPeople(rows, { byName, admins, notEmployed: former }, query);
+  // Group by department only when the company has any; people with none sit last.
+  const deptOf = new Map(view.members.map((m) => [m.id, m.department_id] as const));
+  const groups: { name: string | null; rows: PeopleRow[] }[] = [];
+  if (departments.length === 0) groups.push({ name: null, rows: shown });
+  else {
+    for (const d of [...departments, { id: '', name: b.noDepartment }]) {
+      const rowsIn = shown.filter((r) =>
+        d.id ? deptOf.get(r.id) === d.id : !departmentName(departments, deptOf.get(r.id)),
+      );
+      if (rowsIn.length) groups.push({ name: d.name, rows: rowsIn });
+    }
+  }
+  const renderRows = (list: readonly PeopleRow[]) => (
+    <>
+      {list.map((r) => (
+        <Link
+          key={r.id}
+          href={`/c/${groupId}/statement/${r.id}`}
+          style={{
+            display: 'flex',
+            justifyContent: 'space-between',
+            gap: 12,
+            padding: '10px 0',
+            color: 'inherit',
+          }}
+        >
+          <span>
+            <strong>{r.name}</strong>{' '}
+            <span className="faint">
+              {r.role === 'owner' ? s.owner : r.role === 'manager' ? s.manager : ''}
+              {r.mark
+                ? ` · ${r.mark === 'present' ? s.present : r.mark === 'half' ? s.half : s.absent}`
+                : ''}
+              {r.tasks ? ` · ${r.tasks} ${s.openTasks}` : ''}
+            </span>
+          </span>
+          <span>{r.balance ? balanceText(r.balance) : ''}</span>
+        </Link>
+      ))}
+    </>
+  );
   const balanceText = (b: Balance | null) =>
     !b || b.kind === 'settled'
       ? s.settled
@@ -127,31 +173,18 @@ export function TeamPeople({ groupId }: { groupId: string }) {
         <p className="faint">{rows.some((r) => r.former === former) ? s.noMatch : s.none}</p>
       ) : (
         <div className="card">
-          {shown.map((r) => (
-            <Link
-              key={r.id}
-              href={`/c/${groupId}/statement/${r.id}`}
-              style={{
-                display: 'flex',
-                justifyContent: 'space-between',
-                gap: 12,
-                padding: '10px 0',
-                color: 'inherit',
-              }}
-            >
-              <span>
-                <strong>{r.name}</strong>{' '}
-                <span className="faint">
-                  {r.role === 'owner' ? s.owner : r.role === 'manager' ? s.manager : ''}
-                  {r.mark
-                    ? ` · ${r.mark === 'present' ? s.present : r.mark === 'half' ? s.half : s.absent}`
-                    : ''}
-                  {r.tasks ? ` · ${r.tasks} ${s.openTasks}` : ''}
-                </span>
-              </span>
-              <span>{r.balance ? balanceText(r.balance) : ''}</span>
-            </Link>
-          ))}
+          {groups.map((g) =>
+            g.name === null ? (
+              <div key="all">{renderRows(g.rows)}</div>
+            ) : (
+              <details key={g.name} open>
+                <summary>
+                  <strong>{g.name}</strong> <span className="faint">{g.rows.length}</span>
+                </summary>
+                {renderRows(g.rows)}
+              </details>
+            ),
+          )}
         </div>
       )}
     </div>

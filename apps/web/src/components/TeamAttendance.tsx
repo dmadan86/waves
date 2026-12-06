@@ -7,6 +7,8 @@ import type { AttendanceStatus } from '@waves/core';
 
 import { useCalendar, useCalendarAccess, useCalendarActions } from '@/lib/company/calendar';
 import { useDepartments, departmentName } from '@/lib/company/departments';
+import { b58 } from '@/lib/company/b58Strings';
+import { useLocalized } from '@/lib/company/localized';
 import { useAttendanceStrings } from '@/lib/company/useCompanyStrings';
 import { useAttendanceSites } from '@/lib/company/attendanceSites';
 import { useAttendance, useWorkdayAccess, useWorkdayActions } from '@/lib/company/workday';
@@ -65,6 +67,9 @@ export function TeamAttendance({ groupId }: { groupId: string }) {
   const [pickFor, setPickFor] = useState<string | null>(null);
   const [draftStatus, setDraftStatus] = useState<AttendanceStatus | null>(null);
   const [draftNote, setDraftNote] = useState('');
+  const [draftHours, setDraftHours] = useState('');
+  const [draftOt, setDraftOt] = useState('');
+  const B = useLocalized(b58);
   const [holidayName, setHolidayName] = useState<string | null>(null);
   const [inFlight, setInFlight] = useState(0);
   const [saved, setSaved] = useState(false);
@@ -121,14 +126,25 @@ export function TeamAttendance({ groupId }: { groupId: string }) {
   ]);
 
   const busy = inFlight > 0;
-  const write = async (memberId: string, status: AttendanceStatus | null, note: string | null) => {
-    if (!access.enabled || !access.canManage || date > today || leaveOf(memberId) === 'approved')
+  const write = async (
+    memberId: string,
+    status: AttendanceStatus | null,
+    note: string | null,
+    extra: { hours?: string; otHours?: string } = {},
+    day = date,
+  ) => {
+    if (
+      !access.enabled ||
+      !access.canManage ||
+      day > today ||
+      leaveOf(memberId, day) === 'approved'
+    )
       return false;
     if (!access.people.some((p) => p.id === memberId)) return false;
     setError(null);
     setInFlight((n) => n + 1);
     try {
-      await actions.setAttendance({ memberId, day: date, status, note });
+      await actions.setAttendance({ memberId, day, status, note, ...extra });
       setSaved(true);
       if (savedTimer.current) clearTimeout(savedTimer.current);
       savedTimer.current = setTimeout(() => setSaved(false), 2000);
@@ -159,18 +175,45 @@ export function TeamAttendance({ groupId }: { groupId: string }) {
     const m = marks.get(`${memberId}|${date}`);
     setDraftStatus(m?.status ?? null);
     setDraftNote(m?.note ?? '');
+    setDraftHours(m?.hours ?? '');
+    setDraftOt(m?.otHours ?? '');
     setPickFor(memberId);
   };
   const pickMark = pickFor ? marks.get(`${pickFor}|${date}`) : undefined;
   const locked = !!pickFor && (date > today || leaveOf(pickFor) === 'approved');
+  // 0 to 24 with at most two decimals; blank is fine (keep or clear).
+  const validHours = (v: string) =>
+    v === '' || (/^\d{1,2}(\.\d{1,2})?$/.test(v) && Number(v) <= 24);
+  const hoursOk = validHours(draftHours.trim()) && validHours(draftOt.trim());
   const changed =
     draftStatus !== (pickMark?.status ?? null) ||
-    (!!draftStatus && draftNote.trim() !== (pickMark?.note ?? ''));
+    (!!draftStatus &&
+      (draftNote.trim() !== (pickMark?.note ?? '') ||
+        draftHours.trim() !== (pickMark?.hours ?? '') ||
+        draftOt.trim() !== (pickMark?.otHours ?? '')));
   const saveDraft = async () => {
     if (!pickFor) return;
     // Stay open on failure so the draft survives for a retry.
-    if (await write(pickFor, draftStatus, draftStatus ? draftNote.trim() || null : null))
+    // "0" clears an hours value that was set; an untouched blank is omitted (the server keeps it).
+    const send = (typed: string, before: string | undefined) =>
+      typed === (before ?? '') ? undefined : typed === '' ? '0' : typed;
+    const hours = draftStatus ? send(draftHours.trim(), pickMark?.hours) : undefined;
+    const otHours = draftStatus ? send(draftOt.trim(), pickMark?.otHours) : undefined;
+    if (
+      await write(pickFor, draftStatus, draftStatus ? draftNote.trim() || null : null, {
+        ...(hours !== undefined ? { hours } : {}),
+        ...(otHours !== undefined ? { otHours } : {}),
+      })
+    )
       setPickFor(null);
+  };
+
+  // Week grid: a tap moves a day present, half, absent, then clears it.
+  const cycle = (memberId: string, day: string) => {
+    const m = marks.get(`${memberId}|${day}`);
+    const order: (AttendanceStatus | null)[] = [null, 'present', 'half', 'absent'];
+    const next = order[(order.indexOf(m?.status ?? null) + 1) % order.length] ?? null;
+    void write(memberId, next, next ? (m?.note ?? null) : null, {}, day);
   };
 
   const markHoliday = async () => {
@@ -461,11 +504,37 @@ export function TeamAttendance({ groupId }: { groupId: string }) {
                           onChange={(e) => setDraftNote(e.target.value)}
                         />
                       ) : null}
+                      {draftStatus && draftStatus !== 'absent' ? (
+                        <div style={{ display: 'flex', gap: 8, flexWrap: 'wrap' }}>
+                          <label>
+                            {B.hoursLabel}{' '}
+                            <input
+                              inputMode="decimal"
+                              value={draftHours}
+                              disabled={locked}
+                              aria-invalid={!validHours(draftHours.trim())}
+                              onChange={(e) => setDraftHours(e.target.value)}
+                              style={{ width: 90 }}
+                            />
+                          </label>
+                          <label>
+                            {B.overtimeLabel}{' '}
+                            <input
+                              inputMode="decimal"
+                              value={draftOt}
+                              disabled={locked}
+                              aria-invalid={!validHours(draftOt.trim())}
+                              onChange={(e) => setDraftOt(e.target.value)}
+                              style={{ width: 90 }}
+                            />
+                          </label>
+                        </div>
+                      ) : null}
                       <div style={{ display: 'flex', gap: 8 }}>
                         <button
                           type="button"
                           className="btn brand"
-                          disabled={locked || !changed || busy}
+                          disabled={locked || !changed || busy || !hoursOk}
                           onClick={() => void saveDraft()}
                         >
                           {S.save}
@@ -492,6 +561,7 @@ export function TeamAttendance({ groupId }: { groupId: string }) {
           departments={departments}
           today={today}
           onDate={go}
+          onCycle={period === 'weekly' ? cycle : undefined}
         />
       )}
     </div>
@@ -509,6 +579,7 @@ function Grid({
   departments,
   today,
   onDate,
+  onCycle,
 }: {
   period: Period;
   date: string;
@@ -519,6 +590,7 @@ function Grid({
   departments: Parameters<typeof departmentName>[0];
   today: string;
   onDate: (d: string) => void;
+  onCycle?: ((memberId: string, day: string) => void) | undefined;
 }) {
   const S = useAttendanceStrings();
   const weekly = period === 'weekly';
@@ -530,6 +602,13 @@ function Grid({
   const title = weekly
     ? `${show(cols[0]!, { month: 'short', day: 'numeric' })} - ${show(cols[6]!, { month: 'short', day: 'numeric', year: 'numeric' })}`
     : show(date, { month: 'long', year: 'numeric' });
+  const words: Record<string, string> = {
+    P: S.present,
+    '½': S.half,
+    A: S.absent,
+    L: S.leave,
+    H: S.holidayLabel,
+  };
   const cell = (memberId: string, day: string) => {
     const s = marks.get(`${memberId}|${day}`)?.status;
     return s === 'present'
@@ -596,7 +675,21 @@ function Grid({
               </td>
               {cols.map((d) => (
                 <td key={d} style={{ padding: 4, textAlign: 'center' }}>
-                  {cell(p.id, d)}
+                  {onCycle &&
+                  d <= today &&
+                  leaveOf(p.id, d) !== 'approved' &&
+                  !holidays.some((h) => h.startDay <= d && d <= h.endDay) ? (
+                    <button
+                      type="button"
+                      className="btn soft"
+                      aria-label={`${memberName(p, '')}, ${d}: ${words[cell(p.id, d)] ?? S.notMarked}`}
+                      onClick={() => onCycle(p.id, d)}
+                    >
+                      {cell(p.id, d) || '·'}
+                    </button>
+                  ) : (
+                    cell(p.id, d)
+                  )}
                 </td>
               ))}
             </tr>

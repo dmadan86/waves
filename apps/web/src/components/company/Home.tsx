@@ -11,6 +11,15 @@ import { ActivityRows } from '@/components/company/Activity';
 import { LeaveBalanceCard } from '@/components/company/LeaveBalances';
 import { EntryRow, ErrorLine, Page, toMinor, useAction, useMoney } from '@/components/company/Bits';
 import { ComingUp, HomeTop, QuickActions, TaskBoard } from '@/components/company/HomeBoard';
+import {
+  AttendanceCard,
+  MoneyCards,
+  UpcomingTimeOff,
+  WorkingCapitalCard,
+} from '@/components/company/home/OwnerCards';
+import { EarnedAndAdvance, MyWorkToday } from '@/components/company/home/EmployeeCards';
+import { ReportCompany } from '@/components/company/ReportCompany';
+import { Rollups } from '@/components/company/Rollups';
 import { fill } from '@/i18n';
 import { useStrings } from '@/i18n-context';
 import { useCompanyActivity } from '@/lib/company/activityHook';
@@ -25,6 +34,7 @@ export function CompanyHome({ groupId }: { groupId: string }) {
     return (
       <Page title={view.name}>
         <p>{t.company.home.vendorHome}</p>
+        <ReportCompany groupId={groupId} />
       </Page>
     );
   }
@@ -168,8 +178,12 @@ function AdminHome({ groupId, manager = false }: { groupId: string; manager?: bo
         advances={stats.advancesOutstanding}
         paidMonth={stats.paidThisMonth}
       />
+      <MoneyCards groupId={groupId} />
+      <WorkingCapitalCard groupId={groupId} />
+      <AttendanceCard groupId={groupId} />
       <QuickActions groupId={groupId} />
       <TaskBoard groupId={groupId} />
+      <Rollups groupId={groupId} />
 
       {awaiting.length > 0 ? (
         <section className="panel">
@@ -199,10 +213,13 @@ function AdminHome({ groupId, manager = false }: { groupId: string; manager?: bo
         </section>
       ) : null}
 
+      <UpcomingTimeOff groupId={groupId} />
+
       <div className="home-two">
         <ComingUp groupId={groupId} />
         <Recent groupId={groupId} />
       </div>
+      <ReportCompany groupId={groupId} />
     </Page>
   );
 }
@@ -257,7 +274,10 @@ function EmployeeHome({ groupId }: { groupId: string }) {
         <Tile label={h.spent} value={fmt(sums.spent)} />
         <Tile label={h.wagesThisMonth} value={fmt(sums.wages)} />
       </div>
+      <EarnedAndAdvance groupId={groupId} />
+      <MyWorkToday groupId={groupId} />
       <LeaveBalanceCard groupId={groupId} memberId={me?.id ?? null} />
+      <UpcomingTimeOff groupId={groupId} memberId={me?.id ?? null} />
       <section className="panel">
         <div className="page-head">
           <h2>{h.yourEntries}</h2>
@@ -272,6 +292,7 @@ function EmployeeHome({ groupId }: { groupId: string }) {
           <EntryRow key={entry.id} view={view} entry={entry} groupId={groupId} />
         ))}
       </section>
+      <ReportCompany groupId={groupId} />
     </Page>
   );
 }

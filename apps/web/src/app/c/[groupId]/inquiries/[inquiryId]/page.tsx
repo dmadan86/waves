@@ -1,6 +1,7 @@
 'use client';
 
 import { useState } from 'react';
+import Link from 'next/link';
 import { useParams, useRouter } from 'next/navigation';
 
 import {
@@ -77,6 +78,14 @@ export default function InquiryPage() {
         ) : null}
         {inquiry.details ? <p>{inquiry.details}</p> : null}
         <div style={{ display: 'flex', gap: 8, flexWrap: 'wrap' }}>
+          {co.isAdmin && !co.suspended && client && status !== 'rejected' ? (
+            <Link
+              className="btn brand"
+              href={`/c/${groupId}/bills/new?type=estimate&clientId=${client.id}&inquiryId=${inquiryId}`}
+            >
+              {s.inqCreateEstimate}
+            </Link>
+          ) : null}
           {canWrite ? (
             <button className="btn soft" onClick={() => setPanel('edit')}>
               {s.inqEdit}

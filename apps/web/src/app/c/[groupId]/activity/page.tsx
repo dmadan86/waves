@@ -4,10 +4,13 @@ import { useMemo, useState } from 'react';
 import { useParams } from 'next/navigation';
 
 import { CompanyFrame } from '@/components/CompanyFrame';
-import { ActivityRows } from '@/components/company/Activity';
+import { activityText, ActivityRows } from '@/components/company/Activity';
 import { Page } from '@/components/company/Bits';
 import { SegmentedTabs } from '@/components/SegmentedTabs';
 import { useStrings } from '@/i18n-context';
+import { b58 } from '@/lib/company/b58Strings';
+import { filterActivity } from '@/lib/company/activityFilter';
+import { useLocalized } from '@/lib/company/localized';
 import { groupByDay, localDay, type ActivityGroup } from '@/lib/company/activity';
 import { useCompanyActivity } from '@/lib/company/activityHook';
 import { todayIso } from '@/lib/company/view';
@@ -28,6 +31,10 @@ function Feed({ groupId }: { groupId: string }) {
   const a = t.company.activity;
   const { events, ready } = useCompanyActivity(groupId);
   const [filter, setFilter] = useState<Filter>('all');
+  const [query, setQuery] = useState('');
+  const [from, setFrom] = useState('');
+  const [to, setTo] = useState('');
+  const s = useLocalized(b58);
   const present = useMemo(() => new Set(events.map((e) => e.group)), [events]);
   const tabs = useMemo(
     () =>
@@ -46,8 +53,15 @@ function Feed({ groupId }: { groupId: string }) {
   // A filter whose events have gone falls back to all.
   const current: Filter = filter === 'all' || present.has(filter) ? filter : 'all';
   const shown = useMemo(
-    () => groupByDay(current === 'all' ? events : events.filter((e) => e.group === current)),
-    [events, current],
+    () =>
+      groupByDay(
+        filterActivity(
+          current === 'all' ? events : events.filter((e) => e.group === current),
+          { query, from, to },
+          (e) => activityText(a, e),
+        ),
+      ),
+    [events, current, query, from, to, a],
   );
   const today = todayIso();
   const yesterday = localDay(new Date(`${today}T12:00:00`).getTime() - 24 * 60 * 60 * 1000);
@@ -63,6 +77,45 @@ function Feed({ groupId }: { groupId: string }) {
       {tabs.length > 2 ? (
         <SegmentedTabs tabs={tabs} value={current} onChange={setFilter} label={a.title} />
       ) : null}
+      <div style={{ display: 'flex', gap: 8, flexWrap: 'wrap', marginBottom: 12 }}>
+        <input
+          type="search"
+          value={query}
+          onChange={(event) => setQuery(event.target.value)}
+          placeholder={s.search}
+          aria-label={s.search}
+        />
+        <label>
+          {s.activityFrom}{' '}
+          <input
+            type="date"
+            value={from}
+            max={to || undefined}
+            onChange={(e) => setFrom(e.target.value)}
+          />
+        </label>
+        <label>
+          {s.activityTo}{' '}
+          <input
+            type="date"
+            value={to}
+            min={from || undefined}
+            onChange={(e) => setTo(e.target.value)}
+          />
+        </label>
+        {from || to ? (
+          <button
+            type="button"
+            className="btn soft"
+            onClick={() => {
+              setFrom('');
+              setTo('');
+            }}
+          >
+            {s.activityClear}
+          </button>
+        ) : null}
+      </div>
       {ready && shown.length === 0 ? <p className="faint">{a.empty}</p> : null}
       {shown.map((d) => (
         <section key={d.day} className="panel">

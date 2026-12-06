@@ -9,14 +9,15 @@
  * which is handed the reader's profile id and the current search text.
  */
 
-import { useEffect, useState, type ReactNode } from 'react';
+import { useCallback, useEffect, useState, type ReactNode } from 'react';
 import { Sparkles } from 'lucide-react';
 
 import { useAccount, useAuth } from '@/lib/auth';
 import { useStrings } from '@/i18n-context';
 import { Shell, type Section } from '@/components/Shell';
 import { SignIn } from '@/components/SignIn';
-import { dismissFlash, useFlash } from '@/lib/flash';
+import { SkeletonRows } from '@/components/Skeleton';
+import { currentFlash, dismissFlash, useFlash, type Flash } from '@/lib/flash';
 
 export function AppFrame({
   current,
@@ -28,15 +29,8 @@ export function AppFrame({
   const { t } = useStrings();
   const { session, profileId, isGuest, loading, signOut } = useAuth();
   const { userName, avatarUrl } = useAccount(t.dash.guestLabel);
-  const [query, setQuery] = useState('');
 
-  if (loading) {
-    return (
-      <div className="spinner-page">
-        <p>{t.dash.loading}</p>
-      </div>
-    );
-  }
+  if (loading) return <ShellSkeleton label={t.dash.loading} />;
 
   if (!session || !profileId) {
     return <SignIn />;
@@ -45,8 +39,7 @@ export function AppFrame({
   return (
     <Shell
       current={current}
-      query={query}
-      onQuery={setQuery}
+      profileId={profileId}
       userName={userName}
       avatarUrl={avatarUrl}
       isGuest={isGuest}
@@ -54,8 +47,46 @@ export function AppFrame({
     >
       {isGuest ? <GuestBanner /> : null}
       <FlashToast />
-      {children({ profileId, query })}
+      {children({ profileId, query: '' })}
     </Shell>
+  );
+}
+
+/** The shell's own shape while the session resolves, so the page never flashes a blank "Loading". */
+function ShellSkeleton({ label }: { label: string }) {
+  return (
+    <div className="app" role="status" aria-busy="true">
+      <span className="sr-only">{label}</span>
+      <div className="app-shell" aria-hidden>
+        <aside className="sidebar">
+          <div className="side-brand">
+            <span className="brand-mark" />
+          </div>
+          <div className="side-nav" style={{ padding: '8px 20px', gap: 14 }}>
+            {[0, 1, 2, 3, 4].map((i) => (
+              <span key={i} className="sk sk-line" style={{ width: i % 2 ? 90 : 120 }} />
+            ))}
+          </div>
+        </aside>
+        <div className="main-col">
+          <header className="topbar">
+            <span className="sk sk-line" style={{ width: 280, height: 36, borderRadius: 999 }} />
+          </header>
+          <main id="main">
+            <div className="app-body">
+              <div className="app-main">
+                <div className="page-head">
+                  <span className="sk sk-head" />
+                </div>
+                <div className="panel">
+                  <SkeletonRows rows={5} />
+                </div>
+              </div>
+            </div>
+          </main>
+        </div>
+      </div>
+    </div>
   );
 }
 
@@ -83,21 +114,48 @@ function GuestBanner() {
 /** The message a page left behind before navigating (see lib/flash). */
 function FlashToast() {
   const flash = useFlash();
+  const [hovered, setHovered] = useState(false);
+  const [focused, setFocused] = useState(false);
+  const [leavingFlash, setLeavingFlash] = useState<Flash | null>(null);
+  const paused = hovered || focused;
+  const leaving = leavingFlash !== null && leavingFlash === flash;
+
+  // Leave with the exit animation (140ms); drop it only if it is still the
+  // message on screen (a newer one may have replaced it meanwhile).
+  const leave = useCallback((target: Flash) => {
+    setLeavingFlash(target);
+    setTimeout(() => {
+      if (currentFlash() === target) dismissFlash();
+      setLeavingFlash((now) => (now === target ? null : now));
+    }, 140);
+  }, []);
+
+  // Hovering or focusing the toast holds it, so Undo can be reached.
   useEffect(() => {
-    if (!flash) return;
-    const timer = setTimeout(dismissFlash, 8000);
+    if (!flash || paused) return;
+    const timer = setTimeout(() => leave(flash), 8000);
     return () => clearTimeout(timer);
-  }, [flash]);
+  }, [flash, paused, leave]);
+
   if (!flash) return null;
   return (
-    <div className="toast" role="status">
+    <div
+      className="toast"
+      role="status"
+      data-leaving={leaving ? '' : undefined}
+      onMouseEnter={() => setHovered(true)}
+      onMouseLeave={() => setHovered(false)}
+      onFocus={() => setFocused(true)}
+      onBlur={() => setFocused(false)}
+    >
       <span>{flash.message}</span>
       {flash.undo ? (
         <button
           type="button"
           className="btn soft"
           onClick={() => {
-            dismissFlash();
+            if (leaving) return;
+            leave(flash);
             void flash.undo?.run();
           }}
         >

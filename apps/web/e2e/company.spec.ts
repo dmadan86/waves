@@ -39,10 +39,11 @@ test.describe('company (signed in, mirror served from fixtures)', () => {
     });
     await page.goto(`/c/${GROUP}/pending`);
     await page
-      .getByRole('button', { name: /^approve$/i })
+      .getByRole('button', { name: /^approve/i })
       .first()
       .click();
-    await expect.poll(() => backend.mutations.length).toBe(1);
+    // The send waits 5 s so Undo can cancel it.
+    await expect.poll(() => backend.mutations.length, { timeout: 15_000 }).toBe(1);
     const [m] = backend.mutations;
     expect(m.kind).toBe('company_entry.transition');
     expect(m.groupId).toBe(GROUP);

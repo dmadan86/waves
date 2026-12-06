@@ -16,11 +16,15 @@ import {
   type TicketEvent,
 } from '@waves/core';
 
-import { fill } from '@/i18n';
+import { fill, plural } from '@/i18n';
+import { b513 } from '@/lib/company/b513Strings';
+import { useLocalized } from '@/lib/company/localized';
 import { useStrings } from '@/i18n-context';
 import { CompanyPage, whatsappUrl } from '@/lib/company/ClientParts';
 import { useNow, useTicketText } from '@/lib/company/TicketParts';
 import {
+  dueTile,
+  tileSpanText,
   ticketCommentPayload,
   ticketInput,
   ticketKinds,
@@ -38,6 +42,7 @@ export default function TicketPage() {
   const clients = useCompanyClients(groupId);
   const text = useTicketText();
   const now = useNow();
+  const w = useLocalized(b513);
   const { run, busy, error } = useCompanyWrite(groupId);
   const [comment, setComment] = useState('');
   const [resolving, setResolving] = useState(false);
@@ -115,6 +120,7 @@ export default function TicketPage() {
     ...escalations,
   ].sort((a, b) => b.at.localeCompare(a.at));
   const due = text.due(tk, now, view);
+  const tile = dueTile(tk, now);
   const client = tk.clientId ? clients.clients.find((c) => c.id === tk.clientId) : undefined;
   const actLabel: Record<TicketAction, string> = {
     start: s.actStart,
@@ -154,6 +160,18 @@ export default function TicketPage() {
         {tk.details ? <p>{tk.details}</p> : null}
         {tk.resolution ? <p>{fill(s.solved, { note: tk.resolution })}</p> : null}
         <p className="faint">{due.text}</p>
+        {tile ? (
+          <div
+            className="stat-cell"
+            role="group"
+            aria-label={tile.kind === 'overdue' ? w.tileOverdue : w.tileDue}
+          >
+            <div className="faint">{tile.kind === 'overdue' ? w.tileOverdue : w.tileDue}</div>
+            <strong className={tile.kind === 'overdue' ? 'error' : undefined}>
+              {tileSpanText(Math.abs(tile.ms), (n) => plural(locale, n, w.tileDays), text.span)}
+            </strong>
+          </div>
+        ) : null}
         <p>
           {s.assignedTo} ·{' '}
           {tk.assigneeMemberId === view.myMemberId ? s.you : name(tk.assigneeMemberId)}

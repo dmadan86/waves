@@ -1168,6 +1168,9 @@ model PushToken {
   /// Set while a fanout run is asking Expo about `lastTicketId`; a run that
   /// fails leaves the ticket to be asked again once this lapses.
   receiptLeaseUntil DateTime?      @map("receipt_lease_until") @db.Timestamptz(6)
+  /// When Expo said the device is gone (`DeviceNotRegistered`); drives the
+  /// admin's "probably uninstalled" estimate. See `20270313120000_push_token_invalidated_at`.
+  invalidatedAt     DateTime?      @map("invalidated_at") @db.Timestamptz(6)
 
   profile Profile @relation(fields: [profileId], references: [id], onDelete: Cascade)
 
