@@ -9080,6 +9080,7 @@ export interface UiStrings {
   };
   planMonth: {
     plannedThisMonth: string;
+    subtitle: string;
     goingOutCentre: string;
     comingIn: string;
     goingOut: string;
@@ -18156,6 +18157,7 @@ const en: UiStrings = {
   },
   planMonth: {
     plannedThisMonth: 'Planned this month',
+    subtitle: 'Organize recurring bills, budgets and loans',
     goingOutCentre: 'going out',
     comingIn: 'Coming in',
     goingOut: 'Going out',
@@ -27316,6 +27318,7 @@ const ta: UiStrings = {
   },
   planMonth: {
     plannedThisMonth: 'இந்த மாதத் திட்டம்',
+    subtitle: 'தொடர் பில்கள், பட்ஜெட்கள், கடன்களை ஒழுங்கமைக்கவும்',
     goingOutCentre: 'செலவு',
     comingIn: 'வரவு',
     goingOut: 'செலவு',
@@ -36277,6 +36280,7 @@ const hi: UiStrings = {
   },
   planMonth: {
     plannedThisMonth: 'इस महीने की योजना',
+    subtitle: 'आवर्ती बिल, बजट और लोन व्यवस्थित करें',
     goingOutCentre: 'खर्च',
     comingIn: 'आमदनी',
     goingOut: 'खर्च',
@@ -46193,6 +46197,7 @@ const ar: UiStrings = {
   },
   planMonth: {
     plannedThisMonth: 'المخطط لهذا الشهر',
+    subtitle: 'نظّم الفواتير المتكررة والميزانيات والقروض',
     goingOutCentre: 'خارج',
     comingIn: 'داخل',
     goingOut: 'خارج',
