@@ -174,14 +174,6 @@ async function recordAs(profileId: string, args: unknown[], owed?: number): Prom
   }
 }
 
-const settlementsOf = async (groupId: string) =>
-  (
-    await client.query(
-      `SELECT id, status::text AS status FROM settlements WHERE group_id = $1 ORDER BY initiated_at`,
-      [groupId],
-    )
-  ).rows as { id: string; status: string }[];
-
 describe('B-368: the part-payment notice uses the transfer the payer tapped', () => {
   async function chain() {
     // a owes b 100 and b owes c 100; simplified, a pays c 100 with no direct debt a -> c.
