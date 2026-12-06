@@ -16,6 +16,9 @@ CREATE OR REPLACE FUNCTION public.waves_promote_on_last_admin_exit() RETURNS tri
     SET search_path TO 'public', 'pg_temp'
     AS $$
 BEGIN
+  -- Two admins leaving at once, in separate transactions, must not each see the other still here:
+  -- serialize per group. The second waits for the first to commit, then reads fresh state.
+  PERFORM 1 FROM public.groups WHERE id = NEW.group_id FOR UPDATE;
   IF EXISTS (SELECT 1 FROM public.group_members
               WHERE group_id = NEW.group_id AND id <> NEW.id AND role = 'admin'
                 AND left_at IS NULL AND profile_id IS NOT NULL) THEN

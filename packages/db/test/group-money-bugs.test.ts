@@ -105,6 +105,34 @@ describe('B-242: the last admin leaving hands the group to somebody', () => {
     expect(rows[0].left_at).not.toBeNull();
   });
 
+  it('two admins leaving at the same moment still leave one admin behind', async () => {
+    const g = await seedGroup(client, { memberCount: 3 });
+    await client.query(`UPDATE group_members SET role = 'admin' WHERE id = $1`, [g.memberIds[1]]);
+    const other = await connect();
+    try {
+      const leave = async (c: Client, profileId: string, memberId: string) => {
+        await c.query('BEGIN');
+        await c.query(`SELECT set_config('request.jwt.claims', $1, true)`, [
+          JSON.stringify({ sub: profileId, role: 'authenticated' }),
+        ]);
+        await c.query('SET LOCAL ROLE authenticated');
+        await c.query(`UPDATE group_members SET left_at = now() WHERE id = $1`, [memberId]);
+      };
+      await leave(client, g.profileIds[0] as string, g.memberIds[0] as string);
+      // The second exit starts while the first is uncommitted; its trigger waits on the group lock.
+      const second = (async () => {
+        await leave(other, g.profileIds[1] as string, g.memberIds[1] as string);
+        await other.query('COMMIT');
+      })();
+      await new Promise((resolve) => setTimeout(resolve, 300));
+      await client.query('COMMIT');
+      await second;
+    } finally {
+      await other.end();
+    }
+    expect(await roleOf(g.memberIds[2] as string)).toBe('admin');
+  });
+
   it('does nothing when an ordinary member leaves', async () => {
     const g = await seedGroup(client, { memberCount: 3 });
     await as(g.profileIds[2] as string, async () => {
