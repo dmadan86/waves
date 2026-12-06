@@ -14,10 +14,11 @@
  * start splitting tonight, not to fill in a contact book.
  */
 
-import { useState } from 'react';
+import { useEffect, useState } from 'react';
+import Link from 'next/link';
 import { useRouter } from 'next/navigation';
 
-import { GroupType } from '@waves/api-client';
+import { GroupType, type GroupRow } from '@waves/api-client';
 
 import { AppFrame } from '@/components/AppFrame';
 import { Section } from '@/components/Shell';
@@ -26,19 +27,34 @@ import { useStrings } from '@/i18n-context';
 import { currencyOptions } from '@/lib/currencies';
 import { friendlyError } from '@/lib/errors';
 import { goAfterSave } from '@/lib/navigate';
+import { GroupExtraFields } from '@/components/GroupExtraFields';
+import {
+  DatesCheck,
+  EMOJI_CHOICES,
+  EMPTY_EXTRAS,
+  budgetMinor,
+  checkTripDates,
+  clonePeople,
+  createPatch,
+  extrasOf,
+  firstGrapheme,
+  hasDates,
+  type GroupExtras,
+} from '@/lib/groupSetup';
 import { X } from 'lucide-react';
 
 /** The currencies the picker offers. Anything else is set on the phone. */
 const CURRENCIES = ['INR', 'USD', 'EUR', 'GBP', 'AED', 'SGD', 'AUD', 'CAD', 'JPY'] as const;
 
-/** A few icons, so a group is recognisable in a list at a glance. */
-const EMOJI = ['🏖️', '🏠', '❤️', '🎉', '👥', '🍽️', '✈️', '🎬', '🏔️', '🛒'] as const;
-
 export default function NewGroupPage() {
-  return <AppFrame current={Section.Groups}>{() => <NewGroup />}</AppFrame>;
+  return (
+    <AppFrame current={Section.Groups}>
+      {({ profileId }) => <NewGroup profileId={profileId} />}
+    </AppFrame>
+  );
 }
 
-function NewGroup() {
+function NewGroup({ profileId }: { profileId: string }) {
   const { t, locale } = useStrings();
   const router = useRouter();
 
@@ -49,8 +65,47 @@ function NewGroup() {
   const [simplify, setSimplify] = useState(true);
   const [people, setPeople] = useState<string[]>([]);
   const [person, setPerson] = useState('');
+  const [extras, setExtras] = useState<GroupExtras>(EMPTY_EXTRAS);
+  const [ownEmoji, setOwnEmoji] = useState('');
+  const [sources, setSources] = useState<GroupRow[]>([]);
+  // Minted once, so a create whose reply was lost is replayed, not repeated.
+  const [newGroupId] = useState(() => crypto.randomUUID());
+  const [made, setMade] = useState<string | null>(null);
+  const [left, setLeft] = useState<{ details: boolean; people: string[] } | null>(null);
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState<string | null>(null);
+
+  // Groups to copy from. A failed read just leaves the picker empty.
+  useEffect(() => {
+    let active = true;
+    void waves
+      .myGroups()
+      .then((rows) => {
+        if (active) setSources(rows.filter((row) => row.type !== GroupType.Company));
+      })
+      .catch(() => undefined);
+    return () => {
+      active = false;
+    };
+  }, []);
+
+  /** Copy a group's name, icon, type, currency, settings and the people still in it. */
+  const cloneFrom = async (sourceId: string) => {
+    const source = sources.find((row) => row.id === sourceId);
+    if (!source) return;
+    setName(source.name ?? '');
+    setEmoji(source.cover_emoji ?? '🏖️');
+    setCurrency(source.default_currency);
+    setType(source.type);
+    setSimplify(source.simplify_debts);
+    // Dates and budget belong to the trip that happened, not the next one.
+    setExtras({ ...extrasOf(source), startDate: '', endDate: '', budget: '' });
+    try {
+      setPeople(clonePeople(await waves.members(sourceId), profileId));
+    } catch {
+      setPeople([]);
+    }
+  };
 
   const types: { value: GroupType; label: string }[] = [
     { value: GroupType.Trip, label: t.newGroup.typeTrip },
@@ -69,43 +124,74 @@ function NewGroup() {
   };
 
   const create = async () => {
-    setBusy(true);
     setError(null);
-    let groupId: string;
-    try {
-      groupId = await waves.createGroup({
-        name: name.trim() || null,
-        type,
-        currency,
-        emoji,
-        simplify,
-      });
-    } catch (caught) {
-      setError(
-        friendlyError(caught, 'web.newGroup.create', {
-          fallback: t.errors.couldNotSave,
-          offline: t.errors.offline,
-        }),
-      );
-      setBusy(false);
+    if (hasDates(type)) {
+      const check = checkTripDates(extras.startDate, extras.endDate);
+      if (check === DatesCheck.Incomplete || check === DatesCheck.Order) {
+        setError(
+          check === DatesCheck.Order ? t.groupsDepth.datesOrder : t.groupsDepth.datesIncomplete,
+        );
+        return;
+      }
+    }
+    setBusy(true);
+    // Once the group exists a second press must never make a second group: it
+    // only retries what did not land (`left`), against the same group.
+    let groupId = made;
+    if (groupId === null) {
+      try {
+        groupId = await waves.createGroup({
+          name: name.trim() || null,
+          type,
+          currency,
+          emoji,
+          simplify,
+          groupId: newGroupId,
+        });
+      } catch (caught) {
+        setError(
+          friendlyError(caught, 'web.newGroup.create', {
+            fallback: t.errors.couldNotSave,
+            offline: t.errors.offline,
+          }),
+        );
+        setBusy(false);
+        return;
+      }
+      setMade(groupId);
+    }
+    const id = groupId;
+    const todo = left ?? { details: true, people };
+    const failed = { details: false, people: [] as string[] };
+
+    // The optional fields ride behind the create, so a refusal of one of them
+    // can never cost the group itself.
+    if (todo.details) {
+      try {
+        const patch = createPatch(type, extras, Intl.DateTimeFormat().resolvedOptions().timeZone);
+        if (Object.keys(patch).length > 0) await waves.updateGroup(id, patch);
+        const cap = type === GroupType.Trip ? budgetMinor(extras.budget, currency) : null;
+        if (cap !== null) await waves.setGroupBudget({ groupId: id, amountMinor: cap, currency });
+      } catch {
+        failed.details = true;
+      }
+    }
+    // Together, not one after another: each is a round trip.
+    const results = await Promise.allSettled(
+      todo.people.map((who) => waves.addGhostMember({ groupId: id, name: who })),
+    );
+    results.forEach((result, index) => {
+      if (result.status === 'rejected') failed.people.push(todo.people[index]!);
+    });
+
+    if (!failed.details && failed.people.length === 0) {
+      goAfterSave(router, `/g/${id}`);
       return;
     }
-
-    // Past this line the group exists, and that is the whole reason the two
-    // steps are separated. A failure adding people must never leave the button
-    // ready to press again: pressing it would make a *second* group and the
-    // first would still be sitting there. So whatever happens next, this goes
-    // to the group, where whoever is missing can be added without starting
-    // over.
-    try {
-      // Together, not one after another: each is a round trip and the page is
-      // waiting on all of them before it can leave.
-      await Promise.all(people.map((who) => waves.addGhostMember({ groupId, name: who })));
-    } catch {
-      // Deliberately swallowed. The group page is the honest place to see who
-      // made it in and who did not.
-    }
-    goAfterSave(router, `/g/${groupId}`);
+    // Say so, and keep what was typed: Retry sends only what is missing.
+    setLeft(failed);
+    setError(t.groupsDepth.partialSave);
+    setBusy(false);
   };
 
   return (
@@ -128,10 +214,28 @@ function NewGroup() {
             />
           </label>
 
+          {sources.length > 0 ? (
+            <label className="field">
+              <span className="field-label">{t.groupsDepth.cloneLabel}</span>
+              <select
+                defaultValue=""
+                onChange={(event) => event.target.value && void cloneFrom(event.target.value)}
+              >
+                <option value="">{t.groupsDepth.cloneNone}</option>
+                {sources.map((row) => (
+                  <option key={row.id} value={row.id}>
+                    {row.cover_emoji ?? '👥'} {row.name?.trim() || t.join.aGroup}
+                  </option>
+                ))}
+              </select>
+              <span className="faint">{t.groupsDepth.cloneBody}</span>
+            </label>
+          ) : null}
+
           <div className="field">
             <span className="field-label">{t.newGroup.emojiLabel}</span>
             <div className="people">
-              {EMOJI.map((icon) => (
+              {EMOJI_CHOICES.map((icon) => (
                 <button
                   key={icon}
                   type="button"
@@ -143,6 +247,17 @@ function NewGroup() {
                 </button>
               ))}
             </div>
+            <input
+              value={ownEmoji}
+              aria-label={t.groupsDepth.emojiOwn}
+              placeholder={t.groupsDepth.emojiOwn}
+              style={{ marginBlockStart: 8, maxWidth: 220 }}
+              onChange={(event) => {
+                setOwnEmoji(event.target.value);
+                const own = firstGrapheme(event.target.value);
+                if (own) setEmoji(own);
+              }}
+            />
           </div>
 
           <div className="field">
@@ -184,6 +299,8 @@ function NewGroup() {
               <span className="faint"> {t.newGroup.simplifyBody}</span>
             </span>
           </label>
+
+          <GroupExtraFields type={type} currency={currency} value={extras} onChange={setExtras} />
         </section>
 
         <section className="panel">
@@ -227,8 +344,13 @@ function NewGroup() {
         {error ? <p className="error">{error}</p> : null}
 
         <button type="button" className="btn" disabled={busy} onClick={() => void create()}>
-          {busy ? t.newGroup.creating : t.newGroup.create}
+          {busy ? t.newGroup.creating : made ? t.groupsDepth.retry : t.newGroup.create}
         </button>
+        {made ? (
+          <Link className="btn soft" href={`/g/${made}`}>
+            {t.groupsDepth.continueAnyway}
+          </Link>
+        ) : null}
       </div>
       <aside className="detail" />
     </div>

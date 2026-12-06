@@ -56,6 +56,7 @@ import {
 import { AppFrame } from '@/components/AppFrame';
 import { AskSpending } from '@/components/AskSpending';
 import { EmptyState } from '@/components/EmptyState';
+import { PlanShare } from '@/components/PlanShare';
 import { OverflowMenu, type OverflowItem } from '@/components/OverflowMenu';
 import { PageHeader } from '@/components/PageHeader';
 import { memberNets, spentTotals } from '@/lib/groupFigures';
@@ -288,6 +289,7 @@ function GroupDetail({
     currency,
     group.convert_to_group_currency === true,
     new Set(everyone.filter((m) => !m.profile_id).map((m) => m.id)),
+    group.simplify_debts !== false,
   );
   const byId = new Map(everyone.map((member) => [member.id, member]));
   /**
@@ -319,6 +321,8 @@ function GroupDetail({
   const overflow: OverflowItem[] = [
     { label: t.invite.title, href: `/g/${groupId}/invite` },
     { label: t.groupRecurring.title, href: `/g/${groupId}/recurring` },
+    { label: t.groupsTools.importFile.title, href: `/g/${groupId}/import` },
+    { label: t.exportData.title, href: `/g/${groupId}/export` },
     ...(group.type === GroupType.Trip ? [{ label: t.plan.title, href: `/g/${groupId}/plan` }] : []),
     ...(group.type === GroupType.Trip || household
       ? [
@@ -586,6 +590,16 @@ function GroupDetail({
               <section className="panel">
                 <div className="panel-head">
                   <h2>{t.group.whoPaysWhom}</h2>
+                  <PlanShare
+                    title={t.group.whoPaysWhom}
+                    lines={transfers.map((transfer) => ({
+                      text: fill(t.group.paysWhom, {
+                        from: who(transfer.from),
+                        to: who(transfer.to),
+                      }),
+                      amount: money(transfer.amount, transfer.currency, locale),
+                    }))}
+                  />
                 </div>
                 {/* Split into the payments that touch the reader and everybody
                     else's, and said as a sentence rather than as two names with

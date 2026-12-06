@@ -45,3 +45,13 @@ export function saveFile(file: ExportResult): void {
   // browsers and hand the person an empty file.
   window.setTimeout(() => URL.revokeObjectURL(url), 0);
 }
+
+/** Save generated binary data without converting it through a large string. */
+export function saveBytes(bytes: BlobPart, contentType: string, filename: string): void {
+  const url = URL.createObjectURL(new Blob([bytes], { type: contentType }));
+  const anchor = document.createElement('a');
+  anchor.href = url;
+  anchor.download = filename;
+  anchor.click();
+  window.setTimeout(() => URL.revokeObjectURL(url), 0);
+}

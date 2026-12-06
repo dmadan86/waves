@@ -52,7 +52,9 @@ import {
 } from '@waves/api-client';
 
 import { AppFrame } from '@/components/AppFrame';
+import { CategoryBudgets } from '@/components/CategoryBudgets';
 import { TripBudgets, type MemberBudget } from '@/components/TripBudgets';
+import { categoryBudgetRows } from '@/lib/categoryBudgets';
 import { EmptyState } from '@/components/EmptyState';
 import { Section } from '@/components/Shell';
 import { SkeletonRows } from '@/components/Skeleton';
@@ -360,6 +362,19 @@ function Plan({ groupId, myProfileId }: { groupId: string; myProfileId: string }
             )
           }
           onClearMine={() => void mutate(() => waves.clearMyTripBudget(groupId))}
+        />
+      ) : null}
+
+      {canEdit ? (
+        <CategoryBudgets
+          rows={categoryBudgetRows(group, expenses)}
+          currency={currency}
+          locale={locale}
+          canSet={myMember?.role === 'admin'}
+          busy={busy}
+          onSet={(category, amountMinor) =>
+            void mutate(() => waves.setCategoryBudget({ groupId, category, amountMinor, currency }))
+          }
         />
       ) : null}
 

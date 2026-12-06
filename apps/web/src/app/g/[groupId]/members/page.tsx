@@ -21,9 +21,10 @@ import { useCallback, useEffect, useState } from 'react';
 import Link from 'next/link';
 import { useParams, useRouter } from 'next/navigation';
 
-import type { GroupRow, Member } from '@waves/api-client';
+import type { GroupRow, Member, PendingClaim } from '@waves/api-client';
 
 import { AppFrame } from '@/components/AppFrame';
+import { AddFromGroup } from '@/components/AddFromGroup';
 import { Section } from '@/components/Shell';
 import { SkeletonRows } from '@/components/Skeleton';
 import { initialOf } from '@/lib/memberLabel';
@@ -52,6 +53,9 @@ function Members({ profileId }: { profileId: string }) {
 
   const [group, setGroup] = useState<GroupRow | null>(null);
   const [members, setMembers] = useState<Member[]>([]);
+  const [left, setLeft] = useState<Member[]>([]);
+  const [claims, setClaims] = useState<PendingClaim[]>([]);
+  const [notice, setNotice] = useState<string | null>(null);
   const [loading, setLoading] = useState(true);
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState<string | null>(null);
@@ -62,9 +66,16 @@ function Members({ profileId }: { profileId: string }) {
   const [phone, setPhone] = useState('');
 
   const load = useCallback(async () => {
-    const [row, people] = await Promise.all([waves.groupRow(groupId), waves.members(groupId)]);
+    const [row, everyone, pending] = await Promise.all([
+      waves.groupRow(groupId),
+      waves.allMembers(groupId),
+      // Only an admin is answered; for anybody else it is empty, and a failure is not worth a banner.
+      waves.memberClaims(groupId).catch(() => [] as PendingClaim[]),
+    ]);
     setGroup(row);
-    setMembers(people);
+    setMembers(everyone.filter((member) => !member.left_at));
+    setLeft(everyone.filter((member) => member.left_at));
+    setClaims(pending);
   }, [groupId]);
 
   useEffect(() => {
@@ -111,6 +122,25 @@ function Members({ profileId }: { profileId: string }) {
 
   const me = members.find((member) => member.profile_id === profileId) ?? null;
   const iAmAdmin = me?.role === 'admin';
+
+  const claimReason: Record<string, string> = {
+    HAS_HISTORY: t.groupsPeople.claimHasHistory,
+    ALREADY_CLAIMED: t.groupsPeople.claimTaken,
+    NOT_CLAIMABLE: t.groupsPeople.claimGone,
+  };
+  /** Run a claim call and word its verdict; a refusal is an answer, not an error. */
+  const claim = (
+    ask: () => ReturnType<typeof waves.claimMemberAsMe>,
+    okText: (status?: string) => string,
+  ) =>
+    void run(async () => {
+      const verdict = await ask();
+      setNotice(
+        verdict.ok
+          ? okText(verdict.status)
+          : (claimReason[verdict.reason ?? ''] ?? t.groupsPeople.claimFailed),
+      );
+    });
 
   const nameOf = (member: Member) =>
     member.profile?.display_name?.trim() || member.ghost_name?.trim() || t.join.someone;
@@ -161,6 +191,24 @@ function Members({ profileId }: { profileId: string }) {
                           .join(' · ')}
                       </span>
                     </span>
+                    {isGhost && me ? (
+                      <button
+                        type="button"
+                        className="btn soft"
+                        disabled={busy}
+                        onClick={() =>
+                          claim(
+                            () => waves.claimMemberAsMe(member.id),
+                            (status) =>
+                              status === 'pending'
+                                ? t.groupsPeople.claimAsked
+                                : t.groupsPeople.claimDone,
+                          )
+                        }
+                      >
+                        {t.groupsPeople.thisIsMe}
+                      </button>
+                    ) : null}
                     {iAmAdmin && !isMe && member.profile_id ? (
                       <button
                         type="button"
@@ -210,6 +258,77 @@ function Members({ profileId }: { profileId: string }) {
             {t.members.ghostBody}
           </p>
         </section>
+
+        {iAmAdmin ? (
+          <AddFromGroup
+            groupId={groupId}
+            profileId={profileId}
+            here={members}
+            onAdded={() => void load()}
+          />
+        ) : null}
+
+        {claims.length > 0 ? (
+          <section className="panel">
+            <h2>{t.groupsPeople.claimsTitle}</h2>
+            <div className="list">
+              {claims.map((request) => {
+                const who = request.requester_name?.trim() || t.join.someone;
+                const place = request.requested_name?.trim() || request.ghost_name?.trim() || '';
+                return (
+                  <div key={request.id} className="item" style={{ cursor: 'default' }}>
+                    <span className="grow">
+                      <span className="title">
+                        {fill(t.groupsPeople.claimsBody, { who, name: place })}
+                      </span>
+                    </span>
+                    <button
+                      type="button"
+                      className="btn"
+                      disabled={busy}
+                      onClick={() =>
+                        claim(
+                          () => waves.decideMemberClaim(request.id, true),
+                          () => t.groupsPeople.claimDone,
+                        )
+                      }
+                    >
+                      {t.groupsPeople.approve}
+                    </button>
+                    <button
+                      type="button"
+                      className="btn soft"
+                      disabled={busy}
+                      onClick={() =>
+                        claim(
+                          () => waves.decideMemberClaim(request.id, false),
+                          () => t.groupsPeople.claimDeclined,
+                        )
+                      }
+                    >
+                      {t.groupsPeople.decline}
+                    </button>
+                  </div>
+                );
+              })}
+            </div>
+          </section>
+        ) : null}
+
+        {left.length > 0 ? (
+          <section className="panel">
+            <h2>{t.groupsPeople.leftTitle}</h2>
+            <div className="list">
+              {left.map((member) => (
+                <Link key={member.id} className="item" href={`/g/${groupId}/departed/${member.id}`}>
+                  <span className="grow">
+                    <span className="title">{nameOf(member)}</span>
+                  </span>
+                </Link>
+              ))}
+            </div>
+          </section>
+        ) : null}
 
         <section className="panel">
           <h2>{t.members.addTitle}</h2>
@@ -270,6 +389,7 @@ function Members({ profileId }: { profileId: string }) {
         </section>
 
         {error ? <p className="error">{error}</p> : null}
+        {notice ? <p role="status">{notice}</p> : null}
 
         {me ? (
           <section className="panel">

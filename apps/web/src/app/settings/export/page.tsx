@@ -177,6 +177,16 @@ function ExportEverything() {
         {error ? <p className="error">{error}</p> : null}
       </section>
 
+      <section className="panel">
+        <h2>{t.groupsTools.importFile.title}</h2>
+        <p className="faint">{t.groupsTools.importFile.entryBody}</p>
+        <Link className="btn soft" href={scope === EVERYTHING ? '/groups' : `/g/${scope}/import`}>
+          {scope === EVERYTHING
+            ? t.groupsTools.importFile.pickGroup
+            : t.groupsTools.importFile.entryAction}
+        </Link>
+      </section>
+
       <p className="faint">
         <Link className="plain-link" href="/settings">
           {t.settings.title}
