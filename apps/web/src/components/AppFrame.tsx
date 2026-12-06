@@ -9,7 +9,7 @@
  * which is handed the reader's profile id and the current search text.
  */
 
-import { useEffect, useState, type ReactNode } from 'react';
+import { useCallback, useEffect, useState, type ReactNode } from 'react';
 import { Sparkles } from 'lucide-react';
 
 import { useAccount, useAuth } from '@/lib/auth';
@@ -83,21 +83,43 @@ function GuestBanner() {
 /** The message a page left behind before navigating (see lib/flash). */
 function FlashToast() {
   const flash = useFlash();
+  const [paused, setPaused] = useState(false);
+  const [leaving, setLeaving] = useState(false);
+
+  // Leave with the exit animation (140ms), then drop the message.
+  const leave = useCallback(() => {
+    setLeaving(true);
+    setTimeout(() => {
+      dismissFlash();
+      setLeaving(false);
+    }, 140);
+  }, []);
+
+  // Hovering or focusing the toast holds it, so Undo can be reached.
   useEffect(() => {
-    if (!flash) return;
-    const timer = setTimeout(dismissFlash, 8000);
+    if (!flash || paused) return;
+    const timer = setTimeout(leave, 8000);
     return () => clearTimeout(timer);
-  }, [flash]);
+  }, [flash, paused, leave]);
+
   if (!flash) return null;
   return (
-    <div className="toast" role="status">
+    <div
+      className="toast"
+      role="status"
+      data-leaving={leaving ? '' : undefined}
+      onMouseEnter={() => setPaused(true)}
+      onMouseLeave={() => setPaused(false)}
+      onFocus={() => setPaused(true)}
+      onBlur={() => setPaused(false)}
+    >
       <span>{flash.message}</span>
       {flash.undo ? (
         <button
           type="button"
           className="btn soft"
           onClick={() => {
-            dismissFlash();
+            leave();
             void flash.undo?.run();
           }}
         >

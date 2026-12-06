@@ -40,7 +40,7 @@ function More({ groupId }: { groupId: string }) {
       links: [
         { label: m.entry, path: 'entry/new', show: !view.suspended },
         { label: m.wages, path: 'wages', show: admin },
-        { label: m.work, path: 'work', show: true },
+        { label: m.work, path: 'team?seg=work', show: true },
         { label: m.calendar, path: 'calendar', show: true },
       ],
     },
@@ -48,7 +48,6 @@ function More({ groupId }: { groupId: string }) {
       title: m.sales,
       links: [
         { label: m.clients, path: 'clients', show: admin },
-        { label: m.inquiries, path: 'inquiries', show: admin },
         { label: m.followups, path: 'followups', show: admin },
         { label: m.tickets, path: 'tickets', show: admin },
         { label: m.vendors, path: 'vendors', show: admin },
