@@ -198,25 +198,8 @@ function tabFromParam(param: string | undefined): Tab {
  * Comfortably more than a screenful on the tallest phone, so the window is never
  * something anybody can scroll to the end of in the frame it exists for.
  */
-/**
- * The trip plan screen is not offered for now.
- *
- * Both of its doors live on this screen — the ⋯ menu's "Plan" row and the
- * trip welcome card's "Set budget" — so one flag closes them together, and
- * opening them again is deleting this line and the two `PLAN_HIDDEN` reads.
- * The route itself is untouched: `/group/[id]/plan` still resolves, so a deep
- * link or a back stack already holding it is not broken, it is simply not
- * advertised.
- *
- * Worth knowing while it is hidden: that screen is the only place a trip
- * budget can be set or read after the group is made (the create screen offers
- * one up front, and group settings has no budget control), so hiding it hides
- * the budget too.
- */
 // The list that folds the hero: its scroll offset is read on the UI thread.
 const ReanimatedFlashList = Animated.createAnimatedComponent(FlashList) as typeof FlashList;
-
-const PLAN_HIDDEN = true;
 
 const SWITCH_WINDOW = 24;
 
@@ -1457,12 +1440,19 @@ function LedgerGroupScreen() {
           } as OverflowMenuItem,
         ]
       : []),
-    ...(!PLAN_HIDDEN && groupData.type === 'trip'
+    // The day-by-day plan screen stays unadvertised (#935); a trip's recap and budget are its two views.
+    ...(groupData.type === 'trip'
       ? [
           {
-            icon: 'map-outline',
-            label: t.plan,
-            route: `/group/${groupId}/plan`,
+            icon: 'stats-chart-outline',
+            label: t.tripInsights.recap,
+            route: `/group/${groupId}/recap`,
+            section: 'money',
+          } as OverflowMenuItem,
+          {
+            icon: 'wallet-outline',
+            label: t.tripInsights.budget,
+            route: `/group/${groupId}/budget`,
             section: 'money',
           } as OverflowMenuItem,
         ]
@@ -2342,14 +2332,12 @@ function LedgerGroupScreen() {
                               size="sm"
                               onPress={() => router.push(`/group/${groupId}/settings`)}
                             />
-                            {PLAN_HIDDEN ? null : (
-                              <Button
-                                label={t.extras.tripWelcomeSetBudget}
-                                size="sm"
-                                variant="secondary"
-                                onPress={() => router.push(`/group/${groupId}/plan`)}
-                              />
-                            )}
+                            <Button
+                              label={t.extras.tripWelcomeSetBudget}
+                              size="sm"
+                              variant="secondary"
+                              onPress={() => router.push(`/group/${groupId}/budget`)}
+                            />
                             <Button
                               label={t.extras.tripWelcomeLater}
                               size="sm"

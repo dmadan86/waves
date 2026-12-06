@@ -24,6 +24,17 @@ export interface SharedPlanCardProps {
     readonly sentence: string;
     readonly amount: string;
   }[];
+  /** A trip's recap under the payments: its total and the three numbers people repeat. */
+  readonly recap?: {
+    readonly title: string;
+    /** "₹84,000 · 12 expenses", already worded. */
+    readonly total: string;
+    readonly rows: readonly {
+      readonly key: string;
+      readonly label: string;
+      readonly amount: string;
+    }[];
+  } | null;
   /** The group's join link; the picture carries it as a QR and as text. */
   readonly link: string | null;
   readonly scanTitle: string;
@@ -47,6 +58,7 @@ export function SharedPlanCard({
   title,
   countLabel,
   rows,
+  recap,
   link,
   scanTitle,
   joinLink,
@@ -87,6 +99,26 @@ export function SharedPlanCard({
           <T style={{ fontSize: 15, lineHeight: 20, color: MUTED }}>…</T>
         ) : null}
       </View>
+      {recap ? (
+        <View style={{ gap: 6, paddingTop: 4 }}>
+          <View style={{ flexDirection: 'row', justifyContent: 'space-between', gap: 8 }}>
+            <T
+              style={{ fontSize: 14, lineHeight: 18, fontWeight: '700', color: theme.color.brand }}
+            >
+              {recap.title}
+            </T>
+            <T style={{ fontSize: 13, lineHeight: 18, color: MUTED }}>{recap.total}</T>
+          </View>
+          {recap.rows.map((row) => (
+            <View key={row.key} style={{ flexDirection: 'row', alignItems: 'center', gap: 12 }}>
+              <T style={{ flex: 1, fontSize: 13, lineHeight: 18 }} numberOfLines={1}>
+                {row.label}
+              </T>
+              <T style={{ fontSize: 13, lineHeight: 18, fontWeight: '700' }}>{row.amount}</T>
+            </View>
+          ))}
+        </View>
+      ) : null}
       {link ? (
         <View style={{ flexDirection: 'row', alignItems: 'center', gap: 12, paddingTop: 4 }}>
           <InviteQr link={link} size={84} />

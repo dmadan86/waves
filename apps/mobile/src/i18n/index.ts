@@ -656,6 +656,9 @@ export interface UiStrings {
     expenseCount: string;
     noneYet: string;
     categoryBudgets: string;
+    budget: string;
+    budgetHint: string;
+    budgetSpent: string;
   };
   /** Event organizer (docs/event-organizer.md): templates, sub-event tagging,
    *  the per-sub-event budget and vendor-deposit tracking on an Event group. */
@@ -10279,6 +10282,9 @@ const en: UiStrings = {
     expenseCount: '{n} expenses',
     noneYet: 'Nothing to recap yet',
     categoryBudgets: 'Category budgets',
+    budget: 'Trip budget',
+    budgetHint: 'What the whole trip should cost.',
+    budgetSpent: '{spent} of {budget} spent',
   },
   eventOrganizer: {
     templateLabel: 'Event template',
@@ -19357,6 +19363,9 @@ const ta: UiStrings = {
     expenseCount: '{n} செலவுகள்',
     noneYet: 'இன்னும் சுருக்க எதுவும் இல்லை',
     categoryBudgets: 'வகை பட்ஜெட்',
+    budget: 'பயண பட்ஜெட்',
+    budgetHint: 'முழுப் பயணத்துக்கும் ஆகக்கூடிய செலவு.',
+    budgetSpent: '{budget}-இல் {spent} செலவானது',
   },
   eventOrganizer: {
     templateLabel: 'நிகழ்வு வார்ப்புரு',
@@ -28507,6 +28516,9 @@ const hi: UiStrings = {
     expenseCount: '{n} खर्च',
     noneYet: 'अभी सार के लिए कुछ नहीं',
     categoryBudgets: 'श्रेणी बजट',
+    budget: 'यात्रा बजट',
+    budgetHint: 'पूरी यात्रा पर कितना खर्च होना चाहिए।',
+    budgetSpent: '{budget} में से {spent} खर्च हुए',
   },
   eventOrganizer: {
     templateLabel: 'इवेंट टेम्पलेट',
@@ -37485,6 +37497,9 @@ const ar: UiStrings = {
     expenseCount: '{n} مصاريف',
     noneYet: 'لا شيء للتلخيص بعد',
     categoryBudgets: 'ميزانيات الفئات',
+    budget: 'ميزانية الرحلة',
+    budgetHint: 'كم يجب أن تكلّف الرحلة كلها.',
+    budgetSpent: 'تم إنفاق {spent} من {budget}',
   },
   eventOrganizer: {
     templateLabel: 'قالب المناسبة',

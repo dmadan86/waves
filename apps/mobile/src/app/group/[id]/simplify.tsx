@@ -32,6 +32,7 @@ import { SharedPlanCard, PLAN_CARD_WIDTH } from '@/components/invite/SharedPlanC
 import { ensureGroupJoinToken, groupJoinLink } from '@/data/api';
 import { isDemoGroupId } from '@/demo/ids';
 import { shareInviteCard } from '@/lib/shareInviteCard';
+import { recapCategoryLabel, tripRecap } from '@/lib/tripRecap';
 import { rowPosition, transferLabel } from '@/lib/settleRowLabels';
 import { withScenicGroup } from '@/components/ScenicScope';
 import { familyLabel, familyTransfers, hasFamilies } from '@/lib/families';
@@ -134,7 +135,7 @@ function SimplifyScreen() {
   // `lib/auth.useViewerId`.
   const viewerId = useViewerId();
 
-  const { group, members, everyone } = useGroup(groupId);
+  const { group, members, everyone, expenses } = useGroup(groupId);
   const ledger = useGroupLedger(groupId, viewerId);
   const { blockedIds } = useBlockedUsers();
   const mergePersonIds = useGhostMergePersonIds();
@@ -222,8 +223,40 @@ function SimplifyScreen() {
       })),
     [labelOf, locale, t.simplifyPaysWhom, transfers],
   );
+  // A trip's recap rides along on the card and in the text: its total and the numbers people repeat.
+  const planRecap = useMemo(() => {
+    if (group.data?.type !== 'trip') return null;
+    const blocks = tripRecap(expenses.rows, group.data).byCurrency;
+    const block = blocks.find((b) => b.currency === group.data?.default_currency) ?? blocks[0];
+    if (!block) return null;
+    const fmt = (minor: bigint): string =>
+      formatParts({ minor, currency: block.currency as CurrencyCode }, { locale, trimZeros: true })
+        .text;
+    const rows = [
+      block.biggestExpense && {
+        key: 'biggest',
+        label: `${t.tripInsights.biggestBill}: ${block.biggestExpense.description}`,
+        amount: fmt(block.biggestExpense.amountMinor),
+      },
+      block.topCategory && {
+        key: 'category',
+        label: `${t.tripInsights.mostSpentOn}: ${recapCategoryLabel(t, expenses.rows, block.topCategory.category)}`,
+        amount: fmt(block.topCategory.totalMinor),
+      },
+      block.topPayer && {
+        key: 'payer',
+        label: `${t.tripInsights.paidMost}: ${nameOf(block.topPayer.member)}`,
+        amount: fmt(block.topPayer.paidMinor),
+      },
+    ].filter((row): row is { key: string; label: string; amount: string } => Boolean(row));
+    return {
+      title: t.tripInsights.recap,
+      total: `${fmt(block.totalMinor)} · ${fill(t.tripInsights.expenseCount, { n: String(block.expenseCount) })}`,
+      rows,
+    };
+  }, [expenses.rows, group.data, locale, nameOf, t]);
   const sharePlan = async (): Promise<void> => {
-    if (sharing || planRows.length === 0) return;
+    if (sharing || (planRows.length === 0 && !planRecap)) return;
     setSharing(true);
     try {
       let token = joinToken;
@@ -243,6 +276,13 @@ function SimplifyScreen() {
       const text = [
         `${groupName} · ${t.whoPaysWhom}`,
         ...planRows.map((row) => `${row.sentence} ${row.amount}`),
+        ...(planRecap
+          ? [
+              '',
+              `${planRecap.title}: ${planRecap.total}`,
+              ...planRecap.rows.map((row) => `${row.label} ${row.amount}`),
+            ]
+          : []),
         ...(url
           ? ['', t.people.shareMessage.replace('{group}', groupName).replace('{link}', url)]
           : []),
@@ -339,7 +379,7 @@ function SimplifyScreen() {
         title={t.whoPaysWhom}
         subtitle={groupName}
         trailing={
-          planRows.length > 0 ? (
+          planRows.length > 0 || planRecap ? (
             <IconButton label={t.common.share} onPress={() => void sharePlan()}>
               <Ionicons name="share-outline" size={iconSize.lg} color={theme.color.brand} />
             </IconButton>
@@ -400,7 +440,7 @@ function SimplifyScreen() {
       />
       {/* The picture "Share" sends, laid out far off to the side so it is never seen. Not
           opacity 0 or hidden: a view that is not painted captures blank. */}
-      {planRows.length > 0 ? (
+      {planRows.length > 0 || planRecap ? (
         <View
           ref={planCardRef}
           collapsable={false}
@@ -414,6 +454,7 @@ function SimplifyScreen() {
             title={t.whoPaysWhom}
             countLabel={plural(locale, planRows.length, t.simplifyPaymentsCount)}
             rows={planRows}
+            recap={planRecap}
             link={link}
             scanTitle={t.people.cardScanTitle}
             joinLink={t.people.cardJoinLink}

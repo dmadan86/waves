@@ -42,6 +42,8 @@ function HouseholdBudgetScreen() {
   const isAdmin = (members.data ?? []).some(
     (member) => isViewer(member, viewerId) && member.role === 'admin',
   );
+  // A trip's budget is for the whole trip; a household's is per month, with category caps.
+  const isTrip = group.data?.type === 'trip';
   const [amount, setAmount] = useState<bigint | null>(null);
   const [error, setError] = useState<string | null>(null);
   const shown = amount ?? current ?? 0n;
@@ -49,7 +51,7 @@ function HouseholdBudgetScreen() {
   const month = todayIso().slice(0, 7);
   const thisMonth = expenses.rows
     .filter((row) => row.currentVersion && !row.deleted_at)
-    .filter((row) => row.currentVersion!.expense_date.slice(0, 7) === month)
+    .filter((row) => isTrip || row.currentVersion!.expense_date.slice(0, 7) === month)
     .map((row) => ({
       category: row.currentVersion!.category,
       currency: row.currentVersion!.currency,
@@ -73,7 +75,7 @@ function HouseholdBudgetScreen() {
 
   return (
     <Screen edges={[]}>
-      <PlainHeader title={t.household.budgetTitle} />
+      <PlainHeader title={isTrip ? t.tripInsights.budget : t.household.budgetTitle} />
       <ScrollView
         contentContainerStyle={{
           paddingHorizontal: theme.spacing.xl,
@@ -83,9 +85,11 @@ function HouseholdBudgetScreen() {
         showsVerticalScrollIndicator={false}
       >
         <Card style={{ gap: theme.spacing.sm }}>
-          <Text variant="subheading">{t.household.budgetMonthly}</Text>
+          <Text variant="subheading">
+            {isTrip ? t.tripInsights.budget : t.household.budgetMonthly}
+          </Text>
           <Text variant="caption" tone="muted">
-            {t.household.budgetHint}
+            {isTrip ? t.tripInsights.budgetHint : t.household.budgetHint}
           </Text>
           {isAdmin ? (
             <>
@@ -119,7 +123,7 @@ function HouseholdBudgetScreen() {
             <>
               <ProgressBar progress={Math.min(1, Number((spent * 1000n) / current) / 1000)} />
               <Text variant="caption" tone="muted">
-                {fill(t.household.budgetSpent, {
+                {fill(isTrip ? t.tripInsights.budgetSpent : t.household.budgetSpent, {
                   spent: formatMoney(coreMoney(spent, currency as CurrencyCode), { locale }),
                   budget: formatMoney(coreMoney(current, currency as CurrencyCode), { locale }),
                 })}
@@ -132,12 +136,14 @@ function HouseholdBudgetScreen() {
             </Text>
           ) : null}
         </Card>
-        <CategoryBudgets
-          groupId={groupId}
-          currency={currency}
-          isAdmin={isAdmin}
-          expenses={thisMonth}
-        />
+        {isTrip ? null : (
+          <CategoryBudgets
+            groupId={groupId}
+            currency={currency}
+            isAdmin={isAdmin}
+            expenses={thisMonth}
+          />
+        )}
       </ScrollView>
     </Screen>
   );

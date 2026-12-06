@@ -12,7 +12,6 @@ import { useMemo } from 'react';
 import { useLocalSearchParams } from 'expo-router';
 import { ScrollView, View } from 'react-native';
 
-import { recap, resolveCategory, type RecapExpense } from '@waves/core';
 import { EmptyState, MoneyText, Row, Screen, Text, useTheme } from '@waves/ui';
 
 import { PlainHeader, StandardCard } from '@/components/standard';
@@ -23,6 +22,7 @@ import { useViewerId } from '@/lib/auth';
 import { InsightsSkeleton } from '@/components/Skeletons';
 import { useStrings, fill } from '@/i18n';
 import { useBottomClearance } from '@/lib/clearance';
+import { recapCategoryLabel, tripRecap } from '@/lib/tripRecap';
 
 function RecapScreen() {
   const theme = useTheme();
@@ -40,50 +40,13 @@ function RecapScreen() {
     return member ? displayName(member, myProfileId) : '—';
   };
 
-  // category id → its display meta, so a custom tag names itself rather than
-  // folding into "Other". Built once from the ledger.
-  const metaByCategory = useMemo(() => {
-    const map = new Map<string, ReturnType<typeof resolveCategory>>();
-    for (const expense of expenses.rows) {
-      const version = expense.currentVersion;
-      if (!version || expense.deleted_at || !version.category) continue;
-      if (!map.has(version.category)) {
-        map.set(version.category, resolveCategory(version.category, version.category_meta ?? null));
-      }
-    }
-    return map;
-  }, [expenses.rows]);
+  const categoryLabel = (category: string): string =>
+    recapCategoryLabel(t, expenses.rows, category);
 
-  const categoryLabel = (category: string): string => {
-    const resolved = metaByCategory.get(category) ?? resolveCategory(category, null);
-    if (resolved.custom) return resolved.label;
-    return t.categories[resolved.builtinId ?? 'other'];
-  };
-
-  const recapData = useMemo(() => {
-    const rows: RecapExpense[] = expenses.rows
-      .filter((expense) => expense.currentVersion && !expense.deleted_at)
-      .map((expense) => {
-        const version = expense.currentVersion!;
-        return {
-          id: expense.id,
-          date: version.expense_date.slice(0, 10),
-          description: version.description,
-          category: version.category,
-          amountMinor: BigInt(version.amount),
-          currency: version.currency,
-          payers: version.payers.map((payer) => ({
-            member: payer.member_id,
-            amountMinor: BigInt(payer.amount),
-          })),
-        };
-      });
-    return recap({
-      expenses: rows,
-      startDate: group.data?.start_date?.slice(0, 10) ?? null,
-      endDate: group.data?.end_date?.slice(0, 10) ?? null,
-    });
-  }, [expenses.rows, group.data?.start_date, group.data?.end_date]);
+  const recapData = useMemo(
+    () => tripRecap(expenses.rows, group.data),
+    [expenses.rows, group.data],
+  );
 
   const loading = group.isLoading || members.isLoading || expenses.isLoading;
 
