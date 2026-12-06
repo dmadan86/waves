@@ -135,7 +135,7 @@ export function SwipeRow({
   const offset = useSharedValue(0);
   const start = useSharedValue(0);
   const width = useSharedValue(0);
-  // Whether the drag is currently past the commit point, so the tick fires once per crossing.
+  // Whether the drag is currently past the commit point, so the tick fires once per drag.
   const armed = useSharedValue(false);
   const [open, setOpen] = useState<'leading' | 'trailing' | null>(null);
 
@@ -172,9 +172,10 @@ export function SwipeRow({
       const here = Math.abs(next) > limit ? Math.sign(next) * limit : next;
       offset.set(here);
       const past = Math.abs(here) >= Math.max(limit * COMMIT_FRACTION, PANEL * 1.35);
-      if (past !== armed.get()) {
-        armed.set(past);
-        if (past) runOnJS(hapticLight)();
+      // One tick per drag: `armed` is set on the first crossing and only cleared by a new touch.
+      if (past && !armed.get()) {
+        armed.set(true);
+        runOnJS(hapticLight)();
       }
     })
     .onEnd((event) => {

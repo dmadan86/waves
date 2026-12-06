@@ -54,10 +54,8 @@ import {
 import { useGroups } from '@/data/hooks';
 import { isDemoGroupId } from '@/demo/ids';
 import { pendingInvite } from '@/lib/pendingInvite';
-import Animated from 'react-native-reanimated';
 import { AnimatedSplash } from '@/components/AnimatedSplash';
-import { HomeSkeleton } from '@/components/Skeletons';
-import { useCrossfade } from '@/lib/anim';
+import { HomeSkeleton, SkeletonCover } from '@/components/Skeletons';
 import { AppTabBar } from '@/components/AppTabBar';
 import { LanguageRestartPrompt } from '@/components/LanguageRestartPrompt';
 import { TransferProgressBar } from '@/components/TransferProgressBar';
@@ -1120,26 +1118,12 @@ function AuthGate() {
           the flag is on. */}
       <TransferProgressBar />
       {/* Covers Home while the first-run decision settles; the intro cards no longer show here. */}
-      <FirstRunCover
+      <SkeletonCover
         covering={
           (showIntro && !!ownerId) ||
           (displayFlow === 'show' && segments[0] !== 'start' && !isInviteRoute(here))
         }
       />
     </View>
-  );
-}
-
-/** The skeleton over Home while the first-run decision settles; it dissolves (180 ms) when that is done. */
-function FirstRunCover({ covering }: { covering: boolean }) {
-  const theme = useTheme();
-  const { fromStyle } = useCrossfade(!covering);
-  return (
-    <Animated.View
-      pointerEvents={covering ? 'auto' : 'none'}
-      style={[StyleSheet.absoluteFill, { backgroundColor: theme.color.bg }, fromStyle]}
-    >
-      <HomeSkeleton />
-    </Animated.View>
   );
 }

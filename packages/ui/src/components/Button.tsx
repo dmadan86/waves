@@ -1,6 +1,5 @@
 import type { ReactNode, Ref } from 'react';
 import {
-  Pressable,
   View,
   type GestureResponderEvent,
   type PressableProps,

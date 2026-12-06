@@ -11,8 +11,7 @@ import { AdSlot } from '@/components/AdSlot';
 import { useAdPlan } from '@/lib/useAdPlan';
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import Ionicons from '@expo/vector-icons/Ionicons';
-import { InteractionManager, Pressable, RefreshControl, StyleSheet, View } from 'react-native';
-import Animated from 'react-native-reanimated';
+import { InteractionManager, Pressable, RefreshControl, View } from 'react-native';
 
 import { fallbackCurrency } from '@waves/core';
 import { Row, Screen, Text, iconSize, useTheme } from '@waves/ui';
@@ -46,8 +45,7 @@ import { groupsOutsideCompanies } from '@/lib/spaces';
 import { useColdStartSpace } from '@/lib/useSpaces';
 import { ImportProgressBanner } from '@/components/ImportProgressBanner';
 import { LinkRequestsCard } from '@/components/LinkRequestsCard';
-import { HomeSkeleton, SkeletonList } from '@/components/Skeletons';
-import { useCrossfade } from '@/lib/anim';
+import { SkeletonCover, SkeletonList } from '@/components/Skeletons';
 import { useImportedGroupId } from '@/lib/importProgress';
 import { useHomeHero } from '@/lib/useHomeHero';
 import { useReferralsLive } from '@/lib/useReferralsLive';
@@ -240,7 +238,6 @@ function HomeScreen() {
     startupMark(showSkeleton ? 'homeFirstRenderSkeleton' : 'homeFirstRender');
   }, [showSkeleton]);
   const coldStartHold = useColdStartSpace(!showSkeleton, companyIds, hydrating && !hydrateGaveUp);
-  const holdSkeleton = useCrossfade(!coldStartHold);
   const settling = !showSkeleton && summary.pendingFirstSync;
 
   // A ledger import running in the background (see `@/lib/importProgress`): its
@@ -836,9 +833,7 @@ function HomeScreen() {
           )}
         </ScenicScreen>
       )}
-      <Animated.View pointerEvents="none" style={[StyleSheet.absoluteFill, holdSkeleton.fromStyle]}>
-        <HomeSkeleton />
-      </Animated.View>
+      <SkeletonCover covering={coldStartHold} />
       <OverflowMenu
         visible={menuOpen}
         onClose={() => setMenuOpen(false)}

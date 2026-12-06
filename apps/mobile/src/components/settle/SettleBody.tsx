@@ -30,16 +30,7 @@ import {
   type Receivable,
   fallbackCurrency,
 } from '@waves/core';
-import {
-  Callout,
-  IconButton,
-  directionalIcon,
-  hapticSuccess,
-  iconSize,
-  Row,
-  Text,
-  useTheme,
-} from '@waves/ui';
+import { Callout, IconButton, directionalIcon, iconSize, Row, Text, useTheme } from '@waves/ui';
 
 import { useBlockedUsers } from '@/data/blocked';
 import {
@@ -206,7 +197,6 @@ export function useSettleFlow(
             clientMutationId: id,
           });
           onRecorded();
-          hapticSuccess();
         } catch (caught) {
           setError(friendlyError(caught, t.couldNotSave, 'settle.record'));
           throw caught;
@@ -788,7 +778,7 @@ export const SettleItemRow = memo(function SettleItemRow({
       return (
         <Row style={{ alignItems: 'center', gap: theme.spacing.xs }}>
           {/* Reference use of DoneMoment. No haptic of its own: this row also mounts when a
-              settled group is merely opened; the success haptic fires when a payment is recorded. */}
+              settled group is merely opened; the recorded toast carries the success haptic. */}
           {item.done ? <DoneMoment haptic={false} size={iconSize.md} /> : null}
           <Text variant="body" tone="muted">
             {item.text}
