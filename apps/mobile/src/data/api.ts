@@ -818,6 +818,8 @@ export async function recordSettlement(input: {
   clientMutationId?: string;
   /** The day the money moved (YYYY-MM-DD); the server dates it today when omitted. */
   paidAt?: string;
+  /** The total of the plan transfer being paid (B-368), so a part payment says "of" the right figure. */
+  owed?: bigint;
 }): Promise<string> {
   const { data, error } = await backend.rpc('waves_record_settlement', {
     p_group_id: input.groupId,
@@ -838,6 +840,7 @@ export async function recordSettlement(input: {
     })),
     p_client_mutation_id: input.clientMutationId ?? randomUUID(),
     ...(input.paidAt ? { p_paid_at: input.paidAt } : {}),
+    ...(input.owed !== undefined ? { p_owed: input.owed.toString() } : {}),
   });
   if (error) throw new Error(error.message);
   return data as string;

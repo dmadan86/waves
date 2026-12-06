@@ -2101,6 +2101,8 @@ export class SyncSession {
       currency?: string | null;
       note?: string | null;
       paidAt?: string | null;
+      /** The total of the plan transfer the payer tapped (B-368); absent from older builds. */
+      owed?: string | null;
       allocations?: { expenseId: string; amount: string }[];
     };
 
@@ -2121,6 +2123,8 @@ export class SyncSession {
       // The day the money moved. Absent from an older client's payload, in which
       // case the database dates it today.
       p_paid_at: payload.paidAt ?? null,
+      // Only when sent: a database that has not taken the migration yet still accepts an older build's call.
+      ...(payload.owed != null ? { p_owed: payload.owed } : {}),
     });
   }
 

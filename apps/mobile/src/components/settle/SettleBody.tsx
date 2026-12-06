@@ -187,7 +187,7 @@ export function useSettleFlow(
       .filter((receivable) => receivable.amount > 0n);
 
   /** Record one transfer of the plan as paid. The only write on this screen. */
-  const record = async (transfer: PlanTransfer, rail: string): Promise<void> => {
+  const record = async (transfer: PlanTransfer, rail: string, owed?: bigint): Promise<void> => {
     // A settlement is a write; an expired guest is read-only (ADR-006 addendum).
     if (guard.blockWrite()) return;
     if (transfer.amount <= 0n) return;
@@ -214,6 +214,8 @@ export function useSettleFlow(
             currency: transfer.currency,
             allocations: allocation.allocations,
             clientMutationId: id,
+            // The transfer the person tapped, so a part payment says "of" the right total (B-368).
+            owed: owed ?? transfer.amount,
           });
           hapticSuccess();
           setRecorded((previous) => ({ n: (previous?.n ?? 0) + 1 }));
@@ -261,7 +263,7 @@ export function useSettleFlow(
     setSettleAskOpen(true);
   };
 
-  const handOff = async (transfer: PlanTransfer): Promise<void> => {
+  const handOff = async (transfer: PlanTransfer, owed?: bigint): Promise<void> => {
     const payee = lookup.get(transfer.to);
     const payable = payee ? payableAt(payee) : null;
     if (!payee || !payable) return;
@@ -290,7 +292,7 @@ export function useSettleFlow(
         confirmLabel: t.misc.recordYes,
         cancelLabel: t.misc.recordNo,
       });
-      if (paid) void record(transfer, payable.rail);
+      if (paid) void record(transfer, payable.rail, owed);
       return;
     }
     const recordIt = await confirm({
@@ -300,7 +302,7 @@ export function useSettleFlow(
         .replace('{handle}', payable.handle),
       confirmLabel: t.misc.recordIt,
     });
-    if (recordIt) void record(transfer, payable.rail);
+    if (recordIt) void record(transfer, payable.rail, owed);
   };
 
   const loading = group.isLoading || members.isLoading;
@@ -1086,8 +1088,8 @@ export function SettleConfirm({ flow }: { flow: SettleFlow }) {
             setSettleAskOpen(false);
             // A part payment is the same settlement, just for less.
             const part = { ...settleAsk.transfer, amount };
-            if (settleAsk.kind === 'pay') void handOff(part);
-            else void record(part, method);
+            if (settleAsk.kind === 'pay') void handOff(part, settleAsk.transfer.amount);
+            else void record(part, method, settleAsk.transfer.amount);
           }}
           title={settleAskTitle}
           body={

@@ -42,6 +42,21 @@ function create(payload: Record<string, unknown>, clientMutationId: string) {
   } as never;
 }
 
+describe('settlement.create and the owed total', () => {
+  it('passes the tapped transfer total as p_owed, and sends nothing when an older build has none', async () => {
+    const scoped = caller();
+    const session = new SyncSession(scoped.client, service().client, OWNER);
+    await session.apply(create({ owed: '10000' }, 'owed-1'));
+    expect(scoped.rpc).toHaveBeenCalledWith(
+      'waves_record_settlement',
+      expect.objectContaining({ p_owed: '10000' }),
+    );
+    const older = caller();
+    await new SyncSession(older.client, service().client, OWNER).apply(create({}, 'owed-2'));
+    expect(older.rpc.mock.calls[0]?.[1]).not.toHaveProperty('p_owed');
+  });
+});
+
 describe('settlement.create and the paid date', () => {
   it('passes the chosen day to the database', async () => {
     const scoped = caller();
