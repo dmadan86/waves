@@ -3,6 +3,7 @@ import { describe, expect, it } from 'vitest';
 import { computeShares, familyStatement, type GroupUnits, type NetBalances } from '@waves/core';
 
 import {
+  balanceVerdict,
   createFamily,
   familyBalanceItems,
   familyEmoji,
@@ -412,4 +413,37 @@ describe('weighted family choices', () => {
       ).toBe(mode === 'weights' ? '2' : mode === 'exact' ? '3.00' : '100');
     },
   );
+});
+
+describe('the group header verdict with families', () => {
+  const t = {
+    allSettled: 'All settled',
+    youAreOwed: 'You are owed',
+    youOwe: 'You owe',
+    families: {
+      settlesForYou: '{name} settles for your family',
+      familyOwes: 'Your family owes',
+      familyIsOwed: 'Your family is owed',
+    },
+  };
+  const none = { settlerName: null, forFamily: false };
+
+  it('tells a non-settler who settles, and speaks for the family to the settler', () => {
+    expect(balanceVerdict(0n, { settlerName: 'Ravi', forFamily: false }, t)).toBe(
+      'Ravi settles for your family',
+    );
+    expect(balanceVerdict(-10384n, { settlerName: null, forFamily: true }, t)).toBe(
+      'Your family owes',
+    );
+    expect(balanceVerdict(10384n, { settlerName: null, forFamily: true }, t)).toBe(
+      'Your family is owed',
+    );
+    expect(balanceVerdict(0n, { settlerName: null, forFamily: true }, t)).toBe('All settled');
+  });
+
+  it('is unchanged without families', () => {
+    expect(balanceVerdict(-5n, none, t)).toBe('You owe');
+    expect(balanceVerdict(5n, none, t)).toBe('You are owed');
+    expect(balanceVerdict(0n, none, t)).toBe('All settled');
+  });
 });

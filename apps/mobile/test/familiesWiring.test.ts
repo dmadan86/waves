@@ -2,7 +2,7 @@
  * The three places the family lens is wired into screens that cannot be
  * rendered here (the same source-text approach as balancesSettleOneTab):
  * the expense draft keeps the People/Families choice and the saved units
- * snapshot, the Balances lens names the viewer for their own family, and the
+ * snapshot, the Balances lens settles settler to settler, and the
  * delete-group warning lists the families' debts under the Balances labels.
  */
 
@@ -24,9 +24,10 @@ describe('families wiring', () => {
     expect(source).toMatch(/setSplitBy\(draft\.splitBy \?\? 'people'\)/);
   });
 
-  it('names the viewer for their own family in the Balances lens, and pends by family', () => {
+  it('settles settler to settler in the Balances lens, and pends by family', () => {
     const source = read('app/group/[id]/index.tsx');
-    expect(source).toMatch(/familyTransfers\(ledger\.net, units, ledger\.myMemberId\)/);
+    // Only a family's settler pays or collects for it (owner rule).
+    expect(source).toMatch(/familyTransfers\(ledger\.net, units\)/);
     expect(source).toMatch(
       /familyLens\s*\? \(memberId: string\) => unitOf\(units, memberId\) \?\? memberId\s*: undefined/,
     );

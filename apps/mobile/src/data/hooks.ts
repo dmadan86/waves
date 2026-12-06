@@ -57,7 +57,8 @@ import {
   SyncTable,
   familyTransfers,
   hasFamilies,
-  memberUnitBalance,
+  memberSettleView,
+  confirmsFor,
   type CatalogEntry,
   type CategoryMeta,
   type CategoryTagRow,
@@ -1062,14 +1063,11 @@ function useBalanceContributions(profileId: string | null) {
       );
 
       const activity = lastActivityByMember(snapshots, settlementSnapshots);
-      // With families the group settles family to family (the Balances tab's
-      // plan); per-person edges would keep a debt the family settler already paid.
+      // With families the group settles family to family, settler to settler:
+      // only a settler is on these lines, so a family debt is counted once and
+      // is gone for everyone once paid (per-person edges would keep it).
       const edges = hasFamilies(group.units)
-        ? familyTransfers(
-            computeNetBalances(settleSnapshots, settlementSnapshots),
-            group.units,
-            me.id,
-          )
+        ? familyTransfers(computeNetBalances(settleSnapshots, settlementSnapshots), group.units)
         : computePairwiseBalances(settleSnapshots, settlementSnapshots);
 
       for (const edge of edges) {
@@ -1214,7 +1212,7 @@ export function usePairBalances(profileId: string | null, personKey: string): Lo
       );
       const simplifies = group.simplify_debts === true;
       const familyPlan = hasFamilies(group.units)
-        ? familyTransfers(computeNetBalances(ledgerSnapshots, settlements), group.units, me.id)
+        ? familyTransfers(computeNetBalances(ledgerSnapshots, settlements), group.units)
         : null;
       inputs.push({
         groupId: group.id,
@@ -1645,6 +1643,14 @@ export interface GroupLedger {
   transfers: Transfer[];
   myMemberId: MemberId | null;
   myBalance: bigint;
+  /** In a family but not its settler: who settles for the viewer's family
+   *  (`myBalance` is then 0). Null otherwise. */
+  familySettler: MemberId | null;
+  /** The viewer is their family's settler, so `myBalance` is the family's. */
+  forFamily: boolean;
+  /** Payees whose payments the viewer may confirm: themselves, plus their
+   *  family's settler when that settler has no account. */
+  confirmsFor: ReadonlySet<MemberId>;
   /** Whether the WHOLE group is square — every member, in every currency (A49).
    *  Not a gate on deleting a group any more, but the reason the delete
    *  confirmation has to spell out which debts are about to vanish. */
@@ -1716,11 +1722,14 @@ export function useGroupLedger(groupId: string, myProfileId: string | null): Gro
 
     const myMemberId =
       (members.data ?? []).find((member) => isViewer(member, myProfileId))?.id ?? null;
-    // Families settle as one, so the viewer stands where their family stands.
+    // Families settle as one: the settler carries the family's balance, the
+    // rest of the family is told who settles for them.
     const units = group.data?.units;
-    const myBalance = myMemberId ? memberUnitBalance(computed, units, myMemberId) : 0n;
+    const mine = myMemberId ? memberSettleView(computed, units, myMemberId) : null;
+    const myBalance = mine?.balance ?? 0n;
     const myPending = myMemberId
-      ? memberUnitBalance(withPending.get(currency) ?? new Map(), units, myMemberId) - myBalance
+      ? memberSettleView(withPending.get(currency) ?? new Map(), units, myMemberId).balance -
+        myBalance
       : 0n;
 
     // Cross-check against what the database derived independently, but only
@@ -1761,6 +1770,13 @@ export function useGroupLedger(groupId: string, myProfileId: string | null): Gro
       transfers,
       myMemberId,
       myBalance,
+      familySettler: mine?.settler ?? null,
+      forFamily: mine?.forFamily ?? false,
+      confirmsFor: myMemberId
+        ? confirmsFor(units, myMemberId, (id) =>
+            (members.data ?? []).some((member) => member.id === id && !isGhost(member)),
+          )
+        : new Set<MemberId>(),
       groupSettled,
       pending: myPending,
       convertsToGroupCurrency,

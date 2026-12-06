@@ -1,13 +1,15 @@
 /**
- * Families settle as one (QA B5/B6): once the family settler has paid, nobody
- * in that family still owes the other family, and a new family's settler is
- * somebody who can confirm a payment.
+ * Families settle as one, settler to settler (QA B5/B6 and the owner's rule):
+ * only a family's settler carries its cross-family debt; everyone else in the
+ * family is told who settles for them; once the settler pays, everyone is
+ * square. A new family's settler is somebody who can confirm a payment, and a
+ * settler with no account has their family confirm for them.
  */
 
 import { describe, expect, it } from 'vitest';
 
 import { createFamily, familyTransfers } from '../src/group/families.js';
-import { headOf, memberUnitBalance, type GroupUnits } from '../src/group/units.js';
+import { confirmsFor, headOf, memberSettleView, type GroupUnits } from '../src/group/units.js';
 import type { NetBalances } from '../src/balances/types.js';
 
 const UNITS: GroupUnits = {
@@ -15,36 +17,61 @@ const UNITS: GroupUnits = {
   b: { name: 'Family B', members: ['ravi', 'arjun', 'motherB', 'son2'], head: 'ravi' },
 };
 const usd = (entries: [string, bigint][]): NetBalances => new Map([['USD', new Map(entries)]]);
+// Before: Family B owes Family A $103.84, $79.22 of it Arjun's own share.
+const before = usd([
+  ['maya', 10384n],
+  ['ravi', -2462n],
+  ['arjun', -7922n],
+]);
+// Ravi (the settler) pays Maya the whole $103.84.
+const after = usd([
+  ['maya', 0n],
+  ['ravi', 7922n],
+  ['arjun', -7922n],
+]);
 
-describe('a member after their family has settled', () => {
-  // Before: Family B owes Family A $103.84, $79.22 of it Arjun's own share.
-  const before = usd([
-    ['maya', 10384n],
-    ['ravi', -2462n],
-    ['arjun', -7922n],
-  ]);
-  // Ravi (the settler) pays Maya the whole $103.84.
-  const after = usd([
-    ['maya', 0n],
-    ['ravi', 7922n],
-    ['arjun', -7922n],
-  ]);
-
-  it('sees the family debt before, and nothing to pay after', () => {
-    expect(familyTransfers(before, UNITS, 'arjun')).toEqual([
-      { from: 'arjun', to: 'maya', currency: 'USD', amount: 10384n },
+describe('who sees a family debt', () => {
+  it('is only the two settlers, before; nobody, after', () => {
+    expect(familyTransfers(before, UNITS)).toEqual([
+      { from: 'ravi', to: 'maya', currency: 'USD', amount: 10384n },
     ]);
-    expect(familyTransfers(after, UNITS, 'arjun')).toEqual([]);
-    expect(familyTransfers(after, UNITS, 'qa')).toEqual([]);
+    expect(familyTransfers(after, UNITS)).toEqual([]);
   });
 
-  it('reads as square in the header, though his own balance is not', () => {
-    const balances = after.get('USD')!;
-    expect(balances.get('arjun')).toBe(-7922n);
-    expect(memberUnitBalance(balances, UNITS, 'arjun')).toBe(0n);
-    expect(memberUnitBalance(before.get('USD')!, UNITS, 'arjun')).toBe(-10384n);
-    // Someone in no family keeps their own balance.
-    expect(memberUnitBalance(new Map([['zara', -5n]]), UNITS, 'zara')).toBe(-5n);
+  it('the settler carries the family balance; the rest are told who settles', () => {
+    const open = before.get('USD')!;
+    expect(memberSettleView(open, UNITS, 'ravi')).toEqual({
+      balance: -10384n,
+      settler: null,
+      forFamily: true,
+    });
+    expect(memberSettleView(open, UNITS, 'arjun')).toEqual({
+      balance: 0n,
+      settler: 'ravi',
+      forFamily: false,
+    });
+    expect(memberSettleView(open, UNITS, 'maya')).toMatchObject({
+      balance: 10384n,
+      forFamily: true,
+    });
+    expect(memberSettleView(open, UNITS, 'qa')).toMatchObject({ balance: 0n, settler: 'maya' });
+  });
+
+  it('is square for everyone once the settler has paid, with no note', () => {
+    const square = after.get('USD')!;
+    // Arjun's own balance is still -$79.22; the family's is not.
+    expect(square.get('arjun')).toBe(-7922n);
+    for (const member of ['ravi', 'arjun', 'maya', 'qa']) {
+      expect(memberSettleView(square, UNITS, member)).toMatchObject({ balance: 0n, settler: null });
+    }
+  });
+
+  it('leaves someone in no family with their own balance', () => {
+    expect(memberSettleView(new Map([['zara', -5n]]), UNITS, 'zara')).toEqual({
+      balance: -5n,
+      settler: null,
+      forFamily: false,
+    });
   });
 });
 
@@ -72,5 +99,19 @@ describe('a new family’s settler', () => {
     const next = createFamily(null, 'g', 'Guests', ['motherA', 'motherB'], { hasAccount });
     expect(next!.g!.head).toBeUndefined();
     expect(headOf(next!.g!)).toBe('motherA');
+  });
+});
+
+describe('confirming for a settler with no account', () => {
+  const ghostLed: GroupUnits = { a: { name: 'Family A', members: ['motherA', 'maya', 'qa'] } };
+  const hasAccount = (id: string): boolean => id !== 'motherA';
+
+  it('lets an account holder in the family confirm for them', () => {
+    expect([...confirmsFor(ghostLed, 'maya', hasAccount)]).toEqual(['maya', 'motherA']);
+  });
+
+  it('does not reach a settler with an account, or anyone outside the family', () => {
+    expect([...confirmsFor(UNITS, 'qa', hasAccount)]).toEqual(['qa']);
+    expect([...confirmsFor(ghostLed, 'zara', hasAccount)]).toEqual(['zara']);
   });
 });

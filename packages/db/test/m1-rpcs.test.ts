@@ -206,6 +206,45 @@ describe('settlement recording (ADR-007)', () => {
     expect((await readBalances(client, groupId)).size).toBe(0);
   });
 
+  it('lets an account holder in the family confirm for a settler with no account', async () => {
+    // p0 is in a family whose settler is a ghost; p1 pays the ghost; p2 is outside.
+    const { groupId, profileIds, memberIds } = await seedGroup(client, {
+      memberCount: 3,
+      ghostCount: 1,
+    });
+    const [m0, m1, , ghost] = memberIds as [string, string, string, string];
+    const [p0, p1, p2] = profileIds as [string, string, string];
+    const setUnits = (units: unknown) =>
+      client.query(`UPDATE groups SET units = $2::jsonb WHERE id = $1`, [
+        groupId,
+        JSON.stringify(units),
+      ]);
+    const pay = (to: string) =>
+      asUser(p1, async () => {
+        const result = await client.query(
+          `SELECT waves_record_settlement($1, $2, $3, 1000, 'cash', NULL, NULL, '[]'::jsonb, NULL) AS id`,
+          [groupId, m1, to],
+        );
+        return String(result.rows[0]?.id);
+      });
+    const confirm = (profileId: string, settlementId: string) =>
+      asUser(profileId, () => client.query(`SELECT waves_confirm_settlement($1)`, [settlementId]));
+
+    await setUnits({ fam: { name: 'Family A', members: [ghost, m0] } });
+    const settlementId = await pay(ghost);
+    // Nobody outside the family, and not the payer.
+    expect(await expectDenied(confirm(p2, settlementId))).toMatch(/NOT_THE_PAYEE/);
+    expect(await expectDenied(confirm(p1, settlementId))).toMatch(/NOT_THE_PAYEE/);
+    await confirm(p0, settlementId);
+    const row = await client.query(`SELECT status FROM settlements WHERE id = $1`, [settlementId]);
+    expect(row.rows[0]?.status).toBe('confirmed');
+
+    // A ghost who is not the family's settler stays payee-only.
+    await setUnits({ fam: { name: 'Family A', members: [ghost, m0], head: m0 } });
+    const second = await pay(ghost);
+    expect(await expectDenied(confirm(p0, second))).toMatch(/NOT_THE_PAYEE/);
+  });
+
   it('is idempotent: replaying the same mutation id returns the same settlement', async () => {
     const { groupId, profileIds, memberIds } = await seedGroup(client, { memberCount: 2 });
     const [a, b] = memberIds as [string, string];

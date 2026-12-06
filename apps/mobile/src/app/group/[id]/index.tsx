@@ -56,6 +56,7 @@ import {
 import { CompanyHome } from '@/components/company/CompanyHome';
 import { useDialog } from '@/lib/dialog';
 import {
+  balanceVerdict,
   familyBalanceItems,
   familyEmoji,
   familyLabel,
@@ -812,7 +813,8 @@ function LedgerGroupScreen() {
   const lensLedger = useMemo(
     () =>
       familyLens
-        ? { ...ledger, transfers: familyTransfers(ledger.net, units, ledger.myMemberId) }
+        ? // Settler to settler: only a family's settler pays or collects for it.
+          { ...ledger, transfers: familyTransfers(ledger.net, units) }
         : ledger,
     [familyLens, ledger, units],
   );
@@ -894,6 +896,14 @@ function LedgerGroupScreen() {
       });
     },
     [blockedIds, lookup, viewerId, t.misc.someone, t.misc.memberLeft],
+  );
+  const verdict = balanceVerdict(
+    ledger.myBalance,
+    {
+      settlerName: ledger.familySettler ? nameOf(ledger.familySettler) : null,
+      forFamily: ledger.forFamily,
+    },
+    t,
   );
 
   // Where a Balances row goes when it is tapped: that person, un-collapsed
@@ -1276,7 +1286,7 @@ function LedgerGroupScreen() {
     deadLettered(queue.filter((item) => item.groupId === groupId)).length > 0;
   const pendingForMe = (settlements.data ?? []).filter(
     (settlement) =>
-      settlement.status === 'initiated' && settlement.to_member_id === ledger.myMemberId,
+      settlement.status === 'initiated' && ledger.confirmsFor.has(settlement.to_member_id),
   );
   // The other side of the same coin: settlements I said I made that the payee
   // has not yet confirmed. These earn their own card so the payer has somewhere
@@ -2461,6 +2471,7 @@ function LedgerGroupScreen() {
               name={groupData.name?.trim() || groupLabel(groupData, members.data ?? [], viewerId)}
               currency={currency}
               myBalance={ledger.myBalance}
+              verdict={verdict}
             />
           }
           hero={
@@ -2471,6 +2482,7 @@ function LedgerGroupScreen() {
               profileId={viewerId}
               currency={currency}
               myBalance={ledger.myBalance}
+              verdict={{ label: verdict, showAmount: ledger.familySettler === null }}
               convertedFrom={ledger.convertedFrom}
               pending={ledger.pending}
               pendingForMe={pendingForMe}

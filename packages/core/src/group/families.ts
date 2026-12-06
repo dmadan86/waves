@@ -100,12 +100,11 @@ export function familyBalanceItems<M extends { id: MemberId }>(
 /**
  * Who pays whom when families settle as one: `simplify` over the family
  * balances, each family then named by one of its people so the existing
- * `settlement.create` (member → member) records it. That person is the
- * viewer for their own family — so anyone in the paying family sees "you
- * pay" and can record it themselves, which is what the settlement RPC
- * allows (a party to the payment) — and the head for every other family. A
- * person on their own is their own head. Families whose head is unknown (an
- * empty family) are dropped — there is nobody to pay.
+ * `settlement.create` (member → member) records it. Without `viewer` (what the
+ * app passes) that person is the family's settler, so only a settler pays or
+ * collects for a family; with `viewer`, the viewer stands in for their own
+ * family. A person on their own is their own head. Families whose head is
+ * unknown (an empty family) are dropped — there is nobody to pay.
  */
 export function familyTransfers(
   net: NetBalances,

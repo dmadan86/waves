@@ -93,7 +93,7 @@ function PendingConfirmationsScreen() {
 
   const pending: SettlementRow[] = (settlements.data ?? []).filter(
     (settlement) =>
-      settlement.status === 'initiated' && settlement.to_member_id === ledger.myMemberId,
+      settlement.status === 'initiated' && ledger.confirmsFor.has(settlement.to_member_id),
   );
 
   const total = pending.reduce((sum, settlement) => sum + BigInt(settlement.amount), 0n);
