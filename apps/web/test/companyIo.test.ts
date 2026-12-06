@@ -37,4 +37,39 @@ describe('company export/import workbook IO', () => {
       ['Asha', '123'],
     ]);
   });
+
+  it('uses the exact bigint text for money cells', () => {
+    const model: CompanyExportModel = {
+      title: 'R',
+      subtitle: '',
+      generatedOn: '2026-12-07',
+      headline: [],
+      sections: [
+        {
+          heading: 'E',
+          columns: ['Amount'],
+          rows: [[{ text: '₹9.0e13', value: 1, exact: '90071992547409.93' }]],
+        },
+      ],
+      isRtl: false,
+      footer: '',
+    };
+    expect(companyExportSheets(model)[1]?.rows[2]?.[0]).toBe('90071992547409.93');
+  });
+
+  it('imports underlying values and keeps multiline cells in one cell', () => {
+    const sheet = XLSX.utils.aoa_to_sheet([
+      ['Name', 'Rate', 'Address'],
+      ['Asha', 123.45, 'Line 1\nLine\t2'],
+    ]);
+    sheet['B2']!.z = '0'; // displayed as 123
+    const book = XLSX.utils.book_new();
+    XLSX.utils.book_append_sheet(book, sheet, 'P');
+    const bytes = XLSX.write(book, { type: 'array', bookType: 'xlsx' });
+    expect(tableFromBytes(new Uint8Array(bytes), 'p.xlsx').rows[1]).toEqual([
+      'Asha',
+      '123.45',
+      'Line 1\nLine\t2',
+    ]);
+  });
 });

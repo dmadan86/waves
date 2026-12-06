@@ -89,7 +89,14 @@ function Form() {
   // A customer already on the books: offer it instead of a duplicate.
   const matches = existing ? [] : matchClients(view.clients, { name, phone });
   const shown = attached ? matches.filter((m) => m.id === attached) : matches;
-  const emailBad = email.trim() !== '' && !/^\S+@\S+\.\S+$/.test(email.trim());
+  // Fixed per form so a retry after a failed step resumes it instead of making a second record.
+  const [ids] = useState(() => ({
+    client: crypto.randomUUID(),
+    inquiry: crypto.randomUUID(),
+    task: crypto.randomUUID(),
+  }));
+  // Only checked when the new client's own details are being saved: a picked existing client has no email field.
+  const emailBad = !attached && email.trim() !== '' && !/^\S+@\S+\.\S+$/.test(email.trim());
   const ownerId = owner === undefined ? view.myMemberId : owner;
   const co = view.company;
   // A manager can hand work only to their own team or themself; the server refuses the rest.
@@ -110,44 +117,53 @@ function Form() {
     const valueMinor = minor > 0n ? minor.toString() : null;
     const saved = attached
       ? { clientId: attached, payload: null }
-      : clientSetPayload({
-          clientId: existing?.id,
-          name,
-          phone,
-          need,
-          source,
-          address,
-          email,
-          company,
-          category,
-          priority,
-          expectedValueMinor: valueMinor,
-          ownerMemberId: ownerId,
-          stage: existing?.stage ?? 'inquiry',
-          lostReason: existing?.lostReason ?? null,
-        });
+      : clientSetPayload(
+          {
+            clientId: existing?.id,
+            name,
+            phone,
+            need,
+            source,
+            address,
+            email,
+            company,
+            category,
+            priority,
+            expectedValueMinor: valueMinor,
+            ownerMemberId: ownerId,
+            stage: existing?.stage ?? 'inquiry',
+            lostReason: existing?.lostReason ?? null,
+          },
+          ids.client,
+        );
     if (saved.payload && !(await run(clientKinds.set, saved.payload))) return;
     if (!existing) {
       // A new client starts with its first inquiry, carrying what they need and the expected value.
-      const inq = inquirySetPayload({
-        clientId: saved.clientId,
-        title: need.trim() || name.trim(),
-        details: need.trim().length > 120 ? need.trim() : null,
-        expectedValueMinor: valueMinor,
-        inquiryDate: today,
-      });
+      const inq = inquirySetPayload(
+        {
+          clientId: saved.clientId,
+          title: need.trim() || name.trim(),
+          details: need.trim().length > 120 ? need.trim() : null,
+          expectedValueMinor: valueMinor,
+          inquiryDate: today,
+        },
+        ids.inquiry,
+      );
       if (!(await run(clientKinds.inquirySet, inq.payload))) return;
       if (notes.trim()) {
         const n = clientNotePayload({ clientId: saved.clientId, body: notes });
         if (!(await run(clientKinds.note, n))) return;
       }
       if (day && ownerId) {
-        const task = addFollowUpPayload({
-          clientId: saved.clientId,
-          memberId: ownerId,
-          day,
-          title: fill(s.followTitle, { name: name.trim() }),
-        });
+        const task = addFollowUpPayload(
+          {
+            clientId: saved.clientId,
+            memberId: ownerId,
+            day,
+            title: fill(s.followTitle, { name: name.trim() }),
+          },
+          ids.task,
+        );
         if (!(await run(clientKinds.work, task as unknown as Record<string, unknown>))) return;
       }
     }

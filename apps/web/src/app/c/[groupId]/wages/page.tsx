@@ -320,6 +320,27 @@ export default function CompanyWagesPage() {
             total > 1 && n < total ? fillText(s.wagesProgress, { n: n + 1, total }) : null,
           ),
       );
+      // Slips for every line that landed, even when a later chunk failed.
+      const paidLines = new Set<unknown>(result.paid);
+      const paidOn = todayIso();
+      setSlips((prev) => {
+        const next = new Map(prev);
+        for (const chunk of chunks)
+          for (const l of chunk.lines) {
+            if (!paidLines.has(l)) continue;
+            const id = paidIds.current.get(`${chunk.periodStart}:${l.memberId}`);
+            if (id)
+              next.set(id, {
+                id,
+                memberId: l.memberId,
+                line: l,
+                start: chunk.periodStart,
+                end,
+                paidOn,
+              });
+          }
+        return next;
+      });
       if (result.unpaid.length > 0) {
         // Who is still unpaid; pressing pay again offers only them (the paid ones are not due any more).
         const names = result.unpaid.map((u) =>
@@ -341,24 +362,6 @@ export default function CompanyWagesPage() {
         );
         return;
       }
-      const paidOn = todayIso();
-      setSlips((prev) => {
-        const next = new Map(prev);
-        for (const chunk of chunks)
-          for (const l of chunk.lines) {
-            const id = paidIds.current.get(`${chunk.periodStart}:${l.memberId}`);
-            if (id)
-              next.set(id, {
-                id,
-                memberId: l.memberId,
-                line: l,
-                start: chunk.periodStart,
-                end,
-                paidOn,
-              });
-          }
-        return next;
-      });
       setDone(true);
     } finally {
       setProgress(null);

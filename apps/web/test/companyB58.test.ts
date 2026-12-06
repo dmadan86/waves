@@ -4,7 +4,7 @@ import type { MoneyDate } from '@waves/core';
 import { localDay, type CompanyActivityEvent } from '../src/lib/company/activity';
 import { filterActivity } from '../src/lib/company/activityFilter';
 import { b58 } from '../src/lib/company/b58Strings';
-import { filterUpcoming, overdueTotal, upcomingCounts } from '../src/lib/company/upcomingList';
+import { filterUpcoming, overdueTotals, upcomingCounts } from '../src/lib/company/upcomingList';
 
 const date = (id: string, title: string, overdue: boolean, amountMinor: bigint | null): MoneyDate =>
   ({ id, title, overdue, amountMinor, day: '2026-12-01', kind: 'vendor_bill' }) as MoneyDate;
@@ -21,7 +21,8 @@ describe('upcoming money dates', () => {
     expect(filterUpcoming(items, 'all', ' paints ').map((i) => i.id)).toEqual(['a:2']);
   });
   it('sums overdue exactly past the safe integer range', () => {
-    expect(overdueTotal(items)).toBe(12_345_678_901_234_568n);
+    expect(overdueTotals(items)).toEqual([[items[0]!.currency, 12_345_678_901_234_568n]]);
+    expect(overdueTotals([items[0]!, { ...items[2]!, currency: 'USD' }]).length).toBe(2);
   });
 });
 

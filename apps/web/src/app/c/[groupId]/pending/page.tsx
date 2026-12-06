@@ -85,7 +85,8 @@ function Pending({ groupId }: { groupId: string }) {
         if (error) setFailure(t.company.common.couldNotSave);
       },
       persist: (waiting) => {
-        if (waiting.length === 0) setBar(null);
+        // After a batch expires, Undo covers only what is left: say so.
+        setBar(waiting.length === 0 ? null : fill(w.reviewedMany, { n: waiting.length }));
         const viewer = viewerRef.current;
         if (!viewer) return;
         try {
@@ -113,15 +114,11 @@ function Pending({ groupId }: { groupId: string }) {
     }
   }, [viewerId, groupId, queue]);
 
-  // Leaving the page sends what is waiting.
+  // Leaving the page sends what is waiting. A reload keeps the stored copy and sends it on return,
+  // so a decision is never dropped before the server has taken it.
   useEffect(() => {
     const q = queue;
-    const flush = () => q.flush();
-    window.addEventListener('pagehide', flush);
-    return () => {
-      window.removeEventListener('pagehide', flush);
-      flush();
-    };
+    return () => q.flush();
   }, [queue]);
 
   const leave = useMemo(

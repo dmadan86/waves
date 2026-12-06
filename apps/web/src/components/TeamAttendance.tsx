@@ -602,6 +602,13 @@ function Grid({
   const title = weekly
     ? `${show(cols[0]!, { month: 'short', day: 'numeric' })} - ${show(cols[6]!, { month: 'short', day: 'numeric', year: 'numeric' })}`
     : show(date, { month: 'long', year: 'numeric' });
+  const words: Record<string, string> = {
+    P: S.present,
+    '½': S.half,
+    A: S.absent,
+    L: S.leave,
+    H: S.holidayLabel,
+  };
   const cell = (memberId: string, day: string) => {
     const s = marks.get(`${memberId}|${day}`)?.status;
     return s === 'present'
@@ -675,7 +682,7 @@ function Grid({
                     <button
                       type="button"
                       className="btn soft"
-                      aria-label={`${memberName(p, '')}, ${d}: ${cell(p.id, d) || '-'}`}
+                      aria-label={`${memberName(p, '')}, ${d}: ${words[cell(p.id, d)] ?? S.notMarked}`}
                       onClick={() => onCycle(p.id, d)}
                     >
                       {cell(p.id, d) || '·'}

@@ -7,7 +7,7 @@
 import { useMemo } from 'react';
 import Link from 'next/link';
 
-import { companyStatement, type CurrencyCode } from '@waves/core';
+import { outstandingAdvance, type CurrencyCode } from '@waves/core';
 
 import { useMoney } from '@/components/company/Bits';
 import { fill } from '@/i18n';
@@ -15,7 +15,7 @@ import { useStrings } from '@/i18n-context';
 import { usePayRule } from '@/lib/company/calendar';
 import { homeCardStrings } from '@/lib/company/b53Strings';
 import { earnedThisWeek } from '@/lib/company/earnedThisWeek';
-import { advanceLeft, firstWeekday } from '@/lib/company/homeMath';
+import { firstWeekday } from '@/lib/company/homeMath';
 import { useLocalized } from '@/lib/company/localized';
 import { todayIso, useCompanyView } from '@/lib/company/view';
 import { useAttendance, useWorkTasks } from '@/lib/company/workday';
@@ -31,11 +31,6 @@ export function EarnedAndAdvance({ groupId }: { groupId: string }) {
   const me = view.me;
   const lines = useMemo(() => {
     if (!me) return { earned: null, left: 0n };
-    const st = companyStatement(view.entries, {
-      memberId: me.id,
-      from: '0000-01-01',
-      to: '9999-12-31',
-    });
     const dailyRate = me.daily_rate_minor
       ? BigInt(me.daily_rate_minor)
       : view.group?.company_default_daily_rate_minor
@@ -58,7 +53,8 @@ export function EarnedAndAdvance({ groupId }: { groupId: string }) {
     });
     return {
       earned,
-      left: advanceLeft(st.totals.advances, st.totals.wageRecovery, st.totals.returned),
+      // The core rule: counts write-offs and hand-backs, like the wage run does.
+      left: outstandingAdvance(view.entries, me.id, '9999-12-31'),
     };
   }, [me, view.entries, view.group, view.currency, rule, marks, locale]);
   if (!lines.earned && lines.left <= 0n) return null;

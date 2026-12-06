@@ -35,6 +35,8 @@ function isRtlLocale(locale: string): boolean {
 export interface CompanyCell {
   readonly text: string;
   readonly value?: number;
+  /** Money only: the exact major-unit string from the bigint (the number above can round). */
+  readonly exact?: string;
 }
 
 export interface CompanyExportSection {
@@ -128,6 +130,7 @@ export function buildCompanyExport(
   const cell = (minor: bigint): CompanyCell => ({
     text: format({ minor, currency: code }, { locale }),
     value: Number(toMajorString({ minor, currency: code })),
+    exact: toMajorString({ minor, currency: code }),
   });
   const text = (value: string | null | undefined): CompanyCell => ({ text: value ?? '' });
   const abs = (minor: bigint): bigint => (minor < 0n ? -minor : minor);
@@ -419,7 +422,7 @@ export function companyExportSheets(
       rows: [
         [section.heading],
         [...section.columns],
-        ...section.rows.map((row) => row.map((cell) => cell.text)),
+        ...section.rows.map((row) => row.map((cell) => cell.exact ?? cell.text)),
       ],
     });
   }

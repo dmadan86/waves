@@ -22,10 +22,13 @@ export function filterUpcoming(
   );
 }
 
-/** Sum of overdue amounts; wages carry no amount and add nothing. */
-export function overdueTotal(items: readonly MoneyDate[]): bigint {
-  // shortcut: sums minor units across currencies, fine while a company has one; split per currency if that changes.
-  return items.reduce((sum, item) => (item.overdue ? sum + (item.amountMinor ?? 0n) : sum), 0n);
+/** Overdue amounts summed per currency; wages carry no amount and add nothing. */
+export function overdueTotals(items: readonly MoneyDate[]): [string, bigint][] {
+  const totals = new Map<string, bigint>();
+  for (const item of items)
+    if (item.overdue && item.amountMinor != null)
+      totals.set(item.currency, (totals.get(item.currency) ?? 0n) + item.amountMinor);
+  return [...totals];
 }
 
 /** "Paid this month" and "pending" (owed to people plus, for owners, to vendors): the Overview's figures. */

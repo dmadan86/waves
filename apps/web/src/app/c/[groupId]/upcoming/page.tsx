@@ -7,7 +7,7 @@ import { useParams } from 'next/navigation';
 import type { MoneyDate } from '@waves/core';
 
 import { CompanyPage } from '@/components/CompanyPage';
-import { useMoney } from '@/components/company/Bits';
+import { money } from '@/lib/money';
 import { SegmentedTabs } from '@/components/SegmentedTabs';
 import { fill } from '@/i18n';
 import { useStrings } from '@/i18n-context';
@@ -15,7 +15,7 @@ import { b58 } from '@/lib/company/b58Strings';
 import { useLocalized } from '@/lib/company/localized';
 import {
   filterUpcoming,
-  overdueTotal,
+  overdueTotals,
   upcomingCounts,
   useMoneyDates,
   type UpcomingFilter,
@@ -38,7 +38,6 @@ export default function CompanyUpcomingPage() {
   const s = useLocalized(b58);
   const cal = t.company.calendar;
   const view = useCompanyView(groupId);
-  const fmt = useMoney(view.currency);
   const all = useMoneyDates(groupId);
   const [filter, setFilter] = useState<UpcomingFilter>('all');
   const [query, setQuery] = useState('');
@@ -88,7 +87,13 @@ export default function CompanyUpcomingPage() {
           {counts.overdue > 0 ? (
             <section className="panel" role="status">
               <strong>{fill(s.overdueItems, { n: counts.overdue })}</strong>
-              <p className="faint">{fill(s.totalDue, { amount: fmt(overdueTotal(all)) })}</p>
+              <p className="faint">
+                {fill(s.totalDue, {
+                  amount: overdueTotals(all)
+                    .map(([currency, minor]) => money(minor, currency, locale))
+                    .join(' · '),
+                })}
+              </p>
             </section>
           ) : null}
           <section className="panel" id={`panel-${filter}`} role="tabpanel">
@@ -102,7 +107,9 @@ export default function CompanyUpcomingPage() {
                     {item.overdue ? ` · ${cal.overdue}` : ''}
                   </span>
                 </span>
-                {item.amountMinor == null ? null : <span>{fmt(item.amountMinor)}</span>}
+                {item.amountMinor == null ? null : (
+                  <span>{money(item.amountMinor, item.currency, locale)}</span>
+                )}
               </Link>
             ))}
           </section>

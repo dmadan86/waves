@@ -8,7 +8,7 @@ import { useCompanyDocs } from './useCompanyDocs';
 import { useVendorsData } from './useVendors';
 export {
   filterUpcoming,
-  overdueTotal,
+  overdueTotals,
   paymentsHero,
   upcomingCounts,
   type UpcomingFilter,
