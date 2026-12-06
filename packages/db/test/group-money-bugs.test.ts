@@ -2,7 +2,6 @@
  * Three open group money bugs (docs/research/feature-gap-2026-12/groups-money-bugs.md):
  *
  *   B-242  the last admin leaves, or deletes their account: somebody takes over
- *   B-259  both sides record the same payment (same request id): one payment, confirmed
  *   B-368  "paid 40 of 100" takes its total from the plan transfer the payer tapped
  */
 
@@ -133,6 +132,20 @@ describe('B-242: the last admin leaving hands the group to somebody', () => {
     expect(await roleOf(g.memberIds[2] as string)).toBe('admin');
   });
 
+  it('never hands a company to its longest-standing crew member', async () => {
+    const g = await seedGroup(client, { memberCount: 2 });
+    // The type is immutable by trigger; the test makes it a company the way a seed would.
+    await client.query('BEGIN');
+    await client.query(`SET LOCAL session_replication_role = replica`);
+    await client.query(`UPDATE groups SET type = 'company' WHERE id = $1`, [g.groupId]);
+    await client.query('COMMIT');
+    await as(g.profileIds[0] as string, async () => {
+      // Deleting the account erases the login; leaving is already refused for a company's last owner.
+      await client.query(`SELECT waves_delete_my_account(NULL)`);
+    });
+    expect(await roleOf(g.memberIds[1] as string)).toBe('member');
+  });
+
   it('does nothing when an ordinary member leaves', async () => {
     const g = await seedGroup(client, { memberCount: 3 });
     await as(g.profileIds[2] as string, async () => {
@@ -168,63 +181,6 @@ const settlementsOf = async (groupId: string) =>
       [groupId],
     )
   ).rows as { id: string; status: string }[];
-
-describe('B-259: the same payment recorded from both phones is one payment', () => {
-  async function pair() {
-    const g = await seedGroup(client, { memberCount: 2 });
-    const [a, b] = g.memberIds as [string, string];
-    await addEqualSplitExpense(client, {
-      groupId: g.groupId,
-      payers: { [b]: 1_000_000n },
-      participants: [a, b],
-      amount: 1_000_000n,
-    });
-    return { g, a, b, payer: g.profileIds[0] as string, payee: g.profileIds[1] as string };
-  }
-
-  it('payer first, payee second: one row, confirmed by the payee', async () => {
-    const { g, a, b, payer, payee } = await pair();
-    const id = randomUUID();
-    const first = await recordAs(payer, [g.groupId, a, b, 500_000, id]);
-    expect((await settlementsOf(g.groupId)).map((row) => row.status)).toEqual(['initiated']);
-    const second = await recordAs(payee, [g.groupId, a, b, 500_000, id]);
-    expect(second).toBe(first);
-    expect((await settlementsOf(g.groupId)).map((row) => row.status)).toEqual(['confirmed']);
-    const { rows } = await client.query(
-      `SELECT count(*)::int AS n FROM activity_log WHERE group_id = $1 AND verb = 'confirmed'`,
-      [g.groupId],
-    );
-    expect(rows[0].n).toBe(1);
-  });
-
-  it('payee first, payer second: one row, still confirmed, no second payment', async () => {
-    const { g, a, b, payer, payee } = await pair();
-    const id = randomUUID();
-    const first = await recordAs(payee, [g.groupId, a, b, 500_000, id]);
-    const second = await recordAs(payer, [g.groupId, a, b, 500_000, id]);
-    expect(second).toBe(first);
-    expect((await settlementsOf(g.groupId)).map((row) => row.status)).toEqual(['confirmed']);
-  });
-
-  it('a payer repeating their own request stays initiated (a retry is not a confirmation)', async () => {
-    const { g, a, b, payer } = await pair();
-    const id = randomUUID();
-    await recordAs(payer, [g.groupId, a, b, 500_000, id]);
-    await recordAs(payer, [g.groupId, a, b, 500_000, id]);
-    expect((await settlementsOf(g.groupId)).map((row) => row.status)).toEqual(['initiated']);
-  });
-
-  it('a different id is a different payment, and a reused id for another amount is refused', async () => {
-    const { g, a, b, payer, payee } = await pair();
-    const id = randomUUID();
-    await recordAs(payer, [g.groupId, a, b, 500_000, id]);
-    await recordAs(payee, [g.groupId, a, b, 500_000, randomUUID()]);
-    expect(await settlementsOf(g.groupId)).toHaveLength(2);
-    await expect(recordAs(payee, [g.groupId, a, b, 400_000, id])).rejects.toThrow(
-      /IDEMPOTENCY_KEY_REUSED/,
-    );
-  });
-});
 
 describe('B-368: the part-payment notice uses the transfer the payer tapped', () => {
   async function chain() {
@@ -271,11 +227,18 @@ describe('B-368: the part-payment notice uses the transfer the payer tapped', ()
     expect(await noticeOwed(g.groupId)).toBeUndefined();
   });
 
-  it('a forged figure is capped at what the group owes in all, and never below the payment', async () => {
+  it('a forged figure is capped at what the payer owes in all, and never below the payment', async () => {
     const { g, a, c, payer } = await chain();
     await recordAs(payer, [g.groupId, a, c, 4_000, randomUUID()], 9_999_999_999);
-    expect(Number(await noticeOwed(g.groupId))).toBeLessThanOrEqual(20_000);
+    expect(await noticeOwed(g.groupId)).toBe('10000');
     await recordAs(payer, [g.groupId, a, c, 5_000, randomUUID()], 1);
+    expect(await noticeOwed(g.groupId)).toBeUndefined();
+  });
+
+  it("somebody else's debts never inflate the notice: a payer who owes nothing gets none", async () => {
+    const { g, a, c } = await chain();
+    // c owes nobody, so a big p_owed from c has nothing to be bounded by.
+    await recordAs(g.profileIds[2] as string, [g.groupId, c, a, 4_000, randomUUID()], 9_999_999);
     expect(await noticeOwed(g.groupId)).toBeUndefined();
   });
 

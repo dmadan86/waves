@@ -16,9 +16,14 @@ CREATE OR REPLACE FUNCTION public.waves_promote_on_last_admin_exit() RETURNS tri
     SET search_path TO 'public', 'pg_temp'
     AS $$
 BEGIN
+  -- A company's admin is its owner or manager: handing that to the longest-standing crew member would
+  -- expose coworkers' entries. A company keeps an explicit successor (the owner picks one), so skip it.
+  IF EXISTS (SELECT 1 FROM public.groups WHERE id = NEW.group_id AND type = 'company') THEN
+    RETURN NULL;
+  END IF;
   -- Two admins leaving at once, in separate transactions, must not each see the other still here:
-  -- serialize per group. The second waits for the first to commit, then reads fresh state.
-  PERFORM 1 FROM public.groups WHERE id = NEW.group_id FOR UPDATE;
+  -- serialize per group, then recheck under the lock (the second waits, then reads fresh state).
+  PERFORM pg_advisory_xact_lock(hashtextextended(NEW.group_id::text, 242));
   IF EXISTS (SELECT 1 FROM public.group_members
               WHERE group_id = NEW.group_id AND id <> NEW.id AND role = 'admin'
                 AND left_at IS NULL AND profile_id IS NOT NULL) THEN

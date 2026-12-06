@@ -7,7 +7,7 @@
 -- call that omits `p_owed` (old app builds, the sync function, the public API, the App Clip)
 -- would match both and fail as ambiguous. Every caller passes named arguments, so the single
 -- 12-argument function with a default serves old and new alike. Same precedent as
--- 20261010120000. Same body as 20270312100000 plus the `p_owed` override.
+-- 20261010120000. Same body as 20270118090000 plus the `p_owed` override.
 DROP FUNCTION IF EXISTS public.waves_record_settlement(uuid, uuid, uuid, bigint, text, character, text, jsonb, uuid, text, date);
 
 CREATE OR REPLACE FUNCTION public.waves_record_settlement(p_group_id uuid, p_from_member_id uuid, p_to_member_id uuid, p_amount bigint, p_method text, p_currency character DEFAULT NULL::bpchar, p_note text DEFAULT NULL::text, p_allocations jsonb DEFAULT '[]'::jsonb, p_client_mutation_id uuid DEFAULT NULL::uuid, p_rail text DEFAULT NULL::text, p_paid_at date DEFAULT NULL::date, p_owed bigint DEFAULT NULL::bigint) RETURNS uuid
@@ -64,15 +64,6 @@ BEGIN
          AND v_parties.to_member_id = p_to_member_id
          AND v_parties.amount = p_amount
          AND upper(v_parties.currency) = upper(COALESCE(p_currency, (SELECT default_currency FROM public.groups WHERE id = p_group_id))) THEN
-        -- The same payment recorded from the other phone (both offline): the two phones derive the
-        -- same request id, so this is that payment again. If the payee is the one repeating it,
-        -- their say-so is the confirmation (ADR-007), exactly as when the payee records it first.
-        IF v_actor = p_to_member_id AND p_from_member_id <> p_to_member_id
-           AND v_parties.status = 'initiated' THEN
-          UPDATE public.settlements SET status = 'confirmed' WHERE id = v_parties.id;
-          INSERT INTO public.activity_log (group_id, actor_member_id, verb, object_type, object_id, payload)
-          VALUES (p_group_id, v_actor, 'confirmed', 'settlement', v_parties.id, '{}'::jsonb);
-        END IF;
         RETURN v_parties.id;
       END IF;
       RAISE EXCEPTION 'IDEMPOTENCY_KEY_REUSED: this request id was used for a different payment'
@@ -139,16 +130,19 @@ BEGIN
     INTO v_owed;
 
   -- The plan transfer the payer tapped, when the app says so: under simplify that is the number
-  -- the payer was shown, and the direct pairwise debt above is not (B-368). Never trusted past
-  -- the group's total gross debt in this currency (a forged figure), never below the payment
-  -- (a payment in full carries no `owed`).
+  -- the payer was shown, and the direct pairwise debt above is not (B-368). The figure is bounded
+  -- by what the PAYER owes in this group and currency in all (their own debts, which the group
+  -- already sees on the balances screen), never by anybody else's, and never below the payment
+  -- (a payment in full carries no `owed`). A transfer larger than that (a family head paying for
+  -- the family) simply gets no notice rather than a wrong one.
   IF p_owed IS NOT NULL THEN
     v_owed := GREATEST(
       p_amount,
       LEAST(
         p_owed,
         COALESCE((SELECT sum(amount) FROM public.pairwise_balances
-                   WHERE group_id = p_group_id AND currency = upper(v_currency)), 0)::bigint));
+                   WHERE group_id = p_group_id AND from_member_id = p_from_member_id
+                     AND currency = upper(v_currency)), 0)::bigint));
   END IF;
 
   INSERT INTO public.settlements
@@ -170,15 +164,6 @@ BEGIN
        AND v_parties.to_member_id = p_to_member_id
        AND v_parties.amount = p_amount
        AND upper(v_parties.currency) = upper(v_currency) THEN
-      -- The same payment recorded from the other phone (both offline): the two phones derive the
-      -- same request id, so this is that payment again. If the payee is the one repeating it,
-      -- their say-so is the confirmation (ADR-007), exactly as when the payee records it first.
-      IF v_actor = p_to_member_id AND p_from_member_id <> p_to_member_id
-         AND v_parties.status = 'initiated' THEN
-        UPDATE public.settlements SET status = 'confirmed' WHERE id = v_parties.id;
-        INSERT INTO public.activity_log (group_id, actor_member_id, verb, object_type, object_id, payload)
-        VALUES (p_group_id, v_actor, 'confirmed', 'settlement', v_parties.id, '{}'::jsonb);
-      END IF;
       RETURN v_parties.id;
     END IF;
     RAISE EXCEPTION 'IDEMPOTENCY_KEY_REUSED: this request id was used for a different payment'

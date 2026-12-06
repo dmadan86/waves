@@ -29,8 +29,6 @@ import {
   type CurrencyCode,
   type Receivable,
   fallbackCurrency,
-  knownSettlements,
-  settlementIntentId,
 } from '@waves/core';
 import { Callout, IconButton, directionalIcon, iconSize, Row, Text, useTheme } from '@waves/ui';
 
@@ -72,7 +70,6 @@ import { pendingPairKey, splitSettlePlan, type PlanTransfer } from '@/lib/settle
 import { hasLeft, memberNameById } from '@/lib/memberName';
 import { OwedStatus, claimsToConfirm, owedRowModel } from '@/lib/settleRow';
 import { useToast } from '@/lib/toast';
-import { localDay } from '@/lib/paymentProof';
 import { DoneMoment, ListCard, StandardCard } from '@/components/standard';
 import { OtherRow, PersonRow, RatelessRow } from '@/components/settle/SettleRows';
 import { rowPosition, stacksActions } from '@/lib/settleRowLabels';
@@ -186,23 +183,8 @@ export function useSettleFlow(
         : { allocations: [], unallocated: transfer.amount };
     // One intent per transfer + rail: a second tap is ignored and a retry re-sends the same id.
     const intent = `${transfer.from}|${transfer.to}|${transfer.currency}|${transfer.amount}|${rail}`;
-    // The request id comes from the payment itself, so the payee's phone recording the same
-    // payment offline sends the same one and the two collapse into one row (B-259).
-    const paidAt = localDay(new Date());
-    const same = {
-      groupId,
-      from: transfer.from,
-      to: transfer.to,
-      currency: transfer.currency,
-      amount: transfer.amount,
-      paidAt,
-    };
-    const id = settlementIntentId({
-      ...same,
-      known: knownSettlements(settlements.data ?? [], same),
-    });
     await submitGuard
-      .run(intent, async () => {
+      .run(intent, async (id) => {
         try {
           await recordSettlement.mutateAsync({
             groupId,
@@ -213,7 +195,6 @@ export function useSettleFlow(
             currency: transfer.currency,
             allocations: allocation.allocations,
             clientMutationId: id,
-            paidAt,
             // The transfer the person tapped, so a part payment says "of" the right total (B-368).
             owed: owed ?? transfer.amount,
           });
