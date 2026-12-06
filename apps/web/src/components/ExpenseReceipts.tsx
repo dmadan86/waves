@@ -24,17 +24,28 @@
  * copy. It is not ours and not signed by us, so it is offered as a link out and
  * never loaded as an image.
  *
- * Nothing here uploads. The browser reads bills; the phone still keeps them.
+ * A payer or the author may add more images, and a payer or an admin may remove
+ * one; the server decides both, so the buttons are an affordance and a refusal
+ * is said rather than hidden.
  */
 
-import { useEffect, useState } from 'react';
-import { ExternalLink, ImageOff, Receipt as ReceiptIcon } from 'lucide-react';
+import { useEffect, useRef, useState } from 'react';
+import { ExternalLink, ImageOff, Receipt as ReceiptIcon, X } from 'lucide-react';
 
 import type { ExpenseVersion } from '@waves/api-client';
 
 import { ImageViewer } from '@/components/ImageViewer';
 import { useStrings } from '@/i18n-context';
+import { fill } from '@/i18n';
+import {
+  attachReceipt,
+  canAddAttachment,
+  isAttachable,
+  removeAttachment,
+  type AttachmentVisibility,
+} from '@/lib/expenseAttachments';
 import { httpUrl } from '@/lib/safeUrl';
+import { StorageCapError } from '@/lib/upload';
 import { waves } from '@/lib/waves';
 
 interface Tile {
@@ -43,18 +54,84 @@ interface Tile {
   url: string | null | undefined;
   label: string;
   partyOnly: boolean;
+  /** Set on an attachment row (the kept bill has none), which is what can be removed. */
+  attachment?: { id: string; path: string };
 }
 
 export function ExpenseReceipts({
   expenseId,
+  groupId,
   version,
+  canRemove = false,
 }: {
   expenseId: string;
+  groupId: string;
   version: ExpenseVersion;
+  /** A payer or a group admin. */
+  canRemove?: boolean;
 }) {
   const { t } = useStrings();
+  const p = t.parity;
   const [tiles, setTiles] = useState<Tile[] | null>(null);
   const [open, setOpen] = useState<Tile | null>(null);
+  // Bumped after an add or a remove so the grid is read again.
+  const [reload, setReload] = useState(0);
+  const [canAdd, setCanAdd] = useState(false);
+  const [visibility, setVisibility] = useState<AttachmentVisibility>('group');
+  const [busy, setBusy] = useState(false);
+  const addInput = useRef<HTMLInputElement>(null);
+  const [problem, setProblem] = useState<string | null>(null);
+
+  useEffect(() => {
+    let active = true;
+    void canAddAttachment(expenseId)
+      .then((ok) => active && setCanAdd(ok))
+      .catch(() => active && setCanAdd(false));
+    return () => {
+      active = false;
+    };
+  }, [expenseId, reload]);
+
+  const add = async (list: FileList | null) => {
+    if (!list?.length) return;
+    setBusy(true);
+    setProblem(null);
+    try {
+      for (const file of Array.from(list)) {
+        if (!isAttachable(file)) {
+          setProblem(p.receiptNotImage);
+          continue;
+        }
+        await attachReceipt({ groupId, expenseId, file, visibility });
+      }
+    } catch (caught) {
+      setProblem(
+        caught instanceof StorageCapError
+          ? p.receiptStorageFull
+          : /ATTACHMENT_CAP/.test(String((caught as Error)?.message))
+            ? p.receiptLimit
+            : p.receiptAddFailed,
+      );
+    } finally {
+      setBusy(false);
+      setReload((n) => n + 1);
+    }
+  };
+
+  const remove = async (tile: Tile) => {
+    if (!tile.attachment) return;
+    setProblem(null);
+    try {
+      await removeAttachment({
+        expenseId,
+        attachmentId: tile.attachment.id,
+        storagePath: tile.attachment.path,
+      });
+      setReload((n) => n + 1);
+    } catch {
+      setProblem(p.receiptRemoveFailed);
+    }
+  };
 
   const receiptId = version.receipt_id ?? null;
   // Somebody else's cloud link, written by a group member. What it is allowed
@@ -104,6 +181,7 @@ export function ExpenseReceipts({
             url: undefined,
             label: partyOnly ? t.receipt.partyOnly : t.receipt.attachment,
             partyOnly,
+            attachment: { id: attachment.id, path },
           },
           sign: () =>
             partyOnly
@@ -129,12 +207,12 @@ export function ExpenseReceipts({
     return () => {
       active = false;
     };
-  }, [expenseId, receiptId, t.receipt.theBill, t.receipt.attachment, t.receipt.partyOnly]);
+  }, [expenseId, receiptId, reload, t.receipt.theBill, t.receipt.attachment, t.receipt.partyOnly]);
 
   // Nothing kept and nothing linked: the panel does not appear at all. An empty
   // "Receipt" heading on every expense that never had one is noise on the
   // screen people read most.
-  if (tiles !== null && tiles.length === 0 && !shareUrl) return null;
+  if (tiles !== null && tiles.length === 0 && !shareUrl && !canAdd) return null;
 
   return (
     <section className="panel">
@@ -149,10 +227,60 @@ export function ExpenseReceipts({
       ) : (
         <div className="receipt-grid">
           {tiles.map((tile) => (
-            <ReceiptTile key={tile.key} tile={tile} onOpen={() => setOpen(tile)} />
+            <div key={tile.key} className="receipt-cell">
+              <ReceiptTile tile={tile} onOpen={() => setOpen(tile)} />
+              {(canRemove || canAdd) && tile.attachment ? (
+                <button
+                  type="button"
+                  className="btn soft receipt-tile-remove"
+                  aria-label={fill(p.receiptRemove, { name: tile.label })}
+                  onClick={() => void remove(tile)}
+                >
+                  <X size={14} strokeWidth={2} aria-hidden />
+                </button>
+              ) : null}
+            </div>
           ))}
         </div>
       )}
+
+      {canAdd ? (
+        <div className="people" style={{ marginTop: 10 }}>
+          <button
+            type="button"
+            className="btn soft"
+            disabled={busy}
+            onClick={() => addInput.current?.click()}
+          >
+            {busy ? p.receiptUploading : p.receiptAdd}
+          </button>
+          <input
+            ref={addInput}
+            type="file"
+            accept="image/*"
+            multiple
+            hidden
+            data-testid="receipt-add"
+            onChange={(event) => {
+              void add(event.target.files);
+              event.target.value = '';
+            }}
+          />
+          <select
+            aria-label={p.receiptVisibility}
+            value={visibility}
+            onChange={(event) => setVisibility(event.target.value as AttachmentVisibility)}
+          >
+            <option value="group">{p.receiptGroup}</option>
+            <option value="parties">{p.receiptParties}</option>
+          </select>
+        </div>
+      ) : null}
+      {problem ? (
+        <p className="error" role="alert">
+          {problem}
+        </p>
+      ) : null}
 
       {shareUrl ? (
         <a

@@ -124,6 +124,7 @@ const EXPENSE_COLUMNS = `
   currentVersion:expense_versions!expenses_current_version_id_fkey (
     id, version_no, description, category, category_meta, expense_date, currency, amount,
     split_type, split_params, location, receipt_id, receipt_share_url, fx, reimbursable,
+    payment_method, notes,
     payers:expense_payers ( member_id, amount ),
     shares:expense_shares ( member_id, amount )
   )
@@ -485,7 +486,7 @@ export function createWavesClient({ supabase, r2Enabled = false }: WavesClientOp
         supabase
           .from('groups')
           .select(
-            'id, name, type, cover_emoji, default_currency, simplify_debts, convert_to_group_currency, units',
+            'id, name, type, cover_emoji, default_currency, simplify_debts, convert_to_group_currency, units, fx_rates',
           )
           .eq('id', groupId)
           // Null for a deleted group rather than a row that opens: RLS still

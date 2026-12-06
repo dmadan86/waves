@@ -26,10 +26,13 @@ import { GroupType, WavesApiError, type GroupRow, type Member } from '@waves/api
 
 import { AppFrame } from '@/components/AppFrame';
 import { FamiliesEditor } from '@/components/FamiliesEditor';
+import { GroupFxSection } from '@/components/GroupFxSection';
+import type { CurrencyCode } from '@waves/core';
 import { Section } from '@/components/Shell';
 import { SkeletonRows } from '@/components/Skeleton';
 import { waves } from '@/lib/waves';
 import { useStrings } from '@/i18n-context';
+import { currencyOptions } from '@/lib/currencies';
 import { friendlyError } from '@/lib/errors';
 import { isCurrencyLocked, isCurrencyLockedError } from '@/lib/groupCurrency';
 import { useFlagEnabled } from '@/lib/flags';
@@ -61,7 +64,7 @@ export default function GroupSettingsPage() {
 }
 
 function GroupSettings({ profileId }: { profileId: string }) {
-  const { t } = useStrings();
+  const { t, locale } = useStrings();
   const params = useParams<{ groupId: string }>();
   const router = useRouter();
   const groupId = params.groupId;
@@ -328,9 +331,9 @@ function GroupSettings({ profileId }: { profileId: string }) {
               disabled={currencyLocked}
               onChange={(event) => setCurrency(event.target.value)}
             >
-              {CURRENCIES.map((code) => (
-                <option key={code} value={code}>
-                  {code}
+              {currencyOptions(locale, [currency, ...CURRENCIES]).map((option) => (
+                <option key={option.code} value={option.code}>
+                  {option.label}
                 </option>
               ))}
             </select>
@@ -537,6 +540,13 @@ function GroupSettings({ profileId }: { profileId: string }) {
               }
             />
           </section>
+        ) : null}
+
+        {iAmAdmin && !archived ? (
+          <GroupFxSection
+            groupId={groupId}
+            groupCurrency={group.default_currency as CurrencyCode}
+          />
         ) : null}
 
         <section className="panel">

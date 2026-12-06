@@ -1,12 +1,6 @@
 import { describe, expect, it } from 'vitest';
 
-import {
-  Frequency,
-  buildGroupRecurringCreate,
-  detectLayout,
-  draftFromTable,
-  recurringEditProblem,
-} from '@waves/core';
+import { detectLayout, draftFromTable } from '@waves/core';
 import type { Expense, GroupRow } from '@waves/api-client';
 
 import { categoryBudgetRows } from '../src/lib/categoryBudgets';
@@ -18,48 +12,6 @@ import {
   writeImport,
   type ReviewModel,
 } from '../src/lib/groupImport';
-import { formToEdit, type RecurringForm } from '../src/lib/recurringForm';
-
-const form = (over: Partial<RecurringForm> = {}): RecurringForm => ({
-  description: 'Rent',
-  amount: '90071992547409.93',
-  category: null,
-  payer: 'a',
-  payers: {},
-  participants: ['a', 'b'],
-  splitKind: 'equal',
-  exact: {},
-  frequency: Frequency.Monthly,
-  interval: '2',
-  secondDay: '15',
-  start: '2026-12-01',
-  end: '',
-  ...over,
-});
-
-describe('recurring form', () => {
-  it('keeps an amount above 2^53 exact and builds the create payload', () => {
-    const edit = formToEdit(form(), 'INR');
-    expect(edit.template.amount).toBe(9007199254740993n);
-    expect(recurringEditProblem(edit)).toBeNull();
-    const payload = buildGroupRecurringCreate('r1', edit.template, edit.when);
-    expect(payload.amount).toBe('9007199254740993');
-    const shares = payload.shares.reduce((sum, line) => sum + BigInt(line.amount), 0n);
-    expect(shares).toBe(9007199254740993n);
-  });
-
-  it('refuses exact shares that do not add up', () => {
-    const edit = formToEdit(
-      form({ amount: '10', splitKind: 'exact', exact: { a: '4', b: '4' } }),
-      'INR',
-    );
-    expect(recurringEditProblem(edit)).toBe('split');
-  });
-
-  it('refuses an end before the start', () => {
-    expect(recurringEditProblem(formToEdit(form({ end: '2026-01-01' }), 'INR'))).toBe('endDate');
-  });
-});
 
 describe('import', () => {
   it('matches a name to exactly one member, folding case and accents', () => {

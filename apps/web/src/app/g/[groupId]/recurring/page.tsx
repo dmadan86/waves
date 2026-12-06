@@ -6,20 +6,20 @@
  * The expenses themselves are posted by the server on their dates; this page is
  * the list of rules with pause, resume and stop. Making one, and changing its
  * amount or split, is the phone's job (the split maths and the offline queue
- * live there) — the editor uses @waves/core's builders, as the phone does.
+ * now also has a focused editor for creating and changing rules.
  * A stopped rule is final, so stopping asks first.
  */
 
 import { useCallback, useEffect, useState } from 'react';
+import Link from 'next/link';
 import { useParams } from 'next/navigation';
 import { Repeat } from 'lucide-react';
 
 import { Frequency, frequencyOf } from '@waves/core';
-import type { GroupRecurringRow, GroupRow, Member } from '@waves/api-client';
+import type { GroupRecurringRow, GroupRow } from '@waves/api-client';
 
 import { AppFrame } from '@/components/AppFrame';
 import { EmptyState } from '@/components/EmptyState';
-import { RecurringEditor } from '@/components/RecurringEditor';
 import { Section } from '@/components/Shell';
 import { SkeletonRows } from '@/components/Skeleton';
 import { useStrings } from '@/i18n-context';
@@ -33,7 +33,7 @@ export default function RecurringPage() {
   const groupId = params?.groupId ?? '';
   return (
     <AppFrame current={Section.Groups}>
-      {({ profileId }) => <Recurring key={groupId} groupId={groupId} profileId={profileId} />}
+      {() => <Recurring key={groupId} groupId={groupId} />}
     </AppFrame>
   );
 }
@@ -59,7 +59,7 @@ function label(t: WebStrings['groupRecurring'], rule: GroupRecurringRow): string
   }
 }
 
-function Recurring({ groupId, profileId }: { groupId: string; profileId: string }) {
+function Recurring({ groupId }: { groupId: string }) {
   const { t, locale } = useStrings();
   const r = t.groupRecurring;
   const [group, setGroup] = useState<GroupRow | null>(null);
@@ -68,17 +68,9 @@ function Recurring({ groupId, profileId }: { groupId: string; profileId: string 
   const [failed, setFailed] = useState<string | null>(null);
   const [error, setError] = useState<string | null>(null);
   const [busy, setBusy] = useState<string | null>(null);
-  const [members, setMembers] = useState<Member[]>([]);
-  // 'new', a rule id, or null when the form is closed.
-  const [editing, setEditing] = useState<string | null>(null);
 
   const load = useCallback(async () => {
-    const [row, list, people] = await Promise.all([
-      waves.groupRow(groupId),
-      waves.groupRecurring(groupId),
-      waves.members(groupId),
-    ]);
-    setMembers(people);
+    const [row, list] = await Promise.all([waves.groupRow(groupId), waves.groupRecurring(groupId)]);
     setGroup(row);
     setRules(list);
   }, [groupId]);
@@ -140,30 +132,12 @@ function Recurring({ groupId, profileId }: { groupId: string; profileId: string 
           <h1>{r.title}</h1>
           <div className="sub">{group?.name?.trim() || r.sub}</div>
         </div>
+        <Link className="btn" href={`/g/${groupId}/recurring/edit`}>
+          {r.addRule}
+        </Link>
       </div>
       {error ? <p className="error">{error}</p> : null}
       <p className="sub">{r.sub}</p>
-      {editing === null ? (
-        <button type="button" className="btn" onClick={() => setEditing('new')}>
-          {t.groupsTools.recurring.add}
-        </button>
-      ) : (
-        <RecurringEditor
-          key={editing}
-          groupId={groupId}
-          currency={
-            rules.find((rule) => rule.id === editing)?.currency ?? group?.default_currency ?? 'INR'
-          }
-          members={members}
-          myMemberId={members.find((member) => member.profile_id === profileId)?.id ?? null}
-          row={rules.find((rule) => rule.id === editing) ?? null}
-          onDone={async () => {
-            setEditing(null);
-            await load();
-          }}
-          onCancel={() => setEditing(null)}
-        />
-      )}
 
       {ordered.length === 0 ? (
         <EmptyState Icon={Repeat} title={r.empty} />
@@ -195,14 +169,14 @@ function Recurring({ groupId, profileId }: { groupId: string; profileId: string 
                 <span className="title">{money(BigInt(rule.amount), rule.currency, locale)}</span>
                 {ended ? null : (
                   <span style={{ display: 'flex', gap: 8 }}>
-                    <button
-                      type="button"
-                      className="btn soft"
-                      disabled={busy === rule.id}
-                      onClick={() => setEditing(rule.id)}
-                    >
-                      {t.groupsTools.recurring.edit}
-                    </button>
+                    {rule.status === 'active' ? (
+                      <Link
+                        className="btn soft"
+                        href={`/g/${groupId}/recurring/edit?rule=${encodeURIComponent(rule.id)}`}
+                      >
+                        {r.edit}
+                      </Link>
+                    ) : null}
                     <button
                       type="button"
                       className="btn soft"

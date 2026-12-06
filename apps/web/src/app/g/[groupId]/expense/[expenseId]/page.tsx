@@ -39,6 +39,8 @@ import { showFlash } from '@/lib/flash';
 import { groupSharesByFamily } from '@/lib/families';
 import { itemizedRows } from '@/lib/itemizedLines';
 import { MapPin } from 'lucide-react';
+import { fill } from '@/i18n';
+import { fxView } from '@/lib/expenseRowTools';
 
 export default function ExpensePage() {
   const params = useParams<{ groupId: string; expenseId: string }>();
@@ -83,6 +85,7 @@ function ExpenseDetail({
   const [everyone, setEveryone] = useState<Member[]>([]);
   const members = everyone.filter((m) => !m.left_at);
   const [units, setUnits] = useState<GroupUnits | null>(null);
+  const [homeCurrency, setHomeCurrency] = useState<string | null>(null);
   const [versions, setVersions] = useState<ExpenseVersionSummary[]>([]);
   const [disputes, setDisputes] = useState<DisputeRow[]>([]);
   const [loading, setLoading] = useState(true);
@@ -100,6 +103,7 @@ function ExpenseDetail({
       waves.group(groupId),
     ]);
     setUnits(g?.units ?? null);
+    setHomeCurrency(g?.default_currency ?? null);
     setExpense(e);
     setEveryone(m);
     setVersions(v);
@@ -192,6 +196,9 @@ function ExpenseDetail({
   };
   const currency = version.currency;
   const deleted = Boolean(expense.deleted_at);
+  const fx = homeCurrency
+    ? fxView(BigInt(version.amount), currency, homeCurrency, version.fx)
+    : null;
 
   const myMember = members.find((m) => m.profile_id === profileId) ?? null;
   const isAdmin = myMember?.role === 'admin';
@@ -236,6 +243,11 @@ function ExpenseDetail({
             {money(BigInt(version.amount), currency, locale)}
           </div>
         </div>
+        {fx ? (
+          <div className="sub" style={{ marginBottom: 10 }}>
+            {`= ${money(fx.minor, fx.currency, locale)} · ${fill(t.parityPages.fxViewAt, { rate: fx.rate })}`}
+          </div>
+        ) : null}
 
         {/* Where it happened (A43), when the author attached one — a link to
             the point in maps. Absent otherwise. */}
@@ -338,7 +350,15 @@ function ExpenseDetail({
 
         {/* The bill itself, above the conversation about it — people look
             before they argue. */}
-        <ExpenseReceipts expenseId={expenseId} version={version} />
+        <ExpenseReceipts
+          expenseId={expenseId}
+          groupId={groupId}
+          version={version}
+          canRemove={
+            isAdmin ||
+            (myMember !== null && version.payers.some((row) => row.member_id === myMember.id))
+          }
+        />
 
         {/* The thread. Its own reads and its own failure: "why is this ₹4,800"
             is the question a shared ledger exists to settle, but it is not what

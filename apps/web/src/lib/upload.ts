@@ -67,6 +67,16 @@ async function signCall(
   return (data ?? {}) as { url?: string; headers?: Record<string, string> };
 }
 
+/** Delete a private object after its row is gone. Best-effort: a failed delete must not mask the caller's own result. */
+export async function removeRestrictedImage(
+  bucket: LogicalBucket,
+  subjectId: string,
+  path: string,
+): Promise<void> {
+  if (!r2Enabled) return;
+  await signCall({ action: 'delete', bucket, subjectId, path }).catch(() => {});
+}
+
 /** Store an image and return its path. @throws StorageCapError when a free account is out of storage. */
 export async function putImage(input: PutImageInput): Promise<string> {
   const size = input.body instanceof Blob ? input.body.size : input.body.byteLength;

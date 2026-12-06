@@ -47,7 +47,6 @@ import {
   type ColumnChoice,
 } from '@/lib/groupImport';
 import { money } from '@/lib/money';
-import { displayName } from '@/lib/recurringForm';
 import { supabase, waves } from '@/lib/waves';
 
 type Step = 'file' | 'columns' | 'people' | 'review' | 'result';
@@ -446,4 +445,12 @@ function GroupImport({ groupId, profileId }: { groupId: string; profileId: strin
       <aside className="detail" />
     </div>
   );
+}
+
+/** A member's name for a list, from the lean member read. */
+function displayName(member: {
+  profile: { display_name: string | null } | null;
+  ghost_name: string | null;
+}): string {
+  return member.profile?.display_name ?? member.ghost_name ?? '?';
 }

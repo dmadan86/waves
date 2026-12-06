@@ -1271,6 +1271,35 @@
     margin-top: 10px;
   }
 
+  /* Choosing images before save, and removing a kept one. */
+  .receipt-picker {
+    display: grid;
+    gap: 10px;
+    padding: 10px;
+    border: 1px dashed var(--w-border);
+    border-radius: var(--w-radius-sm);
+  }
+  .receipt-picker[data-over] {
+    border-color: var(--w-brand);
+  }
+  .receipt-cell {
+    position: relative;
+  }
+  .receipt-picker .receipt-grid {
+    list-style: none;
+    margin: 0;
+    padding: 0;
+  }
+  .receipt-tile .btn,
+  .receipt-tile-remove {
+    position: absolute;
+    top: 6px;
+    inset-inline-end: 6px;
+    min-width: 32px;
+    min-height: 32px;
+    padding: 4px;
+  }
+
   /* ── The viewer ──
      A dark room around one image. Fixed to the viewport, above everything,
      and padded clear of the phone's own bars. */
