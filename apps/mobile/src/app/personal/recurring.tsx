@@ -153,10 +153,10 @@ function RecurringScreenBody() {
     },
   ];
 
-  const addRule = (): void =>
+  const addRule = (kind: 'expense' | 'income' = 'expense'): void =>
     router.push({
       pathname: '/personal/entry',
-      params: { repeats: '1', addRecurring: '1', kind: 'expense' },
+      params: { repeats: '1', addRecurring: '1', kind },
     });
 
   const rowOf = (item: PlanItem, divider: boolean) => (
@@ -235,7 +235,7 @@ function RecurringScreenBody() {
     <Screen edges={[]}>
       <PlanningHeader
         addLabel={t.personal.addRecurringItem.replace(/^\+\s*/, '')}
-        onAdd={recurrings.length > 0 ? addRule : undefined}
+        onAdd={recurrings.length > 0 ? () => addRule() : undefined}
       />
       <ScrollView
         contentContainerStyle={{
@@ -254,6 +254,7 @@ function RecurringScreenBody() {
                 <PlannedCard
                   items={items.filter((i) => i.rule.currency === totalCurrency)}
                   moneyText={moneyText}
+                  onAddIncome={() => addRule('income')}
                 />
                 {items.some((i) => i.rule.currency !== totalCurrency) ? (
                   <Text variant="caption" tone="muted" style={{ textAlign: 'center' }}>
@@ -319,7 +320,7 @@ function RecurringScreenBody() {
             title={t.personal.noRecurringExpense}
             body={t.personal.recurringEmptyBody}
             action={t.personal.addRecurringItem.replace(/^\+\s*/, '')}
-            onAction={addRule}
+            onAction={() => addRule()}
           />
         )}
       </ScrollView>

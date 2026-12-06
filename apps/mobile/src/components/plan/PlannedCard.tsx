@@ -1,7 +1,7 @@
 /** "Planned this month": the donut of money going out by category, then Coming in / Going out / Left. */
 
 import Ionicons from '@expo/vector-icons/Ionicons';
-import { View } from 'react-native';
+import { Pressable, View } from 'react-native';
 
 import { resolveCategory } from '@waves/core';
 import { iconSize, Row, Text, useTheme } from '@waves/ui';
@@ -14,9 +14,12 @@ import { donutSlices, planTotals, type PlanItem } from '@/lib/planMonth';
 export function PlannedCard({
   items,
   moneyText,
+  onAddIncome,
 }: {
   items: readonly PlanItem[];
   moneyText: (amount: bigint) => string;
+  /** With no income planned, "Left" becomes this prompt: a negative balance would mislead. */
+  onAddIncome?: () => void;
 }) {
   const theme = useTheme();
   const { t } = useStrings();
@@ -39,8 +42,12 @@ export function PlannedCard({
     icon: keyof typeof Ionicons.glyphMap,
     bg: string,
     color: string,
+    onPress?: () => void,
   ) => (
-    <View
+    <Pressable
+      disabled={!onPress}
+      accessibilityRole={onPress ? 'button' : undefined}
+      onPress={onPress}
       style={{
         flex: 1,
         minWidth: 0,
@@ -59,7 +66,7 @@ export function PlannedCard({
       <Text numberOfLines={1} adjustsFontSizeToFit style={{ fontWeight: '800', color }}>
         {value}
       </Text>
-    </View>
+    </Pressable>
   );
   return (
     <View
@@ -140,14 +147,23 @@ export function PlannedCard({
           theme.color.negativeSoft,
           theme.color.expenseText,
         )}
-        {tile(
-          t.planMonth.left,
-          (totals.left < 0n ? MINUS : '') +
-            moneyText(totals.left < 0n ? -totals.left : totals.left),
-          'wallet-outline',
-          theme.color.brandSoft,
-          totals.left < 0n ? theme.color.negativeText : theme.color.brand,
-        )}
+        {totals.inTotal === 0n && onAddIncome
+          ? tile(
+              t.planMonth.left,
+              t.personal.addIncome,
+              'wallet-outline',
+              theme.color.brandSoft,
+              theme.color.brand,
+              onAddIncome,
+            )
+          : tile(
+              t.planMonth.left,
+              (totals.left < 0n ? MINUS : '') +
+                moneyText(totals.left < 0n ? -totals.left : totals.left),
+              'wallet-outline',
+              theme.color.brandSoft,
+              totals.left < 0n ? theme.color.negativeText : theme.color.brand,
+            )}
       </Row>
     </View>
   );
