@@ -6324,6 +6324,8 @@ export interface UiStrings {
     /** Caption on an archived row — `{date}` is when it was archived. */
     archivedOn: string;
     nobodyOwes: string;
+    spendLine: string;
+    spendLineFamily: string;
     recordedNotMoved: string;
     /** Payee's reject action on an incoming "they paid you" claim, and its prompt. */
     rejectSettlement: string;
@@ -6617,6 +6619,8 @@ export interface UiStrings {
   expense: {
     draftRestored: string;
     draftDiscard: string;
+    sameSplitAsLastTime: string;
+    resetLastSplit: string;
     edit: string;
     chooseWhoPaid: string;
     /** Hint under a disabled Save when the amount is still zero. */
@@ -6805,6 +6809,7 @@ export interface UiStrings {
     history: string;
     restore: string;
     deleteAction: string;
+    duplicateAction: string;
     splitEqually: string;
     exactAmounts: string;
     byPercentage: string;
@@ -15610,6 +15615,8 @@ const en: UiStrings = {
     unarchiveHint: 'Put it back on your list',
     archivedOn: 'Archived {date}',
     nobodyOwes: 'Nobody owes anybody in this group.',
+    spendLine: 'Total {total} · your share {share}',
+    spendLineFamily: 'Total {total} · your family’s share {share}',
     recordedNotMoved: 'Recorded, not moved by Waves',
     rejectSettlement: 'Not received',
     rejectTitle: 'Say you didn’t get this?',
@@ -15826,6 +15833,8 @@ const en: UiStrings = {
   expense: {
     draftRestored: 'Restored what you typed',
     draftDiscard: 'Discard',
+    sameSplitAsLastTime: 'Same split as last time',
+    resetLastSplit: 'Reset',
     edit: 'Edit expense',
     chooseWhoPaid: 'Choose who paid',
     saveNeedsAmount: 'Enter an amount to save',
@@ -15966,6 +15975,7 @@ const en: UiStrings = {
     history: 'History',
     restore: 'Restore this expense',
     deleteAction: 'Delete expense',
+    duplicateAction: 'Duplicate expense',
     splitEqually: 'Split equally',
     exactAmounts: 'Exact amounts',
     byPercentage: 'By percentage',
@@ -24713,6 +24723,8 @@ const ta: UiStrings = {
     unarchiveHint: 'உங்கள் பட்டியலுக்குத் திரும்பக் கொண்டுவா',
     archivedOn: '{date} அன்று காப்பகப்படுத்தப்பட்டது',
     nobodyOwes: 'இந்தக் குழுவில் யாரும் யாருக்கும் தர வேண்டியதில்லை.',
+    spendLine: 'மொத்தம் {total} · உங்கள் பங்கு {share}',
+    spendLineFamily: 'மொத்தம் {total} · உங்கள் குடும்பப் பங்கு {share}',
     recordedNotMoved: 'பதிவு செய்யப்பட்டது, Waves பணத்தை அனுப்பவில்லை',
     rejectSettlement: 'கிடைக்கவில்லை',
     rejectTitle: 'இது உங்களுக்குக் கிடைக்கவில்லையா?',
@@ -24934,6 +24946,8 @@ const ta: UiStrings = {
   expense: {
     draftRestored: 'நீங்கள் தட்டச்சு செய்தது மீட்கப்பட்டது',
     draftDiscard: 'நீக்கு',
+    sameSplitAsLastTime: 'கடைசியாகப் பிரித்தது போலவே',
+    resetLastSplit: 'மீட்டமை',
     edit: 'செலவைத் திருத்து',
     chooseWhoPaid: 'யார் கொடுத்தார்கள் என்று தேர்ந்தெடுக்கவும்',
     saveNeedsAmount: 'சேமிக்க ஒரு தொகையை உள்ளிடவும்',
@@ -25076,6 +25090,7 @@ const ta: UiStrings = {
     history: 'வரலாறு',
     restore: 'இந்தச் செலவை மீட்டெடு',
     deleteAction: 'செலவை நீக்கு',
+    duplicateAction: 'செலவை நகலெடு',
     splitEqually: 'சமமாகப் பிரி',
     exactAmounts: 'சரியான தொகைகள்',
     byPercentage: 'சதவீதப்படி',
@@ -33774,6 +33789,8 @@ const hi: UiStrings = {
     unarchiveHint: 'इसे फिर आपकी सूची में लाएँ',
     archivedOn: '{date} को संग्रहित',
     nobodyOwes: 'इस ग्रुप में किसी पर किसी का कुछ बाकी नहीं है।',
+    spendLine: 'कुल {total} · आपका हिस्सा {share}',
+    spendLineFamily: 'कुल {total} · आपके परिवार का हिस्सा {share}',
     recordedNotMoved: 'दर्ज किया गया, Waves ने पैसा नहीं भेजा',
     rejectSettlement: 'नहीं मिला',
     rejectTitle: 'कहें कि आपको यह नहीं मिला?',
@@ -33989,6 +34006,8 @@ const hi: UiStrings = {
   expense: {
     draftRestored: 'आपका लिखा हुआ वापस आ गया',
     draftDiscard: 'हटाएँ',
+    sameSplitAsLastTime: 'पिछली बार जैसा ही बँटवारा',
+    resetLastSplit: 'रीसेट',
     edit: 'खर्च बदलें',
     chooseWhoPaid: 'चुनें किसने दिया',
     saveNeedsAmount: 'सहेजने के लिए राशि दर्ज करें',
@@ -34129,6 +34148,7 @@ const hi: UiStrings = {
     history: 'इतिहास',
     restore: 'यह खर्च वापस लाएँ',
     deleteAction: 'खर्च मिटाएँ',
+    duplicateAction: 'खर्च की कॉपी बनाएँ',
     splitEqually: 'बराबर बाँटें',
     exactAmounts: 'सटीक रकम',
     byPercentage: 'प्रतिशत से',
@@ -43152,6 +43172,8 @@ const ar: UiStrings = {
     unarchiveHint: 'أعِدها إلى قائمتك',
     archivedOn: 'أُرشفت في {date}',
     nobodyOwes: 'لا أحد يدين لأحد في هذه المجموعة.',
+    spendLine: 'الإجمالي {total} · حصتك {share}',
+    spendLineFamily: 'الإجمالي {total} · حصة عائلتك {share}',
     recordedNotMoved: 'مسجَّل، ولم يحوّل Waves المال',
     rejectSettlement: 'لم يصل',
     rejectTitle: 'هل تقول إنك لم تستلم هذا؟',
@@ -43389,6 +43411,8 @@ const ar: UiStrings = {
   expense: {
     draftRestored: 'تمت استعادة ما كتبته',
     draftDiscard: 'تجاهل',
+    sameSplitAsLastTime: 'نفس تقسيم المرة السابقة',
+    resetLastSplit: 'إعادة ضبط',
     edit: 'تعديل المصروف',
     chooseWhoPaid: 'اختر من دفع',
     saveNeedsAmount: 'أدخل مبلغًا للحفظ',
@@ -43562,6 +43586,7 @@ const ar: UiStrings = {
     history: 'السجل',
     restore: 'استرجاع هذا المصروف',
     deleteAction: 'حذف المصروف',
+    duplicateAction: 'تكرار المصروف',
     splitEqually: 'تقسيم بالتساوي',
     exactAmounts: 'مبالغ محددة',
     byPercentage: 'بالنسبة المئوية',

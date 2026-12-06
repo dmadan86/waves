@@ -337,6 +337,26 @@ export function resplitBatchId(row: ActivityRow): string | null {
   return typeof id === 'string' && id.length > 0 ? id : null;
 }
 
+/**
+ * The ids of the "deleted" expense events that can still be restored: the newest
+ * thing that happened to that expense is its deletion. An older delete that a
+ * later restore (or a delete after a restore) has overtaken is not offered.
+ * Takes the feed newest first, as `recentActivityFrom` returns it.
+ */
+export function restorableDeletes(
+  rows: readonly Pick<ActivityRow, 'id' | 'verb' | 'object_type' | 'object_id'>[],
+): ReadonlySet<string> {
+  const seen = new Set<string>();
+  const out = new Set<string>();
+  for (const row of rows) {
+    if (row.object_type !== 'expense' || !row.object_id || seen.has(row.object_id)) continue;
+    if (!['created', 'edited', 'deleted', 'restored'].includes(row.verb)) continue;
+    seen.add(row.object_id);
+    if (row.verb === 'deleted') out.add(row.id);
+  }
+  return out;
+}
+
 type CommentRow = {
   id: string;
   group_id: string;

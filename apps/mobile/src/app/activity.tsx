@@ -38,7 +38,7 @@ import {
   groupByDay,
   parseMoney,
 } from '@/data/activity';
-import { resplitBatchId } from '@/data/recentActivity';
+import { resplitBatchId, restorableDeletes } from '@/data/recentActivity';
 import { actorName } from '@/data/types';
 import { GroupMark } from '@/components/GroupMark';
 import { SplitMoney } from '@/components/SplitMoney';
@@ -70,11 +70,18 @@ import {
 } from '@/lib/groupTypeTag';
 import { useHomeHero } from '@/lib/useHomeHero';
 import { useMarkGroupSeen } from '@/lib/useGroupUnread';
-import { useGroups, useRecentActivity, useUndoResplit, type RecentActivityRow } from '@/data/hooks';
+import {
+  useGroups,
+  useRecentActivity,
+  useRestoreExpense,
+  useUndoResplit,
+  type RecentActivityRow,
+} from '@/data/hooks';
 import { useStrings } from '@/i18n';
 import { useAuth } from '@/lib/auth';
 import { router, useGoBack } from '@/lib/navigation';
 import { usePullRefresh } from '@/lib/pullRefresh';
+import { useToast } from '@/lib/toast';
 import { SyncStatus, useSync } from '@/sync';
 
 // The day-grouped feed flattened for FlashList, which has no section API: a
@@ -91,6 +98,8 @@ import { SyncStatus, useSync } from '@/sync';
 // fling outrun the recycler into a blank screen.
 type RowView = {
   undoBatchId: string | null;
+  /** The expense a "deleted" row can bring back: only while the delete is its newest event. */
+  restoreId: string | null;
   href: Href;
   /** The whole event as one sentence — the spoken (screen-reader) label. */
   label: string;
@@ -134,6 +143,8 @@ type RowContext = {
   groupCurrencies: ReadonlyMap<string, string>;
   /** Opened from one group: the group kind is redundant on every row. */
   scoped: boolean;
+  /** Ids of the "deleted" rows that are still restorable. */
+  restorable: ReadonlySet<string>;
 };
 
 // Resolve everything a row shows, once, at list-build time. `describeActivity`
@@ -186,6 +197,7 @@ function toRowView(entry: RecentActivityRow, ctx: RowContext): RowView {
   );
   return {
     undoBatchId: resplitBatchId(entry),
+    restoreId: ctx.restorable.has(entry.id) ? (entry.object_id ?? null) : null,
     href: activityTarget(entry) as Href,
     label:
       resplit ??
@@ -333,8 +345,11 @@ const ActivityFeedRow = memo(function ActivityFeedRow({
       }
       caption={view.timestamp}
       trailing={
-        (view.undoBatchId && view.groupId) || undo.error ? (
+        (view.undoBatchId && view.groupId) || undo.error || (view.restoreId && view.groupId) ? (
           <>
+            {view.restoreId && view.groupId ? (
+              <RestoreButton groupId={view.groupId} expenseId={view.restoreId} />
+            ) : null}
             {view.undoBatchId && view.groupId ? (
               <Button
                 label={t.departedExpenses.undo}
@@ -350,6 +365,28 @@ const ActivityFeedRow = memo(function ActivityFeedRow({
     />
   );
 });
+
+/** Brings a deleted expense back, through the same restore the delete's Undo toast uses. */
+function RestoreButton({ groupId, expenseId }: { groupId: string; expenseId: string }) {
+  const { t } = useStrings();
+  const toast = useToast();
+  const restore = useRestoreExpense(groupId);
+  // The feed only learns of the restore on the next sync; until then the button must not offer it twice.
+  if (restore.isSuccess) return null;
+  return (
+    <Button
+      label={t.expense.restore}
+      variant="secondary"
+      disabled={restore.isPending}
+      onPress={() =>
+        restore.mutate(expenseId, {
+          onError: () => toast.show(t.expense.restoreFailed, 'negative'),
+          onSuccess: () => toast.show(t.expense.restoredToast),
+        })
+      }
+    />
+  );
+}
 
 /** One small word of a row's meta line. */
 function MetaText({ children, shrink = 1 }: { children: string; shrink?: number }) {
@@ -489,6 +526,7 @@ function ActivityScreen() {
       groupTagLabels,
       groupCurrencies: new Map(groups.map((group) => [group.id, group.default_currency ?? ''])),
       scoped: !!onlyGroup,
+      restorable: restorableDeletes(allEntries),
     };
     const rows: FeedRow[] = [];
     for (const section of groupByDay(visibleEntries)) {
@@ -511,6 +549,7 @@ function ActivityScreen() {
     // eslint-disable-next-line react-hooks/exhaustive-deps -- adPlan.slots is the only part of the plan used
   }, [
     visibleEntries,
+    allEntries,
     locale,
     t,
     myProfileId,

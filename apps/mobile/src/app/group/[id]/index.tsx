@@ -23,6 +23,7 @@ import {
   Button,
   Card,
   directionalIcon,
+  hapticLight,
   iconSize,
   MoneyText,
   Row,
@@ -41,6 +42,8 @@ import {
   useGroupRealtime,
   useOpenReceipts,
   useCaptures,
+  useDeleteExpense,
+  useRestoreExpense,
 } from '@/data/hooks';
 import { myStake } from '@/data/activity';
 import { expenseCaption } from '@/lib/expenseCaption';
@@ -125,6 +128,7 @@ import { useToast } from '@/lib/toast';
 
 import { CategoryBadge } from '@/components/Category';
 import { OverflowMenu, type OverflowMenuItem } from '@/components/OverflowMenu';
+import { type MenuAnchor } from '@/components/SortMenu';
 import { VoiceAddedStrip } from '@/components/VoiceAddedStrip';
 import { useVoiceDefaultSpace, useVoiceAdded } from '@/lib/voiceSpaceStore';
 import { ExpenseFilterBar, type ExpenseScope } from '@/components/ExpenseFilterBar';
@@ -452,6 +456,7 @@ const ExpenseFeedRow = memo(function ExpenseFeedRow({
   t,
   theme,
   nameOf,
+  onRowMenu,
 }: {
   expense: ExpenseRow;
   mark: NewKind | null;
@@ -467,6 +472,8 @@ const ExpenseFeedRow = memo(function ExpenseFeedRow({
   t: ReturnType<typeof useStrings>['t'];
   theme: ReturnType<typeof useTheme>;
   nameOf: (memberId: string | null) => string;
+  /** Press and hold opens the row's menu (duplicate, delete, or restore). */
+  onRowMenu: (expense: ExpenseRow, anchor: MenuAnchor) => void;
 }) {
   const version = expense.currentVersion;
   // An imported Splitwise expense can have several payers, so
@@ -597,6 +604,11 @@ const ExpenseFeedRow = memo(function ExpenseFeedRow({
           )
         }
         accessibilityLabel={rowLabel}
+        onLongPress={(event) => {
+          hapticLight();
+          const { pageX, pageY } = event.nativeEvent;
+          onRowMenu(expense, { x: pageX, y: pageY, width: 0, height: 0 });
+        }}
         leading={
           <CategoryBadge
             category={version?.category}
@@ -842,7 +854,6 @@ function LedgerGroupScreen() {
     lensLedger,
     () => {
       setTab(Tab.Balances);
-      toast.show(t.misc.paymentRecordedToast);
     },
     settleLabelOf,
     settlePartyOf,
@@ -857,6 +868,61 @@ function LedgerGroupScreen() {
   const openReceipts = useOpenReceipts(groupId);
   const importProgress = useImportProgress();
   const guestGuard = useGuestGuard();
+
+  // Press and hold on an expense row: duplicate or delete it (restore, if it is already deleted).
+  // The row stays set after the menu closes, so the card keeps its rows through its fade-out.
+  const [rowMenu, setRowMenu] = useState<{ expense: ExpenseRow; anchor: MenuAnchor } | null>(null);
+  const [rowMenuOpen, setRowMenuOpen] = useState(false);
+  const openRowMenu = useCallback((expense: ExpenseRow, anchor: MenuAnchor) => {
+    setRowMenu({ expense, anchor });
+    setRowMenuOpen(true);
+  }, []);
+  const deleteExpense = useDeleteExpense(groupId);
+  const restoreExpense = useRestoreExpense(groupId);
+  const rowMenuItems: OverflowMenuItem[] = (() => {
+    const expense = rowMenu?.expense;
+    if (!expense) return [];
+    if (expense.deleted_at)
+      return [
+        {
+          icon: 'refresh',
+          label: t.expense.restore,
+          onPress: () => {
+            if (guestGuard.blockWrite()) return;
+            restoreExpense.mutate(expense.id, {
+              onError: () => toast.show(t.expense.restoreFailed, 'negative'),
+              onSuccess: () => toast.show(t.expense.restoredToast),
+            });
+          },
+        },
+      ];
+    return [
+      {
+        icon: 'copy-outline',
+        label: t.expense.duplicateAction,
+        onPress: () => {
+          if (guestGuard.blockWrite()) return;
+          router.push(`/group/${groupId}/add-expense?duplicateOf=${expense.id}`);
+        },
+      },
+      {
+        icon: 'trash-outline',
+        label: t.expense.deleteAction,
+        tone: 'danger',
+        onPress: () => {
+          if (guestGuard.blockWrite()) return;
+          deleteExpense.mutate(expense.id, {
+            onError: () => toast.show(t.expense.deleteFailed, 'negative'),
+            onSuccess: () =>
+              toast.show(t.expense.deletedToast, 'positive', {
+                label: t.common.undo,
+                onPress: () => restoreExpense.mutate(expense.id),
+              }),
+          });
+        },
+      },
+    ];
+  })();
 
   const { blockedIds } = useBlockedUsers();
   const { rules: repeatingRules } = useGroupRecurring(groupId);
@@ -1541,6 +1607,7 @@ function LedgerGroupScreen() {
           t={t}
           theme={theme}
           nameOf={nameOf}
+          onRowMenu={openRowMenu}
         />
       );
     }
@@ -2042,6 +2109,12 @@ function LedgerGroupScreen() {
             not in the list header, so they open from every tab. */}
         {settleFlow.loading ? null : <SettleConfirm flow={settleFlow} />}
         <OverflowMenu visible={menuOpen} onClose={() => setMenuOpen(false)} items={menuItems} />
+        <OverflowMenu
+          visible={rowMenuOpen}
+          onClose={() => setRowMenuOpen(false)}
+          items={rowMenuItems}
+          anchor={rowMenu?.anchor ?? null}
+        />
         <ExpenseFilterSheet
           visible={filterOpen}
           onClose={() => setFilterOpen(false)}
@@ -2510,6 +2583,8 @@ function LedgerGroupScreen() {
               pending={ledger.pending}
               pendingForMe={pendingForMe}
               nameOf={nameOf}
+              spend={isPool ? undefined : ledger.spend}
+              spendForFamily={ledger.spendForFamily}
               leftOwing={leftWithBalance(everyone.data ?? [], ledger.balances)}
               onOpenMenu={() => setMenuOpen(true)}
             />

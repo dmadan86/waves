@@ -166,6 +166,7 @@ import {
   splitParamsFor,
   withBalanceCleared,
 } from '@/lib/expenseEdit';
+import { lastSplitSeed } from '@/lib/lastSplit';
 import { SplitKindSegments, SplitParticipants } from '@/components/expense/SplitEditor';
 import { clearDraft, syncEngine, useDraft, useRestoredDraft, useSync } from '@/sync';
 import {
@@ -364,6 +365,7 @@ function AddExpenseScreen() {
   const {
     id,
     expenseId,
+    duplicateOf,
     captureId,
     voice,
     people: voicePeople,
@@ -390,6 +392,8 @@ function AddExpenseScreen() {
   } = useLocalSearchParams<{
     id: string;
     expenseId?: string;
+    /** An expense to copy into a new one (long-press, Duplicate): its split, payers and details, today's date. */
+    duplicateOf?: string;
     /** A personal entry this expense replaces (split / move to trip): deleted
      *  only once the save below succeeded, never before (decision D7). */
     movePersonal?: string;
@@ -480,6 +484,10 @@ function AddExpenseScreen() {
   const guard = useGuestGuard();
 
   const editing = expenses.rows.find((expense) => expense.id === expenseId);
+  const duplicating =
+    duplicateOf && !expenseId
+      ? expenses.rows.find((expense) => expense.id === duplicateOf && !expense.deleted_at)
+      : undefined;
   // Not for an edit, a capture or a move from Personal: those already belong somewhere.
   const onlyMeOffered =
     canOfferOnlyMe({ groupType: group.data?.type, editing: Boolean(expenseId) }) &&
@@ -794,6 +802,7 @@ function AddExpenseScreen() {
   const [seededFor, setSeededFor] = useState<string | null>(null);
   // A new expense that opened on what was typed last time: say so, and offer to drop it.
   const [draftRestored, setDraftRestored] = useState(false);
+  const [lastSplitRestored, setLastSplitRestored] = useState(false);
   /**
    * Seed the payer side as one person holding the whole bill — the state every
    * new expense starts in, and the state an older draft or a single-payer bill
@@ -815,13 +824,18 @@ function AddExpenseScreen() {
   };
 
   const seedKey =
-    members.data && !restored.loading ? (editing?.currentVersion?.id ?? `new:${groupId}`) : null;
+    members.data && !restored.loading && !expenses.isLoading
+      ? (editing?.currentVersion?.id ?? (duplicating ? `dup:${duplicating.id}` : `new:${groupId}`))
+      : null;
   if (seedKey && seedKey !== seededFor) {
     setSeededFor(seedKey);
-    const version = editing?.currentVersion;
+    // A duplicate starts from the copied bill's values, as a new expense (no draft, no id).
+    const version = editing?.currentVersion ?? duplicating?.currentVersion;
     // An edit's draft is only good against the version it was typed over.
     const draft =
-      restored.draft && shouldRestoreDraft(restored.draft.baseVersionId, version?.id)
+      restored.draft &&
+      !duplicating &&
+      shouldRestoreDraft(restored.draft.baseVersionId, version?.id)
         ? restored.draft
         : null;
     if ((captureId || voice || quick === '1') && !editing) {
@@ -999,7 +1013,8 @@ function AddExpenseScreen() {
       setCategoryMeta(seeded.categoryMeta);
       setCategoryChosen(version.category !== null);
       setExpenseCurrency(seeded.currency);
-      setFx(seeded.fx);
+      // A copy is a new bill on a new day: the old rate is asked for again, never reused silently.
+      setFx(duplicating ? null : seeded.fx);
       // Several payers come back locked: those figures are recorded facts, so
       // they survive a change to the total rather than being quietly re-divided.
       setPayers(seeded.payers);
@@ -1032,12 +1047,41 @@ function AddExpenseScreen() {
     } else {
       const everyone = (members.data ?? []).map((member) => member.id);
       // Only a real other member narrows the split; anything else keeps everyone.
-      setParticipants(
+      const pair =
         withMember && myMemberId && withMember !== myMemberId && everyone.includes(withMember)
           ? [myMemberId, withMember]
-          : everyone,
-      );
-      seedSolePayer(myMemberId, 0n);
+          : null;
+      const lastSplit =
+        !captureId &&
+        !voice &&
+        quick !== '1' &&
+        !handedPayer &&
+        !handedSplit &&
+        !proposal &&
+        !handedSubEventId &&
+        !handedReceiptKey &&
+        !withMember &&
+        !poolDefault &&
+        !draft
+          ? lastSplitSeed(expenses.rows, everyone, myMemberId)
+          : null;
+      if (lastSplit && !pair) {
+        setSplitKind(lastSplit.splitKind);
+        setParticipants(lastSplit.participants);
+        setWeights(lastSplit.weights);
+        setPercents(lastSplit.percents);
+        setExacts({});
+        // Worth a line only when it differs from what a fresh bill starts as.
+        setLastSplitRestored(
+          lastSplit.splitKind !== SplitKind.Equal ||
+            lastSplit.participants.length !== everyone.length ||
+            lastSplit.payer !== myMemberId,
+        );
+        seedSolePayer(lastSplit.payer, 0n);
+      } else {
+        setParticipants(pair ?? everyone);
+        seedSolePayer(myMemberId, 0n);
+      }
       if (deposit === '1') setIsDeposit(true);
     }
   }
@@ -2663,9 +2707,38 @@ function AddExpenseScreen() {
                 value={splitKind}
                 onChange={(next) => {
                   setSavedUnits(null);
+                  setLastSplitRestored(false);
                   setSplitKind(next);
                 }}
               />
+              {lastSplitRestored ? (
+                <Row style={{ justifyContent: 'space-between', alignItems: 'center' }}>
+                  <Text variant="caption" tone="muted" style={{ flex: 1 }}>
+                    {t.expense.sameSplitAsLastTime}
+                  </Text>
+                  <Pressable
+                    accessibilityRole="button"
+                    onPress={() => {
+                      setLastSplitRestored(false);
+                      setSplitKind(SplitKind.Equal);
+                      setParticipants((members.data ?? []).map((member) => member.id));
+                      setWeights({});
+                      setPercents({});
+                      setExacts({});
+                      seedSolePayer(myMemberId, 0n);
+                    }}
+                    style={{
+                      minHeight: 44,
+                      justifyContent: 'center',
+                      paddingHorizontal: theme.spacing.sm,
+                    }}
+                  >
+                    <Text variant="caption" tone="brand">
+                      {t.expense.resetLastSplit}
+                    </Text>
+                  </Pressable>
+                </Row>
+              ) : null}
               {/* Custom editors use family rows in the family lens. */}
               {familiesOn ? (
                 <Row style={{ alignItems: 'center', gap: theme.spacing.md }}>
