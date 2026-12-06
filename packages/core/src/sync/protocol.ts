@@ -289,6 +289,8 @@ export interface SettlementCreatePayload {
   readonly note?: string | null;
   /** The day the money moved, YYYY-MM-DD. Omitted by older builds (the server dates it today). */
   readonly paidAt?: string | null;
+  /** The total of the plan transfer being paid (B-368); omitted by older builds. */
+  readonly owed?: string;
   readonly allocations?: readonly { expenseId: string; amount: string }[];
 }
 

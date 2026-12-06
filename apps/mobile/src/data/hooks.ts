@@ -2087,6 +2087,7 @@ export function useRecordSettlement(groupId: string) {
           note: input.note ?? null,
           // The day the money moved: today on this phone unless the caller says otherwise.
           paidAt: input.paidAt ?? localDay(new Date()),
+          ...(input.owed !== undefined ? { owed: input.owed.toString() } : {}),
           allocations: (input.allocations ?? []).map((allocation) => ({
             expenseId: allocation.expenseId,
             amount: allocation.amount.toString(),
