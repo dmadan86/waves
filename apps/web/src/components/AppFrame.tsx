@@ -16,6 +16,7 @@ import { useAccount, useAuth } from '@/lib/auth';
 import { useStrings } from '@/i18n-context';
 import { Shell, type Section } from '@/components/Shell';
 import { SignIn } from '@/components/SignIn';
+import { SkeletonRows } from '@/components/Skeleton';
 import { currentFlash, dismissFlash, useFlash, type Flash } from '@/lib/flash';
 
 export function AppFrame({
@@ -28,15 +29,8 @@ export function AppFrame({
   const { t } = useStrings();
   const { session, profileId, isGuest, loading, signOut } = useAuth();
   const { userName, avatarUrl } = useAccount(t.dash.guestLabel);
-  const [query, setQuery] = useState('');
 
-  if (loading) {
-    return (
-      <div className="spinner-page">
-        <p>{t.dash.loading}</p>
-      </div>
-    );
-  }
+  if (loading) return <ShellSkeleton label={t.dash.loading} />;
 
   if (!session || !profileId) {
     return <SignIn />;
@@ -45,8 +39,7 @@ export function AppFrame({
   return (
     <Shell
       current={current}
-      query={query}
-      onQuery={setQuery}
+      profileId={profileId}
       userName={userName}
       avatarUrl={avatarUrl}
       isGuest={isGuest}
@@ -54,8 +47,46 @@ export function AppFrame({
     >
       {isGuest ? <GuestBanner /> : null}
       <FlashToast />
-      {children({ profileId, query })}
+      {children({ profileId, query: '' })}
     </Shell>
+  );
+}
+
+/** The shell's own shape while the session resolves, so the page never flashes a blank "Loading". */
+function ShellSkeleton({ label }: { label: string }) {
+  return (
+    <div className="app" role="status" aria-busy="true">
+      <span className="sr-only">{label}</span>
+      <div className="app-shell" aria-hidden>
+        <aside className="sidebar">
+          <div className="side-brand">
+            <span className="brand-mark" />
+          </div>
+          <div className="side-nav" style={{ padding: '8px 20px', gap: 14 }}>
+            {[0, 1, 2, 3, 4].map((i) => (
+              <span key={i} className="sk sk-line" style={{ width: i % 2 ? 90 : 120 }} />
+            ))}
+          </div>
+        </aside>
+        <div className="main-col">
+          <header className="topbar">
+            <span className="sk sk-line" style={{ width: 280, height: 36, borderRadius: 999 }} />
+          </header>
+          <main id="main">
+            <div className="app-body">
+              <div className="app-main">
+                <div className="page-head">
+                  <span className="sk sk-head" />
+                </div>
+                <div className="panel">
+                  <SkeletonRows rows={5} />
+                </div>
+              </div>
+            </div>
+          </main>
+        </div>
+      </div>
+    </div>
   );
 }
 

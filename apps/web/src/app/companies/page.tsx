@@ -7,6 +7,7 @@ import { Building2 } from 'lucide-react';
 import { materialiseLedgerGroups, rowsFor, SyncTable } from '@waves/core';
 
 import { AppFrame } from '@/components/AppFrame';
+import { PageHeader } from '@/components/PageHeader';
 import { EmptyState } from '@/components/EmptyState';
 import { Section } from '@/components/Shell';
 import { SkeletonRows } from '@/components/Skeleton';
@@ -52,12 +53,17 @@ function Companies({ query }: { query: string }) {
   return (
     <div className="app-body">
       <div className="app-main">
-        <div className="page-head">
-          <h1>{c.title}</h1>
-          <Link className="btn" href="/companies/new">
-            {c.create}
-          </Link>
-        </div>
+        <PageHeader
+          title={c.title}
+          actions={
+            // The empty state below carries the one action while there is nothing yet.
+            hydrated && companies.length > 0 ? (
+              <Link className="btn" href="/companies/new">
+                {c.create}
+              </Link>
+            ) : null
+          }
+        />
         <section className="panel">
           {!hydrated ? (
             <SkeletonRows rows={4} />

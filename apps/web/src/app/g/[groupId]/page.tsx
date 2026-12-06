@@ -56,7 +56,10 @@ import {
 import { AppFrame } from '@/components/AppFrame';
 import { AskSpending } from '@/components/AskSpending';
 import { EmptyState } from '@/components/EmptyState';
-import { ValueTick } from '@/components/ValueTick';
+import { OverflowMenu, type OverflowItem } from '@/components/OverflowMenu';
+import { PageHeader } from '@/components/PageHeader';
+import { memberNets, spentTotals } from '@/lib/groupFigures';
+import { shellStrings } from '@/i18n-shell';
 import { Section } from '@/components/Shell';
 import { SegmentedTabs } from '@/components/SegmentedTabs';
 import { SkeletonRows } from '@/components/Skeleton';
@@ -106,7 +109,8 @@ function GroupDetail({
   profileId: string;
   query: string;
 }) {
-  const { t, locale } = useStrings();
+  const { t, locale, language } = useStrings();
+  const sh = shellStrings(language);
   const router = useRouter();
 
   const [group, setGroup] = useState<Group | null>(null);
@@ -307,6 +311,23 @@ function GroupDetail({
   const live = expenses.filter((expense) => !expense.deleted_at && expense.currentVersion);
   const household = group.type === GroupType.Home || group.type === GroupType.Couple;
   const hasPlaces = live.some((expense) => expense.currentVersion?.location);
+  const spent = spentTotals(expenses, currency, group.convert_to_group_currency === true);
+  // Everything that is not a tab. Trip reads only where there is something behind them.
+  const overflow: OverflowItem[] = [
+    { label: t.invite.title, href: `/g/${groupId}/invite` },
+    { label: t.groupRecurring.title, href: `/g/${groupId}/recurring` },
+    ...(group.type === GroupType.Trip ? [{ label: t.plan.title, href: `/g/${groupId}/plan` }] : []),
+    ...(group.type === GroupType.Trip || household
+      ? [
+          {
+            label: group.type === GroupType.Trip ? t.recap.title : t.recap.titleAny,
+            href: `/g/${groupId}/recap`,
+          },
+        ]
+      : []),
+    ...(hasPlaces ? [{ label: t.places.title, href: `/g/${groupId}/places` }] : []),
+    { label: t.groupSettings.title, href: `/g/${groupId}/settings` },
+  ];
 
   const myMember = members.find((member) => member.profile_id === profileId) ?? null;
   const myMemberId = myMember?.id ?? null;
@@ -322,13 +343,15 @@ function GroupDetail({
   return (
     <div className="app-body">
       <div className="app-main">
-        <div className="page-head">
-          <div>
-            <h1>
+        <PageHeader
+          title={
+            <>
               {group.cover_emoji ? `${group.cover_emoji} ` : ''}
               {group.name?.trim() || t.group.yourGroup}
-            </h1>
-            <div className="sub">
+            </>
+          }
+          sub={
+            <>
               {plural(locale, members.length, t.group.peopleCount)} ·{' '}
               {plural(locale, live.length, t.group.expenseCount)}
               {myNet !== 0n ? (
@@ -339,52 +362,25 @@ function GroupDetail({
                   </span>
                 </>
               ) : null}
-            </div>
+            </>
+          }
+        />
+        {transfers[0] ? (
+          <div className="gp-inline">
+            <span className="grow">
+              {fill(t.group.paysWhom, {
+                from: who(transfers[0].from),
+                to: who(transfers[0].to),
+              })}{' '}
+              <span className="amount">
+                {money(transfers[0].amount, transfers[0].currency, locale)}
+              </span>
+            </span>
+            <Link className="btn soft" href={`/settle?group=${groupId}`}>
+              {sh.settleUp}
+            </Link>
           </div>
-          <Link className="btn brand" href={`/g/${groupId}/add`}>
-            {t.group.addAnExpense}
-          </Link>
-        </div>
-        {/* The three places a group leads that are not an expense. They were
-              reachable only by typing a URL, which meant a browser could join a
-              group and then never invite anybody else to it. */}
-        <div className="people" style={{ marginBottom: 16 }}>
-          <Link className="btn soft" href={`/g/${groupId}/members`}>
-            {t.members.title}
-          </Link>
-          <Link className="btn soft" href={`/g/${groupId}/insights`}>
-            {t.insights.title}
-          </Link>
-          <Link className="btn soft" href={`/g/${groupId}/recurring`}>
-            {t.groupRecurring.title}
-          </Link>
-          {/* The two trip reads. Both are offered only when there is
-                something behind them: a recap of a flatshare's whole history is
-                a question nobody asked, and Places on a group where nothing
-                carries a location is a link to an empty page. */}
-          {group.type === GroupType.Trip ? (
-            <Link className="btn soft" href={`/g/${groupId}/plan`}>
-              {t.plan.title}
-            </Link>
-          ) : null}
-          {/* Personal has a recap, so a household gets the same link. */}
-          {group.type === GroupType.Trip || household ? (
-            <Link className="btn soft" href={`/g/${groupId}/recap`}>
-              {group.type === GroupType.Trip ? t.recap.title : t.recap.titleAny}
-            </Link>
-          ) : null}
-          {hasPlaces ? (
-            <Link className="btn soft" href={`/g/${groupId}/places`}>
-              {t.places.title}
-            </Link>
-          ) : null}
-          <Link className="btn soft" href={`/g/${groupId}/invite`}>
-            {t.invite.title}
-          </Link>
-          <Link className="btn soft" href={`/g/${groupId}/settings`}>
-            {t.groupSettings.title}
-          </Link>
-        </div>
+        ) : null}
 
         <SegmentedTabs
           label={t.group.yourGroup}
@@ -395,6 +391,11 @@ function GroupDetail({
             { value: Face.Balances, label: t.group.tabBalances },
             { value: Face.Activity, label: t.group.tabActivity },
           ]}
+          links={[
+            { href: `/g/${groupId}/members`, label: t.members.title },
+            { href: `/g/${groupId}/insights`, label: t.insights.title },
+          ]}
+          trailing={<OverflowMenu label={sh.moreLabel} items={overflow} />}
         />
 
         {face === Face.Expenses && household ? (
@@ -656,37 +657,81 @@ function GroupDetail({
         ) : null}
       </div>
 
-      <aside className="detail">
-        <div className="detail-hero">
-          <div className="avatar" aria-hidden>
-            {group.cover_emoji ?? '💫'}
-          </div>
-          <h3>{group.name?.trim() || t.group.yourGroup}</h3>
-          <div className="role">{plural(locale, members.length, t.group.peopleCount)}</div>
-        </div>
+      {/* The group's side panel: where the money stands and who to pay, not a
+          second copy of the header. */}
+      <aside className="detail group-panel" aria-label={t.group.whoPaysWhom}>
+        <section className="gp-section">
+          <h2 className="gp-head">{sh.whoPays}</h2>
+          {transfers.length === 0 ? (
+            <p className="muted gp-square">{sh.allSquare}</p>
+          ) : (
+            <ul className="gp-list">
+              {transfers.slice(0, 4).map((transfer, index) => (
+                <li key={index} className="gp-row">
+                  <span className="grow">
+                    {fill(t.group.paysWhom, { from: who(transfer.from), to: who(transfer.to) })}
+                  </span>
+                  <span className="amount">
+                    {money(transfer.amount, transfer.currency, locale)}
+                  </span>
+                </li>
+              ))}
+            </ul>
+          )}
+          {transfers.length > 0 ? (
+            <Link className="btn soft gp-settle" href={`/settle?group=${groupId}`}>
+              {sh.settleUp}
+            </Link>
+          ) : null}
+        </section>
 
-        <div className="detail-field">
-          <span className="k">{t.dash.yourNet}</span>
-          <span className="v">
-            <span className={`amount ${myNet > 0n ? 'pos' : myNet < 0n ? 'neg' : 'zero'}`}>
-              <ValueTick
-                text={
-                  myNet === 0n
-                    ? t.dash.settledUp
-                    : `${myNet > 0n ? '+' : '−'}${money(myNet < 0n ? -myNet : myNet, currency, locale)}`
-                }
-              />
+        <section className="gp-section gp-more">
+          <h2 className="gp-head">{sh.members}</h2>
+          <ul className="gp-list">
+            {members.slice(0, 6).map((member) => {
+              const nets = memberNets(ledger.net, member.id, currency);
+              const first = nets[0]?.amount ?? 0n;
+              return (
+                <li key={member.id} className="gp-row">
+                  <span className="grow">
+                    {memberLabel(member, profileId, t.add.you, t.group.memberLeft)}
+                  </span>
+                  <span className={`amount ${first > 0n ? 'pos' : first < 0n ? 'neg' : 'zero'}`}>
+                    {nets.length === 0
+                      ? t.group.settledUp
+                      : nets
+                          .map(
+                            ({ amount, currency: code }) =>
+                              `${amount > 0n ? '+' : '−'}${money(amount < 0n ? -amount : amount, code, locale)}`,
+                          )
+                          .join(' · ')}
+                  </span>
+                </li>
+              );
+            })}
+          </ul>
+          {members.length > 6 ? (
+            <Link className="gp-link" href={`/g/${groupId}/members`}>
+              {t.members.title}
+            </Link>
+          ) : null}
+        </section>
+
+        <section className="gp-section gp-more">
+          <h2 className="gp-head">{sh.quickStats}</h2>
+          <div className="detail-field">
+            <span className="k">{sh.totalSpent}</span>
+            <span className="v">
+              {spent.length === 0
+                ? money(0n, currency, locale)
+                : spent.map((x) => money(x.amount, x.currency, locale)).join(' · ')}
             </span>
-          </span>
-        </div>
-        <div className="detail-field">
-          <span className="k">{t.dash.currencyLabel}</span>
-          <span className="v">{currency}</span>
-        </div>
-
-        <Link className="btn brand block" href={`/g/${groupId}/add`} style={{ marginTop: 14 }}>
-          {t.group.addAnExpense}
-        </Link>
+          </div>
+          <div className="detail-field">
+            <span className="k">{sh.expenses}</span>
+            <span className="v">{live.length}</span>
+          </div>
+        </section>
       </aside>
     </div>
   );
