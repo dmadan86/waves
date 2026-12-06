@@ -23,7 +23,7 @@ import { AppFrame } from '@/components/AppFrame';
 import { Section } from '@/components/Shell';
 import { SkeletonRows } from '@/components/Skeleton';
 import { waves } from '@/lib/waves';
-import { money } from '@/lib/money';
+import { money, signedMoney } from '@/lib/money';
 import { useStrings } from '@/i18n-context';
 import { friendlyError } from '@/lib/errors';
 
@@ -134,12 +134,7 @@ function Person() {
         {totals.size > 0 ? (
           <p className="muted">
             {t.groupsDepth.personTotal}:{' '}
-            {[...totals]
-              .map(
-                ([code, net]) =>
-                  `${net < 0n ? '−' : '+'}${money(net < 0n ? -net : net, code, locale)}`,
-              )
-              .join(' · ')}
+            {[...totals].map(([code, net]) => signedMoney(net, code, locale)).join(' · ')}
           </p>
         ) : null}
 

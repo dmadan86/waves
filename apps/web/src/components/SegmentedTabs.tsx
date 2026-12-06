@@ -14,7 +14,7 @@
  * it cannot use.
  */
 
-import { useRef, type ReactNode } from 'react';
+import { useEffect, useRef, type ReactNode } from 'react';
 import Link from 'next/link';
 
 export interface Tab<T extends string> {
@@ -43,6 +43,13 @@ export function SegmentedTabs<T extends string>({
   trailing?: ReactNode;
 }) {
   const strip = useRef<HTMLDivElement>(null);
+
+  // On a phone the bar scrolls: keep the chosen tab in view.
+  useEffect(() => {
+    strip.current
+      ?.querySelector('[aria-selected="true"]')
+      ?.scrollIntoView?.({ block: 'nearest', inline: 'nearest' });
+  }, [value]);
 
   function onKeyDown(event: React.KeyboardEvent<HTMLDivElement>) {
     const keys = ['ArrowLeft', 'ArrowRight', 'Home', 'End'];

@@ -116,7 +116,8 @@ test.describe('expense parity (fixtures, no real account)', () => {
     await page.getByRole('textbox', { name: /^amount in/i }).fill('50');
 
     // Euros, at the rate the server hands back.
-    await page.getByLabel(/^currency/i).selectOption('EUR');
+    await page.getByRole('combobox', { name: /^currency/i }).fill('eur');
+    await page.getByRole('option', { name: /^EUR/ }).click();
     await expect(page.getByLabel(/rate: 1 eur equals/i)).toHaveValue('91.25');
     await expect(page.getByText(/about .*4,562\.50.* in inr/i)).toBeVisible();
 

@@ -20,11 +20,31 @@ export function score(text: string, query: string): number {
   return total;
 }
 
+/** With a query, sections read groups, people, actions, destinations, expenses. */
+const RANK: Record<PaletteItem['group'], number> = {
+  groups: 0,
+  people: 1,
+  actions: 2,
+  goto: 3,
+  expenses: 4,
+};
+const EXPENSE_CAP = 5;
+
+/**
+ * Only the label is searched: an expense's hint is the name of its group, and
+ * matching on it made "Joint" return every expense in a group with that word.
+ * Sections stay contiguous (the palette prints a heading per run), groups lead,
+ * and expenses are capped so they cannot bury everything else.
+ */
 export function filterItems(items: readonly PaletteItem[], query: string, limit = 24) {
-  return items
-    .map((item) => ({ item, s: score(`${item.label} ${item.hint ?? ''}`, query) }))
-    .filter((x) => x.s > 0)
-    .sort((a, b) => b.s - a.s)
+  const ranked = items
+    .map((item) => ({ item, s: score(item.label, query) }))
+    .filter((x) => x.s > 0);
+  if (!query.trim()) return ranked.slice(0, limit).map((x) => x.item);
+  const out = ranked.sort((a, b) => RANK[a.item.group] - RANK[b.item.group] || b.s - a.s);
+  let expenses = 0;
+  return out
+    .filter((x) => x.item.group !== 'expenses' || ++expenses <= EXPENSE_CAP)
     .slice(0, limit)
     .map((x) => x.item);
 }

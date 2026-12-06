@@ -37,7 +37,23 @@ describe('palette search', () => {
   it('needs every word and ranks prefixes first', () => {
     expect(score('Goa trip', 'zzz')).toBe(0);
     expect(filterItems(items, 'goa').map((i) => i.id)).toEqual(['1', '2']);
-    expect(filterItems(items, 'taxi trip').map((i) => i.id)).toEqual(['2']);
+    expect(filterItems(items, 'taxi goa').map((i) => i.id)).toEqual(['2']);
     expect(filterItems(items, '')).toHaveLength(3);
+  });
+
+  it('ignores the hint, ranks groups first and caps expenses', () => {
+    const many: PaletteItem[] = [
+      ...Array.from({ length: 9 }, (_, n) => ({
+        id: `e${n}`,
+        group: 'expenses' as const,
+        label: `Dinner ${n}`,
+        hint: 'in Joint Trip',
+        href: '/x',
+      })),
+      { id: 'g', group: 'groups', label: 'Joint Trip', href: '/g/1' },
+    ];
+    expect(filterItems(many, 'joint').map((i) => i.id)).toEqual(['g']);
+    const ids = filterItems(many, 'dinner').map((i) => i.id);
+    expect(ids).toHaveLength(5);
   });
 });

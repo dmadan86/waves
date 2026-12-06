@@ -14,7 +14,7 @@
  * start splitting tonight, not to fill in a contact book.
  */
 
-import { useEffect, useState } from 'react';
+import { useEffect, useRef, useState } from 'react';
 import Link from 'next/link';
 import { useRouter } from 'next/navigation';
 
@@ -24,7 +24,7 @@ import { AppFrame } from '@/components/AppFrame';
 import { Section } from '@/components/Shell';
 import { waves } from '@/lib/waves';
 import { useStrings } from '@/i18n-context';
-import { currencyOptions } from '@/lib/currencies';
+import { CurrencyCombobox } from '@/components/CurrencyCombobox';
 import { friendlyError } from '@/lib/errors';
 import { goAfterSave } from '@/lib/navigate';
 import { GroupExtraFields } from '@/components/GroupExtraFields';
@@ -44,7 +44,6 @@ import {
 import { X } from 'lucide-react';
 
 /** The currencies the picker offers. Anything else is set on the phone. */
-const CURRENCIES = ['INR', 'USD', 'EUR', 'GBP', 'AED', 'SGD', 'AUD', 'CAD', 'JPY'] as const;
 
 export default function NewGroupPage() {
   return (
@@ -55,12 +54,14 @@ export default function NewGroupPage() {
 }
 
 function NewGroup({ profileId }: { profileId: string }) {
-  const { t, locale } = useStrings();
+  const { t } = useStrings();
   const router = useRouter();
 
   const [name, setName] = useState('');
   const [emoji, setEmoji] = useState<string>('🏖️');
   const [currency, setCurrency] = useState<string>('INR');
+  // The default is the profile's currency, not the browser's locale; a pick (or a copied group) wins.
+  const currencyTouched = useRef(false);
   const [type, setType] = useState<GroupType>(GroupType.Trip);
   const [simplify, setSimplify] = useState(true);
   const [people, setPeople] = useState<string[]>([]);
@@ -74,6 +75,21 @@ function NewGroup({ profileId }: { profileId: string }) {
   const [left, setLeft] = useState<{ details: boolean; people: string[] } | null>(null);
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState<string | null>(null);
+
+  useEffect(() => {
+    let active = true;
+    void waves
+      .myProfile()
+      .then((row) => {
+        if (active && row?.default_currency && !currencyTouched.current) {
+          setCurrency(row.default_currency.trim());
+        }
+      })
+      .catch(() => undefined);
+    return () => {
+      active = false;
+    };
+  }, []);
 
   // Groups to copy from. A failed read just leaves the picker empty.
   useEffect(() => {
@@ -95,6 +111,7 @@ function NewGroup({ profileId }: { profileId: string }) {
     if (!source) return;
     setName(source.name ?? '');
     setEmoji(source.cover_emoji ?? '🏖️');
+    currencyTouched.current = true;
     setCurrency(source.default_currency);
     setType(source.type);
     setSimplify(source.simplify_debts);
@@ -277,16 +294,17 @@ function NewGroup({ profileId }: { profileId: string }) {
             </div>
           </div>
 
-          <label className="field">
+          <div className="field">
             <span className="field-label">{t.newGroup.currencyLabel}</span>
-            <select value={currency} onChange={(event) => setCurrency(event.target.value)}>
-              {currencyOptions(locale, [currency, ...CURRENCIES]).map((option) => (
-                <option key={option.code} value={option.code}>
-                  {option.label}
-                </option>
-              ))}
-            </select>
-          </label>
+            <CurrencyCombobox
+              value={currency}
+              label={t.newGroup.currencyLabel}
+              onChange={(code) => {
+                currencyTouched.current = true;
+                setCurrency(code);
+              }}
+            />
+          </div>
 
           <label className="field row-field">
             <input

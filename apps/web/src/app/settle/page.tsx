@@ -56,6 +56,7 @@ import { Section } from '@/components/Shell';
 import { SkeletonRows } from '@/components/Skeleton';
 import { waves } from '@/lib/waves';
 import { money } from '@/lib/money';
+import { shortDate } from '@/lib/dateFormat';
 import { useStrings } from '@/i18n-context';
 import { friendlyError } from '@/lib/errors';
 import { SettlementProofs } from '@/components/SettlementProofs';
@@ -276,11 +277,14 @@ function GroupSettle({
   // Stored families decide the plan (as on Home), not the flag.
   const familyLens = hasFamilies(units);
   const transfers = familyLens ? familyTransfers(ledger.net, units) : ledger.transfers;
+  // Your own row says "You", not the name your profile carries.
+  const nameOfMember = (member: MemberRow) =>
+    member.id === myMemberId ? t.add.you : memberName(member);
   const labelFor = (member: MemberRow | undefined) =>
     member
       ? familyLens
-        ? familyLabel(units, member.id, memberName(member))
-        : memberName(member)
+        ? familyLabel(units, member.id, nameOfMember(member))
+        : nameOfMember(member)
       : t.settle.title;
   const iOwe = transfers.filter((transfer) => transfer.from === myMemberId);
   const owesMe = transfers.filter((transfer) => transfer.to === myMemberId);
@@ -736,7 +740,7 @@ function GroupSettle({
               return (
                 <div key={settlement.id} className="item" style={{ cursor: 'default' }}>
                   <span className="grow">
-                    <span className="title">{other ? memberName(other) : t.settle.title}</span>
+                    <span className="title">{other ? nameOfMember(other) : t.settle.title}</span>
                   </span>
                   <span className="amount">
                     {money(BigInt(settlement.amount), settlement.currency, locale)}
@@ -831,7 +835,7 @@ function SettleHistory({
           : g.statusWaiting;
   const name = (id: string): string => {
     const member = byId.get(id);
-    return member ? memberName(member) : t.settle.title;
+    return member ? (member.id === myMemberId ? t.add.you : memberName(member)) : t.settle.title;
   };
   return (
     <section className="panel">
@@ -852,8 +856,7 @@ function SettleHistory({
                       .replace('{to}', name(row.to_member_id))}
                   </span>
                   <span className="meta">
-                    {new Date(row.initiated_at).toLocaleDateString(locale)} ·{' '}
-                    {statusLabel(row.status)}
+                    {shortDate(row.initiated_at, locale)} · {statusLabel(row.status)}
                   </span>
                 </span>
                 <span className="amount">{money(BigInt(row.amount), row.currency, locale)}</span>

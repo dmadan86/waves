@@ -36,6 +36,7 @@ import {
   ArrowLeftRight,
   Building2,
   Keyboard,
+  Ellipsis,
   LayoutGrid,
   LogOut,
   Monitor,
@@ -59,6 +60,7 @@ import { THEME_HIDDEN, useTheme, type ThemeChoice } from '@/lib/theme';
 import { WaveMark } from '@/components/WaveMark';
 import { CommandPalette, ShortcutsSheet } from '@/components/CommandPalette';
 import { shellStrings } from '@/i18n-shell';
+import { polishStrings } from '@/i18n-polish';
 import { paletteData, type PaletteData } from '@/lib/paletteData';
 import { toggleRail, useRailCollapsed } from '@/lib/railState';
 import { useShortcuts, useShortcutsEnabled, type ShortcutHandlers } from '@/lib/shortcuts';
@@ -116,6 +118,7 @@ export function Shell({
 }) {
   const { t, language } = useStrings();
   const s = shellStrings(language);
+  const pl = polishStrings(language);
   const router = useRouter();
   const pathname = usePathname();
 
@@ -142,10 +145,11 @@ export function Shell({
     Icon: SettingsIcon,
   };
 
-  // Four fit the bottom bar with Settings; Companies and Activity live in the account menu there.
+  // Four fit the bottom bar beside "More", which carries the rest (and Settings).
   const SPARE = [Section.Companies, Section.Activity];
-  const tabs = [...nav.filter((item) => !SPARE.includes(item.key)), settings];
+  const tabs = nav.filter((item) => !SPARE.includes(item.key));
   const spare = [...nav.filter((item) => SPARE.includes(item.key)), settle];
+  const more = [...spare, settings];
 
   // The one primary action follows the page: inside a group it adds to that group.
   const inGroup = /^\/g\/([^/]+)/.exec(pathname)?.[1];
@@ -177,6 +181,7 @@ export function Shell({
   );
   useShortcuts(handlers, enabled);
 
+  const railTip = useRailTip();
   const [recent, setRecent] = useState<PaletteData['groups']>([]);
   useEffect(() => {
     let live = true;
@@ -195,8 +200,8 @@ export function Shell({
         {t.a11y.skipToContent}
       </a>
       <div className="app-shell">
-        <aside className="sidebar">
-          <Link href="/" className="side-brand" aria-label="Waves">
+        <aside className="sidebar" {...railTip.handlers}>
+          <Link href="/" className="side-brand" aria-label="Waves" data-tip="Waves">
             <span className="brand-mark" aria-hidden>
               <WaveMark size={20} />
             </span>
@@ -209,7 +214,8 @@ export function Shell({
                 key={key}
                 href={href}
                 className="side-link"
-                title={label}
+                data-tip={label}
+                aria-label={label}
                 aria-current={key === current ? 'page' : undefined}
               >
                 <span className="side-ico" aria-hidden>
@@ -227,7 +233,8 @@ export function Shell({
                     key={g.id}
                     href={`/g/${g.id}`}
                     className="side-link side-group"
-                    title={g.name}
+                    data-tip={g.name}
+                    aria-label={g.name}
                     aria-current={pathname === `/g/${g.id}` ? 'page' : undefined}
                   >
                     <span className="side-ico side-emoji" aria-hidden>
@@ -246,7 +253,8 @@ export function Shell({
                 key={key}
                 href={href}
                 className="side-link"
-                title={label}
+                data-tip={label}
+                aria-label={label}
                 aria-current={key === current ? 'page' : undefined}
               >
                 <span className="side-ico" aria-hidden>
@@ -260,7 +268,7 @@ export function Shell({
               className="side-link side-toggle"
               onClick={toggleRail}
               aria-label={collapsed ? s.expandRail : s.collapseRail}
-              title={collapsed ? s.expandRail : s.collapseRail}
+              data-tip={collapsed ? s.expandRail : s.collapseRail}
             >
               <span className="side-ico" aria-hidden>
                 {collapsed ? (
@@ -350,6 +358,7 @@ export function Shell({
         </div>
       </div>
 
+      {railTip.tip}
       <nav className="bottombar" aria-label={s.mainNav}>
         {tabs.map(({ key, label, href, Icon }) => (
           <Link
@@ -362,6 +371,7 @@ export function Shell({
             <span>{label}</span>
           </Link>
         ))}
+        <MoreTab items={more} current={current} label={pl.moreTab} menuLabel={pl.moreMenu} />
       </nav>
 
       <CommandPalette
@@ -370,6 +380,129 @@ export function Shell({
         profileId={profileId}
       />
       <ShortcutsSheet open={helpOpen} onClose={() => setHelpOpen(false)} />
+    </div>
+  );
+}
+
+/**
+ * A tooltip for the icon-only rail. One element for the whole rail, positioned
+ * from the link under the pointer or keyboard focus (the rail scrolls, so a
+ * pseudo-element would be clipped). It only appears where the label is hidden,
+ * is dismissed with Escape, and the links carry their own aria-label.
+ */
+function useRailTip() {
+  const [tip, setTip] = useState<{
+    text: string;
+    top: number;
+    side: 'left' | 'right';
+    at: number;
+  } | null>(null);
+  const show = (target: EventTarget | null) => {
+    const link = (target as HTMLElement | null)?.closest?.<HTMLElement>('[data-tip]');
+    const text = link?.dataset.tip;
+    const label = link?.querySelector<HTMLElement>('.side-text');
+    // A visible label is its own tooltip.
+    if (!link || !text || (label && getComputedStyle(label).display !== 'none'))
+      return setTip(null);
+    const rect = link.getBoundingClientRect();
+    const rtl = getComputedStyle(link).direction === 'rtl';
+    setTip({
+      text,
+      top: rect.top + rect.height / 2,
+      side: rtl ? 'right' : 'left',
+      at: rtl ? window.innerWidth - rect.left + 8 : rect.right + 8,
+    });
+  };
+  const hide = () => setTip(null);
+  useEffect(() => {
+    if (!tip) return;
+    const key = (event: KeyboardEvent) => event.key === 'Escape' && setTip(null);
+    document.addEventListener('keydown', key);
+    return () => document.removeEventListener('keydown', key);
+  }, [tip]);
+  return {
+    handlers: {
+      onMouseOver: (event: React.MouseEvent) => show(event.target),
+      onMouseLeave: hide,
+      onFocus: (event: React.FocusEvent) => {
+        if ((event.target as HTMLElement).matches(':focus-visible')) show(event.target);
+      },
+      onBlur: hide,
+    },
+    tip: tip ? (
+      <div
+        role="tooltip"
+        className="rail-tip"
+        style={{ top: tip.top, [tip.side === 'left' ? 'left' : 'right']: tip.at }}
+      >
+        {tip.text}
+      </div>
+    ) : null,
+  };
+}
+
+/** The bottom bar's fifth tab: the destinations that did not fit, and Settings. */
+function MoreTab({
+  items,
+  current,
+  label,
+  menuLabel,
+}: {
+  items: Destination[];
+  current: Section;
+  label: string;
+  menuLabel: string;
+}) {
+  const [open, setOpen] = useState(false);
+  const root = useRef<HTMLDivElement>(null);
+  const pathname = usePathname();
+  const [seen, setSeen] = useState(pathname);
+  if (seen !== pathname) {
+    setSeen(pathname);
+    setOpen(false);
+  }
+  useEffect(() => {
+    if (!open) return;
+    const away = (event: PointerEvent) => {
+      if (root.current && !root.current.contains(event.target as Node)) setOpen(false);
+    };
+    const key = (event: KeyboardEvent) => event.key === 'Escape' && setOpen(false);
+    document.addEventListener('pointerdown', away);
+    document.addEventListener('keydown', key);
+    return () => {
+      document.removeEventListener('pointerdown', away);
+      document.removeEventListener('keydown', key);
+    };
+  }, [open]);
+  return (
+    <div ref={root} className="more-tab">
+      <button
+        type="button"
+        className="tab-link"
+        aria-haspopup="menu"
+        aria-expanded={open}
+        aria-current={items.some((item) => item.key === current) ? 'page' : undefined}
+        onClick={() => setOpen((was) => !was)}
+      >
+        <Ellipsis size={TAB_ICON} strokeWidth={1.75} aria-hidden />
+        <span>{label}</span>
+      </button>
+      {open ? (
+        <div role="menu" aria-label={menuLabel} className="acct-menu more-menu">
+          {items.map(({ key, label: text, href, Icon }) => (
+            <Link
+              key={key}
+              href={href}
+              role="menuitem"
+              className="acct-item"
+              aria-current={key === current ? 'page' : undefined}
+            >
+              <Icon size={BAR_ICON} strokeWidth={1.75} aria-hidden />
+              {text}
+            </Link>
+          ))}
+        </div>
+      ) : null}
     </div>
   );
 }

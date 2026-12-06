@@ -26,6 +26,7 @@ import { SkeletonRows } from '@/components/Skeleton';
 import { useStrings } from '@/i18n-context';
 import { fill, type WebStrings } from '@/i18n';
 import { friendlyError } from '@/lib/errors';
+import { shortDate } from '@/lib/dateFormat';
 import { money } from '@/lib/money';
 import { waves } from '@/lib/waves';
 
@@ -182,9 +183,9 @@ function Recurring({ groupId }: { groupId: string }) {
                       ? r.ended
                       : rule.status === 'paused'
                         ? r.paused
-                        : fill(r.next, { date: rule.next_date })}
+                        : fill(r.next, { date: shortDate(rule.next_date, locale) })}
                     {rule.last_generated_on
-                      ? ` · ${fill(r.lastAdded, { date: rule.last_generated_on })}`
+                      ? ` · ${fill(r.lastAdded, { date: shortDate(rule.last_generated_on, locale) })}`
                       : ''}
                   </span>
                 </span>
