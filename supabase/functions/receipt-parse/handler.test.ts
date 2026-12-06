@@ -393,3 +393,43 @@ describe('company image isolation', () => {
     expect(t.rpcLog).toHaveLength(0);
   });
 });
+
+describe('receipt-parse without a group (capture screen)', () => {
+  const loose = (body: Record<string, unknown> = {}) =>
+    new Request('https://x/receipt-parse', {
+      method: 'POST',
+      body: JSON.stringify({ imageBase64: 'AAAA', imageMime: 'image/jpeg', ...body }),
+    });
+
+  it('reads an inline photo, takes one scan from the monthly quota, records nothing', async () => {
+    const t = setup();
+    const res = await handleReceiptParse(loose(), t.deps);
+    const body = await res.json();
+    expect(body.receiptId).toBeNull();
+    expect(body.status).toBe('parsed');
+    expect(body.quota).toEqual({ used: 1, limit: 20 });
+    expect(t.fetchMock).toHaveBeenCalledTimes(1);
+    expect(t.rpcLog.map((c) => c.name)).toEqual(['waves_receipt_scan_reserve']);
+    expect(t.caller.rpc).not.toHaveBeenCalledWith('waves_my_member_id', expect.anything());
+  });
+
+  it('still refuses at the monthly quota, before the model', async () => {
+    const t = setup({ used: 20, limit: 20 });
+    await expect(handleReceiptParse(loose(), t.deps)).rejects.toMatchObject({
+      status: 429,
+      code: 'SCAN_QUOTA_REACHED',
+    });
+    expect(t.fetchMock).not.toHaveBeenCalled();
+  });
+
+  it('refuses a stored-image path, a bad image type, or nothing to read', async () => {
+    const t = setup();
+    for (const extra of [{ storagePath: 'g1/r.jpg' }, { imageMime: 'text/html' }]) {
+      await expect(handleReceiptParse(loose(extra), t.deps)).rejects.toMatchObject({ status: 400 });
+    }
+    await expect(
+      handleReceiptParse(loose({ imageBase64: undefined }), t.deps),
+    ).rejects.toMatchObject({ code: 'NOTHING_TO_PARSE' });
+    expect(t.fetchMock).not.toHaveBeenCalled();
+  });
+});
