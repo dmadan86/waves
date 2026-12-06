@@ -389,6 +389,23 @@ describe('telegram-bot webhook', () => {
       expect(chats.get(-100)?.source).toBe('A'.repeat(64));
     });
 
+    it('says busy at the daily cap and records nothing', async () => {
+      const { store, events, chats } = fakeStore();
+      await handleTelegram(
+        post(startgroup('hn')),
+        deps(store, { TELEGRAM_MAX_NEW_CHATS_PER_DAY: '1' }),
+      );
+      chats.clear();
+      chats.set(-7, { groupId: 'g7', currency: 'USD', source: null });
+      events.length = 0;
+      await handleTelegram(
+        post(startgroup('hn')),
+        deps(store, { TELEGRAM_MAX_NEW_CHATS_PER_DAY: '1' }),
+      );
+      expect(sent.at(-1)?.text).toBe('Waves is busy, please try again tomorrow');
+      expect(events).toEqual([]);
+    });
+
     it('records chat_created without a source, then member_joined and expense_recorded with it', async () => {
       const { store, events } = fakeStore();
       await handleTelegram(post(startgroup('hn')), deps(store));

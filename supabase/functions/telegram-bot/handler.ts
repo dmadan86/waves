@@ -235,8 +235,13 @@ async function route(update: TgUpdate, deps: Deps, reply: Reply): Promise<void> 
     const source = verb === 'start' ? sanitizeSource(command?.[3]?.trim()) : null;
     if (source) {
       const known = await deps.store.chat(chatId);
-      if (!known)
-        await ensureChat(deps, chatId, message.chat.title ?? 'Telegram group', null, source);
+      const made = known
+        ? null
+        : await ensureChat(deps, chatId, message.chat.title ?? 'Telegram group', null, source);
+      if (made === 'busy') {
+        await reply(chatId, 'Waves is busy, please try again tomorrow');
+        return;
+      }
     }
     await reply(chatId, verb === 'help' ? HELP_TEXT : START_TEXT);
     return;
