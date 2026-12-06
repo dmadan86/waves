@@ -46,6 +46,12 @@ import { DEFAULT_MODELS, sniffImage } from '../import-screenshot/handler.ts';
 export { DEFAULT_MODELS };
 export const FEATURE = 'statement_import';
 export const CHUNK_FEATURE = 'statement_import_chunks';
+/**
+ * The Free person's one full import, for life. Metered on the same ai_usage
+ * meter (limit 1 a month) and made lifetime by also refusing when ANY month's
+ * row says it was used; a failed read refunds it, so "used" means "got a read".
+ */
+export const FREE_FEATURE = 'statement_import_free';
 
 /** The whole request body, base64 and JSON framing included. */
 export const MAX_BODY_BYTES = 12 * 1024 * 1024;
@@ -374,6 +380,7 @@ export async function handleParseStatement(request: Request, deps: Deps): Promis
   const { data: userData, error: userError } = await deps.caller.auth.getUser();
   if (userError || !userData?.user) throw fail(401, 'NOT_AUTHENTICATED', 'Sign in first');
   const profileId = userData.user.id as string;
+  const isGuest = (userData.user as { is_anonymous?: boolean }).is_anonymous === true;
 
   // The plan gate lives here, not in the app: the app only decides whether to
   // show a paywall. Also the kill switch, and never a guest.
@@ -382,9 +389,38 @@ export async function handleParseStatement(request: Request, deps: Deps): Promis
     { p_profile: profileId },
   );
   if (gateError) throw unavailable();
-  if (enabled !== true) {
+  const paid = enabled === true;
+
+  // Free: the first import is on the house, if the feature is switched on at all
+  // (the flag is the kill switch) and this account has not had its one yet.
+  let freeOpen = false;
+  let freeUsed = true;
+  if (!paid && !isGuest) {
+    const { data: flag, error: flagError } = await deps.service
+      .from('feature_flags')
+      .select('enabled')
+      .eq('key', 'statement_import')
+      .maybeSingle();
+    if (flagError) throw unavailable();
+    freeOpen = (flag as { enabled?: boolean } | null)?.enabled === true;
+    if (freeOpen) {
+      const { data: rows, error: usedError } = await deps.service
+        .from('ai_usage')
+        .select('count')
+        .eq('profile_id', profileId)
+        .eq('feature', FREE_FEATURE);
+      if (usedError) throw unavailable();
+      freeUsed = ((rows ?? []) as { count: number }[]).some((r) => r.count > 0);
+    }
+  }
+  // The app reads this to decide what to show; it is never trusted to enforce it.
+  if (body.status === true) {
+    return json({ paid, freeFirst: freeOpen && !freeUsed, freeFirstUsed: freeOpen && freeUsed });
+  }
+  if (!paid && !freeOpen) {
     throw fail(402, 'STATEMENT_IMPORT_PAID', 'Statement import is part of Waves Pro');
   }
+  const free = !paid;
 
   await deps.rateLimit(profileId);
 
@@ -402,6 +438,12 @@ export async function handleParseStatement(request: Request, deps: Deps): Promis
     }
   }
 
+  // A Free file's later requests ride on the first one's reservation (the signed
+  // continuation proves it); only a file's first request needs the free one.
+  if (free && continuation === null && freeUsed) {
+    throw fail(402, 'STATEMENT_IMPORT_PAID', 'Statement import is part of Waves Pro');
+  }
+
   // One use per FILE: only a file's first request reserves. A refund gives back
   // exactly the month the reservation named, and only while no model has been
   // asked: after that the cost is real and the use stays spent.
@@ -411,17 +453,22 @@ export async function handleParseStatement(request: Request, deps: Deps): Promis
   let refunded = false;
   let spent = false;
   const refund = async (): Promise<void> => {
-    if (refunded || spent) return;
+    if (refunded) return;
     refunded = true;
-    const give = (feature: string, q: Quota): Promise<unknown> =>
+    const give = (feature: string, q: Quota | null): Promise<unknown> =>
       Promise.resolve(
         deps.service.rpc('waves_ai_usage_refund', {
           p_profile: profileId,
           p_feature: feature,
-          p_month: q.month ?? null,
+          p_month: q?.month ?? null,
         }),
       ).catch(() => null);
-    if (fileReserved) await give(FEATURE, fileReserved);
+    // The Free person's one is given back only by the request that reserved it, and only
+    // because that request failed, so no rows reached the app. Once a chunk has returned
+    // rows the one is consumed: a continuation never refunds it.
+    if (free && fileReserved) await give(FREE_FEATURE, fileReserved);
+    if (spent) return;
+    if (fileReserved && !free) await give(FEATURE, fileReserved);
     if (chunkReserved) await give(CHUNK_FEATURE, chunkReserved);
   };
 
@@ -444,12 +491,22 @@ export async function handleParseStatement(request: Request, deps: Deps): Promis
   }
 
   if (continuation === null) {
-    const { data, error } = await deps.service.rpc('waves_statement_import_quota', {
-      p_profile: profileId,
-      p_pro_limit: PRO_MONTHLY_STATEMENT_IMPORTS,
-    });
+    const { data, error } = free
+      ? await deps.service.rpc('waves_ai_usage_reserve', {
+          p_profile: profileId,
+          p_feature: FREE_FEATURE,
+          p_limit: 1,
+        })
+      : await deps.service.rpc('waves_statement_import_quota', {
+          p_profile: profileId,
+          p_pro_limit: PRO_MONTHLY_STATEMENT_IMPORTS,
+        });
     quota = data as Quota | null;
     if (error || !quota || typeof quota.allowed !== 'boolean') throw unavailable();
+    // Two first requests at once: the meter lets one through; the other is as good as used.
+    if (!quota.allowed && free) {
+      throw fail(402, 'STATEMENT_IMPORT_PAID', 'Statement import is part of Waves Pro');
+    }
     if (!quota.allowed) {
       return json(
         {
@@ -626,6 +683,7 @@ export async function handleParseStatement(request: Request, deps: Deps): Promis
       warnings: extraction.warnings,
       balance: { checked: balance.checked, failed: balance.failed },
       quota: quota ? { used: quota.used, limit: quota.limit } : null,
+      tier: free ? 'free' : 'pro',
       continuation:
         continuation ??
         (await issueContinuation(secret, profileId, importId, started + CONTINUATION_TTL_MS)),

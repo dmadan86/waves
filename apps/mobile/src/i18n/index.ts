@@ -7482,6 +7482,8 @@ export interface UiStrings {
     consent: string;
     pdfNotYet: string;
     freeNote: string;
+    freeFirst: string;
+    freeFirstUpsell: string;
     previewsLeft: string;
     noPreviewsLeft: string;
     reading: string;
@@ -16633,6 +16635,8 @@ const en: UiStrings = {
     pdfNotYet:
       'PDF statements are not supported in this version yet. Download the CSV or Excel version from your bank, or use a screenshot.',
     freeNote: 'Free shows a preview of your statement. Pro imports it.',
+    freeFirst: 'Your first statement is free',
+    freeFirstUpsell: 'Import every month with Pro',
     previewsLeft: '{n} previews left this month',
     noPreviewsLeft: 'You have used your previews this month.',
     reading: 'Reading your statement',
@@ -25771,6 +25775,8 @@ const ta: UiStrings = {
     pdfNotYet:
       'PDF கணக்கு விவரங்கள் இந்த பதிப்பில் இன்னும் ஆதரிக்கப்படவில்லை. உங்கள் வங்கியிலிருந்து CSV அல்லது Excel பதிவிறக்கிக் கொள்ளுங்கள், அல்லது ஸ்கிரீன்ஷாட் பயன்படுத்துங்கள்.',
     freeNote: 'இலவசம் உங்கள் கணக்கு விவரத்தின் முன்னோட்டத்தை காட்டும். Pro இதை இறக்குமதி செய்யும்.',
+    freeFirst: 'உங்கள் முதல் கணக்கு விவரம் இலவசம்',
+    freeFirstUpsell: 'ஒவ்வொரு மாதமும் இறக்குமதி செய்ய Pro',
     previewsLeft: 'இந்த மாதம் {n} முன்னோட்டங்கள் மீதமுள்ளன',
     noPreviewsLeft: 'இந்த மாதம் உங்கள் முன்னோட்டங்கள் தீர்ந்துவிட்டன.',
     reading: 'உங்கள் கணக்கு விவரம் படிக்கப்படுகிறது',
@@ -34801,6 +34807,8 @@ const hi: UiStrings = {
     pdfNotYet:
       'PDF स्टेटमेंट अभी इस वर्ज़न में समर्थित नहीं हैं। अपने बैंक से CSV या Excel वर्ज़न डाउनलोड करें, या स्क्रीनशॉट इस्तेमाल करें।',
     freeNote: 'Free में आपके स्टेटमेंट का प्रीव्यू दिखता है। Pro उसे इम्पोर्ट करता है।',
+    freeFirst: 'आपका पहला स्टेटमेंट मुफ़्त है',
+    freeFirstUpsell: 'हर महीने इम्पोर्ट करें, Pro के साथ',
     previewsLeft: 'इस महीने {n} प्रीव्यू बाकी हैं',
     noPreviewsLeft: 'इस महीने के आपके प्रीव्यू खत्म हो गए हैं।',
     reading: 'आपका स्टेटमेंट पढ़ा जा रहा है',
@@ -44329,6 +44337,8 @@ const ar: UiStrings = {
     pdfNotYet:
       'ملفات PDF غير مدعومة في هذا الإصدار بعد. نزّل نسخة CSV أو Excel من بنكك أو استخدم لقطة شاشة.',
     freeNote: 'تعرض الخطة المجانية معاينة لكشفك. وتقوم Pro باستيراده.',
+    freeFirst: 'كشفك الأول مجاني',
+    freeFirstUpsell: 'استورد كل شهر مع Pro',
     previewsLeft: 'تبقّت {n} معاينات هذا الشهر',
     noPreviewsLeft: 'استخدمت معاينات هذا الشهر.',
     reading: 'جارٍ قراءة كشفك',

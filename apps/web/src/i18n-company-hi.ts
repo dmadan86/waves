@@ -1313,6 +1313,8 @@ export const meHi: MeStrings = {
     freeSummary: '{count} लेन-देन, {spent} खर्च। पहले तीन:',
     freeLeft: 'इस महीने बचे मुफ़्त प्रीव्यू: {n}',
     upgradeTitle: 'Pro से पूरा स्टेटमेंट इम्पोर्ट करें',
+    freeFirst: 'आपका पहला स्टेटमेंट मुफ़्त है',
+    freeFirstUpsell: 'हर महीने इम्पोर्ट करें, Pro के साथ',
     upgradeBody: 'Pro हर पंक्ति जाँचता है और आपकी चुनी हुई पंक्तियाँ आपके खाते में जोड़ देता है।',
     upgrade: 'Pro देखें',
     reviewTitle: '{count} पंक्तियाँ जाँचें',
