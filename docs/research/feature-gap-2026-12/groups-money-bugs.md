@@ -43,29 +43,24 @@ A trigger rather than editing `waves_delete_my_account` because that function ca
 
 **Test.** `packages/db` scenario: two members, admin leaves, other becomes admin; admin deletes account, same; sole member leaves, no error; a second admin exists, nobody is promoted.
 
-## B-259: both sides record the same payment while offline
+## B-259: both sides record the same payment while offline (NOT shipped; the first design was unsafe)
 
-**What happens.** The payer's phone and the receiver's phone each mint their own `client_mutation_id` (`submitGuard` in `components/settle/SettleBody.tsx` hands out a random id per tap). `waves_record_settlement` dedupes only on that id, so two phones give two settlements for one real payment: the balance flips by the same amount again.
+**What happens.** The payer's phone and the receiver's phone each mint their own `client_mutation_id`, and `waves_record_settlement` dedupes only on that id, so two phones give two settlements for one real payment.
 
-**Proposal.** Make the two phones mint the _same_ id for the same payment, and let the server's existing idempotency do the rest.
+**Why the first proposal was withdrawn.** It derived the request id from the payment's content (group, payer, payee, currency, amount, day, and how many identical rows the phone knew of). Review found it unsafe:
 
-1. Client, no SQL: the id for a transfer is a UUID v5 over `group | from | to | currency | amount | paidAt | n`, where `n` is how many settlements with the identical tuple the local mirror already holds. Two phones offline with the same mirror compute the same `n`, so the same id. A genuine second payment of the same amount on the same day, made after the first synced, has `n + 1` and gets its own id. Add the derivation next to `createSubmitGuard`, with a unit test of both cases.
-2. Server: today, when the id already exists, the RPC returns the existing row and stops. If the caller is the receiver and the existing row is still `initiated`, it should confirm it (the receiver's say-so is the confirmation, ADR-007). Hunk, inside the `IF p_client_mutation_id IS NOT NULL THEN ... IF FOUND THEN` block, replacing the bare `RETURN v_parties.id;`:
+- A stale phone that has not yet seen an earlier identical payment derives the id of that earlier one, so a real second payment of the same amount is silently swallowed. Losing a payment is worse than showing one twice.
+- Two phones either side of midnight, or in different timezones, derive different ids for one payment, so the duplicate is not caught either.
+- Both phones sending the same `clientMutationId` for different queued mutations hits the sync function's `MUTATION_ID_CONFLICT`.
 
-```sql
-      IF v_actor = p_to_member_id AND v_parties.status = 'initiated' THEN
-        UPDATE public.settlements SET status = 'confirmed' WHERE id = v_parties.id;
-        INSERT INTO public.activity_log (group_id, actor_member_id, verb, object_type, object_id, payload)
-        VALUES (p_group_id, v_actor, 'confirmed', 'settlement', v_parties.id, '{}'::jsonb);
-      END IF;
-      RETURN v_parties.id;
-```
+**What a safe design needs.**
 
-The migration is a `CREATE OR REPLACE` of the full `20270118090000` body with that hunk (same 11-argument signature, so no overload and no drop). The reverse order (receiver synced first, payer second) already works: the id is found, the row is already `confirmed`, and the payer gets the same id back.
+1. A per-payment id that is minted once and persisted with the queued mutation (as now), never recomputed from content.
+2. Reconciliation as an explicit server step: when a second report arrives for the same group, pair, currency and amount within a short window and the other party recorded the first, the server does not merge. It flags both rows as "possibly the same payment".
+3. The payee decides: a "Same payment?" prompt on the row ("Ravi says he paid you 500; you also marked 500 received. Same payment?"). Yes merges (the later row is cancelled with an activity entry); No keeps both. Nothing is merged without a person saying so.
+4. Tests: a real second payment is never merged; both orders offline; across midnight; the answer survives a retry.
 
-**Why not "same payer, payee, amount and day within a window" on the server.** It would swallow a real second payment of the same amount (rent paid twice in a day is rare but real), which is wrong money. A shared id only collapses what the two phones agreed was one payment.
-
-**Needs a check on two phones.** The backlog entry says the double was seen, but nobody has run it on two real devices since the receiver-records-confirmed change. Run the offline case first; if the receiver's confirm already merges it, step 2 is all that is left to verify.
+Until then the double record is visible and fixable by the payee (the duplicate can be withdrawn or disputed), which is the failure that loses no money.
 
 ## B-368: part-payment notice uses the wrong total under simplify
 
@@ -93,6 +88,11 @@ Note the cap uses the payer's gross pairwise debts to _anyone_, since under simp
 3. Client: `useRecordSettlement` / `recordSettlement` in `data/api.ts` pass `p_owed` from the transfer; `SettleBody.record` already holds the transfer. Add `owed` to the queued mutation payload with a default so a queued old-shape mutation still replays. Unit test beside `partial.test.ts`.
 
 **Alternative with no migration:** record the omission as an accepted limitation, as the backlog allows. It costs a notice that is sometimes missing, nothing else.
+
+## What was built (PR for B-242 and B-368)
+
+- B-242 ships as proposed with two changes from review: **company groups are excluded** (promoting the longest-standing crew member would expose coworkers' entries; a company keeps an explicit successor, and its own guard already refuses a sole owner leaving), and the check runs under a **per-group advisory lock** so two admins leaving at once cannot both skip promotion.
+- B-368 ships with two changes: a payment in full of the tapped transfer sends `p_owed = p_amount`, which now always overrides the pairwise figure (so no false "of 100" notice), and the cap is the **payer's own** gross debt in the group and currency, not the group-wide total, so the notice cannot show anybody else's debt. A transfer larger than the payer's own debt (a family head paying for a family) gets no notice rather than a wrong one.
 
 ## Order and risk
 

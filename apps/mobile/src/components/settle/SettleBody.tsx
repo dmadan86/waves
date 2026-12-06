@@ -30,7 +30,16 @@ import {
   type Receivable,
   fallbackCurrency,
 } from '@waves/core';
-import { Callout, IconButton, directionalIcon, iconSize, Row, Text, useTheme } from '@waves/ui';
+import {
+  Callout,
+  IconButton,
+  directionalIcon,
+  hapticSuccess,
+  iconSize,
+  Row,
+  Text,
+  useTheme,
+} from '@waves/ui';
 
 import { useBlockedUsers } from '@/data/blocked';
 import {
@@ -206,6 +215,7 @@ export function useSettleFlow(
             allocations: allocation.allocations,
             clientMutationId: id,
           });
+          hapticSuccess();
           setRecorded((previous) => ({ n: (previous?.n ?? 0) + 1 }));
           onRecorded();
         } catch (caught) {
@@ -470,8 +480,6 @@ export type SettleItem =
       readonly key: string;
       readonly text: string;
       readonly done: boolean;
-      /** The success haptic with the check: only when a payment was just recorded. */
-      readonly haptic?: boolean;
       /** The calm "All settled" card rather than a one-line note. */
       readonly card?: boolean;
     }
@@ -578,7 +586,6 @@ function buildSettleItems(flow: SettleFlow): SettleItem[] {
       key: 'settle-note',
       text: flow.hasActivity ? t.allSettled : t.group.noBalancesYet,
       done: flow.hasActivity,
-      haptic: flow.recorded != null,
       card: flow.hasActivity,
     });
   else if (flow.recorded)
@@ -587,7 +594,6 @@ function buildSettleItems(flow: SettleFlow): SettleItem[] {
       key: `settle-recorded-${flow.recorded.n}`,
       text: t.misc.paymentRecordedToast,
       done: true,
-      haptic: true,
     });
   if (flow.error) items.push({ kind: 'settle-error', key: 'settle-error', text: flow.error });
 
@@ -802,11 +808,11 @@ export const SettleItemRow = memo(function SettleItemRow({
   const { t, locale } = useStrings();
   switch (item.kind) {
     case 'settle-note': {
-      // The check carries the success haptic only when a payment was just recorded; this row
-      // also mounts when a settled group is merely opened.
+      // No haptic here: this row also mounts when a settled group is merely opened. The success
+      // haptic fires once, when the payment is written.
       const note = (
         <Row style={{ alignItems: 'center', gap: theme.spacing.xs }}>
-          {item.done ? <DoneMoment haptic={item.haptic === true} size={iconSize.md} /> : null}
+          {item.done ? <DoneMoment haptic={false} size={iconSize.md} /> : null}
           <Text variant="body" tone={item.card ? undefined : 'muted'}>
             {item.text}
           </Text>

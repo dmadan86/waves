@@ -348,7 +348,11 @@ const ActivityFeedRow = memo(function ActivityFeedRow({
         (view.undoBatchId && view.groupId) || undo.error || (view.restoreId && view.groupId) ? (
           <>
             {view.restoreId && view.groupId ? (
-              <RestoreButton groupId={view.groupId} expenseId={view.restoreId} />
+              <RestoreButton
+                key={view.restoreId}
+                groupId={view.groupId}
+                expenseId={view.restoreId}
+              />
             ) : null}
             {view.undoBatchId && view.groupId ? (
               <Button

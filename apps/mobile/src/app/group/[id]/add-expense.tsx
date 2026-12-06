@@ -1039,12 +1039,28 @@ function AddExpenseScreen() {
       setBalanceDueDate(seeded.balanceDueDate);
       setParticipants(seeded.participants);
       setSplitKind(seeded.splitKind);
+      if (duplicating && ['adjustment', 'itemized', 'units'].includes(version.split_type)) {
+        // The form cannot rebuild these from items, and reading them as equal would change who owes
+        // what (80/20 becoming 50/50): the copy keeps the saved shares, exactly.
+        setSplitKind(SplitKind.Exact);
+        setExacts(
+          Object.fromEntries(
+            version.shares.map((share) => [
+              share.member_id,
+              formatMinorInput(BigInt(share.amount), seeded.currency as CurrencyCode),
+            ]),
+          ),
+        );
+      }
+      // A pooled household does not split a new bill unless asked; a copy of a split bill stays split.
+      if (duplicating && poolDefault) setSplitThis(true);
       setSplitBy(version.split_type === 'units' ? 'families' : 'people');
       setSavedUnits(seeded.savedUnits ?? null);
       setFamilyBySize(seeded.savedUnits?.bySize ?? false);
       setWeights(seeded.weights);
       setPercents(seeded.percents);
-      setExacts(seeded.exacts);
+      if (!(duplicating && ['adjustment', 'itemized', 'units'].includes(version.split_type)))
+        setExacts(seeded.exacts);
     } else {
       const everyone = (members.data ?? []).map((member) => member.id);
       // Only a real other member narrows the split; anything else keeps everyone.

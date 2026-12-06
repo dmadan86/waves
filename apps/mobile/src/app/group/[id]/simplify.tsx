@@ -251,7 +251,13 @@ function SimplifyScreen() {
     ].filter((row): row is { key: string; label: string; amount: string } => Boolean(row));
     return {
       title: t.tripInsights.recap,
-      total: `${fmt(block.totalMinor)} · ${fill(t.tripInsights.expenseCount, { n: String(block.expenseCount) })}`,
+      // Every currency's subtotal and count: the picture never drops a currency the trip was billed in.
+      total: blocks
+        .map(
+          (b) =>
+            `${formatParts({ minor: b.totalMinor, currency: b.currency as CurrencyCode }, { locale, trimZeros: true }).text} · ${fill(t.tripInsights.expenseCount, { n: String(b.expenseCount) })}`,
+        )
+        .join(' + '),
       rows,
     };
   }, [expenses.rows, group.data, locale, nameOf, t]);

@@ -19,7 +19,7 @@ import { AmountField, Button, Card, ProgressBar, Row, Screen, Text, useTheme } f
 import { PlainHeader } from '@/components/standard';
 import { CategoryBudgets } from '@/components/CategoryBudgets';
 import { withScenicGroup } from '@/components/ScenicScope';
-import { useGroup, useGroupBudget, useSetGroupBudget } from '@/data/hooks';
+import { toLedgerSnapshots, useGroup, useGroupBudget, useSetGroupBudget } from '@/data/hooks';
 import { todayIso } from '@/data/personal';
 import { isViewer } from '@/data/types';
 import { fill, useStrings } from '@/i18n';
@@ -37,7 +37,9 @@ function HouseholdBudgetScreen() {
   const { group, members, expenses } = useGroup(groupId);
   const budget = useGroupBudget(groupId);
   const setBudget = useSetGroupBudget(groupId);
-  const currency = group.data?.default_currency ?? fallbackCurrency();
+  const groupCurrency = group.data?.default_currency ?? fallbackCurrency();
+  // A trip's budget keeps the currency it was set in.
+  const currency = (group.data?.type === 'trip' && budget.data?.currency) || groupCurrency;
   const current = budget.data?.amountMinor ?? null;
   const isAdmin = (members.data ?? []).some(
     (member) => isViewer(member, viewerId) && member.role === 'admin',
@@ -58,10 +60,15 @@ function HouseholdBudgetScreen() {
       amountMinor: BigInt(row.currentVersion!.amount),
     }));
 
-  // This month's spend in the budget's currency, against the ceiling.
-  const spent = thisMonth
-    .filter((row) => row.currency === currency)
-    .reduce((sum, row) => sum + row.amountMinor, 0n);
+  // The budget's currency, against the ceiling. A trip counts the ledger's own figures (a foreign bill
+  // with a recorded rate counts in the group currency); a household counts this month's.
+  const spent = isTrip
+    ? toLedgerSnapshots(expenses.rows, group.data)
+        .filter((row) => !row.deletedAt && row.currency === currency)
+        .reduce((sum, row) => sum + row.amount, 0n)
+    : thisMonth
+        .filter((row) => row.currency === currency)
+        .reduce((sum, row) => sum + row.amountMinor, 0n);
 
   const save = async (next: bigint | null): Promise<void> => {
     setError(null);
