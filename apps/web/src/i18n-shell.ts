@@ -1,11 +1,10 @@
 /**
- * The words the app shell added (palette, shortcuts, group panel, rail).
- *
- * shortcut: English only for ta/hi/ar (they read the English), kept out of
- * i18n.ts so the four-language interface is not touched while other branches
- * edit it; translate when the strings settle.
+ * The words the app shell added (palette, shortcuts, group panel, rail), in the
+ * four languages. Kept out of i18n.ts so that file is not touched while other
+ * branches edit it; the shape is closed (`ShellStrings`), so a missing key in
+ * any language is a compile error.
  */
-import type { Language } from '@/i18n';
+import { Language } from '@/i18n';
 
 const en = {
   search: 'Search',
@@ -21,14 +20,12 @@ const en = {
   headGoTo: 'Go to',
   inGroup: 'in {group}',
   settleUp: 'Settle up',
-  more: 'More',
   moreLabel: 'More for this group',
   collapseRail: 'Collapse sidebar',
   expandRail: 'Expand sidebar',
   recentGroups: 'Recent groups',
   mainNav: 'Main',
   shortcutsTitle: 'Keyboard shortcuts',
-  shortcutsHint: 'Shortcuts',
   scAddExpense: 'Add an expense',
   scNewGroup: 'New group',
   scPalette: 'Search and commands',
@@ -38,7 +35,6 @@ const en = {
   scGoFriends: 'Go to Friends',
   scGoActivity: 'Go to Activity',
   scGoSettings: 'Go to Settings',
-  scThen: 'then',
   prefTitle: 'Keyboard shortcuts',
   prefBody: 'Single-key shortcuts like A for a new expense. Ctrl or Cmd+K always works.',
   whoPays: 'Who pays whom',
@@ -47,14 +43,134 @@ const en = {
   quickStats: 'At a glance',
   totalSpent: 'Total spent',
   expenses: 'Expenses',
-  tabPeople: 'People',
-  tabSpending: 'Spending',
-  emptyGroupsAction: 'Start a group',
-  loadingApp: 'Loading your account',
 };
 
 export type ShellStrings = typeof en;
 
-export function shellStrings(_language: Language): ShellStrings {
-  return en;
+const ta: ShellStrings = {
+  search: 'தேடு',
+  searchHint: 'தேடு அல்லது செல்லுங்கள்…',
+  paletteTitle: 'தேடல் மற்றும் கட்டளைகள்',
+  palettePlaceholder: 'குழுக்கள், நபர்கள், செலவுகளைத் தேடுங்கள் அல்லது கட்டளையை எழுதுங்கள்',
+  paletteEmpty: 'எதுவும் பொருந்தவில்லை. ஒரு குழு, நபர் அல்லது செலவின் பெயரை முயலுங்கள்.',
+  paletteLoading: 'உங்கள் குழுக்கள் ஏற்றப்படுகின்றன…',
+  headActions: 'செயல்கள்',
+  headGroups: 'குழுக்கள்',
+  headPeople: 'நபர்கள்',
+  headExpenses: 'செலவுகள்',
+  headGoTo: 'செல்ல',
+  inGroup: '{group} குழுவில்',
+  settleUp: 'கணக்கைத் தீர்க்க',
+  moreLabel: 'இந்தக் குழுவுக்கான மேலும்',
+  collapseRail: 'பக்கப்பட்டியைச் சுருக்கு',
+  expandRail: 'பக்கப்பட்டியை விரி',
+  recentGroups: 'சமீபத்திய குழுக்கள்',
+  mainNav: 'முதன்மை',
+  shortcutsTitle: 'விசைப்பலகை குறுக்குவழிகள்',
+  scAddExpense: 'செலவைச் சேர்',
+  scNewGroup: 'புதிய குழு',
+  scPalette: 'தேடல் மற்றும் கட்டளைகள்',
+  scHelp: 'இந்தப் பட்டியலைக் காட்டு',
+  scGoHome: 'மேலோட்டத்திற்குச் செல்',
+  scGoGroups: 'குழுக்களுக்குச் செல்',
+  scGoFriends: 'நண்பர்களுக்குச் செல்',
+  scGoActivity: 'செயல்பாட்டிற்குச் செல்',
+  scGoSettings: 'அமைப்புகளுக்குச் செல்',
+  prefTitle: 'விசைப்பலகை குறுக்குவழிகள்',
+  prefBody: 'புதிய செலவுக்கு A போன்ற ஒற்றை விசை குறுக்குவழிகள். Ctrl அல்லது Cmd+K எப்போதும் வேலை செய்யும்.',
+  whoPays: 'யார் யாருக்குச் செலுத்துவது',
+  allSquare: 'அனைவரின் கணக்கும் சரியாக உள்ளது',
+  members: 'உறுப்பினர்கள்',
+  quickStats: 'ஒரே பார்வையில்',
+  totalSpent: 'மொத்த செலவு',
+  expenses: 'செலவுகள்',
+};
+
+const hi: ShellStrings = {
+  search: 'खोजें',
+  searchHint: 'खोजें या कहीं जाएँ…',
+  paletteTitle: 'खोज और कमांड',
+  palettePlaceholder: 'समूह, लोग, खर्च खोजें या कमांड लिखें',
+  paletteEmpty: 'कुछ नहीं मिला। किसी समूह, व्यक्ति या खर्च का नाम आज़माएँ।',
+  paletteLoading: 'आपके समूह लोड हो रहे हैं…',
+  headActions: 'कार्रवाइयाँ',
+  headGroups: 'समूह',
+  headPeople: 'लोग',
+  headExpenses: 'खर्च',
+  headGoTo: 'यहाँ जाएँ',
+  inGroup: '{group} में',
+  settleUp: 'हिसाब चुकाएँ',
+  moreLabel: 'इस समूह के लिए और',
+  collapseRail: 'साइडबार छोटा करें',
+  expandRail: 'साइडबार बड़ा करें',
+  recentGroups: 'हाल के समूह',
+  mainNav: 'मुख्य',
+  shortcutsTitle: 'कीबोर्ड शॉर्टकट',
+  scAddExpense: 'खर्च जोड़ें',
+  scNewGroup: 'नया समूह',
+  scPalette: 'खोज और कमांड',
+  scHelp: 'यह सूची दिखाएँ',
+  scGoHome: 'ओवरव्यू पर जाएँ',
+  scGoGroups: 'समूहों पर जाएँ',
+  scGoFriends: 'दोस्तों पर जाएँ',
+  scGoActivity: 'गतिविधि पर जाएँ',
+  scGoSettings: 'सेटिंग्स पर जाएँ',
+  prefTitle: 'कीबोर्ड शॉर्टकट',
+  prefBody: 'नए खर्च के लिए A जैसे एक-कुंजी शॉर्टकट। Ctrl या Cmd+K हमेशा काम करता है।',
+  whoPays: 'कौन किसे भुगतान करेगा',
+  allSquare: 'सबका हिसाब बराबर है',
+  members: 'सदस्य',
+  quickStats: 'एक नज़र में',
+  totalSpent: 'कुल खर्च',
+  expenses: 'खर्च',
+};
+
+const ar: ShellStrings = {
+  search: 'بحث',
+  searchHint: 'ابحث أو انتقل إلى…',
+  paletteTitle: 'البحث والأوامر',
+  palettePlaceholder: 'ابحث في المجموعات والأشخاص والمصروفات، أو اكتب أمرًا',
+  paletteEmpty: 'لا توجد نتائج. جرّب اسم مجموعة أو شخص أو مصروف.',
+  paletteLoading: 'جارٍ تحميل مجموعاتك…',
+  headActions: 'الإجراءات',
+  headGroups: 'المجموعات',
+  headPeople: 'الأشخاص',
+  headExpenses: 'المصروفات',
+  headGoTo: 'انتقال إلى',
+  inGroup: 'في {group}',
+  settleUp: 'تسوية الحساب',
+  moreLabel: 'المزيد لهذه المجموعة',
+  collapseRail: 'طيّ الشريط الجانبي',
+  expandRail: 'توسيع الشريط الجانبي',
+  recentGroups: 'المجموعات الأخيرة',
+  mainNav: 'الرئيسية',
+  shortcutsTitle: 'اختصارات لوحة المفاتيح',
+  scAddExpense: 'إضافة مصروف',
+  scNewGroup: 'مجموعة جديدة',
+  scPalette: 'البحث والأوامر',
+  scHelp: 'عرض هذه القائمة',
+  scGoHome: 'الانتقال إلى نظرة عامة',
+  scGoGroups: 'الانتقال إلى المجموعات',
+  scGoFriends: 'الانتقال إلى الأصدقاء',
+  scGoActivity: 'الانتقال إلى النشاط',
+  scGoSettings: 'الانتقال إلى الإعدادات',
+  prefTitle: 'اختصارات لوحة المفاتيح',
+  prefBody: 'اختصارات بمفتاح واحد مثل A لمصروف جديد. يعمل Ctrl أو Cmd+K دائمًا.',
+  whoPays: 'من يدفع لمن',
+  allSquare: 'الحسابات متساوية للجميع',
+  members: 'الأعضاء',
+  quickStats: 'لمحة سريعة',
+  totalSpent: 'إجمالي الإنفاق',
+  expenses: 'المصروفات',
+};
+
+const BY_LANGUAGE: Record<Language, ShellStrings> = {
+  [Language.En]: en,
+  [Language.Ta]: ta,
+  [Language.Hi]: hi,
+  [Language.Ar]: ar,
+};
+
+export function shellStrings(language: Language): ShellStrings {
+  return BY_LANGUAGE[language];
 }

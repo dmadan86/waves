@@ -59,7 +59,6 @@ import { EmptyState } from '@/components/EmptyState';
 import { OverflowMenu, type OverflowItem } from '@/components/OverflowMenu';
 import { PageHeader } from '@/components/PageHeader';
 import { shellStrings } from '@/i18n-shell';
-import { ValueTick } from '@/components/ValueTick';
 import { Section } from '@/components/Shell';
 import { SegmentedTabs } from '@/components/SegmentedTabs';
 import { SkeletonRows } from '@/components/Skeleton';
@@ -321,8 +320,6 @@ function GroupDetail({
   );
   // Everything that is not a tab. Trip reads only where there is something behind them.
   const overflow: OverflowItem[] = [
-    { label: t.members.title, href: `/g/${groupId}/members`, className: 'menu-narrow' },
-    { label: t.insights.title, href: `/g/${groupId}/insights`, className: 'menu-narrow' },
     { label: t.invite.title, href: `/g/${groupId}/invite` },
     { label: t.groupRecurring.title, href: `/g/${groupId}/recurring` },
     ...(group.type === GroupType.Trip ? [{ label: t.plan.title, href: `/g/${groupId}/plan` }] : []),
@@ -400,17 +397,11 @@ function GroupDetail({
             { value: Face.Balances, label: t.group.tabBalances },
             { value: Face.Activity, label: t.group.tabActivity },
           ]}
-          trailing={
-            <>
-              <Link className="tab-link-out" href={`/g/${groupId}/members`}>
-                {t.members.title}
-              </Link>
-              <Link className="tab-link-out" href={`/g/${groupId}/insights`}>
-                {t.insights.title}
-              </Link>
-              <OverflowMenu label={sh.moreLabel} items={overflow} />
-            </>
-          }
+          links={[
+            { href: `/g/${groupId}/members`, label: t.members.title },
+            { href: `/g/${groupId}/insights`, label: t.insights.title },
+          ]}
+          trailing={<OverflowMenu label={sh.moreLabel} items={overflow} />}
         />
 
         {face === Face.Expenses && household ? (
@@ -728,20 +719,6 @@ function GroupDetail({
 
         <section className="gp-section gp-more">
           <h2 className="gp-head">{sh.quickStats}</h2>
-          <div className="detail-field">
-            <span className="k">{t.dash.yourNet}</span>
-            <span className="v">
-              <span className={`amount ${myNet > 0n ? 'pos' : myNet < 0n ? 'neg' : 'zero'}`}>
-                <ValueTick
-                  text={
-                    myNet === 0n
-                      ? t.dash.settledUp
-                      : `${myNet > 0n ? '+' : '−'}${money(myNet < 0n ? -myNet : myNet, currency, locale)}`
-                  }
-                />
-              </span>
-            </span>
-          </div>
           <div className="detail-field">
             <span className="k">{sh.totalSpent}</span>
             <span className="v">{money(totalSpent, currency, locale)}</span>

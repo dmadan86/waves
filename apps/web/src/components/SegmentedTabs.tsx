@@ -15,6 +15,7 @@
  */
 
 import { useRef, type ReactNode } from 'react';
+import Link from 'next/link';
 
 export interface Tab<T extends string> {
   value: T;
@@ -28,6 +29,7 @@ export function SegmentedTabs<T extends string>({
   value,
   onChange,
   label,
+  links,
   trailing,
 }: {
   tabs: readonly Tab<T>[];
@@ -35,7 +37,9 @@ export function SegmentedTabs<T extends string>({
   onChange: (next: T) => void;
   /** Names the set for a screen reader — "Group views", not "Tabs". */
   label: string;
-  /** Links and menus that sit in the same bar, after the tabs. */
+  /** Destinations styled as tabs in the same pill bar (they navigate, so they are not tabs). */
+  links?: readonly { href: string; label: string }[];
+  /** A menu after the bar. */
   trailing?: ReactNode;
 }) {
   const strip = useRef<HTMLDivElement>(null);
@@ -66,8 +70,14 @@ export function SegmentedTabs<T extends string>({
     strip.current?.querySelectorAll<HTMLButtonElement>('[role="tab"]')[next]?.focus();
   }
 
-  const bar = (
-    <div ref={strip} role="tablist" aria-label={label} className="tabs" onKeyDown={onKeyDown}>
+  const tablist = (
+    <div
+      ref={strip}
+      role="tablist"
+      aria-label={label}
+      className={links?.length ? 'tabs-inner' : 'tabs'}
+      onKeyDown={onKeyDown}
+    >
       {tabs.map((tab) => {
         const selected = tab.value === value;
         return (
@@ -91,6 +101,18 @@ export function SegmentedTabs<T extends string>({
         );
       })}
     </div>
+  );
+  const bar = links?.length ? (
+    <div className="tabs">
+      {tablist}
+      {links.map((link) => (
+        <Link key={link.href} href={link.href} className="tab">
+          {link.label}
+        </Link>
+      ))}
+    </div>
+  ) : (
+    tablist
   );
   if (!trailing) return bar;
   return (

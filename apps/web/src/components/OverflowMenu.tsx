@@ -12,8 +12,6 @@ import { MoreHorizontal } from 'lucide-react';
 export interface OverflowItem {
   label: string;
   href: string;
-  /** `menu-narrow`: only shown where the bar has dropped the link itself. */
-  className?: string;
 }
 
 export function OverflowMenu({ label, items }: { label: string; items: OverflowItem[] }) {
@@ -67,7 +65,7 @@ export function OverflowMenu({ label, items }: { label: string; items: OverflowI
               key={item.href}
               href={item.href}
               role="menuitem"
-              className={`acct-item ${item.className ?? ''}`}
+              className="acct-item"
               onClick={() => setOpen(false)}
             >
               {item.label}
