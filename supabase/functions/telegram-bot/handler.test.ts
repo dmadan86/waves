@@ -12,17 +12,23 @@ import {
 
 /** An in-memory ledger standing in for the database. */
 function fakeStore() {
-  const chats = new Map<number, { groupId: string; currency: string }>();
+  const chats = new Map<number, { groupId: string; currency: string; source: string | null }>();
+  const events: { name: string; props: Record<string, string | number> }[] = [];
+  let failEvents = false;
   const links = new Map<string, string>();
   const tokens = new Map<string, string>();
   const members: (MemberRow & { groupId: string })[] = [];
   const expenses: (ApplyExpenseInput & { deleted?: boolean })[] = [];
   const store: Store = {
     chat: vi.fn(async (id) => chats.get(id) ?? null),
-    createChat: vi.fn(async (id, _t, currency) => {
-      chats.set(id, { groupId: `g${id}`, currency });
+    createChat: vi.fn(async (id, _t, currency, source) => {
+      chats.set(id, { groupId: `g${id}`, currency, source });
       return `g${id}`;
     }),
+    recordEvent: async (name, props) => {
+      if (failEvents) throw Object.assign(new Error('db'), { code: '23514' });
+      events.push({ name, props });
+    },
     members: vi.fn(async (g) => members.filter((m) => m.groupId === g)),
     linkedMember: vi.fn(async (c, u) => links.get(`${c}:${u}`) ?? null),
     addGhost: async (c, g, u, name) => {
@@ -64,7 +70,16 @@ function fakeStore() {
       if (row) Object.assign(row, { rail, handle });
     },
   };
-  return { store, members, expenses };
+  return {
+    store,
+    members,
+    expenses,
+    events,
+    chats,
+    failEvents: () => {
+      failEvents = true;
+    },
+  };
 }
 
 let sent: { chat_id: number; text: string }[];
@@ -336,6 +351,94 @@ describe('telegram-bot webhook', () => {
       members[0]!.isGhost = false;
       await handleTelegram(post(dm('/start claim_-100', 1)), deps(store, env));
       expect(sent.at(-1)?.text).toContain('could not find you');
+    });
+  });
+
+  describe('first-party events', () => {
+    const env = { CLAIM_TOKEN_SECRET: 'k', TELEGRAM_BOT_USERNAME: 'WavesBot' };
+    const startgroup = (payload: string): TgUpdate => say(`/start ${payload}`, 1, 'Madan', 5);
+    const names = (events: { name: string }[]) => events.map((e) => e.name);
+
+    it('stores the startgroup payload as the chat source and records bot_chat_created', async () => {
+      const { store, events, chats } = fakeStore();
+      await handleTelegram(post(startgroup('reddit_dec-26')), deps(store));
+      expect(chats.get(-100)?.source).toBe('reddit_dec-26');
+      expect(events).toEqual([{ name: 'bot_chat_created', props: { source: 'reddit_dec-26' } }]);
+      // A later /start with another payload does not overwrite or recount.
+      await handleTelegram(post(startgroup('other')), deps(store));
+      expect(chats.get(-100)?.source).toBe('reddit_dec-26');
+      expect(events).toHaveLength(1);
+    });
+
+    it.each(['has space', 'x'.repeat(65), 'a/b', 'caf\u00e9'])(
+      'drops an unsafe payload (%s): no chat, no event, plain reply',
+      async (payload) => {
+        const { store, events, chats } = fakeStore();
+        await handleTelegram(post(startgroup(payload)), deps(store));
+        expect(chats.size).toBe(0);
+        expect(events).toEqual([]);
+        expect(sent).toHaveLength(1);
+      },
+    );
+
+    it('accepts a 64 character payload and a bare /start creates nothing', async () => {
+      const { store, chats } = fakeStore();
+      await handleTelegram(post(say('/start')), deps(store));
+      expect(chats.size).toBe(0);
+      await handleTelegram(post(startgroup('A'.repeat(64))), deps(store));
+      expect(chats.get(-100)?.source).toBe('A'.repeat(64));
+    });
+
+    it('records chat_created without a source, then member_joined and expense_recorded with it', async () => {
+      const { store, events } = fakeStore();
+      await handleTelegram(post(startgroup('hn')), deps(store));
+      await handleTelegram(post(say('/join', 1, 'Madan', 6)), deps(store));
+      await handleTelegram(post(say('/join', 2, 'Sam', 7)), deps(store));
+      await handleTelegram(post(say('/join', 2, 'Sam', 8)), deps(store));
+      await handleTelegram(post(say('I paid 300 for Airbnb', 1, 'Madan', 9)), deps(store));
+      expect(events).toEqual([
+        { name: 'bot_chat_created', props: { source: 'hn' } },
+        { name: 'bot_member_joined', props: { source: 'hn', via: 'join' } },
+        { name: 'bot_member_joined', props: { source: 'hn', via: 'join' } },
+        { name: 'bot_expense_recorded', props: { source: 'hn', members: 2 } },
+      ]);
+    });
+
+    it('a chat made by a first message has no source key', async () => {
+      const { store, events } = fakeStore();
+      await handleTelegram(post(say('/join')), deps(store));
+      expect(events[0]).toEqual({ name: 'bot_chat_created', props: {} });
+    });
+
+    it('records bot_claim_opened only when a link is actually issued', async () => {
+      const { store, events } = fakeStore();
+      const dm = (user: number): TgUpdate => ({
+        update_id: 9,
+        message: {
+          text: '/start claim_-100',
+          from: { id: user, first_name: 'X' },
+          chat: { id: user, type: 'private' },
+        },
+      });
+      await handleTelegram(post(startgroup('hn')), deps(store, env));
+      await handleTelegram(post(say('/join')), deps(store, env));
+      await handleTelegram(post(dm(77)), deps(store, env));
+      expect(names(events)).not.toContain('bot_claim_opened');
+      await handleTelegram(post(dm(1)), deps(store, env));
+      expect(events.at(-1)).toEqual({ name: 'bot_claim_opened', props: { source: 'hn' } });
+    });
+
+    it('an event failure never breaks the reply or the write', async () => {
+      const { store, expenses, failEvents } = fakeStore();
+      failEvents();
+      const spy = vi.spyOn(console, 'error').mockImplementation(() => {});
+      await handleTelegram(post(say('/join')), deps(store, env));
+      expect(sent.at(-1)?.text).toContain('Added Madan');
+      await handleTelegram(post(say('I paid 300 for Airbnb', 1, 'Madan', 2)), deps(store, env));
+      expect(sent.at(-1)?.text).toContain('Recorded: Airbnb');
+      expect(expenses).toHaveLength(1);
+      expect(spy).toHaveBeenCalledWith('telegram-bot event failed', '23514');
+      spy.mockRestore();
     });
   });
 
