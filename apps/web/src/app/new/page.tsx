@@ -67,6 +67,8 @@ function NewGroup({ profileId }: { profileId: string }) {
   const [extras, setExtras] = useState<GroupExtras>(EMPTY_EXTRAS);
   const [ownEmoji, setOwnEmoji] = useState('');
   const [sources, setSources] = useState<GroupRow[]>([]);
+  // Minted once, so a create whose reply was lost is replayed, not repeated.
+  const [newGroupId] = useState(() => crypto.randomUUID());
   const [made, setMade] = useState<string | null>(null);
   const [left, setLeft] = useState<{ details: boolean; people: string[] } | null>(null);
   const [busy, setBusy] = useState(false);
@@ -143,6 +145,7 @@ function NewGroup({ profileId }: { profileId: string }) {
           currency,
           emoji,
           simplify,
+          groupId: newGroupId,
         });
       } catch (caught) {
         setError(

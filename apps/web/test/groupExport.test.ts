@@ -26,6 +26,9 @@ describe('spreadsheet safety and totals', () => {
     for (const start of ['=', '+', '-', '@', '\t', '\r'])
       expect(neutraliseCell(`${start}SUM(A1)`)).toBe(`'${start}SUM(A1)`);
     expect(neutraliseCell('Dinner')).toBe('Dinner');
+    expect(neutraliseCell(' =1+1')).toBe("' =1+1");
+    expect(neutraliseCell('-12.50')).toBe('-12.50');
+    expect(neutraliseCell('-1+2')).toBe("'-1+2");
     expect(csvCell('=HYPERLINK("x")')).toBe(`"'=HYPERLINK(""x"")"`);
   });
 

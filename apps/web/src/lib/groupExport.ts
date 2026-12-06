@@ -47,7 +47,9 @@ const SECTION = {
  * Prefixing a single quote makes it text in Excel, Sheets and Numbers alike.
  */
 export function neutraliseCell(value: string): string {
-  return /^[=+\-@\t\r]/.test(value) ? `'${value}` : value;
+  // A formatter-made negative amount is a number, not a formula.
+  if (/^-[\d,]+(\.\d+)?$/.test(value)) return value;
+  return /^\s*[=+\-@]|^[\t\r]/.test(value) ? `'${value}` : value;
 }
 
 /** One CSV field: formula-neutralised, then quoted. */

@@ -1033,6 +1033,8 @@ export function createWavesClient({ supabase, r2Enabled = false }: WavesClientOp
       emoji?: string | null;
       simplify?: boolean;
       country?: string | null;
+      /** A caller-minted id, so a retry after a lost reply returns the same group. */
+      groupId?: string | null;
     }): Promise<string> {
       return rpc<string>('waves_create_group', {
         p_name: input.name?.trim() || null,
@@ -1040,7 +1042,7 @@ export function createWavesClient({ supabase, r2Enabled = false }: WavesClientOp
         p_currency: input.currency,
         p_emoji: input.emoji ?? null,
         p_simplify: input.simplify ?? true,
-        p_group_id: null,
+        p_group_id: input.groupId ?? null,
         p_photo_path: null,
         p_country: input.country ?? null,
         p_creator_member_id: null,
