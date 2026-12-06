@@ -14,6 +14,7 @@
 
 import { Platform, Switch } from 'react-native';
 
+import { hapticToggle } from '../haptics';
 import { useTheme } from '../theme';
 import { palette } from '../tokens';
 
@@ -46,7 +47,10 @@ export function Toggle({
   return (
     <Switch
       value={value}
-      onValueChange={onValueChange}
+      onValueChange={(next) => {
+        hapticToggle();
+        onValueChange(next);
+      }}
       disabled={disabled}
       // White on both sides. On the purple track it reads as the part that
       // moved; on the grey one it still looks like something you can push.

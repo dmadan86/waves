@@ -1,6 +1,14 @@
 import type { ReactNode, Ref } from 'react';
-import { Pressable, View, type PressableProps, type ViewStyle } from 'react-native';
+import {
+  Pressable,
+  View,
+  type GestureResponderEvent,
+  type PressableProps,
+  type ViewStyle,
+} from 'react-native';
 
+import { hapticSelect, hapticWarning } from '../haptics';
+import { AnimatedPressable, usePressScale } from '../pressFeedback';
 import { useTheme } from '../theme';
 import { useSingleAction } from '../useSingleAction';
 import { Text } from './Text';
@@ -57,10 +65,23 @@ export function Button({
   disabled,
   repeatable = false,
   onPress,
+  onPressIn,
+  onPressOut,
   ...rest
 }: ButtonProps) {
   const theme = useTheme();
-  const press = useSingleAction(onPress, { repeatable });
+  // A destructive action warns under the finger; a repeatable one (stepper, keypad) ticks.
+  const press = useSingleAction(
+    onPress
+      ? (event: GestureResponderEvent) => {
+          if (variant === 'danger') hapticWarning();
+          else if (repeatable) hapticSelect();
+          return onPress(event);
+        }
+      : undefined,
+    { repeatable },
+  );
+  const { pressed, scaleStyle, handlers } = usePressScale(undefined, { onPressIn, onPressOut });
   const height = theme.scenic
     ? size === 'sm'
       ? 38
@@ -75,14 +96,14 @@ export function Button({
   const paddingHorizontal = size === 'sm' ? theme.spacing.lg : theme.spacing.xxl;
 
   return (
-    <Pressable
+    <AnimatedPressable
       accessibilityRole="button"
       accessibilityLabel={label}
       accessibilityState={{ disabled: Boolean(disabled) }}
       disabled={disabled}
       // A 36-38pt small button plus this reaches the 44pt target (WCAG 2.5.8).
       hitSlop={size === 'sm' ? { top: 4, bottom: 4 } : undefined}
-      style={({ pressed }) => [
+      style={[
         {
           // minHeight, not height: at a large font scale the label grows and must not clip.
           minHeight: height,
@@ -123,8 +144,10 @@ export function Button({
         },
         variant === 'primary' && !disabled && theme.shadow.soft,
         style,
+        scaleStyle,
       ]}
       {...rest}
+      {...handlers}
       onPress={press}
     >
       {icon}
@@ -149,7 +172,7 @@ export function Button({
       >
         {label}
       </Text>
-    </Pressable>
+    </AnimatedPressable>
   );
 }
 
@@ -175,13 +198,15 @@ export function IconButton({
 }) {
   const theme = useTheme();
   const press = useSingleAction(onPress, { repeatable });
+  const { scaleStyle, handlers } = usePressScale();
   return (
-    <Pressable
+    <AnimatedPressable
       ref={buttonRef}
       accessibilityRole="button"
       accessibilityLabel={label}
       onPress={press}
-      style={({ pressed }) => [
+      {...handlers}
+      style={[
         {
           width: 44,
           height: 44,
@@ -192,9 +217,9 @@ export function IconButton({
           // reads as just its icons and their actions. `brand` stays a filled
           // circle: it marks the one deliberate call to action, not navigation.
           backgroundColor: tone === 'brand' ? theme.color.brand : 'transparent',
-          opacity: pressed ? 0.8 : 1,
         },
         tone === 'brand' ? theme.shadow.soft : null,
+        scaleStyle,
       ]}
     >
       {children}
@@ -211,7 +236,7 @@ export function IconButton({
           }}
         />
       ) : null}
-    </Pressable>
+    </AnimatedPressable>
   );
 }
 
@@ -232,13 +257,15 @@ export function Fab({
 }) {
   const theme = useTheme();
   const press = useSingleAction(onPress);
+  const { pressed, scaleStyle, handlers } = usePressScale();
   const size = 52;
   return (
-    <Pressable
+    <AnimatedPressable
       accessibilityRole="button"
       accessibilityLabel={label}
       onPress={press}
-      style={({ pressed }) => [
+      {...handlers}
+      style={[
         {
           position: 'absolute',
           right: theme.spacing.xl,
@@ -251,9 +278,10 @@ export function Fab({
           backgroundColor: pressed ? theme.color.brandPressed : theme.color.brand,
         },
         theme.shadow.lifted,
+        scaleStyle,
       ]}
     >
       {icon}
-    </Pressable>
+    </AnimatedPressable>
   );
 }

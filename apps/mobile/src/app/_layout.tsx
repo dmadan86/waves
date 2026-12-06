@@ -17,7 +17,6 @@ import { QueryClient, QueryClientProvider, useQueryClient } from '@tanstack/reac
 import { Stack, usePathname, useSegments } from 'expo-router';
 import { StatusBar } from 'expo-status-bar';
 import {
-  ActivityIndicator,
   AppState,
   I18nManager,
   Platform,
@@ -55,7 +54,10 @@ import {
 import { useGroups } from '@/data/hooks';
 import { isDemoGroupId } from '@/demo/ids';
 import { pendingInvite } from '@/lib/pendingInvite';
+import Animated from 'react-native-reanimated';
 import { AnimatedSplash } from '@/components/AnimatedSplash';
+import { HomeSkeleton } from '@/components/Skeletons';
+import { useCrossfade } from '@/lib/anim';
 import { AppTabBar } from '@/components/AppTabBar';
 import { LanguageRestartPrompt } from '@/components/LanguageRestartPrompt';
 import { TransferProgressBar } from '@/components/TransferProgressBar';
@@ -869,15 +871,8 @@ function AuthGate() {
 
   if (loading || needsRedirect) {
     return (
-      <View
-        style={{
-          flex: 1,
-          alignItems: 'center',
-          justifyContent: 'center',
-          backgroundColor: theme.color.bg,
-        }}
-      >
-        <ActivityIndicator color={theme.color.brand} />
+      <View style={{ flex: 1, backgroundColor: theme.color.bg }}>
+        <HomeSkeleton />
       </View>
     );
   }
@@ -1124,13 +1119,27 @@ function AuthGate() {
           screen — behind the `upload_progress` flag, so it renders nothing until
           the flag is on. */}
       <TransferProgressBar />
-      {((showIntro && ownerId) ||
-        (displayFlow === 'show' && segments[0] !== 'start' && !isInviteRoute(here))) && (
-        <View style={[StyleSheet.absoluteFill, { backgroundColor: theme.color.bg }]}>
-          {/* Covers Home while the first-run decision settles; the intro cards no longer show here. */}
-          <ActivityIndicator style={{ flex: 1 }} color={theme.color.brand} />
-        </View>
-      )}
+      {/* Covers Home while the first-run decision settles; the intro cards no longer show here. */}
+      <FirstRunCover
+        covering={
+          (showIntro && !!ownerId) ||
+          (displayFlow === 'show' && segments[0] !== 'start' && !isInviteRoute(here))
+        }
+      />
     </View>
+  );
+}
+
+/** The skeleton over Home while the first-run decision settles; it dissolves (180 ms) when that is done. */
+function FirstRunCover({ covering }: { covering: boolean }) {
+  const theme = useTheme();
+  const { fromStyle } = useCrossfade(!covering);
+  return (
+    <Animated.View
+      pointerEvents={covering ? 'auto' : 'none'}
+      style={[StyleSheet.absoluteFill, { backgroundColor: theme.color.bg }, fromStyle]}
+    >
+      <HomeSkeleton />
+    </Animated.View>
   );
 }

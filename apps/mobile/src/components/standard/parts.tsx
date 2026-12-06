@@ -14,7 +14,18 @@ import {
   type ViewStyle,
 } from 'react-native';
 
-import { Card, directionalIcon, iconSize, Row, Text, useSingleAction, useTheme } from '@waves/ui';
+import {
+  AnimatedPressable,
+  Card,
+  directionalIcon,
+  iconSize,
+  Row,
+  Text,
+  usePressScale,
+  usePressWash,
+  useSingleAction,
+  useTheme,
+} from '@waves/ui';
 
 import { Sparkline } from '@/components/SpendingCharts';
 
@@ -45,24 +56,29 @@ export function PillButton({
 }) {
   const theme = useTheme();
   const glass = useGlass();
+  const { scaleStyle, handlers } = usePressScale();
   return (
-    <Pressable
+    <AnimatedPressable
+      {...handlers}
       accessibilityRole="button"
       accessibilityLabel={accessibilityLabel ?? label}
       onPress={onPress}
       // Drawn 34dp tall to stay compact; the touch area reaches 46dp.
       hitSlop={{ top: 6, bottom: 6 }}
-      style={{
-        minHeight: 34,
-        flexDirection: 'row',
-        alignItems: 'center',
-        gap: 6,
-        paddingHorizontal: theme.spacing.md,
-        borderRadius: theme.radius.sm,
-        borderWidth: 1,
-        borderColor: theme.color.border,
-        backgroundColor: glass,
-      }}
+      style={[
+        {
+          minHeight: 34,
+          flexDirection: 'row',
+          alignItems: 'center',
+          gap: 6,
+          paddingHorizontal: theme.spacing.md,
+          borderRadius: theme.radius.sm,
+          borderWidth: 1,
+          borderColor: theme.color.border,
+          backgroundColor: glass,
+        },
+        scaleStyle,
+      ]}
     >
       {icon ? <Ionicons name={icon} size={iconSize.sm} color={theme.color.textMuted} /> : null}
       <Text variant="caption" style={{ fontWeight: '600' }}>
@@ -71,7 +87,7 @@ export function PillButton({
       {chevron ? (
         <Ionicons name="chevron-down" size={iconSize.xs} color={theme.color.textMuted} />
       ) : null}
-    </Pressable>
+    </AnimatedPressable>
   );
 }
 
@@ -425,6 +441,7 @@ export function ListRow({
   titleAccessory?: ReactNode;
 }) {
   const theme = useTheme();
+  const { wash, handlers } = usePressWash();
   const press = useSingleAction(onPress, { repeatable });
   const spoken =
     accessibilityLabel ??
@@ -506,8 +523,9 @@ export function ListRow({
         accessibilityState={accessibilityState}
         accessibilityLabel={spoken}
         onPress={press}
-        style={({ pressed }) => ({ opacity: pressed ? 0.6 : 1 })}
+        {...handlers}
       >
+        {wash}
         <Row style={rowStyle}>
           {main}
           {trailing}
@@ -521,16 +539,17 @@ export function ListRow({
             accessibilityState={accessibilityState}
             accessibilityLabel={spoken}
             onPress={press}
-            style={({ pressed }) => ({
+            {...handlers}
+            style={{
               flex: 1,
               ...(compact ? { minHeight: 44 } : null),
               minWidth: 0,
               flexDirection: 'row',
               alignItems: 'center',
               gap: theme.spacing.md,
-              opacity: pressed ? 0.6 : 1,
-            })}
+            }}
           >
+            {wash}
             {main}
           </Pressable>
         ) : (
@@ -557,8 +576,9 @@ export function ListRow({
         accessibilityState={accessibilityState}
         accessibilityLabel={spoken}
         onPress={press}
-        style={({ pressed }) => ({ opacity: pressed ? 0.6 : 1 })}
+        {...handlers}
       >
+        {wash}
         <Row style={rowStyle}>{main}</Row>
       </Pressable>
     ) : (

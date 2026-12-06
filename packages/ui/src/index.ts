@@ -11,6 +11,8 @@ export * from './theme';
 export * from './curve';
 export * from './press';
 export * from './reducedMotion';
+export * from './haptics';
+export * from './pressFeedback';
 export * from './useSingleAction';
 export * from './initials';
 export * from './components/Text';

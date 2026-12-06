@@ -12,7 +12,8 @@
     "./press": "./src/press.ts",
     "./useSingleAction": "./src/useSingleAction.ts",
     "./initials": "./src/initials.ts",
-    "./reducedMotion": "./src/reducedMotion.tsx"
+    "./reducedMotion": "./src/reducedMotion.tsx",
+    "./haptics": "./src/haptics.ts"
   },
   "scripts": {
     "typecheck": "tsc --noEmit"

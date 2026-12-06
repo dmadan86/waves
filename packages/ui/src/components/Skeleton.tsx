@@ -1,6 +1,7 @@
 import { useEffect, useRef } from 'react';
-import { AccessibilityInfo, Animated, type DimensionValue, type ViewStyle } from 'react-native';
+import { Animated, type DimensionValue, type ViewStyle } from 'react-native';
 
+import { useReducedMotion } from '../reducedMotion';
 import { useTheme } from '../theme';
 
 export interface SkeletonProps {
@@ -39,31 +40,26 @@ export function Skeleton({
   style,
 }: SkeletonProps) {
   const theme = useTheme();
+  const reduceMotion = useReducedMotion();
   const pulse = useRef(new Animated.Value(1)).current;
 
   useEffect(() => {
-    if (!animated) {
+    if (!animated || reduceMotion) {
       pulse.setValue(1);
       return;
     }
     // Reduce Motion: hold the bar still instead of pulsing it.
-    let loop: Animated.CompositeAnimation | null = null;
-    let cancelled = false;
-    void AccessibilityInfo.isReduceMotionEnabled().then((reduce) => {
-      if (cancelled || reduce) return;
-      loop = Animated.loop(
-        Animated.sequence([
-          Animated.timing(pulse, { toValue: 0.4, duration: 700, useNativeDriver: true }),
-          Animated.timing(pulse, { toValue: 1, duration: 700, useNativeDriver: true }),
-        ]),
-      );
-      loop.start();
-    });
+    const loop = Animated.loop(
+      Animated.sequence([
+        Animated.timing(pulse, { toValue: 0.4, duration: 700, useNativeDriver: true }),
+        Animated.timing(pulse, { toValue: 1, duration: 700, useNativeDriver: true }),
+      ]),
+    );
+    loop.start();
     return () => {
-      cancelled = true;
       loop?.stop();
     };
-  }, [animated, pulse]);
+  }, [animated, pulse, reduceMotion]);
 
   return (
     <Animated.View

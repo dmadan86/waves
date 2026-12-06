@@ -41,7 +41,7 @@ import Animated, {
   withTiming,
 } from 'react-native-reanimated';
 
-import { isRtlLayout, Text, useTheme } from '@waves/ui';
+import { hapticLight, isRtlLayout, Text, useTheme } from '@waves/ui';
 import { useReducedMotion } from '@/lib/reducedMotion';
 
 /** How wide a revealed panel is, and therefore how far "open" is. */
@@ -135,6 +135,8 @@ export function SwipeRow({
   const offset = useSharedValue(0);
   const start = useSharedValue(0);
   const width = useSharedValue(0);
+  // Whether the drag is currently past the commit point, so the tick fires once per crossing.
+  const armed = useSharedValue(false);
   const [open, setOpen] = useState<'leading' | 'trailing' | null>(null);
 
   const close = useCallback((): void => {
@@ -154,6 +156,7 @@ export function SwipeRow({
     .failOffsetY([-12, 12])
     .onBegin(() => {
       start.set(offset.get());
+      armed.set(false);
     })
     .onUpdate((event) => {
       const next = start.get() + event.translationX * sign;
@@ -166,7 +169,13 @@ export function SwipeRow({
       }
       // Never further than the row is wide — past that the row has left.
       const limit = width.get();
-      offset.set(Math.abs(next) > limit ? Math.sign(next) * limit : next);
+      const here = Math.abs(next) > limit ? Math.sign(next) * limit : next;
+      offset.set(here);
+      const past = Math.abs(here) >= Math.max(limit * COMMIT_FRACTION, PANEL * 1.35);
+      if (past !== armed.get()) {
+        armed.set(past);
+        if (past) runOnJS(hapticLight)();
+      }
     })
     .onEnd((event) => {
       const here = offset.get();
