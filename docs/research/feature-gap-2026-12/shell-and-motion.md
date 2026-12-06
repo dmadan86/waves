@@ -10,15 +10,15 @@ How to read the ratings: impact H/M/L, effort S (under a day) / M (a few days) /
 
 The shell is in better shape than most apps this size. Navigation, the prompt queue, the soft notification ask, the sync banner, the splash handoff and the guard tests are all deliberate and well reasoned. The gap is not missing features. It is that the motion and feedback kit exists but is used in a handful of screens:
 
-| Building block | Where it lives | How widely it is used |
-| --- | --- | --- |
-| Haptics (`hapticSelect`, `hapticSuccess`, `hapticLight`) | `src/lib/assistantHaptics.ts` | 7 files, all voice/assistant plus one company grid. No haptic on save, settle, delete, toggle, swipe or refresh. |
-| Press dip (`PressableScale`) | `src/lib/anim.tsx` | 9 files. Against that, 323 `opacity: pressed ? …` in 169 files, with three different dim values (0.6, 0.7, 0.85). No `android_ripple` anywhere. |
-| List entrance (`Stagger`) | `src/lib/anim.tsx` | 2 screens (vehicles, investments). |
-| Row presence (`ListPresence`) | `src/components/standard/ListPresence.tsx` | Exported; no screen imports it. The design standard says every list whose rows appear or leave uses it. |
-| Figure change (`ValueTick`) | `src/components/standard/ValueTick.tsx` | 6 files (Home balance cards, Personal today, SummaryCard). |
-| Skeleton to content crossfade (`useCrossfade`) | `src/lib/anim.tsx` | 2 files. |
-| Detail arrival (`DetailEnter`) | `src/lib/anim.tsx` | 1 screen (rental detail). |
+| Building block                                           | Where it lives                             | How widely it is used                                                                                                                           |
+| -------------------------------------------------------- | ------------------------------------------ | ----------------------------------------------------------------------------------------------------------------------------------------------- |
+| Haptics (`hapticSelect`, `hapticSuccess`, `hapticLight`) | `src/lib/assistantHaptics.ts`              | 7 files, all voice/assistant plus one company grid. No haptic on save, settle, delete, toggle, swipe or refresh.                                |
+| Press dip (`PressableScale`)                             | `src/lib/anim.tsx`                         | 9 files. Against that, 323 `opacity: pressed ? …` in 169 files, with three different dim values (0.6, 0.7, 0.85). No `android_ripple` anywhere. |
+| List entrance (`Stagger`)                                | `src/lib/anim.tsx`                         | 2 screens (vehicles, investments).                                                                                                              |
+| Row presence (`ListPresence`)                            | `src/components/standard/ListPresence.tsx` | Exported; no screen imports it. The design standard says every list whose rows appear or leave uses it.                                         |
+| Figure change (`ValueTick`)                              | `src/components/standard/ValueTick.tsx`    | 6 files (Home balance cards, Personal today, SummaryCard).                                                                                      |
+| Skeleton to content crossfade (`useCrossfade`)           | `src/lib/anim.tsx`                         | 2 files.                                                                                                                                        |
+| Detail arrival (`DetailEnter`)                           | `src/lib/anim.tsx`                         | 1 screen (rental detail).                                                                                                                       |
 
 So the highest-value work is to push five existing behaviours into the shared primitives (`ListItem`, `ListRow`, `Button`, `Chip`, `Sheet`, `Toast`) so every screen gets them for free, instead of writing new animations per screen.
 
@@ -28,97 +28,97 @@ One push-back on the brief. "Fluid animations everywhere" is the wrong target. T
 
 ### Launch, first run, sign-in
 
-| Feature | File |
-| --- | --- |
-| Animated splash: flat brand field, mark draws on, lifts away; 2 s cap | `src/components/AnimatedSplash.tsx` |
-| Signed-out door: headline, one primary provider button, tiles, Skip for guest, language globe | `src/app/welcome.tsx` |
-| Login and sign-up (shared flow), phone, email verify, OTP input | `src/app/sign-in.tsx`, `sign-up.tsx`, `phone.tsx`, `verify-email.tsx`, `src/components/AuthFlow.tsx`, `OtpInput.tsx` |
-| First run for a new account: two steps on one screen (name, say an expense), then Home | `src/app/start.tsx`, `src/lib/firstRunFlow.ts`, `src/lib/firstRun.ts` |
-| "What Waves does" intro cards, now opened on request from settings | `src/app/intro.tsx`, `src/components/Onboarding.tsx`, `TourPager.tsx` |
-| Coach-mark tour on Home (scrim with a lit hole, measured card) | `src/components/TourOverlay.tsx`, `src/lib/tour.tsx` |
-| Invite join, referral link landing | `src/app/join.tsx`, `src/app/r/[code].tsx` |
-| Language and country pickers, language restart prompt | `src/app/language.tsx`, `country.tsx`, `src/components/LanguageRestartPrompt.tsx` |
+| Feature                                                                                       | File                                                                                                                 |
+| --------------------------------------------------------------------------------------------- | -------------------------------------------------------------------------------------------------------------------- |
+| Animated splash: flat brand field, mark draws on, lifts away; 2 s cap                         | `src/components/AnimatedSplash.tsx`                                                                                  |
+| Signed-out door: headline, one primary provider button, tiles, Skip for guest, language globe | `src/app/welcome.tsx`                                                                                                |
+| Login and sign-up (shared flow), phone, email verify, OTP input                               | `src/app/sign-in.tsx`, `sign-up.tsx`, `phone.tsx`, `verify-email.tsx`, `src/components/AuthFlow.tsx`, `OtpInput.tsx` |
+| First run for a new account: two steps on one screen (name, say an expense), then Home        | `src/app/start.tsx`, `src/lib/firstRunFlow.ts`, `src/lib/firstRun.ts`                                                |
+| "What Waves does" intro cards, now opened on request from settings                            | `src/app/intro.tsx`, `src/components/Onboarding.tsx`, `TourPager.tsx`                                                |
+| Coach-mark tour on Home (scrim with a lit hole, measured card)                                | `src/components/TourOverlay.tsx`, `src/lib/tour.tsx`                                                                 |
+| Invite join, referral link landing                                                            | `src/app/join.tsx`, `src/app/r/[code].tsx`                                                                           |
+| Language and country pickers, language restart prompt                                         | `src/app/language.tsx`, `country.tsx`, `src/components/LanguageRestartPrompt.tsx`                                    |
 
 ### Navigation and shell
 
-| Feature | File |
-| --- | --- |
-| Root stack: one iOS-style push for every forward screen (320 ms, RTL aware), `none` for tab-like swaps, `Stack.Protected` doors | `src/app/_layout.tsx` |
-| Four tabs, all mounted up front, frozen when blurred, hard cut between them | `src/app/(tabs)/_layout.tsx` |
-| One bottom bar over the whole stack, raised mic with tap and hold-to-talk, mode swap (personal/company) | `src/components/AppTabBar.tsx`, `packages/ui/src/components/PillTabBar.tsx` |
-| Home: scenic hero, balance card, spaces, groups, quick actions, prompts, ad slot, pull to refresh | `src/app/(tabs)/index.tsx`, `src/components/home/*`, `src/components/hero/ScenicScreen.tsx` |
-| Friends, Review (captures inbox), Me (personal) tabs | `src/app/(tabs)/friends.tsx`, `captures.tsx`, `me.tsx` |
-| Collapsing scenic hero on the UI thread | `src/components/standard/CollapsingHero.tsx` |
-| Space switcher: pill and "Switch space" sheet (Personal, family, companies) | `src/components/SpaceSwitcher.tsx`, `src/components/standard/TopSwitcherSheet.tsx`, `src/lib/spaces.ts` |
-| Home screen quick actions (app icon shortcuts), deep links | `src/components/QuickShortcuts.tsx`, `src/app/+native-intent.ts` |
-| Double-tap guard on every navigating control | `packages/ui/src/press.ts`, `useSingleAction.ts` |
+| Feature                                                                                                                         | File                                                                                                    |
+| ------------------------------------------------------------------------------------------------------------------------------- | ------------------------------------------------------------------------------------------------------- |
+| Root stack: one iOS-style push for every forward screen (320 ms, RTL aware), `none` for tab-like swaps, `Stack.Protected` doors | `src/app/_layout.tsx`                                                                                   |
+| Four tabs, all mounted up front, frozen when blurred, hard cut between them                                                     | `src/app/(tabs)/_layout.tsx`                                                                            |
+| One bottom bar over the whole stack, raised mic with tap and hold-to-talk, mode swap (personal/company)                         | `src/components/AppTabBar.tsx`, `packages/ui/src/components/PillTabBar.tsx`                             |
+| Home: scenic hero, balance card, spaces, groups, quick actions, prompts, ad slot, pull to refresh                               | `src/app/(tabs)/index.tsx`, `src/components/home/*`, `src/components/hero/ScenicScreen.tsx`             |
+| Friends, Review (captures inbox), Me (personal) tabs                                                                            | `src/app/(tabs)/friends.tsx`, `captures.tsx`, `me.tsx`                                                  |
+| Collapsing scenic hero on the UI thread                                                                                         | `src/components/standard/CollapsingHero.tsx`                                                            |
+| Space switcher: pill and "Switch space" sheet (Personal, family, companies)                                                     | `src/components/SpaceSwitcher.tsx`, `src/components/standard/TopSwitcherSheet.tsx`, `src/lib/spaces.ts` |
+| Home screen quick actions (app icon shortcuts), deep links                                                                      | `src/components/QuickShortcuts.tsx`, `src/app/+native-intent.ts`                                        |
+| Double-tap guard on every navigating control                                                                                    | `packages/ui/src/press.ts`, `useSingleAction.ts`                                                        |
 
 ### Overlays, prompts, messages
 
-| Feature | File |
-| --- | --- |
-| Bottom Sheet and centred Popup (spring in, 200 ms out, header drag to close) | `packages/ui/src/components/Overlay.tsx` |
-| Anchored overflow menu (the one ⋮ pattern) | `src/components/OverflowMenu.tsx` |
-| App dialog (confirm, choose) | `src/components/AppDialog.tsx`, `src/lib/dialog.tsx` |
-| Toast: one at a time, tone, optional action, clears the bar | `packages/ui/src/components/Toast.tsx`, `src/lib/toast.tsx` |
-| Prompt queue: one prompt at a time, one per launch, 1 a day and 3 a week, waits for first value | `src/lib/promptQueue.tsx` |
-| Soft push ask before the system dialog, with back-off | `src/components/NotificationPrompt.tsx` |
-| Campaign pop-up, backup reminder, restore prompt, phone link prompt, tip sheet | `src/components/CampaignPopup.tsx`, `BackupReminder.tsx`, `RestorePrompt.tsx`, `PhoneLinkPrompt.tsx`, `home/TipSheet.tsx` |
-| Permission host, AI and voice consent sheets | `src/components/PermissionHost.tsx`, `AiConsentSheet.tsx`, `VoiceConsentSheet.tsx` |
+| Feature                                                                                         | File                                                                                                                      |
+| ----------------------------------------------------------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------- |
+| Bottom Sheet and centred Popup (spring in, 200 ms out, header drag to close)                    | `packages/ui/src/components/Overlay.tsx`                                                                                  |
+| Anchored overflow menu (the one ⋮ pattern)                                                      | `src/components/OverflowMenu.tsx`                                                                                         |
+| App dialog (confirm, choose)                                                                    | `src/components/AppDialog.tsx`, `src/lib/dialog.tsx`                                                                      |
+| Toast: one at a time, tone, optional action, clears the bar                                     | `packages/ui/src/components/Toast.tsx`, `src/lib/toast.tsx`                                                               |
+| Prompt queue: one prompt at a time, one per launch, 1 a day and 3 a week, waits for first value | `src/lib/promptQueue.tsx`                                                                                                 |
+| Soft push ask before the system dialog, with back-off                                           | `src/components/NotificationPrompt.tsx`                                                                                   |
+| Campaign pop-up, backup reminder, restore prompt, phone link prompt, tip sheet                  | `src/components/CampaignPopup.tsx`, `BackupReminder.tsx`, `RestorePrompt.tsx`, `PhoneLinkPrompt.tsx`, `home/TipSheet.tsx` |
+| Permission host, AI and voice consent sheets                                                    | `src/components/PermissionHost.tsx`, `AiConsentSheet.tsx`, `VoiceConsentSheet.tsx`                                        |
 
 ### Status, loading, empty, error
 
-| Feature | File |
-| --- | --- |
-| Sync banner: unsent changes and refused changes, said plainly | `src/components/SyncBanner.tsx` |
-| Force-update wall and the status card (maintenance, incident, announcement) | `src/components/AppStatus.tsx` |
-| Update bar above the navigation (Play in-app update, App Store) | `src/components/UpdateBar.tsx` |
-| Upload/download progress line across the top (flagged) | `src/components/TransferProgressBar.tsx` |
-| Pending mark on unsynced rows, unread dot | `src/components/PendingMark.tsx`, `UnreadDot.tsx` |
-| Screen-shaped skeletons; pulse (not shimmer, so RTL safe) | `src/components/Skeletons.tsx`, `packages/ui/src/components/Skeleton.tsx` |
-| Empty states: three components | `packages/ui` `EmptyState` (40 files), `src/components/standard/EmptyCard.tsx` (18), `src/components/EmptyStateCta.tsx` (2) |
-| Error boundary with a "back to safety" action; friendly error text | `src/components/ErrorBoundary.tsx`, `src/lib/errors.ts` |
-| Not-found screen, group not found | `src/app/+not-found.tsx`, `src/components/GroupNotFound.tsx` |
+| Feature                                                                     | File                                                                                                                        |
+| --------------------------------------------------------------------------- | --------------------------------------------------------------------------------------------------------------------------- |
+| Sync banner: unsent changes and refused changes, said plainly               | `src/components/SyncBanner.tsx`                                                                                             |
+| Force-update wall and the status card (maintenance, incident, announcement) | `src/components/AppStatus.tsx`                                                                                              |
+| Update bar above the navigation (Play in-app update, App Store)             | `src/components/UpdateBar.tsx`                                                                                              |
+| Upload/download progress line across the top (flagged)                      | `src/components/TransferProgressBar.tsx`                                                                                    |
+| Pending mark on unsynced rows, unread dot                                   | `src/components/PendingMark.tsx`, `UnreadDot.tsx`                                                                           |
+| Screen-shaped skeletons; pulse (not shimmer, so RTL safe)                   | `src/components/Skeletons.tsx`, `packages/ui/src/components/Skeleton.tsx`                                                   |
+| Empty states: three components                                              | `packages/ui` `EmptyState` (40 files), `src/components/standard/EmptyCard.tsx` (18), `src/components/EmptyStateCta.tsx` (2) |
+| Error boundary with a "back to safety" action; friendly error text          | `src/components/ErrorBoundary.tsx`, `src/lib/errors.ts`                                                                     |
+| Not-found screen, group not found                                           | `src/app/+not-found.tsx`, `src/components/GroupNotFound.tsx`                                                                |
 
 ### Settings, profile, plans, sharing
 
-| Feature | File |
-| --- | --- |
-| Profile and settings hub | `src/app/profile.tsx`, `src/components/SettingsSection.tsx` |
-| 39 settings screens (account, lock, two-step, devices, backup, sync, storage, theme, scene, language, categories, export/import, privacy, feedback, delete account, more) | `src/app/settings/*` |
-| Plans: Free and Pro cards, purchase, restore, manage (the old `/paywall` redirects here) | `src/app/settings/upgrade.tsx`, `src/app/paywall.tsx` |
-| Credits, redeem, purchases, rewarded ad sheet, ad gates | `src/app/settings/credits.tsx`, `redeem.tsx`, `purchases.tsx`, `src/components/RewardedAdSheet.tsx`, `AdGateHost.tsx` |
-| Referral: personal link, share sheet, "N of 10 joined" | `src/app/settings/invite.tsx` |
-| Group invite, QR scan, contact picker | `src/app/group/[id]/invite.tsx`, `src/app/scan.tsx`, `src/components/ContactPicker.tsx` |
-| Theme: follow phone, light, dark | `src/app/settings/theme.tsx`, `src/lib/theme.tsx`, `packages/ui/src/themes.ts` |
+| Feature                                                                                                                                                                   | File                                                                                                                  |
+| ------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | --------------------------------------------------------------------------------------------------------------------- |
+| Profile and settings hub                                                                                                                                                  | `src/app/profile.tsx`, `src/components/SettingsSection.tsx`                                                           |
+| 39 settings screens (account, lock, two-step, devices, backup, sync, storage, theme, scene, language, categories, export/import, privacy, feedback, delete account, more) | `src/app/settings/*`                                                                                                  |
+| Plans: Free and Pro cards, purchase, restore, manage (the old `/paywall` redirects here)                                                                                  | `src/app/settings/upgrade.tsx`, `src/app/paywall.tsx`                                                                 |
+| Credits, redeem, purchases, rewarded ad sheet, ad gates                                                                                                                   | `src/app/settings/credits.tsx`, `redeem.tsx`, `purchases.tsx`, `src/components/RewardedAdSheet.tsx`, `AdGateHost.tsx` |
+| Referral: personal link, share sheet, "N of 10 joined"                                                                                                                    | `src/app/settings/invite.tsx`                                                                                         |
+| Group invite, QR scan, contact picker                                                                                                                                     | `src/app/group/[id]/invite.tsx`, `src/app/scan.tsx`, `src/components/ContactPicker.tsx`                               |
+| Theme: follow phone, light, dark                                                                                                                                          | `src/app/settings/theme.tsx`, `src/lib/theme.tsx`, `packages/ui/src/themes.ts`                                        |
 
 ### Accessibility, i18n, guards
 
-| Feature | File |
-| --- | --- |
-| Reduced motion provider (starts "reduced" until the OS answers) | `packages/ui/src/reducedMotion.tsx`, `src/lib/reducedMotion.tsx` |
-| Accessibility audit and guard (contrast pairs, 44 dp targets, no `allowFontScaling={false}`) | `docs/a11y/audit-2026-11-30.md`, `test/a11yGuard.test.ts` |
-| Four languages (en, ta, hi, ar), RTL push direction, mirrored icons, logical swipe maths | `src/i18n/index.ts`, `packages/ui/src/direction.ts`, `src/components/SwipeRow.tsx` |
-| Design standard and its guard (no hand-drawn rows, cards, headers in `src/app`) | `docs/design-standard.md`, `test/uiStandardGuard.test.ts`, `test/standardDesign.test.ts` |
-| Performance guard (no inline list components, memoised root providers) | `test/perfGuard.test.ts` |
+| Feature                                                                                      | File                                                                                     |
+| -------------------------------------------------------------------------------------------- | ---------------------------------------------------------------------------------------- |
+| Reduced motion provider (starts "reduced" until the OS answers)                              | `packages/ui/src/reducedMotion.tsx`, `src/lib/reducedMotion.tsx`                         |
+| Accessibility audit and guard (contrast pairs, 44 dp targets, no `allowFontScaling={false}`) | `docs/a11y/audit-2026-11-30.md`, `test/a11yGuard.test.ts`                                |
+| Four languages (en, ta, hi, ar), RTL push direction, mirrored icons, logical swipe maths     | `src/i18n/index.ts`, `packages/ui/src/direction.ts`, `src/components/SwipeRow.tsx`       |
+| Design standard and its guard (no hand-drawn rows, cards, headers in `src/app`)              | `docs/design-standard.md`, `test/uiStandardGuard.test.ts`, `test/standardDesign.test.ts` |
+| Performance guard (no inline list components, memoised root providers)                       | `test/perfGuard.test.ts`                                                                 |
 
 ### Motion system
 
-| Piece | File | Spec |
-| --- | --- | --- |
-| Tokens | `src/lib/anim.tsx` | `EASE_OUT` bezier(0.23, 1, 0.32, 1); `EASE_IN_OUT` bezier(0.77, 0, 0.175, 1); `SPRING_SETTLE` 350 ms, damping ratio 1; `SPRING_POP` 400 ms, damping ratio 0.7; `TRANSITION_MS` 260 |
-| Press | `anim.tsx` `PressableScale` | scale 0.96, spring damping 18, stiffness 280, mass 0.5 |
-| List entrance | `anim.tsx` `Stagger` | fade up, 260 ms, 55 ms step, capped at 8 rows |
-| Entrances | `anim.tsx` `DetailEnter`, `popEntering`, `houseEntering`, `settleEntering` | scale 0.97 to 1; pop from 0.6; rise 12 or 8 dp |
-| Figure change | `ValueTick` | fade in, rise 4 dp, 180 ms |
-| Row presence | `ListPresence` | in 200 ms, out 180 ms, glide 220 ms |
-| Sliding pill | `src/lib/SlidingHighlight.tsx` | 1 use |
-| Swipe row | `src/components/SwipeRow.tsx` | gesture handler and Reanimated, used by Review only |
-| Sheets | `packages/ui` `Overlay.tsx` | core `Animated`; open spring tension 70, friction 12; close 200 ms |
-| Tab bar | `AppTabBar.tsx`, `PillTabBar.tsx` | focus 160 ms; mode swap 280 ms linear with per-icon stagger; press spring as above |
-| Navigation | `_layout.tsx` | `ios_from_right` (or left in RTL), 320 ms; off under reduced motion |
-| Haptics | `src/lib/assistantHaptics.ts`; `buzz()` in `AppTabBar.tsx` | three calls; the mic uses `Vibration` on Android only |
-| Earlier plans | `docs/animation-plans/01` to `08` | All eight built, for Rentals and Personal only |
+| Piece         | File                                                                       | Spec                                                                                                                                                                               |
+| ------------- | -------------------------------------------------------------------------- | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| Tokens        | `src/lib/anim.tsx`                                                         | `EASE_OUT` bezier(0.23, 1, 0.32, 1); `EASE_IN_OUT` bezier(0.77, 0, 0.175, 1); `SPRING_SETTLE` 350 ms, damping ratio 1; `SPRING_POP` 400 ms, damping ratio 0.7; `TRANSITION_MS` 260 |
+| Press         | `anim.tsx` `PressableScale`                                                | scale 0.96, spring damping 18, stiffness 280, mass 0.5                                                                                                                             |
+| List entrance | `anim.tsx` `Stagger`                                                       | fade up, 260 ms, 55 ms step, capped at 8 rows                                                                                                                                      |
+| Entrances     | `anim.tsx` `DetailEnter`, `popEntering`, `houseEntering`, `settleEntering` | scale 0.97 to 1; pop from 0.6; rise 12 or 8 dp                                                                                                                                     |
+| Figure change | `ValueTick`                                                                | fade in, rise 4 dp, 180 ms                                                                                                                                                         |
+| Row presence  | `ListPresence`                                                             | in 200 ms, out 180 ms, glide 220 ms                                                                                                                                                |
+| Sliding pill  | `src/lib/SlidingHighlight.tsx`                                             | 1 use                                                                                                                                                                              |
+| Swipe row     | `src/components/SwipeRow.tsx`                                              | gesture handler and Reanimated, used by Review only                                                                                                                                |
+| Sheets        | `packages/ui` `Overlay.tsx`                                                | core `Animated`; open spring tension 70, friction 12; close 200 ms                                                                                                                 |
+| Tab bar       | `AppTabBar.tsx`, `PillTabBar.tsx`                                          | focus 160 ms; mode swap 280 ms linear with per-icon stagger; press spring as above                                                                                                 |
+| Navigation    | `_layout.tsx`                                                              | `ios_from_right` (or left in RTL), 320 ms; off under reduced motion                                                                                                                |
+| Haptics       | `src/lib/assistantHaptics.ts`; `buzz()` in `AppTabBar.tsx`                 | three calls; the mic uses `Vibration` on Android only                                                                                                                              |
+| Earlier plans | `docs/animation-plans/01` to `08`                                          | All eight built, for Rentals and Personal only                                                                                                                                     |
 
 ## 3. What the best apps do
 
@@ -141,19 +141,19 @@ General knowledge, not verified this session (searches returned nothing specific
 
 Patterns worth standardising, and where Waves stands:
 
-| Pattern | Best-in-class behaviour | Waves today |
-| --- | --- | --- |
-| Haptics | A small fixed vocabulary tied to meaning, paired with the visual | Only in voice |
-| Press feedback | Every touchable answers under the finger; rows highlight, cards dip | Opacity dim in most places, three strengths |
-| Sheets | Follow the finger on the UI thread, keep velocity on release, drag from the content when scrolled to top | Header-only drag on the JS thread, fixed 200 ms close |
-| Zoom or shared element | A card opens into its screen | None |
-| Figure change | The number visibly changes, once | `ValueTick`, in 6 files |
-| List add and remove | Rows fade and neighbours glide | Built, unused |
-| Skeleton to content | Dissolve in place, never a blank frame | Skeleton in 38 files, spinner in 82 |
-| Swipe actions | On the rows people act on most, with a haptic at the commit point | Review tab only |
-| Pull to refresh | On every screen that shows server data, with a haptic | 14 files |
-| Celebration | One or two rare moments | Rent received only |
-| Predictive back (Android) | The previous screen peeks during the back swipe | Switched off |
+| Pattern                   | Best-in-class behaviour                                                                                  | Waves today                                           |
+| ------------------------- | -------------------------------------------------------------------------------------------------------- | ----------------------------------------------------- |
+| Haptics                   | A small fixed vocabulary tied to meaning, paired with the visual                                         | Only in voice                                         |
+| Press feedback            | Every touchable answers under the finger; rows highlight, cards dip                                      | Opacity dim in most places, three strengths           |
+| Sheets                    | Follow the finger on the UI thread, keep velocity on release, drag from the content when scrolled to top | Header-only drag on the JS thread, fixed 200 ms close |
+| Zoom or shared element    | A card opens into its screen                                                                             | None                                                  |
+| Figure change             | The number visibly changes, once                                                                         | `ValueTick`, in 6 files                               |
+| List add and remove       | Rows fade and neighbours glide                                                                           | Built, unused                                         |
+| Skeleton to content       | Dissolve in place, never a blank frame                                                                   | Skeleton in 38 files, spinner in 82                   |
+| Swipe actions             | On the rows people act on most, with a haptic at the commit point                                        | Review tab only                                       |
+| Pull to refresh           | On every screen that shows server data, with a haptic                                                    | 14 files                                              |
+| Celebration               | One or two rare moments                                                                                  | Rent received only                                    |
+| Predictive back (Android) | The previous screen peeks during the back swipe                                                          | Switched off                                          |
 
 ## 4. Ranked improvements
 
@@ -167,13 +167,13 @@ Reference. Apple HIG Playing haptics; Material haptics constants.
 
 Change. Rename `lib/assistantHaptics.ts` to `lib/haptics.ts` (keep the safe loader and the test seam) and add two calls. Then wire it in the shared pieces, not per screen:
 
-| Call | When | iOS | Android |
-| --- | --- | --- | --- |
-| `hapticSelect()` | Segmented pill, chip, picker row, stepper, tab-like switch | `selectionAsync` | `performAndroidHapticsAsync(Segment_Tick)` |
-| `hapticLight()` | Press-in on the mic, FAB, Undo, sheet reaching a detent, swipe passing the commit point | `impactAsync(Light)` | `Context_Click` |
-| `hapticSuccess()` | Expense saved, payment recorded, purchase done, invite accepted | `notificationAsync(Success)` | `Confirm` |
-| `hapticWarning()` (new) | Destructive confirm shown, validation refusal, limit reached | `notificationAsync(Warning)` | `Reject` |
-| `hapticToggle(on)` (new) | `Toggle` | `impactAsync(Light)` | `Toggle_On` / `Toggle_Off` |
+| Call                     | When                                                                                    | iOS                          | Android                                    |
+| ------------------------ | --------------------------------------------------------------------------------------- | ---------------------------- | ------------------------------------------ |
+| `hapticSelect()`         | Segmented pill, chip, picker row, stepper, tab-like switch                              | `selectionAsync`             | `performAndroidHapticsAsync(Segment_Tick)` |
+| `hapticLight()`          | Press-in on the mic, FAB, Undo, sheet reaching a detent, swipe passing the commit point | `impactAsync(Light)`         | `Context_Click`                            |
+| `hapticSuccess()`        | Expense saved, payment recorded, purchase done, invite accepted                         | `notificationAsync(Success)` | `Confirm`                                  |
+| `hapticWarning()` (new)  | Destructive confirm shown, validation refusal, limit reached                            | `notificationAsync(Warning)` | `Reject`                                   |
+| `hapticToggle(on)` (new) | `Toggle`                                                                                | `impactAsync(Light)`         | `Toggle_On` / `Toggle_Off`                 |
 
 Rules: never on scroll, never on plain navigation, never more than one per gesture, fire at the same moment as the visual. Wire points: `Toast` host (tone positive plays success, tone negative plays warning, so about 80 files of `toast.show` get it at once), `Toggle`, `SegmentedPills`, `SwipeRow` at `COMMIT_FRACTION`, `RefreshControl` trigger, the mic in `AppTabBar` (replacing `buzz`). Reduced motion does not switch haptics off (they are separate OS settings; the system mutes them itself).
 
@@ -298,51 +298,51 @@ Change. Put plain numbers (no library import, so `packages/ui` stays dependency 
 
 ### 15. Smaller items
 
-| # | Problem | Change | Impact / effort |
-| --- | --- | --- | --- |
-| 15a | Toast only fades (180 ms). | Rise 8 dp with `SPRING_SETTLE` while fading; swipe down to dismiss; haptic by tone (item 1). Reduced motion: fade only. | L / S |
-| 15b | Pull to refresh on 14 files; tint not set everywhere; no haptic. | Offline-first means it is "sync now": keep it to tab roots and server-fed lists (add Me and company home if missing), brand tint, `hapticLight()` when it triggers, and a "Synced just now" line where the sync banner sits. | M / S |
-| 15c | Font scaling capped only on welcome, start, phone and the tab label (a11y audit row 10, still open). | Set `maxFontSizeMultiplier` 1.6 on hero amounts and fixed-height bars in the shared components; test at font scale 1.3 and 2.0 on a 360 dp phone. | M / M |
-| 15d | `Alert.alert` for delete in `app/personal/recurring.tsx:144`, the last native alert in a user flow. | Use `useDialog`. | L / S |
-| 15e | One-second `setInterval` state at screen level in `phone.tsx`, `verify-email.tsx`, `settings/two-step.tsx` re-renders the whole screen every second. | Move the countdown into its own small component. | L / S |
-| 15f | `UndoRing.tsx:25` and `ProgressBar.tsx:63` animate on the JS thread (`useNativeDriver: false`). | Drive with `scaleX` (transform origin at the leading edge) on the native driver. | L / S |
-| 15g | Space switch is a route replace with no motion; unverified on device. | If it reads as a blink, crossfade the body 180 ms and keep the header still. | L / S |
-| 15h | Plans screen is a settings page; a gate just pushes it. | When a gate fires, name the gated feature at the top of the same screen and return to the feature after purchase with the done moment (item 3). | M / M |
-| 15i | Theme switch repaints in one frame. | Leave it. A crossfade of the whole tree costs more than it gives. | none |
+| #   | Problem                                                                                                                                              | Change                                                                                                                                                                                                                       | Impact / effort |
+| --- | ---------------------------------------------------------------------------------------------------------------------------------------------------- | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | --------------- |
+| 15a | Toast only fades (180 ms).                                                                                                                           | Rise 8 dp with `SPRING_SETTLE` while fading; swipe down to dismiss; haptic by tone (item 1). Reduced motion: fade only.                                                                                                      | L / S           |
+| 15b | Pull to refresh on 14 files; tint not set everywhere; no haptic.                                                                                     | Offline-first means it is "sync now": keep it to tab roots and server-fed lists (add Me and company home if missing), brand tint, `hapticLight()` when it triggers, and a "Synced just now" line where the sync banner sits. | M / S           |
+| 15c | Font scaling capped only on welcome, start, phone and the tab label (a11y audit row 10, still open).                                                 | Set `maxFontSizeMultiplier` 1.6 on hero amounts and fixed-height bars in the shared components; test at font scale 1.3 and 2.0 on a 360 dp phone.                                                                            | M / M           |
+| 15d | `Alert.alert` for delete in `app/personal/recurring.tsx:144`, the last native alert in a user flow.                                                  | Use `useDialog`.                                                                                                                                                                                                             | L / S           |
+| 15e | One-second `setInterval` state at screen level in `phone.tsx`, `verify-email.tsx`, `settings/two-step.tsx` re-renders the whole screen every second. | Move the countdown into its own small component.                                                                                                                                                                             | L / S           |
+| 15f | `UndoRing.tsx:25` and `ProgressBar.tsx:63` animate on the JS thread (`useNativeDriver: false`).                                                      | Drive with `scaleX` (transform origin at the leading edge) on the native driver.                                                                                                                                             | L / S           |
+| 15g | Space switch is a route replace with no motion; unverified on device.                                                                                | If it reads as a blink, crossfade the body 180 ms and keep the header still.                                                                                                                                                 | L / S           |
+| 15h | Plans screen is a settings page; a gate just pushes it.                                                                                              | When a gate fires, name the gated feature at the top of the same screen and return to the feature after purchase with the done moment (item 3).                                                                              | M / M           |
+| 15i | Theme switch repaints in one frame.                                                                                                                  | Leave it. A crossfade of the whole tree costs more than it gives.                                                                                                                                                            | none            |
 
 ## 5. Inconsistencies against the design standard
 
 The guard (`test/uiStandardGuard.test.ts`) holds the line in `src/app`; these are what it does not catch, plus its own legacy lists.
 
-| Rule in `docs/design-standard.md` | What the code does |
-| --- | --- |
-| "List rows that appear or leave: `ListPresence`" | No screen uses `ListPresence`. `rentals/[id].tsx`, `RentalExtras.tsx`, `personal/upcoming.tsx` hand-roll `FadeOut` plus `LinearTransition`, and `upcoming.tsx:172` uses a different curve (spring, damping 24, stiffness 220) from the standard's 220 ms ease-out. |
-| "A figure that changes: `ValueTick`" | 6 files. Group, person, settle and company figures are not wrapped. |
-| "Empty list: `EmptyCard` / `EmptyStateCta`" | `EmptyState` from `@waves/ui` is still in 40 files. |
+| Rule in `docs/design-standard.md`                                | What the code does                                                                                                                                                                                                                                                                                                                                                            |
+| ---------------------------------------------------------------- | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| "List rows that appear or leave: `ListPresence`"                 | No screen uses `ListPresence`. `rentals/[id].tsx`, `RentalExtras.tsx`, `personal/upcoming.tsx` hand-roll `FadeOut` plus `LinearTransition`, and `upcoming.tsx:172` uses a different curve (spring, damping 24, stiffness 220) from the standard's 220 ms ease-out.                                                                                                            |
+| "A figure that changes: `ValueTick`"                             | 6 files. Group, person, settle and company figures are not wrapped.                                                                                                                                                                                                                                                                                                           |
+| "Empty list: `EmptyCard` / `EmptyStateCta`"                      | `EmptyState` from `@waves/ui` is still in 40 files.                                                                                                                                                                                                                                                                                                                           |
 | "A list of items: `ListCard` + `ListItem`; not a `Card` per row" | `ListRow` (the older row, regular-weight title, own divider) is in 63 files, 25 of them screens, beside `ListItem` in 53. The standard lists both, so two row styles are officially allowed. The owner's "one list style" rule needs the standard to name one and say when the other is permitted. `Card` from `@waves/ui` is still in 83 files beside `StandardCard` in 117. |
-| "Switch place: `TopSwitcherSheet` … not another switcher sheet" | It is the one switcher, but it is also a second sheet implementation (own `Modal`, drag and spring) beside `Sheet`. |
-| "⋮ menu: `OverflowMenu`" | Followed (42 files, own guard). `SortMenu.tsx` and `home/NewGroupMenu.tsx` are separate anchored menus on raw `Modal`; check they match its motion (180 in, 130 out, scale from 0.9). |
-| "One `HeaderBar`" | Followed: `PlainHeader` in 114 files, `ScenicHeader` in 19. Seven screens are listed as own-header on purpose (captures tab, person settle, add expense, new group, personal setup, start, welcome). |
-| Cards and rows drawn by hand | 10 per-row-card exceptions, 2 partly migrated divider files (`group/[id]/index.tsx`, `settings/import.tsx`), 12 hand-drawn card exceptions (including `settings/invite.tsx`, `personal/loans.tsx`, `group/[id]/members.tsx`). These are the visible spacing drift the owner dislikes; the list should only shrink. |
-| "Colour: theme tokens only" | 354 hex literals in 84 files. Some are legitimate (splash, intro card inks, scenic overlays over photos, brand marks). Not triaged here; the ones on calm screens are dark-mode risks. |
-| Press feedback | The standard says nothing, which is why there are three dim strengths. Item 2 should add the rule. |
-| Haptics, loading, pull to refresh | The standard says nothing. Items 1, 5 and 15b should add one line each. |
-| Motion timing | The standard gives numbers only for `ListPresence`, `ValueTick` and `CollapsingHero`. Section 7 below is the missing table. |
+| "Switch place: `TopSwitcherSheet` … not another switcher sheet"  | It is the one switcher, but it is also a second sheet implementation (own `Modal`, drag and spring) beside `Sheet`.                                                                                                                                                                                                                                                           |
+| "⋮ menu: `OverflowMenu`"                                         | Followed (42 files, own guard). `SortMenu.tsx` and `home/NewGroupMenu.tsx` are separate anchored menus on raw `Modal`; check they match its motion (180 in, 130 out, scale from 0.9).                                                                                                                                                                                         |
+| "One `HeaderBar`"                                                | Followed: `PlainHeader` in 114 files, `ScenicHeader` in 19. Seven screens are listed as own-header on purpose (captures tab, person settle, add expense, new group, personal setup, start, welcome).                                                                                                                                                                          |
+| Cards and rows drawn by hand                                     | 10 per-row-card exceptions, 2 partly migrated divider files (`group/[id]/index.tsx`, `settings/import.tsx`), 12 hand-drawn card exceptions (including `settings/invite.tsx`, `personal/loans.tsx`, `group/[id]/members.tsx`). These are the visible spacing drift the owner dislikes; the list should only shrink.                                                            |
+| "Colour: theme tokens only"                                      | 354 hex literals in 84 files. Some are legitimate (splash, intro card inks, scenic overlays over photos, brand marks). Not triaged here; the ones on calm screens are dark-mode risks.                                                                                                                                                                                        |
+| Press feedback                                                   | The standard says nothing, which is why there are three dim strengths. Item 2 should add the rule.                                                                                                                                                                                                                                                                            |
+| Haptics, loading, pull to refresh                                | The standard says nothing. Items 1, 5 and 15b should add one line each.                                                                                                                                                                                                                                                                                                       |
+| Motion timing                                                    | The standard gives numbers only for `ListPresence`, `ValueTick` and `CollapsingHero`. Section 7 below is the missing table.                                                                                                                                                                                                                                                   |
 
 ## 6. Janky or blocking patterns found in code
 
-| # | Where | What | Risk | Fix |
-| --- | --- | --- | --- | --- |
-| J1 | `packages/ui/src/components/Overlay.tsx:424-455` | Sheet drag runs on the JS thread through `PanResponder` and `setValue`; close ignores release velocity. 117 files. | Sheet lags the finger when JS is busy. | Item 4. |
-| J2 | `src/app/_layout.tsx` (auth restore; first-run cover) and `(tabs)/index.tsx:604` | Full-screen spinner or blank screen after the splash has lifted. | A flash of nothing on first run and on slow cold starts. | Item 5. |
-| J3 | `packages/ui/src/reducedMotion.tsx:21` | Preference starts as "reduced". | First-frame entrances never play; three sources can disagree. | Item 8. |
-| J4 | `src/i18n/index.ts` | One 2.7 MB module (47,000 lines) holding all four languages, loaded at start. | Start-up parse and memory, on low-end Android most of all. Not measured. | Measure with the existing `startupMark`s; if it shows, split per language and `require` only the active one. M effort, OTA. |
-| J5 | `src/components/voice/UndoRing.tsx:25`, `packages/ui/src/components/ProgressBar.tsx:63` | `useNativeDriver: false`. | Drops frames while JS works (the undo ring runs right after a save, when JS is busiest). | Item 15f. |
-| J6 | `src/app/phone.tsx:134`, `verify-email.tsx:61`, `settings/two-step.tsx:66` | Whole-screen re-render each second for a countdown. | Typing in the OTP field can stutter on slow phones. | Item 15e. |
-| J7 | `src/app/personal/upcoming.tsx:170` | Spring `LinearTransition` on every row of a list that can grow long. | Layout animation cost scales with rows; fine at 10, not at 100. | Cap by wrapping only the visible section, or switch to the standard 220 ms timing through `ListPresence`. |
-| J8 | `src/components/company/bar/SectionShell.tsx:116` | `setState` from `onScroll` at 32 ms throttle. | Low: it only re-renders when the boolean flips. | Leave; note only. |
-| J9 | `src/components/AppTabBar.tsx:122-137` | `Vibration` on Android only; stale comment. | iPhone hold-to-talk has no touch feedback. | Item 1. |
-| J10 | `src/app/(tabs)/_layout.tsx` | All four tabs mounted before the splash lifts (`lazy: false`). | Deliberate and right for tab speed; it does add to cold start. | Keep. If J4 or cold start is measured as slow, mount Friends and Review after first paint with `InteractionManager`. |
+| #   | Where                                                                                   | What                                                                                                               | Risk                                                                                     | Fix                                                                                                                         |
+| --- | --------------------------------------------------------------------------------------- | ------------------------------------------------------------------------------------------------------------------ | ---------------------------------------------------------------------------------------- | --------------------------------------------------------------------------------------------------------------------------- |
+| J1  | `packages/ui/src/components/Overlay.tsx:424-455`                                        | Sheet drag runs on the JS thread through `PanResponder` and `setValue`; close ignores release velocity. 117 files. | Sheet lags the finger when JS is busy.                                                   | Item 4.                                                                                                                     |
+| J2  | `src/app/_layout.tsx` (auth restore; first-run cover) and `(tabs)/index.tsx:604`        | Full-screen spinner or blank screen after the splash has lifted.                                                   | A flash of nothing on first run and on slow cold starts.                                 | Item 5.                                                                                                                     |
+| J3  | `packages/ui/src/reducedMotion.tsx:21`                                                  | Preference starts as "reduced".                                                                                    | First-frame entrances never play; three sources can disagree.                            | Item 8.                                                                                                                     |
+| J4  | `src/i18n/index.ts`                                                                     | One 2.7 MB module (47,000 lines) holding all four languages, loaded at start.                                      | Start-up parse and memory, on low-end Android most of all. Not measured.                 | Measure with the existing `startupMark`s; if it shows, split per language and `require` only the active one. M effort, OTA. |
+| J5  | `src/components/voice/UndoRing.tsx:25`, `packages/ui/src/components/ProgressBar.tsx:63` | `useNativeDriver: false`.                                                                                          | Drops frames while JS works (the undo ring runs right after a save, when JS is busiest). | Item 15f.                                                                                                                   |
+| J6  | `src/app/phone.tsx:134`, `verify-email.tsx:61`, `settings/two-step.tsx:66`              | Whole-screen re-render each second for a countdown.                                                                | Typing in the OTP field can stutter on slow phones.                                      | Item 15e.                                                                                                                   |
+| J7  | `src/app/personal/upcoming.tsx:170`                                                     | Spring `LinearTransition` on every row of a list that can grow long.                                               | Layout animation cost scales with rows; fine at 10, not at 100.                          | Cap by wrapping only the visible section, or switch to the standard 220 ms timing through `ListPresence`.                   |
+| J8  | `src/components/company/bar/SectionShell.tsx:116`                                       | `setState` from `onScroll` at 32 ms throttle.                                                                      | Low: it only re-renders when the boolean flips.                                          | Leave; note only.                                                                                                           |
+| J9  | `src/components/AppTabBar.tsx:122-137`                                                  | `Vibration` on Android only; stale comment.                                                                        | iPhone hold-to-talk has no touch feedback.                                               | Item 1.                                                                                                                     |
+| J10 | `src/app/(tabs)/_layout.tsx`                                                            | All four tabs mounted before the splash lifts (`lazy: false`).                                                     | Deliberate and right for tab speed; it does add to cold start.                           | Keep. If J4 or cold start is measured as slow, mount Friends and Review after first paint with `InteractionManager`.        |
 
 Checked and found sound: the Home and scenic collapsing headers run on the UI thread (`Animated.event` with the native driver in `ScenicScreen.tsx`, `useAnimatedScrollHandler` in `CollapsingHero.tsx`); long feeds use FlashList; the perf guard blocks inline list components; `LayoutAnimation` from core React Native is not used; the stack background is painted so there is no white flash mid-push; navigating controls are debounced.
 
@@ -350,22 +350,22 @@ Checked and found sound: the Home and scenic collapsing headers run on the UI th
 
 One table for `docs/design-standard.md`. All values already exist in the code except where marked new.
 
-| Token | Value | Use |
-| --- | --- | --- |
-| `ease.out` | bezier(0.23, 1, 0.32, 1) | Anything entering or answering a touch |
-| `ease.inOut` | bezier(0.77, 0, 0.175, 1) | Things moving across the screen (progress, sliding pill) |
-| `spring.press` | damping 18, stiffness 280, mass 0.5 | Press dip and release |
-| `spring.settle` | 350 ms, damping ratio 1 | Anything the finger moves; sheets settling |
-| `spring.pop` | 400 ms, damping ratio 0.7 | The done moment only |
-| `dur.instant` | 120 ms | Colour and highlight fades, press release |
-| `dur.fast` | 180 ms | Figure tick, crossfade, toast, menu open |
-| `dur.base` | 220 ms | Row presence, step change |
-| `dur.enter` | 260 ms | Screen content entrance, stagger rows |
-| `dur.nav` | 320 ms | Stack push (iOS-style) |
-| `stagger` | 55 ms step, 8 rows at most | First mount of a card screen |
-| Exit rule | Exits run at about 70% of the matching entrance and never delay the next screen | |
-| Frequency rule | Tens of times a day: highlight and tick only. Weekly: one entrance. Rare and about money: the pop | From `docs/animation-plans/AUDIT.md` |
-| Reduced motion | No travel and no scale; fades of 180 ms or less and colour changes stay; haptics stay | |
+| Token           | Value                                                                                             | Use                                                      |
+| --------------- | ------------------------------------------------------------------------------------------------- | -------------------------------------------------------- |
+| `ease.out`      | bezier(0.23, 1, 0.32, 1)                                                                          | Anything entering or answering a touch                   |
+| `ease.inOut`    | bezier(0.77, 0, 0.175, 1)                                                                         | Things moving across the screen (progress, sliding pill) |
+| `spring.press`  | damping 18, stiffness 280, mass 0.5                                                               | Press dip and release                                    |
+| `spring.settle` | 350 ms, damping ratio 1                                                                           | Anything the finger moves; sheets settling               |
+| `spring.pop`    | 400 ms, damping ratio 0.7                                                                         | The done moment only                                     |
+| `dur.instant`   | 120 ms                                                                                            | Colour and highlight fades, press release                |
+| `dur.fast`      | 180 ms                                                                                            | Figure tick, crossfade, toast, menu open                 |
+| `dur.base`      | 220 ms                                                                                            | Row presence, step change                                |
+| `dur.enter`     | 260 ms                                                                                            | Screen content entrance, stagger rows                    |
+| `dur.nav`       | 320 ms                                                                                            | Stack push (iOS-style)                                   |
+| `stagger`       | 55 ms step, 8 rows at most                                                                        | First mount of a card screen                             |
+| Exit rule       | Exits run at about 70% of the matching entrance and never delay the next screen                   |                                                          |
+| Frequency rule  | Tens of times a day: highlight and tick only. Weekly: one entrance. Rare and about money: the pop | From `docs/animation-plans/AUDIT.md`                     |
+| Reduced motion  | No travel and no scale; fades of 180 ms or less and colour changes stay; haptics stay             |                                                          |
 
 Five patterns to standardise app-wide:
 

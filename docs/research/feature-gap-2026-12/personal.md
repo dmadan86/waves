@@ -4,7 +4,7 @@ Written 2026-12-06 against `main` at `e324442dd`. Read-only research: no code wa
 
 Scope: expenses list, categories, budgets and plan, bills and reminders, income, reports, Ask, statement import, payment methods, rentals, vehicles, investments, needs, dates, recurring, search, export. Family and Couple spaces render the same screens as Personal (`components/household/HouseholdScreen.tsx:441` mounts `PersonalToday`), so every item below applies to all three unless it says otherwise.
 
-How to read the ratings. **Impact** H/M/L: how many people in the five markets feel it, and how often. **Effort** S = up to a week for one builder, M = one to three weeks, L = more or needs a native build or outside service. **Migration**: personal records are blobs the server does not read, so a new *field* needs none; a new *record kind* needs one line in the `personal_records` kind check (as `20261220090000_personal_records_wealth_kinds` did).
+How to read the ratings. **Impact** H/M/L: how many people in the five markets feel it, and how often. **Effort** S = up to a week for one builder, M = one to three weeks, L = more or needs a native build or outside service. **Migration**: personal records are blobs the server does not read, so a new _field_ needs none; a new _record kind_ needs one line in the `personal_records` kind check (as `20261220090000_personal_records_wealth_kinds` did).
 
 ## Short answer
 
@@ -19,78 +19,78 @@ One line per feature, with its file. Paths are under `apps/mobile/src/` unless t
 
 ### Personal home and entry
 
-| Feature | File |
-| --- | --- |
-| Personal home: Day/Week/Month/Year switch, one spend figure with change line, latest entries, top categories (tappable), "Needs you" card with inline Mark paid / Remind / Mark received, overall budget card | `components/personal/PersonalToday.tsx`, `app/(tabs)/me.tsx` |
-| Tab header: space pill, bell, voice mic, grouped ⋮ menu (11 rows, guarded by test) | `components/personal/PersonalTabHeader.tsx`, `lib/personalMenu.ts` |
-| Add or edit expense / income, once or repeating; currency picker; payment method; place; reimbursable; receipt photo; voice note; "split with a group" hand-off | `app/personal/entry.tsx` |
-| Quick add sheets and shortcuts | `components/QuickAddSheet.tsx`, `components/QuickExpenseSheet.tsx`, `lib/quickExpense.ts` |
-| First-run setup: income, home, bills, loans, eating out, savings, cap (offered, never forced) | `app/personal/setup.tsx`, `lib/personalSetup.ts` |
-| All "needs" in one list (to collect, to pay) | `app/needs.tsx`, `components/calm/NeedsYouCard.tsx` |
-| Hide amounts (eye) | `lib/amountsHidden.ts` |
+| Feature                                                                                                                                                                                                       | File                                                                                      |
+| ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | ----------------------------------------------------------------------------------------- |
+| Personal home: Day/Week/Month/Year switch, one spend figure with change line, latest entries, top categories (tappable), "Needs you" card with inline Mark paid / Remind / Mark received, overall budget card | `components/personal/PersonalToday.tsx`, `app/(tabs)/me.tsx`                              |
+| Tab header: space pill, bell, voice mic, grouped ⋮ menu (11 rows, guarded by test)                                                                                                                            | `components/personal/PersonalTabHeader.tsx`, `lib/personalMenu.ts`                        |
+| Add or edit expense / income, once or repeating; currency picker; payment method; place; reimbursable; receipt photo; voice note; "split with a group" hand-off                                               | `app/personal/entry.tsx`                                                                  |
+| Quick add sheets and shortcuts                                                                                                                                                                                | `components/QuickAddSheet.tsx`, `components/QuickExpenseSheet.tsx`, `lib/quickExpense.ts` |
+| First-run setup: income, home, bills, loans, eating out, savings, cap (offered, never forced)                                                                                                                 | `app/personal/setup.tsx`, `lib/personalSetup.ts`                                          |
+| All "needs" in one list (to collect, to pay)                                                                                                                                                                  | `app/needs.tsx`, `components/calm/NeedsYouCard.tsx`                                       |
+| Hide amounts (eye)                                                                                                                                                                                            | `lib/amountsHidden.ts`                                                                    |
 
 ### Transactions, categories, search
 
-| Feature | File |
-| --- | --- |
-| Every entry by day, month summary card, kind tabs (All / Expense / Income / loan payments), debounced search over note, category and amount, one category filter, drill-ins from Home and Reports | `app/personal/transactions.tsx`, `lib/txnLedger.ts` |
-| Built-in categories with market variants, icons, custom categories | `packages/core/src/category/*`, `app/settings/categories.tsx` |
-| Static category guess from text (voice, capture, statement drafts) | `packages/core/src/category/merchant.ts`, `lib/statementImport/drafts.ts:64` |
-| Timeline of every expense across groups, list or map | `app/timeline.tsx`, `components/timeline/TimelineBody.tsx` |
+| Feature                                                                                                                                                                                           | File                                                                         |
+| ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | ---------------------------------------------------------------------------- |
+| Every entry by day, month summary card, kind tabs (All / Expense / Income / loan payments), debounced search over note, category and amount, one category filter, drill-ins from Home and Reports | `app/personal/transactions.tsx`, `lib/txnLedger.ts`                          |
+| Built-in categories with market variants, icons, custom categories                                                                                                                                | `packages/core/src/category/*`, `app/settings/categories.tsx`                |
+| Static category guess from text (voice, capture, statement drafts)                                                                                                                                | `packages/core/src/category/merchant.ts`, `lib/statementImport/drafts.ts:64` |
+| Timeline of every expense across groups, list or map                                                                                                                                              | `app/timeline.tsx`, `components/timeline/TimelineBody.tsx`                   |
 
 ### Budgets, plan, bills, income, reminders
 
-| Feature | File |
-| --- | --- |
-| Monthly budgets: one overall cap and one per category; ring; editor with stepper and "last six months cost" hint; duplicate guard | `app/personal/budgets.tsx`, `packages/core/src/personal/budgetContext.ts` |
-| Recurring rules (weekly, twice a month, monthly, yearly, every N), auto-post or remind, pause and resume, end date | `app/personal/recurring.tsx`, `packages/core/src/personal/compute.ts`, `frequency.ts` |
-| One rule period by period ("did July get paid?"), fill a missed period | `app/personal/source/[id].tsx` |
-| Upcoming: Overdue / This week / Later this month / Next month / Later; Mark-paid row exit animation | `app/personal/upcoming.tsx`, `lib/personalUpcoming.ts` |
-| Money calendar: month grid of what is due, per-day total | `app/personal/calendar.tsx`, `components/home/MoneyCalendar.tsx`, `lib/moneyCalendar.ts` |
-| Big bills: yearly and quarterly bills, monthly set-aside, per-currency threshold | `app/personal/bigbills.tsx`, `components/home/BigBills.tsx` |
-| Loans given and taken, part payments, shared loan linked to a 1:1 group | `app/personal/loans.tsx`, `packages/core/src/personal/syncedLoan.ts` |
-| Plan notifications: bill the evening before, weekly recap, monthly recap, opt-in "left today"; max one a day, three a week | `lib/planNudge/plan.ts` |
-| Day plan maths: left today, left this week, daily pace | `packages/core/src/personal/plan.ts:86-123` |
-| Private dates (birthdays, anniversaries), festival reminders per country | `app/dates/index.tsx`, `app/dates/edit.tsx`, `lib/dateReminders/` |
-| Add a reminder | `components/personal/AddReminderSheet.tsx` |
+| Feature                                                                                                                           | File                                                                                     |
+| --------------------------------------------------------------------------------------------------------------------------------- | ---------------------------------------------------------------------------------------- |
+| Monthly budgets: one overall cap and one per category; ring; editor with stepper and "last six months cost" hint; duplicate guard | `app/personal/budgets.tsx`, `packages/core/src/personal/budgetContext.ts`                |
+| Recurring rules (weekly, twice a month, monthly, yearly, every N), auto-post or remind, pause and resume, end date                | `app/personal/recurring.tsx`, `packages/core/src/personal/compute.ts`, `frequency.ts`    |
+| One rule period by period ("did July get paid?"), fill a missed period                                                            | `app/personal/source/[id].tsx`                                                           |
+| Upcoming: Overdue / This week / Later this month / Next month / Later; Mark-paid row exit animation                               | `app/personal/upcoming.tsx`, `lib/personalUpcoming.ts`                                   |
+| Money calendar: month grid of what is due, per-day total                                                                          | `app/personal/calendar.tsx`, `components/home/MoneyCalendar.tsx`, `lib/moneyCalendar.ts` |
+| Big bills: yearly and quarterly bills, monthly set-aside, per-currency threshold                                                  | `app/personal/bigbills.tsx`, `components/home/BigBills.tsx`                              |
+| Loans given and taken, part payments, shared loan linked to a 1:1 group                                                           | `app/personal/loans.tsx`, `packages/core/src/personal/syncedLoan.ts`                     |
+| Plan notifications: bill the evening before, weekly recap, monthly recap, opt-in "left today"; max one a day, three a week        | `lib/planNudge/plan.ts`                                                                  |
+| Day plan maths: left today, left this week, daily pace                                                                            | `packages/core/src/personal/plan.ts:86-123`                                              |
+| Private dates (birthdays, anniversaries), festival reminders per country                                                          | `app/dates/index.tsx`, `app/dates/edit.tsx`, `lib/dateReminders/`                        |
+| Add a reminder                                                                                                                    | `components/personal/AddReminderSheet.tsx`                                               |
 
 ### Reports, recap, Ask
 
-| Feature | File |
-| --- | --- |
-| Reports: six months earned vs spent, month split, by-category list that opens the entries, names currencies left out | `app/personal/spending.tsx`, `packages/core/src/personal/spending.ts` |
-| Recap: four-page story of last week or month | `app/personal/recap.tsx`, `packages/core/src/personal/plan.ts:160-246` |
+| Feature                                                                                                                                                 | File                                                                                              |
+| ------------------------------------------------------------------------------------------------------------------------------------------------------- | ------------------------------------------------------------------------------------------------- |
+| Reports: six months earned vs spent, month split, by-category list that opens the entries, names currencies left out                                    | `app/personal/spending.tsx`, `packages/core/src/personal/spending.ts`                             |
+| Recap: four-page story of last week or month                                                                                                            | `app/personal/recap.tsx`, `packages/core/src/personal/plan.ts:160-246`                            |
 | Ask about your spending (Pro): consent first, aggregates only leave the phone, numbers computed on device and grounded-checked, This month / Last month | `app/personal/ask.tsx`, `packages/core/src/personal/digest.ts`, `supabase/functions/spending-ask` |
 
 ### Capture and import
 
-| Feature | File |
-| --- | --- |
-| Review inbox of drafts from SMS, paste, screenshots and statements | `app/(tabs)/captures.tsx`, `app/captures/messages.tsx`, `app/captures/paste.tsx` |
-| Bank SMS parsing on Android, multi-locale | `packages/core/src/sms/*` |
+| Feature                                                                                                                                                                                                                           | File                                                                                                |
+| --------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | --------------------------------------------------------------------------------------------------- |
+| Review inbox of drafts from SMS, paste, screenshots and statements                                                                                                                                                                | `app/(tabs)/captures.tsx`, `app/captures/messages.tsx`, `app/captures/paste.tsx`                    |
+| Bank SMS parsing on Android, multi-locale                                                                                                                                                                                         | `packages/core/src/sms/*`                                                                           |
 | Statement import: CSV / spreadsheet / OFX / PDF with text layer read on the phone; scans and unknown layouts read by AI after redaction; duplicate and balance checks; password PDFs handled on device; Free preview then paywall | `app/captures/statement.tsx`, `packages/core/src/statement/*`, `supabase/functions/parse-statement` |
-| Receipt scan, voice entry, hold-to-talk | `app/scan.tsx`, `app/voice.tsx` |
-| Import from other apps (groups) | `app/settings/import.tsx`, `components/import/*` |
+| Receipt scan, voice entry, hold-to-talk                                                                                                                                                                                           | `app/scan.tsx`, `app/voice.tsx`                                                                     |
+| Import from other apps (groups)                                                                                                                                                                                                   | `app/settings/import.tsx`, `components/import/*`                                                    |
 
 ### Things you hold
 
-| Feature | File |
-| --- | --- |
-| Money tab: Investments, Vehicles, Rentals with a live one-line summary each, other currencies named | `app/personal/accounts.tsx`, `lib/personalAccounts.ts` |
-| Investments: hand-kept holdings, money in and out, entered value, monthly schedule, maturity date, Free limit | `app/investments/*`, `packages/core/src/personal/wealth.ts` |
+| Feature                                                                                                                                  | File                                                           |
+| ---------------------------------------------------------------------------------------------------------------------------------------- | -------------------------------------------------------------- |
+| Money tab: Investments, Vehicles, Rentals with a live one-line summary each, other currencies named                                      | `app/personal/accounts.tsx`, `lib/personalAccounts.ts`         |
+| Investments: hand-kept holdings, money in and out, entered value, monthly schedule, maturity date, Free limit                            | `app/investments/*`, `packages/core/src/personal/wealth.ts`    |
 | Rentals (landlord): properties, tenants, rent due, 12-month strip, deposit, yearly raise, receipts, papers on the phone, lease-end nudge | `app/rentals/*`, `components/wealth/*`, `components/rentals/*` |
-| Couple rentals in the Couple space | `components/couple/CoupleRentalsExtras.tsx` |
-| Vehicles: per-vehicle spend by kind, renewals, papers, sold group, driving licence with expiry | `app/vehicles/*` |
+| Couple rentals in the Couple space                                                                                                       | `components/couple/CoupleRentalsExtras.tsx`                    |
+| Vehicles: per-vehicle spend by kind, renewals, papers, sold group, driving licence with expiry                                           | `app/vehicles/*`                                               |
 
 ### Data out, devices
 
-| Feature | File |
-| --- | --- |
-| Export groups as JSON / CSV / PDF | `app/settings/export.tsx`, `supabase/functions/export-data` |
-| Loan statement share / print | `app/personal/loans.tsx`, `lib/print.ts` |
-| Backup and restore | `app/settings/backup.tsx` |
-| iOS widgets: a search launcher and a Scan control only | `apps/mobile/targets/widgets/index.swift:191,219` |
-| Watch quick add | `apps/mobile/targets/watch`, `lib/watch/bridge.tsx` |
+| Feature                                                | File                                                        |
+| ------------------------------------------------------ | ----------------------------------------------------------- |
+| Export groups as JSON / CSV / PDF                      | `app/settings/export.tsx`, `supabase/functions/export-data` |
+| Loan statement share / print                           | `app/personal/loans.tsx`, `lib/print.ts`                    |
+| Backup and restore                                     | `app/settings/backup.tsx`                                   |
+| iOS widgets: a search launcher and a Scan control only | `apps/mobile/targets/widgets/index.swift:191,219`           |
+| Watch quick add                                        | `apps/mobile/targets/watch`, `lib/watch/bridge.tsx`         |
 
 ### Not found in the code
 
@@ -108,19 +108,19 @@ One line per feature, with its file. Paths are under `apps/mobile/src/` unless t
 
 Web research ran on 2026-12-06 through search results that were mostly review sites; official pricing pages could not be fetched. Prices are third-party figures. "(unverified)" marks a claim from one weak source or from background knowledge.
 
-| App | What it does better than Waves | What its users complain about | What Waves already beats |
-| --- | --- | --- | --- |
-| **YNAB** (about $109/yr, no free tier) | Envelope method with Targets that fill; approve-and-categorise inbox; split transactions, flags; shared with up to 6 people; teaching content | Price rises (a silent $99 to $109 renewal); steep learning curve; bank sync breaks; mobile lags web | Free; no method to learn; works with no bank link; India / UAE usable |
-| **Monarch** ($99.99/yr, 7-day trial) | Flex or category budgets with rollover; recurring and bills calendar; goals; net worth; Sankey cash-flow chart; investments; partner sharing at no extra cost | Price; sync breakage on some banks; mobile has fewer features than web | Offline; rentals, vehicles, papers; SMS and statement import outside the US |
-| **Copilot** (about $95/yr, Apple only) | Best motion and design in the category; auto-categorisation that learns from fixes; review inbox; recurring detection; month and year in review; widgets | No Android; price; US bank list only | Android; global; voice entry; free tier |
-| **Rocket Money** (freemium, US only) | Subscriptions found automatically, cancel help, bill alerts, net worth | Billing after cancel; hard to leave Premium; savings claims | No dark patterns; works outside the US |
-| **Spendee** (about $36/yr) | Pretty category budgets; shared wallets; multiple wallets with balances | Bank coverage patchy; custom categories and wallets paywalled | Custom categories free; richer bills and recurring |
-| **Wallet by BudgetBakers** (free + premium) | Accounts with balances, debts, goals, planned payments, wide bank coverage, shared accounts | Sync failures; slow support; paywall | No sync to fail; calmer screens; assets |
-| **Money Manager (Realbyte)** (free with ads) | Two-tap entry; calendar view of spend per day; accounts and transfers (double entry); receipt photos; PC editing | Ads; dated look; no automation; backup worries | Voice, SMS, statement and receipt capture; modern look; AI |
-| **axio / Walnut** (India, free) | Reads bank SMS with zero setup; bill reminders; balances from SMS | Became a lending funnel; upsell; SMS permission worry | Neutral (no loans to sell); SMS read on the phone; works outside India |
-| **Jupiter** (India, neobank) | Pots for goals; spend insights from real account data | Freezes; account closures; India only; needs their bank account | No bank account needed; global |
-| **Emma** (UK, free to £14.99/mo) | Subscription detection; open-banking feed; net worth; offline accounts | Price; constant upgrade nudges; slow refunds | Fewer nudges; real free tier; landlord tools |
-| **Honeydue** (US, free) | Couples: joint view, chat and comments on a transaction, choose what each partner sees, bill reminders | Glitchy; only a per-category monthly limit; no desktop; US only | Couple space is global and offline; richer budgets; couple rentals |
+| App                                          | What it does better than Waves                                                                                                                                | What its users complain about                                                                       | What Waves already beats                                                    |
+| -------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------- | --------------------------------------------------------------------------------------------------- | --------------------------------------------------------------------------- |
+| **YNAB** (about $109/yr, no free tier)       | Envelope method with Targets that fill; approve-and-categorise inbox; split transactions, flags; shared with up to 6 people; teaching content                 | Price rises (a silent $99 to $109 renewal); steep learning curve; bank sync breaks; mobile lags web | Free; no method to learn; works with no bank link; India / UAE usable       |
+| **Monarch** ($99.99/yr, 7-day trial)         | Flex or category budgets with rollover; recurring and bills calendar; goals; net worth; Sankey cash-flow chart; investments; partner sharing at no extra cost | Price; sync breakage on some banks; mobile has fewer features than web                              | Offline; rentals, vehicles, papers; SMS and statement import outside the US |
+| **Copilot** (about $95/yr, Apple only)       | Best motion and design in the category; auto-categorisation that learns from fixes; review inbox; recurring detection; month and year in review; widgets      | No Android; price; US bank list only                                                                | Android; global; voice entry; free tier                                     |
+| **Rocket Money** (freemium, US only)         | Subscriptions found automatically, cancel help, bill alerts, net worth                                                                                        | Billing after cancel; hard to leave Premium; savings claims                                         | No dark patterns; works outside the US                                      |
+| **Spendee** (about $36/yr)                   | Pretty category budgets; shared wallets; multiple wallets with balances                                                                                       | Bank coverage patchy; custom categories and wallets paywalled                                       | Custom categories free; richer bills and recurring                          |
+| **Wallet by BudgetBakers** (free + premium)  | Accounts with balances, debts, goals, planned payments, wide bank coverage, shared accounts                                                                   | Sync failures; slow support; paywall                                                                | No sync to fail; calmer screens; assets                                     |
+| **Money Manager (Realbyte)** (free with ads) | Two-tap entry; calendar view of spend per day; accounts and transfers (double entry); receipt photos; PC editing                                              | Ads; dated look; no automation; backup worries                                                      | Voice, SMS, statement and receipt capture; modern look; AI                  |
+| **axio / Walnut** (India, free)              | Reads bank SMS with zero setup; bill reminders; balances from SMS                                                                                             | Became a lending funnel; upsell; SMS permission worry                                               | Neutral (no loans to sell); SMS read on the phone; works outside India      |
+| **Jupiter** (India, neobank)                 | Pots for goals; spend insights from real account data                                                                                                         | Freezes; account closures; India only; needs their bank account                                     | No bank account needed; global                                              |
+| **Emma** (UK, free to £14.99/mo)             | Subscription detection; open-banking feed; net worth; offline accounts                                                                                        | Price; constant upgrade nudges; slow refunds                                                        | Fewer nudges; real free tier; landlord tools                                |
+| **Honeydue** (US, free)                      | Couples: joint view, chat and comments on a transaction, choose what each partner sees, bill reminders                                                        | Glitchy; only a per-category monthly limit; no desktop; US only                                     | Couple space is global and offline; richer budgets; couple rentals          |
 
 ### What the leaders share (2026 table stakes)
 
@@ -328,45 +328,45 @@ Ranked by impact for effort. Each has: the problem, the market reference, the ch
 
 ### 21. Smaller items
 
-| Item | Reference | Change | I / E / Migration |
-| --- | --- | --- | --- |
-| One period picker | Five different pickers today (Home `PeriodSwitch`, Transactions month sheet, Reports and Calendar `MonthSwitcher`, `PlanMonthRow`) | One component; Transactions' month sheet scrolls and uses Home's month grid | M / M / no |
-| One multi-currency rule | Wallet shows per-currency totals | One helper: total the default currency, name the others (the Money tab's rule) for Home "Needs you", Rentals "Due now", Vehicles | M / S / no |
-| Investments value over time | Monarch, Wallet | Keep each "Update value" as a dated point; a small line on the detail; a value column on the list. Wording stays "Value you entered" | M / S / no |
-| Bank loan details | Life-areas #14 | Rate, term, regular payment; "left" and end date | L to M / M / no |
-| Search everywhere | Copilot | Search from the Personal header finds entries, bills, loans, vehicles, properties | M / M / no |
-| Setup: one indicator, pay frequency | US / UK / AU fortnightly pay | Drop the "Step n of 7" text beside the bar (`app/personal/setup.tsx:205`); offer weekly and fortnightly pay | M / S / no |
-| Tenant side of renting | Life-areas #7 | Mirror the landlord fields for a renter: deposit, lease dates, receipts | M / S / no |
+| Item                                | Reference                                                                                                                          | Change                                                                                                                               | I / E / Migration |
+| ----------------------------------- | ---------------------------------------------------------------------------------------------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------ | ----------------- |
+| One period picker                   | Five different pickers today (Home `PeriodSwitch`, Transactions month sheet, Reports and Calendar `MonthSwitcher`, `PlanMonthRow`) | One component; Transactions' month sheet scrolls and uses Home's month grid                                                          | M / M / no        |
+| One multi-currency rule             | Wallet shows per-currency totals                                                                                                   | One helper: total the default currency, name the others (the Money tab's rule) for Home "Needs you", Rentals "Due now", Vehicles     | M / S / no        |
+| Investments value over time         | Monarch, Wallet                                                                                                                    | Keep each "Update value" as a dated point; a small line on the detail; a value column on the list. Wording stays "Value you entered" | M / S / no        |
+| Bank loan details                   | Life-areas #14                                                                                                                     | Rate, term, regular payment; "left" and end date                                                                                     | L to M / M / no   |
+| Search everywhere                   | Copilot                                                                                                                            | Search from the Personal header finds entries, bills, loans, vehicles, properties                                                    | M / M / no        |
+| Setup: one indicator, pay frequency | US / UK / AU fortnightly pay                                                                                                       | Drop the "Step n of 7" text beside the bar (`app/personal/setup.tsx:205`); offer weekly and fortnightly pay                          | M / S / no        |
+| Tenant side of renting              | Life-areas #7                                                                                                                      | Mirror the landlord fields for a renter: deposit, lease dates, receipts                                                              | M / S / no        |
 
 ## 4. Bugs and loose ends seen in the code
 
 Checked at `e324442dd`. The November screen audit (`docs/qa/screen-audit-2026-11/06-personal-assets.md`) listed many more; most are fixed (weekly-rule labels, calendar currency, licence delete, Upcoming "Later", sold vehicles, EMI wording, dates order were re-checked and are fine now).
 
-| # | Where | What |
-| --- | --- | --- |
-| B1 | `app/personal/transactions.tsx:328` | Summary card is `monthSummary(txns, browseMonth)`: it ignores search, tab and category, so the total does not match the rows. |
-| B2 | `app/personal/transactions.tsx:179-217` | Two filter controls (`filterButton`, `filterChip`) with different icons open the same sheet. |
-| B3 | `app/personal/entry.tsx:566-571`, `app/personal/loans.tsx:1107`, `app/personal/source/[id].tsx:493` | iOS date picker is inline and only closes on Android. Same block in three files. |
-| B4 | `app/personal/entry.tsx:276` | New entries default to `'cash'` in every region. |
-| B5 | `app/personal/setup.tsx:205` | Step label shown beside the progress bar: two indicators (the single-screen-flow rule says one). |
-| B6 | `components/personal/PersonalToday.tsx:261,270` | Entries and needs in another currency are filtered out of Home without a word. |
-| B7 | `app/personal/transactions.tsx`, `spending.tsx`, `entry.tsx`, `loans.tsx` | `SPEC_ACCENT`: a second purple and hex literals beside the theme. |
-| B8 | `apps/mobile/src/app/(tabs)/me.tsx` | The Personal tab root is still named `me.tsx` (cosmetic; confuses new readers). |
+| #   | Where                                                                                               | What                                                                                                                          |
+| --- | --------------------------------------------------------------------------------------------------- | ----------------------------------------------------------------------------------------------------------------------------- |
+| B1  | `app/personal/transactions.tsx:328`                                                                 | Summary card is `monthSummary(txns, browseMonth)`: it ignores search, tab and category, so the total does not match the rows. |
+| B2  | `app/personal/transactions.tsx:179-217`                                                             | Two filter controls (`filterButton`, `filterChip`) with different icons open the same sheet.                                  |
+| B3  | `app/personal/entry.tsx:566-571`, `app/personal/loans.tsx:1107`, `app/personal/source/[id].tsx:493` | iOS date picker is inline and only closes on Android. Same block in three files.                                              |
+| B4  | `app/personal/entry.tsx:276`                                                                        | New entries default to `'cash'` in every region.                                                                              |
+| B5  | `app/personal/setup.tsx:205`                                                                        | Step label shown beside the progress bar: two indicators (the single-screen-flow rule says one).                              |
+| B6  | `components/personal/PersonalToday.tsx:261,270`                                                     | Entries and needs in another currency are filtered out of Home without a word.                                                |
+| B7  | `app/personal/transactions.tsx`, `spending.tsx`, `entry.tsx`, `loans.tsx`                           | `SPEC_ACCENT`: a second purple and hex literals beside the theme.                                                             |
+| B8  | `apps/mobile/src/app/(tabs)/me.tsx`                                                                 | The Personal tab root is still named `me.tsx` (cosmetic; confuses new readers).                                               |
 
 Still listed open on 1 Dec and not re-checked here: summary budget bar shown twice on Home (`PersonalToday.tsx:332`), loans action bar per card (`loans.tsx:503`), `rentals/add.tsx:78` not reusing `TenantFlow`, duplicate receipt icon (`rentals/[id].tsx:450`), `dates/edit.tsx:33` missing-id state.
 
 ## 5. Dead or duplicate UI
 
-| What | Where | Do |
-| --- | --- | --- |
-| `PersonalPlanCards` (save tips, cushion) imported by nothing | `components/PersonalPlanCards.tsx` | Wire one insight into Home (item 8), then delete the file |
-| `detectRecurring` has no screen | `packages/core/src/personal/services/detect.ts` | Item 1 |
-| Upcoming, Calendar, Big bills, Recurring "Upcoming" tab, Home "Needs you", `needs.tsx`: six views of what is due | `app/personal/upcoming.tsx`, `calendar.tsx`, `bigbills.tsx`, `recurring.tsx`, `app/needs.tsx` | Item 11 |
-| Five period pickers | see item 21 | One component |
-| Two filter buttons on Transactions | B2 | Keep one |
-| Two quick-add components at two paths | `components/HomeQuickActions.tsx` and `components/home/HomeQuickActions.tsx`; `QuickAddSheet.tsx` and `QuickExpenseSheet.tsx` | Not read in full: check which is live and delete the other |
-| Disabled "Share" card on a date, "coming soon" | `app/dates/edit.tsx` (audit line 195-211; not re-checked) | Remove until it works |
-| `Reports` header comment still describes a bills row that was removed | `app/personal/spending.tsx:1-12` | Trim the comment |
+| What                                                                                                             | Where                                                                                                                         | Do                                                         |
+| ---------------------------------------------------------------------------------------------------------------- | ----------------------------------------------------------------------------------------------------------------------------- | ---------------------------------------------------------- |
+| `PersonalPlanCards` (save tips, cushion) imported by nothing                                                     | `components/PersonalPlanCards.tsx`                                                                                            | Wire one insight into Home (item 8), then delete the file  |
+| `detectRecurring` has no screen                                                                                  | `packages/core/src/personal/services/detect.ts`                                                                               | Item 1                                                     |
+| Upcoming, Calendar, Big bills, Recurring "Upcoming" tab, Home "Needs you", `needs.tsx`: six views of what is due | `app/personal/upcoming.tsx`, `calendar.tsx`, `bigbills.tsx`, `recurring.tsx`, `app/needs.tsx`                                 | Item 11                                                    |
+| Five period pickers                                                                                              | see item 21                                                                                                                   | One component                                              |
+| Two filter buttons on Transactions                                                                               | B2                                                                                                                            | Keep one                                                   |
+| Two quick-add components at two paths                                                                            | `components/HomeQuickActions.tsx` and `components/home/HomeQuickActions.tsx`; `QuickAddSheet.tsx` and `QuickExpenseSheet.tsx` | Not read in full: check which is live and delete the other |
+| Disabled "Share" card on a date, "coming soon"                                                                   | `app/dates/edit.tsx` (audit line 195-211; not re-checked)                                                                     | Remove until it works                                      |
+| `Reports` header comment still describes a bills row that was removed                                            | `app/personal/spending.tsx:1-12`                                                                                              | Trim the comment                                           |
 
 ## 6. Top animation opportunities
 

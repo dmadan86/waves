@@ -22,65 +22,65 @@ Paths are under `/Users/in45889244/madan/baaki`. `[id]` screens live in
 
 ### Setup, roles, security
 
-| Feature | Where |
-| --- | --- |
-| Company list and switcher (one card per company, counts by role) | `apps/mobile/src/app/companies.tsx` |
-| Create company: name, currency, optional logo; first company free, more need a paid slot | `apps/mobile/src/app/new-company.tsx`, `CompanySlotSheet.tsx`, migration `company_slots` |
-| Roles: owner (admin), manager with own team, employee, vendor login. Privacy enforced in the database (an employee sees only their own rows) | migrations `company_managers_pools`, `company_vendors`; `packages/core/src/company/phase4.ts` |
-| Two-step login per company: own TOTP, authenticator app, new-phone approval by owner or manager | `twoStep/RequireTwoStep.tsx`, `twoStep/TwoStepPeople.tsx`, `apps/mobile/src/data/companyTwoStep.ts`, `supabase/functions/two-step-*`, migration `company_two_step` |
-| Company details card (address, bank, UPI), logo, departments, tags, employee IDs | `company-details.tsx`, `details/*`, `DepartmentSheet.tsx`, `CompanyTagsSheet.tsx` |
-| Import employees, clients or vendors from a file, phone contacts or a Google Sheet link | `company-import.tsx`, `packages/core/src/companyImport` |
-| Suspension and lapsed-slot read-only state | `SuspendedBanner.tsx`, migration `company_moderation` |
-| Company storage quota and storage packs | `company-storage.tsx`, `CompanyStorageBanner.tsx` |
+| Feature                                                                                                                                      | Where                                                                                                                                                              |
+| -------------------------------------------------------------------------------------------------------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------ |
+| Company list and switcher (one card per company, counts by role)                                                                             | `apps/mobile/src/app/companies.tsx`                                                                                                                                |
+| Create company: name, currency, optional logo; first company free, more need a paid slot                                                     | `apps/mobile/src/app/new-company.tsx`, `CompanySlotSheet.tsx`, migration `company_slots`                                                                           |
+| Roles: owner (admin), manager with own team, employee, vendor login. Privacy enforced in the database (an employee sees only their own rows) | migrations `company_managers_pools`, `company_vendors`; `packages/core/src/company/phase4.ts`                                                                      |
+| Two-step login per company: own TOTP, authenticator app, new-phone approval by owner or manager                                              | `twoStep/RequireTwoStep.tsx`, `twoStep/TwoStepPeople.tsx`, `apps/mobile/src/data/companyTwoStep.ts`, `supabase/functions/two-step-*`, migration `company_two_step` |
+| Company details card (address, bank, UPI), logo, departments, tags, employee IDs                                                             | `company-details.tsx`, `details/*`, `DepartmentSheet.tsx`, `CompanyTagsSheet.tsx`                                                                                  |
+| Import employees, clients or vendors from a file, phone contacts or a Google Sheet link                                                      | `company-import.tsx`, `packages/core/src/companyImport`                                                                                                            |
+| Suspension and lapsed-slot read-only state                                                                                                   | `SuspendedBanner.tsx`, migration `company_moderation`                                                                                                              |
+| Company storage quota and storage packs                                                                                                      | `company-storage.tsx`, `CompanyStorageBanner.tsx`                                                                                                                  |
 
 ### People, attendance, leave
 
-| Feature | Where |
-| --- | --- |
+| Feature                                                                                   | Where                                                                                                 |
+| ----------------------------------------------------------------------------------------- | ----------------------------------------------------------------------------------------------------- |
 | People list, add, reports-to, sites, employment type, end employment with reason, restore | `company-people.tsx`, `bar/CompanyPeople.tsx`, `CompanyEmploymentControl.tsx`, `RestoreEmployees.tsx` |
-| Employee screen: overview, attendance, tasks, expenses, details tabs | `company-statement.tsx`, `employee/EmployeeTabs.tsx`, `CompanyStatementView.tsx` |
-| Daily attendance: present / half / absent, search, mark all, note, hours and overtime | `company-attendance.tsx`, `work/AttendanceView.tsx`, `work/AttendanceRow.tsx` |
-| Month attendance grid for one person | `AttendanceMonth.tsx` |
-| Leave requests, leave policy and balances, upcoming time off | `company-leave-policy.tsx`, `LeaveBalances.tsx`, `packages/core/src/company/leaveBalance.ts` |
-| Company calendar (events, holidays, agenda) | `company-calendar.tsx`, `CompanyCalendarGrid.tsx`, `CompanyCalendarSheets.tsx` |
+| Employee screen: overview, attendance, tasks, expenses, details tabs                      | `company-statement.tsx`, `employee/EmployeeTabs.tsx`, `CompanyStatementView.tsx`                      |
+| Daily attendance: present / half / absent, search, mark all, note, hours and overtime     | `company-attendance.tsx`, `work/AttendanceView.tsx`, `work/AttendanceRow.tsx`                         |
+| Month attendance grid for one person                                                      | `AttendanceMonth.tsx`                                                                                 |
+| Leave requests, leave policy and balances, upcoming time off                              | `company-leave-policy.tsx`, `LeaveBalances.tsx`, `packages/core/src/company/leaveBalance.ts`          |
+| Company calendar (events, holidays, agenda)                                               | `company-calendar.tsx`, `CompanyCalendarGrid.tsx`, `CompanyCalendarSheets.tsx`                        |
 
 ### Money: claims, advances, bata, wages
 
-| Feature | Where |
-| --- | --- |
-| Add entry: expense, bata (days x rate), advance, wages, reimbursement; photos; duplicate hint; mileage (km or mi); GST and vendor fields for India | `company-entry.tsx`, `EntryForm.tsx`, `CompanyEntryPhotos.tsx` |
-| Paid directly by the company (no employee) | migration `company_paid_direct`, `company-entry.tsx` |
-| Approvals on/off, one-tap approve from the list, reject with note, second-owner rule, "over policy" flag | `dashboard/PendingApprovals.tsx`, `bar/CompanyPending.tsx`, `company-entry-view.tsx`, `CompanyRules.tsx`, `CompanyPolicyEditor.tsx` |
-| Bulk reimburse (netting advances already given) | `packages/core/src/company/index.ts`, migration `company_expenses_3` |
+| Feature                                                                                                                                                                                       | Where                                                                                                                                 |
+| --------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------- |
+| Add entry: expense, bata (days x rate), advance, wages, reimbursement; photos; duplicate hint; mileage (km or mi); GST and vendor fields for India                                            | `company-entry.tsx`, `EntryForm.tsx`, `CompanyEntryPhotos.tsx`                                                                        |
+| Paid directly by the company (no employee)                                                                                                                                                    | migration `company_paid_direct`, `company-entry.tsx`                                                                                  |
+| Approvals on/off, one-tap approve from the list, reject with note, second-owner rule, "over policy" flag                                                                                      | `dashboard/PendingApprovals.tsx`, `bar/CompanyPending.tsx`, `company-entry-view.tsx`, `CompanyRules.tsx`, `CompanyPolicyEditor.tsx`   |
+| Bulk reimburse (netting advances already given)                                                                                                                                               | `packages/core/src/company/index.ts`, migration `company_expenses_3`                                                                  |
 | Wage run: per day, per hour + overtime, per piece, fixed weekly or monthly; owner-chosen advance recovery, deductions, rounding, part pay; split across sites; runs over 100 people are split | `company-wages.tsx`, `WageRowEditor.tsx`, `packages/core/src/company/wageRow.ts`, `wageRuns.ts`, migration `company_wages_contractor` |
-| Final settlement when someone leaves, advance write-off, undo for payments | `apps/mobile/src/data/companyUndo.ts`, migration `company_leaving_and_undo` |
-| Manager cash pool (float), sites and site budgets, working capital card and company-wide caps | `CompanyCash.tsx`, `CompanySites.tsx`, `company-budgets.tsx`, `dashboard/WorkingCapital.tsx`, `packages/core/src/company/capital.ts` |
-| Plain error messages for refused changes, in four languages | `packages/core/src/company/errors.ts`, used by `apps/mobile/src/lib/errors.ts` and `sync/engine.ts` |
+| Final settlement when someone leaves, advance write-off, undo for payments                                                                                                                    | `apps/mobile/src/data/companyUndo.ts`, migration `company_leaving_and_undo`                                                           |
+| Manager cash pool (float), sites and site budgets, working capital card and company-wide caps                                                                                                 | `CompanyCash.tsx`, `CompanySites.tsx`, `company-budgets.tsx`, `dashboard/WorkingCapital.tsx`, `packages/core/src/company/capital.ts`  |
+| Plain error messages for refused changes, in four languages                                                                                                                                   | `packages/core/src/company/errors.ts`, used by `apps/mobile/src/lib/errors.ts` and `sync/engine.ts`                                   |
 
 ### Vendors, clients, documents
 
-| Feature | Where |
-| --- | --- |
-| Vendor list, ledger, bills with photos, payments, advances, QR scan, vendor's own login, "not received", reply, remind | `company-vendors.tsx`, `vendors/*`, `packages/core/src/company/vendors.ts`, migration `company_vendor_notify` |
-| Vendor orders (purchase orders) | `company-vendor-order.tsx`, `company-vendor-order-detail.tsx`, `packages/core/src/company/vendorOrders.ts` |
-| Clients, inquiries and follow-ups (a light CRM) | `company-clients.tsx`, `clients/*`, `company-inquiry.tsx`, `company-followups.tsx` |
+| Feature                                                                                                                                                      | Where                                                                                                                                                         |
+| ------------------------------------------------------------------------------------------------------------------------------------------------------------ | ------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| Vendor list, ledger, bills with photos, payments, advances, QR scan, vendor's own login, "not received", reply, remind                                       | `company-vendors.tsx`, `vendors/*`, `packages/core/src/company/vendors.ts`, migration `company_vendor_notify`                                                 |
+| Vendor orders (purchase orders)                                                                                                                              | `company-vendor-order.tsx`, `company-vendor-order-detail.tsx`, `packages/core/src/company/vendorOrders.ts`                                                    |
+| Clients, inquiries and follow-ups (a light CRM)                                                                                                              | `company-clients.tsx`, `clients/*`, `company-inquiry.tsx`, `company-followups.tsx`                                                                            |
 | Estimates and bills: line items, discount, numbering, estimate to bill, record payment, due date, overdue filter, PDF, print, UPI QR, WhatsApp reminder text | `company-bills.tsx`, `company-bill.tsx`, `company-bill-form.tsx`, `packages/core/src/company/documents.ts`, `billUpi.ts`, `apps/mobile/src/lib/companyDocPdf` |
-| Complaint tickets from clients | `company-tickets.tsx`, `tickets/*`, `packages/core/src/company/tickets.ts` |
-| Company files | `company-files.tsx`, `packages/core/src/company/files.ts` |
+| Complaint tickets from clients                                                                                                                               | `company-tickets.tsx`, `tickets/*`, `packages/core/src/company/tickets.ts`                                                                                    |
+| Company files                                                                                                                                                | `company-files.tsx`, `packages/core/src/company/files.ts`                                                                                                     |
 
 ### Work, reports, notifications, assistants
 
-| Feature | Where |
-| --- | --- |
-| Daily work tasks: assignee, helpers, priority, due time, photos, task number, board on Home | `company-work.tsx`, `work/*`, `dashboard/OverviewTaskBoard.tsx`, `packages/core/src/company/workday.ts` |
-| Owner, manager and employee home screens; reorderable Overview cards | `dashboard/OverviewHome.tsx`, `ManagerHome.tsx`, `EmployeeHome.tsx`, `OverviewGrid.tsx` |
-| Company export (statement or summary) as PDF or Excel; four task and attendance reports | `CompanyExport.tsx`, `work/WorkExportSheet.tsx`, `apps/mobile/src/data/companyExport.ts`, `companyWorkExport.ts` |
-| Activity feed, money dates ("coming up"), payments list | `company-activity.tsx`, `company-upcoming.tsx`, `company-payments.tsx` |
-| Push notifications for claims, leave, tasks, bills, vendor flow; one daily reminder job at 9 am company time | migrations `company_notifications`, `company_vendor_notify` |
-| Voice: record advances, wages, bata and attendance; ask spend and approval questions | `apps/mobile/src/lib/voiceCompany.ts`, `supabase/functions/voice-agent` |
-| MCP connector, 12 company tools: `company_overview`, `list_company_people`, `list_company_entries`, `list_attendance`, `list_work_tasks`, `list_clients`, `list_company_agent_writes`, `add_company_entry`, `set_attendance`, `set_work_task`, `upsert_client`, `save_estimate_draft` | `apps/agent-mcp/src/companyTools.ts` |
-| Owner controls for assistants: master switch, "agent changes need approval", revoke a link, log of what agents did, money caps | `AgentAccessSection.tsx`, migrations `company_agents`, `agent_writes_and_caps` |
-| Web company app (team, wages, bills, vendors, clients, tickets, calendar, export and more) | `apps/web/src/app/c/[groupId]/*` |
+| Feature                                                                                                                                                                                                                                                                               | Where                                                                                                            |
+| ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | ---------------------------------------------------------------------------------------------------------------- |
+| Daily work tasks: assignee, helpers, priority, due time, photos, task number, board on Home                                                                                                                                                                                           | `company-work.tsx`, `work/*`, `dashboard/OverviewTaskBoard.tsx`, `packages/core/src/company/workday.ts`          |
+| Owner, manager and employee home screens; reorderable Overview cards                                                                                                                                                                                                                  | `dashboard/OverviewHome.tsx`, `ManagerHome.tsx`, `EmployeeHome.tsx`, `OverviewGrid.tsx`                          |
+| Company export (statement or summary) as PDF or Excel; four task and attendance reports                                                                                                                                                                                               | `CompanyExport.tsx`, `work/WorkExportSheet.tsx`, `apps/mobile/src/data/companyExport.ts`, `companyWorkExport.ts` |
+| Activity feed, money dates ("coming up"), payments list                                                                                                                                                                                                                               | `company-activity.tsx`, `company-upcoming.tsx`, `company-payments.tsx`                                           |
+| Push notifications for claims, leave, tasks, bills, vendor flow; one daily reminder job at 9 am company time                                                                                                                                                                          | migrations `company_notifications`, `company_vendor_notify`                                                      |
+| Voice: record advances, wages, bata and attendance; ask spend and approval questions                                                                                                                                                                                                  | `apps/mobile/src/lib/voiceCompany.ts`, `supabase/functions/voice-agent`                                          |
+| MCP connector, 12 company tools: `company_overview`, `list_company_people`, `list_company_entries`, `list_attendance`, `list_work_tasks`, `list_clients`, `list_company_agent_writes`, `add_company_entry`, `set_attendance`, `set_work_task`, `upsert_client`, `save_estimate_draft` | `apps/agent-mcp/src/companyTools.ts`                                                                             |
+| Owner controls for assistants: master switch, "agent changes need approval", revoke a link, log of what agents did, money caps                                                                                                                                                        | `AgentAccessSection.tsx`, migrations `company_agents`, `agent_writes_and_caps`                                   |
+| Web company app (team, wages, bills, vendors, clients, tickets, calendar, export and more)                                                                                                                                                                                            | `apps/web/src/app/c/[groupId]/*`                                                                                 |
 
 ### Gaps from the 2026-12 catalogue that are now closed
 
@@ -100,16 +100,16 @@ G-26, G-29, G-31 to G-39. No code was found for any of these.
 Source quality is uneven. Items marked (unverified) come from general product knowledge, not from a
 page that was opened.
 
-| Product | What it does well | What owners complain about |
-| --- | --- | --- |
-| **Expensify** | Receipt scan (SmartScan) that reads tax; Concierge AI takes plain-language requests; an MCP server for ChatGPT and Claude; chat-style approvals | Pricing is confusing and sources disagree; migration to the new app and a cluttered screen (unverified) |
-| **Zoho Expense** | Cheap; receipt autoscan with a monthly quota per user; cash advances and petty cash; map mileage; approval workflows | Features gated by plan and scan quota (unverified) |
-| **Ramp / Brex** | AI agents approve low-risk claims and state a reason; policy answers in Slack or SMS; both have MCP connectors; Brex lists 28 actions in Claude and ChatGPT | Built around corporate cards, so little value for a cash-and-UPI crew (unverified); receipt upload through chat is weak on Ramp's connector |
-| **Khatabook / OkCredit** | Dead-simple ledger; reminders by SMS and WhatsApp (unverified); Pagarkhata does attendance and auto salary; local languages | OkCredit needs internet to update; salary slips and SMS sit behind Premium |
-| **Vyapar / myBillBook** | GST invoices; share on WhatsApp; works offline; myBillBook has staff attendance and payroll | A reviewer got a blank invoice file on WhatsApp; calculation and offline reliability complaints on myBillBook |
-| **QuickBooks / Wave** | Estimate to invoice; recurring invoices with automatic reminders (Wave); Intuit AI agents send invoices and chase payments | Wave: thin support, price rises; QuickBooks price creep (unverified) |
-| **Jobber** | Quotes a client can approve online, client hub, "on my way" texts (all unverified at source); scheduling tied to billing | Glitches, slow support, forced re-login every 24 hours |
-| **Connecteam** | GPS stamp at clock-in on the base plan; geofence and kiosk on higher plans; tasks and checklists | Features gated behind higher plans; learning curve |
+| Product                  | What it does well                                                                                                                                           | What owners complain about                                                                                                                  |
+| ------------------------ | ----------------------------------------------------------------------------------------------------------------------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------- |
+| **Expensify**            | Receipt scan (SmartScan) that reads tax; Concierge AI takes plain-language requests; an MCP server for ChatGPT and Claude; chat-style approvals             | Pricing is confusing and sources disagree; migration to the new app and a cluttered screen (unverified)                                     |
+| **Zoho Expense**         | Cheap; receipt autoscan with a monthly quota per user; cash advances and petty cash; map mileage; approval workflows                                        | Features gated by plan and scan quota (unverified)                                                                                          |
+| **Ramp / Brex**          | AI agents approve low-risk claims and state a reason; policy answers in Slack or SMS; both have MCP connectors; Brex lists 28 actions in Claude and ChatGPT | Built around corporate cards, so little value for a cash-and-UPI crew (unverified); receipt upload through chat is weak on Ramp's connector |
+| **Khatabook / OkCredit** | Dead-simple ledger; reminders by SMS and WhatsApp (unverified); Pagarkhata does attendance and auto salary; local languages                                 | OkCredit needs internet to update; salary slips and SMS sit behind Premium                                                                  |
+| **Vyapar / myBillBook**  | GST invoices; share on WhatsApp; works offline; myBillBook has staff attendance and payroll                                                                 | A reviewer got a blank invoice file on WhatsApp; calculation and offline reliability complaints on myBillBook                               |
+| **QuickBooks / Wave**    | Estimate to invoice; recurring invoices with automatic reminders (Wave); Intuit AI agents send invoices and chase payments                                  | Wave: thin support, price rises; QuickBooks price creep (unverified)                                                                        |
+| **Jobber**               | Quotes a client can approve online, client hub, "on my way" texts (all unverified at source); scheduling tied to billing                                    | Glitches, slow support, forced re-login every 24 hours                                                                                      |
+| **Connecteam**           | GPS stamp at clock-in on the base plan; geofence and kiosk on higher plans; tasks and checklists                                                            | Features gated behind higher plans; learning curve                                                                                          |
 
 **Table stakes in 2026:** receipt scan that fills the form; approvals with a reason trail; mileage
 and per diem; advances; offline capture; estimates and invoices shared by link or WhatsApp; roles;
@@ -312,33 +312,33 @@ Impact H / M / L, effort S / M / L. "Migration" means a database migration is ne
 
 ### 13. Smaller items worth doing
 
-| # | Item | Problem and change | Impact / effort | Migration |
-| --- | --- | --- | --- | --- |
-| 13a | Weekly off and "paid" lock on attendance (G-16) | Sundays count as absent; a mark inside a paid period can be changed silently. Add weekly-off days and a warning. | M / S-M | Yes |
-| 13b | Rate with a start date (G-15) | A raise mid-week changes the whole week. Store rates with a from-date. | M / M | Yes |
-| 13c | Attendance per site (G-17) | Days cannot be split across sites for costing. Optional site on the mark. | M / M | Yes |
-| 13d | Copy yesterday, repeat a task (G-32) | Same tasks re-typed daily. "Copy yesterday's tasks" needs no schema; repeat rules do. | M / S | No for copy |
-| 13e | Employee asks for an advance (G-19) | Requests happen on WhatsApp and get lost. A pending advance the reviewer approves. | M / M | Yes |
-| 13f | Same amount to many people (G-20) | Festival bonus to 40 people is 40 entries. Multi-select on the entry form. | M / S-M | No |
-| 13g | Accountant export presets | Excel export exists but no column layout matches Tally, QuickBooks or Xero. Add three CSV presets. | M / S | No |
-| 13h | Cash book (G-36) | No single day-by-day list of money in and out. One screen over data already held. | M / S | No |
-| 13i | Low float and budget alerts (G-29) | A manager's float goes negative without a word. Three threshold pushes. | M / S | Function only |
-| 13j | Partial delivery and order to bill (G-13) | An order is all-or-nothing. Received quantity and "Make bill". | M / M | Yes |
-| 13k | Worker records (G-33) | No ID proof, bank details or permit expiry. Matters most in the UAE. | M / M | Yes |
-| 13l | Web files page (G-31) | `apps/web/src/app/c/[groupId]` has no files page; the phone does. | L / S | No |
-| 13m | Hand over ownership in one step (G-25) | "Make X the owner and leave" takes several steps today. | L-M / S | Small |
+| #   | Item                                            | Problem and change                                                                                               | Impact / effort | Migration     |
+| --- | ----------------------------------------------- | ---------------------------------------------------------------------------------------------------------------- | --------------- | ------------- |
+| 13a | Weekly off and "paid" lock on attendance (G-16) | Sundays count as absent; a mark inside a paid period can be changed silently. Add weekly-off days and a warning. | M / S-M         | Yes           |
+| 13b | Rate with a start date (G-15)                   | A raise mid-week changes the whole week. Store rates with a from-date.                                           | M / M           | Yes           |
+| 13c | Attendance per site (G-17)                      | Days cannot be split across sites for costing. Optional site on the mark.                                        | M / M           | Yes           |
+| 13d | Copy yesterday, repeat a task (G-32)            | Same tasks re-typed daily. "Copy yesterday's tasks" needs no schema; repeat rules do.                            | M / S           | No for copy   |
+| 13e | Employee asks for an advance (G-19)             | Requests happen on WhatsApp and get lost. A pending advance the reviewer approves.                               | M / M           | Yes           |
+| 13f | Same amount to many people (G-20)               | Festival bonus to 40 people is 40 entries. Multi-select on the entry form.                                       | M / S-M         | No            |
+| 13g | Accountant export presets                       | Excel export exists but no column layout matches Tally, QuickBooks or Xero. Add three CSV presets.               | M / S           | No            |
+| 13h | Cash book (G-36)                                | No single day-by-day list of money in and out. One screen over data already held.                                | M / S           | No            |
+| 13i | Low float and budget alerts (G-29)              | A manager's float goes negative without a word. Three threshold pushes.                                          | M / S           | Function only |
+| 13j | Partial delivery and order to bill (G-13)       | An order is all-or-nothing. Received quantity and "Make bill".                                                   | M / M           | Yes           |
+| 13k | Worker records (G-33)                           | No ID proof, bank details or permit expiry. Matters most in the UAE.                                             | M / M           | Yes           |
+| 13l | Web files page (G-31)                           | `apps/web/src/app/c/[groupId]` has no files page; the phone does.                                                | L / S           | No            |
+| 13m | Hand over ownership in one step (G-25)          | "Make X the owner and leave" takes several steps today.                                                          | L-M / S         | Small         |
 
 ### 14. Bugs and code quality found in this read
 
-| # | Finding | Where | Impact / effort | Migration |
-| --- | --- | --- | --- | --- |
-| B1 | A deleted company is never purged. The purge job filters `type <> 'company'`, so its rows and photos stay for good. Catalogue row C1260, still open. | `packages/db/prisma/migrations/20261219090000_purge_deleted_groups/migration.sql` line 35 | M (storage cost, privacy promise) / M | Yes |
-| B2 | "Mark all present" sends one write per person in a loop (`for (const p of change) write(...)`). For 200 workers that is 200 queued changes with no single result; if some fail the owner is not told which. Not confirmed on a device. | `components/company/work/AttendanceView.tsx` around line 286 | M / S-M | No (a batch RPC would need one) |
-| B3 | Attendance and most company lists render with `ScrollView` and `.map`, not a recycled list. Only two company files use `FlatList`. Fine at 20 people, likely slow at 300. Not measured. | `work/AttendanceView.tsx` line 326 and others | M at scale / M | No |
-| B4 | The "Create new" button on the company list is a hand-built `Pressable` with its own padding and radius instead of the shared `Button`, so it has no press feedback and can drift from the standard. | `apps/mobile/src/app/companies.tsx` lines 105 to 124 | L / S | No |
-| B5 | The name field on create company hard-codes `borderRadius: 12`, `fontSize: 13` and `16` rather than theme tokens. | `apps/mobile/src/app/new-company.tsx` lines 131 to 157 | L / S | No |
-| B6 | Reminder push text is English built in SQL. Whether it is translated before delivery was not checked. | migration `company_vendor_notify`, lines 586 to 596 | M if untranslated / S to check | Function only |
-| B7 | `docs/company-expenses.md` lists built features as deferred. New contributors and agents will be misled. | `docs/company-expenses.md`, "Deferred" and "Later" | L / S | No |
+| #   | Finding                                                                                                                                                                                                                                | Where                                                                                     | Impact / effort                       | Migration                       |
+| --- | -------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | ----------------------------------------------------------------------------------------- | ------------------------------------- | ------------------------------- |
+| B1  | A deleted company is never purged. The purge job filters `type <> 'company'`, so its rows and photos stay for good. Catalogue row C1260, still open.                                                                                   | `packages/db/prisma/migrations/20261219090000_purge_deleted_groups/migration.sql` line 35 | M (storage cost, privacy promise) / M | Yes                             |
+| B2  | "Mark all present" sends one write per person in a loop (`for (const p of change) write(...)`). For 200 workers that is 200 queued changes with no single result; if some fail the owner is not told which. Not confirmed on a device. | `components/company/work/AttendanceView.tsx` around line 286                              | M / S-M                               | No (a batch RPC would need one) |
+| B3  | Attendance and most company lists render with `ScrollView` and `.map`, not a recycled list. Only two company files use `FlatList`. Fine at 20 people, likely slow at 300. Not measured.                                                | `work/AttendanceView.tsx` line 326 and others                                             | M at scale / M                        | No                              |
+| B4  | The "Create new" button on the company list is a hand-built `Pressable` with its own padding and radius instead of the shared `Button`, so it has no press feedback and can drift from the standard.                                   | `apps/mobile/src/app/companies.tsx` lines 105 to 124                                      | L / S                                 | No                              |
+| B5  | The name field on create company hard-codes `borderRadius: 12`, `fontSize: 13` and `16` rather than theme tokens.                                                                                                                      | `apps/mobile/src/app/new-company.tsx` lines 131 to 157                                    | L / S                                 | No                              |
+| B6  | Reminder push text is English built in SQL. Whether it is translated before delivery was not checked.                                                                                                                                  | migration `company_vendor_notify`, lines 586 to 596                                       | M if untranslated / S to check        | Function only                   |
+| B7  | `docs/company-expenses.md` lists built features as deferred. New contributors and agents will be misled.                                                                                                                               | `docs/company-expenses.md`, "Deferred" and "Later"                                        | L / S                                 | No                              |
 
 B2, B3 and B6 are readings of the code, not observed failures. Test before fixing.
 
@@ -350,17 +350,17 @@ Rules for all of them: use the existing `ValueTick`, `ListPresence`, press scale
 `useReducedMotion` from `@/lib/reducedMotion`; 180 to 220 ms with the app's ease-out; nothing
 loops; under reduced motion the state changes at once and the haptic stays.
 
-| # | Where | What moves | Reduced motion |
-| --- | --- | --- | --- |
-| A1 | **Attendance mark** (`work/AttendanceRow.tsx`, `AttendanceView.tsx`) | The Present / Absent control's thumb slides (180 ms) with a light haptic. The "present today" count at the top ticks. "Mark all" runs a quick wave down the visible rows (25 ms apart, first 12 rows only). | Thumb jumps, count swaps, no wave. |
-| A2 | **Wage run paid** (`company-wages.tsx`) | On success each ticked row turns to "Paid" in order (30 ms apart), the total to pay ticks down to zero, one success haptic, then the "Share slip" action fades in. | All rows change together; haptic only. |
-| A3 | **Approve a claim** (`dashboard/PendingApprovals.tsx`) | Swipe or tap: row slides out, rows below close up, the pending count ticks down, Undo toast rises. | Row is removed, no slide. |
-| A4 | Budget, float and working-capital bars (`CompanySites.tsx`, `CompanyCash.tsx`, `WorkingCapital.tsx`) | Bar grows from its last width to the new one (300 ms) when a spend lands; colour shifts to warning past 80 percent. | Bar jumps to the new width. |
-| A5 | Bill status (`company-bill.tsx`) | Recording a payment cross-fades the pill from Unpaid to Part paid to Paid and ticks the amount due. | Pill swaps. |
-| A6 | Home tiles (`dashboard/OverviewHome.tsx`) | The three stat figures tick when a sync changes them. Skeleton to content is a 150 ms cross-fade, not a pop. | No tick, no fade. |
-| A7 | Task done (`work/WorkTaskSections.tsx`) | Checkbox draws its tick (160 ms), the row moves to Done with a layout glide. | Row moves at once. |
-| A8 | Two-step code (`twoStep/*`) | A wrong code shakes the boxes once (three 6 dp moves, 240 ms) with an error haptic; a right code fills them green before the screen opens. | Boxes turn red or green only. |
-| A9 | Entry saved (`company-entry.tsx`) | Save button turns into a tick for 400 ms before the screen closes, so the worker sees it landed even offline. | Tick shown without the change of shape. |
+| #   | Where                                                                                                | What moves                                                                                                                                                                                                  | Reduced motion                          |
+| --- | ---------------------------------------------------------------------------------------------------- | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | --------------------------------------- |
+| A1  | **Attendance mark** (`work/AttendanceRow.tsx`, `AttendanceView.tsx`)                                 | The Present / Absent control's thumb slides (180 ms) with a light haptic. The "present today" count at the top ticks. "Mark all" runs a quick wave down the visible rows (25 ms apart, first 12 rows only). | Thumb jumps, count swaps, no wave.      |
+| A2  | **Wage run paid** (`company-wages.tsx`)                                                              | On success each ticked row turns to "Paid" in order (30 ms apart), the total to pay ticks down to zero, one success haptic, then the "Share slip" action fades in.                                          | All rows change together; haptic only.  |
+| A3  | **Approve a claim** (`dashboard/PendingApprovals.tsx`)                                               | Swipe or tap: row slides out, rows below close up, the pending count ticks down, Undo toast rises.                                                                                                          | Row is removed, no slide.               |
+| A4  | Budget, float and working-capital bars (`CompanySites.tsx`, `CompanyCash.tsx`, `WorkingCapital.tsx`) | Bar grows from its last width to the new one (300 ms) when a spend lands; colour shifts to warning past 80 percent.                                                                                         | Bar jumps to the new width.             |
+| A5  | Bill status (`company-bill.tsx`)                                                                     | Recording a payment cross-fades the pill from Unpaid to Part paid to Paid and ticks the amount due.                                                                                                         | Pill swaps.                             |
+| A6  | Home tiles (`dashboard/OverviewHome.tsx`)                                                            | The three stat figures tick when a sync changes them. Skeleton to content is a 150 ms cross-fade, not a pop.                                                                                                | No tick, no fade.                       |
+| A7  | Task done (`work/WorkTaskSections.tsx`)                                                              | Checkbox draws its tick (160 ms), the row moves to Done with a layout glide.                                                                                                                                | Row moves at once.                      |
+| A8  | Two-step code (`twoStep/*`)                                                                          | A wrong code shakes the boxes once (three 6 dp moves, 240 ms) with an error haptic; a right code fills them green before the screen opens.                                                                  | Boxes turn red or green only.           |
+| A9  | Entry saved (`company-entry.tsx`)                                                                    | Save button turns into a tick for 400 ms before the screen closes, so the worker sees it landed even offline.                                                                                               | Tick shown without the change of shape. |
 
 Do not animate: the wage row editor's numbers while typing, long lists on first open, anything in
 an export or print path.

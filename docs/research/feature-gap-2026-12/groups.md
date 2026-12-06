@@ -22,108 +22,108 @@ Each line is one feature and the file that owns it. Paths are under `apps/mobile
 
 ### Groups
 
-| Feature | File |
-| --- | --- |
-| Group screen with tabs: Expenses, Balances, Timeline, Map (plus Vendors for event groups) | `app/group/[id]/index.tsx` |
-| Scenic hero with your balance and pending "says they paid you" claims | `components/GroupHero.tsx`, `components/PendingPaymentCard.tsx` |
-| Expense list grouped by month, with search and a filter sheet (who paid, month, grouping) | `app/group/[id]/index.tsx`, `components/ExpenseFilterBar.tsx`, `components/ExpenseFilterSheet.tsx` |
-| All groups list: latest-activity or money-first sort, settled groups below | `app/groups.tsx` |
-| New group: type (trip, home, couple, event, friends, other), dates, budget, simplify toggle, people | `app/new-group.tsx` |
-| Duplicate a group as a starting point; favourites float up | `app/clone-group.tsx` |
-| Group settings: cover, name, type, dates, tag, other currencies, families, Split it or Share it, simplify, mute, duplicate, favourite, archive, leave, delete | `app/group/[id]/settings.tsx` |
-| "Share it" pooled household mode (nobody owes anybody) with budget and bills | `packages/core/src/group/ledgerMode.ts`, `app/group/[id]/budget.tsx`, `app/group/[id]/add-bills.tsx` |
-| Event groups with sub-event templates and vendors | `packages/core/src/trip/eventTemplates.ts` |
+| Feature                                                                                                                                                       | File                                                                                                 |
+| ------------------------------------------------------------------------------------------------------------------------------------------------------------- | ---------------------------------------------------------------------------------------------------- |
+| Group screen with tabs: Expenses, Balances, Timeline, Map (plus Vendors for event groups)                                                                     | `app/group/[id]/index.tsx`                                                                           |
+| Scenic hero with your balance and pending "says they paid you" claims                                                                                         | `components/GroupHero.tsx`, `components/PendingPaymentCard.tsx`                                      |
+| Expense list grouped by month, with search and a filter sheet (who paid, month, grouping)                                                                     | `app/group/[id]/index.tsx`, `components/ExpenseFilterBar.tsx`, `components/ExpenseFilterSheet.tsx`   |
+| All groups list: latest-activity or money-first sort, settled groups below                                                                                    | `app/groups.tsx`                                                                                     |
+| New group: type (trip, home, couple, event, friends, other), dates, budget, simplify toggle, people                                                           | `app/new-group.tsx`                                                                                  |
+| Duplicate a group as a starting point; favourites float up                                                                                                    | `app/clone-group.tsx`                                                                                |
+| Group settings: cover, name, type, dates, tag, other currencies, families, Split it or Share it, simplify, mute, duplicate, favourite, archive, leave, delete | `app/group/[id]/settings.tsx`                                                                        |
+| "Share it" pooled household mode (nobody owes anybody) with budget and bills                                                                                  | `packages/core/src/group/ledgerMode.ts`, `app/group/[id]/budget.tsx`, `app/group/[id]/add-bills.tsx` |
+| Event groups with sub-event templates and vendors                                                                                                             | `packages/core/src/trip/eventTemplates.ts`                                                           |
 
 ### Splitting
 
-| Feature | File |
-| --- | --- |
-| Equal, shares (decimals allowed), percent, exact | `components/expense/SplitEditor.tsx`, `packages/core/src/split/computeShares.ts` |
-| Several payers on one bill | `components/expense/PayersEditor.tsx`, `packages/core/src/split/payers.ts` |
-| Split by item, with tax and tip prorated by item subtotal; receipt scan fills it | `app/group/[id]/itemize.tsx` |
-| Split by family ("units" kind) | `packages/core/src/group/units.ts` |
-| Server recomputes every split and rejects a mismatch | `packages/core/src/split/verify.ts` |
-| Voice entry and receipt scan into a group | `app/voice.tsx`, `app/capture.tsx` |
+| Feature                                                                          | File                                                                             |
+| -------------------------------------------------------------------------------- | -------------------------------------------------------------------------------- |
+| Equal, shares (decimals allowed), percent, exact                                 | `components/expense/SplitEditor.tsx`, `packages/core/src/split/computeShares.ts` |
+| Several payers on one bill                                                       | `components/expense/PayersEditor.tsx`, `packages/core/src/split/payers.ts`       |
+| Split by item, with tax and tip prorated by item subtotal; receipt scan fills it | `app/group/[id]/itemize.tsx`                                                     |
+| Split by family ("units" kind)                                                   | `packages/core/src/group/units.ts`                                               |
+| Server recomputes every split and rejects a mismatch                             | `packages/core/src/split/verify.ts`                                              |
+| Voice entry and receipt scan into a group                                        | `app/voice.tsx`, `app/capture.tsx`                                               |
 
 ### Balances, simplify, settle-up
 
-| Feature | File |
-| --- | --- |
-| Per-person balances, with a By family / By person lens | `app/group/[id]/index.tsx`, `packages/core/src/group/families.ts` |
-| Simplify debts as a presentation layer; the ledger is untouched; guests are kept direct | `packages/core/src/simplify/simplify.ts` |
-| "Who pays whom" screen | `app/group/[id]/simplify.tsx` |
-| Settle-up at the top of the Balances tab: owes me (remind), I owe (pay), others, history | `components/settle/SettleBody.tsx`, `components/settle/SettleRows.tsx` |
-| Confirm sheet with part payments | `components/settle/SettleConfirmSheet.tsx`, `packages/core/src/settlement/partial.ts` |
-| Hand-off to payment apps per country: UPI, Venmo, PayPal, PayNow, PayID, Pix, Zelle, Wise, Revolut, bank, cash | `packages/core/src/settlement/rails.ts` |
-| Two-sided confirmation: the receiver confirms or rejects; auto-confirm after 7 days; proof photo | `app/group/[id]/pending.tsx`, `components/GroupHero.tsx` |
-| Per-expense settlement allocations in the core (not offered in the UI) | `packages/core/src/settlement/apply.ts` |
-| Settle from Home (pick a group) and from Friends (pick a person) | `app/settle-up.tsx`, `app/friends/settle-pick.tsx`, `app/friends/person/[key]/settle.tsx` |
-| Remind sheet: Waves push (one a day), WhatsApp, SMS, Share; works for guests too | `lib/useRemind.tsx`, `lib/ghostReminder.ts` |
+| Feature                                                                                                        | File                                                                                      |
+| -------------------------------------------------------------------------------------------------------------- | ----------------------------------------------------------------------------------------- |
+| Per-person balances, with a By family / By person lens                                                         | `app/group/[id]/index.tsx`, `packages/core/src/group/families.ts`                         |
+| Simplify debts as a presentation layer; the ledger is untouched; guests are kept direct                        | `packages/core/src/simplify/simplify.ts`                                                  |
+| "Who pays whom" screen                                                                                         | `app/group/[id]/simplify.tsx`                                                             |
+| Settle-up at the top of the Balances tab: owes me (remind), I owe (pay), others, history                       | `components/settle/SettleBody.tsx`, `components/settle/SettleRows.tsx`                    |
+| Confirm sheet with part payments                                                                               | `components/settle/SettleConfirmSheet.tsx`, `packages/core/src/settlement/partial.ts`     |
+| Hand-off to payment apps per country: UPI, Venmo, PayPal, PayNow, PayID, Pix, Zelle, Wise, Revolut, bank, cash | `packages/core/src/settlement/rails.ts`                                                   |
+| Two-sided confirmation: the receiver confirms or rejects; auto-confirm after 7 days; proof photo               | `app/group/[id]/pending.tsx`, `components/GroupHero.tsx`                                  |
+| Per-expense settlement allocations in the core (not offered in the UI)                                         | `packages/core/src/settlement/apply.ts`                                                   |
+| Settle from Home (pick a group) and from Friends (pick a person)                                               | `app/settle-up.tsx`, `app/friends/settle-pick.tsx`, `app/friends/person/[key]/settle.tsx` |
+| Remind sheet: Waves push (one a day), WhatsApp, SMS, Share; works for guests too                               | `lib/useRemind.tsx`, `lib/ghostReminder.ts`                                               |
 
 ### Families, people, friends
 
-| Feature | File |
-| --- | --- |
-| Families inside a group: who settles together; admin-only edits; family statement | `app/group/[id]/families.tsx`, `packages/core/src/export/familyStatement.ts` |
-| Members: roles (admin, member), guests, "this is me" claims, link requests, block | `app/group/[id]/members.tsx`, `app/group/[id]/member/[memberId].tsx`, `app/link-requests.tsx` |
-| Departed members: re-split their expenses, with undo | `app/group/[id]/departed/[memberId].tsx`, `components/DepartedExpensesBanner.tsx` |
-| Person page across all groups, with pair balances from one source | `app/friends/person/[key].tsx`, `packages/core/src/balances/pair.ts` |
-| Add a person and a one-line debt without a group | `app/friends/add-person.tsx` |
-| Add from contacts (address book stays on the phone), from another group, or find by exact email or phone | `app/friends/contacts.tsx`, `app/add-from-another-group.tsx`, `app/friends/find.tsx` |
-| Merge the same guest across groups | `app/friends/merge.tsx` |
+| Feature                                                                                                  | File                                                                                          |
+| -------------------------------------------------------------------------------------------------------- | --------------------------------------------------------------------------------------------- |
+| Families inside a group: who settles together; admin-only edits; family statement                        | `app/group/[id]/families.tsx`, `packages/core/src/export/familyStatement.ts`                  |
+| Members: roles (admin, member), guests, "this is me" claims, link requests, block                        | `app/group/[id]/members.tsx`, `app/group/[id]/member/[memberId].tsx`, `app/link-requests.tsx` |
+| Departed members: re-split their expenses, with undo                                                     | `app/group/[id]/departed/[memberId].tsx`, `components/DepartedExpensesBanner.tsx`             |
+| Person page across all groups, with pair balances from one source                                        | `app/friends/person/[key].tsx`, `packages/core/src/balances/pair.ts`                          |
+| Add a person and a one-line debt without a group                                                         | `app/friends/add-person.tsx`                                                                  |
+| Add from contacts (address book stays on the phone), from another group, or find by exact email or phone | `app/friends/contacts.tsx`, `app/add-from-another-group.tsx`, `app/friends/find.tsx`          |
+| Merge the same guest across groups                                                                       | `app/friends/merge.tsx`                                                                       |
 
 ### Invites and joining
 
-| Feature | File |
-| --- | --- |
+| Feature                                                                                              | File                                               |
+| ---------------------------------------------------------------------------------------------------- | -------------------------------------------------- |
 | One stable join link per group, QR, invite card, share to WhatsApp, SMS, email; link can be replaced | `app/group/[id]/invite.tsx`, `components/invite/*` |
-| Join landing: preview, "is one of these you?" claim, guest join without an account | `app/join.tsx`, `lib/guestJoins.ts` |
-| Friend referral link | `app/r/[code].tsx` |
+| Join landing: preview, "is one of these you?" claim, guest join without an account                   | `app/join.tsx`, `lib/guestJoins.ts`                |
+| Friend referral link                                                                                 | `app/r/[code].tsx`                                 |
 
 ### Activity and comments
 
-| Feature | File |
-| --- | --- |
-| Activity feed across groups, with a date-range filter and resplit undo | `app/activity.tsx`, `data/activity.ts` |
-| Comment thread per expense: Markdown subset, edit, delete, report | `components/ExpenseComments.tsx`, `components/RichCommentInput.tsx` |
-| Version history per expense; delete with a toast Undo | `components/ExpenseHistory.tsx`, `app/group/[id]/expense/[expenseId].tsx` |
+| Feature                                                                | File                                                                      |
+| ---------------------------------------------------------------------- | ------------------------------------------------------------------------- |
+| Activity feed across groups, with a date-range filter and resplit undo | `app/activity.tsx`, `data/activity.ts`                                    |
+| Comment thread per expense: Markdown subset, edit, delete, report      | `components/ExpenseComments.tsx`, `components/RichCommentInput.tsx`       |
+| Version history per expense; delete with a toast Undo                  | `components/ExpenseHistory.tsx`, `app/group/[id]/expense/[expenseId].tsx` |
 
 ### Multi-currency
 
-| Feature | File |
-| --- | --- |
-| Currency per expense; exact rational rate stored on the bill | `packages/core/src/money/fx.ts` |
-| Three rate tiers: this bill, your rate, the trip's pinned rate | `packages/core/src/money/fxPolicy.ts`, `lib/tripRates.ts` |
-| Automatic rate fetch; a rate from another day is never used without asking | `lib/fxAutoRate.ts`, `lib/fxStale.ts` |
+| Feature                                                                         | File                                                                                                         |
+| ------------------------------------------------------------------------------- | ------------------------------------------------------------------------------------------------------------ |
+| Currency per expense; exact rational rate stored on the bill                    | `packages/core/src/money/fx.ts`                                                                              |
+| Three rate tiers: this bill, your rate, the trip's pinned rate                  | `packages/core/src/money/fxPolicy.ts`, `lib/tripRates.ts`                                                    |
+| Automatic rate fetch; a rate from another day is never used without asking      | `lib/fxAutoRate.ts`, `lib/fxStale.ts`                                                                        |
 | "Settle in the group's currency" (on for new groups), with missing-rate prompts | `components/SettleInCurrencyRow.tsx`, `components/MissingRates.tsx`, `packages/core/src/balances/convert.ts` |
 
 ### Trips, recurring, exports
 
-| Feature | File |
-| --- | --- |
-| Trip plan day by day, planned against spent, with forecast (hidden, see section 6) | `app/group/[id]/plan.tsx`, `packages/core/src/trip/forecast.ts` |
-| Trip recap (unreachable, see section 6) | `app/group/[id]/recap.tsx`, `packages/core/src/trip/recap.ts` |
-| Timeline and Map tabs; cross-group timeline | `components/timeline/TimelineBody.tsx`, `app/timeline.tsx` |
-| Spending by category and month, with a month drill-down | `app/group/[id]/insights.tsx`, `app/group/[id]/month.tsx` |
-| Recurring group expenses, posted by the server, with pause, edit, stop | `app/group/[id]/recurring.tsx`, `app/group/[id]/recurring-edit.tsx`, `packages/core/src/group/recurring.ts` |
-| Group export to PDF and XLSX, with a choice of what to include | `app/group/[id]/export.tsx`, `data/groupExport.ts` |
-| Group import from a spreadsheet, CSV or Splitwise export | `app/group/[id]/import.tsx` |
-| Account export to JSON, CSV, PDF | `app/settings/export.tsx` |
+| Feature                                                                            | File                                                                                                        |
+| ---------------------------------------------------------------------------------- | ----------------------------------------------------------------------------------------------------------- |
+| Trip plan day by day, planned against spent, with forecast (hidden, see section 6) | `app/group/[id]/plan.tsx`, `packages/core/src/trip/forecast.ts`                                             |
+| Trip recap (unreachable, see section 6)                                            | `app/group/[id]/recap.tsx`, `packages/core/src/trip/recap.ts`                                               |
+| Timeline and Map tabs; cross-group timeline                                        | `components/timeline/TimelineBody.tsx`, `app/timeline.tsx`                                                  |
+| Spending by category and month, with a month drill-down                            | `app/group/[id]/insights.tsx`, `app/group/[id]/month.tsx`                                                   |
+| Recurring group expenses, posted by the server, with pause, edit, stop             | `app/group/[id]/recurring.tsx`, `app/group/[id]/recurring-edit.tsx`, `packages/core/src/group/recurring.ts` |
+| Group export to PDF and XLSX, with a choice of what to include                     | `app/group/[id]/export.tsx`, `data/groupExport.ts`                                                          |
+| Group import from a spreadsheet, CSV or Splitwise export                           | `app/group/[id]/import.tsx`                                                                                 |
+| Account export to JSON, CSV, PDF                                                   | `app/settings/export.tsx`                                                                                   |
 
 ## 3. Market comparison
 
 Source notes. Competitor facts come from a web pass on 2026-12-06 plus `docs/competitors/research.md` (2026-10-25). Reddit and Trustpilot could not be read directly, so the complaint quotes are from review pages and search summaries. Prices vary by country and store.
 
-| App | Free limits | What it does better than Waves | What users complain about |
-| --- | --- | --- | --- |
-| Splitwise | Ads; about 3 to 4 new expenses a day; a wait per expense | Brand trust and network; **default split per group** (Pro); US card import (Pro); charts (Pro) | "completely unusable because of the 3 expenses daily limit"; Pro "too costly"; currency conversion and search are paid; no admins, so anyone can edit or delete |
-| Tricount (bunq) | Free, no ads, no cap | One **single-currency trip total**; zero-friction start with no account; repayment suggestions and payment requests | Lost CSV and PDF export and the personal mode when Premium was dropped |
-| Settle Up | Recurring, receipts, categories, stats and Excel export are Premium | Custom categories (Premium) | Not researched |
-| Splid | 1 group free; one-off purchase for more | Very simple first run; one-off price, not a subscription | Asks for money when invited to a second group |
-| Spliit | Free, open source, no account | Open a link and start; no sign-in at all | Not researched |
-| Venmo / PayPal | Free | **Money moves inside the app**; receipt scan with per-item claims announced 2026-11-09 | Everyone needs Venmo; one report that Android settle-up is broken (single source) |
-| Google Pay (India) | Free | Pay in place from the group chat; settle several bills with one person at once | One tracker per chat; thin history |
-| Revolut | Free | Pay in place; guests join by link | "hard to track which bills you have and haven't settled" |
+| App                | Free limits                                                         | What it does better than Waves                                                                                      | What users complain about                                                                                                                                       |
+| ------------------ | ------------------------------------------------------------------- | ------------------------------------------------------------------------------------------------------------------- | --------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| Splitwise          | Ads; about 3 to 4 new expenses a day; a wait per expense            | Brand trust and network; **default split per group** (Pro); US card import (Pro); charts (Pro)                      | "completely unusable because of the 3 expenses daily limit"; Pro "too costly"; currency conversion and search are paid; no admins, so anyone can edit or delete |
+| Tricount (bunq)    | Free, no ads, no cap                                                | One **single-currency trip total**; zero-friction start with no account; repayment suggestions and payment requests | Lost CSV and PDF export and the personal mode when Premium was dropped                                                                                          |
+| Settle Up          | Recurring, receipts, categories, stats and Excel export are Premium | Custom categories (Premium)                                                                                         | Not researched                                                                                                                                                  |
+| Splid              | 1 group free; one-off purchase for more                             | Very simple first run; one-off price, not a subscription                                                            | Asks for money when invited to a second group                                                                                                                   |
+| Spliit             | Free, open source, no account                                       | Open a link and start; no sign-in at all                                                                            | Not researched                                                                                                                                                  |
+| Venmo / PayPal     | Free                                                                | **Money moves inside the app**; receipt scan with per-item claims announced 2026-11-09                              | Everyone needs Venmo; one report that Android settle-up is broken (single source)                                                                               |
+| Google Pay (India) | Free                                                                | Pay in place from the group chat; settle several bills with one person at once                                      | One tracker per chat; thin history                                                                                                                              |
+| Revolut            | Free                                                                | Pay in place; guests join by link                                                                                   | "hard to track which bills you have and haven't settled"                                                                                                        |
 
 ### What Waves already beats
 
@@ -146,22 +146,22 @@ Source notes. Competitor facts come from a web pass on 2026-12-06 plus `docs/com
 
 Ranked by impact over effort. "Migration" means a database migration or a server function change.
 
-| # | Improvement | Impact | Effort | Migration |
-| --- | --- | --- | --- | --- |
-| 1 | Reopen trip recap and trip budget | H | S | No |
-| 2 | Share the "who pays whom" plan and the recap as a card | H | S | No |
-| 3 | Start each bill from the group's last split and payer | H | S | No |
-| 4 | The payment-recorded moment and the all-settled state | H | S to M | No |
-| 5 | Fix the three open money bugs (B-242, B-259, B-368) | H | M | Yes (two of three) |
-| 6 | Trip total and "your share" on the group hero | M | S | No |
-| 7 | Long-press on an expense row: duplicate, delete | M | S | No |
-| 8 | Activity filter by type, and Restore on a deleted expense | M | S to M | No |
-| 9 | Settle one bill (B-038) | M | M | No (core and server already take allocations) |
-| 10 | Repeat reminder until settled (opt in) | M | M | Yes |
-| 11 | Several payers on an itemised bill (B-106) | M | M | No |
-| 12 | Baseline motion on the group screen | M | S | No |
-| 13 | Small fixes: percent comma (B-271), zero-stake wording, note length cap (B-282) | L | S | No |
-| 14 | Custom categories for group expenses (B-571) | M | M | Yes |
+| #   | Improvement                                                                     | Impact | Effort | Migration                                     |
+| --- | ------------------------------------------------------------------------------- | ------ | ------ | --------------------------------------------- |
+| 1   | Reopen trip recap and trip budget                                               | H      | S      | No                                            |
+| 2   | Share the "who pays whom" plan and the recap as a card                          | H      | S      | No                                            |
+| 3   | Start each bill from the group's last split and payer                           | H      | S      | No                                            |
+| 4   | The payment-recorded moment and the all-settled state                           | H      | S to M | No                                            |
+| 5   | Fix the three open money bugs (B-242, B-259, B-368)                             | H      | M      | Yes (two of three)                            |
+| 6   | Trip total and "your share" on the group hero                                   | M      | S      | No                                            |
+| 7   | Long-press on an expense row: duplicate, delete                                 | M      | S      | No                                            |
+| 8   | Activity filter by type, and Restore on a deleted expense                       | M      | S to M | No                                            |
+| 9   | Settle one bill (B-038)                                                         | M      | M      | No (core and server already take allocations) |
+| 10  | Repeat reminder until settled (opt in)                                          | M      | M      | Yes                                           |
+| 11  | Several payers on an itemised bill (B-106)                                      | M      | M      | No                                            |
+| 12  | Baseline motion on the group screen                                             | M      | S      | No                                            |
+| 13  | Small fixes: percent comma (B-271), zero-stake wording, note length cap (B-282) | L      | S      | No                                            |
+| 14  | Custom categories for group expenses (B-571)                                    | M      | M      | Yes                                           |
 
 ### 1. Reopen trip recap and trip budget
 
@@ -275,32 +275,32 @@ Group expenses have a fixed category list. Settle Up sells custom ones. **Impact
 
 Not re-verified on a device in this pass. Status is as recorded in `docs/backlog.md`.
 
-| Id | Finding | Severity note |
-| --- | --- | --- |
-| B-242 | Last admin can leave; group is left with no admin | Broken flow |
-| B-259 | Same payment recorded by both sides offline gives two payments | Wrong money |
-| B-368 | Part-payment notice wrong under simplify | Confusing |
-| B-083, B-254 | Two phones edit one expense offline; one edit is dropped with no notice | Partly done |
-| B-095 | A USD re-split showed rupees in Activity (resplit rows carry no currency) | Partly done |
-| B-088 | Underscores in a comment rendered as italics and ate characters | Partly done |
-| B-089 | Invite preview showed a stale "Could not open this invite" before Join | Not started |
-| B-267 | Delete a group with debts in two currencies: the warning must list both | Partly done |
-| B-269 | A 15 to 20 digit amount has no cap in the field | Partly done |
-| B-049, B-205, B-206 | QR join, web join and the receiver's side of settle were never tested with a second person | Test gap |
+| Id                  | Finding                                                                                    | Severity note |
+| ------------------- | ------------------------------------------------------------------------------------------ | ------------- |
+| B-242               | Last admin can leave; group is left with no admin                                          | Broken flow   |
+| B-259               | Same payment recorded by both sides offline gives two payments                             | Wrong money   |
+| B-368               | Part-payment notice wrong under simplify                                                   | Confusing     |
+| B-083, B-254        | Two phones edit one expense offline; one edit is dropped with no notice                    | Partly done   |
+| B-095               | A USD re-split showed rupees in Activity (resplit rows carry no currency)                  | Partly done   |
+| B-088               | Underscores in a comment rendered as italics and ate characters                            | Partly done   |
+| B-089               | Invite preview showed a stale "Could not open this invite" before Join                     | Not started   |
+| B-267               | Delete a group with debts in two currencies: the warning must list both                    | Partly done   |
+| B-269               | A 15 to 20 digit amount has no cap in the field                                            | Partly done   |
+| B-049, B-205, B-206 | QR join, web join and the receiver's side of settle were never tested with a second person | Test gap      |
 
 ## 6. Dead and duplicate UI
 
-| What | Where | Suggested action |
-| --- | --- | --- |
-| Trip plan screen, 1,121 lines, hidden by a flag | `app/group/[id]/plan.tsx`, `index.tsx:213` | Decide: reopen or remove. See improvement 1 |
-| Trip recap screen, linked only from the hidden plan | `app/group/[id]/recap.tsx` | Reopen from the ⋮ menu |
-| Places list, linked only from the hidden plan; the group screen has its own Map tab | `app/group/[id]/map.tsx` | Delete; the tab replaced it |
-| Travel split presets (car rental, riders, treat, by units) with no caller in any app | `packages/core/src/split/travel.ts` | Delete with its tests, or build a UI. Nobody has asked for the UI |
-| `fairness()` is used by the web plan page only | `packages/core/src/trip/fairness.ts` | Keep; note that mobile never shows it |
-| `balanceDeckSlides` has no caller in mobile, web or agent code | `packages/core/src/balances/heroSlides.ts` | Confirm, then delete |
-| Two split-kind selectors that do the same job | `SplitKindChips` (recurring edit, field sheet) and `SplitKindSegments` (add expense, voice) in `components/expense/SplitEditor.tsx` | Keep Segments; it fits four choices on 360dp without scrolling |
-| Design standard lists "plan" in the ⋮ order while the row is hidden | `docs/design-standard.md` | Update when the decision in row 1 is made |
-| Redirect-only route for old links | `app/group/[id]/settle.tsx` | Keep; it is 13 lines and protects stored deep links |
+| What                                                                                 | Where                                                                                                                               | Suggested action                                                  |
+| ------------------------------------------------------------------------------------ | ----------------------------------------------------------------------------------------------------------------------------------- | ----------------------------------------------------------------- |
+| Trip plan screen, 1,121 lines, hidden by a flag                                      | `app/group/[id]/plan.tsx`, `index.tsx:213`                                                                                          | Decide: reopen or remove. See improvement 1                       |
+| Trip recap screen, linked only from the hidden plan                                  | `app/group/[id]/recap.tsx`                                                                                                          | Reopen from the ⋮ menu                                            |
+| Places list, linked only from the hidden plan; the group screen has its own Map tab  | `app/group/[id]/map.tsx`                                                                                                            | Delete; the tab replaced it                                       |
+| Travel split presets (car rental, riders, treat, by units) with no caller in any app | `packages/core/src/split/travel.ts`                                                                                                 | Delete with its tests, or build a UI. Nobody has asked for the UI |
+| `fairness()` is used by the web plan page only                                       | `packages/core/src/trip/fairness.ts`                                                                                                | Keep; note that mobile never shows it                             |
+| `balanceDeckSlides` has no caller in mobile, web or agent code                       | `packages/core/src/balances/heroSlides.ts`                                                                                          | Confirm, then delete                                              |
+| Two split-kind selectors that do the same job                                        | `SplitKindChips` (recurring edit, field sheet) and `SplitKindSegments` (add expense, voice) in `components/expense/SplitEditor.tsx` | Keep Segments; it fits four choices on 360dp without scrolling    |
+| Design standard lists "plan" in the ⋮ order while the row is hidden                  | `docs/design-standard.md`                                                                                                           | Update when the decision in row 1 is made                         |
+| Redirect-only route for old links                                                    | `app/group/[id]/settle.tsx`                                                                                                         | Keep; it is 13 lines and protects stored deep links               |
 
 ## 7. Animation and motion
 
@@ -308,16 +308,16 @@ The house rules already exist (`docs/animation-plans/AUDIT.md`): calm, not bounc
 
 Finding: in the group, friends, settle, join, invite and activity screens, the kit is used once.
 
-| # | Opportunity | Where | How | Reduced motion |
-| --- | --- | --- | --- | --- |
-| A1 | **Payment recorded.** Row collapses, check pops, one success haptic, balance ticks | `components/settle/SettleBody.tsx` | As rentals plan 04: `popEntering`, `ValueTick`, `hapticSuccess` | Row removed, check shown, no movement; haptic stays |
-| A2 | **Joined.** After Join, the invite card settles into the group header and your avatar pops into the member row | `app/join.tsx` | `DetailEnter` on the group screen, `popEntering` on the new avatar | Plain navigation |
-| A3 | **By family / By person.** Family rows open and close with their people sliding out from under the family row | Balances tab in `app/group/[id]/index.tsx` | Layout transition with `SPRING_SETTLE`; chevron turns, not swaps | Instant toggle |
-| A4 | Press dip on expense rows, balance rows and group cards | `index.tsx`, `components/GroupCard.tsx` | Swap `Pressable` opacity for `PressableScale` | Opacity only |
-| A5 | A just-saved or just-synced expense arrives in the list | Expenses tab | `ListPresence` on the new row only; never on first load or refetch | No motion |
-| A6 | Simplify: direct debts merge into the fewer simplified payments, once, when the toggle is turned on | `app/group/[id]/simplify.tsx` | Rows fade and settle with `settleEntering`, 55 ms step, capped at 8 | Instant swap |
-| A7 | Split editor: per-person amounts tick when the kind or a weight changes | `components/expense/SplitEditor.tsx` | `ValueTick` (180 ms) on the amount only | No motion |
-| A8 | Invite card and QR arrive | `app/group/[id]/invite.tsx` | `DetailEnter` on the card; QR fades in when painted | No motion |
+| #   | Opportunity                                                                                                    | Where                                      | How                                                                 | Reduced motion                                      |
+| --- | -------------------------------------------------------------------------------------------------------------- | ------------------------------------------ | ------------------------------------------------------------------- | --------------------------------------------------- |
+| A1  | **Payment recorded.** Row collapses, check pops, one success haptic, balance ticks                             | `components/settle/SettleBody.tsx`         | As rentals plan 04: `popEntering`, `ValueTick`, `hapticSuccess`     | Row removed, check shown, no movement; haptic stays |
+| A2  | **Joined.** After Join, the invite card settles into the group header and your avatar pops into the member row | `app/join.tsx`                             | `DetailEnter` on the group screen, `popEntering` on the new avatar  | Plain navigation                                    |
+| A3  | **By family / By person.** Family rows open and close with their people sliding out from under the family row  | Balances tab in `app/group/[id]/index.tsx` | Layout transition with `SPRING_SETTLE`; chevron turns, not swaps    | Instant toggle                                      |
+| A4  | Press dip on expense rows, balance rows and group cards                                                        | `index.tsx`, `components/GroupCard.tsx`    | Swap `Pressable` opacity for `PressableScale`                       | Opacity only                                        |
+| A5  | A just-saved or just-synced expense arrives in the list                                                        | Expenses tab                               | `ListPresence` on the new row only; never on first load or refetch  | No motion                                           |
+| A6  | Simplify: direct debts merge into the fewer simplified payments, once, when the toggle is turned on            | `app/group/[id]/simplify.tsx`              | Rows fade and settle with `settleEntering`, 55 ms step, capped at 8 | Instant swap                                        |
+| A7  | Split editor: per-person amounts tick when the kind or a weight changes                                        | `components/expense/SplitEditor.tsx`       | `ValueTick` (180 ms) on the amount only                             | No motion                                           |
+| A8  | Invite card and QR arrive                                                                                      | `app/group/[id]/invite.tsx`                | `DetailEnter` on the card; QR fades in when painted                 | No motion                                           |
 
 Do not animate: the expense list on tab switch, filter results, activity rows, balances counting up, or the group tab bar beyond the sliding pill.
 
