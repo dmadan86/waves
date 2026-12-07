@@ -2644,7 +2644,11 @@ export function parseVoiceExpenses(
     namedItems.length < 2
       ? undefined
       : namedItems.some((item) => !item.note.trim())
-        ? [sumBareItems(namedItems)]
+        ? // One thing with its pieces ("2000 and 500 tip") adds up; with several things a stray bare
+          // number (a group called "testing 1") is left as it was heard, never folded into them.
+          namedItems.filter((item) => item.note.trim()).length === 1
+          ? [sumBareItems(namedItems)]
+          : undefined
         : namedItems;
 
   // Solo means nobody to split with, so no people and no split count survive to
