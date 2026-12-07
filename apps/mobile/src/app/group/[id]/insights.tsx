@@ -78,6 +78,7 @@ import {
   previousMonthKey,
 } from '@/lib/spendingChart';
 import { isViewer } from '@/data/types';
+import { StatusScrollView } from '@/components/standard/StatusScrollView';
 
 enum Scope {
   Group = 'group',
@@ -165,7 +166,7 @@ function InsightsScreen() {
 
   return (
     <View style={{ flex: 1, backgroundColor: theme.color.bg }}>
-      <ScrollView
+      <StatusScrollView
         style={{ flex: 1 }}
         contentContainerStyle={{ paddingBottom: clearance }}
         showsVerticalScrollIndicator={false}
@@ -243,7 +244,7 @@ function InsightsScreen() {
             />
           )}
         </ScenicBody>
-      </ScrollView>
+      </StatusScrollView>
 
       {sheet === 'month' ? (
         <SheetOverlay title={t.spendPickMonth} onClose={() => setSheet(null)}>

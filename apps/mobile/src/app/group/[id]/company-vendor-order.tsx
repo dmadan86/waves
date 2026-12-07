@@ -32,6 +32,7 @@ import { fill, useStrings } from '@/i18n';
 import { useBottomClearance } from '@/lib/clearance';
 import { useDialog } from '@/lib/dialog';
 import { router } from '@/lib/navigation';
+import { StatusScrollView } from '@/components/standard/StatusScrollView';
 
 interface Row {
   key: string;
@@ -113,7 +114,7 @@ function OrderForm() {
   };
   return (
     <Screen edges={[]}>
-      <ScrollView
+      <StatusScrollView
         keyboardShouldPersistTaps="handled"
         contentContainerStyle={{ paddingBottom: clearance + 96 }}
       >
@@ -266,7 +267,7 @@ function OrderForm() {
             </Text>
           </StandardCard>
         </ScenicBody>
-      </ScrollView>
+      </StatusScrollView>
       <View
         style={{
           position: 'absolute',

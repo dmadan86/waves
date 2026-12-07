@@ -21,6 +21,7 @@ import { fill, useStrings } from '@/i18n';
 import { useDialog } from '@/lib/dialog';
 import { router } from '@/lib/navigation';
 import { renderOrderHtml, shareHtmlAsPdf } from '@/lib/vendorPdf';
+import { StatusScrollView } from '@/components/standard/StatusScrollView';
 
 export default function CompanyVendorOrderDetailScreen() {
   const { id = '', orderId = '' } = useLocalSearchParams<{ id: string; orderId?: string }>();
@@ -78,7 +79,7 @@ export default function CompanyVendorOrderDetailScreen() {
   };
   return (
     <Screen edges={[]}>
-      <ScrollView contentContainerStyle={{ paddingBottom: theme.spacing.xxl }}>
+      <StatusScrollView contentContainerStyle={{ paddingBottom: theme.spacing.xxl }}>
         <PlainHeader title={`${s.purchaseOrder} ${orderLabel(order.orderNo)}`.trim()} />
         <ScenicBody flush>
           <StandardCard style={{ gap: theme.spacing.md }}>
@@ -190,7 +191,7 @@ export default function CompanyVendorOrderDetailScreen() {
             ) : null}
           </View>
         </ScenicBody>
-      </ScrollView>
+      </StatusScrollView>
     </Screen>
   );
 }

@@ -29,6 +29,7 @@ import { useToast } from '@/lib/toast';
 import { useViewerCompanyIds } from '@/lib/useCompanyTab';
 import { useRememberSpace } from '@/lib/useSpaces';
 import type { GroupRow } from '@/data/types';
+import { StatusScrollView } from '@/components/standard/StatusScrollView';
 
 function CompanyRow({
   group,
@@ -90,7 +91,7 @@ function CompaniesScreenBody() {
 
   return (
     <Screen edges={[]}>
-      <ScrollView
+      <StatusScrollView
         contentContainerStyle={{ paddingBottom: clearance }}
         showsVerticalScrollIndicator={false}
       >
@@ -149,7 +150,7 @@ function CompaniesScreenBody() {
             </ListCard>
           ) : null}
         </ScenicBody>
-      </ScrollView>
+      </StatusScrollView>
     </Screen>
   );
 }

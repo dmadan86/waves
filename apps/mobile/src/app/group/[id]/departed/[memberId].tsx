@@ -37,6 +37,7 @@ import { settleHref } from '@/lib/groupTab';
 import { router, useGoBack } from '@/lib/navigation';
 import { useToast } from '@/lib/toast';
 import { SyncStatus, useSync } from '@/sync';
+import { StatusScrollView } from '@/components/standard/StatusScrollView';
 
 function DepartedExpensesScreen() {
   const { id = '', memberId = '' } = useLocalSearchParams<{ id: string; memberId: string }>();
@@ -256,7 +257,7 @@ function DepartedExpensesScreen() {
     );
   return (
     <Screen edges={[]}>
-      <ScrollView
+      <StatusScrollView
         style={{ flex: 1 }}
         showsVerticalScrollIndicator={false}
         contentContainerStyle={{ paddingBottom: theme.spacing.lg }}
@@ -549,7 +550,7 @@ function DepartedExpensesScreen() {
             </Text>
           )}
         </View>
-      </ScrollView>
+      </StatusScrollView>
       <View
         style={{
           paddingHorizontal: theme.spacing.md,

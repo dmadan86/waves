@@ -14,6 +14,7 @@ import { useCompanyVendors, useReviewVendorLine, useVoidVendorLine } from '@/dat
 import { fill, useStrings } from '@/i18n';
 import { useDialog } from '@/lib/dialog';
 import { useGoBack } from '@/lib/navigation';
+import { StatusScrollView } from '@/components/standard/StatusScrollView';
 
 /** One vendor bill or advance: its facts, photos, and the actions this viewer may take. */
 export default function CompanyVendorLineScreen() {
@@ -82,7 +83,7 @@ export default function CompanyVendorLineScreen() {
   const withdraw = vendorView && pending;
   return (
     <Screen edges={[]}>
-      <ScrollView contentContainerStyle={{ paddingBottom: theme.spacing.xxl }}>
+      <StatusScrollView contentContainerStyle={{ paddingBottom: theme.spacing.xxl }}>
         <PlainHeader title={s[line.kind]} />
         <ScenicBody flush>
           <StandardCard style={{ gap: theme.spacing.md }}>
@@ -169,7 +170,7 @@ export default function CompanyVendorLineScreen() {
             />
           ) : null}
         </ScenicBody>
-      </ScrollView>
+      </StatusScrollView>
     </Screen>
   );
 }

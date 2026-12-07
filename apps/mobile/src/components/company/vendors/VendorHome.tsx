@@ -17,6 +17,7 @@ import { useCompanyVendors } from '@/data/companyVendors';
 import { fill, useStrings } from '@/i18n';
 import { router } from '@/lib/navigation';
 import { useBottomClearance } from '@/lib/clearance';
+import { StatusScrollView } from '@/components/standard/StatusScrollView';
 
 export function VendorHome({ groupId }: { groupId: string }) {
   const theme = useTheme();
@@ -35,7 +36,7 @@ export function VendorHome({ groupId }: { groupId: string }) {
   const balance = vendor ? (view.balances.get(vendor.id) ?? 0n) : 0n;
   return (
     <Screen edges={[]}>
-      <ScrollView
+      <StatusScrollView
         refreshControl={refresh}
         contentContainerStyle={{ paddingBottom: clearance + theme.spacing.xl }}
       >
@@ -105,7 +106,7 @@ export function VendorHome({ groupId }: { groupId: string }) {
             <Text tone="muted">{s.notFound}</Text>
           )}
         </DashBody>
-      </ScrollView>
+      </StatusScrollView>
       {adding && vendor ? (
         <VendorLineForm
           groupId={groupId}

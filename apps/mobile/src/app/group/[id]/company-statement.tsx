@@ -77,6 +77,7 @@ import { showDate } from '@/lib/expenseDay';
 import { measureAnchor } from '@/lib/measureAnchor';
 import { router, useGoBack } from '@/lib/navigation';
 import type { CompanyPeriod } from '@/lib/companyPeriod';
+import { StatusScrollView } from '@/components/standard/StatusScrollView';
 
 export default function CompanyStatementScreen() {
   const { id, member: memberParam } = useLocalSearchParams<{ id: string; member?: string }>();
@@ -353,7 +354,7 @@ export default function CompanyStatementScreen() {
 
   return (
     <Screen edges={[]}>
-      <ScrollView
+      <StatusScrollView
         ref={scrollRef}
         contentContainerStyle={{ paddingBottom: clearance + 80 }}
         showsVerticalScrollIndicator={false}
@@ -643,7 +644,7 @@ export default function CompanyStatementScreen() {
             </Text>
           ) : null}
         </ScenicBody>
-      </ScrollView>
+      </StatusScrollView>
       <OverflowMenu
         visible={editMenu !== false}
         onClose={() => setEditMenu(false)}

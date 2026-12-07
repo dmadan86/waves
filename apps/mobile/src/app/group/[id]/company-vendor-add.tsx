@@ -36,6 +36,7 @@ import { categoryToKey, VENDOR_CATEGORY_KEYS } from '@/lib/vendorCategories';
 import { router } from '@/lib/navigation';
 import { cameraAvailable } from '@/lib/qrScan';
 import { parseVendorShare } from '@/lib/vendorShare';
+import { StatusScrollView } from '@/components/standard/StatusScrollView';
 
 const VendorQrScan = lazy(() => import('@/components/company/vendors/VendorQrScan'));
 
@@ -207,7 +208,7 @@ export default function AddVendorScreen() {
 
   return (
     <Screen edges={[]}>
-      <ScrollView
+      <StatusScrollView
         keyboardShouldPersistTaps="handled"
         contentContainerStyle={{ paddingBottom: theme.spacing.lg }}
       >
@@ -350,7 +351,7 @@ export default function AddVendorScreen() {
           </Pressable>
           {note ? <Callout tone="negative">{note}</Callout> : null}
         </ScenicBody>
-      </ScrollView>
+      </StatusScrollView>
       <View
         style={{
           paddingHorizontal: theme.spacing.lg,

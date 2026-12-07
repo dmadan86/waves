@@ -28,6 +28,7 @@ import { fill, useStrings } from '@/i18n';
 import { useBottomClearance } from '@/lib/clearance';
 import { useDialog } from '@/lib/dialog';
 import { router, useGoBack } from '@/lib/navigation';
+import { StatusScrollView } from '@/components/standard/StatusScrollView';
 
 /** One inquiry of a client: its status, amount and details, the estimates and bills behind it, and what can be done next. */
 export function InquiryDetail({ groupId, inquiryId }: { groupId: string; inquiryId: string }) {
@@ -110,7 +111,7 @@ export function InquiryDetail({ groupId, inquiryId }: { groupId: string; inquiry
   };
   return (
     <Screen edges={[]}>
-      <ScrollView
+      <StatusScrollView
         keyboardShouldPersistTaps="handled"
         contentContainerStyle={{ paddingBottom: clearance + theme.spacing.xl }}
       >
@@ -240,7 +241,7 @@ export function InquiryDetail({ groupId, inquiryId }: { groupId: string; inquiry
             </StandardCard>
           )}
         </ScenicBody>
-      </ScrollView>
+      </StatusScrollView>
       <OverflowMenu visible={menu} onClose={() => setMenu(false)} items={items} />
       {inquiry && canWrite ? (
         <InquirySheet
