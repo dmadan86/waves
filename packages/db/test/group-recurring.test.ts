@@ -743,4 +743,24 @@ describe('a rule that names someone who has left', () => {
     expect((await rule(id)).status).toBe('paused');
     expect(await expenseDates()).toEqual([]);
   });
+
+  it('is paused when the person who leaves is only the payer', async () => {
+    // Alice pays; the rule's shares are everyone's, then Alice's row is the
+    // departed one while the shares of the others stay valid.
+    const id = await createRule({ by: bob });
+    await client.query(
+      `UPDATE group_recurring_expenses
+          SET shares = (SELECT jsonb_agg(s) FROM jsonb_array_elements(shares) s
+                         WHERE s ->> 'memberId' <> $2)
+        WHERE id = $1`,
+      [id, group.memberIds[alice]],
+    );
+    await client.query(
+      `UPDATE group_members SET left_at = now(), removed_at = now() WHERE id = $1`,
+      [group.memberIds[alice]],
+    );
+    const result = await generate('2026-11-02T00:00:00Z');
+    expect(result.generated).toBe(0);
+    expect((await rule(id)).status).toBe('paused');
+  });
 });

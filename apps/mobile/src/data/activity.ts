@@ -462,6 +462,26 @@ function rentAmount(payload: Record<string, unknown>): string {
   }
 }
 
+/** Who a bill was split without; a name this device has blocked reads as `someoneLabel`. */
+function leftOutNames(
+  payload: ActivityRow['payload'],
+  blocked: ReadonlySet<string> | null | undefined,
+  someoneLabel: string,
+): string {
+  const names = Array.isArray(payload.names) ? (payload.names as unknown[]) : [];
+  const profiles = Array.isArray(payload.profileIds) ? (payload.profileIds as unknown[]) : [];
+  const shown = names
+    .map((name, i) =>
+      typeof name !== 'string'
+        ? null
+        : typeof profiles[i] === 'string' && blocked?.has(profiles[i] as string)
+          ? someoneLabel
+          : name,
+    )
+    .filter((name): name is string => name !== null);
+  return shown.length > 0 ? shown.join(', ') : someoneLabel;
+}
+
 export function describeActivity(
   entry: ActivityRow,
   myProfileId: string | null,
@@ -496,13 +516,8 @@ export function describeActivity(
         ? `${who}'s edit replaced an earlier one — "${replaced}" is still in the history`
         : `${who}'s edit replaced an earlier one`;
     }
-    case 'left_out': {
-      // The server split a bill without someone who had already left the group.
-      const names = Array.isArray(payload.names)
-        ? (payload.names as unknown[]).filter((n): n is string => typeof n === 'string')
-        : [];
-      return `${names.length > 0 ? names.join(', ') : 'Someone'} had left the group, so ${description ?? 'a bill'} was split without them`;
-    }
+    case 'left_out':
+      return `${leftOutNames(payload, blocked, someoneLabel)} had left the group, so ${description ?? 'a bill'} was split without them`;
     case 'auto_confirmed':
       // Nobody did this, so it does not get an actor. "Someone confirmed" would
       // be a lie about a settlement that resolved by itself.
@@ -616,6 +631,8 @@ export function activityHeadline(
   labels: ActivityLabels = ENGLISH_LABELS,
   /** What to call an expense with no description: its category, else "an expense". */
   untitled = 'an expense',
+  blocked?: ReadonlySet<string> | null,
+  someoneLabel = 'Someone',
 ): string {
   const { payload } = entry;
   const description =
@@ -642,7 +659,7 @@ export function activityHeadline(
     case 'superseded':
       return 'Edit replaced';
     case 'left_out':
-      return `Split without someone who left`;
+      return `${leftOutNames(payload, blocked, someoneLabel)} left out of ${item}`;
     case 'commented':
       return `Commented on ${item}`;
     case 'comment_deleted':

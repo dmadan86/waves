@@ -292,6 +292,18 @@ serveWithCors(async (request) => {
       currency: body.currency,
     });
 
+    // Two identical requests can both pass the replay lookup above; the loser's
+    // reconciliation never reached the ledger, so it is told what the first wrote
+    // (as the early replay is) and leaves no history row.
+    if (result.replayed) {
+      return json({
+        expenseId: result.expenseId,
+        versionId: result.versionId,
+        versionNo: result.versionNo,
+        replayed: true,
+      });
+    }
+
     await noteLeftOut(service, {
       groupId: body.groupId,
       actorMemberId: memberId,

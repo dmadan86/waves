@@ -668,7 +668,14 @@ export default function VoiceScreen() {
   // success state with Add another and Done, and the follow-up questions run
   // right under it. `expense` carries what the follow-ups need.
   const [savedResult, setSavedResult] = useState<
-    | { kind: 'expense'; line: string; state: SavedState; write: AgentExpenseWrite | null }
+    | {
+        kind: 'expense';
+        line: string;
+        /** Who was left off the split, said under the follow-ups. */
+        note?: string | null;
+        state: SavedState;
+        write: AgentExpenseWrite | null;
+      }
     | { kind: 'line'; line: string }
     // Heard, but no amount: kept as a draft, with one optional question.
     | { kind: 'unclear' }
@@ -2233,7 +2240,14 @@ export default function VoiceScreen() {
   // A save finished: the leave-guard stands down and the success state shows.
   const landSaved = (
     result:
-      | { kind: 'expense'; line: string; state: SavedState; write: AgentExpenseWrite | null }
+      | {
+          kind: 'expense';
+          line: string;
+          /** Who was left off the split, said under the follow-ups. */
+          note?: string | null;
+          state: SavedState;
+          write: AgentExpenseWrite | null;
+        }
       | { kind: 'line'; line: string },
   ): void => {
     committed.current = true;
@@ -2523,7 +2537,7 @@ export default function VoiceScreen() {
       let leftNote: string | null = null;
       if (dest.kind === 'existing') {
         const gone = new Set(
-          (target.members.data ?? [])
+          (target.everyone.data ?? [])
             .filter((member) => hasLeft(member))
             .map((member) => member.id),
         );
@@ -2551,7 +2565,7 @@ export default function VoiceScreen() {
         const nameOf = (ids: readonly string[]): string =>
           ids
             .map((id) => {
-              const member = (target.members.data ?? []).find((row) => row.id === id);
+              const member = (target.everyone.data ?? []).find((row) => row.id === id);
               return member ? displayName(member, viewerId) : t.misc.someone;
             })
             .join(', ');
@@ -2641,12 +2655,10 @@ export default function VoiceScreen() {
       confirmSaved();
       // Stay here: the group's ledger is one tap away from the success state,
       // never a jump the reader did not ask for.
-      const line = [fill(t.voiceScreen.savedTo, { where: current.label }), leftNote]
-        .filter(Boolean)
-        .join(' ');
+      const line = fill(t.voiceScreen.savedTo, { where: current.label });
       landSaved(
         single
-          ? { kind: 'expense', line, ...single }
+          ? { kind: 'expense', line, note: leftNote, ...single }
           : {
               kind: 'line',
               line: [plural(locale, drafts.length, t.voice.savedCount), leftNote]
@@ -3700,38 +3712,41 @@ export default function VoiceScreen() {
                     drafts={t.voiceScreen.unclearDrafts}
                   />
                 ) : savedResult.kind === 'expense' ? (
-                  <VoiceFollowUps
-                    addNow
-                    heard={heardText}
-                    initial={savedResult.state}
-                    groupWrite={savedResult.write}
-                    local={agentLocal}
-                    today={today()}
-                    onClose={finishVoice}
-                    onUndoable={setSavedHandoff}
-                    onSavedStateChange={rememberAdded}
-                    renderSavedBar={(bar) => (
-                      <AssistantSavedBar
-                        context={bar}
-                        controls={bar.controls}
-                        groupWrite={savedResult.write}
-                        local={agentLocal}
-                        today={today()}
-                        externalEntry={savedHandoff}
-                        askDelete={deleteAsk}
-                        onEvent={(event) => {
-                          forgetAdded(event);
-                          if (event.name === 'assistant_correction') {
-                            if (event.field === 'amount') trackVoiceFix('amount');
-                            trackAssistant('assistant_correction', {
-                              field: event.field,
-                              path: event.path,
-                            });
-                          } else trackAssistant('assistant_undo', { what: event.what });
-                        }}
-                      />
-                    )}
-                  />
+                  <>
+                    {savedResult.note ? <SavedLine line={savedResult.note} theme={theme} /> : null}
+                    <VoiceFollowUps
+                      addNow
+                      heard={heardText}
+                      initial={savedResult.state}
+                      groupWrite={savedResult.write}
+                      local={agentLocal}
+                      today={today()}
+                      onClose={finishVoice}
+                      onUndoable={setSavedHandoff}
+                      onSavedStateChange={rememberAdded}
+                      renderSavedBar={(bar) => (
+                        <AssistantSavedBar
+                          context={bar}
+                          controls={bar.controls}
+                          groupWrite={savedResult.write}
+                          local={agentLocal}
+                          today={today()}
+                          externalEntry={savedHandoff}
+                          askDelete={deleteAsk}
+                          onEvent={(event) => {
+                            forgetAdded(event);
+                            if (event.name === 'assistant_correction') {
+                              if (event.field === 'amount') trackVoiceFix('amount');
+                              trackAssistant('assistant_correction', {
+                                field: event.field,
+                                path: event.path,
+                              });
+                            } else trackAssistant('assistant_undo', { what: event.what });
+                          }}
+                        />
+                      )}
+                    />
+                  </>
                 ) : (
                   <SavedLine line={savedResult.line} theme={theme} />
                 )}

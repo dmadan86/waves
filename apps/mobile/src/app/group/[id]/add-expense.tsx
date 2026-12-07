@@ -478,7 +478,7 @@ function AddExpenseScreen() {
     if (viewerId && !movePersonal) void prewarmExpenseAd(viewerId);
   }, [viewerId, movePersonal]);
 
-  const { group, members, expenses } = useGroup(groupId);
+  const { group, members, everyone: everyoneEver, expenses } = useGroup(groupId);
   // A Company group has no splits: any way into this screen (a stale link, the
   // quick-add picker) lands on the company entry form instead.
   const isCompanyGroup = group.data?.type === 'company';
@@ -1787,11 +1787,11 @@ function AddExpenseScreen() {
     // their share keeps it.
     const nameOf = (ids: readonly string[]): string =>
       ids
-        .map((id) => (members.data ?? []).find((member) => member.id === id))
+        .map((id) => (everyoneEver.data ?? []).find((member) => member.id === id))
         .map((member) => (member ? displayName(member, viewerId) : t.misc.someone))
         .join(', ');
     const check = checkParticipants(
-      members.data,
+      everyoneEver.data,
       participants,
       byFamily ? 'units' : splitKind,
       editingVersion?.shares.map((share) => share.member_id),
@@ -2896,7 +2896,7 @@ function AddExpenseScreen() {
                 </Row>
               ) : null}
               <SplitParticipants
-                members={(members.data ?? []).filter(
+                members={(everyoneEver.data ?? []).filter(
                   (member) => !hasLeft(member) || participants.includes(member.id),
                 )}
                 viewerId={viewerId}

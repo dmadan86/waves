@@ -106,3 +106,38 @@ describe('dropRemovedParticipants with the shares as sent', () => {
     ).toEqual({ status: 'recheck', dropped: ['joseph'] });
   });
 });
+
+describe('dropRemovedParticipants edge cases from review', () => {
+  it('keeps a percent split valid when the leaver rounds to nothing', () => {
+    const seed = '00000005-0000-4000-8000-000000000000';
+    const params = { kind: 'percent', basisPoints: { a: 9999, c: 1 } } as const;
+    const asSent = computeShares({
+      amount: 100n,
+      currency: 'INR',
+      params,
+      participants: ['a', 'c'],
+      seed,
+    });
+    expect(asSent.get('c')).toBe(0n);
+    const out = dropRemovedParticipants(params, ['a', 'c'], new Set(['c']), asSent);
+    if (out.status !== 'resplit') throw new Error('expected resplit');
+    const after = computeShares({
+      amount: 100n,
+      currency: 'INR',
+      params: out.params,
+      participants: out.participants,
+      seed,
+    });
+    expect(after.get('a')).toBe(asSent.get('a'));
+  });
+
+  it('asks for a re-check when only the leaver had any weight', () => {
+    expect(
+      dropRemovedParticipants(
+        { kind: 'shares', weights: { a: 0, joseph: 2 } },
+        ['a', 'joseph'],
+        GONE,
+      ),
+    ).toEqual({ status: 'recheck', dropped: ['joseph'] });
+  });
+});

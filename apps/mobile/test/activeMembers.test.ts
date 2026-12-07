@@ -1,6 +1,8 @@
 import { describe, expect, it } from 'vitest';
 
 import { activeMembers } from '../src/data/types';
+import { activityHeadline, describeActivity } from '../src/data/activity';
+import type { ActivityRow } from '../src/data/types';
 import { checkParticipants } from '../src/lib/expenseEdit';
 import { planCaptureAssign } from '../src/lib/captureBulkAssign';
 
@@ -49,7 +51,26 @@ describe('checkParticipants (a member removed between opening the form and savin
   });
 
   it('drops the leaver from a shares split', () => {
-    expect(checkParticipants(members, everyone, 'shares')).toMatchObject({ status: 'dropped' });
+    const shares = new Map([
+      ['me', 100n],
+      ['b', 100n],
+      ['c', 100n],
+      ['joseph', 100n],
+    ]);
+    expect(checkParticipants(members, everyone, 'shares', [], shares)).toMatchObject({
+      status: 'dropped',
+    });
+  });
+
+  it('blocks a shares split where only the leaver had any weight', () => {
+    const shares = new Map([
+      ['me', 0n],
+      ['joseph', 300n],
+    ]);
+    expect(checkParticipants(members, ['me', 'joseph'], 'shares', [], shares)).toEqual({
+      status: 'blocked',
+      ids: ['joseph'],
+    });
   });
 
   it.each(['exact', 'percent', 'adjustment', 'units'] as const)(
@@ -100,5 +121,32 @@ describe('checkParticipants (a member removed between opening the form and savin
       status: 'dropped',
       moved: ['joseph'],
     });
+  });
+});
+
+describe('left_out activity rows', () => {
+  const row = {
+    id: 'a1',
+    group_id: 'g',
+    actor_member_id: 'm1',
+    actor: { id: 'm1', profile_id: 'p1', ghost_name: null, profile: { display_name: 'Asha' } },
+    verb: 'left_out',
+    object_type: 'expense',
+    object_id: 'e1',
+    payload: { description: 'Stay', names: ['Joseph', 'Mia'], profileIds: ['pj', 'pm'] },
+    created_at: '2026-12-07T07:11:27Z',
+  } as unknown as ActivityRow;
+
+  it('shows who was left out in the visible headline and the spoken label', () => {
+    expect(activityHeadline(row)).toBe('Joseph, Mia left out of Stay');
+    expect(describeActivity(row, 'p1')).toContain('Joseph, Mia had left the group');
+  });
+
+  it('masks a blocked name in both', () => {
+    const blocked = new Set(['pj']);
+    expect(activityHeadline(row, undefined, undefined, blocked, 'Someone')).toBe(
+      'Someone, Mia left out of Stay',
+    );
+    expect(describeActivity(row, 'p1', blocked, 'Someone')).toContain('Someone, Mia had left');
   });
 });

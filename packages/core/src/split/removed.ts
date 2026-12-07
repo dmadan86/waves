@@ -35,13 +35,19 @@ export function dropRemovedParticipants(
   switch (params.kind) {
     case 'equal':
       return { status: 'resplit', params, participants: kept, dropped };
-    case 'shares':
+    case 'shares': {
+      // Nothing left to weigh: only the leaver had any say.
+      const weighted = kept.some(
+        (id) => (params.weights[id] ?? 0) > 0 || (shares?.get(id) ?? 0n) !== 0n,
+      );
+      if (!weighted) return { status: 'recheck', dropped };
       return {
         status: 'resplit',
         params: { kind: 'shares', weights: without(params.weights, removed) },
         participants: kept,
         dropped,
       };
+    }
     default:
   }
   if (!shares || dropped.some((id) => (shares.get(id) ?? 0n) !== 0n)) {
@@ -55,13 +61,22 @@ export function dropRemovedParticipants(
         participants: kept,
         dropped,
       };
-    case 'percent':
+    case 'percent': {
+      // The leaver's basis points (a sliver that rounds to nothing) go to the
+      // biggest holder so the split still sums to 10000.
+      const basisPoints = without(params.basisPoints, removed);
+      const freed = dropped.reduce((sum, id) => sum + (params.basisPoints[id] ?? 0), 0);
+      const top = Object.keys(basisPoints).sort(
+        (a, b) => (basisPoints[b] ?? 0) - (basisPoints[a] ?? 0) || a.localeCompare(b),
+      )[0];
+      if (top) basisPoints[top] = (basisPoints[top] ?? 0) + freed;
       return {
         status: 'resplit',
-        params: { kind: 'percent', basisPoints: without(params.basisPoints, removed) },
+        params: { kind: 'percent', basisPoints },
         participants: kept,
         dropped,
       };
+    }
     case 'adjustment':
       return {
         status: 'resplit',

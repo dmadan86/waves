@@ -35,13 +35,14 @@ export interface Reconciled {
   /** Everyone taken off the split. */
   dropped: string[];
   /** The ones who would have carried money, with the name to show. */
-  moved: { id: string; name: string }[];
+  moved: { id: string; name: string; profileId: string | null }[];
 }
 
 interface MemberRow {
   id: string;
   left_at: string | null;
   removed_at: string | null;
+  profile_id: string | null;
   ghost_name: string | null;
   profiles: { display_name: string | null } | { display_name: string | null }[] | null;
 }
@@ -49,11 +50,11 @@ interface MemberRow {
 async function removedBeforeBill(
   service: SupabaseClient,
   input: ReconcileInput,
-): Promise<Map<string, string>> {
+): Promise<Map<string, { name: string; profileId: string | null }>> {
   if (input.participants.length === 0) return new Map();
   const { data, error } = await service
     .from('group_members')
-    .select('id, left_at, removed_at, ghost_name, profiles(display_name)')
+    .select('id, left_at, removed_at, profile_id, ghost_name, profiles(display_name)')
     .eq('group_id', input.groupId)
     .in('id', input.participants)
     .or('left_at.not.is.null,removed_at.not.is.null');
@@ -62,22 +63,27 @@ async function removedBeforeBill(
   // The bill's own clock, never later than now: a phone cannot claim a future.
   const asked = input.createdAt ? Date.parse(input.createdAt) : NaN;
   const madeAt = Number.isNaN(asked) ? Date.now() : Math.min(asked, Date.now());
-  const gone = new Map<string, string>();
+  const gone = new Map<string, { name: string; profileId: string | null }>();
   for (const row of (data ?? []) as MemberRow[]) {
     const left = [row.left_at, row.removed_at]
       .filter((value): value is string => Boolean(value))
       .map((value) => Date.parse(value));
     if (Math.min(...left) > madeAt) continue; // left after this bill was made
     const profile = Array.isArray(row.profiles) ? row.profiles[0] : row.profiles;
-    gone.set(row.id, profile?.display_name ?? row.ghost_name ?? 'Someone');
+    gone.set(row.id, {
+      name: profile?.display_name ?? row.ghost_name ?? 'Someone',
+      profileId: row.profile_id,
+    });
   }
   if (gone.size === 0 || !input.expenseId) return gone;
 
-  const { data: head } = await service
+  const { data: head, error: headError } = await service
     .from('expenses')
     .select('current_version_id')
     .eq('id', input.expenseId)
     .maybeSingle();
+  // As the neighbouring reads: a failed read must not pass for "holds no share".
+  if (headError) throw new HttpError(500, 'INTERNAL', headError.message);
   const versionId = (head as { current_version_id?: string } | null)?.current_version_id;
   if (!versionId) return gone;
   const { data: held, error: heldError } = await service
@@ -129,6 +135,15 @@ export async function reconcileShares(
     // Only the leaver had any weight: nothing is left to split among.
     throw new HttpError(409, 'SPLIT_MEMBER_REMOVED', LEFT_MESSAGE);
   }
+  // Typed amounts: taking a leaver off must leave everyone else's share exactly
+  // as the person saw it (a percent split can round differently otherwise).
+  if (outcome.params.kind !== 'equal' && outcome.params.kind !== 'shares') {
+    for (const id of outcome.participants) {
+      if (shares.get(id) !== asSent.get(id)) {
+        throw new HttpError(409, 'SPLIT_MEMBER_REMOVED', LEFT_MESSAGE);
+      }
+    }
+  }
   return {
     shares,
     params: outcome.params,
@@ -136,7 +151,11 @@ export async function reconcileShares(
     dropped: outcome.dropped,
     moved: outcome.dropped
       .filter((id) => (asSent.get(id) ?? 0n) !== 0n)
-      .map((id) => ({ id, name: gone.get(id) ?? 'Someone' })),
+      .map((id) => ({
+        id,
+        name: gone.get(id)?.name ?? 'Someone',
+        profileId: gone.get(id)?.profileId ?? null,
+      })),
   };
 }
 
@@ -168,7 +187,7 @@ export async function noteLeftOut(
     actorMemberId: string;
     expenseId: string;
     description: string;
-    moved: { id: string; name: string }[];
+    moved: { id: string; name: string; profileId: string | null }[];
   },
 ): Promise<void> {
   if (note.moved.length === 0) return;
@@ -183,6 +202,8 @@ export async function noteLeftOut(
         description: note.description,
         names: note.moved.map((m) => m.name),
         droppedMemberIds: note.moved.map((m) => m.id),
+        // So a device can mask a name it has blocked.
+        profileIds: note.moved.map((m) => m.profileId),
       },
     });
   } catch {

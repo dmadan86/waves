@@ -377,11 +377,15 @@ BEGIN
         CONTINUE;
       END IF;
 
-      -- A bill is never written with a share for someone who has left. The rule
+      -- A bill is never written with a share (or a payer credit) for someone who has left. The rule
       -- pauses, as it does when its author has left, until somebody edits it.
       IF EXISTS (
-        SELECT 1 FROM jsonb_array_elements(r.shares) s
-          JOIN public.group_members gm ON gm.id = (s ->> 'memberId')::uuid
+        SELECT 1 FROM (
+          SELECT value AS m FROM jsonb_array_elements(r.shares)
+          UNION ALL
+          SELECT value AS m FROM jsonb_array_elements(r.payers)
+        ) s
+          JOIN public.group_members gm ON gm.id = (s.m ->> 'memberId')::uuid
          WHERE gm.group_id = r.group_id AND (gm.left_at IS NOT NULL OR gm.removed_at IS NOT NULL)
       ) THEN
         UPDATE public.group_recurring_expenses SET status = 'paused', updated_at = now() WHERE id = r.id;
