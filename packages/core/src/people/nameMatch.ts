@@ -43,31 +43,32 @@ export function findKnownPeople(spoken: string, people: readonly KnownPerson[]):
   for (const person of people) {
     if (!nameMatches(spoken, person.name)) continue;
     const key = person.profileId ? `p:${person.profileId}` : `n:${personNameKey(person.name)}`;
-    const nameSeen = [...found.entries()].find(
+    if (found.has(key)) continue;
+    const sameName = [...found.entries()].filter(
       ([, kept]) => personNameKey(kept.name) === personNameKey(person.name),
     );
-    if (found.has(key)) continue;
-    if (nameSeen) {
-      // The same name as a placeholder already kept: take the account instead.
-      if (person.profileId && !nameSeen[1].profileId) {
-        found.delete(nameSeen[0]);
-        found.set(key, person);
-      }
-      continue;
+    if (person.profileId) {
+      // An account takes the place of a placeholder with its name; two different accounts with
+      // the same name stay two people.
+      for (const [foundKey, kept] of sameName) if (!kept.profileId) found.delete(foundKey);
+      found.set(key, person);
+    } else if (sameName.length === 0) {
+      found.set(key, person);
     }
-    found.set(key, person);
   }
   return [...found.values()];
 }
 
 /**
- * Which match to take without asking: a full-name match, else the only match.
- * Several loose ones stay undecided (null) — a new person until the reader picks.
+ * Which match to take without asking: only a full-name match. A first name that fits one longer
+ * name ("ravi" for "Ravi Kumar") or several people stays undecided (null): the reader picks.
  */
 export function defaultMatchIndex(spoken: string, matches: readonly KnownPerson[]): number | null {
-  const exact = matches.findIndex((person) => personNameKey(person.name) === personNameKey(spoken));
-  if (exact >= 0) return exact;
-  return matches.length === 1 ? 0 : null;
+  const exact = matches
+    .map((person, index) => (personNameKey(person.name) === personNameKey(spoken) ? index : -1))
+    .filter((index) => index >= 0);
+  // Two people with the very same name (two accounts) still ask.
+  return exact.length === 1 ? (exact[0] ?? null) : null;
 }
 
 /* ─────────── fuzzy strength: close spellings and sounds, for join-time claims and merge suggestions ───────────

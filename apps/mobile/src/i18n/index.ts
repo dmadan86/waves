@@ -4143,6 +4143,29 @@ export interface UiStrings {
     amountsPeople: string;
     payersPeople: string;
     splitDifferently: string;
+    splitSheetSubtitle: string;
+    totalAmount: string;
+    splitEquallyTitle: string;
+    splitByAmount: string;
+    splitByPercentage: string;
+    eachShare: string;
+    selectMembers: string;
+    membersSelected: string;
+    splitType: string;
+    byAmount: string;
+    byPercentage: string;
+    payerChip: string;
+    nextExpense: string;
+    expensesTitle: string;
+    editAll: string;
+    doneEditing: string;
+    totalLabel: string;
+    splitMenu: string;
+    splitCustom: string;
+    saveToGroup: string;
+    includeExpense: string;
+    adToCreateGroup: string;
+    whichPerson: string;
     details: string;
     addAll: string;
     actCreateGroup: string;
@@ -13927,6 +13950,29 @@ const en: UiStrings = {
     amountsPeople: 'By amounts · {count} people',
     payersPeople: '{count} people',
     splitDifferently: 'Split differently',
+    splitSheetSubtitle: 'Choose members and how to split',
+    totalAmount: 'Total amount',
+    splitEquallyTitle: 'Split equally',
+    splitByAmount: 'Split by amount',
+    splitByPercentage: 'Split by percentage',
+    eachShare: '{amount} each',
+    selectMembers: 'Select members',
+    membersSelected: '{chosen} of {total} selected',
+    splitType: 'Split type',
+    byAmount: 'By amount',
+    byPercentage: 'By percentage',
+    payerChip: 'Payer',
+    nextExpense: 'Next: {name}',
+    expensesTitle: 'Expenses ({count})',
+    editAll: 'Edit all',
+    doneEditing: 'Done',
+    totalLabel: 'Total',
+    splitMenu: 'Split',
+    splitCustom: 'Custom',
+    saveToGroup: 'Save to group',
+    includeExpense: 'Include {name}',
+    adToCreateGroup: 'Watch the ad to create the group. The first 2 groups are free.',
+    whichPerson: 'Which {name}?',
     details: 'Details',
     addAll: 'Add all',
     actCreateGroup: 'Create group',
@@ -23126,6 +23172,29 @@ const ta: UiStrings = {
     amountsPeople: 'தொகைகளால் · {count} பேர்',
     payersPeople: '{count} பேர்',
     splitDifferently: 'வேறு விதமாகப் பகிர்',
+    splitSheetSubtitle: 'உறுப்பினர்களையும் பகிரும் விதத்தையும் தேர்வு செய்யுங்கள்',
+    totalAmount: 'மொத்தத் தொகை',
+    splitEquallyTitle: 'சமமாகப் பகிர்',
+    splitByAmount: 'தொகையின்படி பகிர்',
+    splitByPercentage: 'சதவீதத்தின்படி பகிர்',
+    eachShare: 'ஒவ்வொருவருக்கும் {amount}',
+    selectMembers: 'உறுப்பினர்களைத் தேர்வு செய்யுங்கள்',
+    membersSelected: '{total} பேரில் {chosen} பேர்',
+    splitType: 'பகிரும் விதம்',
+    byAmount: 'தொகையால்',
+    byPercentage: 'சதவீதத்தால்',
+    payerChip: 'செலுத்தியவர்',
+    nextExpense: 'அடுத்தது: {name}',
+    expensesTitle: 'செலவுகள் ({count})',
+    editAll: 'அனைத்தையும் திருத்து',
+    doneEditing: 'முடிந்தது',
+    totalLabel: 'மொத்தம்',
+    splitMenu: 'பகிர்',
+    splitCustom: 'தனிப்பயன்',
+    saveToGroup: 'குழுவில் சேமி',
+    includeExpense: '{name} சேர்க்க',
+    adToCreateGroup: 'குழுவை உருவாக்க விளம்பரத்தைப் பாருங்கள். முதல் 2 குழுக்கள் இலவசம்.',
+    whichPerson: 'எந்த {name}?',
     details: 'விவரங்கள்',
     addAll: 'அனைத்தையும் சேர்',
     actCreateGroup: 'குழுவை உருவாக்கு',
@@ -32361,6 +32430,29 @@ const hi: UiStrings = {
     amountsPeople: 'रकम से · {count} लोग',
     payersPeople: '{count} लोग',
     splitDifferently: 'अलग तरह से बाँटें',
+    splitSheetSubtitle: 'सदस्य चुनें और बाँटने का तरीका',
+    totalAmount: 'कुल राशि',
+    splitEquallyTitle: 'बराबर बाँटें',
+    splitByAmount: 'राशि के अनुसार बाँटें',
+    splitByPercentage: 'प्रतिशत के अनुसार बाँटें',
+    eachShare: 'प्रति व्यक्ति {amount}',
+    selectMembers: 'सदस्य चुनें',
+    membersSelected: '{total} में से {chosen} चुने गए',
+    splitType: 'बाँटने का तरीका',
+    byAmount: 'राशि से',
+    byPercentage: 'प्रतिशत से',
+    payerChip: 'भुगतानकर्ता',
+    nextExpense: 'अगला: {name}',
+    expensesTitle: 'खर्चे ({count})',
+    editAll: 'सब बदलें',
+    doneEditing: 'हो गया',
+    totalLabel: 'कुल',
+    splitMenu: 'बाँटें',
+    splitCustom: 'अपनी मर्ज़ी',
+    saveToGroup: 'समूह में सहेजें',
+    includeExpense: '{name} शामिल करें',
+    adToCreateGroup: 'समूह बनाने के लिए विज्ञापन देखें। पहले 2 समूह मुफ़्त हैं।',
+    whichPerson: 'कौन सा {name}?',
     details: 'विवरण',
     addAll: 'सभी जोड़ें',
     actCreateGroup: 'ग्रुप बनाएँ',
@@ -41651,6 +41743,29 @@ const ar: UiStrings = {
     amountsPeople: 'بالمبالغ · {count} أشخاص',
     payersPeople: '{count} أشخاص',
     splitDifferently: 'قسّم بشكل مختلف',
+    splitSheetSubtitle: 'اختر الأعضاء وطريقة التقسيم',
+    totalAmount: 'المبلغ الإجمالي',
+    splitEquallyTitle: 'قسّم بالتساوي',
+    splitByAmount: 'قسّم حسب المبلغ',
+    splitByPercentage: 'قسّم حسب النسبة',
+    eachShare: '{amount} للفرد',
+    selectMembers: 'اختر الأعضاء',
+    membersSelected: 'تم اختيار {chosen} من {total}',
+    splitType: 'طريقة التقسيم',
+    byAmount: 'بالمبلغ',
+    byPercentage: 'بالنسبة',
+    payerChip: 'الدافع',
+    nextExpense: 'التالي: {name}',
+    expensesTitle: 'المصروفات ({count})',
+    editAll: 'تعديل الكل',
+    doneEditing: 'تم',
+    totalLabel: 'الإجمالي',
+    splitMenu: 'قسّم',
+    splitCustom: 'مخصص',
+    saveToGroup: 'احفظ في المجموعة',
+    includeExpense: 'تضمين {name}',
+    adToCreateGroup: 'شاهد الإعلان لإنشاء المجموعة. أول مجموعتين مجانيتان.',
+    whichPerson: 'أي {name}؟',
     details: 'التفاصيل',
     addAll: 'إضافة الكل',
     actCreateGroup: 'إنشاء المجموعة',
