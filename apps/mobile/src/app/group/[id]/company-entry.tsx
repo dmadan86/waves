@@ -74,6 +74,7 @@ import { friendlyError } from '@/lib/errors';
 import { dateFrom, isoDate } from '@/lib/expenseDay';
 import { entryDayLimits } from '@/lib/companyEntryDays';
 import { router } from '@/lib/navigation';
+import { StatusScrollView } from '@/components/standard/StatusScrollView';
 
 type Direction = 'company_to_employee' | 'employee_to_company';
 
@@ -557,7 +558,7 @@ function CompanyEntryScreenInner() {
         style={{ flex: 1 }}
         behavior={Platform.OS === 'ios' ? 'padding' : undefined}
       >
-        <ScrollView
+        <StatusScrollView
           pointerEvents={saved ? 'none' : 'auto'}
           style={{ flex: 1, opacity: saved ? 0.6 : 1 }}
           contentContainerStyle={{ paddingBottom: theme.spacing.xl }}
@@ -1099,7 +1100,7 @@ function CompanyEntryScreenInner() {
               ) : null}
             </StandardCard>
           </ScenicBody>
-        </ScrollView>
+        </StatusScrollView>
         <View
           style={{
             paddingHorizontal: theme.spacing.lg,

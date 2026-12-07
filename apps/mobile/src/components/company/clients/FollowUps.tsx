@@ -27,6 +27,7 @@ import { daysAgo } from '@/lib/clientRows';
 import { showDate } from '@/lib/expenseDay';
 import { shiftDay, whatsappUrl } from '@/lib/companyClients';
 import { router } from '@/lib/navigation';
+import { StatusScrollView } from '@/components/standard/StatusScrollView';
 
 /** Done flow: "How did it go?" (saved as a client note; Not interested moves the client to Lost), then "When next?". */
 export function useDoneFollowUp(groupId: string) {
@@ -205,7 +206,7 @@ export function FollowUps({ groupId }: { groupId: string }) {
   ] as const;
   return (
     <Screen edges={[]}>
-      <ScrollView contentContainerStyle={{ paddingBottom: clearance + theme.spacing.xl }}>
+      <StatusScrollView contentContainerStyle={{ paddingBottom: clearance + theme.spacing.xl }}>
         <ScenicHeader
           title={s.fuTitle}
           subtitle={s.fuSubtitle}
@@ -466,7 +467,7 @@ export function FollowUps({ groupId }: { groupId: string }) {
             </View>
           ) : null}
         </ScenicBody>
-      </ScrollView>
+      </StatusScrollView>
       <Sheet visible={pick !== null} onClose={() => setPick(null)} closeLabel={t.common.close}>
         <View style={{ gap: theme.spacing.sm }}>
           <Text variant="title">{pick === 'inquiry' ? s.fuFromInquiry : s.fuFromClient}</Text>

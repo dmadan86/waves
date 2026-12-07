@@ -75,6 +75,7 @@ import { useDialog } from '@/lib/dialog';
 import { friendlyError } from '@/lib/errors';
 import { router } from '@/lib/navigation';
 import { useToast } from '@/lib/toast';
+import { StatusScrollView } from '@/components/standard/StatusScrollView';
 
 type Span = 'week' | 'last' | 'month';
 type Filter = 'all' | WageStatus;
@@ -514,7 +515,7 @@ function CompanyWagesScreenInner() {
 
   return (
     <Screen edges={[]}>
-      <ScrollView
+      <StatusScrollView
         contentContainerStyle={{ paddingBottom: clearance + 112 }}
         keyboardShouldPersistTaps="handled"
         showsVerticalScrollIndicator={false}
@@ -1121,7 +1122,7 @@ function CompanyWagesScreenInner() {
             </>
           )}
         </ScenicBody>
-      </ScrollView>
+      </StatusScrollView>
       <EditTextSheet
         visible={rateFor !== null}
         title={t.company.wageRateTitle}

@@ -1,5 +1,4 @@
 import { useLocalSearchParams } from 'expo-router';
-import { ScrollView } from 'react-native';
 
 import { Screen } from '@waves/ui';
 
@@ -8,6 +7,7 @@ import { DetailsScreenBody } from '@/components/company/details/CompanyDetailsVi
 import { ScenicBody, ScenicHeader } from '@/components/standard';
 import { useCompanyVendors } from '@/data/companyVendors';
 import { useStrings } from '@/i18n';
+import { StatusScrollView } from '@/components/standard/StatusScrollView';
 
 export default function CompanyDetailsScreen() {
   const { id, vendorId, mine } = useLocalSearchParams<{
@@ -28,13 +28,13 @@ export default function CompanyDetailsScreen() {
     : t.companyDetails.title;
   return (
     <Screen edges={[]}>
-      <ScrollView showsVerticalScrollIndicator={false}>
+      <StatusScrollView showsVerticalScrollIndicator={false}>
         <ScenicHeader title={title} subtitle={vendorId ? undefined : t.companyDetails.subtitle} />
         <ScenicBody>
           {vendorId ? null : <RequireTwoStep groupId={id ?? ''} />}
           <DetailsScreenBody groupId={id ?? ''} vendorId={vendorId} />
         </ScenicBody>
-      </ScrollView>
+      </StatusScrollView>
     </Screen>
   );
 }

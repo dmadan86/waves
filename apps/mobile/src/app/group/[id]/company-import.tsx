@@ -57,6 +57,7 @@ import { router } from '@/lib/navigation';
 import { useBottomClearance } from '@/lib/clearance';
 import { regionDialCode } from '@/lib/phone';
 import { useToast } from '@/lib/toast';
+import { StatusScrollView } from '@/components/standard/StatusScrollView';
 
 type Step = 'what' | 'source' | 'columns' | 'preview' | 'done';
 
@@ -379,7 +380,7 @@ export default function CompanyImportScreen() {
 
   return (
     <Screen edges={[]}>
-      <ScrollView
+      <StatusScrollView
         keyboardShouldPersistTaps="handled"
         contentContainerStyle={{ paddingBottom: theme.spacing.lg }}
       >
@@ -634,7 +635,7 @@ export default function CompanyImportScreen() {
           {busy && step !== 'preview' ? <ActivityIndicator /> : null}
           {message ? <Text style={{ color: theme.color.negative }}>{message}</Text> : null}
         </ScenicBody>
-      </ScrollView>
+      </StatusScrollView>
 
       {step === 'source' && sheetOpen ? (
         <Footer>
