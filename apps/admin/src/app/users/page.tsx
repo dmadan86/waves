@@ -221,7 +221,7 @@ export default async function Users({
       <Lede>
         Sorted newest first. Type comes from the account and its subscription. App version comes
         from the newest registered device, or from the latest app event when the person has none
-        (guests, for one). Devices counts only registered devices.
+        (guests, for one). Devices (90d) counts distinct devices seen in the last 90 days.
       </Lede>
       {funnel ? (
         <p className="small muted">
@@ -300,8 +300,12 @@ export default async function Users({
                     <th scope="col">User</th>
                     <th scope="col">Type</th>
                     <th scope="col">Country</th>
-                    <th scope="col" className="n">
-                      Devices
+                    <th
+                      scope="col"
+                      className="n"
+                      title="Distinct devices seen in the last 90 days. A reinstall resets the install id, so it counts as another device."
+                    >
+                      Devices (90d)
                     </th>
                     <th scope="col" className="n">
                       Companies
@@ -341,7 +345,19 @@ export default async function Users({
                         </td>
                         <td>{countryLabel(u.country_code) ?? <span className="muted">—</span>}</td>
                         <td className="n">
-                          {u.device_count > 0 ? u.device_count : <span className="muted">0</span>}
+                          {u.device_count > 0 ? (
+                            <span title={u.device_platforms?.join(', ')}>
+                              {u.device_count}
+                              {u.device_platforms?.length ? (
+                                <span className="small muted">
+                                  {' '}
+                                  · {u.device_platforms.join(', ')}
+                                </span>
+                              ) : null}
+                            </span>
+                          ) : (
+                            <span className="muted">0</span>
+                          )}
                         </td>
                         <td className="n">
                           {u.companies_created > 0 ? (
