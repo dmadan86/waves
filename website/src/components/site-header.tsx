@@ -243,7 +243,7 @@ export function SiteHeader({
                 type="button"
                 onClick={() => setLangOpenOn(langOpen ? null : pathname)}
                 aria-expanded={langOpen}
-                aria-label={`${nav.language}: ${languageNames[locale].english}`}
+                aria-label={`${locale.toUpperCase()}, ${nav.language}: ${languageNames[locale].english}`}
                 className="inline-flex h-10 items-center gap-1.5 rounded-lg px-2.5 text-sm text-ink-2 transition-colors hover:bg-chip hover:text-ink"
               >
                 <Globe className="h-[1.05rem] w-[1.05rem]" />

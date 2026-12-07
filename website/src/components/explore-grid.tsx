@@ -198,7 +198,7 @@ export function ExploreGrid({
                         <p className="text-[1.8rem] leading-none font-semibold tracking-[-0.04em] sm:text-[3rem]">
                           {String(i + 1).padStart(2, '0')}
                         </p>
-                        <p className="mt-2 hidden max-w-[8rem] font-mono text-[0.66rem] sm:mt-3 sm:block tracking-[0.16em] uppercase opacity-80">
+                        <p className="mt-2 hidden max-w-[8rem] font-mono text-[0.66rem] sm:mt-3 sm:block tracking-[0.16em] uppercase opacity-90">
                           {c.label}
                         </p>
                       </div>

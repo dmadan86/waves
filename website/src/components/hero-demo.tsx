@@ -5,6 +5,7 @@ import Image from 'next/image';
 import { preload } from 'react-dom';
 
 import type { Dictionary } from '@/i18n/dictionaries';
+import { dataSaver } from '@/lib/data-saver';
 import { Mic } from './icons';
 import './hero-demo.css';
 
@@ -43,6 +44,12 @@ const subscribeReduced = (cb: () => void) => {
   const mq = window.matchMedia(REDUCED);
   mq.addEventListener('change', cb);
   return () => mq.removeEventListener('change', cb);
+};
+
+const subscribeSaver = (cb: () => void) => {
+  const c = (navigator as Navigator & { connection?: EventTarget }).connection;
+  c?.addEventListener('change', cb);
+  return () => c?.removeEventListener('change', cb);
 };
 
 const delay = (s: number) => ({ '--d': `${s}s` }) as React.CSSProperties;
@@ -131,11 +138,16 @@ export function HeroStage({ t, children }: { t: Demo; children: ReactNode }) {
   const film = useRef<HTMLVideoElement>(null);
   const [clock, setClock] = useState<number | null>(null);
   const [playing, setPlaying] = useState(true);
+  // Save-Data / slow link: decided in an effect so server and first client render match (poster).
+  const saver = useSyncExternalStore(subscribeSaver, dataSaver, () => false);
   const reduced = useSyncExternalStore(
     subscribeReduced,
     () => window.matchMedia(REDUCED).matches,
     () => false,
   );
+  // Poster until the visitor presses play.
+  const [manual, setManual] = useState(false);
+  const hold = (reduced || saver) && !manual;
 
   const time = clock ?? (reduced ? sceneEnd(0) - 0.01 : 0);
   const scene = lastAt(CUTS, time);
@@ -145,7 +157,7 @@ export function HeroStage({ t, children }: { t: Demo; children: ReactNode }) {
   useEffect(() => {
     const video = film.current;
     if (!video) return;
-    if (reduced || !playing) return video.pause();
+    if (hold || !playing || (dataSaver() && !manual)) return video.pause();
     let visible = true;
     // The file is attached here, not in the markup, so reduced motion never downloads it.
     const io = new IntersectionObserver(([entry]) => {
@@ -168,7 +180,7 @@ export function HeroStage({ t, children }: { t: Demo; children: ReactNode }) {
       io.disconnect();
       clearInterval(tick);
     };
-  }, [reduced, playing]);
+  }, [hold, playing, manual]);
 
   const seek = (i: number) => {
     setClock(reduced ? sceneEnd(i) - 0.01 : CUTS[i]);
@@ -191,7 +203,9 @@ export function HeroStage({ t, children }: { t: Demo; children: ReactNode }) {
         aria-hidden="true"
         tabIndex={-1}
         className="absolute inset-0 -z-20 h-full w-full object-cover"
-      />
+      >
+        <track kind="captions" src="/home/hero-film.en.vtt" srcLang="en" label="English" />
+      </video>
       {/* Even navy shade, darker behind the copy at the top so it reads over the film. */}
       <div
         aria-hidden="true"
@@ -253,11 +267,16 @@ export function HeroStage({ t, children }: { t: Demo; children: ReactNode }) {
               </li>
             ))}
           </ol>
-          {!reduced && (
+          {
             <button
               type="button"
-              aria-label={playing ? t.pause : t.play}
-              onClick={() => setPlaying((p) => !p)}
+              aria-label={playing && !hold ? t.pause : t.play}
+              onClick={() => {
+                if (hold) {
+                  setManual(true);
+                  setPlaying(true);
+                } else setPlaying((p) => !p);
+              }}
               className="grid h-9 w-9 shrink-0 cursor-pointer place-items-center rounded-full border border-white/30 bg-white/10 text-white hover:bg-white/20 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-white"
             >
               <svg
@@ -267,10 +286,14 @@ export function HeroStage({ t, children }: { t: Demo; children: ReactNode }) {
                 fill="currentColor"
                 aria-hidden="true"
               >
-                {playing ? <path d="M2 1h3v10H2zM7 1h3v10H7z" /> : <path d="M2 1l9 5-9 5z" />}
+                {playing && !hold ? (
+                  <path d="M2 1h3v10H2zM7 1h3v10H7z" />
+                ) : (
+                  <path d="M2 1l9 5-9 5z" />
+                )}
               </svg>
             </button>
-          )}
+          }
           {/* Phones have no room for five labels: only the current one shows. */}
           <p aria-hidden="true" className="w-full text-[0.88rem] font-medium sm:hidden">
             <span className="font-mono text-[#A8D0F8]">
