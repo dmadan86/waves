@@ -2457,7 +2457,15 @@ export function useDeleteTag() {
 }
 
 type GhostInput =
-  string | { name: string; email?: string | null; phone?: string | null; memberId?: string };
+  | string
+  | {
+      name: string;
+      email?: string | null;
+      phone?: string | null;
+      memberId?: string;
+      /** On Waves: the server adds the account rather than a placeholder. */
+      profileId?: string | null;
+    };
 
 type SyncMutate = ReturnType<typeof useSync>['mutate'];
 
@@ -2482,6 +2490,7 @@ export async function queueAddGhost(
     name: person.name,
     email: 'email' in person ? (person.email ?? null) : null,
     phone,
+    ...('profileId' in person && person.profileId ? { profileId: person.profileId } : {}),
   });
   return memberId;
 }
