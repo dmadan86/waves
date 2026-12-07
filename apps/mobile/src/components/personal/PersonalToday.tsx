@@ -127,8 +127,6 @@ export function PersonalToday({
   const [expanded, setExpanded] = useState(false);
   const [breakdown, setBreakdown] = useState(false);
   const toggleBreakdown = (): void => setBreakdown((x) => !x);
-  // A shared space (household) wears its own Home look; Personal keeps its own.
-  const shared = scope !== undefined;
   const [categorizing, setCategorizing] = useState<PersonalTxn | null>(null);
   const month = today.slice(0, 7);
   const txns = scope?.txns ?? ledger.txns;
@@ -340,24 +338,10 @@ export function PersonalToday({
           statement: () => router.push(statementRoute as never),
           group: (id) => router.push({ pathname: '/group/[id]', params: { id } }),
         }}
-        // A shared space's Home carries "See breakdown" inside the card, as a pill.
-        household={shared}
-        breakdown={shared ? { open: breakdown, onToggle: toggleBreakdown } : undefined}
+        // "See breakdown" sits inside the card, as a pill.
+        breakdown={{ open: breakdown, onToggle: toggleBreakdown }}
       />
       {verdictNudge ? <VerdictNudge text={verdictNudge} onDismiss={nudgeSeen.dismiss} /> : null}
-      {shared ? null : (
-        <Pressable
-          accessibilityRole="button"
-          accessibilityState={{ expanded: breakdown }}
-          onPress={toggleBreakdown}
-          hitSlop={8}
-          style={{ alignSelf: 'flex-start', minHeight: 32, justifyContent: 'center' }}
-        >
-          <Text tone="brand" style={{ fontWeight: '700' }}>
-            {breakdown ? t.verdict.hideBreakdown : `${t.verdict.seeBreakdown} ${CHEVRON}`}
-          </Text>
-        </Pressable>
-      )}
       {breakdown ? (
         <PeriodSwitch period={period} today={today} weekStart={WEEK_START} onChange={setPeriod} />
       ) : null}
@@ -466,40 +450,21 @@ export function PersonalToday({
               onPress: go.transactions,
             }}
           />
-          {shared ? (
-            // A shared space: each entry its own card, its date under the name.
-            periodTxns.map((txn) => (
-              <ListCard key={txn.id}>
-                <TxnRow
-                  category={txn.category}
-                  note={txn.note}
-                  title={txn.note?.trim() || categoryLabel(txn.category)}
-                  subtitle={rowDate(txn.date)}
-                  amount={txn.amount}
-                  currency={txn.currency}
-                  income={txn.kind === 'income'}
-                  onPress={() => go.entry(txn.id)}
-                />
-              </ListCard>
-            ))
-          ) : (
-            <ListCard>
-              {periodTxns.map((txn, i) => (
-                <TxnRow
-                  key={txn.id}
-                  divider={i > 0}
-                  category={txn.category}
-                  note={txn.note}
-                  title={txn.note?.trim() || categoryLabel(txn.category)}
-                  subtitle={categoryLabel(txn.category)}
-                  amount={txn.amount}
-                  currency={txn.currency}
-                  income={txn.kind === 'income'}
-                  onPress={() => go.entry(txn.id)}
-                />
-              ))}
+          {/* Each entry its own card, its date under the name. */}
+          {periodTxns.map((txn) => (
+            <ListCard key={txn.id}>
+              <TxnRow
+                category={txn.category}
+                note={txn.note}
+                title={txn.note?.trim() || categoryLabel(txn.category)}
+                subtitle={rowDate(txn.date)}
+                amount={txn.amount}
+                currency={txn.currency}
+                income={txn.kind === 'income'}
+                onPress={() => go.entry(txn.id)}
+              />
             </ListCard>
-          )}
+          ))}
         </View>
       ) : null}
 
@@ -508,7 +473,7 @@ export function PersonalToday({
         space={scope?.askSpace}
         chips={askChips}
         categoryLabel={categoryLabel}
-        tinted={shared}
+        tinted
       />
 
       {!hasEntries && verdict.status !== 'low' ? (

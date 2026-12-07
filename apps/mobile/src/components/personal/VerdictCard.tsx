@@ -41,15 +41,12 @@ export function VerdictCard({
   currency,
   actions,
   breakdown,
-  household = false,
 }: {
   verdict: MonthVerdict;
   currency: string;
   actions: VerdictActions;
-  /** A shared space puts "See breakdown" inside the card, as a pill at its top end. */
+  /** "See breakdown" inside the card, as a pill at its top end. */
   breakdown?: { readonly open: boolean; readonly onToggle: () => void };
-  /** A shared space's Home: one line and the two steps side by side, not the stacked offer. */
-  household?: boolean;
 }) {
   const theme = useTheme();
   const { t, locale } = useStrings();
@@ -186,14 +183,9 @@ export function VerdictCard({
         </View>
       ) : null}
 
-      {!full && !household ? (
-        <Text variant="subheading" style={{ fontWeight: '700' }}>
-          {s.lowTitle}
-        </Text>
-      ) : null}
       {!full ? (
         <Text variant="caption" tone="muted">
-          {household ? s.statementLine : s.lowLine}
+          {s.statementLine}
         </Text>
       ) : null}
 
@@ -218,42 +210,30 @@ export function VerdictCard({
 
       {!full ? (
         <View style={{ gap: theme.spacing.sm }}>
-          {household ? (
-            // Side by side; at a large font scale or a long language they wrap to two rows.
-            <Row style={{ flexWrap: 'wrap', gap: theme.spacing.sm }}>
-              <Button
-                label={s.uploadShort}
-                size="sm"
-                icon={
-                  <Ionicons
-                    name="share-outline"
-                    size={iconSize.sm}
-                    color={theme.color.onButtonPrimary}
-                  />
-                }
-                onPress={actions.statement}
-                style={{ flexGrow: 1, flexBasis: 140, paddingHorizontal: theme.spacing.md }}
-              />
-              <Button
-                label={s.addExpenseShort}
-                variant="secondary"
-                size="sm"
-                icon={<Ionicons name="add" size={iconSize.sm} color={theme.color.brand} />}
-                onPress={actions.addExpense}
-                style={{ flexGrow: 1, flexBasis: 140, paddingHorizontal: theme.spacing.md }}
-              />
-            </Row>
-          ) : (
-            <>
-              <Button label={s.uploadStatement} fullWidth onPress={actions.statement} />
-              <Button
-                label={s.addExpense}
-                variant="secondary"
-                fullWidth
-                onPress={actions.addExpense}
-              />
-            </>
-          )}
+          {/* Side by side; at a large font scale or a long language they wrap to two rows. */}
+          <Row style={{ flexWrap: 'wrap', gap: theme.spacing.sm }}>
+            <Button
+              label={s.uploadShort}
+              size="sm"
+              icon={
+                <Ionicons
+                  name="share-outline"
+                  size={iconSize.sm}
+                  color={theme.color.onButtonPrimary}
+                />
+              }
+              onPress={actions.statement}
+              style={{ flexGrow: 1, flexBasis: 140, paddingHorizontal: theme.spacing.md }}
+            />
+            <Button
+              label={s.addExpenseShort}
+              variant="secondary"
+              size="sm"
+              icon={<Ionicons name="add" size={iconSize.sm} color={theme.color.brand} />}
+              onPress={actions.addExpense}
+              style={{ flexGrow: 1, flexBasis: 140, paddingHorizontal: theme.spacing.md }}
+            />
+          </Row>
           {v.smsLink ? (
             <Pressable
               accessibilityRole="link"
