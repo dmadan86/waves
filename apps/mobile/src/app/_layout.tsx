@@ -87,7 +87,9 @@ import { LanguageProvider, useLanguage } from '@/i18n/language';
 import { LocaleSync } from '@/i18n/localeSync';
 import { LockProvider, useLock } from '@/lib/lock';
 import { useRouter } from '@/lib/navigation';
+import '@/lib/heardWatch';
 import { knownInitialUrl, readInitialUrl } from '@/lib/initialUrl';
+import { PendingLinkReplay } from '@/components/PendingLinkReplay';
 import { knownOnboardingSeen, onboardingSeen } from '@/lib/onboardingSeen';
 import { decideAuthRedirect } from '@/lib/authRedirect';
 import { ReducedMotionProvider, useReducedMotion } from '@/lib/reducedMotion';
@@ -897,6 +899,9 @@ function AuthGate() {
           app is locked or the intro is still running — there is nowhere to send
           somebody yet. The menu itself is published above every gate. */}
       {!showIntro && <QuickShortcutRouting />}
+      {/* Same place, same reason: a widget-heard sentence the router never showed
+          (lock, intro, sign-in, or a remount at Home) is re-opened here, never lost. */}
+      {!showIntro && <PendingLinkReplay />}
       <Stack
         screenOptions={{
           headerShown: false,

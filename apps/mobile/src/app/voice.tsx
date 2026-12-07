@@ -33,6 +33,7 @@ import {
 } from 'react';
 import Ionicons from '@expo/vector-icons/Ionicons';
 import { randomUUID } from 'expo-crypto';
+import AsyncStorage from '@react-native-async-storage/async-storage';
 import { Link, useLocalSearchParams, useNavigation } from 'expo-router';
 import {
   KeyboardAvoidingView,
@@ -169,6 +170,7 @@ import {
   unclearAmount,
   worthFiling,
 } from '@/lib/voiceDraftPure';
+import { markLinkHandled } from '@/lib/pendingLink';
 import { VoiceDetailRows } from '@/components/voice/VoiceDetailRows';
 import { VoiceSplitSheet } from '@/components/voice/VoiceSplitSheet';
 import {
@@ -578,6 +580,10 @@ export default function VoiceScreen() {
       () => undefined,
       () => undefined,
     );
+    // The draft is saved: a widget sentence no longer needs replaying.
+    void write
+      .then(() => markLinkHandled(AsyncStorage, params.hn || widgetHeard))
+      .catch(() => undefined);
     write.catch(() => {
       if (!existing) heardId.current = null;
       heardSentence.current = null;
@@ -1783,6 +1789,8 @@ export default function VoiceScreen() {
     consumedHn.current = nonce;
     captureActive.current = true;
     heardFromLink.current = true;
+    // Nothing worth a draft (a stray "ok"): there is nothing to replay either.
+    if (!worthFiling(widgetHeard)) void markLinkHandled(AsyncStorage, nonce);
     setMicMode('replace');
     handleTranscript(widgetHeard);
     // handleTranscript is a fresh closure each render but reads live refs/state;
