@@ -1,6 +1,7 @@
 import { useRef, type ReactNode } from 'react';
-import { Pressable, ScrollView, View } from 'react-native';
+import { ScrollView, View } from 'react-native';
 
+import { AnimatedPressable, usePressScale } from '../pressFeedback';
 import { useTheme } from '../theme';
 import { useSingleAction } from '../useSingleAction';
 import { Text } from './Text';
@@ -37,37 +38,41 @@ export function Chip({
 }: ChipProps) {
   const theme = useTheme();
   const press = useSingleAction(onPress, { repeatable });
+  const { scaleStyle, handlers } = usePressScale();
   const selectedFill = variant === 'ink' ? theme.color.selectedFill : theme.color.brand;
   const selectedInk = variant === 'ink' ? theme.color.onSelectedFill : theme.color.onBrand;
   const color = selected ? selectedInk : theme.color.textMuted;
   return (
-    <Pressable
+    <AnimatedPressable
+      {...handlers}
       accessibilityRole="button"
       accessibilityState={{ selected }}
       accessibilityLabel={label}
       onPress={press}
       // 32–36pt tall chip + 6pt each side = the 44pt minimum target (WCAG 2.5.8).
       hitSlop={{ top: 6, bottom: 6 }}
-      style={({ pressed }) => ({
-        flexDirection: 'row',
-        alignItems: 'center',
-        gap: theme.spacing.xs,
-        paddingHorizontal: theme.spacing.lg,
-        minHeight: theme.scenic ? 36 : 32,
-        borderRadius: theme.scenic ? theme.radius.pill : theme.radius.sm,
-        backgroundColor: selected
-          ? selectedFill
-          : onCard
-            ? theme.color.surfaceMuted
-            : theme.color.surface,
-        opacity: pressed ? 0.85 : 1,
-      })}
+      style={[
+        {
+          flexDirection: 'row',
+          alignItems: 'center',
+          gap: theme.spacing.xs,
+          paddingHorizontal: theme.spacing.lg,
+          minHeight: theme.scenic ? 36 : 32,
+          borderRadius: theme.scenic ? theme.radius.pill : theme.radius.sm,
+          backgroundColor: selected
+            ? selectedFill
+            : onCard
+              ? theme.color.surfaceMuted
+              : theme.color.surface,
+        },
+        scaleStyle,
+      ]}
     >
       {icon ? icon(color) : null}
       <Text variant="caption" style={{ color }}>
         {label}
       </Text>
-    </Pressable>
+    </AnimatedPressable>
   );
 }
 

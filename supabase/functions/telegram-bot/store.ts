@@ -29,12 +29,20 @@ export function realStore(db: SupabaseClient): Store {
     const row = check(
       await db
         .from('telegram_chats')
-        .select('group_id, group:groups ( default_currency )')
+        .select('group_id, source, group:groups ( default_currency )')
         .eq('chat_id', chatId)
         .maybeSingle(),
-    ) as { group_id: string; group: { default_currency: string } | null } | null;
+    ) as {
+      group_id: string;
+      source: string | null;
+      group: { default_currency: string } | null;
+    } | null;
     return row
-      ? { groupId: row.group_id, currency: (row.group?.default_currency ?? 'USD').trim() }
+      ? {
+          groupId: row.group_id,
+          currency: (row.group?.default_currency ?? 'USD').trim(),
+          source: row.source,
+        }
       : null;
   };
 
@@ -54,7 +62,7 @@ export function realStore(db: SupabaseClient): Store {
     chat,
     linkedMember,
 
-    async createChat(chatId, title, currency) {
+    async createChat(chatId, title, currency, source) {
       const created = await db
         .from('groups')
         .insert({ name: title, type: 'friends', default_currency: currency })
@@ -63,7 +71,7 @@ export function realStore(db: SupabaseClient): Store {
       const groupId = (check(created) as { id: string }).id;
       const mapped = await db
         .from('telegram_chats')
-        .insert({ chat_id: chatId, group_id: groupId, title });
+        .insert({ chat_id: chatId, group_id: groupId, title, source });
       if (mapped.error?.code === UNIQUE_VIOLATION) {
         // Two first messages raced: keep the winner, drop our empty group.
         await db.from('groups').delete().eq('id', groupId);
@@ -72,6 +80,11 @@ export function realStore(db: SupabaseClient): Store {
       }
       check(mapped);
       return groupId;
+    },
+
+    async recordEvent(name, props) {
+      // install_id is NOT NULL and only meaningful to the app's rate limit: a fresh id per event.
+      check(await db.from('app_events').insert({ install_id: crypto.randomUUID(), name, props }));
     },
 
     async members(groupId) {
@@ -103,7 +116,8 @@ export function realStore(db: SupabaseClient): Store {
           vpa: r.vpa,
           payment_rail: r.payment_rail,
           payment_handle: r.payment_handle,
-          profile: r.profile,
+          // Never the Waves profile's own payment details: a claimed member's /settle line is posted in a group.
+          profile: null,
         });
         return {
           id: r.id,
@@ -144,9 +158,31 @@ export function realStore(db: SupabaseClient): Store {
       return count ?? 0;
     },
 
+    async chatsCreatedSince(sinceIso) {
+      const { count, error } = await db
+        .from('telegram_chats')
+        .select('chat_id', { count: 'exact', head: true })
+        .gte('created_at', sinceIso);
+      if (error) throw Object.assign(new Error('db'), { code: error.code ?? 'DB' });
+      return count ?? 0;
+    },
+
+    async joinToken(groupId) {
+      const row = check(
+        await db.from('groups').select('join_token').eq('id', groupId).maybeSingle(),
+      ) as { join_token: string | null } | null;
+      if (row?.join_token) return row.join_token;
+      // The member-only `waves_ensure_group_join_token` needs auth.uid(); this service-role helper is what it calls.
+      const minted = await db.rpc('waves_new_group_join_token', {
+        p_group_id: groupId,
+        p_revoke_existing: false,
+      });
+      return check(minted) as string | null;
+    },
+
     async applyExpense(input: ApplyExpenseInput) {
       // The same builder and RPC `expense-write` and `/sync` use: one definition of a write.
-      const { error } = await db.rpc(
+      const { data, error } = await db.rpc(
         'waves_apply_expense',
         buildApplyExpenseArgs({
           groupId: input.groupId,
@@ -167,6 +203,7 @@ export function realStore(db: SupabaseClient): Store {
           code: /^([A-Z_]+):/.exec(error.message)?.[1] ?? 'RPC',
         });
       }
+      return (data as { replayed?: boolean } | null)?.replayed !== true;
     },
 
     async balances(groupId) {

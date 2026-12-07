@@ -16,6 +16,7 @@ import { CategoryBadge, CategoryPicker } from '@/components/Category';
 import { AskCard } from '@/components/personal/AskCard';
 import { CategoryRows } from '@/components/personal/CategoryRows';
 import { PeriodArt } from '@/components/personal/PeriodArt';
+import { VerdictCard, VerdictNudge } from '@/components/personal/VerdictCard';
 import { PersonalEmpty } from '@/components/personal/PersonalEmpty';
 import { PeriodBars } from '@/components/personal/PeriodBars';
 import { PeriodSwitch } from '@/components/personal/PeriodSwitch';
@@ -37,6 +38,9 @@ import { budgetNudge } from '@/lib/calm/budgetNudge';
 import { budgetsOverview } from '@/lib/budgetsOverview';
 import { wholeAmount } from '@/lib/homeToday';
 import { useAttempt } from '@/lib/useAttempt';
+import { useViewerId } from '@/lib/auth';
+import { useDismissed } from '@/lib/dismissed';
+import { useMonthVerdict } from '@/lib/useMonthVerdict';
 import { recentlyPaid } from '@/lib/calm/doneLine';
 import { needsYou, uncategorizedTxns, visibleNeeds } from '@/lib/calm/needsYou';
 import { rentItems, type RentItem } from '@/lib/calm/rentDue';
@@ -84,6 +88,8 @@ export interface PeriodScope {
     readonly category?: (category: string | null, from: string, to: string) => void;
     readonly calendar: () => void;
     readonly budgets: () => void;
+    /** Add the monthly income plan (a shared space has its own screen for it). */
+    readonly income?: () => void;
   };
 }
 
@@ -119,6 +125,7 @@ export function PersonalToday({
   const rentActions = useRentActions(undefined, today);
   const sourceLabel = useSourceLabel();
   const [expanded, setExpanded] = useState(false);
+  const [breakdown, setBreakdown] = useState(false);
   const [categorizing, setCategorizing] = useState<PersonalTxn | null>(null);
   const month = today.slice(0, 7);
   const txns = scope?.txns ?? ledger.txns;
@@ -143,6 +150,48 @@ export function PersonalToday({
     calendar: () => router.push('/personal/calendar'),
     budgets: () => openPlanning('budgets'),
   };
+
+  const space = useMemo(
+    () =>
+      scope
+        ? {
+            txns: scope.txns,
+            budgets: scope.budgets,
+            upcoming: scope.upcoming,
+            monthlyIncome: scope.monthlyIncome,
+          }
+        : undefined,
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+    [scope?.txns, scope?.budgets, scope?.upcoming, scope?.monthlyIncome],
+  );
+  const verdict = useMonthVerdict(today, currency, space);
+  const viewerId = useViewerId();
+  const nudgeSeen = useDismissed(`home.verdictNudge.${today}`, viewerId);
+  const addIncome =
+    go.income ??
+    (() =>
+      router.push({
+        pathname: '/personal/entry',
+        params: { kind: 'income', repeats: '1', addRecurring: '1' },
+      }));
+  const statementRoute = scope?.askSpace
+    ? `/captures/statement?space=${scope.askSpace}`
+    : '/captures/statement';
+  const verdictNudge = (() => {
+    const n = verdict.nudge;
+    if (!n || nudgeSeen.dismissed !== false) return null;
+    const v = t.verdict;
+    if (n.kind === 'lighter') {
+      return fill(v.nudgeLighter, { amount: fmt(n.amount, currency) });
+    }
+    const label = t.categories[n.category as keyof typeof t.categories] ?? n.category ?? '';
+    return fill(n.fixes === true ? v.nudgeFix : v.nudgeOver, {
+      category: label,
+      amount: fmt(n.amount, currency),
+      n: String(n.skip),
+      typical: fmt(n.typical, currency),
+    });
+  })();
 
   const [period, setPeriod] = useState<Period>(() => periodOf('week', today, WEEK_START));
   const base = useMemo(
@@ -258,7 +307,9 @@ export function PersonalToday({
     [txns, currency, today, scope, ledger.recurrings],
   );
   const hasEntries = txns.some(
-    (x) => x.currency === currency && x.date >= period.from && x.date <= period.to,
+    (x) =>
+      x.currency === currency &&
+      (breakdown ? x.date >= period.from && x.date <= period.to : x.date <= today),
   );
   // The headline budget of the month in progress; the hero keeps its own bar for past months.
   const overview = current ? budgetsOverview(budgets, txns, month, currency) : null;
@@ -268,116 +319,135 @@ export function PersonalToday({
     .filter(
       (x) =>
         x.currency === currency &&
-        x.date >= period.from &&
-        x.date <= period.to &&
-        (period.kind === 'day' || x.date <= today),
+        (!breakdown || (x.date >= period.from && x.date <= period.to)) &&
+        ((breakdown && period.kind === 'day') || x.date <= today),
     )
     .sort((a, b) => (a.date < b.date ? 1 : a.date > b.date ? -1 : 0))
     .slice(0, period.kind === 'day' ? 5 : 3);
 
   return (
     <View style={{ paddingHorizontal: theme.spacing.lg, gap: theme.spacing.md }}>
-      <PeriodSwitch period={period} today={today} weekStart={WEEK_START} onChange={setPeriod} />
-      <StandardCard style={{ gap: theme.spacing.sm, overflow: 'hidden' }}>
-        <View style={{ position: 'absolute', end: theme.spacing.md, top: theme.spacing.sm }}>
-          <PeriodArt
-            kind={period.kind === 'day' || period.kind === 'month' ? 'wallet' : 'calendar'}
-          />
-        </View>
-        <Text variant="micro" tone="muted" style={{ fontWeight: '700' }}>
-          {spentTitle}
-        </Text>
-        <ValueTick value={fmt(figures.spent, currency)}>
-          <Text
-            tabular
-            numberOfLines={1}
-            adjustsFontSizeToFit
-            style={{ fontSize: 30, lineHeight: 36, fontWeight: '700' }}
-          >
-            {fmt(figures.spent, currency)}
-          </Text>
-        </ValueTick>
-        {deltaText ? (
-          <Text
-            variant="caption"
-            style={{
-              alignSelf: 'flex-start',
-              fontWeight: '700',
-              color: figures.delta! > 0n ? theme.color.negativeText : theme.color.incomeText,
-            }}
-          >
-            {`${figures.delta! > 0n ? '↑' : '↓'} ${deltaText}`}
-          </Text>
-        ) : null}
-        {period.kind === 'day' && figures.categories.length > 0 ? (
-          <Row style={{ gap: theme.spacing.sm }}>
-            {figures.categories.slice(0, 3).map((row) => (
-              <Row
-                key={row.category ?? 'none'}
-                style={{
-                  flex: 1,
-                  minWidth: 0,
-                  gap: theme.spacing.xs,
-                  alignItems: 'center',
-                  padding: theme.spacing.xs,
-                  borderRadius: theme.radius.md,
-                  backgroundColor: theme.color.surfaceMuted,
-                }}
-              >
-                <CategoryBadge category={row.category ?? 'other'} meta={null} size={28} />
-                <View style={{ flex: 1, minWidth: 0 }}>
-                  <Text variant="micro" numberOfLines={1} style={{ fontWeight: '700' }}>
-                    {categoryLabel(row.category)}
-                  </Text>
-                  <Text variant="micro" tone="muted" numberOfLines={1}>
-                    {fmt(row.spent, currency)}
-                  </Text>
-                </View>
-              </Row>
-            ))}
-          </Row>
-        ) : null}
-        {period.kind === 'week' ? (
-          <PeriodBars
-            bars={weekBars}
-            onPress={(date) => setPeriod(periodOf('day', date, WEEK_START))}
-          />
-        ) : null}
-        {figures.budget && !showCard ? (
-          <View style={{ gap: theme.spacing.xs }}>
-            <CalmBar ratio={figures.budget.percent / 100} over={figures.budget.over} />
-            <Text variant="caption" tone="muted">
-              {fill(figures.budget.over ? p.budgetOver : p.budgetLeft, {
-                pct: figures.budget.percent,
-                limit: wholeAmount(figures.budget.limit, currency, locale),
-                left: wholeAmount(figures.budget.remaining, currency, locale),
-                over: wholeAmount(-figures.budget.remaining, currency, locale),
-              })}
-            </Text>
-          </View>
-        ) : null}
-        {figures.income !== null ? (
-          <Row style={{ gap: theme.spacing.sm }}>
-            <Figure label={p.income} value={fmt(figures.income, currency)} />
-            <Figure
-              label={p.saved}
-              value={
-                figures.saved! < 0n
-                  ? `${MINUS}${fmt(-figures.saved!, currency)}`
-                  : fmt(figures.saved!, currency)
-              }
-              negative={figures.saved! < 0n}
-            />
-          </Row>
-        ) : null}
-      </StandardCard>
-
-      <AskCard
-        today={today}
-        space={scope?.askSpace}
-        chips={askChips}
-        categoryLabel={categoryLabel}
+      <VerdictCard
+        verdict={verdict}
+        currency={currency}
+        actions={{
+          addIncome,
+          addExpense: go.add,
+          sms: () => router.push('/captures/messages'),
+          statement: () => router.push(statementRoute as never),
+          group: (id) => router.push({ pathname: '/group/[id]', params: { id } }),
+        }}
       />
+      {verdictNudge ? <VerdictNudge text={verdictNudge} onDismiss={nudgeSeen.dismiss} /> : null}
+      <Pressable
+        accessibilityRole="button"
+        accessibilityState={{ expanded: breakdown }}
+        onPress={() => setBreakdown((x) => !x)}
+        hitSlop={8}
+        style={{ alignSelf: 'flex-start', minHeight: 32, justifyContent: 'center' }}
+      >
+        <Text tone="brand" style={{ fontWeight: '700' }}>
+          {breakdown ? t.verdict.hideBreakdown : `${t.verdict.seeBreakdown} ${CHEVRON}`}
+        </Text>
+      </Pressable>
+      {breakdown ? (
+        <PeriodSwitch period={period} today={today} weekStart={WEEK_START} onChange={setPeriod} />
+      ) : null}
+      {breakdown ? (
+        <StandardCard style={{ gap: theme.spacing.sm, overflow: 'hidden' }}>
+          <View style={{ position: 'absolute', end: theme.spacing.md, top: theme.spacing.sm }}>
+            <PeriodArt
+              kind={period.kind === 'day' || period.kind === 'month' ? 'wallet' : 'calendar'}
+            />
+          </View>
+          <Text variant="micro" tone="muted" style={{ fontWeight: '700' }}>
+            {spentTitle}
+          </Text>
+          <ValueTick value={fmt(figures.spent, currency)}>
+            <Text
+              tabular
+              numberOfLines={1}
+              adjustsFontSizeToFit
+              style={{ fontSize: 30, lineHeight: 36, fontWeight: '700' }}
+            >
+              {fmt(figures.spent, currency)}
+            </Text>
+          </ValueTick>
+          {deltaText ? (
+            <Text
+              variant="caption"
+              style={{
+                alignSelf: 'flex-start',
+                fontWeight: '700',
+                color: figures.delta! > 0n ? theme.color.negativeText : theme.color.incomeText,
+              }}
+            >
+              {`${figures.delta! > 0n ? '↑' : '↓'} ${deltaText}`}
+            </Text>
+          ) : null}
+          {period.kind === 'day' && figures.categories.length > 0 ? (
+            <Row style={{ gap: theme.spacing.sm }}>
+              {figures.categories.slice(0, 3).map((row) => (
+                <Row
+                  key={row.category ?? 'none'}
+                  style={{
+                    flex: 1,
+                    minWidth: 0,
+                    gap: theme.spacing.xs,
+                    alignItems: 'center',
+                    padding: theme.spacing.xs,
+                    borderRadius: theme.radius.md,
+                    backgroundColor: theme.color.surfaceMuted,
+                  }}
+                >
+                  <CategoryBadge category={row.category ?? 'other'} meta={null} size={28} />
+                  <View style={{ flex: 1, minWidth: 0 }}>
+                    <Text variant="micro" numberOfLines={1} style={{ fontWeight: '700' }}>
+                      {categoryLabel(row.category)}
+                    </Text>
+                    <Text variant="micro" tone="muted" numberOfLines={1}>
+                      {fmt(row.spent, currency)}
+                    </Text>
+                  </View>
+                </Row>
+              ))}
+            </Row>
+          ) : null}
+          {period.kind === 'week' ? (
+            <PeriodBars
+              bars={weekBars}
+              onPress={(date) => setPeriod(periodOf('day', date, WEEK_START))}
+            />
+          ) : null}
+          {figures.budget && !showCard ? (
+            <View style={{ gap: theme.spacing.xs }}>
+              <CalmBar ratio={figures.budget.percent / 100} over={figures.budget.over} />
+              <Text variant="caption" tone="muted">
+                {fill(figures.budget.over ? p.budgetOver : p.budgetLeft, {
+                  pct: figures.budget.percent,
+                  limit: wholeAmount(figures.budget.limit, currency, locale),
+                  left: wholeAmount(figures.budget.remaining, currency, locale),
+                  over: wholeAmount(-figures.budget.remaining, currency, locale),
+                })}
+              </Text>
+            </View>
+          ) : null}
+          {figures.income !== null ? (
+            <Row style={{ gap: theme.spacing.sm }}>
+              <Figure label={p.income} value={fmt(figures.income, currency)} />
+              <Figure
+                label={p.saved}
+                value={
+                  figures.saved! < 0n
+                    ? `${MINUS}${fmt(-figures.saved!, currency)}`
+                    : fmt(figures.saved!, currency)
+                }
+                negative={figures.saved! < 0n}
+              />
+            </Row>
+          ) : null}
+        </StandardCard>
+      ) : null}
 
       {periodTxns.length > 0 ? (
         <View style={{ gap: theme.spacing.sm }}>
@@ -407,7 +477,14 @@ export function PersonalToday({
         </View>
       ) : null}
 
-      {!hasEntries ? (
+      <AskCard
+        today={today}
+        space={scope?.askSpace}
+        chips={askChips}
+        categoryLabel={categoryLabel}
+      />
+
+      {!hasEntries && verdict.status !== 'low' ? (
         <PersonalEmpty
           icon="receipt-outline"
           title={p.emptyTitle}
@@ -544,11 +621,7 @@ export function PersonalToday({
             );
           })}
         </NeedsYouCard>
-      ) : (
-        <View style={{ paddingVertical: theme.spacing.sm }}>
-          <Text variant="subheading">{c.allSet}</Text>
-        </View>
-      )}
+      ) : null}
 
       {showCard && overview ? (
         <StandardCard style={{ gap: theme.spacing.xs, overflow: 'hidden' }}>

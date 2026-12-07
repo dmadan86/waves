@@ -15,6 +15,7 @@ import {
   campaignStats,
   kpis,
   proTrials,
+  watchUsage,
   retentionCohorts,
   type KpiRow,
 } from '@/lib/data';
@@ -101,12 +102,13 @@ const targetText = (key: KpiKey): string => {
 };
 
 export default async function Kpis() {
-  const [row, cohorts, campaigns, ads, trial] = await Promise.all([
+  const [row, cohorts, campaigns, ads, trial, watch] = await Promise.all([
     kpis(30),
     retentionCohorts(8),
     campaignStats(30),
     adRewards(30),
     proTrials(),
+    watchUsage(),
   ]);
   const adTotals = adsTotals(ads);
 
@@ -314,6 +316,42 @@ export default async function Kpis() {
             </table>
           </TableScroll>
         )}
+      </Card>
+
+      <h2 className="section">Watch</h2>
+      <Card
+        bare
+        note="People who added an expense from the watch (Speak or Quick add). Counted from the expenses the watch made, tagged since 5 Dec 2026, so earlier use is not included. Test accounts excluded."
+      >
+        <TableScroll>
+          <table>
+            <caption className="sr-only">Watch users</caption>
+            <thead>
+              <tr>
+                <th scope="col" className="n">
+                  People, last 7 days
+                </th>
+                <th scope="col" className="n">
+                  People, last 30 days
+                </th>
+                <th scope="col" className="n">
+                  People, all time
+                </th>
+                <th scope="col" className="n">
+                  Expenses, last 30 days
+                </th>
+              </tr>
+            </thead>
+            <tbody>
+              <tr>
+                <td className="n">{num(watch.last7)}</td>
+                <td className="n">{num(watch.last30)}</td>
+                <td className="n">{num(watch.allTime)}</td>
+                <td className="n">{num(watch.expenses30)}</td>
+              </tr>
+            </tbody>
+          </table>
+        </TableScroll>
       </Card>
 
       <h2 className="section">Rewarded ads</h2>

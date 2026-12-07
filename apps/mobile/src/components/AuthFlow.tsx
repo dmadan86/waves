@@ -46,9 +46,10 @@ import {
 } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import Svg, { Path } from 'react-native-svg';
-import Animated, { FadeIn, useReducedMotion } from 'react-native-reanimated';
+import Animated, { FadeIn } from 'react-native-reanimated';
 
 import { Callout, directionalIcon, Row, Screen, Text, useTheme } from '@waves/ui';
+import { useReducedMotion } from '../lib/reducedMotion';
 
 import { AppleMark, GoogleMark } from '@/components/SocialTile';
 import { useStrings, type UiStrings } from '@/i18n';

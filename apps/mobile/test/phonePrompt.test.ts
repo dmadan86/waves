@@ -3,13 +3,13 @@ import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 
 import {
   EMPTY_PHONE_PROMPT_STATE,
-  PHONE_PROMPT_LATER_LIMIT,
-  PHONE_PROMPT_LATER_BACKOFF_DAYS,
   localDay,
+  onPhonePrompt,
   PhonePromptMode,
   phonePromptMode,
   readPhonePromptShown,
   readPhonePromptState,
+  requestPhonePrompt,
   writePhonePromptShown,
   withLater,
   writePhonePromptState,
@@ -59,38 +59,30 @@ describe('who is asked for a phone number', () => {
 });
 
 describe('"Later"', () => {
-  it('puts the ask off for the rest of the day', () => {
+  it('puts the ask off for a week', () => {
     const once = withLater(EMPTY_PHONE_PROMPT_STATE, TODAY);
     expect(phonePromptMode(ASKABLE, once, TODAY)).toBe(PhonePromptMode.Hidden);
+    expect(phonePromptMode(ASKABLE, once, '2026-10-07')).toBe(PhonePromptMode.Hidden);
+    expect(phonePromptMode(ASKABLE, once, '2026-10-08')).toBe(PhonePromptMode.Soft);
   });
 
-  it('brings it back the next day', () => {
-    const once = withLater(EMPTY_PHONE_PROMPT_STATE, YESTERDAY);
-    expect(phonePromptMode(ASKABLE, once, TODAY)).toBe(PhonePromptMode.Soft);
+  it('waits 30 days after the second, then never asks unprompted again', () => {
+    const twice = withLater(withLater(EMPTY_PHONE_PROMPT_STATE, TODAY), TODAY);
+    expect(phonePromptMode(ASKABLE, twice, '2026-10-30')).toBe(PhonePromptMode.Hidden);
+    expect(phonePromptMode(ASKABLE, twice, '2026-10-31')).toBe(PhonePromptMode.Soft);
+    const thrice = withLater(twice, TODAY);
+    expect(phonePromptMode(ASKABLE, thrice, '2030-01-01')).toBe(PhonePromptMode.Hidden);
   });
+});
 
-  it('never becomes required', () => {
-    let state = EMPTY_PHONE_PROMPT_STATE;
-    for (let day = 0; day < PHONE_PROMPT_LATER_LIMIT; day += 1) {
-      state = withLater(state, YESTERDAY);
-    }
-    expect(phonePromptMode(ASKABLE, state, TODAY)).toBe(PhonePromptMode.Soft);
-  });
-
-  it('uses the daily pause before the limit and a 30-day pause after', () => {
-    let state = EMPTY_PHONE_PROMPT_STATE;
-    state = withLater(state, TODAY);
-    expect(phonePromptMode(ASKABLE, state, TODAY)).toBe(PhonePromptMode.Hidden);
-    expect(phonePromptMode(ASKABLE, state, '2026-10-02')).toBe(PhonePromptMode.Soft);
-
-    for (let count = 1; count < PHONE_PROMPT_LATER_LIMIT; count += 1) {
-      state = withLater(state, TODAY);
-    }
-    expect(phonePromptMode(ASKABLE, state, '2026-10-02')).toBe(PhonePromptMode.Soft);
-    state = withLater(state, '2026-10-02');
-    expect(phonePromptMode(ASKABLE, state, '2026-10-31')).toBe(PhonePromptMode.Hidden);
-    expect(phonePromptMode(ASKABLE, state, '2026-11-01')).toBe(PhonePromptMode.Soft);
-    expect(PHONE_PROMPT_LATER_BACKOFF_DAYS).toBe(30);
+describe('the ask comes from a social action only', () => {
+  it('tells every listener, and stops once unsubscribed', () => {
+    const heard = vi.fn();
+    const off = onPhonePrompt(heard);
+    requestPhonePrompt();
+    off();
+    requestPhonePrompt();
+    expect(heard).toHaveBeenCalledTimes(1);
   });
 });
 
@@ -147,7 +139,7 @@ describe('"Later" holds on every runtime', () => {
     expect(state.lastLaterOn).toBe(localDay());
     expect(phonePromptMode(ASKABLE, state, localDay())).toBe(PhonePromptMode.Hidden);
     const later = new Date();
-    later.setDate(later.getDate() + 2);
+    later.setDate(later.getDate() + 7);
     expect(phonePromptMode(ASKABLE, state, localDay(later))).toBe(PhonePromptMode.Soft);
     expect(await readPhonePromptState('u1')).toEqual(state);
   });

@@ -52,6 +52,8 @@ export const meEn = {
     upgradeTitle: 'Import the whole statement with Pro',
     upgradeBody: 'Pro reviews every row and adds the ones you pick to your ledger.',
     upgrade: 'See Pro',
+    freeFirst: 'Your first statement is free',
+    freeFirstUpsell: 'Import every month with Pro',
     reviewTitle: 'Review {count} rows',
     reviewSummary: '{added} new, {skipped} repeats skipped.',
     moneyOut: 'Money out',

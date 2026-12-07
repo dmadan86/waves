@@ -8,6 +8,7 @@ import {
   Onest,
 } from 'next/font/google';
 import localFont from 'next/font/local';
+import { Analytics } from '@vercel/analytics/next';
 
 import '../globals.css';
 import { dirFor, htmlLang, isLocale, locales, type Locale, ogLocale } from '@/i18n/config';
@@ -159,7 +160,10 @@ export default async function LocaleLayout({
         {/* Our own literal, not user input. */}
         <script dangerouslySetInnerHTML={{ __html: themeScript }} />
       </head>
-      <body className="min-h-screen antialiased">{children}</body>
+      <body className="min-h-screen antialiased">
+        {children}
+        <Analytics />
+      </body>
     </html>
   );
 }

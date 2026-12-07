@@ -7,6 +7,7 @@
  * verbs are the same on both.
  */
 
+import { shortDate } from '@/lib/dateFormat';
 import { createElement } from 'react';
 import {
   Banknote,
@@ -84,6 +85,13 @@ export function describeActivity(
       return `${who} restored ${description ?? 'an expense'}`;
     case 'superseded':
       return `${who}'s edit replaced an earlier one`;
+    case 'left_out': {
+      // The server split a bill without someone who had already left the group.
+      const names = Array.isArray(payload?.names)
+        ? (payload.names as unknown[]).filter((n): n is string => typeof n === 'string')
+        : [];
+      return `${names.length > 0 ? names.join(', ') : 'Someone'} had left the group, so ${description ?? 'a bill'} was split without them`;
+    }
     case 'auto_confirmed':
       return 'A settlement was confirmed automatically after a week';
     case 'disputed': {
@@ -194,7 +202,7 @@ function groupChange(payload: ActivityRow['payload']): string {
       const start = text(toRecord?.start);
       const end = text(toRecord?.end);
       if (!start && !end) return 'cleared the dates';
-      return `set the dates to ${start ?? end} – ${end ?? start}`;
+      return `set the dates to ${shortDate(start ?? end ?? '', 'en')} – ${shortDate(end ?? start ?? '', 'en')}`;
     }
     case 'tag':
       return text(to) ? `changed the tag to ${text(to)}` : 'cleared the tag';
@@ -249,6 +257,7 @@ function iconForVerb(verb: string): LucideIcon {
       return Receipt;
     case 'edited':
     case 'superseded':
+    case 'left_out':
       return Pencil;
     case 'deleted':
     case 'group_deleted':

@@ -10,7 +10,7 @@
  * a test rather than by watching the screen.
  */
 
-import { useEffect, type ReactNode, type Ref } from 'react';
+import { useEffect, useRef, useState, type ReactNode, type Ref } from 'react';
 import { Pressable, type PressableProps, type View, type ViewStyle } from 'react-native';
 import Animated, {
   Easing,
@@ -23,10 +23,67 @@ import Animated, {
   type EntryExitAnimationFunction,
 } from 'react-native-reanimated';
 
-import { useReducedMotion } from './reducedMotion';
-import { staggerDelay } from './motionMath';
+import { minorUnitScale, type CurrencyCode } from '@waves/core';
 
-export { easeOutCubic, lerpBig, MAX_SAFE_MINOR, staggerDelay } from './motionMath';
+import { useReducedMotion } from './reducedMotion';
+import { rollFrame, staggerDelay } from './motionMath';
+
+export { easeOutCubic, lerpBig, MAX_SAFE_MINOR, rollFrame, staggerDelay } from './motionMath';
+
+/** How long a figure takes to roll to its new value. */
+export const ROLL_MS = 400;
+
+/**
+ * A money total or counter that rolls to its new value instead of jumping.
+ * Returns the figure to draw this frame; the caller formats it exactly as it
+ * formats the real value, so the last frame is the real figure, byte for byte.
+ * The first value shows at once (only changes roll), and reduced motion never rolls.
+ * Pass `currency` to step in whole major units (no paise flicker mid-roll).
+ */
+export function useRollingAmount(target: bigint, currency?: string): bigint {
+  const reduceMotion = useReducedMotion();
+  const [shown, setShown] = useState(target);
+  const shownRef = useRef(target);
+  let unit = 1n;
+  try {
+    if (currency) unit = minorUnitScale(currency as CurrencyCode);
+  } catch {
+    // An unknown or not-yet-loaded currency: step in minor units.
+  }
+  // A new unit (currency) is a different figure, not a change: show it at once, no roll.
+  const [seenCurrency, setSeenCurrency] = useState(currency);
+  if (seenCurrency !== currency) {
+    setSeenCurrency(currency);
+    setShown(target);
+  } else if (reduceMotion && shown !== target) {
+    setShown(target); // keep the stored figure current for when motion comes back
+  }
+  const currencyRef = useRef(currency);
+  useEffect(() => {
+    if (currencyRef.current !== currency) {
+      currencyRef.current = currency;
+      shownRef.current = target;
+      return;
+    }
+    if (reduceMotion) {
+      shownRef.current = target;
+      return;
+    }
+    const from = shownRef.current;
+    if (from === target) return;
+    let frame = 0;
+    const start = Date.now();
+    const tick = () => {
+      const next = rollFrame(from, target, (Date.now() - start) / ROLL_MS, unit);
+      shownRef.current = next;
+      setShown(next);
+      if (next !== target) frame = requestAnimationFrame(tick);
+    };
+    frame = requestAnimationFrame(tick);
+    return () => cancelAnimationFrame(frame);
+  }, [target, reduceMotion, unit, currency]);
+  return reduceMotion ? target : shown;
+}
 
 /**
  * A short opacity crossfade between a skeleton value and the real one it
@@ -47,6 +104,23 @@ export function useCrossfade(active: boolean, duration = 180) {
   const fromStyle = useAnimatedStyle(() => ({ opacity: 1 - sel.get() }));
   const toStyle = useAnimatedStyle(() => ({ opacity: sel.get() }));
   return { fromStyle, toStyle };
+}
+
+/** How long a bar or ring takes to fill from its old value to the new one. */
+export const FILL_MS = 260;
+
+/**
+ * A shared value that eases to `target` on the UI thread: a budget bar or ring filling from
+ * where it was. The first value is drawn at once (nothing fills on mount), and reduced motion
+ * never eases.
+ */
+export function useEasedValue(target: number, duration = FILL_MS) {
+  const reduceMotion = useReducedMotion();
+  const value = useSharedValue(target);
+  useEffect(() => {
+    value.set(reduceMotion ? target : withTiming(target, { duration, easing: EASE_OUT }));
+  }, [target, reduceMotion, duration, value]);
+  return value;
 }
 
 /** How long a screen transition runs. Short enough to feel like a response,

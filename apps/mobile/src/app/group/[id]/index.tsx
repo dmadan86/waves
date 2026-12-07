@@ -23,6 +23,7 @@ import {
   Button,
   Card,
   directionalIcon,
+  hapticLight,
   iconSize,
   MoneyText,
   Row,
@@ -41,6 +42,8 @@ import {
   useGroupRealtime,
   useOpenReceipts,
   useCaptures,
+  useDeleteExpense,
+  useRestoreExpense,
 } from '@/data/hooks';
 import { myStake } from '@/data/activity';
 import { expenseCaption } from '@/lib/expenseCaption';
@@ -56,6 +59,8 @@ import {
 import { CompanyHome } from '@/components/company/CompanyHome';
 import { useDialog } from '@/lib/dialog';
 import {
+  awaitingMyConfirm,
+  balanceVerdict,
   familyBalanceItems,
   familyEmoji,
   familyLabel,
@@ -123,6 +128,8 @@ import { useToast } from '@/lib/toast';
 
 import { CategoryBadge } from '@/components/Category';
 import { OverflowMenu, type OverflowMenuItem } from '@/components/OverflowMenu';
+import { withinRestoreWindow } from '@/data/recentActivity';
+import { type MenuAnchor } from '@/components/SortMenu';
 import { VoiceAddedStrip } from '@/components/VoiceAddedStrip';
 import { useVoiceDefaultSpace, useVoiceAdded } from '@/lib/voiceSpaceStore';
 import { ExpenseFilterBar, type ExpenseScope } from '@/components/ExpenseFilterBar';
@@ -192,25 +199,8 @@ function tabFromParam(param: string | undefined): Tab {
  * Comfortably more than a screenful on the tallest phone, so the window is never
  * something anybody can scroll to the end of in the frame it exists for.
  */
-/**
- * The trip plan screen is not offered for now.
- *
- * Both of its doors live on this screen — the ⋯ menu's "Plan" row and the
- * trip welcome card's "Set budget" — so one flag closes them together, and
- * opening them again is deleting this line and the two `PLAN_HIDDEN` reads.
- * The route itself is untouched: `/group/[id]/plan` still resolves, so a deep
- * link or a back stack already holding it is not broken, it is simply not
- * advertised.
- *
- * Worth knowing while it is hidden: that screen is the only place a trip
- * budget can be set or read after the group is made (the create screen offers
- * one up front, and group settings has no budget control), so hiding it hides
- * the budget too.
- */
 // The list that folds the hero: its scroll offset is read on the UI thread.
 const ReanimatedFlashList = Animated.createAnimatedComponent(FlashList) as typeof FlashList;
-
-const PLAN_HIDDEN = true;
 
 const SWITCH_WINDOW = 24;
 
@@ -450,6 +440,7 @@ const ExpenseFeedRow = memo(function ExpenseFeedRow({
   t,
   theme,
   nameOf,
+  onRowMenu,
 }: {
   expense: ExpenseRow;
   mark: NewKind | null;
@@ -465,6 +456,8 @@ const ExpenseFeedRow = memo(function ExpenseFeedRow({
   t: ReturnType<typeof useStrings>['t'];
   theme: ReturnType<typeof useTheme>;
   nameOf: (memberId: string | null) => string;
+  /** Press and hold opens the row's menu (duplicate, delete, or restore). */
+  onRowMenu: (expense: ExpenseRow, anchor: MenuAnchor) => void;
 }) {
   const version = expense.currentVersion;
   // An imported Splitwise expense can have several payers, so
@@ -595,6 +588,11 @@ const ExpenseFeedRow = memo(function ExpenseFeedRow({
           )
         }
         accessibilityLabel={rowLabel}
+        onLongPress={(event) => {
+          hapticLight();
+          const { pageX, pageY } = event.nativeEvent;
+          onRowMenu(expense, { x: pageX, y: pageY, width: 0, height: 0 });
+        }}
         leading={
           <CategoryBadge
             category={version?.category}
@@ -797,6 +795,8 @@ function LedgerGroupScreen() {
   const familiesOn = useFlagEnabled('group_units') && hasFamilies(units);
   const [lens, setLens] = useState<'families' | 'people'>('families');
   const familyLens = familiesOn && lens === 'families';
+  // Stored families decide who pays (as on Home), whatever the flag or lens.
+  const familyPlan = hasFamilies(units);
   const { choose } = useDialog();
   const pickLens = async (): Promise<void> => {
     const picked = await choose({
@@ -809,32 +809,35 @@ function LedgerGroupScreen() {
     if (picked === 'families' || picked === 'people') setLens(picked);
   };
   const [openFamilies, setOpenFamilies] = useState<ReadonlySet<string>>(new Set());
+  // Payments follow the family plan in both lenses: the People lens only
+  // changes how balances are listed, or a member could pay a share the
+  // family's settler has already paid.
   const lensLedger = useMemo(
     () =>
-      familyLens
-        ? { ...ledger, transfers: familyTransfers(ledger.net, units, ledger.myMemberId) }
+      familyPlan
+        ? // Settler to settler: only a family's settler pays or collects for it.
+          { ...ledger, transfers: familyTransfers(ledger.net, units) }
         : ledger,
-    [familyLens, ledger, units],
+    [familyPlan, ledger, units],
   );
   // Settling up lives on the Balances tab: its payments, history and confirm sheet.
   // Once a payment is recorded the user stays here, on the balances that moved.
   const settleLabelOf = useMemo(
     () =>
-      familyLens
+      familyPlan
         ? (memberId: string, name: string) => familyLabel(units, memberId, name)
         : undefined,
-    [familyLens, units],
+    [familyPlan, units],
   );
   const settlePartyOf = useMemo(
-    () => (familyLens ? (memberId: string) => unitOf(units, memberId) ?? memberId : undefined),
-    [familyLens, units],
+    () => (familyPlan ? (memberId: string) => unitOf(units, memberId) ?? memberId : undefined),
+    [familyPlan, units],
   );
   const settleFlow = useSettleFlow(
     groupId,
     lensLedger,
     () => {
       setTab(Tab.Balances);
-      toast.show(t.misc.paymentRecordedToast);
     },
     settleLabelOf,
     settlePartyOf,
@@ -849,6 +852,64 @@ function LedgerGroupScreen() {
   const openReceipts = useOpenReceipts(groupId);
   const importProgress = useImportProgress();
   const guestGuard = useGuestGuard();
+
+  // Press and hold on an expense row: duplicate or delete it (restore, if it is already deleted).
+  // The row stays set after the menu closes, so the card keeps its rows through its fade-out.
+  const [rowMenu, setRowMenu] = useState<{ expense: ExpenseRow; anchor: MenuAnchor } | null>(null);
+  const [rowMenuOpen, setRowMenuOpen] = useState(false);
+  const openRowMenu = useCallback((expense: ExpenseRow, anchor: MenuAnchor) => {
+    setRowMenu({ expense, anchor });
+    setRowMenuOpen(true);
+  }, []);
+  const deleteExpense = useDeleteExpense(groupId);
+  const restoreExpense = useRestoreExpense(groupId);
+  const rowMenuItems: OverflowMenuItem[] = (() => {
+    const expense = rowMenu?.expense;
+    if (!expense) return [];
+    if (expense.deleted_at)
+      // Past the server's 30-day window a restore is refused, so it is not offered.
+      return !withinRestoreWindow(expense.deleted_at)
+        ? []
+        : [
+            {
+              icon: 'refresh',
+              label: t.expense.restore,
+              onPress: () => {
+                if (guestGuard.blockWrite()) return;
+                restoreExpense.mutate(expense.id, {
+                  onError: () => toast.show(t.expense.restoreFailed, 'negative'),
+                  onSuccess: () => toast.show(t.expense.restoredToast),
+                });
+              },
+            },
+          ];
+    return [
+      {
+        icon: 'copy-outline',
+        label: t.expense.duplicateAction,
+        onPress: () => {
+          if (guestGuard.blockWrite()) return;
+          router.push(`/group/${groupId}/add-expense?duplicateOf=${expense.id}`);
+        },
+      },
+      {
+        icon: 'trash-outline',
+        label: t.expense.deleteAction,
+        tone: 'danger',
+        onPress: () => {
+          if (guestGuard.blockWrite()) return;
+          deleteExpense.mutate(expense.id, {
+            onError: () => toast.show(t.expense.deleteFailed, 'negative'),
+            onSuccess: () =>
+              toast.show(t.expense.deletedToast, 'positive', {
+                label: t.common.undo,
+                onPress: () => restoreExpense.mutate(expense.id),
+              }),
+          });
+        },
+      },
+    ];
+  })();
 
   const { blockedIds } = useBlockedUsers();
   const { rules: repeatingRules } = useGroupRecurring(groupId);
@@ -894,6 +955,14 @@ function LedgerGroupScreen() {
       });
     },
     [blockedIds, lookup, viewerId, t.misc.someone, t.misc.memberLeft],
+  );
+  const verdict = balanceVerdict(
+    ledger.myBalance,
+    {
+      settlerName: ledger.familySettler ? nameOf(ledger.familySettler) : null,
+      forFamily: ledger.forFamily,
+    },
+    t,
   );
 
   // Where a Balances row goes when it is tapped: that person, un-collapsed
@@ -1274,10 +1343,7 @@ function LedgerGroupScreen() {
     twoStepRequired.includes(groupId) ||
     rejected.some((item) => item.groupId === groupId) ||
     deadLettered(queue.filter((item) => item.groupId === groupId)).length > 0;
-  const pendingForMe = (settlements.data ?? []).filter(
-    (settlement) =>
-      settlement.status === 'initiated' && settlement.to_member_id === ledger.myMemberId,
-  );
+  const pendingForMe = awaitingMyConfirm(settlements.data ?? [], ledger);
   // The other side of the same coin: settlements I said I made that the payee
   // has not yet confirmed. These earn their own card so the payer has somewhere
   // to attach a payment proof — and simply to be told their claim is in flight,
@@ -1378,12 +1444,19 @@ function LedgerGroupScreen() {
           } as OverflowMenuItem,
         ]
       : []),
-    ...(!PLAN_HIDDEN && groupData.type === 'trip'
+    // The day-by-day plan screen stays unadvertised (#935); a trip's recap and budget are its two views.
+    ...(groupData.type === 'trip'
       ? [
           {
-            icon: 'map-outline',
-            label: t.plan,
-            route: `/group/${groupId}/plan`,
+            icon: 'stats-chart-outline',
+            label: t.tripInsights.recap,
+            route: `/group/${groupId}/recap`,
+            section: 'money',
+          } as OverflowMenuItem,
+          {
+            icon: 'wallet-outline',
+            label: t.tripInsights.budget,
+            route: `/group/${groupId}/budget`,
             section: 'money',
           } as OverflowMenuItem,
         ]
@@ -1528,6 +1601,7 @@ function LedgerGroupScreen() {
           t={t}
           theme={theme}
           nameOf={nameOf}
+          onRowMenu={openRowMenu}
         />
       );
     }
@@ -1779,6 +1853,8 @@ function LedgerGroupScreen() {
       </>
     );
     if (item.kind === 'family') {
+      // Mine when the viewer is one of its people; otherwise it is another family's balance.
+      const mine = item.members.some((member) => member.id === ledger.myMemberId);
       const toggle = () =>
         setOpenFamilies((current) => {
           const next = new Set(current);
@@ -1813,18 +1889,36 @@ function LedgerGroupScreen() {
               locale={locale}
               mode="balance"
               tone={
-                balanceDirection(item.balance) === BalanceDirection.OwedToYou ? 'brand' : undefined
+                directionForViewer(item.balance, mine) === BalanceDirection.OwedToYou
+                  ? 'brand'
+                  : undefined
               }
             />
             <Pressable
               hitSlop={6}
               accessibilityRole="button"
               accessibilityState={{ expanded: item.expanded }}
-              accessibilityLabel={`${item.name}. ${moneyAccessibilityLabel(
-                { minor: item.balance, currency },
-                balanceDirection(item.balance),
-                copyFor(locale).money,
-                { locale },
+              accessibilityLabel={`${item.name}. ${spokenRowBalance(
+                item.balance,
+                mine,
+                item.name,
+                format(
+                  money(item.balance < 0n ? -item.balance : item.balance, currency as CurrencyCode),
+                  {
+                    locale,
+                  },
+                ),
+                {
+                  own: moneyAccessibilityLabel(
+                    { minor: item.balance, currency },
+                    balanceDirection(item.balance),
+                    copyFor(locale).money,
+                    { locale },
+                  ),
+                  isOwed: t.expense.rowOwed,
+                  owes: t.expense.rowOwes,
+                  square: t.expense.rowSquare,
+                },
               )}`}
               onPress={toggle}
               style={({ pressed }) => ({
@@ -2009,6 +2103,12 @@ function LedgerGroupScreen() {
             not in the list header, so they open from every tab. */}
         {settleFlow.loading ? null : <SettleConfirm flow={settleFlow} />}
         <OverflowMenu visible={menuOpen} onClose={() => setMenuOpen(false)} items={menuItems} />
+        <OverflowMenu
+          visible={rowMenuOpen}
+          onClose={() => setRowMenuOpen(false)}
+          items={rowMenuItems}
+          anchor={rowMenu?.anchor ?? null}
+        />
         <ExpenseFilterSheet
           visible={filterOpen}
           onClose={() => setFilterOpen(false)}
@@ -2236,14 +2336,12 @@ function LedgerGroupScreen() {
                               size="sm"
                               onPress={() => router.push(`/group/${groupId}/settings`)}
                             />
-                            {PLAN_HIDDEN ? null : (
-                              <Button
-                                label={t.extras.tripWelcomeSetBudget}
-                                size="sm"
-                                variant="secondary"
-                                onPress={() => router.push(`/group/${groupId}/plan`)}
-                              />
-                            )}
+                            <Button
+                              label={t.extras.tripWelcomeSetBudget}
+                              size="sm"
+                              variant="secondary"
+                              onPress={() => router.push(`/group/${groupId}/budget`)}
+                            />
                             <Button
                               label={t.extras.tripWelcomeLater}
                               size="sm"
@@ -2459,8 +2557,9 @@ function LedgerGroupScreen() {
               groupId={groupId}
               group={groupData}
               name={groupData.name?.trim() || groupLabel(groupData, members.data ?? [], viewerId)}
-              currency={currency}
+              currency={ledger.myCurrency}
               myBalance={ledger.myBalance}
+              verdict={verdict}
             />
           }
           hero={
@@ -2469,12 +2568,15 @@ function LedgerGroupScreen() {
               group={groupData}
               members={members.data ?? []}
               profileId={viewerId}
-              currency={currency}
+              currency={ledger.myCurrency}
               myBalance={ledger.myBalance}
-              convertedFrom={ledger.convertedFrom}
+              verdict={{ label: verdict, showAmount: ledger.familySettler === null }}
+              convertedFrom={ledger.myCurrency === currency ? ledger.convertedFrom : []}
               pending={ledger.pending}
               pendingForMe={pendingForMe}
               nameOf={nameOf}
+              spend={isPool ? undefined : ledger.spend}
+              spendForFamily={ledger.spendForFamily}
               leftOwing={leftWithBalance(everyone.data ?? [], ledger.balances)}
               onOpenMenu={() => setMenuOpen(true)}
             />

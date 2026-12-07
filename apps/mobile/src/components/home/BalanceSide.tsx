@@ -19,6 +19,7 @@ import Ionicons from '@expo/vector-icons/Ionicons';
 import { iconSize, Row, Skeleton, Text, useTheme } from '@waves/ui';
 
 import { SplitMoney } from '@/components/SplitMoney';
+import { useRollingAmount } from '@/lib/anim';
 import { fitChips, LEAD_WIDTH, overflowLabel } from '@/lib/chipFit';
 import { format, money } from '@waves/core';
 
@@ -71,6 +72,7 @@ export function BalanceSide({
 }) {
   const theme = useTheme();
   const [width, setWidth] = useState(0);
+  const rolled = useRollingAmount(amount, currency);
   const labels = (chips ?? []).map((chip) =>
     format(money(chip.amount < 0n ? -chip.amount : chip.amount, chip.currency as never), {
       locale,
@@ -136,14 +138,14 @@ export function BalanceSide({
               fontWeight: '700',
             }}
           >
-            {format(money(amount < 0n ? -amount : amount, currency as never), {
+            {format(money(rolled < 0n ? -rolled : rolled, currency as never), {
               locale,
               trimZeros: true,
             })}
           </Text>
         ) : (
           <SplitMoney
-            amount={amount}
+            amount={rolled}
             currency={currency}
             locale={locale}
             color={amountColor ?? theme.color.text}

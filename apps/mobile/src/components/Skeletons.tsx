@@ -16,12 +16,14 @@
  * The `Skeleton` primitive pulses on its own — that is its default.
  */
 
-import type { ReactNode } from 'react';
-import { View, type ViewStyle } from 'react-native';
+import { useEffect, useState, type ReactNode } from 'react';
+import { StyleSheet, View, type ViewStyle } from 'react-native';
+import Animated from 'react-native-reanimated';
 
 import { Card, Row, Screen, Skeleton, useTheme } from '@waves/ui';
 
 import { useStrings } from '@/i18n';
+import { useCrossfade } from '@/lib/anim';
 
 /** Marks a subtree as one loading region a screen reader announces once, not row by row. */
 function LoadingRegion({ children, style }: { children: ReactNode; style?: ViewStyle }) {
@@ -318,5 +320,30 @@ export function InsightsSkeleton() {
       <Skeleton width="100%" height={180} radius={theme.radius.md} />
       <SkeletonList rows={4} />
     </LoadingRegion>
+  );
+}
+
+/**
+ * The Home skeleton laid over a screen while it waits (`covering`), dissolving in 180 ms when it
+ * is done and then unmounting, so it never leaves a pulsing skeleton running under the content.
+ */
+export function SkeletonCover({ covering }: { covering: boolean }) {
+  const theme = useTheme();
+  const { fromStyle } = useCrossfade(!covering);
+  const [gone, setGone] = useState(!covering);
+  if (covering && gone) setGone(false);
+  useEffect(() => {
+    if (covering) return;
+    const id = setTimeout(() => setGone(true), 260);
+    return () => clearTimeout(id);
+  }, [covering]);
+  if (gone) return null;
+  return (
+    <Animated.View
+      pointerEvents={covering ? 'auto' : 'none'}
+      style={[StyleSheet.absoluteFill, { backgroundColor: theme.color.bg }, fromStyle]}
+    >
+      <HomeSkeleton />
+    </Animated.View>
   );
 }

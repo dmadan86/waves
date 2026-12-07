@@ -7,7 +7,7 @@
 
 import { useEffect, useRef, useState } from 'react';
 import Ionicons from '@expo/vector-icons/Ionicons';
-import DateTimePicker from '@react-native-community/datetimepicker';
+import { DatePickerBlock } from '@/components/personal/DatePickerBlock';
 import Animated, {
   FadeIn,
   FadeOut,
@@ -17,15 +17,7 @@ import Animated, {
   type EntryExitAnimationFunction,
 } from 'react-native-reanimated';
 import { useLocalSearchParams } from 'expo-router';
-import {
-  Platform,
-  Pressable,
-  ScrollView,
-  Share,
-  TextInput,
-  View,
-  useWindowDimensions,
-} from 'react-native';
+import { Pressable, ScrollView, Share, TextInput, View, useWindowDimensions } from 'react-native';
 
 import {
   canUnlink,
@@ -65,7 +57,7 @@ import { useShareLoan, useUnshareLoan } from '@/data/syncedLoans';
 import { friendlyError } from '@/lib/errors';
 import { useViewerId } from '@/lib/auth';
 import { PersonalNoteField } from '@/components/PersonalNoteField';
-import { localIsoDate, todayIso, usePersonalLedger } from '@/data/personal';
+import { todayIso, usePersonalLedger } from '@/data/personal';
 import { useRecordWrites, useSpaceName, useSpaceCurrency } from '@/data/personalWealth';
 import { CurrencySheet } from '@/components/expense/CurrencySheet';
 import { amountInCurrency } from '@/lib/expenseForm';
@@ -1099,16 +1091,12 @@ function LoanEditor({
               onPress={() => setShowDate(true)}
             />
           </View>
-          {showDate ? (
-            <DateTimePicker
-              value={new Date(`${startDate}T00:00:00`)}
-              mode="date"
-              onChange={(event, picked) => {
-                if (Platform.OS !== 'ios') setShowDate(false);
-                if (event.type === 'set' && picked) setStartDate(localIsoDate(picked));
-              }}
-            />
-          ) : null}
+          <DatePickerBlock
+            open={showDate}
+            value={startDate}
+            onChange={setStartDate}
+            onClose={() => setShowDate(false)}
+          />
 
           {payments.length > 0 ? (
             <View style={{ gap: theme.spacing.xs }}>

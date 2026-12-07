@@ -3,6 +3,7 @@
  *
  * Secrets (function env, never in the app): TELEGRAM_BOT_TOKEN, TELEGRAM_WEBHOOK_SECRET.
  * Optional: TELEGRAM_BOT_USERNAME (ignore "/cmd@OtherBot").
+ * Optional: TELEGRAM_MAX_NEW_CHATS_PER_DAY (default 200).
  *
  * Telegram calls this with no Waves JWT, so the function is deployed with
  * verify_jwt = false (supabase/config.toml); the secret-token header is the gate.

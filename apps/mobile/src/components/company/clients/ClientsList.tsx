@@ -38,6 +38,7 @@ import { measureAnchor } from '@/lib/measureAnchor';
 import { router, useGoBack } from '@/lib/navigation';
 import { companyInk } from '@/components/company/ink';
 import { dateTimeFormat } from '@/lib/dateTimeFormat';
+import { StatusScrollView } from '@/components/standard/StatusScrollView';
 
 const FILTER_STATUSES: readonly ClientStatus[] = [
   'inquiry',
@@ -174,7 +175,7 @@ export function ClientsList({ groupId }: { groupId: string }) {
   const statusLabel = (st: ClientStatus) => pill(st).label.replace('✓ ', '');
   return (
     <Screen edges={[]}>
-      <ScrollView
+      <StatusScrollView
         refreshControl={refresh}
         keyboardShouldPersistTaps="handled"
         contentContainerStyle={{ paddingBottom: clearance + theme.spacing.lg }}
@@ -433,7 +434,7 @@ export function ClientsList({ groupId }: { groupId: string }) {
             </ListCard>
           )}
         </DashBody>
-      </ScrollView>
+      </StatusScrollView>
       <OverflowMenu
         visible={menu !== null}
         onClose={() => setMenu(null)}

@@ -17,10 +17,10 @@
 
 import { useMemo, useState } from 'react';
 import Ionicons from '@expo/vector-icons/Ionicons';
-import DateTimePicker from '@react-native-community/datetimepicker';
+import { DatePickerBlock } from '@/components/personal/DatePickerBlock';
 import { useLocalSearchParams } from 'expo-router';
 import { FlashList } from '@shopify/flash-list';
-import { Platform, Pressable, View } from 'react-native';
+import { Pressable, View } from 'react-native';
 
 import {
   encodeRecurring,
@@ -53,12 +53,7 @@ import {
 import { PlainHeader } from '@/components/standard/PlainHeader';
 import { frequencyLabel } from '@/lib/frequencyLabel';
 import { SourceGlyph, useSourceLabel } from '@/components/IncomeSource';
-import {
-  localIsoDate,
-  todayIso,
-  usePersonalLedger,
-  useUpsertPersonalRecord,
-} from '@/data/personal';
+import { todayIso, usePersonalLedger, useUpsertPersonalRecord } from '@/data/personal';
 import { usePostRecurring } from '@/data/postRecurring';
 import { fill, plural, useStrings } from '@/i18n';
 import { dateTimeFormat } from '@/lib/dateTimeFormat';
@@ -485,16 +480,12 @@ function RecordSheet({
           <Text variant="body">{formatDay(date, locale)}</Text>
           <Ionicons name="calendar-outline" size={iconSize.md} color={theme.color.textMuted} />
         </Pressable>
-        {showDate ? (
-          <DateTimePicker
-            value={new Date(`${date}T00:00:00`)}
-            mode="date"
-            onChange={(event, picked) => {
-              if (Platform.OS !== 'ios') setShowDate(false);
-              if (event.type === 'set' && picked) setDate(localIsoDate(picked));
-            }}
-          />
-        ) : null}
+        <DatePickerBlock
+          open={showDate}
+          value={date}
+          onChange={setDate}
+          onClose={() => setShowDate(false)}
+        />
 
         <Button
           label={income ? t.personal.markReceived : t.personal.markPaid}

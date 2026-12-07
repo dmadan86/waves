@@ -1,6 +1,6 @@
 import { useState } from 'react';
 import Ionicons from '@expo/vector-icons/Ionicons';
-import { Linking, Pressable, ScrollView, Share, View } from 'react-native';
+import { Linking, Pressable, Share, View } from 'react-native';
 
 import {
   buildVendorStatement,
@@ -51,6 +51,7 @@ import { useRemoveMember } from '@/data/hooks';
 import { useToast } from '@/lib/toast';
 import { friendlyError } from '@/lib/errors';
 import { router, useGoBack } from '@/lib/navigation';
+import { StatusScrollView } from '@/components/standard/StatusScrollView';
 
 function RoundAction({
   icon,
@@ -269,7 +270,7 @@ export function VendorLedger({ groupId, vendorId }: { groupId: string; vendorId:
     : [];
   return (
     <Screen edges={[]}>
-      <ScrollView contentContainerStyle={{ paddingBottom: clearance + theme.spacing.xl }}>
+      <StatusScrollView contentContainerStyle={{ paddingBottom: clearance + theme.spacing.xl }}>
         <PlainHeader
           title={s.vendorTitle}
           trailing={items.length ? <VendorMore onPress={() => setMenu(true)} /> : undefined}
@@ -499,7 +500,7 @@ export function VendorLedger({ groupId, vendorId }: { groupId: string; vendorId:
             <Text tone="muted">{s.notFound}</Text>
           )}
         </ScenicBody>
-      </ScrollView>
+      </StatusScrollView>
       <RejectBillSheet
         visible={rejecting !== null}
         pending={review.isPending}

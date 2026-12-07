@@ -27,7 +27,6 @@
 
 import { useEffect, useRef, useState, type ReactNode } from 'react';
 import {
-  AccessibilityInfo,
   Animated,
   Easing,
   Keyboard,
@@ -43,6 +42,7 @@ import {
 import { SafeAreaProvider, useSafeAreaInsets } from 'react-native-safe-area-context';
 
 import { createOverlayCloseGuard } from '../overlayCloseGuard';
+import { useReducedMotion } from '../reducedMotion';
 import { useTheme } from '../theme';
 import { useScreenClearance } from './PillTabBar';
 import { Text } from './Text';
@@ -81,44 +81,13 @@ const OPEN_SPRING = { tension: 70, friction: 12 } as const;
  * the 220 ms the screens wait before unmounting one they closed themselves.
  */
 const CLOSE_MS = 200;
+/** Settles a sheet the finger threw away: it carries the release velocity, and never bounces. */
+const THROW_SPRING = { damping: 28, stiffness: 300, overshootClamping: true } as const;
+
+/** What a dragged sheet was doing when the finger left it: pixels per millisecond, and its height. */
+type Release = { vy: number; height: number };
 /** How small a Popup starts — a grow into place, not a pop from nothing. */
 const POPUP_START_SCALE = 0.92;
-
-/**
- * The OS reduce-motion flag, read once for the whole app rather than by each
- * surface as it mounts.
- *
- * Every sheet used to ask on mount and assume "reduced" until the answer came
- * back — and most sheets mount at the moment they open. So the answer always
- * arrived mid-entrance: the first frames took the reduced path (the card fading
- * in already in place, no travel) and the rest switched to the slide, which is
- * the stutter a sheet opened with. Asked at import, the answer is in long before
- * anybody taps anything; until it lands, "reduced" is still the safe guess.
- */
-let reduceMotionNow = true;
-const reduceMotionListeners = new Set<(value: boolean) => void>();
-function setReduceMotionNow(value: boolean): void {
-  if (value === reduceMotionNow) return;
-  reduceMotionNow = value;
-  for (const listener of reduceMotionListeners) listener(value);
-}
-void AccessibilityInfo.isReduceMotionEnabled()
-  .then(setReduceMotionNow)
-  .catch(() => {});
-AccessibilityInfo.addEventListener('reduceMotionChanged', setReduceMotionNow);
-
-function useReduceMotion(): boolean {
-  const [reduce, setReduce] = useState(reduceMotionNow);
-  useEffect(() => {
-    reduceMotionListeners.add(setReduce);
-    // It may have landed between this render and this effect.
-    setReduce(reduceMotionNow);
-    return () => {
-      reduceMotionListeners.delete(setReduce);
-    };
-  }, []);
-  return reduce;
-}
 
 /**
  * The shared machinery: a `progress` value driven 0→1 on open and back on close,
@@ -126,7 +95,7 @@ function useReduceMotion(): boolean {
  * the scrim that fades on the same value. Returns what both surfaces need to
  * render themselves.
  */
-function useOverlay(visible: boolean, onClosed?: () => void) {
+function useOverlay(visible: boolean, onClosed?: () => void, release?: { current: Release }) {
   const [mounted, setMounted] = useState(visible);
   // Always from nothing, even for a surface that is mounted already open. A
   // caller that renders its sheet conditionally — `{picking ? <Sheet …/>}` —
@@ -151,13 +120,23 @@ function useOverlay(visible: boolean, onClosed?: () => void) {
     const animation = visible
       ? Animated.spring(progress, { toValue: 1, useNativeDriver: true, ...OPEN_SPRING })
       : mounted
-        ? Animated.timing(progress, {
-            toValue: 0,
-            duration: CLOSE_MS,
-            easing: Easing.bezier(0.4, 0, 1, 1),
-            useNativeDriver: true,
-          })
+        ? release && release.current.vy > 0 && release.current.height > 0
+          ? // Thrown: the spring starts at the finger's own speed, so the card carries on
+            // down instead of stopping and starting over.
+            Animated.spring(progress, {
+              toValue: 0,
+              velocity: -(release.current.vy * 1000) / release.current.height,
+              useNativeDriver: true,
+              ...THROW_SPRING,
+            })
+          : Animated.timing(progress, {
+              toValue: 0,
+              duration: CLOSE_MS,
+              easing: Easing.bezier(0.4, 0, 1, 1),
+              useNativeDriver: true,
+            })
         : undefined;
+    if (release) release.current.vy = 0;
     if (!visible && mounted) timer = setTimeout(finish, CLOSE_MS + 300);
     animation?.start(({ finished }) => {
       if (finished && !visible) finish();
@@ -409,7 +388,7 @@ function useKeyboardInset(): number {
  * which is what makes the sheet feel anchored to the bottom edge instead of
  * loose.
  */
-function useSheetDrag(visible: boolean, onClose: () => void) {
+function useSheetDrag(visible: boolean, onClose: () => void, release: { current: Release }) {
   const drag = useRef(new Animated.Value(0)).current;
   // The live handler, so the responder (built once) never closes over a stale
   // `onClose` from the render that created it.
@@ -435,7 +414,8 @@ function useSheetDrag(visible: boolean, onClose: () => void) {
         if (gesture.dy > DRAG_CLOSE_DISTANCE || gesture.vy > DRAG_CLOSE_VELOCITY) {
           // Let go of it: the overlay's own exit runs from wherever the finger
           // left the card, so the sheet carries on down rather than snapping
-          // back first and then leaving.
+          // back first and then leaving. The release speed goes with it.
+          release.current.vy = gesture.vy;
           close.current();
           return;
         }
@@ -471,11 +451,12 @@ export function Sheet({
   onClosed,
 }: SheetProps) {
   const insets = useSafeAreaInsets();
-  const reduceMotion = useReduceMotion();
+  const reduceMotion = useReducedMotion();
   const { width: screenWidth, height: screenHeight } = useWindowDimensions();
-  const { mounted, progress } = useOverlay(visible, onClosed);
+  const release = useRef<Release>({ vy: 0, height: 0 });
+  const { mounted, progress } = useOverlay(visible, onClosed, release);
   const keyboard = useKeyboardInset();
-  const { drag, handlers } = useSheetDrag(visible, onClose);
+  const { drag, handlers } = useSheetDrag(visible, onClose, release);
   // The sheet's own height, measured on layout, so it travels exactly its own
   // distance rather than a guess. Until the first measure a screen-height
   // fallback keeps the first frame off-screen instead of flashing in place.
@@ -592,7 +573,10 @@ export function Sheet({
                 onClose={onClose}
                 closeLabel={closeLabel}
                 dragHandlers={handlers}
-                onLayout={setHeight}
+                onLayout={(h) => {
+                  release.current.height = h;
+                  setHeight(h);
+                }}
               >
                 {children}
               </SheetCard>
@@ -630,7 +614,7 @@ export function Popup({
   closeLabel = 'Close',
 }: PopupProps) {
   const theme = useTheme();
-  const reduceMotion = useReduceMotion();
+  const reduceMotion = useReducedMotion();
   const { mounted, progress } = useOverlay(visible);
   // A dialog with a field in it is the common case, and a modal window on
   // Android never resizes for the keyboard — so the centring box gives up the

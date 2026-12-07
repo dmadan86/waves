@@ -44,9 +44,12 @@ import { ENDONYM } from '@/components/LanguagePicker';
 import { Section } from '@/components/Shell';
 import { useStrings } from '@/i18n-context';
 import { useTwoStepStatus } from '@/components/TwoStepGuard';
+import { shellStrings } from '@/i18n-shell';
 import { useAuth } from '@/lib/auth';
+import { setShortcutsEnabled, useShortcutsEnabled } from '@/lib/shortcuts';
 import { useFlagEnabled } from '@/lib/flags';
 import { THEME_HIDDEN, useTheme } from '@/lib/theme';
+import { webHidden } from '@/lib/webFeatures';
 
 interface RowLink {
   href: string;
@@ -56,6 +59,28 @@ interface RowLink {
 
 export default function SettingsPage() {
   return <AppFrame current={Section.Settings}>{() => <Settings />}</AppFrame>;
+}
+
+/** Off switch for the single-key shortcuts (Cmd/Ctrl+K stays). */
+function ShortcutsToggle() {
+  const { language } = useStrings();
+  const s = shellStrings(language);
+  const on = useShortcutsEnabled();
+  return (
+    <section className="panel">
+      <label className="item" style={{ cursor: 'pointer' }}>
+        <span className="grow">
+          <span className="title">{s.prefTitle}</span>
+          <span className="meta">{s.prefBody}</span>
+        </span>
+        <input
+          type="checkbox"
+          checked={on}
+          onChange={(event) => setShortcutsEnabled(event.target.checked)}
+        />
+      </label>
+    </section>
+  );
 }
 
 function Settings() {
@@ -142,6 +167,8 @@ function Settings() {
     },
   ];
 
+  for (const g of groups) g.rows = g.rows.filter((r) => !webHidden(r.href));
+
   return (
     <div className="app-body">
       <div className="app-main">
@@ -177,6 +204,8 @@ function Settings() {
             </div>
           </section>
         ))}
+
+        <ShortcutsToggle />
 
         <section className="panel">
           <div className="panel-head">

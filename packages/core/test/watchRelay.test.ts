@@ -22,6 +22,33 @@ describe('coerceRecentCount', () => {
 });
 
 describe('parseWatchToPhone', () => {
+  it('keeps a quickAdd category key and drops a malformed one', () => {
+    const base = { t: 'quickAdd', id: 'w1', amount: '250', currency: 'INR', note: '' };
+    expect(parseWatchToPhone({ ...base, category: 'food' })).toMatchObject({ category: 'food' });
+    expect(parseWatchToPhone({ ...base, category: 'DROP TABLE' })).not.toHaveProperty('category');
+  });
+
+  it("keeps the wearer's day and position, and drops malformed ones", () => {
+    const v = { t: 'voiceAdd', id: 'v1', transcript: 'tea 20' };
+    expect(parseWatchToPhone({ ...v, on: '2026-12-04', lat: 12.97, lng: 77.59 })).toMatchObject({
+      on: '2026-12-04',
+      lat: 12.97,
+      lng: 77.59,
+    });
+    // Plist numbers can arrive as strings.
+    // A blank coordinate is dropped, not read as 0.
+    expect(parseWatchToPhone({ ...v, lat: '', lng: '77.5' })).not.toHaveProperty('lat');
+    expect(parseWatchToPhone({ ...v, lat: '12.5', lng: '77.5' })).toMatchObject({
+      lat: 12.5,
+      lng: 77.5,
+    });
+    const bad = parseWatchToPhone({ ...v, on: '2026-02-30', lat: 91, lng: 10 });
+    expect(bad).not.toHaveProperty('on');
+    expect(bad).not.toHaveProperty('lat');
+    // A bad stamp never refuses the expense itself.
+    expect(bad).toMatchObject({ t: 'voiceAdd', transcript: 'tea 20' });
+  });
+
   it('accepts a well-formed quickAdd', () => {
     expect(
       parseWatchToPhone({

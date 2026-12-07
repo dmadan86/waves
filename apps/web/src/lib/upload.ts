@@ -8,7 +8,7 @@
 
 import { supabase } from '@/lib/waves';
 
-const r2Enabled = process.env.NEXT_PUBLIC_R2_ENABLED === 'true';
+const r2Flag = process.env.NEXT_PUBLIC_R2_ENABLED === 'true';
 
 export type LogicalBucket =
   | 'receipts'
@@ -24,6 +24,9 @@ const RESTRICTED: ReadonlySet<LogicalBucket> = new Set([
   'expense-attachments',
   'company-entry-images',
 ]);
+
+/** The party-only buckets exist only on R2, so the flag cannot turn them off. */
+const usesR2 = (bucket: LogicalBucket): boolean => r2Flag || RESTRICTED.has(bucket);
 
 /** The free-tier storage ceiling was hit: the one refusal the person can act on. */
 export class StorageCapError extends Error {
@@ -67,15 +70,24 @@ async function signCall(
   return (data ?? {}) as { url?: string; headers?: Record<string, string> };
 }
 
+/** Delete a private object after its row is gone. Best-effort: a failed delete must not mask the caller's own result. */
+export async function removeRestrictedImage(
+  bucket: LogicalBucket,
+  subjectId: string,
+  path: string,
+): Promise<void> {
+  if (!usesR2(bucket)) return;
+  await signCall({ action: 'delete', bucket, subjectId, path }).catch(() => {});
+}
+
 /** Store an image and return its path. @throws StorageCapError when a free account is out of storage. */
 export async function putImage(input: PutImageInput): Promise<string> {
   const size = input.body instanceof Blob ? input.body.size : input.body.byteLength;
   if (RESTRICTED.has(input.bucket)) {
-    if (!r2Enabled) throw new Error('Private attachments need cloud storage enabled');
     if (!input.subjectId) throw new Error('A private attachment needs its subject');
   }
 
-  if (!r2Enabled) {
+  if (!usesR2(input.bucket)) {
     const { error } = await supabase.storage
       .from(input.bucket)
       .upload(input.path, input.body, { contentType: input.contentType, upsert: true });

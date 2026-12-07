@@ -4,16 +4,12 @@
  * `patchUiPrefs`, one at a time, so one key never overwrites another's.
  */
 
-import { backend } from '@/lib/backend';
+import { authedMyProfile, backend } from '@/lib/backend';
 
 let chain: Promise<void> = Promise.resolve();
 
 export async function readUiPrefs(profileId: string): Promise<Record<string, unknown>> {
-  const { data, error } = await backend
-    .rpc('waves_my_profile')
-    .select('ui_prefs')
-    .eq('id', profileId)
-    .maybeSingle();
+  const { data, error } = await authedMyProfile('ui_prefs', profileId, 'maybe');
   if (error) throw new Error(error.message);
   return (data as { ui_prefs?: Record<string, unknown> } | null)?.ui_prefs ?? {};
 }

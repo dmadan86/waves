@@ -3,6 +3,8 @@
 import { stepOccurrence, type PersonalRecurring } from '@waves/core';
 import { Button } from '@waves/ui';
 
+import { ListPill } from '@/components/standard';
+
 import { usePostRecurring } from '@/data/postRecurring';
 import { fill, useStrings } from '@/i18n';
 import { friendlyError } from '@/lib/errors';
@@ -14,35 +16,36 @@ export function MarkPaidButton({
   date,
   today,
   onPosted,
+  compact = false,
 }: {
   rule: PersonalRecurring;
   date: string;
   today: string;
   onPosted?: () => void;
+  /** The small row pill instead of the full button (a row where width is tight). */
+  compact?: boolean;
 }) {
   const { t, locale } = useStrings();
   const toast = useToast();
   const { post, isPending } = usePostRecurring();
   const income = rule.txnKind === 'income';
-  return (
-    <Button
-      size="sm"
-      variant="secondary"
-      label={income ? t.personal.postNow : t.personalHome.markPaid}
-      disabled={isPending}
-      onPress={() => {
-        onPosted?.();
-        void post(rule, date).then(
-          () =>
-            toast.show(
-              fill(t.personal.markedDone, {
-                date: nextDateLabel(stepOccurrence(rule, date), locale, today),
-              }),
-            ),
-          (caught) =>
-            toast.show(friendlyError(caught, t.couldNotSave, 'recurring.markPaid'), 'negative'),
-        );
-      }}
-    />
+  const label = income ? t.personal.postNow : t.personalHome.markPaid;
+  const onPress = () => {
+    onPosted?.();
+    void post(rule, date).then(
+      () =>
+        toast.show(
+          fill(t.personal.markedDone, {
+            date: nextDateLabel(stepOccurrence(rule, date), locale, today),
+          }),
+        ),
+      (caught) =>
+        toast.show(friendlyError(caught, t.couldNotSave, 'recurring.markPaid'), 'negative'),
+    );
+  };
+  return compact ? (
+    <ListPill label={label} disabled={isPending} onPress={onPress} />
+  ) : (
+    <Button size="sm" variant="secondary" label={label} disabled={isPending} onPress={onPress} />
   );
 }

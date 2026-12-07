@@ -39,11 +39,17 @@ import {
   useFollowUps,
 } from '@/lib/company/useClients';
 import { todayIso } from '@/lib/company/view';
+import { b56, categoryLabel } from '@/lib/company/b56Strings';
+import { useLocalized } from '@/lib/company/localized';
+import { useCompanyTickets } from '@/lib/company/useClients';
+import { isTicketOpen } from '@waves/core';
 
 export default function ClientPage() {
   const { groupId, clientId } = useParams<{ groupId: string; clientId: string }>();
   const { t, locale } = useStrings();
   const s = t.company.clients;
+  const x = useLocalized(b56);
+  const tickets = useCompanyTickets(groupId);
   const router = useRouter();
   const view = useCompanyClients(groupId);
   const docsAll = useClientDocs(groupId);
@@ -80,6 +86,10 @@ export default function ClientPage() {
     (a, d) => a + (d.totalMinor - d.paidMinor > 0n ? d.totalMinor - d.paidMinor : 0n),
     0n,
   );
+  const clientTickets = tickets.tickets
+    .filter((tk) => tk.clientId === clientId)
+    .sort((a, b) => b.createdAt.localeCompare(a.createdAt));
+  const openTickets = clientTickets.filter(isTicketOpen).length;
   const next = followUps.byClient(clientId)[0];
   const inquiries = sortInquiries(view.inquiries.filter((i) => i.clientId === clientId));
   const stats = clientInquiryStats(inquiries, docs);
@@ -165,6 +175,20 @@ export default function ClientPage() {
           </p>
         ) : null}
         {client.address ? <p className="faint">{client.address}</p> : null}
+        {client.email || client.companyName || client.category || client.priority !== 'normal' ? (
+          <p className="faint">
+            {[
+              client.email,
+              client.companyName,
+              client.category ? categoryLabel(x, client.category) : null,
+              client.priority !== 'normal'
+                ? `${x.priority}: ${client.priority === 'high' ? x.prHigh : x.prUrgent}`
+                : null,
+            ]
+              .filter(Boolean)
+              .join(' · ')}
+          </p>
+        ) : null}
         {owed > 0n ? <p>{fill(s.owes, { amount: fmt(owed) })}</p> : null}
         <p className="faint">
           {s.statInquiries}: {stats.total ?? inquiries.length} · {s.statWon}: {stats.won} ·{' '}
@@ -172,6 +196,22 @@ export default function ClientPage() {
           {stats.paidMinor > 0n ? ` · ${s.statPayments}: ${fmt(stats.paidMinor)}` : ''}
         </p>
         <div style={{ display: 'flex', gap: 8, flexWrap: 'wrap' }}>
+          {co.isAdmin && !co.suspended ? (
+            <>
+              <Link
+                className="btn brand"
+                href={`/c/${groupId}/bills/new?type=estimate&clientId=${clientId}`}
+              >
+                {x.newQuote}
+              </Link>
+              <Link
+                className="btn soft"
+                href={`/c/${groupId}/bills/new?type=bill&clientId=${clientId}`}
+              >
+                {x.newInvoice}
+              </Link>
+            </>
+          ) : null}
           {edit || (canWrite && client.stage === 'inquiry') ? (
             <Link className="btn soft" href={`/c/${groupId}/clients/new?edit=${clientId}`}>
               {s.editClient}
@@ -268,6 +308,33 @@ export default function ClientPage() {
           currency={co.currency}
           onDone={() => setPanel(null)}
         />
+      ) : null}
+
+      {clientTickets.length > 0 || tickets.canAdd ? (
+        <section aria-labelledby="client-complaints">
+          <h2 id="client-complaints">
+            {x.complaints}
+            {clientTickets.length ? ` · ${fill(x.complaintsOpen, { n: openTickets })}` : ''}
+          </h2>
+          {clientTickets.length === 0 ? <p className="faint">{x.complaintsNone}</p> : null}
+          {clientTickets.slice(0, 2).map((tk) => (
+            <Link key={tk.id} className="item" href={`/c/${groupId}/tickets/${tk.id}`}>
+              <span className="grow">{tk.title}</span>
+            </Link>
+          ))}
+          <p>
+            {clientTickets.length > 2 ? (
+              <Link className="btn soft" href={`/c/${groupId}/tickets?clientId=${clientId}`}>
+                {x.complaintsSeeAll}
+              </Link>
+            ) : null}{' '}
+            {tickets.canAdd && !co.suspended ? (
+              <Link className="btn soft" href={`/c/${groupId}/tickets/new?clientId=${clientId}`}>
+                {x.newComplaint}
+              </Link>
+            ) : null}
+          </p>
+        </section>
       ) : null}
 
       <h2>{s.followUp}</h2>

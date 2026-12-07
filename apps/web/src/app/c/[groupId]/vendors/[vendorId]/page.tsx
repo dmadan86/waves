@@ -20,6 +20,9 @@ import {
 import { CompanyFrame } from '@/components/CompanyFrame';
 import { categoryLabel, categoryLabels } from '@/lib/company/vendorCategories';
 import { useStrings } from '@/i18n-context';
+import { b513 } from '@/lib/company/b513Strings';
+import { useLocalized } from '@/lib/company/localized';
+import { removeMember } from '@/lib/groupWrites';
 import { fill } from '@/i18n';
 import { friendlyError } from '@/lib/errors';
 import { bankNotedKey, shouldShowBankNotice } from '@/lib/company/details';
@@ -61,6 +64,7 @@ function Inner({ groupId, vendorId }: { groupId: string; vendorId: string }) {
   const { t } = useStrings();
   const s = t.company.vendors;
   const router = useRouter();
+  const w = useLocalized(b513);
   const d = useVendorsData(groupId);
   const f = useVendorFormat(d.vendors.currency);
   const action = useAction();
@@ -108,6 +112,29 @@ function Inner({ groupId, vendorId }: { groupId: string; vendorId: string }) {
       },
       (e) => friendlyError(e, 'vendor.invite', { fallback: s.inviteFailed }),
     );
+  const removeLogin = () => {
+    if (!vendor.memberId) return;
+    const memberId = vendor.memberId;
+    if (
+      !window.confirm(
+        `${fill(w.removeConfirmTitle, { name: vendor.name })}\n\n${fill(w.removeLoginBody, { name: vendor.name })}`,
+      )
+    )
+      return;
+    void action
+      .run(
+        async () => {
+          await removeMember(memberId);
+          await d.refresh();
+        },
+        // A manager is refused (only the owner removes a login): say so, not nothing.
+        (e) =>
+          /NOT_ADMIN|ADMIN_ONLY/.test((e as { message?: string } | null)?.message ?? '')
+            ? w.removeAdminOnly
+            : friendlyError(e, 'vendor.removeLogin', { fallback: w.removeFailed }),
+      )
+      .then((ok) => ok && setNote(fill(w.removedToast, { name: vendor.name })));
+  };
   const remove = () => {
     if (!window.confirm(s.deleteConfirm)) return;
     void action
@@ -204,7 +231,11 @@ function Inner({ groupId, vendorId }: { groupId: string; vendorId: string }) {
             <button type="button" className="btn soft" disabled={action.busy} onClick={invite}>
               {s.invite}
             </button>
-          ) : null}{' '}
+          ) : (
+            <button type="button" className="btn soft" disabled={action.busy} onClick={removeLogin}>
+              {w.removeLogin}
+            </button>
+          )}{' '}
           <button
             type="button"
             className="btn soft"

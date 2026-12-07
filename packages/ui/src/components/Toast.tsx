@@ -1,9 +1,10 @@
 import { useEffect, useRef, type ReactNode } from 'react';
 import { AccessibilityInfo, Animated, Easing, Pressable, View } from 'react-native';
 
+import { hapticSuccess, hapticWarning } from '../haptics';
 import { useReducedMotion } from '../reducedMotion';
 import { useTheme } from '../theme';
-import { Callout, type CalloutTone } from './Callout';
+import { Callout, calloutColors, type CalloutTone } from './Callout';
 import { Text } from './Text';
 
 /**
@@ -96,6 +97,19 @@ export function Toast({
     AccessibilityInfo.announceForAccessibility(message);
   }, [message, visible]);
 
+  // Felt once per message, by tone: done, or refused. Info and warning-tone hints stay quiet.
+  const felt = useRef<ReactNode>(null);
+  useEffect(() => {
+    if (!visible) {
+      felt.current = null;
+      return;
+    }
+    if (felt.current === message) return;
+    felt.current = message;
+    if (tone === 'positive') hapticSuccess();
+    else if (tone === 'negative') hapticWarning();
+  }, [message, tone, visible]);
+
   if (!visible) return null;
 
   return (
@@ -130,9 +144,19 @@ export function Toast({
           backgroundColor: theme.color.surface,
         }}
       >
-        <View style={{ flexDirection: 'row', alignItems: 'center' }}>
+        {/* The tint lives here, not on the Callout, so it spans the action too. */}
+        <View
+          style={{
+            flexDirection: 'row',
+            alignItems: 'center',
+            backgroundColor: calloutColors(theme, tone).bg,
+            borderRadius: theme.radius.md,
+          }}
+        >
           <View pointerEvents="none" style={{ flex: 1 }}>
-            <Callout tone={tone}>{message}</Callout>
+            <Callout tone={tone} style={{ backgroundColor: 'transparent' }}>
+              {message}
+            </Callout>
           </View>
           {action ? (
             <Pressable

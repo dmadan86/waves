@@ -6,21 +6,37 @@
 import { lazy, Suspense, useState } from 'react';
 import Ionicons from '@expo/vector-icons/Ionicons';
 import { useLocalSearchParams } from 'expo-router';
-import { ActivityIndicator, Pressable, ScrollView, TextInput, View } from 'react-native';
+import {
+  ActivityIndicator,
+  Pressable,
+  ScrollView,
+  TextInput,
+  useWindowDimensions,
+  View,
+} from 'react-native';
 
 import { Callout, Screen, Sheet, Text, useTheme } from '@waves/ui';
 
 import { SaveButton } from '@/components/company/EntryForm';
-import { ScenicBody, ScenicHeader, StandardCard } from '@/components/standard';
+import {
+  LIST_TILE,
+  ListCard,
+  ListItem,
+  ScenicBody,
+  ScenicHeader,
+  StandardCard,
+} from '@/components/standard';
 import { findPerson } from '@/data/api';
 import { useCompanyVendors, useSetVendor } from '@/data/companyVendors';
 import { useStrings } from '@/i18n';
+import { PressableScale } from '@/lib/anim';
 import { useBottomClearance } from '@/lib/clearance';
 import { channelFor } from '@/lib/linkMember';
-import { categoryToKey } from '@/lib/vendorCategories';
+import { categoryToKey, VENDOR_CATEGORY_KEYS } from '@/lib/vendorCategories';
 import { router } from '@/lib/navigation';
 import { cameraAvailable } from '@/lib/qrScan';
 import { parseVendorShare } from '@/lib/vendorShare';
+import { StatusScrollView } from '@/components/standard/StatusScrollView';
 
 const VendorQrScan = lazy(() => import('@/components/company/vendors/VendorQrScan'));
 
@@ -31,8 +47,24 @@ const MODES: { mode: Mode; icon: keyof typeof Ionicons.glyphMap }[] = [
   { mode: 'id', icon: 'at-outline' },
 ];
 
+type Tone = 'brand' | 'positive' | 'warning' | 'negative' | 'textMuted';
+/** One row per preset category: the tinted tile is the tone's own soft colour, so it follows dark mode. */
+const CATEGORY_ROWS: {
+  key: (typeof VENDOR_CATEGORY_KEYS)[number];
+  icon: keyof typeof Ionicons.glyphMap;
+  tone: Tone;
+}[] = [
+  { key: 'supplier', icon: 'cube-outline', tone: 'brand' },
+  { key: 'contractor', icon: 'construct-outline', tone: 'warning' },
+  { key: 'landlord', icon: 'home-outline', tone: 'positive' },
+  { key: 'utilities', icon: 'flash-outline', tone: 'brand' },
+  { key: 'transport', icon: 'bus-outline', tone: 'negative' },
+  { key: 'other', icon: 'ellipsis-horizontal-circle-outline', tone: 'textMuted' },
+];
+
 function Field({
   icon,
+  label,
   value,
   onChange,
   placeholder,
@@ -41,6 +73,8 @@ function Field({
   onPress,
 }: {
   icon: keyof typeof Ionicons.glyphMap;
+  /** A small caption over the value: shown once the field has a value (or always on a dropdown). */
+  label?: string;
   value: string;
   onChange?: (v: string) => void;
   placeholder: string;
@@ -65,27 +99,43 @@ function Field({
     >
       <Ionicons name={icon} size={20} color={muted} />
       {onPress ? (
-        <Text tone={value ? undefined : 'muted'} style={{ flex: 1 }}>
-          {value || placeholder}
-        </Text>
+        <View style={{ flex: 1, paddingVertical: theme.spacing.xs }}>
+          {label ? (
+            <Text variant="caption" tone="muted">
+              {label}
+            </Text>
+          ) : null}
+          <Text tone={value ? undefined : 'muted'}>{value || placeholder}</Text>
+        </View>
       ) : (
-        <TextInput
-          accessibilityLabel={placeholder}
-          value={value}
-          onChangeText={onChange}
-          placeholder={placeholder}
-          placeholderTextColor={muted}
-          maxLength={maxLength}
-          keyboardType={keyboardType}
-          autoCapitalize={keyboardType ? 'none' : 'words'}
-          style={{ flex: 1, color: theme.color.text, fontSize: 16, paddingVertical: 10 }}
-        />
+        <View style={{ flex: 1 }}>
+          {label && value ? (
+            <Text variant="caption" tone="muted" style={{ marginTop: theme.spacing.xs }}>
+              {label}
+            </Text>
+          ) : null}
+          <TextInput
+            accessibilityLabel={placeholder}
+            value={value}
+            onChangeText={onChange}
+            placeholder={placeholder}
+            placeholderTextColor={muted}
+            maxLength={maxLength}
+            keyboardType={keyboardType}
+            autoCapitalize={keyboardType ? 'none' : 'words'}
+            style={{ color: theme.color.text, fontSize: 16, paddingVertical: 10 }}
+          />
+        </View>
       )}
       {onPress ? <Ionicons name="chevron-down" size={18} color={theme.color.text} /> : null}
     </View>
   );
   return onPress ? (
-    <Pressable accessibilityRole="button" accessibilityLabel={placeholder} onPress={onPress}>
+    <Pressable
+      accessibilityRole="button"
+      accessibilityLabel={`${label ?? placeholder}, ${value || placeholder}`}
+      onPress={onPress}
+    >
       {body}
     </Pressable>
   ) : (
@@ -99,6 +149,7 @@ export default function AddVendorScreen() {
   const theme = useTheme();
   // The company bar is drawn over this route: a footer without this foot sits under it.
   const clearance = useBottomClearance();
+  const { height } = useWindowDimensions();
   const { t } = useStrings();
   const s = t.companyVendors;
   const save = useSetVendor(groupId);
@@ -121,7 +172,6 @@ export default function AddVendorScreen() {
     transport: s.catTransport,
     other: s.catOther,
   };
-  const categories = Object.values(catLabels);
 
   const help = { scan: s.helpScan, link: s.helpLink, id: s.helpId }[mode];
   const apply = (found: { name?: string; phone?: string } | null): void => {
@@ -158,12 +208,12 @@ export default function AddVendorScreen() {
 
   return (
     <Screen edges={[]}>
-      <ScrollView
+      <StatusScrollView
         keyboardShouldPersistTaps="handled"
         contentContainerStyle={{ paddingBottom: theme.spacing.lg }}
       >
         <ScenicHeader
-          title={s.addVendor}
+          title={s.addTitle}
           subtitle={s.addSubtitle}
           titleAlign="start"
           circleBack
@@ -191,6 +241,7 @@ export default function AddVendorScreen() {
               </View>
               <Field
                 icon="person-outline"
+                label={`${s.name} *`}
                 value={name}
                 onChange={setName}
                 placeholder={`${s.name} *`}
@@ -199,14 +250,16 @@ export default function AddVendorScreen() {
                 icon="call-outline"
                 value={phone}
                 onChange={setPhone}
+                label={s.phoneOptional}
                 placeholder={s.phoneOptional}
                 maxLength={20}
                 keyboardType="phone-pad"
               />
               <Field
                 icon="pricetag-outline"
+                label={s.categoryOptional}
                 value={category}
-                placeholder={s.categoryOptional}
+                placeholder={s.selectCategory}
                 onPress={() => setPicking(true)}
               />
             </View>
@@ -224,9 +277,10 @@ export default function AddVendorScreen() {
                 const on = m.mode === mode;
                 const label = { scan: s.scanQr, link: s.fromLink, id: s.wavesId }[m.mode];
                 return (
-                  <Pressable
+                  <PressableScale
                     key={m.mode}
                     accessibilityRole="button"
+                    accessibilityLabel={label}
                     accessibilityState={{ selected: on }}
                     onPress={() => {
                       setMode(m.mode);
@@ -249,7 +303,7 @@ export default function AddVendorScreen() {
                       color={on ? theme.color.brand : theme.color.textMuted}
                     />
                     <Text style={{ fontWeight: '700' }}>{label}</Text>
-                  </Pressable>
+                  </PressableScale>
                 );
               })}
             </View>
@@ -297,7 +351,7 @@ export default function AddVendorScreen() {
           </Pressable>
           {note ? <Callout tone="negative">{note}</Callout> : null}
         </ScenicBody>
-      </ScrollView>
+      </StatusScrollView>
       <View
         style={{
           paddingHorizontal: theme.spacing.lg,
@@ -336,20 +390,50 @@ export default function AddVendorScreen() {
       ) : null}
       {picking ? (
         <Sheet visible onClose={() => setPicking(false)} closeLabel={s.close}>
-          <Text variant="title">{s.category}</Text>
-          {categories.map((c) => (
-            <Pressable
-              key={c}
-              accessibilityRole="button"
-              onPress={() => {
-                setCategory(c);
-                setPicking(false);
-              }}
-              style={{ paddingVertical: theme.spacing.md }}
-            >
-              <Text style={{ fontWeight: c === category ? '700' : '400' }}>{c}</Text>
-            </Pressable>
-          ))}
+          <Text variant="title">{s.chooseCategory}</Text>
+          <ScrollView style={{ maxHeight: height * 0.55 }}>
+            <ListCard>
+              {CATEGORY_ROWS.map((c, i) => {
+                const label = catLabels[c.key];
+                const on = label === category;
+                return (
+                  <ListItem
+                    key={c.key}
+                    divider={i > 0}
+                    title={label}
+                    strong={on}
+                    accessibilityState={{ selected: on }}
+                    leading={
+                      <View
+                        style={{
+                          width: LIST_TILE,
+                          height: LIST_TILE,
+                          borderRadius: theme.radius.md,
+                          alignItems: 'center',
+                          justifyContent: 'center',
+                          backgroundColor:
+                            c.tone === 'textMuted'
+                              ? theme.color.surfaceMuted
+                              : theme.color[`${c.tone}Soft`],
+                        }}
+                      >
+                        <Ionicons name={c.icon} size={22} color={theme.color[c.tone]} />
+                      </View>
+                    }
+                    trailing={
+                      on ? (
+                        <Ionicons name="checkmark" size={20} color={theme.color.brand} />
+                      ) : undefined
+                    }
+                    onPress={() => {
+                      setCategory(on ? '' : label);
+                      setPicking(false);
+                    }}
+                  />
+                );
+              })}
+            </ListCard>
+          </ScrollView>
         </Sheet>
       ) : null}
     </Screen>

@@ -4,7 +4,7 @@
  */
 
 import { useMemo, useState } from 'react';
-import { ScrollView, View } from 'react-native';
+import { View } from 'react-native';
 import { router } from '@/lib/navigation';
 import Ionicons from '@expo/vector-icons/Ionicons';
 
@@ -20,19 +20,25 @@ import { UpcomingTimeOff } from '@/components/company/UpcomingTimeOff';
 import { VoiceAddedStrip } from '@/components/VoiceAddedStrip';
 import { DashBody, DashHeader, useMoney } from '@/components/company/dashboard/parts';
 import { useCompanyRefresh } from '@/components/company/useCompanyRefresh';
+import { ValueTick } from '@/components/standard/ValueTick';
 import { CompanyStatementView } from '@/components/company/CompanyStatementView';
 import { ListRow, StandardCard } from '@/components/standard';
 import { useCompanyEntries, useCompanyPeople, useCompanySuspended } from '@/data/companyEntries';
+import { usePayRule } from '@/data/companyCalendar';
+import { useAttendance } from '@/data/companyWorkday';
 import { advanceLeft } from '@/lib/advanceLeftPure';
 import { todayIso } from '@/data/personal';
-import { fill, useStrings } from '@/i18n';
+import { deviceCountry, fill, useStrings } from '@/i18n';
 import { useBottomClearance } from '@/lib/clearance';
+import { earnedThisWeek } from '@/lib/earnedThisWeek';
+import { firstWeekday } from '@/lib/weekStart';
+import { StatusScrollView } from '@/components/standard/StatusScrollView';
 
 export function EmployeeHome({ groupId }: { groupId: string }) {
   const theme = useTheme();
   const clearance = useBottomClearance();
   const refresh = useCompanyRefresh();
-  const { t } = useStrings();
+  const { t, locale } = useStrings();
   const view = useCompanyEntries(groupId);
   const suspended = useCompanySuspended(groupId);
   const [leaveForm, setLeaveForm] = useState(false);
@@ -40,6 +46,33 @@ export function EmployeeHome({ groupId }: { groupId: string }) {
   const people = useCompanyPeople(groupId, 'company').data ?? [];
   const fmt = useMoney(view.currency);
   const me = view.me;
+  const attendance = useAttendance(groupId);
+  const rule = usePayRule(groupId);
+  const earned = me
+    ? earnedThisWeek({
+        memberId: me.id,
+        saved: {
+          payType: me.pay_type,
+          payAmountMinor: me.pay_amount_minor,
+          hourlyRateMinor: me.hourly_rate_minor,
+          otRateMinor: me.ot_rate_minor,
+        },
+        dailyRate: me.daily_rate_minor
+          ? BigInt(me.daily_rate_minor)
+          : (view.defaultRateMinor ?? 0n),
+        currency: view.currency,
+        rule,
+        marks: attendance.values(),
+        today: todayIso(),
+        firstWeekday: firstWeekday(locale, deviceCountry()),
+      })
+    : null;
+  const earnedText = earned
+    ? fill(earned.kind === 'days' ? t.company.earnedWeekDays : t.company.earnedWeekHours, {
+        ...(earned.kind === 'days' ? { days: earned.days } : { hours: earned.hours }),
+        amount: fmt(earned.amount),
+      })
+    : '';
   const boss =
     people.find((p) => p.member_id === me?.manager_id) ?? people.find((p) => p.role === 'admin');
   const month = todayIso().slice(0, 7);
@@ -67,7 +100,7 @@ export function EmployeeHome({ groupId }: { groupId: string }) {
 
   return (
     <Screen edges={[]}>
-      <ScrollView
+      <StatusScrollView
         refreshControl={refresh}
         contentContainerStyle={{ paddingBottom: clearance + 24 }}
         showsVerticalScrollIndicator={false}
@@ -117,6 +150,13 @@ export function EmployeeHome({ groupId }: { groupId: string }) {
               <Text variant="micro" tone="muted">
                 {t.company.tilesHint}
               </Text>
+              {earned ? (
+                <ValueTick value={earnedText}>
+                  <Text variant="caption" style={{ fontWeight: '600' }}>
+                    {earnedText}
+                  </Text>
+                </ValueTick>
+              ) : null}
               {sums.advanceLeft > 0n ? (
                 <Text variant="caption" style={{ fontWeight: '600' }}>
                   {fill(t.company.advanceLeft, { amount: fmt(sums.advanceLeft) })}
@@ -164,7 +204,7 @@ export function EmployeeHome({ groupId }: { groupId: string }) {
             <CompanyStatementView view={view} member={me} period="all" groupId={groupId} />
           ) : null}
         </DashBody>
-      </ScrollView>
+      </StatusScrollView>
       <LeaveFormSheet
         groupId={groupId}
         visible={leaveForm && !suspended}

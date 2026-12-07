@@ -43,14 +43,18 @@ export interface SettlementActions {
 export function settlementActions(
   settlement: SettlementFacts,
   myMemberId: string | null,
+  /** Payees the reader may confirm for (`confirmsFor` in @waves/core): their
+   *  family's settler with no account. Confirm only, as the server allows. */
+  confirmsFor: ReadonlySet<string> = new Set(),
 ): SettlementActions {
   const isPayee = myMemberId !== null && settlement.to_member_id === myMemberId;
   const isPayer = myMemberId !== null && settlement.from_member_id === myMemberId;
+  const confirmsForPayee = !isPayer && confirmsFor.has(settlement.to_member_id);
   const allows = (transition: SettlementTransition) =>
     canTransition(settlement.status as never, transition);
 
   return {
-    canConfirm: isPayee && allows(SettlementTransition.Confirm),
+    canConfirm: (isPayee || confirmsForPayee) && allows(SettlementTransition.Confirm),
     canDispute: isPayee && allows(SettlementTransition.Dispute),
     canWithdraw: isPayer && allows(SettlementTransition.Cancel),
     isOpen: allows(SettlementTransition.Confirm) || allows(SettlementTransition.Dispute),
@@ -83,4 +87,25 @@ export function pendingPairKey(
   partyOf: (memberId: string) => string = (memberId) => memberId,
 ): string {
   return `${partyOf(from)}>${partyOf(to)}>${currency}`;
+}
+
+/**
+ * The payee saying a payment reached them: the settlement is from the payer to
+ * the reader, in cash terms (the phone's "Yes, received"). `id` is the
+ * idempotency key, minted when the question opens so a double tap dedups.
+ */
+export function receivedSettlement(
+  groupId: string,
+  myMemberId: string,
+  ask: { from: string; amount: bigint; currency: string; id: string },
+) {
+  return {
+    groupId,
+    fromMemberId: ask.from,
+    toMemberId: myMemberId,
+    amount: ask.amount,
+    rail: 'cash',
+    currency: ask.currency,
+    clientMutationId: ask.id,
+  };
 }

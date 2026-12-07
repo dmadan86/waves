@@ -52,7 +52,10 @@ import {
 } from '@waves/api-client';
 
 import { AppFrame } from '@/components/AppFrame';
+import { CategoryBudgets } from '@/components/CategoryBudgets';
 import { TripBudgets, type MemberBudget } from '@/components/TripBudgets';
+import { categoryBudgetRows } from '@/lib/categoryBudgets';
+import { planTotalRows } from '@/lib/planTotals';
 import { EmptyState } from '@/components/EmptyState';
 import { Section } from '@/components/Shell';
 import { SkeletonRows } from '@/components/Skeleton';
@@ -326,6 +329,7 @@ function Plan({ groupId, myProfileId }: { groupId: string; myProfileId: string }
         planned={timeline.plannedByCurrency}
         spent={timeline.spentByCurrency}
         variance={variance}
+        cap={overallCap}
         locale={locale}
       />
 
@@ -344,6 +348,7 @@ function Plan({ groupId, myProfileId }: { groupId: string; myProfileId: string }
           forecasts={forecasts}
           fairness={fairnessSignals}
           nameOf={who}
+          myMemberId={myMember?.id}
           onSetOverall={(amountMinor, denomination) =>
             void mutate(() =>
               waves.setGroupBudget({ groupId, amountMinor, currency: denomination }),
@@ -360,6 +365,19 @@ function Plan({ groupId, myProfileId }: { groupId: string; myProfileId: string }
             )
           }
           onClearMine={() => void mutate(() => waves.clearMyTripBudget(groupId))}
+        />
+      ) : null}
+
+      {canEdit ? (
+        <CategoryBudgets
+          rows={categoryBudgetRows(group, expenses)}
+          currency={currency}
+          locale={locale}
+          canSet={myMember?.role === 'admin'}
+          busy={busy}
+          onSet={(category, amountMinor) =>
+            void mutate(() => waves.setCategoryBudget({ groupId, category, amountMinor, currency }))
+          }
         />
       ) : null}
 
@@ -415,49 +433,47 @@ function PlanTotals({
   planned,
   spent,
   variance,
+  cap,
   locale,
 }: {
   planned: Readonly<Record<string, bigint>>;
   spent: Readonly<Record<string, bigint>>;
   variance: Record<string, bigint>;
+  cap: { amountMinor: bigint; currency: string } | null;
   locale: string;
 }) {
   const { t } = useStrings();
-  const currencies = Object.keys(variance).sort();
-  if (currencies.length === 0) return null;
+  const rows = planTotalRows(planned, spent, variance, cap);
+  if (rows.length === 0) return null;
 
   return (
     <section className="panel">
-      {currencies.map((currency) => {
-        const over = variance[currency] ?? 0n;
-        const noBudget = (planned[currency] ?? 0n) === 0n;
-        return (
-          <div key={currency} className="plan-total">
-            <span className="plan-total-pair">
-              <span className="k">{t.plan.planned}</span>
-              <span className="v">{money(planned[currency] ?? 0n, currency, locale)}</span>
-            </span>
-            <span className="plan-total-pair">
-              <span className="k">{t.plan.spent}</span>
-              <span className="v">{money(spent[currency] ?? 0n, currency, locale)}</span>
-            </span>
-            <span className="plan-total-pair">
-              {noBudget ? (
-                <span className="k">{t.plan.noBudget}</span>
-              ) : (
-                <>
-                  <span className="k">{over > 0n ? t.plan.over : t.plan.under}</span>
-                  {/* Over is the warning colour, under is not a celebration — an
-                      under-budget trip is just a trip, so it stays plain ink. */}
-                  <span className={over > 0n ? 'v tone-negative' : 'v'}>
-                    {money(over < 0n ? -over : over, currency, locale)}
-                  </span>
-                </>
-              )}
-            </span>
-          </div>
-        );
-      })}
+      {rows.map(({ currency, spent: spend, budget, over }) => (
+        <div key={currency} className="plan-total">
+          <span className="plan-total-pair">
+            <span className="k">{t.plan.planned}</span>
+            <span className="v">{money(budget, currency, locale)}</span>
+          </span>
+          <span className="plan-total-pair">
+            <span className="k">{t.plan.spent}</span>
+            <span className="v">{money(spend, currency, locale)}</span>
+          </span>
+          <span className="plan-total-pair">
+            {budget === 0n ? (
+              <span className="k">{t.plan.noBudget}</span>
+            ) : (
+              <>
+                <span className="k">{over > 0n ? t.plan.over : t.plan.under}</span>
+                {/* Over is the warning colour, under is not a celebration — an
+                    under-budget trip is just a trip, so it stays plain ink. */}
+                <span className={over > 0n ? 'v tone-negative' : 'v'}>
+                  {money(over < 0n ? -over : over, currency, locale)}
+                </span>
+              </>
+            )}
+          </span>
+        </div>
+      ))}
     </section>
   );
 }

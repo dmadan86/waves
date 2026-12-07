@@ -240,15 +240,16 @@
     }
   }
 
-  @media (prefers-reduced-motion: reduce) {
-    *,
-    *::before,
-    *::after {
-      animation-duration: 0.01ms !important;
-      animation-iteration-count: 1 !important;
-      scroll-behavior: auto !important;
-      transition-duration: 0.01ms !important;
-    }
+  /* Reduced motion keeps what is not movement: fades (capped short), colour
+     change, the spinner. Every transform below is scaled by --w-motion-distance
+     and --w-motion-scale, so zeroing them removes slides and dips at once. */
+  :root {
+    --dir: 1;
+    --w-motion-distance: 1;
+    --w-motion-scale: 1;
+  }
+  [dir='rtl'] {
+    --dir: -1;
   }
 }
 
@@ -1268,6 +1269,35 @@
 
   .receipt-share {
     margin-top: 10px;
+  }
+
+  /* Choosing images before save, and removing a kept one. */
+  .receipt-picker {
+    display: grid;
+    gap: 10px;
+    padding: 10px;
+    border: 1px dashed var(--w-border);
+    border-radius: var(--w-radius-sm);
+  }
+  .receipt-picker[data-over] {
+    border-color: var(--w-brand);
+  }
+  .receipt-cell {
+    position: relative;
+  }
+  .receipt-picker .receipt-grid {
+    list-style: none;
+    margin: 0;
+    padding: 0;
+  }
+  .receipt-tile .btn,
+  .receipt-tile-remove {
+    position: absolute;
+    top: 6px;
+    inset-inline-end: 6px;
+    min-width: 32px;
+    min-height: 32px;
+    padding: 4px;
   }
 
   /* ── The viewer ──
@@ -2415,7 +2445,6 @@
   .split-input.code {
     font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
     letter-spacing: 0.08em;
-    text-transform: uppercase;
     direction: ltr;
   }
   /* A license identifier is machine text too: SPDX strings read the same way
@@ -3723,4 +3752,700 @@
 
 .gsi-host[hidden] {
   display: none;
+}
+
+/*
+ * ─────────────────────────────────────────────────────────────────
+ * Motion. One language, from the tokens: press answers in 90ms and
+ * releases in 140ms, rows enter in 200ms, dialogs in 320ms. Only
+ * transform, opacity and colour move. Declared last so it wins over
+ * the per-component transitions above.
+ * ─────────────────────────────────────────────────────────────────
+ */
+@layer components {
+  .btn,
+  .item,
+  .tab-link,
+  .side-link,
+  .icon-btn {
+    transition:
+      transform var(--w-duration-fast) var(--w-ease-out),
+      background-color var(--w-duration-instant) ease,
+      color var(--w-duration-instant) ease,
+      opacity var(--w-duration-fast) ease;
+  }
+  .btn:active:not(:disabled),
+  .icon-btn:active:not(:disabled),
+  .tab-link:active {
+    transform: scale(calc(1 - 0.03 * var(--w-motion-scale)));
+    transition-duration: var(--w-duration-instant);
+  }
+  .item:active,
+  a.card:active,
+  button.card:active {
+    transform: scale(calc(1 - 0.01 * var(--w-motion-scale)));
+    transition-duration: var(--w-duration-instant);
+  }
+  a.card,
+  button.card {
+    transition: transform var(--w-duration-fast) var(--w-ease-out);
+  }
+  /* A saving button keeps its width and shows a spinner (status, so it keeps turning). */
+  .btn[aria-busy='true'] {
+    position: relative;
+    color: transparent;
+    pointer-events: none;
+  }
+  .btn[aria-busy='true']::after {
+    content: '';
+    position: absolute;
+    inline-size: 14px;
+    block-size: 14px;
+    border: 2px solid var(--w-on-button-primary);
+    border-inline-end-color: transparent;
+    border-radius: 50%;
+    animation: w-spin 700ms linear infinite;
+  }
+  @keyframes w-spin {
+    to {
+      rotate: 360deg;
+    }
+  }
+
+  /* List rows enter (first 8 staggered 24ms); a row leaves via <ViewTransition>. */
+  .item {
+    animation: w-row-in 200ms var(--w-ease-out) backwards;
+  }
+  .list > .item:nth-child(2) {
+    animation-delay: 24ms;
+  }
+  .list > .item:nth-child(3) {
+    animation-delay: 48ms;
+  }
+  .list > .item:nth-child(4) {
+    animation-delay: 72ms;
+  }
+  .list > .item:nth-child(5) {
+    animation-delay: 96ms;
+  }
+  .list > .item:nth-child(6) {
+    animation-delay: 120ms;
+  }
+  .list > .item:nth-child(7) {
+    animation-delay: 144ms;
+  }
+  .list > .item:nth-child(8) {
+    animation-delay: 168ms;
+  }
+  @keyframes w-row-in {
+    from {
+      opacity: 0;
+      transform: translateY(calc(6px * var(--w-motion-distance)));
+    }
+  }
+  @keyframes w-fade-in {
+    from {
+      opacity: 0;
+    }
+  }
+  @keyframes w-fade-out {
+    to {
+      opacity: 0;
+    }
+  }
+  ::view-transition-old(.row-exit) {
+    animation: 180ms var(--w-ease-in) both w-row-out;
+  }
+  ::view-transition-new(.row-enter) {
+    animation: 200ms var(--w-ease-out) both w-row-in;
+  }
+  ::view-transition-group(.row-move) {
+    animation-duration: var(--w-duration-normal);
+    animation-timing-function: var(--w-ease-in-out);
+  }
+  @keyframes w-row-out {
+    to {
+      opacity: 0;
+      transform: scale(calc(1 - 0.02 * var(--w-motion-scale)));
+    }
+  }
+
+  /* Skeletons: held back 150ms so a fast load never flashes one, and the real
+     rows fade in over the same geometry. */
+  .sk-list {
+    animation: w-fade-in var(--w-duration-fast) var(--w-ease-out) 150ms backwards;
+  }
+  .sk-list > .item {
+    animation: none;
+  }
+
+  /* Page transition: the canvas cross-fades; the shell is outside it. */
+  ::view-transition-old(.page) {
+    animation: 120ms var(--w-ease-in) both w-fade-out;
+  }
+  ::view-transition-new(.page) {
+    animation: 200ms var(--w-ease-out) 60ms both w-fade-in;
+  }
+
+  /* Number roll (ValueTick): the new figure rises into place. */
+  .vt {
+    display: inline-block;
+    font-variant-numeric: tabular-nums;
+  }
+  .vt[data-roll='up'] {
+    animation: w-roll-up var(--w-duration-slow) var(--w-ease-out);
+  }
+  .vt[data-roll='down'] {
+    animation: w-roll-down var(--w-duration-slow) var(--w-ease-out);
+  }
+  @keyframes w-roll-up {
+    from {
+      opacity: 0;
+      transform: translateY(calc(8px * var(--w-motion-distance)));
+    }
+  }
+  @keyframes w-roll-down {
+    from {
+      opacity: 0;
+      transform: translateY(calc(-8px * var(--w-motion-distance)));
+    }
+  }
+
+  /* Toast */
+  .toast {
+    animation: w-toast-in var(--w-duration-normal) var(--w-ease-out);
+  }
+  .toast[data-leaving] {
+    animation: w-toast-out var(--w-duration-fast) var(--w-ease-in) forwards;
+  }
+  @keyframes w-toast-in {
+    from {
+      opacity: 0;
+      transform: translateY(calc(12px * var(--w-motion-distance)));
+    }
+  }
+  @keyframes w-toast-out {
+    to {
+      opacity: 0;
+      transform: translateY(calc(4px * var(--w-motion-distance)));
+    }
+  }
+
+  /* Dialog: modal on a wide screen, bottom sheet under 1024px, or a side panel.
+     Closed is the "from" state; the discrete transitions keep it painted while
+     it leaves (Chrome 117, Safari 17.5, Firefox 129; older just snaps). */
+  dialog.dlg {
+    inline-size: min(480px, calc(100vw - 32px));
+    max-block-size: calc(100dvh - 32px);
+    margin: auto;
+    padding: 0;
+    border: 1px solid var(--w-border);
+    border-radius: var(--w-radius-lg);
+    background: var(--w-surface);
+    color: var(--w-text);
+    box-shadow: var(--w-shadow-lifted);
+    opacity: 0;
+    transform: translateY(calc(8px * var(--w-motion-distance)))
+      scale(calc(1 - 0.04 * var(--w-motion-scale)));
+    transition:
+      opacity var(--w-duration-fast) var(--w-ease-in),
+      transform var(--w-duration-fast) var(--w-ease-in),
+      overlay var(--w-duration-fast) allow-discrete,
+      display var(--w-duration-fast) allow-discrete;
+  }
+  dialog.dlg[open] {
+    opacity: 1;
+    transform: none;
+    transition-duration: var(--w-duration-slow);
+    transition-timing-function: var(--w-ease-out);
+  }
+  dialog.dlg::backdrop {
+    background: rgb(14 14 26 / 0.45);
+    opacity: 0;
+    transition:
+      opacity var(--w-duration-fast) ease,
+      overlay var(--w-duration-fast) allow-discrete,
+      display var(--w-duration-fast) allow-discrete;
+  }
+  dialog.dlg[open]::backdrop {
+    opacity: 1;
+    transition-duration: var(--w-duration-normal);
+  }
+  @starting-style {
+    dialog.dlg[open] {
+      opacity: 0;
+      transform: translateY(calc(8px * var(--w-motion-distance)))
+        scale(calc(1 - 0.04 * var(--w-motion-scale)));
+    }
+    dialog.dlg[open]::backdrop {
+      opacity: 0;
+    }
+  }
+  dialog.dlg.side {
+    margin-inline: auto 0;
+    margin-block: 0;
+    inline-size: min(440px, 100vw);
+    block-size: 100dvh;
+    max-block-size: none;
+    border-radius: 0;
+    transform: translateX(calc(var(--dir) * 24px * var(--w-motion-distance)));
+    transition-timing-function: var(--w-ease-in);
+  }
+  dialog.dlg.side[open] {
+    transform: none;
+    transition-timing-function: var(--w-ease-sheet);
+  }
+  @starting-style {
+    dialog.dlg.side[open] {
+      transform: translateX(calc(var(--dir) * 24px * var(--w-motion-distance)));
+    }
+  }
+  @media (max-width: 1023px) {
+    dialog.dlg:not(.side) {
+      inline-size: 100%;
+      max-inline-size: none;
+      margin-block: auto 0;
+      margin-inline: 0;
+      border-radius: var(--w-radius-lg) var(--w-radius-lg) 0 0;
+      padding-block-end: env(safe-area-inset-bottom, 0px);
+      transform: translateY(calc(100% * var(--w-motion-distance)));
+    }
+    dialog.dlg:not(.side)[open] {
+      transform: none;
+      transition-duration: var(--w-duration-sheet);
+      transition-timing-function: var(--w-ease-sheet);
+    }
+    @starting-style {
+      dialog.dlg:not(.side)[open] {
+        transform: translateY(calc(100% * var(--w-motion-distance)));
+      }
+    }
+  }
+  .dlg-body {
+    display: flex;
+    flex-direction: column;
+    gap: 12px;
+    padding: 20px;
+  }
+  .dlg-body h2 {
+    margin: 0;
+  }
+  .dlg-actions {
+    display: flex;
+    justify-content: flex-end;
+    gap: 8px;
+  }
+}
+
+/* Reduced motion, unlayered and last so it beats the tokens and every layer. */
+@media (prefers-reduced-motion: reduce) {
+  :root {
+    --w-duration-normal: 120ms;
+    --w-duration-slow: 140ms;
+    --w-duration-sheet: 140ms;
+    --w-motion-distance: 0;
+    --w-motion-scale: 0;
+  }
+  * {
+    scroll-behavior: auto !important;
+  }
+  ::view-transition-group(*),
+  ::view-transition-old(*),
+  ::view-transition-new(*) {
+    animation-duration: 120ms;
+  }
+  ::view-transition-group(.row-move) {
+    animation: none;
+  }
+}
+
+/*
+ * App shell (batch 2): collapsible rail, command palette, group tab bar and
+ * side panels. Tiers: ≥1280 open rail + panel, 1024–1279 icon rail with the
+ * panel folded away, <1024 bottom bar.
+ */
+@layer components {
+  .sr-only {
+    position: absolute;
+    width: 1px;
+    height: 1px;
+    overflow: hidden;
+    clip-path: inset(50%);
+    white-space: nowrap;
+  }
+
+  /* Rail */
+  .side-brand {
+    text-decoration: none;
+  }
+  .side-text {
+    min-width: 0;
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+  }
+  .side-recent {
+    display: flex;
+    flex-direction: column;
+    gap: 1px;
+    margin-top: 14px;
+  }
+  .side-label {
+    padding: 4px 20px 6px;
+    font-size: var(--w-font-micro);
+    font-weight: 600;
+    letter-spacing: 0.04em;
+    color: var(--w-text-muted);
+  }
+  .side-group {
+    min-height: 36px;
+  }
+  .side-emoji {
+    font-size: 16px;
+  }
+  .side-foot {
+    display: flex;
+    flex-direction: column;
+    gap: 2px;
+    margin-top: 8px;
+    border-top: 1px solid var(--w-border);
+    padding-top: 8px;
+  }
+  .side-toggle {
+    width: 100%;
+    border: 0;
+    background: transparent;
+    text-align: start;
+    cursor: pointer;
+  }
+  .app-shell {
+    transition: grid-template-columns var(--w-duration-normal) var(--w-ease-out);
+  }
+  .app[data-rail='collapsed'] .app-shell {
+    grid-template-columns: 68px minmax(0, 1fr);
+  }
+  .app[data-rail='collapsed'] .side-text,
+  .app[data-rail='collapsed'] .side-label {
+    display: none;
+  }
+  .app[data-rail='collapsed'] .side-link,
+  .app[data-rail='collapsed'] .side-brand {
+    justify-content: center;
+    padding-inline: 0;
+  }
+  @media (min-width: 1024px) and (max-width: 1279px) {
+    .app-shell,
+    .app[data-rail='open'] .app-shell {
+      grid-template-columns: 68px minmax(0, 1fr);
+    }
+    .side-text,
+    .side-label,
+    .side-toggle {
+      display: none;
+    }
+    .side-link,
+    .side-brand {
+      justify-content: center;
+      padding-inline: 0;
+    }
+  }
+
+  /* Top bar search trigger */
+  .search-trigger {
+    cursor: pointer;
+    height: 38px;
+    text-align: start;
+    font: inherit;
+    font-size: var(--w-font-caption);
+  }
+  .search-trigger:hover {
+    border-color: var(--w-border-strong);
+    color: var(--w-text);
+  }
+  .search-text {
+    flex: 1;
+    min-width: 0;
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+  }
+  kbd {
+    direction: ltr;
+    unicode-bidi: isolate;
+    border: 1px solid var(--w-border-strong);
+    border-bottom-width: 2px;
+    border-radius: 6px;
+    background: var(--w-surface);
+    padding: 1px 6px;
+    font: inherit;
+    font-size: var(--w-font-micro);
+    font-weight: 600;
+    color: var(--w-text-muted);
+  }
+  .only-wide {
+    display: inline-grid;
+  }
+
+  /* Page header */
+  .page-head-text {
+    min-width: 0;
+  }
+  .page-head-actions {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+  }
+
+  /* Group tab bar: tabs, two destinations and the ⋮ in one row */
+  .tabbar {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    margin-bottom: 16px;
+  }
+  .tabbar .tabs {
+    margin-bottom: 0;
+    min-width: 0;
+  }
+  .tabs-inner {
+    display: flex;
+    flex: none;
+    gap: 2px;
+  }
+  .tabs > a.tab {
+    text-decoration: none;
+    color: var(--w-text-muted);
+  }
+  .tabs > a.tab:hover {
+    color: var(--w-text);
+  }
+  .tabbar-end {
+    display: flex;
+    align-items: center;
+    gap: 2px;
+    margin-inline-start: auto;
+  }
+  .tabbar-end .acct-menu {
+    min-width: 200px;
+  }
+  /* Side panels */
+  .group-panel,
+  .home-panel {
+    display: flex;
+    flex-direction: column;
+    gap: 22px;
+    background: var(--w-bg);
+  }
+  .gp-head {
+    margin: 0 0 8px;
+    font-size: var(--w-font-micro);
+    font-weight: 600;
+    letter-spacing: 0.04em;
+    color: var(--w-text-muted);
+  }
+  .gp-list {
+    margin: 0;
+    padding: 0;
+    list-style: none;
+  }
+  .gp-row {
+    display: flex;
+    align-items: baseline;
+    gap: 10px;
+    border-top: 1px solid var(--w-border);
+    padding: 9px 0;
+    font-size: var(--w-font-caption);
+  }
+  .gp-row:first-child {
+    border-top: 0;
+  }
+  .gp-square {
+    margin: 0;
+    font-size: var(--w-font-caption);
+  }
+  .gp-settle {
+    width: 100%;
+    margin-top: 12px;
+    justify-content: center;
+  }
+  .gp-link {
+    display: inline-block;
+    margin-top: 6px;
+    font-size: var(--w-font-caption);
+    font-weight: 600;
+    color: var(--w-brand);
+  }
+  .home-panel .panel {
+    max-width: none;
+  }
+  /* Under 1280 the panel gives way to a one-line strip inside the page. */
+  .gp-inline {
+    display: flex;
+    align-items: center;
+    gap: 12px;
+    margin: -6px 0 14px;
+    font-size: var(--w-font-caption);
+  }
+  .gp-inline .btn {
+    flex: none;
+  }
+  @media (min-width: 1280px) {
+    .gp-inline {
+      display: none;
+    }
+  }
+  @media (max-width: 1279px) {
+    .group-panel {
+      display: none;
+    }
+  }
+  .home-panel .tile-emoji {
+    display: none;
+  }
+
+  /* Home: the photo is a contained banner holding the title, not a layer behind the cards */
+  .scenic {
+    inset-block-start: 24px;
+    inset-inline: 28px;
+    height: 96px;
+    border-radius: var(--w-radius-xxl);
+  }
+  @media (min-width: 1280px) {
+    .scenic {
+      inset-inline-end: calc(320px + 28px);
+    }
+  }
+  @media (max-width: 1023px) {
+    .scenic {
+      inset-inline: 18px;
+      inset-block-start: 20px;
+    }
+  }
+  @media (max-width: 599px) {
+    .scenic {
+      inset-inline: 16px;
+      inset-block-start: 16px;
+    }
+  }
+  .scenic::before {
+    background: linear-gradient(to top, rgb(0 0 0 / 0.55), rgb(0 0 0 / 0.1));
+  }
+  .scenic::after {
+    display: none;
+  }
+  .app-body:has(> .scenic) .page-head {
+    display: flex;
+    align-items: flex-end;
+    height: 96px;
+    margin-bottom: 18px;
+    padding: 0 20px 14px;
+  }
+
+  /* Command palette */
+  dialog.dlg.palette {
+    margin-block: 12vh auto;
+    inline-size: min(640px, calc(100vw - 32px));
+  }
+  dialog.dlg.palette .dlg-body {
+    display: block;
+    padding: 0;
+  }
+  dialog.dlg.palette h2 {
+    position: absolute;
+    width: 1px;
+    height: 1px;
+    overflow: hidden;
+    clip-path: inset(50%);
+  }
+  .palette-input {
+    box-sizing: border-box;
+    width: 100%;
+    border: 0;
+    border-bottom: 1px solid var(--w-border);
+    background: transparent;
+    padding: 16px 18px;
+    font-size: 16px;
+    color: var(--w-text);
+  }
+  .palette-input:focus-visible {
+    outline: none;
+    box-shadow: inset 0 -2px 0 var(--w-brand);
+  }
+  .palette-list {
+    max-height: min(52dvh, 420px);
+    overflow-y: auto;
+    padding: 6px 8px 10px;
+  }
+  .palette-head {
+    padding: 10px 10px 4px;
+    font-size: var(--w-font-micro);
+    font-weight: 600;
+    letter-spacing: 0.04em;
+    color: var(--w-text-muted);
+  }
+  .palette-opt {
+    display: flex;
+    align-items: baseline;
+    justify-content: space-between;
+    gap: 12px;
+    border-radius: var(--w-radius-sm);
+    padding: 9px 10px;
+    font-size: var(--w-font-caption);
+    cursor: pointer;
+  }
+  .palette-opt[data-active] {
+    background: var(--w-brand-soft);
+  }
+  .palette-hint {
+    flex: none;
+    color: var(--w-text-muted);
+  }
+  .palette-empty {
+    padding: 18px 10px;
+    text-align: center;
+  }
+  @media (max-width: 1023px) {
+    dialog.dlg.palette {
+      margin-block: auto 0;
+    }
+  }
+
+  /* Shortcuts sheet */
+  .sc-list {
+    margin: 0;
+  }
+  .sc-row {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 16px;
+    border-top: 1px solid var(--w-border);
+    padding: 9px 0;
+    font-size: var(--w-font-caption);
+  }
+  .sc-row:first-child {
+    border-top: 0;
+  }
+  .sc-row dt {
+    display: flex;
+    gap: 4px;
+    order: 2;
+  }
+  .sc-row dd {
+    margin: 0;
+  }
+}
+
+@media (max-width: 1023px) {
+  .only-wide {
+    display: none;
+  }
+}
+
+@layer components {
+  .dlg-close {
+    position: absolute;
+    inset-block-start: 12px;
+    inset-inline-end: 12px;
+  }
 }

@@ -16,8 +16,10 @@ import { useCallback, useEffect, useRef, type ReactNode } from 'react';
 import { AppState } from 'react-native';
 
 import {
+  CategoryId,
   coerceRecentCount,
   format as formatMoney,
+  minorUnitScale,
   money as toMoney,
   parseWatchToPhone,
   resolveWatchQuickAdd,
@@ -36,7 +38,6 @@ import { useStrings } from '@/i18n';
 import { useAuth } from '@/lib/auth';
 import { useDefaultCurrency } from '@/lib/currency';
 import { useRecentCount } from '@/lib/recentCount';
-import { parseVoiceExpenses, type VoiceGroupRef } from '@/lib/voiceExpense';
 import { useSync } from '@/sync';
 import {
   agentCall,
@@ -48,9 +49,11 @@ import {
 import { captureLocationIfGranted } from '@/lib/location';
 import {
   CLIP_TIMEOUT_MS,
+  captureDay,
+  captureWhere,
   clipFailure,
+  outcomeFromTranscript,
   parseWatchClip,
-  placeForCapture,
   processClip,
   withTimeout,
   type WatchClip,
@@ -102,9 +105,39 @@ export function buildRecentItems(
           })
         : '',
       whenText: relativeTime(opts.locale, row.created_at, opts.now),
+      ...repeatOf(row, parsed, opts.fallbackCurrency),
     };
   });
 }
+
+/**
+ * An expense the watch can add again in one tap: one that was added, has a name,
+ * and a whole amount (Quick add sends whole units, so ₹12.50 is not offered).
+ */
+function repeatOf(
+  row: RecentActivityRow,
+  parsed: { amount: bigint; currency: string } | null,
+  homeCurrency: string,
+): Partial<WatchRecentItem> {
+  const note = typeof row.payload.description === 'string' ? row.payload.description.trim() : '';
+  if (row.verb !== 'added' || !note || !parsed || parsed.amount <= 0n) return {};
+  // The phone re-books a quickAdd in its own currency, so a USD row repeated
+  // on an INR phone would come back as INR — offer only home-currency repeats.
+  if (parsed.currency.toUpperCase() !== homeCurrency.toUpperCase()) return {};
+  const scale = minorUnitScale(parsed.currency);
+  if (parsed.amount % scale !== 0n) return {};
+  return {
+    repeatNote: note.slice(0, 80),
+    repeatAmount: String(parsed.amount / scale),
+    repeatCurrency: parsed.currency,
+    ...(row.category?.key && (Object.values(CategoryId) as string[]).includes(row.category.key)
+      ? { repeatCategory: row.category.key }
+      : {}),
+  };
+}
+
+/** Marks a capture as made on the watch (Review shows a ⌚ tag), as `source: 'sms'` marks bank messages. */
+const WATCH_SOURCE = { source: 'watch' } as const;
 
 export function WatchBridgeProvider({ children }: { children?: ReactNode }) {
   const createCapture = useCreateCapture();
@@ -169,6 +202,8 @@ export function WatchBridgeProvider({ children }: { children?: ReactNode }) {
       t: 'settings',
       recentCount: coerceRecentCount(s.count),
       currency: s.defaultCurrency,
+      // Free records nothing: the watch dictates and sends text, which needs no Waves in front here.
+      audioVoice: s.agentEnabled,
     });
   }, []);
 
@@ -259,13 +294,25 @@ export function WatchBridgeProvider({ children }: { children?: ReactNode }) {
     t.captures.unassigned,
   ]);
 
-  // Subscribe once. Everything the handler needs comes from the refs above.
+  // Subscribe once someone is signed in. Everything the handler needs comes from the refs
+  // above. Until then nothing listens, so the native side keeps every watch expense on
+  // disk instead of handing it to a handler that has no account to save it to.
+  const signedIn = Boolean(session?.user?.id);
   useEffect(() => {
-    if (!watchAvailable()) return;
+    if (!watchAvailable() || !signedIn) return;
 
     const unsubscribe = onWatchMessage((raw) => {
       const msg = parseWatchToPhone(raw);
-      if (!msg) return;
+      if (!msg) {
+        // An expense this phone cannot read (a newer or older relay version, or a
+        // malformed one) is answered, never dropped in silence: the watch then
+        // warns instead of showing "Sent" for something that was not saved.
+        const kind = (raw as { t?: unknown } | null)?.t;
+        if (kind === 'quickAdd' || kind === 'voiceAdd') {
+          sendToWatch({ t: 'ack', ok: false, error: 'unsupported' });
+        }
+        return;
+      }
       sendSettings();
       void (async () => {
         const s = stateRef.current;
@@ -282,8 +329,11 @@ export function WatchBridgeProvider({ children }: { children?: ReactNode }) {
                 amount: booked.amountMinor,
                 currency: booked.currency,
                 description: msg.note,
-                expenseDate: localDate(Date.now()),
+                ...(msg.category ? { category: msg.category } : {}),
+                expenseDate: captureDay(msg, localDate(Date.now())),
                 rawText: msg.note || null,
+                location: await captureWhere(msg, captureLocationIfGranted),
+                parsed: WATCH_SOURCE,
               });
               // No recent relay here: the write is only queued at this point,
               // so the list would still be the pre-write one. The effect above
@@ -292,38 +342,35 @@ export function WatchBridgeProvider({ children }: { children?: ReactNode }) {
               break;
             }
             case 'voiceAdd': {
-              const refs: VoiceGroupRef[] = s.groups.map((g) => ({ id: g.id, name: g.name }));
-              const result = parseVoiceExpenses(msg.transcript, refs);
-              const items = result.items.filter((item) => item.amountMinor > 0n);
-              // "Madan paid 500": a capture has nowhere to keep who paid, and the
-              // wrist cannot ask — so it is not booked as the wearer's own.
-              if (result.intent?.payer.explicit && result.intent.payer.kind === 'member') {
+              // Every sentence lands in Review — with its amounts when they
+              // were heard, else as the sentence ("amount unknown"), and with
+              // a group it named pre-selected. Nothing is filed from the wrist.
+              const outcome = outcomeFromTranscript(msg.transcript, {
+                groups: s.groups.map((g) => ({ id: g.id, name: g.name })),
+                defaultCurrency: s.defaultCurrency,
+                locale: s.locale,
+              });
+              if (outcome.captures.length === 0) {
                 sendToWatch({ t: 'ack', ok: false, error: 'no-amount' });
                 break;
               }
-              if (items.length === 0) {
-                sendToWatch({ t: 'ack', ok: false, error: 'no-amount' });
-                break;
-              }
-              // Always land as unassigned captures — the safe group-less path;
-              // the person tags a destination later on the phone. Group-target
-              // routing from the wrist is a later refinement.
-              //
               // The single-expense case (the common one) reuses the watch id as
               // the capture id, so a replayed utterance is idempotent. A
               // multi-expense utterance keeps server-generated ids — a replay of
               // that rarer case can duplicate, a documented v1 limitation.
-              const single = items.length === 1;
-              const location = await placeForCapture(captureLocationIfGranted);
-              for (const item of items) {
+              const single = outcome.captures.length === 1;
+              const location = await captureWhere(msg, captureLocationIfGranted);
+              for (const item of outcome.captures) {
                 await createRef.current.mutateAsync({
                   captureId: single ? msg.id : undefined,
                   amount: item.amountMinor,
-                  currency: item.currency ?? s.defaultCurrency,
+                  currency: item.currency,
                   description: item.note,
-                  expenseDate: localDate(Date.now()),
+                  expenseDate: captureDay(msg, localDate(Date.now())),
                   rawText: msg.transcript,
                   location,
+                  ...(item.targetGroupId ? { targetGroupId: item.targetGroupId } : {}),
+                  parsed: { ...WATCH_SOURCE, voiceTranscript: msg.transcript },
                 });
               }
               sendToWatch({ t: 'ack', ok: true });
@@ -348,8 +395,8 @@ export function WatchBridgeProvider({ children }: { children?: ReactNode }) {
     });
 
     return unsubscribe;
-    // `relayRecent` and `sendSettings` are stable: this subscribes exactly once.
-  }, [relayRecent, sendSettings]);
+    // `relayRecent` and `sendSettings` are stable: this subscribes once per sign-in.
+  }, [relayRecent, sendSettings, signedIn]);
 
   // A voice clip recorded on the watch arrives as a file. Transcribe it (Pro:
   // the voice-agent; otherwise on this phone), save what it says the way a
@@ -358,12 +405,16 @@ export function WatchBridgeProvider({ children }: { children?: ReactNode }) {
   const handledClips = useRef(new Map<string, unknown>());
   /** Clips that arrived while the app was not in the foreground (free path only). */
   const deferredClips = useRef<WatchClip[]>([]);
+  const nudgeText = useRef({ title: '', body: '' });
+  useEffect(() => {
+    nudgeText.current = { title: t.captures.watchWaitingTitle, body: t.captures.watchWaitingBody };
+  });
   const runClip = useRef<(clip: WatchClip) => void>(() => undefined);
   useEffect(() => {
     runClip.current = (clip) => {
       void (async () => {
         const s = stateRef.current;
-        const today = localDate(Date.now());
+        const today = captureDay(clip.where, localDate(Date.now()));
         try {
           // Bounded, so a recogniser that never answers still ends in an answer.
           const outcome = await withTimeout(
@@ -382,7 +433,7 @@ export function WatchBridgeProvider({ children }: { children?: ReactNode }) {
             clipFailure('failed'),
           );
           const single = outcome.captures.length === 1;
-          const location = await placeForCapture(captureLocationIfGranted);
+          const location = await captureWhere(clip.where, captureLocationIfGranted);
           for (const item of outcome.captures) {
             await createRef.current.mutateAsync({
               captureId: single ? clip.id : undefined,
@@ -392,6 +443,8 @@ export function WatchBridgeProvider({ children }: { children?: ReactNode }) {
               expenseDate: today,
               rawText: outcome.rawText,
               location,
+              ...(item.targetGroupId ? { targetGroupId: item.targetGroupId } : {}),
+              parsed: WATCH_SOURCE,
             });
           }
           const reply = { t: 'voiceResult', id: clip.id, ...outcome.result } as const;
@@ -444,6 +497,11 @@ export function WatchBridgeProvider({ children }: { children?: ReactNode }) {
       // and wrongly tell the watch so): hold the clip until the app is in front.
       if (!stateRef.current.agentEnabled && AppState.currentState !== 'active') {
         deferredClips.current.push(clip);
+        // Nothing on the phone said a watch expense was waiting; the watch just sat on "Queued".
+        if (deferredClips.current.length === 1)
+          void import('@/lib/watch/nudge').then((m) =>
+            m.nudgeOpenWaves(nudgeText.current.title, nudgeText.current.body),
+          );
         return;
       }
       runClip.current(clip);

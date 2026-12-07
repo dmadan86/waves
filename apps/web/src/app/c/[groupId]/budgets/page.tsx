@@ -3,11 +3,13 @@
 import { useMemo, useState } from 'react';
 import { useParams } from 'next/navigation';
 
-import { materialiseCompanyProjects, MutationKind } from '@waves/core';
+import { materialiseCompanyProjects, MutationKind, validPoolReason } from '@waves/core';
 
 import { CompanyFrame } from '@/components/CompanyFrame';
 import { ErrorLine, Page, toMinor, useAction, useMoney } from '@/components/company/Bits';
 import { useStrings } from '@/i18n-context';
+import { b58 } from '@/lib/company/b58Strings';
+import { useLocalized } from '@/lib/company/localized';
 import { usePoolBalance } from '@/lib/company/pool';
 import {
   memberName,
@@ -49,22 +51,29 @@ function ManagerRow({
   const [open, setOpen] = useState(false);
   const [amount, setAmount] = useState('');
   const [note, setNote] = useState('');
+  const [kind, setKind] = useState<'allocation' | 'pool_return' | 'pool_adjustment'>('allocation');
+  const [minus, setMinus] = useState(false);
+  const s = useLocalized(b58);
+  const needsReason = kind !== 'allocation';
 
   const give = (): Promise<boolean> =>
     action.run(async () => {
       const minor = toMinor(amount, view.currency);
       if (minor <= 0n) throw new Error('amount');
+      if (needsReason && !validPoolReason(note)) throw new Error('reason');
       await mutate(MutationKind.CompanyPoolPost, groupId, {
         entryId: crypto.randomUUID(),
         managerId: manager.id,
-        kind: 'allocation',
-        amountMinor: minor.toString(),
+        kind,
+        amountMinor: (kind === 'pool_adjustment' && minus ? -minor : minor).toString(),
         projectId: null,
         occurredOn: todayIso(),
         reason: note.trim() || null,
       });
       setAmount('');
       setNote('');
+      setKind('allocation');
+      setMinus(false);
       setOpen(false);
       onGiven();
     });
@@ -91,6 +100,27 @@ function ManagerRow({
             void give();
           }}
         >
+          <select
+            value={kind}
+            aria-label={s.cashAction}
+            onChange={(event) => setKind(event.target.value as typeof kind)}
+          >
+            <option value="allocation">{b.give}</option>
+            <option value="pool_return">{s.takeBack}</option>
+            <option value="pool_adjustment">{s.correctCash}</option>
+          </select>{' '}
+          {kind === 'pool_adjustment' ? (
+            <>
+              <select
+                value={minus ? '-' : '+'}
+                aria-label={s.correctCash}
+                onChange={(event) => setMinus(event.target.value === '-')}
+              >
+                <option value="+">{s.plus}</option>
+                <option value="-">{s.minus}</option>
+              </select>{' '}
+            </>
+          ) : null}
           <input
             type="number"
             min="0"
@@ -103,11 +133,16 @@ function ManagerRow({
           <input
             value={note}
             onChange={(event) => setNote(event.target.value)}
-            placeholder={b.giveNote}
-            aria-label={b.giveNote}
+            placeholder={needsReason ? s.reasonRequired : b.giveNote}
+            aria-label={needsReason ? s.reasonRequired : b.giveNote}
+            required={needsReason}
             maxLength={500}
           />{' '}
-          <button type="submit" className="btn brand" disabled={action.busy || !amount}>
+          <button
+            type="submit"
+            className="btn brand"
+            disabled={action.busy || !amount || (needsReason && !validPoolReason(note))}
+          >
             {b.giveSave}
           </button>
           <ErrorLine message={action.error} />

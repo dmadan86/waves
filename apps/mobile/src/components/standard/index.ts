@@ -11,6 +11,7 @@ export { MonthSwitcher } from './MonthSwitcher';
 export { RowTile } from './RowTile';
 export { SummaryCard } from './SummaryCard';
 export { ValueTick } from './ValueTick';
+export { DoneMoment, SaveMomentButton, SaveMorph, useSaveMoment } from './DoneMoment';
 export { LIST_TILE, ListCard, ListItem, ListPill } from './ListItem';
 export {
   ListRow,

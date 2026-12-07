@@ -21,6 +21,7 @@ import type { Session, SupabaseClient } from '@supabase/supabase-js';
 import {
   AuthMethod,
   buildExpenseWriteBody,
+  groupMuteId,
   checkPassword,
   OAuthMethod,
   planAuth,
@@ -45,6 +46,9 @@ import type {
   InvitePreview,
   Member,
   Settlement,
+  SettlementProof,
+  PendingClaim,
+  ClaimVerdict,
 } from './types';
 import {
   coarseMethod,
@@ -88,6 +92,7 @@ const GROUP_ROW_COLUMNS = `
   id, name, type, country_code, default_currency, simplify_debts, convert_to_group_currency,
   cover_emoji, cover_color, photo_path, units,
   start_date, end_date, time_zone, budget_minor, budget_currency,
+  description, custom_tag, event_template, ledger_mode, category_budgets,
   archived_at, created_at, updated_seq
 `;
 
@@ -119,6 +124,7 @@ const EXPENSE_COLUMNS = `
   currentVersion:expense_versions!expenses_current_version_id_fkey (
     id, version_no, description, category, category_meta, expense_date, currency, amount,
     split_type, split_params, location, receipt_id, receipt_share_url, fx, reimbursable,
+    payment_method, notes,
     payers:expense_payers ( member_id, amount ),
     shares:expense_shares ( member_id, amount )
   )
@@ -126,7 +132,8 @@ const EXPENSE_COLUMNS = `
 
 const GROUP_RECURRING_COLUMNS = `
   id, group_id, created_by, description, category, currency, amount, cadence, interval,
-  second_day, anchor_date, next_date, end_date, status, last_generated_on
+  second_day, anchor_date, next_date, end_date, status, last_generated_on,
+  split_params, payers, shares, notes
 `;
 
 const PLAN_ITEM_COLUMNS = `
@@ -479,7 +486,7 @@ export function createWavesClient({ supabase, r2Enabled = false }: WavesClientOp
         supabase
           .from('groups')
           .select(
-            'id, name, type, cover_emoji, default_currency, simplify_debts, convert_to_group_currency, units',
+            'id, name, type, cover_emoji, default_currency, simplify_debts, convert_to_group_currency, units, fx_rates',
           )
           .eq('id', groupId)
           // Null for a deleted group rather than a row that opens: RLS still
@@ -659,6 +666,21 @@ export function createWavesClient({ supabase, r2Enabled = false }: WavesClientOp
       });
     },
 
+    /** One category's cap on the trip; a null amount clears it. Admin only (the RPC checks). */
+    async setCategoryBudget(input: {
+      groupId: string;
+      category: string;
+      amountMinor: bigint | null;
+      currency?: string | null;
+    }): Promise<void> {
+      await rpc<null>('waves_set_category_budget', {
+        p_group_id: input.groupId,
+        p_category: input.category,
+        p_amount_minor: input.amountMinor === null ? null : input.amountMinor.toString(),
+        p_currency: input.currency ?? null,
+      });
+    },
+
     /** Tick it off, or un-tick it. Done means somebody did the thing, not paid for it. */
     async setPlanItemDone(itemId: string, done: boolean): Promise<void> {
       await rpc<null>('waves_update_plan_item', { p_item_id: itemId, p_done: done });
@@ -790,16 +812,15 @@ export function createWavesClient({ supabase, r2Enabled = false }: WavesClientOp
      *
      * Addressed by *subject* (the expense or settlement), not by path: the edge
      * function re-checks that the caller is a party to it before signing, so a
-     * leaked key is not a readable object. These live only on R2, so with R2 off
-     * there is nothing to resolve and this answers null rather than reaching for
-     * a bucket that would not gate the read.
+     * leaked key is not a readable object. These live only on R2, so the flag
+     * does not apply: they always go through the edge function.
      */
     async restrictedImageUrl(
       bucket: string,
       subjectId: string,
       path: string | null,
     ): Promise<string | null> {
-      if (!path || !r2Enabled) return null;
+      if (!path) return null;
       try {
         const { data, error } = await supabase.functions.invoke('r2-sign', {
           body: { action: 'get', bucket, subjectId, path },
@@ -1012,6 +1033,8 @@ export function createWavesClient({ supabase, r2Enabled = false }: WavesClientOp
       emoji?: string | null;
       simplify?: boolean;
       country?: string | null;
+      /** A caller-minted id, so a retry after a lost reply returns the same group. */
+      groupId?: string | null;
     }): Promise<string> {
       return rpc<string>('waves_create_group', {
         p_name: input.name?.trim() || null,
@@ -1019,7 +1042,7 @@ export function createWavesClient({ supabase, r2Enabled = false }: WavesClientOp
         p_currency: input.currency,
         p_emoji: input.emoji ?? null,
         p_simplify: input.simplify ?? true,
-        p_group_id: null,
+        p_group_id: input.groupId ?? null,
         p_photo_path: null,
         p_country: input.country ?? null,
         p_creator_member_id: null,
@@ -1053,6 +1076,13 @@ export function createWavesClient({ supabase, r2Enabled = false }: WavesClientOp
         archived_at: string | null;
         start_date: string | null;
         end_date: string | null;
+        description: string | null;
+        custom_tag: string | null;
+        cover_color: string | null;
+        event_template: string | null;
+        photo_path: string | null;
+        /** `split` or `pool` (household Share-it mode); admin-only. */
+        ledger_mode: 'split' | 'pool';
         /** Admin-only; the server validates the shape. */
         units: GroupUnits | null;
       }>,
@@ -1080,6 +1110,105 @@ export function createWavesClient({ supabase, r2Enabled = false }: WavesClientOp
       if (!data || (data as unknown[]).length === 0) {
         throw new WavesApiError('The group changed since it was opened.', 'stale_revision');
       }
+    },
+
+    /** Whether the signed-in person muted pushes for this group (their own, never shared). */
+    async groupMuted(groupId: string, ownerId: string): Promise<boolean> {
+      const { data, error } = await supabase
+        .from('group_mutes')
+        .select('id')
+        .eq('owner_user_id', ownerId)
+        .eq('group_id', groupId)
+        .is('deleted_at', null)
+        .limit(1);
+      if (error) throw new WavesApiError(String((error as { message?: string }).message ?? error));
+      return (data ?? []).length > 0;
+    },
+
+    /**
+     * Mute or unmute one group for the signed-in person. The row id is the
+     * phone's `groupMuteId(owner, group)` so both ends converge on one row; an
+     * unmute is a soft tombstone, never a delete (RLS grants no DELETE).
+     */
+    async setGroupMuted(groupId: string, ownerId: string, muted: boolean): Promise<void> {
+      const id = groupMuteId(ownerId, groupId);
+      const { error } = await supabase.from('group_mutes').upsert(
+        {
+          id,
+          owner_user_id: ownerId,
+          group_id: groupId,
+          deleted_at: muted ? null : new Date().toISOString(),
+        },
+        { onConflict: 'id' },
+      );
+      if (error) throw new WavesApiError(String((error as { message?: string }).message ?? error));
+    },
+
+    /** May a real photo be set here? A paid feature: true when anyone in the group is paid. */
+    async canUploadGroupPhoto(groupId: string): Promise<boolean> {
+      return (await rpc<boolean>('waves_can_upload_group_photo', { p_group_id: groupId })) === true;
+    },
+
+    /** Turn "settle in the group's currency" on or off (admin; refused with unconverted bills). */
+    setGroupConvert(groupId: string, on: boolean): Promise<void> {
+      return rpc<void>('waves_set_group_convert', { p_group_id: groupId, p_on: on });
+    },
+
+    /** What an admin of this group has been asked ("this is me" claims). Empty for anybody else. */
+    async memberClaims(groupId: string): Promise<PendingClaim[]> {
+      return (
+        (await rpc<PendingClaim[] | null>('waves_group_member_claims', {
+          p_group_id: groupId,
+        })) ?? []
+      );
+    },
+
+    /** An admin answering a claim; approving moves the placeholder, with its history, to the person. */
+    async decideMemberClaim(claimId: string, approve: boolean): Promise<ClaimVerdict> {
+      return (
+        (await rpc<ClaimVerdict | null>('waves_decide_member_claim', {
+          p_claim_id: claimId,
+          p_approve: approve,
+        })) ?? { ok: false }
+      );
+    },
+
+    /** "This is me": a member asks for the placeholder added for them. */
+    async claimMemberAsMe(memberId: string): Promise<ClaimVerdict> {
+      return (
+        (await rpc<ClaimVerdict | null>('waves_claim_member_as_me', { p_member_id: memberId })) ?? {
+          ok: false,
+        }
+      );
+    },
+
+    /** The live payment proofs on one settlement (party-only; empty with R2 off). */
+    async settlementProofs(settlementId: string): Promise<SettlementProof[]> {
+      const { data, error } = await supabase
+        .from('settlement_proofs')
+        .select('id, settlement_id, group_id, uploader_member_id, storage_path, created_at')
+        .eq('settlement_id', settlementId)
+        .is('deleted_at', null)
+        .order('created_at', { ascending: true });
+      if (error) throw new WavesApiError(String((error as { message?: string }).message ?? error));
+      return (data ?? []) as SettlementProof[];
+    },
+
+    /** Record an uploaded proof (the object must already be committed by `putImage`). */
+    attachSettlementProof(input: {
+      settlementId: string;
+      storagePath: string;
+      proofId?: string | null;
+    }): Promise<string> {
+      return rpc<string>('waves_attach_settlement_proof', {
+        p_settlement_id: input.settlementId,
+        p_storage_path: input.storagePath,
+        p_proof_id: input.proofId ?? null,
+      });
+    },
+
+    removeSettlementProof(proofId: string): Promise<void> {
+      return rpc<void>('waves_remove_settlement_proof', { p_proof_id: proofId });
     },
 
     /**

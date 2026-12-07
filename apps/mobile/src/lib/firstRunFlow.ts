@@ -13,12 +13,6 @@ import { useSyncExternalStore } from 'react';
 import { rememberOnboardingSeen } from '@/lib/onboardingSeen';
 import { parseVoiceExpenses } from '@/lib/voiceExpense';
 
-export const INTENTS = ['trip', 'flat', 'family', 'couple', 'own'] as const;
-export type Intent = (typeof INTENTS)[number];
-
-export const isIntent = (value: unknown): value is Intent =>
-  typeof value === 'string' && (INTENTS as readonly string[]).includes(value);
-
 export type FirstRunDecision = 'wait' | 'show' | 'skip' | 'mark-existing';
 
 /** After this long, let the app render while the first sync continues. */
@@ -57,51 +51,19 @@ export const isInviteRoute = (path: string): boolean =>
   path === '/join' || path.startsWith('/join?') || path.startsWith('/r/');
 
 /**
- * Whether the device-level intro cards cover the app right now. Never on the
- * join screen or a short invite link: the cards used to pop up as the session
- * landed, swallowing the first Join tap. They wait until the person has left
- * the invite (joining takes them to the group), and are still shown then.
+ * The intro cards no longer cover the app on their own: everyone meets the
+ * first-run flow (`/start`) instead, and "What Waves does" in Settings opens the
+ * same cards on request. Kept as a function so the root layout's gate needs no edit.
  */
-export const shouldShowIntro = (input: {
+export const shouldShowIntro = (_input: {
   signedIn: boolean;
-  /** The intro's flag for this account; null until storage has answered. */
   introSeen: boolean | null;
   flow: FirstRunDecision;
   path: string;
-}): boolean =>
-  input.signedIn && input.introSeen !== true && input.flow !== 'show' && !isInviteRoute(input.path);
+}): boolean => false;
 
-/** Suggested group names, already in the person's language. */
-export interface IntentNames {
-  trip: string;
-  flat: string;
-  family: string;
-  couple: string;
-}
-
-const GROUP_FOR: Record<Exclude<Intent, 'own'>, { type: string; name: keyof IntentNames }> = {
-  trip: { type: 'trip', name: 'trip' },
-  flat: { type: 'home', name: 'flat' },
-  family: { type: 'other', name: 'family' },
-  couple: { type: 'couple', name: 'couple' },
-};
-
-/** The Personal tab; swap for the questionnaire route once that screen ships. */
-export const PERSONAL_ROUTE = '/me';
+/** Where the first run ends. */
 export const HOME_ROUTE = '/';
-
-/**
- * Where the flow ends. The first shared intent (in the order picked) makes a
- * group; only "my own money" opens Personal; nothing picked goes Home.
- */
-export function routeForIntents(intents: readonly Intent[], names: IntentNames): string {
-  const shared = intents.find((i): i is Exclude<Intent, 'own'> => i !== 'own');
-  if (shared) {
-    const { type, name } = GROUP_FOR[shared];
-    return `/new-group?type=${type}&name=${encodeURIComponent(names[name])}`;
-  }
-  return intents.includes('own') ? PERSONAL_ROUTE : HOME_ROUTE;
-}
 
 /** The sign-in's placeholder name is not a name anyone chose. */
 export const nameForField = (displayName: string | null | undefined): string => {

@@ -12,18 +12,25 @@ import {
 
 /** An in-memory ledger standing in for the database. */
 function fakeStore() {
-  const chats = new Map<number, { groupId: string; currency: string }>();
+  const chats = new Map<number, { groupId: string; currency: string; source: string | null }>();
+  const events: { name: string; props: Record<string, string | number> }[] = [];
+  let failEvents = false;
   const links = new Map<string, string>();
+  const tokens = new Map<string, string>();
   const members: (MemberRow & { groupId: string })[] = [];
   const expenses: (ApplyExpenseInput & { deleted?: boolean })[] = [];
   const store: Store = {
-    chat: async (id) => chats.get(id) ?? null,
-    createChat: async (id, _t, currency) => {
-      chats.set(id, { groupId: `g${id}`, currency });
+    chat: vi.fn(async (id) => chats.get(id) ?? null),
+    createChat: vi.fn(async (id, _t, currency, source) => {
+      chats.set(id, { groupId: `g${id}`, currency, source });
       return `g${id}`;
+    }),
+    recordEvent: async (name, props) => {
+      if (failEvents) throw Object.assign(new Error('db'), { code: '23514' });
+      events.push({ name, props });
     },
-    members: async (g) => members.filter((m) => m.groupId === g),
-    linkedMember: async (c, u) => links.get(`${c}:${u}`) ?? null,
+    members: vi.fn(async (g) => members.filter((m) => m.groupId === g)),
+    linkedMember: vi.fn(async (c, u) => links.get(`${c}:${u}`) ?? null),
     addGhost: async (c, g, u, name) => {
       const id = `m${members.length + 1}`;
       members.push({ id, name, groupId: g, isGhost: true, rail: null, handle: null });
@@ -31,6 +38,11 @@ function fakeStore() {
       return id;
     },
     expensesSince: async () => 0,
+    chatsCreatedSince: async () => chats.size,
+    joinToken: vi.fn(async (g) => {
+      tokens.set(g, tokens.get(g) ?? `tok-${g}`);
+      return tokens.get(g)!;
+    }),
     applyExpense: async (e) => {
       expenses.push(e);
     },
@@ -58,7 +70,16 @@ function fakeStore() {
       if (row) Object.assign(row, { rail, handle });
     },
   };
-  return { store, members, expenses };
+  return {
+    store,
+    members,
+    expenses,
+    events,
+    chats,
+    failEvents: () => {
+      failEvents = true;
+    },
+  };
 }
 
 let sent: { chat_id: number; text: string }[];
@@ -131,6 +152,15 @@ describe('telegram-bot webhook', () => {
     expect(members).toEqual([]);
   });
 
+  it('does no store lookups for ordinary group chat', async () => {
+    const { store } = fakeStore();
+    await handleTelegram(post(say('see you at 5')), deps(store));
+    expect(store.chat).not.toHaveBeenCalled();
+    expect(store.members).not.toHaveBeenCalled();
+    expect(store.linkedMember).not.toHaveBeenCalled();
+    expect(sent).toEqual([]);
+  });
+
   it('turns "I paid $300 for Airbnb" into an expense split among the chat, and replies', async () => {
     const { store, members, expenses } = fakeStore();
     const d = deps(store);
@@ -168,12 +198,12 @@ describe('telegram-bot webhook', () => {
     await handleTelegram(post(say('I paid 90 usd for taxi', 1, 'Madan', 1)), d);
     await handleTelegram(post(say('I paid 30 usd for snacks', 2, 'Sam', 2)), d);
     await handleTelegram(post(say('/balances', 2, 'Sam', 3)), d);
-    expect(sent.at(-1)?.text).toBe('Madan is owed 30 USD\nSam owes 30 USD');
+    expect(sent.at(-1)?.text).toContain('Madan is owed 30 USD\nSam owes 30 USD');
 
     await handleTelegram(post(say('/undo', 2, 'Sam', 4)), d);
     expect(sent.at(-1)?.text).toContain('Removed: Snacks');
     await handleTelegram(post(say('/balances', 2, 'Sam', 5)), d);
-    expect(sent.at(-1)?.text).toBe('Madan is owed 45 USD\nSam owes 45 USD');
+    expect(sent.at(-1)?.text).toContain('Madan is owed 45 USD\nSam owes 45 USD');
   });
 
   it('/settle lists payments and shows a pay handle once the payee shared one', async () => {
@@ -238,5 +268,212 @@ describe('telegram-bot webhook', () => {
     await handleTelegram(post(say('I paid 10 usd for tea', 999, 'Late', 2)), d);
     expect(sent.at(-1)?.text).toContain("can't add more");
     expect(members.some((m) => m.name === 'Late')).toBe(false);
+  });
+
+  it('creates new chats below the global daily cap', async () => {
+    const { store } = fakeStore();
+    await handleTelegram(post(say('/join')), deps(store, { TELEGRAM_MAX_NEW_CHATS_PER_DAY: '2' }));
+    expect(store.createChat).toHaveBeenCalledTimes(1);
+    expect(sent.at(-1)?.text).toContain('Added Madan');
+  });
+
+  it('replies with the busy message at the global daily cap', async () => {
+    const { store } = fakeStore();
+    // One existing chat means the next one reaches a cap of one.
+    await handleTelegram(
+      post(say('/join', 1, 'Madan', 1)),
+      deps(store, { TELEGRAM_MAX_NEW_CHATS_PER_DAY: '2' }),
+    );
+    const secondChat = say('/join', 2, 'Sam', 2);
+    secondChat.message!.chat.id = -200;
+    await handleTelegram(post(secondChat), deps(store, { TELEGRAM_MAX_NEW_CHATS_PER_DAY: '1' }));
+    expect(store.createChat).toHaveBeenCalledTimes(1);
+    expect(sent.at(-1)?.text).toBe('Waves is busy, please try again tomorrow');
+  });
+
+  it('honors the new chat cap environment override', async () => {
+    const { store } = fakeStore();
+    await handleTelegram(post(say('/join')), deps(store, { TELEGRAM_MAX_NEW_CHATS_PER_DAY: '0' }));
+    expect(store.createChat).toHaveBeenCalledTimes(1);
+    expect(sent.at(-1)?.text).toContain('Added Madan');
+  });
+
+  it('ends the recorded reply and /balances with a bot deep link, never a token', async () => {
+    const { store } = fakeStore();
+    const d = deps(store, { TELEGRAM_BOT_USERNAME: 'WavesBot' });
+    await handleTelegram(post(say('I paid 300 for Airbnb')), d);
+    const link = 'Open this in Waves: https://t.me/WavesBot?start=claim_-100';
+    expect(sent.at(-1)?.text).toContain(link);
+    await handleTelegram(post(say('/balances', 2)), d);
+    expect(sent.at(-1)?.text).toContain(link);
+    expect(sent.at(-1)?.text).not.toContain('/join#');
+    expect(store.joinToken).not.toHaveBeenCalled();
+  });
+
+  it('adds no claim line when the bot username is not configured', async () => {
+    const { store } = fakeStore();
+    await handleTelegram(post(say('/balances')), deps(store));
+    expect(sent.at(-1)?.text).toBe('Everyone is settled up.');
+  });
+
+  describe('private /start claim_<chat>', () => {
+    const env = { CLAIM_TOKEN_SECRET: 'k', TELEGRAM_BOT_USERNAME: 'WavesBot' };
+    const dm = (text: string, user: number): TgUpdate => ({
+      update_id: 9,
+      message: { text, from: { id: user, first_name: 'X' }, chat: { id: user, type: 'private' } },
+    });
+
+    it('gives the sender their own ghost link, and only theirs', async () => {
+      const { store } = fakeStore();
+      await handleTelegram(post(say('/join', 1, 'Madan', 1)), deps(store, env));
+      await handleTelegram(post(say('/join', 2, 'Sam', 2)), deps(store, env));
+      await handleTelegram(post(dm('/start claim_-100', 2)), deps(store, env));
+      const text = sent.at(-1)!.text;
+      expect(text).toContain('as Sam');
+      const [, claim] = /#(\S+)~(\S+)/.exec(text)!.slice(1);
+      const memberId = claim!.split('.')[0];
+      expect(memberId).toBe('m2');
+      expect(claim!.split('.')[1]).toBe('-100');
+    });
+
+    it('refuses someone who is not in that chat, and when no secret is set', async () => {
+      const { store } = fakeStore();
+      await handleTelegram(post(say('/join', 1)), deps(store, env));
+      await handleTelegram(post(dm('/start claim_-100', 77)), deps(store, env));
+      expect(sent.at(-1)?.text).toContain('could not find you');
+      await handleTelegram(post(dm('/start claim_-100', 1)), deps(store, {}));
+      expect(sent.at(-1)?.text).toContain('could not find you');
+    });
+
+    it('refuses once the member has an account', async () => {
+      const { store, members } = fakeStore();
+      await handleTelegram(post(say('/join', 1)), deps(store, env));
+      members[0]!.isGhost = false;
+      await handleTelegram(post(dm('/start claim_-100', 1)), deps(store, env));
+      expect(sent.at(-1)?.text).toContain('could not find you');
+    });
+  });
+
+  describe('first-party events', () => {
+    const env = { CLAIM_TOKEN_SECRET: 'k', TELEGRAM_BOT_USERNAME: 'WavesBot' };
+    const startgroup = (payload: string): TgUpdate => say(`/start ${payload}`, 1, 'Madan', 5);
+    const names = (events: { name: string }[]) => events.map((e) => e.name);
+
+    it('stores the startgroup payload as the chat source and records bot_chat_created', async () => {
+      const { store, events, chats } = fakeStore();
+      await handleTelegram(post(startgroup('reddit_dec-26')), deps(store));
+      expect(chats.get(-100)?.source).toBe('reddit_dec-26');
+      expect(events).toEqual([{ name: 'bot_chat_created', props: { source: 'reddit_dec-26' } }]);
+      // A later /start with another payload does not overwrite or recount.
+      await handleTelegram(post(startgroup('other')), deps(store));
+      expect(chats.get(-100)?.source).toBe('reddit_dec-26');
+      expect(events).toHaveLength(1);
+    });
+
+    it.each(['has space', 'x'.repeat(65), 'a/b', 'caf\u00e9'])(
+      'drops an unsafe payload (%s): no chat, no event, plain reply',
+      async (payload) => {
+        const { store, events, chats } = fakeStore();
+        await handleTelegram(post(startgroup(payload)), deps(store));
+        expect(chats.size).toBe(0);
+        expect(events).toEqual([]);
+        expect(sent).toHaveLength(1);
+      },
+    );
+
+    it('accepts a 64 character payload and a bare /start creates nothing', async () => {
+      const { store, chats } = fakeStore();
+      await handleTelegram(post(say('/start')), deps(store));
+      expect(chats.size).toBe(0);
+      await handleTelegram(post(startgroup('A'.repeat(64))), deps(store));
+      expect(chats.get(-100)?.source).toBe('A'.repeat(64));
+    });
+
+    it('says busy at the daily cap and records nothing', async () => {
+      const { store, events, chats } = fakeStore();
+      await handleTelegram(
+        post(startgroup('hn')),
+        deps(store, { TELEGRAM_MAX_NEW_CHATS_PER_DAY: '1' }),
+      );
+      chats.clear();
+      chats.set(-7, { groupId: 'g7', currency: 'USD', source: null });
+      events.length = 0;
+      await handleTelegram(
+        post(startgroup('hn')),
+        deps(store, { TELEGRAM_MAX_NEW_CHATS_PER_DAY: '1' }),
+      );
+      expect(sent.at(-1)?.text).toBe('Waves is busy, please try again tomorrow');
+      expect(events).toEqual([]);
+    });
+
+    it('records chat_created without a source, then member_joined and expense_recorded with it', async () => {
+      const { store, events } = fakeStore();
+      await handleTelegram(post(startgroup('hn')), deps(store));
+      await handleTelegram(post(say('/join', 1, 'Madan', 6)), deps(store));
+      await handleTelegram(post(say('/join', 2, 'Sam', 7)), deps(store));
+      await handleTelegram(post(say('/join', 2, 'Sam', 8)), deps(store));
+      await handleTelegram(post(say('I paid 300 for Airbnb', 1, 'Madan', 9)), deps(store));
+      expect(events).toEqual([
+        { name: 'bot_chat_created', props: { source: 'hn' } },
+        { name: 'bot_member_joined', props: { source: 'hn', via: 'join' } },
+        { name: 'bot_member_joined', props: { source: 'hn', via: 'join' } },
+        { name: 'bot_expense_recorded', props: { source: 'hn', members: 2 } },
+      ]);
+    });
+
+    it('a chat made by a first message has no source key', async () => {
+      const { store, events } = fakeStore();
+      await handleTelegram(post(say('/join')), deps(store));
+      expect(events[0]).toEqual({ name: 'bot_chat_created', props: {} });
+    });
+
+    it('a replayed update records no second expense event', async () => {
+      const { store, events } = fakeStore();
+      const real = store.applyExpense;
+      store.applyExpense = async (e) => {
+        await real(e);
+        return false;
+      };
+      await handleTelegram(post(say('I paid 300 for Airbnb')), deps(store));
+      expect(names(events)).not.toContain('bot_expense_recorded');
+    });
+
+    it('records bot_claim_opened only when a link is actually issued', async () => {
+      const { store, events } = fakeStore();
+      const dm = (user: number): TgUpdate => ({
+        update_id: 9,
+        message: {
+          text: '/start claim_-100',
+          from: { id: user, first_name: 'X' },
+          chat: { id: user, type: 'private' },
+        },
+      });
+      await handleTelegram(post(startgroup('hn')), deps(store, env));
+      await handleTelegram(post(say('/join')), deps(store, env));
+      await handleTelegram(post(dm(77)), deps(store, env));
+      expect(names(events)).not.toContain('bot_claim_opened');
+      await handleTelegram(post(dm(1)), deps(store, env));
+      expect(events.at(-1)).toEqual({ name: 'bot_claim_opened', props: { source: 'hn' } });
+    });
+
+    it('an event failure never breaks the reply or the write', async () => {
+      const { store, expenses, failEvents } = fakeStore();
+      failEvents();
+      const spy = vi.spyOn(console, 'error').mockImplementation(() => {});
+      await handleTelegram(post(say('/join')), deps(store, env));
+      expect(sent.at(-1)?.text).toContain('Added Madan');
+      await handleTelegram(post(say('I paid 300 for Airbnb', 1, 'Madan', 2)), deps(store, env));
+      expect(sent.at(-1)?.text).toContain('Recorded: Airbnb');
+      expect(expenses).toHaveLength(1);
+      expect(spy).toHaveBeenCalledWith('telegram-bot event failed', '23514');
+      spy.mockRestore();
+    });
+  });
+
+  it('/help links the privacy policy and the handler source', async () => {
+    const { store } = fakeStore();
+    await handleTelegram(post(say('/help')), deps(store));
+    expect(sent.at(-1)?.text).toContain('https://wavs.co.in/en/privacy');
+    expect(sent.at(-1)?.text).toContain('/supabase/functions/telegram-bot/handler.ts');
   });
 });

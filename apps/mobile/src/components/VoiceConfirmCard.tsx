@@ -19,7 +19,7 @@ import MaterialCommunityIcons from '@expo/vector-icons/MaterialCommunityIcons';
 import DateTimePicker, {
   DateTimePickerAndroid,
   type DateTimePickerEvent,
-} from '@react-native-community/datetimepicker';
+} from '@/components/standard/DatePicker';
 import { Platform, Pressable, ScrollView, TextInput, View } from 'react-native';
 
 import { currencySymbol, resolveCategory, sanitiseMinorInput } from '@waves/core';

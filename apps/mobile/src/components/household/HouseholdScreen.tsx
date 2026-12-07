@@ -155,10 +155,10 @@ export function HouseholdScreen({ groupId }: { groupId: string }) {
       someone: t.misc.someone,
       leftLabel: t.misc.memberLeft,
     });
-  const fmt = (minor: bigint): string =>
+  const fmt = (minor: bigint, inCurrency: string = currency): string =>
     hidden
       ? BALANCE_MASK
-      : compactAmount(formatParts(money(minor, currency as CurrencyCode), { locale }));
+      : compactAmount(formatParts(money(minor, inCurrency as CurrencyCode), { locale }));
 
   const live = useMemo(
     () => expenses.rows.filter((row) => row.currentVersion && !row.deleted_at),
@@ -323,8 +323,9 @@ export function HouseholdScreen({ groupId }: { groupId: string }) {
         : t.youOwe;
   const settled = ledger.groupSettled || myBalance === 0n;
   // "You owe Priya 500", not just "You owe": name the one person when there is only one.
-  const other = soleCounterparty(ledger.transfers, ledger.myMemberId, currency);
-  const amountText = fmt(myBalance < 0n ? -myBalance : myBalance);
+  // `myBalance` is in `ledger.myCurrency` (another bucket when square in the group's).
+  const other = soleCounterparty(ledger.transfers, ledger.myMemberId, ledger.myCurrency);
+  const amountText = fmt(myBalance < 0n ? -myBalance : myBalance, ledger.myCurrency);
   const namedLine =
     other === null || settled
       ? null
@@ -390,11 +391,7 @@ export function HouseholdScreen({ groupId }: { groupId: string }) {
           ),
         )}
       </NeedsYouCard>
-    ) : (
-      <View style={{ paddingVertical: theme.spacing.sm }}>
-        <Text variant="subheading">{c.allSet}</Text>
-      </View>
-    );
+    ) : null;
   const scope: PeriodScope = {
     txns: spendTxns,
     budgets: overallBudget,
@@ -413,6 +410,7 @@ export function HouseholdScreen({ groupId }: { groupId: string }) {
         barTo(ledgerDrillRoute(groupId, category, from, to, currency)),
       calendar: () => router.push(`/group/${groupId}/calendar` as never),
       budgets: () => router.push(`/group/${groupId}/budget` as never),
+      income: () => router.push(`/group/${groupId}/income-edit` as never),
     },
   };
   return (

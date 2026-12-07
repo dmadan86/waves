@@ -16,6 +16,9 @@ import { buildRecentItems, WatchBridgeProvider } from '@/lib/watch/bridge';
 
 import { renderHook } from './support/fakeReact';
 
+// The bridge imports this lazily; the real one pulls expo-notifications in after teardown.
+vi.mock('@/lib/watch/nudge', () => ({ nudgeOpenWaves: vi.fn() }));
+
 vi.mock('react', async () => (await import('./support/fakeReact')).reactModule());
 vi.mock('react/jsx-runtime', async () => (await import('./support/fakeReact')).jsxModule());
 vi.mock('react/jsx-dev-runtime', async () => (await import('./support/fakeReact')).jsxModule());
@@ -177,6 +180,33 @@ describe('buildRecentItems', () => {
     expect(item!.subtitle).toBe('Personal');
     expect(item!.amountText).toBe('');
   });
+
+  it('offers an added expense with a whole amount for one-tap repeat, with its category', () => {
+    const [item] = buildRecentItems(
+      [activity('a1', { category: { key: 'food', meta: null } })] as never,
+      5,
+      opts,
+    );
+    expect(item).toMatchObject({
+      repeatNote: 'Dinner a1',
+      repeatAmount: '1200',
+      repeatCurrency: 'INR',
+      repeatCategory: 'food',
+    });
+  });
+
+  it('does not offer a repeat for a fractional amount, a settle-up, a nameless or foreign-currency row', () => {
+    const rows = [
+      activity('a1', { payload: { description: 'Tea', amount: '1250', currency: 'INR' } }),
+      activity('a2', { verb: 'settled' }),
+      activity('a3', { payload: { amount: '5000', currency: 'INR' } }),
+      // Another currency: the phone would re-book it as INR, so no one-tap repeat.
+      activity('a4', { payload: { description: 'Cab', amount: '2000', currency: 'USD' } }),
+    ];
+    for (const item of buildRecentItems(rows as never, 5, opts)) {
+      expect(item.repeatAmount).toBeUndefined();
+    }
+  });
 });
 
 describe('WatchBridgeProvider', () => {
@@ -199,7 +229,9 @@ describe('WatchBridgeProvider', () => {
     h.count = 3;
     h.currency = 'AED';
     renderHook(() => WatchBridgeProvider({}));
-    expect(sentOf('settings')).toEqual([{ t: 'settings', recentCount: 3, currency: 'AED' }]);
+    expect(sentOf('settings')).toEqual([
+      { t: 'settings', recentCount: 3, currency: 'AED', audioVoice: expect.any(Boolean) },
+    ]);
     expect(sentOf('recent')).toHaveLength(1);
     expect((sentOf('recent')[0]!.items as unknown[]).length).toBe(1);
   });
@@ -349,7 +381,9 @@ describe('WatchBridgeProvider', () => {
       h.sent = [];
       h.messageHandler!({ t: 'requestRecent', count: 5 });
       await settle();
-      expect(sentOf('settings')).toEqual([{ t: 'settings', recentCount: 5, currency: 'INR' }]);
+      expect(sentOf('settings')).toEqual([
+        { t: 'settings', recentCount: 5, currency: 'INR', audioVoice: expect.any(Boolean) },
+      ]);
       h.messageHandler!({ t: 'quickAdd', id: 's2', amount: '1', currency: 'USD', note: '' });
       await settle();
       expect(sentOf('settings')).toHaveLength(2);
@@ -404,12 +438,54 @@ describe('WatchBridgeProvider', () => {
       expect(calls[0].amount).toBe(25000n);
     });
 
-    it('refuses a voice-add with no amount instead of booking a zero', async () => {
+    it('does not take watch messages while signed out, so the phone keeps them', async () => {
+      h.session = null;
+      renderHook(() => WatchBridgeProvider({}));
+      await settle();
+      expect(h.messageHandler).toBeNull();
+    });
+
+    it('answers an expense from a watch on another relay version instead of dropping it', async () => {
+      renderHook(() => WatchBridgeProvider({}));
+      h.messageHandler!({ t: 'voiceAdd', id: 'v', transcript: 'tea 20', version: 2 });
+      await settle();
+      expect(h.mutateAsync).not.toHaveBeenCalled();
+      expect(sentOf('ack')).toEqual([{ t: 'ack', ok: false, error: 'unsupported' }]);
+    });
+
+    it("books the wearer's day and place from the watch, not the phone's", async () => {
+      renderHook(() => WatchBridgeProvider({}));
+      h.messageHandler!({
+        t: 'voiceAdd',
+        id: 'w',
+        transcript: 'tea 20',
+        on: '2026-12-01',
+        lat: 12.97,
+        lng: 77.59,
+      });
+      await settle();
+      expect(h.mutateAsync).toHaveBeenCalledWith(
+        expect.objectContaining({
+          expenseDate: '2026-12-01',
+          location: { lat: 12.97, lng: 77.59, name: null },
+        }),
+      );
+    });
+
+    it('saves a voice-add with no amount to Review as "amount unknown", with date', async () => {
       renderHook(() => WatchBridgeProvider({}));
       h.messageHandler!({ t: 'voiceAdd', id: 'i', transcript: 'hello there' });
       await settle();
-      expect(h.mutateAsync).not.toHaveBeenCalled();
-      expect(sentOf('ack')).toEqual([{ t: 'ack', ok: false, error: 'no-amount' }]);
+      expect(h.mutateAsync).toHaveBeenCalledWith(
+        expect.objectContaining({
+          captureId: 'i',
+          amount: 0n,
+          description: 'hello there',
+          expenseDate: expect.any(String),
+          parsed: expect.objectContaining({ source: 'watch' }),
+        }),
+      );
+      expect(sentOf('ack')).toEqual([{ t: 'ack', ok: true }]);
     });
 
     it('answers a request for the list even when it is unchanged, and clamps the count', async () => {
@@ -431,13 +507,13 @@ describe('WatchBridgeProvider', () => {
       expect(sentOf('ack')).toEqual([{ t: 'ack', ok: false, error: 'unsupported' }]);
     });
 
-    it('ignores a malformed message', async () => {
+    it('writes nothing for a malformed message, and tells the watch when it was an expense', async () => {
       renderHook(() => WatchBridgeProvider({}));
       h.sent = [];
       h.messageHandler!({ t: 'quickAdd', id: 'i', amountMinor: '0', currency: 'INR', note: '' });
       h.messageHandler!('garbage');
       await settle();
-      expect(h.sent).toEqual([]);
+      expect(h.sent).toEqual([{ t: 'ack', ok: false, error: 'unsupported' }]);
       expect(h.mutateAsync).not.toHaveBeenCalled();
     });
 
@@ -473,7 +549,6 @@ describe('voice clips from the watch', () => {
   it.each([
     ['silent transcript', ''],
     ['recogniser could not run', null],
-    ['no amount spoken', 'hello there'],
   ])('answers error (not silence) for %s', async (_name, transcript) => {
     h.transcribe.mockResolvedValue(transcript as string | null);
     renderHook(() => WatchBridgeProvider({}));
@@ -481,6 +556,17 @@ describe('voice clips from the watch', () => {
     await settle();
     expect(h.mutateAsync).not.toHaveBeenCalled();
     expect(results()).toEqual([expect.objectContaining({ id: 'v2', status: 'error' })]);
+  });
+
+  it('saves a clip with no amount spoken to Review instead of refusing it', async () => {
+    h.transcribe.mockResolvedValue('hello there');
+    renderHook(() => WatchBridgeProvider({}));
+    h.fileHandler!(clip('v5'));
+    await settle();
+    expect(h.mutateAsync).toHaveBeenCalledWith(
+      expect.objectContaining({ amount: 0n, description: 'hello there' }),
+    );
+    expect(results()).toEqual([expect.objectContaining({ id: 'v5', status: 'review' })]);
   });
 
   it('answers error when the transcription throws', async () => {

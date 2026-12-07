@@ -113,6 +113,67 @@ export function unitBalances(
   return rolled;
 }
 
+/**
+ * What one member's own screens (Home, Friends, the group header) show in a
+ * group with families. The settler carries the family's whole balance; anyone
+ * else in a family carries none and, while the family has a balance, is told
+ * who settles for them. A family debt is never counted twice and is square for
+ * everyone once the settler pays. A person in no family keeps their own balance.
+ */
+export function memberSettleView(
+  balances: ReadonlyMap<MemberId, bigint>,
+  units: GroupUnits | null | undefined,
+  memberId: MemberId,
+): { balance: bigint; settler: MemberId | null; forFamily: boolean } {
+  const key = unitOf(units, memberId);
+  const unit = key ? units?.[key] : undefined;
+  if (!unit) return { balance: balances.get(memberId) ?? 0n, settler: null, forFamily: false };
+  const head = headOf(unit);
+  const family = unitMembers(unit).reduce((sum, member) => sum + (balances.get(member) ?? 0n), 0n);
+  if (head === memberId) return { balance: family, settler: null, forFamily: true };
+  // Once the family is square there is nothing to settle, so no note either.
+  return { balance: 0n, settler: family === 0n ? null : (head ?? null), forFamily: false };
+}
+
+/**
+ * `memberSettleView` in every currency: the non-zero balances one member's own
+ * screens count, keyed by currency (never summed across currencies), and who
+ * settles for them while their family is open in any currency.
+ */
+export function memberSettleBuckets(
+  net: NetBalances,
+  units: GroupUnits | null | undefined,
+  memberId: MemberId,
+): { balances: Map<string, bigint>; settler: MemberId | null; forFamily: boolean } {
+  const balances = new Map<string, bigint>();
+  let settler: MemberId | null = null;
+  let forFamily = false;
+  for (const [currency, perMember] of net) {
+    const view = memberSettleView(perMember, units, memberId);
+    if (view.balance !== 0n) balances.set(currency, view.balance);
+    settler ??= view.settler;
+    forFamily = view.forFamily;
+  }
+  return { balances, settler, forFamily };
+}
+
+/** Whose payments a member may confirm: their own, and their family's
+ *  settler's when that settler has no account and so never could (the same
+ *  rule as `waves_confirm_settlement`). */
+export function confirmsFor(
+  units: GroupUnits | null | undefined,
+  memberId: MemberId,
+  hasAccount: (memberId: MemberId) => boolean,
+): Set<MemberId> {
+  const key = unitOf(units, memberId);
+  const head = key && units?.[key] ? headOf(units[key]) : undefined;
+  return new Set(
+    head && head !== memberId && hasAccount(memberId) && !hasAccount(head)
+      ? [memberId, head]
+      : [memberId],
+  );
+}
+
 /** `unitBalances` for every currency, shaped for `simplify()`. */
 export function unitNetBalances(
   net: NetBalances,

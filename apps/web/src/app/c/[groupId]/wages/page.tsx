@@ -1,6 +1,7 @@
 'use client';
 
 import { useMemo, useRef, useState } from 'react';
+import Link from 'next/link';
 import { useParams } from 'next/navigation';
 import {
   attendanceHoursText,
@@ -32,6 +33,12 @@ import { useEntryActions } from '@/lib/company/entryActions';
 import { todayIso, memberName, useCompanyView } from '@/lib/company/view';
 import { useAttendance } from '@/lib/company/workday';
 import { fillText } from '@/lib/company/wagesStrings';
+import { b55 } from '@/lib/company/b55Strings';
+import { useLocalized } from '@/lib/company/localized';
+import { printHtml } from '@/lib/company/print';
+import { renderPayslipHtml, syncedSlip } from '@/lib/company/wagesPayslip';
+import { useStrings } from '@/i18n-context';
+import { isRtlLanguage } from '@/i18n';
 import { useWagesStrings } from '@/lib/company/useCompanyStrings';
 import { useWagesSites } from '@/lib/company/wagesSites';
 import { money } from '@/lib/money';
@@ -41,6 +48,14 @@ type Span = 'week' | 'last' | 'month';
 type Status = 'present' | 'leave' | 'absent';
 type Filter = 'all' | Status;
 type Row = WageRow;
+interface Slip {
+  readonly id: string;
+  readonly memberId: string;
+  readonly start: string;
+  readonly end: string;
+  readonly paidOn: string;
+  readonly line: ReturnType<typeof buildWageRun>[number];
+}
 
 function shiftDay(iso: string, days: number): string {
   const d = new Date(`${iso}T00:00:00Z`);
@@ -55,6 +70,8 @@ function spanRange(span: Span, today: string): { start: string; end: string } {
 
 export default function CompanyWagesPage() {
   const s = useWagesStrings();
+  const x = useLocalized(b55);
+  const { language, locale } = useStrings();
   const { groupId } = useParams<{ groupId: string }>();
   const view = useCompanyView(groupId);
   const actions = useEntryActions(groupId);
@@ -82,6 +99,9 @@ export default function CompanyWagesPage() {
   // A line keeps its payment id across retries too: the server replays a run only when its lines are identical.
   const lineIds = useRef(new Map<string, string>());
   const [progress, setProgress] = useState<string | null>(null);
+  // The payment entry id of each line sent, kept after the run so its slip can be offered.
+  const paidIds = useRef(new Map<string, string>());
+  const [slips, setSlips] = useState<ReadonlyMap<string, Slip>>(new Map());
 
   const defaultRate = view.group?.company_default_daily_rate_minor
     ? BigInt(view.group.company_default_daily_rate_minor)
@@ -194,6 +214,56 @@ export default function CompanyWagesPage() {
       .map((m) => m.day),
   ).size;
 
+  const slipFor = (memberId: string) => syncedSlip(slips, memberId, { start, end }, view.entries);
+  const downloadSlip = (m: (typeof people)[number], slip: Slip): void => {
+    const { line } = slip;
+    const date = new Intl.DateTimeFormat(locale, { dateStyle: 'medium', timeZone: 'UTC' });
+    printHtml(
+      renderPayslipHtml(
+        {
+          companyName: view.name,
+          logoUrl: null,
+          employeeName: memberName(m, 'Someone'),
+          employeeId: m.employee_id,
+          periodStart: slip.start,
+          periodEnd: slip.end,
+          paidOn: slip.paidOn,
+          days: line.calcMode === 'days_rate' ? line.days : null,
+          wages: line.base,
+          allowances: line.claims,
+          gross: line.gross,
+          advanceCut: line.recovery,
+          deductions: line.deductions,
+          net: line.net,
+          paidNow: line.paid,
+          stillDue: line.due,
+        },
+        {
+          title: x.payslipTitle,
+          employee: x.payslipEmployee,
+          period: x.payslipPeriod,
+          paidOn: x.payslipPaidOn,
+          days: x.payslipDays,
+          wages: x.payslipWages,
+          allowances: x.payslipAllowances,
+          gross: x.payslipGross,
+          advanceCut: x.payslipAdvanceCut,
+          deductions: x.payslipDeductions,
+          net: x.payslipNet,
+          paidNow: x.payslipPaidNow,
+          stillDue: x.payslipStillDue,
+          footer: x.payslipFooter,
+        },
+        {
+          money: fmt,
+          date: (iso) => date.format(new Date(`${iso}T00:00:00Z`)),
+          lang: locale,
+          rtl: isRtlLanguage(language),
+        },
+      ),
+    );
+  };
+
   const toggle = <T,>(set: Set<T>, v: T): Set<T> => {
     const next = new Set(set);
     if (!next.delete(v)) next.add(v);
@@ -223,6 +293,7 @@ export default function CompanyWagesPage() {
               const lineKey = `${chunk.periodStart}:${l.memberId}`;
               const paymentEntryId = lineIds.current.get(lineKey) ?? crypto.randomUUID();
               lineIds.current.set(lineKey, paymentEntryId);
+              paidIds.current.set(lineKey, paymentEntryId);
               return {
                 paymentEntryId,
                 memberId: l.memberId,
@@ -249,6 +320,27 @@ export default function CompanyWagesPage() {
             total > 1 && n < total ? fillText(s.wagesProgress, { n: n + 1, total }) : null,
           ),
       );
+      // Slips for every line that landed, even when a later chunk failed.
+      const paidLines = new Set<unknown>(result.paid);
+      const paidOn = todayIso();
+      setSlips((prev) => {
+        const next = new Map(prev);
+        for (const chunk of chunks)
+          for (const l of chunk.lines) {
+            if (!paidLines.has(l)) continue;
+            const id = paidIds.current.get(`${chunk.periodStart}:${l.memberId}`);
+            if (id)
+              next.set(id, {
+                id,
+                memberId: l.memberId,
+                line: l,
+                start: chunk.periodStart,
+                end,
+                paidOn,
+              });
+          }
+        return next;
+      });
       if (result.unpaid.length > 0) {
         // Who is still unpaid; pressing pay again offers only them (the paid ones are not due any more).
         const names = result.unpaid.map((u) =>
@@ -378,7 +470,14 @@ export default function CompanyWagesPage() {
               {error ? <p role="alert">{error}</p> : null}
 
               {people.length === 0 ? (
-                <p>{s.wagesNoTeam}</p>
+                <>
+                  <p>{s.wagesNoTeam}</p>
+                  {view.isOwner ? (
+                    <Link className="btn brand" href={`/g/${groupId}/invite`}>
+                      {x.invite}
+                    </Link>
+                  ) : null}
+                </>
               ) : (
                 <>
                   <div className="tabs" role="group" aria-label={s.wagesAll}>
@@ -455,6 +554,18 @@ export default function CompanyWagesPage() {
                                 })`
                               : ''}
                           </label>{' '}
+                          {paid && slipFor(m.id) ? (
+                            <button
+                              type="button"
+                              className="btn soft"
+                              onClick={() => downloadSlip(m, slipFor(m.id)!)}
+                            >
+                              {x.shareSlip}
+                            </button>
+                          ) : null}{' '}
+                          <Link className="btn soft" href={`/c/${groupId}/statement/${m.id}`}>
+                            {x.payHistory}
+                          </Link>{' '}
                           {paid && dueOf(m.id) > 0n ? (
                             <button
                               type="button"

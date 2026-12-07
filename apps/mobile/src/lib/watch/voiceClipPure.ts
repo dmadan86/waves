@@ -16,7 +16,9 @@ import {
   money as toMoney,
   parseWatchToPhone,
   type VoiceAgentResponse,
+  type ExpenseLocation,
   type WatchVoiceStatus,
+  type WatchWhenWhere,
 } from '@waves/core';
 
 import { parseVoiceExpenses, type VoiceGroupRef } from '@/lib/voiceExpense';
@@ -25,6 +27,8 @@ export interface WatchClip {
   id: string;
   durationMs: number;
   uri: string;
+  /** When and where it was recorded, as the watch stamped it. */
+  where: WatchWhenWhere;
 }
 
 /** Decode a `onWatchFile` event. Null for anything that is not a well-formed clip. */
@@ -34,13 +38,16 @@ export function parseWatchClip(event: unknown): WatchClip | null {
   if (typeof uri !== 'string' || uri.length === 0) return null;
   const msg = parseWatchToPhone(metadata);
   if (!msg || msg.t !== 'voiceClip') return null;
-  return { id: msg.id, durationMs: msg.durationMs, uri };
+  const { on, lat, lng } = msg;
+  return { id: msg.id, durationMs: msg.durationMs, uri, where: { on, lat, lng } };
 }
 
 export interface ClipCapture {
   amountMinor: bigint;
   currency: string;
   note: string;
+  /** The group the sentence named; Review offers it as the destination. */
+  targetGroupId?: string;
 }
 
 export interface ClipOutcome {
@@ -79,35 +86,45 @@ export function describeCaptures(captures: readonly ClipCapture[], locale: strin
 }
 
 /** Captures from a transcript, by the same parser and guards as `voiceAdd`. */
-function capturesFromTranscript(
-  transcript: string,
-  ctx: ClipContext,
-): { captures: ClipCapture[]; error?: string } {
+function capturesFromTranscript(transcript: string, ctx: ClipContext): ClipCapture[] {
   const result = parseVoiceExpenses(transcript, ctx.groups);
-  if (result.intent?.payer.explicit && result.intent.payer.kind === 'member') {
-    return { captures: [], error: 'payer' };
-  }
-  const captures = result.items
-    .filter((item) => item.amountMinor > 0n)
-    .map((item) => ({
-      amountMinor: item.amountMinor,
-      currency: item.currency ?? ctx.defaultCurrency,
-      note: item.note,
-    }));
-  return captures.length === 0 ? { captures, error: 'no-amount' } : { captures };
+  const target = result.group?.kind === 'existing' ? { targetGroupId: result.group.groupId } : {};
+  // "Madan paid 500": a capture cannot hold who paid, so it is not booked as
+  // the wearer's own amount — it goes to Review as the sentence, like any
+  // sentence with no amount. Nothing said on the wrist is dropped.
+  const someoneElsePaid = result.intent?.payer.explicit && result.intent.payer.kind === 'member';
+  const captures = someoneElsePaid
+    ? []
+    : result.items
+        .filter((item) => item.amountMinor > 0n)
+        .map((item) => ({
+          amountMinor: item.amountMinor,
+          currency: item.currency ?? ctx.defaultCurrency,
+          note: item.note,
+          ...target,
+        }));
+  if (captures.length > 0) return captures;
+  // Amount 0 is Review's "amount unknown" row; date and place still come with it.
+  return [
+    { amountMinor: 0n, currency: ctx.defaultCurrency, note: transcript.slice(0, 120), ...target },
+  ];
 }
+
+/** True when the capture is only the sentence, waiting for an amount in Review. */
+const heardOnly = (captures: readonly ClipCapture[]): boolean =>
+  captures.length === 1 && captures[0]?.amountMinor === 0n;
+
+const reply = (captures: ClipCapture[], locale: string, review: boolean): ClipOutcome['result'] =>
+  heardOnly(captures)
+    ? { status: 'review', text: captures[0]?.note ?? '' }
+    : { status: review ? 'review' : 'added', text: describeCaptures(captures, locale) };
 
 /** The free path: a transcript from on-device recognition. */
 export function outcomeFromTranscript(transcript: string, ctx: ClipContext): ClipOutcome {
   const text = transcript.trim();
   if (text.length === 0) return failure('nothing-heard');
-  const { captures, error } = capturesFromTranscript(text, ctx);
-  if (captures.length === 0) return failure(error ?? 'no-amount', text);
-  return {
-    captures,
-    rawText: text,
-    result: { status: 'added', text: describeCaptures(captures, ctx.locale) },
-  };
+  const captures = capturesFromTranscript(text, ctx);
+  return { captures, rawText: text, result: reply(captures, ctx.locale, false) };
 }
 
 /**
@@ -139,30 +156,22 @@ export function outcomeFromAgent(response: VoiceAgentResponse, ctx: ClipContext)
     beyondPersonal = true;
   }
 
-  if (beyondPersonal || captures.length === 0) {
-    const fallback = capturesFromTranscript(transcript, ctx);
-    if (fallback.error === 'payer') return failure('payer', transcript);
-    // Agent-proposed personal captures win; the transcript fills in otherwise.
-    if (captures.length === 0) captures.push(...fallback.captures);
+  // Agent-proposed personal captures win; otherwise the sentence itself goes
+  // to Review — with its amount when it had one, as "amount unknown" if not.
+  if (captures.length === 0 && transcript.length > 0) {
+    captures.push(...capturesFromTranscript(transcript, ctx));
   }
 
   if (captures.length === 0) {
-    // Nothing to save: if the agent asked something, that is the useful answer.
+    // Nothing was heard at all: if the agent asked something, say that.
     const ask = response.clarify?.trim() || response.answer?.trim();
     return {
       captures: [],
       rawText: transcript,
-      result: { status: 'error', text: ask ?? '', error: ask ? 'clarify' : 'no-amount' },
+      result: { status: 'error', text: ask ?? '', error: ask ? 'clarify' : 'nothing-heard' },
     };
   }
-  return {
-    captures,
-    rawText: transcript,
-    result: {
-      status: beyondPersonal ? 'review' : 'added',
-      text: describeCaptures(captures, ctx.locale),
-    },
-  };
+  return { captures, rawText: transcript, result: reply(captures, ctx.locale, beyondPersonal) };
 }
 
 export interface ClipDeps {
@@ -236,6 +245,26 @@ export async function placeForCapture<T>(
   } finally {
     clearTimeout(timer);
   }
+}
+
+/** The day the wearer spoke or tapped; this phone's today only for an older watch. */
+export function captureDay(where: WatchWhenWhere, today: string): string {
+  return where.on ?? today;
+}
+
+/**
+ * Where the wearer was. The phone's own fix is only a fallback (an older watch, or
+ * no fix on the wrist): a capture queued while the phone was elsewhere must not
+ * take the phone's position at arrival.
+ */
+export async function captureWhere(
+  where: WatchWhenWhere,
+  readPhone: () => Promise<ExpenseLocation | null>,
+): Promise<ExpenseLocation | null> {
+  if (where.lat !== undefined && where.lng !== undefined) {
+    return { lat: where.lat, lng: where.lng, name: null };
+  }
+  return placeForCapture(readPhone);
 }
 
 /** The most a clip may take to process before the watch is told it failed. */

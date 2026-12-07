@@ -237,6 +237,11 @@ data class RecentItem(
     val subtitle: String,
     val amountText: String,
     val whenText: String,
+    /** Set when Quick add can add this expense again in one tap. */
+    val repeatNote: String = "",
+    val repeatAmount: Long? = null,
+    val repeatCurrency: String? = null,
+    val repeatCategory: String? = null,
 )
 
 /**
@@ -265,7 +270,10 @@ object WearRelay {
     private val _phoneConnected = MutableStateFlow<Boolean?>(null)
     val phoneConnected: StateFlow<Boolean?> = _phoneConnected
 
-    private const val NOT_CONNECTED = "Phone not connected. Saved here, will send when it is."
+    // How many are saved on the wrist, so a queued expense is never mistaken for a sent one.
+    private const val WAITING_SUFFIX = " saved here. Sends when your phone connects."
+    private fun waitingText(count: Int) =
+        (if (count == 1) "1 expense" else count.toString() + " expenses") + WAITING_SUFFIX
     private const val REFUSED = "Your phone couldn't add that. Open Waves to check."
 
     // Expenses outlive the screen that made them, so sending is not tied to a composition.
@@ -292,6 +300,10 @@ object WearRelay {
                             it.optString("subtitle"),
                             it.optString("amountText"),
                             it.optString("whenText"),
+                            it.optString("repeatNote"),
+                            it.optString("repeatAmount").toLongOrNull(),
+                            it.optString("repeatCurrency").ifEmpty { null },
+                            it.optString("repeatCategory").ifEmpty { null },
                         )
                     )
                 }
@@ -350,8 +362,8 @@ object WearRelay {
             val arr = loadPending(context)
             arr.put(message)
             prefs(context).edit().putString("pending", arr.toString()).commit()
+            _status.value = waitingText(arr.length())
         }
-        _status.value = NOT_CONNECTED
     }
 
     /**
@@ -371,8 +383,8 @@ object WearRelay {
                 remaining.put(item)
             }
             prefs(context).edit().putString("pending", remaining.toString()).commit()
-            if (remaining.length() > 0) _status.value = NOT_CONNECTED
-            else if (_status.value == NOT_CONNECTED) _status.value = null
+            if (remaining.length() > 0) _status.value = waitingText(remaining.length())
+            else if (_status.value?.endsWith(WAITING_SUFFIX) == true) _status.value = null
         }
     }
 
@@ -394,14 +406,17 @@ object WearRelay {
     }
 
     /** \`amount\` is whole units as dialled; the phone scales it to the currency's minor units. */
-    fun quickAdd(context: Context, amount: Long, currency: String, note: String) {
+    fun quickAdd(context: Context, amount: Long, currency: String, note: String, category: String? = null) {
         enqueue(
             context,
             // A stable id per intent so a transport retry is idempotent on the phone.
             JSONObject().put("t", "quickAdd").put("version", RELAY_VERSION)
                 .put("id", UUID.randomUUID().toString())
                 .put("amount", amount.toString())
-                .put("currency", currency).put("note", note),
+                .put("currency", currency).put("note", note)
+                .apply { if (category != null) put("category", category) }
+                // The wearer's day: a queued add can reach the phone days later.
+                .put("on", java.time.LocalDate.now().toString()),
         )
         flushAsync(context)
     }
@@ -410,7 +425,8 @@ object WearRelay {
         enqueue(
             context,
             JSONObject().put("t", "voiceAdd").put("version", RELAY_VERSION)
-                .put("id", UUID.randomUUID().toString()).put("transcript", transcript),
+                .put("id", UUID.randomUUID().toString()).put("transcript", transcript)
+                .put("on", java.time.LocalDate.now().toString()),
         )
         flushAsync(context)
     }
@@ -461,6 +477,13 @@ import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.res.painterResource
+import androidx.compose.ui.focus.FocusRequester
+import androidx.compose.ui.focus.focusRequester
+import androidx.compose.foundation.focusable
+import androidx.compose.ui.input.rotary.onRotaryScrollEvent
+import androidx.wear.compose.material.Icon
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
@@ -493,7 +516,8 @@ class MainActivity : ComponentActivity() {
 @Composable
 fun WearApp() {
     val nav: NavHostController = rememberSwipeDismissableNavController()
-    MaterialTheme {
+    // Waves brand blue (#0A66C2), same as the Apple Watch app; filled chips and buttons use it.
+    MaterialTheme(colors = MaterialTheme.colors.copy(primary = Color(0xFF0A66C2), onPrimary = Color.White)) {
         SwipeDismissableNavHost(navController = nav, startDestination = "home") {
             composable("home") { HomeScreen(nav) }
             composable("add") { QuickAddScreen(nav) }
@@ -546,7 +570,7 @@ fun HomeScreen(nav: NavHostController) {
     }
 
     WearList {
-        item { Text("Waves", style = MaterialTheme.typography.title3) }
+        item { Text("Waves", style = MaterialTheme.typography.title3, color = Color(0xFF5AA9F5)) }
         (voiceError ?: status)?.let { message ->
             item {
                 Text(message, color = MaterialTheme.colors.error, textAlign = TextAlign.Center)
@@ -555,7 +579,8 @@ fun HomeScreen(nav: NavHostController) {
         item {
             Chip(
                 modifier = Modifier.fillMaxWidth(),
-                label = { Text("Speak") },
+                label = { Text("Speak an expense") },
+                icon = { Icon(painterResource(android.R.drawable.ic_btn_speak_now), contentDescription = null) },
                 onClick = {
                     val intent = Intent(RecognizerIntent.ACTION_RECOGNIZE_SPEECH).apply {
                         putExtra(
@@ -578,7 +603,8 @@ fun HomeScreen(nav: NavHostController) {
         item {
             Chip(
                 modifier = Modifier.fillMaxWidth(),
-                label = { Text("Add") },
+                label = { Text("Quick add") },
+                icon = { Icon(painterResource(android.R.drawable.ic_input_add), contentDescription = null, tint = Color(0xFF5AA9F5)) },
                 onClick = { nav.navigate("add") },
                 colors = ChipDefaults.secondaryChipColors(),
             )
@@ -587,6 +613,7 @@ fun HomeScreen(nav: NavHostController) {
             Chip(
                 modifier = Modifier.fillMaxWidth(),
                 label = { Text("Recent") },
+                icon = { Icon(painterResource(android.R.drawable.ic_menu_recent_history), contentDescription = null, tint = Color(0xFF5AA9F5)) },
                 onClick = {
                     WearRelay.requestRecent(context, scope)
                     nav.navigate("recent")
@@ -597,21 +624,34 @@ fun HomeScreen(nav: NavHostController) {
     }
 }
 
-@Composable
-fun AmountButton(label: String, onClick: () -> Unit) {
-    Button(
-        onClick = onClick,
-        modifier = Modifier.padding(horizontal = 1.dp).size(ButtonDefaults.SmallButtonSize),
-        colors = ButtonDefaults.secondaryButtonColors(),
-    ) {
-        Text(label, maxLines = 1, style = MaterialTheme.typography.caption1)
-    }
-}
+/** The four categories Quick add offers: the app's built-in keys, a label and an emoji. */
+val QUICK_CATEGORIES = listOf(
+    Triple("food", "Food", "🍽"),
+    Triple("groceries", "Groceries", "🛒"),
+    Triple("travel", "Travel", "🚕"),
+    Triple("shopping", "Shopping", "🛍"),
+)
 
+fun quickEmoji(key: String?): String = QUICK_CATEGORIES.firstOrNull { it.first == key }?.third ?: "🧾"
+
+/** Quick add is one flow: repeat a recent spend, or pick a category and then an amount. */
 @Composable
 fun QuickAddScreen(nav: NavHostController) {
     val context = LocalContext.current
     val currency by WearRelay.currency.collectAsState()
+    val recent by WearRelay.recent.collectAsState()
+    val repeats = remember(recent) {
+        recent.filter { it.repeatAmount != null && it.repeatNote.isNotEmpty() }
+            .distinctBy { it.repeatNote + "|" + it.repeatAmount }.take(4)
+    }
+    // Ask the phone for recent spends: Quick add may be the first screen opened.
+    val scope = rememberCoroutineScope()
+    LaunchedEffect(Unit) { WearRelay.requestRecent(context, scope) }
+    // "pick" | "category" | "amount"; until one is chosen it follows the list, so
+    // repeats arriving late still show — with nothing to repeat, start at category.
+    var chosen by remember { mutableStateOf<String?>(null) }
+    val step = chosen ?: if (repeats.isEmpty()) "category" else "pick"
+    var category by remember { mutableStateOf<Triple<String, String, String>?>(null) }
     // Whole units; the phone converts to the currency's minor units.
     var amount by remember { mutableStateOf(0) }
     var added by remember { mutableStateOf<String?>(null) }
@@ -620,44 +660,120 @@ fun QuickAddScreen(nav: NavHostController) {
     added?.let { text ->
         // Short confirmation, then back to Home (which shows a status if the phone is away).
         LaunchedEffect(text) {
-            kotlinx.coroutines.delay(1200)
+            kotlinx.coroutines.delay(1500)
             nav.popBackStack()
         }
         Box(modifier = Modifier.fillMaxSize().padding(16.dp), contentAlignment = Alignment.Center) {
-            Text(text, textAlign = TextAlign.Center, style = MaterialTheme.typography.title3)
+            Column(horizontalAlignment = Alignment.CenterHorizontally) {
+                Text(text, textAlign = TextAlign.Center, style = MaterialTheme.typography.title3)
+                Text("It's in Review on your phone", textAlign = TextAlign.Center, style = MaterialTheme.typography.caption2)
+            }
         }
         return
     }
+    // Swipe-back walks the steps before it leaves Quick add.
+    androidx.activity.compose.BackHandler(enabled = step == "amount" || (step == "category" && repeats.isNotEmpty())) {
+        chosen = if (step == "amount") "category" else "pick"
+    }
 
-    // The buttons (item 1) start centred, so the amount and Add both show on a 192dp round screen.
-    WearList {
-        item { Text("$currency $amount", style = MaterialTheme.typography.title1, maxLines = 1) }
-        item {
-            Row(horizontalArrangement = Arrangement.Center) {
-                AmountButton("+1") { amount = minOf(amount + 1, max) }
-                AmountButton("+10") { amount = minOf(amount + 10, max) }
-                AmountButton("+100") { amount = minOf(amount + 100, max) }
-            }
-        }
-        item {
-            Chip(
-                modifier = Modifier.fillMaxWidth(),
-                label = { Text("Add", modifier = Modifier.fillMaxWidth(), textAlign = TextAlign.Center) },
-                enabled = amount > 0,
-                onClick = {
-                    WearRelay.quickAdd(context, amount.toLong(), currency, "")
-                    added = "Added $currency $amount"
-                },
-                colors = ChipDefaults.primaryChipColors(),
-            )
-        }
-        if (amount > 0) {
-            item {
+    when (step) {
+        "pick" -> WearList {
+            item { Text("Quick add", style = MaterialTheme.typography.title3) }
+            items(repeats) { r ->
                 Chip(
-                    label = { Text("Clear") },
-                    onClick = { amount = 0 },
+                    modifier = Modifier.fillMaxWidth(),
+                    label = { Text(quickEmoji(r.repeatCategory) + "  " + r.repeatNote, maxLines = 1) },
+                    secondaryLabel = { Text(r.repeatAmount.toString()) },
+                    onClick = {
+                        WearRelay.quickAdd(context, r.repeatAmount!!, r.repeatCurrency ?: currency, r.repeatNote, r.repeatCategory)
+                        added = "Added " + r.repeatNote + " " + r.repeatAmount
+                    },
                     colors = ChipDefaults.secondaryChipColors(),
                 )
+            }
+            item {
+                Chip(
+                    modifier = Modifier.fillMaxWidth(),
+                    label = { Text("New amount") },
+                    icon = { Icon(painterResource(android.R.drawable.ic_input_add), contentDescription = null) },
+                    onClick = { chosen = "category" },
+                    colors = ChipDefaults.primaryChipColors(),
+                )
+            }
+        }
+        "category" -> WearList {
+            item { Text("What for?", style = MaterialTheme.typography.title3) }
+            QUICK_CATEGORIES.chunked(2).forEach { pair ->
+                item {
+                    Row(horizontalArrangement = Arrangement.spacedBy(6.dp)) {
+                        pair.forEach { c ->
+                            Chip(
+                                modifier = Modifier.weight(1f),
+                                label = {
+                                    Column(modifier = Modifier.fillMaxWidth(), horizontalAlignment = Alignment.CenterHorizontally) {
+                                        Text(c.third)
+                                        Text(c.second, maxLines = 1, style = MaterialTheme.typography.caption2)
+                                    }
+                                },
+                                contentPadding = androidx.compose.foundation.layout.PaddingValues(horizontal = 4.dp, vertical = 2.dp),
+                                onClick = { category = c; chosen = "amount" },
+                                colors = ChipDefaults.secondaryChipColors(),
+                            )
+                        }
+                    }
+                }
+            }
+            item {
+                Chip(
+                    label = { Text("Skip") },
+                    onClick = { category = null; chosen = "amount" },
+                    colors = ChipDefaults.secondaryChipColors(),
+                )
+            }
+        }
+        else -> {
+            val focus = remember { FocusRequester() }
+            LaunchedEffect(Unit) { focus.requestFocus() }
+            WearList {
+                item { Text(category?.let { it.third + " " + it.second } ?: "How much?", style = MaterialTheme.typography.caption1) }
+                item {
+                    // The crown or bezel turns the amount, one per notch.
+                    Text(
+                        "$currency $amount",
+                        style = MaterialTheme.typography.title1,
+                        maxLines = 1,
+                        modifier = Modifier
+                            .onRotaryScrollEvent {
+                                amount = (amount + if (it.verticalScrollPixels > 0) 1 else -1).coerceIn(0, max)
+                                true
+                            }
+                            .focusRequester(focus)
+                            .focusable(),
+                    )
+                }
+                item {
+                    Row(horizontalArrangement = Arrangement.Center) {
+                        listOf(50, 100, 250, 500).forEach { preset ->
+                            Button(
+                                onClick = { amount = preset },
+                                modifier = Modifier.padding(horizontal = 1.dp).size(ButtonDefaults.SmallButtonSize),
+                                colors = if (amount == preset) ButtonDefaults.primaryButtonColors() else ButtonDefaults.secondaryButtonColors(),
+                            ) { Text(preset.toString(), maxLines = 1, style = MaterialTheme.typography.caption2) }
+                        }
+                    }
+                }
+                item {
+                    Chip(
+                        modifier = Modifier.fillMaxWidth(),
+                        label = { Text(if (amount > 0) "Add $amount" else "Add", modifier = Modifier.fillMaxWidth(), textAlign = TextAlign.Center) },
+                        enabled = amount > 0,
+                        onClick = {
+                            WearRelay.quickAdd(context, amount.toLong(), currency, category?.second ?: "", category?.first)
+                            added = "Added " + (category?.second?.plus(" ") ?: "") + amount
+                        },
+                        colors = ChipDefaults.primaryChipColors(),
+                    )
+                }
             }
         }
     }

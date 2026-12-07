@@ -42,7 +42,6 @@ import {
   type StatementPageInput,
   type StatementRow,
 } from '../src/statement/index.js';
-import { carRentalSplit, ridersSplit, treatSplit } from '../src/split/travel.js';
 
 const ymd = (y: number, m: number, d: number): string =>
   `${String(y).padStart(4, '0')}-${String(m).padStart(2, '0')}-${String(d).padStart(2, '0')}`;
@@ -810,18 +809,6 @@ describe('import undo window', () => {
     const at = new Date('2026-03-01T00:00:00Z');
     expect(canUndoImport(at, at)).toBe(true);
     expect(canUndoImport(at, new Date(at.getTime() + 365 * 24 * 3600 * 1000))).toBe(false);
-  });
-});
-
-describe('travel splits', () => {
-  it('rejects an empty ride and a car rental with only the exempt driver', () => {
-    expect(() => ridersSplit([])).toThrow();
-    expect(ridersSplit(['a', 'a', 'b']).participants).toEqual(['a', 'b']);
-    expect(() =>
-      carRentalSplit({ participants: ['d'], exemptDriver: 'd', amountMinor: 100n } as never),
-    ).toThrow();
-    expect(() => treatSplit({ host: 'h', participants: ['a'], amountMinor: 100n })).toThrow();
-    expect(() => treatSplit({ host: 'h', participants: ['h'], amountMinor: -1n })).toThrow();
   });
 });
 

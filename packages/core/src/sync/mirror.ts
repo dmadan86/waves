@@ -17,6 +17,7 @@
 
 import type { GroupUnits } from '../group/units';
 import { computeShares } from '../split/computeShares';
+import { parseSplitParams } from '../split/wire';
 import { resolvePayee } from '../expense/payee';
 import type { MemberId, SplitParams, SplitType } from '../split/types';
 import type { CurrencyCode } from '../money/currency';
@@ -448,7 +449,9 @@ function pendingShares(payload: ExpenseCreatePayload): { member_id: string; amou
   const shares = computeShares({
     amount: parseAmount(payload.amount),
     currency: payload.currency as CurrencyCode,
-    params: payload.splitParams,
+    // Queued payloads carry wire split params (minor units as strings); exact, adjustment and
+    // itemized splits (every Share-it expense) threw on them and dropped the row from the overlay.
+    params: parseSplitParams(payload.splitParams),
     participants: payload.participants as readonly MemberId[],
     // Same seed the server uses, so the remainder lands on the same person.
     seed: payload.expenseId,

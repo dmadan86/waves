@@ -6,6 +6,7 @@ import { PACK_STATUSES, parsePack, validatePlacements } from '@waves/core';
 import { cookies } from 'next/headers';
 import { createClient } from '@supabase/supabase-js';
 
+import { countDevices, type DeviceSeen } from './deviceCounts';
 import { adoption, type AdoptionRow } from './otaAdoption';
 import { trialStats, type PaidSub, type TrialStats, type TrialSub } from './proTrials';
 import { isValidToken, SESSION_COOKIE } from './session';
@@ -808,6 +809,8 @@ export interface AdminUserListRow {
   country_code: string | null;
   is_plus: boolean;
   device_count: number;
+  /** Platforms of those devices, e.g. ['iOS', 'Android']. */
+  device_platforms?: string[];
   app_version: string | null;
   platform: string | null;
   /** Live companies this person created (groups of type company, not deleted). */
@@ -880,6 +883,78 @@ export async function listUsers(params: {
     }
   }
   for (const row of rows) row.companies_created = created.get(row.id) ?? 0;
+  // Version fallback: guests and most people have no device_sessions row, so take
+  // their latest app_events row that names a version or platform. One batched query.
+  const missing = rows.filter((r) => !r.app_version && !r.platform).map((r) => r.id);
+  if (missing.length > 0) {
+    const { data: events, error: eventsError } = await client()
+      .from('app_events')
+      .select('profile_id, app_version, platform')
+      .in('profile_id', missing)
+      .or('app_version.not.is.null,platform.not.is.null')
+      .order('occurred_at', { ascending: false })
+      .limit(1000); // shortcut: a very chatty page can push a quiet user past the cap and show "—"
+    if (eventsError) throw new Error(`reading app events failed: ${eventsError.message}`);
+    const seen = new Map<string, { app_version: string | null; platform: string | null }>();
+    for (const e of events ?? []) {
+      const id = e.profile_id as string;
+      if (!seen.has(id)) {
+        seen.set(id, {
+          app_version: (e.app_version as string | null) ?? null,
+          platform: (e.platform as string | null) ?? null,
+        });
+      }
+    }
+    for (const row of rows) {
+      const hit = seen.get(row.id);
+      if (hit) Object.assign(row, hit);
+    }
+  }
+  // Devices seen in the last 90 days: distinct app_events.install_id plus active
+  // device_sessions, in batched, paged queries (PostgREST caps a call at 1000 rows).
+  if (rows.length > 0) {
+    const ids = rows.map((r) => r.id);
+    const since = new Date(Date.now() - 90 * 86_400_000).toISOString();
+    const seen: DeviceSeen[] = [];
+    // shortcut: stops at 20k rows so a very chatty page cannot hang the list
+    for (let from = 0; from < 20_000; from += 1000) {
+      const { data, error: e } = await client()
+        .from('app_events')
+        .select('profile_id, install_id, platform')
+        .in('profile_id', ids)
+        .not('install_id', 'is', null)
+        .gte('occurred_at', since)
+        .order('occurred_at', { ascending: false })
+        .range(from, from + 999);
+      if (e) throw new Error(`counting devices failed: ${e.message}`);
+      for (const d of data ?? [])
+        seen.push({
+          profile_id: d.profile_id as string,
+          device: d.install_id as string | null,
+          platform: d.platform as string | null,
+        });
+      if ((data ?? []).length < 1000) break;
+    }
+    const { data: sessions, error: sErr } = await client()
+      .from('device_sessions')
+      .select('profile_id, device_id, platform')
+      .in('profile_id', ids)
+      .is('revoked_at', null)
+      .gte('last_seen_at', since);
+    if (sErr) throw new Error(`counting devices failed: ${sErr.message}`);
+    for (const d of sessions ?? [])
+      seen.push({
+        profile_id: d.profile_id as string,
+        device: d.device_id as string | null,
+        platform: d.platform as string | null,
+      });
+    const counts = countDevices(seen);
+    for (const row of rows) {
+      const c = counts.get(row.id);
+      row.device_count = c?.count ?? 0;
+      row.device_platforms = c?.platforms ?? [];
+    }
+  }
   // Pro that comes only from the automatic trial: show it as a trial, not as paid.
   const plus = rows.filter((r) => r.is_plus).map((r) => r.id);
   if (plus.length > 0) {
@@ -902,6 +977,23 @@ export async function listUsers(params: {
     }
   }
   return { total: Number(payload.total ?? 0), testTotal: Number(payload.test_total ?? 0), rows };
+}
+
+export interface GuestFunnel {
+  guests: number;
+  converted: number;
+}
+
+/** Guests who signed up in the last `days`, and how many later linked an email or phone. */
+export async function guestFunnel(days = 30): Promise<GuestFunnel | null> {
+  await requireSession();
+  const { data, error } = await client().rpc('waves_admin_guest_funnel', { p_days: days });
+  if (error) {
+    if (error.code === FUNCTION_MISSING) return null;
+    throw new Error(`waves_admin_guest_funnel failed: ${error.message}`);
+  }
+  const d = (data ?? {}) as { guests?: number | string; converted?: number | string };
+  return { guests: Number(d.guests ?? 0), converted: Number(d.converted ?? 0) };
 }
 
 /** Mark or unmark one account as a test account. */
@@ -1945,4 +2037,69 @@ export async function proTrials(): Promise<TrialStats> {
     ),
   ]);
   return trialStats(trials, paid, new Set(test.map((t) => t.user_id)), now);
+}
+
+export interface WatchUsage {
+  /** People who added at least one expense from the watch. */
+  allTime: number;
+  last30: number;
+  last7: number;
+  /** Expenses added from the watch in the last 30 days. */
+  expenses30: number;
+}
+
+/**
+ * Watch use, from the expenses the watch made: the phone tags those captures
+ * `parsed.source = 'watch'` (shipped 2026-12-05, so nothing before then). Counts
+ * people who used it, not people who merely own a watch. Test accounts excluded.
+ */
+export async function watchUsage(): Promise<WatchUsage> {
+  await requireSession();
+  const rows: { owner_user_id: string; created_at: string }[] = [];
+  for (let from = 0; ; from += 1000) {
+    const { data, error } = await client()
+      .from('captures')
+      .select('owner_user_id, created_at')
+      .eq('parsed->>source', 'watch')
+      .order('id')
+      .range(from, from + 999);
+    if (error) throw new Error(`reading watch captures failed: ${error.message}`);
+    rows.push(...(data ?? []));
+    if ((data ?? []).length < 1000) break;
+  }
+  const skip = new Set<string>();
+  for (let from = 0; ; from += 1000) {
+    const { data, error } = await client()
+      .from('test_accounts')
+      .select('user_id')
+      .order('user_id')
+      .range(from, from + 999);
+    if (error) throw new Error(`reading test accounts failed: ${error.message}`);
+    for (const t of data ?? []) skip.add(t.user_id);
+    if ((data ?? []).length < 1000) break;
+  }
+  const real = rows.filter((r) => !skip.has(r.owner_user_id));
+  const now = Date.now();
+  const since = (days: number) =>
+    real.filter((r) => now - Date.parse(r.created_at) <= days * 86_400_000);
+  const people = (list: typeof real) => new Set(list.map((r) => r.owner_user_id)).size;
+  return {
+    allTime: people(real),
+    last30: people(since(30)),
+    last7: people(since(7)),
+    expenses30: since(30).length,
+  };
+}
+
+/**
+ * People whose every push token is dead and who have not been seen since
+ * (`waves_admin_dead_push_users`): profile id to when the last token died.
+ * Degrades to nobody before the `push_token_invalidated_at` migration is live.
+ */
+export async function deadPushUsers(ids: string[]): Promise<Map<string, string>> {
+  if (ids.length === 0) return new Map();
+  const rows = await call<{ profile_id: string; died_at: string }>('waves_admin_dead_push_users', {
+    p_ids: ids,
+  });
+  return new Map(rows.map((r) => [r.profile_id, r.died_at]));
 }

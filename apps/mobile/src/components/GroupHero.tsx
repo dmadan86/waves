@@ -14,7 +14,10 @@ import {
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
 import { Badge, directionalIcon, iconSize, MoneyText, Row, Text, useTheme } from '@waves/ui';
+import { formatParts, type GroupSpend } from '@waves/core';
 
+import { ValueTick } from '@/components/standard/ValueTick';
+import { joinAmounts } from '@/lib/debtsByPerson';
 import { useConfirmSettlement, useDisputeSettlement, useSettlementProof } from '@/data/hooks';
 import {
   displayName,
@@ -98,10 +101,13 @@ export function GroupHero({
   profileId,
   currency,
   myBalance,
+  verdict,
   convertedFrom = [],
   pending,
   pendingForMe,
   nameOf,
+  spend,
+  spendForFamily = false,
   leftOwing = 0,
   onOpenMenu,
   hidden: hiddenOverride,
@@ -113,6 +119,8 @@ export function GroupHero({
   profileId: string | null;
   currency: string;
   myBalance: bigint;
+  /** Overrides the verdict line (families); with no figure when it names who settles. */
+  verdict?: { label: string; showAmount: boolean };
   /** Currencies of bills counted in `currency` at their recorded rates
    *  (ADR-003 amendment); named under the figure so a converted ₫ bill is
    *  never mistaken for a rupee one. */
@@ -120,6 +128,10 @@ export function GroupHero({
   pending: bigint;
   pendingForMe: readonly SettlementRow[];
   nameOf: (memberId: string | null) => string;
+  /** What the group has cost, per currency, and the viewer's share; omitted where it means nothing. */
+  spend?: readonly GroupSpend[];
+  /** The share is the viewer's whole family's. */
+  spendForFamily?: boolean;
   /** Members who left but still have a balance: "2 members · 1 left". */
   leftOwing?: number;
   onOpenMenu: () => void;
@@ -143,6 +155,22 @@ export function GroupHero({
   const goBack = onBack ?? defaultBack;
   const { hidden, ready } = useBalanceHidden();
   const masked = hiddenOverride ?? (hidden || !ready);
+  // "Total 84,000 · your share 21,000": per currency, the share last so a narrow phone cuts it first.
+  const joinSpend = (parts: readonly { minor: bigint; currency: string }[]): string =>
+    masked
+      ? BALANCE_MASK
+      : joinAmounts(
+          parts.map((part) => formatParts(part, { locale, trimZeros: true }).text),
+          t.ghostRemind.and,
+          t.ghostRemind.comma,
+        );
+  const spendLine =
+    spend && spend.length > 0
+      ? fill(spendForFamily ? t.group.spendLineFamily : t.group.spendLine, {
+          total: joinSpend(spend.map((row) => ({ minor: row.total, currency: row.currency }))),
+          share: joinSpend(spend.map((row) => ({ minor: row.share, currency: row.currency }))),
+        })
+      : null;
   // The hero wears the group's verdict on its claim buttons, as before.
   const heroGradient =
     myBalance > 0n
@@ -403,11 +431,12 @@ export function GroupHero({
                     flexShrink: 1,
                   }}
                 >
-                  {myBalance === 0n ? t.allSettled : myBalance > 0n ? t.youAreOwed : t.youOwe}
+                  {verdict?.label ??
+                    (myBalance === 0n ? t.allSettled : myBalance > 0n ? t.youAreOwed : t.youOwe)}
                 </Text>
                 {pending !== 0n ? <Badge label={t.pendingConfirmation} tone="brand" /> : null}
               </Row>
-              {masked ? (
+              {verdict?.showAmount === false ? null : masked ? (
                 <Text style={{ color: ink, fontSize: 26, lineHeight: 30, fontWeight: '800' }}>
                   {BALANCE_MASK}
                 </Text>
@@ -426,6 +455,23 @@ export function GroupHero({
                   style={{ color: ink, fontSize: 26, lineHeight: 30, fontWeight: '800' }}
                 />
               )}
+              {spendLine ? (
+                <Pressable
+                  onPress={() => router.push(`/group/${groupId}/insights`)}
+                  accessibilityRole="button"
+                  accessibilityLabel={spendLine}
+                  hitSlop={8}
+                >
+                  <ValueTick value={spendLine}>
+                    <Text
+                      numberOfLines={1}
+                      style={{ color: ink, fontSize: 12, lineHeight: 16, opacity: 0.85 }}
+                    >
+                      {spendLine}
+                    </Text>
+                  </ValueTick>
+                </Pressable>
+              ) : null}
               {myBalance !== 0n && convertedNote ? (
                 <Text
                   numberOfLines={1}

@@ -1,8 +1,7 @@
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 
-import { ReducedMotionProvider, useReducedMotion } from '../src/lib/reducedMotion';
-import { shouldApplyInitialReducedMotionPreference } from '../src/lib/reducedMotionState';
 import { firstProvider, flush, renderHook } from './support/fakeReact';
+import { shouldApplyInitialReducedMotionPreference } from '../src/lib/reducedMotionState';
 
 vi.mock('react', async () => (await import('./support/fakeReact')).reactModule());
 vi.mock('react/jsx-runtime', async () => (await import('./support/fakeReact')).jsxModule());
@@ -46,27 +45,38 @@ describe('ReducedMotionProvider', () => {
   }
 
   function mount() {
+    const { ReducedMotionProvider } = ui;
     const view = renderHook(() => ReducedMotionProvider({ children: null }));
     const value = () => firstProvider(view.result.current)!.value as boolean;
     return { view, value };
   }
 
+  let ui: typeof import('../src/lib/reducedMotion');
+
   beforeEach(() => {
     env.listeners.clear();
   });
 
-  it('assumes reduced until the OS answers, then follows the answer', async () => {
-    const answer = query(false);
+  it('starts motion-on before the OS answers, then follows a true answer', async () => {
+    const answer = query(true);
+    vi.resetModules();
+    ui = await import('../src/lib/reducedMotion');
     const { value } = mount();
-    expect(value()).toBe(true);
+    expect(value()).toBe(false);
     answer();
     await flush();
-    expect(value()).toBe(false);
+    expect(value()).toBe(true);
   });
 
   it('follows change events, and a late initial answer does not overwrite a newer event', async () => {
     const answer = query(true);
+    vi.resetModules();
+    ui = await import('../src/lib/reducedMotion');
     const { value } = mount();
+    for (const listener of env.listeners) listener(false);
+    expect(value()).toBe(false);
+    for (const listener of env.listeners) listener(true);
+    expect(value()).toBe(true);
     for (const listener of env.listeners) listener(false);
     expect(value()).toBe(false);
     answer();
@@ -74,23 +84,27 @@ describe('ReducedMotionProvider', () => {
     expect(value()).toBe(false);
   });
 
-  it('stops listening on unmount and ignores the answer after it', async () => {
+  it('keeps the shared OS listener while provider consumers unmount', async () => {
     const answer = query(false);
+    vi.resetModules();
+    ui = await import('../src/lib/reducedMotion');
     const { view, value } = mount();
     view.unmount();
-    expect(env.listeners.size).toBe(0);
+    expect(env.listeners.size).toBe(1);
     answer();
     await flush();
-    expect(value()).toBe(true);
+    expect(value()).toBe(false);
   });
 
-  it('hands consumers the provided value, and says false with no provider', () => {
-    query(false);
+  it('hands consumers the provided value, and says false with no provider', async () => {
+    // The default is motion-on, even without a provider.
+    vi.resetModules();
+    ui = await import('../src/lib/reducedMotion');
     const { view } = mount();
     const { ctx, value } = firstProvider(view.result.current)!;
-    expect(renderHook(() => useReducedMotion(), { contexts: [[ctx, value]] }).result.current).toBe(
-      true,
-    );
-    expect(renderHook(() => useReducedMotion()).result.current).toBe(false);
+    expect(
+      renderHook(() => ui.useReducedMotion(), { contexts: [[ctx, value]] }).result.current,
+    ).toBe(false);
+    expect(renderHook(() => ui.useReducedMotion()).result.current).toBe(false);
   });
 });

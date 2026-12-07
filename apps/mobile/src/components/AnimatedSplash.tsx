@@ -67,11 +67,11 @@ import { MARK_DRAWN, WaveMark } from '@/components/WaveMark';
     itself never uses again — the header you land on, every brand surface
     behind it, and the icon in the launcher are all this purple. A launch
     screen that is the app's own colour is the one the app can keep. */
-const SPLASH_BG = '#0A66C2';
+export const SPLASH_BG = '#0A66C2';
 
 /** The mark's drawn width. The native half no longer draws a mark, so this is
     the only place it is sized. */
-const MARK_WIDTH = 140;
+export const MARK_WIDTH = 140;
 
 /**
  * The beats, in order.
@@ -143,6 +143,29 @@ const WASH_DRIFT = 0.12;
  * somebody will remember for the wrong reason.
  */
 const WASH_COLOURS = ['#378FE9', SPLASH_BG, '#004182'] as const;
+
+/**
+ * The launch splash's final frame, static: the `SPLASH_BG` field with the
+ * finished mark in the middle, same size and place as `AnimatedSplash`. The
+ * privacy cover and the lock hand-off use it so a locked launch reads as one
+ * splash, never a second, different screen. The native splash is this colour
+ * in light and dark alike.
+ */
+export function SplashField() {
+  const progress = useSharedValue(1);
+  return (
+    <View
+      pointerEvents="none"
+      accessible={false}
+      style={[
+        StyleSheet.absoluteFill,
+        { backgroundColor: SPLASH_BG, alignItems: 'center', justifyContent: 'center' },
+      ]}
+    >
+      <WaveMark size={MARK_WIDTH} progress={progress} />
+    </View>
+  );
+}
 
 export function AnimatedSplash() {
   const [done, setDone] = useState(false);

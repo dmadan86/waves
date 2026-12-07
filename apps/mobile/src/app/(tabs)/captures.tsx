@@ -118,6 +118,7 @@ import { useHeroCrossfade, useHeroStatusBar } from '@/components/ScenicScreenHer
 import { InboxSkeleton } from '@/components/Skeletons';
 import { WatchingLine } from '@/components/WatchingLine';
 import { ListCard, ListItem, RowTile } from '@/components/standard';
+import { ListPresence } from '@/components/standard/ListPresence';
 import { dayHeading } from '@/data/activity';
 import { useFiledThisWeek, useSuggestionIndex } from '@/data/reviewSources';
 import {
@@ -143,6 +144,7 @@ import { useHeroScene } from '@/lib/heroScenePreference';
 import { router } from '@/lib/navigation';
 import { usePullRefresh } from '@/lib/pullRefresh';
 import { useTabBarStandDown } from '@/lib/useTabBarStandDown';
+import { useUndoableAction } from '@/lib/useUndoableAction';
 import {
   buildReviewFeed,
   openingTab,
@@ -220,8 +222,6 @@ const CLOCK_TICK = 60_000;
  * has always had.
  */
 
-const UNDO_MS = 5000;
-
 function wasFound(capture: CaptureRow): boolean {
   return isSmsDerived(capture.parsed);
 }
@@ -267,10 +267,18 @@ function messageKeyOf(capture: CaptureRow): string | null {
  * known destination is an amber chip that asks "Which group?", which is the
  * honest version of a chip that would otherwise have to guess.
  */
-function DestinationChip({ name, t }: { name: string | null; t: UiStrings }): React.JSX.Element {
+function DestinationChip({
+  name,
+  t,
+  onPress,
+}: {
+  name: string | null;
+  t: UiStrings;
+  onPress?: () => void;
+}): React.JSX.Element {
   const theme = useTheme();
   const known = name !== null;
-  return (
+  const chip = (
     <Row
       style={{
         gap: 3,
@@ -309,6 +317,19 @@ function DestinationChip({ name, t }: { name: string | null; t: UiStrings }): Re
         {known ? name : t.captures.whichGroup}
       </Text>
     </Row>
+  );
+  if (!onPress || !known) return chip;
+  return (
+    <Pressable
+      accessibilityRole="button"
+      accessibilityLabel={t.captures.fileTo.replace('{name}', name)}
+      onPress={(event) => {
+        event.stopPropagation();
+        onPress();
+      }}
+    >
+      {chip}
+    </Pressable>
   );
 }
 
@@ -371,6 +392,7 @@ function CaptureListRow({
   onAssign,
   onMore,
   onFile,
+  onFileChip = null,
   onDismiss,
   ticking = false,
   selected = false,
@@ -387,6 +409,7 @@ function CaptureListRow({
   onMore: () => void;
   /** File it where the chip says, without opening anything. Null when nowhere. */
   onFile: (() => void) | null;
+  onFileChip?: (() => void) | null;
   /** Take it off the list: it was never an expense. */
   onDismiss: () => void;
   /**
@@ -519,7 +542,17 @@ function CaptureListRow({
               gap: theme.spacing.xs,
             }}
           >
-            {bare ? null : <DestinationChip name={destinationName} t={t} />}
+            {bare ? null : (
+              <DestinationChip name={destinationName} t={t} onPress={onFileChip ?? undefined} />
+            )}
+            {(capture.parsed as { source?: unknown } | null)?.source === 'watch' ? (
+              <Row gap={3} style={{ alignItems: 'center' }}>
+                <Ionicons name="watch-outline" size={iconSize.xs} color={theme.color.textMuted} />
+                <Text tone="muted" numberOfLines={1} style={{ fontSize: 12, lineHeight: 14 }}>
+                  {t.captures.fromWatch}
+                </Text>
+              </Row>
+            ) : null}
             {/* An icon as well as the words, so the uncertainty is not carried
                 by colour (#191) — and the words themselves, so "check this"
                 names something a person can actually go and check. */}
@@ -1058,7 +1091,7 @@ function CapturesScreen() {
   const viewerId = session?.user?.id ?? null;
   const captures = useCaptures();
   const deleteCapture = useDeleteCapture();
-  const undoTimers = useRef(new Map<string, ReturnType<typeof setTimeout>>());
+  const undoable = useUndoableAction();
   // Closing a draft against the expense it became. The single-draft form path
   // reaches this from inside add-expense; the swipe and batch paths call it here,
   // right after queueing each expense.
@@ -1067,22 +1100,6 @@ function CapturesScreen() {
   // form per draft, so they queue them the way the form does (ADR-005).
   const { mutate } = useSync();
   const toast = useToast();
-  const flushDeletes = useRef<() => void>(() => {});
-  useEffect(() => {
-    flushDeletes.current = () => {
-      for (const [id, timer] of undoTimers.current) {
-        clearTimeout(timer);
-        deleteCapture.mutateAsync(id).catch((caught: unknown) => {
-          toast.show(
-            friendlyError(caught, t.captures.couldNotSave, 'captures.dismissFlush'),
-            'negative',
-          );
-        });
-      }
-      undoTimers.current.clear();
-    };
-  });
-  useEffect(() => () => flushDeletes.current(), []);
   // "Just me" on the destination sheet: the shared path to the private ledger,
   // the same one the voice review files through.
   const placeInPersonal = usePlaceInPersonal();
@@ -1417,6 +1434,43 @@ function CapturesScreen() {
     }
     return byCapture;
   }, [rows, suggestions, trips, assignableIds]);
+  // Hide the rows now, do the write after the 5-second Undo window, and bring
+  // the rows back if Undo is tapped or the write fails. The positive toast is
+  // the one haptic.
+  const runUndoable = useCallback(
+    (
+      ids: readonly string[],
+      commit: () => void | Promise<unknown>,
+      key: string,
+      message: string,
+    ): void => {
+      const show = (hidden: boolean): void =>
+        setHiddenIds((previous) => {
+          const next = new Set(previous);
+          for (const id of ids) {
+            if (hidden) next.add(id);
+            else next.delete(id);
+          }
+          return next;
+        });
+      show(true);
+      undoable.run(
+        async () => {
+          try {
+            await commit();
+          } finally {
+            show(false);
+          }
+        },
+        { key, message, onUndo: () => show(false) },
+      );
+    },
+    [undoable],
+  );
+  const suggestedRows = useMemo(
+    () => tabRows.filter((row) => destinations.has(row.id)),
+    [tabRows, destinations],
+  );
 
   // Which row the picker opens with ticked: the group the capture was tagged
   // for at capture time, else the group the row chip already suggested. Both
@@ -1491,58 +1545,31 @@ function CapturesScreen() {
         });
         if (!ok) return;
       }
-      const commit = async (): Promise<void> => {
-        undoTimers.current.delete(capture.id);
-        try {
-          await deleteCapture.mutateAsync(capture.id);
-        } catch (caught) {
-          toast.show(
-            friendlyError(caught, t.captures.couldNotSave, 'captures.dismiss'),
-            'negative',
-          );
-        }
-        setHiddenIds((previous) => {
-          const next = new Set(previous);
-          next.delete(capture.id);
-          return next;
-        });
-      };
-      if (!wasFound(capture)) {
-        await commit();
-        return;
-      }
-      setHiddenIds((previous) => new Set(previous).add(capture.id));
-      undoTimers.current.set(
-        capture.id,
-        setTimeout(() => void commit(), UNDO_MS),
-      );
-      toast.show(
-        t.captures.notAnExpenseDone,
-        'positive',
-        {
-          label: t.common.undo,
-          onPress: () => {
-            clearTimeout(undoTimers.current.get(capture.id));
-            undoTimers.current.delete(capture.id);
-            setHiddenIds((previous) => {
-              const next = new Set(previous);
-              next.delete(capture.id);
-              return next;
-            });
-          },
+      runUndoable(
+        [capture.id],
+        async () => {
+          try {
+            await deleteCapture.mutateAsync(capture.id);
+          } catch (caught) {
+            toast.show(
+              friendlyError(caught, t.captures.couldNotSave, 'captures.dismiss'),
+              'negative',
+            );
+          }
         },
-        UNDO_MS,
+        `capture-dismiss:${capture.id}`,
+        t.captures.notAnExpenseDone,
       );
     },
     [
       confirm,
       deleteCapture,
+      runUndoable,
       guard,
       t.captures.couldNotSave,
       t.captures.delete,
       t.captures.deleteConfirm,
       t.captures.notAnExpenseDone,
-      t.common.undo,
       toast,
     ],
   );
@@ -1621,29 +1648,35 @@ function CapturesScreen() {
         });
         if (!ok) return;
       }
+      runUndoable(
+        items.map((item) => item.id),
+        async () => {
+          let failed = 0;
+          let firstError: unknown = undefined;
+          for (const item of items) {
+            try {
+              await deleteCapture.mutateAsync(item.id);
+            } catch (caught) {
+              failed += 1;
+              if (firstError === undefined) firstError = caught;
+            }
+          }
+          if (failed > 0) {
+            toast.show(
+              friendlyError(firstError, t.captures.couldNotSave, 'captures.dismissMany'),
+              'negative',
+            );
+          }
+        },
+        `capture-dismiss-many:${items.map((item) => item.id).join(',')}`,
+        t.captures.notAnExpenseDone,
+      );
       setSelected(new Set());
-      let failed = 0;
-      let firstError: unknown = undefined;
-      for (const item of items) {
-        try {
-          await deleteCapture.mutateAsync(item.id);
-        } catch (caught) {
-          failed += 1;
-          if (firstError === undefined) firstError = caught;
-        }
-      }
-      if (failed === 0) toast.show(t.captures.notAnExpenseDone);
-      // The reason, not a guess at it — and reported, so a failure here is
-      // something that can be looked at rather than only described.
-      else
-        toast.show(
-          friendlyError(firstError, t.captures.couldNotSave, 'captures.dismissMany'),
-          'negative',
-        );
     },
     [
       confirm,
       deleteCapture,
+      runUndoable,
       guard,
       locale,
       t.captures.couldNotSave,
@@ -1697,6 +1730,8 @@ function CapturesScreen() {
       /** Who the viewer is in that group — the payer. Resolved by the caller. */
       myMemberId: string | null;
       currency: string;
+      /** The Undo toast already confirmed this; say nothing more on success. */
+      quiet?: boolean;
     }): Promise<void> => {
       if (placing.current.has(input.lockKey)) return;
       if (guard.blockWrite()) return;
@@ -1742,7 +1777,7 @@ function CapturesScreen() {
         }
 
         if (failed === 0) {
-          if (placed > 0) {
+          if (placed > 0 && !input.quiet) {
             toast.show(
               plural(locale, placed, t.captures.assignedBatch).replaceAll('{name}', input.label),
             );
@@ -1797,26 +1832,43 @@ function CapturesScreen() {
 
   /** The whole of the swipe: this draft, into the group the chip already named. */
   const fileWhereItSays = useCallback(
-    (capture: CaptureRow): void => {
+    (capture: CaptureRow, deferUndo = true): Promise<void> | void => {
       const destination = destinations.get(capture.id);
       if (!destination) return;
       const groupId = destination.groupId;
       const members = summary.membersFor(groupId);
       const group = assignableGroups.find((row) => row.id === groupId);
-      void placeInGroup({
-        lockKey: capture.id,
-        items: [capture],
-        groupId,
-        label: group ? groupLabel(group, members, viewerId) : '',
-        members,
-        // `isViewer`, never a bare comparison: this decides who the ledger
-        // records as having paid, and a ghost answering to an unloaded profile
-        // would put somebody else's name on the expense.
-        myMemberId: members.find((member) => isViewer(member, viewerId))?.id ?? null,
-        currency: group?.default_currency ?? capture.currency,
-      });
+      const file = (): Promise<void> =>
+        placeInGroup({
+          lockKey: capture.id,
+          items: [capture],
+          groupId,
+          label: group ? groupLabel(group, members, viewerId) : '',
+          members,
+          // `isViewer`, never a bare comparison: this decides who the ledger
+          // records as having paid, and a ghost answering to an unloaded profile
+          // would put somebody else's name on the expense.
+          myMemberId: members.find((member) => isViewer(member, viewerId))?.id ?? null,
+          currency: group?.default_currency ?? capture.currency,
+          quiet: true,
+        });
+      if (!deferUndo) return file();
+      runUndoable(
+        [capture.id],
+        file,
+        `capture-file:${capture.id}`,
+        t.captures.fileTo.replace('{name}', group ? groupLabel(group, members, viewerId) : ''),
+      );
     },
-    [assignableGroups, destinations, placeInGroup, viewerId, summary],
+    [
+      assignableGroups,
+      destinations,
+      placeInGroup,
+      viewerId,
+      summary,
+      runUndoable,
+      t.captures.fileTo,
+    ],
   );
 
   /**
@@ -2015,6 +2067,7 @@ function CapturesScreen() {
               onAssign={() => openAssign(capture)}
               onMore={() => openCaptureMenu(capture)}
               onFile={destinationName ? () => fileWhereItSays(capture) : null}
+              onFileChip={destinationName ? () => fileWhereItSays(capture) : null}
               onDismiss={() => void dismiss(capture)}
               ticking={ticking}
               selected={selected.has(capture.id)}
@@ -2034,19 +2087,18 @@ function CapturesScreen() {
                the swipe had to go. Both of its answers survive as plain rows in
                the ⋯ sheet, and "not an expense" now also answers a whole ticked
                pile at once, which is what the gesture was really for. */
-            <View style={{ paddingBottom: CARD_GAP }}>
-              <View
-                style={{
-                  backgroundColor: theme.color.surface,
-                  // `md` (16), not `lg` (20) — a smaller card wears a smaller
-                  // corner, and it is one less point of chrome around
-                  // content that is already tighter.
-                  borderRadius: theme.radius.md,
-                }}
-              >
-                {row}
+            <ListPresence>
+              <View style={{ paddingBottom: CARD_GAP }}>
+                <View
+                  style={{
+                    backgroundColor: theme.color.surface,
+                    borderRadius: theme.radius.md,
+                  }}
+                >
+                  {row}
+                </View>
               </View>
-            </View>
+            </ListPresence>
           );
         }
       }
@@ -2569,6 +2621,26 @@ function CapturesScreen() {
                 <View style={{ height: headerHeight }} />
                 {sortRow}
                 {bankMessagesRow}
+                {suggestedRows.length >= 2 ? (
+                  <View style={{ paddingBottom: theme.spacing.sm }}>
+                    <Button
+                      label={t.captures.fileAllSuggested.replace(
+                        '{n}',
+                        String(suggestedRows.length),
+                      )}
+                      variant="secondary"
+                      onPress={() => {
+                        const items = [...suggestedRows];
+                        runUndoable(
+                          items.map((item) => item.id),
+                          () => Promise.all(items.map((item) => fileWhereItSays(item, false))),
+                          `capture-file-all:${items.map((item) => item.id).join(',')}`,
+                          t.captures.fileAllSuggested.replace('{n}', String(items.length)),
+                        );
+                      }}
+                    />
+                  </View>
+                ) : null}
               </>
             }
             ListEmptyComponent={
@@ -2825,15 +2897,19 @@ function CapturesScreen() {
                 // reason: clearing the lot up front tells somebody six went
                 // when five did, and leaves the sixth on the list with nothing
                 // pointing at it. What refused stays ticked, ready to retry.
-                void placeInPersonal({
-                  lockKey: target.kind === 'capture' ? target.capture.id : target.items[0]!.id,
-                  items: target.kind === 'capture' ? [target.capture] : target.items,
-                }).then((done) =>
-                  setSelected((current) => {
-                    const next = new Set(current);
-                    for (const id of done) next.delete(id);
-                    return next;
-                  }),
+                const items = target.kind === 'capture' ? [target.capture] : target.items;
+                runUndoable(
+                  items.map((item) => item.id),
+                  () =>
+                    placeInPersonal({ lockKey: items[0]!.id, items, quiet: true }).then((done) =>
+                      setSelected((current) => {
+                        const next = new Set(current);
+                        for (const id of done) next.delete(id);
+                        return next;
+                      }),
+                    ),
+                  `capture-personal:${items.map((item) => item.id).join(',')}`,
+                  t.captures.justMePersonal,
                 );
               } else if (choice.kind === 'create' && target.kind === 'capture') {
                 closeAssign();
@@ -2971,12 +3047,18 @@ function CapturesScreen() {
                   if (items.length === 0) return;
                   // Same rule as the sheet's own "Just me": untick what landed,
                   // leave what refused where a person can see and retry it.
-                  void placeInPersonal({ lockKey: items[0]!.id, items }).then((done) =>
-                    setSelected((current) => {
-                      const next = new Set(current);
-                      for (const id of done) next.delete(id);
-                      return next;
-                    }),
+                  runUndoable(
+                    items.map((item) => item.id),
+                    () =>
+                      placeInPersonal({ lockKey: items[0]!.id, items, quiet: true }).then((done) =>
+                        setSelected((current) => {
+                          const next = new Set(current);
+                          for (const id of done) next.delete(id);
+                          return next;
+                        }),
+                      ),
+                    `capture-personal:${items.map((item) => item.id).join(',')}`,
+                    t.captures.justMePersonal,
                   );
                 }}
               />

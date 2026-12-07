@@ -45,7 +45,7 @@ import { normaliseContactPhone } from '@/lib/phone';
 import { attachPhoneCode, sendPhoneCode } from '@/lib/phoneAuth';
 import { readFxReply, StaleFxRateError } from '@/lib/fxStale';
 import { imageUrl, putImage, removeImage } from '@/lib/storage';
-import { backend } from '@/lib/backend';
+import { authedMyProfile, authedRpc, backend } from '@/lib/backend';
 import type { PastPersonRow } from '@/lib/companyPastPeople';
 import type { BalanceRow, GroupRow, GroupType, MemberRow, SettlementMethod } from './types';
 
@@ -818,6 +818,8 @@ export async function recordSettlement(input: {
   clientMutationId?: string;
   /** The day the money moved (YYYY-MM-DD); the server dates it today when omitted. */
   paidAt?: string;
+  /** The total of the plan transfer being paid (B-368), so a part payment says "of" the right figure. */
+  owed?: bigint;
 }): Promise<string> {
   const { data, error } = await backend.rpc('waves_record_settlement', {
     p_group_id: input.groupId,
@@ -838,6 +840,7 @@ export async function recordSettlement(input: {
     })),
     p_client_mutation_id: input.clientMutationId ?? randomUUID(),
     ...(input.paidAt ? { p_paid_at: input.paidAt } : {}),
+    ...(input.owed !== undefined ? { p_owed: input.owed.toString() } : {}),
   });
   if (error) throw new Error(error.message);
   return data as string;
@@ -1224,7 +1227,7 @@ export async function fetchGroupMemberLinks(groupId: string): Promise<PendingMem
 
 /** The asks waiting on me. */
 export async function fetchMyMemberLinks(): Promise<MemberLinkForMe[]> {
-  const { data, error } = await backend.rpc('waves_my_member_links');
+  const { data, error } = await authedRpc('waves_my_member_links');
   if (error) throw new Error(error.message);
   return (data ?? []) as MemberLinkForMe[];
 }
@@ -1611,11 +1614,7 @@ export async function undoImport(batchId: string): Promise<UndoImportResult> {
 export { DEFAULT_NOTIFICATION_PREFS, type NotificationPrefs };
 
 export async function fetchNotificationPrefs(profileId: string): Promise<NotificationPrefs> {
-  const { data, error } = await backend
-    .rpc('waves_my_profile')
-    .select('notification_prefs')
-    .eq('id', profileId)
-    .single();
+  const { data, error } = await authedMyProfile('notification_prefs', profileId, 'single');
   if (error) throw new Error(error.message);
   return { ...DEFAULT_NOTIFICATION_PREFS, ...((data?.notification_prefs ?? {}) as object) };
 }
@@ -1819,6 +1818,28 @@ export async function scanReceipt(input: {
   });
   if (error) throw new Error(await readFunctionError(error));
   return data as ScanResult;
+}
+
+/**
+ * Read a bill that has no group yet (the capture screen). The photo rides in the
+ * request, nothing is stored or recorded, and the caller's own monthly scan
+ * quota applies, as for a group scan.
+ */
+export async function scanReceiptNoGroup(input: {
+  base64: string;
+  mimeType?: string | null;
+  currency?: string;
+}): Promise<Omit<ScanResult, 'receiptId'>> {
+  const { data, error } = await backend.functions.invoke('receipt-parse', {
+    body: {
+      imageBase64: input.base64,
+      imageMime: normaliseImageMime(input.mimeType),
+      source: 'camera',
+      currency: input.currency ?? fallbackCurrency(),
+    },
+  });
+  if (error) throw new Error(await readFunctionError(error));
+  return data as Omit<ScanResult, 'receiptId'>;
 }
 
 /** A pasted Swiggy/Zomato/WhatsApp bill — no photograph involved. */
@@ -2442,7 +2463,7 @@ export async function deleteMyAccount(
  * only reports the answer back up (`overLimit` drives the gate).
  */
 export async function registerDevice(identity: DeviceIdentity): Promise<DeviceLimitStatus> {
-  const { data, error } = await backend.rpc('waves_register_device', {
+  const { data, error } = await authedRpc('waves_register_device', {
     p_device_id: identity.deviceId,
     p_label: identity.label,
     p_platform: identity.platform,

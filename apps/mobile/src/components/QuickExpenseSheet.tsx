@@ -59,14 +59,17 @@ import { ActivityIndicator, Pressable, ScrollView, TextInput, View } from 'react
 
 import {
   encodeTxn,
+  format,
+  money,
   toFxRecord,
   type CategoryMeta,
   type CurrencyCode,
   type ExpenseLocation,
 } from '@waves/core';
-import { Button, iconSize, Row, Sheet, Text, useTheme } from '@waves/ui';
+import { Button, hapticSelect, iconSize, Row, Sheet, Text, useTheme } from '@waves/ui';
 
 import { DestinationPicker } from '@/components/DestinationPicker';
+import { SaveMomentButton, useSaveMoment } from '@/components/standard';
 import { DictateButton } from '@/components/DictateButton';
 import { QuickAmountRow } from '@/components/QuickAmountRow';
 import { QuickCategoryRow } from '@/components/QuickCategoryRow';
@@ -95,6 +98,8 @@ import { router } from '@/lib/navigation';
 import { handOffReceipt } from '@/lib/receiptHandoff';
 import { useQuickReceipt } from '@/lib/quickReceipt';
 import { useToast } from '@/lib/toast';
+import { PressableScale } from '@/lib/anim';
+import { AGAIN_CHIPS, loadAgain, noteAgain, type AgainEntry } from '@/lib/captureDefaults';
 import { tripRateFor } from '@/lib/tripRates';
 import {
   groupDestination,
@@ -223,6 +228,20 @@ export function QuickExpenseSheet({ visible, onClose }: { visible: boolean; onCl
     };
   }, [visible]);
 
+  // "Again": the last few expenses typed, one tap to repeat. Read each time the
+  // sheet opens, since a save elsewhere may have added one.
+  // Kept with the viewer it was read for, so another account never sees it.
+  const [againRead, setAgainRead] = useState<{ viewer: string; list: AgainEntry[] } | null>(null);
+  useEffect(() => {
+    if (!visible || !viewerId) return;
+    let live = true;
+    void loadAgain(viewerId).then((list) => {
+      if (live) setAgainRead({ viewer: viewerId, list });
+    });
+    return () => {
+      live = false;
+    };
+  }, [visible, viewerId]);
   /**
    * Closing empties it.
    *
@@ -303,6 +322,12 @@ export function QuickExpenseSheet({ visible, onClose }: { visible: boolean; onCl
       personalOffered,
     );
   const personalPicked = effectiveId === 'personal';
+  // Only repeats whose destination is still there (a group you left is not).
+  const again = (againRead && againRead.viewer === viewerId ? againRead.list : [])
+    .filter((entry) =>
+      entry.dest === 'personal' ? personalOffered : byId.has(entry.dest.slice('group:'.length)),
+    )
+    .slice(0, AGAIN_CHIPS);
   const chosen = effectiveId && !personalPicked ? byId.get(effectiveId) : undefined;
 
   // The private ledger has no column for a receipt (A48's blob has none), so a
@@ -312,6 +337,16 @@ export function QuickExpenseSheet({ visible, onClose }: { visible: boolean; onCl
   useEffect(() => {
     if (personalPicked) clearReceipt();
   }, [personalPicked, clearReceipt]);
+
+  const repeat = (entry: AgainEntry): void => {
+    hapticSelect();
+    currencyChosen.current = true;
+    setCurrency(entry.currency);
+    setAmount(BigInt(entry.amount));
+    setNote(entry.note);
+    setCategory(entry.category, entry.categoryMeta);
+    setChosenId(entry.dest === 'personal' ? 'personal' : entry.dest.slice('group:'.length));
+  };
 
   /**
    * The long way round: the full form for wherever this is headed, carrying what
@@ -469,6 +504,38 @@ export function QuickExpenseSheet({ visible, onClose }: { visible: boolean; onCl
           </ScrollView>
         ) : (
           <>
+            {again.length > 0 && amount === 0n ? (
+              <Row style={{ gap: theme.spacing.sm }}>
+                {again.map((entry) => {
+                  const text = `${entry.note.trim() ? `${entry.note.trim()} ` : ''}${format(
+                    money(BigInt(entry.amount), entry.currency as CurrencyCode),
+                    { locale },
+                  )}`;
+                  return (
+                    <PressableScale
+                      key={`${entry.dest}|${entry.amount}|${entry.currency}|${entry.note}`}
+                      accessibilityRole="button"
+                      accessibilityLabel={`${t.quickExpense.again}: ${text}`}
+                      onPress={() => repeat(entry)}
+                      style={{ ...tile(false), flexShrink: 1, maxWidth: '33%', height: 36 }}
+                    >
+                      <Ionicons name="repeat" size={14} color={accent} />
+                      <Text
+                        numberOfLines={1}
+                        style={{
+                          flexShrink: 1,
+                          fontSize: 13,
+                          fontWeight: '600',
+                          color: theme.color.text,
+                        }}
+                      >
+                        {text}
+                      </Text>
+                    </PressableScale>
+                  );
+                })}
+              </Row>
+            ) : null}
             <QuickCategoryRow value={category} meta={categoryMeta} onChange={setCategory} />
 
             <View style={{ gap: theme.spacing.xs }}>
@@ -765,6 +832,7 @@ function QuickExpenseFooter({
   const createCapture = useCreateCapture();
   const fxRates = useGroupFxRates(group.id);
   const [saving, setSaving] = useState(false);
+  const { done, play } = useSaveMoment();
 
   const rows = members.data;
   const participants = useMemo(() => rows.map((member) => member.id), [rows]);
@@ -822,7 +890,7 @@ function QuickExpenseFooter({
   // telling somebody who has just paid for dinner that they have filled the
   // form in wrong. The full form is one tap away through Advanced for the cases
   // that genuinely need answering.
-  const canSave = amount > 0n && !saving;
+  const canSave = amount > 0n && !saving && !done;
   // Whether an actual expense can be written, as opposed to a draft. Not a
   // gate on saving — nothing here refuses — only on what the sentence above
   // the buttons is allowed to promise.
@@ -882,7 +950,7 @@ function QuickExpenseFooter({
   };
 
   const save = async (): Promise<void> => {
-    if (!canSave) return;
+    if (!canSave || done) return;
     await guard.run('save', async (id) => {
       setSaving(true);
       try {
@@ -934,7 +1002,16 @@ function QuickExpenseFooter({
           }).catch(() => toast.show(t.receipts.couldNotAdd, 'negative'));
         }
         noteDestination(groupDestination(group.id));
-        onSaved();
+        if (viewerId)
+          void noteAgain(viewerId, {
+            dest: groupDestination(group.id),
+            amount: amount.toString(),
+            currency,
+            note: note.trim(),
+            category,
+            categoryMeta,
+          });
+        play(onSaved);
       } finally {
         setSaving(false);
       }
@@ -978,8 +1055,9 @@ function QuickExpenseFooter({
           disabled={!canSave}
           onPress={() => void keepDraft()}
         />
-        <Button
+        <SaveMomentButton
           label={t.quickExpense.save}
+          done={done}
           style={{ flex: 1, height: 46 }}
           disabled={!canSave}
           onPress={() => void save()}
@@ -1014,13 +1092,15 @@ function QuickPersonalFooter({
   onSaved: () => void;
 }) {
   const theme = useTheme();
+  const viewerId = useViewerId();
   const { t } = useStrings();
   const upsert = useUpsertPersonalRecord();
   const createCapture = useCreateCapture();
   const [saving, setSaving] = useState(false);
+  const { done, play } = useSaveMoment();
   const guard = useRef(createSubmitGuard(randomUUID)).current;
 
-  const canSave = amount > 0n && !saving;
+  const canSave = amount > 0n && !saving && !done;
 
   // Personal has no draft of its own; the existing one is a capture with no
   // group, which waits in Review until a destination is chosen.
@@ -1049,7 +1129,7 @@ function QuickPersonalFooter({
   };
 
   const save = async (): Promise<void> => {
-    if (!canSave) return;
+    if (!canSave || done) return;
     await guard.run('save', async (id) => {
       setSaving(true);
       try {
@@ -1071,7 +1151,16 @@ function QuickPersonalFooter({
           }),
         });
         noteDestination(PERSONAL_DESTINATION);
-        onSaved();
+        if (viewerId)
+          void noteAgain(viewerId, {
+            dest: PERSONAL_DESTINATION,
+            amount: amount.toString(),
+            currency,
+            note: note.trim(),
+            category: null,
+            categoryMeta: null,
+          });
+        play(onSaved);
       } finally {
         setSaving(false);
       }
@@ -1094,8 +1183,9 @@ function QuickPersonalFooter({
           disabled={!canSave}
           onPress={() => void keepDraft()}
         />
-        <Button
+        <SaveMomentButton
           label={t.quickExpense.save}
+          done={done}
           style={{ flex: 1, height: 46 }}
           disabled={!canSave}
           onPress={() => void save()}

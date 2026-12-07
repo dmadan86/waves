@@ -40,6 +40,7 @@ import { friendlyError } from '@/lib/errors';
 
 import { COMPANIES_ENABLED, COMPANIES_SOON_MESSAGE } from '@/lib/companiesEnabled';
 import { acceptInvite, previewInvite, type InvitePreview } from '@/data/api';
+import { likelyClaim } from '@/lib/duplicateMembersPure';
 import { keys } from '@/data/hooks';
 import { useAuth } from '@/lib/auth';
 import { nameForField, nameFromEmail } from '@/lib/firstRunFlow';
@@ -48,6 +49,7 @@ import { joinFailureKind, type JoinFailure } from '@/lib/joinFailure';
 import { pendingInvite } from '@/lib/pendingInvite';
 import { expectGroup } from '@/lib/groupArrival';
 import { useRememberSpace } from '@/lib/useSpaces';
+import { requestPhonePrompt } from '@/lib/phonePrompt';
 import { requestJoinPushPrompt } from '@/lib/pushPromptStore';
 import { router, useGoBack } from '@/lib/navigation';
 import { useToast } from '@/lib/toast';
@@ -89,7 +91,19 @@ export default function JoinScreen() {
   const { width, height: windowHeight } = useWindowDimensions();
 
   const [preview, setPreview] = useState<InvitePreview | null>(null);
-  const [claimId, setClaimId] = useState<string | null>(null);
+  // undefined = not chosen yet: then the placeholder whose name best fits the joiner's own is
+  // the default. Only a default: the claim still needs an admin, and "I'm new" or another
+  // name replaces it.
+  const [chosenClaim, setClaimId] = useState<string | null | undefined>(undefined);
+  const claimId =
+    chosenClaim !== undefined
+      ? chosenClaim
+      : gate === JoinGate.Ready
+        ? likelyClaim(
+            nameForField(profile?.display_name) || nameFromEmail(session?.user.email),
+            preview?.claimable ?? [],
+          )
+        : null;
   const [busy, setBusy] = useState(Boolean(token));
   const [joining, setJoining] = useState(false);
   const [error, setError] = useState<string | null>(null);
@@ -196,6 +210,7 @@ export default function JoinScreen() {
       if (result.group.name) toast.show(fill(t.misc.joinedToast, { name: result.group.name }));
       // A good moment to offer notifications, if the phone is not yet set up.
       requestJoinPushPrompt(result.group.name);
+      requestPhonePrompt();
     } catch (caught) {
       setError(
         isAccountRequired(caught)
@@ -525,9 +540,7 @@ export default function JoinScreen() {
                     accessibilityState={{ selected: claimId === candidate.memberId }}
                     accessibilityLabel={candidate.name ?? t.misc.unnamed}
                     onPress={() =>
-                      setClaimId((current) =>
-                        current === candidate.memberId ? null : candidate.memberId,
-                      )
+                      setClaimId(claimId === candidate.memberId ? null : candidate.memberId)
                     }
                     style={{
                       alignItems: 'center',
@@ -541,6 +554,18 @@ export default function JoinScreen() {
                     </Text>
                   </Pressable>
                 ))}
+                <Pressable
+                  accessibilityRole="radio"
+                  accessibilityState={{ selected: claimId === null }}
+                  accessibilityLabel={t.claims.imNew}
+                  onPress={() => setClaimId(null)}
+                  style={{ alignItems: 'center', gap: 4, opacity: claimId === null ? 1 : 0.5 }}
+                >
+                  <PersonAvatar name="+" ghost size={52} />
+                  <Text variant="micro" tone={claimId === null ? 'brand' : 'muted'}>
+                    {t.claims.imNew}
+                  </Text>
+                </Pressable>
               </Row>
               {claimId ? (
                 <Row style={{ gap: theme.spacing.sm }}>

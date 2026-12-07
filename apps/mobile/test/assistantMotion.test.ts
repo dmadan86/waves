@@ -111,7 +111,7 @@ describe('MC-UI-04 haptics', () => {
     selectionAsync: vi.fn(async () => undefined),
     notificationAsync: vi.fn(async () => undefined),
     impactAsync: vi.fn(async () => undefined),
-    NotificationFeedbackType: { Success: 'success' },
+    NotificationFeedbackType: { Success: 'success', Warning: 'warning' },
     ImpactFeedbackStyle: { Light: 'light' },
   });
 
@@ -128,6 +128,16 @@ describe('MC-UI-04 haptics', () => {
     haptics.hapticLight();
     expect(module.selectionAsync).toHaveBeenCalledTimes(1);
     expect(module.notificationAsync).toHaveBeenCalledWith('success');
+    expect(module.impactAsync).toHaveBeenCalledWith('light');
+  });
+
+  it('plays warning and toggle as the vocabulary says', async () => {
+    const module = stub();
+    const haptics = await import('../src/lib/assistantHaptics');
+    haptics.resetHapticsForTest(() => module);
+    haptics.hapticWarning();
+    haptics.hapticToggle();
+    expect(module.notificationAsync).toHaveBeenCalledWith('warning');
     expect(module.impactAsync).toHaveBeenCalledWith('light');
   });
 

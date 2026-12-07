@@ -34,9 +34,9 @@ import { CardTitle } from '@/components/personal/PersonalHomeParts';
 import { useUpdateGroupRecurring } from '@/data/groupRecurring';
 import type { IncomePlan } from '@/data/groupIncome';
 import { expenseTitle } from '@/data/expenseTitle';
-import type { ExpenseRow } from '@/data/types';
+import { getYouLabel, type ExpenseRow } from '@/data/types';
 import { fill, plural, useStrings } from '@/i18n';
-import { billPayer } from '@/lib/householdHome';
+import { billPayer, billPaysLine } from '@/lib/householdHome';
 import { useDialog } from '@/lib/dialog';
 import { friendlyError } from '@/lib/errors';
 import { router } from '@/lib/navigation';
@@ -122,7 +122,7 @@ function UpcomingRowView({
     timeZone: 'UTC',
   }).format(new Date(`${row.date}T00:00:00Z`));
   const subtitle = row.payerId
-    ? fill(t.household.billPays, { name: data.nameOf(row.payerId), when: day })
+    ? billPaysLine(t.household, data.nameOf(row.payerId), day, getYouLabel())
     : day;
   const pill = whenText(row.inDays);
   return (
@@ -398,10 +398,12 @@ export function BillsTab({ data }: { data: HouseholdData }) {
               const when = monthly
                 ? fill(h.dayEvery, { day: Number(rule.anchorDate.slice(8, 10)) })
                 : day;
-              const sub = fill(t.household.billPays, {
-                name: data.nameOf(billPayer(rule.payers)),
+              const sub = billPaysLine(
+                t.household,
+                data.nameOf(billPayer(rule.payers)),
                 when,
-              });
+                getYouLabel(),
+              );
               return (
                 <ListItem
                   key={rule.id}

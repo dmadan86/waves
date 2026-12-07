@@ -39,6 +39,13 @@ export interface GroupRow {
   photo_path: string | null;
   /** Member-typed short tag; null when unset. Optional: narrow selects omit it. */
   custom_tag?: string | null;
+  description?: string | null;
+  /** Event template id (`EventTemplateId`); null when none. */
+  event_template?: string | null;
+  /** `split` or `pool`; a missing value reads as split. */
+  ledger_mode?: string | null;
+  /** Per-category trip caps keyed by category id; minor units as strings. */
+  category_budgets?: Record<string, { amountMinor: string; currency: string }> | null;
   /** Palette key (`GROUP_COVER_COLORS`) behind the group's icon; null is the app's default. Optional: narrow selects omit it. */
   cover_color?: string | null;
   start_date: string | null;
@@ -666,4 +673,8 @@ export interface GroupRecurringRow {
   end_date: string | null;
   status: 'active' | 'paused' | 'stopped';
   last_generated_on: string | null;
+  split_params: unknown;
+  payers: { memberId: string; amount: string }[];
+  shares: { memberId: string; amount: string }[];
+  notes: string | null;
 }

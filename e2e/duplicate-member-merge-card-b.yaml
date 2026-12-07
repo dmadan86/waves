@@ -1,0 +1,42 @@
+# The variant: B ("Salath Joseph") sees the prompt but picks "I'm new", so he joins as a
+# fourth person next to the placeholder Joseph.
+appId: app.waves.mobile
+---
+- launchApp:
+    clearState: true
+- runFlow: dismiss-anr.yaml
+# The link is opened once the app is up: a link that arrives during the splash is dropped.
+- extendedWaitUntil:
+    visible: 'Sign in'
+    timeout: 120000
+- openLink: 'waves:///join?token=${JOIN_TOKEN}'
+- tapOn:
+    text: 'Open'
+    optional: true
+- extendedWaitUntil:
+    visible: 'Sign up to join'
+    timeout: 120000
+- tapOn:
+    id: 'join-log-in'
+- extendedWaitUntil:
+    visible: 'Email or phone number'
+    timeout: 40000
+- tapOn: 'Email or phone number'
+- inputText: ${B_EMAIL}
+- tapOn: 'Password'
+- inputText: ${E2E_PASSWORD}
+- hideKeyboard
+- tapOn:
+    id: 'auth-submit'
+- tapOn:
+    text: 'Skip intro.*'
+    optional: true
+- extendedWaitUntil:
+    visible: 'Are you one of these\?'
+    timeout: 45000
+- tapOn: "I'm new"
+- assertNotVisible: 'Ask to join as.*'
+- tapOn: 'Join this group'
+- extendedWaitUntil:
+    visible: '.*testing 1.*'
+    timeout: 45000

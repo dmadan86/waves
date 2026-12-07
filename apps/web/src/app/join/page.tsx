@@ -20,12 +20,17 @@
  */
 
 import { useEffect, useState } from 'react';
+import { useRouter } from 'next/navigation';
 
 import { JoinFlow } from '@/components/JoinFlow';
 import { useStrings } from '@/i18n-context';
+import { extractJoinToken } from '@/lib/joinToken';
 
 export default function JoinHashPage() {
   const { t } = useStrings();
+  const router = useRouter();
+  const [pasted, setPasted] = useState('');
+  const [invalid, setInvalid] = useState(false);
   // `undefined` while the fragment has not been read yet — which is a different
   // thing from "there is no token", and must not flash the broken-link page at
   // somebody whose link is fine.
@@ -70,8 +75,36 @@ export default function JoinHashPage() {
     return (
       <main className="guest">
         <div className="card">
-          <h1>{t.join.linkBroken}</h1>
-          <p className="faint">{t.join.linkBrokenBody}</p>
+          <h1>{t.groupsIo.invitePaste}</h1>
+          <p className="faint">{t.groupsIo.invitePasteHint}</p>
+          <form
+            onSubmit={(event) => {
+              event.preventDefault();
+              const extracted = extractJoinToken(pasted);
+              if (extracted) router.push(`/join/${encodeURIComponent(extracted)}`);
+              else setInvalid(true);
+            }}
+          >
+            <label className="field">
+              <span>{t.groupsIo.invitePaste}</span>
+              <input
+                autoComplete="url"
+                value={pasted}
+                onChange={(event) => {
+                  setPasted(event.target.value);
+                  setInvalid(false);
+                }}
+              />
+            </label>
+            {invalid ? (
+              <p className="error" role="alert">
+                {t.groupsIo.invalidToken}
+              </p>
+            ) : null}
+            <button className="btn" type="submit">
+              {t.groupsIo.continue}
+            </button>
+          </form>
         </div>
       </main>
     );

@@ -26,6 +26,7 @@ import {
   isLeftGroup,
   isNotEmployedFailure,
   isRemovedFromGroup,
+  bestNameMatch,
   JoinGate,
   joinGate,
   shouldAutoJoin,
@@ -57,7 +58,21 @@ export function JoinFlow({ token, resume = false }: { token: string; resume?: bo
   const attempted = useRef(false);
 
   const [preview, setPreview] = useState<InvitePreview | null>(null);
-  const [claimId, setClaimId] = useState<string | null>(null);
+  // undefined = not chosen yet: the placeholder whose name best fits the account's own is the
+  // default. Only a default: the claim still needs an admin, and "None of these" is one tap.
+  const [chosenClaim, setClaimId] = useState<string | null | undefined>(undefined);
+  const meta = session?.user.user_metadata as { full_name?: string; name?: string } | undefined;
+  const accountName = meta?.full_name || meta?.name || session?.user.email?.split('@')[0] || '';
+  const claimId =
+    chosenClaim !== undefined
+      ? chosenClaim
+      : gate === JoinGate.Ready
+        ? (bestNameMatch(
+            accountName.replace(/[._-]+/g, ' '),
+            preview?.claimable ?? [],
+            (c) => c.name,
+          )?.memberId ?? null)
+        : null;
   const [joining, setJoining] = useState(false);
   const [error, setError] = useState<string | null>(null);
   /** A claim has been sent and is waiting on an admin of the group. */

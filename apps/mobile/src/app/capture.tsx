@@ -1,5 +1,5 @@
 import { useEffect, useRef, useState } from 'react';
-import DateTimePicker, { type DateTimePickerEvent } from '@react-native-community/datetimepicker';
+import DateTimePicker, { type DateTimePickerEvent } from '@/components/standard/DatePicker';
 import Ionicons from '@expo/vector-icons/Ionicons';
 import { Image } from 'expo-image';
 import { randomUUID } from 'expo-crypto';
@@ -11,8 +11,7 @@ import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import {
   dayNumber,
   guessCategory,
-  parseReceiptText,
-  CategoryId,
+  isCurrencyCode,
   type CategoryMeta,
   type CurrencyCode,
   type ExpenseLocation,
@@ -74,14 +73,15 @@ import { usePersonalOffered } from '@/lib/guestGuard';
 import { ProfileAvatar } from '@/components/ProfileAvatar';
 import { useViewerIdentity } from '@/lib/viewerIdentity';
 import { plural, useStrings, type UiStrings } from '@/i18n';
+import { withScanCredits } from '@/lib/scanCredits';
 import { useToast } from '@/lib/toast';
+import { SaveMorph, useSaveMoment } from '@/components/standard';
 import { assignCaptureHref, captureDraftFields } from '@/lib/captureAssign';
 import { planPersonalPlacement } from '@/lib/personalPlacement';
 import { dateFrom, isoDate, showDate } from '@/lib/expenseDay';
 import { captureReceipt, pickReceiptImage, type PickedImage } from '@/lib/image';
 import { router } from '@/lib/navigation';
-import { recogniseReceipt } from '@/lib/ocr';
-import { uploadCapturePhoto } from '@/data/api';
+import { scanReceiptNoGroup, uploadCapturePhoto } from '@/data/api';
 import { StorageCapError } from '@/lib/storage';
 import { friendlyError } from '@/lib/errors';
 
@@ -450,7 +450,7 @@ export default function CaptureScreen() {
   // A built-in id or a custom tag's id; `categoryMeta` carries the display of a
   // custom tag so it rides onto the capture (extends TDR §8). On an edit both
   // come from the draft; otherwise Food & drink is the default.
-  const [category, setCategory] = useState<string | null>(() => categoryParam || CategoryId.Food);
+  const [category, setCategory] = useState<string | null>(() => categoryParam || null);
   const [categoryMeta, setCategoryMeta] = useState<CategoryMeta | null>(() =>
     jsonParam<CategoryMeta>(categoryMetaParam),
   );
@@ -546,14 +546,14 @@ export default function CaptureScreen() {
   // empty description means the guess does not fire on mount, so that default
   // survives until the person types.
   // Seeded to the carried-in note (or empty) so the category guesser does not
-  // fire on mount and overwrite the Food default before the person types.
+  // fire on mount before the person types.
   const [guessedFrom, setGuessedFrom] = useState<string | null>(() => descParam ?? '');
   if (!categoryChosen && description !== guessedFrom) {
     setGuessedFrom(description);
     // Keep the current category when the description matches no bucket:
     // guessCategory returns null for unrecognised text, and clearing on null
-    // would wipe the Food default (or a prior guess) leaving the row blank.
-    const guess = guessCategory(description);
+    // would wipe a prior guess. With none, the category stays unset.
+    const guess = guessCategory(description, profile?.country_code);
     if (guess) {
       setCategory(guess);
       // The guess is always a built-in, so it carries no custom snapshot.
@@ -568,9 +568,8 @@ export default function CaptureScreen() {
   };
 
   /**
-   * Photograph the bill and keep it. On-device OCR (A5) reads the text so it can
-   * travel with the capture as `rawText`; there is no group here, so nothing is
-   * sent to be parsed — the amount stays the user's to type.
+   * Photograph the bill and keep it. The photo is read on the server (no group
+   * needed), which fills the amount and shop; both stay the person's to edit.
    */
   const addReceipt = async (opts?: {
     scanEntry?: boolean;
@@ -610,24 +609,29 @@ export default function CaptureScreen() {
    */
   const decodePhoto = async (picked: PickedImage): Promise<void> => {
     setPhoto(picked);
+    setRawText(null); // a replaced bill must not keep the old bill's text
     setScanning(true);
+    setError(null);
     try {
-      const recognised = await recogniseReceipt(picked.uri);
-      setRawText(recognised?.text ?? null);
-
-      // Read the total and the line items off the OCR text on the phone (A34 /
-      // A5). The model path (`receipt-parse`) stays the eventual source of truth
-      // once it is funded, but the heuristic is what makes the amount appear now
-      // rather than leaving it for the user to type off the photo.
-      const receipt = recognised ? parseReceiptText(recognised.text, { currency }) : null;
-      setParsed(receipt);
-      if (receipt && receipt.grandTotal > 0) {
-        setAmount(safeMinor(receipt.grandTotal));
-        if (receipt.merchant && description.trim().length === 0) setDescription(receipt.merchant);
+      // On-device OCR is switched off, so the photo goes to the same server
+      // read as an in-group scan (metered against the same monthly quota). The
+      // amount and shop fill in when it answers; the person can type over them.
+      const result = await withScanCredits(
+        () => scanReceiptNoGroup({ base64: picked.base64, mimeType: picked.mimeType, currency }),
+        (n) => toast.show((n === 1 ? t.credits.usedOne : t.credits.used).replace('{n}', String(n))),
+      );
+      setParsed({ ...result.parsed, confidence: result.check.reconciles ? 0.9 : 0.4 });
+      if (result.parsed.grandTotal > 0) {
+        // The bill's own currency wins, or the figure would land in the wrong one.
+        if (isCurrencyCode(result.parsed.currency)) setPickedCurrency(result.parsed.currency);
+        setAmount(safeMinor(result.parsed.grandTotal));
+        if (result.parsed.merchant && description.trim().length === 0) {
+          setDescription(result.parsed.merchant);
+        }
       }
-    } catch {
-      setRawText(null);
+    } catch (caught) {
       setParsed(null);
+      setError(friendlyError(caught, t.captures.couldNotRead, 'capture.scan'));
     } finally {
       setScanning(false);
     }
@@ -663,7 +667,9 @@ export default function CaptureScreen() {
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [entryNonce]);
 
+  const saveMoment = useSaveMoment();
   const submit = async (): Promise<void> => {
+    if (saveMoment.done) return;
     setError(null);
     setSaving(true);
     try {
@@ -715,7 +721,7 @@ export default function CaptureScreen() {
           label: t.captures.openSaved,
           onPress: () => router.navigate('/(tabs)/me'),
         });
-        router.back();
+        saveMoment.play(() => router.back());
         return;
       }
 
@@ -785,7 +791,7 @@ export default function CaptureScreen() {
         label: t.captures.openSaved,
         onPress: () => router.navigate('/captures'),
       });
-      router.back();
+      saveMoment.play(() => router.back());
     } catch (caught) {
       setError(friendlyError(caught, t.captures.couldNotSave, 'capture.save'));
     } finally {
@@ -996,6 +1002,7 @@ export default function CaptureScreen() {
         {saving ? <ActivityIndicator color={theme.color.brand} /> : null}
         <SaveButton
           label={t.captures.save}
+          done={saveMoment.done}
           disabled={amount === 0n || saving}
           onPress={() => void submit()}
         />
@@ -1362,10 +1369,12 @@ function CaptureHeader({ title }: { title: string }) {
 /** Save: a full-width brand button with an arrow after the word. */
 function SaveButton({
   label,
+  done,
   disabled,
   onPress,
 }: {
   label: string;
+  done: boolean;
   disabled: boolean;
   onPress: () => void;
 }) {
@@ -1390,14 +1399,19 @@ function SaveButton({
           minHeight: 46,
         }}
       >
-        <Text variant="subheading" style={{ color: theme.color.onBrand, fontWeight: '700' }}>
-          {label}
-        </Text>
-        <Ionicons
-          name={directionalIcon('arrow-forward')}
-          size={iconSize.lg}
-          color={theme.color.onBrand}
-        />
+        {/* The save toast already buzzes, so the tick does not. */}
+        <SaveMorph done={done} haptic={false}>
+          <Row style={{ alignItems: 'center', gap: theme.spacing.sm }}>
+            <Text variant="subheading" style={{ color: theme.color.onBrand, fontWeight: '700' }}>
+              {label}
+            </Text>
+            <Ionicons
+              name={directionalIcon('arrow-forward')}
+              size={iconSize.lg}
+              color={theme.color.onBrand}
+            />
+          </Row>
+        </SaveMorph>
       </Gradient>
     </Pressable>
   );

@@ -27,7 +27,6 @@ import type { SupabaseClient } from 'npm:@supabase/supabase-js@2';
 import {
   adoptUnstampedEdits,
   buildApplyExpenseArgs,
-  computeShares,
   GUEST_TRIAL_DAYS,
   isTagIcon,
   mergeFields,
@@ -53,6 +52,7 @@ import {
   parseMinor,
 } from '../_shared/auth.ts';
 import { checkCompanyEntry } from '../_shared/companyEntry.ts';
+import { applyReconciled, noteLeftOut } from '../_shared/removedMembers.ts';
 import { enforceRateLimit } from '../_shared/rateLimit.ts';
 
 type MutationKind =
@@ -2020,75 +2020,101 @@ export class SyncSession {
     } catch (bad) {
       throw new HttpError(400, 'VALIDATION_FAILED', (bad as Error).message);
     }
-    // A SplitError escaping here becomes a 500, which the queue treats as
-    // worth retrying — so a mutation that can never succeed would be retried
-    // eight times before dying instead of being rejected once, with a reason.
-    let shares;
+    // The phone's mirror can be behind a removal. Nobody who left BEFORE the
+    // bill was made takes a share: equal and weighted splits are re-split among
+    // who remains (the pull carries the corrected version back), a typed split
+    // is refused only if the leaver would carry money. A SplitError escaping
+    // here would be a 500 the queue retries eight times, so it becomes a
+    // refusal with its reason.
+    const sharesInput = {
+      groupId: mutation.groupId,
+      expenseId: payload.expenseId,
+      amount,
+      currency: payload.currency,
+      params: splitParams,
+      participants: payload.participants,
+      seed: expenseId,
+      createdAt: mutation.clientCreatedAt,
+    };
+    let applied;
     try {
-      shares = computeShares({
-        amount,
-        currency: payload.currency,
-        params: splitParams,
-        participants: payload.participants,
-        seed: expenseId,
+      applied = await applyReconciled(this.service, sharesInput, (resolved) => {
+        // The client computed these too, offline, from the same inputs. If they
+        // differ, one of us is wrong and it is not going in the ledger (TDR §4).
+        // (Not after a drop: the client's figures still include whoever left.)
+        try {
+          if (resolved.dropped.length === 0)
+            verifyClientShares(resolved.shares, payload.expectedShares);
+        } catch (mismatch) {
+          throw new HttpError(409, 'SHARE_MISMATCH', (mismatch as Error).message);
+        }
+        // The one shared builder the direct `expense-write` path uses too
+        // (`buildApplyExpenseArgs` in @waves/core), so a queued write and a direct
+        // write reach `waves_apply_expense` with an identical set of fields. It
+        // carries `p_base_version_no` (edit conflict, TDR §4.4) and the sanitised
+        // `p_category_meta`/`p_location` snapshots every group member reads.
+        return this.service.rpc(
+          'waves_apply_expense',
+          buildApplyExpenseArgs({
+            groupId: mutation.groupId,
+            expenseId,
+            authorMemberId: memberId,
+            description: payload.description,
+            category: payload.category ?? null,
+            expenseDate: payload.expenseDate,
+            currency: payload.currency,
+            amount,
+            splitParams: resolved.params,
+            payers,
+            shares: resolved.shares,
+            clientMutationId: mutation.clientMutationId,
+            notes: payload.notes ?? null,
+            receiptId: payload.receiptId ?? null,
+            baseVersionNo: payload.baseVersionNo ?? null,
+            fx: payload.fx ?? null,
+            paymentMethod: payload.paymentMethod ?? null,
+            receiptShareUrl: validReceiptShareUrl(payload.receiptShareUrl),
+            categoryMeta: payload.categoryMeta,
+            location: payload.location,
+            subEventId: payload.subEventId ?? null,
+            isDeposit: payload.isDeposit ?? false,
+            balanceDueMinor:
+              payload.balanceDueMinor == null
+                ? null
+                : parseMinor(payload.balanceDueMinor, 'balanceDueMinor'),
+            balanceDueDate: payload.balanceDueDate ?? null,
+            occurredAt: payload.occurredAt ?? null,
+            // Absent on a payload queued by an older build: null, so the server
+            // carries the previous payee forward instead of wiping it.
+            payee: typeof payload.payee === 'string' ? payload.payee : null,
+            // Absent (or null) keeps the flag the expense already has.
+            reimbursable: typeof payload.reimbursable === 'boolean' ? payload.reimbursable : null,
+            // The bill's own moment: someone who left after it keeps their share.
+            createdAt: mutation.clientCreatedAt,
+          }),
+        );
       });
     } catch (bad) {
+      if (bad instanceof HttpError) throw bad;
       throw new HttpError(400, 'VALIDATION_FAILED', (bad as Error).message);
     }
-
-    // The client computed these too, offline, from the same inputs. If they
-    // differ, one of us is wrong and it is not going in the ledger (TDR §4).
-    try {
-      verifyClientShares(shares, payload.expectedShares);
-    } catch (mismatch) {
-      throw new HttpError(409, 'SHARE_MISMATCH', (mismatch as Error).message);
-    }
-
-    // The one shared builder the direct `expense-write` path uses too
-    // (`buildApplyExpenseArgs` in @waves/core), so a queued write and a direct
-    // write reach `waves_apply_expense` with an identical set of fields. It
-    // carries `p_base_version_no` (edit conflict, TDR §4.4) and the sanitised
-    // `p_category_meta`/`p_location` snapshots every group member reads.
-    const { data, error } = await this.service.rpc(
-      'waves_apply_expense',
-      buildApplyExpenseArgs({
+    if (applied.error) throw applied.error;
+    const { resolved } = applied;
+    // A replay (the mutation already landed) writes no second note and is no news.
+    if (resolved.moved.length > 0 && !(applied.data as { replayed?: boolean } | null)?.replayed) {
+      await noteLeftOut(this.service, {
         groupId: mutation.groupId,
+        actorMemberId: memberId,
         expenseId,
-        authorMemberId: memberId,
         description: payload.description,
-        category: payload.category ?? null,
-        expenseDate: payload.expenseDate,
-        currency: payload.currency,
-        amount,
-        splitParams,
-        payers,
-        shares,
-        clientMutationId: mutation.clientMutationId,
-        notes: payload.notes ?? null,
-        receiptId: payload.receiptId ?? null,
-        baseVersionNo: payload.baseVersionNo ?? null,
-        fx: payload.fx ?? null,
-        paymentMethod: payload.paymentMethod ?? null,
-        receiptShareUrl: validReceiptShareUrl(payload.receiptShareUrl),
-        categoryMeta: payload.categoryMeta,
-        location: payload.location,
-        subEventId: payload.subEventId ?? null,
-        isDeposit: payload.isDeposit ?? false,
-        balanceDueMinor:
-          payload.balanceDueMinor == null
-            ? null
-            : parseMinor(payload.balanceDueMinor, 'balanceDueMinor'),
-        balanceDueDate: payload.balanceDueDate ?? null,
-        occurredAt: payload.occurredAt ?? null,
-        // Absent on a payload queued by an older build: null, so the server
-        // carries the previous payee forward instead of wiping it.
-        payee: typeof payload.payee === 'string' ? payload.payee : null,
-        // Absent (or null) keeps the flag the expense already has.
-        reimbursable: typeof payload.reimbursable === 'boolean' ? payload.reimbursable : null,
-      }),
-    );
-    if (error) throw error;
-    return data;
+        moved: resolved.moved,
+      });
+      return {
+        ...(applied.data as Record<string, unknown>),
+        droppedMemberIds: resolved.moved.map((m) => m.id),
+      };
+    }
+    return applied.data;
   }
 
   private async createSettlement(mutation: MutationEnvelope): Promise<unknown> {
@@ -2101,6 +2127,8 @@ export class SyncSession {
       currency?: string | null;
       note?: string | null;
       paidAt?: string | null;
+      /** The total of the plan transfer the payer tapped (B-368); absent from older builds. */
+      owed?: string | null;
       allocations?: { expenseId: string; amount: string }[];
     };
 
@@ -2121,6 +2149,8 @@ export class SyncSession {
       // The day the money moved. Absent from an older client's payload, in which
       // case the database dates it today.
       p_paid_at: payload.paidAt ?? null,
+      // Only when sent: a database that has not taken the migration yet still accepts an older build's call.
+      ...(payload.owed != null ? { p_owed: payload.owed } : {}),
     });
   }
 

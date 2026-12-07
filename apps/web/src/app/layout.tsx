@@ -12,6 +12,7 @@ import { AfterSignIn } from '@/components/AfterSignIn';
 import { NamePrompt } from '@/components/NamePrompt';
 
 import './globals.css';
+import './polish.css';
 
 /**
  * One face, self-hosted by Next at build time so there is no request to a font

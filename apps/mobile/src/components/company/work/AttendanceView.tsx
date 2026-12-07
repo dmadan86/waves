@@ -1,14 +1,14 @@
 import { useMemo, useState } from 'react';
 import Ionicons from '@expo/vector-icons/Ionicons';
-import DateTimePicker, { DateTimePickerAndroid } from '@react-native-community/datetimepicker';
+import DateTimePicker, { DateTimePickerAndroid } from '@/components/standard/DatePicker';
 import { useLocalSearchParams } from 'expo-router';
 import { Platform, Pressable, ScrollView, TextInput, View } from 'react-native';
 import { dashboardStats, normaliseDecimalInput } from '@waves/core';
 import { ReadOnlyWhenSuspended } from '@/components/company/SuspendedBanner';
 import { PersonAvatar } from '@/components/PersonAvatar';
 import { OverflowMenu, type OverflowMenuItem } from '@/components/OverflowMenu';
-import { Button, Sheet, Text, useTheme } from '@waves/ui';
-import { EmptyCard, ScenicBody, StandardCard } from '@/components/standard';
+import { Button, hapticLight, Sheet, Text, useTheme } from '@waves/ui';
+import { EmptyCard, ScenicBody, StandardCard, ValueTick } from '@/components/standard';
 import { useMoney } from '@/components/company/dashboard/parts';
 import {
   useAttendance,
@@ -281,8 +281,12 @@ export default function AttendanceView({
       }))
     )
       return;
+    hapticLight();
     for (const p of change) write(p.id, status, marks.get(`${p.id}|${date}`)?.note ?? null);
   };
+  const presentCount = people.filter(
+    (p) => marks.get(`${p.id}|${date}`)?.status === 'present',
+  ).length;
   const pickPerson = access.people.find((p) => p.id === pickFor);
   const pickMark = pickFor ? marks.get(`${pickFor}|${date}`) : undefined;
   // Staged: the tiles and note only change the draft; Save writes it (one write, status and note together).
@@ -370,6 +374,26 @@ export default function AttendanceView({
                     />
                   ) : (
                     <>
+                      <View
+                        style={{
+                          flexDirection: 'row',
+                          alignItems: 'center',
+                          justifyContent: 'space-between',
+                        }}
+                      >
+                        <ValueTick value={String(presentCount)}>
+                          <Text variant="caption" style={{ fontWeight: '700' }}>
+                            {fill(t.company.attendancePresentCount, { n: String(presentCount) })}
+                          </Text>
+                        </ValueTick>
+                        <Button
+                          label={t.company.attendanceMarkAll}
+                          size="sm"
+                          variant="secondary"
+                          disabled={busy || date > today}
+                          onPress={() => void markAll('present')}
+                        />
+                      </View>
                       <StandardCard style={{ padding: 0, overflow: 'hidden' }}>
                         {people.map((person, index) => {
                           const mark = marks.get(`${person.id}|${date}`);

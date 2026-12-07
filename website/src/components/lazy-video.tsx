@@ -3,6 +3,8 @@
 import { useEffect, useRef, useState } from 'react';
 import { preconnect, preload } from 'react-dom';
 
+import { dataSaver } from '@/lib/data-saver';
+
 /**
  * A silent looping film. Nothing is downloaded beyond the poster until the
  * video is near the viewport; it plays only while on screen and never by
@@ -59,10 +61,12 @@ export function LazyVideo({
     if (!video) return;
     setLang(document.documentElement.lang.split('-')[0]);
     const reduce = window.matchMedia('(prefers-reduced-motion: reduce)');
+    // Poster only (the button still plays) on reduced motion, Save-Data or a slow link.
+    const auto = () => !reduce.matches && !dataSaver();
     let visible = false;
     let loaded = false;
     sync.current = () => {
-      const want = visible && (choice.current ?? !reduce.matches);
+      const want = visible && (choice.current ?? auto());
       if (want) {
         if (!loaded) {
           loaded = true;
@@ -73,7 +77,7 @@ export function LazyVideo({
     };
     const near = new IntersectionObserver(
       ([entry]) => {
-        if (entry.isIntersecting && !loaded && (choice.current ?? !reduce.matches)) {
+        if (entry.isIntersecting && !loaded && (choice.current ?? auto())) {
           loaded = true;
           video.src = url(name, 'mp4');
         }
@@ -113,7 +117,9 @@ export function LazyVideo({
         onPlay={() => setPlaying(true)}
         onPause={() => setPlaying(false)}
         className={`block w-full rounded-2xl bg-chip object-cover shadow-[var(--w-shadow-card)] ${className}`}
-      />
+      >
+        <track kind="captions" src={`/films/${name}.en.vtt`} srcLang="en" label="English" default />
+      </video>
       <button
         type="button"
         aria-label={playing ? text.pause : text.play}

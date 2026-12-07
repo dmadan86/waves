@@ -1,6 +1,7 @@
 import { owedByGroup, viewerEdge, type OwedDirection, type OwedGroupMeta } from '@/lib/owedByGroup';
 import { COMPANIES_ENABLED, visibleGroups } from '@/lib/companiesEnabled';
 import { requestActionAd, AdGateCancelledError } from '@/lib/adGateBridge';
+import { requestFirstExpensePushPrompt } from '@/lib/pushPromptStore';
 import { assertStillPending } from '@/lib/paymentWithdrawn';
 /**
  * React Query hooks + the realtime bridge.
@@ -23,6 +24,8 @@ import {
   computeNetBalances,
   computePairwiseBalances,
   convertedCurrencies,
+  groupSpend,
+  type GroupSpend,
   ghostMerges,
   groupMuteId,
   groupMutesScope,
@@ -54,6 +57,11 @@ import {
   rowsFor,
   simplifyKeepingGhostsDirect,
   SyncTable,
+  familyTransfers,
+  hasFamilies,
+  memberSettleView,
+  memberSettleBuckets,
+  confirmsFor,
   type CatalogEntry,
   type CategoryMeta,
   type CategoryTagRow,
@@ -98,7 +106,7 @@ import {
 } from '@/lib/smsDraftRouting';
 import { mergeCaptureLists } from '@/lib/smsLocalDrafts';
 import { syncEngine, useLastSyncedAt, useSync } from '@/sync';
-import { GROUP_REALTIME_TABLES } from '@/lib/groupRealtimeTables';
+import { GROUP_REALTIME_FILTERS, GROUP_REALTIME_TABLES } from '@/lib/groupRealtimeTables';
 import {
   createGroup,
   deleteGroup,
@@ -637,19 +645,19 @@ export function useHomeSummary(profileId: string | null) {
         isViewer(member, profileId),
       );
       if (mine) {
-        const groupBalance = net.get(currency)?.get(mine.id) ?? 0n;
+        // With families, the settler carries the family's balance and the rest
+        // of the family none (`memberSettleView`), in every currency.
+        const myBalances = memberSettleBuckets(net, group.units, mine.id).balances;
+        const groupBalance = myBalances.get(currency) ?? 0n;
         byGroup.set(group.id, groupBalance);
         currencyByGroup.set(group.id, currency);
         myBuckets.push([currency, groupBalance]);
         // Every other bucket I hold here too: a ₫ bill with no rate still
         // leaves me owing ₫, and the headline total must say so.
-        for (const [bucketCurrency, perMember] of net) {
+        for (const [bucketCurrency, balance] of myBalances) {
           if (bucketCurrency === currency) continue;
-          const balance = perMember.get(mine.id) ?? 0n;
-          if (balance !== 0n) {
-            myBuckets.push([bucketCurrency, balance]);
-            openOtherCurrency.add(group.id);
-          }
+          myBuckets.push([bucketCurrency, balance]);
+          openOtherCurrency.add(group.id);
         }
         for (const snapshot of snapshots) {
           if (snapshot.deletedAt) continue;
@@ -1058,7 +1066,12 @@ function useBalanceContributions(profileId: string | null) {
       );
 
       const activity = lastActivityByMember(snapshots, settlementSnapshots);
-      const edges = computePairwiseBalances(settleSnapshots, settlementSnapshots);
+      // With families the group settles family to family, settler to settler:
+      // only a settler is on these lines, so a family debt is counted once and
+      // is gone for everyone once paid (per-person edges would keep it).
+      const edges = hasFamilies(group.units)
+        ? familyTransfers(computeNetBalances(settleSnapshots, settlementSnapshots), group.units)
+        : computePairwiseBalances(settleSnapshots, settlementSnapshots);
 
       for (const edge of edges) {
         // Keep only the edges I am on, oriented from my side: they owe me is
@@ -1201,19 +1214,24 @@ export function usePairBalances(profileId: string | null, personKey: string): Lo
             }) as unknown as SettlementRow[])) as unknown as SettlementRow[],
       );
       const simplifies = group.simplify_debts === true;
+      const familyPlan = hasFamilies(group.units)
+        ? familyTransfers(computeNetBalances(ledgerSnapshots, settlements), group.units)
+        : null;
       inputs.push({
         groupId: group.id,
-        simplify: simplifies,
+        simplify: simplifies || familyPlan !== null,
         viewerMemberId: me.id,
         otherMemberIds: others.map((member) => member.id),
         edges: computePairwiseBalances(ledgerSnapshots, settlements),
-        suggested: simplifies
-          ? simplifyKeepingGhostsDirect(
-              computeNetBalances(ledgerSnapshots, settlements),
-              computePairwiseBalances(ledgerSnapshots, settlements),
-              new Set(members.filter(isGhost).map((member) => member.id)),
-            )
-          : null,
+        suggested:
+          familyPlan ??
+          (simplifies
+            ? simplifyKeepingGhostsDirect(
+                computeNetBalances(ledgerSnapshots, settlements),
+                computePairwiseBalances(ledgerSnapshots, settlements),
+                new Set(members.filter(isGhost).map((member) => member.id)),
+              )
+            : null),
       });
       metas.set(group.id, {
         groupId: group.id,
@@ -1628,6 +1646,17 @@ export interface GroupLedger {
   transfers: Transfer[];
   myMemberId: MemberId | null;
   myBalance: bigint;
+  /** The currency `myBalance` is in: the group's, unless the viewer is square
+   *  there and open in another. */
+  myCurrency: string;
+  /** In a family but not its settler: who settles for the viewer's family
+   *  (`myBalance` is then 0). Null otherwise. */
+  familySettler: MemberId | null;
+  /** The viewer is their family's settler, so `myBalance` is the family's. */
+  forFamily: boolean;
+  /** Payees whose payments the viewer may confirm: themselves, plus their
+   *  family's settler when that settler has no account. */
+  confirmsFor: ReadonlySet<MemberId>;
   /** Whether the WHOLE group is square — every member, in every currency (A49).
    *  Not a gate on deleting a group any more, but the reason the delete
    *  confirmation has to spell out which debts are about to vanish. */
@@ -1641,6 +1670,10 @@ export interface GroupLedger {
   /** Currencies of live bills that were converted into the group currency, for
    *  the "includes ₫ bills at their recorded rates" caption. Empty otherwise. */
   convertedFrom: CurrencyCode[];
+  /** What the group has cost per currency and the viewer's share (their family's, in a family). */
+  spend: GroupSpend[];
+  /** The share is the viewer's whole family's, not just their own. */
+  spendForFamily: boolean;
   /**
    * True when the server's stored balances disagree with our recomputation,
    * *and* the comparison was a fair one — see `comparable` below. Never
@@ -1699,9 +1732,18 @@ export function useGroupLedger(groupId: string, myProfileId: string | null): Gro
 
     const myMemberId =
       (members.data ?? []).find((member) => isViewer(member, myProfileId))?.id ?? null;
-    const myBalance = myMemberId ? (computed.get(myMemberId) ?? 0n) : 0n;
+    // Families settle as one: the settler carries the family's balance, the
+    // rest of the family is told who settles for them.
+    const units = group.data?.units;
+    // Every currency counts: a family square in the group currency but owing
+    // in another is not settled, so the header names that other bucket.
+    const mine = myMemberId ? memberSettleBuckets(net, units, myMemberId) : null;
+    const myCurrency =
+      mine && !mine.balances.has(currency) ? ([...mine.balances.keys()][0] ?? currency) : currency;
+    const myBalance = mine?.balances.get(myCurrency) ?? 0n;
     const myPending = myMemberId
-      ? (withPending.get(currency)?.get(myMemberId) ?? 0n) - myBalance
+      ? memberSettleView(withPending.get(myCurrency) ?? new Map(), units, myMemberId).balance -
+        myBalance
       : 0n;
 
     // Cross-check against what the database derived independently, but only
@@ -1722,6 +1764,7 @@ export function useGroupLedger(groupId: string, myProfileId: string | null): Gro
       }
     }
 
+    const { spend, forFamily: spendForFamily } = groupSpend(snapshots, units, myMemberId);
     const pairwise = computePairwiseBalances(snapshots, settlementSnapshots);
     const transfers = group.data?.simplify_debts
       ? simplifyKeepingGhostsDirect(
@@ -1742,10 +1785,20 @@ export function useGroupLedger(groupId: string, myProfileId: string | null): Gro
       transfers,
       myMemberId,
       myBalance,
+      myCurrency,
+      familySettler: mine?.settler ?? null,
+      forFamily: mine?.forFamily ?? false,
+      confirmsFor: myMemberId
+        ? confirmsFor(units, myMemberId, (id) =>
+            (members.data ?? []).some((member) => member.id === id && !isGhost(member)),
+          )
+        : new Set<MemberId>(),
       groupSettled,
       pending: myPending,
       convertsToGroupCurrency,
       convertedFrom: convertedCurrencies(snapshots),
+      spend,
+      spendForFamily,
       mismatch,
       loading,
     };
@@ -1857,10 +1910,12 @@ let realtimeChannelSeq = 0;
  */
 export function useGroupRealtime(groupId: string): void {
   const queryClient = useQueryClient();
+  const viewerId = useViewerId();
 
   useEffect(() => {
-    // The demo group has no server rows to watch.
-    if (!groupId || isDemoGroupId(groupId)) return;
+    // The demo group has no server rows to watch. With no session the socket holds the anon
+    // key, which cannot read these tables: Realtime rejects the filter ("invalid column").
+    if (!groupId || isDemoGroupId(groupId) || !viewerId) return;
 
     let channel = backend.channel(`group:${groupId}:${++realtimeChannelSeq}`);
     // expense_versions/payers/shares have no group_id column to filter on;
@@ -1868,7 +1923,12 @@ export function useGroupRealtime(groupId: string): void {
     for (const table of GROUP_REALTIME_TABLES) {
       channel = channel.on(
         'postgres_changes',
-        { event: '*', schema: 'public', table, filter: `group_id=eq.${groupId}` },
+        {
+          event: '*',
+          schema: 'public',
+          table,
+          filter: `${GROUP_REALTIME_FILTERS[table]}=eq.${groupId}`,
+        },
         () => invalidateGroup(queryClient, groupId),
       );
     }
@@ -1877,7 +1937,7 @@ export function useGroupRealtime(groupId: string): void {
     return () => {
       void backend.removeChannel(channel);
     };
-  }, [groupId, queryClient]);
+  }, [groupId, viewerId, queryClient]);
 }
 
 /**
@@ -1968,6 +2028,9 @@ export function useWriteExpense(groupId: string) {
       if (input.expenseId) {
         await syncEngine.flush({ groupIds: [groupId] }).catch(() => undefined);
         await queryClient.invalidateQueries({ queryKey: ['expense', expenseId, 'versions'] });
+      } else {
+        // Every new group expense (quick sheet, itemize, voice) can be the first shared one.
+        void requestFirstExpensePushPrompt();
       }
       return expenseId;
     },
@@ -2040,6 +2103,7 @@ export function useRecordSettlement(groupId: string) {
           note: input.note ?? null,
           // The day the money moved: today on this phone unless the caller says otherwise.
           paidAt: input.paidAt ?? localDay(new Date()),
+          ...(input.owed !== undefined ? { owed: input.owed.toString() } : {}),
           allocations: (input.allocations ?? []).map((allocation) => ({
             expenseId: allocation.expenseId,
             amount: allocation.amount.toString(),
@@ -2400,7 +2464,15 @@ export function useDeleteTag() {
 }
 
 type GhostInput =
-  string | { name: string; email?: string | null; phone?: string | null; memberId?: string };
+  | string
+  | {
+      name: string;
+      email?: string | null;
+      phone?: string | null;
+      memberId?: string;
+      /** On Waves: the server adds the account rather than a placeholder. */
+      profileId?: string | null;
+    };
 
 type SyncMutate = ReturnType<typeof useSync>['mutate'];
 
@@ -2425,6 +2497,7 @@ export async function queueAddGhost(
     name: person.name,
     email: 'email' in person ? (person.email ?? null) : null,
     phone,
+    ...('profileId' in person && person.profileId ? { profileId: person.profileId } : {}),
   });
   return memberId;
 }
@@ -3343,10 +3416,11 @@ export function useGroupMemberLinks(groupId: string) {
 
 /** The asks addressed to me, for the card on Home. */
 export function useMyMemberLinks(enabled = true) {
+  const viewerId = useViewerId();
   return useQuery({
     queryKey: keys.myMemberLinks,
     queryFn: fetchMyMemberLinks,
-    enabled,
+    enabled: enabled && viewerId !== null,
   });
 }
 

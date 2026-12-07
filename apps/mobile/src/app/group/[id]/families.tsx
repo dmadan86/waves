@@ -17,7 +17,7 @@ import { useEffect, useRef, useState } from 'react';
 import Ionicons from '@expo/vector-icons/Ionicons';
 import { useLocalSearchParams } from 'expo-router';
 import { randomUUID } from 'expo-crypto';
-import { Pressable, ScrollView, Share, TextInput, View } from 'react-native';
+import { Pressable, Share, TextInput, View } from 'react-native';
 
 import {
   exportMemberName,
@@ -63,6 +63,7 @@ import { useDialog } from '@/lib/dialog';
 import { friendlyError } from '@/lib/errors';
 import { useSync } from '@/sync/provider';
 import { createFamily, familyOf, familyRows, placeMember, withFamily } from '@/lib/families';
+import { StatusScrollView } from '@/components/standard/StatusScrollView';
 
 function FamiliesScreen() {
   const theme = useTheme();
@@ -266,7 +267,7 @@ function FamiliesScreen() {
 
   return (
     <Screen edges={[]}>
-      <ScrollView
+      <StatusScrollView
         contentContainerStyle={{ paddingBottom: clearance }}
         showsVerticalScrollIndicator={false}
       >
@@ -393,7 +394,7 @@ function FamiliesScreen() {
             </View>
           ) : null}
         </ScenicBody>
-      </ScrollView>
+      </StatusScrollView>
 
       <OverflowMenu
         visible={menu !== null}
@@ -618,7 +619,13 @@ function FamiliesScreen() {
               fullWidth
               disabled={picking.name.trim() === '' || picking.picked.size === 0}
               onPress={() => {
-                save(createFamily(units, randomUUID(), picking.name.trim(), [...picking.picked]));
+                save(
+                  createFamily(units, randomUUID(), picking.name.trim(), [...picking.picked], {
+                    creator: people.find((member) => isViewer(member, viewerId))?.id,
+                    hasAccount: (id) =>
+                      people.some((member) => member.id === id && !isGhost(member)),
+                  }),
+                );
                 setPicking(null);
               }}
             />

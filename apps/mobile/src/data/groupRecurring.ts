@@ -36,7 +36,7 @@ import {
 import { todayIso } from '@/data/personal';
 import { isViewer, type MemberRow } from '@/data/types';
 import { useAuth } from '@/lib/auth';
-import { backend } from '@/lib/backend';
+import { authedRpc } from '@/lib/backend';
 import { fill, useStrings } from '@/i18n';
 import { serialiseExpense } from '@/data/serialiseExpense';
 import {
@@ -122,7 +122,7 @@ export function useRecurringCatchUp(): void {
     done.current = userId;
     void (async () => {
       try {
-        const { data, error } = await backend.rpc('waves_generate_my_recurring_expenses', {
+        const { data, error } = await authedRpc('waves_generate_my_recurring_expenses', {
           p_today: todayIso(),
         });
         if (error) return;

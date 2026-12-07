@@ -122,13 +122,62 @@ export type ScopeWords = {
 
 import { companyEn, type CompanyStrings } from './i18n-company';
 import { meEn, type MeStrings } from './i18n-me';
+import { parityEn, parityTa, parityHi, parityAr, type ParityStrings } from './i18n-parity';
+import { pagesEn, pagesTa, pagesHi, pagesAr, type ParityPagesStrings } from './i18n-parity-pages';
 import { companyTa, meTa } from './i18n-company-ta';
 import { companyHi, meHi } from './i18n-company-hi';
 import { companyAr, meAr } from './i18n-company-ar';
+import {
+  groupsIoEn,
+  groupsIoTa,
+  groupsIoHi,
+  groupsIoAr,
+  type GroupsIoStrings,
+} from './i18n-groups-io';
+import {
+  groupsDepthEn,
+  groupsDepthTa,
+  groupsDepthHi,
+  groupsDepthAr,
+  type GroupsDepthStrings,
+} from './i18n-groups';
+import {
+  groupsListEn,
+  groupsListTa,
+  groupsListHi,
+  groupsListAr,
+  type GroupsListStrings,
+} from './i18n-groups-list';
+import {
+  groupsPeopleEn,
+  groupsPeopleTa,
+  groupsPeopleHi,
+  groupsPeopleAr,
+  type GroupsPeopleStrings,
+} from './i18n-groups-people';
+import {
+  groupsToolsEn,
+  groupsToolsTa,
+  groupsToolsHi,
+  groupsToolsAr,
+  type GroupsToolsStrings,
+} from './i18n-groups-tools';
 
 export interface WebStrings {
+  /** Export, invite and join depth (web parity batch 4). */
+  groupsIo: GroupsIoStrings;
+  /** Group setup, settle, people depth (web parity batch 4). */
+  groupsDepth: GroupsDepthStrings;
+  /** Groups list, activity, friends, home depth (web parity batch 4). */
+  groupsList: GroupsListStrings;
+  /** Member lifecycle and blocking (web parity batch 4). */
+  groupsPeople: GroupsPeopleStrings;
+  /** Recurring create/edit, import, trip budgets, plan share (web parity batch 4). */
+  groupsTools: GroupsToolsStrings;
   company: CompanyStrings;
   me: MeStrings;
+  parity: ParityStrings;
+  parityPages: ParityPagesStrings;
   /** The page somebody reaches by typing the domain in. */
   home: {
     title: string;
@@ -336,6 +385,10 @@ export interface WebStrings {
     resume: string;
     stop: string;
     stopConfirm: string;
+    showEnded: string;
+    hideEnded: string;
+    stopYes: string;
+    keep: string;
     editInApp: string;
     weekly: string;
     twiceAMonth: string;
@@ -346,6 +399,32 @@ export interface WebStrings {
     halfYearly: string;
     monthsInterval: string;
     couldNotSave: string;
+    createTitle: string;
+    editTitle: string;
+    addRule: string;
+    edit: string;
+    description: string;
+    amount: string;
+    amountRequired: string;
+    frequency: string;
+    intervalMonths: string;
+    secondDay: string;
+    startDate: string;
+    endDate: string;
+    payer: string;
+    splitAmong: string;
+    category: string;
+    noCategory: string;
+    unknownMember: string;
+    nameRequired: string;
+    peopleRequired: string;
+    payersRequired: string;
+    splitRequired: string;
+    startDateRequired: string;
+    endDateRequired: string;
+    saving: string;
+    save: string;
+    cancel: string;
   };
   /**
    * The trip, day by day (A45): what was planned, beside what it cost.
@@ -410,9 +489,12 @@ export interface WebStrings {
     fairness: string;
     /** `{name}` has fronted `{percent}`% of the trip. */
     paidShare: string;
+    /** The same, said to the person who fronted it. */
+    paidShareYou: string;
     evenlyMatched: string;
     /** Suggest `{name}` picks up the next one. */
     nextUp: string;
+    nextUpYou: string;
     /** Somebody who shared a budget but is no longer in the group. */
     someone: string;
   };
@@ -934,6 +1016,9 @@ export interface WebStrings {
     withdrawConfirm: string;
     nudge: string;
     nudged: string;
+    received: string;
+    receivedAsk: string;
+    receivedYes: string;
     /** The person has no email or phone yet, so there is nobody to nudge. */
     nudgeNoContact: string;
     nudgeInvite: string;
@@ -1476,8 +1561,15 @@ export interface WebStrings {
 }
 
 const en: WebStrings = {
+  groupsIo: groupsIoEn,
+  groupsDepth: groupsDepthEn,
+  groupsList: groupsListEn,
+  groupsPeople: groupsPeopleEn,
+  groupsTools: groupsToolsEn,
   company: companyEn,
   me: meEn,
+  parity: parityEn,
+  parityPages: pagesEn,
   home: {
     title: 'Waves',
     description:
@@ -1591,7 +1683,8 @@ const en: WebStrings = {
     workExpense: 'Work expense (to claim)',
     you: 'You',
     splitBetween: 'Split between',
-    splitEquallyNote: 'Split equally. For exact shares or an itemised bill, use the app.',
+    splitEquallyNote:
+      'Split equally. Pick exact, percentage, shares or adjustment above to change it.',
     saving: 'Saving…',
     save: 'Save',
     cancel: 'Cancel',
@@ -1652,7 +1745,7 @@ const en: WebStrings = {
   },
   groupRecurring: {
     title: 'Repeating',
-    sub: 'Added on their date, for everyone. Make one from the app with Repeat on a new expense.',
+    sub: 'Added on their date, for everyone.',
     empty: 'Nothing repeating yet',
     next: 'Next {date}',
     lastAdded: 'Last added {date}',
@@ -1662,6 +1755,10 @@ const en: WebStrings = {
     resume: 'Resume',
     stop: 'Stop repeating',
     stopConfirm: 'Stop "{name}"? No more will be added. This cannot be undone.',
+    showEnded: 'Show ended ({n})',
+    hideEnded: 'Hide ended',
+    stopYes: 'Stop it',
+    keep: 'Keep it',
     editInApp: 'To change the amount or split, use the app.',
     weekly: 'Weekly',
     twiceAMonth: 'Twice a month',
@@ -1672,6 +1769,32 @@ const en: WebStrings = {
     halfYearly: 'Half-yearly',
     monthsInterval: 'Every {n} months',
     couldNotSave: "Couldn't update. Try again.",
+    createTitle: 'Add repeating expense',
+    editTitle: 'Edit repeating expense',
+    addRule: 'Add repeating expense',
+    edit: 'Edit',
+    description: 'Description',
+    amount: 'Amount',
+    amountRequired: 'Enter a valid amount.',
+    frequency: 'Frequency',
+    intervalMonths: 'Every N months',
+    secondDay: 'Second day of month',
+    startDate: 'Start date',
+    endDate: 'End date (optional)',
+    payer: 'Paid by',
+    splitAmong: 'Split equally among',
+    category: 'Category',
+    noCategory: 'No category',
+    unknownMember: 'Member',
+    nameRequired: 'Add a description.',
+    peopleRequired: 'Choose at least one person.',
+    payersRequired: 'Choose who paid.',
+    splitRequired: 'The split is not valid.',
+    startDateRequired: 'Enter a valid start date.',
+    endDateRequired: 'End date must be on or after the start date.',
+    saving: 'Saving…',
+    save: 'Save',
+    cancel: 'Cancel',
   },
   plan: {
     title: 'Plan',
@@ -1710,8 +1833,10 @@ const en: WebStrings = {
     onTrack: 'On track',
     fairness: 'Fairness',
     paidShare: '{name} has fronted {percent}% of the trip',
+    paidShareYou: 'You have fronted {percent}% of the trip',
     evenlyMatched: 'Everyone’s chipping in evenly',
     nextUp: '{name} could pick up the next one',
+    nextUpYou: 'You could pick up the next one',
     someone: 'Someone',
   },
   tags: {
@@ -2115,6 +2240,9 @@ const en: WebStrings = {
     withdrawConfirm: 'Withdraw this payment?',
     nudge: 'Nudge',
     nudged: 'Nudged',
+    received: 'Received',
+    receivedAsk: 'Got {amount} from {name}? This records their payment and updates the balances.',
+    receivedYes: 'Yes, received',
     nudgeNoContact: 'Add {name}’s email or phone to nudge them.',
     nudgeInvite: 'Invite {name}',
     noRateYet: 'No rate yet',
@@ -2609,8 +2737,15 @@ const en: WebStrings = {
 };
 
 const ta: WebStrings = {
+  groupsIo: groupsIoTa,
+  groupsDepth: groupsDepthTa,
+  groupsList: groupsListTa,
+  groupsPeople: groupsPeopleTa,
+  groupsTools: groupsToolsTa,
   company: companyTa,
   me: meTa,
+  parity: parityTa,
+  parityPages: pagesTa,
   home: {
     title: 'Waves',
     description:
@@ -2727,7 +2862,7 @@ const ta: WebStrings = {
     you: 'நீங்கள்',
     splitBetween: 'யாருக்கிடையே',
     splitEquallyNote:
-      'சமமாகப் பிரிக்கப்பட்டது. சரியான பங்குகளுக்கோ பொருள் வாரியான ரசீதுக்கோ செயலியைப் பயன்படுத்துங்கள்.',
+      'சமமாகப் பிரிக்கப்பட்டது. மாற்ற மேலே சரியான தொகை, சதவீதம், பங்குகள் அல்லது சரிசெய்தலைத் தேர்ந்தெடுங்கள்.',
     saving: 'சேமிக்கிறது…',
     save: 'சேமி',
     cancel: 'ரத்து',
@@ -2788,7 +2923,7 @@ const ta: WebStrings = {
   },
   groupRecurring: {
     title: 'மீண்டும் வரும் செலவுகள்',
-    sub: "அவற்றின் தேதியில் அனைவருக்கும் சேர்க்கப்படும். செயலியில் புதிய செலவில் 'மீண்டும்' மூலம் உருவாக்கவும்.",
+    sub: 'அவற்றின் தேதியில் அனைவருக்கும் சேர்க்கப்படும்.',
     empty: 'இன்னும் எதுவும் மீண்டும் வருவதில்லை',
     next: 'அடுத்தது {date}',
     lastAdded: 'கடைசியாக {date} அன்று சேர்ந்தது',
@@ -2798,6 +2933,10 @@ const ta: WebStrings = {
     resume: 'மீண்டும் தொடங்கு',
     stop: 'மீண்டும் வருவதை நிறுத்து',
     stopConfirm: '"{name}" நிறுத்தவா? இனி எதுவும் சேர்க்கப்படாது. இதைத் திரும்பப் பெற முடியாது.',
+    showEnded: 'முடிந்தவற்றைக் காட்டு ({n})',
+    hideEnded: 'முடிந்தவற்றை மறை',
+    stopYes: 'நிறுத்து',
+    keep: 'வைத்திரு',
     editInApp: 'தொகை அல்லது பிரிப்பை மாற்ற செயலியைப் பயன்படுத்தவும்.',
     weekly: 'வாரந்தோறும்',
     twiceAMonth: 'மாதம் இருமுறை',
@@ -2808,6 +2947,32 @@ const ta: WebStrings = {
     halfYearly: 'அரையாண்டுக்கு ஒருமுறை',
     monthsInterval: '{n} மாதங்களுக்கு ஒருமுறை',
     couldNotSave: 'புதுப்பிக்க முடியவில்லை. மீண்டும் முயலவும்.',
+    createTitle: 'மீண்டும் வரும் செலவைச் சேர்',
+    editTitle: 'மீண்டும் வரும் செலவைத் திருத்து',
+    addRule: 'மீண்டும் வரும் செலவைச் சேர்',
+    edit: 'திருத்து',
+    description: 'விவரம்',
+    amount: 'தொகை',
+    amountRequired: 'சரியான தொகையை உள்ளிடவும்.',
+    frequency: 'அடிக்கடி',
+    intervalMonths: 'ஒவ்வொரு N மாதங்களுக்கும்',
+    secondDay: 'மாதத்தின் இரண்டாம் நாள்',
+    startDate: 'தொடக்க தேதி',
+    endDate: 'முடிவு தேதி (விருப்பம்)',
+    payer: 'செலுத்துபவர்',
+    splitAmong: 'சமமாகப் பிரிக்கவும்',
+    category: 'வகை',
+    noCategory: 'வகை இல்லை',
+    unknownMember: 'உறுப்பினர்',
+    nameRequired: 'விவரத்தை உள்ளிடவும்.',
+    peopleRequired: 'குறைந்தது ஒருவரைத் தேர்ந்தெடுக்கவும்.',
+    payersRequired: 'செலுத்தியவரைத் தேர்ந்தெடுக்கவும்.',
+    splitRequired: 'பிரிப்பு தவறானது.',
+    startDateRequired: 'சரியான தொடக்க தேதியை உள்ளிடவும்.',
+    endDateRequired: 'முடிவு தேதி தொடக்கத் தேதிக்குப் பிறகு இருக்க வேண்டும்.',
+    saving: 'சேமிக்கிறது…',
+    save: 'சேமி',
+    cancel: 'ரத்துசெய்',
   },
   plan: {
     title: 'திட்டம்',
@@ -2846,8 +3011,10 @@ const ta: WebStrings = {
     onTrack: 'சரியான பாதையில்',
     fairness: 'நியாயம்',
     paidShare: '{name} பயணத்தில் {percent}% செலுத்தியுள்ளார்',
+    paidShareYou: 'நீங்கள் பயணத்தில் {percent}% செலுத்தியுள்ளீர்கள்',
     evenlyMatched: 'அனைவரும் சமமாக பங்களிக்கிறார்கள்',
     nextUp: 'அடுத்த பில்லை {name} எடுக்கலாம்',
+    nextUpYou: 'அடுத்த பில்லை நீங்கள் எடுக்கலாம்',
     someone: 'யாரோ',
   },
   tags: {
@@ -3259,6 +3426,10 @@ const ta: WebStrings = {
     withdrawConfirm: 'இந்தக் கொடுப்பனவைத் திரும்பப் பெறவா?',
     nudge: 'நினைவூட்டு',
     nudged: 'நினைவூட்டப்பட்டது',
+    received: 'பெற்றேன்',
+    receivedAsk:
+      '{name} இடமிருந்து {amount} கிடைத்ததா? இது அவர்களின் கொடுப்பனவைப் பதிவுசெய்து நிலுவைகளைப் புதுப்பிக்கும்.',
+    receivedYes: 'ஆம், பெற்றேன்',
     nudgeNoContact: '{name} நினைவூட்ட, அவர்களின் மின்னஞ்சல் அல்லது ஃபோன் எண்ணைச் சேர்க்கவும்.',
     nudgeInvite: '{name} ஐ அழைக்கவும்',
     noRateYet: 'இன்னும் விகிதம் இல்லை',
@@ -3754,8 +3925,15 @@ const ta: WebStrings = {
 };
 
 const hi: WebStrings = {
+  groupsIo: groupsIoHi,
+  groupsDepth: groupsDepthHi,
+  groupsList: groupsListHi,
+  groupsPeople: groupsPeopleHi,
+  groupsTools: groupsToolsHi,
   company: companyHi,
   me: meHi,
+  parity: parityHi,
+  parityPages: pagesHi,
   home: {
     title: 'Waves',
     description:
@@ -3863,7 +4041,7 @@ const hi: WebStrings = {
     workExpense: 'कार्य खर्च (दावा करना है)',
     you: 'आप',
     splitBetween: 'किनके बीच',
-    splitEquallyNote: 'बराबर बाँटा गया। सटीक हिस्सों या चीज़-वार बिल के लिए ऐप इस्तेमाल करें।',
+    splitEquallyNote: 'बराबर बाँटा गया। बदलने के लिए ऊपर सटीक, प्रतिशत, हिस्से या समायोजन चुनें।',
     saving: 'सेव हो रहा है…',
     save: 'सेव करें',
     cancel: 'रद्द करें',
@@ -3924,7 +4102,7 @@ const hi: WebStrings = {
   },
   groupRecurring: {
     title: 'दोहराए जाने वाले',
-    sub: "अपनी तारीख पर सबके लिए जुड़ते हैं। ऐप में नए खर्च पर 'दोहराएँ' से बनाएँ।",
+    sub: 'अपनी तारीख पर सबके लिए जुड़ते हैं।',
     empty: 'अभी कुछ भी दोहराया नहीं जा रहा',
     next: 'अगला {date}',
     lastAdded: 'पिछली बार {date} को जुड़ा',
@@ -3934,6 +4112,10 @@ const hi: WebStrings = {
     resume: 'फिर शुरू करें',
     stop: 'दोहराना बंद करें',
     stopConfirm: '"{name}" बंद करें? आगे कुछ नहीं जुड़ेगा। इसे वापस नहीं किया जा सकता।',
+    showEnded: 'समाप्त दिखाएँ ({n})',
+    hideEnded: 'समाप्त छिपाएँ',
+    stopYes: 'बंद करें',
+    keep: 'रहने दें',
     editInApp: 'राशि या बँटवारा बदलने के लिए ऐप का उपयोग करें।',
     weekly: 'साप्ताहिक',
     twiceAMonth: 'महीने में दो बार',
@@ -3944,6 +4126,32 @@ const hi: WebStrings = {
     halfYearly: 'छमाही',
     monthsInterval: 'हर {n} महीने',
     couldNotSave: 'अपडेट नहीं हो सका। फिर कोशिश करें।',
+    createTitle: 'दोहराया जाने वाला खर्च जोड़ें',
+    editTitle: 'दोहराए जाने वाले खर्च में बदलाव करें',
+    addRule: 'दोहराया जाने वाला खर्च जोड़ें',
+    edit: 'बदलें',
+    description: 'विवरण',
+    amount: 'राशि',
+    amountRequired: 'सही राशि डालें।',
+    frequency: 'आवृत्ति',
+    intervalMonths: 'हर N महीने',
+    secondDay: 'महीने का दूसरा दिन',
+    startDate: 'शुरू होने की तारीख',
+    endDate: 'अंतिम तारीख (वैकल्पिक)',
+    payer: 'किसने दिया',
+    splitAmong: 'बराबर बाँटें',
+    category: 'श्रेणी',
+    noCategory: 'कोई श्रेणी नहीं',
+    unknownMember: 'सदस्य',
+    nameRequired: 'विवरण डालें।',
+    peopleRequired: 'कम से कम एक व्यक्ति चुनें।',
+    payersRequired: 'भुगतान करने वाला चुनें।',
+    splitRequired: 'बँटवारा सही नहीं है।',
+    startDateRequired: 'सही शुरू होने की तारीख डालें।',
+    endDateRequired: 'अंतिम तारीख शुरू होने की तारीख के बाद होनी चाहिए।',
+    saving: 'सहेज रहे हैं…',
+    save: 'सहेजें',
+    cancel: 'रद्द करें',
   },
   plan: {
     title: 'योजना',
@@ -3982,8 +4190,10 @@ const hi: WebStrings = {
     onTrack: 'सही राह पर',
     fairness: 'बराबरी',
     paidShare: '{name} ने ट्रिप का {percent}% चुकाया है',
+    paidShareYou: 'आपने ट्रिप का {percent}% चुकाया है',
     evenlyMatched: 'सब बराबर योगदान दे रहे हैं',
     nextUp: 'अगला बिल {name} ले सकते हैं',
+    nextUpYou: 'अगला बिल आप ले सकते हैं',
     someone: 'कोई',
   },
   tags: {
@@ -4381,6 +4591,9 @@ const hi: WebStrings = {
     withdrawConfirm: 'यह भुगतान वापस लें?',
     nudge: 'याद दिलाएँ',
     nudged: 'याद दिला दिया',
+    received: 'मिल गया',
+    receivedAsk: '{name} से {amount} मिला? इससे उनका भुगतान दर्ज होगा और बैलेंस अपडेट होंगे।',
+    receivedYes: 'हाँ, मिल गया',
     nudgeNoContact: '{name} को याद दिलाने के लिए उनका ईमेल या फ़ोन नंबर जोड़ें।',
     nudgeInvite: '{name} को बुलाएँ',
     noRateYet: 'अभी दर नहीं',
@@ -4865,8 +5078,15 @@ const hi: WebStrings = {
 };
 
 const ar: WebStrings = {
+  groupsIo: groupsIoAr,
+  groupsDepth: groupsDepthAr,
+  groupsList: groupsListAr,
+  groupsPeople: groupsPeopleAr,
+  groupsTools: groupsToolsAr,
   company: companyAr,
   me: meAr,
+  parity: parityAr,
+  parityPages: pagesAr,
   home: {
     title: 'Waves',
     description:
@@ -4992,7 +5212,7 @@ const ar: WebStrings = {
     workExpense: 'مصروف عمل (للمطالبة به)',
     you: 'أنت',
     splitBetween: 'التقسيم بين',
-    splitEquallyNote: 'قُسّم بالتساوي. للحصص المحددة أو فاتورة بالأصناف، استخدم التطبيق.',
+    splitEquallyNote: 'قُسّم بالتساوي. اختر أعلاه مبلغًا محددًا أو نسبة أو حصصًا أو تعديلًا لتغيير ذلك.',
     saving: 'جارٍ الحفظ…',
     save: 'حفظ',
     cancel: 'إلغاء',
@@ -5053,7 +5273,7 @@ const ar: WebStrings = {
   },
   groupRecurring: {
     title: 'المتكررة',
-    sub: 'تُضاف في تاريخها للجميع. أنشئ واحدًا من التطبيق بخيار «تكرار» على مصروف جديد.',
+    sub: 'تُضاف في تاريخها للجميع.',
     empty: 'لا شيء متكرر بعد',
     next: 'التالي {date}',
     lastAdded: 'آخر إضافة {date}',
@@ -5063,6 +5283,10 @@ const ar: WebStrings = {
     resume: 'استئناف',
     stop: 'إيقاف التكرار',
     stopConfirm: 'إيقاف «{name}»؟ لن يُضاف المزيد. لا يمكن التراجع عن هذا.',
+    showEnded: 'إظهار المنتهية ({n})',
+    hideEnded: 'إخفاء المنتهية',
+    stopYes: 'إيقاف',
+    keep: 'إبقاء',
     editInApp: 'لتغيير المبلغ أو التقسيم استخدم التطبيق.',
     weekly: 'أسبوعيًا',
     twiceAMonth: 'مرتان في الشهر',
@@ -5073,6 +5297,32 @@ const ar: WebStrings = {
     halfYearly: 'كل نصف سنة',
     monthsInterval: 'كل {n} أشهر',
     couldNotSave: 'تعذّر التحديث. حاول مرة أخرى.',
+    createTitle: 'أضف مصروفًا متكررًا',
+    editTitle: 'عدّل المصروف المتكرر',
+    addRule: 'أضف مصروفًا متكررًا',
+    edit: 'تعديل',
+    description: 'الوصف',
+    amount: 'المبلغ',
+    amountRequired: 'أدخل مبلغًا صالحًا.',
+    frequency: 'التكرار',
+    intervalMonths: 'كل N أشهر',
+    secondDay: 'اليوم الثاني من الشهر',
+    startDate: 'تاريخ البدء',
+    endDate: 'تاريخ الانتهاء (اختياري)',
+    payer: 'دفعه',
+    splitAmong: 'تقسيم بالتساوي بين',
+    category: 'الفئة',
+    noCategory: 'بلا فئة',
+    unknownMember: 'عضو',
+    nameRequired: 'أدخل وصفًا.',
+    peopleRequired: 'اختر شخصًا واحدًا على الأقل.',
+    payersRequired: 'اختر من دفع.',
+    splitRequired: 'التقسيم غير صالح.',
+    startDateRequired: 'أدخل تاريخ بدء صالحًا.',
+    endDateRequired: 'يجب أن يكون تاريخ الانتهاء في يوم البدء أو بعده.',
+    saving: 'جارٍ الحفظ…',
+    save: 'حفظ',
+    cancel: 'إلغاء',
   },
   plan: {
     title: 'الخطة',
@@ -5111,8 +5361,10 @@ const ar: WebStrings = {
     onTrack: 'على المسار',
     fairness: 'الإنصاف',
     paidShare: 'دفع {name} ‏{percent}٪ من الرحلة',
+    paidShareYou: 'دفعتَ {percent}٪ من الرحلة',
     evenlyMatched: 'الجميع يساهمون بالتساوي',
     nextUp: 'يمكن أن يدفع {name} الفاتورة التالية',
+    nextUpYou: 'يمكنك دفع الفاتورة التالية',
     someone: 'شخص ما',
   },
   tags: {
@@ -5558,6 +5810,9 @@ const ar: WebStrings = {
     withdrawConfirm: 'سحب هذه الدفعة؟',
     nudge: 'تذكير',
     nudged: 'تم التذكير',
+    received: 'تم الاستلام',
+    receivedAsk: 'استلمت {amount} من {name}؟ سيسجَّل دفعهم وتُحدَّث الأرصدة.',
+    receivedYes: 'نعم، استلمت',
     nudgeNoContact: 'أضف بريد {name} الإلكتروني أو هاتفه لتذكيره.',
     nudgeInvite: 'ادعُ {name}',
     noRateYet: 'لا يوجد سعر بعد',

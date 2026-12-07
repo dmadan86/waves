@@ -165,3 +165,28 @@ describe('what a guest sees', () => {
     expect(computeLedger([], [], 'INR').balances.size).toBe(0);
   });
 });
+
+describe('simplify off', () => {
+  it('keeps the real pairwise debts instead of a reduced plan', () => {
+    // A pays 300 for A, B, C; B pays 300 for A, B, C. Pairwise: C owes A 100 and B 100.
+    const bill = (payer: string, id: string) =>
+      expense(
+        {
+          amount: '30000',
+          payers: [{ member_id: payer, amount: '30000' }],
+          shares: ['a', 'b', 'c'].map((member_id) => ({ member_id, amount: '10000' })),
+        },
+        id,
+      );
+    const plan = computeLedger(
+      [bill('a', 'e1'), bill('b', 'e2')],
+      [],
+      'INR',
+      false,
+      new Set(),
+      false,
+    );
+    expect(plan.transfers.every((transfer) => transfer.from === 'c')).toBe(true);
+    expect(plan.transfers.reduce((sum, transfer) => sum + transfer.amount, 0n)).toBe(20000n);
+  });
+});

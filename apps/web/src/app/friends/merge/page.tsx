@@ -31,7 +31,7 @@ import { AppFrame } from '@/components/AppFrame';
 import { EmptyState } from '@/components/EmptyState';
 import { Section } from '@/components/Shell';
 import { SkeletonRows } from '@/components/Skeleton';
-import { plural } from '@/i18n';
+import { fill, plural } from '@/i18n';
 import { useStrings } from '@/i18n-context';
 import { friendlyError } from '@/lib/errors';
 import {
@@ -92,6 +92,15 @@ function MergePeople() {
   // The suggestion follows the picks until somebody overrides it; after that it
   // is theirs, and a later tick must not quietly rewrite what they typed.
   const name = typedName ?? suggestedName(chosen);
+  // Same name written the same way in several groups: the likeliest one person.
+  const duplicateKeys = useMemo(() => {
+    const byName = new Map<string, string[]>();
+    for (const guest of guests) {
+      const id = guest.name.trim().toLowerCase();
+      byName.set(id, [...(byName.get(id) ?? []), guest.key]);
+    }
+    return [...byName.values()].filter((keys) => keys.length > 1).flat();
+  }, [guests]);
   const ready = canMerge(chosen, name) && !saving;
 
   const toggle = (key: string): void => {
@@ -135,6 +144,11 @@ function MergePeople() {
       ) : (
         <>
           <section className="panel">
+            {duplicateKeys.length > 0 ? (
+              <button type="button" className="btn soft" onClick={() => setPicked(duplicateKeys)}>
+                {fill(t.groupsList.likelyDuplicates, { count: duplicateKeys.length })}
+              </button>
+            ) : null}
             {guests.map((guest) => (
               <label className="field row-field" key={guest.key}>
                 <input
@@ -171,6 +185,22 @@ function MergePeople() {
                 onChange={(event) => setTypedName(event.target.value)}
               />
             </label>
+
+            {chosen.length > 1 ? (
+              <div className="people" role="group" aria-label={t.groupsList.keepName}>
+                {[...new Set(chosen.map((guest) => guest.name))].map((option) => (
+                  <button
+                    key={option}
+                    type="button"
+                    className="chip"
+                    aria-pressed={name === option}
+                    onClick={() => setTypedName(option)}
+                  >
+                    {option}
+                  </button>
+                ))}
+              </div>
+            ) : null}
 
             {/* Before the button, not after it. There is no un-merge. */}
             <div className="promo-result">

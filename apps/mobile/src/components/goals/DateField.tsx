@@ -1,7 +1,7 @@
 /** One date row: the date as words on the left, the platform's own picker at the end. */
 
 import Ionicons from '@expo/vector-icons/Ionicons';
-import DateTimePicker, { DateTimePickerAndroid } from '@react-native-community/datetimepicker';
+import DateTimePicker, { DateTimePickerAndroid } from '@/components/standard/DatePicker';
 import { Platform, Pressable } from 'react-native';
 
 import { iconSize, Row, Text, useTheme } from '@waves/ui';

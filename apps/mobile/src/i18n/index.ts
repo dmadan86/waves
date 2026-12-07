@@ -31,6 +31,13 @@
 
 import { wealthAr, wealthEn, wealthHi, wealthTa, type WealthStrings } from './wealth';
 import { vehiclesAr, vehiclesEn, vehiclesHi, vehiclesTa, type VehicleStrings } from './vehicles';
+import {
+  personalToolsAr,
+  personalToolsEn,
+  personalToolsHi,
+  personalToolsTa,
+  type PersonalToolStrings,
+} from './personalTools';
 import { createContext, useContext } from 'react';
 import type { ActivityText } from '@/lib/companyActivity';
 import { getLocales } from 'expo-localization';
@@ -192,6 +199,7 @@ export function plural(locale: string, count: number, forms: PluralForms): strin
 export interface UiStrings {
   wealth: WealthStrings;
   vehicles: VehicleStrings;
+  personalTools: PersonalToolStrings;
   calendar: {
     title: string;
     today: string;
@@ -657,6 +665,9 @@ export interface UiStrings {
     expenseCount: string;
     noneYet: string;
     categoryBudgets: string;
+    budget: string;
+    budgetHint: string;
+    budgetSpent: string;
   };
   /** Event organizer (docs/event-organizer.md): templates, sub-event tagging,
    *  the per-sub-event budget and vendor-deposit tracking on an Event group. */
@@ -1335,6 +1346,7 @@ export interface UiStrings {
       notFound: string;
       conflict: string;
       guestExpired: string;
+      memberLeft: string;
       companySlot: string;
       generic: string;
     };
@@ -1394,6 +1406,8 @@ export interface UiStrings {
     askTitle: string;
     askBody: string;
     askYes: string;
+    rowTitle: string;
+    rowAction: string;
     askFingerprint: string;
     askFace: string;
     unlockPrompt: string;
@@ -1633,6 +1647,7 @@ export interface UiStrings {
     nothingToAdd: string;
     sectionAccount: string;
     sectionHelp: string;
+    introRow: string;
     sectionPreferences: string;
     sectionSecurity: string;
     sectionData: string;
@@ -1933,6 +1948,33 @@ export interface UiStrings {
     attendanceHalf: string;
     attendanceAbsent: string;
     attendanceMarkAll: string;
+    approveAllShown: string;
+    approveAllTitle: string;
+    approveAllSkipped: string;
+    approvedMany: string;
+    reviewedMany: string;
+    sentToReview: string;
+    rejectedOne: string;
+    swipeApprove: string;
+    swipeReject: string;
+    attendancePresentCount: string;
+    earnedWeekDays: string;
+    earnedWeekHours: string;
+    shareSlip: string;
+    payslipTitle: string;
+    payslipEmployee: string;
+    payslipPeriod: string;
+    payslipPaidOn: string;
+    payslipDays: string;
+    payslipWages: string;
+    payslipAllowances: string;
+    payslipGross: string;
+    payslipAdvanceCut: string;
+    payslipDeductions: string;
+    payslipNet: string;
+    payslipPaidNow: string;
+    payslipStillDue: string;
+    payslipFooter: string;
     attendanceTotal: string;
     attendanceDaily: string;
     attendanceWeekly: string;
@@ -3415,7 +3457,10 @@ export interface UiStrings {
     inviteFailed: string;
     save: string;
     close: string;
+    addTitle: string;
     addSubtitle: string;
+    selectCategory: string;
+    chooseCategory: string;
     scanQr: string;
     fromLink: string;
     wavesId: string;
@@ -3810,6 +3855,7 @@ export interface UiStrings {
     whoPaid: string;
     whoPaidA11y: string;
     billPays: string;
+    billPaysYou: string;
     everyWeek: string;
     everyTwoWeeks: string;
     twiceMonth: string;
@@ -4100,6 +4146,27 @@ export interface UiStrings {
     splitDifferently: string;
     details: string;
     addAll: string;
+    actCreateGroup: string;
+    actRecordPayment: string;
+    actRemind: string;
+    actAddPerson: string;
+    actSave: string;
+    /** The disabled button when nothing was understood. */
+    actNone: string;
+    /** The assistant line above the cards: {name}, {names}, {currency}. */
+    replyCreateGroup: string;
+    replyCreateGroupSolo: string;
+    replyOne: string;
+    replyAnd: string;
+    doneGroup: string;
+    doneExpense: string;
+    donePayment: string;
+    doneGeneric: string;
+    stepAddFirstExpense: string;
+    /** On a person in a new group: "from {group}", "new", and the pick-list's last row. */
+    personFrom: string;
+    personNew: string;
+    personNewPerson: string;
   };
   voice: {
     /** Mic label + screen title. */
@@ -4115,6 +4182,11 @@ export interface UiStrings {
     /** Hold-to-talk toast while several held sentences wait: {count}. */
     holdReadingMany: string;
     /** Hold-to-talk summary after a queued run: {n} added. */
+    /** The button for several actions at once: "Do all {n}". */
+    actDoAll: PluralForms;
+    /** The assistant line above several cards. */
+    replyMany: PluralForms;
+    doneMany: PluralForms;
     holdAddedMany: PluralForms;
     /** The answer list's header count. */
     answerCount: PluralForms;
@@ -5609,9 +5681,13 @@ export interface UiStrings {
     stepDown: string;
     /** The unit pill beside the figure. {currency} is the code it shows. */
     pickCurrency: string;
+    again: string;
   };
   /** Captures (A34): an expense caught before it has a group, kept in a personal inbox. */
   captures: {
+    fromWatch: string;
+    watchWaitingTitle: string;
+    watchWaitingBody: string;
     /**
      * The reader's own state, which replaced the paragraph of instructions that
      * used to sit at the top of Review. An instruction is what you show somebody
@@ -5666,6 +5742,7 @@ export interface UiStrings {
      *  meant to be; the other three dictionaries had been saying "add to" all
      *  along, so English was the odd one out rather than the standard. */
     fileTo: string;
+    fileAllSuggested: string;
     /**
      * The other gesture: a credit-card bill, a transfer to yourself, rent nobody
      * splits. An inbox you can only add from fills with noise and gets abandoned.
@@ -6318,6 +6395,8 @@ export interface UiStrings {
     /** Caption on an archived row — `{date}` is when it was archived. */
     archivedOn: string;
     nobodyOwes: string;
+    spendLine: string;
+    spendLineFamily: string;
     recordedNotMoved: string;
     /** Payee's reject action on an incoming "they paid you" claim, and its prompt. */
     rejectSettlement: string;
@@ -6611,6 +6690,14 @@ export interface UiStrings {
   expense: {
     draftRestored: string;
     draftDiscard: string;
+    sameSplitAsLastTime: string;
+    /** `{name}` left the group; the split no longer includes them. */
+    leftNotIncluded: string;
+    /** Typed amounts name someone who left: re-check before saving. */
+    leftRecheckAmounts: string;
+    /** The server left someone who had since left the group off a bill this phone sent. */
+    leftOutAfterSync: string;
+    resetLastSplit: string;
     edit: string;
     chooseWhoPaid: string;
     /** Hint under a disabled Save when the amount is still zero. */
@@ -6690,6 +6777,8 @@ export interface UiStrings {
     saveChanges: string;
     /** Bottom-bar Save on a new expense — more than a bare "Save". */
     saveExpense: string;
+    duplicateLine: string;
+    addAnyway: string;
     /** Compact receipt actions under the amount. */
     scanReceipt: string;
     addPhoto: string;
@@ -6799,6 +6888,7 @@ export interface UiStrings {
     history: string;
     restore: string;
     deleteAction: string;
+    duplicateAction: string;
     splitEqually: string;
     exactAmounts: string;
     byPercentage: string;
@@ -7465,6 +7555,8 @@ export interface UiStrings {
     consent: string;
     pdfNotYet: string;
     freeNote: string;
+    freeFirst: string;
+    freeFirstUpsell: string;
     previewsLeft: string;
     noPreviewsLeft: string;
     reading: string;
@@ -8382,6 +8474,11 @@ export interface UiStrings {
     byPeople: string;
     byFamilies: string;
     byFamily: string;
+    /** Group header for a family member who is not its settler: "{name} settles for your family". */
+    settlesForYou: string;
+    /** Group header verdicts for a family's settler, who carries the family's balance. */
+    familyOwes: string;
+    familyIsOwed: string;
     byPerson: string;
     partOf: string;
     couldNotSave: string;
@@ -8403,6 +8500,8 @@ export interface UiStrings {
     waitingTitle: string;
     waitingBody: string;
     joinAsNewInstead: string;
+    /** The join prompt's explicit "none of these" choice. */
+    imNew: string;
     requestsTitle: string;
     saysTheyAre: string;
     approve: string;
@@ -8429,6 +8528,11 @@ export interface UiStrings {
    * when they are not. And the card the person asked sees.
    */
   link: {
+    /** A placeholder row on Members: not on Waves yet, and a tap links it. */
+    placeholderTap: string;
+    /** The admin merge suggestion: {who} {name} */
+    mergeSuggestTitle: string;
+    mergeSuggestNo: string;
     row: string;
     rowHint: string;
     pickGroupBody: string;
@@ -8935,6 +9039,37 @@ export interface UiStrings {
   /** The private personal-finance ledger (A48): the "Me" tab and its screens —
    *  solo expenses/income, recurring rules, loans and monthly budgets. */
   /** Personal home: the daily ring, save tip and weekly / monthly recaps. */
+  /** Personal Home verdict card: coverage, safe to spend, pace, nudge. */
+  verdict: {
+    thisMonth: string;
+    onTrack: string;
+    heading: string;
+    over: string;
+    noIncome: string;
+    addIncome: string;
+    safeToday: string;
+    atThisPace: string;
+    pace: string;
+    paceUsual: string;
+    soFar: string;
+    soFarIncl: string;
+    basedOn: PluralForms;
+    lowHint: string;
+    lowTitle: string;
+    lowLine: string;
+    uploadStatement: string;
+    addExpense: string;
+    smsLink: string;
+    groupShare: string;
+    nudgeFix: string;
+    nudgeOver: string;
+    nudgeLighter: string;
+    notNow: string;
+    seeBreakdown: string;
+    hideBreakdown: string;
+    a11yPace: string;
+  };
+
   calm: {
     needsTitle: PluralForms;
     needsAttention: PluralForms;
@@ -9066,6 +9201,7 @@ export interface UiStrings {
   };
   planMonth: {
     plannedThisMonth: string;
+    subtitle: string;
     goingOutCentre: string;
     comingIn: string;
     goingOut: string;
@@ -9881,6 +10017,7 @@ export interface UiStrings {
 const en: UiStrings = {
   wealth: wealthEn,
   vehicles: vehiclesEn,
+  personalTools: personalToolsEn,
   calendar: {
     title: 'Calendar',
     today: 'Today',
@@ -10264,6 +10401,9 @@ const en: UiStrings = {
     expenseCount: '{n} expenses',
     noneYet: 'Nothing to recap yet',
     categoryBudgets: 'Category budgets',
+    budget: 'Trip budget',
+    budgetHint: 'What the whole trip should cost.',
+    budgetSpent: '{spent} of {budget} spent',
   },
   eventOrganizer: {
     templateLabel: 'Event template',
@@ -10955,6 +11095,8 @@ const en: UiStrings = {
       notFound: "Something this change refers to was removed, so it can't be saved.",
       conflict: 'Someone else changed this at the same time. Review it and try again.',
       guestExpired: 'Your guest trial has ended. Sign up to keep saving.',
+      memberLeft:
+        'Someone in this split has left the group, so this change was not saved. Discard it, then make it again with the people who are still in.',
       companySlot:
         'An extra company needs its own subscription. Discard this one, then subscribe from Add company.',
       generic: "This change couldn't be saved. Review it, or discard it.",
@@ -11012,6 +11154,8 @@ const en: UiStrings = {
     askBody:
       'Use your fingerprint, face or phone passcode to keep your money and data private. You can change this anytime in Settings.',
     askYes: 'Turn on App Lock',
+    rowTitle: 'Lock Waves',
+    rowAction: 'Turn on',
     askFingerprint: 'Fingerprint',
     askFace: 'Face ID',
     unlockPrompt: 'Unlock Waves',
@@ -11233,6 +11377,7 @@ const en: UiStrings = {
     nothingToAdd: 'Nothing to add — people will record what they paid you by hand.',
     sectionAccount: 'Account',
     sectionHelp: 'Help',
+    introRow: 'What Waves does',
     sectionPreferences: 'Preferences',
     sectionSecurity: 'Security',
     sectionData: 'Privacy & security',
@@ -11554,6 +11699,33 @@ const en: UiStrings = {
     attendanceHalf: 'Half',
     attendanceAbsent: 'Absent',
     attendanceMarkAll: 'Mark all present',
+    approveAllShown: 'Approve all shown',
+    approveAllTitle: 'Approve {n} requests, {amount}?',
+    approveAllSkipped: '{n} need a closer look and are left out.',
+    approvedMany: '{n} approved',
+    reviewedMany: '{n} reviewed',
+    sentToReview: 'Sent',
+    rejectedOne: 'Rejected · {name}',
+    swipeApprove: 'Approve',
+    swipeReject: 'Reject',
+    attendancePresentCount: '{n} present',
+    earnedWeekDays: 'This week: {days} days, about {amount}',
+    earnedWeekHours: 'This week: {hours} hours, about {amount}',
+    shareSlip: 'Share slip',
+    payslipTitle: 'Payslip',
+    payslipEmployee: 'Employee',
+    payslipPeriod: 'Period',
+    payslipPaidOn: 'Paid on',
+    payslipDays: 'Days worked',
+    payslipWages: 'Wages',
+    payslipAllowances: 'Allowances',
+    payslipGross: 'Gross',
+    payslipAdvanceCut: 'Advance recovered',
+    payslipDeductions: 'Deductions',
+    payslipNet: 'Net pay',
+    payslipPaidNow: 'Paid now',
+    payslipStillDue: 'Still due',
+    payslipFooter: 'A record of wages paid, made with Waves.',
     attendanceTotal: 'Total',
     attendanceDaily: 'Daily',
     attendanceWeekly: 'Weekly',
@@ -13051,7 +13223,10 @@ const en: UiStrings = {
     inviteFailed: 'Could not create an invite. Connect to the internet and try again.',
     save: 'Save',
     close: 'Close',
-    addSubtitle: 'Add a vendor to manage payments and bills in Waves.',
+    addTitle: 'Add vendor',
+    addSubtitle: 'Save a vendor to manage payments and bills',
+    selectCategory: 'Select category',
+    chooseCategory: 'Choose category (Optional)',
     scanQr: 'Scan QR',
     fromLink: 'From Link',
     wavesId: 'Waves ID',
@@ -13426,7 +13601,7 @@ const en: UiStrings = {
       petrol: 'Petrol',
       society_maintenance: 'Society maintenance',
       hoa: 'HOA',
-      fuel_gas: 'Gas',
+      fuel_gas: 'Gasoline',
       council_tax: 'Council tax',
       service_charge: 'Service charge',
       strata: 'Strata',
@@ -13455,6 +13630,7 @@ const en: UiStrings = {
     whoPaid: 'Who paid',
     whoPaidA11y: 'See who paid',
     billPays: '{name} pays · {when}',
+    billPaysYou: 'You pay · {when}',
     everyWeek: 'every week',
     everyTwoWeeks: 'every 2 weeks',
     twiceMonth: 'twice a month',
@@ -13707,7 +13883,7 @@ const en: UiStrings = {
     savedTo: 'Added to {where}',
     savedForLater: 'Saved for later in Unassigned',
     stripSpeak: 'Speak',
-    stripAdded: 'Added',
+    stripAdded: 'Done',
     stripSaved: 'Saved',
     addedEmpty: 'Nothing added yet. Speak an expense to see it here.',
     added: 'Added',
@@ -13740,6 +13916,24 @@ const en: UiStrings = {
     splitDifferently: 'Split differently',
     details: 'Details',
     addAll: 'Add all',
+    actCreateGroup: 'Create group',
+    actRecordPayment: 'Record payment',
+    actRemind: 'Send reminder',
+    actAddPerson: 'Add person',
+    actSave: 'Save',
+    actNone: 'Nothing to do yet',
+    replyCreateGroup: "I'll create {name} with {names}, in {currency}.",
+    replyCreateGroupSolo: "I'll create {name}, in {currency}.",
+    replyOne: "Here's what I'll do:",
+    replyAnd: 'and',
+    doneGroup: 'Done — {name} is ready.',
+    doneExpense: 'Done — expense added.',
+    donePayment: 'Done — payment recorded.',
+    doneGeneric: 'Done.',
+    stepAddFirstExpense: 'Add first expense',
+    personFrom: 'from {group}',
+    personNew: 'new',
+    personNewPerson: 'New person',
   },
   voice: {
     speakExpense: 'Speak an expense',
@@ -13748,13 +13942,16 @@ const en: UiStrings = {
     holdReading: 'Reading…',
     holdAdded: 'Added {amount} to {where}',
     holdReadingMany: 'Reading {count}…',
+    actDoAll: { one: 'Do all {n}', other: 'Do all {n}' },
+    replyMany: { one: "I'll do {n} thing:", other: "I'll do {n} things:" },
+    doneMany: { one: 'Done — {n} thing done.', other: 'Done — {n} things done.' },
     holdAddedMany: { one: 'Added {n} expense', other: 'Added {n} expenses' },
     answerCount: { one: '{n} expense', other: '{n} expenses' },
     holdInReview: { one: '{n} in Review', other: '{n} in Review' },
     heardSpan: 'Heard {word}, matched {name}. Tap to change',
     heardPick: 'Who is “{word}”?',
-    title: 'Speak an expense',
-    subtitle: 'Say it naturally, we’ll add it for you.',
+    title: 'Tell Waves',
+    subtitle: 'Add expenses, create groups, settle up — just say it.',
     prompt: 'Say what you spent',
     example: 'e.g. “add 500 to Goa trip”',
     trySaying: 'Try saying…',
@@ -15011,8 +15208,12 @@ const en: UiStrings = {
     stepUp: 'Add {amount}',
     stepDown: 'Take off {amount}',
     pickCurrency: 'Currency, {currency}',
+    again: 'Again',
   },
   captures: {
+    fromWatch: 'Watch',
+    watchWaitingTitle: 'Your watch expense is waiting',
+    watchWaitingBody: 'Open Waves to add it.',
     watching: 'Not checked yet',
     watchingSince: 'Checked {when}',
     checkingNow: 'Checking…',
@@ -15035,6 +15236,7 @@ const en: UiStrings = {
     lookCount: { one: '{n} worth a look', other: '{n} worth a look' },
     whichGroup: 'Which group?',
     fileTo: 'Add to {name}',
+    fileAllSuggested: 'File {n} as suggested',
     notAnExpense: 'Not an expense',
     notAnExpenseDone: 'Taken off your list',
     emptyTabTitle: 'Nothing to review here',
@@ -15593,6 +15795,8 @@ const en: UiStrings = {
     unarchiveHint: 'Put it back on your list',
     archivedOn: 'Archived {date}',
     nobodyOwes: 'Nobody owes anybody in this group.',
+    spendLine: 'Total {total} · your share {share}',
+    spendLineFamily: 'Total {total} · your family’s share {share}',
     recordedNotMoved: 'Recorded, not moved by Waves',
     rejectSettlement: 'Not received',
     rejectTitle: 'Say you didn’t get this?',
@@ -15809,6 +16013,11 @@ const en: UiStrings = {
   expense: {
     draftRestored: 'Restored what you typed',
     draftDiscard: 'Discard',
+    sameSplitAsLastTime: 'Same split as last time',
+    leftNotIncluded: '{name} left the group, so the split no longer includes them.',
+    leftRecheckAmounts: '{name} left the group. Re-check the amounts, then save again.',
+    leftOutAfterSync: 'Someone who left the group was left out of the split on a bill you saved.',
+    resetLastSplit: 'Reset',
     edit: 'Edit expense',
     chooseWhoPaid: 'Choose who paid',
     saveNeedsAmount: 'Enter an amount to save',
@@ -15886,6 +16095,8 @@ const en: UiStrings = {
     selectAll: 'Select all',
     saveChanges: 'Save changes',
     saveExpense: 'Save expense',
+    duplicateLine: 'Already added: {what}, {amount}, on this day.',
+    addAnyway: 'Add anyway',
     scanReceipt: 'Scan receipt',
     addPhoto: 'Add photo',
     moreDetails: 'More details',
@@ -15949,6 +16160,7 @@ const en: UiStrings = {
     history: 'History',
     restore: 'Restore this expense',
     deleteAction: 'Delete expense',
+    duplicateAction: 'Duplicate expense',
     splitEqually: 'Split equally',
     exactAmounts: 'Exact amounts',
     byPercentage: 'By percentage',
@@ -16150,7 +16362,7 @@ const en: UiStrings = {
     joinFeatureAccountBody: 'Your expenses stay yours',
     joinFeatureTogetherTitle: 'Split together',
     joinFeatureTogetherBody: 'Keep everyone on the same page',
-    isOneOfTheseYou: 'Is one of these you?',
+    isOneOfTheseYou: 'Are you one of these?',
     peopleSplitting: {
       one: '{n} person is splitting expenses here',
       other: '{n} people are splitting expenses here',
@@ -16593,6 +16805,8 @@ const en: UiStrings = {
     pdfNotYet:
       'PDF statements are not supported in this version yet. Download the CSV or Excel version from your bank, or use a screenshot.',
     freeNote: 'Free shows a preview of your statement. Pro imports it.',
+    freeFirst: 'Your first statement is free',
+    freeFirstUpsell: 'Import every month with Pro',
     previewsLeft: '{n} previews left this month',
     noPreviewsLeft: 'You have used your previews this month.',
     reading: 'Reading your statement',
@@ -17439,6 +17653,9 @@ const en: UiStrings = {
     byPeople: 'People',
     byFamilies: 'Families',
     byFamily: 'By family',
+    settlesForYou: '{name} settles for your family',
+    familyOwes: 'Your family owes',
+    familyIsOwed: 'Your family is owed',
     byPerson: 'By person',
     partOf: 'Part of {name} — the family settles together',
     couldNotSave: 'Could not save the families.',
@@ -17461,6 +17678,7 @@ const en: UiStrings = {
     waitingBody:
       'Somebody who runs {group} has to confirm you are {name}. You will hear either way — nothing has changed in the group yet.',
     joinAsNewInstead: 'Join as someone new instead',
+    imNew: "I'm new",
     requestsTitle: 'Waiting to join',
     saysTheyAre: '{who} says they are {name}',
     approve: 'Confirm',
@@ -17485,6 +17703,9 @@ const en: UiStrings = {
       'They already have expenses in this group as themselves, so the two cannot be combined.',
   },
   link: {
+    placeholderTap: 'Not on Waves yet · tap to link',
+    mergeSuggestTitle: 'Is {who} the same person as {name}?',
+    mergeSuggestNo: 'Not the same',
     row: 'Link to a Waves user',
     rowHint: 'Say which person {name} really is.',
     pickGroupBody:
@@ -17993,6 +18214,38 @@ const en: UiStrings = {
     appliesNote: 'Changing a rate never moves a bill already saved.',
   },
 
+  verdict: {
+    thisMonth: 'This month',
+    onTrack: "You're on track",
+    heading: 'Heading for {amount} by {date}',
+    over: "You're {amount} past this month's income",
+    noIncome: "Add your monthly income to see where you're heading",
+    addIncome: 'Add income',
+    safeToday: 'Safe to spend today',
+    atThisPace: 'At this pace: {amount} at month end',
+    pace: '{spent} of {pool}',
+    paceUsual: '{spent} so far · a usual month is {usual}',
+    soFar: 'This month so far',
+    soFarIncl: '{amount}, including {share} from {group}',
+    basedOn: { one: 'Based on {n} entry', other: 'Based on {n} entries' },
+    lowHint: "Add a little more and we'll show where you're heading.",
+    lowTitle: 'Show Waves your month',
+    lowLine: 'Upload a statement and see where your money actually went.',
+    uploadStatement: 'Upload your bank statement',
+    addExpense: 'Add an expense',
+    smsLink: 'Or read spending from SMS',
+    groupShare: '{group}: your share {amount}',
+    nudgeFix:
+      '{category} is {amount} above usual. Skip {n} like your usual {typical} to end the month positive.',
+    nudgeOver:
+      '{category} is {amount} above usual. Skipping {n} like your usual {typical} would help.',
+    nudgeLighter: 'Spending is lighter than usual. {amount} more could go to something you enjoy.',
+    notNow: 'Not now',
+    seeBreakdown: 'See breakdown',
+    hideBreakdown: 'Hide breakdown',
+    a11yPace: 'Spent {spent} against an even pace of {line} by today',
+  },
+
   calm: {
     needsTitle: { one: 'Needs you · {n} thing', other: 'Needs you · {n} things' },
     needsAttention: {
@@ -18130,6 +18383,7 @@ const en: UiStrings = {
   },
   planMonth: {
     plannedThisMonth: 'Planned this month',
+    subtitle: 'Organize recurring bills, budgets and loans',
     goingOutCentre: 'going out',
     comingIn: 'Coming in',
     goingOut: 'Going out',
@@ -18944,6 +19198,7 @@ const en: UiStrings = {
 const ta: UiStrings = {
   wealth: wealthTa,
   vehicles: vehiclesTa,
+  personalTools: personalToolsTa,
   calendar: {
     title: 'நாட்காட்டி',
     today: 'இன்று',
@@ -19328,6 +19583,9 @@ const ta: UiStrings = {
     expenseCount: '{n} செலவுகள்',
     noneYet: 'இன்னும் சுருக்க எதுவும் இல்லை',
     categoryBudgets: 'வகை பட்ஜெட்',
+    budget: 'பயண பட்ஜெட்',
+    budgetHint: 'முழுப் பயணத்துக்கும் ஆகக்கூடிய செலவு.',
+    budgetSpent: '{budget}-இல் {spent} செலவானது',
   },
   eventOrganizer: {
     templateLabel: 'நிகழ்வு வார்ப்புரு',
@@ -20016,6 +20274,8 @@ const ta: UiStrings = {
       notFound: 'இந்த மாற்றத்துடன் தொடர்புடைய ஒன்று நீக்கப்பட்டது. எனவே இதைச் சேமிக்க முடியாது.',
       conflict: 'அதே நேரத்தில் வேறொருவர் இதை மாற்றிவிட்டார். சரிபார்த்து மீண்டும் முயலவும்.',
       guestExpired: 'உங்கள் விருந்தினர் சோதனைக் காலம் முடிந்தது. தொடர்ந்து சேமிக்கப் பதிவு செய்யவும்.',
+      memberLeft:
+        'இந்தப் பிரிவில் உள்ள ஒருவர் குழுவை விட்டு வெளியேறினார், அதனால் இந்த மாற்றம் சேமிக்கப்படவில்லை. இதை நீக்கிவிட்டு, இன்னும் குழுவில் உள்ளவர்களுடன் மீண்டும் செய்யவும்.',
       companySlot:
         'கூடுதல் நிறுவனத்துக்குத் தனி சந்தா தேவை. இதை நீக்கிவிட்டு, நிறுவனத்தைச் சேர் என்பதில் சந்தாதாரராகுங்கள்.',
       generic: 'இந்த மாற்றத்தைச் சேமிக்க முடியவில்லை. சரிபார்க்கவும் அல்லது கைவிடவும்.',
@@ -20074,6 +20334,8 @@ const ta: UiStrings = {
     askBody:
       'Waves திறக்கும் ஒவ்வொரு முறையும் கைரேகை, முகம் அல்லது ஃபோன் கடவுக்குறியீடு கேட்கும், அதனால் உங்கள் ஃபோனை வைத்திருப்பவர் உங்கள் பணத்தைப் பார்க்க முடியாது. இதை அமைப்புகளில் மாற்றலாம்.',
     askYes: 'செயலி பூட்டை இயக்கு',
+    rowTitle: 'Waves-ஐ பூட்டு',
+    rowAction: 'இயக்கு',
     askFingerprint: 'கைரேகை',
     askFace: 'Face ID',
     unlockPrompt: 'Waves-ஐத் திற',
@@ -20295,6 +20557,7 @@ const ta: UiStrings = {
     nothingToAdd: 'சேர்க்க ஒன்றுமில்லை — கொடுத்ததை மற்றவர்கள் கையால் பதிவு செய்வார்கள்.',
     sectionAccount: 'கணக்கு',
     sectionHelp: 'உதவி',
+    introRow: 'Waves என்ன செய்கிறது',
     sectionPreferences: 'விருப்பங்கள்',
     sectionSecurity: 'பாதுகாப்பு',
     sectionData: 'தனியுரிமை & பாதுகாப்பு',
@@ -20615,6 +20878,33 @@ const ta: UiStrings = {
     attendanceHalf: 'அரை நாள்',
     attendanceAbsent: 'வரவில்லை',
     attendanceMarkAll: 'அனைவருக்கும் வருகை',
+    approveAllShown: 'காட்டியவை அனைத்தையும் ஒப்புக்கொள்',
+    approveAllTitle: '{n} கோரிக்கைகள், {amount} ஒப்புக்கொள்ளவா?',
+    approveAllSkipped: '{n} கவனமாகப் பார்க்க வேண்டியவை, சேர்க்கவில்லை.',
+    approvedMany: '{n} ஒப்புக்கொள்ளப்பட்டது',
+    reviewedMany: '{n} பார்க்கப்பட்டது',
+    sentToReview: 'அனுப்பப்பட்டது',
+    rejectedOne: 'நிராகரிக்கப்பட்டது · {name}',
+    swipeApprove: 'ஒப்புக்கொள்',
+    swipeReject: 'நிராகரி',
+    attendancePresentCount: '{n} பேர் வந்தனர்',
+    earnedWeekDays: 'இந்த வாரம்: {days} நாட்கள், சுமார் {amount}',
+    earnedWeekHours: 'இந்த வாரம்: {hours} மணி, சுமார் {amount}',
+    shareSlip: 'சீட்டைப் பகிர்',
+    payslipTitle: 'சம்பளச் சீட்டு',
+    payslipEmployee: 'பணியாளர்',
+    payslipPeriod: 'காலம்',
+    payslipPaidOn: 'செலுத்திய நாள்',
+    payslipDays: 'வேலை நாட்கள்',
+    payslipWages: 'சம்பளம்',
+    payslipAllowances: 'படிகள்',
+    payslipGross: 'மொத்தம்',
+    payslipAdvanceCut: 'பிடித்த முன்பணம்',
+    payslipDeductions: 'பிடித்தங்கள்',
+    payslipNet: 'நிகர சம்பளம்',
+    payslipPaidNow: 'இப்போது செலுத்தியது',
+    payslipStillDue: 'இன்னும் நிலுவை',
+    payslipFooter: 'Waves மூலம் உருவான, செலுத்திய சம்பளப் பதிவு.',
     attendanceTotal: 'மொத்தம்',
     attendanceDaily: 'தினசரி',
     attendanceWeekly: 'வாராந்திர',
@@ -22115,7 +22405,10 @@ const ta: UiStrings = {
     inviteFailed: 'அழைப்பை உருவாக்க முடியவில்லை. இணையத்தில் இணைந்து மீண்டும் முயலவும்.',
     save: 'சேமி',
     close: 'மூடு',
-    addSubtitle: 'Waves-இல் பணம் மற்றும் பில்களை நிர்வகிக்க விற்பனையாளரைச் சேர்க்கவும்.',
+    addTitle: 'விற்பனையாளரைச் சேர்',
+    addSubtitle: 'பணம் மற்றும் பில்களை நிர்வகிக்க விற்பனையாளரைச் சேமிக்கவும்',
+    selectCategory: 'வகையைத் தேர்ந்தெடுக்கவும்',
+    chooseCategory: 'வகையைத் தேர்ந்தெடு (விருப்பம்)',
     scanQr: 'QR ஸ்கேன்',
     fromLink: 'இணைப்பிலிருந்து',
     wavesId: 'Waves ID',
@@ -22489,7 +22782,7 @@ const ta: UiStrings = {
       petrol: 'பெட்ரோல்',
       society_maintenance: 'சொசைட்டி பராமரிப்பு',
       hoa: 'HOA',
-      fuel_gas: 'காஸ்',
+      fuel_gas: 'பெட்ரோல்',
       council_tax: 'கவுன்சில் வரி',
       service_charge: 'சேவை கட்டணம்',
       strata: 'ஸ்ட்ராட்டா',
@@ -22519,6 +22812,7 @@ const ta: UiStrings = {
     whoPaid: 'யார் கொடுத்தார்',
     whoPaidA11y: 'யார் கொடுத்தார் என்பதைப் பார்க்கவும்',
     billPays: '{name} செலுத்துவார் · {when}',
+    billPaysYou: 'நீங்கள் செலுத்துவீர்கள் · {when}',
     everyWeek: 'ஒவ்வொரு வாரமும்',
     everyTwoWeeks: '2 வாரங்களுக்கு ஒருமுறை',
     twiceMonth: 'மாதம் இருமுறை',
@@ -22771,7 +23065,7 @@ const ta: UiStrings = {
     savedTo: '{where} இல் சேர்க்கப்பட்டது',
     savedForLater: 'பின்னர் பார்க்க ஒதுக்கப்படாதவற்றில் சேமிக்கப்பட்டது',
     stripSpeak: 'பேசுங்கள்',
-    stripAdded: 'சேர்த்தது',
+    stripAdded: 'முடிந்தது',
     stripSaved: 'சேமித்தது',
     addedEmpty: 'இன்னும் எதுவும் சேர்க்கவில்லை. செலவைச் சொன்னால் இங்கே தெரியும்.',
     added: 'சேர்க்கப்பட்டது',
@@ -22803,6 +23097,24 @@ const ta: UiStrings = {
     splitDifferently: 'வேறு விதமாகப் பகிர்',
     details: 'விவரங்கள்',
     addAll: 'அனைத்தையும் சேர்',
+    actCreateGroup: 'குழுவை உருவாக்கு',
+    actRecordPayment: 'பணம் செலுத்தலைப் பதிவுசெய்',
+    actRemind: 'நினைவூட்டல் அனுப்பு',
+    actAddPerson: 'நபரைச் சேர்',
+    actSave: 'சேமி',
+    actNone: 'செய்ய எதுவும் இல்லை',
+    replyCreateGroup: '{currency} நாணயத்தில், {names} உடன் {name} குழுவை உருவாக்குகிறேன்.',
+    replyCreateGroupSolo: '{currency} நாணயத்தில் {name} குழுவை உருவாக்குகிறேன்.',
+    replyOne: 'நான் செய்யப்போவது:',
+    replyAnd: 'மற்றும்',
+    doneGroup: 'முடிந்தது — {name} தயார்.',
+    doneExpense: 'முடிந்தது — செலவு சேர்க்கப்பட்டது.',
+    donePayment: 'முடிந்தது — பணம் செலுத்தல் பதிவானது.',
+    doneGeneric: 'முடிந்தது.',
+    stepAddFirstExpense: 'முதல் செலவைச் சேர்',
+    personFrom: '{group} குழுவிலிருந்து',
+    personNew: 'புதியவர்',
+    personNewPerson: 'புதிய நபர்',
   },
   voice: {
     speakExpense: 'செலவைப் பேசு',
@@ -22811,13 +23123,16 @@ const ta: UiStrings = {
     holdReading: 'படிக்கிறேன்…',
     holdAdded: '{where} இல் {amount} சேர்க்கப்பட்டது',
     holdReadingMany: '{count} படிக்கிறேன்…',
+    actDoAll: { one: 'அனைத்தையும் செய் ({n})', other: 'அனைத்தையும் செய் ({n})' },
+    replyMany: { one: '{n} வேலையைச் செய்கிறேன்:', other: '{n} வேலைகளைச் செய்கிறேன்:' },
+    doneMany: { one: 'முடிந்தது — {n} வேலை முடிந்தது.', other: 'முடிந்தது — {n} வேலைகள் முடிந்தன.' },
     holdAddedMany: { one: '{n} செலவு சேர்க்கப்பட்டது', other: '{n} செலவுகள் சேர்க்கப்பட்டன' },
     answerCount: { one: '{n} செலவு', other: '{n} செலவுகள்' },
     holdInReview: { one: 'மதிப்பாய்வில் {n}', other: 'மதிப்பாய்வில் {n}' },
     heardSpan: '{word} என்று கேட்டது, {name} என்று பொருத்தப்பட்டது. மாற்ற தட்டவும்',
     heardPick: '“{word}” யார்?',
-    title: 'செலவைப் பேசு',
-    subtitle: 'இயல்பாகச் சொல்லுங்கள், நாங்கள் சேர்த்து விடுவோம்.',
+    title: 'Waves-இடம் சொல்லுங்கள்',
+    subtitle: 'செலவு சேர்க்க, குழு உருவாக்க, கணக்கு தீர்க்க — சொன்னால் போதும்.',
     prompt: 'நீங்கள் என்ன செலவழித்தீர்கள் என்று சொல்',
     example: 'உ.தா. “கோவா டிரிப்பில் 500 சேர்”',
     trySaying: 'இப்படிச் சொல்லிப் பாருங்கள்…',
@@ -24091,8 +24406,12 @@ const ta: UiStrings = {
     stepUp: '{amount} கூட்டு',
     stepDown: '{amount} குறை',
     pickCurrency: 'நாணயம், {currency}',
+    again: 'மீண்டும்',
   },
   captures: {
+    fromWatch: 'வாட்ச்',
+    watchWaitingTitle: 'உங்கள் வாட்ச் செலவு காத்திருக்கிறது',
+    watchWaitingBody: 'சேர்க்க Waves-ஐத் திறக்கவும்.',
     watching: 'இன்னும் பார்க்கவில்லை',
     watchingSince: '{when} பார்க்கப்பட்டது',
     checkingNow: 'பார்க்கிறது…',
@@ -24115,6 +24434,7 @@ const ta: UiStrings = {
     lookCount: { one: '{n} ஒரு பார்வை தேவை', other: '{n} ஒரு பார்வை தேவை' },
     whichGroup: 'எந்தக் குழு?',
     fileTo: '{name} இல் சேர்',
+    fileAllSuggested: 'பரிந்துரைத்தபடி {n} ஐச் சேர்',
     notAnExpense: 'இது செலவு அல்ல',
     notAnExpenseDone: 'உங்கள் பட்டியலிலிருந்து நீக்கப்பட்டது',
     emptyTabTitle: 'இங்கே பார்க்க எதுவும் இல்லை',
@@ -24687,6 +25007,8 @@ const ta: UiStrings = {
     unarchiveHint: 'உங்கள் பட்டியலுக்குத் திரும்பக் கொண்டுவா',
     archivedOn: '{date} அன்று காப்பகப்படுத்தப்பட்டது',
     nobodyOwes: 'இந்தக் குழுவில் யாரும் யாருக்கும் தர வேண்டியதில்லை.',
+    spendLine: 'மொத்தம் {total} · உங்கள் பங்கு {share}',
+    spendLineFamily: 'மொத்தம் {total} · உங்கள் குடும்பப் பங்கு {share}',
     recordedNotMoved: 'பதிவு செய்யப்பட்டது, Waves பணத்தை அனுப்பவில்லை',
     rejectSettlement: 'கிடைக்கவில்லை',
     rejectTitle: 'இது உங்களுக்குக் கிடைக்கவில்லையா?',
@@ -24908,6 +25230,11 @@ const ta: UiStrings = {
   expense: {
     draftRestored: 'நீங்கள் தட்டச்சு செய்தது மீட்கப்பட்டது',
     draftDiscard: 'நீக்கு',
+    sameSplitAsLastTime: 'கடைசியாகப் பிரித்தது போலவே',
+    leftNotIncluded: '{name} குழுவை விட்டு வெளியேறினார், அதனால் பிரிவில் அவர் சேர்க்கப்படவில்லை.',
+    leftRecheckAmounts: '{name} குழுவை விட்டு வெளியேறினார். தொகைகளை மீண்டும் சரிபார்த்து சேமிக்கவும்.',
+    leftOutAfterSync: 'குழுவை விட்டு வெளியேறிய ஒருவர், நீங்கள் சேமித்த செலவின் பிரிவிலிருந்து நீக்கப்பட்டார்.',
+    resetLastSplit: 'மீட்டமை',
     edit: 'செலவைத் திருத்து',
     chooseWhoPaid: 'யார் கொடுத்தார்கள் என்று தேர்ந்தெடுக்கவும்',
     saveNeedsAmount: 'சேமிக்க ஒரு தொகையை உள்ளிடவும்',
@@ -24984,6 +25311,8 @@ const ta: UiStrings = {
     selectAll: 'எல்லோரையும் தேர்ந்தெடு',
     saveChanges: 'மாற்றங்களைச் சேமி',
     saveExpense: 'செலவைச் சேமி',
+    duplicateLine: 'ஏற்கெனவே சேர்த்தது: {what}, {amount}, இதே நாளில்.',
+    addAnyway: 'அப்படியே சேர்',
     scanReceipt: 'ரசீதை ஸ்கேன் செய்',
     addPhoto: 'படத்தைச் சேர்',
     moreDetails: 'மேலும் விவரங்கள்',
@@ -25050,6 +25379,7 @@ const ta: UiStrings = {
     history: 'வரலாறு',
     restore: 'இந்தச் செலவை மீட்டெடு',
     deleteAction: 'செலவை நீக்கு',
+    duplicateAction: 'செலவை நகலெடு',
     splitEqually: 'சமமாகப் பிரி',
     exactAmounts: 'சரியான தொகைகள்',
     byPercentage: 'சதவீதப்படி',
@@ -25710,6 +26040,8 @@ const ta: UiStrings = {
     pdfNotYet:
       'PDF கணக்கு விவரங்கள் இந்த பதிப்பில் இன்னும் ஆதரிக்கப்படவில்லை. உங்கள் வங்கியிலிருந்து CSV அல்லது Excel பதிவிறக்கிக் கொள்ளுங்கள், அல்லது ஸ்கிரீன்ஷாட் பயன்படுத்துங்கள்.',
     freeNote: 'இலவசம் உங்கள் கணக்கு விவரத்தின் முன்னோட்டத்தை காட்டும். Pro இதை இறக்குமதி செய்யும்.',
+    freeFirst: 'உங்கள் முதல் கணக்கு விவரம் இலவசம்',
+    freeFirstUpsell: 'ஒவ்வொரு மாதமும் இறக்குமதி செய்ய Pro',
     previewsLeft: 'இந்த மாதம் {n} முன்னோட்டங்கள் மீதமுள்ளன',
     noPreviewsLeft: 'இந்த மாதம் உங்கள் முன்னோட்டங்கள் தீர்ந்துவிட்டன.',
     reading: 'உங்கள் கணக்கு விவரம் படிக்கப்படுகிறது',
@@ -26583,6 +26915,9 @@ const ta: UiStrings = {
     byPeople: 'நபர்கள்',
     byFamilies: 'குடும்பங்கள்',
     byFamily: 'குடும்ப வாரியாக',
+    settlesForYou: '{name} உங்கள் குடும்பத்திற்காகத் தீர்க்கிறார்',
+    familyOwes: 'உங்கள் குடும்பம் தர வேண்டியது',
+    familyIsOwed: 'உங்கள் குடும்பத்திற்கு வர வேண்டியது',
     byPerson: 'நபர் வாரியாக',
     partOf: '{name} குடும்பத்தில் — குடும்பம் ஒன்றாகத் தீர்த்துக்கொள்கிறது',
     couldNotSave: 'குடும்பங்களைச் சேமிக்க முடியவில்லை.',
@@ -26605,6 +26940,7 @@ const ta: UiStrings = {
     waitingBody:
       'நீங்கள் {name} தானா என்பதை {group} நடத்துபவர் உறுதி செய்ய வேண்டும். பதில் எப்படியிருந்தாலும் உங்களுக்குத் தெரிவிக்கப்படும் — குழுவில் இன்னும் எதுவும் மாறவில்லை.',
     joinAsNewInstead: 'புதிய நபராகச் சேருங்கள்',
+    imNew: 'நான் புதியவர்',
     requestsTitle: 'சேர காத்திருப்பவர்கள்',
     saysTheyAre: 'தான் {name} என்கிறார் {who}',
     approve: 'உறுதி செய்',
@@ -26629,6 +26965,9 @@ const ta: UiStrings = {
       'இந்தக் குழுவில் அவர் பெயரிலேயே ஏற்கனவே செலவுகள் உள்ளன, எனவே இரண்டையும் இணைக்க முடியாது.',
   },
   link: {
+    placeholderTap: 'இன்னும் Waves-ல் இல்லை · இணைக்கத் தட்டவும்',
+    mergeSuggestTitle: '{who} என்பவர் {name} தானா?',
+    mergeSuggestNo: 'அதே நபர் அல்ல',
     row: 'Waves பயனருடன் இணைக்கவும்',
     rowHint: '{name} உண்மையில் யார் என்று சொல்லுங்கள்.',
     pickGroupBody:
@@ -27144,6 +27483,38 @@ const ta: UiStrings = {
     appliesNote: 'விகிதத்தை மாற்றினாலும் ஏற்கெனவே சேமித்த பில் மாறாது.',
   },
 
+  verdict: {
+    thisMonth: 'இந்த மாதம்',
+    onTrack: 'சரியான பாதையில் இருக்கிறீர்கள்',
+    heading: '{date} க்குள் {amount} ஆகும் போக்கு',
+    over: 'இந்த மாத வருமானத்தை {amount} தாண்டிவிட்டீர்கள்',
+    noIncome: 'எங்கே செல்கிறீர்கள் என்று பார்க்க மாத வருமானத்தைச் சேர்க்கவும்',
+    addIncome: 'வருமானம் சேர்',
+    safeToday: 'இன்று செலவிடப் பாதுகாப்பான தொகை',
+    atThisPace: 'இதே வேகத்தில்: மாத இறுதியில் {amount}',
+    pace: '{pool}-இல் {spent}',
+    paceUsual: 'இதுவரை {spent} · வழக்கமான மாதம் {usual}',
+    soFar: 'இந்த மாதம் இதுவரை',
+    soFarIncl: '{amount}, அதில் {group}-இலிருந்து {share}',
+    basedOn: { one: '{n} பதிவின் அடிப்படையில்', other: '{n} பதிவுகளின் அடிப்படையில்' },
+    lowHint: 'இன்னும் கொஞ்சம் சேர்த்தால் உங்கள் நிலையைக் காட்டுவோம்.',
+    lowTitle: 'உங்கள் மாதத்தை Waves-க்குக் காட்டுங்கள்',
+    lowLine: 'அறிக்கையைப் பதிவேற்றி பணம் உண்மையில் எங்கே போனது என்று பாருங்கள்.',
+    uploadStatement: 'வங்கி அறிக்கையைப் பதிவேற்று',
+    addExpense: 'செலவு சேர்',
+    smsLink: 'அல்லது SMS-இலிருந்து செலவுகளைப் படி',
+    groupShare: '{group}: உங்கள் பங்கு {amount}',
+    nudgeFix:
+      'வழக்கத்தை விட {category} {amount} அதிகம். வழக்கமான {typical} போல {n} முறை தவிர்த்தால் மாதம் மிச்சத்துடன் முடியும்.',
+    nudgeOver:
+      'வழக்கத்தை விட {category} {amount} அதிகம். வழக்கமான {typical} போல {n} முறை தவிர்த்தால் உதவும்.',
+    nudgeLighter: 'வழக்கத்தை விடச் செலவு குறைவு. மேலும் {amount} பிடித்ததற்குச் செலவிடலாம்.',
+    notNow: 'இப்போது வேண்டாம்',
+    seeBreakdown: 'விவரம் பார்',
+    hideBreakdown: 'விவரத்தை மறை',
+    a11yPace: 'இன்றைய சம வேகம் {line}, செலவு {spent}',
+  },
+
   calm: {
     needsTitle: { one: 'உங்களுக்கு · {n} விஷயம்', other: 'உங்களுக்கு · {n} விஷயங்கள்' },
     needsAttention: { one: 'உங்கள் கவனம் தேவை · {n} விஷயம்', other: 'உங்கள் கவனம் தேவை · {n} விஷயங்கள்' },
@@ -27278,6 +27649,7 @@ const ta: UiStrings = {
   },
   planMonth: {
     plannedThisMonth: 'இந்த மாதத் திட்டம்',
+    subtitle: 'தொடர் பில்கள், பட்ஜெட்கள், கடன்களை ஒழுங்கமைக்கவும்',
     goingOutCentre: 'செலவு',
     comingIn: 'வரவு',
     goingOut: 'செலவு',
@@ -28082,6 +28454,7 @@ const ta: UiStrings = {
 const hi: UiStrings = {
   wealth: wealthHi,
   vehicles: vehiclesHi,
+  personalTools: personalToolsHi,
   calendar: {
     title: 'कैलेंडर',
     today: 'आज',
@@ -28464,6 +28837,9 @@ const hi: UiStrings = {
     expenseCount: '{n} खर्च',
     noneYet: 'अभी सार के लिए कुछ नहीं',
     categoryBudgets: 'श्रेणी बजट',
+    budget: 'यात्रा बजट',
+    budgetHint: 'पूरी यात्रा पर कितना खर्च होना चाहिए।',
+    budgetSpent: '{budget} में से {spent} खर्च हुए',
   },
   eventOrganizer: {
     templateLabel: 'इवेंट टेम्पलेट',
@@ -29140,6 +29516,8 @@ const hi: UiStrings = {
       notFound: 'इस बदलाव से जुड़ी कोई चीज़ हटा दी गई है, इसलिए इसे सहेजा नहीं जा सकता।',
       conflict: 'उसी समय किसी और ने इसे बदल दिया। जाँचें और फिर कोशिश करें।',
       guestExpired: 'आपकी अतिथि ट्रायल अवधि खत्म हो गई है। सहेजते रहने के लिए साइन अप करें।',
+      memberLeft:
+        'इस बँटवारे में शामिल एक व्यक्ति ग्रुप छोड़ चुका है, इसलिए यह बदलाव सहेजा नहीं गया। इसे हटाएँ, फिर जो अभी ग्रुप में हैं उनके साथ दोबारा करें।',
       companySlot: 'अतिरिक्त कंपनी के लिए अलग सब्सक्रिप्शन चाहिए। इसे हटाएँ, फिर कंपनी जोड़ें से सब्सक्राइब करें।',
       generic: 'यह बदलाव सहेजा नहीं जा सका। जाँचें या हटा दें।',
     },
@@ -29195,6 +29573,8 @@ const hi: UiStrings = {
     askBody:
       'Waves खुलने पर हर बार फ़िंगरप्रिंट, चेहरा या फ़ोन पासकोड माँगा जाएगा, ताकि आपका फ़ोन पकड़ने वाला आपका पैसा न देख सके। इसे सेटिंग्स में बदल सकते हैं।',
     askYes: 'ऐप लॉक चालू करें',
+    rowTitle: 'Waves को लॉक करें',
+    rowAction: 'चालू करें',
     askFingerprint: 'फ़िंगरप्रिंट',
     askFace: 'Face ID',
     unlockPrompt: 'Waves अनलॉक करें',
@@ -29414,6 +29794,7 @@ const hi: UiStrings = {
     nothingToAdd: 'जोड़ने को कुछ नहीं — लोग जो चुकाया है उसे खुद दर्ज करेंगे।',
     sectionAccount: 'खाता',
     sectionHelp: 'सहायता',
+    introRow: 'Waves क्या करता है',
     sectionPreferences: 'प्राथमिकताएँ',
     sectionSecurity: 'सुरक्षा',
     sectionData: 'गोपनीयता और सुरक्षा',
@@ -29733,6 +30114,33 @@ const hi: UiStrings = {
     attendanceHalf: 'आधा दिन',
     attendanceAbsent: 'गैरहाज़िर',
     attendanceMarkAll: 'सबकी हाज़िरी लगाएँ',
+    approveAllShown: 'सब दिखाए गए स्वीकृत करें',
+    approveAllTitle: '{n} अनुरोध, {amount} स्वीकृत करें?',
+    approveAllSkipped: '{n} को ध्यान से देखना है, इसलिए छोड़े गए।',
+    approvedMany: '{n} स्वीकृत',
+    reviewedMany: '{n} की समीक्षा हुई',
+    sentToReview: 'भेज दिया',
+    rejectedOne: 'अस्वीकृत · {name}',
+    swipeApprove: 'स्वीकृत',
+    swipeReject: 'अस्वीकार',
+    attendancePresentCount: '{n} उपस्थित',
+    earnedWeekDays: 'इस हफ़्ते: {days} दिन, लगभग {amount}',
+    earnedWeekHours: 'इस हफ़्ते: {hours} घंटे, लगभग {amount}',
+    shareSlip: 'पर्ची भेजें',
+    payslipTitle: 'वेतन पर्ची',
+    payslipEmployee: 'कर्मचारी',
+    payslipPeriod: 'अवधि',
+    payslipPaidOn: 'भुगतान की तारीख़',
+    payslipDays: 'काम के दिन',
+    payslipWages: 'मज़दूरी',
+    payslipAllowances: 'भत्ते',
+    payslipGross: 'कुल',
+    payslipAdvanceCut: 'अग्रिम वसूला',
+    payslipDeductions: 'कटौती',
+    payslipNet: 'निवल वेतन',
+    payslipPaidNow: 'अभी दिया',
+    payslipStillDue: 'अभी बाकी',
+    payslipFooter: 'Waves से बनी, दिए गए वेतन का रिकॉर्ड।',
     attendanceTotal: 'कुल',
     attendanceDaily: 'दैनिक',
     attendanceWeekly: 'साप्ताहिक',
@@ -31220,7 +31628,10 @@ const hi: UiStrings = {
     inviteFailed: 'आमंत्रण नहीं बन सका। इंटरनेट से जुड़कर फिर कोशिश करें।',
     save: 'सहेजें',
     close: 'बंद करें',
-    addSubtitle: 'Waves में भुगतान और बिल संभालने के लिए विक्रेता जोड़ें।',
+    addTitle: 'विक्रेता जोड़ें',
+    addSubtitle: 'भुगतान और बिल संभालने के लिए विक्रेता सहेजें',
+    selectCategory: 'श्रेणी चुनें',
+    chooseCategory: 'श्रेणी चुनें (वैकल्पिक)',
     scanQr: 'QR स्कैन',
     fromLink: 'लिंक से',
     wavesId: 'Waves ID',
@@ -31590,7 +32001,7 @@ const hi: UiStrings = {
       petrol: 'पेट्रोल',
       society_maintenance: 'सोसायटी रखरखाव',
       hoa: 'HOA',
-      fuel_gas: 'गैस',
+      fuel_gas: 'पेट्रोल',
       council_tax: 'काउंसिल टैक्स',
       service_charge: 'सर्विस चार्ज',
       strata: 'स्ट्राटा',
@@ -31619,6 +32030,7 @@ const hi: UiStrings = {
     whoPaid: 'किसने दिया',
     whoPaidA11y: 'देखें किसने दिया',
     billPays: '{name} देंगे · {when}',
+    billPaysYou: 'आप देंगे · {when}',
     everyWeek: 'हर हफ़्ते',
     everyTwoWeeks: 'हर 2 हफ़्ते',
     twiceMonth: 'महीने में दो बार',
@@ -31870,7 +32282,7 @@ const hi: UiStrings = {
     savedTo: '{where} में जोड़ दिया',
     savedForLater: 'बाद के लिए ‘अनअसाइन्ड’ में सहेजा',
     stripSpeak: 'बोलें',
-    stripAdded: 'जुड़ा',
+    stripAdded: 'हो गया',
     stripSaved: 'सहेजा',
     addedEmpty: 'अभी कुछ नहीं जुड़ा। खर्च बोलिए, वह यहाँ दिखेगा।',
     added: 'जोड़ा गया',
@@ -31902,6 +32314,24 @@ const hi: UiStrings = {
     splitDifferently: 'अलग तरह से बाँटें',
     details: 'विवरण',
     addAll: 'सभी जोड़ें',
+    actCreateGroup: 'ग्रुप बनाएँ',
+    actRecordPayment: 'भुगतान दर्ज करें',
+    actRemind: 'याद दिलाएँ',
+    actAddPerson: 'व्यक्ति जोड़ें',
+    actSave: 'सहेजें',
+    actNone: 'अभी करने को कुछ नहीं',
+    replyCreateGroup: 'मैं {names} के साथ {name} ग्रुप बनाऊँगा, {currency} में।',
+    replyCreateGroupSolo: 'मैं {currency} में {name} ग्रुप बनाऊँगा।',
+    replyOne: 'मैं यह करूँगा:',
+    replyAnd: 'और',
+    doneGroup: 'हो गया — {name} तैयार है।',
+    doneExpense: 'हो गया — खर्च जुड़ गया।',
+    donePayment: 'हो गया — भुगतान दर्ज हो गया।',
+    doneGeneric: 'हो गया।',
+    stepAddFirstExpense: 'पहला खर्च जोड़ें',
+    personFrom: '{group} से',
+    personNew: 'नया',
+    personNewPerson: 'नया व्यक्ति',
   },
   voice: {
     speakExpense: 'खर्च बोलें',
@@ -31910,13 +32340,16 @@ const hi: UiStrings = {
     holdReading: 'पढ़ रहा हूँ…',
     holdAdded: '{where} में {amount} जोड़ दिया',
     holdReadingMany: '{count} पढ़ रहा हूँ…',
+    actDoAll: { one: 'सभी {n} करें', other: 'सभी {n} करें' },
+    replyMany: { one: 'मैं {n} काम करूँगा:', other: 'मैं {n} काम करूँगा:' },
+    doneMany: { one: 'हो गया — {n} काम पूरा हुआ।', other: 'हो गया — {n} काम पूरे हुए।' },
     holdAddedMany: { one: '{n} खर्च जोड़ा', other: '{n} खर्च जोड़े' },
     answerCount: { one: '{n} खर्च', other: '{n} खर्च' },
     holdInReview: { one: 'समीक्षा में {n}', other: 'समीक्षा में {n}' },
     heardSpan: '{word} सुना, {name} से मिलाया। बदलने के लिए टैप करें',
     heardPick: '“{word}” कौन है?',
-    title: 'खर्च बोलें',
-    subtitle: 'सहज बोलिए, हम इसे जोड़ देंगे।',
+    title: 'Waves को बताएँ',
+    subtitle: 'खर्च जोड़ें, ग्रुप बनाएँ, हिसाब चुकाएँ — बस बोलिए।',
     prompt: 'बताएँ आपने क्या खर्च किया',
     example: 'जैसे “गोवा ट्रिप में 500 जोड़ें”',
     trySaying: 'ऐसे बोलकर देखें…',
@@ -33164,8 +33597,12 @@ const hi: UiStrings = {
     stepUp: '{amount} बढ़ाएँ',
     stepDown: '{amount} घटाएँ',
     pickCurrency: 'मुद्रा, {currency}',
+    again: 'फिर से',
   },
   captures: {
+    fromWatch: 'वॉच',
+    watchWaitingTitle: 'आपका वॉच वाला खर्च इंतज़ार में है',
+    watchWaitingBody: 'जोड़ने के लिए Waves खोलें।',
     watching: 'अभी तक देखा नहीं',
     watchingSince: '{when} देखा गया',
     checkingNow: 'देखा जा रहा है…',
@@ -33188,6 +33625,7 @@ const hi: UiStrings = {
     lookCount: { one: '{n} पर एक नज़र डालें', other: '{n} पर एक नज़र डालें' },
     whichGroup: 'कौन-सा ग्रुप?',
     fileTo: '{name} में डालें',
+    fileAllSuggested: 'सुझाए अनुसार {n} जोड़ें',
     notAnExpense: 'यह खर्च नहीं है',
     notAnExpenseDone: 'आपकी सूची से हटा दिया',
     emptyTabTitle: 'यहाँ देखने को कुछ नहीं',
@@ -33739,6 +34177,8 @@ const hi: UiStrings = {
     unarchiveHint: 'इसे फिर आपकी सूची में लाएँ',
     archivedOn: '{date} को संग्रहित',
     nobodyOwes: 'इस ग्रुप में किसी पर किसी का कुछ बाकी नहीं है।',
+    spendLine: 'कुल {total} · आपका हिस्सा {share}',
+    spendLineFamily: 'कुल {total} · आपके परिवार का हिस्सा {share}',
     recordedNotMoved: 'दर्ज किया गया, Waves ने पैसा नहीं भेजा',
     rejectSettlement: 'नहीं मिला',
     rejectTitle: 'कहें कि आपको यह नहीं मिला?',
@@ -33954,6 +34394,11 @@ const hi: UiStrings = {
   expense: {
     draftRestored: 'आपका लिखा हुआ वापस आ गया',
     draftDiscard: 'हटाएँ',
+    sameSplitAsLastTime: 'पिछली बार जैसा ही बँटवारा',
+    leftNotIncluded: '{name} ने ग्रुप छोड़ दिया, इसलिए बँटवारे में वे शामिल नहीं हैं।',
+    leftRecheckAmounts: '{name} ने ग्रुप छोड़ दिया है। रकम फिर से जाँचें और दोबारा सेव करें।',
+    leftOutAfterSync: 'ग्रुप छोड़ चुके एक व्यक्ति को आपके सहेजे गए खर्च के बँटवारे से बाहर रखा गया।',
+    resetLastSplit: 'रीसेट',
     edit: 'खर्च बदलें',
     chooseWhoPaid: 'चुनें किसने दिया',
     saveNeedsAmount: 'सहेजने के लिए राशि दर्ज करें',
@@ -34028,6 +34473,8 @@ const hi: UiStrings = {
     selectAll: 'सभी चुनें',
     saveChanges: 'बदलाव सेव करें',
     saveExpense: 'खर्च सेव करें',
+    duplicateLine: 'पहले से जुड़ा है: {what}, {amount}, इसी दिन।',
+    addAnyway: 'फिर भी जोड़ें',
     scanReceipt: 'बिल स्कैन करें',
     addPhoto: 'फ़ोटो जोड़ें',
     moreDetails: 'और जानकारी',
@@ -34094,6 +34541,7 @@ const hi: UiStrings = {
     history: 'इतिहास',
     restore: 'यह खर्च वापस लाएँ',
     deleteAction: 'खर्च मिटाएँ',
+    duplicateAction: 'खर्च की कॉपी बनाएँ',
     splitEqually: 'बराबर बाँटें',
     exactAmounts: 'सटीक रकम',
     byPercentage: 'प्रतिशत से',
@@ -34719,6 +35167,8 @@ const hi: UiStrings = {
     pdfNotYet:
       'PDF स्टेटमेंट अभी इस वर्ज़न में समर्थित नहीं हैं। अपने बैंक से CSV या Excel वर्ज़न डाउनलोड करें, या स्क्रीनशॉट इस्तेमाल करें।',
     freeNote: 'Free में आपके स्टेटमेंट का प्रीव्यू दिखता है। Pro उसे इम्पोर्ट करता है।',
+    freeFirst: 'आपका पहला स्टेटमेंट मुफ़्त है',
+    freeFirstUpsell: 'हर महीने इम्पोर्ट करें, Pro के साथ',
     previewsLeft: 'इस महीने {n} प्रीव्यू बाकी हैं',
     noPreviewsLeft: 'इस महीने के आपके प्रीव्यू खत्म हो गए हैं।',
     reading: 'आपका स्टेटमेंट पढ़ा जा रहा है',
@@ -35559,6 +36009,9 @@ const hi: UiStrings = {
     byPeople: 'लोग',
     byFamilies: 'परिवार',
     byFamily: 'परिवार के हिसाब से',
+    settlesForYou: '{name} आपके परिवार के लिए हिसाब चुकाते हैं',
+    familyOwes: 'आपके परिवार को देना है',
+    familyIsOwed: 'आपके परिवार को मिलना है',
     byPerson: 'व्यक्ति के हिसाब से',
     partOf: '{name} का हिस्सा — परिवार साथ में हिसाब चुकाता है',
     couldNotSave: 'परिवार सहेजे नहीं जा सके।',
@@ -35580,6 +36033,7 @@ const hi: UiStrings = {
     waitingBody:
       '{group} चलाने वाले किसी को पुष्टि करनी है कि आप {name} हैं। जवाब जो भी हो, आपको पता चलेगा — ग्रुप में अभी कुछ नहीं बदला।',
     joinAsNewInstead: 'नए व्यक्ति के रूप में शामिल हों',
+    imNew: 'मैं नया हूँ',
     requestsTitle: 'शामिल होने के इंतज़ार में',
     saysTheyAre: '{who} कहते हैं कि वे {name} हैं',
     approve: 'पुष्टि करें',
@@ -35602,6 +36056,9 @@ const hi: UiStrings = {
     theyHaveHistory: 'इस ग्रुप में उनके अपने नाम से पहले से खर्च हैं, इसलिए दोनों को जोड़ा नहीं जा सकता।',
   },
   link: {
+    placeholderTap: 'अभी Waves पर नहीं · जोड़ने के लिए टैप करें',
+    mergeSuggestTitle: 'क्या {who} और {name} एक ही व्यक्ति हैं?',
+    mergeSuggestNo: 'एक ही नहीं',
     row: 'Waves यूज़र से जोड़ें',
     rowHint: 'बताएँ कि {name} असल में कौन है।',
     pickGroupBody: '{name} {n} ग्रुप में प्लेसहोल्डर है। हर ग्रुप अलग से जुड़ता है: एक चुनें, फिर बाकी के लिए लौटें।',
@@ -36095,6 +36552,37 @@ const hi: UiStrings = {
     appliesNote: 'दर बदलने से पहले सहेजा गया बिल कभी नहीं बदलता।',
   },
 
+  verdict: {
+    thisMonth: 'इस महीने',
+    onTrack: 'आप सही रास्ते पर हैं',
+    heading: '{date} तक {amount} की ओर बढ़ रहे हैं',
+    over: 'आप इस महीने की कमाई से {amount} आगे निकल गए',
+    noIncome: 'कहाँ पहुँचेंगे यह देखने के लिए अपनी मासिक कमाई जोड़ें',
+    addIncome: 'कमाई जोड़ें',
+    safeToday: 'आज खर्च करना सुरक्षित',
+    atThisPace: 'इसी रफ़्तार से: महीने के अंत में {amount}',
+    pace: '{pool} में से {spent}',
+    paceUsual: 'अब तक {spent} · आम महीना {usual}',
+    soFar: 'इस महीने अब तक',
+    soFarIncl: '{amount}, जिसमें {group} से {share}',
+    basedOn: { one: '{n} एंट्री के आधार पर', other: '{n} एंट्री के आधार पर' },
+    lowHint: 'थोड़ा और जोड़ें तो हम दिखा देंगे कि आप कहाँ जा रहे हैं।',
+    lowTitle: 'Waves को अपना महीना दिखाएँ',
+    lowLine: 'स्टेटमेंट अपलोड करें और देखें कि पैसा असल में कहाँ गया।',
+    uploadStatement: 'अपना बैंक स्टेटमेंट अपलोड करें',
+    addExpense: 'खर्च जोड़ें',
+    smsLink: 'या SMS से खर्च पढ़ें',
+    groupShare: '{group}: आपका हिस्सा {amount}',
+    nudgeFix:
+      '{category} आम से {amount} ज़्यादा है। आपके आम {typical} जैसे {n} खर्च छोड़ दें तो महीना बचत के साथ खत्म होगा।',
+    nudgeOver: '{category} आम से {amount} ज़्यादा है। आपके आम {typical} जैसे {n} खर्च छोड़ना मदद करेगा।',
+    nudgeLighter: 'खर्च आम से हल्का है। {amount} और अपनी पसंद की चीज़ पर लगा सकते हैं।',
+    notNow: 'अभी नहीं',
+    seeBreakdown: 'ब्योरा देखें',
+    hideBreakdown: 'ब्योरा छिपाएँ',
+    a11yPace: 'आज तक बराबर रफ़्तार {line}, खर्च {spent}',
+  },
+
   calm: {
     needsTitle: { one: 'आपके लिए · {n} बात', other: 'आपके लिए · {n} बातें' },
     needsAttention: { one: 'आपका ध्यान चाहिए · {n} बात', other: 'आपका ध्यान चाहिए · {n} बातें' },
@@ -36227,6 +36715,7 @@ const hi: UiStrings = {
   },
   planMonth: {
     plannedThisMonth: 'इस महीने की योजना',
+    subtitle: 'आवर्ती बिल, बजट और लोन व्यवस्थित करें',
     goingOutCentre: 'खर्च',
     comingIn: 'आमदनी',
     goingOut: 'खर्च',
@@ -37023,6 +37512,7 @@ const hi: UiStrings = {
 const ar: UiStrings = {
   wealth: wealthAr,
   vehicles: vehiclesAr,
+  personalTools: personalToolsAr,
   calendar: {
     title: 'التقويم',
     today: 'اليوم',
@@ -37428,6 +37918,9 @@ const ar: UiStrings = {
     expenseCount: '{n} مصاريف',
     noneYet: 'لا شيء للتلخيص بعد',
     categoryBudgets: 'ميزانيات الفئات',
+    budget: 'ميزانية الرحلة',
+    budgetHint: 'كم يجب أن تكلّف الرحلة كلها.',
+    budgetSpent: 'تم إنفاق {spent} من {budget}',
   },
   eventOrganizer: {
     templateLabel: 'قالب المناسبة',
@@ -38162,6 +38655,8 @@ const ar: UiStrings = {
       notFound: 'حُذف شيء مرتبط بهذا التغيير، لذا لا يمكن حفظه.',
       conflict: 'عدّل شخص آخر هذا في الوقت نفسه. راجعه وحاول مجدداً.',
       guestExpired: 'انتهت فترتك التجريبية كضيف. أنشئ حساباً لمواصلة الحفظ.',
+      memberLeft:
+        'غادر أحد أطراف هذا التقسيم المجموعة، لذلك لم يُحفظ هذا التغيير. تخلَّ عنه ثم كرّره مع من بقي في المجموعة.',
       companySlot: 'الشركة الإضافية تحتاج اشتراكاً خاصاً بها. تخلَّ عن هذه ثم اشترك من إضافة شركة.',
       generic: 'تعذّر حفظ هذا التغيير. راجعه أو تجاهله.',
     },
@@ -38221,6 +38716,8 @@ const ar: UiStrings = {
     askBody:
       'سيطلب Waves بصمتك أو وجهك أو رمز مرور الهاتف في كل مرة يُفتح فيها، حتى لا يرى من يحمل هاتفك أموالك. يمكنك تغيير ذلك من الإعدادات.',
     askYes: 'تفعيل قفل التطبيق',
+    rowTitle: 'قفل Waves',
+    rowAction: 'تفعيل',
     askFingerprint: 'البصمة',
     askFace: 'Face ID',
     unlockPrompt: 'فتح Waves',
@@ -38482,6 +38979,7 @@ const ar: UiStrings = {
     nothingToAdd: 'لا شيء تضيفه — سيسجّل الناس ما دفعوه لك يدويًا.',
     sectionAccount: 'الحساب',
     sectionHelp: 'المساعدة',
+    introRow: 'ما الذي يفعله Waves',
     sectionPreferences: 'التفضيلات',
     sectionSecurity: 'الأمان',
     sectionData: 'الخصوصية والأمان',
@@ -38808,6 +39306,33 @@ const ar: UiStrings = {
     attendanceHalf: 'نصف يوم',
     attendanceAbsent: 'غائب',
     attendanceMarkAll: 'تسجيل حضور الجميع',
+    approveAllShown: 'الموافقة على كل المعروض',
+    approveAllTitle: 'الموافقة على {n} طلبات، {amount}؟',
+    approveAllSkipped: '{n} تحتاج إلى مراجعة أدق وتم استبعادها.',
+    approvedMany: 'تمت الموافقة على {n}',
+    reviewedMany: 'تمت مراجعة {n}',
+    sentToReview: 'تم الإرسال',
+    rejectedOne: 'مرفوض · {name}',
+    swipeApprove: 'موافقة',
+    swipeReject: 'رفض',
+    attendancePresentCount: '{n} حاضر',
+    earnedWeekDays: 'هذا الأسبوع: {days} أيام، حوالي {amount}',
+    earnedWeekHours: 'هذا الأسبوع: {hours} ساعات، حوالي {amount}',
+    shareSlip: 'مشاركة القسيمة',
+    payslipTitle: 'قسيمة الراتب',
+    payslipEmployee: 'الموظف',
+    payslipPeriod: 'الفترة',
+    payslipPaidOn: 'تاريخ الدفع',
+    payslipDays: 'أيام العمل',
+    payslipWages: 'الأجور',
+    payslipAllowances: 'البدلات',
+    payslipGross: 'الإجمالي',
+    payslipAdvanceCut: 'سلفة مستردة',
+    payslipDeductions: 'الخصومات',
+    payslipNet: 'صافي الراتب',
+    payslipPaidNow: 'المدفوع الآن',
+    payslipStillDue: 'المتبقي',
+    payslipFooter: 'سجل بالأجور المدفوعة أُعد عبر Waves.',
     attendanceTotal: 'الإجمالي',
     attendanceDaily: 'يومي',
     attendanceWeekly: 'أسبوعي',
@@ -40359,7 +40884,10 @@ const ar: UiStrings = {
     inviteFailed: 'تعذر إنشاء دعوة. اتصل بالإنترنت وحاول مجددًا.',
     save: 'حفظ',
     close: 'إغلاق',
-    addSubtitle: 'أضف مورّدًا لإدارة المدفوعات والفواتير في Waves.',
+    addTitle: 'إضافة مورّد',
+    addSubtitle: 'احفظ مورّدًا لإدارة المدفوعات والفواتير',
+    selectCategory: 'اختر الفئة',
+    chooseCategory: 'اختر الفئة (اختياري)',
     scanQr: 'مسح QR',
     fromLink: 'من رابط',
     wavesId: 'معرّف Waves',
@@ -40737,7 +41265,7 @@ const ar: UiStrings = {
       petrol: 'بنزين',
       society_maintenance: 'صيانة المجمع',
       hoa: 'رسوم HOA',
-      fuel_gas: 'الغاز',
+      fuel_gas: 'البنزين',
       council_tax: 'ضريبة البلدية',
       service_charge: 'رسوم الخدمة',
       strata: 'ستراتا',
@@ -40767,6 +41295,7 @@ const ar: UiStrings = {
     whoPaid: 'من دفع',
     whoPaidA11y: 'اعرض من دفع',
     billPays: 'يدفع {name} · {when}',
+    billPaysYou: 'تدفع · {when}',
     everyWeek: 'كل أسبوع',
     everyTwoWeeks: 'كل أسبوعين',
     twiceMonth: 'مرتين في الشهر',
@@ -41025,7 +41554,7 @@ const ar: UiStrings = {
     savedTo: 'أُضيف إلى {where}',
     savedForLater: 'حُفظ لوقت لاحق في غير المصنّف',
     stripSpeak: 'تحدّث',
-    stripAdded: 'أُضيف',
+    stripAdded: 'تم',
     stripSaved: 'حُفظ',
     addedEmpty: 'لم تُضف أي شيء بعد. قل مصروفًا بصوتك لتراه هنا.',
     added: 'أُضيف',
@@ -41057,6 +41586,24 @@ const ar: UiStrings = {
     splitDifferently: 'قسّم بشكل مختلف',
     details: 'التفاصيل',
     addAll: 'إضافة الكل',
+    actCreateGroup: 'إنشاء المجموعة',
+    actRecordPayment: 'تسجيل الدفعة',
+    actRemind: 'إرسال تذكير',
+    actAddPerson: 'إضافة شخص',
+    actSave: 'حفظ',
+    actNone: 'لا شيء لتنفيذه بعد',
+    replyCreateGroup: 'سأنشئ {name} مع {names}، بعملة {currency}.',
+    replyCreateGroupSolo: 'سأنشئ {name}، بعملة {currency}.',
+    replyOne: 'سأفعل التالي:',
+    replyAnd: 'و',
+    doneGroup: 'تم — {name} جاهزة.',
+    doneExpense: 'تم — أُضيف المصروف.',
+    donePayment: 'تم — سُجّلت الدفعة.',
+    doneGeneric: 'تم.',
+    stepAddFirstExpense: 'أضف أول مصروف',
+    personFrom: 'من {group}',
+    personNew: 'جديد',
+    personNewPerson: 'شخص جديد',
   },
   voice: {
     speakExpense: 'انطق مصروفًا',
@@ -41065,6 +41612,28 @@ const ar: UiStrings = {
     holdReading: 'أقرأ…',
     holdAdded: 'أُضيف {amount} إلى {where}',
     holdReadingMany: 'أقرأ {count}…',
+    actDoAll: {
+      zero: 'نفّذ الكل ({n})',
+      one: 'نفّذ الكل ({n})',
+      two: 'نفّذ الكل ({n})',
+      few: 'نفّذ الكل ({n})',
+      many: 'نفّذ الكل ({n})',
+      other: 'نفّذ الكل ({n})',
+    },
+    replyMany: {
+      one: 'سأنفّذ أمرًا واحدًا:',
+      two: 'سأنفّذ أمرين:',
+      few: 'سأنفّذ {n} أوامر:',
+      many: 'سأنفّذ {n} أمرًا:',
+      other: 'سأنفّذ {n} أمر:',
+    },
+    doneMany: {
+      one: 'تم — نُفّذ أمر واحد.',
+      two: 'تم — نُفّذ أمران.',
+      few: 'تم — نُفّذت {n} أوامر.',
+      many: 'تم — نُفّذ {n} أمرًا.',
+      other: 'تم — نُفّذ {n} أمر.',
+    },
     holdAddedMany: {
       one: 'أُضيف مصروف واحد',
       two: 'أُضيف مصروفان',
@@ -41088,8 +41657,8 @@ const ar: UiStrings = {
     },
     heardSpan: 'سُمع {word}، طابق مع {name}. اضغط للتغيير',
     heardPick: 'من هو «{word}»؟',
-    title: 'انطق مصروفًا',
-    subtitle: 'قلها بشكل طبيعي وسنضيفها لك.',
+    title: 'أخبر Waves',
+    subtitle: 'أضف مصاريف، أنشئ مجموعات، سوِّ الحسابات — قلها فقط.',
     prompt: 'قل ماذا أنفقت',
     example: 'مثل: «أضف 500 إلى رحلة جوا»',
     trySaying: 'جرّب أن تقول…',
@@ -42449,8 +43018,12 @@ const ar: UiStrings = {
     stepUp: 'زد {amount}',
     stepDown: 'انقص {amount}',
     pickCurrency: 'العملة، {currency}',
+    again: 'مرة أخرى',
   },
   captures: {
+    fromWatch: 'الساعة',
+    watchWaitingTitle: 'مصروف ساعتك في الانتظار',
+    watchWaitingBody: 'افتح Waves لإضافته.',
     watching: 'لم يتم التحقق بعد',
     watchingSince: 'تم التحقق {when}',
     checkingNow: 'جارٍ التحقق…',
@@ -42487,6 +43060,7 @@ const ar: UiStrings = {
     },
     whichGroup: 'أي مجموعة؟',
     fileTo: 'أضِف إلى {name}',
+    fileAllSuggested: 'أضِف {n} كما هو مقترح',
     notAnExpense: 'ليس مصروفًا',
     notAnExpenseDone: 'أُزيل من قائمتك',
     emptyTabTitle: 'لا شيء للمراجعة هنا',
@@ -43108,6 +43682,8 @@ const ar: UiStrings = {
     unarchiveHint: 'أعِدها إلى قائمتك',
     archivedOn: 'أُرشفت في {date}',
     nobodyOwes: 'لا أحد يدين لأحد في هذه المجموعة.',
+    spendLine: 'الإجمالي {total} · حصتك {share}',
+    spendLineFamily: 'الإجمالي {total} · حصة عائلتك {share}',
     recordedNotMoved: 'مسجَّل، ولم يحوّل Waves المال',
     rejectSettlement: 'لم يصل',
     rejectTitle: 'هل تقول إنك لم تستلم هذا؟',
@@ -43345,6 +43921,11 @@ const ar: UiStrings = {
   expense: {
     draftRestored: 'تمت استعادة ما كتبته',
     draftDiscard: 'تجاهل',
+    sameSplitAsLastTime: 'نفس تقسيم المرة السابقة',
+    leftNotIncluded: 'غادر {name} المجموعة، لذلك لم يعد ضمن التقسيم.',
+    leftRecheckAmounts: 'غادر {name} المجموعة. راجع المبالغ ثم احفظ مرة أخرى.',
+    leftOutAfterSync: 'تم استبعاد شخص غادر المجموعة من تقسيم مصروف حفظته.',
+    resetLastSplit: 'إعادة ضبط',
     edit: 'تعديل المصروف',
     chooseWhoPaid: 'اختر من دفع',
     saveNeedsAmount: 'أدخل مبلغًا للحفظ',
@@ -43428,6 +44009,8 @@ const ar: UiStrings = {
     selectAll: 'تحديد الكل',
     saveChanges: 'حفظ التغييرات',
     saveExpense: 'احفظ المصروف',
+    duplicateLine: 'أُضيف من قبل: {what}، {amount}، في هذا اليوم.',
+    addAnyway: 'أضِف على أي حال',
     scanReceipt: 'امسح الفاتورة',
     addPhoto: 'أضف صورة',
     moreDetails: 'المزيد من التفاصيل',
@@ -43518,6 +44101,7 @@ const ar: UiStrings = {
     history: 'السجل',
     restore: 'استرجاع هذا المصروف',
     deleteAction: 'حذف المصروف',
+    duplicateAction: 'تكرار المصروف',
     splitEqually: 'تقسيم بالتساوي',
     exactAmounts: 'مبالغ محددة',
     byPercentage: 'بالنسبة المئوية',
@@ -44226,6 +44810,8 @@ const ar: UiStrings = {
     pdfNotYet:
       'ملفات PDF غير مدعومة في هذا الإصدار بعد. نزّل نسخة CSV أو Excel من بنكك أو استخدم لقطة شاشة.',
     freeNote: 'تعرض الخطة المجانية معاينة لكشفك. وتقوم Pro باستيراده.',
+    freeFirst: 'كشفك الأول مجاني',
+    freeFirstUpsell: 'استورد كل شهر مع Pro',
     previewsLeft: 'تبقّت {n} معاينات هذا الشهر',
     noPreviewsLeft: 'استخدمت معاينات هذا الشهر.',
     reading: 'جارٍ قراءة كشفك',
@@ -45360,6 +45946,9 @@ const ar: UiStrings = {
     byPeople: 'الأشخاص',
     byFamilies: 'العائلات',
     byFamily: 'حسب العائلة',
+    settlesForYou: '{name} يسدّد عن عائلتك',
+    familyOwes: 'على عائلتك',
+    familyIsOwed: 'لعائلتك',
     byPerson: 'حسب الشخص',
     partOf: 'ضمن {name} — تسدّد العائلة معًا',
     couldNotSave: 'تعذّر حفظ العائلات.',
@@ -45388,6 +45977,7 @@ const ar: UiStrings = {
     waitingBody:
       'على أحد القائمين على {group} أن يؤكّد أنك {name}. ستُخبَر بالنتيجة في الحالتين — ولم يتغيّر شيء في المجموعة بعد.',
     joinAsNewInstead: 'انضم بصفتك شخصًا جديدًا',
+    imNew: 'أنا جديد',
     requestsTitle: 'في انتظار الانضمام',
     saysTheyAre: 'يقول {who} إنه {name}',
     approve: 'تأكيد',
@@ -45410,6 +46000,9 @@ const ar: UiStrings = {
     theyHaveHistory: 'لديه مصروفات في هذه المجموعة باسمه بالفعل، لذا لا يمكن دمج الاثنين.',
   },
   link: {
+    placeholderTap: 'ليس على Waves بعد · اضغط للربط',
+    mergeSuggestTitle: 'هل {who} هو نفسه {name}؟',
+    mergeSuggestNo: 'ليس نفس الشخص',
     row: 'ربط بمستخدم Waves',
     rowHint: 'قل من هو {name} فعلًا.',
     pickGroupBody:
@@ -45937,6 +46530,44 @@ const ar: UiStrings = {
     appliesNote: 'تغيير السعر لا يحرّك فاتورة محفوظة أبداً.',
   },
 
+  verdict: {
+    thisMonth: 'هذا الشهر',
+    onTrack: 'أنت على المسار الصحيح',
+    heading: 'متجه إلى {amount} بحلول {date}',
+    over: 'تجاوزت دخل هذا الشهر بمقدار {amount}',
+    noIncome: 'أضف دخلك الشهري لترى إلى أين تتجه',
+    addIncome: 'أضف الدخل',
+    safeToday: 'آمن للإنفاق اليوم',
+    atThisPace: 'بهذا المعدل: {amount} في نهاية الشهر',
+    pace: '{spent} من {pool}',
+    paceUsual: '{spent} حتى الآن · الشهر المعتاد {usual}',
+    soFar: 'هذا الشهر حتى الآن',
+    soFarIncl: '{amount}، منها {share} من {group}',
+    basedOn: {
+      one: 'بناءً على إدخال واحد',
+      two: 'بناءً على إدخالين',
+      few: 'بناءً على {n} إدخالات',
+      many: 'بناءً على {n} إدخالًا',
+      other: 'بناءً على {n} إدخال',
+    },
+    lowHint: 'أضف المزيد قليلًا وسنُظهر لك إلى أين تتجه.',
+    lowTitle: 'أرِ Waves شهرك',
+    lowLine: 'ارفع كشف حساب وانظر أين ذهبت أموالك فعلًا.',
+    uploadStatement: 'ارفع كشف حسابك البنكي',
+    addExpense: 'أضف مصروفًا',
+    smsLink: 'أو اقرأ المصروفات من الرسائل',
+    groupShare: '{group}: حصتك {amount}',
+    nudgeFix:
+      '{category} أعلى من المعتاد بمقدار {amount}. تجاوز {n} مثل {typical} المعتاد لتنهي الشهر بفائض.',
+    nudgeOver:
+      '{category} أعلى من المعتاد بمقدار {amount}. تجاوز {n} مثل {typical} المعتاد سيساعد.',
+    nudgeLighter: 'إنفاقك أخف من المعتاد. يمكن توجيه {amount} إضافية إلى شيء تستمتع به.',
+    notNow: 'ليس الآن',
+    seeBreakdown: 'عرض التفاصيل',
+    hideBreakdown: 'إخفاء التفاصيل',
+    a11yPace: 'أُنفق {spent} مقابل معدل متساوٍ قدره {line} حتى اليوم',
+  },
+
   calm: {
     needsTitle: {
       one: 'يحتاجك · {n} أمر',
@@ -46131,6 +46762,7 @@ const ar: UiStrings = {
   },
   planMonth: {
     plannedThisMonth: 'المخطط لهذا الشهر',
+    subtitle: 'نظّم الفواتير المتكررة والميزانيات والقروض',
     goingOutCentre: 'خارج',
     comingIn: 'داخل',
     goingOut: 'خارج',

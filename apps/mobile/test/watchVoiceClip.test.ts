@@ -10,6 +10,8 @@ import { describe, expect, it, vi } from 'vitest';
 import type { VoiceAgentResponse } from '@waves/core';
 
 import {
+  captureDay,
+  captureWhere,
   outcomeFromAgent,
   outcomeFromTranscript,
   parseWatchClip,
@@ -42,6 +44,7 @@ describe('parseWatchClip', () => {
       id: 'c1',
       durationMs: 3000,
       uri: 'file:///c/a.m4a',
+      where: { on: undefined, lat: undefined, lng: undefined },
     });
   });
 
@@ -68,10 +71,17 @@ describe('outcomeFromTranscript (free path)', () => {
     expect(out.rawText).toBe('8000 for Renny');
   });
 
-  it('refuses a sentence with no amount', () => {
+  it('tags the capture with the group the sentence names, and only then', () => {
+    expect(
+      outcomeFromTranscript('500 for dinner in Goa trip', ctx).captures[0]?.targetGroupId,
+    ).toBe('g1');
+    expect(outcomeFromTranscript('500 for dinner', ctx).captures[0]?.targetGroupId).toBeUndefined();
+  });
+
+  it('saves a sentence with no amount to Review as "amount unknown"', () => {
     const out = outcomeFromTranscript('hello there', ctx);
-    expect(out.captures).toEqual([]);
-    expect(out.result).toMatchObject({ status: 'error', error: 'no-amount' });
+    expect(out.captures).toEqual([{ amountMinor: 0n, currency: 'INR', note: 'hello there' }]);
+    expect(out.result).toEqual({ status: 'review', text: 'hello there' });
   });
 
   it('reports silence as nothing heard', () => {
@@ -86,9 +96,11 @@ describe('outcomeFromTranscript (free path)', () => {
       ...ctx,
       groups: [],
     });
-    // Either refused as another payer, or no amount: never a capture.
-    expect(out.captures).toEqual([]);
-    expect(out.result.status).toBe('error');
+    // Saved as the sentence with no amount: never booked as the wearer's ₹500.
+    expect(out.captures).toEqual([
+      { amountMinor: 0n, currency: 'INR', note: 'Madan paid 500 for dinner' },
+    ]);
+    expect(out.result.status).toBe('review');
   });
 });
 
@@ -144,15 +156,24 @@ describe('outcomeFromAgent (Pro path)', () => {
       ),
       ctx,
     );
-    expect(out.captures).toEqual([]);
-    expect(out.result.status).toBe('error');
+    // No settlement is run; the sentence waits in Review instead.
+    expect(out.captures).toEqual([
+      { amountMinor: 0n, currency: 'INR', note: 'I settled up with Anu' },
+    ]);
+    expect(out.result.status).toBe('review');
   });
 
-  it("shows the agent's question when there is nothing to save", () => {
+  it('saves a sentence the agent could not price to Review', () => {
     const out = outcomeFromAgent(
       agent([], { transcript: 'dinner', clarify: 'How much was it?' }),
       ctx,
     );
+    expect(out.captures[0]?.amountMinor).toBe(0n);
+    expect(out.result).toEqual({ status: 'review', text: 'dinner' });
+  });
+
+  it("shows the agent's question only when nothing was heard", () => {
+    const out = outcomeFromAgent(agent([], { transcript: ' ', clarify: 'How much was it?' }), ctx);
     expect(out.result).toEqual({ status: 'error', text: 'How much was it?', error: 'clarify' });
   });
 
@@ -163,12 +184,13 @@ describe('outcomeFromAgent (Pro path)', () => {
       }),
       ctx,
     );
-    expect(out.captures).toEqual([]);
+    // The zero is not booked as ₹0; the sentence goes to Review instead.
+    expect(out.captures).toEqual([{ amountMinor: 0n, currency: 'INR', note: 'nothing' }]);
   });
 });
 
 describe('processClip', () => {
-  const clip = { id: 'c1', durationMs: 4000, uri: 'file:///c/a.m4a' };
+  const clip = { id: 'c1', durationMs: 4000, uri: 'file:///c/a.m4a', where: {} };
   function deps(over: Partial<ClipDeps> = {}): ClipDeps {
     return {
       agentEnabled: false,
@@ -227,6 +249,25 @@ describe('processClip', () => {
   it('fails when recognition cannot run at all', async () => {
     const out = await processClip(clip, deps({ transcribe: vi.fn(async () => null) }));
     expect(out.result).toMatchObject({ status: 'error', error: 'failed' });
+  });
+});
+
+describe('captureDay / captureWhere', () => {
+  it("books the wearer's day and place, not the phone's at arrival", async () => {
+    const phone = vi.fn(async () => ({ lat: 13.08, lng: 80.27, name: null }));
+    expect(captureDay({ on: '2026-12-04' }, '2026-12-05')).toBe('2026-12-04');
+    expect(await captureWhere({ lat: 12.97, lng: 77.59 }, phone)).toEqual({
+      lat: 12.97,
+      lng: 77.59,
+      name: null,
+    });
+    expect(phone).not.toHaveBeenCalled();
+  });
+
+  it("falls back to the phone's day and place for an older watch", async () => {
+    const phone = vi.fn(async () => ({ lat: 13.08, lng: 80.27, name: null }));
+    expect(captureDay({}, '2026-12-05')).toBe('2026-12-05');
+    expect(await captureWhere({}, phone)).toEqual({ lat: 13.08, lng: 80.27, name: null });
   });
 });
 

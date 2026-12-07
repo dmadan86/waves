@@ -1,15 +1,18 @@
 import { withScenicGroup } from '@/components/ScenicScope';
-import { RowTile } from '@/components/standard';
+import { RowTile, SaveMomentButton, useSaveMoment } from '@/components/standard';
+import { StatusScrollView } from '@/components/standard/StatusScrollView';
 import { withScanCredits } from '@/lib/scanCredits';
 import { quietAdsFor } from '@/lib/adSensitiveMoment';
 import { afterGroupExpense, startAdSession, prewarmExpenseAd } from '@/lib/adGates';
+import { requestFirstExpensePushPrompt } from '@/lib/pushPromptStore';
 import { useEffect, useMemo, useRef, useState } from 'react';
 import { useQuery, useQueryClient } from '@tanstack/react-query';
 import DateTimePicker, {
   DateTimePickerAndroid,
   type DateTimePickerEvent,
-} from '@react-native-community/datetimepicker';
+} from '@/components/standard/DatePicker';
 import Ionicons from '@expo/vector-icons/Ionicons';
+import Animated from 'react-native-reanimated';
 import { randomUUID } from 'expo-crypto';
 import { useLocalSearchParams } from 'expo-router';
 import {
@@ -22,7 +25,6 @@ import {
 } from 'react-native';
 
 import {
-  CategoryId,
   currencySymbol,
   deterministicId,
   Frequency,
@@ -112,12 +114,23 @@ import { useCreateGroupRecurring } from '@/data/groupRecurring';
 import { frequencyLabel } from '@/lib/frequencyLabel';
 import { reportHandled } from '@/lib/observability';
 import { useAssignCapture, useGroup, useGroupFxRates, useSetGroupFxRate } from '@/data/hooks';
-import { displayName, getYouLabel, groupLabel, isViewer } from '@/data/types';
+import {
+  activeMembers,
+  displayName,
+  getYouLabel,
+  groupLabel,
+  hasLeft,
+  isViewer,
+} from '@/data/types';
 import { GroupNotFound } from '@/components/GroupNotFound';
 import { fill, plural, useStrings } from '@/i18n';
 import { isQueuedOffline, saveToastText } from '@/lib/saveToast';
 import { useToast } from '@/lib/toast';
-import { useViewerId } from '@/lib/auth';
+import { lastPaymentFor, noteLastPayment } from '@/lib/captureDefaults';
+import { typedDuplicate } from '@/lib/typedDuplicate';
+import { settleEntering } from '@/lib/anim';
+import { useReducedMotion } from '@/lib/reducedMotion';
+import { useAuth, useViewerId } from '@/lib/auth';
 import { useGuestGuard } from '@/lib/guestGuard';
 import { handoverKey } from '@/lib/handover';
 import { resolveDraftCurrency, resolveDraftFx, shouldRestoreDraft } from '@/lib/expenseDraft';
@@ -156,6 +169,7 @@ import {
   decodeAgentSplitParams,
 } from '@/lib/voiceAgentHandoff';
 import {
+  checkParticipants,
   editStateFromVersion,
   expenseWritePayload,
   lineAmountFor,
@@ -165,6 +179,7 @@ import {
   splitParamsFor,
   withBalanceCleared,
 } from '@/lib/expenseEdit';
+import { lastSplitSeed } from '@/lib/lastSplit';
 import { SplitKindSegments, SplitParticipants } from '@/components/expense/SplitEditor';
 import { clearDraft, syncEngine, useDraft, useRestoredDraft, useSync } from '@/sync';
 import {
@@ -363,6 +378,7 @@ function AddExpenseScreen() {
   const {
     id,
     expenseId,
+    duplicateOf,
     captureId,
     voice,
     people: voicePeople,
@@ -389,6 +405,8 @@ function AddExpenseScreen() {
   } = useLocalSearchParams<{
     id: string;
     expenseId?: string;
+    /** An expense to copy into a new one (long-press, Duplicate): its split, payers and details, today's date. */
+    duplicateOf?: string;
     /** A personal entry this expense replaces (split / move to trip): deleted
      *  only once the save below succeeded, never before (decision D7). */
     movePersonal?: string;
@@ -455,11 +473,12 @@ function AddExpenseScreen() {
   // to match, but only if it is given the right thing to compare. See
   // `lib/auth.useViewerId`.
   const viewerId = useViewerId();
+  const { profile: accountProfile } = useAuth();
   useEffect(() => {
     if (viewerId && !movePersonal) void prewarmExpenseAd(viewerId);
   }, [viewerId, movePersonal]);
 
-  const { group, members, expenses } = useGroup(groupId);
+  const { group, members, everyone: everyoneEver, expenses } = useGroup(groupId);
   // A Company group has no splits: any way into this screen (a stale link, the
   // quick-add picker) lands on the company entry form instead.
   const isCompanyGroup = group.data?.type === 'company';
@@ -478,6 +497,10 @@ function AddExpenseScreen() {
   const guard = useGuestGuard();
 
   const editing = expenses.rows.find((expense) => expense.id === expenseId);
+  const duplicating =
+    duplicateOf && !expenseId
+      ? expenses.rows.find((expense) => expense.id === duplicateOf && !expense.deleted_at)
+      : undefined;
   // Not for an edit, a capture or a move from Personal: those already belong somewhere.
   const onlyMeOffered =
     canOfferOnlyMe({ groupType: group.data?.type, editing: Boolean(expenseId) }) &&
@@ -518,7 +541,8 @@ function AddExpenseScreen() {
   );
 
   // ADR-005: a crash mid-entry must not cost the user their typing.
-  const draftKey = `expense:${groupId}:${expenseId ?? 'new'}`;
+  // A duplicate in progress never shares the ordinary new bill's draft.
+  const draftKey = `expense:${groupId}:${expenseId ?? (duplicateOf ? `dup-${duplicateOf}` : 'new')}`;
   const restored = useRestoredDraft<ExpenseDraft>(draftKey);
 
   const [amount, setAmount] = useState<bigint>(0n);
@@ -568,6 +592,25 @@ function AddExpenseScreen() {
   // How it was paid — a free-text tag on the expense. Defaults to cash; the
   // picker offers UPI only where the region settles over it.
   const [paymentMethod, setPaymentMethod] = useState<PaymentMethod>('cash');
+  // Once one is picked or seeded (an edit, a draft, a capture), the remembered
+  // default must not move it.
+  const [paymentSettled, setPaymentSettled] = useState(false);
+  const saveMoment = useSaveMoment();
+  const reduceMotion = useReducedMotion();
+  // The id of a possible duplicate the person has said "add anyway" to.
+  const [dupAnyway, setDupAnyway] = useState<string | null>(null);
+  // A new expense opens on how this space was last paid, not always on cash.
+  const paySpace = saveOnlyMe ? 'personal' : groupId;
+  useEffect(() => {
+    if (expenseId || !viewerId) return;
+    let live = true;
+    void lastPaymentFor(viewerId, paySpace).then((last) => {
+      if (live && last && !paymentSettled) setPaymentMethod(last);
+    });
+    return () => {
+      live = false;
+    };
+  }, [expenseId, paySpace, paymentSettled, viewerId]);
   // The day the expense is filed under. It opens on the answer `expenseDateFor`
   // has always computed — a capture's own day, a saved expense's own day, or
   // today for a new one — and, now that there is a picker, the person can move
@@ -594,7 +637,7 @@ function AddExpenseScreen() {
   // point the guess must stop moving it — see `categoryChosen`.
   // A built-in id or a custom tag's id; `categoryMeta` carries a custom tag's
   // display so it rides onto the expense for every member (extends TDR §8).
-  const [category, setCategory] = useState<string | null>(CategoryId.Food);
+  const [category, setCategory] = useState<string | null>(null);
   const [categoryMeta, setCategoryMeta] = useState<CategoryMeta | null>(null);
   const [categoryChosen, setCategoryChosen] = useState(false);
   // "Repeat" (a flat's monthly rent): null is a one-off. Only offered when adding,
@@ -792,6 +835,7 @@ function AddExpenseScreen() {
   const [seededFor, setSeededFor] = useState<string | null>(null);
   // A new expense that opened on what was typed last time: say so, and offer to drop it.
   const [draftRestored, setDraftRestored] = useState(false);
+  const [lastSplitRestored, setLastSplitRestored] = useState(false);
   /**
    * Seed the payer side as one person holding the whole bill — the state every
    * new expense starts in, and the state an older draft or a single-payer bill
@@ -813,13 +857,18 @@ function AddExpenseScreen() {
   };
 
   const seedKey =
-    members.data && !restored.loading ? (editing?.currentVersion?.id ?? `new:${groupId}`) : null;
+    members.data && !restored.loading && !expenses.isLoading
+      ? (editing?.currentVersion?.id ?? (duplicating ? `dup:${duplicating.id}` : `new:${groupId}`))
+      : null;
   if (seedKey && seedKey !== seededFor) {
     setSeededFor(seedKey);
-    const version = editing?.currentVersion;
+    // A duplicate starts from the copied bill's values, as a new expense (no draft, no id).
+    const version = editing?.currentVersion ?? duplicating?.currentVersion;
     // An edit's draft is only good against the version it was typed over.
     const draft =
-      restored.draft && shouldRestoreDraft(restored.draft.baseVersionId, version?.id)
+      restored.draft &&
+      !duplicating &&
+      shouldRestoreDraft(restored.draft.baseVersionId, version?.id)
         ? restored.draft
         : null;
     if ((captureId || voice || quick === '1') && !editing) {
@@ -828,7 +877,7 @@ function AddExpenseScreen() {
       // stale draft, since arriving here that way is an explicit choice to turn
       // what was captured, spoken or typed into this expense.
       setAmount(routeAmount(captureAmount));
-      const memberRows = members.data ?? [];
+      const memberRows = activeMembers(members.data);
       // Voice may name who to split with. Match those names to members and keep
       // the payer in; anything else — a capture, or a sentence naming nobody —
       // takes the ordinary default of everyone. The names that became rows are
@@ -911,6 +960,7 @@ function AddExpenseScreen() {
       // card payment into cash. A voice hand-off carries none and keeps the
       // default; anything the ledger does not know falls back to it too.
       setPaymentMethod(capturePaymentMethod(capturePayment));
+      if (capturePayment) setPaymentSettled(true);
       seedSolePayer(handed?.payer ?? myMemberId, routeAmount(captureAmount));
       if (handedSubEventId) setSubEventId(handedSubEventId);
     } else if (draft) {
@@ -963,13 +1013,17 @@ function AddExpenseScreen() {
         // version; left at their defaults, Save wrote Cash and dropped a deposit.
         const seeded = editStateFromVersion(version, myMemberId);
         setPaymentMethod(seeded.paymentMethod);
+        setPaymentSettled(true);
         setSubEventId(seeded.subEventId);
         setIsDeposit(seeded.isDeposit);
         setBalanceDueMinor(seeded.balanceDueMinor);
         setBalanceDueDate(seeded.balanceDueDate);
       }
       // What the draft remembers wins over the saved version or the defaults.
-      if (draft.paymentMethod) setPaymentMethod(draft.paymentMethod);
+      if (draft.paymentMethod) {
+        setPaymentMethod(draft.paymentMethod);
+        setPaymentSettled(true);
+      }
       if (draft.pickedDate !== undefined) setPickedDate(draft.pickedDate);
       if (draft.pickedTime !== undefined) setPickedTime(draft.pickedTime);
       if (draft.subEventId !== undefined) setSubEventId(draft.subEventId);
@@ -997,7 +1051,8 @@ function AddExpenseScreen() {
       setCategoryMeta(seeded.categoryMeta);
       setCategoryChosen(version.category !== null);
       setExpenseCurrency(seeded.currency);
-      setFx(seeded.fx);
+      // A copy is a new bill on a new day: the old rate is asked for again, never reused silently.
+      setFx(duplicating ? null : seeded.fx);
       // Several payers come back locked: those figures are recorded facts, so
       // they survive a change to the total rather than being quietly re-divided.
       setPayers(seeded.payers);
@@ -1012,6 +1067,7 @@ function AddExpenseScreen() {
       );
       setPayersFor(`${seeded.amount}:${seeded.currency}`);
       setPaymentMethod(seeded.paymentMethod);
+      setPaymentSettled(true);
       setLocation(seeded.location);
       setPayee(seeded.payee);
       setReimbursable(seeded.reimbursable);
@@ -1021,21 +1077,68 @@ function AddExpenseScreen() {
       setBalanceDueDate(seeded.balanceDueDate);
       setParticipants(seeded.participants);
       setSplitKind(seeded.splitKind);
+      if (duplicating && ['adjustment', 'itemized', 'units'].includes(version.split_type)) {
+        // The form cannot rebuild these from items, and reading them as equal would change who owes
+        // what (80/20 becoming 50/50): the copy keeps the saved shares, exactly.
+        setSplitKind(SplitKind.Exact);
+        setExacts(
+          Object.fromEntries(
+            version.shares.map((share) => [
+              share.member_id,
+              formatMinorInput(BigInt(share.amount), seeded.currency as CurrencyCode),
+            ]),
+          ),
+        );
+      }
+      // A pooled household does not split a new bill unless asked; a copy of a split bill stays split.
+      if (duplicating && poolDefault) setSplitThis(true);
       setSplitBy(version.split_type === 'units' ? 'families' : 'people');
       setSavedUnits(seeded.savedUnits ?? null);
       setFamilyBySize(seeded.savedUnits?.bySize ?? false);
       setWeights(seeded.weights);
       setPercents(seeded.percents);
-      setExacts(seeded.exacts);
+      if (!(duplicating && ['adjustment', 'itemized', 'units'].includes(version.split_type)))
+        setExacts(seeded.exacts);
     } else {
-      const everyone = (members.data ?? []).map((member) => member.id);
+      const everyone = activeMembers(members.data).map((member) => member.id);
       // Only a real other member narrows the split; anything else keeps everyone.
-      setParticipants(
+      const pair =
         withMember && myMemberId && withMember !== myMemberId && everyone.includes(withMember)
           ? [myMemberId, withMember]
-          : everyone,
-      );
-      seedSolePayer(myMemberId, 0n);
+          : null;
+      const lastSplit =
+        !captureId &&
+        !voice &&
+        quick !== '1' &&
+        !handedPayer &&
+        !handedSplit &&
+        !proposal &&
+        !handedSubEventId &&
+        !handedReceiptKey &&
+        !withMember &&
+        !poolDefault &&
+        !draft
+          ? lastSplitSeed(expenses.rows, everyone, myMemberId)
+          : null;
+      if (lastSplit && !pair) {
+        setSplitKind(lastSplit.splitKind);
+        // The seed is per person; the family default would re-read it per family.
+        setSplitBy('people');
+        setParticipants(lastSplit.participants);
+        setWeights(lastSplit.weights);
+        setPercents(lastSplit.percents);
+        setExacts({});
+        // Worth a line only when it differs from what a fresh bill starts as.
+        setLastSplitRestored(
+          lastSplit.splitKind !== SplitKind.Equal ||
+            lastSplit.participants.length !== everyone.length ||
+            lastSplit.payer !== myMemberId,
+        );
+        seedSolePayer(lastSplit.payer, 0n);
+      } else {
+        setParticipants(pair ?? everyone);
+        seedSolePayer(myMemberId, 0n);
+      }
       if (deposit === '1') setIsDeposit(true);
     }
   }
@@ -1048,8 +1151,9 @@ function AddExpenseScreen() {
     setGuessedFrom(description);
     // Keep the current category when the text matches no bucket: guessCategory
     // returns null for unrecognised descriptions, and clearing on null would
-    // wipe the Food & drink default (or an earlier guess).
-    const guess = guessCategory(description);
+    // wipe an earlier guess. With no guess it stays unset: nothing is filed as
+    // Food that nobody chose.
+    const guess = guessCategory(description, accountProfile?.country_code);
     if (guess) {
       setCategory(guess);
       // The guess is always a built-in, so it carries no custom snapshot.
@@ -1638,7 +1742,7 @@ function AddExpenseScreen() {
   const submit = async (): Promise<void> => {
     // Read-only once the guest trial is up (ADR-006 addendum): the group and its
     // history stay visible, but a new or edited expense sends them to sign up.
-    if (guard.blockWrite()) return;
+    if (guard.blockWrite() || saveMoment.done) return;
     setError(null);
     if (saveOnlyMe) {
       setSaving(true);
@@ -1656,7 +1760,8 @@ function AddExpenseScreen() {
         );
         await clearDraft(draftKey);
         toast.show(t.spacePrivacy.savedToPersonal, 'positive');
-        router.back();
+        if (viewerId) void noteLastPayment(viewerId, 'personal', paymentMethod);
+        saveMoment.play(() => router.back());
       } catch (caught) {
         setDraftsPaused(false);
         setError(friendlyError(caught, t.couldNotSave, 'expense.save'));
@@ -1676,6 +1781,34 @@ function AddExpenseScreen() {
       setError(payerMessage);
       return;
     }
+    // The mirror may have caught up with a removal since the form opened.
+    // Someone who left is dropped from an equal or shares split (said in one
+    // line); typed amounts are sent back for a re-check. A bill already holding
+    // their share keeps it.
+    const nameOf = (ids: readonly string[]): string =>
+      ids
+        .map((id) => (everyoneEver.data ?? []).find((member) => member.id === id))
+        .map((member) => (member ? displayName(member, viewerId) : t.misc.someone))
+        .join(', ');
+    const check = checkParticipants(
+      everyoneEver.data,
+      participants,
+      byFamily ? 'units' : splitKind,
+      editingVersion?.shares.map((share) => share.member_id),
+      preview,
+    );
+    if (check.status === 'blocked') {
+      setError(fill(t.expense.leftRecheckAmounts, { name: nameOf(check.ids) }));
+      return;
+    }
+    const saveParticipants = check.status === 'dropped' ? check.participants : participants;
+    // Said once, in the save toast (the form is gone by then). A leaver who was
+    // on the split for nothing needs no sentence.
+    const leftNote =
+      check.status === 'dropped' && check.moved.length > 0
+        ? fill(t.expense.leftNotIncluded, { name: nameOf(check.moved) })
+        : null;
+    if (check.status === 'dropped') setParticipants(check.participants);
     setSaving(true);
     setDraftsPaused(true);
     try {
@@ -1708,7 +1841,7 @@ function AddExpenseScreen() {
           byFamily,
           familyBySize,
           savedUnits,
-          participants,
+          participants: saveParticipants,
           weights,
           percents,
           exacts,
@@ -1850,27 +1983,38 @@ function AddExpenseScreen() {
       }
 
       toast.show(
-        saveToastText(t, {
-          kind: 'expense',
-          editing: Boolean(expenseId),
-          label: [description.trim(), format(money(amount, currency), { locale })]
-            .filter(Boolean)
-            .join(' · '),
-          offline: isQueuedOffline(syncStatus),
-        }),
+        [
+          saveToastText(t, {
+            kind: 'expense',
+            editing: Boolean(expenseId),
+            label: [description.trim(), format(money(amount, currency), { locale })]
+              .filter(Boolean)
+              .join(' · '),
+            offline: isQueuedOffline(syncStatus),
+          }),
+          leftNote,
+        ]
+          .filter(Boolean)
+          .join(' '),
         'positive',
+        undefined,
+        leftNote ? 7000 : undefined,
       );
-      router.back();
-      if (viewerId && !movedFrom) {
-        void afterGroupExpense(
-          viewerId,
-          isPro,
-          !isQueuedOffline(syncStatus),
-          groupId,
-          targetExpenseId,
-          Boolean(expenseId),
-        );
-      }
+      if (viewerId) void noteLastPayment(viewerId, groupId, paymentMethod);
+      saveMoment.play(() => {
+        router.back();
+        if (!expenseId) void requestFirstExpensePushPrompt();
+        if (viewerId && !movedFrom) {
+          void afterGroupExpense(
+            viewerId,
+            isPro,
+            !isQueuedOffline(syncStatus),
+            groupId,
+            targetExpenseId,
+            Boolean(expenseId),
+          );
+        }
+      });
     } catch (caught) {
       // Not saved: what was typed is still the only copy, so keep drafting it.
       quietAdsFor();
@@ -2065,7 +2209,9 @@ function AddExpenseScreen() {
     setSavedUnits(null);
     setParticipants((current) => [
       ...current,
-      ...(members.data ?? []).map((member) => member.id).filter((id) => !current.includes(id)),
+      ...activeMembers(members.data)
+        .map((member) => member.id)
+        .filter((id) => !current.includes(id)),
     ]);
   };
 
@@ -2085,6 +2231,19 @@ function AddExpenseScreen() {
         : // Only worth saying once the bill has a total: "₹0 left to assign" on an
           // empty form is noise, not guidance.
           payerMessage;
+  // A soft heads-up above Save when the same name, day and amount is already in
+  // this group. Never blocks the save.
+  const duplicate =
+    !editing && !saveOnlyMe
+      ? typedDuplicate({
+          rows: expenses.rows,
+          description,
+          date: expenseDate,
+          currency,
+          amount,
+          excludeId: targetExpenseId,
+        })
+      : null;
   const canSave =
     amount > 0n &&
     isAmountWithinLimit(amount) &&
@@ -2139,7 +2298,7 @@ function AddExpenseScreen() {
         style={{ flex: 1 }}
         behavior={Platform.OS === 'ios' ? 'padding' : undefined}
       >
-        <ScrollView
+        <StatusScrollView
           ref={scrollRef}
           style={{ flex: 1 }}
           // Most of what used to be separate blocks here — facts, paid by,
@@ -2212,6 +2371,7 @@ function AddExpenseScreen() {
                   value={amount}
                   onChange={setAmount}
                   align="start"
+                  onFocus={() => setEditingDate(false)}
                   // Opened by tapping the total on the expense screen: land in
                   // the amount field with the keyboard already up.
                   autoFocus={focus === 'amount' || (!expenseId && !focus)}
@@ -2660,9 +2820,39 @@ function AddExpenseScreen() {
                 value={splitKind}
                 onChange={(next) => {
                   setSavedUnits(null);
+                  setLastSplitRestored(false);
                   setSplitKind(next);
                 }}
               />
+              {lastSplitRestored ? (
+                <Row style={{ justifyContent: 'space-between', alignItems: 'center' }}>
+                  <Text variant="caption" tone="muted" style={{ flex: 1 }}>
+                    {t.expense.sameSplitAsLastTime}
+                  </Text>
+                  <Pressable
+                    accessibilityRole="button"
+                    onPress={() => {
+                      setLastSplitRestored(false);
+                      setSplitBy('families');
+                      setSplitKind(SplitKind.Equal);
+                      setParticipants(activeMembers(members.data).map((member) => member.id));
+                      setWeights({});
+                      setPercents({});
+                      setExacts({});
+                      seedSolePayer(myMemberId, 0n);
+                    }}
+                    style={{
+                      minHeight: 44,
+                      justifyContent: 'center',
+                      paddingHorizontal: theme.spacing.sm,
+                    }}
+                  >
+                    <Text variant="caption" tone="brand">
+                      {t.expense.resetLastSplit}
+                    </Text>
+                  </Pressable>
+                </Row>
+              ) : null}
               {/* Custom editors use family rows in the family lens. */}
               {familiesOn ? (
                 <Row style={{ alignItems: 'center', gap: theme.spacing.md }}>
@@ -2706,7 +2896,9 @@ function AddExpenseScreen() {
                 </Row>
               ) : null}
               <SplitParticipants
-                members={members.data ?? []}
+                members={(everyoneEver.data ?? []).filter(
+                  (member) => !hasLeft(member) || participants.includes(member.id),
+                )}
                 viewerId={viewerId}
                 participants={participants}
                 onToggle={toggleParticipant}
@@ -2975,7 +3167,7 @@ function AddExpenseScreen() {
             autoFetch
             onFetched={noteFetchedRate}
           />
-        </ScrollView>
+        </StatusScrollView>
 
         {/* The one action, pinned. The screen is tall — keypad, scan, currency,
           description, category, split, two rosters — and Save used to sit at the
@@ -3006,6 +3198,26 @@ function AddExpenseScreen() {
           }}
         >
           {error ? <Callout tone="negative">{error}</Callout> : null}
+          {duplicate && duplicate.id !== dupAnyway ? (
+            <Animated.View entering={reduceMotion ? undefined : settleEntering()}>
+              <Callout tone="warning">
+                <Row style={{ alignItems: 'center', gap: theme.spacing.sm }}>
+                  <Text variant="caption" style={{ flex: 1 }}>
+                    {fill(t.expense.duplicateLine, {
+                      what: description.trim(),
+                      amount: format(money(amount, currency), { locale }),
+                    })}
+                  </Text>
+                  <Button
+                    label={t.expense.addAnyway}
+                    variant="ghost"
+                    size="sm"
+                    onPress={() => setDupAnyway(duplicate.id)}
+                  />
+                </Row>
+              </Callout>
+            </Animated.View>
+          ) : null}
           <Row style={{ justifyContent: 'space-between', gap: theme.spacing.lg }}>
             <View style={{ flex: 1, minWidth: 0 }}>
               <MoneyText amount={amount} currency={currency} locale={locale} variant="title" />
@@ -3018,7 +3230,10 @@ function AddExpenseScreen() {
               {/* 46pt, not the stock 56pt `lg` button: a slimmer footer needs a
                   shorter Save to match, and the label stays one line at this
                   height on every locale this form ships in. */}
-              <Button
+              {/* The save toast already buzzes, so the tick does not. */}
+              <SaveMomentButton
+                done={saveMoment.done}
+                haptic={false}
                 label={
                   namePrompted && isDeposit && !description.trim()
                     ? t.eventOrganizer.saveWithoutName
@@ -3028,7 +3243,6 @@ function AddExpenseScreen() {
                 }
                 variant="brand"
                 size="lg"
-                icon={<Ionicons name="checkmark" size={iconSize.lg} color={theme.color.onBrand} />}
                 style={{ height: 52, ...theme.shadow.soft }}
                 disabled={!canSave || saving}
                 onPress={() => void submit()}
@@ -3109,6 +3323,7 @@ function AddExpenseScreen() {
           value={paymentMethod}
           onChange={(picked) => {
             setPaymentMethod(picked);
+            setPaymentSettled(true);
             setPickingPayment(false);
           }}
           onClose={() => setPickingPayment(false)}

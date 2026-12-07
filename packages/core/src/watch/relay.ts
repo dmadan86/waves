@@ -13,6 +13,7 @@
  * form), exactly like the mutation-queue boundary (`serialiseCapture`).
  */
 
+import { CategoryId } from '../category/categories';
 import { minorUnitScale } from '../money/currency';
 
 /** Bumped only on a breaking change to the shapes below. */
@@ -42,6 +43,28 @@ export interface WatchRecentItem {
   amountText: string;
   /** Preformatted relative time, e.g. "2h ago". */
   whenText: string;
+  /** Set on an expense the watch can add again in one tap (Quick add's repeat list):
+   *  its name, whole-unit amount as a digit string, currency and category key. */
+  repeatNote?: string;
+  repeatAmount?: string;
+  repeatCurrency?: string;
+  repeatCategory?: string;
+}
+
+/** The categories Quick add offers on the watch; a quickAdd may carry only these. */
+export const WATCH_QUICK_CATEGORIES = ['food', 'groceries', 'travel', 'shopping'] as const;
+
+/**
+ * When and where the wearer spoke or tapped, stamped on the watch. A capture can
+ * reach the phone hours later (the watch queues it while the phone is away), so
+ * the phone's own clock and GPS at arrival would book the wrong day and place.
+ * Absent from older watch builds, and `lat`/`lng` whenever the watch had no fix.
+ */
+export interface WatchWhenWhere {
+  /** The wearer's local calendar day, `YYYY-MM-DD`. */
+  on?: string;
+  lat?: number;
+  lng?: number;
 }
 
 /** Messages the watch sends to the phone. */
@@ -54,7 +77,7 @@ export type WatchToPhone =
   // by current watches) or legacy `amountMinor` (whole units x 100).
   // `confirmedCurrency` is the currency of the last `settings` message the watch
   // received (absent on a watch that never got one, or an older build).
-  | {
+  | ({
       t: 'quickAdd';
       id: string;
       /** In `currency`'s minor units; when `currency` is absent, whole units. */
@@ -63,11 +86,13 @@ export type WatchToPhone =
       currency?: string;
       note: string;
       confirmedCurrency?: string;
-    }
-  | { t: 'voiceAdd'; id: string; transcript: string }
+      /** A built-in category key, from the watch's category step or a repeated expense. */
+      category?: string;
+    } & WatchWhenWhere)
+  | ({ t: 'voiceAdd'; id: string; transcript: string } & WatchWhenWhere)
   // The metadata of a recorded clip sent as a file (`transferFile`); the audio
   // itself travels as the file, not in this message.
-  | { t: 'voiceClip'; id: string; durationMs: number }
+  | ({ t: 'voiceClip'; id: string; durationMs: number } & WatchWhenWhere)
   | { t: 'requestRecent'; count: number }
   | { t: 'notifAction'; actionId: string; objectId: string };
 
@@ -78,7 +103,12 @@ export type PhoneToWatch =
   // knowledge of its own, so it books a quick-add in whatever the phone relays,
   // and echoes it back as `confirmedCurrency` so the phone can tell a current watch
   // from a stale one.
-  | { t: 'settings'; recentCount: RecentCount; currency: string }
+  | {
+      t: 'settings';
+      recentCount: RecentCount;
+      currency: string;
+      /** Pro: Speak records audio; Free: the watch dictates text. */ audioVoice?: boolean;
+    }
   | { t: 'ack'; ok: boolean; error?: string }
   // The outcome of a voice clip, keyed by the clip's id. `text` is preformatted
   // on the phone ("₹8,000 · Renny") so the watch needs no money formatting; a failure
@@ -170,6 +200,33 @@ export function resolveWatchQuickAdd(
   };
 }
 
+/** The wearer's day and position, kept only when well-formed; a bad one is dropped, not refused. */
+function whenWhere(raw: Record<string, unknown>): WatchWhenWhere {
+  const out: { on?: string; lat?: number; lng?: number } = {};
+  if (typeof raw.on === 'string' && /^\d{4}-\d{2}-\d{2}$/.test(raw.on)) {
+    const d = new Date(`${raw.on}T00:00:00Z`);
+    if (!Number.isNaN(d.getTime()) && d.toISOString().slice(0, 10) === raw.on) out.on = raw.on;
+  }
+  // A property list may carry numbers as strings; accept both, like durationMs.
+  // A blank string is not a coordinate (Number('') is 0, a real place off Africa).
+  const num = (v: unknown): unknown =>
+    typeof v === 'string' ? (v.trim() === '' ? undefined : Number(v)) : v;
+  const lat = num(raw.lat);
+  const lng = num(raw.lng);
+  if (
+    typeof lat === 'number' &&
+    typeof lng === 'number' &&
+    Number.isFinite(lat) &&
+    Number.isFinite(lng) &&
+    Math.abs(lat) <= 90 &&
+    Math.abs(lng) <= 180
+  ) {
+    out.lat = lat;
+    out.lng = lng;
+  }
+  return out;
+}
+
 /**
  * Decode an untrusted message from the watch, rejecting anything malformed.
  *
@@ -206,9 +263,15 @@ export function parseWatchToPhone(raw: unknown): WatchToPhone | null {
         amountMinor,
         ...(raw.currency !== undefined ? { currency: raw.currency } : {}),
         note: raw.note,
+        // Any built-in key (a repeat keeps its own); anything else is dropped, not refused.
+        ...(typeof raw.category === 'string' &&
+        (Object.values(CategoryId) as string[]).includes(raw.category)
+          ? { category: raw.category }
+          : {}),
         ...(isValidCurrency(raw.confirmedCurrency)
           ? { confirmedCurrency: raw.confirmedCurrency.toUpperCase() }
           : {}),
+        ...whenWhere(raw),
       };
     }
     case 'voiceAdd':
@@ -216,14 +279,19 @@ export function parseWatchToPhone(raw: unknown): WatchToPhone | null {
         typeof raw.transcript === 'string' &&
         raw.transcript.trim().length > 0 &&
         raw.transcript.length <= 2000
-        ? { t: 'voiceAdd', id, transcript: raw.transcript }
+        ? { t: 'voiceAdd', id, transcript: raw.transcript, ...whenWhere(raw) }
         : null;
     case 'voiceClip': {
       // WatchConnectivity metadata is a property list: a number may arrive as
       // an Int or a Double, never a string — but accept a numeric string too.
       const ms = typeof raw.durationMs === 'string' ? Number(raw.durationMs) : raw.durationMs;
       return id && typeof ms === 'number' && Number.isFinite(ms) && ms > 0
-        ? { t: 'voiceClip', id, durationMs: Math.min(Math.round(ms), WATCH_VOICE_CLIP_MAX_MS) }
+        ? {
+            t: 'voiceClip',
+            id,
+            durationMs: Math.min(Math.round(ms), WATCH_VOICE_CLIP_MAX_MS),
+            ...whenWhere(raw),
+          }
         : null;
     }
     case 'requestRecent':

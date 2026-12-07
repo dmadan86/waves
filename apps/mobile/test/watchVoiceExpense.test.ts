@@ -18,11 +18,14 @@
  * hundred", not "500".
  */
 
-import { describe, expect, it } from 'vitest';
+import { describe, expect, it, vi } from 'vitest';
 
 import { parseWatchToPhone } from '@waves/core';
 
 import { parseVoiceExpenses, type VoiceGroupRef } from '@/lib/voiceExpense';
+
+// The bridge imports this lazily; the real one pulls expo-notifications in after teardown.
+vi.mock('@/lib/watch/nudge', () => ({ nudgeOpenWaves: vi.fn() }));
 
 /** The message the watch's `voiceAdd` puts on the wire (WavesWatchApp.swift). */
 function watchSaid(transcript: string) {

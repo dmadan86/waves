@@ -26,16 +26,34 @@ import { GroupType, WavesApiError, type GroupRow, type Member } from '@waves/api
 
 import { AppFrame } from '@/components/AppFrame';
 import { FamiliesEditor } from '@/components/FamiliesEditor';
+import { GroupFxSection } from '@/components/GroupFxSection';
+import type { CurrencyCode } from '@waves/core';
 import { Section } from '@/components/Shell';
 import { SkeletonRows } from '@/components/Skeleton';
 import { waves } from '@/lib/waves';
 import { useStrings } from '@/i18n-context';
+import { currencyOptions } from '@/lib/currencies';
 import { friendlyError } from '@/lib/errors';
 import { isCurrencyLocked, isCurrencyLockedError } from '@/lib/groupCurrency';
 import { useFlagEnabled } from '@/lib/flags';
+import { GroupExtraFields } from '@/components/GroupExtraFields';
+import { putImage, StorageCapError } from '@/lib/upload';
+import {
+  DatesCheck,
+  EMOJI_CHOICES,
+  EMPTY_EXTRAS,
+  budgetMinor,
+  checkTripDates,
+  extrasOf,
+  firstGrapheme,
+  hasDates,
+  isPoolable,
+  normaliseGroupDescription,
+  normaliseGroupTag,
+  type GroupExtras,
+} from '@/lib/groupSetup';
 
 const CURRENCIES = ['INR', 'USD', 'EUR', 'GBP', 'AED', 'SGD', 'AUD', 'CAD', 'JPY'] as const;
-const EMOJI = ['🏖️', '🏠', '❤️', '🎉', '👥', '🍽️', '✈️', '🎬', '🏔️', '🛒'] as const;
 
 export default function GroupSettingsPage() {
   return (
@@ -46,7 +64,7 @@ export default function GroupSettingsPage() {
 }
 
 function GroupSettings({ profileId }: { profileId: string }) {
-  const { t } = useStrings();
+  const { t, locale } = useStrings();
   const params = useParams<{ groupId: string }>();
   const router = useRouter();
   const groupId = params.groupId;
@@ -62,6 +80,12 @@ function GroupSettings({ profileId }: { profileId: string }) {
   const [type, setType] = useState<GroupType>(GroupType.Trip);
   const [simplify, setSimplify] = useState(true);
   const [currencyLocked, setCurrencyLocked] = useState(false);
+  const [extras, setExtras] = useState<GroupExtras>(EMPTY_EXTRAS);
+  const [ownEmoji, setOwnEmoji] = useState('');
+  const [muted, setMuted] = useState(false);
+  const [converts, setConverts] = useState(false);
+  const [photoUrl, setPhotoUrl] = useState<string | null>(null);
+  const [photoNote, setPhotoNote] = useState<string | null>(null);
   const [busy, setBusy] = useState(false);
   const [saved, setSaved] = useState(false);
   const [error, setError] = useState<string | null>(null);
@@ -90,6 +114,10 @@ function GroupSettings({ profileId }: { profileId: string }) {
     setCurrency(row.default_currency);
     setType(row.type);
     setSimplify(row.simplify_debts);
+    setExtras(extrasOf(row));
+    setConverts(row.convert_to_group_currency === true);
+    setMuted(await waves.groupMuted(groupId, profileId).catch(() => false));
+    setPhotoUrl(row.photo_path ? await waves.imageUrl('group-photos', row.photo_path) : null);
     setIAmAdmin(
       members.some((member) => member.profile_id === profileId && member.role === 'admin'),
     );
@@ -160,6 +188,56 @@ function GroupSettings({ profileId }: { profileId: string }) {
   ];
 
   const archived = Boolean(group?.archived_at);
+  const datesCheck = checkTripDates(extras.startDate, extras.endDate);
+  const datesBad = datesCheck === DatesCheck.Incomplete || datesCheck === DatesCheck.Order;
+  // Clearing both dates clears the trip's dates; a full pair sets them in the trip's own zone.
+  const datesPatch =
+    datesCheck === DatesCheck.Ok
+      ? {
+          start_date: extras.startDate,
+          end_date: extras.endDate,
+          time_zone: group?.start_date
+            ? group.time_zone
+            : Intl.DateTimeFormat().resolvedOptions().timeZone,
+        }
+      : datesCheck === DatesCheck.Empty
+        ? { start_date: null, end_date: null }
+        : {};
+
+  const uploadPhoto = async (file: File) => {
+    setPhotoNote(null);
+    if (file.size > 10 * 1024 * 1024) {
+      setPhotoNote(t.groupsDepth.photoTooBig);
+      return;
+    }
+    if (!(await waves.canUploadGroupPhoto(groupId).catch(() => false))) {
+      setPhotoNote(t.groupsDepth.photoPro);
+      return;
+    }
+    const ext = file.type === 'image/png' ? 'png' : file.type === 'image/webp' ? 'webp' : 'jpg';
+    const path = `${groupId}/cover.${ext}`;
+    await run(
+      async () => {
+        try {
+          await putImage({
+            bucket: 'group-photos',
+            path,
+            body: file,
+            contentType: file.type || 'image/jpeg',
+            groupId,
+          });
+        } catch (caught) {
+          if (caught instanceof StorageCapError) {
+            setPhotoNote(t.groupsDepth.photoPro);
+            return;
+          }
+          throw caught;
+        }
+        await waves.updateGroup(groupId, { photo_path: path });
+      },
+      () => void load(),
+    );
+  };
 
   if (loading) {
     return (
@@ -215,7 +293,7 @@ function GroupSettings({ profileId }: { profileId: string }) {
           <div className="field">
             <span className="field-label">{t.groupSettings.emojiLabel}</span>
             <div className="people">
-              {EMOJI.map((icon) => (
+              {EMOJI_CHOICES.map((icon) => (
                 <button
                   key={icon}
                   type="button"
@@ -253,9 +331,9 @@ function GroupSettings({ profileId }: { profileId: string }) {
               disabled={currencyLocked}
               onChange={(event) => setCurrency(event.target.value)}
             >
-              {CURRENCIES.map((code) => (
-                <option key={code} value={code}>
-                  {code}
+              {currencyOptions(locale, [currency, ...CURRENCIES]).map((option) => (
+                <option key={option.code} value={option.code}>
+                  {option.label}
                 </option>
               ))}
             </select>
@@ -279,7 +357,7 @@ function GroupSettings({ profileId }: { profileId: string }) {
           <button
             type="button"
             className="btn"
-            disabled={busy}
+            disabled={busy || datesBad}
             onClick={() =>
               void run(
                 () =>
@@ -291,6 +369,12 @@ function GroupSettings({ profileId }: { profileId: string }) {
                       default_currency: currency,
                       type,
                       simplify_debts: simplify,
+                      description: normaliseGroupDescription(extras.description),
+                      custom_tag: normaliseGroupTag(extras.tag),
+                      cover_color: extras.color,
+                      ...(type === GroupType.Event ? { event_template: extras.template } : {}),
+                      ...(isPoolable(type) && iAmAdmin ? { ledger_mode: extras.mode } : {}),
+                      ...(hasDates(type) ? datesPatch : {}),
                     },
                     // Every field at once, from a form that may have sat open:
                     // conditional on the row still being the one it was filled
@@ -306,6 +390,129 @@ function GroupSettings({ profileId }: { profileId: string }) {
         </section>
 
         {error ? <p className="error">{error}</p> : null}
+
+        <section className="panel">
+          <GroupExtraFields
+            type={type}
+            currency={currency}
+            value={extras}
+            onChange={setExtras}
+            showMode={iAmAdmin}
+            disabled={busy}
+          />
+          {datesBad ? (
+            <p className="error">
+              {datesCheck === DatesCheck.Order
+                ? t.groupsDepth.datesOrder
+                : t.groupsDepth.datesIncomplete}
+            </p>
+          ) : null}
+          {type === GroupType.Trip && iAmAdmin ? (
+            <button
+              type="button"
+              className="btn soft"
+              disabled={busy}
+              onClick={() =>
+                void run(
+                  () =>
+                    waves.setGroupBudget({
+                      groupId,
+                      amountMinor: budgetMinor(extras.budget, currency),
+                      currency,
+                    }),
+                  () => setSaved(true),
+                )
+              }
+            >
+              {t.groupsDepth.budgetLabel}
+            </button>
+          ) : null}
+          <div className="field">
+            <input
+              value={ownEmoji}
+              aria-label={t.groupsDepth.emojiOwn}
+              placeholder={t.groupsDepth.emojiOwn}
+              style={{ maxWidth: 220 }}
+              onChange={(event) => {
+                setOwnEmoji(event.target.value);
+                const own = firstGrapheme(event.target.value);
+                if (own) setEmoji(own);
+              }}
+            />
+          </div>
+        </section>
+
+        <section className="panel">
+          <h2>{t.groupsDepth.photoLabel}</h2>
+          {photoUrl ? (
+            // eslint-disable-next-line @next/next/no-img-element -- a signed storage URL, not a build-time asset
+            <img src={photoUrl} alt="" style={{ maxWidth: 240, borderRadius: 12 }} />
+          ) : null}
+          <input
+            type="file"
+            accept="image/jpeg,image/png,image/webp"
+            aria-label={t.groupsDepth.photoUpload}
+            disabled={busy}
+            onChange={(event) => {
+              const file = event.target.files?.[0];
+              event.target.value = '';
+              if (file) void uploadPhoto(file);
+            }}
+          />
+          {photoUrl ? (
+            <button
+              type="button"
+              className="btn soft"
+              disabled={busy}
+              onClick={() =>
+                void run(
+                  () => waves.updateGroup(groupId, { photo_path: null }),
+                  () => void load(),
+                )
+              }
+            >
+              {t.groupsDepth.photoRemove}
+            </button>
+          ) : null}
+          {photoNote ? <p className="faint">{photoNote}</p> : null}
+        </section>
+
+        <section className="panel">
+          <label className="field row-field">
+            <input
+              type="checkbox"
+              checked={muted}
+              disabled={busy}
+              onChange={(event) =>
+                void run(
+                  () => waves.setGroupMuted(groupId, profileId, event.target.checked),
+                  () => setMuted(event.target.checked),
+                )
+              }
+            />
+            <span>
+              <span className="field-label">{t.groupsDepth.muteLabel}</span>
+              <span className="faint"> {t.groupsDepth.muteBody}</span>
+            </span>
+          </label>
+          <label className="field row-field">
+            <input
+              type="checkbox"
+              checked={converts}
+              disabled={busy || !iAmAdmin}
+              onChange={(event) =>
+                void run(
+                  () => waves.setGroupConvert(groupId, event.target.checked),
+                  () => setConverts(event.target.checked),
+                )
+              }
+            />
+            <span>
+              <span className="field-label">{t.groupsDepth.convertLabel}</span>
+              <span className="faint"> {t.groupsDepth.convertBody}</span>
+            </span>
+          </label>
+        </section>
 
         {familiesOn ? (
           <section className="panel">
@@ -333,6 +540,13 @@ function GroupSettings({ profileId }: { profileId: string }) {
               }
             />
           </section>
+        ) : null}
+
+        {iAmAdmin && !archived ? (
+          <GroupFxSection
+            groupId={groupId}
+            groupCurrency={group.default_currency as CurrencyCode}
+          />
         ) : null}
 
         <section className="panel">

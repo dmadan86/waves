@@ -12,6 +12,7 @@ import { useCompanyTickets, useNow } from '@/data/companyTickets';
 import { fill, useStrings } from '@/i18n';
 import { useBottomClearance } from '@/lib/clearance';
 import { router } from '@/lib/navigation';
+import { StatusScrollView } from '@/components/standard/StatusScrollView';
 
 /** Complaints in three tabs: Open, Escalated (past due) and Resolved. `clientId` narrows it to one client. */
 export function TicketsList({ groupId, clientId }: { groupId: string; clientId?: string }) {
@@ -33,7 +34,7 @@ export function TicketsList({ groupId, clientId }: { groupId: string; clientId?:
     );
   return (
     <Screen edges={[]}>
-      <ScrollView contentContainerStyle={{ paddingBottom: clearance + theme.spacing.xl }}>
+      <StatusScrollView contentContainerStyle={{ paddingBottom: clearance + theme.spacing.xl }}>
         <ScenicHeader
           title={s.title}
           action={
@@ -146,7 +147,7 @@ export function TicketsList({ groupId, clientId }: { groupId: string; clientId?:
             </StandardCard>
           )}
         </ScenicBody>
-      </ScrollView>
+      </StatusScrollView>
     </Screen>
   );
 }

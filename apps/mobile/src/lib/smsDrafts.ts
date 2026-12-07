@@ -37,6 +37,7 @@ import {
   dedupeKey,
   guessCategory,
   parseSms,
+  type SmsParseContext,
   TransactionDirection,
   type CategoryId,
   type ExpenseCandidate,
@@ -103,6 +104,7 @@ export interface PlanSmsDraftsInput {
    * enforced here rather than asked of the caller.
    */
   readonly bodies?: ReadonlyMap<string, string>;
+  readonly countryCode?: string | null;
 }
 
 /**
@@ -134,10 +136,10 @@ function splitAtStarts(block: string): string[] {
 }
 
 /** How many of these pieces the parser can read as a transaction at all. */
-function readableCount(parts: readonly string[]): number {
+function readableCount(parts: readonly string[], context?: SmsParseContext): number {
   let readable = 0;
   for (const part of parts) {
-    if (parseSms(part)) readable += 1;
+    if (parseSms(part, context)) readable += 1;
   }
   return readable;
 }
@@ -157,14 +159,14 @@ function readableCount(parts: readonly string[]): number {
  * alone, never fewer. That one-way property is what makes it safe to do without
  * asking.
  */
-function bestSplit(block: string): string[] {
+function bestSplit(block: string, context?: SmsParseContext): string[] {
   let best = [block];
-  let bestScore = readableCount(best);
+  let bestScore = readableCount(best, context);
 
   for (const attempt of [splitAtStarts(block), block.split('\n')]) {
     const parts = attempt.map((part) => part.trim()).filter((part) => part.length > 0);
     if (parts.length < 2) continue;
-    const score = readableCount(parts);
+    const score = readableCount(parts, context);
     if (score > bestScore) {
       best = parts;
       bestScore = score;
@@ -183,14 +185,14 @@ function bestSplit(block: string): string[] {
  * that came out wrong is visible rather than silently producing two candidates
  * from six messages.
  */
-export function splitMessages(blob: string): string[] {
+export function splitMessages(blob: string, context?: SmsParseContext): string[] {
   const blocks = blob
     .split(/\n\s*\n+/)
     .map((part) => part.trim())
     .filter((part) => part.length > 0);
 
   const messages: string[] = [];
-  for (const block of blocks) messages.push(...bestSplit(block));
+  for (const block of blocks) messages.push(...bestSplit(block, context));
   return messages;
 }
 
@@ -206,10 +208,10 @@ export function splitMessages(blob: string): string[] {
  * A refund or a salary credit does count as unreadable here, which is the
  * honest reading of the sentence this feeds: they were left out.
  */
-export function unreadableCount(bodies: readonly string[]): number {
+export function unreadableCount(bodies: readonly string[], context?: SmsParseContext): number {
   let unreadable = 0;
   for (const body of bodies) {
-    const parsed = parseSms(body);
+    const parsed = parseSms(body, context);
     if (!parsed || parsed.direction !== TransactionDirection.Debit) unreadable += 1;
   }
   return unreadable;
@@ -224,10 +226,13 @@ export function unreadableCount(bodies: readonly string[]): number {
  * with it by accident. Re-running a pure parser over a handful of pasted blocks
  * costs nothing and keeps that property.
  */
-export function bodiesByKey(messages: readonly SmsMessage[]): Map<string, string> {
+export function bodiesByKey(
+  messages: readonly SmsMessage[],
+  context?: SmsParseContext,
+): Map<string, string> {
   const bodies = new Map<string, string>();
   for (const message of messages) {
-    const parsed = parseSms(message.body);
+    const parsed = parseSms(message.body, { ...context, sender: message.sender });
     if (!parsed) continue;
     const key = dedupeKey(parsed, parsed.occurredAt ?? message.receivedAt);
     // First wins, matching `proposeFromSms`, which keeps the first of a
@@ -282,7 +287,7 @@ export function planSmsDrafts(input: PlanSmsDraftsInput): SmsDraft[] {
     drafts.push({
       dedupeKey: candidate.dedupeKey,
       description,
-      category: description ? guessCategory(description) : null,
+      category: description ? guessCategory(description, input.countryCode) : null,
       expenseDate: candidate.at.slice(0, 10),
       currency: candidate.amount.currency,
       amount: candidate.amount.minor,

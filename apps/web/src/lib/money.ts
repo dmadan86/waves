@@ -10,7 +10,25 @@ import { format, type CurrencyCode } from '@waves/core';
  * browser and deciding one of us is stealing from them (ADR-003).
  */
 export function money(minor: bigint, currency: string, locale = 'en-IN'): string {
-  return format({ minor, currency: currency as CurrencyCode }, { locale });
+  return isolate(format({ minor, currency: currency as CurrencyCode }, { locale }), locale);
+}
+
+/**
+ * Money keeps its own direction inside a right-to-left sentence: without an
+ * isolate the bidi algorithm drags the symbol and neighbouring words around.
+ * One place, so no call site can forget `<bdi dir="ltr">`.
+ */
+const RTL = /^(ar|he|fa|ur)\b/;
+function isolate(text: string, locale: string): string {
+  return RTL.test(locale) ? `\u2066${text}\u2069` : text;
+}
+
+/** A balance with its sign: the locale's own +/- (signDisplay), so RTL scripts place it correctly. */
+export function signedMoney(minor: bigint, currency: string, locale = 'en-IN'): string {
+  return isolate(
+    format({ minor, currency: currency as CurrencyCode }, { locale, signDisplay: 'always' }),
+    locale,
+  );
 }
 
 /**

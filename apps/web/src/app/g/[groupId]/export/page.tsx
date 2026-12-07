@@ -1,48 +1,198 @@
 'use client';
 
-/**
- * Taking a group's ledger away (ADR-012).
- *
- * Waves promises that what you put in comes back out, and until now that
- * promise was only keepable from the phone. The file is built by the same edge
- * function the app calls, not assembled here: two clients inventing their own
- * CSV dialect is how "the export" quietly becomes two different exports.
- *
- * The download is made from a blob rather than pointed at a URL, because the
- * function replies with the bytes to an authenticated call — there is no
- * address a browser could fetch on its own without carrying the session. That
- * is `lib/download`, shared with the account-wide export and with the copy
- * offered on the way out of the delete screen.
- */
-
 import { useState } from 'react';
 import { useParams } from 'next/navigation';
-
+import * as XLSX from 'xlsx';
+import { isSettled, type SettlementStatus } from '@waves/core';
+import { computeLedger } from '@waves/api-client';
 import { AppFrame } from '@/components/AppFrame';
 import { Section } from '@/components/Shell';
-import { waves } from '@/lib/waves';
 import { useStrings } from '@/i18n-context';
-import { saveFile } from '@/lib/download';
+import { waves } from '@/lib/waves';
+import { saveBytes } from '@/lib/download';
+import {
+  buildGroupExportRows,
+  csvCell,
+  renderExportHtml,
+  safeRows,
+  type ExportInclude,
+} from '@/lib/groupExport';
 import { friendlyError } from '@/lib/errors';
 
 export default function ExportPage() {
   return <AppFrame current={Section.Groups}>{() => <ExportGroup />}</AppFrame>;
 }
 
+/**
+ * Print a statement through a hidden frame: "Save as PDF" in the browser's dialog.
+ * Resolves once the dialog has been handed over (Chromium returns when it closes),
+ * rejects if the frame never loads or the browser refuses to print.
+ */
+function printStatement(html: string): Promise<void> {
+  return new Promise((resolve, reject) => {
+    const frame = document.createElement('iframe');
+    frame.style.cssText = 'position:fixed;inset-inline-end:0;bottom:0;width:0;height:0;border:0';
+    frame.setAttribute('aria-hidden', 'true');
+    const cleanup = () => setTimeout(() => frame.remove(), 60_000);
+    const stall = setTimeout(() => {
+      frame.remove();
+      reject(new Error('print frame did not load'));
+    }, 15_000);
+    frame.onload = () => {
+      clearTimeout(stall);
+      try {
+        frame.contentWindow?.focus();
+        frame.contentWindow?.print();
+        resolve();
+      } catch (caught) {
+        frame.remove();
+        reject(caught);
+        return;
+      }
+      cleanup();
+    };
+    frame.srcdoc = html;
+    document.body.appendChild(frame);
+  });
+}
+
 function ExportGroup() {
-  const { t } = useStrings();
-  const params = useParams<{ groupId: string }>();
-  const groupId = params.groupId;
-
+  const { t, language } = useStrings();
+  const { groupId } = useParams<{ groupId: string }>();
+  const [include, setInclude] = useState<ExportInclude>({
+    expenses: true,
+    balances: true,
+    settlements: true,
+  });
   const [busy, setBusy] = useState(false);
+  const [preparingPdf, setPreparingPdf] = useState(false);
   const [error, setError] = useState<string | null>(null);
+  const none = !include.expenses && !include.balances && !include.settlements;
+  const toggle = (key: keyof ExportInclude) =>
+    setInclude((value) => ({ ...value, [key]: !value[key] }));
 
-  const download = async (format: 'csv' | 'json') => {
+  const buildRows = async () => {
+    const [group, members, expenses, settlements] = await Promise.all([
+      waves.groupRow(groupId),
+      waves.allMembers(groupId),
+      waves.expenses(groupId),
+      waves.settlements(groupId),
+    ]);
+    const names = new Map(
+      members.map((member) => [
+        member.id,
+        member.profile?.display_name ?? member.ghost_name ?? t.groupsIo.someone,
+      ]),
+    );
+    const active = expenses.flatMap((expense) =>
+      expense.deleted_at || !expense.currentVersion ? [] : [expense.currentVersion],
+    );
+    // The same ledger the group page draws: converts at saved rates when the
+    // group settles in its own currency, and counts auto-confirmed payments.
+    const ledger = computeLedger(
+      expenses,
+      settlements,
+      group?.default_currency ?? 'INR',
+      group?.convert_to_group_currency === true,
+    );
+    const balances = [...ledger.net].flatMap(([currency, byMember]) =>
+      [...byMember].map(([member, amount]) => ({
+        currency,
+        amount,
+        member: names.get(member) ?? t.groupsIo.someone,
+      })),
+    );
+    const settled = settlements.filter((row) => isSettled(row.status as SettlementStatus));
+    const rows = buildGroupExportRows({
+      include,
+      expenses: active.map((row) => ({
+        date: row.expense_date,
+        description: row.description || t.groupsIo.untitled,
+        currency: row.currency,
+        amount: row.amount,
+      })),
+      settlements: settled.map((row) => ({
+        date: row.confirmed_at ?? row.initiated_at,
+        currency: row.currency,
+        amount: row.amount,
+        from: names.get(row.from_member_id) ?? t.groupsIo.someone,
+        to: names.get(row.to_member_id) ?? t.groupsIo.someone,
+      })),
+      balances,
+    });
+    return { rows, title: group?.name?.trim() || t.groupsIo.group };
+  };
+
+  const download = async (format: 'csv' | 'json' | 'pdf' | 'xlsx') => {
     setBusy(true);
     setError(null);
     try {
-      saveFile(await waves.exportData({ groupId, format }));
+      const { rows, title } = await buildRows();
+      const filename = `waves-${title.replace(/[^\p{L}\p{N}-]+/gu, '-').toLowerCase()}`;
+      if (format === 'json') {
+        saveBytes(
+          JSON.stringify(rows, null, 2),
+          'application/json;charset=utf-8',
+          `${filename}.json`,
+        );
+        return;
+      }
+      if (format === 'csv') {
+        const columns = [
+          'section',
+          'date',
+          'description',
+          'currency',
+          'amount',
+          'from',
+          'to',
+        ] as const;
+        const csv = [
+          columns.join(','),
+          ...safeRows(rows).map((row) => columns.map((column) => csvCell(row[column])).join(',')),
+        ].join('\r\n');
+        saveBytes(`\uFEFF${csv}`, 'text/csv;charset=utf-8', `${filename}.csv`);
+        return;
+      }
+      if (format === 'xlsx') {
+        const sheet = XLSX.utils.json_to_sheet(safeRows(rows));
+        const book = XLSX.utils.book_new();
+        XLSX.utils.book_append_sheet(book, sheet, t.groupsIo.sheetName);
+        const bytes = XLSX.write(book, { type: 'array', bookType: 'xlsx' });
+        saveBytes(
+          bytes,
+          'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet',
+          `${filename}.xlsx`,
+        );
+        return;
+      }
+      setPreparingPdf(true);
+      await printStatement(
+        renderExportHtml(
+          rows,
+          {
+            title,
+            generated: t.groupsIo.generatedOn.replace('{date}', new Date().toLocaleDateString()),
+            kinds: {
+              expense: t.groupsIo.expenses,
+              balance: t.groupsIo.balances,
+              settlement: t.groupsIo.settlements,
+              total: t.groupsIo.total,
+            },
+            colDate: t.groupsIo.colDate,
+            colDescription: t.groupsIo.colDescription,
+            colAmount: t.groupsIo.colAmount,
+            colFromTo: t.groupsIo.colFromTo,
+          },
+          language,
+          language === 'ar',
+        ),
+      );
     } catch (caught) {
+      if (format === 'pdf') {
+        setError(t.groupsIo.pdfFailed);
+        return;
+      }
       setError(
         friendlyError(caught, 'web.export.download', {
           fallback: t.errors.couldNotLoad,
@@ -51,6 +201,7 @@ function ExportGroup() {
       );
     } finally {
       setBusy(false);
+      setPreparingPdf(false);
     }
   };
 
@@ -62,25 +213,54 @@ function ExportGroup() {
         </div>
         <section className="panel">
           <p className="faint">{t.exportData.body}</p>
+          <fieldset className="list">
+            <legend>{t.groupsIo.include}</legend>
+            {(['expenses', 'balances', 'settlements'] as const).map((key) => (
+              <label className="item" key={key}>
+                <input type="checkbox" checked={include[key]} onChange={() => toggle(key)} />{' '}
+                {t.groupsIo[key]}
+              </label>
+            ))}
+          </fieldset>
           <div className="people">
             <button
               type="button"
               className="btn"
-              disabled={busy}
+              disabled={busy || none}
               onClick={() => void download('csv')}
             >
-              {busy ? t.exportData.working : t.exportData.csv}
+              {t.exportData.csv}
             </button>
             <button
               type="button"
               className="btn soft"
-              disabled={busy}
+              disabled={busy || none}
               onClick={() => void download('json')}
             >
               {t.exportData.json}
             </button>
+            <button
+              type="button"
+              className="btn"
+              disabled={busy || none}
+              onClick={() => void download('pdf')}
+            >
+              {preparingPdf ? t.groupsIo.preparingPdf : t.groupsIo.pdf}
+            </button>
+            <button
+              type="button"
+              className="btn soft"
+              disabled={busy || none}
+              onClick={() => void download('xlsx')}
+            >
+              {t.groupsIo.excel}
+            </button>
           </div>
-          {error ? <p className="error">{error}</p> : null}
+          {error ? (
+            <p className="error" role="alert">
+              {error}
+            </p>
+          ) : null}
         </section>
       </div>
       <aside className="detail" />

@@ -2,6 +2,7 @@ import { describe, expect, it } from 'vitest';
 
 import {
   billPayer,
+  billPaysLine,
   billWhen,
   compactAmount,
   monthProgress,
@@ -141,5 +142,15 @@ describe('compactAmount', () => {
     expect(compactAmount({ text: '₹1,200.50', lead: '₹1,200', trail: '', fraction: '50' })).toBe(
       '₹1,200.50',
     );
+  });
+});
+
+describe('billPaysLine', () => {
+  const t = { billPays: '{name} pays · {when}', billPaysYou: 'You pay · {when}' };
+  it('uses its own string when the payer is the viewer', () => {
+    expect(billPaysLine(t, 'You', 'day 10', 'You')).toBe('You pay · day 10');
+  });
+  it('keeps the name form for somebody else', () => {
+    expect(billPaysLine(t, 'Asha', 'day 10', 'You')).toBe('Asha pays · day 10');
   });
 });

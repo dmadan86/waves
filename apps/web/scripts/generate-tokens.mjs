@@ -46,7 +46,9 @@ const ui = (file) =>
   pathToFileURL(join(here, '..', '..', '..', 'packages', 'ui', 'src', file)).href;
 
 const { darkTheme, lightTheme } = await import(ui('themes.ts'));
-const { duration, iconSize, palette, radius, spacing, typography } = await import(ui('tokens.ts'));
+const { duration, easing, iconSize, palette, radius, spacing, typography } = await import(
+  ui('tokens.ts')
+);
 
 // Where to write. The committed path by default; a caller may name another,
 // which is how the freshness test generates a throwaway copy to compare
@@ -185,6 +187,9 @@ function scales() {
   }
   for (const [name, value] of Object.entries(duration)) {
     lines.push([`--w-duration-${name}`, `${value}ms`]);
+  }
+  for (const [name, value] of Object.entries(easing)) {
+    lines.push([`--w-ease-${kebab(name)}`, value]);
   }
 
   return lines;

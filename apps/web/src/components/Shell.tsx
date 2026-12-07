@@ -28,16 +28,21 @@
  * a group at the far end.
  */
 
-import { useEffect, useRef, useState, type ReactNode } from 'react';
+import { useEffect, useMemo, useRef, useState, ViewTransition, type ReactNode } from 'react';
 import Link from 'next/link';
+import { usePathname, useRouter } from 'next/navigation';
 import {
   Activity,
   ArrowLeftRight,
   Building2,
+  Keyboard,
+  Ellipsis,
   LayoutGrid,
   LogOut,
   Monitor,
   Moon,
+  PanelLeftClose,
+  PanelLeftOpen,
   Plus,
   Search,
   Settings as SettingsIcon,
@@ -53,6 +58,13 @@ import { useStrings } from '@/i18n-context';
 import { initialOf } from '@/lib/memberLabel';
 import { THEME_HIDDEN, useTheme, type ThemeChoice } from '@/lib/theme';
 import { WaveMark } from '@/components/WaveMark';
+import { CommandPalette, ShortcutsSheet } from '@/components/CommandPalette';
+import { shellStrings } from '@/i18n-shell';
+import { polishStrings } from '@/i18n-polish';
+import { paletteData, type PaletteData } from '@/lib/paletteData';
+import { toggleRail, useRailCollapsed } from '@/lib/railState';
+import { useShortcuts, useShortcutsEnabled, type ShortcutHandlers } from '@/lib/shortcuts';
+import { webHidden } from '@/lib/webFeatures';
 
 export enum Section {
   Overview = 'overview',
@@ -89,8 +101,7 @@ interface Destination {
 
 export function Shell({
   current,
-  query,
-  onQuery,
+  profileId,
   userName,
   avatarUrl,
   isGuest,
@@ -98,137 +109,236 @@ export function Shell({
   children,
 }: {
   current: Section;
-  query: string;
-  onQuery: (value: string) => void;
+  profileId: string;
   userName: string;
   avatarUrl: string | null;
   isGuest: boolean;
   onSignOut: () => void;
   children: ReactNode;
 }) {
-  const { t } = useStrings();
+  const { t, language } = useStrings();
+  const s = shellStrings(language);
+  const pl = polishStrings(language);
+  const router = useRouter();
+  const pathname = usePathname();
 
-  const nav: Destination[] = [
-    { key: Section.Overview, label: t.dash.nav.overview, href: '/', Icon: LayoutGrid },
-    { key: Section.Groups, label: t.groups.title, href: '/groups', Icon: Users },
-    { key: Section.Companies, label: t.company.list.title, href: '/companies', Icon: Building2 },
-    { key: Section.Activity, label: t.dash.nav.activity, href: '/activity', Icon: Activity },
-    { key: Section.Friends, label: t.dash.nav.friends, href: '/friends', Icon: UserRound },
-    { key: Section.Me, label: t.me.nav, href: '/me', Icon: Wallet },
-    { key: Section.Settle, label: t.dash.nav.settle, href: '/settle', Icon: ArrowLeftRight },
-    { key: Section.Settings, label: t.settings.title, href: '/settings', Icon: SettingsIcon },
-  ];
+  const nav: Destination[] = (
+    [
+      { key: Section.Overview, label: t.dash.nav.overview, href: '/', Icon: LayoutGrid },
+      { key: Section.Groups, label: t.groups.title, href: '/groups', Icon: Users },
+      { key: Section.Companies, label: t.company.list.title, href: '/companies', Icon: Building2 },
+      { key: Section.Activity, label: t.dash.nav.activity, href: '/activity', Icon: Activity },
+      { key: Section.Friends, label: t.dash.nav.friends, href: '/friends', Icon: UserRound },
+      { key: Section.Me, label: t.me.nav, href: '/me', Icon: Wallet },
+    ] as Destination[]
+  ).filter((item) => !webHidden(item.href));
+  const settle: Destination = {
+    key: Section.Settle,
+    label: s.settleUp,
+    href: '/settle',
+    Icon: ArrowLeftRight,
+  };
+  const settings: Destination = {
+    key: Section.Settings,
+    label: t.settings.title,
+    href: '/settings',
+    Icon: SettingsIcon,
+  };
 
-  // The five the bottom bar has room for. Settle, Companies and Activity are reached from the account
-  // menu at those widths, so nothing becomes unreachable.
-  const SPARE = [Section.Settle, Section.Companies, Section.Activity];
+  // Four fit the bottom bar beside "More", which carries the rest (and Settings).
+  const SPARE = [Section.Companies, Section.Activity];
   const tabs = nav.filter((item) => !SPARE.includes(item.key));
-  const spare = nav.filter((item) => SPARE.includes(item.key));
+  const spare = [...nav.filter((item) => SPARE.includes(item.key)), settle];
+  const more = [...spare, settings];
+
+  // The one primary action follows the page: inside a group it adds to that group.
+  const inGroup = /^\/g\/([^/]+)/.exec(pathname)?.[1];
+  const addHref = inGroup && inGroup !== 'add' ? `/g/${inGroup}/add` : '/add';
+
+  const collapsed = useRailCollapsed();
+
+  const [paletteOpen, setPaletteOpen] = useState(false);
+  const [helpOpen, setHelpOpen] = useState(false);
+  const enabled = useShortcutsEnabled();
+  const handlers = useMemo<ShortcutHandlers>(
+    () => ({
+      palette: () => setPaletteOpen(true),
+      help: () => setHelpOpen(true),
+      add: () => router.push(addHref),
+      newGroup: () => router.push('/new'),
+      go: (to) =>
+        router.push(
+          {
+            home: '/',
+            groups: '/groups',
+            friends: '/friends',
+            activity: '/activity',
+            settings: '/settings',
+          }[to],
+        ),
+    }),
+    [router, addHref],
+  );
+  useShortcuts(handlers, enabled);
+
+  const railTip = useRailTip();
+  const [recent, setRecent] = useState<PaletteData['groups']>([]);
+  useEffect(() => {
+    let live = true;
+    paletteData(profileId)
+      .then((d) => live && setRecent(d.groups.slice(0, 5)))
+      .catch(() => {});
+    return () => {
+      live = false;
+    };
+  }, [profileId]);
 
   return (
-    <div className="app">
-      {/*
-        The first thing a keyboard reaches, on every page.
-
-        Without it, somebody tabbing lands in the sidebar and has to walk the
-        whole of it — every section, the search box, the add button, the theme
-        switch, the account menu — before touching the page they opened. That
-        is the cost on *every* navigation, not once.
-
-        A plain anchor rather than a button, because moving focus to a landmark
-        is what a fragment link already does; `#main` is the landmark the shell
-        now names. It is invisible until focused, so the only person who ever
-        sees it is the one it is for.
-      */}
+    <div className="app" data-rail={collapsed ? 'collapsed' : 'open'}>
+      {/* First thing a keyboard reaches: jump past the rail to the page. */}
       <a className="skip-link" href="#main">
         {t.a11y.skipToContent}
       </a>
       <div className="app-shell">
-        <aside className="sidebar">
-          <div className="side-brand">
+        <aside className="sidebar" {...railTip.handlers}>
+          <Link href="/" className="side-brand" aria-label="Waves" data-tip="Waves">
             <span className="brand-mark" aria-hidden>
               <WaveMark size={20} />
             </span>
-            Waves
-          </div>
+            <span className="side-text">Waves</span>
+          </Link>
 
-          <nav className="side-nav">
+          <nav className="side-nav" aria-label={s.mainNav}>
             {nav.map(({ key, label, href, Icon }) => (
               <Link
                 key={key}
                 href={href}
                 className="side-link"
+                data-tip={label}
+                aria-label={label}
                 aria-current={key === current ? 'page' : undefined}
               >
                 <span className="side-ico" aria-hidden>
                   <Icon size={RAIL_ICON} strokeWidth={1.75} />
                 </span>
-                {label}
+                <span className="side-text">{label}</span>
               </Link>
             ))}
+
+            {recent.length > 0 ? (
+              <div className="side-recent" role="group" aria-label={s.recentGroups}>
+                <div className="side-label">{s.recentGroups}</div>
+                {recent.map((g) => (
+                  <Link
+                    key={g.id}
+                    href={`/g/${g.id}`}
+                    className="side-link side-group"
+                    data-tip={g.name}
+                    aria-label={g.name}
+                    aria-current={pathname === `/g/${g.id}` ? 'page' : undefined}
+                  >
+                    <span className="side-ico side-emoji" aria-hidden>
+                      {g.emoji ?? '💫'}
+                    </span>
+                    <span className="side-text">{g.name}</span>
+                  </Link>
+                ))}
+              </div>
+            ) : null}
           </nav>
+
+          <div className="side-foot">
+            {[settle, settings].map(({ key, label, href, Icon }) => (
+              <Link
+                key={key}
+                href={href}
+                className="side-link"
+                data-tip={label}
+                aria-label={label}
+                aria-current={key === current ? 'page' : undefined}
+              >
+                <span className="side-ico" aria-hidden>
+                  <Icon size={RAIL_ICON} strokeWidth={1.75} />
+                </span>
+                <span className="side-text">{label}</span>
+              </Link>
+            ))}
+            <button
+              type="button"
+              className="side-link side-toggle"
+              onClick={toggleRail}
+              aria-label={collapsed ? s.expandRail : s.collapseRail}
+              data-tip={collapsed ? s.expandRail : s.collapseRail}
+            >
+              <span className="side-ico" aria-hidden>
+                {collapsed ? (
+                  <PanelLeftOpen size={RAIL_ICON} strokeWidth={1.75} />
+                ) : (
+                  <PanelLeftClose size={RAIL_ICON} strokeWidth={1.75} />
+                )}
+              </span>
+              <span className="side-text">{s.collapseRail}</span>
+            </button>
+          </div>
         </aside>
 
         <div className="main-col">
           <header className="topbar">
-            {/* The brand only appears here once the rail has gone, so the bar
-                is not saying the app's name twice on a desktop. */}
             <span className="brand only-narrow" aria-hidden>
               <span className="brand-mark">
                 <WaveMark size={20} />
               </span>
             </span>
 
-            <label className="search">
+            {/* Not a text field: a button that opens the palette, so the box
+                never pretends to filter the page behind it. */}
+            <button
+              type="button"
+              className="search search-trigger"
+              onClick={() => setPaletteOpen(true)}
+              aria-label={s.search}
+              aria-keyshortcuts="Control+K Meta+K"
+            >
               <Search size={BAR_ICON} strokeWidth={1.75} aria-hidden />
-              <input
-                type="search"
-                value={query}
-                placeholder={t.dash.searchPlaceholder}
-                onChange={(event) => onQuery(event.target.value)}
-                aria-label={t.dash.searchPlaceholder}
-              />
-            </label>
+              <span className="search-text">{s.searchHint}</span>
+              <kbd className="search-kbd" aria-hidden>
+                ⌘K
+              </kbd>
+            </button>
 
-            {/*
-              The actions, as one group at the end of the bar.
-
-              They used to be four loose children after the search box, which in
-              a flex row means four things crowded against it and half a desktop
-              bar left empty. Grouping them is what lets the search have the
-              space between.
-            */}
             <div className="topbar-tools">
-              {/*
-                Starting a group. `/new` has existed since the browser could do
-                it at all and nothing outside the Groups page pointed at it, so
-                on every other screen the app could split a bill but not begin
-                one. The phone offers the same two things side by side on its
-                dashboard — the expense pill, and a disc that starts a group.
-              */}
               <Link
                 href="/new"
-                className="btn topbar-action"
-                title={t.groups.newGroup}
+                className="icon-btn"
+                title={`${t.groups.newGroup} (N)`}
                 aria-label={t.groups.newGroup}
               >
-                <UserRoundPlus size={BAR_ICON} strokeWidth={2} aria-hidden />
-                <span className="topbar-action-label">{t.groups.newGroup}</span>
+                <UserRoundPlus size={BAR_ICON} strokeWidth={1.75} aria-hidden />
               </Link>
 
-              {/* The one action a splitting app is for, on every page — no need
-                  to open a group first, since the picker at /add does that. */}
+              {/* The one primary action on every screen. */}
               <Link
-                href="/add"
+                href={addHref}
                 className="btn brand topbar-action"
-                title={t.dash.addExpense}
+                title={`${t.dash.addExpense} (A)`}
                 aria-label={t.dash.addExpense}
+                aria-keyshortcuts="A"
               >
                 <Plus size={BAR_ICON} strokeWidth={2.25} aria-hidden />
                 <span className="topbar-action-label">{t.dash.addExpense}</span>
               </Link>
 
               {THEME_HIDDEN ? null : <ThemeSwitch />}
+
+              <button
+                type="button"
+                className="icon-btn only-wide"
+                onClick={() => setHelpOpen(true)}
+                aria-label={s.shortcutsTitle}
+                title={`${s.shortcutsTitle} (?)`}
+              >
+                <Keyboard size={BAR_ICON} strokeWidth={1.75} aria-hidden />
+              </button>
 
               <Account
                 userName={userName}
@@ -240,14 +350,16 @@ export function Shell({
             </div>
           </header>
 
-          {/* The landmark every page was missing. Screen-reader users could
-              reach the navigation and the header by name and then had nothing
-              to jump to — the content was a div like any other. */}
-          <main id="main">{children}</main>
+          <ViewTransition default="none" enter="page" exit="page">
+            <ViewTransition default="page">
+              <main id="main">{children}</main>
+            </ViewTransition>
+          </ViewTransition>
         </div>
       </div>
 
-      <nav className="bottombar">
+      {railTip.tip}
+      <nav className="bottombar" aria-label={s.mainNav}>
         {tabs.map(({ key, label, href, Icon }) => (
           <Link
             key={key}
@@ -259,7 +371,138 @@ export function Shell({
             <span>{label}</span>
           </Link>
         ))}
+        <MoreTab items={more} current={current} label={pl.moreTab} menuLabel={pl.moreMenu} />
       </nav>
+
+      <CommandPalette
+        open={paletteOpen}
+        onClose={() => setPaletteOpen(false)}
+        profileId={profileId}
+      />
+      <ShortcutsSheet open={helpOpen} onClose={() => setHelpOpen(false)} />
+    </div>
+  );
+}
+
+/**
+ * A tooltip for the icon-only rail. One element for the whole rail, positioned
+ * from the link under the pointer or keyboard focus (the rail scrolls, so a
+ * pseudo-element would be clipped). It only appears where the label is hidden,
+ * is dismissed with Escape, and the links carry their own aria-label.
+ */
+function useRailTip() {
+  const [tip, setTip] = useState<{
+    text: string;
+    top: number;
+    side: 'left' | 'right';
+    at: number;
+  } | null>(null);
+  const show = (target: EventTarget | null) => {
+    const link = (target as HTMLElement | null)?.closest?.<HTMLElement>('[data-tip]');
+    const text = link?.dataset.tip;
+    const label = link?.querySelector<HTMLElement>('.side-text');
+    // A visible label is its own tooltip.
+    if (!link || !text || (label && getComputedStyle(label).display !== 'none'))
+      return setTip(null);
+    const rect = link.getBoundingClientRect();
+    const rtl = getComputedStyle(link).direction === 'rtl';
+    setTip({
+      text,
+      top: rect.top + rect.height / 2,
+      side: rtl ? 'right' : 'left',
+      at: rtl ? window.innerWidth - rect.left + 8 : rect.right + 8,
+    });
+  };
+  const hide = () => setTip(null);
+  useEffect(() => {
+    if (!tip) return;
+    const key = (event: KeyboardEvent) => event.key === 'Escape' && setTip(null);
+    document.addEventListener('keydown', key);
+    return () => document.removeEventListener('keydown', key);
+  }, [tip]);
+  return {
+    handlers: {
+      onMouseOver: (event: React.MouseEvent) => show(event.target),
+      onMouseLeave: hide,
+      onFocus: (event: React.FocusEvent) => {
+        if ((event.target as HTMLElement).matches(':focus-visible')) show(event.target);
+      },
+      onBlur: hide,
+    },
+    tip: tip ? (
+      <div
+        role="tooltip"
+        className="rail-tip"
+        style={{ top: tip.top, [tip.side === 'left' ? 'left' : 'right']: tip.at }}
+      >
+        {tip.text}
+      </div>
+    ) : null,
+  };
+}
+
+/** The bottom bar's fifth tab: the destinations that did not fit, and Settings. */
+function MoreTab({
+  items,
+  current,
+  label,
+  menuLabel,
+}: {
+  items: Destination[];
+  current: Section;
+  label: string;
+  menuLabel: string;
+}) {
+  const [open, setOpen] = useState(false);
+  const root = useRef<HTMLDivElement>(null);
+  const pathname = usePathname();
+  const [seen, setSeen] = useState(pathname);
+  if (seen !== pathname) {
+    setSeen(pathname);
+    setOpen(false);
+  }
+  useEffect(() => {
+    if (!open) return;
+    const away = (event: PointerEvent) => {
+      if (root.current && !root.current.contains(event.target as Node)) setOpen(false);
+    };
+    const key = (event: KeyboardEvent) => event.key === 'Escape' && setOpen(false);
+    document.addEventListener('pointerdown', away);
+    document.addEventListener('keydown', key);
+    return () => {
+      document.removeEventListener('pointerdown', away);
+      document.removeEventListener('keydown', key);
+    };
+  }, [open]);
+  return (
+    <div ref={root} className="more-tab">
+      <button
+        type="button"
+        className="tab-link"
+        aria-haspopup="menu"
+        aria-expanded={open}
+        aria-current={items.some((item) => item.key === current) ? 'page' : undefined}
+        onClick={() => setOpen((was) => !was)}
+      >
+        <Ellipsis size={TAB_ICON} strokeWidth={1.75} aria-hidden />
+        <span>{label}</span>
+      </button>
+      {open ? (
+        <div role="menu" aria-label={menuLabel} className="acct-menu more-menu">
+          {items.map(({ key, label: text, href, Icon }) => (
+            <Link
+              key={key}
+              href={href}
+              role="menuitem"
+              className="acct-item"
+              aria-current={key === current ? 'page' : undefined}
+            >
+              <Icon size={BAR_ICON} strokeWidth={1.75} aria-hidden />
+              {text}
+            </Link>
+          ))}
+        </div>
+      ) : null}
     </div>
   );
 }

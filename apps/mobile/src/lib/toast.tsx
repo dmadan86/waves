@@ -49,6 +49,8 @@ interface ToastValue {
     action?: { label: string; onPress: () => void },
     durationMs?: number,
   ) => void;
+  /** Take the line down now (an Undo that can no longer work). */
+  hide: () => void;
 }
 
 const ToastContext = createContext<ToastValue | null>(null);
@@ -83,7 +85,8 @@ export function ToastProvider({ children }: { children: ReactNode }) {
     [],
   );
 
-  const value = useMemo<ToastValue>(() => ({ show }), [show]);
+  const hide = useCallback((): void => setCurrent(null), []);
+  const value = useMemo<ToastValue>(() => ({ show, hide }), [show, hide]);
 
   return (
     <ToastContext.Provider value={value}>
@@ -105,7 +108,7 @@ export function useToast(): ToastValue {
   return value ?? NO_TOAST;
 }
 
-const NO_TOAST: ToastValue = { show: () => {} };
+const NO_TOAST: ToastValue = { show: () => {}, hide: () => {} };
 
 type ActionToastProps = ComponentProps<typeof Toast> & {
   action?: { label: string; onPress: () => void };

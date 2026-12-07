@@ -46,7 +46,7 @@ beforeEach(() => {
 });
 
 describe('reading the flag table', () => {
-  it('maps rows to flags, and an unreadable table to no flags at all', async () => {
+  it('maps rows to flags, and an unreadable table to an error rather than no flags', async () => {
     useFlagVariant('x');
     const { queryFn, queryKey, staleTime } = env.options!;
     expect(queryKey).toEqual(['feature-flags']);
@@ -65,7 +65,7 @@ describe('reading the flag table', () => {
     await expect(queryFn()).resolves.toEqual([]);
 
     env.table = { data: null, error: { message: 'denied' } };
-    await expect(queryFn()).resolves.toEqual([]);
+    await expect(queryFn()).rejects.toThrow('denied');
   });
 });
 

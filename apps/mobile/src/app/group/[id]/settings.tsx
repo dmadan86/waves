@@ -8,7 +8,6 @@ import {
   Platform,
   Pressable,
   StyleSheet,
-  ScrollView,
   TextInput,
   View,
 } from 'react-native';
@@ -136,6 +135,7 @@ import { PersonAvatar } from '@/components/PersonAvatar';
 import { OverflowMenu, type OverflowMenuItem } from '@/components/OverflowMenu';
 import { useRowAnchors } from '@/lib/useOverflowAnchor';
 import { settleHref } from '@/lib/groupTab';
+import { StatusScrollView } from '@/components/standard/StatusScrollView';
 
 /** One entry in a member's ⋮ menu. */
 interface MemberAction {
@@ -1157,7 +1157,7 @@ function GroupSettingsScreen() {
 
   return (
     <View style={{ flex: 1, backgroundColor: theme.color.bg }}>
-      <ScrollView
+      <StatusScrollView
         style={{ flex: 1 }}
         contentContainerStyle={{ paddingBottom: clearance }}
         keyboardShouldPersistTaps="handled"
@@ -1795,7 +1795,7 @@ function GroupSettingsScreen() {
             </View>
           ) : null}
         </View>
-      </ScrollView>
+      </StatusScrollView>
 
       {isCompany && isAdmin ? (
         <Sheet
@@ -1907,7 +1907,7 @@ function GroupSettingsScreen() {
         amount={format(
           money(
             ledger.myBalance < 0n ? -ledger.myBalance : ledger.myBalance,
-            currency as CurrencyCode,
+            ledger.myCurrency as CurrencyCode,
           ),
           { locale },
         )}

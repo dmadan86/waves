@@ -1,5 +1,4 @@
 import { useLocalSearchParams } from 'expo-router';
-import { ScrollView } from 'react-native';
 
 import { Screen, useTheme } from '@waves/ui';
 
@@ -11,6 +10,7 @@ import { useCompanyEntries, useCompanySuspended } from '@/data/companyEntries';
 import { useCompanyVendors } from '@/data/companyVendors';
 import { useStrings } from '@/i18n';
 import { useBottomClearance } from '@/lib/clearance';
+import { StatusScrollView } from '@/components/standard/StatusScrollView';
 
 /** The vendors dashboard (linked from the company bar and the More screen). */
 export default function CompanyVendorsScreen() {
@@ -42,7 +42,7 @@ export default function CompanyVendorsScreen() {
   ];
   return (
     <Screen edges={[]}>
-      <ScrollView
+      <StatusScrollView
         refreshControl={refresh}
         showsVerticalScrollIndicator={false}
         keyboardShouldPersistTaps="handled"
@@ -59,7 +59,7 @@ export default function CompanyVendorsScreen() {
         <DashBody>
           <VendorsTab groupId={id} />
         </DashBody>
-      </ScrollView>
+      </StatusScrollView>
     </Screen>
   );
 }

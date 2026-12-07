@@ -9,4 +9,11 @@ import { asCaller, asService, serveWithCors } from '../_shared/auth.ts';
 import { enforceRateLimit } from '../_shared/rateLimit.ts';
 import { handleInviteAccept } from './handler.ts';
 
-serveWithCors((request) => handleInviteAccept(request, { asCaller, asService, enforceRateLimit }));
+serveWithCors((request) =>
+  handleInviteAccept(request, {
+    asCaller,
+    asService,
+    enforceRateLimit,
+    claimSecret: Deno.env.get('CLAIM_TOKEN_SECRET'),
+  }),
+);

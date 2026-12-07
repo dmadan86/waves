@@ -1,6 +1,6 @@
 import { useState } from 'react';
 import { useLocalSearchParams } from 'expo-router';
-import { ScrollView, View } from 'react-native';
+import { View } from 'react-native';
 import { Screen, useTheme } from '@waves/ui';
 import { ScenicBody, ScenicHeader, SegmentedPills } from '@/components/standard';
 import { SuspendedBanner } from '@/components/company/SuspendedBanner';
@@ -27,6 +27,7 @@ import { todayIso } from '@/data/personal';
 import { useStrings } from '@/i18n';
 import { router } from '@/lib/navigation';
 import { useBottomClearance } from '@/lib/clearance';
+import { StatusScrollView } from '@/components/standard/StatusScrollView';
 
 type Filter = 'all' | CalendarKind;
 export default function CompanyCalendarScreen() {
@@ -63,7 +64,7 @@ export default function CompanyCalendarScreen() {
   };
   return (
     <Screen edges={[]}>
-      <ScrollView
+      <StatusScrollView
         contentContainerStyle={{ paddingBottom: clearance + theme.spacing.lg }}
         showsVerticalScrollIndicator={false}
       >
@@ -107,7 +108,7 @@ export default function CompanyCalendarScreen() {
             onOpenHoliday={access.isOwner ? setHoliday : undefined}
           />
         </ScenicBody>
-      </ScrollView>
+      </StatusScrollView>
       <CalendarChooserSheet
         groupId={id}
         visible={chooser}

@@ -9,6 +9,8 @@ import { change, mockBackend, signInAs, type SentMutation } from './support/comp
  * function stubbed by its contract. No real account or project is touched.
  */
 
+test.skip(true, 'Personal is hidden on the web (WEB_PERSONAL in lib/webFeatures)');
+
 const ME = '44444444-4444-4444-8444-444444444444';
 const SCOPE = `${ME}:personal`;
 const SUPABASE = 'https://example.supabase.co';

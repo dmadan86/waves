@@ -5,9 +5,20 @@ import {
   View,
   type AccessibilityRole,
   type AccessibilityState,
+  type GestureResponderEvent,
   type ViewStyle,
 } from 'react-native';
-import { directionalIcon, iconSize, Row, Text, useTheme, type TextTone } from '@waves/ui';
+import {
+  AnimatedPressable,
+  directionalIcon,
+  iconSize,
+  Row,
+  Text,
+  usePressScale,
+  usePressWash,
+  useTheme,
+  type TextTone,
+} from '@waves/ui';
 
 /** Leading tile / avatar size of every list row. Build avatars and icon tiles at this size. */
 export const LIST_TILE = 44;
@@ -48,21 +59,26 @@ export function ListPill({
   filled?: boolean;
 }) {
   const theme = useTheme();
+  const { scaleStyle, handlers } = usePressScale();
   return (
-    <Pressable
+    <AnimatedPressable
+      {...handlers}
       accessibilityRole="button"
       accessibilityLabel={accessibilityLabel ?? label}
       disabled={disabled}
       onPress={onPress}
       hitSlop={6}
-      style={({ pressed }) => ({
-        paddingHorizontal: theme.spacing.md,
-        minHeight: 32,
-        borderRadius: theme.radius.pill,
-        justifyContent: 'center',
-        backgroundColor: filled ? theme.color.brand : theme.color.brandSoft,
-        opacity: pressed || disabled ? 0.6 : 1,
-      })}
+      style={[
+        {
+          paddingHorizontal: theme.spacing.md,
+          minHeight: 32,
+          borderRadius: theme.radius.pill,
+          justifyContent: 'center',
+          backgroundColor: filled ? theme.color.brand : theme.color.brandSoft,
+          opacity: disabled ? 0.6 : 1,
+        },
+        scaleStyle,
+      ]}
     >
       <Text
         variant="caption"
@@ -70,7 +86,7 @@ export function ListPill({
       >
         {label}
       </Text>
-    </Pressable>
+    </AnimatedPressable>
   );
 }
 
@@ -97,6 +113,7 @@ export function ListItem({
   stackTrailing = false,
   chevron = false,
   onPress,
+  onLongPress,
   divider = false,
   position,
   strong = false,
@@ -133,6 +150,8 @@ export function ListItem({
   stackTrailing?: boolean;
   chevron?: boolean;
   onPress?: () => void;
+  /** Press and hold: a row's own menu (duplicate, delete) or a selection. Always a second way in, never the only one. */
+  onLongPress?: (event: GestureResponderEvent) => void;
   /** A hairline above the row: every row but the first of a card. */
   divider?: boolean;
   /**
@@ -153,6 +172,7 @@ export function ListItem({
   testID?: string;
 }) {
   const theme = useTheme();
+  const { wash, handlers } = usePressWash();
   const frame: ViewStyle = {
     flexDirection: 'row',
     alignItems: 'center',
@@ -269,15 +289,17 @@ export function ListItem({
           accessibilityHint={accessibilityHint}
           disabled={!onPress || disabled}
           onPress={onPress}
-          style={({ pressed }) => ({
+          onLongPress={onLongPress}
+          {...handlers}
+          style={{
             flex: 1,
             minWidth: 0,
             flexDirection: 'row',
             alignItems: 'center',
             gap: theme.spacing.md,
-            opacity: pressed ? 0.6 : 1,
-          })}
+          }}
         >
+          {wash}
           {body}
         </Pressable>
         {stackTrailing ? (
@@ -317,8 +339,11 @@ export function ListItem({
       disabled={!onPress || disabled}
       testID={testID}
       onPress={onPress}
-      style={({ pressed }) => ({ ...frame, opacity: pressed ? 0.6 : 1 })}
+      onLongPress={onLongPress}
+      {...handlers}
+      style={frame}
     >
+      {wash}
       {body}
       {chevronNode}
     </Pressable>

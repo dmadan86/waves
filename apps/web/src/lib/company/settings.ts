@@ -197,3 +197,46 @@ export function logoPath(groupId: string, mimeType: string): string {
   const ext = /png/i.test(mimeType) ? 'png' : /webp/i.test(mimeType) ? 'webp' : 'jpg';
   return `${groupId}/logo.${ext}`;
 }
+
+// ── working capital and company caps ─────────────────────────────────────────
+
+/** One auditable top-up (`in`) or take-out (`out`), as the phone writes it. */
+export function newCapitalRule(
+  id: string,
+  amountMinor: bigint,
+  direction: 'in' | 'out',
+  by: string | null,
+  at: string,
+): CompanyPolicyRule {
+  return {
+    id,
+    type: 'capital',
+    limitMinor: amountMinor.toString(),
+    direction,
+    effect: 'warn',
+    by,
+    at,
+  };
+}
+
+export type CapPreset = '1' | '3' | 'week' | 'month' | 'year' | 'n';
+
+/** A company-wide cap; null when the amount or the day count is not usable. */
+export function newCapRule(
+  id: string,
+  amountMinor: bigint,
+  preset: CapPreset,
+  everyN: number,
+): CompanyPolicyRule | null {
+  const days = preset === '1' ? 1 : preset === '3' ? 3 : preset === 'n' ? Math.floor(everyN) : null;
+  if (amountMinor <= 0n) return null;
+  if (days !== null && !(Number.isFinite(days) && days >= 1 && days <= 9999)) return null;
+  return {
+    id,
+    type: 'company_cap',
+    limitMinor: amountMinor.toString(),
+    period: days === null ? (preset as 'week' | 'month' | 'year') : 'days',
+    ...(days === null ? {} : { days }),
+    effect: 'warn',
+  };
+}

@@ -12,19 +12,9 @@
 
 import { useCallback, useEffect, useRef, useState } from 'react';
 
-import Ionicons from '@expo/vector-icons/Ionicons';
 import { ScrollView, View } from 'react-native';
 
-import {
-  Button,
-  EmptyState,
-  iconSize,
-  Row,
-  Screen,
-  Text,
-  useTabBarClearance,
-  useTheme,
-} from '@waves/ui';
+import { Screen, useTabBarClearance, useTheme } from '@waves/ui';
 
 import { PersonalToday } from '@/components/personal/PersonalToday';
 import { ResumeVehicleMoves } from '@/components/wealth/ResumeVehicleMoves';
@@ -54,8 +44,6 @@ import { router } from '@/lib/navigation';
 import { useSync } from '@/sync';
 import { useStrings } from '@/i18n';
 
-const HERO_GLYPH = 'wallet-outline' as const;
-
 /**
  * The account wall stands outside the ledger, not inside it: a guest session
  * cannot be signed back into, so a year of private spending kept under one is a
@@ -74,7 +62,7 @@ function MeLedger() {
   const clearance = useTabBarClearance();
   const { t } = useStrings();
   const deviceCurrency = useDefaultCurrency();
-  const { hydrated, hasSynced } = useSync();
+  const { hydrated } = useSync();
   // Name and currency survive an offline cold start (display only).
   const displayProfile = useProfileForDisplay();
   const ledger = usePersonalLedger();
@@ -146,32 +134,10 @@ function MeLedger() {
     if (ownerId) void rememberPersonalIntroSeen(ownerId);
   }, [ownerId]);
 
-  // Nothing in the section at all — no entry, no recurring rule, no loan, no
-  // budget — and the mirror has finished loading, so that is the truth of it
-  // rather than a screen caught mid-hydration. A month of zeroes is a form to
-  // fill in with no reason attached; the first run says the promise instead,
-  // and everything below comes back the moment there is one record to draw.
-  // hasSynced: after a sign-in the mirror is empty until the first pull lands.
-  const blank =
-    hydrated &&
-    hasSynced &&
-    ledger.txns.length === 0 &&
-    ledger.recurrings.length === 0 &&
-    ledger.loans.length === 0 &&
-    ledger.budgets.length === 0;
   // The intro stays at the same place in the tree whichever branch shows: when
   // the first sync turns a loading tab blank, unmounting a visible Modal on
   // Android left an orphaned window on screen that no tap could close.
   const intro = <PersonalIntro visible={introOpen} onDone={closeIntro} />;
-  if (blank) {
-    return (
-      <>
-        <PersonalFirstRun t={t} />
-        {intro}
-      </>
-    );
-  }
-
   return (
     <>
       <Screen edges={[]}>
@@ -190,70 +156,6 @@ function MeLedger() {
       </Screen>
       {intro}
     </>
-  );
-}
-
-// ──────────────────────────────────────────────────────────────── body ──
-
-/**
- * The first run: the section with nothing in it yet.
- *
- * A private ledger asks for real work — every entry is typed by hand — so the
- * empty screen has to be worth the first one. It leads with what the month's
- * figures would eventually say ("see what you keep each month") rather than
- * with the figures themselves at zero, keeps the same saturated panel so the
- * tab is recognisably itself, and offers the three doors in the order a person
- * needs them: spend, earn, and the recurring rules that mean salary and rent
- * post themselves from here on.
- *
- * The privacy line stays, and stays early: the one question anybody has about
- * a personal ledger inside a bill-splitting app is who else can see it.
- */
-
-function PersonalFirstRun({ t }: { t: ReturnType<typeof useStrings>['t'] }) {
-  const theme = useTheme();
-  const clearance = useTabBarClearance();
-  return (
-    <Screen edges={[]}>
-      <PersonalTabHeader />
-      <ScrollView
-        style={{ flex: 1 }}
-        contentContainerStyle={{ paddingBottom: clearance }}
-        showsVerticalScrollIndicator={false}
-      >
-        <View style={{ paddingHorizontal: theme.spacing.xl, gap: theme.spacing.xl }}>
-          <EmptyState
-            icon={<Ionicons name={HERO_GLYPH} size={iconSize.xxl} color={theme.color.brand} />}
-            title={t.personal.introTitle}
-            body={t.personal.introBody}
-            action={
-              <Button
-                label={t.personalSetup.title}
-                variant="secondary"
-                onPress={() => router.push('/personal/setup')}
-              />
-            }
-          />
-          <PrivateNote />
-        </View>
-      </ScrollView>
-    </Screen>
-  );
-}
-
-/** A quiet reassurance, on every state of the tab: this ledger is nobody
- *  else's. The one question a private ledger inside a shared-expense app has to
- *  answer, so it is answered whether or not there is anything in it yet. */
-function PrivateNote() {
-  const theme = useTheme();
-  const { t } = useStrings();
-  return (
-    <Row style={{ justifyContent: 'center', gap: theme.spacing.xs }}>
-      <Ionicons name="lock-closed-outline" size={iconSize.xs} color={theme.color.textFaint} />
-      <Text variant="micro" tone="faint">
-        {t.personal.privateNote}
-      </Text>
-    </Row>
   );
 }
 

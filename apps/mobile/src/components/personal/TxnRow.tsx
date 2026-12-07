@@ -8,11 +8,14 @@
 
 import type { ReactNode } from 'react';
 
-import { useTheme } from '@waves/ui';
+import { useWindowDimensions, View } from 'react-native';
+
+import { Row, Text, useTheme } from '@waves/ui';
 import type { CurrencyCode } from '@waves/core';
 
 import { CategoryBadge } from '@/components/Category';
 import { LIST_TILE, ListItem } from '@/components/standard';
+import { actionBelowName } from '@/lib/actionBelowName';
 import { useWealthMoney } from '@/components/wealth/parts';
 
 /** The one minus glyph (U+2212): wider than a hyphen, the same width as the plus. */
@@ -32,11 +35,15 @@ export function TxnRow({
   trailing,
   chevron,
   onPress,
+  onLongPress,
+  selected,
   divider,
   position,
   accessibilityLabel,
   titleAccessory,
   leading,
+  action,
+  titleLines,
 }: {
   category: string | null | undefined;
   /** The entry's own words, for the specific icon. Always pass it when there is one. */
@@ -55,15 +62,24 @@ export function TxnRow({
   trailing?: ReactNode;
   chevron?: boolean;
   onPress?: () => void;
+  onLongPress?: () => void;
+  /** Set while rows are being selected: the row is a checkbox, ticked or not. */
+  selected?: boolean;
   divider?: boolean;
   position?: 'first' | 'middle' | 'last' | 'only';
   accessibilityLabel?: string;
   titleAccessory?: ReactNode;
   /** Replaces the category badge (a rent tile, a vehicle). */
   leading?: ReactNode;
+  /** A compact button under the amount (Mark paid): the amount then sits in the trailing column. */
+  action?: ReactNode;
+  /** Lines the name may wrap to (default one). */
+  titleLines?: number;
 }) {
   const theme = useTheme();
   const fmt = useWealthMoney();
+  const { fontScale } = useWindowDimensions();
+  const below = Boolean(action) && actionBelowName(fontScale);
   const signed = `${income ? '+' : MINUS}${fmt(amount < 0n ? -amount : amount, currency)}`;
   const ink = paused
     ? theme.color.textMuted
@@ -78,6 +94,9 @@ export function TxnRow({
         accessibilityLabel ?? `${title}, ${signed}${caption ? `, ${caption}` : ''}`
       }
       onPress={onPress}
+      onLongPress={onLongPress}
+      accessibilityRole={selected === undefined ? undefined : 'checkbox'}
+      accessibilityState={selected === undefined ? undefined : { checked: selected }}
       divider={divider}
       position={position}
       chevron={chevron}
@@ -94,12 +113,52 @@ export function TxnRow({
       title={title}
       titleColor={paused ? theme.color.textMuted : undefined}
       titleAccessory={titleAccessory}
-      subtitle={subtitle}
-      amount={signed}
+      titleLines={titleLines}
+      subtitle={
+        below ? (
+          <>
+            {subtitle ? (
+              <Text variant="caption" tone="muted" numberOfLines={1}>
+                {subtitle}
+              </Text>
+            ) : null}
+            {/* A money figure is never cut: it keeps its width, and the action wraps below it. */}
+            <Row
+              style={{
+                alignItems: 'center',
+                justifyContent: 'space-between',
+                flexWrap: 'wrap',
+                columnGap: theme.spacing.sm,
+                rowGap: theme.spacing.xs,
+              }}
+            >
+              <Text style={{ fontWeight: '700', color: ink, flexShrink: 0 }}>{signed}</Text>
+              {action}
+            </Row>
+          </>
+        ) : (
+          subtitle
+        )
+      }
+      amount={action ? undefined : signed}
       amountColor={ink}
-      caption={caption}
+      caption={action ? undefined : caption}
       captionColor={overdue && !paused ? theme.color.negativeText : undefined}
-      trailing={trailing}
+      trailing={
+        action && !below ? (
+          <Row style={{ alignItems: 'center', gap: theme.spacing.xs }}>
+            <View style={{ alignItems: 'flex-end', gap: theme.spacing.xs, flexShrink: 0 }}>
+              <Text numberOfLines={1} style={{ fontWeight: '700', color: ink }}>
+                {signed}
+              </Text>
+              {action}
+            </View>
+            {trailing}
+          </Row>
+        ) : (
+          trailing
+        )
+      }
     />
   );
 }

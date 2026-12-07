@@ -77,6 +77,8 @@ export function computeLedger(
   convertToGroupCurrency = false,
   /** Members who are not on Waves: never a middleman in the plan. */
   ghosts: ReadonlySet<MemberId> = new Set(),
+  /** The group's `simplify_debts`. Off means the real pairwise debts, not a reduced plan. */
+  simplifyDebts = true,
 ): GroupLedger {
   // The one conversion rule every reader shares (core's `toLedgerSnapshots`).
   const snapshots = toLedgerSnapshots(expenses.map(toExpenseSnapshot), {
@@ -93,10 +95,17 @@ export function computeLedger(
     // answer; it is simply not this view's job to add them together (ADR-003).
     balances: balances.get(currency as CurrencyCode) ?? new Map(),
     net: balances,
-    transfers: simplifyKeepingGhostsDirect(
-      balances,
-      ghosts.size > 0 ? computePairwiseBalances(snapshots, settlementSnapshots) : [],
-      ghosts,
-    ),
+    transfers: simplifyDebts
+      ? simplifyKeepingGhostsDirect(
+          balances,
+          ghosts.size > 0 ? computePairwiseBalances(snapshots, settlementSnapshots) : [],
+          ghosts,
+        )
+      : computePairwiseBalances(snapshots, settlementSnapshots).map((edge) => ({
+          from: edge.from,
+          to: edge.to,
+          currency: edge.currency,
+          amount: edge.amount,
+        })),
   };
 }

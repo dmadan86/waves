@@ -1,0 +1,22 @@
+# A's last step of the voice scenario (run after duplicate-member-create-group.yaml and
+# duplicate-member-voice-join-b.yaml; run-maestro.sh chains the three). A sees B's ask,
+# confirms it, and Members shows three people with no duplicate Joseph.
+#
+#   maestro test --env GROUP_ID=<id> --env E2E_EMAIL=... --env E2E_PASSWORD=... \
+#     e2e/duplicate-member-voice-join.yaml
+appId: app.waves.mobile
+---
+- runFlow: login.yaml
+- openLink: 'waves:///group/${GROUP_ID}/members'
+- extendedWaitUntil:
+    visible: 'Waiting to join'
+    timeout: 30000
+- assertVisible: '.*says they are Joseph.*'
+- tapOn: 'Confirm'
+- extendedWaitUntil:
+    notVisible: 'Waiting to join'
+    timeout: 20000
+# You, Vivian Anthony and Salath Joseph: the placeholder became him, nobody was added.
+- assertVisible: 'Salath Joseph'
+- assertVisible: 'Vivian Anthony'
+- assertNotVisible: 'Joseph'

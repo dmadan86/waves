@@ -13,6 +13,7 @@
 import { useEffect, useMemo, useState } from 'react';
 import Image from 'next/image';
 import Link from 'next/link';
+import { Users } from 'lucide-react';
 
 import {
   groupLabel,
@@ -21,6 +22,7 @@ import {
   type BalanceRow,
   type GroupRow,
   type MemberRow,
+  type PersonBalanceRow,
 } from '@waves/api-client';
 import { totalsByCurrency, type CurrencyTotals } from '@waves/core';
 
@@ -28,12 +30,17 @@ import scenicHero from '@/assets/scenic-hero.webp';
 import scenicNight from '@/assets/scenic-hero-night.webp';
 import { waves } from '@/lib/waves';
 import { SkeletonRows } from '@/components/Skeleton';
-import { money } from '@/lib/money';
+import { EmptyState } from '@/components/EmptyState';
+import { PageHeader } from '@/components/PageHeader';
+import { ValueTick } from '@/components/ValueTick';
+import { money, signedMoney } from '@/lib/money';
 import { activityAmount, describeActivity, VerbIcon, type ExpenseFigures } from '@/lib/activity';
 import { buildFeed, loadFeedExtras } from '@/lib/globalFeed';
-import { plural } from '@/i18n';
+import { fill, plural } from '@/i18n';
 import { useStrings } from '@/i18n-context';
 import { friendlyError } from '@/lib/errors';
+import { Eye, EyeOff } from 'lucide-react';
+import { rankNeeds } from '@/lib/needsYou';
 
 interface GroupNet {
   group: GroupRow;
@@ -55,6 +62,29 @@ export function Overview({ profileId, query }: { profileId: string; query: strin
   const [names, setNames] = useState<ReadonlyMap<string, string>>(new Map());
   const [figures, setFigures] = useState<ExpenseFigures>(new Map());
   const [error, setError] = useState<string | null>(null);
+  const [people, setPeople] = useState<PersonBalanceRow[]>([]);
+  // Storage can be blocked (private window); the eye then just forgets. The page
+  // only draws after its data loads on the client, so reading it here is safe.
+  const [hidden, setHidden] = useState(() => {
+    try {
+      return (
+        typeof localStorage !== 'undefined' && localStorage.getItem('waves.hideBalances') === '1'
+      );
+    } catch {
+      return false;
+    }
+  });
+  const toggleHidden = () => {
+    const next = !hidden;
+    setHidden(next);
+    try {
+      localStorage.setItem('waves.hideBalances', next ? '1' : '0');
+    } catch {
+      /* not persisted */
+    }
+  };
+  const shownMoney = (minor: bigint, currency: string) =>
+    hidden ? t.groupsList.hiddenAmount : money(minor, currency, locale);
 
   useEffect(() => {
     let active = true;
@@ -73,6 +103,11 @@ export function Overview({ profileId, query }: { profileId: string; query: strin
         setMembersByGroup(m);
         setActivity(a);
         setPendingGroups(new Set(pending.map((row) => row.group_id)));
+        // Additive: without it the Needs you list just shows group payments.
+        waves
+          .peopleBalances()
+          .then((rows) => active && setPeople(rows))
+          .catch(() => undefined);
         // Comments and expense names are additions: losing them keeps the plain feed.
         try {
           const extras = await loadFeedExtras(a);
@@ -179,6 +214,9 @@ export function Overview({ profileId, query }: { profileId: string; query: strin
     );
   }, [activity, query, profileId, names]);
 
+  const needs = rankNeeds(people, 5);
+  const pendingList = groups.filter((group) => pendingGroups.has(group.id));
+
   if (loading) {
     return <OverviewSkeleton />;
   }
@@ -197,9 +235,20 @@ export function Overview({ profileId, query }: { profileId: string; query: strin
     <div className="app-body">
       <ScenicBand />
       <div className="app-main">
-        <div className="page-head">
-          <h1>{t.dash.overviewTitle}</h1>
-        </div>
+        <PageHeader
+          title={t.dash.overviewTitle}
+          actions={
+            <button
+              type="button"
+              className="icon-btn"
+              aria-pressed={hidden}
+              aria-label={hidden ? t.groupsList.showBalance : t.groupsList.hideBalance}
+              onClick={toggleHidden}
+            >
+              {hidden ? <EyeOff size={18} aria-hidden /> : <Eye size={18} aria-hidden />}
+            </button>
+          }
+        />
 
         {/* One dominant answer instead of four boxes of equal weight: are you
             up, down, or square. The per-group rows below carry the detail. */}
@@ -210,7 +259,9 @@ export function Overview({ profileId, query }: { profileId: string; query: strin
                 {heroTop.net > 0n ? t.dash.youGetBack : t.dash.youNeedToPay}
               </div>
               <div className="hero-amount">
-                {money(heroTop.net < 0n ? -heroTop.net : heroTop.net, heroTop.currency, locale)}
+                <ValueTick
+                  text={shownMoney(heroTop.net < 0n ? -heroTop.net : heroTop.net, heroTop.currency)}
+                />
               </div>
               {heroRest > 0 ? (
                 <div className="hero-extra">{plural(locale, heroRest, t.dash.moreCurrencies)}</div>
@@ -223,12 +274,59 @@ export function Overview({ profileId, query }: { profileId: string; query: strin
           )
         ) : null}
 
+        {needs.length > 0 || pendingList.length > 0 ? (
+          <section className="panel">
+            <div className="panel-head">
+              <h2>{t.groupsList.needsYou}</h2>
+            </div>
+            <div className="list">
+              {pendingList.map((group) => (
+                <Link key={group.id} href={`/settle?group=${group.id}`} className="item">
+                  <span className="unread-dot" aria-hidden />
+                  <span className="grow">
+                    <span className="title">
+                      {fill(t.groupsList.pendingConfirm, {
+                        group: group.name?.trim() || t.join.aGroup,
+                      })}
+                    </span>
+                  </span>
+                </Link>
+              ))}
+              {needs.map((need) => (
+                <Link
+                  key={`${need.key}-${need.currency}`}
+                  href={`/friends/${encodeURIComponent(need.key)}`}
+                  className="item"
+                >
+                  <span className="grow">
+                    <span className="title">
+                      {fill(need.collect ? t.groupsList.nameOwesYou : t.groupsList.youOweName, {
+                        name: need.name,
+                      })}
+                    </span>
+                    <span className="meta">
+                      {need.collect ? t.groupsList.collect : t.groupsList.pay}
+                    </span>
+                  </span>
+                  <span className={`amount ${need.collect ? 'pos' : 'neg'}`}>
+                    {shownMoney(need.amount, need.currency)}
+                  </span>
+                </Link>
+              ))}
+            </div>
+          </section>
+        ) : null}
+
         <section className="panel">
           <div className="panel-head">
             <h2>{t.dash.yourGroups}</h2>
           </div>
           {filtered.length === 0 ? (
-            <p className="muted">{t.dash.noGroups}</p>
+            <EmptyState
+              Icon={Users}
+              title={t.dash.noGroups}
+              action={{ label: t.groups.newGroup, href: '/new' }}
+            />
           ) : (
             <div className="list">
               {filtered.map((entry) => {
@@ -259,14 +357,20 @@ export function Overview({ profileId, query }: { profileId: string; query: strin
                     {entry.pending ? (
                       <span className="unread-dot" role="img" aria-label={t.settle.pendingHead} />
                     ) : null}
-                    <NetAmount total={top} locale={locale} settledLabel={t.dash.settledUp} />
+                    <NetAmount
+                      total={top}
+                      locale={locale}
+                      settledLabel={t.dash.settledUp}
+                      hidden={hidden ? t.groupsList.hiddenAmount : null}
+                    />
                   </Link>
                 );
               })}
             </div>
           )}
         </section>
-
+      </div>
+      <aside className="detail home-panel" aria-label={t.dash.recentActivity}>
         <section className="panel">
           <div className="panel-head">
             <h2>{t.dash.recentActivity}</h2>
@@ -275,7 +379,7 @@ export function Overview({ profileId, query }: { profileId: string; query: strin
             <p className="muted">{t.dash.noActivity}</p>
           ) : (
             <div className="list">
-              {filteredActivity.slice(0, 6).map((entry) => {
+              {filteredActivity.slice(0, 8).map((entry) => {
                 const figure = activityAmount(entry, figures);
                 return (
                   <div key={entry.id} className="item" style={{ cursor: 'default' }}>
@@ -299,7 +403,7 @@ export function Overview({ profileId, query }: { profileId: string; query: strin
             </div>
           )}
         </section>
-      </div>
+      </aside>
     </div>
   );
 }
@@ -308,8 +412,21 @@ export function Overview({ profileId, query }: { profileId: string; query: strin
 function ScenicBand() {
   return (
     <div className="scenic" aria-hidden>
-      <Image className="scenic-day" src={scenicHero} alt="" fill priority sizes="100vw" />
-      <Image className="scenic-night" src={scenicNight} alt="" fill sizes="100vw" />
+      <Image
+        className="scenic-day"
+        src={scenicHero}
+        alt=""
+        fill
+        priority
+        sizes="(min-width: 1280px) 900px, 100vw"
+      />
+      <Image
+        className="scenic-night"
+        src={scenicNight}
+        alt=""
+        fill
+        sizes="(min-width: 1280px) 900px, 100vw"
+      />
     </div>
   );
 }
@@ -350,19 +467,21 @@ function NetAmount({
   total,
   locale,
   settledLabel,
+  hidden,
 }: {
   total: CurrencyTotals | null;
   locale: string;
   settledLabel: string;
+  hidden: string | null;
 }) {
   if (!total || total.net === 0n) {
     return <span className="amount zero">{settledLabel}</span>;
   }
+  if (hidden) return <span className="amount zero">{hidden}</span>;
   const positive = total.net > 0n;
   return (
     <span className={`amount ${positive ? 'pos' : 'neg'}`}>
-      {positive ? '+' : '−'}
-      {money(total.net < 0n ? -total.net : total.net, total.currency, locale)}
+      {signedMoney(total.net, total.currency, locale)}
     </span>
   );
 }

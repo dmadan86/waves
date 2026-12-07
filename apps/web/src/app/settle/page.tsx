@@ -38,6 +38,7 @@ import {
   defaultRailForCurrency,
   familyLabel,
   familyTransfers,
+  headsFor,
   hasFamilies,
   payableFor,
   railById,
@@ -46,17 +47,25 @@ import {
   unitOf,
   usableFx,
   type CurrencyCode,
+  confirmsFor,
 } from '@waves/core';
 
 import { AppFrame } from '@/components/AppFrame';
+import { Dialog } from '@/components/Dialog';
 import { Section } from '@/components/Shell';
 import { SkeletonRows } from '@/components/Skeleton';
 import { waves } from '@/lib/waves';
 import { money } from '@/lib/money';
+import { shortDate } from '@/lib/dateFormat';
 import { useStrings } from '@/i18n-context';
 import { friendlyError } from '@/lib/errors';
-import { useFlagEnabled } from '@/lib/flags';
-import { openSettlements, pendingPairKey, settlementActions } from '@/lib/settlementActions';
+import { SettlementProofs } from '@/components/SettlementProofs';
+import {
+  openSettlements,
+  pendingPairKey,
+  receivedSettlement,
+  settlementActions,
+} from '@/lib/settlementActions';
 
 export default function SettlePage() {
   return (
@@ -186,10 +195,18 @@ function GroupSettle({
   const [loading, setLoading] = useState(true);
   const [busy, setBusy] = useState<string | null>(null);
   const [nudged, setNudged] = useState<Set<string>>(new Set());
+  // A payment the payee says arrived, waiting on "Yes, received".
+  const [receivedAsk, setReceivedAsk] = useState<{
+    from: string;
+    amount: bigint;
+    currency: string;
+    id: string;
+  } | null>(null);
+  // What the payee says arrived: the whole amount to start, lowerable to a part payment.
+  const [receivedTyped, setReceivedTyped] = useState('');
   const [openSettle, setOpenSettle] = useState<string | null>(null);
   const [error, setError] = useState<string | null>(null);
   const [inviteName, setInviteName] = useState<string | null>(null);
-  const familiesOn = useFlagEnabled('group_units');
 
   useEffect(() => {
     // The component is keyed by group id, so a group switch remounts with
@@ -221,6 +238,11 @@ function GroupSettle({
 
   const byId = useMemo(() => new Map(members.map((member) => [member.id, member])), [members]);
   const myMemberId = members.find((member) => member.profile_id === profileId)?.id ?? null;
+  const mayConfirmFor = myMemberId
+    ? confirmsFor(group.units, myMemberId, (id) =>
+        members.some((member) => member.id === id && member.profile_id !== null),
+      )
+    : new Set<string>();
 
   const ledger = useMemo(
     () =>
@@ -230,8 +252,17 @@ function GroupSettle({
         group.default_currency,
         group.convert_to_group_currency === true,
         new Set(members.filter((m) => !m.profile_id).map((m) => m.id)),
+        // Simplify off shows the real debts, as the phone does.
+        group.simplify_debts !== false,
       ),
-    [expenses, settlements, group.default_currency, group.convert_to_group_currency, members],
+    [
+      expenses,
+      settlements,
+      group.default_currency,
+      group.convert_to_group_currency,
+      group.simplify_debts,
+      members,
+    ],
   );
 
   if (loading) {
@@ -243,18 +274,41 @@ function GroupSettle({
   }
 
   // Families settle as one: the lines are family to family, named by their
-  // heads, except the reader's own family, which names the reader: whoever pays records it.
+  // settlers, so only a settler pays or collects for a family.
   const units = group.units ?? null;
-  const familyLens = familiesOn && hasFamilies(units);
-  const transfers = familyLens ? familyTransfers(ledger.net, units, myMemberId) : ledger.transfers;
+  // Stored families decide the plan (as on Home), not the flag.
+  const familyLens = hasFamilies(units);
+  const transfers = familyLens ? familyTransfers(ledger.net, units) : ledger.transfers;
+  // Your own row says "You", not the name your profile carries.
+  const nameOfMember = (member: MemberRow) =>
+    member.id === myMemberId ? t.add.you : memberName(member);
   const labelFor = (member: MemberRow | undefined) =>
     member
       ? familyLens
-        ? familyLabel(units, member.id, memberName(member))
-        : memberName(member)
+        ? familyLabel(units, member.id, nameOfMember(member))
+        : nameOfMember(member)
       : t.settle.title;
   const iOwe = transfers.filter((transfer) => transfer.from === myMemberId);
   const owesMe = transfers.filter((transfer) => transfer.to === myMemberId);
+  // Family settle rules (#2348): only the family's settler sees and pays the
+  // family debt. Everyone else in it is told who settles for them.
+  const mySettlerId =
+    familyLens && myMemberId
+      ? (headsFor(units, unitOf(units, myMemberId) ?? myMemberId) ?? null)
+      : null;
+  const settlesForMe =
+    mySettlerId && mySettlerId !== myMemberId
+      ? transfers.some((line) => line.from === mySettlerId || line.to === mySettlerId)
+        ? byId.get(mySettlerId)
+        : undefined
+      : undefined;
+  // Debts between two other people (or families): anyone may record that those
+  // two settled outside Waves, which is what the phone offers too.
+  const mine = new Set([myMemberId, mySettlerId]);
+  // Families hide each other's debts (#2348); the server only lets a party record, so this is read-only.
+  const others = familyLens
+    ? []
+    : transfers.filter((line) => !mine.has(line.from) && !mine.has(line.to));
 
   // A group that settles in its own currency (ADR-003 amendment) takes only that
   // currency: the server refuses anything else. A debt still in another currency
@@ -301,6 +355,9 @@ function GroupSettle({
   // settlement that confirmed itself is one nobody actively agreed to, and its
   // payee may still say it never arrived.
   const pending = openSettlements(settlements);
+  const confirmable = pending.filter(
+    (row) => settlementActions(row, myMemberId, mayConfirmFor).canConfirm,
+  );
   // A payment already marked for this line — by anyone in the paying family —
   // is waiting on its payee; offering the line again would pay it twice.
   const partyOf = (id: string) => (familyLens ? (unitOf(units, id) ?? id) : id);
@@ -316,11 +373,26 @@ function GroupSettle({
   // genuinely settled group. Skip the all-settled fallback when an error is
   // set — the main body below surfaces it — so we never tell someone they are
   // settled up when we simply could not fetch their figures.
-  if (!error && iOwe.length === 0 && owesMe.length === 0 && pending.length === 0) {
+  if (
+    !error &&
+    iOwe.length === 0 &&
+    owesMe.length === 0 &&
+    others.length === 0 &&
+    !settlesForMe &&
+    pending.length === 0
+  ) {
     return (
-      <section className="panel">
-        <p className="muted">{t.settle.allSettled}</p>
-      </section>
+      <>
+        <section className="panel">
+          <p className="muted">{t.settle.allSettled}</p>
+        </section>
+        <SettleHistory
+          groupId={group.id}
+          settlements={settlements}
+          byId={byId}
+          myMemberId={myMemberId}
+        />
+      </>
     );
   }
 
@@ -368,6 +440,51 @@ function GroupSettle({
     setBusy(null);
   }
 
+  /** Confirm every payment waiting on me, one after another so a refusal stops the run. */
+  async function confirmAll() {
+    if (!window.confirm(t.groupsDepth.confirmAllAsk.replace('{n}', String(confirmable.length))))
+      return;
+    setBusy('all');
+    setError(null);
+    try {
+      for (const row of confirmable) await waves.confirmSettlement(row.id);
+    } catch (caught) {
+      setError(
+        friendlyError(caught, 'web.settle.confirmAll', {
+          fallback: t.errors.couldNotSave,
+          offline: t.errors.offline,
+        }),
+      );
+    }
+    await refresh().catch(() => undefined);
+    setBusy(null);
+  }
+
+  /** The payee records a payment that reached them, as the phone does. */
+  async function recordReceived() {
+    if (!receivedAsk || !myMemberId) return;
+    const entered = parseMinorInput(receivedTyped, receivedAsk.currency as CurrencyCode);
+    if (checkPartialAmount(entered, receivedAsk.amount) !== PartialCheck.Ok) return;
+    const ask = { ...receivedAsk, amount: entered as bigint };
+    setReceivedAsk(null);
+    setBusy(ask.from);
+    setError(null);
+    try {
+      await waves.recordSettlement(receivedSettlement(group.id, myMemberId, ask));
+    } catch (caught) {
+      setError(
+        friendlyError(caught, 'web.settle.received', {
+          fallback: t.errors.couldNotSave,
+          offline: t.errors.offline,
+        }),
+      );
+      setBusy(null);
+      return;
+    }
+    await refresh().catch(() => undefined);
+    setBusy(null);
+  }
+
   async function nudge(toMemberId: string, currency: string) {
     setError(null);
     setInviteName(null);
@@ -406,7 +523,75 @@ function GroupSettle({
 
   return (
     <>
+      <Dialog
+        open={receivedAsk !== null}
+        onClose={() => setReceivedAsk(null)}
+        title={
+          receivedAsk
+            ? t.settle.receivedAsk
+                .replace('{amount}', money(receivedAsk.amount, receivedAsk.currency, locale))
+                .replace('{name}', labelFor(byId.get(receivedAsk.from)))
+            : ''
+        }
+      >
+        {receivedAsk ? (
+          <div className="detail-field">
+            <span className="k">{t.settle.amountLabel}</span>
+            <input
+              className="split-input"
+              inputMode="decimal"
+              aria-label={t.settle.amountLabel}
+              value={receivedTyped}
+              onChange={(event) =>
+                setReceivedTyped(
+                  sanitiseMinorInput(event.target.value, receivedAsk.currency as CurrencyCode),
+                )
+              }
+              style={{ width: 140, textAlign: 'end' }}
+            />
+          </div>
+        ) : null}
+        {receivedAsk &&
+        checkPartialAmount(
+          parseMinorInput(receivedTyped, receivedAsk.currency as CurrencyCode),
+          receivedAsk.amount,
+        ) === PartialCheck.Over ? (
+          <p className="error">
+            {t.settle.amountOver.replace(
+              '{amount}',
+              money(receivedAsk.amount, receivedAsk.currency, locale),
+            )}
+          </p>
+        ) : null}
+        <div className="dlg-actions">
+          <button type="button" className="btn soft" onClick={() => setReceivedAsk(null)}>
+            {t.settle.cancel}
+          </button>
+          <button
+            type="button"
+            className="btn"
+            disabled={
+              !receivedAsk ||
+              checkPartialAmount(
+                parseMinorInput(receivedTyped, receivedAsk.currency as CurrencyCode),
+                receivedAsk.amount,
+              ) !== PartialCheck.Ok
+            }
+            onClick={() => void recordReceived()}
+          >
+            {t.settle.receivedYes}
+          </button>
+        </div>
+      </Dialog>
       {error ? <p className="error">{error}</p> : null}
+      {!familyLens && group.simplify_debts === false ? (
+        <p className="faint">{t.groupsDepth.simplifyOff}</p>
+      ) : null}
+      {settlesForMe ? (
+        <p className="muted">
+          {t.groupsDepth.familySettles.replace('{name}', memberName(settlesForMe))}
+        </p>
+      ) : null}
       {inviteName ? (
         <Link className="btn soft" href={`/g/${group.id}/invite`}>
           {t.settle.nudgeInvite.replace('{name}', inviteName)}
@@ -501,16 +686,76 @@ function GroupSettle({
                   {rateless(transfer) ? (
                     noRateNote(transfer)
                   ) : (
-                    <button
-                      type="button"
-                      className="btn soft"
-                      style={{ marginInlineStart: 10 }}
-                      disabled={isNudged || busy === transfer.from}
-                      onClick={() => void nudge(transfer.from, transfer.currency)}
-                    >
-                      {isNudged ? t.settle.nudged : t.settle.nudge}
-                    </button>
+                    <>
+                      <button
+                        type="button"
+                        className="btn soft"
+                        style={{ marginInlineStart: 10 }}
+                        disabled={isNudged || busy === transfer.from}
+                        onClick={() => void nudge(transfer.from, transfer.currency)}
+                      >
+                        {isNudged ? t.settle.nudged : t.settle.nudge}
+                      </button>
+                      {isAwaiting(transfer) ? (
+                        // Already marked and waiting on this person: recording again would count it twice.
+                        <span className="faint" style={{ marginInlineStart: 10 }}>
+                          {t.settle.pendingHead}
+                        </span>
+                      ) : (
+                        <button
+                          type="button"
+                          className="btn soft"
+                          style={{ marginInlineStart: 6 }}
+                          disabled={busy === transfer.from}
+                          onClick={() => {
+                            setReceivedTyped(
+                              formatMinorInput(transfer.amount, transfer.currency as CurrencyCode),
+                            );
+                            setReceivedAsk({
+                              from: transfer.from,
+                              amount: transfer.amount,
+                              currency: transfer.currency,
+                              id: crypto.randomUUID(),
+                            });
+                          }}
+                        >
+                          {t.settle.received}
+                        </button>
+                      )}
+                    </>
                   )}
+                </div>
+              );
+            })}
+          </div>
+        </section>
+      ) : null}
+
+      {others.length > 0 ? (
+        <section className="panel">
+          <div className="panel-head">
+            <h2>{t.groupsDepth.othersHead}</h2>
+          </div>
+          <p className="faint">{t.groupsDepth.othersBody}</p>
+          <div className="list">
+            {others.map((transfer) => {
+              const payer = byId.get(transfer.from);
+              const payee = byId.get(transfer.to);
+              const rowKey = `other-${transfer.from}-${transfer.to}-${transfer.currency}`;
+              return (
+                <div key={rowKey}>
+                  <div className="item" style={{ cursor: 'default' }}>
+                    <span className="grow">
+                      <span className="title">
+                        {t.groupsDepth.othersPays
+                          .replace('{from}', labelFor(payer))
+                          .replace('{to}', labelFor(payee))}
+                      </span>
+                    </span>
+                    <span className="amount">
+                      {money(transfer.amount, transfer.currency, locale)}
+                    </span>
+                  </div>
                 </div>
               );
             })}
@@ -522,10 +767,22 @@ function GroupSettle({
         <section className="panel">
           <div className="panel-head">
             <h2>{t.settle.pendingHead}</h2>
+            {confirmable.length > 1 ? (
+              <button
+                type="button"
+                className="btn"
+                disabled={busy !== null}
+                onClick={() => void confirmAll()}
+              >
+                {busy === 'all'
+                  ? t.groupsDepth.confirmingAll
+                  : t.groupsDepth.confirmAll.replace('{n}', String(confirmable.length))}
+              </button>
+            ) : null}
           </div>
           <div className="list">
             {pending.map((settlement) => {
-              const actions = settlementActions(settlement, myMemberId);
+              const actions = settlementActions(settlement, myMemberId, mayConfirmFor);
               // The row is about the other person: whoever is not the reader.
               const other = byId.get(
                 actions.canConfirm || actions.canDispute
@@ -536,7 +793,7 @@ function GroupSettle({
               return (
                 <div key={settlement.id} className="item" style={{ cursor: 'default' }}>
                   <span className="grow">
-                    <span className="title">{other ? memberName(other) : t.settle.title}</span>
+                    <span className="title">{other ? nameOfMember(other) : t.settle.title}</span>
                   </span>
                   <span className="amount">
                     {money(BigInt(settlement.amount), settlement.currency, locale)}
@@ -589,7 +846,92 @@ function GroupSettle({
           </div>
         </section>
       ) : null}
+
+      <SettleHistory
+        groupId={group.id}
+        settlements={settlements}
+        byId={byId}
+        myMemberId={myMemberId}
+      />
     </>
+  );
+}
+
+const HISTORY_PREVIEW = 5;
+
+/** Every payment recorded in the group, newest first, with its proof screenshots. */
+function SettleHistory({
+  groupId,
+  settlements,
+  byId,
+  myMemberId,
+}: {
+  groupId: string;
+  settlements: Settlement[];
+  byId: Map<string, MemberRow>;
+  myMemberId: string | null;
+}) {
+  const { t, locale } = useStrings();
+  const g = t.groupsDepth;
+  const [all, setAll] = useState(false);
+  const rows = settlements
+    .filter((row) => row.status !== 'cancelled')
+    .sort((a, b) => b.initiated_at.localeCompare(a.initiated_at));
+  const shown = all ? rows : rows.slice(0, HISTORY_PREVIEW);
+  const statusLabel = (status: string): string =>
+    status === 'confirmed' || status === 'settled'
+      ? g.statusConfirmed
+      : status === 'auto_confirmed'
+        ? g.statusAuto
+        : status === 'disputed'
+          ? g.statusDisputed
+          : g.statusWaiting;
+  const name = (id: string): string => {
+    const member = byId.get(id);
+    return member ? (member.id === myMemberId ? t.add.you : memberName(member)) : t.settle.title;
+  };
+  return (
+    <section className="panel">
+      <div className="panel-head">
+        <h2>{g.historyHead}</h2>
+      </div>
+      {rows.length === 0 ? (
+        <p className="muted">{g.historyEmpty}</p>
+      ) : (
+        <div className="list">
+          {shown.map((row) => (
+            <div key={row.id}>
+              <div className="item" style={{ cursor: 'default' }}>
+                <span className="grow">
+                  <span className="title">
+                    {g.historyLine
+                      .replace('{from}', name(row.from_member_id))
+                      .replace('{to}', name(row.to_member_id))}
+                  </span>
+                  <span className="meta">
+                    {shortDate(row.initiated_at, locale)} · {statusLabel(row.status)}
+                  </span>
+                </span>
+                <span className="amount">{money(BigInt(row.amount), row.currency, locale)}</span>
+              </div>
+              <SettlementProofs
+                groupId={groupId}
+                settlementId={row.id}
+                isParty={
+                  myMemberId !== null &&
+                  (row.from_member_id === myMemberId || row.to_member_id === myMemberId)
+                }
+              />
+            </div>
+          ))}
+        </div>
+      )}
+      {rows.length > HISTORY_PREVIEW ? (
+        <button type="button" className="btn soft" onClick={() => setAll((open) => !open)}>
+          {all ? g.showLess : g.seeAll}
+        </button>
+      ) : null}
+    </section>
   );
 }
 

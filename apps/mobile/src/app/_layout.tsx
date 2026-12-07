@@ -17,11 +17,9 @@ import { QueryClient, QueryClientProvider, useQueryClient } from '@tanstack/reac
 import { Stack, usePathname, useSegments } from 'expo-router';
 import { StatusBar } from 'expo-status-bar';
 import {
-  ActivityIndicator,
   AppState,
   I18nManager,
   Platform,
-  StyleSheet,
   Text as RNText,
   useWindowDimensions,
   View,
@@ -39,7 +37,6 @@ import {
   useTheme,
 } from '@waves/ui';
 
-import { Onboarding } from '@/components/Onboarding';
 import { PermissionHost } from '@/components/PermissionHost';
 import { firstRunGateUp, setOverlayBusy } from '@/lib/firstRun';
 import {
@@ -56,12 +53,12 @@ import {
 import { useGroups } from '@/data/hooks';
 import { isDemoGroupId } from '@/demo/ids';
 import { pendingInvite } from '@/lib/pendingInvite';
-import { AnimatedSplash } from '@/components/AnimatedSplash';
+import { AnimatedSplash, SplashField } from '@/components/AnimatedSplash';
+import { HomeSkeleton, SkeletonCover } from '@/components/Skeletons';
 import { AppTabBar } from '@/components/AppTabBar';
 import { LanguageRestartPrompt } from '@/components/LanguageRestartPrompt';
 import { TransferProgressBar } from '@/components/TransferProgressBar';
 import { CampaignPopup } from '@/components/CampaignPopup';
-import { LockPrompt } from '@/components/LockPrompt';
 import { NotificationPrompt } from '@/components/NotificationPrompt';
 import { SeedRegion } from '@/components/SeedRegion';
 import { PhoneLinkPrompt } from '@/components/PhoneLinkPrompt';
@@ -73,6 +70,7 @@ import { ClipHandoffHandler } from '@/lib/ClipHandoffHandler';
 import { AuthProvider, useAuth } from '@/lib/auth';
 import { DollarMeansApply } from '@/lib/dollarMeansStore';
 import { markLaunchReady } from '@/lib/launchReady';
+import { lockGateView } from '@/lib/lockGateView';
 import { startupMark } from '@/lib/startupMarks';
 import { AutoBackup } from '@/lib/backup/AutoBackup';
 import { backendConfigured } from '@/lib/backend';
@@ -90,7 +88,8 @@ import { LocaleSync } from '@/i18n/localeSync';
 import { LockProvider, useLock } from '@/lib/lock';
 import { useRouter } from '@/lib/navigation';
 import { knownInitialUrl, readInitialUrl } from '@/lib/initialUrl';
-import { knownOnboardingSeen, onboardingSeen, rememberOnboardingSeen } from '@/lib/onboardingSeen';
+import { PendingLinkReplay } from '@/components/PendingLinkReplay';
+import { knownOnboardingSeen, onboardingSeen } from '@/lib/onboardingSeen';
 import { decideAuthRedirect } from '@/lib/authRedirect';
 import { ReducedMotionProvider, useReducedMotion } from '@/lib/reducedMotion';
 import { RecentCountProvider } from '@/lib/recentCount';
@@ -109,7 +108,7 @@ import { ToastProvider } from '@/lib/toast';
 import { AppStatusProvider } from '@/lib/appStatus';
 import { StoreUpdateProvider } from '@/lib/storeUpdate';
 import { initClarity } from '@/lib/clarity';
-import { track, trackInstallOnce } from '@/lib/events';
+import { trackInstallOnce } from '@/lib/events';
 import { initObservability, withObservability } from '@/lib/observability';
 import { purchasesAvailable, useCustomerTier } from '@/lib/purchases';
 import { PLAN_CHANGE_QUERY_KEYS } from '@/lib/planChangeKeys';
@@ -389,7 +388,6 @@ function RootLayout() {
                                               <NotificationPrompt />
                                               <SeedRegion />
                                               {/* The one-time ask to turn the app lock on. */}
-                                              <LockPrompt />
                                               {/* The ask to add a phone number, so
                                         friends can find this account. */}
                                               <PhoneLinkPrompt />
@@ -546,25 +544,11 @@ function LockGate({ children }: { children: React.ReactNode }) {
     const sub = AppState.addEventListener('change', setAppState);
     return () => sub.remove();
   }, []);
-  const theme = useTheme();
-  const { t } = useStrings();
   return (
     <>
       <LockScreenGate>{children}</LockScreenGate>
       {/* Opaque cover so the app switcher / recents never snapshots the ledger. */}
-      {enabled && appState !== 'active' ? (
-        <View
-          pointerEvents="none"
-          style={[
-            StyleSheet.absoluteFill,
-            { backgroundColor: theme.color.bg, alignItems: 'center', justifyContent: 'center' },
-          ]}
-        >
-          <Text style={{ fontSize: 56, lineHeight: 72, fontWeight: '700' }}>
-            {t.common.appName}
-          </Text>
-        </View>
-      ) : null}
+      {enabled && appState !== 'active' ? <SplashField /> : null}
     </>
   );
 }
@@ -584,19 +568,45 @@ function LockScreenGate({ children }: { children: React.ReactNode }) {
     if (locked && lockedOwner) void onboardingSeen(lockedOwner);
   }, [locked, lockedOwner]);
 
+  // The first biometric prompt of each lock episode. Until it has failed or been
+  // cancelled the brand splash field stays up, so Face ID never sits over a
+  // different-looking screen.
+  const [tried, setTried] = useState(false);
+  const unlockRef = useRef(unlock);
   useEffect(() => {
-    if (locked) void unlock();
-  }, [locked, unlock]);
-
-  // The lock screen is a real screen: the launch splash may hand over to it.
+    unlockRef.current = unlock;
+  }, [unlock]);
+  // Next lock episode starts fresh (adjusted in render, as LockProvider does).
+  if (!locked && tried) setTried(false);
   useEffect(() => {
-    if (locked) markLaunchReady();
+    if (!locked) return;
+    let live = true;
+    void unlockRef.current().finally(() => {
+      if (live) setTried(true);
+    });
+    // A biometric call that never settles must not leave someone on the splash forever.
+    const giveUp = setTimeout(() => {
+      if (live) setTried(true);
+    }, 10_000);
+    return () => {
+      live = false;
+      clearTimeout(giveUp);
+    };
   }, [locked]);
+
+  const view = lockGateView({ ready, locked, tried });
+
+  // The lock screen is a real screen: the launch splash may hand over to it,
+  // but only once the prompt has failed (a success goes straight to the app).
+  useEffect(() => {
+    if (view === 'lock') markLaunchReady();
+  }, [view]);
 
   // Not drawn until we know whether the app is locked: an unlocked frame of a
   // signed-in cold start is exactly the leak the lock exists to prevent.
-  if (!ready) return null;
-  if (!locked) return <>{children}</>;
+  if (view === 'blank') return null;
+  if (view === 'app') return <>{children}</>;
+  if (view === 'brand') return <SplashField />;
 
   return (
     <View style={{ flex: 1, backgroundColor: theme.color.bg }}>
@@ -872,15 +882,8 @@ function AuthGate() {
 
   if (loading || needsRedirect) {
     return (
-      <View
-        style={{
-          flex: 1,
-          alignItems: 'center',
-          justifyContent: 'center',
-          backgroundColor: theme.color.bg,
-        }}
-      >
-        <ActivityIndicator color={theme.color.brand} />
+      <View style={{ flex: 1, backgroundColor: theme.color.bg }}>
+        <HomeSkeleton />
       </View>
     );
   }
@@ -895,6 +898,9 @@ function AuthGate() {
           app is locked or the intro is still running — there is nowhere to send
           somebody yet. The menu itself is published above every gate. */}
       {!showIntro && <QuickShortcutRouting />}
+      {/* Same place, same reason: a widget-heard sentence the router never showed
+          (lock, intro, sign-in, or a remount at Home) is re-opened here, never lost. */}
+      {!showIntro && <PendingLinkReplay />}
       <Stack
         screenOptions={{
           headerShown: false,
@@ -1014,7 +1020,6 @@ function AuthGate() {
           <Stack.Screen name="group/[id]/export" options={slide} />
           <Stack.Screen name="group/[id]/import" options={slide} />
           <Stack.Screen name="group/[id]/insights" options={tabCut} />
-          <Stack.Screen name="group/[id]/map" />
           <Stack.Screen name="group/[id]/month" />
           <Stack.Screen name="group/[id]/pending" />
           <Stack.Screen name="group/[id]/plan" />
@@ -1062,6 +1067,7 @@ function AuthGate() {
           <Stack.Screen name="personal/loans" options={{ animation: 'none' }} />
           <Stack.Screen name="personal/calendar" />
           <Stack.Screen name="personal/bigbills" />
+          <Stack.Screen name="personal/subscriptions" />
           <Stack.Screen name="personal/budgets" options={{ animation: 'none' }} />
           <Stack.Screen name="personal/setup" options={slide} />
           <Stack.Screen name="personal/source/[id]" />
@@ -1127,24 +1133,13 @@ function AuthGate() {
           screen — behind the `upload_progress` flag, so it renders nothing until
           the flag is on. */}
       <TransferProgressBar />
-      {((showIntro && ownerId) ||
-        (displayFlow === 'show' && segments[0] !== 'start' && !isInviteRoute(here))) && (
-        <View style={[StyleSheet.absoluteFill, { backgroundColor: theme.color.bg }]}>
-          {tourSeen === null || displayFlow === 'wait' || displayFlow === 'show' || !ownerId ? (
-            <ActivityIndicator style={{ flex: 1 }} color={theme.color.brand} />
-          ) : (
-            <Onboarding
-              onDone={() => {
-                setTourAnswer({ owner: ownerId, seen: true });
-                // Not awaited: the tour is over the moment they say so, and a write
-                // that fails costs them one repeat, not a stuck screen.
-                void rememberOnboardingSeen(ownerId);
-                track('onboarding_completed');
-              }}
-            />
-          )}
-        </View>
-      )}
+      {/* Covers Home while the first-run decision settles; the intro cards no longer show here. */}
+      <SkeletonCover
+        covering={
+          (showIntro && !!ownerId) ||
+          (displayFlow === 'show' && segments[0] !== 'start' && !isInviteRoute(here))
+        }
+      />
     </View>
   );
 }

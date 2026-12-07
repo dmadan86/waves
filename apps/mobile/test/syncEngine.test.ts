@@ -1705,3 +1705,29 @@ describe('a session the server has ended', () => {
     expect(hasLostSession()).toBe(false);
   });
 });
+
+describe('a bill the server split without someone who had left', () => {
+  const answer = (status: string) => ({
+    data: {
+      outcomes: [{ clientMutationId: 'm-1', status, result: { droppedMemberIds: ['m-joseph'] } }],
+      changes: [],
+      cursors: {},
+      serverTime: 't',
+    },
+    error: null,
+  });
+
+  it('tells the app once, on the fresh write and not on a replay', async () => {
+    online();
+    const told = vi.fn();
+    const engine = new SyncEngine();
+    engine.onLeftOut(told);
+    h.invoke.mockResolvedValue(answer('applied'));
+    await engine.flush();
+    expect(told).toHaveBeenCalledTimes(1);
+
+    h.invoke.mockResolvedValue(answer('duplicate'));
+    await engine.flush();
+    expect(told).toHaveBeenCalledTimes(1);
+  });
+});

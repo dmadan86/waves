@@ -6,7 +6,14 @@
  * columns nobody renders is asking RLS to prove more than it has to.
  */
 
-import type { CategoryMeta, ExpenseLocation, FxRecord, GroupUnits, SplitParams } from '@waves/core';
+import type {
+  CategoryMeta,
+  ExpenseLocation,
+  FxRecord,
+  GroupFxRates,
+  GroupUnits,
+  SplitParams,
+} from '@waves/core';
 import type { GroupType } from './rows';
 
 export type MemberId = string;
@@ -22,6 +29,8 @@ export interface Group {
   convert_to_group_currency?: boolean;
   /** Families (`groups.units`); null or absent when the group has none. */
   units?: GroupUnits | null;
+  /** The trip's pinned exchange rates (`groups.fx_rates`), keyed by the currency paid in. */
+  fx_rates?: GroupFxRates | null;
   /**
    * What kind of group this is — read, not decoration: it decides which of the
    * trip screens a group leads to. Optional because the guest link's own read
@@ -76,6 +85,10 @@ export interface ExpenseVersion {
   fx?: FxRecord | null;
   /** "Work expense (to claim)"; absent on a row read before the column existed. */
   reimbursable?: boolean;
+  /** How the money moved: cash | upi | credit | debit | forex; null when not said. */
+  payment_method?: string | null;
+  /** The free-text note; carried forward on an edit so a re-save never blanks it. */
+  notes?: string | null;
   payers: { member_id: MemberId; amount: string }[];
   shares: { member_id: MemberId; amount: string }[];
 }
@@ -99,6 +112,33 @@ export interface Settlement {
   initiated_at: string;
   confirmed_at: string | null;
   allocations?: { expense_id: string; amount: string }[];
+}
+
+/** A payment screenshot on a settlement (`settlement_proofs`). */
+export interface SettlementProof {
+  id: string;
+  settlement_id: string;
+  group_id: string;
+  uploader_member_id: string;
+  storage_path: string;
+  created_at: string;
+}
+
+/** A pending "this is me" claim, as an admin sees it. */
+export interface PendingClaim {
+  id: string;
+  member_id: string;
+  ghost_name: string | null;
+  requester_name: string | null;
+  requested_name: string | null;
+  created_at: string;
+}
+
+/** The answer a claim call gives: `ok`, or a reason (`HAS_HISTORY`, `ALREADY_CLAIMED`, ...) a screen can word. */
+export interface ClaimVerdict {
+  ok: boolean;
+  reason?: string;
+  status?: string;
 }
 
 /** What a link shows before anybody has committed to joining. */
