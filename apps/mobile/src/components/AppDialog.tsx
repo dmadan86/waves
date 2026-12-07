@@ -356,11 +356,14 @@ export function AppDialog({
   slot,
   visible,
   onChoose,
+  onClosed,
 }: {
   slot: DialogSlot | null;
   visible: boolean;
   /** Answers the dialog with the id it was drawn for, never "whatever is up". */
   onChoose: (id: number, choice: DialogChoice) => void;
+  /** A surface has played its exit and its Modal has left the screen. */
+  onClosed?: () => void;
 }): React.JSX.Element | null {
   const { t } = useStrings();
   const { height: screenHeight } = useWindowDimensions();
@@ -418,6 +421,7 @@ export function AppDialog({
         <Sheet
           visible={visible && presentation === 'sheet'}
           onClose={sheet.dismiss}
+          onClosed={onClosed}
           closeLabel={labelFor(sheetSlot.request)}
           // Never taller than the window can hold with room to see what is
           // behind it — a sheet that reaches the status bar reads as a screen,
@@ -431,6 +435,7 @@ export function AppDialog({
         <Popup
           visible={visible && presentation === 'popup'}
           onClose={popup.dismiss}
+          onClosed={onClosed}
           closeLabel={labelFor(popupSlot.request)}
           style={{ maxHeight: Math.round(screenHeight * SURFACE_FRACTION.popup) }}
         >
