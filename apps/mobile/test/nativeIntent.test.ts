@@ -93,7 +93,7 @@ describe('the links that were already rewritten', () => {
     expect(go('waves:///capture?gallery=1')).toMatch(/^\/capture\?gallery=\d+$/);
   });
 
-  it('lets a search-widget chip preset a built-in category, and only a built-in one', () => {
+  it('lets a capture link preset a built-in category, and only a built-in one', () => {
     expect(go('waves:///capture?category=food')).toBe('/capture?category=food');
     expect(go('waves:///capture?category=travel')).toBe('/capture?category=travel');
     expect(go('waves:///capture?category=shopping')).toBe('/capture?category=shopping');

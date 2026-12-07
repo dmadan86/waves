@@ -143,8 +143,9 @@ function rewriteSystemPath({ path, initial }: { path: string; initial: boolean }
     ) {
       return `/capture?gallery=${Date.now()}`;
     }
-    // The search widget's Food / Travel / Shopping chips open quick add with
-    // that category already chosen (`?category=food`). Only a built-in id is
+    // A link that opens quick add with a category already chosen
+    // (`?category=food`; the retired Search widget's chips sent these, and the
+    // capture screen still honours the preset). Only a built-in id is
     // let through: a link from outside the app has no business naming a custom
     // tag, and an unknown id would leave the category row blank. Anything else
     // still opens quick add, just without a preset.
