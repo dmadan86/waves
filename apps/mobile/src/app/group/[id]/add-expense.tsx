@@ -1,4 +1,5 @@
 import { withScenicGroup } from '@/components/ScenicScope';
+import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { RowTile, SaveMomentButton, useSaveMoment } from '@/components/standard';
 import { StatusScrollView } from '@/components/standard/StatusScrollView';
 import { withScanCredits } from '@/lib/scanCredits';
@@ -369,6 +370,7 @@ function AddExpenseScreen() {
   // bar. Read here rather than in the bar's style so the whole screen agrees on
   // one number, and so the hook is not buried in a `return`.
   const clearance = useScreenClearance(theme.spacing.md);
+  const insets = useSafeAreaInsets();
   const [footerHeight, setFooterHeight] = useState(0);
   const { t, locale } = useStrings();
   const { confirm } = useDialog();
@@ -2787,7 +2789,9 @@ function AddExpenseScreen() {
               onLayout={(event) => {
                 if (focus !== 'split' || scrolledToSplit.current) return;
                 scrolledToSplit.current = true;
-                const top = Math.max(0, event.nativeEvent.layout.y - theme.spacing.lg);
+                // The form runs edge to edge under the status bar, so the
+                // heading needs that much more room to land in view.
+                const top = Math.max(0, event.nativeEvent.layout.y - insets.top - theme.spacing.lg);
                 requestAnimationFrame(() =>
                   scrollRef.current?.scrollTo({ y: top, animated: true }),
                 );
