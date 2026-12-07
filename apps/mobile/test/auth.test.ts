@@ -87,6 +87,11 @@ vi.mock('@/lib/backend', () => {
   };
   return {
     peekSession: () => world.peek(),
+    authedMyProfile: (columns: string, id: string, mode: 'single' | 'maybe') =>
+      query('waves_my_profile')
+        .select(columns)
+        .eq('id', id)
+        [mode === 'single' ? 'single' : 'maybeSingle'](),
     backend: {
       auth: new Proxy(
         {},

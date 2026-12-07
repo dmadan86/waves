@@ -1,7 +1,7 @@
 import { useQuery } from '@tanstack/react-query';
 
 import { useViewerId } from '@/lib/auth';
-import { backend } from '@/lib/backend';
+import { authedRpc } from '@/lib/backend';
 import { useEntitlement } from '@/lib/useEntitlement';
 import { streamsToCloud } from '@/lib/voiceRoutingPure';
 
@@ -20,7 +20,7 @@ export function useVoiceStreamsToCloud(): boolean {
     enabled: viewerId !== null,
     staleTime: 5 * 60_000,
     queryFn: async (): Promise<unknown> => {
-      const { data, error } = await backend.rpc('waves_my_plan');
+      const { data, error } = await authedRpc('waves_my_plan');
       if (error) throw error;
       return data;
     },

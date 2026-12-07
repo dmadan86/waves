@@ -114,7 +114,14 @@ import { useCreateGroupRecurring } from '@/data/groupRecurring';
 import { frequencyLabel } from '@/lib/frequencyLabel';
 import { reportHandled } from '@/lib/observability';
 import { useAssignCapture, useGroup, useGroupFxRates, useSetGroupFxRate } from '@/data/hooks';
-import { displayName, getYouLabel, groupLabel, isViewer } from '@/data/types';
+import {
+  activeMembers,
+  displayName,
+  getYouLabel,
+  groupLabel,
+  hasLeft,
+  isViewer,
+} from '@/data/types';
 import { GroupNotFound } from '@/components/GroupNotFound';
 import { fill, plural, useStrings } from '@/i18n';
 import { isQueuedOffline, saveToastText } from '@/lib/saveToast';
@@ -162,6 +169,7 @@ import {
   decodeAgentSplitParams,
 } from '@/lib/voiceAgentHandoff';
 import {
+  checkParticipants,
   editStateFromVersion,
   expenseWritePayload,
   lineAmountFor,
@@ -470,7 +478,7 @@ function AddExpenseScreen() {
     if (viewerId && !movePersonal) void prewarmExpenseAd(viewerId);
   }, [viewerId, movePersonal]);
 
-  const { group, members, expenses } = useGroup(groupId);
+  const { group, members, everyone: everyoneEver, expenses } = useGroup(groupId);
   // A Company group has no splits: any way into this screen (a stale link, the
   // quick-add picker) lands on the company entry form instead.
   const isCompanyGroup = group.data?.type === 'company';
@@ -869,7 +877,7 @@ function AddExpenseScreen() {
       // stale draft, since arriving here that way is an explicit choice to turn
       // what was captured, spoken or typed into this expense.
       setAmount(routeAmount(captureAmount));
-      const memberRows = members.data ?? [];
+      const memberRows = activeMembers(members.data);
       // Voice may name who to split with. Match those names to members and keep
       // the payer in; anything else — a capture, or a sentence naming nobody —
       // takes the ordinary default of everyone. The names that became rows are
@@ -1092,7 +1100,7 @@ function AddExpenseScreen() {
       if (!(duplicating && ['adjustment', 'itemized', 'units'].includes(version.split_type)))
         setExacts(seeded.exacts);
     } else {
-      const everyone = (members.data ?? []).map((member) => member.id);
+      const everyone = activeMembers(members.data).map((member) => member.id);
       // Only a real other member narrows the split; anything else keeps everyone.
       const pair =
         withMember && myMemberId && withMember !== myMemberId && everyone.includes(withMember)
@@ -1773,6 +1781,34 @@ function AddExpenseScreen() {
       setError(payerMessage);
       return;
     }
+    // The mirror may have caught up with a removal since the form opened.
+    // Someone who left is dropped from an equal or shares split (said in one
+    // line); typed amounts are sent back for a re-check. A bill already holding
+    // their share keeps it.
+    const nameOf = (ids: readonly string[]): string =>
+      ids
+        .map((id) => (everyoneEver.data ?? []).find((member) => member.id === id))
+        .map((member) => (member ? displayName(member, viewerId) : t.misc.someone))
+        .join(', ');
+    const check = checkParticipants(
+      everyoneEver.data,
+      participants,
+      byFamily ? 'units' : splitKind,
+      editingVersion?.shares.map((share) => share.member_id),
+      preview,
+    );
+    if (check.status === 'blocked') {
+      setError(fill(t.expense.leftRecheckAmounts, { name: nameOf(check.ids) }));
+      return;
+    }
+    const saveParticipants = check.status === 'dropped' ? check.participants : participants;
+    // Said once, in the save toast (the form is gone by then). A leaver who was
+    // on the split for nothing needs no sentence.
+    const leftNote =
+      check.status === 'dropped' && check.moved.length > 0
+        ? fill(t.expense.leftNotIncluded, { name: nameOf(check.moved) })
+        : null;
+    if (check.status === 'dropped') setParticipants(check.participants);
     setSaving(true);
     setDraftsPaused(true);
     try {
@@ -1805,7 +1841,7 @@ function AddExpenseScreen() {
           byFamily,
           familyBySize,
           savedUnits,
-          participants,
+          participants: saveParticipants,
           weights,
           percents,
           exacts,
@@ -1947,15 +1983,22 @@ function AddExpenseScreen() {
       }
 
       toast.show(
-        saveToastText(t, {
-          kind: 'expense',
-          editing: Boolean(expenseId),
-          label: [description.trim(), format(money(amount, currency), { locale })]
-            .filter(Boolean)
-            .join(' · '),
-          offline: isQueuedOffline(syncStatus),
-        }),
+        [
+          saveToastText(t, {
+            kind: 'expense',
+            editing: Boolean(expenseId),
+            label: [description.trim(), format(money(amount, currency), { locale })]
+              .filter(Boolean)
+              .join(' · '),
+            offline: isQueuedOffline(syncStatus),
+          }),
+          leftNote,
+        ]
+          .filter(Boolean)
+          .join(' '),
         'positive',
+        undefined,
+        leftNote ? 7000 : undefined,
       );
       if (viewerId) void noteLastPayment(viewerId, groupId, paymentMethod);
       saveMoment.play(() => {
@@ -2166,7 +2209,9 @@ function AddExpenseScreen() {
     setSavedUnits(null);
     setParticipants((current) => [
       ...current,
-      ...(members.data ?? []).map((member) => member.id).filter((id) => !current.includes(id)),
+      ...activeMembers(members.data)
+        .map((member) => member.id)
+        .filter((id) => !current.includes(id)),
     ]);
   };
 
@@ -2790,7 +2835,7 @@ function AddExpenseScreen() {
                       setLastSplitRestored(false);
                       setSplitBy('families');
                       setSplitKind(SplitKind.Equal);
-                      setParticipants((members.data ?? []).map((member) => member.id));
+                      setParticipants(activeMembers(members.data).map((member) => member.id));
                       setWeights({});
                       setPercents({});
                       setExacts({});
@@ -2851,7 +2896,9 @@ function AddExpenseScreen() {
                 </Row>
               ) : null}
               <SplitParticipants
-                members={members.data ?? []}
+                members={(everyoneEver.data ?? []).filter(
+                  (member) => !hasLeft(member) || participants.includes(member.id),
+                )}
                 viewerId={viewerId}
                 participants={participants}
                 onToggle={toggleParticipant}

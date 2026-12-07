@@ -317,7 +317,9 @@ function SpendingBody({
 }) {
   const theme = useTheme();
   const { t } = useStrings();
-  const { width: windowWidth } = useWindowDimensions();
+  const { width: windowWidth, fontScale } = useWindowDimensions();
+  // Large text: the legend goes under the ring at full width so names are never squeezed.
+  const stackLegend = fontScale >= 1.2;
   const windowOptions = [
     { value: '6' as const, label: t.spendLastMonths.replace('{n}', '6') },
     { value: '12' as const, label: t.spendLastMonths.replace('{n}', '12') },
@@ -437,20 +439,32 @@ function SpendingBody({
       <View style={{ gap: theme.spacing.md }}>
         <SectionHeader title={t.byCategory} action={seeAll} />
         <StandardCard>
-          <Row style={{ alignItems: 'center', gap: theme.spacing.sm }}>
+          <View
+            style={{
+              flexDirection: stackLegend ? 'column' : 'row',
+              alignItems: 'center',
+              gap: theme.spacing.sm,
+            }}
+          >
             <Donut
               size={donutSize}
               slices={slices}
               centre={compactMoney(toMajor(total), currency, locale)}
               caption={t.spendDonutTotal}
             />
-            <View style={{ flex: 1, minHeight: donutSize, justifyContent: 'space-evenly' }}>
+            <View
+              style={
+                stackLegend
+                  ? { alignSelf: 'stretch', gap: theme.spacing.sm }
+                  : { flex: 1, minHeight: donutSize, justifyContent: 'space-evenly' }
+              }
+            >
               {legend.map((entry, index) => (
                 <Row
                   key={entry.key}
                   accessible
                   accessibilityLabel={`${entry.label}, ${money(entry.value)}, ${entry.percent}%`}
-                  style={{ alignItems: 'center', gap: 5 }}
+                  style={{ alignItems: 'flex-start', gap: 5 }}
                 >
                   <CategoryBadge
                     category={entry.category}
@@ -458,25 +472,29 @@ function SpendingBody({
                     size={28}
                     accent={RANK_COLORS[index] ?? REST_COLOR}
                   />
+                  <Text variant="micro" numberOfLines={2} style={{ flex: 1, paddingTop: 6 }}>
+                    {entry.label}
+                  </Text>
                   <Text
                     variant="micro"
                     numberOfLines={1}
-                    adjustsFontSizeToFit
-                    minimumFontScale={0.85}
-                    style={{ flex: 1 }}
+                    tabular
+                    style={{ fontWeight: '600', paddingTop: 6 }}
                   >
-                    {entry.label}
-                  </Text>
-                  <Text variant="micro" numberOfLines={1} tabular style={{ fontWeight: '600' }}>
                     {money(entry.value)}
                   </Text>
-                  <Text variant="micro" tone="muted" style={{ width: 24, textAlign: 'right' }}>
+                  <Text
+                    variant="micro"
+                    tone="muted"
+                    numberOfLines={1}
+                    style={{ minWidth: 32, textAlign: 'right', paddingTop: 6 }}
+                  >
                     {`${entry.percent}%`}
                   </Text>
                 </Row>
               ))}
             </View>
-          </Row>
+          </View>
         </StandardCard>
       </View>
 

@@ -278,6 +278,26 @@ export function cannedCalls(context: string, userTurn: string): StubCall[] {
     return [{ name: 'update_expense', input }];
   }
 
+  // "create a group called testing 1 with Joseph and Vivian Anthony": the names are
+  // placeholders; the app asks before creating (the duplicate-members flow).
+  const made = /\bcreate (?:a )?group called (.+?)(?: with (.+))?$/i.exec(text);
+  if (made?.[1]) {
+    return [
+      {
+        name: 'create_group',
+        input: {
+          name: made[1].trim(),
+          groupType: 'friends',
+          currency: 'INR',
+          memberNames: (made[2] ?? '')
+            .split(/,|\band\b/i)
+            .map((n) => n.trim())
+            .filter(Boolean),
+        },
+      },
+    ];
+  }
+
   if (/\b(who owes|owes me|owe me|who owed)\b/.test(t)) {
     const owed: string[] = [];
     for (const g of groups) {

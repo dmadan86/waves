@@ -1,7 +1,7 @@
 import { useQuery } from '@tanstack/react-query';
 
 import { useViewerId } from '@/lib/auth';
-import { backend } from '@/lib/backend';
+import { authedRpc } from '@/lib/backend';
 import { parseProTrial, type ProTrial } from '@/lib/proTrial';
 
 /** The automatic Pro trial this account is on, or null. Display only; the server enforces it. */
@@ -12,7 +12,7 @@ export function useProTrial(): ProTrial | null {
     enabled: viewerId !== null,
     staleTime: 5 * 60_000,
     queryFn: async (): Promise<ProTrial | null> => {
-      const { data, error } = await backend.rpc('waves_my_plan');
+      const { data, error } = await authedRpc('waves_my_plan');
       if (error) throw error;
       return parseProTrial(data);
     },
