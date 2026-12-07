@@ -1104,7 +1104,9 @@ export interface VoiceExpenseItem {
  * inbox, unassigned).
  */
 export type VoiceGroupTarget =
-  { kind: 'existing'; groupId: string } | { kind: 'create'; name: string } | null;
+  | { kind: 'existing'; groupId: string }
+  | { kind: 'create'; name: string; members?: string[] }
+  | null;
 
 /** The whole of what a spoken sentence asked for. */
 export interface VoiceParseResult {
@@ -1173,7 +1175,8 @@ export function amountIsUnambiguous(result: VoiceParseResult): boolean {
  * null so the reader sees the review.
  */
 export type VoiceAutoAction =
-  { kind: 'create-group'; name: string } | { kind: 'commit-expense'; groupId: string | null };
+  | { kind: 'create-group'; name: string; members?: string[] }
+  | { kind: 'commit-expense'; groupId: string | null };
 
 /** Where the mic was opened from: the destination a sentence naming none falls to. */
 export interface VoiceAutoContext {
@@ -1193,7 +1196,11 @@ export function voiceAutoAction(
     result.items.length === 0 &&
     result.group.name.trim().length > 0
   ) {
-    return { kind: 'create-group', name: result.group.name };
+    return {
+      kind: 'create-group',
+      name: result.group.name,
+      ...(result.group.members ? { members: result.group.members } : {}),
+    };
   }
 
   // Expenses always require the editable review card. The old clean-expense
@@ -2108,13 +2115,48 @@ export function collapseAdditionRuns(text: string): string {
  * what remains can still be parsed for expenses ("make a group Goa and add 500
  * for lunch" leaves "add 500 for lunch"). Null when no such intent is heard.
  */
-export function detectCreateGroup(transcript: string): { name: string; rest: string } | null {
+/** Words that follow "with" in a group's own name, never a person ("Friends with Benefits"). */
+const NOT_A_PERSON =
+  /^(?:benefits?|kids?|children|family|friends|colleagues|pets?|cousins?|parents|roommates?|flatmates?|everyone|everybody|us|me|them|all|others|team|staff|neighbou?rs?)$/iu;
+const PERSON_NAME = /^\p{Lu}[\p{L}'’.-]*(?:\s+\p{Lu}[\p{L}'’.-]*){0,2}$/u;
+
+/**
+ * "goa trip with Ravi, Priya and Arjun" → the name and the people. Names only count when every
+ * piece is capitalised like a name (the transcript capitalises people, not common nouns) and is
+ * not a word a group name ends in; anything else leaves the name whole.
+ */
+function splitGroupPeople(after: string): { name: string; members: string[]; rest: string } | null {
+  const head = after.match(/^(.*?)\s+with\s+(.+)$/iu);
+  if (!head) return null;
+  const pieces = (head[2] ?? '').split(/\s*,\s*|\s+(?:and|then|plus|also)\s+/iu).filter(Boolean);
+  const members: string[] = [];
+  for (const piece of pieces) {
+    const name = piece.trim().replace(/[.\s]+$/u, '');
+    if (!PERSON_NAME.test(name) || name.split(/\s+/).some((word) => NOT_A_PERSON.test(word))) break;
+    members.push(name);
+  }
+  const name = (head[1] ?? '').trim().replace(/[.\s]+$/u, '');
+  if (members.length === 0 || !name) return null;
+  return { name, members, rest: pieces.slice(members.length).join(' ') };
+}
+
+export function detectCreateGroup(
+  transcript: string,
+): { name: string; rest: string; members?: string[] } | null {
   const pattern =
     /\b(?:create|make|start|open|add|new)\s+(?:a\s+)?(?:new\s+)?group\s+(?:called|named|for|titled|as|:)?\s*/i;
   const head = transcript.match(pattern);
   if (!head || head.index === undefined) return null;
 
   const after = transcript.slice(head.index + head[0].length);
+  const withPeople = splitGroupPeople(after);
+  if (withPeople && !/^(?:and|then|plus|also)\b/i.test(withPeople.name)) {
+    return {
+      name: withPeople.name,
+      members: withPeople.members,
+      rest: (transcript.slice(0, head.index) + ' ' + withPeople.rest).trim(),
+    };
+  }
   // The name is everything up to a joining word that starts the next clause, or
   // the end. "with" is allowed inside names ("Friends with Kids").
   const nameMatch = after.match(/^(.*?)(?:\s+(?:and|then|plus|also)\b|\s*[,;]|$)/i);
@@ -2461,7 +2503,11 @@ export function parseVoiceExpenses(
   let group: VoiceGroupTarget = null;
   let matchedName: string | null = null;
   if (created) {
-    group = { kind: 'create', name: created.name };
+    group = {
+      kind: 'create',
+      name: created.name,
+      ...(created.members ? { members: created.members } : {}),
+    };
   } else if (groups.length > 0 && detectRelativeGroup(body)) {
     // "the latest / last / recent group" — resolve to the most recent group.
     // The list arrives most-recent-first, so position 0 is that group. The

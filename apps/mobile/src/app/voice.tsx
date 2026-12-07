@@ -173,6 +173,7 @@ import {
 } from '@/lib/voiceDraftPure';
 import { markLinkFiled, markLinkHandled, pendingLink } from '@/lib/pendingLink';
 import { VoiceDetailRows } from '@/components/voice/VoiceDetailRows';
+import { AdGateCancelledError } from '@/lib/adGateBridge';
 import { VoiceSplitSheet } from '@/components/voice/VoiceSplitSheet';
 import {
   payerRowEntries,
@@ -286,7 +287,7 @@ type Dest =
   // draft is written to the personal ledger (A48) as an expense txn.
   | { kind: 'me' }
   | { kind: 'existing'; groupId: string }
-  | { kind: 'create'; groupId: string; memberId: string; name: string }
+  | { kind: 'create'; groupId: string; memberId: string; name: string; members?: string[] }
   // One or more people with no existing group between them — a fresh group made
   // on save, named after them the way WhatsApp names a new group, with a ghost
   // per person. One person is the 1:1 case; several is a real group. When those
@@ -897,6 +898,7 @@ export default function VoiceScreen() {
     groupId: string;
     memberId: string;
     name: string;
+    members?: string[];
   } | null>(null);
   // A new group is created once, not again on a save retry after a partial
   // failure. Flipped true after the create lands; reset when a fresh parse comes.
@@ -1143,7 +1145,12 @@ export default function VoiceScreen() {
     // no-amount guard below. Handle it first: mint the group and auto-create it
     // after the Undo window, with no expense to write and nothing to review.
     if (auto?.kind === 'create-group' && !launchPersonal) {
-      const created = { groupId: randomUUID(), memberId: randomUUID(), name: auto.name };
+      const created = {
+        groupId: randomUUID(),
+        memberId: randomUUID(),
+        name: auto.name,
+        ...(auto.members ? { members: auto.members } : {}),
+      };
       resetForNewParse();
       setDrafts([]);
       setVoicePeopleText(null);
@@ -1175,7 +1182,12 @@ export default function VoiceScreen() {
     // Default the destination to what was heard: a new group to make, an
     // existing group named, else the capture inbox.
     if (result.group?.kind === 'create' && !launchPersonal) {
-      const created = { groupId: randomUUID(), memberId: randomUUID(), name: result.group.name };
+      const created = {
+        groupId: randomUUID(),
+        memberId: randomUUID(),
+        name: result.group.name,
+        ...(result.group.members ? { members: result.group.members } : {}),
+      };
       setRequested(created);
       setDest({ kind: 'create', ...created });
     } else if (result.group?.kind === 'existing' && !launchPersonal) {
@@ -2548,9 +2560,12 @@ export default function VoiceScreen() {
       // The brand-new people each need a ghost in the group — minted once (one
       // per name, in order) and reused on a retry, so a partial failure adds no
       // second set. A lone name is the 1:1 case; several is a real group.
-      if (dest.kind === 'people' && !ghostMemberIds.current) {
+      if (
+        (dest.kind === 'people' || (dest.kind === 'create' && dest.members?.length)) &&
+        !ghostMemberIds.current
+      ) {
         const ids: string[] = [];
-        for (const ghostName of dest.ghostNames) {
+        for (const ghostName of dest.kind === 'people' ? dest.ghostNames : (dest.members ?? [])) {
           ids.push(await addGhost.mutateAsync(ghostName));
         }
         ghostMemberIds.current = ids;
@@ -2592,9 +2607,9 @@ export default function VoiceScreen() {
                 peopleText: voicePeopleText,
                 splitCount: voiceSplitCount,
               })
-            : dest.kind === 'people'
+            : dest.kind === 'people' || dest.kind === 'create'
               ? [dest.memberId, ...(ghostMemberIds.current ?? [])]
-              : [dest.memberId];
+              : [];
 
       if (participants.length === 0) throw new Error('no members to split among');
 
@@ -2743,7 +2758,12 @@ export default function VoiceScreen() {
             },
       );
     } catch (caught) {
-      setError(friendlyError(caught, t.couldNotSave, 'voice.save'));
+      // The ad was skipped or closed before the reward: say what to do, not "couldn't save".
+      setError(
+        caught instanceof AdGateCancelledError
+          ? t.voiceScreen.adToCreateGroup
+          : friendlyError(caught, t.couldNotSave, 'voice.save'),
+      );
     } finally {
       setSaving(false);
     }
