@@ -17,14 +17,8 @@ type Widget = {
   info: { cellsW: number; cellsH: number };
 };
 
-const { WIDGETS, SEARCH, VOICE, RETIRED, STRINGS, tapsOf } = _internals as {
+const { WIDGETS, VOICE, RETIRED, STRINGS, tapsOf } = _internals as {
   WIDGETS: Widget[];
-  SEARCH: Widget & {
-    pill: Tap;
-    mic: Tap;
-    more: Tap;
-    chips: (Tap & { category: string })[];
-  };
   VOICE: string;
   RETIRED: { className: string; key: string }[];
   STRINGS: Record<string, string>;
@@ -55,11 +49,10 @@ function emptyManifest(receiver: unknown[] = []) {
   };
 }
 
-describe('withWavesWidgets — the search widget', () => {
-  it('ships the search, Speak & Add (2x1) and Speak (1x1) widgets', () => {
-    expect(WIDGETS.map((w) => w.key)).toEqual(['search', 'speakadd', 'voiceonly']);
+describe('withWavesWidgets — the widgets', () => {
+  it('ships exactly the Speak & Add (2x1) and Speak (1x1) widgets', () => {
+    expect(WIDGETS.map((w) => w.key)).toEqual(['speakadd', 'voiceonly']);
     expect(WIDGETS.map((w) => [w.info.cellsW, w.info.cellsH])).toEqual([
-      [4, 2],
       [2, 1],
       [1, 1],
     ]);
@@ -77,27 +70,12 @@ describe('withWavesWidgets — the search widget', () => {
     expect(targets('voiceonly')).toEqual({ widget_root: VOICE, widget_voice: VOICE });
   });
 
-  it('search: the pill opens quick add, the mic opens voice, chips preset a category', () => {
-    expect(SEARCH.pill.target).toBe('waves:///capture');
-    expect(SEARCH.mic.target).toBe(VOICE);
-    expect(SEARCH.chips.map((c) => c.category)).toEqual(['food', 'travel', 'shopping']);
-    const chipTargets = tapsOf(SEARCH)
-      .filter((t) => t.id.startsWith('widget_chip_') && t.id !== SEARCH.more.id)
-      .map((t) => t.target);
-    expect(chipTargets).toEqual([
-      'waves:///capture?category=food',
-      'waves:///capture?category=travel',
-      'waves:///capture?category=shopping',
-    ]);
-    expect(SEARCH.more.target).toBe('waves:///capture');
-  });
-
-  it('retires the compact and action-grid widgets, so a placed one is removed, not broken', () => {
+  it('retires the compact, action-grid and search widgets, so a placed one is removed, not broken', () => {
     const retired = RETIRED.map((w) => w.className);
-    expect(retired).toContain('WavesCompactWidget');
-    expect(retired).toContain('WavesHomeWidget');
-    expect(WIDGETS.map((w) => w.className)).not.toContain('WavesCompactWidget');
-    expect(WIDGETS.map((w) => w.className)).not.toContain('WavesHomeWidget');
+    for (const name of ['WavesCompactWidget', 'WavesHomeWidget', 'WavesSearchWidget']) {
+      expect(retired).toContain(name);
+      expect(WIDGETS.map((w) => w.className)).not.toContain(name);
+    }
   });
 
   it('never reuses a PendingIntent request code', () => {
@@ -177,6 +155,14 @@ describe('withWavesWidgets — emitted native sources', () => {
   writeFileSync(join(kotlinDir, 'QuickExpenseWidget.kt'), '// stale');
   writeFileSync(join(kotlinDir, 'WavesHomeWidget.kt'), '// stale');
   writeFileSync(join(main, 'res', 'layout', 'widget_home.xml'), '<LinearLayout />');
+  // The Search widget, as a build before its removal left it.
+  writeFileSync(join(kotlinDir, 'WavesSearchWidget.kt'), '// stale');
+  writeFileSync(join(main, 'res', 'layout', 'widget_search.xml'), '<LinearLayout />');
+  mkdirSync(join(main, 'res', 'xml'), { recursive: true });
+  writeFileSync(join(main, 'res', 'xml', 'widget_search_info.xml'), '<appwidget-provider />');
+  mkdirSync(join(main, 'res', 'drawable'), { recursive: true });
+  writeFileSync(join(main, 'res', 'drawable', 'widget_chip.xml'), '<shape />');
+  writeFileSync(join(main, 'res', 'drawable', 'ic_widget_food.xml'), '<vector />');
   writeNativeSources(root, PKG);
   const read = (p: string) => readFileSync(join(main, p), 'utf8');
 
@@ -193,6 +179,11 @@ describe('withWavesWidgets — emitted native sources', () => {
     expect(existsSync(join(kotlinDir, 'QuickExpenseWidget.kt'))).toBe(false);
     expect(existsSync(join(kotlinDir, 'WavesHomeWidget.kt'))).toBe(false);
     expect(existsSync(join(main, 'res', 'layout', 'widget_home.xml'))).toBe(false);
+    expect(existsSync(join(kotlinDir, 'WavesSearchWidget.kt'))).toBe(false);
+    expect(existsSync(join(main, 'res', 'layout', 'widget_search.xml'))).toBe(false);
+    expect(existsSync(join(main, 'res', 'xml', 'widget_search_info.xml'))).toBe(false);
+    expect(existsSync(join(main, 'res', 'drawable', 'widget_chip.xml'))).toBe(false);
+    expect(existsSync(join(main, 'res', 'drawable', 'ic_widget_food.xml'))).toBe(false);
   });
 
   it('each provider info sizes its cells, previews its own layout, and describes itself', () => {
@@ -209,19 +200,14 @@ describe('withWavesWidgets — emitted native sources', () => {
     }
   });
 
-  it('every layout uses only RemoteViews-safe views and the glass card with the W logo', () => {
+  it('every layout uses only RemoteViews-safe views on the dark card', () => {
     const allowed = new Set(['LinearLayout', 'FrameLayout', 'ImageView', 'TextView']);
     for (const widget of WIDGETS) {
       const layout = read(join('res', 'layout', `widget_${widget.key}.xml`));
       const tags = [...layout.matchAll(/<([A-Za-z.]+)[\s>]/g)].map((m) => m[1]);
       for (const tag of tags) expect(allowed, `${widget.key}: <${tag}>`).toContain(tag);
       expect(layout).toContain('@+id/widget_root');
-      if (widget.key === 'search') {
-        expect(layout).toContain('@drawable/widget_card');
-        expect(layout).toContain('@drawable/ic_widget_logo');
-      } else {
-        expect(layout).toContain('@drawable/widget_dark_card');
-      }
+      expect(layout).toContain('@drawable/widget_dark_card');
     }
   });
 
@@ -256,7 +242,7 @@ describe('withWavesWidgets — emitted native sources', () => {
         }
       }
     }
-    expect(strings).toContain('What did you spend on?');
+    expect(strings).not.toContain('What did you spend on?');
   });
 
   it('every @drawable and @color it names is emitted, in light and dark', () => {
@@ -313,10 +299,12 @@ describe('withWavesWidgets — iOS target', () => {
     readFileSync(join(__dirname, '..', 'targets', 'widgets', 'Localizable.xcstrings'), 'utf8'),
   );
 
-  it('registers both new widgets in the bundle and links to the same routes', () => {
+  it('registers the two Speak widgets (and no search widget) and links to the same routes', () => {
     const bundle = swift.slice(swift.indexOf('struct WavesWidgets: WidgetBundle'));
     expect(bundle).toContain('WavesSpeakAddWidget()');
     expect(bundle).toContain('WavesVoiceWidget()');
+    expect(swift).not.toContain('WavesSearchWidget');
+    expect(swift).not.toContain('category');
     expect(swift).toContain('static let voice = URL(string: "waves:///voice")!');
     expect(swift).toContain('static let manual = URL(string: "waves:///capture")!');
     expect(swift).toContain('.configurationDisplayName("Speak")');
