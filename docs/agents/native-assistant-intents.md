@@ -17,7 +17,7 @@ Researched 2026-11-29. Companion to `docs/research/ai-assistant-distribution-202
 - Sources: [AppFunctions](https://developer.android.com/ai/appfunctions) (fetched 2026-11-29): "experimental preview", Android 16+, Jetpack `androidx.appfunctions` with an annotation processor (`@AppFunctionDeclaration`, an `AppFunctionService`); Gemini only reaches it for apps registered in Google Connected Console (testers only, on the submitted bundle). [Static shortcuts](https://developer.android.com/develop/ui/views/launch/shortcuts/creating-shortcuts) (fetched 2026-11-29).
 - Not built: AppFunctions needs Kotlin code plus the annotation processor, compileSdk 36, and the Connected Apps preview approval to test with Gemini. A function that returns balances also needs ledger data native code cannot read (it lives in JS). Plan: when approved, add a `withAppFunctions` plugin with read-only `getBalances` and an `openSettleUp` that launches the deep link.
 - Removed 2026-12-07: the static "What I owe" / "Settle up" shortcuts. The owner wants the same long-press menu on iOS and Android: Add an expense, Scan a receipt, Speak an expense (dynamic, `src/lib/quickActions.ts`). The static pair crowded Speak out of the ~4-slot launcher menu and existed on Android only.
-- Owner action: apply at https://connected.google.com/console/help/?apply (also needed for the MCP route). Reuses the add-expense icon for both shortcuts; a distinct icon is a nice-to-have.
+- Owner action: apply at https://connected.google.com/console/help/?apply (also needed for the MCP route).
 
 ## Ship rule
 
