@@ -1109,6 +1109,12 @@ export type VoiceGroupTarget =
 /** The whole of what a spoken sentence asked for. */
 export interface VoiceParseResult {
   items: VoiceExpenseItem[];
+  /**
+   * The same sentence read one expense per "<amount> for <thing>" clause, before the items
+   * are added up into `items`. The voice review shows these as separate cards; filing to the
+   * inbox keeps the summed `items`. Absent when it would equal `items`.
+   */
+  parts?: VoiceExpenseItem[];
   group: VoiceGroupTarget;
   /** Ranked lexical suggestions when the destination still needs confirmation. */
   groupCandidates?: { id: string; name: string }[];
@@ -2337,6 +2343,21 @@ function lakhTailRival(text: string, currency: string | null): bigint | null {
   return toVoiceMinorUnits(num(m[1]) * scale + (num(m[2]) * scale) / 100, currency);
 }
 
+/** The pieces of one amount ("2000 and 500 tip"), added up as one item. */
+function sumBareItems(items: VoiceExpenseItem[]): VoiceExpenseItem {
+  const amountMinor = items.reduce((sum, item) => sum + item.amountMinor, 0n);
+  const top = largest(items);
+  return {
+    ...top,
+    amountMinor,
+    amountMajor: Number(minorToDecimal(amountMinor, top.currency)),
+    note: items
+      .map((item) => item.note.trim())
+      .filter(Boolean)
+      .join(' '),
+  };
+}
+
 /**
  * Several priced items in one sentence become one expense per currency (the
  * amounts add up, the note lists them), unless the sentence says who owes what
@@ -2571,6 +2592,14 @@ export function parseVoiceExpenses(
         })
       : items;
   const finalItems = mergeItemsByCurrency(namedItems, sentence);
+  // One card per clause. A number with no thing of its own ("2000 and 500 tip for dinner")
+  // is part of one larger amount, so those add up to a single expense.
+  const parts: VoiceExpenseItem[] | undefined =
+    namedItems.length < 2
+      ? undefined
+      : namedItems.some((item) => !item.note.trim())
+        ? [sumBareItems(namedItems)]
+        : namedItems;
 
   // Solo means nobody to split with, so no people and no split count survive to
   // the review — they would only muddy a private "Me" expense.
@@ -2638,6 +2667,8 @@ export function parseVoiceExpenses(
       ? intent?.groupHint?.candidates?.slice(0, 3).map((g) => ({ id: g.id, name: g.name ?? '' }))
       : undefined,
     items: readItems,
+    parts:
+      parts && readItems === finalItems && finalItems.length !== parts.length ? parts : undefined,
     group,
     splitCount,
     peopleText: peopleText || null,

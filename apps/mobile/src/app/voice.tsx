@@ -1270,14 +1270,15 @@ export default function VoiceScreen() {
   // The amount reading belongs to the one expense it was read for; with several,
   // only an open currency question (a bare "dollars") applies to every row.
   const toDrafts = (result: VoiceParseResult): Draft[] =>
-    result.items.map((item) => ({
+    // One card per "<amount> for <thing>" clause when the sentence listed several.
+    (result.parts ?? result.items).map((item) => ({
       key: randomUUID(),
       amount: String(item.amountMajor),
       note: item.note,
       currency: item.currency,
       category: item.category,
       amountReading:
-        result.items.length === 1 ||
+        (result.items.length === 1 && !result.parts) ||
         (item.currency !== null && result.amount?.currencyOptions.includes(item.currency))
           ? result.amount
           : null,
