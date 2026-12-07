@@ -80,8 +80,10 @@ export type DialogTone = 'danger' | 'neutral';
  *   soft ground, the way an action sheet has always drawn its destructive row.
  * - `quiet` — a peer, or the way out of a confirmation. Soft, full width.
  * - `ghost` — the way out of a list, which needs no weight at all.
+ * - `outline` — the way out of a tiled sheet: a thin-bordered full-width door,
+ *   so it still reads as a button under two big tiles that carry all the colour.
  */
-export type DialogActionTone = 'primary' | 'danger' | 'dangerQuiet' | 'quiet' | 'ghost';
+export type DialogActionTone = 'primary' | 'danger' | 'dangerQuiet' | 'quiet' | 'ghost' | 'outline';
 
 export interface DialogAction {
   readonly id: string;
@@ -100,6 +102,14 @@ export interface DialogAction {
    * a vector-icon package to name a string that the renderer resolves.
    */
   readonly icon?: string;
+  /**
+   * Drawn as one of a row of big side-by-side tiles (icon over label) rather
+   * than as a full-width row. For a menu of two or three equal ways to do the
+   * same thing — "Take a photo" beside "Choose from gallery" — where the
+   * choice is between peers and a glyph the size of a thumb says it faster
+   * than a line of text. Actions without it still render as rows beneath.
+   */
+  readonly tile?: boolean;
 }
 
 /**
@@ -183,6 +193,8 @@ export const SHEET_BODY_CHARS = 220;
 export function presentationFor(request: DialogRequest): DialogPresentation {
   if (request.rows !== undefined && request.rows.length > 0) return 'sheet';
   if (request.actions.length > 2) return 'sheet';
+  // Tiles need the width of the bottom edge; a centred card is too narrow.
+  if (request.actions.some((action) => action.tile === true)) return 'sheet';
   if ((request.body?.length ?? 0) > SHEET_BODY_CHARS) return 'sheet';
   return 'popup';
 }

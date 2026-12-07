@@ -12,7 +12,7 @@ export function avatarPhotoActions(
 ): ChooseOption[] {
   return [
     { id: 'camera', label: labels.takeNewPhoto, icon: 'camera-outline' },
-    { id: 'library', label: labels.chooseFromLibrary, icon: 'images-outline' },
+    { id: 'library', label: labels.chooseFromLibrary, icon: 'image-outline' },
     ...(hasStoredPhoto
       ? [
           {
