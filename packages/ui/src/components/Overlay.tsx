@@ -597,6 +597,8 @@ export interface PopupProps {
   /** Extra style for the dialog card. */
   style?: ViewStyle;
   closeLabel?: string;
+  /** Told once the popup has fully left the screen — see `SheetProps.onClosed`. */
+  onClosed?: () => void;
 }
 
 /**
@@ -612,10 +614,11 @@ export function Popup({
   dismissable = true,
   style,
   closeLabel = 'Close',
+  onClosed,
 }: PopupProps) {
   const theme = useTheme();
   const reduceMotion = useReducedMotion();
-  const { mounted, progress } = useOverlay(visible);
+  const { mounted, progress } = useOverlay(visible, onClosed);
   // A dialog with a field in it is the common case, and a modal window on
   // Android never resizes for the keyboard — so the centring box gives up the
   // keyboard's height and the card centres in what is left, rather than staying

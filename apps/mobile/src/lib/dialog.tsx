@@ -110,6 +110,25 @@ import {
  */
 const HANDOFF_MS = 190;
 
+/**
+ * The longest a menu answer waits for its sheet to report itself gone.
+ *
+ * `Overlay` closes in 200 ms and unmounts 300 ms after that at the latest, so
+ * this is only reached when no close is coming at all: the queue promoted the
+ * next question onto the same surface before it unmounted.
+ */
+const SURFACE_GONE_FALLBACK_MS = 800;
+
+/**
+ * A beat after the surface reports itself gone, before the answer is handed on.
+ *
+ * `onClosed` runs in the effect after the commit that removed the Modal, but on
+ * iOS the view controller's dismissal is carried out on the UI thread after
+ * that commit is mounted. A picker presented in between is presented *on* the
+ * modal being dismissed and goes with it.
+ */
+const SURFACE_SETTLE_MS = 60;
+
 /** A two-door decision. The affirmative label always names what it will do. */
 export interface ConfirmOptions {
   readonly onConfirm?: () => Promise<boolean>;
@@ -196,6 +215,25 @@ export function DialogProvider({ children }: { children: ReactNode }) {
   // read during render is the thing that makes a component miss an update.
   // `setQueue` is stable, so the hub never needs rebuilding.
   const [hub] = useState<DialogHub>(() => createDialogHub(setQueue));
+
+  // Who is waiting for the dialog surface to leave the screen. See `choose`.
+  const goneWaiters = useRef(new Set<() => void>());
+  const surfaceClosed = useCallback((): void => {
+    for (const wake of [...goneWaiters.current]) wake();
+  }, []);
+  const surfaceGone = useCallback(
+    (): Promise<void> =>
+      new Promise((resolve) => {
+        const wake = (): void => {
+          if (!goneWaiters.current.delete(wake)) return;
+          clearTimeout(fallback);
+          setTimeout(resolve, SURFACE_SETTLE_MS);
+        };
+        const fallback = setTimeout(wake, SURFACE_GONE_FALLBACK_MS);
+        goneWaiters.current.add(wake);
+      }),
+    [],
+  );
 
   useEffect(
     () => () => {
@@ -300,13 +338,21 @@ export function DialogProvider({ children }: { children: ReactNode }) {
       });
       // Cancel, a dismissal and a refusal are the same answer to a menu, and a
       // caller checking for one should never have to also check for the others.
-      return choice !== null && choice.startsWith(OPTION_PREFIX)
-        ? choice.slice(OPTION_PREFIX.length)
-        : null;
+      if (choice === null || !choice.startsWith(OPTION_PREFIX)) return null;
+      // An option is handed back only once the sheet has left the screen, the
+      // way a native action sheet runs its handler after it is dismissed.
+      // Almost every menu row opens something native next (the camera, the
+      // photo library, a share sheet, a document picker), and on iOS one
+      // presented while the sheet's Modal is still on screen is presented on
+      // top of it and dismissed along with it: nothing appears, the picker's
+      // promise never settles, and the button that opened it is dead until the
+      // app restarts.
+      await surfaceGone();
+      return choice.slice(OPTION_PREFIX.length);
     };
 
     return { ask, confirm, notify, choose };
-  }, [ask, t.common.cancel, t.common.ok]);
+  }, [ask, surfaceGone, t.common.cancel, t.common.ok]);
 
   // `AppDialog` keeps the last request drawn on each of its two surfaces, so
   // nothing here has to remember anything past the answer: handing it the
@@ -316,7 +362,12 @@ export function DialogProvider({ children }: { children: ReactNode }) {
   return (
     <DialogContext.Provider value={value}>
       {children}
-      <AppDialog slot={current} visible={current !== null && !handingOver} onChoose={respond} />
+      <AppDialog
+        slot={current}
+        visible={current !== null && !handingOver}
+        onChoose={respond}
+        onClosed={surfaceClosed}
+      />
     </DialogContext.Provider>
   );
 }

@@ -32,6 +32,7 @@ function mount() {
       slot: Slot | null;
       visible: boolean;
       onChoose: (id: number, choice: string | null) => void;
+      onClosed: () => void;
     };
   return { view, value, surface };
 }
@@ -112,7 +113,38 @@ describe('choose', () => {
     expect(actions[1]!.icon).toBe('trash');
 
     surface().onChoose(surface().slot!.id, actions[0]!.id);
+    await vi.advanceTimersByTimeAsync(200);
+    surface().onClosed();
+    await vi.advanceTimersByTimeAsync(60);
     await expect(picked).resolves.toBe('cancel');
+  });
+
+  it('hands an option back only after the sheet has left the screen', async () => {
+    // On iOS a picker opened while the sheet's Modal is still closing is
+    // presented on it and dismissed with it: nothing shows, and it never settles.
+    const { value, surface } = mount();
+    let answer: string | null | undefined;
+    void value()
+      .choose({ title: 'Your photo', options })
+      .then((id) => (answer = id));
+
+    surface().onChoose(surface().slot!.id, surface().slot!.request.actions[1]!.id);
+    await vi.advanceTimersByTimeAsync(300);
+    expect(answer).toBeUndefined();
+
+    surface().onClosed();
+    await vi.advanceTimersByTimeAsync(59);
+    expect(answer).toBeUndefined();
+    await vi.advanceTimersByTimeAsync(1);
+    expect(answer).toBe('delete');
+  });
+
+  it('does not wait forever when no close is reported', async () => {
+    const { value, surface } = mount();
+    const picked = value().choose({ title: 'Your photo', options });
+    surface().onChoose(surface().slot!.id, surface().slot!.request.actions[1]!.id);
+    await vi.advanceTimersByTimeAsync(800 + 60);
+    await expect(picked).resolves.toBe('delete');
   });
 
   it('returns null for the cancel door', async () => {
