@@ -21,7 +21,13 @@ describe('activity screen scoped to one group', () => {
 
   it('tags rows with the description or category instead of the group kind when scoped', () => {
     expect(src).toContain('scoped: !!onlyGroup');
-    expect(src).toMatch(/tag: ctx\.scoped\s*\?\s*scopedTag\(description, category\)/);
+    expect(src).toMatch(
+      /tag(: RowView\['tag'\] =)? ctx\.scoped\s*\?\s*scopedTag\(description, category\)/,
+    );
+  });
+
+  it('leaves the group name off the sub-line of a group-scoped feed', () => {
+    expect(src).toContain('showGroup: !ctx.scoped');
   });
 
   it('has no start-a-group call to action in a scoped empty state', () => {

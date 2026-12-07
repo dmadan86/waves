@@ -8215,6 +8215,42 @@ export interface UiStrings {
     noneTitle: string;
     noneBody: string;
   };
+  /** The Activity feed's kind filters, collapsible day sections and two-tone row headlines. */
+  activityFeed: {
+    /** Filter chips: every event, then one kind each. */
+    all: string;
+    added: string;
+    edited: string;
+    deleted: string;
+    split: string;
+    /** A chip with its count, e.g. "Added (24)". `{label}` is the chip, `{n}` the count. */
+    chipCount: string;
+    /** The count at the end of a day's header bar. */
+    dayCount: PluralForms;
+    /** Spoken on a day header: what tapping it does. */
+    dayToggleHint: string;
+    /** A row's headline in the language's word order; the `{verb}` part is coloured. */
+    headline: string;
+    verbAdded: string;
+    verbEdited: string;
+    verbDeleted: string;
+    verbSplit: string;
+    verbResplit: string;
+    /** Undoing a re-split ("Undid re-split"). */
+    verbUndid: string;
+    /** A member taken out of, or leaving, the group. */
+    verbRemoved: string;
+    nounExpense: string;
+    nounExpenses: string;
+    nounMember: string;
+    nounResplit: string;
+    /** Who did it, ending a row's sub-line: "by {who}". */
+    by: string;
+    /** A chip that matches nothing in the feed (or the picked dates). */
+    noneTitle: string;
+    noneBody: string;
+    showAll: string;
+  };
   /** The door where a paid tier would be, and what stays free. */
   upgradeScreen: {
     promise: string;
@@ -17481,6 +17517,32 @@ const en: UiStrings = {
     thisMonth: 'This month',
     noneTitle: 'Nothing in this range',
     noneBody: 'No activity falls on the dates you picked. Try a wider range or clear the filter.',
+  },
+  activityFeed: {
+    all: 'All',
+    added: 'Added',
+    edited: 'Edited',
+    deleted: 'Deleted',
+    split: 'Split',
+    chipCount: '{label} ({n})',
+    dayCount: { one: '{n} activity', other: '{n} activities' },
+    dayToggleHint: 'Shows or hides this day',
+    headline: '{verb} {noun}',
+    verbAdded: 'Added',
+    verbEdited: 'Edited',
+    verbDeleted: 'Deleted',
+    verbSplit: 'Split',
+    verbResplit: 'Re-split',
+    verbUndid: 'Undid',
+    verbRemoved: 'Removed',
+    nounExpense: 'expense',
+    nounExpenses: 'expenses',
+    nounMember: 'member',
+    nounResplit: 're-split',
+    by: 'by {who}',
+    noneTitle: 'Nothing of this kind',
+    noneBody: 'No activity here matches this filter yet.',
+    showAll: 'Show all',
   },
   upgradeScreen: {
     promise: 'No subscriptions. No locked ledger.',
@@ -26786,6 +26848,32 @@ const ta: UiStrings = {
     noneBody:
       'நீங்கள் தேர்ந்தெடுத்த தேதிகளில் எந்தச் செயல்பாடும் இல்லை. பரந்த வரம்பை முயற்சிக்கவும் அல்லது வடிப்பானை அழிக்கவும்.',
   },
+  activityFeed: {
+    all: 'அனைத்தும்',
+    added: 'சேர்த்தவை',
+    edited: 'திருத்தியவை',
+    deleted: 'நீக்கியவை',
+    split: 'பிரிப்பு',
+    chipCount: '{label} ({n})',
+    dayCount: { one: '{n} செயல்பாடு', other: '{n} செயல்பாடுகள்' },
+    dayToggleHint: 'இந்த நாளைக் காட்டும் அல்லது மறைக்கும்',
+    headline: '{noun} {verb}',
+    verbAdded: 'சேர்க்கப்பட்டது',
+    verbEdited: 'திருத்தப்பட்டது',
+    verbDeleted: 'நீக்கப்பட்டது',
+    verbSplit: 'பிரிக்கப்பட்டது',
+    verbResplit: 'மீண்டும் பிரிக்கப்பட்டது',
+    verbUndid: 'ரத்து செய்யப்பட்டது',
+    verbRemoved: 'நீக்கப்பட்டார்',
+    nounExpense: 'செலவு',
+    nounExpenses: 'செலவுகள்',
+    nounMember: 'உறுப்பினர்',
+    nounResplit: 'மறுபிரிப்பு',
+    by: '{who} மூலம்',
+    noneTitle: 'இந்த வகையில் எதுவும் இல்லை',
+    noneBody: 'இந்த வடிகட்டிக்குப் பொருந்தும் செயல்பாடு இன்னும் இல்லை.',
+    showAll: 'அனைத்தையும் காட்டு',
+  },
   upgradeScreen: {
     promise: 'சந்தா இல்லை. பூட்டிய கணக்கேடு இல்லை.',
     moreScans: 'அதிக ரசீது ஸ்கேன்கள்',
@@ -35924,6 +36012,32 @@ const hi: UiStrings = {
     thisMonth: 'इस महीने',
     noneTitle: 'इस दायरे में कुछ नहीं',
     noneBody: 'आपकी चुनी तारीख़ों में कोई गतिविधि नहीं है. बड़ा दायरा चुनें या फ़िल्टर हटाएँ.',
+  },
+  activityFeed: {
+    all: 'सभी',
+    added: 'जोड़े गए',
+    edited: 'बदले गए',
+    deleted: 'हटाए गए',
+    split: 'बँटवारा',
+    chipCount: '{label} ({n})',
+    dayCount: { one: '{n} गतिविधि', other: '{n} गतिविधियाँ' },
+    dayToggleHint: 'यह दिन दिखाता या छिपाता है',
+    headline: '{noun} {verb}',
+    verbAdded: 'जोड़ा गया',
+    verbEdited: 'बदला गया',
+    verbDeleted: 'हटाया गया',
+    verbSplit: 'बाँटा गया',
+    verbResplit: 'फिर से बाँटा गया',
+    verbUndid: 'रद्द किया गया',
+    verbRemoved: 'हटाया गया',
+    nounExpense: 'खर्च',
+    nounExpenses: 'खर्च',
+    nounMember: 'सदस्य',
+    nounResplit: 'दोबारा बँटवारा',
+    by: '{who} द्वारा',
+    noneTitle: 'इस तरह का कुछ नहीं',
+    noneBody: 'इस फ़िल्टर से मेल खाती कोई गतिविधि अभी नहीं है.',
+    showAll: 'सभी दिखाएँ',
   },
   upgradeScreen: {
     promise: 'कोई सब्सक्रिप्शन नहीं। कोई बंद खाता-बही नहीं।',
@@ -45856,6 +45970,39 @@ const ar: UiStrings = {
     thisMonth: 'هذا الشهر',
     noneTitle: 'لا شيء في هذا النطاق',
     noneBody: 'لا يوجد نشاط في التواريخ التي اخترتها. جرّب نطاقًا أوسع أو امسح التصفية.',
+  },
+  activityFeed: {
+    all: 'الكل',
+    added: 'الإضافات',
+    edited: 'التعديلات',
+    deleted: 'المحذوفات',
+    split: 'التقسيم',
+    chipCount: '{label} ({n})',
+    dayCount: {
+      zero: 'لا نشاط',
+      one: 'نشاط واحد',
+      two: 'نشاطان',
+      few: '{n} أنشطة',
+      many: '{n} نشاطًا',
+      other: '{n} نشاط',
+    },
+    dayToggleHint: 'يُظهر هذا اليوم أو يخفيه',
+    headline: '{verb} {noun}',
+    verbAdded: 'إضافة',
+    verbEdited: 'تعديل',
+    verbDeleted: 'حذف',
+    verbSplit: 'تقسيم',
+    verbResplit: 'إعادة تقسيم',
+    verbUndid: 'تراجع عن',
+    verbRemoved: 'إزالة',
+    nounExpense: 'مصروف',
+    nounExpenses: 'مصروفات',
+    nounMember: 'عضو',
+    nounResplit: 'إعادة التقسيم',
+    by: 'بواسطة {who}',
+    noneTitle: 'لا شيء من هذا النوع',
+    noneBody: 'لا يوجد نشاط يطابق هذه التصفية بعد.',
+    showAll: 'عرض الكل',
   },
   upgradeScreen: {
     promise: 'لا اشتراكات. لا سجل مقفل.',

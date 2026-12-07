@@ -99,6 +99,7 @@ export function ListPill({
 export function ListItem({
   leading,
   title,
+  richTitle,
   titleLines = 1,
   titleColor,
   titleAccessory,
@@ -127,6 +128,11 @@ export function ListItem({
 }: {
   leading?: ReactNode;
   title: string;
+  /**
+   * Drawn in place of `title` when the title needs more than one colour (the
+   * Activity feed's coloured verb). `title` is still what a screen reader says.
+   */
+  richTitle?: ReactNode;
   /** Lines the title may wrap to (a long question); defaults to one. */
   titleLines?: number;
   /** An exact colour for the title (a paused row, muted). */
@@ -226,7 +232,7 @@ export function ListItem({
         ...(titleColor ? { color: titleColor } : null),
       }}
     >
-      {title}
+      {richTitle ?? title}
     </Text>
   );
   // The wrapping row is only for a tag beside the title; most rows have none.

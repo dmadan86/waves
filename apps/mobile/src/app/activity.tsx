@@ -8,13 +8,21 @@ import Ionicons from '@expo/vector-icons/Ionicons';
 import MaterialCommunityIcons from '@expo/vector-icons/MaterialCommunityIcons';
 import { LinearGradient } from 'expo-linear-gradient';
 import { type Href, useFocusEffect, useLocalSearchParams } from 'expo-router';
-import { Image, Pressable, RefreshControl, useWindowDimensions, View } from 'react-native';
+import {
+  I18nManager,
+  Image,
+  Pressable,
+  RefreshControl,
+  useWindowDimensions,
+  View,
+} from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { FlashList } from '@shopify/flash-list';
 
 import {
   Badge,
   Button,
+  ChipRow,
   directionalIcon,
   EmptyState,
   iconSize,
@@ -25,14 +33,13 @@ import {
   useTabBarClearance,
   useTheme,
 } from '@waves/ui';
+import { format as formatMoney, money } from '@waves/core';
 
 import {
   activityDateSpan,
   type ActivityLabels,
   activityHeadline,
   activityTarget,
-  activityTimestamp,
-  dayHeading,
   describeActivity,
   filterByDayRange,
   groupByDay,
@@ -41,7 +48,6 @@ import {
 import { resplitBatchId, restorableDeletes } from '@/data/recentActivity';
 import { actorName } from '@/data/types';
 import { GroupMark } from '@/components/GroupMark';
-import { SplitMoney } from '@/components/SplitMoney';
 import { ListItem, RowTile } from '@/components/standard';
 import { useGroupTypeTagLabels } from '@/components/GroupTypeTag';
 import { useHeroStatusBar } from '@/components/ScenicScreenHero';
@@ -60,9 +66,21 @@ import {
   activityAmountStyle,
   activityCategory,
   activityTileGlyph,
-  type AmountTone,
   type GlyphFamily,
 } from '@/lib/activityRowPure';
+import {
+  ACTIVITY_FILTERS,
+  activityKind,
+  type ActivityFilter,
+  type ActivityKind,
+  countByFilter,
+  dayTitle,
+  headlineParts,
+  isDayExpanded,
+  matchesFilter,
+  memberChange,
+  previousAmounts,
+} from '@/lib/activityFilterPure';
 import {
   groupTypeTag,
   type GroupTypeTag as GroupTypeTagValue,
@@ -77,7 +95,7 @@ import {
   useUndoResplit,
   type RecentActivityRow,
 } from '@/data/hooks';
-import { useStrings } from '@/i18n';
+import { plural, useStrings } from '@/i18n';
 import { useAuth } from '@/lib/auth';
 import { router, useGoBack } from '@/lib/navigation';
 import { usePullRefresh } from '@/lib/pullRefresh';
@@ -87,11 +105,11 @@ import { SyncStatus, useSync } from '@/sync';
 // The day-grouped feed flattened for FlashList, which has no section API: a
 // `header` item per day, then that day's `entry` rows. Headers scroll inline
 // with their rows (not pinned — sticky headers on this long, variable-height
-// feed left blank gaps and misaligned on a fast fling). `firstOfDay` drives the
-// between-row hairline so no line falls between a day heading and its first entry.
+// feed left blank gaps and misaligned on a fast fling). `firstOfDay` and
+// `lastOfDay` shape the day's rows into one card under its header bar.
 //
 // A row carries a fully pre-computed `RowView`, not the raw entry: the localized
-// sentence, actor, group label, relative time, tint and parsed amount are all
+// sentence, actor, group label, clock time, tint and formatted amounts are all
 // resolved once when the list is built (see `toRowView`), never per render. On a
 // fast fling FlashList recycles a cell onto a new row constantly, so the mount
 // has to be near-free — recomputing all of that per mount is what let a hard
@@ -103,24 +121,37 @@ type RowView = {
   href: Href;
   /** The whole event as one sentence — the spoken (screen-reader) label. */
   label: string;
-  /** The visible title, event-first so the feed is skimmable. */
+  /** The visible title as plain text, event-first so the feed is skimmable. */
   headline: string;
+  /**
+   * The two-tone headline ("Added" coloured, then "expense") for the kinds the
+   * mockup draws that way: bills added / edited / deleted / split, and people
+   * joining or leaving. Null for every other event, which keeps its own line.
+   */
+  parts: { verb: string; noun: string } | null;
+  /** The ink of the coloured verb: a pastel's ink, or the money red for a removal. */
+  verbInk: TintName | 'negative' | null;
+  /** What the event is about, first on the sub-line ("Petrol", "Joseph joined"). */
+  detail: string | null;
   who: string | null;
   groupId: string | null;
   /** The group's name, shown consistently across activity kinds. */
   groupName: string | null;
   /** The group's tag pill, same as Home's: its own tag, else its type. */
   groupTag: GroupTypeTagValue | null;
+  /** The cross-group feed names the group; one group's own feed does not. */
+  showGroup: boolean;
   timestamp: string;
-  tintKey: TintName;
+  /** The round tile's pastel; null is the neutral grey of a member removed. */
+  tintKey: TintName | null;
   glyph: { family: GlyphFamily; name: string };
   /** What the meta line names between the actor and the time: the expense's
    *  category, else the group's kind ("Trip"), each with its small icon. */
   tag: { family: GlyphFamily; name: string; label: string; tint: TintName | null } | null;
-  money: ReturnType<typeof parseMoney>;
-  /** The reader's own stake in this expense, when they are on the bill. */
-  stake: RecentActivityRow['stake'];
-  amountTone: AmountTone;
+  /** The bill's amount, formatted once and isolated so it keeps its order in an RTL line. */
+  amountText: string | null;
+  /** What an edit changed the amount FROM, formatted the same way; null when it did not move. */
+  prevAmountText: string | null;
   amountStrike: boolean;
   archived: boolean;
   unavailable: boolean;
@@ -128,7 +159,16 @@ type RowView = {
 
 type FeedRow =
   | { kind: 'ad'; key: string; slot: number }
-  | { kind: 'header'; key: string; date: string }
+  | {
+      kind: 'header';
+      key: string;
+      day: string;
+      /** "Today · Dec 7, 2026", worded once at build time. */
+      title: string;
+      /** "8 activities" — the rows under the current chip on this day. */
+      count: string;
+      expanded: boolean;
+    }
   | { kind: 'row'; key: string; firstOfDay: boolean; lastOfDay: boolean; view: RowView };
 
 type RowContext = {
@@ -136,7 +176,8 @@ type RowContext = {
   t: ReturnType<typeof useStrings>['t'];
   myProfileId: string | null;
   blockedIds: ReturnType<typeof useBlockedUsers>['blockedIds'];
-  rtf: Intl.RelativeTimeFormat | undefined;
+  /** One clock formatter for the whole feed; the day header above already says which day. */
+  clock: Intl.DateTimeFormat;
   labels: ActivityLabels;
   labelForBuiltin: (id: string) => string | undefined;
   groupTagLabels: GroupTypeTagLabels;
@@ -145,11 +186,51 @@ type RowContext = {
   scoped: boolean;
   /** Ids of the "deleted" rows that are still restorable. */
   restorable: ReadonlySet<string>;
+  /** What each edit changed the amount from, by edit row id. */
+  previous: ReadonlyMap<string, string>;
 };
+
+/** Left-to-right isolate: an amount keeps its digit order inside an Arabic line. */
+const LRI = '⁦';
+const PDI = '⁩';
+
+/** The tile and verb colour of each two-tone kind — the mockup's green add, purple
+ *  edit, red delete, blue split. Pastel keys, so light and dark both come from the theme. */
+const KIND_LOOK: Record<
+  ActivityKind,
+  { icon: string; tint: TintName; verb: TintName | 'negative' }
+> = {
+  added: { icon: 'add', tint: 'mint', verb: 'mint' },
+  edited: { icon: 'pencil', tint: 'lilac', verb: 'lilac' },
+  deleted: { icon: 'trash-outline', tint: 'coral', verb: 'negative' },
+  split: { icon: 'swap-horizontal', tint: 'sky', verb: 'sky' },
+};
+
+/** A chip's small leading glyph; All has none. */
+const CHIP_ICON: Record<ActivityKind, keyof typeof Ionicons.glyphMap> = {
+  added: 'add',
+  edited: 'pencil',
+  deleted: 'trash-outline',
+  split: 'swap-horizontal',
+};
+
+/** Minor units as a display amount, wrapped in an LTR isolate; null when it will not parse. */
+function moneyText(minor: string | bigint, currency: string, locale: string): string | null {
+  try {
+    const value = typeof minor === 'bigint' ? minor : BigInt(minor.trim());
+    const shown = formatMoney(money(value < 0n ? -value : value, currency as never), {
+      locale,
+      trimZeros: true,
+    });
+    return `${LRI}${shown}${PDI}`;
+  } catch {
+    return null;
+  }
+}
 
 // Resolve everything a row shows, once, at list-build time. `describeActivity`
 // is called once for the spoken label; the visible title uses the lighter
-// `activityHeadline`; `rtf` is the hoisted formatter, never rebuilt per row.
+// `activityHeadline`; `clock` is the hoisted formatter, never rebuilt per row.
 /**
  * The meta tag of a row in one group's own feed, where the group's kind says
  * nothing: the expense's description ("petrol"), else its category, else none.
@@ -169,6 +250,7 @@ function scopedTag(
 
 function toRowView(entry: RecentActivityRow, ctx: RowContext): RowView {
   const g = entry.group;
+  const f = ctx.t.activityFeed;
   const description =
     typeof entry.payload.description === 'string' ? entry.payload.description : '';
   const isExpense = entry.object_type === 'expense';
@@ -195,6 +277,87 @@ function toRowView(entry: RecentActivityRow, ctx: RowContext): RowView {
     ctx.t.departedExpenses,
     ctx.t.misc.someone,
   );
+  const plainHeadline =
+    resplit ??
+    activityHeadline(
+      entry,
+      ctx.labels,
+      category?.label ?? ctx.t.activityScreen.anExpense,
+      ctx.blockedIds,
+      ctx.t.misc.someone,
+    );
+  const tag: RowView['tag'] = ctx.scoped
+    ? scopedTag(description, category)
+    : category
+      ? { ...category.glyph, label: category.label }
+      : null;
+
+  // The mockup's two-tone rows: a bill added / edited / deleted / split, or a
+  // person joining or leaving, reads "<verb> <noun>" with the verb coloured and
+  // what it was about moved to the sub-line. Everything else keeps the one-tone
+  // headline the feed has always used, so no event loses its wording.
+  const kind = activityKind(entry.verb);
+  const member = memberChange(entry.verb);
+  let parts: RowView['parts'] = null;
+  let detail: string | null = null;
+  let verbInk: RowView['verbInk'] = null;
+  let tintKey: TintName | null = glyph.tint;
+  let tile: RowView['glyph'] = glyph;
+  if (kind) {
+    const look = KIND_LOOK[kind];
+    tintKey = look.tint;
+    verbInk = look.verb;
+    tile = { family: 'ion', name: look.icon };
+    if (kind === 'split') {
+      parts =
+        entry.verb === 'resplit'
+          ? { verb: f.verbResplit, noun: f.nounExpenses }
+          : entry.verb === 'resplit_undone'
+            ? { verb: f.verbUndid, noun: f.nounResplit }
+            : { verb: f.verbSplit, noun: f.nounExpense };
+      // The re-split sentence ("3 expenses · Joseph's share …") and "Ravi left
+      // out of Dinner" already say what happened; they become the sub-line.
+      detail = plainHeadline;
+    } else {
+      parts = {
+        verb: kind === 'added' ? f.verbAdded : kind === 'edited' ? f.verbEdited : f.verbDeleted,
+        noun: f.nounExpense,
+      };
+      // An offline-sync conflict has no bill name worth leading with; its
+      // own "Edit replaced" line says what it is.
+      detail =
+        entry.verb === 'superseded'
+          ? plainHeadline
+          : description.trim() || category?.label || ctx.t.activityScreen.anExpense;
+    }
+  } else if (member) {
+    parts = { verb: member === 'added' ? f.verbAdded : f.verbRemoved, noun: f.nounMember };
+    verbInk = member === 'added' ? 'sky' : 'negative';
+    // A removal wears the neutral grey tile, the mockup's quiet "someone left".
+    tintKey = member === 'added' ? 'sky' : null;
+    tile = {
+      family: 'ion',
+      name: member === 'added' ? 'person-add-outline' : 'person-remove-outline',
+    };
+    detail = plainHeadline;
+  } else if (tag && !plainHeadline.includes(tag.label)) {
+    // A one-tone row names its category only when the headline doesn't already.
+    detail = tag.label;
+  }
+
+  const parsed = parseMoney(entry.payload, ctx.groupCurrencies.get(entry.group_id) || undefined);
+  // A re-split's sentence already counts its bills; a total on top reads as noise.
+  const amountText =
+    parsed && kind !== 'split' ? moneyText(parsed.amount, parsed.currency, ctx.locale) : null;
+  const prev = ctx.previous.get(entry.id);
+  const prevAmountText = prev && parsed ? moneyText(prev, parsed.currency, ctx.locale) : null;
+  const headline = parts
+    ? headlineParts(f.headline, parts.verb, parts.noun)
+        .map((p) => p.text)
+        .join('')
+    : plainHeadline;
+  const parsedAt = Date.parse(String(entry.created_at));
+
   return {
     undoBatchId: resplitBatchId(entry),
     restoreId: ctx.restorable.has(entry.id) ? (entry.object_id ?? null) : null,
@@ -202,15 +365,10 @@ function toRowView(entry: RecentActivityRow, ctx: RowContext): RowView {
     label:
       resplit ??
       describeActivity(entry, ctx.myProfileId, ctx.blockedIds, ctx.t.misc.someone, ctx.labels),
-    headline:
-      resplit ??
-      activityHeadline(
-        entry,
-        ctx.labels,
-        category?.label ?? ctx.t.activityScreen.anExpense,
-        ctx.blockedIds,
-        ctx.t.misc.someone,
-      ),
+    headline,
+    parts,
+    verbInk,
+    detail,
     // Nobody did an auto-event, so it carries no actor — omit it rather than say
     // "Someone". A blocked or since-left actor still resolves through actorName.
     who: entry.actor
@@ -219,17 +377,16 @@ function toRowView(entry: RecentActivityRow, ctx: RowContext): RowView {
     groupId: g?.id ?? null,
     groupName: g?.name?.trim() || null,
     groupTag,
-    timestamp: activityTimestamp(ctx.locale, entry.created_at, undefined, ctx.rtf),
-    tintKey: glyph.tint,
-    glyph,
-    tag: ctx.scoped
-      ? scopedTag(description, category)
-      : category
-        ? { ...category.glyph, label: category.label }
-        : null,
-    money: parseMoney(entry.payload, ctx.groupCurrencies.get(entry.group_id) || undefined),
-    stake: entry.stake,
-    amountTone: amount.tone,
+    showGroup: !ctx.scoped,
+    // The clock time alone: the day header above each card already places the day.
+    timestamp: Number.isFinite(parsedAt)
+      ? ctx.clock.format(new Date(parsedAt))
+      : String(entry.created_at),
+    tintKey,
+    glyph: tile,
+    tag,
+    amountText,
+    prevAmountText,
     amountStrike: amount.strike,
     archived: !!g?.archived_at,
     unavailable: !g,
@@ -269,86 +426,114 @@ const ActivityFeedRow = memo(function ActivityFeedRow({
   view,
   first,
   last,
-  locale,
   t,
   theme,
 }: {
   view: RowView;
   first: boolean;
   last: boolean;
-  locale: string;
   t: ReturnType<typeof useStrings>['t'];
   theme: ReturnType<typeof useTheme>;
 }) {
-  // Each event is its own card: the glyph in a soft tile tinted by what the
-  // bill was for (or by the verb, when it is not a bill), the event as a title,
-  // who · what · when beneath it, and the money on the right — blue, or red and
-  // struck through once deleted — and the row opens the event.
+  // The mockup's row: a round tile tinted by the kind of event, a headline
+  // whose verb wears that kind's colour, then "what • amount • by whom" under
+  // it, the clock time and a chevron at the end. The whole row is one button
+  // that opens what the event is about.
   const undo = useUndoResplit(view.groupId ?? '');
-  const tint = theme.tint[view.tintKey];
-  const amount = view.stake ?? view.money;
-  const ink = view.amountTone === 'negative' ? theme.color.negative : theme.color.positive;
-  const tagInk = view.tag?.tint ? theme.tint[view.tag.tint].ink : theme.color.textMuted;
+  const tile = view.tintKey
+    ? theme.tint[view.tintKey]
+    : { bg: theme.color.surfaceMuted, ink: theme.color.textMuted };
+  const verbColor =
+    view.verbInk === 'negative'
+      ? theme.color.negativeText
+      : view.verbInk
+        ? theme.tint[view.verbInk].ink
+        : undefined;
+  const muted = theme.color.textMuted;
+
+  // The sub-line as one Text of spans, so it truncates as a single line and an
+  // RTL reader gets the pieces in their own order. A dot between each piece.
+  const pieces: React.ReactNode[] = [];
+  if (view.groupName && view.showGroup) {
+    // The cross-group feed leads with where it happened; one group's own feed
+    // (opened from its hero) already says which group it is.
+    pieces.push(
+      <Text key="group" style={{ fontWeight: '700', color: theme.color.text }}>
+        {view.groupName}
+      </Text>,
+    );
+  }
+  if (view.detail) pieces.push(<Text key="detail">{view.detail}</Text>);
+  if (view.amountText) {
+    pieces.push(
+      view.prevAmountText ? (
+        // "₹1,200 → ₹1,400": the arrow points the way the line reads.
+        <Text key="amount">
+          {`${view.prevAmountText} ${I18nManager.isRTL ? '←' : '→'} ${view.amountText}`}
+        </Text>
+      ) : view.amountStrike ? (
+        // A deleted bill's amount is struck through in red: it no longer counts.
+        <Text
+          key="amount"
+          style={{
+            color: theme.color.negativeText,
+            fontWeight: '700',
+            textDecorationLine: 'line-through',
+          }}
+        >
+          {view.amountText}
+        </Text>
+      ) : (
+        <Text key="amount">{view.amountText}</Text>
+      ),
+    );
+  }
+  if (view.who) {
+    pieces.push(<Text key="who">{t.activityFeed.by.replaceAll('{who}', view.who)}</Text>);
+  }
+  const subtitle = pieces.length ? (
+    <Text numberOfLines={1} style={{ fontSize: 13, lineHeight: 18, color: muted }}>
+      {pieces.flatMap((piece, i) =>
+        i === 0 ? [piece] : [<Text key={`dot${i}`}> • </Text>, piece],
+      )}
+    </Text>
+  ) : undefined;
+
   return (
     <ListItem
       position={first && last ? 'only' : first ? 'first' : last ? 'last' : 'middle'}
-      accessibilityLabel={view.label}
+      // One button per row: the whole sentence, then when.
+      accessibilityLabel={`${view.label}, ${view.timestamp}`}
       onPress={view.unavailable ? undefined : () => router.push(view.href)}
+      chevron={!view.unavailable}
       leading={
-        <RowTile tint={tint.bg}>
-          <GlyphIcon family={view.glyph.family} name={view.glyph.name} size={22} color={tint.ink} />
+        <RowTile tint={tile.bg}>
+          <GlyphIcon family={view.glyph.family} name={view.glyph.name} size={22} color={tile.ink} />
         </RowTile>
       }
       title={view.headline}
-      subtitle={
-        /* Where first, then who: the group name keeps its room and the person's name gives way
-           first; the category shows only when the headline doesn't already say it. */
-        <Row style={{ gap: 4, alignItems: 'center', overflow: 'hidden' }}>
-          {view.groupName ? (
-            <View style={{ flexShrink: 0, maxWidth: '70%' }}>
-              <Text
-                numberOfLines={1}
-                style={{ fontSize: 12, lineHeight: 16, fontWeight: '700', color: theme.color.text }}
-              >
-                {view.groupName}
-              </Text>
-            </View>
-          ) : null}
-          {view.who ? (
-            <View style={{ flexShrink: 1, minWidth: 0 }}>
-              <MetaText>{`${view.groupName ? '· ' : ''}${view.who}`}</MetaText>
-            </View>
-          ) : null}
-          {view.tag && !view.headline.includes(view.tag.label) ? (
-            <>
-              <MetaText shrink={0}>·</MetaText>
-              <GlyphIcon family={view.tag.family} name={view.tag.name} size={13} color={tagInk} />
-              <View style={{ flexShrink: 1, minWidth: 0 }}>
-                <MetaText>{view.tag.label}</MetaText>
-              </View>
-            </>
-          ) : null}
-          {view.archived ? (
-            <Badge label={t.misc.archivedGroup} tone="neutral" />
-          ) : view.unavailable ? (
-            <Badge label={t.misc.unavailableGroup} tone="neutral" />
-          ) : null}
-        </Row>
+      richTitle={
+        view.parts
+          ? headlineParts(t.activityFeed.headline, view.parts.verb, view.parts.noun).map(
+              (part, i) => (
+                <Text
+                  key={i}
+                  style={part.verb && verbColor ? { color: verbColor, fontWeight: '700' } : null}
+                >
+                  {part.text}
+                </Text>
+              ),
+            )
+          : undefined
       }
-      // An expense the reader is on shows THEIR side of it; anything else the total. `payload` is
-      // untyped JSON, so a bad amount renders as no amount, not a crashed tab.
-      amount={
-        amount ? (
-          <SplitMoney
-            amount={amount.amount}
-            currency={amount.currency}
-            locale={locale}
-            color={ink}
-            fontSize={15}
-            strike={view.amountStrike}
-          />
+      titleAccessory={
+        view.archived ? (
+          <Badge label={t.misc.archivedGroup} tone="neutral" />
+        ) : view.unavailable ? (
+          <Badge label={t.misc.unavailableGroup} tone="neutral" />
         ) : undefined
       }
+      subtitle={subtitle}
       caption={view.timestamp}
       trailing={
         (view.undoBatchId && view.groupId) || undo.error || (view.restoreId && view.groupId) ? (
@@ -375,6 +560,64 @@ const ActivityFeedRow = memo(function ActivityFeedRow({
     />
   );
 });
+
+/**
+ * A day's header bar: "Today · Dec 7, 2026", how many events it holds, and a
+ * chevron. Tapping folds the day away or opens it, so a long history reads as
+ * a column of days rather than one endless list.
+ */
+function DayHeader({
+  title,
+  count,
+  expanded,
+  first,
+  onToggle,
+  hint,
+  theme,
+}: {
+  title: string;
+  count: string;
+  expanded: boolean;
+  first: boolean;
+  onToggle: () => void;
+  hint: string;
+  theme: ReturnType<typeof useTheme>;
+}) {
+  return (
+    <Pressable
+      accessibilityRole="button"
+      accessibilityState={{ expanded }}
+      accessibilityLabel={`${title}, ${count}`}
+      accessibilityHint={hint}
+      onPress={onToggle}
+      style={({ pressed }) => ({
+        flexDirection: 'row',
+        alignItems: 'center',
+        gap: theme.spacing.sm,
+        minHeight: 44,
+        paddingHorizontal: theme.spacing.md,
+        marginTop: first ? theme.spacing.md : theme.spacing.sm,
+        marginBottom: expanded ? theme.spacing.xs : 0,
+        borderRadius: theme.radius.lg,
+        backgroundColor: theme.color.brandSoft,
+        opacity: pressed ? 0.7 : 1,
+      })}
+    >
+      <Text numberOfLines={1} style={{ flex: 1, fontSize: 15, fontWeight: '700' }}>
+        {title}
+      </Text>
+      <Text variant="caption" tone="muted" numberOfLines={1}>
+        {count}
+      </Text>
+      {/* Up and down read the same either way round, so no RTL mirroring. */}
+      <Ionicons
+        name={expanded ? 'chevron-up' : 'chevron-down'}
+        size={iconSize.sm}
+        color={theme.color.textMuted}
+      />
+    </Pressable>
+  );
+}
 
 /** Brings a deleted expense back, through the same restore the delete's Undo toast uses. */
 function RestoreButton({ groupId, expenseId }: { groupId: string; expenseId: string }) {
@@ -488,16 +731,34 @@ function ActivityScreen() {
     return range ? filterByDayRange(allEntries, range.start, range.end) : allEntries;
   }, [allEntries, range]);
 
-  // One relative-time formatter for the whole feed, rebuilt only when the locale
-  // changes — handed to `toRowView` so no `Intl.RelativeTimeFormat` is ever built
-  // per row. Declared before the list so the build below can use it.
-  const rtf = useMemo(
+  // The kind chips (All / Added / Edited / Deleted / Split) narrow what the
+  // date range left. Counted on the date-cut feed, so a chip's number is what
+  // tapping it will show.
+  const [kindFilter, setKindFilter] = useState<ActivityFilter>('all');
+  const counts = useMemo(() => countByFilter(visibleEntries), [visibleEntries]);
+  const shownEntries = useMemo(
     () =>
-      typeof Intl.RelativeTimeFormat === 'function'
-        ? new Intl.RelativeTimeFormat(locale, { numeric: 'auto' })
-        : undefined,
+      kindFilter === 'all'
+        ? visibleEntries
+        : visibleEntries.filter((entry) => matchesFilter(entry.verb, kindFilter)),
+    [visibleEntries, kindFilter],
+  );
+  // Days the reader folded or opened by hand, by day key. Untouched days follow
+  // `isDayExpanded`'s default: the newest two open, older ones folded.
+  const [dayOverrides, setDayOverrides] = useState<Readonly<Record<string, boolean>>>({});
+  const toggleDay = useCallback(
+    (day: string, open: boolean) => setDayOverrides((prev) => ({ ...prev, [day]: open })),
+    [],
+  );
+
+  // One clock formatter for the whole feed, rebuilt only when the locale
+  // changes — handed to `toRowView` so no `Intl.DateTimeFormat` is ever built
+  // per row. Declared before the list so the build below can use it.
+  const clock = useMemo(
+    () => new Intl.DateTimeFormat(locale, { hour: 'numeric', minute: '2-digit' }),
     [locale],
   );
+  const numbers = useMemo(() => new Intl.NumberFormat(locale), [locale]);
 
   // The whole history is already on the phone (the mirror), so there is no page
   // to fetch — the list is fully known. `FlashList` virtualizes it: only the
@@ -511,7 +772,7 @@ function ActivityScreen() {
   // locale changes — never on scroll — so the up-front cost is paid off-fling.
   const groupTagLabels = useGroupTypeTagLabels();
   const adHandle = useAdPlan('activity', {
-    rowCount: visibleEntries.length,
+    rowCount: shownEntries.length,
     listKey: onlyGroup ? String(onlyGroup) : '',
     surfaceState: { sheetOpen: filterOpen },
   });
@@ -523,7 +784,7 @@ function ActivityScreen() {
       t,
       myProfileId,
       blockedIds,
-      rtf,
+      clock,
       labels: activityLabels(locale, t.activityScreen, {
         trip: t.extras.typeTrip,
         home: t.extras.typeHome,
@@ -537,14 +798,24 @@ function ActivityScreen() {
       groupCurrencies: new Map(groups.map((group) => [group.id, group.default_currency ?? ''])),
       scoped: !!onlyGroup,
       restorable: restorableDeletes(allEntries),
+      // From the whole feed, not the cut: the bill's previous figure may sit
+      // outside the picked dates or under another chip.
+      previous: previousAmounts(allEntries),
     };
     const rows: FeedRow[] = [];
-    for (const section of groupByDay(visibleEntries)) {
+    groupByDay(shownEntries).forEach((section, dayIndex) => {
+      const expanded = isDayExpanded(dayIndex, dayOverrides[section.key]);
       rows.push({
         kind: 'header',
         key: `day-${section.key}`,
-        date: section.entries[0]!.created_at,
+        day: section.key,
+        title: dayTitle(locale, section.entries[0]!.created_at),
+        count: plural(locale, section.entries.length, t.activityFeed.dayCount),
+        expanded,
       });
+      // A folded day is just its bar: its rows are not in the list at all, so
+      // FlashList never lays them out.
+      if (!expanded) return;
       section.entries.forEach((entry, index) => {
         rows.push({
           kind: 'row',
@@ -554,17 +825,18 @@ function ActivityScreen() {
           view: toRowView(entry, ctx),
         });
       });
-    }
+    });
     return placeSlots(rows, adPlan.slots, undefined, undefined, adHandle.minGap) as FeedRow[];
     // eslint-disable-next-line react-hooks/exhaustive-deps -- adPlan.slots is the only part of the plan used
   }, [
-    visibleEntries,
+    shownEntries,
     allEntries,
+    dayOverrides,
     locale,
     t,
     myProfileId,
     blockedIds,
-    rtf,
+    clock,
     groupTagLabels,
     groups,
     onlyGroup,
@@ -770,6 +1042,29 @@ function ActivityScreen() {
           </Row>
         </Row>
       ) : null}
+      {/* The kind chips, each with its count. Shown once there is anything to
+          sort, and kept while a chip is on so the way back to All never
+          disappears with the rows. The row scrolls sideways when the chips
+          outgrow the screen; the chosen one is scrolled into view. */}
+      {visibleEntries.length > 0 || kindFilter !== 'all' ? (
+        <ChipRow
+          variant="brand"
+          value={kindFilter}
+          onChange={setKindFilter}
+          options={ACTIVITY_FILTERS.map((filter) => ({
+            value: filter,
+            label: t.activityFeed.chipCount
+              .replaceAll('{label}', t.activityFeed[filter])
+              .replaceAll('{n}', numbers.format(counts[filter])),
+            icon:
+              filter === 'all'
+                ? undefined
+                : (color: string) => (
+                    <Ionicons name={CHIP_ICON[filter]} size={iconSize.sm} color={color} />
+                  ),
+          }))}
+        />
+      ) : null}
     </View>
   );
 
@@ -801,6 +1096,22 @@ function ActivityScreen() {
         // An empty feed after it lands is "nothing yet", not "failed".
         <FeedSkeleton />
       )
+    ) : kindFilter !== 'all' ? (
+      // A chip is on and nothing of its kind is here: the way out is All.
+      <View style={{ flex: 1, justifyContent: 'center' }}>
+        <EmptyState
+          title={t.activityFeed.noneTitle}
+          body={t.activityFeed.noneBody}
+          icon={<Ionicons name="pulse-outline" size={iconSize.xxl} color={theme.color.brand} />}
+          action={
+            <Button
+              label={t.activityFeed.showAll}
+              variant="secondary"
+              onPress={() => setKindFilter('all')}
+            />
+          }
+        />
+      </View>
     ) : range ? (
       // A range is in force and nothing fell in it — distinct from "nothing yet",
       // and the way out is to widen or clear the filter, not to start a group.
@@ -942,26 +1253,21 @@ function ActivityScreen() {
                 precedingGap={theme.spacing.sm}
               />
             ) : item.kind === 'header' ? (
-              <Text
-                variant="caption"
-                tone="muted"
-                style={{
-                  fontWeight: '600',
-                  // First heading `lg` under the header, later days a section
-                  // (`xl`) apart, and each heading `sm` above its rows.
-                  marginTop: index === 0 ? theme.spacing.md : theme.spacing.lg,
-                  marginBottom: 6,
-                }}
-              >
-                {dayHeading(locale, item.date)}
-              </Text>
+              <DayHeader
+                title={item.title}
+                count={item.count}
+                expanded={item.expanded}
+                first={index === 0}
+                hint={t.activityFeed.dayToggleHint}
+                onToggle={() => toggleDay(item.day, !item.expanded)}
+                theme={theme}
+              />
             ) : (
-              // Each event is its own card; the card carries its own spacing.
+              // A day's rows draw one card between them under its header bar.
               <ActivityFeedRow
                 view={item.view}
                 first={item.firstOfDay}
                 last={item.lastOfDay}
-                locale={locale}
                 t={t}
                 theme={theme}
               />
