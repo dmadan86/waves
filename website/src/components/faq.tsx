@@ -81,7 +81,7 @@ export function Faq({ t }: { t: Dictionary['faq'] }) {
                 }`}
               >
                 {label}
-                <span className={`text-[0.72rem] ${active ? 'opacity-80' : 'text-ink-3'}`}>
+                <span className={`text-[0.72rem] ${active ? 'opacity-90' : 'text-ink-3'}`}>
                   {count}
                 </span>
               </button>
