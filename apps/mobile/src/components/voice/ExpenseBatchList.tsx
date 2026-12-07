@@ -74,6 +74,10 @@ export function ExpenseBatchList({
   const anchors = useRowAnchors<string>();
   const [menuKey, setMenuKey] = useState<string | null>(null);
   const menuRow = rows.find((row) => row.key === menuKey);
+  const nameOf = (row: BatchRow): string => {
+    const note = row.note.trim() || fallbackNote;
+    return note.charAt(0).toUpperCase() + note.slice(1);
+  };
 
   return (
     <View style={{ gap: theme.spacing.md }}>
@@ -92,7 +96,7 @@ export function ExpenseBatchList({
             <ListItem
               key={row.key}
               divider={index > 0}
-              title={row.note.trim() || fallbackNote}
+              title={nameOf(row)}
               titleColor={row.included ? undefined : theme.color.textFaint}
               subtitle={
                 <ValueTick value={row.amountText}>
@@ -107,7 +111,7 @@ export function ExpenseBatchList({
                   </Text>
                 </ValueTick>
               }
-              accessibilityLabel={`${row.note.trim() || fallbackNote}, ${row.amountText}`}
+              accessibilityLabel={`${nameOf(row)}, ${row.amountText}`}
               leading={
                 <View style={{ flexDirection: 'row', alignItems: 'center', gap: theme.spacing.sm }}>
                   <Checkbox
@@ -204,7 +208,7 @@ export function ExpenseBatchList({
                   paddingTop: theme.spacing.xs,
                 }}
               >
-                {split.people.slice(0, 6).map((person) => (
+                {split.people.slice(0, 4).map((person) => (
                   <PersonAvatar
                     key={person.id}
                     member={person.member}
@@ -213,9 +217,9 @@ export function ExpenseBatchList({
                     size={32}
                   />
                 ))}
-                {split.people.length > 6 ? (
+                {split.people.length > 4 ? (
                   <Text variant="caption" tone="muted" style={{ alignSelf: 'center' }}>
-                    +{split.people.length - 6}
+                    +{split.people.length - 4}
                   </Text>
                 ) : null}
               </View>

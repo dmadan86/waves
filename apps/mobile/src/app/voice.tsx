@@ -2964,7 +2964,7 @@ export default function VoiceScreen() {
     const only = [...currencies][0];
     if (currencies.size !== 1 || !only) return '';
     const sum = drafts.reduce((total, draft) => total + (toMinor(draft.amount, only) ?? 0n), 0n);
-    return formatMoney(money(sum, only), { locale });
+    return formatMoney(money(sum, only), { locale, trimZeros: true });
   })();
   // Who shares, as faces on the batch's Split with row.
   const batchPeople: BatchPerson[] =

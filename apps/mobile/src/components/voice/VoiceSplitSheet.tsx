@@ -310,6 +310,7 @@ export function VoiceSplitSheet({
               <Button
                 label={t.common.done}
                 variant="brand"
+                fullWidth
                 disabled={payerState.payers.size === 0 || payerIssue !== null}
                 onPress={() => setView('people')}
               />
@@ -358,7 +359,9 @@ export function VoiceSplitSheet({
                     </Text>
                     <ValueTick value={summaryValue}>
                       <Text
-                        numberOfLines={2}
+                        numberOfLines={1}
+                        adjustsFontSizeToFit
+                        minimumFontScale={0.7}
                         tone={issue ? 'negative' : 'brand'}
                         style={{ fontWeight: '700' }}
                       >
@@ -435,6 +438,7 @@ export function VoiceSplitSheet({
               <Button
                 label={t.common.done}
                 variant="brand"
+                fullWidth
                 disabled={!ready}
                 onPress={() => {
                   apply();
@@ -445,6 +449,7 @@ export function VoiceSplitSheet({
                 <Button
                   label={t.voiceScreen.nextExpense.replace('{name}', next.label)}
                   variant="ghost"
+                  fullWidth
                   disabled={!ready}
                   onPress={() => {
                     apply();
