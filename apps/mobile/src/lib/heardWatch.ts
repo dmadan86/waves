@@ -8,10 +8,12 @@ import * as Linking from 'expo-linking';
 import { Platform } from 'react-native';
 
 import { stashLink } from '@/lib/pendingLink';
+import { stripResumeParam } from '@/lib/resumeParam';
 
 if (Platform.OS !== 'web') {
   const stash = (url: string | null): void => {
-    if (url) void stashLink(AsyncStorage, url);
+    // Same strip as `+native-intent`; `parseResumableLink` then keeps only allowlisted targets and params.
+    if (url) void stashLink(AsyncStorage, stripResumeParam(url));
   };
   Linking.getInitialURL().then(stash, () => undefined);
   Linking.addEventListener('url', (e) => stash(e.url));

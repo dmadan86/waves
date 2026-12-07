@@ -18,6 +18,7 @@ PKG="${PKG:-app.waves.mobile.preview}"
 LOCK_PIN="${LOCK_PIN:-}"
 a() { "$ADB" -s "$SERIAL" "$@"; }
 fail=0
+a shell settings put system screen_off_timeout 2147483647 >/dev/null 2>&1
 
 screen_text() {
   a shell uiautomator dump /sdcard/ui.xml >/dev/null 2>&1
@@ -25,6 +26,7 @@ screen_text() {
 }
 
 send() { # path
+  a shell input keyevent KEYCODE_WAKEUP >/dev/null 2>&1
   a shell "am start -a android.intent.action.VIEW -d 'waves:///$1' -f 0x14000000 $PKG" >/dev/null 2>&1
 }
 
@@ -37,7 +39,7 @@ unlock() {
 
 expect() { # name, needle, [wait]
   local name="$1" needle="$2" waited=0
-  while [ "$waited" -lt "${3:-20}" ]; do
+  while [ "$waited" -lt "${3:-30}" ]; do
     if screen_text | grep -q "$needle"; then echo "PASS $name"; return 0; fi
     sleep 2
     waited=$((waited + 2))

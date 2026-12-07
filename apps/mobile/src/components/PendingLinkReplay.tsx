@@ -17,9 +17,9 @@ import AsyncStorage from '@react-native-async-storage/async-storage';
 import { useAuth } from '@/lib/auth';
 import { openDeepLink } from '@/lib/deepLink';
 import { router } from '@/lib/navigation';
-import { markLinkHandled, onLinkStashed, pendingLink } from '@/lib/pendingLink';
+import { carriesSentence, markLinkHandled, onLinkStashed, pendingLink } from '@/lib/pendingLink';
 
-const SETTLE_MS = 1500;
+const SETTLE_MS = 2500;
 
 export function PendingLinkReplay() {
   const { session } = useAuth();
@@ -27,6 +27,12 @@ export function PendingLinkReplay() {
   const here = useRef(pathname);
   useEffect(() => {
     here.current = pathname;
+    // Arrived on its own: a plain link is done. A widget sentence is marked once filed instead.
+    void pendingLink(AsyncStorage).then((p) => {
+      if (p && pathname === `/${p.base}` && !carriesSentence(p)) {
+        void markLinkHandled(AsyncStorage, p.key);
+      }
+    });
   }, [pathname]);
 
   useEffect(() => {
@@ -37,9 +43,9 @@ export function PendingLinkReplay() {
       timer = setTimeout(() => {
         void pendingLink(AsyncStorage).then((p) => {
           if (!p) return;
+          // On the target already (a widget sentence is marked once filed there).
           if (here.current === `/${p.base}`) {
-            // Arrived on its own. A widget sentence is marked once filed; the rest are done.
-            if (!p.path.includes('heard=')) void markLinkHandled(AsyncStorage, p.key);
+            if (!carriesSentence(p)) void markLinkHandled(AsyncStorage, p.key);
             return;
           }
           openDeepLink(router, p.path);

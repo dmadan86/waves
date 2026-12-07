@@ -32,22 +32,49 @@ type KV = {
   setItem: (k: string, v: string) => Promise<void>;
 };
 
-/** The resumable link a URL (or route) carries, else null. Never throws. */
+/** The longest sentence kept: a widget recogniser never returns more, a crafted link might. */
+export const MAX_HEARD_CHARS = 500;
+const SAFE_ID = /^[\w.~-]{1,200}$/;
+const SAFE_FLAG = /^\w{1,40}$/;
+
+/**
+ * The resumable link a URL carries, else null. The path is rebuilt from an
+ * allowlist of targets and params — nothing else of the input is replayed — so a
+ * crafted link cannot steer the app to another route. Never throws.
+ */
 export function parseResumableLink(url: string): Pick<PendingLink, 'path' | 'base' | 'key'> | null {
   try {
+    const scheme = /^([a-z][a-z0-9+.-]*):\/\//i.exec(url)?.[1]?.toLowerCase();
+    if (scheme !== undefined && scheme !== 'waves' && scheme !== 'exp+waves') return null;
     const rest = url.split('#')[0]!.replace(/^(?:[a-z][a-z0-9+.-]*:\/\/)?\/*/i, '');
     const [base = '', query = ''] = rest.split('?');
     const q = new URLSearchParams(query);
-    const path = `/${rest}`;
+    const out = new URLSearchParams();
+    const flag = (name: string): string | null => {
+      const v = q.get(name);
+      return v !== null && SAFE_FLAG.test(v) ? v : null;
+    };
     if (base === 'voice') {
-      const heard = (q.get('heard') ?? '').trim();
-      // A bare `voice` link (app-icon shortcut) has nothing to lose, but must still land.
-      return { path, base, key: heard ? q.get('hn') || heard : path };
+      const heard = (q.get('heard') ?? '').trim().slice(0, MAX_HEARD_CHARS);
+      if (!heard) return { path: '/voice', base, key: '/voice' };
+      const hn = flag('hn');
+      out.set('heard', heard);
+      if (hn) out.set('hn', hn);
+      return { path: `/voice?${out}`, base, key: hn ?? heard };
     }
-    if (base === 'capture') return { path, base, key: q.get('scan') ?? q.get('gallery') ?? path };
+    if (base === 'capture') {
+      for (const name of ['scan', 'gallery', 'category']) {
+        const v = flag(name);
+        if (v) out.set(name, v);
+      }
+      const qs = out.toString();
+      return { path: qs ? `/capture?${qs}` : '/capture', base, key: qs || '/capture' };
+    }
     if (base === 'join') {
       const token = q.get('token');
-      return token ? { path, base, key: token } : null;
+      if (token === null || !SAFE_ID.test(token)) return null;
+      out.set('token', token);
+      return { path: `/join?${out}`, base, key: token };
     }
     return null;
   } catch {
@@ -79,8 +106,15 @@ export async function stashLink(store: KV, url: string, now = Date.now()): Promi
   }
 }
 
+/** A plain link carries nothing to lose, so it only replays for a moment, not a day. */
+export const PLAIN_LINK_TTL_MS = 2 * 60 * 1000;
+
+export const carriesSentence = (p: Pick<PendingLink, 'path'>): boolean => p.path.includes('heard=');
+
 const fresh = (p: PendingLink | null, now: number): p is PendingLink =>
-  p !== null && !p.handled && now - p.at <= PENDING_LINK_TTL_MS;
+  p !== null &&
+  !p.handled &&
+  now - p.at <= (carriesSentence(p) ? PENDING_LINK_TTL_MS : PLAIN_LINK_TTL_MS);
 
 /** The link still waiting to be shown, or null. Does not consume it. */
 export async function pendingLink(store: KV, now = Date.now()): Promise<PendingLink | null> {
