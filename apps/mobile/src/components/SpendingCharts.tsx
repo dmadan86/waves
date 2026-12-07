@@ -160,7 +160,14 @@ export function Donut({
           justifyContent: 'center',
         }}
       >
-        <Text variant="heading" style={{ fontWeight: '800' }}>
+        {/* Kept inside the hole: a long total shrinks instead of covering the slice labels. */}
+        <Text
+          variant="heading"
+          numberOfLines={1}
+          adjustsFontSizeToFit
+          minimumFontScale={0.5}
+          style={{ fontWeight: '800', maxWidth: size - stroke * 2 - 8, textAlign: 'center' }}
+        >
           {centre}
         </Text>
         <Text variant="micro" tone="muted">

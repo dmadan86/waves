@@ -37,7 +37,7 @@ import { claimCode } from './oauthClaim';
 import { track } from '@/lib/events';
 import { confirmPhoneCode, sendPhoneCode } from './phoneAuth';
 import { refreshPushToken, revokePushToken } from './push';
-import { backend, peekSession } from './backend';
+import { authedMyProfile, backend, peekSession } from './backend';
 // A leaf module with no imports of its own, reached directly rather than
 // through `@/sync` — the sync barrel pulls in `SyncProvider`, which imports
 // this file, and that circle is not worth one function.
@@ -265,11 +265,7 @@ async function loadProfile(
   set: (profile: Profile) => void,
 ): Promise<boolean> {
   const read = async (): Promise<Profile | null> => {
-    const { data, error } = await backend
-      .rpc('waves_my_profile')
-      .select(PROFILE_COLUMNS)
-      .eq('id', user.id)
-      .maybeSingle();
+    const { data, error } = await authedMyProfile(PROFILE_COLUMNS, user.id, 'maybe');
     // A refused or failed read is not "no profile" — it must not lead to an
     // insert that would then collide with a row that is already there.
     if (error) throw new Error(error.message);
@@ -820,13 +816,13 @@ export function AuthProvider({ children }: { children: ReactNode }) {
           .update(patch)
           .eq('id', session.user.id);
         if (updateError) throw updateError;
-        const { data, error } = await backend
-          .rpc('waves_my_profile')
-          .select(PROFILE_COLUMNS)
-          .eq('id', session.user.id)
-          .single();
+        const { data, error } = await authedMyProfile(PROFILE_COLUMNS, session.user.id, 'single');
         if (error) throw error;
-        setProfileState({ owner: session.user.id, profile: data as Profile, settled: false });
+        setProfileState({
+          owner: session.user.id,
+          profile: data as unknown as Profile,
+          settled: false,
+        });
       },
 
       async refresh() {

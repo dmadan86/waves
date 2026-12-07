@@ -207,7 +207,7 @@ describe('⋮ buttons use OverflowMenu', () => {
  * `ScrollView` whose first child is the header does not.
  */
 const HEADER_TAG =
-  /<(ScenicHeader|PlainHeader|HouseholdTabHeader|DashHeader|PhotoHeader|TabHeader|TabHeaderBar|PlanningHeader|HeaderBar|ImportHeader|ScreenHero)\b/;
+  /<(ScenicHeader|PlainHeader|HouseholdTabHeader|DashHeader|PhotoHeader|TabHeader|TabHeaderBar|PlanningHeader|HeaderBar|ImportHeader|ScreenHero|ExpenseBanner)\b/;
 
 function headerScrollsUnderStatusBar(text: string): boolean {
   if (/StatusScrollView|useStatusScrim/.test(text)) return false;

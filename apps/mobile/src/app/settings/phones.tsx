@@ -13,6 +13,7 @@ import { fill, useStrings } from '@/i18n';
 import { backend } from '@/lib/backend';
 import { useBottomClearance } from '@/lib/clearance';
 import { useDialog } from '@/lib/dialog';
+import { useViewerId } from '@/lib/auth';
 import { friendlyError } from '@/lib/errors';
 
 interface Phone {
@@ -27,8 +28,10 @@ export default function PhonesScreen() {
   const { confirm } = useDialog();
   const queryClient = useQueryClient();
   const [removeError, setRemoveError] = useState<string | null>(null);
+  const viewerId = useViewerId();
   const phones = useQuery({
     queryKey: ['e2ee-phones'],
+    enabled: viewerId !== null,
     queryFn: async () => {
       const { data, error } = await backend
         .from('e2ee_devices')

@@ -25,6 +25,7 @@
  * (mobile's vitest renders nothing; see vitest.config.ts).
  */
 
+import { activeMembers } from '@/data/types';
 import { computeShares, type SplitParams } from '@waves/core';
 
 import type { CaptureRow } from '@/data/types';
@@ -46,6 +47,8 @@ const EQUAL: SplitParams = { kind: 'equal' };
  */
 export interface AssignMember {
   readonly id: string;
+  readonly left_at?: string | null;
+  readonly removed_at?: string | null;
 }
 
 /** One draft's expense, ready to be queued as an `expense.create` on the group. */
@@ -132,7 +135,7 @@ export function planCaptureAssign(input: {
    */
   readonly currency: string;
 }): CaptureAssignPlan {
-  const participants = input.members.map((member) => member.id);
+  const participants = activeMembers(input.members).map((member) => member.id);
   const mine =
     input.myMemberId && participants.includes(input.myMemberId) ? input.myMemberId : null;
   const payer = mine ?? participants[0] ?? null;

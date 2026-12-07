@@ -475,6 +475,21 @@ export function isBlockedMember(
   return Boolean(member.profile_id && blocked?.has(member.profile_id));
 }
 
+/** Who has left or been removed. `left_at` is set for both, but a row may carry either. */
+export const hasLeft = (member: { left_at?: string | null; removed_at?: string | null }): boolean =>
+  Boolean(member.left_at || member.removed_at);
+
+/**
+ * The people a NEW bill may be split with. Every default participant list
+ * (add, voice, quick add, select-all, bulk assign) comes from here, so nobody
+ * who has left is ticked in without anyone choosing it.
+ */
+export function activeMembers<T extends { left_at?: string | null; removed_at?: string | null }>(
+  members: readonly T[] | undefined,
+): T[] {
+  return (members ?? []).filter((member) => !hasLeft(member));
+}
+
 /**
  * Is this member the person holding the phone?
  *

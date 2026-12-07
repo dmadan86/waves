@@ -6,7 +6,7 @@
  */
 import { useRef, useState } from 'react';
 import Ionicons from '@expo/vector-icons/Ionicons';
-import DateTimePicker from '@react-native-community/datetimepicker';
+import DateTimePicker from '@/components/standard/DatePicker';
 import { Image } from 'expo-image';
 import { randomUUID } from 'expo-crypto';
 import { Platform, Pressable, ScrollView, TextInput, View } from 'react-native';

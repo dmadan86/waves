@@ -78,6 +78,13 @@ vi.mock('@/lib/backend', () => {
   };
   return {
     backendConfigured: true,
+    authedRpc: (name: string, ...args: unknown[]) => h.rpc(name, ...args),
+    authedMyProfile: (columns: string, id: string, mode: 'single' | 'maybe') => {
+      const b = from('waves_my_profile') as Record<string, (...a: unknown[]) => unknown>;
+      b.select!(columns);
+      b.eq!('id', id);
+      return b[mode === 'single' ? 'single' : 'maybeSingle']!();
+    },
     backend: {
       from,
       rpc: (name: string, ...args: unknown[]) =>

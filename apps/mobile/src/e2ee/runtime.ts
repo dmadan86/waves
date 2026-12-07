@@ -13,7 +13,7 @@ import { materialiseMembers, SyncTable } from '@waves/core';
 import { displayName, type MemberRow } from '@/data/types';
 
 import { reportHandled } from '@/lib/observability';
-import { backend } from '@/lib/backend';
+import { authedRpc, backend } from '@/lib/backend';
 import { syncEngine } from '@/sync/engine';
 
 import {
@@ -92,6 +92,7 @@ export async function ensureDeviceId(profileId = activeProfileId): Promise<strin
       return activeProfileId
         ? ensureDeviceId(activeProfileId)
         : Promise.reject(new Error('E2EE session changed'));
+    await requireSession(); // no session, no directory read (anon key is refused)
     const { data, error } = await backend
       .from('e2ee_devices')
       .select('id')
@@ -120,7 +121,7 @@ export async function ensureDeviceId(profileId = activeProfileId): Promise<strin
   if (!pending) {
     pending = registerDevice(profileId, async (publicKey) => {
       if (!current()) throw new Error('E2EE session changed');
-      const { data, error } = await backend.rpc('waves_register_device', {
+      const { data, error } = await authedRpc('waves_register_device', {
         p_public_key: publicKey,
       });
       if (!current()) throw new Error('E2EE session changed');
@@ -225,6 +226,7 @@ const mailbox = createMailbox({
     const generation = generations.snapshot();
     const current = () =>
       owner !== null && owner === activeProfileId && generations.matches(generation);
+    await requireSession(); // no session, no directory read (anon key is refused)
     const { data, error } = await backend
       .from('e2ee_devices')
       .select('id')
