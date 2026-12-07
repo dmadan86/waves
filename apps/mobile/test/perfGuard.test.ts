@@ -62,7 +62,8 @@ describe('cold-start import graph', () => {
   it('stays within the module budget', () => {
     const modules = graph(join(SRC, 'app/_layout.tsx'));
     // Measured 2026-12-01. Raise it on purpose, with a reason, not by accident.
-    expect(modules.size).toBeLessThanOrEqual(440);
+    // 441 on 2026-12-07: lib/duplicateMembersPure.ts (join-prompt default + Members merge suggestion).
+    expect(modules.size).toBeLessThanOrEqual(441);
   });
 
   it('keeps the heavy, screen-only modules out of the cold-start path', () => {
