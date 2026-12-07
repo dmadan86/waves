@@ -458,19 +458,18 @@ function SpendingBody({
                     size={28}
                     accent={RANK_COLORS[index] ?? REST_COLOR}
                   />
-                  <Text
-                    variant="micro"
-                    numberOfLines={1}
-                    adjustsFontSizeToFit
-                    minimumFontScale={0.85}
-                    style={{ flex: 1 }}
-                  >
+                  <Text variant="micro" numberOfLines={1} style={{ flex: 1 }}>
                     {entry.label}
                   </Text>
                   <Text variant="micro" numberOfLines={1} tabular style={{ fontWeight: '600' }}>
                     {money(entry.value)}
                   </Text>
-                  <Text variant="micro" tone="muted" style={{ width: 24, textAlign: 'right' }}>
+                  <Text
+                    variant="micro"
+                    tone="muted"
+                    numberOfLines={1}
+                    style={{ minWidth: 32, textAlign: 'right' }}
+                  >
                     {`${entry.percent}%`}
                   </Text>
                 </Row>
