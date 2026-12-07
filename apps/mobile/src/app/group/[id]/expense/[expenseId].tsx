@@ -6,7 +6,8 @@ import { departedIds } from '@/lib/departedExpenses';
 import { familyOf } from '@/lib/families';
 import { useFlagEnabled } from '@/lib/flags';
 import { useFocusEffect, useLocalSearchParams } from 'expo-router';
-import { ActivityIndicator, Linking, Pressable, ScrollView, View } from 'react-native';
+import { ActivityIndicator, Linking, Pressable, View } from 'react-native';
+import Animated from 'react-native-reanimated';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { StatusBar } from 'expo-status-bar';
 
@@ -22,12 +23,12 @@ import {
   Gradient,
   Row,
   Screen,
-  SegmentedTabs,
   SectionHeader,
   Text,
   useTheme,
 } from '@waves/ui';
-import { PlainHeader } from '@/components/standard';
+import { PlainHeader, SegmentedPills } from '@/components/standard';
+import { CollapsingHeader, useCollapsingScroll } from '@/components/standard/CollapsingHero';
 
 import {
   balanceDirection,
@@ -186,6 +187,16 @@ function ExpenseDetailScreen() {
   const versions = useExpenseVersions(expenseId ?? '');
   const imageEvents = useExpenseImageEvents(expenseId ?? '');
   const scrollRef = useRef<RNScrollView>(null);
+  // The hero folds into a slim bar as the body scrolls, the group screen's
+  // mechanism (CollapsingHero). The callback settles a drag that stops part-way
+  // through the fold to full or slim, so the hero is never left half-folded.
+  const {
+    scrollY,
+    range,
+    onScroll: collapseScroll,
+  } = useCollapsingScroll((offset, animated) =>
+    scrollRef.current?.scrollTo({ y: offset, animated }),
+  );
   const [menuOpen, setMenuOpen] = useState(false);
   // The page has two faces: its breakdown, and its edit history. The hero stays
   // above both; only the body below the tab bar swaps.
@@ -558,7 +569,7 @@ function ExpenseDetailScreen() {
   // to the full editor (focused on the amount) rather than to a dead-end sheet.
   const amountInline = inlineEditable && amountEditsInline(version);
 
-  const openEditor = (focus?: 'amount' | 'payers'): void => {
+  const openEditor = (focus?: 'amount' | 'payers' | 'split'): void => {
     // "Fix the number" is the most common reason a bill is reopened, so tapping
     // the amount carries a focus hint that lands straight in the field with the
     // keyboard up — no hunting for the pencil, then noticing the number is a
@@ -614,406 +625,508 @@ function ExpenseDetailScreen() {
       <StatusBar style="light" />
       {/* The expense hero: one saturated wash edge to edge and up under the status
           bar, white controls and amount on it. Neutral brand indigo, never a money
-          colour: the amount is a total that is nobody's balance. A fixed header —
-          it sits as a sibling before the scroll so only the body below it scrolls
-          — with only its bottom corners rounded. */}
-      <Gradient
-        radius={0}
-        colors={theme.gradient.brand}
-        style={{
-          // Compact: a tight top, a short foot and small gaps, so the hero is a
-          // header over the page rather than half of it.
-          paddingTop: insets.top + theme.spacing.sm,
-          paddingHorizontal: theme.spacing.xl,
-          paddingBottom: theme.spacing.md,
-          borderBottomLeftRadius: theme.radius.xxl,
-          borderBottomRightRadius: theme.radius.xxl,
-          gap: theme.spacing.sm,
-          overflow: 'hidden',
-        }}
-      >
-        {/* A soft lighter blob bleeding off the top end: depth on the flat wash
+          colour: the amount is a total that is nobody's balance. Laid over the
+          body by CollapsingHeader (the group screen's fold): it folds into a slim
+          bar — back, the bill's name and total, Edit and the menu — as the body
+          scrolls, and opens again at the top, so a long breakdown or comment
+          thread gets the screen instead of a fixed half-page header. Only its
+          bottom corners are rounded. */}
+      <CollapsingHeader
+        scrollY={scrollY}
+        range={range}
+        // The slim bar's scene is the hero's own wash, not Home's photograph:
+        // the bill's header keeps its colour as it folds.
+        background={({ width, height }) => (
+          <Gradient radius={0} colors={theme.gradient.brand} style={{ width, height }} />
+        )}
+        slim={
+          <Row style={{ flex: 1, alignItems: 'center', gap: theme.spacing.sm }}>
+            <Pressable
+              onPress={goBack}
+              accessibilityRole="button"
+              accessibilityLabel={t.common.back}
+              hitSlop={10}
+            >
+              <Ionicons
+                name={directionalIcon('chevron-back')}
+                size={iconSize.xl}
+                color={theme.color.onBrand}
+              />
+            </Pressable>
+            <View style={{ flex: 1, minWidth: 0 }}>
+              <Text
+                accessibilityRole="header"
+                numberOfLines={1}
+                style={{
+                  color: theme.color.onBrand,
+                  fontSize: 16,
+                  lineHeight: 20,
+                  fontWeight: '700',
+                }}
+              >
+                {expenseTitle(version.description, version.category, t, version.category_meta)}
+              </Text>
+              {/* The total, small: the figure the folded hero was about. */}
+              <MoneyText
+                amount={BigInt(version.amount)}
+                currency={currency}
+                locale={locale}
+                variant="caption"
+                numberOfLines={1}
+                style={{ color: theme.color.onBrand, fontSize: 12, lineHeight: 16, opacity: 0.9 }}
+              />
+            </View>
+            {/* The same actions, and handlers, as the full hero's: Edit (not on a
+                deleted bill) and the menu for Delete / Restore. */}
+            {deleted ? null : (
+              <HeroButton
+                icon="create-outline"
+                label={t.common.edit}
+                onPress={() => openEditor()}
+              />
+            )}
+            <HeroButton
+              icon="ellipsis-vertical"
+              label={t.group.more}
+              onPress={() => setMenuOpen(true)}
+            />
+          </Row>
+        }
+        hero={
+          <Gradient
+            radius={0}
+            colors={theme.gradient.brand}
+            style={{
+              // Compact: a tight top, a short foot and small gaps, so the hero is a
+              // header over the page rather than half of it.
+              paddingTop: insets.top + theme.spacing.sm,
+              paddingHorizontal: theme.spacing.xl,
+              paddingBottom: theme.spacing.md,
+              borderBottomLeftRadius: theme.radius.xxl,
+              borderBottomRightRadius: theme.radius.xxl,
+              gap: theme.spacing.sm,
+              overflow: 'hidden',
+            }}
+          >
+            {/* A soft lighter blob bleeding off the top end: depth on the flat wash
             without art. Decorative, so it is hidden from screen readers. */}
-        <View
-          pointerEvents="none"
-          accessibilityElementsHidden
-          importantForAccessibility="no-hide-descendants"
-          style={{
-            position: 'absolute',
-            top: -60,
-            end: -70,
-            width: 220,
-            height: 220,
-            borderRadius: 110,
-            backgroundColor: HERO_GLASS_SOFT,
-          }}
-        />
-        {/* Back, the bill's identity, then the actions — one row, as the design
+            <View
+              pointerEvents="none"
+              accessibilityElementsHidden
+              importantForAccessibility="no-hide-descendants"
+              style={{
+                position: 'absolute',
+                top: -60,
+                end: -70,
+                width: 220,
+                height: 220,
+                borderRadius: 110,
+                backgroundColor: HERO_GLASS_SOFT,
+              }}
+            />
+            {/* Back, the bill's identity, then the actions — one row, as the design
             has it. The glass buttons are round and translucent so they sit on the
             wash without a second colour. */}
-        <Row style={{ alignItems: 'center', gap: theme.spacing.sm }}>
-          <HeroButton icon={directionalIcon('arrow-back')} label={t.common.back} onPress={goBack} />
-          {/* The disc is the bill's kind; on a bill that can be changed in
-              place, a tap on it changes the kind. */}
-          <Pressable
-            onPress={changeOn('category')}
-            disabled={!inlineEditable}
-            accessible={inlineEditable}
-            accessibilityRole="button"
-            accessibilityLabel={t.whatFor}
-            accessibilityHint={t.expense.detailTapHint}
-            hitSlop={6}
-            style={({ pressed }) => ({
-              width: 40,
-              height: 40,
-              borderRadius: 20,
-              alignItems: 'center',
-              justifyContent: 'center',
-              backgroundColor: theme.color.onBrand,
-              opacity: pressed ? 0.6 : 1,
-            })}
-          >
-            <Ionicons
-              name={heroGlyph as keyof typeof Ionicons.glyphMap}
-              size={iconSize.xl}
-              color={theme.color.brand}
-            />
-          </Pressable>
-          <View style={{ flex: 1, minWidth: 0, gap: 2, alignItems: 'flex-start' }}>
             <Row style={{ alignItems: 'center', gap: theme.spacing.sm }}>
-              {/* The description is the heading; a tap on it opens the note in a
-                  small sheet — type it, or speak it with the mic. */}
+              <HeroButton
+                icon={directionalIcon('arrow-back')}
+                label={t.common.back}
+                onPress={goBack}
+              />
+              {/* The disc is the bill's kind; on a bill that can be changed in
+              place, a tap on it changes the kind. */}
               <Pressable
-                onPress={changeOn('description')}
+                onPress={changeOn('category')}
                 disabled={!inlineEditable}
                 accessible={inlineEditable}
                 accessibilityRole="button"
+                accessibilityLabel={t.whatFor}
                 accessibilityHint={t.expense.detailTapHint}
-                style={({ pressed }) => ({ flexShrink: 1, opacity: pressed ? 0.6 : 1 })}
-              >
-                <Text
-                  variant="subheading"
-                  tone="onBrand"
-                  numberOfLines={1}
-                  style={changedFields.has('description') ? changedLine : undefined}
-                >
-                  {expenseTitle(version.description, version.category, t, version.category_meta)}
-                </Text>
-              </Pressable>
-              {deleted ? <Badge label={t.expense.deleted} tone="negative" /> : null}
-            </Row>
-            {markLabel ? <NewPill label={markLabel} onDark /> : null}
-            {replaced ? (
-              <Text variant="micro" tone="onBrand">
-                {fill(t.expense.replacedEdit, {
-                  name: replaced.byMemberId ? nameOf(replaced.byMemberId) : t.misc.someone,
+                hitSlop={6}
+                style={({ pressed }) => ({
+                  width: 40,
+                  height: 40,
+                  borderRadius: 20,
+                  alignItems: 'center',
+                  justifyContent: 'center',
+                  backgroundColor: theme.color.onBrand,
+                  opacity: pressed ? 0.6 : 1,
                 })}
-              </Text>
-            ) : null}
-            <View
-              style={{
-                flexDirection: 'row',
-                alignItems: 'center',
-                gap: 4,
-                maxWidth: '100%',
-                paddingHorizontal: theme.spacing.sm,
-                paddingVertical: 2,
-                borderRadius: theme.radius.pill,
-                backgroundColor: HERO_GLASS,
-              }}
-            >
-              <Ionicons
-                name={heroCategory.icon as keyof typeof Ionicons.glyphMap}
-                size={iconSize.sm}
-                color={theme.color.onBrand}
-              />
-              <Text
-                variant="micro"
-                tone="onBrand"
-                numberOfLines={1}
-                style={{ fontWeight: '600', flexShrink: 1 }}
               >
-                {heroLabel}
-              </Text>
-            </View>
-          </View>
-          {/* The three controls the screen already had, as glass buttons: the
+                <Ionicons
+                  name={heroGlyph as keyof typeof Ionicons.glyphMap}
+                  size={iconSize.xl}
+                  color={theme.color.brand}
+                />
+              </Pressable>
+              <View style={{ flex: 1, minWidth: 0, gap: 2, alignItems: 'flex-start' }}>
+                <Row style={{ alignItems: 'center', gap: theme.spacing.sm }}>
+                  {/* The description is the heading; a tap on it opens the note in a
+                  small sheet — type it, or speak it with the mic. */}
+                  <Pressable
+                    onPress={changeOn('description')}
+                    disabled={!inlineEditable}
+                    accessible={inlineEditable}
+                    accessibilityRole="button"
+                    accessibilityHint={t.expense.detailTapHint}
+                    style={({ pressed }) => ({ flexShrink: 1, opacity: pressed ? 0.6 : 1 })}
+                  >
+                    <Text
+                      variant="subheading"
+                      tone="onBrand"
+                      numberOfLines={1}
+                      style={changedFields.has('description') ? changedLine : undefined}
+                    >
+                      {expenseTitle(
+                        version.description,
+                        version.category,
+                        t,
+                        version.category_meta,
+                      )}
+                    </Text>
+                  </Pressable>
+                  {deleted ? <Badge label={t.expense.deleted} tone="negative" /> : null}
+                </Row>
+                {markLabel ? <NewPill label={markLabel} onDark /> : null}
+                {replaced ? (
+                  <Text variant="micro" tone="onBrand">
+                    {fill(t.expense.replacedEdit, {
+                      name: replaced.byMemberId ? nameOf(replaced.byMemberId) : t.misc.someone,
+                    })}
+                  </Text>
+                ) : null}
+                <View
+                  style={{
+                    flexDirection: 'row',
+                    alignItems: 'center',
+                    gap: 4,
+                    maxWidth: '100%',
+                    paddingHorizontal: theme.spacing.sm,
+                    paddingVertical: 2,
+                    borderRadius: theme.radius.pill,
+                    backgroundColor: HERO_GLASS,
+                  }}
+                >
+                  <Ionicons
+                    name={heroCategory.icon as keyof typeof Ionicons.glyphMap}
+                    size={iconSize.sm}
+                    color={theme.color.onBrand}
+                  />
+                  <Text
+                    variant="micro"
+                    tone="onBrand"
+                    numberOfLines={1}
+                    style={{ fontWeight: '600', flexShrink: 1 }}
+                  >
+                    {heroLabel}
+                  </Text>
+                </View>
+              </View>
+              {/* The three controls the screen already had, as glass buttons: the
               timeline entry, Edit (gone on a deleted bill — nothing to edit until
               it is restored), and the three-dot menu for Delete / Restore. */}
-          <HeroButton
-            icon="git-commit-outline"
-            label={`${t.timeline.entryRow}: ${t.timeline.entryRowValue}`}
-            onPress={() =>
-              router.push({ pathname: '/timeline', params: { focus: expenseId ?? '' } })
-            }
-          />
-          {deleted ? null : (
-            <HeroButton icon="create-outline" label={t.common.edit} onPress={() => openEditor()} />
-          )}
-          <HeroButton
-            icon="ellipsis-vertical"
-            label={t.group.more}
-            onPress={() => setMenuOpen(true)}
-          />
-        </Row>
+              <HeroButton
+                icon="git-commit-outline"
+                label={`${t.timeline.entryRow}: ${t.timeline.entryRowValue}`}
+                onPress={() =>
+                  router.push({ pathname: '/timeline', params: { focus: expenseId ?? '' } })
+                }
+              />
+              {deleted ? null : (
+                <HeroButton
+                  icon="create-outline"
+                  label={t.common.edit}
+                  onPress={() => openEditor()}
+                />
+              )}
+              <HeroButton
+                icon="ellipsis-vertical"
+                label={t.group.more}
+                onPress={() => setMenuOpen(true)}
+              />
+            </Row>
 
-        {/* The amount, the figure the page is about. On a live bill it is the door
+            {/* The amount, the figure the page is about. On a live bill it is the door
             to editing it: a tap opens the editor with the amount already focused,
             the one-tap path for the change a bill is most often reopened for. A
             deleted bill cannot be edited, so there it is plain text. A bill you
             have no stake in — not a payer, no share — says so in a small tag
             beside its total; its spoken label carries the whole sentence. */}
-        <Row style={{ alignItems: 'center', gap: theme.spacing.sm, flexWrap: 'wrap' }}>
-          {deleted ? (
-            <MoneyText
-              amount={BigInt(version.amount)}
-              currency={currency}
-              locale={locale}
-              variant="display"
-              style={{ color: theme.color.onBrand, fontSize: 32, lineHeight: 38 }}
-            />
-          ) : (
-            <Pressable
-              // The amount pop-up where one fits the bill (see `amountInline`);
-              // otherwise the editor, focused on the amount.
-              onPress={amountInline ? () => setEditingField('amount') : () => openEditor('amount')}
-              accessibilityRole="button"
-              accessibilityLabel={`${t.common.edit}: ${format(money(BigInt(version.amount), currency), { locale })}`}
-              accessibilityHint={amountInline ? t.expense.detailTapHint : undefined}
-              hitSlop={8}
-              style={({ pressed }) => ({
-                alignSelf: 'flex-start',
-                opacity: pressed ? 0.6 : 1,
-                ...(changedFields.has('amount')
-                  ? { borderBottomWidth: 3, borderBottomColor: UNREAD_GREEN }
-                  : null),
-              })}
-            >
-              <MoneyText
-                amount={BigInt(version.amount)}
-                currency={currency}
-                locale={locale}
-                variant="display"
-                style={{ color: theme.color.onBrand, fontSize: 32, lineHeight: 38 }}
-              />
-            </Pressable>
-          )}
-          {notInvolved ? (
-            <View
-              accessible
-              accessibilityLabel={`${t.expense.notInvolvedTitle}. ${t.expense.notInvolvedBody}`}
+            <Row style={{ alignItems: 'center', gap: theme.spacing.sm, flexWrap: 'wrap' }}>
+              {deleted ? (
+                <MoneyText
+                  amount={BigInt(version.amount)}
+                  currency={currency}
+                  locale={locale}
+                  variant="display"
+                  style={{ color: theme.color.onBrand, fontSize: 32, lineHeight: 38 }}
+                />
+              ) : (
+                <Pressable
+                  // The amount pop-up where one fits the bill (see `amountInline`);
+                  // otherwise the editor, focused on the amount.
+                  onPress={
+                    amountInline ? () => setEditingField('amount') : () => openEditor('amount')
+                  }
+                  accessibilityRole="button"
+                  accessibilityLabel={`${t.common.edit}: ${format(money(BigInt(version.amount), currency), { locale })}`}
+                  accessibilityHint={amountInline ? t.expense.detailTapHint : undefined}
+                  hitSlop={8}
+                  style={({ pressed }) => ({
+                    alignSelf: 'flex-start',
+                    opacity: pressed ? 0.6 : 1,
+                    ...(changedFields.has('amount')
+                      ? { borderBottomWidth: 3, borderBottomColor: UNREAD_GREEN }
+                      : null),
+                  })}
+                >
+                  <MoneyText
+                    amount={BigInt(version.amount)}
+                    currency={currency}
+                    locale={locale}
+                    variant="display"
+                    style={{ color: theme.color.onBrand, fontSize: 32, lineHeight: 38 }}
+                  />
+                </Pressable>
+              )}
+              {notInvolved ? (
+                <View
+                  accessible
+                  accessibilityLabel={`${t.expense.notInvolvedTitle}. ${t.expense.notInvolvedBody}`}
+                  style={{
+                    flexDirection: 'row',
+                    alignItems: 'center',
+                    gap: 4,
+                    paddingHorizontal: theme.spacing.sm,
+                    paddingVertical: 2,
+                    borderRadius: theme.radius.pill,
+                    backgroundColor: HERO_GLASS,
+                  }}
+                >
+                  <Ionicons name="eye-outline" size={iconSize.sm} color={theme.color.onBrand} />
+                  <Text variant="micro" tone="onBrand" style={{ fontWeight: '600' }}>
+                    {t.expense.notInvolvedChip}
+                  </Text>
+                </View>
+              ) : null}
+            </Row>
+            {/* Paid in another currency: the amount above stays the main figure,
+            with what it came to in the group's money and the rate, small. */}
+            {version.fx && convertedHome ? (
+              <View style={{ gap: 2 }}>
+                <Text variant="caption" style={{ color: theme.color.onBrand }}>
+                  {`= ${format(convertedHome, { locale })}`}
+                </Text>
+                <Text variant="micro" tone="onBrand" style={{ opacity: 0.8 }}>
+                  {rateAt(version.fx, t.fx.viewAt)}
+                </Text>
+              </View>
+            ) : null}
+
+            {/* The group this bill belongs to on the start, its date on the end; a
+            tap on the group opens it. */}
+            <Row
               style={{
-                flexDirection: 'row',
                 alignItems: 'center',
-                gap: 4,
-                paddingHorizontal: theme.spacing.sm,
-                paddingVertical: 2,
-                borderRadius: theme.radius.pill,
-                backgroundColor: HERO_GLASS,
+                justifyContent: 'space-between',
+                gap: theme.spacing.md,
               }}
             >
-              <Ionicons name="eye-outline" size={iconSize.sm} color={theme.color.onBrand} />
-              <Text variant="micro" tone="onBrand" style={{ fontWeight: '600' }}>
-                {t.expense.notInvolvedChip}
-              </Text>
-            </View>
-          ) : null}
-        </Row>
-        {/* Paid in another currency: the amount above stays the main figure,
-            with what it came to in the group's money and the rate, small. */}
-        {version.fx && convertedHome ? (
-          <View style={{ gap: 2 }}>
-            <Text variant="caption" style={{ color: theme.color.onBrand }}>
-              {`= ${format(convertedHome, { locale })}`}
-            </Text>
-            <Text variant="micro" tone="onBrand" style={{ opacity: 0.8 }}>
-              {rateAt(version.fx, t.fx.viewAt)}
-            </Text>
-          </View>
-        ) : null}
-
-        {/* The group this bill belongs to on the start, its date on the end; a
-            tap on the group opens it. */}
-        <Row
-          style={{ alignItems: 'center', justifyContent: 'space-between', gap: theme.spacing.md }}
-        >
-          <Pressable
-            onPress={() => router.push(`/group/${groupId}`)}
-            accessibilityRole="button"
-            accessibilityLabel={groupLabel(group.data, members.data ?? [], viewerId)}
-            hitSlop={6}
-            style={({ pressed }) => ({
-              flexShrink: 1,
-              flexDirection: 'row',
-              alignItems: 'center',
-              gap: 4,
-              paddingHorizontal: theme.spacing.sm,
-              paddingVertical: 2,
-              borderRadius: theme.radius.pill,
-              backgroundColor: HERO_GLASS,
-              opacity: pressed ? 0.6 : 1,
-            })}
-          >
-            {group.data?.cover_emoji ? (
-              <Text variant="caption">{group.data.cover_emoji}</Text>
-            ) : (
-              <Ionicons name="people-outline" size={iconSize.sm} color={theme.color.onBrand} />
-            )}
-            <Text
-              variant="caption"
-              tone="onBrand"
-              numberOfLines={1}
-              style={{ fontWeight: '600', flexShrink: 1 }}
-            >
-              {groupLabel(group.data, members.data ?? [], viewerId)}
-            </Text>
-          </Pressable>
-          <Row style={{ alignItems: 'center', gap: theme.spacing.xs }}>
-            <Ionicons name="calendar-outline" size={iconSize.sm} color={theme.color.onBrand} />
-            <Text
-              variant="caption"
-              tone="onBrand"
-              style={[{ fontWeight: '600' }, changedFields.has('date') ? changedLine : null]}
-            >
-              {heroDate}
-            </Text>
-          </Row>
-        </Row>
-      </Gradient>
-
-      {/* The two faces of the page — its breakdown and its edit history —
+              <Pressable
+                onPress={() => router.push(`/group/${groupId}`)}
+                accessibilityRole="button"
+                accessibilityLabel={groupLabel(group.data, members.data ?? [], viewerId)}
+                hitSlop={6}
+                style={({ pressed }) => ({
+                  flexShrink: 1,
+                  flexDirection: 'row',
+                  alignItems: 'center',
+                  gap: 4,
+                  paddingHorizontal: theme.spacing.sm,
+                  paddingVertical: 2,
+                  borderRadius: theme.radius.pill,
+                  backgroundColor: HERO_GLASS,
+                  opacity: pressed ? 0.6 : 1,
+                })}
+              >
+                {group.data?.cover_emoji ? (
+                  <Text variant="caption">{group.data.cover_emoji}</Text>
+                ) : (
+                  <Ionicons name="people-outline" size={iconSize.sm} color={theme.color.onBrand} />
+                )}
+                <Text
+                  variant="caption"
+                  tone="onBrand"
+                  numberOfLines={1}
+                  style={{ fontWeight: '600', flexShrink: 1 }}
+                >
+                  {groupLabel(group.data, members.data ?? [], viewerId)}
+                </Text>
+              </Pressable>
+              <Row style={{ alignItems: 'center', gap: theme.spacing.xs }}>
+                <Ionicons name="calendar-outline" size={iconSize.sm} color={theme.color.onBrand} />
+                <Text
+                  variant="caption"
+                  tone="onBrand"
+                  style={[{ fontWeight: '600' }, changedFields.has('date') ? changedLine : null]}
+                >
+                  {heroDate}
+                </Text>
+              </Row>
+            </Row>
+          </Gradient>
+        }
+        sticky={
+          <>
+            {/* The two faces of the page — its breakdown and its edit history —
           sectioned so the audit is its own place rather than the tail of a long
           scroll.
 
-          Outside the ScrollView, pinned under the hero. Inside it, the row
+          Outside the ScrollView, pinned under the hero (and, folded, under the
+          slim bar: CollapsingHeader's sticky row). Inside it, the row
           scrolled away with the content: three screens into the comments there
           was no way to reach the history without scrolling all the way back, and
           the control that says which face you are on was the one thing not on
           screen. It sits tight against the hero — a label for what follows, not
           a band of its own. */}
-      <View style={{ paddingHorizontal: theme.spacing.xl, paddingTop: theme.spacing.sm }}>
-        <SegmentedTabs
-          value={tab}
-          // Back to the top on the way in. The two faces are different lengths,
-          // so keeping the offset landed somebody halfway down a history they
-          // had not scrolled, or at the foot of a page they had just opened.
-          onChange={(next) => {
-            scrollRef.current?.scrollTo({ y: 0, animated: false });
-            setTab(next);
-          }}
-          tabs={[
-            {
-              value: 'details',
-              label: t.expense.detailsTab,
-              icon: (color) => <Ionicons name="receipt-outline" size={iconSize.md} color={color} />,
-            },
-            {
-              value: 'history',
-              label: t.expense.history,
-              icon: (color) => <Ionicons name="time-outline" size={iconSize.md} color={color} />,
-            },
-          ]}
-        />
-      </View>
-
-      <ScrollView
-        ref={scrollRef}
-        style={{ flex: 1 }}
-        contentContainerStyle={{
-          paddingHorizontal: theme.spacing.xl,
-          paddingBottom: clearance,
-          paddingTop: theme.spacing.lg,
-          gap: theme.spacing.xl,
-        }}
-        showsVerticalScrollIndicator={false}
-        // The comment composer lives at the very bottom; keep tapping its actions
-        // working while the keyboard is up, and let iOS inset for the keyboard.
-        keyboardShouldPersistTaps="handled"
-        automaticallyAdjustKeyboardInsets
+            {/* SegmentedPills, the group screen's tab control, so the two screens'
+          tabs look alike. The group screen's wrapper too, but on this page's
+          `xl` gutter so the pills line up with the cards below; the small foot
+          keeps rows sliding under it off the pills' edge. */}
+            <View
+              style={{
+                paddingHorizontal: theme.spacing.xl,
+                paddingTop: theme.spacing.xs,
+                paddingBottom: theme.spacing.xs,
+                gap: theme.spacing.xs,
+              }}
+            >
+              <SegmentedPills<'details' | 'history'>
+                value={tab}
+                // Back to the top on the way in. The two faces are different lengths,
+                // so keeping the offset landed somebody halfway down a history they
+                // had not scrolled, or at the foot of a page they had just opened.
+                // The fold reads the offset, so it is reset too and the hero is whole.
+                onChange={(next) => {
+                  scrollRef.current?.scrollTo({ y: 0, animated: false });
+                  scrollY.set(0);
+                  setTab(next);
+                }}
+                options={[
+                  { value: 'details', label: t.expense.detailsTab, icon: 'receipt-outline' },
+                  { value: 'history', label: t.expense.history, icon: 'time-outline' },
+                ]}
+              />
+            </View>
+          </>
+        }
       >
-        {tab === 'history' ? (
-          <ExpenseHistory
-            versions={versions.data ?? []}
-            imageEvents={imageEvents.data ?? []}
-            nameOf={nameOf}
-            myMemberId={myMemberId}
-            groupName={groupLabel(group.data, members.data ?? [], viewerId)}
-            t={t}
-            locale={locale}
-          />
-        ) : (
-          <>
-            {/* Vendor deposit: the money comes first. What was paid now, and what
+        {(headerHeight) => (
+          // A Reanimated ScrollView, so the fold reads its offset on the UI thread.
+          <Animated.ScrollView
+            ref={scrollRef}
+            style={{ flex: 1 }}
+            onScroll={collapseScroll}
+            scrollEventThrottle={16}
+            contentContainerStyle={{
+              paddingHorizontal: theme.spacing.xl,
+              paddingBottom: clearance,
+              // The header is laid over the body, so its first row starts below the
+              // full hero and the pinned tabs (`headerHeight`).
+              paddingTop: headerHeight + theme.spacing.lg,
+              gap: theme.spacing.xl,
+            }}
+            showsVerticalScrollIndicator={false}
+            // The comment composer lives at the very bottom; keep tapping its actions
+            // working while the keyboard is up, and let iOS inset for the keyboard.
+            keyboardShouldPersistTaps="handled"
+            automaticallyAdjustKeyboardInsets
+          >
+            {tab === 'history' ? (
+              <ExpenseHistory
+                versions={versions.data ?? []}
+                imageEvents={imageEvents.data ?? []}
+                nameOf={nameOf}
+                myMemberId={myMemberId}
+                groupName={groupLabel(group.data, members.data ?? [], viewerId)}
+                t={t}
+                locale={locale}
+              />
+            ) : (
+              <>
+                {/* Vendor deposit: the money comes first. What was paid now, and what
                 is still owing and by when, ahead of the receipts and the
                 group / category / split details. A tap opens the plan. */}
-            {eventFacts.isDeposit ? (
-              <Pressable
-                onPress={openDepositPlan}
-                accessibilityRole={openDepositPlan ? 'button' : 'text'}
-                accessibilityLabel={`${t.eventOrganizer.advancePaid}, ${format(
-                  money(BigInt(version.amount), currency),
-                  { locale },
-                )}. ${
-                  eventFacts.balanceDueMinor != null
-                    ? fill(t.eventOrganizer.balanceDueValue, {
-                        amount: format(money(eventFacts.balanceDueMinor, currency), { locale }),
-                        date: eventFacts.balanceDueDate
-                          ? showDate(eventFacts.balanceDueDate, locale)
-                          : t.eventOrganizer.dueWhenever,
-                      })
-                    : t.eventOrganizer.fullyPaid
-                }`}
-              >
-                <Card>
-                  <Row style={{ alignItems: 'flex-start', gap: theme.spacing.lg }}>
-                    <View style={{ flex: 1, minWidth: 0, gap: 2 }}>
-                      <Text variant="caption" tone="muted">
-                        {t.eventOrganizer.advancePaid}
-                      </Text>
-                      <MoneyText
-                        amount={BigInt(version.amount)}
-                        currency={currency}
-                        locale={locale}
-                        variant="title"
-                      />
-                    </View>
-                    <View style={{ flex: 1, minWidth: 0, gap: 2, alignItems: 'flex-end' }}>
-                      <Text variant="caption" tone="muted">
-                        {t.eventOrganizer.balanceDueLabel}
-                      </Text>
-                      {eventFacts.balanceDueMinor != null ? (
-                        <>
+                {eventFacts.isDeposit ? (
+                  <Pressable
+                    onPress={openDepositPlan}
+                    accessibilityRole={openDepositPlan ? 'button' : 'text'}
+                    accessibilityLabel={`${t.eventOrganizer.advancePaid}, ${format(
+                      money(BigInt(version.amount), currency),
+                      { locale },
+                    )}. ${
+                      eventFacts.balanceDueMinor != null
+                        ? fill(t.eventOrganizer.balanceDueValue, {
+                            amount: format(money(eventFacts.balanceDueMinor, currency), { locale }),
+                            date: eventFacts.balanceDueDate
+                              ? showDate(eventFacts.balanceDueDate, locale)
+                              : t.eventOrganizer.dueWhenever,
+                          })
+                        : t.eventOrganizer.fullyPaid
+                    }`}
+                  >
+                    <Card>
+                      <Row style={{ alignItems: 'flex-start', gap: theme.spacing.lg }}>
+                        <View style={{ flex: 1, minWidth: 0, gap: 2 }}>
+                          <Text variant="caption" tone="muted">
+                            {t.eventOrganizer.advancePaid}
+                          </Text>
                           <MoneyText
-                            amount={eventFacts.balanceDueMinor}
+                            amount={BigInt(version.amount)}
                             currency={currency}
                             locale={locale}
                             variant="title"
-                            style={eventFacts.overdue ? { color: theme.color.negative } : undefined}
                           />
-                          <Text
-                            variant="caption"
-                            tone={eventFacts.overdue ? 'negative' : 'muted'}
-                            numberOfLines={1}
-                          >
-                            {eventFacts.balanceDueDate
-                              ? fill(t.eventOrganizer.balanceDueBy, {
-                                  date: showDate(eventFacts.balanceDueDate, locale),
-                                })
-                              : t.eventOrganizer.dueWhenever}
+                        </View>
+                        <View style={{ flex: 1, minWidth: 0, gap: 2, alignItems: 'flex-end' }}>
+                          <Text variant="caption" tone="muted">
+                            {t.eventOrganizer.balanceDueLabel}
                           </Text>
-                        </>
-                      ) : (
-                        <Text variant="body" style={{ fontWeight: '600' }}>
-                          {t.eventOrganizer.fullyPaid}
-                        </Text>
-                      )}
-                    </View>
-                  </Row>
-                </Card>
-              </Pressable>
-            ) : null}
+                          {eventFacts.balanceDueMinor != null ? (
+                            <>
+                              <MoneyText
+                                amount={eventFacts.balanceDueMinor}
+                                currency={currency}
+                                locale={locale}
+                                variant="title"
+                                style={
+                                  eventFacts.overdue ? { color: theme.color.negative } : undefined
+                                }
+                              />
+                              <Text
+                                variant="caption"
+                                tone={eventFacts.overdue ? 'negative' : 'muted'}
+                                numberOfLines={1}
+                              >
+                                {eventFacts.balanceDueDate
+                                  ? fill(t.eventOrganizer.balanceDueBy, {
+                                      date: showDate(eventFacts.balanceDueDate, locale),
+                                    })
+                                  : t.eventOrganizer.dueWhenever}
+                              </Text>
+                            </>
+                          ) : (
+                            <Text variant="body" style={{ fontWeight: '600' }}>
+                              {t.eventOrganizer.fullyPaid}
+                            </Text>
+                          )}
+                        </View>
+                      </Row>
+                    </Card>
+                  </Pressable>
+                ) : null}
 
-            {/* Receipts — one gallery, many images, each group-visible or private.
+                {/* Receipts — one gallery, many images, each group-visible or private.
             Folds in the legacy single bill (E2) as its first item. Adding is now
             the hero button (externalAdd), driven through the ref; this section
             shows the gallery of what is already kept.
@@ -1021,412 +1134,447 @@ function ExpenseDetailScreen() {
             First on the page, ahead of the facts: the bill itself is the thing
             somebody opens this screen to look at, and the figures below are what
             was read off it. */}
-            <ExpenseReceipts
-              groupId={groupId}
-              expenseId={expense.id}
-              canManage={isExpenseParty}
-              canRemoveLegacy={isExpenseParty || iAmAdmin}
-              legacyReceiptPath={receiptUri ? expenseReceiptPath(groupId, expense.id) : null}
-              onLegacyRemoved={() => setReceiptUri(null)}
-            />
+                <ExpenseReceipts
+                  groupId={groupId}
+                  expenseId={expense.id}
+                  canManage={isExpenseParty}
+                  canRemoveLegacy={isExpenseParty || iAmAdmin}
+                  legacyReceiptPath={receiptUri ? expenseReceiptPath(groupId, expense.id) : null}
+                  onLegacyRemoved={() => setReceiptUri(null)}
+                />
 
-            {/* The bill's facts as a tidy labelled card — who paid, when, and how
+                {/* The bill's facts as a tidy labelled card — who paid, when, and how
                 it was split — in place of the stacked caption and chips the hero
                 used to wear. The group it belongs to leads the list so the bill
                 is placed without crowding the hero. */}
-            <Card padded={false} style={{ paddingHorizontal: theme.spacing.lg }}>
-              <DetailRows>
-                {/* What kind of bill it is, in words. The badge in the hero
+                <Card padded={false} style={{ paddingHorizontal: theme.spacing.lg }}>
+                  <DetailRows>
+                    {/* What kind of bill it is, in words. The badge in the hero
                     shows it only as an icon, so the name was visible only in
                     the editor. Same row the editor uses; a tap changes it. */}
-                <CategoryRow
-                  value={version.category}
-                  meta={version.category_meta}
-                  onPress={changeOn('category')}
-                  accessibilityHint={t.expense.detailTapHint}
-                />
-                {/* Pro: the assistant's questions, over a bill that is missing its
+                    <CategoryRow
+                      value={version.category}
+                      meta={version.category_meta}
+                      onPress={changeOn('category')}
+                      accessibilityHint={t.expense.detailTapHint}
+                    />
+                    {/* Pro: the assistant's questions, over a bill that is missing its
                     place, payment or receipt. Draws nothing otherwise. */}
-                {!deleted ? (
-                  <AssistantCompleteRow
-                    groupId={groupId}
-                    expenseId={expense.id}
-                    version={version}
-                    hasLegacyReceipt={receiptUri !== null}
-                    isPro={isPro}
-                  />
-                ) : null}
-                <DetailRow
-                  icon="wallet-outline"
-                  label={t.paidBy}
-                  value={
-                    version.payers.length > 1
-                      ? plural(locale, version.payers.length, t.misc.peopleCount)
-                      : nameOf(version.payers[0]?.member_id ?? null)
-                  }
-                  onPress={changeOn('payer')}
-                  accessibilityHint={t.expense.detailTapHint}
-                />
-                <DetailRow
-                  icon="calendar-outline"
-                  label={t.expense.detailDate}
-                  value={[
-                    new Intl.DateTimeFormat(locale, {
-                      day: 'numeric',
-                      month: 'long',
-                      year: 'numeric',
-                      timeZone: 'UTC',
-                    }).format(new Date(version.expense_date)),
-                    ...(shownAt != null ? [showTime(shownAt, locale)] : []),
-                  ].join(' · ')}
-                  onPress={changeOn('date')}
-                  accessibilityHint={t.expense.detailTapHint}
-                />
-                <DetailRow
-                  icon={splitIcon(version.split_type)}
-                  label={t.expense.detailSplit}
-                  value={splitLabels(t)[version.split_type] ?? version.split_type}
-                  onPress={changeOn('split')}
-                  accessibilityHint={t.expense.detailTapHint}
-                />
-                {/* "Paid to": who outside the group the money went to. Only
+                    {!deleted ? (
+                      <AssistantCompleteRow
+                        groupId={groupId}
+                        expenseId={expense.id}
+                        version={version}
+                        hasLegacyReceipt={receiptUri !== null}
+                        isPro={isPro}
+                      />
+                    ) : null}
+                    <DetailRow
+                      icon="wallet-outline"
+                      label={t.paidBy}
+                      value={
+                        version.payers.length > 1
+                          ? plural(locale, version.payers.length, t.misc.peopleCount)
+                          : nameOf(version.payers[0]?.member_id ?? null)
+                      }
+                      onPress={changeOn('payer')}
+                      accessibilityHint={t.expense.detailTapHint}
+                    />
+                    <DetailRow
+                      icon="calendar-outline"
+                      label={t.expense.detailDate}
+                      value={[
+                        new Intl.DateTimeFormat(locale, {
+                          day: 'numeric',
+                          month: 'long',
+                          year: 'numeric',
+                          timeZone: 'UTC',
+                        }).format(new Date(version.expense_date)),
+                        ...(shownAt != null ? [showTime(shownAt, locale)] : []),
+                      ].join(' · ')}
+                      onPress={changeOn('date')}
+                      accessibilityHint={t.expense.detailTapHint}
+                    />
+                    <DetailRow
+                      icon={splitIcon(version.split_type)}
+                      label={t.expense.detailSplit}
+                      value={splitLabels(t)[version.split_type] ?? version.split_type}
+                      onPress={changeOn('split')}
+                      accessibilityHint={t.expense.detailTapHint}
+                    />
+                    {/* "Paid to": who outside the group the money went to. Only
                     drawn when set; a tap opens the editor, where it is changed. */}
-                {version.payee ? (
-                  <DetailRow
-                    icon="send-outline"
-                    label={t.expense.payee.label}
-                    value={version.payee}
-                    onPress={inlineEditable ? () => openEditor() : undefined}
-                    accessibilityHint={inlineEditable ? t.expense.detailTapHint : undefined}
-                  />
-                ) : null}
-                {/* The work tag, only drawn when set; a tap opens the editor. */}
-                {version.reimbursable ? (
-                  <DetailRow
-                    icon="briefcase-outline"
-                    label={t.expense.reimbursable.row}
-                    value={t.expense.reimbursable.yes}
-                    onPress={inlineEditable ? () => openEditor() : undefined}
-                    accessibilityHint={inlineEditable ? t.expense.detailTapHint : undefined}
-                  />
-                ) : null}
-                {/* Event organizer: the sub-event this bill belongs to, and the
+                    {version.payee ? (
+                      <DetailRow
+                        icon="send-outline"
+                        label={t.expense.payee.label}
+                        value={version.payee}
+                        onPress={inlineEditable ? () => openEditor() : undefined}
+                        accessibilityHint={inlineEditable ? t.expense.detailTapHint : undefined}
+                      />
+                    ) : null}
+                    {/* The work tag, only drawn when set; a tap opens the editor. */}
+                    {version.reimbursable ? (
+                      <DetailRow
+                        icon="briefcase-outline"
+                        label={t.expense.reimbursable.row}
+                        value={t.expense.reimbursable.yes}
+                        onPress={inlineEditable ? () => openEditor() : undefined}
+                        accessibilityHint={inlineEditable ? t.expense.detailTapHint : undefined}
+                      />
+                    ) : null}
+                    {/* Event organizer: the sub-event this bill belongs to, and the
                     vendor advance. Only drawn when set; a tap opens the plan,
                     where the budget and upcoming vendor balances live. */}
-                {eventFacts.subEvent ? (
-                  <DetailRow
-                    icon="albums-outline"
-                    label={t.eventOrganizer.subEventLabel}
-                    value={`${eventFacts.subEvent.emoji} ${
-                      t.eventSubEvents[eventFacts.subEvent.id] ?? eventFacts.subEvent.id
-                    }`.trim()}
-                    onPress={openPlan}
-                    accessibilityLabel={`${t.eventOrganizer.subEventLabel}, ${
-                      t.eventSubEvents[eventFacts.subEvent.id] ?? eventFacts.subEvent.id
-                    }`}
-                  />
-                ) : null}
-                {/* Where it happened (A43), folded into the facts: the place's
+                    {eventFacts.subEvent ? (
+                      <DetailRow
+                        icon="albums-outline"
+                        label={t.eventOrganizer.subEventLabel}
+                        value={`${eventFacts.subEvent.emoji} ${
+                          t.eventSubEvents[eventFacts.subEvent.id] ?? eventFacts.subEvent.id
+                        }`.trim()}
+                        onPress={openPlan}
+                        accessibilityLabel={`${t.eventOrganizer.subEventLabel}, ${
+                          t.eventSubEvents[eventFacts.subEvent.id] ?? eventFacts.subEvent.id
+                        }`}
+                      />
+                    ) : null}
+                    {/* Where it happened (A43), folded into the facts: the place's
                     name, and a tap opens the map here rather than spending a
                     card's height on it for everyone. The map's corner opens it
                     full screen on the timeline's map; a tap on the map itself
                     opens the phone's maps app. */}
-                {location ? (
-                  <DetailRow
-                    icon="location-outline"
-                    label={t.location.label}
-                    value={location.name?.trim() || t.location.pinnedOnMap}
-                    onPress={() => setMapOpen((open) => !open)}
-                    expanded={mapOpen}
-                    accessibilityLabel={`${t.location.label}, ${location.name?.trim() || t.location.pinnedOnMap}`}
-                  />
-                ) : null}
-                {location && mapOpen ? (
-                  <View style={{ paddingBottom: theme.spacing.md }}>
-                    <MapPreview
-                      location={location}
-                      height={180}
-                      accessibilityLabel={t.location.openMap}
-                      onPress={() => void Linking.openURL(mapsUrl(location)).catch(() => undefined)}
-                    />
-                    <Pressable
-                      accessibilityRole="button"
-                      accessibilityLabel={t.timeline.seeOnMap}
-                      hitSlop={8}
-                      onPress={() =>
-                        router.push({
-                          pathname: '/timeline',
-                          params: { focus: expenseId ?? '', view: 'map' },
-                        })
-                      }
-                      style={({ pressed }) => ({
-                        position: 'absolute',
-                        top: theme.spacing.sm,
-                        end: theme.spacing.sm,
-                        width: 36,
-                        height: 36,
-                        borderRadius: 18,
-                        alignItems: 'center',
-                        justifyContent: 'center',
-                        backgroundColor: theme.color.surface,
-                        opacity: pressed ? 0.8 : 1,
-                        ...theme.shadow.lifted,
-                      })}
-                    >
-                      <Ionicons name="expand" size={iconSize.md} color={theme.color.text} />
-                    </Pressable>
-                  </View>
-                ) : null}
-              </DetailRows>
-            </Card>
-
-            {/* The full note, when the clamped hero heading could not have shown
-            all of it — a multi-line or long description is only half-visible up
-            top, so it gets its own readable, wrapping row here. */}
-            {showNote ? (
-              <View>
-                <SectionHeader title={t.expense.note} />
-                <Card>
-                  <Text variant="body">{note}</Text>
-                </Card>
-              </View>
-            ) : null}
-
-            {version.payers.length > 1 ? (
-              <View>
-                <SectionHeader title={t.paidBy} />
-                <Card padded={false} style={{ paddingHorizontal: theme.spacing.lg }}>
-                  {version.payers.map((payer, index) => {
-                    const payerMember = lookup.get(payer.member_id);
-                    const payerHref = expenseMemberHref(
-                      groupId,
-                      payer.member_id,
-                      Boolean(payerMember) && !payerMember?.left_at,
-                    );
-                    return (
-                      <View key={payer.member_id}>
-                        <ListRow
-                          title={nameOf(payer.member_id)}
-                          quiet
-                          onPress={payerHref ? () => router.push(payerHref) : undefined}
-                          accessibilityLabel={t.expense.paidByNameAmount
-                            .replace('{name}', nameOf(payer.member_id))
-                            .replace(
-                              '{amount}',
-                              format(money(BigInt(payer.amount), currency), {
-                                locale,
-                              }),
-                            )}
-                          leading={
-                            <MemberAvatar
-                              name={avatarNameOf(payer.member_id)}
-                              photo={payerMember?.profile?.avatar_url}
-                              ghost={
-                                payerMember
-                                  ? isGhost(payerMember) || isBlockedMember(payerMember, blockedIds)
-                                  : false
-                              }
-                            />
-                          }
-                          trailing={
-                            <MoneyText
-                              amount={BigInt(payer.amount)}
-                              currency={currency}
-                              locale={locale}
-                              variant="caption"
-                            />
+                    {location ? (
+                      <DetailRow
+                        icon="location-outline"
+                        label={t.location.label}
+                        value={location.name?.trim() || t.location.pinnedOnMap}
+                        onPress={() => setMapOpen((open) => !open)}
+                        expanded={mapOpen}
+                        accessibilityLabel={`${t.location.label}, ${location.name?.trim() || t.location.pinnedOnMap}`}
+                      />
+                    ) : null}
+                    {location && mapOpen ? (
+                      <View style={{ paddingBottom: theme.spacing.md }}>
+                        <MapPreview
+                          location={location}
+                          height={180}
+                          accessibilityLabel={t.location.openMap}
+                          onPress={() =>
+                            void Linking.openURL(mapsUrl(location)).catch(() => undefined)
                           }
                         />
-                        {index < version.payers.length - 1 ? (
-                          <View style={{ height: 1, backgroundColor: theme.color.border }} />
-                        ) : null}
-                      </View>
-                    );
-                  })}
-                </Card>
-              </View>
-            ) : null}
-
-            <View>
-              <SectionHeader title={t.expense.whoOwesWhat} />
-              <Card padded={false} style={{ paddingHorizontal: theme.spacing.lg }}>
-                {ledgerRows.map((row, index) => {
-                  const member = lookup.get(row.memberId);
-                  // Every person on the bill is a way into their page — the same
-                  // push the members list uses, and the member screen reads the
-                  // same mirror, so a ghost opens exactly as a joined member
-                  // does. A row whose member the mirror cannot resolve (someone
-                  // written into an old version and since gone) has nowhere to
-                  // land, so it stays a plain row rather than a tap that ends on
-                  // "member not found".
-                  const memberHref = expenseMemberHref(
-                    groupId,
-                    row.memberId,
-                    Boolean(member) && !member?.left_at,
-                  );
-                  const openMember = memberHref ? () => router.push(memberHref) : undefined;
-                  // The words under the name, computed once and given to both the
-                  // row and its spoken label — an explicit `accessibilityLabel`
-                  // replaces `ListRow`'s default wholesale, so anything only the
-                  // subtitle said would otherwise be dropped from the audio.
-                  const subtitle =
-                    [
-                      // Their family, when the group has them.
-                      familiesOn ? familyOf(group.data?.units, row.memberId)?.name : null,
-                      // Not "not joined yet": on a bill the question is who owes
-                      // what, and whether somebody has an account is noise here
-                      // (the members list and their own page still say it).
-                      // Only for somebody who put money in: their row shows a
-                      // net, and without this the two numbers it came from are
-                      // nowhere on the screen.
-                      row.paid > 0n
-                        ? t.expense.paidAndShare
-                            .replace('{paid}', format(money(row.paid, currency), { locale }))
-                            .replace('{share}', format(money(row.share, currency), { locale }))
-                        : null,
-                    ]
-                      .filter(Boolean)
-                      .join(' · ') || undefined;
-                  // Making the row one button groups its text, so the amount
-                  // `MoneyText` would have spoken on its own has to be said here
-                  // — in the same compact form the row prints, so what is heard
-                  // and what is seen are the same figure and not "₹500.00" over
-                  // a visible "₹500".
-                  //
-                  // Third person, because the row is about them: "Ravi owes ₹500".
-                  // Except on your own row, where the third person would read the
-                  // literal "You" back through a sentence built for a name — "You
-                  // owes ₹500", and in Tamil, Hindi or Arabic an English word
-                  // spliced mid-sentence. That row speaks the second person the
-                  // rest of the app already uses for your own money.
-                  const spokenAmount = format(money(row.net < 0n ? -row.net : row.net, currency), {
-                    locale,
-                  });
-                  const spokenName = nameOf(row.memberId);
-                  const isMe = member ? isViewer(member, viewerId) : false;
-                  const spokenBalance = isMe
-                    ? moneyAccessibilityLabel(
-                        { minor: row.net, currency },
-                        balanceDirection(row.net),
-                        copyFor(locale).money,
-                        { locale },
-                      )
-                    : row.net > 0n
-                      ? fill(t.expense.rowOwed, { name: spokenName, amount: spokenAmount })
-                      : row.net < 0n
-                        ? fill(t.expense.rowOwes, { name: spokenName, amount: spokenAmount })
-                        : fill(t.expense.rowSquare, { name: spokenName });
-                  const rowLabel = [spokenBalance, subtitle].filter(Boolean).join('. ');
-                  return (
-                    <View key={row.memberId}>
-                      {row.family ? (
-                        <Row
-                          style={{
-                            justifyContent: 'space-between',
+                        <Pressable
+                          accessibilityRole="button"
+                          accessibilityLabel={t.timeline.seeOnMap}
+                          hitSlop={8}
+                          onPress={() =>
+                            router.push({
+                              pathname: '/timeline',
+                              params: { focus: expenseId ?? '', view: 'map' },
+                            })
+                          }
+                          style={({ pressed }) => ({
+                            position: 'absolute',
+                            top: theme.spacing.sm,
+                            end: theme.spacing.sm,
+                            width: 36,
+                            height: 36,
+                            borderRadius: 18,
                             alignItems: 'center',
-                            paddingTop: index > 0 ? theme.spacing.sm : 0,
-                          }}
+                            justifyContent: 'center',
+                            backgroundColor: theme.color.surface,
+                            opacity: pressed ? 0.8 : 1,
+                            ...theme.shadow.lifted,
+                          })}
                         >
-                          <Text variant="caption" tone="muted" style={{ fontWeight: '600' }}>
-                            {row.family.name}
-                          </Text>
-                          <MoneyText
-                            amount={row.family.share}
-                            currency={currency}
-                            locale={locale}
-                            variant="caption"
-                            tone="muted"
-                          />
-                        </Row>
-                      ) : null}
-                      <ListRow
-                        title={`${nameOf(row.memberId)}${version.split_params.kind === 'units' && version.split_params.memberWeights?.[row.memberId] === 0.5 ? ' ½' : ''}`}
-                        quiet
-                        onPress={openMember}
-                        accessibilityLabel={rowLabel}
-                        subtitle={subtitle}
-                        subtitleContent={
-                          row.paid > 0n ? (
-                            <PaidAndShare
-                              template={t.expense.paidAndShare}
-                              paid={format(money(row.paid, currency), { locale })}
-                              share={format(money(row.share, currency), { locale })}
+                          <Ionicons name="expand" size={iconSize.md} color={theme.color.text} />
+                        </Pressable>
+                      </View>
+                    ) : null}
+                  </DetailRows>
+                </Card>
+
+                {/* The full note, when the clamped hero heading could not have shown
+            all of it — a multi-line or long description is only half-visible up
+            top, so it gets its own readable, wrapping row here. */}
+                {showNote ? (
+                  <View>
+                    <SectionHeader title={t.expense.note} />
+                    <Card>
+                      <Text variant="body">{note}</Text>
+                    </Card>
+                  </View>
+                ) : null}
+
+                {version.payers.length > 1 ? (
+                  <View>
+                    <SectionHeader title={t.paidBy} />
+                    <Card padded={false} style={{ paddingHorizontal: theme.spacing.lg }}>
+                      {version.payers.map((payer, index) => {
+                        const payerMember = lookup.get(payer.member_id);
+                        const payerHref = expenseMemberHref(
+                          groupId,
+                          payer.member_id,
+                          Boolean(payerMember) && !payerMember?.left_at,
+                        );
+                        return (
+                          <View key={payer.member_id}>
+                            <ListRow
+                              title={nameOf(payer.member_id)}
+                              quiet
+                              onPress={payerHref ? () => router.push(payerHref) : undefined}
+                              accessibilityLabel={t.expense.paidByNameAmount
+                                .replace('{name}', nameOf(payer.member_id))
+                                .replace(
+                                  '{amount}',
+                                  format(money(BigInt(payer.amount), currency), {
+                                    locale,
+                                  }),
+                                )}
+                              leading={
+                                <MemberAvatar
+                                  name={avatarNameOf(payer.member_id)}
+                                  photo={payerMember?.profile?.avatar_url}
+                                  ghost={
+                                    payerMember
+                                      ? isGhost(payerMember) ||
+                                        isBlockedMember(payerMember, blockedIds)
+                                      : false
+                                  }
+                                />
+                              }
+                              trailing={
+                                <MoneyText
+                                  amount={BigInt(payer.amount)}
+                                  currency={currency}
+                                  locale={locale}
+                                  variant="caption"
+                                />
+                              }
                             />
-                          ) : undefined
-                        }
-                        leading={
-                          <MemberAvatar
-                            name={avatarNameOf(row.memberId)}
-                            photo={member?.profile?.avatar_url}
-                            ghost={
-                              member
-                                ? isGhost(member) || isBlockedMember(member, blockedIds)
-                                : false
+                            {index < version.payers.length - 1 ? (
+                              <View style={{ height: 1, backgroundColor: theme.color.border }} />
+                            ) : null}
+                          </View>
+                        );
+                      })}
+                    </Card>
+                  </View>
+                ) : null}
+
+                <View>
+                  {/* The split is what people most often come back to fix, and it
+                  sits far down a long bill: the only Edit was the pencil at the
+                  top, a scroll away from the rows being looked at. So the
+                  section carries its own way in, which opens the editor already
+                  scrolled to "How to split". */}
+                  <SectionHeader
+                    title={t.expense.whoOwesWhat}
+                    action={
+                      deleted ? undefined : (
+                        <Pressable
+                          accessibilityRole="button"
+                          accessibilityLabel={`${t.common.edit}: ${t.expense.whoOwesWhat}`}
+                          onPress={() => openEditor('split')}
+                          hitSlop={{ top: 15, bottom: 15, left: 8, right: 8 }}
+                          style={{ flexDirection: 'row', alignItems: 'center', gap: 4 }}
+                        >
+                          <Ionicons
+                            name="create-outline"
+                            size={iconSize.sm}
+                            color={theme.color.brand}
+                          />
+                          <Text variant="caption" tone="brand" style={{ fontWeight: '700' }}>
+                            {t.common.edit}
+                          </Text>
+                        </Pressable>
+                      )
+                    }
+                  />
+                  <Card padded={false} style={{ paddingHorizontal: theme.spacing.lg }}>
+                    {ledgerRows.map((row, index) => {
+                      const member = lookup.get(row.memberId);
+                      // Every person on the bill is a way into their page — the same
+                      // push the members list uses, and the member screen reads the
+                      // same mirror, so a ghost opens exactly as a joined member
+                      // does. A row whose member the mirror cannot resolve (someone
+                      // written into an old version and since gone) has nowhere to
+                      // land, so it stays a plain row rather than a tap that ends on
+                      // "member not found".
+                      const memberHref = expenseMemberHref(
+                        groupId,
+                        row.memberId,
+                        Boolean(member) && !member?.left_at,
+                      );
+                      const openMember = memberHref ? () => router.push(memberHref) : undefined;
+                      // The words under the name, computed once and given to both the
+                      // row and its spoken label — an explicit `accessibilityLabel`
+                      // replaces `ListRow`'s default wholesale, so anything only the
+                      // subtitle said would otherwise be dropped from the audio.
+                      const subtitle =
+                        [
+                          // Their family, when the group has them.
+                          familiesOn ? familyOf(group.data?.units, row.memberId)?.name : null,
+                          // Not "not joined yet": on a bill the question is who owes
+                          // what, and whether somebody has an account is noise here
+                          // (the members list and their own page still say it).
+                          // Only for somebody who put money in: their row shows a
+                          // net, and without this the two numbers it came from are
+                          // nowhere on the screen.
+                          row.paid > 0n
+                            ? t.expense.paidAndShare
+                                .replace('{paid}', format(money(row.paid, currency), { locale }))
+                                .replace('{share}', format(money(row.share, currency), { locale }))
+                            : null,
+                        ]
+                          .filter(Boolean)
+                          .join(' · ') || undefined;
+                      // Making the row one button groups its text, so the amount
+                      // `MoneyText` would have spoken on its own has to be said here
+                      // — in the same compact form the row prints, so what is heard
+                      // and what is seen are the same figure and not "₹500.00" over
+                      // a visible "₹500".
+                      //
+                      // Third person, because the row is about them: "Ravi owes ₹500".
+                      // Except on your own row, where the third person would read the
+                      // literal "You" back through a sentence built for a name — "You
+                      // owes ₹500", and in Tamil, Hindi or Arabic an English word
+                      // spliced mid-sentence. That row speaks the second person the
+                      // rest of the app already uses for your own money.
+                      const spokenAmount = format(
+                        money(row.net < 0n ? -row.net : row.net, currency),
+                        {
+                          locale,
+                        },
+                      );
+                      const spokenName = nameOf(row.memberId);
+                      const isMe = member ? isViewer(member, viewerId) : false;
+                      const spokenBalance = isMe
+                        ? moneyAccessibilityLabel(
+                            { minor: row.net, currency },
+                            balanceDirection(row.net),
+                            copyFor(locale).money,
+                            { locale },
+                          )
+                        : row.net > 0n
+                          ? fill(t.expense.rowOwed, { name: spokenName, amount: spokenAmount })
+                          : row.net < 0n
+                            ? fill(t.expense.rowOwes, { name: spokenName, amount: spokenAmount })
+                            : fill(t.expense.rowSquare, { name: spokenName });
+                      const rowLabel = [spokenBalance, subtitle].filter(Boolean).join('. ');
+                      return (
+                        <View key={row.memberId}>
+                          {row.family ? (
+                            <Row
+                              style={{
+                                justifyContent: 'space-between',
+                                alignItems: 'center',
+                                paddingTop: index > 0 ? theme.spacing.sm : 0,
+                              }}
+                            >
+                              <Text variant="caption" tone="muted" style={{ fontWeight: '600' }}>
+                                {row.family.name}
+                              </Text>
+                              <MoneyText
+                                amount={row.family.share}
+                                currency={currency}
+                                locale={locale}
+                                variant="caption"
+                                tone="muted"
+                              />
+                            </Row>
+                          ) : null}
+                          <ListRow
+                            title={`${nameOf(row.memberId)}${version.split_params.kind === 'units' && version.split_params.memberWeights?.[row.memberId] === 0.5 ? ' ½' : ''}`}
+                            quiet
+                            onPress={openMember}
+                            accessibilityLabel={rowLabel}
+                            subtitle={subtitle}
+                            subtitleContent={
+                              row.paid > 0n ? (
+                                <PaidAndShare
+                                  template={t.expense.paidAndShare}
+                                  paid={format(money(row.paid, currency), { locale })}
+                                  share={format(money(row.share, currency), { locale })}
+                                />
+                              ) : undefined
+                            }
+                            leading={
+                              <MemberAvatar
+                                name={avatarNameOf(row.memberId)}
+                                photo={member?.profile?.avatar_url}
+                                ghost={
+                                  member
+                                    ? isGhost(member) || isBlockedMember(member, blockedIds)
+                                    : false
+                                }
+                              />
+                            }
+                            trailing={
+                              <MoneyText
+                                // What this bill does to them: paid − share.
+                                //
+                                // This used to be the raw share, forced red, on the
+                                // reasoning that every share is money owed. That held only
+                                // while one person could pay. On a bill several people put
+                                // money into, the biggest contributor was shown in owe-red
+                                // for their share — Lokesh paying ₹5,000 of a ₹10,000 bill
+                                // and owing ₹2,000 read as "Lokesh owes ₹2,000" when he is
+                                // owed ₹3,000.
+                                //
+                                // The net says it correctly for everyone at once, with no
+                                // special case: somebody who paid nothing has a net of
+                                // exactly minus their share, which is the same red figure
+                                // the row showed before, so the common bill is unchanged.
+                                // Sign-derived now (mode="balance") rather than forced —
+                                // colour, sign and spoken label agree, the way money reads
+                                // everywhere else in the app.
+                                amount={row.net}
+                                currency={currency}
+                                locale={locale}
+                                variant="caption"
+                                mode={notInvolved ? 'plain' : 'balance'}
+                                // Not your bill, not your verdict: an observer sees the
+                                // ledger in neutral ink, matching the banner up top.
+                                tone={notInvolved ? 'muted' : undefined}
+                              />
                             }
                           />
-                        }
-                        trailing={
-                          <MoneyText
-                            // What this bill does to them: paid − share.
-                            //
-                            // This used to be the raw share, forced red, on the
-                            // reasoning that every share is money owed. That held only
-                            // while one person could pay. On a bill several people put
-                            // money into, the biggest contributor was shown in owe-red
-                            // for their share — Lokesh paying ₹5,000 of a ₹10,000 bill
-                            // and owing ₹2,000 read as "Lokesh owes ₹2,000" when he is
-                            // owed ₹3,000.
-                            //
-                            // The net says it correctly for everyone at once, with no
-                            // special case: somebody who paid nothing has a net of
-                            // exactly minus their share, which is the same red figure
-                            // the row showed before, so the common bill is unchanged.
-                            // Sign-derived now (mode="balance") rather than forced —
-                            // colour, sign and spoken label agree, the way money reads
-                            // everywhere else in the app.
-                            amount={row.net}
-                            currency={currency}
-                            locale={locale}
-                            variant="caption"
-                            mode={notInvolved ? 'plain' : 'balance'}
-                            // Not your bill, not your verdict: an observer sees the
-                            // ledger in neutral ink, matching the banner up top.
-                            tone={notInvolved ? 'muted' : undefined}
-                          />
-                        }
-                      />
-                      {index < ledgerRows.length - 1 ? (
-                        <View style={{ height: 1, backgroundColor: theme.color.border }} />
-                      ) : null}
-                    </View>
-                  );
-                })}
-              </Card>
-            </View>
+                          {index < ledgerRows.length - 1 ? (
+                            <View style={{ height: 1, backgroundColor: theme.color.border }} />
+                          ) : null}
+                        </View>
+                      );
+                    })}
+                  </Card>
+                </View>
 
-            {/* The thread on this bill. Any member reads and adds; the author edits
+                {/* The thread on this bill. Any member reads and adds; the author edits
             and deletes their own; an admin deletes anyone's and resolves reports.
             The controls the component offers mirror what the RPCs allow. */}
-            <View>
-              <SectionHeader title={t.comments.title} />
-              <Card>
-                <ExpenseComments
-                  groupId={groupId}
-                  expenseId={expense.id}
-                  myMemberId={myMemberId}
-                  iAmAdmin={iAmAdmin}
-                  goneIds={departedIds(everyone.data)}
-                  nameOf={nameOf}
-                  avatarNameOf={avatarNameOf}
-                  photoOf={(memberId) =>
-                    memberId ? (lookup.get(memberId)?.profile?.avatar_url ?? null) : null
-                  }
-                />
-              </Card>
-            </View>
-          </>
+                <View>
+                  <SectionHeader title={t.comments.title} />
+                  <Card>
+                    <ExpenseComments
+                      groupId={groupId}
+                      expenseId={expense.id}
+                      myMemberId={myMemberId}
+                      iAmAdmin={iAmAdmin}
+                      goneIds={departedIds(everyone.data)}
+                      nameOf={nameOf}
+                      avatarNameOf={avatarNameOf}
+                      photoOf={(memberId) =>
+                        memberId ? (lookup.get(memberId)?.profile?.avatar_url ?? null) : null
+                      }
+                    />
+                  </Card>
+                </View>
+              </>
+            )}
+          </Animated.ScrollView>
         )}
-      </ScrollView>
+      </CollapsingHeader>
 
       <OverflowMenu visible={menuOpen} onClose={() => setMenuOpen(false)} items={menuItems} />
       <MoveToSheet

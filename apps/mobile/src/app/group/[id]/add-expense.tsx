@@ -1,4 +1,5 @@
 import { withScenicGroup } from '@/components/ScenicScope';
+import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { RowTile, SaveMomentButton, useSaveMoment } from '@/components/standard';
 import { StatusScrollView } from '@/components/standard/StatusScrollView';
 import { withScanCredits } from '@/lib/scanCredits';
@@ -369,6 +370,7 @@ function AddExpenseScreen() {
   // bar. Read here rather than in the bar's style so the whole screen agrees on
   // one number, and so the hook is not buried in a `return`.
   const clearance = useScreenClearance(theme.spacing.md);
+  const insets = useSafeAreaInsets();
   const [footerHeight, setFooterHeight] = useState(0);
   const { t, locale } = useStrings();
   const { confirm } = useDialog();
@@ -589,6 +591,7 @@ function AddExpenseScreen() {
   const [payersFocusApplied, setPayersFocusApplied] = useState(false);
   const scrollRef = useRef<ScrollView>(null);
   const scrolledToPayers = useRef(false);
+  const scrolledToSplit = useRef(false);
   // How it was paid — a free-text tag on the expense. Defaults to cash; the
   // picker offers UPI only where the region settles over it.
   const [paymentMethod, setPaymentMethod] = useState<PaymentMethod>('cash');
@@ -2778,7 +2781,22 @@ function AddExpenseScreen() {
             </Card>
           ) : null}
           {poolDefault && !splitThis ? null : (
-            <Card padded={false} style={{ padding: theme.spacing.md, gap: theme.spacing.md }}>
+            <Card
+              padded={false}
+              style={{ padding: theme.spacing.md, gap: theme.spacing.md }}
+              // Opened from a bill's "Who owes what" Edit: land on the split,
+              // not on the amount at the top of a long form.
+              onLayout={(event) => {
+                if (focus !== 'split' || scrolledToSplit.current) return;
+                scrolledToSplit.current = true;
+                // The form runs edge to edge under the status bar, so the
+                // heading needs that much more room to land in view.
+                const top = Math.max(0, event.nativeEvent.layout.y - insets.top - theme.spacing.lg);
+                requestAnimationFrame(() =>
+                  scrollRef.current?.scrollTo({ y: top, animated: true }),
+                );
+              }}
+            >
               <Row style={{ alignItems: 'center', justifyContent: 'space-between' }}>
                 <Text variant="subheading" accessibilityRole="header">
                   {t.expense.howToSplit}
