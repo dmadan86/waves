@@ -1,5 +1,7 @@
+import AsyncStorage from '@react-native-async-storage/async-storage';
 import { CategoryId } from '@waves/core';
 
+import { stashLink } from '@/lib/pendingLink';
 import { stripResumeParam } from '@/lib/resumeParam';
 import { noteExternalLink } from '@/lib/deepLink';
 import { tokenFromScan } from '@/lib/inviteLink';
@@ -35,13 +37,15 @@ export { stripResumeParam };
  * @param path the incoming link. Named `path` but it is the full URL (e.g.
  *   `waves://auth#…`), not just the path portion.
  */
-export function redirectSystemPath({
-  path,
-  initial,
-}: {
-  path: string;
-  initial: boolean;
-}): string | null {
+export function redirectSystemPath(args: { path: string; initial: boolean }): string | null {
+  const target = rewriteSystemPath(args);
+  // The link the router is about to open is written down too, so a splash, lock
+  // or intro in front of it cannot lose it (see `lib/pendingLink`).
+  if (target) void stashLink(AsyncStorage, target);
+  return target;
+}
+
+function rewriteSystemPath({ path, initial }: { path: string; initial: boolean }): string | null {
   try {
     // Strip any externally supplied `resume` param before any other handling.
     // The only legitimate setter is in-app (PendingInviteResume.tsx via
