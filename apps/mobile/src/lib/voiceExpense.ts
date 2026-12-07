@@ -36,6 +36,7 @@ import {
   spokenNumberValue,
   unmaskDigits,
   CategoryId,
+  nameMatches,
   type VoiceAmountReading,
   type VoiceIntent,
   type VoiceIntentContext,
@@ -1104,11 +1105,19 @@ export interface VoiceExpenseItem {
  * inbox, unassigned).
  */
 export type VoiceGroupTarget =
-  { kind: 'existing'; groupId: string } | { kind: 'create'; name: string } | null;
+  | { kind: 'existing'; groupId: string }
+  | { kind: 'create'; name: string; members?: string[] }
+  | null;
 
 /** The whole of what a spoken sentence asked for. */
 export interface VoiceParseResult {
   items: VoiceExpenseItem[];
+  /**
+   * The same sentence read one expense per "<amount> for <thing>" clause, before the items
+   * are added up into `items`. The voice review shows these as separate cards; filing to the
+   * inbox keeps the summed `items`. Absent when it would equal `items`.
+   */
+  parts?: VoiceExpenseItem[];
   group: VoiceGroupTarget;
   /** Ranked lexical suggestions when the destination still needs confirmation. */
   groupCandidates?: { id: string; name: string }[];
@@ -1167,7 +1176,8 @@ export function amountIsUnambiguous(result: VoiceParseResult): boolean {
  * null so the reader sees the review.
  */
 export type VoiceAutoAction =
-  { kind: 'create-group'; name: string } | { kind: 'commit-expense'; groupId: string | null };
+  | { kind: 'create-group'; name: string; members?: string[] }
+  | { kind: 'commit-expense'; groupId: string | null };
 
 /** Where the mic was opened from: the destination a sentence naming none falls to. */
 export interface VoiceAutoContext {
@@ -1187,7 +1197,11 @@ export function voiceAutoAction(
     result.items.length === 0 &&
     result.group.name.trim().length > 0
   ) {
-    return { kind: 'create-group', name: result.group.name };
+    return {
+      kind: 'create-group',
+      name: result.group.name,
+      ...(result.group.members ? { members: result.group.members } : {}),
+    };
   }
 
   // Expenses always require the editable review card. The old clean-expense
@@ -2102,13 +2116,59 @@ export function collapseAdditionRuns(text: string): string {
  * what remains can still be parsed for expenses ("make a group Goa and add 500
  * for lunch" leaves "add 500 for lunch"). Null when no such intent is heard.
  */
-export function detectCreateGroup(transcript: string): { name: string; rest: string } | null {
+/** Words that follow "with" in a group's own name, never a person ("Friends with Benefits"). */
+const NOT_A_PERSON =
+  /^(?:benefits?|kids?|children|family|friends|colleagues|pets?|cousins?|parents|roommates?|flatmates?|everyone|everybody|us|me|them|all|others|team|staff|neighbou?rs?)$/iu;
+const PERSON_NAME = /^\p{Lu}[\p{L}'’.-]*(?:\s+\p{Lu}[\p{L}'’.-]*){0,2}$/u;
+
+/**
+ * "goa trip with Ravi, Priya and Arjun" → the name and the people. Names only count when every
+ * piece is capitalised like a name (the transcript capitalises people, not common nouns) and is
+ * not a word a group name ends in; anything else leaves the name whole.
+ */
+function splitGroupPeople(
+  after: string,
+  known: readonly string[],
+): { name: string; members: string[]; rest: string } | null {
+  const head = after.match(/^(.*?)\s+with\s+(.+)$/iu);
+  if (!head) return null;
+  const pieces = (head[2] ?? '').split(/\s*,\s*|\s+(?:and|then|plus|also)\s+/iu).filter(Boolean);
+  const members: string[] = [];
+  for (const piece of pieces) {
+    const name = piece.trim().replace(/[.\s]+$/u, '');
+    // Someone the reader already knows counts in any case ("with ravi"); an unknown name has to look
+    // like one (capitalised, not a word a group name ends in).
+    const isKnown = known.some((person) => nameMatches(name, person));
+    if (
+      !isKnown &&
+      (!PERSON_NAME.test(name) || name.split(/\s+/).some((word) => NOT_A_PERSON.test(word)))
+    )
+      break;
+    members.push(name);
+  }
+  const name = (head[1] ?? '').trim().replace(/[.\s]+$/u, '');
+  if (members.length === 0 || !name) return null;
+  return { name, members, rest: pieces.slice(members.length).join(' ') };
+}
+
+export function detectCreateGroup(
+  transcript: string,
+  known: readonly string[] = [],
+): { name: string; rest: string; members?: string[] } | null {
   const pattern =
     /\b(?:create|make|start|open|add|new)\s+(?:a\s+)?(?:new\s+)?group\s+(?:called|named|for|titled|as|:)?\s*/i;
   const head = transcript.match(pattern);
   if (!head || head.index === undefined) return null;
 
   const after = transcript.slice(head.index + head[0].length);
+  const withPeople = splitGroupPeople(after, known);
+  if (withPeople && !/^(?:and|then|plus|also)\b/i.test(withPeople.name)) {
+    return {
+      name: withPeople.name,
+      members: withPeople.members,
+      rest: (transcript.slice(0, head.index) + ' ' + withPeople.rest).trim(),
+    };
+  }
   // The name is everything up to a joining word that starts the next clause, or
   // the end. "with" is allowed inside names ("Friends with Kids").
   const nameMatch = after.match(/^(.*?)(?:\s+(?:and|then|plus|also)\b|\s*[,;]|$)/i);
@@ -2282,6 +2342,8 @@ export interface VoiceParseContext extends Pick<
    * scored across all of them too.
    */
   readonly alternatives?: readonly string[];
+  /** Names of people the reader already knows, so "create group X with ravi" reads ravi as a person. */
+  readonly knownPeople?: readonly string[];
 }
 
 /** At most this many alternatives are read; the recogniser's tail is noise. */
@@ -2338,6 +2400,34 @@ function lakhTailRival(text: string, currency: string | null): bigint | null {
 }
 
 /**
+ * A bare amount directly joined to the next by "and" ("2000 and 500 tip") is one amount in pieces.
+ * A count before a noun ("3 beers for 600", "2 coffees for 100") is not an amount: never summed.
+ */
+function bareJoinedByAnd(items: readonly VoiceExpenseItem[], sentence: string): boolean {
+  const text = sentence.replace(/(\d),(?=\d)/g, '$1');
+  return items
+    .filter((item) => !item.note.trim())
+    .every((item) =>
+      new RegExp(`(?:^|[^\\d.])${item.amountMajor}\\s*(?:k\\s*)?and\\s+\\D?\\d`, 'i').test(text),
+    );
+}
+
+/** The pieces of one amount ("2000 and 500 tip"), added up as one item. */
+function sumBareItems(items: VoiceExpenseItem[]): VoiceExpenseItem {
+  const amountMinor = items.reduce((sum, item) => sum + item.amountMinor, 0n);
+  const top = largest(items);
+  return {
+    ...top,
+    amountMinor,
+    amountMajor: Number(minorToDecimal(amountMinor, top.currency)),
+    note: items
+      .map((item) => item.note.trim())
+      .filter(Boolean)
+      .join(' '),
+  };
+}
+
+/**
  * Several priced items in one sentence become one expense per currency (the
  * amounts add up, the note lists them), unless the sentence says who owes what
  * ("Alice owes 300"): that is one split, not a list.
@@ -2382,7 +2472,7 @@ export function parseVoiceExpenses(
   // A group's own digits ("QA 2 dev 26 Nov B") are not money or a date: lifted before masking.
   const unmasked = withoutGroupNames(normalizeTranscript(transcript), groups, true);
   const normalized = maskNonMoneyNumbers(unmasked, keepDaysAgo);
-  const created = detectCreateGroup(normalized);
+  const created = detectCreateGroup(normalized, context.knownPeople ?? []);
 
   // Who paid, which group, how it splits. When the sentence says any of that
   // (and is not a repayment — "Ravi paid me back" stays refused), the words that
@@ -2440,7 +2530,11 @@ export function parseVoiceExpenses(
   let group: VoiceGroupTarget = null;
   let matchedName: string | null = null;
   if (created) {
-    group = { kind: 'create', name: created.name };
+    group = {
+      kind: 'create',
+      name: created.name,
+      ...(created.members ? { members: created.members } : {}),
+    };
   } else if (groups.length > 0 && detectRelativeGroup(body)) {
     // "the latest / last / recent group" — resolve to the most recent group.
     // The list arrives most-recent-first, so position 0 is that group. The
@@ -2571,6 +2665,19 @@ export function parseVoiceExpenses(
         })
       : items;
   const finalItems = mergeItemsByCurrency(namedItems, sentence);
+  // One card per clause. A number with no thing of its own ("2000 and 500 tip for dinner")
+  // is part of one larger amount, so those add up to a single expense.
+  const parts: VoiceExpenseItem[] | undefined =
+    namedItems.length < 2
+      ? undefined
+      : namedItems.some((item) => !item.note.trim())
+        ? // One thing with its pieces ("2000 and 500 tip") adds up; with several things a stray bare
+          // number (a group called "testing 1") is left as it was heard, never folded into them.
+          namedItems.filter((item) => item.note.trim()).length === 1 &&
+          bareJoinedByAnd(namedItems, sentence)
+          ? [sumBareItems(namedItems)]
+          : undefined
+        : namedItems;
 
   // Solo means nobody to split with, so no people and no split count survive to
   // the review — they would only muddy a private "Me" expense.
@@ -2638,6 +2745,8 @@ export function parseVoiceExpenses(
       ? intent?.groupHint?.candidates?.slice(0, 3).map((g) => ({ id: g.id, name: g.name ?? '' }))
       : undefined,
     items: readItems,
+    parts:
+      parts && readItems === finalItems && finalItems.length !== parts.length ? parts : undefined,
     group,
     splitCount,
     peopleText: peopleText || null,

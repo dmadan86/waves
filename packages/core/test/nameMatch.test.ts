@@ -43,6 +43,14 @@ describe('findKnownPeople', () => {
     expect(found).toHaveLength(1);
     expect(found[0]?.profileId).toBe('p9');
   });
+  it('keeps two different accounts with the same name apart', () => {
+    const found = findKnownPeople('Sam', [
+      { name: 'Sam', profileId: 'p1', from: 'A' },
+      { name: 'Sam', profileId: 'p2', from: 'B' },
+      { name: 'Sam', from: 'C' },
+    ]);
+    expect(found.map((p) => p.profileId)).toEqual(['p1', 'p2']);
+  });
   it('collapses one account seen in two groups', () => {
     const found = findKnownPeople('Sam', [
       { name: 'Sam', profileId: 'p9', from: 'A' },
@@ -54,10 +62,16 @@ describe('findKnownPeople', () => {
 });
 
 describe('defaultMatchIndex', () => {
-  it('takes a full-name match or the only match, leaves loose ones undecided', () => {
+  it('takes only a full-name match; a first name for one longer name still asks', () => {
     expect(defaultMatchIndex('Joseph', findKnownPeople('Joseph', people))).toBe(0);
-    expect(defaultMatchIndex('Vivian', findKnownPeople('Vivian', people))).toBe(0);
-    expect(defaultMatchIndex('Mathew', findKnownPeople('Mathew', people))).toBe(0);
+    expect(defaultMatchIndex('Vivian', findKnownPeople('Vivian', people))).toBeNull();
+    expect(defaultMatchIndex('Mathew', findKnownPeople('Mathew', people))).toBeNull();
+    expect(defaultMatchIndex('Vivian Anthony', findKnownPeople('Vivian Anthony', people))).toBe(0);
+    const twins = findKnownPeople('Sam', [
+      { name: 'Sam', profileId: 'p1', from: 'A' },
+      { name: 'Sam', profileId: 'p2', from: 'B' },
+    ]);
+    expect(defaultMatchIndex('Sam', twins)).toBeNull();
     const loose = findKnownPeople('Joseph', people.slice(1));
     expect(defaultMatchIndex('Joseph', loose)).toBeNull();
   });

@@ -19,6 +19,7 @@ import {
 import { AmountField, Button, iconSize, Sheet, Text, useTheme } from '@waves/ui';
 
 import { PersonalNoteField } from '@/components/PersonalNoteField';
+import { SheetHeader } from '@/components/standard/SheetHeader';
 import { useStrings } from '@/i18n';
 
 type Contact = { label: string; phone: string };
@@ -46,28 +47,7 @@ function EditorSheet({
   return (
     <Sheet visible onClose={onClose} closeLabel={t.common.close}>
       <View style={{ gap: theme.spacing.lg }}>
-        <View style={{ flexDirection: 'row', alignItems: 'center', gap: theme.spacing.md }}>
-          <View
-            style={{
-              width: 44,
-              height: 44,
-              borderRadius: theme.radius.md,
-              alignItems: 'center',
-              justifyContent: 'center',
-              backgroundColor: theme.color.brandSoft,
-            }}
-          >
-            <Ionicons name={icon} size={iconSize.lg} color={theme.color.brand} />
-          </View>
-          <View style={{ flex: 1 }}>
-            <Text variant="title" accessibilityRole="header" style={{ fontWeight: '700' }}>
-              {title}
-            </Text>
-            <Text variant="caption" tone="muted">
-              {subtitle}
-            </Text>
-          </View>
-        </View>
+        <SheetHeader icon={icon} title={title} subtitle={subtitle} />
         {children}
         <View style={{ flexDirection: 'row', gap: theme.spacing.md }}>
           <Button label={t.common.save} onPress={onSave} style={{ flex: 1 }} />

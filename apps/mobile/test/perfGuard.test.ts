@@ -61,8 +61,10 @@ describe('cold-start import graph', () => {
 
   it('stays within the module budget', () => {
     const modules = graph(join(SRC, 'app/_layout.tsx'));
-    // Measured 2026-12-01; 443 with #2386 and StatusScrollView; 444 with lib/duplicateMembersPure.ts (join-prompt default + Members merge suggestion); 445 with lib/pendingLink.ts (widget/launch links written down before any gate, replayed by PendingLinkReplay); 446 with lib/moneyCalendar.ts (pure, @waves/core only: Home's needs-you bill rows use its billGlyph). Raise it on purpose, with a reason, not by accident.
-    expect(modules.size).toBeLessThanOrEqual(446);
+    // Measured 2026-12-01; 443 with #2386 and StatusScrollView; 444 with lib/duplicateMembersPure.ts; 445 with lib/pendingLink.ts. Raise it on purpose, with a reason, not by accident.
+    // 452: the voice Split with sheet and multi-expense review (Checkbox, SheetHeader, ListItem, parts).
+    // 453: lib/moneyCalendar.ts (pure, @waves/core only): Home's needs-you bill rows use its billGlyph.
+    expect(modules.size).toBeLessThanOrEqual(453);
   });
 
   it('keeps the heavy, screen-only modules out of the cold-start path', () => {

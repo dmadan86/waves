@@ -4,6 +4,7 @@ import { useEffect, useRef } from 'react';
 
 import { captureAttribution, withAttribution } from '@/lib/attribution';
 import { trackMarketingEvent } from '@/lib/marketing-events';
+import { sendPageEvent } from '@/lib/page-views';
 
 /**
  * An outbound link to the web app (`web`) or a store listing (`store`) that
@@ -36,6 +37,7 @@ export function AttributedLink({
       href={href}
       onClick={(e) => {
         onClick?.(e);
+        if (kind === 'store') sendPageEvent('get_app_click');
         trackMarketingEvent(kind === 'store' ? 'store_click' : 'web_app_click', placement);
       }}
     />

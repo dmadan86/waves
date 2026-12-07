@@ -9,6 +9,8 @@ export { PlainHeader } from './PlainHeader';
 export { EmptyCard } from './EmptyCard';
 export { MonthSwitcher } from './MonthSwitcher';
 export { RowTile } from './RowTile';
+export { Checkbox } from './Checkbox';
+export { SheetHeader } from './SheetHeader';
 export { SummaryCard } from './SummaryCard';
 export { ValueTick } from './ValueTick';
 export { DoneMoment, SaveMomentButton, SaveMorph, useSaveMoment } from './DoneMoment';

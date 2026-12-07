@@ -117,6 +117,7 @@ export function ListItem({
   divider = false,
   position,
   strong = false,
+  tint = false,
   accessibilityLabel,
   accessibilityHint,
   disabled = false,
@@ -161,6 +162,8 @@ export function ListItem({
   position?: 'first' | 'middle' | 'last' | 'only';
   /** Heavier title, for unread. */
   strong?: boolean;
+  /** A soft brand wash behind the row (the payer, the chosen one). */
+  tint?: boolean;
   accessibilityLabel?: string;
   /** What a tap opens, spoken after the label. */
   accessibilityHint?: string;
@@ -181,6 +184,7 @@ export function ListItem({
     paddingHorizontal: theme.spacing.sm,
     borderTopWidth: divider ? 1 : 0,
     borderTopColor: theme.color.border,
+    ...(tint ? { backgroundColor: theme.color.brandSoft } : null),
     ...(position
       ? {
           backgroundColor: theme.color.surface,
