@@ -92,3 +92,36 @@ export const peekSession = peekStoredSession;
  * directly. When the backend changes, these change here and only here.
  */
 export type { Session, User } from '@supabase/supabase-js';
+
+/** Returned in `error` when no session exists, so the RPC was never sent. */
+export const NO_SESSION = { message: 'no session', code: 'NO_SESSION' } as const;
+
+export async function hasSession(): Promise<boolean> {
+  const { data } = await backend.auth.getSession();
+  return Boolean(data.session);
+}
+
+/**
+ * Per-user RPCs are granted to `authenticated` only (guests included), so with no session
+ * (anon key) the server answers 42501 and logs noise. Skip the call instead.
+ */
+export async function authedRpc(
+  name: string,
+  args?: Record<string, unknown>,
+): Promise<{ data: unknown; error: { message: string; code?: string } | null }> {
+  if (!(await hasSession())) return { data: null, error: NO_SESSION };
+  return backend.rpc(name, args);
+}
+
+type ProfileRow = { data: Record<string, unknown> | null; error: { message: string } | null };
+
+/** `waves_my_profile` is a filterable set, so it cannot go through `authedRpc`. */
+export async function authedMyProfile(
+  columns: string,
+  id: string,
+  mode: 'single' | 'maybe',
+): Promise<ProfileRow> {
+  if (!(await hasSession())) return { data: null, error: NO_SESSION };
+  const q = backend.rpc('waves_my_profile').select(columns).eq('id', id);
+  return (mode === 'single' ? await q.single() : await q.maybeSingle()) as unknown as ProfileRow;
+}

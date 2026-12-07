@@ -45,7 +45,7 @@ import { normaliseContactPhone } from '@/lib/phone';
 import { attachPhoneCode, sendPhoneCode } from '@/lib/phoneAuth';
 import { readFxReply, StaleFxRateError } from '@/lib/fxStale';
 import { imageUrl, putImage, removeImage } from '@/lib/storage';
-import { backend } from '@/lib/backend';
+import { authedMyProfile, authedRpc, backend } from '@/lib/backend';
 import type { PastPersonRow } from '@/lib/companyPastPeople';
 import type { BalanceRow, GroupRow, GroupType, MemberRow, SettlementMethod } from './types';
 
@@ -1227,7 +1227,7 @@ export async function fetchGroupMemberLinks(groupId: string): Promise<PendingMem
 
 /** The asks waiting on me. */
 export async function fetchMyMemberLinks(): Promise<MemberLinkForMe[]> {
-  const { data, error } = await backend.rpc('waves_my_member_links');
+  const { data, error } = await authedRpc('waves_my_member_links');
   if (error) throw new Error(error.message);
   return (data ?? []) as MemberLinkForMe[];
 }
@@ -1614,11 +1614,7 @@ export async function undoImport(batchId: string): Promise<UndoImportResult> {
 export { DEFAULT_NOTIFICATION_PREFS, type NotificationPrefs };
 
 export async function fetchNotificationPrefs(profileId: string): Promise<NotificationPrefs> {
-  const { data, error } = await backend
-    .rpc('waves_my_profile')
-    .select('notification_prefs')
-    .eq('id', profileId)
-    .single();
+  const { data, error } = await authedMyProfile('notification_prefs', profileId, 'single');
   if (error) throw new Error(error.message);
   return { ...DEFAULT_NOTIFICATION_PREFS, ...((data?.notification_prefs ?? {}) as object) };
 }
@@ -2467,7 +2463,7 @@ export async function deleteMyAccount(
  * only reports the answer back up (`overLimit` drives the gate).
  */
 export async function registerDevice(identity: DeviceIdentity): Promise<DeviceLimitStatus> {
-  const { data, error } = await backend.rpc('waves_register_device', {
+  const { data, error } = await authedRpc('waves_register_device', {
     p_device_id: identity.deviceId,
     p_label: identity.label,
     p_platform: identity.platform,
