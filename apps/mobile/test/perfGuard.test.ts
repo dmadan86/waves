@@ -61,8 +61,8 @@ describe('cold-start import graph', () => {
 
   it('stays within the module budget', () => {
     const modules = graph(join(SRC, 'app/_layout.tsx'));
-    // Measured 2026-12-01. Raise it on purpose, with a reason, not by accident.
-    expect(modules.size).toBeLessThanOrEqual(440);
+    // Measured 2026-12-01; 443 with the shared DatePicker + pickerTheme. Raise it on purpose, with a reason, not by accident.
+    expect(modules.size).toBeLessThanOrEqual(443);
   });
 
   it('keeps the heavy, screen-only modules out of the cold-start path', () => {

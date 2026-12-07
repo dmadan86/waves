@@ -1,7 +1,7 @@
 /** Documents (kept on this phone only) and extra details for one rental property. */
 
 import { useCallback, useEffect, useState } from 'react';
-import DateTimePicker from '@react-native-community/datetimepicker';
+import DateTimePicker from '@/components/standard/DatePicker';
 import Ionicons from '@expo/vector-icons/Ionicons';
 import * as DocumentPicker from 'expo-document-picker';
 import { randomUUID } from 'expo-crypto';

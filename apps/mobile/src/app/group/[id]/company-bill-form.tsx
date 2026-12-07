@@ -1,7 +1,7 @@
 import { SuspendedGate } from '@/components/company/SuspendedBanner';
 import { useState, type ComponentProps } from 'react';
 import Ionicons from '@expo/vector-icons/Ionicons';
-import DateTimePicker, { DateTimePickerAndroid } from '@react-native-community/datetimepicker';
+import DateTimePicker, { DateTimePickerAndroid } from '@/components/standard/DatePicker';
 import { useLocalSearchParams } from 'expo-router';
 import {
   KeyboardAvoidingView,

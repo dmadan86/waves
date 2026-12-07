@@ -18,7 +18,7 @@
 
 import { Fragment, useState } from 'react';
 import Ionicons from '@expo/vector-icons/Ionicons';
-import DateTimePicker from '@react-native-community/datetimepicker';
+import DateTimePicker from '@/components/standard/DatePicker';
 import { ActivityIndicator, Linking, Platform, Pressable, Share, View } from 'react-native';
 
 import { format, money, type CurrencyCode } from '@waves/core';

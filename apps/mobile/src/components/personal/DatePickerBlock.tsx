@@ -4,7 +4,7 @@
  * Done button. One block, so no form can leave the wheel open.
  */
 
-import DateTimePicker from '@react-native-community/datetimepicker';
+import DateTimePicker from '@/components/standard/DatePicker';
 import { Platform } from 'react-native';
 
 import { Button } from '@waves/ui';
