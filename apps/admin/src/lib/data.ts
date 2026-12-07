@@ -10,6 +10,8 @@ import { countDevices, type DeviceSeen } from './deviceCounts';
 import { adoption, type AdoptionRow } from './otaAdoption';
 import { trialStats, type PaidSub, type TrialStats, type TrialSub } from './proTrials';
 import { isValidToken, SESSION_COOKIE } from './session';
+import type { SpeedReading, SpeedSnapshot, Strategy } from './psi';
+import { normalise, type WebTraffic } from './webStats';
 
 /**
  * The only place the service key is read.
@@ -2102,4 +2104,48 @@ export async function deadPushUsers(ids: string[]): Promise<Map<string, string>>
     p_ids: ids,
   });
   return new Map(rows.map((r) => [r.profile_id, r.died_at]));
+}
+
+/* ── website analytics (waves_admin_web_*) ─────────────────────────────── */
+
+export async function webTraffic(days: number): Promise<WebTraffic> {
+  await requireSession();
+  const { data, error } = await client().rpc('waves_admin_web_traffic', { p_days: days });
+  // Before the migration is applied the function is missing: show an empty page, not an error.
+  if (error && error.code !== FUNCTION_MISSING) {
+    throw new Error(`waves_admin_web_traffic failed: ${error.message}`);
+  }
+  return normalise(error ? null : (data as Partial<WebTraffic>));
+}
+
+export async function webSpeed(days = 30): Promise<SpeedSnapshot[]> {
+  await requireSession();
+  const { data, error } = await client().rpc('waves_admin_web_speed', { p_days: days });
+  if (error) {
+    if (error.code === FUNCTION_MISSING) return [];
+    throw new Error(`waves_admin_web_speed failed: ${error.message}`);
+  }
+  return ((data ?? []) as Record<string, unknown>[]).map((r) => ({
+    day: String(r.day),
+    strategy: r.strategy as Strategy,
+    performance: r.performance as number | null,
+    accessibility: r.accessibility as number | null,
+    lcpMs: r.lcp_ms as number | null,
+    cls: r.cls === null ? null : Number(r.cls),
+  }));
+}
+
+/**
+ * No session check of its own: it runs inside `after()`, where cookies are not
+ * readable, and is only started by the Website page after that page's own check.
+ */
+export async function saveSpeed(strategy: Strategy, r: SpeedReading): Promise<void> {
+  const { error } = await client().rpc('waves_admin_web_speed_put', {
+    p_strategy: strategy,
+    p_performance: r.performance,
+    p_accessibility: r.accessibility,
+    p_lcp_ms: r.lcpMs,
+    p_cls: r.cls,
+  });
+  if (error) throw new Error(`waves_admin_web_speed_put failed: ${error.message}`);
 }

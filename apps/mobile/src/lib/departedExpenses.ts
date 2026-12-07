@@ -301,6 +301,72 @@ export function departedOpenBalance(
   return open;
 }
 
+/**
+ * What the departed person's ledger balance becomes once `moved` (their shares being passed on) is
+ * applied. The ledger balance already carries bills they paid, so those keep it from reaching zero.
+ */
+export function departedBalanceAfter(
+  net: ReadonlyMap<string, ReadonlyMap<string, bigint>>,
+  memberId: string,
+  moved: ReadonlyMap<string, bigint>,
+): Map<string, bigint> {
+  const after = new Map<string, bigint>();
+  for (const currency of new Set([...net.keys(), ...moved.keys()]))
+    after.set(currency, (net.get(currency)?.get(memberId) ?? 0n) + (moved.get(currency) ?? 0n));
+  return after;
+}
+
+/** Mirrors the 7-day window in waves_undo_resplit (packages/db migration 20261102090000). */
+export const RESPLIT_UNDO_DAYS = 7;
+
+/** The sheet only offers search once the list is long enough to need it. */
+export const RESPLIT_SEARCH_MIN = 20;
+export const showResplitSearch = (count: number) => count > RESPLIT_SEARCH_MIN;
+
+/** Bills grouped by their date, newest group first. */
+export function groupExpensesByDate<T extends Expense>(
+  expenses: readonly T[],
+): { date: string; rows: T[] }[] {
+  const groups = new Map<string, T[]>();
+  for (const expense of sortDepartedExpenses(expenses, 'newest') as T[]) {
+    const date = expense.currentVersion!.expense_date;
+    const rows = groups.get(date);
+    if (rows) rows.push(expense);
+    else groups.set(date, [expense]);
+  }
+  return [...groups].map(([date, rows]) => ({ date, rows }));
+}
+
+/**
+ * What a re-split does to one bill from the viewer's side: the equal "each" figure (equal bills
+ * only, since the others split unevenly), the viewer's new share, and how much it grew.
+ */
+export function resplitRowFigures(
+  candidate: Candidate,
+  item: ResplitItem,
+  viewerMemberId?: string,
+) {
+  const version = candidate.expense.currentVersion!;
+  const yours = BigInt(
+    item.shares.find((s) => s.member_id === viewerMemberId)?.amount_minor ?? '0',
+  );
+  const before = BigInt(version.shares.find((s) => s.member_id === viewerMemberId)?.amount ?? '0');
+  return {
+    each: version.split_type === 'equal' ? BigInt(item.shares[0]?.amount_minor ?? '0') : null,
+    yours,
+    delta: yours - before,
+  };
+}
+
+/** The viewer's total change in share per currency (unrelated currencies never add together). */
+export function viewerShareDelta(
+  rows: readonly { currency: string; delta: bigint }[],
+): Map<string, bigint> {
+  const totals = new Map<string, bigint>();
+  for (const row of rows) totals.set(row.currency, (totals.get(row.currency) ?? 0n) + row.delta);
+  return totals;
+}
+
 export function departedExpenseTotals(
   expenses: readonly Expense[],
   group?: { default_currency: string; convert_to_group_currency?: boolean } | null,

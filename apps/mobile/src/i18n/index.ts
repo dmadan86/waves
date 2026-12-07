@@ -5224,6 +5224,21 @@ export interface UiStrings {
     nobodyLeft: string;
     previewDialog: string;
     previewMore: string;
+    resplitSub: PluralForms;
+    resplitInfo: string;
+    resplitInfoBody: string;
+    settledBanner: string;
+    stillOwes: string;
+    stillOwed: string;
+    sumRe: string;
+    sumTotal: string;
+    sumYours: string;
+    searchExpenses: string;
+    totalLine: string;
+    eachPill: string;
+    yourSharePill: string;
+    showAll: PluralForms;
+    undoNote: string;
   };
   activityScreen: {
     /** Names an expense with no description and no category: "Added an expense". */
@@ -14874,6 +14889,25 @@ const en: UiStrings = {
     previewDialog:
       "Re-split {name}'s bills like this? Afterwards: {status}. You can undo this for 7 days from Activity.\n\n{preview}",
     previewMore: '…and {n} more',
+    resplitSub: {
+      one: "Re-split {name}'s bills with the {n} person still in",
+      other: "Re-split {name}'s bills among the {n} people still in",
+    },
+    resplitInfo: 'How re-splitting works',
+    resplitInfoBody:
+      "{name}'s part of each bill is shared out equally among the others still on it. Bills {name} paid are left alone. Nothing is deleted, and you can undo it.",
+    settledBanner: '{name} will be fully settled ({amount})',
+    stillOwes: '{name} will still owe {amount}',
+    stillOwed: '{name} will still be owed {amount}',
+    sumRe: 'Re-splitting',
+    sumTotal: 'Total amount',
+    sumYours: 'Your share',
+    searchExpenses: 'Search expenses',
+    totalLine: 'Total: {amount}',
+    eachPill: '{amount} each',
+    yourSharePill: 'your share {amount}',
+    showAll: { one: 'Show all {n} expense', other: 'Show all {n} expenses' },
+    undoNote: 'You can undo this for {days} days from Activity',
   },
   activityScreen: {
     anExpense: 'an expense',
@@ -24061,6 +24095,25 @@ const ta: UiStrings = {
     previewDialog:
       '{name} பில்களை இப்படி மறுபிரிப்பு செய்யலாமா? பிறகு: {status}. செயல்பாட்டில் இருந்து 7 நாட்கள் வரை இதைச் செயல்தவிர்க்கலாம்.\n\n{preview}',
     previewMore: '…மேலும் {n}',
+    resplitSub: {
+      one: '{name} பில்களை இன்னும் இருக்கும் {n} நபருடன் மீண்டும் பிரிக்கவும்',
+      other: '{name} பில்களை இன்னும் இருக்கும் {n} பேருக்குள் மீண்டும் பிரிக்கவும்',
+    },
+    resplitInfo: 'மீண்டும் பிரிப்பது எப்படி',
+    resplitInfoBody:
+      'ஒவ்வொரு பில்லிலும் {name} பங்கு, அதில் இன்னும் இருப்பவர்களிடையே சமமாகப் பிரிக்கப்படும். {name} செலுத்திய பில்கள் மாறாது. எதுவும் நீக்கப்படாது, இதை நீங்கள் செயல்தவிர்க்கலாம்.',
+    settledBanner: '{name} முழுமையாகத் தீர்க்கப்படுவார் ({amount})',
+    stillOwes: '{name} இன்னும் {amount} தர வேண்டியிருக்கும்',
+    stillOwed: '{name}க்கு இன்னும் {amount} வர வேண்டியிருக்கும்',
+    sumRe: 'மீண்டும் பிரிப்பவை',
+    sumTotal: 'மொத்தத் தொகை',
+    sumYours: 'உங்கள் பங்கு',
+    searchExpenses: 'செலவுகளைத் தேடுங்கள்',
+    totalLine: 'மொத்தம்: {amount}',
+    eachPill: 'ஒவ்வொருவருக்கும் {amount}',
+    yourSharePill: 'உங்கள் பங்கு {amount}',
+    showAll: { one: 'அனைத்து {n} செலவையும் காட்டு', other: 'அனைத்து {n} செலவுகளையும் காட்டு' },
+    undoNote: 'செயல்பாட்டிலிருந்து {days} நாட்களுக்கு இதைச் செயல்தவிர்க்கலாம்',
   },
   activityScreen: {
     anExpense: 'ஒரு செலவு',
@@ -33259,6 +33312,25 @@ const hi: UiStrings = {
     previewDialog:
       '{name} के बिल इस तरह दोबारा बाँटें? इसके बाद: {status}। आप इसे 7 दिन तक गतिविधि से पूर्ववत कर सकते हैं।\n\n{preview}',
     previewMore: '…और {n}',
+    resplitSub: {
+      one: '{name} के बिलों को अभी मौजूद {n} व्यक्ति में दोबारा बाँटें',
+      other: '{name} के बिलों को अभी मौजूद {n} लोगों में दोबारा बाँटें',
+    },
+    resplitInfo: 'दोबारा बाँटना कैसे काम करता है',
+    resplitInfoBody:
+      'हर बिल में {name} का हिस्सा, उस पर बचे बाकी लोगों में बराबर बाँट दिया जाता है। {name} के चुकाए बिल नहीं बदलते। कुछ हटाया नहीं जाता, और आप इसे वापस कर सकते हैं।',
+    settledBanner: '{name} का हिसाब पूरा हो जाएगा ({amount})',
+    stillOwes: '{name} पर अब भी {amount} बाकी रहेंगे',
+    stillOwed: '{name} को अब भी {amount} मिलने बाकी रहेंगे',
+    sumRe: 'दोबारा बँट रहे',
+    sumTotal: 'कुल राशि',
+    sumYours: 'आपका हिस्सा',
+    searchExpenses: 'खर्च खोजें',
+    totalLine: 'कुल: {amount}',
+    eachPill: '{amount} प्रति व्यक्ति',
+    yourSharePill: 'आपका हिस्सा {amount}',
+    showAll: { one: 'सभी {n} खर्च दिखाएँ', other: 'सभी {n} खर्च दिखाएँ' },
+    undoNote: 'आप इसे गतिविधि से {days} दिन तक वापस कर सकते हैं',
   },
   activityScreen: {
     anExpense: 'एक ख़र्च',
@@ -42614,6 +42686,25 @@ const ar: UiStrings = {
     previewDialog:
       'هل تُعاد قسمة فواتير {name} هكذا؟ بعد ذلك: {status}. يمكنك التراجع عن هذا خلال 7 أيام من النشاط.\n\n{preview}',
     previewMore: '…و{n} أخرى',
+    resplitSub: {
+      one: 'إعادة تقسيم فواتير {name} مع الشخص المتبقي ({n})',
+      other: 'إعادة تقسيم فواتير {name} بين الأشخاص المتبقين ({n})',
+    },
+    resplitInfo: 'كيف تعمل إعادة التقسيم',
+    resplitInfoBody:
+      'يُوزَّع نصيب {name} في كل فاتورة بالتساوي على الباقين فيها. الفواتير التي دفعها {name} لا تتغير. لا يُحذف شيء ويمكنك التراجع.',
+    settledBanner: 'ستتم تسوية حساب {name} بالكامل ({amount})',
+    stillOwes: 'سيبقى على {name} مبلغ {amount}',
+    stillOwed: 'سيبقى لـ{name} مبلغ {amount}',
+    sumRe: 'يُعاد تقسيمها',
+    sumTotal: 'المبلغ الإجمالي',
+    sumYours: 'نصيبك',
+    searchExpenses: 'ابحث في المصروفات',
+    totalLine: 'الإجمالي: {amount}',
+    eachPill: '{amount} لكل واحد',
+    yourSharePill: 'نصيبك {amount}',
+    showAll: { one: 'عرض المصروف ({n})', other: 'عرض كل المصروفات ({n})' },
+    undoNote: 'يمكنك التراجع عن هذا خلال {days} أيام من النشاط',
   },
   activityScreen: {
     anExpense: 'مصروف',

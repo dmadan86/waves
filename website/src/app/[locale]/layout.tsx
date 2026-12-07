@@ -10,6 +10,8 @@ import {
 import localFont from 'next/font/local';
 import { Analytics } from '@vercel/analytics/next';
 
+import { PageViewBeacon } from '@/components/page-view-beacon';
+
 import '../globals.css';
 import { dirFor, htmlLang, isLocale, locales, type Locale, ogLocale } from '@/i18n/config';
 import { getDictionary } from '@/i18n/dictionaries';
@@ -163,6 +165,7 @@ export default async function LocaleLayout({
       <body className="min-h-screen antialiased">
         {children}
         <Analytics />
+        <PageViewBeacon />
       </body>
     </html>
   );
