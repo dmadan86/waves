@@ -154,7 +154,7 @@ export const useCases: UseCase[] = [
       },
       {
         title: 'Your data is not for sale',
-        body: 'We never sell your data and there are no tracking pixels on this site or in the ledger. The privacy policy spells out every provider we use.',
+        body: 'We never sell your data and there are no tracking pixels or ad trackers on this site or in the ledger, only cookieless page counts. The privacy policy spells out every provider we use.',
       },
     ],
     faq: [
