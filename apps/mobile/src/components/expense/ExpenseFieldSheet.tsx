@@ -23,7 +23,7 @@ import { useEffect, useRef, useState, type ReactNode } from 'react';
 import DateTimePicker, {
   DateTimePickerAndroid,
   type DateTimePickerEvent,
-} from '@react-native-community/datetimepicker';
+} from '@/components/standard/DatePicker';
 import { ActivityIndicator, Platform, Pressable, ScrollView, View } from 'react-native';
 
 import { MutationKind, type CurrencyCode, type MemberId } from '@waves/core';

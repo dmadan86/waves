@@ -1,7 +1,7 @@
 /** The Edit task sheet: title, person, site, due date and time, notes, then photos. Pickers open as panels in the same sheet. */
 import { useState } from 'react';
 import Ionicons from '@expo/vector-icons/Ionicons';
-import DateTimePicker from '@react-native-community/datetimepicker';
+import DateTimePicker from '@/components/standard/DatePicker';
 import { Platform, Pressable, ScrollView, TextInput, View } from 'react-native';
 import { Button, IconButton, iconSize, Sheet, Text, useTheme } from '@waves/ui';
 import { CompanyEntryPhotos } from '@/components/company/CompanyEntryPhotos';

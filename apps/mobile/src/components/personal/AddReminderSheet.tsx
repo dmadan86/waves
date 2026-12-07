@@ -7,7 +7,7 @@
 
 import { useState } from 'react';
 import { Platform, Pressable, TextInput, View } from 'react-native';
-import DateTimePicker from '@react-native-community/datetimepicker';
+import DateTimePicker from '@/components/standard/DatePicker';
 
 import { encodeRecurring, parseMinorInput, sanitiseMinorInput } from '@waves/core';
 import { Button, ChipRow, Row, Sheet, Text, useTheme } from '@waves/ui';

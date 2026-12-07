@@ -6,7 +6,7 @@
 
 import { useEffect, useRef, useState } from 'react';
 import { Platform, Pressable, ScrollView, TextInput } from 'react-native';
-import DateTimePicker, { DateTimePickerAndroid } from '@react-native-community/datetimepicker';
+import DateTimePicker, { DateTimePickerAndroid } from '@/components/standard/DatePicker';
 import Ionicons from '@expo/vector-icons/Ionicons';
 import { useLocalSearchParams } from 'expo-router';
 import { Button, Chip, iconSize, Row, Screen, Text, useTabBarClearance, useTheme } from '@waves/ui';
