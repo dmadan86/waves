@@ -1,11 +1,14 @@
 /**
  * Home-screen launcher widgets for Android.
  *
- * One widget, on the white-glass card with the purple "W" tile:
+ * Three widgets:
  *
- *   - Search (4x2): a "What did you spend on?" pill with a mic, over category
- *     chips (Food, Travel, Shopping, …) that open quick add with that category
- *     already chosen.
+ *   - Search (4x2), on the white-glass card with the purple "W" tile: a "What
+ *     did you spend on?" pill with a mic, over category chips (Food, Travel,
+ *     Shopping, …) that open quick add with that category already chosen.
+ *   - Speak & Add (2x1), on a dark card: a Speak tile (voice) and an Add tile
+ *     (quick add).
+ *   - Speak (1x1), on a dark card: one mic circle (voice).
  *
  * Every tap fires a deep link the app already resolves (`/capture`,
  * `/capture?category=…`, routed through `+native-intent.ts`) — except voice, which goes through the
@@ -258,7 +261,11 @@ const SEARCH = {
   root: { id: 'widget_root', target: LINKS.manual, requestCode: 30 },
 };
 
-/** Speak & Add (2x1): two equal tiles, Speak opens voice and Add opens quick add. */
+/**
+ * Speak & Add (2x1): two equal tiles. Speak launches the voice trampoline (like
+ * the search widget's mic), so every tap captures fresh speech even when the
+ * voice screen is already open; Add opens quick add.
+ */
 const SPEAK_ADD = {
   className: 'WavesSpeakAddWidget',
   key: 'speakadd',
@@ -275,12 +282,12 @@ const SPEAK_ADD = {
   },
   taps: [
     { id: 'widget_root', target: LINKS.manual, requestCode: 40 },
-    { id: 'widget_speak', target: LINKS.voice, requestCode: 41 },
+    { id: 'widget_speak', target: VOICE, requestCode: 41 },
     { id: 'widget_add', target: LINKS.manual, requestCode: 42 },
   ],
 };
 
-/** Just voice (1x1): one blue circle with a mic that opens voice, and a small vertical brand label. */
+/** Just voice (1x1): one blue circle with a mic that launches the voice trampoline, and a small vertical brand label. */
 const VOICE_ONLY = {
   className: 'WavesVoiceWidget',
   key: 'voiceonly',
@@ -297,8 +304,8 @@ const VOICE_ONLY = {
     resize: 'none',
   },
   taps: [
-    { id: 'widget_root', target: LINKS.voice, requestCode: 43 },
-    { id: 'widget_voice', target: LINKS.voice, requestCode: 44 },
+    { id: 'widget_root', target: VOICE, requestCode: 43 },
+    { id: 'widget_voice', target: VOICE, requestCode: 44 },
   ],
 };
 

@@ -65,14 +65,16 @@ describe('withWavesWidgets — the search widget', () => {
     ]);
   });
 
-  it('Speak & Add: Speak opens voice, Add opens quick add; Speak: the circle opens voice', () => {
+  it('Speak & Add: Speak launches the voice trampoline, Add opens quick add; Speak: the whole widget launches it', () => {
     const targets = (key: string) =>
       Object.fromEntries(tapsOf(WIDGETS.find((w) => w.key === key)!).map((t) => [t.id, t.target]));
     expect(targets('speakadd')).toMatchObject({
-      widget_speak: 'waves:///voice',
+      widget_speak: VOICE,
       widget_add: 'waves:///capture',
     });
-    expect(targets('voiceonly')).toMatchObject({ widget_voice: 'waves:///voice' });
+    // The trampoline hands over a fresh `heard` + `hn` nonce per tap, so a warm
+    // voice screen re-runs; a bare `waves:///voice` link would not.
+    expect(targets('voiceonly')).toEqual({ widget_root: VOICE, widget_voice: VOICE });
   });
 
   it('search: the pill opens quick add, the mic opens voice, chips preset a category', () => {
