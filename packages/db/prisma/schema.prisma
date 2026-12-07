@@ -4325,3 +4325,44 @@ model TelegramLink {
   @@map("telegram_links")
   @@schema("public")
 }
+
+/// Cookieless first-party page views and store-button taps for the marketing
+/// site. No IP, user agent, cookie or user id. RLS on, service_role only; written
+/// by the website's /api/pv route, read through `waves_admin_web_traffic`, purged
+/// after 400 days by `waves_prune_web_page_views`.
+model WebPageView {
+  id           BigInt   @id @default(autoincrement())
+  occurredAt   DateTime @default(now()) @map("occurred_at") @db.Timestamptz(6)
+  /// view | get_app_click
+  event        String   @default("view")
+  path         String
+  referrerHost String?  @map("referrer_host")
+  utmSource    String?  @map("utm_source")
+  utmMedium    String?  @map("utm_medium")
+  utmCampaign  String?  @map("utm_campaign")
+  country      String?
+  /// mobile | desktop | tablet
+  device       String?
+  locale       String?
+  isBot        Boolean  @default(false) @map("is_bot")
+
+  @@index([occurredAt])
+  @@map("web_page_views")
+  @@schema("public")
+}
+
+/// One PageSpeed Insights reading per day and strategy, for the admin trend.
+model WebSpeedSnapshot {
+  day           DateTime @db.Date
+  /// mobile | desktop
+  strategy      String
+  performance   Int?
+  accessibility Int?
+  lcpMs         Int?     @map("lcp_ms")
+  cls           Decimal? @db.Decimal(6, 3)
+  createdAt     DateTime @default(now()) @map("created_at") @db.Timestamptz(6)
+
+  @@id([day, strategy])
+  @@map("web_speed_snapshots")
+  @@schema("public")
+}

@@ -1,4 +1,4 @@
-import { createSign } from 'node:crypto';
+import { googleAccessToken } from './googleAuth';
 
 import { decodeReport, mergeDays, parsePlayCsv, type StoreReport } from './uninstalls';
 
@@ -9,33 +9,6 @@ import { decodeReport, mergeDays, parsePlayCsv, type StoreReport } from './unins
  */
 const BUCKET = 'pubsite_prod_rev_4679870716006024425';
 const PACKAGE = 'app.waves.mobile';
-
-const b64 = (v: string | Buffer) => Buffer.from(v).toString('base64url');
-
-async function accessToken(sa: { client_email: string; private_key: string }): Promise<string> {
-  const now = Math.floor(Date.now() / 1000);
-  const claim = b64(
-    JSON.stringify({
-      iss: sa.client_email,
-      scope: 'https://www.googleapis.com/auth/devstorage.read_only',
-      aud: 'https://oauth2.googleapis.com/token',
-      iat: now,
-      exp: now + 3600,
-    }),
-  );
-  const unsigned = `${b64(JSON.stringify({ alg: 'RS256', typ: 'JWT' }))}.${claim}`;
-  const sig = createSign('RSA-SHA256').update(unsigned).sign(sa.private_key);
-  const res = await fetch('https://oauth2.googleapis.com/token', {
-    method: 'POST',
-    headers: { 'content-type': 'application/x-www-form-urlencoded' },
-    body: new URLSearchParams({
-      grant_type: 'urn:ietf:params:oauth:grant-type:jwt-bearer',
-      assertion: `${unsigned}.${b64(sig)}`,
-    }),
-  });
-  if (!res.ok) throw new Error(`Google token request failed (${res.status})`);
-  return ((await res.json()) as { access_token: string }).access_token;
-}
 
 /** YYYYMM for this month and the one before, so 30 days always fit. */
 export function reportMonths(now = new Date()): string[] {
@@ -49,7 +22,10 @@ export async function playReport(): Promise<StoreReport> {
   const raw = process.env.PLAY_REPORTS_SA_JSON;
   if (!raw) return { status: 'not_connected' };
   try {
-    const token = await accessToken(JSON.parse(raw));
+    const token = await googleAccessToken(
+      JSON.parse(raw),
+      'https://www.googleapis.com/auth/devstorage.read_only',
+    );
     const days = [];
     for (const month of reportMonths()) {
       const object = encodeURIComponent(`stats/installs/installs_${PACKAGE}_${month}_overview.csv`);
