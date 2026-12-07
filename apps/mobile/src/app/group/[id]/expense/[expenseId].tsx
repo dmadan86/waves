@@ -558,7 +558,7 @@ function ExpenseDetailScreen() {
   // to the full editor (focused on the amount) rather than to a dead-end sheet.
   const amountInline = inlineEditable && amountEditsInline(version);
 
-  const openEditor = (focus?: 'amount' | 'payers'): void => {
+  const openEditor = (focus?: 'amount' | 'payers' | 'split'): void => {
     // "Fix the number" is the most common reason a bill is reopened, so tapping
     // the amount carries a focus hint that lands straight in the field with the
     // keyboard up — no hunting for the pencil, then noticing the number is a
@@ -1248,7 +1248,34 @@ function ExpenseDetailScreen() {
             ) : null}
 
             <View>
-              <SectionHeader title={t.expense.whoOwesWhat} />
+              {/* The split is what people most often come back to fix, and it
+                  sits far down a long bill: the only Edit was the pencil at the
+                  top, a scroll away from the rows being looked at. So the
+                  section carries its own way in, which opens the editor already
+                  scrolled to "How to split". */}
+              <SectionHeader
+                title={t.expense.whoOwesWhat}
+                action={
+                  deleted ? undefined : (
+                    <Pressable
+                      accessibilityRole="button"
+                      accessibilityLabel={`${t.common.edit}: ${t.expense.whoOwesWhat}`}
+                      onPress={() => openEditor('split')}
+                      hitSlop={{ top: 15, bottom: 15, left: 8, right: 8 }}
+                      style={{ flexDirection: 'row', alignItems: 'center', gap: 4 }}
+                    >
+                      <Ionicons
+                        name="create-outline"
+                        size={iconSize.sm}
+                        color={theme.color.brand}
+                      />
+                      <Text variant="caption" tone="brand" style={{ fontWeight: '700' }}>
+                        {t.common.edit}
+                      </Text>
+                    </Pressable>
+                  )
+                }
+              />
               <Card padded={false} style={{ paddingHorizontal: theme.spacing.lg }}>
                 {ledgerRows.map((row, index) => {
                   const member = lookup.get(row.memberId);

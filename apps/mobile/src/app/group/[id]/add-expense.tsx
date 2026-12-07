@@ -589,6 +589,7 @@ function AddExpenseScreen() {
   const [payersFocusApplied, setPayersFocusApplied] = useState(false);
   const scrollRef = useRef<ScrollView>(null);
   const scrolledToPayers = useRef(false);
+  const scrolledToSplit = useRef(false);
   // How it was paid — a free-text tag on the expense. Defaults to cash; the
   // picker offers UPI only where the region settles over it.
   const [paymentMethod, setPaymentMethod] = useState<PaymentMethod>('cash');
@@ -2778,7 +2779,20 @@ function AddExpenseScreen() {
             </Card>
           ) : null}
           {poolDefault && !splitThis ? null : (
-            <Card padded={false} style={{ padding: theme.spacing.md, gap: theme.spacing.md }}>
+            <Card
+              padded={false}
+              style={{ padding: theme.spacing.md, gap: theme.spacing.md }}
+              // Opened from a bill's "Who owes what" Edit: land on the split,
+              // not on the amount at the top of a long form.
+              onLayout={(event) => {
+                if (focus !== 'split' || scrolledToSplit.current) return;
+                scrolledToSplit.current = true;
+                const top = Math.max(0, event.nativeEvent.layout.y - theme.spacing.lg);
+                requestAnimationFrame(() =>
+                  scrollRef.current?.scrollTo({ y: top, animated: true }),
+                );
+              }}
+            >
               <Row style={{ alignItems: 'center', justifyContent: 'space-between' }}>
                 <Text variant="subheading" accessibilityRole="header">
                   {t.expense.howToSplit}
