@@ -11,13 +11,13 @@ or a bad migration noticed late, is not the end of the data.
 
 ## What is backed up
 
-| Included | Not included |
-| --- | --- |
-| `public` (all app data), `auth` (users, identities), `storage` (file *metadata*), `supabase_migrations` | Files in the R2 media/receipt buckets and the OTA bucket (images and updates). Separate: turn on R2 bucket versioning or replication yourself if you want them protected. |
-| Extension declarations | Supabase-managed schemas: `graphql`, `graphql_public`, `pgsodium`, `pgsodium_masks`, `realtime`, `supabase_functions`, `vault`, `_realtime`, `pgbouncer`, `net`, `cron`. They need superuser or are recreated by Supabase, and they are what breaks restores into a fresh project. |
-| | Roles, passwords and grants (`--no-owner --no-privileges`). `restore.sh` recreates the standard Supabase roles; RLS policies are in the dump. |
-| | Edge function code and secrets (code is in git; secrets are in Supabase). |
-| | Supabase Auth config (site URL, providers). Kept in the dashboard. |
+| Included                                                                                                | Not included                                                                                                                                                                                                                                                                       |
+| ------------------------------------------------------------------------------------------------------- | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `public` (all app data), `auth` (users, identities), `storage` (file _metadata_), `supabase_migrations` | Files in the R2 media/receipt buckets and the OTA bucket (images and updates). Separate: turn on R2 bucket versioning or replication yourself if you want them protected.                                                                                                          |
+| Extension declarations                                                                                  | Supabase-managed schemas: `graphql`, `graphql_public`, `pgsodium`, `pgsodium_masks`, `realtime`, `supabase_functions`, `vault`, `_realtime`, `pgbouncer`, `net`, `cron`. They need superuser or are recreated by Supabase, and they are what breaks restores into a fresh project. |
+|                                                                                                         | Roles, passwords and grants (`--no-owner --no-privileges`). `restore.sh` recreates the standard Supabase roles; RLS policies are in the dump.                                                                                                                                      |
+|                                                                                                         | Edge function code and secrets (code is in git; secrets are in Supabase).                                                                                                                                                                                                          |
+|                                                                                                         | Supabase Auth config (site URL, providers). Kept in the dashboard.                                                                                                                                                                                                                 |
 
 Per run we store, under `db/daily/YYYY-MM-DD/`:
 
@@ -66,7 +66,7 @@ from the PostgreSQL apt repo, so `pg_dump` always matches.
    - `BACKUP_R2_ACCOUNT_ID`, `BACKUP_R2_ACCESS_KEY_ID`, `BACKUP_R2_SECRET_ACCESS_KEY`: from step 2
    - `BACKUP_R2_BUCKET`: `waves-backups` (optional, that is the default)
    - `BACKUP_AGE_RECIPIENT`: the `age1...` public key from step 3
-   - *Optional, for restore drills:* `BACKUP_AGE_IDENTITY`: the whole contents of `waves-backup.key`.
+   - _Optional, for restore drills:_ `BACKUP_AGE_IDENTITY`: the whole contents of `waves-backup.key`.
      Without it the drill skips with a notice. Trade-off: anyone who can edit this repo's workflows
      can then read the key, so only add it if you accept that; the alternative is to run a drill by
      hand with `restore.sh` every few months.

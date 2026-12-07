@@ -3,7 +3,8 @@ import assert from 'node:assert/strict';
 import { select } from './prune.mjs';
 
 const day = (tier, d) => [`db/${tier}/${d}/waves-x.dump.age`, `db/${tier}/${d}/manifest.json`];
-const dates = (n) => Array.from({ length: n }, (_, i) => `2026-11-${String(i + 1).padStart(2, '0')}`);
+const dates = (n) =>
+  Array.from({ length: n }, (_, i) => `2026-11-${String(i + 1).padStart(2, '0')}`);
 
 test('keeps everything when under the limit', () => {
   assert.deepEqual(select(dates(14).flatMap((d) => day('daily', d))), []);
@@ -20,7 +21,10 @@ test('tiers are independent and use their own limits', () => {
     ...dates(13).flatMap((d) => day('monthly', d)),
     ...dates(14).flatMap((d) => day('daily', d)),
   ];
-  assert.deepEqual(select(keys), [...day('monthly', '2026-11-01'), ...day('weekly', '2026-11-01')].sort());
+  assert.deepEqual(
+    select(keys),
+    [...day('monthly', '2026-11-01'), ...day('weekly', '2026-11-01')].sort(),
+  );
 });
 
 test('several files on one date count as one date', () => {
