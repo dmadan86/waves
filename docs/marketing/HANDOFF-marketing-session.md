@@ -14,7 +14,7 @@ Read this first when continuing the Waves marketing/sales session on another com
 - **Tone on X (@waves_app_hq):** calm problem → what Waves does → one concrete detail. No meme lists (the owner deleted the "Goa plan status" post on 7 Dec for not looking professional).
 - **Focus:** X first, organic only, no paid boosts until the owner says so. Instagram next. Audience is worldwide: about 2 global posts to 1 India post. Each post carries a short video where one fits.
 - **Never name competitors** in public copy ("other split apps"). Founder story: lead with the problem (typing every expense, a daily cap, families paying as one unit), not "solo developer from India".
-- **Reddit:** from u/Royal-Ad6443, always say "I built Waves", max 3 promotional items a day, never the same text twice, check each sub's rules, skip subs that ban promotion. Reddit pages can't be fetched by tools; use a signed-in browser.
+- **Reddit:** from u/waves_app (brand account, confirmed 7 Dec; was u/Royal-Ad6443), always say "I built Waves", max 3 promotional items a day, never the same text twice, check each sub's rules, skip subs that ban promotion. Reddit pages can't be fetched by tools; use a signed-in browser.
 - **Accounts:** brand is "Waves" (wavs.co.in is only the address). Gmail wavesapp.hq@gmail.com; X and Instagram @waves_app_hq; YouTube @waves_app; Reddit brand u/waves_app. Post only from brand accounts, never the owner's personal ones. The owner signs in; Claude never handles passwords.
 - **Browser privacy:** never save browser snapshots to files while personal accounts are open. Read pages with scoped scripts. On 7 Dec a separate Chrome profile with its own control port (9333) was used so personal tabs stayed out of it.
 - **Paid listings:** the owner has declined paid priority slots so far (MCP Market $29/$69, mcp.so $39, AlternativeTo $15).
@@ -48,7 +48,7 @@ Waiting on the owner:
 
 - Telegram bot go-live: BotFather token and @username (given to the dev session, never to chat), and OK for the events migration. Then launch posts plus Telegram bot directories.
 - Approve rows in `x-queue-dec-10-13.md`; decide whether to replace the meme-style `todo` rows in `x-queue-dec-6-9.md` (#1, #3, #11, #12, #15).
-- Sign in to X as @waves_app_hq and Reddit as u/Royal-Ad6443 so the drafted replies can go out: the "15 free apps" X post (https://x.com/Apoorvajosh/status/2127369890860610038) and the r/AppIdeas trip-budget thread (https://www.reddit.com/r/AppIdeas/comments/1yawbf8/). Drafts are in the session transcript; rewrite fresh if lost.
+- Sign in to X as @waves_app_hq and Reddit as u/waves_app so the drafted replies can go out: the "15 free apps" X post (https://x.com/Apoorvajosh/status/2127369890860610038) and the r/AppIdeas trip-budget thread (https://www.reddit.com/r/AppIdeas/comments/1yawbf8/; r/AppIdeas bans self-promotion, so reply without the app name or link, or skip). Drafts are in the session transcript; rewrite fresh if lost.
 - Composio connections for Instagram and YouTube posting (links expire; regenerate with Composio MANAGE_CONNECTIONS). X needs the owner's own X developer app.
 - Pitch emails to StartupFeed, Indian Startup News, Apptisan, BestStartup.in (drafts not yet written).
 - Muse: if Meta emails for test access, draft the reply with the reviewer steps from `claude-directory-submission.md`; the owner adds the password.
