@@ -7,6 +7,7 @@
 
 import { useEffect } from 'react';
 import { I18nManager, Pressable, View } from 'react-native';
+import Ionicons from '@expo/vector-icons/Ionicons';
 import Animated, {
   FadeInDown,
   useAnimatedStyle,
@@ -14,7 +15,7 @@ import Animated, {
   withTiming,
 } from 'react-native-reanimated';
 
-import { Button, Row, Text, useTheme } from '@waves/ui';
+import { Button, iconSize, Row, Text, useTheme } from '@waves/ui';
 import { type MonthVerdict } from '@waves/core';
 
 import { StandardCard, ValueTick } from '@/components/standard';
@@ -39,10 +40,13 @@ export function VerdictCard({
   verdict: v,
   currency,
   actions,
+  breakdown,
 }: {
   verdict: MonthVerdict;
   currency: string;
   actions: VerdictActions;
+  /** "See breakdown" inside the card, as a pill at its top end. */
+  breakdown?: { readonly open: boolean; readonly onToggle: () => void };
 }) {
   const theme = useTheme();
   const { t, locale } = useStrings();
@@ -92,35 +96,65 @@ export function VerdictCard({
 
   return (
     <StandardCard style={{ gap: theme.spacing.sm }}>
-      <View accessible accessibilityRole="summary" accessibilityLabel={spoken} style={{ gap: 2 }}>
-        <Text variant="micro" tone="muted" style={{ fontWeight: '700' }}>
-          {full ? s.thisMonth : s.soFar}
-        </Text>
-        {full ? (
-          <Text
-            variant="subheading"
-            numberOfLines={2}
-            style={{ fontWeight: '700', color: tone.text }}
+      <Row style={{ alignItems: 'flex-start', gap: theme.spacing.sm }}>
+        <View
+          accessible
+          accessibilityRole="summary"
+          accessibilityLabel={spoken}
+          style={{ flex: 1, minWidth: 0, gap: 2 }}
+        >
+          <Text variant="micro" tone="muted" style={{ fontWeight: '700' }}>
+            {full ? s.thisMonth : s.soFar}
+          </Text>
+          {full ? (
+            <Text
+              variant="subheading"
+              numberOfLines={2}
+              style={{ fontWeight: '700', color: tone.text }}
+            >
+              {headline}
+            </Text>
+          ) : null}
+          <ValueTick value={fmt(big, currency)}>
+            <Text
+              tabular
+              numberOfLines={1}
+              adjustsFontSizeToFit
+              style={{ fontSize: 30, lineHeight: 36, fontWeight: '700' }}
+            >
+              {fmt(big, currency)}
+            </Text>
+          </ValueTick>
+          {full && v.status !== 'noIncome' ? (
+            <Text variant="caption" tone="muted">
+              {s.safeToday}
+            </Text>
+          ) : null}
+        </View>
+        {breakdown ? (
+          <Pressable
+            accessibilityRole="button"
+            accessibilityState={{ expanded: breakdown.open }}
+            accessibilityLabel={breakdown.open ? s.hideBreakdown : s.seeBreakdown}
+            onPress={breakdown.onToggle}
+            hitSlop={8}
+            style={({ pressed }) => ({
+              flexShrink: 0,
+              maxWidth: '50%',
+              minHeight: 32,
+              justifyContent: 'center',
+              paddingHorizontal: theme.spacing.md,
+              borderRadius: theme.radius.pill,
+              backgroundColor: theme.color.brandSoft,
+              opacity: pressed ? 0.7 : 1,
+            })}
           >
-            {headline}
-          </Text>
+            <Text variant="caption" tone="brand" numberOfLines={1} style={{ fontWeight: '700' }}>
+              {breakdown.open ? s.hideBreakdown : `${s.seeBreakdown} ${CHEVRON}`}
+            </Text>
+          </Pressable>
         ) : null}
-        <ValueTick value={fmt(big, currency)}>
-          <Text
-            tabular
-            numberOfLines={1}
-            adjustsFontSizeToFit
-            style={{ fontSize: 30, lineHeight: 36, fontWeight: '700' }}
-          >
-            {fmt(big, currency)}
-          </Text>
-        </ValueTick>
-        {full && v.status !== 'noIncome' ? (
-          <Text variant="caption" tone="muted">
-            {s.safeToday}
-          </Text>
-        ) : null}
-      </View>
+      </Row>
 
       {full && v.pool !== null && v.paceLine !== null ? (
         <View style={{ gap: theme.spacing.xs }}>
@@ -150,13 +184,8 @@ export function VerdictCard({
       ) : null}
 
       {!full ? (
-        <Text variant="subheading" style={{ fontWeight: '700' }}>
-          {s.lowTitle}
-        </Text>
-      ) : null}
-      {!full ? (
         <Text variant="caption" tone="muted">
-          {s.lowLine}
+          {s.statementLine}
         </Text>
       ) : null}
 
@@ -181,8 +210,30 @@ export function VerdictCard({
 
       {!full ? (
         <View style={{ gap: theme.spacing.sm }}>
-          <Button label={s.uploadStatement} fullWidth onPress={actions.statement} />
-          <Button label={s.addExpense} variant="secondary" fullWidth onPress={actions.addExpense} />
+          {/* Side by side; at a large font scale or a long language they wrap to two rows. */}
+          <Row style={{ flexWrap: 'wrap', gap: theme.spacing.sm }}>
+            <Button
+              label={s.uploadShort}
+              size="sm"
+              icon={
+                <Ionicons
+                  name="share-outline"
+                  size={iconSize.sm}
+                  color={theme.color.onButtonPrimary}
+                />
+              }
+              onPress={actions.statement}
+              style={{ flexGrow: 1, flexBasis: 140, paddingHorizontal: theme.spacing.md }}
+            />
+            <Button
+              label={s.addExpenseShort}
+              variant="secondary"
+              size="sm"
+              icon={<Ionicons name="add" size={iconSize.sm} color={theme.color.brand} />}
+              onPress={actions.addExpense}
+              style={{ flexGrow: 1, flexBasis: 140, paddingHorizontal: theme.spacing.md }}
+            />
+          </Row>
           {v.smsLink ? (
             <Pressable
               accessibilityRole="link"

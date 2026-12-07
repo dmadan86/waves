@@ -453,11 +453,22 @@ export function HouseholdScreen({ groupId }: { groupId: string }) {
                       opacity: pressed ? 0.7 : 1,
                     })}
                   >
-                    <Ionicons
-                      name="swap-horizontal-outline"
-                      size={iconSize.md}
-                      color={theme.color.brand}
-                    />
+                    <View
+                      style={{
+                        width: 36,
+                        height: 36,
+                        borderRadius: theme.radius.pill,
+                        alignItems: 'center',
+                        justifyContent: 'center',
+                        backgroundColor: theme.color.brandSoft,
+                      }}
+                    >
+                      <Ionicons
+                        name="swap-horizontal-outline"
+                        size={iconSize.md}
+                        color={theme.color.brand}
+                      />
+                    </View>
                     <View style={{ flex: 1, minWidth: 0 }}>
                       <Text variant="caption" tone="muted" numberOfLines={1}>
                         {t.household.whoPaid}

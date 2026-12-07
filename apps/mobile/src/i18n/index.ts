@@ -9134,9 +9134,6 @@ export interface UiStrings {
     soFarIncl: string;
     basedOn: PluralForms;
     lowHint: string;
-    lowTitle: string;
-    lowLine: string;
-    uploadStatement: string;
     addExpense: string;
     smsLink: string;
     groupShare: string;
@@ -9147,6 +9144,9 @@ export interface UiStrings {
     seeBreakdown: string;
     hideBreakdown: string;
     a11yPace: string;
+    statementLine: string;
+    uploadShort: string;
+    addExpenseShort: string;
   };
 
   calm: {
@@ -18378,9 +18378,6 @@ const en: UiStrings = {
     soFarIncl: '{amount}, including {share} from {group}',
     basedOn: { one: 'Based on {n} entry', other: 'Based on {n} entries' },
     lowHint: "Add a little more and we'll show where you're heading.",
-    lowTitle: 'Show Waves your month',
-    lowLine: 'Upload a statement and see where your money actually went.',
-    uploadStatement: 'Upload your bank statement',
     addExpense: 'Add an expense',
     smsLink: 'Or read spending from SMS',
     groupShare: '{group}: your share {amount}',
@@ -18393,6 +18390,9 @@ const en: UiStrings = {
     seeBreakdown: 'See breakdown',
     hideBreakdown: 'Hide breakdown',
     a11yPace: 'Spent {spent} against an even pace of {line} by today',
+    statementLine: 'Upload a statement to auto-add and analyse your spending.',
+    uploadShort: 'Upload statement',
+    addExpenseShort: 'Add expense',
   },
 
   calm: {
@@ -27717,9 +27717,6 @@ const ta: UiStrings = {
     soFarIncl: '{amount}, அதில் {group}-இலிருந்து {share}',
     basedOn: { one: '{n} பதிவின் அடிப்படையில்', other: '{n} பதிவுகளின் அடிப்படையில்' },
     lowHint: 'இன்னும் கொஞ்சம் சேர்த்தால் உங்கள் நிலையைக் காட்டுவோம்.',
-    lowTitle: 'உங்கள் மாதத்தை Waves-க்குக் காட்டுங்கள்',
-    lowLine: 'அறிக்கையைப் பதிவேற்றி பணம் உண்மையில் எங்கே போனது என்று பாருங்கள்.',
-    uploadStatement: 'வங்கி அறிக்கையைப் பதிவேற்று',
     addExpense: 'செலவு சேர்',
     smsLink: 'அல்லது SMS-இலிருந்து செலவுகளைப் படி',
     groupShare: '{group}: உங்கள் பங்கு {amount}',
@@ -27732,6 +27729,9 @@ const ta: UiStrings = {
     seeBreakdown: 'விவரம் பார்',
     hideBreakdown: 'விவரத்தை மறை',
     a11yPace: 'இன்றைய சம வேகம் {line}, செலவு {spent}',
+    statementLine: 'அறிக்கையைப் பதிவேற்றினால் செலவுகள் தானாகச் சேர்ந்து பகுப்பாய்வு செய்யப்படும்.',
+    uploadShort: 'அறிக்கை பதிவேற்று',
+    addExpenseShort: 'செலவு சேர்',
   },
 
   calm: {
@@ -36856,9 +36856,6 @@ const hi: UiStrings = {
     soFarIncl: '{amount}, जिसमें {group} से {share}',
     basedOn: { one: '{n} एंट्री के आधार पर', other: '{n} एंट्री के आधार पर' },
     lowHint: 'थोड़ा और जोड़ें तो हम दिखा देंगे कि आप कहाँ जा रहे हैं।',
-    lowTitle: 'Waves को अपना महीना दिखाएँ',
-    lowLine: 'स्टेटमेंट अपलोड करें और देखें कि पैसा असल में कहाँ गया।',
-    uploadStatement: 'अपना बैंक स्टेटमेंट अपलोड करें',
     addExpense: 'खर्च जोड़ें',
     smsLink: 'या SMS से खर्च पढ़ें',
     groupShare: '{group}: आपका हिस्सा {amount}',
@@ -36870,6 +36867,9 @@ const hi: UiStrings = {
     seeBreakdown: 'ब्योरा देखें',
     hideBreakdown: 'ब्योरा छिपाएँ',
     a11yPace: 'आज तक बराबर रफ़्तार {line}, खर्च {spent}',
+    statementLine: 'स्टेटमेंट अपलोड करें: खर्च अपने-आप जुड़ेंगे और उनका विश्लेषण होगा।',
+    uploadShort: 'स्टेटमेंट अपलोड करें',
+    addExpenseShort: 'खर्च जोड़ें',
   },
 
   calm: {
@@ -46917,9 +46917,6 @@ const ar: UiStrings = {
       other: 'بناءً على {n} إدخال',
     },
     lowHint: 'أضف المزيد قليلًا وسنُظهر لك إلى أين تتجه.',
-    lowTitle: 'أرِ Waves شهرك',
-    lowLine: 'ارفع كشف حساب وانظر أين ذهبت أموالك فعلًا.',
-    uploadStatement: 'ارفع كشف حسابك البنكي',
     addExpense: 'أضف مصروفًا',
     smsLink: 'أو اقرأ المصروفات من الرسائل',
     groupShare: '{group}: حصتك {amount}',
@@ -46932,6 +46929,9 @@ const ar: UiStrings = {
     seeBreakdown: 'عرض التفاصيل',
     hideBreakdown: 'إخفاء التفاصيل',
     a11yPace: 'أُنفق {spent} مقابل معدل متساوٍ قدره {line} حتى اليوم',
+    statementLine: 'ارفع كشف حساب لإضافة مصاريفك تلقائيًا وتحليلها.',
+    uploadShort: 'رفع كشف حساب',
+    addExpenseShort: 'إضافة مصروف',
   },
 
   calm: {

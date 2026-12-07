@@ -27,12 +27,15 @@ export function AskCard({
   space,
   chips,
   categoryLabel,
+  tinted = false,
 }: {
   today: string;
   /** A group's id when drawn on a shared space's Home. */
   space?: string;
   chips: readonly AskChip[];
   categoryLabel: (category: string) => string;
+  /** A shared space's Home: a brand-tinted card, a round chat mark and a white composer. */
+  tinted?: boolean;
 }) {
   const theme = useTheme();
   const { t, locale } = useStrings();
@@ -61,19 +64,29 @@ export function AskCard({
   const tiles = state.name === 'answered' ? factTiles(state.answer.facts).slice(0, 3) : [];
 
   return (
-    <StandardCard style={{ gap: theme.spacing.sm, borderColor: `${theme.color.brand}40` }}>
+    <StandardCard
+      style={{
+        gap: theme.spacing.sm,
+        borderColor: tinted ? theme.color.brandSoft : `${theme.color.brand}40`,
+        ...(tinted ? { backgroundColor: theme.color.brandSoft } : null),
+      }}
+    >
       <Row style={{ alignItems: 'center', gap: theme.spacing.sm }}>
         <View
           style={{
-            width: 30,
-            height: 30,
-            borderRadius: theme.radius.md,
+            width: tinted ? 34 : 30,
+            height: tinted ? 34 : 30,
+            borderRadius: tinted ? theme.radius.pill : theme.radius.md,
             alignItems: 'center',
             justifyContent: 'center',
-            backgroundColor: theme.color.brandSoft,
+            backgroundColor: tinted ? theme.color.surface : theme.color.brandSoft,
           }}
         >
-          <Ionicons name="sparkles" size={iconSize.sm} color={theme.color.brand} />
+          <Ionicons
+            name={tinted ? 'chatbubble-ellipses-outline' : 'sparkles'}
+            size={iconSize.sm}
+            color={theme.color.brand}
+          />
         </View>
         <Text accessibilityRole="header" style={{ flex: 1, fontSize: 15, fontWeight: '700' }}>
           {c.title}
@@ -98,11 +111,11 @@ export function AskCard({
         style={{
           alignItems: 'center',
           gap: theme.spacing.sm,
-          minHeight: 40,
+          minHeight: tinted ? 44 : 40,
           paddingStart: theme.spacing.md,
           paddingEnd: 5,
           borderRadius: theme.radius.pill,
-          backgroundColor: theme.color.surfaceMuted,
+          backgroundColor: tinted ? theme.color.surface : theme.color.surfaceMuted,
         }}
       >
         <TextInput
@@ -130,9 +143,9 @@ export function AskCard({
                 })
           }
           style={{
-            width: 30,
-            height: 30,
-            borderRadius: 15,
+            width: tinted ? 34 : 30,
+            height: tinted ? 34 : 30,
+            borderRadius: theme.radius.pill,
             alignItems: 'center',
             justifyContent: 'center',
             backgroundColor: theme.color.brand,
@@ -158,6 +171,7 @@ export function AskCard({
                 borderRadius: theme.radius.pill,
                 borderWidth: 1,
                 borderColor: theme.color.border,
+                ...(tinted ? { backgroundColor: theme.color.surface } : null),
                 paddingHorizontal: theme.spacing.sm,
                 paddingVertical: 5,
                 maxWidth: '100%',
@@ -241,7 +255,7 @@ export function AskCard({
                         minWidth: 0,
                         padding: theme.spacing.sm,
                         borderRadius: theme.radius.md,
-                        backgroundColor: theme.color.surfaceMuted,
+                        backgroundColor: tinted ? theme.color.surface : theme.color.surfaceMuted,
                       }}
                     >
                       <Text variant="micro" tone="muted" numberOfLines={1}>
