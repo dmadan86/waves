@@ -7,7 +7,7 @@
 import * as Network from 'expo-network';
 import { Platform } from 'react-native';
 
-import { backend } from '@/lib/backend';
+import { authedRpc } from '@/lib/backend';
 import { isOnline } from '@/lib/voiceEnginePure';
 import type { AdsSdk, RewardedAdDeps } from '@/lib/rewardedAd';
 import { parseAdsStatus, rewardedUnitId, type AdsStatus } from '@/lib/rewardedAdsPure';
@@ -36,7 +36,7 @@ export async function loadAdsSdk(): Promise<AdsSdk> {
 
 /** `waves_my_ads_status` — what the server says about this person's ads today. */
 export async function readAdsStatus(): Promise<AdsStatus | null> {
-  const { data, error } = await backend.rpc('waves_my_ads_status');
+  const { data, error } = await authedRpc('waves_my_ads_status');
   if (error) return null;
   return parseAdsStatus(data);
 }

@@ -1,8 +1,15 @@
-/** Tables whose changes make an open group pull. Each must be in the supabase_realtime publication. */
-export const GROUP_REALTIME_TABLES = [
-  'expenses',
-  'settlements',
-  'group_members',
-  'activity_log',
-  'expense_comments',
-] as const;
+/**
+ * Tables whose changes make an open group pull, and the column that scopes each to the group.
+ * Each must be in the supabase_realtime publication and have that column (a test checks both).
+ */
+export const GROUP_REALTIME_FILTERS = {
+  expenses: 'group_id',
+  settlements: 'group_id',
+  group_members: 'group_id',
+  activity_log: 'group_id',
+  expense_comments: 'group_id',
+} as const;
+
+export const GROUP_REALTIME_TABLES = Object.keys(
+  GROUP_REALTIME_FILTERS,
+) as (keyof typeof GROUP_REALTIME_FILTERS)[];
