@@ -6,6 +6,8 @@ export enum RefusalReason {
   NotFound = 'notFound',
   Conflict = 'conflict',
   GuestExpired = 'guestExpired',
+  /** Someone in the split left the group before the bill was written. */
+  MemberLeft = 'memberLeft',
   CompanySlot = 'companySlot',
   /** A company that requires two-step login, from a session that has not verified. */
   TwoStep = 'twoStep',
@@ -54,6 +56,9 @@ export function refusalReason(code: string): RefusalReason {
     case 'NOT_CANCELLABLE':
     case 'NOT_DISPUTABLE':
       return RefusalReason.Conflict;
+    case 'SPLIT_MEMBER_REMOVED':
+    case 'MEMBER_REMOVED':
+      return RefusalReason.MemberLeft;
     case 'GUEST_TRIAL_EXPIRED':
     case 'GUEST_GROUP_LIMIT':
       return RefusalReason.GuestExpired;

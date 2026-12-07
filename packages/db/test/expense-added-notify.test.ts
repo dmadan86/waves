@@ -178,12 +178,16 @@ describe('expense_added', () => {
     const expenseId = await applyExpense({
       groupId,
       authorMemberId: author,
-      payers: [{ memberId: author, amount: 600n }],
+      // `left` is on the bill as a payer: a share can no longer be written for
+      // someone who has left (no-share-to-removed-member.test.ts).
+      payers: [
+        { memberId: author, amount: 500n },
+        { memberId: left, amount: 100n },
+      ],
       shares: [
         { memberId: author, amount: 200n },
         { memberId: stays, amount: 200n },
         { memberId: ghost, amount: 200n },
-        { memberId: left, amount: 0n },
         { memberId: zero, amount: 0n },
       ],
       amount: 600n,

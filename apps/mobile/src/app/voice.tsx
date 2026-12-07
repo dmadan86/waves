@@ -33,6 +33,7 @@ import {
 } from 'react';
 import Ionicons from '@expo/vector-icons/Ionicons';
 import { randomUUID } from 'expo-crypto';
+import AsyncStorage from '@react-native-async-storage/async-storage';
 import { Link, useLocalSearchParams, useNavigation } from 'expo-router';
 import {
   KeyboardAvoidingView,
@@ -56,6 +57,7 @@ import {
   money,
   nameKey,
   peopleSignatureKey,
+  dropRemovedParticipants,
   readsAsUndoLast,
   resolveIntentPeople,
   type ExpenseLocation,
@@ -98,7 +100,16 @@ import { CurrencyRate } from '@/components/CurrencyRate';
 import { tripRateFor } from '@/lib/tripRates';
 import { useAddCompanyEntry, useCompanyEntries } from '@/data/companyEntries';
 import { useUpsertPersonalRecord } from '@/data/personal';
-import { displayName, GroupType, isViewer, type GroupRow, type MemberRow } from '@/data/types';
+import { previewShares } from '@/lib/expenseEdit';
+import {
+  activeMembers,
+  displayName,
+  GroupType,
+  hasLeft,
+  isViewer,
+  type GroupRow,
+  type MemberRow,
+} from '@/data/types';
 import { fill, isRtl, plural, useStrings } from '@/i18n';
 import { useViewerId } from '@/lib/auth';
 import { useViewerIdentity } from '@/lib/viewerIdentity';
@@ -159,6 +170,7 @@ import {
   unclearAmount,
   worthFiling,
 } from '@/lib/voiceDraftPure';
+import { markLinkFiled, markLinkHandled, pendingLink } from '@/lib/pendingLink';
 import { VoiceDetailRows } from '@/components/voice/VoiceDetailRows';
 import { VoiceSplitSheet } from '@/components/voice/VoiceSplitSheet';
 import {
@@ -351,7 +363,7 @@ function toCandidates(
   members: readonly MemberRow[] | undefined,
   viewerId: string | null | undefined,
 ): VoiceNameCandidate[] {
-  return (members ?? []).map((member) => ({
+  return activeMembers(members).map((member) => ({
     id: member.id,
     // The viewer is "You" on screen but answers to their real name when spoken.
     name: member.profile?.display_name ?? displayName(member, viewerId),
@@ -568,6 +580,13 @@ export default function VoiceScreen() {
       () => undefined,
       () => undefined,
     );
+    // Saved: remember the draft against the widget link, so a replay after the lock
+    // gate interrupted this screen reuses it rather than filing a second one.
+    if (widgetHeard) {
+      void write
+        .then(() => markLinkFiled(AsyncStorage, params.hn || widgetHeard, captureId))
+        .catch(() => undefined);
+    }
     write.catch(() => {
       if (!existing) heardId.current = null;
       heardSentence.current = null;
@@ -658,7 +677,14 @@ export default function VoiceScreen() {
   // success state with Add another and Done, and the follow-up questions run
   // right under it. `expense` carries what the follow-ups need.
   const [savedResult, setSavedResult] = useState<
-    | { kind: 'expense'; line: string; state: SavedState; write: AgentExpenseWrite | null }
+    | {
+        kind: 'expense';
+        line: string;
+        /** Who was left off the split, said under the follow-ups. */
+        note?: string | null;
+        state: SavedState;
+        write: AgentExpenseWrite | null;
+      }
     | { kind: 'line'; line: string }
     // Heard, but no amount: kept as a draft, with one optional question.
     | { kind: 'unclear' }
@@ -1759,6 +1785,15 @@ export default function VoiceScreen() {
   // fresh widget tap on an already-open screen is re-read while a re-delivery of
   // the same intent (Android sends some twice) is dropped.
   const consumedHn = useRef<string | null>(null);
+  // Leaving by the reader's own hand (✕, Done, back) ends the replay; the lock gate
+  // unmounting the screen does not emit this, so that sentence still comes back.
+  useEffect(() => {
+    if (!widgetHeard) return undefined;
+    const key = params.hn || widgetHeard;
+    return navigation.addListener('beforeRemove', () => {
+      void markLinkHandled(AsyncStorage, key);
+    });
+  }, [navigation, widgetHeard, params.hn]);
   useEffect(() => {
     if (!widgetHeard) return;
     const nonce = typeof params.hn === 'string' && params.hn ? params.hn : widgetHeard;
@@ -1766,8 +1801,18 @@ export default function VoiceScreen() {
     consumedHn.current = nonce;
     captureActive.current = true;
     heardFromLink.current = true;
+    // Nothing worth a draft (a stray "ok"): there is nothing to replay either.
+    if (!worthFiling(widgetHeard)) void markLinkHandled(AsyncStorage, nonce);
     setMicMode('replace');
-    handleTranscript(widgetHeard);
+    // A replay after the lock gate interrupted this screen: reuse the draft the first
+    // run filed, so the sentence is updated in place, never filed twice.
+    void pendingLink(AsyncStorage).then((p) => {
+      if (p?.key === nonce && p.draftId) {
+        heardId.current = p.draftId;
+        heardSentence.current = widgetHeard;
+      }
+      handleTranscript(widgetHeard);
+    });
     // handleTranscript is a fresh closure each render but reads live refs/state;
     // running it once per nonce is the whole intent.
     // eslint-disable-next-line react-hooks/exhaustive-deps
@@ -2223,7 +2268,14 @@ export default function VoiceScreen() {
   // A save finished: the leave-guard stands down and the success state shows.
   const landSaved = (
     result:
-      | { kind: 'expense'; line: string; state: SavedState; write: AgentExpenseWrite | null }
+      | {
+          kind: 'expense';
+          line: string;
+          /** Who was left off the split, said under the follow-ups. */
+          note?: string | null;
+          state: SavedState;
+          write: AgentExpenseWrite | null;
+        }
       | { kind: 'line'; line: string },
   ): void => {
     committed.current = true;
@@ -2475,7 +2527,7 @@ export default function VoiceScreen() {
               drafts.map((draft) => draft.currency),
               dc,
             ));
-      const groupMembers = target.members.data ?? [];
+      const groupMembers = activeMembers(target.members.data);
       // A named payer or people are never defaulted: Save is held until every one
       // is matched to a member (see `whoBlocked`), so this only ever runs with a plan.
       if (who && who.problems.length > 0) throw new Error('payer or people not resolved');
@@ -2486,8 +2538,8 @@ export default function VoiceScreen() {
             : defaultVoicePayerId(groupMembers, viewerId)
           : dest.memberId;
       if (!payer) throw new Error('no members to split among');
-      const splitParams: SplitParams = dest.kind === 'existing' && who ? who.params : EQUAL;
-      const participants: readonly string[] =
+      let splitParams: SplitParams = dest.kind === 'existing' && who ? who.params : EQUAL;
+      let participants: readonly string[] =
         dest.kind === 'existing' && who
           ? who.participantIds
           : dest.kind === 'existing'
@@ -2506,6 +2558,56 @@ export default function VoiceScreen() {
               : [dest.memberId];
 
       if (participants.length === 0) throw new Error('no members to split among');
+
+      // The mirror may have caught up with a removal while this was open: nobody
+      // who has left takes a share. Equal and shares splits just lose them;
+      // typed amounts go back for a re-check.
+      let leftNote: string | null = null;
+      if (dest.kind === 'existing') {
+        const gone = new Set(
+          (target.everyone.data ?? [])
+            .filter((member) => hasLeft(member))
+            .map((member) => member.id),
+        );
+        // The split as it stands (first bill's amount), so a leaver on a typed
+        // split for nothing is just left off instead of stopping the save.
+        const probe = drafts[0];
+        const probeCurrency = probe ? voiceSaveCurrency(probe.currency, groupCurrency, dc) : dc;
+        const probeAmount = probe ? toMinor(probe.amount, probeCurrency) : null;
+        const asSent =
+          probe && probeAmount
+            ? previewShares({
+                amount: probeAmount,
+                currency: probeCurrency,
+                params: splitParams,
+                participants: [...participants],
+                seed: probe.key,
+              })
+            : null;
+        const outcome = dropRemovedParticipants(
+          splitParams,
+          participants,
+          gone,
+          asSent ?? undefined,
+        );
+        const nameOf = (ids: readonly string[]): string =>
+          ids
+            .map((id) => {
+              const member = (target.everyone.data ?? []).find((row) => row.id === id);
+              return member ? displayName(member, viewerId) : t.misc.someone;
+            })
+            .join(', ');
+        if (outcome.status === 'recheck') {
+          setError(fill(t.expense.leftRecheckAmounts, { name: nameOf(outcome.dropped) }));
+          return;
+        }
+        if (outcome.status === 'resplit') {
+          splitParams = outcome.params;
+          participants = outcome.participants;
+          const moved = outcome.dropped.filter((id) => !asSent || (asSent.get(id) ?? 0n) !== 0n);
+          if (moved.length > 0) leftNote = fill(t.expense.leftNotIncluded, { name: nameOf(moved) });
+        }
+      }
 
       let single: { state: SavedState; write: AgentExpenseWrite } | null = null;
       for (const draft of drafts) {
@@ -2584,8 +2686,13 @@ export default function VoiceScreen() {
       const line = fill(t.voiceScreen.savedTo, { where: current.label });
       landSaved(
         single
-          ? { kind: 'expense', line, ...single }
-          : { kind: 'line', line: plural(locale, drafts.length, t.voice.savedCount) },
+          ? { kind: 'expense', line, note: leftNote, ...single }
+          : {
+              kind: 'line',
+              line: [plural(locale, drafts.length, t.voice.savedCount), leftNote]
+                .filter(Boolean)
+                .join(' '),
+            },
       );
     } catch (caught) {
       setError(friendlyError(caught, t.couldNotSave, 'voice.save'));
@@ -3633,38 +3740,41 @@ export default function VoiceScreen() {
                     drafts={t.voiceScreen.unclearDrafts}
                   />
                 ) : savedResult.kind === 'expense' ? (
-                  <VoiceFollowUps
-                    addNow
-                    heard={heardText}
-                    initial={savedResult.state}
-                    groupWrite={savedResult.write}
-                    local={agentLocal}
-                    today={today()}
-                    onClose={finishVoice}
-                    onUndoable={setSavedHandoff}
-                    onSavedStateChange={rememberAdded}
-                    renderSavedBar={(bar) => (
-                      <AssistantSavedBar
-                        context={bar}
-                        controls={bar.controls}
-                        groupWrite={savedResult.write}
-                        local={agentLocal}
-                        today={today()}
-                        externalEntry={savedHandoff}
-                        askDelete={deleteAsk}
-                        onEvent={(event) => {
-                          forgetAdded(event);
-                          if (event.name === 'assistant_correction') {
-                            if (event.field === 'amount') trackVoiceFix('amount');
-                            trackAssistant('assistant_correction', {
-                              field: event.field,
-                              path: event.path,
-                            });
-                          } else trackAssistant('assistant_undo', { what: event.what });
-                        }}
-                      />
-                    )}
-                  />
+                  <>
+                    {savedResult.note ? <SavedLine line={savedResult.note} theme={theme} /> : null}
+                    <VoiceFollowUps
+                      addNow
+                      heard={heardText}
+                      initial={savedResult.state}
+                      groupWrite={savedResult.write}
+                      local={agentLocal}
+                      today={today()}
+                      onClose={finishVoice}
+                      onUndoable={setSavedHandoff}
+                      onSavedStateChange={rememberAdded}
+                      renderSavedBar={(bar) => (
+                        <AssistantSavedBar
+                          context={bar}
+                          controls={bar.controls}
+                          groupWrite={savedResult.write}
+                          local={agentLocal}
+                          today={today()}
+                          externalEntry={savedHandoff}
+                          askDelete={deleteAsk}
+                          onEvent={(event) => {
+                            forgetAdded(event);
+                            if (event.name === 'assistant_correction') {
+                              if (event.field === 'amount') trackVoiceFix('amount');
+                              trackAssistant('assistant_correction', {
+                                field: event.field,
+                                path: event.path,
+                              });
+                            } else trackAssistant('assistant_undo', { what: event.what });
+                          }}
+                        />
+                      )}
+                    />
+                  </>
                 ) : (
                   <SavedLine line={savedResult.line} theme={theme} />
                 )}

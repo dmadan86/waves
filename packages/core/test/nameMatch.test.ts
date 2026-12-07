@@ -5,6 +5,8 @@ import {
   findKnownPeople,
   personNameKey,
   nameMatches,
+  bestNameMatch,
+  nameMatchStrength,
   type KnownPerson,
 } from '../src/people/nameMatch';
 
@@ -58,5 +60,41 @@ describe('defaultMatchIndex', () => {
     expect(defaultMatchIndex('Mathew', findKnownPeople('Mathew', people))).toBe(0);
     const loose = findKnownPeople('Joseph', people.slice(1));
     expect(defaultMatchIndex('Joseph', loose)).toBeNull();
+  });
+});
+
+describe('name matching', () => {
+  it('matches a contained name strongly', () => {
+    expect(nameMatchStrength('Salath Joseph', 'Joseph')).toBe('strong');
+    expect(nameMatchStrength('Joseph', 'Salath Joseph')).toBe('strong');
+  });
+
+  it('matches near spellings strongly', () => {
+    expect(nameMatchStrength('Vivin Antony', 'Vivian Anthony')).toBe('strong');
+    expect(nameMatchStrength('José', 'jose')).toBe('strong');
+  });
+
+  it('does not match a prefix as a strong name match', () => {
+    expect(nameMatchStrength('Joseph', 'Josephine')).not.toBe('strong');
+  });
+
+  it('handles Tamil and Devanagari names without throwing', () => {
+    expect(nameMatchStrength('ரவி', 'ரவி')).toBe('strong');
+    expect(nameMatchStrength('रवि', 'रवि')).toBe('strong');
+  });
+
+  it('returns none for empty names', () => {
+    expect(nameMatchStrength('', '')).toBe('none');
+    expect(nameMatchStrength('', 'Joseph')).toBe('none');
+  });
+
+  it('picks the strongest unique candidate and refuses ties', () => {
+    const candidates = [{ name: 'Joseph' }, { name: 'Mary' }];
+    expect(bestNameMatch('Salath Joseph', candidates, (candidate) => candidate.name)).toBe(
+      candidates[0],
+    );
+
+    const tied = [{ name: 'Joseph' }, { name: 'Joseph' }];
+    expect(bestNameMatch('Joseph', tied, (candidate) => candidate.name)).toBeNull();
   });
 });

@@ -100,6 +100,8 @@ if [[ "${E2E_FLOWS:-}" =~ [^[:space:]] ]]; then
         break
       fi
     done
+    # The duplicate-members scenarios run in their own chained loop below.
+    case "$flow" in duplicate-member-voice-join | duplicate-member-merge-card) found=1 ;; esac
     if [ "$found" -eq 0 ]; then
       echo "Unknown flow in E2E_FLOWS: $flow" >&2
       exit 1
@@ -144,5 +146,42 @@ for entry in ${ASSISTANT_FLOWS[@]+"${ASSISTANT_FLOWS[@]}"}; do
     "e2e/${flow}.yaml" || status=1
   echo "::endgroup::"
 done
+
+# Duplicate members (docs/qa/duplicate-members-2026-12.md): one scenario is three
+# sessions, because a Maestro flow is one signed-in person. A makes the group by voice, a
+# backend step mints the link and B's account, B joins, then A finishes. Each scenario is
+# `final-flow:b-flow`. Needs the staging voice stub for the create_group sentence, so it
+# runs only when selected by name (E2E_FLOWS) or with E2E_ASSISTANT=1.
+DUP_SCENARIOS=(
+  duplicate-member-voice-join:duplicate-member-voice-join-b
+  duplicate-member-merge-card:duplicate-member-merge-card-b
+)
+run_dup=0
+if [ "${E2E_ASSISTANT:-0}" = "1" ]; then run_dup=1; fi
+for want in ${E2E_FLOWS:-}; do
+  case "$want" in duplicate-member-*) run_dup=1 ;; esac
+done
+if [ "${run_dup}" = "1" ]; then
+  for pair in "${DUP_SCENARIOS[@]}"; do
+    final="${pair%%:*}"
+    joiner="${pair#*:}"
+    if [ -n "${E2E_FLOWS:-}" ] && ! [[ " ${E2E_FLOWS} " == *" ${final} "* ]]; then continue; fi
+    echo "::group::duplicate members: ${final}"
+    # Seed with the assistant extra: the login user is Pro on the voice agent.
+    if ! E2E_SEED_EXTRAS=assistant node e2e/seed-e2e.mjs; then status=1; echo "::endgroup::"; continue; fi
+    if ! maestro test --env E2E_EMAIL="${E2E_EMAIL}" --env E2E_PASSWORD="${E2E_PASSWORD}" \
+      e2e/duplicate-member-create-group.yaml; then status=1; echo "::endgroup::"; continue; fi
+    prep="$(node e2e/dup-members.mjs prepare)" || { status=1; echo "::endgroup::"; continue; }
+    inv="$(node e2e/dup-members.mjs invite)" || { status=1; echo "::endgroup::"; continue; }
+    B_EMAIL="$(echo "${prep}" | sed -n 's/^B_EMAIL=//p')"
+    JOIN_TOKEN="$(echo "${inv}" | sed -n 's/^JOIN_TOKEN=//p')"
+    GROUP_ID="$(echo "${inv}" | sed -n 's/^GROUP_ID=//p')"
+    if ! maestro test --env B_EMAIL="${B_EMAIL}" --env JOIN_TOKEN="${JOIN_TOKEN}" \
+      --env E2E_PASSWORD="${E2E_PASSWORD}" "e2e/${joiner}.yaml"; then status=1; echo "::endgroup::"; continue; fi
+    maestro test --env E2E_EMAIL="${E2E_EMAIL}" --env E2E_PASSWORD="${E2E_PASSWORD}" \
+      --env GROUP_ID="${GROUP_ID}" "e2e/${final}.yaml" || status=1
+    echo "::endgroup::"
+  done
+fi
 
 exit "${status}"

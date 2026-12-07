@@ -1345,6 +1345,7 @@ export interface UiStrings {
       notFound: string;
       conflict: string;
       guestExpired: string;
+      memberLeft: string;
       companySlot: string;
       generic: string;
     };
@@ -6689,6 +6690,12 @@ export interface UiStrings {
     draftRestored: string;
     draftDiscard: string;
     sameSplitAsLastTime: string;
+    /** `{name}` left the group; the split no longer includes them. */
+    leftNotIncluded: string;
+    /** Typed amounts name someone who left: re-check before saving. */
+    leftRecheckAmounts: string;
+    /** The server left someone who had since left the group off a bill this phone sent. */
+    leftOutAfterSync: string;
     resetLastSplit: string;
     edit: string;
     chooseWhoPaid: string;
@@ -8492,6 +8499,8 @@ export interface UiStrings {
     waitingTitle: string;
     waitingBody: string;
     joinAsNewInstead: string;
+    /** The join prompt's explicit "none of these" choice. */
+    imNew: string;
     requestsTitle: string;
     saysTheyAre: string;
     approve: string;
@@ -8518,6 +8527,11 @@ export interface UiStrings {
    * when they are not. And the card the person asked sees.
    */
   link: {
+    /** A placeholder row on Members: not on Waves yet, and a tap links it. */
+    placeholderTap: string;
+    /** The admin merge suggestion: {who} {name} */
+    mergeSuggestTitle: string;
+    mergeSuggestNo: string;
     row: string;
     rowHint: string;
     pickGroupBody: string;
@@ -11079,6 +11093,8 @@ const en: UiStrings = {
       notFound: "Something this change refers to was removed, so it can't be saved.",
       conflict: 'Someone else changed this at the same time. Review it and try again.',
       guestExpired: 'Your guest trial has ended. Sign up to keep saving.',
+      memberLeft:
+        'Someone in this split has left the group, so this change was not saved. Discard it, then make it again with the people who are still in.',
       companySlot:
         'An extra company needs its own subscription. Discard this one, then subscribe from Add company.',
       generic: "This change couldn't be saved. Review it, or discard it.",
@@ -15996,6 +16012,9 @@ const en: UiStrings = {
     draftRestored: 'Restored what you typed',
     draftDiscard: 'Discard',
     sameSplitAsLastTime: 'Same split as last time',
+    leftNotIncluded: '{name} left the group, so the split no longer includes them.',
+    leftRecheckAmounts: '{name} left the group. Re-check the amounts, then save again.',
+    leftOutAfterSync: 'Someone who left the group was left out of the split on a bill you saved.',
     resetLastSplit: 'Reset',
     edit: 'Edit expense',
     chooseWhoPaid: 'Choose who paid',
@@ -16341,7 +16360,7 @@ const en: UiStrings = {
     joinFeatureAccountBody: 'Your expenses stay yours',
     joinFeatureTogetherTitle: 'Split together',
     joinFeatureTogetherBody: 'Keep everyone on the same page',
-    isOneOfTheseYou: 'Is one of these you?',
+    isOneOfTheseYou: 'Are you one of these?',
     peopleSplitting: {
       one: '{n} person is splitting expenses here',
       other: '{n} people are splitting expenses here',
@@ -17657,6 +17676,7 @@ const en: UiStrings = {
     waitingBody:
       'Somebody who runs {group} has to confirm you are {name}. You will hear either way — nothing has changed in the group yet.',
     joinAsNewInstead: 'Join as someone new instead',
+    imNew: "I'm new",
     requestsTitle: 'Waiting to join',
     saysTheyAre: '{who} says they are {name}',
     approve: 'Confirm',
@@ -17681,6 +17701,9 @@ const en: UiStrings = {
       'They already have expenses in this group as themselves, so the two cannot be combined.',
   },
   link: {
+    placeholderTap: 'Not on Waves yet · tap to link',
+    mergeSuggestTitle: 'Is {who} the same person as {name}?',
+    mergeSuggestNo: 'Not the same',
     row: 'Link to a Waves user',
     rowHint: 'Say which person {name} really is.',
     pickGroupBody:
@@ -20248,6 +20271,8 @@ const ta: UiStrings = {
       notFound: 'இந்த மாற்றத்துடன் தொடர்புடைய ஒன்று நீக்கப்பட்டது. எனவே இதைச் சேமிக்க முடியாது.',
       conflict: 'அதே நேரத்தில் வேறொருவர் இதை மாற்றிவிட்டார். சரிபார்த்து மீண்டும் முயலவும்.',
       guestExpired: 'உங்கள் விருந்தினர் சோதனைக் காலம் முடிந்தது. தொடர்ந்து சேமிக்கப் பதிவு செய்யவும்.',
+      memberLeft:
+        'இந்தப் பிரிவில் உள்ள ஒருவர் குழுவை விட்டு வெளியேறினார், அதனால் இந்த மாற்றம் சேமிக்கப்படவில்லை. இதை நீக்கிவிட்டு, இன்னும் குழுவில் உள்ளவர்களுடன் மீண்டும் செய்யவும்.',
       companySlot:
         'கூடுதல் நிறுவனத்துக்குத் தனி சந்தா தேவை. இதை நீக்கிவிட்டு, நிறுவனத்தைச் சேர் என்பதில் சந்தாதாரராகுங்கள்.',
       generic: 'இந்த மாற்றத்தைச் சேமிக்க முடியவில்லை. சரிபார்க்கவும் அல்லது கைவிடவும்.',
@@ -25203,6 +25228,9 @@ const ta: UiStrings = {
     draftRestored: 'நீங்கள் தட்டச்சு செய்தது மீட்கப்பட்டது',
     draftDiscard: 'நீக்கு',
     sameSplitAsLastTime: 'கடைசியாகப் பிரித்தது போலவே',
+    leftNotIncluded: '{name} குழுவை விட்டு வெளியேறினார், அதனால் பிரிவில் அவர் சேர்க்கப்படவில்லை.',
+    leftRecheckAmounts: '{name} குழுவை விட்டு வெளியேறினார். தொகைகளை மீண்டும் சரிபார்த்து சேமிக்கவும்.',
+    leftOutAfterSync: 'குழுவை விட்டு வெளியேறிய ஒருவர், நீங்கள் சேமித்த செலவின் பிரிவிலிருந்து நீக்கப்பட்டார்.',
     resetLastSplit: 'மீட்டமை',
     edit: 'செலவைத் திருத்து',
     chooseWhoPaid: 'யார் கொடுத்தார்கள் என்று தேர்ந்தெடுக்கவும்',
@@ -26909,6 +26937,7 @@ const ta: UiStrings = {
     waitingBody:
       'நீங்கள் {name} தானா என்பதை {group} நடத்துபவர் உறுதி செய்ய வேண்டும். பதில் எப்படியிருந்தாலும் உங்களுக்குத் தெரிவிக்கப்படும் — குழுவில் இன்னும் எதுவும் மாறவில்லை.',
     joinAsNewInstead: 'புதிய நபராகச் சேருங்கள்',
+    imNew: 'நான் புதியவர்',
     requestsTitle: 'சேர காத்திருப்பவர்கள்',
     saysTheyAre: 'தான் {name} என்கிறார் {who}',
     approve: 'உறுதி செய்',
@@ -26933,6 +26962,9 @@ const ta: UiStrings = {
       'இந்தக் குழுவில் அவர் பெயரிலேயே ஏற்கனவே செலவுகள் உள்ளன, எனவே இரண்டையும் இணைக்க முடியாது.',
   },
   link: {
+    placeholderTap: 'இன்னும் Waves-ல் இல்லை · இணைக்கத் தட்டவும்',
+    mergeSuggestTitle: '{who} என்பவர் {name} தானா?',
+    mergeSuggestNo: 'அதே நபர் அல்ல',
     row: 'Waves பயனருடன் இணைக்கவும்',
     rowHint: '{name} உண்மையில் யார் என்று சொல்லுங்கள்.',
     pickGroupBody:
@@ -29480,6 +29512,8 @@ const hi: UiStrings = {
       notFound: 'इस बदलाव से जुड़ी कोई चीज़ हटा दी गई है, इसलिए इसे सहेजा नहीं जा सकता।',
       conflict: 'उसी समय किसी और ने इसे बदल दिया। जाँचें और फिर कोशिश करें।',
       guestExpired: 'आपकी अतिथि ट्रायल अवधि खत्म हो गई है। सहेजते रहने के लिए साइन अप करें।',
+      memberLeft:
+        'इस बँटवारे में शामिल एक व्यक्ति ग्रुप छोड़ चुका है, इसलिए यह बदलाव सहेजा नहीं गया। इसे हटाएँ, फिर जो अभी ग्रुप में हैं उनके साथ दोबारा करें।',
       companySlot: 'अतिरिक्त कंपनी के लिए अलग सब्सक्रिप्शन चाहिए। इसे हटाएँ, फिर कंपनी जोड़ें से सब्सक्राइब करें।',
       generic: 'यह बदलाव सहेजा नहीं जा सका। जाँचें या हटा दें।',
     },
@@ -34357,6 +34391,9 @@ const hi: UiStrings = {
     draftRestored: 'आपका लिखा हुआ वापस आ गया',
     draftDiscard: 'हटाएँ',
     sameSplitAsLastTime: 'पिछली बार जैसा ही बँटवारा',
+    leftNotIncluded: '{name} ने ग्रुप छोड़ दिया, इसलिए बँटवारे में वे शामिल नहीं हैं।',
+    leftRecheckAmounts: '{name} ने ग्रुप छोड़ दिया है। रकम फिर से जाँचें और दोबारा सेव करें।',
+    leftOutAfterSync: 'ग्रुप छोड़ चुके एक व्यक्ति को आपके सहेजे गए खर्च के बँटवारे से बाहर रखा गया।',
     resetLastSplit: 'रीसेट',
     edit: 'खर्च बदलें',
     chooseWhoPaid: 'चुनें किसने दिया',
@@ -35992,6 +36029,7 @@ const hi: UiStrings = {
     waitingBody:
       '{group} चलाने वाले किसी को पुष्टि करनी है कि आप {name} हैं। जवाब जो भी हो, आपको पता चलेगा — ग्रुप में अभी कुछ नहीं बदला।',
     joinAsNewInstead: 'नए व्यक्ति के रूप में शामिल हों',
+    imNew: 'मैं नया हूँ',
     requestsTitle: 'शामिल होने के इंतज़ार में',
     saysTheyAre: '{who} कहते हैं कि वे {name} हैं',
     approve: 'पुष्टि करें',
@@ -36014,6 +36052,9 @@ const hi: UiStrings = {
     theyHaveHistory: 'इस ग्रुप में उनके अपने नाम से पहले से खर्च हैं, इसलिए दोनों को जोड़ा नहीं जा सकता।',
   },
   link: {
+    placeholderTap: 'अभी Waves पर नहीं · जोड़ने के लिए टैप करें',
+    mergeSuggestTitle: 'क्या {who} और {name} एक ही व्यक्ति हैं?',
+    mergeSuggestNo: 'एक ही नहीं',
     row: 'Waves यूज़र से जोड़ें',
     rowHint: 'बताएँ कि {name} असल में कौन है।',
     pickGroupBody: '{name} {n} ग्रुप में प्लेसहोल्डर है। हर ग्रुप अलग से जुड़ता है: एक चुनें, फिर बाकी के लिए लौटें।',
@@ -38609,6 +38650,8 @@ const ar: UiStrings = {
       notFound: 'حُذف شيء مرتبط بهذا التغيير، لذا لا يمكن حفظه.',
       conflict: 'عدّل شخص آخر هذا في الوقت نفسه. راجعه وحاول مجدداً.',
       guestExpired: 'انتهت فترتك التجريبية كضيف. أنشئ حساباً لمواصلة الحفظ.',
+      memberLeft:
+        'غادر أحد أطراف هذا التقسيم المجموعة، لذلك لم يُحفظ هذا التغيير. تخلَّ عنه ثم كرّره مع من بقي في المجموعة.',
       companySlot: 'الشركة الإضافية تحتاج اشتراكاً خاصاً بها. تخلَّ عن هذه ثم اشترك من إضافة شركة.',
       generic: 'تعذّر حفظ هذا التغيير. راجعه أو تجاهله.',
     },
@@ -43874,6 +43917,9 @@ const ar: UiStrings = {
     draftRestored: 'تمت استعادة ما كتبته',
     draftDiscard: 'تجاهل',
     sameSplitAsLastTime: 'نفس تقسيم المرة السابقة',
+    leftNotIncluded: 'غادر {name} المجموعة، لذلك لم يعد ضمن التقسيم.',
+    leftRecheckAmounts: 'غادر {name} المجموعة. راجع المبالغ ثم احفظ مرة أخرى.',
+    leftOutAfterSync: 'تم استبعاد شخص غادر المجموعة من تقسيم مصروف حفظته.',
     resetLastSplit: 'إعادة ضبط',
     edit: 'تعديل المصروف',
     chooseWhoPaid: 'اختر من دفع',
@@ -45926,6 +45972,7 @@ const ar: UiStrings = {
     waitingBody:
       'على أحد القائمين على {group} أن يؤكّد أنك {name}. ستُخبَر بالنتيجة في الحالتين — ولم يتغيّر شيء في المجموعة بعد.',
     joinAsNewInstead: 'انضم بصفتك شخصًا جديدًا',
+    imNew: 'أنا جديد',
     requestsTitle: 'في انتظار الانضمام',
     saysTheyAre: 'يقول {who} إنه {name}',
     approve: 'تأكيد',
@@ -45948,6 +45995,9 @@ const ar: UiStrings = {
     theyHaveHistory: 'لديه مصروفات في هذه المجموعة باسمه بالفعل، لذا لا يمكن دمج الاثنين.',
   },
   link: {
+    placeholderTap: 'ليس على Waves بعد · اضغط للربط',
+    mergeSuggestTitle: 'هل {who} هو نفسه {name}؟',
+    mergeSuggestNo: 'ليس نفس الشخص',
     row: 'ربط بمستخدم Waves',
     rowHint: 'قل من هو {name} فعلًا.',
     pickGroupBody:
