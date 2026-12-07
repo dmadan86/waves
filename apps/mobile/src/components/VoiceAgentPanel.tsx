@@ -14,9 +14,14 @@
 import { useCallback, useEffect, useMemo, useRef, useState, type ReactNode } from 'react';
 import { randomUUID } from 'expo-crypto';
 import Ionicons from '@expo/vector-icons/Ionicons';
-import { View } from 'react-native';
+import { Pressable, View } from 'react-native';
 
-import { materialiseGroups, materialiseMembers, type VoiceAgentAction } from '@waves/core';
+import {
+  defaultMatchIndex,
+  materialiseGroups,
+  materialiseMembers,
+  type VoiceAgentAction,
+} from '@waves/core';
 import { sanitiseMinorInput } from '@waves/core';
 import { Card, Divider, IconButton, iconSize, Text, useTheme } from '@waves/ui';
 
@@ -30,6 +35,10 @@ import { VoiceTypedAnswer } from '@/components/VoiceTypedAnswer';
 import { VoiceConfirmCard } from '@/components/VoiceConfirmCard';
 import { AssistantSavedBar, type SavedBarEvent } from '@/components/AssistantSavedBar';
 import { VoiceFollowUps } from '@/components/VoiceFollowUps';
+import { PickChip } from '@/components/assistant/inline/PickChip';
+import { CurrencySheet } from '@/components/expense/CurrencySheet';
+import { DoneMoment } from '@/components/standard/DoneMoment';
+import { hapticSelect } from '@/lib/assistantHaptics';
 import { findHeardNames, swappedName } from '@/lib/voiceHeardPure';
 import { learnedForGroup, withAliases } from '@/lib/voiceNames';
 import { rememberNamePick, useVoiceNameMemory } from '@/lib/voiceNameStore';
@@ -54,10 +63,21 @@ import { agentFailureOf } from '@/lib/voiceAgentPure';
 import { clarifyOptionViews, otherGroupChoices, typedFollowUp } from '@/lib/voiceClarifyPure';
 import type { ConfirmableAction } from '@/lib/voiceConfirmPure';
 import {
+  actionLabel,
+  applyGroupEdit,
+  currencyShown,
   editedAction,
   listFooter,
+  personCandidates,
+  personView,
+  resolveGroupPeople,
+  replyAfter,
+  replyBefore,
   rowEditFrom,
   type CardStatus,
+  type GroupEdit,
+  type NextStep,
+  type PersonPick,
   type RowEdit,
 } from '@/lib/voiceAgentListPure';
 import type { AgentFailure } from '@/lib/voiceEnginePure';
@@ -173,6 +193,9 @@ export function useAgentLocalData(viewerId: string | null): AgentLocalData {
           name: member.profile?.display_name ?? member.ghost_name ?? '',
           isViewer: isViewer(member, viewerId),
           avatarUrl: member.profile?.avatar_url ?? null,
+          profileId: member.profile_id ?? null,
+          email: member.invite_email ?? null,
+          phone: member.invite_phone ?? null,
         })),
       });
     }
@@ -272,8 +295,36 @@ export function VoiceAgentPanel({
   // A hand-off the follow-ups did (a lend, a duplicate removed), so the bar can undo it.
   const [handoff, setHandoff] = useState<UndoEntry | null>(null);
 
+  // What was changed on a create-group card: its currency, and who each name is.
+  const [groupEdits, setGroupEdits] = useState<Record<string, GroupEdit>>({});
+  // The cards as they will run: a create-group card carries its picked currency and people.
+  const cards = useMemo(
+    () =>
+      (plan?.cards ?? []).map((card) =>
+        card.action.type === 'create_group'
+          ? { ...card, action: applyGroupEdit(card.action, groupEdits[card.key], local) }
+          : card,
+      ),
+    [plan, groupEdits, local],
+  );
+  const replyText = useMemo(
+    () => ({
+      createGroup: t.voiceScreen.replyCreateGroup,
+      createGroupSolo: t.voiceScreen.replyCreateGroupSolo,
+      one: t.voiceScreen.replyOne,
+      many: t.voice.replyMany,
+      and: t.voiceScreen.replyAnd,
+      doneGroup: t.voiceScreen.doneGroup,
+      doneExpense: t.voiceScreen.doneExpense,
+      donePayment: t.voiceScreen.donePayment,
+      doneMany: t.voice.doneMany,
+      done: t.voiceScreen.doneGeneric,
+    }),
+    [t],
+  );
+
   const toast = useToast();
-  const rows = (plan?.cards ?? []).map((card) => ({
+  const rows = cards.map((card) => ({
     problem: card.problem,
     status: statusOf(card.key),
   }));
@@ -333,7 +384,27 @@ export function VoiceAgentPanel({
           : footer.kind === 'add'
             ? {
                 primary: {
-                  label: footer.count > 1 ? t.voiceScreen.addAll : t.voiceScreen.addExpense,
+                  // Names what will really happen, from the parsed actions still to run.
+                  label: actionLabel(
+                    locale,
+                    cards
+                      .filter(
+                        (card) =>
+                          !card.problem &&
+                          (statusOf(card.key) === 'pending' || statusOf(card.key) === 'failed'),
+                      )
+                      .map((card) => card.action),
+                    {
+                      createGroup: t.voiceScreen.actCreateGroup,
+                      addExpense: t.voiceScreen.addExpense,
+                      recordPayment: t.voiceScreen.actRecordPayment,
+                      remind: t.voiceScreen.actRemind,
+                      addPerson: t.voiceScreen.actAddPerson,
+                      save: t.voiceScreen.actSave,
+                      doAll: t.voice.actDoAll,
+                      none: t.voiceScreen.actNone,
+                    },
+                  ),
                   disabled: footer.disabled,
                   onPress: () => setConfirmAllSeq((current) => current + 1),
                 },
@@ -468,24 +539,103 @@ export function VoiceAgentPanel({
       {finalTextAnswer ? renderAnswerFollowUps?.() : null}
 
       {/* A question open means nothing else is shown until it is answered. */}
-      {!plan.clarify && plan.cards.some((card) => statusOf(card.key) !== 'discarded') ? (
-        <Card padded={false} style={{ overflow: 'hidden' }}>
-          {plan.cards
-            .filter((card) => statusOf(card.key) !== 'discarded')
-            .map((card, index) => (
-              <View key={card.key}>
-                {index > 0 ? <Divider /> : null}
-                <AgentRow
-                  card={card}
-                  local={local}
-                  today={today}
-                  status={statusOf(card.key)}
-                  onStatus={(next) => setCardStatus(card.key, next)}
-                  confirmAllSeq={confirmAllSeq}
-                />
-              </View>
-            ))}
-        </Card>
+      {!plan.clarify && cards.some((card) => statusOf(card.key) !== 'discarded') ? (
+        <>
+          <ReplyLine
+            cards={cards.filter((card) => statusOf(card.key) !== 'discarded')}
+            statusOf={statusOf}
+            replyText={replyText}
+            onAnother={another(true)?.onPress}
+          />
+          <Card padded={false} style={{ overflow: 'hidden' }}>
+            {cards
+              .filter((card) => statusOf(card.key) !== 'discarded')
+              .map((card, index) => (
+                <View key={card.key}>
+                  {index > 0 ? <Divider /> : null}
+                  <AgentRow
+                    card={card}
+                    spoken={
+                      plan.cards.find((original) => original.key === card.key)?.action ??
+                      card.action
+                    }
+                    groupEdit={groupEdits[card.key]}
+                    onGroupEdit={(next) =>
+                      setGroupEdits((current) => ({ ...current, [card.key]: next }))
+                    }
+                    local={local}
+                    today={today}
+                    status={statusOf(card.key)}
+                    onStatus={(next) => setCardStatus(card.key, next)}
+                    confirmAllSeq={confirmAllSeq}
+                  />
+                </View>
+              ))}
+          </Card>
+        </>
+      ) : null}
+    </View>
+  );
+}
+
+/**
+ * The one assistant-style line above the cards: what is about to happen, in plain
+ * words; once everything has run, "Done — …" with the next steps as chips.
+ */
+function ReplyLine({
+  cards,
+  statusOf,
+  replyText,
+  onAnother,
+}: {
+  cards: readonly AgentCard[];
+  statusOf: (key: string) => CardStatus;
+  replyText: Parameters<typeof replyBefore>[2];
+  onAnother?: () => void;
+}) {
+  const theme = useTheme();
+  const { t, locale } = useStrings();
+  const settled = cards.every((card) => statusOf(card.key) === 'done');
+  if (!settled) {
+    const text = replyBefore(
+      locale,
+      cards
+        .filter((card) => !card.problem && statusOf(card.key) !== 'done')
+        .map((card) => card.action),
+      replyText,
+    );
+    return text ? <Text variant="subheading">{text}</Text> : null;
+  }
+  const actions = cards.map((card) => card.action);
+  const { text, steps } = replyAfter(locale, actions, replyText);
+  const labels: Record<NextStep, string> = {
+    addFirstExpense: t.voiceScreen.stepAddFirstExpense,
+    addAnother: t.voiceScreen.addAnother,
+  };
+  // Both steps speak the next sentence on this same screen: no route jump.
+  const offered = onAnother ? steps : [];
+  return (
+    <View style={{ gap: theme.spacing.sm }}>
+      <View style={{ flexDirection: 'row', alignItems: 'center', gap: theme.spacing.sm }}>
+        <DoneMoment size={iconSize.md} />
+        <Text variant="subheading" style={{ flex: 1 }}>
+          {text}
+        </Text>
+      </View>
+      {offered.length > 0 ? (
+        <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: theme.spacing.sm }}>
+          {offered.map((step) => (
+            <PickChip
+              key={step}
+              selected={false}
+              label={labels[step]}
+              onPress={() => {
+                hapticSelect();
+                onAnother?.();
+              }}
+            />
+          ))}
+        </View>
       ) : null}
     </View>
   );
@@ -609,6 +759,9 @@ function ConfirmExpense({
  */
 function AgentRow({
   card,
+  spoken,
+  groupEdit,
+  onGroupEdit,
   local,
   today,
   status,
@@ -616,6 +769,10 @@ function AgentRow({
   confirmAllSeq,
 }: {
   card: AgentCard;
+  /** The action as heard, before a create-group card's picks were applied. */
+  spoken: VoiceAgentAction;
+  groupEdit?: GroupEdit;
+  onGroupEdit: (next: GroupEdit) => void;
   local: AgentLocalData;
   today: string;
   status: CardStatus;
@@ -709,8 +866,14 @@ function AgentRow({
               : GroupType.Other) as GroupType,
             currency: action.currency,
           });
-          for (const name of action.memberNames) {
-            if (name.trim()) await addGhost.mutateAsync(name.trim());
+          // A person already on Waves is added as themselves, a matched placeholder
+          // keeps its contact; only "new" is a bare placeholder.
+          for (const person of resolveGroupPeople(
+            spoken.type === 'create_group' ? spoken.memberNames : action.memberNames,
+            groupEdit,
+            local,
+          )) {
+            if (person.name) await addGhost.mutateAsync(person);
           }
           break;
 
@@ -782,6 +945,23 @@ function AgentRow({
     );
   }
 
+  if (action.type === 'create_group' && spoken.type === 'create_group') {
+    return (
+      <GroupCardRow
+        headline={card.segments[0] ?? ''}
+        action={action}
+        spoken={spoken.memberNames}
+        local={local}
+        edit={groupEdit}
+        onEdit={onGroupEdit}
+        locked={done || busy}
+        caption={caption?.text ?? null}
+        done={done}
+        onDiscard={() => onStatus('discarded')}
+      />
+    );
+  }
+
   const [headline, ...rest] = card.segments;
   return (
     <View style={{ minHeight: 48, flexDirection: 'row', alignItems: 'center' }}>
@@ -807,6 +987,135 @@ function AgentRow({
           <Ionicons name="close" size={iconSize.md} color={theme.color.textFaint} />
         </IconButton>
       )}
+    </View>
+  );
+}
+
+/**
+ * A create-group card: the name, a tappable currency, and each person with where
+ * they were matched from ("Joseph · from Goa trip") or "new". Tapping a person
+ * opens their matches in place, with "New person" last — one question at a time.
+ */
+function GroupCardRow({
+  headline,
+  action,
+  spoken,
+  local,
+  edit,
+  onEdit,
+  locked,
+  caption,
+  done,
+  onDiscard,
+}: {
+  headline: string;
+  action: Extract<VoiceAgentAction, { type: 'create_group' }>;
+  /** The names as heard. */
+  spoken: readonly string[];
+  local: AgentLocalData;
+  edit?: GroupEdit;
+  onEdit: (next: GroupEdit) => void;
+  locked: boolean;
+  caption: string | null;
+  done: boolean;
+  onDiscard: () => void;
+}) {
+  const theme = useTheme();
+  const { t, locale } = useStrings();
+  const [openIndex, setOpenIndex] = useState<number | null>(null);
+  const [pickingCurrency, setPickingCurrency] = useState(false);
+  const s = t.voiceScreen;
+
+  const pickFor = (index: number, candidates: ReturnType<typeof personCandidates>): PersonPick =>
+    edit?.picks && index in edit.picks
+      ? (edit.picks[index] ?? null)
+      : defaultMatchIndex(spoken[index] ?? '', candidates);
+  const setPick = (index: number, pick: PersonPick): void => {
+    hapticSelect();
+    onEdit({ ...edit, picks: { ...edit?.picks, [index]: pick } });
+    setOpenIndex(null);
+  };
+
+  return (
+    <View style={{ padding: theme.spacing.md, gap: theme.spacing.sm }}>
+      <View style={{ flexDirection: 'row', alignItems: 'center' }}>
+        <Text style={{ fontWeight: '600', flex: 1 }}>{headline}</Text>
+        {done ? (
+          <Ionicons name="checkmark-circle" size={iconSize.md} color={theme.color.brand} />
+        ) : locked ? null : (
+          <IconButton label={t.captures.delete} onPress={onDiscard}>
+            <Ionicons name="close" size={iconSize.md} color={theme.color.textFaint} />
+          </IconButton>
+        )}
+      </View>
+      <View style={{ flexDirection: 'row' }}>
+        <PickChip
+          selected={false}
+          icon="cash-outline"
+          label={currencyShown(locale, action.currency)}
+          disabled={locked}
+          onPress={() => setPickingCurrency(true)}
+        />
+      </View>
+      {spoken.map((name, index) => {
+        const candidates = personCandidates(name, local);
+        const view = personView(name, candidates, pickFor(index, candidates), {
+          from: s.personFrom,
+          isNew: s.personNew,
+        });
+        return (
+          <View key={`${name}-${index}`} style={{ gap: theme.spacing.xs }}>
+            <Pressable
+              accessibilityRole="button"
+              accessibilityLabel={`${view.name}, ${view.note}`}
+              disabled={locked || view.choices === 0}
+              onPress={() => setOpenIndex(openIndex === index ? null : index)}
+              style={{ minHeight: 44, flexDirection: 'row', alignItems: 'center', gap: 6 }}
+            >
+              <Ionicons name="person-outline" size={iconSize.sm} color={theme.color.textFaint} />
+              <Text>{view.name}</Text>
+              <Text variant="caption" tone="muted">
+                · {view.note}
+              </Text>
+              {view.choices > 0 && !locked ? (
+                <Ionicons name="chevron-down" size={iconSize.sm} color={theme.color.textFaint} />
+              ) : null}
+            </Pressable>
+            {openIndex === index && !locked ? (
+              <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: theme.spacing.sm }}>
+                {candidates.map((candidate, at) => (
+                  <PickChip
+                    key={candidate.name}
+                    selected={pickFor(index, candidates) === at}
+                    label={`${candidate.name} · ${s.personFrom.replace('{group}', candidate.from)}`}
+                    onPress={() => setPick(index, at)}
+                  />
+                ))}
+                <PickChip
+                  selected={pickFor(index, candidates) === null}
+                  label={s.personNewPerson}
+                  onPress={() => setPick(index, null)}
+                />
+              </View>
+            ) : null}
+          </View>
+        );
+      })}
+      {caption ? (
+        <Text variant="caption" tone="negative">
+          {caption}
+        </Text>
+      ) : null}
+      {pickingCurrency ? (
+        <CurrencySheet
+          value={action.currency}
+          onPick={(code) => {
+            onEdit({ ...edit, currency: code });
+            setPickingCurrency(false);
+          }}
+          onClose={() => setPickingCurrency(false)}
+        />
+      ) : null}
     </View>
   );
 }

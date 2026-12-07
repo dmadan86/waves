@@ -20,6 +20,7 @@ export * from './sync/index';
 export * from './receipt/index';
 export * from './category/index';
 export * from './group/index';
+export * from './people/nameMatch';
 export * from './flags/index';
 export * from './notifications/index';
 export * from './sms/index';
