@@ -1,5 +1,13 @@
 # Launch log, Dec 2026
 
+## Mon 7 Dec 2026, session moved to the Windows machine (written ~18:45 IST)
+
+- **Show HN (Tue 8 Dec) readiness, checked on prod (read-only):** the demo guard is live (6 triggers: group_members, invites, profiles, two_step_secrets, api_apps, auth.users). Demo account wavesapp.hq+demo-hn@gmail.com exists and is flagged in `public_demo_accounts` ("Show HN demo"). The nightly Demo reset workflow ran green at 07:32 IST today. Left for the owner: sign in once at https://app.wavs.co.in with the demo login and look around.
+- **X posting job stopped:** the last queue post was BIZ1L at 15:25. Rows R1 (Reddit, 10:20), R2 (Reddit, 11:40) and #8 (16:20) are overdue and unposted. The job ran in the old session; this machine has no browser connected yet.
+- **Meme rows held:** #1, #3, #11, #12, #15 in `x-queue-dec-6-9.md` set to `held`; calm replacements 1r/3r/11r/12r/15r added as `draft`.
+- **Drafted, not sent:** pitch emails to StartupFeed, Indian Startup News, Apptisan, BestStartup.in (`pitch-emails-2026-12-07.md`); X and Reddit reply drafts plus the @heysatya_ reply relayed by another session (`reply-drafts-2026-12-07.md`).
+- **Peerlist (planned for today):** not launched; needs the owner's own verified profile.
+
 ## End of day, Fri 4 Dec 2026 (PH launch day), written 22:35 IST
 
 - **Product Hunt:** 1 point, daily rank #366 (weekly #2946). No community comments; only our pinned maker comment, so nothing to reply to. Shoutouts added (Supabase, Expo, Claude, Vercel, RevenueCat). The launch-day rank was not good news, so no "thank you, we're #N" post.
