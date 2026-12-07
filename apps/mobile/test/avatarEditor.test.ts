@@ -23,7 +23,8 @@ vi.mock('@/i18n', () => ({
     t: {
       couldNotSave: 'Could not save',
       account: {
-        yourPhoto: 'Your photo',
+        updatePhoto: 'Update photo',
+        updatePhotoBody: 'Choose how you want to add your photo.',
         takeNewPhoto: 'Take a photo',
         chooseFromLibrary: 'Choose from library',
         removePhoto: 'Remove photo',
@@ -53,14 +54,14 @@ describe('avatarPhotoActions', () => {
     // hunt for the camera door that the sheet says should exist.
     expect(avatarPhotoActions(labels, false)).toEqual([
       { id: 'camera', label: 'Take a photo', icon: 'camera-outline' },
-      { id: 'library', label: 'Choose from library', icon: 'images-outline' },
+      { id: 'library', label: 'Choose from library', icon: 'image-outline' },
     ]);
   });
 
   it('adds the destructive remove row only when there is a stored photo to remove', () => {
     expect(avatarPhotoActions(labels, true)).toEqual([
       { id: 'camera', label: 'Take a photo', icon: 'camera-outline' },
-      { id: 'library', label: 'Choose from library', icon: 'images-outline' },
+      { id: 'library', label: 'Choose from library', icon: 'image-outline' },
       {
         id: 'remove',
         label: 'Remove photo',
@@ -95,14 +96,18 @@ describe('useAvatarEditor', () => {
   it('asks where the photo comes from, offering remove only when there is one', async () => {
     await openAndChoose(null);
     expect(h.choose).toHaveBeenCalledWith({
-      title: 'Your photo',
+      title: 'Update photo',
+      body: 'Choose how you want to add your photo.',
+      layout: 'tiles',
       options: avatarPhotoActions(labels, true),
     });
 
     h.profile = { id: 'p1', avatar_url: null };
     await openAndChoose(null);
     expect(h.choose).toHaveBeenLastCalledWith({
-      title: 'Your photo',
+      title: 'Update photo',
+      body: 'Choose how you want to add your photo.',
+      layout: 'tiles',
       options: avatarPhotoActions(labels, false),
     });
   });

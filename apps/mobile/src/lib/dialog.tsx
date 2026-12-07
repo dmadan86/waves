@@ -174,6 +174,13 @@ export interface ChooseOptions {
   readonly body?: string;
   readonly options: readonly ChooseOption[];
   readonly cancelLabel?: string;
+  /**
+   * `tiles` draws the non-destructive options as big side-by-side tiles (icon
+   * over label) with any destructive option as a red row beneath them, and the
+   * way out as an outlined full-width button. For a short menu of equal peers
+   * — the profile photo's camera and gallery. Rows when left out.
+   */
+  readonly layout?: 'tiles';
 }
 
 /**
@@ -319,6 +326,7 @@ export function DialogProvider({ children }: { children: ReactNode }) {
     };
 
     const choose = async (options: ChooseOptions): Promise<string | null> => {
+      const tiles = options.layout === 'tiles';
       const choice = await ask({
         title: options.title,
         body: options.body,
@@ -332,8 +340,14 @@ export function DialogProvider({ children }: { children: ReactNode }) {
             label: option.label,
             icon: option.icon,
             tone: option.tone === 'danger' ? ('dangerQuiet' as const) : ('quiet' as const),
+            // A destructive option is never a tile: it stays a red row, apart.
+            ...(tiles && option.tone !== 'danger' ? { tile: true } : {}),
           })),
-          { id: DIALOG_CANCEL, label: options.cancelLabel ?? t.common.cancel, tone: 'ghost' },
+          {
+            id: DIALOG_CANCEL,
+            label: options.cancelLabel ?? t.common.cancel,
+            tone: tiles ? 'outline' : 'ghost',
+          },
         ],
       });
       // Cancel, a dismissal and a refusal are the same answer to a menu, and a

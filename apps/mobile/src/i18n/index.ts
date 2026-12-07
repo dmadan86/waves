@@ -1631,7 +1631,10 @@ export interface UiStrings {
     guestAccount: string;
     guestAccountBody: string;
     addYourDetails: string;
-    yourPhoto: string;
+    /** Title of the sheet that changes your profile photo. */
+    updatePhoto: string;
+    /** The line under it: the sheet offers ways to add one. */
+    updatePhotoBody: string;
     chooseNewPhoto: string;
     /** Take a new one with the camera, rather than picking a saved one. */
     takeNewPhoto: string;
@@ -11439,10 +11442,11 @@ const en: UiStrings = {
     guestAccountBody:
       'Everything you have entered is already saved and yours. Add an email or phone number whenever you want to reach it from another phone — it keeps this account rather than starting a new one.',
     addYourDetails: 'Add your details',
-    yourPhoto: 'Your photo',
+    updatePhoto: 'Update photo',
+    updatePhotoBody: 'Choose how you want to add your photo.',
     chooseNewPhoto: 'Choose a new one',
     takeNewPhoto: 'Take a photo',
-    chooseFromLibrary: 'Choose from library',
+    chooseFromLibrary: 'Choose from gallery',
     removePhoto: 'Remove photo',
     howPeoplePayYou: 'How people pay you',
     yourRailDetails: 'Your {rail} details',
@@ -20688,7 +20692,8 @@ const ta: UiStrings = {
     guestAccountBody:
       'நீங்கள் சேர்த்தவை அனைத்தும் ஏற்கனவே சேமிக்கப்பட்டு உங்களுடையவை. வேறு ஃபோனிலிருந்து அணுக விரும்பும்போது மின்னஞ்சலையோ தொலைபேசி எண்ணையோ சேர்க்கவும் — புதிய கணக்கு தொடங்காமல் இதே கணக்கு தொடரும்.',
     addYourDetails: 'உங்கள் விவரங்களைச் சேர்',
-    yourPhoto: 'உங்கள் புகைப்படம்',
+    updatePhoto: 'புகைப்படத்தைப் புதுப்பி',
+    updatePhotoBody: 'உங்கள் புகைப்படத்தை எப்படிச் சேர்க்க விரும்புகிறீர்கள் என்பதைத் தேர்ந்தெடுக்கவும்.',
     chooseNewPhoto: 'புதிதாக ஒன்றைத் தேர்ந்தெடு',
     takeNewPhoto: 'புகைப்படம் எடு',
     chooseFromLibrary: 'கேலரியில் இருந்து தேர்ந்தெடு',
@@ -29995,7 +30000,8 @@ const hi: UiStrings = {
     guestAccountBody:
       'आपने जो कुछ जोड़ा है वह पहले ही सेव है और आपका है। जब भी किसी दूसरे फ़ोन से पहुँचना हो, ईमेल या फ़ोन नंबर जोड़ लें — इससे नया खाता नहीं बनता, यही खाता बना रहता है।',
     addYourDetails: 'अपनी जानकारी जोड़ें',
-    yourPhoto: 'आपकी फ़ोटो',
+    updatePhoto: 'फ़ोटो बदलें',
+    updatePhotoBody: 'चुनें कि आप अपनी फ़ोटो कैसे जोड़ना चाहते हैं।',
     chooseNewPhoto: 'नई चुनें',
     takeNewPhoto: 'फ़ोटो लें',
     chooseFromLibrary: 'गैलरी से चुनें',
@@ -39249,7 +39255,8 @@ const ar: UiStrings = {
     guestAccountBody:
       'كل ما أدخلته محفوظ بالفعل وهو ملكك. أضف بريدًا إلكترونيًا أو رقم هاتف متى أردت الوصول إليه من هاتف آخر — سيحتفظ بهذا الحساب بدل أن يبدأ حسابًا جديدًا.',
     addYourDetails: 'أضف بياناتك',
-    yourPhoto: 'صورتك',
+    updatePhoto: 'تحديث الصورة',
+    updatePhotoBody: 'اختر طريقة إضافة صورتك.',
     chooseNewPhoto: 'اختر صورة جديدة',
     takeNewPhoto: 'التقط صورة',
     chooseFromLibrary: 'اختر من المعرض',

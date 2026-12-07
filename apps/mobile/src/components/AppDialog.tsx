@@ -47,6 +47,7 @@ import {
   AccessibilityInfo,
   ActivityIndicator,
   Image,
+  Pressable,
   ScrollView,
   useWindowDimensions,
   View,
@@ -61,6 +62,7 @@ import {
   Row,
   Sheet,
   Text,
+  useSingleAction,
   useTheme,
   type ButtonVariant,
 } from '@waves/ui';
@@ -146,12 +148,75 @@ function variantFor(action: DialogAction, illustrated = false): ButtonVariant {
     case 'quiet':
       return 'secondary';
     case 'ghost':
+    case 'outline':
+      // The border is added where the button is drawn; the design system has
+      // no outlined variant and one sheet is not a reason to grow one.
       return 'ghost';
     case 'primary':
     default:
       // An illustrated dialog asks in the brand colour, as its mockup does.
       return illustrated ? 'brand' : 'primary';
   }
+}
+
+/**
+ * One big option in a tiled menu: the glyph on top in the brand colour, the
+ * label centred and bold beneath it, on a soft brand ground with a thin edge.
+ *
+ * Two of these side by side is what the photo sheet asks: "Take a photo" and
+ * "Choose from gallery" are the same decision with two doors, and two equal
+ * squares say so before either label is read. Laid out in a `row`, so in a
+ * right-to-left language the pair mirrors with no help from here.
+ */
+function DialogTile({
+  action,
+  disabled,
+  onPress,
+}: {
+  action: DialogAction;
+  disabled: boolean;
+  onPress: () => void;
+}) {
+  const theme = useTheme();
+  const press = useSingleAction(onPress);
+  return (
+    <Pressable
+      accessibilityRole="button"
+      accessibilityLabel={action.label}
+      accessibilityState={{ disabled }}
+      disabled={disabled}
+      onPress={press}
+      style={({ pressed }) => ({
+        flex: 1,
+        alignItems: 'center',
+        justifyContent: 'center',
+        gap: theme.spacing.sm,
+        minHeight: 112,
+        paddingVertical: theme.spacing.lg,
+        paddingHorizontal: theme.spacing.md,
+        borderRadius: theme.radius.lg,
+        borderWidth: 1,
+        borderColor: theme.color.border,
+        backgroundColor: theme.color.brandSoft,
+        opacity: disabled ? 0.45 : pressed ? 0.8 : 1,
+      })}
+    >
+      {action.icon ? (
+        <Ionicons
+          name={action.icon as keyof typeof Ionicons.glyphMap}
+          size={iconSize.huge}
+          color={theme.color.brand}
+        />
+      ) : null}
+      <Text
+        variant="subheading"
+        numberOfLines={2}
+        style={{ textAlign: 'center', fontWeight: '700' }}
+      >
+        {action.label}
+      </Text>
+    </Pressable>
+  );
 }
 
 /**
@@ -178,6 +243,10 @@ function DialogContent({
   const rows = request.rows ?? [];
   const art = request.art;
   const centred = art !== undefined;
+  // A tiled menu draws its peers as a row of tiles and everything else — the
+  // destructive row, the way out — as full-width buttons beneath.
+  const tiles = request.actions.filter((action) => action.tile === true);
+  const doors = request.actions.filter((action) => action.tile !== true);
 
   /**
    * Say what is being asked, once, when it arrives.
@@ -293,8 +362,21 @@ function DialogContent({
         ) : null}
       </ScrollView>
 
+      {tiles.length > 0 ? (
+        <View style={{ flexDirection: 'row', gap: theme.spacing.md, marginTop: theme.spacing.lg }}>
+          {tiles.map((action) => (
+            <DialogTile
+              key={action.id}
+              action={action}
+              disabled={busy}
+              onPress={() => onChoose(action.id)}
+            />
+          ))}
+        </View>
+      ) : null}
+
       <View style={{ gap: theme.spacing.sm, marginTop: theme.spacing.lg }}>
-        {request.actions.map((action) => (
+        {doors.map((action) => (
           <Button
             key={action.id}
             label={action.label}
@@ -325,6 +407,11 @@ function DialogContent({
               ) : undefined
             }
             fullWidth
+            style={
+              action.tone === 'outline'
+                ? { borderWidth: 1, borderColor: theme.color.border }
+                : undefined
+            }
             onPress={() => onChoose(action.id)}
           />
         ))}

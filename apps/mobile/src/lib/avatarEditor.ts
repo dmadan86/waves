@@ -78,17 +78,21 @@ export function useAvatarEditor(): AvatarEditor {
   /**
    * The sheet: where the photo comes from, and how to take it away.
    *
-   * The camera and the library are separate rows because a profile photo is
+   * The camera and the library are separate doors because a profile photo is
    * usually taken there and then, and one vague "choose a new one" makes
    * somebody open a picker to find out it was not the door they wanted. Each
-   * row carries a glyph, which is what lets three short rows be told apart
-   * without reading all three, and the row that takes something away carries a
-   * red one — so it reads as destructive before the words do.
+   * door carries a glyph, which is what lets them be told apart without
+   * reading them, and the row that takes something away carries a red one — so
+   * it reads as destructive before the words do.
    */
   const open = useCallback((): void => {
     void (async () => {
       const picked = (await choose({
-        title: t.account.yourPhoto,
+        title: t.account.updatePhoto,
+        body: t.account.updatePhotoBody,
+        // Camera and gallery as two big tiles side by side; remove, when there
+        // is a photo to remove, stays a red row beneath them.
+        layout: 'tiles',
         options: avatarPhotoActions(t.account, Boolean(profile?.avatar_url)),
       })) as AvatarPhotoAction | null;
       if (picked === 'camera') await choosePhoto('camera');

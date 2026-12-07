@@ -8,7 +8,13 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 
 import { DialogProvider, isUnasked, useDialog } from '../src/lib/dialog';
-import { DIALOG_CANCEL, DIALOG_CONFIRM, DIALOG_UNASKED } from '../src/lib/dialogQueue';
+import {
+  DIALOG_CANCEL,
+  DIALOG_CONFIRM,
+  DIALOG_UNASKED,
+  presentationFor,
+  type DialogRequest,
+} from '../src/lib/dialogQueue';
 import { findOne, firstProvider, renderHook, type FakeElement } from './support/fakeReact';
 
 vi.mock('react', async () => (await import('./support/fakeReact')).reactModule());
@@ -21,7 +27,7 @@ vi.mock('@/i18n', () => ({
 type Dialog = ReturnType<typeof useDialog>;
 type Slot = {
   id: number;
-  request: { title: string; actions: { id: string; label: string; tone: string; icon?: string }[] };
+  request: DialogRequest;
 };
 
 function mount() {
@@ -145,6 +151,35 @@ describe('choose', () => {
     surface().onChoose(surface().slot!.id, surface().slot!.request.actions[1]!.id);
     await vi.advanceTimersByTimeAsync(800 + 60);
     await expect(picked).resolves.toBe('delete');
+  });
+
+  it('draws peers as tiles, keeps the destructive one a row, and still waits for the sheet', async () => {
+    const { value, surface } = mount();
+    const picked = value().choose({
+      title: 'Update photo',
+      body: 'Choose how you want to add your photo.',
+      layout: 'tiles',
+      options: [
+        { id: 'camera', label: 'Take a photo', icon: 'camera-outline' },
+        { id: 'library', label: 'Choose from gallery', icon: 'image-outline' },
+        { id: 'remove', label: 'Remove photo', tone: 'danger' as const },
+      ],
+    });
+    const request = surface().slot!.request;
+    expect(request.body).toBe('Choose how you want to add your photo.');
+    expect(request.actions.map((a) => [a.tone, a.tile === true])).toEqual([
+      ['quiet', true],
+      ['quiet', true],
+      ['dangerQuiet', false],
+      ['outline', false],
+    ]);
+    expect(presentationFor(request)).toBe('sheet');
+
+    surface().onChoose(surface().slot!.id, request.actions[1]!.id);
+    await vi.advanceTimersByTimeAsync(300);
+    surface().onClosed();
+    await vi.advanceTimersByTimeAsync(60);
+    await expect(picked).resolves.toBe('library');
   });
 
   it('returns null for the cancel door', async () => {
