@@ -546,10 +546,11 @@ function MoneyLink({
   onPress: () => void;
 }) {
   const theme = useTheme();
+  const { t } = useStrings();
   return (
     <Pressable
       accessibilityRole="button"
-      accessibilityLabel={amount === null ? `${label}, add` : `${label}, ${amount}`}
+      accessibilityLabel={amount === null ? `${label}, ${t.add}` : `${label}, ${amount}`}
       onPress={onPress}
       hitSlop={8}
       style={({ pressed }) => ({ opacity: pressed ? 0.6 : 1 })}
