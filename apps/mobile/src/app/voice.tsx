@@ -850,7 +850,7 @@ export default function VoiceScreen() {
   const [batchEditing, setBatchEditing] = useState<'all' | string | null>(null);
   // Never draw a phase that has nothing to show: it would be a blank screen.
   const phase = drawablePhase(rawPhase, {
-    drafts: drafts.length,
+    drafts: allDrafts.length,
     answer: answer !== null,
     saved: savedResult !== null,
     agent: agentSession !== null,
@@ -1308,6 +1308,8 @@ export default function VoiceScreen() {
       return;
     }
     setDrafts((current) => [...current, ...toDrafts(result)]);
+    // A payer or split set on the one expense stays on it (its own split), not on the new ones too.
+    setWhoEdit((current) => (current?.picks ? { picks: current.picks } : null));
     if (result.peopleText) setVoicePeopleText(result.peopleText);
     if (result.splitCount !== null) setVoiceSplitCount(result.splitCount);
     if (result.expenseDate) setVoiceExpenseDate(result.expenseDate);
@@ -2644,7 +2646,10 @@ export default function VoiceScreen() {
         // The same checks Add expense makes: the payers add up to the total and
         // so do the shares; anything else throws instead of being queued.
         // A split set in the sheet for this one expense wins over the review's plan.
-        const own = dest.kind === 'existing' ? draftSplitFor(draftSplits, draft.key, amount) : null;
+        const own =
+          dest.kind === 'existing'
+            ? draftSplitFor(draftSplits, draft.key, amount, dest.groupId)
+            : null;
         const { payers, expectedShares } = voiceExpenseAmounts({
           expenseId,
           amount,
@@ -2868,16 +2873,23 @@ export default function VoiceScreen() {
     : splitCurrency;
   const splitTargetAmount = splitTarget ? toMinor(splitTarget.amount, splitTargetCurrency) : null;
   const splitOwn =
-    splitTarget && allDrafts.length > 1
-      ? draftSplitFor(draftSplits, splitTarget.key, splitTargetAmount)
+    splitTarget && dest.kind === 'existing'
+      ? draftSplitFor(draftSplits, splitTarget.key, splitTargetAmount, dest.groupId)
       : null;
   const splitNextKey =
     splitTarget && allDrafts.length > 1
       ? nextUneditedKey(
-          drafts.map((draft) => draft.key),
+          drafts.filter((draft) => draftMinor(draft) !== null).map((draft) => draft.key),
           new Set(
             drafts
-              .filter((draft) => draftSplitFor(draftSplits, draft.key, draftMinor(draft)))
+              .filter((draft) =>
+                draftSplitFor(
+                  draftSplits,
+                  draft.key,
+                  draftMinor(draft),
+                  dest.kind === 'existing' ? dest.groupId : undefined,
+                ),
+              )
               .map((draft) => draft.key),
           ),
           splitTarget.key,
@@ -3721,7 +3733,10 @@ export default function VoiceScreen() {
                         paidBy={
                           canEditSplit
                             ? {
-                                value: splitProps?.paidBy ?? payerName ?? t.voice.youLabel,
+                                value:
+                                  Object.keys(draftSplits).length > 0
+                                    ? t.voiceScreen.splitCustom
+                                    : (splitProps?.paidBy ?? payerName ?? t.voice.youLabel),
                                 onPress: () => openSplit('payer'),
                               }
                             : undefined
@@ -4219,12 +4234,11 @@ export default function VoiceScreen() {
             splitTargetCurrency,
           )}
           onApply={(result) => {
-            if (allDrafts.length > 1) {
-              setDraftSplits((current) => ({
-                ...current,
-                [splitTarget.key]: { ...result, amount: splitTargetAmount },
-              }));
-            } else {
+            setDraftSplits((current) => ({
+              ...current,
+              [splitTarget.key]: { ...result, amount: splitTargetAmount, groupId: dest.groupId },
+            }));
+            if (allDrafts.length === 1) {
               editWho({
                 payerId: result.payerId,
                 payers: result.payers,

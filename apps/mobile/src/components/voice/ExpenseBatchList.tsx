@@ -241,7 +241,7 @@ export function ExpenseBatchList({
                     onEditRow(menuRow.key);
                   },
                 },
-                ...(onSplit
+                ...(onSplit && menuRow.included
                   ? [
                       {
                         icon: 'people-outline' as const,

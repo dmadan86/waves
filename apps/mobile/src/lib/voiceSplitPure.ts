@@ -111,6 +111,8 @@ export interface DraftSplit {
   payers: Record<string, bigint>;
   params: SplitParams;
   participants: string[];
+  /** The group it was set for: a split never follows an expense to another group. */
+  groupId: string;
 }
 
 /**
@@ -121,9 +123,12 @@ export function draftSplitFor(
   splits: Readonly<Record<string, DraftSplit>>,
   key: string,
   amount: bigint | null,
+  groupId: string | undefined,
 ): DraftSplit | null {
   const found = splits[key];
-  return found && amount !== null && found.amount === amount ? found : null;
+  return found && amount !== null && found.amount === amount && found.groupId === groupId
+    ? found
+    : null;
 }
 
 /**

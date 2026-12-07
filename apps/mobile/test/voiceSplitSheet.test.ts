@@ -78,12 +78,14 @@ describe('a split saved on one draft', () => {
     payers: { you: 50000n },
     params: { kind: 'equal' } as SplitParams,
     participants: people,
+    groupId: 'g1',
   };
   it('applies to its own draft at the same amount only', () => {
-    expect(draftSplitFor({ a: split }, 'a', 50000n)).toBe(split);
-    expect(draftSplitFor({ a: split }, 'a', 60000n)).toBeNull();
-    expect(draftSplitFor({ a: split }, 'b', 50000n)).toBeNull();
-    expect(draftSplitFor({ a: split }, 'a', null)).toBeNull();
+    expect(draftSplitFor({ a: split }, 'a', 50000n, 'g1')).toBe(split);
+    expect(draftSplitFor({ a: split }, 'a', 60000n, 'g1')).toBeNull();
+    expect(draftSplitFor({ a: split }, 'b', 50000n, 'g1')).toBeNull();
+    expect(draftSplitFor({ a: split }, 'a', null, 'g1')).toBeNull();
+    expect(draftSplitFor({ a: split }, 'a', 50000n, 'g2')).toBeNull();
   });
 });
 
