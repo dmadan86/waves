@@ -1,0 +1,56 @@
+<!doctype html><meta charset=utf-8>
+<style>
+@font-face{font-family:PJ;src:url(PlusJakartaSans-Medium.ttf);font-weight:500}
+@font-face{font-family:PJ;src:url(PlusJakartaSans-Bold.ttf);font-weight:700}
+@font-face{font-family:PJ;src:url(PlusJakartaSans-ExtraBold.ttf);font-weight:800}
+html,body{margin:0;background:#06142b}canvas{display:block}
+</style>
+<canvas id=c width=1080 height=1350></canvas>
+<script>
+// x-clip v2: pure function of time, seek(t) paints frame t. SPEC injected by xclip.mjs.
+// Design space is 1080x1350; taller canvases (h:1920) centre it, so content stays in y 100..1250 of design space = safe area.
+const S=window.SPEC,W=1080,H=S.h||1350,cv=document.getElementById('c');cv.height=H;const g=cv.getContext('2d'),DY=(H-1350)/2;
+const INK='#06142b',TX='#f2f7ff',AC='#4da3f5',FONT="PJ,'Apple Color Emoji',sans-serif";
+const clamp=(v,a=0,b=1)=>Math.min(b,Math.max(a,v));
+const eo=t=>1-Math.pow(1-clamp(t),3),eio=t=>{t=clamp(t);return t<.5?4*t*t*t:1-Math.pow(-2*t+2,3)/2};
+const back=t=>{t=clamp(t);const c=1.9;return 1+(c+1)*Math.pow(t-1,3)+c*Math.pow(t-1,2)};
+const TOTAL=8.0,END=1.0;
+const n=S.hook.length,CD=clamp(3.6/n,0.9,1.2),HOOK=n*CD,PAY=TOTAL-END-HOOK; // cards, then real-app payoff, then end card
+window.PLAN={cuts:[...S.hook.map((_,i)=>i*CD).slice(1),HOOK,TOTAL-END],total:TOTAL,payStart:HOOK,endStart:TOTAL-END,frames:Math.ceil(PAY*30)+3};
+const logo=new Image();logo.src='logo.png';const fr=new Image();let cur=-1;
+window.setFrame=async k=>{if(k===cur)return;cur=k;fr.src=S.frameDir+'/'+String(k).padStart(4,'0')+'.jpg';await fr.decode()};
+function words(s){const out=[];const re=/\*(.+?)\*|[^*]+/g;let m,glue=false;while((m=re.exec(s))){const k=m[1]!==undefined,t=k?m[1]:m[0];
+  t.split(/(\s+)/).forEach(p=>{if(!p)return;if(/^\s+$/.test(p)){glue=false;return}
+    if(glue&&out.length)out[out.length-1].w+=p;else out.push({w:p,k});glue=true})}return out}
+function fit(ws,maxW,maxLines){for(let size=150;size>=84;size-=4){g.font=`800 ${size}px ${FONT}`;const sp=g.measureText(' ').width;const lines=[[]];let cw=0,ok=true;
+  for(const o of ws){o.m=g.measureText(o.w).width;if(o.m>maxW){ok=false;break}const add=(lines[lines.length-1].length?sp:0)+o.m;if(cw+add>maxW){lines.push([o]);cw=o.m}else{lines[lines.length-1].push(o);cw+=add}}
+  if(ok&&lines.length<=maxLines)return{size,lines,sp}}
+  g.font=`800 84px ${FONT}`;return fit2(ws,maxW)}
+function fit2(ws,maxW){const size=84,sp=g.measureText(' ').width,lines=[[]];let cw=0;for(const o of ws){o.m=g.measureText(o.w).width;const add=(lines[lines.length-1].length?sp:0)+o.m;if(cw+add>maxW){lines.push([o]);cw=o.m}else{lines[lines.length-1].push(o);cw+=add}}return{size,lines,sp}}
+function bloom(x,y,r,a){const b=g.createRadialGradient(x,y,0,x,y,r);b.addColorStop(0,`rgba(77,163,245,${a})`);b.addColorStop(1,'rgba(77,163,245,0)');g.fillStyle=b;g.fillRect(-100,-300,W+200,H+600)}
+function bg(i){g.setTransform(1,0,0,1,0,0);g.globalAlpha=1;g.fillStyle=INK;g.fillRect(0,0,W,H);
+  const P=[[300,500],[800,900],[560,300],[250,1000]][i%4];g.save();g.translate(0,DY);bloom(P[0],P[1],760,0.34);bloom(1080-P[0],1350-P[1],560,0.14);g.restore()}
+function card(i,u){const ws=words(S.hook[i]),last=i===n-1;const f=fit(ws,930,3);
+  const lh=f.size*1.13,y0=675-(f.lines.length-1)*lh/2+f.size*0.34;let wi=0;
+  const sh=last?Math.exp(-u*9):0,dx=Math.sin(u*70)*20*sh,dy=Math.cos(u*83)*12*sh,punch=last?1+0.07*Math.exp(-u*12):1;
+  f.lines.forEach((L,li)=>{const tw=L.reduce((a,o)=>a+o.m,0)+f.sp*(L.length-1);let x=540-tw/2;
+    L.forEach(o=>{const p=(u-0.06*wi)/0.17,a=clamp(p*3),s=(0.5+0.5*back(p))*punch;const cx=x+o.m/2,cy=y0+li*lh-f.size*0.34;
+      g.save();g.translate(cx+dx,cy+dy);g.scale(s,s);g.globalAlpha=a;g.font=`800 ${f.size}px ${FONT}`;g.fillStyle=o.k?AC:TX;g.textAlign='center';g.textBaseline='alphabetic';g.fillText(o.w,0,f.size*0.34);g.restore();
+      x+=o.m+f.sp;wi++})})}
+function payoff(u){const a=0.35+0.65*eo(u/0.2);
+  const ws=words(S.caption);let f=fit(ws,940,1);if(f.size<76)f=fit(ws,940,2);const lh=f.size*1.1,b0=100+f.size*0.92;
+  f.lines.forEach((L,li)=>{const tw=L.reduce((s,o)=>s+o.m,0)+f.sp*(L.length-1);let x=540-tw/2;L.forEach((o,k)=>{const p=(u-0.04*k)/0.2;g.save();g.globalAlpha=0.4+0.6*clamp(p*3);g.translate(x+o.m/2,b0+li*lh);const s=0.6+0.4*back(p);g.scale(s,s);g.font=`800 ${f.size}px ${FONT}`;g.fillStyle=o.k?AC:TX;g.textAlign='center';g.fillText(o.w,0,0);g.restore();x+=o.m+f.sp})});
+  // real footage, cropped to the phone, as big as the safe area allows
+  const top=b0+(f.lines.length-1)*lh+66,PH=Math.min(996,1245-top),PW=PH*666/996,sc=(0.92+0.08*eo(u/0.3))*(1+0.03*clamp(u/PAY));
+  g.save();g.globalAlpha=a;g.translate(540,top+PH/2);g.scale(sc,sc);rr(-PW/2,-PH/2,PW,PH,34);g.save();g.clip();g.fillStyle='#fff';g.fillRect(-PW/2,-PH/2,PW,PH);if(fr.complete&&fr.naturalWidth)g.drawImage(fr,-PW/2,-PH/2,PW,PH);g.restore();g.strokeStyle='#35588c';g.lineWidth=3;rr(-PW/2,-PH/2,PW,PH,34);g.stroke();g.restore();
+  const fl=Math.exp(-u*14)*0.16;if(fl>0.01){g.fillStyle=`rgba(77,163,245,${fl})`;g.fillRect(-100,-300,W+200,H+600)}}
+function rr(x,y,w,h,r){g.beginPath();g.roundRect(x,y,w,h,r)}
+function endcard(u){const p=back(u/0.3),a=clamp(u/0.12);g.save();g.globalAlpha=a;g.translate(540,420);g.scale(p,p);rr(-140,-140,280,280,64);g.save();g.clip();g.drawImage(logo,-140,-140,280,280);g.restore();g.restore();
+  g.save();g.globalAlpha=clamp((u-0.1)/0.15);g.translate(540,760);const q=0.7+0.3*back((u-0.1)/0.3);g.scale(q,q);g.font=`800 170px ${FONT}`;g.fillStyle=TX;g.textAlign='center';g.fillText('Waves',0,0);g.restore();
+  g.font=`800 90px ${FONT}`;let sz=90;while(g.measureText(S.url).width>940){sz-=4;g.font=`800 ${sz}px ${FONT}`}
+  g.save();g.globalAlpha=clamp((u-0.2)/0.15);g.translate(540,890+(1-eo((u-0.2)/0.3))*30);g.fillStyle=AC;g.textAlign='center';g.fillText(S.url,0,0);g.restore()}
+window.ready=false;logo.onload=()=>document.fonts.load('800 20px PJ').then(()=>{window.ready=true});
+window.seek=function(t){
+  const i=Math.min(n-1,Math.floor(t/CD));bg(t<HOOK?i:t<TOTAL-END?5:6);g.save();g.translate(0,DY);
+  if(t<HOOK)card(i,t-i*CD);else if(t<TOTAL-END)payoff(t-HOOK);else endcard(t-(TOTAL-END));g.restore()};
+</script>

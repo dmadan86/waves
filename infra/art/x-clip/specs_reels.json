@@ -1,0 +1,120 @@
+[
+ {
+  "id": "BIZ1",
+  "out": "/Users/in45889244/madan/baaki/infra/art/videos/reels/BIZ1.mp4",
+  "hook": [
+   "Shoebox of *receipts*",
+   "Advances in someone's *memory*",
+   "One Excel only *Ramesh* gets",
+   "Staff snap. You *approve*. \ud83e\uddfe"
+  ],
+  "caption": "Staff snap. *One tap* to approve.",
+  "footage": {
+   "src": "/Users/in45889244/madan/baaki/infra/art/videos/companies-approvals.mp4",
+   "start": 2.0
+  },
+  "url": "wavs.co.in/companies",
+  "h": 1920
+ },
+ {
+  "id": "8",
+  "out": "/Users/in45889244/madan/baaki/infra/art/videos/reels/8.mp4",
+  "hook": [
+   "Roommate *maths*:",
+   "Netflix: shared.",
+   "The bill: *mine*.",
+   "Milk money: *cold case* \ud83e\udd5b"
+  ],
+  "caption": "*Say* it. Split *done*.",
+  "footage": {
+   "src": "/Users/in45889244/madan/baaki/infra/art/videos/personal-voice.mp4",
+   "start": 2.0
+  },
+  "url": "wavs.co.in",
+  "h": 1920
+ },
+ {
+  "id": "USD2",
+  "out": "/Users/in45889244/madan/baaki/infra/art/videos/reels/USD2.mp4",
+  "hook": [
+   "Roommate *math*:",
+   "Rent: $2,400. *Zero* drama.",
+   "$6 oat milk: *cold war* \ud83e\udd5b"
+  ],
+  "caption": "\"Oat milk 6.\" *Done*.",
+  "footage": {
+   "src": "/Users/in45889244/madan/baaki/infra/art/videos/home-offline-voice.mp4",
+   "start": 2.0
+  },
+  "url": "wavs.co.in",
+  "h": 1920
+ },
+ {
+  "id": "6",
+  "out": "/Users/in45889244/madan/baaki/infra/art/videos/reels/6.mp4",
+  "hook": [
+   "Goa plan status:",
+   "Year *4*.",
+   "Members: 9. Confirmed: *2*.",
+   "Tickets: *none*."
+  ],
+  "caption": "*Say* it. Split *done*.",
+  "footage": {
+   "src": "/Users/in45889244/madan/baaki/infra/art/videos/personal-voice.mp4",
+   "start": 2.0
+  },
+  "url": "wavs.co.in",
+  "h": 1920
+ },
+ {
+  "id": "12",
+  "out": "/Users/in45889244/madan/baaki/infra/art/videos/reels/12.mp4",
+  "hook": [
+   "Indian wedding trip *maths*",
+   "3 families. 2 cars.",
+   "1 *uncle* paid for everything.",
+   "\u2026and remembers *nothing*."
+  ],
+  "caption": "*Offline* too. Saved first.",
+  "footage": {
+   "src": "/Users/in45889244/madan/baaki/infra/art/videos/home-offline-sync.mp4",
+   "start": 2.0
+  },
+  "url": "wavs.co.in",
+  "h": 1920
+ },
+ {
+  "id": "GBP1",
+  "out": "/Users/in45889244/madan/baaki/infra/art/videos/reels/GBP1.mp4",
+  "hook": [
+   "Hen do in *Lisbon*.",
+   "8 people. \u00a3180 each.",
+   "Then: *\u20ac9* cocktails\u2026",
+   "Who paid for the *boat*? \u26f5"
+  ],
+  "caption": "*Say* it. Split *done*.",
+  "footage": {
+   "src": "/Users/in45889244/madan/baaki/infra/art/videos/home-offline-voice.mp4",
+   "start": 2.0
+  },
+  "url": "wavs.co.in",
+  "h": 1920
+ },
+ {
+  "id": "USD3",
+  "out": "/Users/in45889244/madan/baaki/infra/art/videos/reels/USD3.mp4",
+  "hook": [
+   "Splitting dinner in *2026*:",
+   "Someone pays.",
+   "Nobody *sends* \ud83d\udcb8",
+   "Six weeks later: *\"hey so\u2026\"*"
+  ],
+  "caption": "Say it *once*. Done.",
+  "footage": {
+   "src": "/Users/in45889244/madan/baaki/infra/art/videos/home-offline-voice.mp4",
+   "start": 2.0
+  },
+  "url": "wavs.co.in",
+  "h": 1920
+ }
+]
