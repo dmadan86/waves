@@ -11,6 +11,8 @@
  * the basic path exactly as it does without the flag.
  */
 
+import { useBlockedUsers } from '@/data/blocked';
+import { withoutBlocked } from '@/lib/voiceAgentListPure';
 import { useCallback, useEffect, useMemo, useRef, useState, type ReactNode } from 'react';
 import { randomUUID } from 'expo-crypto';
 import Ionicons from '@expo/vector-icons/Ionicons';
@@ -174,6 +176,8 @@ export function agentText(t: UiStrings): VoiceAgentText {
 /** The reader's groups and who is in them, read from the local mirror. */
 export function useAgentLocalData(viewerId: string | null): AgentLocalData {
   const { mirror, queue } = useSync();
+  // A blocked person is never named or linked, here as everywhere else (see hooks.ts).
+  const { blockedIds } = useBlockedUsers();
   return useMemo(() => {
     const groups: AgentLocalGroup[] = [];
     for (const group of materialiseGroups(mirror, queue) as unknown as GroupRow[]) {
@@ -188,7 +192,7 @@ export function useAgentLocalData(viewerId: string | null): AgentLocalData {
         photoPath: group.photo_path,
         coverEmoji: group.cover_emoji,
         units: group.units,
-        members: members.map((member) => ({
+        members: withoutBlocked(members, blockedIds).map((member) => ({
           id: member.id,
           name: member.profile?.display_name ?? member.ghost_name ?? '',
           isViewer: isViewer(member, viewerId),
@@ -200,7 +204,7 @@ export function useAgentLocalData(viewerId: string | null): AgentLocalData {
       });
     }
     return { groups };
-  }, [mirror, queue, viewerId]);
+  }, [mirror, queue, viewerId, blockedIds]);
 }
 
 const GROUP_TYPES: readonly string[] = Object.values(GroupType);

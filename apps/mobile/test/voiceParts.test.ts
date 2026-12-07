@@ -51,6 +51,17 @@ describe('what stays one expense', () => {
     expect(rows).toHaveLength(1);
     expect(rows[0]?.[1]).toBe(2500);
   });
+  it('a count before a noun is never added to the price: 3 beers for 600, 2 coffees for 100', () => {
+    for (const [say, price, wrong] of [
+      ['3 beers for 600', 600, 603],
+      ['2 coffees for 100', 100, 102],
+    ] as const) {
+      const result = parseVoiceExpenses(say, [], {});
+      const amounts = (result.parts ?? result.items).map((item) => item.amountMajor);
+      expect(amounts).toContain(price);
+      expect(amounts).not.toContain(wrong);
+    }
+  });
   it('the summed expense is still what filing uses', () => {
     const result = parseVoiceExpenses('500 for food and 800 for petrol', [], {});
     expect(result.items).toHaveLength(1);

@@ -7,12 +7,15 @@
  */
 
 import {
+  dropRemovedParticipants,
   formatMinorInput,
   type CurrencyCode,
   type SplitParams,
   type VoiceAgentAction,
 } from '@waves/core';
 
+import { scaleAmounts } from '@/lib/assistantRescale';
+import { previewShares } from '@/lib/expenseEdit';
 import { formatEntry, SplitKind, type SplitEntries } from '@/lib/split';
 
 export type AgentSplit = Extract<VoiceAgentAction, { type: 'add_expense' }>['split'];
@@ -126,9 +129,12 @@ export function draftSplitFor(
   groupId: string | undefined,
 ): DraftSplit | null {
   const found = splits[key];
-  return found && amount !== null && found.amount === amount && found.groupId === groupId
-    ? found
-    : null;
+  if (!found || amount === null || found.groupId !== groupId) return null;
+  if (found.amount === amount) return found;
+  // The amount changed: typed amounts no longer fit it, but who shares, who paid and the
+  // percentages or shares still do (the payers are scaled to the new total).
+  if (found.params.kind === 'exact') return null;
+  return { ...found, amount, payers: scaleAmounts(found.payers, found.amount, amount) };
 }
 
 /**
@@ -168,4 +174,77 @@ export function withoutBatchMismatch<P extends { code: string }>(
           problem.code !== 'exact_sum_mismatch' && problem.code !== 'percent_sum_mismatch',
       )
     : [...problems];
+}
+
+/** What Done does on the "Paid by" view: apply and close when the whole split is valid, else go back. */
+export function payerDoneAction(ready: boolean): 'apply' | 'back' {
+  return ready ? 'apply' : 'back';
+}
+
+/** The review's plan for a lone expense: the split it carried from the sheet, so Save and the card agree. */
+export function planFromOwn(own: DraftSplit): {
+  payerId: string;
+  payers: Record<string, bigint>;
+  participantIds: string[];
+  params: SplitParams;
+} {
+  return {
+    payerId: own.payerId,
+    payers: own.payers,
+    participantIds: own.participants,
+    params: own.params,
+  };
+}
+
+/** How the ticked expenses' own splits compare, for the batch's Paid by and Split with rows. */
+export function batchPlanShape(own: readonly (DraftSplit | null)[]): {
+  none: boolean;
+  sameSplit: boolean;
+  samePayer: boolean;
+} {
+  const set = own.filter((item): item is DraftSplit => item !== null);
+  const every = set.length > 0 && set.length === own.length;
+  const first = set[0];
+  const splitSig = (item: DraftSplit): string =>
+    `${item.params.kind}|${[...item.participants].sort().join(',')}`;
+  const paySig = (item: DraftSplit): string => Object.keys(item.payers).sort().join(',');
+  return {
+    none: set.length === 0,
+    sameSplit: every && !!first && set.every((item) => splitSig(item) === splitSig(first)),
+    samePayer: every && !!first && set.every((item) => paySig(item) === paySig(first)),
+  };
+}
+
+/**
+ * One expense's own split once people who have left are taken off it: unchanged, split again
+ * without them, or needing a re-check (typed amounts for someone who is gone).
+ */
+export function overrideAfterLeavers(
+  own: DraftSplit,
+  currency: string,
+  seed: string,
+  gone: ReadonlySet<string>,
+):
+  | { status: 'ok' }
+  | { status: 'resplit'; params: SplitParams; participants: readonly string[] }
+  | { status: 'recheck'; dropped: readonly string[] } {
+  const shares = previewShares({
+    amount: own.amount,
+    currency,
+    params: own.params,
+    participants: [...own.participants],
+    seed,
+  });
+  const outcome = dropRemovedParticipants(own.params, own.participants, gone, shares ?? undefined);
+  if (outcome.status === 'recheck') return { status: 'recheck', dropped: outcome.dropped };
+  if (outcome.status === 'resplit')
+    return { status: 'resplit', params: outcome.params, participants: outcome.participants };
+  return { status: 'ok' };
+}
+
+/** The group the people named with a new group (and an expense in the same sentence) are added to. */
+export function ghostGroupId(dest: { kind: string; groupId?: string }): string {
+  return dest.kind === 'people' || dest.kind === 'add-member' || dest.kind === 'create'
+    ? (dest.groupId ?? '')
+    : '';
 }

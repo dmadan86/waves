@@ -56,6 +56,24 @@ describe('known people in a new group', () => {
     });
   });
 
+  it('a first name for one longer name asks; it does not link by itself', () => {
+    const data = local([member('m1', 'Ravi Kumar', { profileId: 'p-ravi' })]);
+    const [row] = groupPeopleRows(['ravi'], {}, data);
+    expect(row?.candidates).toHaveLength(1);
+    expect(row?.ambiguous).toBe(true);
+    expect(groupPeopleRows(['Ravi Kumar'], {}, data)[0]?.ambiguous).toBe(false);
+  });
+
+  it('two different accounts with the same name stay two candidates', () => {
+    const data = local([
+      member('m1', 'Sam', { profileId: 'p1' }),
+      member('m2', 'Sam', { profileId: 'p2' }),
+    ]);
+    const [row] = groupPeopleRows(['Sam'], {}, data);
+    expect(row?.candidates.map((c) => c.profileId)).toEqual(['p1', 'p2']);
+    expect(row?.ambiguous).toBe(true);
+  });
+
   it('a placeholder keeps its contact so a later join can claim it', () => {
     const data = local([member('m1', 'Priya', { email: 'priya@example.com' })]);
     expect(resolveGroupPeople(['Priya'], {}, data)[0]).toMatchObject({

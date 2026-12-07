@@ -40,7 +40,7 @@ import {
   splitParamsFor,
 } from '@/lib/expenseEdit';
 import { fillEntries, SplitKind, type SplitEntries } from '@/lib/split';
-import type { SplitEdit } from '@/lib/voiceSplitPure';
+import { payerDoneAction, type SplitEdit } from '@/lib/voiceSplitPure';
 
 export interface SplitSheetResult {
   payerId: string;
@@ -312,7 +312,13 @@ export function VoiceSplitSheet({
                 variant="brand"
                 fullWidth
                 disabled={payerState.payers.size === 0 || payerIssue !== null}
-                onPress={() => setView('people')}
+                onPress={() => {
+                  // Valid: Done applies and closes, as it always did; otherwise back to the people.
+                  if (payerDoneAction(ready) === 'apply') {
+                    apply();
+                    onClose();
+                  } else setView('people');
+                }}
               />
             </>
           ) : (

@@ -174,6 +174,7 @@ import {
 import { markLinkFiled, markLinkHandled, pendingLink } from '@/lib/pendingLink';
 import { VoiceDetailRows } from '@/components/voice/VoiceDetailRows';
 import { AdGateCancelledError } from '@/lib/adGateBridge';
+import { scaleAmounts } from '@/lib/assistantRescale';
 import { NewGroupPeople } from '@/components/voice/NewGroupPeople';
 import { groupPeopleRows, groupPeopleSettled } from '@/lib/voiceGroupPeople';
 import { resolveGroupPeople, type PersonPick } from '@/lib/voiceAgentListPure';
@@ -187,8 +188,12 @@ import {
 import type { UndoEntry } from '@/lib/assistantUndo';
 import type { AgentExpenseWrite } from '@/lib/voiceAgentPlan';
 import {
+  batchPlanShape,
   draftSplitFor,
+  ghostGroupId,
   nextUneditedKey,
+  overrideAfterLeavers,
+  planFromOwn,
   splitEditFromParams,
   withoutBatchMismatch,
   type DraftSplit,
@@ -852,6 +857,8 @@ export default function VoiceScreen() {
   // A split set in the sheet for one expense, by draft key; the sheet's target and the batch's row editor.
   const [draftSplits, setDraftSplits] = useState<Record<string, DraftSplit>>({});
   const [splitKey, setSplitKey] = useState<string | null>(null);
+  // 'all': the review's Paid by / Split with rows set every ticked expense; 'one': a single expense.
+  const [splitScope, setSplitScope] = useState<'one' | 'all'>('one');
   const [batchEditing, setBatchEditing] = useState<'all' | string | null>(null);
   // A new group with people is waiting for its people to be settled (no expense to review yet), and
   // who each spoken name is: a candidate's index, or null for a new person.
@@ -1020,9 +1027,7 @@ export default function VoiceScreen() {
   const addCompanyEntry = useAddCompanyEntry(writeGroupId);
   // Bound to the new people's minted group id (a `people` batch) or the target
   // of a spoken "add Ravi to …"; inert (empty id) in every other case.
-  const addGhost = useAddGhostMember(
-    dest.kind === 'people' || dest.kind === 'add-member' ? dest.groupId : '',
-  );
+  const addGhost = useAddGhostMember(ghostGroupId(dest));
   // A spoken settle-up records against the person's 1:1 group; inert otherwise.
   const recordSettlement = useRecordSettlement(dest.kind === 'settle' ? dest.groupId : '');
   // The ledger behind a spoken "what's my balance in <group>". Empty id (no such
@@ -1338,6 +1343,15 @@ export default function VoiceScreen() {
   };
   const removeDraft = (key: string): void => {
     setDrafts((current) => current.filter((draft) => draft.key !== key));
+    // Down to one expense: the single preview shows the review's plan, so the split that expense
+    // carried from the sheet becomes that plan, and what is shown is what Save writes.
+    const rest = allDrafts.filter((draft) => draft.key !== key);
+    const only = rest.length === 1 ? rest[0] : undefined;
+    const own =
+      only && dest.kind === 'existing'
+        ? draftSplitFor(draftSplits, only.key, draftMinor(only), dest.groupId)
+        : null;
+    if (own) setWhoEdit((current) => ({ ...current, ...planFromOwn(own) }));
   };
 
   // "+ Add more": the heard expenses are pushed onto the current list, keeping
@@ -2657,6 +2671,7 @@ export default function VoiceScreen() {
       // who has left takes a share. Equal and shares splits just lose them;
       // typed amounts go back for a re-check.
       let leftNote: string | null = null;
+      const ownPlans = new Map<string, { params: SplitParams; participants: readonly string[] }>();
       if (dest.kind === 'existing') {
         const gone = new Set(
           (target.everyone.data ?? [])
@@ -2701,6 +2716,40 @@ export default function VoiceScreen() {
           const moved = outcome.dropped.filter((id) => !asSent || (asSent.get(id) ?? 0n) !== 0n);
           if (moved.length > 0) leftNote = fill(t.expense.leftNotIncluded, { name: nameOf(moved) });
         }
+        // The same for each expense with its own split from the sheet, checked up front so a
+        // re-check never stops the save half way through the batch.
+        if (gone.size > 0) {
+          for (const draft of drafts) {
+            const ownCurrency = voiceSaveCurrency(draft.currency, groupCurrency, dc);
+            const ownAmount = toMinor(draft.amount, ownCurrency);
+            const own = draftSplitFor(draftSplits, draft.key, ownAmount, dest.groupId);
+            if (!own || !ownAmount) continue;
+            const ownOutcome = overrideAfterLeavers(
+              { ...own, amount: ownAmount },
+              ownCurrency,
+              draft.key,
+              gone,
+            );
+            if (ownOutcome.status === 'recheck') {
+              setError(
+                fill(t.expense.leftRecheckAmounts, {
+                  name: ownOutcome.dropped
+                    .map((id) => {
+                      const member = (target.everyone.data ?? []).find((row) => row.id === id);
+                      return member ? displayName(member, viewerId) : t.misc.someone;
+                    })
+                    .join(', '),
+                }),
+              );
+              return;
+            }
+            if (ownOutcome.status === 'resplit')
+              ownPlans.set(draft.key, {
+                params: ownOutcome.params,
+                participants: ownOutcome.participants,
+              });
+          }
+        }
       }
 
       let single: { state: SavedState; write: AgentExpenseWrite } | null = null;
@@ -2728,8 +2777,8 @@ export default function VoiceScreen() {
           expenseId,
           amount,
           currency,
-          params: own?.params ?? splitParams,
-          participants: own?.participants ?? participants,
+          params: ownPlans.get(draft.key)?.params ?? own?.params ?? splitParams,
+          participants: ownPlans.get(draft.key)?.participants ?? own?.participants ?? participants,
           payers: own
             ? own.payers
             : dest.kind === 'existing' && who?.payers
@@ -2746,8 +2795,10 @@ export default function VoiceScreen() {
           expenseDate: date,
           currency,
           amount,
-          splitParams: own?.params ?? splitParams,
-          participants: [...(own?.participants ?? participants)],
+          splitParams: ownPlans.get(draft.key)?.params ?? own?.params ?? splitParams,
+          participants: [
+            ...(ownPlans.get(draft.key)?.participants ?? own?.participants ?? participants),
+          ],
           payers,
           expectedShares,
         };
@@ -2951,6 +3002,7 @@ export default function VoiceScreen() {
     setWhoForced(true);
     setSplitView(view);
     setSplitKey(key ?? firstDraft?.key ?? null);
+    setSplitScope(key || allDrafts.length < 2 ? 'one' : 'all');
     setSplitOpen(true);
   };
   const draftMinor = (draft: Draft): bigint | null =>
@@ -3102,6 +3154,53 @@ export default function VoiceScreen() {
         onPaidBy: canEditSplit ? () => openSplit('payer') : undefined,
       }
     : null;
+
+  // The batch rows say what the ticked expenses will really be saved with: the review's plan until
+  // a split is set, that split when they all share it, and "Custom" only when they differ.
+  const peopleFromIds = (ids: readonly string[]): BatchPerson[] =>
+    ids.flatMap((id) => {
+      const member = (target.members.data ?? []).find((row) => row.id === id);
+      return member
+        ? [{ id, name: displayName(member, viewerId), member, ghost: isGhost(member) }]
+        : [];
+    });
+  const batchOwn = drafts.map((draft) =>
+    draftSplitFor(
+      draftSplits,
+      draft.key,
+      draftMinor(draft),
+      dest.kind === 'existing' ? dest.groupId : undefined,
+    ),
+  );
+  const ownSplits = batchOwn.filter((own): own is DraftSplit => own !== null);
+  const shape = batchPlanShape(batchOwn);
+  const firstOwn = ownSplits[0];
+  const sameSplit = shape.sameSplit;
+  const samePayer = shape.samePayer;
+  const batchSplitLabel =
+    ownSplits.length === 0
+      ? (splitProps?.splitValue ??
+        t.voiceScreen.equallyPeople.replace('{count}', String(batchPeople.length)))
+      : sameSplit && firstOwn
+        ? splitRowValue(firstOwn.params, firstOwn.participants.length, {
+            equally: t.voiceScreen.equallyPeople,
+            shares: t.voiceScreen.sharesPeople,
+            percent: t.voiceScreen.percentPeople,
+            amounts: t.voiceScreen.amountsPeople,
+          })
+        : t.voiceScreen.splitCustom;
+  const batchPaidByLabel =
+    ownSplits.length === 0
+      ? (splitProps?.paidBy ?? payerName ?? t.voice.youLabel)
+      : samePayer && firstOwn
+        ? payerRowValue(
+            payerRowEntries(Object.keys(firstOwn.payers), targetMembers),
+            t.voice.youLabel,
+            t.voiceScreen.payersPeople,
+          )
+        : t.voiceScreen.splitCustom;
+  const batchPeopleShown =
+    sameSplit && firstOwn ? peopleFromIds(firstOwn.participants) : batchPeople;
 
   // The single heard expense as a structured preview, from the parser's real
   // output. Several expenses keep the list.
@@ -3830,27 +3929,14 @@ export default function VoiceScreen() {
                         onSplit={canEditSplit ? (key) => openSplit('people', key) : undefined}
                         paidBy={
                           canEditSplit
-                            ? {
-                                value:
-                                  Object.keys(draftSplits).length > 0
-                                    ? t.voiceScreen.splitCustom
-                                    : (splitProps?.paidBy ?? payerName ?? t.voice.youLabel),
-                                onPress: () => openSplit('payer'),
-                              }
+                            ? { value: batchPaidByLabel, onPress: () => openSplit('payer') }
                             : undefined
                         }
                         split={
-                          canEditSplit && batchPeople.length > 0
+                          canEditSplit && batchPeopleShown.length > 0
                             ? {
-                                label:
-                                  Object.keys(draftSplits).length > 0
-                                    ? t.voiceScreen.splitCustom
-                                    : (splitProps?.splitValue ??
-                                      t.voiceScreen.equallyPeople.replace(
-                                        '{count}',
-                                        String(batchPeople.length),
-                                      )),
-                                people: batchPeople,
+                                label: batchSplitLabel,
+                                people: batchPeopleShown,
                                 onPress: () => openSplit('people'),
                               }
                             : undefined
@@ -4323,7 +4409,7 @@ export default function VoiceScreen() {
               ? `${splitTarget.note.trim() || t.voice.anExpense} · ${amountDisplay(splitTarget.amount, splitTargetCurrency, locale)}`
               : undefined
           }
-          next={splitNext}
+          next={splitScope === 'one' ? splitNext : undefined}
           seedPayers={splitOwn?.payers ?? who.payers ?? undefined}
           seed={splitEditFromParams(
             splitOwn?.payerId ?? who.payerId ?? '',
@@ -4332,10 +4418,27 @@ export default function VoiceScreen() {
             splitTargetCurrency,
           )}
           onApply={(result) => {
-            setDraftSplits((current) => ({
-              ...current,
-              [splitTarget.key]: { ...result, amount: splitTargetAmount, groupId: dest.groupId },
-            }));
+            setDraftSplits((current) => {
+              const forDraft = (amount: bigint): DraftSplit => ({
+                ...result,
+                amount,
+                groupId: dest.groupId,
+                payers:
+                  amount === splitTargetAmount
+                    ? result.payers
+                    : scaleAmounts(result.payers, splitTargetAmount, amount),
+              });
+              const next = { ...current, [splitTarget.key]: forDraft(splitTargetAmount) };
+              // From the review's rows the change is for every ticked expense; typed amounts only
+              // ever fit the one they were typed against.
+              if (splitScope === 'all' && result.params.kind !== 'exact') {
+                for (const draft of drafts) {
+                  const amount = draftMinor(draft);
+                  if (draft.key !== splitTarget.key && amount) next[draft.key] = forDraft(amount);
+                }
+              }
+              return next;
+            });
             if (allDrafts.length === 1) {
               editWho({
                 payerId: result.payerId,

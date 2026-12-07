@@ -15,7 +15,7 @@ export interface GroupPersonRow {
   candidates: PersonCandidate[];
   /** The chosen candidate's index, or null for a new person. */
   pick: PersonPick;
-  /** Several people fit and none was picked: ask, never guess. */
+  /** Someone fits but not by full name (or several do) and none was picked: ask, never guess. */
   ambiguous: boolean;
 }
 
@@ -32,7 +32,7 @@ export function groupPeopleRows(
       spoken,
       candidates,
       pick,
-      ambiguous: !picked && pick === null && candidates.length > 1,
+      ambiguous: !picked && pick === null && candidates.length > 0,
     };
   });
 }

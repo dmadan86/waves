@@ -2399,6 +2399,19 @@ function lakhTailRival(text: string, currency: string | null): bigint | null {
   return toVoiceMinorUnits(num(m[1]) * scale + (num(m[2]) * scale) / 100, currency);
 }
 
+/**
+ * A bare amount directly joined to the next by "and" ("2000 and 500 tip") is one amount in pieces.
+ * A count before a noun ("3 beers for 600", "2 coffees for 100") is not an amount: never summed.
+ */
+function bareJoinedByAnd(items: readonly VoiceExpenseItem[], sentence: string): boolean {
+  const text = sentence.replace(/(\d),(?=\d)/g, '$1');
+  return items
+    .filter((item) => !item.note.trim())
+    .every((item) =>
+      new RegExp(`(?:^|[^\\d.])${item.amountMajor}\\s*(?:k\\s*)?and\\s+\\D?\\d`, 'i').test(text),
+    );
+}
+
 /** The pieces of one amount ("2000 and 500 tip"), added up as one item. */
 function sumBareItems(items: VoiceExpenseItem[]): VoiceExpenseItem {
   const amountMinor = items.reduce((sum, item) => sum + item.amountMinor, 0n);
@@ -2660,7 +2673,8 @@ export function parseVoiceExpenses(
       : namedItems.some((item) => !item.note.trim())
         ? // One thing with its pieces ("2000 and 500 tip") adds up; with several things a stray bare
           // number (a group called "testing 1") is left as it was heard, never folded into them.
-          namedItems.filter((item) => item.note.trim()).length === 1
+          namedItems.filter((item) => item.note.trim()).length === 1 &&
+          bareJoinedByAnd(namedItems, sentence)
           ? [sumBareItems(namedItems)]
           : undefined
         : namedItems;

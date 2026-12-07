@@ -85,9 +85,8 @@ describe('a split saved on one draft', () => {
     participants: people,
     groupId: 'g1',
   };
-  it('applies to its own draft at the same amount only', () => {
+  it('applies to its own draft and group', () => {
     expect(draftSplitFor({ a: split }, 'a', 50000n, 'g1')).toBe(split);
-    expect(draftSplitFor({ a: split }, 'a', 60000n, 'g1')).toBeNull();
     expect(draftSplitFor({ a: split }, 'b', 50000n, 'g1')).toBeNull();
     expect(draftSplitFor({ a: split }, 'a', null, 'g1')).toBeNull();
     expect(draftSplitFor({ a: split }, 'a', 50000n, 'g2')).toBeNull();
@@ -132,8 +131,9 @@ describe('the batch sum-mismatch flag', () => {
     ]);
     expect(withoutBatchMismatch([{ code: 'exact_sum_mismatch' }], drafts, fixed, 'g1')).toEqual([]);
   });
-  it('does not lift it when an amount changed since or the group did', () => {
-    const fixed = { food: mk(50000n), petrol: mk(80000n) };
+  it('does not lift it when a by-amount split no longer fits, or the group changed', () => {
+    const exact = { ...mk(80000n), params: { kind: 'exact', amounts: {} } as SplitParams };
+    const fixed = { food: mk(50000n), petrol: exact };
     const edited = [drafts[0]!, { key: 'petrol', amount: 90000n }];
     expect(withoutBatchMismatch(problems, edited, fixed, 'g1')).toHaveLength(2);
     expect(withoutBatchMismatch(problems, drafts, fixed, 'g2')).toHaveLength(2);

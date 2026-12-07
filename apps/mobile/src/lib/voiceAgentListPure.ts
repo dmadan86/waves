@@ -311,3 +311,11 @@ export function personView(
     choices: candidates.length,
   };
 }
+
+/** A blocked person is never named, offered or linked: their rows are left out (rule in hooks.ts). */
+export function withoutBlocked<T extends { profile_id?: string | null }>(
+  members: readonly T[],
+  blockedIds: ReadonlySet<string>,
+): T[] {
+  return members.filter((member) => !(member.profile_id && blockedIds.has(member.profile_id)));
+}
