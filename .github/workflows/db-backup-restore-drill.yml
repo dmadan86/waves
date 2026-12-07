@@ -1,0 +1,107 @@
+name: DB backup restore drill
+
+# Weekly proof that the latest backup can actually be restored: download,
+# decrypt, restore into a throwaway Postgres, compare row counts with the manifest.
+# Needs BACKUP_AGE_IDENTITY (the age PRIVATE key) on the `db-backup` environment.
+# It is OPTIONAL: without it the drill skips with a notice. Trade-off: putting the
+# private key in GitHub lets a repo admin decrypt backups. See docs/ops/db-backups.md.
+
+on:
+  schedule:
+    - cron: '0 2 * * 1' # Monday 02:00 UTC, after Sunday's backup
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  drill:
+    runs-on: ubuntu-latest
+    timeout-minutes: 60
+    environment: db-backup
+    env:
+      BACKUP_AGE_IDENTITY: ${{ secrets.BACKUP_AGE_IDENTITY }}
+      BACKUP_R2_ACCOUNT_ID: ${{ secrets.BACKUP_R2_ACCOUNT_ID }}
+      AWS_ACCESS_KEY_ID: ${{ secrets.BACKUP_R2_ACCESS_KEY_ID }}
+      AWS_SECRET_ACCESS_KEY: ${{ secrets.BACKUP_R2_SECRET_ACCESS_KEY }}
+      BACKUP_R2_BUCKET: ${{ secrets.BACKUP_R2_BUCKET }}
+      AWS_DEFAULT_REGION: auto
+      AWS_REQUEST_CHECKSUM_CALCULATION: when_required
+      AWS_RESPONSE_CHECKSUM_VALIDATION: when_required
+      # Same major version as production. Bump together with the Supabase upgrade.
+      PG_MAJOR: '17'
+    services:
+      postgres:
+        image: postgres:17
+        env:
+          POSTGRES_PASSWORD: drill
+        ports:
+          - 5432:5432
+        options: >-
+          --health-cmd "pg_isready -U postgres" --health-interval 5s --health-timeout 5s --health-retries 10
+    steps:
+      - name: Decide whether the drill can run
+        id: gate
+        run: |
+          if [ -z "$BACKUP_AGE_IDENTITY" ]; then
+            echo "::notice title=Restore drill skipped::BACKUP_AGE_IDENTITY is not set. Add the age private key as that secret on the db-backup environment to enable weekly restore drills (docs/ops/db-backups.md)."
+            echo "run=false" >> "$GITHUB_OUTPUT"
+          else
+            echo "run=true" >> "$GITHUB_OUTPUT"
+          fi
+
+      - if: steps.gate.outputs.run == 'true'
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
+        with:
+          persist-credentials: false
+
+      - if: steps.gate.outputs.run == 'true'
+        name: Install client tools and age
+        run: |
+          scripts/db-backup/install-pg-client.sh "$PG_MAJOR"
+          sudo apt-get install -y -qq age
+
+      - if: steps.gate.outputs.run == 'true'
+        name: Download and restore the latest backup
+        run: |
+          set -euo pipefail
+          bucket="${BACKUP_R2_BUCKET:-waves-backups}"
+          s3() { aws --endpoint-url "https://${BACKUP_R2_ACCOUNT_ID}.r2.cloudflarestorage.com" s3 "$@"; }
+          latest="$(s3 ls "s3://$bucket/db/daily/" | awk '{print $2}' | sort | tail -1)"
+          [ -n "$latest" ] || { echo "::error::no backups found under db/daily/"; exit 1; }
+          echo "Latest backup folder: $latest"
+          mkdir -p "$RUNNER_TEMP/drill"; cd "$RUNNER_TEMP/drill"
+          s3 cp "s3://$bucket/db/daily/${latest}manifest.json" manifest.json --only-show-errors
+          major="$(jq -r .pg_major manifest.json)"
+          [ "$major" = "$PG_MAJOR" ] || { echo "::error::backup is from Postgres $major but the drill container is $PG_MAJOR. Update PG_MAJOR and the service image."; exit 1; }
+          name="$(jq -r .files.dump.name manifest.json)"
+          s3 cp "s3://$bucket/db/daily/${latest}${name}" "$name" --only-show-errors
+          [ "$(sha256sum "$name" | cut -d' ' -f1)" = "$(jq -r .files.dump.sha256 manifest.json)" ] || { echo "::error::checksum mismatch: the stored backup is corrupt"; exit 1; }
+          (umask 077; printf '%s\n' "$BACKUP_AGE_IDENTITY" > identity.key)
+          target="postgresql://postgres:drill@localhost:5432/postgres"
+          "$GITHUB_WORKSPACE/scripts/db-backup/restore.sh" --identity identity.key --target "$target" "$name"
+          rm -f identity.key
+          "$GITHUB_WORKSPACE/scripts/db-backup/verify-counts.sh" --target "$target" manifest.json
+          {
+            echo "### Restore drill passed"
+            echo "Backup \`$latest\` restored into Postgres $PG_MAJOR and row counts match the manifest."
+          } >> "$GITHUB_STEP_SUMMARY"
+
+  notify-failure:
+    name: open an issue on failure
+    needs: drill
+    if: failure()
+    runs-on: ubuntu-latest
+    permissions:
+      contents: read
+      issues: write
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
+        with:
+          persist-credentials: false
+      - env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+          RUN_URL: ${{ github.server_url }}/${{ github.repository }}/actions/runs/${{ github.run_id }}
+        run: |
+          scripts/db-backup/file-issue.sh "DB backup restore drill failed $(date -u +%F)" \
+            "The weekly restore drill failed. Run: ${RUN_URL}. The latest backup may not be restorable; investigate before relying on it. See docs/ops/db-backups.md."

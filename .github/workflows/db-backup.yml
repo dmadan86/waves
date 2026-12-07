@@ -1,0 +1,79 @@
+name: DB backup
+
+# Daily encrypted Postgres backup to a private Cloudflare R2 bucket.
+# Setup, retention and restore: docs/ops/db-backups.md. Logic: scripts/db-backup/.
+#
+# Secrets on the `db-backup` environment (Settings > Environments):
+#   BACKUP_DATABASE_URL         Supabase session-pooler (or direct) connection string, read-capable role
+#   BACKUP_R2_ACCOUNT_ID        Cloudflare account id
+#   BACKUP_R2_ACCESS_KEY_ID     R2 token scoped to the backup bucket only (Object Read & Write)
+#   BACKUP_R2_SECRET_ACCESS_KEY
+#   BACKUP_R2_BUCKET            optional, defaults to waves-backups
+#   BACKUP_AGE_RECIPIENT        age PUBLIC key; the private key never goes in GitHub for backups
+
+on:
+  schedule:
+    - cron: '30 21 * * *' # 03:00 IST
+  workflow_dispatch:
+
+concurrency:
+  group: db-backup
+  cancel-in-progress: false
+
+permissions:
+  contents: read
+
+jobs:
+  backup:
+    runs-on: ubuntu-latest
+    timeout-minutes: 60
+    environment: db-backup
+    env:
+      BACKUP_DATABASE_URL: ${{ secrets.BACKUP_DATABASE_URL }}
+      BACKUP_AGE_RECIPIENT: ${{ secrets.BACKUP_AGE_RECIPIENT }}
+      BACKUP_R2_ACCOUNT_ID: ${{ secrets.BACKUP_R2_ACCOUNT_ID }}
+      BACKUP_R2_ACCESS_KEY_ID: ${{ secrets.BACKUP_R2_ACCESS_KEY_ID }}
+      BACKUP_R2_SECRET_ACCESS_KEY: ${{ secrets.BACKUP_R2_SECRET_ACCESS_KEY }}
+      BACKUP_R2_BUCKET: ${{ secrets.BACKUP_R2_BUCKET }}
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
+        with:
+          persist-credentials: false
+
+      - name: Check the secrets are set
+        run: |
+          for v in BACKUP_DATABASE_URL BACKUP_AGE_RECIPIENT BACKUP_R2_ACCOUNT_ID BACKUP_R2_ACCESS_KEY_ID BACKUP_R2_SECRET_ACCESS_KEY; do
+            [ -n "${!v}" ] || { echo "::error::secret $v is empty. See docs/ops/db-backups.md (owner setup)."; exit 1; }
+          done
+
+      # Client major version must equal the server's, or pg_dump refuses.
+      - name: Install PostgreSQL client matching the server
+        run: scripts/db-backup/install-pg-client.sh
+
+      - name: Install age
+        run: sudo apt-get install -y -qq age
+
+      - name: Dump, encrypt, upload, prune
+        run: |
+          # An empty bucket secret means "use the default".
+          [ -n "$BACKUP_R2_BUCKET" ] || unset BACKUP_R2_BUCKET
+          scripts/db-backup/backup.sh
+
+  notify-failure:
+    name: open an issue on failure
+    needs: backup
+    if: failure()
+    runs-on: ubuntu-latest
+    permissions:
+      contents: read
+      issues: write
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
+        with:
+          persist-credentials: false
+      - env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+          RUN_URL: ${{ github.server_url }}/${{ github.repository }}/actions/runs/${{ github.run_id }}
+        run: |
+          scripts/db-backup/file-issue.sh "DB backup failed $(date -u +%F)" \
+            "The daily database backup failed. Run: ${RUN_URL}. No new backup was written; the previous ones are untouched. See docs/ops/db-backups.md."
