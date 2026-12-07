@@ -81,12 +81,10 @@ send "voice"; unlock; expect "plain voice, backgrounded" "Tell Waves"
 # Locked (only when the app lock is on and LOCK_PIN is known): wait past the
 # "ask again after" window so the lock comes back, then tap.
 if [ -n "$LOCK_PIN" ]; then
-  # Warm and locked: the lock gate remounts the app, so the sentence need not stay
-  # on screen, but its inbox draft must be in Review.
+  # Warm and locked: the lock gate remounts the navigator after unlock, and the
+  # replay must put the person on the voice screen with the sentence (not Home).
   go_home; sleep 40
-  send "voice?heard=800%20for%20locked%20warm&hn=$(date +%s)001"; unlock; sleep 8
-  a shell input tap 755 2320
-  expect "voice heard, locked warm (draft in Review)" "locked warm"
+  run_voice "voice heard, locked warm"
   a shell am force-stop "$PKG"
   run_voice "voice heard, locked cold"
 fi

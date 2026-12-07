@@ -25,6 +25,9 @@ export interface PendingLink {
   key: string;
   at: number;
   handled: boolean;
+  /** Inbox draft the widget sentence was filed as, so a replay updates it instead of filing a second. */
+  draftId?: string;
+  filedAt?: number;
 }
 
 type KV = {
@@ -111,10 +114,18 @@ export const PLAIN_LINK_TTL_MS = 2 * 60 * 1000;
 
 export const carriesSentence = (p: Pick<PendingLink, 'path'>): boolean => p.path.includes('heard=');
 
+/**
+ * Once its draft is saved a sentence is safe in Review; it is only replayed (for the person to
+ * see it) if the app was interrupted — the lock gate — so only for a few minutes.
+ */
+export const FILED_REPLAY_TTL_MS = 10 * 60 * 1000;
+
 const fresh = (p: PendingLink | null, now: number): p is PendingLink =>
   p !== null &&
   !p.handled &&
-  now - p.at <= (carriesSentence(p) ? PENDING_LINK_TTL_MS : PLAIN_LINK_TTL_MS);
+  (p.filedAt !== undefined
+    ? now - p.filedAt <= FILED_REPLAY_TTL_MS
+    : now - p.at <= (carriesSentence(p) ? PENDING_LINK_TTL_MS : PLAIN_LINK_TTL_MS));
 
 /** The link still waiting to be shown, or null. Does not consume it. */
 export async function pendingLink(store: KV, now = Date.now()): Promise<PendingLink | null> {
@@ -132,19 +143,30 @@ export async function pendingLink(store: KV, now = Date.now()): Promise<PendingL
   return null;
 }
 
-/** The link `key` has done its job: stop replaying it. */
-export async function markLinkHandled(store: KV, key: string): Promise<void> {
-  if (mem && mem.key === key) mem = { ...mem, handled: true };
+async function patchLink(store: KV, key: string, patch: Partial<PendingLink>): Promise<void> {
+  if (mem && mem.key === key) mem = { ...mem, ...patch };
   try {
     const raw = await store.getItem(KEY);
     const stored = raw ? (JSON.parse(raw) as PendingLink) : null;
     if (stored && stored.key === key) {
-      await store.setItem(KEY, JSON.stringify({ ...stored, handled: true }));
+      await store.setItem(KEY, JSON.stringify({ ...stored, ...patch }));
     }
   } catch {
-    // Worst case the screen opens once more and files the same sentence again.
+    // Worst case the screen opens once more and reuses the same draft.
   }
 }
+
+/** The link `key` has done its job: stop replaying it. */
+export const markLinkHandled = (store: KV, key: string): Promise<void> =>
+  patchLink(store, key, { handled: true });
+
+/** The sentence is saved as inbox draft `draftId`: a replay reuses it rather than filing again. */
+export const markLinkFiled = (
+  store: KV,
+  key: string,
+  draftId: string,
+  now = Date.now(),
+): Promise<void> => patchLink(store, key, { draftId, filedAt: now });
 
 /** Test seam. */
 export function resetPendingLink(): void {

@@ -2,6 +2,8 @@ import { beforeEach, describe, expect, it } from 'vitest';
 
 import {
   MAX_HEARD_CHARS,
+  FILED_REPLAY_TTL_MS,
+  markLinkFiled,
   markLinkHandled,
   parseResumableLink,
   pendingLink,
@@ -111,6 +113,24 @@ describe('stash and replay', () => {
     resetPendingLink();
     await stashLink(store, '/voice?heard=a%20b&hn=1', 1000);
     expect(await pendingLink(store, 1000 + PLAIN_LINK_TTL_MS + 1)).not.toBeNull();
+  });
+
+  it('remembers the draft a sentence was filed as, so a replay reuses it', async () => {
+    const store = memoryStore();
+    await stashLink(store, '/voice?heard=a%20b&hn=1', 1000);
+    await markLinkFiled(store, '1', 'draft-1', 2000);
+    resetPendingLink();
+    expect(await pendingLink(store, 3000)).toMatchObject({ key: '1', draftId: 'draft-1' });
+    // Re-delivery of the same tap never starts over, so the draft id survives.
+    await stashLink(store, '/voice?heard=a%20b&hn=1', 3500);
+    expect((await pendingLink(store, 3600))?.draftId).toBe('draft-1');
+  });
+
+  it('replays a filed sentence only for a few minutes', async () => {
+    const store = memoryStore();
+    await stashLink(store, '/voice?heard=a%20b&hn=1', 1000);
+    await markLinkFiled(store, '1', 'draft-1', 2000);
+    expect(await pendingLink(store, 2000 + FILED_REPLAY_TTL_MS + 1)).toBeNull();
   });
 
   it('drops a day-old tap', async () => {
