@@ -6,6 +6,7 @@ import { PACK_STATUSES, parsePack, validatePlacements } from '@waves/core';
 import { cookies } from 'next/headers';
 import { createClient } from '@supabase/supabase-js';
 
+import { countDevices, type DeviceSeen } from './deviceCounts';
 import { adoption, type AdoptionRow } from './otaAdoption';
 import { trialStats, type PaidSub, type TrialStats, type TrialSub } from './proTrials';
 import { isValidToken, SESSION_COOKIE } from './session';
@@ -808,6 +809,8 @@ export interface AdminUserListRow {
   country_code: string | null;
   is_plus: boolean;
   device_count: number;
+  /** Platforms of those devices, e.g. ['iOS', 'Android']. */
+  device_platforms?: string[];
   app_version: string | null;
   platform: string | null;
   /** Live companies this person created (groups of type company, not deleted). */
@@ -905,6 +908,51 @@ export async function listUsers(params: {
     for (const row of rows) {
       const hit = seen.get(row.id);
       if (hit) Object.assign(row, hit);
+    }
+  }
+  // Devices seen in the last 90 days: distinct app_events.install_id plus active
+  // device_sessions, in batched, paged queries (PostgREST caps a call at 1000 rows).
+  if (rows.length > 0) {
+    const ids = rows.map((r) => r.id);
+    const since = new Date(Date.now() - 90 * 86_400_000).toISOString();
+    const seen: DeviceSeen[] = [];
+    // shortcut: stops at 20k rows so a very chatty page cannot hang the list
+    for (let from = 0; from < 20_000; from += 1000) {
+      const { data, error: e } = await client()
+        .from('app_events')
+        .select('profile_id, install_id, platform')
+        .in('profile_id', ids)
+        .not('install_id', 'is', null)
+        .gte('occurred_at', since)
+        .order('occurred_at', { ascending: false })
+        .range(from, from + 999);
+      if (e) throw new Error(`counting devices failed: ${e.message}`);
+      for (const d of data ?? [])
+        seen.push({
+          profile_id: d.profile_id as string,
+          device: d.install_id as string | null,
+          platform: d.platform as string | null,
+        });
+      if ((data ?? []).length < 1000) break;
+    }
+    const { data: sessions, error: sErr } = await client()
+      .from('device_sessions')
+      .select('profile_id, device_id, platform')
+      .in('profile_id', ids)
+      .is('revoked_at', null)
+      .gte('last_seen_at', since);
+    if (sErr) throw new Error(`counting devices failed: ${sErr.message}`);
+    for (const d of sessions ?? [])
+      seen.push({
+        profile_id: d.profile_id as string,
+        device: d.device_id as string | null,
+        platform: d.platform as string | null,
+      });
+    const counts = countDevices(seen);
+    for (const row of rows) {
+      const c = counts.get(row.id);
+      row.device_count = c?.count ?? 0;
+      row.device_platforms = c?.platforms ?? [];
     }
   }
   // Pro that comes only from the automatic trial: show it as a trial, not as paid.
