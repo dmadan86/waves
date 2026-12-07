@@ -1,4 +1,4 @@
-import { useState } from 'react';
+import { useEffect, useRef, useState } from 'react';
 import Ionicons from '@expo/vector-icons/Ionicons';
 import MaterialCommunityIcons from '@expo/vector-icons/MaterialCommunityIcons';
 import { useLocalSearchParams } from 'expo-router';
@@ -196,17 +196,31 @@ function SortPill({ oldestFirst, onToggle }: { oldestFirst: boolean; onToggle: (
   );
 }
 
+/** Runs `run` once when it first renders: the page's imperative "ask the merge" on arrival. */
+function RunOnce({ run }: { run: () => void }): null {
+  useEffect(() => {
+    run();
+    // Once, on mount: `run` closes over what was current then.
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, []);
+  return null;
+}
+
 function MemberScreen() {
   const theme = useTheme();
   const clearance = useBottomClearance();
   const { t, locale } = useStrings();
   const upi = deviceSupportsUpi();
   const { confirm } = useDialog();
-  const { id, memberId, link } = useLocalSearchParams<{
+  const { id, memberId, link, merge, focus } = useLocalSearchParams<{
     id: string;
     memberId: string;
     /** `1` when Friends sent the viewer here to link this placeholder. */
     link?: string;
+    /** The member id the Members suggestion says this placeholder is: opens the merge confirm. */
+    merge?: string;
+    /** `link`: Members sent the viewer here to link this placeholder; scroll to the action. */
+    focus?: string;
   }>();
   const groupId = id ?? '';
   const { profile } = useAuth();
@@ -265,6 +279,14 @@ function MemberScreen() {
   // "follow a value until touched"), not in an effect, so it never triggers a
   // cascading-render lint or a frame of empty fields.
   const [seededId, setSeededId] = useState<string | null>(null);
+
+  // Arrived from the Members suggestion: ask the merge question once, with the
+  // same dialog and rules as picking the person from the link sheet.
+  const scrollRef = useRef<ScrollView>(null);
+  const scrolledToLink = useRef(false);
+  const [askedMerge, setAskedMerge] = useState(false);
+  const mergeReady =
+    Boolean(merge) && Boolean(member) && iAmAdmin && links.isSuccess && !everyone.isLoading;
   if (member && seededId !== member.id) {
     setSeededId(member.id);
     setName(member.ghost_name ?? '');
@@ -460,6 +482,23 @@ function MemberScreen() {
     } else {
       void confirmAsk(person);
     }
+  };
+
+  const runMerge = (intoId: string): void => {
+    const into = everyone.data?.find((row) => row.id === intoId);
+    if (!ghost || member.left_at || !into || isGhost(into)) return;
+    // An ask already waits on this placeholder: it must be withdrawn first, as in the link sheet.
+    if (pendingLink) {
+      setLinkNote({
+        ok: false,
+        text: fill(t.link.waiting, { who: pendingLink.target_name ?? t.misc.someone }),
+      });
+      return;
+    }
+    void confirmMerge({
+      memberId: into.id,
+      name: into.profile?.display_name ?? into.ghost_name ?? t.misc.someone,
+    });
   };
 
   const confirmCancelAsk = async (): Promise<void> => {
@@ -835,7 +874,17 @@ function MemberScreen() {
         }
       />
 
+      {merge && mergeReady && !askedMerge ? (
+        <RunOnce
+          run={() => {
+            setAskedMerge(true);
+            runMerge(merge);
+          }}
+        />
+      ) : null}
+
       <ScrollView
+        ref={scrollRef}
         style={{ flex: 1 }}
         contentContainerStyle={{
           paddingHorizontal: theme.spacing.lg,
@@ -1017,7 +1066,15 @@ function MemberScreen() {
             way (GHOST_CANNOT_ADMIN, and the last admin cannot be demoted).
             Blocking is display-only and never touches the balance above. */}
         {manageRows.length > 0 ? (
-          <SettingsSection title={t.people.manageTitle} rows={manageRows} />
+          <View
+            onLayout={(event) => {
+              if (focus !== 'link' || scrolledToLink.current) return;
+              scrolledToLink.current = true;
+              scrollRef.current?.scrollTo({ y: event.nativeEvent.layout.y, animated: false });
+            }}
+          >
+            <SettingsSection title={t.people.manageTitle} rows={manageRows} />
+          </View>
         ) : null}
 
         {claimNote ? (

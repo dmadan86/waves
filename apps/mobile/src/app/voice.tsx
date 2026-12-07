@@ -33,6 +33,7 @@ import {
 } from 'react';
 import Ionicons from '@expo/vector-icons/Ionicons';
 import { randomUUID } from 'expo-crypto';
+import AsyncStorage from '@react-native-async-storage/async-storage';
 import { Link, useLocalSearchParams, useNavigation } from 'expo-router';
 import {
   KeyboardAvoidingView,
@@ -169,6 +170,7 @@ import {
   unclearAmount,
   worthFiling,
 } from '@/lib/voiceDraftPure';
+import { markLinkFiled, markLinkHandled, pendingLink } from '@/lib/pendingLink';
 import { VoiceDetailRows } from '@/components/voice/VoiceDetailRows';
 import { VoiceSplitSheet } from '@/components/voice/VoiceSplitSheet';
 import {
@@ -578,6 +580,13 @@ export default function VoiceScreen() {
       () => undefined,
       () => undefined,
     );
+    // Saved: remember the draft against the widget link, so a replay after the lock
+    // gate interrupted this screen reuses it rather than filing a second one.
+    if (widgetHeard) {
+      void write
+        .then(() => markLinkFiled(AsyncStorage, params.hn || widgetHeard, captureId))
+        .catch(() => undefined);
+    }
     write.catch(() => {
       if (!existing) heardId.current = null;
       heardSentence.current = null;
@@ -1776,6 +1785,15 @@ export default function VoiceScreen() {
   // fresh widget tap on an already-open screen is re-read while a re-delivery of
   // the same intent (Android sends some twice) is dropped.
   const consumedHn = useRef<string | null>(null);
+  // Leaving by the reader's own hand (✕, Done, back) ends the replay; the lock gate
+  // unmounting the screen does not emit this, so that sentence still comes back.
+  useEffect(() => {
+    if (!widgetHeard) return undefined;
+    const key = params.hn || widgetHeard;
+    return navigation.addListener('beforeRemove', () => {
+      void markLinkHandled(AsyncStorage, key);
+    });
+  }, [navigation, widgetHeard, params.hn]);
   useEffect(() => {
     if (!widgetHeard) return;
     const nonce = typeof params.hn === 'string' && params.hn ? params.hn : widgetHeard;
@@ -1783,8 +1801,18 @@ export default function VoiceScreen() {
     consumedHn.current = nonce;
     captureActive.current = true;
     heardFromLink.current = true;
+    // Nothing worth a draft (a stray "ok"): there is nothing to replay either.
+    if (!worthFiling(widgetHeard)) void markLinkHandled(AsyncStorage, nonce);
     setMicMode('replace');
-    handleTranscript(widgetHeard);
+    // A replay after the lock gate interrupted this screen: reuse the draft the first
+    // run filed, so the sentence is updated in place, never filed twice.
+    void pendingLink(AsyncStorage).then((p) => {
+      if (p?.key === nonce && p.draftId) {
+        heardId.current = p.draftId;
+        heardSentence.current = widgetHeard;
+      }
+      handleTranscript(widgetHeard);
+    });
     // handleTranscript is a fresh closure each render but reads live refs/state;
     // running it once per nonce is the whole intent.
     // eslint-disable-next-line react-hooks/exhaustive-deps
