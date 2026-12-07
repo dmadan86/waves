@@ -92,11 +92,16 @@ function item(g: SeededGroup, expenseId: string, baseVersionNo = 1): Item {
     })),
   };
 }
-async function fixture(departed = true) {
+type Payers = { memberId: string; amount: string }[];
+// `later` bills are written BEFORE the removal: a share can no longer be added
+// for a member who has already left (no-share-to-removed-member.test.ts).
+async function fixture(departed = true, later: ((g: SeededGroup) => Payers | undefined)[] = []) {
   const g = await seedGroup(client, { memberCount: 3 });
   const expense = await addExpense(g);
+  const more = [];
+  for (const payers of later) more.push(await addExpense(g, payers(g)));
   if (departed) await asUser(g.profileIds[0]!, 'SELECT waves_remove_member($1)', [g.memberIds[1]]);
-  return { g, expense, items: [item(g, expense.expenseId)] };
+  return { g, expense, more, items: [item(g, expense.expenseId)] };
 }
 async function resplit(
   g: SeededGroup,
@@ -133,14 +138,18 @@ async function shares(expenseId: string) {
   return rows;
 }
 async function edit(g: SeededGroup, expenseId: string) {
-  // A genuine later edit through the same apply path, without batch context.
+  // A genuine later edit through the same apply path, without batch context,
+  // among whoever holds a share now (a removed member cannot be given a new one).
+  const held = await shares(expenseId);
   const { rows } = await client.query(
     `SELECT waves_apply_resplit_version(
     $1, $2, 'equal', '{"kind":"equal"}', $3::jsonb) AS result`,
     [
       (await current(expenseId)).id,
       g.memberIds[0],
-      JSON.stringify(g.memberIds.map((memberId) => ({ memberId, amount: '1000' }))),
+      JSON.stringify(
+        held.map((row) => ({ memberId: row.member_id, amount: String(3000 / held.length) })),
+      ),
     ],
   );
   return rows[0].result as { versionId: string };
@@ -173,16 +182,16 @@ describe('departed member re-split', () => {
 
   for (const coPayer of [false, true]) {
     it(`refuses an expense the departed person ${coPayer ? 'co-paid' : 'paid'}`, async () => {
-      const { g } = await fixture();
-      const expense = await addExpense(
-        g,
-        coPayer
-          ? [
-              { memberId: g.memberIds[0], amount: '1500' },
-              { memberId: g.memberIds[1], amount: '1500' },
-            ]
-          : [{ memberId: g.memberIds[1], amount: '3000' }],
-      );
+      const { g, more } = await fixture(true, [
+        (g) =>
+          coPayer
+            ? [
+                { memberId: g.memberIds[0]!, amount: '1500' },
+                { memberId: g.memberIds[1]!, amount: '1500' },
+              ]
+            : [{ memberId: g.memberIds[1]!, amount: '3000' }],
+      ]);
+      const expense = more[0]!;
       expect(await expectDenied(resplit(g, [item(g, expense.expenseId)]))).toMatch(
         /DEPARTED_PAYER/,
       );
@@ -191,8 +200,8 @@ describe('departed member re-split', () => {
   }
 
   it('preserves expense sums, moves the departed shares, and writes one activity and notice', async () => {
-    const { g, expense, items } = await fixture();
-    const second = await addExpense(g);
+    const { g, expense, items, more } = await fixture(true, [() => undefined]);
+    const second = more[0]!;
     const batch = await resplit(g, [...items, item(g, second.expenseId)]);
     expect(batch).toMatchObject({ count: 2, amount: '2000', replayed: false });
     for (const id of [expense.expenseId, second.expenseId]) {
@@ -279,8 +288,8 @@ describe('departed member re-split', () => {
   });
 
   it('rolls the entire batch back when a later item has a stale base', async () => {
-    const { g, expense, items } = await fixture();
-    const second = await addExpense(g);
+    const { g, expense, items, more } = await fixture(true, [() => undefined]);
+    const second = more[0]!;
     await edit(g, second.expenseId);
     const before = await readTruth(client, g.groupId);
     expect(await expectDenied(resplit(g, [...items, item(g, second.expenseId)]))).toMatch(
@@ -340,8 +349,8 @@ describe('departed member re-split', () => {
   });
 
   it('undo skips later edits while restoring untouched expenses', async () => {
-    const { g, expense, items } = await fixture();
-    const second = await addExpense(g);
+    const { g, expense, items, more } = await fixture(true, [() => undefined]);
+    const second = more[0]!;
     const batch = await resplit(g, [...items, item(g, second.expenseId)]);
     const later = await edit(g, second.expenseId);
     expect(await undo(g, batch.batchId)).toEqual({ restored: 1, skipped: 1 });

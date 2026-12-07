@@ -1345,6 +1345,7 @@ export interface UiStrings {
       notFound: string;
       conflict: string;
       guestExpired: string;
+      memberLeft: string;
       companySlot: string;
       generic: string;
     };
@@ -6689,6 +6690,10 @@ export interface UiStrings {
     draftRestored: string;
     draftDiscard: string;
     sameSplitAsLastTime: string;
+    /** `{name}` left the group; the split no longer includes them. */
+    leftNotIncluded: string;
+    /** Typed amounts name someone who left: re-check before saving. */
+    leftRecheckAmounts: string;
     resetLastSplit: string;
     edit: string;
     chooseWhoPaid: string;
@@ -11079,6 +11084,8 @@ const en: UiStrings = {
       notFound: "Something this change refers to was removed, so it can't be saved.",
       conflict: 'Someone else changed this at the same time. Review it and try again.',
       guestExpired: 'Your guest trial has ended. Sign up to keep saving.',
+      memberLeft:
+        'Someone in this split has left the group. Open the expense, re-check the amounts and save again.',
       companySlot:
         'An extra company needs its own subscription. Discard this one, then subscribe from Add company.',
       generic: "This change couldn't be saved. Review it, or discard it.",
@@ -15996,6 +16003,8 @@ const en: UiStrings = {
     draftRestored: 'Restored what you typed',
     draftDiscard: 'Discard',
     sameSplitAsLastTime: 'Same split as last time',
+    leftNotIncluded: '{name} left the group, so the split no longer includes them.',
+    leftRecheckAmounts: '{name} left the group. Re-check the amounts, then save again.',
     resetLastSplit: 'Reset',
     edit: 'Edit expense',
     chooseWhoPaid: 'Choose who paid',
@@ -20248,6 +20257,8 @@ const ta: UiStrings = {
       notFound: 'இந்த மாற்றத்துடன் தொடர்புடைய ஒன்று நீக்கப்பட்டது. எனவே இதைச் சேமிக்க முடியாது.',
       conflict: 'அதே நேரத்தில் வேறொருவர் இதை மாற்றிவிட்டார். சரிபார்த்து மீண்டும் முயலவும்.',
       guestExpired: 'உங்கள் விருந்தினர் சோதனைக் காலம் முடிந்தது. தொடர்ந்து சேமிக்கப் பதிவு செய்யவும்.',
+      memberLeft:
+        'இந்தப் பிரிவில் உள்ள ஒருவர் குழுவை விட்டு வெளியேறினார். செலவைத் திறந்து தொகைகளைச் சரிபார்த்து மீண்டும் சேமிக்கவும்.',
       companySlot:
         'கூடுதல் நிறுவனத்துக்குத் தனி சந்தா தேவை. இதை நீக்கிவிட்டு, நிறுவனத்தைச் சேர் என்பதில் சந்தாதாரராகுங்கள்.',
       generic: 'இந்த மாற்றத்தைச் சேமிக்க முடியவில்லை. சரிபார்க்கவும் அல்லது கைவிடவும்.',
@@ -25203,6 +25214,8 @@ const ta: UiStrings = {
     draftRestored: 'நீங்கள் தட்டச்சு செய்தது மீட்கப்பட்டது',
     draftDiscard: 'நீக்கு',
     sameSplitAsLastTime: 'கடைசியாகப் பிரித்தது போலவே',
+    leftNotIncluded: '{name} குழுவை விட்டு வெளியேறினார், அதனால் பிரிவில் அவர் சேர்க்கப்படவில்லை.',
+    leftRecheckAmounts: '{name} குழுவை விட்டு வெளியேறினார். தொகைகளை மீண்டும் சரிபார்த்து சேமிக்கவும்.',
     resetLastSplit: 'மீட்டமை',
     edit: 'செலவைத் திருத்து',
     chooseWhoPaid: 'யார் கொடுத்தார்கள் என்று தேர்ந்தெடுக்கவும்',
@@ -29480,6 +29493,7 @@ const hi: UiStrings = {
       notFound: 'इस बदलाव से जुड़ी कोई चीज़ हटा दी गई है, इसलिए इसे सहेजा नहीं जा सकता।',
       conflict: 'उसी समय किसी और ने इसे बदल दिया। जाँचें और फिर कोशिश करें।',
       guestExpired: 'आपकी अतिथि ट्रायल अवधि खत्म हो गई है। सहेजते रहने के लिए साइन अप करें।',
+      memberLeft: 'इस बँटवारे में शामिल एक व्यक्ति ग्रुप छोड़ चुका है। खर्च खोलें, रकम जाँचें और दोबारा सेव करें।',
       companySlot: 'अतिरिक्त कंपनी के लिए अलग सब्सक्रिप्शन चाहिए। इसे हटाएँ, फिर कंपनी जोड़ें से सब्सक्राइब करें।',
       generic: 'यह बदलाव सहेजा नहीं जा सका। जाँचें या हटा दें।',
     },
@@ -34357,6 +34371,8 @@ const hi: UiStrings = {
     draftRestored: 'आपका लिखा हुआ वापस आ गया',
     draftDiscard: 'हटाएँ',
     sameSplitAsLastTime: 'पिछली बार जैसा ही बँटवारा',
+    leftNotIncluded: '{name} ने ग्रुप छोड़ दिया, इसलिए बँटवारे में वे शामिल नहीं हैं।',
+    leftRecheckAmounts: '{name} ने ग्रुप छोड़ दिया है। रकम फिर से जाँचें और दोबारा सेव करें।',
     resetLastSplit: 'रीसेट',
     edit: 'खर्च बदलें',
     chooseWhoPaid: 'चुनें किसने दिया',
@@ -38609,6 +38625,8 @@ const ar: UiStrings = {
       notFound: 'حُذف شيء مرتبط بهذا التغيير، لذا لا يمكن حفظه.',
       conflict: 'عدّل شخص آخر هذا في الوقت نفسه. راجعه وحاول مجدداً.',
       guestExpired: 'انتهت فترتك التجريبية كضيف. أنشئ حساباً لمواصلة الحفظ.',
+      memberLeft:
+        'غادر أحد أطراف هذا التقسيم المجموعة. افتح المصروف وراجع المبالغ ثم احفظ مرة أخرى.',
       companySlot: 'الشركة الإضافية تحتاج اشتراكاً خاصاً بها. تخلَّ عن هذه ثم اشترك من إضافة شركة.',
       generic: 'تعذّر حفظ هذا التغيير. راجعه أو تجاهله.',
     },
@@ -43874,6 +43892,8 @@ const ar: UiStrings = {
     draftRestored: 'تمت استعادة ما كتبته',
     draftDiscard: 'تجاهل',
     sameSplitAsLastTime: 'نفس تقسيم المرة السابقة',
+    leftNotIncluded: 'غادر {name} المجموعة، لذلك لم يعد ضمن التقسيم.',
+    leftRecheckAmounts: 'غادر {name} المجموعة. راجع المبالغ ثم احفظ مرة أخرى.',
     resetLastSplit: 'إعادة ضبط',
     edit: 'تعديل المصروف',
     chooseWhoPaid: 'اختر من دفع',

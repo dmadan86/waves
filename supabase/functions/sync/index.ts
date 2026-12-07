@@ -28,6 +28,7 @@ import {
   adoptUnstampedEdits,
   buildApplyExpenseArgs,
   computeShares,
+  dropRemovedParticipants,
   GUEST_TRIAL_DAYS,
   isTagIcon,
   mergeFields,
@@ -2020,6 +2021,28 @@ export class SyncSession {
     } catch (bad) {
       throw new HttpError(400, 'VALIDATION_FAILED', (bad as Error).message);
     }
+    // The phone's mirror can be behind a removal. Nobody who has left gets a
+    // new share: an equal or weighted split is quietly re-split among who
+    // remains (the pull then carries the corrected version back), anything
+    // typed by hand is sent back for a re-check.
+    let participants = payload.participants;
+    let droppedMemberIds: string[] = [];
+    const removed = await this.newlyRemoved(mutation.groupId, participants, payload.expenseId);
+    if (removed.size > 0) {
+      const outcome = dropRemovedParticipants(splitParams, participants, removed);
+      if (outcome.status === 'recheck') {
+        throw new HttpError(
+          409,
+          'SPLIT_MEMBER_REMOVED',
+          'Someone in this split has left the group. Re-check the amounts.',
+        );
+      }
+      if (outcome.status === 'resplit') {
+        splitParams = outcome.params;
+        participants = outcome.participants;
+        droppedMemberIds = outcome.dropped;
+      }
+    }
     // A SplitError escaping here becomes a 500, which the queue treats as
     // worth retrying — so a mutation that can never succeed would be retried
     // eight times before dying instead of being rejected once, with a reason.
@@ -2029,7 +2052,7 @@ export class SyncSession {
         amount,
         currency: payload.currency,
         params: splitParams,
-        participants: payload.participants,
+        participants,
         seed: expenseId,
       });
     } catch (bad) {
@@ -2038,8 +2061,9 @@ export class SyncSession {
 
     // The client computed these too, offline, from the same inputs. If they
     // differ, one of us is wrong and it is not going in the ledger (TDR §4).
+    // (Not after a re-split: the client's figures still include whoever left.)
     try {
-      verifyClientShares(shares, payload.expectedShares);
+      if (droppedMemberIds.length === 0) verifyClientShares(shares, payload.expectedShares);
     } catch (mismatch) {
       throw new HttpError(409, 'SHARE_MISMATCH', (mismatch as Error).message);
     }
@@ -2088,7 +2112,44 @@ export class SyncSession {
       }),
     );
     if (error) throw error;
-    return data;
+    return droppedMemberIds.length > 0
+      ? { ...(data as Record<string, unknown>), droppedMemberIds }
+      : data;
+  }
+
+  /**
+   * Of these participants, the ones who have left the group and do not already
+   * hold a share on the expense being edited (an old bill keeps its history).
+   */
+  private async newlyRemoved(
+    groupId: string,
+    participants: readonly string[],
+    expenseId: string | undefined,
+  ): Promise<Set<string>> {
+    if (participants.length === 0) return new Set();
+    const { data, error } = await this.service
+      .from('group_members')
+      .select('id')
+      .eq('group_id', groupId)
+      .in('id', [...participants])
+      .or('left_at.not.is.null,removed_at.not.is.null');
+    if (error) throw new HttpError(500, 'INTERNAL', error.message);
+    const gone = new Set(((data ?? []) as { id: string }[]).map((row) => row.id));
+    if (gone.size === 0 || !expenseId) return gone;
+    const { data: head } = await this.service
+      .from('expenses')
+      .select('current_version_id')
+      .eq('id', expenseId)
+      .maybeSingle();
+    const versionId = (head as { current_version_id?: string } | null)?.current_version_id;
+    if (!versionId) return gone;
+    const { data: held, error: heldError } = await this.service
+      .from('expense_shares')
+      .select('member_id')
+      .eq('expense_version_id', versionId);
+    if (heldError) throw new HttpError(500, 'INTERNAL', heldError.message);
+    for (const row of (held ?? []) as { member_id: string }[]) gone.delete(row.member_id);
+    return gone;
   }
 
   private async createSettlement(mutation: MutationEnvelope): Promise<unknown> {

@@ -56,6 +56,7 @@ import {
   money,
   nameKey,
   peopleSignatureKey,
+  dropRemovedParticipants,
   readsAsUndoLast,
   resolveIntentPeople,
   type ExpenseLocation,
@@ -98,7 +99,15 @@ import { CurrencyRate } from '@/components/CurrencyRate';
 import { tripRateFor } from '@/lib/tripRates';
 import { useAddCompanyEntry, useCompanyEntries } from '@/data/companyEntries';
 import { useUpsertPersonalRecord } from '@/data/personal';
-import { displayName, GroupType, isViewer, type GroupRow, type MemberRow } from '@/data/types';
+import {
+  activeMembers,
+  displayName,
+  GroupType,
+  hasLeft,
+  isViewer,
+  type GroupRow,
+  type MemberRow,
+} from '@/data/types';
 import { fill, isRtl, plural, useStrings } from '@/i18n';
 import { useViewerId } from '@/lib/auth';
 import { useViewerIdentity } from '@/lib/viewerIdentity';
@@ -351,7 +360,7 @@ function toCandidates(
   members: readonly MemberRow[] | undefined,
   viewerId: string | null | undefined,
 ): VoiceNameCandidate[] {
-  return (members ?? []).map((member) => ({
+  return activeMembers(members).map((member) => ({
     id: member.id,
     // The viewer is "You" on screen but answers to their real name when spoken.
     name: member.profile?.display_name ?? displayName(member, viewerId),
@@ -2475,7 +2484,7 @@ export default function VoiceScreen() {
               drafts.map((draft) => draft.currency),
               dc,
             ));
-      const groupMembers = target.members.data ?? [];
+      const groupMembers = activeMembers(target.members.data);
       // A named payer or people are never defaulted: Save is held until every one
       // is matched to a member (see `whoBlocked`), so this only ever runs with a plan.
       if (who && who.problems.length > 0) throw new Error('payer or people not resolved');
@@ -2486,8 +2495,8 @@ export default function VoiceScreen() {
             : defaultVoicePayerId(groupMembers, viewerId)
           : dest.memberId;
       if (!payer) throw new Error('no members to split among');
-      const splitParams: SplitParams = dest.kind === 'existing' && who ? who.params : EQUAL;
-      const participants: readonly string[] =
+      let splitParams: SplitParams = dest.kind === 'existing' && who ? who.params : EQUAL;
+      let participants: readonly string[] =
         dest.kind === 'existing' && who
           ? who.participantIds
           : dest.kind === 'existing'
@@ -2506,6 +2515,30 @@ export default function VoiceScreen() {
               : [dest.memberId];
 
       if (participants.length === 0) throw new Error('no members to split among');
+
+      // The mirror may have caught up with a removal while this was open: nobody
+      // who has left takes a share. Equal and shares splits just lose them;
+      // typed amounts go back for a re-check.
+      if (dest.kind === 'existing') {
+        const gone = new Set(
+          (target.members.data ?? [])
+            .filter((member) => hasLeft(member))
+            .map((member) => member.id),
+        );
+        const outcome = dropRemovedParticipants(splitParams, participants, gone);
+        if (outcome.status === 'recheck') {
+          const names = outcome.dropped.map((id) => {
+            const member = (target.members.data ?? []).find((row) => row.id === id);
+            return member ? displayName(member, viewerId) : t.misc.someone;
+          });
+          setError(fill(t.expense.leftRecheckAmounts, { name: names.join(', ') }));
+          return;
+        }
+        if (outcome.status === 'resplit') {
+          splitParams = outcome.params;
+          participants = outcome.participants;
+        }
+      }
 
       let single: { state: SavedState; write: AgentExpenseWrite } | null = null;
       for (const draft of drafts) {

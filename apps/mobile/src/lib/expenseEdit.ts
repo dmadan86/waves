@@ -20,6 +20,7 @@
 import {
   cleanPayee,
   computeShares,
+  dropRemovedParticipants,
   format,
   formatMinorInput,
   money,
@@ -39,7 +40,7 @@ import {
   type UnitsParams,
 } from '@waves/core';
 
-import type { ExpenseVersionRow } from '../data/types';
+import { hasLeft, type ExpenseVersionRow } from '../data/types';
 import {
   entryValues,
   exactRemainder,
@@ -489,4 +490,47 @@ export function canEditInline(splitType: SplitParams['kind']): boolean {
  */
 export function withBalanceCleared(state: ExpenseEditState): ExpenseEditState {
   return { ...state, isDeposit: true, balanceDueMinor: 0n, balanceDueDate: null };
+}
+
+interface Leaver {
+  id: MemberId;
+  left_at?: string | null;
+  removed_at?: string | null;
+}
+
+export type ParticipantCheck =
+  | { status: 'ok' }
+  | { status: 'dropped'; participants: MemberId[]; ids: MemberId[] }
+  | { status: 'blocked'; ids: MemberId[] };
+
+/**
+ * The last look before saving, against the latest mirror: has anyone chosen
+ * left in the meantime? `held` is who already holds a share on the bill being
+ * edited — their history stays as it was. An equal or shares split drops the
+ * leaver; typed amounts are blocked for a re-check (same rule the server applies).
+ */
+export function checkParticipants(
+  members: readonly Leaver[] | undefined,
+  participants: readonly MemberId[],
+  kind: SplitParams['kind'],
+  held: readonly MemberId[] = [],
+): ParticipantCheck {
+  const keep = new Set(held);
+  const gone = new Set(
+    (members ?? [])
+      .filter((member) => hasLeft(member) && !keep.has(member.id))
+      .map((member) => member.id),
+  );
+  // Only the kind matters to the rule; the figures are the server's to recompute.
+  const params: SplitParams =
+    kind === 'equal'
+      ? { kind: 'equal' }
+      : kind === 'shares'
+        ? { kind: 'shares', weights: {} }
+        : { kind: 'exact', amounts: {} };
+  const outcome = dropRemovedParticipants(params, participants, gone);
+  if (outcome.status === 'unchanged') return { status: 'ok' };
+  if (outcome.status === 'resplit')
+    return { status: 'dropped', participants: outcome.participants, ids: outcome.dropped };
+  return { status: 'blocked', ids: outcome.dropped };
 }
