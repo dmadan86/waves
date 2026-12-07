@@ -1013,7 +1013,14 @@ function AuthGate() {
           <Stack.Screen name="group/[id]/members" />
           <Stack.Screen name="group/[id]/money" options={tabCut} />
           <Stack.Screen name="group/[id]/member/[memberId]" />
-          <Stack.Screen name="group/[id]/departed/[memberId]" />
+          <Stack.Screen
+            name="group/[id]/departed/[memberId]"
+            options={{
+              presentation: 'transparentModal',
+              animation: 'none',
+              contentStyle: { backgroundColor: 'transparent' },
+            }}
+          />
           <Stack.Screen name="group/[id]/expense/[expenseId]" options={slide} />
           <Stack.Screen name="group/[id]/invite" options={slide} />
           <Stack.Screen name="group/[id]/itemize" options={slide} />
