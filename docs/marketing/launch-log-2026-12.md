@@ -1,5 +1,12 @@
 # Launch log, Dec 2026
 
+## Mon 7 Dec 2026, evening (written ~21:30 IST)
+
+- **Reddit review (u/Royal-Ad6443, karma 28 post / 11 comment):** r/sideprojects "Drop your app below" thread 1yeadfm is the one that worked: 23 points, 87% upvoted, 226 comments. Copies of the product post in other subs: 1-2 points, 0 comments. r/Startup_Ideas 1ybxc3g held by the spam filter. r/Microlaunch 1yeor2r removed by a mod. ~20 comments in others' threads, all score 1, no replies. **5 unanswered comments on 1yeadfm** (NoPermitNoExecution: too much to take in; zhgchgli: move the "friends see the split without the app" line up; Acceptable_Drink_878: separate pages, simpler FAQ; Monkelord1113: "eight ways in" cards too colourful; kts5991: feedback on the app side?). Reply drafts offered, owner OK pending. **Account mismatch:** the marketing Chrome is signed into Reddit as u/waves_app, not u/Royal-Ad6443.
+- **Medium (brand account):** imported "How to split a group trip fairly when families travel together" from https://wavs.co.in/en/blog/split-group-trip-with-families as a DRAFT: https://medium.com/p/818ad0962112/edit . Canonical points to wavs.co.in; "I built Waves" disclosure added at the end. **Not published**, waiting for the owner's yes (add topics Travel, Family, Personal Finance).
+- **GEO check (wavs.co.in):** mostly ready. AI crawlers allowed in robots.txt, llms.txt + llms-full.txt, sitemap, FAQPage/MobileApplication/BlogPosting structured data, server-rendered. Gaps sent to the dev session in `dev-session-requests-2026-12-07.md`.
+- **HyperFrames skills** installed for video work (hyperframes, hyperframes-cli, hyperframes-registry, media-use, reverse-any-video, style-sampling).
+
 ## Mon 7 Dec 2026, session moved to the Windows machine (written ~18:45 IST)
 
 - **Show HN (Tue 8 Dec) readiness, checked on prod (read-only):** the demo guard is live (6 triggers: group_members, invites, profiles, two_step_secrets, api_apps, auth.users). Demo account wavesapp.hq+demo-hn@gmail.com exists and is flagged in `public_demo_accounts` ("Show HN demo"). The nightly Demo reset workflow ran green at 07:32 IST today. Left for the owner: sign in once at https://app.wavs.co.in with the demo login and look around.
