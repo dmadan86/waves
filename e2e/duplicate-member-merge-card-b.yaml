@@ -5,18 +5,22 @@ appId: app.waves.mobile
 - launchApp:
     clearState: true
 - runFlow: dismiss-anr.yaml
+# The link is opened once the app is up: a link that arrives during the splash is dropped.
+- extendedWaitUntil:
+    visible: 'Sign in'
+    timeout: 120000
 - openLink: 'waves:///join?token=${JOIN_TOKEN}'
 - tapOn:
     text: 'Open'
     optional: true
 - extendedWaitUntil:
     visible: 'Sign up to join'
-    timeout: 30000
+    timeout: 120000
 - tapOn:
     id: 'join-log-in'
 - extendedWaitUntil:
     visible: 'Email or phone number'
-    timeout: 10000
+    timeout: 40000
 - tapOn: 'Email or phone number'
 - inputText: ${B_EMAIL}
 - tapOn: 'Password'

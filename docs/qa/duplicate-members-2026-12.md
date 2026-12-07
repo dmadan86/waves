@@ -35,10 +35,22 @@ run by `e2e/run-maestro.sh`, label `e2e` or dispatch with the flow names).
 | 4.5 | A joiner who is not an admin tries to decide a claim or merge           | Refused, nothing moves                                                                          | D                             |
 | 4.6 | Names in Tamil or Devanagari                                            | Matcher does not throw; identical names match                                                   | C                             |
 
+## Real emulator run (qa33, preview APK built from this branch, QA accounts famb-father as A and famb-son1 as B)
+
+| Flow                                                                                                                                                            | Result                                                                                                                                                                                                                            |
+| --------------------------------------------------------------------------------------------------------------------------------------------------------------- | --------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `duplicate-member-voice-join-b` (B opens the invite, sees "Are you one of these?", Joseph pre-selected, taps "Ask to join as Joseph", sees "Asked")             | PASS                                                                                                                                                                                                                              |
+| `duplicate-member-voice-join` (A sees "Waiting to join", Confirm; Members has Salath Joseph and Vivian Anthony, no second Joseph; the API read shows 3 members) | PASS                                                                                                                                                                                                                              |
+| `duplicate-member-create-group` (voice)                                                                                                                         | NOT PASSED: the typed sentence reaches the agent, but a third group in this account hits the ad gate ("Watch a short ad") and no group was saved afterwards; the group was seeded through the API instead (same two placeholders) |
+| `duplicate-member-merge-card-b` / `duplicate-member-merge-card`                                                                                                 | NOT RUN to the end: the shared emulator was taken by another session mid-run                                                                                                                                                      |
+
+Setup notes: B's profile name was set to "Salath Joseph" for the run and put back. The app build needs `.env` loaded
+(a stale Metro cache left `EXPO_PUBLIC_SUPABASE_*` undefined until a source file changed) and OTA blocked
+(`ota.wavs.co.in` -> 127.0.0.1), or the preview app replaces the bundle. `invite-mint` allows 5 live links per
+group, so run the chain with one invite per group.
+
 ## Not run
 
-- Maestro and the web Playwright spec were not run in the authoring sandbox (no emulator; the shared
-  `node_modules` has no `@sentry/nextjs`). Web runs in CI (`web-e2e`); Maestro needs staging with
-  `VOICE_AGENT_STUB=1` and runs on label/dispatch, not on every PR.
+- The web Playwright spec runs in CI (`web-e2e`). Maestro in CI needs staging with `VOICE_AGENT_STUB=1` and runs on label/dispatch, not on every PR.
 - The Members merge card and the row tap-to-link were not seen on a device.
 - Row 3.1 scroll-to-link depends on layout and was not checked by a test.
