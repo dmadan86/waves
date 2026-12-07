@@ -74,7 +74,7 @@ run_voice "voice heard, backgrounded"
 a shell am force-stop "$PKG"
 send "voice"; unlock; expect "plain voice, cold" "Tell Waves"
 a shell am force-stop "$PKG"
-send "capture"; unlock; expect "plain capture, cold" "Add expense"
+send "capture"; unlock; expect "plain capture, cold" "Save an expense"
 go_home
 send "voice"; unlock; expect "plain voice, backgrounded" "Tell Waves"
 
