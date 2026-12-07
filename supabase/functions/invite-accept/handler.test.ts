@@ -420,3 +420,44 @@ describe('a Telegram claim token is the only way to take a ghost without an admi
     expect(second.status).toBe(409);
   });
 });
+
+// The join screen pre-selects the placeholder whose name fits the joiner's ("Salath
+// Joseph" -> "Joseph"). Pre-selecting changes nothing server-side: it is the same
+// claimMemberId path, so the same rules hold.
+describe('a name-matched claim (duplicate-members prompt) follows the existing claim rules', () => {
+  const members = [
+    { id: 'm-joseph', ghost_name: 'Joseph', profile_id: null },
+    { id: 'm-vivian', ghost_name: 'Vivian Anthony', profile_id: 'p-vivin' },
+  ];
+  const claim = (claimMemberId: string) =>
+    post({ token: 't', mode: 'join', claimMemberId, displayName: 'Salath Joseph' });
+
+  it('claiming the placeholder only asks an admin: nobody is taken or added', async () => {
+    const h = harness({ members });
+    const body = await (await handleInviteAccept(claim('m-joseph'), h.deps)).json();
+    expect(body).toMatchObject({ pending: true, claimId: 'c-1' });
+    expect(h.rpc).toHaveBeenCalledWith(
+      'waves_request_member_claim',
+      expect.objectContaining({ p_member_id: 'm-joseph', p_name: 'Salath Joseph' }),
+    );
+    expect(h.rpc).not.toHaveBeenCalledWith('waves_take_own_placeholder', expect.anything());
+    expect(h.rpc).not.toHaveBeenCalledWith('waves_join_via_invite', expect.anything());
+  });
+
+  it('a placeholder somebody already claimed is refused and never reaches the claim RPC', async () => {
+    const h = harness({ members });
+    const res = await handleInviteAccept(claim('m-vivian'), h.deps);
+    expect(res.status).toBe(400);
+    expect((await res.json()).code).toBe('NOT_CLAIMABLE');
+    expect(h.rpc).not.toHaveBeenCalledWith('waves_request_member_claim', expect.anything());
+  });
+
+  it('"I\'m new" (no claim) is the plain join and takes nobody\'s place', async () => {
+    const h = harness({ members });
+    const body = await (
+      await handleInviteAccept(post({ token: 't', mode: 'join', claimMemberId: null }), h.deps)
+    ).json();
+    expect(body).toMatchObject({ memberId: 'm-new', claimed: false });
+    expect(h.rpc).not.toHaveBeenCalledWith('waves_request_member_claim', expect.anything());
+  });
+});
