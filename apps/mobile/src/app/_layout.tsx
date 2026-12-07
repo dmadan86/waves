@@ -87,7 +87,6 @@ import { LanguageProvider, useLanguage } from '@/i18n/language';
 import { LocaleSync } from '@/i18n/localeSync';
 import { LockProvider, useLock } from '@/lib/lock';
 import { useRouter } from '@/lib/navigation';
-import '@/lib/heardWatch';
 import { knownInitialUrl, readInitialUrl } from '@/lib/initialUrl';
 import { PendingLinkReplay } from '@/components/PendingLinkReplay';
 import { knownOnboardingSeen, onboardingSeen } from '@/lib/onboardingSeen';

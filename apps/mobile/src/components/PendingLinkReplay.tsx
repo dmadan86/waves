@@ -11,15 +11,35 @@
  * only once the voice screen has filed the inbox draft (see `voice.tsx`).
  */
 import { useEffect, useRef } from 'react';
+import * as Linking from 'expo-linking';
 import { usePathname } from 'expo-router';
+import { Platform } from 'react-native';
 import AsyncStorage from '@react-native-async-storage/async-storage';
 
 import { useAuth } from '@/lib/auth';
 import { openDeepLink } from '@/lib/deepLink';
 import { router } from '@/lib/navigation';
-import { carriesSentence, markLinkHandled, onLinkStashed, pendingLink } from '@/lib/pendingLink';
+import {
+  carriesSentence,
+  markLinkHandled,
+  onLinkStashed,
+  pendingLink,
+  stashLink,
+} from '@/lib/pendingLink';
+import { stripResumeParam } from '@/lib/resumeParam';
 
 const SETTLE_MS = 2500;
+
+// At import of the root layout — before any gate (splash, lock, auth,
+// intro) can swallow a navigation — write down the link JS is launched or nudged with.
+// `parseResumableLink` keeps only allowlisted targets and params.
+if (Platform.OS !== 'web') {
+  const stash = (url: string | null): void => {
+    if (url) void stashLink(AsyncStorage, stripResumeParam(url));
+  };
+  Linking.getInitialURL().then(stash, () => undefined);
+  Linking.addEventListener('url', (e) => stash(e.url));
+}
 
 export function PendingLinkReplay() {
   const { session } = useAuth();
