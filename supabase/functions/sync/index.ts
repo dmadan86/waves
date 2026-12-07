@@ -2100,7 +2100,8 @@ export class SyncSession {
     }
     if (applied.error) throw applied.error;
     const { resolved } = applied;
-    if (resolved.moved.length > 0) {
+    // A replay (the mutation already landed) writes no second note and is no news.
+    if (resolved.moved.length > 0 && !(applied.data as { replayed?: boolean } | null)?.replayed) {
       await noteLeftOut(this.service, {
         groupId: mutation.groupId,
         actorMemberId: memberId,

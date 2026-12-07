@@ -251,4 +251,15 @@ describe('expense.create with someone who left before the bill was made', () => 
     expect(outcome).toMatchObject({ status: 'rejected', code: 'MEMBER_REMOVED' });
     expect(applyCalls(db)).toHaveLength(2);
   });
+
+  it('writes no second history row or notice when the write was a replay', async () => {
+    const db = service({ lookups: [[leaver()]] });
+    (db.rpc as unknown as { mockImplementation: (f: unknown) => void }).mockImplementation(() =>
+      Promise.resolve({ data: { expenseId: 'e1', versionNo: 1, replayed: true }, error: null }),
+    );
+    const outcome = await run(db, create({ kind: 'equal' }, [ME, B, C, JOSEPH]));
+    expect(outcome).toMatchObject({ status: 'applied' });
+    expect(db.activity).not.toHaveBeenCalled();
+    expect((outcome as { result: object }).result).not.toHaveProperty('droppedMemberIds');
+  });
 });
