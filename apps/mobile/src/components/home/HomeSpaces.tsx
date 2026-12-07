@@ -295,19 +295,22 @@ export function SpacesGrid({
             loading={ledgerPending}
           />
           <AskCard today={ledger.today} chips={askChips} categoryLabel={askCategoryLabel} />
-          {/* Savings and investments as quiet links: a full tile with "+ Add" was a block of nothing. */}
-          <Row style={{ gap: theme.spacing.lg, paddingHorizontal: theme.spacing.xs }}>
-            <MoneyLink
-              label={h.savings}
-              amount={fig.savedThisMonth === null ? null : money(fig.savedThisMonth)}
-              onPress={() => router.push('/personal/setup')}
-            />
-            <MoneyLink
-              label={h.toolInvestments}
-              amount={fig.invested ? money(fig.invested.value) : null}
-              onPress={() => router.push(fig.invested ? '/investments' : '/investments/add')}
-            />
-          </Row>
+          {/* Savings and investments as quiet links: a full tile with "+ Add" was a block of nothing.
+              Not until the ledger is read, or "+ Savings" flashes before the figure lands. */}
+          {ledgerPending ? null : (
+            <Row style={{ gap: theme.spacing.lg, paddingHorizontal: theme.spacing.xs }}>
+              <MoneyLink
+                label={h.savings}
+                amount={fig.savedThisMonth === null ? null : money(fig.savedThisMonth)}
+                onPress={() => router.push('/personal/setup')}
+              />
+              <MoneyLink
+                label={h.toolInvestments}
+                amount={fig.invested ? money(fig.invested.value) : null}
+                onPress={() => router.push(fig.invested ? '/investments' : '/investments/add')}
+              />
+            </Row>
+          )}
         </View>
       )}
     </View>
