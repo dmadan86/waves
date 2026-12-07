@@ -174,6 +174,9 @@ import {
 import { markLinkFiled, markLinkHandled, pendingLink } from '@/lib/pendingLink';
 import { VoiceDetailRows } from '@/components/voice/VoiceDetailRows';
 import { AdGateCancelledError } from '@/lib/adGateBridge';
+import { NewGroupPeople } from '@/components/voice/NewGroupPeople';
+import { groupPeopleRows, groupPeopleSettled } from '@/lib/voiceGroupPeople';
+import { resolveGroupPeople, type PersonPick } from '@/lib/voiceAgentListPure';
 import { VoiceSplitSheet } from '@/components/voice/VoiceSplitSheet';
 import {
   payerRowEntries,
@@ -850,9 +853,13 @@ export default function VoiceScreen() {
   const [draftSplits, setDraftSplits] = useState<Record<string, DraftSplit>>({});
   const [splitKey, setSplitKey] = useState<string | null>(null);
   const [batchEditing, setBatchEditing] = useState<'all' | string | null>(null);
+  // A new group with people is waiting for its people to be settled (no expense to review yet), and
+  // who each spoken name is: a candidate's index, or null for a new person.
+  const [createReview, setCreateReview] = useState(false);
+  const [groupPicks, setGroupPicks] = useState<Record<number, PersonPick>>({});
   // Never draw a phase that has nothing to show: it would be a blank screen.
   const phase = drawablePhase(rawPhase, {
-    drafts: allDrafts.length,
+    drafts: allDrafts.length || (createReview ? 1 : 0),
     answer: answer !== null,
     saved: savedResult !== null,
     agent: agentSession !== null,
@@ -1119,6 +1126,8 @@ export default function VoiceScreen() {
   // fresh ghosts to mint, and a fresh location to read.
   const resetForNewParse = (): void => {
     setWhoForced(false);
+    setCreateReview(false);
+    setGroupPicks({});
     setDraftSplits({});
     setBatchEditing(null);
     groupCreated.current = false;
@@ -1160,6 +1169,14 @@ export default function VoiceScreen() {
       setWhoEdit(null);
       setRequested(created);
       setDest({ kind: 'create', ...created });
+      // People named with the group are lined up with the people already known first, so the
+      // reader sees "Joseph from Goa trip" or "new" (and answers "which Joseph?") before it is made.
+      if (auto.members?.length) {
+        setCreateReview(true);
+        setGroupPicks({});
+        setPhase('review');
+        return;
+      }
       beginAutoCommit({
         label: t.voice.autoCreating.replace('{name}', auto.name),
         fallback: 'listening',
@@ -1172,6 +1189,8 @@ export default function VoiceScreen() {
       return;
     }
     setDrafts(toDrafts(result));
+    setCreateReview(false);
+    setGroupPicks({});
     setVoicePeopleText(result.peopleText);
     setVoiceSplitCount(result.splitCount);
     setVoiceExpenseDate(result.expenseDate);
@@ -1261,6 +1280,9 @@ export default function VoiceScreen() {
         currentGroupId: launchGroupId,
         alternatives,
         learned: learnedForGroup(nameMemory, launchGroupId),
+        knownPeople: agentLocal.groups.flatMap((group) =>
+          group.members.filter((member) => !member.isViewer).map((member) => member.name),
+        ),
       });
       // Report what was heard when nothing usable came back, so the parser can be
       // improved against a real miss. Best-effort: the lib decides whether to send
@@ -1273,7 +1295,15 @@ export default function VoiceScreen() {
       });
       return final;
     },
-    [groupRefs, locale, launchMembers, launchGroupId, nameMemory, launchGroup.group.data?.units],
+    [
+      groupRefs,
+      locale,
+      launchMembers,
+      launchGroupId,
+      nameMemory,
+      launchGroup.group.data?.units,
+      agentLocal.groups,
+    ],
   );
 
   // Drafts minted from heard expenses — the shared shape for the opening batch
@@ -2565,8 +2595,18 @@ export default function VoiceScreen() {
         !ghostMemberIds.current
       ) {
         const ids: string[] = [];
-        for (const ghostName of dest.kind === 'people' ? dest.ghostNames : (dest.members ?? [])) {
-          ids.push(await addGhost.mutateAsync(ghostName));
+        if (dest.kind === 'people') {
+          for (const ghostName of dest.ghostNames) ids.push(await addGhost.mutateAsync(ghostName));
+        } else {
+          // A person the reader already knows is added as themselves (their account or contact),
+          // never as a second placeholder with the same name; only an unknown name is new.
+          for (const person of resolveGroupPeople(
+            dest.members ?? [],
+            { picks: groupPicks },
+            agentLocal,
+          )) {
+            if (person.name) ids.push(await addGhost.mutateAsync(person));
+          }
         }
         ghostMemberIds.current = ids;
       }
@@ -2812,10 +2852,19 @@ export default function VoiceScreen() {
   // Save is never held up by location: it is not in this list. `save` picks up
   // whatever `location` holds the moment it runs — coordinates if the fast fix
   // landed in time, nothing otherwise — rather than waiting on it.
+  // Who goes into a group made with the sentence, lined up with the people already known.
+  const createPeopleRows = groupPeopleRows(
+    dest.kind === 'create' ? (dest.members ?? []) : [],
+    groupPicks,
+    agentLocal,
+  );
+  // A group made with people and no expense yet: Create group, once nobody is left to ask about.
+  const createOnly = dest.kind === 'create' && createReview && allDrafts.length === 0;
   const canSave =
-    drafts.length > 0 &&
+    (drafts.length > 0 || (createOnly && groupPeopleSettled(createPeopleRows))) &&
     !saving &&
     !whoBlocked &&
+    (dest.kind !== 'create' || groupPeopleSettled(createPeopleRows)) &&
     drafts.every((draft) => toMinor(draft.amount, draft.currency ?? dc) !== null);
   // Why Save is greyed out when an amount is zero or too small to count.
   const amountMissing = drafts.some(
@@ -2857,11 +2906,13 @@ export default function VoiceScreen() {
   // so the button says so; once a group is picked it writes real expenses and
   // the label counts them.
   const isDraft = dest.kind === 'unassigned';
-  const saveLabel = isDraft
-    ? t.voice.saveDraft
-    : drafts.length === 1
-      ? t.voiceScreen.addExpense
-      : plural(locale, drafts.length, t.voice.save);
+  const saveLabel = createOnly
+    ? t.voiceScreen.actCreateGroup
+    : isDraft
+      ? t.voice.saveDraft
+      : drafts.length === 1
+        ? t.voiceScreen.addExpense
+        : plural(locale, drafts.length, t.voice.save);
 
   // The review's state, read from the screen's own phase and flags.
   // The stage that stays on screen once the sentence is heard (mic, status,
@@ -3719,6 +3770,14 @@ export default function VoiceScreen() {
                   renderQuestion()
                 ) : (
                   <>
+                    {createPeopleRows.length > 0 ? (
+                      <NewGroupPeople
+                        rows={createPeopleRows}
+                        onPick={(index, pick) =>
+                          setGroupPicks((current) => ({ ...current, [index]: pick }))
+                        }
+                      />
+                    ) : null}
                     {preview && !editingDraft && allDrafts.length === 1 ? (
                       <ExpensePreviewCard
                         preview={preview}
@@ -3726,7 +3785,7 @@ export default function VoiceScreen() {
                         onEdit={() => setEditingDraft(true)}
                         split={splitProps}
                       />
-                    ) : allDrafts.length > 1 ? (
+                    ) : allDrafts.length === 0 ? null : allDrafts.length > 1 ? (
                       <ExpenseBatchList
                         rows={allDrafts.map((draft) => ({
                           key: draft.key,

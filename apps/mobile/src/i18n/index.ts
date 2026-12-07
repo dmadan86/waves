@@ -4165,6 +4165,7 @@ export interface UiStrings {
     saveToGroup: string;
     includeExpense: string;
     adToCreateGroup: string;
+    whichPerson: string;
     details: string;
     addAll: string;
     actCreateGroup: string;
@@ -13956,6 +13957,7 @@ const en: UiStrings = {
     saveToGroup: 'Save to group',
     includeExpense: 'Include {name}',
     adToCreateGroup: 'Watch the ad to create the group. The first 2 groups are free.',
+    whichPerson: 'Which {name}?',
     details: 'Details',
     addAll: 'Add all',
     actCreateGroup: 'Create group',
@@ -23158,6 +23160,7 @@ const ta: UiStrings = {
     saveToGroup: 'குழுவில் சேமி',
     includeExpense: '{name} சேர்க்க',
     adToCreateGroup: 'குழுவை உருவாக்க விளம்பரத்தைப் பாருங்கள். முதல் 2 குழுக்கள் இலவசம்.',
+    whichPerson: 'எந்த {name}?',
     details: 'விவரங்கள்',
     addAll: 'அனைத்தையும் சேர்',
     actCreateGroup: 'குழுவை உருவாக்கு',
@@ -32396,6 +32399,7 @@ const hi: UiStrings = {
     saveToGroup: 'समूह में सहेजें',
     includeExpense: '{name} शामिल करें',
     adToCreateGroup: 'समूह बनाने के लिए विज्ञापन देखें। पहले 2 समूह मुफ़्त हैं।',
+    whichPerson: 'कौन सा {name}?',
     details: 'विवरण',
     addAll: 'सभी जोड़ें',
     actCreateGroup: 'ग्रुप बनाएँ',
@@ -41689,6 +41693,7 @@ const ar: UiStrings = {
     saveToGroup: 'احفظ في المجموعة',
     includeExpense: 'تضمين {name}',
     adToCreateGroup: 'شاهد الإعلان لإنشاء المجموعة. أول مجموعتين مجانيتان.',
+    whichPerson: 'أي {name}؟',
     details: 'التفاصيل',
     addAll: 'إضافة الكل',
     actCreateGroup: 'إنشاء المجموعة',

@@ -36,6 +36,7 @@ import {
   spokenNumberValue,
   unmaskDigits,
   CategoryId,
+  nameMatches,
   type VoiceAmountReading,
   type VoiceIntent,
   type VoiceIntentContext,
@@ -2125,14 +2126,24 @@ const PERSON_NAME = /^\p{Lu}[\p{L}'’.-]*(?:\s+\p{Lu}[\p{L}'’.-]*){0,2}$/u;
  * piece is capitalised like a name (the transcript capitalises people, not common nouns) and is
  * not a word a group name ends in; anything else leaves the name whole.
  */
-function splitGroupPeople(after: string): { name: string; members: string[]; rest: string } | null {
+function splitGroupPeople(
+  after: string,
+  known: readonly string[],
+): { name: string; members: string[]; rest: string } | null {
   const head = after.match(/^(.*?)\s+with\s+(.+)$/iu);
   if (!head) return null;
   const pieces = (head[2] ?? '').split(/\s*,\s*|\s+(?:and|then|plus|also)\s+/iu).filter(Boolean);
   const members: string[] = [];
   for (const piece of pieces) {
     const name = piece.trim().replace(/[.\s]+$/u, '');
-    if (!PERSON_NAME.test(name) || name.split(/\s+/).some((word) => NOT_A_PERSON.test(word))) break;
+    // Someone the reader already knows counts in any case ("with ravi"); an unknown name has to look
+    // like one (capitalised, not a word a group name ends in).
+    const isKnown = known.some((person) => nameMatches(name, person));
+    if (
+      !isKnown &&
+      (!PERSON_NAME.test(name) || name.split(/\s+/).some((word) => NOT_A_PERSON.test(word)))
+    )
+      break;
     members.push(name);
   }
   const name = (head[1] ?? '').trim().replace(/[.\s]+$/u, '');
@@ -2142,6 +2153,7 @@ function splitGroupPeople(after: string): { name: string; members: string[]; res
 
 export function detectCreateGroup(
   transcript: string,
+  known: readonly string[] = [],
 ): { name: string; rest: string; members?: string[] } | null {
   const pattern =
     /\b(?:create|make|start|open|add|new)\s+(?:a\s+)?(?:new\s+)?group\s+(?:called|named|for|titled|as|:)?\s*/i;
@@ -2149,7 +2161,7 @@ export function detectCreateGroup(
   if (!head || head.index === undefined) return null;
 
   const after = transcript.slice(head.index + head[0].length);
-  const withPeople = splitGroupPeople(after);
+  const withPeople = splitGroupPeople(after, known);
   if (withPeople && !/^(?:and|then|plus|also)\b/i.test(withPeople.name)) {
     return {
       name: withPeople.name,
@@ -2330,6 +2342,8 @@ export interface VoiceParseContext extends Pick<
    * scored across all of them too.
    */
   readonly alternatives?: readonly string[];
+  /** Names of people the reader already knows, so "create group X with ravi" reads ravi as a person. */
+  readonly knownPeople?: readonly string[];
 }
 
 /** At most this many alternatives are read; the recogniser's tail is noise. */
@@ -2445,7 +2459,7 @@ export function parseVoiceExpenses(
   // A group's own digits ("QA 2 dev 26 Nov B") are not money or a date: lifted before masking.
   const unmasked = withoutGroupNames(normalizeTranscript(transcript), groups, true);
   const normalized = maskNonMoneyNumbers(unmasked, keepDaysAgo);
-  const created = detectCreateGroup(normalized);
+  const created = detectCreateGroup(normalized, context.knownPeople ?? []);
 
   // Who paid, which group, how it splits. When the sentence says any of that
   // (and is not a repayment — "Ravi paid me back" stays refused), the words that
