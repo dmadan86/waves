@@ -2841,12 +2841,15 @@ export default function VoiceScreen() {
       landSaved(
         single
           ? { kind: 'expense', line, note: leftNote, ...single }
-          : {
-              kind: 'line',
-              line: [plural(locale, drafts.length, t.voice.savedCount), leftNote]
-                .filter(Boolean)
-                .join(' '),
-            },
+          : drafts.length === 0
+            ? // A group made with no expense ("create group Goa with Ravi"): never "0 expenses saved".
+              { kind: 'line', line: t.common.groupCreated }
+            : {
+                kind: 'line',
+                line: [plural(locale, drafts.length, t.voice.savedCount), leftNote]
+                  .filter(Boolean)
+                  .join(' '),
+              },
       );
     } catch (caught) {
       // The ad was skipped or closed before the reward: say what to do, not "couldn't save".
