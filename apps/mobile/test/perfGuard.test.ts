@@ -61,7 +61,7 @@ describe('cold-start import graph', () => {
 
   it('stays within the module budget', () => {
     const modules = graph(join(SRC, 'app/_layout.tsx'));
-    // Measured 2026-12-01; 443 with the shared DatePicker + pickerTheme. Raise it on purpose, with a reason, not by accident.
+    // Measured 2026-12-01; 443 with #2386 (shared DatePicker + pickerTheme) and this PR (StatusScrollView in add-expense). Raise it on purpose, with a reason, not by accident.
     expect(modules.size).toBeLessThanOrEqual(443);
   });
 

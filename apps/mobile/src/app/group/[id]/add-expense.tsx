@@ -1,5 +1,6 @@
 import { withScenicGroup } from '@/components/ScenicScope';
 import { RowTile, SaveMomentButton, useSaveMoment } from '@/components/standard';
+import { StatusScrollView } from '@/components/standard/StatusScrollView';
 import { withScanCredits } from '@/lib/scanCredits';
 import { quietAdsFor } from '@/lib/adSensitiveMoment';
 import { afterGroupExpense, startAdSession, prewarmExpenseAd } from '@/lib/adGates';
@@ -2252,7 +2253,7 @@ function AddExpenseScreen() {
         style={{ flex: 1 }}
         behavior={Platform.OS === 'ios' ? 'padding' : undefined}
       >
-        <ScrollView
+        <StatusScrollView
           ref={scrollRef}
           style={{ flex: 1 }}
           // Most of what used to be separate blocks here — facts, paid by,
@@ -3119,7 +3120,7 @@ function AddExpenseScreen() {
             autoFetch
             onFetched={noteFetchedRate}
           />
-        </ScrollView>
+        </StatusScrollView>
 
         {/* The one action, pinned. The screen is tall — keypad, scan, currency,
           description, category, split, two rosters — and Save used to sit at the
