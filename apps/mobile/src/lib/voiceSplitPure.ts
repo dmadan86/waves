@@ -147,3 +147,25 @@ export function nextUneditedKey(
   }
   return null;
 }
+
+/**
+ * The batch's plan flags "sum mismatch" when ONE spoken exact (or percent) split cannot cover
+ * several expenses. Once every ticked expense has its own split from the sheet, that flag no
+ * longer applies and must not hold Save.
+ */
+export function withoutBatchMismatch<P extends { code: string }>(
+  problems: readonly P[],
+  drafts: readonly { key: string; amount: bigint | null }[],
+  splits: Readonly<Record<string, DraftSplit>>,
+  groupId: string | undefined,
+): P[] {
+  const fixed =
+    drafts.length > 0 &&
+    drafts.every((draft) => draftSplitFor(splits, draft.key, draft.amount, groupId) !== null);
+  return fixed
+    ? problems.filter(
+        (problem) =>
+          problem.code !== 'exact_sum_mismatch' && problem.code !== 'percent_sum_mismatch',
+      )
+    : [...problems];
+}

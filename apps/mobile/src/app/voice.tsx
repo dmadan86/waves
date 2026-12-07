@@ -186,6 +186,7 @@ import {
   draftSplitFor,
   nextUneditedKey,
   splitEditFromParams,
+  withoutBatchMismatch,
   type DraftSplit,
 } from '@/lib/voiceSplitPure';
 import { currentQuestion, partyQuestion, type ReviewOpen } from '@/lib/voiceReviewPure';
@@ -2139,7 +2140,7 @@ export default function VoiceScreen() {
     const firstCurrency = first
       ? voiceSaveCurrency(first.currency, target.group.data?.default_currency ?? dc, dc)
       : dc;
-    return planWho(
+    const plan = planWho(
       destinationIntent,
       targetMembers,
       whoEdit,
@@ -2148,6 +2149,23 @@ export default function VoiceScreen() {
       targetLearned,
       target.group.data?.units,
     );
+    // One spoken exact split over several expenses is flagged; once each expense has its own
+    // split from the sheet the flag is moot and must not hold Save.
+    return {
+      ...plan,
+      problems: withoutBatchMismatch(
+        plan.problems,
+        drafts.map((draft) => ({
+          key: draft.key,
+          amount: toMinor(
+            draft.amount,
+            voiceSaveCurrency(draft.currency, target.group.data?.default_currency ?? dc, dc),
+          ),
+        })),
+        draftSplits,
+        dest.groupId,
+      ),
+    };
   })();
 
   // The reader settled a heard name: "Did you mean Renny?" → yes, a tap on one
