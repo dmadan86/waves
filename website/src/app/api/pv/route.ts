@@ -3,17 +3,20 @@ import { buildRow, makeLimiter, optedOut } from '@/lib/pv';
 export const runtime = 'nodejs';
 
 const allow = makeLimiter();
+// The same IP, event and path inside 5 seconds is a double fire, not a second view.
+const first = makeLimiter(1, 5000);
 
 /**
  * Cookieless page counter. Always answers 204 so the beacon never learns
- * anything. The IP is used for the in-memory rate limit only and is never stored.
- * Needs SUPABASE_URL and SUPABASE_SERVICE_ROLE_KEY on this Vercel project; without
- * them it quietly counts nothing.
+ * anything. The IP is used for the in-memory rate limit and dedupe only and is
+ * never stored. Writes through the insert-only `waves_record_page_view` function
+ * with the public anon key (NEXT_PUBLIC_SUPABASE_URL / NEXT_PUBLIC_SUPABASE_ANON_KEY);
+ * without them it quietly counts nothing.
  */
 export async function POST(request: Request): Promise<Response> {
   const done = new Response(null, { status: 204 });
-  const url = process.env.SUPABASE_URL;
-  const key = process.env.SUPABASE_SERVICE_ROLE_KEY;
+  const url = process.env.NEXT_PUBLIC_SUPABASE_URL;
+  const key = process.env.NEXT_PUBLIC_SUPABASE_ANON_KEY;
   if (!url || !key || optedOut(request.headers)) return done;
 
   const ip = request.headers.get('x-forwarded-for')?.split(',')[0]?.trim() ?? 'unknown';
@@ -29,18 +32,27 @@ export async function POST(request: Request): Promise<Response> {
     userAgent: request.headers.get('user-agent'),
     country: request.headers.get('x-vercel-ip-country'),
   });
-  if (!row) return done;
+  if (!row || !first(`${ip}|${row.event}|${row.path}`)) return done;
 
   try {
-    await fetch(`${url}/rest/v1/web_page_views`, {
+    await fetch(`${url}/rest/v1/rpc/waves_record_page_view`, {
       method: 'POST',
       headers: {
         apikey: key,
         authorization: `Bearer ${key}`,
         'content-type': 'application/json',
-        prefer: 'return=minimal',
       },
-      body: JSON.stringify(row),
+      body: JSON.stringify({
+        p_event: row.event,
+        p_path: row.path,
+        p_referrer_host: row.referrer_host,
+        p_utm_source: row.utm_source,
+        p_utm_medium: row.utm_medium,
+        p_utm_campaign: row.utm_campaign,
+        p_country: row.country,
+        p_device: row.device,
+        p_locale: row.locale,
+      }),
       signal: AbortSignal.timeout(3000),
     });
   } catch {

@@ -50,6 +50,7 @@ const POLICY_HELPERS = [
   'waves_is_expense_party',
   'waves_is_settlement_party',
   'waves_my_member_id',
+  'waves_record_page_view',
   'waves_track_event',
   'waves_version_group_id',
 ];

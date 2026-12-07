@@ -2135,8 +2135,11 @@ export async function webSpeed(days = 30): Promise<SpeedSnapshot[]> {
   }));
 }
 
+/**
+ * No session check of its own: it runs inside `after()`, where cookies are not
+ * readable, and is only started by the Website page after that page's own check.
+ */
 export async function saveSpeed(strategy: Strategy, r: SpeedReading): Promise<void> {
-  await requireSession();
   const { error } = await client().rpc('waves_admin_web_speed_put', {
     p_strategy: strategy,
     p_performance: r.performance,

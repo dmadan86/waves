@@ -1,4 +1,5 @@
 import Link from 'next/link';
+import { after } from 'next/server';
 
 import { Bars } from '@/components/Bars';
 import { Badge, Card, Empty, Lede, PageHeader, TableScroll, Tile } from '@/components/ui';
@@ -139,10 +140,14 @@ function Seo({ result }: { result: GscResult }) {
   );
 }
 
-function Speed({ rows, error }: { rows: SpeedSnapshot[]; error: string | null }) {
+function Speed({ rows, updating }: { rows: SpeedSnapshot[]; updating: boolean }) {
   return (
     <Card title="Speed (PageSpeed Insights)" eyebrow={SITE}>
-      {error ? <Badge tone="danger">{error}</Badge> : null}
+      {updating ? (
+        <Badge tone="warn">
+          Updating… today&apos;s reading is being fetched; reload in a minute.
+        </Badge>
+      ) : null}
       {STRATEGIES.map((s) => {
         const mine = rows.filter((r) => r.strategy === s);
         const latest = mine.at(-1);
@@ -177,23 +182,14 @@ export default async function WebsitePage({
   const days = (await searchParams).days === '90' ? 90 : 30;
   const [traffic, seo, speedRows] = await Promise.all([webTraffic(days), gscReport(), webSpeed()]);
 
-  // Today's PageSpeed snapshot, fetched on the first visit of the day.
-  let speed = speedRows;
-  let speedError: string | null = null;
+  // Never block on PageSpeed: show what is stored, and refresh in the background
+  // (after the response) when today's snapshot is missing.
   const today = new Date().toISOString().slice(0, 10);
   const todo = missingToday(speedRows, today);
   if (todo.length) {
-    const done = await Promise.allSettled(
-      todo.map(async (strategy) => {
-        const r = await runPsi(strategy);
-        await saveSpeed(strategy, r);
-        return { day: today, strategy, ...r } as SpeedSnapshot;
-      }),
+    after(() =>
+      Promise.allSettled(todo.map(async (strategy) => saveSpeed(strategy, await runPsi(strategy)))),
     );
-    for (const d of done) {
-      if (d.status === 'fulfilled') speed = [...speed, d.value];
-      else speedError = d.reason instanceof Error ? d.reason.message : 'PageSpeed failed';
-    }
   }
 
   const ctr = clickThrough(traffic.clicks, traffic.views);
@@ -224,8 +220,9 @@ export default async function WebsitePage({
       >
         {traffic.views === 0 && traffic.clicks === 0 ? (
           <Empty title="No page views yet">
-            The counter writes through /api/pv on the website; it needs SUPABASE_URL and
-            SUPABASE_SERVICE_ROLE_KEY on the waves website Vercel project.
+            The counter writes through /api/pv on the website; it needs NEXT_PUBLIC_SUPABASE_URL and
+            NEXT_PUBLIC_SUPABASE_ANON_KEY on the waves website Vercel project, and the web_analytics
+            migration applied.
           </Empty>
         ) : (
           <>
@@ -280,7 +277,7 @@ export default async function WebsitePage({
       ) : null}
 
       <Seo result={seo} />
-      <Speed rows={speed} error={speedError} />
+      <Speed rows={speedRows} updating={todo.length > 0} />
     </>
   );
 }

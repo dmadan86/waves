@@ -5,7 +5,7 @@
 -- (event 'get_app_click'). It stores no IP, no user agent, no cookie and no
 -- user id: only the path, the referrer host, the utm tags, the country from the
 -- edge header, a coarse device class and the locale. Written by the website's
--- /api/pv route with the service role; nothing else can touch it.
+-- /api/pv route through waves_record_page_view (anon may call only that); the table itself is service_role only.
 
 CREATE TABLE public.web_page_views (
   id            bigint GENERATED ALWAYS AS IDENTITY PRIMARY KEY,
@@ -148,3 +148,39 @@ CREATE TRIGGER zz_agent_read_only_guard BEFORE INSERT OR UPDATE OR DELETE OR TRU
   FOR EACH STATEMENT EXECUTE FUNCTION public.waves_agent_read_only_guard();
 CREATE TRIGGER zz_agent_read_only_guard BEFORE INSERT OR UPDATE OR DELETE OR TRUNCATE ON public.web_speed_snapshots
   FOR EACH STATEMENT EXECUTE FUNCTION public.waves_agent_read_only_guard();
+
+-- The website's write path. The public site holds only the anon key, so this is
+-- the one thing it may call: it validates and caps every field, inserts one row
+-- and nothing else. A bad value is dropped quietly (false), never raised, so a
+-- hostile caller learns nothing and a beacon never retries.
+CREATE FUNCTION public.waves_record_page_view(
+  p_event text,
+  p_path text,
+  p_referrer_host text DEFAULT NULL,
+  p_utm_source text DEFAULT NULL,
+  p_utm_medium text DEFAULT NULL,
+  p_utm_campaign text DEFAULT NULL,
+  p_country text DEFAULT NULL,
+  p_device text DEFAULT NULL,
+  p_locale text DEFAULT NULL
+) RETURNS boolean
+    LANGUAGE plpgsql SECURITY DEFINER
+    SET search_path TO 'public', 'pg_temp'
+    AS $$
+BEGIN
+  IF p_event IS NULL OR p_event <> ALL (ARRAY['view', 'get_app_click'])
+     OR p_path IS NULL OR p_path !~ '^/[A-Za-z0-9._~/%-]{0,199}$'
+     OR (p_device IS NOT NULL AND p_device <> ALL (ARRAY['mobile', 'desktop', 'tablet']))
+     OR (p_country IS NOT NULL AND p_country !~ '^[A-Z]{2}$') THEN
+    RETURN false;
+  END IF;
+  INSERT INTO public.web_page_views
+    (event, path, referrer_host, utm_source, utm_medium, utm_campaign, country, device, locale)
+  VALUES
+    (p_event, p_path, left(p_referrer_host, 100), left(p_utm_source, 100), left(p_utm_medium, 100),
+     left(p_utm_campaign, 100), p_country, p_device, left(p_locale, 8));
+  RETURN true;
+END
+$$;
+REVOKE ALL ON FUNCTION public.waves_record_page_view(text, text, text, text, text, text, text, text, text) FROM PUBLIC, anon, authenticated;
+GRANT EXECUTE ON FUNCTION public.waves_record_page_view(text, text, text, text, text, text, text, text, text) TO anon;

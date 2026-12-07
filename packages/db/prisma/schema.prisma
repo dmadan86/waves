@@ -4328,7 +4328,7 @@ model TelegramLink {
 
 /// Cookieless first-party page views and store-button taps for the marketing
 /// site. No IP, user agent, cookie or user id. RLS on, service_role only; written
-/// by the website's /api/pv route, read through `waves_admin_web_traffic`, purged
+/// by the website via `waves_record_page_view`, read through `waves_admin_web_traffic`, purged
 /// after 400 days by `waves_prune_web_page_views`.
 model WebPageView {
   id           BigInt   @id @default(autoincrement())
