@@ -1,5 +1,4 @@
 import { useLocalSearchParams } from 'expo-router';
-import { ScrollView } from 'react-native';
 
 import { Screen, useTheme } from '@waves/ui';
 

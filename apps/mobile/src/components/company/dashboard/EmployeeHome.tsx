@@ -4,7 +4,7 @@
  */
 
 import { useMemo, useState } from 'react';
-import { ScrollView, View } from 'react-native';
+import { View } from 'react-native';
 import { router } from '@/lib/navigation';
 import Ionicons from '@expo/vector-icons/Ionicons';
 

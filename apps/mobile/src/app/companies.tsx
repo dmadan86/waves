@@ -6,7 +6,7 @@
 
 import Ionicons from '@expo/vector-icons/Ionicons';
 import { Redirect, useLocalSearchParams } from 'expo-router';
-import { Image, Pressable, ScrollView, View } from 'react-native';
+import { Image, Pressable, View } from 'react-native';
 
 import { Text, Screen, iconSize, useTheme } from '@waves/ui';
 

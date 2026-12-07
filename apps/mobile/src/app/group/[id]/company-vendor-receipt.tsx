@@ -1,6 +1,6 @@
 import { useState } from 'react';
 import { useLocalSearchParams } from 'expo-router';
-import { Linking, ScrollView, View } from 'react-native';
+import { Linking, View } from 'react-native';
 
 import { buildReceipt, receiptLabel, receiptStatus } from '@waves/core';
 import { Button, Screen, Text, useTheme } from '@waves/ui';

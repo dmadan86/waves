@@ -1,6 +1,6 @@
 import { useState } from 'react';
 import { useLocalSearchParams } from 'expo-router';
-import { ScrollView, View } from 'react-native';
+import { View } from 'react-native';
 import { Screen, useTheme } from '@waves/ui';
 import { ScenicBody, ScenicHeader, SegmentedPills } from '@/components/standard';
 import { SuspendedBanner } from '@/components/company/SuspendedBanner';

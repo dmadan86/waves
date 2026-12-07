@@ -1,6 +1,6 @@
 import { useState } from 'react';
 import Ionicons from '@expo/vector-icons/Ionicons';
-import { Linking, Pressable, ScrollView, Share, View } from 'react-native';
+import { Linking, Pressable, Share, View } from 'react-native';
 
 import {
   buildVendorStatement,

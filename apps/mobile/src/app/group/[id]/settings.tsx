@@ -8,7 +8,6 @@ import {
   Platform,
   Pressable,
   StyleSheet,
-  ScrollView,
   TextInput,
   View,
 } from 'react-native';

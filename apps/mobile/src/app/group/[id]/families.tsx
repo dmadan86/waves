@@ -17,7 +17,7 @@ import { useEffect, useRef, useState } from 'react';
 import Ionicons from '@expo/vector-icons/Ionicons';
 import { useLocalSearchParams } from 'expo-router';
 import { randomUUID } from 'expo-crypto';
-import { Pressable, ScrollView, Share, TextInput, View } from 'react-native';
+import { Pressable, Share, TextInput, View } from 'react-native';
 
 import {
   exportMemberName,

@@ -1,5 +1,4 @@
 import { useState } from 'react';
-import { ScrollView } from 'react-native';
 
 import { Button, Screen, Text, useTheme } from '@waves/ui';
 

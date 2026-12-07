@@ -13,13 +13,7 @@ import {
 
 import Ionicons from '@expo/vector-icons/Ionicons';
 import { useLocalSearchParams } from 'expo-router';
-import {
-  Linking,
-  Pressable,
-  ScrollView,
-  View,
-  type ScrollView as ScrollViewType,
-} from 'react-native';
+import { Linking, Pressable, View, type ScrollView as ScrollViewType } from 'react-native';
 
 import { Screen, Text, iconSize, useTheme } from '@waves/ui';
 
