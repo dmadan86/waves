@@ -142,3 +142,9 @@ CREATE FUNCTION public.waves_admin_web_speed_put(p_strategy text, p_performance 
 $$;
 REVOKE ALL ON FUNCTION public.waves_admin_web_speed_put(text, integer, integer, integer, numeric) FROM PUBLIC, anon, authenticated;
 GRANT EXECUTE ON FUNCTION public.waves_admin_web_speed_put(text, integer, integer, integer, numeric) TO service_role;
+
+-- Every public table carries the view-only-assistant guard (see 20270118090000).
+CREATE TRIGGER zz_agent_read_only_guard BEFORE INSERT OR UPDATE OR DELETE OR TRUNCATE ON public.web_page_views
+  FOR EACH STATEMENT EXECUTE FUNCTION public.waves_agent_read_only_guard();
+CREATE TRIGGER zz_agent_read_only_guard BEFORE INSERT OR UPDATE OR DELETE OR TRUNCATE ON public.web_speed_snapshots
+  FOR EACH STATEMENT EXECUTE FUNCTION public.waves_agent_read_only_guard();
