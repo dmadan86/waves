@@ -204,7 +204,13 @@ function toRowView(entry: RecentActivityRow, ctx: RowContext): RowView {
       describeActivity(entry, ctx.myProfileId, ctx.blockedIds, ctx.t.misc.someone, ctx.labels),
     headline:
       resplit ??
-      activityHeadline(entry, ctx.labels, category?.label ?? ctx.t.activityScreen.anExpense),
+      activityHeadline(
+        entry,
+        ctx.labels,
+        category?.label ?? ctx.t.activityScreen.anExpense,
+        ctx.blockedIds,
+        ctx.t.misc.someone,
+      ),
     // Nobody did an auto-event, so it carries no actor — omit it rather than say
     // "Someone". A blocked or since-left actor still resolves through actorName.
     who: entry.actor

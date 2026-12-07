@@ -30,6 +30,8 @@ const mappings: [string, RefusalReason][] = [
   ['INVALID_TRANSITION', RefusalReason.Conflict],
   ['NOT_CANCELLABLE', RefusalReason.Conflict],
   ['NOT_DISPUTABLE', RefusalReason.Conflict],
+  ['SPLIT_MEMBER_REMOVED', RefusalReason.MemberLeft],
+  ['MEMBER_REMOVED', RefusalReason.MemberLeft],
   ['GUEST_TRIAL_EXPIRED', RefusalReason.GuestExpired],
   ['GUEST_GROUP_LIMIT', RefusalReason.GuestExpired],
   ['UNKNOWN_CODE', RefusalReason.Generic],
