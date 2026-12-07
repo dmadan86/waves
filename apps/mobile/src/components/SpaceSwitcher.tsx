@@ -301,19 +301,36 @@ export function SpacePill({
           flexDirection: 'row',
           alignItems: 'center',
           gap: 8,
-          paddingVertical: 8,
-          paddingHorizontal: 12,
-          borderRadius: theme.radius.sm,
+          paddingVertical: plain ? 5 : 8,
+          paddingStart: plain ? 5 : 12,
+          paddingEnd: 12,
+          // A household's pill is a capsule with a round brand mark, like its Home's other pills.
+          borderRadius: plain ? theme.radius.pill : theme.radius.sm,
           backgroundColor: theme.color.surface,
           borderWidth: 1,
           borderColor: theme.color.border,
         }}
       >
-        <Ionicons
-          name={plain ? 'people-circle' : current === 'money' ? 'person-circle' : 'business'}
-          size={iconSize.lg}
-          color={theme.color.brand}
-        />
+        {plain ? (
+          <View
+            style={{
+              width: 30,
+              height: 30,
+              borderRadius: theme.radius.pill,
+              alignItems: 'center',
+              justifyContent: 'center',
+              backgroundColor: theme.color.brand,
+            }}
+          >
+            <Ionicons name="people" size={iconSize.sm} color={theme.color.onBrand} />
+          </View>
+        ) : (
+          <Ionicons
+            name={current === 'money' ? 'person-circle' : 'business'}
+            size={iconSize.lg}
+            color={theme.color.brand}
+          />
+        )}
         <Text numberOfLines={1} style={{ fontWeight: '700', flexShrink: 1 }}>
           {label}
         </Text>

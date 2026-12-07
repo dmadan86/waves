@@ -9144,6 +9144,9 @@ export interface UiStrings {
     seeBreakdown: string;
     hideBreakdown: string;
     a11yPace: string;
+    statementLine: string;
+    uploadShort: string;
+    addExpenseShort: string;
   };
 
   calm: {
@@ -18389,6 +18392,9 @@ const en: UiStrings = {
     seeBreakdown: 'See breakdown',
     hideBreakdown: 'Hide breakdown',
     a11yPace: 'Spent {spent} against an even pace of {line} by today',
+    statementLine: 'Upload a statement to auto-add and analyse your spending.',
+    uploadShort: 'Upload statement',
+    addExpenseShort: 'Add expense',
   },
 
   calm: {
@@ -27727,6 +27733,9 @@ const ta: UiStrings = {
     seeBreakdown: 'விவரம் பார்',
     hideBreakdown: 'விவரத்தை மறை',
     a11yPace: 'இன்றைய சம வேகம் {line}, செலவு {spent}',
+    statementLine: 'அறிக்கையைப் பதிவேற்றினால் செலவுகள் தானாகச் சேர்ந்து பகுப்பாய்வு செய்யப்படும்.',
+    uploadShort: 'அறிக்கை பதிவேற்று',
+    addExpenseShort: 'செலவு சேர்',
   },
 
   calm: {
@@ -36864,6 +36873,9 @@ const hi: UiStrings = {
     seeBreakdown: 'ब्योरा देखें',
     hideBreakdown: 'ब्योरा छिपाएँ',
     a11yPace: 'आज तक बराबर रफ़्तार {line}, खर्च {spent}',
+    statementLine: 'स्टेटमेंट अपलोड करें: खर्च अपने-आप जुड़ेंगे और उनका विश्लेषण होगा।',
+    uploadShort: 'स्टेटमेंट अपलोड करें',
+    addExpenseShort: 'खर्च जोड़ें',
   },
 
   calm: {
@@ -46925,6 +46937,9 @@ const ar: UiStrings = {
     seeBreakdown: 'عرض التفاصيل',
     hideBreakdown: 'إخفاء التفاصيل',
     a11yPace: 'أُنفق {spent} مقابل معدل متساوٍ قدره {line} حتى اليوم',
+    statementLine: 'ارفع كشف حساب لإضافة مصاريفك تلقائيًا وتحليلها.',
+    uploadShort: 'رفع كشف حساب',
+    addExpenseShort: 'إضافة مصروف',
   },
 
   calm: {
