@@ -8250,6 +8250,8 @@ export interface UiStrings {
     noneTitle: string;
     noneBody: string;
     showAll: string;
+    /** Empty Activity: the second way in, by speaking. */
+    addWithVoice: string;
   };
   /** The door where a paid tier would be, and what stays free. */
   upgradeScreen: {
@@ -17543,6 +17545,7 @@ const en: UiStrings = {
     noneTitle: 'Nothing of this kind',
     noneBody: 'No activity here matches this filter yet.',
     showAll: 'Show all',
+    addWithVoice: 'Add with voice',
   },
   upgradeScreen: {
     promise: 'No subscriptions. No locked ledger.',
@@ -26873,6 +26876,7 @@ const ta: UiStrings = {
     noneTitle: 'இந்த வகையில் எதுவும் இல்லை',
     noneBody: 'இந்த வடிகட்டிக்குப் பொருந்தும் செயல்பாடு இன்னும் இல்லை.',
     showAll: 'அனைத்தையும் காட்டு',
+    addWithVoice: 'குரலில் சேர்',
   },
   upgradeScreen: {
     promise: 'சந்தா இல்லை. பூட்டிய கணக்கேடு இல்லை.',
@@ -36038,6 +36042,7 @@ const hi: UiStrings = {
     noneTitle: 'इस तरह का कुछ नहीं',
     noneBody: 'इस फ़िल्टर से मेल खाती कोई गतिविधि अभी नहीं है.',
     showAll: 'सभी दिखाएँ',
+    addWithVoice: 'आवाज़ से जोड़ें',
   },
   upgradeScreen: {
     promise: 'कोई सब्सक्रिप्शन नहीं। कोई बंद खाता-बही नहीं।',
@@ -46003,6 +46008,7 @@ const ar: UiStrings = {
     noneTitle: 'لا شيء من هذا النوع',
     noneBody: 'لا يوجد نشاط يطابق هذه التصفية بعد.',
     showAll: 'عرض الكل',
+    addWithVoice: 'أضف بالصوت',
   },
   upgradeScreen: {
     promise: 'لا اشتراكات. لا سجل مقفل.',

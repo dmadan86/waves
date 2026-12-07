@@ -60,6 +60,7 @@ import {
 import { useBlockedUsers } from '@/data/blocked';
 import { ActivityDateFilter, type DateRange } from '@/components/ActivityDateFilter';
 import { FeedSkeleton } from '@/components/Skeletons';
+import { ActivityEmptyIllustration } from '@/components/ActivityEmptyIllustration';
 import { useTransitionSettled } from '@/lib/useTransitionSettled';
 import { markActivitySeen } from '@/lib/activitySeen';
 import {
@@ -1131,15 +1132,41 @@ function ActivityScreen() {
       </View>
     ) : (
       <View style={{ flex: 1, justifyContent: 'center' }}>
+        <ActivityEmptyIllustration height={170} />
         <EmptyState
           title={t.nothingYet}
           body={t.tabs.activityEmptyBody}
-          icon={
-            <Ionicons name="notifications-outline" size={iconSize.xxl} color={theme.color.brand} />
-          }
           action={
-            onlyGroup ? undefined : hasGroups ? (
-              <Button label={t.addExpense} onPress={() => router.push('/capture')} />
+            onlyGroup || hasGroups ? (
+              // Two ways in, stacked: type it, or say it. Inside one group both
+              // land in that group; from Home they ask which.
+              <View style={{ alignSelf: 'stretch', gap: theme.spacing.md }}>
+                <Button
+                  label={t.addExpense}
+                  size="lg"
+                  fullWidth
+                  icon={<Ionicons name="add" size={iconSize.md} color={theme.color.onBrand} />}
+                  onPress={() =>
+                    onlyGroup
+                      ? router.push(`/group/${onlyGroup}/add-expense`)
+                      : router.push('/capture')
+                  }
+                />
+                <Button
+                  label={t.activityFeed.addWithVoice}
+                  variant="secondary"
+                  size="lg"
+                  fullWidth
+                  icon={
+                    <Ionicons name="mic-outline" size={iconSize.md} color={theme.color.brand} />
+                  }
+                  onPress={() =>
+                    router.push(
+                      onlyGroup ? { pathname: '/voice', params: { group: onlyGroup } } : '/voice',
+                    )
+                  }
+                />
+              </View>
             ) : (
               <Button label={t.newGroup} onPress={() => router.push('/new-group')} />
             )
