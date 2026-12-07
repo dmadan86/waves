@@ -5,7 +5,7 @@ import { ActivityIndicator, Pressable, ScrollView, TextInput, View } from 'react
 import { format, money, type CurrencyCode, fallbackCurrency } from '@waves/core';
 import { Button, Callout, EmptyState, iconSize, Row, Sheet, Text, useTheme } from '@waves/ui';
 import { CategoryBadge } from '@/components/Category';
-import { LIST_TILE, ListCard, ListItem } from '@/components/standard';
+import { LIST_TILE, ListCard, ListItem, StandardCard } from '@/components/standard';
 import { expenseTitle } from '@/data/expenseTitle';
 import { useGroup, useGroupLedger, useResplitDeparted } from '@/data/hooks';
 import { displayName } from '@/data/types';
@@ -13,6 +13,9 @@ import { fill, plural, useStrings } from '@/i18n';
 import { useViewerId } from '@/lib/auth';
 import {
   buildResplitItem,
+  departedBalanceAfter,
+  RESPLIT_MODES,
+  type ResplitMode,
   classifyDepartedExpenses,
   departedExpenseTotals,
   departedIds,
@@ -50,6 +53,11 @@ export function DepartedResplitSheet({
   const toast = useToast();
   const [query, setQuery] = useState('');
   const [infoOpen, setInfoOpen] = useState(false);
+  // Everything starts ticked; only what the person unticks is remembered.
+  const [unticked, setUntickedIds] = useState<Set<string>>(() => new Set());
+  const [mode, setMode] = useState<ResplitMode>('share_equally');
+  const [modeById, setModeById] = useState<Map<string, ResplitMode>>(() => new Map());
+  const [showAllModes, setShowAllModes] = useState(false);
   // null until the person touches a group: then only the newest date is open.
   const [open, setOpen] = useState<Set<string> | null>(null);
 
@@ -64,21 +72,26 @@ export function DepartedResplitSheet({
     viewerMember,
     departedIds(everyone.data),
   );
-  const rows = [...equal, ...custom].flatMap((candidate) => {
-    const item = buildResplitItem(candidate, memberId, 'share_equally');
-    if (!item) return [];
+  const modeOf = (id: string) => modeById.get(id) ?? mode;
+  const all = [...equal, ...custom].filter((candidate) => !candidate.noneRemaining);
+  const rows = all.map((candidate) => {
     const version = candidate.expense.currentVersion!;
-    return [
-      {
-        candidate,
-        item,
-        currency: version.currency,
-        title: expenseTitle(version.description, version.category, t),
-        ...resplitRowFigures(candidate, item, viewerMember),
-      },
-    ];
+    const rowMode = modeOf(candidate.expense.id);
+    const item = buildResplitItem(candidate, memberId, rowMode);
+    return {
+      candidate,
+      item,
+      mode: rowMode,
+      ticked: item !== null && !unticked.has(candidate.expense.id),
+      currency: version.currency,
+      title: expenseTitle(version.description, version.category, t),
+      ...(item
+        ? resplitRowFigures(candidate, item, viewerMember)
+        : { each: null, yours: 0n, delta: 0n }),
+    };
   });
-  const items = rows.map((row) => row.item);
+  const chosen = rows.filter((row) => row.ticked);
+  const items = chosen.flatMap((row) => row.item ?? []);
   const count = items.length;
   const name = member ? displayName(member, null, undefined, t.misc.someone) : '';
   const fmt = (amount: bigint, currency = group.data?.default_currency ?? fallbackCurrency()) =>
@@ -86,16 +99,11 @@ export function DepartedResplitSheet({
   const showTotals = (values: Map<string, bigint>) =>
     [...values].map(([currency, amount]) => fmt(amount, currency)).join(' · ') || fmt(0n);
   const moved = summarizeDepartedExpenses(
-    rows.map((row) => row.candidate.expense),
+    chosen.map((row) => row.candidate.expense),
     memberId,
     group.data,
   ).totals;
-  const balance = new Map(
-    [...ledger.net].map(([currency, balances]) => [
-      currency,
-      (balances.get(memberId) ?? 0n) + (moved.get(currency) ?? 0n),
-    ]),
-  );
+  const balance = departedBalanceAfter(ledger.net, memberId, moved);
   const settled = [...balance.values()].every((amount) => amount === 0n);
   const stillLine = [...balance]
     .filter(([, amount]) => amount !== 0n)
@@ -131,7 +139,7 @@ export function DepartedResplitSheet({
     network.isInternetReachable === false;
   const allowed = !!admin && !!member?.left_at && !offline && !mutation.isPending && count > 0;
   const expenseCount = (n: number) => plural(locale, n, s.expenseCount);
-  const yourRise = viewerShareDelta(rows);
+  const yourRise = viewerShareDelta(chosen);
   const submit = async () => {
     if (!allowed) return;
     const connection = await Network.getNetworkStateAsync().catch(() => null);
@@ -145,6 +153,64 @@ export function DepartedResplitSheet({
     }
     mutation.mutate({ memberId, items }, { onSuccess: onClose });
   };
+  const pending = mutation.isPending;
+  const setTicked = (ids: string[], on: boolean) =>
+    setUntickedIds((previous) => {
+      const next = new Set(previous);
+      for (const id of ids) {
+        if (on) next.delete(id);
+        else next.add(id);
+      }
+      return next;
+    });
+  const cycleMode = (id: string) =>
+    setModeById((previous) => {
+      const next = new Map(previous);
+      const at = RESPLIT_MODES.indexOf(modeOf(id));
+      next.set(id, RESPLIT_MODES[(at + 1) % RESPLIT_MODES.length]!);
+      return next;
+    });
+  const modeLabels: Record<ResplitMode, string> = {
+    keep: s.modeKeep,
+    share_equally: s.modeShare,
+    proportional: s.modeProportion,
+    equal: s.modeEqual,
+  };
+  const modeHints: Record<ResplitMode, string> = {
+    keep: s.modeKeepHint,
+    share_equally: s.modeShareHint,
+    proportional: s.modeProportionHint,
+    equal: s.modeEqualHint,
+  };
+  const checkbox = (
+    checked: boolean,
+    onPress: () => void,
+    label: string,
+    disabled = false,
+    mixed = false,
+  ) => (
+    <Pressable
+      accessibilityRole="checkbox"
+      accessibilityLabel={label}
+      accessibilityState={{ checked: mixed ? 'mixed' : checked, disabled }}
+      disabled={disabled}
+      onPress={onPress}
+      hitSlop={6}
+      style={{
+        width: 36,
+        minHeight: 44,
+        alignItems: 'center',
+        justifyContent: 'center',
+        opacity: disabled ? 0.45 : 1,
+      }}
+    >
+      <Ionicons
+        name={mixed ? 'remove-circle-outline' : checked ? 'checkbox' : 'square-outline'}
+        size={24}
+        color={checked || mixed ? theme.color.brand : theme.color.textMuted}
+      />
+    </Pressable>
+  );
   const loading = members.isLoading || everyone.isLoading;
   const blocked = !member || !member.left_at ? 'missing' : !admin ? 'admin' : null;
 
@@ -264,7 +330,7 @@ export function DepartedResplitSheet({
                 'people-outline',
                 showTotals(
                   departedExpenseTotals(
-                    rows.map((r) => r.candidate.expense),
+                    chosen.map((r) => r.candidate.expense),
                     group.data,
                   ),
                 ),
@@ -278,6 +344,55 @@ export function DepartedResplitSheet({
                 s.sumYours,
               )}
             </Row>
+            <StandardCard style={{ gap: 2 }}>
+              <Text variant="caption" style={{ fontWeight: '700' }}>
+                {fill(s.modeTitle, { name })}
+              </Text>
+              {RESPLIT_MODES.filter((option) => showAllModes || option === mode).map((option) => (
+                <Pressable
+                  key={option}
+                  accessibilityRole="radio"
+                  accessibilityState={{ selected: mode === option, disabled: pending }}
+                  disabled={pending}
+                  onPress={() => {
+                    setMode(option);
+                    // A choice here applies to every bill, overriding earlier per-bill picks.
+                    setModeById(new Map());
+                  }}
+                  style={{
+                    minHeight: 44,
+                    flexDirection: 'row',
+                    alignItems: 'center',
+                    gap: theme.spacing.sm,
+                  }}
+                >
+                  <Ionicons
+                    name={mode === option ? 'radio-button-on' : 'radio-button-off'}
+                    size={22}
+                    color={mode === option ? theme.color.brand : theme.color.textMuted}
+                  />
+                  <View style={{ flex: 1 }}>
+                    <Text variant="caption">{modeLabels[option]}</Text>
+                    {showAllModes ? (
+                      <Text variant="micro" tone="muted">
+                        {fill(modeHints[option], { name })}
+                      </Text>
+                    ) : null}
+                  </View>
+                </Pressable>
+              ))}
+              {showAllModes ? null : (
+                <Pressable
+                  accessibilityRole="button"
+                  onPress={() => setShowAllModes(true)}
+                  style={{ minHeight: 44, justifyContent: 'center' }}
+                >
+                  <Text variant="caption" tone="brand">
+                    {s.otherWays}
+                  </Text>
+                </Pressable>
+              )}
+            </StandardCard>
             {showResplitSearch(rows.length) ? (
               <Row
                 style={{
@@ -304,40 +419,55 @@ export function DepartedResplitSheet({
             ) : null}
             {groups.map(({ date, rows: dayRows }) => {
               const expanded = isOpen(date);
+              const dayIds = dayRows.map((e) => e.id);
+              const dayTicked = dayIds.filter((id) => byId.get(id)!.ticked).length;
               return (
                 <View key={date} style={{ gap: theme.spacing.xs }}>
-                  <Pressable
-                    accessibilityRole="button"
-                    accessibilityState={{ expanded }}
-                    onPress={() => toggle(date)}
+                  <Row
                     style={{
-                      minHeight: 40,
-                      flexDirection: 'row',
-                      flexWrap: 'wrap',
                       alignItems: 'center',
-                      columnGap: theme.spacing.sm,
-                      paddingHorizontal: theme.spacing.md,
                       borderRadius: theme.radius.md,
                       backgroundColor: theme.color.brandSoft,
                     }}
                   >
-                    <Text variant="caption" style={{ flex: 1, fontWeight: '700' }}>
-                      {new Date(`${date}T12:00:00`).toLocaleDateString(locale, {
-                        day: 'numeric',
-                        month: 'short',
-                        year: 'numeric',
-                      })}
-                    </Text>
-                    <Text variant="micro" tone="muted">
-                      {expenseCount(dayRows.length)} ·{' '}
-                      {showTotals(departedExpenseTotals(dayRows, group.data))}
-                    </Text>
-                    <Ionicons
-                      name={expanded ? 'chevron-up' : 'chevron-down'}
-                      size={iconSize.sm}
-                      color={theme.color.textMuted}
-                    />
-                  </Pressable>
+                    {checkbox(
+                      dayTicked === dayIds.length && dayIds.length > 0,
+                      () => setTicked(dayIds, dayTicked !== dayIds.length),
+                      fill(s.selectAll, { n: dayIds.length }),
+                      pending || dayIds.length === 0,
+                      dayTicked > 0 && dayTicked < dayIds.length,
+                    )}
+                    <Pressable
+                      accessibilityRole="button"
+                      accessibilityState={{ expanded }}
+                      onPress={() => toggle(date)}
+                      style={{
+                        flex: 1,
+                        minHeight: 40,
+                        flexDirection: 'row',
+                        alignItems: 'center',
+                        columnGap: theme.spacing.sm,
+                        paddingEnd: theme.spacing.md,
+                      }}
+                    >
+                      <Text variant="caption" style={{ flex: 1, fontWeight: '700' }}>
+                        {new Date(`${date}T12:00:00`).toLocaleDateString(locale, {
+                          day: 'numeric',
+                          month: 'short',
+                          year: 'numeric',
+                        })}
+                      </Text>
+                      <Text variant="micro" tone="muted">
+                        {expenseCount(dayRows.length)} ·{' '}
+                        {showTotals(departedExpenseTotals(dayRows, group.data))}
+                      </Text>
+                      <Ionicons
+                        name={expanded ? 'chevron-up' : 'chevron-down'}
+                        size={iconSize.sm}
+                        color={theme.color.textMuted}
+                      />
+                    </Pressable>
+                  </Row>
                   {expanded ? (
                     <ListCard>
                       {dayRows.map((expense, index) => {
@@ -356,19 +486,42 @@ export function DepartedResplitSheet({
                             accessibilityLabel={row.title}
                             onPress={() => router.push(`/group/${groupId}/expense/${expense.id}`)}
                             leading={
-                              <CategoryBadge
-                                category={version.category}
-                                description={version.description}
-                                size={LIST_TILE}
-                              />
+                              <Row style={{ alignItems: 'center' }}>
+                                {checkbox(
+                                  row.ticked,
+                                  () => setTicked([expense.id], !row.ticked),
+                                  row.title,
+                                  pending || row.item === null,
+                                )}
+                                <CategoryBadge
+                                  category={version.category}
+                                  description={version.description}
+                                  size={LIST_TILE}
+                                />
+                              </Row>
                             }
                             title={row.title}
                             subtitle={
-                              <Text variant="caption" tone="muted">
-                                {fill(s.totalLine, {
-                                  amount: fmt(BigInt(version.amount), row.currency),
-                                })}
-                              </Text>
+                              <View style={{ gap: 2 }}>
+                                <Text variant="caption" tone="muted">
+                                  {fill(s.totalLine, {
+                                    amount: fmt(BigInt(version.amount), row.currency),
+                                  })}
+                                </Text>
+                                {showAllModes && row.ticked ? (
+                                  <Pressable
+                                    accessibilityRole="button"
+                                    accessibilityLabel={s.modeChange}
+                                    disabled={pending}
+                                    onPress={() => cycleMode(expense.id)}
+                                    hitSlop={8}
+                                  >
+                                    <Text variant="micro" style={{ color: theme.color.brand }}>
+                                      {modeLabels[row.mode]}
+                                    </Text>
+                                  </Pressable>
+                                ) : null}
+                              </View>
                             }
                             amount={
                               pill ? (
@@ -455,12 +608,14 @@ export function DepartedResplitSheet({
             ) : null}
             <Button
               variant="brand"
+              fullWidth
               label={plural(locale, count, s.confirm)}
               disabled={!allowed}
               onPress={() => void submit()}
             />
             <Button
               variant="secondary"
+              fullWidth
               label={t.common.cancel}
               disabled={mutation.isPending}
               onPress={onClose}

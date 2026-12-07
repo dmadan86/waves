@@ -3,6 +3,7 @@ import { computeShares, type SplitParams } from '@waves/core';
 import {
   buildResplitItem,
   classifyDepartedExpenses,
+  departedBalanceAfter,
   groupExpensesByDate,
   resplitRowFigures,
   RESPLIT_SEARCH_MIN,
@@ -72,5 +73,18 @@ describe('departed re-split sheet helpers', () => {
     expect(rows[0]).toMatchObject({ each: 450n, yours: 450n, delta: 150n });
     expect(rows[1]).toMatchObject({ each: null, yours: 450n, delta: 150n });
     expect(viewerShareDelta(rows).get('INR')).toBe(300n);
+  });
+
+  it('is settled only when nothing is left, so a bill they paid keeps the banner honest', () => {
+    const net = (gone: bigint) => new Map([['INR', new Map([['gone', gone]])]]);
+    const settled = (map: Map<string, bigint>) => [...map.values()].every((a) => a === 0n);
+    // Owes 300, all of it from bills being re-split: nothing left.
+    expect(settled(departedBalanceAfter(net(-300n), 'gone', new Map([['INR', 300n]])))).toBe(true);
+    // They also paid a bill worth 100 to them: moving 300 of shares leaves them owed 100.
+    const after = departedBalanceAfter(net(-200n), 'gone', new Map([['INR', 300n]]));
+    expect(settled(after)).toBe(false);
+    expect(after.get('INR')).toBe(100n);
+    // A currency only in the moved shares still counts.
+    expect(settled(departedBalanceAfter(new Map(), 'gone', new Map([['USD', 5n]])))).toBe(false);
   });
 });

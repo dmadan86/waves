@@ -301,6 +301,21 @@ export function departedOpenBalance(
   return open;
 }
 
+/**
+ * What the departed person's ledger balance becomes once `moved` (their shares being passed on) is
+ * applied. The ledger balance already carries bills they paid, so those keep it from reaching zero.
+ */
+export function departedBalanceAfter(
+  net: ReadonlyMap<string, ReadonlyMap<string, bigint>>,
+  memberId: string,
+  moved: ReadonlyMap<string, bigint>,
+): Map<string, bigint> {
+  const after = new Map<string, bigint>();
+  for (const currency of new Set([...net.keys(), ...moved.keys()]))
+    after.set(currency, (net.get(currency)?.get(memberId) ?? 0n) + (moved.get(currency) ?? 0n));
+  return after;
+}
+
 /** Mirrors the 7-day window in waves_undo_resplit (packages/db migration 20261102090000). */
 export const RESPLIT_UNDO_DAYS = 7;
 
