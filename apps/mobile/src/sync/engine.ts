@@ -116,6 +116,8 @@ interface SyncResponseBody {
     status: 'applied' | 'duplicate' | 'rejected';
     code?: string;
     message?: string;
+    /** What an applied write answered: ids the server left off the split because they had left. */
+    result?: { droppedMemberIds?: string[] } | null;
   }[];
   changes: SyncChange[];
   cursors: Record<string, number>;
@@ -250,6 +252,7 @@ export class SyncEngine {
   };
 
   private listeners = new Set<(state: SyncState) => void>();
+  private leftOutListeners = new Set<() => void>();
   private flushing: Promise<void> | null = null;
   // A flush asked for while one is in flight: one follow-up, run once it settles, shared by every such ask.
   private followUp: Promise<void> | null = null;
@@ -277,6 +280,12 @@ export class SyncEngine {
     this.listeners.add(listener);
     listener(this.state);
     return () => this.listeners.delete(listener);
+  }
+
+  /** Told when the server left someone who had left the group off a bill this phone just sent. */
+  onLeftOut(listener: () => void): () => void {
+    this.leftOutListeners.add(listener);
+    return () => this.leftOutListeners.delete(listener);
   }
 
   getState(): SyncState {
@@ -737,6 +746,10 @@ export class SyncEngine {
       const response = data as SyncResponseBody;
       const gated = response.twoStepRequired ?? [];
       const outcomes = response.outcomes ?? [];
+      // Only a fresh write (a replay answers 'duplicate') is news.
+      if (outcomes.some((o) => o.status === 'applied' && o.result?.droppedMemberIds?.length)) {
+        for (const listener of this.leftOutListeners) listener();
+      }
 
       // The queue this flush folds its answer into. `enqueue` does not wait for
       // a flush, so the live queue can move on past it (see the replay below).

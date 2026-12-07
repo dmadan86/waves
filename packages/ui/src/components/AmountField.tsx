@@ -41,6 +41,7 @@ export function AmountField({
   tone = 'default',
   framed = false,
   autoFocus = false,
+  onFocus,
   showSymbol = true,
   align = 'default',
   label = 'Amount',
@@ -61,6 +62,8 @@ export function AmountField({
   /** Focus and open the keyboard on mount — used when a screen was opened to
    *  change the amount specifically (tapping the total on the expense screen). */
   autoFocus?: boolean;
+  /** Called when the field takes focus (a form collapsing its open date picker). */
+  onFocus?: () => void;
   /**
    * 'display' is the hero amount — big and centred, for the expense entry
    * screen. 'compact' is the right-aligned inline value that sits at the end of
@@ -246,7 +249,10 @@ export function AmountField({
         selectionColor={onBrand ? theme.color.onBrand : theme.color.brand}
         accessibilityLabel={`${label} ${format(value) || '0'} ${currency}`}
         autoFocus={autoFocus}
-        onFocus={() => setFocused(true)}
+        onFocus={() => {
+          setFocused(true);
+          onFocus?.();
+        }}
         onBlur={() => setFocused(false)}
         maxFontSizeMultiplier={1.4}
         style={{

@@ -4,7 +4,7 @@
  */
 
 import { useMemo, useState } from 'react';
-import { ScrollView, View } from 'react-native';
+import { View } from 'react-native';
 import { router } from '@/lib/navigation';
 import Ionicons from '@expo/vector-icons/Ionicons';
 
@@ -32,6 +32,7 @@ import { deviceCountry, fill, useStrings } from '@/i18n';
 import { useBottomClearance } from '@/lib/clearance';
 import { earnedThisWeek } from '@/lib/earnedThisWeek';
 import { firstWeekday } from '@/lib/weekStart';
+import { StatusScrollView } from '@/components/standard/StatusScrollView';
 
 export function EmployeeHome({ groupId }: { groupId: string }) {
   const theme = useTheme();
@@ -99,7 +100,7 @@ export function EmployeeHome({ groupId }: { groupId: string }) {
 
   return (
     <Screen edges={[]}>
-      <ScrollView
+      <StatusScrollView
         refreshControl={refresh}
         contentContainerStyle={{ paddingBottom: clearance + 24 }}
         showsVerticalScrollIndicator={false}
@@ -203,7 +204,7 @@ export function EmployeeHome({ groupId }: { groupId: string }) {
             <CompanyStatementView view={view} member={me} period="all" groupId={groupId} />
           ) : null}
         </DashBody>
-      </ScrollView>
+      </StatusScrollView>
       <LeaveFormSheet
         groupId={groupId}
         visible={leaveForm && !suspended}

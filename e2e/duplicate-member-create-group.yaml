@@ -1,0 +1,30 @@
+# Sub-flow of the duplicate-members scenario (do not run it alone): user A, signed in as
+# the seeded login, makes the group "testing 1" by voice with the placeholders Joseph and
+# Vivian Anthony. The emulator has no microphone, so the words go in the typed composer;
+# the staging voice stub (VOICE_AGENT_STUB=1) turns this sentence into a create_group.
+#
+# Chained by e2e/run-maestro.sh: this, then `dup-members.mjs prepare|invite`, then the
+# joiner's flow (duplicate-member-*-b.yaml), then A's final flow (duplicate-member-*.yaml).
+appId: app.waves.mobile
+---
+- runFlow: login.yaml
+- runFlow: assistant-open.yaml
+- runFlow:
+    file: assistant-say.yaml
+    env:
+      SENTENCE: 'Create a group called testing 1 with Joseph and Vivian Anthony'
+- extendedWaitUntil:
+    visible: '.*testing 1.*'
+    timeout: 60000
+# #2381's card: "Create group" when it asks first; some builds add the group straight away
+# ("Creating ..." with Undo). A third group in a free account hits the ad gate: take the test ad.
+- tapOn:
+    text: 'Create group'
+    optional: true
+- tapOn:
+    text: 'Watch ad'
+    optional: true
+- extendedWaitUntil:
+    visible: '.*(expenses? saved|Done).*'
+    timeout: 60000
+    optional: true

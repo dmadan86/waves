@@ -106,7 +106,7 @@ import {
 } from '@/lib/smsDraftRouting';
 import { mergeCaptureLists } from '@/lib/smsLocalDrafts';
 import { syncEngine, useLastSyncedAt, useSync } from '@/sync';
-import { GROUP_REALTIME_TABLES } from '@/lib/groupRealtimeTables';
+import { GROUP_REALTIME_FILTERS, GROUP_REALTIME_TABLES } from '@/lib/groupRealtimeTables';
 import {
   createGroup,
   deleteGroup,
@@ -1910,10 +1910,12 @@ let realtimeChannelSeq = 0;
  */
 export function useGroupRealtime(groupId: string): void {
   const queryClient = useQueryClient();
+  const viewerId = useViewerId();
 
   useEffect(() => {
-    // The demo group has no server rows to watch.
-    if (!groupId || isDemoGroupId(groupId)) return;
+    // The demo group has no server rows to watch. With no session the socket holds the anon
+    // key, which cannot read these tables: Realtime rejects the filter ("invalid column").
+    if (!groupId || isDemoGroupId(groupId) || !viewerId) return;
 
     let channel = backend.channel(`group:${groupId}:${++realtimeChannelSeq}`);
     // expense_versions/payers/shares have no group_id column to filter on;
@@ -1921,7 +1923,12 @@ export function useGroupRealtime(groupId: string): void {
     for (const table of GROUP_REALTIME_TABLES) {
       channel = channel.on(
         'postgres_changes',
-        { event: '*', schema: 'public', table, filter: `group_id=eq.${groupId}` },
+        {
+          event: '*',
+          schema: 'public',
+          table,
+          filter: `${GROUP_REALTIME_FILTERS[table]}=eq.${groupId}`,
+        },
         () => invalidateGroup(queryClient, groupId),
       );
     }
@@ -1930,7 +1937,7 @@ export function useGroupRealtime(groupId: string): void {
     return () => {
       void backend.removeChannel(channel);
     };
-  }, [groupId, queryClient]);
+  }, [groupId, viewerId, queryClient]);
 }
 
 /**
@@ -2457,7 +2464,15 @@ export function useDeleteTag() {
 }
 
 type GhostInput =
-  string | { name: string; email?: string | null; phone?: string | null; memberId?: string };
+  | string
+  | {
+      name: string;
+      email?: string | null;
+      phone?: string | null;
+      memberId?: string;
+      /** On Waves: the server adds the account rather than a placeholder. */
+      profileId?: string | null;
+    };
 
 type SyncMutate = ReturnType<typeof useSync>['mutate'];
 
@@ -2482,6 +2497,7 @@ export async function queueAddGhost(
     name: person.name,
     email: 'email' in person ? (person.email ?? null) : null,
     phone,
+    ...('profileId' in person && person.profileId ? { profileId: person.profileId } : {}),
   });
   return memberId;
 }
@@ -3400,10 +3416,11 @@ export function useGroupMemberLinks(groupId: string) {
 
 /** The asks addressed to me, for the card on Home. */
 export function useMyMemberLinks(enabled = true) {
+  const viewerId = useViewerId();
   return useQuery({
     queryKey: keys.myMemberLinks,
     queryFn: fetchMyMemberLinks,
-    enabled,
+    enabled: enabled && viewerId !== null,
   });
 }
 

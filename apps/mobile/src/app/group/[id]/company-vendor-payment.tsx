@@ -1,6 +1,6 @@
 import { useRef, useState } from 'react';
 import { useLocalSearchParams } from 'expo-router';
-import { ScrollView, View } from 'react-native';
+import { View } from 'react-native';
 import { randomUUID } from 'expo-crypto';
 
 import {
@@ -35,6 +35,7 @@ import { deviceSupportsUpi, fill, useStrings } from '@/i18n';
 import { useBottomClearance } from '@/lib/clearance';
 import { useDialog } from '@/lib/dialog';
 import { router } from '@/lib/navigation';
+import { StatusScrollView } from '@/components/standard/StatusScrollView';
 
 /** Record a payment (or an advance) against a vendor. It records; it never sends money. */
 export default function CompanyVendorPaymentScreen() {
@@ -111,7 +112,7 @@ function PaymentForm() {
   };
   return (
     <Screen edges={[]}>
-      <ScrollView
+      <StatusScrollView
         keyboardShouldPersistTaps="handled"
         contentContainerStyle={{ paddingBottom: clearance + 96 }}
       >
@@ -199,7 +200,7 @@ function PaymentForm() {
             {s.recordsNote}
           </Text>
         </ScenicBody>
-      </ScrollView>
+      </StatusScrollView>
       <View
         style={{
           position: 'absolute',

@@ -9,7 +9,7 @@
 import { useState } from 'react';
 import { useLocalSearchParams } from 'expo-router';
 import Ionicons from '@expo/vector-icons/Ionicons';
-import { Pressable, ScrollView, View } from 'react-native';
+import { Pressable, View } from 'react-native';
 
 import {
   advanceRecovered,
@@ -50,6 +50,7 @@ import { router, useGoBack } from '@/lib/navigation';
 import { restrictedImageUrl } from '@/lib/storage';
 import { useToast } from '@/lib/toast';
 import { useVoiceAdded } from '@/lib/voiceSpaceStore';
+import { StatusScrollView } from '@/components/standard/StatusScrollView';
 
 export default function CompanyEntryViewScreen() {
   const { id, entry: entryParam } = useLocalSearchParams<{ id: string; entry?: string }>();
@@ -149,7 +150,7 @@ export default function CompanyEntryViewScreen() {
 
   return (
     <View style={{ flex: 1, backgroundColor: theme.color.bg }}>
-      <ScrollView
+      <StatusScrollView
         contentContainerStyle={{ paddingBottom: clearance }}
         keyboardShouldPersistTaps="handled"
         showsVerticalScrollIndicator={false}
@@ -470,7 +471,7 @@ export default function CompanyEntryViewScreen() {
             </Text>
           ) : null}
         </ScenicBody>
-      </ScrollView>
+      </StatusScrollView>
       {entry ? (
         <EditTextSheet
           visible={undoOpen}

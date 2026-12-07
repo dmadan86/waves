@@ -1,4 +1,5 @@
-import { useMemo, useState, type ReactNode } from 'react';
+import { useEffect, useMemo, useState, type ReactNode } from 'react';
+import AsyncStorage from '@react-native-async-storage/async-storage';
 import Ionicons from '@expo/vector-icons/Ionicons';
 import MaterialCommunityIcons from '@expo/vector-icons/MaterialCommunityIcons';
 import { useLocalSearchParams } from 'expo-router';
@@ -27,6 +28,12 @@ import { withScenicGroup } from '@/components/ScenicScope';
 import { EmptyCard, LIST_TILE, ListCard, ListItem, PlainHeader } from '@/components/standard';
 import { SkeletonList } from '@/components/Skeletons';
 import { familyOf } from '@/lib/families';
+import {
+  dismissPair,
+  mergeSuggestion,
+  pairKey,
+  readDismissedPairs,
+} from '@/lib/duplicateMembersPure';
 import { balanceWord, directionForViewer } from '@/lib/groupBalanceList';
 import { useFlagEnabled } from '@/lib/flags';
 import { type PickedContact } from '@/components/ContactPicker';
@@ -100,7 +107,8 @@ function MembersScreen() {
   // Who has been asked to join (Invited · waiting) or said no (Declined).
   const inviteStates = inviteStatusByMember(useGroupInvites(groupId).data);
   const placeholderLabel = (memberId: string): string =>
-    inviteLabel(inviteStates.get(memberId), t) ?? t.notJoinedYet;
+    inviteLabel(inviteStates.get(memberId), t) ??
+    (iAmAdmin ? t.link.placeholderTap : t.notJoinedYet);
   const claims = useMemberClaims(groupId);
   const decide = useDecideMemberClaim(groupId);
 
@@ -147,6 +155,21 @@ function MembersScreen() {
     (member) => isViewer(member, profile?.id) && member.role === 'manager' && !member.left_at,
   );
   const canAdd = !isCompany || iAmAdmin || iAmManager;
+
+  // "Is Salath Joseph the same person as Joseph?": one card at a time, admins
+  // only (merging is an admin action), and "Not the same" is remembered per group.
+  const [dismissed, setDismissed] = useState<ReadonlySet<string>>(new Set());
+  useEffect(() => {
+    void readDismissedPairs(AsyncStorage, groupId).then(setDismissed);
+  }, [groupId]);
+  const suggestion = isCompany
+    ? null
+    : mergeSuggestion(
+        members.data ?? [],
+        iAmAdmin,
+        dismissed,
+        (m) => isViewer(m, profile?.id) || isBlockedMember(m, blockedIds),
+      );
   const companyManagers = (members.data ?? []).filter(
     (member) => member.role === 'manager' && !member.left_at,
   );
@@ -413,6 +436,40 @@ function MembersScreen() {
           </Card>
         ) : null}
 
+        {suggestion ? (
+          <Card style={{ gap: theme.spacing.sm }}>
+            <Text variant="body">
+              {fill(t.link.mergeSuggestTitle, {
+                who: nameOf(suggestion.into),
+                name: suggestion.placeholder.ghost_name ?? t.misc.unnamed,
+              })}
+            </Text>
+            <Row style={{ gap: theme.spacing.sm }}>
+              <Button
+                label={t.link.mergeAction}
+                size="sm"
+                onPress={() =>
+                  router.push(
+                    `/group/${groupId}/member/${suggestion.placeholder.id}?merge=${suggestion.into.id}`,
+                  )
+                }
+              />
+              <Button
+                label={t.link.mergeSuggestNo}
+                size="sm"
+                variant="secondary"
+                onPress={() =>
+                  void dismissPair(
+                    AsyncStorage,
+                    groupId,
+                    pairKey(suggestion.placeholder.id, suggestion.into.id),
+                  ).then(setDismissed)
+                }
+              />
+            </Row>
+          </Card>
+        ) : null}
+
         {members.isLoading ? (
           <SkeletonList />
         ) : (
@@ -457,7 +514,11 @@ function MembersScreen() {
                     size={LIST_TILE}
                   />
                 }
-                onPress={() => router.push(`/group/${groupId}/member/${member.id}`)}
+                onPress={() =>
+                  router.push(
+                    `/group/${groupId}/member/${member.id}${isGhost(member) && !isCompany && iAmAdmin ? '?focus=link' : ''}`,
+                  )
+                }
                 titleAccessory={
                   <Row style={{ gap: theme.spacing.xs }}>
                     {familiesOn && familyOf(group.data?.units, member.id) ? (

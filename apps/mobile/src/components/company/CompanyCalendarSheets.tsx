@@ -1,7 +1,7 @@
 import { useMemo, useState } from 'react';
 import { randomUUID } from 'expo-crypto';
 import Ionicons from '@expo/vector-icons/Ionicons';
-import DateTimePicker, { DateTimePickerAndroid } from '@react-native-community/datetimepicker';
+import DateTimePicker, { DateTimePickerAndroid } from '@/components/standard/DatePicker';
 import { Platform, Pressable, ScrollView, TextInput, View } from 'react-native';
 import { leaveDays } from '@waves/core';
 import { Button, Callout, Chip, iconSize, Row, Sheet, Text, Toggle, useTheme } from '@waves/ui';

@@ -142,6 +142,29 @@ describe('canned tool calls', () => {
     return { calls, parsed: parseToolCalls(calls, fixtureContext()) };
   };
 
+  it('"Create a group called testing 1 with Joseph and Vivian Anthony" makes a create_group with both placeholders', () => {
+    const { calls, parsed } = run('Create a group called testing 1 with Joseph and Vivian Anthony');
+    expect(calls).toEqual([
+      {
+        name: 'create_group',
+        input: {
+          name: 'testing 1',
+          groupType: 'friends',
+          currency: 'INR',
+          memberNames: ['Joseph', 'Vivian Anthony'],
+        },
+      },
+    ]);
+    expect(parsed.ok).toBe(true);
+    if (parsed.ok) {
+      expect(parsed.actions[0]).toMatchObject({
+        type: 'create_group',
+        name: 'testing 1',
+        memberNames: ['Joseph', 'Vivian Anthony'],
+      });
+    }
+  });
+
   it('personal add reads "add 8000 rupees to my personal expense" and validates', () => {
     const { calls, parsed } = run('add 8000 rupees to my personal expense');
     expect(calls).toEqual([

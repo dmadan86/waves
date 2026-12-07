@@ -199,3 +199,38 @@ describe('⋮ buttons use OverflowMenu', () => {
     expect(DOTS_LEGACY.filter((path) => !dots.some(([file]) => file === path))).toEqual([]);
   });
 });
+
+/**
+ * A header that scrolls away with the page leaves the body drawing under the status bar on
+ * edge-to-edge Android (the clock and icons over the first row), unless the screen backs the bar
+ * once it has scrolled. Such a screen uses `StatusScrollView` / `useStatusScrim`; a plain
+ * `ScrollView` whose first child is the header does not.
+ */
+const HEADER_TAG =
+  /<(ScenicHeader|PlainHeader|HouseholdTabHeader|DashHeader|PhotoHeader|TabHeader|TabHeaderBar|PlanningHeader|HeaderBar|ImportHeader|ScreenHero|ExpenseBanner)\b/;
+
+function headerScrollsUnderStatusBar(text: string): boolean {
+  if (/StatusScrollView|useStatusScrim/.test(text)) return false;
+  const topless = /<Screen edges=\{\[(?:\]|'bottom'\])\}>/g;
+  for (let m = topless.exec(text); m; m = topless.exec(text)) {
+    const end = text.indexOf('</Screen>', m.index);
+    const body = text.slice(m.index, end < 0 ? undefined : end);
+    const scroll = body.search(/<ScrollView(?=\s)/);
+    const header = body.search(HEADER_TAG);
+    if (scroll >= 0 && header >= 0 && scroll < header) return true;
+  }
+  // A page that is not a `Screen` at all: a bare root View, header inside its ScrollView.
+  const header = text.search(/<ScenicHeader\b/);
+  const scroll = text.search(/<ScrollView(?=\s)/);
+  return header >= 0 && scroll >= 0 && scroll < header && !/<Screen\b/.test(text);
+}
+
+describe('a header that scrolls away does not leave the body under the status bar', () => {
+  it('every such screen uses StatusScrollView or useStatusScrim', () => {
+    const offenders = sources(SRC)
+      .map((p) => [relative(SRC, p), readFileSync(p, 'utf8')] as const)
+      .filter(([, text]) => headerScrollsUnderStatusBar(text))
+      .map(([path]) => path);
+    expect(offenders).toEqual([]);
+  });
+});

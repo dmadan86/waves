@@ -34,6 +34,11 @@ export interface AgentLocalMember {
   isViewer: boolean;
   /** Stored avatar value, for the confirmation tiles. */
   avatarUrl?: string | null;
+  /** The account, when the person is on Waves (a placeholder has none). */
+  profileId?: string | null;
+  /** A placeholder's contact details. */
+  email?: string | null;
+  phone?: string | null;
 }
 
 export interface AgentLocalGroup {

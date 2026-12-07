@@ -1,11 +1,11 @@
 import AsyncStorage from '@react-native-async-storage/async-storage';
 import { randomUUID } from 'expo-crypto';
-import { backend } from '@/lib/backend';
+import { authedRpc, backend } from '@/lib/backend';
 import { adTimeout } from '@/lib/adTimeout';
 import { parseCredits, parseSpend, type CreditKind } from './adCreditsPure';
 export async function readCredits() {
   try {
-    const result = await adTimeout(backend.rpc('waves_my_credits'));
+    const result = await adTimeout(authedRpc('waves_my_credits'));
     return result && !result.error ? parseCredits(result.data) : null;
   } catch {
     return null;

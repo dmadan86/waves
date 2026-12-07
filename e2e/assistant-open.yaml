@@ -15,5 +15,5 @@ appId: app.waves.mobile
     commands:
       - tapOn: 'Allow'
 - extendedWaitUntil:
-    visible: 'Say what you spent'
+    visible: 'Say what you spent|Tell Waves'
     timeout: 20000

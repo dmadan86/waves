@@ -6,7 +6,7 @@
 
 import { useState, type ReactNode } from 'react';
 import Ionicons from '@expo/vector-icons/Ionicons';
-import DateTimePicker from '@react-native-community/datetimepicker';
+import DateTimePicker from '@/components/standard/DatePicker';
 import { Platform, Pressable, View } from 'react-native';
 
 import { iconSize, Sheet, Text, useTheme } from '@waves/ui';

@@ -23,7 +23,7 @@ import { useQuery } from '@tanstack/react-query';
 import { isPaidTier, PlanTier } from '@waves/core';
 
 import { useViewerId } from '@/lib/auth';
-import { backend } from '@/lib/backend';
+import { authedRpc } from '@/lib/backend';
 import { higherTier, tierFromServerPlan } from '@/lib/planTier';
 import { purchasesAvailable, refreshCustomerInfo, useCustomerTier } from '@/lib/purchases';
 
@@ -50,7 +50,7 @@ export function useEntitlement(): UseEntitlementResult {
     enabled: viewerId !== null,
     staleTime: 5 * 60_000,
     queryFn: async (): Promise<PlanTier> => {
-      const { data, error } = await backend.rpc('waves_my_plan');
+      const { data, error } = await authedRpc('waves_my_plan');
       if (error) throw error;
       return tierFromServerPlan((data as { plan?: unknown } | null)?.plan);
     },

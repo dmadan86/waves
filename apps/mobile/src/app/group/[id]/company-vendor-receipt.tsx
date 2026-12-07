@@ -1,6 +1,6 @@
 import { useState } from 'react';
 import { useLocalSearchParams } from 'expo-router';
-import { Linking, ScrollView, View } from 'react-native';
+import { Linking, View } from 'react-native';
 
 import { buildReceipt, receiptLabel, receiptStatus } from '@waves/core';
 import { Button, Screen, Text, useTheme } from '@waves/ui';
@@ -13,6 +13,7 @@ import { fill, useStrings } from '@/i18n';
 import { router } from '@/lib/navigation';
 import { reminderUrls } from '@/lib/paymentProof';
 import { renderReceiptHtml, shareHtmlAsPdf } from '@/lib/vendorPdf';
+import { StatusScrollView } from '@/components/standard/StatusScrollView';
 
 export default function CompanyVendorReceiptScreen() {
   const { id = '', entryId = '' } = useLocalSearchParams<{ id: string; entryId?: string }>();
@@ -82,7 +83,7 @@ export default function CompanyVendorReceiptScreen() {
   };
   return (
     <Screen edges={[]}>
-      <ScrollView contentContainerStyle={{ paddingBottom: theme.spacing.xxl }}>
+      <StatusScrollView contentContainerStyle={{ paddingBottom: theme.spacing.xxl }}>
         <PlainHeader title={s.receiptTitle} />
         <ScenicBody flush>
           <StandardCard style={{ gap: theme.spacing.md }}>
@@ -136,7 +137,7 @@ export default function CompanyVendorReceiptScreen() {
             </Text>
           ) : null}
         </ScenicBody>
-      </ScrollView>
+      </StatusScrollView>
     </Screen>
   );
 }

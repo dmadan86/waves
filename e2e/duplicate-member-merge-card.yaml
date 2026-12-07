@@ -1,0 +1,23 @@
+# A's last step of the variant (after create-group and duplicate-member-merge-card-b):
+# Members shows the card "Is Salath Joseph the same person as Joseph?"; Merge, confirm the
+# irreversible dialog, and three people are left.
+appId: app.waves.mobile
+---
+- runFlow: login.yaml
+- openLink: 'waves:///group/${GROUP_ID}/members'
+- extendedWaitUntil:
+    visible: 'Is Salath Joseph the same person as Joseph\?'
+    timeout: 30000
+- tapOn: '^Merge$'
+# The member page asks the same question the Link sheet does, with its warning.
+- extendedWaitUntil:
+    visible: '^Merge$'
+    timeout: 15000
+- tapOn: '^Merge$'
+- openLink: 'waves:///group/${GROUP_ID}/members'
+- extendedWaitUntil:
+    visible: 'Salath Joseph'
+    timeout: 20000
+- assertVisible: 'Vivian Anthony'
+- assertNotVisible: 'Joseph'
+- assertNotVisible: 'Is Salath Joseph the same person as Joseph\?'

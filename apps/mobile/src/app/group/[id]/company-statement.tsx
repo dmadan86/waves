@@ -13,13 +13,7 @@ import {
 
 import Ionicons from '@expo/vector-icons/Ionicons';
 import { useLocalSearchParams } from 'expo-router';
-import {
-  Linking,
-  Pressable,
-  ScrollView,
-  View,
-  type ScrollView as ScrollViewType,
-} from 'react-native';
+import { Linking, Pressable, View, type ScrollView as ScrollViewType } from 'react-native';
 
 import { Screen, Text, iconSize, useTheme } from '@waves/ui';
 
@@ -77,6 +71,7 @@ import { showDate } from '@/lib/expenseDay';
 import { measureAnchor } from '@/lib/measureAnchor';
 import { router, useGoBack } from '@/lib/navigation';
 import type { CompanyPeriod } from '@/lib/companyPeriod';
+import { StatusScrollView } from '@/components/standard/StatusScrollView';
 
 export default function CompanyStatementScreen() {
   const { id, member: memberParam } = useLocalSearchParams<{ id: string; member?: string }>();
@@ -353,7 +348,7 @@ export default function CompanyStatementScreen() {
 
   return (
     <Screen edges={[]}>
-      <ScrollView
+      <StatusScrollView
         ref={scrollRef}
         contentContainerStyle={{ paddingBottom: clearance + 80 }}
         showsVerticalScrollIndicator={false}
@@ -643,7 +638,7 @@ export default function CompanyStatementScreen() {
             </Text>
           ) : null}
         </ScenicBody>
-      </ScrollView>
+      </StatusScrollView>
       <OverflowMenu
         visible={editMenu !== false}
         onClose={() => setEditMenu(false)}

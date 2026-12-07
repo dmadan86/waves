@@ -1,6 +1,6 @@
 import { useState } from 'react';
 import Ionicons from '@expo/vector-icons/Ionicons';
-import { Linking, Pressable, ScrollView, TextInput, useWindowDimensions, View } from 'react-native';
+import { Linking, Pressable, TextInput, useWindowDimensions, View } from 'react-native';
 
 import {
   clientInquiryStats,
@@ -60,6 +60,7 @@ import { useDialog } from '@/lib/dialog';
 import { friendlyError } from '@/lib/errors';
 import { router, useGoBack } from '@/lib/navigation';
 import { companyInk } from '@/components/company/ink';
+import { StatusScrollView } from '@/components/standard/StatusScrollView';
 
 type Tab = 'activity' | 'bills' | 'docs';
 interface Event {
@@ -422,7 +423,7 @@ export function ClientDetail({ groupId, clientId }: { groupId: string; clientId:
   ) : null;
   return (
     <Screen edges={[]}>
-      <ScrollView
+      <StatusScrollView
         keyboardShouldPersistTaps="handled"
         contentContainerStyle={{ paddingBottom: clearance + theme.spacing.xl }}
       >
@@ -759,7 +760,7 @@ export function ClientDetail({ groupId, clientId }: { groupId: string; clientId:
             </StandardCard>
           )}
         </ScenicBody>
-      </ScrollView>
+      </StatusScrollView>
       <OverflowMenu visible={menu} onClose={() => setMenu(false)} items={items} />
       {client && canWrite ? (
         <InquirySheet

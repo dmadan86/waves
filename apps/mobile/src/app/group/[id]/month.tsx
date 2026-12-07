@@ -47,6 +47,7 @@ import { useBottomClearance } from '@/lib/clearance';
 import { dateTimeFormat } from '@/lib/dateTimeFormat';
 import { memberNameById } from '@/lib/memberName';
 import { listGap } from '@/components/standard/listGap';
+import { useStatusScrim } from '@/components/standard/StatusScrollView';
 
 /** One day of the month: its date, its total and the expenses on it. */
 interface DayItem {
@@ -224,6 +225,7 @@ function SpendingMonthScreen() {
   );
 
   const overlap = useScenicOverlap();
+  const status = useStatusScrim();
   const header = (
     <>
       <ScenicHeader title={monthTitle}>
@@ -277,6 +279,8 @@ function SpendingMonthScreen() {
         </>
       ) : (
         <FlashList
+          onScroll={status.onScroll}
+          scrollEventThrottle={32}
           data={dayItems}
           extraData={`${locale}|${theme.scheme}|${mine}`}
           keyExtractor={(item) => item.day}
@@ -304,6 +308,7 @@ function SpendingMonthScreen() {
           }
         />
       )}
+      {status.scrim}
     </View>
   );
 }

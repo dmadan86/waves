@@ -4,7 +4,7 @@ import { decideGate } from '@/lib/adGateEngine';
 import { showCreditsRow } from '@/lib/adCreditsPure';
 import { withScanCredits } from '@/lib/scanCredits';
 const { rpc } = vi.hoisted(() => ({ rpc: vi.fn() }));
-vi.mock('@/lib/backend', () => ({ backend: { rpc } }));
+vi.mock('@/lib/backend', () => ({ backend: { rpc }, authedRpc: rpc }));
 vi.mock('expo-crypto', () => ({ randomUUID: () => 'event-id' }));
 const store = new Map<string, string>();
 vi.mock('@react-native-async-storage/async-storage', () => ({
