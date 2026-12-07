@@ -103,3 +103,42 @@ export function agentSplitFrom(params: SplitParams, participants: readonly strin
     };
   return { mode: 'equal', shares: participants.map((memberId) => ({ memberId })) };
 }
+
+/** A split set in the sheet for ONE heard expense; `amount` is what it was set against. */
+export interface DraftSplit {
+  amount: bigint;
+  payerId: string;
+  payers: Record<string, bigint>;
+  params: SplitParams;
+  participants: string[];
+}
+
+/**
+ * The split saved for one draft, or null when there is none or the draft's amount has changed
+ * since (a split set against 500 must not be written onto 600): then the review's own plan applies.
+ */
+export function draftSplitFor(
+  splits: Readonly<Record<string, DraftSplit>>,
+  key: string,
+  amount: bigint | null,
+): DraftSplit | null {
+  const found = splits[key];
+  return found && amount !== null && found.amount === amount ? found : null;
+}
+
+/**
+ * The expense the sheet moves to after this one: the next in order (wrapping round) whose split
+ * has not been set yet. Null when every other expense has one.
+ */
+export function nextUneditedKey(
+  keys: readonly string[],
+  edited: ReadonlySet<string>,
+  current: string,
+): string | null {
+  const at = keys.indexOf(current);
+  for (let step = 1; step < keys.length; step += 1) {
+    const key = keys[(at + step) % keys.length];
+    if (key !== undefined && !edited.has(key)) return key;
+  }
+  return null;
+}

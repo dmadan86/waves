@@ -106,6 +106,7 @@ import {
   displayName,
   GroupType,
   hasLeft,
+  isGhost,
   isViewer,
   type GroupRow,
   type MemberRow,
@@ -181,7 +182,12 @@ import {
 } from '@/lib/voiceReviewRows';
 import type { UndoEntry } from '@/lib/assistantUndo';
 import type { AgentExpenseWrite } from '@/lib/voiceAgentPlan';
-import { splitEditFromParams } from '@/lib/voiceSplitPure';
+import {
+  draftSplitFor,
+  nextUneditedKey,
+  splitEditFromParams,
+  type DraftSplit,
+} from '@/lib/voiceSplitPure';
 import { currentQuestion, partyQuestion, type ReviewOpen } from '@/lib/voiceReviewPure';
 import { LocationField } from '@/components/LocationField';
 import { useLabelledCategoryCatalog } from '@/components/Category';
@@ -211,7 +217,8 @@ import { voiceDestination, voiceSaveDecision } from '@/lib/voiceReviewDecision';
 import { logVoiceAttempt } from '@/lib/voiceLog';
 import { learnedForGroup, voiceNameHints, withAliases, withGroupHints } from '@/lib/voiceNames';
 import { rememberNamePick, useVoiceNameMemory } from '@/lib/voiceNameStore';
-import { DraftRow } from '@/components/voice/DraftRow';
+import { amountDisplay, DraftRow } from '@/components/voice/DraftRow';
+import { ExpenseBatchList, type BatchPerson } from '@/components/voice/ExpenseBatchList';
 import {
   ExpensePreviewCard,
   SplitLine,
@@ -267,6 +274,8 @@ interface Draft {
   amountReading: VoiceAmountReading | null;
   amountAnswered: boolean;
   currencyAnswered: boolean;
+  /** Ticked on the review; an unticked expense stays on screen but is not saved. */
+  included: boolean;
 }
 
 /** Where the reviewed expenses will be written. */
@@ -832,7 +841,13 @@ export default function VoiceScreen() {
   // What the next transcript does — set the moment the mic is opened (opening
   // capture, "add more", or a single row's re-dictation), read when it returns.
   const [micMode, setMicMode] = useState<MicMode>('replace');
-  const [drafts, setDrafts] = useState<Draft[]>([]);
+  const [allDrafts, setDrafts] = useState<Draft[]>([]);
+  // What Save writes: the ticked expenses.
+  const drafts = useMemo(() => allDrafts.filter((draft) => draft.included), [allDrafts]);
+  // A split set in the sheet for one expense, by draft key; the sheet's target and the batch's row editor.
+  const [draftSplits, setDraftSplits] = useState<Record<string, DraftSplit>>({});
+  const [splitKey, setSplitKey] = useState<string | null>(null);
+  const [batchEditing, setBatchEditing] = useState<'all' | string | null>(null);
   // Never draw a phase that has nothing to show: it would be a blank screen.
   const phase = drawablePhase(rawPhase, {
     drafts: drafts.length,
@@ -1101,6 +1116,8 @@ export default function VoiceScreen() {
   // fresh ghosts to mint, and a fresh location to read.
   const resetForNewParse = (): void => {
     setWhoForced(false);
+    setDraftSplits({});
+    setBatchEditing(null);
     groupCreated.current = false;
     ghostMemberIds.current = null;
     autoLocated.current = false;
@@ -1265,6 +1282,7 @@ export default function VoiceScreen() {
           : null,
       amountAnswered: false,
       currencyAnswered: false,
+      included: true,
     }));
 
   const editDraft = (key: string, patch: Partial<Draft>): void => {
@@ -2625,13 +2643,19 @@ export default function VoiceScreen() {
         const expenseId = draft.key;
         // The same checks Add expense makes: the payers add up to the total and
         // so do the shares; anything else throws instead of being queued.
+        // A split set in the sheet for this one expense wins over the review's plan.
+        const own = dest.kind === 'existing' ? draftSplitFor(draftSplits, draft.key, amount) : null;
         const { payers, expectedShares } = voiceExpenseAmounts({
           expenseId,
           amount,
           currency,
-          params: splitParams,
-          participants,
-          payers: dest.kind === 'existing' && who?.payers ? who.payers : { [payer]: amount },
+          params: own?.params ?? splitParams,
+          participants: own?.participants ?? participants,
+          payers: own
+            ? own.payers
+            : dest.kind === 'existing' && who?.payers
+              ? who.payers
+              : { [payer]: amount },
         });
         // Same category guess as the inbox path: a voiced expense carries a bucket
         // read from its description, which the reader can still change afterwards.
@@ -2643,8 +2667,8 @@ export default function VoiceScreen() {
           expenseDate: date,
           currency,
           amount,
-          splitParams,
-          participants: [...participants],
+          splitParams: own?.params ?? splitParams,
+          participants: [...(own?.participants ?? participants)],
           payers,
           expectedShares,
         };
@@ -2827,11 +2851,49 @@ export default function VoiceScreen() {
   // destination is one of the reader's groups.
   const canEditSplit =
     dest.kind === 'existing' && targetMembers.length > 0 && intent !== null && splitAmount !== null;
-  const openSplit = (view: 'people' | 'payer'): void => {
+  // `key` is the expense the sheet edits; the review's Paid by and Split with rows start at the first.
+  const openSplit = (view: 'people' | 'payer', key?: string): void => {
     setWhoForced(true);
     setSplitView(view);
+    setSplitKey(key ?? firstDraft?.key ?? null);
     setSplitOpen(true);
   };
+  const draftMinor = (draft: Draft): bigint | null =>
+    toMinor(draft.amount, voiceSaveCurrency(draft.currency, destCurrency, dc));
+
+  // The expense the sheet is open on, and the one "Next" moves to (the next not yet split).
+  const splitTarget = allDrafts.find((draft) => draft.key === splitKey) ?? firstDraft;
+  const splitTargetCurrency = splitTarget
+    ? voiceSaveCurrency(splitTarget.currency, destCurrency, dc)
+    : splitCurrency;
+  const splitTargetAmount = splitTarget ? toMinor(splitTarget.amount, splitTargetCurrency) : null;
+  const splitOwn =
+    splitTarget && allDrafts.length > 1
+      ? draftSplitFor(draftSplits, splitTarget.key, splitTargetAmount)
+      : null;
+  const splitNextKey =
+    splitTarget && allDrafts.length > 1
+      ? nextUneditedKey(
+          drafts.map((draft) => draft.key),
+          new Set(
+            drafts
+              .filter((draft) => draftSplitFor(draftSplits, draft.key, draftMinor(draft)))
+              .map((draft) => draft.key),
+          ),
+          splitTarget.key,
+        )
+      : null;
+  const splitNextDraft = drafts.find((draft) => draft.key === splitNextKey);
+  const splitNext = splitNextDraft
+    ? {
+        label: `${splitNextDraft.note.trim() || t.voice.anExpense} ${amountDisplay(
+          splitNextDraft.amount,
+          voiceSaveCurrency(splitNextDraft.currency, destCurrency, dc),
+          locale,
+        )}`,
+        go: () => setSplitKey(splitNextDraft.key),
+      }
+    : undefined;
 
   // Names in the split, "You" first; null when no split applies yet.
   const splitWith: string[] | null = (() => {
@@ -2864,6 +2926,42 @@ export default function VoiceScreen() {
     ];
   })();
   // The split sheet owns the full participant list; the review keeps its value compact.
+  // The ticked expenses added up, when they are all in one currency (else no total is claimed).
+  const batchTotal = (() => {
+    const currencies = new Set(
+      drafts.map((draft) => voiceSaveCurrency(draft.currency, destCurrency, dc)),
+    );
+    const only = [...currencies][0];
+    if (currencies.size !== 1 || !only) return '';
+    const sum = drafts.reduce((total, draft) => total + (toMinor(draft.amount, only) ?? 0n), 0n);
+    return formatMoney(money(sum, only), { locale });
+  })();
+  // Who shares, as faces on the batch's Split with row.
+  const batchPeople: BatchPerson[] =
+    dest.kind !== 'existing'
+      ? []
+      : (who
+          ? who.participantIds
+          : resolveVoiceParticipants({
+              all: targetMembers.map((member) => member.id),
+              payer: targetMembers.find((member) => member.isMe)?.id ?? targetMembers[0]?.id ?? '',
+              members: targetMembers.map((member) => ({ id: member.id, name: member.name })),
+              peopleText: voicePeopleText,
+              splitCount: voiceSplitCount,
+            })
+        ).flatMap((id) => {
+          const member = (target.members.data ?? []).find((row) => row.id === id);
+          return member
+            ? [
+                {
+                  id,
+                  name: displayName(member, viewerId),
+                  member,
+                  ghost: isGhost(member),
+                },
+              ]
+            : [];
+        });
   const splitText =
     (who ? describeSplit(who, targetMembers, splitCurrency, t) : null) ??
     (splitWith && splitWith.length > 1
@@ -3081,6 +3179,8 @@ export default function VoiceScreen() {
     setIntent(null);
     setWhoEdit(null);
     setWhoForced(false);
+    setDraftSplits({});
+    setBatchEditing(null);
     setRequested(null);
     setDest({ kind: 'unassigned' });
     setGroupChosen(false);
@@ -3568,12 +3668,80 @@ export default function VoiceScreen() {
                   renderQuestion()
                 ) : (
                   <>
-                    {preview && !editingDraft ? (
+                    {preview && !editingDraft && allDrafts.length === 1 ? (
                       <ExpensePreviewCard
                         preview={preview}
                         locale={locale}
                         onEdit={() => setEditingDraft(true)}
                         split={splitProps}
+                      />
+                    ) : allDrafts.length > 1 ? (
+                      <ExpenseBatchList
+                        rows={allDrafts.map((draft) => ({
+                          key: draft.key,
+                          note: draft.note,
+                          category: draft.category,
+                          included: draft.included,
+                          amountText: amountDisplay(
+                            draft.amount,
+                            voiceSaveCurrency(draft.currency, destCurrency, dc),
+                            locale,
+                          ),
+                        }))}
+                        fallbackNote={t.voice.anExpense}
+                        totalText={batchTotal}
+                        editing={batchEditing}
+                        onEditAll={() => setBatchEditing((open) => (open === 'all' ? null : 'all'))}
+                        onEditRow={(key) => setBatchEditing(key)}
+                        renderEditor={(key) => {
+                          const draft = allDrafts.find((row) => row.key === key);
+                          return draft ? (
+                            <DraftRow
+                              editing
+                              draft={draft}
+                              currency={voiceSaveCurrency(draft.currency, destCurrency, dc)}
+                              locale={locale}
+                              onEdit={editDraft}
+                              onRemove={removeDraft}
+                              fallbackNote={t.voice.anExpense}
+                              editLabel={t.common.edit}
+                              removeLabel={t.captures.delete}
+                              amountLabel={t.captures.amount}
+                              noteLabel={t.captures.description}
+                              notePlaceholder={t.captures.descriptionPlaceholder}
+                            />
+                          ) : null;
+                        }}
+                        onToggle={(key) => {
+                          const draft = allDrafts.find((row) => row.key === key);
+                          if (draft) editDraft(key, { included: !draft.included });
+                        }}
+                        onRemove={removeDraft}
+                        onSplit={canEditSplit ? (key) => openSplit('people', key) : undefined}
+                        paidBy={
+                          canEditSplit
+                            ? {
+                                value: splitProps?.paidBy ?? payerName ?? t.voice.youLabel,
+                                onPress: () => openSplit('payer'),
+                              }
+                            : undefined
+                        }
+                        split={
+                          canEditSplit && batchPeople.length > 0
+                            ? {
+                                label:
+                                  Object.keys(draftSplits).length > 0
+                                    ? t.voiceScreen.splitCustom
+                                    : (splitProps?.splitValue ??
+                                      t.voiceScreen.equallyPeople.replace(
+                                        '{count}',
+                                        String(batchPeople.length),
+                                      )),
+                                people: batchPeople,
+                                onPress: () => openSplit('people'),
+                              }
+                            : undefined
+                        }
                       />
                     ) : (
                       <>
@@ -4028,30 +4196,43 @@ export default function VoiceScreen() {
       {/* Who shares it, and who paid: the add-expense form's own split editor, in a
           sheet over this screen. It opens on the people (or on the payer's list,
           from the small "Paid by" line). */}
-      {splitOpen && who && dest.kind === 'existing' && splitAmount ? (
+      {splitOpen && who && dest.kind === 'existing' && splitTarget && splitTargetAmount ? (
         <VoiceSplitSheet
+          key={splitTarget.key}
           visible
           onClose={() => setSplitOpen(false)}
           groupId={dest.groupId}
-          currency={splitCurrency}
-          amount={splitAmount}
+          currency={splitTargetCurrency}
+          amount={splitTargetAmount}
           initialView={splitView}
-          hideExact={drafts.length > 1}
-          seedPayers={who.payers ?? undefined}
-          seed={splitEditFromParams(
-            who.payerId ?? '',
-            who.params,
-            who.participantIds,
-            splitCurrency,
-          )}
-          onApply={(result) =>
-            editWho({
-              payerId: result.payerId,
-              payers: result.payers,
-              participantIds: result.participants,
-              params: result.params,
-            })
+          subtitle={
+            allDrafts.length > 1
+              ? `${splitTarget.note.trim() || t.voice.anExpense} · ${amountDisplay(splitTarget.amount, splitTargetCurrency, locale)}`
+              : undefined
           }
+          next={splitNext}
+          seedPayers={splitOwn?.payers ?? who.payers ?? undefined}
+          seed={splitEditFromParams(
+            splitOwn?.payerId ?? who.payerId ?? '',
+            splitOwn?.params ?? who.params,
+            splitOwn?.participants ?? who.participantIds,
+            splitTargetCurrency,
+          )}
+          onApply={(result) => {
+            if (allDrafts.length > 1) {
+              setDraftSplits((current) => ({
+                ...current,
+                [splitTarget.key]: { ...result, amount: splitTargetAmount },
+              }));
+            } else {
+              editWho({
+                payerId: result.payerId,
+                payers: result.payers,
+                participantIds: result.participants,
+                params: result.params,
+              });
+            }
+          }}
         />
       ) : null}
     </View>
