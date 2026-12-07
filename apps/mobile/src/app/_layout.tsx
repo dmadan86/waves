@@ -583,8 +583,13 @@ function LockScreenGate({ children }: { children: React.ReactNode }) {
     void unlockRef.current().finally(() => {
       if (live) setTried(true);
     });
+    // A biometric call that never settles must not leave someone on the splash forever.
+    const giveUp = setTimeout(() => {
+      if (live) setTried(true);
+    }, 10_000);
     return () => {
       live = false;
+      clearTimeout(giveUp);
     };
   }, [locked]);
 
