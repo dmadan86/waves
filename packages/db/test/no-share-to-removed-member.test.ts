@@ -26,7 +26,12 @@ afterEach(async () => {
   await client.query('ROLLBACK');
 });
 
-async function write(g: SeededGroup, memberIds: string[], expenseId: string | null = null) {
+async function write(
+  g: SeededGroup,
+  memberIds: string[],
+  expenseId: string | null = null,
+  createdAt: string | null = null,
+) {
   const each = (3000 / memberIds.length).toString();
   await client.query('SAVEPOINT w');
   try {
@@ -36,7 +41,8 @@ async function write(g: SeededGroup, memberIds: string[], expenseId: string | nu
         p_description => 'Stay', p_category => NULL, p_expense_date => '2026-10-01',
         p_currency => 'INR', p_amount => 3000, p_split_type => 'equal',
         p_split_params => '{"kind":"equal"}', p_payers => $4::jsonb,
-        p_shares => $5::jsonb, p_client_mutation_id => $6
+        p_shares => $5::jsonb, p_client_mutation_id => $6,
+        p_created_at => $7::timestamptz
       ) AS result`,
       [
         g.groupId,
@@ -45,6 +51,7 @@ async function write(g: SeededGroup, memberIds: string[], expenseId: string | nu
         JSON.stringify([{ memberId: g.memberIds[0], amount: '3000' }]),
         JSON.stringify(memberIds.map((memberId) => ({ memberId, amount: each }))),
         randomUUID(),
+        createdAt,
       ],
     );
     await client.query('RELEASE SAVEPOINT w');
@@ -85,5 +92,30 @@ describe('waves_apply_expense and removed members', () => {
     const first = await write(g, g.memberIds);
     await removeMember(g, 2);
     await expect(write(g, g.memberIds, first.expenseId)).resolves.toHaveProperty('expenseId');
+  });
+
+  it('keeps a share for someone who left AFTER the bill was made (an old queued bill)', async () => {
+    const g = await seedGroup(client, { memberCount: 3 });
+    await removeMember(g, 2);
+    const before = new Date(Date.now() - 3_600_000).toISOString();
+    await expect(write(g, g.memberIds, null, before)).resolves.toHaveProperty('expenseId');
+  });
+
+  it('refuses it when the bill was made after they left, and a claimed future time does not help', async () => {
+    const g = await seedGroup(client, { memberCount: 3 });
+    await removeMember(g, 2);
+    const future = new Date(Date.now() + 3_600_000).toISOString();
+    await expect(write(g, g.memberIds, null, future)).rejects.toThrow(/MEMBER_REMOVED/);
+  });
+
+  it('is one function with the new argument, granted to the service role only', async () => {
+    const { rows } = await client.query(
+      `SELECT pronargs, has_function_privilege('anon', oid, 'EXECUTE') AS anon,
+              has_function_privilege('authenticated', oid, 'EXECUTE') AS authed,
+              has_function_privilege('service_role', oid, 'EXECUTE') AS service
+         FROM pg_proc WHERE proname = 'waves_apply_expense'`,
+    );
+    expect(rows).toHaveLength(1);
+    expect(rows[0]).toMatchObject({ pronargs: 31, anon: false, authed: false, service: true });
   });
 });

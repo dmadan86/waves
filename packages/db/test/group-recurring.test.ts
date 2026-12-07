@@ -730,3 +730,17 @@ describe('the activity feed', () => {
     expect(await verbs(id)).toEqual(['recurring_created']);
   });
 });
+
+describe('a rule that names someone who has left', () => {
+  it('is paused instead of writing a share for them', async () => {
+    const id = await createRule();
+    await client.query(
+      `UPDATE group_members SET left_at = now(), removed_at = now() WHERE id = $1`,
+      [group.memberIds[cara]],
+    );
+    const result = await generate('2026-11-02T00:00:00Z');
+    expect(result.generated).toBe(0);
+    expect((await rule(id)).status).toBe('paused');
+    expect(await expenseDates()).toEqual([]);
+  });
+});

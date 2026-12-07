@@ -1795,16 +1795,20 @@ function AddExpenseScreen() {
       participants,
       byFamily ? 'units' : splitKind,
       editingVersion?.shares.map((share) => share.member_id),
+      preview,
     );
     if (check.status === 'blocked') {
       setError(fill(t.expense.leftRecheckAmounts, { name: nameOf(check.ids) }));
       return;
     }
     const saveParticipants = check.status === 'dropped' ? check.participants : participants;
-    if (check.status === 'dropped') {
-      setParticipants(check.participants);
-      setScanNote(fill(t.expense.leftNotIncluded, { name: nameOf(check.ids) }));
-    }
+    // Said once, in the save toast (the form is gone by then). A leaver who was
+    // on the split for nothing needs no sentence.
+    const leftNote =
+      check.status === 'dropped' && check.moved.length > 0
+        ? fill(t.expense.leftNotIncluded, { name: nameOf(check.moved) })
+        : null;
+    if (check.status === 'dropped') setParticipants(check.participants);
     setSaving(true);
     setDraftsPaused(true);
     try {
@@ -1979,15 +1983,22 @@ function AddExpenseScreen() {
       }
 
       toast.show(
-        saveToastText(t, {
-          kind: 'expense',
-          editing: Boolean(expenseId),
-          label: [description.trim(), format(money(amount, currency), { locale })]
-            .filter(Boolean)
-            .join(' · '),
-          offline: isQueuedOffline(syncStatus),
-        }),
+        [
+          saveToastText(t, {
+            kind: 'expense',
+            editing: Boolean(expenseId),
+            label: [description.trim(), format(money(amount, currency), { locale })]
+              .filter(Boolean)
+              .join(' · '),
+            offline: isQueuedOffline(syncStatus),
+          }),
+          leftNote,
+        ]
+          .filter(Boolean)
+          .join(' '),
         'positive',
+        undefined,
+        leftNote ? 7000 : undefined,
       );
       if (viewerId) void noteLastPayment(viewerId, groupId, paymentMethod);
       saveMoment.play(() => {

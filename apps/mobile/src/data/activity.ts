@@ -496,6 +496,13 @@ export function describeActivity(
         ? `${who}'s edit replaced an earlier one — "${replaced}" is still in the history`
         : `${who}'s edit replaced an earlier one`;
     }
+    case 'left_out': {
+      // The server split a bill without someone who had already left the group.
+      const names = Array.isArray(payload.names)
+        ? (payload.names as unknown[]).filter((n): n is string => typeof n === 'string')
+        : [];
+      return `${names.length > 0 ? names.join(', ') : 'Someone'} had left the group, so ${description ?? 'a bill'} was split without them`;
+    }
     case 'auto_confirmed':
       // Nobody did this, so it does not get an actor. "Someone confirmed" would
       // be a lie about a settlement that resolved by itself.
@@ -634,6 +641,8 @@ export function activityHeadline(
       return `Restored ${item}`;
     case 'superseded':
       return 'Edit replaced';
+    case 'left_out':
+      return `Split without someone who left`;
     case 'commented':
       return `Commented on ${item}`;
     case 'comment_deleted':
@@ -750,6 +759,7 @@ export function verbIcon(verb: string): React.ComponentProps<typeof Ionicons>['n
       return 'receipt-outline';
     case 'edited':
     case 'superseded':
+    case 'left_out':
       return 'create-outline';
     case 'deleted':
       return 'trash-outline';

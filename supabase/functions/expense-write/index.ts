@@ -12,7 +12,6 @@
 
 import {
   buildApplyExpenseArgs,
-  computeShares,
   parseSplitParams,
   verifyClientShares,
   type CategoryMeta,
@@ -31,6 +30,7 @@ import {
   parseMinor,
   requireMembership,
 } from '../_shared/auth.ts';
+import { applyReconciled, noteLeftOut } from '../_shared/removedMembers.ts';
 import { enforceRateLimit } from '../_shared/rateLimit.ts';
 import { replayDiffers } from '../_shared/replay.ts';
 import { assertAgentCap, recordAgentWrite } from '../_shared/agent.ts';
@@ -184,32 +184,14 @@ serveWithCors(async (request) => {
     } catch (bad) {
       throw new HttpError(400, 'INVALID_SPLIT_PARAMS', (bad as Error).message);
     }
-    // computeShares throws a SplitError with its own vocabulary —
-    // EXACT_SUM_MISMATCH, PERCENT_SUM_MISMATCH, UNCLAIMED_ITEM. Letting it
-    // escape turns a fixable mistake into a 500 that says "Something went
-    // wrong", which is no use to somebody staring at a spreadsheet.
-    let shares;
-    try {
-      shares = computeShares({
-        amount,
-        currency: body.currency,
-        params: splitParams,
-        participants: body.participants,
-        seed: expenseId,
-      });
-    } catch (bad) {
-      const code = (bad as { code?: string }).code ?? 'INVALID_SPLIT';
-      throw new HttpError(400, code, (bad as Error).message);
-    }
-
-    // One definition of "the client agrees with us", shared with /sync and
-    // property-tested in @waves/core rather than written out twice here.
-    try {
-      verifyClientShares(shares, body.expectedShares);
-    } catch (mismatch) {
-      throw new HttpError(409, 'SHARE_MISMATCH', (mismatch as Error).message);
-    }
-
+    // Nobody who has left the group takes a share (same rule as /sync): equal and
+    // weighted splits are re-split among who remains, a typed split is refused
+    // only if the leaver would carry money. computeShares throws a SplitError
+    // with its own vocabulary — EXACT_SUM_MISMATCH, PERCENT_SUM_MISMATCH,
+    // UNCLAIMED_ITEM. Letting it escape turns a fixable mistake into a 500 that
+    // says "Something went wrong", which is no use to somebody staring at a
+    // spreadsheet.
+    //
     // One RPC, one transaction. Writing the version, the payers and the shares
     // as separate PostgREST calls would let the Σpayers = Σshares = amount
     // trigger fire against a half-written expense — and a crash in between
@@ -217,42 +199,74 @@ serveWithCors(async (request) => {
     //
     // The argument object is built by the one shared builder `/sync` uses too
     // (`buildApplyExpenseArgs` in @waves/core), so a direct write and a queued
-    // write reach `waves_apply_expense` with an identical set of fields —
-    // including `p_category_meta` and `p_base_version_no`, which this path used
-    // to drop. Its sanitisers validate the category snapshot and the location.
-    const { data: applied, error: applyError } = await service.rpc(
-      'waves_apply_expense',
-      buildApplyExpenseArgs({
-        groupId: body.groupId,
-        expenseId: body.expenseId ?? expenseId,
-        authorMemberId: memberId,
-        description: body.description,
-        category: body.category ?? null,
-        expenseDate: body.expenseDate,
-        currency: body.currency,
-        amount,
-        splitParams,
-        payers,
-        shares,
-        clientMutationId: body.clientMutationId,
-        notes: body.notes ?? null,
-        receiptId: body.receiptId ?? null,
-        baseVersionNo: body.baseVersionNo ?? null,
-        fx: body.fx ?? null,
-        paymentMethod: body.paymentMethod ?? null,
-        receiptShareUrl: validReceiptShareUrl(body.receiptShareUrl),
-        categoryMeta: body.categoryMeta,
-        location: body.location,
-        subEventId: body.subEventId ?? null,
-        isDeposit: body.isDeposit ?? false,
-        balanceDueMinor:
-          body.balanceDueMinor == null ? null : parseMinor(body.balanceDueMinor, 'balanceDueMinor'),
-        balanceDueDate: body.balanceDueDate ?? null,
-        occurredAt: body.occurredAt ?? null,
-        payee: typeof body.payee === 'string' ? body.payee : null,
-        reimbursable: typeof body.reimbursable === 'boolean' ? body.reimbursable : null,
-      }),
-    );
+    // write reach `waves_apply_expense` with an identical set of fields.
+    let outcome;
+    try {
+      outcome = await applyReconciled(
+        service,
+        {
+          groupId: body.groupId,
+          expenseId: body.expenseId,
+          amount,
+          currency: body.currency,
+          params: splitParams,
+          participants: body.participants,
+          seed: expenseId,
+        },
+        (resolved) => {
+          // One definition of "the client agrees with us", shared with /sync and
+          // property-tested in @waves/core rather than written out twice here.
+          // (Not after a drop: the client's figures still include whoever left.)
+          try {
+            if (resolved.dropped.length === 0)
+              verifyClientShares(resolved.shares, body.expectedShares);
+          } catch (mismatch) {
+            throw new HttpError(409, 'SHARE_MISMATCH', (mismatch as Error).message);
+          }
+          return service.rpc(
+            'waves_apply_expense',
+            buildApplyExpenseArgs({
+              groupId: body.groupId,
+              expenseId: body.expenseId ?? expenseId,
+              authorMemberId: memberId,
+              description: body.description,
+              category: body.category ?? null,
+              expenseDate: body.expenseDate,
+              currency: body.currency,
+              amount,
+              splitParams: resolved.params,
+              payers,
+              shares: resolved.shares,
+              clientMutationId: body.clientMutationId,
+              notes: body.notes ?? null,
+              receiptId: body.receiptId ?? null,
+              baseVersionNo: body.baseVersionNo ?? null,
+              fx: body.fx ?? null,
+              paymentMethod: body.paymentMethod ?? null,
+              receiptShareUrl: validReceiptShareUrl(body.receiptShareUrl),
+              categoryMeta: body.categoryMeta,
+              location: body.location,
+              subEventId: body.subEventId ?? null,
+              isDeposit: body.isDeposit ?? false,
+              balanceDueMinor:
+                body.balanceDueMinor == null
+                  ? null
+                  : parseMinor(body.balanceDueMinor, 'balanceDueMinor'),
+              balanceDueDate: body.balanceDueDate ?? null,
+              occurredAt: body.occurredAt ?? null,
+              payee: typeof body.payee === 'string' ? body.payee : null,
+              reimbursable: typeof body.reimbursable === 'boolean' ? body.reimbursable : null,
+            }),
+          );
+        },
+      );
+    } catch (bad) {
+      if (bad instanceof HttpError) throw bad;
+      const code = (bad as { code?: string }).code ?? 'INVALID_SPLIT';
+      throw new HttpError(400, code, (bad as Error).message);
+    }
+    const { data: applied, error: applyError, resolved } = outcome;
+    const shares = resolved.shares;
 
     if (applyError) {
       // Surface the database's own vocabulary — UNKNOWN_MEMBER, WRONG_GROUP,
@@ -278,8 +292,17 @@ serveWithCors(async (request) => {
       currency: body.currency,
     });
 
+    await noteLeftOut(service, {
+      groupId: body.groupId,
+      actorMemberId: memberId,
+      expenseId: result.expenseId,
+      description: body.description,
+      moved: resolved.moved,
+    });
+
     return json({
       ...result,
+      ...(resolved.moved.length > 0 ? { droppedMemberIds: resolved.moved.map((m) => m.id) } : {}),
       shares: Object.fromEntries([...shares].map(([id, value]) => [id, value.toString()])),
     });
   } catch (error) {

@@ -44,6 +44,7 @@ describe('checkParticipants (a member removed between opening the form and savin
       status: 'dropped',
       participants: ['me', 'b', 'c'],
       ids: ['joseph'],
+      moved: ['joseph'],
     });
   });
 
@@ -63,5 +64,41 @@ describe('checkParticipants (a member removed between opening the form and savin
 
   it('keeps the share of someone who already holds one on the bill being edited', () => {
     expect(checkParticipants(members, everyone, 'exact', ['joseph'])).toEqual({ status: 'ok' });
+  });
+
+  it('leaves off a leaver who is on a typed split for nothing, with no note', () => {
+    const shares = new Map([
+      ['me', 500n],
+      ['b', 500n],
+      ['joseph', 0n],
+    ]);
+    expect(checkParticipants(members, ['me', 'b', 'joseph'], 'exact', [], shares)).toEqual({
+      status: 'dropped',
+      participants: ['me', 'b'],
+      ids: ['joseph'],
+      moved: [],
+    });
+  });
+
+  it('blocks a typed split only when the leaver carries money', () => {
+    const shares = new Map([
+      ['me', 400n],
+      ['joseph', 600n],
+    ]);
+    expect(checkParticipants(members, ['me', 'joseph'], 'percent', [], shares)).toEqual({
+      status: 'blocked',
+      ids: ['joseph'],
+    });
+  });
+
+  it('names an equal-split leaver in the note', () => {
+    const shares = new Map([
+      ['me', 300n],
+      ['joseph', 300n],
+    ]);
+    expect(checkParticipants(members, ['me', 'joseph'], 'equal', [], shares)).toMatchObject({
+      status: 'dropped',
+      moved: ['joseph'],
+    });
   });
 });

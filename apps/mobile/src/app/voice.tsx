@@ -99,6 +99,7 @@ import { CurrencyRate } from '@/components/CurrencyRate';
 import { tripRateFor } from '@/lib/tripRates';
 import { useAddCompanyEntry, useCompanyEntries } from '@/data/companyEntries';
 import { useUpsertPersonalRecord } from '@/data/personal';
+import { previewShares } from '@/lib/expenseEdit';
 import {
   activeMembers,
   displayName,
@@ -2519,24 +2520,50 @@ export default function VoiceScreen() {
       // The mirror may have caught up with a removal while this was open: nobody
       // who has left takes a share. Equal and shares splits just lose them;
       // typed amounts go back for a re-check.
+      let leftNote: string | null = null;
       if (dest.kind === 'existing') {
         const gone = new Set(
           (target.members.data ?? [])
             .filter((member) => hasLeft(member))
             .map((member) => member.id),
         );
-        const outcome = dropRemovedParticipants(splitParams, participants, gone);
+        // The split as it stands (first bill's amount), so a leaver on a typed
+        // split for nothing is just left off instead of stopping the save.
+        const probe = drafts[0];
+        const probeCurrency = probe ? voiceSaveCurrency(probe.currency, groupCurrency, dc) : dc;
+        const probeAmount = probe ? toMinor(probe.amount, probeCurrency) : null;
+        const asSent =
+          probe && probeAmount
+            ? previewShares({
+                amount: probeAmount,
+                currency: probeCurrency,
+                params: splitParams,
+                participants: [...participants],
+                seed: probe.key,
+              })
+            : null;
+        const outcome = dropRemovedParticipants(
+          splitParams,
+          participants,
+          gone,
+          asSent ?? undefined,
+        );
+        const nameOf = (ids: readonly string[]): string =>
+          ids
+            .map((id) => {
+              const member = (target.members.data ?? []).find((row) => row.id === id);
+              return member ? displayName(member, viewerId) : t.misc.someone;
+            })
+            .join(', ');
         if (outcome.status === 'recheck') {
-          const names = outcome.dropped.map((id) => {
-            const member = (target.members.data ?? []).find((row) => row.id === id);
-            return member ? displayName(member, viewerId) : t.misc.someone;
-          });
-          setError(fill(t.expense.leftRecheckAmounts, { name: names.join(', ') }));
+          setError(fill(t.expense.leftRecheckAmounts, { name: nameOf(outcome.dropped) }));
           return;
         }
         if (outcome.status === 'resplit') {
           splitParams = outcome.params;
           participants = outcome.participants;
+          const moved = outcome.dropped.filter((id) => !asSent || (asSent.get(id) ?? 0n) !== 0n);
+          if (moved.length > 0) leftNote = fill(t.expense.leftNotIncluded, { name: nameOf(moved) });
         }
       }
 
@@ -2614,11 +2641,18 @@ export default function VoiceScreen() {
       confirmSaved();
       // Stay here: the group's ledger is one tap away from the success state,
       // never a jump the reader did not ask for.
-      const line = fill(t.voiceScreen.savedTo, { where: current.label });
+      const line = [fill(t.voiceScreen.savedTo, { where: current.label }), leftNote]
+        .filter(Boolean)
+        .join(' ');
       landSaved(
         single
           ? { kind: 'expense', line, ...single }
-          : { kind: 'line', line: plural(locale, drafts.length, t.voice.savedCount) },
+          : {
+              kind: 'line',
+              line: [plural(locale, drafts.length, t.voice.savedCount), leftNote]
+                .filter(Boolean)
+                .join(' '),
+            },
       );
     } catch (caught) {
       setError(friendlyError(caught, t.couldNotSave, 'voice.save'));

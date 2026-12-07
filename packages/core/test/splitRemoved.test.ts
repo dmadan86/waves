@@ -52,3 +52,57 @@ describe('dropRemovedParticipants', () => {
     expect(dropRemovedParticipants({ kind: 'equal' }, ['joseph'], GONE).status).toBe('recheck');
   });
 });
+
+describe('dropRemovedParticipants with the shares as sent', () => {
+  const zero = new Map([
+    ['a', 500n],
+    ['b', 500n],
+    ['joseph', 0n],
+  ]);
+  const paid = new Map([
+    ['a', 400n],
+    ['b', 400n],
+    ['joseph', 200n],
+  ]);
+  const ids = ['a', 'b', 'joseph'];
+
+  it('leaves a leaver at zero off an exact split', () => {
+    const out = dropRemovedParticipants(
+      { kind: 'exact', amounts: { a: 500n, b: 500n, joseph: 0n } },
+      ids,
+      GONE,
+      zero,
+    );
+    expect(out).toMatchObject({
+      status: 'resplit',
+      params: { kind: 'exact', amounts: { a: 500n, b: 500n } },
+      participants: ['a', 'b'],
+    });
+  });
+
+  it('leaves a leaver at zero off percent and adjustment splits', () => {
+    expect(
+      dropRemovedParticipants(
+        { kind: 'percent', basisPoints: { a: 5000, b: 5000, joseph: 0 } },
+        ids,
+        GONE,
+        zero,
+      ).status,
+    ).toBe('resplit');
+    expect(
+      dropRemovedParticipants({ kind: 'adjustment', adjustments: { joseph: 0n } }, ids, GONE, zero)
+        .status,
+    ).toBe('resplit');
+  });
+
+  it('refuses when a leaver carries money', () => {
+    expect(
+      dropRemovedParticipants(
+        { kind: 'exact', amounts: { a: 400n, b: 400n, joseph: 200n } },
+        ids,
+        GONE,
+        paid,
+      ),
+    ).toEqual({ status: 'recheck', dropped: ['joseph'] });
+  });
+});

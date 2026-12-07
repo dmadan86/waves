@@ -500,20 +500,29 @@ interface Leaver {
 
 export type ParticipantCheck =
   | { status: 'ok' }
-  | { status: 'dropped'; participants: MemberId[]; ids: MemberId[] }
+  | {
+      status: 'dropped';
+      participants: MemberId[];
+      ids: MemberId[];
+      /** The ones who would have carried money; only they are worth a note. */
+      moved: MemberId[];
+    }
   | { status: 'blocked'; ids: MemberId[] };
 
 /**
  * The last look before saving, against the latest mirror: has anyone chosen
  * left in the meantime? `held` is who already holds a share on the bill being
  * edited — their history stays as it was. An equal or shares split drops the
- * leaver; typed amounts are blocked for a re-check (same rule the server applies).
+ * leaver; typed amounts are blocked for a re-check only when the leaver carries
+ * money in `shares` (the split as it stands), otherwise they are just left off
+ * (same rule the server applies).
  */
 export function checkParticipants(
   members: readonly Leaver[] | undefined,
   participants: readonly MemberId[],
   kind: SplitParams['kind'],
   held: readonly MemberId[] = [],
+  shares?: ReadonlyMap<MemberId, bigint> | null,
 ): ParticipantCheck {
   const keep = new Set(held);
   const gone = new Set(
@@ -527,10 +536,26 @@ export function checkParticipants(
       ? { kind: 'equal' }
       : kind === 'shares'
         ? { kind: 'shares', weights: {} }
-        : { kind: 'exact', amounts: {} };
-  const outcome = dropRemovedParticipants(params, participants, gone);
+        : kind === 'exact'
+          ? { kind: 'exact', amounts: {} }
+          : kind === 'percent'
+            ? { kind: 'percent', basisPoints: {} }
+            : kind === 'adjustment'
+              ? { kind: 'adjustment', adjustments: {} }
+              : { kind: 'units', units: {} };
+  const outcome = dropRemovedParticipants(
+    params,
+    participants,
+    gone,
+    shares ? new Map(shares) : undefined,
+  );
   if (outcome.status === 'unchanged') return { status: 'ok' };
   if (outcome.status === 'resplit')
-    return { status: 'dropped', participants: outcome.participants, ids: outcome.dropped };
+    return {
+      status: 'dropped',
+      participants: outcome.participants,
+      ids: outcome.dropped,
+      moved: outcome.dropped.filter((id) => !shares || (shares.get(id) ?? 0n) !== 0n),
+    };
   return { status: 'blocked', ids: outcome.dropped };
 }

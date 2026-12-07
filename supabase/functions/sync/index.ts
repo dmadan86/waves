@@ -27,8 +27,6 @@ import type { SupabaseClient } from 'npm:@supabase/supabase-js@2';
 import {
   adoptUnstampedEdits,
   buildApplyExpenseArgs,
-  computeShares,
-  dropRemovedParticipants,
   GUEST_TRIAL_DAYS,
   isTagIcon,
   mergeFields,
@@ -54,6 +52,7 @@ import {
   parseMinor,
 } from '../_shared/auth.ts';
 import { checkCompanyEntry } from '../_shared/companyEntry.ts';
+import { applyReconciled, noteLeftOut } from '../_shared/removedMembers.ts';
 import { enforceRateLimit } from '../_shared/rateLimit.ts';
 
 type MutationKind =
@@ -2021,135 +2020,100 @@ export class SyncSession {
     } catch (bad) {
       throw new HttpError(400, 'VALIDATION_FAILED', (bad as Error).message);
     }
-    // The phone's mirror can be behind a removal. Nobody who has left gets a
-    // new share: an equal or weighted split is quietly re-split among who
-    // remains (the pull then carries the corrected version back), anything
-    // typed by hand is sent back for a re-check.
-    let participants = payload.participants;
-    let droppedMemberIds: string[] = [];
-    const removed = await this.newlyRemoved(mutation.groupId, participants, payload.expenseId);
-    if (removed.size > 0) {
-      const outcome = dropRemovedParticipants(splitParams, participants, removed);
-      if (outcome.status === 'recheck') {
-        throw new HttpError(
-          409,
-          'SPLIT_MEMBER_REMOVED',
-          'Someone in this split has left the group. Re-check the amounts.',
-        );
-      }
-      if (outcome.status === 'resplit') {
-        splitParams = outcome.params;
-        participants = outcome.participants;
-        droppedMemberIds = outcome.dropped;
-      }
-    }
-    // A SplitError escaping here becomes a 500, which the queue treats as
-    // worth retrying — so a mutation that can never succeed would be retried
-    // eight times before dying instead of being rejected once, with a reason.
-    let shares;
+    // The phone's mirror can be behind a removal. Nobody who left BEFORE the
+    // bill was made takes a share: equal and weighted splits are re-split among
+    // who remains (the pull carries the corrected version back), a typed split
+    // is refused only if the leaver would carry money. A SplitError escaping
+    // here would be a 500 the queue retries eight times, so it becomes a
+    // refusal with its reason.
+    const sharesInput = {
+      groupId: mutation.groupId,
+      expenseId: payload.expenseId,
+      amount,
+      currency: payload.currency,
+      params: splitParams,
+      participants: payload.participants,
+      seed: expenseId,
+      createdAt: mutation.clientCreatedAt,
+    };
+    let applied;
     try {
-      shares = computeShares({
-        amount,
-        currency: payload.currency,
-        params: splitParams,
-        participants,
-        seed: expenseId,
+      applied = await applyReconciled(this.service, sharesInput, (resolved) => {
+        // The client computed these too, offline, from the same inputs. If they
+        // differ, one of us is wrong and it is not going in the ledger (TDR §4).
+        // (Not after a drop: the client's figures still include whoever left.)
+        try {
+          if (resolved.dropped.length === 0)
+            verifyClientShares(resolved.shares, payload.expectedShares);
+        } catch (mismatch) {
+          throw new HttpError(409, 'SHARE_MISMATCH', (mismatch as Error).message);
+        }
+        // The one shared builder the direct `expense-write` path uses too
+        // (`buildApplyExpenseArgs` in @waves/core), so a queued write and a direct
+        // write reach `waves_apply_expense` with an identical set of fields. It
+        // carries `p_base_version_no` (edit conflict, TDR §4.4) and the sanitised
+        // `p_category_meta`/`p_location` snapshots every group member reads.
+        return this.service.rpc(
+          'waves_apply_expense',
+          buildApplyExpenseArgs({
+            groupId: mutation.groupId,
+            expenseId,
+            authorMemberId: memberId,
+            description: payload.description,
+            category: payload.category ?? null,
+            expenseDate: payload.expenseDate,
+            currency: payload.currency,
+            amount,
+            splitParams: resolved.params,
+            payers,
+            shares: resolved.shares,
+            clientMutationId: mutation.clientMutationId,
+            notes: payload.notes ?? null,
+            receiptId: payload.receiptId ?? null,
+            baseVersionNo: payload.baseVersionNo ?? null,
+            fx: payload.fx ?? null,
+            paymentMethod: payload.paymentMethod ?? null,
+            receiptShareUrl: validReceiptShareUrl(payload.receiptShareUrl),
+            categoryMeta: payload.categoryMeta,
+            location: payload.location,
+            subEventId: payload.subEventId ?? null,
+            isDeposit: payload.isDeposit ?? false,
+            balanceDueMinor:
+              payload.balanceDueMinor == null
+                ? null
+                : parseMinor(payload.balanceDueMinor, 'balanceDueMinor'),
+            balanceDueDate: payload.balanceDueDate ?? null,
+            occurredAt: payload.occurredAt ?? null,
+            // Absent on a payload queued by an older build: null, so the server
+            // carries the previous payee forward instead of wiping it.
+            payee: typeof payload.payee === 'string' ? payload.payee : null,
+            // Absent (or null) keeps the flag the expense already has.
+            reimbursable: typeof payload.reimbursable === 'boolean' ? payload.reimbursable : null,
+            // The bill's own moment: someone who left after it keeps their share.
+            createdAt: mutation.clientCreatedAt,
+          }),
+        );
       });
     } catch (bad) {
+      if (bad instanceof HttpError) throw bad;
       throw new HttpError(400, 'VALIDATION_FAILED', (bad as Error).message);
     }
-
-    // The client computed these too, offline, from the same inputs. If they
-    // differ, one of us is wrong and it is not going in the ledger (TDR §4).
-    // (Not after a re-split: the client's figures still include whoever left.)
-    try {
-      if (droppedMemberIds.length === 0) verifyClientShares(shares, payload.expectedShares);
-    } catch (mismatch) {
-      throw new HttpError(409, 'SHARE_MISMATCH', (mismatch as Error).message);
-    }
-
-    // The one shared builder the direct `expense-write` path uses too
-    // (`buildApplyExpenseArgs` in @waves/core), so a queued write and a direct
-    // write reach `waves_apply_expense` with an identical set of fields. It
-    // carries `p_base_version_no` (edit conflict, TDR §4.4) and the sanitised
-    // `p_category_meta`/`p_location` snapshots every group member reads.
-    const { data, error } = await this.service.rpc(
-      'waves_apply_expense',
-      buildApplyExpenseArgs({
+    if (applied.error) throw applied.error;
+    const { resolved } = applied;
+    if (resolved.moved.length > 0) {
+      await noteLeftOut(this.service, {
         groupId: mutation.groupId,
+        actorMemberId: memberId,
         expenseId,
-        authorMemberId: memberId,
         description: payload.description,
-        category: payload.category ?? null,
-        expenseDate: payload.expenseDate,
-        currency: payload.currency,
-        amount,
-        splitParams,
-        payers,
-        shares,
-        clientMutationId: mutation.clientMutationId,
-        notes: payload.notes ?? null,
-        receiptId: payload.receiptId ?? null,
-        baseVersionNo: payload.baseVersionNo ?? null,
-        fx: payload.fx ?? null,
-        paymentMethod: payload.paymentMethod ?? null,
-        receiptShareUrl: validReceiptShareUrl(payload.receiptShareUrl),
-        categoryMeta: payload.categoryMeta,
-        location: payload.location,
-        subEventId: payload.subEventId ?? null,
-        isDeposit: payload.isDeposit ?? false,
-        balanceDueMinor:
-          payload.balanceDueMinor == null
-            ? null
-            : parseMinor(payload.balanceDueMinor, 'balanceDueMinor'),
-        balanceDueDate: payload.balanceDueDate ?? null,
-        occurredAt: payload.occurredAt ?? null,
-        // Absent on a payload queued by an older build: null, so the server
-        // carries the previous payee forward instead of wiping it.
-        payee: typeof payload.payee === 'string' ? payload.payee : null,
-        // Absent (or null) keeps the flag the expense already has.
-        reimbursable: typeof payload.reimbursable === 'boolean' ? payload.reimbursable : null,
-      }),
-    );
-    if (error) throw error;
-    return droppedMemberIds.length > 0
-      ? { ...(data as Record<string, unknown>), droppedMemberIds }
-      : data;
-  }
-
-  /**
-   * Of these participants, the ones who have left the group and do not already
-   * hold a share on the expense being edited (an old bill keeps its history).
-   */
-  private async newlyRemoved(
-    groupId: string,
-    participants: readonly string[],
-    expenseId: string | undefined,
-  ): Promise<Set<string>> {
-    if (participants.length === 0) return new Set();
-    const { data, error } = await this.service
-      .from('group_members')
-      .select('id')
-      .eq('group_id', groupId)
-      .in('id', [...participants])
-      .or('left_at.not.is.null,removed_at.not.is.null');
-    if (error) throw new HttpError(500, 'INTERNAL', error.message);
-    const gone = new Set(((data ?? []) as { id: string }[]).map((row) => row.id));
-    if (gone.size === 0 || !expenseId) return gone;
-    const { data: head } = await this.service
-      .from('expenses')
-      .select('current_version_id')
-      .eq('id', expenseId)
-      .maybeSingle();
-    const versionId = (head as { current_version_id?: string } | null)?.current_version_id;
-    if (!versionId) return gone;
-    const { data: held, error: heldError } = await this.service
-      .from('expense_shares')
-      .select('member_id')
-      .eq('expense_version_id', versionId);
-    if (heldError) throw new HttpError(500, 'INTERNAL', heldError.message);
-    for (const row of (held ?? []) as { member_id: string }[]) gone.delete(row.member_id);
-    return gone;
+        moved: resolved.moved,
+      });
+      return {
+        ...(applied.data as Record<string, unknown>),
+        droppedMemberIds: resolved.moved.map((m) => m.id),
+      };
+    }
+    return applied.data;
   }
 
   private async createSettlement(mutation: MutationEnvelope): Promise<unknown> {
