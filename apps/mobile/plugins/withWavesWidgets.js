@@ -39,6 +39,7 @@ const SCHEME = 'waves';
  */
 const LINKS = {
   manual: `${SCHEME}:///capture`,
+  voice: `${SCHEME}:///voice`,
   category: (id) => `${SCHEME}:///capture?category=${id}`,
 };
 
@@ -64,6 +65,23 @@ const STRINGS = {
   waves_widget_more: 'More categories',
   waves_widget_search_label: 'Waves — Search',
   waves_widget_search_description: 'Start an expense from a category in one tap',
+  waves_widget_brand: 'Waves',
+  waves_widget_voiceonly_description: 'Speak an expense in one tap',
+  waves_widget_speak: 'Speak',
+  waves_widget_add: 'Add',
+  waves_widget_speakadd_label: 'Waves — Speak & Add',
+  waves_widget_speakadd_description: 'Speak or add an expense in one tap',
+};
+
+/**
+ * Translations of the Speak & Add labels (the only widget strings that are
+ * localised). Short on purpose: they sit under a 22dp icon in half of a 2x1.
+ * Everything else falls back to English.
+ */
+const TRANSLATIONS = {
+  hi: { waves_widget_speak: 'बोलें', waves_widget_add: 'जोड़ें' },
+  ta: { waves_widget_speak: 'பேசு', waves_widget_add: 'சேர்' },
+  ar: { waves_widget_speak: 'تحدّث', waves_widget_add: 'إضافة' },
 };
 
 // An Android string resource: XML-escape, then the resource format's own
@@ -77,13 +95,14 @@ const escapeXml = (s) =>
     .replace(/'/g, "\\'")
     .replace(/"/g, '\\"');
 
-const STRINGS_XML = `<?xml version="1.0" encoding="utf-8"?>
+const stringsXml = (strings) => `<?xml version="1.0" encoding="utf-8"?>
 <resources>
-${Object.entries(STRINGS)
+${Object.entries(strings)
   .map(([name, value]) => `  <string name="${name}">${escapeXml(value)}</string>`)
   .join('\n')}
 </resources>
 `;
+const STRINGS_XML = stringsXml(STRINGS);
 
 // --- colours ------------------------------------------------------------------
 
@@ -102,6 +121,10 @@ const COLORS = {
   waves_widget_text_muted: ['#54566B', '#9E9EB8'],
   waves_widget_logo: [BRAND, BRAND],
   waves_widget_on_brand: ['#FFFFFF', '#FFFFFF'],
+  // Speak & Add: a dark card in both themes, with a slightly lighter tile for Add.
+  waves_widget_dark_card: ['#16162A', '#16162A'],
+  waves_widget_dark_tile: ['#2A2A47', '#2A2A47'],
+  waves_widget_brand_muted: ['#A9AECF', '#A9AECF'],
   waves_widget_sky_ink: ['#1D68A3', '#AFD8F7'],
   waves_widget_peach_ink: ['#B8690F', '#F7CFA2'],
   waves_widget_pink_ink: ['#964450', '#FFC2CA'],
@@ -152,6 +175,14 @@ const DRAWABLES = {
   widget_card: roundedRect('@color/waves_widget_card', 24, '@color/waves_widget_card_stroke'),
   widget_pill: roundedRect('@color/waves_widget_pill', 22),
   widget_chip: roundedRect('@color/waves_widget_chip', 18),
+  widget_circle_brand: `<?xml version="1.0" encoding="utf-8"?>
+<shape xmlns:android="http://schemas.android.com/apk/res/android" android:shape="oval">
+  <solid android:color="@color/waves_widget_logo" />
+</shape>
+`,
+  widget_dark_card: roundedRect('@color/waves_widget_dark_card', 24),
+  widget_tile_brand: roundedRect('@color/waves_widget_logo', 16),
+  widget_tile_dark: roundedRect('@color/waves_widget_dark_tile', 16),
   ic_widget_logo: LOGO,
   ic_widget_mic: vec(
     'M12,3a3,3 0,0 1,3 3v6a3,3 0,0 1,-6 0V6a3,3 0,0 1,3 -3zM5,11h2a5,5 0,0 0,10 0h2a7,7 0,0 1,-6 6.92V21h-2v-3.08A7,7 0,0 1,5 11z',
@@ -169,6 +200,8 @@ const DRAWABLES = {
   ic_tile_scan: vec(
     'M4,4h4v2H6v2H4zM16,4h4v4h-2V6h-2zM4,16h2v2h2v2H4zM18,16h2v4h-4v-2h2zM7,11h10v2H7z',
   ),
+  // The same plus as the app-icon Add shortcut (withShortcutIcons.js).
+  ic_widget_tile_plus: vec('M11,5h2v6h6v2h-6v6h-2v-6H5v-2h6z'),
   ic_widget_more: vec(
     'M6,10c-1.1,0 -2,0.9 -2,2s0.9,2 2,2 2,-0.9 2,-2 -0.9,-2 -2,-2zM18,10c-1.1,0 -2,0.9 -2,2s0.9,2 2,2 2,-0.9 2,-2 -0.9,-2 -2,-2zM12,10c-1.1,0 -2,0.9 -2,2s0.9,2 2,2 2,-0.9 2,-2 -0.9,-2 -2,-2z',
   ),
@@ -225,10 +258,55 @@ const SEARCH = {
   root: { id: 'widget_root', target: LINKS.manual, requestCode: 30 },
 };
 
-const WIDGETS = [SEARCH];
+/** Speak & Add (2x1): two equal tiles, Speak opens voice and Add opens quick add. */
+const SPEAK_ADD = {
+  className: 'WavesSpeakAddWidget',
+  key: 'speakadd',
+  label: '@string/waves_widget_speakadd_label',
+  description: '@string/waves_widget_speakadd_description',
+  info: {
+    minWidth: 110,
+    minHeight: 40,
+    minResizeWidth: 110,
+    minResizeHeight: 40,
+    cellsW: 2,
+    cellsH: 1,
+    resize: 'horizontal',
+  },
+  taps: [
+    { id: 'widget_root', target: LINKS.manual, requestCode: 40 },
+    { id: 'widget_speak', target: LINKS.voice, requestCode: 41 },
+    { id: 'widget_add', target: LINKS.manual, requestCode: 42 },
+  ],
+};
+
+/** Just voice (1x1): one blue circle with a mic that opens voice, and a small vertical brand label. */
+const VOICE_ONLY = {
+  className: 'WavesVoiceWidget',
+  key: 'voiceonly',
+  // The gallery name is the translated "Speak".
+  label: '@string/waves_widget_speak',
+  description: '@string/waves_widget_voiceonly_description',
+  info: {
+    minWidth: 40,
+    minHeight: 40,
+    minResizeWidth: 40,
+    minResizeHeight: 40,
+    cellsW: 1,
+    cellsH: 1,
+    resize: 'none',
+  },
+  taps: [
+    { id: 'widget_root', target: LINKS.voice, requestCode: 43 },
+    { id: 'widget_voice', target: LINKS.voice, requestCode: 44 },
+  ],
+};
+
+const WIDGETS = [SEARCH, SPEAK_ADD, VOICE_ONLY];
 
 /** Every tap target a widget wires, root first. */
 function tapsOf(widget) {
+  if (widget.taps) return widget.taps;
   return [
     widget.root,
     widget.pill,
@@ -393,8 +471,125 @@ ${SEARCH.chips.map(chip).join('\n')}
 `;
 };
 
+const speakAddLayoutXml = () => {
+  const tile = (id, background, icon, label) => `  <LinearLayout
+    android:id="@+id/${id}"
+    android:layout_width="0dp"
+    android:layout_height="match_parent"
+    android:layout_weight="1"
+    android:layout_margin="3dp"
+    android:orientation="vertical"
+    android:gravity="center"
+    android:background="@drawable/${background}"
+    android:contentDescription="@string/${label}">
+    <ImageView
+      android:layout_width="22dp"
+      android:layout_height="22dp"
+      android:src="@drawable/${icon}"
+      android:tint="@color/waves_widget_on_brand"
+      android:importantForAccessibility="no" />
+    <TextView
+      android:layout_width="wrap_content"
+      android:layout_height="wrap_content"
+      android:layout_marginTop="2dp"
+      android:text="@string/${label}"
+      android:textColor="@color/waves_widget_on_brand"
+      android:textSize="13sp"
+      android:textStyle="bold"
+      android:maxLines="1"
+      android:ellipsize="end" />
+  </LinearLayout>`;
+  return `<?xml version="1.0" encoding="utf-8"?>
+<LinearLayout xmlns:android="http://schemas.android.com/apk/res/android"
+  android:id="@+id/widget_root"
+  android:layout_width="match_parent"
+  android:layout_height="match_parent"
+  android:orientation="horizontal"
+  android:padding="3dp"
+  android:background="@drawable/widget_dark_card">
+${tile('widget_speak', 'widget_tile_brand', 'ic_widget_mic', 'waves_widget_speak')}
+${tile('widget_add', 'widget_tile_dark', 'ic_widget_tile_plus', 'waves_widget_add')}
+  <LinearLayout
+    android:layout_width="14dp"
+    android:layout_height="match_parent"
+    android:layout_marginEnd="2dp"
+    android:orientation="vertical"
+    android:gravity="center_horizontal">
+    <FrameLayout
+      android:layout_width="match_parent"
+      android:layout_height="0dp"
+      android:layout_weight="1">
+      <TextView
+        android:layout_width="40dp"
+        android:layout_height="wrap_content"
+        android:layout_gravity="center"
+        android:rotation="-90"
+        android:gravity="center"
+        android:text="@string/waves_widget_brand"
+        android:textColor="@color/waves_widget_brand_muted"
+        android:textSize="11sp"
+        android:maxLines="1"
+        android:importantForAccessibility="no" />
+    </FrameLayout>
+  </LinearLayout>
+</LinearLayout>
+`;
+};
+
+const voiceOnlyLayoutXml = () => `<?xml version="1.0" encoding="utf-8"?>
+<LinearLayout xmlns:android="http://schemas.android.com/apk/res/android"
+  android:id="@+id/widget_root"
+  android:layout_width="match_parent"
+  android:layout_height="match_parent"
+  android:orientation="horizontal"
+  android:gravity="center"
+  android:paddingStart="4dp"
+  android:paddingEnd="2dp"
+  android:background="@drawable/widget_dark_card">
+  <FrameLayout
+    android:id="@+id/widget_voice"
+    android:layout_width="44dp"
+    android:layout_height="44dp"
+    android:background="@drawable/widget_circle_brand"
+    android:contentDescription="@string/waves_widget_speak">
+    <ImageView
+      android:layout_width="22dp"
+      android:layout_height="22dp"
+      android:layout_gravity="center"
+      android:src="@drawable/ic_widget_mic"
+      android:tint="@color/waves_widget_on_brand"
+      android:importantForAccessibility="no" />
+  </FrameLayout>
+  <LinearLayout
+    android:layout_width="12dp"
+    android:layout_height="match_parent"
+    android:layout_marginEnd="0dp"
+    android:orientation="vertical"
+    android:gravity="center_horizontal">
+    <FrameLayout
+      android:layout_width="match_parent"
+      android:layout_height="0dp"
+      android:layout_weight="1">
+      <TextView
+        android:layout_width="40dp"
+        android:layout_height="wrap_content"
+        android:layout_gravity="center"
+        android:rotation="-90"
+        android:gravity="center"
+        android:text="@string/waves_widget_brand"
+        android:textColor="@color/waves_widget_brand_muted"
+        android:textSize="9sp"
+        android:maxLines="1"
+        android:importantForAccessibility="no" />
+    </FrameLayout>
+  </LinearLayout>
+</LinearLayout>
+`;
+
 const LAYOUTS = {
   search: searchLayoutXml,
+  speakadd: speakAddLayoutXml,
+  voiceonly: voiceOnlyLayoutXml,
 };
 
 // --- Kotlin providers ----------------------------------------------------------
@@ -678,6 +873,9 @@ function writeNativeSources(projectRoot, pkg) {
   writeFile(path.join(res, 'values', 'waves_widget_colors.xml'), COLORS_LIGHT);
   writeFile(path.join(res, 'values-night', 'waves_widget_colors.xml'), COLORS_DARK);
   writeFile(path.join(res, 'values', 'waves_widget_strings.xml'), STRINGS_XML);
+  for (const [lang, strings] of Object.entries(TRANSLATIONS)) {
+    writeFile(path.join(res, `values-${lang}`, 'waves_widget_strings.xml'), stringsXml(strings));
+  }
 
   for (const widget of WIDGETS) {
     writeFile(path.join(res, 'xml', `widget_${widget.key}_info.xml`), infoXml(widget));
@@ -716,6 +914,9 @@ module.exports = function withWavesWidgets(config) {
 module.exports._internals = {
   WIDGETS,
   SEARCH,
+  SPEAK_ADD,
+  VOICE_ONLY,
+  TRANSLATIONS,
   LINKS,
   VOICE,
   RETIRED,

@@ -6,6 +6,10 @@
 //   - Search: a "What did you spend on?" pill with a mic, over Food / Travel /
 //     Shopping / … chips that open quick add with that category chosen.
 //
+// A second widget, Speak & Add, is two equal tiles (Speak opens voice, Add opens
+// quick add) and a small vertical "Waves" label. Its labels are localised through
+// Localizable.xcstrings (en, hi, ta, ar).
+//
 // Each region is a `Link` to a deep link the app already resolves through
 // +native-intent.ts, so there is no timeline, no shared data, no App Group. The
 // entry never changes and the timeline never reloads.
@@ -228,10 +232,110 @@ struct WavesScanControl: ControlWidget {
     }
 }
 
+// MARK: - Speak & Add
+
+/// One of the two equal tiles: a 22pt glyph over a short label.
+struct ActionTile: View {
+    let systemImage: String
+    let title: LocalizedStringKey
+    let url: URL
+    let fill: Color
+
+    var body: some View {
+        Link(destination: url) {
+            VStack(spacing: 4) {
+                Image(systemName: systemImage)
+                    .font(.system(size: 22, weight: .semibold))
+                Text(title)
+                    .font(.system(size: 13, weight: .semibold))
+                    .lineLimit(1)
+                    .minimumScaleFactor(0.8)
+            }
+            .foregroundStyle(.white)
+            .frame(maxWidth: .infinity, maxHeight: .infinity)
+            .background(fill, in: RoundedRectangle(cornerRadius: 16, style: .continuous))
+        }
+    }
+}
+
+/// "Waves" reading bottom-to-top.
+struct BrandColumn: View {
+    let fontSize: CGFloat
+    let width: CGFloat
+
+    var body: some View {
+        VStack(spacing: 3) {
+            Text("Waves")
+                .font(.system(size: fontSize, weight: .medium))
+                .foregroundStyle(hex(0xA9AECF))
+                .fixedSize()
+                .rotationEffect(.degrees(-90))
+                .frame(width: width, height: 40)
+        }
+        .accessibilityHidden(true)
+    }
+}
+
+struct SpeakAddView: View {
+    var body: some View {
+        HStack(spacing: 6) {
+            ActionTile(systemImage: "mic.fill", title: "Speak", url: Links.voice, fill: logoBlue)
+            ActionTile(systemImage: "plus", title: "Add", url: Links.manual, fill: hex(0x2A2A47))
+            BrandColumn(fontSize: 11, width: 14)
+        }
+        .widgetBackground(hex(0x16162A))
+        .widgetURL(Links.manual)
+    }
+}
+
+struct WavesSpeakAddWidget: Widget {
+    var body: some WidgetConfiguration {
+        StaticConfiguration(kind: "WavesSpeakAdd", provider: LauncherProvider()) { _ in
+            SpeakAddView()
+        }
+        .configurationDisplayName("Speak & Add")
+        .description("Speak or add an expense in one tap.")
+        .supportedFamilies([.systemSmall])
+    }
+}
+
+struct VoiceOnlyView: View {
+    var body: some View {
+        HStack(spacing: 2) {
+            Link(destination: Links.voice) {
+                Image(systemName: "mic.fill")
+                    .font(.system(size: 22, weight: .semibold))
+                    .foregroundStyle(.white)
+                    .frame(width: 48, height: 48)
+                    .background(logoBlue, in: Circle())
+            }
+            .accessibilityLabel("Speak")
+            BrandColumn(fontSize: 9, width: 12)
+        }
+        .frame(maxWidth: .infinity, maxHeight: .infinity)
+        .widgetBackground(hex(0x16162A))
+        .widgetURL(Links.voice)
+    }
+}
+
+// iOS has no 1x1: systemSmall is the closest shape.
+struct WavesVoiceWidget: Widget {
+    var body: some WidgetConfiguration {
+        StaticConfiguration(kind: "WavesVoice", provider: LauncherProvider()) { _ in
+            VoiceOnlyView()
+        }
+        .configurationDisplayName("Speak")
+        .description("Speak an expense in one tap.")
+        .supportedFamilies([.systemSmall])
+    }
+}
+
 @main
 struct WavesWidgets: WidgetBundle {
     var body: some Widget {
         WavesSearchWidget()
+        WavesSpeakAddWidget()
+        WavesVoiceWidget()
         if #available(iOS 18.0, *) {
             WavesScanControl()
         }

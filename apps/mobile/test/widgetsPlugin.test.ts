@@ -56,9 +56,23 @@ function emptyManifest(receiver: unknown[] = []) {
 }
 
 describe('withWavesWidgets — the search widget', () => {
-  it('ships exactly the search widget', () => {
-    expect(WIDGETS.map((w) => w.key)).toEqual(['search']);
-    expect(WIDGETS.map((w) => [w.info.cellsW, w.info.cellsH])).toEqual([[4, 2]]);
+  it('ships the search, Speak & Add (2x1) and Speak (1x1) widgets', () => {
+    expect(WIDGETS.map((w) => w.key)).toEqual(['search', 'speakadd', 'voiceonly']);
+    expect(WIDGETS.map((w) => [w.info.cellsW, w.info.cellsH])).toEqual([
+      [4, 2],
+      [2, 1],
+      [1, 1],
+    ]);
+  });
+
+  it('Speak & Add: Speak opens voice, Add opens quick add; Speak: the circle opens voice', () => {
+    const targets = (key: string) =>
+      Object.fromEntries(tapsOf(WIDGETS.find((w) => w.key === key)!).map((t) => [t.id, t.target]));
+    expect(targets('speakadd')).toMatchObject({
+      widget_speak: 'waves:///voice',
+      widget_add: 'waves:///capture',
+    });
+    expect(targets('voiceonly')).toMatchObject({ widget_voice: 'waves:///voice' });
   });
 
   it('search: the pill opens quick add, the mic opens voice, chips preset a category', () => {
@@ -200,8 +214,12 @@ describe('withWavesWidgets — emitted native sources', () => {
       const tags = [...layout.matchAll(/<([A-Za-z.]+)[\s>]/g)].map((m) => m[1]);
       for (const tag of tags) expect(allowed, `${widget.key}: <${tag}>`).toContain(tag);
       expect(layout).toContain('@+id/widget_root');
-      expect(layout).toContain('@drawable/widget_card');
-      expect(layout).toContain('@drawable/ic_widget_logo');
+      if (widget.key === 'search') {
+        expect(layout).toContain('@drawable/widget_card');
+        expect(layout).toContain('@drawable/ic_widget_logo');
+      } else {
+        expect(layout).toContain('@drawable/widget_dark_card');
+      }
     }
   });
 
@@ -267,5 +285,49 @@ describe('withWavesWidgets — emitted native sources', () => {
     const kotlin = readFileSync(join(kotlinDir, 'ScanTileService.kt'), 'utf8');
     expect(kotlin).toContain('unlockAndRun');
     expect(kotlin).toContain('waves:///capture?scan=${System.currentTimeMillis()}');
+  });
+
+  it('the Speak widgets carry the muted vertical Waves label, and Speak and Add are localised', () => {
+    for (const key of ['speakadd', 'voiceonly']) {
+      const layout = read(join('res', 'layout', `widget_${key}.xml`));
+      expect(layout).toContain('android:rotation="-90"');
+      expect(layout).toContain('@string/waves_widget_brand');
+    }
+    expect(read(join('res', 'values', 'waves_widget_colors.xml'))).toContain('#A9AECF');
+    expect(read(join('res', 'layout', 'widget_voiceonly.xml'))).toContain(
+      'android:layout_width="44dp"',
+    );
+    for (const lang of ['hi', 'ta', 'ar']) {
+      const xml = read(join('res', `values-${lang}`, 'waves_widget_strings.xml'));
+      expect(xml).toContain('name="waves_widget_speak"');
+      expect(xml).toContain('name="waves_widget_add"');
+    }
+  });
+});
+
+describe('withWavesWidgets — iOS target', () => {
+  const swift = readFileSync(join(__dirname, '..', 'targets', 'widgets', 'index.swift'), 'utf8');
+  const strings = JSON.parse(
+    readFileSync(join(__dirname, '..', 'targets', 'widgets', 'Localizable.xcstrings'), 'utf8'),
+  );
+
+  it('registers both new widgets in the bundle and links to the same routes', () => {
+    const bundle = swift.slice(swift.indexOf('struct WavesWidgets: WidgetBundle'));
+    expect(bundle).toContain('WavesSpeakAddWidget()');
+    expect(bundle).toContain('WavesVoiceWidget()');
+    expect(swift).toContain('static let voice = URL(string: "waves:///voice")!');
+    expect(swift).toContain('static let manual = URL(string: "waves:///capture")!');
+    expect(swift).toContain('.configurationDisplayName("Speak")');
+  });
+
+  it('localises Speak and Add in en, hi, ta and ar', () => {
+    for (const key of ['Speak', 'Add']) {
+      expect(Object.keys(strings.strings[key].localizations).sort()).toEqual([
+        'ar',
+        'en',
+        'hi',
+        'ta',
+      ]);
+    }
   });
 });
