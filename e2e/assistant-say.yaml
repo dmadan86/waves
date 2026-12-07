@@ -9,4 +9,4 @@ appId: app.waves.mobile
 ---
 - tapOn: 'Type a command or a question|Ask or add.*'
 - inputText: '${SENTENCE}'
-- tapOn: '^Send$'
+- pressKey: Enter

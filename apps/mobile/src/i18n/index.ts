@@ -8499,6 +8499,8 @@ export interface UiStrings {
     waitingTitle: string;
     waitingBody: string;
     joinAsNewInstead: string;
+    /** The join prompt's explicit "none of these" choice. */
+    imNew: string;
     requestsTitle: string;
     saysTheyAre: string;
     approve: string;
@@ -8525,6 +8527,11 @@ export interface UiStrings {
    * when they are not. And the card the person asked sees.
    */
   link: {
+    /** A placeholder row on Members: not on Waves yet, and a tap links it. */
+    placeholderTap: string;
+    /** The admin merge suggestion: {who} {name} */
+    mergeSuggestTitle: string;
+    mergeSuggestNo: string;
     row: string;
     rowHint: string;
     pickGroupBody: string;
@@ -16353,7 +16360,7 @@ const en: UiStrings = {
     joinFeatureAccountBody: 'Your expenses stay yours',
     joinFeatureTogetherTitle: 'Split together',
     joinFeatureTogetherBody: 'Keep everyone on the same page',
-    isOneOfTheseYou: 'Is one of these you?',
+    isOneOfTheseYou: 'Are you one of these?',
     peopleSplitting: {
       one: '{n} person is splitting expenses here',
       other: '{n} people are splitting expenses here',
@@ -17669,6 +17676,7 @@ const en: UiStrings = {
     waitingBody:
       'Somebody who runs {group} has to confirm you are {name}. You will hear either way — nothing has changed in the group yet.',
     joinAsNewInstead: 'Join as someone new instead',
+    imNew: "I'm new",
     requestsTitle: 'Waiting to join',
     saysTheyAre: '{who} says they are {name}',
     approve: 'Confirm',
@@ -17693,6 +17701,9 @@ const en: UiStrings = {
       'They already have expenses in this group as themselves, so the two cannot be combined.',
   },
   link: {
+    placeholderTap: 'Not on Waves yet · tap to link',
+    mergeSuggestTitle: 'Is {who} the same person as {name}?',
+    mergeSuggestNo: 'Not the same',
     row: 'Link to a Waves user',
     rowHint: 'Say which person {name} really is.',
     pickGroupBody:
@@ -26926,6 +26937,7 @@ const ta: UiStrings = {
     waitingBody:
       'நீங்கள் {name} தானா என்பதை {group} நடத்துபவர் உறுதி செய்ய வேண்டும். பதில் எப்படியிருந்தாலும் உங்களுக்குத் தெரிவிக்கப்படும் — குழுவில் இன்னும் எதுவும் மாறவில்லை.',
     joinAsNewInstead: 'புதிய நபராகச் சேருங்கள்',
+    imNew: 'நான் புதியவர்',
     requestsTitle: 'சேர காத்திருப்பவர்கள்',
     saysTheyAre: 'தான் {name} என்கிறார் {who}',
     approve: 'உறுதி செய்',
@@ -26950,6 +26962,9 @@ const ta: UiStrings = {
       'இந்தக் குழுவில் அவர் பெயரிலேயே ஏற்கனவே செலவுகள் உள்ளன, எனவே இரண்டையும் இணைக்க முடியாது.',
   },
   link: {
+    placeholderTap: 'இன்னும் Waves-ல் இல்லை · இணைக்கத் தட்டவும்',
+    mergeSuggestTitle: '{who} என்பவர் {name} தானா?',
+    mergeSuggestNo: 'அதே நபர் அல்ல',
     row: 'Waves பயனருடன் இணைக்கவும்',
     rowHint: '{name} உண்மையில் யார் என்று சொல்லுங்கள்.',
     pickGroupBody:
@@ -36014,6 +36029,7 @@ const hi: UiStrings = {
     waitingBody:
       '{group} चलाने वाले किसी को पुष्टि करनी है कि आप {name} हैं। जवाब जो भी हो, आपको पता चलेगा — ग्रुप में अभी कुछ नहीं बदला।',
     joinAsNewInstead: 'नए व्यक्ति के रूप में शामिल हों',
+    imNew: 'मैं नया हूँ',
     requestsTitle: 'शामिल होने के इंतज़ार में',
     saysTheyAre: '{who} कहते हैं कि वे {name} हैं',
     approve: 'पुष्टि करें',
@@ -36036,6 +36052,9 @@ const hi: UiStrings = {
     theyHaveHistory: 'इस ग्रुप में उनके अपने नाम से पहले से खर्च हैं, इसलिए दोनों को जोड़ा नहीं जा सकता।',
   },
   link: {
+    placeholderTap: 'अभी Waves पर नहीं · जोड़ने के लिए टैप करें',
+    mergeSuggestTitle: 'क्या {who} और {name} एक ही व्यक्ति हैं?',
+    mergeSuggestNo: 'एक ही नहीं',
     row: 'Waves यूज़र से जोड़ें',
     rowHint: 'बताएँ कि {name} असल में कौन है।',
     pickGroupBody: '{name} {n} ग्रुप में प्लेसहोल्डर है। हर ग्रुप अलग से जुड़ता है: एक चुनें, फिर बाकी के लिए लौटें।',
@@ -45953,6 +45972,7 @@ const ar: UiStrings = {
     waitingBody:
       'على أحد القائمين على {group} أن يؤكّد أنك {name}. ستُخبَر بالنتيجة في الحالتين — ولم يتغيّر شيء في المجموعة بعد.',
     joinAsNewInstead: 'انضم بصفتك شخصًا جديدًا',
+    imNew: 'أنا جديد',
     requestsTitle: 'في انتظار الانضمام',
     saysTheyAre: 'يقول {who} إنه {name}',
     approve: 'تأكيد',
@@ -45975,6 +45995,9 @@ const ar: UiStrings = {
     theyHaveHistory: 'لديه مصروفات في هذه المجموعة باسمه بالفعل، لذا لا يمكن دمج الاثنين.',
   },
   link: {
+    placeholderTap: 'ليس على Waves بعد · اضغط للربط',
+    mergeSuggestTitle: 'هل {who} هو نفسه {name}؟',
+    mergeSuggestNo: 'ليس نفس الشخص',
     row: 'ربط بمستخدم Waves',
     rowHint: 'قل من هو {name} فعلًا.',
     pickGroupBody:

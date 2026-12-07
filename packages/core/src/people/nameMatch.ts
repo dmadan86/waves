@@ -1,3 +1,5 @@
+import { nameSimilarity, nameTokens } from '../voice/names';
+
 /**
  * The one place a spoken or typed name is lined up with people already known.
  * Pure: callers flatten their groups into {@link KnownPerson}s and read back the
@@ -66,4 +68,56 @@ export function defaultMatchIndex(spoken: string, matches: readonly KnownPerson[
   const exact = matches.findIndex((person) => personNameKey(person.name) === personNameKey(spoken));
   if (exact >= 0) return exact;
   return matches.length === 1 ? 0 : null;
+}
+
+/* ─────────── fuzzy strength: close spellings and sounds, for join-time claims and merge suggestions ───────────
+ * Built on the voice matcher's token similarity (spelling, sound keys, Hindi/Arabic script), so
+ * "Vivin Antony" ~ "Vivian Anthony" while "Joseph" is not "Josephine". `nameMatches` above stays the exact-word rule. */
+export type NameMatch = 'strong' | 'weak' | 'none';
+
+function bestTokenScores(a: string, b: string): number[] {
+  const aTokens = nameTokens(a);
+  const bTokens = nameTokens(b);
+  if (aTokens.length === 0 || bTokens.length === 0) return [];
+
+  const shorter = aTokens.length <= bTokens.length ? aTokens : bTokens;
+  const longer = aTokens.length <= bTokens.length ? bTokens : aTokens;
+  return shorter.map((token) => Math.max(...longer.map((other) => nameSimilarity(token, other))));
+}
+
+export function nameMatchScore(a: string, b: string): number {
+  const bests = bestTokenScores(a, b);
+  if (bests.length === 0 || bests.some((score) => score < 0.5)) return 0;
+  return bests.reduce((sum, score) => sum + score, 0) / bests.length;
+}
+
+export function nameMatchStrength(a: string, b: string): NameMatch {
+  const bests = bestTokenScores(a, b);
+  if (bests.length === 0 || bests.some((score) => score < 0.5)) return 'none';
+  return bests.every((score) => score >= 0.75) ? 'strong' : 'weak';
+}
+
+export function bestNameMatch<T>(
+  name: string,
+  candidates: readonly T[],
+  nameOf: (c: T) => string | null | undefined,
+): T | null {
+  let winner: T | null = null;
+  let topScore = -1;
+  let tied = false;
+
+  for (const candidate of candidates) {
+    const candidateName = nameOf(candidate);
+    if (candidateName == null || nameMatchStrength(name, candidateName) !== 'strong') continue;
+    const score = nameMatchScore(name, candidateName);
+    if (score > topScore) {
+      winner = candidate;
+      topScore = score;
+      tied = false;
+    } else if (score === topScore) {
+      tied = true;
+    }
+  }
+
+  return tied ? null : winner;
 }
