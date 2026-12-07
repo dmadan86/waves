@@ -7,7 +7,7 @@
 
 import { useMemo, useState } from 'react';
 import Ionicons from '@expo/vector-icons/Ionicons';
-import DateTimePicker, { DateTimePickerAndroid } from '@react-native-community/datetimepicker';
+import DateTimePicker, { DateTimePickerAndroid } from '@/components/standard/DatePicker';
 import { randomUUID } from 'expo-crypto';
 import { Platform, Pressable, Share, View } from 'react-native';
 

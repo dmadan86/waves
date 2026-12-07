@@ -10,7 +10,7 @@ import { useQuery, useQueryClient } from '@tanstack/react-query';
 import DateTimePicker, {
   DateTimePickerAndroid,
   type DateTimePickerEvent,
-} from '@react-native-community/datetimepicker';
+} from '@/components/standard/DatePicker';
 import Ionicons from '@expo/vector-icons/Ionicons';
 import Animated from 'react-native-reanimated';
 import { randomUUID } from 'expo-crypto';
@@ -2326,6 +2326,7 @@ function AddExpenseScreen() {
                   value={amount}
                   onChange={setAmount}
                   align="start"
+                  onFocus={() => setEditingDate(false)}
                   // Opened by tapping the total on the expense screen: land in
                   // the amount field with the keyboard already up.
                   autoFocus={focus === 'amount' || (!expenseId && !focus)}

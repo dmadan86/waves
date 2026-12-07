@@ -9,7 +9,7 @@ import Ionicons from '@expo/vector-icons/Ionicons';
 import DateTimePicker, {
   DateTimePickerAndroid,
   type DateTimePickerEvent,
-} from '@react-native-community/datetimepicker';
+} from '@/components/standard/DatePicker';
 import { Platform, Pressable, View } from 'react-native';
 
 import { iconSize, Sheet, Text, useTheme } from '@waves/ui';

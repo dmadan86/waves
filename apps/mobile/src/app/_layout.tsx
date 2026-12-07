@@ -20,7 +20,6 @@ import {
   AppState,
   I18nManager,
   Platform,
-  StyleSheet,
   Text as RNText,
   useWindowDimensions,
   View,
@@ -54,7 +53,7 @@ import {
 import { useGroups } from '@/data/hooks';
 import { isDemoGroupId } from '@/demo/ids';
 import { pendingInvite } from '@/lib/pendingInvite';
-import { AnimatedSplash } from '@/components/AnimatedSplash';
+import { AnimatedSplash, SplashField } from '@/components/AnimatedSplash';
 import { HomeSkeleton, SkeletonCover } from '@/components/Skeletons';
 import { AppTabBar } from '@/components/AppTabBar';
 import { LanguageRestartPrompt } from '@/components/LanguageRestartPrompt';
@@ -71,6 +70,7 @@ import { ClipHandoffHandler } from '@/lib/ClipHandoffHandler';
 import { AuthProvider, useAuth } from '@/lib/auth';
 import { DollarMeansApply } from '@/lib/dollarMeansStore';
 import { markLaunchReady } from '@/lib/launchReady';
+import { lockGateView } from '@/lib/lockGateView';
 import { startupMark } from '@/lib/startupMarks';
 import { AutoBackup } from '@/lib/backup/AutoBackup';
 import { backendConfigured } from '@/lib/backend';
@@ -543,25 +543,11 @@ function LockGate({ children }: { children: React.ReactNode }) {
     const sub = AppState.addEventListener('change', setAppState);
     return () => sub.remove();
   }, []);
-  const theme = useTheme();
-  const { t } = useStrings();
   return (
     <>
       <LockScreenGate>{children}</LockScreenGate>
       {/* Opaque cover so the app switcher / recents never snapshots the ledger. */}
-      {enabled && appState !== 'active' ? (
-        <View
-          pointerEvents="none"
-          style={[
-            StyleSheet.absoluteFill,
-            { backgroundColor: theme.color.bg, alignItems: 'center', justifyContent: 'center' },
-          ]}
-        >
-          <Text style={{ fontSize: 56, lineHeight: 72, fontWeight: '700' }}>
-            {t.common.appName}
-          </Text>
-        </View>
-      ) : null}
+      {enabled && appState !== 'active' ? <SplashField /> : null}
     </>
   );
 }
@@ -581,19 +567,45 @@ function LockScreenGate({ children }: { children: React.ReactNode }) {
     if (locked && lockedOwner) void onboardingSeen(lockedOwner);
   }, [locked, lockedOwner]);
 
+  // The first biometric prompt of each lock episode. Until it has failed or been
+  // cancelled the brand splash field stays up, so Face ID never sits over a
+  // different-looking screen.
+  const [tried, setTried] = useState(false);
+  const unlockRef = useRef(unlock);
   useEffect(() => {
-    if (locked) void unlock();
-  }, [locked, unlock]);
-
-  // The lock screen is a real screen: the launch splash may hand over to it.
+    unlockRef.current = unlock;
+  }, [unlock]);
+  // Next lock episode starts fresh (adjusted in render, as LockProvider does).
+  if (!locked && tried) setTried(false);
   useEffect(() => {
-    if (locked) markLaunchReady();
+    if (!locked) return;
+    let live = true;
+    void unlockRef.current().finally(() => {
+      if (live) setTried(true);
+    });
+    // A biometric call that never settles must not leave someone on the splash forever.
+    const giveUp = setTimeout(() => {
+      if (live) setTried(true);
+    }, 10_000);
+    return () => {
+      live = false;
+      clearTimeout(giveUp);
+    };
   }, [locked]);
+
+  const view = lockGateView({ ready, locked, tried });
+
+  // The lock screen is a real screen: the launch splash may hand over to it,
+  // but only once the prompt has failed (a success goes straight to the app).
+  useEffect(() => {
+    if (view === 'lock') markLaunchReady();
+  }, [view]);
 
   // Not drawn until we know whether the app is locked: an unlocked frame of a
   // signed-in cold start is exactly the leak the lock exists to prevent.
-  if (!ready) return null;
-  if (!locked) return <>{children}</>;
+  if (view === 'blank') return null;
+  if (view === 'app') return <>{children}</>;
+  if (view === 'brand') return <SplashField />;
 
   return (
     <View style={{ flex: 1, backgroundColor: theme.color.bg }}>

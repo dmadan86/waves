@@ -61,9 +61,8 @@ describe('cold-start import graph', () => {
 
   it('stays within the module budget', () => {
     const modules = graph(join(SRC, 'app/_layout.tsx'));
-    // Measured 2026-12-01. Raise it on purpose, with a reason, not by accident.
-    // 441: add-expense now uses StatusScrollView (status bar backed once its banner scrolls away).
-    expect(modules.size).toBeLessThanOrEqual(441);
+    // Measured 2026-12-01; 443 with #2386 (shared DatePicker + pickerTheme) and this PR (StatusScrollView in add-expense). Raise it on purpose, with a reason, not by accident.
+    expect(modules.size).toBeLessThanOrEqual(443);
   });
 
   it('keeps the heavy, screen-only modules out of the cold-start path', () => {

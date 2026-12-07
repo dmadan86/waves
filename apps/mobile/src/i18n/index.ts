@@ -4144,6 +4144,27 @@ export interface UiStrings {
     splitDifferently: string;
     details: string;
     addAll: string;
+    actCreateGroup: string;
+    actRecordPayment: string;
+    actRemind: string;
+    actAddPerson: string;
+    actSave: string;
+    /** The disabled button when nothing was understood. */
+    actNone: string;
+    /** The assistant line above the cards: {name}, {names}, {currency}. */
+    replyCreateGroup: string;
+    replyCreateGroupSolo: string;
+    replyOne: string;
+    replyAnd: string;
+    doneGroup: string;
+    doneExpense: string;
+    donePayment: string;
+    doneGeneric: string;
+    stepAddFirstExpense: string;
+    /** On a person in a new group: "from {group}", "new", and the pick-list's last row. */
+    personFrom: string;
+    personNew: string;
+    personNewPerson: string;
   };
   voice: {
     /** Mic label + screen title. */
@@ -4159,6 +4180,11 @@ export interface UiStrings {
     /** Hold-to-talk toast while several held sentences wait: {count}. */
     holdReadingMany: string;
     /** Hold-to-talk summary after a queued run: {n} added. */
+    /** The button for several actions at once: "Do all {n}". */
+    actDoAll: PluralForms;
+    /** The assistant line above several cards. */
+    replyMany: PluralForms;
+    doneMany: PluralForms;
     holdAddedMany: PluralForms;
     /** The answer list's header count. */
     answerCount: PluralForms;
@@ -13839,7 +13865,7 @@ const en: UiStrings = {
     savedTo: 'Added to {where}',
     savedForLater: 'Saved for later in Unassigned',
     stripSpeak: 'Speak',
-    stripAdded: 'Added',
+    stripAdded: 'Done',
     stripSaved: 'Saved',
     addedEmpty: 'Nothing added yet. Speak an expense to see it here.',
     added: 'Added',
@@ -13872,6 +13898,24 @@ const en: UiStrings = {
     splitDifferently: 'Split differently',
     details: 'Details',
     addAll: 'Add all',
+    actCreateGroup: 'Create group',
+    actRecordPayment: 'Record payment',
+    actRemind: 'Send reminder',
+    actAddPerson: 'Add person',
+    actSave: 'Save',
+    actNone: 'Nothing to do yet',
+    replyCreateGroup: "I'll create {name} with {names}, in {currency}.",
+    replyCreateGroupSolo: "I'll create {name}, in {currency}.",
+    replyOne: "Here's what I'll do:",
+    replyAnd: 'and',
+    doneGroup: 'Done — {name} is ready.',
+    doneExpense: 'Done — expense added.',
+    donePayment: 'Done — payment recorded.',
+    doneGeneric: 'Done.',
+    stepAddFirstExpense: 'Add first expense',
+    personFrom: 'from {group}',
+    personNew: 'new',
+    personNewPerson: 'New person',
   },
   voice: {
     speakExpense: 'Speak an expense',
@@ -13880,13 +13924,16 @@ const en: UiStrings = {
     holdReading: 'Reading…',
     holdAdded: 'Added {amount} to {where}',
     holdReadingMany: 'Reading {count}…',
+    actDoAll: { one: 'Do all {n}', other: 'Do all {n}' },
+    replyMany: { one: "I'll do {n} thing:", other: "I'll do {n} things:" },
+    doneMany: { one: 'Done — {n} thing done.', other: 'Done — {n} things done.' },
     holdAddedMany: { one: 'Added {n} expense', other: 'Added {n} expenses' },
     answerCount: { one: '{n} expense', other: '{n} expenses' },
     holdInReview: { one: '{n} in Review', other: '{n} in Review' },
     heardSpan: 'Heard {word}, matched {name}. Tap to change',
     heardPick: 'Who is “{word}”?',
-    title: 'Speak an expense',
-    subtitle: 'Say it naturally, we’ll add it for you.',
+    title: 'Tell Waves',
+    subtitle: 'Add expenses, create groups, settle up — just say it.',
     prompt: 'Say what you spent',
     example: 'e.g. “add 500 to Goa trip”',
     trySaying: 'Try saying…',
@@ -22990,7 +23037,7 @@ const ta: UiStrings = {
     savedTo: '{where} இல் சேர்க்கப்பட்டது',
     savedForLater: 'பின்னர் பார்க்க ஒதுக்கப்படாதவற்றில் சேமிக்கப்பட்டது',
     stripSpeak: 'பேசுங்கள்',
-    stripAdded: 'சேர்த்தது',
+    stripAdded: 'முடிந்தது',
     stripSaved: 'சேமித்தது',
     addedEmpty: 'இன்னும் எதுவும் சேர்க்கவில்லை. செலவைச் சொன்னால் இங்கே தெரியும்.',
     added: 'சேர்க்கப்பட்டது',
@@ -23022,6 +23069,24 @@ const ta: UiStrings = {
     splitDifferently: 'வேறு விதமாகப் பகிர்',
     details: 'விவரங்கள்',
     addAll: 'அனைத்தையும் சேர்',
+    actCreateGroup: 'குழுவை உருவாக்கு',
+    actRecordPayment: 'பணம் செலுத்தலைப் பதிவுசெய்',
+    actRemind: 'நினைவூட்டல் அனுப்பு',
+    actAddPerson: 'நபரைச் சேர்',
+    actSave: 'சேமி',
+    actNone: 'செய்ய எதுவும் இல்லை',
+    replyCreateGroup: '{currency} நாணயத்தில், {names} உடன் {name} குழுவை உருவாக்குகிறேன்.',
+    replyCreateGroupSolo: '{currency} நாணயத்தில் {name} குழுவை உருவாக்குகிறேன்.',
+    replyOne: 'நான் செய்யப்போவது:',
+    replyAnd: 'மற்றும்',
+    doneGroup: 'முடிந்தது — {name} தயார்.',
+    doneExpense: 'முடிந்தது — செலவு சேர்க்கப்பட்டது.',
+    donePayment: 'முடிந்தது — பணம் செலுத்தல் பதிவானது.',
+    doneGeneric: 'முடிந்தது.',
+    stepAddFirstExpense: 'முதல் செலவைச் சேர்',
+    personFrom: '{group} குழுவிலிருந்து',
+    personNew: 'புதியவர்',
+    personNewPerson: 'புதிய நபர்',
   },
   voice: {
     speakExpense: 'செலவைப் பேசு',
@@ -23030,13 +23095,16 @@ const ta: UiStrings = {
     holdReading: 'படிக்கிறேன்…',
     holdAdded: '{where} இல் {amount} சேர்க்கப்பட்டது',
     holdReadingMany: '{count} படிக்கிறேன்…',
+    actDoAll: { one: 'அனைத்தையும் செய் ({n})', other: 'அனைத்தையும் செய் ({n})' },
+    replyMany: { one: '{n} வேலையைச் செய்கிறேன்:', other: '{n} வேலைகளைச் செய்கிறேன்:' },
+    doneMany: { one: 'முடிந்தது — {n} வேலை முடிந்தது.', other: 'முடிந்தது — {n} வேலைகள் முடிந்தன.' },
     holdAddedMany: { one: '{n} செலவு சேர்க்கப்பட்டது', other: '{n} செலவுகள் சேர்க்கப்பட்டன' },
     answerCount: { one: '{n} செலவு', other: '{n} செலவுகள்' },
     holdInReview: { one: 'மதிப்பாய்வில் {n}', other: 'மதிப்பாய்வில் {n}' },
     heardSpan: '{word} என்று கேட்டது, {name} என்று பொருத்தப்பட்டது. மாற்ற தட்டவும்',
     heardPick: '“{word}” யார்?',
-    title: 'செலவைப் பேசு',
-    subtitle: 'இயல்பாகச் சொல்லுங்கள், நாங்கள் சேர்த்து விடுவோம்.',
+    title: 'Waves-இடம் சொல்லுங்கள்',
+    subtitle: 'செலவு சேர்க்க, குழு உருவாக்க, கணக்கு தீர்க்க — சொன்னால் போதும்.',
     prompt: 'நீங்கள் என்ன செலவழித்தீர்கள் என்று சொல்',
     example: 'உ.தா. “கோவா டிரிப்பில் 500 சேர்”',
     trySaying: 'இப்படிச் சொல்லிப் பாருங்கள்…',
@@ -32176,7 +32244,7 @@ const hi: UiStrings = {
     savedTo: '{where} में जोड़ दिया',
     savedForLater: 'बाद के लिए ‘अनअसाइन्ड’ में सहेजा',
     stripSpeak: 'बोलें',
-    stripAdded: 'जुड़ा',
+    stripAdded: 'हो गया',
     stripSaved: 'सहेजा',
     addedEmpty: 'अभी कुछ नहीं जुड़ा। खर्च बोलिए, वह यहाँ दिखेगा।',
     added: 'जोड़ा गया',
@@ -32208,6 +32276,24 @@ const hi: UiStrings = {
     splitDifferently: 'अलग तरह से बाँटें',
     details: 'विवरण',
     addAll: 'सभी जोड़ें',
+    actCreateGroup: 'ग्रुप बनाएँ',
+    actRecordPayment: 'भुगतान दर्ज करें',
+    actRemind: 'याद दिलाएँ',
+    actAddPerson: 'व्यक्ति जोड़ें',
+    actSave: 'सहेजें',
+    actNone: 'अभी करने को कुछ नहीं',
+    replyCreateGroup: 'मैं {names} के साथ {name} ग्रुप बनाऊँगा, {currency} में।',
+    replyCreateGroupSolo: 'मैं {currency} में {name} ग्रुप बनाऊँगा।',
+    replyOne: 'मैं यह करूँगा:',
+    replyAnd: 'और',
+    doneGroup: 'हो गया — {name} तैयार है।',
+    doneExpense: 'हो गया — खर्च जुड़ गया।',
+    donePayment: 'हो गया — भुगतान दर्ज हो गया।',
+    doneGeneric: 'हो गया।',
+    stepAddFirstExpense: 'पहला खर्च जोड़ें',
+    personFrom: '{group} से',
+    personNew: 'नया',
+    personNewPerson: 'नया व्यक्ति',
   },
   voice: {
     speakExpense: 'खर्च बोलें',
@@ -32216,13 +32302,16 @@ const hi: UiStrings = {
     holdReading: 'पढ़ रहा हूँ…',
     holdAdded: '{where} में {amount} जोड़ दिया',
     holdReadingMany: '{count} पढ़ रहा हूँ…',
+    actDoAll: { one: 'सभी {n} करें', other: 'सभी {n} करें' },
+    replyMany: { one: 'मैं {n} काम करूँगा:', other: 'मैं {n} काम करूँगा:' },
+    doneMany: { one: 'हो गया — {n} काम पूरा हुआ।', other: 'हो गया — {n} काम पूरे हुए।' },
     holdAddedMany: { one: '{n} खर्च जोड़ा', other: '{n} खर्च जोड़े' },
     answerCount: { one: '{n} खर्च', other: '{n} खर्च' },
     holdInReview: { one: 'समीक्षा में {n}', other: 'समीक्षा में {n}' },
     heardSpan: '{word} सुना, {name} से मिलाया। बदलने के लिए टैप करें',
     heardPick: '“{word}” कौन है?',
-    title: 'खर्च बोलें',
-    subtitle: 'सहज बोलिए, हम इसे जोड़ देंगे।',
+    title: 'Waves को बताएँ',
+    subtitle: 'खर्च जोड़ें, ग्रुप बनाएँ, हिसाब चुकाएँ — बस बोलिए।',
     prompt: 'बताएँ आपने क्या खर्च किया',
     example: 'जैसे “गोवा ट्रिप में 500 जोड़ें”',
     trySaying: 'ऐसे बोलकर देखें…',
@@ -41417,7 +41506,7 @@ const ar: UiStrings = {
     savedTo: 'أُضيف إلى {where}',
     savedForLater: 'حُفظ لوقت لاحق في غير المصنّف',
     stripSpeak: 'تحدّث',
-    stripAdded: 'أُضيف',
+    stripAdded: 'تم',
     stripSaved: 'حُفظ',
     addedEmpty: 'لم تُضف أي شيء بعد. قل مصروفًا بصوتك لتراه هنا.',
     added: 'أُضيف',
@@ -41449,6 +41538,24 @@ const ar: UiStrings = {
     splitDifferently: 'قسّم بشكل مختلف',
     details: 'التفاصيل',
     addAll: 'إضافة الكل',
+    actCreateGroup: 'إنشاء المجموعة',
+    actRecordPayment: 'تسجيل الدفعة',
+    actRemind: 'إرسال تذكير',
+    actAddPerson: 'إضافة شخص',
+    actSave: 'حفظ',
+    actNone: 'لا شيء لتنفيذه بعد',
+    replyCreateGroup: 'سأنشئ {name} مع {names}، بعملة {currency}.',
+    replyCreateGroupSolo: 'سأنشئ {name}، بعملة {currency}.',
+    replyOne: 'سأفعل التالي:',
+    replyAnd: 'و',
+    doneGroup: 'تم — {name} جاهزة.',
+    doneExpense: 'تم — أُضيف المصروف.',
+    donePayment: 'تم — سُجّلت الدفعة.',
+    doneGeneric: 'تم.',
+    stepAddFirstExpense: 'أضف أول مصروف',
+    personFrom: 'من {group}',
+    personNew: 'جديد',
+    personNewPerson: 'شخص جديد',
   },
   voice: {
     speakExpense: 'انطق مصروفًا',
@@ -41457,6 +41564,28 @@ const ar: UiStrings = {
     holdReading: 'أقرأ…',
     holdAdded: 'أُضيف {amount} إلى {where}',
     holdReadingMany: 'أقرأ {count}…',
+    actDoAll: {
+      zero: 'نفّذ الكل ({n})',
+      one: 'نفّذ الكل ({n})',
+      two: 'نفّذ الكل ({n})',
+      few: 'نفّذ الكل ({n})',
+      many: 'نفّذ الكل ({n})',
+      other: 'نفّذ الكل ({n})',
+    },
+    replyMany: {
+      one: 'سأنفّذ أمرًا واحدًا:',
+      two: 'سأنفّذ أمرين:',
+      few: 'سأنفّذ {n} أوامر:',
+      many: 'سأنفّذ {n} أمرًا:',
+      other: 'سأنفّذ {n} أمر:',
+    },
+    doneMany: {
+      one: 'تم — نُفّذ أمر واحد.',
+      two: 'تم — نُفّذ أمران.',
+      few: 'تم — نُفّذت {n} أوامر.',
+      many: 'تم — نُفّذ {n} أمرًا.',
+      other: 'تم — نُفّذ {n} أمر.',
+    },
     holdAddedMany: {
       one: 'أُضيف مصروف واحد',
       two: 'أُضيف مصروفان',
@@ -41480,8 +41609,8 @@ const ar: UiStrings = {
     },
     heardSpan: 'سُمع {word}، طابق مع {name}. اضغط للتغيير',
     heardPick: 'من هو «{word}»؟',
-    title: 'انطق مصروفًا',
-    subtitle: 'قلها بشكل طبيعي وسنضيفها لك.',
+    title: 'أخبر Waves',
+    subtitle: 'أضف مصاريف، أنشئ مجموعات، سوِّ الحسابات — قلها فقط.',
     prompt: 'قل ماذا أنفقت',
     example: 'مثل: «أضف 500 إلى رحلة جوا»',
     trySaying: 'جرّب أن تقول…',
