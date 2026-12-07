@@ -16,7 +16,12 @@ import { randomUUID } from 'expo-crypto';
 import Ionicons from '@expo/vector-icons/Ionicons';
 import { Pressable, View } from 'react-native';
 
-import { materialiseGroups, materialiseMembers, type VoiceAgentAction } from '@waves/core';
+import {
+  defaultMatchIndex,
+  materialiseGroups,
+  materialiseMembers,
+  type VoiceAgentAction,
+} from '@waves/core';
 import { sanitiseMinorInput } from '@waves/core';
 import { Card, Divider, IconButton, iconSize, Text, useTheme } from '@waves/ui';
 
@@ -61,11 +66,11 @@ import {
   actionLabel,
   applyGroupEdit,
   currencyShown,
-  defaultPick,
   editedAction,
   listFooter,
   personCandidates,
   personView,
+  resolveGroupPeople,
   replyAfter,
   replyBefore,
   rowEditFrom,
@@ -188,6 +193,9 @@ export function useAgentLocalData(viewerId: string | null): AgentLocalData {
           name: member.profile?.display_name ?? member.ghost_name ?? '',
           isViewer: isViewer(member, viewerId),
           avatarUrl: member.profile?.avatar_url ?? null,
+          profileId: member.profile_id ?? null,
+          email: member.invite_email ?? null,
+          phone: member.invite_phone ?? null,
         })),
       });
     }
@@ -858,8 +866,14 @@ function AgentRow({
               : GroupType.Other) as GroupType,
             currency: action.currency,
           });
-          for (const name of action.memberNames) {
-            if (name.trim()) await addGhost.mutateAsync(name.trim());
+          // A person already on Waves is added as themselves, a matched placeholder
+          // keeps its contact; only "new" is a bare placeholder.
+          for (const person of resolveGroupPeople(
+            spoken.type === 'create_group' ? spoken.memberNames : action.memberNames,
+            groupEdit,
+            local,
+          )) {
+            if (person.name) await addGhost.mutateAsync(person);
           }
           break;
 
@@ -1015,7 +1029,7 @@ function GroupCardRow({
   const pickFor = (index: number, candidates: ReturnType<typeof personCandidates>): PersonPick =>
     edit?.picks && index in edit.picks
       ? (edit.picks[index] ?? null)
-      : defaultPick(spoken[index] ?? '', candidates);
+      : defaultMatchIndex(spoken[index] ?? '', candidates);
   const setPick = (index: number, pick: PersonPick): void => {
     hapticSelect();
     onEdit({ ...edit, picks: { ...edit?.picks, [index]: pick } });

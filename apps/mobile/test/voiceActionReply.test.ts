@@ -6,7 +6,7 @@ import { STRINGS_BY_LANGUAGE } from '@/i18n';
 import {
   actionLabel,
   applyGroupEdit,
-  defaultPick,
+  resolveGroupPeople,
   joinNames,
   personCandidates,
   personView,
@@ -142,12 +142,6 @@ describe('people matching', () => {
   it('ignores the reader', () => {
     expect(personCandidates('Madan', local)).toEqual([]);
   });
-  it('takes a full-name match, leaves several loose ones new', () => {
-    const loose = personCandidates('Joseph', local);
-    expect(defaultPick('Joseph', loose)).toBeNull();
-    const exact = personCandidates('Vivian Anthony', local);
-    expect(defaultPick('Vivian Anthony', exact)).toBe(0);
-  });
   it('shows from-group or new', () => {
     const s = { from: v.personFrom, isNew: v.personNew };
     const found = personCandidates('Joseph', local);
@@ -165,5 +159,28 @@ describe('people matching', () => {
     );
     expect(picked.currency).toBe('USD');
     expect(picked.memberNames).toEqual(['Joseph Dsouza', 'Vivian Anthony']);
+  });
+  it('adds a known account as itself, a placeholder with its contact, a new name bare', () => {
+    const withAccount: AgentLocalData = {
+      groups: [
+        ...local.groups,
+        {
+          id: 'g3',
+          name: 'Flat',
+          currency: 'INR',
+          members: [
+            { id: 'm4', name: 'Salath Joseph', isViewer: false, profileId: 'p1' },
+            { id: 'm5', name: 'Asha', isViewer: false, phone: '+919500000002' },
+          ],
+        },
+      ],
+    } as AgentLocalData;
+    const people = resolveGroupPeople(['Salath Joseph', 'Asha', 'Zed'], undefined, withAccount);
+    expect(people[0]).toMatchObject({ name: 'Salath Joseph', profileId: 'p1' });
+    expect(people[1]).toMatchObject({ name: 'Asha', profileId: null, phone: '+919500000002' });
+    expect(people[2]).toMatchObject({ name: 'Zed', profileId: null, email: null, phone: null });
+    // "New person" stays a bare placeholder even when a match exists.
+    const fresh = resolveGroupPeople(['Salath Joseph'], { picks: { 0: null } }, withAccount);
+    expect(fresh[0]).toMatchObject({ name: 'Salath Joseph', profileId: null });
   });
 });

@@ -4,7 +4,12 @@
  * button is. Pure, so the list can be tested without a phone.
  */
 
-import type { VoiceAgentAction } from '@waves/core';
+import {
+  defaultMatchIndex,
+  findKnownPeople,
+  type KnownPerson,
+  type VoiceAgentAction,
+} from '@waves/core';
 
 import { plural, type PluralForms } from '@/i18n';
 import type { AgentLocalData } from '@/lib/voiceAgentPlan';
@@ -210,44 +215,32 @@ export function replyAfter(
   return { text: s.done, steps: ['addAnother'] };
 }
 
-export interface PersonCandidate {
-  name: string;
-  /** The first group they were seen in. */
-  from: string;
-}
-
-const norm = (value: string): string => value.trim().toLowerCase().replace(/\s+/g, ' ');
+/** Someone already known that a spoken name could mean (see core's nameMatch). */
+export type PersonCandidate = KnownPerson;
 
 /**
- * People already known (anyone but the reader, in any local group) that a spoken
- * name could mean: the same full name, or the same first name as one word said.
- * One entry per distinct name, with where they were first seen.
+ * The known people (anyone but the reader, in any local group) a spoken name
+ * could mean. Only flattens the local groups; the matching is core's.
  */
 export function personCandidates(spoken: string, local: AgentLocalData): PersonCandidate[] {
-  const key = norm(spoken);
-  if (!key) return [];
-  const found = new Map<string, PersonCandidate>();
-  for (const group of local.groups) {
-    for (const member of group.members) {
-      const full = norm(member.name);
-      if (member.isViewer || !full || found.has(full)) continue;
-      if (full === key || (!key.includes(' ') && full.split(' ')[0] === key)) {
-        found.set(full, { name: member.name.trim(), from: group.name });
-      }
-    }
-  }
-  return [...found.values()];
+  return findKnownPeople(
+    spoken,
+    local.groups.flatMap((group) =>
+      group.members
+        .filter((member) => !member.isViewer && member.name.trim())
+        .map((member) => ({
+          name: member.name.trim(),
+          profileId: member.profileId ?? null,
+          email: member.email ?? null,
+          phone: member.phone ?? null,
+          from: group.name,
+        })),
+    ),
+  );
 }
 
 /** The pick for a person: a candidate's index, or null for a new person. */
 export type PersonPick = number | null;
-
-/** A full-name match, or the only candidate, is taken; several loose ones stay new. */
-export function defaultPick(spoken: string, candidates: readonly PersonCandidate[]): PersonPick {
-  const exact = candidates.findIndex((c) => norm(c.name) === norm(spoken));
-  if (exact >= 0) return exact;
-  return candidates.length === 1 ? 0 : null;
-}
 
 type CreateGroup = Extract<VoiceAgentAction, { type: 'create_group' }>;
 
@@ -256,6 +249,39 @@ export interface GroupEdit {
   currency?: string;
   /** Per spoken name (by position): a candidate index, or null for a new person. */
   picks?: Readonly<Record<number, PersonPick>>;
+}
+
+/** One person to put in the new group. */
+export interface GroupPerson {
+  name: string;
+  /** On Waves: add the account itself, never a placeholder with the same name. */
+  profileId: string | null;
+  /** A matched placeholder's contact, carried so a later join can claim it. */
+  email: string | null;
+  phone: string | null;
+}
+
+/**
+ * Who each spoken name becomes: the picked (or defaulted) known person, with the
+ * account or contact they carry, or a plain new placeholder.
+ */
+export function resolveGroupPeople(
+  spokenNames: readonly string[],
+  edit: GroupEdit | undefined,
+  local: AgentLocalData,
+): GroupPerson[] {
+  return spokenNames.map((spoken, index) => {
+    const candidates = personCandidates(spoken, local);
+    const pick = edit?.picks && index in edit.picks ? edit.picks[index] : undefined;
+    const chosen = pick === undefined ? defaultMatchIndex(spoken, candidates) : pick;
+    const known = chosen === null || chosen === undefined ? undefined : candidates[chosen];
+    return {
+      name: known?.name ?? spoken.trim(),
+      profileId: known?.profileId ?? null,
+      email: known?.email ?? null,
+      phone: known?.phone ?? null,
+    };
+  });
 }
 
 /** The create-group action as it will run: picked currency, each person by their chosen name. */
@@ -267,14 +293,7 @@ export function applyGroupEdit(
   return {
     ...action,
     currency: edit?.currency ?? action.currency,
-    memberNames: action.memberNames.map((spoken, index) => {
-      const candidates = personCandidates(spoken, local);
-      const pick = edit?.picks && index in edit.picks ? edit.picks[index] : undefined;
-      const chosen = pick === undefined ? defaultPick(spoken, candidates) : pick;
-      return chosen === null || chosen === undefined
-        ? spoken
-        : (candidates[chosen]?.name ?? spoken);
-    }),
+    memberNames: resolveGroupPeople(action.memberNames, edit, local).map((p) => p.name),
   };
 }
 
