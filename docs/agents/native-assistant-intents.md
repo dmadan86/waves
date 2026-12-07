@@ -12,12 +12,12 @@ Researched 2026-11-29. Companion to `docs/research/ai-assistant-distribution-202
 - Reading real balances aloud needs the signed-in session in an App Group/keychain plus a server call. Deferred; "Siri tools" (40 per app, spring 2027) is the place to do it.
 - Owner action: new bundle id `app.wavs.mobile.assistant` needs a provisioning profile at the next EAS iOS build.
 
-## Android: AppFunctions for Gemini (not built) and static shortcuts (built)
+## Android: AppFunctions for Gemini (not built) and static shortcuts (removed)
 
 - Sources: [AppFunctions](https://developer.android.com/ai/appfunctions) (fetched 2026-11-29): "experimental preview", Android 16+, Jetpack `androidx.appfunctions` with an annotation processor (`@AppFunctionDeclaration`, an `AppFunctionService`); Gemini only reaches it for apps registered in Google Connected Console (testers only, on the submitted bundle). [Static shortcuts](https://developer.android.com/develop/ui/views/launch/shortcuts/creating-shortcuts) (fetched 2026-11-29).
 - Not built: AppFunctions needs Kotlin code plus the annotation processor, compileSdk 36, and the Connected Apps preview approval to test with Gemini. A function that returns balances also needs ledger data native code cannot read (it lives in JS). Plan: when approved, add a `withAppFunctions` plugin with read-only `getBalances` and an `openSettleUp` that launches the deep link.
-- Built: `plugins/withAssistantShortcuts.js` emits `res/xml/waves_assistant_shortcuts.xml` (static shortcuts "What I owe" and "Settle up", `waves:///friends`, `waves:///settle-up`), registers it on the main activity, and writes en/hi/ta/ar strings. Add-expense already exists as a dynamic quick action. No App Actions capability bindings (not re-verified as current).
-- Owner action: apply at https://connected.google.com/console/help/?apply (also needed for the MCP route). Reuses the add-expense icon for both shortcuts; a distinct icon is a nice-to-have.
+- Removed 2026-12-07: the static "What I owe" / "Settle up" shortcuts. The owner wants the same long-press menu on iOS and Android: Add an expense, Scan a receipt, Speak an expense (dynamic, `src/lib/quickActions.ts`). The static pair crowded Speak out of the ~4-slot launcher menu and existed on Android only.
+- Owner action: apply at https://connected.google.com/console/help/?apply (also needed for the MCP route).
 
 ## Ship rule
 

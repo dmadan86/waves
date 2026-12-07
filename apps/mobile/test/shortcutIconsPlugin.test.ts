@@ -46,12 +46,10 @@ describe('withShortcutIcons — generated drawable', () => {
     expect(xml).toContain(GLYPHS.ic_shortcut_scan);
   });
 
-  it('has one glyph per shortcut: add, scan, voice, balances, settle', () => {
+  it('has one glyph per shortcut: add, scan, voice', () => {
     expect(Object.keys(GLYPHS).sort()).toEqual([
       'ic_shortcut_add',
-      'ic_shortcut_balances',
       'ic_shortcut_scan',
-      'ic_shortcut_settle',
       'ic_shortcut_voice',
     ]);
   });
