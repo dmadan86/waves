@@ -14,14 +14,16 @@
 
 import { useQuery } from '@tanstack/react-query';
 import Ionicons from '@expo/vector-icons/Ionicons';
+import { Pressable, View } from 'react-native';
 
-import { useTheme } from '@waves/ui';
+import { Row, Text, useTheme } from '@waves/ui';
 
 import { QuickActionsRow, type QuickAction } from '@/components/home/QuickActionsRow';
 import { fill, plural, useStrings } from '@/i18n';
 import { queryCredits } from '@/lib/adCredits';
 import { useViewerId } from '@/lib/auth';
 import { router } from '@/lib/navigation';
+import { TourTarget } from '@/lib/tour';
 import { homeCreditsAction } from '@/lib/isHomeCreditsLow';
 import { useEntitlement } from '@/lib/useEntitlement';
 import { useRewardedAdOffer } from '@/lib/useRewardedAdOffer';
@@ -37,6 +39,7 @@ export function HomeQuickActions({
   canSettle = true,
   radius,
   tile = false,
+  inline = false,
 }: {
   onAddExpense: () => void;
   onAddExpenseLong: () => void;
@@ -56,6 +59,8 @@ export function HomeQuickActions({
   radius: number;
   /** Home's own look: separate rounded tiles below the hero, not a strip inside it. */
   tile?: boolean;
+  /** A row inside the balance card: Add · Settle · Remind · More, icon over label (owner-picked design 8). */
+  inline?: boolean;
 }) {
   const theme = useTheme();
   const { t, locale } = useStrings();
@@ -141,6 +146,142 @@ export function HomeQuickActions({
       },
     ] as (QuickAction | null)[]
   ).filter((a): a is QuickAction => a !== null);
+
+  if (inline) {
+    const items: {
+      key: string;
+      label: string;
+      icon: keyof typeof Ionicons.glyphMap;
+      primary?: boolean;
+      /** Coloured like the tile row's credits disc. */
+      iconColor?: string;
+      accessibilityLabel?: string;
+      onPress: () => void;
+      onLongPress?: () => void;
+      tourId?: string;
+    }[] = [
+      {
+        key: 'remind',
+        label: t.homeToday.remind,
+        icon: 'notifications-outline',
+        onPress: onRemind,
+      },
+      ...(onCreateGroup
+        ? [
+            {
+              key: 'create',
+              label: t.newGroup,
+              icon: 'people-outline' as const,
+              onPress: onCreateGroup,
+            },
+          ]
+        : []),
+      {
+        key: 'more',
+        label: t.allActions.open,
+        icon: 'grid-outline',
+        onPress: () => router.push('/actions'),
+      },
+      ...(canSettle
+        ? [
+            {
+              key: 'settle',
+              label: t.homeDash.settleUp,
+              icon: 'swap-horizontal' as const,
+              onPress: onSettleUp,
+            },
+          ]
+        : []),
+      // Free viewers keep the rewarded-credits offer the tile row carries; not while
+      // the plan is still being read (Free is the default, and Pro would see it flash).
+      ...(viewerId && !isPaid && !resolving
+        ? [
+            {
+              key: 'credits',
+              label: fill(t.homeDash[creditAction.labelKey], { n: balance ?? 0 }),
+              icon: 'flash' as const,
+              iconColor: theme.color.warning,
+              accessibilityLabel: `${plural(locale, balance ?? 0, t.credits.balance)}. ${t.homeDash.getCredits}`,
+              onPress: () =>
+                void adOffer.offer('voice', { userInitiated: true, homeCredits: true }),
+            },
+          ]
+        : []),
+      // Rightmost, under the thumb, and filled so it reads as the main action.
+      {
+        key: 'add',
+        label: t.homeDash.addExpense,
+        icon: 'add',
+        primary: true,
+        onPress: onAddExpense,
+        onLongPress: onAddExpenseLong,
+        tourId: 'addExpense',
+      },
+    ];
+    return (
+      <>
+        <Row
+          style={{
+            borderTopWidth: 1,
+            borderTopColor: theme.color.border,
+            marginTop: theme.spacing.xs,
+            paddingVertical: theme.spacing.sm,
+          }}
+        >
+          {items.map((a) => {
+            const button = (
+              <Pressable
+                key={a.key}
+                accessibilityRole="button"
+                accessibilityLabel={a.accessibilityLabel ?? a.label}
+                onPress={a.onPress}
+                onLongPress={a.onLongPress}
+                hitSlop={4}
+                style={({ pressed }) => ({
+                  flex: 1,
+                  alignItems: 'center',
+                  gap: 3,
+                  opacity: pressed ? 0.6 : 1,
+                })}
+              >
+                {a.primary ? (
+                  <View
+                    style={{
+                      width: 30,
+                      height: 30,
+                      borderRadius: 15,
+                      alignItems: 'center',
+                      justifyContent: 'center',
+                      backgroundColor: theme.color.brand,
+                    }}
+                  >
+                    <Ionicons name={a.icon} size={20} color={theme.color.onBrand} />
+                  </View>
+                ) : (
+                  <Ionicons name={a.icon} size={22} color={a.iconColor ?? theme.color.brand} />
+                )}
+                <Text
+                  numberOfLines={1}
+                  style={{ fontSize: 12, fontWeight: '700', color: theme.color.brand }}
+                >
+                  {a.label}
+                </Text>
+              </Pressable>
+            );
+            // The first-run tour spotlights Add expense; without the target the step falls back to a centred card.
+            return a.tourId ? (
+              <TourTarget key={a.key} id={a.tourId} style={{ flex: 1 }}>
+                {button}
+              </TourTarget>
+            ) : (
+              button
+            );
+          })}
+        </Row>
+        {adOffer.sheet}
+      </>
+    );
+  }
 
   return (
     <>
