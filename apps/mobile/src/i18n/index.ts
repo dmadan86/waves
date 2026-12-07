@@ -5228,6 +5228,8 @@ export interface UiStrings {
     resplitInfo: string;
     resplitInfoBody: string;
     settledBanner: string;
+    stillOwes: string;
+    stillOwed: string;
     sumRe: string;
     sumTotal: string;
     sumYours: string;
@@ -14895,6 +14897,8 @@ const en: UiStrings = {
     resplitInfoBody:
       "{name}'s part of each bill is shared out equally among the others still on it. Bills {name} paid are left alone. Nothing is deleted, and you can undo it.",
     settledBanner: '{name} will be fully settled ({amount})',
+    stillOwes: '{name} will still owe {amount}',
+    stillOwed: '{name} will still be owed {amount}',
     sumRe: 'Re-splitting',
     sumTotal: 'Total amount',
     sumYours: 'Your share',
@@ -24099,6 +24103,8 @@ const ta: UiStrings = {
     resplitInfoBody:
       'ஒவ்வொரு பில்லிலும் {name} பங்கு, அதில் இன்னும் இருப்பவர்களிடையே சமமாகப் பிரிக்கப்படும். {name} செலுத்திய பில்கள் மாறாது. எதுவும் நீக்கப்படாது, இதை நீங்கள் செயல்தவிர்க்கலாம்.',
     settledBanner: '{name} முழுமையாகத் தீர்க்கப்படுவார் ({amount})',
+    stillOwes: '{name} இன்னும் {amount} தர வேண்டியிருக்கும்',
+    stillOwed: '{name}க்கு இன்னும் {amount} வர வேண்டியிருக்கும்',
     sumRe: 'மீண்டும் பிரிப்பவை',
     sumTotal: 'மொத்தத் தொகை',
     sumYours: 'உங்கள் பங்கு',
@@ -33314,6 +33320,8 @@ const hi: UiStrings = {
     resplitInfoBody:
       'हर बिल में {name} का हिस्सा, उस पर बचे बाकी लोगों में बराबर बाँट दिया जाता है। {name} के चुकाए बिल नहीं बदलते। कुछ हटाया नहीं जाता, और आप इसे वापस कर सकते हैं।',
     settledBanner: '{name} का हिसाब पूरा हो जाएगा ({amount})',
+    stillOwes: '{name} पर अब भी {amount} बाकी रहेंगे',
+    stillOwed: '{name} को अब भी {amount} मिलने बाकी रहेंगे',
     sumRe: 'दोबारा बँट रहे',
     sumTotal: 'कुल राशि',
     sumYours: 'आपका हिस्सा',
@@ -42686,6 +42694,8 @@ const ar: UiStrings = {
     resplitInfoBody:
       'يُوزَّع نصيب {name} في كل فاتورة بالتساوي على الباقين فيها. الفواتير التي دفعها {name} لا تتغير. لا يُحذف شيء ويمكنك التراجع.',
     settledBanner: 'ستتم تسوية حساب {name} بالكامل ({amount})',
+    stillOwes: 'سيبقى على {name} مبلغ {amount}',
+    stillOwed: 'سيبقى لـ{name} مبلغ {amount}',
     sumRe: 'يُعاد تقسيمها',
     sumTotal: 'المبلغ الإجمالي',
     sumYours: 'نصيبك',

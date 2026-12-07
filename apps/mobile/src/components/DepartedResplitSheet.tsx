@@ -108,7 +108,8 @@ export function DepartedResplitSheet({
   const stillLine = [...balance]
     .filter(([, amount]) => amount !== 0n)
     .map(([currency, amount]) =>
-      fill(plural(locale, count, amount > 0n ? s.isOwed : s.owed), {
+      // What is left comes from bills not being re-split (and settlements), so no bill count here.
+      fill(amount > 0n ? s.stillOwed : s.stillOwes, {
         name,
         amount: fmt(amount > 0n ? amount : -amount, currency),
       }),
@@ -384,6 +385,8 @@ export function DepartedResplitSheet({
               {showAllModes ? null : (
                 <Pressable
                   accessibilityRole="button"
+                  accessibilityState={{ disabled: pending }}
+                  disabled={pending}
                   onPress={() => setShowAllModes(true)}
                   style={{ minHeight: 44, justifyContent: 'center' }}
                 >
@@ -411,6 +414,7 @@ export function DepartedResplitSheet({
                   placeholder={s.searchExpenses}
                   placeholderTextColor={theme.color.textMuted}
                   accessibilityLabel={s.searchExpenses}
+                  editable={!pending}
                   autoCorrect={false}
                   selectionColor={theme.color.brand}
                   style={{ flex: 1, fontSize: 15, color: theme.color.text, paddingVertical: 0 }}
@@ -606,6 +610,7 @@ export function DepartedResplitSheet({
                 {s.offline}
               </Text>
             ) : null}
+            {pending ? <ActivityIndicator color={theme.color.brand} /> : null}
             <Button
               variant="brand"
               fullWidth
