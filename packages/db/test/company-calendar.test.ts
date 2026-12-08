@@ -299,6 +299,21 @@ describe('birthdays and joining dates', () => {
       ).rows.map((r) => r.column_name);
       expect(cols).not.toContain('birth_year');
     }));
+  it('a joining date of local today is accepted east of UTC (one day past the UTC date), two is not', () =>
+    isolated(async () => {
+      const day = async (offset: number) =>
+        (await db.query('SELECT (current_date + $1::int)::text AS d', [offset])).rows[0]
+          .d as string;
+      const joined = async (on: string) =>
+        q(0, 'SELECT waves_company_dates_set($1,$2,NULL,NULL,$3,false)', [
+          g.groupId,
+          g.memberIds[2],
+          on,
+        ]);
+      const tooFar = await day(2);
+      await joined(await day(1));
+      await denied(() => joined(tooFar));
+    }));
   it('a former member’s birthday vanishes for colleagues', () =>
     isolated(async () => {
       await dates(3, 3, true);
