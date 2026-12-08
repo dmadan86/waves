@@ -8928,6 +8928,8 @@ export interface UiStrings {
     startFromExistingHint: string;
     favoriteTitle: string;
     favoriteHint: string;
+    /** Favourite, on a business: nothing is cloned from one, so the star only orders the add-people-from-elsewhere list. */
+    favoriteHintBusiness: string;
   };
   extras: {
     blankNameHint: string;
@@ -18238,6 +18240,8 @@ const en: UiStrings = {
     startFromExistingHint: 'Copy the people and settings, then edit',
     favoriteTitle: 'Favourite',
     favoriteHint: 'Keep it at the top when starting a new group',
+    favoriteHintBusiness:
+      'Keep it at the top when you add people from your other groups and businesses',
   },
   extras: {
     blankNameHint: 'Leave it blank and the group is named after whoever is in it.',
@@ -27611,6 +27615,7 @@ const ta: UiStrings = {
     startFromExistingHint: 'நபர்களையும் அமைப்புகளையும் நகலெடுத்து, பிறகு திருத்து',
     favoriteTitle: 'பிடித்தது',
     favoriteHint: 'புதிய குழு தொடங்கும்போது மேலே வைத்திரு',
+    favoriteHintBusiness: 'உங்கள் மற்ற குழுக்கள், வணிகங்களிலிருந்து நபர்களைச் சேர்க்கும்போது மேலே வைத்திரு',
   },
   extras: {
     blankNameHint: 'காலியாக விட்டால், குழுவில் உள்ளவர்களின் பெயரில் குழு அமையும்.',
@@ -36790,6 +36795,7 @@ const hi: UiStrings = {
     startFromExistingHint: 'लोग और सेटिंग्स कॉपी करें, फिर बदलें',
     favoriteTitle: 'पसंदीदा',
     favoriteHint: 'नया ग्रुप शुरू करते समय इसे ऊपर रखें',
+    favoriteHintBusiness: 'अपने दूसरे ग्रुप और बिज़नेस से लोग जोड़ते समय इसे ऊपर रखें',
   },
   extras: {
     blankNameHint: 'खाली छोड़ दें तो ग्रुप का नाम उसमें शामिल लोगों पर रख दिया जाएगा।',
@@ -46875,6 +46881,7 @@ const ar: UiStrings = {
     startFromExistingHint: 'انسخ الأشخاص والإعدادات ثم عدّلها',
     favoriteTitle: 'المفضّلة',
     favoriteHint: 'ابقها في الأعلى عند بدء مجموعة جديدة',
+    favoriteHintBusiness: 'ابقها في الأعلى عند إضافة أشخاص من مجموعاتك ومنشآتك الأخرى',
   },
   extras: {
     blankNameHint: 'اتركه فارغًا فتُسمّى المجموعة بأسماء من فيها.',
