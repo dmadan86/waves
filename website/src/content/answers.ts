@@ -170,7 +170,7 @@ export const answerTopics: AnswerTopic[] = [
       {
         id: 'flatmates-group',
         q: 'What is the best way to track shared bills with flatmates?',
-        a: 'Use one Home group for the flat. Everyone adds what they paid, recurring bills like rent and wifi are added automatically with Repeat, and the group shows a live balance. At the end of the month, Settle up gives the fewest payments to clear it.',
+        a: 'Use one Home group for the flat. Everyone adds what they paid, recurring bills like rent and wifi are added automatically with Repeat, and the group shows a live balance. Fewer repayments starts off in a Home group, so turn it on for the group; then at the end of the month Settle up gives the fewest payments to clear it.',
       },
       {
         id: 'leave-group-with-balance',
@@ -263,7 +263,7 @@ export const answerTopics: AnswerTopic[] = [
       {
         id: 'who-sees-receipts',
         q: 'Who can see the receipt photos I attach?',
-        a: 'Only members of that group. Group receipts are stored on Waves’s server and open through links that expire after a minute, so a copied link stops working. A receipt you scan without picking a group is not stored on the server.',
+        a: 'Only members of that group. Group receipts are stored on Waves’s server and open through links that expire after an hour, so a copied link stops working within the hour. A receipt you scan without picking a group is not stored on the server.',
       },
       {
         id: 'backup-google-drive',
@@ -294,7 +294,7 @@ export const answerTopics: AnswerTopic[] = [
       {
         id: 'works-without-internet',
         q: 'Does Waves work without internet?',
-        a: 'Yes. On the phone you can add, edit and split expenses, record payments, create groups and add people with no signal. Everything is saved on the phone first and synced in order when you reconnect, and each change carries a unique id so a retry is never counted twice.',
+        a: 'Yes. On the phone you can add, edit and split expenses, record payments, create groups and add people with no signal. On the free plan, a group beyond your first two needs a connection, because it is unlocked with an ad or credits. Everything is saved on the phone first and synced in order when you reconnect, and each change carries a unique id so a retry is never counted twice.',
       },
       {
         id: 'what-needs-internet',
