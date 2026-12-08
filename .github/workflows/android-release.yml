@@ -1,70 +1,199 @@
 name: Android release
 
-# Build the production AAB and submit it to Google Play in one EAS pass
-# (--auto-submit). Fires on a version tag, or by hand.
+# Build the phone + Wear production AABs on a GitHub runner, signed with the
+# Play UPLOAD key, and push them to Google Play. Same steps as the laptop
+# release: `expo prebuild --clean`, `gradlew :app:bundleRelease :wear:bundleRelease`
+# (JDK 17), then scripts/play-upload.mjs (Play Developer API edit).
 #
-# Secrets:
-#   EXPO_TOKEN                    Expo access token.
-#   GOOGLE_SERVICE_ACCOUNT_KEY   The full JSON of a Play Console service account
-#                                with the Play Developer API enabled. Written to
-#                                the path eas.json's submit config points at.
+# Not EAS: EAS signs with its own keystore, which Play rejects.
+# MANUAL ONLY. dry_run defaults to true: it builds, checks the signature and
+# validates the Play edit, then deletes the edit without publishing.
 #
-# The Play track is set in eas.json (submit.production.android.track); it starts
-# at `internal` so a tag never rolls straight to the public track by accident.
+# The job runs in the `play-release` environment (required reviewer), which holds:
+#   WAVES_UPLOAD_KEYSTORE_B64, WAVES_UPLOAD_STORE_PASSWORD,
+#   WAVES_UPLOAD_KEY_ALIAS, WAVES_UPLOAD_KEY_PASSWORD, GOOGLE_SERVICE_ACCOUNT_KEY
+# Repo secrets: GOOGLE_SERVICES_JSON_B64, OTA_PUBLIC_ENV.
+# Every third-party `uses:` is pinned to a commit SHA. See docs/ops/android-release.md.
 
 on:
-  push:
-    tags:
-      - 'v*'
   workflow_dispatch:
+    inputs:
+      track:
+        description: Play track (the Wear build goes to wear:<track>)
+        type: choice
+        default: production
+        options:
+          - production
+          - internal
+      status:
+        description: completed = roll out now, draft = leave it for the Play Console
+        type: choice
+        default: completed
+        options:
+          - completed
+          - draft
+      dry_run:
+        description: Build and validate the Play edit, then delete it (publish nothing)
+        type: boolean
+        default: true
+      release_notes:
+        description: What's new (max 500 chars). Empty = docs/release/play-notes-<version>.txt
+        type: string
+        default: ''
 
+# Two releases must never overlap, and one is never cancelled halfway.
 concurrency:
-  group: android-release-${{ github.ref }}
+  group: android-release
   cancel-in-progress: false
+
+permissions:
+  contents: read
+
+env:
+  # SHA1 prefix of the Play upload key (~/keys/waves-upload.jks). The full
+  # value is printed in the log; the build fails if the prefix is wrong.
+  EXPECTED_UPLOAD_SHA1: '11:41:0D:5E:82:00:84:92:F8:4D:D7:C6:B8:41:1F:23:D1:22:A0:F3'
 
 jobs:
   release:
-    name: build + submit to Play
+    name: build + ${{ inputs.dry_run && 'validate' || 'publish' }} (${{ inputs.track }})
     runs-on: ubuntu-latest
-    defaults:
-      run:
-        working-directory: apps/mobile
+    environment: play-release
+    timeout-minutes: 90
     steps:
-      - uses: actions/checkout@v7
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
+        with:
+          persist-credentials: false
 
-      - uses: pnpm/action-setup@v6
-      - uses: actions/setup-node@v7
+      - uses: pnpm/action-setup@73e46992e05b19abd31f2f3c20e0e7370d762115 # v6
+      - uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1 # v7
         with:
           node-version-file: .nvmrc
           cache: pnpm
-
-      - name: Set up EAS
-        uses: expo/expo-github-action@v9
+      # The default JDK breaks the react-native-worklets CMake step; 17 works.
+      - uses: actions/setup-java@d1374f8ac74474200d16ef8ecee22c7ae7a51880 # v6.3.0
         with:
-          eas-version: latest
-          token: ${{ secrets.EXPO_TOKEN }}
+          distribution: temurin
+          java-version: '17'
 
+      # android/ is generated, so setup-java's own gradle cache has nothing to
+      # hash; key on the lockfile instead.
+      - uses: actions/cache@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
+        with:
+          path: |
+            ~/.gradle/caches
+            ~/.gradle/wrapper
+          key: gradle-${{ runner.os }}-${{ hashFiles('pnpm-lock.yaml') }}
+          restore-keys: gradle-${{ runner.os }}-
+
+      # pnpm 11 ignores .npmrc's node-linker; Expo autolinking needs hoisted.
       - name: Install dependencies
-        working-directory: .
-        run: pnpm install --frozen-lockfile
+        run: pnpm install --frozen-lockfile --config.node-linker=hoisted
 
-      # eas.json references ./google-service-account.json; materialise it from
-      # the secret. Gitignored so it never lands in a commit.
-      - name: Write Play service account key
+      - name: Read versions
+        id: ver
+        run: |
+          name=$(node -p "require('./apps/mobile/app.json').expo.version")
+          vc=$(node -p "require('./apps/mobile/app.json').expo.android.versionCode")
+          # Same rule as withWavesWear.js wearVersionCode(): phone + 1,000,000.
+          wear=$(node -p "require('./apps/mobile/plugins/withWavesWear.js')._internals.wearVersionCode($vc)")
+          echo "name=$name" >> "$GITHUB_OUTPUT"
+          echo "phone_vc=$vc" >> "$GITHUB_OUTPUT"
+          echo "wear_vc=$wear" >> "$GITHUB_OUTPUT"
+          echo "Releasing $name: phone versionCode $vc, wear versionCode $wear"
+
+      - name: Release notes
+        env:
+          INPUT_NOTES: ${{ inputs.release_notes }}
+          VERSION: ${{ steps.ver.outputs.name }}
+          DRY_RUN: ${{ inputs.dry_run }}
+        run: |
+          file="$RUNNER_TEMP/play-notes.txt"
+          repo_file="docs/release/play-notes-$VERSION.txt"
+          if [ -n "$INPUT_NOTES" ]; then printf '%s\n' "$INPUT_NOTES" > "$file"
+          elif [ -f "$repo_file" ]; then cp "$repo_file" "$file"
+          elif [ "$DRY_RUN" = "true" ]; then echo "Waves $VERSION" > "$file"
+          else echo "::error::No release notes: pass release_notes or add $repo_file"; exit 1
+          fi
+          echo "chars: $(wc -c < "$file")"
+
+      # The two files the generated project reads at prebuild / bundle time.
+      - name: Build environment files
+        env:
+          GOOGLE_SERVICES_JSON_B64: ${{ secrets.GOOGLE_SERVICES_JSON_B64 }}
+          OTA_PUBLIC_ENV: ${{ secrets.OTA_PUBLIC_ENV }}
+        run: |
+          printf '%s' "$GOOGLE_SERVICES_JSON_B64" | base64 -d > apps/mobile/google-services.json
+          # Same public values as eas.json's `base` build env (see ota.yml).
+          {
+            echo "EXPO_PUBLIC_SUPABASE_URL=https://ywojpnfyxxltvihqmcni.supabase.co"
+            echo "EXPO_PUBLIC_CLARITY_PROJECT_ID=y0l49bcxl4"
+            echo "EXPO_PUBLIC_SUPABASE_ANON_KEY=sb_publishable_QmIIZxgp1tNw-OMxATbsfQ_aENGDmNz"
+            echo "EXPO_PUBLIC_R2_ENABLED=true"
+            if [ -n "$OTA_PUBLIC_ENV" ]; then printf '%s\n' "$OTA_PUBLIC_ENV"; fi
+          } > apps/mobile/.env
+
+      - name: Prebuild the Android project
+        working-directory: apps/mobile
+        run: npx expo prebuild --platform android --clean
+
+      - name: Decode the upload keystore
+        env:
+          KEYSTORE_B64: ${{ secrets.WAVES_UPLOAD_KEYSTORE_B64 }}
+        run: |
+          printf '%s' "$KEYSTORE_B64" | base64 -d > "$RUNNER_TEMP/waves-upload.jks"
+          chmod 600 "$RUNNER_TEMP/waves-upload.jks"
+
+      # Gradle props for withReleaseSigning.js, on this step only.
+      - name: Build signed AABs
+        working-directory: apps/mobile/android
+        env:
+          ORG_GRADLE_PROJECT_WAVES_UPLOAD_STORE_FILE: ${{ runner.temp }}/waves-upload.jks
+          ORG_GRADLE_PROJECT_WAVES_UPLOAD_STORE_PASSWORD: ${{ secrets.WAVES_UPLOAD_STORE_PASSWORD }}
+          ORG_GRADLE_PROJECT_WAVES_UPLOAD_KEY_ALIAS: ${{ secrets.WAVES_UPLOAD_KEY_ALIAS }}
+          ORG_GRADLE_PROJECT_WAVES_UPLOAD_KEY_PASSWORD: ${{ secrets.WAVES_UPLOAD_KEY_PASSWORD }}
+        run: |
+          # A stale expo-updates asset list renders new images blank (clean checkout, but cheap insurance).
+          rm -rf app/build/generated/assets/createReleaseUpdatesResources app/build/intermediates/assets/release
+          ./gradlew :app:bundleRelease :wear:bundleRelease --no-daemon
+
+      - name: Verify AAB signatures
+        run: |
+          for f in apps/mobile/android/app/build/outputs/bundle/release/app-release.aab \
+                   apps/mobile/android/wear/build/outputs/bundle/release/wear-release.aab; do
+            test -f "$f" || { echo "::error::missing $f"; exit 1; }
+            sha1=$(keytool -printcert -jarfile "$f" | sed -n 's/^ *SHA1: *//p' | head -n1)
+            echo "$f signed by SHA1 $sha1"
+            case "$sha1" in
+              "$EXPECTED_UPLOAD_SHA1") ;;
+              *) echo "::error::$f is not signed with the upload key (expected $EXPECTED_UPLOAD_SHA1)"; exit 1 ;;
+            esac
+          done
+
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: android-release-${{ steps.ver.outputs.name }}-${{ steps.ver.outputs.phone_vc }}
+          path: |
+            apps/mobile/android/app/build/outputs/bundle/release/app-release.aab
+            apps/mobile/android/wear/build/outputs/bundle/release/wear-release.aab
+          retention-days: 7
+
+      - name: Upload to Google Play
         env:
           GOOGLE_SERVICE_ACCOUNT_KEY: ${{ secrets.GOOGLE_SERVICE_ACCOUNT_KEY }}
-        run: printf '%s' "$GOOGLE_SERVICE_ACCOUNT_KEY" > google-service-account.json
-
-      # Build the store AAB (production profile, autoIncrement remote) and, once
-      # it finishes, submit it to the configured Play track.
-      - name: Build and submit
+          TRACK: ${{ inputs.track }}
+          STATUS: ${{ inputs.status }}
+          DRY_RUN: ${{ inputs.dry_run }}
+          VERSION: ${{ steps.ver.outputs.name }}
         run: |
-          eas build \
-            --platform android \
-            --profile production \
-            --non-interactive \
-            --auto-submit
+          args=""
+          if [ "$DRY_RUN" = "true" ]; then args="--dry-run"; fi
+          node scripts/play-upload.mjs \
+            --phone apps/mobile/android/app/build/outputs/bundle/release/app-release.aab \
+            --wear apps/mobile/android/wear/build/outputs/bundle/release/wear-release.aab \
+            --version "$VERSION" --notes "$RUNNER_TEMP/play-notes.txt" \
+            --track "$TRACK" --status "$STATUS" $args
 
-      - name: Scrub key
+      - name: Remove secrets from the runner
         if: ${{ always() }}
-        run: rm -f google-service-account.json
+        run: rm -f "$RUNNER_TEMP/waves-upload.jks" apps/mobile/google-services.json apps/mobile/.env
