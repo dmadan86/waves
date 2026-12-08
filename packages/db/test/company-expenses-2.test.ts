@@ -239,10 +239,14 @@ describe('company Phase 2', () => {
               [ids],
             )
           ).rows[0].net;
-        // The owner's own advance and reimbursements (-200 -20 +10) skip review; the rest wait for it.
+        // The owner's own advance, reimbursements (-200 -20 +10) and wages skip review; the rest wait for it.
         expect(await net()).toBe(approvals ? '-210' : '-108');
+        expect(
+          (await db.query('SELECT status FROM company_entries WHERE id=$1', [ids[3]])).rows[0]
+            .status,
+        ).toBe('approved');
         if (approvals) {
-          for (const id of ids.filter((_, i) => i < 2 || i === 3))
+          for (const id of ids.filter((_, i) => i < 2))
             await db.query(`SELECT waves_company_entry_transition($1,'approved',NULL,1)`, [id]);
           expect(await net()).toBe('-108');
         }
