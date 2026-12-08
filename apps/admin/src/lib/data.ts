@@ -4,6 +4,7 @@ import { validateCreditSettings, type CreditSettings, type CreditStat } from './
 import { PACK_STATUSES, parsePack, validatePlacements } from '@waves/core';
 
 import { cookies } from 'next/headers';
+import { cache } from 'react';
 import { createClient } from '@supabase/supabase-js';
 
 import { countDevices, type DeviceSeen } from './deviceCounts';
@@ -72,6 +73,23 @@ const FUNCTION_MISSING = 'PGRST202';
 /** The same first-run state, for a table rather than a function. */
 const TABLE_MISSING = 'PGRST205';
 
+const missingFlag = cache(() => ({ hit: false }));
+
+/**
+ * True when the code is the given missing-function/table code. Remembers it for
+ * this request so `<Empty migration=...>` can tell "not deployed" from "empty".
+ */
+function isMissing(code: string | undefined, missing: string): boolean {
+  if (code !== missing) return false;
+  missingFlag().hit = true;
+  return true;
+}
+
+/** Did any read in this request hit a missing function or table? */
+export function schemaMissing(): boolean {
+  return missingFlag().hit;
+}
+
 /** PostgREST returns this when `.single()` matches no rows. */
 const NO_ROWS = 'PGRST116';
 
@@ -79,7 +97,7 @@ async function call<T>(fn: string, args: Record<string, unknown> = {}): Promise<
   await requireSession();
   const { data, error } = await client().rpc(fn, args);
   if (error) {
-    if (error.code === FUNCTION_MISSING) return [];
+    if (isMissing(error.code, FUNCTION_MISSING)) return [];
     // The message carries the function name: "permission denied for function"
     // on its own does not say which, and that is worth telling from a bug.
     throw new Error(`${fn} failed: ${error.message}`);
@@ -223,7 +241,7 @@ export async function flags(): Promise<FlagRow[]> {
     .select('key, description, enabled, rollout_percent, variants, updated_at')
     .order('key');
   if (error) {
-    if (error.code === TABLE_MISSING) return [];
+    if (isMissing(error.code, TABLE_MISSING)) return [];
     throw new Error(`reading feature_flags failed: ${error.message}`);
   }
   return (data ?? []) as FlagRow[];
@@ -283,7 +301,7 @@ export async function appConfig(): Promise<AppConfigRow[]> {
     .select('key, value, description, updated_at')
     .order('key');
   if (error) {
-    if (error.code === TABLE_MISSING) return [];
+    if (isMissing(error.code, TABLE_MISSING)) return [];
     throw new Error(`reading app_config failed: ${error.message}`);
   }
   return (data ?? []) as AppConfigRow[];
@@ -331,7 +349,7 @@ export async function countrySettings(): Promise<CountrySettingRow[]> {
   await requireSession();
   const { data, error } = await client().from('country_settings').select('code, enabled');
   if (error) {
-    if (error.code === TABLE_MISSING) return [];
+    if (isMissing(error.code, TABLE_MISSING)) return [];
     throw new Error(`reading country_settings failed: ${error.message}`);
   }
   return (data ?? []) as CountrySettingRow[];
@@ -490,7 +508,7 @@ export async function campaigns(): Promise<CampaignRow[]> {
     )
     .order('starts_at', { ascending: false });
   if (error) {
-    if (error.code === TABLE_MISSING) return [];
+    if (isMissing(error.code, TABLE_MISSING)) return [];
     throw new Error(`reading campaigns failed: ${error.message}`);
   }
   return (data ?? []) as CampaignRow[];
@@ -677,7 +695,7 @@ export async function rateLimitEnabled(): Promise<boolean> {
     .eq('id', true)
     .maybeSingle();
   if (error) {
-    if (error.code === TABLE_MISSING) return true;
+    if (isMissing(error.code, TABLE_MISSING)) return true;
     throw new Error(`reading rate_limit_settings failed: ${error.message}`);
   }
   return data?.enabled ?? true;
@@ -690,7 +708,7 @@ export async function rateLimitRules(): Promise<RateLimitRuleRow[]> {
     .select('bucket, enabled, max_calls, window_seconds, updated_at')
     .order('bucket');
   if (error) {
-    if (error.code === TABLE_MISSING) return [];
+    if (isMissing(error.code, TABLE_MISSING)) return [];
     throw new Error(`reading rate_limit_rules failed: ${error.message}`);
   }
   return (data ?? []) as RateLimitRuleRow[];
@@ -861,7 +879,7 @@ export async function listUsers(params: {
     p_test: params.test ?? null,
   });
   if (error) {
-    if (error.code === FUNCTION_MISSING) return { total: 0, testTotal: 0, rows: [] };
+    if (isMissing(error.code, FUNCTION_MISSING)) return { total: 0, testTotal: 0, rows: [] };
     throw new Error(`waves_admin_users failed: ${error.message}`);
   }
   const payload = (data ?? {}) as {
@@ -995,7 +1013,7 @@ export async function guestFunnel(days = 30): Promise<GuestFunnel | null> {
   await requireSession();
   const { data, error } = await client().rpc('waves_admin_guest_funnel', { p_days: days });
   if (error) {
-    if (error.code === FUNCTION_MISSING) return null;
+    if (isMissing(error.code, FUNCTION_MISSING)) return null;
     throw new Error(`waves_admin_guest_funnel failed: ${error.message}`);
   }
   const d = (data ?? {}) as { guests?: number | string; converted?: number | string };
@@ -1120,7 +1138,7 @@ export async function packs(): Promise<PackRow[]> {
     .order('status')
     .order('slug');
   if (error) {
-    if (error.code === TABLE_MISSING) return [];
+    if (isMissing(error.code, TABLE_MISSING)) return [];
     throw new Error(`reading packs failed: ${error.message}`);
   }
   return (data ?? []) as PackRow[];
@@ -1218,7 +1236,7 @@ export async function packRequests(): Promise<PackRequestRow[]> {
     .order('created_at', { ascending: false })
     .limit(200);
   if (error) {
-    if (error.code === TABLE_MISSING) return [];
+    if (isMissing(error.code, TABLE_MISSING)) return [];
     throw new Error(`reading pack_requests failed: ${error.message}`);
   }
   return (data ?? []) as PackRequestRow[];
@@ -1273,7 +1291,7 @@ export async function serviceConfig(): Promise<ServiceConfigRow[]> {
     .select('key, value, description, updated_at')
     .order('key');
   if (error) {
-    if (error.code === TABLE_MISSING) return [];
+    if (isMissing(error.code, TABLE_MISSING)) return [];
     throw new Error(`reading service_config failed: ${error.message}`);
   }
   return (data ?? []) as ServiceConfigRow[];
@@ -1352,7 +1370,7 @@ export async function appReleases(): Promise<AppReleaseRow[]> {
     .select('platform, latest_version, minimum_version, store_url, message, updated_at')
     .order('platform');
   if (error) {
-    if (error.code === TABLE_MISSING) return [];
+    if (isMissing(error.code, TABLE_MISSING)) return [];
     throw new Error(`reading app_releases failed: ${error.message}`);
   }
   return (data ?? []) as AppReleaseRow[];
@@ -1517,7 +1535,7 @@ export async function agentWrites(limit = 200, includeTest = false): Promise<Age
   }
   const { data, error } = await query;
   if (error) {
-    if (error.code === TABLE_MISSING) return [];
+    if (isMissing(error.code, TABLE_MISSING)) return [];
     throw new Error(`reading agent_writes failed: ${error.message}`);
   }
   return (data ?? []) as AgentWriteRow[];
@@ -1566,7 +1584,7 @@ export async function appNotices(): Promise<AppNoticeRow[]> {
     .order('visible_from', { ascending: false })
     .limit(100);
   if (error) {
-    if (error.code === TABLE_MISSING) return [];
+    if (isMissing(error.code, TABLE_MISSING)) return [];
     throw new Error(`reading app_notices failed: ${error.message}`);
   }
 
@@ -2129,7 +2147,7 @@ export async function webTraffic(days: number): Promise<WebTraffic> {
   await requireSession();
   const { data, error } = await client().rpc('waves_admin_web_traffic', { p_days: days });
   // Before the migration is applied the function is missing: show an empty page, not an error.
-  if (error && error.code !== FUNCTION_MISSING) {
+  if (error && !isMissing(error.code, FUNCTION_MISSING)) {
     throw new Error(`waves_admin_web_traffic failed: ${error.message}`);
   }
   return normalise(error ? null : (data as Partial<WebTraffic>));
@@ -2139,7 +2157,7 @@ export async function webSpeed(days = 30): Promise<SpeedSnapshot[]> {
   await requireSession();
   const { data, error } = await client().rpc('waves_admin_web_speed', { p_days: days });
   if (error) {
-    if (error.code === FUNCTION_MISSING) return [];
+    if (isMissing(error.code, FUNCTION_MISSING)) return [];
     throw new Error(`waves_admin_web_speed failed: ${error.message}`);
   }
   return ((data ?? []) as Record<string, unknown>[]).map((r) => ({
@@ -2172,7 +2190,7 @@ export async function otaInstalls(days = 30): Promise<OtaInstall[]> {
   await requireSession();
   const { data, error } = await client().rpc('waves_admin_ota_installs', { p_days: days });
   if (error) {
-    if (error.code === FUNCTION_MISSING) return [];
+    if (isMissing(error.code, FUNCTION_MISSING)) return [];
     throw new Error(`waves_admin_ota_installs failed: ${error.message}`);
   }
   return (data ?? []) as OtaInstall[];

@@ -1,5 +1,7 @@
 import type { ReactNode } from 'react';
 
+import { schemaMissing } from '@/lib/data';
+
 import { Icon } from './icons';
 
 /**
@@ -203,17 +205,20 @@ export function Empty({
   title,
   children,
   migration,
+  icon,
 }: {
   title: string;
   children?: ReactNode;
+  /** Shown only if a read on this page actually found its function/table missing. */
   migration?: string;
+  icon?: ReactNode;
 }) {
   return (
     <div className="empty">
-      {Icon.empty}
+      {icon ?? Icon.empty}
       <div className="empty-title">{title}</div>
       {children ? <p>{children}</p> : null}
-      {migration ? (
+      {migration && schemaMissing() ? (
         <p>
           If you expected some, the <code>{migration}</code> migration may not be deployed to this
           project.

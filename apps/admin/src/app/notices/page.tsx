@@ -1,19 +1,10 @@
 import { revalidatePath } from 'next/cache';
 import { redirect } from 'next/navigation';
+import type { ReactNode } from 'react';
 
 import { CsrfField } from '@/components/CsrfField';
 import { Icon } from '@/components/icons';
-import {
-  Badge,
-  Card,
-  Check,
-  Empty,
-  Field,
-  Lede,
-  Outcome,
-  PageHeader,
-  TableScroll,
-} from '@/components/ui';
+import { Badge, Card, Check, Empty, Lede, Outcome, PageHeader, TableScroll } from '@/components/ui';
 import { guardMutation } from '@/lib/csrf';
 import {
   appNotices,
@@ -128,115 +119,127 @@ export default async function Notices({
         <a href="/releases">Releases</a>.
       </Lede>
 
-      <Card title="Say something new">
-        <form action={post} className="form">
+      <Card>
+        <div className="nf-head">
+          <span className="nf-icon">{Icon.message}</span>
+          <div>
+            <h3>Say something new</h3>
+            <p>Define a status message to show in the app.</p>
+          </div>
+        </div>
+        <form action={post} className="nf">
           <CsrfField />
 
-          <Field label="Kind" hint="what the app words it as">
-            <select name="kind" defaultValue="maintenance" aria-label="Kind of notice">
-              <option value="maintenance">Maintenance — a planned pause, with a window</option>
-              <option value="incident">Incident — something is broken now</option>
-              <option value="notice">Announcement — words, nothing else</option>
-            </select>
-          </Field>
+          <div className="nf-grid nf-4">
+            <NField label="Kind" required hint="What the app words it as">
+              <select name="kind" defaultValue="maintenance" aria-label="Kind of notice">
+                <option value="maintenance">Maintenance — a planned pause, with a window</option>
+                <option value="incident">Incident — something is broken now</option>
+                <option value="notice">Announcement — words, nothing else</option>
+              </select>
+            </NField>
+            <NField label="Window starts" hint="Maintenance only; your own time zone">
+              <input type="datetime-local" name="starts_at" aria-label="When the window starts" />
+            </NField>
+            <NField label="Window ends" hint="Maintenance only; the app stops saying it after this">
+              <input type="datetime-local" name="ends_at" aria-label="When the window ends" />
+            </NField>
+            <NField label="Start showing" hint="Blank means straight away">
+              <input
+                type="datetime-local"
+                name="visible_from"
+                aria-label="When to start showing it"
+              />
+            </NField>
+          </div>
+          <div className="nf-grid nf-4">
+            <NField label="Stop showing" hint="Blank means until the window ends">
+              <input
+                type="datetime-local"
+                name="visible_until"
+                aria-label="When to stop showing it"
+              />
+            </NField>
+          </div>
 
-          <Field label="Window starts" hint="maintenance only; your own time zone">
-            <input type="datetime-local" name="starts_at" aria-label="When the window starts" />
-          </Field>
-
-          <Field label="Window ends" hint="the app stops saying it after this">
-            <input type="datetime-local" name="ends_at" aria-label="When the window ends" />
-          </Field>
-
-          <Field label="Start showing" hint="blank means straight away">
-            <input
-              type="datetime-local"
-              name="visible_from"
-              aria-label="When to start showing it"
-            />
-          </Field>
-
-          <Field label="Stop showing" hint="blank means until the window ends">
-            <input
-              type="datetime-local"
-              name="visible_until"
-              aria-label="When to stop showing it"
-            />
-          </Field>
+          <hr className="nf-divider" />
 
           {/* Nothing ticked means everybody, which is the safe direction: a
               notice that reaches more people than intended is noise, one that
               reaches nobody because a box was missed is an outage we told
               nobody about. */}
-          <Field label="Platforms" hint="none ticked means all of them" full>
-            <div className="row">
-              <Check name="platform" value="ios" label="iOS" plain />
-              <Check name="platform" value="android" label="Android" plain />
-              <Check name="platform" value="web" label="Web" plain />
-            </div>
-          </Field>
+          <div className="nf-grid nf-2">
+            <NField label="Platforms" hint="None ticked means all of them" box>
+              <div className="row">
+                <Check name="platform" value="ios" label="iOS" plain />
+                <Check name="platform" value="android" label="Android" plain />
+                <Check name="platform" value="web" label="Web" plain />
+              </div>
+            </NField>
+            <NField
+              label="Countries"
+              hint="Two-letter codes, comma separated; blank means everywhere"
+            >
+              <input
+                type="text"
+                name="countries"
+                placeholder="IN, AE"
+                pattern="[A-Za-z ,]*"
+                aria-label="Countries this notice is for"
+              />
+            </NField>
+          </div>
 
-          <Field
-            label="Countries"
-            hint="two-letter codes, comma separated; blank means everywhere"
-            full
-          >
-            <input
-              type="text"
-              name="countries"
-              placeholder="IN, AE"
-              pattern="[A-Za-z ,]*"
-              aria-label="Countries this notice is for"
-            />
-          </Field>
+          <hr className="nf-divider" />
 
           {/* The app writes the maintenance and incident sentences itself, in
               all four languages, from the kind and the window. These boxes are
               for the cases where there is genuinely more to say — and English
               is required as soon as any of them is used, because it is what
               every other language falls back to. */}
-          {NOTICE_LANGUAGES.map((language) => (
-            <Field
-              key={language}
-              label={LANGUAGE_LABEL[language]}
-              hint={
-                language === 'en'
-                  ? 'optional for maintenance and incidents; required if you write any language'
-                  : 'optional — untranslated readers are shown English and told so'
-              }
-              full
+          <div className="nf-grid">
+            <NField
+              label={LANGUAGE_LABEL.en}
+              hint="Optional for maintenance and incidents; required if you write any language"
             >
-              <textarea
-                name={`body_${language}`}
-                rows={2}
+              <NoticeText language="en" />
+            </NField>
+          </div>
+          <div className="nf-grid nf-3">
+            {NOTICE_LANGUAGES.filter((language) => language !== 'en').map((language) => (
+              <NField
+                key={language}
+                label={LANGUAGE_LABEL[language]}
+                hint="Optional — untranslated readers are shown English and told so"
+              >
+                <NoticeText language={language} />
+              </NField>
+            ))}
+          </div>
+
+          <div className="nf-foot">
+            <NField label="Internal note" hint="Never shown in the app">
+              <input
+                type="text"
+                name="note"
                 maxLength={500}
-                aria-label={`Notice text in ${LANGUAGE_LABEL[language]}`}
+                placeholder="Postgres upgrade, ticket #412"
+                aria-label="Internal note"
               />
-            </Field>
-          ))}
-
-          <Field label="Internal note" hint="never shown in the app" full>
-            <input
-              type="text"
-              name="note"
-              maxLength={500}
-              placeholder="Postgres upgrade, ticket #412"
-              aria-label="Internal note"
-            />
-          </Field>
-
-          <button type="submit" className="btn">
-            {Icon.send}
-            <span>Post it</span>
-          </button>
+            </NField>
+            <button type="submit" className="btn">
+              {Icon.send}
+              <span>Post it</span>
+            </button>
+          </div>
         </form>
       </Card>
 
       {rows.length === 0 ? (
         <Card bare>
-          <Empty title="Nothing said" migration="20260912180000_app_notices">
-            Nothing in <code>app_notices</code>. The app is showing no status message at all, which
-            is the correct state almost all of the time.
+          <Empty title="Nothing said" icon={Icon.message} migration="20260912180000_app_notices">
+            The app is showing no status message at all, which is the correct state almost all of
+            the time.
           </Empty>
         </Card>
       ) : (
@@ -275,6 +278,45 @@ const LANGUAGE_LABEL: Record<(typeof NOTICE_LANGUAGES)[number], string> = {
   hi: 'Hindi',
   ar: 'Arabic',
 };
+
+function NField({
+  label,
+  hint,
+  required,
+  box,
+  children,
+}: {
+  label: string;
+  hint: string;
+  required?: boolean;
+  /** The control is not a single input, so a div rather than a label wraps it. */
+  box?: boolean;
+  children: ReactNode;
+}) {
+  const Tag = box ? 'div' : 'label';
+  const id = box ? `nf-${label.toLowerCase()}` : undefined;
+  return (
+    <Tag className="field" {...(box ? { role: 'group', 'aria-labelledby': id } : {})}>
+      <span id={id}>
+        {label}
+        {required ? <b className="nf-req"> *</b> : null}
+      </span>
+      {children}
+      <small className="field-hint">{hint}</small>
+    </Tag>
+  );
+}
+
+function NoticeText({ language }: { language: (typeof NOTICE_LANGUAGES)[number] }) {
+  return (
+    <textarea
+      name={`body_${language}`}
+      rows={2}
+      maxLength={500}
+      aria-label={`Notice text in ${LANGUAGE_LABEL[language]}`}
+    />
+  );
+}
 
 const KIND_LABEL: Record<string, string> = {
   maintenance: 'Maintenance',
