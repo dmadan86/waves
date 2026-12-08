@@ -1326,7 +1326,7 @@ function GroupSettingsScreen() {
                     </Text>
                     <Pressable
                       accessibilityRole="button"
-                      accessibilityLabel={t.group.editGroup}
+                      accessibilityLabel={isCompany ? t.company.editBusiness : t.group.editGroup}
                       hitSlop={10}
                       onPress={() => setEditOpen(true)}
                     >
@@ -2251,6 +2251,7 @@ function GroupSettingsScreen() {
             "Changes save automatically" is true. An empty name is never saved. */}
         {editOpen ? (
           <EditGroupSheetBody
+            business={isCompany}
             cover={
               <GroupPhoto
                 photoPath={group.data.photo_path}
