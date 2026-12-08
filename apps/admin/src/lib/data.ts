@@ -1541,6 +1541,69 @@ export async function agentWrites(limit = 200, includeTest = false): Promise<Age
   return (data ?? []) as AgentWriteRow[];
 }
 
+export interface AgentWriteFilter {
+  days: number;
+  action?: string;
+  clientId?: string;
+  offset: number;
+  limit: number;
+  includeTest: boolean;
+}
+
+export interface AgentWritesView {
+  /** Writes / distinct clients in the last 7 days, whatever the filters say. */
+  week: { writes: number; clients: number };
+  /** The period's rows, reduced to what the by-client table and the pickers need. */
+  period: { client_id: string; action: string; created_at: string }[];
+  total: number;
+  page: AgentWriteRow[];
+}
+
+/** Rows read for the by-client roll-up; PostgREST would otherwise stop at 1,000. */
+const PERIOD_ROWS = 10000;
+
+/** Everything the Agent writes page shows, read with filters and paging (no SQL change). */
+export async function agentWritesView(f: AgentWriteFilter): Promise<AgentWritesView> {
+  await requireSession();
+  let testIds: string[] = [];
+  if (!f.includeTest) {
+    const { data: tests } = await client().from('test_accounts').select('user_id');
+    testIds = (tests ?? []).map((t) => t.user_id as string);
+  }
+  const since = (days: number) => new Date(Date.now() - days * 86_400_000).toISOString();
+  const base = (cols: string, opts?: { count: 'exact' }) => {
+    const q = client().from('agent_writes').select(cols, opts);
+    return testIds.length ? q.not('profile_id', 'in', `(${testIds.join(',')})`) : q;
+  };
+
+  let pageQuery = base('id, client_id, action, amount_minor, currency, created_at', {
+    count: 'exact',
+  }).gte('created_at', since(f.days));
+  if (f.action) pageQuery = pageQuery.eq('action', f.action);
+  if (f.clientId) pageQuery = pageQuery.eq('client_id', f.clientId);
+
+  const [week, period, page] = await Promise.all([
+    base('client_id').gte('created_at', since(7)).limit(PERIOD_ROWS),
+    base('client_id, action, created_at').gte('created_at', since(f.days)).limit(PERIOD_ROWS),
+    pageQuery.order('created_at', { ascending: false }).range(f.offset, f.offset + f.limit - 1),
+  ]);
+  for (const r of [week, period, page]) {
+    if (r.error) {
+      if (r.error.code === TABLE_MISSING) {
+        return { week: { writes: 0, clients: 0 }, period: [], total: 0, page: [] };
+      }
+      throw new Error(`reading agent_writes failed: ${r.error.message}`);
+    }
+  }
+  const weekRows = (week.data ?? []) as unknown as { client_id: string }[];
+  return {
+    week: { writes: weekRows.length, clients: new Set(weekRows.map((r) => r.client_id)).size },
+    period: (period.data ?? []) as unknown as AgentWritesView['period'],
+    total: page.count ?? 0,
+    page: (page.data ?? []) as unknown as AgentWriteRow[],
+  };
+}
+
 // ──────────────────────────── what the operator is telling every running app ──
 
 export interface AppNoticeRow {

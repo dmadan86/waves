@@ -1,12 +1,23 @@
 import { format, money, type CurrencyCode } from '@waves/core';
 
+import { Icon } from '@/components/icons';
 import { showTest, TestSwitch } from '@/components/TestSwitch';
-import { Badge, Card, Empty, Lede, PageHeader, TableScroll, Tile } from '@/components/ui';
-import { agentWrites, appConfig, type AgentWriteRow } from '@/lib/data';
+import {
+  Badge,
+  Card,
+  Empty,
+  Lede,
+  PageHeader,
+  Stat,
+  TableScroll,
+  type Tone,
+} from '@/components/ui';
+import { agentWritesView } from '@/lib/data';
 
 export const dynamic = 'force-dynamic';
 
-const LIMIT = 200;
+const PAGE = 50;
+const PERIODS = [7, 30, 90];
 
 function amount(minor: string | null, currency: string | null): string {
   if (minor === null || currency === null) return '—';
@@ -17,44 +28,91 @@ function amount(minor: string | null, currency: string | null): string {
   }
 }
 
-/** `expense.add` → an action verb and a noun, kept in the app's own words. */
-function tone(action: string): 'ok' | 'warn' | 'danger' | 'neutral' {
+/** Red for delete, orange for edit, green for add/create/set, grey otherwise. */
+function tone(action: string): Tone {
   if (action.endsWith('.delete')) return 'danger';
   if (action.endsWith('.edit')) return 'warn';
-  if (action.endsWith('.add')) return 'ok';
+  if (/\.(add|create|set)$/.test(action)) return 'ok';
   return 'neutral';
 }
 
+const when = (iso: string, withTime = true) =>
+  new Date(iso).toLocaleString('en-IN', {
+    dateStyle: 'medium',
+    ...(withTime ? { timeStyle: 'short' } : {}),
+  });
+
+const short = (id: string) => (id.length > 14 ? `${id.slice(0, 8)}…${id.slice(-4)}` : id);
+
 /**
- * What automated clients have been doing.
- *
- * The two caps that bound agent writes have been turnable on the Limits page
- * since the day they landed; the writes they bound had no reader anywhere. An
- * audit trail nobody can read is a log file, not an audit — so this is the
- * screen that closes it, and it deliberately shows the caps beside the totals
- * they apply to, because a cap read on a different page from its effect is a
- * number nobody can judge.
- *
- * Read-only, and no `revoke` button. The trust decision lives with the person
- * whose ledger it is (`waves_my_agent_writes` is theirs), not with whoever is
- * looking at this page — this is here so an operator can see a client
- * misbehaving across many accounts at once, which is the one thing no
- * individual person can see for themselves.
+ * What automated clients have been doing: the audit half of letting an agent
+ * post an expense. Read-only, and no account is named — the question here is
+ * whether one client misbehaves across many accounts.
  */
 export default async function AgentWrites({
   searchParams,
 }: {
-  searchParams: Promise<{ test?: string }>;
+  searchParams: Promise<{
+    test?: string;
+    days?: string;
+    action?: string;
+    client?: string;
+    offset?: string;
+  }>;
 }) {
-  const show = showTest((await searchParams).test);
-  const [rows, knobs] = await Promise.all([agentWrites(LIMIT, show), appConfig()]);
+  const sp = await searchParams;
+  const show = showTest(sp.test);
+  const days = PERIODS.includes(Number(sp.days)) ? Number(sp.days) : 7;
+  const action = (sp.action ?? '').trim();
+  const clientId = (sp.client ?? '').trim();
+  const rawOffset = Number(sp.offset ?? 0);
+  const offset = Number.isSafeInteger(rawOffset) && rawOffset > 0 ? rawOffset : 0;
 
-  const capFor = (key: string) => knobs.find((knob) => knob.key === key)?.value ?? null;
-  const perWrite = capFor('agent_expense_cap_minor');
-  const perDay = capFor('agent_daily_cap_minor');
+  const view = await agentWritesView({
+    days,
+    action: action || undefined,
+    clientId: clientId || undefined,
+    offset,
+    limit: PAGE,
+    includeTest: show,
+  });
 
-  const clients = summarise(rows);
-  const withAmount = rows.filter((row) => row.amount_minor !== null).length;
+  const href = (over: Record<string, string | number | undefined>) => {
+    const p = new URLSearchParams();
+    const all = { test: show ? 'show' : '', days, action, client: clientId, offset: 0, ...over };
+    for (const [k, v] of Object.entries(all)) {
+      if (v === '' || v === undefined || v === 0 || (k === 'days' && v === 7)) continue;
+      p.set(k, String(v));
+    }
+    const qs = p.toString();
+    return qs ? `/agent-writes?${qs}` : '/agent-writes';
+  };
+
+  // Roll the period's rows up per client.
+  const byClient = new Map<string, { writes: number; actions: Set<string>; latest: string }>();
+  const allActions = new Set<string>();
+  for (const row of view.period) {
+    allActions.add(row.action);
+    const e = byClient.get(row.client_id) ?? {
+      writes: 0,
+      actions: new Set<string>(),
+      latest: row.created_at,
+    };
+    e.writes += 1;
+    e.actions.add(row.action);
+    if (row.created_at > e.latest) e.latest = row.created_at;
+    byClient.set(row.client_id, e);
+  }
+  const clients = [...byClient.entries()].sort((a, b) => b[1].writes - a[1].writes);
+  const chips = (list: Iterable<string>) =>
+    [...list].sort().map((a) => (
+      <Badge key={a} tone={tone(a)}>
+        {a}
+      </Badge>
+    ));
+
+  const from = view.total === 0 ? 0 : offset + 1;
+  const to = Math.min(offset + PAGE, view.total);
 
   return (
     <main className="page">
@@ -69,49 +127,46 @@ export default async function AgentWrites({
         of letting an agent post an expense. No account is named here: an individual&rsquo;s own
         trail is theirs to read in the app, and the question this page exists to answer is the one
         nobody can answer for themselves, which is whether a single client is misbehaving across
-        many accounts at once. The last {LIMIT} writes.
+        many accounts at once.
       </Lede>
 
       <div className="autofit">
-        <Tile
-          label="Writes shown"
-          value={rows.length.toLocaleString('en-IN')}
-          sub={`newest ${LIMIT}`}
+        <Stat
+          label="Writes (7 days)"
+          value={view.week.writes.toLocaleString('en-IN')}
+          sub={`from ${view.week.clients.toLocaleString('en-IN')} client${view.week.clients === 1 ? '' : 's'}`}
+          icon={Icon.activity}
         />
-        <Tile label="Clients seen" value={clients.length.toLocaleString('en-IN')} />
-        <Tile
-          label="Carrying an amount"
-          value={withAmount.toLocaleString('en-IN')}
-          sub={`${rows.length - withAmount} did not move money`}
-        />
-        <Tile
-          label="Cap per write"
-          value={perWrite === null ? '—' : perWrite.toLocaleString('en-IN')}
-          sub="agent_expense_cap_minor, minor units"
-        />
-        <Tile
-          label="Cap per day"
-          value={perDay === null ? '—' : perDay.toLocaleString('en-IN')}
-          sub="agent_daily_cap_minor, minor units"
+        <Stat
+          label="Clients (7 days)"
+          value={view.week.clients.toLocaleString('en-IN')}
+          icon={Icon.users}
         />
       </div>
 
-      <h2 className="section">By client</h2>
+      <h2 className="section">Top clients</h2>
       <Card
         bare
-        note="Counted over the writes on this page only, so a client that was busy last month and quiet since will not appear. This is a recent-behaviour view, not a lifetime total."
+        note={
+          <>
+            {Icon.info} Client is the OAuth client id of the app an account authorised to act for it
+            (for example an AI assistant connected over MCP), read from the token&rsquo;s{' '}
+            <code>client_id</code> claim. It names software, not a person; one client can write for
+            many accounts. Counted over the selected period ({days} days).
+          </>
+        }
       >
         {clients.length === 0 ? (
           <Empty
             title="No agent has written anything"
             migration="20260907140000_agent_writes_and_caps"
           >
-            Either no client has been authorised yet, or none has posted.
+            Nothing in the last {days} days.
           </Empty>
         ) : (
           <TableScroll>
             <table>
-              <caption className="sr-only">Recent writes grouped by client</caption>
+              <caption className="sr-only">Writes grouped by client</caption>
               <thead>
                 <tr>
                   <th scope="col">Client</th>
@@ -119,31 +174,24 @@ export default async function AgentWrites({
                     Writes
                   </th>
                   <th scope="col">Actions</th>
-                  <th scope="col">Most recent</th>
+                  <th scope="col">Latest write</th>
                 </tr>
               </thead>
               <tbody>
-                {clients.map((client) => (
-                  <tr key={client.id}>
+                {clients.map(([id, c]) => (
+                  <tr key={id}>
                     <th scope="row">
-                      <code>{client.id}</code>
+                      <a href={href({ client: id })} title={id}>
+                        <code>{short(id)}</code>
+                      </a>
                     </th>
-                    <td className="n">{client.writes.toLocaleString('en-IN')}</td>
+                    <td className="n">{c.writes.toLocaleString('en-IN')}</td>
                     <td>
                       <span className="row" style={{ gap: '0.25rem' }}>
-                        {client.actions.map((action) => (
-                          <Badge key={action} tone={tone(action)}>
-                            {action}
-                          </Badge>
-                        ))}
+                        {chips(c.actions)}
                       </span>
                     </td>
-                    <td className="muted">
-                      {new Date(client.latest).toLocaleString('en-IN', {
-                        dateStyle: 'medium',
-                        timeStyle: 'short',
-                      })}
-                    </td>
+                    <td className="muted">{when(c.latest, false)}</td>
                   </tr>
                 ))}
               </tbody>
@@ -154,7 +202,47 @@ export default async function AgentWrites({
 
       <h2 className="section">Every write</h2>
       <Card bare>
-        {rows.length === 0 ? (
+        <form method="get" action="/agent-writes" className="form card-body" role="search">
+          {show ? <input type="hidden" name="test" value="show" /> : null}
+          <label className="field">
+            <span className="row" style={{ gap: '0.25rem' }}>
+              {Icon.calendar} Period
+            </span>
+            <select name="days" defaultValue={String(days)}>
+              {PERIODS.map((d) => (
+                <option key={d} value={d}>
+                  {d} days
+                </option>
+              ))}
+            </select>
+          </label>
+          <label className="field">
+            <span>Action</span>
+            <select name="action" defaultValue={action}>
+              <option value="">All</option>
+              {[...allActions].sort().map((a) => (
+                <option key={a} value={a}>
+                  {a}
+                </option>
+              ))}
+            </select>
+          </label>
+          <label className="field">
+            <span>Client</span>
+            <select name="client" defaultValue={clientId}>
+              <option value="">All</option>
+              {clients.map(([id]) => (
+                <option key={id} value={id}>
+                  {short(id)}
+                </option>
+              ))}
+            </select>
+          </label>
+          <button type="submit" className="btn">
+            Apply
+          </button>
+        </form>
+        {view.page.length === 0 ? (
           <Empty title="Nothing recorded" migration="20260907140000_agent_writes_and_caps" />
         ) : (
           <TableScroll>
@@ -162,7 +250,7 @@ export default async function AgentWrites({
               <caption className="sr-only">Agent writes, newest first</caption>
               <thead>
                 <tr>
-                  <th scope="col">When</th>
+                  <th scope="col">When ↓</th>
                   <th scope="col">Client</th>
                   <th scope="col">Action</th>
                   <th scope="col" className="n">
@@ -171,16 +259,13 @@ export default async function AgentWrites({
                 </tr>
               </thead>
               <tbody>
-                {rows.map((row) => (
+                {view.page.map((row) => (
                   <tr key={row.id}>
-                    <td className="muted">
-                      {new Date(row.created_at).toLocaleString('en-IN', {
-                        dateStyle: 'medium',
-                        timeStyle: 'short',
-                      })}
-                    </td>
+                    <td className="muted">{when(row.created_at)}</td>
                     <td>
-                      <code>{row.client_id}</code>
+                      <a href={href({ client: row.client_id })}>
+                        <code>{row.client_id}</code>
+                      </a>
                     </td>
                     <td>
                       <Badge tone={tone(row.action)}>{row.action}</Badge>
@@ -193,49 +278,36 @@ export default async function AgentWrites({
           </TableScroll>
         )}
       </Card>
+
+      <nav className="row spread" style={{ marginTop: '1rem' }} aria-label="Pages of writes">
+        <span className="small muted">
+          {from} – {to} of {view.total.toLocaleString('en-IN')}
+        </span>
+        <span className="row" style={{ gap: '0.5rem' }}>
+          {offset > 0 ? (
+            <a className="btn btn-quiet btn-sm" href={href({ offset: Math.max(0, offset - PAGE) })}>
+              {Icon.arrowLeft}
+              <span>Previous</span>
+            </a>
+          ) : (
+            <span className="btn btn-quiet btn-sm" aria-disabled="true">
+              {Icon.arrowLeft}
+              <span>Previous</span>
+            </span>
+          )}
+          {offset + PAGE < view.total ? (
+            <a className="btn btn-quiet btn-sm" href={href({ offset: offset + PAGE })}>
+              <span>Next</span>
+              {Icon.arrowRight}
+            </a>
+          ) : (
+            <span className="btn btn-quiet btn-sm" aria-disabled="true">
+              <span>Next</span>
+              {Icon.arrowRight}
+            </span>
+          )}
+        </span>
+      </nav>
     </main>
   );
-}
-
-interface ClientSummary {
-  id: string;
-  writes: number;
-  actions: string[];
-  latest: string;
-}
-
-/**
- * Fold the rows into one line per client.
- *
- * Done here rather than in SQL on purpose: this is a hundred-row page, the
- * aggregate is a `Map`, and the alternative is a migration adding a
- * `waves_admin_*` function to save a loop. Should this page ever want a
- * lifetime total instead of "the last two hundred writes", that *is* the point
- * at which it needs a function, because the answer stops fitting in a page.
- */
-function summarise(rows: readonly AgentWriteRow[]): ClientSummary[] {
-  const byClient = new Map<string, { writes: number; actions: Set<string>; latest: string }>();
-
-  for (const row of rows) {
-    const entry = byClient.get(row.client_id) ?? {
-      writes: 0,
-      actions: new Set<string>(),
-      latest: row.created_at,
-    };
-    entry.writes += 1;
-    entry.actions.add(row.action);
-    // Rows arrive newest first, so the first one seen for a client is its most
-    // recent — but never assume the order of somebody else's result set.
-    if (row.created_at > entry.latest) entry.latest = row.created_at;
-    byClient.set(row.client_id, entry);
-  }
-
-  return [...byClient.entries()]
-    .map(([id, entry]) => ({
-      id,
-      writes: entry.writes,
-      actions: [...entry.actions].sort(),
-      latest: entry.latest,
-    }))
-    .sort((a, b) => b.writes - a.writes);
 }
