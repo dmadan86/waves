@@ -1224,6 +1224,9 @@ function ActivityScreen() {
             scroll under them. Padded to line up with the feed rows below. */}
         <View style={{ paddingHorizontal: theme.spacing.lg }}>{header}</View>
         <FlashList
+          // Sort, filter and search swap rows under a scrolled list; FlashList v2's
+          // default anchoring then chases a row and scrolls the screen away.
+          maintainVisibleContentPosition={{ disabled: true }}
           data={listData}
           // Too short for a native slot: one inline banner at the foot instead.
           ListFooterComponent={

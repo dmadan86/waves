@@ -880,6 +880,9 @@ function StatementImportBody({ pdf }: { pdf: PdfReader }): React.JSX.Element {
   return (
     <Screen edges={['top']}>
       <FlashList
+        // Sort, filter and search swap rows under a scrolled list; FlashList v2's
+        // default anchoring then chases a row and scrolls the screen away.
+        maintainVisibleContentPosition={{ disabled: true }}
         data={entries}
         keyExtractor={(entry) =>
           entry.kind === 'heading' ? entry.key : entry.item.key + entry.item.row.index
