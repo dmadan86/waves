@@ -219,6 +219,18 @@ export function openVendorBillRemainders(
   return open;
 }
 
+/**
+ * A bill's due date that falls before the bill's own date (both YYYY-MM-DD). Such a bill would read as
+ * overdue the day it is added. An empty or malformed date is not this mistake (the form flags it apart).
+ */
+export function vendorDueBeforeBillDate(
+  occurredOn: string,
+  dueOn: string | null | undefined,
+): boolean {
+  const iso = /^\d{4}-\d{2}-\d{2}$/;
+  return !!dueOn && iso.test(dueOn) && iso.test(occurredOn) && dueOn < occurredOn;
+}
+
 /** Another bill from the same vendor with the same amount and date: probably a double entry. */
 export function duplicateVendorBill(
   lines: readonly VendorLine[],

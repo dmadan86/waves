@@ -38,6 +38,7 @@ export function RejectBillSheet({
             <Pressable
               key={label}
               accessibilityRole="button"
+              accessibilityState={{ selected: note === label }}
               onPress={() => setNote(label)}
               style={{
                 paddingHorizontal: theme.spacing.md,

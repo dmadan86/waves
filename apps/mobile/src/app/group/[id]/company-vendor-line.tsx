@@ -44,7 +44,8 @@ export default function CompanyVendorLineScreen() {
         </ScenicBody>
       </Screen>
     );
-  const vendorView = vendor.memberId === raw.myMemberId;
+  // Both null while the viewer's member row is still loading: that is not the vendor's own login.
+  const vendorView = vendor.memberId !== null && vendor.memberId === raw.myMemberId;
   const pending = line.status === 'pending';
   const ownPendingBill =
     vendorView && line.kind === 'bill' && pending && line.createdBy === raw.myMemberId;
@@ -158,13 +159,15 @@ export default function CompanyVendorLineScreen() {
             <Button
               fullWidth
               label={withdraw ? s.withdraw : s.removeEntry}
+              disabled={remove.isPending}
               onPress={() =>
                 void confirm({
                   title: withdraw ? s.withdrawConfirm : s.removeConfirm,
                   confirmLabel: withdraw ? s.withdraw : s.removeEntry,
                   tone: 'danger',
                 }).then((yes) => {
-                  if (yes) remove.mutate({ entryId: line.id }, { onSuccess: () => goBack() });
+                  if (yes && !remove.isPending)
+                    remove.mutate({ entryId: line.id }, { onSuccess: () => goBack() });
                 })
               }
             />

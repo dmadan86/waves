@@ -5,6 +5,7 @@ import { useRef, useState } from 'react';
 import {
   MutationKind,
   duplicateVendorBill,
+  vendorDueBeforeBillDate,
   minorUnitExponent,
   minorUnitScale,
   type VendorLine,
@@ -83,7 +84,9 @@ export function LineForm({
           ignoreId: line?.id,
         })
       : undefined;
-  const valid = minor > 0n && validIsoDate(date) && (!dueOn || validIsoDate(dueOn));
+  const dueBeforeDate = vendorDueBeforeBillDate(date, dueOn);
+  const valid =
+    minor > 0n && validIsoDate(date) && (!dueOn || validIsoDate(dueOn)) && !dueBeforeDate;
   const [photoError, setPhotoError] = useState<string | null>(null);
 
   const submit = () =>
@@ -151,6 +154,7 @@ export function LineForm({
         onChange={setDueOn}
         maxLength={10}
       />
+      {dueBeforeDate ? <p className="error">{s.dueBeforeDate}</p> : null}
       <Field label={s.invoiceNo} value={invoiceNo} onChange={setInvoiceNo} maxLength={40} />
       <Field label={s.note} value={note} onChange={setNote} maxLength={500} />
       {duplicate ? (

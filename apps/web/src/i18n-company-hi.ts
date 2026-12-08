@@ -543,6 +543,7 @@ export const companyHi: CompanyStrings = {
     date: 'तारीख़',
     note: 'नोट (वैकल्पिक)',
     dateHint: 'YYYY-MM-DD',
+    dueBeforeDate: 'देय तिथि बिल की तारीख़ से पहले नहीं हो सकती।',
     invalidDate: 'सही तारीख़ लिखें',
     billHint: 'कंपनी की पुष्टि के बाद ही यह बिल गिना जाएगा।',
     pending: 'बाकी',

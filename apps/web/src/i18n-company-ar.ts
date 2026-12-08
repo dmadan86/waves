@@ -547,6 +547,7 @@ export const companyAr: CompanyStrings = {
     date: 'التاريخ',
     note: 'ملاحظة (اختياري)',
     dateHint: 'YYYY-MM-DD',
+    dueBeforeDate: 'لا يمكن أن يسبق تاريخ الاستحقاق تاريخ الفاتورة.',
     invalidDate: 'أدخل تاريخًا صحيحًا',
     billHint: 'تُحتسب هذه الفاتورة بعد أن تؤكدها الشركة.',
     pending: 'قيد الانتظار',
