@@ -2053,9 +2053,6 @@ export interface UiStrings {
     departmentsNone: string;
     departmentOwner: string;
     departmentEmpty: string;
-    departmentsNone: string;
-    departmentOwner: string;
-    departmentEmpty: string;
     workSubtitle: string;
     workSearch: string;
     workTotal: string;
@@ -11891,9 +11888,6 @@ const en: UiStrings = {
     departmentsNone: 'No departments yet',
     departmentOwner: 'Owner',
     departmentEmpty: 'No one in this department yet',
-    departmentsNone: 'No departments yet',
-    departmentOwner: 'Owner',
-    departmentEmpty: 'No one in this department yet',
     workSubtitle: "Stay on top of your team's tasks and get things done.",
     workSearch: 'Search tasks, employees...',
     workTotal: 'Total tasks',
@@ -21145,9 +21139,6 @@ const ta: UiStrings = {
     departmentRemove: 'துறையை நீக்கவும்',
     departmentActions: 'துறை செயல்கள்',
     departmentNameError: 'தனித்துவமான துறைப் பெயரை உள்ளிடவும்.',
-    departmentsNone: 'இன்னும் துறைகள் இல்லை',
-    departmentOwner: 'உரிமையாளர்',
-    departmentEmpty: 'இந்தத் துறையில் இன்னும் யாரும் இல்லை',
     departmentsNone: 'இன்னும் துறைகள் இல்லை',
     departmentOwner: 'உரிமையாளர்',
     departmentEmpty: 'இந்தத் துறையில் இன்னும் யாரும் இல்லை',
@@ -30461,9 +30452,6 @@ const hi: UiStrings = {
     departmentsNone: 'अभी कोई विभाग नहीं',
     departmentOwner: 'मालिक',
     departmentEmpty: 'इस विभाग में अभी कोई नहीं',
-    departmentsNone: 'अभी कोई विभाग नहीं',
-    departmentOwner: 'मालिक',
-    departmentEmpty: 'इस विभाग में अभी कोई नहीं',
     workSubtitle: 'अपनी टीम के कामों पर नज़र रखें और उन्हें पूरा करें।',
     workSearch: 'काम और कर्मचारियों को खोजें...',
     workTotal: 'कुल काम',
@@ -39747,9 +39735,6 @@ const ar: UiStrings = {
     departmentRemove: 'إزالة القسم',
     departmentActions: 'إجراءات القسم',
     departmentNameError: 'أدخل اسمًا فريدًا للقسم.',
-    departmentsNone: 'لا توجد أقسام بعد',
-    departmentOwner: 'المالك',
-    departmentEmpty: 'لا أحد في هذا القسم بعد',
     departmentsNone: 'لا توجد أقسام بعد',
     departmentOwner: 'المالك',
     departmentEmpty: 'لا أحد في هذا القسم بعد',

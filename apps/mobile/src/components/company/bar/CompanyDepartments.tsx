@@ -44,9 +44,11 @@ export function CompanyDepartments({ groupId }: { groupId: string }) {
         <PlainHeader
           title={t.company.departments}
           trailing={
-            <IconButton label={t.company.departmentAdd} disabled={full} onPress={add}>
-              <Ionicons name="add" size={iconSize.xl} color={theme.color.text} />
-            </IconButton>
+            full ? undefined : (
+              <IconButton label={t.company.departmentAdd} onPress={add}>
+                <Ionicons name="add" size={iconSize.xl} color={theme.color.text} />
+              </IconButton>
+            )
           }
         />
       }
