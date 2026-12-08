@@ -8,6 +8,7 @@ import { VendorLineForm } from '@/components/company/vendors/forms';
 import { BankChangedNotice } from '@/components/company/details/DetailsCard';
 import { useCompanyCard, useBankNotice } from '@/data/companyDetails';
 import { VendorHistory } from '@/components/company/vendors/VendorHistory';
+import { StalledSyncBanner } from '@/components/SyncBanner';
 import { ListRow, SectionHeader, StandardCard } from '@/components/standard';
 import { useCompanyEntries } from '@/data/companyEntries';
 import { OrderRow } from '@/components/company/vendors/orderParts';
@@ -46,6 +47,8 @@ export function VendorHome({ groupId }: { groupId: string }) {
           showGear={false}
         />
         <DashBody>
+          {/* A refused bill or reply says why here, instead of the line silently disappearing. */}
+          <StalledSyncBanner groupId={groupId} />
           {vendor ? (
             <>
               <StandardCard style={{ gap: theme.spacing.lg }}>

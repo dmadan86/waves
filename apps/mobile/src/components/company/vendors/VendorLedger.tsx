@@ -13,6 +13,7 @@ import {
 import { Button, Screen, Text, useTheme } from '@waves/ui';
 
 import { RejectBillSheet } from '@/components/company/vendors/RejectBillSheet';
+import { StalledSyncBanner } from '@/components/SyncBanner';
 import { OrderRow } from '@/components/company/vendors/orderParts';
 import { useVendorOrders } from '@/data/companyVendorOrders';
 import { todayIso } from '@/data/personal';
@@ -285,6 +286,10 @@ export function VendorLedger({ groupId, vendorId }: { groupId: string; vendorId:
           }
         />
         <ScenicBody flush>
+          {/* A refused payment or review (OVERPAYMENT after someone else paid, say): the plain
+              sentence, retry and let-go. The queued line itself is hidden, so without this the
+              payment would just vanish from this screen. */}
+          <StalledSyncBanner groupId={groupId} />
           {vendor ? (
             <>
               <StandardCard style={{ gap: theme.spacing.md }}>
