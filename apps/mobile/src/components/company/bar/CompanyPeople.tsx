@@ -17,7 +17,6 @@ import { Text, iconSize, useTheme } from '@waves/ui';
 import { EmptyCard } from '@/components/standard';
 
 import { RolePill } from '@/components/company/dashboard/parts';
-import { withAlpha } from '@/components/company/dashboard/overviewKit';
 import { PersonAvatar } from '@/components/PersonAvatar';
 import { PersonCard, type PersonStatus } from '@/components/company/bar/PersonCard';
 import { OverflowMenu } from '@/components/OverflowMenu';
@@ -177,28 +176,6 @@ export function CompanyPeople({
   );
   const statusOf = (r: PeopleRow): PersonStatus =>
     r.former ? 'inactive' : onLeave.has(r.id) ? 'leave' : 'active';
-  const count = (s: PersonStatus) => rows.filter((r) => statusOf(r) === s).length;
-  const tiles: { icon: keyof typeof Ionicons.glyphMap; n: number; label: string; ink: string }[] = [
-    { icon: 'people-outline', n: rows.length, label: t.members, ink: theme.color.brand },
-    {
-      icon: 'checkmark-circle-outline',
-      n: count('active'),
-      label: t.company.statusActive,
-      ink: theme.color.positive,
-    },
-    {
-      icon: 'person-outline',
-      n: count('leave'),
-      label: t.company.overviewOnLeave,
-      ink: theme.color.warning,
-    },
-    {
-      icon: 'alert-circle-outline',
-      n: count('inactive'),
-      label: t.company.notEmployed,
-      ink: theme.color.textMuted,
-    },
-  ];
 
   const thread = (memberId: string): void =>
     router.push(`/group/${groupId}/company-statement?member=${memberId}`);
@@ -257,32 +234,9 @@ export function CompanyPeople({
             }
           />
         ) : null}
-        {/* Counts and search only help once there is someone to count or find. */}
+        {/* Search only helps once there is someone to find. */}
         {rows.length > 0 ? (
           <>
-            <View style={{ flexDirection: 'row', gap: 8 }}>
-              {tiles.map((x) => (
-                <View
-                  key={x.label}
-                  accessible
-                  accessibilityLabel={`${x.label}: ${x.n}`}
-                  style={{
-                    flex: 1,
-                    alignItems: 'center',
-                    gap: 2,
-                    paddingVertical: 10,
-                    borderRadius: theme.radius.md,
-                    backgroundColor: withAlpha(x.ink, 0.1),
-                  }}
-                >
-                  <Ionicons name={x.icon} size={iconSize.md} color={x.ink} />
-                  <Text style={{ fontSize: 20, lineHeight: 24, fontWeight: '800' }}>{x.n}</Text>
-                  <Text variant="micro" tone="muted" numberOfLines={1}>
-                    {x.label}
-                  </Text>
-                </View>
-              ))}
-            </View>
             <View style={{ flexDirection: 'row', alignItems: 'center', gap: 8, minHeight: 40 }}>
               <SearchToggle
                 value={query}
