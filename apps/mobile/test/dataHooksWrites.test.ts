@@ -255,6 +255,42 @@ describe('groups', () => {
       await settled();
     },
   );
+
+  it('deleting a group the server never got drops it on this phone, not on the server', async () => {
+    syncModule.isGroupUnsynced.mockResolvedValue(true);
+    const navigate = vi.fn(() => {
+      expect(syncModule.forgetUnsyncedGroup).not.toHaveBeenCalled();
+    });
+    const write = mutation<undefined, 'local' | 'server'>(() =>
+      hooks.useDeleteGroup('g-1', navigate),
+    );
+    await expect(write.mutationFn(undefined)).resolves.toBe('local');
+    expect(api.deleteGroup).not.toHaveBeenCalled();
+    await write.onSuccess?.('local');
+    expect(navigate).toHaveBeenCalledTimes(1);
+    await settled();
+    expect(syncModule.forgetUnsyncedGroup).toHaveBeenCalledWith('g-1');
+    expect(api.deleteGroup).not.toHaveBeenCalled();
+    expect(sync.forgetGroup).not.toHaveBeenCalled();
+  });
+
+  it('deletes on the server after all when the create landed between the check and the drop', async () => {
+    syncModule.isGroupUnsynced.mockResolvedValue(true);
+    syncModule.forgetUnsyncedGroup.mockResolvedValue(false);
+    const write = mutation<undefined, 'local' | 'server'>(() => hooks.useDeleteGroup('g-1'));
+    await write.mutationFn(undefined);
+    await write.onSuccess?.('local');
+    await settled();
+    expect(api.deleteGroup).toHaveBeenCalledWith('g-1');
+    expect(sync.forgetGroup).toHaveBeenCalledWith('g-1');
+  });
+
+  it('a server refusal of the delete reaches the caller instead of passing quietly', async () => {
+    api.deleteGroup.mockRejectedValueOnce(new Error('NOT_FOUND: no such group'));
+    const write = mutation<undefined, 'local' | 'server'>(() => hooks.useDeleteGroup('g-1'));
+    await expect(write.mutationFn(undefined)).rejects.toThrow(/NOT_FOUND/);
+    expect(syncModule.forgetUnsyncedGroup).not.toHaveBeenCalled();
+  });
 });
 
 describe('members', () => {

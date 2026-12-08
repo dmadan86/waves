@@ -20,7 +20,14 @@
 
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 
-import { materialiseGroups, type MirrorState, type QueuedMutation } from '@waves/core';
+import {
+  emptyMirror,
+  materialiseGroups,
+  MutationKind,
+  SyncTable,
+  type MirrorState,
+  type QueuedMutation,
+} from '@waves/core';
 
 // Hoisted so the module mocks below can close over the same handles the tests
 // poke at: the network verdict, the `sync` invocation, and the one shared
@@ -136,7 +143,7 @@ vi.mock('../src/sync/store', () => ({
   }),
 }));
 
-const { SyncEngine, groupsNoLongerMine } = await import('../src/sync/engine');
+const { SyncEngine, groupsNoLongerMine, isUnsyncedGroup } = await import('../src/sync/engine');
 
 const online = () => h.net.mockResolvedValue({ isInternetReachable: true });
 const offline = () => h.net.mockResolvedValue({ isInternetReachable: false });
@@ -930,6 +937,70 @@ describe('queue and draft controls', () => {
     await engine.discard('made-a-group');
     expect(engine.getState().queue).toEqual([]);
     expect(engine.getState().rejected).toEqual([]);
+  });
+
+  it('deletes a refused company create on this phone: the create, its queued work, nothing else', async () => {
+    online();
+    h.invoke.mockResolvedValue({
+      data: {
+        outcomes: [
+          {
+            clientMutationId: 'made-a-company',
+            status: 'rejected',
+            code: 'COMPANY_SLOT_REQUIRED',
+            message: 'COMPANY_SLOT_REQUIRED',
+          },
+        ],
+        changes: [],
+        cursors: {},
+        serverTime: 'reject',
+      },
+      error: null,
+    });
+    const engine = new SyncEngine();
+    await engine.enqueue({
+      clientMutationId: 'made-a-company',
+      kind: 'group.create' as never,
+      groupId: 'g-co',
+      clientCreatedAt: '2026-12-08T00:00:00.000Z',
+      payload: { name: 'Infyy', type: 'company', currency: 'INR' },
+    });
+    await engine.flush();
+    await engine.enqueue({
+      clientMutationId: 'rename-it',
+      kind: 'group.update' as never,
+      groupId: 'g-co',
+      clientCreatedAt: '2026-12-08T00:01:00.000Z',
+      payload: { name: 'Infyy Ltd' },
+    });
+    await engine.enqueue({
+      clientMutationId: 'elsewhere',
+      kind: 'group.update' as never,
+      groupId: 'g-other',
+      clientCreatedAt: '2026-12-08T00:02:00.000Z',
+      payload: { name: 'Flat' },
+    });
+    await engine.flush();
+    expect(await engine.isGroupUnsynced('g-co')).toBe(true);
+    expect(engine.getState().rejected.map((item) => item.groupId)).toEqual(['g-co']);
+
+    await expect(engine.forgetUnsyncedGroup('g-co')).resolves.toBe(true);
+
+    expect(engine.getState().queue.map((item) => item.clientMutationId)).toEqual(['elsewhere']);
+    expect(engine.getState().rejected).toEqual([]);
+    expect(h.disk.queue.map((item) => item.clientMutationId)).toEqual(['elsewhere']);
+    expect(groupIds(engine.getState().mirror, engine.getState().queue)).not.toContain('g-co');
+  });
+
+  it('leaves a group the server has alone: that delete is the server’s', async () => {
+    online();
+    h.invoke.mockResolvedValue({ data: discoveryResponse(), error: null });
+    const engine = new SyncEngine();
+    await engine.flush();
+
+    expect(await engine.isGroupUnsynced('g-goa')).toBe(false);
+    await expect(engine.forgetUnsyncedGroup('g-goa')).resolves.toBe(false);
+    expect(groupIds(engine.getState().mirror)).toEqual(['g-goa']);
   });
 
   it('sends what a discarded mutation was blocking, without waiting for the poll', async () => {
@@ -1729,5 +1800,34 @@ describe('a bill the server split without someone who had left', () => {
     h.invoke.mockResolvedValue(answer('duplicate'));
     await engine.flush();
     expect(told).toHaveBeenCalledTimes(1);
+  });
+});
+
+describe('isUnsyncedGroup', () => {
+  const queued = (kind: MutationKind, groupId: string): QueuedMutation =>
+    ({ clientMutationId: `${kind}-${groupId}`, kind, groupId }) as unknown as QueuedMutation;
+
+  it('is a group whose create is queued and whose row the server never sent', () => {
+    expect(isUnsyncedGroup(emptyMirror(), [queued(MutationKind.GroupCreate, 'g-1')], 'g-1')).toBe(
+      true,
+    );
+  });
+
+  it('is not a group the server has sent, even with its create still queued', () => {
+    const mirror = emptyMirror();
+    (mirror.tables as Record<string, Record<string, unknown>>)[SyncTable.Groups] = {
+      'g-1': { id: 'g-1' },
+    };
+    expect(isUnsyncedGroup(mirror, [queued(MutationKind.GroupCreate, 'g-1')], 'g-1')).toBe(false);
+  });
+
+  it('is not a group with only edits queued, or another group’s create', () => {
+    expect(isUnsyncedGroup(emptyMirror(), [queued(MutationKind.GroupUpdate, 'g-1')], 'g-1')).toBe(
+      false,
+    );
+    expect(isUnsyncedGroup(emptyMirror(), [queued(MutationKind.GroupCreate, 'g-2')], 'g-1')).toBe(
+      false,
+    );
+    expect(isUnsyncedGroup(emptyMirror(), [queued(MutationKind.GroupCreate, '')], '')).toBe(false);
   });
 });

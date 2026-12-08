@@ -118,7 +118,7 @@ export interface CapturedQuery {
 /** What `useMutation` was called with — the test drives it directly. */
 export interface CapturedMutation<I = unknown, O = unknown> {
   mutationFn: (input: I) => Promise<O>;
-  onSuccess?: () => unknown;
+  onSuccess?: (data?: O) => unknown;
 }
 
 export const fakeReactQuery = {
@@ -144,6 +144,8 @@ export const sync = {
 export const syncModule = {
   lastSyncedAt: null as string | null,
   engineFlush: vi.fn((_options?: unknown) => Promise.resolve()),
+  isGroupUnsynced: vi.fn((_groupId: string) => Promise.resolve(false)),
+  forgetUnsyncedGroup: vi.fn((_groupId: string) => Promise.resolve(true)),
 };
 
 export const fakeSync = {
@@ -152,6 +154,8 @@ export const fakeSync = {
   syncEngine: {
     flush: (options?: unknown) => syncModule.engineFlush(options),
     getState: () => ({ mirror: sync.mirror, queue: sync.queue }),
+    isGroupUnsynced: (groupId: string) => syncModule.isGroupUnsynced(groupId),
+    forgetUnsyncedGroup: (groupId: string) => syncModule.forgetUnsyncedGroup(groupId),
   },
 };
 
@@ -169,6 +173,10 @@ export function resetSync(): void {
   syncModule.lastSyncedAt = null;
   syncModule.engineFlush.mockReset();
   syncModule.engineFlush.mockImplementation(() => Promise.resolve());
+  syncModule.isGroupUnsynced.mockReset();
+  syncModule.isGroupUnsynced.mockImplementation(() => Promise.resolve(false));
+  syncModule.forgetUnsyncedGroup.mockReset();
+  syncModule.forgetUnsyncedGroup.mockImplementation(() => Promise.resolve(true));
   query.state = { data: undefined, isFetching: false, dataUpdatedAt: 0, refetch: vi.fn() };
   query.client.invalidateQueries.mockClear();
 }

@@ -193,6 +193,21 @@ export function SyncStatusIcon({
   );
 }
 
+/**
+ * The group's banner, only when one of its changes needs a person: refused,
+ * stopped retrying, or waiting on two-step. The same rule the group ledger uses
+ * (`stalledHere` in group/[id]/index.tsx), for screens without that ledger: a
+ * company, whose own create could be refused with nothing on screen saying so.
+ */
+export function StalledSyncBanner({ groupId }: { groupId: string }) {
+  const { queue, rejected, twoStepRequired } = useSync();
+  const stalled =
+    twoStepRequired.includes(groupId) ||
+    rejected.some((item) => item.groupId === groupId) ||
+    deadLettered(pendingMutations(queue).filter((item) => item.groupId === groupId)).length > 0;
+  return stalled ? <SyncBanner groupId={groupId} /> : null;
+}
+
 export function SyncBanner({ groupId }: { groupId?: string }) {
   const theme = useTheme();
   const { t, locale, language } = useStrings();

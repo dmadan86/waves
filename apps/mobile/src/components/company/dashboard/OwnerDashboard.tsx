@@ -26,6 +26,7 @@ import { WorkingCapitalCard } from '@/components/company/dashboard/WorkingCapita
 import { OverviewTop } from '@/components/company/dashboard/OverviewTop';
 import { OverviewUpcoming } from '@/components/company/dashboard/OverviewUpcoming';
 import { UpcomingTimeOff } from '@/components/company/UpcomingTimeOff';
+import { StalledSyncBanner } from '@/components/SyncBanner';
 import { VoiceAddedStrip } from '@/components/VoiceAddedStrip';
 import { useCompanyEntries } from '@/data/companyEntries';
 import { useStrings } from '@/i18n';
@@ -46,7 +47,9 @@ export function OwnerDashboard({ groupId }: { groupId: string }) {
         { icon: 'grid-outline', label: t.company.ovEditLayout, onPress: () => setEditing(true) },
       ]}
     >
-      <View style={{ paddingHorizontal: 16 }}>
+      <View style={{ paddingHorizontal: 16, gap: 8 }}>
+        {/* A refused change (the company's own create, say) with its retry and discard. */}
+        <StalledSyncBanner groupId={groupId} />
         <VoiceAddedStrip groupId={groupId} />
       </View>
       {editing ? (
