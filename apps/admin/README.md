@@ -55,7 +55,7 @@ description, a note, a display name or a payment handle.
 | `waves_admin_geo`                                     | Counts per country                                   |
 | `waves_admin_money`                                   | Volume per currency, never converted                 |
 | `waves_admin_ai_cost`                                 | The receipt pipeline's bill (ADR-008/011)            |
-| `waves_admin_logins`                                  | People who started a session, per day               |
+| `waves_admin_logins`                                  | People who started a session, per day                |
 | `waves_admin_users`                                   | The signup directory, one page at a time             |
 | `waves_admin_flag_results`                            | People and behaviour per experiment arm              |
 | `waves_admin_campaign_*`                              | Funnel, revenue and email status per campaign        |
