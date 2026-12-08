@@ -979,7 +979,7 @@ export class SyncEngine {
       if (response.companyVisible || response.calendarVisible) {
         // A gated company reads as empty to RLS: its cached data must stay.
         // A task the viewer only helps on is assigned to someone they cannot see: it must stay.
-        const viewer = (await backend.auth.getSession().catch(() => null))?.data.session?.user.id;
+        const viewer = await signedInProfileId();
         const purged = purgeCompanyInvisible(
           this.state.mirror,
           withoutGroups(response.companyVisible ?? {}, gated),
@@ -1301,4 +1301,17 @@ export function groupsNoLongerMine(
     (groupId) =>
       !mine.has(groupId) && !(queued.has(groupId) && !((mirror.cursors[groupId] ?? 0) > 0)),
   );
+}
+
+/**
+ * The signed-in profile id, or undefined. Never throws: a sync must not fail because the session
+ * could not be read (no auth client, a storage error), it only skips what needs the viewer.
+ */
+async function signedInProfileId(): Promise<string | undefined> {
+  try {
+    const { data } = await backend.auth.getSession();
+    return data.session?.user.id;
+  } catch {
+    return undefined;
+  }
 }
