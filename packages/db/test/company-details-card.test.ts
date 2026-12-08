@@ -53,7 +53,7 @@ const card = (extra: Record<string, unknown> = {}) => ({
   address: '1 Main Rd',
   phone: '+919999999999',
   email: 'a@b.co',
-  gstin: '29ABCDE1234F1Z5',
+  gstin: '29ABCDE1234F1ZW',
   note: 'hi',
   ...extra,
 });
@@ -114,7 +114,7 @@ describe('company card: bank and PAN never reach an employee', () => {
       expect(await rows(3, 'SELECT * FROM company_details_secure')).toEqual([]);
       const pub = (await rows(3, 'SELECT * FROM company_details'))[0];
       expect(JSON.stringify(pub)).not.toMatch(/123456785678|HDFC0001234|ravi@okhdfc|PQRST6789U/);
-      expect(pub.gstin).toBe('29ABCDE1234F1Z5');
+      expect(pub.gstin).toBe('29ABCDE1234F1ZW');
       expect(pub.updated_by_name).toBeDefined();
     }));
 
@@ -204,6 +204,8 @@ describe('validation and blocking', () => {
   it.each([
     ['ifsc', 'HDFC1001234'],
     ['gstin', '29ABCDE1234F1Z'],
+    ['gstin', '29ABCDE1234F1Z5'], // right shape, wrong check character
+    ['gstin', '39ABCDE1234F1ZW'], // no such state
     ['pan', 'ABCD1234EF'],
     ['upi', 'no-at-sign'],
     ['email', 'nope'],

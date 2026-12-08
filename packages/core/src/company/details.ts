@@ -5,6 +5,7 @@
  */
 
 import { isValidVpa } from '../settlement/apply';
+import { validateGstin } from './gstin';
 
 export const DETAIL_KEYS = [
   'bankName',
@@ -52,7 +53,8 @@ const RULES: Readonly<Partial<Record<DetailKey, (v: string) => boolean>>> = {
   address: (v) => v.length <= 300,
   phone: (v) => v.length <= 32 && /^[+0-9()\-.\s]{3,}$/.test(v),
   email: (v) => v.length <= 120 && /^[^@\s]+@[^@\s]+\.[^@\s]+$/.test(v),
-  gstin: (v) => /^[0-9A-Z]{15}$/.test(v),
+  // The same check an expense claim's GSTIN gets: state code and check character, not only the shape.
+  gstin: (v) => validateGstin(v),
   note: (v) => v.length <= NOTE_MAX,
 };
 

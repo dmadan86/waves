@@ -53,7 +53,7 @@ describe('details card', () => {
     );
     const ok = cleanDetails({
       ifsc: 'HDFC0001234',
-      gstin: '29ABCDE1234F1Z5',
+      gstin: '29ABCDE1234F1ZW',
       pan: 'ABCDE1234F',
       upi: 'ravi@okhdfc',
       email: 'a@b.co',
@@ -61,6 +61,15 @@ describe('details card', () => {
       bankAccount: '123456785678',
     });
     expect(invalidDetailKeys(ok)).toEqual([]);
+  });
+
+  it('checks a GSTIN like an expense claim does: state code and check character', () => {
+    const flagged = (gstin: string) => invalidDetailKeys(cleanDetails({ gstin })).includes('gstin');
+    expect(flagged('29ABCDE1234F1ZW')).toBe(false);
+    expect(flagged('29abcde1234f1zw')).toBe(false);
+    expect(flagged('29ABCDE1234F1Z5')).toBe(true); // right shape, wrong check character
+    expect(flagged('39ABCDE1234F1ZW')).toBe(true); // no such state
+    expect(flagged('ABCDEFGHIJKLMNO')).toBe(true);
   });
 
   it('shares full values as plain text, skipping empty fields', () => {
