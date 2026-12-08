@@ -25,6 +25,8 @@ export interface OtaDeps {
   getText: (key: string) => Promise<string | null>;
   /** Adoption log. Never awaited; a failure must not touch the response. */
   record?: (check: OtaCheckin) => Promise<void>;
+  /** Keeps the worker alive until the log settles (`EdgeRuntime.waitUntil`). */
+  waitUntil?: (work: Promise<unknown>) => void;
 }
 
 /** What one manifest check tells us. The caller of `record` hashes `clientId`; it is never stored raw. */
@@ -135,22 +137,25 @@ export async function handleOta(request: Request, deps: OtaDeps): Promise<Respon
             createdAt?: unknown;
           });
     const str = (v: unknown) => (typeof v === 'string' ? v : null);
+    // Stored lowercase: the update match below is case-insensitive, and so is the admin count.
+    const lower = (v: string | null) => v?.toLowerCase() ?? null;
     const clientId = request.headers.get('eas-client-id');
     if (deps.record && clientId) {
       try {
-        deps
+        const recording = deps
           .record({
             clientId,
             platform,
             runtime,
             channel,
-            currentUpdateId: str(request.headers.get('expo-current-update-id')),
-            embeddedUpdateId: str(request.headers.get('expo-embedded-update-id')),
+            currentUpdateId: lower(request.headers.get('expo-current-update-id')),
+            embeddedUpdateId: lower(request.headers.get('expo-embedded-update-id')),
             latestUpdateId: str(pointer?.updateId),
             latestMessage: str(pointer?.message),
             latestCreatedAt: str(pointer?.createdAt),
           })
           .catch(() => {});
+        deps.waitUntil?.(recording);
       } catch {
         // best effort: the answer below never depends on the log
       }

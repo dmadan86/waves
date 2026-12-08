@@ -83,4 +83,33 @@ describe('ota adoption log', () => {
       expect(await response.text()).toContain(MANIFEST);
     }
   });
+
+  it('records update ids in lowercase, the way the handler compares them', async () => {
+    const seen: OtaCheckin[] = [];
+    await ask(
+      {
+        getText,
+        record: (c) => {
+          seen.push(c);
+          return Promise.resolve();
+        },
+      },
+      { 'expo-current-update-id': 'ABC-Cur', 'expo-embedded-update-id': 'EMB' },
+    );
+    expect(seen[0]?.currentUpdateId).toBe('abc-cur');
+    expect(seen[0]?.embeddedUpdateId).toBe('emb');
+  });
+
+  it('hands the pending log to waitUntil without awaiting it', async () => {
+    const kept: Promise<unknown>[] = [];
+    let settle: () => void = () => {};
+    const pending = new Promise<void>((resolve) => {
+      settle = resolve;
+    });
+    const response = await ask({ getText, record: () => pending, waitUntil: (p) => kept.push(p) });
+    expect(response.status).toBe(200);
+    expect(kept).toHaveLength(1);
+    settle();
+    await kept[0];
+  });
 });

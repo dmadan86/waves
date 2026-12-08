@@ -4,13 +4,15 @@
  * session. It only reads the OTA bucket; the logic is in `handler.ts`.
  */
 
-import { asService, serveWithCors } from '../_shared/auth.ts';
+import { asService, keepAlive, serveWithCors } from '../_shared/auth.ts';
 import { otaR2 } from '../_shared/r2.ts';
 import { clientHash } from './clientHash.ts';
 import { handleOta } from './handler.ts';
 
 serveWithCors((request) =>
   handleOta(request, {
+    // The log is never awaited on the response path; this keeps the isolate up until it lands.
+    waitUntil: keepAlive,
     async record(c) {
       // The raw client id is hashed here and never leaves this function.
       await asService().rpc('waves_record_ota_checkin', {

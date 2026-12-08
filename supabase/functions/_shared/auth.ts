@@ -160,7 +160,7 @@ export async function errorResponse(
  * would drop a report still in flight. Supabase's runtime exposes `waitUntil`
  * for exactly this; elsewhere the promise is simply left to settle.
  */
-function keepAlive(work: Promise<unknown>): void {
+export function keepAlive(work: Promise<unknown>): void {
   const runtime = (globalThis as { EdgeRuntime?: { waitUntil?: (p: Promise<unknown>) => void } })
     .EdgeRuntime;
   if (runtime?.waitUntil) runtime.waitUntil(work);

@@ -80,4 +80,31 @@ describe('OTA adoption counting', () => {
     expect(g.latest).toBeNull();
     expect([g.onLatest, g.onEmbedded, g.onOlder]).toEqual([0, 1, 0]);
   });
+
+  it('matches update ids case-insensitively, like the ota handler', () => {
+    const UUID = '11111111-2222-4333-8444-555555555555';
+    const [g] = summarise(
+      [
+        row('a', UUID.toUpperCase(), '2026-12-08T01:00:00Z', { latest_update_id: UUID }),
+        row('b', UUID, '2026-12-08T01:00:00Z', { latest_update_id: UUID.toUpperCase() }),
+      ],
+      NOW,
+    );
+    expect(g.latest?.id).toBe(UUID);
+    expect([g.onLatest, g.onEmbedded, g.onOlder]).toEqual([2, 0, 0]);
+    expect(g.updates.map((u) => [u.id, u.running])).toEqual([[UUID, 2]]);
+  });
+
+  it('lists an update installs still run after no check reports it as latest', () => {
+    const [g] = summarise(
+      [row('a', NEW, '2026-12-08T01:00:00Z'), row('b', OLD, '2026-12-08T01:00:00Z')],
+      NOW,
+    );
+    expect(g.latest?.id).toBe(NEW);
+    expect(g.onOlder).toBe(1);
+    expect(g.updates).toEqual([
+      { id: NEW, message: 'fix lists', createdAt: '2026-12-07T10:00:00Z', running: 1 },
+      { id: OLD, message: null, createdAt: null, running: 1 },
+    ]);
+  });
 });
