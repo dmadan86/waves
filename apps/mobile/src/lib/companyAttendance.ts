@@ -1,4 +1,5 @@
 import type { AttendanceStatus, MirrorAttendance } from '@/data/companyWorkday';
+import { isoDate } from '@/lib/expenseDay';
 
 export function attendanceCounts(rows: readonly MirrorAttendance[]) {
   return rows.reduce(
@@ -8,6 +9,15 @@ export function attendanceCounts(rows: readonly MirrorAttendance[]) {
     },
     { present: 0, half: 0, absent: 0 },
   );
+}
+
+/**
+ * The day a date picker's answer means. The picker returns the tapped day in the phone's own time,
+ * so it is read in local time: through UTC, a phone east of UTC+12 (New Zealand in summer, Tonga,
+ * Samoa) got the day before the one tapped.
+ */
+export function pickedDay(picked: Date): string {
+  return isoDate(picked);
 }
 
 export function weekDays(iso: string): string[] {

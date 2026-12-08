@@ -73,3 +73,18 @@ describe('yesterday deltas', () => {
     expect(matchesStatus('present', 'unmarked')).toBe(false);
   });
 });
+
+describe('pickedDay', () => {
+  it('keeps the day the person tapped east of UTC+12 (New Zealand summer)', async () => {
+    const before = process.env.TZ;
+    process.env.TZ = 'Pacific/Auckland';
+    try {
+      const { pickedDay } = await import('../src/lib/companyAttendance');
+      // The picker hands back the tapped day at the time of its starting value (local noon).
+      const tapped = new Date(2026, 11, 9, 12, 0, 0);
+      expect(pickedDay(tapped)).toBe('2026-12-09');
+    } finally {
+      process.env.TZ = before;
+    }
+  });
+});

@@ -33,7 +33,7 @@ import { useBottomClearance } from '@/lib/clearance';
 import { useDialog } from '@/lib/dialog';
 import { router } from '@/lib/navigation';
 import type { MenuAnchor } from '@/components/SortMenu';
-import { matchesStatus, weekDays } from '@/lib/companyAttendance';
+import { matchesStatus, pickedDay, weekDays } from '@/lib/companyAttendance';
 import { AttendanceRow } from './AttendanceRow';
 import { withAlpha } from '@/components/company/dashboard/overviewKit';
 import { AttendanceToolbar } from './AttendanceToolbar';
@@ -248,7 +248,7 @@ export default function AttendanceView({
           maximumDate: new Date(`${today}T23:59:59`),
           mode: 'date',
           onChange: (event, d) => {
-            if (event.type === 'set' && d) setDate(d.toISOString().slice(0, 10));
+            if (event.type === 'set' && d) setDate(pickedDay(d));
           },
         })
       : setDateOpen(true);
@@ -750,7 +750,7 @@ export default function AttendanceView({
             mode="date"
             display="inline"
             onChange={(_, d) => {
-              if (d) setDate(d.toISOString().slice(0, 10));
+              if (d) setDate(pickedDay(d));
               setDateOpen(false);
             }}
           />
