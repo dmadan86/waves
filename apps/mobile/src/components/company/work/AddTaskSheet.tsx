@@ -370,7 +370,10 @@ export function AddTaskSheet({
                 <Text numberOfLines={1} style={{ flex: 1 }}>
                   {picked.length === 1 && picked[0]
                     ? displayName(picked[0])
-                    : plural(locale, picked.length, t.company.taskPeople)}
+                    : picked.length === 0
+                      ? // "Nobody", as the helpers field says, not "0 people".
+                        t.company.taskHelpersNone
+                      : plural(locale, picked.length, t.company.taskPeople)}
                 </Text>
                 <Ionicons
                   name={directionalIcon('chevron-forward')}

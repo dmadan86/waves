@@ -16,7 +16,7 @@ import {
   type WorkMode,
   type WorkSection,
 } from '@/lib/companyWork';
-import { useStrings } from '@/i18n';
+import { plural, useStrings } from '@/i18n';
 import { companyInk } from '@/components/company/ink';
 
 function TaskRow({
@@ -354,7 +354,7 @@ export function WorkTaskSections({
           }}
         >
           <Text variant="micro" style={{ color: theme.color.brand, fontWeight: '700' }}>
-            {t.company.workTasksN.replace('{n}', String(section.tasks.length))}
+            {plural(locale, section.tasks.length, t.company.tasksCount)}
           </Text>
         </View>
       </View>
