@@ -7237,6 +7237,9 @@ export interface UiStrings {
     joinGroup: string;
     joinCompanyLine: string;
     joinCompany: string;
+    /** Join screen, for someone already in it: the button opens it instead. */
+    joinOpenCompany: string;
+    joinOpenGroup: string;
     joinCompanyAddTitle: string;
     joinCompanyAddBody: string;
     joinCompanyPrivateTitle: string;
@@ -16636,6 +16639,8 @@ const en: UiStrings = {
     joinGroup: 'Join this group',
     joinCompanyLine: "Your team's business on Waves",
     joinCompany: 'Join this business',
+    joinOpenCompany: 'Open business',
+    joinOpenGroup: 'Open group',
     joinCompanyAddTitle: 'Add entries',
     joinCompanyAddBody: 'Expenses, leave and work',
     joinCompanyPrivateTitle: 'Private',
@@ -25997,6 +26002,8 @@ const ta: UiStrings = {
     joinGroup: 'இந்தக் குழுவில் சேர்',
     joinCompanyLine: 'Waves-ல் உங்கள் குழுவின் வணிகம்',
     joinCompany: 'இந்த வணிகத்தில் சேரவும்',
+    joinOpenCompany: 'வணிகத்தைத் திற',
+    joinOpenGroup: 'குழுவைத் திற',
     joinCompanyAddTitle: 'பதிவுகளைச் சேர்க்கவும்',
     joinCompanyAddBody: 'செலவு, விடுப்பு, வேலை',
     joinCompanyPrivateTitle: 'தனிப்பட்டது',
@@ -35289,6 +35296,8 @@ const hi: UiStrings = {
     joinGroup: 'इस ग्रुप में जुड़ें',
     joinCompanyLine: 'Waves पर आपकी टीम का बिज़नेस',
     joinCompany: 'इस बिज़नेस से जुड़ें',
+    joinOpenCompany: 'बिज़नेस खोलें',
+    joinOpenGroup: 'ग्रुप खोलें',
     joinCompanyAddTitle: 'एंट्री जोड़ें',
     joinCompanyAddBody: 'खर्च, छुट्टी और काम',
     joinCompanyPrivateTitle: 'निजी',
@@ -45010,6 +45019,8 @@ const ar: UiStrings = {
     joinGroup: 'انضم إلى هذه المجموعة',
     joinCompanyLine: 'منشأة فريقك على Waves',
     joinCompany: 'انضم إلى هذه المنشأة',
+    joinOpenCompany: 'فتح المنشأة',
+    joinOpenGroup: 'فتح المجموعة',
     joinCompanyAddTitle: 'أضف إدخالات',
     joinCompanyAddBody: 'مصروفات وإجازات وعمل',
     joinCompanyPrivateTitle: 'خاص',
