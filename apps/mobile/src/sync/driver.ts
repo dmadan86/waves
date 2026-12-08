@@ -510,27 +510,51 @@ class SqliteStore implements LocalStore {
     );
   }
 
+  private async insertQueued(
+    database: SQLite.SQLiteDatabase,
+    key: Awaited<ReturnType<typeof loadKey>>,
+    mutations: readonly QueuedMutation[],
+    verb: 'INSERT' | 'INSERT OR REPLACE',
+  ): Promise<void> {
+    // Compiled once for the whole queue, as `putRows` does.
+    const insert = await database.prepareAsync(
+      `${verb} INTO pending_mutations (client_mutation_id, seq, json) VALUES (?, ?, ?)`,
+    );
+    try {
+      for (const mutation of mutations) {
+        await insert.executeAsync([
+          mutation.clientMutationId,
+          mutation.seq,
+          encryptWith(
+            key,
+            JSON.stringify(mutation),
+            queueAad(mutation.clientMutationId, mutation.seq),
+          ),
+        ]);
+      }
+    } finally {
+      // A failing finalize must not replace the insert error; the rollback is what matters.
+      await insert.finalizeAsync().catch(() => undefined);
+    }
+  }
+
   writeQueue(queue: readonly QueuedMutation[]): Promise<void> {
     return this.serial.run(async () => {
       const database = await this.db();
       const key = await loadKey();
       await database.withTransactionAsync(async () => {
         await this.clearQueueRows(database);
-        for (const mutation of queue) {
-          await database.runAsync(
-            `INSERT INTO pending_mutations (client_mutation_id, seq, json) VALUES (?, ?, ?)`,
-            [
-              mutation.clientMutationId,
-              mutation.seq,
-              encryptWith(
-                key,
-                JSON.stringify(mutation),
-                queueAad(mutation.clientMutationId, mutation.seq),
-              ),
-            ],
-          );
-        }
+        await this.insertQueued(database, key, queue, 'INSERT');
       });
+    });
+  }
+
+  /** A plain enqueue: one row at the end (highest seq, which `readQueue` orders by). Folds and reorders use `writeQueue`. */
+  appendQueue(mutation: QueuedMutation): Promise<void> {
+    return this.serial.run(async () => {
+      const database = await this.db();
+      const key = await loadKey();
+      await this.insertQueued(database, key, [mutation], 'INSERT OR REPLACE');
     });
   }
 

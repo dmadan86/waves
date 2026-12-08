@@ -181,6 +181,13 @@ class AsyncStorageStore implements LocalStore {
     return this.serial.run(() => AsyncStorage.setItem(WEB_KEYS.queue, JSON.stringify(queue)));
   }
 
+  appendQueue(mutation: QueuedMutation): Promise<void> {
+    return this.serial.run(async () => {
+      const queue = await this.read<QueuedMutation[]>(WEB_KEYS.queue, []);
+      await AsyncStorage.setItem(WEB_KEYS.queue, JSON.stringify([...queue, mutation]));
+    });
+  }
+
   /** Unlocked on purpose: every caller already holds the lock. */
   private drafts(): Promise<Record<string, { value: unknown; savedAt: string }>> {
     return this.read<Record<string, { value: unknown; savedAt: string }>>(WEB_KEYS.drafts, {});
