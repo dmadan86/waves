@@ -757,9 +757,9 @@ export function formatCompanyStatement(
       : []),
     '',
     statement.side === 'company_owes'
-      ? `Company owes ${options.employee}: ${money(statement.closing)}`
+      ? `Business owes ${options.employee}: ${money(statement.closing)}`
       : statement.side === 'employee_owes'
-        ? `${options.employee} owes the company: ${money(-statement.closing)}`
+        ? `${options.employee} owes the business: ${money(-statement.closing)}`
         : 'Settled',
   ];
   return lines.join('\n');

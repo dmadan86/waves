@@ -3,7 +3,7 @@ import { ogCard, ogSize } from '@/lib/og-card';
 
 export const size = ogSize;
 export const contentType = 'image/png';
-export const alt = 'Waves for companies';
+export const alt = 'Waves for business';
 
 export default async function OpengraphImage() {
   const p = (await getDictionary('en')).companiesPage;

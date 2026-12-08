@@ -882,7 +882,7 @@ export async function listUsers(params: {
         'created_by',
         rows.map((r) => r.id),
       );
-    if (groupsError) throw new Error(`counting companies failed: ${groupsError.message}`);
+    if (groupsError) throw new Error(`counting businesses failed: ${groupsError.message}`);
     for (const g of groups ?? []) {
       const by = g.created_by as string;
       created.set(by, (created.get(by) ?? 0) + 1);
@@ -1896,7 +1896,7 @@ export function isCompanyId(id: string): boolean {
   return UUID.test(id);
 }
 function companyId(id: string): string {
-  if (!isCompanyId(id)) throw new Error('That is not a company id.');
+  if (!isCompanyId(id)) throw new Error('That is not a business id.');
   return id;
 }
 
@@ -1938,7 +1938,7 @@ export async function companyStorage(id: string): Promise<CompanyStorage> {
   const row = await companyJson<CompanyStorage>('waves_admin_company_storage', {
     p_group_id: companyId(id),
   });
-  if (!row) throw new Error('Company storage was not returned.');
+  if (!row) throw new Error('Business storage was not returned.');
   return row;
 }
 /** `megabytes` null resets the company to the free default. */
@@ -1995,7 +1995,7 @@ export async function companyRecords(id: string): Promise<CompanyRecords> {
   const records = await companyJson<CompanyRecords>('waves_admin_company_records', {
     p_group_id: companyId(id),
   });
-  if (!records) throw new Error('Company records were not returned.');
+  if (!records) throw new Error('Business records were not returned.');
   return records;
 }
 export async function exportCompany(id: string): Promise<CompanyModerationFile> {
@@ -2003,7 +2003,7 @@ export async function exportCompany(id: string): Promise<CompanyModerationFile> 
   const file = await companyJson<CompanyModerationFile>('waves_admin_company_export', {
     p_group_id: companyId(id),
   });
-  if (!file) throw new Error('Company moderation file was not returned.');
+  if (!file) throw new Error('Business moderation file was not returned.');
   return file;
 }
 

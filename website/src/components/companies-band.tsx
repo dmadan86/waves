@@ -5,10 +5,10 @@ import { Check } from './icons';
 import { Button, Kicker } from './ui';
 
 /**
- * "Waves for companies" — the home page's pointer to /companies. Short on
+ * "Waves for business" — the home page's pointer to /business. Short on
  * purpose: one promise, three points, honest availability, and the drawn
  * approval card that plays while it is on screen. Everything it says is stated
- * in full on /companies.
+ * in full on /business.
  */
 export function CompaniesBand({
   t,
@@ -42,7 +42,7 @@ export function CompaniesBand({
                 ))}
               </ul>
               <div className="mt-5 flex flex-wrap items-center gap-x-4 gap-y-2">
-                <Button href={`/${locale}/companies`} size="lg">
+                <Button href={`/${locale}/business`} size="lg">
                   {t.cta}
                 </Button>
                 <p className="text-[0.8rem] text-ink-3">{t.availability}</p>

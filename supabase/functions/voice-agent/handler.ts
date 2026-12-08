@@ -410,7 +410,7 @@ export async function handleVoiceAgent(request: Request, realDeps: Deps): Promis
     // refunded below), and the app reads the sentence on the phone, where a
     // spoken expense becomes the speaker's own company entry.
     if (loaded.companyLaunch && !body.savedExpense) {
-      throw unavailable('Company voice is read on the phone');
+      throw unavailable('Business voice is read on the phone');
     }
     // A follow-up turn is read against the expense just saved (never cached:
     // the cached context is shared across requests).

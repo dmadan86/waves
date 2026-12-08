@@ -37,9 +37,9 @@ export interface B513 {
 
 export const b513: Localized<B513> = {
   en: {
-    reportCompany: 'Report this company',
+    reportCompany: 'Report this business',
     reportBody:
-      'Tell us what is wrong. Waves reviews every report. The company is not told who reported it.',
+      'Tell us what is wrong. Waves reviews every report. The business is not told who reported it.',
     reportFraud: 'Fraud',
     reportIllegal: 'Illegal activity',
     reportHarassment: 'Harassment',
@@ -53,7 +53,7 @@ export const b513: Localized<B513> = {
     cancel: 'Cancel',
     removeLogin: 'Remove login',
     removeLoginBody:
-      '{name} will lose access to this company. Their bills and payments stay in the company history. A new invite can bring them back.',
+      '{name} will lose access to this business. Their bills and payments stay in the business history. A new invite can bring them back.',
     removeConfirmTitle: 'Remove {name}?',
     removedToast: '{name} removed',
     removeAdminOnly: 'Only the owner can remove a login.',
@@ -71,9 +71,9 @@ export const b513: Localized<B513> = {
     makeReport: 'Make report',
   },
   ta: {
-    reportCompany: 'இந்த நிறுவனத்தைப் புகாரளி',
+    reportCompany: 'இந்த வணிகத்தைப் புகாரளி',
     reportBody:
-      'என்ன தவறு என்று சொல்லுங்கள். Waves ஒவ்வொரு புகாரையும் பரிசீலிக்கும். யார் புகாரளித்தார் என்பது நிறுவனத்துக்குத் தெரியாது.',
+      'என்ன தவறு என்று சொல்லுங்கள். Waves ஒவ்வொரு புகாரையும் பரிசீலிக்கும். யார் புகாரளித்தார் என்பது வணிகத்துக்குத் தெரியாது.',
     reportFraud: 'மோசடி',
     reportIllegal: 'சட்டவிரோத செயல்',
     reportHarassment: 'துன்புறுத்தல்',
@@ -87,7 +87,7 @@ export const b513: Localized<B513> = {
     cancel: 'ரத்து',
     removeLogin: 'உள்நுழைவை நீக்கு',
     removeLoginBody:
-      '{name} இந்த நிறுவனத்தின் அணுகலை இழப்பார். அவர்களின் பில்களும் கட்டணங்களும் நிறுவன வரலாற்றில் இருக்கும். புதிய அழைப்பு அவர்களை மீண்டும் சேர்க்கலாம்.',
+      '{name} இந்த வணிகத்தின் அணுகலை இழப்பார். அவர்களின் பில்களும் கட்டணங்களும் வணிக வரலாற்றில் இருக்கும். புதிய அழைப்பு அவர்களை மீண்டும் சேர்க்கலாம்.',
     removeConfirmTitle: '{name} ஐ நீக்கவா?',
     removedToast: '{name} நீக்கப்பட்டார்',
     removeAdminOnly: 'உரிமையாளர் மட்டுமே உள்நுழைவை நீக்க முடியும்.',

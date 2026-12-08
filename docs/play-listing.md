@@ -59,7 +59,7 @@ A separate Personal space for your income, spending, budgets and loans. Nothing 
 • Loans with their payments, plus investments and rental income
 
 SMALL TEAMS AND BUSINESSES
-Companies mode puts what shops, clinics and workshops keep in notebooks on one phone.
+Business mode puts what shops, clinics and workshops keep in notebooks on one phone.
 
 • Attendance, tasks and leave
 • Wages, advances and daily allowance, with a pay history for each person
@@ -187,8 +187,8 @@ the person connects them and approves it; Play treats that as user-initiated, no
 "Shared". The Apple Watch app and home-screen widgets add no collection: the widgets
 hold no data and the watch link goes phone to watch, not through our servers.
 "Ask about your spending" (Pro) sends an aggregate digest through OpenRouter and stores
-nothing, like the other AI features. Company workspaces hold employee records (names,
-attendance, leave, wages) that the company owner enters: covered by Name, Other
+nothing, like the other AI features. Business workspaces hold employee records (names,
+attendance, leave, wages) that the business owner enters: covered by Name, Other
 financial info and Other user-generated content above.
 
 ### Financial info — the extra questions

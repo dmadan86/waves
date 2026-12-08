@@ -24,7 +24,7 @@ export default async function Records({ params }: { params: Promise<{ id: string
         title={`${detail.facts.name} · Records`}
         actions={
           <a className="btn btn-quiet" href={`/companies/${id}`}>
-            Back to company
+            Back to business
           </a>
         }
       />
@@ -32,7 +32,7 @@ export default async function Records({ params }: { params: Promise<{ id: string
         <Card bare>
           <Empty title="A written reason is required">
             Open records with an investigation reason from the{' '}
-            <a href={`/companies/${id}`}>company page</a>. Access lasts one hour.
+            <a href={`/companies/${id}`}>business page</a>. Access lasts one hour.
           </Empty>
         </Card>
       ) : (
@@ -47,7 +47,7 @@ export default async function Records({ params }: { params: Promise<{ id: string
               {records.entries.length ? (
                 <TableScroll>
                   <table>
-                    <caption className="sr-only">Company entries, read-only</caption>
+                    <caption className="sr-only">Business entries, read-only</caption>
                     <thead>
                       <tr>
                         {[
@@ -58,7 +58,7 @@ export default async function Records({ params }: { params: Promise<{ id: string
                           'Amount',
                           'Vendor',
                           'Invoice',
-                          'Paid by company',
+                          'Paid by business',
                           'Status',
                           'Note',
                           'Photos',

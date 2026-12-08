@@ -786,7 +786,7 @@ function keepToPersonalGroups(server: McpServer, supabase: SupabaseClient): () =
         if (error) return fail(error.message);
         if ([data ?? []].flat().some((g) => (g as { type?: string }).type === 'company')) {
           return fail(
-            'That is a company. Company work uses the company_* tools with the company id.',
+            'That is a business. Business work uses the company_* tools with the business id.',
           );
         }
       }
