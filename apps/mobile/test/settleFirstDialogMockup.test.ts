@@ -75,7 +75,10 @@ describe('leave() routing in group settings', () => {
     const body = leave.slice(0, leave.indexOf('// Archiving'));
     expect(body.indexOf('setSettleFirstOpen(true)')).toBeGreaterThan(-1);
     expect(body.indexOf('setSettleFirstOpen(true)')).toBeLessThan(body.indexOf('confirm({'));
-    expect(body).toContain('t.group.leaveQuestion');
+    // The confirm's title is the group or business wording for the space.
+    expect(body).toContain('word.leaveQuestion');
+    expect(SCREEN).toContain('leaveQuestion: t.group.leaveQuestion');
+    expect(SCREEN).toContain('leaveQuestion: t.company.bizLeaveQuestion');
     expect(SCREEN).toContain('if (!settled) {');
   });
 
