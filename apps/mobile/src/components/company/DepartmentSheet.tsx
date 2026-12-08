@@ -71,67 +71,79 @@ export function DepartmentSheet({
         },
       ]
     : [];
-  const selected = departmentName(departments, departmentId) ? departmentId : null;
+  const selected = departmentName(departments, departmentId) ? (departmentId ?? null) : null;
+  // Choosing a department for one person, as opposed to managing the list.
+  const picking = !manageOnly && !!memberId;
 
   return (
     <>
       <Sheet visible={visible} onClose={onClose} closeLabel={t.common.close}>
         <View style={{ gap: theme.spacing.sm }}>
           <SectionHeader title={manageOnly ? t.company.departments : t.company.department} />
-          {!manageOnly && memberId ? (
+          {picking && memberId ? (
             <>
-              <ListRow
-                title={t.company.departmentNone}
-                trailing={
-                  !selected ? (
-                    <Ionicons name="checkmark" size={20} color={theme.color.brand} />
-                  ) : undefined
-                }
-                onPress={() =>
-                  setDepartment.mutate({ memberId, departmentId: null }, { onSuccess: onClose })
-                }
-                divider
-              />
-              {departments.map((department, index) => (
-                <ListRow
-                  key={department.id}
-                  title={department.name}
-                  trailing={
-                    selected === department.id ? (
-                      <Ionicons name="checkmark" size={20} color={theme.color.brand} />
-                    ) : undefined
-                  }
-                  onPress={() =>
-                    setDepartment.mutate(
-                      { memberId, departmentId: department.id },
-                      { onSuccess: onClose },
-                    )
-                  }
-                  divider={index < departments.length - 1 || canManage}
-                />
-              ))}
+              {[{ id: null, name: t.company.departmentNone }, ...departments].map(
+                (department, index) => {
+                  const chosen = selected === department.id;
+                  return (
+                    <ListRow
+                      key={department.id ?? 'none'}
+                      title={department.name}
+                      accessibilityRole="radio"
+                      accessibilityState={{ checked: chosen, disabled: setDepartment.isPending }}
+                      // The tick, or an empty slot of the same width: no chevron,
+                      // because a tap chooses here rather than opening anything.
+                      trailing={
+                        chosen ? (
+                          <Ionicons name="checkmark" size={20} color={theme.color.brand} />
+                        ) : (
+                          <View style={{ width: 20 }} />
+                        )
+                      }
+                      onPress={
+                        setDepartment.isPending
+                          ? undefined
+                          : () =>
+                              setDepartment.mutate(
+                                { memberId, departmentId: department.id },
+                                { onSuccess: onClose },
+                              )
+                      }
+                      divider={index < departments.length || canManage}
+                    />
+                  );
+                },
+              )}
             </>
           ) : null}
           {canManage ? (
             <>
-              {departments.map((department) => (
-                <ListRow
-                  key={`manage-${department.id}`}
-                  title={department.name}
-                  trailing={
-                    <View ref={anchors.ref(department.id)} collapsable={false}>
-                      <Button
-                        label="⋮"
-                        variant="secondary"
-                        accessibilityLabel={t.company.departmentActions}
-                        onPress={() => anchors.open(department.id, () => setMenuId(department.id))}
-                      />
-                    </View>
-                  }
-                  onPress={() => setEditing({ id: department.id, value: department.name })}
-                  divider
-                />
-              ))}
+              {/* Rename and delete live on the Departments screen. Picking for a
+                  person lists each department once; listing them again here as
+                  a second, manage-only set read as duplicates, and a tap on one
+                  opened Rename instead of choosing it. */}
+              {picking
+                ? null
+                : departments.map((department) => (
+                    <ListRow
+                      key={`manage-${department.id}`}
+                      title={department.name}
+                      trailing={
+                        <View ref={anchors.ref(department.id)} collapsable={false}>
+                          <Button
+                            label="⋮"
+                            variant="secondary"
+                            accessibilityLabel={t.company.departmentActions}
+                            onPress={() =>
+                              anchors.open(department.id, () => setMenuId(department.id))
+                            }
+                          />
+                        </View>
+                      }
+                      onPress={() => setEditing({ id: department.id, value: department.name })}
+                      divider
+                    />
+                  ))}
               <Button
                 fullWidth
                 label={`+ ${t.company.departmentAdd}`}
