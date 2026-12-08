@@ -17,6 +17,7 @@ import AsyncStorage from '@react-native-async-storage/async-storage';
 import * as Network from 'expo-network';
 import {
   applyOutcomes,
+  companyAccessWidened,
   companyEntryFromRefusedExpense,
   companyError,
   dialingCodeForCountry,
@@ -886,6 +887,11 @@ export class SyncEngine {
       // this client is not allowed to see, which stops the cursor stalling. They may also sit
       // BELOW a seq just applied (a capped table pins the group); keeping the higher one would skip its overflow.
       const nextCursors = { ...merged.state.cursors, ...(response.cursors ?? {}) };
+      // Promoted in a company, or given a teammate: rows from before the change were never sent
+      // (the cursor passed them while they were unreadable). Pull that company again from the start.
+      const viewer = (await backend.auth.getSession().catch(() => null))?.data.session?.user.id;
+      const widened = viewer ? companyAccessWidened(this.state.mirror, merged.applied, viewer) : [];
+      for (const groupId of widened) nextCursors[groupId] = 0;
 
       // Hold the old references when this flush folded in nothing.
       //
@@ -1024,7 +1030,7 @@ export class SyncEngine {
       // joining a big group) catches up in a burst instead of a page every half
       // minute. Scheduled after this flush settles, since flush() is single-
       // in-flight; guarded by the cursor moving, so it cannot spin forever.
-      if (response.hasMore && madeProgress) {
+      if ((response.hasMore && madeProgress) || widened.length > 0) {
         setTimeout(() => void this.flush(), 0);
       }
 

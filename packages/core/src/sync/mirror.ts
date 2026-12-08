@@ -3227,3 +3227,72 @@ export function purgeCompanyInvisible(
   }
   return removed.length === 0 ? { state, removed } : { state: { ...state, tables }, removed };
 }
+
+type AccessRow = Readonly<Record<string, unknown>>;
+
+const accessLive = (row: AccessRow | undefined): boolean =>
+  !!row && !row.left_at && !row.removed_at;
+
+/**
+ * Companies where this pull widened what the viewer may read, so rows written BEFORE the change are
+ * missing from this phone and a pull from the start is needed.
+ *
+ * The pull is a per-group cursor over `updated_seq`. Rows the viewer could not read when they were
+ * written were skipped by the cursor and are never sent again, so after a widening the phone would hold
+ * only what changed since. Two changes widen access to existing rows without touching them:
+ *  - the viewer's own role changes to owner (`admin`) or manager: an owner now reads everyone, a
+ *    manager their team;
+ *  - an employee lands on the viewer's team (their row now names the viewer as manager): their past
+ *    entries, attendance and leave become readable.
+ *
+ * A company this phone is still catching up on (no cursor yet) is skipped: its first pull sends all.
+ * A narrowing (demotion, an employee leaving the team) is the purge's job (`purgeCompanyInvisible`).
+ */
+export function companyAccessWidened(
+  before: MirrorState,
+  applied: readonly SyncChange[],
+  viewerProfileId: string,
+): string[] {
+  const groups = before.tables[SyncTable.Groups] ?? {};
+  const prevMembers = before.tables[SyncTable.GroupMembers] ?? {};
+  const out = new Set<string>();
+
+  // The viewer's member row per company, as it stands after this pull.
+  const mine = new Map<string, AccessRow>();
+  for (const row of Object.values(prevMembers) as AccessRow[]) {
+    if (row.profile_id === viewerProfileId && accessLive(row))
+      mine.set(row.group_id as string, row);
+  }
+  const members = applied.filter((c) => c.table === SyncTable.GroupMembers && c.deleted !== true);
+  for (const { row } of members) {
+    if (row.profile_id !== viewerProfileId) continue;
+    if (accessLive(row)) mine.set(row.group_id as string, row);
+    else mine.delete(row.group_id as string);
+  }
+
+  for (const { groupId, row } of members) {
+    if (out.has(groupId) || (before.cursors[groupId] ?? 0) <= 0) continue;
+    if ((groups[groupId] as AccessRow | undefined)?.type !== 'company') continue;
+    const me = mine.get(groupId);
+    if (!me) continue;
+    const prev = prevMembers[row.id as string] as AccessRow | undefined;
+    if (row.id === me.id) {
+      // Promoted: an owner or manager now, and was not before (or was not live here).
+      const role = row.role;
+      if ((role === 'admin' || role === 'manager') && (!accessLive(prev) || prev?.role !== role)) {
+        out.add(groupId);
+      }
+      continue;
+    }
+    // Joined the viewer's team: a manager reads their team's history.
+    if (
+      me.role === 'manager' &&
+      accessLive(row) &&
+      row.manager_id === me.id &&
+      prev?.manager_id !== me.id
+    ) {
+      out.add(groupId);
+    }
+  }
+  return [...out];
+}
