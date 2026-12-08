@@ -14,6 +14,7 @@ import { Screen, Text, iconSize, useTheme } from '@waves/ui';
 import { AttendanceMonth } from '@/components/company/AttendanceMonth';
 import { MyWorkTodayCard } from '@/components/company/WorkdayEntries';
 import { CompanyUpcomingCard } from '@/components/company/CompanyUpcomingCard';
+import { CompanyOwnersCard } from '@/components/company/CompanyOwnersCard';
 import { LeaveFormSheet, MyDatesSheet } from '@/components/company/CompanyCalendarSheets';
 import { LeaveBalanceCard } from '@/components/company/LeaveBalances';
 import { UpcomingTimeOff } from '@/components/company/UpcomingTimeOff';
@@ -168,6 +169,7 @@ export function EmployeeHome({ groupId }: { groupId: string }) {
           {me ? <AttendanceMonth groupId={groupId} memberId={me.id} /> : null}
           <LeaveBalanceCard groupId={groupId} memberId={me?.id ?? null} />
           <UpcomingTimeOff groupId={groupId} memberId={me?.id ?? null} />
+          <CompanyOwnersCard groupId={groupId} myMemberId={me?.id} />
           {!suspended ? (
             <StandardCard>
               <ListRow
