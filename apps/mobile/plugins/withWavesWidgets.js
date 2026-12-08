@@ -3,8 +3,8 @@
  *
  * Two widgets, both on a dark card:
  *
- *   - Speak & Add (2x1): a Speak tile (voice) and an Add tile (quick add).
- *   - Speak (1x1): one mic circle (voice).
+ *   - Speak & Add (2x2, resizable to 2x1): a Speak tile (voice) and an Add tile (quick add).
+ *   - Speak (1x2, resizable to 1x1): one mic circle (voice).
  *
  * (An earlier Search widget, 4x2 with a pill and category chips, was removed;
  * it is listed in RETIRED so prebuild cleans it out of an existing android/.)
@@ -184,7 +184,7 @@ const DRAWABLES = {
 // --- the widgets --------------------------------------------------------
 
 /**
- * Speak & Add (2x1): two equal tiles. Speak launches the voice trampoline, so every tap captures fresh speech even when the
+ * Speak & Add (2x2 by default, resizable to 2x1): two equal tiles. Speak launches the voice trampoline, so every tap captures fresh speech even when the
  * voice screen is already open; Add opens quick add.
  */
 const SPEAK_ADD = {
@@ -194,12 +194,13 @@ const SPEAK_ADD = {
   description: '@string/waves_widget_speakadd_description',
   info: {
     minWidth: 110,
-    minHeight: 40,
+    // Two rows tall by default: one row made the tiles hard to hit. Still resizable down to one row.
+    minHeight: 110,
     minResizeWidth: 110,
     minResizeHeight: 40,
     cellsW: 2,
-    cellsH: 1,
-    resize: 'horizontal',
+    cellsH: 2,
+    resize: 'horizontal|vertical',
   },
   taps: [
     { id: 'widget_root', target: LINKS.manual, requestCode: 40 },
@@ -208,7 +209,7 @@ const SPEAK_ADD = {
   ],
 };
 
-/** Just voice (1x1): one blue circle with a mic that launches the voice trampoline, and a small vertical brand label. */
+/** Just voice (1x2 by default, resizable to 1x1): one blue circle with a mic that launches the voice trampoline, and a small vertical brand label. */
 const VOICE_ONLY = {
   className: 'WavesVoiceWidget',
   key: 'voiceonly',
@@ -217,12 +218,12 @@ const VOICE_ONLY = {
   description: '@string/waves_widget_voiceonly_description',
   info: {
     minWidth: 40,
-    minHeight: 40,
+    minHeight: 110,
     minResizeWidth: 40,
     minResizeHeight: 40,
     cellsW: 1,
-    cellsH: 1,
-    resize: 'none',
+    cellsH: 2,
+    resize: 'vertical',
   },
   taps: [
     { id: 'widget_root', target: VOICE, requestCode: 43 },
@@ -322,18 +323,18 @@ const speakAddLayoutXml = () => {
     android:background="@drawable/${background}"
     android:contentDescription="@string/${label}">
     <ImageView
-      android:layout_width="22dp"
-      android:layout_height="22dp"
+      android:layout_width="30dp"
+      android:layout_height="30dp"
       android:src="@drawable/${icon}"
       android:tint="@color/waves_widget_on_brand"
       android:importantForAccessibility="no" />
     <TextView
       android:layout_width="wrap_content"
       android:layout_height="wrap_content"
-      android:layout_marginTop="2dp"
+      android:layout_marginTop="4dp"
       android:text="@string/${label}"
       android:textColor="@color/waves_widget_on_brand"
-      android:textSize="13sp"
+      android:textSize="15sp"
       android:textStyle="bold"
       android:maxLines="1"
       android:ellipsize="end" />
@@ -387,13 +388,13 @@ const voiceOnlyLayoutXml = () => `<?xml version="1.0" encoding="utf-8"?>
   android:background="@drawable/widget_dark_card">
   <FrameLayout
     android:id="@+id/widget_voice"
-    android:layout_width="44dp"
-    android:layout_height="44dp"
+    android:layout_width="56dp"
+    android:layout_height="56dp"
     android:background="@drawable/widget_circle_brand"
     android:contentDescription="@string/waves_widget_speak">
     <ImageView
-      android:layout_width="22dp"
-      android:layout_height="22dp"
+      android:layout_width="28dp"
+      android:layout_height="28dp"
       android:layout_gravity="center"
       android:src="@drawable/ic_widget_mic"
       android:tint="@color/waves_widget_on_brand"
