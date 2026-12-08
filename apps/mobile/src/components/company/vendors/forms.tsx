@@ -5,6 +5,7 @@ import { Pressable, ScrollView, TextInput, View } from 'react-native';
 
 import {
   duplicateVendorBill,
+  vendorDueBeforeBillDate,
   type CurrencyCode,
   type Vendor,
   type VendorLine,
@@ -559,7 +560,8 @@ export function VendorLineForm({
   const [projectId, setProjectId] = useState<string | null>(line?.projectId ?? null);
   const [kind, setKind] = useState<VendorLineKind>(payment ? 'payment' : 'bill');
   const { photos, setPhotos, uploadPhotos, pickPhoto } = useLinePhotos(groupId);
-  const valid = amount > 0n && validDate(date) && (!dueOn || validDate(dueOn));
+  const dueBeforeDate = kind === 'bill' && vendorDueBeforeBillDate(date, dueOn);
+  const valid = amount > 0n && validDate(date) && (!dueOn || validDate(dueOn)) && !dueBeforeDate;
   const duplicate =
     kind === 'bill' && amount > 0n && validDate(date)
       ? duplicateVendorBill(view.lines, { vendorId, amount, occurredOn: date, ignoreId: line?.id })
@@ -603,6 +605,11 @@ export function VendorLineForm({
         ) : null}
         {kind === 'bill' ? (
           <VendorDateField label={s.dueDate} value={dueOn} onChange={setDueOn} optional />
+        ) : null}
+        {dueBeforeDate ? (
+          <Text variant="caption" tone="negative">
+            {s.dueBeforeDate}
+          </Text>
         ) : null}
         {kind === 'bill' ? (
           <VendorField

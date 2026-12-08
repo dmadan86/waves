@@ -37,6 +37,7 @@ export const vendorStringsEn = {
   date: 'Date',
   note: 'Note (optional)',
   dateHint: 'YYYY-MM-DD',
+  dueBeforeDate: 'The due date cannot be before the bill date.',
   invalidDate: 'Enter a valid date',
   billHint: 'This bill counts once the business confirms it.',
   pending: 'Pending',

@@ -548,6 +548,7 @@ export const companyTa: CompanyStrings = {
     date: 'தேதி',
     note: 'குறிப்பு (விருப்பம்)',
     dateHint: 'YYYY-MM-DD',
+    dueBeforeDate: 'செலுத்த வேண்டிய தேதி பில் தேதிக்கு முன் இருக்கக்கூடாது.',
     invalidDate: 'சரியான தேதியை உள்ளிடவும்',
     billHint: 'வணிகம் உறுதிப்படுத்திய பிறகே இந்த பில் கணக்கில் சேரும்.',
     pending: 'நிலுவை',

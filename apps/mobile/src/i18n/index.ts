@@ -3540,6 +3540,8 @@ export interface UiStrings {
     noDocs: string;
     dueOn: string;
     dueDate: string;
+    /** A bill's due date that falls before the bill's own date. */
+    dueBeforeDate: string;
     method: string;
     mUpi: string;
     mBank: string;
@@ -13388,6 +13390,7 @@ const en: UiStrings = {
     noDocs: 'No documents yet.',
     dueOn: 'Due {date}',
     dueDate: 'Due date (optional)',
+    dueBeforeDate: 'The due date cannot be before the bill date.',
     method: 'Method',
     mUpi: 'UPI',
     mBank: 'Bank transfer',
@@ -22644,6 +22647,7 @@ const ta: UiStrings = {
     noDocs: 'இன்னும் ஆவணங்கள் இல்லை.',
     dueOn: 'கடைசி தேதி {date}',
     dueDate: 'செலுத்த வேண்டிய தேதி (விருப்பம்)',
+    dueBeforeDate: 'செலுத்த வேண்டிய தேதி பில் தேதிக்கு முன் இருக்கக்கூடாது.',
     method: 'முறை',
     mUpi: 'UPI',
     mBank: 'வங்கி பரிமாற்றம்',
@@ -31943,6 +31947,7 @@ const hi: UiStrings = {
     noDocs: 'अभी कोई दस्तावेज़ नहीं।',
     dueOn: 'देय तिथि {date}',
     dueDate: 'देय तिथि (वैकल्पिक)',
+    dueBeforeDate: 'देय तिथि बिल की तारीख़ से पहले नहीं हो सकती।',
     method: 'तरीका',
     mUpi: 'UPI',
     mBank: 'बैंक ट्रांसफर',
@@ -41274,6 +41279,7 @@ const ar: UiStrings = {
     noDocs: 'لا توجد مستندات بعد.',
     dueOn: 'الاستحقاق {date}',
     dueDate: 'تاريخ الاستحقاق (اختياري)',
+    dueBeforeDate: 'لا يمكن أن يسبق تاريخ الاستحقاق تاريخ الفاتورة.',
     method: 'الطريقة',
     mUpi: 'UPI',
     mBank: 'تحويل بنكي',

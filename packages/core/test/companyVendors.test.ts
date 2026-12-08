@@ -11,6 +11,7 @@ import {
   sortVendorLines,
   SyncTable,
   vendorBalance,
+  vendorDueBeforeBillDate,
   type QueuedMutation,
   type SyncChange,
   type VendorLine,
@@ -355,5 +356,16 @@ describe('vendor bill details, dispute, reply and remind', () => {
         get([queued('company_vendor_entry.remind', { entryId: 'b' }, 1)], 'b').lastRemindedAt,
       ).toBe('2026-11-11T00:00:00Z');
     });
+  });
+});
+
+describe('vendorDueBeforeBillDate', () => {
+  it('flags a due date before the bill date only', () => {
+    expect(vendorDueBeforeBillDate('2026-11-10', '2026-11-09')).toBe(true);
+    expect(vendorDueBeforeBillDate('2026-11-10', '2026-11-10')).toBe(false);
+    expect(vendorDueBeforeBillDate('2026-11-10', '2026-12-01')).toBe(false);
+    expect(vendorDueBeforeBillDate('2026-11-10', '')).toBe(false);
+    expect(vendorDueBeforeBillDate('2026-11-10', null)).toBe(false);
+    expect(vendorDueBeforeBillDate('2026-11', '2026-01-01')).toBe(false);
   });
 });
