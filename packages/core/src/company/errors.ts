@@ -30,6 +30,7 @@ export type CompanyReason =
   | 'gone'
   | 'policy'
   | 'invalid'
+  | 'gstin'
   | 'busy';
 
 export interface CompanyErrorInfo {
@@ -152,7 +153,7 @@ export const COMPANY_ERRORS: Readonly<Record<string, CompanyErrorInfo>> = {
   INVALID_DISTANCE: INVALID,
   INVALID_UNIT: INVALID,
   INVALID_GST: INVALID,
-  INVALID_GSTIN: INVALID,
+  INVALID_GSTIN: E('gstin'),
   INVALID_REIMBURSEMENT_LINK: INVALID,
   GST_NOT_APPLICABLE: INVALID,
   REASON_REQUIRED: INVALID,
@@ -191,6 +192,7 @@ const WORDS: Readonly<Record<'en' | 'ta' | 'hi' | 'ar', Words>> = {
     gone: 'Something this refers to was removed.',
     policy: 'This is over a business rule. Ask an owner.',
     invalid: 'Something here is not valid. Check the details.',
+    gstin: 'This GSTIN is not valid. Check all 15 characters.',
     busy: 'Busy right now. Trying again.',
   },
   ta: {
@@ -210,6 +212,7 @@ const WORDS: Readonly<Record<'en' | 'ta' | 'hi' | 'ar', Words>> = {
     gone: 'இது குறிப்பிடும் ஒன்று நீக்கப்பட்டுவிட்டது.',
     policy: 'இது வணிக விதியை மீறுகிறது. உரிமையாளரிடம் கேளுங்கள்.',
     invalid: 'இங்கே ஏதோ சரியில்லை. விவரங்களைச் சரிபாருங்கள்.',
+    gstin: 'இந்த GSTIN செல்லாது. 15 எழுத்துகளையும் சரிபாருங்கள்.',
     busy: 'இப்போது பிஸி. மீண்டும் முயல்கிறது.',
   },
   hi: {
@@ -229,6 +232,7 @@ const WORDS: Readonly<Record<'en' | 'ta' | 'hi' | 'ar', Words>> = {
     gone: 'यह जिस चीज़ से जुड़ा था, वह हटा दी गई है।',
     policy: 'यह बिज़नेस के नियम से ज़्यादा है। मालिक से पूछें।',
     invalid: 'यहाँ कुछ सही नहीं है। विवरण जाँचें।',
+    gstin: 'यह GSTIN मान्य नहीं है। सभी 15 अक्षर जाँचें।',
     busy: 'अभी व्यस्त है। फिर कोशिश कर रहे हैं।',
   },
   ar: {
@@ -248,6 +252,7 @@ const WORDS: Readonly<Record<'en' | 'ta' | 'hi' | 'ar', Words>> = {
     gone: 'تمت إزالة شيء يشير إليه هذا.',
     policy: 'هذا يتجاوز قاعدة المنشأة. اسأل المالك.',
     invalid: 'هناك شيء غير صالح هنا. راجع التفاصيل.',
+    gstin: 'رقم GSTIN هذا غير صالح. تحقق من الأحرف الخمسة عشر كلها.',
     busy: 'مشغول الآن. جارٍ المحاولة مرة أخرى.',
   },
 };
