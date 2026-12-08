@@ -53,6 +53,8 @@ jobs:
         working-directory: apps/mobile
     steps:
       - name: Require EXPO_TOKEN
+        # Runs before checkout, so apps/mobile does not exist yet.
+        working-directory: .
         env:
           EXPO_TOKEN: ${{ secrets.EXPO_TOKEN }}
         run: |
@@ -142,4 +144,5 @@ jobs:
 
       - name: Scrub secrets
         if: ${{ always() }}
-        run: rm -f .env GoogleService-Info.plist
+        working-directory: .
+        run: rm -f apps/mobile/.env apps/mobile/GoogleService-Info.plist
