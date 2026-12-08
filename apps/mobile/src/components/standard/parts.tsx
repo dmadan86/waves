@@ -354,7 +354,15 @@ export function StatCard({
             {lead}
             <Text style={{ ...amount, color: theme.color.textFaint }}>{fraction}</Text>
           </Text>
-          {caption}
+          {/* A plain string must sit in a Text: bare text in a View crashes the
+              row on native ("Text strings must be rendered within a <Text>"). */}
+          {typeof caption === 'string' || typeof caption === 'number' ? (
+            <Text variant="caption" tone="muted">
+              {caption}
+            </Text>
+          ) : (
+            caption
+          )}
         </View>
         {delta ? (
           <View style={{ alignItems: 'flex-end', paddingBottom: 4 }}>
