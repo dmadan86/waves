@@ -568,6 +568,7 @@ export const companyHi: CompanyStrings = {
     yourReply: 'आपका जवाब',
     remind: 'याद दिलाएँ',
     reminded: 'याद दिलाया',
+    remindLimit: 'आज के रिमाइंडर की सीमा पूरी हो गई। कल फिर कोशिश करें।',
     send: 'भेजें',
     history: 'इतिहास',
     pendingBills: 'पुष्टि के इंतज़ार में बिल',

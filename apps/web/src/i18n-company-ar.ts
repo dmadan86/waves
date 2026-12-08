@@ -572,6 +572,7 @@ export const companyAr: CompanyStrings = {
     yourReply: 'ردّك',
     remind: 'ذكّر',
     reminded: 'تم التذكير',
+    remindLimit: 'تم بلوغ حد التذكيرات اليوم. حاول غدًا.',
     send: 'إرسال',
     history: 'السجل',
     pendingBills: 'فواتير بانتظار التأكيد',

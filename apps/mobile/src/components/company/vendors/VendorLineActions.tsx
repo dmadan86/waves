@@ -1,8 +1,8 @@
 import { useState } from 'react';
 import { View } from 'react-native';
 
-import { canRemindVendorBill, type VendorLine } from '@waves/core';
-import { Button, useTheme } from '@waves/ui';
+import { vendorRemindState, type VendorLine } from '@waves/core';
+import { Button, Text, useTheme } from '@waves/ui';
 
 import { VendorLineForm, VendorNoteSheet } from '@/components/company/vendors/forms';
 import {
@@ -32,10 +32,15 @@ export function VendorLineActions({ groupId, line }: { groupId: string; line: Ve
     buttons.push({ key: 'edit', label: s.editBill, onPress: () => setSheet('edit') });
   if (line.kind === 'bill' && mine && line.status === 'rejected' && !line.replyNote)
     buttons.push({ key: 'reply', label: s.reply, onPress: () => setSheet('reply') });
-  if (line.kind === 'bill' && line.status === 'approved' && !line.deleted) {
-    const open = canRemindVendorBill(line, view.lines);
-    // Only an unpaid bill is worth a button; one just nudged shows as done instead of vanishing.
-    if (open || line.lastRemindedAt)
+  const remindState =
+    line.kind === 'bill' && line.status === 'approved' && !line.deleted
+      ? vendorRemindState(line, view.lines)
+      : 'none';
+  if (remindState !== 'none') {
+    const open = remindState === 'open';
+    // Only an unpaid bill is worth a button; one just nudged shows as done instead of vanishing,
+    // and one held back by the daily cap says so below.
+    if (remindState !== 'limit')
       buttons.push({
         key: 'remind',
         label: open ? s.remind : s.reminded,
@@ -53,14 +58,21 @@ export function VendorLineActions({ groupId, line }: { groupId: string; line: Ve
     if (!line.disputedAt)
       buttons.push({ key: 'dispute', label: s.notReceived, onPress: () => setSheet('dispute') });
   }
-  if (buttons.length === 0) return null;
+  if (buttons.length === 0 && remindState !== 'limit') return null;
   return (
     <>
-      <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: theme.spacing.sm }}>
-        {buttons.map((b) => (
-          <Button key={b.key} label={b.label} disabled={b.disabled} onPress={b.onPress} />
-        ))}
-      </View>
+      {buttons.length > 0 ? (
+        <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: theme.spacing.sm }}>
+          {buttons.map((b) => (
+            <Button key={b.key} label={b.label} disabled={b.disabled} onPress={b.onPress} />
+          ))}
+        </View>
+      ) : null}
+      {remindState === 'limit' ? (
+        <Text variant="caption" tone="muted" accessibilityLiveRegion="polite">
+          {s.remindLimit}
+        </Text>
+      ) : null}
       {sheet === 'edit' ? (
         <VendorLineForm
           groupId={groupId}

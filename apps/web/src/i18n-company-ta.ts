@@ -573,6 +573,7 @@ export const companyTa: CompanyStrings = {
     yourReply: 'உங்கள் பதில்',
     remind: 'நினைவூட்டு',
     reminded: 'நினைவூட்டப்பட்டது',
+    remindLimit: 'இன்றைய நினைவூட்டல் வரம்பு எட்டப்பட்டது. நாளை முயற்சிக்கவும்.',
     send: 'அனுப்பு',
     history: 'வரலாறு',
     pendingBills: 'உறுதிப்படுத்தக் காத்திருக்கும் பில்கள்',
