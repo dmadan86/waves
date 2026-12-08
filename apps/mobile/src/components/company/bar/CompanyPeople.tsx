@@ -12,9 +12,9 @@ import Ionicons from '@expo/vector-icons/Ionicons';
 import { Pressable, ScrollView, View } from 'react-native';
 import { useLocalSearchParams } from 'expo-router';
 
-import { Text, iconSize, useTheme } from '@waves/ui';
+import { Text, directionalIcon, iconSize, useTheme } from '@waves/ui';
 
-import { EmptyCard } from '@/components/standard';
+import { EmptyCard, ListCard } from '@/components/standard';
 
 import { RolePill } from '@/components/company/dashboard/parts';
 import { PersonAvatar } from '@/components/PersonAvatar';
@@ -67,6 +67,7 @@ export function CompanyPeople({
   const view = useCompanyEntries(groupId);
   const params = useLocalSearchParams<{ filter?: string }>();
   const activeToday = params.filter === 'activeToday';
+  const advances = params.filter === 'advance';
   const active = useActiveToday(groupId);
   const marks = useAttendance(groupId);
   const allTasks = useWorkTasks(groupId);
@@ -165,9 +166,9 @@ export function CompanyPeople({
           : (balances.get(m.id) ?? SETTLED),
     };
   });
-  const shown = listPeople(rows, peopleView, query).filter(
-    (r) => r.former || !activeToday || !!active?.activeIds.has(r.id),
-  );
+  const shown = listPeople(rows, peopleView, query)
+    .filter((r) => r.former || !activeToday || !!active?.activeIds.has(r.id))
+    .filter((r) => !advances || (r.role === 'employee' && r.balance?.kind === 'owesCompany'));
 
   const onLeave = new Set(
     cal.leave
@@ -177,6 +178,12 @@ export function CompanyPeople({
   const statusOf = (r: PeopleRow): PersonStatus =>
     r.former ? 'inactive' : onLeave.has(r.id) ? 'leave' : 'active';
 
+  const filtersOn = query !== '' || activeToday || advances || notEmployed;
+  const clearFilters = (): void => {
+    setQuery('');
+    if (activeToday || advances) router.replace(`/group/${groupId}/company-people`);
+    if (notEmployed) onLeaveNotEmployed();
+  };
   const thread = (memberId: string): void =>
     router.push(`/group/${groupId}/company-statement?member=${memberId}`);
   const round = (
@@ -281,7 +288,7 @@ export function CompanyPeople({
           </Pressable>
         ) : null}
 
-        {activeToday ? (
+        {activeToday || advances ? (
           <Pressable
             hitSlop={{ top: 5, bottom: 5 }}
             accessibilityRole="button"
@@ -298,7 +305,7 @@ export function CompanyPeople({
             }}
           >
             <Text variant="caption" tone="brand" style={{ fontWeight: '600' }}>
-              {t.company.overviewActiveToday}
+              {activeToday ? t.company.overviewActiveToday : t.company.ovTileAdvances}
             </Text>
             <Ionicons name="close-circle-outline" size={iconSize.sm} color={theme.color.brand} />
           </Pressable>
@@ -382,7 +389,7 @@ export function CompanyPeople({
                         style={{ marginStart: 'auto', padding: 6 }}
                       >
                         <Ionicons
-                          name={open ? 'chevron-down' : 'chevron-forward'}
+                          name={open ? 'chevron-down' : directionalIcon('chevron-forward')}
                           size={iconSize.md}
                           color={theme.color.textMuted}
                         />
@@ -396,15 +403,7 @@ export function CompanyPeople({
         ) : null}
 
         {(!tree || notEmployed) && shown.length > 0 ? (
-          <View
-            style={{
-              backgroundColor: theme.color.surface,
-              borderRadius: theme.radius.lg,
-              borderWidth: 1,
-              borderColor: theme.color.border,
-              overflow: 'hidden',
-            }}
-          >
+          <ListCard>
             {shown.map((r, index) => {
               const m = byId.get(r.id)!;
               return (
@@ -432,14 +431,27 @@ export function CompanyPeople({
                 />
               );
             })}
-          </View>
+          </ListCard>
         ) : null}
         {(!tree || notEmployed) && shown.length === 0 && rows.length > 0 ? (
-          <Text variant="caption" tone="muted" align="center" style={{ paddingVertical: 16 }}>
-            {rows.some((r) => r.former === notEmployed)
-              ? t.company.noEmployeesMatch
-              : t.company.noEmployees}
-          </Text>
+          <EmptyCard
+            icon="search-outline"
+            title={
+              rows.some((r) => r.former === notEmployed)
+                ? t.company.noEmployeesMatch
+                : t.company.noEmployees
+            }
+            action={
+              filtersOn
+                ? { label: t.personal.clearFilters, onPress: clearFilters }
+                : view.suspended
+                  ? undefined
+                  : {
+                      label: t.company.addEmployee,
+                      onPress: () => router.push(`/group/${groupId}/members`),
+                    }
+            }
+          />
         ) : null}
 
         <OverflowMenu

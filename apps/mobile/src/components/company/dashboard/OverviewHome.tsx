@@ -7,10 +7,10 @@
 import Ionicons from '@expo/vector-icons/Ionicons';
 import { Pressable, View } from 'react-native';
 
-import { directionalIcon, iconSize, Text, useTheme } from '@waves/ui';
+import { iconSize, Text, useTheme } from '@waves/ui';
 
 import { IconDisc, Skeleton } from '@/components/company/dashboard/overviewKit';
-import { StandardCard } from '@/components/standard';
+import { ListRow, SectionHeader, StandardCard } from '@/components/standard';
 import { useUpcomingItems } from '@/data/companyCalendarItems';
 import { useCompanyEntries } from '@/data/companyEntries';
 import { useOverview } from '@/data/companyOverview';
@@ -145,7 +145,7 @@ export function GlanceTiles({ groupId }: { groupId: string }) {
           icon="time-outline"
           value={fmt(o.money.advances)}
           label={t.company.ovTileAdvances}
-          onPress={go('company-people')}
+          onPress={go('company-people?filter=advance')}
         />
       </View>
       <View style={{ flexDirection: 'row', gap: 8 }}>
@@ -164,66 +164,6 @@ export function GlanceTiles({ groupId }: { groupId: string }) {
           onPress={go('company-attendance')}
         />
       </View>
-    </View>
-  );
-}
-
-function Header({
-  icon,
-  title,
-  badge,
-  onSeeAll,
-}: {
-  icon: keyof typeof Ionicons.glyphMap;
-  title: string;
-  badge?: number;
-  onSeeAll?: () => void;
-}) {
-  const theme = useTheme();
-  const ci = companyInk(theme);
-  const { t } = useStrings();
-  return (
-    <View style={{ flexDirection: 'row', alignItems: 'center', gap: 8 }}>
-      <Ionicons name={icon} size={iconSize.md} color={ci.violet} />
-      <Text variant="title" accessibilityRole="header" style={{ fontSize: 17, fontWeight: '700' }}>
-        {title}
-      </Text>
-      {badge ? (
-        <View
-          style={{
-            minWidth: 22,
-            height: 22,
-            borderRadius: 11,
-            paddingHorizontal: 6,
-            alignItems: 'center',
-            justifyContent: 'center',
-            // negativeText: white count on plain negative is under 4.5:1 in light mode
-            backgroundColor: theme.color.negativeText,
-          }}
-        >
-          <Text variant="micro" style={{ color: theme.color.onBrand, fontWeight: '700' }}>
-            {badge}
-          </Text>
-        </View>
-      ) : null}
-      <View style={{ flex: 1 }} />
-      {onSeeAll ? (
-        <Pressable
-          accessibilityRole="button"
-          onPress={onSeeAll}
-          hitSlop={12}
-          style={{ flexDirection: 'row', alignItems: 'center', gap: 2 }}
-        >
-          <Text variant="caption" style={{ color: theme.color.brand, fontWeight: '600' }}>
-            {t.company.ovSeeAll}
-          </Text>
-          <Ionicons
-            name={directionalIcon('chevron-forward')}
-            size={iconSize.sm}
-            color={theme.color.brand}
-          />
-        </Pressable>
-      ) : null}
     </View>
   );
 }
@@ -276,57 +216,40 @@ export function NeedsAttention({
     };
   };
   return (
-    <StandardCard style={{ paddingHorizontal: 12, paddingVertical: 10, borderRadius: 12, gap: 4 }}>
-      <Header
-        icon="radio-button-on-outline"
+    <StandardCard style={{ gap: theme.spacing.sm }}>
+      <SectionHeader
         title={c.ovAttention}
-        badge={rows.length}
-        onSeeAll={rows.length > 0 ? go('company-pending') : undefined}
+        action={
+          rows.length > 0
+            ? { label: t.company.ovSeeAll, onPress: go('company-pending') }
+            : undefined
+        }
       />
       {rows.length === 0 ? (
-        <View style={{ flexDirection: 'row', alignItems: 'center', gap: 10, paddingVertical: 8 }}>
-          <IconDisc ink={ci.green} size={34}>
-            <Ionicons name="checkmark" size={iconSize.base} color={ci.green} />
-          </IconDisc>
-          <Text variant="body" style={{ fontWeight: '700' }}>
-            {c.ovAllClear}
-          </Text>
-        </View>
+        <ListRow
+          leading={
+            <IconDisc ink={ci.green} size={28}>
+              <Ionicons name="checkmark" size={iconSize.sm} color={ci.green} />
+            </IconDisc>
+          }
+          title={c.ovAllClear}
+        />
       ) : (
         rows.map((r, i) => {
           const l = line(r);
           return (
-            <Pressable
+            <ListRow
               key={r.kind}
-              accessibilityRole="button"
-              accessibilityLabel={`${l.title}, ${l.detail}`}
+              leading={
+                <IconDisc ink={l.ink} size={28}>
+                  <Ionicons name={l.icon} size={iconSize.sm} color={l.ink} />
+                </IconDisc>
+              }
+              title={l.title}
+              subtitle={l.detail}
+              divider={i < rows.length - 1}
               onPress={go(l.screen)}
-              style={{
-                flexDirection: 'row',
-                alignItems: 'center',
-                gap: 10,
-                minHeight: 52,
-                borderTopWidth: i === 0 ? 0 : 1,
-                borderTopColor: theme.color.border,
-              }}
-            >
-              <IconDisc ink={l.ink} size={36}>
-                <Ionicons name={l.icon} size={iconSize.base} color={l.ink} />
-              </IconDisc>
-              <View style={{ flex: 1, minWidth: 0 }}>
-                <Text variant="body" style={{ fontSize: 14, fontWeight: '700' }}>
-                  {l.title}
-                </Text>
-                <Text variant="micro" tone="muted" numberOfLines={1}>
-                  {l.detail}
-                </Text>
-              </View>
-              <Ionicons
-                name={directionalIcon('chevron-forward')}
-                size={iconSize.sm}
-                color={theme.color.textMuted}
-              />
-            </Pressable>
+            />
           );
         })
       )}
@@ -361,11 +284,13 @@ export function ComingUpRow({ groupId }: { groupId: string }) {
           timeZone: 'UTC',
         });
   return (
-    <StandardCard style={{ paddingHorizontal: 12, paddingVertical: 10, borderRadius: 12, gap: 8 }}>
-      <Header
-        icon="calendar-outline"
+    <StandardCard style={{ gap: theme.spacing.sm }}>
+      <SectionHeader
         title={c.ovComingUp}
-        onSeeAll={() => router.push(`/group/${groupId}/company-calendar`)}
+        action={{
+          label: t.company.ovSeeAll,
+          onPress: () => router.push(`/group/${groupId}/company-calendar`),
+        }}
       />
       <View>
         {cards.map((card, i) => {
@@ -394,28 +319,16 @@ export function ComingUpRow({ groupId }: { groupId: string }) {
                     screen: 'company-pending',
                   };
           return (
-            <Pressable
+            <ListRow
               key={card.kind}
-              accessibilityRole="button"
-              accessibilityLabel={`${spec.title}, ${spec.detail}`}
+              leading={
+                <Ionicons name={spec.icon as 'cash-outline'} size={iconSize.md} color={spec.ink} />
+              }
+              title={spec.title}
+              amount={spec.detail}
+              divider={i < cards.length - 1}
               onPress={() => router.push(`/group/${groupId}/${spec.screen}`)}
-              style={{
-                flexDirection: 'row',
-                alignItems: 'center',
-                gap: 10,
-                minHeight: 48,
-                borderTopWidth: i === 0 ? 0 : 1,
-                borderTopColor: theme.color.border,
-              }}
-            >
-              <Ionicons name={spec.icon as 'cash-outline'} size={iconSize.md} color={spec.ink} />
-              <Text variant="body" numberOfLines={1} style={{ flex: 1 }}>
-                {spec.title}
-              </Text>
-              <Text variant="caption" tone="muted" numberOfLines={1}>
-                {spec.detail}
-              </Text>
-            </Pressable>
+            />
           );
         })}
       </View>
