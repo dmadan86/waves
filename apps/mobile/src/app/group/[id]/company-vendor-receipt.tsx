@@ -7,6 +7,7 @@ import { Button, Screen, Text, useTheme } from '@waves/ui';
 
 import { Pill, useMethodLabels, useVendorFormat } from '@/components/company/vendors/parts';
 import { PlainHeader, ScenicBody, StandardCard } from '@/components/standard';
+import { StalledSyncBanner } from '@/components/SyncBanner';
 import { useCompanyEntries } from '@/data/companyEntries';
 import { useCompanyVendors } from '@/data/companyVendors';
 import { fill, useStrings } from '@/i18n';
@@ -32,6 +33,9 @@ export default function CompanyVendorReceiptScreen() {
       <Screen edges={[]}>
         <PlainHeader title={s.receiptTitle} />
         <ScenicBody flush>
+          {/* Opened right after recording: a refused payment (OVERPAYMENT, say) has no receipt;
+              say why rather than only "not found". */}
+          <StalledSyncBanner groupId={id} />
           <Text tone="muted">{s.notFound}</Text>
         </ScenicBody>
       </Screen>

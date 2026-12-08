@@ -50,7 +50,9 @@ const AMOUNTS = E('amountsChanged', 'review');
 /** Keyed by the code before any ": detail" the SQL adds. */
 export const COMPANY_ERRORS: Readonly<Record<string, CompanyErrorInfo>> = {
   // Wages and money
-  OVERPAYMENT: E('overpayment'),
+  // A stale payment: the balance moved under it. Retrying sends the same too-large amount, so
+  // the banner offers only letting it go and recording it again from fresh figures.
+  OVERPAYMENT: E('overpayment', 'review'),
   OVERPAID: E('overpayment'),
   OVERLAPPING_PERIOD: E('overlap'),
   WAGE_PERIOD_OUT_OF_ORDER: E('outOfOrder'),
