@@ -1,6 +1,19 @@
 {
   "native-6": {
-    "platforms": { "android": {}, "ios": {} }
+    "paths": [
+      "apps/mobile/app.json",
+      "apps/mobile/native-fingerprint.json",
+      "apps/mobile/plugins",
+      "apps/mobile/targets"
+    ],
+    "platforms": {
+      "android": {
+        "pin": "ota-pin/native-6"
+      },
+      "ios": {
+        "pin": "ota-pin/native-6"
+      }
+    }
   },
   "native-5": {
     "paths": [
@@ -10,8 +23,12 @@
       "apps/mobile/targets"
     ],
     "platforms": {
-      "android": { "pin": "ota-pin/native-5" },
-      "ios": { "pin": "ota-pin/native-5" }
+      "android": {
+        "pin": "ota-pin/native-5"
+      },
+      "ios": {
+        "pin": "ota-pin/native-5"
+      }
     }
   },
   "native-2": {
@@ -32,8 +49,12 @@
       "@siteed/audio-studio": "3.2.1"
     },
     "platforms": {
-      "android": { "pin": "ota-pin/native-2-android" },
-      "ios": { "pin": "ota-pin/native-2-ios" }
+      "android": {
+        "pin": "ota-pin/native-2-android"
+      },
+      "ios": {
+        "pin": "ota-pin/native-2-ios"
+      }
     }
   }
 }
