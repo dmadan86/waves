@@ -258,7 +258,8 @@ export default async function Ads({
         <form className="toolbar" method="get" action="/ads">
           <input type="hidden" name="tab" value={tab} />
           {show ? <input type="hidden" name="test" value="show" /> : null}
-          <select name="days" defaultValue={String(days)} aria-label="Period">
+          <span className="eyebrow">Period (placement stats)</span>
+          <select name="days" defaultValue={String(days)} aria-label="Period (placement stats)">
             {[7, 30, 90].map((d) => (
               <option key={d} value={d}>
                 Last {d} days

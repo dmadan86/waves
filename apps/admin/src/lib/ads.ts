@@ -261,7 +261,7 @@ export function placementTable(rows: readonly AdPlacementRow[]) {
     for (const r of mine)
       if (r.currency)
         revenue[r.currency] = (revenue[r.currency] ?? 0) + Number(r.revenue_micros) / 1e6;
-    const tracked = clicks > 0 || Object.keys(revenue).length > 0;
+    const tracked = impressions > 0 || clicks > 0;
     return {
       placement,
       format: adFormat(placement),
@@ -269,7 +269,7 @@ export function placementTable(rows: readonly AdPlacementRow[]) {
       impressions,
       fill: requests > 0 ? impressions / requests : null,
       clicks: tracked ? clicks : null,
-      ctr: tracked && impressions > 0 ? clicks / impressions : null,
+      ctr: impressions > 0 ? clicks / impressions : null,
       revenue,
     };
   });
@@ -283,7 +283,7 @@ export const formatRevenue = (revenue: Record<string, number>): string => {
 export function placementTotals(table: ReturnType<typeof placementTable>) {
   const requests = table.reduce((s, r) => s + r.requests, 0);
   const impressions = table.reduce((s, r) => s + r.impressions, 0);
-  const tracked = table.some((r) => r.clicks !== null);
+  const tracked = impressions > 0 || table.some((r) => r.clicks !== null);
   const clicks = table.reduce((s, r) => s + (r.clicks ?? 0), 0);
   const revenue: Record<string, number> = {};
   for (const r of table)
@@ -293,7 +293,7 @@ export function placementTotals(table: ReturnType<typeof placementTable>) {
     impressions,
     fill: requests > 0 ? impressions / requests : null,
     clicks: tracked ? clicks : null,
-    ctr: tracked && impressions > 0 ? clicks / impressions : null,
+    ctr: impressions > 0 ? clicks / impressions : null,
     revenue,
   };
 }
