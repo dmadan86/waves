@@ -27,3 +27,7 @@ BEGIN
   );
 END
 $_$;
+
+-- Admin console only (service role), as before.
+REVOKE ALL ON FUNCTION public.waves_admin_logins(p_days integer) FROM PUBLIC, anon, authenticated;
+GRANT EXECUTE ON FUNCTION public.waves_admin_logins(p_days integer) TO service_role;
