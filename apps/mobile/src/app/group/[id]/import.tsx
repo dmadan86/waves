@@ -501,7 +501,13 @@ function GroupImportScreen() {
             <ResultCard
               outcome={state.outcome}
               groupName={title}
-              left={review?.summary.left ?? 0}
+              // Not review.summary.left: once the import lands, the group's own
+              // expenses include these rows, so the review re-marks every one
+              // as a duplicate and the count would be the whole file.
+              left={Math.max(
+                0,
+                (review?.rows.length ?? 0) - state.outcome.expenses - state.outcome.settlements,
+              )}
               undo={state.undo}
               undoAvailable
               onInvite={() => router.push(`/group/${groupId}/invite`)}
