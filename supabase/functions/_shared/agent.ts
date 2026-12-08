@@ -49,6 +49,135 @@ export async function assertAgentCap(
 }
 
 /**
+ * The `client_id` claim of the request's bearer token, or null for the app. Only call it after
+ * `auth.getUser()` has verified the token: this decodes the payload, it does not check a signature.
+ */
+export function agentClientIdFromRequest(request: Request): string | null {
+  try {
+    const token = (request.headers.get('authorization') ?? '').replace(/^Bearer\s+/i, '');
+    const b64 = token.split('.')[1].replace(/-/g, '+').replace(/_/g, '/');
+    const id = JSON.parse(atob(b64)).client_id;
+    return typeof id === 'string' && id !== '' ? id : null;
+  } catch {
+    return null;
+  }
+}
+
+/**
+ * `/sync` applies mutations with the service role, so none of the database's assistant limits (view-only, caps,
+ * audit) see them. An assistant must write through `expense-write` (and the MCP tools); a pull with no
+ * mutations is harmless and stays allowed. Call after the token is verified.
+ */
+export function assertNoAgentMutations(request: Request, mutationCount: number): void {
+  if (mutationCount > 0 && agentClientIdFromRequest(request)) {
+    throw new HttpError(
+      403,
+      'AGENT_USE_EXPENSE_WRITE',
+      'Assistants cannot write through sync. Use the assistant tools or expense-write.',
+    );
+  }
+}
+
+export type AgentWriteCheck = { ok: true } | { ok: false; code: string; message: string };
+
+/**
+ * May this caller write at all, through a function that uses the service role? The database's view-only trigger
+ * and company gate only see the caller's own connection, so a service-role write must ask first. Always ok for the
+ * app (no `client_id`): both RPCs say so themselves. Fails closed when the database cannot answer.
+ */
+export async function checkAgentMayWrite(
+  caller: SupabaseClient,
+  groupId?: string | null,
+): Promise<AgentWriteCheck> {
+  const failed = {
+    ok: false,
+    code: 'AGENT_CHECK_FAILED',
+    message: 'Could not check assistant access',
+  } as const;
+  const readOnly = await caller.rpc('waves_agent_is_read_only');
+  if (readOnly.error) return failed;
+  if (readOnly.data === true) {
+    return {
+      ok: false,
+      code: 'READ_ONLY_CONNECTION',
+      message: 'This assistant was set to view only',
+    };
+  }
+  if (groupId) {
+    const allowed = await caller.rpc('waves_company_agent_allowed', { p_group_id: groupId });
+    if (allowed.error) return failed;
+    if (allowed.data !== true) {
+      return {
+        ok: false,
+        code: 'COMPANY_AGENT_NOT_ALLOWED',
+        message: 'This assistant is not allowed to act on this business',
+      };
+    }
+  }
+  return { ok: true };
+}
+
+/** Throwing form of {@link checkAgentMayWrite}: 403 with the refusal code (500 if the check itself failed). */
+export async function assertAgentMayWrite(
+  caller: SupabaseClient,
+  groupId?: string | null,
+): Promise<void> {
+  const check = await checkAgentMayWrite(caller, groupId);
+  if (check.ok) return;
+  throw new HttpError(check.code === 'AGENT_CHECK_FAILED' ? 500 : 403, check.code, check.message);
+}
+
+/**
+ * Check the caps and record the write in one transaction, BEFORE the write. Returns the reservation id (null for
+ * the app). Any failure refuses the write: AGENT_CAP_* become a 403 with that code. Pair with
+ * {@link finishAgentWrite} once the write has happened (or failed).
+ */
+export async function reserveAgentWrite(
+  caller: SupabaseClient,
+  entry: {
+    action: string;
+    groupId?: string | null;
+    objectId?: string | null;
+    amountMinor?: bigint | null;
+    currency?: string | null;
+  },
+): Promise<string | null> {
+  const { data, error } = await caller.rpc('waves_agent_reserve_write', {
+    p_action: entry.action,
+    p_group_id: entry.groupId ?? null,
+    p_object_id: entry.objectId ?? null,
+    p_amount_minor: entry.amountMinor == null ? null : entry.amountMinor.toString(),
+    p_currency: entry.currency ?? null,
+  });
+  if (!error) return (data as string | null) ?? null;
+  const code = /\b(AGENT_CAP_[A-Z]+)\b/.exec(error.message)?.[1];
+  if (code) throw new HttpError(403, code, error.message.replace(/^[A-Z_]+:\s*/, ''));
+  throw new HttpError(500, 'AGENT_CAP_CHECK_FAILED', error.message);
+}
+
+/**
+ * Settle a reservation: `action` relabels it (expense.add vs expense.edit), `null` releases it because nothing was
+ * written. Swallowed on failure: the write has already happened and the reservation row exists either way.
+ */
+export async function finishAgentWrite(
+  caller: SupabaseClient,
+  reservationId: string | null,
+  action: string | null,
+  objectId?: string | null,
+): Promise<void> {
+  if (!reservationId) return;
+  try {
+    await caller.rpc('waves_agent_finish_write', {
+      p_id: reservationId,
+      p_action: action,
+      p_object_id: objectId ?? null,
+    });
+  } catch {
+    // Deliberately silent — see above.
+  }
+}
+
+/**
  * Note that an agent did this, so the person can see it later and decide
  * whether they want that client to keep acting for them.
  *

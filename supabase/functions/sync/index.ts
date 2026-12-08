@@ -51,6 +51,7 @@ import {
   json,
   parseMinor,
 } from '../_shared/auth.ts';
+import { assertNoAgentMutations } from '../_shared/agent.ts';
 import { checkCompanyEntry } from '../_shared/companyEntry.ts';
 import { applyReconciled, noteLeftOut } from '../_shared/removedMembers.ts';
 import { enforceRateLimit } from '../_shared/rateLimit.ts';
@@ -583,6 +584,7 @@ serveWithCors(async (request) => {
       throw new HttpError(401, 'NOT_AUTHENTICATED', 'Sign in first');
     }
     const profileId = user.user.id;
+    assertNoAgentMutations(request, mutations.length);
     await assertSessionLive(service, request);
 
     // A guest's writes stop after the trial (ADR-006 addendum); the pull below

@@ -33,7 +33,7 @@ import {
 import { applyReconciled, noteLeftOut } from '../_shared/removedMembers.ts';
 import { enforceRateLimit } from '../_shared/rateLimit.ts';
 import { replayDiffers } from '../_shared/replay.ts';
-import { assertAgentCap, recordAgentWrite } from '../_shared/agent.ts';
+import { assertAgentMayWrite, finishAgentWrite, reserveAgentWrite } from '../_shared/agent.ts';
 
 interface ExpenseWriteRequest {
   groupId: string;
@@ -103,6 +103,8 @@ interface ExpenseWriteRequest {
 }
 
 serveWithCors(async (request) => {
+  // Set once the assistant's allowance is reserved; run on any failure so a refused write does not eat the day's cap.
+  let release: () => Promise<void> = async () => {};
   try {
     if (request.method !== 'POST') {
       throw new HttpError(405, 'METHOD_NOT_ALLOWED', 'Use POST');
@@ -120,6 +122,8 @@ serveWithCors(async (request) => {
     if (group?.type === 'company') {
       throw new HttpError(400, 'COMPANY_GROUP', 'Use business entries');
     }
+    // The service client below skips the database's view-only trigger, so ask for it here.
+    await assertAgentMayWrite(caller, body.groupId);
     const service = asService();
 
     await enforceRateLimit(service, request, 'expense-write', profileId);
@@ -159,7 +163,15 @@ serveWithCors(async (request) => {
     // mutation that already landed is still free — an agent retries on a
     // timeout, and refusing the retry would leave it believing the expense was
     // never written.
-    await assertAgentCap(caller, amount, body.currency);
+    // One transaction checks the caps and records the write, so parallel requests cannot all fit under the day's total.
+    const reservationId = await reserveAgentWrite(caller, {
+      action: 'expense.add',
+      groupId: body.groupId,
+      objectId: body.expenseId ?? null,
+      amountMinor: amount,
+      currency: body.currency,
+    });
+    release = () => finishAgentWrite(caller, reservationId, null);
 
     const payers = Object.entries(body.payers ?? {}).map(
       ([id, value]) => [id, parseMinor(value, 'payer amount')] as const,
@@ -283,14 +295,16 @@ serveWithCors(async (request) => {
     };
 
     // The ledger has it; note who really asked for it. A no-op for the app.
-    await recordAgentWrite(caller, {
-      // Agents send their own expenseId on a new expense too (idempotency), so only the version says it was an edit.
-      action: result.versionNo > 1 ? 'expense.edit' : 'expense.add',
-      groupId: body.groupId,
-      objectId: result.expenseId,
-      amountMinor: amount,
-      currency: body.currency,
-    });
+    // Agents send their own expenseId on a new expense too (idempotency), so only the version says it was an edit.
+    // A replayed loser wrote nothing, so its reservation is released instead.
+    if (result.replayed) await release();
+    else
+      await finishAgentWrite(
+        caller,
+        reservationId,
+        result.versionNo > 1 ? 'expense.edit' : 'expense.add',
+        result.expenseId,
+      );
 
     // Two identical requests can both pass the replay lookup above; the loser's
     // reconciliation never reached the ledger, so it is told what the first wrote
@@ -318,6 +332,7 @@ serveWithCors(async (request) => {
       shares: Object.fromEntries([...shares].map(([id, value]) => [id, value.toString()])),
     });
   } catch (error) {
+    await release();
     return errorResponse(error, { fn: 'expense-write' });
   }
 });
