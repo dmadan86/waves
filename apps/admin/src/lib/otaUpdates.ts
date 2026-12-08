@@ -99,16 +99,31 @@ export function summarise(rows: readonly OtaInstall[], now = new Date()): OtaGro
       channel,
       latest: newest ? { id: newest[0], ...newest[1] } : null,
       installs7: active.length,
-      installs30: members.length,
+      // The page may fetch a longer window than 30 days.
+      installs30: members.filter((m) => new Date(m.last_seen).getTime() >= now.getTime() - 30 * DAY)
+        .length,
       onLatest,
       onEmbedded,
       onOlder: active.length - onLatest - onEmbedded,
       updates: byNewest.slice(0, 5).map(([id, v]) => ({ id, ...v, running: running(id) })),
     });
   }
-  return out.sort((a, b) =>
-    `${a.platform}|${a.runtime}|${a.channel}`.localeCompare(
-      `${b.platform}|${b.runtime}|${b.channel}`,
-    ),
+  // Production first, then the other channels; platform, then runtime descending.
+  return out.sort(
+    (a, b) =>
+      Number(b.channel === 'production') - Number(a.channel === 'production') ||
+      a.channel.localeCompare(b.channel) ||
+      a.platform.localeCompare(b.platform) ||
+      b.runtime.localeCompare(a.runtime, undefined, { numeric: true }),
   );
+}
+
+export const trackKey = (g: Pick<OtaGroup, 'platform' | 'runtime' | 'channel'>) =>
+  `${g.platform}|${g.runtime}|${g.channel}`;
+
+/** Sum of the counts across the groups shown (the summary row). */
+export function totals(groups: readonly OtaGroup[]) {
+  const t = { installs7: 0, installs30: 0, onLatest: 0, onEmbedded: 0, onOlder: 0 };
+  for (const g of groups) for (const k of Object.keys(t) as (keyof typeof t)[]) t[k] += g[k];
+  return t;
 }
