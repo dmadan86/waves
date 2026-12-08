@@ -21,6 +21,8 @@ import {
 } from '@/components/standard';
 import { useGroup, useGroups } from '@/data/hooks';
 import { useGroupPhotoUrl } from '@/components/GroupPhoto';
+import { isViewer } from '@/data/types';
+import { useViewerId } from '@/lib/auth';
 import { fill, plural, useStrings } from '@/i18n';
 import { COMPANIES_ENABLED } from '@/lib/companiesEnabled';
 import { useBottomClearance } from '@/lib/clearance';
@@ -46,6 +48,7 @@ function CompanyRow({
   const logo = useGroupPhotoUrl(group.photo_path);
   const remember = useRememberSpace();
   const toast = useToast();
+  const viewerId = useViewerId();
   const live = (members.data ?? []).filter((m) => !m.left_at);
   const count = (role: string) => live.filter((m) => m.role === role).length;
   const name = group.name?.trim() || t.company.tab;
@@ -60,13 +63,19 @@ function CompanyRow({
           style={{ width: LIST_TILE, height: LIST_TILE, borderRadius: theme.radius.md }}
         />
       }
-      subtitle={[
-        plural(locale, count('member'), t.company.employeeCount),
-        count('manager') > 0 ? plural(locale, count('manager'), t.company.managerCount) : '',
-        count('admin') > 0 ? plural(locale, count('admin'), t.company.ownerCount) : '',
-      ]
-        .filter(Boolean)
-        .join(' · ')}
+      subtitle={
+        // A vendor sees none of the team, so the counts would read "0
+        // employees". Say what they are to this business instead.
+        live.some((m) => isViewer(m, viewerId) && m.role === 'vendor')
+          ? t.company.vendor
+          : [
+              plural(locale, count('member'), t.company.employeeCount),
+              count('manager') > 0 ? plural(locale, count('manager'), t.company.managerCount) : '',
+              count('admin') > 0 ? plural(locale, count('admin'), t.company.ownerCount) : '',
+            ]
+              .filter(Boolean)
+              .join(' · ')
+      }
       caption={current ? t.company.currentCompany : undefined}
       captionColor={theme.color.brand}
       chevron
