@@ -47,7 +47,7 @@ describe('reading the file', () => {
       ),
     );
     expect(result.expenses).toHaveLength(1);
-    expect(result.balances.Asha).toBe(80000n);
+    expect(result.balances.INR?.Asha).toBe(80000n);
   });
 
   it('handles a description containing a comma', () => {
@@ -133,7 +133,25 @@ describe('reading the file', () => {
         shares: { Asha: 617n, Bharath: 617n },
       },
     ]);
-    expect(result.balances).toEqual({ Asha: 617n, Bharath: -617n });
+    expect(result.balances).toEqual({ JPY: { Asha: 617n, Bharath: -617n } });
+  });
+});
+
+describe('balances in more than one currency', () => {
+  it('keeps one book per currency and never adds rupees to yen', () => {
+    const result = importSplitwiseCsv(
+      file(
+        '2026-03-01,Dinner,Food and drink,1200.00,INR,800.00,-400.00,-400.00',
+        '2026-03-02,Ramen,Food and drink,3000,JPY,-1000,2000,-1000',
+      ),
+    );
+    expect(result.problems).toHaveLength(0);
+    expect(result.balances).toEqual({
+      INR: { Asha: 80000n, Bharath: -40000n, Chitra: -40000n },
+      JPY: { Asha: -1000n, Bharath: 2000n, Chitra: -1000n },
+    });
+    for (const book of Object.values(result.balances))
+      expect(Object.values(book).reduce((sum, value) => sum + value, 0n)).toBe(0n);
   });
 });
 
@@ -198,15 +216,15 @@ describe('what the import guarantees', () => {
 
   it('reproduces the file balances exactly', () => {
     // 800 - 200 - 333.34 = 266.66
-    expect(result.balances.Asha).toBe(26666n);
+    expect(result.balances.INR?.Asha).toBe(26666n);
     // -400 + 400 - 333.33 = -333.33
-    expect(result.balances.Bharath).toBe(-33333n);
+    expect(result.balances.INR?.Bharath).toBe(-33333n);
     // -400 - 200 + 666.67 = 66.67
-    expect(result.balances.Chitra).toBe(6667n);
+    expect(result.balances.INR?.Chitra).toBe(6667n);
   });
 
   it('and those balances sum to zero (ADR-004)', () => {
-    const total = Object.values(result.balances).reduce((sum, value) => sum + value, 0n);
+    const total = Object.values(result.balances.INR ?? {}).reduce((sum, value) => sum + value, 0n);
     expect(total).toBe(0n);
   });
 
@@ -305,9 +323,9 @@ describe('the property that actually matters', () => {
 
           const result = importSplitwiseCsv(file(...lines));
           expect(result.problems).toHaveLength(0);
-          expect(result.balances.Asha).toBe(expected[0]);
-          expect(result.balances.Bharath).toBe(expected[1]);
-          expect(result.balances.Chitra).toBe(expected[2]);
+          expect(result.balances.INR?.Asha).toBe(expected[0]);
+          expect(result.balances.INR?.Bharath).toBe(expected[1]);
+          expect(result.balances.INR?.Chitra).toBe(expected[2]);
 
           // And the invariant every expense must satisfy to be writable at all.
           for (const expense of result.expenses) {

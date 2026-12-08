@@ -318,8 +318,9 @@ export default function ImportScreen() {
         currency: result.currency,
         expenses: result.expenses,
         settlements: result.settlements,
-        balances: result.balances,
-        otherCurrencies: [],
+        // One currency's balances at a time, as for a Waves file: rupees and yen never add up.
+        balances: result.balances[result.currency] ?? {},
+        otherCurrencies: Object.keys(result.balances).filter((code) => code !== result.currency),
         problems: result.problems,
       });
     } catch (caught) {

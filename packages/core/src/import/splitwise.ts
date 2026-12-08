@@ -56,8 +56,12 @@ export interface SplitwiseImport {
   readonly expenses: readonly ImportedExpense[];
   /** `Payment` rows: somebody settling up with somebody, not a shared cost. */
   readonly settlements: readonly WavesImportSettlement[];
-  /** Net position per person, in minor units. Sums to zero. */
-  readonly balances: Readonly<Record<string, bigint>>;
+  /**
+   * Net position per person, per currency, in minor units: `balances.INR.Asha`. Each currency's
+   * book sums to zero and names everybody in the file. A file in one currency has one book; amounts
+   * in different currencies are never added together.
+   */
+  readonly balances: Readonly<Record<string, Readonly<Record<string, bigint>>>>;
   readonly currency: CurrencyCode;
   /** Rows that could not be imported. Everything else still is. */
   readonly problems: readonly ImportProblem[];
@@ -144,7 +148,6 @@ export function importSplitwiseCsv(csv: string, options: DraftOptions = {}): Spl
 
   const expenses: ImportedExpense[] = [];
   const settlements: WavesImportSettlement[] = [];
-  const balances = new Map<string, bigint>(draft.people.map((person) => [person, 0n]));
   for (const row of resolved.rows) {
     if (row.kind === 'expense') {
       expenses.push({
@@ -170,10 +173,13 @@ export function importSplitwiseCsv(csv: string, options: DraftOptions = {}): Spl
       });
     }
   }
-  for (const book of Object.values(resolved.balances)) {
-    for (const [person, value] of Object.entries(book)) {
-      balances.set(person, (balances.get(person) ?? 0n) + value);
-    }
+  const balances: Record<string, Record<string, bigint>> = {};
+  for (const [code, book] of Object.entries(resolved.balances)) {
+    const mine: Record<string, bigint> = Object.fromEntries(
+      draft.people.map((person) => [person, 0n]),
+    );
+    for (const [person, value] of Object.entries(book)) mine[person] = (mine[person] ?? 0n) + value;
+    balances[code] = mine;
   }
 
   const currency =
@@ -182,7 +188,7 @@ export function importSplitwiseCsv(csv: string, options: DraftOptions = {}): Spl
     people: draft.people,
     expenses,
     settlements,
-    balances: Object.fromEntries(balances),
+    balances,
     currency,
     problems,
   };

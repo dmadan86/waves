@@ -267,7 +267,8 @@ describe('Splitwise parity with the old reader', () => {
         at: '2026-02-09',
       },
     ]);
-    expect(Object.values(result.balances).reduce((total, value) => total + value, 0n)).toBe(0n);
+    for (const book of Object.values(result.balances))
+      expect(Object.values(book).reduce((total, value) => total + value, 0n)).toBe(0n);
   });
 });
 
