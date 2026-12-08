@@ -700,7 +700,8 @@ describe('Splitwise amounts, currency and balances', () => {
           expect(Object.values(e.payers).reduce((s, v) => s + v, 0n)).toBe(e.amount);
           expect(Object.values(e.shares).reduce((s, v) => s + v, 0n)).toBe(e.amount);
         }
-        expect(Object.values(r.balances).reduce((s, v) => s + v, 0n)).toBe(0n);
+        for (const book of Object.values(r.balances))
+          expect(Object.values(book).reduce((s, v) => s + v, 0n)).toBe(0n);
       }),
       { numRuns: 100 },
     );
