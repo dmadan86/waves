@@ -1,0 +1,80 @@
+name: Production health
+
+# Every 15 minutes: every edge function boots, /sync answers, and an expense can be written and deleted
+# through the MCP -> expense-write path (apps/agent-mcp/scripts/health-probe.ts).
+# On failure it opens (or comments on) one issue labelled prod-down, so GitHub notifies the owner by email
+# and in the mobile app; on recovery it closes that issue.
+# Needs the same repo secrets as the demo reset: DEMO_SUPABASE_URL, DEMO_ANON_KEY, DEMO_SERVICE_KEY, DEMO_PASSWORD.
+
+on:
+  schedule:
+    - cron: '7,22,37,52 * * * *'
+  workflow_dispatch:
+  workflow_call:
+    secrets:
+      DEMO_SUPABASE_URL:
+        required: true
+      DEMO_ANON_KEY:
+        required: true
+      DEMO_SERVICE_KEY:
+        required: true
+      DEMO_PASSWORD:
+        required: true
+
+permissions:
+  contents: read
+  issues: write
+
+concurrency:
+  group: prod-health
+
+jobs:
+  probe:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
+        with:
+          persist-credentials: false
+      - uses: pnpm/action-setup@73e46992e05b19abd31f2f3c20e0e7370d762115 # v6
+      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7
+        with:
+          node-version-file: .nvmrc
+          cache: pnpm
+      - run: pnpm install --frozen-lockfile --filter @waves/agent-mcp...
+      - name: Probe production
+        id: probe
+        working-directory: apps/agent-mcp
+        env:
+          DEMO_SUPABASE_URL: ${{ secrets.DEMO_SUPABASE_URL }}
+          DEMO_ANON_KEY: ${{ secrets.DEMO_ANON_KEY }}
+          DEMO_SERVICE_KEY: ${{ secrets.DEMO_SERVICE_KEY }}
+          DEMO_PASSWORD: ${{ secrets.DEMO_PASSWORD }}
+        run: pnpm exec tsx scripts/health-probe.ts 2>&1 | tee probe.log
+        shell: bash -o pipefail {0}
+
+      - name: Open or update the prod-down issue
+        if: failure() && steps.probe.outcome == 'failure'
+        env:
+          GH_TOKEN: ${{ github.token }}
+          RUN_URL: ${{ github.server_url }}/${{ github.repository }}/actions/runs/${{ github.run_id }}
+        run: |
+          gh label create prod-down --color B60205 --description "Production health check failing" 2>/dev/null || true
+          body="$(grep '^FAIL' apps/agent-mcp/probe.log | head -40)"
+          num="$(gh issue list --label prod-down --state open --json number -q '.[0].number')"
+          if [ -n "$num" ]; then
+            gh issue comment "$num" --body "Still failing: $RUN_URL"$'\n\n```\n'"$body"$'\n```'
+          else
+            gh issue create --label prod-down --title "Production is unhealthy" \
+              --body "The health probe failed: $RUN_URL"$'\n\n```\n'"$body"$'\n```\n\nThis issue closes itself when the probe passes again.'
+          fi
+
+      - name: Close the prod-down issue on recovery
+        if: success()
+        env:
+          GH_TOKEN: ${{ github.token }}
+          RUN_URL: ${{ github.server_url }}/${{ github.repository }}/actions/runs/${{ github.run_id }}
+        run: |
+          for num in $(gh issue list --label prod-down --state open --json number -q '.[].number'); do
+            gh issue close "$num" --comment "Healthy again: $RUN_URL"
+          done
