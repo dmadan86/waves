@@ -16,7 +16,7 @@ import { vendorStringsEn } from '@/lib/company/vendorStrings';
 
 export const companyEn = {
   nav: {
-    overview: 'Overview',
+    overview: 'Home',
     payments: 'Payments',
     team: 'Team',
     budgets: 'Budgets',
@@ -236,6 +236,9 @@ export const companyEn = {
     team: 'Team',
     hierarchy: 'Team hierarchy',
     money: 'Money',
+    moneyIn: 'Money in',
+    moneyOut: 'Money out',
+    books: 'Books',
     entry: 'Add entry',
     wages: 'Wages',
     work: 'Attendance & work',
