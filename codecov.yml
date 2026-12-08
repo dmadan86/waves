@@ -1,10 +1,28 @@
-comment:
-  layout: 'condensed_header, diff, flags'
+# Each app uploads its own lcov from its own coverage workflow (one flag per app).
+# carryforward keeps a flag's last numbers when a run does not upload it.
 coverage:
   status:
     project:
       default:
+        target: auto
+        threshold: 1%
         informational: true
     patch:
       default:
+        target: auto
         informational: true
+comment:
+  layout: 'condensed_header, diff, flags'
+  require_changes: true
+flag_management:
+  default_rules:
+    carryforward: true
+  individual_flags:
+    - name: mobile
+      paths: [apps/mobile/src/]
+    - name: watches
+      paths: [apps/mobile/src/]
+    - name: admin
+      paths: [apps/admin/src/]
+    - name: web
+      paths: [apps/web/src/]
