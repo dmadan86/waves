@@ -297,6 +297,16 @@ describe('vendor bill details, dispute, reply and remind', () => {
     expect(vendorRemindState(line({ status: 'pending' }), [], now)).toBe('none');
   });
 
+  it('remind state: a bill covered only by a payment marked Not received is "disputed", not hidden', () => {
+    const bill = line({ id: 'b', amount: 100n });
+    const pay = line({ id: 'p', kind: 'payment', amount: 100n, disputedAt: hoursAgo(2) });
+    expect(vendorRemindState(bill, [bill, pay], now)).toBe('disputed');
+    // Marked received again, or a clean payment: just paid.
+    expect(vendorRemindState(bill, [bill, { ...pay, disputedAt: null }], now)).toBe('none');
+    // The business voids the disputed payment: the bill is open again.
+    expect(vendorRemindState(bill, [bill, { ...pay, deleted: true }], now)).toBe('open');
+  });
+
   it('duplicate hint: same vendor, amount and date; rejected bills and itself do not count', () => {
     const a = line({ id: 'a', amount: 1200n, occurredOn: '2026-11-10' });
     const probe = { vendorId: 'v', amount: 1200n, occurredOn: '2026-11-10' };

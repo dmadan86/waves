@@ -3471,6 +3471,11 @@ export interface UiStrings {
     reminded: string;
     /** Shown instead of Remind when today's per-vendor nudges are used up. */
     remindLimit: string;
+    /** Vendor home title when nothing is due but a payment is marked Not received. */
+    booksSettled: string;
+    disputedNote: string;
+    /** Instead of Remind when the bill is paid only by a payment marked Not received. */
+    remindDisputed: string;
     send: string;
     history: string;
     pendingBills: string;
@@ -13382,6 +13387,11 @@ const en: UiStrings = {
     remind: 'Remind',
     reminded: 'Reminded',
     remindLimit: 'Reminder limit reached for today. Try again tomorrow.',
+    booksSettled: 'Nothing due in the books',
+    disputedNote:
+      'A payment you marked Not received still counts here until the business fixes it. They have been told.',
+    remindDisputed:
+      'A payment covering this bill is marked Not received. The business has been told, so there is no reminder to send.',
     send: 'Send',
     history: 'History',
     pendingBills: 'Bills awaiting confirmation',
@@ -22697,6 +22707,11 @@ const ta: UiStrings = {
     remind: 'நினைவூட்டு',
     reminded: 'நினைவூட்டப்பட்டது',
     remindLimit: 'இன்றைய நினைவூட்டல் வரம்பு எட்டப்பட்டது. நாளை முயற்சிக்கவும்.',
+    booksSettled: 'கணக்கில் நிலுவை இல்லை',
+    disputedNote:
+      'நீங்கள் பெறவில்லை எனக் குறித்த ஒரு கட்டணம், வணிகம் சரிசெய்யும் வரை இங்கே கணக்கில் இருக்கும். அவர்களுக்குத் தெரிவிக்கப்பட்டது.',
+    remindDisputed:
+      'இந்த பில்லுக்கான ஒரு கட்டணம் பெறவில்லை எனக் குறிக்கப்பட்டுள்ளது. வணிகத்திற்குத் தெரிவிக்கப்பட்டது, எனவே நினைவூட்டல் தேவையில்லை.',
     send: 'அனுப்பு',
     history: 'வரலாறு',
     pendingBills: 'உறுதிப்படுத்தக் காத்திருக்கும் பில்கள்',
@@ -32055,6 +32070,11 @@ const hi: UiStrings = {
     remind: 'याद दिलाएँ',
     reminded: 'याद दिलाया',
     remindLimit: 'आज के रिमाइंडर की सीमा पूरी हो गई। कल फिर कोशिश करें।',
+    booksSettled: 'खाते में कुछ बकाया नहीं',
+    disputedNote:
+      'जिस भुगतान को आपने नहीं मिला बताया है, वह बिज़नेस के ठीक करने तक यहाँ गिना जाता है। उन्हें बता दिया गया है।',
+    remindDisputed:
+      'इस बिल का एक भुगतान नहीं मिला के रूप में चिह्नित है। बिज़नेस को बता दिया गया है, इसलिए याद दिलाने की ज़रूरत नहीं है।',
     send: 'भेजें',
     history: 'इतिहास',
     pendingBills: 'पुष्टि की प्रतीक्षा में बिल',
@@ -41463,6 +41483,11 @@ const ar: UiStrings = {
     remind: 'ذكّر',
     reminded: 'تم التذكير',
     remindLimit: 'تم بلوغ حد التذكيرات اليوم. حاول غدًا.',
+    booksSettled: 'لا شيء مستحق في الدفاتر',
+    disputedNote:
+      'الدفعة التي حددتها بأنها لم تُستلم تبقى محسوبة هنا حتى تصححها الشركة. تم إبلاغهم.',
+    remindDisputed:
+      'إحدى الدفعات التي تغطي هذه الفاتورة محددة بأنها لم تُستلم. تم إبلاغ الشركة، لذا لا حاجة إلى تذكير.',
     send: 'إرسال',
     history: 'السجل',
     pendingBills: 'فواتير بانتظار التأكيد',

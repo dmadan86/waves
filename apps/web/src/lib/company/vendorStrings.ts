@@ -60,6 +60,11 @@ export const vendorStringsEn = {
   remind: 'Remind',
   reminded: 'Reminded',
   remindLimit: 'Reminder limit reached for today. Try again tomorrow.',
+  booksSettled: 'Nothing due in the books',
+  disputedNote:
+    'A payment you marked Not received still counts here until the business fixes it. They have been told.',
+  remindDisputed:
+    'A payment covering this bill is marked Not received. The business has been told, so there is no reminder to send.',
   send: 'Send',
   history: 'History',
   pendingBills: 'Bills awaiting confirmation',

@@ -1,5 +1,6 @@
 import { useState } from 'react';
 
+import { vendorLineDisputed } from '@waves/core';
 import { Button, Screen, Text, useTheme } from '@waves/ui';
 
 import { DashBody, DashHeader, useMoney } from '@/components/company/dashboard/parts';
@@ -36,6 +37,10 @@ export function VendorHome({ groupId }: { groupId: string }) {
   const bankNotice = useBankNotice(companyCard);
   const orders = useVendorOrders(groupId);
   const balance = vendor ? (view.balances.get(vendor.id) ?? 0n) : 0n;
+  // A payment marked Not received still counts until the business voids it: never call that "All settled".
+  const disputed = vendor
+    ? view.lines.some((l) => l.vendorId === vendor.id && vendorLineDisputed(l))
+    : false;
   return (
     <Screen edges={[]}>
       <StatusScrollView
@@ -56,10 +61,17 @@ export function VendorHome({ groupId }: { groupId: string }) {
               <StandardCard style={{ gap: theme.spacing.lg }}>
                 <Text variant="title">
                   {fill(
-                    balance > 0n ? s.companyOwes : balance < 0n ? s.yourAdvance : s.allSettled,
+                    balance > 0n
+                      ? s.companyOwes
+                      : balance < 0n
+                        ? s.yourAdvance
+                        : disputed
+                          ? s.booksSettled
+                          : s.allSettled,
                     { amount: fmt(balance < 0n ? -balance : balance) },
                   )}
                 </Text>
+                {disputed ? <Text tone="muted">{s.disputedNote}</Text> : null}
                 {suspended ? null : (
                   <Button fullWidth label={s.addBill} onPress={() => setAdding(true)} />
                 )}
