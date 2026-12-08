@@ -23,8 +23,9 @@ import {
 } from '@waves/ui';
 
 import { PlainHeader } from '@/components/standard/PlainHeader';
-import { deleteMyAccount, erasurePreview } from '@/data/api';
-import { plural, useStrings } from '@/i18n';
+import { deleteMyAccount, erasurePreview, lastOwnerCompany } from '@/data/api';
+import { useGroup } from '@/data/hooks';
+import { fill, plural, useStrings } from '@/i18n';
 import { friendlyError } from '@/lib/errors';
 import { useAuth } from '@/lib/auth';
 import { backend } from '@/lib/backend';
@@ -61,6 +62,8 @@ export default function DeleteAccountScreen() {
   const [confirm, setConfirm] = useState('');
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState<string | null>(null);
+  /** The company that blocks deletion: the caller is its only owner and other people are still in it. */
+  const [ownedCompany, setOwnedCompany] = useState<string | null>(null);
   const [done, setDone] = useState<string | null>(null);
 
   const preview = useQuery({ queryKey: ['erasure-preview'], queryFn: erasurePreview });
@@ -78,11 +81,14 @@ export default function DeleteAccountScreen() {
   const run = async (): Promise<void> => {
     setBusy(true);
     setError(null);
+    setOwnedCompany(null);
     let result: Awaited<ReturnType<typeof deleteMyAccount>>;
     try {
       result = await deleteMyAccount(reason.trim() || null);
     } catch (caught) {
-      setError(friendlyError(caught, t.privacy.couldNotSave, 'account.delete'));
+      const blocked = lastOwnerCompany(caught);
+      if (blocked) setOwnedCompany(blocked);
+      else setError(friendlyError(caught, t.privacy.couldNotSave, 'account.delete'));
       setBusy(false);
       return;
     }
@@ -385,6 +391,7 @@ export default function DeleteAccountScreen() {
             </View>
 
             {error ? <Callout tone="negative">{error}</Callout> : null}
+            {ownedCompany ? <LastOwnerCompany groupId={ownedCompany} /> : null}
 
             <Pressable
               accessibilityRole="button"
@@ -543,6 +550,24 @@ function BasketArt() {
       >
         <Ionicons name="shield" size={20} color={theme.color.negative} />
       </View>
+    </View>
+  );
+}
+
+/** Deletion refused: say why, and offer the company so it can be handed over or deleted first. */
+function LastOwnerCompany({ groupId }: { groupId: string }) {
+  const { t } = useStrings();
+  const theme = useTheme();
+  const { group } = useGroup(groupId);
+  const name = group.data?.name?.trim() || '…';
+  return (
+    <View style={{ gap: theme.spacing.sm }}>
+      <Callout tone="negative">{fill(t.privacy.deleteLastOwnerCompany, { name })}</Callout>
+      <Button
+        label={fill(t.privacy.deleteOpenCompany, { name })}
+        variant="secondary"
+        onPress={() => router.push(`/group/${groupId}`)}
+      />
     </View>
   );
 }

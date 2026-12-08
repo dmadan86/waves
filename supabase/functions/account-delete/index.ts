@@ -76,6 +76,12 @@ serveWithCors(async (request) => {
       if (/NOT_SIGNED_IN/.test(eraseError.message)) {
         throw new HttpError(401, 'NOT_AUTHENTICATED', 'Sign in first');
       }
+      // The only owner of a company that still has people in it: a refusal the person can act on, not a
+      // failure. The message carries the company id so the app can open it.
+      const lastOwner = /LAST_OWNER_COMPANY:\s*([0-9a-f-]{36})/i.exec(eraseError.message);
+      if (lastOwner) {
+        throw new HttpError(409, 'LAST_OWNER_COMPANY', lastOwner[1] ?? '');
+      }
       throw new HttpError(500, 'ERASE_FAILED', eraseError.message);
     }
 

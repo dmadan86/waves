@@ -8874,6 +8874,10 @@ export interface UiStrings {
     deleteWhyPlaceholder: string;
     deleteConfirmLabel: string;
     deleteConfirmWord: string;
+    /** Account deletion refused: the only owner of a company that still has people in it. {name} is the company. */
+    deleteLastOwnerCompany: string;
+    /** Opens that company, to hand it over or delete it. */
+    deleteOpenCompany: string;
     deleteButton: string;
     deleteWorking: string;
     deleteDone: string;
@@ -18151,6 +18155,9 @@ const en: UiStrings = {
     deleteWhyPlaceholder: 'It helps to know, and it is kept after your account is gone',
     deleteConfirmLabel: 'Type DELETE to confirm',
     deleteConfirmWord: 'DELETE',
+    deleteLastOwnerCompany:
+      'You are the only owner of {name}, and other people are still in it. Make someone else an owner, or delete the company, then delete your account.',
+    deleteOpenCompany: 'Open {name}',
     deleteButton: 'Delete my data',
     deleteWorking: 'Deleting…',
     deleteDone: 'Your data has been deleted.',
@@ -27494,6 +27501,9 @@ const ta: UiStrings = {
     deleteWhyPlaceholder: 'தெரிந்தால் உதவும்; கணக்கு போன பிறகும் இது வைக்கப்படும்',
     deleteConfirmLabel: 'உறுதிப்படுத்த DELETE என தட்டச்சு செய்யுங்கள்',
     deleteConfirmWord: 'DELETE',
+    deleteLastOwnerCompany:
+      '{name} நிறுவனத்தின் ஒரே உரிமையாளர் நீங்கள், அதில் இன்னும் மற்றவர்கள் உள்ளனர். வேறு ஒருவரை உரிமையாளராக்குங்கள் அல்லது நிறுவனத்தை நீக்குங்கள், பிறகு உங்கள் கணக்கை நீக்குங்கள்.',
+    deleteOpenCompany: '{name} ஐத் திற',
     deleteButton: 'என் தரவை நீக்கு',
     deleteWorking: 'நீக்கப்படுகிறது…',
     deleteDone: 'உங்கள் தரவு நீக்கப்பட்டது.',
@@ -36647,6 +36657,9 @@ const hi: UiStrings = {
     deleteWhyPlaceholder: 'जानना मददगार है; खाता जाने के बाद भी यह रखा जाता है',
     deleteConfirmLabel: 'पुष्टि के लिए DELETE लिखें',
     deleteConfirmWord: 'DELETE',
+    deleteLastOwnerCompany:
+      'आप {name} के अकेले मालिक हैं, और उसमें अभी दूसरे लोग हैं। पहले किसी और को मालिक बनाएँ या कंपनी हटाएँ, फिर अपना खाता हटाएँ।',
+    deleteOpenCompany: '{name} खोलें',
     deleteButton: 'मेरा डेटा मिटाएँ',
     deleteWorking: 'मिटाया जा रहा है…',
     deleteDone: 'आपका डेटा मिटा दिया गया।',
@@ -46696,6 +46709,9 @@ const ar: UiStrings = {
     deleteWhyPlaceholder: 'معرفة السبب تفيدنا، ويُحتفظ بها بعد زوال الحساب',
     deleteConfirmLabel: 'اكتب DELETE للتأكيد',
     deleteConfirmWord: 'DELETE',
+    deleteLastOwnerCompany:
+      'أنت المالك الوحيد لـ {name}، وما زال فيها أشخاص آخرون. اجعل شخصًا آخر مالكًا أو احذف الشركة، ثم احذف حسابك.',
+    deleteOpenCompany: 'فتح {name}',
     deleteButton: 'احذف بياناتي',
     deleteWorking: 'جارٍ الحذف…',
     deleteDone: 'تم حذف بياناتك.',

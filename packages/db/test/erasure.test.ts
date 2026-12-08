@@ -332,3 +332,62 @@ describe('feedback', () => {
     }
   });
 });
+
+describe('the only owner of a company', () => {
+  async function company(withEmployee: boolean, secondOwner = false) {
+    const owner = randomUUID();
+    const other = randomUUID();
+    for (const id of [owner, other]) {
+      await client.query(
+        `INSERT INTO profiles (id, display_name, default_currency) VALUES ($1, 'P', 'INR')`,
+        [id],
+      );
+    }
+    const groupId = randomUUID();
+    await client.query(
+      `INSERT INTO groups (id, type, default_currency, created_by) VALUES ($1, 'company', 'INR', $2)`,
+      [groupId, owner],
+    );
+    await client.query(
+      `INSERT INTO group_members (group_id, profile_id, role, joined_via) VALUES ($1, $2, 'admin', 'creator')`,
+      [groupId, owner],
+    );
+    if (withEmployee) {
+      await client.query(
+        `INSERT INTO group_members (group_id, profile_id, role, joined_via) VALUES ($1, $2, $3, 'invite_link')`,
+        [groupId, other, secondOwner ? 'admin' : 'member'],
+      );
+    }
+    return { owner, groupId };
+  }
+
+  it('cannot delete the account while the company still has people in it', async () => {
+    const { owner, groupId } = await company(true);
+    const message = await expectDenied(
+      asProfile(owner, () => client.query('SELECT public.waves_delete_my_account()')),
+    );
+    expect(message).toContain(`LAST_OWNER_COMPANY: ${groupId}`);
+    const { rows } = await client.query('SELECT count(*)::int AS n FROM profiles WHERE id = $1', [
+      owner,
+    ]);
+    expect(rows[0].n).toBe(1);
+  });
+
+  it('can delete when alone in the company', async () => {
+    const { owner } = await company(false);
+    await asProfile(owner, () => client.query('SELECT public.waves_delete_my_account()'));
+    const { rows } = await client.query('SELECT count(*)::int AS n FROM profiles WHERE id = $1', [
+      owner,
+    ]);
+    expect(rows[0].n).toBe(0);
+  });
+
+  it('can delete when another owner stays', async () => {
+    const { owner } = await company(true, true);
+    await asProfile(owner, () => client.query('SELECT public.waves_delete_my_account()'));
+    const { rows } = await client.query('SELECT count(*)::int AS n FROM profiles WHERE id = $1', [
+      owner,
+    ]);
+    expect(rows[0].n).toBe(0);
+  });
+});
