@@ -4,6 +4,7 @@ import { Bars } from '@/components/Bars';
 import { AreaTrend } from '@/components/charts/AreaTrend';
 import { DonutChart } from '@/components/charts/DonutChart';
 import { Icon } from '@/components/icons';
+import { showTest, TestSwitch } from '@/components/TestSwitch';
 import { Card, Empty, Lede, PageHeader, Stat, TableScroll } from '@/components/ui';
 import { aiCost, daily, geo, logins, money as moneyRows, overview } from '@/lib/data';
 
@@ -21,13 +22,18 @@ function amount(minor: string, currency: string): string {
   }
 }
 
-export default async function Dashboard() {
+export default async function Dashboard({
+  searchParams,
+}: {
+  searchParams: Promise<{ test?: string }>;
+}) {
+  const show = showTest((await searchParams).test);
   const [head, days, countries, currencies, ai, signIns] = await Promise.all([
     overview(),
     daily(30),
     geo(),
     moneyRows(),
-    aiCost(30),
+    aiCost(30, show),
     logins(30),
   ]);
 
@@ -71,6 +77,7 @@ export default async function Dashboard() {
             <span className="small muted">
               {new Date().toLocaleString('en-IN', { timeZone: 'Asia/Kolkata' })} IST
             </span>
+            <TestSwitch path="/" show={show} />
             {/* A plain anchor, not `next/link`: these are route handlers that
                 stream a file with a Content-Disposition. A client-side
                 navigation to one starts no download. */}

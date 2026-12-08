@@ -11,9 +11,10 @@
  *
  * Every tap fires a deep link the app already resolves (`/capture`, routed
  * through `+native-intent.ts`) — except voice, which goes through the
- * transparent `VoiceCaptureActivity` trampoline below so speech is captured
- * over the home screen without a cold start. The widget holds no data and runs
- * no timeline; it is a pure shortcut.
+ * transparent `VoiceCaptureActivity` trampoline below: speech is captured over
+ * the home screen, saved for Review in the app's private files and confirmed in
+ * a toast, without ever opening the app. The widget holds no data and runs no
+ * timeline; it is a pure shortcut.
  *
  * Why a config plugin rather than checked-in native files: `android/` is
  * generated and gitignored (CNG / prebuild), so anything dropped there by hand
@@ -62,6 +63,8 @@ const STRINGS = {
   waves_widget_add: 'Add',
   waves_widget_speakadd_label: 'Waves — Speak & Add',
   waves_widget_speakadd_description: 'Speak or add an expense in one tap',
+  // The toast the voice widget leaves on the home screen once a sentence is saved.
+  waves_widget_voice_saved: 'Saved to Review: %1$s',
 };
 
 /**
@@ -484,12 +487,23 @@ ${bindings}
 };
 
 /**
+ * Where the voice trampoline leaves what it heard, under the app's private files
+ * dir (`Context.filesDir`, which expo-file-system calls `Paths.document`). Only
+ * this app's own process can write there, so a file in it is a trusted hand-off —
+ * unlike the `waves://voice?heard=` link, which any app or web page can fire.
+ * `src/lib/widgetVoiceInbox.ts` reads the same name; keep the two in step.
+ */
+const VOICE_DROP_DIR = 'widget-voice';
+
+/**
  * The transparent trampoline every voice tap launches: it fires the platform
  * speech recogniser (offline-preferred, so the on-device model is used where the
- * network one is unreliable) over the home screen — no cold start, no splash —
- * then hands the transcript to the app on `${SCHEME}:///voice?heard=…`. A per-tap
- * `hn` nonce lets a warm voice screen re-read a fresh capture. No speech service
- * (or a cancel) falls back to opening the in-app mic.
+ * network one is unreliable) over the home screen, then drops the transcript into
+ * the app's private `${VOICE_DROP_DIR}/` folder, says so in a toast and finishes —
+ * the reader never leaves the home screen: no splash, no app UI, no app-lock
+ * prompt. The app files each drop as a Review draft the next time it is open and
+ * unlocked (`WidgetVoiceInboxHandler`). A cancel just closes; only a phone with no
+ * speech service at all falls back to opening the in-app mic.
  */
 const trampolineActivity = (pkg) => `package ${pkg}.widget
 
@@ -498,6 +512,11 @@ import android.content.Intent
 import android.net.Uri
 import android.os.Bundle
 import android.speech.RecognizerIntent
+import android.widget.Toast
+import java.io.File
+import java.util.UUID
+import org.json.JSONObject
+import ${pkg}.R
 
 /**
  * Instant voice capture for the ${SCHEME} widgets' mic buttons.
@@ -515,26 +534,55 @@ class VoiceCaptureActivity : Activity() {
       startActivityForResult(recognize, REQUEST_SPEECH)
     } catch (e: Exception) {
       // No speech service on this device — open the in-app mic instead.
-      openApp(null)
+      openApp()
     }
   }
 
   override fun onActivityResult(requestCode: Int, resultCode: Int, data: Intent?) {
     super.onActivityResult(requestCode, resultCode, data)
-    if (requestCode != REQUEST_SPEECH) {
-      finish()
-      return
-    }
     val heard =
-      if (resultCode == RESULT_OK) {
+      if (requestCode == REQUEST_SPEECH && resultCode == RESULT_OK) {
         data?.getStringArrayListExtra(RecognizerIntent.EXTRA_RESULTS)?.firstOrNull()?.trim()
       } else {
         null
       }
-    openApp(if (heard.isNullOrEmpty()) null else heard)
+    // A cancel, or nothing heard: the reader backed out, so just close.
+    if (!heard.isNullOrEmpty()) {
+      if (drop(heard.take(MAX_HEARD))) {
+        Toast.makeText(
+          applicationContext,
+          getString(R.string.waves_widget_voice_saved, heard.take(TOAST_HEARD)),
+          Toast.LENGTH_SHORT,
+        ).show()
+      } else {
+        // The private folder could not be written: hand over the old way.
+        openApp(heard)
+        return
+      }
+    }
+    finish()
   }
 
-  private fun openApp(heard: String?) {
+  /** Write one drop atomically (temp file, then rename), so the app never reads half of it. */
+  private fun drop(heard: String): Boolean =
+    try {
+      val dir = File(filesDir, "${VOICE_DROP_DIR}").apply { mkdirs() }
+      val id = UUID.randomUUID().toString()
+      val body =
+        JSONObject()
+          .put("v", 1)
+          .put("id", id)
+          .put("heard", heard)
+          .put("at", System.currentTimeMillis())
+          .toString()
+      val tmp = File(dir, "\$id.tmp")
+      tmp.writeText(body, Charsets.UTF_8)
+      tmp.renameTo(File(dir, "\$id.json"))
+    } catch (e: Exception) {
+      false
+    }
+
+  private fun openApp(heard: String? = null) {
     val builder = Uri.parse("${SCHEME}:///voice").buildUpon()
     if (heard != null) {
       builder.appendQueryParameter("heard", heard)
@@ -551,6 +599,8 @@ class VoiceCaptureActivity : Activity() {
 
   companion object {
     private const val REQUEST_SPEECH = 4201
+    private const val MAX_HEARD = 500
+    private const val TOAST_HEARD = 60
   }
 }
 `;
@@ -757,6 +807,7 @@ module.exports._internals = {
   infoXml,
   kotlinProvider,
   trampolineActivity,
+  VOICE_DROP_DIR,
   addReceivers,
   addVoiceActivity,
   addScanTile,

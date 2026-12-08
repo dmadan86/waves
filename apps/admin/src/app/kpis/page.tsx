@@ -8,6 +8,7 @@ import {
   Tile,
   type Tone,
 } from '@/components/ui';
+import { showTest, TestSwitch } from '@/components/TestSwitch';
 import { adsTotals } from '@/lib/ads';
 import { campaignLabel, ofInstalls } from '@/lib/campaigns';
 import {
@@ -101,12 +102,13 @@ const targetText = (key: KpiKey): string => {
   return `≥ ${(t.target * 100).toFixed(digits)}% (warn < ${(t.warn * 100).toFixed(digits)}%)`;
 };
 
-export default async function Kpis() {
+export default async function Kpis({ searchParams }: { searchParams: Promise<{ test?: string }> }) {
+  const show = showTest((await searchParams).test);
   const [row, cohorts, campaigns, ads, trial, watch] = await Promise.all([
     kpis(30),
     retentionCohorts(8),
     campaignStats(30),
-    adRewards(30),
+    adRewards(30, show),
     proTrials(),
     watchUsage(),
   ]);
@@ -127,7 +129,11 @@ export default async function Kpis() {
 
   return (
     <main className="page">
-      <PageHeader eyebrow="Growth" title="Activation & retention" />
+      <PageHeader
+        eyebrow="Growth"
+        title="Activation & retention"
+        actions={<TestSwitch path="/kpis" show={show} />}
+      />
       <Lede>
         People who signed up in the last 30 days. Activated means a registered account created an
         expense, a settlement or a personal record within 7 days of signing up. Retention counts a

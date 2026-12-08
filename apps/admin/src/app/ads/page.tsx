@@ -3,6 +3,7 @@ import { redirect } from 'next/navigation';
 import { CsrfField } from '@/components/CsrfField';
 import Link from 'next/link';
 import { Icon } from '@/components/icons';
+import { showTest, TestSwitch } from '@/components/TestSwitch';
 import { Card, Empty, Lede, Outcome, PageHeader, Stat, TableScroll } from '@/components/ui';
 import { guardMutation } from '@/lib/csrf';
 import {
@@ -84,12 +85,12 @@ export default async function Ads({
   const params = await searchParams;
   const tab = TABS.find(([key]) => key === params.tab)?.[0] ?? 'overview';
   const days = [7, 30, 90].includes(Number(params.days)) ? Number(params.days) : 30;
-  const showTest = params.test === 'show';
+  const show = showTest(params.test);
   const [rows, settings, credits, placementRows] = await Promise.all([
-    adEventDays(),
+    adEventDays(show),
     adGateSettings(),
-    adCreditStats(30),
-    adPlacements(days, showTest),
+    adCreditStats(30, show),
+    adPlacements(days, show),
   ]);
   async function save(form: FormData) {
     'use server';
@@ -149,7 +150,7 @@ export default async function Ads({
   const today = new Date().toISOString().slice(0, 10);
   const table = placementTable(placementRows);
   const totals = placementTotals(table);
-  const href = (t: string) => `/ads?tab=${t}&days=${days}${showTest ? '&test=show' : ''}`;
+  const href = (t: string) => `/ads?tab=${t}&days=${days}${show ? '&test=show' : ''}`;
   const surfaceGroup = (format: SurfaceConfig['format']) =>
     AD_SURFACES.filter((name) => placements.surfaces[name].format === format).map((name) => {
       const s = placements.surfaces[name];
@@ -239,7 +240,11 @@ export default async function Ads({
 
   return (
     <main className="page">
-      <PageHeader eyebrow="Monetization" title="Ads" />
+      <PageHeader
+        eyebrow="Monetization"
+        title="Ads"
+        actions={<TestSwitch path="/ads" show={show} query={{ tab, days: String(days) }} />}
+      />
       <Lede>Manage ad performance and placement settings.</Lede>
       <Outcome error={params.error} done={params.saved ? 'Saved.' : undefined} />
       <nav className="tabs" aria-label="Ads sections">
@@ -252,7 +257,7 @@ export default async function Ads({
       {tab !== 'config' ? (
         <form className="toolbar" method="get" action="/ads">
           <input type="hidden" name="tab" value={tab} />
-          {showTest ? <input type="hidden" name="test" value="show" /> : null}
+          {show ? <input type="hidden" name="test" value="show" /> : null}
           <select name="days" defaultValue={String(days)} aria-label="Period">
             {[7, 30, 90].map((d) => (
               <option key={d} value={d}>
@@ -264,9 +269,6 @@ export default async function Ads({
             Apply
           </button>
           <Link href={href(tab)}>Refresh</Link>
-          <Link href={`/ads?tab=${tab}&days=${days}${showTest ? '' : '&test=show'}`}>
-            {showTest ? 'Hide test accounts' : 'Show test accounts'}
-          </Link>
         </form>
       ) : null}
       {tab === 'overview' ? (

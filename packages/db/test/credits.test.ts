@@ -328,7 +328,7 @@ describe('admin and privileges', () => {
       'waves_credit_balance(uuid)': false,
       'waves_credit_status(uuid,text)': false,
       'waves_ads_grant(uuid,text,text,text)': false,
-      'waves_admin_credit_stats(integer)': false,
+      'waves_admin_credit_stats(integer,boolean)': false,
       'waves_admin_save_ad_settings(jsonb)': false,
       'waves_voice_agent_quota(uuid,integer,integer,integer,integer)': false,
       'waves_my_credits()': true,
