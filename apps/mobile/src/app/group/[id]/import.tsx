@@ -60,10 +60,15 @@ import {
   ensureIds,
   existingFromExpenses,
 } from '@/lib/groupImport/review';
-import { importSourceFor, rowTotal, runGroupImport } from '@/lib/groupImport/run';
+import { importSourceFor, rowTotal, runGroupImport, scheduleCommit } from '@/lib/groupImport/run';
 import { undoErrorText } from '@/lib/groupImport/undoText';
 import { useGuestGuard } from '@/lib/guestGuard';
-import { beginImport, dismissImport, useImportProgress } from '@/lib/importProgress';
+import {
+  beginImport,
+  dismissImport,
+  useImportProgress,
+  type ImportJob,
+} from '@/lib/importProgress';
 import { router } from '@/lib/navigation';
 import { useToast } from '@/lib/toast';
 import { useViewerId } from '@/lib/auth';
@@ -294,9 +299,8 @@ function GroupImportScreen() {
     );
     const payload = buildPayload(review, ids, randomUUID);
     const source = importSourceFor(state.layout.kind, state.fileKind ?? 'csv');
-    dispatch({ type: 'commitStarted', batchId, ids });
 
-    const scheduled = beginImport({
+    const job: ImportJob = {
       name: title,
       groupId,
       run: async (report) => {
@@ -314,12 +318,13 @@ function GroupImportScreen() {
           throw new Error(friendlyError(caught, t.importLedger.importFailed, 'groupImport.commit'));
         }
       },
-    });
-    if (!scheduled) {
-      dispatch({ type: 'commitAbandoned' });
-      toast.show(t.importLedger.alreadyImporting, 'negative');
-      return;
-    }
+    };
+    const scheduled = scheduleCommit(
+      () => beginImport(job),
+      () => dispatch({ type: 'commitStarted', batchId, ids }),
+      () => toast.show(t.importLedger.alreadyImporting, 'negative'),
+    );
+    if (!scheduled) return;
     // A big one carries on under the banner on the group screen.
     if (rowTotal(payload) >= IMPORT_CHUNK_SIZE) leave(groupId);
   };

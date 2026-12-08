@@ -9,7 +9,7 @@
 import { describe, expect, it, vi } from 'vitest';
 
 import type { ImportBatchResult, ImportProgress } from '@/data/api';
-import { importSourceFor, rowTotal, runGroupImport } from '@/lib/groupImport/run';
+import { importSourceFor, rowTotal, runGroupImport, scheduleCommit } from '@/lib/groupImport/run';
 import type { ImportPayload } from '@/lib/groupImport/review';
 
 function payload(expenses: number, settlements = 0): ImportPayload {
@@ -175,5 +175,31 @@ describe('what a file is called on the server', () => {
 
   it('counts expenses and settlements together', () => {
     expect(rowTotal(payload(3, 2))).toBe(5);
+  });
+});
+
+describe('scheduleCommit', () => {
+  it('moves to the commit step only once the job is really scheduled', () => {
+    const events: string[] = [];
+    const ok = scheduleCommit(
+      () => true,
+      () => events.push('started'),
+      () => events.push('busy'),
+    );
+    expect(ok).toBe(true);
+    expect(events).toEqual(['started']);
+  });
+
+  it('a second tap while the first import runs never forgets the running batch', () => {
+    // Before: the screen dispatched commitStarted, then commitAbandoned when beginImport said no,
+    // which dropped the running batch's ids; the next tap imported everything again under new ids.
+    const events: string[] = [];
+    const ok = scheduleCommit(
+      () => false,
+      () => events.push('started'),
+      () => events.push('busy'),
+    );
+    expect(ok).toBe(false);
+    expect(events).toEqual(['busy']);
   });
 });
