@@ -45,9 +45,11 @@ export function VendorActivity({
             ? s.pending
             : line.status === 'rejected'
               ? s.rejected
-              : billsOnly
-                ? s.confirmed
-                : null;
+              : line.disputedAt
+                ? s.notReceived
+                : billsOnly
+                  ? s.confirmed
+                  : null;
         return (
           <Pressable
             key={line.id}
@@ -102,7 +104,14 @@ export function VendorActivity({
                   .join(' · ')}
               </Text>
               {status ? (
-                <Pill label={status} tone={line.status === 'rejected' ? 'bad' : undefined} />
+                <Pill
+                  label={status}
+                  tone={
+                    line.status === 'rejected' || (line.disputedAt && !line.pending)
+                      ? 'bad'
+                      : undefined
+                  }
+                />
               ) : null}
             </View>
             <Text

@@ -40,9 +40,12 @@ export function renderReceiptHtml(
   f: PrintFormat,
 ): string {
   const row = (k: string, v: string) => `<tr><td class="k">${esc(k)}</td><td>${esc(v)}</td></tr>`;
-  const status = { pending: l.waitingSync, received: l.received, recorded: l.recorded }[
-    receiptStatus(r)
-  ]!;
+  const status = {
+    pending: l.waitingSync,
+    disputed: l.notReceived,
+    received: l.received,
+    recorded: l.recorded,
+  }[receiptStatus(r)]!;
   return page(`<div class="brand">Waves</div><h1>${esc(l.receiptTitle!)} ${esc(receiptLabel(r.receiptNo))}</h1>
 <div class="big">${esc(f.money(r.amount))}</div><table>
 ${row(l.companyLabel!, company)}${row(l.vendorLabel!, r.vendorName)}${row(l.dateLabel!, f.date(r.date))}

@@ -162,6 +162,20 @@ describe('receiptStatus', () => {
     expect(receiptStatus({ pending: false, received: true })).toBe('received');
     expect(receiptStatus({ pending: false, received: false })).toBe('recorded');
   });
+  it('says the vendor reported it not received, once synced', () => {
+    expect(receiptStatus({ pending: false, received: false, disputed: true })).toBe('disputed');
+    expect(receiptStatus({ pending: true, received: false, disputed: true })).toBe('pending');
+  });
+  it('a receipt carries the dispute and its note', () => {
+    const paid = line('z', 'payment', 100, '2026-03-02', {
+      disputedAt: '2026-03-03T10:00:00Z',
+      disputeNote: 'Nothing reached the bank',
+    });
+    const r = buildReceipt(paid, vendor('z', 'Zed'), [paid]);
+    expect(r.disputed).toBe(true);
+    expect(r.disputeNote).toBe('Nothing reached the bank');
+    expect(receiptStatus(r)).toBe('disputed');
+  });
 });
 
 describe('splitVendorPayment', () => {

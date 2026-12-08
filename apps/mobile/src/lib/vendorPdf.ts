@@ -47,6 +47,8 @@ export interface ReceiptLabels {
   recorded: string;
   received: string;
   waitingSync: string;
+  notReceived: string;
+  vendorSays: string;
   receiptFooter: string;
   methods: Record<string, string>;
 }
@@ -64,7 +66,8 @@ export function renderReceiptHtml(
 ${row(l.companyLabel, company)}${row(l.vendorLabel, r.vendorName)}${row(l.dateLabel, f.date(r.date))}
 ${r.method ? row(l.method, l.methods[r.method] ?? r.method) : ''}${r.reference ? row(l.reference, r.reference) : ''}
 ${row(l.balanceAfter, r.balanceAfter < 0n ? `${f.money(-r.balanceAfter)} ${l.advance}` : f.money(r.balanceAfter))}
-${row(l.statusLabel, { pending: l.waitingSync, received: l.received, recorded: l.recorded }[receiptStatus(r)])}</table>
+${row(l.statusLabel, { pending: l.waitingSync, disputed: l.notReceived, received: l.received, recorded: l.recorded }[receiptStatus(r)])}
+${r.disputed && r.disputeNote ? row(l.vendorSays, r.disputeNote) : ''}</table>
 <div class="foot">${esc(l.receiptFooter)}</div></body></html>`;
 }
 
