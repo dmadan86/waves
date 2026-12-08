@@ -30,3 +30,6 @@ BEGIN
  RETURN NEW;
 END
 $fn$;
+
+REVOKE ALL ON FUNCTION public.waves_company_review_guard() FROM PUBLIC,anon,authenticated;
+GRANT EXECUTE ON FUNCTION public.waves_company_review_guard() TO service_role;
