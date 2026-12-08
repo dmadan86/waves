@@ -279,6 +279,9 @@ export interface UiStrings {
     remove: string;
     decisionNote: string;
     decisionTitle: string;
+    /** Toasts after the decision sheet; {name} is the person. */
+    leaveApprovedToast: string;
+    leaveRejectedToast: string;
     errName: string;
     errTitle: string;
     errRange: string;
@@ -3589,6 +3592,9 @@ export interface UiStrings {
     keptAsAdvance: string;
     recorded: string;
     paymentRecorded: string;
+    /** Toasts after the business reviews a vendor's bill. */
+    billConfirmedToast: string;
+    billRejectedToast: string;
     receipt: string;
     receiptTitle: string;
     receiptFooter: string;
@@ -10245,6 +10251,8 @@ const en: UiStrings = {
     remove: 'Remove',
     decisionNote: 'Add a note, optional',
     decisionTitle: 'Leave request',
+    leaveApprovedToast: 'Leave approved for {name}',
+    leaveRejectedToast: 'Leave declined for {name}',
     errName: 'Enter a name',
     errTitle: 'Enter a title',
     errRange: 'End date must be on or after the start',
@@ -13499,6 +13507,8 @@ const en: UiStrings = {
     keptAsAdvance: '{amount} will be kept as advance.',
     recorded: 'Recorded',
     paymentRecorded: 'Payment recorded',
+    billConfirmedToast: 'Bill confirmed',
+    billRejectedToast: 'Bill sent back with your reason',
     receipt: 'Receipt',
     receiptTitle: 'Payment receipt',
     receiptFooter: 'Payment recorded in Waves — not a bank confirmation or a tax invoice.',
@@ -19563,6 +19573,8 @@ const ta: UiStrings = {
     remove: 'நீக்கு',
     decisionNote: 'குறிப்பு சேர்க்கவும், விருப்பமானது',
     decisionTitle: 'விடுப்பு கோரிக்கை',
+    leaveApprovedToast: '{name} அவர்களின் விடுப்பு அனுமதிக்கப்பட்டது',
+    leaveRejectedToast: '{name} அவர்களின் விடுப்பு நிராகரிக்கப்பட்டது',
     errName: 'பெயரை உள்ளிடவும்',
     errTitle: 'தலைப்பை உள்ளிடவும்',
     errRange: 'முடிவு நாள் தொடக்க நாளுக்கு முன் இருக்கக்கூடாது',
@@ -22814,6 +22826,8 @@ const ta: UiStrings = {
     keptAsAdvance: '{amount} முன்பணமாக வைக்கப்படும்.',
     recorded: 'பதிவானது',
     paymentRecorded: 'கட்டணம் பதிவானது',
+    billConfirmedToast: 'பில் உறுதிசெய்யப்பட்டது',
+    billRejectedToast: 'உங்கள் காரணத்துடன் பில் திருப்பி அனுப்பப்பட்டது',
     receipt: 'ரசீது',
     receiptTitle: 'கட்டண ரசீது',
     receiptFooter: 'கட்டணம் Waves-இல் பதிவானது — வங்கி உறுதிப்பாடோ வரி விலைப்பட்டியலோ அல்ல.',
@@ -28952,6 +28966,8 @@ const hi: UiStrings = {
     remove: 'हटाएँ',
     decisionNote: 'नोट जोड़ें, वैकल्पिक',
     decisionTitle: 'छुट्टी का अनुरोध',
+    leaveApprovedToast: '{name} की छुट्टी मंज़ूर हुई',
+    leaveRejectedToast: '{name} की छुट्टी नामंज़ूर हुई',
     errName: 'नाम दर्ज करें',
     errTitle: 'शीर्षक दर्ज करें',
     errRange: 'समाप्ति तारीख शुरुआत की तारीख के बाद होनी चाहिए',
@@ -32172,6 +32188,8 @@ const hi: UiStrings = {
     keptAsAdvance: '{amount} अग्रिम के रूप में रखा जाएगा।',
     recorded: 'दर्ज',
     paymentRecorded: 'भुगतान दर्ज हुआ',
+    billConfirmedToast: 'बिल पक्का हुआ',
+    billRejectedToast: 'बिल आपकी वजह के साथ लौटाया गया',
     receipt: 'रसीद',
     receiptTitle: 'भुगतान रसीद',
     receiptFooter: 'भुगतान Waves में दर्ज हुआ — यह बैंक पुष्टि या टैक्स इनवॉइस नहीं है।',
@@ -38149,6 +38167,8 @@ const ar: UiStrings = {
     remove: 'إزالة',
     decisionNote: 'أضف ملاحظة، اختيارية',
     decisionTitle: 'طلب إجازة',
+    leaveApprovedToast: 'تمت الموافقة على إجازة {name}',
+    leaveRejectedToast: 'تم رفض إجازة {name}',
     errName: 'أدخل اسماً',
     errTitle: 'أدخل عنواناً',
     errRange: 'يجب أن يكون تاريخ النهاية في يوم البداية أو بعده',
@@ -41580,6 +41600,8 @@ const ar: UiStrings = {
     keptAsAdvance: 'سيُحتفظ بـ {amount} كدفعة مقدّمة.',
     recorded: 'مسجّل',
     paymentRecorded: 'تم تسجيل الدفعة',
+    billConfirmedToast: 'تم تأكيد الفاتورة',
+    billRejectedToast: 'أُعيدت الفاتورة مع سببك',
     receipt: 'إيصال',
     receiptTitle: 'إيصال دفع',
     receiptFooter: 'تم تسجيل الدفعة في Waves — وليست تأكيدًا من البنك ولا فاتورة ضريبية.',

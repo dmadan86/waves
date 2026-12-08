@@ -14,6 +14,7 @@ import { useCompanyProjects, useCompanySuspended } from '@/data/companyEntries';
 import { useCompanyVendors, useReviewVendorLine, useVoidVendorLine } from '@/data/companyVendors';
 import { fill, useStrings } from '@/i18n';
 import { useDialog } from '@/lib/dialog';
+import { useToast } from '@/lib/toast';
 import { useGoBack } from '@/lib/navigation';
 import { StatusScrollView } from '@/components/standard/StatusScrollView';
 
@@ -30,6 +31,7 @@ export default function CompanyVendorLineScreen() {
   const f = useVendorFormat(raw.currency);
   const methods = useMethodLabels();
   const { confirm } = useDialog();
+  const toast = useToast();
   const [rejecting, setRejecting] = useState(false);
   const review = useReviewVendorLine(id);
   const remove = useVoidVendorLine(id);
@@ -141,7 +143,15 @@ export default function CompanyVendorLineScreen() {
                 variant="brand"
                 disabled={review.isPending}
                 onPress={() =>
-                  review.mutate({ line, to: 'approved' }, { onSuccess: () => goBack() })
+                  review.mutate(
+                    { line, to: 'approved' },
+                    {
+                      onSuccess: () => {
+                        toast.show(s.billConfirmedToast);
+                        goBack();
+                      },
+                    },
+                  )
                 }
               />
             </View>
@@ -154,7 +164,13 @@ export default function CompanyVendorLineScreen() {
             onReject={(note) =>
               review.mutate(
                 { line, to: 'rejected', note },
-                { onSuccess: () => goBack(), onSettled: () => setRejecting(false) },
+                {
+                  onSuccess: () => {
+                    toast.show(s.billRejectedToast);
+                    goBack();
+                  },
+                  onSettled: () => setRejecting(false),
+                },
               )
             }
           />
