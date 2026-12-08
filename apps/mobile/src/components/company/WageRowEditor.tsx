@@ -89,7 +89,9 @@ export function WageRowEditor({
   ];
   return (
     <View style={{ gap: theme.spacing.sm }}>
-      <ChipRow onCard options={modes} value={row.mode} onChange={(mode) => patch({ mode })} />
+      {/* Wrapped, not scrolled: in a card row the scroller jumped to the chosen type and cut
+          the chip before it in half at the card's edge. Five short chips fit in two lines. */}
+      <ChipRow onCard wrap options={modes} value={row.mode} onChange={(mode) => patch({ mode })} />
       {row.mode === 'days_rate'
         ? line(
             dailyRateSet ? null : <Chip label={t.setDailyRate} onCard onPress={onSetDailyRate} />,
@@ -143,10 +145,10 @@ export function WageRowEditor({
           ),
         ),
       )}
-      {line(
-        field(row.rounding, (rounding) => patch({ rounding }), t.wagesRound, { signed: true }),
-        field(row.payNow, (payNow) => patch({ payNow }), t.wagesPayNow),
-      )}
+      {/* One per line: the labels are the placeholders, and side by side "Pay now (blank =
+          all)" was cut off at half the card's width. */}
+      {line(field(row.rounding, (rounding) => patch({ rounding }), t.wagesRound, { signed: true }))}
+      {line(field(row.payNow, (payNow) => patch({ payNow }), t.wagesPayNow))}
       <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: theme.spacing.sm }}>
         {row.deductions.length < 5 ? (
           <Chip
