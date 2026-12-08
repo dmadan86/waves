@@ -20,6 +20,8 @@ import {
 } from '@/lib/groupImport/machine';
 import { allMapped, matchByName, mergedGroups, type PersonOption } from '@/lib/groupImport/people';
 import {
+  CHANGES_SHOWN,
+  shownChanges,
   applyRowEdit,
   buildPayload,
   buildReview,
@@ -320,6 +322,23 @@ describe('the review', () => {
     // Cab 300 paid by Ravi, split three ways, 100 each: Ravi +200, Asha -100, Madan -100.
     expect(byName).toEqual({ Asha: 50000n, Ravi: -10000n, Madan: -40000n });
     expect(review.changes.reduce((sum, change) => sum + change.net, 0n)).toBe(0n);
+  });
+
+  it('lists six balance changes, then says how many more', () => {
+    const change = (n: number) => ({ name: `P${n}`, memberId: null, net: BigInt(100 - n) });
+    const nine = Array.from({ length: 9 }, (_, n) => change(n));
+    expect(CHANGES_SHOWN).toBe(6);
+    expect(shownChanges(nine).shown.map((c) => c.name)).toEqual([
+      'P0',
+      'P1',
+      'P2',
+      'P3',
+      'P4',
+      'P5',
+    ]);
+    expect(shownChanges(nine).more).toBe(3);
+    expect(shownChanges(nine.slice(0, 6)).more).toBe(0);
+    expect(shownChanges([]).more).toBe(0);
   });
 
   it('flags a row that looks like one already in the group, and leaves a likely one unticked', () => {

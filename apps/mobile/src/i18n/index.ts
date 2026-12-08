@@ -7976,6 +7976,8 @@ export interface UiStrings {
     summaryLeft: PluralForms;
     changesTitle: string;
     changesNote: string;
+    /** The last line of the balance list when more people changed than it shows. */
+    changesMore: PluralForms;
     filterAll: string;
     filterAttention: string;
     filterWont: string;
@@ -17318,6 +17320,7 @@ const en: UiStrings = {
     },
     changesTitle: 'What this changes',
     changesNote: 'Each person’s balance after the ticked rows, in the group’s currency.',
+    changesMore: { one: '+{n} more person', other: '+{n} more people' },
     filterAll: 'All',
     filterAttention: 'Needs attention',
     filterWont: 'Won’t import',
@@ -26659,6 +26662,7 @@ const ta: UiStrings = {
     },
     changesTitle: 'இது எதை மாற்றுகிறது',
     changesNote: 'டிக் செய்த வரிசைகளுக்குப் பிறகு ஒவ்வொருவரின் இருப்பு, குழுவின் நாணயத்தில்.',
+    changesMore: { one: 'மேலும் {n} நபர்', other: 'மேலும் {n} நபர்கள்' },
     filterAll: 'அனைத்தும்',
     filterAttention: 'கவனிக்க வேண்டியவை',
     filterWont: 'இறக்குமதி ஆகாதவை',
@@ -35872,6 +35876,7 @@ const hi: UiStrings = {
     },
     changesTitle: 'इससे क्या बदलता है',
     changesNote: 'टिक की गई पंक्तियों के बाद हर व्यक्ति का बैलेंस, ग्रुप की मुद्रा में।',
+    changesMore: { one: '+{n} और व्यक्ति', other: '+{n} और लोग' },
     filterAll: 'सभी',
     filterAttention: 'ध्यान चाहिए',
     filterWont: 'इम्पोर्ट नहीं होंगे',
@@ -45723,6 +45728,13 @@ const ar: UiStrings = {
     },
     changesTitle: 'ما الذي يتغير',
     changesNote: 'رصيد كل شخص بعد الصفوف المحددة، بعملة المجموعة.',
+    changesMore: {
+      one: 'وشخص آخر',
+      two: 'وشخصان آخران',
+      few: 'و{n} أشخاص آخرين',
+      many: 'و{n} شخصًا آخر',
+      other: 'و{n} شخص آخر',
+    },
     filterAll: 'الكل',
     filterAttention: 'يحتاج انتباهًا',
     filterWont: 'لن يُستورد',

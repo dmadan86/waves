@@ -446,3 +446,17 @@ export function buildPayload(
     settlements,
   };
 }
+
+/** How many balance changes the review lists before a "+N more" line. */
+export const CHANGES_SHOWN = 6;
+
+/** The changes the review lists (largest first, as `changes` is sorted) and how many it leaves out. */
+export function shownChanges(changes: readonly BalanceChange[]): {
+  shown: readonly BalanceChange[];
+  more: number;
+} {
+  return {
+    shown: changes.slice(0, CHANGES_SHOWN),
+    more: Math.max(0, changes.length - CHANGES_SHOWN),
+  };
+}
