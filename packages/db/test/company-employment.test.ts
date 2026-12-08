@@ -197,6 +197,16 @@ afterAll(async () => {
 });
 
 describe('company employment status', () => {
+  it('ending employment on local today east of UTC (one day past the UTC date) is accepted, two days is not', () =>
+    isolated(async () => {
+      const day = async (offset: number) =>
+        (await db.query('SELECT (current_date + $1::int)::text AS d', [offset])).rows[0]
+          .d as string;
+      const tooFar = await day(2);
+      await denied(() => employment(0, 2, false, tooFar), /INVALID_DATA/);
+      await employment(0, 2, false, await day(1));
+      expect(await member()).toMatchObject({ employment_ended_on: await day(1) });
+    }));
   it('owner ends employment without changing historical rows, approved totals or ledgers; restores access and fields', () =>
     isolated(async () => {
       const before = await totals();
