@@ -23,6 +23,23 @@ import { errorResponse, HttpError } from '../_shared/auth.ts';
 export interface OtaDeps {
   /** Text of the object at `key` in the OTA bucket, or null when absent. */
   getText: (key: string) => Promise<string | null>;
+  /** Adoption log. Never awaited; a failure must not touch the response. */
+  record?: (check: OtaCheckin) => Promise<void>;
+  /** Keeps the worker alive until the log settles (`EdgeRuntime.waitUntil`). */
+  waitUntil?: (work: Promise<unknown>) => void;
+}
+
+/** What one manifest check tells us. The caller of `record` hashes `clientId`; it is never stored raw. */
+export interface OtaCheckin {
+  clientId: string;
+  platform: string;
+  runtime: string;
+  channel: string;
+  currentUpdateId: string | null;
+  embeddedUpdateId: string | null;
+  latestUpdateId: string | null;
+  latestMessage: string | null;
+  latestCreatedAt: string | null;
 }
 
 const SAFE = /^[A-Za-z0-9._+-]{1,128}$/;
@@ -111,8 +128,40 @@ export async function handleOta(request: Request, deps: OtaDeps): Promise<Respon
     };
 
     const pointerText = await deps.getText(`${dir}/latest.json`);
-    if (pointerText === null) return await noUpdate();
-    const updateId = (JSON.parse(pointerText) as { updateId?: unknown }).updateId;
+    const pointer =
+      pointerText === null
+        ? null
+        : (JSON.parse(pointerText) as {
+            updateId?: unknown;
+            message?: unknown;
+            createdAt?: unknown;
+          });
+    const str = (v: unknown) => (typeof v === 'string' ? v : null);
+    // Stored lowercase: the update match below is case-insensitive, and so is the admin count.
+    const lower = (v: string | null) => v?.toLowerCase() ?? null;
+    const clientId = request.headers.get('eas-client-id');
+    if (deps.record && clientId) {
+      try {
+        const recording = deps
+          .record({
+            clientId,
+            platform,
+            runtime,
+            channel,
+            currentUpdateId: lower(request.headers.get('expo-current-update-id')),
+            embeddedUpdateId: lower(request.headers.get('expo-embedded-update-id')),
+            latestUpdateId: str(pointer?.updateId),
+            latestMessage: str(pointer?.message),
+            latestCreatedAt: str(pointer?.createdAt),
+          })
+          .catch(() => {});
+        deps.waitUntil?.(recording);
+      } catch {
+        // best effort: the answer below never depends on the log
+      }
+    }
+    if (pointer === null) return await noUpdate();
+    const updateId = pointer.updateId;
     if (typeof updateId !== 'string' || !UUID.test(updateId)) {
       throw new HttpError(500, 'BAD_POINTER', 'latest.json is malformed');
     }
