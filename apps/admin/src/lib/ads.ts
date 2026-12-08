@@ -201,3 +201,64 @@ export function passiveStats(
     return t;
   });
 }
+
+/** Every placement the app can log (apps/mobile/src/lib/adEvents.ts), so a quiet one still shows as a zero row. */
+export const ALL_PLACEMENTS = [
+  'expense_interstitial',
+  'group_create_rewarded',
+  'export_rewarded',
+  'native_list',
+  'quota_rewarded',
+  'credit_voluntary',
+  'credit_offer',
+  'review_banner',
+  'home_banner',
+  'activity_banner',
+  'voice_banner',
+  'settings_banner',
+] as const;
+
+export interface AdPlacementRow {
+  placement: string;
+  requests: number | string;
+  impressions: number | string;
+  failed: number | string;
+  completed: number | string;
+}
+
+export const adFormat = (placement: string): string =>
+  placement.includes('banner')
+    ? 'Banner'
+    : placement.startsWith('native')
+      ? 'Native'
+      : placement.includes('interstitial')
+        ? 'Interstitial'
+        : placement.includes('rewarded')
+          ? 'Rewarded'
+          : 'Credit offer';
+
+/** Requests = shown + failed; fill rate = shown / requests, null when nothing was requested. */
+export function placementTable(rows: readonly AdPlacementRow[]) {
+  const byName = new Map(rows.map((r) => [r.placement, r]));
+  const names = [...ALL_PLACEMENTS, ...rows.map((r) => r.placement)].filter(
+    (name, i, all) => all.indexOf(name) === i,
+  );
+  return names.map((placement) => {
+    const r = byName.get(placement);
+    const requests = Number(r?.requests ?? 0);
+    const impressions = Number(r?.impressions ?? 0);
+    return {
+      placement,
+      format: adFormat(placement),
+      requests,
+      impressions,
+      fill: requests > 0 ? impressions / requests : null,
+    };
+  });
+}
+
+export function placementTotals(table: ReturnType<typeof placementTable>) {
+  const requests = table.reduce((s, r) => s + r.requests, 0);
+  const impressions = table.reduce((s, r) => s + r.impressions, 0);
+  return { requests, impressions, fill: requests > 0 ? impressions / requests : null };
+}

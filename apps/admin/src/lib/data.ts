@@ -1,5 +1,10 @@
 import 'server-only';
-import { validateCreditSettings, type CreditSettings, type CreditStat } from './ads';
+import {
+  validateCreditSettings,
+  type AdPlacementRow,
+  type CreditSettings,
+  type CreditStat,
+} from './ads';
 
 import { PACK_STATUSES, parsePack, validatePlacements } from '@waves/core';
 
@@ -1767,6 +1772,11 @@ export async function adCreditStats(days = 30): Promise<CreditStat[] | null> {
     return null;
   }
 }
+export const adPlacements = (days = 30, includeTest = false) =>
+  call<AdPlacementRow>('waves_admin_ad_placements', {
+    p_days: days,
+    p_include_test: includeTest,
+  });
 export const adEventDays = () => call<AdEventDay>('waves_admin_ad_events', { p_days: 30 });
 export const adGateSettings = async () =>
   (await call<AdGateSettings>('waves_admin_ad_settings'))[0] ?? null;

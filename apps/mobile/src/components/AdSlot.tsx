@@ -55,7 +55,9 @@ function placementFor(surface: string, format: 'native' | 'inline_banner'): AdPl
     ? 'voice_banner'
     : surface === 'settings'
       ? 'settings_banner'
-      : 'activity_banner';
+      : surface === 'home_groups'
+        ? 'home_banner'
+        : 'activity_banner';
 }
 const paidDetail = (base: string, paid?: Paid) =>
   adDetail({
