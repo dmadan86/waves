@@ -603,7 +603,11 @@ function GroupSettingsScreen() {
     (row) => row.status !== SettlementStatus.Cancelled,
   ).length;
 
-  const lastMember = isLastMember(members.data ?? []);
+  // A business shows its people only to its owners, so to anyone else the
+  // roster is just themselves, and "you are the only member" would be false:
+  // a business always keeps an owner, and only a non-owner can leave freely.
+  const lastMember =
+    !(group.data.type === GroupType.Company && !isAdmin) && isLastMember(members.data ?? []);
 
   // A business is not a "group" to the people in it: the exit menu, its
   // dialogs and the actions section name it as a business.
