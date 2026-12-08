@@ -322,7 +322,7 @@ describe('withWavesWidgets — emitted native sources', () => {
     expect(notify).toContain('PendingIntent.FLAG_IMMUTABLE');
     expect(notify).not.toContain('setOngoing');
     expect(kotlin).toContain('getIdentifier("notification_icon", "drawable", packageName)');
-    expect(STRINGS).toHaveProperty('waves_widget_voice_added', 'Added to Waves Review');
+    expect(STRINGS).toHaveProperty('waves_widget_voice_added', 'Saved for Waves Review');
     expect(STRINGS).toHaveProperty('waves_widget_captures_channel', 'Widget captures');
   });
 

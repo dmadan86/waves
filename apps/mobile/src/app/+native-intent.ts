@@ -158,8 +158,8 @@ function rewriteSystemPath({ path, initial }: { path: string; initial: boolean }
     ) {
       const id = url.searchParams.get('category') ?? '';
       return (Object.values(CategoryId) as string[]).includes(id)
-        ? `/capture?category=${id}`
-        : '/capture';
+        ? `/capture?category=${id}${fromWidget}`
+        : `/capture${fromWidget ? '?src=widget' : ''}`;
     }
     noteExternalLink(path);
     return path;

@@ -2,7 +2,7 @@
  * Files what the Android voice widget heard as Review drafts.
  *
  * The widget never opens the app: it saves the sentence to a private folder,
- * announces "Added to Waves Review" and leaves the reader on the home screen. This picks
+ * announces "Saved for Waves Review" and leaves the reader on the home screen. This picks
  * those sentences up whenever the app is open — on mount and on every return to
  * the foreground — and writes each one as a capture-inbox draft through the
  * normal offline-first capture path, so it syncs like any other.

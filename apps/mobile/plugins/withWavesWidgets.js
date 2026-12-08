@@ -68,7 +68,7 @@ const STRINGS = {
   waves_widget_speakadd_description: 'Speak or add an expense in one tap',
   // The toast the voice widget leaves on the home screen once a sentence is saved.
   waves_widget_voice_saved: 'Saved to Review: %1$s',
-  waves_widget_voice_added: 'Added to Waves Review',
+  waves_widget_voice_added: 'Saved for Waves Review',
   waves_widget_captures_channel: 'Widget captures',
 };
 
@@ -607,8 +607,8 @@ class VoiceCaptureActivity : Activity() {
     }
 
   /**
-   * "Added to Waves Review" with what was heard (its amounts included), staying
-   * until dismissed; a tap opens Review. False when it cannot be shown, so the
+   * "Saved for Waves Review" with what was heard (its amounts included; hidden on
+   * the lock screen), staying until dismissed; a tap opens Review. False when it cannot be shown, so the
    * caller falls back to a toast.
    */
   private fun notifyAdded(heard: String): Boolean =
@@ -646,12 +646,22 @@ class VoiceCaptureActivity : Activity() {
         val builder =
           if (Build.VERSION.SDK_INT >= 26) Notification.Builder(this, CAPTURES_CHANNEL)
           else Notification.Builder(this)
+        val publicBuilder =
+          if (Build.VERSION.SDK_INT >= 26) Notification.Builder(this, CAPTURES_CHANNEL)
+          else Notification.Builder(this)
         val notification =
           builder
             .setSmallIcon(smallIcon())
             .setContentTitle(getString(R.string.waves_widget_voice_added))
             .setContentText(heard)
             .setStyle(Notification.BigTextStyle().bigText(heard))
+            .setVisibility(Notification.VISIBILITY_PRIVATE)
+            .setPublicVersion(
+              publicBuilder
+                .setSmallIcon(smallIcon())
+                .setContentTitle(getString(R.string.waves_widget_voice_added))
+                .build(),
+            )
             .setContentIntent(tap)
             .setAutoCancel(true)
             .build()
