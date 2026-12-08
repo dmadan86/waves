@@ -357,13 +357,13 @@ export async function handleExportData(
         }
 
         if (entry.companyEntries.length > 0) {
-          pdf.subheading('Company entries', 11);
+          pdf.subheading('Business entries', 11);
           const companyTotals = new Map<string, bigint>();
           for (const row of entry.companyEntries) {
             const key = row.category ?? '';
             const label = companyExportTagLabel(key, group?.company_tags);
             pdf.body(
-              `${row.occurred_on}  ${row.paid_by_company ? 'Paid by: Company' : nameOf(row.member_id)}  ${row.entry_kind}  ` +
+              `${row.occurred_on}  ${row.paid_by_company ? 'Paid by: Business' : nameOf(row.member_id)}  ${row.entry_kind}  ` +
                 `${label}${label !== key ? ` (${key})` : ''}  ` +
                 `${formatMinor(row.amount, row.currency)} ${row.currency}  (${row.deleted_at ? 'voided' : row.status})`,
               9,
@@ -530,7 +530,7 @@ export async function handleExportData(
               row.note ?? '',
               row.currency,
               String(row.amount),
-              row.paid_by_company ? 'Company' : '',
+              row.paid_by_company ? 'Business' : '',
               row.paid_by_company ? '' : nameOf(row.member_id),
               '',
               row.deleted_at ? 'voided' : row.status,

@@ -94,7 +94,7 @@ export async function handleInviteMint(request: Request, deps: InviteMintDeps): 
         p_group_id: groupId,
       });
       if (adminError || admin !== true)
-        throw new HttpError(403, 'ADMIN_ONLY', 'Only admins can invite company members');
+        throw new HttpError(403, 'ADMIN_ONLY', 'Only admins can invite business members');
     }
 
     // The live-link cap below is per group, so somebody in many groups can mint

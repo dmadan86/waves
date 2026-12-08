@@ -26,7 +26,7 @@ export const post: Post = {
         'Groups for friends, trips and flatmates, with budgets and shared bills.',
         'A private Personal space for your own money: spending by category, monthly budgets, loans you have lent or borrowed, recurring bills. Entries marked "Only me" are never shown to anyone else.',
         'Couple and Family spaces, which look and work like Personal but with a shared pot for joint costs.',
-        'A Company space for small teams: expenses, advances, daily allowance (bata) and wages, where each employee sees only their own entries.',
+        'A Business space for small teams: expenses, advances, daily allowance (bata) and wages, where each employee sees only their own entries.',
       ],
     },
     'It is the same idea each time: money that is shared between people should be as easy to record as sending a message.',

@@ -27,7 +27,7 @@ const fail = (message: string): ToolResult => ({
   isError: true,
 });
 
-const Company = z.string().uuid().describe('The company id (the one this connection is bound to)');
+const Company = z.string().uuid().describe('The business id (the one this connection is bound to)');
 const Member = z.string().uuid().describe('A member id from list_company_people');
 const Day = z
   .string()
@@ -83,7 +83,7 @@ export function registerCompanyTools(
     'company_overview',
     {
       description:
-        'The company this connection is bound to: name, currency, YOUR role in it (admin = owner, manager, member = employee), and whether entries need approval. Call this first.',
+        'The business this connection is bound to: name, currency, YOUR role in it (admin = owner, manager, member = employee), and whether entries need approval. Call this first.',
       inputSchema: { companyId: Company },
     },
     async ({ companyId }): Promise<ToolResult> => {
@@ -96,7 +96,7 @@ export function registerCompanyTools(
         .is('deleted_at', null);
       if (error) return fail(error.message);
       const row = (data ?? [])[0] as Record<string, unknown> | undefined;
-      if (!row) return fail('Company not found.');
+      if (!row) return fail('Business not found.');
       return ok({
         id: row.id,
         name: row.name,
@@ -112,7 +112,7 @@ export function registerCompanyTools(
     'list_company_people',
     {
       description:
-        'The people you can see in the company, with member ids (needed by every other tool). An owner sees everyone; a manager their team; an employee themselves, their manager and the owner.',
+        'The people you can see in the business, with member ids (needed by every other tool). An owner sees everyone; a manager their team; an employee themselves, their manager and the owner.',
       inputSchema: { companyId: Company },
     },
     async ({ companyId }): Promise<ToolResult> => {
@@ -218,7 +218,7 @@ export function registerCompanyTools(
     'list_clients',
     {
       description:
-        "The company's clients and leads (owner and managers only). expected_value is in minor units.",
+        "The business's clients and leads (owner and managers only). expected_value is in minor units.",
       inputSchema: {
         companyId: Company,
         query: z.string().max(80).optional().describe('Part of the name'),
@@ -249,7 +249,7 @@ export function registerCompanyTools(
     'list_company_agent_writes',
     {
       description:
-        'Everything AI assistants changed in this company, newest first, with who connected them (owner and managers only).',
+        'Everything AI assistants changed in this business, newest first, with who connected them (owner and managers only).',
       inputSchema: { companyId: Company, limit: Limit },
     },
     async ({ companyId, limit }): Promise<ToolResult> => {
@@ -273,7 +273,7 @@ export function registerCompanyTools(
     'add_company_entry',
     {
       description:
-        'Record an expense claim for a person. An employee can add one for themselves, a manager for their team, the owner for anyone. Amount is minor units (paise/cents). While the company\'s "agent changes need approval" switch is on, the entry is saved as "submitted" and waits for the owner or manager to approve it - tell the user that. entryId makes a retry safe: reuse it and nothing is added twice.',
+        'Record an expense claim for a person. An employee can add one for themselves, a manager for their team, the owner for anyone. Amount is minor units (paise/cents). While the business\'s "agent changes need approval" switch is on, the entry is saved as "submitted" and waits for the owner or manager to approve it - tell the user that. entryId makes a retry safe: reuse it and nothing is added twice.',
       inputSchema: {
         companyId: Company,
         entryId: z.string().uuid().optional().describe('Your own uuid; reuse it when retrying'),

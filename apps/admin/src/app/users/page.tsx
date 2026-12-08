@@ -317,7 +317,7 @@ export default async function Users({
                       Devices (90d)
                     </th>
                     <th scope="col" className="n">
-                      Companies
+                      Businesses
                     </th>
                     <th scope="col">App</th>
                     <th scope="col">Joined</th>

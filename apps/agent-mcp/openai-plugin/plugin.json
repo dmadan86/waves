@@ -24,7 +24,7 @@
       "interface": {
         "displayName": "Waves",
         "shortDescription": "Split expenses by just asking",
-        "longDescription": "Waves keeps shared money simple. Ask in plain words and your assistant works inside your own Waves account, using the same safe operations as the Waves app.\n\nWhat you can do:\n- See your groups and members, and who owes whom.\n- Get the simplest way to settle up a group.\n- Add an expense and split it between friends, family or a flat, in any currency.\n- Edit or remove an expense.\n- Write down that someone paid you back, and get a link to pay a friend in your own payment app.\n- Create a group and get a link to invite people.\n- For small companies, when you choose company access while connecting: review expense claims, attendance, work tasks and clients, and save draft estimates.\n\nGood to know:\n- Waves never moves money. Recording a settlement only writes it down; payments happen in your own payment app.\n- The assistant acts only as you, and only on what your account can already see. A connection can be made view only, and you can disconnect it any time in Waves under Settings, Connected apps.\n- Every change the assistant makes is listed in the app.\n\nSign in with your Waves account when you connect.",
+        "longDescription": "Waves keeps shared money simple. Ask in plain words and your assistant works inside your own Waves account, using the same safe operations as the Waves app.\n\nWhat you can do:\n- See your groups and members, and who owes whom.\n- Get the simplest way to settle up a group.\n- Add an expense and split it between friends, family or a flat, in any currency.\n- Edit or remove an expense.\n- Write down that someone paid you back, and get a link to pay a friend in your own payment app.\n- Create a group and get a link to invite people.\n- For small businesses, when you choose business access while connecting: review expense claims, attendance, work tasks and clients, and save draft estimates.\n\nGood to know:\n- Waves never moves money. Recording a settlement only writes it down; payments happen in your own payment app.\n- The assistant acts only as you, and only on what your account can already see. A connection can be made view only, and you can disconnect it any time in Waves under Settings, Connected apps.\n- Every change the assistant makes is listed in the app.\n\nSign in with your Waves account when you connect.",
         "developerName": "Waves",
         "category": "Finance",
         "capabilities": [
@@ -32,7 +32,7 @@
           "Add and edit expenses",
           "Plan and record settlements",
           "Create groups and invite links",
-          "Company expense claims and attendance"
+          "Business expense claims and attendance"
         ],
         "websiteURL": "https://wavs.co.in",
         "supportURL": "https://wavs.co.in/en/support",
@@ -100,7 +100,7 @@
         "commerce_description": "This plugin does not sell products or process payments. It records expenses and settlements and never moves money."
       },
       "publication": {
-        "release_notes": "Initial release: groups, balances, expenses, settlements and company records for a signed-in Waves account."
+        "release_notes": "Initial release: groups, balances, expenses, settlements and business records for a signed-in Waves account."
       }
     }
   }

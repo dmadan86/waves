@@ -118,7 +118,7 @@ serveWithCors(async (request) => {
       .single();
     if (groupError) throw new HttpError(400, 'VALIDATION_FAILED', 'Could not read group');
     if (group?.type === 'company') {
-      throw new HttpError(400, 'COMPANY_GROUP', 'Use company entries');
+      throw new HttpError(400, 'COMPANY_GROUP', 'Use business entries');
     }
     const service = asService();
 

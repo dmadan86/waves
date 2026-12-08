@@ -51,8 +51,8 @@ test.describe.serial('company payslip', () => {
     await page.getByRole('button', { name: /^sign in$/i }).click();
     await expect(page.getByPlaceholder('Password')).toHaveCount(0);
     await page.goto('/companies/new');
-    await page.getByLabel('Company name').fill(COMPANY);
-    await page.getByRole('button', { name: 'Create company' }).click();
+    await page.getByLabel('Business name').fill(COMPANY);
+    await page.getByRole('button', { name: 'Create business' }).click();
     await page.waitForURL(/\/c\/[0-9a-f-]{36}/, { timeout: 30_000 });
     groupId = page.url().match(/\/c\/([0-9a-f-]{36})/)![1];
     await page.close();

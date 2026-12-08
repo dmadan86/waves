@@ -125,8 +125,8 @@ async function signInForm(browser: Browser, who: Person): Promise<BrowserContext
 async function createCompany(ctx: BrowserContext, name: string): Promise<string> {
   const page = await ctx.newPage();
   await page.goto('/companies/new');
-  await page.getByLabel('Company name').fill(name);
-  await page.getByRole('button', { name: 'Create company' }).click();
+  await page.getByLabel('Business name').fill(name);
+  await page.getByRole('button', { name: 'Create business' }).click();
   await page.waitForURL(/\/c\/[0-9a-f-]{36}/, { timeout: 30_000 });
   const id = page.url().match(/\/c\/([0-9a-f-]{36})/)![1];
   await page.close();
@@ -513,7 +513,7 @@ test.describe.serial('company vendors and a vendor chain, one browser per person
     // B's own screen says the same, in B's words.
     const page = await ctxB.newPage();
     await page.goto(`/c/${groupA}/vendors`);
-    await expect(page.getByText(/The company owes you/)).toContainText(inr(4500));
+    await expect(page.getByText(/The business owes you/)).toContainText(inr(4500));
     // Marking a payment received changes nothing about the balance.
     await page.getByRole('button', { name: 'Mark received' }).first().click();
     await expect
@@ -621,7 +621,7 @@ test.describe.serial('company vendors and a vendor chain, one browser per person
 
     const view = await ctxC.newPage();
     await view.goto(`/c/${groupB}/vendors`);
-    await expect(view.getByText(/The company owes you/)).toContainText(inr(3000));
+    await expect(view.getByText(/The business owes you/)).toContainText(inr(3000));
     await view.close();
   });
 

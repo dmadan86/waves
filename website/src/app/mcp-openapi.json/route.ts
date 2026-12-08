@@ -15,7 +15,7 @@ export function GET() {
       title: `${site.name} MCP server`,
       version: '1.0.0',
       description:
-        'Model Context Protocol server for Waves (shared expenses, balances, settlements, company books). ' +
+        'Model Context Protocol server for Waves (shared expenses, balances, settlements, business books). ' +
         `JSON-RPC 2.0 over Streamable HTTP. Tools: ${mcpTools.map((t) => t.name).join(', ')}.`,
     },
     externalDocs: { url: absoluteUrl('/en/mcp') },

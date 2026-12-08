@@ -6,13 +6,13 @@ export async function POST(request: Request, { params }: { params: Promise<{ id:
     const formData = await request.formData();
     await guardMutation(formData);
   } catch {
-    return new Response('This request was refused. Reload the company page and try again.', {
+    return new Response('This request was refused. Reload the business page and try again.', {
       status: 403,
       headers: { 'Content-Type': 'text/plain; charset=utf-8', 'Cache-Control': 'no-store' },
     });
   }
   const { id } = await params;
-  if (!isCompanyId(id)) return new Response('Invalid company id.', { status: 400 });
+  if (!isCompanyId(id)) return new Response('Invalid business id.', { status: 400 });
   try {
     const file = await exportCompany(id);
     const date = new Date().toISOString().slice(0, 10);
