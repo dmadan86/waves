@@ -97,6 +97,7 @@ import {
   useGroupLedger,
   useGroups,
   useLeaveGroup,
+  LeaveUnsentError,
   useCancelMemberLink,
   useGroupMemberLinks,
   useGroupInvites,
@@ -607,9 +608,11 @@ function GroupSettingsScreen() {
     } catch (caught) {
       const lastOwner = /LAST_OWNER/.test((caught as { message?: string } | null)?.message ?? '');
       fail(
-        lastOwner
-          ? t.group.leaveLastOwner
-          : friendlyError(caught, t.couldNotSave, 'settings.leaveGroup'),
+        caught instanceof LeaveUnsentError
+          ? t.group.leaveUnsent
+          : lastOwner
+            ? t.group.leaveLastOwner
+            : friendlyError(caught, t.couldNotSave, 'settings.leaveGroup'),
       );
       return false;
     }

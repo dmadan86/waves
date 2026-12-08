@@ -2589,6 +2589,15 @@ export function useRemoveMember(groupId: string) {
   });
 }
 
+/** Leaving was held back: this phone still has changes for the group that the server has not taken. */
+export class LeaveUnsentError extends Error {
+  readonly code = 'LEAVE_UNSENT';
+  constructor() {
+    super('LEAVE_UNSENT: this group has unsent changes');
+    this.name = 'LeaveUnsentError';
+  }
+}
+
 export function useLeaveGroup(groupId: string, onLeft?: () => void) {
   const queryClient = useQueryClient();
   const { forgetGroup, flushGroup, queue } = useSync();
@@ -2599,9 +2608,7 @@ export function useLeaveGroup(groupId: string, onLeft?: () => void) {
       if (pending) {
         // A flush can resolve while offline, while retry backoff is pending, or
         // after a permanent refusal. Never commit the leave while work remains.
-        if (!(await flushGroup(groupId))) {
-          throw new Error('This group has unsent changes. Connect and sync them before leaving.');
-        }
+        if (!(await flushGroup(groupId))) throw new LeaveUnsentError();
       }
       return leaveGroup(memberId);
     },
