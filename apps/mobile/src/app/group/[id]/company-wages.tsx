@@ -459,7 +459,21 @@ function CompanyWagesScreenInner() {
   };
 
   const workingDays = teamWorkingDays(attendance.values(), teamIds, start, end);
-  const totalWages = lines.reduce((sum, l) => sum + l.paid, 0n);
+  // The period's wages: what was already paid for it plus what is set to pay now, so the
+  // total does not drop to nothing the moment the run is paid.
+  const paidForPeriod = view.entries.reduce(
+    (sum, e) =>
+      e.kind === 'wage_payment' &&
+      !e.deleted &&
+      teamIds.has(e.memberId) &&
+      e.periodEnd !== null &&
+      e.periodEnd >= start &&
+      (e.periodStart ?? e.periodEnd) <= end
+        ? sum + e.amount
+        : sum,
+    0n,
+  );
+  const totalWages = paidForPeriod + lines.reduce((sum, l) => sum + l.paid, 0n);
   const totalParts = formatParts({ minor: totalWages, currency }, { locale });
   const statusLook = (s: WageStatus) =>
     s === 'present'
