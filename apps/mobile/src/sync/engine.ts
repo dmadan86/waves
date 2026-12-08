@@ -889,7 +889,7 @@ export class SyncEngine {
       const nextCursors = { ...merged.state.cursors, ...(response.cursors ?? {}) };
       // Promoted in a company, or given a teammate: rows from before the change were never sent
       // (the cursor passed them while they were unreadable). Pull that company again from the start.
-      const viewer = (await backend.auth.getSession().catch(() => null))?.data.session?.user.id;
+      const viewer = await signedInProfileId();
       const widened = viewer ? companyAccessWidened(this.state.mirror, merged.applied, viewer) : [];
       for (const groupId of widened) nextCursors[groupId] = 0;
 
@@ -1304,4 +1304,17 @@ export function groupsNoLongerMine(
     (groupId) =>
       !mine.has(groupId) && !(queued.has(groupId) && !((mirror.cursors[groupId] ?? 0) > 0)),
   );
+}
+
+/**
+ * The signed-in profile id, or undefined. Never throws: a sync must not fail because the session
+ * could not be read (no auth client, a storage error), it only skips what needs the viewer.
+ */
+async function signedInProfileId(): Promise<string | undefined> {
+  try {
+    const { data } = await backend.auth.getSession();
+    return data.session?.user.id;
+  } catch {
+    return undefined;
+  }
 }
