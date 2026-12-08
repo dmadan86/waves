@@ -95,3 +95,22 @@ export async function runGroupImport(
     ghosts: result.totals.ghosts,
   };
 }
+
+/**
+ * Hand the job to the background store, and only then move the screen to the commit step. When the
+ * store refuses (an import is already running: a double tap, or Try again tapped twice), nothing on
+ * the screen changes: resetting it would forget the running batch's ids, and the next tap would
+ * import the same rows again under new ones.
+ */
+export function scheduleCommit(
+  begin: () => boolean,
+  onStarted: () => void,
+  onBusy: () => void,
+): boolean {
+  if (!begin()) {
+    onBusy();
+    return false;
+  }
+  onStarted();
+  return true;
+}
