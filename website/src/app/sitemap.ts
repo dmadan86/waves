@@ -1,5 +1,6 @@
 import type { MetadataRoute } from 'next';
 
+import { answersUpdated } from '@/content/answers';
 import { posts } from '@/content/blog';
 import { competitors, compareSlug } from '@/content/competitors';
 import { useCases } from '@/content/use-cases';
@@ -14,7 +15,10 @@ import { absoluteUrl, hreflangLanguages } from '@/lib/site';
 // page, and a help page nobody can find is a support email instead.
 const compareChecked = new Date('2026-10-25');
 const isSeoLanding = (p: string) =>
-  p.startsWith('/compare') || p.startsWith('/alternatives') || p.startsWith('/use-cases');
+  p.startsWith('/compare') ||
+  p.startsWith('/alternatives') ||
+  p.startsWith('/use-cases') ||
+  p === '/answers';
 const blogDate = (p: string) => posts.find((x) => p === `/blog/${x.slug}`)?.date;
 
 const paths = [
@@ -33,13 +37,15 @@ const paths = [
   ...competitors.map((c) => `/compare/${compareSlug(c)}`),
   '/alternatives/splitwise-alternative',
   '/press',
+  '/answers',
   ...useCases.map((u) => `/use-cases/${u.slug}`),
   '/blog',
   ...posts.map((p) => `/blog/${p.slug}`),
 ];
 
 // lastModified is set only where a real date exists: the compare pages carry the
-// date their competitor facts were checked. A blanket `new Date()` would claim
+// date their competitor facts were checked, posts their date, /answers the date
+// its answers were last checked against the app. A blanket `new Date()` would claim
 // every page changed on every build.
 // English-only routes are listed once with no hreflang alternates.
 export default function sitemap(): MetadataRoute.Sitemap {
@@ -57,6 +63,7 @@ export default function sitemap(): MetadataRoute.Sitemap {
               ? 0.7
               : 0.4,
       ...(blogDate(path) ? { lastModified: new Date(blogDate(path)!) } : {}),
+      ...(path === '/answers' ? { lastModified: new Date(answersUpdated) } : {}),
       ...(path.startsWith('/compare/') || path.startsWith('/alternatives')
         ? { lastModified: compareChecked }
         : {}),

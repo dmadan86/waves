@@ -1,3 +1,4 @@
+import { allAnswers, answerTopics } from '@/content/answers';
 import { posts } from '@/content/blog';
 import {
   entity,
@@ -37,7 +38,8 @@ export async function GET() {
     '## Pages',
     '',
     `- [Home, as Markdown](${absoluteUrl('/en/index.md')}): the full landing page in prose.`,
-    `- [Everything in one file](${absoluteUrl('/llms-full.txt')}): the landing page plus every MCP tool.`,
+    `- [Everything in one file](${absoluteUrl('/llms-full.txt')}): the landing page, every question and answer, and every MCP tool.`,
+    `- [Questions and answers](${absoluteUrl('/en/answers')}) ([Markdown](${absoluteUrl('/en/answers.md')})): ${allAnswers.length} self-contained answers, each with its own link, on ${answerTopics.map((t) => t.title).join('; ')}.`,
     `- [Privacy](${absoluteUrl('/en/privacy')}): what is held, what is not, and what this does not protect against.`,
     `- [Security](${absoluteUrl('/en/security')}): open source (AGPL-3.0), encrypted in transit and at rest but not end-to-end encrypted, never holds or moves money, what is shared with ad and analytics providers, how to delete your data, and how to report a vulnerability.`,
     `- [Terms](${absoluteUrl('/en/terms')})`,
@@ -45,7 +47,7 @@ export async function GET() {
     `- [Cancellation & Refund Policy](${absoluteUrl('/en/refund')}): how to cancel Pro and how app-store refunds work.`,
     `- [Connect an AI agent](${absoluteUrl('/en/mcp')}): Waves speaks MCP — a one-minute install video, setup for Claude, Claude Code, ChatGPT, Cursor and VS Code, every tool (personal and company), what an agent may do with your ledger, and what it can never do.`,
     `- [Waves for companies](${absoluteUrl('/en/companies')}): expenses with photo proof and approvals, daily allowance and mileage, wages and attendance, vendors, clients, complaints, estimates and bills with UPI QR. attendance and tasks. On iPhone, Android and the web.`,
-    `- [Waves for your own money](${absoluteUrl('/en/personal')}): personal finance on your own phone: spending by category, monthly budgets, loans lent and borrowed, recurring bills, bank message capture (paste on any phone; reading the inbox is Android only and on-device), bank statement import (Pro), voice entry and receipt scans. The ledger is private to you.`,
+    `- [Waves for your own money](${absoluteUrl('/en/personal')}): personal finance on your own phone: spending by category, monthly budgets, loans lent and borrowed, recurring bills, bank message capture (paste a bank message; it is read on the phone, with no AI), bank statement import (Pro), voice entry and receipt scans. The ledger is private to you.`,
     `- [MCP server](${mcpEndpoint(site.appUrl)}): remote MCP endpoint over streamable HTTP, OAuth sign-in.`,
     `- [Compare Waves](${absoluteUrl('/en/compare')}): sourced side-by-side comparisons with Splitwise, Tricount, Settle Up, Splid, Spliit, Kittysplit, Splitkaro, goDutch, Google Pay, PhonePe, Venmo and spreadsheets, including where each is better.`,
     `- [Source code on GitHub](${site.githubUrl}): the whole app is open source under AGPL-3.0, so how money, data and sync are handled can be read, not just claimed.`,
@@ -94,7 +96,7 @@ export async function GET() {
     '',
     '- Waves is not a bank and never holds, moves or touches money; settling hands off to the payment app the user already has.',
     '- Amounts are stored as integer minor units plus an ISO 4217 code, never as floating point.',
-    '- The free tier is ad-supported (banner ads on some screens, never on settling up) and unlimited for people, expenses, currencies, splits, offline use and settling up. Your first two groups are free; extra groups, AI voice after the first 10 a month (1 credit), receipt scans after the first 20 a month (2) and exports (6) use credits, and watching a short ad earns 6 credits (hold up to 30).',
+    '- The free tier is ad-supported (banner ads on some screens, a full-screen ad at most once every 3 to 5 group expenses saved, and a short ad before an export or a third group unless credits are spent; never on settling up, and none in the web app) and unlimited for people, expenses, currencies, splits, offline use and settling up. Your first two groups are free; extra groups, AI voice after the first 10 a month (1 credit), receipt scans after the first 20 a month (2) and exports (6) use credits, and watching a short ad earns 6 credits (hold up to 30).',
     `- Open source: the code is public at ${site.githubUrl} under AGPL-3.0.`,
     '- There is no independent security audit yet, and the shared ledger is not end-to-end encrypted.',
     '',

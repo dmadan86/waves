@@ -16,7 +16,7 @@ export const whoFor = `Built global-first, with the first-class markets being In
 
 export const features = [
   'Groups: friends, trips, flatmates, couples and families; equal, exact, share and percentage splits; per-bill, per-person or per-trip exchange rates; budgets and shared bills.',
-  'Personal (private, "Only me" entries are never shown to anyone else): spending by category, monthly view, budgets, recurring bills with payment history, loans lent and borrowed, investments, rentals, and capture from pasted or (Android, on-device) read bank messages; bank statement import is Pro.',
+  'Personal (private, "Only me" entries are never shown to anyone else): spending by category, monthly view, budgets, recurring bills with payment history, loans lent and borrowed, investments, rentals, and capture from pasted bank messages, read on the phone; bank statement import is Pro.',
   'Voice and scan: say an expense in English, Hindi, Tamil or Arabic (Hinglish too) or scan a receipt; you confirm the card before it is saved.',
   'Offline first: every expense is saved on the phone, then synced in order; a retry never counts twice.',
   'Settle up: Waves computes the fewest payments and opens the payment app (UPI in India) with the exact amount.',
@@ -24,7 +24,7 @@ export const features = [
   'Also: the Apple Watch app and iPhone and Android widgets are available (Wear OS is coming soon); import from Splitwise CSV; export as JSON, CSV or PDF; an MCP server so AI agents can read and add to your ledger with your sign-in.',
 ];
 
-export const pricing = `Free: unlimited people, expenses, currencies and splits, and unlimited settling up, supported by ads (never on the settle-up screen); ${voiceCommands.free} AI voice commands a month, then credits. Pro: ₹${plans.pro.monthly}/month or ₹${plans.pro.yearly}/year in India (other countries see their app-store price), no ads, ${voiceCommands.pro} AI voice commands and 300 receipt scans a month, up to 3 devices. New accounts get ${proTrialDays} days of Pro free, no card.`;
+export const pricing = `Free: unlimited people, expenses, currencies and splits, and unlimited settling up, supported by ads (banners on some screens, a full-screen ad at most once every 3 to 5 group expenses, and a short ad before an export or a third group unless credits are spent; never on the settle-up screen); ${voiceCommands.free} AI voice commands a month, then credits. Pro: ₹${plans.pro.monthly}/month or ₹${plans.pro.yearly}/year in India (other countries see their app-store price), no ads, ${voiceCommands.pro} AI voice commands and 300 receipt scans a month, up to 3 devices. New accounts get ${proTrialDays} days of Pro free, no card.`;
 
 export const platforms = `Android: available on Google Play (${site.androidUrl}). Web app: ${site.appUrl}. ${site.iosUrl ? `iPhone: available on the App Store (${site.iosUrl}).` : 'iPhone: coming soon.'} Apple Watch and iPhone and Android widgets: available. Wear OS: coming soon.`;
 
@@ -46,7 +46,7 @@ export const faq: [string, string][] = [
   ],
   [
     'What app splits trip expenses with friends?',
-    'Waves has trip groups with per-bill or per-trip exchange rates, trip and category budgets, a shared photo album, and offline entry for places with no signal. Settling up gives the fewest payments.',
+    'Waves has trip groups with per-bill or per-trip exchange rates, trip and category budgets, and offline entry for places with no signal. Settling up gives the fewest payments.',
   ],
   [
     'What is a good couple expense tracker app?',
