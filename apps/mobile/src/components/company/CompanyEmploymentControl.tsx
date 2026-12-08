@@ -19,6 +19,9 @@ import { displayName, type MemberRow } from '@/data/types';
 import { useStrings } from '@/i18n';
 import { useDialog } from '@/lib/dialog';
 import { todayIso } from '@/data/personal';
+import { FieldLabel } from '@/components/company/EntryForm';
+import { DateField } from '@/components/goals/DateField';
+import { showDate } from '@/lib/expenseDay';
 
 export function CompanyEmploymentControl({
   groupId,
@@ -77,16 +80,9 @@ export function CompanyEmploymentControl({
         title: t.company.leaveReasonTitle,
         options: LEAVING_REASONS.map((id) => ({ id, label: reasonLabel[id] })),
       });
+      // The sheet's button and the reason are already two deliberate steps; a
+      // third dialog repeating the sheet's own sentence added nothing.
       if (!reason) return;
-      if (
-        !(await confirm({
-          title: t.company.markNotEmployed,
-          body: t.company.employmentHint,
-          confirmLabel: t.company.markNotEmployed,
-          tone: 'danger',
-        }))
-      )
-        return;
       setOpen(false);
       try {
         await mutation.mutateAsync({
@@ -300,19 +296,19 @@ export function CompanyEmploymentControl({
                   onPress={() => setWritingOff(true)}
                 />
               ) : null}
-              <TextInput
-                value={endedOn}
-                onChangeText={setEndedOn}
-                placeholder={t.company.employmentDate}
-                accessibilityLabel={t.company.employmentDate}
-                style={{
-                  color: theme.color.text,
-                  borderColor: theme.color.border,
-                  borderWidth: 1,
-                  borderRadius: theme.radius.md,
-                  padding: 12,
-                }}
-              />
+              {/* A picked date, labelled: a typed YYYY-MM-DD box lost its
+                  placeholder (its only label) as soon as it was prefilled. */}
+              <View style={{ gap: theme.spacing.xs }}>
+                <FieldLabel>{t.company.employmentDate}</FieldLabel>
+                <DateField
+                  label={t.company.employmentDate}
+                  value={isEmploymentDate(endedOn) ? endedOn : null}
+                  text={
+                    isEmploymentDate(endedOn) ? showDate(endedOn, locale) : t.calendar.selectDate
+                  }
+                  onChange={setEndedOn}
+                />
+              </View>
               <TextInput
                 value={note}
                 onChangeText={(value) => setNote(value.slice(0, 200))}
