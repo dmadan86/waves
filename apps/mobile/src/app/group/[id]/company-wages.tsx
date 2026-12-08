@@ -17,6 +17,7 @@ import {
   attendanceHoursText,
   buildWageRun,
   format,
+  formatParts,
   minorUnitScale,
   money,
   nextWagePeriod,
@@ -38,15 +39,26 @@ import {
 } from '@waves/core';
 import { WageRowEditor } from '@/components/company/WageRowEditor';
 import { usePayRule, workedDaysText } from '@/data/companyCalendar';
-import { Button, Chip, Screen, Text, iconSize, isRtlLayout, useTheme } from '@waves/ui';
+import {
+  Button,
+  Chip,
+  Screen,
+  Text,
+  directionalIcon,
+  iconSize,
+  isRtlLayout,
+  useTheme,
+} from '@waves/ui';
 import { teamWorkingDays, wageStatus, type WageStatus } from '@/lib/wageStatusPure';
 
 import { PersonAvatar } from '@/components/PersonAvatar';
 import {
   DoneMoment,
-  ScenicBody,
-  ScenicHeader,
+  EmptyCard,
+  PlainHeader,
+  SegmentedPills,
   StandardCard,
+  StatCard,
   useGlass,
   ValueTick,
 } from '@/components/standard';
@@ -105,33 +117,6 @@ function rangeLabel(start: string, end: string, locale: string): string {
   return `${f(start)} – ${f(end)}`;
 }
 
-function IconCircle({
-  name,
-  tint,
-  color,
-  size = 36,
-}: {
-  name: keyof typeof Ionicons.glyphMap;
-  tint: string;
-  color: string;
-  size?: number;
-}) {
-  return (
-    <View
-      style={{
-        width: size,
-        height: size,
-        borderRadius: size / 2,
-        backgroundColor: tint,
-        alignItems: 'center',
-        justifyContent: 'center',
-      }}
-    >
-      <Ionicons name={name} size={iconSize.lg} color={color} />
-    </View>
-  );
-}
-
 /** What a paid row needs to print its slip. */
 interface Slip extends SlipKey {
   readonly line: ReturnType<typeof buildWageRun>[number];
@@ -149,7 +134,7 @@ function CompanyWagesScreenInner() {
   const payDueMut = usePayWageDue(groupId);
   // One id per (person, amount): a retry after a dropped connection replays instead of paying twice.
   const dueIds = useRef(new Map<string, string>());
-  const { confirm } = useDialog();
+  const { confirm, notify } = useDialog();
   const toast = useToast();
   const setRate = useSetCompanyRate(groupId);
   const sites = useCompanyProjects(groupId).filter((p) => !p.archived_at);
@@ -476,6 +461,7 @@ function CompanyWagesScreenInner() {
 
   const workingDays = teamWorkingDays(attendance.values(), teamIds, start, end);
   const totalWages = lines.reduce((sum, l) => sum + l.paid, 0n);
+  const totalParts = formatParts({ minor: totalWages, currency }, { locale });
   const statusLook = (s: WageStatus) =>
     s === 'present'
       ? {
@@ -515,182 +501,69 @@ function CompanyWagesScreenInner() {
 
   return (
     <Screen edges={[]}>
-      <StatusScrollView
-        contentContainerStyle={{ paddingBottom: clearance + 112 }}
-        keyboardShouldPersistTaps="handled"
-        showsVerticalScrollIndicator={false}
-      >
-        <ScenicHeader
-          title={t.company.wagesSheetTitle}
-          wide
-          identity={
-            <View style={{ flexDirection: 'row', alignItems: 'center', gap: theme.spacing.md }}>
-              <View
-                style={{
-                  width: 44,
-                  height: 44,
-                  borderRadius: theme.radius.lg,
-                  alignItems: 'center',
-                  justifyContent: 'center',
-                  backgroundColor: theme.color.surface,
-                }}
-              >
-                <Ionicons name="people" size={24} color={theme.color.brand} />
-              </View>
-              <View style={{ flex: 1, minWidth: 0 }}>
-                <Text
-                  variant="heading"
-                  numberOfLines={1}
-                  style={{ fontSize: 22, fontWeight: '800' }}
-                >
-                  {t.company.wagesSheetTitle}
-                </Text>
-                <Text variant="micro" numberOfLines={1}>
-                  {t.company.wagesSubtitle}
-                </Text>
-              </View>
-            </View>
-          }
-        >
-          <View style={{ flexDirection: 'row', gap: theme.spacing.sm, flex: 1 }}>
-            {(
-              [
-                ['week', t.company.periodThisWeek],
-                ['last', t.company.periodLastWeek],
-                ['month', t.company.periodMonth],
-              ] as const
-            ).map(([value, label]) => {
-              const on = span === value;
-              return (
-                <Pressable
-                  key={value}
-                  accessibilityRole="button"
-                  accessibilityState={{ selected: on }}
-                  onPress={() => {
-                    setDone(false);
-                    setSpan(value);
-                  }}
-                  style={{
-                    flex: on ? 1.6 : 1,
-                    minHeight: 44,
-                    borderRadius: theme.radius.md,
-                    alignItems: 'center',
-                    justifyContent: 'center',
-                    paddingHorizontal: theme.spacing.sm,
-                    backgroundColor: on ? theme.color.selectedFill : glass,
-                  }}
-                >
-                  <Text
-                    variant="caption"
-                    numberOfLines={1}
-                    style={{
-                      fontWeight: '700',
-                      color: on ? theme.color.onSelectedFill : theme.color.textMuted,
-                    }}
-                  >
-                    {label}
-                  </Text>
-                  {on ? (
-                    <Text
-                      variant="micro"
-                      numberOfLines={1}
-                      style={{ color: theme.color.onSelectedFill }}
-                    >
-                      {rangeLabel(start, end, locale)}
-                    </Text>
-                  ) : null}
-                </Pressable>
-              );
-            })}
-          </View>
-        </ScenicHeader>
-        <ScenicBody>
-          <StandardCard>
-            <View style={{ flexDirection: 'row', alignItems: 'center', gap: theme.spacing.sm }}>
-              {(
-                [
-                  [
-                    'people',
-                    theme.color.brandSoft,
-                    theme.color.brand,
-                    String(people.length),
-                    t.company.wagesTeam,
-                  ],
-                  [
-                    'calendar',
-                    theme.color.positiveSoft,
-                    theme.color.positive,
-                    String(workingDays),
-                    t.company.wagesWorkingDays,
-                  ],
-                  [
-                    'wallet',
-                    theme.color.brandSoft,
-                    theme.color.brand,
-                    fmt(totalWages),
-                    t.company.wagesTotal,
-                  ],
-                ] as const
-              ).map(([icon, tint, color, value, label], i) => (
-                <View
-                  key={label}
-                  style={{
-                    flex: i === 2 ? 1.5 : 1,
-                    flexDirection: 'row',
-                    alignItems: 'center',
-                    gap: theme.spacing.sm,
-                    minWidth: 0,
-                  }}
-                >
-                  <IconCircle name={icon} tint={tint} color={color} />
-                  <View style={{ flex: 1, minWidth: 0 }}>
-                    <Text
-                      variant="body"
-                      numberOfLines={1}
-                      style={{ fontWeight: '800', fontSize: 16 }}
-                    >
-                      {value}
-                    </Text>
-                    <Text variant="micro" tone="muted" numberOfLines={1}>
-                      {label}
-                    </Text>
-                  </View>
-                </View>
-              ))}
-            </View>
-          </StandardCard>
-          <View
-            style={{
-              flexDirection: 'row',
-              gap: theme.spacing.sm,
-              padding: theme.spacing.md,
-              borderRadius: theme.radius.lg,
-              backgroundColor: theme.color.brandSoft,
-            }}
+      <PlainHeader
+        title={t.company.wagesSheetTitle}
+        trailing={
+          <Pressable
+            accessibilityRole="button"
+            accessibilityLabel={t.common.about.replace('{title}', t.company.wagesSheetTitle)}
+            hitSlop={8}
+            onPress={() =>
+              void notify({ title: t.company.wagesSheetTitle, body: t.calendar.wageRuleNote })
+            }
           >
             <Ionicons
               name="information-circle-outline"
               size={iconSize.lg}
-              color={theme.color.brand}
+              color={theme.color.textMuted}
             />
-            <Text variant="caption" style={{ flex: 1 }}>
-              {t.calendar.wageRuleNote}
-            </Text>
-          </View>
+          </Pressable>
+        }
+      />
+      <StatusScrollView
+        contentContainerStyle={{ paddingBottom: clearance + 112, paddingTop: theme.spacing.sm }}
+        keyboardShouldPersistTaps="handled"
+        showsVerticalScrollIndicator={false}
+      >
+        <View style={{ paddingHorizontal: theme.spacing.lg, gap: theme.spacing.lg }}>
+          <SegmentedPills
+            options={[
+              { value: 'week', label: t.company.periodThisWeek },
+              { value: 'last', label: t.company.periodLastWeek },
+              { value: 'month', label: t.company.periodMonth },
+            ]}
+            value={span}
+            onChange={(value) => {
+              setDone(false);
+              setSpan(value);
+            }}
+          />
+          <StatCard
+            label={t.company.wagesTotal}
+            lead={totalParts.lead}
+            fraction={`${totalParts.fraction}${totalParts.trail}`}
+            accessibilityLabel={`${t.company.wagesTotal}: ${fmt(totalWages)}`}
+            caption={
+              <Text variant="caption" tone="muted" numberOfLines={2}>
+                {`${rangeLabel(start, end, locale)} · ${t.company.wagesTeam} ${people.length} · ${t.company.wagesWorkingDays} ${workingDays}`}
+              </Text>
+            }
+          />
           {!view.ready ? (
             <SkeletonList rows={4} />
           ) : people.length === 0 ? (
-            <View style={{ gap: theme.spacing.sm, alignItems: 'flex-start' }}>
-              <Text variant="body" tone="muted">
-                {t.company.wagesNoTeam}
-              </Text>
-              {view.isOwner ? (
-                <Button
-                  label={t.company.qaInvite}
-                  onPress={() => router.push(`/group/${groupId}/invite`)}
-                />
-              ) : null}
-            </View>
+            <EmptyCard
+              icon="people-outline"
+              title={t.company.wagesNoTeam}
+              action={
+                view.isOwner
+                  ? {
+                      label: t.company.qaInvite,
+                      onPress: () => router.push(`/group/${groupId}/invite`),
+                    }
+                  : undefined
+              }
+            />
           ) : (
             <>
               <StandardCard style={{ paddingHorizontal: theme.spacing.md }}>
@@ -840,6 +713,7 @@ function CompanyWagesScreenInner() {
                             <View
                               style={{
                                 flexDirection: 'row',
+                                flexWrap: 'wrap',
                                 alignItems: 'center',
                                 gap: theme.spacing.xs,
                               }}
@@ -928,8 +802,8 @@ function CompanyWagesScreenInner() {
                               ) : null}
                             </View>
                           </View>
-                          <View style={{ alignItems: 'flex-end' }}>
-                            <Text variant="body" style={{ fontWeight: '800' }}>
+                          <View style={{ alignItems: 'flex-end', maxWidth: '45%', flexShrink: 1 }}>
+                            <Text variant="body" numberOfLines={1} style={{ fontWeight: '800' }}>
                               {line
                                 ? fmt(line.paid)
                                 : paid
@@ -967,10 +841,9 @@ function CompanyWagesScreenInner() {
                           </View>
                           {paid ? null : (
                             <Ionicons
-                              name="chevron-forward"
+                              name={isOpen ? 'chevron-down' : directionalIcon('chevron-forward')}
                               size={iconSize.md}
                               color={theme.color.textMuted}
-                              style={{ transform: [{ rotate: isOpen ? '90deg' : '0deg' }] }}
                             />
                           )}
                         </Pressable>
@@ -1121,7 +994,7 @@ function CompanyWagesScreenInner() {
               </View>
             </>
           )}
-        </ScenicBody>
+        </View>
       </StatusScrollView>
       <EditTextSheet
         visible={rateFor !== null}
