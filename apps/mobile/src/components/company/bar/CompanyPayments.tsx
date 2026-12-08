@@ -48,9 +48,7 @@ export function CompanyPayments({ groupId }: { groupId: string }) {
     <SectionShell groupId={groupId} view={view} tab>
       <>
         <SummaryCard
-          title={t.company.tabPayments}
-          subtitle={t.company.paymentsSubtitle}
-          headlineLabel={t.company.totalPending}
+          title={t.company.totalPending}
           headline={fmt(totalPending)}
           onHeadlinePress={() => router.push(`/group/${groupId}/company-upcoming`)}
           headlineActionLabel={t.company.viewPending}
