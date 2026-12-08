@@ -52,7 +52,7 @@ permissions:
 env:
   # SHA1 prefix of the Play upload key (~/keys/waves-upload.jks). The full
   # value is printed in the log; the build fails if the prefix is wrong.
-  EXPECTED_UPLOAD_SHA1_PREFIX: '11:41:0D:5E'
+  EXPECTED_UPLOAD_SHA1: '11:41:0D:5E:82:00:84:92:F8:4D:D7:C6:B8:41:1F:23:D1:22:A0:F3'
 
 jobs:
   release:
@@ -165,8 +165,8 @@ jobs:
             sha1=$(keytool -printcert -jarfile "$f" | sed -n 's/^ *SHA1: *//p' | head -n1)
             echo "$f signed by SHA1 $sha1"
             case "$sha1" in
-              "$EXPECTED_UPLOAD_SHA1_PREFIX"*) ;;
-              *) echo "::error::$f is not signed with the upload key (expected $EXPECTED_UPLOAD_SHA1_PREFIX...)"; exit 1 ;;
+              "$EXPECTED_UPLOAD_SHA1") ;;
+              *) echo "::error::$f is not signed with the upload key (expected $EXPECTED_UPLOAD_SHA1)"; exit 1 ;;
             esac
           done
 
