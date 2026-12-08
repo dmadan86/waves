@@ -63,6 +63,7 @@ export const vendorStringsEn = {
   pendingBills: 'Bills awaiting confirmation',
   confirm: 'Confirm',
   reject: 'Reject',
+  rejectWhy: 'Why reject this bill? The vendor sees your reason.',
   more: 'More options',
   invite: 'Invite vendor',
   rename: 'Rename',

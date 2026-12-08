@@ -13294,7 +13294,7 @@ const en: UiStrings = {
     rejectWhy: 'Why reject this bill?',
     rejectWrongAmount: 'Wrong amount',
     rejectNotOurs: 'Not our order',
-    rejectNote: 'Add a note for the vendor (optional)',
+    rejectNote: 'Tell the vendor why',
     removeLogin: 'Remove login',
     removeLoginBody:
       '{name} will lose access to this business. Their bills and payments stay in the business history. A new invite can bring them back.',
@@ -22550,7 +22550,7 @@ const ta: UiStrings = {
     rejectWhy: 'இந்த பில்லை ஏன் நிராகரிக்கிறீர்கள்?',
     rejectWrongAmount: 'தவறான தொகை',
     rejectNotOurs: 'எங்கள் ஆர்டர் இல்லை',
-    rejectNote: 'விற்பனையாளருக்கான குறிப்பு (விருப்பம்)',
+    rejectNote: 'விற்பனையாளருக்கான குறிப்பு',
     removeLogin: 'உள்நுழைவை நீக்கு',
     removeLoginBody:
       '{name} இந்த வணிகத்தின் அணுகலை இழப்பார். அவர்களின் பில்களும் கட்டணங்களும் வணிக வரலாற்றில் இருக்கும். புதிய அழைப்பு அவர்களை மீண்டும் சேர்க்கலாம்.',
@@ -31849,7 +31849,7 @@ const hi: UiStrings = {
     rejectWhy: 'यह बिल क्यों अस्वीकार करें?',
     rejectWrongAmount: 'गलत राशि',
     rejectNotOurs: 'हमारा ऑर्डर नहीं',
-    rejectNote: 'विक्रेता के लिए नोट (वैकल्पिक)',
+    rejectNote: 'विक्रेता के लिए नोट',
     removeLogin: 'लॉगिन हटाएँ',
     removeLoginBody:
       '{name} इस बिज़नेस की पहुँच खो देंगे। उनके बिल और भुगतान बिज़नेस के इतिहास में रहेंगे। नया निमंत्रण उन्हें वापस ला सकता है।',
@@ -41180,7 +41180,7 @@ const ar: UiStrings = {
     rejectWhy: 'لماذا ترفض هذه الفاتورة؟',
     rejectWrongAmount: 'مبلغ خاطئ',
     rejectNotOurs: 'ليس طلبنا',
-    rejectNote: 'أضف ملاحظة للمورّد (اختياري)',
+    rejectNote: 'أضف ملاحظة للمورّد',
     removeLogin: 'إزالة تسجيل الدخول',
     removeLoginBody:
       'سيفقد {name} الوصول إلى هذه المنشأة. تبقى فواتيره ودفعاته في سجل المنشأة. يمكن لدعوة جديدة أن تعيده.',

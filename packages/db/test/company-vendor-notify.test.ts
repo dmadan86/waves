@@ -231,7 +231,7 @@ describe('vendor events: who hears', () => {
       await denied(4, () =>
         db.query("SELECT waves_company_vendor_entry_reply($1,'hi')", [pending]),
       );
-      await call(0, 'waves_company_vendor_entry_review', pending, 'rejected', null, 1);
+      await call(0, 'waves_company_vendor_entry_review', pending, 'rejected', 'not ours', 1);
       await denied(0, () =>
         db.query("SELECT waves_company_vendor_entry_reply($1,'hi')", [pending]),
       );

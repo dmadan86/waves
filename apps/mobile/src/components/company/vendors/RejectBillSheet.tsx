@@ -18,7 +18,7 @@ export function RejectBillSheet({
   visible: boolean;
   pending?: boolean;
   onClose: () => void;
-  onReject: (note: string | null) => void;
+  onReject: (note: string) => void;
 }) {
   const theme = useTheme();
   const { t } = useStrings();
@@ -82,11 +82,13 @@ export function RejectBillSheet({
             <Button
               label={s.reject}
               fullWidth
-              disabled={pending}
+              // A rejection needs a reason (the server refuses one without): the vendor answers it.
+              disabled={pending || note.trim() === ''}
               onPress={() => {
                 const text = note.trim();
+                if (!text) return;
                 setNote('');
-                onReject(text || null);
+                onReject(text);
               }}
             />
           </View>

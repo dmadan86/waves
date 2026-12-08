@@ -164,6 +164,31 @@ describe('company vendors: who sees what', () => {
       ).toBe('approved');
     }));
 
+  it('rejecting a vendor bill needs a reason; confirming does not', () =>
+    isolated(async () => {
+      const id = await line(4, ravi, 'bill', '900');
+      const review = (note: string | null) =>
+        user(0, () =>
+          db.query("SELECT waves_company_vendor_entry_review($1,'rejected',$2,1)", [id, note]),
+        );
+      for (const note of [null, '', '   ']) {
+        await db.query('SAVEPOINT no_reason');
+        await expect(review(note)).rejects.toThrow(/REVIEW_NOTE_REQUIRED/);
+        await db.query('ROLLBACK TO SAVEPOINT no_reason');
+      }
+      expect(
+        (await db.query('SELECT status FROM company_vendor_entries WHERE id=$1', [id])).rows[0]
+          .status,
+      ).toBe('pending');
+      await review(' wrong rate ');
+      const row = (
+        await db.query('SELECT status,review_note FROM company_vendor_entries WHERE id=$1', [id])
+      ).rows[0];
+      expect([row.status, row.review_note]).toEqual(['rejected', 'wrong rate']);
+      // Re-sending the same rejection (a retried mutation) stays a no-op, note or not.
+      await review(null);
+    }));
+
   it('a vendor can mark a payment received but never change its amount', () =>
     isolated(async () => {
       const id = await line(0, ravi, 'advance', '300');

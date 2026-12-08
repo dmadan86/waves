@@ -573,6 +573,7 @@ export const companyAr: CompanyStrings = {
     pendingBills: 'فواتير بانتظار التأكيد',
     confirm: 'تأكيد',
     reject: 'رفض',
+    rejectWhy: 'لماذا ترفض هذه الفاتورة؟ يرى المورّد السبب.',
     more: 'خيارات أخرى',
     invite: 'دعوة مورد',
     rename: 'إعادة تسمية',

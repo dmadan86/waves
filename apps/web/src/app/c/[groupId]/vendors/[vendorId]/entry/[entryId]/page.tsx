@@ -90,18 +90,22 @@ function Inner({
     [s.vendorSays, line.disputedAt ? line.disputeNote : null],
   ].filter((r): r is [string, string] => !!r[1]);
   const withdraw = vendorView && pending;
-  const review = (to: 'approved' | 'rejected') =>
+  const review = (to: 'approved' | 'rejected') => {
+    // A rejection needs a reason (the server refuses one without); the vendor answers it.
+    const note = to === 'rejected' ? (window.prompt(s.rejectWhy) ?? '').trim() : null;
+    if (to === 'rejected' && !note) return;
     void action
       .run(
         () =>
           d.mutate(
             MutationKind.CompanyVendorEntryReview,
             groupId,
-            vendorEntryReviewPayload({ line, to }),
+            vendorEntryReviewPayload({ line, to, note }),
           ),
         fail,
       )
       .then((ok) => ok && router.push(back));
+  };
   return (
     <Page title={s[line.kind]}>
       <BackLink href={back}>{vendor.name}</BackLink>

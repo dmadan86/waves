@@ -569,6 +569,7 @@ export const companyHi: CompanyStrings = {
     pendingBills: 'पुष्टि के इंतज़ार में बिल',
     confirm: 'पुष्टि करें',
     reject: 'नामंज़ूर करें',
+    rejectWhy: 'यह बिल क्यों अस्वीकार करें? विक्रेता आपका कारण देखेगा।',
     more: 'और विकल्प',
     invite: 'वेंडर को बुलाएँ',
     rename: 'नाम बदलें',
