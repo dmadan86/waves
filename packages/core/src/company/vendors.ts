@@ -179,9 +179,17 @@ export function canRemindVendorBill(
  *  - `open`     it can be pressed now
  *  - `reminded` this bill was nudged in the last 24 hours
  *  - `limit`    the vendor used up today's nudges on other bills: say so, try tomorrow
+ *  - `disputed` paid in the books only by a payment the vendor marked Not received. No reminder:
+ *               the business already believes it paid and was told about the dispute, so the
+ *               conversation is about that payment. Voiding it reopens the bill (and Remind).
  *  - `none`     not a bill worth nudging (not confirmed, already paid, pending, voided)
  */
-export type VendorRemindState = 'open' | 'reminded' | 'limit' | 'none';
+export type VendorRemindState = 'open' | 'reminded' | 'limit' | 'disputed' | 'none';
+
+/** A confirmed payment or advance the vendor marked Not received: it still counts until the business fixes it. */
+export function vendorLineDisputed(line: VendorLine): boolean {
+  return line.kind !== 'bill' && vendorLineCounts(line) && !!line.disputedAt && !line.receivedAt;
+}
 
 export function vendorRemindState(
   line: VendorLine,
@@ -193,7 +201,12 @@ export function vendorRemindState(
   const recent = (l: VendorLine): boolean =>
     !!l.lastRemindedAt && now - Date.parse(l.lastRemindedAt) < DAY_MS;
   if (recent(line)) return 'reminded';
-  if (!openVendorBills(lines).some((b) => b.id === line.id)) return 'none';
+  if (!openVendorBills(lines).some((b) => b.id === line.id))
+    return openVendorBills(lines.filter((l) => !vendorLineDisputed(l))).some(
+      (b) => b.id === line.id,
+    )
+      ? 'disputed'
+      : 'none';
   if (
     lines.filter((l) => l.vendorId === line.vendorId && recent(l)).length >= VENDOR_REMINDS_PER_DAY
   )

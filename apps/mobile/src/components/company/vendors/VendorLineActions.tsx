@@ -40,7 +40,7 @@ export function VendorLineActions({ groupId, line }: { groupId: string; line: Ve
     const open = remindState === 'open';
     // Only an unpaid bill is worth a button; one just nudged shows as done instead of vanishing,
     // and one held back by the daily cap says so below.
-    if (remindState !== 'limit')
+    if (remindState === 'open' || remindState === 'reminded')
       buttons.push({
         key: 'remind',
         label: open ? s.remind : s.reminded,
@@ -58,7 +58,9 @@ export function VendorLineActions({ groupId, line }: { groupId: string; line: Ve
     if (!line.disputedAt)
       buttons.push({ key: 'dispute', label: s.notReceived, onPress: () => setSheet('dispute') });
   }
-  if (buttons.length === 0 && remindState !== 'limit') return null;
+  const remindNote =
+    remindState === 'limit' ? s.remindLimit : remindState === 'disputed' ? s.remindDisputed : null;
+  if (buttons.length === 0 && !remindNote) return null;
   return (
     <>
       {buttons.length > 0 ? (
@@ -68,9 +70,9 @@ export function VendorLineActions({ groupId, line }: { groupId: string; line: Ve
           ))}
         </View>
       ) : null}
-      {remindState === 'limit' ? (
+      {remindNote ? (
         <Text variant="caption" tone="muted" accessibilityLiveRegion="polite">
-          {s.remindLimit}
+          {remindNote}
         </Text>
       ) : null}
       {sheet === 'edit' ? (

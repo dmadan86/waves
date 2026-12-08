@@ -10,6 +10,7 @@ import {
   sortVendorLines,
   orderLabel,
   orderTotal,
+  vendorLineDisputed,
   type VendorLine,
 } from '@waves/core';
 
@@ -33,6 +34,10 @@ export function VendorHome({ groupId }: { groupId: string }) {
   const [adding, setAdding] = useState(false);
   const vendor = d.vendors.vendors.find((v) => v.memberId === d.vendors.myMemberId);
   const balance = vendor ? (d.vendors.balances.get(vendor.id) ?? 0n) : 0n;
+  // A payment marked Not received still counts until the business voids it: never "All settled".
+  const disputed = vendor
+    ? d.vendors.lines.some((l) => l.vendorId === vendor.id && vendorLineDisputed(l))
+    : false;
   const noted = useNoted(bankNotedKey(d.companyCard));
   const lines = vendor
     ? sortVendorLines(d.vendors.lines.filter((l) => l.vendorId === vendor.id))
@@ -58,10 +63,18 @@ export function VendorHome({ groupId }: { groupId: string }) {
         <>
           <div className="panel">
             <p>
-              {fill(balance > 0n ? s.companyOwes : balance < 0n ? s.yourAdvance : s.allSettled, {
-                amount: f.money(balance < 0n ? -balance : balance),
-              })}
+              {fill(
+                balance > 0n
+                  ? s.companyOwes
+                  : balance < 0n
+                    ? s.yourAdvance
+                    : disputed
+                      ? s.booksSettled
+                      : s.allSettled,
+                { amount: f.money(balance < 0n ? -balance : balance) },
+              )}
             </p>
+            {disputed ? <p className="muted">{s.disputedNote}</p> : null}
             {/* A suspended or lapsed company is read-only: the server refuses with COMPANY_BLOCKED. */}
             {!adding && !d.company.suspended ? (
               <button type="button" className="btn brand" onClick={() => setAdding(true)}>

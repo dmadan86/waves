@@ -117,9 +117,9 @@ export function LineActions({ groupId, line }: { groupId: string; line: VendorLi
           {line.disputedAt ? null : button(s.notReceived, () => setSheet('dispute'))}
         </>
       ) : null}
-      {remindState === 'limit' ? (
+      {remindState === 'limit' || remindState === 'disputed' ? (
         <p className="muted" role="status">
-          {s.remindLimit}
+          {remindState === 'limit' ? s.remindLimit : s.remindDisputed}
         </p>
       ) : null}
       {action.error ? <p className="error">{action.error}</p> : null}
