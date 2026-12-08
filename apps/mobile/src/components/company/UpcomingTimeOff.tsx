@@ -11,11 +11,11 @@ import { Text, useTheme } from '@waves/ui';
 import { StandardCard } from '@/components/standard';
 import { Pill } from '@/components/company/vendors/parts';
 import { useCalendar } from '@/data/companyCalendar';
-import { daysText, useLeaveTypes } from '@/data/companyLeave';
+import { useLeaveTypes } from '@/data/companyLeave';
 import { useCompanyEntries } from '@/data/companyEntries';
 import { todayIso } from '@/data/personal';
 import { displayName } from '@/data/types';
-import { useStrings } from '@/i18n';
+import { plural, useStrings } from '@/i18n';
 import { router } from '@/lib/navigation';
 import { upcomingLeave } from '@/lib/leaveRange';
 import { dateTimeFormat } from '@/lib/dateTimeFormat';
@@ -83,7 +83,7 @@ export function UpcomingTimeOff({
                 {who ? `${displayName(who)} · ${name}` : name}
               </Text>
               <Text variant="caption" tone="muted" numberOfLines={1}>
-                {`${range} · ${t.calendar.leaveDaysSelected.replace('{n}', daysText(leaveDays(l)))}`}
+                {`${range} · ${plural(locale, Math.round(leaveDays(l) * 100) / 100, t.calendar.leaveDayCount)}`}
               </Text>
             </View>
             <Pill
