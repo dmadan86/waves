@@ -24,6 +24,7 @@ import {
   type GroupExportSheetLabels,
 } from '@/data/groupExportXlsx';
 import { friendlyError } from '@/lib/errors';
+import { renamePrintedPdf } from '@/lib/namedPdf';
 import { printAvailable, printHtmlToFile } from '@/lib/print';
 import { useAuth } from '@/lib/auth';
 import { plural, useStrings } from '@/i18n';
@@ -256,12 +257,12 @@ function GroupExportScreen() {
         // member names, amounts, balances — so it must not linger in the cache
         // after sharing any more than the XLSX file does. Best-effort delete in a
         // finally, the same cleanup the Excel branch below performs.
-        const pdf = new FileSystem.File(uri);
+        const pdf = renamePrintedPdf(uri, `${base}.pdf`);
         let shared = false;
         try {
           if (await Sharing.isAvailableAsync()) {
             shared = true;
-            await Sharing.shareAsync(uri, {
+            await Sharing.shareAsync(pdf.uri, {
               mimeType: 'application/pdf',
               dialogTitle: t.groupExport.shareTitle,
               UTI: 'com.adobe.pdf',

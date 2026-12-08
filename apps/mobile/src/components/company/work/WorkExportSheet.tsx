@@ -33,6 +33,7 @@ import { useStrings } from '@/i18n';
 import { friendlyError } from '@/lib/errors';
 import { useFlagEnabled } from '@/lib/flags';
 import { router } from '@/lib/navigation';
+import { renamePrintedPdf } from '@/lib/namedPdf';
 import { printAvailable, printHtmlToFile } from '@/lib/print';
 import { useAdGate } from '@/lib/useAdGate';
 import { useEntitlement } from '@/lib/useEntitlement';
@@ -150,10 +151,10 @@ export function WorkExportSheet({
       if (format === 'pdf') {
         const uri = await printHtmlToFile(renderCompanyExportHtml(model, ''));
         if (!uri) return setError(t.groupExport.updateNeeded);
-        const pdf = new FileSystem.File(uri);
+        const pdf = renamePrintedPdf(uri, `${slug}.pdf`);
         try {
           if (await Sharing.isAvailableAsync())
-            await Sharing.shareAsync(uri, {
+            await Sharing.shareAsync(pdf.uri, {
               mimeType: 'application/pdf',
               dialogTitle: t.groupExport.shareTitle,
               UTI: 'com.adobe.pdf',
