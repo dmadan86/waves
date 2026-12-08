@@ -206,7 +206,9 @@ describe('what moved into the Edit group sheet', () => {
   const sheet = between(SCREEN, '<EditGroupSheetBody', '</Sheet>');
 
   it('is opened by the pencil beside the name', () => {
-    expect(SCREEN).toContain('accessibilityLabel={t.group.editGroup}');
+    expect(SCREEN).toContain(
+      'accessibilityLabel={isCompany ? t.company.editBusiness : t.group.editGroup}',
+    );
     expect(SCREEN).toContain('setEditOpen(true)');
   });
 

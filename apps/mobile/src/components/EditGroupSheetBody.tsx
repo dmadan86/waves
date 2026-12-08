@@ -122,6 +122,7 @@ export function EditGroupSheetBody({
   onDescriptionCommit,
   onDone,
   onClose,
+  business = false,
 }: {
   /** The cover, drawn as the settings header draws it. */
   cover: ReactNode;
@@ -134,6 +135,8 @@ export function EditGroupSheetBody({
   onDescriptionCommit: () => void;
   onDone: () => void;
   onClose: () => void;
+  /** A business: the sheet names it so, not "group". */
+  business?: boolean;
 }): React.JSX.Element {
   const theme = useTheme();
   const { t } = useStrings();
@@ -167,7 +170,7 @@ export function EditGroupSheetBody({
         </Pressable>
         <View style={{ flex: 1, gap: 2 }}>
           <Text variant="heading" accessibilityRole="header">
-            {t.group.editGroup}
+            {business ? t.company.editBusiness : t.group.editGroup}
           </Text>
           <Text variant="caption" tone="muted">
             {t.group.editGroupHint}
@@ -198,15 +201,15 @@ export function EditGroupSheetBody({
 
       <View style={{ gap: theme.spacing.xs }}>
         <Text variant="body" tone="muted">
-          {t.group.groupName}
+          {business ? t.company.nameLabel : t.group.groupName}
         </Text>
         <Field
           icon="pencil-outline"
           value={name}
           onChangeText={onNameChange}
           onCommit={onNameCommit}
-          label={t.group.groupName}
-          placeholder={t.group.groupName}
+          label={business ? t.company.nameLabel : t.group.groupName}
+          placeholder={business ? t.company.nameLabel : t.group.groupName}
           maxLength={EDIT_GROUP_NAME_MAX}
         />
       </View>
@@ -220,8 +223,10 @@ export function EditGroupSheetBody({
           value={description}
           onChangeText={onDescriptionChange}
           onCommit={onDescriptionCommit}
-          label={t.group.groupDescription}
-          placeholder={t.group.descriptionPlaceholder}
+          label={business ? t.company.businessDescription : t.group.groupDescription}
+          placeholder={
+            business ? t.company.businessDescriptionPlaceholder : t.group.descriptionPlaceholder
+          }
           maxLength={GROUP_DESCRIPTION_MAX}
           multiline
         />

@@ -2562,6 +2562,10 @@ export interface UiStrings {
     forWork: string;
     createCompany: string;
     nameLabel: string;
+    /** The settings edit sheet, for a business. */
+    editBusiness: string;
+    businessDescription: string;
+    businessDescriptionPlaceholder: string;
     namePlaceholder: string;
     manageCompanies: string;
     companySettings: string;
@@ -12428,6 +12432,9 @@ const en: UiStrings = {
     forWork: 'For work expenses? Create a business',
     createCompany: 'Create business',
     nameLabel: 'Business name',
+    editBusiness: 'Edit business',
+    businessDescription: 'Business description',
+    businessDescriptionPlaceholder: 'What does this business do?',
     namePlaceholder: 'e.g. Bright Star Traders',
     manageCompanies: 'Manage businesses',
     companySettings: 'Business settings',
@@ -21706,6 +21713,9 @@ const ta: UiStrings = {
     forWork: 'வேலைச் செலவுகளுக்கா? வணிகத்தை உருவாக்குங்கள்',
     createCompany: 'வணிகத்தை உருவாக்கு',
     nameLabel: 'வணிகத்தின் பெயர்',
+    editBusiness: 'வணிகத்தைத் திருத்து',
+    businessDescription: 'வணிக விவரம்',
+    businessDescriptionPlaceholder: 'இந்த வணிகம் என்ன செய்கிறது?',
     namePlaceholder: 'எ.கா. ஸ்ரீ முருகன் டிரேடர்ஸ்',
     manageCompanies: 'வணிகங்களை நிர்வகி',
     companySettings: 'வணிக அமைப்புகள்',
@@ -31034,6 +31044,9 @@ const hi: UiStrings = {
     forWork: 'काम के खर्च के लिए? बिज़नेस बनाएं',
     createCompany: 'बिज़नेस बनाएँ',
     nameLabel: 'बिज़नेस का नाम',
+    editBusiness: 'बिज़नेस बदलें',
+    businessDescription: 'बिज़नेस विवरण',
+    businessDescriptionPlaceholder: 'यह बिज़नेस क्या करता है?',
     namePlaceholder: 'जैसे श्री मुरुगन ट्रेडर्स',
     manageCompanies: 'बिज़नेस प्रबंधित करें',
     companySettings: 'बिज़नेस सेटिंग्स',
@@ -40375,6 +40388,9 @@ const ar: UiStrings = {
     forWork: 'لمصاريف العمل؟ أنشئ منشأة',
     createCompany: 'إنشاء منشأة',
     nameLabel: 'اسم المنشأة',
+    editBusiness: 'تعديل المنشأة',
+    businessDescription: 'وصف المنشأة',
+    businessDescriptionPlaceholder: 'ماذا تعمل هذه المنشأة؟',
     namePlaceholder: 'مثال: شركة النور للتجارة',
     manageCompanies: 'إدارة المنشآت',
     companySettings: 'إعدادات المنشأة',
