@@ -1,16 +1,26 @@
-import { Card, Empty, Lede, PageHeader, TableScroll, Tile } from '@/components/ui';
+import { Badge, Card, Empty, Lede, PageHeader, TableScroll } from '@/components/ui';
+import { Icon } from '@/components/icons';
 import { otaInstalls } from '@/lib/data';
-import { summarise } from '@/lib/otaUpdates';
+import { summarise, totals, trackKey } from '@/lib/otaUpdates';
+
+import { Filters } from './Filters';
+import { Tiles } from './Tiles';
 
 export const dynamic = 'force-dynamic';
 
 const n = (v: number) => v.toLocaleString('en-IN');
-const pct = (part: number, whole: number) =>
-  whole > 0 ? `${Math.round((part / whole) * 100)}%` : '-';
-const when = (iso: string | null) => (iso ? iso.slice(0, 16).replace('T', ' ') + ' UTC' : '-');
+const when = (iso: string | null) => (iso ? iso.slice(0, 16).replace('T', ' ') + ' UTC' : '—');
+const PERIODS = [7, 30, 90];
 
-export default async function AppUpdates() {
-  const groups = summarise(await otaInstalls());
+export default async function AppUpdates({
+  searchParams,
+}: {
+  searchParams: Promise<{ days?: string; track?: string }>;
+}) {
+  const sp = await searchParams;
+  const days = PERIODS.includes(Number(sp.days)) ? Number(sp.days) : 30;
+  const all = summarise(await otaInstalls(days));
+  const groups = sp.track ? all.filter((g) => trackKey(g) === sp.track) : all;
   return (
     <>
       <PageHeader eyebrow="Growth" title="App updates" />
@@ -20,67 +30,86 @@ export default async function AppUpdates() {
         is out of installs seen in the last 7 days; a phone only counts once it has opened the app.
       </Lede>
 
-      {groups.length === 0 ? (
+      {all.length === 0 ? (
         <Card bare>
           <Empty title="No update checks yet" migration="20270315090000_ota_checkins">
             Phones appear here after they next open the app, once the ota function is deployed.
           </Empty>
         </Card>
       ) : (
-        groups.map((g) => (
-          <Card
-            key={`${g.platform}|${g.runtime}|${g.channel}`}
-            title={`${g.platform} · ${g.runtime}`}
-            eyebrow={g.channel}
-          >
-            <p className="small muted">
-              Latest:{' '}
-              {g.latest
-                ? `${g.latest.id.slice(0, 8)} · ${g.latest.message || 'no message'} · ${when(g.latest.createdAt)}`
-                : 'nothing published'}
-            </p>
-            <div className="tiles">
-              <Tile label="Installs, 7 days" value={n(g.installs7)} />
-              <Tile label="Installs, 30 days" value={n(g.installs30)} />
-              <Tile label="On latest" value={n(g.onLatest)} sub={pct(g.onLatest, g.installs7)} />
-              <Tile
-                label="Still built-in"
-                value={n(g.onEmbedded)}
-                sub={pct(g.onEmbedded, g.installs7)}
-              />
-              <Tile
-                label="On an older update"
-                value={n(g.onOlder)}
-                sub={pct(g.onOlder, g.installs7)}
-              />
-            </div>
-            <TableScroll>
-              <table>
-                <caption className="sr-only">Recent updates and installs running them</caption>
-                <thead>
-                  <tr>
-                    <th scope="col">Update</th>
-                    <th scope="col">Message</th>
-                    <th scope="col">Published</th>
-                    <th scope="col" className="n">
-                      Running it (7 days)
-                    </th>
-                  </tr>
-                </thead>
-                <tbody>
-                  {g.updates.map((u) => (
-                    <tr key={u.id}>
-                      <th scope="row">{u.id.slice(0, 8)}</th>
-                      <td>{u.message || '-'}</td>
-                      <td>{when(u.createdAt)}</td>
-                      <td className="n">{n(u.running)}</td>
+        <>
+          <Filters>
+            <label>
+              {Icon.calendar}
+              <select name="days" defaultValue={String(days)} aria-label="Period">
+                {PERIODS.map((d) => (
+                  <option key={d} value={d}>
+                    Last {d} days
+                  </option>
+                ))}
+              </select>
+            </label>
+            <label>
+              {Icon.layers}
+              <select name="track" defaultValue={sp.track ?? ''} aria-label="Track">
+                <option value="">All tracks</option>
+                {all.map((g) => (
+                  <option key={trackKey(g)} value={trackKey(g)}>
+                    {g.platform} · {g.runtime} · {g.channel}
+                  </option>
+                ))}
+              </select>
+            </label>
+          </Filters>
+          <Tiles t={totals(groups)} />
+          {groups.map((g) => (
+            <Card key={trackKey(g)}>
+              <div className="row" style={{ marginBottom: '0.25rem' }}>
+                <Badge tone="accent">{g.channel === 'production' ? 'Production' : 'Preview'}</Badge>
+              </div>
+              <h3>{`${g.platform} · ${g.runtime}`}</h3>
+              <p className="small muted">
+                {g.latest
+                  ? `Latest: ${g.latest.id.slice(0, 8)} · ${g.latest.message || 'no message'} · ${when(g.latest.createdAt)}`
+                  : 'Latest: nothing published'}
+              </p>
+              <Tiles t={g} />
+              <TableScroll>
+                <table>
+                  <caption className="sr-only">Recent updates and installs running them</caption>
+                  <thead>
+                    <tr>
+                      <th scope="col">Update</th>
+                      <th scope="col">Message</th>
+                      <th scope="col">Published</th>
+                      <th scope="col" className="n">
+                        Running it (7 days)
+                      </th>
                     </tr>
-                  ))}
-                </tbody>
-              </table>
-            </TableScroll>
-          </Card>
-        ))
+                  </thead>
+                  <tbody>
+                    {g.updates.length === 0 ? (
+                      <tr>
+                        <td colSpan={4}>—</td>
+                      </tr>
+                    ) : (
+                      g.updates.map((u) => (
+                        <tr key={u.id}>
+                          <th scope="row" className="mono">
+                            {u.id.slice(0, 8)}
+                          </th>
+                          <td>{u.message || '—'}</td>
+                          <td>{when(u.createdAt)}</td>
+                          <td className="n">{n(u.running)}</td>
+                        </tr>
+                      ))
+                    )}
+                  </tbody>
+                </table>
+              </TableScroll>
+            </Card>
+          ))}
+        </>
       )}
     </>
   );
