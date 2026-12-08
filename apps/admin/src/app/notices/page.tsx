@@ -138,10 +138,10 @@ export default async function Notices({
                 <option value="notice">Announcement — words, nothing else</option>
               </select>
             </NField>
-            <NField label="Window starts" required hint="Maintenance only; your own time zone">
+            <NField label="Window starts" hint="Maintenance only; your own time zone">
               <input type="datetime-local" name="starts_at" aria-label="When the window starts" />
             </NField>
-            <NField label="Window ends" required hint="The app stops saying it after this">
+            <NField label="Window ends" hint="Maintenance only; the app stops saying it after this">
               <input type="datetime-local" name="ends_at" aria-label="When the window ends" />
             </NField>
             <NField label="Start showing" hint="Blank means straight away">
@@ -294,9 +294,10 @@ function NField({
   children: ReactNode;
 }) {
   const Tag = box ? 'div' : 'label';
+  const id = box ? `nf-${label.toLowerCase()}` : undefined;
   return (
-    <Tag className="field">
-      <span>
+    <Tag className="field" {...(box ? { role: 'group', 'aria-labelledby': id } : {})}>
+      <span id={id}>
         {label}
         {required ? <b className="nf-req"> *</b> : null}
       </span>
