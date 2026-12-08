@@ -170,6 +170,37 @@ describe('mirror: attendance and work', () => {
   });
 });
 
+describe('a task the viewer only helps on', () => {
+  const helping = reconcile(emptyMirror(), [
+    row(SyncTable.GroupMembers, { id: 'me', profile_id: 'p-me', role: 'member', left_at: null }),
+    row(SyncTable.CompanyWorkTasks, {
+      id: 'th',
+      member_id: 'coworker',
+      day: '2026-10-30',
+      title: 'Carry tiles',
+      status: 'todo',
+      helper_ids: ['me'],
+    }),
+    row(SyncTable.CompanyWorkTasks, {
+      id: 'tx',
+      member_id: 'coworker',
+      day: '2026-10-30',
+      title: 'Not mine',
+      status: 'todo',
+      helper_ids: ['someone-else'],
+    }),
+  ]).state;
+  it('stays on the phone of a helper; a coworker task they do not help on goes', () => {
+    // The server lists only the viewer's own row as visible to an employee.
+    const { state: next } = purgeCompanyInvisible(helping, { g: ['me'] }, {}, 'p-me');
+    expect(Object.keys(next.tables[SyncTable.CompanyWorkTasks])).toEqual(['th']);
+  });
+  it('without knowing the viewer, keeps the old rule', () => {
+    const { state: next } = purgeCompanyInvisible(helping, { g: ['me'] });
+    expect(Object.keys(next.tables[SyncTable.CompanyWorkTasks])).toEqual([]);
+  });
+});
+
 const HOUR = Date.parse('2026-10-30T01:00:00Z');
 
 describe('a task change that keeps failing', () => {

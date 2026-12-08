@@ -3131,6 +3131,8 @@ export function purgeCompanyInvisible(
       }
     >
   > = {},
+  /** The signed-in profile: a task this viewer helps on stays (RLS lets a helper read it), whoever it is assigned to. */
+  viewerProfileId?: string,
 ): { state: MirrorState; removed: { table: SyncTable; id: string }[] } {
   const tables = { ...state.tables };
   const removed: { table: SyncTable; id: string }[] = [];
@@ -3209,9 +3211,20 @@ export function purgeCompanyInvisible(
     // Documents are private to their creator (and owners): a phone that lost that visibility drops them.
     drop(SyncTable.CompanyDocuments, (row) => mine(row) && !ok.has(row.created_by as string));
     drop(SyncTable.CompanyAttendance, (row) => mine(row) && !ok.has(row.member_id as string));
+    // The viewer's own member row here: the server lists it as visible, so it is in `ok`.
+    const self = viewerProfileId
+      ? Object.values(state.tables[SyncTable.GroupMembers] ?? {}).find(
+          (m) => m.group_id === groupId && m.profile_id === viewerProfileId && !m.left_at,
+        )?.id
+      : undefined;
+    const helps = (row: Record<string, unknown>): boolean =>
+      typeof self === 'string' &&
+      ok.has(self) &&
+      Array.isArray(row.helper_ids) &&
+      row.helper_ids.includes(self);
     const tasks = drop(
       SyncTable.CompanyWorkTasks,
-      (row) => mine(row) && !ok.has(row.member_id as string),
+      (row) => mine(row) && !ok.has(row.member_id as string) && !helps(row),
     );
     // A task's photo previews are as private as the task: they go with it.
     drop(

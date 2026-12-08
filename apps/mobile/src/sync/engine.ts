@@ -978,10 +978,13 @@ export class SyncEngine {
       // from memory and from disk. Fail safe: a missing list drops nothing.
       if (response.companyVisible || response.calendarVisible) {
         // A gated company reads as empty to RLS: its cached data must stay.
+        // A task the viewer only helps on is assigned to someone they cannot see: it must stay.
+        const viewer = (await backend.auth.getSession().catch(() => null))?.data.session?.user.id;
         const purged = purgeCompanyInvisible(
           this.state.mirror,
           withoutGroups(response.companyVisible ?? {}, gated),
           response.calendarVisible && withoutGroups(response.calendarVisible, gated),
+          viewer,
         );
         if (purged.removed.length > 0) {
           // Disk first: if it fails the rows stay in memory too, so the next sync finds them again
