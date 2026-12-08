@@ -45,6 +45,22 @@ on:
         description: What changed (stored with the update)
         type: string
         default: ''
+  # Called by ota-release.yml once per runtime/platform, with `ref` = the pinned branch.
+  workflow_call:
+    inputs:
+      platform:
+        type: string
+        default: all
+      channel:
+        type: string
+        default: production
+      message:
+        type: string
+        default: ''
+      ref:
+        description: Git ref to build from (empty = the ref this run was started on)
+        type: string
+        default: ''
   # Auto-publish on every merge. Left off on purpose: a merge to main would
   # reach every phone on the matching runtime version within minutes.
   # push:
@@ -72,6 +88,7 @@ jobs:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
         with:
           persist-credentials: false
+          ref: ${{ inputs.ref }}
 
       - uses: pnpm/action-setup@73e46992e05b19abd31f2f3c20e0e7370d762115 # v6
       - uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1 # v7
@@ -113,9 +130,29 @@ jobs:
           retention-days: 1
           if-no-files-found: error
 
+  # Before the approval gate: this run's "fingerprint source" lines must equal the last production
+  # run for the same runtime + platform (same store binary = same native sources). Fails on a diff.
+  verify:
+    name: compare fingerprint sources ${{ inputs.platform }}
+    needs: build
+    runs-on: ubuntu-latest
+    permissions:
+      contents: read
+      actions: read
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
+        with:
+          persist-credentials: false
+          ref: ${{ inputs.ref }}
+      - name: Compare with the last production run
+        env:
+          GH_TOKEN: ${{ github.token }}
+          PLATFORM: ${{ inputs.platform }}
+        run: node apps/mobile/scripts/ota-compare-sources.mjs
+
   publish:
     name: publish ${{ inputs.platform }} to ${{ inputs.channel }}
-    needs: build
+    needs: [build, verify]
     # Put the secrets below on these environments and add "required reviewers"
     # to ota-production: every production publish then waits for approval.
     environment: ${{ inputs.channel == 'production' && 'ota-production' || 'ota-preview' }}
@@ -127,6 +164,7 @@ jobs:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
         with:
           persist-credentials: false
+          ref: ${{ inputs.ref }}
 
       - uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
         with:

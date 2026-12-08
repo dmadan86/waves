@@ -1,0 +1,98 @@
+name: OTA release
+
+# Publishes main's JavaScript to every store runtime still in use, all on GitHub runners.
+# For each runtime/platform in apps/mobile/ota-runtimes.json it builds
+# ota/<runtime>-<platform>-from-main (origin/main + that runtime's native files from its
+# ota-pin/* tag), then calls ota.yml on that branch, one at a time. ota.yml compares the
+# fingerprint sources with the last production run, then waits at the `ota-production`
+# approval gate. See docs/ops/ota-release.md.
+#
+# MANUAL ONLY. Defaults to the preview channel; production needs the owner's approval per run.
+
+on:
+  workflow_dispatch:
+    inputs:
+      runtimes:
+        description: Comma list (native-5,native-2) or all
+        type: string
+        default: all
+      platforms:
+        type: choice
+        default: all
+        options:
+          - all
+          - android
+          - ios
+      channel:
+        type: choice
+        default: preview
+        options:
+          - preview
+          - production
+      message:
+        description: What changed (stored with the update)
+        type: string
+        default: ''
+
+permissions:
+  contents: read
+
+jobs:
+  plan:
+    runs-on: ubuntu-latest
+    outputs:
+      matrix: ${{ steps.plan.outputs.matrix }}
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
+        with:
+          persist-credentials: false
+      - id: plan
+        env:
+          RUNTIMES: ${{ inputs.runtimes }}
+          PLATFORMS: ${{ inputs.platforms }}
+        run: echo "matrix=$(node apps/mobile/scripts/ota-prep.mjs plan "$RUNTIMES" "$PLATFORMS")" >> "$GITHUB_OUTPUT"
+
+  # Builds every pinned branch. Needs push rights; runs no OTA secrets.
+  prep:
+    needs: plan
+    runs-on: ubuntu-latest
+    permissions:
+      contents: write
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
+        with:
+          fetch-depth: 0
+          fetch-tags: true
+      - uses: pnpm/action-setup@73e46992e05b19abd31f2f3c20e0e7370d762115 # v6
+      - uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1 # v7
+        with:
+          node-version-file: .nvmrc
+          cache: pnpm
+      - name: Build pinned branches
+        env:
+          MATRIX: ${{ needs.plan.outputs.matrix }}
+        run: |
+          echo "$MATRIX" | node -e "JSON.parse(require('fs').readFileSync(0,'utf8')).filter(e=>e.pinned).forEach(e=>console.log(e.runtime,e.platform))" |
+          while read -r runtime platform; do
+            node apps/mobile/scripts/ota-prep.mjs build "$runtime" "$platform"
+          done
+
+  # One at a time: ota.yml's `ota-publish` group keeps a single pending run.
+  publish:
+    name: ${{ matrix.runtime }} ${{ matrix.platform }}
+    needs: [plan, prep]
+    strategy:
+      max-parallel: 1
+      fail-fast: false
+      matrix:
+        include: ${{ fromJSON(needs.plan.outputs.matrix) }}
+    permissions:
+      contents: read
+      actions: read
+    uses: ./.github/workflows/ota.yml
+    with:
+      platform: ${{ matrix.platform }}
+      channel: ${{ inputs.channel }}
+      message: ${{ inputs.message }}
+      ref: ${{ matrix.ref }}
+    secrets: inherit

@@ -1,0 +1,39 @@
+{
+  "native-6": {
+    "platforms": { "android": {}, "ios": {} }
+  },
+  "native-5": {
+    "paths": [
+      "apps/mobile/app.json",
+      "apps/mobile/native-fingerprint.json",
+      "apps/mobile/plugins",
+      "apps/mobile/targets"
+    ],
+    "platforms": {
+      "android": { "pin": "ota-pin/native-5" },
+      "ios": { "pin": "ota-pin/native-5" }
+    }
+  },
+  "native-2": {
+    "paths": [
+      "apps/mobile/app.json",
+      "apps/mobile/eas.json",
+      "apps/mobile/native-fingerprint.json",
+      "apps/mobile/plugins",
+      "apps/mobile/targets",
+      "apps/mobile/modules/waves-share/ios",
+      "apps/mobile/modules/waves-watch/ios"
+    ],
+    "deps": {
+      "@react-native-firebase/app": "27.1.1",
+      "@react-native-firebase/app-check": "27.1.1",
+      "@react-native-firebase/auth": "27.1.1",
+      "@sentry/react-native": "~8.36.0",
+      "@siteed/audio-studio": "3.2.1"
+    },
+    "platforms": {
+      "android": { "pin": "ota-pin/native-2-android" },
+      "ios": { "pin": "ota-pin/native-2-ios" }
+    }
+  }
+}
