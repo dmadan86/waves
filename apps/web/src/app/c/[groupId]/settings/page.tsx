@@ -174,9 +174,16 @@ function TextRow({
   );
 }
 
-function Section({ title, children }: { title: string; children: ReactNode }) {
+function Section({ id, title, children }: { id?: string; title: string; children: ReactNode }) {
+  // Renders after the data loads, so a #hash link (More → Departments) has to scroll here itself.
+  const ref = useCallback(
+    (el: HTMLElement | null) => {
+      if (el && id && window.location.hash === `#${id}`) el.scrollIntoView({ block: 'start' });
+    },
+    [id],
+  );
   return (
-    <section className="panel">
+    <section ref={ref} id={id} className="panel">
       <h2>{title}</h2>
       {children}
     </section>
@@ -667,7 +674,7 @@ export default function CompanySettingsPage() {
                 commit={commitRules}
               />
 
-              <Section title={s.departments}>
+              <Section id="departments" title={s.departments}>
                 {departments.length === 0 ? <p className="muted">{s.departmentNone}</p> : null}
                 {departments.map((d) => (
                   <div key={d.id} className="row">
