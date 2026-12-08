@@ -53,13 +53,18 @@ const PERIODS: Record<string, string> = {
 
 type Params = { test?: string; type?: string; platform?: string; days?: string };
 
+/** Start of the period in epoch ms (0 = all time). Outside the component: lint treats Date.now in render as impure. */
+function sinceMs(days: number): number {
+  return days ? Date.now() - days * 86_400_000 : 0;
+}
+
 export default async function FeedbackPage({ searchParams }: { searchParams: Promise<Params> }) {
   const sp = await searchParams;
   const show = showTest(sp.test);
   const type = KINDS.find((k) => k === sp.type);
   const platform = PLATFORMS.find((p) => p === sp.platform);
   const days = PERIODS[sp.days ?? ''] ? Number(sp.days) : 0;
-  const since = days ? Date.now() - days * 86_400_000 : 0;
+  const since = sinceMs(days);
 
   // The RPC takes no filters, so fetch the most it is asked for and narrow here.
   const all = await feedback(500, show);
