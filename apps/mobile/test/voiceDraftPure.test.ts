@@ -2,6 +2,7 @@ import { describe, expect, it } from 'vitest';
 
 import {
   heardCaptureInput,
+  heardExpenseParts,
   leftoverCaptureInput,
   defaultVoicePayerId,
   voicePayerId,
@@ -33,6 +34,16 @@ describe('heardCaptureInput', () => {
       parsed: { voiceTranscript: 'lunch with Ravi' },
     });
   });
+  it('stamps where it was heard only when told, and only on parsed', () => {
+    expect(heardCaptureInput('dinner 840', '2026-11-19', 'INR').parsed).toEqual({
+      voiceTranscript: 'dinner 840',
+    });
+    expect(heardCaptureInput('dinner 840', '2026-11-19', 'INR', 'widget').parsed).toEqual({
+      voiceTranscript: 'dinner 840',
+      source: 'widget',
+    });
+  });
+
   it('skips a cough', () => {
     expect(worthFiling(' a ')).toBe(false);
     expect(worthFiling('tea')).toBe(true);
@@ -126,5 +137,24 @@ describe('leftoverCaptureInput', () => {
     expect(input.amount).toBe(4000n);
     expect(input.description).toBe('tea 10 and 40');
     expect(input.rawText).toBe('tea 10 and 40');
+  });
+});
+
+describe('heardExpenseParts', () => {
+  it('keeps several items in one currency as one summed expense', () => {
+    expect(heardExpenseParts('500 rupees for food and 80,000 rupees for Trust', 'INR')).toEqual([
+      { description: 'food 500, Trust 80000', currency: 'INR', amount: 8050000n },
+    ]);
+  });
+
+  it('splits by currency', () => {
+    expect(heardExpenseParts('$10 for dress, 16 rupees for tea', 'INR')).toEqual([
+      { description: 'dress', currency: 'USD', amount: 1000n },
+      { description: 'tea', currency: 'INR', amount: 1600n },
+    ]);
+  });
+
+  it('has nothing when an amount is missing', () => {
+    expect(heardExpenseParts('remind me about the plumber', 'INR')).toEqual([]);
   });
 });

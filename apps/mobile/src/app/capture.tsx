@@ -77,6 +77,7 @@ import { withScanCredits } from '@/lib/scanCredits';
 import { useToast } from '@/lib/toast';
 import { SaveMorph, useSaveMoment } from '@/components/standard';
 import { assignCaptureHref, captureDraftFields } from '@/lib/captureAssign';
+import { captureSourceOf, isWidgetSrc, withCaptureSource, WIDGET_SRC } from '@/lib/captureSource';
 import { planPersonalPlacement } from '@/lib/personalPlacement';
 import { dateFrom, isoDate, showDate } from '@/lib/expenseDay';
 import { captureReceipt, pickReceiptImage, type PickedImage } from '@/lib/image';
@@ -394,6 +395,7 @@ export default function CaptureScreen() {
     parsed: parsedParam,
     receipt: handedReceiptKey,
     shared,
+    src: srcParam,
   } = useLocalSearchParams<{
     /** Quick expense "Advanced": the key of a photo it parked (`lib/receiptHandoff`). */
     receipt?: string;
@@ -416,6 +418,8 @@ export default function CaptureScreen() {
     photoPath?: string;
     rawText?: string;
     parsed?: string;
+    /** `widget`: opened from a home-screen widget's Add or Scan, so the draft says so in Review. */
+    src?: string;
   }>();
 
   // Editing an existing draft rather than drafting a new one: the submit updates
@@ -767,7 +771,12 @@ export default function CaptureScreen() {
         // A freshly scanned receipt wins; otherwise keep the blob the draft
         // arrived with, so an edit never loses its itemisation or the
         // voice-batch id that keeps a spoken item tied to its batch.
-        parsed: parsed ? (parsed as unknown as Record<string, unknown>) : keptParsed,
+        // Where the draft was made rides along too: a widget-opened screen stamps
+        // `widget`, and an edit (even one that re-scans) keeps the mark it had.
+        parsed: withCaptureSource(
+          parsed ? (parsed as unknown as Record<string, unknown>) : keptParsed,
+          isWidgetSrc(srcParam) ? WIDGET_SRC : captureSourceOf(keptParsed),
+        ),
         paymentMethod,
         targetGroupId,
         location,

@@ -114,6 +114,7 @@ import {
 import { fill, isRtl, plural, useStrings } from '@/i18n';
 import { useViewerId } from '@/lib/auth';
 import { useViewerIdentity } from '@/lib/viewerIdentity';
+import { isWidgetSrc, WIDGET_SRC } from '@/lib/captureSource';
 import { useDefaultCurrency } from '@/lib/currency';
 import { voiceNewGroupCurrency, voiceSaveCurrency } from '@/lib/voiceCurrency';
 import { resolveVoiceSpace } from '@/lib/voiceSpace';
@@ -540,6 +541,8 @@ export default function VoiceScreen() {
     scope?: string;
     /** How the screen was reached, for the opened event (`typed` opens the composer). */
     source?: string;
+    /** `widget`: opened from a home-screen widget, so what is filed here says so in Review. */
+    src?: string;
   }>();
   const explicitLaunchGroupId = typeof params.group === 'string' ? params.group : null;
   const launchPersonal = params.scope === 'personal' && !explicitLaunchGroupId;
@@ -568,6 +571,9 @@ export default function VoiceScreen() {
   // below). `hn` is a per-tap nonce so a fresh widget capture re-runs on a warm
   // screen that already consumed an earlier one.
   const widgetHeard = typeof params.heard === 'string' ? params.heard.trim() : '';
+  // Opened from a home-screen widget (`?src=widget` — only that exact value): every
+  // draft this visit files carries `parsed.source = 'widget'`, the mark Review shows.
+  const draftSource = isWidgetSrc(params.src) ? WIDGET_SRC : null;
 
   const createCapture = useCreateCapture();
   const updateCapture = useUpdateCapture();
@@ -587,7 +593,7 @@ export default function VoiceScreen() {
     if (!worthFiling(transcript, heardTyped.current) || heardSentence.current === transcript)
       return;
     heardSentence.current = transcript;
-    const fields = heardCaptureInput(transcript, today(), dc);
+    const fields = heardCaptureInput(transcript, today(), dc, draftSource);
     const existing = heardId.current;
     const captureId = existing ?? randomUUID();
     heardId.current = captureId;
@@ -2042,6 +2048,7 @@ export default function VoiceScreen() {
         parsed: {
           ...(heardText ? { voiceTranscript: heardText } : null),
           ...(batchId ? { voiceBatchId: batchId } : null),
+          ...(draftSource ? { source: draftSource } : null),
         },
       };
       // The first row is the draft the sentence was filed as on arrival: written
@@ -2056,6 +2063,7 @@ export default function VoiceScreen() {
     drafts,
     dc,
     dest,
+    draftSource,
     heardText,
     location,
     voiceExpenseDate,
