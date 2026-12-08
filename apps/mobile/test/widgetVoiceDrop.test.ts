@@ -100,8 +100,14 @@ describe('who may write on their own', () => {
 
   it('the drop handler waits behind the app lock', () => {
     const layout = read('src/app/_layout.tsx');
-    expect(layout.indexOf('<WidgetVoiceInboxHandler />')).toBeGreaterThan(
+    expect(layout.indexOf('<WidgetVoiceInbox />')).toBeGreaterThan(
       layout.indexOf('<ClipHandoffHandler />'),
     );
+  });
+
+  it('the root layout requires the drop handler lazily, off the cold-start graph', () => {
+    const layout = read('src/app/_layout.tsx');
+    expect(layout).not.toMatch(/^import[^;]*'@\/lib\/WidgetVoiceInboxHandler'/m);
+    expect(layout).toContain("require('@/lib/WidgetVoiceInboxHandler')");
   });
 });
