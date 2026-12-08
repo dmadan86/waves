@@ -5,7 +5,7 @@ import { useState } from 'react';
 import Link from 'next/link';
 import { useParams, useRouter } from 'next/navigation';
 
-import { MutationKind, canReviewVendorBill } from '@waves/core';
+import { MutationKind, canReviewVendorBill, vendorLineByBusiness } from '@waves/core';
 
 import { CompanyFrame } from '@/components/CompanyFrame';
 import { useStrings } from '@/i18n-context';
@@ -139,7 +139,10 @@ function Inner({
         <VendorPhotos
           groupId={groupId}
           entryId={line.id}
-          canAdd={d.canManage || ownPendingBill}
+          canAdd={
+            ((d.canManage && vendorLineByBusiness(line, vendor)) || ownPendingBill) &&
+            line.status !== 'rejected'
+          }
           canRemove={(uploader) =>
             d.canManage || (ownPendingBill && uploader === d.vendors.myMemberId)
           }

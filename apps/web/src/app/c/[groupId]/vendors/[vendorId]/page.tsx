@@ -14,6 +14,7 @@ import {
   pendingVendorBills,
   receiptLabel,
   sortVendorLines,
+  vendorLineByBusiness,
   vendorOverdue,
 } from '@waves/core';
 
@@ -315,7 +316,13 @@ function Inner({ groupId, vendorId }: { groupId: string; vendorId: string }) {
                 {f.money(line.amount)}
               </p>
               <p className="faint">{[line.occurredOn, line.note].filter(Boolean).join(' · ')}</p>
-              <VendorPhotos groupId={groupId} entryId={line.id} canAdd canRemove={() => true} />
+              {/* The vendor's bill is theirs to document; the business only reviews it. */}
+              <VendorPhotos
+                groupId={groupId}
+                entryId={line.id}
+                canAdd={vendorLineByBusiness(line, vendor)}
+                canRemove={() => true}
+              />
               <button
                 type="button"
                 className="btn brand"

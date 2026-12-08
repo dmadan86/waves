@@ -3,6 +3,7 @@ import {
   canRemindVendorBill,
   vendorRemindState,
   canReviewVendorBill,
+  vendorLineByBusiness,
   duplicateVendorBill,
   emptyMirror,
   materialiseVendors,
@@ -305,6 +306,13 @@ describe('vendor bill details, dispute, reply and remind', () => {
     expect(vendorRemindState(bill, [bill, { ...pay, disputedAt: null }], now)).toBe('none');
     // The business voids the disputed payment: the bill is open again.
     expect(vendorRemindState(bill, [bill, { ...pay, deleted: true }], now)).toBe('open');
+  });
+
+  it("business lines: the vendor login's own lines are not the business's", () => {
+    const vendor = { memberId: 'mv' };
+    expect(vendorLineByBusiness(line({ createdBy: 'mv' }), vendor)).toBe(false);
+    expect(vendorLineByBusiness(line({ createdBy: 'owner' }), vendor)).toBe(true);
+    expect(vendorLineByBusiness(line({ createdBy: 'owner' }), { memberId: null })).toBe(true);
   });
 
   it('duplicate hint: same vendor, amount and date; rejected bills and itself do not count', () => {
