@@ -20,3 +20,6 @@ BEGIN
  IF r.status<>'pending' OR r.version<>p_version THEN RAISE EXCEPTION 'STALE_VERSION' USING ERRCODE='check_violation'; END IF;
  UPDATE public.company_vendor_entries SET status=p_to,review_note=nullif(btrim(coalesce(p_note,'')),''),reviewed_by=me,reviewed_at=now(),version=version+1,updated_at=now() WHERE id=r.id;
 END $function$;
+
+REVOKE ALL ON FUNCTION public.waves_company_vendor_entry_review(uuid,text,text,integer) FROM PUBLIC,anon;
+GRANT EXECUTE ON FUNCTION public.waves_company_vendor_entry_review(uuid,text,text,integer) TO authenticated,service_role;
