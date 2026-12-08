@@ -1,3 +1,4 @@
+import { showTest, TestSwitch } from '@/components/TestSwitch';
 import { Badge, Card, Empty, Lede, PageHeader, Tile } from '@/components/ui';
 import { voiceAttempts } from '@/lib/data';
 
@@ -10,8 +11,13 @@ export const dynamic = 'force-dynamic';
  * person's analytics consent, so this is the raw material for improving voice
  * quick-add: the actual sentences that failed, newest first.
  */
-export default async function VoiceAttemptsPage() {
-  const rows = await voiceAttempts(200);
+export default async function VoiceAttemptsPage({
+  searchParams,
+}: {
+  searchParams: Promise<{ test?: string }>;
+}) {
+  const show = showTest((await searchParams).test);
+  const rows = await voiceAttempts(200, show);
   const withModel = rows.filter((row) => row.used_model).length;
 
   return (
@@ -19,7 +25,12 @@ export default async function VoiceAttemptsPage() {
       <PageHeader
         eyebrow="Signals"
         title="Voice attempts"
-        actions={<span className="small muted">newest {rows.length}</span>}
+        actions={
+          <>
+            <span className="small muted">newest {rows.length}</span>
+            <TestSwitch path="/voice-attempts" show={show} />
+          </>
+        }
       />
 
       <Lede>

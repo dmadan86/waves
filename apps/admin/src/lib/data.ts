@@ -391,7 +391,8 @@ export interface ReferralRow {
   referee_credits: number;
 }
 
-export const referrals = () => call<ReferralRow>('waves_admin_referrals', { p_limit: 100 });
+export const referrals = (includeTest = false) =>
+  call<ReferralRow>('waves_admin_referrals', { p_limit: 100, p_include_test: includeTest });
 
 export async function createPromoCode(input: {
   code: string;
@@ -618,9 +619,10 @@ export interface FeedbackRow {
  * knowing who complained is not needed in order to act on a complaint, and the
  * aggregates-only decision applies here too.
  */
-export const feedback = (limit = 100) =>
+export const feedback = (limit = 100, includeTest = false) =>
   call<FeedbackRow>('waves_admin_feedback', {
     p_limit: limit,
+    p_include_test: includeTest,
   });
 
 export interface VoiceAttemptRow {
@@ -644,9 +646,10 @@ export interface VoiceAttemptRow {
  * to parse (item_count 0), so this is the list of things the parser could not
  * understand — the whole point of the view. Console-only, like `feedback`.
  */
-export const voiceAttempts = (limit = 200) =>
+export const voiceAttempts = (limit = 200, includeTest = false) =>
   call<VoiceAttemptRow>('waves_admin_voice_attempts', {
     p_limit: limit,
+    p_include_test: includeTest,
   });
 
 export const flagResults = (key: string) =>
@@ -1061,10 +1064,12 @@ export interface AdsDayRow {
   cap_hits: number | string;
 }
 /** Rewarded ads credited per day, by kind, unique people and daily-cap hits. */
-export const adRewards = (days = 30) => call<AdsDayRow>('waves_admin_ads', { p_days: days });
+export const adRewards = (days = 30, includeTest = false) =>
+  call<AdsDayRow>('waves_admin_ads', { p_days: days, p_include_test: includeTest });
 export const geo = () => call<GeoRow>('waves_admin_geo');
 export const money = () => call<MoneyRow>('waves_admin_money');
-export const aiCost = (days = 30) => call<AiCostRow>('waves_admin_ai_cost', { p_days: days });
+export const aiCost = (days = 30, includeTest = false) =>
+  call<AiCostRow>('waves_admin_ai_cost', { p_days: days, p_include_test: includeTest });
 /**
  * Sign-ins, and the one panel allowed to fail on its own.
  *
@@ -1497,13 +1502,20 @@ export interface AgentWriteRow {
  * turnable on the Limits page while the writes they bound were invisible.
  * This is the reader.
  */
-export async function agentWrites(limit = 200): Promise<AgentWriteRow[]> {
+export async function agentWrites(limit = 200, includeTest = false): Promise<AgentWriteRow[]> {
   await requireSession();
-  const { data, error } = await client()
+  let query = client()
     .from('agent_writes')
     .select('id, client_id, action, amount_minor, currency, created_at')
     .order('created_at', { ascending: false })
     .limit(Math.min(Math.max(1, limit), 500));
+  if (!includeTest) {
+    // The test list is a handful of rows; PostgREST has no subquery filter.
+    const { data: tests } = await client().from('test_accounts').select('user_id');
+    if (tests?.length)
+      query = query.not('profile_id', 'in', `(${tests.map((t) => t.user_id).join(',')})`);
+  }
+  const { data, error } = await query;
   if (error) {
     if (error.code === TABLE_MISSING) return [];
     throw new Error(`reading agent_writes failed: ${error.message}`);
@@ -1758,16 +1770,20 @@ export interface AdGateSettings extends CreditSettings {
   placements?: unknown;
 }
 /** Credit reporting is optional until the credits migration is deployed. */
-export async function adCreditStats(days = 30): Promise<CreditStat[] | null> {
+export async function adCreditStats(days = 30, includeTest = false): Promise<CreditStat[] | null> {
   await requireSession();
   try {
-    const { data, error } = await client().rpc('waves_admin_credit_stats', { p_days: days });
+    const { data, error } = await client().rpc('waves_admin_credit_stats', {
+      p_days: days,
+      p_include_test: includeTest,
+    });
     return error ? null : ((data ?? []) as CreditStat[]);
   } catch {
     return null;
   }
 }
-export const adEventDays = () => call<AdEventDay>('waves_admin_ad_events', { p_days: 30 });
+export const adEventDays = (includeTest = false) =>
+  call<AdEventDay>('waves_admin_ad_events', { p_days: 30, p_include_test: includeTest });
 export const adGateSettings = async () =>
   (await call<AdGateSettings>('waves_admin_ad_settings'))[0] ?? null;
 export async function saveAdPlacements(placements: unknown): Promise<void> {

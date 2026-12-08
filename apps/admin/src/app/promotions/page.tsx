@@ -3,6 +3,7 @@ import { redirect } from 'next/navigation';
 
 import { CsrfField } from '@/components/CsrfField';
 import { Icon } from '@/components/icons';
+import { showTest, TestSwitch } from '@/components/TestSwitch';
 import { Card, Empty, Field, Lede, Outcome, PageHeader, TableScroll } from '@/components/ui';
 import { guardMutation } from '@/lib/csrf';
 import { createPromoCode, grantPromo, promoCodes, referrals } from '@/lib/data';
@@ -15,10 +16,11 @@ const day = (value: string | null) => (value ? new Date(value).toLocaleDateStrin
 export default async function Promotions({
   searchParams,
 }: {
-  searchParams: Promise<{ error?: string; done?: string }>;
+  searchParams: Promise<{ error?: string; done?: string; test?: string }>;
 }) {
-  const { error, done } = await searchParams;
-  const [codes, referralRows] = await Promise.all([promoCodes(), referrals()]);
+  const { error, done, test } = await searchParams;
+  const show = showTest(test);
+  const [codes, referralRows] = await Promise.all([promoCodes(), referrals(show)]);
 
   async function create(formData: FormData) {
     'use server';
@@ -63,7 +65,11 @@ export default async function Promotions({
 
   return (
     <main className="page">
-      <PageHeader eyebrow="Growth" title="Promotions" />
+      <PageHeader
+        eyebrow="Growth"
+        title="Promotions"
+        actions={<TestSwitch path="/promotions" show={show} />}
+      />
       <Outcome error={error} done={done} />
 
       <Lede>

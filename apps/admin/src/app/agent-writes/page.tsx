@@ -1,5 +1,6 @@
 import { format, money, type CurrencyCode } from '@waves/core';
 
+import { showTest, TestSwitch } from '@/components/TestSwitch';
 import { Badge, Card, Empty, Lede, PageHeader, TableScroll, Tile } from '@/components/ui';
 import { agentWrites, appConfig, type AgentWriteRow } from '@/lib/data';
 
@@ -40,8 +41,13 @@ function tone(action: string): 'ok' | 'warn' | 'danger' | 'neutral' {
  * misbehaving across many accounts at once, which is the one thing no
  * individual person can see for themselves.
  */
-export default async function AgentWrites() {
-  const [rows, knobs] = await Promise.all([agentWrites(LIMIT), appConfig()]);
+export default async function AgentWrites({
+  searchParams,
+}: {
+  searchParams: Promise<{ test?: string }>;
+}) {
+  const show = showTest((await searchParams).test);
+  const [rows, knobs] = await Promise.all([agentWrites(LIMIT, show), appConfig()]);
 
   const capFor = (key: string) => knobs.find((knob) => knob.key === key)?.value ?? null;
   const perWrite = capFor('agent_expense_cap_minor');
@@ -52,7 +58,11 @@ export default async function AgentWrites() {
 
   return (
     <main className="page">
-      <PageHeader eyebrow="Signals" title="Agent writes" />
+      <PageHeader
+        eyebrow="Signals"
+        title="Agent writes"
+        actions={<TestSwitch path="/agent-writes" show={show} />}
+      />
 
       <Lede>
         Every write an outside client made on somebody&rsquo;s ledger, newest first — the audit half

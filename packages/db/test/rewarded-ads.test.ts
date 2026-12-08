@@ -499,7 +499,7 @@ describe('privileges', () => {
     'waves_ads_bonus(uuid, text)',
     'waves_ads_eligibility(uuid)',
     'waves_ads_grant(uuid, text, text, text)',
-    'waves_admin_ads(integer)',
+    'waves_admin_ads(integer, boolean)',
   ];
 
   it('lets only the service role execute the grant and its helpers', async () => {
