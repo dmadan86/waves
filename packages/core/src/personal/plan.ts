@@ -176,7 +176,7 @@ export function weekRecap(input: PlanInput, weekStart: string): WeekRecap {
     to,
     spent: spentBetween(txns, currency, weekStart, to),
     vsUsual: weekVsUsual(txns, currency, weekStart),
-    topCategory: categoryBreakdown(inWeek, monthKey(weekStart), currency)[0] ?? null,
+    topCategory: categoryBreakdown(inWeek, null, currency)[0] ?? null,
     nextBill: nextRecurring(
       recurrings.filter((r) => r.txnKind === 'expense' && r.currency === currency),
       today,

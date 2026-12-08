@@ -147,6 +147,16 @@ describe('weeks', () => {
     expect(r.topCategory?.category).toBe('food');
     expect(r.nextBill?.rule.amount).toBe(99n);
   });
+
+  it('counts the whole week when it straddles two months', () => {
+    const txns = [
+      txn({ amount: 100n, date: '2026-03-31', category: 'food' }),
+      txn({ amount: 5000n, date: '2026-04-02', category: 'rent' }),
+    ];
+    const r = weekRecap({ ...base, today: '2026-04-06', txns, recurrings: [] }, '2026-03-30');
+    expect(r.spent).toBe(5100n);
+    expect(r.topCategory?.category).toBe('rent');
+  });
 });
 
 describe('recapTarget', () => {

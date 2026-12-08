@@ -7,7 +7,7 @@
  * statement math in `@waves/core` is right for both.
  */
 
-import { useEffect, useMemo, useRef } from 'react';
+import { useCallback, useEffect, useMemo, useRef } from 'react';
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import { randomUUID } from 'expo-crypto';
 
@@ -256,26 +256,36 @@ export function useCompanyEntries(groupId: string): CompanyView {
     for (const person of directory ?? []) if (person.role === 'admin') ids.add(person.member_id);
     return ids;
   }, [people, directory]);
-  const second = {
-    enabled: group.data?.company_second_approval === true && approvalsEnabled && ownerIds.size > 1,
-    thresholdMinor: group.data?.company_second_approval_threshold_minor
-      ? BigInt(group.data.company_second_approval_threshold_minor)
-      : null,
-  };
-  const needsOtherOwner = (entry: CompanyEntry): boolean =>
-    needsSecondOwner({
-      enabled: second.enabled,
-      approvalsEnabled,
-      thresholdMinor: second.thresholdMinor,
-      ownerCount: ownerIds.size,
-      // Live owners only, like the server: a claim raised by an owner who has left is ordinary.
-      creatorIsOwner: entry.createdBy !== null && ownerIds.has(entry.createdBy),
-      amount: entry.amount,
-    });
-  const canApprove = (entry: CompanyEntry): boolean =>
-    isOwner
-      ? !needsOtherOwner(entry) || entry.createdBy !== me?.id
-      : isManager && !needsOtherOwner(entry);
+  const secondEnabled =
+    group.data?.company_second_approval === true && approvalsEnabled && ownerIds.size > 1;
+  const secondThreshold = group.data?.company_second_approval_threshold_minor;
+  const second = useMemo(
+    () => ({
+      enabled: secondEnabled,
+      thresholdMinor: secondThreshold ? BigInt(secondThreshold) : null,
+    }),
+    [secondEnabled, secondThreshold],
+  );
+  const needsOtherOwner = useCallback(
+    (entry: CompanyEntry): boolean =>
+      needsSecondOwner({
+        enabled: second.enabled,
+        approvalsEnabled,
+        thresholdMinor: second.thresholdMinor,
+        ownerCount: ownerIds.size,
+        // Live owners only, like the server: a claim raised by an owner who has left is ordinary.
+        creatorIsOwner: entry.createdBy !== null && ownerIds.has(entry.createdBy),
+        amount: entry.amount,
+      }),
+    [second, approvalsEnabled, ownerIds],
+  );
+  const canApprove = useCallback(
+    (entry: CompanyEntry): boolean =>
+      isOwner
+        ? !needsOtherOwner(entry) || entry.createdBy !== me?.id
+        : isManager && !needsOtherOwner(entry),
+    [isOwner, isManager, needsOtherOwner, me?.id],
+  );
   const receiptEntryIds = useMemo(
     () =>
       new Set(
@@ -290,35 +300,77 @@ export function useCompanyEntries(groupId: string): CompanyView {
       ),
     [mirror, groupId],
   );
-  return {
-    entries,
-    settledEntries,
-    members: people.filter((member) => visibleIds.has(member.id)),
-    me,
-    isAdmin,
-    isOwner,
-    isManager,
-    isVendor,
-    suspended: group.data?.suspended_at != null || group.data?.slot_lapsed_at != null,
-    hasManagers,
-    manageableIds,
-    currency,
-    name: group.data?.name ?? '',
-    approvalsEnabled,
-    defaultRateMinor: defaultRate ? BigInt(defaultRate) : null,
-    defaultMileageRateMinor: defaultMileage ? BigInt(defaultMileage) : null,
-    distanceUnit,
-    secondApproval: second.enabled,
-    secondApprovalThresholdMinor: second.thresholdMinor,
-    needsOtherOwner,
-    canApprove,
-    policies,
-    policyRevision,
-    gstEnabled: gstFieldsApply(group.data?.country_code, currency),
-    receiptEntryIds,
-    // Attendance (wages, statements) lives in the deferred tables: no figures from half a mirror.
-    ready: hydrated && deferredLoaded && group.data !== null && group.data !== undefined,
-  };
+  const visibleMembers = useMemo(
+    () => people.filter((member) => visibleIds.has(member.id)),
+    [people, visibleIds],
+  );
+  const suspended = group.data?.suspended_at != null || group.data?.slot_lapsed_at != null;
+  const name = group.data?.name ?? '';
+  const gstEnabled = gstFieldsApply(group.data?.country_code, currency);
+  const ready = hydrated && deferredLoaded && group.data !== null && group.data !== undefined;
+  const defaultRateMinor = useMemo(() => (defaultRate ? BigInt(defaultRate) : null), [defaultRate]);
+  const defaultMileageRateMinor = useMemo(
+    () => (defaultMileage ? BigInt(defaultMileage) : null),
+    [defaultMileage],
+  );
+  return useMemo(
+    () => ({
+      entries,
+      settledEntries,
+      members: visibleMembers,
+      me,
+      isAdmin,
+      isOwner,
+      isManager,
+      isVendor,
+      suspended,
+      hasManagers,
+      manageableIds,
+      currency,
+      name,
+      approvalsEnabled,
+      defaultRateMinor,
+      defaultMileageRateMinor,
+      distanceUnit,
+      secondApproval: second.enabled,
+      secondApprovalThresholdMinor: second.thresholdMinor,
+      needsOtherOwner,
+      canApprove,
+      policies,
+      policyRevision,
+      gstEnabled,
+      receiptEntryIds,
+      // Attendance (wages, statements) lives in the deferred tables: no figures from half a mirror.
+      ready,
+    }),
+    [
+      entries,
+      settledEntries,
+      visibleMembers,
+      me,
+      isAdmin,
+      isOwner,
+      isManager,
+      isVendor,
+      suspended,
+      hasManagers,
+      manageableIds,
+      currency,
+      name,
+      approvalsEnabled,
+      defaultRateMinor,
+      defaultMileageRateMinor,
+      distanceUnit,
+      second,
+      needsOtherOwner,
+      canApprove,
+      policies,
+      policyRevision,
+      gstEnabled,
+      receiptEntryIds,
+      ready,
+    ],
+  );
 }
 
 /** True while Waves has suspended this company. */
