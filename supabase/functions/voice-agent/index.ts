@@ -7,7 +7,7 @@
  * docs/voice-failure-modes.md).
  */
 
-import { asCaller, asService, errorResponse, serveWithCors } from '../_shared/auth.ts';
+import { asCaller, asService, errorResponse, keepAlive, serveWithCors } from '../_shared/auth.ts';
 import { enforceRateLimit } from '../_shared/rateLimit.ts';
 import { handleVoiceAgent } from './handler.ts';
 
@@ -25,6 +25,16 @@ serveWithCors(async (request) => {
       now: () => Date.now(),
       rateLimit: (profileId) => enforceRateLimit(service, request, 'voice-agent', profileId),
       waitUntil: (work) => runtime?.waitUntil?.(work),
+      recordOutcome: (platform, outcome) =>
+        keepAlive(
+          Promise.resolve(
+            service.rpc('waves_record_voice_outcome', {
+              p_platform: platform,
+              p_path: 'agent',
+              p_outcome: outcome,
+            }),
+          ).catch(() => null),
+        ),
     });
   } catch (error) {
     return errorResponse(error, { fn: 'voice-agent' });

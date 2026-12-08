@@ -548,3 +548,59 @@ it('selects family units when loading groups', async () => {
   );
   expect(select).toHaveBeenCalledWith('id, name, type, default_currency, units');
 });
+
+describe('outcome counting', () => {
+  const run = async (fetchImpl: (url: string) => Response, over: Partial<Deps> = {}) => {
+    const { deps } = makeDeps({ fetchImpl });
+    const recordOutcome = vi.fn();
+    const p = handleVoiceAgent(request({ transcript: 'dinner 500' }), {
+      ...deps,
+      recordOutcome,
+      ...over,
+    });
+    return { recordOutcome, p };
+  };
+
+  it('records ok once, with the platform from the user agent', async () => {
+    const { deps } = makeDeps({
+      fetchImpl: () => claude({ name: 'add_expense', input: goodExpense }),
+    });
+    const recordOutcome = vi.fn();
+    const req = request({ transcript: 'dinner 500' });
+    req.headers.set('user-agent', 'okhttp/4');
+    await handleVoiceAgent(req, { ...deps, recordOutcome });
+    expect(recordOutcome).toHaveBeenCalledExactlyOnceWith('android', 'ok');
+  });
+
+  it('records error when the model is unreachable, and still throws', async () => {
+    const { recordOutcome, p } = await run(() => new Response('no', { status: 500 }));
+    await expect(p).rejects.toMatchObject({ status: 503 });
+    expect(recordOutcome).toHaveBeenCalledExactlyOnceWith('unknown', 'error');
+  });
+
+  it('records empty_transcript when nothing was heard', async () => {
+    const { deps } = makeDeps({ fetchImpl: () => deepgram('') });
+    const recordOutcome = vi.fn();
+    await expect(handleVoiceAgent(request(), { ...deps, recordOutcome })).rejects.toMatchObject({
+      status: 422,
+    });
+    expect(recordOutcome).toHaveBeenCalledExactlyOnceWith('unknown', 'empty_transcript');
+  });
+
+  it('does not count a refusal before the parser, and a throwing recorder changes nothing', async () => {
+    const { deps } = makeDeps({ enabled: false });
+    const recordOutcome = vi.fn();
+    await expect(handleVoiceAgent(request(), { ...deps, recordOutcome })).rejects.toMatchObject({
+      status: 503,
+    });
+    expect(recordOutcome).not.toHaveBeenCalled();
+    const ok = makeDeps({ fetchImpl: () => claude({ name: 'add_expense', input: goodExpense }) });
+    const res = await handleVoiceAgent(request({ transcript: 'dinner 500' }), {
+      ...ok.deps,
+      recordOutcome: () => {
+        throw new Error('boom');
+      },
+    });
+    expect(res.status).toBe(200);
+  });
+});

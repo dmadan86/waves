@@ -194,6 +194,18 @@ export interface Deps {
   readonly limits?: Partial<Limits>;
   /** Keep the worker alive for work that outlives the response (a late refund). */
   readonly waitUntil?: (work: Promise<unknown>) => void;
+  /** Best-effort, never awaited: one count per request that reached the parser. No transcript, no user. */
+  readonly recordOutcome?: (platform: string, outcome: VoiceOutcome) => void;
+}
+
+export type VoiceOutcome = 'ok' | 'no_items' | 'empty_transcript' | 'error';
+
+/** ios / android from the app's header, else the HTTP client's user agent; else 'unknown'. */
+export function clientPlatform(request: Request): string {
+  const text = `${request.headers.get('x-platform') ?? ''} ${request.headers.get('user-agent') ?? ''}`;
+  if (/ios|cfnetwork|iphone/i.test(text)) return 'ios';
+  if (/android|okhttp/i.test(text)) return 'android';
+  return 'unknown';
 }
 
 interface Quota {
@@ -211,7 +223,27 @@ interface Quota {
   month?: string;
 }
 
-export async function handleVoiceAgent(request: Request, realDeps: Deps): Promise<Response> {
+export async function handleVoiceAgent(request: Request, deps: Deps): Promise<Response> {
+  let outcome: VoiceOutcome | undefined;
+  try {
+    return await runVoiceAgent(request, deps, (o) => (outcome = o));
+  } finally {
+    // Only requests that reached the parser count; auth, quota and rate-limit refusals do not.
+    if (outcome) {
+      try {
+        deps.recordOutcome?.(clientPlatform(request), outcome);
+      } catch {
+        // Counting must never touch the response.
+      }
+    }
+  }
+}
+
+async function runVoiceAgent(
+  request: Request,
+  realDeps: Deps,
+  note: (outcome: VoiceOutcome) => void,
+): Promise<Response> {
   // Staging-only canned model for the E2E flows; refused on production
   // (_shared/voiceStub.ts). A no-op unless VOICE_AGENT_STUB=1.
   const stubbed = withVoiceStub(realDeps.env, realDeps.fetch);
@@ -620,8 +652,17 @@ export async function handleVoiceAgent(request: Request, realDeps: Deps): Promis
         ...(response.delete ? { deleted: true } : {}),
       }),
     );
+    const produced =
+      response.actions.length > 0 ||
+      !!(response.answer || response.update || response.delete || response.clarify);
+    note(parsed.ok && produced ? 'ok' : 'no_items');
     return json(response);
   } catch (error) {
+    note(
+      error instanceof HttpError && error.code === VoiceAgentError.NothingHeard
+        ? 'empty_transcript'
+        : 'error',
+    );
     // The person got nothing for the command: give it back — unless a
     // provider was already asked (see `spent`).
     await refund();

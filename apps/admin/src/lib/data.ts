@@ -652,6 +652,17 @@ export const voiceAttempts = (limit = 200, includeTest = false) =>
     p_include_test: includeTest,
   });
 
+export interface VoiceOutcomeRow {
+  day: string;
+  path: string;
+  outcome: string;
+  n: number | string;
+}
+
+/** Counts of how each voice request ended, per UTC day (`voice_outcomes`): no text, no people. */
+export const voiceOutcomes = (days = 30) =>
+  call<VoiceOutcomeRow>('waves_admin_voice_outcomes', { p_days: days });
+
 export const flagResults = (key: string) =>
   call<FlagResultRow>('waves_admin_flag_results', { p_key: key });
 
