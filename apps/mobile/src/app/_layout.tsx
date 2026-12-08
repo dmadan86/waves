@@ -67,6 +67,7 @@ import { ErrorBoundary } from '@/components/ErrorBoundary';
 import { StatusBanner, UpdateGate } from '@/components/AppStatus';
 import { SharedReceiptHandler } from '@/lib/SharedReceiptHandler';
 import { ClipHandoffHandler } from '@/lib/ClipHandoffHandler';
+import { WidgetVoiceInboxHandler } from '@/lib/WidgetVoiceInboxHandler';
 import { AuthProvider, useAuth } from '@/lib/auth';
 import { DollarMeansApply } from '@/lib/dollarMeansStore';
 import { markLaunchReady } from '@/lib/launchReady';
@@ -361,6 +362,11 @@ function RootLayout() {
                                 and the photo waits there until the app is open. */}
                                             <SharedReceiptHandler />
                                             <ClipHandoffHandler />
+                                            {/* Renders nothing: files what the Android
+                                voice widget heard (it never opens the app) as
+                                Review drafts. Inside the lock — it writes the
+                                mirror. */}
+                                            <WidgetVoiceInboxHandler />
                                             {/* Renders nothing: it reads the bank
                                 messages this phone is allowed to read, on a
                                 permission somebody already granted, and keeps
