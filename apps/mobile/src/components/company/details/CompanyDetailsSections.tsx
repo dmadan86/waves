@@ -8,7 +8,7 @@ import { Text, directionalIcon, iconSize, useTheme } from '@waves/ui';
 import { IconDisc } from '@/components/company/dashboard/overviewKit';
 import { SectionHeader, StandardCard } from '@/components/standard';
 import { useGroup } from '@/data/hooks';
-import { plural, useStrings } from '@/i18n';
+import { deviceSupportsUpi, plural, useStrings } from '@/i18n';
 import { router } from '@/lib/navigation';
 
 type Icon = keyof typeof Ionicons.glyphMap;
@@ -116,6 +116,7 @@ export function CompanyDetailsSections({
   const name = group.data?.name ?? s.title;
   const count = members.data.filter((m) => !m.left_at).length;
   const v = card?.values;
+  const india = deviceSupportsUpi();
   const edit = canEdit ? onEdit : undefined;
   const go = (path: string) => () => router.push(`/group/${groupId}/${path}`);
   return (
@@ -214,13 +215,24 @@ export function CompanyDetailsSections({
       />
       <StandardCard style={{ gap: theme.spacing.sm }}>
         <Row icon="document-text-outline" title={s.legalName} value={name} />
-        <Row
-          icon="card-outline"
-          title={s.pan}
-          value={v?.pan ? maskValue(v.pan) : undefined}
-          onPress={edit}
-        />
-        <Row icon="receipt-outline" title={s.gstin} value={v?.gstin ?? undefined} onPress={edit} />
+        {/* PAN and GSTIN are Indian: the edit form offers them only on an Indian phone
+            (or once filled), so an empty row elsewhere would open a form without them. */}
+        {india || v?.pan ? (
+          <Row
+            icon="card-outline"
+            title={s.pan}
+            value={v?.pan ? maskValue(v.pan) : undefined}
+            onPress={edit}
+          />
+        ) : null}
+        {india || v?.gstin ? (
+          <Row
+            icon="receipt-outline"
+            title={s.gstin}
+            value={v?.gstin ?? undefined}
+            onPress={edit}
+          />
+        ) : null}
         <Row
           icon="location-outline"
           title={s.address}
