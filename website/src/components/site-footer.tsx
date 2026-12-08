@@ -93,6 +93,7 @@ export function SiteFooter({
         links: [
           { label: t.links.webApp, href: appUrl, kind: 'external' },
           en('Blog', '/blog'),
+          en('Answers', '/answers'),
           en('Press kit', '/press'),
           { label: t.links.github, href: site.githubUrl, kind: 'external' },
           { label: t.links.markdown, href: `/${locale}/index.md`, kind: 'external' },

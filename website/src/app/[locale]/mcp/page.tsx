@@ -165,6 +165,7 @@ export default async function McpPage({ params }: { params: Promise<{ locale: st
         path="/mcp"
         name={t.mcpPage.metaTitle}
         description={t.mcpPage.metaDescription}
+        faq={t.mcpPage.faq.map(([q, a]) => [q, a] as const)}
       />
       <script
         type="application/ld+json"

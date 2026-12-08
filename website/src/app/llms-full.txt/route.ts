@@ -1,14 +1,15 @@
+import { answersMarkdown } from '@/content/answers';
 import { getDictionary } from '@/i18n/dictionaries';
 import { pageAsMarkdown } from '@/lib/markdown';
 import { factsMarkdown } from '@/lib/ai-facts';
 import { mcpEndpoint, mcpTools } from '@/lib/mcp-tools';
-import { site } from '@/lib/site';
+import { absoluteUrl, site } from '@/lib/site';
 
 export const dynamic = 'force-static';
 
 /**
- * `/llms-full.txt` — the English home page as prose plus the full MCP tool
- * list, in one fetch, for assistants that want everything at once. Built from
+ * `/llms-full.txt` — the English home page as prose, every answer from
+ * /en/answers and the full MCP tool list, in one fetch, for assistants that want everything at once. Built from
  * the same sources as the page, /llms.txt and /mcp, so it cannot drift.
  */
 export async function GET() {
@@ -22,6 +23,9 @@ export async function GET() {
     await pageAsMarkdown('en'),
     '',
     factsMarkdown(),
+    '',
+    // One level down so the hub's own `#` title sits under this document's.
+    answersMarkdown(absoluteUrl('/en/answers')).replace(/^(#+) /gm, '#$1 '),
     '',
     '## MCP tools',
     '',

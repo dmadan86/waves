@@ -153,6 +153,7 @@ export default async function CompaniesPage({ params }: { params: Promise<{ loca
         path="/business"
         name={t.companiesPage.metaTitle}
         description={t.companiesPage.metaDescription}
+        faq={p.faq.items.map((item) => [item.q, item.a] as const)}
       />
       <SiteHeader locale={locale} nav={t.nav} appUrl={site.appUrl} anchorBase={`/${locale}`} />
 

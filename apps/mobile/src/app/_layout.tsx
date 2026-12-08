@@ -222,6 +222,30 @@ function DirectionRoot({ children }: { children: React.ReactNode }) {
   );
 }
 
+type WidgetVoiceInboxModule = typeof import('@/lib/WidgetVoiceInboxHandler');
+
+/**
+ * Files what the Android voice widget heard as Review drafts (renders nothing).
+ *
+ * Only Android has the widget, so the handler is required lazily, on first mount,
+ * behind a non-throwing check: it stays off the cold-start import graph
+ * (perfGuard), iOS and web never load it, and a build that cannot load it still
+ * launches.
+ */
+function WidgetVoiceInbox() {
+  const [Handler] = useState<WidgetVoiceInboxModule['WidgetVoiceInboxHandler'] | null>(() => {
+    if (Platform.OS !== 'android') return null;
+    try {
+      // eslint-disable-next-line @typescript-eslint/no-require-imports
+      return (require('@/lib/WidgetVoiceInboxHandler') as WidgetVoiceInboxModule)
+        .WidgetVoiceInboxHandler;
+    } catch {
+      return null;
+    }
+  });
+  return Handler ? <Handler /> : null;
+}
+
 /**
  * The screen a misconfigured build shows instead of crashing.
  *
@@ -361,6 +385,11 @@ function RootLayout() {
                                 and the photo waits there until the app is open. */}
                                             <SharedReceiptHandler />
                                             <ClipHandoffHandler />
+                                            {/* Renders nothing: files what the Android
+                                voice widget heard (it never opens the app) as
+                                Review drafts. Inside the lock — it writes the
+                                mirror. */}
+                                            <WidgetVoiceInbox />
                                             {/* Renders nothing: it reads the bank
                                 messages this phone is allowed to read, on a
                                 permission somebody already granted, and keeps
