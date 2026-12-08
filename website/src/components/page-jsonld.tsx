@@ -1,13 +1,17 @@
 import { absoluteUrl, site } from '@/lib/site';
 import { orgId } from '@/lib/structured-data';
 
-/** BreadcrumbList + WebPage for a top-level page. Our own copy, not user input. */
+/**
+ * BreadcrumbList + WebPage for a top-level page, plus FAQPage when the page
+ * shows questions. Our own copy, not user input.
+ */
 export function PageJsonLd({
   locale,
   path,
   name,
   description,
   english,
+  faq,
 }: {
   locale: string;
   path: string;
@@ -15,6 +19,8 @@ export function PageJsonLd({
   description?: string;
   /** The page body is English whatever the locale (legal pages). */
   english?: boolean;
+  /** The questions the page itself renders, as [question, answer]. */
+  faq?: readonly (readonly [string, string])[];
 }) {
   const url = absoluteUrl(`/${locale}${path}`);
   const jsonLd = {
@@ -37,6 +43,20 @@ export function PageJsonLd({
         isPartOf: { '@id': `${site.url}#site` },
         publisher: { '@id': orgId },
       },
+      ...(faq?.length
+        ? [
+            {
+              '@type': 'FAQPage',
+              '@id': `${url}#faq`,
+              isPartOf: { '@id': `${url}#page` },
+              mainEntity: faq.map(([q, a]) => ({
+                '@type': 'Question',
+                name: q,
+                acceptedAnswer: { '@type': 'Answer', text: a },
+              })),
+            },
+          ]
+        : []),
     ],
   };
   return (
