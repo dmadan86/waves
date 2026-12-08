@@ -24,6 +24,7 @@ export type CompanyReason =
   | 'slot'
   | 'changed'
   | 'settled'
+  | 'alreadyReviewed'
   | 'permission'
   | 'secondOwner'
   | 'limit'
@@ -141,6 +142,8 @@ export const COMPANY_ERRORS: Readonly<Record<string, CompanyErrorInfo>> = {
   NEGATIVE_NET: INVALID,
   WRITEOFF_TOO_HIGH: AMOUNTS,
   NOT_UNDOABLE: SETTLED,
+  // A vendor's withdraw that lost the race to the owner's review: it can never pass, so no retry.
+  BILL_ALREADY_REVIEWED: E('alreadyReviewed', 'review'),
   UNDO_LATER_DEPENDS: SETTLED,
   INVALID_DAYS: INVALID,
   INVALID_AMOUNT: INVALID,
@@ -185,6 +188,8 @@ const WORDS: Readonly<Record<'en' | 'ta' | 'hi' | 'ar', Words>> = {
     slot: 'An extra business needs its own subscription. Subscribe from Add business.',
     changed: 'Someone else changed this at the same time. Check it and try again.',
     settled: 'This is already settled, so it cannot be changed any more.',
+    alreadyReviewed:
+      'The business already confirmed or declined this bill, so it can no longer be withdrawn.',
     permission: 'You do not have permission to do this.',
     secondOwner: 'Another owner needs to approve this.',
     limit: 'A limit was reached. Free some space or try fewer at a time.',
@@ -204,6 +209,8 @@ const WORDS: Readonly<Record<'en' | 'ta' | 'hi' | 'ar', Words>> = {
     slot: 'கூடுதல் வணிகத்திற்கு தனி சந்தா தேவை. வணிகத்தைச் சேர் என்பதிலிருந்து சந்தா பெறுங்கள்.',
     changed: 'வேறொருவர் இதே நேரத்தில் இதை மாற்றினார். சரிபார்த்து மீண்டும் முயலுங்கள்.',
     settled: 'இது ஏற்கனவே தீர்க்கப்பட்டது, இனி மாற்ற முடியாது.',
+    alreadyReviewed:
+      'வணிகம் இந்த பில்லை ஏற்கனவே உறுதிசெய்தது அல்லது நிராகரித்தது, எனவே இனி திரும்பப் பெற முடியாது.',
     permission: 'இதைச் செய்ய உங்களுக்கு அனுமதி இல்லை.',
     secondOwner: 'மற்றொரு உரிமையாளர் இதை அங்கீகரிக்க வேண்டும்.',
     limit: 'வரம்பை எட்டியது. இடத்தை விடுவிக்கவும் அல்லது ஒரு நேரத்தில் குறைவாகச் செய்யவும்.',
@@ -223,6 +230,8 @@ const WORDS: Readonly<Record<'en' | 'ta' | 'hi' | 'ar', Words>> = {
     slot: 'अतिरिक्त बिज़नेस के लिए अलग सब्सक्रिप्शन चाहिए। बिज़नेस जोड़ें से सब्सक्राइब करें।',
     changed: 'किसी और ने इसी समय इसे बदल दिया। जाँचें और फिर कोशिश करें।',
     settled: 'यह पहले ही चुकता हो चुका है, इसलिए अब बदला नहीं जा सकता।',
+    alreadyReviewed:
+      'कंपनी इस बिल की पुष्टि या अस्वीकार पहले ही कर चुकी है, इसलिए इसे अब वापस नहीं लिया जा सकता।',
     permission: 'आपको यह करने की अनुमति नहीं है।',
     secondOwner: 'दूसरे मालिक को इसे मंज़ूर करना होगा।',
     limit: 'सीमा पूरी हो गई। जगह खाली करें या एक बार में कम करें।',
@@ -242,6 +251,7 @@ const WORDS: Readonly<Record<'en' | 'ta' | 'hi' | 'ar', Words>> = {
     slot: 'المنشأة الإضافية تحتاج اشتراكًا خاصًا بها. اشترك من إضافة منشأة.',
     changed: 'غيّر شخص آخر هذا في الوقت نفسه. راجعه وحاول مرة أخرى.',
     settled: 'تمت تسوية هذا بالفعل ولا يمكن تغييره.',
+    alreadyReviewed: 'أكدت الشركة هذه الفاتورة أو رفضتها بالفعل، لذا لم يعد بالإمكان سحبها.',
     permission: 'ليس لديك إذن للقيام بهذا.',
     secondOwner: 'يجب أن يوافق مالك آخر على هذا.',
     limit: 'تم بلوغ الحد. أفرغ مساحة أو جرّب عددًا أقل في المرة.',
