@@ -36,6 +36,7 @@ import { fill, useStrings } from '@/i18n';
 import { useBottomClearance } from '@/lib/clearance';
 import { periodRange, type CompanyPeriod } from '@/lib/companyPeriod';
 import { friendlyError } from '@/lib/errors';
+import { renamePrintedPdf } from '@/lib/namedPdf';
 import { printAvailable, printHtmlToFile } from '@/lib/print';
 import { useAdGate } from '@/lib/useAdGate';
 
@@ -303,10 +304,10 @@ export function CompanyExport({ groupId }: { groupId: string }) {
           setError(t.groupExport.updateNeeded);
           return;
         }
-        const pdf = new FileSystem.File(uri);
+        const pdf = renamePrintedPdf(uri, `waves-${slug}-${report}.pdf`);
         try {
           if (await Sharing.isAvailableAsync()) {
-            await Sharing.shareAsync(uri, {
+            await Sharing.shareAsync(pdf.uri, {
               mimeType: 'application/pdf',
               dialogTitle: t.groupExport.shareTitle,
               UTI: 'com.adobe.pdf',
