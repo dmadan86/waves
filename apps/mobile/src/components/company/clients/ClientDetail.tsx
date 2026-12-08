@@ -56,6 +56,7 @@ import { todayIso } from '@/data/personal';
 import { displayName } from '@/data/types';
 import { fill, useStrings } from '@/i18n';
 import { useBottomClearance } from '@/lib/clearance';
+import { useFavorites } from '@/lib/favorites';
 import { shiftDay, whatsappUrl } from '@/lib/companyClients';
 import { useDialog } from '@/lib/dialog';
 import { friendlyError } from '@/lib/errors';
@@ -75,6 +76,7 @@ interface Event {
 
 export function ClientDetail({ groupId, clientId }: { groupId: string; clientId: string }) {
   const goBack = useGoBack(`/group/${groupId}`);
+  const fav = useFavorites();
   const theme = useTheme();
   const ci = companyInk(theme);
   const { t, locale } = useStrings();
@@ -188,6 +190,13 @@ export function ClientDetail({ groupId, clientId }: { groupId: string; clientId:
 
   const items: OverflowMenuItem[] = client
     ? [
+        {
+          icon: fav.isFavorite(client.id) ? ('star' as const) : ('star-outline' as const),
+          label: fill(fav.isFavorite(client.id) ? t.clone.unstar : t.clone.star, {
+            name: client.name,
+          }),
+          onPress: () => fav.toggle(client.id),
+        },
         ...(edit || (canWrite && client.stage === 'inquiry')
           ? [
               {

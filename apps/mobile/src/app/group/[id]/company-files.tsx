@@ -41,8 +41,9 @@ import {
 } from '@waves/ui';
 
 import { RowMenu } from '@/components/company/listParts';
-import type { OverflowMenuItem } from '@/components/OverflowMenu';
-import { ListRow, RowTile, SegmentedPills, StandardCard } from '@/components/standard';
+import { IconButton } from '@/components/company/dashboard/parts';
+import { OverflowMenu, type OverflowMenuItem } from '@/components/OverflowMenu';
+import { EmptyCard, ListRow, RowTile, StandardCard } from '@/components/standard';
 import { useCompanyEntries, useCompanySuspended } from '@/data/companyEntries';
 import {
   MAX_COMPANY_FILE_BYTES,
@@ -57,6 +58,7 @@ import { formatBytes } from '@/lib/bytes';
 import { useDialog } from '@/lib/dialog';
 import { router } from '@/lib/navigation';
 import { StorageCapError } from '@/lib/storage';
+import { useOverflowAnchor } from '@/lib/useOverflowAnchor';
 import { companyInk, type CompanyInk } from '@/components/company/ink';
 
 const typeLook = (
@@ -95,6 +97,8 @@ export default function CompanyFilesScreen() {
   const [grid, setGrid] = useState(false);
   const [edit, setEdit] = useState<Edit | null>(null);
   const [busy, setBusy] = useState(false);
+  const [filterMenu, setFilterMenu] = useState(false);
+  const filterAnchor = useOverflowAnchor();
 
   const canAdd = (view.isOwner || view.isManager) && !suspended;
   const mine = (createdBy: string) => view.isOwner || (view.isManager && createdBy === view.me?.id);
@@ -254,6 +258,34 @@ export default function CompanyFilesScreen() {
       : []),
   ];
 
+  const addItems: OverflowMenuItem[] = [
+    { icon: 'cloud-upload-outline', label: s.upload, onPress: () => void pickFile() },
+    { icon: 'link-outline', label: s.addLink, onPress: () => setEdit({ mode: 'link' }) },
+    ...(folderId === null
+      ? [
+          {
+            icon: 'folder-outline' as const,
+            label: s.newFolder,
+            onPress: () => setEdit({ mode: 'folder' }),
+          },
+        ]
+      : []),
+  ];
+  const filterItems: OverflowMenuItem[] = (
+    [
+      ['all', s.all],
+      ['documents', s.documents],
+      ['images', s.images],
+      ['sheets', s.sheets],
+      ['links', s.links],
+      ['others', s.others],
+    ] as const
+  ).map(([value, label]) => ({
+    icon: value === filter ? 'checkmark' : 'ellipse-outline',
+    label,
+    onPress: () => setFilter(value),
+  }));
+  const uploadAction = canAdd ? { label: s.upload, onPress: () => void pickFile() } : undefined;
   const empty = folders.length === 0 && files.length === 0;
   const nothingHere = shownFiles.length === 0 && shownFolders.length === 0;
 
@@ -342,7 +374,13 @@ export default function CompanyFilesScreen() {
       <PlainHeader
         title={folder ? folder.name : s.title}
         onBack={() => (folder ? setFolderId(null) : router.back())}
-        trailing={busy ? <ActivityIndicator /> : undefined}
+        trailing={
+          busy ? (
+            <ActivityIndicator />
+          ) : canAdd ? (
+            <RowMenu icon="add" label={s.upload} items={addItems} />
+          ) : undefined
+        }
       />
       <ScrollView
         keyboardShouldPersistTaps="handled"
@@ -354,31 +392,20 @@ export default function CompanyFilesScreen() {
           gap: theme.spacing.sm,
         }}
       >
-        {canAdd ? (
-          <Row style={{ gap: theme.spacing.sm, flexWrap: 'wrap' }}>
-            <Button label={s.upload} variant="brand" size="sm" onPress={() => void pickFile()} />
-            <Button
-              label={s.addLink}
-              variant="secondary"
-              size="sm"
-              onPress={() => setEdit({ mode: 'link' })}
-            />
-            {folderId === null ? (
-              <Button
-                label={s.newFolder}
-                variant="secondary"
-                size="sm"
-                onPress={() => setEdit({ mode: 'folder' })}
-              />
-            ) : null}
-          </Row>
-        ) : null}
         <Row style={{ alignItems: 'center', gap: theme.spacing.sm }}>
           <SearchToggle
             value={query}
             onChange={setQuery}
             placeholder={s.search}
             containerStyle={{ flex: 1 }}
+          />
+          <IconButton
+            round
+            buttonRef={filterAnchor.ref}
+            icon="filter"
+            badge={filter !== 'all' ? 1 : 0}
+            label={t.companyClients.filterTitle}
+            onPress={() => filterAnchor.open(() => setFilterMenu(true))}
           />
           <Pressable
             accessibilityRole="button"
@@ -400,36 +427,29 @@ export default function CompanyFilesScreen() {
             />
           </Pressable>
         </Row>
-        <ScrollView horizontal showsHorizontalScrollIndicator={false}>
-          <SegmentedPills
-            options={[
-              { value: 'all' as const, label: s.all },
-              { value: 'documents' as const, label: s.documents },
-              { value: 'images' as const, label: s.images },
-              { value: 'sheets' as const, label: s.sheets },
-              { value: 'links' as const, label: s.links },
-              { value: 'others' as const, label: s.others },
-            ]}
-            value={filter}
-            onChange={setFilter}
-          />
-        </ScrollView>
         {empty ? (
-          <StandardCard style={{ alignItems: 'center', gap: theme.spacing.sm }}>
-            <Ionicons name="folder-open-outline" size={48} color={theme.color.brand} />
-            <Text variant="title" style={{ fontSize: 18 }}>
-              {s.empty}
-            </Text>
-            <Text tone="muted" style={{ textAlign: 'center' }}>
-              {s.emptyBody}
-            </Text>
-          </StandardCard>
+          <EmptyCard
+            icon="folder-open-outline"
+            title={s.empty}
+            helper={s.emptyBody}
+            action={uploadAction}
+          />
         ) : nothingHere ? (
-          <StandardCard>
-            <Text tone="muted" style={{ paddingVertical: theme.spacing.md, textAlign: 'center' }}>
-              {folder && !searching ? s.emptyFolder : s.noMatches}
-            </Text>
-          </StandardCard>
+          folder && !searching ? (
+            <EmptyCard icon="folder-open-outline" title={s.emptyFolder} action={uploadAction} />
+          ) : (
+            <EmptyCard
+              icon="search-outline"
+              title={s.noMatches}
+              action={{
+                label: t.companyClients.fClear,
+                onPress: () => {
+                  setFilter('all');
+                  setQuery('');
+                },
+              }}
+            />
+          )
         ) : grid ? (
           <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: theme.spacing.sm }}>
             {rows}
@@ -438,6 +458,12 @@ export default function CompanyFilesScreen() {
           <StandardCard style={{ paddingVertical: 0 }}>{rows}</StandardCard>
         )}
       </ScrollView>
+      <OverflowMenu
+        visible={filterMenu}
+        onClose={() => setFilterMenu(false)}
+        items={filterItems}
+        anchor={filterAnchor.anchor}
+      />
       <EditSheet
         edit={edit}
         folderVisibility={folder?.visibility ?? 'everyone'}
