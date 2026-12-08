@@ -67,6 +67,12 @@ import { displayName, groupLabel, isBlockedMember, isGhost, isViewer } from '@/d
 import { deviceSupportsUpi, fill, plural, useStrings } from '@/i18n';
 import { useAuth, useViewerId } from '@/lib/auth';
 import { useBottomClearance } from '@/lib/clearance';
+import {
+  companyRoleActions,
+  companyRoleLabel,
+  roleRefusal,
+  type RoleTarget,
+} from '@/lib/companyRoles';
 import { linkReasonText, membersAsPeople, type LinkPerson } from '@/lib/linkMember';
 import { router } from '@/lib/navigation';
 import { useToast } from '@/lib/toast';
@@ -592,6 +598,63 @@ function MemberScreen() {
     undefined,
     departedIds(everyone.data),
   );
+  const roleError = (caught: unknown): string =>
+    roleRefusal(caught, {
+      lastOwner: t.people.roleRefusedLastOwner,
+      vendor: t.people.roleRefusedVendor,
+      guest: t.people.roleRefusedGuest,
+    }) ?? friendlyError(caught, t.couldNotSave, 'member.setRole');
+  const roleLabel = companyRoleLabel(member.role, {
+    owner: t.company.departmentOwner,
+    manager: t.company.manager,
+    employee: t.company.roleEmployee,
+    vendor: t.company.vendor,
+  });
+  /** One owner action on a company member: make them owner, manager or employee, after a confirm. */
+  const companyRoleRow = (target: RoleTarget): SettingsRow => {
+    const copy =
+      target === 'admin'
+        ? [t.people.companyMakeOwner, t.people.companyMakeOwnerTitle, t.people.companyMakeOwnerBody]
+        : target === 'manager'
+          ? [
+              t.people.companyMakeManager,
+              t.people.companyMakeManagerTitle,
+              t.people.companyMakeManagerBody,
+            ]
+          : [
+              t.people.companyMakeEmployee,
+              t.people.companyMakeEmployeeTitle,
+              t.people.companyMakeEmployeeBody,
+            ];
+    const [label, title, body] = copy as [string, string, string];
+    return {
+      icon:
+        target === 'admin'
+          ? 'shield-checkmark-outline'
+          : target === 'manager'
+            ? 'people-outline'
+            : 'person-outline',
+      label,
+      hint: fill(t.people.currentRole, { role: roleLabel }),
+      onPress: setRole.isPending
+        ? undefined
+        : async () => {
+            const ok = await confirm({
+              title: fill(title, { name: shownName }),
+              body,
+              confirmLabel: label,
+            });
+            if (!ok) return;
+            setRole.mutate(
+              { memberId: member.id, role: target },
+              {
+                onSuccess: () => setStatus(t.account.saved),
+                onError: (caught) => setStatus(roleError(caught)),
+              },
+            );
+          },
+    };
+  };
   const manageRows: SettingsRow[] = [
     ...(iAmAdmin &&
     !myRow?.left_at &&
@@ -638,8 +701,18 @@ function MemberScreen() {
               },
         ]
       : []),
+    // A company has three roles an owner hands out (owner, manager, employee); a vendor login has none.
+    ...(isCompany
+      ? companyRoleActions({
+          viewerIsOwner: iAmAdmin,
+          isMe,
+          hasAccount: !ghost,
+          left: Boolean(member.left_at),
+          role: member.role,
+        }).map((target) => companyRoleRow(target))
+      : []),
     // A guest (not on Waves) cannot hold a role, so the option is not drawn.
-    ...(iAmAdmin && !isMe && !ghost
+    ...(!isCompany && iAmAdmin && !isMe && !ghost
       ? [
           {
             icon: (member.role === 'admin' ? 'shield-outline' : 'shield-checkmark-outline') as
@@ -674,8 +747,7 @@ function MemberScreen() {
                     },
                     {
                       onSuccess: () => setStatus(t.account.saved),
-                      onError: (caught) =>
-                        setStatus(friendlyError(caught, t.couldNotSave, 'member.setRole')),
+                      onError: (caught) => setStatus(roleError(caught)),
                     },
                   );
                 },
@@ -806,7 +878,13 @@ function MemberScreen() {
           ) : null}
           {blocked ? <Badge label={t.blocked.badge} /> : null}
           {family ? <Badge label={family.name} /> : null}
-          {member.role === 'admin' ? <Badge label={t.people.admin} tone="brand" /> : null}
+          {isCompany ? (
+            ghost ? null : (
+              <Badge label={roleLabel} tone={member.role === 'admin' ? 'brand' : undefined} />
+            )
+          ) : member.role === 'admin' ? (
+            <Badge label={t.people.admin} tone="brand" />
+          ) : null}
           {isMe ? <Badge label={t.people.you} tone="positive" /> : null}
         </Row>
       </View>
