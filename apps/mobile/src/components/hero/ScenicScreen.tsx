@@ -209,7 +209,13 @@ export function ScenicScreen({
           }}
         />
         <View>
-          <Animated.View style={{ opacity: heroInkOpacity }}>
+          {/* Only the copy that can be seen takes touches. iOS skips a view whose
+              opacity is under 0.01 when hit-testing, so once the page scrolled
+              the faded-out hero copy swallowed nothing and the header went dead. */}
+          <Animated.View
+            pointerEvents={headerOpaque ? 'none' : 'auto'}
+            style={{ opacity: heroInkOpacity }}
+          >
             <Row
               onLayout={(event) => setGreetingHeight(event.nativeEvent.layout.height)}
               style={rowStyle}
@@ -218,7 +224,7 @@ export function ScenicScreen({
             </Row>
           </Animated.View>
           <Animated.View
-            pointerEvents="none"
+            pointerEvents={headerOpaque ? 'auto' : 'none'}
             style={{ position: 'absolute', top: 0, left: 0, right: 0, opacity: solidInkOpacity }}
           >
             <Row style={rowStyle}>{header(theme.color.text, true)}</Row>
