@@ -18,6 +18,9 @@ const nextConfig: NextConfig = {
         permanent: true,
       },
       { source: '/:locale/home', destination: '/:locale/family', permanent: true },
+      // The Company feature is now called Business; keep old links and search results alive.
+      // A bare /companies is given a locale by the proxy first, then lands here.
+      { source: '/:locale/companies', destination: '/:locale/business', permanent: true },
     ];
   },
   async headers() {

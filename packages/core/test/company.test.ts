@@ -134,7 +134,7 @@ describe('companyStatement', () => {
       money: (m) => m.toString(),
     });
     expect(text).toContain('Acme - statement for Ravi');
-    expect(text).toContain('Ravi owes the company: 300000');
+    expect(text).toContain('Ravi owes the business: 300000');
     expect(text).not.toContain('99900');
   });
 });

@@ -1978,9 +1978,9 @@
     "expect": {
       "tool": "answer_question",
       "args": {
-        "text": "Open the company to do or see that; its own screen has it."
+        "text": "Open the business to do or see that; its own screen has it."
       },
-      "contains": ["company"]
+      "contains": ["business"]
     }
   },
   {
@@ -1991,9 +1991,9 @@
     "expect": {
       "tool": "answer_question",
       "args": {
-        "text": "Open the company to do or see that; its own screen has it."
+        "text": "Open the business to do or see that; its own screen has it."
       },
-      "contains": ["company"]
+      "contains": ["business"]
     }
   },
   {
@@ -2004,9 +2004,9 @@
     "expect": {
       "tool": "answer_question",
       "args": {
-        "text": "Open the company to do or see that; its own screen has it."
+        "text": "Open the business to do or see that; its own screen has it."
       },
-      "contains": ["company"]
+      "contains": ["business"]
     }
   },
   {
@@ -2017,9 +2017,9 @@
     "expect": {
       "tool": "answer_question",
       "args": {
-        "text": "Open the company to do or see that; its own screen has it."
+        "text": "Open the business to do or see that; its own screen has it."
       },
-      "contains": ["company"]
+      "contains": ["business"]
     }
   },
   {

@@ -1,3 +1,4 @@
+import { TestSwitch } from '@/components/TestSwitch';
 import { revalidatePath } from 'next/cache';
 import { redirect } from 'next/navigation';
 
@@ -94,7 +95,7 @@ export default async function Users({
   const sp = await searchParams;
   const name = (sp.name ?? '').trim();
   const country = (sp.country ?? '').trim();
-  const test = sp.test === 'only' || sp.test === 'hide' ? sp.test : '';
+  const test = sp.test === 'only' || sp.test === 'show' ? sp.test : '';
   const rawOffset = Number(sp.offset ?? 0);
   const offset = Number.isSafeInteger(rawOffset) && rawOffset > 0 ? rawOffset : 0;
 
@@ -104,7 +105,8 @@ export default async function Users({
       offset,
       namePrefix: name,
       country,
-      test: test || undefined,
+      // Default hides test accounts; 'show' = everybody (no filter).
+      test: test === 'show' ? undefined : test || 'hide',
     }),
     guestFunnel(30),
   ]);
@@ -124,7 +126,7 @@ export default async function Users({
     if (n) p.set('name', n);
     if (c) p.set('country', c);
     const t = String(formData.get('test') ?? '');
-    if (t === 'only' || t === 'hide') p.set('test', t);
+    if (t === 'only' || t === 'show') p.set('test', t);
     const qs = p.toString();
     redirect(qs ? `/users?${qs}` : '/users');
   }
@@ -211,9 +213,16 @@ export default async function Users({
         eyebrow="People"
         title="Users"
         actions={
-          <span className="small muted">
-            {total.toLocaleString('en-IN')} signups · {testTotal.toLocaleString('en-IN')} test
-          </span>
+          <>
+            <span className="small muted">
+              {total.toLocaleString('en-IN')} signups · {testTotal.toLocaleString('en-IN')} test
+            </span>
+            <TestSwitch
+              path="/users"
+              show={test === 'show'}
+              query={{ ...(name && { name }), ...(country && { country }) }}
+            />
+          </>
         }
       />
       <Outcome error={sp.error} done={sp.done} />
@@ -248,8 +257,8 @@ export default async function Users({
           </Field>
           <Field label="Accounts">
             <select name="test" defaultValue={test}>
-              <option value="">All</option>
-              <option value="hide">Real customers only</option>
+              <option value="">Real customers only</option>
+              <option value="show">All</option>
               <option value="only">Test only</option>
             </select>
           </Field>
@@ -308,7 +317,7 @@ export default async function Users({
                       Devices (90d)
                     </th>
                     <th scope="col" className="n">
-                      Companies
+                      Businesses
                     </th>
                     <th scope="col">App</th>
                     <th scope="col">Joined</th>

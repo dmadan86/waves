@@ -3247,7 +3247,7 @@ function checkedCompanyEntry(
 
 function companyData(value: unknown): Record<string, unknown> {
   if (!value || typeof value !== 'object' || Array.isArray(value)) {
-    throw new HttpError(400, 'VALIDATION_FAILED', 'company data must be an object');
+    throw new HttpError(400, 'VALIDATION_FAILED', 'business data must be an object');
   }
   const data = value as Record<string, unknown>;
   const keys = [
@@ -3282,7 +3282,7 @@ function companyData(value: unknown): Record<string, unknown> {
             ? typeof field !== 'boolean'
             : typeof field !== 'string'))
     ) {
-      throw new HttpError(400, 'VALIDATION_FAILED', `Invalid company field: ${key}`);
+      throw new HttpError(400, 'VALIDATION_FAILED', `Invalid business field: ${key}`);
     }
   }
   if (
@@ -3291,7 +3291,7 @@ function companyData(value: unknown): Record<string, unknown> {
     data.distanceUnit !== 'km' &&
     data.distanceUnit !== 'mi'
   ) {
-    throw new HttpError(400, 'VALIDATION_FAILED', 'Invalid company field: distanceUnit');
+    throw new HttpError(400, 'VALIDATION_FAILED', 'Invalid business field: distanceUnit');
   }
   for (const key of ['projectId', 'fundingManagerId']) {
     if (data[key] !== undefined && data[key] !== null) companyUuid(data[key], key);
@@ -3528,7 +3528,7 @@ function companySplits(value: unknown): { splits?: unknown[] } {
   };
 }
 function companyInvalid(field: string): never {
-  throw new HttpError(400, 'VALIDATION_FAILED', `Invalid company field: ${field}`);
+  throw new HttpError(400, 'VALIDATION_FAILED', `Invalid business field: ${field}`);
 }
 function companyNonnegativeInteger(value: unknown, field: string): number {
   if (typeof value !== 'number' || !Number.isSafeInteger(value) || value < 0 || value > 2147483647)

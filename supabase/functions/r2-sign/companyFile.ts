@@ -43,7 +43,7 @@ interface Deps {
 
 export function companyFileDbError(message: string): HttpError {
   if (message.includes('STORAGE_CAP'))
-    return new HttpError(402, 'STORAGE_CAP', 'Your company storage is full; add a storage pack.');
+    return new HttpError(402, 'STORAGE_CAP', 'Your business storage is full; add a storage pack.');
   if (message.includes('TOO_MANY_PENDING'))
     return new HttpError(429, 'TOO_MANY_PENDING', 'Too many uploads in flight; try again shortly.');
   if (message.includes('NOT_UPLOADER'))
@@ -66,7 +66,7 @@ export async function handleCompanyFile(
   const bucket: LogicalBucket = 'company-entry-images';
   const parts = KEY.exec(path);
   if (!parts || body.subjectId !== parts[2]) {
-    throw new HttpError(400, 'BAD_PATH', 'A company file needs a canonical key');
+    throw new HttpError(400, 'BAD_PATH', 'A business file needs a canonical key');
   }
   const groupId = parts[1] as string;
   const fileId = parts[2] as string;

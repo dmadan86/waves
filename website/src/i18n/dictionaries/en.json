@@ -27,7 +27,7 @@
     "offline": "Offline",
     "voice": "AI voice",
     "wearables": "Watch & widgets",
-    "companies": "For companies",
+    "companies": "For business",
     "personal": "Your money",
     "github": "Waves on GitHub",
     "home": "Family"
@@ -46,7 +46,7 @@
     "titleAccent": "Settle up in seconds.",
     "subtitle": "See who owes what, keep your own money in order and run your team's expenses. Free to start, with 15 days of Pro on us.",
     "trust": ["New accounts get 15 days of Pro free", "No credit card required", "Works offline"],
-    "ctaBusiness": "Running a business? See Waves for companies",
+    "ctaBusiness": "Running a business? See Waves for business",
     "split": {
       "result": "Sam owes Asha $28"
     },
@@ -193,7 +193,7 @@
       {
         "id": "companies",
         "label": "Teams & sites",
-        "title": "Companies",
+        "title": "Business",
         "body": "Approve in a tap"
       }
     ]
@@ -455,7 +455,7 @@
       {
         "c": "split",
         "q": "Can a business use Waves?",
-        "a": "Yes. With Waves for companies, staff add expenses with a photo and you approve in a tap. It also keeps advances, daily allowance, wages and attendance. It works on iPhone, Android and the web."
+        "a": "Yes. With Waves for business, staff add expenses with a photo and you approve in a tap. It also keeps advances, daily allowance, wages and attendance. It works on iPhone, Android and the web."
       },
       {
         "c": "voice",
@@ -544,7 +544,7 @@
       "offline": "Offline",
       "voice": "AI voice",
       "wearables": "Watch & widgets",
-      "companies": "For companies",
+      "companies": "For business",
       "personal": "Your money",
       "github": "GitHub",
       "home": "Family & home"
@@ -561,7 +561,7 @@
     "englishOnly": "Our legal documents are published in English.",
     "deleteTitle": "Delete your account",
     "mcpTitle": "Connect an AI agent",
-    "privacyDesc": "Learn what Waves collects, how ledger and company data is stored, which providers and connected AI assistants can reach it, and how to export or delete your account.",
+    "privacyDesc": "Learn what Waves collects, how ledger and business data is stored, which providers and connected AI assistants can reach it, and how to export or delete your account.",
     "termsDesc": "The terms for using Waves: accounts, shared groups, subscriptions, acceptable use and how disputes are handled.",
     "refundDesc": "How refunds work for Waves Pro subscriptions bought through Google Play, the App Store or the web, and how to ask for one.",
     "supportDesc": "Get help with Waves, shared expenses, account access and troubleshooting, or contact the support team.",
@@ -750,7 +750,7 @@
     "colKind": "Type",
     "read": "Read",
     "write": "Write",
-    "companyTools": "Company tools: only in the one company you pick when you approve, and only while its owner allows assistants",
+    "companyTools": "Business tools: only in the one business you pick when you approve, and only while its owner allows assistants",
     "toolsNote": "Amounts travel as whole minor units (paise or cents), never as floating point.",
     "toolDoes": {
       "whoami": "Says which account the assistant is acting as.",
@@ -771,13 +771,13 @@
       "add_people": "Adds people to a group by name, as members without an account yet.",
       "invite_link": "Returns the group’s join link to send to someone.",
       "confirm_expense": "Shows you an expense to check before it is added. It writes nothing; add_expense runs only after you say yes.",
-      "company_overview": "The company this connection is linked to, your role in it, and whether entries need approval.",
-      "list_company_people": "The people in the company you can see, as in the app: an owner sees everyone, a manager their team.",
+      "company_overview": "The business this connection is linked to, your role in it, and whether entries need approval.",
+      "list_company_people": "The people in the business you can see, as in the app: an owner sees everyone, a manager their team.",
       "list_company_entries": "Expense claims and other entries you may see, with their approval status.",
       "list_attendance": "Attendance marks (present, half day, absent) between two days.",
       "list_work_tasks": "Work tasks, newest day first.",
       "list_clients": "Clients and leads. Owners and managers only.",
-      "list_company_agent_writes": "Everything assistants changed in the company, and who connected them. Owners and managers only.",
+      "list_company_agent_writes": "Everything assistants changed in the business, and who connected them. Owners and managers only.",
       "add_company_entry": "Records an expense claim. If the owner wants agent changes approved, it waits for approval.",
       "set_attendance": "Marks one person present, half day or absent for a day. The owner or that person’s manager.",
       "set_work_task": "Creates or updates a work task. An employee can only change the status and note of their own task.",
@@ -832,8 +832,8 @@
         "Yes. Each person connects their own assistant to their own account, and an assistant only acts as the person who approved it. A group you share is the same group for all of you."
       ],
       [
-        "Can it work in my company?",
-        "Yes, if the company owner allows AI assistants. Before you press Approve, pick the company under Company access. The assistant then works in that one company only, with your own role, and the owner can switch it off at any time. It cannot delete anything, approve claims, change settings or pay wages."
+        "Can it work in my business?",
+        "Yes, if the business owner allows AI assistants. Before you press Approve, pick the business under Business access. The assistant then works in that one business only, with your own role, and the owner can switch it off at any time. It cannot delete anything, approve claims, change settings or pay wages."
       ],
       [
         "Can an assistant pay my friends?",
@@ -1019,7 +1019,7 @@
     "lead": "Quick actions, updates and expenses, right on your wrist."
   },
   "companies": {
-    "eyebrow": "Waves for companies",
+    "eyebrow": "Waves for business",
     "title": "Run your team's money like a chat.",
     "body": "Employees add expenses with a photo. You approve in a tap. Advances, daily allowance, wages, vendors and bills all stay in order.",
     "points": [
@@ -1028,7 +1028,7 @@
       "Vendors, clients and bills in one place",
       "Attendance and daily tasks for the team"
     ],
-    "cta": "See Waves for companies",
+    "cta": "See Waves for business",
     "availability": "On iPhone, Android and the web."
   },
   "companyMock": {
@@ -1042,7 +1042,7 @@
     "balance": "Owed to Sam",
     "allowance": {
       "title": "Daily allowance",
-      "days": "6 days at the company rate",
+      "days": "6 days at the business rate",
       "total": "Allowance"
     },
     "wages": {
@@ -1082,11 +1082,11 @@
   "companiesPage": {
     "metaTitle": "Employee expense tracker for small teams",
     "metaDescription": "Employees add expenses with a photo and you approve in a tap. Advances, daily allowance, wages, attendance, tasks and bills in one simple app for iPhone, Android and web.",
-    "eyebrow": "For companies",
+    "eyebrow": "For business",
     "titleStart": "Your team's money,",
     "titleAccent": "as simple as a chat.",
     "subtitle": "Employees add expenses with a photo. You approve in a tap. Advances, daily allowance, wages, vendors and bills stay in order, without a spreadsheet.",
-    "ctaPrimary": "Start your company free",
+    "ctaPrimary": "Start your business free",
     "ctaSecondary": "Get your business on Waves",
     "avail": {
       "title": "Where it works",
@@ -1099,12 +1099,12 @@
         {
           "name": "Android",
           "status": "available",
-          "text": "Create a company and invite your team today."
+          "text": "Create a business and invite your team today."
         },
         {
           "name": "Web app",
           "status": "available",
-          "text": "Create a company and work from a computer as well."
+          "text": "Create a business and work from a computer as well."
         },
         {
           "name": "iPhone",
@@ -1119,13 +1119,13 @@
     "roles": [
       {
         "name": "Owner",
-        "blurb": "You see the whole company and set the rules.",
+        "blurb": "You see the whole business and set the rules.",
         "can": [
           "Approve or reject claims",
           "Set daily allowance and mileage rates",
           "Record advances and wages, and export reports"
         ],
-        "mockTitle": "Company",
+        "mockTitle": "Business",
         "rows": [
           {
             "k": "Waiting for you",
@@ -1172,7 +1172,7 @@
         "can": [
           "Add an expense with a photo",
           "Record daily allowance or mileage",
-          "See their own statement and what the company owes",
+          "See their own statement and what the business owes",
           "See their own tasks and attendance"
         ],
         "mockTitle": "My account",
@@ -1318,7 +1318,7 @@
       }
     ],
     "videos": {
-      "hero": "A short film: Sam snaps a fuel receipt and submits it, Marco approves it in a tap, a week of attendance becomes wages, and Anita sees the company cash update.",
+      "hero": "A short film: Sam snaps a fuel receipt and submits it, Marco approves it in a tap, a week of attendance becomes wages, and Anita sees the business cash update.",
       "approvals": "A short film: approving an expense",
       "wages": "A short film: attendance becomes a wage total",
       "bills": "A short film: a bill with a payment QR",
@@ -1367,8 +1367,8 @@
       "title": "Get your business on Waves in 3 simple steps",
       "items": [
         {
-          "title": "Create your company",
-          "body": "Choose Company when you make a new group. Your first company is free."
+          "title": "Create your business",
+          "body": "Choose Business when you make a new group. Your first business is free."
         },
         {
           "title": "Invite your team",
@@ -1379,14 +1379,14 @@
           "body": "Review claims in a tap, then track attendance, advances, wages and expenses."
         }
       ],
-      "lead": "Set up your company, invite your team, and start managing expenses today."
+      "lead": "Set up your business, invite your team, and start managing expenses today."
     },
     "faq": {
       "title": "Questions owners ask first",
       "items": [
         {
           "q": "Is my data safe?",
-          "a": "Employees see only their own entries, managers see their team's, and the owner sees the company. Receipt photos are private and open through links that expire quickly. In the Android app the ledger saved on the phone is encrypted at rest; the browser copy is not. The shared ledger lives on our server so phones can agree; it is not end-to-end encrypted, and we never sell data."
+          "a": "Employees see only their own entries, managers see their team's, and the owner sees the whole business. Receipt photos are private and open through links that expire quickly. In the Android app the ledger saved on the phone is encrypted at rest; the browser copy is not. The shared ledger lives on our server so phones can agree; it is not end-to-end encrypted, and we never sell data."
         },
         {
           "q": "Do my staff need smartphones?",
@@ -1394,11 +1394,11 @@
         },
         {
           "q": "Does it work offline?",
-          "a": "You can record expenses offline and they sync when signal returns. Joining a company, AI features and payments need a connection."
+          "a": "You can record expenses offline and they sync when signal returns. Joining a business, AI features and payments need a connection."
         },
         {
           "q": "What does it cost?",
-          "a": "Your first company is free. Extra companies are a separate monthly subscription in the app store, so check the price shown there before you add one. Waves Pro, which removes ads, is optional: in India it is ₹79 a month or ₹699 a year."
+          "a": "Your first business is free. Extra businesses are a separate monthly subscription in the app store, so check the price shown there before you add one. Waves Pro, which removes ads, is optional: in India it is ₹79 a month or ₹699 a year."
         }
       ]
     },
@@ -1913,8 +1913,8 @@
       {
         "title": "Shops, contractors and site teams",
         "body": "Staff add expenses with a photo and you approve in a tap. Manage attendance, tasks, wages, advances and bills in one place.",
-        "cta": "See Waves for companies",
-        "href": "/companies"
+        "cta": "See Waves for business",
+        "href": "/business"
       }
     ]
   },

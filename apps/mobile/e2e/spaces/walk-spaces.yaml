@@ -19,8 +19,8 @@ env:
 - pressKey: Back
 - assertVisible: Groups
 - takeScreenshot: ${SCREENSHOTS}/02-back-home
-# Company tab, then Back to Home.
-- tapOn: Company
+# Business tab, then Back to Home.
+- tapOn: Business
 - takeScreenshot: ${SCREENSHOTS}/03-company
 - pressKey: Back
 - takeScreenshot: ${SCREENSHOTS}/04-back-from-company

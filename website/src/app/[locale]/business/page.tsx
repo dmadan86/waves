@@ -27,7 +27,7 @@ import { getDictionary } from '@/i18n/dictionaries';
 import { absoluteUrl, hreflangLanguages, site } from '@/lib/site';
 
 /**
- * Waves for companies. Every claim below is read from the shipped app, not
+ * Waves for business. Every claim below is read from the shipped app, not
  * imagined:
  *   - roles, who may review / record advances / pay wages:
  *     packages/core/src/company/phase4.ts
@@ -67,13 +67,13 @@ export async function generateMetadata({
   if (!isLocale(locale)) return {};
   const t = await getDictionary(locale);
   const p = t.companiesPage;
-  const url = absoluteUrl(`/${locale}/companies`);
+  const url = absoluteUrl(`/${locale}/business`);
   return {
     title: p.metaTitle,
     description: p.metaDescription,
     alternates: {
       canonical: url,
-      languages: hreflangLanguages(locales, '/companies'),
+      languages: hreflangLanguages(locales, '/business'),
     },
     openGraph: {
       type: 'website',
@@ -83,14 +83,14 @@ export async function generateMetadata({
       url,
       locale: ogLocale[locale],
       images: [
-        { url: absoluteUrl(`/${locale}/companies/opengraph-image`), width: 1200, height: 630 },
+        { url: absoluteUrl(`/${locale}/business/opengraph-image`), width: 1200, height: 630 },
       ],
     },
     twitter: {
       card: 'summary_large_image',
       title: p.metaTitle,
       description: p.metaDescription,
-      images: [absoluteUrl(`/${locale}/companies/opengraph-image`)],
+      images: [absoluteUrl(`/${locale}/business/opengraph-image`)],
     },
   };
 }
@@ -150,7 +150,7 @@ export default async function CompaniesPage({ params }: { params: Promise<{ loca
     <>
       <PageJsonLd
         locale={locale}
-        path="/companies"
+        path="/business"
         name={t.companiesPage.metaTitle}
         description={t.companiesPage.metaDescription}
         faq={p.faq.items.map((item) => [item.q, item.a] as const)}

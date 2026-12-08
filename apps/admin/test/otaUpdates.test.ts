@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 
-import { summarise, type OtaInstall } from '@/lib/otaUpdates';
+import { summarise, totals, type OtaInstall } from '@/lib/otaUpdates';
 
 const NOW = new Date('2026-12-08T12:00:00Z');
 const NEW = 'new-update';
@@ -106,5 +106,25 @@ describe('OTA adoption counting', () => {
       { id: NEW, message: 'fix lists', createdAt: '2026-12-07T10:00:00Z', running: 1 },
       { id: OLD, message: null, createdAt: null, running: 1 },
     ]);
+  });
+});
+
+describe('track order and totals', () => {
+  it('lists production first, then runtime descending, and sums the counts', () => {
+    const seen = '2026-12-08T10:00:00Z';
+    const groups = summarise(
+      [
+        row('a', NEW, seen, { channel: 'preview' }),
+        row('b', NEW, seen, { runtime: 'native-2' }),
+        row('c', null, seen, { runtime: 'native-10' }),
+      ],
+      NOW,
+    );
+    expect(groups.map((g) => `${g.channel}/${g.runtime}`)).toEqual([
+      'production/native-10',
+      'production/native-2',
+      'preview/native-5',
+    ]);
+    expect(totals(groups)).toMatchObject({ installs7: 3, onLatest: 2, onEmbedded: 1, onOlder: 0 });
   });
 });

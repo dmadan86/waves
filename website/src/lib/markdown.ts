@@ -159,7 +159,7 @@ export async function pageAsMarkdown(locale: Locale): Promise<string> {
   line(`- ${t.companies.points.join('\n- ')}`);
   line();
   line(t.companies.availability);
-  line(`${t.companies.cta}: ${absoluteUrl(`/${locale}/companies`)}`);
+  line(`${t.companies.cta}: ${absoluteUrl(`/${locale}/business`)}`);
   line();
 
   line(`## ${t.faq.title}`);

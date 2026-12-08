@@ -488,7 +488,7 @@ async function authorizeWrite(
         !UUID.test((segments[2] ?? '').replace(/\.jpg$/, '')) ||
         !path.endsWith('.jpg')
       ) {
-        throw new HttpError(400, 'BAD_PATH', 'A company image needs a canonical key');
+        throw new HttpError(400, 'BAD_PATH', 'A business image needs a canonical key');
       }
       if (!(await companyEntryIsLive(caller, subjectId)))
         throw new HttpError(403, 'NOT_VISIBLE', 'Entry is not live');
@@ -543,7 +543,7 @@ async function authorizeWrite(
         p_group_id: groupId,
       });
       if (error) throw new HttpError(500, 'INTERNAL', error.message);
-      if (company === true) throw new HttpError(403, 'COMPANY_GROUP', 'Use company entry images');
+      if (company === true) throw new HttpError(403, 'COMPANY_GROUP', 'Use business entry images');
     }
     await requireUploaderOrAdmin(caller, service, uid, memberId, bucket, path, groupId, action);
     return { groupId };

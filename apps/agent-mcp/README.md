@@ -194,7 +194,7 @@ are not registered at all, so they never appear in `tools/list`.
 ## Safe for strangers
 
 - **Titles and annotations.** `src/toolMeta.ts` gives every tool a title and the MCP hints (read-only, destructive, idempotent, open-world); a tool missing from it fails to register. Requirements: `docs/agents/directory-requirements.md`.
-- **Retry-safe writes.** `create_group`, `add_expense`, `add_expense_with_person`, `edit_expense` and `record_settlement` take an optional `idempotencyKey`; ids are derived from it, so the existing replay handling in the database returns the first result. Company writes already take their own ids.
+- **Retry-safe writes.** `create_group`, `add_expense`, `add_expense_with_person`, `edit_expense` and `record_settlement` take an optional `idempotencyKey`; ids are derived from it, so the existing replay handling in the database returns the first result. Business writes already take their own ids.
 - **Request limit.** The web route calls `waves_agent_session()` first: 120 requests a minute per person and client (rule `mcp-agent` in `rate_limit_rules`), a 429 with `Retry-After` beyond that.
 - **Caps per currency.** `waves_assert_agent_cap(amount, currency)`; override with `app_config` keys `agent_expense_cap_minor_<CUR>` and `agent_daily_cap_minor_<CUR>`.
 - **View-only connections.** Settings, Connected apps, "Make view only" (`agent_client_modes`). The route then registers read tools only, and the database refuses that client's writes too (`READ_ONLY_CONNECTION`, checked 2026-11-29 against prod).

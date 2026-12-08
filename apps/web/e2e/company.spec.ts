@@ -19,7 +19,7 @@ test.describe('company (signed in, mirror served from fixtures)', () => {
     await expect(page.getByRole('heading', { name: 'QA Works' })).toBeVisible();
     await expect(page.getByRole('link', { name: /add entry/i }).first()).toBeVisible();
     await expect(page.getByText('Ravi Employee').first()).toBeVisible();
-    await expect(page.getByRole('navigation', { name: /company/i })).toBeVisible();
+    await expect(page.getByRole('navigation', { name: /business/i })).toBeVisible();
   });
 
   test('home renders for an employee: own entries, no admin bar', async ({ page }) => {
@@ -28,7 +28,7 @@ test.describe('company (signed in, mirror served from fixtures)', () => {
     await page.goto(`/c/${GROUP}`);
     await expect(page.getByRole('heading', { name: 'QA Works' })).toBeVisible();
     await expect(page.getByText('diesel').first()).toBeVisible();
-    await expect(page.getByRole('navigation', { name: /company/i })).toHaveCount(0);
+    await expect(page.getByRole('navigation', { name: /business/i })).toHaveCount(0);
   });
 
   test('approving a pending claim sends company_entry.transition', async ({ page }) => {

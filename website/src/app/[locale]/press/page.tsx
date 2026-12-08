@@ -78,8 +78,8 @@ export default async function PressPage({ params }: { params: Promise<{ locale: 
             Waves is a free app for splitting, tracking and settling shared expenses with friends,
             family and roommates. It runs on iOS, Android and the web, works offline, and hands the
             final payment to the payment app you already use, such as UPI. It also includes a
-            personal money tracker and a Companies mode for small businesses. Waves is not a bank
-            and never holds your money. The app is available in English, Hindi, Tamil and Arabic.
+            personal money tracker and a Business mode for small teams. Waves is not a bank and
+            never holds your money. The app is available in English, Hindi, Tamil and Arabic.
           </p>
         </section>
 

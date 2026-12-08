@@ -46,7 +46,7 @@ No API keys, no email to us.
 
 - Authorization code with PKCE (S256): ${issuer}/oauth/authorize, then ${issuer}/oauth/token.
 - Scopes: \`openid\`, \`email\`, \`profile\` (add \`offline_access\` for a refresh token).
-- The person signs in to Waves and approves the connection on a consent page. For a company, they choose which one company the connection may use.
+- The person signs in to Waves and approves the connection on a consent page. For a business, they choose which one business the connection may use.
 
 ## Credential use
 

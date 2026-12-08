@@ -112,7 +112,7 @@ export const calendarStrings = {
   leaveRequested: 'Requested',
   leaveOverBalance: 'Only {n} days left in {type}. This request is longer.',
   leaveOwnerOnly: 'Only the owner can change leave types.',
-  suspendedNote: 'This company is paused. The calendar is read-only.',
+  suspendedNote: 'This business is paused. The calendar is read-only.',
   prevMonth: 'Previous month',
   nextMonth: 'Next month',
   someone: 'Someone',

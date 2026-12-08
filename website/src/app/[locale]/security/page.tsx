@@ -60,7 +60,7 @@ const sections: LegalSection[] = [
     heading: 'Sign-in and access',
     body: [
       'You sign in with an email one-time code, Google, Apple, or a phone number verified with a one-time code (sent through Google Firebase or Twilio, by SMS or WhatsApp). Under Settings you can see the phones signed in to your account and sign them out.',
-      'In a company space, the owner can turn on two-step verification, where available: everyone in that company confirms a code from an authenticator app before its data opens. The secret behind that code is stored encrypted.',
+      'In a business space, the owner can turn on two-step verification, where available: everyone in that business confirms a code from an authenticator app before its data opens. The secret behind that code is stored encrypted.',
     ],
   },
   {
@@ -91,7 +91,7 @@ const sections: LegalSection[] = [
     heading: 'AI assistants and connectors',
     body: [
       'You can connect an assistant you choose, such as ChatGPT or Claude. Connecting is always your decision: you sign in on a consent screen that names the assistant and says what it will be able to do. It acts as you, through the same rules as the app, and can reach only what you can.',
-      'You can disconnect it at any time under Connected apps in Settings, which cuts off its access straight away, and you can make a connection view-only so it can only look. If you pick a company on the consent screen, the assistant can work in that one company only. Each connection has a request limit and caps on what it may write, and it never moves money.',
+      'You can disconnect it at any time under Connected apps in Settings, which cuts off its access straight away, and you can make a connection view-only so it can only look. If you pick a business on the consent screen, the assistant can work in that one business only. Each connection has a request limit and caps on what it may write, and it never moves money.',
       'Every write an assistant makes in your name is logged and visible to you in the app. Whatever the assistant reads is then handled by its provider under that provider’s own terms, so connect only assistants you trust.',
     ],
     links: [{ label: 'Connect an AI agent', href: '/en/mcp' }],
