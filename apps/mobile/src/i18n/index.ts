@@ -3424,6 +3424,8 @@ export interface UiStrings {
     amount: string;
     date: string;
     note: string;
+    /** The note row on a saved line (the form's label says optional; a saved note is just a note). */
+    noteShown: string;
     dateHint: string;
     invalidDate: string;
     billHint: string;
@@ -13293,6 +13295,7 @@ const en: UiStrings = {
     amount: 'Amount',
     date: 'Date',
     note: 'Note (optional)',
+    noteShown: 'Note',
     dateHint: 'YYYY-MM-DD',
     invalidDate: 'Enter a valid date',
     billHint: 'This bill counts once the business confirms it.',
@@ -22572,6 +22575,7 @@ const ta: UiStrings = {
     amount: 'தொகை',
     date: 'தேதி',
     note: 'குறிப்பு (விருப்பம்)',
+    noteShown: 'குறிப்பு',
     dateHint: 'YYYY-MM-DD',
     invalidDate: 'சரியான தேதியை உள்ளிடவும்',
     billHint: 'வணிகம் உறுதிப்படுத்திய பிறகே இந்த பில் கணக்கில் சேரும்.',
@@ -31895,6 +31899,7 @@ const hi: UiStrings = {
     amount: 'राशि',
     date: 'तारीख',
     note: 'टिप्पणी (वैकल्पिक)',
+    noteShown: 'टिप्पणी',
     dateHint: 'YYYY-MM-DD',
     invalidDate: 'मान्य तारीख दर्ज करें',
     billHint: 'बिज़नेस की पुष्टि के बाद यह बिल हिसाब में जुड़ेगा।',
@@ -41247,6 +41252,7 @@ const ar: UiStrings = {
     amount: 'المبلغ',
     date: 'التاريخ',
     note: 'ملاحظة (اختياري)',
+    noteShown: 'ملاحظة',
     dateHint: 'YYYY-MM-DD',
     invalidDate: 'أدخل تاريخًا صحيحًا',
     billHint: 'تُحتسب هذه الفاتورة بعد تأكيد المنشأة.',

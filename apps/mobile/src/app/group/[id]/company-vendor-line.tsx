@@ -76,7 +76,7 @@ export default function CompanyVendorLineScreen() {
     [s.reference, line.reference],
     [s.invoiceNo, line.invoiceNo],
     [s.site, projects.find((p) => p.id === line.projectId)?.name],
-    [s.note, line.note],
+    [s.noteShown, line.note],
     [s.rejected, line.status === 'rejected' ? line.reviewNote : null],
     [s.reply, line.replyNote],
     [s.vendorSays, line.disputedAt ? line.disputeNote : null],
@@ -118,7 +118,7 @@ export default function CompanyVendorLineScreen() {
               kind="vendor"
               groupId={id}
               entryId={line.id}
-              canAdd={canManage || (ownPendingBill && !suspended)}
+              canAdd={(canManage || (ownPendingBill && !suspended)) && line.status !== 'rejected'}
               canRemove={(uploaderId) =>
                 canManage || (ownPendingBill && !suspended && uploaderId === raw.myMemberId)
               }
