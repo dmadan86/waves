@@ -3623,7 +3623,8 @@ export interface UiStrings {
     paidBy: string;
     recordsNote: string;
     waitingVendor: string;
-    openInVendor: string;
+    /** Receipt: to the vendor's ledger. No name in it, so the full-width button never cuts it. */
+    openVendorLedger: string;
     downloadPdf: string;
     advanceKind: string;
     paidTo: string;
@@ -13545,7 +13546,7 @@ const en: UiStrings = {
     paidBy: 'Paid by',
     recordsNote: "This records the payment in Waves. It doesn't send money.",
     waitingVendor: 'Recorded · waiting for vendor',
-    openInVendor: "Open in {name}'s transactions",
+    openVendorLedger: "Open this vendor's transactions",
     downloadPdf: 'Download PDF',
     advanceKind: 'Advance',
     paidTo: 'paid to {name}',
@@ -22871,7 +22872,7 @@ const ta: UiStrings = {
     paidBy: 'செலுத்திய முறை',
     recordsNote: 'இது Waves-இல் கட்டணத்தைப் பதிவு செய்கிறது. பணம் அனுப்பாது.',
     waitingVendor: 'பதிவானது · விற்பனையாளருக்காகக் காத்திருக்கிறது',
-    openInVendor: '{name} பரிவர்த்தனைகளில் திற',
+    openVendorLedger: 'இந்த விற்பனையாளரின் பரிவர்த்தனைகளைத் திற',
     downloadPdf: 'PDF பதிவிறக்கு',
     advanceKind: 'முன்பணம்',
     paidTo: '{name}-க்கு செலுத்தியது',
@@ -32240,7 +32241,7 @@ const hi: UiStrings = {
     paidBy: 'भुगतान का तरीका',
     recordsNote: 'यह Waves में भुगतान दर्ज करता है। पैसे नहीं भेजता।',
     waitingVendor: 'दर्ज · विक्रेता की प्रतीक्षा',
-    openInVendor: '{name} के लेन-देन में खोलें',
+    openVendorLedger: 'इस वेंडर के लेन-देन खोलें',
     downloadPdf: 'PDF डाउनलोड करें',
     advanceKind: 'अग्रिम',
     paidTo: '{name} को भुगतान',
@@ -41659,7 +41660,7 @@ const ar: UiStrings = {
     paidBy: 'طريقة الدفع',
     recordsNote: 'يسجّل هذا الدفعة في Waves. ولا يرسل المال.',
     waitingVendor: 'مسجّل · بانتظار المورّد',
-    openInVendor: 'افتح في معاملات {name}',
+    openVendorLedger: 'افتح معاملات هذا المورّد',
     downloadPdf: 'تنزيل PDF',
     advanceKind: 'دفعة مقدّمة',
     paidTo: 'مدفوع إلى {name}',
