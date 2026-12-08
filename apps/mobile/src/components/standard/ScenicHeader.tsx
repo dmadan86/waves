@@ -43,6 +43,7 @@ function PlainBar({
   onTitlePress,
   titleHint,
   identity,
+  wide = false,
 }: {
   title: string;
   /** Defaults to going back one screen. */
@@ -91,7 +92,17 @@ function PlainBar({
               rowGap: theme.spacing.sm,
             }}
           >
-            <Row style={{ alignItems: 'center', gap: theme.spacing.sm, flexShrink: 1 }}>
+            <Row
+              style={{
+                alignItems: 'center',
+                gap: theme.spacing.sm,
+                flexShrink: 1,
+                // Without this the row hugs its children, so a `flex: 1` control
+                // inside them (the wage period chips, a far-end button) is squeezed
+                // to its content and clips.
+                ...(wide ? { flexGrow: 1 } : null),
+              }}
+            >
               {children}
             </Row>
             {trailing}
