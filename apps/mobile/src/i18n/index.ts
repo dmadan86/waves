@@ -1609,6 +1609,8 @@ export interface UiStrings {
   account: {
     facePaying: string;
     faceSettings: string;
+    /** The app's own settings, named apart from a business's settings where both are offered. */
+    appSettings: string;
     faceMore: string;
     nothingSettledYet: string;
     saved: string;
@@ -11429,6 +11431,7 @@ const en: UiStrings = {
   account: {
     facePaying: 'Paying',
     faceSettings: 'Settings',
+    appSettings: 'App settings',
     faceMore: 'More',
     nothingSettledYet: 'Nothing settled yet',
     saved: 'Saved',
@@ -20684,6 +20687,7 @@ const ta: UiStrings = {
   account: {
     facePaying: 'பணம் பெற',
     faceSettings: 'அமைப்புகள்',
+    appSettings: 'ஆப் அமைப்புகள்',
     faceMore: 'மேலும்',
     nothingSettledYet: 'இன்னும் எதுவும் தீரவில்லை',
     saved: 'சேமிக்கப்பட்டது',
@@ -29998,6 +30002,7 @@ const hi: UiStrings = {
   account: {
     facePaying: 'भुगतान',
     faceSettings: 'सेटिंग्स',
+    appSettings: 'ऐप सेटिंग्स',
     faceMore: 'और',
     nothingSettledYet: 'अभी कुछ नहीं निपटा',
     saved: 'सेव हो गया',
@@ -39260,6 +39265,7 @@ const ar: UiStrings = {
   account: {
     facePaying: 'الدفع',
     faceSettings: 'الإعدادات',
+    appSettings: 'إعدادات التطبيق',
     faceMore: 'المزيد',
     nothingSettledYet: 'لم تتم تسوية شيء بعد',
     saved: 'تم الحفظ',
