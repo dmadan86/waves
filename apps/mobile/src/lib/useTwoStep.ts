@@ -23,7 +23,8 @@ export interface TwoStepStatus {
 
 export const TWO_STEP_STATUS_KEY = ['two-step-status'];
 
-async function fetchStatus(): Promise<TwoStepStatus> {
+/** This session's two-step state, fresh from the server. */
+export async function fetchTwoStepStatus(): Promise<TwoStepStatus> {
   const { data, error } = await backend.rpc('waves_two_step_status');
   if (error) throw new Error(error.message);
   return data as TwoStepStatus;
@@ -34,7 +35,7 @@ export function useTwoStepStatus() {
   const viewer = useViewerId();
   return useQuery({
     queryKey: [...TWO_STEP_STATUS_KEY, viewer],
-    queryFn: fetchStatus,
+    queryFn: fetchTwoStepStatus,
     enabled: !!viewer,
     retry: false,
   });

@@ -46,6 +46,7 @@ import {
 } from '@/lib/company/settings';
 import { useCompanyView } from '@/lib/company/view';
 import { NO_QUEUE, useSync } from '@/lib/sync';
+import { needsTwoStep, type TwoStepStatus } from '@/lib/twoStep';
 import { putImage } from '@/lib/upload';
 import { supabase, waves } from '@/lib/waves';
 
@@ -204,6 +205,8 @@ export default function CompanySettingsPage() {
   const owner = view.isOwner;
   const readOnly = view.suspended;
   const [error, setError] = useState('');
+  /** Where to verify two-step, when that is why the logo was refused. */
+  const [verifyHref, setVerifyHref] = useState<string | null>(null);
   const [note, setNote] = useState('');
   const [busy, setBusy] = useState(false);
 
@@ -255,11 +258,21 @@ export default function CompanySettingsPage() {
     void run(async () => {
       if (!file.type.startsWith('image/')) throw new Error('not an image');
       // Ask first, like the phone: a logo is a paid feature and the server would refuse the link.
-      const { data: allowed } = await supabase.rpc('waves_can_upload_group_photo', {
-        p_group_id: groupId,
-      });
+      const { data: allowed, error: askError } = await supabase.rpc(
+        'waves_can_upload_group_photo',
+        { p_group_id: groupId },
+      );
+      // A failed question is not a "no": show the usual error, never "only an admin".
+      if (askError) throw new Error(askError.message);
       if (allowed !== true) {
-        setError(s.logoLocked);
+        // An owner whose company asks for two-step is refused until this session verifies.
+        const { data: status } = await supabase.rpc('waves_two_step_status');
+        const verify = needsTwoStep(
+          `/c/${groupId}/settings`,
+          (status as TwoStepStatus | null) ?? null,
+        );
+        setVerifyHref(verify);
+        setError(verify ? s.logoTwoStep : s.logoLocked);
         return false;
       }
       const path = logoPath(groupId, file.type);
@@ -350,6 +363,12 @@ export default function CompanySettingsPage() {
           {error ? (
             <p className="error" role="alert">
               {error}
+              {verifyHref && error === s.logoTwoStep ? (
+                <>
+                  {' '}
+                  <Link href={verifyHref}>{s.logoTwoStepVerify}</Link>
+                </>
+              ) : null}
             </p>
           ) : null}
           {note ? <p role="status">{note}</p> : null}

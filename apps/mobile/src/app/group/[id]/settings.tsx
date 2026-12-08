@@ -69,6 +69,7 @@ import { openBalances, removeMemberBody } from '@/data/removeMemberConfirm';
 import { groupDeleteWarning, orderDebtsForWarning } from '@/lib/groupDeleteWarning';
 import { normaliseGroupDescription } from '@/lib/groupDescription';
 import { pickGroupPhoto, type PickedImage } from '@/lib/image';
+import { logoRefusal } from '@/lib/logoGate';
 import { requestContacts } from '@/lib/contactPickerBridge';
 import { router } from '@/lib/navigation';
 import { useToast } from '@/lib/toast';
@@ -135,6 +136,7 @@ import {
 import { PersonAvatar } from '@/components/PersonAvatar';
 import { OverflowMenu, type OverflowMenuItem } from '@/components/OverflowMenu';
 import { useRowAnchors } from '@/lib/useOverflowAnchor';
+import { fetchTwoStepStatus } from '@/lib/useTwoStep';
 import { settleHref } from '@/lib/groupTab';
 import { StatusScrollView } from '@/components/standard/StatusScrollView';
 
@@ -504,7 +506,14 @@ function GroupSettingsScreen() {
       // A company still on its way to the server: the server does not know the
       // caller is its admin yet, so its "no" would read as "only an admin".
       if (await syncEngine.isGroupUnsynced(groupId)) return t.company.logoSyncing;
-      if (!(await canUploadGroupPhoto(groupId))) return t.company.logoLocked;
+      if (!(await canUploadGroupPhoto(groupId))) {
+        // An owner whose company asks for two-step is refused until this session verifies:
+        // say that, not "only an admin". No answer (offline, older server) keeps the old line.
+        const status = await fetchTwoStepStatus().catch(() => null);
+        return logoRefusal(status, groupId) === 'twoStep'
+          ? t.company.logoTwoStep
+          : t.company.logoLocked;
+      }
       const old = group.data?.photo_path ?? null;
       const path = await uploadGroupPhoto({
         groupId,
@@ -1831,6 +1840,14 @@ function GroupSettingsScreen() {
             busy={uploading}
             onImage={saveLogo}
             onRemove={dropPhoto}
+            errorAction={{
+              forError: t.company.logoTwoStep,
+              label: t.company.logoTwoStepVerify,
+              onPress: () => {
+                setBrandingOpen(false);
+                router.push('/settings/two-step');
+              },
+            }}
           />
         </Sheet>
       ) : null}

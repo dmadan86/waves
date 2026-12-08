@@ -59,6 +59,8 @@ interface Props {
   onImage: (image: PickedImage) => Promise<string | null> | string | null;
   /** May return an error message to show inline, like `onImage`. */
   onRemove?: () => void | string | null | Promise<string | null | void>;
+  /** A link shown under one particular inline error, e.g. "Verify now" under the two-step one. */
+  errorAction?: { forError: string; label: string; onPress: () => void } | null;
 }
 
 export function CompanyLogoField({
@@ -68,6 +70,7 @@ export function CompanyLogoField({
   busy = false,
   onImage,
   onRemove,
+  errorAction,
 }: Props) {
   const theme = useTheme();
   const { t } = useStrings();
@@ -210,6 +213,19 @@ export function CompanyLogoField({
         <Text variant="caption" style={{ color: theme.color.negative }} accessibilityRole="alert">
           {error}
         </Text>
+      ) : null}
+      {error && errorAction && errorAction.forError === error ? (
+        <Pressable
+          accessibilityRole="link"
+          accessibilityLabel={errorAction.label}
+          onPress={errorAction.onPress}
+          hitSlop={8}
+          style={({ pressed }) => ({ alignSelf: 'flex-start', opacity: pressed ? 0.6 : 1 })}
+        >
+          <Text variant="caption" style={{ color: theme.color.brand, fontWeight: '700' }}>
+            {errorAction.label}
+          </Text>
+        </Pressable>
       ) : null}
     </View>
   );

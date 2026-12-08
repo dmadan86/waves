@@ -1212,6 +1212,8 @@ export const companyTa: CompanyStrings = {
     tagsTitle: 'செலவு குறிச்சொற்கள்',
     logoSaved: 'லோகோ புதுப்பிக்கப்பட்டது',
     logoLocked: 'நிர்வாகி மட்டுமே லோகோவை மாற்ற முடியும்.',
+    logoTwoStep: 'லோகோவை மாற்ற, முதலில் இரு-படி சரிபார்ப்பை முடிக்கவும்.',
+    logoTwoStepVerify: 'இப்போது சரிபார்க்கவும்',
     companyRulesTitle: 'வணிக விதிகள்',
     moreSettings: 'மேலும் அமைப்புகள்',
     moreSettingsHint: 'வருகை, செலவுகள், மதிப்பீடுகள், இன்வாய்ஸ்கள் மற்றும் பல',

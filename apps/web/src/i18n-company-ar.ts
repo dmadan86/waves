@@ -1209,6 +1209,8 @@ export const companyAr: CompanyStrings = {
     tagsTitle: 'وسوم المصاريف',
     logoSaved: 'تم تحديث الشعار',
     logoLocked: 'المسؤول فقط يمكنه تغيير الشعار.',
+    logoTwoStep: 'لتغيير الشعار، أكمل التحقق بخطوتين أولاً.',
+    logoTwoStepVerify: 'تحقق الآن',
     companyRulesTitle: 'قواعد الشركة',
     moreSettings: 'المزيد من الإعدادات',
     moreSettingsHint: 'الحضور والمصاريف وعروض الأسعار والفواتير وغيرها',

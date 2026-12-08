@@ -426,6 +426,8 @@ export const settingsEn = {
   tagsTitle: 'Expense tags',
   logoSaved: 'Logo updated',
   logoLocked: 'Only an admin can change the logo.',
+  logoTwoStep: 'Verify with two-step to change the logo.',
+  logoTwoStepVerify: 'Verify now',
   companyRulesTitle: 'Business rules',
   moreSettings: 'More settings',
   moreSettingsHint: 'Attendance, expenses, estimates, invoices and more',

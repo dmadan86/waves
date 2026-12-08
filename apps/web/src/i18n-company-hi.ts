@@ -1205,6 +1205,8 @@ export const companyHi: CompanyStrings = {
     tagsTitle: 'खर्च के टैग',
     logoSaved: 'लोगो बदल गया',
     logoLocked: 'लोगो सिर्फ़ एडमिन बदल सकते हैं।',
+    logoTwoStep: 'लोगो बदलने के लिए पहले टू-स्टेप से पुष्टि करें।',
+    logoTwoStepVerify: 'अभी पुष्टि करें',
     companyRulesTitle: 'कंपनी के नियम',
     moreSettings: 'और सेटिंग',
     moreSettingsHint: 'हाज़िरी, खर्च, एस्टिमेट, इनवॉइस और बहुत कुछ',

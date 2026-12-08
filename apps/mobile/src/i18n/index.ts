@@ -2947,6 +2947,10 @@ export interface UiStrings {
     changeLogo: string;
     logoLater: string;
     logoLocked: string;
+    /** The company asks for two-step and this session has not verified it yet. */
+    logoTwoStep: string;
+    /** The link under logoTwoStep that opens two-step. */
+    logoTwoStepVerify: string;
     logoSyncing: string;
     logoErrEmpty: string;
     logoErrInvalid: string;
@@ -12811,6 +12815,8 @@ const en: UiStrings = {
     changeLogo: 'Change business logo',
     logoLater: 'Could not add the logo. Add it from business settings.',
     logoLocked: 'Only an admin can change the logo.',
+    logoTwoStep: 'Verify with two-step on this phone to change the logo.',
+    logoTwoStepVerify: 'Verify now',
     logoSyncing: 'Your business is still syncing. Try the logo again in a moment.',
     logoErrEmpty: 'Paste a link first.',
     logoErrInvalid: 'That does not look like a link.',
@@ -22088,6 +22094,8 @@ const ta: UiStrings = {
     changeLogo: 'வணிக லோகோவை மாற்று',
     logoLater: 'லோகோவைச் சேர்க்க முடியவில்லை. வணிக அமைப்புகளில் சேர்க்கவும்.',
     logoLocked: 'நிர்வாகி மட்டுமே லோகோவை மாற்ற முடியும்.',
+    logoTwoStep: 'லோகோவை மாற்ற, இந்த ஃபோனில் இரு-படி சரிபார்ப்பை முடிக்கவும்.',
+    logoTwoStepVerify: 'இப்போது சரிபார்க்கவும்',
     logoSyncing: 'உங்கள் வணிகம் இன்னும் ஒத்திசைகிறது. சிறிது நேரத்தில் லோகோவை மீண்டும் முயலுங்கள்.',
     logoErrEmpty: 'முதலில் இணைப்பை ஒட்டவும்.',
     logoErrInvalid: 'இது இணைப்பாகத் தெரியவில்லை.',
@@ -31410,6 +31418,8 @@ const hi: UiStrings = {
     changeLogo: 'बिज़नेस का लोगो बदलें',
     logoLater: 'लोगो नहीं जुड़ सका। बिज़नेस सेटिंग्स से जोड़ें।',
     logoLocked: 'लोगो सिर्फ़ एडमिन बदल सकता है।',
+    logoTwoStep: 'लोगो बदलने के लिए इस फ़ोन पर टू-स्टेप से पुष्टि करें।',
+    logoTwoStepVerify: 'अभी पुष्टि करें',
     logoSyncing: 'आपका व्यवसाय अभी सिंक हो रहा है। थोड़ी देर में लोगो फिर से आज़माएँ।',
     logoErrEmpty: 'पहले लिंक पेस्ट करें।',
     logoErrInvalid: 'यह लिंक जैसा नहीं दिखता।',
@@ -40753,6 +40763,8 @@ const ar: UiStrings = {
     changeLogo: 'تغيير شعار المنشأة',
     logoLater: 'تعذّرت إضافة الشعار. أضفه من إعدادات المنشأة.',
     logoLocked: 'المشرف فقط يستطيع تغيير الشعار.',
+    logoTwoStep: 'لتغيير الشعار، أكمل التحقق بخطوتين على هذا الهاتف.',
+    logoTwoStepVerify: 'تحقق الآن',
     logoSyncing: 'لا يزال نشاطك التجاري قيد المزامنة. جرّب الشعار مرة أخرى بعد قليل.',
     logoErrEmpty: 'الصق رابطًا أولًا.',
     logoErrInvalid: 'لا يبدو هذا رابطًا.',
