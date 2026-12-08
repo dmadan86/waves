@@ -1,5 +1,13 @@
 # Launch log, Dec 2026
 
+## Tue 8 Dec 2026 (Show HN day), evening
+
+- 19:42 IST · X (@waves_app_hq) GBP1 "Hen do in Lisbon" (text only; GBP1.mp4 not in the repo) https://x.com/waves_app_hq/status/2130304591980027953 · link reply GBP1L 19:48 https://x.com/waves_app_hq/status/2130305986405769536 . Note: the marketing Chrome's X was on the owner's personal @dmadan86; switched to @waves_app_hq with the account switcher before posting.
+- 19:45 IST · LinkedIn, Waves company page "Field staff and advances" + companies-allowance.mp4 https://www.linkedin.com/feed/update/urn:li:activity:7536070894125727744/
+- 19:47 IST · Medium (@wavesapp.hq) published "How to split a group trip fairly when families travel together", topics Travel, Family, Personal Finance, Budgeting, Apps; canonical = https://wavs.co.in/en/blog/split-group-trip-with-families · https://medium.com/@wavesapp.hq/how-to-split-a-group-trip-fairly-when-families-travel-together-818ad0962112
+- Not posted, blocked on owner sign-in: Show HN (no HN session in the marketing Chrome), Reddit (signed in as u/waves_app, posts go from u/Royal-Ad6443), Instagram (signed out).
+- Nothing was posted earlier today: the morning rows (#11r poll, 12r, #10) were missed.
+
 ## Mon 7 Dec 2026, evening (written ~21:30 IST)
 
 - **Reddit review (u/Royal-Ad6443, karma 28 post / 11 comment):** r/sideprojects "Drop your app below" thread 1yeadfm is the one that worked: 23 points, 87% upvoted, 226 comments. Copies of the product post in other subs: 1-2 points, 0 comments. r/Startup_Ideas 1ybxc3g held by the spam filter. r/Microlaunch 1yeor2r removed by a mod. ~20 comments in others' threads, all score 1, no replies. **5 unanswered comments on 1yeadfm** (NoPermitNoExecution: too much to take in; zhgchgli: move the "friends see the split without the app" line up; Acceptable_Drink_878: separate pages, simpler FAQ; Monkelord1113: "eight ways in" cards too colourful; kts5991: feedback on the app side?). Reply drafts offered, owner OK pending. **Account mismatch:** the marketing Chrome is signed into Reddit as u/waves_app, not u/Royal-Ad6443.
