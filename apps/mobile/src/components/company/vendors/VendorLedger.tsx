@@ -450,7 +450,12 @@ export function VendorLedger({ groupId, vendorId }: { groupId: string; vendorId:
                                 label={s.confirm}
                                 variant="brand"
                                 disabled={review.isPending}
-                                onPress={() => review.mutate({ line, to: 'approved' })}
+                                onPress={() =>
+                                  review.mutate(
+                                    { line, to: 'approved' },
+                                    { onSuccess: () => toast.show(s.billConfirmedToast) },
+                                  )
+                                }
                               />
                               <Button
                                 label={s.reject}
@@ -523,7 +528,10 @@ export function VendorLedger({ groupId, vendorId }: { groupId: string; vendorId:
           if (rejecting)
             review.mutate(
               { line: rejecting, to: 'rejected', note },
-              { onSettled: () => setRejecting(null) },
+              {
+                onSuccess: () => toast.show(s.billRejectedToast),
+                onSettled: () => setRejecting(null),
+              },
             );
         }}
       />

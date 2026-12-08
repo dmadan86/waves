@@ -33,7 +33,7 @@ import { useAddVendorLine, useCompanyVendors } from '@/data/companyVendors';
 import { todayIso } from '@/data/personal';
 import { deviceSupportsUpi, fill, useStrings } from '@/i18n';
 import { useBottomClearance } from '@/lib/clearance';
-import { useDialog } from '@/lib/dialog';
+import { useToast } from '@/lib/toast';
 import { router } from '@/lib/navigation';
 import { StatusScrollView } from '@/components/standard/StatusScrollView';
 
@@ -55,7 +55,7 @@ function PaymentForm() {
   const s = t.companyVendors;
   const view = useCompanyVendors(id);
   const { money } = useVendorFormat(view.currency);
-  const { notify } = useDialog();
+  const toast = useToast();
   const add = useAddVendorLine(id);
   const vendor = view.vendors.find((v) => v.id === vendorId);
   const lines = view.lines.filter((l) => l.vendorId === vendorId);
@@ -101,7 +101,8 @@ function PaymentForm() {
         firstId ??= id2;
       }
       if (photos.length && firstId) void uploadPhotos(firstId, photos);
-      void notify({ title: s.paymentRecorded });
+      // A toast, as everywhere else a save lands: the receipt that opens next is the proof.
+      toast.show(s.paymentRecorded);
       // A payment opens its receipt; a pure advance goes back to the vendor.
       if (split.payment > 0n && firstId)
         router.replace(`/group/${id}/company-vendor-receipt?entryId=${firstId}`);

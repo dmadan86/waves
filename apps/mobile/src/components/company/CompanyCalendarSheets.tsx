@@ -34,7 +34,8 @@ import {
 import { useCompanyEntries, useCompanyProjects, useCompanySuspended } from '@/data/companyEntries';
 import { todayIso } from '@/data/personal';
 import { displayName, isGhost } from '@/data/types';
-import { plural, useStrings } from '@/i18n';
+import { fill, plural, useStrings } from '@/i18n';
+import { useToast } from '@/lib/toast';
 import { leaveTypeLabel } from '@/lib/leaveTypeLabel';
 
 type Kind = 'holiday' | 'event' | 'leave-request' | 'leave-record' | 'dates';
@@ -827,6 +828,7 @@ function LeaveDecisionSheetInner({
   const { t, locale } = useStrings();
   const view = useCompanyEntries(groupId);
   const decide = useDecideLeave(groupId);
+  const toast = useToast();
   const [note, setNote] = useState('');
   const person = view.members.find((p) => p.id === leave?.memberId);
   const types = useLeaveTypes(groupId);
@@ -843,7 +845,19 @@ function LeaveDecisionSheetInner({
   const typeName = types.find((x) => x.id === leave.leaveTypeId)?.name;
   const blocked = !!check && !check.ok;
   const decision = (approve: boolean) =>
-    decide.mutate({ id: leave.id, approve, note: note.trim() || null }, { onSuccess: onClose });
+    decide.mutate(
+      { id: leave.id, approve, note: note.trim() || null },
+      {
+        onSuccess: () => {
+          onClose();
+          toast.show(
+            fill(approve ? t.calendar.leaveApprovedToast : t.calendar.leaveRejectedToast, {
+              name: person ? displayName(person) : t.misc.someone,
+            }),
+          );
+        },
+      },
+    );
   return (
     <FormSheet visible={visible} onClose={onClose}>
       <Text variant="title">{t.calendar.decisionTitle}</Text>
