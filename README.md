@@ -1,6 +1,7 @@
 # Waves
 
 [![mcptry](https://mcptry.com/badge/in.co.wavs/waves)](https://mcptry.com/servers/in.co.wavs/waves)
+[![codecov](https://codecov.io/gh/dmadan86/waves/graph/badge.svg)](https://codecov.io/gh/dmadan86/waves)
 
 **Split the bill, settle up, move on.** An expense-splitting app for people
 everywhere: unlimited free ledger, link-based guest joining, multi-currency from
@@ -916,6 +917,12 @@ Manual expense entry, groups, all split types, balances, settlement recording
 and export are **unlimited and free, forever**. No daily caps, no ads in a money
 flow. Convenience is what gets monetized: AI scan volume beyond the free quota,
 deeper analytics, trip passes, themes. Treat this as a review checklist item.
+
+## Contributing
+
+Pull requests are welcome. Start with [`CONTRIBUTING.md`](./CONTRIBUTING.md); we follow the
+[Code of Conduct](./CODE_OF_CONDUCT.md), and security problems go through
+[`SECURITY.md`](./SECURITY.md), not public issues.
 
 ## Licence
 

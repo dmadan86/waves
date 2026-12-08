@@ -1,0 +1,22 @@
+name: Feature request
+description: Suggest an idea or improvement
+labels: [enhancement]
+body:
+  - type: textarea
+    id: problem
+    attributes:
+      label: The problem
+      description: What are you trying to do that Waves makes hard?
+    validations:
+      required: true
+  - type: textarea
+    id: idea
+    attributes:
+      label: Your idea
+      description: What would you like to see? Alternatives you considered are welcome too.
+    validations:
+      required: true
+  - type: textarea
+    id: context
+    attributes:
+      label: Country, currency or bank (if relevant)
