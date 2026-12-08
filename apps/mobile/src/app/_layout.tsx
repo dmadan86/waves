@@ -19,6 +19,7 @@ import { StatusBar } from 'expo-status-bar';
 import {
   AppState,
   I18nManager,
+  InteractionManager,
   Platform,
   Text as RNText,
   useWindowDimensions,
@@ -39,6 +40,7 @@ import {
 
 import { PermissionHost } from '@/components/PermissionHost';
 import { firstRunGateUp, setOverlayBusy } from '@/lib/firstRun';
+import { askFirstRunPermissions } from '@/lib/firstRunPermissions';
 import {
   decideFirstRun,
   firstRunDisplayDecision,
@@ -896,6 +898,15 @@ function AuthGate() {
     setOverlayBusy('intro', gateUp);
     return () => setOverlayBusy('intro', false);
   }, [gateUp]);
+
+  // AuthGate is the one place every signed-in person passes: ask once the intro/setup flow is
+  // done and a real screen is showing, after the first frame has settled.
+  const askPermissionsNow = Boolean(session && ownerId) && !loading && !needsRedirect && !gateUp;
+  useEffect(() => {
+    if (!askPermissionsNow) return;
+    const task = InteractionManager.runAfterInteractions(() => void askFirstRunPermissions());
+    return () => task.cancel();
+  }, [askPermissionsNow]);
 
   // Past the spinners below means a real screen — the intro or the app — is
   // what renders, so the launch splash may lift onto it. Until then it holds,
