@@ -7,7 +7,7 @@ import { dashboardStats, normaliseDecimalInput } from '@waves/core';
 import { ReadOnlyWhenSuspended } from '@/components/company/SuspendedBanner';
 import { PersonAvatar } from '@/components/PersonAvatar';
 import { OverflowMenu, type OverflowMenuItem } from '@/components/OverflowMenu';
-import { Button, hapticLight, Sheet, Text, useTheme } from '@waves/ui';
+import { Button, hapticLight, Sheet, Text, useTheme, directionalIcon } from '@waves/ui';
 import { EmptyCard, ScenicBody, StandardCard, ValueTick } from '@/components/standard';
 import { useMoney } from '@/components/company/dashboard/parts';
 import {
@@ -696,7 +696,11 @@ export default function AttendanceView({
           >
             <Ionicons name="document-text-outline" size={20} color={theme.color.brand} />
             <Text style={{ fontWeight: '600', flex: 1 }}>{t.company.viewStatement}</Text>
-            <Ionicons name="chevron-forward" size={18} color={theme.color.textMuted} />
+            <Ionicons
+              name={directionalIcon('chevron-forward')}
+              size={18}
+              color={theme.color.textMuted}
+            />
           </Pressable>
           <Button
             label={t.common.save}

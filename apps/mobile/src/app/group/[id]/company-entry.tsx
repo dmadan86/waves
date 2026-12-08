@@ -43,7 +43,13 @@ import {
 } from '@waves/core';
 import { AmountField, Button, ChipRow, directionalIcon, iconSize, Text, useTheme } from '@waves/ui';
 
-import { ScenicBody, ScenicHeader, StandardCard, PillButton } from '@/components/standard';
+import {
+  SaveMomentButton,
+  ScenicBody,
+  ScenicHeader,
+  StandardCard,
+  PillButton,
+} from '@/components/standard';
 import {
   DashedRow,
   FieldLabel,
@@ -570,29 +576,6 @@ function CompanyEntryScreenInner() {
             subtitle={view.name}
             circleBack
             titleAlign="start"
-            action={
-              saved ? null : (
-                <Pressable
-                  hitSlop={{ top: 2, bottom: 2 }}
-                  accessibilityRole="button"
-                  accessibilityState={{ disabled: saving || add.isPending || !view.ready }}
-                  disabled={saving || add.isPending || !view.ready}
-                  onPress={() => void save()}
-                  style={{
-                    minHeight: 40,
-                    justifyContent: 'center',
-                    paddingHorizontal: theme.spacing.lg,
-                    borderRadius: theme.radius.sm,
-                    backgroundColor: theme.color.brand,
-                    opacity: saving || add.isPending || !view.ready ? 0.45 : 1,
-                  }}
-                >
-                  <Text variant="body" style={{ color: theme.color.onBrand, fontWeight: '700' }}>
-                    {t.company.save}
-                  </Text>
-                </Pressable>
-              )
-            }
           />
           <ScenicBody>
             {intro === '1' ? (
@@ -1143,7 +1126,17 @@ function CompanyEntryScreenInner() {
                 </View>
               </View>
             </>
-          ) : null}
+          ) : (
+            <SaveMomentButton
+              done={false}
+              label={t.company.save}
+              variant="brand"
+              size="lg"
+              fullWidth
+              disabled={saving || add.isPending || !view.ready}
+              onPress={() => void save()}
+            />
+          )}
         </View>
       </KeyboardAvoidingView>
       <CompanyTagsSheet

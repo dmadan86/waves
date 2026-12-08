@@ -2,7 +2,7 @@ import Ionicons from '@expo/vector-icons/Ionicons';
 import { Pressable, View } from 'react-native';
 
 import { receiptLabel, sortVendorLines, type VendorLine } from '@waves/core';
-import { Text, useTheme } from '@waves/ui';
+import { Text, useTheme, directionalIcon } from '@waves/ui';
 
 import { companyInk } from '@/components/company/ink';
 import { Pill, tones, useMethodLabels } from '@/components/company/vendors/parts';
@@ -123,7 +123,11 @@ export function VendorActivity({
             >
               {`${line.kind === 'bill' ? '+' : '−'}${money(line.amount)}`}
             </Text>
-            <Ionicons name="chevron-forward" size={18} color={theme.color.textMuted} />
+            <Ionicons
+              name={directionalIcon('chevron-forward')}
+              size={18}
+              color={theme.color.textMuted}
+            />
           </Pressable>
         );
       })}

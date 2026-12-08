@@ -10,7 +10,7 @@ import DateTimePicker from '@/components/standard/DatePicker';
 import { Image } from 'expo-image';
 import { randomUUID } from 'expo-crypto';
 import { Platform, Pressable, ScrollView, TextInput, View } from 'react-native';
-import { Button, IconButton, iconSize, Sheet, Text, useTheme } from '@waves/ui';
+import { Button, IconButton, iconSize, Sheet, Text, useTheme, directionalIcon } from '@waves/ui';
 
 import { DictateButton, dictationAvailable } from '@/components/DictateButton';
 import { PersonAvatar } from '@/components/PersonAvatar';
@@ -372,7 +372,11 @@ export function AddTaskSheet({
                     ? displayName(picked[0])
                     : plural(locale, picked.length, t.company.taskPeople)}
                 </Text>
-                <Ionicons name="chevron-forward" size={iconSize.sm} color={theme.color.textMuted} />
+                <Ionicons
+                  name={directionalIcon('chevron-forward')}
+                  size={iconSize.sm}
+                  color={theme.color.textMuted}
+                />
               </Pressable>
             </View>
             <View style={{ flex: 1, gap: theme.spacing.sm }}>
@@ -387,7 +391,11 @@ export function AddTaskSheet({
                 <Text numberOfLines={1} style={{ flex: 1 }}>
                   {dayLabel}
                 </Text>
-                <Ionicons name="chevron-forward" size={iconSize.sm} color={theme.color.textMuted} />
+                <Ionicons
+                  name={directionalIcon('chevron-forward')}
+                  size={iconSize.sm}
+                  color={theme.color.textMuted}
+                />
               </Pressable>
             </View>
           </View>
@@ -404,7 +412,11 @@ export function AddTaskSheet({
               <Text numberOfLines={1} style={{ flex: 1 }}>
                 {helpersSummary(people, helperIds, t.company.taskHelpersNone)}
               </Text>
-              <Ionicons name="chevron-forward" size={iconSize.sm} color={theme.color.textMuted} />
+              <Ionicons
+                name={directionalIcon('chevron-forward')}
+                size={iconSize.sm}
+                color={theme.color.textMuted}
+              />
             </Pressable>
           </View>
 

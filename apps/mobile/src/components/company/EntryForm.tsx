@@ -9,6 +9,7 @@ import { Pressable, View } from 'react-native';
 
 import { directionalIcon, iconSize, Text, useTheme } from '@waves/ui';
 
+import { SaveMomentButton } from '@/components/standard';
 import { companyInk, type CompanyInk } from './ink';
 
 type Icon = keyof typeof Ionicons.glyphMap;
@@ -266,7 +267,7 @@ export function TagGrid({
   );
 }
 
-/** The full-width brand button with its arrow at the far end. */
+/** The standard footer Save button. */
 export function SaveButton({
   label,
   onPress,
@@ -276,35 +277,15 @@ export function SaveButton({
   onPress: () => void;
   disabled: boolean;
 }) {
-  const theme = useTheme();
   return (
-    <Pressable
-      accessibilityRole="button"
-      accessibilityState={{ disabled }}
+    <SaveMomentButton
+      done={false}
+      label={label}
+      variant="brand"
+      size="lg"
+      fullWidth
       disabled={disabled}
       onPress={onPress}
-      style={({ pressed }) => [
-        {
-          height: 52,
-          alignItems: 'center',
-          justifyContent: 'center',
-          borderRadius: theme.radius.md,
-          backgroundColor: pressed ? theme.color.brandPressed : theme.color.brand,
-          opacity: disabled ? 0.45 : 1,
-        },
-        theme.shadow.soft,
-      ]}
-    >
-      <Text variant="subheading" style={{ color: theme.color.onBrand, fontWeight: '700' }}>
-        {label}
-      </Text>
-      <View style={{ position: 'absolute', end: theme.spacing.xl }}>
-        <Ionicons
-          name={directionalIcon('arrow-forward')}
-          size={iconSize.base}
-          color={theme.color.onBrand}
-        />
-      </View>
-    </Pressable>
+    />
   );
 }
