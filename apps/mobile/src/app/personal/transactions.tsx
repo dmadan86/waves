@@ -762,6 +762,9 @@ function PersonalTransactionsScreenBody() {
       </View>
 
       <FlashList
+        // Sort, filter and search swap rows under a scrolled list; FlashList v2's
+        // default anchoring then chases a row and scrolls the screen away.
+        maintainVisibleContentPosition={{ disabled: true }}
         data={items}
         extraData={`${locale}|${theme.scheme}|${selecting}|${selected.size}`}
         keyExtractor={(item) => item.key}

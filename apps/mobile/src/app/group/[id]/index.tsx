@@ -2160,6 +2160,9 @@ function LedgerGroupScreen() {
         ) : (
           <>
             <List
+              // Sort, filter and search swap rows under a scrolled list; FlashList v2's
+              // default anchoring then chases a row and scrolls the screen away.
+              maintainVisibleContentPosition={{ disabled: true }}
               ref={listRef}
               // Constrain list children to the same 18dp page gutters as the
               // header. FlashList's content padding alone doesn't constrain its
