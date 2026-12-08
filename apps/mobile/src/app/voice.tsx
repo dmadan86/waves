@@ -1887,6 +1887,8 @@ export default function VoiceScreen() {
     // A link this app did not issue (no matching `hn`) never reads, files or saves
     // by itself: the sentence waits in the composer for the reader to send it.
     if (!isIssuedLinkNonce(params.hn)) {
+      // One-shot reaction to a new link param (guarded by consumedHn), not derived state.
+      // eslint-disable-next-line react-hooks/set-state-in-effect
       setTypedDraft(widgetHeard);
       setTypedMode(true);
       void markLinkHandled(AsyncStorage, nonce);
