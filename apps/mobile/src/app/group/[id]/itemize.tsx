@@ -8,7 +8,14 @@ import { useQuery, useQueryClient } from '@tanstack/react-query';
 import { randomUUID } from 'expo-crypto';
 import Ionicons from '@expo/vector-icons/Ionicons';
 import { useLocalSearchParams } from 'expo-router';
-import { ActivityIndicator, Pressable, ScrollView, TextInput, View } from 'react-native';
+import {
+  ActivityIndicator,
+  KeyboardAvoidingView,
+  Pressable,
+  ScrollView,
+  TextInput,
+  View,
+} from 'react-native';
 
 import {
   computeShares,
@@ -538,139 +545,324 @@ function ItemizeScreen() {
     <Screen edges={[]}>
       <PlainHeader title={t.itemize.title} subtitle={groupLabel(group.data, members.data ?? [])} />
 
-      <ScrollView
-        style={{ flex: 1 }}
-        contentContainerStyle={{
-          paddingHorizontal: theme.spacing.xl,
-          paddingTop: theme.spacing.lg,
-          paddingBottom: clearance,
-          gap: theme.spacing.xl,
-        }}
-        keyboardShouldPersistTaps="handled"
-        showsVerticalScrollIndicator={false}
-      >
-        {isShared ? (
-          /* A shared bill: the lines are settled, and the only thing left to do
+      {/* The keyboard lifts the form, as on Add vehicle, so the item rows stay in view while
+          typing. */}
+      <KeyboardAvoidingView style={{ flex: 1 }} behavior="padding">
+        <ScrollView
+          style={{ flex: 1 }}
+          contentContainerStyle={{
+            paddingHorizontal: theme.spacing.xl,
+            paddingTop: theme.spacing.lg,
+            paddingBottom: clearance,
+            gap: theme.spacing.xl,
+          }}
+          keyboardShouldPersistTaps="handled"
+          keyboardDismissMode="on-drag"
+          showsVerticalScrollIndicator={false}
+        >
+          {isShared ? (
+            /* A shared bill: the lines are settled, and the only thing left to do
              is say who had what. Everybody sees everybody else's taps. */
-          <Card style={{ gap: theme.spacing.sm }}>
-            <Row style={{ gap: theme.spacing.sm }}>
-              <Ionicons name="people-outline" size={iconSize.md} color={theme.color.brand} />
-              <Text variant="subheading" style={{ flex: 1 }}>
-                {t.itemize.splittingTogether}
-              </Text>
-              {claims.isFetching ? <ActivityIndicator color={theme.color.brand} /> : null}
-            </Row>
-            <Text variant="caption" tone="muted">
-              {t.itemize.splittingTogetherNote}
-            </Text>
-          </Card>
-        ) : (
-          <Card style={{ gap: theme.spacing.md }}>
-            <Row style={{ justifyContent: 'space-between' }}>
-              <View style={{ flex: 1, paddingRight: theme.spacing.lg }}>
-                <Text variant="subheading">
-                  {capLocked ? t.expense.capReachedTitle : t.itemize.scanTitle}
-                </Text>
-                <Text variant="caption" tone="muted">
-                  {capLocked ? t.expense.capReachedBody : t.itemize.scanBody}
-                </Text>
-              </View>
-              {!capLocked ? (
-                <Button
-                  label={scanning ? t.expense.reading : t.expense.scan}
-                  variant="secondary"
-                  disabled={scanning || capStatus === 'loading'}
-                  onPress={() => void scan()}
-                  icon={
-                    <Ionicons name="camera-outline" size={iconSize.md} color={theme.color.brand} />
-                  }
-                />
-              ) : null}
-            </Row>
-            {capLocked ? (
+            <Card style={{ gap: theme.spacing.sm }}>
               <Row style={{ gap: theme.spacing.sm }}>
-                <Button
-                  label={t.expense.capUpgrade}
-                  onPress={() => router.push('/settings/upgrade')}
-                />
+                <Ionicons name="people-outline" size={iconSize.md} color={theme.color.brand} />
+                <Text variant="subheading" style={{ flex: 1 }}>
+                  {t.itemize.splittingTogether}
+                </Text>
+                {claims.isFetching ? <ActivityIndicator color={theme.color.brand} /> : null}
               </Row>
-            ) : null}
-            {scanning ? <ActivityIndicator color={theme.color.brand} /> : null}
-            {scanNote ? (
-              <Text variant="caption" tone="brand">
-                {scanNote}
+              <Text variant="caption" tone="muted">
+                {t.itemize.splittingTogetherNote}
               </Text>
-            ) : null}
-          </Card>
-        )}
+            </Card>
+          ) : (
+            <Card style={{ gap: theme.spacing.md }}>
+              <Row style={{ justifyContent: 'space-between' }}>
+                <View style={{ flex: 1, paddingRight: theme.spacing.lg }}>
+                  <Text variant="subheading">
+                    {capLocked ? t.expense.capReachedTitle : t.itemize.scanTitle}
+                  </Text>
+                  <Text variant="caption" tone="muted">
+                    {capLocked ? t.expense.capReachedBody : t.itemize.scanBody}
+                  </Text>
+                </View>
+                {!capLocked ? (
+                  <Button
+                    label={scanning ? t.expense.reading : t.expense.scan}
+                    variant="secondary"
+                    disabled={scanning || capStatus === 'loading'}
+                    onPress={() => void scan()}
+                    icon={
+                      <Ionicons
+                        name="camera-outline"
+                        size={iconSize.md}
+                        color={theme.color.brand}
+                      />
+                    }
+                  />
+                ) : null}
+              </Row>
+              {capLocked ? (
+                <Row style={{ gap: theme.spacing.sm }}>
+                  <Button
+                    label={t.expense.capUpgrade}
+                    onPress={() => router.push('/settings/upgrade')}
+                  />
+                </Row>
+              ) : null}
+              {scanning ? <ActivityIndicator color={theme.color.brand} /> : null}
+              {scanNote ? (
+                <Text variant="caption" tone="brand">
+                  {scanNote}
+                </Text>
+              ) : null}
+            </Card>
+          )}
 
-        {/* The one-way door: correcting a misread line is a before-sharing job,
+          {/* The one-way door: correcting a misread line is a before-sharing job,
             so the button says what it costs as well as what it does. */}
-        {!isShared && scanId && items.length > 0 ? (
+          {!isShared && scanId && items.length > 0 ? (
+            <Card style={{ gap: theme.spacing.md }}>
+              <Text variant="subheading">{t.itemize.everyoneHasAPhone}</Text>
+              <Text variant="caption" tone="muted">
+                {t.itemize.handOverNote}
+              </Text>
+              <Button
+                label={publishing ? t.itemize.sharing : t.itemize.splitTogether}
+                variant="secondary"
+                disabled={publishing}
+                onPress={() => void publish()}
+                icon={
+                  <Ionicons name="people-outline" size={iconSize.md} color={theme.color.brand} />
+                }
+              />
+            </Card>
+          ) : null}
+
           <Card style={{ gap: theme.spacing.md }}>
-            <Text variant="subheading">{t.itemize.everyoneHasAPhone}</Text>
             <Text variant="caption" tone="muted">
-              {t.itemize.handOverNote}
+              {t.itemize.whatWasTheBillFor}
             </Text>
-            <Button
-              label={publishing ? t.itemize.sharing : t.itemize.splitTogether}
-              variant="secondary"
-              disabled={publishing}
-              onPress={() => void publish()}
-              icon={<Ionicons name="people-outline" size={iconSize.md} color={theme.color.brand} />}
+            <TextInput
+              value={description}
+              onChangeText={setDescription}
+              placeholder={t.itemize.descriptionPlaceholder}
+              placeholderTextColor={theme.color.textFaint}
+              accessibilityLabel={t.itemize.descriptionLabel}
+              style={{
+                fontSize: 17,
+                fontWeight: '600',
+                color: theme.color.text,
+                paddingVertical: theme.spacing.sm,
+              }}
             />
           </Card>
-        ) : null}
 
-        <Card style={{ gap: theme.spacing.md }}>
-          <Text variant="caption" tone="muted">
-            {t.itemize.whatWasTheBillFor}
-          </Text>
-          <TextInput
-            value={description}
-            onChangeText={setDescription}
-            placeholder={t.itemize.descriptionPlaceholder}
-            placeholderTextColor={theme.color.textFaint}
-            accessibilityLabel={t.itemize.descriptionLabel}
-            style={{
-              fontSize: 17,
-              fontWeight: '600',
-              color: theme.color.text,
-              paddingVertical: theme.spacing.sm,
-            }}
-          />
-        </Card>
-
-        {/* Adding a line renumbers nothing, but removing one would — and the
+          {/* Adding a line renumbers nothing, but removing one would — and the
             two belong together, so both wait until the bill is shared. */}
-        {isShared ? null : (
+          {isShared ? null : (
+            <Card style={{ gap: theme.spacing.md }}>
+              <Text variant="caption" tone="muted">
+                {t.itemize.addALine}
+              </Text>
+              <Row>
+                <TextInput
+                  value={label}
+                  onChangeText={setLabel}
+                  placeholder={t.itemize.itemPlaceholder}
+                  placeholderTextColor={theme.color.textFaint}
+                  accessibilityLabel={t.itemize.itemName}
+                  style={{
+                    flex: 1,
+                    fontSize: 16,
+                    fontWeight: '600',
+                    color: theme.color.text,
+                    paddingVertical: theme.spacing.sm,
+                  }}
+                />
+                <TextInput
+                  value={amountText}
+                  onChangeText={setAmountText}
+                  placeholder="320"
+                  keyboardType="decimal-pad"
+                  placeholderTextColor={theme.color.textFaint}
+                  accessibilityLabel={t.itemize.itemAmount}
+                  onSubmitEditing={addItem}
+                  style={{
+                    width: 90,
+                    fontSize: 16,
+                    fontWeight: '700',
+                    textAlign: 'right',
+                    color: theme.color.text,
+                    paddingVertical: theme.spacing.sm,
+                  }}
+                />
+                <Button
+                  label={t.add}
+                  size="sm"
+                  variant="secondary"
+                  disabled={(() => {
+                    const parsed = toMinor(amountText);
+                    return parsed === null || parsed <= 0n;
+                  })()}
+                  onPress={addItem}
+                />
+              </Row>
+            </Card>
+          )}
+
+          {shown.map((item) => (
+            <Card key={item.key} style={{ gap: theme.spacing.md }}>
+              <Row style={{ justifyContent: 'space-between' }}>
+                {isShared ? (
+                  <>
+                    <Text variant="subheading" style={{ flex: 1 }} numberOfLines={1}>
+                      {item.label}
+                    </Text>
+                    <MoneyText amount={item.total} currency={currency} locale={locale} />
+                  </>
+                ) : (
+                  <>
+                    <TextInput
+                      value={item.label}
+                      onChangeText={(text) =>
+                        setItems((current) =>
+                          current.map((row) =>
+                            row.key === item.key ? { ...row, label: text } : row,
+                          ),
+                        )
+                      }
+                      accessibilityLabel={t.itemize.itemName}
+                      placeholderTextColor={theme.color.textFaint}
+                      style={{
+                        flex: 1,
+                        fontSize: 16,
+                        fontWeight: '600',
+                        color: theme.color.text,
+                        paddingVertical: 0,
+                      }}
+                    />
+                    <TextInput
+                      value={amountEdits[item.key] ?? toMajor(item.total)}
+                      keyboardType="decimal-pad"
+                      accessibilityLabel={t.itemize.itemAmount}
+                      onChangeText={(text) => {
+                        setAmountEdits((current) => ({ ...current, [item.key]: text }));
+                        const parsed = toMinor(text);
+                        if (parsed !== null && parsed > 0n)
+                          setItems((current) =>
+                            current.map((row) =>
+                              row.key === item.key ? { ...row, total: parsed } : row,
+                            ),
+                          );
+                      }}
+                      onBlur={() =>
+                        setAmountEdits((current) => {
+                          const { [item.key]: _dropped, ...rest } = current;
+                          return rest;
+                        })
+                      }
+                      style={{
+                        minWidth: 70,
+                        fontSize: 16,
+                        fontWeight: '700',
+                        textAlign: 'right',
+                        color: theme.color.text,
+                        paddingVertical: 0,
+                      }}
+                    />
+                  </>
+                )}
+                {isShared ? null : (
+                  <Pressable
+                    accessibilityRole="button"
+                    accessibilityLabel={fill(t.itemize.removeItem, { label: item.label })}
+                    hitSlop={12}
+                    onPress={() =>
+                      setItems((current) => current.filter((row) => row.key !== item.key))
+                    }
+                  >
+                    <Ionicons
+                      name="trash-outline"
+                      size={iconSize.md}
+                      color={theme.color.textFaint}
+                    />
+                  </Pressable>
+                )}
+              </Row>
+
+              <Row style={{ flexWrap: 'wrap', gap: theme.spacing.md }}>
+                {(members.data ?? []).map((member) => {
+                  const claimed = item.claimers.includes(member.id);
+                  const mine = mayClaimFor(member.id);
+                  return (
+                    <Pressable
+                      key={member.id}
+                      accessibilityRole="checkbox"
+                      accessibilityState={{ checked: claimed }}
+                      accessibilityLabel={fill(t.itemize.hadItem, {
+                        name: displayName(member, viewerId),
+                        label: item.label,
+                      })}
+                      // Deliberately still tappable when it is not yours to
+                      // change. `disabled` made it a silent no-op: tapping a
+                      // friend's face on a shared bill did nothing at all and
+                      // never reached the sentence explaining why — which, on
+                      // two phones round a table, reads as the app being broken
+                      // rather than as a rule.
+                      onPress={() => void toggleClaim(item.key, member.id)}
+                      style={{
+                        alignItems: 'center',
+                        gap: 4,
+                        // Somebody else's claim still shows — that is the point of
+                        // doing this together — it just is not yours to change.
+                        // Unclaimed stays legible (you must be able to read who you
+                        // would assign an item to); claimed gets the strongest ink.
+                        opacity: claimed ? 1 : mine ? 0.6 : 0.5,
+                      }}
+                    >
+                      <PersonAvatar
+                        member={member}
+                        name={displayName(member)}
+                        ghost={isGhost(member)}
+                        size={38}
+                      />
+                      <Text variant="micro" tone={claimed ? 'brand' : 'muted'}>
+                        {displayName(member, viewerId)}
+                      </Text>
+                    </Pressable>
+                  );
+                })}
+              </Row>
+
+              {item.claimers.length === 0 ? (
+                <Badge label={t.itemize.unclaimed} tone="negative" />
+              ) : item.claimers.length > 1 ? (
+                <Text variant="micro" tone="muted">
+                  {plural(locale, item.claimers.length, t.itemize.splitWays)}
+                </Text>
+              ) : null}
+            </Card>
+          ))}
+
           <Card style={{ gap: theme.spacing.md }}>
             <Text variant="caption" tone="muted">
-              {t.itemize.addALine}
+              {t.itemize.taxAndTipNote}
             </Text>
             <Row>
+              <Text variant="body" style={{ flex: 1 }}>
+                {t.itemize.taxRow}
+              </Text>
+              <Text variant="body" tone="muted">
+                {currencySymbol(currency, locale)}
+              </Text>
               <TextInput
-                value={label}
-                onChangeText={setLabel}
-                placeholder={t.itemize.itemPlaceholder}
-                placeholderTextColor={theme.color.textFaint}
-                accessibilityLabel={t.itemize.itemName}
-                style={{
-                  flex: 1,
-                  fontSize: 16,
-                  fontWeight: '600',
-                  color: theme.color.text,
-                  paddingVertical: theme.spacing.sm,
-                }}
-              />
-              <TextInput
-                value={amountText}
-                onChangeText={setAmountText}
-                placeholder="320"
+                value={taxText}
+                onChangeText={setTaxText}
+                placeholder="0"
                 keyboardType="decimal-pad"
                 placeholderTextColor={theme.color.textFaint}
-                accessibilityLabel={t.itemize.itemAmount}
-                onSubmitEditing={addItem}
+                accessibilityLabel={t.itemize.taxAmount}
                 style={{
                   width: 90,
                   fontSize: 16,
@@ -680,263 +872,103 @@ function ItemizeScreen() {
                   paddingVertical: theme.spacing.sm,
                 }}
               />
-              <Button
-                label={t.add}
-                size="sm"
-                variant="secondary"
-                disabled={(() => {
-                  const parsed = toMinor(amountText);
-                  return parsed === null || parsed <= 0n;
-                })()}
-                onPress={addItem}
+            </Row>
+            <Row>
+              <Text variant="body" style={{ flex: 1 }}>
+                {t.itemize.tipRow}
+              </Text>
+              <Text variant="body" tone="muted">
+                {currencySymbol(currency, locale)}
+              </Text>
+              <TextInput
+                value={tipText}
+                onChangeText={setTipText}
+                placeholder="0"
+                keyboardType="decimal-pad"
+                placeholderTextColor={theme.color.textFaint}
+                accessibilityLabel={t.itemize.tipAmount}
+                style={{
+                  width: 90,
+                  fontSize: 16,
+                  fontWeight: '700',
+                  textAlign: 'right',
+                  color: theme.color.text,
+                  paddingVertical: theme.spacing.sm,
+                }}
               />
             </Row>
           </Card>
-        )}
 
-        {shown.map((item) => (
-          <Card key={item.key} style={{ gap: theme.spacing.md }}>
+          <Card style={{ gap: theme.spacing.md }}>
             <Row style={{ justifyContent: 'space-between' }}>
-              {isShared ? (
-                <>
-                  <Text variant="subheading" style={{ flex: 1 }} numberOfLines={1}>
-                    {item.label}
-                  </Text>
-                  <MoneyText amount={item.total} currency={currency} locale={locale} />
-                </>
-              ) : (
-                <>
-                  <TextInput
-                    value={item.label}
-                    onChangeText={(text) =>
-                      setItems((current) =>
-                        current.map((row) =>
-                          row.key === item.key ? { ...row, label: text } : row,
-                        ),
-                      )
-                    }
-                    accessibilityLabel={t.itemize.itemName}
-                    placeholderTextColor={theme.color.textFaint}
-                    style={{
-                      flex: 1,
-                      fontSize: 16,
-                      fontWeight: '600',
-                      color: theme.color.text,
-                      paddingVertical: 0,
-                    }}
-                  />
-                  <TextInput
-                    value={amountEdits[item.key] ?? toMajor(item.total)}
-                    keyboardType="decimal-pad"
-                    accessibilityLabel={t.itemize.itemAmount}
-                    onChangeText={(text) => {
-                      setAmountEdits((current) => ({ ...current, [item.key]: text }));
-                      const parsed = toMinor(text);
-                      if (parsed !== null && parsed > 0n)
-                        setItems((current) =>
-                          current.map((row) =>
-                            row.key === item.key ? { ...row, total: parsed } : row,
-                          ),
-                        );
-                    }}
-                    onBlur={() =>
-                      setAmountEdits((current) => {
-                        const { [item.key]: _dropped, ...rest } = current;
-                        return rest;
-                      })
-                    }
-                    style={{
-                      minWidth: 70,
-                      fontSize: 16,
-                      fontWeight: '700',
-                      textAlign: 'right',
-                      color: theme.color.text,
-                      paddingVertical: 0,
-                    }}
-                  />
-                </>
-              )}
-              {isShared ? null : (
-                <Pressable
-                  accessibilityRole="button"
-                  accessibilityLabel={fill(t.itemize.removeItem, { label: item.label })}
-                  hitSlop={12}
-                  onPress={() =>
-                    setItems((current) => current.filter((row) => row.key !== item.key))
-                  }
-                >
-                  <Ionicons name="trash-outline" size={iconSize.md} color={theme.color.textFaint} />
-                </Pressable>
-              )}
+              <Text variant="subheading">{t.itemize.total}</Text>
+              <MoneyText
+                amount={grandTotal}
+                currency={currency}
+                locale={locale}
+                variant="heading"
+              />
             </Row>
 
-            <Row style={{ flexWrap: 'wrap', gap: theme.spacing.md }}>
-              {(members.data ?? []).map((member) => {
-                const claimed = item.claimers.includes(member.id);
-                const mine = mayClaimFor(member.id);
+            {preview ? (
+              [...preview].map(([memberId, share]) => {
+                const member = members.data?.find((row) => row.id === memberId);
                 return (
-                  <Pressable
-                    key={member.id}
-                    accessibilityRole="checkbox"
-                    accessibilityState={{ checked: claimed }}
-                    accessibilityLabel={fill(t.itemize.hadItem, {
-                      name: displayName(member, viewerId),
-                      label: item.label,
-                    })}
-                    // Deliberately still tappable when it is not yours to
-                    // change. `disabled` made it a silent no-op: tapping a
-                    // friend's face on a shared bill did nothing at all and
-                    // never reached the sentence explaining why — which, on
-                    // two phones round a table, reads as the app being broken
-                    // rather than as a rule.
-                    onPress={() => void toggleClaim(item.key, member.id)}
-                    style={{
-                      alignItems: 'center',
-                      gap: 4,
-                      // Somebody else's claim still shows — that is the point of
-                      // doing this together — it just is not yours to change.
-                      // Unclaimed stays legible (you must be able to read who you
-                      // would assign an item to); claimed gets the strongest ink.
-                      opacity: claimed ? 1 : mine ? 0.6 : 0.5,
-                    }}
-                  >
-                    <PersonAvatar
-                      member={member}
-                      name={displayName(member)}
-                      ghost={isGhost(member)}
-                      size={38}
+                  <Row key={memberId} style={{ justifyContent: 'space-between' }}>
+                    <Row style={{ flex: 1 }}>
+                      <PersonAvatar
+                        member={member}
+                        name={member ? displayName(member) : '?'}
+                        ghost={member ? isGhost(member) : false}
+                        size={30}
+                      />
+                      <Text variant="body">
+                        {member ? displayName(member, viewerId) : t.itemize.someone}
+                      </Text>
+                    </Row>
+                    <MoneyText
+                      amount={share}
+                      currency={currency}
+                      locale={locale}
+                      variant="caption"
                     />
-                    <Text variant="micro" tone={claimed ? 'brand' : 'muted'}>
-                      {displayName(member, viewerId)}
-                    </Text>
-                  </Pressable>
+                  </Row>
                 );
-              })}
-            </Row>
+              })
+            ) : (
+              <Text variant="caption" tone="muted">
+                {shown.length === 0
+                  ? isShared
+                    ? t.itemize.waitingForLines
+                    : t.itemize.addTheLines
+                  : unclaimed.length > 0
+                    ? plural(locale, unclaimed.length, t.itemize.stillUnclaimed)
+                    : t.itemize.tapWhoHadEach}
+              </Text>
+            )}
 
-            {item.claimers.length === 0 ? (
-              <Badge label={t.itemize.unclaimed} tone="negative" />
-            ) : item.claimers.length > 1 ? (
+            {preview ? (
               <Text variant="micro" tone="muted">
-                {plural(locale, item.claimers.length, t.itemize.splitWays)}
+                {t.itemize.taxAndTipShared.replace(
+                  '{amount}',
+                  format({ minor: taxes + tip, currency }, { locale }),
+                )}
               </Text>
             ) : null}
           </Card>
-        ))}
 
-        <Card style={{ gap: theme.spacing.md }}>
-          <Text variant="caption" tone="muted">
-            {t.itemize.taxAndTipNote}
-          </Text>
-          <Row>
-            <Text variant="body" style={{ flex: 1 }}>
-              {t.itemize.taxRow}
-            </Text>
-            <Text variant="body" tone="muted">
-              {currencySymbol(currency, locale)}
-            </Text>
-            <TextInput
-              value={taxText}
-              onChangeText={setTaxText}
-              placeholder="0"
-              keyboardType="decimal-pad"
-              placeholderTextColor={theme.color.textFaint}
-              accessibilityLabel={t.itemize.taxAmount}
-              style={{
-                width: 90,
-                fontSize: 16,
-                fontWeight: '700',
-                textAlign: 'right',
-                color: theme.color.text,
-                paddingVertical: theme.spacing.sm,
-              }}
-            />
-          </Row>
-          <Row>
-            <Text variant="body" style={{ flex: 1 }}>
-              {t.itemize.tipRow}
-            </Text>
-            <Text variant="body" tone="muted">
-              {currencySymbol(currency, locale)}
-            </Text>
-            <TextInput
-              value={tipText}
-              onChangeText={setTipText}
-              placeholder="0"
-              keyboardType="decimal-pad"
-              placeholderTextColor={theme.color.textFaint}
-              accessibilityLabel={t.itemize.tipAmount}
-              style={{
-                width: 90,
-                fontSize: 16,
-                fontWeight: '700',
-                textAlign: 'right',
-                color: theme.color.text,
-                paddingVertical: theme.spacing.sm,
-              }}
-            />
-          </Row>
-        </Card>
+          {error ? <Callout tone="negative">{error}</Callout> : null}
 
-        <Card style={{ gap: theme.spacing.md }}>
-          <Row style={{ justifyContent: 'space-between' }}>
-            <Text variant="subheading">{t.itemize.total}</Text>
-            <MoneyText amount={grandTotal} currency={currency} locale={locale} variant="heading" />
-          </Row>
-
-          {preview ? (
-            [...preview].map(([memberId, share]) => {
-              const member = members.data?.find((row) => row.id === memberId);
-              return (
-                <Row key={memberId} style={{ justifyContent: 'space-between' }}>
-                  <Row style={{ flex: 1 }}>
-                    <PersonAvatar
-                      member={member}
-                      name={member ? displayName(member) : '?'}
-                      ghost={member ? isGhost(member) : false}
-                      size={30}
-                    />
-                    <Text variant="body">
-                      {member ? displayName(member, viewerId) : t.itemize.someone}
-                    </Text>
-                  </Row>
-                  <MoneyText amount={share} currency={currency} locale={locale} variant="caption" />
-                </Row>
-              );
-            })
-          ) : (
-            <Text variant="caption" tone="muted">
-              {shown.length === 0
-                ? isShared
-                  ? t.itemize.waitingForLines
-                  : t.itemize.addTheLines
-                : unclaimed.length > 0
-                  ? plural(locale, unclaimed.length, t.itemize.stillUnclaimed)
-                  : t.itemize.tapWhoHadEach}
-            </Text>
-          )}
-
-          {preview ? (
-            <Text variant="micro" tone="muted">
-              {t.itemize.taxAndTipShared.replace(
-                '{amount}',
-                format({ minor: taxes + tip, currency }, { locale }),
-              )}
-            </Text>
-          ) : null}
-        </Card>
-
-        {error ? <Callout tone="negative">{error}</Callout> : null}
-
-        <Button
-          label={t.save}
-          size="lg"
-          fullWidth
-          disabled={!preview || writeExpense.isPending}
-          onPress={() => void save()}
-        />
-        {writeExpense.isPending ? <ActivityIndicator color={theme.color.brand} /> : null}
-      </ScrollView>
+          <Button
+            label={t.save}
+            size="lg"
+            fullWidth
+            disabled={!preview || writeExpense.isPending}
+            onPress={() => void save()}
+          />
+          {writeExpense.isPending ? <ActivityIndicator color={theme.color.brand} /> : null}
+        </ScrollView>
+      </KeyboardAvoidingView>
       {adOffer.sheet}
     </Screen>
   );

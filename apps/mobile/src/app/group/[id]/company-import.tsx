@@ -17,6 +17,7 @@ import * as Sharing from 'expo-sharing';
 import {
   ActivityIndicator,
   BackHandler,
+  KeyboardAvoidingView,
   Pressable,
   ScrollView,
   TextInput,
@@ -380,242 +381,103 @@ export default function CompanyImportScreen() {
 
   return (
     <Screen edges={[]}>
-      <StatusScrollView
-        keyboardShouldPersistTaps="handled"
-        contentContainerStyle={{ paddingBottom: theme.spacing.lg }}
-      >
-        <ScenicHeader
-          title={g.title}
-          subtitle={step === 'what' ? undefined : entityName}
-          titleAlign="start"
-          circleBack
-          wash
-          onBack={back}
-        />
-        <ScenicBody>
-          {step === 'what' ? (
-            <>
-              <Text style={{ fontWeight: '700' }}>{g.whatTitle}</Text>
-              <StandardCard>
-                <Row
-                  icon="people-outline"
-                  title={g.employees}
-                  subtitle={g.employeesSub}
-                  onPress={() => {
-                    setEntity('employee');
-                    setStep('source');
-                  }}
-                />
-                <Row
-                  icon="briefcase-outline"
-                  title={g.clients}
-                  subtitle={g.clientsSub}
-                  onPress={() => {
-                    setEntity('client');
-                    setStep('source');
-                  }}
-                />
-                <Row
-                  icon="storefront-outline"
-                  title={g.vendors}
-                  subtitle={g.vendorsSub}
-                  last
-                  onPress={() => {
-                    setEntity('vendor');
-                    setStep('source');
-                  }}
-                />
-              </StandardCard>
-            </>
-          ) : null}
-
-          {step === 'source' ? (
-            <>
-              <Text style={{ fontWeight: '700' }}>{g.sourceTitle}</Text>
-              <StandardCard>
-                <Row
-                  icon="document-text-outline"
-                  title={g.srcFile}
-                  subtitle={g.srcFileSub}
-                  onPress={() => void pickFile()}
-                />
-                <Row
-                  icon="call-outline"
-                  title={g.srcContacts}
-                  subtitle={g.srcContactsSub}
-                  onPress={pickContacts}
-                />
-                <Row
-                  icon="grid-outline"
-                  title={g.srcSheet}
-                  subtitle={g.srcSheetSub}
-                  last
-                  onPress={() => setSheetOpen(!sheetOpen)}
-                />
-              </StandardCard>
-              {sheetOpen ? (
+      {/* The keyboard lifts the page and the pinned step button, as on Add vehicle, so the sheet
+          link field stays in view while typing. */}
+      <KeyboardAvoidingView style={{ flex: 1 }} behavior="padding">
+        <StatusScrollView
+          style={{ flex: 1 }}
+          keyboardShouldPersistTaps="handled"
+          keyboardDismissMode="on-drag"
+          contentContainerStyle={{ paddingBottom: theme.spacing.lg }}
+        >
+          <ScenicHeader
+            title={g.title}
+            subtitle={step === 'what' ? undefined : entityName}
+            titleAlign="start"
+            circleBack
+            wash
+            onBack={back}
+          />
+          <ScenicBody>
+            {step === 'what' ? (
+              <>
+                <Text style={{ fontWeight: '700' }}>{g.whatTitle}</Text>
                 <StandardCard>
-                  <TextInput
-                    value={sheetLink}
-                    onChangeText={setSheetLink}
-                    placeholder={g.sheetPlaceholder}
-                    accessibilityLabel={g.sheetPlaceholder}
-                    placeholderTextColor={theme.color.textFaint}
-                    autoCapitalize="none"
-                    autoCorrect={false}
-                    keyboardType="url"
-                    maxLength={300}
-                    style={{ color: theme.color.text, fontSize: 16, minHeight: 44 }}
+                  <Row
+                    icon="people-outline"
+                    title={g.employees}
+                    subtitle={g.employeesSub}
+                    onPress={() => {
+                      setEntity('employee');
+                      setStep('source');
+                    }}
+                  />
+                  <Row
+                    icon="briefcase-outline"
+                    title={g.clients}
+                    subtitle={g.clientsSub}
+                    onPress={() => {
+                      setEntity('client');
+                      setStep('source');
+                    }}
+                  />
+                  <Row
+                    icon="storefront-outline"
+                    title={g.vendors}
+                    subtitle={g.vendorsSub}
+                    last
+                    onPress={() => {
+                      setEntity('vendor');
+                      setStep('source');
+                    }}
                   />
                 </StandardCard>
-              ) : null}
-              <Pressable
-                accessibilityRole="button"
-                onPress={() => void shareCsv(`waves-${entity}-template.csv`, templateCsv(entity))}
-                style={{
-                  flexDirection: 'row',
-                  alignItems: 'center',
-                  gap: theme.spacing.sm,
-                  minHeight: 44,
-                }}
-              >
-                <Ionicons name="download-outline" size={18} color={theme.color.brand} />
-                <Text style={{ color: theme.color.brand, fontWeight: '600' }}>{g.template}</Text>
-              </Pressable>
-            </>
-          ) : null}
+              </>
+            ) : null}
 
-          {step === 'columns' ? (
-            <>
-              <Text style={{ fontWeight: '700' }}>{g.columnsTitle}</Text>
-              <Text variant="caption" tone="muted">
-                {g.columnsHint}
-              </Text>
-              {fields.map((field) => (
-                <View key={field} style={{ gap: theme.spacing.xs }}>
-                  <Text variant="caption" tone="muted">
-                    {label[field]}
-                    {field === 'name' ? ' *' : ''}
-                  </Text>
-                  <ScrollView
-                    horizontal
-                    showsHorizontalScrollIndicator={false}
-                    contentContainerStyle={{ gap: theme.spacing.sm }}
-                  >
-                    {[undefined, ...(table?.rows[0] ?? []).map((_, i) => i)].map((col) => {
-                      if (col === undefined && field === 'name') return null;
-                      const on = mapping[field] === col;
-                      const text =
-                        col === undefined ? g.none : (table?.rows[0]?.[col] ?? '') || `#${col + 1}`;
-                      return (
-                        <Pressable
-                          hitSlop={{ top: 4, bottom: 4 }}
-                          key={col ?? 'none'}
-                          accessibilityRole="button"
-                          accessibilityState={{ selected: on }}
-                          onPress={() =>
-                            setMapping((m) => {
-                              const next = { ...m };
-                              if (col === undefined) delete next[field];
-                              else next[field] = col;
-                              return next;
-                            })
-                          }
-                          style={{
-                            paddingHorizontal: theme.spacing.md,
-                            minHeight: 36,
-                            justifyContent: 'center',
-                            borderRadius: theme.radius.sm,
-                            borderWidth: 1.5,
-                            borderColor: on ? theme.color.brand : 'transparent',
-                            backgroundColor: on ? theme.color.brandSoft : theme.color.surface,
-                          }}
-                        >
-                          <Text style={{ fontWeight: on ? '700' : '400' }}>{text}</Text>
-                        </Pressable>
-                      );
-                    })}
-                  </ScrollView>
-                </View>
-              ))}
-            </>
-          ) : null}
-
-          {step === 'preview' ? (
-            <>
-              <Text style={{ fontWeight: '700' }}>{g.previewTitle}</Text>
-              <StandardCard>
-                <ListRow
-                  title={fill(g.cNew, { n: String(counts.added) })}
-                  leading={
-                    <Ionicons name="checkmark-circle" size={22} color={theme.color.positive} />
-                  }
-                  divider
-                />
-                <ListRow
-                  title={fill(g.cDup, { n: String(counts.duplicates) })}
-                  leading={<Ionicons name="copy-outline" size={22} color={theme.color.textMuted} />}
-                  divider
-                />
-                <ListRow
-                  title={fill(g.cErr, { n: String(counts.errors) })}
-                  leading={<Ionicons name="alert-circle" size={22} color={theme.color.negative} />}
-                />
-              </StandardCard>
-              {rows.some((r) => r.status === 'new') ? (
+            {step === 'source' ? (
+              <>
+                <Text style={{ fontWeight: '700' }}>{g.sourceTitle}</Text>
                 <StandardCard>
-                  {rows
-                    .filter((r) => r.status === 'new')
-                    .slice(0, 5)
-                    .map((r, i) => (
-                      <ListRow
-                        key={r.line}
-                        title={r.cells[mapping.name ?? 0] || '-'}
-                        divider={i > 0}
-                      />
-                    ))}
+                  <Row
+                    icon="document-text-outline"
+                    title={g.srcFile}
+                    subtitle={g.srcFileSub}
+                    onPress={() => void pickFile()}
+                  />
+                  <Row
+                    icon="call-outline"
+                    title={g.srcContacts}
+                    subtitle={g.srcContactsSub}
+                    onPress={pickContacts}
+                  />
+                  <Row
+                    icon="grid-outline"
+                    title={g.srcSheet}
+                    subtitle={g.srcSheetSub}
+                    last
+                    onPress={() => setSheetOpen(!sheetOpen)}
+                  />
                 </StandardCard>
-              ) : null}
-              {warned > 0 ? (
-                <Text variant="caption" tone="muted">
-                  {fill(g.warnLine, { n: String(warned) })}
-                </Text>
-              ) : null}
-              {rows
-                .filter((r) => r.status !== 'new')
-                .slice(0, 40)
-                .map((r) => (
-                  <Text key={r.line} variant="caption" tone="muted" numberOfLines={1}>
-                    {r.line}: {r.cells[mapping.name ?? 0] || '-'} - {problemText(r)}
-                  </Text>
-                ))}
-              {busy ? (
-                <View style={{ flexDirection: 'row', alignItems: 'center', gap: theme.spacing.sm }}>
-                  <ActivityIndicator />
-                  <Text>
-                    {fill(g.progress, { done: String(progress), total: String(counts.added) })}
-                  </Text>
-                </View>
-              ) : null}
-            </>
-          ) : null}
-
-          {step === 'done' ? (
-            <>
-              <Text style={{ fontWeight: '700' }}>{g.resultTitle}</Text>
-              <StandardCard>
-                <Text>
-                  {fill(g.resultLine, {
-                    added: String(counts.added - failedLines.size),
-                    dups: String(counts.duplicates),
-                    errors: String(counts.errors + failedLines.size),
-                  })}
-                </Text>
-              </StandardCard>
-              {errorRows.length > 0 ? (
+                {sheetOpen ? (
+                  <StandardCard>
+                    <TextInput
+                      value={sheetLink}
+                      onChangeText={setSheetLink}
+                      placeholder={g.sheetPlaceholder}
+                      accessibilityLabel={g.sheetPlaceholder}
+                      placeholderTextColor={theme.color.textFaint}
+                      autoCapitalize="none"
+                      autoCorrect={false}
+                      keyboardType="url"
+                      maxLength={300}
+                      style={{ color: theme.color.text, fontSize: 16, minHeight: 44 }}
+                    />
+                  </StandardCard>
+                ) : null}
                 <Pressable
                   accessibilityRole="button"
-                  onPress={downloadErrors}
+                  onPress={() => void shareCsv(`waves-${entity}-template.csv`, templateCsv(entity))}
                   style={{
                     flexDirection: 'row',
                     alignItems: 'center',
@@ -624,51 +486,204 @@ export default function CompanyImportScreen() {
                   }}
                 >
                   <Ionicons name="download-outline" size={18} color={theme.color.brand} />
-                  <Text style={{ color: theme.color.brand, fontWeight: '600' }}>
-                    {g.downloadErrors}
-                  </Text>
+                  <Text style={{ color: theme.color.brand, fontWeight: '600' }}>{g.template}</Text>
                 </Pressable>
-              ) : null}
-            </>
-          ) : null}
+              </>
+            ) : null}
 
-          {busy && step !== 'preview' ? <ActivityIndicator /> : null}
-          {message ? <Text style={{ color: theme.color.negative }}>{message}</Text> : null}
-        </ScenicBody>
-      </StatusScrollView>
+            {step === 'columns' ? (
+              <>
+                <Text style={{ fontWeight: '700' }}>{g.columnsTitle}</Text>
+                <Text variant="caption" tone="muted">
+                  {g.columnsHint}
+                </Text>
+                {fields.map((field) => (
+                  <View key={field} style={{ gap: theme.spacing.xs }}>
+                    <Text variant="caption" tone="muted">
+                      {label[field]}
+                      {field === 'name' ? ' *' : ''}
+                    </Text>
+                    <ScrollView
+                      horizontal
+                      showsHorizontalScrollIndicator={false}
+                      contentContainerStyle={{ gap: theme.spacing.sm }}
+                    >
+                      {[undefined, ...(table?.rows[0] ?? []).map((_, i) => i)].map((col) => {
+                        if (col === undefined && field === 'name') return null;
+                        const on = mapping[field] === col;
+                        const text =
+                          col === undefined
+                            ? g.none
+                            : (table?.rows[0]?.[col] ?? '') || `#${col + 1}`;
+                        return (
+                          <Pressable
+                            hitSlop={{ top: 4, bottom: 4 }}
+                            key={col ?? 'none'}
+                            accessibilityRole="button"
+                            accessibilityState={{ selected: on }}
+                            onPress={() =>
+                              setMapping((m) => {
+                                const next = { ...m };
+                                if (col === undefined) delete next[field];
+                                else next[field] = col;
+                                return next;
+                              })
+                            }
+                            style={{
+                              paddingHorizontal: theme.spacing.md,
+                              minHeight: 36,
+                              justifyContent: 'center',
+                              borderRadius: theme.radius.sm,
+                              borderWidth: 1.5,
+                              borderColor: on ? theme.color.brand : 'transparent',
+                              backgroundColor: on ? theme.color.brandSoft : theme.color.surface,
+                            }}
+                          >
+                            <Text style={{ fontWeight: on ? '700' : '400' }}>{text}</Text>
+                          </Pressable>
+                        );
+                      })}
+                    </ScrollView>
+                  </View>
+                ))}
+              </>
+            ) : null}
 
-      {step === 'source' && sheetOpen ? (
-        <Footer>
-          <SaveButton
-            label={g.sheetGo}
-            disabled={busy || sheetLink.trim() === ''}
-            onPress={() => void readSheet()}
-          />
-        </Footer>
-      ) : null}
-      {step === 'columns' ? (
-        <Footer>
-          <SaveButton
-            label={g.next}
-            disabled={mapping.name === undefined}
-            onPress={() => setStep('preview')}
-          />
-        </Footer>
-      ) : null}
-      {step === 'preview' ? (
-        <Footer>
-          <SaveButton
-            label={fill(g.importN, { n: String(counts.added) })}
-            disabled={busy || counts.added === 0}
-            onPress={() => void run()}
-          />
-        </Footer>
-      ) : null}
-      {step === 'done' ? (
-        <Footer>
-          <SaveButton label={g.done} disabled={false} onPress={() => router.back()} />
-        </Footer>
-      ) : null}
+            {step === 'preview' ? (
+              <>
+                <Text style={{ fontWeight: '700' }}>{g.previewTitle}</Text>
+                <StandardCard>
+                  <ListRow
+                    title={fill(g.cNew, { n: String(counts.added) })}
+                    leading={
+                      <Ionicons name="checkmark-circle" size={22} color={theme.color.positive} />
+                    }
+                    divider
+                  />
+                  <ListRow
+                    title={fill(g.cDup, { n: String(counts.duplicates) })}
+                    leading={
+                      <Ionicons name="copy-outline" size={22} color={theme.color.textMuted} />
+                    }
+                    divider
+                  />
+                  <ListRow
+                    title={fill(g.cErr, { n: String(counts.errors) })}
+                    leading={
+                      <Ionicons name="alert-circle" size={22} color={theme.color.negative} />
+                    }
+                  />
+                </StandardCard>
+                {rows.some((r) => r.status === 'new') ? (
+                  <StandardCard>
+                    {rows
+                      .filter((r) => r.status === 'new')
+                      .slice(0, 5)
+                      .map((r, i) => (
+                        <ListRow
+                          key={r.line}
+                          title={r.cells[mapping.name ?? 0] || '-'}
+                          divider={i > 0}
+                        />
+                      ))}
+                  </StandardCard>
+                ) : null}
+                {warned > 0 ? (
+                  <Text variant="caption" tone="muted">
+                    {fill(g.warnLine, { n: String(warned) })}
+                  </Text>
+                ) : null}
+                {rows
+                  .filter((r) => r.status !== 'new')
+                  .slice(0, 40)
+                  .map((r) => (
+                    <Text key={r.line} variant="caption" tone="muted" numberOfLines={1}>
+                      {r.line}: {r.cells[mapping.name ?? 0] || '-'} - {problemText(r)}
+                    </Text>
+                  ))}
+                {busy ? (
+                  <View
+                    style={{ flexDirection: 'row', alignItems: 'center', gap: theme.spacing.sm }}
+                  >
+                    <ActivityIndicator />
+                    <Text>
+                      {fill(g.progress, { done: String(progress), total: String(counts.added) })}
+                    </Text>
+                  </View>
+                ) : null}
+              </>
+            ) : null}
+
+            {step === 'done' ? (
+              <>
+                <Text style={{ fontWeight: '700' }}>{g.resultTitle}</Text>
+                <StandardCard>
+                  <Text>
+                    {fill(g.resultLine, {
+                      added: String(counts.added - failedLines.size),
+                      dups: String(counts.duplicates),
+                      errors: String(counts.errors + failedLines.size),
+                    })}
+                  </Text>
+                </StandardCard>
+                {errorRows.length > 0 ? (
+                  <Pressable
+                    accessibilityRole="button"
+                    onPress={downloadErrors}
+                    style={{
+                      flexDirection: 'row',
+                      alignItems: 'center',
+                      gap: theme.spacing.sm,
+                      minHeight: 44,
+                    }}
+                  >
+                    <Ionicons name="download-outline" size={18} color={theme.color.brand} />
+                    <Text style={{ color: theme.color.brand, fontWeight: '600' }}>
+                      {g.downloadErrors}
+                    </Text>
+                  </Pressable>
+                ) : null}
+              </>
+            ) : null}
+
+            {busy && step !== 'preview' ? <ActivityIndicator /> : null}
+            {message ? <Text style={{ color: theme.color.negative }}>{message}</Text> : null}
+          </ScenicBody>
+        </StatusScrollView>
+
+        {step === 'source' && sheetOpen ? (
+          <Footer>
+            <SaveButton
+              label={g.sheetGo}
+              disabled={busy || sheetLink.trim() === ''}
+              onPress={() => void readSheet()}
+            />
+          </Footer>
+        ) : null}
+        {step === 'columns' ? (
+          <Footer>
+            <SaveButton
+              label={g.next}
+              disabled={mapping.name === undefined}
+              onPress={() => setStep('preview')}
+            />
+          </Footer>
+        ) : null}
+        {step === 'preview' ? (
+          <Footer>
+            <SaveButton
+              label={fill(g.importN, { n: String(counts.added) })}
+              disabled={busy || counts.added === 0}
+              onPress={() => void run()}
+            />
+          </Footer>
+        ) : null}
+        {step === 'done' ? (
+          <Footer>
+            <SaveButton label={g.done} disabled={false} onPress={() => router.back()} />
+          </Footer>
+        ) : null}
+      </KeyboardAvoidingView>
     </Screen>
   );
 }

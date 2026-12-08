@@ -5,7 +5,7 @@
 
 import { useState } from 'react';
 import { useLocalSearchParams } from 'expo-router';
-import { ScrollView, TextInput, View } from 'react-native';
+import { KeyboardAvoidingView, ScrollView, TextInput, View } from 'react-native';
 
 import { INCOME_KINDS, type CurrencyCode, type IncomeKind, fallbackCurrency } from '@waves/core';
 import { AmountField, Button, Callout, Card, Row, Screen, Text, useTheme } from '@waves/ui';
@@ -101,106 +101,112 @@ function IncomeEditForm() {
   return (
     <Screen edges={['bottom']}>
       <PlainHeader title={editing ? h.incomeEditTitle : h.incomeNewTitle} />
-      <ScrollView
-        keyboardShouldPersistTaps="handled"
-        contentContainerStyle={{
-          paddingHorizontal: theme.spacing.lg,
-          paddingBottom: theme.spacing.lg,
-          gap: theme.spacing.md,
-        }}
-        showsVerticalScrollIndicator={false}
-      >
-        <Text variant="subheading" accessibilityRole="header">
-          {h.whoQ}
-        </Text>
-        <Row style={{ flexWrap: 'wrap', gap: theme.spacing.sm }}>
-          {people.map((member) => {
-            const name = displayName(member, viewerId, null, t.misc.someone);
-            const selected = memberId === member.id;
-            return (
+      {/* The keyboard lifts the form and the pinned Save bar, as on Add vehicle, so the field being
+          typed in stays in view. */}
+      <KeyboardAvoidingView style={{ flex: 1 }} behavior="padding">
+        <ScrollView
+          style={{ flex: 1 }}
+          keyboardShouldPersistTaps="handled"
+          keyboardDismissMode="on-drag"
+          contentContainerStyle={{
+            paddingHorizontal: theme.spacing.lg,
+            paddingBottom: theme.spacing.lg,
+            gap: theme.spacing.md,
+          }}
+          showsVerticalScrollIndicator={false}
+        >
+          <Text variant="subheading" accessibilityRole="header">
+            {h.whoQ}
+          </Text>
+          <Row style={{ flexWrap: 'wrap', gap: theme.spacing.sm }}>
+            {people.map((member) => {
+              const name = displayName(member, viewerId, null, t.misc.someone);
+              const selected = memberId === member.id;
+              return (
+                <Chip
+                  key={member.id}
+                  label={name}
+                  selected={selected}
+                  onPress={() => setMemberId(member.id)}
+                />
+              );
+            })}
+          </Row>
+          <AddFamilyMember groupId={groupId} onAdded={setMemberId} />
+
+          <Text variant="subheading" accessibilityRole="header">
+            {h.labelQ}
+          </Text>
+          <Row style={{ flexWrap: 'wrap', gap: theme.spacing.sm }}>
+            {INCOME_KINDS.map((option) => (
               <Chip
-                key={member.id}
-                label={name}
-                selected={selected}
-                onPress={() => setMemberId(member.id)}
+                key={option}
+                label={h[KIND_LABEL[option]]}
+                selected={kind === option}
+                onPress={() => setKind(option)}
               />
-            );
-          })}
-        </Row>
-        <AddFamilyMember groupId={groupId} onAdded={setMemberId} />
-
-        <Text variant="subheading" accessibilityRole="header">
-          {h.labelQ}
-        </Text>
-        <Row style={{ flexWrap: 'wrap', gap: theme.spacing.sm }}>
-          {INCOME_KINDS.map((option) => (
-            <Chip
-              key={option}
-              label={h[KIND_LABEL[option]]}
-              selected={kind === option}
-              onPress={() => setKind(option)}
+            ))}
+          </Row>
+          <Card>
+            <TextInput
+              value={label}
+              onChangeText={setLabel}
+              placeholder={h[KIND_LABEL[kind]]}
+              placeholderTextColor={theme.color.textFaint}
+              accessibilityLabel={h.labelQ}
+              maxLength={40}
+              style={{ fontSize: 16, color: theme.color.text, minHeight: 44 }}
             />
-          ))}
-        </Row>
-        <Card>
-          <TextInput
-            value={label}
-            onChangeText={setLabel}
-            placeholder={h[KIND_LABEL[kind]]}
-            placeholderTextColor={theme.color.textFaint}
-            accessibilityLabel={h.labelQ}
-            maxLength={40}
-            style={{ fontSize: 16, color: theme.color.text, minHeight: 44 }}
-          />
-        </Card>
+          </Card>
 
-        <Text variant="subheading" accessibilityRole="header">
-          {h.amountQ}
-        </Text>
-        <Card>
-          <AmountField currency={currency} value={amount} onChange={setAmount} />
-        </Card>
+          <Text variant="subheading" accessibilityRole="header">
+            {h.amountQ}
+          </Text>
+          <Card>
+            <AmountField currency={currency} value={amount} onChange={setAmount} />
+          </Card>
 
-        <Text variant="subheading" accessibilityRole="header">
-          {h.dayQ}
-        </Text>
-        <Card>
-          <DayStepper label={h.dayQ} value={day} min={1} max={28} onChange={setDay} />
-        </Card>
+          <Text variant="subheading" accessibilityRole="header">
+            {h.dayQ}
+          </Text>
+          <Card>
+            <DayStepper label={h.dayQ} value={day} min={1} max={28} onChange={setDay} />
+          </Card>
 
-        <Text variant="caption" tone="muted">
-          {h.incomeNote}
-        </Text>
-        {memberId && people.find((m) => m.id === memberId && isGhost(m)) ? (
-          <View style={{ flexDirection: 'row', alignItems: 'center', gap: theme.spacing.sm }}>
-            <PersonAvatar
-              name={displayName(
-                people.find((m) => m.id === memberId)!,
-                viewerId,
-                null,
-                '',
-              )}
-              ghost
-              size={24}
-            />
-            <Text variant="caption" tone="muted" style={{ flex: 1 }}>
-              {h.memberHint}
-            </Text>
-          </View>
-        ) : null}
-      </ScrollView>
+          <Text variant="caption" tone="muted">
+            {h.incomeNote}
+          </Text>
+          {memberId && people.find((m) => m.id === memberId && isGhost(m)) ? (
+            <View style={{ flexDirection: 'row', alignItems: 'center', gap: theme.spacing.sm }}>
+              <PersonAvatar
+                name={displayName(
+                  people.find((m) => m.id === memberId)!,
+                  viewerId,
+                  null,
+                  '',
+                )}
+                ghost
+                size={24}
+              />
+              <Text variant="caption" tone="muted" style={{ flex: 1 }}>
+                {h.memberHint}
+              </Text>
+            </View>
+          ) : null}
+        </ScrollView>
 
-      <View
-        style={{
-          paddingHorizontal: theme.spacing.lg,
-          paddingBottom: clearance,
-          gap: theme.spacing.xs,
-        }}
-      >
-        {error ? <Callout tone="negative">{error}</Callout> : null}
-        <Button label={t.common.save} disabled={!valid || setIncome.isPending} onPress={save} />
-        {editing ? <Button label={h.removeIncome} variant="ghost" onPress={drop} /> : null}
-      </View>
+        <View
+          style={{
+            paddingHorizontal: theme.spacing.lg,
+            paddingBottom: clearance,
+            gap: theme.spacing.xs,
+          }}
+        >
+          {error ? <Callout tone="negative">{error}</Callout> : null}
+          <Button label={t.common.save} disabled={!valid || setIncome.isPending} onPress={save} />
+          {editing ? <Button label={h.removeIncome} variant="ghost" onPress={drop} /> : null}
+        </View>
+      </KeyboardAvoidingView>
     </Screen>
   );
 }

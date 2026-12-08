@@ -6,7 +6,7 @@
  */
 import { useState } from 'react';
 import Ionicons from '@expo/vector-icons/Ionicons';
-import { Pressable, ScrollView, TextInput, View } from 'react-native';
+import { KeyboardAvoidingView, Pressable, ScrollView, TextInput, View } from 'react-native';
 import { useLocalSearchParams } from 'expo-router';
 
 import {
@@ -138,7 +138,11 @@ function AddBody() {
     flex: 1,
     fontSize: 16,
     color: theme.color.text,
-    paddingVertical: 12,
+    // Height from minHeight, not vertical padding: iOS drew the placeholder below
+    // the icon's centre when the height came from padding, though typed text sat
+    // right. A minimum, not a fixed height, so large accessibility text sizes still fit.
+    minHeight: 44,
+    paddingVertical: 0,
   };
   const textField = (
     icon: 'business-outline' | 'person-outline' | 'call-outline',
@@ -167,168 +171,176 @@ function AddBody() {
   return (
     <Screen edges={[]}>
       <PlainHeader title={w.addProperty} />
-      <ScrollView
-        keyboardShouldPersistTaps="handled"
-        contentContainerStyle={{
-          paddingHorizontal: theme.spacing.lg,
-          paddingBottom: theme.spacing.lg,
-          gap: theme.spacing.md,
-        }}
-      >
-        <FieldLabel>{w.propertyTypeLabel}</FieldLabel>
-        <Row accessibilityRole="radiogroup" style={{ gap: theme.spacing.sm }}>
-          {SHOWN_TYPES.map((v) => {
-            const selected = v === type;
-            return (
-              <Pressable
-                key={v}
-                accessibilityRole="radio"
-                accessibilityState={{ selected }}
-                accessibilityLabel={w.propertyTypes[v]}
-                onPress={() => setType(v)}
-                style={{
-                  flex: 1,
-                  minHeight: 72,
-                  alignItems: 'center',
-                  justifyContent: 'center',
-                  gap: theme.spacing.xs,
-                  borderRadius: theme.radius.lg,
-                  borderWidth: selected ? 2 : 1,
-                  borderColor: selected ? theme.color.brand : theme.color.border,
-                  backgroundColor: selected ? theme.color.brandSoft : theme.color.surface,
-                }}
-              >
-                <Ionicons
-                  name={PROPERTY_ICON[v]}
-                  size={iconSize.lg}
-                  color={selected ? theme.color.brand : theme.color.textMuted}
-                />
-                <Text
-                  variant="micro"
-                  numberOfLines={1}
-                  style={{ fontWeight: selected ? '700' : '500' }}
-                >
-                  {w.propertyTypes[v]}
-                </Text>
-                {selected ? (
-                  <View
-                    style={{
-                      position: 'absolute',
-                      top: -8,
-                      right: -4,
-                      width: 20,
-                      height: 20,
-                      borderRadius: 10,
-                      alignItems: 'center',
-                      justifyContent: 'center',
-                      backgroundColor: theme.color.brand,
-                    }}
-                  >
-                    <Ionicons name="checkmark" size={iconSize.xs} color={theme.color.onBrand} />
-                  </View>
-                ) : null}
-              </Pressable>
-            );
-          })}
-        </Row>
-
-        <FieldLabel>{w.propertyNameLabel}</FieldLabel>
-        {textField('business-outline', name, setName, w.propNamePlaceholder)}
-
-        <Card style={{ gap: theme.spacing.md }}>
-          <Row style={{ alignItems: 'center', justifyContent: 'space-between' }}>
-            <Text variant="heading">{w.rentDetails}</Text>
-            <Row style={{ alignItems: 'center', gap: theme.spacing.sm }}>
-              <Text variant="body">{w.currentlyRented}</Text>
-              <Toggle
-                value={rented}
-                onValueChange={setRented}
-                accessibilityLabel={w.currentlyRented}
-              />
-            </Row>
-          </Row>
-          {rented ? (
-            <>
-              <FieldLabel>{w.rentAmountLabel}</FieldLabel>
-              <View style={field}>
-                {/* The space's currency; tapping the symbol picks another (a property abroad). */}
+      {/* The keyboard lifts the form and the pinned Save bar, as on Add vehicle, so the
+          tenant fields at the foot stay in view while typing. */}
+      <KeyboardAvoidingView style={{ flex: 1 }} behavior="padding">
+        <ScrollView
+          style={{ flex: 1 }}
+          keyboardShouldPersistTaps="handled"
+          keyboardDismissMode="on-drag"
+          contentContainerStyle={{
+            paddingHorizontal: theme.spacing.lg,
+            paddingBottom: theme.spacing.lg,
+            gap: theme.spacing.md,
+          }}
+        >
+          <FieldLabel>{w.propertyTypeLabel}</FieldLabel>
+          <Row accessibilityRole="radiogroup" style={{ gap: theme.spacing.sm }}>
+            {SHOWN_TYPES.map((v) => {
+              const selected = v === type;
+              return (
                 <Pressable
-                  accessibilityRole="button"
-                  accessibilityLabel={`${t.captures.currencyPickerTitle}: ${currency}`}
-                  onPress={() => setSheet('currency')}
+                  key={v}
+                  accessibilityRole="radio"
+                  accessibilityState={{ selected }}
+                  accessibilityLabel={w.propertyTypes[v]}
+                  onPress={() => setType(v)}
                   style={{
-                    minWidth: 32,
-                    alignSelf: 'stretch',
+                    flex: 1,
+                    minHeight: 72,
+                    alignItems: 'center',
                     justifyContent: 'center',
-                    borderRightWidth: 1,
-                    borderRightColor: theme.color.border,
-                    paddingRight: theme.spacing.md,
+                    gap: theme.spacing.xs,
+                    borderRadius: theme.radius.lg,
+                    borderWidth: selected ? 2 : 1,
+                    borderColor: selected ? theme.color.brand : theme.color.border,
+                    backgroundColor: selected ? theme.color.brandSoft : theme.color.surface,
                   }}
                 >
-                  <Text variant="body" style={{ fontWeight: '700' }}>
-                    {currencySymbol(currency, locale)}
+                  <Ionicons
+                    name={PROPERTY_ICON[v]}
+                    size={iconSize.lg}
+                    color={selected ? theme.color.brand : theme.color.textMuted}
+                  />
+                  <Text
+                    variant="micro"
+                    numberOfLines={1}
+                    style={{ fontWeight: selected ? '700' : '500' }}
+                  >
+                    {w.propertyTypes[v]}
                   </Text>
+                  {selected ? (
+                    <View
+                      style={{
+                        position: 'absolute',
+                        top: -8,
+                        right: -4,
+                        width: 20,
+                        height: 20,
+                        borderRadius: 10,
+                        alignItems: 'center',
+                        justifyContent: 'center',
+                        backgroundColor: theme.color.brand,
+                      }}
+                    >
+                      <Ionicons name="checkmark" size={iconSize.xs} color={theme.color.onBrand} />
+                    </View>
+                  ) : null}
                 </Pressable>
-                <View style={{ flex: 1 }}>
-                  <AmountField
-                    currency={currency as CurrencyCode}
-                    value={rent}
-                    onChange={setRent}
-                    size="compact"
-                    align="start"
-                    showSymbol={false}
-                    label={w.enterAmount}
-                  />
-                </View>
-              </View>
-              <Row style={{ alignItems: 'center', gap: theme.spacing.md }}>
-                <Text variant="body">{w.paymentEvery}</Text>
-                <View style={{ flex: 1 }}>
-                  <Pick<RentFrequency>
-                    value={frequency}
-                    options={FREQS.map((f) => ({ value: f, label: FREQ_LABEL[f] }))}
-                    onPick={setFrequency}
-                  />
-                </View>
+              );
+            })}
+          </Row>
+
+          <FieldLabel>{w.propertyNameLabel}</FieldLabel>
+          {textField('business-outline', name, setName, w.propNamePlaceholder)}
+
+          <Card style={{ gap: theme.spacing.md }}>
+            <Row style={{ alignItems: 'center', justifyContent: 'space-between' }}>
+              <Text variant="heading">{w.rentDetails}</Text>
+              <Row style={{ alignItems: 'center', gap: theme.spacing.sm }}>
+                <Text variant="body">{w.currentlyRented}</Text>
+                <Toggle
+                  value={rented}
+                  onValueChange={setRented}
+                  accessibilityLabel={w.currentlyRented}
+                />
               </Row>
-              <SelectField
-                label={w.rentIncreaseOpt}
-                icon="trending-up-outline"
-                text={increase === null ? w.noIncrease : fill(w.increasePerYear, { pct: increase })}
-                onPress={() => setSheet('increase')}
-              />
+            </Row>
+            {rented ? (
+              <>
+                <FieldLabel>{w.rentAmountLabel}</FieldLabel>
+                <View style={field}>
+                  {/* The space's currency; tapping the symbol picks another (a property abroad). */}
+                  <Pressable
+                    accessibilityRole="button"
+                    accessibilityLabel={`${t.captures.currencyPickerTitle}: ${currency}`}
+                    onPress={() => setSheet('currency')}
+                    style={{
+                      minWidth: 32,
+                      alignSelf: 'stretch',
+                      justifyContent: 'center',
+                      borderRightWidth: 1,
+                      borderRightColor: theme.color.border,
+                      paddingRight: theme.spacing.md,
+                    }}
+                  >
+                    <Text variant="body" style={{ fontWeight: '700' }}>
+                      {currencySymbol(currency, locale)}
+                    </Text>
+                  </Pressable>
+                  <View style={{ flex: 1 }}>
+                    <AmountField
+                      currency={currency as CurrencyCode}
+                      value={rent}
+                      onChange={setRent}
+                      size="compact"
+                      align="start"
+                      showSymbol={false}
+                      label={w.enterAmount}
+                    />
+                  </View>
+                </View>
+                <Row style={{ alignItems: 'center', gap: theme.spacing.md }}>
+                  <Text variant="body">{w.paymentEvery}</Text>
+                  <View style={{ flex: 1 }}>
+                    <Pick<RentFrequency>
+                      value={frequency}
+                      options={FREQS.map((f) => ({ value: f, label: FREQ_LABEL[f] }))}
+                      onPick={setFrequency}
+                    />
+                  </View>
+                </Row>
+                <SelectField
+                  label={w.rentIncreaseOpt}
+                  icon="trending-up-outline"
+                  text={
+                    increase === null ? w.noIncrease : fill(w.increasePerYear, { pct: increase })
+                  }
+                  onPress={() => setSheet('increase')}
+                />
+              </>
+            ) : null}
+          </Card>
+
+          {rented ? (
+            <>
+              <FieldLabel>{w.tenantOptional}</FieldLabel>
+              {textField('person-outline', tenantName, setTenantName, w.tenantNameLabel)}
+              {textField(
+                'call-outline',
+                tenantPhone,
+                setTenantPhone,
+                w.tenantPhoneLabel,
+                'phone-pad',
+              )}
             </>
           ) : null}
-        </Card>
-
-        {rented ? (
-          <>
-            <FieldLabel>{w.tenantOptional}</FieldLabel>
-            {textField('person-outline', tenantName, setTenantName, w.tenantNameLabel)}
-            {textField(
-              'call-outline',
-              tenantPhone,
-              setTenantPhone,
-              w.tenantPhoneLabel,
-              'phone-pad',
-            )}
-          </>
-        ) : null}
-      </ScrollView>
-      <View
-        style={{
-          paddingHorizontal: theme.spacing.lg,
-          paddingBottom: clearance + theme.spacing.md,
-        }}
-      >
-        {error ? <Callout tone="negative">{error}</Callout> : null}
-        <Button
-          label={loaded ? w.savePropertyBtn : t.common.loading}
-          disabled={!loaded || (rented && rent <= 0n)}
-          fullWidth
-          onPress={() => void save()}
-        />
-      </View>
+        </ScrollView>
+        <View
+          style={{
+            paddingHorizontal: theme.spacing.lg,
+            paddingBottom: clearance + theme.spacing.md,
+          }}
+        >
+          {error ? <Callout tone="negative">{error}</Callout> : null}
+          <Button
+            label={loaded ? w.savePropertyBtn : t.common.loading}
+            disabled={!loaded || (rented && rent <= 0n)}
+            fullWidth
+            onPress={() => void save()}
+          />
+        </View>
+      </KeyboardAvoidingView>
 
       {sheet === 'currency' ? (
         <CurrencySheet

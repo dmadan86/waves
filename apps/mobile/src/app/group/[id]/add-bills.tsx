@@ -8,7 +8,7 @@
 
 import { useState } from 'react';
 import { useLocalSearchParams } from 'expo-router';
-import { ScrollView, View } from 'react-native';
+import { KeyboardAvoidingView, ScrollView, View } from 'react-native';
 
 import {
   BILL_PRESETS,
@@ -142,111 +142,117 @@ function AddBillsScreen() {
         title={h.pickTitle}
         onBack={() => (details ? setDetails(false) : router.back())}
       />
-      <ScrollView
-        keyboardShouldPersistTaps="handled"
-        contentContainerStyle={{
-          paddingHorizontal: theme.spacing.lg,
-          paddingBottom: theme.spacing.lg,
-          gap: theme.spacing.md,
-        }}
-        showsVerticalScrollIndicator={false}
-      >
-        {details ? (
-          <>
-            <Text variant="heading" accessibilityRole="header">
-              {h.pickDetails}
-            </Text>
-            {chosen.map((preset) => {
-              const pick = picks[preset.id]!;
-              return (
-                <Card key={preset.id} style={{ gap: theme.spacing.sm }}>
-                  <Text style={{ fontWeight: '700' }}>{label(preset.id)}</Text>
-                  {preset.estimate ? (
-                    <Text variant="caption" tone="muted">
-                      {h.estimateNote}
-                    </Text>
-                  ) : preset.every !== 'month' ? (
-                    <Text variant="caption" tone="muted">
-                      {preset.every === 'quarter' ? h.perQuarter : h.perYear}
-                    </Text>
-                  ) : null}
-                  <AmountField
-                    currency={currency}
-                    value={pick.amount}
-                    size="compact"
-                    onChange={(amount) => patch(preset.id, { amount })}
+      {/* The keyboard lifts the list and the pinned Save bar, as on Add vehicle, so the amount
+          fields stay in view while typing. */}
+      <KeyboardAvoidingView style={{ flex: 1 }} behavior="padding">
+        <ScrollView
+          style={{ flex: 1 }}
+          keyboardShouldPersistTaps="handled"
+          keyboardDismissMode="on-drag"
+          contentContainerStyle={{
+            paddingHorizontal: theme.spacing.lg,
+            paddingBottom: theme.spacing.lg,
+            gap: theme.spacing.md,
+          }}
+          showsVerticalScrollIndicator={false}
+        >
+          {details ? (
+            <>
+              <Text variant="heading" accessibilityRole="header">
+                {h.pickDetails}
+              </Text>
+              {chosen.map((preset) => {
+                const pick = picks[preset.id]!;
+                return (
+                  <Card key={preset.id} style={{ gap: theme.spacing.sm }}>
+                    <Text style={{ fontWeight: '700' }}>{label(preset.id)}</Text>
+                    {preset.estimate ? (
+                      <Text variant="caption" tone="muted">
+                        {h.estimateNote}
+                      </Text>
+                    ) : preset.every !== 'month' ? (
+                      <Text variant="caption" tone="muted">
+                        {preset.every === 'quarter' ? h.perQuarter : h.perYear}
+                      </Text>
+                    ) : null}
+                    <AmountField
+                      currency={currency}
+                      value={pick.amount}
+                      size="compact"
+                      onChange={(amount) => patch(preset.id, { amount })}
+                    />
+                    {preset.estimate ? null : (
+                      <>
+                        <DayStepper
+                          label={h.pickDay}
+                          value={pick.day}
+                          min={1}
+                          max={28}
+                          onChange={(day) => patch(preset.id, { day })}
+                        />
+                        {people.length > 1 ? (
+                          <View style={{ gap: theme.spacing.xs }}>
+                            <Text variant="caption" tone="muted">
+                              {h.pickWho}
+                            </Text>
+                            <Row style={{ flexWrap: 'wrap', gap: theme.spacing.sm }}>
+                              {people.map((member) => (
+                                <Chip
+                                  key={member.id}
+                                  label={displayName(member, viewerId, null, t.misc.someone)}
+                                  selected={(pick.payerId || meId) === member.id}
+                                  onPress={() => patch(preset.id, { payerId: member.id })}
+                                />
+                              ))}
+                            </Row>
+                          </View>
+                        ) : null}
+                      </>
+                    )}
+                  </Card>
+                );
+              })}
+            </>
+          ) : (
+            <>
+              <Text variant="heading" accessibilityRole="header">
+                {h.pickSub}
+              </Text>
+              <Row style={{ flexWrap: 'wrap', gap: theme.spacing.sm }}>
+                {presets.map((preset) => (
+                  <Chip
+                    key={preset.id}
+                    icon={preset.icon}
+                    label={label(preset.id)}
+                    selected={Boolean(picks[preset.id])}
+                    onPress={() => toggle(preset)}
                   />
-                  {preset.estimate ? null : (
-                    <>
-                      <DayStepper
-                        label={h.pickDay}
-                        value={pick.day}
-                        min={1}
-                        max={28}
-                        onChange={(day) => patch(preset.id, { day })}
-                      />
-                      {people.length > 1 ? (
-                        <View style={{ gap: theme.spacing.xs }}>
-                          <Text variant="caption" tone="muted">
-                            {h.pickWho}
-                          </Text>
-                          <Row style={{ flexWrap: 'wrap', gap: theme.spacing.sm }}>
-                            {people.map((member) => (
-                              <Chip
-                                key={member.id}
-                                label={displayName(member, viewerId, null, t.misc.someone)}
-                                selected={(pick.payerId || meId) === member.id}
-                                onPress={() => patch(preset.id, { payerId: member.id })}
-                              />
-                            ))}
-                          </Row>
-                        </View>
-                      ) : null}
-                    </>
-                  )}
-                </Card>
-              );
-            })}
-          </>
-        ) : (
-          <>
-            <Text variant="heading" accessibilityRole="header">
-              {h.pickSub}
-            </Text>
-            <Row style={{ flexWrap: 'wrap', gap: theme.spacing.sm }}>
-              {presets.map((preset) => (
-                <Chip
-                  key={preset.id}
-                  icon={preset.icon}
-                  label={label(preset.id)}
-                  selected={Boolean(picks[preset.id])}
-                  onPress={() => toggle(preset)}
-                />
-              ))}
-            </Row>
-          </>
-        )}
-      </ScrollView>
+                ))}
+              </Row>
+            </>
+          )}
+        </ScrollView>
 
-      <View
-        style={{
-          paddingHorizontal: theme.spacing.lg,
-          paddingBottom: clearance,
-          gap: theme.spacing.xs,
-        }}
-      >
-        {error ? <Callout tone="negative">{error}</Callout> : null}
-        {chosen.length === 0 || (details && !ready) ? (
-          <Text variant="caption" tone="muted" align="center">
-            {chosen.length === 0 ? h.pickOne : h.pickNeed}
-          </Text>
-        ) : null}
-        <Button
-          label={details ? plural(locale, chosen.length, h.pickSave) : h.pickNext}
-          disabled={chosen.length === 0 || (details && (!ready || busy || !group.data))}
-          onPress={() => (details ? void save() : setDetails(true))}
-        />
-      </View>
+        <View
+          style={{
+            paddingHorizontal: theme.spacing.lg,
+            paddingBottom: clearance,
+            gap: theme.spacing.xs,
+          }}
+        >
+          {error ? <Callout tone="negative">{error}</Callout> : null}
+          {chosen.length === 0 || (details && !ready) ? (
+            <Text variant="caption" tone="muted" align="center">
+              {chosen.length === 0 ? h.pickOne : h.pickNeed}
+            </Text>
+          ) : null}
+          <Button
+            label={details ? plural(locale, chosen.length, h.pickSave) : h.pickNext}
+            disabled={chosen.length === 0 || (details && (!ready || busy || !group.data))}
+            onPress={() => (details ? void save() : setDetails(true))}
+          />
+        </View>
+      </KeyboardAvoidingView>
     </Screen>
   );
 }

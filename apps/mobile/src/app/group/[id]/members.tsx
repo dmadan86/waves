@@ -3,7 +3,15 @@ import AsyncStorage from '@react-native-async-storage/async-storage';
 import Ionicons from '@expo/vector-icons/Ionicons';
 import MaterialCommunityIcons from '@expo/vector-icons/MaterialCommunityIcons';
 import { useLocalSearchParams } from 'expo-router';
-import { ActivityIndicator, Image, Pressable, ScrollView, TextInput, View } from 'react-native';
+import {
+  ActivityIndicator,
+  Image,
+  KeyboardAvoidingView,
+  Pressable,
+  ScrollView,
+  TextInput,
+  View,
+} from 'react-native';
 
 import {
   Badge,
@@ -387,201 +395,207 @@ function MembersScreen() {
         <PlainHeader title={t.members} subtitle={groupLabel(group.data, members.data ?? [])} />
       )}
 
-      <ScrollView
-        style={{ flex: 1 }}
-        contentContainerStyle={{
-          paddingHorizontal: theme.spacing.lg,
-          paddingTop: theme.spacing.md,
-          paddingBottom: clearance,
-          gap: theme.spacing.md,
-        }}
-        keyboardShouldPersistTaps="handled"
-        showsVerticalScrollIndicator={false}
-      >
-        {/* Above the member list, because it is a question and the list is not.
+      {/* The keyboard lifts the list, as on Add vehicle, so the add-member fields stay in view
+          while typing. */}
+      <KeyboardAvoidingView style={{ flex: 1 }} behavior="padding">
+        <ScrollView
+          style={{ flex: 1 }}
+          contentContainerStyle={{
+            paddingHorizontal: theme.spacing.lg,
+            paddingTop: theme.spacing.md,
+            paddingBottom: clearance,
+            gap: theme.spacing.md,
+          }}
+          keyboardShouldPersistTaps="handled"
+          keyboardDismissMode="on-drag"
+          showsVerticalScrollIndicator={false}
+        >
+          {/* Above the member list, because it is a question and the list is not.
             Only admins ever see anything here: the function returns no rows to
             anybody else, so the screen does not have to know who is one. */}
-        {(claims.data ?? []).length > 0 ? (
-          <Card style={{ gap: theme.spacing.md }}>
-            <Text variant="subheading">{t.claims.requestsTitle}</Text>
-            {claimError ? <Callout tone="negative">{claimError}</Callout> : null}
-            {(claims.data ?? []).map((claim) => (
-              <View key={claim.id} style={{ gap: theme.spacing.sm }}>
-                <Row style={{ gap: theme.spacing.md }}>
-                  <PersonAvatar name={claim.ghost_name ?? '?'} ghost />
-                  <Text variant="body" style={{ flex: 1 }}>
-                    {fill(t.claims.saysTheyAre, {
-                      who: claim.requested_name ?? claim.requester_name ?? t.misc.unnamed,
-                      name: claim.ghost_name ?? t.misc.unnamed,
-                    })}
-                  </Text>
-                </Row>
-                <Row style={{ gap: theme.spacing.sm }}>
-                  <Button
-                    label={t.claims.approve}
-                    size="sm"
-                    disabled={decide.isPending}
-                    onPress={() => answer(claim.id, true)}
-                  />
-                  <Button
-                    label={t.claims.decline}
-                    size="sm"
-                    variant="secondary"
-                    disabled={decide.isPending}
-                    onPress={() => answer(claim.id, false)}
-                  />
-                </Row>
-              </View>
-            ))}
-          </Card>
-        ) : null}
-
-        {suggestion ? (
-          <Card style={{ gap: theme.spacing.sm }}>
-            <Text variant="body">
-              {fill(t.link.mergeSuggestTitle, {
-                who: nameOf(suggestion.into),
-                name: suggestion.placeholder.ghost_name ?? t.misc.unnamed,
-              })}
-            </Text>
-            <Row style={{ gap: theme.spacing.sm }}>
-              <Button
-                label={t.link.mergeAction}
-                size="sm"
-                onPress={() =>
-                  router.push(
-                    `/group/${groupId}/member/${suggestion.placeholder.id}?merge=${suggestion.into.id}`,
-                  )
-                }
-              />
-              <Button
-                label={t.link.mergeSuggestNo}
-                size="sm"
-                variant="secondary"
-                onPress={() =>
-                  void dismissPair(
-                    AsyncStorage,
-                    groupId,
-                    pairKey(suggestion.placeholder.id, suggestion.into.id),
-                  ).then(setDismissed)
-                }
-              />
-            </Row>
-          </Card>
-        ) : null}
-
-        {members.isLoading ? (
-          <SkeletonList />
-        ) : (
-          <ListCard>
-            {(members.data ?? []).map((member, index) => (
-              <ListItem
-                key={member.id}
-                divider={index > 0}
-                title={nameOf(member)}
-                subtitle={
-                  [
-                    isCompany ? member.employee_id : null,
-                    isCompany && isViewer(member, profile?.id)
-                      ? // A company roster shows the address, not a payment handle.
-                        (session?.user?.email ?? undefined)
-                      : isCompany && !isBlockedMember(member, blockedIds)
-                        ? (member.invite_email ?? member.invite_phone ?? undefined) ||
-                          (isGhost(member) ? placeholderLabel(member.id) : undefined)
-                        : isGhost(member)
-                          ? placeholderLabel(member.id)
-                          : isBlockedMember(member, blockedIds)
-                            ? // A payment handle carries a name, an address or a
-                              // phone number — masked for a blocked person.
-                              deviceSupportsUpi()
-                              ? t.misc.noUpiYet
-                              : t.misc.noPaymentYet
-                            : // `payableAt`, not the legacy column alone: the rail
-                              // pair is where a handle lives now, and reading only
-                              // `vpa`/`default_vpa` told everybody on Pix, PayID or
-                              // Venmo that they had given nothing.
-                              (payableAt(member)?.handle ??
-                              (deviceSupportsUpi() ? t.misc.noUpiYet : t.misc.noPaymentYet)),
-                  ]
-                    .filter(Boolean)
-                    .join(' · ') || undefined
-                }
-                leading={
-                  <PersonAvatar
-                    member={member}
-                    name={nameOf(member)}
-                    ghost={isGhost(member) || isBlockedMember(member, blockedIds)}
-                    size={LIST_TILE}
-                  />
-                }
-                onPress={() =>
-                  router.push(
-                    `/group/${groupId}/member/${member.id}${isGhost(member) && !isCompany && iAmAdmin ? '?focus=link' : ''}`,
-                  )
-                }
-                titleAccessory={
-                  <Row style={{ gap: theme.spacing.xs }}>
-                    {familiesOn && familyOf(group.data?.units, member.id) ? (
-                      <Badge label={familyOf(group.data?.units, member.id)?.name ?? ''} />
-                    ) : null}
-                    {member.role === 'manager' ? (
-                      <Badge label={t.company.manager} tone="brand" />
-                    ) : null}
-                    {member.role === 'vendor' ? (
-                      <Badge label={t.companyVendors.vendorTitle} />
-                    ) : null}
-                    {member.role === 'admin' && !isGhost(member) ? (
-                      <Badge
-                        label={t.people.admin}
-                        tone="brand"
-                        icon={(color) => (
-                          <MaterialCommunityIcons name="crown" size={12} color={color} />
-                        )}
-                      />
-                    ) : null}
+          {(claims.data ?? []).length > 0 ? (
+            <Card style={{ gap: theme.spacing.md }}>
+              <Text variant="subheading">{t.claims.requestsTitle}</Text>
+              {claimError ? <Callout tone="negative">{claimError}</Callout> : null}
+              {(claims.data ?? []).map((claim) => (
+                <View key={claim.id} style={{ gap: theme.spacing.sm }}>
+                  <Row style={{ gap: theme.spacing.md }}>
+                    <PersonAvatar name={claim.ghost_name ?? '?'} ghost />
+                    <Text variant="body" style={{ flex: 1 }}>
+                      {fill(t.claims.saysTheyAre, {
+                        who: claim.requested_name ?? claim.requester_name ?? t.misc.unnamed,
+                        name: claim.ghost_name ?? t.misc.unnamed,
+                      })}
+                    </Text>
                   </Row>
-                }
-                caption={balanceWord(
-                  ledger.balances.get(member.id) ?? 0n,
-                  member.id === ledger.myMemberId,
-                  {
-                    youAreOwed: t.youAreOwed,
-                    youOwe: t.youOwe,
-                    isOwed: t.misc.balanceIsOwed,
-                    owes: t.misc.balanceOwes,
-                    allSquare: t.tabs.allSquare,
-                  },
-                )}
-                amount={
-                  <MoneyText
-                    amount={ledger.balances.get(member.id) ?? 0n}
-                    currency={currency}
-                    locale={locale}
-                    mode="balance"
-                    direction={directionForViewer(
-                      ledger.balances.get(member.id) ?? 0n,
-                      member.id === ledger.myMemberId,
-                    )}
-                  />
-                }
-                chevron
-              />
-            ))}
-          </ListCard>
-        )}
-        {members.data && members.data.filter((member) => !member.left_at).length <= 1 && canAdd ? (
-          <EmptyCard
-            icon="people-outline"
-            title={t.people.aloneTitle}
-            helper={t.people.aloneHelper}
-            action={{
-              label: t.people.invite,
-              onPress: () => router.push(`/group/${groupId}/invite`),
-            }}
-          />
-        ) : null}
+                  <Row style={{ gap: theme.spacing.sm }}>
+                    <Button
+                      label={t.claims.approve}
+                      size="sm"
+                      disabled={decide.isPending}
+                      onPress={() => answer(claim.id, true)}
+                    />
+                    <Button
+                      label={t.claims.decline}
+                      size="sm"
+                      variant="secondary"
+                      disabled={decide.isPending}
+                      onPress={() => answer(claim.id, false)}
+                    />
+                  </Row>
+                </View>
+              ))}
+            </Card>
+          ) : null}
 
-        {/* Adding somebody, with the two doors first and the typing second.
+          {suggestion ? (
+            <Card style={{ gap: theme.spacing.sm }}>
+              <Text variant="body">
+                {fill(t.link.mergeSuggestTitle, {
+                  who: nameOf(suggestion.into),
+                  name: suggestion.placeholder.ghost_name ?? t.misc.unnamed,
+                })}
+              </Text>
+              <Row style={{ gap: theme.spacing.sm }}>
+                <Button
+                  label={t.link.mergeAction}
+                  size="sm"
+                  onPress={() =>
+                    router.push(
+                      `/group/${groupId}/member/${suggestion.placeholder.id}?merge=${suggestion.into.id}`,
+                    )
+                  }
+                />
+                <Button
+                  label={t.link.mergeSuggestNo}
+                  size="sm"
+                  variant="secondary"
+                  onPress={() =>
+                    void dismissPair(
+                      AsyncStorage,
+                      groupId,
+                      pairKey(suggestion.placeholder.id, suggestion.into.id),
+                    ).then(setDismissed)
+                  }
+                />
+              </Row>
+            </Card>
+          ) : null}
+
+          {members.isLoading ? (
+            <SkeletonList />
+          ) : (
+            <ListCard>
+              {(members.data ?? []).map((member, index) => (
+                <ListItem
+                  key={member.id}
+                  divider={index > 0}
+                  title={nameOf(member)}
+                  subtitle={
+                    [
+                      isCompany ? member.employee_id : null,
+                      isCompany && isViewer(member, profile?.id)
+                        ? // A company roster shows the address, not a payment handle.
+                          (session?.user?.email ?? undefined)
+                        : isCompany && !isBlockedMember(member, blockedIds)
+                          ? (member.invite_email ?? member.invite_phone ?? undefined) ||
+                            (isGhost(member) ? placeholderLabel(member.id) : undefined)
+                          : isGhost(member)
+                            ? placeholderLabel(member.id)
+                            : isBlockedMember(member, blockedIds)
+                              ? // A payment handle carries a name, an address or a
+                                // phone number — masked for a blocked person.
+                                deviceSupportsUpi()
+                                ? t.misc.noUpiYet
+                                : t.misc.noPaymentYet
+                              : // `payableAt`, not the legacy column alone: the rail
+                                // pair is where a handle lives now, and reading only
+                                // `vpa`/`default_vpa` told everybody on Pix, PayID or
+                                // Venmo that they had given nothing.
+                                (payableAt(member)?.handle ??
+                                (deviceSupportsUpi() ? t.misc.noUpiYet : t.misc.noPaymentYet)),
+                    ]
+                      .filter(Boolean)
+                      .join(' · ') || undefined
+                  }
+                  leading={
+                    <PersonAvatar
+                      member={member}
+                      name={nameOf(member)}
+                      ghost={isGhost(member) || isBlockedMember(member, blockedIds)}
+                      size={LIST_TILE}
+                    />
+                  }
+                  onPress={() =>
+                    router.push(
+                      `/group/${groupId}/member/${member.id}${isGhost(member) && !isCompany && iAmAdmin ? '?focus=link' : ''}`,
+                    )
+                  }
+                  titleAccessory={
+                    <Row style={{ gap: theme.spacing.xs }}>
+                      {familiesOn && familyOf(group.data?.units, member.id) ? (
+                        <Badge label={familyOf(group.data?.units, member.id)?.name ?? ''} />
+                      ) : null}
+                      {member.role === 'manager' ? (
+                        <Badge label={t.company.manager} tone="brand" />
+                      ) : null}
+                      {member.role === 'vendor' ? (
+                        <Badge label={t.companyVendors.vendorTitle} />
+                      ) : null}
+                      {member.role === 'admin' && !isGhost(member) ? (
+                        <Badge
+                          label={t.people.admin}
+                          tone="brand"
+                          icon={(color) => (
+                            <MaterialCommunityIcons name="crown" size={12} color={color} />
+                          )}
+                        />
+                      ) : null}
+                    </Row>
+                  }
+                  caption={balanceWord(
+                    ledger.balances.get(member.id) ?? 0n,
+                    member.id === ledger.myMemberId,
+                    {
+                      youAreOwed: t.youAreOwed,
+                      youOwe: t.youOwe,
+                      isOwed: t.misc.balanceIsOwed,
+                      owes: t.misc.balanceOwes,
+                      allSquare: t.tabs.allSquare,
+                    },
+                  )}
+                  amount={
+                    <MoneyText
+                      amount={ledger.balances.get(member.id) ?? 0n}
+                      currency={currency}
+                      locale={locale}
+                      mode="balance"
+                      direction={directionForViewer(
+                        ledger.balances.get(member.id) ?? 0n,
+                        member.id === ledger.myMemberId,
+                      )}
+                    />
+                  }
+                  chevron
+                />
+              ))}
+            </ListCard>
+          )}
+          {members.data &&
+          members.data.filter((member) => !member.left_at).length <= 1 &&
+          canAdd ? (
+            <EmptyCard
+              icon="people-outline"
+              title={t.people.aloneTitle}
+              helper={t.people.aloneHelper}
+              action={{
+                label: t.people.invite,
+                onPress: () => router.push(`/group/${groupId}/invite`),
+              }}
+            />
+          ) : null}
+
+          {/* Adding somebody, with the two doors first and the typing second.
             
             It used to be two bare text fields stacked on top of each other —
             neither labelled, only placeheld — with a small Add beside the first
@@ -601,316 +615,317 @@ function MembersScreen() {
             link and our QR are the same screen. A third tile pointing at the
             same place would be the second door that this app keeps deciding not
             to build. */}
-        {canAdd ? (
-          <Card style={{ gap: theme.spacing.md, padding: 14 }}>
-            <Row style={{ alignItems: 'center', gap: theme.spacing.sm }}>
-              <View style={{ flex: 1 }}>
-                <Text variant="subheading">
-                  {isCompany ? t.company.addEmployee : t.people.addSomeone}
-                </Text>
-                <Text variant="caption" tone="muted">
-                  {isCompany ? t.company.addEmployeeBody : t.people.addSomeoneBody}
-                </Text>
-              </View>
-              {isCompany ? (
-                <Image
-                  source={TEAM}
-                  accessibilityIgnoresInvertColors
-                  fadeDuration={0}
-                  style={{ width: 100, height: 62, borderRadius: 10 }}
-                />
-              ) : null}
-            </Row>
+          {canAdd ? (
+            <Card style={{ gap: theme.spacing.md, padding: 14 }}>
+              <Row style={{ alignItems: 'center', gap: theme.spacing.sm }}>
+                <View style={{ flex: 1 }}>
+                  <Text variant="subheading">
+                    {isCompany ? t.company.addEmployee : t.people.addSomeone}
+                  </Text>
+                  <Text variant="caption" tone="muted">
+                    {isCompany ? t.company.addEmployeeBody : t.people.addSomeoneBody}
+                  </Text>
+                </View>
+                {isCompany ? (
+                  <Image
+                    source={TEAM}
+                    accessibilityIgnoresInvertColors
+                    fadeDuration={0}
+                    style={{ width: 100, height: 62, borderRadius: 10 }}
+                  />
+                ) : null}
+              </Row>
 
-            <Row style={{ gap: theme.spacing.sm, alignItems: 'stretch' }}>
-              <AddTile
-                icon="people-outline"
-                label={isCompany ? t.company.fromContacts : t.people.browseContacts}
-                body={isCompany ? t.company.fromContactsBody : t.people.browseContactsBody}
-                onPress={openContactPicker}
-                tone="violet"
-              />
-              {isCompany ? (
+              <Row style={{ gap: theme.spacing.sm, alignItems: 'stretch' }}>
                 <AddTile
-                  icon="business-outline"
-                  label={t.company.fromPastCompany}
-                  body={t.company.fromPastCompanyBody}
-                  onPress={() => setPastOpen((open) => !open)}
-                  tone="blue"
-                />
-              ) : (
-                <AddTile
-                  icon="link-outline"
-                  label={t.people.shareInvite}
-                  body={t.people.shareInviteBody}
-                  onPress={() => router.push(`/group/${groupId}/invite`)}
+                  icon="people-outline"
+                  label={isCompany ? t.company.fromContacts : t.people.browseContacts}
+                  body={isCompany ? t.company.fromContactsBody : t.people.browseContactsBody}
+                  onPress={openContactPicker}
                   tone="violet"
                 />
-              )}
-            </Row>
-
-            {isCompany && pastOpen ? (
-              <View style={{ gap: theme.spacing.sm }}>
-                <Field icon="search-outline">
-                  <TextInput
-                    value={pastQuery}
-                    onChangeText={setPastQuery}
-                    placeholder={t.company.pastSearch}
-                    placeholderTextColor={theme.color.textFaint}
-                    accessibilityLabel={t.company.pastSearch}
-                    style={{
-                      flex: 1,
-                      fontSize: 16,
-                      color: theme.color.text,
-                      paddingVertical: theme.spacing.sm,
-                    }}
+                {isCompany ? (
+                  <AddTile
+                    icon="business-outline"
+                    label={t.company.fromPastCompany}
+                    body={t.company.fromPastCompanyBody}
+                    onPress={() => setPastOpen((open) => !open)}
+                    tone="blue"
                   />
-                </Field>
-                {past.isLoading ? <ActivityIndicator color={theme.color.brand} /> : null}
-                {past.isError ? (
-                  <Callout tone="negative">{t.company.pastLoadFailed}</Callout>
-                ) : null}
-                {past.data && pastShown.length === 0 ? (
-                  <Text variant="caption" tone="muted">
-                    {t.company.pastEmpty}
-                  </Text>
-                ) : null}
-                {pastShown.map((person) => {
-                  const key = person.sourceMemberIds[0]!;
-                  const on = pastPicked.has(key);
-                  return (
-                    <Pressable
-                      key={person.sourceMemberIds[0]}
-                      accessibilityRole="checkbox"
-                      accessibilityState={{ checked: on }}
-                      onPress={() =>
-                        setPastPicked((prev) => {
-                          const next = new Set(prev);
-                          if (on) next.delete(key);
-                          else next.add(key);
-                          return next;
-                        })
-                      }
-                    >
-                      <Row style={{ gap: theme.spacing.md, alignItems: 'center' }}>
-                        <PersonAvatar name={person.name} ghost />
-                        <View style={{ flex: 1 }}>
-                          <Text variant="body" numberOfLines={1}>
-                            {person.name}
-                          </Text>
-                          <Text variant="micro" tone="muted" numberOfLines={1}>
-                            {fill(t.company.pastFrom, { companies: person.companies.join(', ') })}
-                          </Text>
-                        </View>
-                        <Ionicons
-                          name={on ? 'checkbox' : 'square-outline'}
-                          size={iconSize.lg}
-                          color={on ? theme.color.brand : theme.color.textMuted}
-                        />
-                      </Row>
-                    </Pressable>
-                  );
-                })}
-                <Button
-                  label={fill(t.company.pastAddSelected, { n: String(pastPicked.size) })}
-                  disabled={pastPicked.size === 0 || addPast.isPending}
-                  onPress={addPastPicked}
-                />
-              </View>
-            ) : null}
+                ) : (
+                  <AddTile
+                    icon="link-outline"
+                    label={t.people.shareInvite}
+                    body={t.people.shareInviteBody}
+                    onPress={() => router.push(`/group/${groupId}/invite`)}
+                    tone="violet"
+                  />
+                )}
+              </Row>
 
-            {/* A rule with the alternative written into it, so the fields below
-              read as the other way rather than as the only way. */}
-            <Row style={{ alignItems: 'center', gap: theme.spacing.md }}>
-              <View style={{ flex: 1, height: 1, backgroundColor: theme.color.border }} />
-              <Text variant="micro" tone="faint">
-                {t.people.orAddManually}
-              </Text>
-              <View style={{ flex: 1, height: 1, backgroundColor: theme.color.border }} />
-            </Row>
-
-            <View style={{ gap: theme.spacing.sm }}>
-              <Field icon="person-outline">
-                <TextInput
-                  value={ghostName}
-                  onChangeText={setGhostName}
-                  placeholder={isCompany ? t.company.fullNameRequired : t.people.namePlaceholder}
-                  placeholderTextColor={theme.color.textFaint}
-                  accessibilityLabel={t.common.name}
-                  onSubmitEditing={add}
-                  returnKeyType="done"
-                  style={inputStyle}
-                />
-              </Field>
-              {isCompany ? <Helper>{t.people.namePlaceholder}</Helper> : null}
-              {isCompany ? (
-                <>
-                  <Field icon="id-card-outline">
+              {isCompany && pastOpen ? (
+                <View style={{ gap: theme.spacing.sm }}>
+                  <Field icon="search-outline">
                     <TextInput
-                      value={employeeId}
-                      onChangeText={(next) => {
-                        setEmployeeIdDraft(next);
-                        setEmployeeIdError(null);
+                      value={pastQuery}
+                      onChangeText={setPastQuery}
+                      placeholder={t.company.pastSearch}
+                      placeholderTextColor={theme.color.textFaint}
+                      accessibilityLabel={t.company.pastSearch}
+                      style={{
+                        flex: 1,
+                        fontSize: 16,
+                        color: theme.color.text,
+                        paddingVertical: theme.spacing.sm,
                       }}
-                      maxLength={EMPLOYEE_ID_MAX}
-                      autoCapitalize="none"
-                      autoCorrect={false}
-                      placeholder={t.company.employeeIdOptional}
-                      accessibilityLabel={t.company.employeeIdOptional}
-                      placeholderTextColor={theme.color.textFaint}
-                      style={inputStyle}
                     />
                   </Field>
-                  {employeeIdError ? <Callout tone="negative">{employeeIdError}</Callout> : null}
-                </>
-              ) : null}
-              {isCompany ? (
-                <>
-                  <Field icon="call-outline">
-                    <TextInput
-                      value={ghostContact}
-                      onChangeText={setGhostContact}
-                      keyboardType="phone-pad"
-                      placeholder={t.company.phoneOptional}
-                      placeholderTextColor={theme.color.textFaint}
-                      accessibilityLabel={t.company.phoneOptional}
-                      returnKeyType="next"
-                      style={inputStyle}
-                    />
-                  </Field>
-                  <Helper>{t.company.phoneHelper}</Helper>
-                  <Field icon="mail-outline">
-                    <TextInput
-                      value={ghostEmail}
-                      onChangeText={setGhostEmail}
-                      autoCapitalize="none"
-                      keyboardType="email-address"
-                      placeholder={t.company.emailOptional}
-                      placeholderTextColor={theme.color.textFaint}
-                      accessibilityLabel={t.company.emailOptional}
-                      onSubmitEditing={add}
-                      returnKeyType="done"
-                      style={inputStyle}
-                    />
-                  </Field>
-                  <Helper>{t.company.emailHelper}</Helper>
-                  {iAmAdmin && companyManagers.length > 0 ? (
-                    <View style={{ gap: theme.spacing.xs }}>
-                      <Text variant="caption" tone="muted">
-                        {t.company.reportsTo}
-                      </Text>
-                      <ChipRow
-                        wrap
-                        options={[
-                          { value: '', label: t.company.owners },
-                          ...companyManagers.map((m) => ({
-                            value: m.id as string,
-                            label: displayName(m, null, null, t.misc.someone),
-                          })),
-                        ]}
-                        value={reportsTo}
-                        onChange={setReportsTo}
-                      />
-                    </View>
+                  {past.isLoading ? <ActivityIndicator color={theme.color.brand} /> : null}
+                  {past.isError ? (
+                    <Callout tone="negative">{t.company.pastLoadFailed}</Callout>
                   ) : null}
-                  {sites.length > 0 ? (
-                    <View style={{ gap: theme.spacing.xs }}>
-                      <Text variant="caption" tone="muted">
-                        {t.company.sites}
-                      </Text>
-                      <View
-                        style={{ flexDirection: 'row', flexWrap: 'wrap', gap: theme.spacing.sm }}
+                  {past.data && pastShown.length === 0 ? (
+                    <Text variant="caption" tone="muted">
+                      {t.company.pastEmpty}
+                    </Text>
+                  ) : null}
+                  {pastShown.map((person) => {
+                    const key = person.sourceMemberIds[0]!;
+                    const on = pastPicked.has(key);
+                    return (
+                      <Pressable
+                        key={person.sourceMemberIds[0]}
+                        accessibilityRole="checkbox"
+                        accessibilityState={{ checked: on }}
+                        onPress={() =>
+                          setPastPicked((prev) => {
+                            const next = new Set(prev);
+                            if (on) next.delete(key);
+                            else next.add(key);
+                            return next;
+                          })
+                        }
                       >
-                        {sites.map((site) => {
-                          const on = siteIds.includes(site.id);
-                          return (
-                            <Chip
-                              key={site.id}
-                              label={site.name}
-                              selected={on}
-                              repeatable
-                              onPress={() =>
-                                setSiteIds((cur) =>
-                                  on ? cur.filter((id) => id !== site.id) : [...cur, site.id],
-                                )
-                              }
-                            />
-                          );
-                        })}
-                      </View>
-                    </View>
-                  ) : null}
-                </>
-              ) : (
-                <Field icon="at-outline">
+                        <Row style={{ gap: theme.spacing.md, alignItems: 'center' }}>
+                          <PersonAvatar name={person.name} ghost />
+                          <View style={{ flex: 1 }}>
+                            <Text variant="body" numberOfLines={1}>
+                              {person.name}
+                            </Text>
+                            <Text variant="micro" tone="muted" numberOfLines={1}>
+                              {fill(t.company.pastFrom, { companies: person.companies.join(', ') })}
+                            </Text>
+                          </View>
+                          <Ionicons
+                            name={on ? 'checkbox' : 'square-outline'}
+                            size={iconSize.lg}
+                            color={on ? theme.color.brand : theme.color.textMuted}
+                          />
+                        </Row>
+                      </Pressable>
+                    );
+                  })}
+                  <Button
+                    label={fill(t.company.pastAddSelected, { n: String(pastPicked.size) })}
+                    disabled={pastPicked.size === 0 || addPast.isPending}
+                    onPress={addPastPicked}
+                  />
+                </View>
+              ) : null}
+
+              {/* A rule with the alternative written into it, so the fields below
+              read as the other way rather than as the only way. */}
+              <Row style={{ alignItems: 'center', gap: theme.spacing.md }}>
+                <View style={{ flex: 1, height: 1, backgroundColor: theme.color.border }} />
+                <Text variant="micro" tone="faint">
+                  {t.people.orAddManually}
+                </Text>
+                <View style={{ flex: 1, height: 1, backgroundColor: theme.color.border }} />
+              </Row>
+
+              <View style={{ gap: theme.spacing.sm }}>
+                <Field icon="person-outline">
                   <TextInput
-                    value={ghostContact}
-                    onChangeText={setGhostContact}
-                    autoCapitalize="none"
-                    keyboardType="email-address"
-                    placeholder={t.people.contactOptional}
+                    value={ghostName}
+                    onChangeText={setGhostName}
+                    placeholder={isCompany ? t.company.fullNameRequired : t.people.namePlaceholder}
                     placeholderTextColor={theme.color.textFaint}
-                    accessibilityLabel={t.common.emailOrPhone}
+                    accessibilityLabel={t.common.name}
                     onSubmitEditing={add}
                     returnKeyType="done"
                     style={inputStyle}
                   />
                 </Field>
-              )}
-              <Row
-                style={{
-                  alignItems: 'flex-start',
-                  gap: theme.spacing.sm,
-                  padding: theme.spacing.sm,
-                  borderRadius: theme.radius.lg,
-                  backgroundColor: theme.color.brandSoft,
-                }}
-              >
-                <Ionicons
-                  name="information-circle-outline"
-                  size={iconSize.md}
-                  color={theme.color.brand}
-                />
-                <Text
-                  variant="caption"
-                  tone="muted"
-                  style={{ flex: 1, fontSize: 12, lineHeight: 16 }}
+                {isCompany ? <Helper>{t.people.namePlaceholder}</Helper> : null}
+                {isCompany ? (
+                  <>
+                    <Field icon="id-card-outline">
+                      <TextInput
+                        value={employeeId}
+                        onChangeText={(next) => {
+                          setEmployeeIdDraft(next);
+                          setEmployeeIdError(null);
+                        }}
+                        maxLength={EMPLOYEE_ID_MAX}
+                        autoCapitalize="none"
+                        autoCorrect={false}
+                        placeholder={t.company.employeeIdOptional}
+                        accessibilityLabel={t.company.employeeIdOptional}
+                        placeholderTextColor={theme.color.textFaint}
+                        style={inputStyle}
+                      />
+                    </Field>
+                    {employeeIdError ? <Callout tone="negative">{employeeIdError}</Callout> : null}
+                  </>
+                ) : null}
+                {isCompany ? (
+                  <>
+                    <Field icon="call-outline">
+                      <TextInput
+                        value={ghostContact}
+                        onChangeText={setGhostContact}
+                        keyboardType="phone-pad"
+                        placeholder={t.company.phoneOptional}
+                        placeholderTextColor={theme.color.textFaint}
+                        accessibilityLabel={t.company.phoneOptional}
+                        returnKeyType="next"
+                        style={inputStyle}
+                      />
+                    </Field>
+                    <Helper>{t.company.phoneHelper}</Helper>
+                    <Field icon="mail-outline">
+                      <TextInput
+                        value={ghostEmail}
+                        onChangeText={setGhostEmail}
+                        autoCapitalize="none"
+                        keyboardType="email-address"
+                        placeholder={t.company.emailOptional}
+                        placeholderTextColor={theme.color.textFaint}
+                        accessibilityLabel={t.company.emailOptional}
+                        onSubmitEditing={add}
+                        returnKeyType="done"
+                        style={inputStyle}
+                      />
+                    </Field>
+                    <Helper>{t.company.emailHelper}</Helper>
+                    {iAmAdmin && companyManagers.length > 0 ? (
+                      <View style={{ gap: theme.spacing.xs }}>
+                        <Text variant="caption" tone="muted">
+                          {t.company.reportsTo}
+                        </Text>
+                        <ChipRow
+                          wrap
+                          options={[
+                            { value: '', label: t.company.owners },
+                            ...companyManagers.map((m) => ({
+                              value: m.id as string,
+                              label: displayName(m, null, null, t.misc.someone),
+                            })),
+                          ]}
+                          value={reportsTo}
+                          onChange={setReportsTo}
+                        />
+                      </View>
+                    ) : null}
+                    {sites.length > 0 ? (
+                      <View style={{ gap: theme.spacing.xs }}>
+                        <Text variant="caption" tone="muted">
+                          {t.company.sites}
+                        </Text>
+                        <View
+                          style={{ flexDirection: 'row', flexWrap: 'wrap', gap: theme.spacing.sm }}
+                        >
+                          {sites.map((site) => {
+                            const on = siteIds.includes(site.id);
+                            return (
+                              <Chip
+                                key={site.id}
+                                label={site.name}
+                                selected={on}
+                                repeatable
+                                onPress={() =>
+                                  setSiteIds((cur) =>
+                                    on ? cur.filter((id) => id !== site.id) : [...cur, site.id],
+                                  )
+                                }
+                              />
+                            );
+                          })}
+                        </View>
+                      </View>
+                    ) : null}
+                  </>
+                ) : (
+                  <Field icon="at-outline">
+                    <TextInput
+                      value={ghostContact}
+                      onChangeText={setGhostContact}
+                      autoCapitalize="none"
+                      keyboardType="email-address"
+                      placeholder={t.people.contactOptional}
+                      placeholderTextColor={theme.color.textFaint}
+                      accessibilityLabel={t.common.emailOrPhone}
+                      onSubmitEditing={add}
+                      returnKeyType="done"
+                      style={inputStyle}
+                    />
+                  </Field>
+                )}
+                <Row
+                  style={{
+                    alignItems: 'flex-start',
+                    gap: theme.spacing.sm,
+                    padding: theme.spacing.sm,
+                    borderRadius: theme.radius.lg,
+                    backgroundColor: theme.color.brandSoft,
+                  }}
                 >
-                  {isCompany ? t.company.nameAloneBody : t.misc.nameAloneBody}
-                </Text>
-              </Row>
-              <Button
-                label={isCompany ? t.company.qaAddEmployee : t.people.addToGroupButton}
-                fullWidth
-                disabled={
-                  (isCompany ? !ghostName.trim() : !ghostName.trim() && !ghostContact.trim()) ||
-                  addGhost.isPending ||
-                  checkingId
-                }
-                onPress={add}
-              />
-            </View>
+                  <Ionicons
+                    name="information-circle-outline"
+                    size={iconSize.md}
+                    color={theme.color.brand}
+                  />
+                  <Text
+                    variant="caption"
+                    tone="muted"
+                    style={{ flex: 1, fontSize: 12, lineHeight: 16 }}
+                  >
+                    {isCompany ? t.company.nameAloneBody : t.misc.nameAloneBody}
+                  </Text>
+                </Row>
+                <Button
+                  label={isCompany ? t.company.qaAddEmployee : t.people.addToGroupButton}
+                  fullWidth
+                  disabled={
+                    (isCompany ? !ghostName.trim() : !ghostName.trim() && !ghostContact.trim()) ||
+                    addGhost.isPending ||
+                    checkingId
+                  }
+                  onPress={add}
+                />
+              </View>
 
-            {addGhost.isPending || adding || addPast.isPending ? (
-              <ActivityIndicator color={theme.color.brand} />
-            ) : null}
-            {error ? <Callout tone="negative">{error}</Callout> : null}
-          </Card>
-        ) : null}
+              {addGhost.isPending || adding || addPast.isPending ? (
+                <ActivityIndicator color={theme.color.brand} />
+              ) : null}
+              {error ? <Callout tone="negative">{error}</Callout> : null}
+            </Card>
+          ) : null}
 
-        {canAdd && ghosts.length > 0 ? (
-          <Row style={{ justifyContent: 'space-between' }}>
-            <Badge label={plural(locale, ghosts.length, t.people.yetToJoin)} />
-            <Text
-              variant="caption"
-              tone="brand"
-              onPress={() => router.push(`/group/${groupId}/invite`)}
-            >
-              {t.people.sendInviteLink}
-            </Text>
-          </Row>
-        ) : null}
-      </ScrollView>
+          {canAdd && ghosts.length > 0 ? (
+            <Row style={{ justifyContent: 'space-between' }}>
+              <Badge label={plural(locale, ghosts.length, t.people.yetToJoin)} />
+              <Text
+                variant="caption"
+                tone="brand"
+                onPress={() => router.push(`/group/${groupId}/invite`)}
+              >
+                {t.people.sendInviteLink}
+              </Text>
+            </Row>
+          ) : null}
+        </ScrollView>
+      </KeyboardAvoidingView>
     </Screen>
   );
 }

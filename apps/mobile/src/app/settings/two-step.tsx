@@ -7,7 +7,14 @@
 import * as Clipboard from 'expo-clipboard';
 import { useFocusEffect } from 'expo-router';
 import { useCallback, useEffect, useState } from 'react';
-import { Linking, RefreshControl, ScrollView, TextInput, View } from 'react-native';
+import {
+  KeyboardAvoidingView,
+  Linking,
+  RefreshControl,
+  ScrollView,
+  TextInput,
+  View,
+} from 'react-native';
 
 import { Button, Text, useTabBarClearance, useTheme } from '@waves/ui';
 import { totpSecondsLeft } from '@waves/core';
@@ -147,146 +154,151 @@ export default function TwoStepScreen() {
   return (
     <View style={{ flex: 1, backgroundColor: theme.color.bg }}>
       <PlainHeader title={t.twoStep.title} />
-      <ScrollView
-        style={{ flex: 1 }}
-        contentContainerStyle={{ paddingBottom: clearance }}
-        refreshControl={
-          <RefreshControl
-            refreshing={false}
-            onRefresh={() => {
-              setActed(true);
-              void check();
-            }}
-          />
-        }
-        showsVerticalScrollIndicator={false}
-      >
-        <ScenicBody>
-          {waiting ? (
-            <StandardCard style={{ gap: theme.spacing.md }}>
-              <SectionLabel icon="phone-portrait-outline">{t.twoStep.newPhoneTitle}</SectionLabel>
-              <Text variant="body" tone="muted">
-                {t.twoStep.newPhoneBody}
-              </Text>
-              {input(typed, setTyped, t.twoStep.codeLabel)}
-              <Button
-                label={t.twoStep.continue}
-                disabled={busy || typed.length !== 6}
-                onPress={() => void submitTyped()}
-              />
-              <Button
-                label={t.twoStep.checkAgain}
-                variant="secondary"
-                disabled={busy}
-                onPress={() => {
-                  setActed(true);
-                  void check();
-                }}
-              />
-            </StandardCard>
-          ) : code ? (
-            <StandardCard style={{ gap: theme.spacing.sm, alignItems: 'center' }}>
-              <SectionLabel icon="key-outline">{t.twoStep.yourCode}</SectionLabel>
-              {revealed ? (
-                <>
-                  <Text style={{ fontSize: 40, fontWeight: '800', letterSpacing: 8 }} selectable>
-                    {code}
-                  </Text>
-                  <Text variant="caption" tone="muted">
-                    {fill(t.twoStep.newCodeIn, { n: totpSecondsLeft(now) })}
-                  </Text>
-                </>
-              ) : (
-                <Button
-                  label={t.twoStep.showCode}
-                  variant="secondary"
-                  onPress={() =>
-                    void proveOwner(t.twoStep.confirmPrompt).then((ok) => setRevealed(ok))
-                  }
-                />
-              )}
-              <Text variant="caption" tone="muted" align="center">
-                {t.twoStep.codeHint}
-              </Text>
-            </StandardCard>
-          ) : result && problem(result) && (acted || result.status !== 'unavailable') ? (
-            <StandardCard style={{ gap: theme.spacing.sm }}>
-              <Text variant="body" tone="muted">
-                {problem(result)}
-              </Text>
-            </StandardCard>
-          ) : null}
-
-          {!waiting ? (
-            <StandardCard style={{ gap: theme.spacing.md }}>
-              <SectionLabel icon="apps-outline">{t.twoStep.authenticatorTitle}</SectionLabel>
-              {status.data?.hasAuthenticator && !setup ? (
+      {/* The keyboard lifts the page, as on Add vehicle, so the code field stays in view while
+          typing. */}
+      <KeyboardAvoidingView style={{ flex: 1 }} behavior="padding">
+        <ScrollView
+          keyboardDismissMode="on-drag"
+          style={{ flex: 1 }}
+          contentContainerStyle={{ paddingBottom: clearance }}
+          refreshControl={
+            <RefreshControl
+              refreshing={false}
+              onRefresh={() => {
+                setActed(true);
+                void check();
+              }}
+            />
+          }
+          showsVerticalScrollIndicator={false}
+        >
+          <ScenicBody>
+            {waiting ? (
+              <StandardCard style={{ gap: theme.spacing.md }}>
+                <SectionLabel icon="phone-portrait-outline">{t.twoStep.newPhoneTitle}</SectionLabel>
                 <Text variant="body" tone="muted">
-                  {t.twoStep.authenticatorOn}
+                  {t.twoStep.newPhoneBody}
                 </Text>
-              ) : null}
-              {setup ? (
-                <>
-                  <Text variant="body" tone="muted">
-                    {t.twoStep.authenticatorSteps}
-                  </Text>
-                  <Text selectable style={{ fontSize: 16, fontWeight: '700', letterSpacing: 1 }}>
-                    {setup.secret}
-                  </Text>
-                  <View style={{ flexDirection: 'row', gap: theme.spacing.sm }}>
-                    <View style={{ flex: 1 }}>
-                      <Button
-                        label={t.twoStep.copyKey}
-                        variant="secondary"
-                        onPress={() => {
-                          void Clipboard.setStringAsync(setup.secret);
-                          toast.show(t.twoStep.copied, 'positive');
-                        }}
-                      />
-                    </View>
-                    <View style={{ flex: 1 }}>
-                      <Button
-                        label={t.twoStep.openAuthenticator}
-                        variant="secondary"
-                        onPress={() =>
-                          void Linking.openURL(setup.uri).catch(() =>
-                            toast.show(t.twoStep.noAuthenticatorApp, 'info'),
-                          )
-                        }
-                      />
-                    </View>
-                  </View>
-                  {input(confirmCode, setConfirmCode, t.twoStep.codeLabel)}
-                  <Button
-                    label={t.twoStep.confirm}
-                    disabled={busy || confirmCode.length !== 6}
-                    onPress={() => void confirm()}
-                  />
-                  <Button
-                    label={t.common.cancel}
-                    variant="secondary"
-                    onPress={() => {
-                      setSetup(null);
-                      setConfirmCode('');
-                    }}
-                  />
-                </>
-              ) : (
+                {input(typed, setTyped, t.twoStep.codeLabel)}
                 <Button
-                  label={
-                    status.data?.hasAuthenticator
-                      ? t.twoStep.replaceAuthenticator
-                      : t.twoStep.addAuthenticator
-                  }
+                  label={t.twoStep.continue}
+                  disabled={busy || typed.length !== 6}
+                  onPress={() => void submitTyped()}
+                />
+                <Button
+                  label={t.twoStep.checkAgain}
                   variant="secondary"
                   disabled={busy}
-                  onPress={() => void begin()}
+                  onPress={() => {
+                    setActed(true);
+                    void check();
+                  }}
                 />
-              )}
-            </StandardCard>
-          ) : null}
-        </ScenicBody>
-      </ScrollView>
+              </StandardCard>
+            ) : code ? (
+              <StandardCard style={{ gap: theme.spacing.sm, alignItems: 'center' }}>
+                <SectionLabel icon="key-outline">{t.twoStep.yourCode}</SectionLabel>
+                {revealed ? (
+                  <>
+                    <Text style={{ fontSize: 40, fontWeight: '800', letterSpacing: 8 }} selectable>
+                      {code}
+                    </Text>
+                    <Text variant="caption" tone="muted">
+                      {fill(t.twoStep.newCodeIn, { n: totpSecondsLeft(now) })}
+                    </Text>
+                  </>
+                ) : (
+                  <Button
+                    label={t.twoStep.showCode}
+                    variant="secondary"
+                    onPress={() =>
+                      void proveOwner(t.twoStep.confirmPrompt).then((ok) => setRevealed(ok))
+                    }
+                  />
+                )}
+                <Text variant="caption" tone="muted" align="center">
+                  {t.twoStep.codeHint}
+                </Text>
+              </StandardCard>
+            ) : result && problem(result) && (acted || result.status !== 'unavailable') ? (
+              <StandardCard style={{ gap: theme.spacing.sm }}>
+                <Text variant="body" tone="muted">
+                  {problem(result)}
+                </Text>
+              </StandardCard>
+            ) : null}
+
+            {!waiting ? (
+              <StandardCard style={{ gap: theme.spacing.md }}>
+                <SectionLabel icon="apps-outline">{t.twoStep.authenticatorTitle}</SectionLabel>
+                {status.data?.hasAuthenticator && !setup ? (
+                  <Text variant="body" tone="muted">
+                    {t.twoStep.authenticatorOn}
+                  </Text>
+                ) : null}
+                {setup ? (
+                  <>
+                    <Text variant="body" tone="muted">
+                      {t.twoStep.authenticatorSteps}
+                    </Text>
+                    <Text selectable style={{ fontSize: 16, fontWeight: '700', letterSpacing: 1 }}>
+                      {setup.secret}
+                    </Text>
+                    <View style={{ flexDirection: 'row', gap: theme.spacing.sm }}>
+                      <View style={{ flex: 1 }}>
+                        <Button
+                          label={t.twoStep.copyKey}
+                          variant="secondary"
+                          onPress={() => {
+                            void Clipboard.setStringAsync(setup.secret);
+                            toast.show(t.twoStep.copied, 'positive');
+                          }}
+                        />
+                      </View>
+                      <View style={{ flex: 1 }}>
+                        <Button
+                          label={t.twoStep.openAuthenticator}
+                          variant="secondary"
+                          onPress={() =>
+                            void Linking.openURL(setup.uri).catch(() =>
+                              toast.show(t.twoStep.noAuthenticatorApp, 'info'),
+                            )
+                          }
+                        />
+                      </View>
+                    </View>
+                    {input(confirmCode, setConfirmCode, t.twoStep.codeLabel)}
+                    <Button
+                      label={t.twoStep.confirm}
+                      disabled={busy || confirmCode.length !== 6}
+                      onPress={() => void confirm()}
+                    />
+                    <Button
+                      label={t.common.cancel}
+                      variant="secondary"
+                      onPress={() => {
+                        setSetup(null);
+                        setConfirmCode('');
+                      }}
+                    />
+                  </>
+                ) : (
+                  <Button
+                    label={
+                      status.data?.hasAuthenticator
+                        ? t.twoStep.replaceAuthenticator
+                        : t.twoStep.addAuthenticator
+                    }
+                    variant="secondary"
+                    disabled={busy}
+                    onPress={() => void begin()}
+                  />
+                )}
+              </StandardCard>
+            ) : null}
+          </ScenicBody>
+        </ScrollView>
+      </KeyboardAvoidingView>
     </View>
   );
 }

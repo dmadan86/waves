@@ -18,7 +18,14 @@ import { ownRailHint } from '@/lib/ownRailHint';
 import { useTabBarStandDown } from '@/lib/useTabBarStandDown';
 import { useState } from 'react';
 import Ionicons from '@expo/vector-icons/Ionicons';
-import { ActivityIndicator, Pressable, ScrollView, TextInput, View } from 'react-native';
+import {
+  ActivityIndicator,
+  KeyboardAvoidingView,
+  Pressable,
+  ScrollView,
+  TextInput,
+  View,
+} from 'react-native';
 
 import {
   countryFlag,
@@ -163,224 +170,229 @@ function PayingForm() {
         subtitle={t.receiving.subtitle}
         trailing={<WalletArt symbol={currencySymbol(currency)} />}
       />
-      <ScrollView
-        style={{ flex: 1 }}
-        contentContainerStyle={{
-          paddingHorizontal: theme.spacing.lg,
-          paddingBottom: clearance,
-          gap: theme.spacing.md,
-        }}
-        showsVerticalScrollIndicator={false}
-        keyboardShouldPersistTaps="handled"
-      >
-        {/* The country decides which rails exist below, so it sits above them
+      {/* The keyboard lifts the page, as on Add vehicle, so the field being typed in stays in view.
+       */}
+      <KeyboardAvoidingView style={{ flex: 1 }} behavior="padding">
+        <ScrollView
+          style={{ flex: 1 }}
+          contentContainerStyle={{
+            paddingHorizontal: theme.spacing.lg,
+            paddingBottom: clearance,
+            gap: theme.spacing.md,
+          }}
+          showsVerticalScrollIndicator={false}
+          keyboardShouldPersistTaps="handled"
+          keyboardDismissMode="on-drag"
+        >
+          {/* The country decides which rails exist below, so it sits above them
             and is changeable here — the device guess is only a start. */}
-        <Card style={{ padding: theme.spacing.md }}>
-          <Row style={{ alignItems: 'center', gap: theme.spacing.md }}>
-            <View
-              style={{
-                width: 56,
-                height: 42,
-                borderRadius: 10,
-                overflow: 'hidden',
-                alignItems: 'center',
-                justifyContent: 'center',
-                backgroundColor: theme.color.surfaceMuted,
-              }}
-            >
-              <Text style={{ fontSize: 34, lineHeight: 42 }}>{countryFlag(country) ?? '🌐'}</Text>
-            </View>
-            <View style={{ flex: 1, minWidth: 0, gap: 1 }}>
-              <Text variant="caption" tone="muted">
-                {t.pickers.country}
-              </Text>
-              <Text variant="body" numberOfLines={1} style={{ fontWeight: '700' }}>
-                {country ? (countryName(country) ?? country) : t.pickers.notSet}
-              </Text>
-              {settles ? (
-                <Text variant="caption" tone="muted" numberOfLines={1}>
-                  {t.receiving.settlesWith.replace('{rails}', settles)}
+          <Card style={{ padding: theme.spacing.md }}>
+            <Row style={{ alignItems: 'center', gap: theme.spacing.md }}>
+              <View
+                style={{
+                  width: 56,
+                  height: 42,
+                  borderRadius: 10,
+                  overflow: 'hidden',
+                  alignItems: 'center',
+                  justifyContent: 'center',
+                  backgroundColor: theme.color.surfaceMuted,
+                }}
+              >
+                <Text style={{ fontSize: 34, lineHeight: 42 }}>{countryFlag(country) ?? '🌐'}</Text>
+              </View>
+              <View style={{ flex: 1, minWidth: 0, gap: 1 }}>
+                <Text variant="caption" tone="muted">
+                  {t.pickers.country}
                 </Text>
-              ) : null}
-            </View>
-            <Pressable
-              accessibilityRole="button"
-              accessibilityLabel={`${t.receiving.change}: ${t.pickers.country}`}
-              onPress={openCountry}
-              hitSlop={6}
-              style={({ pressed }) => ({
-                flexDirection: 'row',
-                alignItems: 'center',
-                gap: 2,
-                height: 36,
-                paddingStart: theme.spacing.md,
-                paddingEnd: theme.spacing.sm,
-                borderRadius: 12,
-                borderWidth: 1,
-                borderColor: theme.color.border,
-                opacity: pressed ? 0.6 : 1,
-              })}
-            >
-              <Text variant="caption" style={{ fontWeight: '600' }}>
-                {t.receiving.change}
+                <Text variant="body" numberOfLines={1} style={{ fontWeight: '700' }}>
+                  {country ? (countryName(country) ?? country) : t.pickers.notSet}
+                </Text>
+                {settles ? (
+                  <Text variant="caption" tone="muted" numberOfLines={1}>
+                    {t.receiving.settlesWith.replace('{rails}', settles)}
+                  </Text>
+                ) : null}
+              </View>
+              <Pressable
+                accessibilityRole="button"
+                accessibilityLabel={`${t.receiving.change}: ${t.pickers.country}`}
+                onPress={openCountry}
+                hitSlop={6}
+                style={({ pressed }) => ({
+                  flexDirection: 'row',
+                  alignItems: 'center',
+                  gap: 2,
+                  height: 36,
+                  paddingStart: theme.spacing.md,
+                  paddingEnd: theme.spacing.sm,
+                  borderRadius: 12,
+                  borderWidth: 1,
+                  borderColor: theme.color.border,
+                  opacity: pressed ? 0.6 : 1,
+                })}
+              >
+                <Text variant="caption" style={{ fontWeight: '600' }}>
+                  {t.receiving.change}
+                </Text>
+                <Ionicons
+                  name={directionalIcon('chevron-forward')}
+                  size={iconSize.sm}
+                  color={theme.color.textMuted}
+                />
+              </Pressable>
+            </Row>
+          </Card>
+
+          <Card style={{ padding: theme.spacing.md, gap: theme.spacing.md }}>
+            <View style={{ gap: 2 }}>
+              <Text variant="subheading">{t.account.howPeoplePayYou}</Text>
+              <Text variant="caption" tone="muted">
+                {t.receiving.howSub}
               </Text>
-              <Ionicons
-                name={directionalIcon('chevron-forward')}
-                size={iconSize.sm}
-                color={theme.color.textMuted}
-              />
-            </Pressable>
-          </Row>
-        </Card>
+            </View>
 
-        <Card style={{ padding: theme.spacing.md, gap: theme.spacing.md }}>
-          <View style={{ gap: 2 }}>
-            <Text variant="subheading">{t.account.howPeoplePayYou}</Text>
-            <Text variant="caption" tone="muted">
-              {t.receiving.howSub}
-            </Text>
-          </View>
+            {/* Three equal tiles per row; wrapping keeps every option visible. */}
+            <View
+              onLayout={(event) => setRailGridWidth(event.nativeEvent.layout.width)}
+              style={{ flexDirection: 'row', flexWrap: 'wrap', gap: theme.spacing.sm }}
+            >
+              {rails.map((entry) => {
+                const selected = entry.id === rail;
+                const label = entry.id === 'other' ? t.receiving.other : entry.label;
+                return (
+                  <Pressable
+                    key={entry.id}
+                    accessibilityRole="radio"
+                    accessibilityState={{ selected }}
+                    accessibilityLabel={label}
+                    onPress={() => setRail(entry.id)}
+                    style={({ pressed }) => ({
+                      width:
+                        railGridWidth > 0 ? tileWidth(railGridWidth, theme.spacing.sm, 3) : '31%',
+                      height: 80,
+                      alignItems: 'center',
+                      justifyContent: 'center',
+                      gap: 4,
+                      borderRadius: 12,
+                      borderWidth: selected ? 1.5 : 1,
+                      borderColor: selected ? theme.color.brand : theme.color.border,
+                      backgroundColor: selected ? theme.color.brandSoft : theme.color.surface,
+                      opacity: pressed ? 0.7 : 1,
+                    })}
+                  >
+                    <Ionicons
+                      name={entry.icon as keyof typeof Ionicons.glyphMap}
+                      size={iconSize.lg}
+                      color={selected ? theme.color.brand : theme.color.text}
+                    />
+                    <Text
+                      variant="caption"
+                      numberOfLines={2}
+                      style={{
+                        paddingHorizontal: 4,
+                        fontWeight: selected ? '700' : '500',
+                        color: selected ? theme.color.brand : theme.color.text,
+                        textAlign: 'center',
+                      }}
+                    >
+                      {label}
+                    </Text>
+                  </Pressable>
+                );
+              })}
+            </View>
 
-          {/* Three equal tiles per row; wrapping keeps every option visible. */}
-          <View
-            onLayout={(event) => setRailGridWidth(event.nativeEvent.layout.width)}
-            style={{ flexDirection: 'row', flexWrap: 'wrap', gap: theme.spacing.sm }}
-          >
-            {rails.map((entry) => {
-              const selected = entry.id === rail;
-              const label = entry.id === 'other' ? t.receiving.other : entry.label;
-              return (
-                <Pressable
-                  key={entry.id}
-                  accessibilityRole="radio"
-                  accessibilityState={{ selected }}
-                  accessibilityLabel={label}
-                  onPress={() => setRail(entry.id)}
-                  style={({ pressed }) => ({
-                    width:
-                      railGridWidth > 0 ? tileWidth(railGridWidth, theme.spacing.sm, 3) : '31%',
-                    height: 80,
+            {railInfo && railInfo.handle !== 'none' ? (
+              <StandardCard style={{ gap: theme.spacing.sm }}>
+                <Text variant="body" style={{ fontWeight: '700' }}>
+                  {t.account.yourRailDetails.replace('{rail}', railInfo.label)}
+                </Text>
+                <Row
+                  style={{
                     alignItems: 'center',
-                    justifyContent: 'center',
-                    gap: 4,
+                    gap: theme.spacing.sm,
+                    height: 48,
+                    paddingHorizontal: theme.spacing.md,
                     borderRadius: 12,
-                    borderWidth: selected ? 1.5 : 1,
-                    borderColor: selected ? theme.color.brand : theme.color.border,
-                    backgroundColor: selected ? theme.color.brandSoft : theme.color.surface,
-                    opacity: pressed ? 0.7 : 1,
-                  })}
+                    borderWidth: 1,
+                    borderColor: handleValid ? theme.color.border : theme.color.negative,
+                    backgroundColor: theme.color.surface,
+                  }}
                 >
+                  <TextInput
+                    value={handle}
+                    onChangeText={setHandle}
+                    autoCapitalize="none"
+                    autoCorrect={false}
+                    accessibilityLabel={t.account.yourRailDetails.replace('{rail}', railInfo.label)}
+                    placeholder={ownRailHint(railInfo.handleHint)}
+                    placeholderTextColor={theme.color.textFaint}
+                    style={{
+                      flex: 1,
+                      fontSize: 16,
+                      fontWeight: '600',
+                      color: handleValid ? theme.color.text : theme.color.negative,
+                      paddingVertical: 0,
+                    }}
+                  />
+                  {/* A tick once the handle reads right, a mark when it does not;
+                    nothing while the field is empty. */}
+                  {trimmed !== '' ? (
+                    <Ionicons
+                      name={handleValid ? 'checkmark-circle' : 'alert-circle'}
+                      size={iconSize.lg}
+                      color={handleValid ? theme.color.positive : theme.color.negative}
+                    />
+                  ) : null}
+                </Row>
+                <Row style={{ alignItems: 'flex-start', gap: theme.spacing.sm }}>
                   <Ionicons
-                    name={entry.icon as keyof typeof Ionicons.glyphMap}
-                    size={iconSize.lg}
-                    color={selected ? theme.color.brand : theme.color.text}
+                    name={handleValid ? 'shield-checkmark' : 'alert-circle-outline'}
+                    size={iconSize.md}
+                    color={handleValid ? theme.color.brand : theme.color.negative}
                   />
                   <Text
                     variant="caption"
-                    numberOfLines={2}
-                    style={{
-                      paddingHorizontal: 4,
-                      fontWeight: selected ? '700' : '500',
-                      color: selected ? theme.color.brand : theme.color.text,
-                      textAlign: 'center',
-                    }}
+                    tone={handleValid ? 'muted' : 'negative'}
+                    style={{ flex: 1 }}
                   >
-                    {label}
+                    {!handleValid
+                      ? t.account.handleWrong.replace(
+                          '{hint}',
+                          ownRailHint(railInfo.handleHint).toLowerCase(),
+                        )
+                      : railInfo.link
+                        ? t.account.railLinkNote
+                        : t.account.railManualNote}
                   </Text>
-                </Pressable>
-              );
-            })}
-          </View>
-
-          {railInfo && railInfo.handle !== 'none' ? (
-            <StandardCard style={{ gap: theme.spacing.sm }}>
-              <Text variant="body" style={{ fontWeight: '700' }}>
-                {t.account.yourRailDetails.replace('{rail}', railInfo.label)}
+                </Row>
+              </StandardCard>
+            ) : (
+              <Text variant="caption" tone="muted">
+                {t.account.nothingToAdd}
               </Text>
-              <Row
-                style={{
-                  alignItems: 'center',
-                  gap: theme.spacing.sm,
-                  height: 48,
-                  paddingHorizontal: theme.spacing.md,
-                  borderRadius: 12,
-                  borderWidth: 1,
-                  borderColor: handleValid ? theme.color.border : theme.color.negative,
-                  backgroundColor: theme.color.surface,
-                }}
-              >
-                <TextInput
-                  value={handle}
-                  onChangeText={setHandle}
-                  autoCapitalize="none"
-                  autoCorrect={false}
-                  accessibilityLabel={t.account.yourRailDetails.replace('{rail}', railInfo.label)}
-                  placeholder={ownRailHint(railInfo.handleHint)}
-                  placeholderTextColor={theme.color.textFaint}
-                  style={{
-                    flex: 1,
-                    fontSize: 16,
-                    fontWeight: '600',
-                    color: handleValid ? theme.color.text : theme.color.negative,
-                    paddingVertical: 0,
-                  }}
-                />
-                {/* A tick once the handle reads right, a mark when it does not;
-                    nothing while the field is empty. */}
-                {trimmed !== '' ? (
-                  <Ionicons
-                    name={handleValid ? 'checkmark-circle' : 'alert-circle'}
-                    size={iconSize.lg}
-                    color={handleValid ? theme.color.positive : theme.color.negative}
-                  />
-                ) : null}
-              </Row>
-              <Row style={{ alignItems: 'flex-start', gap: theme.spacing.sm }}>
-                <Ionicons
-                  name={handleValid ? 'shield-checkmark' : 'alert-circle-outline'}
-                  size={iconSize.md}
-                  color={handleValid ? theme.color.brand : theme.color.negative}
-                />
-                <Text
-                  variant="caption"
-                  tone={handleValid ? 'muted' : 'negative'}
-                  style={{ flex: 1 }}
-                >
-                  {!handleValid
-                    ? t.account.handleWrong.replace(
-                        '{hint}',
-                        ownRailHint(railInfo.handleHint).toLowerCase(),
-                      )
-                    : railInfo.link
-                      ? t.account.railLinkNote
-                      : t.account.railManualNote}
-                </Text>
-              </Row>
-            </StandardCard>
-          ) : (
-            <Text variant="caption" tone="muted">
-              {t.account.nothingToAdd}
-            </Text>
-          )}
+            )}
 
-          <Button
-            label={t.common.save}
-            size="lg"
-            fullWidth
-            disabled={!dirty || !handleValid}
-            onPress={() => void save()}
-          />
-          {status ? (
-            <Text
-              variant="caption"
-              align="center"
-              tone={status === t.account.saved ? 'positive' : 'negative'}
-            >
-              {status}
-            </Text>
-          ) : null}
-        </Card>
-      </ScrollView>
+            <Button
+              label={t.common.save}
+              size="lg"
+              fullWidth
+              disabled={!dirty || !handleValid}
+              onPress={() => void save()}
+            />
+            {status ? (
+              <Text
+                variant="caption"
+                align="center"
+                tone={status === t.account.saved ? 'positive' : 'negative'}
+              >
+                {status}
+              </Text>
+            ) : null}
+          </Card>
+        </ScrollView>
+      </KeyboardAvoidingView>
     </Screen>
   );
 }

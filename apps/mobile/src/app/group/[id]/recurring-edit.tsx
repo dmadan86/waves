@@ -16,7 +16,14 @@
 import { useMemo, useState } from 'react';
 import DateTimePicker, { DateTimePickerAndroid } from '@/components/standard/DatePicker';
 import { useLocalSearchParams } from 'expo-router';
-import { Platform, Pressable, ScrollView, TextInput, View } from 'react-native';
+import {
+  KeyboardAvoidingView,
+  Platform,
+  Pressable,
+  ScrollView,
+  TextInput,
+  View,
+} from 'react-native';
 
 import {
   editFromRule,
@@ -221,176 +228,183 @@ function EditForm({ groupId, ruleId }: { groupId: string; ruleId: string }) {
     <Screen edges={[]}>
       <PlainHeader title={r.editTitle} />
 
-      <ScrollView
-        keyboardShouldPersistTaps="handled"
-        contentContainerStyle={{
-          paddingHorizontal: theme.spacing.xl,
-          paddingBottom: clearance,
-          gap: theme.spacing.md,
-        }}
-        showsVerticalScrollIndicator={false}
-      >
-        <Text variant="micro" tone="muted" align="center">
-          {r.editHint}
-        </Text>
-
-        <DescriptionField
-          value={state.description}
-          onChange={(description) => setState((current) => ({ ...current, description }))}
-          placeholder={t.expense.descriptionPlaceholder}
-          accessibilityLabel={t.description}
-          card
-        />
-
-        <Card style={{ gap: theme.spacing.xs }}>
-          <AmountField
-            currency={state.currency as CurrencyCode}
-            value={state.amount}
-            size="compact"
-            framed
-            onChange={(amount) =>
-              setState((current) => {
-                const only = current.payers.size === 1 ? [...current.payers.keys()][0] : undefined;
-                return {
-                  ...current,
-                  amount,
-                  payers: only ? new Map([[only, amount]]) : current.payers,
-                };
-              })
-            }
-          />
-          <Text variant="micro" tone="muted">
-            {fill(r.currencyNote, { currency: state.currency })}
+      {/* The keyboard lifts the form, as on Add vehicle, so the field being typed in stays in view.
+       */}
+      <KeyboardAvoidingView style={{ flex: 1 }} behavior="padding">
+        <ScrollView
+          style={{ flex: 1 }}
+          keyboardShouldPersistTaps="handled"
+          keyboardDismissMode="on-drag"
+          contentContainerStyle={{
+            paddingHorizontal: theme.spacing.xl,
+            paddingBottom: clearance,
+            gap: theme.spacing.md,
+          }}
+          showsVerticalScrollIndicator={false}
+        >
+          <Text variant="micro" tone="muted" align="center">
+            {r.editHint}
           </Text>
-        </Card>
 
-        <DetailRows>
-          <CategoryRow
-            value={state.category}
-            meta={state.categoryMeta}
-            dense
-            onPress={() => setPicking('category')}
+          <DescriptionField
+            value={state.description}
+            onChange={(description) => setState((current) => ({ ...current, description }))}
+            placeholder={t.expense.descriptionPlaceholder}
+            accessibilityLabel={t.description}
+            card
           />
-          <DetailRow
-            icon="wallet-outline"
-            dense
-            label={t.paidBy}
-            value={payerNames.join(', ') || t.paidBy}
-            onPress={() => setPicking('payer')}
-          />
-        </DetailRows>
-        {state.payers.size > 1 ? (
-          <Text variant="micro" tone="muted">
-            {r.severalPayers}
-          </Text>
-        ) : null}
 
-        {editableSplit ? (
-          <Card style={{ gap: theme.spacing.md }}>
-            <Text variant="caption" tone="muted">
-              {t.expense.detailSplit}
-            </Text>
-            <SplitKindChips
-              value={state.splitKind}
-              onChange={(splitKind) => setState((current) => ({ ...current, splitKind }))}
-            />
-            <SplitParticipants
-              members={live}
-              viewerId={viewerId}
-              participants={state.participants}
-              onToggle={(memberId) =>
-                setState((current) => ({
-                  ...current,
-                  participants: current.participants.includes(memberId)
-                    ? current.participants.filter((existing) => existing !== memberId)
-                    : [...current.participants, memberId],
-                }))
+          <Card style={{ gap: theme.spacing.xs }}>
+            <AmountField
+              currency={state.currency as CurrencyCode}
+              value={state.amount}
+              size="compact"
+              framed
+              onChange={(amount) =>
+                setState((current) => {
+                  const only =
+                    current.payers.size === 1 ? [...current.payers.keys()][0] : undefined;
+                  return {
+                    ...current,
+                    amount,
+                    payers: only ? new Map([[only, amount]]) : current.payers,
+                  };
+                })
               }
-              splitKind={state.splitKind}
-              entries={entriesFor(state)}
-              onEntryChange={setEntry}
-              currency={state.currency}
-              amount={state.amount}
-              lineAmount={(memberId) => lineAmountFor(memberId, preview, state)}
-              splitIssue={splitIssue}
+            />
+            <Text variant="micro" tone="muted">
+              {fill(r.currencyNote, { currency: state.currency })}
+            </Text>
+          </Card>
+
+          <DetailRows>
+            <CategoryRow
+              value={state.category}
+              meta={state.categoryMeta}
+              dense
+              onPress={() => setPicking('category')}
+            />
+            <DetailRow
+              icon="wallet-outline"
+              dense
+              label={t.paidBy}
+              value={payerNames.join(', ') || t.paidBy}
+              onPress={() => setPicking('payer')}
+            />
+          </DetailRows>
+          {state.payers.size > 1 ? (
+            <Text variant="micro" tone="muted">
+              {r.severalPayers}
+            </Text>
+          ) : null}
+
+          {editableSplit ? (
+            <Card style={{ gap: theme.spacing.md }}>
+              <Text variant="caption" tone="muted">
+                {t.expense.detailSplit}
+              </Text>
+              <SplitKindChips
+                value={state.splitKind}
+                onChange={(splitKind) => setState((current) => ({ ...current, splitKind }))}
+              />
+              <SplitParticipants
+                members={live}
+                viewerId={viewerId}
+                participants={state.participants}
+                onToggle={(memberId) =>
+                  setState((current) => ({
+                    ...current,
+                    participants: current.participants.includes(memberId)
+                      ? current.participants.filter((existing) => existing !== memberId)
+                      : [...current.participants, memberId],
+                  }))
+                }
+                splitKind={state.splitKind}
+                entries={entriesFor(state)}
+                onEntryChange={setEntry}
+                currency={state.currency}
+                amount={state.amount}
+                lineAmount={(memberId) => lineAmountFor(memberId, preview, state)}
+                splitIssue={splitIssue}
+              />
+            </Card>
+          ) : (
+            <Text variant="micro" tone="muted">
+              {pool ? t.household.splitThisOneHint : r.splitKept}
+            </Text>
+          )}
+
+          <Card style={{ gap: theme.spacing.md }}>
+            <DetailRow
+              icon="repeat"
+              dense
+              label={r.repeat}
+              value={frequencyLabel(t, when.frequency, when.interval ?? 2)}
+              onPress={() => setPicking('repeat')}
+            />
+            {when.frequency === Frequency.TwiceAMonth ? (
+              <DayStepper
+                label={t.personal.secondDay}
+                value={when.secondDay ?? 15}
+                min={1}
+                max={31}
+                onChange={(secondDay) => setWhen((current) => ({ ...current, secondDay }))}
+              />
+            ) : null}
+            {when.frequency === Frequency.EveryNMonths ? (
+              <DayStepper
+                label={t.personal.everyNMonths}
+                value={when.interval ?? 2}
+                min={2}
+                max={24}
+                onChange={(interval) => setWhen((current) => ({ ...current, interval }))}
+              />
+            ) : null}
+            {dateRow(r.nextOn, when.anchorDate, (anchorDate) =>
+              setWhen((current) => ({ ...current, anchorDate })),
+            )}
+            {dateRow(r.ends, when.endDate ?? null, (endDate) =>
+              setWhen((current) => ({ ...current, endDate })),
+            )}
+            {when.endDate ? (
+              <Pressable
+                accessibilityRole="button"
+                onPress={() => setWhen((current) => ({ ...current, endDate: null }))}
+              >
+                <Text variant="caption" tone="brand">
+                  {r.endsNever}
+                </Text>
+              </Pressable>
+            ) : null}
+          </Card>
+
+          <Card>
+            <Text variant="micro" tone="muted">
+              {r.notesLabel}
+            </Text>
+            <TextInput
+              value={notes}
+              onChangeText={setNotes}
+              multiline
+              maxLength={500}
+              accessibilityLabel={r.notesLabel}
+              style={{ color: theme.color.text, fontSize: 16, minHeight: 40 }}
             />
           </Card>
-        ) : (
-          <Text variant="micro" tone="muted">
-            {pool ? t.household.splitThisOneHint : r.splitKept}
-          </Text>
-        )}
 
-        <Card style={{ gap: theme.spacing.md }}>
-          <DetailRow
-            icon="repeat"
-            dense
-            label={r.repeat}
-            value={frequencyLabel(t, when.frequency, when.interval ?? 2)}
-            onPress={() => setPicking('repeat')}
+          {message ? (
+            <Text variant="micro" tone="negative" accessibilityRole="alert">
+              {message}
+            </Text>
+          ) : null}
+          {error ? <Callout tone="negative">{error}</Callout> : null}
+          <Button
+            label={r.save}
+            disabled={problem !== null || update.isPending}
+            onPress={() => void save()}
           />
-          {when.frequency === Frequency.TwiceAMonth ? (
-            <DayStepper
-              label={t.personal.secondDay}
-              value={when.secondDay ?? 15}
-              min={1}
-              max={31}
-              onChange={(secondDay) => setWhen((current) => ({ ...current, secondDay }))}
-            />
-          ) : null}
-          {when.frequency === Frequency.EveryNMonths ? (
-            <DayStepper
-              label={t.personal.everyNMonths}
-              value={when.interval ?? 2}
-              min={2}
-              max={24}
-              onChange={(interval) => setWhen((current) => ({ ...current, interval }))}
-            />
-          ) : null}
-          {dateRow(r.nextOn, when.anchorDate, (anchorDate) =>
-            setWhen((current) => ({ ...current, anchorDate })),
-          )}
-          {dateRow(r.ends, when.endDate ?? null, (endDate) =>
-            setWhen((current) => ({ ...current, endDate })),
-          )}
-          {when.endDate ? (
-            <Pressable
-              accessibilityRole="button"
-              onPress={() => setWhen((current) => ({ ...current, endDate: null }))}
-            >
-              <Text variant="caption" tone="brand">
-                {r.endsNever}
-              </Text>
-            </Pressable>
-          ) : null}
-        </Card>
-
-        <Card>
-          <Text variant="micro" tone="muted">
-            {r.notesLabel}
-          </Text>
-          <TextInput
-            value={notes}
-            onChangeText={setNotes}
-            multiline
-            maxLength={500}
-            accessibilityLabel={r.notesLabel}
-            style={{ color: theme.color.text, fontSize: 16, minHeight: 40 }}
-          />
-        </Card>
-
-        {message ? (
-          <Text variant="micro" tone="negative" accessibilityRole="alert">
-            {message}
-          </Text>
-        ) : null}
-        {error ? <Callout tone="negative">{error}</Callout> : null}
-        <Button
-          label={r.save}
-          disabled={problem !== null || update.isPending}
-          onPress={() => void save()}
-        />
-      </ScrollView>
+        </ScrollView>
+      </KeyboardAvoidingView>
 
       {picking === 'category' ? (
         <CategorySheet
