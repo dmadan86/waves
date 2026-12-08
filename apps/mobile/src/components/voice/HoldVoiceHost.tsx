@@ -66,6 +66,7 @@ import { agentFailureOf } from '@/lib/voiceAgentPure';
 import { useVoiceConsent } from '@/lib/voiceConsentStore';
 import { voiceSaveCurrency } from '@/lib/voiceCurrency';
 import { heardCaptureInput, leftoverCaptureInput, worthFiling } from '@/lib/voiceDraftPure';
+import { issueLinkNonce } from '@/lib/voiceLinkTrustPure';
 import { voiceSaveDecision } from '@/lib/voiceReviewDecision';
 import {
   parseVoiceExpenses,
@@ -448,10 +449,9 @@ export function HoldVoiceHost({ mode, groupId, personal, onFinished }: HoldVoice
     // particular, never let the local parser or agent write payer, split, or
     // destination details before the reader has seen them.
     if (voiceSaveDecision(true) === 'review') {
-      router.push({
-        pathname: '/voice',
-        params: { ...launchParams, heard: transcript, hn: randomUUID() },
-      });
+      const hn = randomUUID();
+      issueLinkNonce(hn);
+      router.push({ pathname: '/voice', params: { ...launchParams, heard: transcript, hn } });
       return [];
     }
     // Never lost: the sentence is a draft before anything is understood.
