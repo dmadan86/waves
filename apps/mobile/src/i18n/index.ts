@@ -2666,9 +2666,9 @@ export interface UiStrings {
     attendanceMarkFirst: string;
     wagesSelected: string;
     /** Confirm before recording a wage run. {n} people, {amount} total. */
-    wagesConfirmTitle: string;
+    wagesConfirmTitle: PluralForms;
     /** Under the confirm, when the status filter hides people who are left out. */
-    wagesConfirmHidden: string;
+    wagesConfirmHidden: PluralForms;
     wagesProgress: string;
     wagesPartial: string;
     wagesTotalPayout: string;
@@ -12516,8 +12516,11 @@ const en: UiStrings = {
     attendanceOtTag: '+{ot} h OT',
     attendanceMarkFirst: 'Mark present or half day first',
     wagesSelected: '{n} selected',
-    wagesConfirmTitle: 'Pay {n} people {amount}?',
-    wagesConfirmHidden: '{n} people hidden by the filter are not included.',
+    wagesConfirmTitle: { one: 'Pay {n} person {amount}?', other: 'Pay {n} people {amount}?' },
+    wagesConfirmHidden: {
+      one: '{n} person hidden by the filter is not included.',
+      other: '{n} people hidden by the filter are not included.',
+    },
     wagesProgress: 'Paying {n} of {total}…',
     wagesPartial: '{paid} paid. {left} still unpaid: {names}. Tap Pay to send the rest.',
     wagesTotalPayout: 'Total payout',
@@ -21776,8 +21779,8 @@ const ta: UiStrings = {
     attendanceOtTag: '+{ot} மணி கூ.நே',
     attendanceMarkFirst: 'முதலில் வந்தார் அல்லது அரை நாள் குறிக்கவும்',
     wagesSelected: '{n} தேர்வு',
-    wagesConfirmTitle: '{n} பேருக்கு {amount} செலுத்தவா?',
-    wagesConfirmHidden: 'வடிகட்டியால் மறைந்த {n} பேர் சேர்க்கப்படவில்லை.',
+    wagesConfirmTitle: { other: '{n} பேருக்கு {amount} செலுத்தவா?' },
+    wagesConfirmHidden: { other: 'வடிகட்டியால் மறைந்த {n} பேர் சேர்க்கப்படவில்லை.' },
     wagesProgress: '{total}-ல் {n} செலுத்துகிறது…',
     wagesPartial:
       '{paid} பேருக்கு செலுத்தப்பட்டது. {left} பேர் இன்னும் செலுத்தப்படவில்லை: {names}. மீதியை அனுப்ப செலுத்து என்பதைத் தட்டுங்கள்.',
@@ -31084,8 +31087,11 @@ const hi: UiStrings = {
     attendanceOtTag: '+{ot} घंटे ओटी',
     attendanceMarkFirst: 'पहले उपस्थित या आधा दिन चुनें',
     wagesSelected: '{n} चुने गए',
-    wagesConfirmTitle: '{n} लोगों को {amount} दें?',
-    wagesConfirmHidden: 'फ़िल्टर से छिपे {n} लोग शामिल नहीं हैं।',
+    wagesConfirmTitle: { one: '{n} व्यक्ति को {amount} दें?', other: '{n} लोगों को {amount} दें?' },
+    wagesConfirmHidden: {
+      one: 'फ़िल्टर से छिपा {n} व्यक्ति शामिल नहीं है।',
+      other: 'फ़िल्टर से छिपे {n} लोग शामिल नहीं हैं।',
+    },
     wagesProgress: '{total} में से {n} का भुगतान हो रहा है…',
     wagesPartial: '{paid} को भुगतान हुआ। {left} का भुगतान बाकी है: {names}। बाकी भेजने के लिए भुगतान दबाएँ।',
     wagesTotalPayout: 'कुल भुगतान',
@@ -40407,8 +40413,18 @@ const ar: UiStrings = {
     attendanceOtTag: '+{ot} س إضافية',
     attendanceMarkFirst: 'علّم حاضرًا أو نصف يوم أولًا',
     wagesSelected: '{n} محدد',
-    wagesConfirmTitle: 'دفع {amount} إلى {n} أشخاص؟',
-    wagesConfirmHidden: '{n} أشخاص مخفيون بالفلتر غير مشمولين.',
+    wagesConfirmTitle: {
+      one: 'دفع {amount} إلى شخص واحد؟',
+      two: 'دفع {amount} إلى شخصين؟',
+      few: 'دفع {amount} إلى {n} أشخاص؟',
+      other: 'دفع {amount} إلى {n} شخصًا؟',
+    },
+    wagesConfirmHidden: {
+      one: 'شخص واحد مخفي بالفلتر غير مشمول.',
+      two: 'شخصان مخفيان بالفلتر غير مشمولين.',
+      few: '{n} أشخاص مخفيون بالفلتر غير مشمولين.',
+      other: '{n} شخصًا مخفيًا بالفلتر غير مشمولين.',
+    },
     wagesProgress: 'جارٍ دفع {n} من {total}…',
     wagesPartial: 'تم الدفع لـ {paid}. لم يُدفع بعد لـ {left}: {names}. اضغط دفع لإرسال الباقي.',
     wagesTotalPayout: 'إجمالي الدفع',

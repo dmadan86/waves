@@ -81,7 +81,7 @@ import { dateFrom, showDate } from '@/lib/expenseDay';
 import { todayIso } from '@/data/personal';
 import { useAttendance } from '@/data/companyWorkday';
 import { displayName, isGhost } from '@/data/types';
-import { fill, useStrings } from '@/i18n';
+import { fill, plural, useStrings } from '@/i18n';
 import { useBottomClearance } from '@/lib/clearance';
 import { useDialog } from '@/lib/dialog';
 import { friendlyError } from '@/lib/errors';
@@ -330,11 +330,10 @@ function CompanyWagesScreenInner() {
     // A bulk money write: say who and how much first, and who the filter leaves out.
     const hidden = lines.filter((l) => !skipped.has(l.memberId) && !visible.has(l.memberId)).length;
     const ok = await confirm({
-      title: fill(t.company.wagesConfirmTitle, {
-        n: String(chosen.length),
+      title: fill(plural(locale, chosen.length, t.company.wagesConfirmTitle), {
         amount: fmt(totals.paid),
       }),
-      body: hidden > 0 ? fill(t.company.wagesConfirmHidden, { n: String(hidden) }) : undefined,
+      body: hidden > 0 ? plural(locale, hidden, t.company.wagesConfirmHidden) : undefined,
       confirmLabel: t.company.wagesPayAction,
     });
     if (!ok || paying) return;
