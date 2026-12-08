@@ -1,5 +1,6 @@
 /**
- * "Upcoming time off": leave from today onward (approved and pending), soonest first. One member's on their
+ * "Upcoming time off": leave from today onward (approved and pending, and for one person also
+ * refused, with the reason), soonest first. One member's on their
  * home and profile; the whole company's next 14 days (max 5 rows) on the owner's and manager's Overview.
  */
 
@@ -40,7 +41,7 @@ export function UpcomingTimeOff({
   const rows = upcomingLeave(
     cal.leave,
     today,
-    company ? { withinDays: 14, limit: 5 } : { memberId, limit: 5 },
+    company ? { withinDays: 14, limit: 5 } : { memberId, limit: 5, withRejected: true },
   );
   if (rows.length === 0) return null;
   const date = (d: string) =>
@@ -85,10 +86,21 @@ export function UpcomingTimeOff({
               <Text variant="caption" tone="muted" numberOfLines={1}>
                 {`${range} · ${t.calendar.leaveDaysSelected.replace('{n}', daysText(leaveDays(l)))}`}
               </Text>
+              {l.status === 'rejected' && l.decisionNote ? (
+                <Text variant="caption" tone="muted" numberOfLines={3}>
+                  {`“${l.decisionNote}”`}
+                </Text>
+              ) : null}
             </View>
             <Pill
-              label={l.status === 'approved' ? t.calendar.statusApproved : t.calendar.statusPending}
-              tone={l.status === 'approved' ? 'good' : 'warn'}
+              label={
+                l.status === 'approved'
+                  ? t.calendar.statusApproved
+                  : l.status === 'rejected'
+                    ? t.calendar.statusRejected
+                    : t.calendar.statusPending
+              }
+              tone={l.status === 'approved' ? 'good' : l.status === 'rejected' ? 'bad' : 'warn'}
             />
           </View>
         );

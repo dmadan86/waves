@@ -102,4 +102,9 @@ describe('upcomingLeave', () => {
     ]);
     expect(upcomingLeave(rows, '2026-11-10', { limit: 1 }).map((x) => x.id)).toEqual(['e']);
   });
+  it('keeps refused requests when asked, for one person to see the answer', () => {
+    expect(
+      upcomingLeave(rows, '2026-11-10', { memberId: 'm1', withRejected: true }).map((x) => x.id),
+    ).toEqual(['e', 'd', 'a']);
+  });
 });

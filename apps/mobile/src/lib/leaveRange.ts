@@ -70,13 +70,19 @@ interface LeaveLike extends Span {
 export function upcomingLeave<L extends LeaveLike>(
   leave: readonly L[],
   today: string,
-  opts: { memberId?: string | null; withinDays?: number; limit?: number } = {},
+  opts: {
+    memberId?: string | null;
+    withinDays?: number;
+    limit?: number;
+    /** Keep refused requests too: one person's own list, so they learn the answer. */
+    withRejected?: boolean;
+  } = {},
 ): L[] {
   const horizon = opts.withinDays === undefined ? null : shiftDay(today, opts.withinDays);
   const rows = leave
     .filter(
       (l) =>
-        l.status !== 'rejected' &&
+        (opts.withRejected || l.status !== 'rejected') &&
         l.endDay >= today &&
         (!opts.memberId || l.memberId === opts.memberId) &&
         (horizon === null || l.startDay <= horizon),
