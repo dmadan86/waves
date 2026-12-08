@@ -12,6 +12,7 @@ import {
   type VendorStatementRow,
 } from '@waves/core';
 
+import { pdfFileName } from '@/lib/pdfFileName';
 import { printAvailable, printHtmlToFile } from '@/lib/print';
 
 const esc = (text: string): string =>
@@ -145,9 +146,20 @@ export function renderOrderHtml(
 /** Render and open the share sheet. False when printing/sharing is unavailable. */
 export async function shareHtmlAsPdf(html: string, title: string): Promise<boolean> {
   if (!printAvailable()) return false;
-  const uri = await printHtmlToFile(html);
-  if (!uri) return false;
-  const file = new FileSystem.File(uri);
+  const printed = await printHtmlToFile(html);
+  if (!printed) return false;
+  // The printer names its file with a random id; the share sheet and the saved file
+  // would read "3347672e-….pdf". Give it the document's own title instead.
+  let file = new FileSystem.File(printed);
+  try {
+    const named = new FileSystem.File(FileSystem.Paths.cache, pdfFileName(title));
+    if (named.exists) named.delete();
+    file.move(named);
+    file = named;
+  } catch {
+    // Keep the printer's name rather than fail the share.
+  }
+  const uri = file.uri;
   try {
     if (!(await Sharing.isAvailableAsync())) return false;
     await Sharing.shareAsync(uri, {
