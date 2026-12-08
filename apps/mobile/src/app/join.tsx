@@ -42,7 +42,7 @@ import { friendlyError } from '@/lib/errors';
 import { COMPANIES_ENABLED, COMPANIES_SOON_MESSAGE } from '@/lib/companiesEnabled';
 import { acceptInvite, previewInvite, type InvitePreview } from '@/data/api';
 import { likelyClaim } from '@/lib/duplicateMembersPure';
-import { keys } from '@/data/hooks';
+import { keys, useGroups } from '@/data/hooks';
 import { useAuth } from '@/lib/auth';
 import { nameForField, nameFromEmail } from '@/lib/firstRunFlow';
 import { joinActions, routeForJoinAction, type JoinAction } from '@/lib/joinActions';
@@ -90,6 +90,7 @@ export default function JoinScreen() {
   const { flush } = useSync();
   const goBack = useGoBack('/');
   const { width, height: windowHeight } = useWindowDimensions();
+  const myGroups = useGroups();
 
   const [preview, setPreview] = useState<InvitePreview | null>(null);
   // undefined = not chosen yet: then the placeholder whose name best fits the joiner's own is
@@ -392,6 +393,10 @@ export default function JoinScreen() {
   }
 
   const isCompany = preview.group.type === 'company';
+  // Already in it (a link opened again, a QR scanned twice): "Join" would be wrong, and
+  // joining again only lands on the same home, so the button opens it.
+  const groupId = preview.group.id;
+  const alreadyIn = gate === JoinGate.Ready && myGroups.data.some((g) => g.id === groupId);
   const features: { icon: ComponentProps<typeof Ionicons>['name']; title: string; body: string }[] =
     isCompany
       ? [
@@ -592,7 +597,7 @@ export default function JoinScreen() {
               accessibilityRole="button"
               accessibilityState={{ disabled: joining, busy: joining }}
               disabled={joining}
-              onPress={() => void join()}
+              onPress={() => (alreadyIn ? router.replace(`/group/${groupId}`) : void join())}
               style={({ pressed }) => ({
                 minHeight: 54,
                 borderRadius: 12,
@@ -607,15 +612,19 @@ export default function JoinScreen() {
               {/* Claiming asks; joining as somebody new does not. The button says
                 which of the two is about to happen. */}
               <Text variant="subheading" style={{ color: theme.color.onBrand }}>
-                {claimId
-                  ? fill(t.claims.askToJoinAs, {
-                      name:
-                        preview.claimable.find((candidate) => candidate.memberId === claimId)
-                          ?.name ?? t.misc.unnamed,
-                    })
-                  : isCompany
-                    ? t.misc.joinCompany
-                    : t.misc.joinGroup}
+                {alreadyIn
+                  ? isCompany
+                    ? t.misc.joinOpenCompany
+                    : t.misc.joinOpenGroup
+                  : claimId
+                    ? fill(t.claims.askToJoinAs, {
+                        name:
+                          preview.claimable.find((candidate) => candidate.memberId === claimId)
+                            ?.name ?? t.misc.unnamed,
+                      })
+                    : isCompany
+                      ? t.misc.joinCompany
+                      : t.misc.joinGroup}
               </Text>
               {joining ? (
                 <ActivityIndicator color={theme.color.onBrand} />
