@@ -173,6 +173,7 @@ import {
   worthFiling,
 } from '@/lib/voiceDraftPure';
 import { markLinkFiled, markLinkHandled, pendingLink } from '@/lib/pendingLink';
+import { isIssuedLinkNonce } from '@/lib/voiceLinkTrustPure';
 import { VoiceDetailRows } from '@/components/voice/VoiceDetailRows';
 import { AdGateCancelledError } from '@/lib/adGateBridge';
 import { scaleAmounts } from '@/lib/assistantRescale';
@@ -1883,6 +1884,14 @@ export default function VoiceScreen() {
     const nonce = typeof params.hn === 'string' && params.hn ? params.hn : widgetHeard;
     if (consumedHn.current === nonce) return;
     consumedHn.current = nonce;
+    // A link this app did not issue (no matching `hn`) never reads, files or saves
+    // by itself: the sentence waits in the composer for the reader to send it.
+    if (!isIssuedLinkNonce(params.hn)) {
+      setTypedDraft(widgetHeard);
+      setTypedMode(true);
+      void markLinkHandled(AsyncStorage, nonce);
+      return;
+    }
     captureActive.current = true;
     heardFromLink.current = true;
     // Nothing worth a draft (a stray "ok"): there is nothing to replay either.

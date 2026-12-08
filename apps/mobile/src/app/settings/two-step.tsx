@@ -23,6 +23,7 @@ import { PlainHeader, ScenicBody, SectionLabel, StandardCard } from '@/component
 import { fill, useStrings } from '@/i18n';
 import { useViewerId } from '@/lib/auth';
 import { proveOwner } from '@/lib/lock';
+import { usePreventCapture } from '@/lib/secretScreen';
 import { useToast } from '@/lib/toast';
 import { codeFor, readSecret, type TrustResult } from '@/lib/twoStep';
 import {
@@ -33,6 +34,7 @@ import {
 } from '@/lib/useTwoStep';
 
 export default function TwoStepScreen() {
+  usePreventCapture('two-step');
   const theme = useTheme();
   const clearance = useTabBarClearance();
   const { t } = useStrings();
