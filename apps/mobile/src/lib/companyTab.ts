@@ -122,6 +122,7 @@ const BAR_SCREEN: Readonly<Record<string, CompanyBarKey>> = {
   'company-ticket': 'clients',
   'company-ticket-add': 'clients',
   'company-budgets': 'more',
+  'company-departments': 'more',
   settings: 'more',
   export: 'more',
 };

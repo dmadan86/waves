@@ -1082,6 +1082,7 @@ function AuthGate() {
           <Stack.Screen name="group/[id]/company-inquiry" />
           <Stack.Screen name="group/[id]/company-followups" />
           <Stack.Screen name="group/[id]/company-budgets" />
+          <Stack.Screen name="group/[id]/company-departments" />
           <Stack.Screen name="group/[id]/company-entry-view" />
           <Stack.Screen name="group/[id]/recap" />
           <Stack.Screen name="receipt/[id]" options={slide} />

@@ -1,10 +1,9 @@
-import { useState, type ComponentProps } from 'react';
+import type { ComponentProps } from 'react';
 import Ionicons from '@expo/vector-icons/Ionicons';
 import { Pressable, useWindowDimensions, View } from 'react-native';
 
 import { Text, directionalIcon, useTheme } from '@waves/ui';
 
-import { DepartmentSheet } from '@/components/company/DepartmentSheet';
 import { useMoney } from '@/components/company/dashboard/parts';
 import { SectionShell } from '@/components/company/bar/SectionShell';
 import { StandardCard } from '@/components/standard';
@@ -47,7 +46,6 @@ const ring = (d: number) => ({
 /** The company menu: everything the bar does not carry, in four groups (Money in, Money out, Team, Books). */
 export function CompanyMore({ groupId }: { groupId: string }) {
   const view = useCompanyEntries(groupId);
-  const [departmentsOpen, setDepartmentsOpen] = useState(false);
   const vendors = useCompanyVendors(groupId);
   const clients = useCompanyClients(groupId);
   const clientMoney = useClientMoney(groupId);
@@ -60,7 +58,8 @@ export function CompanyMore({ groupId }: { groupId: string }) {
   const h = t.companyClients;
   const theme = useTheme();
   const { width } = useWindowDimensions();
-  const tileW = (width - 2 * theme.spacing.lg - 2 * PAD - 2 * GAP) / 3;
+  // 2: the card's hairline border, or three tiles never fit one row and wrap two per row.
+  const tileW = Math.floor((width - 2 * theme.spacing.lg - 2 * PAD - 2 - 2 * GAP) / 3);
   const go = (route: string) => () => router.push(`/group/${groupId}/${route}`);
   const owed = [...vendors.balances.values()].reduce((a, b) => (b > 0n ? a + b : a), 0n);
   const due = followUps.dueToday + followUps.overdue;
@@ -177,7 +176,7 @@ export function CompanyMore({ groupId }: { groupId: string }) {
                 {
                   name: t.company.departments,
                   icon: 'layers-outline',
-                  onPress: () => setDepartmentsOpen(true),
+                  onPress: go('company-departments'),
                 },
               ]
             : []),
@@ -243,7 +242,14 @@ export function CompanyMore({ groupId }: { groupId: string }) {
                 </Text>
               </View>
             </View>
-            <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: GAP }}>
+            <View
+              style={{
+                flexDirection: 'row',
+                flexWrap: 'wrap',
+                alignContent: 'flex-start',
+                gap: GAP,
+              }}
+            >
               {g.tiles.map((tile) => (
                 <Pressable
                   key={tile.name}
@@ -253,7 +259,6 @@ export function CompanyMore({ groupId }: { groupId: string }) {
                   style={({ pressed }) => [
                     {
                       width: tileW,
-                      minHeight: 84,
                       borderRadius: theme.radius.lg,
                       backgroundColor: theme.color.surface,
                       gap: 4,
@@ -312,14 +317,6 @@ export function CompanyMore({ groupId }: { groupId: string }) {
           </StandardCard>
         ))}
       </View>
-      {view.isOwner ? (
-        <DepartmentSheet
-          groupId={groupId}
-          visible={departmentsOpen}
-          onClose={() => setDepartmentsOpen(false)}
-          manageOnly
-        />
-      ) : null}
     </SectionShell>
   );
 }
