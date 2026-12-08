@@ -56,6 +56,8 @@ export interface LocalStore {
   writeCursors(cursors: Record<string, number>): Promise<void>;
   readQueue(): Promise<QueuedMutation[]>;
   writeQueue(queue: readonly QueuedMutation[]): Promise<void>;
+  /** Add one mutation at the end of the stored queue, leaving the rest untouched. Optional: callers fall back to `writeQueue`. */
+  appendQueue?(mutation: QueuedMutation): Promise<void>;
   readDraft<T>(key: string): Promise<T | null>;
   writeDraft(key: string, value: unknown): Promise<void>;
   clearDraft(key: string): Promise<void>;

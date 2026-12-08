@@ -135,7 +135,7 @@ class FakeDatabase {
         }
         return;
       }
-      if (statement === 'INSERT INTO pending_mutations') {
+      if (statement === 'INSERT INTO pending_mutations' || statement === 'INSERT OR REPLACE') {
         const [clientMutationId, seq, json] = params as [string, number, string];
         this.pendingMutations.set(clientMutationId, {
           client_mutation_id: clientMutationId,
@@ -499,6 +499,27 @@ describe('native local store lifecycle', () => {
       'earlier',
       'later',
     ]);
+  });
+
+  it('appends one queue row and reads back the same order as a full rewrite', async () => {
+    const store = createLocalStore();
+    const at = (id: string, seq: number) => ({ ...mutation(id), seq });
+    await store.writeQueue([at('a', 1), at('b', 2)]);
+    await store.appendQueue!(at('c', 3));
+    await store.appendQueue!(at('d', 4));
+    // A fold rewrites everything; an append after it still lands last.
+    await store.writeQueue([at('a', 1), at('d', 4)]);
+    await store.appendQueue!(at('e', 5));
+    expect((await store.readQueue()).map((entry) => entry.clientMutationId)).toEqual([
+      'a',
+      'd',
+      'e',
+    ]);
+    // Same id again replaces, never duplicates.
+    await store.appendQueue!({ ...at('e', 5), attempts: 2 });
+    const queue = await store.readQueue();
+    expect(queue.map((entry) => entry.clientMutationId)).toEqual(['a', 'd', 'e']);
+    expect(queue[2].attempts).toBe(2);
   });
 
   it('forgets one group, its cursor, and replaces the queue in one transaction', async () => {

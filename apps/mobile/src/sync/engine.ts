@@ -642,9 +642,21 @@ export class SyncEngine {
     // Before hydration the in-memory queue is empty, so writing it would replace
     // what an earlier launch left on disk (a kill mid-push, offline work).
     if (!this.state.hydrated) await this.hydrate();
-    const queue = enqueueMutation(this.state.queue, envelope);
+    const before = this.state.queue;
+    const queue = enqueueMutation(before, envelope);
     this.set({ queue });
-    await this.writeQueue(queue);
+    // Plain append (nothing folded, replaced or reordered): one row, not the whole queue again.
+    const last = queue[queue.length - 1];
+    const appended =
+      this.store.appendQueue !== undefined &&
+      before === this.persistedQueue &&
+      queue.length === before.length + 1 &&
+      before.every((item, i) => queue[i] === item);
+    if (appended) {
+      this.persistedQueue = null;
+      await this.store.appendQueue!(last);
+      this.persistedQueue = queue;
+    } else await this.writeQueue(queue);
     if (envelope.kind === MutationKind.CompanyAttendanceSet) this.flushSoon();
     else void this.flush();
   }
@@ -948,15 +960,18 @@ export class SyncEngine {
       // A mutation enqueued while the disk write above was out changed the live
       // queue after `queue` was folded from it. Setting `queue` as it stands
       // would drop that expense from memory and, at the next write, from disk.
-      // Replay whatever arrived onto the folded queue and write that instead.
+      // Replay whatever arrived onto the folded queue. Nothing is awaited between
+      // reading `this.state.queue` and the `set` below: a mutation enqueued in
+      // that gap would be overwritten. The replayed queue is written after.
       const live = this.state.queue;
+      let replayed = false;
       if (live !== base) {
         const arrived = live.filter((item) => !base.includes(item));
         if (arrived.length > 0) {
           for (const item of arrived) queue = enqueueMutation(queue, item);
           const redescribed = describeRejections(queue);
           rejected = sameRejections(rejected, redescribed) ? rejected : redescribed;
-          await this.writeQueue(queue);
+          replayed = true;
         }
       }
 
@@ -972,6 +987,7 @@ export class SyncEngine {
           : gated,
         catchUp: catchUpProgress(mirror, response.memberOf, response.hasMore),
       });
+      if (replayed) await this.writeQueue(queue);
 
       // An employee moved to another manager: the server already stopped sending their
       // rows, so this phone drops what it downloaded (entries, photos, split wages, sites)
@@ -1150,22 +1166,24 @@ export class SyncEngine {
     mirror: MirrorState,
     queue: readonly QueuedMutation[],
   ): Promise<void> {
-    const rows: StoredRow[] = [];
-    const gone: { table: SyncTable; id: string }[] = [];
+    // Keyed by `table:id` so a big first sync is linear. A Map keeps first-insertion
+    // order, so a row that reappears is deleted and re-set to land last, as the old
+    // splice + push did.
+    const rowsByKey = new Map<string, StoredRow>();
+    const goneByKey = new Map<string, { table: SyncTable; id: string }>();
     for (const change of changes) {
       const id = typeof change.row.id === 'string' ? change.row.id : null;
       if (!id) continue;
       // `changes` is in seq order, so the last word per row wins: a delete leaves disk like memory.
-      const key = (r: { table: string; id: string }) => r.table === change.table && r.id === id;
-      const at = rows.findIndex(key);
-      if (at >= 0) rows.splice(at, 1);
+      const key = `${change.table}:${id}`;
+      rowsByKey.delete(key);
       if (change.deleted === true) {
-        gone.push({ table: change.table, id });
+        goneByKey.delete(key);
+        goneByKey.set(key, { table: change.table, id });
         continue;
       }
-      const g = gone.findIndex(key);
-      if (g >= 0) gone.splice(g, 1);
-      rows.push({
+      goneByKey.delete(key);
+      rowsByKey.set(key, {
         table: change.table,
         id,
         groupId: change.groupId,
@@ -1173,6 +1191,8 @@ export class SyncEngine {
         row: change.row,
       });
     }
+    const rows = [...rowsByKey.values()];
+    const gone = [...goneByKey.values()];
     if (gone.length > 0) await this.store.deleteRows(gone);
     await this.store.putRows(rows);
     // A quiet poll folds in nothing and keeps the same cursors and queue by
