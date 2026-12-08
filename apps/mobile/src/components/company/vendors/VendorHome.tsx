@@ -9,7 +9,7 @@ import { BankChangedNotice } from '@/components/company/details/DetailsCard';
 import { useCompanyCard, useBankNotice } from '@/data/companyDetails';
 import { VendorHistory } from '@/components/company/vendors/VendorHistory';
 import { ListRow, SectionHeader, StandardCard } from '@/components/standard';
-import { useCompanyEntries } from '@/data/companyEntries';
+import { useCompanyEntries, useCompanySuspended } from '@/data/companyEntries';
 import { OrderRow } from '@/components/company/vendors/orderParts';
 import { useVendorOrders } from '@/data/companyVendorOrders';
 import { useCompanyVendors } from '@/data/companyVendors';
@@ -28,6 +28,8 @@ export function VendorHome({ groupId }: { groupId: string }) {
   const view = useCompanyVendors(groupId);
   const fmt = useMoney(view.currency);
   const [adding, setAdding] = useState(false);
+  // A suspended or lapsed company is read-only (the header shows why); the server refuses with COMPANY_BLOCKED.
+  const suspended = useCompanySuspended(groupId);
   const vendor = view.vendors.find((v) => v.memberId === view.myMemberId);
   const companyCard = useCompanyCard(groupId);
   const bankNotice = useBankNotice(companyCard);
@@ -55,7 +57,9 @@ export function VendorHome({ groupId }: { groupId: string }) {
                     { amount: fmt(balance < 0n ? -balance : balance) },
                   )}
                 </Text>
-                <Button fullWidth label={s.addBill} onPress={() => setAdding(true)} />
+                {suspended ? null : (
+                  <Button fullWidth label={s.addBill} onPress={() => setAdding(true)} />
+                )}
               </StandardCard>
               {bankNotice.show ? (
                 <BankChangedNotice
@@ -106,7 +110,7 @@ export function VendorHome({ groupId }: { groupId: string }) {
           )}
         </DashBody>
       </StatusScrollView>
-      {adding && vendor ? (
+      {adding && vendor && !suspended ? (
         <VendorLineForm
           groupId={groupId}
           vendorId={vendor.id}

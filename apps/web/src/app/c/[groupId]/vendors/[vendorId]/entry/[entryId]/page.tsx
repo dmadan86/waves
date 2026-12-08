@@ -164,7 +164,7 @@ function Inner({
             </button>{' '}
           </>
         ) : null}
-        {vendorView ? <LineActions groupId={groupId} line={line} /> : null}{' '}
+        {vendorView && !d.company.suspended ? <LineActions groupId={groupId} line={line} /> : null}{' '}
         {canRemove ? (
           <button
             type="button"

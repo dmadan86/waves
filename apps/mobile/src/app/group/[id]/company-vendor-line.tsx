@@ -117,9 +117,9 @@ export default function CompanyVendorLineScreen() {
               kind="vendor"
               groupId={id}
               entryId={line.id}
-              canAdd={canManage || ownPendingBill}
+              canAdd={canManage || (ownPendingBill && !suspended)}
               canRemove={(uploaderId) =>
-                canManage || (ownPendingBill && uploaderId === raw.myMemberId)
+                canManage || (ownPendingBill && !suspended && uploaderId === raw.myMemberId)
               }
             />
           </StandardCard>
@@ -142,7 +142,7 @@ export default function CompanyVendorLineScreen() {
               />
             </View>
           ) : null}
-          {vendorView ? <VendorLineActions groupId={id} line={line} /> : null}
+          {vendorView && !suspended ? <VendorLineActions groupId={id} line={line} /> : null}
           <RejectBillSheet
             visible={rejecting}
             pending={review.isPending}

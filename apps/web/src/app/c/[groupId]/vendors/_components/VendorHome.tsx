@@ -62,13 +62,14 @@ export function VendorHome({ groupId }: { groupId: string }) {
                 amount: f.money(balance < 0n ? -balance : balance),
               })}
             </p>
-            {!adding ? (
+            {/* A suspended or lapsed company is read-only: the server refuses with COMPANY_BLOCKED. */}
+            {!adding && !d.company.suspended ? (
               <button type="button" className="btn brand" onClick={() => setAdding(true)}>
                 {s.addBill}
               </button>
             ) : null}
           </div>
-          {adding ? (
+          {adding && !d.company.suspended ? (
             <LineForm
               groupId={groupId}
               vendorId={vendor.id}
