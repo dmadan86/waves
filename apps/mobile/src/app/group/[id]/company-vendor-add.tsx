@@ -16,6 +16,7 @@ import {
   View,
 } from 'react-native';
 
+import { vendorNameTaken } from '@waves/core';
 import { Callout, Screen, Sheet, Text, useTheme } from '@waves/ui';
 
 import { SaveButton } from '@/components/company/EntryForm';
@@ -155,7 +156,7 @@ export default function AddVendorScreen() {
   const s = t.companyVendors;
   const save = useSetVendor(groupId);
   // Only an admin writes vendors; a deep link must not hand an employee a form the server refuses.
-  const { canManage } = useCompanyVendors(groupId);
+  const { canManage, vendors } = useCompanyVendors(groupId);
   const [mode, setMode] = useState<Mode>('scan');
   const [code, setCode] = useState('');
   const [busy, setBusy] = useState(false);
@@ -252,6 +253,11 @@ export default function AddVendorScreen() {
                   onChange={setName}
                   placeholder={`${s.name} *`}
                 />
+                {vendorNameTaken(vendors, name) ? (
+                  <Text variant="caption" tone="muted" accessibilityLiveRegion="polite">
+                    {s.nameTaken}
+                  </Text>
+                ) : null}
                 <Field
                   icon="call-outline"
                   value={phone}

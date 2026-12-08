@@ -288,6 +288,19 @@ export function vendorDueBeforeBillDate(
   return !!dueOn && iso.test(dueOn) && iso.test(occurredOn) && dueOn < occurredOn;
 }
 
+/**
+ * Another vendor already has this name (case, spacing and width ignored). Only a hint: two shops
+ * can share a name, so the form warns and still lets the owner add it.
+ */
+export function vendorNameTaken(
+  vendors: readonly { readonly name: string }[],
+  name: string,
+): boolean {
+  const key = (n: string): string => n.normalize('NFKC').trim().replace(/\s+/g, ' ').toLowerCase();
+  const wanted = key(name);
+  return wanted.length > 0 && vendors.some((v) => key(v.name) === wanted);
+}
+
 /** Another bill from the same vendor with the same amount and date: probably a double entry. */
 export function duplicateVendorBill(
   lines: readonly VendorLine[],

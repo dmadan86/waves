@@ -618,6 +618,8 @@ export const companyTa: CompanyStrings = {
     or: 'அல்லது',
     enterManually: 'கைமுறையாக உள்ளிடு',
     phoneOptional: 'தொலைபேசி எண் (விருப்பம்)',
+    nameTaken:
+      'இந்தப் பெயரில் ஏற்கனவே ஒரு விற்பனையாளர் உள்ளார். சேர்ப்பதற்கு முன் அதே நபர் இல்லையா எனச் சரிபாருங்கள்.',
     categoryOptional: 'வகை (விருப்பம்)',
     categories: 'வகைகள்',
     addCategory: 'வகை சேர்',

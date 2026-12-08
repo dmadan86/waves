@@ -104,6 +104,7 @@ export const vendorStringsEn = {
   or: 'OR',
   enterManually: 'Enter Manually',
   phoneOptional: 'Phone number (optional)',
+  nameTaken: 'A vendor with this name already exists. Check it is not the same one before adding.',
   categoryOptional: 'Category (optional)',
   categories: 'Categories',
   addCategory: 'Add category',

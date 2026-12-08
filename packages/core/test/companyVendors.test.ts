@@ -2,6 +2,7 @@ import { describe, expect, it } from 'vitest';
 import {
   canRemindVendorBill,
   vendorRemindState,
+  vendorNameTaken,
   canReviewVendorBill,
   vendorLineByBusiness,
   duplicateVendorBill,
@@ -313,6 +314,13 @@ describe('vendor bill details, dispute, reply and remind', () => {
     expect(vendorLineByBusiness(line({ createdBy: 'mv' }), vendor)).toBe(false);
     expect(vendorLineByBusiness(line({ createdBy: 'owner' }), vendor)).toBe(true);
     expect(vendorLineByBusiness(line({ createdBy: 'owner' }), { memberId: null })).toBe(true);
+  });
+
+  it('vendor name hint: same name ignoring case and spaces; empty never matches', () => {
+    const vendors = [{ name: 'Company B (vendor)' }];
+    expect(vendorNameTaken(vendors, '  company b  (VENDOR) ')).toBe(true);
+    expect(vendorNameTaken(vendors, 'Company C')).toBe(false);
+    expect(vendorNameTaken(vendors, '   ')).toBe(false);
   });
 
   it('duplicate hint: same vendor, amount and date; rejected bills and itself do not count', () => {

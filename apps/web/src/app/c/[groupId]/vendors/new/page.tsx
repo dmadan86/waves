@@ -4,6 +4,8 @@
 import { useState } from 'react';
 import { useParams, useRouter } from 'next/navigation';
 
+import { vendorNameTaken } from '@waves/core';
+
 import { CompanyFrame } from '@/components/CompanyFrame';
 import { categoryLabels, categoryToKey } from '@/lib/company/vendorCategories';
 import { useStrings } from '@/i18n-context';
@@ -141,6 +143,11 @@ function Inner({ groupId }: { groupId: string }) {
       <div className="panel">
         <h2>{s.enterManually}</h2>
         <Field label={`${s.name} *`} value={name} onChange={setName} />
+        {vendorNameTaken(d.vendors.vendors, name) ? (
+          <p className="muted" role="status">
+            {s.nameTaken}
+          </p>
+        ) : null}
         <Field
           label={s.phoneOptional}
           value={phone}
