@@ -436,7 +436,13 @@ export function DashHeader({
                 } as OverflowMenuItem,
               ]
             : []),
-          { icon: 'settings-outline', label: t.account.faceSettings, route: '/profile' },
+          {
+            icon: 'settings-outline',
+            // Beside "Business settings" a bare "Settings" read as the same thing
+            // twice; this one is the app's own settings.
+            label: showGear ? t.account.appSettings : t.account.faceSettings,
+            route: '/profile',
+          },
           {
             icon: voiceDefaultId === groupId ? 'mic-off-outline' : 'mic-outline',
             label: voiceDefaultId === groupId ? t.spaces.removeDefault : t.spaces.makeDefault,
