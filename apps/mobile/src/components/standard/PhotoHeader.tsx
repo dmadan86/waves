@@ -217,7 +217,14 @@ export function PhotoHeader({
               marginTop: theme.spacing.lg,
             }}
           >
-            <Row style={{ alignItems: 'center', gap: theme.spacing.sm, flexShrink: 1 }}>
+            <Row
+              style={{
+                alignItems: 'center',
+                gap: theme.spacing.sm,
+                flexShrink: 1,
+                ...(wide ? { flexGrow: 1 } : null),
+              }}
+            >
               {children}
             </Row>
             {trailing}

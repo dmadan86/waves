@@ -140,24 +140,21 @@ export default function CompanyBillsScreen() {
             }}
           />
         ) : null}
-        <ScrollView
-          horizontal
-          showsHorizontalScrollIndicator={false}
-          contentContainerStyle={{ gap: theme.spacing.sm }}
-        >
-          <SegmentedPills
-            options={[
-              { value: 'all', label: c.all, icon: 'layers-outline' },
-              { value: 'estimate', label: c.estimates, icon: 'document-text-outline' },
-              { value: 'bill', label: c.bills, icon: 'receipt-outline' },
-              { value: 'unpaid', label: c.unpaid, icon: 'time-outline' },
-              { value: 'overdue', label: c.overdue, icon: 'alert-circle-outline' },
-            ]}
-            value={filter}
-            onChange={setFilter}
-            filled
-          />
-        </ScrollView>
+        {/* No horizontal scroller around it: the pills size themselves to the
+            row's width, and an unbounded scroller collapsed them so each label
+            broke mid-word ("Estim / ates"). */}
+        <SegmentedPills
+          options={[
+            { value: 'all', label: c.all, icon: 'layers-outline' },
+            { value: 'estimate', label: c.estimates, icon: 'document-text-outline' },
+            { value: 'bill', label: c.bills, icon: 'receipt-outline' },
+            { value: 'unpaid', label: c.unpaid, icon: 'time-outline' },
+            { value: 'overdue', label: c.overdue, icon: 'alert-circle-outline' },
+          ]}
+          value={filter}
+          onChange={setFilter}
+          filled
+        />
         <Row style={{ gap: theme.spacing.sm }}>
           {stats.map((s) => (
             <BillsStatCard

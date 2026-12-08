@@ -2,7 +2,7 @@ import Ionicons from '@expo/vector-icons/Ionicons';
 import { View } from 'react-native';
 import { Text, useTheme } from '@waves/ui';
 import { ActionTile } from '@/components/company/dashboard/parts';
-import { ListRow, SectionHeader, SegmentedPills, StandardCard } from '@/components/standard';
+import { ListRow, SectionHeader, StandardCard } from '@/components/standard';
 import { useWorkdayAccess, useWorkTasks } from '@/data/companyWorkday';
 import { todayIso } from '@/data/personal';
 import { useStrings } from '@/i18n';
@@ -86,22 +86,30 @@ export function MyWorkTodayCard({ groupId }: Props) {
         }}
       />
       {own.length ? (
-        own
-          .slice(0, 3)
-          .map((task) => (
-            <ListRow
-              key={task.id}
-              title={task.title}
-              subtitle={task.blockedReason ?? task.note ?? undefined}
-              trailing={
-                <SegmentedPills
-                  options={[{ value: task.status, label: labels[task.status] }]}
-                  value={task.status}
-                  onChange={() => router.push(`/group/${groupId}/company-work`)}
-                />
-              }
-            />
-          ))
+        own.slice(0, 3).map((task) => (
+          <ListRow
+            key={task.id}
+            title={task.title}
+            subtitle={task.blockedReason ?? task.note ?? undefined}
+            onPress={() => router.push(`/group/${groupId}/company-work`)}
+            // A small status pill, not a segmented control: the control fills its
+            // row, which squeezed the task's title down to nothing.
+            trailing={
+              <View
+                style={{
+                  paddingHorizontal: theme.spacing.sm,
+                  paddingVertical: 2,
+                  borderRadius: theme.radius.sm,
+                  backgroundColor: theme.color.brandSoft,
+                }}
+              >
+                <Text variant="caption" style={{ color: theme.color.brand, fontWeight: '700' }}>
+                  {labels[task.status]}
+                </Text>
+              </View>
+            }
+          />
+        ))
       ) : (
         <Text variant="caption" tone="muted">
           {t.company.workEmpty}
