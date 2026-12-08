@@ -23,3 +23,7 @@ BEGIN
  IF r.deleted_at IS NOT NULL THEN RETURN; END IF;
  UPDATE public.company_vendor_entries SET deleted_at=now(),void_reason=p_reason,version=version+1,updated_at=now() WHERE id=r.id;
 END $$;
+
+-- Caller model unchanged: signed-in users only (the function checks the caller itself).
+REVOKE ALL ON FUNCTION public.waves_company_vendor_entry_void(uuid,text) FROM PUBLIC,anon;
+GRANT EXECUTE ON FUNCTION public.waves_company_vendor_entry_void(uuid,text) TO authenticated,service_role;
