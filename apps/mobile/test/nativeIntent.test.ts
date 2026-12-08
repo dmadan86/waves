@@ -89,6 +89,20 @@ describe('the links that were already rewritten', () => {
     expect(go('https://app.wavs.co.in/capture?scan=5')).toMatch(/^\/capture\?scan=\d+$/);
   });
 
+  it('keeps the widget mark through the scan rewrite, and only the exact value', () => {
+    expect(go('waves:///capture?scan=1&src=widget')).toMatch(/^\/capture\?scan=\d+&src=widget$/);
+    expect(go('https://app.wavs.co.in/capture?scan=5&src=widget')).toMatch(
+      /^\/capture\?scan=\d+&src=widget$/,
+    );
+    expect(go('waves:///capture?scan=1&src=evil')).toMatch(/^\/capture\?scan=\d+$/);
+    expect(go('waves:///capture?gallery=1&src=widget')).toMatch(
+      /^\/capture\?gallery=\d+&src=widget$/,
+    );
+    // The widget's Add and Speak links pass through with the mark as they are.
+    expect(go('waves:///capture?src=widget')).toBe('waves:///capture?src=widget');
+    expect(go('waves:///voice?src=widget')).toBe('waves:///voice?src=widget');
+  });
+
   it('gives the Photo tile a fresh gallery nonce on every tap', () => {
     expect(go('waves:///capture?gallery=1')).toMatch(/^\/capture\?gallery=\d+$/);
   });

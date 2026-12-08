@@ -14,8 +14,10 @@ import { describe, expect, it } from 'vitest';
 
 import {
   MAX_HEARD,
+  derivedId,
   parseWidgetVoiceDrop,
   widgetVoiceCaptureInput,
+  widgetVoiceCaptureInputs,
 } from '@/lib/widgetVoiceDropPure';
 
 const ID = '3f2b8c1e-9a4d-4e7b-8c2a-1d5e6f7a8b9c';
@@ -72,6 +74,54 @@ describe('filing a widget drop for Review', () => {
     );
     expect(input.amount).toBe(0n);
     expect(input.description).toBe('remind me about the plumber');
+  });
+});
+
+describe('a drop that names several expenses', () => {
+  const UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-4[0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/;
+
+  it('items in one currency stay one summed draft, tagged widget', () => {
+    const drop = parseWidgetVoiceDrop(
+      file({ heard: '500 rupees for food and 80,000 rupees for Trust' }),
+    )!;
+    const inputs = widgetVoiceCaptureInputs(drop, 'INR');
+    expect(inputs).toHaveLength(1);
+    expect(inputs[0]!.captureId).toBe(ID);
+    expect(inputs[0]!.amount).toBe(8050000n);
+    expect(inputs[0]!.description).toBe('food 500, Trust 80000');
+    expect(inputs[0]!.parsed).toMatchObject({ source: 'widget' });
+  });
+
+  it('two currencies file one draft each, sharing a batch, with ids fixed by the drop', () => {
+    const drop = parseWidgetVoiceDrop(file({ heard: '$10 for dress, 16 rupees for tea' }))!;
+    const inputs = widgetVoiceCaptureInputs(drop, 'INR');
+    expect(inputs.map((i) => [i.currency, i.amount, i.description])).toEqual([
+      ['USD', 1000n, 'dress'],
+      ['INR', 1600n, 'tea'],
+    ]);
+    expect(inputs[0]!.captureId).toBe(ID);
+    expect(inputs[1]!.captureId).toMatch(UUID);
+    expect(inputs[1]!.captureId).not.toBe(ID);
+    const batch = (inputs[0]!.parsed as { voiceBatchId: string }).voiceBatchId;
+    expect(batch).toMatch(UUID);
+    for (const input of inputs) {
+      expect(input.parsed).toEqual({
+        voiceTranscript: '$10 for dress, 16 rupees for tea',
+        voiceBatchId: batch,
+        source: 'widget',
+      });
+      expect(input.expenseDate).toBe('2026-12-08');
+    }
+    // A replay derives exactly the same ids, so nothing is filed twice.
+    expect(widgetVoiceCaptureInputs(drop, 'INR').map((i) => i.captureId)).toEqual(
+      inputs.map((i) => i.captureId),
+    );
+  });
+
+  it('derives distinct, stable uuids', () => {
+    expect(derivedId(ID, '1')).toBe(derivedId(ID.toUpperCase(), '1'));
+    expect(new Set([derivedId(ID, '1'), derivedId(ID, '2'), derivedId(ID, 'batch')]).size).toBe(3);
+    expect(derivedId(ID, '1')).toMatch(UUID);
   });
 });
 

@@ -5728,6 +5728,7 @@ export interface UiStrings {
   /** Captures (A34): an expense caught before it has a group, kept in a personal inbox. */
   captures: {
     fromWatch: string;
+    fromWidget: string;
     watchWaitingTitle: string;
     watchWaitingBody: string;
     /**
@@ -15336,6 +15337,7 @@ const en: UiStrings = {
   },
   captures: {
     fromWatch: 'Watch',
+    fromWidget: 'Widget',
     watchWaitingTitle: 'Your watch expense is waiting',
     watchWaitingBody: 'Open Waves to add it.',
     watching: 'Not checked yet',
@@ -24604,6 +24606,7 @@ const ta: UiStrings = {
   },
   captures: {
     fromWatch: 'வாட்ச்',
+    fromWidget: 'விட்ஜெட்',
     watchWaitingTitle: 'உங்கள் வாட்ச் செலவு காத்திருக்கிறது',
     watchWaitingBody: 'சேர்க்க Waves-ஐத் திறக்கவும்.',
     watching: 'இன்னும் பார்க்கவில்லை',
@@ -33867,6 +33870,7 @@ const hi: UiStrings = {
   },
   captures: {
     fromWatch: 'वॉच',
+    fromWidget: 'विजेट',
     watchWaitingTitle: 'आपका वॉच वाला खर्च इंतज़ार में है',
     watchWaitingBody: 'जोड़ने के लिए Waves खोलें।',
     watching: 'अभी तक देखा नहीं',
@@ -43359,6 +43363,7 @@ const ar: UiStrings = {
   },
   captures: {
     fromWatch: 'الساعة',
+    fromWidget: 'الأداة',
     watchWaitingTitle: 'مصروف ساعتك في الانتظار',
     watchWaitingBody: 'افتح Waves لإضافته.',
     watching: 'لم يتم التحقق بعد',

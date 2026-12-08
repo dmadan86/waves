@@ -136,6 +136,7 @@ import { groupLabel, GroupType, isViewer, type CaptureRow } from '@/data/types';
 import { plural, useStrings, type UiStrings } from '@/i18n';
 import { useAuth } from '@/lib/auth';
 import { assignCaptureHref } from '@/lib/captureAssign';
+import { captureSourceOf } from '@/lib/captureSource';
 import { planCaptureAssign, stillWaiting, type AssignMember } from '@/lib/captureBulkAssign';
 import { friendlyError } from '@/lib/errors';
 import { useGuestGuard, usePersonalOffered } from '@/lib/guestGuard';
@@ -434,6 +435,7 @@ function CaptureListRow({
   // title never has to carry it.
   const title = captureTitle(capture, t);
   const doubts = bare ? [] : doubtsAbout(capture);
+  const source = captureSourceOf(capture.parsed);
   const recoveredAmount = recoveredVoiceDraftAmount(capture);
   const dismissLabel = wasFound(capture) ? t.captures.notAnExpense : t.captures.delete;
 
@@ -545,11 +547,17 @@ function CaptureListRow({
             {bare ? null : (
               <DestinationChip name={destinationName} t={t} onPress={onFileChip ?? undefined} />
             )}
-            {(capture.parsed as { source?: unknown } | null)?.source === 'watch' ? (
+            {/* Where it was made, when that was not the app: the watch, or a
+                home-screen widget (its Speak, Add or Scan). */}
+            {source ? (
               <Row gap={3} style={{ alignItems: 'center' }}>
-                <Ionicons name="watch-outline" size={iconSize.xs} color={theme.color.textMuted} />
+                <Ionicons
+                  name={source === 'watch' ? 'watch-outline' : 'apps-outline'}
+                  size={iconSize.xs}
+                  color={theme.color.textMuted}
+                />
                 <Text tone="muted" numberOfLines={1} style={{ fontSize: 12, lineHeight: 14 }}>
-                  {t.captures.fromWatch}
+                  {source === 'watch' ? t.captures.fromWatch : t.captures.fromWidget}
                 </Text>
               </Row>
             ) : null}
