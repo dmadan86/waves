@@ -98,7 +98,7 @@ export function VendorDateField({
       <DateField
         label={label}
         value={validIsoDate(value) ? value : null}
-        text={validIsoDate(value) ? showDate(value, locale) : '-'}
+        text={validIsoDate(value) ? showDate(value, locale) : t.calendar.selectDate}
         onChange={onChange}
       />
       {optional && value ? (

@@ -16,7 +16,7 @@ import { useCompanyVendors, useVoidVendorLine } from '@/data/companyVendors';
 import { fill, useStrings } from '@/i18n';
 import { useDialog } from '@/lib/dialog';
 import { router } from '@/lib/navigation';
-import { dateTimeFormat } from '@/lib/dateTimeFormat';
+import { showDate } from '@/lib/expenseDay';
 
 export function VendorMore({
   onPress,
@@ -109,9 +109,9 @@ export function VendorHistory({
                 }
                 amount={`${line.kind === 'bill' ? '+' : '−'}${fmt(line.amount)}`}
                 subtitle={[
-                  dateTimeFormat(locale, {}).format(new Date(`${line.occurredOn}T12:00:00`)),
+                  showDate(line.occurredOn, locale),
                   line.method ? methods[line.method] : null,
-                  line.dueOn ? fill(s.dueOn, { date: line.dueOn }) : null,
+                  line.dueOn ? fill(s.dueOn, { date: showDate(line.dueOn, locale) }) : null,
                   line.invoiceNo ? `${s.invoiceNo} ${line.invoiceNo}` : null,
                   line.note,
                   line.disputedAt && line.disputeNote
