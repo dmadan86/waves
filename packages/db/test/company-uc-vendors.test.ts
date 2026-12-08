@@ -564,7 +564,7 @@ describe('vendor login, invite and review', () => {
       await review(0, b, 'approved', null, 1);
       expect(
         await tryAs(5, () => q('SELECT waves_company_vendor_entry_void($1,$2)', [b, 'oops'])),
-      ).toMatch(/NOT_ALLOWED/);
+      ).toMatch(/^BILL_ALREADY_REVIEWED/); // refused, and now says why (was NOT_ALLOWED)
     }));
   it('C0693 vendor cannot record a payment himself', () =>
     scenario(async () => {
