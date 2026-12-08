@@ -50,11 +50,11 @@ function emptyManifest(receiver: unknown[] = []) {
 }
 
 describe('withWavesWidgets — the widgets', () => {
-  it('ships exactly the Speak & Add (2x1) and Speak (1x1) widgets', () => {
+  it('ships exactly the Speak & Add (2x2) and Speak (1x2) widgets', () => {
     expect(WIDGETS.map((w) => w.key)).toEqual(['speakadd', 'voiceonly']);
     expect(WIDGETS.map((w) => [w.info.cellsW, w.info.cellsH])).toEqual([
-      [2, 1],
-      [1, 1],
+      [2, 2],
+      [1, 2],
     ]);
   });
 
@@ -347,7 +347,7 @@ describe('withWavesWidgets — emitted native sources', () => {
     }
     expect(read(join('res', 'values', 'waves_widget_colors.xml'))).toContain('#A9AECF');
     expect(read(join('res', 'layout', 'widget_voiceonly.xml'))).toContain(
-      'android:layout_width="44dp"',
+      'android:layout_width="56dp"',
     );
     for (const lang of ['hi', 'ta', 'ar']) {
       const xml = read(join('res', `values-${lang}`, 'waves_widget_strings.xml'));
