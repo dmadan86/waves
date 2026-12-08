@@ -135,6 +135,8 @@ export function syncPurchasesUser(profileId: string | null): Promise<void> {
       }
     } catch (error) {
       reportHandled(error, 'purchases.syncUser');
+      // Don't leave the paywall spinning; the next sync retries (currentUser is unchanged).
+      publish({ ...snapshot, loading: false });
     }
   });
   return queue;

@@ -49,19 +49,36 @@ export function isAuthFailure(error: unknown): boolean {
   );
 }
 
+const REQUEST_TIMEOUT_MS = 60_000;
+
+/** fetch + read the body, aborted if the whole exchange stalls past the cap. */
+async function fetchText(
+  url: string,
+  init: RequestInit,
+): Promise<{ ok: boolean; status: number; text: string }> {
+  const abort = new AbortController();
+  const timer = setTimeout(() => abort.abort(), REQUEST_TIMEOUT_MS);
+  try {
+    const response = await fetch(url, { ...init, signal: abort.signal });
+    const text = await response.text();
+    return { ok: response.ok, status: response.status, text };
+  } finally {
+    clearTimeout(timer);
+  }
+}
+
 /** A JSON request; returns the parsed body. */
 export async function requestJson(
   url: string,
   options: { method?: string; headers?: Record<string, string>; body?: unknown } = {},
 ): Promise<Record<string, unknown>> {
-  const response = await fetch(url, {
+  const response = await fetchText(url, {
     method: options.method ?? 'GET',
     headers: { 'Content-Type': 'application/json', ...options.headers },
     body: options.body === undefined ? undefined : JSON.stringify(options.body),
   });
-  const text = await response.text();
-  if (!response.ok) throw new CloudHttpError(response.status, text);
-  return parse(text);
+  if (!response.ok) throw new CloudHttpError(response.status, response.text);
+  return parse(response.text);
 }
 
 /**
@@ -75,14 +92,13 @@ export async function requestRaw(
   url: string,
   options: { method: string; headers: Record<string, string>; body?: string },
 ): Promise<Record<string, unknown>> {
-  const response = await fetch(url, {
+  const response = await fetchText(url, {
     method: options.method,
     headers: options.headers,
     body: options.body,
   });
-  const text = await response.text();
-  if (!response.ok) throw new CloudHttpError(response.status, text);
-  return parse(text);
+  if (!response.ok) throw new CloudHttpError(response.status, response.text);
+  return parse(response.text);
 }
 
 /** A request whose *response* is the payload — the download side. */

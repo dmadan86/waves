@@ -137,8 +137,16 @@ export function LockProvider({ children }: { children: ReactNode }) {
         }
       }
       await legacyKeysMigrated;
-      const stored = native ? await SecureStore.getItemAsync(KEY) : null;
-      const storedGrace = native ? await SecureStore.getItemAsync(GRACE_KEY) : null;
+      let stored: string | null = null;
+      let storedGrace: string | null = null;
+      try {
+        stored = native ? await SecureStore.getItemAsync(KEY) : null;
+        storedGrace = native ? await SecureStore.getItemAsync(GRACE_KEY) : null;
+      } catch {
+        // Can't read the setting: keep the lock on, and never leave the gate blank.
+        stored = 'true';
+        queryFailed = true;
+      }
       if (!active) return;
       setSupported(canLock);
       setUnasked(stored === null);

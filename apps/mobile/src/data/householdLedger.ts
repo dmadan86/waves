@@ -11,7 +11,7 @@ import {
   type PersonalTxn,
 } from '@waves/core';
 
-import { useGroup, useGroupBudget } from '@/data/hooks';
+import { toSnapshot, useGroup, useGroupBudget } from '@/data/hooks';
 
 export function useHouseholdLedger(groupId: string | undefined): {
   readonly txns: readonly PersonalTxn[];
@@ -25,7 +25,8 @@ export function useHouseholdLedger(groupId: string | undefined): {
   const txns = useMemo(
     () =>
       expenses.rows
-        .filter((row) => row.currentVersion && !row.deleted_at)
+        // toSnapshot is null for a malformed amount: skip the row rather than crash the screen.
+        .filter((row) => row.currentVersion && !row.deleted_at && toSnapshot(row))
         .map((row): PersonalTxn => ({
           id: row.id,
           kind: 'expense',

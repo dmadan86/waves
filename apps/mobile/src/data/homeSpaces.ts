@@ -76,7 +76,9 @@ export function useHomeSpaceFigures(): {
         currency,
       );
       const budget =
-        row.budget_minor === null || row.budget_minor === undefined
+        row.budget_minor === null ||
+        row.budget_minor === undefined ||
+        !/^-?\d+$/.test(String(row.budget_minor))
           ? null
           : BigInt(row.budget_minor);
       const first = active[0];
