@@ -9,6 +9,7 @@ import {
   EmptyCard,
   ListPresence,
   ListRow,
+  PlainHeader,
   SectionHeader,
   StandardCard,
 } from '@/components/standard';
@@ -49,7 +50,11 @@ export function CompanyPending({ groupId }: { groupId: string }) {
     links.length === 0 &&
     leaveRequests.length === 0;
   return (
-    <SectionShell groupId={groupId} view={view}>
+    <SectionShell
+      groupId={groupId}
+      view={view}
+      header={<PlainHeader title={t.company.barPending} />}
+    >
       <PendingApprovals groupId={groupId} view={view} />
       {leaveRequests.length > 0 ? (
         <>

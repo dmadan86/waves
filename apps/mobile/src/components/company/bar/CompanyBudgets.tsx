@@ -9,7 +9,7 @@ import { OwnerCashList } from '@/components/company/CompanyCash';
 import { CompanySites, useAddSiteSheet } from '@/components/company/CompanySites';
 import { useMoney } from '@/components/company/dashboard/parts';
 import { SectionShell } from '@/components/company/bar/SectionShell';
-import { EmptyCard, ListRow, StandardCard } from '@/components/standard';
+import { EmptyCard, ListRow, PlainHeader, StandardCard } from '@/components/standard';
 import { useCompanyEntries, useCompanyProjects } from '@/data/companyEntries';
 import { displayName } from '@/data/types';
 import { useStrings } from '@/i18n';
@@ -28,7 +28,12 @@ export function CompanyBudgets({ groupId }: { groupId: string }) {
     .sort((a, b) => b.occurredOn.localeCompare(a.occurredOn));
   const noBudgets = managers.length === 0 && sites.length === 0 && requests.length === 0;
   return (
-    <SectionShell groupId={groupId} view={view} ownerOnly>
+    <SectionShell
+      groupId={groupId}
+      view={view}
+      ownerOnly
+      header={<PlainHeader title={t.company.moreBudgets} />}
+    >
       <>
         <Pressable
           accessibilityRole="button"

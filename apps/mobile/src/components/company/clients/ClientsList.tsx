@@ -4,17 +4,34 @@ import { SearchToggle } from '@/components/SearchToggle';
 import { ScrollView, View } from 'react-native';
 
 import { docNumberLabel } from '@waves/core';
-import { Button, iconSize, Row, Screen, Sheet, Text, useTheme } from '@waves/ui';
+import {
+  Button,
+  ChipRow,
+  iconSize,
+  Row,
+  Screen,
+  SegmentedTabs,
+  Sheet,
+  Text,
+  useTheme,
+} from '@waves/ui';
 
-import { DashBody, DashHeader, IconButton, useMoney } from '@/components/company/dashboard/parts';
+import { DashBody, IconButton, useMoney } from '@/components/company/dashboard/parts';
 import { useCompanyRefresh } from '@/components/company/useCompanyRefresh';
 import { OverflowMenu, type OverflowMenuItem } from '@/components/OverflowMenu';
 import { type MenuAnchor } from '@/components/SortMenu';
 import { RowMenu } from '@/components/company/listParts';
-import { ListCard, ListItem, RowTile, SegmentedPills, StandardCard } from '@/components/standard';
+import {
+  EmptyCard,
+  ListCard,
+  ListItem,
+  PlainHeader,
+  RowTile,
+  StandardCard,
+} from '@/components/standard';
 import { useCompanyClients, useFollowUps } from '@/data/companyClients';
 import { useCompanyDocs } from '@/data/companyDocuments';
-import { useCompanyEntries, useCompanySuspended } from '@/data/companyEntries';
+import { useCompanySuspended } from '@/data/companyEntries';
 import { useCompanyTickets } from '@/data/companyTickets';
 import { todayIso } from '@/data/personal';
 import { fill, useStrings } from '@/i18n';
@@ -38,7 +55,6 @@ import { measureAnchor } from '@/lib/measureAnchor';
 import { router, useGoBack } from '@/lib/navigation';
 import { companyInk } from '@/components/company/ink';
 import { dateTimeFormat } from '@/lib/dateTimeFormat';
-import { StatusScrollView } from '@/components/standard/StatusScrollView';
 
 const FILTER_STATUSES: readonly ClientStatus[] = [
   'inquiry',
@@ -61,7 +77,6 @@ export function ClientsList({ groupId }: { groupId: string }) {
   const goBack = useGoBack(`/group/${groupId}`);
   const view = useCompanyClients(groupId);
   const suspended = useCompanySuspended(groupId);
-  const entries = useCompanyEntries(groupId);
   const { docs, canUse: canDocs } = useCompanyDocs(groupId);
   const tickets = useCompanyTickets(groupId);
   const [tab, setTab] = useState<ClientTab>('all');
@@ -107,6 +122,12 @@ export function ClientsList({ groupId }: { groupId: string }) {
     (a, b) => Number(fav.isFavorite(b.client.id)) - Number(fav.isFavorite(a.client.id)),
   );
   const filtered = status !== null || range !== 'all';
+  const clearAll = () => {
+    setStatus(null);
+    setRange('all');
+    setTab('all');
+    setQuery('');
+  };
   const canAdd = view.canAdd && !suspended;
   const openSort = () =>
     measureAnchor(sortRef, (a) => {
@@ -149,6 +170,14 @@ export function ClientsList({ groupId }: { groupId: string }) {
   // Complaints open from this ⋮ for anyone who can log them, even when they cannot add clients.
   const menuItems: OverflowMenuItem[] = [
     ...(canAdd ? addItems : []),
+    {
+      icon: 'checkbox-outline' as const,
+      label:
+        followUps.overdue + followUps.dueToday
+          ? `${s.fuTitle} (${followUps.overdue + followUps.dueToday})`
+          : s.fuTitle,
+      onPress: () => router.push(`/group/${groupId}/company-followups`),
+    },
     ...(tickets.canAdd
       ? [
           {
@@ -174,57 +203,28 @@ export function ClientsList({ groupId }: { groupId: string }) {
   };
   const statusLabel = (st: ClientStatus) => pill(st).label.replace('✓ ', '');
   return (
-    <Screen edges={[]}>
-      <StatusScrollView
+    <Screen>
+      <PlainHeader
+        title={s.title}
+        onBack={goBack}
+        trailing={<RowMenu icon="add" label={s.addClient} items={menuItems} />}
+      />
+      <ScrollView
         refreshControl={refresh}
         keyboardShouldPersistTaps="handled"
         contentContainerStyle={{ paddingBottom: clearance + theme.spacing.lg }}
       >
-        <DashHeader
-          back
-          onBack={goBack}
-          groupId={groupId}
-          view={entries}
-          subtitle=""
-          showGear={entries.isOwner}
-          menuItems={menuItems.length ? menuItems : undefined}
-          actions={
-            <>
-              {canAdd ? (
-                <IconButton
-                  round
-                  icon="add"
-                  label={s.addClient}
-                  onPress={() => router.push(`/group/${groupId}/company-client-add`)}
-                />
-              ) : null}
-              <IconButton
-                round
-                icon="checkbox-outline"
-                badge={followUps.overdue + followUps.dueToday}
-                label={s.fuTitle}
-                onPress={() => router.push(`/group/${groupId}/company-followups`)}
-              />
-            </>
-          }
-        />
         <DashBody>
-          <ScrollView horizontal showsHorizontalScrollIndicator={false}>
-            <View style={{ flexDirection: 'row', gap: theme.spacing.sm }}>
-              <SegmentedPills
-                options={[
-                  { value: 'all' as const, label: fill(s.tAll, { n: counts.all }) },
-                  { value: 'inquiry' as const, label: fill(s.tInquiries, { n: counts.inquiry }) },
-                  { value: 'quote' as const, label: fill(s.tQuotes, { n: counts.quote }) },
-                  { value: 'invoice' as const, label: fill(s.tInvoices, { n: counts.invoice }) },
-                ]}
-                value={tab}
-                onChange={(v) => {
-                  setTab(v);
-                }}
-              />
-            </View>
-          </ScrollView>
+          <SegmentedTabs
+            value={tab}
+            onChange={setTab}
+            tabs={[
+              { value: 'all' as const, label: fill(s.tAll, { n: counts.all }) },
+              { value: 'inquiry' as const, label: fill(s.tInquiries, { n: counts.inquiry }) },
+              { value: 'quote' as const, label: fill(s.tQuotes, { n: counts.quote }) },
+              { value: 'invoice' as const, label: fill(s.tInvoices, { n: counts.invoice }) },
+            ]}
+          />
           <StandardCard style={{ flexDirection: 'row', alignItems: 'center' }}>
             <View
               accessible
@@ -303,29 +303,29 @@ export function ClientsList({ groupId }: { groupId: string }) {
             />
           </Row>
           {all.length === 0 ? (
-            <StandardCard style={{ alignItems: 'center', gap: theme.spacing.sm }}>
-              <Ionicons name="clipboard-outline" size={48} color={theme.color.brand} />
-              <Text variant="title" style={{ fontSize: 18 }}>
-                {s.emptyTitle}
-              </Text>
-              <Text tone="muted" style={{ textAlign: 'center' }}>
-                {s.emptyBody}
-              </Text>
-              {canAdd ? (
-                <Button
-                  fullWidth
-                  label={s.addClient}
-                  variant="brand"
-                  onPress={() => router.push(`/group/${groupId}/company-client-add`)}
-                />
-              ) : null}
-            </StandardCard>
+            <EmptyCard
+              icon="clipboard-outline"
+              title={s.emptyTitle}
+              helper={s.emptyBody}
+              action={
+                canAdd
+                  ? {
+                      label: s.addClient,
+                      onPress: () => router.push(`/group/${groupId}/company-client-add`),
+                    }
+                  : undefined
+              }
+            />
           ) : rows.length === 0 ? (
-            <StandardCard>
-              <Text tone="muted" style={{ paddingVertical: theme.spacing.md, textAlign: 'center' }}>
-                {s.noMatches}
-              </Text>
-            </StandardCard>
+            <EmptyCard
+              icon="search-outline"
+              title={s.noMatches}
+              action={
+                filtered || query || tab !== 'all'
+                  ? { label: s.fClear, onPress: clearAll }
+                  : undefined
+              }
+            />
           ) : (
             <ListCard>
               {rows.map((r, index) => {
@@ -412,21 +412,6 @@ export function ClientsList({ groupId }: { groupId: string }) {
                         </Text>
                       </View>
                     }
-                    trailing={
-                      <RowMenu
-                        label={`${s.more}: ${c.name}`}
-                        items={[
-                          { icon: 'open-outline', label: s.open, onPress: go },
-                          {
-                            icon: fav.isFavorite(c.id) ? 'star' : 'star-outline',
-                            label: fill(fav.isFavorite(c.id) ? t.clone.unstar : t.clone.star, {
-                              name: c.name,
-                            }),
-                            onPress: () => fav.toggle(c.id),
-                          },
-                        ]}
-                      />
-                    }
                     onPress={go}
                   />
                 );
@@ -434,7 +419,7 @@ export function ClientsList({ groupId }: { groupId: string }) {
             </ListCard>
           )}
         </DashBody>
-      </StatusScrollView>
+      </ScrollView>
       <OverflowMenu
         visible={menu !== null}
         onClose={() => setMenu(null)}
@@ -447,30 +432,30 @@ export function ClientsList({ groupId }: { groupId: string }) {
           <Text variant="caption" tone="muted">
             {s.fStatus}
           </Text>
-          <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: theme.spacing.sm }}>
-            {FILTER_STATUSES.map((st) => (
-              <SegmentedPills
-                key={st}
-                options={[{ value: st, label: statusLabel(st) }]}
-                value={status ?? ('' as ClientStatus)}
-                onChange={(v) => setStatus(status === v ? null : v)}
-              />
-            ))}
-          </View>
+          <ChipRow
+            wrap
+            variant="brand"
+            value={status ?? 'all'}
+            onChange={(v) => setStatus(v === 'all' ? null : v)}
+            options={[
+              { value: 'all' as const, label: s.rAll },
+              ...FILTER_STATUSES.map((st) => ({ value: st, label: statusLabel(st) })),
+            ]}
+          />
           <Text variant="caption" tone="muted">
             {s.fDate}
           </Text>
-          <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: theme.spacing.sm }}>
-            <SegmentedPills
-              options={[
-                { value: 'all' as const, label: s.rAll },
-                { value: 'month' as const, label: s.rMonth },
-                { value: 'quarter' as const, label: s.rQuarter },
-              ]}
-              value={range}
-              onChange={setRange}
-            />
-          </View>
+          <ChipRow
+            wrap
+            variant="brand"
+            value={range}
+            onChange={setRange}
+            options={[
+              { value: 'all' as const, label: s.rAll },
+              { value: 'month' as const, label: s.rMonth },
+              { value: 'quarter' as const, label: s.rQuarter },
+            ]}
+          />
           <Row style={{ gap: theme.spacing.sm }}>
             <Button
               label={s.fClear}

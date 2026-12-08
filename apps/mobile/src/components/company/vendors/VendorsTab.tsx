@@ -3,15 +3,14 @@ import Ionicons from '@expo/vector-icons/Ionicons';
 import { Pressable, View } from 'react-native';
 
 import { filterVendorRows, vendorDashboard, type VendorFilter, type VendorRow } from '@waves/core';
-import { Button, directionalIcon, iconSize, Row, Text, useTheme } from '@waves/ui';
+import { iconSize, Row, Text, useTheme } from '@waves/ui';
 
-import { ReceiptArt } from '@/components/company/dashboard/art';
 import { companyInk } from '@/components/company/ink';
 import { RowMenu } from '@/components/company/listParts';
 import { useVendorFormat } from '@/components/company/vendors/parts';
 import { OverflowMenu, type OverflowMenuItem } from '@/components/OverflowMenu';
 import { SearchField } from '@/components/SearchToggle';
-import { ListCard, ListItem, RowTile, StandardCard } from '@/components/standard';
+import { EmptyCard, ListCard, ListItem, RowTile, SummaryCard } from '@/components/standard';
 import { type MenuAnchor } from '@/components/SortMenu';
 import { useCompanySuspended } from '@/data/companyEntries';
 import { useCompanyVendors } from '@/data/companyVendors';
@@ -31,7 +30,7 @@ import { categoryLabel } from '@/lib/vendorCategories';
 
 const FILTERS: readonly VendorFilter[] = ['all', 'toPay', 'settled', 'toReview', 'overdue'];
 
-/** The Vendors dashboard body: title + add, total outstanding, status strip, filter row, one card of vendors. */
+/** The Vendors dashboard body: total outstanding, status strip, filter row, one card of vendors. */
 export function VendorsTab({ groupId }: { groupId: string }) {
   const theme = useTheme();
   const ci = companyInk(theme);
@@ -112,57 +111,13 @@ export function VendorsTab({ groupId }: { groupId: string }) {
   } as const;
   return (
     <View style={{ gap: theme.spacing.md }}>
-      <Row style={{ alignItems: 'center', justifyContent: 'space-between', gap: theme.spacing.md }}>
-        <View style={{ flex: 1, minWidth: 0 }}>
-          <Text variant="title" accessibilityRole="header" numberOfLines={1}>
-            {s.title}
-          </Text>
-          <Text variant="caption" tone="muted" numberOfLines={2}>
-            {s.pageSubtitle}
-          </Text>
-        </View>
-        {canAdd && dash.rows.length > 0 ? (
-          <Button
-            size="sm"
-            label={s.addVendor}
-            onPress={() => router.push(`/group/${groupId}/company-vendor-add`)}
-          />
-        ) : null}
-      </Row>
-      <StandardCard>
-        <Row style={{ alignItems: 'center', justifyContent: 'space-between' }}>
-          <View style={{ flex: 1, minWidth: 0, gap: 2 }}>
-            <Text variant="caption" tone="muted">
-              {s.totalOutstanding}
-            </Text>
-            <Text
-              numberOfLines={1}
-              adjustsFontSizeToFit
-              style={{ fontSize: 28, lineHeight: 34, fontWeight: '800', color: ci.blue }}
-            >
-              {money(dash.totalToPay)}
-            </Text>
-            <Text variant="caption" tone="muted">
-              {fill(toPay === 1 ? s.toPayOne : s.toPayMany, { n: toPay })}
-            </Text>
-          </View>
-          <View style={{ alignItems: 'flex-end', gap: theme.spacing.sm }}>
-            <ReceiptArt size={64} />
-            <Pressable
-              accessibilityRole="link"
-              accessibilityLabel={s.viewPayments}
-              hitSlop={8}
-              onPress={() => router.push(`/group/${groupId}/company-payments`)}
-              style={{ flexDirection: 'row', alignItems: 'center', gap: 4 }}
-            >
-              <Text variant="caption" style={{ color: ci.blue, fontWeight: '700' }}>
-                {s.viewPayments}
-              </Text>
-              <Ionicons name={directionalIcon('arrow-forward')} size={14} color={ci.blue} />
-            </Pressable>
-          </View>
-        </Row>
-      </StandardCard>
+      <SummaryCard
+        title={s.totalOutstanding}
+        headline={money(dash.totalToPay)}
+        subtitle={fill(toPay === 1 ? s.toPayOne : s.toPayMany, { n: toPay })}
+        onHeadlinePress={() => router.push(`/group/${groupId}/company-payments`)}
+        headlineActionLabel={s.viewPayments}
+      />
       <Row style={{ alignItems: 'center', justifyContent: 'space-around' }}>
         {strip.map(([dot, n, label], i) => (
           <Row
@@ -241,18 +196,33 @@ export function VendorsTab({ groupId }: { groupId: string }) {
         anchor={anchor}
       />
       {rows.length === 0 ? (
-        <StandardCard>
-          <View style={{ gap: theme.spacing.sm }}>
-            <Text tone="muted">{dash.rows.length === 0 ? s.emptyList : s.noMatch}</Text>
-            {dash.rows.length === 0 && canAdd ? (
-              <Button
-                label={s.addVendor.replace(/^\+\s*/, '')}
-                fullWidth
-                onPress={() => router.push(`/group/${groupId}/company-vendor-add`)}
-              />
-            ) : null}
-          </View>
-        </StandardCard>
+        dash.rows.length === 0 ? (
+          <EmptyCard
+            icon="people-outline"
+            title={s.emptyList}
+            action={
+              canAdd
+                ? {
+                    label: s.addVendor.replace(/^\+\s*/, ''),
+                    onPress: () => router.push(`/group/${groupId}/company-vendor-add`),
+                  }
+                : undefined
+            }
+          />
+        ) : (
+          <EmptyCard
+            icon="search-outline"
+            title={s.noMatch}
+            action={{
+              label: c.fClear,
+              onPress: () => {
+                setFilter('all');
+                setCategory(null);
+                setQuery('');
+              },
+            }}
+          />
+        )
       ) : (
         <ListCard>
           {rows.map((row, index) => (
