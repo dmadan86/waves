@@ -4389,3 +4389,18 @@ model OtaCheckin {
   @@map("ota_checkins")
   @@schema("public")
 }
+
+/// How each voice request ended, counted per UTC day. Written by the `voice-agent` edge
+/// function via `waves_record_voice_outcome`, read through `waves_admin_voice_outcomes`.
+/// Counts only: no transcript, no user id. RLS on, service_role only.
+model VoiceOutcome {
+  day      DateTime @db.Date
+  platform String
+  path     String
+  outcome  String
+  n        BigInt   @default(0)
+
+  @@id([day, platform, path, outcome])
+  @@map("voice_outcomes")
+  @@schema("public")
+}

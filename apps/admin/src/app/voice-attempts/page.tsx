@@ -1,8 +1,10 @@
 import { showTest, TestSwitch } from '@/components/TestSwitch';
 import { Badge, Card, Empty, Lede, PageHeader, Tile } from '@/components/ui';
-import { voiceAttempts } from '@/lib/data';
+import { voiceAttempts, voiceOutcomes } from '@/lib/data';
 
 export const dynamic = 'force-dynamic';
+
+const OUTCOMES = ['ok', 'no_items', 'empty_transcript', 'error'];
 
 /**
  * What the mic heard and the parser could not turn into an expense.
@@ -17,7 +19,19 @@ export default async function VoiceAttemptsPage({
   searchParams: Promise<{ test?: string }>;
 }) {
   const show = showTest((await searchParams).test);
-  const rows = await voiceAttempts(200, show);
+  const [rows, outcomes] = await Promise.all([voiceAttempts(200, show), voiceOutcomes(30)]);
+  const days = new Map<string, Record<string, number>>();
+  const total: Record<string, number> = {};
+  for (const o of outcomes) {
+    const n = Number(o.n);
+    const day = days.get(o.day) ?? {};
+    day[o.outcome] = (day[o.outcome] ?? 0) + n;
+    days.set(o.day, day);
+    total[o.outcome] = (total[o.outcome] ?? 0) + n;
+  }
+  const sum = (c: Record<string, number>) => OUTCOMES.reduce((a, k) => a + (c[k] ?? 0), 0);
+  const failRate = (c: Record<string, number>) =>
+    sum(c) ? `${Math.round(((sum(c) - (c.ok ?? 0)) / sum(c)) * 100)}%` : '–';
   const withModel = rows.filter((row) => row.used_model).length;
 
   return (
@@ -32,6 +46,45 @@ export default async function VoiceAttemptsPage({
           </>
         }
       />
+
+      <h2 className="section">Last 30 days, Voice assistant requests</h2>
+      <div className="cols-3">
+        <Tile label="Requests" value={sum(total)} />
+        <Tile label="Not understood" value={failRate(total)} sub="anything but ok" />
+        <Tile label="Errors" value={total.error ?? 0} sub="upstream or other failure" />
+      </div>
+      <Card bare>
+        {days.size === 0 ? (
+          <Empty title="No counts yet">Counts start once the voice agent records outcomes.</Empty>
+        ) : (
+          <table>
+            <thead>
+              <tr>
+                <th>Day</th>
+                {OUTCOMES.map((k) => (
+                  <th key={k}>{k}</th>
+                ))}
+                <th>Not understood</th>
+              </tr>
+            </thead>
+            <tbody>
+              {[...days].map(([day, c]) => (
+                <tr key={day}>
+                  <td>{day}</td>
+                  {OUTCOMES.map((k) => (
+                    <td key={k}>{c[k] ?? 0}</td>
+                  ))}
+                  <td>{failRate(c)}</td>
+                </tr>
+              ))}
+            </tbody>
+          </table>
+        )}
+      </Card>
+      <p className="small muted">
+        Counts hold no user id, so they include test accounts. A bare clarifying question counts as
+        ok.
+      </p>
 
       <Lede>
         These are raw speech transcripts, so they can name people, amounts and places. They are read
@@ -48,9 +101,9 @@ export default async function VoiceAttemptsPage({
       <h2 className="section">Newest first</h2>
       <Card bare>
         {rows.length === 0 ? (
-          <Empty title="Nothing yet" migration="20260828000000_voice_attempts">
-            Attempts arrive only when a dictation fails to parse and the person has turned analytics
-            on.
+          <Empty title="Nothing yet">
+            No transcripts yet. A dictation&apos;s text is kept only when it fails to parse and the
+            person has turned on analytics.
           </Empty>
         ) : (
           <ul className="feed">
