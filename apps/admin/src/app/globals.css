@@ -81,38 +81,6 @@
   --shadow-pop: 0 4px 6px -1px rgb(0 0 0 / 0.1), 0 2px 4px -2px rgb(0 0 0 / 0.1);
 }
 
-@media (prefers-color-scheme: dark) {
-  :root {
-    color-scheme: dark;
-
-    --bg: #111827; /* gray-900 */
-    --surface: #1f2937; /* gray-800 — a card has to be lighter than its page */
-    --surface-sunken: #111827;
-    --hairline: #374151; /* gray-700 */
-    --line: #4b5563; /* gray-600 */
-    --ink: #f9fafb;
-    --ink-2: #e5e7eb;
-    --muted: #9ca3af; /* gray-400 — 7.0:1 on gray-800 */
-
-    --accent: #60a5fa; /* blue-400 — the readable end in the dark */
-    --accent-strong: #93c5fd;
-    --accent-deep: #bfdbfe;
-    --accent-wash: #1e3a8a33;
-    --accent-soft: #1e40af;
-    --on-accent: #0b1120;
-
-    --ok: #4ade80;
-    --ok-soft: #14532d;
-    --warn: #fbbf24;
-    --warn-soft: #451a03;
-    --danger: #f87171;
-    --danger-soft: #450a0a;
-
-    --shadow-rail: 0 10px 15px -3px rgb(0 0 0 / 0.5), 0 4px 6px -4px rgb(0 0 0 / 0.5);
-    --shadow-pop: 0 4px 6px -1px rgb(0 0 0 / 0.5), 0 2px 4px -2px rgb(0 0 0 / 0.5);
-  }
-}
-
 /* ═══ base ═══════════════════════════════════════════════════════════════ */
 
 *,
@@ -176,13 +144,6 @@ code {
   color: var(--accent-deep);
   border-radius: 0.25rem;
   padding: 0.125rem 0.3125rem;
-}
-
-@media (prefers-color-scheme: dark) {
-  code {
-    background: #111827;
-    color: var(--accent-strong);
-  }
 }
 
 .sr-only {
@@ -816,18 +777,6 @@ h2.section:first-of-type {
   color: var(--danger);
 }
 
-@media (prefers-color-scheme: dark) {
-  .badge-accent,
-  .badge-ok,
-  .badge-warn,
-  .badge-danger {
-    color: var(--ink);
-  }
-  .badge-accent {
-    color: #dbeafe;
-  }
-}
-
 /* A live/ended dot, for a status that is a state rather than a category. */
 .dot {
   display: inline-block;
@@ -1202,12 +1151,6 @@ td strong,
   background: var(--accent-wash);
   color: var(--accent-deep);
   border-color: var(--accent-soft);
-}
-
-@media (prefers-color-scheme: dark) {
-  .banner-info {
-    color: var(--accent-strong);
-  }
 }
 
 /* The skeleton a Suspense boundary shows while a server component is still
