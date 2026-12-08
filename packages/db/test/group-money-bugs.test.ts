@@ -10,7 +10,7 @@ import { randomUUID } from 'node:crypto';
 import { afterAll, beforeAll, describe, expect, it } from 'vitest';
 import type { Client } from 'pg';
 
-import { addEqualSplitExpense, connect, seedGroup } from './helpers';
+import { addEqualSplitExpense, connect, expectDenied, seedGroup } from './helpers';
 
 let client: Client;
 
@@ -139,11 +139,17 @@ describe('B-242: the last admin leaving hands the group to somebody', () => {
     await client.query(`SET LOCAL session_replication_role = replica`);
     await client.query(`UPDATE groups SET type = 'company' WHERE id = $1`, [g.groupId]);
     await client.query('COMMIT');
-    await as(g.profileIds[0] as string, async () => {
-      // Deleting the account erases the login; leaving is already refused for a company's last owner.
-      await client.query(`SELECT waves_delete_my_account(NULL)`);
-    });
+    // Deleting the account would erase the login; leaving is already refused for a company's last
+    // owner, and so is erasing it while someone else is still in the company (LAST_OWNER_COMPANY).
+    // Either way nobody is promoted: the crew member stays crew.
+    const refused = await expectDenied(
+      as(g.profileIds[0] as string, async () => {
+        await client.query(`SELECT waves_delete_my_account(NULL)`);
+      }),
+    );
+    expect(refused).toMatch(/LAST_OWNER_COMPANY/);
     expect(await roleOf(g.memberIds[1] as string)).toBe('member');
+    expect(await roleOf(g.memberIds[0] as string)).toBe('admin');
   });
 
   it('does nothing when an ordinary member leaves', async () => {
