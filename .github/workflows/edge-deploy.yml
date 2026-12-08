@@ -1,0 +1,63 @@
+name: Edge deploy
+
+# The one safe way to deploy Supabase edge functions to production:
+# always from a clean checkout of main, always with a freshly built @waves/core bundle (_shared/core.js is
+# git-ignored, and a stale local copy took expense-write and sync down on 7-8 Dec 2026), and always followed by
+# the production health probe, which fails this run if anything does not boot or an expense cannot be written.
+# Needs repo secret SUPABASE_ACCESS_TOKEN (a personal access token from supabase.com/dashboard/account/tokens)
+# plus the DEMO_* secrets the probe uses.
+
+on:
+  workflow_dispatch:
+    inputs:
+      functions:
+        description: 'Space-separated function names, or "all" for the edge:deploy list'
+        required: true
+        default: 'expense-write sync'
+
+permissions:
+  contents: read
+  issues: write
+
+concurrency:
+  group: edge-deploy
+
+jobs:
+  deploy:
+    runs-on: ubuntu-latest
+    if: github.ref == 'refs/heads/main'
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
+        with:
+          persist-credentials: false
+      - uses: pnpm/action-setup@73e46992e05b19abd31f2f3c20e0e7370d762115 # v6
+      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7
+        with:
+          node-version-file: .nvmrc
+          cache: pnpm
+      - run: pnpm install --frozen-lockfile
+      - run: pnpm edge:build
+      - run: pnpm test:edge
+      - name: Deploy
+        env:
+          SUPABASE_ACCESS_TOKEN: ${{ secrets.SUPABASE_ACCESS_TOKEN }}
+          FUNCTIONS: ${{ inputs.functions }}
+        run: |
+          if [ "$FUNCTIONS" = "all" ]; then
+            FUNCTIONS="$(node -e "const s=require('./package.json').scripts['edge:deploy'];console.log(s.split('functions deploy ')[1])")"
+          fi
+          case "$FUNCTIONS" in *[!a-z0-9\ -]*) echo "bad function list"; exit 1;; esac
+          # config.toml is parsed on deploy; the auth hook secrets are not pushed by a functions deploy,
+          # so a well-formed placeholder is enough.
+          ph="v1,whsec_$(head -c 32 /dev/urandom | base64 -w0)"
+          SEND_EMAIL_HOOK_SECRETS="$ph" SEND_SMS_HOOK_SECRETS="$ph" \
+            npx -y supabase@2 functions deploy $FUNCTIONS --project-ref ywojpnfyxxltvihqmcni
+
+  health:
+    needs: deploy
+    uses: ./.github/workflows/prod-health.yml
+    secrets:
+      DEMO_SUPABASE_URL: ${{ secrets.DEMO_SUPABASE_URL }}
+      DEMO_ANON_KEY: ${{ secrets.DEMO_ANON_KEY }}
+      DEMO_SERVICE_KEY: ${{ secrets.DEMO_SERVICE_KEY }}
+      DEMO_PASSWORD: ${{ secrets.DEMO_PASSWORD }}
