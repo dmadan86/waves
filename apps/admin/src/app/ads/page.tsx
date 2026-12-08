@@ -27,6 +27,7 @@ import {
   creditDays,
   creditKnobs,
   passiveStats,
+  formatRevenue,
   placementTable,
   placementTotals,
   rewardedCompletions,
@@ -189,7 +190,7 @@ export default async function Ads({
         bare
         title="Placement performance"
         actions={all ? undefined : <Link href={href('placements')}>View all placements →</Link>}
-        note="Platform is not recorded per event, so every row is App. Clicks, CTR and revenue come from AdMob; not linked yet."
+        note="Platform is not recorded per event, so every row is App. Revenue is estimated from AdMob paid events reported by the app."
       >
         <TableScroll>
           <table>
@@ -204,7 +205,7 @@ export default async function Ads({
                   'Fill rate',
                   'Clicks',
                   'CTR',
-                  'Revenue',
+                  'Revenue (est.)',
                 ].map((label) => (
                   <th key={label} scope="col">
                     {label}
@@ -221,9 +222,9 @@ export default async function Ads({
                   <td className="n">{n(r.requests)}</td>
                   <td className="n">{n(r.impressions)}</td>
                   <td className="n">{pct(r.fill)}</td>
-                  <td className="n">—</td>
-                  <td className="n">—</td>
-                  <td className="n">—</td>
+                  <td className="n">{r.clicks === null ? '—' : n(r.clicks)}</td>
+                  <td className="n">{pct(r.ctr)}</td>
+                  <td className="n">{formatRevenue(r.revenue)}</td>
                 </tr>
               ))}
             </tbody>
@@ -274,10 +275,18 @@ export default async function Ads({
             <Stat label="Impressions" value={n(totals.impressions)} icon={Icon.smartphone} />
             <Stat label="Requests" value={n(totals.requests)} icon={Icon.send} />
             <Stat label="Fill rate" value={pct(totals.fill)} icon={Icon.gauge} />
-            <Stat label="Clicks" value="—" icon={Icon.check} />
-            <Stat label="Revenue" value="—" icon={Icon.receipt} />
+            <Stat
+              label="Clicks"
+              value={totals.clicks === null ? '—' : n(totals.clicks)}
+              icon={Icon.check}
+            />
+            <Stat
+              label="Revenue (est.)"
+              value={formatRevenue(totals.revenue)}
+              icon={Icon.receipt}
+            />
           </div>
-          <p className="lede">Clicks and revenue come from AdMob; not linked yet.</p>
+          <p className="lede">Estimated from AdMob paid events reported by the app.</p>
           {placementTableCard(false)}
           <Card title="Configuration">
             <div className="tiles">

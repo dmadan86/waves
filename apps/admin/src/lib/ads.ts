@@ -224,6 +224,10 @@ export interface AdPlacementRow {
   impressions: number | string;
   failed: number | string;
   completed: number | string;
+  clicks: number | string;
+  revenue_micros: number | string;
+  /** Set only on the rows that carry paid events. */
+  currency: string | null;
 }
 
 export const adFormat = (placement: string): string =>
@@ -237,28 +241,59 @@ export const adFormat = (placement: string): string =>
           ? 'Rewarded'
           : 'Credit offer';
 
-/** Requests = shown + failed; fill rate = shown / requests, null when nothing was requested. */
+/**
+ * Requests = shown + failed; fill rate = shown / requests; CTR = clicks / impressions.
+ * The RPC returns one extra row per currency for paid events, so rows are folded per placement.
+ * Clicks, CTR and revenue stay null (shown as "—") when a placement logged no clicked or paid events.
+ */
 export function placementTable(rows: readonly AdPlacementRow[]) {
-  const byName = new Map(rows.map((r) => [r.placement, r]));
   const names = [...ALL_PLACEMENTS, ...rows.map((r) => r.placement)].filter(
     (name, i, all) => all.indexOf(name) === i,
   );
   return names.map((placement) => {
-    const r = byName.get(placement);
-    const requests = Number(r?.requests ?? 0);
-    const impressions = Number(r?.impressions ?? 0);
+    const mine = rows.filter((r) => r.placement === placement);
+    const sum = (key: 'requests' | 'impressions' | 'clicks') =>
+      mine.reduce((s, r) => s + Number(r[key] ?? 0), 0);
+    const requests = sum('requests');
+    const impressions = sum('impressions');
+    const clicks = sum('clicks');
+    const revenue: Record<string, number> = {};
+    for (const r of mine)
+      if (r.currency)
+        revenue[r.currency] = (revenue[r.currency] ?? 0) + Number(r.revenue_micros) / 1e6;
+    const tracked = clicks > 0 || Object.keys(revenue).length > 0;
     return {
       placement,
       format: adFormat(placement),
       requests,
       impressions,
       fill: requests > 0 ? impressions / requests : null,
+      clicks: tracked ? clicks : null,
+      ctr: tracked && impressions > 0 ? clicks / impressions : null,
+      revenue,
     };
   });
 }
 
+export const formatRevenue = (revenue: Record<string, number>): string => {
+  const parts = Object.entries(revenue).map(([cur, v]) => `${cur} ${v.toFixed(2)}`);
+  return parts.length ? parts.join(' · ') : '—';
+};
+
 export function placementTotals(table: ReturnType<typeof placementTable>) {
   const requests = table.reduce((s, r) => s + r.requests, 0);
   const impressions = table.reduce((s, r) => s + r.impressions, 0);
-  return { requests, impressions, fill: requests > 0 ? impressions / requests : null };
+  const tracked = table.some((r) => r.clicks !== null);
+  const clicks = table.reduce((s, r) => s + (r.clicks ?? 0), 0);
+  const revenue: Record<string, number> = {};
+  for (const r of table)
+    for (const [c, v] of Object.entries(r.revenue)) revenue[c] = (revenue[c] ?? 0) + v;
+  return {
+    requests,
+    impressions,
+    fill: requests > 0 ? impressions / requests : null,
+    clicks: tracked ? clicks : null,
+    ctr: tracked && impressions > 0 ? clicks / impressions : null,
+    revenue,
+  };
 }
