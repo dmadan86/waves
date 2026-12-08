@@ -67,17 +67,71 @@ describe('waves_agent_reserve_write', () => {
     });
   });
 
-  it('finish_write relabels a reservation, or releases it', async () => {
+  it('marks the row reserved', async () => {
     await asRole(client, 'authenticated', asAgent(profileId), async () => {
-      const first = (await reserve('expense.add', '100', 'USD')).rows[0].id;
-      await client.query(`SELECT waves_agent_finish_write($1, 'expense.edit', NULL)`, [first]);
-      const second = (await reserve('expense.add', '100', 'USD')).rows[0].id;
-      await client.query(`SELECT waves_agent_finish_write($1, NULL, NULL)`, [second]);
+      const id = (await reserve('expense.write', '100', 'USD')).rows[0].id;
+      const { rows } = await client.query(`SELECT status FROM agent_writes WHERE id = $1`, [id]);
+      expect(rows[0].status).toBe('reserved');
+    });
+  });
+});
+
+describe('waves_agent_finish_write (service role only)', () => {
+  const finish = (id: string, action: string | null) =>
+    client.query(`SELECT waves_agent_finish_write($1, $2, $3) AS done`, [profileId, id, action]);
+
+  it.each(['authenticated', 'anon'] as const)('is not callable by %s', async (role) => {
+    await asRole(client, role, asAgent(profileId), async () => {
+      await expect(finish(randomUUID(), null)).rejects.toThrow(/permission denied/);
+    });
+  });
+
+  it('relabels a reserved expense.write only within its family, then commits', async () => {
+    await asRole(client, 'authenticated', asAgent(profileId), async () => {
+      const id = (await reserve('expense.write', '100', 'USD')).rows[0].id;
+      await client.query('RESET ROLE');
+      expect((await finish(id, 'settlement.record')).rows[0].done).toBe(false);
+      expect((await finish(id, 'expense.edit')).rows[0].done).toBe(true);
+      const { rows } = await client.query(`SELECT action, status FROM agent_writes WHERE id = $1`, [
+        id,
+      ]);
+      expect(rows[0]).toEqual({ action: 'expense.edit', status: 'committed' });
+    });
+  });
+
+  it('cannot release or relabel a committed row', async () => {
+    await asRole(client, 'authenticated', asAgent(profileId), async () => {
       const { rows } = await client.query(
-        `SELECT id, action FROM agent_writes WHERE profile_id = $1`,
-        [profileId],
+        `SELECT waves_record_agent_write('expense.add', NULL, NULL, 100::bigint, 'USD') AS id`,
       );
-      expect(rows).toEqual([{ id: first, action: 'expense.edit' }]);
+      await client.query('RESET ROLE');
+      expect((await finish(rows[0].id, null)).rows[0].done).toBe(false);
+      expect((await finish(rows[0].id, 'expense.edit')).rows[0].done).toBe(false);
+      const left = await client.query(`SELECT 1 FROM agent_writes WHERE id = $1`, [rows[0].id]);
+      expect(left.rowCount).toBe(1);
+    });
+  });
+
+  it('releases a reserved row, but not for another person or after ten minutes', async () => {
+    await asRole(client, 'authenticated', asAgent(profileId), async () => {
+      const released = (await reserve('expense.write', '100', 'USD')).rows[0].id;
+      const stale = (await reserve('expense.write', '100', 'USD')).rows[0].id;
+      await client.query('RESET ROLE');
+      await client.query(
+        `UPDATE agent_writes SET created_at = now() - interval '11 minutes' WHERE id = $1`,
+        [stale],
+      );
+      expect(
+        (
+          await client.query(`SELECT waves_agent_finish_write($1, $2, NULL) AS done`, [
+            randomUUID(),
+            released,
+          ])
+        ).rows[0].done,
+      ).toBe(false);
+      expect((await finish(released, null)).rows[0].done).toBe(true);
+      expect((await finish(stale, 'expense.add')).rows[0].done).toBe(false);
+      expect((await finish(stale, null)).rows[0].done).toBe(false);
     });
   });
 });

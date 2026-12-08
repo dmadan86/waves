@@ -165,13 +165,13 @@ serveWithCors(async (request) => {
     // never written.
     // One transaction checks the caps and records the write, so parallel requests cannot all fit under the day's total.
     const reservationId = await reserveAgentWrite(caller, {
-      action: 'expense.add',
+      action: 'expense.write', // becomes expense.add / expense.edit once the write lands
       groupId: body.groupId,
       objectId: body.expenseId ?? null,
       amountMinor: amount,
       currency: body.currency,
     });
-    release = () => finishAgentWrite(caller, reservationId, null);
+    release = () => finishAgentWrite(service, profileId, reservationId, null);
 
     const payers = Object.entries(body.payers ?? {}).map(
       ([id, value]) => [id, parseMinor(value, 'payer amount')] as const,
@@ -298,13 +298,17 @@ serveWithCors(async (request) => {
     // Agents send their own expenseId on a new expense too (idempotency), so only the version says it was an edit.
     // A replayed loser wrote nothing, so its reservation is released instead.
     if (result.replayed) await release();
-    else
+    else {
       await finishAgentWrite(
-        caller,
+        service,
+        profileId,
         reservationId,
         result.versionNo > 1 ? 'expense.edit' : 'expense.add',
         result.expenseId,
       );
+      // Committed: a later failure must not release it (the database refuses anyway).
+      release = async () => {};
+    }
 
     // Two identical requests can both pass the replay lookup above; the loser's
     // reconciliation never reached the ledger, so it is told what the first wrote

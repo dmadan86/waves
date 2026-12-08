@@ -152,7 +152,13 @@ export async function handleInviteMint(request: Request, deps: InviteMintDeps): 
       })
       .select('id')
       .single();
-    await finishAgentWrite(caller, reservationId, error ? null : 'invite.create', invite?.id);
+    await finishAgentWrite(
+      service,
+      profileId,
+      reservationId,
+      error ? null : 'invite.create',
+      invite?.id,
+    );
     if (error) {
       console.error(JSON.stringify({ fn: 'invite-mint', detail: error.message }));
       throw new HttpError(500, 'INTERNAL', 'Could not complete request');

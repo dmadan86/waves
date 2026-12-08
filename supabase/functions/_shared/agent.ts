@@ -160,14 +160,17 @@ export async function reserveAgentWrite(
  * written. Swallowed on failure: the write has already happened and the reservation row exists either way.
  */
 export async function finishAgentWrite(
-  caller: SupabaseClient,
+  service: SupabaseClient,
+  profileId: string,
   reservationId: string | null,
   action: string | null,
   objectId?: string | null,
 ): Promise<void> {
   if (!reservationId) return;
   try {
-    await caller.rpc('waves_agent_finish_write', {
+    // Service role only: the function trusts p_profile_id, so pass the verified caller's id, never a request field.
+    await service.rpc('waves_agent_finish_write', {
+      p_profile_id: profileId,
       p_id: reservationId,
       p_action: action,
       p_object_id: objectId ?? null,
