@@ -702,7 +702,7 @@ export interface CategorySpend {
  */
 export function categoryBreakdown(
   txns: readonly PersonalTxn[],
-  month: string,
+  month: string | null,
   currency: CurrencyCode,
 ): CategorySpend[] {
   const totals = new Map<string | null, bigint>();
@@ -711,7 +711,7 @@ export function categoryBreakdown(
     if (txn.kind !== 'expense') continue;
     if (isInvestmentCategory(txn.category)) continue;
     if (txn.currency !== currency) continue;
-    if (monthKey(txn.date) !== month) continue;
+    if (month !== null && monthKey(txn.date) !== month) continue; // null = caller already scoped the txns
     totals.set(txn.category, (totals.get(txn.category) ?? 0n) + txn.amount);
     total += txn.amount;
   }

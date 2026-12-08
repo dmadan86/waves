@@ -70,7 +70,9 @@ export function findDuplicates(
   for (const expense of existing) {
     byKey.set(exactKey(expense), expense);
     const bucket = `${expense.currency}:${expense.amount}`;
-    byAmount.set(bucket, [...(byAmount.get(bucket) ?? []), expense]);
+    const list = byAmount.get(bucket);
+    if (list) list.push(expense);
+    else byAmount.set(bucket, [expense]);
   }
 
   const matches = new Map<string, ImportDuplicateMatch>();

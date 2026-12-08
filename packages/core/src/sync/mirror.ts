@@ -204,8 +204,11 @@ export interface ReconcileResult {
  */
 export function reconcile(state: MirrorState, changes: readonly SyncChange[]): ReconcileResult {
   const cursors: Record<string, number> = { ...state.cursors };
+  // Copy a table only when a change touches it: untouched tables keep their identity, which
+  // keeps the rowsFor() per-group cache valid for them.
   const tables = {} as Record<SyncTable, Record<string, MirrorRow>>;
-  for (const table of TABLES) tables[table] = { ...state.tables[table] };
+  for (const table of TABLES) tables[table] = state.tables[table] ?? {};
+  const copied = new Set<SyncTable>();
 
   // Track the winning seq per row so a batch containing two versions of the
   // same row resolves the same way regardless of the order it arrived in.
@@ -228,6 +231,10 @@ export function reconcile(state: MirrorState, changes: readonly SyncChange[]): R
     if ((winningSeq.get(key) ?? -1) > change.seq) continue;
     winningSeq.set(key, change.seq);
 
+    if (!copied.has(change.table)) {
+      tables[change.table] = { ...tables[change.table] };
+      copied.add(change.table);
+    }
     if (change.deleted === true) {
       delete tables[change.table][id];
     } else {
@@ -244,9 +251,25 @@ function idOf(row: MirrorRow): string | undefined {
   return typeof row.id === 'string' ? row.id : undefined;
 }
 
+// Mirror tables are immutable once published (reconcile and the engine always build new
+// objects), so a table object's rows can be bucketed by group once and reused.
+const rowsByGroup = new WeakMap<object, Map<unknown, MirrorRow[]>>();
+
+/** Always a fresh array: callers sort the result in place. */
 export function rowsFor(state: MirrorState, table: SyncTable, groupId?: string): MirrorRow[] {
-  const all = Object.values(state.tables[table]);
-  return groupId === undefined ? all : all.filter((row) => row.group_id === groupId);
+  const byId = state.tables[table];
+  if (groupId === undefined) return Object.values(byId);
+  let groups = rowsByGroup.get(byId);
+  if (!groups) {
+    groups = new Map();
+    for (const row of Object.values(byId)) {
+      const bucket = groups.get(row.group_id);
+      if (bucket) bucket.push(row);
+      else groups.set(row.group_id, [row]);
+    }
+    rowsByGroup.set(byId, groups);
+  }
+  return (groups.get(groupId) ?? []).slice();
 }
 
 // ────────────────────────────────────────── the pending overlay ──

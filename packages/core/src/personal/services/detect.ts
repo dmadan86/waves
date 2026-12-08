@@ -339,7 +339,11 @@ function cadenceChain(
 ): readonly RecurringEntry[] {
   const chains = rows.map((row) => [row]);
   for (let i = 0; i < rows.length; i += 1) {
-    for (let j = 0; j < i; j += 1) {
+    // Rows are date-sorted, so every j below `lo` is already too far back; the ascending
+    // order inside the window keeps tie-breaking exactly as it was.
+    let lo = i;
+    while (lo > 0 && dayDelta(rows[lo - 1]!.date, rows[i]!.date) <= band.maxDays) lo -= 1;
+    for (let j = lo; j < i; j += 1) {
       const days = dayDelta(rows[j]!.date, rows[i]!.date);
       if (days < band.minDays || days > band.maxDays) continue;
       const candidate = [...chains[j]!, rows[i]!];
