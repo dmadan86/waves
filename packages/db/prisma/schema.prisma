@@ -4366,3 +4366,26 @@ model WebSpeedSnapshot {
   @@map("web_speed_snapshots")
   @@schema("public")
 }
+
+/// One row per install (hashed client id), platform, runtime, channel and UTC day,
+/// written by the `ota` edge function via `waves_record_ota_checkin`, read through
+/// `waves_admin_ota_installs`. No raw device id. RLS on, service_role only.
+model OtaCheckin {
+  day              DateTime  @db.Date
+  clientHash       String    @map("client_hash")
+  platform         String
+  runtime          String
+  channel          String
+  currentUpdateId  String?   @map("current_update_id")
+  embeddedUpdateId String?   @map("embedded_update_id")
+  latestUpdateId   String?   @map("latest_update_id")
+  latestMessage    String?   @map("latest_message")
+  latestCreatedAt  DateTime? @map("latest_created_at") @db.Timestamptz(6)
+  checks           Int       @default(1)
+  lastSeen         DateTime  @default(now()) @map("last_seen") @db.Timestamptz(6)
+
+  @@id([day, clientHash, platform, runtime, channel])
+  @@index([lastSeen])
+  @@map("ota_checkins")
+  @@schema("public")
+}

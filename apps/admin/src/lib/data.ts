@@ -8,6 +8,7 @@ import { createClient } from '@supabase/supabase-js';
 
 import { countDevices, type DeviceSeen } from './deviceCounts';
 import { adoption, type AdoptionRow } from './otaAdoption';
+import type { OtaInstall } from './otaUpdates';
 import { trialStats, type PaidSub, type TrialStats, type TrialSub } from './proTrials';
 import { isValidToken, SESSION_COOKIE } from './session';
 import type { SpeedReading, SpeedSnapshot, Strategy } from './psi';
@@ -2148,4 +2149,15 @@ export async function saveSpeed(strategy: Strategy, r: SpeedReading): Promise<vo
     p_cls: r.cls,
   });
   if (error) throw new Error(`waves_admin_web_speed_put failed: ${error.message}`);
+}
+
+/** Each install's latest manifest check in the last 30 days (`ota_checkins`). Empty before the migration. */
+export async function otaInstalls(days = 30): Promise<OtaInstall[]> {
+  await requireSession();
+  const { data, error } = await client().rpc('waves_admin_ota_installs', { p_days: days });
+  if (error) {
+    if (error.code === FUNCTION_MISSING) return [];
+    throw new Error(`waves_admin_ota_installs failed: ${error.message}`);
+  }
+  return (data ?? []) as OtaInstall[];
 }

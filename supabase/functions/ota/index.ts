@@ -4,12 +4,27 @@
  * session. It only reads the OTA bucket; the logic is in `handler.ts`.
  */
 
-import { serveWithCors } from '../_shared/auth.ts';
+import { asService, serveWithCors } from '../_shared/auth.ts';
 import { otaR2 } from '../_shared/r2.ts';
+import { clientHash } from './clientHash.ts';
 import { handleOta } from './handler.ts';
 
 serveWithCors((request) =>
   handleOta(request, {
+    async record(c) {
+      // The raw client id is hashed here and never leaves this function.
+      await asService().rpc('waves_record_ota_checkin', {
+        p_client_hash: await clientHash(c.clientId),
+        p_platform: c.platform,
+        p_runtime: c.runtime,
+        p_channel: c.channel,
+        p_current_update_id: c.currentUpdateId,
+        p_embedded_update_id: c.embeddedUpdateId,
+        p_latest_update_id: c.latestUpdateId,
+        p_latest_message: c.latestMessage,
+        p_latest_created_at: c.latestCreatedAt,
+      });
+    },
     async getText(key) {
       const { client, endpoint, bucket } = otaR2();
       const path = key.split('/').map(encodeURIComponent).join('/');
