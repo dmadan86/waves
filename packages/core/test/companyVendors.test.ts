@@ -2,6 +2,7 @@ import { describe, expect, it } from 'vitest';
 import {
   canRemindVendorBill,
   vendorRemindState,
+  canReviewVendorBill,
   duplicateVendorBill,
   emptyMirror,
   materialiseVendors,
@@ -16,6 +17,7 @@ import {
   type QueuedMutation,
   type SyncChange,
   type VendorLine,
+  vendorRejectReason,
 } from '../src';
 
 let seq = 0;
@@ -191,6 +193,60 @@ describe('materialiseVendors', () => {
       rejection: { code: 'X', message: 'x' },
     } as unknown as QueuedMutation;
     expect(materialiseVendors(state, [refused], opts).lines).toHaveLength(1);
+  });
+});
+
+describe('vendor bill review', () => {
+  it('a pending bill either way; a declined one only back to confirmed, after the reply', () => {
+    const pending = line({ status: 'pending' });
+    expect(canReviewVendorBill(pending, 'approved')).toBe(true);
+    expect(canReviewVendorBill(pending, 'rejected')).toBe(true);
+    const declined = line({ status: 'rejected', reviewNote: 'no po' });
+    expect(canReviewVendorBill(declined, 'approved')).toBe(false);
+    const replied = { ...declined, replyNote: 'po attached' };
+    expect(canReviewVendorBill(replied, 'approved')).toBe(true);
+    expect(canReviewVendorBill(replied, 'rejected')).toBe(false);
+    expect(canReviewVendorBill(line({}), 'rejected')).toBe(false);
+    expect(canReviewVendorBill({ ...replied, deleted: true }, 'approved')).toBe(false);
+    expect(canReviewVendorBill(line({ kind: 'payment', status: 'pending' }), 'approved')).toBe(
+      false,
+    );
+  });
+
+  it('a decline needs a reason that is more than spaces', () => {
+    expect(vendorRejectReason(null)).toBeNull();
+    expect(vendorRejectReason('   ')).toBeNull();
+    expect(vendorRejectReason(' wrong rate ')).toBe('wrong rate');
+  });
+
+  it('a queued confirm after the reply counts the bill and keeps the decline note', () => {
+    const state = mirrorWith([
+      row(SyncTable.CompanyVendors, { id: 'v', name: 'Ravi', added_by: 'm', version: 1 }),
+      row(SyncTable.CompanyVendorEntries, {
+        id: 'r',
+        vendor_id: 'v',
+        kind: 'bill',
+        amount: '70',
+        occurred_on: '2026-11-10',
+        status: 'rejected',
+        review_note: 'no po',
+        reply_note: 'po attached',
+        created_by: 'm',
+        version: 2,
+      }),
+    ]);
+    const confirm = queued(
+      'company_vendor_entry.review',
+      { entryId: 'r', to: 'approved', note: null, expectedVersion: 2 },
+      1,
+    );
+    const out = materialiseVendors(state, [confirm], {
+      groupId: 'g',
+      myMemberId: 'm',
+      isVendor: false,
+    });
+    expect(out.lines[0]).toMatchObject({ status: 'approved', reviewNote: 'no po' });
+    expect(vendorBalance(out.lines)).toBe(70n);
   });
 });
 

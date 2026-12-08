@@ -157,6 +157,21 @@ export interface CompanyVendorEntryReceivedPayload {
   readonly received: boolean;
 }
 
+/**
+ * Whether the company may move this bill to `to`: a pending bill either way, or a declined bill the
+ * vendor has replied to, back to confirmed. The server holds the same rule; a decline also needs a
+ * reason (see `vendorRejectReason`).
+ */
+export function canReviewVendorBill(line: VendorLine, to: 'approved' | 'rejected'): boolean {
+  if (line.deleted || line.kind !== 'bill') return false;
+  if (line.status === 'pending') return true;
+  return line.status === 'rejected' && to === 'approved' && !!line.replyNote?.trim();
+}
+
+/** The reason a decline would carry, or null when there is none (the server refuses a decline without one). */
+export const vendorRejectReason = (note: string | null | undefined): string | null =>
+  note?.trim() || null;
+
 const DAY_MS = 24 * 60 * 60 * 1000;
 
 /** The most bills one vendor may nudge about in a day (the server holds the same limit). */

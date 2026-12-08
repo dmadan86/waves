@@ -1,10 +1,11 @@
 'use client';
 
 /** One vendor bill or advance: its facts, photos, and the actions this viewer may take. */
+import { useState } from 'react';
 import Link from 'next/link';
 import { useParams, useRouter } from 'next/navigation';
 
-import { MutationKind } from '@waves/core';
+import { MutationKind, canReviewVendorBill } from '@waves/core';
 
 import { CompanyFrame } from '@/components/CompanyFrame';
 import { useStrings } from '@/i18n-context';
@@ -13,6 +14,7 @@ import { friendlyError } from '@/lib/errors';
 import { useAction, useVendorsData } from '@/lib/company/useVendors';
 import { vendorEntryReviewPayload, vendorEntryVoidPayload } from '@/lib/company/vendors';
 import { LineActions } from '../../../_components/LineActions';
+import { RejectBill } from '../../../_components/RejectBill';
 import { BackLink, Page, Pill, VendorPhotos, useVendorFormat } from '../../../_components/parts';
 
 export default function VendorEntryPage() {
@@ -43,6 +45,7 @@ function Inner({
   const d = useVendorsData(groupId);
   const f = useVendorFormat(d.vendors.currency);
   const action = useAction();
+  const [rejecting, setRejecting] = useState(false);
   const back = `/c/${groupId}/vendors/${vendorId}`;
   const line = d.vendors.lines.find((l) => l.id === entryId);
   const vendor = line ? d.vendors.vendors.find((v) => v.id === line.vendorId) : undefined;
@@ -90,14 +93,14 @@ function Inner({
     [s.vendorSays, line.disputedAt ? line.disputeNote : null],
   ].filter((r): r is [string, string] => !!r[1]);
   const withdraw = vendorView && pending;
-  const review = (to: 'approved' | 'rejected') =>
+  const review = (to: 'approved' | 'rejected', note: string | null = null) =>
     void action
       .run(
         () =>
           d.mutate(
             MutationKind.CompanyVendorEntryReview,
             groupId,
-            vendorEntryReviewPayload({ line, to }),
+            vendorEntryReviewPayload({ line, to, note }),
           ),
         fail,
       )
@@ -142,9 +145,16 @@ function Inner({
           }
         />
       </div>
+      {rejecting ? (
+        <RejectBill
+          busy={action.busy}
+          onReject={(reason) => review('rejected', reason)}
+          onClose={() => setRejecting(false)}
+        />
+      ) : null}
       {action.error ? <p className="error">{action.error}</p> : null}
       <p>
-        {d.canManage && line.kind === 'bill' && pending ? (
+        {d.canManage && canReviewVendorBill(line, 'approved') ? (
           <>
             <button
               type="button"
@@ -154,11 +164,15 @@ function Inner({
             >
               {s.confirm}
             </button>{' '}
+          </>
+        ) : null}
+        {d.canManage && canReviewVendorBill(line, 'rejected') && !rejecting ? (
+          <>
             <button
               type="button"
               className="btn soft"
               disabled={action.busy}
-              onClick={() => review('rejected')}
+              onClick={() => setRejecting(true)}
             >
               {s.reject}
             </button>{' '}

@@ -37,6 +37,7 @@ import {
 import { printHtml, renderStatementHtml } from '@/lib/company/vendorPrint';
 import { BankNotice, useNoted } from '../../details/_components/DetailsCard';
 import { LineForm } from '../_components/LineForm';
+import { RejectBill } from '../_components/RejectBill';
 import { CategoriesField } from '../_components/CategoriesField';
 import {
   BackLink,
@@ -76,6 +77,7 @@ function Inner({ groupId, vendorId }: { groupId: string; vendorId: string }) {
     categories: string[];
   } | null>(null);
   const [note, setNote] = useState<string | null>(null);
+  const [rejecting, setRejecting] = useState<string | null>(null);
   const vendor = d.vendors.vendors.find((v) => v.id === vendorId);
   const card = d.vendorCard(vendorId);
   const noted = useNoted(bankNotedKey(card));
@@ -151,16 +153,22 @@ function Inner({ groupId, vendorId }: { groupId: string; vendorId: string }) {
       .run(() => d.mutate(m.kind, groupId, m.payload), fail)
       .then((ok) => ok && setRename(null));
   };
-  const review = (line: (typeof pending)[number], to: 'approved' | 'rejected') =>
-    void action.run(
-      () =>
-        d.mutate(
-          MutationKind.CompanyVendorEntryReview,
-          groupId,
-          vendorEntryReviewPayload({ line, to }),
-        ),
-      fail,
-    );
+  const review = (
+    line: (typeof pending)[number],
+    to: 'approved' | 'rejected',
+    note: string | null = null,
+  ) =>
+    void action
+      .run(
+        () =>
+          d.mutate(
+            MutationKind.CompanyVendorEntryReview,
+            groupId,
+            vendorEntryReviewPayload({ line, to, note }),
+          ),
+        fail,
+      )
+      .then((ok) => ok && setRejecting(null));
 
   return (
     <Page title={vendor.name}>
@@ -320,10 +328,17 @@ function Inner({ groupId, vendorId }: { groupId: string; vendorId: string }) {
                 type="button"
                 className="btn soft"
                 disabled={action.busy}
-                onClick={() => review(line, 'rejected')}
+                onClick={() => setRejecting(line.id)}
               >
                 {s.reject}
               </button>
+              {rejecting === line.id ? (
+                <RejectBill
+                  busy={action.busy}
+                  onReject={(reason) => review(line, 'rejected', reason)}
+                  onClose={() => setRejecting(null)}
+                />
+              ) : null}
             </div>
           ))}
         </div>

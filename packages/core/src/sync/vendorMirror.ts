@@ -7,7 +7,7 @@ import type {
   VendorOrderItem,
   VendorOrderStatus,
 } from '../company/vendorOrders';
-import type { Vendor, VendorLine } from '../company/vendors';
+import { canReviewVendorBill, type Vendor, type VendorLine } from '../company/vendors';
 import type {
   CompanyVendorEntryCreatePayload,
   CompanyVendorEntryDisputePayload,
@@ -138,8 +138,14 @@ export function materialiseVendors(
     } else if (m.kind === 'company_vendor_entry.review') {
       const p = m.payload as unknown as CompanyVendorEntryReviewPayload;
       const old = lines.get(p.entryId);
-      if (old?.status === 'pending')
-        lines.set(old.id, { ...old, status: p.to, reviewNote: p.note, pending: true });
+      if (old && canReviewVendorBill(old, p.to))
+        lines.set(old.id, {
+          ...old,
+          status: p.to,
+          // Confirming after the vendor's reply keeps the decline note, as the server does.
+          reviewNote: p.note ?? (old.status === 'rejected' ? old.reviewNote : null),
+          pending: true,
+        });
     } else if (m.kind === 'company_vendor_entry.void') {
       const old = lines.get((m.payload as unknown as CompanyVendorEntryVoidPayload).entryId);
       if (old) lines.set(old.id, { ...old, deleted: true, pending: true });
