@@ -36,9 +36,14 @@ async function isolated(run: () => Promise<void>) {
   }
 }
 async function denied(run: () => Promise<unknown>) {
+  await deniedWith(run);
+}
+
+/** Like `denied`, returning the error message. */
+async function deniedWith(run: () => Promise<unknown>): Promise<string> {
   await db.query('SAVEPOINT expected_failure');
   try {
-    await expectDenied(run());
+    return await expectDenied(run());
   } finally {
     await db.query('ROLLBACK TO SAVEPOINT expected_failure');
   }
@@ -53,7 +58,7 @@ const card = (extra: Record<string, unknown> = {}) => ({
   address: '1 Main Rd',
   phone: '+919999999999',
   email: 'a@b.co',
-  gstin: '29ABCDE1234F1Z5',
+  gstin: '29ABCDE1234F1ZW',
   note: 'hi',
   ...extra,
 });
@@ -114,7 +119,7 @@ describe('company card: bank and PAN never reach an employee', () => {
       expect(await rows(3, 'SELECT * FROM company_details_secure')).toEqual([]);
       const pub = (await rows(3, 'SELECT * FROM company_details'))[0];
       expect(JSON.stringify(pub)).not.toMatch(/123456785678|HDFC0001234|ravi@okhdfc|PQRST6789U/);
-      expect(pub.gstin).toBe('29ABCDE1234F1Z5');
+      expect(pub.gstin).toBe('29ABCDE1234F1ZW');
       expect(pub.updated_by_name).toBeDefined();
     }));
 
@@ -217,6 +222,17 @@ describe('validation and blocking', () => {
       await denied(() => setVendor(0, ravi, { [k]: v }));
     }),
   );
+  it('rejects a GSTIN with a wrong check character or state code, as expenses do', () =>
+    isolated(async () => {
+      for (const gstin of ['29ABCDE1234F1Z5', '39AAPFU0939F1ZV']) {
+        expect(await deniedWith(() => setCompany(0, { gstin }))).toMatch(/^INVALID_GSTIN/);
+        expect(await deniedWith(() => setVendor(0, ravi, { gstin }))).toMatch(/^INVALID_GSTIN/);
+      }
+      await setCompany(0, { gstin: '27aapfu0939f1zv' });
+      expect((await rows(0, 'SELECT gstin FROM company_details'))[0]?.gstin).toBe(
+        '27AAPFU0939F1ZV',
+      );
+    }));
   it('rejects an unknown key', () =>
     isolated(async () => {
       await denied(() => setCompany(0, { amount: '5' }));
