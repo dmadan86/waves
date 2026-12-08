@@ -1,5 +1,10 @@
 import { describe, expect, it } from 'vitest';
-import { renderPayslipHtml, type PayslipData, type PayslipLabels } from '../src/lib/payslipPdf';
+import {
+  payslipFileName,
+  renderPayslipHtml,
+  type PayslipData,
+  type PayslipLabels,
+} from '../src/lib/payslipPdf';
 
 const labels: PayslipLabels = {
   title: 'Payslip',
@@ -71,5 +76,18 @@ describe('payslip PDF', () => {
     expect(result).not.toContain('>Deductions<');
     expect(result).toContain('>Gross<');
     expect(result).toContain('>Net pay<');
+  });
+});
+
+describe('payslipFileName', () => {
+  it('names the file for the person and period', () => {
+    expect(payslipFileName('Payslip', 'A Staff', '2026-12-01')).toBe(
+      'Payslip A Staff 2026-12-01.pdf',
+    );
+  });
+  it('drops characters a file name cannot hold', () => {
+    expect(payslipFileName('Payslip', 'Ravi / Kumar', '2026-12-01')).toBe(
+      'Payslip Ravi Kumar 2026-12-01.pdf',
+    );
   });
 });
