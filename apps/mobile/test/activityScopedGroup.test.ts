@@ -30,14 +30,16 @@ describe('activity screen scoped to one group', () => {
     expect(src).toContain('showGroup: !ctx.scoped');
   });
 
-  it('has no start-a-group call to action in a scoped empty state', () => {
-    // Scoped, the add buttons show and "start a group" never does.
-    expect(src).toContain('onlyGroup || hasGroups ?');
-  });
-
-  it('adds into the scoped group, typed or spoken', () => {
-    expect(src).toContain('router.push(`/group/${onlyGroup}/add-expense`)');
-    expect(src).toContain("{ pathname: '/voice', params: { group: onlyGroup } }");
+  it('is view-only: no undo, restore or add actions in the feed', () => {
+    for (const bit of [
+      'useUndoResplit',
+      'useRestoreExpense',
+      'RestoreButton',
+      "'/new-group'",
+      '/add-expense',
+      "'/capture'",
+    ])
+      expect(src).not.toContain(bit);
   });
 });
 

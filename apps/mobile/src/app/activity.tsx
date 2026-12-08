@@ -45,7 +45,6 @@ import {
   groupByDay,
   parseMoney,
 } from '@/data/activity';
-import { resplitBatchId, restorableDeletes } from '@/data/recentActivity';
 import { actorName } from '@/data/types';
 import { GroupMark } from '@/components/GroupMark';
 import { ListItem, RowTile } from '@/components/standard';
@@ -89,18 +88,11 @@ import {
 } from '@/lib/groupTypeTag';
 import { useHomeHero } from '@/lib/useHomeHero';
 import { useMarkGroupSeen } from '@/lib/useGroupUnread';
-import {
-  useGroups,
-  useRecentActivity,
-  useRestoreExpense,
-  useUndoResplit,
-  type RecentActivityRow,
-} from '@/data/hooks';
+import { useGroups, useRecentActivity, type RecentActivityRow } from '@/data/hooks';
 import { plural, useStrings } from '@/i18n';
 import { useAuth } from '@/lib/auth';
 import { router, useGoBack } from '@/lib/navigation';
 import { usePullRefresh } from '@/lib/pullRefresh';
-import { useToast } from '@/lib/toast';
 import { SyncStatus, useSync } from '@/sync';
 
 // The day-grouped feed flattened for FlashList, which has no section API: a
@@ -116,9 +108,6 @@ import { SyncStatus, useSync } from '@/sync';
 // has to be near-free — recomputing all of that per mount is what let a hard
 // fling outrun the recycler into a blank screen.
 type RowView = {
-  undoBatchId: string | null;
-  /** The expense a "deleted" row can bring back: only while the delete is its newest event. */
-  restoreId: string | null;
   href: Href;
   /** The whole event as one sentence — the spoken (screen-reader) label. */
   label: string;
@@ -185,8 +174,6 @@ type RowContext = {
   groupCurrencies: ReadonlyMap<string, string>;
   /** Opened from one group: the group kind is redundant on every row. */
   scoped: boolean;
-  /** Ids of the "deleted" rows that are still restorable. */
-  restorable: ReadonlySet<string>;
   /** What each edit changed the amount from, by edit row id. */
   previous: ReadonlyMap<string, string>;
 };
@@ -360,8 +347,6 @@ function toRowView(entry: RecentActivityRow, ctx: RowContext): RowView {
   const parsedAt = Date.parse(String(entry.created_at));
 
   return {
-    undoBatchId: resplitBatchId(entry),
-    restoreId: ctx.restorable.has(entry.id) ? (entry.object_id ?? null) : null,
     href: activityTarget(entry) as Href,
     label:
       resplit ??
@@ -440,7 +425,6 @@ const ActivityFeedRow = memo(function ActivityFeedRow({
   // whose verb wears that kind's colour, then "what • amount • by whom" under
   // it, the clock time and a chevron at the end. The whole row is one button
   // that opens what the event is about.
-  const undo = useUndoResplit(view.groupId ?? '');
   const tile = view.tintKey
     ? theme.tint[view.tintKey]
     : { bg: theme.color.surfaceMuted, ink: theme.color.textMuted };
@@ -536,28 +520,6 @@ const ActivityFeedRow = memo(function ActivityFeedRow({
       }
       subtitle={subtitle}
       caption={view.timestamp}
-      trailing={
-        (view.undoBatchId && view.groupId) || undo.error || (view.restoreId && view.groupId) ? (
-          <>
-            {view.restoreId && view.groupId ? (
-              <RestoreButton
-                key={view.restoreId}
-                groupId={view.groupId}
-                expenseId={view.restoreId}
-              />
-            ) : null}
-            {view.undoBatchId && view.groupId ? (
-              <Button
-                label={t.departedExpenses.undo}
-                variant="secondary"
-                disabled={undo.isPending}
-                onPress={() => undo.mutate({ batchId: view.undoBatchId! })}
-              />
-            ) : null}
-            {undo.error ? <MetaText>{undo.error.message}</MetaText> : null}
-          </>
-        ) : undefined
-      }
     />
   );
 });
@@ -620,41 +582,6 @@ function DayHeader({
   );
 }
 
-/** Brings a deleted expense back, through the same restore the delete's Undo toast uses. */
-function RestoreButton({ groupId, expenseId }: { groupId: string; expenseId: string }) {
-  const { t } = useStrings();
-  const toast = useToast();
-  const restore = useRestoreExpense(groupId);
-  // The feed only learns of the restore on the next sync; until then the button must not offer it twice.
-  if (restore.isSuccess) return null;
-  return (
-    <Button
-      label={t.expense.restore}
-      variant="secondary"
-      disabled={restore.isPending}
-      onPress={() =>
-        restore.mutate(expenseId, {
-          onError: () => toast.show(t.expense.restoreFailed, 'negative'),
-          onSuccess: () => toast.show(t.expense.restoredToast),
-        })
-      }
-    />
-  );
-}
-
-/** One small word of a row's meta line. */
-function MetaText({ children, shrink = 1 }: { children: string; shrink?: number }) {
-  const theme = useTheme();
-  return (
-    <Text
-      numberOfLines={1}
-      style={{ fontSize: 12, lineHeight: 16, color: theme.color.textMuted, flexShrink: shrink }}
-    >
-      {children}
-    </Text>
-  );
-}
-
 /** Home's photographs share one 2.25:1 frame. */
 const PHOTO_W = 1440;
 const PHOTO_H = 640;
@@ -714,7 +641,6 @@ function ActivityScreen() {
   // with only archived groups is treated as having none — start-a-group is still
   // the right nudge there.
   const groups = useGroups().data;
-  const hasGroups = groups.length > 0;
   const shownGroup = onlyGroup ? groups.find((g) => g.id === onlyGroup) : undefined;
 
   // Filtering a long feed to a date span. The whole history is on the phone, so
@@ -798,7 +724,6 @@ function ActivityScreen() {
       groupTagLabels,
       groupCurrencies: new Map(groups.map((group) => [group.id, group.default_currency ?? ''])),
       scoped: !!onlyGroup,
-      restorable: restorableDeletes(allEntries),
       // From the whole feed, not the cut: the bill's previous figure may sit
       // outside the picked dates or under another chip.
       previous: previousAmounts(allEntries),
@@ -1133,45 +1058,7 @@ function ActivityScreen() {
     ) : (
       <View style={{ flex: 1, justifyContent: 'center' }}>
         <ActivityEmptyIllustration height={170} />
-        <EmptyState
-          title={t.nothingYet}
-          body={t.tabs.activityEmptyBody}
-          action={
-            onlyGroup || hasGroups ? (
-              // Two ways in, stacked: type it, or say it. Inside one group both
-              // land in that group; from Home they ask which.
-              <View style={{ alignSelf: 'stretch', gap: theme.spacing.md }}>
-                <Button
-                  label={t.addExpense}
-                  size="lg"
-                  fullWidth
-                  icon={<Ionicons name="add" size={iconSize.md} color={theme.color.onBrand} />}
-                  onPress={() =>
-                    onlyGroup
-                      ? router.push(`/group/${onlyGroup}/add-expense`)
-                      : router.push('/capture')
-                  }
-                />
-                <Button
-                  label={t.activityFeed.addWithVoice}
-                  variant="secondary"
-                  size="lg"
-                  fullWidth
-                  icon={
-                    <Ionicons name="mic-outline" size={iconSize.md} color={theme.color.brand} />
-                  }
-                  onPress={() =>
-                    router.push(
-                      onlyGroup ? { pathname: '/voice', params: { group: onlyGroup } } : '/voice',
-                    )
-                  }
-                />
-              </View>
-            ) : (
-              <Button label={t.newGroup} onPress={() => router.push('/new-group')} />
-            )
-          }
-        />
+        <EmptyState title={t.nothingYet} body={t.tabs.activityEmptyBody} />
       </View>
     );
 
