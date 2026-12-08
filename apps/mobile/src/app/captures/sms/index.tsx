@@ -707,6 +707,9 @@ export default function SmsInboxScreen(): React.JSX.Element | null {
       ) : null}
 
       <FlashList
+        // Sort, filter and search swap rows under a scrolled list; FlashList v2's
+        // default anchoring then chases a row and scrolls the screen away.
+        maintainVisibleContentPosition={{ disabled: true }}
         data={loading ? [] : items}
         keyExtractor={(item) => (item.type === 'day' ? `day:${item.label}` : item.row.dedupeKey)}
         getItemType={(item) => item.type}

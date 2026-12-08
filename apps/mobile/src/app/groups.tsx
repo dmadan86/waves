@@ -276,6 +276,9 @@ function AllGroupsScreen() {
         }
         list={({ onScroll, top, keyboardShouldPersistTaps }) => (
           <AnimatedFlashList
+            // Sort, filter and search swap rows under a scrolled list; FlashList v2's
+            // default anchoring then chases a row and scrolls the screen away.
+            maintainVisibleContentPosition={{ disabled: true }}
             data={loading || rowList.length === 0 ? [] : data}
             keyExtractor={(row) =>
               row.kind === 'header'
