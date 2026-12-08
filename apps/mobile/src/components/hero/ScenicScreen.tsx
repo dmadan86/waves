@@ -84,6 +84,11 @@ export function ScenicScreen({
   const sceneHeight = headerHeight + (compact ? 0 : cardHeight * SCENE_INTO_CARD);
   const [scrollY] = useState(() => new Animated.Value(0));
   const [headerOpaque, setHeaderOpaque] = useState(false);
+  // Which header copy takes touches. It swaps halfway through the 24px fade,
+  // where both copies are clearly visible, so the copy that gets touches is never
+  // one iOS treats as invisible: not at the edge of the fade, and not during the
+  // short delay before the JS listener sees the scroll.
+  const [solidTouch, setSolidTouch] = useState(false);
   const fade = (from: number, to: number) =>
     scrollY.interpolate({ inputRange: [0, 24], outputRange: [from, to], extrapolate: 'clamp' });
   const headerOpacity = fade(0, 1);
@@ -95,7 +100,10 @@ export function ScenicScreen({
   const heroInkOpacity = fade(1, 0);
   const solidInkOpacity = fade(0, 1);
   useEffect(() => {
-    const listener = scrollY.addListener(({ value }) => setHeaderOpaque(value >= 24));
+    const listener = scrollY.addListener(({ value }) => {
+      setHeaderOpaque(value >= 24);
+      setSolidTouch(value >= 12);
+    });
     return () => scrollY.removeListener(listener);
   }, [scrollY]);
   // Reset only when the mode changes. Screens pass `list` as an inline function,
@@ -209,7 +217,13 @@ export function ScenicScreen({
           }}
         />
         <View>
-          <Animated.View style={{ opacity: heroInkOpacity }}>
+          {/* Only the copy that can be seen takes touches. iOS hit-testing skips a
+              view whose opacity is under 0.01, so after a scroll the faded hero copy
+              got no taps and the header stopped responding. See `solidTouch`. */}
+          <Animated.View
+            pointerEvents={solidTouch ? 'none' : 'auto'}
+            style={{ opacity: heroInkOpacity }}
+          >
             <Row
               onLayout={(event) => setGreetingHeight(event.nativeEvent.layout.height)}
               style={rowStyle}
@@ -218,7 +232,7 @@ export function ScenicScreen({
             </Row>
           </Animated.View>
           <Animated.View
-            pointerEvents="none"
+            pointerEvents={solidTouch ? 'auto' : 'none'}
             style={{ position: 'absolute', top: 0, left: 0, right: 0, opacity: solidInkOpacity }}
           >
             <Row style={rowStyle}>{header(theme.color.text, true)}</Row>
