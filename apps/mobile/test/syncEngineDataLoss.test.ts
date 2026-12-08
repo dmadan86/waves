@@ -24,6 +24,8 @@ const h = vi.hoisted(() => ({
   /** Runs inside `putRows`, to act while a flush is mid-way through its disk write. */
   /** Holds the next readQueue until released, to make a slow startup read. */
   queueGate: null as Promise<void> | null,
+  /** Makes queue writes take a moment, so callers can interleave with them. */
+  writeDelayMs: 0,
   duringPutRows: null as null | (() => Promise<void>),
   disk: {
     rows: new Map<
@@ -96,7 +98,12 @@ vi.mock('../src/sync/store', () => ({
     },
     writeQueue: async (queue: QueuedMutation[]) => {
       if (h.faults.writeQueue) throw h.faults.writeQueue;
+      if (h.writeDelayMs) await new Promise((r) => setTimeout(r, h.writeDelayMs));
       h.disk.queue = [...queue];
+    },
+    appendQueue: async (mutation: QueuedMutation) => {
+      if (h.writeDelayMs) await new Promise((r) => setTimeout(r, h.writeDelayMs));
+      h.disk.queue = [...h.disk.queue, mutation];
     },
     readDraft: async () => null,
     writeDraft: async () => {},
@@ -175,6 +182,7 @@ beforeEach(() => {
   h.faults.readRows = null;
   h.duringPutRows = null;
   h.queueGate = null;
+  h.writeDelayMs = 0;
   online();
 });
 
@@ -492,5 +500,52 @@ describe('latent: server cursors and deleted flag', () => {
     await engine.flush();
     expect(engine.getState().mirror.cursors.g1).toBe(4);
     expect(h.disk.cursors.g1).toBe(4);
+  });
+});
+
+describe('a mutation enqueued while a flush is writing its tail', () => {
+  it('keeps every queued mutation in memory and on disk', async () => {
+    h.writeDelayMs = 1;
+    let calls = 0;
+    h.invoke.mockImplementation(() => {
+      calls += 1;
+      if (calls > 1) return new Promise(() => {});
+      return new Promise((resolve) =>
+        setTimeout(() => resolve(ok([{ clientMutationId: 'm-0', status: 'applied' }])), 6),
+      );
+    });
+    const engine = new SyncEngine();
+    const ids = Array.from({ length: 14 }, (_, i) => `m-${i}`);
+    for (const id of ids) await engine.enqueue(mut(id));
+    await new Promise((r) => setTimeout(r, 50));
+    const expected = ids.slice(1);
+    expect(engine.getState().queue.map((m) => m.clientMutationId)).toEqual(expected);
+    expect(h.disk.queue.map((m) => m.clientMutationId)).toEqual(expected);
+  });
+});
+
+describe('persist of a large first sync', () => {
+  it('writes the same rows as a change-by-change replay, in the same order', async () => {
+    const changes: object[] = [];
+    const expected = new Map<string, string>();
+    for (let i = 0; i < 3000; i += 1) {
+      const id = `x-${i % 700}`;
+      const deleted = i % 11 === 0;
+      changes.push({
+        table: 'expenses',
+        groupId: 'g1',
+        seq: i + 10,
+        deleted: deleted || undefined,
+        row: { id, n: i },
+      });
+      expected.delete(id);
+      if (!deleted) expected.set(id, `${i + 10}`);
+    }
+    h.invoke.mockResolvedValueOnce(ok([], changes, { g1: 4000 }));
+    await new SyncEngine().flush();
+    const got = new Map([...h.disk.rows.values()].map((r) => [r.id, `${r.seq}`] as const));
+    expect(got).toEqual(expected);
+    // Insertion order is last-write order, as the old splice + push produced.
+    expect([...got.keys()]).toEqual([...expected.keys()]);
   });
 });
