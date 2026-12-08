@@ -31,6 +31,7 @@ import {
 } from '@/components/company/tickets/detailLogic';
 import { PriorityChip, StatusPill, useTicketText } from '@/components/company/tickets/parts';
 import { OverflowMenu, type OverflowMenuItem } from '@/components/OverflowMenu';
+import { useOverflowAnchor } from '@/lib/useOverflowAnchor';
 import { PersonAvatar } from '@/components/PersonAvatar';
 import { EmptyCard, ListRow, PlainHeader, StandardCard } from '@/components/standard';
 import { useCompanyClients } from '@/data/companyClients';
@@ -79,6 +80,8 @@ export function TicketDetail({ groupId, ticketId }: { groupId: string; ticketId:
   const addComment = useAddTicketComment(groupId);
   const removeTicket = useRemoveTicket(groupId);
   const [menu, setMenu] = useState(false);
+  // Destructured so the anchor rectangle is a plain value, not read off a ref object.
+  const { ref: menuAnchorRef, anchor: menuAnchorRect, open: menuAnchorOpen } = useOverflowAnchor();
   const [comment, setComment] = useState('');
   const [resolving, setResolving] = useState(false);
   const [tab, setTab] = useState<'timeline' | 'comments' | 'details'>('timeline');
@@ -302,9 +305,11 @@ export function TicketDetail({ groupId, ticketId }: { groupId: string; ticketId:
           trailing={
             items.length ? (
               <Pressable
+                ref={menuAnchorRef}
+                collapsable={false}
                 accessibilityRole="button"
                 accessibilityLabel={s.more}
-                onPress={() => setMenu(true)}
+                onPress={() => menuAnchorOpen(() => setMenu(true))}
                 style={round}
               >
                 <Ionicons name="ellipsis-vertical" size={20} color={theme.color.text} />
@@ -605,7 +610,12 @@ export function TicketDetail({ groupId, ticketId }: { groupId: string; ticketId:
           </View>
         ) : null}
       </KeyboardAvoidingView>
-      <OverflowMenu visible={menu} onClose={() => setMenu(false)} items={items} />
+      <OverflowMenu
+        visible={menu}
+        onClose={() => setMenu(false)}
+        items={items}
+        anchor={menuAnchorRect}
+      />
     </Screen>
   );
 }

@@ -29,6 +29,7 @@ import {
 } from '@/components/company/clients/parts';
 import { ClientComplaints } from '@/components/company/tickets/ClientComplaints';
 import { OverflowMenu, type OverflowMenuItem } from '@/components/OverflowMenu';
+import { useOverflowAnchor } from '@/lib/useOverflowAnchor';
 import { PersonAvatar } from '@/components/PersonAvatar';
 import {
   ListRow,
@@ -104,6 +105,8 @@ export function ClientDetail({ groupId, clientId }: { groupId: string; clientId:
   const done = useDoneFollowUp(groupId);
   const [tab, setTab] = useState<Tab>('activity');
   const [menu, setMenu] = useState(false);
+  // Destructured so the anchor rectangle is a plain value, not read off a ref object.
+  const { ref: menuAnchorRef, anchor: menuAnchorRect, open: menuAnchorOpen } = useOverflowAnchor();
   const [note, setNote] = useState('');
   const [newInquiry, setNewInquiry] = useState(false);
   const [assigning, setAssigning] = useState(false);
@@ -456,9 +459,11 @@ export function ClientDetail({ groupId, clientId }: { groupId: string; clientId:
                 ) : null}
                 {items.length ? (
                   <Pressable
+                    ref={menuAnchorRef}
+                    collapsable={false}
                     accessibilityRole="button"
                     accessibilityLabel={s.more}
-                    onPress={() => setMenu(true)}
+                    onPress={() => menuAnchorOpen(() => setMenu(true))}
                     style={round}
                   >
                     <Ionicons name="ellipsis-vertical" size={20} color={theme.color.text} />
@@ -761,7 +766,12 @@ export function ClientDetail({ groupId, clientId }: { groupId: string; clientId:
           )}
         </ScenicBody>
       </StatusScrollView>
-      <OverflowMenu visible={menu} onClose={() => setMenu(false)} items={items} />
+      <OverflowMenu
+        visible={menu}
+        onClose={() => setMenu(false)}
+        items={items}
+        anchor={menuAnchorRect}
+      />
       {client && canWrite ? (
         <InquirySheet
           key={`new-${inquiries.length}`}

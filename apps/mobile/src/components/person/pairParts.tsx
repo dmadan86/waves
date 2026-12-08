@@ -6,7 +6,7 @@
  * Nothing here computes money. A row is handed a `PairGroupRow` (the figures
  * from core, plus the group's own facts) and draws it.
  */
-import { useState, type ReactNode } from 'react';
+import { useState, type ReactNode, type Ref } from 'react';
 import Ionicons from '@expo/vector-icons/Ionicons';
 import { Pressable, useWindowDimensions, View } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
@@ -122,14 +122,19 @@ export function HeroCircleButton({
   icon,
   label,
   onPress,
+  buttonRef,
 }: {
   icon: keyof typeof Ionicons.glyphMap;
   label: string;
   onPress: () => void;
+  /** To measure the button for a menu that drops from it. */
+  buttonRef?: Ref<View>;
 }) {
   const theme = useTheme();
   return (
     <Pressable
+      ref={buttonRef}
+      collapsable={false}
       accessibilityRole="button"
       accessibilityLabel={label}
       onPress={onPress}

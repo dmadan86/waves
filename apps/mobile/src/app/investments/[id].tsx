@@ -10,6 +10,7 @@ import { Button, IconButton, iconSize, Row, Screen, Text, useTheme } from '@wave
 
 import { PersonalGuard } from '@/components/PersonalGuard';
 import { OverflowMenu } from '@/components/OverflowMenu';
+import { useOverflowAnchor } from '@/lib/useOverflowAnchor';
 import { ListRow, PlainHeader, SectionHeader, StandardCard } from '@/components/standard';
 import { AmountSheet, RecordMissing, RenameSheet, useWealthMoney } from '@/components/wealth/parts';
 import { todayIso, usePersonalLedger } from '@/data/personal';
@@ -45,6 +46,7 @@ function DetailBody() {
   const del = { mutateAsync: writes.deleteRecord };
   const [sheet, setSheet] = useState<Sheet>(null);
   const [menu, setMenu] = useState(false);
+  const menuAnchor = useOverflowAnchor();
   const [renaming, setRenaming] = useState(false);
   const [today] = useState(() => todayIso());
 
@@ -74,7 +76,11 @@ function DetailBody() {
         title={inv.name}
         subtitle={[w.types[inv.type], spaceName].filter(Boolean).join(' · ')}
         trailing={
-          <IconButton label={t.personalHome.toolMore} onPress={() => setMenu(true)}>
+          <IconButton
+            label={t.personalHome.toolMore}
+            buttonRef={menuAnchor.ref}
+            onPress={() => menuAnchor.open(() => setMenu(true))}
+          >
             <Ionicons name="ellipsis-vertical" size={iconSize.md} color={theme.color.text} />
           </IconButton>
         }
@@ -180,6 +186,7 @@ function DetailBody() {
       <OverflowMenu
         visible={menu}
         onClose={() => setMenu(false)}
+        anchor={menuAnchor.anchor}
         items={[
           {
             icon: 'create-outline' as const,

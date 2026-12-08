@@ -12,6 +12,7 @@ import { View } from 'react-native';
 import { Button, Text, Toggle, iconSize, useTheme } from '@waves/ui';
 
 import { OverflowMenu } from '@/components/OverflowMenu';
+import { useRowAnchors } from '@/lib/useOverflowAnchor';
 import { ListRow, StandardCard } from '@/components/standard';
 import { fill, useStrings } from '@/i18n';
 import { backend } from '@/lib/backend';
@@ -41,6 +42,7 @@ export function AgentAccessSection({ groupId }: { groupId: string }) {
   const queryClient = useQueryClient();
   const toast = useToast();
   const [menuLink, setMenuLink] = useState<AgentLink | null>(null);
+  const anchors = useRowAnchors<string>();
   const [showActivity, setShowActivity] = useState(false);
   const key = ['company-agents', groupId];
 
@@ -151,12 +153,14 @@ export function AgentAccessSection({ groupId }: { groupId: string }) {
                       : t.company.agentsNeverUsed
                   }
                   trailing={
-                    <Button
-                      label="⋮"
-                      variant="secondary"
-                      accessibilityLabel={t.company.agentsActions}
-                      onPress={() => setMenuLink(link)}
-                    />
+                    <View ref={anchors.ref(link.id)} collapsable={false}>
+                      <Button
+                        label="⋮"
+                        variant="secondary"
+                        accessibilityLabel={t.company.agentsActions}
+                        onPress={() => anchors.open(link.id, () => setMenuLink(link))}
+                      />
+                    </View>
                   }
                   divider
                 />
@@ -195,6 +199,7 @@ export function AgentAccessSection({ groupId }: { groupId: string }) {
       <OverflowMenu
         visible={menuLink !== null}
         onClose={() => setMenuLink(null)}
+        anchor={anchors.anchor}
         items={
           menuLink
             ? [

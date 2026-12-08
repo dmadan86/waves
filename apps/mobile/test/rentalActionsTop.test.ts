@@ -27,7 +27,9 @@ describe('rental property read-only copy (former couple)', () => {
     expect(src).toContain('asked && !readOnly');
     expect(src).toContain('raise && !readOnly');
     expect(src).toContain("readOnly ? undefined : () => setOpen('deposit')");
-    expect(src).toMatch(/readOnly \? null : \(\s*<IconButton label=\{t\.personalHome\.toolMore\}/);
+    expect(src).toMatch(
+      /readOnly \? null : \(\s*<IconButton\s+label=\{t\.personalHome\.toolMore\}/,
+    );
     expect(src).toContain('readOnly={readOnly}');
   });
 

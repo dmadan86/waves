@@ -51,6 +51,7 @@ import { type MenuAnchor } from '@/components/SortMenu';
 import { useStrings } from '@/i18n';
 import { router } from '@/lib/navigation';
 import { useReducedMotion } from '@/lib/reducedMotion';
+import { placeOverflowMenu } from '@/lib/overflowMenuPlacement';
 import { overflowMenuHeight } from '@/lib/personalLayoutRules';
 
 /** The corner-grow timings: a touch longer to open than to close, the usual
@@ -61,6 +62,8 @@ const CLOSE_MS = 130;
 const START_SCALE = 0.9;
 /** Room kept free under the menu when it runs long. */
 const MENU_FOOT = 24;
+/** The card's narrowest width, so a clamped card never runs past the start edge. */
+const CARD_MIN_WIDTH = 248;
 
 const AnimatedPressable = Animated.createAnimatedComponent(Pressable);
 
@@ -162,35 +165,34 @@ export function OverflowMenu({
     };
   }, [visible, mounted, progress, closeGuard]);
 
-  const gap = theme.spacing.xs;
   const rtl = I18nManager.isRTL;
-  const below = anchor ? anchor.y + anchor.height + gap : insets.top + 56;
   // Text wraps on narrow Android screens; a one-line-per-row estimate leaves
   // the last item clipped when a menu contains several long labels.
   const estimate =
     contentHeight ||
     items.reduce((height, item) => height + (item.subtitle ? 64 : 52), 2 * theme.spacing.xs);
-  // Flip above only when it will not fit below and there is more room above.
-  const above =
-    anchor !== null &&
-    windowHeight - insets.bottom - below < estimate &&
-    anchor.y - insets.top > windowHeight - insets.bottom - below;
+  // Below the control, flipped above when there is no room below, and clamped
+  // inside the screen and the safe area (src/lib/overflowMenuPlacement.ts).
+  const placement = placeOverflowMenu({
+    anchor,
+    window: { width: windowWidth, height: windowHeight },
+    insets: { top: insets.top, bottom: insets.bottom },
+    gap: theme.spacing.xs,
+    margin: theme.spacing.md,
+    foot: MENU_FOOT,
+    estimate,
+    cardWidth: CARD_MIN_WIDTH,
+    rtl,
+    headerEnd: theme.spacing.xl,
+  });
+  const above = placement.above;
+  const room = placement.room;
   const place = anchor
     ? {
-        ...(above ? { bottom: windowHeight - anchor.y + gap } : { top: below }),
-        end: Math.max(
-          theme.spacing.md,
-          Math.min(
-            rtl ? anchor.x : windowWidth - (anchor.x + anchor.width),
-            windowWidth - 220 - theme.spacing.md,
-          ),
-        ),
+        ...(above ? { bottom: placement.bottom } : { top: placement.top }),
+        end: placement.end,
       }
-    : { top: below, right: theme.spacing.xl };
-  const room =
-    above && anchor
-      ? anchor.y - gap - insets.top - MENU_FOOT
-      : windowHeight - below - insets.bottom - MENU_FOOT;
+    : { top: placement.top, right: placement.end };
   const scrimStyle = useAnimatedStyle(() => ({ opacity: progress.get() }));
   const cardStyle = useAnimatedStyle(() => ({
     opacity: progress.get(),
@@ -257,7 +259,7 @@ export function OverflowMenu({
             {
               position: 'absolute',
               ...place,
-              minWidth: 248,
+              minWidth: CARD_MIN_WIDTH,
               maxWidth: windowWidth - 2 * theme.spacing.md,
               borderRadius: theme.radius.lg,
               transformOrigin: `${above ? 'bottom' : 'top'} ${rtl ? 'left' : 'right'}`,

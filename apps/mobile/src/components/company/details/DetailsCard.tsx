@@ -13,6 +13,7 @@ import {
 import { Button, Text, useTheme, iconSize } from '@waves/ui';
 
 import { OverflowMenu, type OverflowMenuItem } from '@/components/OverflowMenu';
+import { useOverflowAnchor } from '@/lib/useOverflowAnchor';
 import { ListRow, StandardCard } from '@/components/standard';
 import { relativeTime } from '@/data/activity';
 import { copySensitive } from '@/lib/sensitiveClipboard';
@@ -114,6 +115,8 @@ export function DetailsCard({
   const s = t.companyDetails;
   const toast = useToast();
   const [menu, setMenu] = useState(false);
+  // Destructured so the anchor rectangle is a plain value, not read off a ref object.
+  const { ref: menuAnchorRef, anchor: menuAnchorRect, open: menuAnchorOpen } = useOverflowAnchor();
   const [revealed, setRevealed] = useState<Partial<Record<DetailKey, boolean>>>({});
   // Secrets are masked until revealed, so screenshots are only blocked while one is showing.
   usePreventCapture(
@@ -150,9 +153,11 @@ export function DetailsCard({
         </Text>
         {filled || canEdit ? (
           <Pressable
+            ref={menuAnchorRef}
+            collapsable={false}
             accessibilityRole="button"
             accessibilityLabel={s.edit}
-            onPress={() => setMenu(true)}
+            onPress={() => menuAnchorOpen(() => setMenu(true))}
           >
             <Ionicons name="ellipsis-vertical" size={iconSize.md} color={theme.color.textMuted} />
           </Pressable>
@@ -237,7 +242,12 @@ export function DetailsCard({
           })}
         </Text>
       ) : null}
-      <OverflowMenu visible={menu} onClose={() => setMenu(false)} items={items} />
+      <OverflowMenu
+        visible={menu}
+        onClose={() => setMenu(false)}
+        items={items}
+        anchor={menuAnchorRect}
+      />
     </StandardCard>
   );
 }

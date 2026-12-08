@@ -219,7 +219,8 @@ describe('Android personal finance regressions', () => {
     expect(menu).toContain('nestedScrollEnabled');
     expect(menu).toContain('onContentSizeChange={(_width, height) => setContentHeight(height)}');
     expect(menu).toContain('numberOfLines={1}');
-    expect(menu).toContain('minWidth: 248');
+    expect(menu).toContain('const CARD_MIN_WIDTH = 248;');
+    expect(menu).toContain('minWidth: CARD_MIN_WIDTH');
     expect(menu).toContain('showsVerticalScrollIndicator={contentHeight > room}');
     expect(src('components/personal/PersonalTabHeader.tsx')).toContain('moreVoice');
   });

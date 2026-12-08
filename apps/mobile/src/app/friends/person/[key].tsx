@@ -44,6 +44,7 @@ import {
 import { ListCard, SectionHeader } from '@/components/standard';
 import { withScenic } from '@/components/ScenicScope';
 import { OverflowMenu } from '@/components/OverflowMenu';
+import { useOverflowAnchor } from '@/lib/useOverflowAnchor';
 import { PeopleSkeleton } from '@/components/Skeletons';
 import { ViewerButton } from '@/components/ViewerButton';
 import { ZoomableGallery } from '@/components/ZoomableGallery';
@@ -85,6 +86,7 @@ function PersonDetailScreen() {
   const { key, name } = useLocalSearchParams<{ key: string; name?: string }>();
   const [photoOpen, setPhotoOpen] = useState(false);
   const [menuOpen, setMenuOpen] = useState(false);
+  const menuAnchor = useOverflowAnchor();
   const [pick, setPick] = useState<PickTo | null>(null);
 
   const person = usePairPerson(key ?? '', name);
@@ -164,7 +166,8 @@ function PersonDetailScreen() {
               <HeroCircleButton
                 icon="ellipsis-vertical"
                 label={t.person.moreOptions}
-                onPress={() => setMenuOpen(true)}
+                buttonRef={menuAnchor.ref}
+                onPress={() => menuAnchor.open(() => setMenuOpen(true))}
               />
             ) : null}
           </Row>
@@ -409,6 +412,7 @@ function PersonDetailScreen() {
         <OverflowMenu
           visible
           onClose={() => setMenuOpen(false)}
+          anchor={menuAnchor.anchor}
           items={[
             ...(person.isRealPerson
               ? []

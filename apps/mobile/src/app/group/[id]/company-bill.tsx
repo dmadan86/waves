@@ -27,6 +27,7 @@ import { UpiPayCard } from '@/components/company/UpiPayCard';
 import { useCompanyCard } from '@/data/companyDetails';
 import { useGroupPhotoUrl } from '@/components/GroupPhoto';
 import { OverflowMenu, type OverflowMenuItem } from '@/components/OverflowMenu';
+import { useOverflowAnchor } from '@/lib/useOverflowAnchor';
 import { PersonAvatar } from '@/components/PersonAvatar';
 import { ListRow, PlainHeader, StandardCard } from '@/components/standard';
 import { stageChange, useCompanyClients, useSetClient } from '@/data/companyClients';
@@ -102,6 +103,8 @@ export default function CompanyBillScreen() {
   const clearance = useBottomClearance();
   const { confirm } = useDialog();
   const [menu, setMenu] = useState(false);
+  // Destructured so the anchor rectangle is a plain value, not read off a ref object.
+  const { ref: menuAnchorRef, anchor: menuAnchorRect, open: menuAnchorOpen } = useOverflowAnchor();
   const [undoing, setUndoing] = useState<string | null>(null);
   const { undo } = useCompanyLeaving(id);
   const [recording, setRecording] = useState(false);
@@ -338,10 +341,12 @@ export default function CompanyBillScreen() {
         trailing={
           menuItems.length ? (
             <Pressable
+              ref={menuAnchorRef}
+              collapsable={false}
               accessibilityRole="button"
               accessibilityLabel={t.group.more}
               hitSlop={12}
-              onPress={() => setMenu(true)}
+              onPress={() => menuAnchorOpen(() => setMenu(true))}
             >
               <Ionicons name="ellipsis-vertical" size={24} color={theme.color.text} />
             </Pressable>
@@ -791,7 +796,12 @@ export default function CompanyBillScreen() {
           </StandardCard>
         ) : null}
       </ScrollView>
-      <OverflowMenu visible={menu} onClose={() => setMenu(false)} items={menuItems} />
+      <OverflowMenu
+        visible={menu}
+        onClose={() => setMenu(false)}
+        items={menuItems}
+        anchor={menuAnchorRect}
+      />
       <Sheet
         visible={recording}
         onClose={() => {

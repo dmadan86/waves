@@ -1,4 +1,4 @@
-import { useRef, useState } from 'react';
+import { useRef, useState, type Ref } from 'react';
 import { PaymentWithdrawnError } from '@/lib/paymentWithdrawn';
 import Ionicons from '@expo/vector-icons/Ionicons';
 import {
@@ -110,6 +110,7 @@ export function GroupHero({
   spendForFamily = false,
   leftOwing = 0,
   onOpenMenu,
+  menuButtonRef,
   hidden: hiddenOverride,
   onBack,
 }: {
@@ -135,6 +136,8 @@ export function GroupHero({
   /** Members who left but still have a balance: "2 members · 1 left". */
   leftOwing?: number;
   onOpenMenu: () => void;
+  /** On the ⋮, so the menu it opens can be measured from it and drop from it. */
+  menuButtonRef?: Ref<View>;
   /** Overrides the dashboard balance mask (the household follows the Personal one). */
   hidden?: boolean;
   /** Overrides the Back press (the household steps out of a local view first). */
@@ -384,6 +387,8 @@ export function GroupHero({
           ) : null}
         </Pressable>
         <Pressable
+          ref={menuButtonRef}
+          collapsable={false}
           onPress={onOpenMenu}
           accessibilityRole="button"
           accessibilityLabel={t.group.more}
