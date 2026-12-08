@@ -74,6 +74,7 @@ import { usePersonalAmountsHidden } from '@/lib/amountsHidden';
 import { DateReminderCard } from '@/components/dates/DateReminderCard';
 import { ScenicScreen } from '@/components/hero/ScenicScreen';
 import { OverflowMenu, type OverflowMenuItem } from '@/components/OverflowMenu';
+import { useOverflowAnchor } from '@/lib/useOverflowAnchor';
 import { useVoiceNewCount } from '@/lib/voiceSpaceStore';
 import { preloadBalanceHidden, useBalanceHidden } from '@/lib/balanceHidden';
 import { SnapshotNeeds } from '@/components/home/HomeSnapshotView';
@@ -331,6 +332,7 @@ function HomeScreen() {
   // less-used destinations, surfaced from the dashboard rather than only from
   // the profile tab.
   const [menuOpen, setMenuOpen] = useState(false);
+  const menuAnchor = useOverflowAnchor();
   // Personal bills Needs you is showing, so Coming up leaves them out.
   // Same test the Upgrade screen uses for `plansLive`: the paywall flag is on
   // and this build can buy. A guest signs up first, so the row waits for that.
@@ -709,7 +711,8 @@ function HomeScreen() {
               <TabIconButton
                 icon="ellipsis-vertical"
                 label={t.account.faceMore}
-                onPress={() => setMenuOpen(true)}
+                buttonRef={menuAnchor.ref}
+                onPress={() => menuAnchor.open(() => setMenuOpen(true))}
               />
             </Row>
           )}
@@ -838,6 +841,7 @@ function HomeScreen() {
         visible={menuOpen}
         onClose={() => setMenuOpen(false)}
         items={menuItems}
+        anchor={menuAnchor.anchor}
         header={{
           name: displayName,
           avatar: <PersonAvatar name={displayName} avatarUrl={profile?.avatar_url} size={40} />,

@@ -37,6 +37,7 @@ import {
 } from '@waves/ui';
 
 import { OverflowMenu } from '@/components/OverflowMenu';
+import { useOverflowAnchor } from '@/lib/useOverflowAnchor';
 import { PlainHeader, ScenicBody, SectionHeader, StandardCard } from '@/components/standard';
 import { fetchDevices } from '@/data/api';
 import { fill, plural, useStrings } from '@/i18n';
@@ -114,6 +115,8 @@ export default function DevicesScreen() {
   const [learning, setLearning] = useState(false);
   const [adding, setAdding] = useState(false);
   const [sortMenu, setSortMenu] = useState(false);
+  // Destructured so the anchor rectangle is a plain value, not read off a ref object.
+  const { ref: sortAnchorRef, anchor: sortAnchorRect, open: sortAnchorOpen } = useOverflowAnchor();
   const [sortBy, setSortBy] = useState<SortBy>('last');
 
   useEffect(() => {
@@ -286,8 +289,10 @@ export default function DevicesScreen() {
                     title={t.devices.otherTitle}
                     trailing={
                       <Pressable
+                        ref={sortAnchorRef}
+                        collapsable={false}
                         accessibilityRole="button"
-                        onPress={() => setSortMenu(true)}
+                        onPress={() => sortAnchorOpen(() => setSortMenu(true))}
                         hitSlop={8}
                       >
                         <Row style={{ gap: 4, alignItems: 'center' }}>
@@ -378,6 +383,7 @@ export default function DevicesScreen() {
       <OverflowMenu
         visible={sortMenu}
         onClose={() => setSortMenu(false)}
+        anchor={sortAnchorRect}
         items={[
           { icon: 'time-outline', label: t.devices.sortLast, onPress: () => setSortBy('last') },
           { icon: 'text-outline', label: t.devices.sortName, onPress: () => setSortBy('name') },

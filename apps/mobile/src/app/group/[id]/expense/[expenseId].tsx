@@ -54,6 +54,7 @@ import { ExpenseComments } from '@/components/ExpenseComments';
 import { ExpenseHistory } from '@/components/ExpenseHistory';
 import { MoveToSheet } from '@/components/MoveToSheet';
 import { OverflowMenu, type OverflowMenuItem } from '@/components/OverflowMenu';
+import { useRowAnchors } from '@/lib/useOverflowAnchor';
 import { useVoiceAdded } from '@/lib/voiceSpaceStore';
 import { splitIcon } from '@/components/expense/splitIcon';
 import { ExpenseFieldSheet, type ExpenseField } from '@/components/expense/ExpenseFieldSheet';
@@ -117,14 +118,19 @@ function HeroButton({
   icon,
   label,
   onPress,
+  buttonRef,
 }: {
   icon: React.ComponentProps<typeof Ionicons>['name'];
   label: string;
   onPress: () => void;
+  /** To measure the button for a menu that drops from it. */
+  buttonRef?: (node: View | null) => void;
 }): React.JSX.Element {
   const theme = useTheme();
   return (
     <Pressable
+      ref={buttonRef}
+      collapsable={false}
       onPress={onPress}
       accessibilityRole="button"
       accessibilityLabel={label}
@@ -198,6 +204,9 @@ function ExpenseDetailScreen() {
     scrollRef.current?.scrollTo({ y: offset, animated }),
   );
   const [menuOpen, setMenuOpen] = useState(false);
+  // Two ⋮ open the same menu: the compact bar's and the hero's. Each measures
+  // itself on press so the menu drops from the one tapped.
+  const menuAnchors = useRowAnchors<'bar' | 'hero'>();
   // The page has two faces: its breakdown, and its edit history. The hero stays
   // above both; only the body below the tab bar swaps.
   const [tab, setTab] = useState<'details' | 'history'>('details');
@@ -688,7 +697,8 @@ function ExpenseDetailScreen() {
             <HeroButton
               icon="ellipsis-vertical"
               label={t.group.more}
-              onPress={() => setMenuOpen(true)}
+              buttonRef={menuAnchors.ref('bar')}
+              onPress={() => menuAnchors.open('bar', () => setMenuOpen(true))}
             />
           </Row>
         }
@@ -842,7 +852,8 @@ function ExpenseDetailScreen() {
               <HeroButton
                 icon="ellipsis-vertical"
                 label={t.group.more}
-                onPress={() => setMenuOpen(true)}
+                buttonRef={menuAnchors.ref('hero')}
+                onPress={() => menuAnchors.open('hero', () => setMenuOpen(true))}
               />
             </Row>
 
@@ -1576,7 +1587,12 @@ function ExpenseDetailScreen() {
         )}
       </CollapsingHeader>
 
-      <OverflowMenu visible={menuOpen} onClose={() => setMenuOpen(false)} items={menuItems} />
+      <OverflowMenu
+        visible={menuOpen}
+        onClose={() => setMenuOpen(false)}
+        items={menuItems}
+        anchor={menuAnchors.anchor}
+      />
       <MoveToSheet
         visible={moveOpen}
         onClose={() => setMoveOpen(false)}

@@ -24,7 +24,7 @@ import {
 } from '@waves/core';
 import { AmountField, Screen, Sheet, Text, useTheme } from '@waves/ui';
 import { useGroupPhotoUrl } from '@/components/GroupPhoto';
-import { useRowAnchors } from '@/lib/useOverflowAnchor';
+import { useOverflowAnchor, useRowAnchors } from '@/lib/useOverflowAnchor';
 import { OverflowMenu } from '@/components/OverflowMenu';
 import { ListRow, PlainHeader, RowTile } from '@/components/standard';
 import { useCompanyClients } from '@/data/companyClients';
@@ -146,6 +146,14 @@ function DocumentForm({
   const [openCustomer, setOpenCustomer] = useState(!(seed?.customerName ?? client?.name));
   const [rowMenu, setRowMenu] = useState<number | null>(null);
   const rowAnchors = useRowAnchors<number>();
+  // Destructured so the anchor rectangle is a plain value, not read off a ref object.
+  const { ref: moreAnchorRef, anchor: moreAnchorRect, open: moreAnchorOpen } = useOverflowAnchor();
+  // Destructured so the anchor rectangle is a plain value, not read off a ref object.
+  const {
+    ref: statusAnchorRef,
+    anchor: statusAnchorRect,
+    open: statusAnchorOpen,
+  } = useOverflowAnchor();
   const [statusMenu, setStatusMenu] = useState(false);
   const [moreMenu, setMoreMenu] = useState(false);
   const [statusSel, setStatusSel] = useState(doc?.status ?? 'draft');
@@ -389,10 +397,12 @@ function DocumentForm({
             ) : null}
             {moreItems.length ? (
               <Pressable
+                ref={moreAnchorRef}
+                collapsable={false}
                 accessibilityRole="button"
                 accessibilityLabel={t.group.more}
                 hitSlop={12}
-                onPress={() => setMoreMenu(true)}
+                onPress={() => moreAnchorOpen(() => setMoreMenu(true))}
               >
                 <Ionicons name="ellipsis-vertical" size={24} color={theme.color.text} />
               </Pressable>
@@ -550,8 +560,10 @@ function DocumentForm({
                     {c.status}
                   </Text>
                   <Pressable
+                    ref={statusAnchorRef}
+                    collapsable={false}
                     accessibilityRole="button"
-                    onPress={() => setStatusMenu(true)}
+                    onPress={() => statusAnchorOpen(() => setStatusMenu(true))}
                     style={{
                       ...box,
                       backgroundColor: theme.color.brandSoft,
@@ -889,10 +901,16 @@ function DocumentForm({
           </Pressable>
         </View>
       </KeyboardAvoidingView>
-      <OverflowMenu visible={moreMenu} onClose={() => setMoreMenu(false)} items={moreItems} />
+      <OverflowMenu
+        visible={moreMenu}
+        onClose={() => setMoreMenu(false)}
+        items={moreItems}
+        anchor={moreAnchorRect}
+      />
       <OverflowMenu
         visible={statusMenu}
         onClose={() => setStatusMenu(false)}
+        anchor={statusAnchorRect}
         items={statusOptions.map((s) => ({
           icon: 'create-outline' as const,
           label: c[s],

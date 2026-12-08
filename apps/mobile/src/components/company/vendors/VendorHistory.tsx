@@ -1,4 +1,4 @@
-import { useState } from 'react';
+import { useState, type Ref } from 'react';
 import Ionicons from '@expo/vector-icons/Ionicons';
 import { Pressable, View } from 'react-native';
 
@@ -10,6 +10,7 @@ import { useMoney } from '@/components/company/dashboard/parts';
 import { Pill, useMethodLabels } from '@/components/company/vendors/parts';
 import { VendorLineActions } from '@/components/company/vendors/VendorLineActions';
 import { OverflowMenu } from '@/components/OverflowMenu';
+import { useRowAnchors } from '@/lib/useOverflowAnchor';
 import { ListRow, StandardCard } from '@/components/standard';
 import { useCompanyVendors, useVoidVendorLine } from '@/data/companyVendors';
 import { fill, useStrings } from '@/i18n';
@@ -17,11 +18,20 @@ import { useDialog } from '@/lib/dialog';
 import { router } from '@/lib/navigation';
 import { dateTimeFormat } from '@/lib/dateTimeFormat';
 
-export function VendorMore({ onPress }: { onPress: () => void }) {
+export function VendorMore({
+  onPress,
+  buttonRef,
+}: {
+  onPress: () => void;
+  /** To measure the button for a menu that drops from it. */
+  buttonRef?: Ref<View>;
+}) {
   const theme = useTheme();
   const { t } = useStrings();
   return (
     <Pressable
+      ref={buttonRef}
+      collapsable={false}
       accessibilityRole="button"
       accessibilityLabel={t.companyVendors.more}
       onPress={onPress}
@@ -50,6 +60,7 @@ export function VendorHistory({
   const { confirm } = useDialog();
   const remove = useVoidVendorLine(groupId);
   const [selected, setSelected] = useState<VendorLine | null>(null);
+  const anchors = useRowAnchors<string>();
   const withdraw = vendorView && selected?.status === 'pending';
   return (
     <>
@@ -113,7 +124,14 @@ export function VendorHistory({
                   .join(' · ')}
                 subtitleLines={3}
                 divider={index < lines.length - 1}
-                trailing={canRemove ? <VendorMore onPress={() => setSelected(line)} /> : undefined}
+                trailing={
+                  canRemove ? (
+                    <VendorMore
+                      buttonRef={anchors.ref(line.id)}
+                      onPress={() => anchors.open(line.id, () => setSelected(line))}
+                    />
+                  ) : undefined
+                }
                 footer={
                   <View style={{ gap: theme.spacing.sm, alignItems: 'flex-start' }}>
                     <View style={{ alignSelf: 'stretch' }}>
@@ -150,6 +168,7 @@ export function VendorHistory({
       <OverflowMenu
         visible={!!selected}
         onClose={() => setSelected(null)}
+        anchor={anchors.anchor}
         items={[
           {
             icon: 'trash-outline',

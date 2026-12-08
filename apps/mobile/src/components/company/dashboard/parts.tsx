@@ -372,7 +372,13 @@ export function DashHeader({
             <IconButton
               icon="ellipsis-vertical"
               label={t.group.more}
-              onPress={() => setMenu(true)}
+              buttonRef={dotsRef}
+              onPress={() =>
+                measureAnchor(dotsRef, (a) => {
+                  setDotsAnchor(a);
+                  setMenu(true);
+                })
+              }
             />
           ) : null}
         </View>
@@ -419,7 +425,7 @@ export function DashHeader({
       <OverflowMenu
         visible={menu}
         onClose={() => setMenu(false)}
-        anchor={dots ? dotsAnchor : null}
+        anchor={dotsAnchor}
         items={[
           ...(showGear
             ? [

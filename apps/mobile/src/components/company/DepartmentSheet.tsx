@@ -6,6 +6,7 @@ import { Button, Sheet, Text, useTheme } from '@waves/ui';
 import { EditTextSheet } from '@/components/EditTextSheet';
 import { ListRow, SectionHeader } from '@/components/standard';
 import { OverflowMenu, type OverflowMenuItem } from '@/components/OverflowMenu';
+import { useRowAnchors } from '@/lib/useOverflowAnchor';
 import { useCompanyEntries } from '@/data/companyEntries';
 import {
   departmentName,
@@ -40,6 +41,7 @@ export function DepartmentSheet({
   const { t } = useStrings();
   const { confirm } = useDialog();
   const [menuId, setMenuId] = useState<string | null>(null);
+  const anchors = useRowAnchors<string>();
   const [editing, setEditing] = useState<{ id?: string; value: string } | null>(null);
   const [error, setError] = useState<string | null>(null);
   const canManage = view.isOwner;
@@ -117,12 +119,14 @@ export function DepartmentSheet({
                   key={`manage-${department.id}`}
                   title={department.name}
                   trailing={
-                    <Button
-                      label="⋮"
-                      variant="secondary"
-                      accessibilityLabel={t.company.departmentActions}
-                      onPress={() => setMenuId(department.id)}
-                    />
+                    <View ref={anchors.ref(department.id)} collapsable={false}>
+                      <Button
+                        label="⋮"
+                        variant="secondary"
+                        accessibilityLabel={t.company.departmentActions}
+                        onPress={() => anchors.open(department.id, () => setMenuId(department.id))}
+                      />
+                    </View>
                   }
                   onPress={() => setEditing({ id: department.id, value: department.name })}
                   divider
@@ -143,7 +147,12 @@ export function DepartmentSheet({
           ) : null}
         </View>
       </Sheet>
-      <OverflowMenu visible={menuId !== null} onClose={() => setMenuId(null)} items={menuItems} />
+      <OverflowMenu
+        visible={menuId !== null}
+        onClose={() => setMenuId(null)}
+        items={menuItems}
+        anchor={anchors.anchor}
+      />
       <EditTextSheet
         visible={editing !== null}
         title={editing?.id ? t.company.departmentRename : t.company.departmentAdd}

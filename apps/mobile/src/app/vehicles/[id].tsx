@@ -10,6 +10,7 @@ import type { CurrencyCode, PersonalVehicle, VehicleRenewal } from '@waves/core'
 import { Button, IconButton, iconSize, Row, Screen, Text, useTheme } from '@waves/ui';
 
 import { OverflowMenu, type OverflowMenuItem } from '@/components/OverflowMenu';
+import { useOverflowAnchor } from '@/lib/useOverflowAnchor';
 import { PersonalGuard } from '@/components/PersonalGuard';
 import {
   ListCard,
@@ -156,6 +157,7 @@ function DetailBody() {
   const groups = useGroups().data;
   const [sheet, setSheet] = useState<Sheet>(null);
   const [menu, setMenu] = useState(false);
+  const menuAnchor = useOverflowAnchor();
   const [jumpDocs, setJumpDocs] = useState(0);
   const [moveTo, setMoveTo] = useState<{ space: string | undefined } | null>(null);
   const [error, setError] = useState<string | null>(null);
@@ -294,7 +296,11 @@ function DetailBody() {
           <Ionicons name={VEHICLE_ICON[veh.type]} size={iconSize.sm} color={theme.color.brand} />
         }
         trailing={
-          <IconButton label={t.personalHome.toolMore} onPress={() => setMenu(true)}>
+          <IconButton
+            label={t.personalHome.toolMore}
+            buttonRef={menuAnchor.ref}
+            onPress={() => menuAnchor.open(() => setMenu(true))}
+          >
             <Ionicons name="ellipsis-vertical" size={iconSize.md} color={theme.color.text} />
           </IconButton>
         }
@@ -686,7 +692,12 @@ function DetailBody() {
           }}
         />
       ) : null}
-      <OverflowMenu visible={menu} onClose={() => setMenu(false)} items={items} />
+      <OverflowMenu
+        visible={menu}
+        onClose={() => setMenu(false)}
+        items={items}
+        anchor={menuAnchor.anchor}
+      />
     </Screen>
   );
 }

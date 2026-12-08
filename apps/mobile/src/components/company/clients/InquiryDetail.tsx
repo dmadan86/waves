@@ -15,6 +15,7 @@ import { useMoney } from '@/components/company/dashboard/parts';
 import { InquirySheet, InquiryStatusPill } from '@/components/company/clients/InquiryParts';
 import { useWhen } from '@/components/company/clients/parts';
 import { OverflowMenu, type OverflowMenuItem } from '@/components/OverflowMenu';
+import { useOverflowAnchor } from '@/lib/useOverflowAnchor';
 import { ListRow, ScenicBody, ScenicHeader, StandardCard } from '@/components/standard';
 import {
   useClientMoney,
@@ -47,6 +48,8 @@ export function InquiryDetail({ groupId, inquiryId }: { groupId: string; inquiry
   const reject = useRejectInquiry(groupId);
   const remove = useRemoveInquiry(groupId);
   const [menu, setMenu] = useState(false);
+  // Destructured so the anchor rectangle is a plain value, not read off a ref object.
+  const { ref: menuAnchorRef, anchor: menuAnchorRect, open: menuAnchorOpen } = useOverflowAnchor();
   const [editing, setEditing] = useState(false);
   const inquiry = view.inquiries.find((i) => i.id === inquiryId);
   const client = view.clients.find((c) => c.id === inquiry?.clientId);
@@ -122,9 +125,11 @@ export function InquiryDetail({ groupId, inquiryId }: { groupId: string; inquiry
           action={
             items.length ? (
               <Pressable
+                ref={menuAnchorRef}
+                collapsable={false}
                 accessibilityRole="button"
                 accessibilityLabel={s.more}
-                onPress={() => setMenu(true)}
+                onPress={() => menuAnchorOpen(() => setMenu(true))}
                 style={round}
               >
                 <Ionicons name="ellipsis-vertical" size={20} color={theme.color.text} />
@@ -242,7 +247,12 @@ export function InquiryDetail({ groupId, inquiryId }: { groupId: string; inquiry
           )}
         </ScenicBody>
       </StatusScrollView>
-      <OverflowMenu visible={menu} onClose={() => setMenu(false)} items={items} />
+      <OverflowMenu
+        visible={menu}
+        onClose={() => setMenu(false)}
+        items={items}
+        anchor={menuAnchorRect}
+      />
       {inquiry && canWrite ? (
         <InquirySheet
           key={inquiry.id + inquiry.title}

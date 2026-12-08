@@ -30,6 +30,7 @@ import {
 import { useFormerCouples } from '@/e2ee/runtime';
 import { isFormer } from '@/e2ee/space';
 import { OverflowMenu, type OverflowMenuItem } from '@/components/OverflowMenu';
+import { useOverflowAnchor } from '@/lib/useOverflowAnchor';
 import { PersonalGuard } from '@/components/PersonalGuard';
 import { BALANCE_MASK } from '@/components/home/HomeBalanceCard';
 import {
@@ -262,6 +263,7 @@ function DetailBody() {
   const { isPro } = useEntitlement();
   const [open, setOpen] = useState<Open>(null);
   const [menu, setMenu] = useState(false);
+  const menuAnchor = useOverflowAnchor();
   const [asked, setAsked] = useState(true);
   const [returned, setReturned] = useState<bigint | null>(null);
   const [today] = useState(() => todayIso());
@@ -553,7 +555,11 @@ function DetailBody() {
               </IconButton>
             ) : null}
             {readOnly ? null : (
-              <IconButton label={t.personalHome.toolMore} onPress={() => setMenu(true)}>
+              <IconButton
+                label={t.personalHome.toolMore}
+                buttonRef={menuAnchor.ref}
+                onPress={() => menuAnchor.open(() => setMenu(true))}
+              >
                 <Ionicons name="ellipsis-vertical" size={iconSize.md} color={theme.color.text} />
               </IconButton>
             )}
@@ -1040,7 +1046,12 @@ function DetailBody() {
           setRenaming(false);
         }}
       />
-      <OverflowMenu visible={menu} onClose={() => setMenu(false)} items={items} />
+      <OverflowMenu
+        visible={menu}
+        onClose={() => setMenu(false)}
+        items={items}
+        anchor={menuAnchor.anchor}
+      />
     </Screen>
   );
 }

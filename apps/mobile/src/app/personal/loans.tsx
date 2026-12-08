@@ -402,11 +402,18 @@ function LoansScreenBody() {
                       <IconButton
                         label={t.personalHome.toolMore}
                         onPress={() => {
-                          setMenuLoan(loan);
+                          // Measure first, then open: opening first showed the
+                          // menu at the previous loan's anchor for a frame.
                           const node = loanButtonRefs.current.get(loan.id);
-                          node?.measureInWindow((x, y, width, height) =>
-                            setMenuAnchor({ x, y, width, height }),
-                          );
+                          if (!node) {
+                            setMenuAnchor(null);
+                            setMenuLoan(loan);
+                            return;
+                          }
+                          node.measureInWindow((x, y, width, height) => {
+                            setMenuAnchor(width > 0 ? { x, y, width, height } : null);
+                            setMenuLoan(loan);
+                          });
                         }}
                       >
                         <View

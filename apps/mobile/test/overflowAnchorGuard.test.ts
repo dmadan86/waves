@@ -12,37 +12,24 @@ function files(dir: string): string[] {
   });
 }
 
-/** Menus still to migrate: their ⋮ is the shared Button (no ref) or a long press. Only ever shrinks. */
-const LEGACY = [
-  'components/company/AgentAccessSection.tsx',
-  'components/company/DepartmentSheet.tsx',
-];
-
 /**
- * A menu opened from one row of a list (its `visible` is "some row is chosen": `x !== null`)
- * must drop from that row's own button. Without `anchor` it falls back to the header's top
- * right corner, hundreds of pixels from the row. Use `useOverflowAnchor` / `useRowAnchors`.
+ * Every menu drops from the control that was pressed, measured when it was pressed. Without
+ * `anchor` it falls back to the header's top right corner: hundreds of pixels from a row, and
+ * nowhere near a header ⋮ that has scrolled with the page (group settings: "Archive, leave or
+ * delete" opened over the middle of the screen). Use `useOverflowAnchor` / `useRowAnchors`, or
+ * `measureAnchor` in the press handler.
  */
-describe('row-level OverflowMenu passes an anchor', () => {
+describe('every OverflowMenu passes an anchor', () => {
   const offenders: string[] = [];
   for (const file of files(SRC)) {
     const rel = file.slice(SRC.length + 1);
     const src = readFileSync(file, 'utf8');
     for (const m of src.matchAll(/<OverflowMenu\b([\s\S]*?)\/>/g)) {
-      const body = m[1] ?? '';
-      const visible = /visible=\{([^}]*)\}/.exec(body)?.[1] ?? '';
-      const rowLevel = /!== null/.test(visible) && !/anchor !== null|Anchor !== null/.test(visible);
-      if (rowLevel && !body.includes('anchor=') && !LEGACY.includes(rel)) offenders.push(rel);
+      if (!(m[1] ?? '').includes('anchor=')) offenders.push(rel);
     }
   }
-  it('has no row menu without an anchor outside the legacy list', () => {
+  it('has no menu without an anchor', () => {
     expect([...new Set(offenders)]).toEqual([]);
-  });
-  it('the legacy list only names files that still need it', () => {
-    for (const rel of LEGACY) {
-      const src = readFileSync(join(SRC, rel), 'utf8');
-      expect(/<OverflowMenu\b(?![\s\S]*?anchor=)/.test(src), rel).toBe(true);
-    }
   });
   it('the Personal recurring rows measure their own ⋮', () => {
     const src = readFileSync(join(SRC, 'app/personal/recurring.tsx'), 'utf8');
@@ -54,5 +41,11 @@ describe('row-level OverflowMenu passes an anchor', () => {
     expect(src).toContain('useRowAnchors');
     expect(/<Sheet\s+visible=\{(exitOpen|menuMember !== null)\}/.test(src)).toBe(false);
     expect(src).toMatch(/<OverflowMenu\s+visible=\{exitOpen\}/);
+  });
+  it('group settings measures the exit row and the header ⋮ at press time', () => {
+    const src = readFileSync(join(SRC, 'app/group/[id]/settings.tsx'), 'utf8');
+    expect(src).toContain("exitMenu.open('row'");
+    expect(src).toContain("exitMenu.open('header'");
+    expect(src).toMatch(/visible=\{exitOpen\}[\s\S]{0,80}anchor=\{exitMenu\.anchor\}/);
   });
 });

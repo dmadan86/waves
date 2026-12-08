@@ -549,6 +549,10 @@ function GroupSettingsScreen() {
   // A member's ⋮ menu (by member id), and which ⓘ explanation is open.
   const [menuFor, setMenuFor] = useState<string | null>(null);
   const rowMenu = useRowAnchors<string>();
+  // The exit menu opens from two places, the header ⋮ and the "Archive, leave or
+  // delete" row at the foot of the page; each measures itself when pressed, so
+  // the menu drops from the one tapped, wherever the page has scrolled to.
+  const exitMenu = useRowAnchors<'header' | 'row'>();
   const [info, setInfo] = useState<'simplify' | 'mute' | null>(null);
   const removeFromGroup = useRemoveMember(groupId);
   const setRole = useSetMemberRole(groupId);
@@ -1111,9 +1115,11 @@ function GroupSettingsScreen() {
   const exitButton = (
     <Pressable
       accessibilityRole="button"
+      ref={exitMenu.ref('header')}
+      collapsable={false}
       accessibilityLabel={t.group.exitActions}
       hitSlop={10}
-      onPress={() => setExitOpen(true)}
+      onPress={() => exitMenu.open('header', () => setExitOpen(true))}
     >
       <Ionicons name="ellipsis-vertical" size={iconSize.xl} color={theme.color.text} />
     </Pressable>
@@ -1786,13 +1792,16 @@ function GroupSettingsScreen() {
                       }
                     />
                     {/* Archive, leave and delete are rare and final, so they share
-                      one row that opens a sheet instead of taking three. */}
-                    <ListRow
-                      leading={chip('exit-outline', theme.color.negative)}
-                      title={isAdmin ? t.group.exitActions : t.group.exitActionsMember}
-                      subtitle={t.group.exitActionsHint}
-                      onPress={() => setExitOpen(true)}
-                    />
+                      one row that opens a menu, dropped from the row itself,
+                      instead of taking three. */}
+                    <View ref={exitMenu.ref('row')} collapsable={false}>
+                      <ListRow
+                        leading={chip('exit-outline', theme.color.negative)}
+                        title={isAdmin ? t.group.exitActions : t.group.exitActionsMember}
+                        subtitle={t.group.exitActionsHint}
+                        onPress={() => exitMenu.open('row', () => setExitOpen(true))}
+                      />
+                    </View>
                   </>
                 )}
               </StandardCard>
@@ -1950,6 +1959,7 @@ function GroupSettingsScreen() {
       <OverflowMenu
         visible={exitOpen}
         onClose={() => setExitOpen(false)}
+        anchor={exitMenu.anchor}
         items={[
           // Archiving is the group's, so only an admin is offered it.
           ...(isAdmin

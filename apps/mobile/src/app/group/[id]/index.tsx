@@ -128,6 +128,7 @@ import { useToast } from '@/lib/toast';
 
 import { CategoryBadge } from '@/components/Category';
 import { OverflowMenu, type OverflowMenuItem } from '@/components/OverflowMenu';
+import { useOverflowAnchor } from '@/lib/useOverflowAnchor';
 import { withinRestoreWindow } from '@/data/recentActivity';
 import { type MenuAnchor } from '@/components/SortMenu';
 import { VoiceAddedStrip } from '@/components/VoiceAddedStrip';
@@ -744,6 +745,7 @@ function LedgerGroupScreen() {
     if (tabParam) setTab(tabFromParam(tabParam));
   }
   const [menuOpen, setMenuOpen] = useState(false);
+  const menuAnchor = useOverflowAnchor();
   // The Expenses tab's filters: who paid, which month, and a text search.
   const [scope, setScope] = useState<ExpenseScope>('all');
   const [monthKey, setMonthKey] = useState<string | null>(null);
@@ -2102,7 +2104,12 @@ function LedgerGroupScreen() {
         {/* The header menu and the month menu live at the screen's root,
             not in the list header, so they open from every tab. */}
         {settleFlow.loading ? null : <SettleConfirm flow={settleFlow} />}
-        <OverflowMenu visible={menuOpen} onClose={() => setMenuOpen(false)} items={menuItems} />
+        <OverflowMenu
+          visible={menuOpen}
+          onClose={() => setMenuOpen(false)}
+          items={menuItems}
+          anchor={menuAnchor.anchor}
+        />
         <OverflowMenu
           visible={rowMenuOpen}
           onClose={() => setRowMenuOpen(false)}
@@ -2581,7 +2588,8 @@ function LedgerGroupScreen() {
               spend={isPool ? undefined : ledger.spend}
               spendForFamily={ledger.spendForFamily}
               leftOwing={leftWithBalance(everyone.data ?? [], ledger.balances)}
-              onOpenMenu={() => setMenuOpen(true)}
+              menuButtonRef={menuAnchor.ref}
+              onOpenMenu={() => menuAnchor.open(() => setMenuOpen(true))}
             />
           }
           sticky={

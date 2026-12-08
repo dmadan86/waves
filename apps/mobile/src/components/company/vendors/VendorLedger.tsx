@@ -29,6 +29,7 @@ import { useVendorCard, useBankNotice } from '@/data/companyDetails';
 import { VendorActivity } from '@/components/company/vendors/VendorActivity';
 import { VendorMore } from '@/components/company/vendors/VendorHistory';
 import { OverflowMenu, type OverflowMenuItem } from '@/components/OverflowMenu';
+import { useOverflowAnchor } from '@/lib/useOverflowAnchor';
 import {
   ListRow,
   PlainHeader,
@@ -147,6 +148,7 @@ export function VendorLedger({ groupId, vendorId }: { groupId: string; vendorId:
   const review = useReviewVendorLine(groupId);
   const [rejecting, setRejecting] = useState<VendorLine | null>(null);
   const [menu, setMenu] = useState(false);
+  const menuAnchor = useOverflowAnchor();
   const [rename, setRename] = useState(false);
   const [form, setForm] = useState<'bill' | null>(null);
   const [tab, setTab] = useState<'tx' | 'orders' | 'bills'>('tx');
@@ -273,7 +275,14 @@ export function VendorLedger({ groupId, vendorId }: { groupId: string; vendorId:
       <StatusScrollView contentContainerStyle={{ paddingBottom: clearance + theme.spacing.xl }}>
         <PlainHeader
           title={s.vendorTitle}
-          trailing={items.length ? <VendorMore onPress={() => setMenu(true)} /> : undefined}
+          trailing={
+            items.length ? (
+              <VendorMore
+                buttonRef={menuAnchor.ref}
+                onPress={() => menuAnchor.open(() => setMenu(true))}
+              />
+            ) : undefined
+          }
         />
         <ScenicBody flush>
           {vendor ? (
@@ -513,7 +522,12 @@ export function VendorLedger({ groupId, vendorId }: { groupId: string; vendorId:
             );
         }}
       />
-      <OverflowMenu visible={menu} onClose={() => setMenu(false)} items={items} />
+      <OverflowMenu
+        visible={menu}
+        onClose={() => setMenu(false)}
+        items={items}
+        anchor={menuAnchor.anchor}
+      />
       {rename && vendor ? (
         <VendorForm groupId={groupId} vendor={vendor} onClose={() => setRename(false)} />
       ) : null}
