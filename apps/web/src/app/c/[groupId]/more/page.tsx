@@ -35,6 +35,7 @@ function More({ groupId }: { groupId: string }) {
       links: [
         { label: m.team, path: 'team', show: admin },
         { label: m.hierarchy, path: 'team/hierarchy', show: owner },
+        { label: t.company.settings.departments, path: 'settings#departments', show: owner },
         { label: m.activity, path: 'activity', show: true },
       ],
     },
