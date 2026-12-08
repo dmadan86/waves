@@ -261,12 +261,32 @@ describe('withWavesWidgets — emitted native sources', () => {
     }
   });
 
-  it('the voice trampoline recognises speech and deep-links it back', () => {
+  it('the voice trampoline recognises speech, saves it for Review and stays on the home screen', () => {
     const kotlin = readFileSync(join(kotlinDir, 'VoiceCaptureActivity.kt'), 'utf8');
     expect(kotlin).toContain('RecognizerIntent.ACTION_RECOGNIZE_SPEECH');
     expect(kotlin).toContain('EXTRA_PREFER_OFFLINE');
+    // The sentence goes into the app's private files dir, never on a link…
+    expect(kotlin).toContain('File(filesDir, "widget-voice")');
+    expect(kotlin).toContain('tmp.renameTo(File(dir, "$id.json"))');
+    expect(kotlin).toContain('R.string.waves_widget_voice_saved');
+    // …and the success path finishes without starting the app.
+    const result = kotlin.slice(
+      kotlin.indexOf('override fun onActivityResult'),
+      kotlin.indexOf('/** Write one drop'),
+    );
+    expect(result).toContain('if (drop(heard.take(MAX_HEARD)))');
+    expect(result.indexOf('Toast.makeText')).toBeLessThan(result.indexOf('openApp(heard)'));
+    expect(result.trimEnd()).toMatch(/finish\(\)\s*\}$/);
+    // Only a phone with no speech service (or an unwritable folder) still opens the app.
     expect(kotlin).toContain('waves:///voice');
-    expect(kotlin).toContain('appendQueryParameter("heard"');
+    expect(kotlin).toContain('setPackage(packageName)');
+  });
+
+  it('the drop folder matches the one the app reads', () => {
+    const { VOICE_DROP_DIR: plugin } = _internals as { VOICE_DROP_DIR: string };
+    const app = readFileSync(join(__dirname, '../src/lib/widgetVoiceInbox.ts'), 'utf8');
+    expect(app).toContain(`export const VOICE_DROP_DIR = '${plugin}';`);
+    expect(STRINGS).toHaveProperty('waves_widget_voice_saved', 'Saved to Review: %1$s');
   });
 
   it('the scan tile unlocks first on the lock screen, then opens the scanner', () => {
