@@ -49,7 +49,7 @@ export function Hero({
           </a>
         </div>
         <Link
-          href={`/${locale}/companies`}
+          href={`/${locale}/business`}
           className="mt-5 inline-flex items-center gap-1.5 text-[0.92rem] font-medium text-[#CFE4FB] hover:underline"
         >
           {t.ctaBusiness}

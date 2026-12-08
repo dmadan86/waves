@@ -26,7 +26,7 @@ const paths = [
   '/support',
   '/delete-account',
   '/mcp',
-  '/companies',
+  '/business',
   '/personal',
   '/family',
   '/compare',
@@ -53,7 +53,7 @@ export default function sitemap(): MetadataRoute.Sitemap {
           ? 1
           : isSeoLanding(path)
             ? 0.8
-            : ['/personal', '/companies'].includes(path)
+            : ['/personal', '/business'].includes(path)
               ? 0.7
               : 0.4,
       ...(blogDate(path) ? { lastModified: new Date(blogDate(path)!) } : {}),

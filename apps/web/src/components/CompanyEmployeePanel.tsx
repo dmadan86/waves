@@ -124,7 +124,7 @@ export function CompanyEmployeePanel({ groupId, memberId }: { groupId: string; m
         </span>
       </div>
       {error ? <p className="error">{error}</p> : null}
-      {view.suspended ? <p className="faint">This company is read-only right now.</p> : null}
+      {view.suspended ? <p className="faint">This business is read-only right now.</p> : null}
 
       <div className="list">
         <Row label={s.employeeId}>

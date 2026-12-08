@@ -420,8 +420,8 @@ export default async function McpPage({ params }: { params: Promise<{ locale: st
                 />
                 <figcaption className="mt-2 text-[0.8rem] leading-[1.55] text-ink-2">
                   <span className="font-semibold text-ink">2. Approve.</span> Check what it asks for
-                  and press Approve. If you use a company in Waves, a Company access box also lets
-                  you choose the one company it may see, or none. Real screens from Waves.
+                  and press Approve. If you use a business in Waves, a Business access box also lets
+                  you choose the one business it may see, or none. Real screens from Waves.
                 </figcaption>
               </figure>
             </div>
@@ -457,7 +457,7 @@ export default async function McpPage({ params }: { params: Promise<{ locale: st
             <p lang="en" className={lead}>
               You decide what your assistant may do, and you can take it back any time. It can read
               and add things in your own account, as you. It cannot move money, and it cannot see
-              anyone else&apos;s data. A company connection reaches the one company you chose,
+              anyone else&apos;s data. A business connection reaches the one business you chose,
               nothing more. The full list of what it can touch is below.
             </p>
             <p lang="en" className="mt-2 text-[0.85rem] text-ink-2">

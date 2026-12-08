@@ -62,7 +62,7 @@ export default async function Company({
       // Bind the submitted complaint to this company before updating it.
       const current = await companyDetail(id);
       if (!current?.complaints.some((row) => row.id === complaintId))
-        throw new Error('Complaint not found for this company.');
+        throw new Error('Complaint not found for this business.');
       await setCompanyComplaint(
         complaintId,
         String(formData.get('status') ?? ''),
@@ -113,7 +113,7 @@ export default async function Company({
         title={facts.name}
         actions={
           <Link className="btn btn-quiet" href="/companies">
-            All companies
+            All businesses
           </Link>
         }
       />
@@ -123,7 +123,7 @@ export default async function Company({
       </Lede>
       <div className="stack-gap">
         <Card
-          title="Company facts"
+          title="Business facts"
           actions={
             <Badge tone={facts.suspended_at ? 'danger' : 'ok'}>
               {facts.suspended_at ? 'Blocked' : 'Active'}
@@ -131,7 +131,7 @@ export default async function Company({
           }
         >
           <dl>
-            <dt>Company id</dt>
+            <dt>Business id</dt>
             <dd>{facts.id}</dd>
             <dt>Created</dt>
             <dd>{companyWhen(facts.created_at)}</dd>
@@ -318,8 +318,8 @@ export default async function Company({
           )}
         </Card>
         <Card
-          title={facts.suspended_at ? 'Unblock company' : 'Block company'}
-          note="A blocked company is read-only for its members. Owners are notified of a change."
+          title={facts.suspended_at ? 'Unblock business' : 'Block business'}
+          note="A blocked business is read-only for its members. Owners are notified of a change."
         >
           <form action={moderate} className="form">
             <CsrfField />
@@ -342,7 +342,7 @@ export default async function Company({
               <textarea name="reason" rows={3} required maxLength={2000} />
             </Field>
             <button type="submit" className="btn">
-              {facts.suspended_at ? 'Unblock company' : 'Block company'}
+              {facts.suspended_at ? 'Unblock business' : 'Block business'}
             </button>
           </form>
         </Card>

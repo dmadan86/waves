@@ -15,7 +15,7 @@ export async function GET() {
   const t = await getDictionary('en');
   const tools = mcpTools.map(
     (tool) =>
-      `- \`${tool.name}\` (${'company' in tool ? `company ${tool.kind}` : tool.kind}): ${t.mcpPage.toolDoes[tool.name]}`,
+      `- \`${tool.name}\` (${'company' in tool ? `business ${tool.kind}` : tool.kind}): ${t.mcpPage.toolDoes[tool.name]}`,
   );
 
   const body = [
@@ -25,7 +25,7 @@ export async function GET() {
     '',
     '## MCP tools',
     '',
-    `Endpoint: ${mcpEndpoint(site.appUrl)} (streamable HTTP, OAuth sign-in). Company tools work only in the one company a connection is linked to when it is approved, while its owner allows assistants; a view-only connection gets only the reads. Every tool:`,
+    `Endpoint: ${mcpEndpoint(site.appUrl)} (streamable HTTP, OAuth sign-in). Business tools work only in the one business a connection is linked to when it is approved, while its owner allows assistants; a view-only connection gets only the reads. Every tool:`,
     '',
     ...tools,
     '',

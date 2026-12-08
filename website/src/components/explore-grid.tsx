@@ -18,7 +18,7 @@ const look: Record<string, { bg: string; dark?: boolean; href: (l: string) => st
   offline: { bg: '#BFE8D6', href: (l) => `/${l}#offline` },
   ask: { bg: '#C9D9F7', href: (l) => `/${l}/mcp` },
   personal: { bg: '#A4CBEA', href: (l) => `/${l}/personal` },
-  companies: { bg: '#E4ECF6', href: (l) => `/${l}/companies` },
+  companies: { bg: '#E4ECF6', href: (l) => `/${l}/business` },
 };
 
 const svg = (children: ReactNode) => (

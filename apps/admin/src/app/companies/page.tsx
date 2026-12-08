@@ -33,12 +33,12 @@ export default async function Companies({
     <main className="page">
       <PageHeader
         eyebrow="People"
-        title="Companies"
-        actions={<span className="small muted">{total.toLocaleString('en-IN')} companies</span>}
+        title="Businesses"
+        actions={<span className="small muted">{total.toLocaleString('en-IN')} businesses</span>}
       />
       <Lede>
-        Monitoring shows metadata only. Companies with open complaints come first. Records require a
-        written, logged investigation reason.
+        Monitoring shows metadata only. Businesses with open complaints come first. Records require
+        a written, logged investigation reason.
       </Lede>
       <Card bare>
         <form method="get" action="/companies" className="form card-body" role="search">
@@ -46,7 +46,7 @@ export default async function Companies({
           <fieldset disabled hidden>
             <CsrfField />
           </fieldset>
-          <Field label="Company or owner">
+          <Field label="Business or owner">
             <input
               type="search"
               name="search"
@@ -75,17 +75,17 @@ export default async function Companies({
       <div className="stack-gap" style={{ marginTop: '1rem' }}>
         <Card bare>
           {rows.length === 0 ? (
-            <Empty title="No companies found">Try another search, or clear the filter.</Empty>
+            <Empty title="No businesses found">Try another search, or clear the filter.</Empty>
           ) : (
             <TableScroll>
               <table>
                 <caption className="sr-only">
-                  Companies {from}–{to} of {total}
+                  Businesses {from}–{to} of {total}
                 </caption>
                 <thead>
                   <tr>
                     {[
-                      'Company',
+                      'Business',
                       'Created',
                       'Owner',
                       'O / M / E / V',
@@ -135,7 +135,7 @@ export default async function Companies({
           )}
         </Card>
       </div>
-      <nav className="row spread" style={{ marginTop: '1rem' }} aria-label="Pages of companies">
+      <nav className="row spread" style={{ marginTop: '1rem' }} aria-label="Pages of businesses">
         <span className="small muted">
           {from}–{to} of {total.toLocaleString('en-IN')}
         </span>

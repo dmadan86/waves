@@ -280,7 +280,7 @@ export async function handleReceiptParse(request: Request, deps: Deps): Promise<
       throw new HttpError(
         400,
         'BAD_INPUT',
-        'Company images cannot be parsed through the receipt ledger',
+        'Business images cannot be parsed through the receipt ledger',
       );
     }
     // No group: the caller's own monthly scan quota is the only gate, nothing is

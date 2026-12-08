@@ -162,7 +162,7 @@ export function SiteHeader({
     { href: `${anchorBase}#agents`, label: nav.agents },
     { href: `/${locale}/personal`, label: nav.personal, mobileOnly: true },
     { href: `/${locale}/family`, label: nav.home, mobileOnly: true },
-    { href: `/${locale}/companies`, label: nav.companies },
+    { href: `/${locale}/business`, label: nav.companies },
     { href: `${anchorBase}#pricing`, label: nav.pricing },
     { href: `${anchorBase}#security`, label: nav.security, mobileOnly: true },
     { href: `${anchorBase}#faq`, label: nav.faq },

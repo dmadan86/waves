@@ -223,7 +223,7 @@ describe('companies', () => {
     expect(c.companies).toEqual(['Sri Constructions']);
     expect(c.companyLaunch).toBeUndefined();
     const text = contextText(c);
-    expect(text).toContain('COMPANIES');
+    expect(text).toContain('BUSINESSES');
     expect(text).toContain('"Sri Constructions"');
     expect(text).not.toContain('Kumar');
     expect(text).not.toContain('c-sri');
@@ -251,13 +251,19 @@ describe('companies', () => {
   it('leave a context with no company exactly as it was', () => {
     const c = context();
     expect(c.companies).toBeUndefined();
-    expect(contextText(c)).not.toContain('COMPANIES');
+    expect(contextText(c)).not.toContain('BUSINESSES');
   });
 });
 
 describe('prompt covers languages, spoken numbers and what is not an expense', () => {
   it('names the rules the model needs', () => {
-    for (const phrase of ['Tanglish', 'lakh = 100,000', '"2.5k" = 2,500', 'COMPANIES', 'due later'])
+    for (const phrase of [
+      'Tanglish',
+      'lakh = 100,000',
+      '"2.5k" = 2,500',
+      'BUSINESSES',
+      'due later',
+    ])
       expect(STATIC_SYSTEM_PROMPT).toContain(phrase);
   });
 });

@@ -223,7 +223,7 @@ export async function requireMembership(
       throw new HttpError(
         403,
         'TWO_STEP_REQUIRED',
-        'Verify two-step to keep working in this company',
+        'Verify two-step to keep working in this business',
       );
     }
     throw new HttpError(403, 'NOT_A_MEMBER', 'You are not a member of this group');
@@ -243,7 +243,7 @@ export async function requireTwoStep(caller: SupabaseClient, groupId: string): P
     throw new HttpError(
       403,
       'TWO_STEP_REQUIRED',
-      'Verify two-step to keep working in this company',
+      'Verify two-step to keep working in this business',
     );
   }
 }

@@ -204,14 +204,14 @@ it('exports a queued key without any stored tag label', async () => {
   const response = await handleExportData(t.request('csv'), t.deps);
   expect((await response.json()).content).toContain('offline-new-key');
 });
-it('marks a company-paid entry as paid by the Company with no employee', async () => {
+it('marks a company-paid entry as paid by the Business with no employee', async () => {
   const t = setup({ approved: true, paidByCompany: true });
   const csv = (await (await handleExportData(t.request('csv'), t.deps)).json()).content as string;
   const row = csv.split('\n').find((line) => line.includes('company_expense')) ?? '';
-  expect(row).toContain(',Company,');
+  expect(row).toContain(',Business,');
   expect(row).not.toContain('unknown');
   const pdf = atob((await (await handleExportData(t.request('pdf'), t.deps)).json()).content);
-  expect(pdf).toContain('Paid by: Company');
+  expect(pdf).toContain('Paid by: Business');
 });
 it('exports the vendor ledger with a Vendor column, read as the caller', async () => {
   const t = setup({ approved: true });

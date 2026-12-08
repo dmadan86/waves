@@ -10,7 +10,7 @@ import { plans, proTrialDays, voiceCommands } from './plans';
 /** "Waves" alone is ambiguous, so every mention carries the domain. */
 export const entity = `${site.name} (${site.domain}), the money app for friends, family and teams`;
 
-export const whatIs = `${entity}, is a free-to-start app (iPhone, Android and web) that splits bills and tracks shared money. It covers groups (friends, trips, flatmates, couples and families, with budgets and shared bills), a private Personal money space (recurring bills, monthly view, budgets, loans, investments, rentals), and Waves for companies (employee expenses, approvals, wages). Add an expense by typing, scanning a receipt or speaking it in English, Hindi, Tamil or Arabic; it works offline; and settling up hands the exact amount to the payment app you already use (UPI in India). Waves is not a bank and never holds money. It is open source (AGPL-3.0).`;
+export const whatIs = `${entity}, is a free-to-start app (iPhone, Android and web) that splits bills and tracks shared money. It covers groups (friends, trips, flatmates, couples and families, with budgets and shared bills), a private Personal money space (recurring bills, monthly view, budgets, loans, investments, rentals), and Waves for business (employee expenses, approvals, wages). Add an expense by typing, scanning a receipt or speaking it in English, Hindi, Tamil or Arabic; it works offline; and settling up hands the exact amount to the payment app you already use (UPI in India). Waves is not a bank and never holds money. It is open source (AGPL-3.0).`;
 
 export const whoFor = `Built global-first, with the first-class markets being India, the US, the UK, the UAE and Australia. Multi-currency groups work anywhere; UPI hand-off and Indian-language voice are India extras, not requirements.`;
 
@@ -20,7 +20,7 @@ export const features = [
   'Voice and scan: say an expense in English, Hindi, Tamil or Arabic (Hinglish too) or scan a receipt; you confirm the card before it is saved.',
   'Offline first: every expense is saved on the phone, then synced in order; a retry never counts twice.',
   'Settle up: Waves computes the fewest payments and opens the payment app (UPI in India) with the exact amount.',
-  'Companies mode: employee expenses with photo proof and approvals, advances, daily allowance and mileage, wages and attendance. On iPhone, Android and the web.',
+  'Business mode: employee expenses with photo proof and approvals, advances, daily allowance and mileage, wages and attendance. On iPhone, Android and the web.',
   'Also: the Apple Watch app and iPhone and Android widgets are available (Wear OS is coming soon); import from Splitwise CSV; export as JSON, CSV or PDF; an MCP server so AI agents can read and add to your ledger with your sign-in.',
 ];
 
@@ -34,7 +34,7 @@ export const vsSplitwise = [
   'Both split expenses in groups, work on Android and iOS, and handle several currencies. Splitwise is far better known and has been around longer, so friends are more likely to have it already.',
   'Waves: unlimited people, expenses, currencies and splits on Free, with receipt scans (20 a month free), voice entry, export and offline use available without Pro; ads are the trade-off on Free.',
   'Splitwise: its free plan has had a daily limit on new expenses, and receipt scanning and automatic currency conversion have been Pro features. Limits change, so check their current plan.',
-  'Only Waves: voice entry in Hindi, Tamil, Arabic and English, UPI hand-off, couples/family/Personal money and company expenses in one app, and an open-source codebase.',
+  'Only Waves: voice entry in Hindi, Tamil, Arabic and English, UPI hand-off, couples/family/Personal money and business expenses in one app, and an open-source codebase.',
   'Only Splitwise: card-transaction import in the US, more app languages, and the larger user base. Waves has no bank or card feed.',
   `Side-by-side with sources: ${absoluteUrl('/en/compare/splitwise')}. Moving over: Settings, Your data, Import from Splitwise (CSV).`,
 ];

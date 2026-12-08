@@ -1586,7 +1586,7 @@ const en: WebStrings = {
       one: '{n} person is splitting costs here.',
       other: '{n} people are splitting costs here.',
     },
-    companyLine: "Your team's company on Waves",
+    companyLine: "Your team's business on Waves",
     companyWhy:
       'Create a free account to join {group} and keep your entries private to you and the admin.',
     whichOneAreYou: 'Which one are you?',
@@ -2630,10 +2630,10 @@ const en: WebStrings = {
     deny: 'Deny',
     denying: 'Denying…',
     unverified: 'Waves has not verified this application.',
-    companyLabel: 'Company access',
-    noCompany: 'No company (personal groups only)',
+    companyLabel: 'Business access',
+    noCompany: 'No business (personal groups only)',
     companyHelp:
-      'This assistant will work in one company only. The company owner can switch it off at any time.',
+      'This assistant will work in one business only. The business owner can switch it off at any time.',
   },
   errors: {
     couldNotLoad: 'Couldn’t load this. Try again in a moment.',
@@ -2762,7 +2762,7 @@ const ta: WebStrings = {
       one: '{n} நபர் இங்கே செலவுகளைப் பிரிக்கிறார்.',
       other: '{n} பேர் இங்கே செலவுகளைப் பிரிக்கிறார்கள்.',
     },
-    companyLine: 'Waves-ல் உங்கள் குழுவின் நிறுவனம்',
+    companyLine: 'Waves-ல் உங்கள் குழுவின் வணிகம்',
     companyWhy:
       '{group} இல் சேர இலவச கணக்கை உருவாக்குங்கள்; உங்கள் பதிவுகள் உங்களுக்கும் நிர்வாகிக்கும் மட்டுமே தெரியும்.',
     whichOneAreYou: 'நீங்கள் யார்?',
@@ -3817,10 +3817,10 @@ const ta: WebStrings = {
     deny: 'மறு',
     denying: 'மறுக்கிறது…',
     unverified: 'இந்தப் பயன்பாட்டை Waves சரிபார்க்கவில்லை.',
-    companyLabel: 'நிறுவன அணுகல்',
-    noCompany: 'நிறுவனம் வேண்டாம் (தனிப்பட்ட குழுக்கள் மட்டும்)',
+    companyLabel: 'வணிக அணுகல்',
+    noCompany: 'வணிகம் வேண்டாம் (தனிப்பட்ட குழுக்கள் மட்டும்)',
     companyHelp:
-      'இந்த உதவியாளர் ஒரே ஒரு நிறுவனத்தில் மட்டுமே செயல்படும். நிறுவன உரிமையாளர் எப்போது வேண்டுமானாலும் இதை நிறுத்தலாம்.',
+      'இந்த உதவியாளர் ஒரே ஒரு வணிகத்தில் மட்டுமே செயல்படும். வணிக உரிமையாளர் எப்போது வேண்டுமானாலும் இதை நிறுத்தலாம்.',
   },
   errors: {
     couldNotLoad: 'இதை ஏற்ற முடியவில்லை. சிறிது நேரத்தில் மீண்டும் முயலவும்.',
