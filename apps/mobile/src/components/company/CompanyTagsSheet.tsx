@@ -7,9 +7,13 @@
 import { useMemo, useState } from 'react';
 import { Pressable, TextInput, View } from 'react-native';
 
-import { Button, Chip, Sheet, Text, useTheme } from '@waves/ui';
+import Ionicons from '@expo/vector-icons/Ionicons';
 
+import { Button, Chip, IconButton, iconSize, Sheet, Text, useTheme } from '@waves/ui';
+
+import { OverflowMenu } from '@/components/OverflowMenu';
 import { fill, useStrings } from '@/i18n';
+import { useRowAnchors } from '@/lib/useOverflowAnchor';
 
 export interface TagRow {
   readonly key: string;
@@ -57,6 +61,9 @@ export function CompanyTagsSheet({
   const [draft, setDraft] = useState('');
   const [editing, setEditing] = useState<string | null>(null);
   const [editText, setEditText] = useState('');
+  const menu = useRowAnchors<string>();
+  const [menuKey, setMenuKey] = useState<string | null>(null);
+  const menuRow = rows.find((r) => r.key === menuKey);
 
   const shown = useMemo(() => {
     const q = query.trim().toLowerCase();
@@ -148,24 +155,18 @@ export function CompanyTagsSheet({
                   ) : null}
                 </Pressable>
                 {isAdmin ? (
-                  <>
-                    <Pressable
-                      accessibilityRole="button"
-                      onPress={() => {
-                        setEditing(row.key);
-                        setEditText(row.label);
-                      }}
+                  <View ref={menu.ref(row.key)} collapsable={false}>
+                    <IconButton
+                      label={`${t.company.tagRename} / ${t.company.tagHide}: ${row.label}`}
+                      onPress={() => menu.open(row.key, () => setMenuKey(row.key))}
                     >
-                      <Text variant="caption" tone="muted">
-                        {t.company.tagRename}
-                      </Text>
-                    </Pressable>
-                    <Pressable accessibilityRole="button" onPress={() => onToggleHidden(row.key)}>
-                      <Text variant="caption" tone="muted">
-                        {row.hidden ? t.company.tagShow : t.company.tagHide}
-                      </Text>
-                    </Pressable>
-                  </>
+                      <Ionicons
+                        name="ellipsis-vertical"
+                        size={iconSize.md}
+                        color={theme.color.textMuted}
+                      />
+                    </IconButton>
+                  </View>
                 ) : null}
               </>
             )}
@@ -193,6 +194,30 @@ export function CompanyTagsSheet({
           </View>
         ) : null}
       </View>
+      <OverflowMenu
+        visible={menuRow !== undefined}
+        onClose={() => setMenuKey(null)}
+        anchor={menu.anchor}
+        items={
+          menuRow
+            ? [
+                {
+                  icon: 'pencil-outline',
+                  label: t.company.tagRename,
+                  onPress: () => {
+                    setEditing(menuRow.key);
+                    setEditText(menuRow.label);
+                  },
+                },
+                {
+                  icon: menuRow.hidden ? 'eye-outline' : 'eye-off-outline',
+                  label: menuRow.hidden ? t.company.tagShow : t.company.tagHide,
+                  onPress: () => onToggleHidden(menuRow.key),
+                },
+              ]
+            : []
+        }
+      />
     </Sheet>
   );
 }

@@ -11,7 +11,7 @@ import {
   sortInquiries,
   type MirrorWorkTask,
 } from '@waves/core';
-import { Button, palette, Row, Screen, Text, useTheme } from '@waves/ui';
+import { Button, palette, Row, Screen, Text, useTheme, directionalIcon } from '@waves/ui';
 
 import { useMoney } from '@/components/company/dashboard/parts';
 import { useDoneFollowUp } from '@/components/company/clients/FollowUps';
@@ -418,7 +418,11 @@ export function ClientDetail({ groupId, clientId }: { groupId: string; clientId:
             {fill(s.assignedN, { n: String(assignees.length) })}
           </Text>
           {view.canManage && !suspended ? (
-            <Ionicons name="chevron-forward" size={16} color={theme.color.text} />
+            <Ionicons
+              name={directionalIcon('chevron-forward')}
+              size={16}
+              color={theme.color.text}
+            />
           ) : null}
         </Pressable>
       ) : null}
@@ -576,7 +580,7 @@ export function ClientDetail({ groupId, clientId }: { groupId: string; clientId:
                           </View>
                           <InquiryStatusPill status={status} />
                           <Ionicons
-                            name="chevron-forward"
+                            name={directionalIcon('chevron-forward')}
                             size={18}
                             color={theme.color.textMuted}
                           />
