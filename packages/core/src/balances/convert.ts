@@ -20,6 +20,7 @@ import { minorUnitRate } from '../money/fx';
 import { divideRoundHalfAwayFromZero } from '../money/money';
 import type { MemberId } from '../split/types';
 import type { ExpenseSnapshot } from './types';
+import { byCodeUnit } from '../text/order';
 
 /** A stored rate that passed `usableFx`, parsed to exact integers. */
 export interface UsableFx {
@@ -195,5 +196,5 @@ export function convertedCurrencies(snapshots: readonly ExpenseSnapshot[]): Curr
     if (snapshot.deletedAt) continue;
     if (snapshot.convertedFrom) seen.add(snapshot.convertedFrom.currency);
   }
-  return [...seen].sort();
+  return [...seen].sort(byCodeUnit);
 }

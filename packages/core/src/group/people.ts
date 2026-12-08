@@ -1,3 +1,4 @@
+import { byCodeUnit } from '../text/order';
 /**
  * "Do these people already share a group?" — as one comparable key.
  *
@@ -20,5 +21,5 @@ function normalizePersonName(name: string): string {
 }
 
 export function peopleSignatureKey(names: readonly string[]): string {
-  return [...new Set(names.map(normalizePersonName).filter(Boolean))].sort().join('\0');
+  return [...new Set(names.map(normalizePersonName).filter(Boolean))].sort(byCodeUnit).join('\0');
 }

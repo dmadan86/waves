@@ -1,3 +1,5 @@
+import { byCodeUnit } from '@waves/core';
+
 /**
  * The rows of the Plan page's summary strip. With nothing itemised for a
  * currency, the trip's overall budget (when it has one in that currency) is
@@ -21,7 +23,7 @@ export function planTotalRows(
 ): PlanTotalRow[] {
   const currencies = new Set(Object.keys(variance));
   if (cap) currencies.add(cap.currency);
-  return [...currencies].sort().map((currency) => {
+  return [...currencies].sort(byCodeUnit).map((currency) => {
     const itemised = planned[currency] ?? 0n;
     const spend = spent[currency] ?? 0n;
     const budget = itemised > 0n ? itemised : cap?.currency === currency ? cap.amountMinor : 0n;

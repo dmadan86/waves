@@ -77,7 +77,8 @@ async function request(method, key, body = Buffer.alloc(0), headers = {}) {
     'x-amz-content-sha256': hex(body),
     'x-amz-date': stamp,
   };
-  const names = Object.keys(signed).sort();
+  // SigV4 wants the header names in byte order, not locale order.
+  const names = Object.keys(signed).sort((a, b) => (a < b ? -1 : Number(a > b)));
   const canonical = [
     method,
     path,

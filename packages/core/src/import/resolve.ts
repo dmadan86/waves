@@ -26,6 +26,7 @@ import {
 } from './draft';
 import { ImportProblemKind } from './problem';
 import { nameMap } from './nameMap';
+import { byCodeUnit } from '../text/order';
 
 /** File name to a group member id, or `'ghost'` for "add as a new person". Absent means ghost. */
 export type PersonMapping = Readonly<Record<string, string>>;
@@ -120,7 +121,7 @@ export function reconstructPayers(
   if (positive === 0n) {
     // Nobody is owed anything: a fully settled or zero row. Attribute the whole
     // cost to the first person so the totals still hold.
-    const first = [...nets.keys()].sort()[0];
+    const first = [...nets.keys()].sort(byCodeUnit)[0];
     if (first !== undefined) payers[first] = amount;
   } else {
     let handed = 0n;

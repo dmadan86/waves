@@ -105,11 +105,13 @@ export default async function AgentWrites({
   }
   const clients = [...byClient.entries()].sort((a, b) => b[1].writes - a[1].writes);
   const chips = (list: Iterable<string>) =>
-    [...list].sort().map((a) => (
-      <Badge key={a} tone={tone(a)}>
-        {a}
-      </Badge>
-    ));
+    [...list]
+      .sort((a, b) => a.localeCompare(b))
+      .map((a) => (
+        <Badge key={a} tone={tone(a)}>
+          {a}
+        </Badge>
+      ));
 
   const from = view.total === 0 ? 0 : offset + 1;
   const to = Math.min(offset + PAGE, view.total);
@@ -220,11 +222,13 @@ export default async function AgentWrites({
             <span>Action</span>
             <select name="action" defaultValue={action}>
               <option value="">All</option>
-              {[...allActions].sort().map((a) => (
-                <option key={a} value={a}>
-                  {a}
-                </option>
-              ))}
+              {[...allActions]
+                .sort((a, b) => a.localeCompare(b))
+                .map((a) => (
+                  <option key={a} value={a}>
+                    {a}
+                  </option>
+                ))}
             </select>
           </label>
           <label className="field">

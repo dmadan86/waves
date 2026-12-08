@@ -10,6 +10,12 @@
  * devices and an agent all propose the same transfers.
  */
 
+/** Code-unit order, as `byCodeUnit` in `@waves/core`: the same on every machine and locale. */
+function byCodeUnit(a: string, b: string): number {
+  if (a < b) return -1;
+  return a > b ? 1 : 0;
+}
+
 export interface Transfer {
   readonly from: string;
   readonly to: string;
@@ -42,11 +48,11 @@ export function simplifyNet(rows: readonly NetRow[]): Transfer[] {
   }
 
   const transfers: Transfer[] = [];
-  for (const currency of [...byCurrency.keys()].sort()) {
+  for (const currency of [...byCurrency.keys()].sort(byCodeUnit)) {
     const perCurrency = byCurrency.get(currency) ?? new Map<string, bigint>();
     const debtors: { member: string; amount: bigint }[] = [];
     const creditors: { member: string; amount: bigint }[] = [];
-    for (const member of [...perCurrency.keys()].sort()) {
+    for (const member of [...perCurrency.keys()].sort(byCodeUnit)) {
       const balance = perCurrency.get(member) ?? 0n;
       if (balance < 0n) debtors.push({ member, amount: -balance });
       else if (balance > 0n) creditors.push({ member, amount: balance });

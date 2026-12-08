@@ -7,7 +7,11 @@
  */
 import { createClient } from '@supabase/supabase-js';
 // The same bundle the edge function runs, so client and server agree by construction.
-import { computeNetBalances, computeShares, balanceSums } from '../supabase/functions/_shared/core.js';
+import {
+  computeNetBalances,
+  computeShares,
+  balanceSums,
+} from '../supabase/functions/_shared/core.js';
 
 const URL = process.env.SUPABASE_URL ?? missingUrl();
 // Never default to the production project: a run with no env must stop.
@@ -33,7 +37,11 @@ async function describe(error) {
       const body = await context.json();
       return `${body.code ?? '?'}: ${body.message ?? ''}`;
     } catch {
-      try { return await context.text(); } catch { /* fall through */ }
+      try {
+        return await context.text();
+      } catch {
+        /* fall through */
+      }
     }
   }
   return error.message ?? String(error);
@@ -58,12 +66,18 @@ for (let attempt = 0; attempt < 10 && !aliceProfile; attempt += 1) {
 }
 check('auth.users trigger created the profile row', !!aliceProfile, aliceProfile?.display_name);
 
-await alice.from('profiles').update({ display_name: 'Asha', default_vpa: 'asha@ybl' }).eq('id', aliceId);
+await alice
+  .from('profiles')
+  .update({ display_name: 'Asha', default_vpa: 'asha@ybl' })
+  .eq('id', aliceId);
 
 const bob = client(ANON);
 const { data: bobAuth } = await bob.auth.signInAnonymously();
 const bobId = bobAuth.user.id;
-await bob.from('profiles').update({ display_name: 'Bob', default_vpa: 'bob@okaxis' }).eq('id', bobId);
+await bob
+  .from('profiles')
+  .update({ display_name: 'Bob', default_vpa: 'bob@okaxis' })
+  .eq('id', bobId);
 
 const mallory = client(ANON);
 await mallory.auth.signInAnonymously();
@@ -84,9 +98,14 @@ const { error: ghostError } = await alice
 check('member can add a ghost (ADR-006)', !ghostError, ghostError?.message ?? '');
 
 // Bob joins. The invite flow is M3, so the service role stands in for it here.
-await service.from('group_members').insert({ group_id: groupId, profile_id: bobId, joined_via: 'invite_link' });
+await service
+  .from('group_members')
+  .insert({ group_id: groupId, profile_id: bobId, joined_via: 'invite_link' });
 
-const { data: members } = await alice.from('group_members').select('id, profile_id, ghost_name').eq('group_id', groupId);
+const { data: members } = await alice
+  .from('group_members')
+  .select('id, profile_id, ghost_name')
+  .eq('group_id', groupId);
 const aliceMember = members.find((m) => m.profile_id === aliceId).id;
 const bobMember = members.find((m) => m.profile_id === bobId).id;
 const ghostMember = members.find((m) => m.ghost_name === 'Priya').id;
@@ -102,16 +121,22 @@ check('outsider cannot write into the group', !!malloryWrite, malloryWrite?.code
 let realtimeAt = null;
 const channel = bob
   .channel(`group:${groupId}`)
-  .on('postgres_changes', { event: '*', schema: 'public', table: 'expenses', filter: `group_id=eq.${groupId}` }, () => {
-    realtimeAt ??= Date.now();
-  });
+  .on(
+    'postgres_changes',
+    { event: '*', schema: 'public', table: 'expenses', filter: `group_id=eq.${groupId}` },
+    () => {
+      realtimeAt ??= Date.now();
+    },
+  );
 await new Promise((resolve, reject) => {
   channel.subscribe((status) => {
     if (status === 'SUBSCRIBED') resolve();
     if (status === 'CHANNEL_ERROR' || status === 'TIMED_OUT') reject(new Error(status));
   });
   setTimeout(() => reject(new Error('subscribe timeout')), 20000);
-}).then(() => check('realtime channel subscribed', true)).catch((e) => check('realtime channel subscribed', false, e.message));
+})
+  .then(() => check('realtime channel subscribed', true))
+  .catch((e) => check('realtime channel subscribed', false, e.message));
 
 // ── 5. expense-write: server recomputes the shares ─────────────────────────
 const participants = [aliceMember, bobMember, ghostMember];
@@ -133,7 +158,11 @@ const { data: written, error: writeError } = await alice.functions.invoke('expen
   },
 });
 writeDone = Date.now();
-check('expense-write creates an expense', !writeError && !!written?.expenseId, await describe(writeError));
+check(
+  'expense-write creates an expense',
+  !writeError && !!written?.expenseId,
+  await describe(writeError),
+);
 const expenseId = written?.expenseId;
 
 if (!expenseId) {
@@ -148,7 +177,9 @@ const expected = computeShares({
   participants,
   seed: expenseId,
 });
-const serverShares = Object.fromEntries(Object.entries(written?.shares ?? {}).map(([k, v]) => [k, BigInt(v)]));
+const serverShares = Object.fromEntries(
+  Object.entries(written?.shares ?? {}).map(([k, v]) => [k, BigInt(v)]),
+);
 const sharesMatch = [...expected].every(([member, share]) => serverShares[member] === share);
 check('server shares match @waves/core exactly', sharesMatch, JSON.stringify(written?.shares));
 
@@ -181,7 +212,11 @@ const { error: mismatchError } = await alice.functions.invoke('expense-write', {
     clientMutationId: crypto.randomUUID(),
   },
 });
-check('SHARE_MISMATCH rejects a disagreeing client (TDR §4)', !!mismatchError, await describe(mismatchError));
+check(
+  'SHARE_MISMATCH rejects a disagreeing client (TDR §4)',
+  !!mismatchError,
+  await describe(mismatchError),
+);
 
 // ── 7. idempotency ─────────────────────────────────────────────────────────
 const replayId = crypto.randomUUID();
@@ -219,18 +254,29 @@ const edit = await alice.functions.invoke('expense-write', {
     clientMutationId: crypto.randomUUID(),
   },
 });
-check('editing appends version 2 (ADR-004)', edit.data?.versionNo === 2, `v${edit.data?.versionNo}`);
+check(
+  'editing appends version 2 (ADR-004)',
+  edit.data?.versionNo === 2,
+  `v${edit.data?.versionNo}`,
+);
 
 const { data: versions } = await alice
   .from('expense_versions')
   .select('version_no, description, amount')
   .eq('expense_id', expenseId)
   .order('version_no');
-check('both versions are visible in history', versions?.length === 2, versions?.map((v) => `v${v.version_no}:${v.amount}`).join(' '));
+check(
+  'both versions are visible in history',
+  versions?.length === 2,
+  versions?.map((v) => `v${v.version_no}:${v.amount}`).join(' '),
+);
 
 // ── 9. delete and restore ──────────────────────────────────────────────────
 const balancesOf = async () => {
-  const { data } = await alice.from('group_balances').select('member_id, currency, balance').eq('group_id', groupId);
+  const { data } = await alice
+    .from('group_balances')
+    .select('member_id, currency, balance')
+    .eq('group_id', groupId);
   return new Map((data ?? []).map((row) => [row.member_id, BigInt(row.balance)]));
 };
 
@@ -257,11 +303,13 @@ check(
 // is exactly the case a real group hits, and she has no account, so a member
 // records the payment on her behalf.
 const ledgerEntries = [...afterRestore.entries()];
-const [debtor, debtorBalance] = ledgerEntries.reduce((lowest, entry) =>
-  entry[1] < lowest[1] ? entry : lowest,
+const [debtor, debtorBalance] = ledgerEntries.reduce(
+  (lowest, entry) => (entry[1] < lowest[1] ? entry : lowest),
+  ledgerEntries[0],
 );
-const [creditor, creditorBalance] = ledgerEntries.reduce((highest, entry) =>
-  entry[1] > highest[1] ? entry : highest,
+const [creditor, creditorBalance] = ledgerEntries.reduce(
+  (highest, entry) => (entry[1] > highest[1] ? entry : highest),
+  ledgerEntries[0],
 );
 const settleAmount = -debtorBalance < creditorBalance ? -debtorBalance : creditorBalance;
 
@@ -281,7 +329,11 @@ const { data: settlementId, error: settleError } = await alice.rpc('waves_record
   p_allocations: [],
   p_client_mutation_id: crypto.randomUUID(),
 });
-check('settlement recorded', !settleError && !!settlementId, settleError?.message ?? `${settleAmount} paise`);
+check(
+  'settlement recorded',
+  !settleError && !!settlementId,
+  settleError?.message ?? `${settleAmount} paise`,
+);
 
 const pendingBalances = await balancesOf();
 check(
@@ -321,11 +373,13 @@ check(
 // Client-side recomputation must equal the server's stored balances.
 const { data: rows } = await alice
   .from('expenses')
-  .select(`id, deleted_at,
+  .select(
+    `id, deleted_at,
     currentVersion:expense_versions!expenses_current_version_id_fkey (
       currency, amount, expense_date,
       payers:expense_payers ( member_id, amount ),
-      shares:expense_shares ( member_id, amount ))`)
+      shares:expense_shares ( member_id, amount ))`,
+  )
   .eq('group_id', groupId);
 const { data: settlementRows } = await alice
   .from('settlements')
@@ -338,8 +392,12 @@ const snapshots = (rows ?? [])
     id: row.id,
     currency: row.currentVersion.currency,
     amount: BigInt(row.currentVersion.amount),
-    payers: Object.fromEntries(row.currentVersion.payers.map((p) => [p.member_id, BigInt(p.amount)])),
-    shares: Object.fromEntries(row.currentVersion.shares.map((s) => [s.member_id, BigInt(s.amount)])),
+    payers: Object.fromEntries(
+      row.currentVersion.payers.map((p) => [p.member_id, BigInt(p.amount)]),
+    ),
+    shares: Object.fromEntries(
+      row.currentVersion.shares.map((s) => [s.member_id, BigInt(s.amount)]),
+    ),
     date: row.currentVersion.expense_date,
     deletedAt: row.deleted_at,
   }));
@@ -360,7 +418,9 @@ const agree = [...new Set([...recomputed.keys(), ...finalBalances.keys()])].ever
 check('client recomputation equals the server’s stored balances', agree);
 check(
   'recomputed balances also sum to zero',
-  [...balanceSums(computeNetBalances(snapshots, settlementSnapshots)).values()].every((v) => v === 0n),
+  [...balanceSums(computeNetBalances(snapshots, settlementSnapshots)).values()].every(
+    (v) => v === 0n,
+  ),
 );
 
 // ── 12. activity feed ──────────────────────────────────────────────────────
@@ -372,7 +432,9 @@ const { data: activity } = await alice
 const verbs = (activity ?? []).map((row) => row.verb);
 check(
   'every action is in the activity feed',
-  ['created', 'added', 'edited', 'deleted', 'restored', 'settled', 'confirmed'].every((v) => verbs.includes(v)),
+  ['created', 'added', 'edited', 'deleted', 'restored', 'settled', 'confirmed'].every((v) =>
+    verbs.includes(v),
+  ),
   verbs.join(','),
 );
 

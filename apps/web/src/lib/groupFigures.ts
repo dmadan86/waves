@@ -18,10 +18,13 @@ export function spentTotals(
   convertToGroupCurrency: boolean,
 ): CurrencyAmount[] {
   const live = expenses.filter((expense) => !expense.deleted_at && expense.currentVersion);
-  const snapshots = toLedgerSnapshots(live.map(toExpenseSnapshot), {
-    default_currency: currency,
-    convert_to_group_currency: convertToGroupCurrency,
-  });
+  const snapshots = toLedgerSnapshots(
+    live.map((expense) => toExpenseSnapshot(expense)),
+    {
+      default_currency: currency,
+      convert_to_group_currency: convertToGroupCurrency,
+    },
+  );
   const totals = new Map<string, bigint>();
   for (const snapshot of snapshots) {
     if (snapshot.deletedAt) continue;

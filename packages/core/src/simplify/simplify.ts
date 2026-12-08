@@ -15,6 +15,7 @@
 import type { CurrencyCode } from '../money/currency';
 import type { NetBalances, PairwiseEdge } from '../balances/types';
 import type { MemberId } from '../split/types';
+import { byCodeUnit } from '../text/order';
 
 export interface Transfer {
   readonly from: MemberId;
@@ -26,7 +27,7 @@ export interface Transfer {
 /** Greedy max-debtor ↔ max-creditor matching, per currency. */
 export function simplify(balances: NetBalances): Transfer[] {
   const transfers: Transfer[] = [];
-  const currencies = [...balances.keys()].sort();
+  const currencies = [...balances.keys()].sort(byCodeUnit);
 
   for (const currency of currencies) {
     const perCurrency = balances.get(currency);
@@ -34,7 +35,7 @@ export function simplify(balances: NetBalances): Transfer[] {
 
     const debtors: { member: MemberId; amount: bigint }[] = [];
     const creditors: { member: MemberId; amount: bigint }[] = [];
-    for (const member of [...perCurrency.keys()].sort()) {
+    for (const member of [...perCurrency.keys()].sort(byCodeUnit)) {
       const balance = perCurrency.get(member) ?? 0n;
       if (balance < 0n) debtors.push({ member, amount: -balance });
       else if (balance > 0n) creditors.push({ member, amount: balance });

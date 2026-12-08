@@ -13,6 +13,8 @@
  * without rendering anything.
  */
 
+import { byCodeUnit } from '../text/order';
+
 /** The payer rows as every read model carries them: id and minor amount. */
 export interface PayerRow {
   readonly member_id: string;
@@ -60,7 +62,7 @@ export function paidBy(payers: readonly PayerRow[]): PaidBy {
 export function payerFactsKey(payers: readonly PayerRow[]): string {
   return payers
     .map((row) => `${row.member_id}:${row.amount}`)
-    .sort()
+    .sort(byCodeUnit)
     .join(',');
 }
 

@@ -16,7 +16,7 @@ import { Icon } from '@/components/icons';
  *
  * A Client Component because that is what an App Router error boundary is.
  */
-export default function Error({ error, reset }: { error: Error; reset: () => void }) {
+export default function AdminError({ error, reset }: { error: Error; reset: () => void }) {
   useEffect(() => {
     // The message is on screen; the stack only exists in the console.
     console.error(error);

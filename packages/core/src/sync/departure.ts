@@ -24,6 +24,7 @@
 import type { MirrorRow, MirrorState } from './mirror';
 import { personalScope } from './protocol';
 import { pendingMutations, rejectedMutations, type QueuedMutation } from './queue';
+import { byCodeUnit } from '../text/order';
 
 /**
  * Unsent work, split the way a person thinks about it: the private ledger on
@@ -142,10 +143,10 @@ export function deviceSnapshot(input: {
   const source = input.mirror;
   const tables: Record<string, readonly MirrorRow[]> = {};
   let rows = 0;
-  for (const table of Object.keys(source.tables).sort()) {
+  for (const table of Object.keys(source.tables).sort(byCodeUnit)) {
     const byId = source.tables[table as keyof typeof source.tables] ?? {};
     const ordered = Object.keys(byId)
-      .sort()
+      .sort(byCodeUnit)
       .map((id) => byId[id])
       .filter((row): row is MirrorRow => row !== undefined);
     rows += ordered.length;

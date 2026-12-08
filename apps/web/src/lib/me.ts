@@ -6,6 +6,7 @@
  */
 
 import {
+  byCodeUnit,
   decodeTxn,
   encodeTxn,
   guessCategory,
@@ -54,7 +55,7 @@ export const monthOf = (date: string): string => date.slice(0, 7);
 
 /** Months that hold an entry, newest first, always including `current`. */
 export function monthsWithEntries(txns: readonly PersonalTxn[], current: string): string[] {
-  return [...new Set([current, ...txns.map((t) => monthOf(t.date))])].sort().reverse();
+  return [...new Set([current, ...txns.map((t) => monthOf(t.date))])].sort(byCodeUnit).reverse();
 }
 
 export function monthTotals(
