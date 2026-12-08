@@ -2,7 +2,7 @@
  * Files what the Android voice widget heard as Review drafts.
  *
  * The widget never opens the app: it saves the sentence to a private folder,
- * toasts "Saved to Review" and leaves the reader on the home screen. This picks
+ * announces "Added to Waves Review" and leaves the reader on the home screen. This picks
  * those sentences up whenever the app is open — on mount and on every return to
  * the foreground — and writes each one as a capture-inbox draft through the
  * normal offline-first capture path, so it syncs like any other.
@@ -17,7 +17,7 @@ import { useCreateCapture } from '@/data/hooks';
 import { useAuth } from '@/lib/auth';
 import { useDefaultCurrency } from '@/lib/currency';
 import { pendingWidgetVoiceDrops } from '@/lib/widgetVoiceInbox';
-import { widgetVoiceCaptureInput } from '@/lib/widgetVoiceDropPure';
+import { widgetVoiceCaptureInputs } from '@/lib/widgetVoiceDropPure';
 
 export function WidgetVoiceInboxHandler() {
   const { session, loading } = useAuth();
@@ -39,7 +39,11 @@ export function WidgetVoiceInboxHandler() {
       try {
         for (const { drop, remove } of await pendingWidgetVoiceDrops()) {
           try {
-            await latest.current.create(widgetVoiceCaptureInput(drop, latest.current.currency));
+            // One draft per currency the sentence names; every id is derived from
+            // the drop's, so a pass cut short refiles the same drafts, never more.
+            for (const input of widgetVoiceCaptureInputs(drop, latest.current.currency)) {
+              await latest.current.create(input);
+            }
             remove();
           } catch {
             // Kept on disk; the next foreground tries again with the same id.

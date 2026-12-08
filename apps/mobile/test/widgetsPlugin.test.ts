@@ -63,7 +63,7 @@ describe('withWavesWidgets — the widgets', () => {
       Object.fromEntries(tapsOf(WIDGETS.find((w) => w.key === key)!).map((t) => [t.id, t.target]));
     expect(targets('speakadd')).toMatchObject({
       widget_speak: VOICE,
-      widget_add: 'waves:///capture',
+      widget_add: 'waves:///capture?src=widget',
     });
     // The trampoline hands over a fresh `heard` + `hn` nonce per tap, so a warm
     // voice screen re-runs; a bare `waves:///voice` link would not.
@@ -278,8 +278,52 @@ describe('withWavesWidgets — emitted native sources', () => {
     expect(result.indexOf('Toast.makeText')).toBeLessThan(result.indexOf('openApp(heard)'));
     expect(result.trimEnd()).toMatch(/finish\(\)\s*\}$/);
     // Only a phone with no speech service (or an unwritable folder) still opens the app.
-    expect(kotlin).toContain('waves:///voice');
+    expect(kotlin).toContain('waves:///voice?src=widget');
     expect(kotlin).toContain('setPackage(packageName)');
+  });
+
+  it('the voice trampoline waits through a pause before it stops listening', () => {
+    const kotlin = readFileSync(join(kotlinDir, 'VoiceCaptureActivity.kt'), 'utf8');
+    const intent = kotlin.slice(
+      kotlin.indexOf('val recognize'),
+      kotlin.indexOf('startActivityForResult'),
+    );
+    expect(intent).toContain(
+      'EXTRA_SPEECH_INPUT_COMPLETE_SILENCE_LENGTH_MILLIS, COMPLETE_SILENCE_MS',
+    );
+    expect(intent).toMatch(
+      /EXTRA_SPEECH_INPUT_POSSIBLY_COMPLETE_SILENCE_LENGTH_MILLIS,\s*POSSIBLY_COMPLETE_SILENCE_MS/,
+    );
+    expect(intent).toContain('EXTRA_SPEECH_INPUT_MINIMUM_LENGTH_MILLIS, MINIMUM_LENGTH_MS');
+    expect(kotlin).toContain('COMPLETE_SILENCE_MS = 3000L');
+    expect(kotlin).toContain('POSSIBLY_COMPLETE_SILENCE_MS = 2500L');
+    expect(kotlin).toContain('MINIMUM_LENGTH_MS = 4000L');
+    // Nothing of ours closes the listening early: only the final result is read.
+    expect(kotlin).not.toContain('EXTRA_PARTIAL_RESULTS');
+  });
+
+  it('a saved sentence is announced by a lasting notification that opens Review, a long toast without permission', () => {
+    const kotlin = readFileSync(join(kotlinDir, 'VoiceCaptureActivity.kt'), 'utf8');
+    const result = kotlin.slice(
+      kotlin.indexOf('override fun onActivityResult'),
+      kotlin.indexOf('/** Write one drop'),
+    );
+    expect(result).toContain('if (!notifyAdded(heard.take(MAX_HEARD)))');
+    expect(result).toContain('Toast.LENGTH_LONG');
+    expect(result).not.toContain('Toast.LENGTH_SHORT');
+    const notify = kotlin.slice(kotlin.indexOf('private fun notifyAdded'));
+    expect(notify).toContain('Manifest.permission.POST_NOTIFICATIONS');
+    expect(notify).toContain('areNotificationsEnabled()');
+    expect(notify).toContain('NotificationManager.IMPORTANCE_DEFAULT');
+    expect(notify).toContain('R.string.waves_widget_voice_added');
+    expect(notify).toContain('R.string.waves_widget_captures_channel');
+    expect(notify).toContain('Notification.BigTextStyle().bigText(heard)');
+    expect(notify).toContain('Uri.parse("waves:///captures")');
+    expect(notify).toContain('PendingIntent.FLAG_IMMUTABLE');
+    expect(notify).not.toContain('setOngoing');
+    expect(kotlin).toContain('getIdentifier("notification_icon", "drawable", packageName)');
+    expect(STRINGS).toHaveProperty('waves_widget_voice_added', 'Added to Waves Review');
+    expect(STRINGS).toHaveProperty('waves_widget_captures_channel', 'Widget captures');
   });
 
   it('the drop folder matches the one the app reads', () => {
@@ -292,7 +336,7 @@ describe('withWavesWidgets — emitted native sources', () => {
   it('the scan tile unlocks first on the lock screen, then opens the scanner', () => {
     const kotlin = readFileSync(join(kotlinDir, 'ScanTileService.kt'), 'utf8');
     expect(kotlin).toContain('unlockAndRun');
-    expect(kotlin).toContain('waves:///capture?scan=${System.currentTimeMillis()}');
+    expect(kotlin).toContain('waves:///capture?scan=${System.currentTimeMillis()}&src=widget');
   });
 
   it('the Speak widgets carry the muted vertical Waves label, and Speak and Add are localised', () => {
@@ -325,8 +369,10 @@ describe('withWavesWidgets — iOS target', () => {
     expect(bundle).toContain('WavesVoiceWidget()');
     expect(swift).not.toContain('WavesSearchWidget');
     expect(swift).not.toContain('category');
-    expect(swift).toContain('static let voice = URL(string: "waves:///voice")!');
-    expect(swift).toContain('static let manual = URL(string: "waves:///capture")!');
+    // `src=widget` marks every widget tap so its draft shows "Widget" in Review.
+    expect(swift).toContain('static let voice = URL(string: "waves:///voice?src=widget")!');
+    expect(swift).toContain('static let manual = URL(string: "waves:///capture?src=widget")!');
+    expect(swift).toContain('capture?scan=\\(nonce)&src=widget');
     expect(swift).toContain('.configurationDisplayName("Speak")');
   });
 

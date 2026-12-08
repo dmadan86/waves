@@ -37,9 +37,11 @@ struct LauncherProvider: TimelineProvider {
 
 // MARK: - Deep links (match plugins/withWavesWidgets.js)
 
+// `src=widget` marks the tap as a widget's, so the draft it makes shows "Widget" in
+// Review. The app accepts that exact value only; a link without it is untagged.
 private enum Links {
-    static let manual = URL(string: "waves:///capture")!
-    static let voice = URL(string: "waves:///voice")!
+    static let manual = URL(string: "waves:///capture?src=widget")!
+    static let voice = URL(string: "waves:///voice?src=widget")!
 }
 
 // MARK: - Palette (packages/ui themes: the brand)
@@ -81,7 +83,7 @@ struct OpenScanIntent: AppIntent {
 
     func perform() async throws -> some IntentResult & OpensIntent {
         let nonce = Int(Date().timeIntervalSince1970 * 1000)
-        return .result(opensIntent: OpenURLIntent(URL(string: "https://app.wavs.co.in/capture?scan=\(nonce)")!))
+        return .result(opensIntent: OpenURLIntent(URL(string: "https://app.wavs.co.in/capture?scan=\(nonce)&src=widget")!))
     }
 }
 

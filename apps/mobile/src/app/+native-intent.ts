@@ -129,11 +129,14 @@ function rewriteSystemPath({ path, initial }: { path: string; initial: boolean }
     // here — the boundary every incoming link crosses, cold or warm — gives
     // each tap a unique nonce while still letting the guard swallow the
     // duplicate Android delivers when it returns from the native camera.
+    // A tap from a widget, tile or control carries `src=widget`, kept through the
+    // rewrite (that exact value only) so the draft it makes says where it came from.
+    const fromWidget = url.searchParams.get('src') === 'widget' ? '&src=widget' : '';
     if (
       (url.hostname === 'capture' || firstSegment === 'capture') &&
       url.searchParams.has('scan')
     ) {
-      return `/capture?scan=${Date.now()}`;
+      return `/capture?scan=${Date.now()}${fromWidget}`;
     }
     // The Photo tile of the home widget: `?gallery=1` opens the photo library on
     // capture. Same fresh-nonce rewrite as `scan`, for the same reason.
@@ -141,7 +144,7 @@ function rewriteSystemPath({ path, initial }: { path: string; initial: boolean }
       (url.hostname === 'capture' || firstSegment === 'capture') &&
       url.searchParams.has('gallery')
     ) {
-      return `/capture?gallery=${Date.now()}`;
+      return `/capture?gallery=${Date.now()}${fromWidget}`;
     }
     // A link that opens quick add with a category already chosen
     // (`?category=food`; the retired Search widget's chips sent these, and the

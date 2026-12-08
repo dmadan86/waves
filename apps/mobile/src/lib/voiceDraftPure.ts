@@ -6,6 +6,7 @@
 
 import { minorUnitScale } from '@waves/core';
 
+import type { CaptureSource } from '@/lib/captureSource';
 import { parseVoiceExpenses } from '@/lib/voiceExpense';
 import { isViewer, type MemberRow } from '@/data/types';
 
@@ -34,7 +35,12 @@ export function voicePayerId(
  * was for; otherwise the amount is 0 (shown as "Amount?") and the sentence is
  * the description.
  */
-export function heardCaptureInput(transcript: string, date: string, currency: string) {
+export function heardCaptureInput(
+  transcript: string,
+  date: string,
+  currency: string,
+  source: CaptureSource | null = null,
+) {
   const sentence = transcript.trim();
   let read: ReturnType<typeof parseVoiceExpenses>['items'] = [];
   try {
@@ -57,8 +63,39 @@ export function heardCaptureInput(transcript: string, date: string, currency: st
     currency: filedCurrency,
     amount: majors.reduce((sum, major) => sum + BigInt(Math.round(major * scale)), 0n),
     rawText: sentence,
-    parsed: { voiceTranscript: sentence },
+    // Where it was heard (a home-screen widget), when that was not the app itself.
+    parsed: { voiceTranscript: sentence, ...(source ? { source } : null) },
   };
+}
+
+/**
+ * The expenses a heard sentence holds, as the on-device parser reads them: one
+ * per currency (several priced items in one currency are already one summed
+ * expense — the owner rule the voice screen follows too). Empty when any of them
+ * has no clear amount, so the caller files the sentence whole instead.
+ */
+export function heardExpenseParts(
+  transcript: string,
+  currency: string,
+): { description: string; currency: string; amount: bigint }[] {
+  const sentence = transcript.trim();
+  let read: ReturnType<typeof parseVoiceExpenses>['items'] = [];
+  try {
+    read = parseVoiceExpenses(sentence, []).items;
+  } catch {
+    return [];
+  }
+  if (read.length === 0 || read.some((item) => !(item.amountMajor && item.amountMajor > 0)))
+    return [];
+  return read.map((item) => {
+    const filedCurrency = item.currency ?? currency;
+    const scale = Number(minorUnitScale(filedCurrency));
+    return {
+      description: item.note.trim() || sentence,
+      currency: filedCurrency,
+      amount: BigInt(Math.round(item.amountMajor! * scale)),
+    };
+  });
 }
 
 /** Recover an amount for Review's display from an older voice draft only. */

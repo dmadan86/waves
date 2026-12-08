@@ -38,10 +38,13 @@ const { withAndroidManifest, withDangerousMod, AndroidConfig } = require('expo/c
 const SCHEME = 'waves';
 
 /**
- * The deep links each tap fires.
+ * The deep links each tap fires. `src=widget` marks the tap as a widget's, so
+ * the draft it makes shows "Widget" in Review (the app accepts that exact value
+ * only; a link without it is simply untagged).
  */
+const WIDGET_SRC = 'src=widget';
 const LINKS = {
-  manual: `${SCHEME}:///capture`,
+  manual: `${SCHEME}:///capture?${WIDGET_SRC}`,
 };
 
 /** Marks a tap that launches the voice trampoline instead of a deep link. */
@@ -65,6 +68,8 @@ const STRINGS = {
   waves_widget_speakadd_description: 'Speak or add an expense in one tap',
   // The toast the voice widget leaves on the home screen once a sentence is saved.
   waves_widget_voice_saved: 'Saved to Review: %1$s',
+  waves_widget_voice_added: 'Added to Waves Review',
+  waves_widget_captures_channel: 'Widget captures',
 };
 
 /**
@@ -499,7 +504,8 @@ const VOICE_DROP_DIR = 'widget-voice';
  * The transparent trampoline every voice tap launches: it fires the platform
  * speech recogniser (offline-preferred, so the on-device model is used where the
  * network one is unreliable) over the home screen, then drops the transcript into
- * the app's private `${VOICE_DROP_DIR}/` folder, says so in a toast and finishes —
+ * the app's private `${VOICE_DROP_DIR}/` folder, says so in a notification that
+ * stays until dismissed (a long toast when notifications are off) and finishes —
  * the reader never leaves the home screen: no splash, no app UI, no app-lock
  * prompt. The app files each drop as a Review draft the next time it is open and
  * unlocked (`WidgetVoiceInboxHandler`). A cancel just closes; only a phone with no
@@ -507,9 +513,16 @@ const VOICE_DROP_DIR = 'widget-voice';
  */
 const trampolineActivity = (pkg) => `package ${pkg}.widget
 
+import android.Manifest
 import android.app.Activity
+import android.app.Notification
+import android.app.NotificationChannel
+import android.app.NotificationManager
+import android.app.PendingIntent
 import android.content.Intent
+import android.content.pm.PackageManager
 import android.net.Uri
+import android.os.Build
 import android.os.Bundle
 import android.speech.RecognizerIntent
 import android.widget.Toast
@@ -529,6 +542,14 @@ class VoiceCaptureActivity : Activity() {
       putExtra(RecognizerIntent.EXTRA_LANGUAGE_MODEL, RecognizerIntent.LANGUAGE_MODEL_FREE_FORM)
       putExtra(RecognizerIntent.EXTRA_PREFER_OFFLINE, true)
       putExtra(RecognizerIntent.EXTRA_MAX_RESULTS, 1)
+      // Wait through a pause: a sentence with two amounts has a breath in it.
+      // Google's dialog treats these as hints and may still close sooner.
+      putExtra(RecognizerIntent.EXTRA_SPEECH_INPUT_COMPLETE_SILENCE_LENGTH_MILLIS, COMPLETE_SILENCE_MS)
+      putExtra(
+        RecognizerIntent.EXTRA_SPEECH_INPUT_POSSIBLY_COMPLETE_SILENCE_LENGTH_MILLIS,
+        POSSIBLY_COMPLETE_SILENCE_MS,
+      )
+      putExtra(RecognizerIntent.EXTRA_SPEECH_INPUT_MINIMUM_LENGTH_MILLIS, MINIMUM_LENGTH_MS)
     }
     try {
       startActivityForResult(recognize, REQUEST_SPEECH)
@@ -549,11 +570,14 @@ class VoiceCaptureActivity : Activity() {
     // A cancel, or nothing heard: the reader backed out, so just close.
     if (!heard.isNullOrEmpty()) {
       if (drop(heard.take(MAX_HEARD))) {
-        Toast.makeText(
-          applicationContext,
-          getString(R.string.waves_widget_voice_saved, heard.take(TOAST_HEARD)),
-          Toast.LENGTH_SHORT,
-        ).show()
+        if (!notifyAdded(heard.take(MAX_HEARD))) {
+          // Notifications are off (or not allowed yet): a long toast instead.
+          Toast.makeText(
+            applicationContext,
+            getString(R.string.waves_widget_voice_saved, heard.take(TOAST_HEARD)),
+            Toast.LENGTH_LONG,
+          ).show()
+        }
       } else {
         // The private folder could not be written: hand over the old way.
         openApp(heard)
@@ -582,8 +606,70 @@ class VoiceCaptureActivity : Activity() {
       false
     }
 
+  /**
+   * "Added to Waves Review" with what was heard (its amounts included), staying
+   * until dismissed; a tap opens Review. False when it cannot be shown, so the
+   * caller falls back to a toast.
+   */
+  private fun notifyAdded(heard: String): Boolean =
+    try {
+      val manager = getSystemService(NotificationManager::class.java)
+      val allowed =
+        Build.VERSION.SDK_INT < 33 ||
+          checkSelfPermission(Manifest.permission.POST_NOTIFICATIONS) ==
+            PackageManager.PERMISSION_GRANTED
+      if (manager == null || !allowed || !manager.areNotificationsEnabled()) {
+        false
+      } else {
+        if (Build.VERSION.SDK_INT >= 26) {
+          // Idempotent: creating a channel that exists only refreshes its name.
+          manager.createNotificationChannel(
+            NotificationChannel(
+              CAPTURES_CHANNEL,
+              getString(R.string.waves_widget_captures_channel),
+              NotificationManager.IMPORTANCE_DEFAULT,
+            ),
+          )
+        }
+        val open =
+          Intent(Intent.ACTION_VIEW, Uri.parse("${SCHEME}:///captures")).apply {
+            setPackage(packageName)
+            addFlags(Intent.FLAG_ACTIVITY_NEW_TASK or Intent.FLAG_ACTIVITY_CLEAR_TOP)
+          }
+        val tap =
+          PendingIntent.getActivity(
+            this,
+            REQUEST_REVIEW,
+            open,
+            PendingIntent.FLAG_IMMUTABLE or PendingIntent.FLAG_UPDATE_CURRENT,
+          )
+        val builder =
+          if (Build.VERSION.SDK_INT >= 26) Notification.Builder(this, CAPTURES_CHANNEL)
+          else Notification.Builder(this)
+        val notification =
+          builder
+            .setSmallIcon(smallIcon())
+            .setContentTitle(getString(R.string.waves_widget_voice_added))
+            .setContentText(heard)
+            .setStyle(Notification.BigTextStyle().bigText(heard))
+            .setContentIntent(tap)
+            .setAutoCancel(true)
+            .build()
+        manager.notify(System.currentTimeMillis().toInt(), notification)
+        true
+      }
+    } catch (e: Exception) {
+      false
+    }
+
+  /** The app's notification icon (expo-notifications), else the widget's mic glyph. */
+  private fun smallIcon(): Int {
+    val icon = resources.getIdentifier("notification_icon", "drawable", packageName)
+    return if (icon != 0) icon else R.drawable.ic_widget_mic
+  }
+
   private fun openApp(heard: String? = null) {
-    val builder = Uri.parse("${SCHEME}:///voice").buildUpon()
+    val builder = Uri.parse("${SCHEME}:///voice?${WIDGET_SRC}").buildUpon()
     if (heard != null) {
       builder.appendQueryParameter("heard", heard)
       builder.appendQueryParameter("hn", System.currentTimeMillis().toString())
@@ -599,6 +685,11 @@ class VoiceCaptureActivity : Activity() {
 
   companion object {
     private const val REQUEST_SPEECH = 4201
+    private const val REQUEST_REVIEW = 4202
+    private const val CAPTURES_CHANNEL = "waves_widget_captures"
+    private const val COMPLETE_SILENCE_MS = 3000L
+    private const val POSSIBLY_COMPLETE_SILENCE_MS = 2500L
+    private const val MINIMUM_LENGTH_MS = 4000L
     private const val MAX_HEARD = 500
     private const val TOAST_HEARD = 60
   }
@@ -628,7 +719,7 @@ class ScanTileService : TileService() {
 
   private fun open() {
     val intent =
-      Intent(Intent.ACTION_VIEW, Uri.parse("${SCHEME}:///capture?scan=\${System.currentTimeMillis()}")).apply {
+      Intent(Intent.ACTION_VIEW, Uri.parse("${SCHEME}:///capture?scan=\${System.currentTimeMillis()}&${WIDGET_SRC}")).apply {
         setPackage(packageName)
         addFlags(Intent.FLAG_ACTIVITY_NEW_TASK or Intent.FLAG_ACTIVITY_CLEAR_TOP)
       }
