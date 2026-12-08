@@ -19,7 +19,8 @@ export interface SettingsTile {
   key: string;
   icon: Glyph;
   title: string;
-  subtitle: string;
+  /** Left out when there is nothing true to say (a non-owner's member count). */
+  subtitle?: string;
   onPress: () => void;
 }
 
@@ -108,7 +109,7 @@ export function CompanySettingsTop({
           <Pressable
             key={tile.key}
             accessibilityRole="button"
-            accessibilityLabel={`${tile.title}, ${tile.subtitle}`}
+            accessibilityLabel={tile.subtitle ? `${tile.title}, ${tile.subtitle}` : tile.title}
             onPress={tile.onPress}
             style={{ flex: 1 }}
           >
@@ -130,7 +131,8 @@ export function CompanySettingsTop({
                 numberOfLines={1}
                 style={{ fontSize: 11, textAlign: 'center' }}
               >
-                {tile.subtitle}
+                {/* A blank line keeps the tiles one height. */}
+                {tile.subtitle ?? ' '}
               </Text>
             </StandardCard>
           </Pressable>

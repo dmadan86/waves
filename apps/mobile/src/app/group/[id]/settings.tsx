@@ -625,6 +625,7 @@ function GroupSettingsScreen() {
         leave: t.company.bizLeave,
         leaveHint: t.company.bizLeaveHint,
         leaveQuestion: t.company.bizLeaveQuestion,
+        leaveBody: t.company.bizLeaveBody,
         delete: t.company.bizDelete,
         deleteQuestion: t.company.bizDeleteQuestion,
       }
@@ -637,6 +638,7 @@ function GroupSettingsScreen() {
         leave: t.group.leaveGroup,
         leaveHint: t.group.leaveHint,
         leaveQuestion: t.group.leaveQuestion,
+        leaveBody: t.group.leaveBody,
         delete: t.group.deleteGroup,
         deleteQuestion: t.group.deleteQuestion,
       };
@@ -680,7 +682,7 @@ function GroupSettingsScreen() {
     }
     await confirm({
       title: word.leaveQuestion,
-      body: lastMember ? t.group.leaveLastBody : t.group.leaveBody,
+      body: lastMember ? t.group.leaveLastBody : word.leaveBody,
       confirmLabel: t.group.leave,
       tone: 'danger',
       onConfirm: leaveNow,
@@ -839,6 +841,12 @@ function GroupSettingsScreen() {
   };
 
   const memberCount = (members.data ?? []).length;
+  // A business shows its roster only to its owners; anyone else's list is just
+  // themselves, so a count would read "1 member". They see no count at all.
+  const countLabel =
+    group.data?.type === GroupType.Company && !isAdmin
+      ? null
+      : plural(locale, memberCount, t.memberCount);
   const created = new Date(group.data.created_at);
   const createdLabel = Number.isNaN(created.getTime())
     ? null
@@ -1179,7 +1187,7 @@ function GroupSettingsScreen() {
       key: 'team',
       icon: 'people-outline' as const,
       title: t.company.barTeam,
-      subtitle: plural(locale, memberCount, t.memberCount),
+      subtitle: countLabel ?? undefined,
       onPress: () => router.push(`/group/${groupId}/company-team`),
     },
     {
@@ -1267,7 +1275,7 @@ function GroupSettingsScreen() {
               photoPath={group.data.photo_path}
               busy={uploading}
               name={groupName}
-              meta={[plural(locale, memberCount, t.memberCount), createdLabel]
+              meta={[countLabel, createdLabel]
                 .filter((part): part is string => Boolean(part))
                 .map((part) => part.replace(/ /g, ' '))
                 .join(' • ')}
@@ -1343,7 +1351,7 @@ function GroupSettingsScreen() {
                   <Text variant="caption" tone="muted" numberOfLines={2}>
                     {/* Non-breaking spaces keep each part whole, so a narrow
                       screen wraps between them rather than inside "4 members". */}
-                    {[plural(locale, memberCount, t.memberCount), createdLabel]
+                    {[countLabel, createdLabel]
                       .filter((part): part is string => Boolean(part))
                       .map((part) => part.replace(/ /g, '\u00A0'))
                       .join(' • ')}
@@ -1845,9 +1853,14 @@ function GroupSettingsScreen() {
                     <View ref={exitMenu.ref('row')} collapsable={false}>
                       <ListRow
                         leading={chip('exit-outline', theme.color.negative)}
-                        title={isAdmin ? t.group.exitActions : t.group.exitActionsMember}
-                        subtitle={t.group.exitActionsHint}
-                        onPress={() => exitMenu.open('row', () => setExitOpen(true))}
+                        // A member can only leave (archive and delete are an admin's), so
+                        // the row says that and leaves at once, rather than promising a
+                        // menu of three that holds one.
+                        title={isAdmin ? t.group.exitActions : word.leave}
+                        subtitle={isAdmin ? t.group.exitActionsHint : word.leaveHint}
+                        onPress={() =>
+                          isAdmin ? exitMenu.open('row', () => setExitOpen(true)) : void leave()
+                        }
                       />
                     </View>
                   </>
