@@ -77,7 +77,7 @@ jobs:
             node apps/mobile/scripts/ota-prep.mjs build "$runtime" "$platform"
           done
 
-  # One at a time: ota.yml's `ota-publish` group keeps a single pending run.
+  # One at a time; ota.yml queues per runtime + platform.
   publish:
     name: ${{ matrix.runtime }} ${{ matrix.platform }}
     needs: [plan, prep]
@@ -95,4 +95,5 @@ jobs:
       channel: ${{ inputs.channel }}
       message: ${{ inputs.message }}
       ref: ${{ matrix.ref }}
+      runtime: ${{ matrix.runtime }}
     secrets: inherit
