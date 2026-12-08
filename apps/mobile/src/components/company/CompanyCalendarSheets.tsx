@@ -599,9 +599,15 @@ function LeaveFormSheetInner({
   });
   const types = useLeaveTypes(groupId, true);
   const [pickedType, setType] = useState<string | null | undefined>(undefined);
-  // First type by default; null ("Unspecified") only when the company has no leave types.
-  const typeId = pickedType === undefined ? (types[0]?.id ?? null) : pickedType;
   const balances = useLeaveBalances(groupId, memberId || null);
+  // By default the first type with days left (a type with no balance kept counts as open),
+  // so the form does not open on a type that cannot be saved; failing that the first
+  // type; null ("Unspecified") only when the company has no leave types.
+  const firstOpen = types.find((x) => {
+    const left = balances.find((b) => b.type.id === x.id)?.balance.balance;
+    return left === undefined || left > 0;
+  });
+  const typeId = pickedType === undefined ? ((firstOpen ?? types[0])?.id ?? null) : pickedType;
   const joinedOn = useJoinedOn(groupId)(memberId);
   const type = types.find((x) => x.id === typeId);
   const kind = type?.kind ?? 'other';
