@@ -20,6 +20,7 @@ import {
   handleInviteAccept,
   LEFT_GROUP,
   REMOVED_FROM_GROUP,
+  VENDOR_INVITE_FOR_MEMBER,
   type InviteAcceptDeps,
 } from './handler.ts';
 
@@ -40,7 +41,9 @@ interface Options {
   telegramChat?: number;
   telegramSource?: string | null;
   failEvents?: boolean;
-  members?: { id: string; ghost_name: string | null; profile_id: string | null }[];
+  members?: { id: string; ghost_name: string | null; profile_id: string | null; role?: string }[];
+  /** The vendor row's linked login, for a vendor invite. */
+  vendorMemberId?: string | null;
   joinResult?: { data: unknown; error: { message: string } | null };
   claimResult?: { data: unknown; error: { message: string } | null };
 }
@@ -78,13 +81,15 @@ function harness(options: Options = {}) {
               : { chat_id: options.telegramChat, source: options.telegramSource ?? null }
             : state.name === 'invites'
               ? { ...INVITE, company_vendor_id: options.vendorInvite ? 'v-1' : null }
-              : {
-                  id: 'g-1',
-                  name: 'Goa',
-                  cover_emoji: null,
-                  default_currency: 'INR',
-                  type: options.company ? 'company' : 'trip',
-                },
+              : state.name === 'company_vendors'
+                ? { member_id: options.vendorMemberId ?? null }
+                : {
+                    id: 'g-1',
+                    name: 'Goa',
+                    cover_emoji: null,
+                    default_currency: 'INR',
+                    type: options.company ? 'company' : 'trip',
+                  },
         error: null,
       }),
       insert: async (row: unknown) => {
@@ -459,5 +464,45 @@ describe('a name-matched claim (duplicate-members prompt) follows the existing c
     ).json();
     expect(body).toMatchObject({ memberId: 'm-new', claimed: false });
     expect(h.rpc).not.toHaveBeenCalledWith('waves_request_member_claim', expect.anything());
+  });
+});
+
+describe('a vendor invite opened by somebody already in the company', () => {
+  it('an owner, manager or employee is refused clearly; nothing is linked or used up', async () => {
+    const { deps, rpc, inserts } = harness({
+      company: true,
+      vendorInvite: true,
+      members: [{ id: 'm-staff', ghost_name: null, profile_id: 'u-1', role: 'member' }],
+    });
+    const response = await handleInviteAccept(post({ token: 't', mode: 'join' }), deps);
+    expect(response.status).toBe(409);
+    expect((await response.json()).code).toBe(VENDOR_INVITE_FOR_MEMBER);
+    expect(rpc).not.toHaveBeenCalled();
+    expect(inserts).toEqual([]);
+  });
+
+  it("another vendor's login is refused too", async () => {
+    const { deps } = harness({
+      company: true,
+      vendorInvite: true,
+      vendorMemberId: 'm-other',
+      members: [{ id: 'm-vendor', ghost_name: null, profile_id: 'u-1', role: 'vendor' }],
+    });
+    const response = await handleInviteAccept(post({ token: 't', mode: 'join' }), deps);
+    expect((await response.json()).code).toBe(VENDOR_INVITE_FOR_MEMBER);
+  });
+
+  it("this vendor's own login reopening the link just opens their ledger", async () => {
+    const { deps } = harness({
+      company: true,
+      vendorInvite: true,
+      vendorMemberId: 'm-vendor',
+      members: [{ id: 'm-vendor', ghost_name: null, profile_id: 'u-1', role: 'vendor' }],
+    });
+    const response = await handleInviteAccept(post({ token: 't', mode: 'join' }), deps);
+    expect(response.status).toBe(200);
+    const body = await response.json();
+    expect(body.alreadyMember).toBe(true);
+    expect(body.vendor).toBe(true);
   });
 });

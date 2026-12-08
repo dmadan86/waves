@@ -45,6 +45,14 @@ const ACCOUNT_REQUIRED_MESSAGE = 'Create a free account (or log in) to join this
  * apps key their message off it.
  */
 export const REMOVED_FROM_GROUP = 'REMOVED_FROM_GROUP';
+/**
+ * A vendor's invite opened by somebody already in that company with another role (or as another
+ * vendor's login). One account has one role in a company, so it cannot also become this vendor's
+ * login: refused, the link is not used up, and the vendor stays unlinked for their own account.
+ */
+export const VENDOR_INVITE_FOR_MEMBER = 'VENDOR_INVITE_FOR_MEMBER';
+const VENDOR_INVITE_FOR_MEMBER_MESSAGE =
+  "You're already in this company with this account, so it can't also be the vendor's login. Ask the owner to send the vendor link to the vendor's own account.";
 /** Somebody who left by themselves and presents an invite from before they left. */
 export const LEFT_GROUP = 'LEFT_GROUP';
 const LEFT_GROUP_MESSAGE = 'You left this group. Ask a member to send you a new invite link.';
@@ -184,6 +192,18 @@ export async function handleInviteAccept(
     const profileId = user.user.id;
 
     const existing = (members ?? []).find((member) => member.profile_id === profileId);
+    if (existing && invite.company_vendor_id) {
+      // Linking would turn an owner, manager or employee into a vendor (or move another vendor's
+      // login over), so a vendor link only ever links a new account. Already this vendor: fine.
+      const { data: vendor } = await service
+        .from('company_vendors')
+        .select('member_id')
+        .eq('id', invite.company_vendor_id)
+        .maybeSingle();
+      if (vendor?.member_id !== existing.id) {
+        throw new HttpError(409, VENDOR_INVITE_FOR_MEMBER, VENDOR_INVITE_FOR_MEMBER_MESSAGE);
+      }
+    }
     if (existing) {
       return json({
         group,

@@ -24,6 +24,7 @@ import type { InvitePreview } from '@waves/api-client';
 import {
   isAccountRequired,
   isLeftGroup,
+  isVendorInviteForMember,
   isNotEmployedFailure,
   isRemovedFromGroup,
   bestNameMatch,
@@ -134,10 +135,12 @@ export function JoinFlow({ token, resume = false }: { token: string; resume?: bo
                 ? t.join.removedFromGroup
                 : isLeftGroup(caught)
                   ? t.join.leftGroup
-                  : friendlyError(caught, 'web.join.accept', {
-                      fallback: t.errors.couldNotSave,
-                      offline: t.errors.offline,
-                    }),
+                  : isVendorInviteForMember(caught)
+                    ? t.join.vendorForMember
+                    : friendlyError(caught, 'web.join.accept', {
+                        fallback: t.errors.couldNotSave,
+                        offline: t.errors.offline,
+                      }),
         );
         setJoining(false);
       }
@@ -152,6 +155,7 @@ export function JoinFlow({ token, resume = false }: { token: string; resume?: bo
       t.join.leftGroup,
       t.join.removedFromGroup,
       t.join.notEmployed,
+      t.join.vendorForMember,
     ],
   );
 

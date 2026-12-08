@@ -217,6 +217,8 @@ export interface WebStrings {
     removedFromGroup: string;
     notEmployed: string;
     leftGroup: string;
+    /** A vendor link opened by an account already in that business. */
+    vendorForMember: string;
     backToLink: string;
     /** A guest's Google/Apple login already belongs to another Waves account. */
     takenTitle: string;
@@ -1613,6 +1615,8 @@ const en: WebStrings = {
     removedFromGroup: 'You were removed from this group. Ask an admin for a new invite.',
     notEmployed: 'You are not marked as working here. Ask the owner to mark you as working again.',
     leftGroup: 'You left this group. Ask a member to send you a new invite link.',
+    vendorForMember:
+      "You're already in this business with this account, so it can't also be the vendor's login. Ask the owner to send the vendor link to the vendor's own account.",
     backToLink: 'Back',
     takenTitle: 'This {provider} account already has Waves',
     takenBody: 'Switch to it and the groups you joined as a guest are joined again, as you.',
@@ -2791,6 +2795,8 @@ const ta: WebStrings = {
       'நீங்கள் இங்கு பணிபுரிபவராகக் குறிக்கப்படவில்லை. மீண்டும் பணியில் உள்ளவராகக் குறிக்க உரிமையாளரிடம் கேளுங்கள்.',
     leftGroup:
       'நீங்கள் இந்தக் குழுவிலிருந்து வெளியேறிவிட்டீர்கள். புதிய அழைப்பு இணைப்பை அனுப்ப ஒரு உறுப்பினரிடம் கேளுங்கள்.',
+    vendorForMember:
+      'நீங்கள் இந்தக் கணக்குடன் ஏற்கனவே இந்த வணிகத்தில் உள்ளீர்கள், எனவே இது விற்பனையாளரின் உள்நுழைவாகவும் இருக்க முடியாது. விற்பனையாளரின் சொந்தக் கணக்கிற்கு இணைப்பை அனுப்ப உரிமையாளரிடம் கேளுங்கள்.',
     backToLink: 'பின்செல்',
     takenTitle: 'இந்த {provider} கணக்கில் ஏற்கெனவே Waves உள்ளது',
     takenBody: 'அதற்கு மாறினால், விருந்தினராகச் சேர்ந்த குழுக்களில் நீங்களாகவே மீண்டும் சேர்வீர்கள்.',
@@ -3973,6 +3979,8 @@ const hi: WebStrings = {
     removedFromGroup: 'आपको इस ग्रुप से हटा दिया गया था। नए निमंत्रण के लिए किसी एडमिन से पूछें।',
     notEmployed: 'आप यहाँ काम करते हुए दर्ज नहीं हैं। मालिक से कहें कि आपको फिर से कार्यरत दर्ज करें।',
     leftGroup: 'आप यह ग्रुप छोड़ चुके हैं। किसी सदस्य से नया निमंत्रण लिंक भेजने को कहें।',
+    vendorForMember:
+      'आप इस खाते से पहले से इस बिज़नेस में हैं, इसलिए यह वेंडर का लॉगिन नहीं बन सकता। मालिक से कहें कि वेंडर लिंक वेंडर के अपने खाते पर भेजें।',
     backToLink: 'वापस',
     takenTitle: 'इस {provider} खाते में पहले से Waves है',
     takenBody: 'इस पर स्विच करें तो मेहमान के तौर पर जुड़े ग्रुप में आप अपने नाम से दोबारा जुड़ जाएँगे।',
@@ -5130,6 +5138,8 @@ const ar: WebStrings = {
     removedFromGroup: 'تمت إزالتك من هذه المجموعة. اطلب دعوة جديدة من أحد المشرفين.',
     notEmployed: 'لم يعد اسمك مسجلاً كعامل هنا. اطلب من المالك إعادتك إلى العمل.',
     leftGroup: 'لقد غادرت هذه المجموعة. اطلب من أحد الأعضاء أن يرسل لك رابط دعوة جديدًا.',
+    vendorForMember:
+      'أنت عضو بالفعل في هذه المنشأة بهذا الحساب، لذا لا يمكن أن يكون أيضًا حساب دخول المورّد. اطلب من المالك إرسال رابط المورّد إلى حساب المورّد الخاص.',
     backToLink: 'رجوع',
     takenTitle: 'حساب {provider} هذا لديه Waves بالفعل',
     takenBody: 'بدّل إليه وستنضم من جديد، باسمك، إلى المجموعات التي انضممت إليها كضيف.',
