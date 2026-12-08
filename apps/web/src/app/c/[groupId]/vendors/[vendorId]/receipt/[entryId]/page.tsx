@@ -55,9 +55,12 @@ function Inner({
     vendor,
     d.vendors.lines.filter((l) => l.vendorId === vendor.id),
   );
-  const status = { pending: s.waitingSync, received: s.received, recorded: s.waitingVendor }[
-    receiptStatus(r)
-  ];
+  const status = {
+    pending: s.waitingSync,
+    disputed: s.notReceived,
+    received: s.received,
+    recorded: s.waitingVendor,
+  }[receiptStatus(r)];
   const rows: [string, string][] = [
     [s.companyLabel, d.access.name],
     [s.vendorLabel, vendor.name],
@@ -68,6 +71,7 @@ function Inner({
       s.balanceAfter,
       r.balanceAfter < 0n ? `${f.money(-r.balanceAfter)} ${s.advance}` : f.money(r.balanceAfter),
     ],
+    ...(r.disputed && r.disputeNote ? [[s.vendorSays, r.disputeNote] as [string, string]] : []),
   ];
   const wa = whatsappUrl(
     vendor.phone,
@@ -82,7 +86,9 @@ function Inner({
         </p>
         <p style={{ fontSize: 30, fontWeight: 800 }}>{f.money(r.amount)}</p>
         <p className="faint">{fill(s.paidTo, { name: vendor.name })}</p>
-        <Pill tone={r.received ? 'good' : undefined}>{status}</Pill>
+        <Pill tone={r.disputed && !r.pending ? 'bad' : r.received ? 'good' : undefined}>
+          {status}
+        </Pill>
         {rows.map(([k, v]) => (
           <p key={k}>
             <span className="faint">{k}</span> {v}

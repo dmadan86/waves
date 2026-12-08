@@ -200,6 +200,9 @@ export interface VendorReceipt {
   /** Balance owed after this payment (negative: the vendor holds an advance). */
   readonly balanceAfter: bigint;
   readonly received: boolean;
+  /** The vendor said it never arrived, and what they wrote. */
+  readonly disputed: boolean;
+  readonly disputeNote: string | null;
   /** Not saved on the server yet. */
   readonly pending: boolean;
 }
@@ -226,13 +229,20 @@ export function buildReceipt(
     note: line.note,
     balanceAfter: vendorBalance(upTo),
     received: !!line.receivedAt,
+    disputed: !!line.disputedAt,
+    disputeNote: line.disputedAt ? (line.disputeNote ?? null) : null,
     pending: !!line.pending,
   };
 }
 
-/** What a receipt may claim: never "recorded" while the payment has not reached the server. */
-export const receiptStatus = (r: Pick<VendorReceipt, 'pending' | 'received'>) =>
-  r.pending ? 'pending' : r.received ? 'received' : 'recorded';
+/**
+ * What a receipt may claim: never "recorded" while the payment has not reached the server, and never
+ * "waiting for the vendor" once the vendor said it did not arrive.
+ */
+export const receiptStatus = (
+  r: Pick<VendorReceipt, 'pending' | 'received'> & { readonly disputed?: boolean },
+): 'pending' | 'disputed' | 'received' | 'recorded' =>
+  r.pending ? 'pending' : r.disputed ? 'disputed' : r.received ? 'received' : 'recorded';
 
 // ---- statement ----
 

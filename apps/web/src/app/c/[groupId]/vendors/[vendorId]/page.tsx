@@ -373,9 +373,11 @@ function Inner({ groupId, vendorId }: { groupId: string; vendorId: string }) {
                 ? s.pending
                 : line.status === 'rejected'
                   ? s.rejected
-                  : tab === 'bills'
-                    ? s.confirmed
-                    : null;
+                  : line.disputedAt
+                    ? s.notReceived
+                    : tab === 'bills'
+                      ? s.confirmed
+                      : null;
             return (
               <Link
                 key={line.id}
@@ -398,7 +400,15 @@ function Inner({ groupId, vendorId }: { groupId: string; vendorId: string }) {
                       .join(' · ')}
                   </span>
                   {status ? (
-                    <Pill tone={line.status === 'rejected' ? 'bad' : undefined}>{status}</Pill>
+                    <Pill
+                      tone={
+                        line.status === 'rejected' || (line.disputedAt && !line.pending)
+                          ? 'bad'
+                          : undefined
+                      }
+                    >
+                      {status}
+                    </Pill>
                   ) : null}
                 </span>
                 <span className="title">{`${line.kind === 'bill' ? '+' : '−'}${f.money(line.amount)}`}</span>

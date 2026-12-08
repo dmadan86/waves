@@ -41,9 +41,12 @@ export default function CompanyVendorReceiptScreen() {
     vendor,
     view.lines.filter((l) => l.vendorId === vendor.id),
   );
-  const status = { pending: s.waitingSync, received: s.received, recorded: s.waitingVendor }[
-    receiptStatus(r)
-  ];
+  const status = {
+    pending: s.waitingSync,
+    disputed: s.notReceived,
+    received: s.received,
+    recorded: s.waitingVendor,
+  }[receiptStatus(r)];
   const rows: [string, string][] = [
     [s.companyLabel, company.name],
     [s.vendorLabel, vendor.name],
@@ -54,6 +57,7 @@ export default function CompanyVendorReceiptScreen() {
       s.balanceAfter,
       r.balanceAfter < 0n ? `${f.money(-r.balanceAfter)} ${s.advance}` : f.money(r.balanceAfter),
     ],
+    ...(r.disputed && r.disputeNote ? [[s.vendorSays, r.disputeNote] as [string, string]] : []),
   ];
   const share = async () => {
     setError(false);
@@ -66,6 +70,8 @@ export default function CompanyVendorReceiptScreen() {
         recorded: s.recorded,
         received: s.received,
         waitingSync: s.waitingSync,
+        notReceived: s.notReceived,
+        vendorSays: s.vendorSays,
       },
       f,
     );
@@ -97,7 +103,10 @@ export default function CompanyVendorReceiptScreen() {
               {f.money(r.amount)}
             </Text>
             <Text tone="muted">{fill(s.paidTo, { name: vendor.name })}</Text>
-            <Pill label={status} tone={r.received ? 'good' : undefined} />
+            <Pill
+              label={status}
+              tone={r.disputed && !r.pending ? 'bad' : r.received ? 'good' : undefined}
+            />
             {rows.map(([k, v]) => (
               <View key={k} style={{ flexDirection: 'row', gap: theme.spacing.md }}>
                 <Text tone="muted" style={{ width: '38%' }}>
