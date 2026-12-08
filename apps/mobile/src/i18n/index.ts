@@ -6506,6 +6506,20 @@ export interface UiStrings {
     makeMemberAction: string;
     /** That row's subtitle when the member is a plain member today. */
     currentRoleMember: string;
+    /** Company member page, owner only: role actions and the confirm copy for each. */
+    currentRole: string;
+    companyMakeOwner: string;
+    companyMakeOwnerTitle: string;
+    companyMakeOwnerBody: string;
+    companyMakeManager: string;
+    companyMakeManagerTitle: string;
+    companyMakeManagerBody: string;
+    companyMakeEmployee: string;
+    companyMakeEmployeeTitle: string;
+    companyMakeEmployeeBody: string;
+    roleRefusedLastOwner: string;
+    roleRefusedVendor: string;
+    roleRefusedGuest: string;
     /** Member page: the admin-only row that takes somebody out of the group. */
     removeFromGroup: string;
     /** That row's subtitle. */
@@ -15974,6 +15988,22 @@ const en: UiStrings = {
     makeMemberBody: '{name} will no longer be able to manage the group.',
     makeMemberAction: 'Make member',
     currentRoleMember: 'Current role: Member',
+    currentRole: 'Current role: {role}',
+    companyMakeOwner: 'Make owner',
+    companyMakeOwnerTitle: 'Make {name} an owner?',
+    companyMakeOwnerBody:
+      'Owners can pay staff, change roles and settings, and delete the company.',
+    companyMakeManager: 'Make manager',
+    companyMakeManagerTitle: 'Make {name} a manager?',
+    companyMakeManagerBody:
+      'Managers can mark attendance, assign tasks and pay the people on their team.',
+    companyMakeEmployee: 'Make employee',
+    companyMakeEmployeeTitle: 'Make {name} an employee?',
+    companyMakeEmployeeBody: 'They will see only their own work and pay.',
+    roleRefusedLastOwner: 'A company needs at least one owner. Make someone else an owner first.',
+    roleRefusedVendor:
+      'A vendor cannot be given a role. Remove the vendor and invite them as staff instead.',
+    roleRefusedGuest: 'This person has not joined yet, so they cannot be given a role.',
     removeFromGroup: 'Remove from group',
     removeFromGroupHint: 'They lose access. Their expenses stay in the history.',
     removedToast: '{name} removed',
@@ -25260,6 +25290,23 @@ const ta: UiStrings = {
     makeMemberBody: '{name} இனி குழுவை நிர்வகிக்க முடியாது.',
     makeMemberAction: 'உறுப்பினராக்கு',
     currentRoleMember: 'தற்போதைய பங்கு: உறுப்பினர்',
+    currentRole: 'தற்போதைய பங்கு: {role}',
+    companyMakeOwner: 'உரிமையாளராக்கு',
+    companyMakeOwnerTitle: '{name} ஐ உரிமையாளராக்கவா?',
+    companyMakeOwnerBody:
+      'உரிமையாளர்கள் ஊழியர்களுக்குச் சம்பளம் கொடுக்கலாம், பங்குகளையும் அமைப்புகளையும் மாற்றலாம், நிறுவனத்தை நீக்கலாம்.',
+    companyMakeManager: 'மேலாளராக்கு',
+    companyMakeManagerTitle: '{name} ஐ மேலாளராக்கவா?',
+    companyMakeManagerBody:
+      'மேலாளர்கள் வருகையைக் குறிக்கலாம், பணிகளை ஒதுக்கலாம், தங்கள் குழுவினருக்குச் சம்பளம் கொடுக்கலாம்.',
+    companyMakeEmployee: 'ஊழியராக்கு',
+    companyMakeEmployeeTitle: '{name} ஐ ஊழியராக்கவா?',
+    companyMakeEmployeeBody: 'அவர் தன் சொந்த வேலையையும் சம்பளத்தையும் மட்டுமே பார்ப்பார்.',
+    roleRefusedLastOwner:
+      'ஒரு நிறுவனத்துக்குக் குறைந்தது ஒரு உரிமையாளர் தேவை. முதலில் வேறு ஒருவரை உரிமையாளராக்குங்கள்.',
+    roleRefusedVendor:
+      'விற்பனையாளருக்குப் பங்கு கொடுக்க முடியாது. விற்பனையாளரை நீக்கி, அவரை ஊழியராக அழையுங்கள்.',
+    roleRefusedGuest: 'இவர் இன்னும் சேரவில்லை, அதனால் பங்கு கொடுக்க முடியாது.',
     removeFromGroup: 'குழுவிலிருந்து நீக்கு',
     removeFromGroupHint: 'அவர்களுக்கு அணுகல் போய்விடும். அவர்களின் செலவுகள் வரலாற்றில் இருக்கும்.',
     removedToast: '{name} நீக்கப்பட்டார்',
@@ -34504,6 +34551,21 @@ const hi: UiStrings = {
     makeMemberBody: '{name} अब समूह को प्रबंधित नहीं कर पाएँगे।',
     makeMemberAction: 'सदस्य बनाएँ',
     currentRoleMember: 'मौजूदा भूमिका: सदस्य',
+    currentRole: 'मौजूदा भूमिका: {role}',
+    companyMakeOwner: 'मालिक बनाएँ',
+    companyMakeOwnerTitle: '{name} को मालिक बनाएँ?',
+    companyMakeOwnerBody:
+      'मालिक स्टाफ़ को भुगतान कर सकते हैं, भूमिकाएँ और सेटिंग बदल सकते हैं, और कंपनी हटा सकते हैं।',
+    companyMakeManager: 'मैनेजर बनाएँ',
+    companyMakeManagerTitle: '{name} को मैनेजर बनाएँ?',
+    companyMakeManagerBody: 'मैनेजर हाज़िरी लगा सकते हैं, काम सौंप सकते हैं और अपनी टीम को भुगतान कर सकते हैं।',
+    companyMakeEmployee: 'कर्मचारी बनाएँ',
+    companyMakeEmployeeTitle: '{name} को कर्मचारी बनाएँ?',
+    companyMakeEmployeeBody: 'वे सिर्फ़ अपना काम और अपना भुगतान देखेंगे।',
+    roleRefusedLastOwner: 'कंपनी में कम से कम एक मालिक होना चाहिए। पहले किसी और को मालिक बनाएँ।',
+    roleRefusedVendor:
+      'विक्रेता को भूमिका नहीं दी जा सकती। विक्रेता को हटाएँ और उन्हें स्टाफ़ के रूप में आमंत्रित करें।',
+    roleRefusedGuest: 'यह व्यक्ति अभी जुड़ा नहीं है, इसलिए उन्हें भूमिका नहीं दी जा सकती।',
     removeFromGroup: 'ग्रुप से हटाएँ',
     removeFromGroupHint: 'इनका एक्सेस खत्म हो जाएगा. इनके खर्च इतिहास में रहेंगे.',
     removedToast: '{name} को हटाया गया',
@@ -44092,6 +44154,19 @@ const ar: UiStrings = {
     makeMemberBody: 'لن يتمكن {name} بعد الآن من إدارة المجموعة.',
     makeMemberAction: 'جعله عضوًا',
     currentRoleMember: 'الدور الحالي: عضو',
+    currentRole: 'الدور الحالي: {role}',
+    companyMakeOwner: 'اجعله مالكًا',
+    companyMakeOwnerTitle: 'هل تجعل {name} مالكًا؟',
+    companyMakeOwnerBody: 'يمكن للمالكين الدفع للموظفين وتغيير الأدوار والإعدادات وحذف الشركة.',
+    companyMakeManager: 'اجعله مديرًا',
+    companyMakeManagerTitle: 'هل تجعل {name} مديرًا؟',
+    companyMakeManagerBody: 'يمكن للمديرين تسجيل الحضور وإسناد المهام والدفع لأفراد فريقهم.',
+    companyMakeEmployee: 'اجعله موظفًا',
+    companyMakeEmployeeTitle: 'هل تجعل {name} موظفًا؟',
+    companyMakeEmployeeBody: 'سيرى عمله وأجره فقط.',
+    roleRefusedLastOwner: 'تحتاج الشركة إلى مالك واحد على الأقل. اجعل شخصًا آخر مالكًا أولًا.',
+    roleRefusedVendor: 'لا يمكن منح المورّد دورًا. احذف المورّد وادعه كموظف بدلًا من ذلك.',
+    roleRefusedGuest: 'لم ينضم هذا الشخص بعد، لذا لا يمكن منحه دورًا.',
     removeFromGroup: 'إزالة من المجموعة',
     removeFromGroupHint: 'سيفقد وصوله إلى المجموعة. تبقى مصروفاته في السجل.',
     removedToast: 'تمت إزالة {name}',
