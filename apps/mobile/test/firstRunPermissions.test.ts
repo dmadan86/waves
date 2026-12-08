@@ -11,7 +11,7 @@ vi.mock('@/lib/push', () => ({
   PushPermission: { Granted: 'granted', Denied: 'denied', Undetermined: 'undetermined' },
 }));
 
-import { permissionsToAsk } from '../src/lib/firstRunPermissions';
+const { permissionsToAsk } = await import('../src/lib/firstRunPermissions');
 
 const N = (permission: string, canAskAgain = true) => ({
   permission: permission as never,
