@@ -19,8 +19,8 @@ export interface DuplicateReasonStrings {
 }
 
 /** Left-to-right isolate: a number or address keeps its order in an RTL line. */
-const LRI = '⁦';
-const PDI = '⁩';
+const LRI = '\u2066';
+const PDI = '\u2069';
 
 /** "Renny · Renny": the names in the set, joined the way the design draws them. */
 export function duplicateNames(set: DuplicateSet): string {

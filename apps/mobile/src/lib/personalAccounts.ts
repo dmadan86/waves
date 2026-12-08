@@ -1,6 +1,7 @@
 /** Pure one-line summaries for the Accounts hub: what you hold, in one glance per card. */
 
 import {
+  byCodeUnit,
   personalBudgetProgress,
   type CurrencyCode,
   type PersonalBudget,
@@ -114,5 +115,5 @@ export function vehiclesSummary(
   const active = vehicles.filter((x) => x.status === 'active');
   const floor = new Date(Date.parse(`${today}T00:00:00Z`) - 60 * 864e5).toISOString().slice(0, 10);
   const dates = active.flatMap((x) => x.renewals.map((r) => r.dueDate)).filter((d) => d >= floor);
-  return { count: active.length, nextDue: dates.sort()[0] ?? null };
+  return { count: active.length, nextDue: dates.sort(byCodeUnit)[0] ?? null };
 }

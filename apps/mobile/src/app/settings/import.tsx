@@ -395,7 +395,9 @@ export default function ImportScreen() {
       scrollRef.current?.scrollTo({ y: Math.max(0, youSectionY.current - 12), animated: true });
       return;
     }
-    run();
+    run().catch((caught: unknown) =>
+      setError(friendlyError(caught, t.importLedger.importFailed, 'import.start')),
+    );
   };
 
   const describeMapping = (person: string): string => {

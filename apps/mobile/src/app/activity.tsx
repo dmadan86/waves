@@ -179,8 +179,8 @@ type RowContext = {
 };
 
 /** Left-to-right isolate: an amount keeps its digit order inside an Arabic line. */
-const LRI = '⁦';
-const PDI = '⁩';
+const LRI = '\u2066';
+const PDI = '\u2069';
 
 /** The tile and verb colour of each two-tone kind — the mockup's green add, purple
  *  edit, red delete, blue split. Pastel keys, so light and dark both come from the theme. */

@@ -25,7 +25,7 @@
  * is a mistake worth not making by accident.
  */
 
-import { SmsKind, SMS_LOW_CONFIDENCE, type SmsOtherReason } from '@waves/core';
+import { byCodeUnit, SmsKind, SMS_LOW_CONFIDENCE, type SmsOtherReason } from '@waves/core';
 
 import { SmsSettlement, type StoredSms } from './smsMessageTypes';
 
@@ -224,7 +224,7 @@ export function reachedReview(row: StoredSms): boolean {
 export function reasonsPresent(rows: readonly StoredSms[]): SmsOtherReason[] {
   const reasons = new Set<SmsOtherReason>();
   for (const row of rows) if (row.reason) reasons.add(row.reason);
-  return [...reasons].sort();
+  return [...reasons].sort(byCodeUnit);
 }
 
 // ──────────────────────────────────────────────────────────── totals ──

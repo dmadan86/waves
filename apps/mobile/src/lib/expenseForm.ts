@@ -120,8 +120,9 @@ export function planCollapseToOne(input: {
 }): PayerPlan | null {
   const ids = [...input.payers.keys()];
   if (ids.length <= 1) return null;
-  const biggest = ids.reduce((best, id) =>
-    (input.payers.get(id) ?? 0n) > (input.payers.get(best) ?? 0n) ? id : best,
+  const biggest = ids.reduce(
+    (best, id) => ((input.payers.get(id) ?? 0n) > (input.payers.get(best) ?? 0n) ? id : best),
+    ids[0]!,
   );
   return { selected: [biggest], current: new Map([[biggest, input.amount]]), locked: NO_LOCKS };
 }

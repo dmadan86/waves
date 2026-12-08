@@ -305,22 +305,14 @@ export function AnimatedSplash() {
       'worklet';
       if (finished) runOnJS(finish)();
     };
-    if (reduceMotion) {
-      // No drift, no draw-on, no lift: the field simply goes. A colour sliding
-      // across the screen is exactly what that setting is asking us not to do.
-      fieldOpacity.value = withTiming(
-        0,
-        { duration: LIFT_MS, easing: Easing.out(Easing.quad) },
-        done,
-      );
-    } else {
-      // A short fade, no scale: launch is asked to feel instant.
-      fieldOpacity.value = withTiming(
-        0,
-        { duration: LIFT_MS, easing: Easing.out(Easing.quad) },
-        done,
-      );
-    }
+    // A short fade, no drift, no scale: launch is asked to feel instant, and with
+    // reduce motion on the field simply goes. A colour sliding across the screen
+    // is exactly what that setting is asking us not to do.
+    fieldOpacity.value = withTiming(
+      0,
+      { duration: LIFT_MS, easing: Easing.out(Easing.quad) },
+      done,
+    );
     // Safety net: a cancelled animation never calls back, and the field would
     // stay up at zero opacity, eating every touch.
     const guard = setTimeout(finish, LIFT_MS + 600);

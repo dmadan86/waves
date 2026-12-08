@@ -17,6 +17,7 @@ import { randomUUID } from 'expo-crypto';
 import { Pressable, View } from 'react-native';
 
 import {
+  byCodeUnit,
   Frequency,
   advanceSession,
   dedupeFilled,
@@ -658,7 +659,7 @@ export function VoiceFollowUps({
   // The id is per (expense, destination, people): a changed pick after a half-done move
   // is a different entry, so the earlier one is taken back out instead of silently kept.
   const moveIdFor = (groupId: string, people: readonly string[] = []): string => {
-    const key = `${saved.id}>${groupId}>${[...people].sort().join(',')}`;
+    const key = `${saved.id}>${groupId}>${[...people].sort(byCodeUnit).join(',')}`;
     let id = moveIds.current.get(key);
     if (!id) {
       id = randomUUID();

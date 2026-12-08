@@ -38,6 +38,7 @@ import { PersonalTabHeader } from '@/components/personal/PersonalTabHeader';
 import { SummaryCard } from '@/components/standard/SummaryCard';
 
 import {
+  byCodeUnit,
   format,
   isInvestmentCategory,
   money,
@@ -542,7 +543,7 @@ function PersonalTransactionsScreenBody() {
     const now = localMonth();
     const all = new Set([now, browseMonth, ...txns.map((x) => x.date.slice(0, 7))]);
     for (let i = 1; i < 12; i++) all.add(shiftMonth(now, -i));
-    return [...all].sort().reverse();
+    return [...all].sort(byCodeUnit).reverse();
   }, [browseMonth, txns]);
 
   const roundButton = (

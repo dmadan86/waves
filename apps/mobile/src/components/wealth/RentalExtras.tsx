@@ -19,7 +19,12 @@ import Animated, {
   type EntryExitAnimationFunction,
 } from 'react-native-reanimated';
 
-import { tenancyContacts, type PersonalProperty, type PersonalTenancy } from '@waves/core';
+import {
+  byCodeUnit,
+  tenancyContacts,
+  type PersonalProperty,
+  type PersonalTenancy,
+} from '@waves/core';
 import { Button, iconSize, isRtlLayout, Row, Sheet, Text, useTheme } from '@waves/ui';
 
 import { useAttempt } from '@/lib/useAttempt';
@@ -502,7 +507,7 @@ export function DocumentsCard({
 
   const slots = slotsOf(docs, region, slotNames ? Object.keys(slotNames) : undefined);
   const filledIds = new Set(slots.filter((s) => s.docs.length > 0).map((s) => s.id));
-  const filledIdKey = [...filledIds].sort().join('\u0000');
+  const filledIdKey = [...filledIds].sort(byCodeUnit).join('\u0000');
   const newFilledIds = new Set(seenIds ? [...filledIds].filter((id) => !seenIds.has(id)) : []);
   useEffect(() => {
     if (!loaded) return;

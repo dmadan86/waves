@@ -79,6 +79,7 @@ import { personKeyOf } from '@/data/peopleBalances';
 import { GroupNotFound } from '@/components/GroupNotFound';
 import { GroupSkeleton } from '@/components/Skeletons';
 import {
+  byCodeUnit,
   balanceDirection,
   BalanceDirection,
   copyFor,
@@ -1056,7 +1057,7 @@ function LedgerGroupScreen() {
       const date = expense.currentVersion?.expense_date;
       if (date) keys.add(date.slice(0, 7));
     }
-    return [...keys].sort().reverse();
+    return [...keys].sort(byCodeUnit).reverse();
   }, [visibleExpenses]);
   // A month that no longer has any expense (deleted, or a different group) must
   // not leave the feed empty behind a pill that cannot be seen to clear.

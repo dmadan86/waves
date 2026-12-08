@@ -15,6 +15,8 @@
  * currencies).
  */
 
+import { byCodeUnit } from '@waves/core';
+
 import type { StoredSms } from './smsMessageTypes';
 
 export interface SeenBefore {
@@ -82,7 +84,7 @@ export function seenBefore(rows: readonly StoredSms[], row: StoredSms): SeenBefo
     counted += 1;
   }
 
-  const allDates = [...earlier.map((other) => other.occurredOn), row.occurredOn].sort();
+  const allDates = [...earlier.map((other) => other.occurredOn), row.occurredOn].sort(byCodeUnit);
 
   return {
     count: earlier.length,
