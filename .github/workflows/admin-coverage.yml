@@ -32,3 +32,10 @@ jobs:
           path: |
             apps/admin/coverage/
           retention-days: 14
+      - uses: codecov/codecov-action@v7
+        if: ${{ !cancelled() }}
+        with:
+          token: ${{ secrets.CODECOV_TOKEN }}
+          files: apps/admin/coverage/lcov.info
+          flags: admin
+          fail_ci_if_error: false
