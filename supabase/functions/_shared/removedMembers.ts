@@ -54,7 +54,7 @@ async function removedBeforeBill(
   if (input.participants.length === 0) return new Map();
   const { data, error } = await service
     .from('group_members')
-    .select('id, left_at, removed_at, profile_id, ghost_name, profiles(display_name)')
+    .select('id, left_at, removed_at, profile_id, ghost_name, profiles!profile_id(display_name)')
     .eq('group_id', input.groupId)
     .in('id', input.participants)
     .or('left_at.not.is.null,removed_at.not.is.null');
