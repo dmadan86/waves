@@ -12,7 +12,8 @@ const config = JSON.parse(readFileSync(join(root, 'ota-runtimes.json'), 'utf8'))
 const pkg = JSON.parse(readFileSync(join(root, 'package.json'), 'utf8')) as {
   dependencies: Record<string, string>;
 };
-const current = JSON.parse(readFileSync(join(root, 'app.json'), 'utf8')).expo.runtimeVersion as string;
+const current = JSON.parse(readFileSync(join(root, 'app.json'), 'utf8')).expo
+  .runtimeVersion as string;
 
 describe('ota-runtimes.json', () => {
   it('lists the current runtime unpinned', () => {
