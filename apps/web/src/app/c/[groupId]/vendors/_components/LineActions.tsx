@@ -7,7 +7,7 @@
  */
 import { useState } from 'react';
 
-import { MutationKind, canRemindVendorBill, type VendorLine } from '@waves/core';
+import { MutationKind, vendorRemindState, type VendorLine } from '@waves/core';
 
 import { useStrings } from '@/i18n-context';
 import { friendlyError } from '@/lib/errors';
@@ -84,7 +84,8 @@ export function LineActions({ groupId, line }: { groupId: string; line: VendorLi
       </div>
     );
 
-  const open = canRemindVendorBill(line, d.vendors.lines);
+  const remindState = vendorRemindState(line, d.vendors.lines);
+  const open = remindState === 'open';
   const button = (label: string, onClick: () => void, disabled = false) => (
     <button type="button" className="btn soft" disabled={disabled || action.busy} onClick={onClick}>
       {label}
@@ -98,7 +99,7 @@ export function LineActions({ groupId, line }: { groupId: string; line: VendorLi
       {line.kind === 'bill' && mine && line.status === 'rejected' && !line.replyNote
         ? button(s.reply, () => setSheet('reply'))
         : null}{' '}
-      {line.kind === 'bill' && line.status === 'approved' && (open || line.lastRemindedAt)
+      {remindState === 'open' || remindState === 'reminded'
         ? button(
             open ? s.remind : s.reminded,
             () => run(MutationKind.CompanyVendorEntryRemind, vendorEntryRemindPayload(line.id)),
@@ -115,6 +116,11 @@ export function LineActions({ groupId, line }: { groupId: string; line: VendorLi
           )}{' '}
           {line.disputedAt ? null : button(s.notReceived, () => setSheet('dispute'))}
         </>
+      ) : null}
+      {remindState === 'limit' ? (
+        <p className="muted" role="status">
+          {s.remindLimit}
+        </p>
       ) : null}
       {action.error ? <p className="error">{action.error}</p> : null}
     </>

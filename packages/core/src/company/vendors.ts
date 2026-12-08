@@ -171,16 +171,34 @@ export function canRemindVendorBill(
   lines: readonly VendorLine[],
   now: number = Date.now(),
 ): boolean {
+  return vendorRemindState(line, lines, now) === 'open';
+}
+
+/**
+ * Where "Remind" stands for one bill:
+ *  - `open`     it can be pressed now
+ *  - `reminded` this bill was nudged in the last 24 hours
+ *  - `limit`    the vendor used up today's nudges on other bills: say so, try tomorrow
+ *  - `none`     not a bill worth nudging (not confirmed, already paid, pending, voided)
+ */
+export type VendorRemindState = 'open' | 'reminded' | 'limit' | 'none';
+
+export function vendorRemindState(
+  line: VendorLine,
+  lines: readonly VendorLine[],
+  now: number = Date.now(),
+): VendorRemindState {
   if (line.deleted || line.kind !== 'bill' || line.status !== 'approved' || line.pending)
-    return false;
+    return 'none';
   const recent = (l: VendorLine): boolean =>
     !!l.lastRemindedAt && now - Date.parse(l.lastRemindedAt) < DAY_MS;
-  if (recent(line)) return false;
+  if (recent(line)) return 'reminded';
+  if (!openVendorBills(lines).some((b) => b.id === line.id)) return 'none';
   if (
     lines.filter((l) => l.vendorId === line.vendorId && recent(l)).length >= VENDOR_REMINDS_PER_DAY
   )
-    return false;
-  return openVendorBills(lines).some((b) => b.id === line.id);
+    return 'limit';
+  return 'open';
 }
 
 /** Confirmed bills the vendor has not been paid for yet: payments and advances cover the oldest bills first. */

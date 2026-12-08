@@ -1,6 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import {
   canRemindVendorBill,
+  vendorRemindState,
   duplicateVendorBill,
   emptyMirror,
   materialiseVendors,
@@ -224,6 +225,20 @@ describe('vendor bill details, dispute, reply and remind', () => {
     expect(canRemindVendorBill(old, [old], now)).toBe(true);
     const three = [1, 2, 3].map((n) => line({ id: `t${n}`, lastRemindedAt: hoursAgo(n) }));
     expect(canRemindVendorBill(open, [open, ...three], now)).toBe(false);
+  });
+
+  it('remind state: open, reminded, held by the daily cap, or nothing to nudge', () => {
+    const open = line({ id: 'a', amount: 100n });
+    expect(vendorRemindState(open, [open], now)).toBe('open');
+    const recent = line({ id: 'r', amount: 100n, lastRemindedAt: hoursAgo(3) });
+    expect(vendorRemindState(recent, [recent], now)).toBe('reminded');
+    const three = [1, 2, 3].map((n) => line({ id: `t${n}`, lastRemindedAt: hoursAgo(n) }));
+    // The 4th bill of the day: the cap, not "reminded", so the vendor is told to try tomorrow.
+    expect(vendorRemindState(open, [open, ...three], now)).toBe('limit');
+    // A paid bill is never "limit": there is nothing to nudge about.
+    const paid = [open, line({ kind: 'payment', amount: 100n }), ...three];
+    expect(vendorRemindState(open, paid, now)).toBe('none');
+    expect(vendorRemindState(line({ status: 'pending' }), [], now)).toBe('none');
   });
 
   it('duplicate hint: same vendor, amount and date; rejected bills and itself do not count', () => {

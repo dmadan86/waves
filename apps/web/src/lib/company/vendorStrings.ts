@@ -59,6 +59,7 @@ export const vendorStringsEn = {
   yourReply: 'Your reply',
   remind: 'Remind',
   reminded: 'Reminded',
+  remindLimit: 'Reminder limit reached for today. Try again tomorrow.',
   send: 'Send',
   history: 'History',
   pendingBills: 'Bills awaiting confirmation',
