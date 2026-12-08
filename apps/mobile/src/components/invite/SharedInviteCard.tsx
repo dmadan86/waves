@@ -218,11 +218,11 @@ export function SharedInviteCard({
 
         {/* Three promises, divided by hairlines. */}
         <View style={{ flex: 1, flexDirection: 'row', alignItems: 'center', marginTop: 4 }}>
-          <Promise icon="flash" color={YELLOW} label={strings.noApp} />
+          <PromiseLine icon="flash" color={YELLOW} label={strings.noApp} />
           <Divider />
-          <Promise icon="people" color={brand} label={strings.joinFast} />
+          <PromiseLine icon="people" color={brand} label={strings.joinFast} />
           <Divider />
-          <Promise icon="shield-checkmark" color={GREEN} label={strings.startSplitting} />
+          <PromiseLine icon="shield-checkmark" color={GREEN} label={strings.startSplitting} />
         </View>
       </View>
     </View>
@@ -233,7 +233,7 @@ function Divider() {
   return <View style={{ width: 1, height: 26, backgroundColor: '#D9D3C6' }} />;
 }
 
-function Promise({
+function PromiseLine({
   icon,
   color,
   label,

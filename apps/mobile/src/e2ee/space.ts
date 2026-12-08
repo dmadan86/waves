@@ -6,7 +6,7 @@
  * nothing but a fake mailbox between them.
  */
 
-import { e2ee, isSharedOccurrenceId } from '@waves/core';
+import { byCodeUnit, e2ee, isSharedOccurrenceId } from '@waves/core';
 
 import type { BackupCouple } from '@/lib/backup/payload';
 import type { E2eeOutboxRow, E2eeRecordRow } from '@/sync/store';
@@ -210,7 +210,7 @@ export class E2eeSpace {
     const hit = this.cache.get(groupId);
     if (hit && hit.store === store) return hit.list;
     const list: GroupRecord[] = [];
-    for (const id of Object.keys(store).sort()) {
+    for (const id of Object.keys(store).sort(byCodeUnit)) {
       const rec = store[id]!;
       if (rec.createdBy === '' || rec.kind.startsWith('_')) continue;
       const data = aliveFields(rec);

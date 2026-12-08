@@ -189,9 +189,7 @@ export function CompanyCalendarAgenda({
         }
       />
       {visible.length === 0 ? (
-        <Text tone="muted">
-          {selectedDay ? t.calendar.nothingPlanned : t.calendar.nothingPlanned}
-        </Text>
+        <Text tone="muted">{t.calendar.nothingPlanned}</Text>
       ) : (
         visible.map((item, index) => {
           const person = item.memberId

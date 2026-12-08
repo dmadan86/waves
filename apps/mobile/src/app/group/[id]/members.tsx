@@ -975,7 +975,7 @@ function AddTile({
             borderRadius: 14,
             alignItems: 'center',
             justifyContent: 'center',
-            backgroundColor: blue ? theme.color.surface : theme.color.surface,
+            backgroundColor: theme.color.surface,
           }}
         >
           <Ionicons

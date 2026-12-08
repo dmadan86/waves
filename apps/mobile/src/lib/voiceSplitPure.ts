@@ -7,6 +7,7 @@
  */
 
 import {
+  byCodeUnit,
   dropRemovedParticipants,
   formatMinorInput,
   type CurrencyCode,
@@ -206,8 +207,8 @@ export function batchPlanShape(own: readonly (DraftSplit | null)[]): {
   const every = set.length > 0 && set.length === own.length;
   const first = set[0];
   const splitSig = (item: DraftSplit): string =>
-    `${item.params.kind}|${[...item.participants].sort().join(',')}`;
-  const paySig = (item: DraftSplit): string => Object.keys(item.payers).sort().join(',');
+    `${item.params.kind}|${[...item.participants].sort(byCodeUnit).join(',')}`;
+  const paySig = (item: DraftSplit): string => Object.keys(item.payers).sort(byCodeUnit).join(',');
   return {
     none: set.length === 0,
     sameSplit: every && !!first && set.every((item) => splitSig(item) === splitSig(first)),

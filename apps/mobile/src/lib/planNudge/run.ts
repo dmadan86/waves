@@ -1,3 +1,5 @@
+import { byCodeUnit } from '@waves/core';
+
 import { localNotificationsAllowed } from '@/lib/push';
 
 import { planNudges, type PlanItem, type PlanNudgeInput } from './plan';
@@ -22,8 +24,8 @@ async function run(input: PlanRunInput): Promise<PlanItem[]> {
   ]);
   // No permission, nothing scheduled. This never asks: the soft ask does that.
   const items = permitted ? planNudges({ ...input, prefs, history }) : [];
-  const want = items.map((i) => i.id).sort();
-  if (want.join('\n') === [...pending].sort().join('\n')) return items;
+  const want = items.map((i) => i.id).sort(byCodeUnit);
+  if (want.join('\n') === [...pending].sort(byCodeUnit).join('\n')) return items;
 
   await cancelPlanNudges();
   const set = await schedulePlanNudges(

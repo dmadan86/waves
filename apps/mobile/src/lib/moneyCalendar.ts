@@ -4,6 +4,7 @@
  */
 
 import {
+  byCodeUnit,
   addPlanDays,
   minorUnitScale,
   type CurrencyCode,
@@ -141,7 +142,7 @@ export function summarizeDue(items: readonly DueItem[], dc: string) {
       count += 1;
     }
   }
-  return { total, count, others: [...others].sort() };
+  return { total, count, others: [...others].sort(byCodeUnit) };
 }
 
 export function dueTag(item: DueItem): DueTag {

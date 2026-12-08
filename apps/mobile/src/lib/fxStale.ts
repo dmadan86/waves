@@ -13,7 +13,7 @@
  * Pure and React-Native-free, so it is tested directly (test/fxStale.test.ts).
  */
 
-import type { FxRecord } from '@waves/core';
+import { byCodeUnit, type FxRecord } from '@waves/core';
 
 /**
  * Thrown by `fetchFxRate` for a stale answer, so no caller can put one on a
@@ -94,7 +94,7 @@ export function usableRate(lookup: BackfillLookup, acceptStale: boolean): FxReco
 
 /** The earliest day among the rates a run skipped, for "a rate from another day (…)". */
 export function oldestDay(days: readonly string[]): string | null {
-  return days.length ? [...days].sort()[0]! : null;
+  return days.length ? [...days].sort(byCodeUnit)[0]! : null;
 }
 
 /** What a missing-rates run had to report once it finished. */

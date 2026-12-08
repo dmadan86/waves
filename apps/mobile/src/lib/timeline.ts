@@ -19,7 +19,7 @@
  * than Friday's.
  */
 
-import type { CategoryMeta } from '@waves/core';
+import { byCodeUnit, type CategoryMeta } from '@waves/core';
 
 /** A place, as an expense stores it (A43). */
 export interface TimelinePlace {
@@ -268,7 +268,7 @@ export function clusterPins(
     const lng = members.reduce((sum, e) => sum + e.place!.lng, 0) / members.length;
     const currency = members[0]!.currency;
     const oneCurrency = members.every((e) => e.currency === currency);
-    const id = members.map((e) => e.id).sort()[0]!;
+    const id = members.map((e) => e.id).sort(byCodeUnit)[0]!;
     return {
       id,
       lat,

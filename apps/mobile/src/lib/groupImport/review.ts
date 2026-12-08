@@ -10,6 +10,7 @@
  */
 
 import {
+  byCodeUnit,
   findDuplicates,
   resolveDraft,
   type CurrencyCode,
@@ -336,7 +337,7 @@ export function buildReview(input: ReviewInput): ReviewModel {
     .filter((person) => used.has(person.name))
     .map((person) => ({ name: person.name, memberId: person.memberId }));
 
-  const sorted = [...dates].sort();
+  const sorted = [...dates].sort(byCodeUnit);
   const counts: Record<ReviewFilter, number> = {
     all: rows.length,
     attention: rows.filter((row) => row.status === 'attention').length,

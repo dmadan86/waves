@@ -268,9 +268,13 @@ function ExpenseDetailScreen() {
     // null for both "no receipt" and a transient signing failure, and a receipt
     // that was showing should not vanish just because one refresh could not sign
     // it. A first resolve starts from null, so a real absence still reads as none.
-    expenseReceiptUrl(groupId, currentExpenseId).then((url) => {
-      if (active) setReceiptUri((prev) => url ?? prev);
-    });
+    expenseReceiptUrl(groupId, currentExpenseId)
+      .then((url) => {
+        if (active) setReceiptUri((prev) => url ?? prev);
+      })
+      .catch(() => {
+        // Same as a failed signing: keep whatever was showing.
+      });
     return () => {
       active = false;
     };

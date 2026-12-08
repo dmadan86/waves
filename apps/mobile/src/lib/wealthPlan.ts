@@ -6,6 +6,7 @@
 
 import type { RentalDraft } from '@/data/personalWealth';
 import {
+  byCodeUnit,
   addPlanDays,
   monthKey,
   recentMonths,
@@ -582,11 +583,14 @@ export function tenancySpan(
 ): TenancySpan {
   const mine = rulesOfTenancy(rules, tn.id);
   const paid = paymentsOfTenancy(txns, mine).map((p) => p.date);
-  const first = [...mine.map((r) => r.anchorDate), ...paid].filter(Boolean).sort()[0] ?? '';
+  const first =
+    [...mine.map((r) => r.anchorDate), ...paid].filter(Boolean).sort(byCodeUnit)[0] ?? '';
   const start = tn.startDate || first;
   if (tn.status === 'active') return { start, end: null };
   const last =
-    [...mine.flatMap((r) => (r.endDate ? [r.endDate] : [])), ...paid].sort().reverse()[0] ?? start;
+    [...mine.flatMap((r) => (r.endDate ? [r.endDate] : [])), ...paid]
+      .sort(byCodeUnit)
+      .reverse()[0] ?? start;
   return { start, end: tn.endedOn || last };
 }
 
