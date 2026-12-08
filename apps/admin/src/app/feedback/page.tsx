@@ -1,5 +1,6 @@
-import { showTest, TestSwitch } from '@/components/TestSwitch';
-import { Badge, Card, Empty, Lede, PageHeader, Tile, type Tone } from '@/components/ui';
+import { TestSwitch, showTest } from '@/components/TestSwitch';
+import { Icon } from '@/components/icons';
+import { Badge, Card, Empty, Lede, PageHeader, Stat, type Tone } from '@/components/ui';
 import { feedback } from '@/lib/data';
 
 export const dynamic = 'force-dynamic';
@@ -11,6 +12,13 @@ const KIND_LABEL: Record<string, string> = {
   bug: 'Broken',
   idea: 'Idea',
   deletion: 'Left',
+};
+
+const KIND_ICON = {
+  general: Icon.message,
+  bug: Icon.linkBroken,
+  idea: Icon.lightbulb,
+  deletion: Icon.document,
 };
 
 /**
@@ -32,21 +40,37 @@ const TOPIC_LABEL: Record<string, string> = {
 const KIND_TONE: Record<string, Tone> = {
   general: 'neutral',
   bug: 'danger',
-  idea: 'ok',
+  idea: 'warn',
   deletion: 'accent',
 };
 
-export default async function FeedbackPage({
-  searchParams,
-}: {
-  searchParams: Promise<{ test?: string }>;
-}) {
-  const show = showTest((await searchParams).test);
-  const rows = await feedback(200, show);
-  const counts = rows.reduce<Record<string, number>>((tally, row) => {
+const PLATFORMS = ['android', 'ios', 'web'];
+const PERIODS: Record<string, string> = {
+  '7': 'Last 7 days',
+  '30': 'Last 30 days',
+  '90': 'Last 90 days',
+};
+
+type Params = { test?: string; type?: string; platform?: string; days?: string };
+
+export default async function FeedbackPage({ searchParams }: { searchParams: Promise<Params> }) {
+  const sp = await searchParams;
+  const show = showTest(sp.test);
+  const type = KINDS.find((k) => k === sp.type);
+  const platform = PLATFORMS.find((p) => p === sp.platform);
+  const days = PERIODS[sp.days ?? ''] ? Number(sp.days) : 0;
+  const since = days ? Date.now() - days * 86_400_000 : 0;
+
+  // The RPC takes no filters, so fetch the most it is asked for and narrow here.
+  const all = await feedback(500, show);
+  const inScope = all.filter(
+    (r) => (!platform || r.platform === platform) && Date.parse(r.created_at) >= since,
+  );
+  const counts = inScope.reduce<Record<string, number>>((tally, row) => {
     tally[row.kind] = (tally[row.kind] ?? 0) + 1;
     return tally;
   }, {});
+  const rows = type ? inScope.filter((r) => r.kind === type) : inScope;
 
   return (
     <main className="page">
@@ -55,7 +79,7 @@ export default async function FeedbackPage({
         title="Feedback"
         actions={
           <>
-            <span className="small muted">newest {rows.length}</span>
+            <span className="small muted">Newest {rows.length}</span>
             <TestSwitch path="/feedback" show={show} />
           </>
         }
@@ -71,53 +95,94 @@ export default async function FeedbackPage({
 
       <div className="cols-4">
         {KINDS.map((kind) => (
-          <Tile key={kind} label={KIND_LABEL[kind]!} value={counts[kind] ?? 0} />
+          <Stat
+            key={kind}
+            label={KIND_LABEL[kind]!}
+            value={String(counts[kind] ?? 0)}
+            icon={KIND_ICON[kind]}
+          />
         ))}
       </div>
 
-      <h2 className="section">Newest first</h2>
+      <form action="/feedback" className="filter-row" role="search">
+        {show ? <input type="hidden" name="test" value="show" /> : null}
+        <select name="type" defaultValue={type ?? ''} aria-label="Type">
+          <option value="">Type: All</option>
+          {KINDS.map((k) => (
+            <option key={k} value={k}>
+              {KIND_LABEL[k]}
+            </option>
+          ))}
+        </select>
+        <select name="platform" defaultValue={platform ?? ''} aria-label="Platform">
+          <option value="">Platform: All</option>
+          {PLATFORMS.map((p) => (
+            <option key={p} value={p}>
+              {p}
+            </option>
+          ))}
+        </select>
+        <span className="cal">
+          {Icon.calendar}
+          <select name="days" defaultValue={days ? String(days) : ''} aria-label="Period">
+            {Object.entries(PERIODS).map(([v, l]) => (
+              <option key={v} value={v}>
+                {l}
+              </option>
+            ))}
+            <option value="">All time</option>
+          </select>
+        </span>
+        <button type="submit" className="btn">
+          Apply
+        </button>
+      </form>
+
       <Card bare>
         {rows.length === 0 ? (
-          <Empty title="Nothing yet" migration="20260808230000_feedback_and_erasure">
-            Nobody has written in.
+          <Empty title="Nothing here" migration="20260808230000_feedback_and_erasure">
+            No feedback matches these filters.
           </Empty>
         ) : (
           <ul className="feed">
-            {rows.map((row) => (
-              <li key={row.id}>
-                <div className="meta">
-                  <Badge tone={KIND_TONE[row.kind] ?? 'neutral'}>
-                    {KIND_LABEL[row.kind] ?? row.kind}
-                  </Badge>
-                  {row.rating ? (
-                    <span aria-label={`${row.rating} out of 5`}>
-                      <span aria-hidden>{'★'.repeat(row.rating)}</span>
-                    </span>
-                  ) : null}
-                  <time dateTime={row.created_at}>
-                    {new Date(row.created_at).toLocaleString('en-IN', {
-                      dateStyle: 'medium',
-                      timeStyle: 'short',
-                    })}
-                  </time>
-                  {row.platform ? <span>{row.platform}</span> : null}
-                  {row.app_version ? <span>v{row.app_version}</span> : null}
-                  {row.country_code ? <span>{row.country_code}</span> : null}
-                  {row.locale ? <span>{row.locale}</span> : null}
-                  {row.from_deleted_account ? <span className="gone">account deleted</span> : null}
-                </div>
-                {row.topics && row.topics.length > 0 ? (
+            {rows.map((row) => {
+              const meta = [
+                new Date(row.created_at).toLocaleString('en-IN', {
+                  dateStyle: 'medium',
+                  timeStyle: 'short',
+                }),
+                row.platform,
+                row.app_version ? `v${row.app_version}` : null,
+                row.country_code,
+                row.locale,
+              ].filter(Boolean);
+              return (
+                <li key={row.id}>
                   <div className="meta">
-                    {row.topics.map((topic) => (
+                    <Badge tone={KIND_TONE[row.kind] ?? 'neutral'}>
+                      {KIND_LABEL[row.kind] ?? row.kind}
+                    </Badge>
+                    {(row.topics ?? []).map((topic) => (
                       <Badge key={topic} tone="neutral">
                         {TOPIC_LABEL[topic] ?? topic}
                       </Badge>
                     ))}
+                    {row.rating ? (
+                      <span className="stars" role="img" aria-label={`${row.rating} out of 5`}>
+                        {'★'.repeat(row.rating)}
+                      </span>
+                    ) : null}
                   </div>
-                ) : null}
-                <p>{row.message}</p>
-              </li>
-            ))}
+                  <div className="meta">
+                    <time dateTime={row.created_at}>{meta.join(' • ')}</time>
+                    {row.from_deleted_account ? (
+                      <span className="gone">• account deleted</span>
+                    ) : null}
+                  </div>
+                  <p>{row.message}</p>
+                </li>
+              );
+            })}
           </ul>
         )}
       </Card>
