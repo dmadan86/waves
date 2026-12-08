@@ -306,7 +306,7 @@ export default async function Dashboard() {
           note={
             signIns.unavailable || signIns.rows.length === 0
               ? undefined
-              : `${num(signInTotal)} sign-ins in the retained window.`
+              : `${num(signInTotal)} sign-ins, each person counted once a day.`
           }
         >
           {signIns.unavailable ? (
@@ -318,12 +318,11 @@ export default async function Dashboard() {
             </Empty>
           ) : signIns.rows.length === 0 ? (
             <Empty title="Nothing in the window">
-              Supabase prunes its auth audit log, so an empty result here means the retention window
-              has passed — not that nobody signed in.
+              No one outside the test accounts started a session in this window.
             </Empty>
           ) : (
             <Bars
-              label="Sign-ins per day"
+              label="People signing in per day"
               rows={[...signIns.rows]
                 .reverse()
                 .map((row) => ({ day: row.day, value: Number(row.sign_ins) }))}

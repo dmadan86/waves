@@ -55,7 +55,7 @@ description, a note, a display name or a payment handle.
 | `waves_admin_geo`                                     | Counts per country                                   |
 | `waves_admin_money`                                   | Volume per currency, never converted                 |
 | `waves_admin_ai_cost`                                 | The receipt pipeline's bill (ADR-008/011)            |
-| `waves_admin_logins`                                  | Sign-ins per day, while Supabase still has them      |
+| `waves_admin_logins`                                  | People who started a session, per day               |
 | `waves_admin_users`                                   | The signup directory, one page at a time             |
 | `waves_admin_flag_results`                            | People and behaviour per experiment arm              |
 | `waves_admin_campaign_*`                              | Funnel, revenue and email status per campaign        |
@@ -100,8 +100,9 @@ Two things it will not pretend to know:
 
 - **Geo is the device locale**, read at signup — not IP geolocation. A phone set
   to `en-GB` in Bengaluru counts as GB.
-- **Sign-ins come from `auth.audit_log_entries`**, which Supabase prunes. An
-  empty chart means the retention window passed, not that nobody signed in.
+- **Sign-ins are people who started a session that day** (`auth.sessions`).
+  This project never writes `auth.audit_log_entries`. Sessions removed by a
+  sign-out drop out, so the count is a floor.
   `last_sign_in_at` is deliberately unused: it is one snapshot per user, and
   grouping it by day draws a convincing chart of nothing.
 
