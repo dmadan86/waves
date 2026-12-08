@@ -61,6 +61,10 @@ on:
         description: Git ref to build from (empty = the ref this run was started on)
         type: string
         default: ''
+      runtime:
+        description: Runtime this call publishes (ota-release.yml); keeps artifacts, queues and checks per runtime
+        type: string
+        default: ''
   # Auto-publish on every merge. Left off on purpose: a merge to main would
   # reach every phone on the matching runtime version within minutes.
   # push:
@@ -70,8 +74,9 @@ on:
   #     - 'packages/**'
 
 # One publish at a time, and never cancel one halfway through its uploads.
+# Per runtime + platform: one shared group let a queued call cancel another runtime's waiting call.
 concurrency:
-  group: ota-publish
+  group: ota-publish-${{ inputs.runtime || 'direct' }}-${{ inputs.platform }}
   cancel-in-progress: false
 
 permissions:
@@ -125,7 +130,7 @@ jobs:
 
       - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
         with:
-          name: ota-dist
+          name: ota-dist-${{ inputs.runtime || 'direct' }}-${{ inputs.platform }}
           path: apps/mobile/dist
           retention-days: 1
           if-no-files-found: error
@@ -148,6 +153,7 @@ jobs:
         env:
           GH_TOKEN: ${{ github.token }}
           PLATFORM: ${{ inputs.platform }}
+          RUNTIME: ${{ inputs.runtime }}
         run: node apps/mobile/scripts/ota-compare-sources.mjs
 
   publish:
@@ -168,7 +174,7 @@ jobs:
 
       - uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
         with:
-          name: ota-dist
+          name: ota-dist-${{ inputs.runtime || 'direct' }}-${{ inputs.platform }}
           path: apps/mobile/dist
 
       # The runner's own Node; the script has no dependencies.
