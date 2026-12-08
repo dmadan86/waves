@@ -123,7 +123,7 @@ jobs:
           EXPO_PUBLIC_R2_ENABLED: 'true'
         run: |
           if [ "$PLATFORM" = "all" ]; then platforms="--platform android --platform ios"; else platforms="--platform $PLATFORM"; fi
-          npx expo export $platforms --output-dir dist
+          pnpm exec expo export $platforms --output-dir dist
           # Config and runtime versions resolved here, where node_modules exists.
           node scripts/ota-publish.mjs --prepare --platform "$PLATFORM" --channel "$OTA_CHANNEL"
           rm -f .env

@@ -135,7 +135,7 @@ jobs:
 
       - name: Prebuild the Android project
         working-directory: apps/mobile
-        run: npx expo prebuild --platform android --clean
+        run: pnpm exec expo prebuild --platform android --clean
 
       - name: Decode the upload keystore
         env:

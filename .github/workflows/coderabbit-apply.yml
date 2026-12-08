@@ -95,7 +95,7 @@ jobs:
       # persist-credentials is off so the push token never lands in
       # .git/config, where the agent — which runs with Bash — could read it.
       # The push step below supplies the token itself, after the agent is done.
-      - uses: actions/checkout@v7
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
         with:
           fetch-depth: 0
           persist-credentials: false
@@ -140,7 +140,7 @@ jobs:
             echo "No actionable CodeRabbit comments found; nothing to apply."
           fi
 
-      - uses: actions/setup-node@v7
+      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7
         if: steps.check.outputs.has_comments == 'true'
         with:
           node-version-file: .nvmrc

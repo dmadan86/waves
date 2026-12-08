@@ -14,7 +14,7 @@
 # E2E_PASSWORD (the seeder + Maestro read these).
 set -uo pipefail
 
-curl -Ls "https://get.maestro.mobile.dev" | bash
+curl -Ls --proto '=https' --proto-redir '=https' "https://get.maestro.mobile.dev" | bash
 export PATH="$PATH:$HOME/.maestro/bin"
 
 # Whole-session logcat for the artifact: the per-flow logs Maestro keeps start after launch.
