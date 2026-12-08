@@ -207,3 +207,8 @@ BEGIN
   );
 END
 $function$;
+
+REVOKE ALL ON FUNCTION public.waves_import_ledger(uuid, jsonb, jsonb, jsonb, text) FROM PUBLIC, anon;
+GRANT EXECUTE ON FUNCTION public.waves_import_ledger(uuid, jsonb, jsonb, jsonb, text) TO authenticated, service_role;
+REVOKE ALL ON FUNCTION public.waves_import_into_group(uuid, uuid, text, jsonb, jsonb, jsonb, boolean) FROM PUBLIC, anon;
+GRANT EXECUTE ON FUNCTION public.waves_import_into_group(uuid, uuid, text, jsonb, jsonb, jsonb, boolean) TO authenticated, service_role;
