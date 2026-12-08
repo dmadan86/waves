@@ -2057,6 +2057,8 @@ export interface UiStrings {
     departmentsNone: string;
     departmentOwner: string;
     departmentEmpty: string;
+    /** Remove a department that still has people: what happens to them. {name} is the department. */
+    departmentRemoveBody: PluralForms;
     workSubtitle: string;
     workSearch: string;
     workTotal: string;
@@ -11953,6 +11955,10 @@ const en: UiStrings = {
     departmentsNone: 'No departments yet',
     departmentOwner: 'Owner',
     departmentEmpty: 'No one in this department yet',
+    departmentRemoveBody: {
+      one: 'The 1 person in {name} will have no department.',
+      other: 'The {n} people in {name} will have no department.',
+    },
     workSubtitle: "Stay on top of your team's tasks and get things done.",
     workSearch: 'Search tasks, employees...',
     workTotal: 'Total tasks',
@@ -21264,6 +21270,10 @@ const ta: UiStrings = {
     departmentsNone: 'இன்னும் துறைகள் இல்லை',
     departmentOwner: 'உரிமையாளர்',
     departmentEmpty: 'இந்தத் துறையில் இன்னும் யாரும் இல்லை',
+    departmentRemoveBody: {
+      one: '{name} துறையிலுள்ள 1 நபருக்கு இனி துறை இருக்காது.',
+      other: '{name} துறையிலுள்ள {n} நபர்களுக்கு இனி துறை இருக்காது.',
+    },
     workSubtitle: 'உங்கள் குழுவின் பணிகளைக் கண்காணித்து முடிக்கவும்.',
     workSearch: 'பணிகள், பணியாளர்களைத் தேடுங்கள்...',
     workTotal: 'மொத்தப் பணிகள்',
@@ -30625,6 +30635,10 @@ const hi: UiStrings = {
     departmentsNone: 'अभी कोई विभाग नहीं',
     departmentOwner: 'मालिक',
     departmentEmpty: 'इस विभाग में अभी कोई नहीं',
+    departmentRemoveBody: {
+      one: '{name} के 1 व्यक्ति का अब कोई विभाग नहीं रहेगा।',
+      other: '{name} के {n} लोगों का अब कोई विभाग नहीं रहेगा।',
+    },
     workSubtitle: 'अपनी टीम के कामों पर नज़र रखें और उन्हें पूरा करें।',
     workSearch: 'काम और कर्मचारियों को खोजें...',
     workTotal: 'कुल काम',
@@ -39972,6 +39986,14 @@ const ar: UiStrings = {
     departmentsNone: 'لا توجد أقسام بعد',
     departmentOwner: 'المالك',
     departmentEmpty: 'لا أحد في هذا القسم بعد',
+    departmentRemoveBody: {
+      zero: 'لن يبقى لـ{n} شخص في {name} أي قسم.',
+      one: 'لن يبقى للشخص الوحيد في {name} أي قسم.',
+      two: 'لن يبقى للشخصين في {name} أي قسم.',
+      few: 'لن يبقى لـ{n} أشخاص في {name} أي قسم.',
+      many: 'لن يبقى لـ{n} شخصًا في {name} أي قسم.',
+      other: 'لن يبقى لـ{n} شخص في {name} أي قسم.',
+    },
     workSubtitle: 'تابع مهام فريقك وأنجزها.',
     workSearch: 'ابحث عن المهام والموظفين...',
     workTotal: 'إجمالي المهام',

@@ -14,7 +14,8 @@ import {
   useDepartments,
   useSetMemberDepartment,
 } from '@/data/companyDepartments';
-import { useStrings } from '@/i18n';
+import { fill, plural, useStrings } from '@/i18n';
+import { peopleByDepartment } from '@/lib/departmentPeople';
 import { useDialog } from '@/lib/dialog';
 
 /** Department picker for a member, or owner-only department management when manageOnly is set. */
@@ -38,13 +39,14 @@ export function DepartmentSheet({
   const editor = useDepartmentEditor(groupId);
   const setDepartment = useSetMemberDepartment(groupId);
   const theme = useTheme();
-  const { t } = useStrings();
+  const { t, locale } = useStrings();
   const { confirm } = useDialog();
   const [menuId, setMenuId] = useState<string | null>(null);
   const anchors = useRowAnchors<string>();
   const [editing, setEditing] = useState<{ id?: string; value: string } | null>(null);
   const [error, setError] = useState<string | null>(null);
   const canManage = view.isOwner;
+  const people = peopleByDepartment(view.members);
   const menuDepartment = departments.find((item) => item.id === menuId);
   const menuItems: OverflowMenuItem[] = menuDepartment
     ? [
@@ -61,7 +63,17 @@ export function DepartmentSheet({
             if (
               await confirm({
                 title: t.company.departmentRemove,
-                body: menuDepartment.name,
+                body:
+                  (people.get(menuDepartment.id)?.length ?? 0) > 0
+                    ? fill(
+                        plural(
+                          locale,
+                          people.get(menuDepartment.id)?.length ?? 0,
+                          t.company.departmentRemoveBody,
+                        ),
+                        { name: menuDepartment.name },
+                      )
+                    : menuDepartment.name,
                 confirmLabel: t.company.departmentRemove,
                 tone: 'danger',
               })

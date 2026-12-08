@@ -13,7 +13,7 @@ import { EmptyCard, ListRow, PlainHeader, StandardCard } from '@/components/stan
 import { MAX_DEPARTMENTS, useDepartmentEditor, useDepartments } from '@/data/companyDepartments';
 import { useCompanyEntries } from '@/data/companyEntries';
 import { displayName } from '@/data/types';
-import { plural, useStrings } from '@/i18n';
+import { fill, plural, useStrings } from '@/i18n';
 import { peopleByDepartment } from '@/lib/departmentPeople';
 import { useDialog } from '@/lib/dialog';
 import { useRowAnchors } from '@/lib/useOverflowAnchor';
@@ -34,6 +34,13 @@ export function CompanyDepartments({ groupId }: { groupId: string }) {
   const full = departments.length >= MAX_DEPARTMENTS;
   const add = () => setEditing({ value: '' });
   const menuDepartment = departments.find((d) => d.id === menuId);
+  // Say who is affected: the people in it are left with no department.
+  const removeBody = (d: { id: string; name: string }): string => {
+    const n = people.get(d.id)?.length ?? 0;
+    return n > 0
+      ? fill(plural(locale, n, t.company.departmentRemoveBody), { name: d.name })
+      : d.name;
+  };
 
   return (
     <SectionShell
@@ -137,7 +144,7 @@ export function CompanyDepartments({ groupId }: { groupId: string }) {
                     if (
                       await confirm({
                         title: t.company.departmentRemove,
-                        body: menuDepartment.name,
+                        body: removeBody(menuDepartment),
                         confirmLabel: t.company.departmentRemove,
                         tone: 'danger',
                       })
