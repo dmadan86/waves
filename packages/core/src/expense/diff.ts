@@ -21,6 +21,7 @@
 import { myStake } from '../balances/stake';
 import { cleanPayee } from './payee';
 import { payerFactsKey, type PayerRow } from './payers';
+import { byCodeUnit } from '../text/order';
 
 /** One person's side of the split: who, and what they owe of it. */
 export interface ShareRow {
@@ -239,7 +240,7 @@ export type ExpenseChange =
 function memberKey(rows: readonly { readonly member_id: string }[]): string {
   return rows
     .map((row) => row.member_id)
-    .sort()
+    .sort(byCodeUnit)
     .join(',');
 }
 
@@ -256,7 +257,7 @@ function memberKey(rows: readonly { readonly member_id: string }[]): string {
 function shareFactsKey(rows: readonly ShareRow[]): string {
   return rows
     .map((row) => `${row.member_id}:${row.amount}`)
-    .sort()
+    .sort(byCodeUnit)
     .join(',');
 }
 

@@ -21,6 +21,7 @@
 
 import { compareHlc } from './hlc';
 import { parseHlc } from './hlc';
+import { byCodeUnit } from '../text/order';
 
 export type Field = readonly [value: unknown, hlc: string];
 
@@ -529,7 +530,7 @@ export function materialise(rec: RecordState): Record<string, unknown> | null {
 
 export function materialiseAll(store: Store): Record<string, unknown>[] {
   return Object.keys(store)
-    .sort()
+    .sort(byCodeUnit)
     .map((id) => store[id]!)
     .map(materialise)
     .filter((r): r is Record<string, unknown> => r !== null);

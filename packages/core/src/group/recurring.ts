@@ -28,6 +28,7 @@ import type {
 } from '../sync/protocol';
 import { Frequency, frequencyOf, scheduleFor } from '../personal/frequency';
 import type { SplitParams } from '../split/types';
+import { byCodeUnit } from '../text/order';
 
 export type GroupRecurringStatus = 'active' | 'paused' | 'stopped';
 
@@ -356,7 +357,7 @@ export function rescalePayers(
     out[id] = (value * amount) / old;
     given += out[id]!;
   }
-  const largest = entries.reduce((a, b) => (b[1] > a[1] ? b : a))[0];
+  const largest = entries.reduce((a, b) => (b[1] > a[1] ? b : a), entries[0]!)[0];
   out[largest] = out[largest]! + (amount - given);
   return out;
 }
@@ -426,7 +427,7 @@ export function recurringEditProblem(edit: GroupRecurringFullEdit): RecurringEdi
 }
 
 const sameSet = (a: readonly string[], b: readonly string[]): boolean =>
-  a.length === b.length && [...a].sort().join('|') === [...b].sort().join('|');
+  a.length === b.length && [...a].sort(byCodeUnit).join('|') === [...b].sort(byCodeUnit).join('|');
 
 const sameMoney = (
   a: Readonly<Record<string, bigint>>,

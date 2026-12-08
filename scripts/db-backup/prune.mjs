@@ -3,6 +3,9 @@
 // Keys look like db/<tier>/YYYY-MM-DD/<file>. Per tier we keep the newest N
 // dates (all files of a kept date stay) and delete every file of older dates.
 // Anything that does not match the pattern is left alone.
+// Byte order: ISO dates and object keys, the same order on every machine.
+const byCodeUnit = (a, b) => (a < b ? -1 : Number(a > b));
+
 export const KEEP = { daily: 14, weekly: 8, monthly: 12 };
 
 export function select(keys, keep = KEEP) {
@@ -14,10 +17,10 @@ export function select(keys, keep = KEEP) {
   }
   const doomed = [];
   for (const [tier, dates] of Object.entries(byTier)) {
-    const old = Object.keys(dates).sort().reverse().slice(keep[tier]);
+    const old = Object.keys(dates).sort(byCodeUnit).reverse().slice(keep[tier]);
     for (const d of old) doomed.push(...dates[d]);
   }
-  return doomed.sort();
+  return doomed.sort(byCodeUnit);
 }
 
 if (import.meta.url === `file://${process.argv[1]}`) {

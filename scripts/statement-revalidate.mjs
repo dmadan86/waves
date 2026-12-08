@@ -53,6 +53,7 @@ async function fetchText(url) {
   return response.text();
 }
 
+const byCodeUnit = (a, b) => (a < b ? -1 : Number(a > b));
 const normalise = (text) => text.replace(/\r\n?/g, '\n').replace(/\n+$/, '');
 const lines = (text) => normalise(text).split('\n');
 
@@ -92,7 +93,7 @@ function compare(ours, theirs) {
       notes.push(`column count ${a.cells.length} -> ${b.cells.length}`);
     else if (a.cells.join('|').toLowerCase() === b.cells.join('|').toLowerCase())
       notes.push('header case or spacing changed');
-    else if ([...a.cells].sort().join('|') === [...b.cells].sort().join('|'))
+    else if ([...a.cells].sort(byCodeUnit).join('|') === [...b.cells].sort(byCodeUnit).join('|'))
       notes.push('column order changed');
     else notes.push(`header changed: "${a.line}" -> "${b.line}"`);
   } else if ((a === null) !== (b === null)) notes.push('header row appeared or disappeared');

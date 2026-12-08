@@ -626,8 +626,9 @@ function prepare(raw: string): string {
     (digits, offset: number, source: string) => {
       const before = source.slice(Math.max(0, offset - 16), offset);
       const after = source.slice(offset + digits.length, offset + digits.length + 16);
-      return /[₹$€£]|\b(?:rupees?|rs|inr|dollars?|usd|euros?|eur|pounds?|gbp)\s*$/i.test(before) ||
-        /^\s*(?:rupees?|rs|inr|dollars?|usd|euros?|eur|pounds?|gbp)\b/i.test(after)
+      return /[₹$€£]|(?:\b(?:rupees?|rs|inr|dollars?|usd|euros?|eur|pounds?|gbp)\s*$)/i.test(
+        before,
+      ) || /^\s*(?:rupees?|rs|inr|dollars?|usd|euros?|eur|pounds?|gbp)\b/i.test(after)
         ? digits
         : '';
     },

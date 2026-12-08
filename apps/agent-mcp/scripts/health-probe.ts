@@ -69,10 +69,18 @@ const DOWN_STATUS = new Set([502, 503, 504, 546]);
 const DOWN_CODE = /BOOT_ERROR|WORKER_ERROR|WORKER_LIMIT|Function failed to start/i;
 
 const failures: string[] = [];
-const log = (line: string) => console.log(line);
+/**
+ * One printable line. Failure lines carry response bodies and error messages
+ * from the endpoints under test; a newline in one could start a forged log
+ * line or a `::workflow-command::` in the Actions log and step summary.
+ */
+// eslint-disable-next-line no-control-regex
+const oneLine = (text: string): string => text.replace(/[\u0000-\u001f\u007f\u2028\u2029]+/g, ' ');
+const log = (line: string) => console.log(oneLine(line));
 const fail = (line: string) => {
-  failures.push(line);
-  console.error(`FAIL ${line}`);
+  const safe = oneLine(line);
+  failures.push(safe);
+  console.error(`FAIL ${safe}`);
 };
 
 async function bootCheck(): Promise<void> {

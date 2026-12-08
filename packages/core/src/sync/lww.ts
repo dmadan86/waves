@@ -74,6 +74,8 @@
  * is what makes the skew handling testable rather than a hope.
  */
 
+import { byCodeUnit } from '../text/order';
+
 /** Where the per-field stamps live inside a record's `data` blob. */
 export const FIELD_META_KEY = '_meta';
 
@@ -180,7 +182,7 @@ function canonical(value: unknown): string {
   if (Array.isArray(value)) return `a:[${value.map(canonical).join(',')}]`;
   if (isPlainObject(value)) {
     const parts = Object.keys(value)
-      .sort()
+      .sort(byCodeUnit)
       .map((key) => `${key}=${canonical(value[key])}`);
     return `o:{${parts.join(',')}}`;
   }
@@ -571,7 +573,7 @@ function strings(value: unknown): readonly string[] {
 }
 
 function canonicalise(items: readonly string[]): readonly string[] {
-  return [...new Set(items)].sort();
+  return [...new Set(items)].sort(byCodeUnit);
 }
 
 /** Add an element. Adding something already removed is accepted and changes

@@ -5,6 +5,7 @@ import { unitMembers, unitNetBalances, unitOf, type GroupUnits } from '../group/
 import type { Transfer } from '../simplify';
 import { formatMinor } from './pdf';
 import { exportDescription, wrapText } from './ledger';
+import { byCodeUnit } from '../text/order';
 
 export interface FamilyStatementExpense extends ExpenseSnapshot {
   readonly description: string;
@@ -64,7 +65,7 @@ export function familyStatement(
       .filter(([, unitMap]) => (unitMap.get(unitId) ?? 0n) !== 0n)
       .map(([currency]) => currency),
   ]);
-  const totals = [...currencies].sort().map((currency) => ({
+  const totals = [...currencies].sort(byCodeUnit).map((currency) => ({
     currency,
     paid: lines
       .filter((line) => line.currency === currency)

@@ -22,6 +22,7 @@
  */
 
 import type { CurrencyCode } from '../money/currency';
+import { byCodeUnit } from '../text/order';
 
 /** A plan item: something somebody intends to do, and what they think it costs. */
 export interface PlanItem {
@@ -124,7 +125,7 @@ export function buildTimeline(input: {
   const plannedTotal: Record<string, bigint> = {};
   const spentTotal: Record<string, bigint> = {};
 
-  const days = [...dayKeys].sort().map((day) => {
+  const days = [...dayKeys].sort(byCodeUnit).map((day) => {
     const items = input.items
       .filter((item) => item.day === day)
       .sort(

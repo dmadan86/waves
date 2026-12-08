@@ -399,9 +399,9 @@ function readRows(
       amount = readAmount(cells[columns.amount], currency);
       const mark =
         `${cells[columns.drcr ?? -1] ?? ''} ${cells[columns.amount] ?? ''}`.toLowerCase();
-      direction = /\b(?:cr|c)\b|cr\.?$/.test(mark)
+      direction = /\b(?:cr|c)\b|(?:cr\.?$)/.test(mark)
         ? 'credit'
-        : /\b(?:dr|d)\b|dr\.?$/.test(mark)
+        : /\b(?:dr|d)\b|(?:dr\.?$)/.test(mark)
           ? 'debit'
           : null;
     } else if (debit !== null && debit > 0n) {
