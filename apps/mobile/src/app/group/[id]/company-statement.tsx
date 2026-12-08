@@ -246,6 +246,7 @@ export default function CompanyStatementScreen() {
               {
                 icon: 'trash-outline' as const,
                 label: t.company.deleteEmployee,
+                tone: 'danger' as const,
                 disabled: history,
                 ...(history ? { hint: t.company.deleteHasHistory } : null),
                 onPress: () => void confirmDelete(),

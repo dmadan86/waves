@@ -296,7 +296,9 @@ export function OverviewTab({
   });
   const amount = format(money(dueTotal, currency as CurrencyCode), { locale });
   const brand = theme.color.brand;
-  const three = width >= 390 && fontScale <= 1.15;
+  // Three tiles in a row only where their labels fit: at phone widths (390-430dp)
+  // "Attendance (Dec)", "Amount to pay" and "0 expenses pending" were all cut off.
+  const three = width >= 480 && fontScale <= 1.15;
   const attendanceTile = showAttendance ? (
     <StatTile
       icon="calendar"
