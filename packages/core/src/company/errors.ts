@@ -115,6 +115,8 @@ export const COMPANY_ERRORS: Readonly<Record<string, CompanyErrorInfo>> = {
   LAST_OWNER: PERMISSION,
   NEEDS_SECOND_OWNER: E('secondOwner'),
   SECOND_OWNER_REQUIRED: E('secondOwner'),
+  // Deleting the account of a company's last owner while others are still in it.
+  LAST_OWNER_COMPANY: E('secondOwner'),
   // A lost session is the app's to handle (sign in again), not a sentence about the change.
   NOT_SIGNED_IN: E('permission'),
   NOT_AUTHENTICATED: E('permission'),

@@ -2455,6 +2455,15 @@ export async function deleteMyAccount(
   return (data ?? {}) as { memberships_anonymised?: number };
 }
 
+/** The company id from a LAST_OWNER_COMPANY refusal, or null for any other error. */
+export function lastOwnerCompany(caught: unknown): string | null {
+  const message =
+    typeof (caught as { message?: unknown } | null)?.message === 'string'
+      ? (caught as { message: string }).message
+      : '';
+  return /LAST_OWNER_COMPANY:\s*([0-9a-f-]{36})/i.exec(message)?.[1] ?? null;
+}
+
 // ─────────────────────────────────────────────────────────────── devices ──
 
 /**

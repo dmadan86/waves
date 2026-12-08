@@ -1813,3 +1813,15 @@ describe('re-exports', () => {
     expect(typeof api.groupJoinLink).toBe('function');
   });
 });
+
+describe('lastOwnerCompany', () => {
+  const id = '1b2c3d4e-0000-4000-8000-00000000abcd';
+  it('reads the company id from the edge refusal, with or without the code prefix', () => {
+    expect(api.lastOwnerCompany(new Error(`LAST_OWNER_COMPANY: ${id}`))).toBe(id);
+    expect(api.lastOwnerCompany(new Error(`ERASE_FAILED: LAST_OWNER_COMPANY: ${id}`))).toBe(id);
+  });
+  it('is null for any other failure', () => {
+    expect(api.lastOwnerCompany(new Error('ERASE_FAILED: boom'))).toBeNull();
+    expect(api.lastOwnerCompany(null)).toBeNull();
+  });
+});
