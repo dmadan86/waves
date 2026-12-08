@@ -247,7 +247,7 @@ export function useCompanyView(groupId: string): CompanyView {
     name: group?.name ?? '',
     approvalsEnabled,
     policies: parseCompanyPolicies(group?.company_policies),
-    gstEnabled: gstFieldsApply(group?.country_code, currency),
+    gstEnabled: gstFieldsApply(currency),
     needsOtherOwner,
     canApprove,
     receiptEntryIds,

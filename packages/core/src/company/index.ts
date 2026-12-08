@@ -365,9 +365,14 @@ export function gstFromInclusive(totalMinor: bigint, rateBps: number): bigint {
   return (2n * totalMinor * rate + (10000n + rate)) / (2n * (10000n + rate));
 }
 
-/** GST fields apply to India-based companies working in rupees. */
-export function gstFieldsApply(country: string | null | undefined, currency: string): boolean {
-  return currency === 'INR' && country === 'IN';
+/**
+ * GST fields apply to a business that works in rupees: GST amounts are rupees, and
+ * the business's own currency decides, not country_code (the region of the phone it
+ * was created on). The server's entry guard allows an INR expense in a business that
+ * is Indian or works in INR, so an Indian business in another currency stays off here.
+ */
+export function gstFieldsApply(currency: string): boolean {
+  return currency === 'INR';
 }
 
 /** GST included in counted expenses in a period (each claim once, reimbursed ones too). */

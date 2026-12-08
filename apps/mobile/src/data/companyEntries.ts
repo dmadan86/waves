@@ -306,7 +306,7 @@ export function useCompanyEntries(groupId: string): CompanyView {
   );
   const suspended = group.data?.suspended_at != null || group.data?.slot_lapsed_at != null;
   const name = group.data?.name ?? '';
-  const gstEnabled = gstFieldsApply(group.data?.country_code, currency);
+  const gstEnabled = gstFieldsApply(currency);
   const ready = hydrated && deferredLoaded && group.data !== null && group.data !== undefined;
   const defaultRateMinor = useMemo(() => (defaultRate ? BigInt(defaultRate) : null), [defaultRate]);
   const defaultMileageRateMinor = useMemo(
