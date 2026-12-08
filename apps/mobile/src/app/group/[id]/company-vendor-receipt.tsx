@@ -125,7 +125,7 @@ export default function CompanyVendorReceiptScreen() {
           </StandardCard>
           <Button
             fullWidth
-            label={fill(s.openInVendor, { name: vendor.name })}
+            label={s.openVendorLedger}
             onPress={() => router.replace(`/group/${id}/company-vendor?vendorId=${vendor.id}`)}
           />
           <Button
@@ -133,17 +133,10 @@ export default function CompanyVendorReceiptScreen() {
             label={s.entryDetails}
             onPress={() => router.push(`/group/${id}/company-vendor-line?entryId=${line.id}`)}
           />
-          <View style={{ flexDirection: 'row', gap: theme.spacing.sm }}>
-            <Button
-              label={s.downloadPdf}
-              variant="brand"
-              style={{ flex: 1 }}
-              onPress={() => void share()}
-            />
-            {vendor.phone ? (
-              <Button label={s.shareWhatsapp} style={{ flex: 1 }} onPress={whatsapp} />
-            ) : null}
-          </View>
+          {/* One per line: side by side, half the width cut "Share on WhatsApp" to
+              "Share on What…" (and longer still in Tamil). */}
+          <Button label={s.downloadPdf} variant="brand" fullWidth onPress={() => void share()} />
+          {vendor.phone ? <Button label={s.shareWhatsapp} fullWidth onPress={whatsapp} /> : null}
           {error ? (
             <Text variant="caption" tone="negative">
               {s.pdfFailed}
