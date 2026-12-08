@@ -108,9 +108,18 @@ jobs:
         env:
           OTA_PUBLIC_ENV: ${{ secrets.OTA_PUBLIC_ENV }}
           PLIST_B64: ${{ secrets.GOOGLE_SERVICE_INFO_PLIST_B64 }}
+        # `eas build --local` copies only git-tracked files into its build dir, so
+        # git-ignored .env / GoogleService-Info.plist would be left behind. Hand
+        # both over as environment variables instead (app.config.ts reads
+        # GOOGLE_SERVICES_INFO_PLIST; EXPO_PUBLIC_* are inlined at bundle time).
         run: |
-          if [ -n "$OTA_PUBLIC_ENV" ]; then printf '%s\n' "$OTA_PUBLIC_ENV" > .env; fi
-          if [ -n "$PLIST_B64" ]; then printf '%s' "$PLIST_B64" | base64 -d > GoogleService-Info.plist; fi
+          if [ -n "$OTA_PUBLIC_ENV" ]; then
+            printf '%s\n' "$OTA_PUBLIC_ENV" | grep -E '^EXPO_PUBLIC_[A-Z0-9_]+=' >> "$GITHUB_ENV"
+          fi
+          if [ -n "$PLIST_B64" ]; then
+            printf '%s' "$PLIST_B64" | base64 -d > "$RUNNER_TEMP/GoogleService-Info.plist"
+            echo "GOOGLE_SERVICES_INFO_PLIST=$RUNNER_TEMP/GoogleService-Info.plist" >> "$GITHUB_ENV"
+          fi
 
       - name: Build IPA
         env:
@@ -145,4 +154,4 @@ jobs:
       - name: Scrub secrets
         if: ${{ always() }}
         working-directory: .
-        run: rm -f apps/mobile/.env apps/mobile/GoogleService-Info.plist
+        run: rm -f apps/mobile/.env apps/mobile/GoogleService-Info.plist "$RUNNER_TEMP/GoogleService-Info.plist"
