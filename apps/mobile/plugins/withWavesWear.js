@@ -101,10 +101,11 @@ android {
     defaultConfig {
         applicationId "${APPLICATION_ID}"
         minSdkVersion 30
-        // Wear OS 5+ denies the reduce_motion setting to apps targeting 35+;
-        // wear-compose 1.4.0 crashed on launch with a SecurityException, 1.4.1+
-        // catches it. Play requires 35. Verified on a Wear OS 5 emulator.
-        targetSdkVersion 35
+        // Pinned to 34, not the app's target: Wear OS 5 (API 35+) makes the
+        // reduce_motion setting that wear-compose-navigation reads readable only
+        // to apps targeting <= 34, so a higher target crashes on launch with a
+        // SecurityException. Verified on a Wear OS 5 emulator.
+        targetSdkVersion 34
         versionCode ${versionCode}
         versionName "${versionName}"
     }
@@ -151,24 +152,14 @@ android {
     }
 }
 
-// The watch uses the phone's launcher icon. Copied at build time, not prebuild, because
-// Expo writes the phone's mipmaps in its own mod, which may run after this plugin's.
-def phoneIconsDir = layout.buildDirectory.dir("generated/waves-phone-icons")
-def copyPhoneIcons = tasks.register("copyPhoneIcons", Copy) {
-    from("../app/src/main/res") { include "mipmap-*/ic_launcher*" }
-    into(phoneIconsDir)
-}
-android.sourceSets.main.res.srcDir(phoneIconsDir)
-preBuild.dependsOn(copyPhoneIcons)
-
 dependencies {
     implementation platform("androidx.compose:compose-bom:2024.09.00")
     implementation "androidx.compose.runtime:runtime"
     implementation "androidx.compose.foundation:foundation"
     implementation "androidx.activity:activity-compose:1.9.2"
-    implementation "androidx.wear.compose:compose-material:1.4.1"
-    implementation "androidx.wear.compose:compose-foundation:1.4.1"
-    implementation "androidx.wear.compose:compose-navigation:1.4.1"
+    implementation "androidx.wear.compose:compose-material:1.4.0"
+    implementation "androidx.wear.compose:compose-foundation:1.4.0"
+    implementation "androidx.wear.compose:compose-navigation:1.4.0"
     implementation "org.jetbrains.kotlinx:kotlinx-coroutines-android:1.8.1"
     implementation "com.google.android.gms:play-services-wearable:18.2.0"
 }
@@ -178,11 +169,10 @@ const manifest = `<?xml version="1.0" encoding="utf-8"?>
 <manifest xmlns:android="http://schemas.android.com/apk/res/android">
 
     <uses-feature android:name="android.hardware.type.watch" />
+    <uses-permission android:name="android.permission.WAKE_LOCK" />
 
     <application
         android:allowBackup="false"
-        android:icon="@mipmap/ic_launcher"
-        android:roundIcon="@mipmap/ic_launcher_round"
         android:label="Waves"
         android:supportsRtl="true"
         android:theme="@android:style/Theme.DeviceDefault">
@@ -237,11 +227,6 @@ data class RecentItem(
     val subtitle: String,
     val amountText: String,
     val whenText: String,
-    /** Set when Quick add can add this expense again in one tap. */
-    val repeatNote: String = "",
-    val repeatAmount: Long? = null,
-    val repeatCurrency: String? = null,
-    val repeatCategory: String? = null,
 )
 
 /**
@@ -270,10 +255,7 @@ object WearRelay {
     private val _phoneConnected = MutableStateFlow<Boolean?>(null)
     val phoneConnected: StateFlow<Boolean?> = _phoneConnected
 
-    // How many are saved on the wrist, so a queued expense is never mistaken for a sent one.
-    private const val WAITING_SUFFIX = " saved here. Sends when your phone connects."
-    private fun waitingText(count: Int) =
-        (if (count == 1) "1 expense" else count.toString() + " expenses") + WAITING_SUFFIX
+    private const val NOT_CONNECTED = "Phone not connected. Saved here, will send when it is."
     private const val REFUSED = "Your phone couldn't add that. Open Waves to check."
 
     // Expenses outlive the screen that made them, so sending is not tied to a composition.
@@ -300,10 +282,6 @@ object WearRelay {
                             it.optString("subtitle"),
                             it.optString("amountText"),
                             it.optString("whenText"),
-                            it.optString("repeatNote"),
-                            it.optString("repeatAmount").toLongOrNull(),
-                            it.optString("repeatCurrency").ifEmpty { null },
-                            it.optString("repeatCategory").ifEmpty { null },
                         )
                     )
                 }
@@ -362,8 +340,8 @@ object WearRelay {
             val arr = loadPending(context)
             arr.put(message)
             prefs(context).edit().putString("pending", arr.toString()).commit()
-            _status.value = waitingText(arr.length())
         }
+        _status.value = NOT_CONNECTED
     }
 
     /**
@@ -383,8 +361,8 @@ object WearRelay {
                 remaining.put(item)
             }
             prefs(context).edit().putString("pending", remaining.toString()).commit()
-            if (remaining.length() > 0) _status.value = waitingText(remaining.length())
-            else if (_status.value?.endsWith(WAITING_SUFFIX) == true) _status.value = null
+            if (remaining.length() > 0) _status.value = NOT_CONNECTED
+            else if (_status.value == NOT_CONNECTED) _status.value = null
         }
     }
 
@@ -406,17 +384,14 @@ object WearRelay {
     }
 
     /** \`amount\` is whole units as dialled; the phone scales it to the currency's minor units. */
-    fun quickAdd(context: Context, amount: Long, currency: String, note: String, category: String? = null) {
+    fun quickAdd(context: Context, amount: Long, currency: String, note: String) {
         enqueue(
             context,
             // A stable id per intent so a transport retry is idempotent on the phone.
             JSONObject().put("t", "quickAdd").put("version", RELAY_VERSION)
                 .put("id", UUID.randomUUID().toString())
                 .put("amount", amount.toString())
-                .put("currency", currency).put("note", note)
-                .apply { if (category != null) put("category", category) }
-                // The wearer's day: a queued add can reach the phone days later.
-                .put("on", java.time.LocalDate.now().toString()),
+                .put("currency", currency).put("note", note),
         )
         flushAsync(context)
     }
@@ -425,8 +400,7 @@ object WearRelay {
         enqueue(
             context,
             JSONObject().put("t", "voiceAdd").put("version", RELAY_VERSION)
-                .put("id", UUID.randomUUID().toString()).put("transcript", transcript)
-                .put("on", java.time.LocalDate.now().toString()),
+                .put("id", UUID.randomUUID().toString()).put("transcript", transcript),
         )
         flushAsync(context)
     }
@@ -452,7 +426,6 @@ class PhoneListenerService : WearableListenerService() {
 const mainActivityKt = `package ${WEAR_PACKAGE}
 
 import android.app.Activity
-import android.content.ActivityNotFoundException
 import android.content.Intent
 import android.os.Bundle
 import android.speech.RecognizerIntent
@@ -460,48 +433,31 @@ import androidx.activity.ComponentActivity
 import androidx.activity.compose.setContent
 import androidx.activity.result.contract.ActivityResultContracts
 import androidx.compose.foundation.layout.Arrangement
-import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
-import androidx.compose.foundation.layout.size
 import androidx.compose.runtime.Composable
-import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.setValue
-import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.graphics.Color
-import androidx.compose.ui.res.painterResource
-import androidx.compose.ui.focus.FocusRequester
-import androidx.compose.ui.focus.focusRequester
-import androidx.compose.foundation.focusable
-import androidx.compose.ui.input.rotary.onRotaryScrollEvent
-import androidx.wear.compose.material.Icon
 import androidx.compose.ui.platform.LocalContext
-import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
 import androidx.navigation.NavHostController
-import androidx.wear.compose.foundation.lazy.AutoCenteringParams
-import androidx.wear.compose.foundation.lazy.ScalingLazyColumn
-import androidx.wear.compose.foundation.lazy.ScalingLazyListScope
-import androidx.wear.compose.foundation.lazy.items
-import androidx.wear.compose.foundation.lazy.rememberScalingLazyListState
 import androidx.wear.compose.material.Button
-import androidx.wear.compose.material.ButtonDefaults
 import androidx.wear.compose.material.Chip
 import androidx.wear.compose.material.ChipDefaults
 import androidx.wear.compose.material.MaterialTheme
-import androidx.wear.compose.material.PositionIndicator
-import androidx.wear.compose.material.Scaffold
+import androidx.wear.compose.material.Stepper
+import androidx.wear.compose.material.StepperDefaults
 import androidx.wear.compose.material.Text
-import androidx.wear.compose.material.TimeText
+import androidx.wear.compose.foundation.lazy.ScalingLazyColumn
+import androidx.wear.compose.foundation.lazy.items
 import androidx.wear.compose.navigation.SwipeDismissableNavHost
 import androidx.wear.compose.navigation.composable
 import androidx.wear.compose.navigation.rememberSwipeDismissableNavController
@@ -516,8 +472,7 @@ class MainActivity : ComponentActivity() {
 @Composable
 fun WearApp() {
     val nav: NavHostController = rememberSwipeDismissableNavController()
-    // Waves brand blue (#0A66C2), same as the Apple Watch app; filled chips and buttons use it.
-    MaterialTheme(colors = MaterialTheme.colors.copy(primary = Color(0xFF0A66C2), onPrimary = Color.White)) {
+    MaterialTheme {
         SwipeDismissableNavHost(navController = nav, startDestination = "home") {
             composable("home") { HomeScreen(nav) }
             composable("add") { QuickAddScreen(nav) }
@@ -526,29 +481,10 @@ fun WearApp() {
     }
 }
 
-/** The standard Wear list screen: clock on top, scroll indicator, item 1 starts centred.
- *  The horizontal inset keeps chips inside round screens down to 192dp. */
-@Composable
-fun WearList(content: ScalingLazyListScope.() -> Unit) {
-    val state = rememberScalingLazyListState()
-    Scaffold(
-        timeText = { TimeText() },
-        positionIndicator = { PositionIndicator(scalingLazyListState = state) },
-    ) {
-        ScalingLazyColumn(
-            modifier = Modifier.fillMaxSize().padding(horizontal = 10.dp),
-            state = state,
-            autoCentering = AutoCenteringParams(),
-            content = content,
-        )
-    }
-}
-
 @Composable
 fun HomeScreen(nav: NavHostController) {
     val context = LocalContext.current
     val scope = rememberCoroutineScope()
-    var voiceError by remember { mutableStateOf<String?>(null) }
 
     val voiceLauncher = androidx.activity.compose.rememberLauncherForActivityResult(
         ActivityResultContracts.StartActivityForResult()
@@ -565,22 +501,17 @@ fun HomeScreen(nav: NavHostController) {
 
     val status by WearRelay.status.collectAsState()
     // Anything saved while the phone was away goes out as soon as the app opens.
-    LaunchedEffect(Unit) {
+    androidx.compose.runtime.LaunchedEffect(Unit) {
         kotlinx.coroutines.withContext(kotlinx.coroutines.Dispatchers.IO) { WearRelay.flush(context) }
     }
 
-    WearList {
-        item { Text("Waves", style = MaterialTheme.typography.title3, color = Color(0xFF5AA9F5)) }
-        (voiceError ?: status)?.let { message ->
-            item {
-                Text(message, color = MaterialTheme.colors.error, textAlign = TextAlign.Center)
-            }
-        }
+    ScalingLazyColumn(modifier = Modifier.fillMaxSize()) {
+        item { Text("Waves") }
+        status?.let { message -> item { Text(message, color = MaterialTheme.colors.error) } }
         item {
             Chip(
                 modifier = Modifier.fillMaxWidth(),
-                label = { Text("Speak an expense") },
-                icon = { Icon(painterResource(android.R.drawable.ic_btn_speak_now), contentDescription = null) },
+                label = { Text("Speak") },
                 onClick = {
                     val intent = Intent(RecognizerIntent.ACTION_RECOGNIZE_SPEECH).apply {
                         putExtra(
@@ -589,13 +520,7 @@ fun HomeScreen(nav: NavHostController) {
                         )
                         putExtra(RecognizerIntent.EXTRA_PROMPT, "Say what you spent")
                     }
-                    // Some watches (and emulators) ship without a speech recogniser.
-                    voiceError = try {
-                        voiceLauncher.launch(intent)
-                        null
-                    } catch (e: ActivityNotFoundException) {
-                        "Voice not available on this watch"
-                    }
+                    voiceLauncher.launch(intent)
                 },
                 colors = ChipDefaults.primaryChipColors(),
             )
@@ -603,8 +528,7 @@ fun HomeScreen(nav: NavHostController) {
         item {
             Chip(
                 modifier = Modifier.fillMaxWidth(),
-                label = { Text("Quick add") },
-                icon = { Icon(painterResource(android.R.drawable.ic_input_add), contentDescription = null, tint = Color(0xFF5AA9F5)) },
+                label = { Text("Add") },
                 onClick = { nav.navigate("add") },
                 colors = ChipDefaults.secondaryChipColors(),
             )
@@ -613,7 +537,6 @@ fun HomeScreen(nav: NavHostController) {
             Chip(
                 modifier = Modifier.fillMaxWidth(),
                 label = { Text("Recent") },
-                icon = { Icon(painterResource(android.R.drawable.ic_menu_recent_history), contentDescription = null, tint = Color(0xFF5AA9F5)) },
                 onClick = {
                     WearRelay.requestRecent(context, scope)
                     nav.navigate("recent")
@@ -624,157 +547,46 @@ fun HomeScreen(nav: NavHostController) {
     }
 }
 
-/** The four categories Quick add offers: the app's built-in keys, a label and an emoji. */
-val QUICK_CATEGORIES = listOf(
-    Triple("food", "Food", "🍽"),
-    Triple("groceries", "Groceries", "🛒"),
-    Triple("travel", "Travel", "🚕"),
-    Triple("shopping", "Shopping", "🛍"),
-)
-
-fun quickEmoji(key: String?): String = QUICK_CATEGORIES.firstOrNull { it.first == key }?.third ?: "🧾"
-
-/** Quick add is one flow: repeat a recent spend, or pick a category and then an amount. */
 @Composable
 fun QuickAddScreen(nav: NavHostController) {
     val context = LocalContext.current
     val currency by WearRelay.currency.collectAsState()
-    val recent by WearRelay.recent.collectAsState()
-    val repeats = remember(recent) {
-        recent.filter { it.repeatAmount != null && it.repeatNote.isNotEmpty() }
-            .distinctBy { it.repeatNote + "|" + it.repeatAmount }.take(4)
-    }
-    // Ask the phone for recent spends: Quick add may be the first screen opened.
-    val scope = rememberCoroutineScope()
-    LaunchedEffect(Unit) { WearRelay.requestRecent(context, scope) }
-    // "pick" | "category" | "amount"; until one is chosen it follows the list, so
-    // repeats arriving late still show — with nothing to repeat, start at category.
-    var chosen by remember { mutableStateOf<String?>(null) }
-    val step = chosen ?: if (repeats.isEmpty()) "category" else "pick"
-    var category by remember { mutableStateOf<Triple<String, String, String>?>(null) }
-    // Whole units; the phone converts to the currency's minor units.
+    // Whole units on the crown/stepper; the phone converts to the currency's minor units.
     var amount by remember { mutableStateOf(0) }
-    var added by remember { mutableStateOf<String?>(null) }
-    val max = 100000
 
-    added?.let { text ->
-        // Short confirmation, then back to Home (which shows a status if the phone is away).
-        LaunchedEffect(text) {
-            kotlinx.coroutines.delay(1500)
-            nav.popBackStack()
+    Column(
+        modifier = Modifier.fillMaxSize().padding(8.dp),
+        verticalArrangement = Arrangement.spacedBy(6.dp),
+    ) {
+        Stepper(
+            value = amount,
+            onValueChange = { amount = it },
+            valueProgression = 0..100000 step 1,
+            decreaseIcon = { Text("-") },
+            increaseIcon = { Text("+") },
+            modifier = Modifier.weight(1f),
+        ) {
+            Text("$currency $amount")
         }
-        Box(modifier = Modifier.fillMaxSize().padding(16.dp), contentAlignment = Alignment.Center) {
-            Column(horizontalAlignment = Alignment.CenterHorizontally) {
-                Text(text, textAlign = TextAlign.Center, style = MaterialTheme.typography.title3)
-                Text("It's in Review on your phone", textAlign = TextAlign.Center, style = MaterialTheme.typography.caption2)
+        // Step 1 is precise but slow for big amounts (the crown also turns the stepper).
+        Row(horizontalArrangement = Arrangement.spacedBy(6.dp)) {
+            Button(onClick = { amount = minOf(amount + 10, 100000) }, modifier = Modifier.weight(1f)) {
+                Text("+10")
             }
-        }
-        return
-    }
-    // Swipe-back walks the steps before it leaves Quick add.
-    androidx.activity.compose.BackHandler(enabled = step == "amount" || (step == "category" && repeats.isNotEmpty())) {
-        chosen = if (step == "amount") "category" else "pick"
-    }
-
-    when (step) {
-        "pick" -> WearList {
-            item { Text("Quick add", style = MaterialTheme.typography.title3) }
-            items(repeats) { r ->
-                Chip(
-                    modifier = Modifier.fillMaxWidth(),
-                    label = { Text(quickEmoji(r.repeatCategory) + "  " + r.repeatNote, maxLines = 1) },
-                    secondaryLabel = { Text(r.repeatAmount.toString()) },
-                    onClick = {
-                        WearRelay.quickAdd(context, r.repeatAmount!!, r.repeatCurrency ?: currency, r.repeatNote, r.repeatCategory)
-                        added = "Added " + r.repeatNote + " " + r.repeatAmount
-                    },
-                    colors = ChipDefaults.secondaryChipColors(),
-                )
-            }
-            item {
-                Chip(
-                    modifier = Modifier.fillMaxWidth(),
-                    label = { Text("New amount") },
-                    icon = { Icon(painterResource(android.R.drawable.ic_input_add), contentDescription = null) },
-                    onClick = { chosen = "category" },
-                    colors = ChipDefaults.primaryChipColors(),
-                )
+            Button(onClick = { amount = minOf(amount + 100, 100000) }, modifier = Modifier.weight(1f)) {
+                Text("+100")
             }
         }
-        "category" -> WearList {
-            item { Text("What for?", style = MaterialTheme.typography.title3) }
-            QUICK_CATEGORIES.chunked(2).forEach { pair ->
-                item {
-                    Row(horizontalArrangement = Arrangement.spacedBy(6.dp)) {
-                        pair.forEach { c ->
-                            Chip(
-                                modifier = Modifier.weight(1f),
-                                label = {
-                                    Column(modifier = Modifier.fillMaxWidth(), horizontalAlignment = Alignment.CenterHorizontally) {
-                                        Text(c.third)
-                                        Text(c.second, maxLines = 1, style = MaterialTheme.typography.caption2)
-                                    }
-                                },
-                                contentPadding = androidx.compose.foundation.layout.PaddingValues(horizontal = 4.dp, vertical = 2.dp),
-                                onClick = { category = c; chosen = "amount" },
-                                colors = ChipDefaults.secondaryChipColors(),
-                            )
-                        }
-                    }
+        Button(
+            onClick = {
+                if (amount > 0) {
+                    WearRelay.quickAdd(context, amount.toLong(), currency, "")
+                    nav.popBackStack()
                 }
-            }
-            item {
-                Chip(
-                    label = { Text("Skip") },
-                    onClick = { category = null; chosen = "amount" },
-                    colors = ChipDefaults.secondaryChipColors(),
-                )
-            }
-        }
-        else -> {
-            val focus = remember { FocusRequester() }
-            LaunchedEffect(Unit) { focus.requestFocus() }
-            WearList {
-                item { Text(category?.let { it.third + " " + it.second } ?: "How much?", style = MaterialTheme.typography.caption1) }
-                item {
-                    // The crown or bezel turns the amount, one per notch.
-                    Text(
-                        "$currency $amount",
-                        style = MaterialTheme.typography.title1,
-                        maxLines = 1,
-                        modifier = Modifier
-                            .onRotaryScrollEvent {
-                                amount = (amount + if (it.verticalScrollPixels > 0) 1 else -1).coerceIn(0, max)
-                                true
-                            }
-                            .focusRequester(focus)
-                            .focusable(),
-                    )
-                }
-                item {
-                    Row(horizontalArrangement = Arrangement.Center) {
-                        listOf(50, 100, 250, 500).forEach { preset ->
-                            Button(
-                                onClick = { amount = preset },
-                                modifier = Modifier.padding(horizontal = 1.dp).size(ButtonDefaults.SmallButtonSize),
-                                colors = if (amount == preset) ButtonDefaults.primaryButtonColors() else ButtonDefaults.secondaryButtonColors(),
-                            ) { Text(preset.toString(), maxLines = 1, style = MaterialTheme.typography.caption2) }
-                        }
-                    }
-                }
-                item {
-                    Chip(
-                        modifier = Modifier.fillMaxWidth(),
-                        label = { Text(if (amount > 0) "Add $amount" else "Add", modifier = Modifier.fillMaxWidth(), textAlign = TextAlign.Center) },
-                        enabled = amount > 0,
-                        onClick = {
-                            WearRelay.quickAdd(context, amount.toLong(), currency, category?.second ?: "", category?.first)
-                            added = "Added " + (category?.second?.plus(" ") ?: "") + amount
-                        },
-                        colors = ChipDefaults.primaryChipColors(),
-                    )
-                }
-            }
+            },
+            modifier = Modifier.fillMaxWidth(),
+        ) {
+            Text("Add")
         }
     }
 }
@@ -786,10 +598,10 @@ fun RecentScreen() {
     val recent by WearRelay.recent.collectAsState()
     val connected by WearRelay.phoneConnected.collectAsState()
 
-    LaunchedEffect(Unit) { WearRelay.requestRecent(context, scope) }
+    androidx.compose.runtime.LaunchedEffect(Unit) { WearRelay.requestRecent(context, scope) }
 
-    WearList {
-        item { Text("Recent", style = MaterialTheme.typography.title3) }
+    ScalingLazyColumn(modifier = Modifier.fillMaxSize()) {
+        item { Text("Recent") }
         if (recent.isEmpty()) {
             item { Text(if (connected == false) "Phone not connected" else "Nothing yet") }
         } else {
@@ -817,23 +629,13 @@ function writeFile(filePath, contents) {
   fs.writeFileSync(filePath, contents);
 }
 
-// Play keeps every uploaded versionCode, so a watch-only rebuild needs a new code
-// without bumping the phone: WAVES_WEAR_VERSION_CODE overrides phone + offset.
-function wearVersionCode(phoneVersionCode, override = process.env.WAVES_WEAR_VERSION_CODE) {
-  if (!override) return phoneVersionCode + WEAR_VERSION_CODE_OFFSET;
-  if (!/^[1-9]\d*$/.test(override)) {
-    throw new Error(`WAVES_WEAR_VERSION_CODE must be a positive integer, got "${override}"`);
-  }
-  return Number(override);
-}
-
 function writeWearModule(projectRoot, phoneVersionCode = 1, versionName = '1.0.0') {
   const wear = path.join(projectRoot, 'android', 'wear');
   const pkgDir = path.join(wear, 'src', 'main', 'java', ...WEAR_PACKAGE.split('.'));
 
   writeFile(
     path.join(wear, 'build.gradle'),
-    wearBuildGradle(wearVersionCode(phoneVersionCode), versionName),
+    wearBuildGradle(phoneVersionCode + WEAR_VERSION_CODE_OFFSET, versionName),
   );
   writeFile(path.join(wear, 'src', 'main', 'AndroidManifest.xml'), manifest);
   writeFile(path.join(pkgDir, 'WearRelay.kt'), relayKt);
@@ -859,7 +661,6 @@ module.exports._internals = {
   APPLICATION_ID,
   MARKER,
   WEAR_VERSION_CODE_OFFSET,
-  wearVersionCode,
   wearBuildGradle,
   manifest,
   settingsWithInclude,

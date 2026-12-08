@@ -4,7 +4,5 @@
   <dict>
     <key>NSMicrophoneUsageDescription</key>
     <string>Waves listens while you speak an expense on your watch, then sends the recording to your iPhone to add it.</string>
-    <key>NSLocationWhenInUseUsageDescription</key>
-    <string>Waves notes where you were when you add an expense on your watch, so it shows the right place even if your iPhone was elsewhere.</string>
   </dict>
 </plist>
