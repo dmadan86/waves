@@ -494,7 +494,8 @@ export function useMyTimeline(): LocalRead<TimelineEntry[]> {
       for (const raw of materialiseExpenses(mirror, queue, { groupId: group.id })) {
         const expense = raw as unknown as ExpenseRow;
         const version = expense.currentVersion;
-        if (expense.deleted_at || !version) continue;
+        // A malformed amount would otherwise throw in this render-time memo on every launch.
+        if (expense.deleted_at || !version || !toSnapshot(expense)) continue;
         let paid = 0n;
         let owed = 0n;
         for (const payer of version.payers)

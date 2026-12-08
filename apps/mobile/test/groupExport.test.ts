@@ -377,6 +377,43 @@ describe('buildGroupExportWorkbook', () => {
     expect(dinner.Deleted).toBe('No');
   });
 
+  it('lists a balance per currency, and a departed member with only a foreign debt', () => {
+    const input = makeInput();
+    const model = buildGroupExportModel({
+      ...input,
+      members: [
+        ...MEMBERS,
+        { id: 'm-gone', name: 'Dev', role: 'member', isGhost: false, left: true },
+      ],
+      net: new Map([
+        [
+          'INR',
+          new Map([
+            ['m-asha', 60000n],
+            ['m-bala', -60000n],
+          ]),
+        ],
+        [
+          'USD',
+          new Map([
+            ['m-asha', 5000n],
+            ['m-gone', -5000n],
+          ]),
+        ],
+      ]),
+    });
+    const usd = model.balances.filter((row) => row.amount.currency === 'USD');
+    expect(usd.map((row) => [row.memberId, row.direction])).toEqual([
+      ['m-asha', BalanceDir.Owed],
+      ['m-gone', BalanceDir.Owes],
+    ]);
+    expect(model.balances.filter((row) => row.memberId === 'm-asha')).toHaveLength(2);
+    expect(model.balances.find((row) => row.memberId === 'm-ghost')!.direction).toBe(
+      BalanceDir.Settled,
+    );
+    expect(model.members.map((m) => m.id)).toContain('m-gone');
+  });
+
   it('writes signed balances that sum to zero', () => {
     const wb = buildGroupExportWorkbook(buildGroupExportModel(makeInput()), SHEET_LABELS);
     const rows = XLSX.utils.sheet_to_json<Record<string, unknown>>(wb.Sheets.Balances);

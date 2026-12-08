@@ -41,18 +41,21 @@ export function useGroupIncome(groupId: string): {
       (materialiseMembers(mirror, queue, { groupId }) as unknown as MemberRow[]).find(
         (member) => isViewer(member, profile?.id) && member.left_at === null,
       )?.id ?? null;
-    return materialiseGroupIncome(mirror, queue, { groupId, myMemberId }).map(
-      (row): IncomePlan => ({
-        id: row.id,
-        memberId: row.member_id,
-        label: row.label,
-        kind: row.kind,
-        amount: BigInt(String(row.amount_minor)),
-        currency: row.currency,
-        dayOfMonth: row.day_of_month,
-        active: row.active,
-        pending: row.pending === true,
-      }),
+    return (
+      materialiseGroupIncome(mirror, queue, { groupId, myMemberId })
+        // A malformed amount skips the plan instead of crashing this render-time memo.
+        .filter((row) => /^-?\d+$/.test(String(row.amount_minor)))
+        .map((row): IncomePlan => ({
+          id: row.id,
+          memberId: row.member_id,
+          label: row.label,
+          kind: row.kind,
+          amount: BigInt(String(row.amount_minor)),
+          currency: row.currency,
+          dayOfMonth: row.day_of_month,
+          active: row.active,
+          pending: row.pending === true,
+        }))
     );
   }, [mirror, queue, groupId, profile?.id]);
   return { plans, isLoading: !hydrated };

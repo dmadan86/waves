@@ -215,6 +215,7 @@ function GroupExportScreen() {
         expenses: expenses.rows,
         settlements: settlements.data ?? [],
         balances: ledger.balances,
+        net: ledger.net,
         labels: {
           appName: t.common.appName,
           groupType: typeLabel,

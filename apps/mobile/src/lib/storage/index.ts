@@ -90,6 +90,9 @@ export function r2Enabled(): boolean {
   return process.env.EXPO_PUBLIC_R2_ENABLED === 'true';
 }
 
+/** Cap on one presigned upload, so a stalled connection fails and retries later. */
+const PUT_TIMEOUT_MS = 120_000;
+
 const SIGNED_URL_TTL_SECONDS = 60 * 60;
 
 /**
@@ -199,24 +202,30 @@ async function uploadImage(input: PutImageInput): Promise<string> {
 
   // Straight to R2 with the presigned URL. The same ArrayBuffer the Supabase
   // SDK uploads today, PUT by hand.
+  // A stalled connection must fail (and retry later) rather than hang the queue forever.
+  const abort = new AbortController();
+  const timer = setTimeout(() => abort.abort(), PUT_TIMEOUT_MS);
   const put = await fetch(url, {
     method: 'PUT',
     // Exactly the headers the URL was signed with (company images are write-once).
     headers: { 'content-type': input.contentType, ...headers },
     body: bytes,
-  }).catch(async (cause) => {
-    // The PUT never reached R2 (offline, DNS, aborted). `put` already reserved
-    // this path's bytes, so release the reservation here too — the same cleanup
-    // the non-2xx branch below does — or a network failure leaks cap until the
-    // sweep. `release` only clears a pending reservation, never a committed image.
-    await signCall({
-      action: 'release',
-      bucket: input.bucket,
-      path: input.path,
-      subjectId: input.subjectId ?? null,
-    }).catch(() => {});
-    throw new Error(`Upload failed: ${cause instanceof Error ? cause.message : 'network error'}`);
-  });
+    signal: abort.signal,
+  })
+    .finally(() => clearTimeout(timer))
+    .catch(async (cause) => {
+      // The PUT never reached R2 (offline, DNS, aborted). `put` already reserved
+      // this path's bytes, so release the reservation here too — the same cleanup
+      // the non-2xx branch below does — or a network failure leaks cap until the
+      // sweep. `release` only clears a pending reservation, never a committed image.
+      await signCall({
+        action: 'release',
+        bucket: input.bucket,
+        path: input.path,
+        subjectId: input.subjectId ?? null,
+      }).catch(() => {});
+      throw new Error(`Upload failed: ${cause instanceof Error ? cause.message : 'network error'}`);
+    });
   if (!put.ok) {
     // `put` already reserved this path's bytes against the cap. The upload did
     // not land, so release the reservation rather than leave it holding cap until

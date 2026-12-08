@@ -252,6 +252,22 @@ describe('the RevenueCat user follows the signed-in profile', () => {
     await vi.waitFor(() => expect(p.useCustomerTier().tier).toBe(PlanTier.Pro));
   });
 
+  it('stops loading when an offline account switch fails, and the retry loads the new user', async () => {
+    sdk.logIn.mockRejectedValueOnce(new Error('offline'));
+    const p = await withKey();
+    await p.syncPurchasesUser(ME);
+    await p.syncPurchasesUser(OTHER);
+    expect(p.useCustomerTier().loading).toBe(false);
+
+    sdk.logIn.mockResolvedValue({
+      customerInfo: info({ pro: 'waves_pro_yearly' }),
+      created: false,
+    });
+    await p.syncPurchasesUser(OTHER);
+    expect(sdk.logIn).toHaveBeenCalledTimes(2);
+    expect(p.useCustomerTier()).toMatchObject({ tier: PlanTier.Pro, loading: false });
+  });
+
   it('does not retry on a background state change', async () => {
     const p = await withKey();
     await p.syncPurchasesUser(ME);

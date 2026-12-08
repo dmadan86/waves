@@ -24,6 +24,7 @@ const env = vi.hoisted(() => ({
   authCalls: [] as unknown[],
   pendingAuth: null as null | ((ok: boolean) => void),
   holdAuth: false,
+  secureFails: false,
 }));
 
 vi.mock('react-native', () => ({
@@ -41,7 +42,10 @@ vi.mock('react-native', () => ({
 }));
 
 vi.mock('expo-secure-store', () => ({
-  getItemAsync: async (key: string) => env.secure.get(key) ?? null,
+  getItemAsync: async (key: string) => {
+    if (env.secureFails) throw new Error('keystore unavailable');
+    return env.secure.get(key) ?? null;
+  },
   setItemAsync: async (key: string, value: string) => {
     env.secure.set(key, value);
   },
@@ -108,6 +112,7 @@ beforeEach(() => {
   env.authCalls = [];
   env.pendingAuth = null;
   env.holdAuth = false;
+  env.secureFails = false;
   vi.useRealTimers();
 });
 
@@ -128,6 +133,12 @@ describe('the app lock', () => {
     expect(env.authCalls).toHaveLength(0);
     expect(env.secure.get('waves.app_lock_enabled')).toBe('false');
     expect(value().shouldAsk).toBe(false);
+  });
+
+  it('stays locked and still becomes ready when SecureStore cannot be read', async () => {
+    env.secure.set('waves.app_lock_enabled', 'true');
+    env.secureFails = true;
+    expect((await mountLock()).value()).toMatchObject({ ready: true, enabled: true, locked: true });
   });
 
   it('does not ask on the launch somebody signs in on', async () => {

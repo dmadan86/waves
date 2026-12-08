@@ -108,6 +108,9 @@ export interface GroupExportInput {
   readonly expenses: readonly ExpenseRow[];
   readonly settlements: readonly SettlementRow[];
   readonly balances: ReadonlyMap<string, bigint>;
+  /** The ledger's net balances in every currency. When given it supersedes `balances`:
+   *  a group that doesn't convert has debts in other currencies the default map omits. */
+  readonly net?: ReadonlyMap<string, ReadonlyMap<string, bigint>>;
   readonly labels: ExportModelLabels;
   /** ISO instant the export was generated — captured once by the caller, never
    *  read from the clock in here (this stays a pure function). */
@@ -284,8 +287,15 @@ export function buildGroupExportModel(input: GroupExportInput): GroupExportModel
 
   // Who the tables list: everyone still in, plus a departed member who is owed or
   // owes. A departed member with nothing open stays out, but byId still names them.
+  const net = input.net ?? new Map([[group.currency, input.balances]]);
+  // One entry per currency a member has a non-zero balance in.
+  const openBalances = (memberId: string): [string, bigint][] =>
+    [...net].flatMap(([currency, perMember]): [string, bigint][] => {
+      const minor = perMember.get(memberId) ?? 0n;
+      return minor !== 0n ? [[currency, minor]] : [];
+    });
   const listed = input.members.filter(
-    (member) => !member.left || (input.balances.get(member.id) ?? 0n) !== 0n,
+    (member) => !member.left || openBalances(member.id).length > 0,
   );
   const members: ExportMemberRow[] = listed.map((member) => ({
     id: member.id,
@@ -336,8 +346,18 @@ export function buildGroupExportModel(input: GroupExportInput): GroupExportModel
   // Balances: the ledger's net-per-member map, in the group default currency.
   // A member the map omits is square (0). Order follows the member list so the
   // balances table reads in the same order as the members table.
-  const balances: ExportBalanceRow[] = listed.map((member) => {
-    const minor = input.balances.get(member.id) ?? 0n;
+  const balances: ExportBalanceRow[] = listed.flatMap((member) => {
+    const open = openBalances(member.id);
+    // Square in every currency: one "settled" row in the group currency.
+    return (open.length > 0 ? open : [[group.currency, 0n] as [string, bigint]]).map(
+      ([currency, minor]) => balanceRow(member, currency, minor),
+    );
+  });
+  function balanceRow(
+    member: ExportMemberInput,
+    currency: string,
+    minor: bigint,
+  ): ExportBalanceRow {
     const direction =
       minor > 0n ? BalanceDir.Owed : minor < 0n ? BalanceDir.Owes : BalanceDir.Settled;
     const directionText =
@@ -352,12 +372,12 @@ export function buildGroupExportModel(input: GroupExportInput): GroupExportModel
       name: member.name,
       // The magnitude for display (the word carries the direction); the signed
       // value for the spreadsheet, where the sign is the useful part of a sum.
-      amount: money(magnitude, group.currency, locale),
-      signedValue: money(minor, group.currency, locale).value,
+      amount: money(magnitude, currency, locale),
+      signedValue: money(minor, currency, locale).value,
       direction,
       directionText,
     };
-  });
+  }
 
   // Per-currency spend totals (ADR-004). Deleted expenses are excluded — they
   // are shown in the table for the record but were reversed out of the ledger.
