@@ -10,7 +10,7 @@ import {
 import { Sheet, Text, useTheme } from '@waves/ui';
 
 import { SaveButton } from '@/components/company/EntryForm';
-import { deviceSupportsUpi, useStrings } from '@/i18n';
+import { useStrings } from '@/i18n';
 import { useDialog } from '@/lib/dialog';
 import { friendlyError } from '@/lib/errors';
 import { usePreventCapture } from '@/lib/secretScreen';
@@ -21,12 +21,15 @@ export function DetailsForm({
   initial,
   onSave,
   title,
+  india,
 }: {
   visible: boolean;
   onClose: () => void;
   initial: DetailsValues;
   onSave: (v: DetailsValues) => Promise<unknown>;
   title: string;
+  /** Offer the Indian formats (GSTIN, PAN, IFSC, UPI): see `indianFormats`. */
+  india: boolean;
 }) {
   const theme = useTheme();
   // The form shows bank, UPI and PAN unmasked.
@@ -50,7 +53,6 @@ export function DetailsForm({
     note: s.note,
   };
   // IFSC, UPI, GSTIN and PAN are Indian formats; elsewhere they stay hidden (unless already filled).
-  const india = deviceSupportsUpi();
   const all: [DetailKey, string, string?, number?][] = [
     ['bankName', s.accountName],
     ['bankAccount', s.accountNumber, india ? 'numeric' : undefined],
