@@ -1,3 +1,4 @@
+import { showTest, TestSwitch } from '@/components/TestSwitch';
 import { Badge, Card, Empty, Lede, PageHeader, Tile, type Tone } from '@/components/ui';
 import { feedback } from '@/lib/data';
 
@@ -35,8 +36,13 @@ const KIND_TONE: Record<string, Tone> = {
   deletion: 'accent',
 };
 
-export default async function FeedbackPage() {
-  const rows = await feedback(200);
+export default async function FeedbackPage({
+  searchParams,
+}: {
+  searchParams: Promise<{ test?: string }>;
+}) {
+  const show = showTest((await searchParams).test);
+  const rows = await feedback(200, show);
   const counts = rows.reduce<Record<string, number>>((tally, row) => {
     tally[row.kind] = (tally[row.kind] ?? 0) + 1;
     return tally;
@@ -47,7 +53,12 @@ export default async function FeedbackPage() {
       <PageHeader
         eyebrow="Signals"
         title="Feedback"
-        actions={<span className="small muted">newest {rows.length}</span>}
+        actions={
+          <>
+            <span className="small muted">newest {rows.length}</span>
+            <TestSwitch path="/feedback" show={show} />
+          </>
+        }
       />
 
       <Lede>

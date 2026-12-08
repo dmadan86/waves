@@ -1,6 +1,7 @@
 import { revalidatePath } from 'next/cache';
 import { redirect } from 'next/navigation';
 import { CsrfField } from '@/components/CsrfField';
+import { showTest, TestSwitch } from '@/components/TestSwitch';
 import { Card, Empty, Lede, Outcome, PageHeader, TableScroll } from '@/components/ui';
 import { guardMutation } from '@/lib/csrf';
 import {
@@ -53,13 +54,14 @@ const knobs: {
 export default async function Ads({
   searchParams,
 }: {
-  searchParams: Promise<{ error?: string; saved?: string }>;
+  searchParams: Promise<{ error?: string; saved?: string; test?: string }>;
 }) {
+  const show = showTest((await searchParams).test);
   const [params, rows, settings, credits] = await Promise.all([
     searchParams,
-    adEventDays(),
+    adEventDays(show),
     adGateSettings(),
-    adCreditStats(30),
+    adCreditStats(30, show),
   ]);
   async function save(form: FormData) {
     'use server';
@@ -119,7 +121,11 @@ export default async function Ads({
   const today = new Date().toISOString().slice(0, 10);
   return (
     <main className="page">
-      <PageHeader eyebrow="Monetization" title="Ads" />
+      <PageHeader
+        eyebrow="Monetization"
+        title="Ads"
+        actions={<TestSwitch path="/ads" show={show} />}
+      />
       <Outcome error={params.error} done={params.saved ? 'Saved.' : undefined} />
       <Lede>
         Free accounts only. Daily events by placement for the last 30 days (UTC). Shown counts SDK

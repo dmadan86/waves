@@ -435,3 +435,48 @@ async function addVersion(
     throw error;
   }
 }
+
+describe('test accounts are hidden unless asked for', () => {
+  it('hides a test account from feedback and referrals by default', async () => {
+    const real = randomUUID();
+    const test = randomUUID();
+    for (const id of [real, test]) {
+      await client.query(
+        `INSERT INTO profiles (id, display_name, default_currency) VALUES ($1, 'P', 'INR')`,
+        [id],
+      );
+    }
+    await client.query(`INSERT INTO public.test_accounts (user_id) VALUES ($1)`, [test]);
+    const tag = randomUUID();
+    await client.query(
+      `INSERT INTO public.feedback (profile_id, message) VALUES ($1, $3), ($2, $3)`,
+      [real, test, tag],
+    );
+    await client.query(`INSERT INTO public.referrals (referrer_id, referee_id) VALUES ($1, $2)`, [
+      real,
+      test,
+    ]);
+
+    const feedback = async (include?: boolean) =>
+      (
+        await client.query(
+          `SELECT count(*)::int AS n FROM public.waves_admin_feedback(500${include ? ', true' : ''}) WHERE message = $1`,
+          [tag],
+        )
+      ).rows[0].n;
+    expect(await feedback()).toBe(1);
+    expect(await feedback(true)).toBe(2);
+
+    const referrals = async (include?: boolean) =>
+      (
+        await client.query(
+          `SELECT count(*)::int AS n FROM public.waves_admin_referrals(500${include ? ', true' : ''}) WHERE referee_id = $1`,
+          [test],
+        )
+      ).rows[0].n;
+    expect(await referrals()).toBe(0);
+    expect(await referrals(true)).toBe(1);
+
+    await client.query(`DELETE FROM public.test_accounts WHERE user_id = $1`, [test]);
+  });
+});
