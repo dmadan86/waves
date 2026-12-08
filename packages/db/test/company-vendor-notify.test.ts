@@ -468,6 +468,25 @@ describe('bill details and edits', () => {
       await denied(0, () => create(0, 'bill', { projectId: randomUUID() }));
     }));
 
+  it('a bill cannot fall due before its own date, on create or edit; the same day is fine', () =>
+    isolated(async () => {
+      const yesterday = new Date(Date.parse(`${today}T00:00:00Z`) - 86400000)
+        .toISOString()
+        .slice(0, 10);
+      expect(await denied(0, () => create(0, 'bill', { dueOn: yesterday }))).toMatch(
+        /^DUE_BEFORE_BILL_DATE/,
+      );
+      const id = await create(4, 'bill', { dueOn: today });
+      const edit = (dueOn: string) =>
+        db.query('SELECT waves_company_vendor_entry_update($1,$2,$3)', [
+          id,
+          JSON.stringify({ amount: '100000', occurredOn: today, dueOn }),
+          1,
+        ]);
+      expect(await denied(4, () => edit(yesterday))).toMatch(/^DUE_BEFORE_BILL_DATE/);
+      expect((await entry(id)).due_on).toBeTruthy();
+    }));
+
   it('the author edits a pending bill; the version must match; the reviewer sees the new version', () =>
     isolated(async () => {
       const id = await create(4, 'bill', { invoiceNo: 'A1' });
@@ -556,17 +575,19 @@ describe('daily reminders', () => {
   const at9 = `${day}T03:30:00Z`;
   const shift = (d: string, n: number) =>
     new Date(Date.parse(`${d}T00:00:00Z`) + n * 86400000).toISOString().slice(0, 10);
+  // Bills are dated well before `day`: a bill cannot fall due before its own date.
+  const billDay = shift(day, -60);
   const run = async (now = at9) =>
     (await db.query('SELECT waves_company_daily_reminders($1) n', [now])).rows[0].n as number;
 
   it('due tomorrow and overdue 1 / 7 / 30 days: owners and the adding manager only', () =>
     isolated(async () => {
-      await confirmedBill({ dueOn: shift(day, 1) });
-      await confirmedBill({ dueOn: shift(day, -1) });
-      await confirmedBill({ dueOn: shift(day, -7) });
-      await confirmedBill({ dueOn: shift(day, -30) });
-      await confirmedBill({ dueOn: shift(day, -2) }); // not a reminder day
-      await confirmedBill({ dueOn: shift(day, 2) });
+      await confirmedBill({ occurredOn: billDay, dueOn: shift(day, 1) });
+      await confirmedBill({ occurredOn: billDay, dueOn: shift(day, -1) });
+      await confirmedBill({ occurredOn: billDay, dueOn: shift(day, -7) });
+      await confirmedBill({ occurredOn: billDay, dueOn: shift(day, -30) });
+      await confirmedBill({ occurredOn: billDay, dueOn: shift(day, -2) }); // not a reminder day
+      await confirmedBill({ occurredOn: billDay, dueOn: shift(day, 2) });
       expect(await run()).toBe(12);
       const h = await heard();
       expect(h.company_vendor_bill_due).toEqual([0, 1, 2]);
@@ -579,7 +600,7 @@ describe('daily reminders', () => {
 
   it('the same day again adds nothing', () =>
     isolated(async () => {
-      await confirmedBill({ dueOn: shift(day, 1) });
+      await confirmedBill({ occurredOn: billDay, dueOn: shift(day, 1) });
       await run();
       expect(await run()).toBe(3);
       expect((await heard()).company_vendor_bill_due).toEqual([0, 1, 2]);
@@ -587,7 +608,7 @@ describe('daily reminders', () => {
 
   it("runs only in the company's 9 o'clock hour", () =>
     isolated(async () => {
-      await confirmedBill({ dueOn: shift(day, 1) });
+      await confirmedBill({ occurredOn: billDay, dueOn: shift(day, 1) });
       expect(await run(`${day}T08:30:00Z`)).toBe(0);
       expect(await run(`${day}T04:00:00Z`)).toBe(3); // 09:30 IST
     }));
@@ -602,7 +623,7 @@ describe('daily reminders', () => {
       expect(paid).toBeTruthy();
       await create(0, 'payment', { amount: '1000' });
       await confirmedBill({});
-      await create(4, 'bill', { dueOn: shift(day, 1) });
+      await create(4, 'bill', { occurredOn: billDay, dueOn: shift(day, 1) });
       await clear();
       expect(await run()).toBe(0);
       const other = randomUUID();
@@ -630,7 +651,7 @@ describe('daily reminders', () => {
 
   it('a partly paid bill is announced at what is still owed', () =>
     isolated(async () => {
-      await confirmedBill({ amount: '10000', dueOn: shift(day, -1) });
+      await confirmedBill({ amount: '10000', occurredOn: billDay, dueOn: shift(day, -1) });
       await create(0, 'advance', { amount: '9000' });
       await clear();
       await run();
@@ -643,7 +664,7 @@ describe('daily reminders', () => {
 
   it('one company with a broken time zone does not stop the others', () =>
     isolated(async () => {
-      await confirmedBill({ dueOn: shift(day, 1) });
+      await confirmedBill({ occurredOn: billDay, dueOn: shift(day, 1) });
       const bad = randomUUID();
       await db.query(
         "INSERT INTO groups(id,name,type,default_currency,country_code,created_by,time_zone) VALUES($1,'Bad','company','INR','IN',$2,'Mars/Base')",
@@ -654,14 +675,14 @@ describe('daily reminders', () => {
 
   it('a suspended company is skipped', () =>
     isolated(async () => {
-      await confirmedBill({ dueOn: shift(day, 1) });
+      await confirmedBill({ occurredOn: billDay, dueOn: shift(day, 1) });
       await db.query('UPDATE groups SET suspended_at=now() WHERE id=$1', [g.groupId]);
       expect(await run()).toBe(0);
     }));
 
   it('the company time zone decides the hour', () =>
     isolated(async () => {
-      await confirmedBill({ dueOn: shift(day, 1) });
+      await confirmedBill({ occurredOn: billDay, dueOn: shift(day, 1) });
       await db.query("UPDATE groups SET time_zone='America/New_York' WHERE id=$1", [g.groupId]);
       expect(await run(at9)).toBe(0);
       expect(await run(`${day}T14:00:00Z`)).toBe(3); // 09:00 in New York (EST)
@@ -669,7 +690,7 @@ describe('daily reminders', () => {
 
   it('a departed manager and a departed owner are skipped; the vendor is never told', () =>
     isolated(async () => {
-      await confirmedBill({ dueOn: shift(day, 1) });
+      await confirmedBill({ occurredOn: billDay, dueOn: shift(day, 1) });
       await as(0, () =>
         db.query('UPDATE group_members SET left_at=now(),removed_at=now() WHERE id IN ($1,$2)', [
           m(1),
@@ -718,11 +739,12 @@ describe('daily reminders', () => {
 
   it('five lines are sent one by one, six become a summary', () =>
     isolated(async () => {
-      for (let i = 0; i < 5; i++) await confirmedBill({ dueOn: shift(day, 1) });
+      for (let i = 0; i < 5; i++)
+        await confirmedBill({ occurredOn: billDay, dueOn: shift(day, 1) });
       await run();
       expect((await heard()).company_vendor_bill_due).toHaveLength(15);
       await clear();
-      await confirmedBill({ dueOn: shift(day, 1) });
+      await confirmedBill({ occurredOn: billDay, dueOn: shift(day, 1) });
       await run(`${shift(day, 0)}T03:40:00Z`);
       // The sixth bill makes six lines: the day's single-line keys are already used, the summary is new.
       expect(Object.keys(await heard())).toContain('company_vendor_bills_summary');

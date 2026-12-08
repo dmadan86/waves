@@ -15,6 +15,7 @@ export type CompanyFix = 'retry' | 'refetch' | 'drop' | 'review' | 'none';
 
 export type CompanyReason =
   | 'overpayment'
+  | 'dueBeforeDate'
   | 'overlap'
   | 'outOfOrder'
   | 'amountsChanged'
@@ -138,6 +139,7 @@ export const COMPANY_ERRORS: Readonly<Record<string, CompanyErrorInfo>> = {
   INVALID_DEDUCTIONS: INVALID,
   INVALID_ROUNDING: INVALID,
   INVALID_DUE: INVALID,
+  DUE_BEFORE_BILL_DATE: E('dueBeforeDate'),
   NEGATIVE_NET: INVALID,
   WRITEOFF_TOO_HIGH: AMOUNTS,
   NOT_UNDOABLE: SETTLED,
@@ -176,6 +178,7 @@ type Words = Readonly<Record<CompanyReason, string>>;
 const WORDS: Readonly<Record<'en' | 'ta' | 'hi' | 'ar', Words>> = {
   en: {
     overpayment: 'This is more than is owed. Record the extra as an advance.',
+    dueBeforeDate: 'The due date cannot be before the bill date.',
     overlap: 'This person is already paid for some of these days.',
     outOfOrder: 'Pay the earlier days first, then these.',
     amountsChanged: 'Amounts changed. Check the new figures and pay again.',
@@ -195,6 +198,7 @@ const WORDS: Readonly<Record<'en' | 'ta' | 'hi' | 'ar', Words>> = {
   },
   ta: {
     overpayment: 'இது செலுத்த வேண்டியதை விட அதிகம். கூடுதலை முன்பணமாகப் பதிவு செய்யுங்கள்.',
+    dueBeforeDate: 'செலுத்த வேண்டிய தேதி பில் தேதிக்கு முன் இருக்கக்கூடாது.',
     overlap: 'இந்த நாட்களில் சிலவற்றுக்கு இவருக்கு ஏற்கனவே சம்பளம் வழங்கப்பட்டுள்ளது.',
     outOfOrder: 'முந்தைய நாட்களுக்கு முதலில் செலுத்துங்கள், பிறகு இவற்றுக்கு.',
     amountsChanged: 'தொகைகள் மாறிவிட்டன. புதிய தொகைகளைப் பார்த்து மீண்டும் செலுத்துங்கள்.',
@@ -214,6 +218,7 @@ const WORDS: Readonly<Record<'en' | 'ta' | 'hi' | 'ar', Words>> = {
   },
   hi: {
     overpayment: 'यह बकाया से ज़्यादा है। अतिरिक्त रकम को अग्रिम के रूप में दर्ज करें।',
+    dueBeforeDate: 'देय तिथि बिल की तारीख से पहले नहीं हो सकती।',
     overlap: 'इस व्यक्ति को इनमें से कुछ दिनों का भुगतान पहले ही हो चुका है।',
     outOfOrder: 'पहले पुराने दिनों का भुगतान करें, फिर इनका।',
     amountsChanged: 'रकम बदल गई है। नई रकम देखें और फिर से भुगतान करें।',
@@ -233,6 +238,7 @@ const WORDS: Readonly<Record<'en' | 'ta' | 'hi' | 'ar', Words>> = {
   },
   ar: {
     overpayment: 'هذا أكثر من المستحق. سجّل الزيادة كسلفة.',
+    dueBeforeDate: 'لا يمكن أن يسبق تاريخ الاستحقاق تاريخ الفاتورة.',
     overlap: 'تم دفع أجر هذا الشخص بالفعل عن بعض هذه الأيام.',
     outOfOrder: 'ادفع الأيام الأقدم أولاً ثم هذه.',
     amountsChanged: 'تغيّرت المبالغ. راجع الأرقام الجديدة وادفع مرة أخرى.',

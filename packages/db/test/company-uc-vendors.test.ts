@@ -205,11 +205,19 @@ describe('vendor ledger lines', () => {
         ),
       ).toMatch(/INVALID_DATA/);
     }));
-  // Observed: no check at all; a bill due before its own date is saved. Catalogue left this open.
-  it('C0658 bill with due date before bill date (observed: accepted, no validation)', () =>
+  // A bill cannot fall due before its own date (20270320100000); the same day is fine.
+  it('C0658 bill with due date before bill date is refused', () =>
     scenario(async () => {
       const v = await addVendor();
-      const id = await ve(0, v, 'bill', { amount: '1000', occurredOn: today, dueOn: iso(-30) });
+      await q('SAVEPOINT due');
+      expect(
+        await ve(0, v, 'bill', { amount: '1000', occurredOn: today, dueOn: iso(-30) }).then(
+          () => 'ok',
+          (e: Error) => e.message,
+        ),
+      ).toMatch(/^DUE_BEFORE_BILL_DATE/);
+      await q('ROLLBACK TO SAVEPOINT due');
+      const id = await ve(0, v, 'bill', { amount: '1000', occurredOn: today, dueOn: today });
       expect((await row('SELECT 1 x FROM company_vendor_entries WHERE id=$1', [id])).x).toBe(1);
     }));
   it('C0659 payment by UPI with reference: balance 22,000 left and receipt #1 issued', () =>
