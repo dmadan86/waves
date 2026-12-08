@@ -10,6 +10,7 @@ import {
   vendorDashboard,
   vendorReceiptCount,
   vendorOverdue,
+  openVendorBills,
   type Vendor,
   type VendorLine,
 } from '../src';
@@ -96,6 +97,24 @@ describe('vendor dashboard', () => {
     ];
     expect(vendorDashboard([vendors[0]!], l, today).overdueVendors).toBe(0);
     expect(vendorOverdue(l.slice(0, 1), today)).toBe(100n);
+  });
+  it('allocates payments by bill date, as the server and Remind do, not by due date', () => {
+    // An older bill with a later due date, and a newer bill already past due. The server pays the
+    // older bill first (waves_company_vendor_open_bills), so the newer one is still owed and late.
+    const l = [
+      line('a', 'bill', 500, '2026-10-01', { dueOn: '2026-12-31' }),
+      line('a', 'bill', 300, '2026-10-20', { dueOn: '2026-10-25' }),
+      line('a', 'payment', 500, '2026-11-01'),
+    ];
+    expect(vendorOverdue(l, today)).toBe(300n);
+    expect(openVendorBills(l).map((b) => b.amount)).toEqual([300n]);
+  });
+  it('a part-paid late bill is overdue only by what is left on it', () => {
+    const l = [
+      line('a', 'bill', 500, '2026-10-01', { dueOn: '2026-10-05' }),
+      line('a', 'payment', 200, '2026-10-10'),
+    ];
+    expect(vendorOverdue(l, today)).toBe(300n);
   });
   it('filters and searches name or phone', () => {
     expect(filterVendorRows(d.rows, 'toPay').map((r) => r.vendor.id)).toEqual(['a', 'b']);

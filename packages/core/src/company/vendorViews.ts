@@ -3,6 +3,7 @@
  * Pure: the dashboard aggregates, the receipt and the statement.
  */
 import {
+  openVendorBillRemainders,
   sortVendorLines,
   vendorBalance,
   vendorLineCounts,
@@ -63,22 +64,14 @@ export interface VendorDashboard {
   readonly counts: Record<VendorFilter, number>;
 }
 
-/** The part of a vendor's balance that is overdue on `today` (YYYY-MM-DD): payments settle the oldest bills first. */
+/**
+ * The part of a vendor's balance that is overdue on `today` (YYYY-MM-DD). Payments settle the oldest bills
+ * (by bill date) first, as on the server, so this matches the bills the overdue reminders and Remind name.
+ */
 export function vendorOverdue(lines: readonly VendorLine[], today: string): bigint {
-  let credit = 0n;
-  const bills: VendorLine[] = [];
-  for (const l of lines) {
-    if (!vendorLineCounts(l)) continue;
-    if (l.kind === 'bill') bills.push(l);
-    else credit += l.amount;
-  }
-  bills.sort((a, b) => (a.dueOn ?? a.occurredOn).localeCompare(b.dueOn ?? b.occurredOn));
   let late = 0n;
-  for (const b of bills) {
-    const used = credit < b.amount ? credit : b.amount;
-    credit -= used;
-    if (b.dueOn && b.dueOn < today) late += b.amount - used;
-  }
+  for (const { bill, remaining } of openVendorBillRemainders(lines))
+    if (bill.dueOn && bill.dueOn < today) late += remaining;
   return late;
 }
 

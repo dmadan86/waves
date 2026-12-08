@@ -185,7 +185,18 @@ export function canRemindVendorBill(
 
 /** Confirmed bills the vendor has not been paid for yet: payments and advances cover the oldest bills first. */
 export function openVendorBills(lines: readonly VendorLine[]): VendorLine[] {
-  const open: VendorLine[] = [];
+  return openVendorBillRemainders(lines).map((o) => o.bill);
+}
+
+/**
+ * Each unpaid confirmed bill and what is still owed on it. Payments and advances cover bills in bill-date
+ * order (then creation, then id): the same order as the server's waves_company_vendor_open_bills, so the
+ * app's "overdue" and the daily due / overdue reminders always name the same bills.
+ */
+export function openVendorBillRemainders(
+  lines: readonly VendorLine[],
+): { readonly bill: VendorLine; readonly remaining: bigint }[] {
+  const open: { bill: VendorLine; remaining: bigint }[] = [];
   for (const vendorId of new Set(lines.map((l) => l.vendorId))) {
     const mine = lines.filter((l) => l.vendorId === vendorId && vendorLineCounts(l));
     let paid = mine.reduce((sum, l) => (l.kind === 'bill' ? sum : sum + l.amount), 0n);
@@ -200,7 +211,7 @@ export function openVendorBills(lines: readonly VendorLine[]): VendorLine[] {
     for (const bill of bills) {
       if (paid >= bill.amount) paid -= bill.amount;
       else {
-        open.push(bill);
+        open.push({ bill, remaining: bill.amount - paid });
         paid = 0n;
       }
     }
