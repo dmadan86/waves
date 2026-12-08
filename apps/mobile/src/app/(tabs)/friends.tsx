@@ -267,6 +267,9 @@ function FriendsScreen() {
       setSortKey(key);
       setSortDir(SORT_META[key].defaultDir);
     }
+    // Close on pick, as Review's sort menu does. Flipping the direction is
+    // still one reopen and a tap on the same row away.
+    setSortOpen(false);
   };
 
   // Multiselect merge: long-press a guest to start picking, tap to add/remove,
@@ -546,6 +549,11 @@ function FriendsScreen() {
             // recycle like with like rather than reflowing one shape into the
             // other.
             getItemType={(item) => (item.entries.length === 1 ? 'single' : 'multi')}
+            // FlashList v2 keeps the first visible row pinned when data changes.
+            // A re-sort only reorders the same rows, so that pin chases the row
+            // to its new index and scrolls the hero, the chips and the list off
+            // screen. The list should stay where it was.
+            maintainVisibleContentPosition={{ disabled: true }}
             drawDistance={1500}
             contentContainerStyle={{
               paddingHorizontal: theme.spacing.lg,
