@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 
-import { isTransientRefusal, refusalReason, RefusalReason } from '../src/index';
+import { companyErrorText, isTransientRefusal, refusalReason, RefusalReason } from '../src/index';
 
 const mappings: [string, RefusalReason][] = [
   ['COMPANY_GROUP', RefusalReason.CompanyGroup],
@@ -54,4 +54,17 @@ describe('sync refusals', () => {
       expect(isTransientRefusal(code)).toBe(false);
     },
   );
+});
+
+describe('a paused business', () => {
+  it('a refused vendor bill (COMPANY_BLOCKED) reads as the paused sentence, never the raw code', () => {
+    // The sync banner uses the company sentence for generic refusals.
+    expect(refusalReason('COMPANY_BLOCKED')).toBe(RefusalReason.Generic);
+    for (const lang of ['en', 'ta', 'hi', 'ar']) {
+      const text = companyErrorText('COMPANY_BLOCKED', lang);
+      expect(text).toBeTruthy();
+      expect(text).not.toMatch(/COMPANY_BLOCKED/);
+    }
+    expect(companyErrorText('COMPANY_BLOCKED', 'en')).toMatch(/paused/);
+  });
 });
