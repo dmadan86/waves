@@ -341,21 +341,8 @@ function HomeScreen() {
   const nameRef = useRef<View>(null);
   const menuItems: OverflowMenuItem[] = useMemo(
     () => [
-      // Opens the Switch space sheet; OverflowMenu closes first, then runs this.
-      // Only companies make a second space, so no row while they are off.
-      ...(COMPANIES_ENABLED
-        ? [
-            {
-              icon: 'swap-horizontal-outline',
-              label: t.spaces.pillLabel,
-              onPress: () => {
-                setSwitchAnchor(null);
-                setSwitchOpen(true);
-              },
-              section: 'space',
-            } as OverflowMenuItem,
-          ]
-        : []),
+      // No "Switch space" row: the space pill in the header already opens that
+      // sheet, and the same action in two places read as clutter.
       // The `section` keys are internal grouping only (not user-visible): they
       // cluster the rows into account / data / app / settings, and
       // OverflowMenu draws a divider wherever two adjacent rows fall in
