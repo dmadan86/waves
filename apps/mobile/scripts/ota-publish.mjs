@@ -159,6 +159,7 @@ if (!args.prepare && existsSync(inputsPath)) {
         // (the guard once failed intermittently, on platform=all runs only).
         const full = fingerprintFull(platform);
         const now = full.hash;
+        console.log(`fingerprint runtime ${rv} ${platform}`); // read by ota-compare-sources.mjs
         for (const s of full.sources)
           console.log(`fingerprint source ${s.type} ${s.filePath ?? s.id ?? ''} ${s.hash}`);
         if (guard.runtime !== rv || guard[platform] !== now)
