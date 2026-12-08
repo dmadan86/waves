@@ -180,8 +180,8 @@ test.describe.serial('company as an employee, one browser per person', () => {
     ownerCtx = await signInForm(browser, owner);
     const page = await ownerCtx.newPage();
     await page.goto('/companies/new');
-    await page.getByLabel('Company name').fill(COMPANY);
-    await page.getByRole('button', { name: 'Create company' }).click();
+    await page.getByLabel('Business name').fill(COMPANY);
+    await page.getByRole('button', { name: 'Create business' }).click();
     await page.waitForURL(/\/c\/[0-9a-f-]{36}/, { timeout: 30_000 });
     groupId = page.url().match(/\/c\/([0-9a-f-]{36})/)![1];
     await page.close();
