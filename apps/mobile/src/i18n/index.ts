@@ -3523,6 +3523,8 @@ export interface UiStrings {
     or: string;
     enterManually: string;
     phoneOptional: string;
+    /** Soft hint on the add-vendor form: another vendor already has this name. */
+    nameTaken: string;
     categoryOptional: string;
     editVendor: string;
     vendorNameRequired: string;
@@ -13439,6 +13441,8 @@ const en: UiStrings = {
     or: 'OR',
     enterManually: 'Enter Manually',
     phoneOptional: 'Phone number (optional)',
+    nameTaken:
+      'A vendor with this name already exists. Check it is not the same one before adding.',
     categoryOptional: 'Category (optional)',
     editVendor: 'Edit vendor',
     vendorNameRequired: 'Vendor name *',
@@ -22759,6 +22763,8 @@ const ta: UiStrings = {
     or: 'அல்லது',
     enterManually: 'கைமுறையாக உள்ளிடு',
     phoneOptional: 'தொலைபேசி எண் (விருப்பம்)',
+    nameTaken:
+      'இந்தப் பெயரில் ஏற்கனவே ஒரு விற்பனையாளர் உள்ளார். சேர்ப்பதற்கு முன் அதே நபர் இல்லையா எனச் சரிபாருங்கள்.',
     categoryOptional: 'வகை (விருப்பம்)',
     editVendor: 'விற்பனையாளரைத் திருத்து',
     vendorNameRequired: 'விற்பனையாளர் பெயர் *',
@@ -32122,6 +32128,7 @@ const hi: UiStrings = {
     or: 'या',
     enterManually: 'हाथ से भरें',
     phoneOptional: 'फ़ोन नंबर (वैकल्पिक)',
+    nameTaken: 'इस नाम का वेंडर पहले से मौजूद है। जोड़ने से पहले जाँच लें कि यह वही तो नहीं है।',
     categoryOptional: 'श्रेणी (वैकल्पिक)',
     editVendor: 'विक्रेता संपादित करें',
     vendorNameRequired: 'विक्रेता का नाम *',
@@ -41535,6 +41542,7 @@ const ar: UiStrings = {
     or: 'أو',
     enterManually: 'إدخال يدوي',
     phoneOptional: 'رقم الهاتف (اختياري)',
+    nameTaken: 'يوجد مورّد بهذا الاسم بالفعل. تأكد أنه ليس المورّد نفسه قبل الإضافة.',
     categoryOptional: 'الفئة (اختياري)',
     editVendor: 'تعديل المورّد',
     vendorNameRequired: 'اسم المورّد *',

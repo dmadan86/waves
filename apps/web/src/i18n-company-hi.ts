@@ -613,6 +613,7 @@ export const companyHi: CompanyStrings = {
     or: 'या',
     enterManually: 'खुद भरें',
     phoneOptional: 'फ़ोन नंबर (वैकल्पिक)',
+    nameTaken: 'इस नाम का वेंडर पहले से मौजूद है। जोड़ने से पहले जाँच लें कि यह वही तो नहीं है।',
     categoryOptional: 'कैटेगरी (वैकल्पिक)',
     categories: 'कैटेगरी',
     addCategory: 'कैटेगरी जोड़ें',

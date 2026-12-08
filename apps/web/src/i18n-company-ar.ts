@@ -617,6 +617,7 @@ export const companyAr: CompanyStrings = {
     or: 'أو',
     enterManually: 'إدخال يدوي',
     phoneOptional: 'رقم الهاتف (اختياري)',
+    nameTaken: 'يوجد مورّد بهذا الاسم بالفعل. تأكد أنه ليس المورّد نفسه قبل الإضافة.',
     categoryOptional: 'الفئة (اختياري)',
     categories: 'الفئات',
     addCategory: 'إضافة فئة',
