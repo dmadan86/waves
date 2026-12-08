@@ -1,13 +1,14 @@
 import { useState } from 'react';
 import { Pressable, TextInput, View } from 'react-native';
 
+import { vendorRejectReason } from '@waves/core';
 import { Button, Row, Sheet, Text, useTheme } from '@waves/ui';
 
 import { useStrings } from '@/i18n';
 
 /**
- * Rejecting a vendor's bill: two quick reasons that fill the note, or type your own. The note is
- * optional and is what the vendor reads under "Rejected".
+ * Rejecting a vendor's bill: two quick reasons that fill the note, or type your own. A reason is
+ * required (the server refuses a decline without one) and is what the vendor reads under "Rejected".
  */
 export function RejectBillSheet({
   visible,
@@ -18,13 +19,14 @@ export function RejectBillSheet({
   visible: boolean;
   pending?: boolean;
   onClose: () => void;
-  onReject: (note: string | null) => void;
+  onReject: (note: string) => void;
 }) {
   const theme = useTheme();
   const { t } = useStrings();
   const s = t.companyVendors;
   const [note, setNote] = useState('');
   const presets = [s.rejectWrongAmount, s.rejectNotOurs];
+  const reason = vendorRejectReason(note);
   const close = () => {
     setNote('');
     onClose();
@@ -75,6 +77,11 @@ export function RejectBillSheet({
             backgroundColor: theme.color.surface,
           }}
         />
+        {reason ? null : (
+          <Text variant="caption" tone="muted">
+            {s.rejectNeedsReason}
+          </Text>
+        )}
         <Row style={{ gap: theme.spacing.sm }}>
           <View style={{ flex: 1 }}>
             <Button label={t.common.cancel} variant="secondary" fullWidth onPress={close} />
@@ -83,11 +90,11 @@ export function RejectBillSheet({
             <Button
               label={s.reject}
               fullWidth
-              disabled={pending}
+              disabled={pending || !reason}
               onPress={() => {
-                const text = note.trim();
+                if (!reason) return;
                 setNote('');
-                onReject(text || null);
+                onReject(reason);
               }}
             />
           </View>

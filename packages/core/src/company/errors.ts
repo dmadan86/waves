@@ -33,7 +33,8 @@ export type CompanyReason =
   | 'policy'
   | 'invalid'
   | 'gstin'
-  | 'busy';
+  | 'busy'
+  | 'reasonNeeded';
 
 export interface CompanyErrorInfo {
   readonly reason: CompanyReason;
@@ -168,6 +169,7 @@ export const COMPANY_ERRORS: Readonly<Record<string, CompanyErrorInfo>> = {
   REASON_REQUIRED: INVALID,
   REASON_TOO_LONG: INVALID,
   REVIEW_NOTE_REQUIRED: INVALID,
+  REJECT_REASON_REQUIRED: E('reasonNeeded'),
   STORAGE_BAD_INPUT: INVALID,
 };
 
@@ -206,6 +208,7 @@ const WORDS: Readonly<Record<'en' | 'ta' | 'hi' | 'ar', Words>> = {
     invalid: 'Something here is not valid. Check the details.',
     gstin: 'This GSTIN is not valid. Check all 15 characters.',
     busy: 'Busy right now. Trying again.',
+    reasonNeeded: 'Say why you are declining this, so they know what to fix.',
   },
   ta: {
     overpayment: 'இது செலுத்த வேண்டியதை விட அதிகம். கூடுதலை முன்பணமாகப் பதிவு செய்யுங்கள்.',
@@ -229,6 +232,7 @@ const WORDS: Readonly<Record<'en' | 'ta' | 'hi' | 'ar', Words>> = {
     invalid: 'இங்கே ஏதோ சரியில்லை. விவரங்களைச் சரிபாருங்கள்.',
     gstin: 'இந்த GSTIN செல்லாது. 15 எழுத்துகளையும் சரிபாருங்கள்.',
     busy: 'இப்போது பிஸி. மீண்டும் முயல்கிறது.',
+    reasonNeeded: 'எதைச் சரிசெய்ய வேண்டும் என்று தெரிய, ஏன் நிராகரிக்கிறீர்கள் என்று சொல்லுங்கள்.',
   },
   hi: {
     overpayment: 'यह बकाया से ज़्यादा है। अतिरिक्त रकम को अग्रिम के रूप में दर्ज करें।',
@@ -252,6 +256,7 @@ const WORDS: Readonly<Record<'en' | 'ta' | 'hi' | 'ar', Words>> = {
     invalid: 'यहाँ कुछ सही नहीं है। विवरण जाँचें।',
     gstin: 'यह GSTIN मान्य नहीं है। सभी 15 अक्षर जाँचें।',
     busy: 'अभी व्यस्त है। फिर कोशिश कर रहे हैं।',
+    reasonNeeded: 'बताएँ कि आप इसे क्यों अस्वीकार कर रहे हैं, ताकि वे जान सकें कि क्या ठीक करना है।',
   },
   ar: {
     overpayment: 'هذا أكثر من المستحق. سجّل الزيادة كسلفة.',
@@ -274,6 +279,7 @@ const WORDS: Readonly<Record<'en' | 'ta' | 'hi' | 'ar', Words>> = {
     invalid: 'هناك شيء غير صالح هنا. راجع التفاصيل.',
     gstin: 'رقم GSTIN هذا غير صالح. تحقق من الأحرف الخمسة عشر كلها.',
     busy: 'مشغول الآن. جارٍ المحاولة مرة أخرى.',
+    reasonNeeded: 'اذكر سبب الرفض حتى يعرفوا ما يجب إصلاحه.',
   },
 };
 

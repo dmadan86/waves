@@ -2,6 +2,7 @@ import { useLocalSearchParams } from 'expo-router';
 import { useState } from 'react';
 import { View } from 'react-native';
 
+import { canReviewVendorBill } from '@waves/core';
 import { Button, Screen, Text, useTheme } from '@waves/ui';
 
 import { CompanyEntryPhotos } from '@/components/company/CompanyEntryPhotos';
@@ -124,14 +125,16 @@ export default function CompanyVendorLineScreen() {
               }
             />
           </StandardCard>
-          {canManage && line.kind === 'bill' && pending ? (
+          {canManage && canReviewVendorBill(line, 'approved') ? (
             <View style={{ flexDirection: 'row', gap: theme.spacing.sm }}>
-              <Button
-                style={{ flex: 1 }}
-                label={s.reject}
-                disabled={review.isPending}
-                onPress={() => setRejecting(true)}
-              />
+              {canReviewVendorBill(line, 'rejected') ? (
+                <Button
+                  style={{ flex: 1 }}
+                  label={s.reject}
+                  disabled={review.isPending}
+                  onPress={() => setRejecting(true)}
+                />
+              ) : null}
               <Button
                 style={{ flex: 1 }}
                 label={s.confirm}

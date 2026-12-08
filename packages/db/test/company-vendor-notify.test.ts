@@ -225,13 +225,62 @@ describe('vendor events: who hears', () => {
       expect((await entry(b)).reply_note).toBe('po attached, please recheck');
     }));
 
+  it('rejecting a bill needs a reason; confirming does not', () =>
+    isolated(async () => {
+      const b = await create(4, 'bill', {});
+      for (const note of [null, '', '   '])
+        expect(
+          await denied(0, () =>
+            db.query('SELECT waves_company_vendor_entry_review($1,$2,$3,$4)', [
+              b,
+              'rejected',
+              note,
+              1,
+            ]),
+          ),
+        ).toMatch(/^REJECT_REASON_REQUIRED/);
+      expect((await entry(b)).status).toBe('pending');
+      await call(0, 'waves_company_vendor_entry_review', b, 'approved', null, 1);
+      expect((await entry(b)).status).toBe('approved');
+    }));
+
+  it('after the vendor replies, the company can confirm a rejected bill (and the vendor hears)', () =>
+    isolated(async () => {
+      const b = await create(4, 'bill', {});
+      await call(0, 'waves_company_vendor_entry_review', b, 'rejected', 'no po', 1);
+      // Not before a reply: a plain rejected bill stays rejected.
+      await denied(0, () =>
+        db.query("SELECT waves_company_vendor_entry_review($1,'approved',NULL,2)", [b]),
+      );
+      await call(4, 'waves_company_vendor_entry_reply', b, 'po attached');
+      const v = (await entry(b)).version as number;
+      await clear();
+      // The vendor never reviews; a manager who did not add the vendor cannot either.
+      await denied(4, () =>
+        db.query("SELECT waves_company_vendor_entry_review($1,'approved',NULL,$2)", [b, v]),
+      );
+      await denied(3, () =>
+        db.query("SELECT waves_company_vendor_entry_review($1,'approved',NULL,$2)", [b, v]),
+      );
+      await call(0, 'waves_company_vendor_entry_review', b, 'approved', null, v);
+      const row = await entry(b);
+      expect(row.status).toBe('approved');
+      expect(row.reply_note).toBe('po attached');
+      expect(await heard()).toEqual({ company_vendor_bill_confirmed: [4] });
+      // A replay is a no-op, and it cannot go back to rejected.
+      await call(0, 'waves_company_vendor_entry_review', b, 'approved', null, v);
+      await denied(0, () =>
+        db.query("SELECT waves_company_vendor_entry_review($1,'rejected','again',$2)", [b, v + 1]),
+      );
+    }));
+
   it('"Reply" only on your own rejected bill', () =>
     isolated(async () => {
       const pending = await create(4, 'bill', {});
       await denied(4, () =>
         db.query("SELECT waves_company_vendor_entry_reply($1,'hi')", [pending]),
       );
-      await call(0, 'waves_company_vendor_entry_review', pending, 'rejected', null, 1);
+      await call(0, 'waves_company_vendor_entry_review', pending, 'rejected', 'wrong rate', 1);
       await denied(0, () =>
         db.query("SELECT waves_company_vendor_entry_reply($1,'hi')", [pending]),
       );
