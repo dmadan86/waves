@@ -124,6 +124,9 @@ jobs:
       - name: Build IPA
         env:
           EXPO_TOKEN: ${{ secrets.EXPO_TOKEN }}
+          # Source maps go to Sentry when SENTRY_AUTH_TOKEN is set; without it the build still succeeds.
+          SENTRY_AUTH_TOKEN: ${{ secrets.SENTRY_AUTH_TOKEN }}
+          SENTRY_ALLOW_FAILURE: 'true'
         run: |
           eas build \
             --platform ios \

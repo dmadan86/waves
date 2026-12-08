@@ -152,6 +152,9 @@ jobs:
           ORG_GRADLE_PROJECT_WAVES_UPLOAD_STORE_PASSWORD: ${{ secrets.WAVES_UPLOAD_STORE_PASSWORD }}
           ORG_GRADLE_PROJECT_WAVES_UPLOAD_KEY_ALIAS: ${{ secrets.WAVES_UPLOAD_KEY_ALIAS }}
           ORG_GRADLE_PROJECT_WAVES_UPLOAD_KEY_PASSWORD: ${{ secrets.WAVES_UPLOAD_KEY_PASSWORD }}
+          # Source maps go to Sentry when SENTRY_AUTH_TOKEN is set; without it the build still succeeds.
+          SENTRY_AUTH_TOKEN: ${{ secrets.SENTRY_AUTH_TOKEN }}
+          SENTRY_ALLOW_FAILURE: 'true'
         run: |
           # A stale expo-updates asset list renders new images blank (clean checkout, but cheap insurance).
           rm -rf app/build/generated/assets/createReleaseUpdatesResources app/build/intermediates/assets/release
