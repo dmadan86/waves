@@ -53,7 +53,7 @@ describe('details card', () => {
     );
     const ok = cleanDetails({
       ifsc: 'HDFC0001234',
-      gstin: '29ABCDE1234F1Z5',
+      gstin: '29AAGCB7383J1Z4',
       pan: 'ABCDE1234F',
       upi: 'ravi@okhdfc',
       email: 'a@b.co',
@@ -61,6 +61,13 @@ describe('details card', () => {
       bankAccount: '123456785678',
     });
     expect(invalidDetailKeys(ok)).toEqual([]);
+  });
+
+  it('checks a GSTIN state code and checksum, not just its length', () => {
+    // 15 letters and digits, but the check character is wrong: the card is shared with the other side.
+    expect(invalidDetailKeys(cleanDetails({ gstin: '27AAPFU0939F1ZW' }))).toEqual(['gstin']);
+    expect(invalidDetailKeys(cleanDetails({ gstin: '00AAPFU0939F1ZV' }))).toEqual(['gstin']);
+    expect(invalidDetailKeys(cleanDetails({ gstin: ' 27aapfu0939f1zv ' }))).toEqual([]);
   });
 
   it('shares full values as plain text, skipping empty fields', () => {
