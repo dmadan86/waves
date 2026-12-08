@@ -39,8 +39,7 @@ describe('Payments tab (Option B)', () => {
     expect(src).toMatch(/<SummaryCard/);
     expect(src).not.toMatch(/LinearGradient/);
   });
-  it('signed amount chips use the soft money colours', () => {
-    expect(src).toMatch(/positiveSoft/);
-    expect(src).toMatch(/negativeSoft/);
+  it('Transactions rows use the same list as Expenses', () => {
+    expect(src.match(/<RecentActivity/g)).toHaveLength(2);
   });
 });
