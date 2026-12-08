@@ -138,9 +138,10 @@ function AddBody() {
     flex: 1,
     fontSize: 16,
     color: theme.color.text,
-    // A fixed height, no vertical padding: iOS drew the placeholder below the
-    // icon's centre when the height came from padding, though typed text sat right.
-    height: 44,
+    // Height from minHeight, not vertical padding: iOS drew the placeholder below
+    // the icon's centre when the height came from padding, though typed text sat
+    // right. A minimum, not a fixed height, so large accessibility text sizes still fit.
+    minHeight: 44,
     paddingVertical: 0,
   };
   const textField = (
