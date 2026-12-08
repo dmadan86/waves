@@ -595,6 +595,35 @@ function GroupSettingsScreen() {
 
   const lastMember = isLastMember(members.data ?? []);
 
+  // A business is not a "group" to the people in it: the exit menu, its
+  // dialogs and the actions section name it as a business.
+  const business = group.data.type === GroupType.Company;
+  const word = business
+    ? {
+        actions: t.company.bizActions,
+        muteSub: t.company.bizMuteSub,
+        archive: t.company.bizArchive,
+        archiveQuestion: t.company.bizArchiveQuestion,
+        archiveBody: t.company.bizArchiveBody,
+        leave: t.company.bizLeave,
+        leaveHint: t.company.bizLeaveHint,
+        leaveQuestion: t.company.bizLeaveQuestion,
+        delete: t.company.bizDelete,
+        deleteQuestion: t.company.bizDeleteQuestion,
+      }
+    : {
+        actions: t.group.groupActions,
+        muteSub: t.group.muteSub,
+        archive: t.group.archiveGroup,
+        archiveQuestion: t.group.archiveQuestion,
+        archiveBody: t.group.archiveBody,
+        leave: t.group.leaveGroup,
+        leaveHint: t.group.leaveHint,
+        leaveQuestion: t.group.leaveQuestion,
+        delete: t.group.deleteGroup,
+        deleteQuestion: t.group.deleteQuestion,
+      };
+
   const leaveNow = async (): Promise<boolean> => {
     if (!ledger.myMemberId || leaveGroup.isPending) return false;
     setStatus(null);
@@ -621,7 +650,7 @@ function GroupSettingsScreen() {
       group.data?.type === GroupType.Company &&
       isLastCompanyOwner(members.data ?? [], viewerId)
     ) {
-      await notify({ title: t.group.leaveQuestion, body: t.group.leaveLastOwner });
+      await notify({ title: word.leaveQuestion, body: t.group.leaveLastOwner });
       return;
     }
     // With a balance the person is asked to settle first, in the illustrated
@@ -631,7 +660,7 @@ function GroupSettingsScreen() {
       return;
     }
     await confirm({
-      title: t.group.leaveQuestion,
+      title: word.leaveQuestion,
       body: lastMember ? t.group.leaveLastBody : t.group.leaveBody,
       confirmLabel: t.group.leave,
       tone: 'danger',
@@ -644,8 +673,8 @@ function GroupSettingsScreen() {
   // no red door — which is the difference the native alert could not draw.
   const archive = async (): Promise<void> => {
     const ok = await confirm({
-      title: t.group.archiveQuestion,
-      body: t.group.archiveBody,
+      title: word.archiveQuestion,
+      body: word.archiveBody,
       confirmLabel: t.group.archive,
       confirmIcon: 'file-tray-stacked-outline',
       art: ARCHIVE_ART,
@@ -757,7 +786,7 @@ function GroupSettingsScreen() {
     });
 
     const ok = await confirm({
-      title: t.group.deleteQuestion,
+      title: word.deleteQuestion,
       body: warning.body,
       rows: warning.rows,
       moreRows: warning.moreRows,
@@ -1682,7 +1711,7 @@ function GroupSettingsScreen() {
 
           {!isCompany || moreOpen ? (
             <View style={{ gap: theme.spacing.md }}>
-              <SectionHeader title={t.group.groupActions} />
+              <SectionHeader title={word.actions} />
               <StandardCard>
                 {/* ADR-009: simplification is presentation only — the pairwise ledger
                 underneath is untouched, so this is safe to toggle at any time.
@@ -1734,7 +1763,7 @@ function GroupSettingsScreen() {
                 <ListRow
                   leading={chip('notifications-outline', null)}
                   title={t.group.muteNotifications}
-                  subtitle={t.group.muteSub}
+                  subtitle={word.muteSub}
                   subtitleLines={2}
                   titleAccessory={infoDot('mute', t.group.muteNotifications)}
                   footer={infoText('mute', t.group.muteNotificationsBody)}
@@ -1966,7 +1995,7 @@ function GroupSettingsScreen() {
             ? [
                 {
                   icon: 'archive-outline',
-                  label: archived ? t.group.unarchive : t.group.archiveGroup,
+                  label: archived ? t.group.unarchive : word.archive,
                   subtitle: archived ? t.group.unarchiveHint : t.group.archiveHintShort,
                   onPress: () => {
                     if (archived) unarchive();
@@ -1977,8 +2006,8 @@ function GroupSettingsScreen() {
             : []),
           {
             icon: 'person-remove-outline',
-            label: t.group.leaveGroup,
-            subtitle: t.group.leaveHint,
+            label: word.leave,
+            subtitle: word.leaveHint,
             tone: 'danger',
             onPress: () => void leave(),
           },
@@ -1986,7 +2015,7 @@ function GroupSettingsScreen() {
             ? [
                 {
                   icon: 'trash-outline' as const,
-                  label: t.group.deleteGroup,
+                  label: word.delete,
                   subtitle: t.group.deleteHintShort,
                   tone: 'danger' as const,
                   disabled: deleteGroup.isPending,

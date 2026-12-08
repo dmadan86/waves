@@ -2562,6 +2562,17 @@ export interface UiStrings {
     namePlaceholder: string;
     manageCompanies: string;
     companySettings: string;
+    /** Group settings, for a business: the exit menu, its dialogs and the actions section say "business", not "group". */
+    bizActions: string;
+    bizMuteSub: string;
+    bizArchive: string;
+    bizArchiveQuestion: string;
+    bizArchiveBody: string;
+    bizLeave: string;
+    bizLeaveHint: string;
+    bizLeaveQuestion: string;
+    bizDelete: string;
+    bizDeleteQuestion: string;
     reportsToOwners: string;
     allocateNow: string;
     menuExport: string;
@@ -12404,6 +12415,17 @@ const en: UiStrings = {
     namePlaceholder: 'e.g. Bright Star Traders',
     manageCompanies: 'Manage businesses',
     companySettings: 'Business settings',
+    bizActions: 'Business actions',
+    bizMuteSub: 'Turn off notifications from this business',
+    bizArchive: 'Archive business',
+    bizArchiveQuestion: 'Archive this business?',
+    bizArchiveBody:
+      'It will be removed from your list, but nothing is deleted. Its people, payments and records are kept, and it can be unarchived later.',
+    bizLeave: 'Leave business',
+    bizLeaveHint: 'You step out, the business carries on',
+    bizLeaveQuestion: 'Leave this business?',
+    bizDelete: 'Delete business',
+    bizDeleteQuestion: 'Delete this business?',
     reportsToOwners: 'Reports to the owners',
     allocateNow: 'Allocate budget',
     menuExport: 'Export',
@@ -21659,6 +21681,17 @@ const ta: UiStrings = {
     namePlaceholder: 'எ.கா. ஸ்ரீ முருகன் டிரேடர்ஸ்',
     manageCompanies: 'வணிகங்களை நிர்வகி',
     companySettings: 'வணிக அமைப்புகள்',
+    bizActions: 'வணிகச் செயல்கள்',
+    bizMuteSub: 'இந்த வணிகத்தின் அறிவிப்புகளை நிறுத்து',
+    bizArchive: 'வணிகத்தைக் காப்பகப்படுத்து',
+    bizArchiveQuestion: 'இந்த வணிகத்தைக் காப்பகப்படுத்தவா?',
+    bizArchiveBody:
+      'இது உங்கள் பட்டியலிலிருந்து அகற்றப்படும், ஆனால் எதுவும் அழிக்கப்படாது. இதன் நபர்கள், பணம் செலுத்தல்கள், பதிவுகள் அனைத்தும் பாதுகாக்கப்படும்; பின்னர் மீண்டும் கொண்டு வரலாம்.',
+    bizLeave: 'வணிகத்திலிருந்து விலகு',
+    bizLeaveHint: 'நீங்கள் மட்டும் விலகுவீர்கள், வணிகம் தொடரும்',
+    bizLeaveQuestion: 'இந்த வணிகத்திலிருந்து விலகவா?',
+    bizDelete: 'வணிகத்தை அழி',
+    bizDeleteQuestion: 'இந்த வணிகத்தை அழிக்கவா?',
     reportsToOwners: 'உரிமையாளர்களிடம்',
     allocateNow: 'பட்ஜெட் ஒதுக்கு',
     menuExport: 'ஏற்றுமதி',
@@ -30963,6 +30996,17 @@ const hi: UiStrings = {
     namePlaceholder: 'जैसे श्री मुरुगन ट्रेडर्स',
     manageCompanies: 'बिज़नेस प्रबंधित करें',
     companySettings: 'बिज़नेस सेटिंग्स',
+    bizActions: 'बिज़नेस कार्रवाइयाँ',
+    bizMuteSub: 'इस बिज़नेस की सूचनाएँ बंद करें',
+    bizArchive: 'बिज़नेस संग्रहित करें',
+    bizArchiveQuestion: 'यह बिज़नेस संग्रहित करें?',
+    bizArchiveBody:
+      'यह आपकी सूची से हट जाएगा, पर कुछ भी डिलीट नहीं होगा। इसके लोग, भुगतान और रिकॉर्ड सुरक्षित रहेंगे, और इसे बाद में वापस लाया जा सकता है।',
+    bizLeave: 'बिज़नेस छोड़ें',
+    bizLeaveHint: 'सिर्फ़ आप निकलते हैं, बिज़नेस चलता रहेगा',
+    bizLeaveQuestion: 'यह बिज़नेस छोड़ें?',
+    bizDelete: 'बिज़नेस हटाएँ',
+    bizDeleteQuestion: 'यह बिज़नेस हटाएँ?',
     reportsToOwners: 'मालिकों को रिपोर्ट',
     allocateNow: 'बजट आवंटित करें',
     menuExport: 'एक्सपोर्ट',
@@ -40283,6 +40327,17 @@ const ar: UiStrings = {
     namePlaceholder: 'مثال: شركة النور للتجارة',
     manageCompanies: 'إدارة المنشآت',
     companySettings: 'إعدادات المنشأة',
+    bizActions: 'إجراءات المنشأة',
+    bizMuteSub: 'إيقاف إشعارات هذه المنشأة',
+    bizArchive: 'أرشفة المنشأة',
+    bizArchiveQuestion: 'أرشفة هذه المنشأة؟',
+    bizArchiveBody:
+      'ستُزال من قائمتك، لكن لن يُحذف شيء. يبقى أفرادها ومدفوعاتها وسجلاتها محفوظة، ويمكن إلغاء أرشفتها لاحقًا.',
+    bizLeave: 'مغادرة المنشأة',
+    bizLeaveHint: 'أنت وحدك تخرج، والمنشأة تستمر',
+    bizLeaveQuestion: 'مغادرة هذه المنشأة؟',
+    bizDelete: 'حذف المنشأة',
+    bizDeleteQuestion: 'حذف هذه المنشأة؟',
     reportsToOwners: 'يتبع المالكين',
     allocateNow: 'خصّص ميزانية',
     menuExport: 'تصدير',

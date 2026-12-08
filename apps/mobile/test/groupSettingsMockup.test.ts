@@ -152,11 +152,11 @@ describe('settings page layout', () => {
 
   it('puts fewer repayments and mute at the top of Group actions, each with an info dot and a toggle', () => {
     expect(SCREEN.indexOf("leading={chip('swap-horizontal'")).toBeGreaterThan(
-      SCREEN.indexOf('t.group.groupActions'),
+      SCREEN.indexOf('title={word.actions}'),
     );
     const card = between(SCREEN, "leading={chip('swap-horizontal'", "leading={chip('copy-outline'");
     expect(card).toContain('t.group.simplifyDebtsSub');
-    expect(card).toContain('t.group.muteSub');
+    expect(card).toContain('word.muteSub');
     expect(card).toContain("infoDot('simplify'");
     expect(card).toContain("infoDot('mute'");
     expect(card).toContain('simplify_debts: value');
@@ -187,14 +187,18 @@ describe('settings page layout', () => {
   });
 
   it('keeps every group action, with archive, leave and delete behind one row and delete admin-gated', () => {
-    const actions = between(SCREEN, 't.group.groupActions', 'visible={exitOpen}');
+    const actions = between(SCREEN, 'title={word.actions}', 'visible={exitOpen}');
     for (const key of ['t.clone.duplicateTitle', 't.clone.favoriteTitle', 'setExitOpen(true)']) {
       expect(actions).toContain(key);
     }
-    expect(actions).not.toContain('t.group.leaveGroup');
+    expect(actions).not.toContain('word.leave,');
     const sheet = between(SCREEN, 'visible={exitOpen}', '<Sheet');
-    for (const key of ['t.group.archiveGroup', 't.group.leaveGroup', 't.group.deleteGroup']) {
+    for (const key of ['word.archive', 'word.leave', 'word.delete']) {
       expect(sheet).toContain(key);
+    }
+    // A business names itself a business there, not a group.
+    for (const key of ['t.company.bizArchive', 't.company.bizLeave', 't.company.bizDelete']) {
+      expect(SCREEN).toContain(key);
     }
     expect(sheet).toContain('...(isAdmin');
     expect(SCREEN).not.toContain('deleteUnsettledHint');
