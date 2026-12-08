@@ -8,7 +8,7 @@ import { Text, directionalIcon, iconSize, useTheme } from '@waves/ui';
 import { IconDisc } from '@/components/company/dashboard/overviewKit';
 import { SectionHeader, StandardCard } from '@/components/standard';
 import { useGroup } from '@/data/hooks';
-import { deviceSupportsUpi, plural, useStrings } from '@/i18n';
+import { plural, useStrings } from '@/i18n';
 import { router } from '@/lib/navigation';
 
 type Icon = keyof typeof Ionicons.glyphMap;
@@ -103,11 +103,14 @@ export function CompanyDetailsSections({
   card,
   canEdit,
   onEdit,
+  india,
 }: {
   groupId: string;
   card: DetailsCard | null;
   canEdit: boolean;
   onEdit: () => void;
+  /** Show the PAN and GSTIN rows: see `indianFormats`. */
+  india: boolean;
 }) {
   const theme = useTheme();
   const { t, locale } = useStrings();
@@ -116,7 +119,6 @@ export function CompanyDetailsSections({
   const name = group.data?.name ?? s.title;
   const count = members.data.filter((m) => !m.left_at).length;
   const v = card?.values;
-  const india = deviceSupportsUpi();
   const edit = canEdit ? onEdit : undefined;
   const go = (path: string) => () => router.push(`/group/${groupId}/${path}`);
   return (
@@ -215,8 +217,9 @@ export function CompanyDetailsSections({
       />
       <StandardCard style={{ gap: theme.spacing.sm }}>
         <Row icon="document-text-outline" title={s.legalName} value={name} />
-        {/* PAN and GSTIN are Indian: the edit form offers them only on an Indian phone
-            (or once filled), so an empty row elsewhere would open a form without them. */}
+        {/* PAN and GSTIN are Indian: the edit form offers them only for an INR business or
+            an Indian phone (or once filled), so an empty row elsewhere would open a form
+            without them. */}
         {india || v?.pan ? (
           <Row
             icon="card-outline"

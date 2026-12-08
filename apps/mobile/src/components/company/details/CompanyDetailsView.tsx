@@ -13,7 +13,9 @@ import {
   useBankNotice,
 } from '@/data/companyDetails';
 import { useCompanyVendors } from '@/data/companyVendors';
-import { useStrings } from '@/i18n';
+import { useGroup } from '@/data/hooks';
+import { deviceSupportsUpi, useStrings } from '@/i18n';
+import { indianFormats } from '@/lib/indianFormats';
 
 export function DetailsScreenBody({ groupId, vendorId }: { groupId: string; vendorId?: string }) {
   const { t } = useStrings();
@@ -27,6 +29,8 @@ export function DetailsScreenBody({ groupId, vendorId }: { groupId: string; vend
   const notice = useBankNotice(view);
   const [editing, setEditing] = useState(false);
   const title = vendor?.name ?? t.companyDetails.title;
+  const { group } = useGroup(groupId);
+  const india = indianFormats(group.data?.default_currency, deviceSupportsUpi());
   return (
     <>
       {vendorId ? null : (
@@ -35,6 +39,7 @@ export function DetailsScreenBody({ groupId, vendorId }: { groupId: string; vend
           card={view.card}
           canEdit={view.canEdit}
           onEdit={() => setEditing(true)}
+          india={india}
         />
       )}
       <DetailsCard
@@ -52,6 +57,7 @@ export function DetailsScreenBody({ groupId, vendorId }: { groupId: string; vend
           onClose={() => setEditing(false)}
           initial={view.card?.values ?? emptyDetails()}
           title={title}
+          india={india}
           onSave={(values) =>
             vendorId ? vendorSave.mutateAsync(values) : companySave.mutateAsync(values)
           }
