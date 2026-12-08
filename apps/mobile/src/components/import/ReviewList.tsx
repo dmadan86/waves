@@ -17,6 +17,7 @@ import { useStrings, plural, fill } from '@/i18n';
 import { formatIsoDate } from '@/lib/groupImport/format';
 import {
   rowsFor,
+  shownChanges,
   type ReviewFilter,
   type ReviewModel,
   type ReviewRow,
@@ -67,6 +68,7 @@ export function ReviewList({
     [locale, nameOf, onTick, onEdit],
   );
 
+  const changes = shownChanges(model.changes);
   const header = (
     <View style={{ gap: theme.spacing.lg, paddingBottom: theme.spacing.md }}>
       <Card style={{ gap: theme.spacing.xs }}>
@@ -109,7 +111,7 @@ export function ReviewList({
         <View style={{ gap: theme.spacing.sm }}>
           <Text variant="subheading">{g.changesTitle}</Text>
           <Card padded={false}>
-            {model.changes.slice(0, 6).map((change, index) => (
+            {changes.shown.map((change, index) => (
               <Row
                 key={change.name}
                 style={{
@@ -133,6 +135,20 @@ export function ReviewList({
                 />
               </Row>
             ))}
+            {changes.more > 0 ? (
+              <Text
+                variant="caption"
+                tone="muted"
+                style={{
+                  paddingHorizontal: theme.spacing.lg,
+                  paddingVertical: theme.spacing.sm,
+                  borderTopWidth: 1,
+                  borderTopColor: theme.color.border,
+                }}
+              >
+                {plural(locale, changes.more, g.changesMore)}
+              </Text>
+            ) : null}
           </Card>
           <Text variant="micro" tone="muted">
             {g.changesNote}
