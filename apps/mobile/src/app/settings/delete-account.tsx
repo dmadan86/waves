@@ -1,7 +1,14 @@
 import { useState } from 'react';
 import Ionicons from '@expo/vector-icons/Ionicons';
 import { useQuery } from '@tanstack/react-query';
-import { ActivityIndicator, Pressable, ScrollView, TextInput, View } from 'react-native';
+import {
+  ActivityIndicator,
+  KeyboardAvoidingView,
+  Pressable,
+  ScrollView,
+  TextInput,
+  View,
+} from 'react-native';
 
 import {
   Button,
@@ -174,235 +181,243 @@ export default function DeleteAccountScreen() {
     <Screen edges={[]}>
       <PlainHeader title={t.privacy.deleteTitle} />
 
-      <ScrollView
-        style={{ flex: 1 }}
-        contentContainerStyle={{
-          paddingHorizontal: theme.spacing.lg,
-          paddingBottom: clearance,
-          paddingTop: theme.spacing.sm,
-          gap: theme.spacing.md,
-        }}
-        keyboardShouldPersistTaps="handled"
-        showsVerticalScrollIndicator={false}
-      >
-        {/* The warning, with a basket of your things and a shield drawn beside it. */}
-        <Row style={{ alignItems: 'center', gap: theme.spacing.md }}>
-          <View style={{ flex: 1, gap: theme.spacing.xs }}>
-            <Text
-              style={{ fontSize: 24, lineHeight: 29, fontWeight: '800', color: theme.color.text }}
-            >
-              {t.deleteForm.heroTitle}
-            </Text>
+      {/* The keyboard lifts the page, as on Add vehicle, so the fields at the foot stay in view
+          while typing. */}
+      <KeyboardAvoidingView style={{ flex: 1 }} behavior="padding">
+        <ScrollView
+          style={{ flex: 1 }}
+          contentContainerStyle={{
+            paddingHorizontal: theme.spacing.lg,
+            paddingBottom: clearance,
+            paddingTop: theme.spacing.sm,
+            gap: theme.spacing.md,
+          }}
+          keyboardShouldPersistTaps="handled"
+          keyboardDismissMode="on-drag"
+          showsVerticalScrollIndicator={false}
+        >
+          {/* The warning, with a basket of your things and a shield drawn beside it. */}
+          <Row style={{ alignItems: 'center', gap: theme.spacing.md }}>
+            <View style={{ flex: 1, gap: theme.spacing.xs }}>
+              <Text
+                style={{ fontSize: 24, lineHeight: 29, fontWeight: '800', color: theme.color.text }}
+              >
+                {t.deleteForm.heroTitle}
+              </Text>
+              <Text variant="caption" tone="muted" style={{ lineHeight: 19 }}>
+                {t.privacy.deleteIntro}
+              </Text>
+            </View>
+            <BasketArt />
+          </Row>
+
+          {subscribed ? (
+            <Callout tone="warning" title={t.deleteForm.subscriptionTitle}>
+              {t.deleteForm.subscriptionBody}
+            </Callout>
+          ) : null}
+          {subscribed ? (
+            <Button
+              label={t.upgradeScreen.manageSubscription}
+              variant="secondary"
+              size="sm"
+              onPress={onManage}
+            />
+          ) : null}
+
+          {/* What stays comes first: it is the surprising half. */}
+          <Card style={{ padding: theme.spacing.md, gap: theme.spacing.md }}>
+            <SectionHead
+              icon="people-outline"
+              tint={theme.tint.mint}
+              title={t.privacy.deleteStaysTitle}
+              pill={t.deleteForm.staysPill}
+            />
             <Text variant="caption" tone="muted" style={{ lineHeight: 19 }}>
-              {t.privacy.deleteIntro}
+              {t.privacy.deleteStaysBody}
             </Text>
-          </View>
-          <BasketArt />
-        </Row>
-
-        {subscribed ? (
-          <Callout tone="warning" title={t.deleteForm.subscriptionTitle}>
-            {t.deleteForm.subscriptionBody}
-          </Callout>
-        ) : null}
-        {subscribed ? (
-          <Button
-            label={t.upgradeScreen.manageSubscription}
-            variant="secondary"
-            size="sm"
-            onPress={onManage}
-          />
-        ) : null}
-
-        {/* What stays comes first: it is the surprising half. */}
-        <Card style={{ padding: theme.spacing.md, gap: theme.spacing.md }}>
-          <SectionHead
-            icon="people-outline"
-            tint={theme.tint.mint}
-            title={t.privacy.deleteStaysTitle}
-            pill={t.deleteForm.staysPill}
-          />
-          <Text variant="caption" tone="muted" style={{ lineHeight: 19 }}>
-            {t.privacy.deleteStaysBody}
-          </Text>
-          {/* Labelled, because the first version of this rendered as "1 · 3 · 0
+            {/* Labelled, because the first version of this rendered as "1 · 3 · 0
               · INR" — four numbers with nothing saying what any of them
               counted, on the screen where somebody is deciding whether to
               erase themselves. */}
-          {preview.isLoading ? (
-            <Text variant="caption" tone="muted">
-              {t.deleteForm.balancesLoading}
-            </Text>
-          ) : null}
-          {preview.isError ? (
-            <Text variant="caption" tone="muted">
-              {t.deleteForm.balancesError}
-            </Text>
-          ) : null}
-          {stats.length > 0 ? (
-            <View
-              style={{
-                flexDirection: 'row',
-                flexWrap: 'wrap',
-                rowGap: theme.spacing.md,
-                padding: theme.spacing.md,
-                borderRadius: theme.radius.lg,
-                backgroundColor: theme.scheme === 'dark' ? theme.color.surfaceMuted : '#F6F5FB',
-              }}
-            >
-              {stats.map((stat) => (
-                <Row key={stat.label} style={{ width: '50%', gap: theme.spacing.sm }}>
-                  <View
-                    style={{
-                      width: 36,
-                      height: 36,
-                      borderRadius: theme.radius.pill,
-                      backgroundColor: theme.tint[stat.tint].bg,
-                      alignItems: 'center',
-                      justifyContent: 'center',
-                    }}
-                  >
-                    <Ionicons
-                      name={stat.icon}
-                      size={iconSize.md}
-                      color={theme.tint[stat.tint].ink}
-                    />
-                  </View>
-                  <View style={{ flex: 1 }}>
-                    <Text variant="body" style={{ fontWeight: '800' }} numberOfLines={1}>
-                      {stat.value}
-                    </Text>
-                    <Text variant="micro" tone="muted">
-                      {stat.label}
-                    </Text>
-                    {stat.detail ? (
-                      <Text variant="micro" tone="negative" style={{ fontWeight: '700' }}>
-                        {stat.detail}
+            {preview.isLoading ? (
+              <Text variant="caption" tone="muted">
+                {t.deleteForm.balancesLoading}
+              </Text>
+            ) : null}
+            {preview.isError ? (
+              <Text variant="caption" tone="muted">
+                {t.deleteForm.balancesError}
+              </Text>
+            ) : null}
+            {stats.length > 0 ? (
+              <View
+                style={{
+                  flexDirection: 'row',
+                  flexWrap: 'wrap',
+                  rowGap: theme.spacing.md,
+                  padding: theme.spacing.md,
+                  borderRadius: theme.radius.lg,
+                  backgroundColor: theme.scheme === 'dark' ? theme.color.surfaceMuted : '#F6F5FB',
+                }}
+              >
+                {stats.map((stat) => (
+                  <Row key={stat.label} style={{ width: '50%', gap: theme.spacing.sm }}>
+                    <View
+                      style={{
+                        width: 36,
+                        height: 36,
+                        borderRadius: theme.radius.pill,
+                        backgroundColor: theme.tint[stat.tint].bg,
+                        alignItems: 'center',
+                        justifyContent: 'center',
+                      }}
+                    >
+                      <Ionicons
+                        name={stat.icon}
+                        size={iconSize.md}
+                        color={theme.tint[stat.tint].ink}
+                      />
+                    </View>
+                    <View style={{ flex: 1 }}>
+                      <Text variant="body" style={{ fontWeight: '800' }} numberOfLines={1}>
+                        {stat.value}
                       </Text>
-                    ) : null}
-                  </View>
-                </Row>
-              ))}
-            </View>
-          ) : null}
-        </Card>
+                      <Text variant="micro" tone="muted">
+                        {stat.label}
+                      </Text>
+                      {stat.detail ? (
+                        <Text variant="micro" tone="negative" style={{ fontWeight: '700' }}>
+                          {stat.detail}
+                        </Text>
+                      ) : null}
+                    </View>
+                  </Row>
+                ))}
+              </View>
+            ) : null}
+          </Card>
 
-        <Card
-          style={{
-            padding: theme.spacing.md,
-            gap: theme.spacing.md,
-            backgroundColor: theme.scheme === 'dark' ? theme.color.surface : '#FFF6F7',
-          }}
-        >
-          <SectionHead
-            icon="trash-outline"
-            tint={theme.tint.pink}
-            title={t.privacy.deleteGoesTitle}
-            pill={t.deleteForm.goesPill}
-            danger
-          />
-          <Text variant="caption" tone="muted" style={{ lineHeight: 19 }}>
-            {t.privacy.deleteGoesBody}
-          </Text>
-          <Row
+          <Card
             style={{
-              gap: theme.spacing.sm,
               padding: theme.spacing.md,
-              borderRadius: theme.radius.lg,
-              backgroundColor: theme.color.brandSoft,
+              gap: theme.spacing.md,
+              backgroundColor: theme.scheme === 'dark' ? theme.color.surface : '#FFF6F7',
             }}
           >
-            <Ionicons name="information-circle" size={iconSize.md} color={theme.color.brand} />
-            <Text variant="caption" tone="brand" style={{ flex: 1, fontWeight: '600' }}>
-              {t.deleteForm.cannotRecover}
+            <SectionHead
+              icon="trash-outline"
+              tint={theme.tint.pink}
+              title={t.privacy.deleteGoesTitle}
+              pill={t.deleteForm.goesPill}
+              danger
+            />
+            <Text variant="caption" tone="muted" style={{ lineHeight: 19 }}>
+              {t.privacy.deleteGoesBody}
             </Text>
-          </Row>
-
-          {/* Export first, on the way out rather than as an afterthought. */}
-          <Button
-            label={t.privacy.deleteExportFirst}
-            variant="secondary"
-            onPress={() => router.push('/settings/export')}
-          />
-
-          <TextInput
-            value={reason}
-            onChangeText={setReason}
-            placeholder={t.privacy.deleteWhyPlaceholder}
-            placeholderTextColor={theme.color.textFaint}
-            accessibilityLabel={t.privacy.deleteWhyLabel}
-            multiline
-            maxLength={4000}
-            style={{
-              minHeight: 64,
-              fontSize: 15,
-              color: theme.color.text,
-              textAlignVertical: 'top',
-              padding: theme.spacing.md,
-              borderRadius: 12,
-              borderWidth: 1,
-              borderColor: theme.color.border,
-              backgroundColor: theme.color.surface,
-            }}
-          />
-
-          {/* The typed word stays: one tap must never erase an account. */}
-          <View style={{ gap: theme.spacing.xs }}>
-            <Text variant="caption" tone="muted">
-              {t.privacy.deleteConfirmLabel}
-            </Text>
-            <TextInput
-              value={confirm}
-              onChangeText={setConfirm}
-              placeholder={t.privacy.deleteConfirmWord}
-              placeholderTextColor={theme.color.textFaint}
-              accessibilityLabel={t.privacy.deleteConfirmLabel}
-              autoCapitalize="characters"
-              autoCorrect={false}
+            <Row
               style={{
-                height: 48,
-                fontSize: 17,
-                fontWeight: '700',
+                gap: theme.spacing.sm,
+                padding: theme.spacing.md,
+                borderRadius: theme.radius.lg,
+                backgroundColor: theme.color.brandSoft,
+              }}
+            >
+              <Ionicons name="information-circle" size={iconSize.md} color={theme.color.brand} />
+              <Text variant="caption" tone="brand" style={{ flex: 1, fontWeight: '600' }}>
+                {t.deleteForm.cannotRecover}
+              </Text>
+            </Row>
+
+            {/* Export first, on the way out rather than as an afterthought. */}
+            <Button
+              label={t.privacy.deleteExportFirst}
+              variant="secondary"
+              onPress={() => router.push('/settings/export')}
+            />
+
+            <TextInput
+              value={reason}
+              onChangeText={setReason}
+              placeholder={t.privacy.deleteWhyPlaceholder}
+              placeholderTextColor={theme.color.textFaint}
+              accessibilityLabel={t.privacy.deleteWhyLabel}
+              multiline
+              maxLength={4000}
+              style={{
+                minHeight: 64,
+                fontSize: 15,
                 color: theme.color.text,
-                paddingHorizontal: theme.spacing.md,
+                textAlignVertical: 'top',
+                padding: theme.spacing.md,
                 borderRadius: 12,
                 borderWidth: 1,
-                borderColor: armed ? theme.color.negative : theme.color.border,
+                borderColor: theme.color.border,
                 backgroundColor: theme.color.surface,
               }}
             />
-          </View>
 
-          {error ? <Callout tone="negative">{error}</Callout> : null}
+            {/* The typed word stays: one tap must never erase an account. */}
+            <View style={{ gap: theme.spacing.xs }}>
+              <Text variant="caption" tone="muted">
+                {t.privacy.deleteConfirmLabel}
+              </Text>
+              <TextInput
+                value={confirm}
+                onChangeText={setConfirm}
+                placeholder={t.privacy.deleteConfirmWord}
+                placeholderTextColor={theme.color.textFaint}
+                accessibilityLabel={t.privacy.deleteConfirmLabel}
+                autoCapitalize="characters"
+                autoCorrect={false}
+                style={{
+                  height: 48,
+                  fontSize: 17,
+                  fontWeight: '700',
+                  color: theme.color.text,
+                  paddingHorizontal: theme.spacing.md,
+                  borderRadius: 12,
+                  borderWidth: 1,
+                  borderColor: armed ? theme.color.negative : theme.color.border,
+                  backgroundColor: theme.color.surface,
+                }}
+              />
+            </View>
 
-          <Pressable
-            accessibilityRole="button"
-            accessibilityLabel={busy ? t.privacy.deleteWorking : t.privacy.deleteButton}
-            accessibilityState={{ disabled: !armed || busy }}
-            disabled={!armed || busy}
-            onPress={() => void run()}
-            style={({ pressed }) => ({
-              flexDirection: 'row',
-              alignItems: 'center',
-              justifyContent: 'center',
-              gap: theme.spacing.sm,
-              minHeight: 54,
-              borderRadius: theme.radius.md,
-              backgroundColor: theme.color.negative,
-              opacity: !armed || busy ? 0.45 : pressed ? 0.85 : 1,
-            })}
-          >
-            {busy ? (
-              <ActivityIndicator color={theme.color.fixedWhite} />
-            ) : (
-              <Ionicons name="trash-outline" size={iconSize.lg} color={theme.color.fixedWhite} />
-            )}
-            <Text variant="subheading" style={{ color: theme.color.fixedWhite, fontWeight: '700' }}>
-              {busy ? t.privacy.deleteWorking : t.privacy.deleteButton}
-            </Text>
-          </Pressable>
-        </Card>
-      </ScrollView>
+            {error ? <Callout tone="negative">{error}</Callout> : null}
+
+            <Pressable
+              accessibilityRole="button"
+              accessibilityLabel={busy ? t.privacy.deleteWorking : t.privacy.deleteButton}
+              accessibilityState={{ disabled: !armed || busy }}
+              disabled={!armed || busy}
+              onPress={() => void run()}
+              style={({ pressed }) => ({
+                flexDirection: 'row',
+                alignItems: 'center',
+                justifyContent: 'center',
+                gap: theme.spacing.sm,
+                minHeight: 54,
+                borderRadius: theme.radius.md,
+                backgroundColor: theme.color.negative,
+                opacity: !armed || busy ? 0.45 : pressed ? 0.85 : 1,
+              })}
+            >
+              {busy ? (
+                <ActivityIndicator color={theme.color.fixedWhite} />
+              ) : (
+                <Ionicons name="trash-outline" size={iconSize.lg} color={theme.color.fixedWhite} />
+              )}
+              <Text
+                variant="subheading"
+                style={{ color: theme.color.fixedWhite, fontWeight: '700' }}
+              >
+                {busy ? t.privacy.deleteWorking : t.privacy.deleteButton}
+              </Text>
+            </Pressable>
+          </Card>
+        </ScrollView>
+      </KeyboardAvoidingView>
     </Screen>
   );
 }

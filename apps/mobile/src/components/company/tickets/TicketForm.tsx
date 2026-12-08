@@ -5,7 +5,7 @@
 import { useState } from 'react';
 import Ionicons from '@expo/vector-icons/Ionicons';
 import { useLocalSearchParams } from 'expo-router';
-import { Pressable, ScrollView, TextInput, View } from 'react-native';
+import { KeyboardAvoidingView, Pressable, ScrollView, TextInput, View } from 'react-native';
 
 import { defaultDueAt, TICKET_PRIORITIES, type TicketPriority } from '@waves/core';
 import { Screen, Sheet, Text, useTheme } from '@waves/ui';
@@ -123,101 +123,109 @@ export function TicketForm({ groupId }: { groupId: string }) {
   return (
     <Screen edges={[]}>
       <PlainHeader title={existing ? s.editComplaint : s.newComplaint} />
-      <ScrollView
-        keyboardShouldPersistTaps="handled"
-        contentContainerStyle={{
-          padding: theme.spacing.lg,
-          gap: theme.spacing.lg,
-          paddingBottom: clearance + 84,
-        }}
-      >
-        <StandardCard style={{ paddingVertical: 0, gap: 0 }}>
-          <Pressable
-            accessibilityRole="button"
-            accessibilityLabel={s.clientLabel}
-            onPress={() => setPickClient(true)}
-            style={row}
-          >
-            <Ionicons name="person-outline" size={18} color={theme.color.textMuted} />
-            <Text style={{ flex: 1, color: clientName ? theme.color.text : theme.color.textMuted }}>
-              {clientName ?? s.noClient}
-            </Text>
-            <Ionicons name="chevron-down" size={16} color={theme.color.textMuted} />
-          </Pressable>
-          <View style={[row, { borderTopWidth: 1, borderTopColor: theme.color.border }]}>
-            <Ionicons name="alert-circle-outline" size={18} color={theme.color.textMuted} />
-            <TextInput
-              accessibilityLabel={s.titlePh}
-              value={title}
-              onChangeText={setTitle}
-              placeholder={s.titlePh}
-              placeholderTextColor={theme.color.textMuted}
-              maxLength={120}
-              style={field}
-            />
-          </View>
-          <View
-            style={[
-              row,
-              { borderTopWidth: 1, borderTopColor: theme.color.border, paddingVertical: 8 },
-            ]}
-          >
-            <Ionicons name="reader-outline" size={18} color={theme.color.textMuted} />
-            <TextInput
-              accessibilityLabel={s.detailsPh}
-              value={details}
-              onChangeText={setDetails}
-              placeholder={s.detailsPh}
-              placeholderTextColor={theme.color.textMuted}
-              maxLength={1000}
-              multiline
-              style={[field, { minHeight: 44 }]}
-            />
-          </View>
-        </StandardCard>
-        <View style={{ gap: theme.spacing.sm }}>
-          <Text variant="caption" style={{ fontWeight: '700' }}>
-            {s.priority}
-          </Text>
-          <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: theme.spacing.sm }}>
-            <SegmentedPills
-              options={TICKET_PRIORITIES.map((p) => ({ value: p, label: text.priority(p) }))}
-              value={priority}
-              onChange={(p) => {
-                setPriority(p);
-                setCustomDue(null);
-              }}
-            />
-          </View>
-        </View>
-        <StandardCard style={{ paddingVertical: 0, gap: 0 }}>
-          <Pressable
-            accessibilityRole="button"
-            disabled={view.people.length < 2}
-            onPress={() => void pickAssignee()}
-            style={row}
-          >
-            <PersonAvatar name={assigneeRow ? displayName(assigneeRow) : '?'} size={28} />
-            <Text style={{ flex: 1 }}>
-              {`${s.assignedTo} · ${assignee === view.myMemberId ? s.you : assigneeRow ? displayName(assigneeRow) : s.someone}`}
-            </Text>
-            {view.people.length > 1 ? (
+      {/* The keyboard lifts the form, as on Add vehicle, so the complaint fields stay in view while
+          typing. The Save button floats over the screen and stays outside. */}
+      <KeyboardAvoidingView style={{ flex: 1 }} behavior="padding">
+        <ScrollView
+          style={{ flex: 1 }}
+          keyboardShouldPersistTaps="handled"
+          keyboardDismissMode="on-drag"
+          contentContainerStyle={{
+            padding: theme.spacing.lg,
+            gap: theme.spacing.lg,
+            paddingBottom: clearance + 84,
+          }}
+        >
+          <StandardCard style={{ paddingVertical: 0, gap: 0 }}>
+            <Pressable
+              accessibilityRole="button"
+              accessibilityLabel={s.clientLabel}
+              onPress={() => setPickClient(true)}
+              style={row}
+            >
+              <Ionicons name="person-outline" size={18} color={theme.color.textMuted} />
+              <Text
+                style={{ flex: 1, color: clientName ? theme.color.text : theme.color.textMuted }}
+              >
+                {clientName ?? s.noClient}
+              </Text>
               <Ionicons name="chevron-down" size={16} color={theme.color.textMuted} />
-            ) : null}
-          </Pressable>
-          <Pressable
-            accessibilityRole="button"
-            onPress={() => void pickDue()}
-            style={[row, { borderTopWidth: 1, borderTopColor: theme.color.border }]}
-          >
-            <Ionicons name="time-outline" size={18} color={theme.color.textMuted} />
-            <Text style={{ flex: 1 }}>
-              {fill(s.dueIn, { t: text.span(Math.max(dueMs, 60_000)) })}
+            </Pressable>
+            <View style={[row, { borderTopWidth: 1, borderTopColor: theme.color.border }]}>
+              <Ionicons name="alert-circle-outline" size={18} color={theme.color.textMuted} />
+              <TextInput
+                accessibilityLabel={s.titlePh}
+                value={title}
+                onChangeText={setTitle}
+                placeholder={s.titlePh}
+                placeholderTextColor={theme.color.textMuted}
+                maxLength={120}
+                style={field}
+              />
+            </View>
+            <View
+              style={[
+                row,
+                { borderTopWidth: 1, borderTopColor: theme.color.border, paddingVertical: 8 },
+              ]}
+            >
+              <Ionicons name="reader-outline" size={18} color={theme.color.textMuted} />
+              <TextInput
+                accessibilityLabel={s.detailsPh}
+                value={details}
+                onChangeText={setDetails}
+                placeholder={s.detailsPh}
+                placeholderTextColor={theme.color.textMuted}
+                maxLength={1000}
+                multiline
+                style={[field, { minHeight: 44 }]}
+              />
+            </View>
+          </StandardCard>
+          <View style={{ gap: theme.spacing.sm }}>
+            <Text variant="caption" style={{ fontWeight: '700' }}>
+              {s.priority}
             </Text>
-            <Ionicons name="chevron-down" size={16} color={theme.color.textMuted} />
-          </Pressable>
-        </StandardCard>
-      </ScrollView>
+            <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: theme.spacing.sm }}>
+              <SegmentedPills
+                options={TICKET_PRIORITIES.map((p) => ({ value: p, label: text.priority(p) }))}
+                value={priority}
+                onChange={(p) => {
+                  setPriority(p);
+                  setCustomDue(null);
+                }}
+              />
+            </View>
+          </View>
+          <StandardCard style={{ paddingVertical: 0, gap: 0 }}>
+            <Pressable
+              accessibilityRole="button"
+              disabled={view.people.length < 2}
+              onPress={() => void pickAssignee()}
+              style={row}
+            >
+              <PersonAvatar name={assigneeRow ? displayName(assigneeRow) : '?'} size={28} />
+              <Text style={{ flex: 1 }}>
+                {`${s.assignedTo} · ${assignee === view.myMemberId ? s.you : assigneeRow ? displayName(assigneeRow) : s.someone}`}
+              </Text>
+              {view.people.length > 1 ? (
+                <Ionicons name="chevron-down" size={16} color={theme.color.textMuted} />
+              ) : null}
+            </Pressable>
+            <Pressable
+              accessibilityRole="button"
+              onPress={() => void pickDue()}
+              style={[row, { borderTopWidth: 1, borderTopColor: theme.color.border }]}
+            >
+              <Ionicons name="time-outline" size={18} color={theme.color.textMuted} />
+              <Text style={{ flex: 1 }}>
+                {fill(s.dueIn, { t: text.span(Math.max(dueMs, 60_000)) })}
+              </Text>
+              <Ionicons name="chevron-down" size={16} color={theme.color.textMuted} />
+            </Pressable>
+          </StandardCard>
+        </ScrollView>
+      </KeyboardAvoidingView>
       <View style={{ position: 'absolute', left: 16, right: 16, bottom: clearance }}>
         <SaveButton
           label={existing ? s.save : s.log}

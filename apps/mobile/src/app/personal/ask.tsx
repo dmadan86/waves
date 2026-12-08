@@ -15,7 +15,14 @@
 import { useState } from 'react';
 import { useLocalSearchParams } from 'expo-router';
 import { router } from '@/lib/navigation';
-import { ActivityIndicator, Pressable, ScrollView, TextInput, View } from 'react-native';
+import {
+  ActivityIndicator,
+  KeyboardAvoidingView,
+  Pressable,
+  ScrollView,
+  TextInput,
+  View,
+} from 'react-native';
 
 import { Button, Callout, Card, iconSize, Row, Screen, Text, useTheme } from '@waves/ui';
 import Ionicons from '@expo/vector-icons/Ionicons';
@@ -127,297 +134,310 @@ function AskScreenBody() {
   return (
     <Screen edges={[]}>
       <PlainHeader title={s.title} subtitle={spaceName} />
-      <ScrollView
-        keyboardShouldPersistTaps="handled"
-        contentContainerStyle={{
-          paddingHorizontal: theme.spacing.lg,
-          paddingBottom: clearance,
-          gap: theme.spacing.md,
-        }}
-        showsVerticalScrollIndicator={false}
-      >
-        <View
-          style={[
-            {
-              marginTop: theme.spacing.sm,
-              flexDirection: 'row',
-              alignItems: 'center',
-              gap: theme.spacing.sm,
-              backgroundColor: theme.color.brandSoft,
-              borderRadius: theme.radius.lg,
-              padding: theme.spacing.md,
-            },
-          ]}
+      {/* The keyboard lifts the page, as on Add vehicle, so the question box stays in view while
+          typing. */}
+      <KeyboardAvoidingView style={{ flex: 1 }} behavior="padding">
+        <ScrollView
+          style={{ flex: 1 }}
+          keyboardShouldPersistTaps="handled"
+          keyboardDismissMode="on-drag"
+          contentContainerStyle={{
+            paddingHorizontal: theme.spacing.lg,
+            paddingBottom: clearance,
+            gap: theme.spacing.md,
+          }}
+          showsVerticalScrollIndicator={false}
         >
-          <View style={{ flex: 1, gap: theme.spacing.xs }}>
-            <Text>{s.sub}</Text>
-            <Row style={{ alignItems: 'center', gap: theme.spacing.xs }}>
-              <Ionicons name="calendar-outline" size={iconSize.sm} color={theme.color.textMuted} />
-              <Text variant="caption" tone="muted" style={{ flex: 1 }}>
-                {fill(period === 'last' ? s.periodLast : s.period, {
-                  from: dayLabel(from),
-                  to: dayLabel(today),
-                })}
-              </Text>
-            </Row>
-          </View>
-          <AiRobot />
-        </View>
-
-        <SegmentedPills
-          options={[
-            { value: 'this', label: s.thisMonth },
-            { value: 'last', label: s.lastMonth },
-          ]}
-          value={period}
-          onChange={setPeriod}
-        />
-
-        {!isPaid ? (
-          <Card style={{ gap: theme.spacing.sm }}>
-            <Text style={{ fontWeight: '700' }}>{s.paywallTitle}</Text>
-            <Text tone="muted">{s.paywallBody}</Text>
-            <Button label={s.unlock} onPress={() => router.push('/settings/upgrade')} />
-          </Card>
-        ) : null}
-
-        {/* Stacked, not a row of chips: the questions are long and wrap at phone width.
-            A tap fills the box; the person still presses Ask. */}
-        <ListCard>
-          {(
-            [
-              [s.q1, 'bar-chart', theme.tint.sky],
-              [s.q2, 'card', theme.tint.lilac],
-              [s.q3, 'restaurant', theme.tint.mint],
-            ] as const
-          ).map(([q, icon, tint], i) => (
-            <ListItem
-              key={q}
-              divider={i > 0}
-              title={q}
-              titleLines={2}
-              leading={
-                <RowTile tint={tint.bg}>
-                  <Ionicons name={icon} size={iconSize.md} color={tint.ink} />
-                </RowTile>
-              }
-              chevron
-              onPress={() => {
-                if (busy) return;
-                if (isPaid) setText(q);
-                else router.push('/settings/upgrade');
-              }}
-            />
-          ))}
-        </ListCard>
-
-        <View
-          style={[
-            {
-              flexDirection: 'row',
-              alignItems: 'center',
-              gap: theme.spacing.sm,
-              borderWidth: 1.5,
-              borderColor: theme.color.brand,
-              borderRadius: theme.radius.lg,
-              backgroundColor: theme.color.surface,
-              padding: theme.spacing.sm,
-              paddingStart: theme.spacing.md,
-            },
-          ]}
-        >
-          <TextInput
-            value={text}
-            onChangeText={(v) => setText(v.slice(0, MAX))}
-            maxLength={MAX}
-            multiline
-            editable={!busy}
-            accessibilityLabel={s.placeholder}
-            placeholder={s.placeholder}
-            placeholderTextColor={theme.color.textFaint}
-            style={{
-              flex: 1,
-              minHeight: 44,
-              fontSize: 16,
-              color: theme.color.text,
-              textAlignVertical: 'center',
-            }}
-          />
-          <Pressable
-            accessibilityRole="button"
-            accessibilityLabel={s.send}
-            accessibilityState={{ disabled: busy || text.trim() === '' }}
-            disabled={busy || text.trim() === ''}
-            onPress={() => void ask()}
-            style={{
-              width: 48,
-              height: 48,
-              borderRadius: theme.radius.md,
-              alignItems: 'center',
-              justifyContent: 'center',
-              backgroundColor: theme.color.brand,
-              opacity: busy || text.trim() === '' ? 0.45 : 1,
-            }}
+          <View
+            style={[
+              {
+                marginTop: theme.spacing.sm,
+                flexDirection: 'row',
+                alignItems: 'center',
+                gap: theme.spacing.sm,
+                backgroundColor: theme.color.brandSoft,
+                borderRadius: theme.radius.lg,
+                padding: theme.spacing.md,
+              },
+            ]}
           >
-            <Ionicons name={'send'} size={iconSize.md} color={theme.color.onBrand} />
-          </Pressable>
-        </View>
-        {text.length >= COUNTER_FROM ? (
-          <Text variant="micro" tone="muted">
-            {fill(s.counter, { n: text.length, max: MAX })}
-          </Text>
-        ) : null}
-
-        {busy ? (
-          <Row
-            style={{ alignItems: 'center', gap: theme.spacing.sm }}
-            accessibilityLiveRegion="polite"
-          >
-            <ActivityIndicator color={theme.color.brand} />
-            <Text tone="muted">{s.asking}</Text>
-          </Row>
-        ) : null}
-
-        {state.name === 'error' ? (
-          <Callout tone={state.declined ? 'info' : 'negative'}>{state.message}</Callout>
-        ) : null}
-
-        {state.name === 'answered' ? (
-          <View style={{ gap: theme.spacing.md }} accessibilityLiveRegion="polite">
-            <Card style={{ gap: theme.spacing.md }}>
-              <Row
-                style={{
-                  alignItems: 'center',
-                  justifyContent: 'space-between',
-                  gap: theme.spacing.sm,
-                }}
-              >
-                <Row style={{ alignItems: 'center', gap: theme.spacing.xs }}>
-                  <Ionicons name="sparkles" size={iconSize.md} color={theme.color.brand} />
-                  <Text style={{ fontWeight: '700', color: theme.color.brand }}>{s.aiAnswer}</Text>
-                </Row>
-                <Row
-                  style={{
-                    alignItems: 'center',
-                    gap: theme.spacing.xs,
-                    backgroundColor: theme.color.brandSoft,
-                    borderRadius: theme.radius.pill,
-                    paddingVertical: theme.spacing.xs,
-                    paddingHorizontal: theme.spacing.sm,
-                    flexShrink: 1,
-                  }}
-                >
-                  <Ionicons
-                    name="shield-checkmark-outline"
-                    size={iconSize.sm}
-                    color={theme.color.textMuted}
-                  />
-                  <Text variant="micro" tone="muted" style={{ flexShrink: 1 }}>
-                    {s.basedOnData}
-                  </Text>
-                </Row>
-              </Row>
-              <Text variant="title" accessibilityRole="header">
-                {state.question}
-              </Text>
-              <Text style={{ lineHeight: 24 }}>
-                {answerParts(state.answer.answer, locale).map((part, i) => (
-                  <Text key={i} style={part.bold ? { fontWeight: '700' } : undefined}>
-                    {part.text}
-                  </Text>
-                ))}
-              </Text>
-              {pct !== null && pct !== 0 ? (
-                <Row
-                  style={{
-                    alignItems: 'center',
-                    gap: theme.spacing.sm,
-                    backgroundColor: pct < 0 ? theme.color.positiveSoft : theme.color.negativeSoft,
-                    borderRadius: theme.radius.md,
-                    padding: theme.spacing.sm,
-                  }}
-                >
-                  <Ionicons
-                    name={pct < 0 ? 'arrow-down' : 'arrow-up'}
-                    size={iconSize.md}
-                    color={pct < 0 ? theme.color.incomeText : theme.color.expenseText}
-                  />
-                  <Text style={{ flex: 1 }}>
-                    <Text
-                      style={{
-                        fontWeight: '700',
-                        color: pct < 0 ? theme.color.incomeText : theme.color.expenseText,
-                      }}
-                    >
-                      {fill(pct < 0 ? s.lower : s.higher, { n: Math.abs(pct) })}
-                    </Text>{' '}
-                    <Text variant="caption" tone="muted">
-                      {s.vsPrevious}
-                    </Text>
-                  </Text>
-                </Row>
-              ) : null}
-              {tiles.length > 0 ? (
-                <View style={{ gap: theme.spacing.sm }}>
-                  <View style={{ height: 1, backgroundColor: theme.color.border }} />
-                  <Text variant="title" accessibilityRole="header">
-                    {s.facts}
-                  </Text>
-                  <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: theme.spacing.sm }}>
-                    {tiles.map((tile, i) => (
-                      <NumberTile
-                        key={i}
-                        tile={tile}
-                        label={tileLabel(tile)}
-                        value={fmt(tile.amountMinor, tile.currency)}
-                      />
-                    ))}
-                  </View>
-                </View>
-              ) : null}
-              <Text variant="micro" tone="muted">
-                {s.ledgerNote}
-              </Text>
-            </Card>
-
-            {state.answer.subscriptions.length > 0 ? (
-              <Card style={{ gap: theme.spacing.sm }}>
-                <Text style={{ fontWeight: '700' }}>{s.subscriptions}</Text>
-                <Text variant="caption" tone="muted">
-                  {s.subscriptionsHint}
-                </Text>
-                <ListCard style={{ borderWidth: 0 }}>
-                  {state.answer.subscriptions.map((sub, i) => {
-                    const detail = `${cadenceLabel[sub.cadence]} · ${fill(s.lastCharge, { date: dayLabel(sub.lastDate) })}`;
-                    const amount = fmt(sub.amountMinor, sub.currency);
-                    return (
-                      <ListItem
-                        key={i}
-                        divider={i > 0}
-                        title={sub.merchant}
-                        subtitle={detail}
-                        amount={amount}
-                        accessibilityLabel={`${sub.merchant}, ${amount}, ${detail}`}
-                      />
-                    );
+            <View style={{ flex: 1, gap: theme.spacing.xs }}>
+              <Text>{s.sub}</Text>
+              <Row style={{ alignItems: 'center', gap: theme.spacing.xs }}>
+                <Ionicons
+                  name="calendar-outline"
+                  size={iconSize.sm}
+                  color={theme.color.textMuted}
+                />
+                <Text variant="caption" tone="muted" style={{ flex: 1 }}>
+                  {fill(period === 'last' ? s.periodLast : s.period, {
+                    from: dayLabel(from),
+                    to: dayLabel(today),
                   })}
-                </ListCard>
-              </Card>
-            ) : null}
+                </Text>
+              </Row>
+            </View>
+            <AiRobot />
+          </View>
 
-            <Button
-              label={s.askAnother}
-              variant="secondary"
-              fullWidth
-              icon={<Ionicons name="refresh" size={iconSize.md} color={theme.color.brand} />}
-              onPress={() => {
-                setText('');
-                reset();
+          <SegmentedPills
+            options={[
+              { value: 'this', label: s.thisMonth },
+              { value: 'last', label: s.lastMonth },
+            ]}
+            value={period}
+            onChange={setPeriod}
+          />
+
+          {!isPaid ? (
+            <Card style={{ gap: theme.spacing.sm }}>
+              <Text style={{ fontWeight: '700' }}>{s.paywallTitle}</Text>
+              <Text tone="muted">{s.paywallBody}</Text>
+              <Button label={s.unlock} onPress={() => router.push('/settings/upgrade')} />
+            </Card>
+          ) : null}
+
+          {/* Stacked, not a row of chips: the questions are long and wrap at phone width.
+            A tap fills the box; the person still presses Ask. */}
+          <ListCard>
+            {(
+              [
+                [s.q1, 'bar-chart', theme.tint.sky],
+                [s.q2, 'card', theme.tint.lilac],
+                [s.q3, 'restaurant', theme.tint.mint],
+              ] as const
+            ).map(([q, icon, tint], i) => (
+              <ListItem
+                key={q}
+                divider={i > 0}
+                title={q}
+                titleLines={2}
+                leading={
+                  <RowTile tint={tint.bg}>
+                    <Ionicons name={icon} size={iconSize.md} color={tint.ink} />
+                  </RowTile>
+                }
+                chevron
+                onPress={() => {
+                  if (busy) return;
+                  if (isPaid) setText(q);
+                  else router.push('/settings/upgrade');
+                }}
+              />
+            ))}
+          </ListCard>
+
+          <View
+            style={[
+              {
+                flexDirection: 'row',
+                alignItems: 'center',
+                gap: theme.spacing.sm,
+                borderWidth: 1.5,
+                borderColor: theme.color.brand,
+                borderRadius: theme.radius.lg,
+                backgroundColor: theme.color.surface,
+                padding: theme.spacing.sm,
+                paddingStart: theme.spacing.md,
+              },
+            ]}
+          >
+            <TextInput
+              value={text}
+              onChangeText={(v) => setText(v.slice(0, MAX))}
+              maxLength={MAX}
+              multiline
+              editable={!busy}
+              accessibilityLabel={s.placeholder}
+              placeholder={s.placeholder}
+              placeholderTextColor={theme.color.textFaint}
+              style={{
+                flex: 1,
+                minHeight: 44,
+                fontSize: 16,
+                color: theme.color.text,
+                textAlignVertical: 'center',
               }}
             />
+            <Pressable
+              accessibilityRole="button"
+              accessibilityLabel={s.send}
+              accessibilityState={{ disabled: busy || text.trim() === '' }}
+              disabled={busy || text.trim() === ''}
+              onPress={() => void ask()}
+              style={{
+                width: 48,
+                height: 48,
+                borderRadius: theme.radius.md,
+                alignItems: 'center',
+                justifyContent: 'center',
+                backgroundColor: theme.color.brand,
+                opacity: busy || text.trim() === '' ? 0.45 : 1,
+              }}
+            >
+              <Ionicons name={'send'} size={iconSize.md} color={theme.color.onBrand} />
+            </Pressable>
           </View>
-        ) : null}
-      </ScrollView>
+          {text.length >= COUNTER_FROM ? (
+            <Text variant="micro" tone="muted">
+              {fill(s.counter, { n: text.length, max: MAX })}
+            </Text>
+          ) : null}
+
+          {busy ? (
+            <Row
+              style={{ alignItems: 'center', gap: theme.spacing.sm }}
+              accessibilityLiveRegion="polite"
+            >
+              <ActivityIndicator color={theme.color.brand} />
+              <Text tone="muted">{s.asking}</Text>
+            </Row>
+          ) : null}
+
+          {state.name === 'error' ? (
+            <Callout tone={state.declined ? 'info' : 'negative'}>{state.message}</Callout>
+          ) : null}
+
+          {state.name === 'answered' ? (
+            <View style={{ gap: theme.spacing.md }} accessibilityLiveRegion="polite">
+              <Card style={{ gap: theme.spacing.md }}>
+                <Row
+                  style={{
+                    alignItems: 'center',
+                    justifyContent: 'space-between',
+                    gap: theme.spacing.sm,
+                  }}
+                >
+                  <Row style={{ alignItems: 'center', gap: theme.spacing.xs }}>
+                    <Ionicons name="sparkles" size={iconSize.md} color={theme.color.brand} />
+                    <Text style={{ fontWeight: '700', color: theme.color.brand }}>
+                      {s.aiAnswer}
+                    </Text>
+                  </Row>
+                  <Row
+                    style={{
+                      alignItems: 'center',
+                      gap: theme.spacing.xs,
+                      backgroundColor: theme.color.brandSoft,
+                      borderRadius: theme.radius.pill,
+                      paddingVertical: theme.spacing.xs,
+                      paddingHorizontal: theme.spacing.sm,
+                      flexShrink: 1,
+                    }}
+                  >
+                    <Ionicons
+                      name="shield-checkmark-outline"
+                      size={iconSize.sm}
+                      color={theme.color.textMuted}
+                    />
+                    <Text variant="micro" tone="muted" style={{ flexShrink: 1 }}>
+                      {s.basedOnData}
+                    </Text>
+                  </Row>
+                </Row>
+                <Text variant="title" accessibilityRole="header">
+                  {state.question}
+                </Text>
+                <Text style={{ lineHeight: 24 }}>
+                  {answerParts(state.answer.answer, locale).map((part, i) => (
+                    <Text key={i} style={part.bold ? { fontWeight: '700' } : undefined}>
+                      {part.text}
+                    </Text>
+                  ))}
+                </Text>
+                {pct !== null && pct !== 0 ? (
+                  <Row
+                    style={{
+                      alignItems: 'center',
+                      gap: theme.spacing.sm,
+                      backgroundColor:
+                        pct < 0 ? theme.color.positiveSoft : theme.color.negativeSoft,
+                      borderRadius: theme.radius.md,
+                      padding: theme.spacing.sm,
+                    }}
+                  >
+                    <Ionicons
+                      name={pct < 0 ? 'arrow-down' : 'arrow-up'}
+                      size={iconSize.md}
+                      color={pct < 0 ? theme.color.incomeText : theme.color.expenseText}
+                    />
+                    <Text style={{ flex: 1 }}>
+                      <Text
+                        style={{
+                          fontWeight: '700',
+                          color: pct < 0 ? theme.color.incomeText : theme.color.expenseText,
+                        }}
+                      >
+                        {fill(pct < 0 ? s.lower : s.higher, { n: Math.abs(pct) })}
+                      </Text>{' '}
+                      <Text variant="caption" tone="muted">
+                        {s.vsPrevious}
+                      </Text>
+                    </Text>
+                  </Row>
+                ) : null}
+                {tiles.length > 0 ? (
+                  <View style={{ gap: theme.spacing.sm }}>
+                    <View style={{ height: 1, backgroundColor: theme.color.border }} />
+                    <Text variant="title" accessibilityRole="header">
+                      {s.facts}
+                    </Text>
+                    <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: theme.spacing.sm }}>
+                      {tiles.map((tile, i) => (
+                        <NumberTile
+                          key={i}
+                          tile={tile}
+                          label={tileLabel(tile)}
+                          value={fmt(tile.amountMinor, tile.currency)}
+                        />
+                      ))}
+                    </View>
+                  </View>
+                ) : null}
+                <Text variant="micro" tone="muted">
+                  {s.ledgerNote}
+                </Text>
+              </Card>
+
+              {state.answer.subscriptions.length > 0 ? (
+                <Card style={{ gap: theme.spacing.sm }}>
+                  <Text style={{ fontWeight: '700' }}>{s.subscriptions}</Text>
+                  <Text variant="caption" tone="muted">
+                    {s.subscriptionsHint}
+                  </Text>
+                  <ListCard style={{ borderWidth: 0 }}>
+                    {state.answer.subscriptions.map((sub, i) => {
+                      const detail = `${cadenceLabel[sub.cadence]} · ${fill(s.lastCharge, { date: dayLabel(sub.lastDate) })}`;
+                      const amount = fmt(sub.amountMinor, sub.currency);
+                      return (
+                        <ListItem
+                          key={i}
+                          divider={i > 0}
+                          title={sub.merchant}
+                          subtitle={detail}
+                          amount={amount}
+                          accessibilityLabel={`${sub.merchant}, ${amount}, ${detail}`}
+                        />
+                      );
+                    })}
+                  </ListCard>
+                </Card>
+              ) : null}
+
+              <Button
+                label={s.askAnother}
+                variant="secondary"
+                fullWidth
+                icon={<Ionicons name="refresh" size={iconSize.md} color={theme.color.brand} />}
+                onPress={() => {
+                  setText('');
+                  reset();
+                }}
+              />
+            </View>
+          ) : null}
+        </ScrollView>
+      </KeyboardAvoidingView>
       <AiConsentSheet
         visible={consent.visible}
         onAllow={consent.onAllow}

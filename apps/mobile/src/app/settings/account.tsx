@@ -10,7 +10,15 @@
 import { useCallback, useEffect, useRef, useState, type ReactNode } from 'react';
 import Ionicons from '@expo/vector-icons/Ionicons';
 import { useLocalSearchParams } from 'expo-router';
-import { ActivityIndicator, Platform, Pressable, ScrollView, TextInput, View } from 'react-native';
+import {
+  ActivityIndicator,
+  KeyboardAvoidingView,
+  Platform,
+  Pressable,
+  ScrollView,
+  TextInput,
+  View,
+} from 'react-native';
 
 import {
   Badge,
@@ -481,315 +489,280 @@ function AccountForm() {
 
       <PlainHeader title={t.contact.title} />
 
-      <ScrollView
-        style={{ flex: 1 }}
-        contentContainerStyle={{
-          paddingHorizontal: theme.spacing.lg,
-          paddingBottom: clearance,
-          gap: theme.spacing.md,
-        }}
-        keyboardShouldPersistTaps="handled"
-        showsVerticalScrollIndicator={false}
-      >
-        {/* Who this account is. The portrait carries the camera badge and opens
+      {/* The keyboard lifts the page, as on Add vehicle, so the inline fields stay in view while
+          typing. */}
+      <KeyboardAvoidingView style={{ flex: 1 }} behavior="padding">
+        <ScrollView
+          style={{ flex: 1 }}
+          contentContainerStyle={{
+            paddingHorizontal: theme.spacing.lg,
+            paddingBottom: clearance,
+            gap: theme.spacing.md,
+          }}
+          keyboardShouldPersistTaps="handled"
+          keyboardDismissMode="on-drag"
+          showsVerticalScrollIndicator={false}
+        >
+          {/* Who this account is. The portrait carries the camera badge and opens
             the same sheet the Settings portrait does (`useAvatarEditor`), so
             there is one behaviour and not two that drift. */}
-        <View style={{ alignItems: 'center', gap: 2 }}>
-          <ProfileAvatar
-            name={displayName}
-            avatarUrl={avatarUrl}
-            size={84}
-            onPress={photo.open}
-            busy={photo.busy}
-            lightBadge
-          />
-          <Row style={{ gap: theme.spacing.sm, marginTop: theme.spacing.sm }}>
-            <Text
-              style={{ fontSize: theme.typography.title.fontSize, fontWeight: '800', color: ink }}
-            >
-              {displayName}
-            </Text>
-            {/* Held back for the untouched "Guest" name, where it would only
+          <View style={{ alignItems: 'center', gap: 2 }}>
+            <ProfileAvatar
+              name={displayName}
+              avatarUrl={avatarUrl}
+              size={84}
+              onPress={photo.open}
+              busy={photo.busy}
+              lightBadge
+            />
+            <Row style={{ gap: theme.spacing.sm, marginTop: theme.spacing.sm }}>
+              <Text
+                style={{ fontSize: theme.typography.title.fontSize, fontWeight: '800', color: ink }}
+              >
+                {displayName}
+              </Text>
+              {/* Held back for the untouched "Guest" name, where it would only
                 repeat it and read as a bug. */}
-            {isGuest && displayName !== 'Guest' ? <Badge label={t.common.guest} /> : null}
-          </Row>
-          {accountContact ? (
-            <Text style={{ fontSize: theme.typography.caption.fontSize, color: muted }}>
-              {accountContact}
-            </Text>
-          ) : null}
-          {photo.status ? (
-            <Text variant="caption" tone="negative">
-              {photo.status}
-            </Text>
-          ) : null}
-        </View>
+              {isGuest && displayName !== 'Guest' ? <Badge label={t.common.guest} /> : null}
+            </Row>
+            {accountContact ? (
+              <Text style={{ fontSize: theme.typography.caption.fontSize, color: muted }}>
+                {accountContact}
+              </Text>
+            ) : null}
+            {photo.status ? (
+              <Text variant="caption" tone="negative">
+                {photo.status}
+              </Text>
+            ) : null}
+          </View>
 
-        {/* What you have set, as label-and-value rows you can read at a glance;
+          {/* What you have set, as label-and-value rows you can read at a glance;
             each opens a focused editor. Currency follows the country until the
             person picks one of their own. */}
-        <SoftCard style={{ paddingVertical: 0, paddingBottom: 4, gap: 0 }}>
-          <DetailRow
-            icon="person-outline"
-            tint={theme.tint.lilac}
-            label={t.account.displayName}
-            sub={name.trim() || t.common.yourName}
-            onPress={() => setEditing('name')}
-          />
-          <Divider />
-          <DetailRow
-            icon="location-outline"
-            tint={theme.tint.mint}
-            label={t.pickers.country}
-            value={
-              country
-                ? `${countryFlag(country) ?? ''} ${countryName(country) ?? country}`.trim()
-                : t.account.countryRequired
-            }
-            onPress={() => {
-              requestCountry({
-                initial: country,
-                onPicked: (next: string | null) => void saveCountry(next),
-              });
-              router.push('/country');
-            }}
-          />
-          <Divider />
-          <DetailRow
-            icon="cash-outline"
-            tint={theme.tint.sky}
-            label={t.account.currencyLabel}
-            sub={currencyChosen ? t.account.currencyChosen : t.account.currencyFromCountry}
-            value={`${currencySymbol(currency)} ${currency}`}
-            onPress={() => setPickingCurrency(true)}
-          />
-          <Divider />
-          <DetailRow
-            icon="home-outline"
-            tint={theme.tint.peach}
-            label={t.account.addressTitle}
-            sub={address.trim() || t.account.addressOptional}
-            onPress={() => setEditing('address')}
-          />
-        </SoftCard>
+          <SoftCard style={{ paddingVertical: 0, paddingBottom: 4, gap: 0 }}>
+            <DetailRow
+              icon="person-outline"
+              tint={theme.tint.lilac}
+              label={t.account.displayName}
+              sub={name.trim() || t.common.yourName}
+              onPress={() => setEditing('name')}
+            />
+            <Divider />
+            <DetailRow
+              icon="location-outline"
+              tint={theme.tint.mint}
+              label={t.pickers.country}
+              value={
+                country
+                  ? `${countryFlag(country) ?? ''} ${countryName(country) ?? country}`.trim()
+                  : t.account.countryRequired
+              }
+              onPress={() => {
+                requestCountry({
+                  initial: country,
+                  onPicked: (next: string | null) => void saveCountry(next),
+                });
+                router.push('/country');
+              }}
+            />
+            <Divider />
+            <DetailRow
+              icon="cash-outline"
+              tint={theme.tint.sky}
+              label={t.account.currencyLabel}
+              sub={currencyChosen ? t.account.currencyChosen : t.account.currencyFromCountry}
+              value={`${currencySymbol(currency)} ${currency}`}
+              onPress={() => setPickingCurrency(true)}
+            />
+            <Divider />
+            <DetailRow
+              icon="home-outline"
+              tint={theme.tint.peach}
+              label={t.account.addressTitle}
+              sub={address.trim() || t.account.addressOptional}
+              onPress={() => setEditing('address')}
+            />
+          </SoftCard>
 
-        {/* How people pay you — lives here so the two halves of the financial
+          {/* How people pay you — lives here so the two halves of the financial
             profile (who you are, how you receive money) stay on the same screen,
             reached from one row in Settings rather than two. */}
-        <SoftCard style={{ paddingVertical: 0, paddingBottom: 4, gap: 0 }}>
-          <DetailRow
-            icon="card-outline"
-            tint={theme.tint.sky}
-            label={t.account.facePaying}
-            sub={t.account.howPeoplePayYou}
-            onPress={() => router.push('/settings/paying')}
-          />
-        </SoftCard>
+          <SoftCard style={{ paddingVertical: 0, paddingBottom: 4, gap: 0 }}>
+            <DetailRow
+              icon="card-outline"
+              tint={theme.tint.sky}
+              label={t.account.facePaying}
+              sub={t.account.howPeoplePayYou}
+              onPress={() => router.push('/settings/paying')}
+            />
+          </SoftCard>
 
-        {/* One line of bad news for the rows above. Silent when a save worked:
+          {/* One line of bad news for the rows above. Silent when a save worked:
             the row already shows the new value. */}
-        {rowStatus ? (
-          <Text variant="caption" tone="negative">
-            {rowStatus}
-          </Text>
-        ) : null}
+          {rowStatus ? (
+            <Text variant="caption" tone="negative">
+              {rowStatus}
+            </Text>
+          ) : null}
 
-        {/* The limit that sent them here is the reason for the visit, so it
+          {/* The limit that sent them here is the reason for the visit, so it
             stays; the guest reassurance can be closed for good. */}
-        {gateBody ? (
-          <Callout tone="info" title={t.contact.gateTitle}>
-            {gateBody}
-          </Callout>
-        ) : isGuest ? (
-          <DismissibleCallout name="account.guestReassurance" tone="info">
-            {t.contact.guestBody}
-          </DismissibleCallout>
-        ) : null}
+          {gateBody ? (
+            <Callout tone="info" title={t.contact.gateTitle}>
+              {gateBody}
+            </Callout>
+          ) : isGuest ? (
+            <DismissibleCallout name="account.guestReassurance" tone="info">
+              {t.contact.guestBody}
+            </DismissibleCallout>
+          ) : null}
 
-        <View style={{ marginTop: theme.spacing.xs, paddingHorizontal: 4 }}>
-          <Text
-            accessibilityRole="header"
-            style={{ fontSize: theme.typography.heading.fontSize, fontWeight: '800', color: ink }}
-          >
-            {t.contact.securityTitle}
-          </Text>
-          <Text style={{ fontSize: theme.typography.caption.fontSize, color: muted }}>
-            {t.contact.securitySub}
-          </Text>
-        </View>
+          <View style={{ marginTop: theme.spacing.xs, paddingHorizontal: 4 }}>
+            <Text
+              accessibilityRole="header"
+              style={{ fontSize: theme.typography.heading.fontSize, fontWeight: '800', color: ink }}
+            >
+              {t.contact.securityTitle}
+            </Text>
+            <Text style={{ fontSize: theme.typography.caption.fontSize, color: muted }}>
+              {t.contact.securitySub}
+            </Text>
+          </View>
 
-        {/* An email or phone — either signs you back in on another phone. What
+          {/* An email or phone — either signs you back in on another phone. What
             is linked shows as a plain row with Unlink (a week after it was
             linked, and never the last way in); what is not gets the form. */}
-        <SoftCard>
-          {linkedContacts.map((contact, index) => (
-            <View key={contact.channel}>
-              {index > 0 ? <Divider /> : null}
-              <LinkedContactRow
-                icon={contact.channel === ContactChannel.Email ? 'mail-outline' : 'call-outline'}
-                title={contact.channel === ContactChannel.Email ? t.contact.email : t.contact.phone}
-                value={contact.value}
-                note={
-                  onlyWayIn
-                    ? t.contact.onlyWayIn
-                    : contact.unlockAt > now
-                      ? fill(t.contact.unlinkFrom, { date: shortDate(contact.unlockAt) })
-                      : null
-                }
-                canUnlink={!onlyWayIn && contact.unlockAt <= now}
-                busy={unlinking === contact.channel}
-                label={t.contact.unlink}
-                onUnlink={() => void unlink(contact.channel)}
-              />
-            </View>
-          ))}
-
-          {addable.length > 0 ? (
-            <>
-              {linkedContacts.length > 0 ? <Divider /> : null}
-              <Row style={{ gap: 12, alignItems: 'center' }}>
-                <Disc
-                  icon={channel === ContactChannel.Email ? 'mail-outline' : 'call-outline'}
-                  tint={theme.tint.lilac}
+          <SoftCard>
+            {linkedContacts.map((contact, index) => (
+              <View key={contact.channel}>
+                {index > 0 ? <Divider /> : null}
+                <LinkedContactRow
+                  icon={contact.channel === ContactChannel.Email ? 'mail-outline' : 'call-outline'}
+                  title={
+                    contact.channel === ContactChannel.Email ? t.contact.email : t.contact.phone
+                  }
+                  value={contact.value}
+                  note={
+                    onlyWayIn
+                      ? t.contact.onlyWayIn
+                      : contact.unlockAt > now
+                        ? fill(t.contact.unlinkFrom, { date: shortDate(contact.unlockAt) })
+                        : null
+                  }
+                  canUnlink={!onlyWayIn && contact.unlockAt <= now}
+                  busy={unlinking === contact.channel}
+                  label={t.contact.unlink}
+                  onUnlink={() => void unlink(contact.channel)}
                 />
-                <View style={{ flex: 1, minWidth: 0 }}>
-                  <Text
-                    style={{
-                      fontSize: theme.typography.body.fontSize,
-                      fontWeight: '700',
-                      color: ink,
-                    }}
-                  >
-                    {linkedContacts.length > 0
-                      ? t.contact.addAnother
-                      : channel === ContactChannel.Email
-                        ? t.contact.email
-                        : t.contact.phone}
-                  </Text>
-                  <Text
-                    numberOfLines={1}
-                    style={{ fontSize: theme.typography.caption.fontSize, color: muted }}
-                  >
-                    {channel === ContactChannel.Email
-                      ? t.contact.emailAddress
-                      : t.contact.phoneNumber}
-                  </Text>
-                  {channel === ContactChannel.Phone ? (
-                    <Text style={{ fontSize: theme.typography.micro.fontSize, color: muted }}>
-                      {t.phonePrompt.discoveryHint}
-                    </Text>
-                  ) : null}
-                </View>
-              </Row>
+              </View>
+            ))}
 
-              {/* Only the channels not linked yet — and phone only where the
-                  build can prove one: the code comes from a native module. */}
-              {addable.length > 1 ? (
-                <ChipRow<ContactChannel>
-                  value={channel}
-                  onChange={(next) => {
-                    // Not mid-request: switching the target while a code is in
-                    // flight would check it against a different address.
-                    if (busy) return;
-                    setChannel(next);
-                    setSent(false);
-                    setDone(false);
-                    setError(null);
-                    setValue('');
-                  }}
-                  options={addable.map((option) => ({
-                    value: option,
-                    label: option === ContactChannel.Email ? t.contact.email : t.contact.phone,
-                  }))}
-                />
-              ) : null}
-
-              {relinkAt !== null && relinkAt > now ? (
-                // Unlinked less than a week ago: the server would refuse a new
-                // one, so the form waits and says until when.
-                <Text style={{ fontSize: theme.typography.caption.fontSize, color: muted }}>
-                  {fill(t.contact.relinkFrom, { date: shortDate(relinkAt) })}
-                </Text>
-              ) : sent ? (
-                <View style={{ gap: theme.spacing.xs }}>
-                  <Text style={{ fontSize: theme.typography.micro.fontSize, color: muted }}>
-                    {channel === ContactChannel.Email
-                      ? t.contact.codeEmailed
-                      : t.contact.codeTexted}
-                  </Text>
-                  <Row style={{ gap: theme.spacing.sm }}>
-                    <TextInput
-                      value={code}
-                      onChangeText={setCode}
-                      editable={!busy}
-                      keyboardType="number-pad"
-                      maxLength={6}
-                      // The code has just arrived — let the OS offer the one-tap
-                      // fill: `sms-otp` on Android, `oneTimeCode` on iOS.
-                      autoComplete="sms-otp"
-                      textContentType="oneTimeCode"
-                      accessibilityLabel={t.contact.verificationCode}
-                      placeholder="123456"
-                      placeholderTextColor={theme.color.textFaint}
-                      style={[inputStyle, { flex: 1, fontWeight: '700', letterSpacing: 4 }]}
-                    />
-                    <PillButton
-                      label={actionLabel}
-                      disabled={actionDisabled}
-                      busy={busy}
-                      onPress={() => void confirm()}
-                    />
-                  </Row>
-                  <Button
-                    label={t.contact.useDifferent}
-                    variant="ghost"
-                    size="sm"
-                    onPress={() => setSent(false)}
+            {addable.length > 0 ? (
+              <>
+                {linkedContacts.length > 0 ? <Divider /> : null}
+                <Row style={{ gap: 12, alignItems: 'center' }}>
+                  <Disc
+                    icon={channel === ContactChannel.Email ? 'mail-outline' : 'call-outline'}
+                    tint={theme.tint.lilac}
                   />
-                </View>
-              ) : channel === ContactChannel.Email ? (
-                <Row style={{ gap: theme.spacing.sm }}>
-                  <TextInput
-                    value={value}
-                    onChangeText={(next) => {
-                      setValue(next);
+                  <View style={{ flex: 1, minWidth: 0 }}>
+                    <Text
+                      style={{
+                        fontSize: theme.typography.body.fontSize,
+                        fontWeight: '700',
+                        color: ink,
+                      }}
+                    >
+                      {linkedContacts.length > 0
+                        ? t.contact.addAnother
+                        : channel === ContactChannel.Email
+                          ? t.contact.email
+                          : t.contact.phone}
+                    </Text>
+                    <Text
+                      numberOfLines={1}
+                      style={{ fontSize: theme.typography.caption.fontSize, color: muted }}
+                    >
+                      {channel === ContactChannel.Email
+                        ? t.contact.emailAddress
+                        : t.contact.phoneNumber}
+                    </Text>
+                    {channel === ContactChannel.Phone ? (
+                      <Text style={{ fontSize: theme.typography.micro.fontSize, color: muted }}>
+                        {t.phonePrompt.discoveryHint}
+                      </Text>
+                    ) : null}
+                  </View>
+                </Row>
+
+                {/* Only the channels not linked yet — and phone only where the
+                  build can prove one: the code comes from a native module. */}
+                {addable.length > 1 ? (
+                  <ChipRow<ContactChannel>
+                    value={channel}
+                    onChange={(next) => {
+                      // Not mid-request: switching the target while a code is in
+                      // flight would check it against a different address.
+                      if (busy) return;
+                      setChannel(next);
                       setSent(false);
                       setDone(false);
+                      setError(null);
+                      setValue('');
                     }}
-                    editable={!busy}
-                    autoCapitalize="none"
-                    autoComplete="email"
-                    keyboardType="email-address"
-                    accessibilityLabel={t.contact.emailAddress}
-                    placeholder={t.contact.emailPlaceholder}
-                    placeholderTextColor={theme.color.textFaint}
-                    style={[inputStyle, { flex: 1 }]}
+                    options={addable.map((option) => ({
+                      value: option,
+                      label: option === ContactChannel.Email ? t.contact.email : t.contact.phone,
+                    }))}
                   />
-                  <PillButton
-                    label={actionLabel}
-                    disabled={actionDisabled}
-                    busy={busy}
-                    onPress={() => void send()}
-                  />
-                </Row>
-              ) : (
-                // The dial code is its own control; the field beside it holds only
-                // local digits.
-                <View style={{ gap: theme.spacing.sm }}>
-                  <Row style={{ gap: theme.spacing.sm, alignItems: 'stretch' }}>
-                    <CountryCodePicker
-                      code={phoneCountry}
-                      onChange={(next) => {
-                        // A new dial code is a new number: any code already sent no
-                        // longer matches. Never mid-request.
-                        if (busy) return;
-                        setPhoneCountry(next);
-                        setSent(false);
-                        setDone(false);
-                        setError(null);
-                        setCode('');
-                      }}
+                ) : null}
+
+                {relinkAt !== null && relinkAt > now ? (
+                  // Unlinked less than a week ago: the server would refuse a new
+                  // one, so the form waits and says until when.
+                  <Text style={{ fontSize: theme.typography.caption.fontSize, color: muted }}>
+                    {fill(t.contact.relinkFrom, { date: shortDate(relinkAt) })}
+                  </Text>
+                ) : sent ? (
+                  <View style={{ gap: theme.spacing.xs }}>
+                    <Text style={{ fontSize: theme.typography.micro.fontSize, color: muted }}>
+                      {channel === ContactChannel.Email
+                        ? t.contact.codeEmailed
+                        : t.contact.codeTexted}
+                    </Text>
+                    <Row style={{ gap: theme.spacing.sm }}>
+                      <TextInput
+                        value={code}
+                        onChangeText={setCode}
+                        editable={!busy}
+                        keyboardType="number-pad"
+                        maxLength={6}
+                        // The code has just arrived — let the OS offer the one-tap
+                        // fill: `sms-otp` on Android, `oneTimeCode` on iOS.
+                        autoComplete="sms-otp"
+                        textContentType="oneTimeCode"
+                        accessibilityLabel={t.contact.verificationCode}
+                        placeholder="123456"
+                        placeholderTextColor={theme.color.textFaint}
+                        style={[inputStyle, { flex: 1, fontWeight: '700', letterSpacing: 4 }]}
+                      />
+                      <PillButton
+                        label={actionLabel}
+                        disabled={actionDisabled}
+                        busy={busy}
+                        onPress={() => void confirm()}
+                      />
+                    </Row>
+                    <Button
+                      label={t.contact.useDifferent}
+                      variant="ghost"
+                      size="sm"
+                      onPress={() => setSent(false)}
                     />
+                  </View>
+                ) : channel === ContactChannel.Email ? (
+                  <Row style={{ gap: theme.spacing.sm }}>
                     <TextInput
                       value={value}
                       onChangeText={(next) => {
@@ -798,100 +771,149 @@ function AccountForm() {
                         setDone(false);
                       }}
                       editable={!busy}
-                      autoComplete="tel"
-                      keyboardType="phone-pad"
-                      accessibilityLabel={t.contact.phoneNumber}
-                      placeholder={phoneLocalExample()}
+                      autoCapitalize="none"
+                      autoComplete="email"
+                      keyboardType="email-address"
+                      accessibilityLabel={t.contact.emailAddress}
+                      placeholder={t.contact.emailPlaceholder}
                       placeholderTextColor={theme.color.textFaint}
                       style={[inputStyle, { flex: 1 }]}
                     />
+                    <PillButton
+                      label={actionLabel}
+                      disabled={actionDisabled}
+                      busy={busy}
+                      onPress={() => void send()}
+                    />
                   </Row>
-                  <PillButton
-                    label={actionLabel}
-                    disabled={actionDisabled}
-                    busy={busy}
-                    onPress={() => void send()}
-                  />
-                </View>
-              )}
-            </>
-          ) : null}
+                ) : (
+                  // The dial code is its own control; the field beside it holds only
+                  // local digits.
+                  <View style={{ gap: theme.spacing.sm }}>
+                    <Row style={{ gap: theme.spacing.sm, alignItems: 'stretch' }}>
+                      <CountryCodePicker
+                        code={phoneCountry}
+                        onChange={(next) => {
+                          // A new dial code is a new number: any code already sent no
+                          // longer matches. Never mid-request.
+                          if (busy) return;
+                          setPhoneCountry(next);
+                          setSent(false);
+                          setDone(false);
+                          setError(null);
+                          setCode('');
+                        }}
+                      />
+                      <TextInput
+                        value={value}
+                        onChangeText={(next) => {
+                          setValue(next);
+                          setSent(false);
+                          setDone(false);
+                        }}
+                        editable={!busy}
+                        autoComplete="tel"
+                        keyboardType="phone-pad"
+                        accessibilityLabel={t.contact.phoneNumber}
+                        placeholder={phoneLocalExample()}
+                        placeholderTextColor={theme.color.textFaint}
+                        style={[inputStyle, { flex: 1 }]}
+                      />
+                    </Row>
+                    <PillButton
+                      label={actionLabel}
+                      disabled={actionDisabled}
+                      busy={busy}
+                      onPress={() => void send()}
+                    />
+                  </View>
+                )}
+              </>
+            ) : null}
 
-          {done ? (
-            <Text variant="caption" tone="positive">
-              {t.contact.added}
-            </Text>
-          ) : null}
-          {error ? <Callout tone="negative">{error}</Callout> : null}
-        </SoftCard>
+            {done ? (
+              <Text variant="caption" tone="positive">
+                {t.contact.added}
+              </Text>
+            ) : null}
+            {error ? <Callout tone="negative">{error}</Callout> : null}
+          </SoftCard>
 
-        {/* Linking a social account, so it can sign this same account in later
+          {/* Linking a social account, so it can sign this same account in later
             on another phone. Apple is offered on Android too, as the sign-in
             screen does; Apple leads on iOS, per its guidelines. */}
-        <SoftCard>
-          <Row style={{ gap: 12, alignItems: 'flex-start' }}>
-            <Disc icon="link-outline" tint={theme.tint.lilac} />
-            <View style={{ flex: 1, minWidth: 0 }}>
-              <Text
-                style={{ fontSize: theme.typography.body.fontSize, fontWeight: '700', color: ink }}
-              >
-                {t.contact.linkedAccounts}
-              </Text>
-              <Text
-                style={{
-                  fontSize: theme.typography.caption.fontSize,
-                  lineHeight: 18,
-                  color: muted,
-                }}
-              >
-                {t.contact.signInMethodsBody}
-              </Text>
-              <View style={{ marginTop: theme.spacing.xs }}>
-                {(Platform.OS === 'ios' ? PROVIDERS_APPLE_FIRST : PROVIDERS_GOOGLE_FIRST).map(
-                  (provider, index) => (
-                    <View key={provider.id}>
-                      {index > 0 ? <Divider /> : null}
-                      <ProviderRow
-                        name={provider.name}
-                        icon={provider.icon}
-                        linked={linkedProviders.has(provider.id)}
-                        busy={busy}
-                        linkLabel={t.contact.link}
-                        linkA11yLabel={t.contact.linkProvider.replace('{provider}', provider.name)}
-                        linkedLabel={t.contact.linked}
-                        onLink={() => void link(provider.id === 'apple' ? withApple : withGoogle)}
-                      />
-                    </View>
-                  ),
-                )}
+          <SoftCard>
+            <Row style={{ gap: 12, alignItems: 'flex-start' }}>
+              <Disc icon="link-outline" tint={theme.tint.lilac} />
+              <View style={{ flex: 1, minWidth: 0 }}>
+                <Text
+                  style={{
+                    fontSize: theme.typography.body.fontSize,
+                    fontWeight: '700',
+                    color: ink,
+                  }}
+                >
+                  {t.contact.linkedAccounts}
+                </Text>
+                <Text
+                  style={{
+                    fontSize: theme.typography.caption.fontSize,
+                    lineHeight: 18,
+                    color: muted,
+                  }}
+                >
+                  {t.contact.signInMethodsBody}
+                </Text>
+                <View style={{ marginTop: theme.spacing.xs }}>
+                  {(Platform.OS === 'ios' ? PROVIDERS_APPLE_FIRST : PROVIDERS_GOOGLE_FIRST).map(
+                    (provider, index) => (
+                      <View key={provider.id}>
+                        {index > 0 ? <Divider /> : null}
+                        <ProviderRow
+                          name={provider.name}
+                          icon={provider.icon}
+                          linked={linkedProviders.has(provider.id)}
+                          busy={busy}
+                          linkLabel={t.contact.link}
+                          linkA11yLabel={t.contact.linkProvider.replace(
+                            '{provider}',
+                            provider.name,
+                          )}
+                          linkedLabel={t.contact.linked}
+                          onLink={() => void link(provider.id === 'apple' ? withApple : withGoogle)}
+                        />
+                      </View>
+                    ),
+                  )}
+                </View>
               </View>
-            </View>
-          </Row>
-        </SoftCard>
+            </Row>
+          </SoftCard>
 
-        <Row
-          style={{
-            alignItems: 'center',
-            gap: 10,
-            paddingHorizontal: 12,
-            paddingVertical: 10,
-            borderRadius: theme.radius.lg,
-            backgroundColor: theme.color.surfaceMuted,
-          }}
-        >
-          <Ionicons name="shield-checkmark-outline" size={20} color={accent} />
-          <Text
+          <Row
             style={{
-              flex: 1,
-              fontSize: theme.typography.micro.fontSize,
-              lineHeight: 17,
-              color: muted,
+              alignItems: 'center',
+              gap: 10,
+              paddingHorizontal: 12,
+              paddingVertical: 10,
+              borderRadius: theme.radius.lg,
+              backgroundColor: theme.color.surfaceMuted,
             }}
           >
-            {t.contact.footnote}
-          </Text>
-        </Row>
-      </ScrollView>
+            <Ionicons name="shield-checkmark-outline" size={20} color={accent} />
+            <Text
+              style={{
+                flex: 1,
+                fontSize: theme.typography.micro.fontSize,
+                lineHeight: 17,
+                color: muted,
+              }}
+            >
+              {t.contact.footnote}
+            </Text>
+          </Row>
+        </ScrollView>
+      </KeyboardAvoidingView>
 
       {/* The editors, over the list. Outside the ScrollView so a sheet is
           anchored to the screen, and the keyboard it raises does not push the

@@ -24,7 +24,7 @@ import Ionicons from '@expo/vector-icons/Ionicons';
 import { randomUUID } from 'expo-crypto';
 import * as DocumentPicker from 'expo-document-picker';
 import * as FileSystem from 'expo-file-system';
-import { Pressable, ScrollView, TextInput, View } from 'react-native';
+import { KeyboardAvoidingView, Pressable, ScrollView, TextInput, View } from 'react-native';
 
 import {
   importSplitwiseCsv,
@@ -542,129 +542,46 @@ export default function ImportScreen() {
         }
       />
 
-      <ScrollView
-        ref={scrollRef}
-        style={{ flex: 1 }}
-        contentContainerStyle={{
-          paddingHorizontal: theme.spacing.lg,
-          paddingBottom: clearance,
-          paddingTop: theme.spacing.sm,
-          gap: 12,
-        }}
-        showsVerticalScrollIndicator={false}
-      >
-        <View
-          style={[
-            { backgroundColor: theme.color.surface },
-            {
-              borderRadius: theme.radius.lg,
-              paddingVertical: 14,
-              paddingLeft: 16,
-              paddingRight: 8,
-              flexDirection: 'row',
-              alignItems: 'center',
-              gap: 6,
-              overflow: 'hidden',
-            },
-          ]}
+      {/* The keyboard lifts the page, as on Add vehicle, so the field being typed in stays in view.
+       */}
+      <KeyboardAvoidingView style={{ flex: 1 }} behavior="padding">
+        <ScrollView
+          ref={scrollRef}
+          keyboardDismissMode="on-drag"
+          style={{ flex: 1 }}
+          contentContainerStyle={{
+            paddingHorizontal: theme.spacing.lg,
+            paddingBottom: clearance,
+            paddingTop: theme.spacing.sm,
+            gap: 12,
+          }}
+          showsVerticalScrollIndicator={false}
         >
-          <View style={{ flex: 1, minWidth: 0, gap: 4 }}>
-            <Text
-              style={{ fontSize: theme.typography.heading.fontSize, fontWeight: '800', color: ink }}
-            >
-              {t.importLedger.bringHistory}
-            </Text>
-            <Text
-              style={{ fontSize: theme.typography.caption.fontSize, lineHeight: 18, color: muted }}
-            >
-              {t.importLedger.ledgerHowTo}
-            </Text>
-          </View>
-        </View>
-
-        {/* Two ways in, one flow: the file's contents decide the format either
-            way (see choose()), so these only set the picker's expectation and
-            the wording the person reads. Once a file is loaded, the block below
-            takes over; the buttons stay as the way to pick a different one. */}
-        <PillButton
-          label={t.importLedger.fromSplitwise}
-          icon="document-text-outline"
-          chevron
-          disabled={busy}
-          onPress={() => void choose('splitwise')}
-        />
-        <PillButton
-          label={t.importLedger.fromOther}
-          icon="folder-open-outline"
-          variant="soft"
-          disabled={busy}
-          onPress={() => void choose('other')}
-        />
-
-        {stage === 'reading' || stage === 'parsing' ? (
-          <View style={{ gap: theme.spacing.sm }}>
-            <Text style={{ fontSize: theme.typography.caption.fontSize, color: muted }}>
-              {stage === 'reading' ? t.importLedger.reading : t.importLedger.parsing}
-            </Text>
-            <ProgressBar animated={!reduceMotion} />
-          </View>
-        ) : null}
-
-        {/* A file holding several groups: one at a time, chosen here. */}
-        {fileGroups.length > 1 && !done ? (
-          <View style={{ gap: 8 }}>
-            <SectionTitle>{t.importLedger.whichGroup}</SectionTitle>
-            <ChipRow<string>
-              // Keyed by position, not by name: two groups in one export can
-              // share a name, and matching on the name loads the first of them
-              // whichever chip is tapped.
-              value={String(fileGroupIndex)}
-              onChange={(key) => {
-                const index = Number(key);
-                const chosen = fileGroups[index];
-                if (chosen) {
-                  setFileGroupIndex(index);
-                  load(fromWaves(chosen, numberedGroup(t, index)));
-                }
-              }}
-              options={fileGroups.map((group, index) => ({
-                value: String(index),
-                label: `${group.name ?? numberedGroup(t, index)} · ${group.expenses.length}`,
-              }))}
-            />
-          </View>
-        ) : null}
-
-        {parsed && !done ? (
-          <>
-            <SoftCard>
-              <Row style={{ alignItems: 'center', gap: 12 }}>
-                <FileBadge kind={parsed.origin === 'waves' ? 'JSON' : 'CSV'} />
-                <View style={{ flex: 1, minWidth: 0, gap: 2 }}>
-                  <Text
-                    style={{
-                      fontSize: theme.typography.subheading.fontSize,
-                      fontWeight: '700',
-                      color: ink,
-                    }}
-                    numberOfLines={1}
-                  >
-                    {file}
-                  </Text>
-                  <Text style={{ fontSize: theme.typography.caption.fontSize, color: muted }}>
-                    {plural(locale, parsed.expenses.length, t.importLedger.expenseCount)}
-                    {parsed.settlements.length > 0
-                      ? ` · ${plural(locale, parsed.settlements.length, t.importLedger.settlementCount)}`
-                      : ''}{' '}
-                    · {plural(locale, parsed.people.length, t.importLedger.peopleCount)} ·{' '}
-                    {parsed.currency}
-                  </Text>
-                </View>
-                {parsed.expenses.length > 0 ? (
-                  <Ionicons name="checkmark-circle" size={28} color={theme.color.positive} />
-                ) : null}
-              </Row>
-              <View style={{ height: 1, backgroundColor: line }} />
+          <View
+            style={[
+              { backgroundColor: theme.color.surface },
+              {
+                borderRadius: theme.radius.lg,
+                paddingVertical: 14,
+                paddingLeft: 16,
+                paddingRight: 8,
+                flexDirection: 'row',
+                alignItems: 'center',
+                gap: 6,
+                overflow: 'hidden',
+              },
+            ]}
+          >
+            <View style={{ flex: 1, minWidth: 0, gap: 4 }}>
+              <Text
+                style={{
+                  fontSize: theme.typography.heading.fontSize,
+                  fontWeight: '800',
+                  color: ink,
+                }}
+              >
+                {t.importLedger.bringHistory}
+              </Text>
               <Text
                 style={{
                   fontSize: theme.typography.caption.fontSize,
@@ -672,405 +589,501 @@ export default function ImportScreen() {
                   color: muted,
                 }}
               >
-                {parsed.origin === 'waves'
-                  ? t.importLedger.fromWavesNote
-                  : t.importLedger.fromSplitwiseNote}
+                {t.importLedger.ledgerHowTo}
               </Text>
-              {parsed.otherCurrencies.length > 0 ? (
-                <Text style={{ fontSize: theme.typography.micro.fontSize, color: muted }}>
-                  {t.importLedger.otherCurrenciesNote
-                    .replace('{currency}', parsed.currency)
-                    .replace('{others}', parsed.otherCurrencies.join(', '))}
-                </Text>
-              ) : null}
-            </SoftCard>
+            </View>
+          </View>
 
-            {parsed.problems.length > 0 ? (
+          {/* Two ways in, one flow: the file's contents decide the format either
+            way (see choose()), so these only set the picker's expectation and
+            the wording the person reads. Once a file is loaded, the block below
+            takes over; the buttons stay as the way to pick a different one. */}
+          <PillButton
+            label={t.importLedger.fromSplitwise}
+            icon="document-text-outline"
+            chevron
+            disabled={busy}
+            onPress={() => void choose('splitwise')}
+          />
+          <PillButton
+            label={t.importLedger.fromOther}
+            icon="folder-open-outline"
+            variant="soft"
+            disabled={busy}
+            onPress={() => void choose('other')}
+          />
+
+          {stage === 'reading' || stage === 'parsing' ? (
+            <View style={{ gap: theme.spacing.sm }}>
+              <Text style={{ fontSize: theme.typography.caption.fontSize, color: muted }}>
+                {stage === 'reading' ? t.importLedger.reading : t.importLedger.parsing}
+              </Text>
+              <ProgressBar animated={!reduceMotion} />
+            </View>
+          ) : null}
+
+          {/* A file holding several groups: one at a time, chosen here. */}
+          {fileGroups.length > 1 && !done ? (
+            <View style={{ gap: 8 }}>
+              <SectionTitle>{t.importLedger.whichGroup}</SectionTitle>
+              <ChipRow<string>
+                // Keyed by position, not by name: two groups in one export can
+                // share a name, and matching on the name loads the first of them
+                // whichever chip is tapped.
+                value={String(fileGroupIndex)}
+                onChange={(key) => {
+                  const index = Number(key);
+                  const chosen = fileGroups[index];
+                  if (chosen) {
+                    setFileGroupIndex(index);
+                    load(fromWaves(chosen, numberedGroup(t, index)));
+                  }
+                }}
+                options={fileGroups.map((group, index) => ({
+                  value: String(index),
+                  label: `${group.name ?? numberedGroup(t, index)} · ${group.expenses.length}`,
+                }))}
+              />
+            </View>
+          ) : null}
+
+          {parsed && !done ? (
+            <>
               <SoftCard>
-                <Text
-                  style={{
-                    fontSize: theme.typography.body.fontSize,
-                    fontWeight: '700',
-                    color: theme.color.negative,
-                  }}
-                >
-                  {plural(locale, parsed.problems.length, t.importLedger.rowsSkipped)}
-                </Text>
-                {parsed.problems.slice(0, 6).map((problem) => (
-                  <Text
-                    key={`${problem.kind}-${problem.row}`}
-                    style={{ fontSize: theme.typography.caption.fontSize, color: muted }}
-                  >
-                    {importProblemLine(problem, t.importLedger)}
-                  </Text>
-                ))}
-                {parsed.problems.length > 6 ? (
-                  <Text style={{ fontSize: theme.typography.micro.fontSize, color: muted }}>
-                    {t.importLedger.andMore.replace('{n}', String(parsed.problems.length - 6))}
-                  </Text>
-                ) : null}
-              </SoftCard>
-            ) : null}
-
-            {parsed.expenses.length > 0 ? (
-              <View style={{ gap: 8 }}>
-                <SectionTitle>{t.importLedger.whereItGoes}</SectionTitle>
-                {/* Two choices, not a list of every group: a new group is the
-                    usual answer, and the rest wait behind one tap in a sheet. */}
-                <ListCard>
-                  <TargetRow
-                    label={t.importLedger.aNewGroup}
-                    hint={t.importLedger.nameItBelow}
-                    icon="add"
-                    tint={0}
-                    selected={target === NEW_GROUP}
-                    onPress={() => void chooseTarget(NEW_GROUP)}
-                  />
-                  {(groups.data ?? []).length > 0 ? (
-                    <TargetRow
-                      label={chosenGroup ? labelOf(chosenGroup) : t.importLedger.anExistingGroup}
-                      hint={
-                        chosenGroup
-                          ? `${plural(locale, summary.memberCountFor(chosenGroup.id), t.memberCount)} · ${t.importLedger.tapToChange}`
-                          : t.importLedger.anExistingGroupHint
-                      }
-                      icon="people-outline"
-                      tint={1}
-                      divider
-                      chevron={!chosenGroup}
-                      selected={chosenGroup !== null}
-                      onPress={() => setPickerOpen(true)}
-                    />
-                  ) : null}
-                </ListCard>
-
-                {/* Name the new group here rather than accept the file's default.
-                    Only for a new group — an existing target already has a name. */}
-                {target === NEW_GROUP ? (
-                  <View style={{ marginTop: 4, gap: 6 }}>
+                <Row style={{ alignItems: 'center', gap: 12 }}>
+                  <FileBadge kind={parsed.origin === 'waves' ? 'JSON' : 'CSV'} />
+                  <View style={{ flex: 1, minWidth: 0, gap: 2 }}>
                     <Text
                       style={{
-                        fontSize: theme.typography.caption.fontSize,
-                        color: muted,
-                        paddingHorizontal: 4,
+                        fontSize: theme.typography.subheading.fontSize,
+                        fontWeight: '700',
+                        color: ink,
                       }}
+                      numberOfLines={1}
                     >
-                      {t.group.groupName}
+                      {file}
                     </Text>
-                    <Row
-                      style={{
-                        alignItems: 'center',
-                        gap: 12,
-                        height: 48,
-                        paddingHorizontal: 14,
-                        borderRadius: theme.radius.lg,
-                        borderWidth: 1,
-                        borderColor: line,
-                        backgroundColor: theme.color.surface,
-                      }}
-                    >
-                      <Ionicons name="people-outline" size={20} color={muted} />
-                      <TextInput
-                        value={newGroupName}
-                        onChangeText={setNewGroupName}
-                        placeholder={parsed.suggestedName}
-                        placeholderTextColor={theme.color.textFaint}
-                        accessibilityLabel={t.group.groupName}
-                        returnKeyType="done"
-                        style={{
-                          flex: 1,
-                          fontSize: theme.typography.subheading.fontSize,
-                          fontWeight: '600',
-                          color: ink,
-                          paddingVertical: 0,
-                        }}
-                      />
-                      {newGroupName.length > 0 ? (
-                        <Pressable
-                          accessibilityRole="button"
-                          accessibilityLabel={t.entry.clear}
-                          onPress={() => setNewGroupName('')}
-                          hitSlop={8}
-                          style={({ pressed }) => ({ opacity: pressed ? 0.5 : 1 })}
-                        >
-                          <Ionicons name="close-circle" size={20} color={theme.color.textFaint} />
-                        </Pressable>
-                      ) : null}
-                    </Row>
+                    <Text style={{ fontSize: theme.typography.caption.fontSize, color: muted }}>
+                      {plural(locale, parsed.expenses.length, t.importLedger.expenseCount)}
+                      {parsed.settlements.length > 0
+                        ? ` · ${plural(locale, parsed.settlements.length, t.importLedger.settlementCount)}`
+                        : ''}{' '}
+                      · {plural(locale, parsed.people.length, t.importLedger.peopleCount)} ·{' '}
+                      {parsed.currency}
+                    </Text>
                   </View>
-                ) : null}
-              </View>
-            ) : null}
-
-            {parsed.expenses.length > 0 ? (
-              <View
-                style={{ gap: 8 }}
-                onLayout={(event) => {
-                  youSectionY.current = event.nativeEvent.layout.y;
-                }}
-              >
-                <SectionTitle>{t.importLedger.whichOneIsYou}</SectionTitle>
+                  {parsed.expenses.length > 0 ? (
+                    <Ionicons name="checkmark-circle" size={28} color={theme.color.positive} />
+                  ) : null}
+                </Row>
+                <View style={{ height: 1, backgroundColor: line }} />
                 <Text
                   style={{
                     fontSize: theme.typography.caption.fontSize,
+                    lineHeight: 18,
                     color: muted,
-                    paddingHorizontal: 4,
                   }}
                 >
-                  {suggested !== null && mapping[suggested]?.kind === 'me'
-                    ? t.importLedger.weThinkYou
-                    : t.importLedger.tapYourName}
+                  {parsed.origin === 'waves'
+                    ? t.importLedger.fromWavesNote
+                    : t.importLedger.fromSplitwiseNote}
                 </Text>
-                <ListCard
-                  style={
-                    needYou ? { borderWidth: 2, borderColor: theme.color.negative } : undefined
-                  }
-                >
-                  {parsed.people.map((person, index) => {
-                    const isMe = mapping[person]?.kind === 'me';
-                    const linked = mapping[person]?.kind === 'member';
-                    const canLink = members.some((member) => !isViewer(member, viewerId));
-                    return (
-                      <View
-                        key={person}
-                        style={{
-                          flexDirection: 'row',
-                          alignItems: 'center',
-                          gap: 8,
-                          borderTopWidth: index > 0 ? 1 : 0,
-                          borderTopColor: line,
-                        }}
-                      >
-                        <Pressable
-                          onPress={() => chooseMe(person)}
-                          accessibilityRole="radio"
-                          accessibilityState={{ checked: isMe }}
-                          accessibilityLabel={
-                            isMe
-                              ? t.importLedger.personIsYou.replace('{name}', person)
-                              : t.importLedger.thisIsMeFor.replace('{name}', person)
-                          }
-                          style={({ pressed }) => ({
-                            flex: 1,
-                            minWidth: 0,
-                            flexDirection: 'row',
-                            alignItems: 'center',
-                            gap: 12,
-                            paddingVertical: 10,
-                            opacity: pressed ? 0.7 : 1,
-                          })}
-                        >
-                          <Ionicons
-                            name={isMe ? 'radio-button-on' : 'radio-button-off'}
-                            size={22}
-                            color={isMe ? accent : theme.color.textFaint}
-                          />
-                          <PersonAvatar name={person} size={32} tint={tintForKey(person)} />
-                          <View style={{ flex: 1, minWidth: 0 }}>
-                            <Text
-                              style={{
-                                fontSize: theme.typography.body.fontSize,
-                                fontWeight: '600',
-                                color: ink,
-                              }}
-                              numberOfLines={1}
-                            >
-                              {person}
-                            </Text>
-                            {!isMe && !claimedByMe && !notInFile && person === hintedMe ? (
-                              <Text
-                                style={{
-                                  fontSize: theme.typography.micro.fontSize,
-                                  fontWeight: '600',
-                                  color: accent,
-                                }}
-                              >
-                                {t.importLedger.isThisYou}
-                              </Text>
-                            ) : null}
-                            <MoneyText
-                              amount={parsed.balances[person] ?? 0n}
-                              currency={parsed.currency}
-                              variant="caption"
-                            />
-                          </View>
-                        </Pressable>
-                        {isMe ? (
-                          <View
-                            style={{
-                              paddingHorizontal: 10,
-                              paddingVertical: 5,
-                              borderRadius: theme.radius.pill,
-                              backgroundColor: accent,
-                            }}
-                          >
-                            <Text
-                              style={{
-                                fontSize: theme.typography.micro.fontSize,
-                                fontWeight: '700',
-                                color: theme.color.onBrand,
-                              }}
-                              numberOfLines={1}
-                            >
-                              {t.importLedger.thisIsMe}
-                            </Text>
-                          </View>
-                        ) : (
-                          <Pressable
-                            onPress={() => setLinking(person)}
-                            disabled={!canLink}
-                            accessibilityRole="button"
-                            accessibilityLabel={t.importLedger.personIsMapped
-                              .replace('{name}', person)
-                              .replace('{who}', describeMapping(person))}
-                            hitSlop={6}
-                            style={({ pressed }) => ({
-                              flexDirection: 'row',
-                              alignItems: 'center',
-                              gap: 2,
-                              paddingHorizontal: 10,
-                              paddingVertical: 5,
-                              borderRadius: theme.radius.lg,
-                              backgroundColor: linked ? accent : lavender,
-                              opacity: pressed ? 0.7 : 1,
-                            })}
-                          >
-                            <Text
-                              style={{
-                                fontSize: theme.typography.micro.fontSize,
-                                fontWeight: '600',
-                                color: linked ? theme.color.onBrand : accent,
-                              }}
-                              numberOfLines={1}
-                            >
-                              {describeMapping(person)}
-                            </Text>
-                            {canLink ? (
-                              <Ionicons
-                                name="chevron-down"
-                                size={14}
-                                color={linked ? theme.color.onBrand : accent}
-                              />
-                            ) : null}
-                          </Pressable>
-                        )}
-                      </View>
-                    );
-                  })}
-                  <Pressable
-                    onPress={chooseNotInFile}
-                    accessibilityRole="radio"
-                    accessibilityState={{ checked: notInFile }}
-                    style={({ pressed }) => ({
-                      flexDirection: 'row',
-                      alignItems: 'center',
-                      gap: 12,
-                      paddingVertical: 12,
-                      borderTopWidth: 1,
-                      borderTopColor: line,
-                      opacity: pressed ? 0.7 : 1,
-                    })}
-                  >
-                    <Ionicons
-                      name={notInFile ? 'radio-button-on' : 'radio-button-off'}
-                      size={22}
-                      color={notInFile ? accent : theme.color.textFaint}
-                    />
-                    <Text
-                      style={{
-                        fontSize: theme.typography.body.fontSize,
-                        fontWeight: '600',
-                        color: ink,
-                      }}
-                    >
-                      {t.importLedger.notInFile}
-                    </Text>
-                  </Pressable>
-                </ListCard>
-                {needYou ? (
-                  <Row style={{ alignItems: 'center', gap: 8, paddingHorizontal: 4 }}>
-                    <Ionicons name="arrow-up-circle" size={20} color={theme.color.negative} />
-                    <Text
-                      style={{
-                        flex: 1,
-                        fontSize: theme.typography.caption.fontSize,
-                        fontWeight: '600',
-                        color: theme.color.negative,
-                      }}
-                    >
-                      {t.importLedger.pickYouFirst}
-                    </Text>
-                  </Row>
+                {parsed.otherCurrencies.length > 0 ? (
+                  <Text style={{ fontSize: theme.typography.micro.fontSize, color: muted }}>
+                    {t.importLedger.otherCurrenciesNote
+                      .replace('{currency}', parsed.currency)
+                      .replace('{others}', parsed.otherCurrencies.join(', '))}
+                  </Text>
                 ) : null}
-                {members.some((member) => !isViewer(member, viewerId)) ? (
+              </SoftCard>
+
+              {parsed.problems.length > 0 ? (
+                <SoftCard>
                   <Text
                     style={{
-                      fontSize: theme.typography.micro.fontSize,
+                      fontSize: theme.typography.body.fontSize,
+                      fontWeight: '700',
+                      color: theme.color.negative,
+                    }}
+                  >
+                    {plural(locale, parsed.problems.length, t.importLedger.rowsSkipped)}
+                  </Text>
+                  {parsed.problems.slice(0, 6).map((problem) => (
+                    <Text
+                      key={`${problem.kind}-${problem.row}`}
+                      style={{ fontSize: theme.typography.caption.fontSize, color: muted }}
+                    >
+                      {importProblemLine(problem, t.importLedger)}
+                    </Text>
+                  ))}
+                  {parsed.problems.length > 6 ? (
+                    <Text style={{ fontSize: theme.typography.micro.fontSize, color: muted }}>
+                      {t.importLedger.andMore.replace('{n}', String(parsed.problems.length - 6))}
+                    </Text>
+                  ) : null}
+                </SoftCard>
+              ) : null}
+
+              {parsed.expenses.length > 0 ? (
+                <View style={{ gap: 8 }}>
+                  <SectionTitle>{t.importLedger.whereItGoes}</SectionTitle>
+                  {/* Two choices, not a list of every group: a new group is the
+                    usual answer, and the rest wait behind one tap in a sheet. */}
+                  <ListCard>
+                    <TargetRow
+                      label={t.importLedger.aNewGroup}
+                      hint={t.importLedger.nameItBelow}
+                      icon="add"
+                      tint={0}
+                      selected={target === NEW_GROUP}
+                      onPress={() => void chooseTarget(NEW_GROUP)}
+                    />
+                    {(groups.data ?? []).length > 0 ? (
+                      <TargetRow
+                        label={chosenGroup ? labelOf(chosenGroup) : t.importLedger.anExistingGroup}
+                        hint={
+                          chosenGroup
+                            ? `${plural(locale, summary.memberCountFor(chosenGroup.id), t.memberCount)} · ${t.importLedger.tapToChange}`
+                            : t.importLedger.anExistingGroupHint
+                        }
+                        icon="people-outline"
+                        tint={1}
+                        divider
+                        chevron={!chosenGroup}
+                        selected={chosenGroup !== null}
+                        onPress={() => setPickerOpen(true)}
+                      />
+                    ) : null}
+                  </ListCard>
+
+                  {/* Name the new group here rather than accept the file's default.
+                    Only for a new group — an existing target already has a name. */}
+                  {target === NEW_GROUP ? (
+                    <View style={{ marginTop: 4, gap: 6 }}>
+                      <Text
+                        style={{
+                          fontSize: theme.typography.caption.fontSize,
+                          color: muted,
+                          paddingHorizontal: 4,
+                        }}
+                      >
+                        {t.group.groupName}
+                      </Text>
+                      <Row
+                        style={{
+                          alignItems: 'center',
+                          gap: 12,
+                          height: 48,
+                          paddingHorizontal: 14,
+                          borderRadius: theme.radius.lg,
+                          borderWidth: 1,
+                          borderColor: line,
+                          backgroundColor: theme.color.surface,
+                        }}
+                      >
+                        <Ionicons name="people-outline" size={20} color={muted} />
+                        <TextInput
+                          value={newGroupName}
+                          onChangeText={setNewGroupName}
+                          placeholder={parsed.suggestedName}
+                          placeholderTextColor={theme.color.textFaint}
+                          accessibilityLabel={t.group.groupName}
+                          returnKeyType="done"
+                          style={{
+                            flex: 1,
+                            fontSize: theme.typography.subheading.fontSize,
+                            fontWeight: '600',
+                            color: ink,
+                            paddingVertical: 0,
+                          }}
+                        />
+                        {newGroupName.length > 0 ? (
+                          <Pressable
+                            accessibilityRole="button"
+                            accessibilityLabel={t.entry.clear}
+                            onPress={() => setNewGroupName('')}
+                            hitSlop={8}
+                            style={({ pressed }) => ({ opacity: pressed ? 0.5 : 1 })}
+                          >
+                            <Ionicons name="close-circle" size={20} color={theme.color.textFaint} />
+                          </Pressable>
+                        ) : null}
+                      </Row>
+                    </View>
+                  ) : null}
+                </View>
+              ) : null}
+
+              {parsed.expenses.length > 0 ? (
+                <View
+                  style={{ gap: 8 }}
+                  onLayout={(event) => {
+                    youSectionY.current = event.nativeEvent.layout.y;
+                  }}
+                >
+                  <SectionTitle>{t.importLedger.whichOneIsYou}</SectionTitle>
+                  <Text
+                    style={{
+                      fontSize: theme.typography.caption.fontSize,
                       color: muted,
                       paddingHorizontal: 4,
                     }}
                   >
-                    {t.importLedger.tapTagToLink}
+                    {suggested !== null && mapping[suggested]?.kind === 'me'
+                      ? t.importLedger.weThinkYou
+                      : t.importLedger.tapYourName}
                   </Text>
-                ) : null}
-              </View>
-            ) : null}
+                  <ListCard
+                    style={
+                      needYou ? { borderWidth: 2, borderColor: theme.color.negative } : undefined
+                    }
+                  >
+                    {parsed.people.map((person, index) => {
+                      const isMe = mapping[person]?.kind === 'me';
+                      const linked = mapping[person]?.kind === 'member';
+                      const canLink = members.some((member) => !isViewer(member, viewerId));
+                      return (
+                        <View
+                          key={person}
+                          style={{
+                            flexDirection: 'row',
+                            alignItems: 'center',
+                            gap: 8,
+                            borderTopWidth: index > 0 ? 1 : 0,
+                            borderTopColor: line,
+                          }}
+                        >
+                          <Pressable
+                            onPress={() => chooseMe(person)}
+                            accessibilityRole="radio"
+                            accessibilityState={{ checked: isMe }}
+                            accessibilityLabel={
+                              isMe
+                                ? t.importLedger.personIsYou.replace('{name}', person)
+                                : t.importLedger.thisIsMeFor.replace('{name}', person)
+                            }
+                            style={({ pressed }) => ({
+                              flex: 1,
+                              minWidth: 0,
+                              flexDirection: 'row',
+                              alignItems: 'center',
+                              gap: 12,
+                              paddingVertical: 10,
+                              opacity: pressed ? 0.7 : 1,
+                            })}
+                          >
+                            <Ionicons
+                              name={isMe ? 'radio-button-on' : 'radio-button-off'}
+                              size={22}
+                              color={isMe ? accent : theme.color.textFaint}
+                            />
+                            <PersonAvatar name={person} size={32} tint={tintForKey(person)} />
+                            <View style={{ flex: 1, minWidth: 0 }}>
+                              <Text
+                                style={{
+                                  fontSize: theme.typography.body.fontSize,
+                                  fontWeight: '600',
+                                  color: ink,
+                                }}
+                                numberOfLines={1}
+                              >
+                                {person}
+                              </Text>
+                              {!isMe && !claimedByMe && !notInFile && person === hintedMe ? (
+                                <Text
+                                  style={{
+                                    fontSize: theme.typography.micro.fontSize,
+                                    fontWeight: '600',
+                                    color: accent,
+                                  }}
+                                >
+                                  {t.importLedger.isThisYou}
+                                </Text>
+                              ) : null}
+                              <MoneyText
+                                amount={parsed.balances[person] ?? 0n}
+                                currency={parsed.currency}
+                                variant="caption"
+                              />
+                            </View>
+                          </Pressable>
+                          {isMe ? (
+                            <View
+                              style={{
+                                paddingHorizontal: 10,
+                                paddingVertical: 5,
+                                borderRadius: theme.radius.pill,
+                                backgroundColor: accent,
+                              }}
+                            >
+                              <Text
+                                style={{
+                                  fontSize: theme.typography.micro.fontSize,
+                                  fontWeight: '700',
+                                  color: theme.color.onBrand,
+                                }}
+                                numberOfLines={1}
+                              >
+                                {t.importLedger.thisIsMe}
+                              </Text>
+                            </View>
+                          ) : (
+                            <Pressable
+                              onPress={() => setLinking(person)}
+                              disabled={!canLink}
+                              accessibilityRole="button"
+                              accessibilityLabel={t.importLedger.personIsMapped
+                                .replace('{name}', person)
+                                .replace('{who}', describeMapping(person))}
+                              hitSlop={6}
+                              style={({ pressed }) => ({
+                                flexDirection: 'row',
+                                alignItems: 'center',
+                                gap: 2,
+                                paddingHorizontal: 10,
+                                paddingVertical: 5,
+                                borderRadius: theme.radius.lg,
+                                backgroundColor: linked ? accent : lavender,
+                                opacity: pressed ? 0.7 : 1,
+                              })}
+                            >
+                              <Text
+                                style={{
+                                  fontSize: theme.typography.micro.fontSize,
+                                  fontWeight: '600',
+                                  color: linked ? theme.color.onBrand : accent,
+                                }}
+                                numberOfLines={1}
+                              >
+                                {describeMapping(person)}
+                              </Text>
+                              {canLink ? (
+                                <Ionicons
+                                  name="chevron-down"
+                                  size={14}
+                                  color={linked ? theme.color.onBrand : accent}
+                                />
+                              ) : null}
+                            </Pressable>
+                          )}
+                        </View>
+                      );
+                    })}
+                    <Pressable
+                      onPress={chooseNotInFile}
+                      accessibilityRole="radio"
+                      accessibilityState={{ checked: notInFile }}
+                      style={({ pressed }) => ({
+                        flexDirection: 'row',
+                        alignItems: 'center',
+                        gap: 12,
+                        paddingVertical: 12,
+                        borderTopWidth: 1,
+                        borderTopColor: line,
+                        opacity: pressed ? 0.7 : 1,
+                      })}
+                    >
+                      <Ionicons
+                        name={notInFile ? 'radio-button-on' : 'radio-button-off'}
+                        size={22}
+                        color={notInFile ? accent : theme.color.textFaint}
+                      />
+                      <Text
+                        style={{
+                          fontSize: theme.typography.body.fontSize,
+                          fontWeight: '600',
+                          color: ink,
+                        }}
+                      >
+                        {t.importLedger.notInFile}
+                      </Text>
+                    </Pressable>
+                  </ListCard>
+                  {needYou ? (
+                    <Row style={{ alignItems: 'center', gap: 8, paddingHorizontal: 4 }}>
+                      <Ionicons name="arrow-up-circle" size={20} color={theme.color.negative} />
+                      <Text
+                        style={{
+                          flex: 1,
+                          fontSize: theme.typography.caption.fontSize,
+                          fontWeight: '600',
+                          color: theme.color.negative,
+                        }}
+                      >
+                        {t.importLedger.pickYouFirst}
+                      </Text>
+                    </Row>
+                  ) : null}
+                  {members.some((member) => !isViewer(member, viewerId)) ? (
+                    <Text
+                      style={{
+                        fontSize: theme.typography.micro.fontSize,
+                        color: muted,
+                        paddingHorizontal: 4,
+                      }}
+                    >
+                      {t.importLedger.tapTagToLink}
+                    </Text>
+                  ) : null}
+                </View>
+              ) : null}
 
-            {parsed.expenses.length > 0 ? (
-              <>
-                <PillButton
-                  label={
-                    busy
-                      ? t.importLedger.importing
-                      : plural(locale, parsed.expenses.length, t.importLedger.importCount)
-                  }
-                  icon="cloud-upload-outline"
-                  disabled={busy}
-                  onPress={onImportPress}
-                />
-              </>
-            ) : null}
-          </>
-        ) : null}
+              {parsed.expenses.length > 0 ? (
+                <>
+                  <PillButton
+                    label={
+                      busy
+                        ? t.importLedger.importing
+                        : plural(locale, parsed.expenses.length, t.importLedger.importCount)
+                    }
+                    icon="cloud-upload-outline"
+                    disabled={busy}
+                    onPress={onImportPress}
+                  />
+                </>
+              ) : null}
+            </>
+          ) : null}
 
-        {done ? (
-          <SoftCard>
-            <Row style={{ alignItems: 'center', gap: 10 }}>
-              <Ionicons name="checkmark-circle" size={26} color={theme.color.positive} />
-              <Text
-                style={{
-                  fontSize: theme.typography.heading.fontSize,
-                  fontWeight: '700',
-                  color: ink,
-                }}
-              >
-                {t.importLedger.imported}
-              </Text>
-            </Row>
-            <Text style={{ fontSize: theme.typography.caption.fontSize, color: muted }}>
-              {plural(locale, done.expenses, t.importLedger.expenseCount)}
-              {done.settlements > 0
-                ? ` · ${plural(locale, done.settlements, t.importLedger.settlementCount)}`
-                : ''}
-              {done.ghosts > 0
-                ? ` · ${plural(locale, done.ghosts, t.importLedger.peopleAdded)}`
-                : ''}
-            </Text>
-            {done.settlementsPending > 0 ? (
+          {done ? (
+            <SoftCard>
+              <Row style={{ alignItems: 'center', gap: 10 }}>
+                <Ionicons name="checkmark-circle" size={26} color={theme.color.positive} />
+                <Text
+                  style={{
+                    fontSize: theme.typography.heading.fontSize,
+                    fontWeight: '700',
+                    color: ink,
+                  }}
+                >
+                  {t.importLedger.imported}
+                </Text>
+              </Row>
               <Text style={{ fontSize: theme.typography.caption.fontSize, color: muted }}>
-                {plural(locale, done.settlementsPending, t.importLedger.settlementsPending)}
+                {plural(locale, done.expenses, t.importLedger.expenseCount)}
+                {done.settlements > 0
+                  ? ` · ${plural(locale, done.settlements, t.importLedger.settlementCount)}`
+                  : ''}
+                {done.ghosts > 0
+                  ? ` · ${plural(locale, done.ghosts, t.importLedger.peopleAdded)}`
+                  : ''}
               </Text>
-            ) : null}
-            <PillButton
-              label={t.importLedger.openTheGroup}
-              icon="people-outline"
-              onPress={() => router.replace(`/group/${done.groupId}`)}
-            />
-          </SoftCard>
-        ) : null}
+              {done.settlementsPending > 0 ? (
+                <Text style={{ fontSize: theme.typography.caption.fontSize, color: muted }}>
+                  {plural(locale, done.settlementsPending, t.importLedger.settlementsPending)}
+                </Text>
+              ) : null}
+              <PillButton
+                label={t.importLedger.openTheGroup}
+                icon="people-outline"
+                onPress={() => router.replace(`/group/${done.groupId}`)}
+              />
+            </SoftCard>
+          ) : null}
 
-        {error ? <Callout tone="negative">{error}</Callout> : null}
-      </ScrollView>
+          {error ? <Callout tone="negative">{error}</Callout> : null}
+        </ScrollView>
+      </KeyboardAvoidingView>
 
       {/* Every group I am in, to pick the one the rows go into. Picking one
           closes the sheet; the card behind then names it. */}

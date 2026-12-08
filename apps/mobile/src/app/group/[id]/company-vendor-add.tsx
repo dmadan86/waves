@@ -8,6 +8,7 @@ import Ionicons from '@expo/vector-icons/Ionicons';
 import { useLocalSearchParams } from 'expo-router';
 import {
   ActivityIndicator,
+  KeyboardAvoidingView,
   Pressable,
   ScrollView,
   TextInput,
@@ -208,175 +209,181 @@ export default function AddVendorScreen() {
 
   return (
     <Screen edges={[]}>
-      <StatusScrollView
-        keyboardShouldPersistTaps="handled"
-        contentContainerStyle={{ paddingBottom: theme.spacing.lg }}
-      >
-        <ScenicHeader
-          title={s.addTitle}
-          subtitle={s.addSubtitle}
-          titleAlign="start"
-          circleBack
-          wash
-        />
-        <ScenicBody>
-          <StandardCard>
-            <View style={{ gap: theme.spacing.md }}>
-              <View style={{ flexDirection: 'row', alignItems: 'center', gap: theme.spacing.md }}>
-                <View
-                  style={{
-                    width: 40,
-                    height: 40,
-                    borderRadius: theme.radius.md,
-                    alignItems: 'center',
-                    justifyContent: 'center',
-                    backgroundColor: theme.color.brandSoft,
-                  }}
-                >
-                  <Ionicons name="create-outline" size={20} color={theme.color.brand} />
-                </View>
-                <Text variant="heading" style={{ fontSize: 18 }}>
-                  {s.enterManually}
-                </Text>
-              </View>
-              <Field
-                icon="person-outline"
-                label={`${s.name} *`}
-                value={name}
-                onChange={setName}
-                placeholder={`${s.name} *`}
-              />
-              <Field
-                icon="call-outline"
-                value={phone}
-                onChange={setPhone}
-                label={s.phoneOptional}
-                placeholder={s.phoneOptional}
-                maxLength={20}
-                keyboardType="phone-pad"
-              />
-              <Field
-                icon="pricetag-outline"
-                label={s.categoryOptional}
-                value={category}
-                placeholder={s.selectCategory}
-                onPress={() => setPicking(true)}
-              />
-            </View>
-          </StandardCard>
-          <View style={{ flexDirection: 'row', alignItems: 'center', gap: theme.spacing.md }}>
-            <View style={{ flex: 1, height: 1, backgroundColor: theme.color.border }} />
-            <Text variant="caption" tone="muted" style={{ fontWeight: '700' }}>
-              {s.or}
-            </Text>
-            <View style={{ flex: 1, height: 1, backgroundColor: theme.color.border }} />
-          </View>
-          <View style={{ gap: theme.spacing.sm }}>
-            <View style={{ flexDirection: 'row', gap: theme.spacing.sm }}>
-              {MODES.map((m) => {
-                const on = m.mode === mode;
-                const label = { scan: s.scanQr, link: s.fromLink, id: s.wavesId }[m.mode];
-                return (
-                  <PressableScale
-                    key={m.mode}
-                    accessibilityRole="button"
-                    accessibilityLabel={label}
-                    accessibilityState={{ selected: on }}
-                    onPress={() => {
-                      setMode(m.mode);
-                      setNote(null);
-                    }}
+      {/* The keyboard lifts the form and the pinned Save bar, as on Add vehicle, so the vendor
+          fields stay in view while typing. */}
+      <KeyboardAvoidingView style={{ flex: 1 }} behavior="padding">
+        <StatusScrollView
+          style={{ flex: 1 }}
+          keyboardShouldPersistTaps="handled"
+          keyboardDismissMode="on-drag"
+          contentContainerStyle={{ paddingBottom: theme.spacing.lg }}
+        >
+          <ScenicHeader
+            title={s.addTitle}
+            subtitle={s.addSubtitle}
+            titleAlign="start"
+            circleBack
+            wash
+          />
+          <ScenicBody>
+            <StandardCard>
+              <View style={{ gap: theme.spacing.md }}>
+                <View style={{ flexDirection: 'row', alignItems: 'center', gap: theme.spacing.md }}>
+                  <View
                     style={{
-                      flex: 1,
+                      width: 40,
+                      height: 40,
+                      borderRadius: theme.radius.md,
                       alignItems: 'center',
-                      gap: theme.spacing.xs,
-                      paddingVertical: theme.spacing.md,
-                      borderRadius: theme.radius.lg,
-                      borderWidth: 1.5,
-                      borderColor: on ? theme.color.brand : 'transparent',
-                      backgroundColor: on ? theme.color.brandSoft : theme.color.surface,
+                      justifyContent: 'center',
+                      backgroundColor: theme.color.brandSoft,
                     }}
                   >
-                    <Ionicons
-                      name={m.icon}
-                      size={26}
-                      color={on ? theme.color.brand : theme.color.textMuted}
-                    />
-                    <Text style={{ fontWeight: '700' }}>{label}</Text>
-                  </PressableScale>
-                );
-              })}
+                    <Ionicons name="create-outline" size={20} color={theme.color.brand} />
+                  </View>
+                  <Text variant="heading" style={{ fontSize: 18 }}>
+                    {s.enterManually}
+                  </Text>
+                </View>
+                <Field
+                  icon="person-outline"
+                  label={`${s.name} *`}
+                  value={name}
+                  onChange={setName}
+                  placeholder={`${s.name} *`}
+                />
+                <Field
+                  icon="call-outline"
+                  value={phone}
+                  onChange={setPhone}
+                  label={s.phoneOptional}
+                  placeholder={s.phoneOptional}
+                  maxLength={20}
+                  keyboardType="phone-pad"
+                />
+                <Field
+                  icon="pricetag-outline"
+                  label={s.categoryOptional}
+                  value={category}
+                  placeholder={s.selectCategory}
+                  onPress={() => setPicking(true)}
+                />
+              </View>
+            </StandardCard>
+            <View style={{ flexDirection: 'row', alignItems: 'center', gap: theme.spacing.md }}>
+              <View style={{ flex: 1, height: 1, backgroundColor: theme.color.border }} />
+              <Text variant="caption" tone="muted" style={{ fontWeight: '700' }}>
+                {s.or}
+              </Text>
+              <View style={{ flex: 1, height: 1, backgroundColor: theme.color.border }} />
             </View>
-            <Text variant="caption" tone="muted" align="center">
-              {help}
-            </Text>
-          </View>
-          {mode !== 'scan' ? (
-            <Field
-              icon={mode === 'link' ? 'link-outline' : 'at-outline'}
-              value={code}
-              onChange={setCode}
-              placeholder={mode === 'link' ? s.linkPlaceholder : s.idPlaceholder}
-              maxLength={300}
-              keyboardType={mode === 'id' ? 'email-address' : undefined}
-            />
-          ) : null}
-          <Pressable
-            accessibilityRole="button"
-            disabled={busy || (mode !== 'scan' && !code.trim())}
-            onPress={() => void run()}
-            style={{
-              height: 52,
-              flexDirection: 'row',
-              gap: theme.spacing.sm,
-              alignItems: 'center',
-              justifyContent: 'center',
-              borderRadius: theme.radius.md,
-              backgroundColor: theme.color.brand,
-              opacity: busy || (mode !== 'scan' && !code.trim()) ? 0.45 : 1,
-            }}
-          >
-            {busy ? (
-              <ActivityIndicator color={theme.color.onBrand} />
-            ) : (
-              <Ionicons
-                name={mode === 'scan' ? 'scan-outline' : 'search-outline'}
-                size={22}
-                color={theme.color.onBrand}
+            <View style={{ gap: theme.spacing.sm }}>
+              <View style={{ flexDirection: 'row', gap: theme.spacing.sm }}>
+                {MODES.map((m) => {
+                  const on = m.mode === mode;
+                  const label = { scan: s.scanQr, link: s.fromLink, id: s.wavesId }[m.mode];
+                  return (
+                    <PressableScale
+                      key={m.mode}
+                      accessibilityRole="button"
+                      accessibilityLabel={label}
+                      accessibilityState={{ selected: on }}
+                      onPress={() => {
+                        setMode(m.mode);
+                        setNote(null);
+                      }}
+                      style={{
+                        flex: 1,
+                        alignItems: 'center',
+                        gap: theme.spacing.xs,
+                        paddingVertical: theme.spacing.md,
+                        borderRadius: theme.radius.lg,
+                        borderWidth: 1.5,
+                        borderColor: on ? theme.color.brand : 'transparent',
+                        backgroundColor: on ? theme.color.brandSoft : theme.color.surface,
+                      }}
+                    >
+                      <Ionicons
+                        name={m.icon}
+                        size={26}
+                        color={on ? theme.color.brand : theme.color.textMuted}
+                      />
+                      <Text style={{ fontWeight: '700' }}>{label}</Text>
+                    </PressableScale>
+                  );
+                })}
+              </View>
+              <Text variant="caption" tone="muted" align="center">
+                {help}
+              </Text>
+            </View>
+            {mode !== 'scan' ? (
+              <Field
+                icon={mode === 'link' ? 'link-outline' : 'at-outline'}
+                value={code}
+                onChange={setCode}
+                placeholder={mode === 'link' ? s.linkPlaceholder : s.idPlaceholder}
+                maxLength={300}
+                keyboardType={mode === 'id' ? 'email-address' : undefined}
               />
-            )}
-            <Text style={{ color: theme.color.onBrand, fontWeight: '700', fontSize: 17 }}>
-              {modeLabel}
+            ) : null}
+            <Pressable
+              accessibilityRole="button"
+              disabled={busy || (mode !== 'scan' && !code.trim())}
+              onPress={() => void run()}
+              style={{
+                height: 52,
+                flexDirection: 'row',
+                gap: theme.spacing.sm,
+                alignItems: 'center',
+                justifyContent: 'center',
+                borderRadius: theme.radius.md,
+                backgroundColor: theme.color.brand,
+                opacity: busy || (mode !== 'scan' && !code.trim()) ? 0.45 : 1,
+              }}
+            >
+              {busy ? (
+                <ActivityIndicator color={theme.color.onBrand} />
+              ) : (
+                <Ionicons
+                  name={mode === 'scan' ? 'scan-outline' : 'search-outline'}
+                  size={22}
+                  color={theme.color.onBrand}
+                />
+              )}
+              <Text style={{ color: theme.color.onBrand, fontWeight: '700', fontSize: 17 }}>
+                {modeLabel}
+              </Text>
+            </Pressable>
+            {note ? <Callout tone="negative">{note}</Callout> : null}
+          </ScenicBody>
+        </StatusScrollView>
+        <View
+          style={{
+            paddingHorizontal: theme.spacing.lg,
+            paddingBottom: Math.max(theme.spacing.sm, clearance),
+          }}
+        >
+          {!canManage ? (
+            <Text variant="caption" tone="muted" style={{ marginBottom: theme.spacing.xs }}>
+              {t.household.adminOnly}
             </Text>
-          </Pressable>
-          {note ? <Callout tone="negative">{note}</Callout> : null}
-        </ScenicBody>
-      </StatusScrollView>
-      <View
-        style={{
-          paddingHorizontal: theme.spacing.lg,
-          paddingBottom: Math.max(theme.spacing.sm, clearance),
-        }}
-      >
-        {!canManage ? (
-          <Text variant="caption" tone="muted" style={{ marginBottom: theme.spacing.xs }}>
-            {t.household.adminOnly}
-          </Text>
-        ) : null}
-        <SaveButton
-          label={s.saveVendor}
-          disabled={!valid}
-          onPress={() =>
-            save.mutate(
-              { name, phone, category: categoryToKey(category, catLabels) },
-              {
-                onSuccess: (vendorId) =>
-                  router.replace(`/group/${groupId}/company-vendor?vendorId=${vendorId}`),
-              },
-            )
-          }
-        />
-      </View>
+          ) : null}
+          <SaveButton
+            label={s.saveVendor}
+            disabled={!valid}
+            onPress={() =>
+              save.mutate(
+                { name, phone, category: categoryToKey(category, catLabels) },
+                {
+                  onSuccess: (vendorId) =>
+                    router.replace(`/group/${groupId}/company-vendor?vendorId=${vendorId}`),
+                },
+              )
+            }
+          />
+        </View>
+      </KeyboardAvoidingView>
       {scanning ? (
         <Suspense fallback={null}>
           <VendorQrScan

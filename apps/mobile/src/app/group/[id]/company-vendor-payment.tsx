@@ -1,6 +1,6 @@
 import { useRef, useState } from 'react';
 import { useLocalSearchParams } from 'expo-router';
-import { View } from 'react-native';
+import { KeyboardAvoidingView, View } from 'react-native';
 import { randomUUID } from 'expo-crypto';
 
 import {
@@ -112,95 +112,104 @@ function PaymentForm() {
   };
   return (
     <Screen edges={[]}>
-      <StatusScrollView
-        keyboardShouldPersistTaps="handled"
-        contentContainerStyle={{ paddingBottom: clearance + 96 }}
-      >
-        <PlainHeader title={s.recordPayment} />
-        <ScenicBody flush>
-          <StandardCard style={{ gap: theme.spacing.md }}>
-            <Text style={{ fontWeight: '600' }}>{vendor?.name ?? s.notFound}</Text>
-            <Text variant="caption" tone="muted">
-              {`${balance < 0n ? s.advanceWithVendor : s.currentOutstanding}: ${money(balance < 0n ? -balance : balance)}`}
-            </Text>
-            <SegmentedPills
-              options={[
-                { value: 'payment', label: s.payment },
-                { value: 'advance', label: s.advance },
-              ]}
-              value={kind}
-              onChange={setKind}
-            />
-            <FieldLabel>{s.amountLabel}</FieldLabel>
-            <AmountField
-              currency={view.currency as CurrencyCode}
-              value={amount}
-              onChange={setAmount}
-              size="compact"
-            />
-            <View style={{ flexDirection: 'row', gap: theme.spacing.sm, flexWrap: 'wrap' }}>
-              {balance > 0n ? (
-                <PillButton
-                  label={fill(s.quickFull, { amount: money(balance) })}
-                  chevron={false}
-                  onPress={() => setAmount(balance)}
-                />
-              ) : null}
-              {overdue > 0n ? (
-                <PillButton
-                  label={fill(s.quickOverdue, { amount: money(overdue) })}
-                  chevron={false}
-                  onPress={() => setAmount(overdue)}
-                />
-              ) : null}
-            </View>
-            {amount > 0n ? (
-              <View style={{ gap: 4 }}>
-                <Text style={{ fontWeight: '600' }}>
-                  {fill(s.stillToPay, { amount: money(out.remaining > 0n ? out.remaining : 0n) })}
-                </Text>
-                {out.advance > 0n ? (
-                  <Pill label={fill(s.keptAsAdvance, { amount: money(out.advance) })} tone="warn" />
+      {/* The keyboard lifts the form, as on Add vehicle, so the amount stays in view while typing.
+          The Save bar floats over the screen and stays outside. */}
+      <KeyboardAvoidingView style={{ flex: 1 }} behavior="padding">
+        <StatusScrollView
+          style={{ flex: 1 }}
+          keyboardShouldPersistTaps="handled"
+          keyboardDismissMode="on-drag"
+          contentContainerStyle={{ paddingBottom: clearance + 96 }}
+        >
+          <PlainHeader title={s.recordPayment} />
+          <ScenicBody flush>
+            <StandardCard style={{ gap: theme.spacing.md }}>
+              <Text style={{ fontWeight: '600' }}>{vendor?.name ?? s.notFound}</Text>
+              <Text variant="caption" tone="muted">
+                {`${balance < 0n ? s.advanceWithVendor : s.currentOutstanding}: ${money(balance < 0n ? -balance : balance)}`}
+              </Text>
+              <SegmentedPills
+                options={[
+                  { value: 'payment', label: s.payment },
+                  { value: 'advance', label: s.advance },
+                ]}
+                value={kind}
+                onChange={setKind}
+              />
+              <FieldLabel>{s.amountLabel}</FieldLabel>
+              <AmountField
+                currency={view.currency as CurrencyCode}
+                value={amount}
+                onChange={setAmount}
+                size="compact"
+              />
+              <View style={{ flexDirection: 'row', gap: theme.spacing.sm, flexWrap: 'wrap' }}>
+                {balance > 0n ? (
+                  <PillButton
+                    label={fill(s.quickFull, { amount: money(balance) })}
+                    chevron={false}
+                    onPress={() => setAmount(balance)}
+                  />
+                ) : null}
+                {overdue > 0n ? (
+                  <PillButton
+                    label={fill(s.quickOverdue, { amount: money(overdue) })}
+                    chevron={false}
+                    onPress={() => setAmount(overdue)}
+                  />
                 ) : null}
               </View>
-            ) : null}
-          </StandardCard>
-          <StandardCard style={{ gap: theme.spacing.md }}>
-            {kind === 'payment' ? (
-              <>
-                <FieldLabel>{s.paidBy}</FieldLabel>
-                <SegmentedPills
-                  options={[
-                    ...(deviceSupportsUpi() || method === 'upi'
-                      ? [{ value: 'upi' as const, label: s.mUpi }]
-                      : []),
-                    { value: 'bank', label: s.mBank },
-                    { value: 'cash', label: s.mCash },
-                    { value: 'other', label: s.mOther },
-                  ]}
-                  value={method}
-                  onChange={setMethod}
+              {amount > 0n ? (
+                <View style={{ gap: 4 }}>
+                  <Text style={{ fontWeight: '600' }}>
+                    {fill(s.stillToPay, { amount: money(out.remaining > 0n ? out.remaining : 0n) })}
+                  </Text>
+                  {out.advance > 0n ? (
+                    <Pill
+                      label={fill(s.keptAsAdvance, { amount: money(out.advance) })}
+                      tone="warn"
+                    />
+                  ) : null}
+                </View>
+              ) : null}
+            </StandardCard>
+            <StandardCard style={{ gap: theme.spacing.md }}>
+              {kind === 'payment' ? (
+                <>
+                  <FieldLabel>{s.paidBy}</FieldLabel>
+                  <SegmentedPills
+                    options={[
+                      ...(deviceSupportsUpi() || method === 'upi'
+                        ? [{ value: 'upi' as const, label: s.mUpi }]
+                        : []),
+                      { value: 'bank', label: s.mBank },
+                      { value: 'cash', label: s.mCash },
+                      { value: 'other', label: s.mOther },
+                    ]}
+                    value={method}
+                    onChange={setMethod}
+                  />
+                </>
+              ) : null}
+              <VendorDateField label={s.date} value={date} onChange={setDate} />
+              {kind === 'payment' ? (
+                <VendorField
+                  label={s.reference}
+                  value={reference}
+                  onChange={setReference}
+                  maxLength={64}
                 />
-              </>
-            ) : null}
-            <VendorDateField label={s.date} value={date} onChange={setDate} />
-            {kind === 'payment' ? (
-              <VendorField
-                label={s.reference}
-                value={reference}
-                onChange={setReference}
-                maxLength={64}
-              />
-            ) : null}
-            <VendorField label={s.note} value={note} onChange={setNote} maxLength={500} />
-            <FieldLabel>{s.proofPhoto}</FieldLabel>
-            <PhotoStrip photos={photos} setPhotos={setPhotos} pickPhoto={pickPhoto} />
-          </StandardCard>
-          <Text variant="caption" tone="muted" align="center">
-            {s.recordsNote}
-          </Text>
-        </ScenicBody>
-      </StatusScrollView>
+              ) : null}
+              <VendorField label={s.note} value={note} onChange={setNote} maxLength={500} />
+              <FieldLabel>{s.proofPhoto}</FieldLabel>
+              <PhotoStrip photos={photos} setPhotos={setPhotos} pickPhoto={pickPhoto} />
+            </StandardCard>
+            <Text variant="caption" tone="muted" align="center">
+              {s.recordsNote}
+            </Text>
+          </ScenicBody>
+        </StatusScrollView>
+      </KeyboardAvoidingView>
       <View
         style={{
           position: 'absolute',

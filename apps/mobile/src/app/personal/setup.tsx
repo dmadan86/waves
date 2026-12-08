@@ -15,7 +15,7 @@ import {
   type ReactNode,
 } from 'react';
 import Ionicons from '@expo/vector-icons/Ionicons';
-import { Pressable, ScrollView, View } from 'react-native';
+import { KeyboardAvoidingView, Pressable, ScrollView, View } from 'react-native';
 import { useLocalSearchParams } from 'expo-router';
 
 import { budgetStep, format, money, type CurrencyCode } from '@waves/core';
@@ -203,51 +203,56 @@ function Shell({
         </Row>
         {/* The step header stays put; the question and answers scroll beneath it. */}
         <StepHeader icon={icon} label={fill(s.stepOf, { n: index + 1, total })} />
-        <ScrollView
-          style={{ flex: 1 }}
-          keyboardShouldPersistTaps="handled"
-          showsVerticalScrollIndicator={false}
-          contentContainerStyle={{ gap: theme.spacing.md, paddingBottom: theme.spacing.md }}
-        >
-          {art}
-          <View style={{ gap: theme.spacing.xs }}>
-            <Text variant="title" accessibilityRole="header">
-              {title}
-            </Text>
-            {subtitle ? (
-              <Text variant="body" tone="muted">
-                {subtitle}
+        {/* The keyboard lifts the answers and the pinned Continue bar, as on Add vehicle, so an
+            amount being typed stays in view. */}
+        <KeyboardAvoidingView style={{ flex: 1, gap: theme.spacing.md }} behavior="padding">
+          <ScrollView
+            style={{ flex: 1 }}
+            keyboardShouldPersistTaps="handled"
+            keyboardDismissMode="on-drag"
+            showsVerticalScrollIndicator={false}
+            contentContainerStyle={{ gap: theme.spacing.md, paddingBottom: theme.spacing.md }}
+          >
+            {art}
+            <View style={{ gap: theme.spacing.xs }}>
+              <Text variant="title" accessibilityRole="header">
+                {title}
               </Text>
+              {subtitle ? (
+                <Text variant="body" tone="muted">
+                  {subtitle}
+                </Text>
+              ) : null}
+            </View>
+            {children}
+          </ScrollView>
+          {privateLine ? (
+            <Row style={{ alignItems: 'center', justifyContent: 'center', gap: theme.spacing.xs }}>
+              <Ionicons name="lock-closed-outline" size={14} color={theme.color.textMuted} />
+              <Text variant="caption" tone="muted" style={{ flexShrink: 1 }}>
+                {s.privateLine}
+              </Text>
+            </Row>
+          ) : null}
+          <View style={{ paddingBottom: clearance + theme.spacing.lg }}>
+            {onSkip ? <Button fullWidth label={s.skip} variant="ghost" onPress={onSkip} /> : null}
+            {onContinue ? (
+              <Button
+                fullWidth
+                label={s.cont}
+                disabled={continueDisabled}
+                onPress={onContinue}
+                icon={
+                  <Ionicons
+                    name={directionalIcon('arrow-forward')}
+                    size={iconSize.md}
+                    color={theme.color.onButtonPrimary}
+                  />
+                }
+              />
             ) : null}
           </View>
-          {children}
-        </ScrollView>
-        {privateLine ? (
-          <Row style={{ alignItems: 'center', justifyContent: 'center', gap: theme.spacing.xs }}>
-            <Ionicons name="lock-closed-outline" size={14} color={theme.color.textMuted} />
-            <Text variant="caption" tone="muted" style={{ flexShrink: 1 }}>
-              {s.privateLine}
-            </Text>
-          </Row>
-        ) : null}
-        <View style={{ paddingBottom: clearance + theme.spacing.lg }}>
-          {onSkip ? <Button fullWidth label={s.skip} variant="ghost" onPress={onSkip} /> : null}
-          {onContinue ? (
-            <Button
-              fullWidth
-              label={s.cont}
-              disabled={continueDisabled}
-              onPress={onContinue}
-              icon={
-                <Ionicons
-                  name={directionalIcon('arrow-forward')}
-                  size={iconSize.md}
-                  color={theme.color.onButtonPrimary}
-                />
-              }
-            />
-          ) : null}
-        </View>
+        </KeyboardAvoidingView>
       </View>
     </Screen>
   );

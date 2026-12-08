@@ -73,7 +73,7 @@ import Ionicons from '@expo/vector-icons/Ionicons';
 import { FlashList } from '@shopify/flash-list';
 import * as Clipboard from 'expo-clipboard';
 import { useFocusEffect } from 'expo-router';
-import { Image, Pressable, TextInput, View } from 'react-native';
+import { Image, KeyboardAvoidingView, Pressable, TextInput, View } from 'react-native';
 
 import {
   proposeFromSms,
@@ -1069,44 +1069,49 @@ function PasteMessages(): React.JSX.Element {
 
   return (
     <Screen edges={['top']}>
-      <FlashList
-        data={feed}
-        keyExtractor={(item) => item.key}
-        renderItem={renderItem}
-        getItemType={(item) => item.kind}
-        // The group-ledger settings: `extraData` because a tick changes a row
-        // that FlashList would otherwise recycle unchanged, and the drop
-        // distance so a pasted month scrolls without blanking.
-        extraData={listState}
-        drawDistance={1500}
-        keyboardShouldPersistTaps="handled"
-        showsVerticalScrollIndicator={false}
-        contentContainerStyle={{
-          paddingHorizontal: theme.spacing.xl,
-          // The pinned bar clears the tab bar itself; with no bar the list must.
-          paddingBottom: showFooter ? theme.spacing.xl : clearance,
-        }}
-        ListHeaderComponent={header}
-        ListEmptyComponent={
-          // Nothing handed over yet is not an empty result; it is a screen
-          // waiting to be used, and the paste box above already says so. Nor is
-          // a finished run: the footer is already saying where those went.
-          (pastedBlocks.length === 0 && readMessages.length === 0) || done ? null : (
-            <EmptyState
-              title={t.smsImport.nothingToImport}
-              // Why there is nothing, in the honest order: because you have
-              // them already, or because none of it was a payment. Never a
-              // blank list with no account of itself.
-              body={
-                alreadyCount > 0
-                  ? plural(locale, alreadyCount, t.smsImport.alreadyAdded)
-                  : t.smsImport.nothingLikeAPayment
-              }
-            />
-          )
-        }
-      />
-      {showFooter ? footer : null}
+      {/* The keyboard lifts the list and the pinned Add bar, as on Add vehicle, so the paste box
+          stays in view while typing. */}
+      <KeyboardAvoidingView style={{ flex: 1 }} behavior="padding">
+        <FlashList
+          data={feed}
+          keyExtractor={(item) => item.key}
+          renderItem={renderItem}
+          getItemType={(item) => item.kind}
+          // The group-ledger settings: `extraData` because a tick changes a row
+          // that FlashList would otherwise recycle unchanged, and the drop
+          // distance so a pasted month scrolls without blanking.
+          extraData={listState}
+          drawDistance={1500}
+          keyboardShouldPersistTaps="handled"
+          keyboardDismissMode="on-drag"
+          showsVerticalScrollIndicator={false}
+          contentContainerStyle={{
+            paddingHorizontal: theme.spacing.xl,
+            // The pinned bar clears the tab bar itself; with no bar the list must.
+            paddingBottom: showFooter ? theme.spacing.xl : clearance,
+          }}
+          ListHeaderComponent={header}
+          ListEmptyComponent={
+            // Nothing handed over yet is not an empty result; it is a screen
+            // waiting to be used, and the paste box above already says so. Nor is
+            // a finished run: the footer is already saying where those went.
+            (pastedBlocks.length === 0 && readMessages.length === 0) || done ? null : (
+              <EmptyState
+                title={t.smsImport.nothingToImport}
+                // Why there is nothing, in the honest order: because you have
+                // them already, or because none of it was a payment. Never a
+                // blank list with no account of itself.
+                body={
+                  alreadyCount > 0
+                    ? plural(locale, alreadyCount, t.smsImport.alreadyAdded)
+                    : t.smsImport.nothingLikeAPayment
+                }
+              />
+            )
+          }
+        />
+        {showFooter ? footer : null}
+      </KeyboardAvoidingView>
     </Screen>
   );
 }

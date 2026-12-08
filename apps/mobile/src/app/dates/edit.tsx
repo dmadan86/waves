@@ -5,7 +5,7 @@
  */
 
 import { useEffect, useRef, useState } from 'react';
-import { Platform, Pressable, ScrollView, TextInput } from 'react-native';
+import { KeyboardAvoidingView, Platform, Pressable, ScrollView, TextInput } from 'react-native';
 import DateTimePicker, { DateTimePickerAndroid } from '@/components/standard/DatePicker';
 import Ionicons from '@expo/vector-icons/Ionicons';
 import { useLocalSearchParams } from 'expo-router';
@@ -113,106 +113,115 @@ function EditDateForm() {
   return (
     <Screen edges={[]}>
       <PlainHeader title={existing ? t.dates.editExisting : t.dates.editNew} />
-      <ScrollView
-        keyboardShouldPersistTaps="handled"
-        contentContainerStyle={{
-          paddingHorizontal: theme.spacing.lg,
-          paddingBottom: clearance,
-          gap: theme.spacing.md,
-        }}
-      >
-        <Row style={{ gap: theme.spacing.sm, flexWrap: 'wrap' }}>
-          {DATE_LABEL_KINDS.map((kind) => (
-            <Chip
-              key={kind}
-              label={t.dates.kinds[kind]}
-              selected={label === kind}
-              onPress={() => setLabel(kind)}
+      {/* The keyboard lifts the form, as on Add vehicle, so the field being typed in stays in view.
+       */}
+      <KeyboardAvoidingView style={{ flex: 1 }} behavior="padding">
+        <ScrollView
+          style={{ flex: 1 }}
+          keyboardShouldPersistTaps="handled"
+          keyboardDismissMode="on-drag"
+          contentContainerStyle={{
+            paddingHorizontal: theme.spacing.lg,
+            paddingBottom: clearance,
+            gap: theme.spacing.md,
+          }}
+        >
+          <Row style={{ gap: theme.spacing.sm, flexWrap: 'wrap' }}>
+            {DATE_LABEL_KINDS.map((kind) => (
+              <Chip
+                key={kind}
+                label={t.dates.kinds[kind]}
+                selected={label === kind}
+                onPress={() => setLabel(kind)}
+              />
+            ))}
+          </Row>
+
+          {needsName ? (
+            <TextInput
+              value={name}
+              onChangeText={setName}
+              placeholder={t.dates.namePlaceholder}
+              placeholderTextColor={theme.color.textMuted}
+              accessibilityLabel={t.dates.name}
+              maxLength={60}
+              style={{
+                height: 48,
+                paddingHorizontal: theme.spacing.md,
+                borderRadius: theme.radius.lg,
+                backgroundColor: theme.color.surface,
+                color: theme.color.text,
+                fontSize: 16,
+              }}
             />
-          ))}
-        </Row>
+          ) : null}
 
-        {needsName ? (
-          <TextInput
-            value={name}
-            onChangeText={setName}
-            placeholder={t.dates.namePlaceholder}
-            placeholderTextColor={theme.color.textMuted}
-            accessibilityLabel={t.dates.name}
-            maxLength={60}
-            style={{
-              height: 48,
-              paddingHorizontal: theme.spacing.md,
-              borderRadius: theme.radius.lg,
-              backgroundColor: theme.color.surface,
-              color: theme.color.text,
-              fontSize: 16,
-            }}
-          />
-        ) : null}
+          <Row style={{ gap: theme.spacing.md }}>
+            {tile(String(when.day), t.dates.day)}
+            {tile(
+              birthdayToDate(when).toLocaleDateString(locale, { month: 'long' }),
+              t.dates.month,
+            )}
+          </Row>
+          {Platform.OS === 'ios' && picking ? (
+            <DateTimePicker
+              value={birthdayToDate(when)}
+              mode="date"
+              display="inline"
+              onChange={(e, d) => e.type !== 'dismissed' && d && setWhen(dateToBirthday(d))}
+            />
+          ) : null}
 
-        <Row style={{ gap: theme.spacing.md }}>
-          {tile(String(when.day), t.dates.day)}
-          {tile(birthdayToDate(when).toLocaleDateString(locale, { month: 'long' }), t.dates.month)}
-        </Row>
-        {Platform.OS === 'ios' && picking ? (
-          <DateTimePicker
-            value={birthdayToDate(when)}
-            mode="date"
-            display="inline"
-            onChange={(e, d) => e.type !== 'dismissed' && d && setWhen(dateToBirthday(d))}
-          />
-        ) : null}
+          {label === 'work_anniversary' ? (
+            <TextInput
+              value={year}
+              onChangeText={(v) => setYear(v.replace(/\D/g, '').slice(0, 4))}
+              placeholder={t.dates.sinceYear}
+              placeholderTextColor={theme.color.textMuted}
+              accessibilityLabel={t.dates.sinceYear}
+              keyboardType="number-pad"
+              style={{
+                height: 48,
+                paddingHorizontal: theme.spacing.md,
+                borderRadius: theme.radius.lg,
+                backgroundColor: theme.color.surface,
+                color: theme.color.text,
+                fontSize: 16,
+              }}
+            />
+          ) : null}
 
-        {label === 'work_anniversary' ? (
-          <TextInput
-            value={year}
-            onChangeText={(v) => setYear(v.replace(/\D/g, '').slice(0, 4))}
-            placeholder={t.dates.sinceYear}
-            placeholderTextColor={theme.color.textMuted}
-            accessibilityLabel={t.dates.sinceYear}
-            keyboardType="number-pad"
-            style={{
-              height: 48,
-              paddingHorizontal: theme.spacing.md,
-              borderRadius: theme.radius.lg,
-              backgroundColor: theme.color.surface,
-              color: theme.color.text,
-              fontSize: 16,
-            }}
-          />
-        ) : null}
+          <Row style={{ alignItems: 'center', gap: theme.spacing.sm }}>
+            <Ionicons name="lock-closed-outline" size={iconSize.sm} color={theme.color.textMuted} />
+            <Text variant="caption" tone="muted" style={{ flex: 1 }}>
+              {needsName ? t.dates.privacyFamily : t.dates.privacyMine}
+            </Text>
+          </Row>
 
-        <Row style={{ alignItems: 'center', gap: theme.spacing.sm }}>
-          <Ionicons name="lock-closed-outline" size={iconSize.sm} color={theme.color.textMuted} />
-          <Text variant="caption" tone="muted" style={{ flex: 1 }}>
-            {needsName ? t.dates.privacyFamily : t.dates.privacyMine}
-          </Text>
-        </Row>
-
-        <Button label={t.dates.save} fullWidth disabled={!canSave} onPress={onSave} />
-        {existing ? (
-          <Button
-            label={t.dates.remove}
-            variant="ghost"
-            fullWidth
-            onPress={() =>
-              void confirm({
-                title: t.common.delete,
-                body: t.dates.remove,
-                confirmLabel: t.common.delete,
-                tone: 'danger',
-              }).then((ok) => {
-                if (ok)
-                  remove.mutate(existing.id, {
-                    onSuccess: () => router.back(),
-                    onError: () => toast.show(t.couldNotSave, 'negative'),
-                  });
-              })
-            }
-          />
-        ) : null}
-      </ScrollView>
+          <Button label={t.dates.save} fullWidth disabled={!canSave} onPress={onSave} />
+          {existing ? (
+            <Button
+              label={t.dates.remove}
+              variant="ghost"
+              fullWidth
+              onPress={() =>
+                void confirm({
+                  title: t.common.delete,
+                  body: t.dates.remove,
+                  confirmLabel: t.common.delete,
+                  tone: 'danger',
+                }).then((ok) => {
+                  if (ok)
+                    remove.mutate(existing.id, {
+                      onSuccess: () => router.back(),
+                      onError: () => toast.show(t.couldNotSave, 'negative'),
+                    });
+                })
+              }
+            />
+          ) : null}
+        </ScrollView>
+      </KeyboardAvoidingView>
     </Screen>
   );
 }

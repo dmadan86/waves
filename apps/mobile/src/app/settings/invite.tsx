@@ -19,6 +19,7 @@ import * as Clipboard from 'expo-clipboard';
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import {
   Image,
+  KeyboardAvoidingView,
   Platform,
   Pressable,
   ScrollView,
@@ -171,257 +172,279 @@ export default function InviteFriendsScreen() {
   return (
     <Screen edges={[]}>
       <PlainHeader title={t.referral.title} />
-      <ScrollView
-        style={{ flex: 1 }}
-        contentContainerStyle={{ flexGrow: 1, paddingBottom: clearance }}
-        keyboardShouldPersistTaps="handled"
-        showsVerticalScrollIndicator={false}
-      >
-        {live ? (
-          <View
-            style={{ paddingHorizontal: theme.spacing.lg, paddingBottom: theme.spacing.sm, gap: 2 }}
-          >
-            <Text variant="subheading" style={{ fontWeight: '700' }}>
-              {t.referral.headline}
-            </Text>
-            <Text variant="caption" tone="muted">
-              {t.referral.body}
-            </Text>
-          </View>
-        ) : (
-          <View style={{ paddingHorizontal: theme.spacing.lg, gap: theme.spacing.md }}>
-            <Text variant="body" tone="muted">
-              {t.referral.unavailable}
-            </Text>
-            <Button label={t.common.back} variant="secondary" onPress={() => router.back()} />
-          </View>
-        )}
+      {/* The keyboard lifts the page, as on Add vehicle, so the field being typed in stays in view.
+       */}
+      <KeyboardAvoidingView style={{ flex: 1 }} behavior="padding">
+        <ScrollView
+          style={{ flex: 1 }}
+          contentContainerStyle={{ flexGrow: 1, paddingBottom: clearance }}
+          keyboardShouldPersistTaps="handled"
+          keyboardDismissMode="on-drag"
+          showsVerticalScrollIndicator={false}
+        >
+          {live ? (
+            <View
+              style={{
+                paddingHorizontal: theme.spacing.lg,
+                paddingBottom: theme.spacing.sm,
+                gap: 2,
+              }}
+            >
+              <Text variant="subheading" style={{ fontWeight: '700' }}>
+                {t.referral.headline}
+              </Text>
+              <Text variant="caption" tone="muted">
+                {t.referral.body}
+              </Text>
+            </View>
+          ) : (
+            <View style={{ paddingHorizontal: theme.spacing.lg, gap: theme.spacing.md }}>
+              <Text variant="body" tone="muted">
+                {t.referral.unavailable}
+              </Text>
+              <Button label={t.common.back} variant="secondary" onPress={() => router.back()} />
+            </View>
+          )}
 
-        {!live ? null : (
-          <View style={{ paddingHorizontal: theme.spacing.lg, gap: theme.spacing.md }}>
-            {mine.isPending ? (
-              <Skeleton height={40} radius={theme.radius.lg} />
-            ) : data ? (
-              <>
-                {data.code ? (
+          {!live ? null : (
+            <View style={{ paddingHorizontal: theme.spacing.lg, gap: theme.spacing.md }}>
+              {mine.isPending ? (
+                <Skeleton height={40} radius={theme.radius.lg} />
+              ) : data ? (
+                <>
+                  {data.code ? (
+                    <View
+                      style={{
+                        flexDirection: 'row',
+                        alignItems: 'center',
+                        gap: theme.spacing.sm,
+                        minHeight: 56,
+                        paddingStart: theme.spacing.lg,
+                        paddingEnd: theme.spacing.sm,
+                        borderRadius: theme.radius.lg,
+                        backgroundColor: theme.color.surface,
+                        borderWidth: StyleSheet.hairlineWidth,
+                        borderColor: theme.color.border,
+                      }}
+                    >
+                      <Text variant="caption" tone="muted">
+                        {t.referral.yourCode}
+                      </Text>
+                      <Text
+                        selectable
+                        style={{
+                          flex: 1,
+                          fontFamily: Platform.select({ ios: 'Menlo', default: 'monospace' }),
+                          fontWeight: '700',
+                          letterSpacing: 2,
+                        }}
+                      >
+                        {data.code}
+                      </Text>
+                      {copied ? (
+                        <Text variant="caption" tone="brand" accessibilityLiveRegion="polite">
+                          {t.referral.codeCopied}
+                        </Text>
+                      ) : null}
+                      <IconButton
+                        label={t.referral.copyCode}
+                        onPress={() => void copyCode(data.code)}
+                      >
+                        <Ionicons
+                          name={copied ? 'checkmark' : 'copy-outline'}
+                          size={iconSize.md}
+                          color={copied ? theme.color.brand : theme.color.text}
+                        />
+                      </IconButton>
+                    </View>
+                  ) : null}
+                  <Pressable
+                    accessibilityRole="button"
+                    accessibilityLabel={t.referral.share}
+                    accessibilityState={{ disabled: !link }}
+                    disabled={!link}
+                    onPress={() => void share()}
+                    style={({ pressed }) => ({
+                      borderRadius: theme.radius.lg,
+                      overflow: 'hidden',
+                      opacity: !link ? 0.5 : pressed ? 0.88 : 1,
+                    })}
+                  >
+                    <View
+                      style={[
+                        { backgroundColor: theme.color.brand },
+                        {
+                          height: 48,
+                          flexDirection: 'row',
+                          alignItems: 'center',
+                          justifyContent: 'center',
+                          gap: 10,
+                          paddingHorizontal: 20,
+                        },
+                      ]}
+                    >
+                      <Ionicons
+                        name="share-outline"
+                        size={iconSize.lg}
+                        color={theme.color.onBrand}
+                      />
+                      <Text variant="subheading" style={{ color: theme.color.onBrand }}>
+                        {t.referral.share}
+                      </Text>
+                      <Ionicons
+                        name={directionalIcon('chevron-forward')}
+                        size={iconSize.md}
+                        color={theme.color.onBrand}
+                        style={{ position: 'absolute', end: 18 }}
+                      />
+                    </View>
+                  </Pressable>
+
+                  {data.progressAvailable ? (
+                    <View
+                      style={[panel(theme), { padding: theme.spacing.lg, gap: theme.spacing.sm }]}
+                    >
+                      <View
+                        style={{
+                          flexDirection: 'row',
+                          alignItems: 'center',
+                          gap: theme.spacing.md,
+                        }}
+                      >
+                        <View style={{ flex: 1, gap: theme.spacing.xs }}>
+                          <Text variant="subheading" style={{ fontWeight: '800' }}>
+                            {fill(t.referral.creditsEarned, {
+                              credits: String(data.creditsEarned),
+                            })}
+                          </Text>
+                          <View
+                            accessibilityRole="progressbar"
+                            accessibilityValue={{
+                              min: 0,
+                              max: data.friendsCap,
+                              now: Math.min(data.rewarded, data.friendsCap),
+                            }}
+                            accessibilityLabel={rewardedFriendsText(
+                              data,
+                              t.referral.rewardedCaption,
+                            )}
+                            style={{
+                              height: 7,
+                              borderRadius: theme.radius.pill,
+                              backgroundColor: theme.color.brandSoft,
+                              overflow: 'hidden',
+                            }}
+                          >
+                            <View
+                              style={{
+                                width: `${data.friendsCap > 0 ? Math.min(data.rewarded / data.friendsCap, 1) * 100 : 0}%`,
+                                height: '100%',
+                                borderRadius: theme.radius.pill,
+                                backgroundColor: theme.color.brand,
+                              }}
+                            />
+                          </View>
+                          <Text variant="caption" tone="muted">
+                            {rewardedFriendsText(data, t.referral.rewardedCaption)}
+                          </Text>
+                        </View>
+                        <Image
+                          source={GIFT_ART}
+                          accessibilityIgnoresInvertColors
+                          importantForAccessibility="no"
+                          accessible={false}
+                          resizeMode="contain"
+                          style={{ width: 60, height: 60 }}
+                        />
+                      </View>
+                      {data.pending > 0 ? (
+                        <Text variant="caption" tone="muted">
+                          {plural(locale, data.pending, t.referral.pending)}
+                        </Text>
+                      ) : null}
+                      {data.rewarded >= data.friendsCap ? (
+                        <Text variant="caption" tone="muted">
+                          {t.referral.capReached}
+                        </Text>
+                      ) : null}
+                    </View>
+                  ) : null}
+                </>
+              ) : (
+                <>
+                  <Callout tone="warning">{t.referral.loadError}</Callout>
+                  <Button label={t.retry} variant="secondary" onPress={() => void mine.refetch()} />
+                </>
+              )}
+
+              <View style={{ gap: theme.spacing.sm }}>
+                <Text variant="subheading">{t.referral.haveCode}</Text>
+                <Row style={{ gap: 8 }}>
                   <View
                     style={{
+                      flex: 1,
+                      minHeight: 48,
                       flexDirection: 'row',
                       alignItems: 'center',
-                      gap: theme.spacing.sm,
-                      minHeight: 56,
-                      paddingStart: theme.spacing.lg,
-                      paddingEnd: theme.spacing.sm,
+                      gap: 8,
+                      paddingHorizontal: theme.spacing.md,
                       borderRadius: theme.radius.lg,
                       backgroundColor: theme.color.surface,
                       borderWidth: StyleSheet.hairlineWidth,
                       borderColor: theme.color.border,
                     }}
                   >
-                    <Text variant="caption" tone="muted">
-                      {t.referral.yourCode}
-                    </Text>
-                    <Text
-                      selectable
+                    <Ionicons
+                      name="ticket-outline"
+                      size={iconSize.lg}
+                      color={theme.color.textFaint}
+                    />
+                    <TextInput
+                      value={code}
+                      onChangeText={(next) => {
+                        setCode(next.toUpperCase());
+                        setNotice(null);
+                      }}
+                      placeholder="ABCD2345"
+                      placeholderTextColor={theme.color.textFaint}
+                      accessibilityLabel={t.referral.haveCode}
+                      autoCapitalize="characters"
+                      autoCorrect={false}
+                      autoComplete="off"
+                      maxLength={12}
                       style={{
                         flex: 1,
-                        fontFamily: Platform.select({ ios: 'Menlo', default: 'monospace' }),
-                        fontWeight: '700',
-                        letterSpacing: 2,
+                        height: 40,
+                        padding: 0,
+                        color: theme.color.text,
+                        fontSize: 16,
+                        letterSpacing: 1,
                       }}
-                    >
-                      {data.code}
-                    </Text>
-                    {copied ? (
-                      <Text variant="caption" tone="brand" accessibilityLiveRegion="polite">
-                        {t.referral.codeCopied}
-                      </Text>
-                    ) : null}
-                    <IconButton
-                      label={t.referral.copyCode}
-                      onPress={() => void copyCode(data.code)}
-                    >
-                      <Ionicons
-                        name={copied ? 'checkmark' : 'copy-outline'}
-                        size={iconSize.md}
-                        color={copied ? theme.color.brand : theme.color.text}
-                      />
-                    </IconButton>
-                  </View>
-                ) : null}
-                <Pressable
-                  accessibilityRole="button"
-                  accessibilityLabel={t.referral.share}
-                  accessibilityState={{ disabled: !link }}
-                  disabled={!link}
-                  onPress={() => void share()}
-                  style={({ pressed }) => ({
-                    borderRadius: theme.radius.lg,
-                    overflow: 'hidden',
-                    opacity: !link ? 0.5 : pressed ? 0.88 : 1,
-                  })}
-                >
-                  <View
-                    style={[
-                      { backgroundColor: theme.color.brand },
-                      {
-                        height: 48,
-                        flexDirection: 'row',
-                        alignItems: 'center',
-                        justifyContent: 'center',
-                        gap: 10,
-                        paddingHorizontal: 20,
-                      },
-                    ]}
-                  >
-                    <Ionicons name="share-outline" size={iconSize.lg} color={theme.color.onBrand} />
-                    <Text variant="subheading" style={{ color: theme.color.onBrand }}>
-                      {t.referral.share}
-                    </Text>
-                    <Ionicons
-                      name={directionalIcon('chevron-forward')}
-                      size={iconSize.md}
-                      color={theme.color.onBrand}
-                      style={{ position: 'absolute', end: 18 }}
                     />
                   </View>
-                </Pressable>
-
-                {data.progressAvailable ? (
-                  <View
-                    style={[panel(theme), { padding: theme.spacing.lg, gap: theme.spacing.sm }]}
-                  >
-                    <View
-                      style={{ flexDirection: 'row', alignItems: 'center', gap: theme.spacing.md }}
-                    >
-                      <View style={{ flex: 1, gap: theme.spacing.xs }}>
-                        <Text variant="subheading" style={{ fontWeight: '800' }}>
-                          {fill(t.referral.creditsEarned, { credits: String(data.creditsEarned) })}
-                        </Text>
-                        <View
-                          accessibilityRole="progressbar"
-                          accessibilityValue={{
-                            min: 0,
-                            max: data.friendsCap,
-                            now: Math.min(data.rewarded, data.friendsCap),
-                          }}
-                          accessibilityLabel={rewardedFriendsText(data, t.referral.rewardedCaption)}
-                          style={{
-                            height: 7,
-                            borderRadius: theme.radius.pill,
-                            backgroundColor: theme.color.brandSoft,
-                            overflow: 'hidden',
-                          }}
-                        >
-                          <View
-                            style={{
-                              width: `${data.friendsCap > 0 ? Math.min(data.rewarded / data.friendsCap, 1) * 100 : 0}%`,
-                              height: '100%',
-                              borderRadius: theme.radius.pill,
-                              backgroundColor: theme.color.brand,
-                            }}
-                          />
-                        </View>
-                        <Text variant="caption" tone="muted">
-                          {rewardedFriendsText(data, t.referral.rewardedCaption)}
-                        </Text>
-                      </View>
-                      <Image
-                        source={GIFT_ART}
-                        accessibilityIgnoresInvertColors
-                        importantForAccessibility="no"
-                        accessible={false}
-                        resizeMode="contain"
-                        style={{ width: 60, height: 60 }}
-                      />
-                    </View>
-                    {data.pending > 0 ? (
-                      <Text variant="caption" tone="muted">
-                        {plural(locale, data.pending, t.referral.pending)}
-                      </Text>
-                    ) : null}
-                    {data.rewarded >= data.friendsCap ? (
-                      <Text variant="caption" tone="muted">
-                        {t.referral.capReached}
-                      </Text>
-                    ) : null}
-                  </View>
-                ) : null}
-              </>
-            ) : (
-              <>
-                <Callout tone="warning">{t.referral.loadError}</Callout>
-                <Button label={t.retry} variant="secondary" onPress={() => void mine.refetch()} />
-              </>
-            )}
-
-            <View style={{ gap: theme.spacing.sm }}>
-              <Text variant="subheading">{t.referral.haveCode}</Text>
-              <Row style={{ gap: 8 }}>
-                <View
-                  style={{
-                    flex: 1,
-                    minHeight: 48,
-                    flexDirection: 'row',
-                    alignItems: 'center',
-                    gap: 8,
-                    paddingHorizontal: theme.spacing.md,
-                    borderRadius: theme.radius.lg,
-                    backgroundColor: theme.color.surface,
-                    borderWidth: StyleSheet.hairlineWidth,
-                    borderColor: theme.color.border,
-                  }}
-                >
-                  <Ionicons
-                    name="ticket-outline"
-                    size={iconSize.lg}
-                    color={theme.color.textFaint}
+                  <Button
+                    label={t.referral.apply}
+                    variant="brand"
+                    size="sm"
+                    disabled={apply.isPending || normalizeReferralCode(code) === null}
+                    onPress={() => apply.mutate()}
                   />
-                  <TextInput
-                    value={code}
-                    onChangeText={(next) => {
-                      setCode(next.toUpperCase());
-                      setNotice(null);
-                    }}
-                    placeholder="ABCD2345"
-                    placeholderTextColor={theme.color.textFaint}
-                    accessibilityLabel={t.referral.haveCode}
-                    autoCapitalize="characters"
-                    autoCorrect={false}
-                    autoComplete="off"
-                    maxLength={12}
-                    style={{
-                      flex: 1,
-                      height: 40,
-                      padding: 0,
-                      color: theme.color.text,
-                      fontSize: 16,
-                      letterSpacing: 1,
-                    }}
-                  />
-                </View>
-                <Button
-                  label={t.referral.apply}
-                  variant="brand"
-                  size="sm"
-                  disabled={apply.isPending || normalizeReferralCode(code) === null}
-                  onPress={() => apply.mutate()}
-                />
-              </Row>
-              {notice ? <Callout tone={notice.tone}>{notice.text}</Callout> : null}
+                </Row>
+                {notice ? <Callout tone={notice.tone}>{notice.text}</Callout> : null}
+              </View>
             </View>
-          </View>
-        )}
+          )}
 
-        <Image
-          source={HILLS_ART}
-          accessibilityIgnoresInvertColors
-          importantForAccessibility="no"
-          accessible={false}
-          resizeMode="cover"
-          style={{ width: '100%', aspectRatio: 849 / 188, marginTop: 'auto' }}
-        />
-      </ScrollView>
+          <Image
+            source={HILLS_ART}
+            accessibilityIgnoresInvertColors
+            importantForAccessibility="no"
+            accessible={false}
+            resizeMode="cover"
+            style={{ width: '100%', aspectRatio: 849 / 188, marginTop: 'auto' }}
+          />
+        </ScrollView>
+      </KeyboardAvoidingView>
     </Screen>
   );
 }

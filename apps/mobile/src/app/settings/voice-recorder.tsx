@@ -11,7 +11,7 @@
 
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import Ionicons from '@expo/vector-icons/Ionicons';
-import { Pressable, ScrollView, TextInput, View } from 'react-native';
+import { KeyboardAvoidingView, Pressable, ScrollView, TextInput, View } from 'react-native';
 
 import {
   Button,
@@ -288,213 +288,220 @@ export default function VoiceRecorderScreen() {
     <Screen edges={[]}>
       <PlainHeader title={t.voiceRecorder.title} />
 
-      <ScrollView
-        style={{ flex: 1 }}
-        keyboardShouldPersistTaps="handled"
-        contentContainerStyle={{
-          paddingHorizontal: theme.spacing.xl,
-          paddingBottom: clearance,
-          paddingTop: theme.spacing.lg,
-          gap: theme.spacing.lg,
-        }}
-      >
-        {!available ? (
-          <Text variant="caption" tone="muted">
-            {t.voiceRecorder.unavailable}
-          </Text>
-        ) : null}
-
-        {consent ? (
-          <>
-            <Card style={{ gap: theme.spacing.sm }}>
-              <Text variant="subheading">{t.voiceRecorder.consentTitle}</Text>
-              <Text variant="caption" tone="muted">
-                {t.voiceRecorder.consentBody}
-              </Text>
-              <Text variant="caption" tone="muted">
-                {t.voiceRecorder.consentNames}
-              </Text>
-            </Card>
-            <Card style={{ gap: theme.spacing.sm }}>
-              <Text variant="caption" tone="muted">
-                {t.voiceRecorder.labelField}
-              </Text>
-              <TextInput
-                value={profile.label}
-                onChangeText={(label) => updateProfile({ label })}
-                placeholder={t.voiceRecorder.labelPlaceholder}
-                placeholderTextColor={theme.color.textFaint}
-                accessibilityLabel={t.voiceRecorder.labelField}
-                maxLength={80}
-                style={{ fontSize: 16, color: theme.color.text, paddingVertical: 6 }}
-              />
-              <Text variant="caption" tone="muted">
-                {t.voiceRecorder.backgroundField}
-              </Text>
-              <Row style={{ flexWrap: 'wrap', gap: theme.spacing.sm }}>
-                {BACKGROUNDS.map((key) => (
-                  <Chip
-                    key={key}
-                    label={chipLabels[key]!}
-                    selected={profile.languageBackground === key}
-                    onPress={() =>
-                      updateProfile({
-                        languageBackground: profile.languageBackground === key ? null : key,
-                      })
-                    }
-                  />
-                ))}
-              </Row>
-              <Text variant="caption" tone="muted">
-                {t.voiceRecorder.accentField}
-              </Text>
-              <Row style={{ flexWrap: 'wrap', gap: theme.spacing.sm }}>
-                {ACCENTS.map((key) => (
-                  <Chip
-                    key={key}
-                    label={accentLabel(key)}
-                    selected={profile.accent === key}
-                    onPress={() => updateProfile({ accent: profile.accent === key ? null : key })}
-                  />
-                ))}
-              </Row>
-            </Card>
-            <Button
-              label={t.voiceRecorder.consentAgree}
-              disabled={profile.label.trim().length === 0}
-              onPress={() => {
-                const agreed = { ...profile, consented: true, label: profile.label.trim() };
-                setProfile(agreed);
-                void saveProfile(agreed);
-              }}
-            />
-          </>
-        ) : null}
-
-        {profile?.consented && (!manifest || done) ? (
-          <Card style={{ gap: theme.spacing.md }}>
-            {done ? (
-              <Text variant="subheading">{t.voiceRecorder.allDone}</Text>
-            ) : (
-              <Text variant="caption" tone="muted">
-                {onDevice ? t.voiceRecorder.onDeviceOn : t.voiceRecorder.onDeviceOff}
-              </Text>
-            )}
-            <Button
-              label={done ? t.voiceRecorder.newSession : t.voiceRecorder.startSession}
-              disabled={!available}
-              onPress={() => startSession(profile)}
-            />
-          </Card>
-        ) : null}
-
-        {profile?.consented && manifest && prompt ? (
-          <Card style={{ gap: theme.spacing.lg, alignItems: 'center' }}>
+      {/* The keyboard lifts the page, as on Add vehicle, so the label field stays in view while
+          typing. */}
+      <KeyboardAvoidingView style={{ flex: 1 }} behavior="padding">
+        <ScrollView
+          style={{ flex: 1 }}
+          keyboardShouldPersistTaps="handled"
+          keyboardDismissMode="on-drag"
+          contentContainerStyle={{
+            paddingHorizontal: theme.spacing.xl,
+            paddingBottom: clearance,
+            paddingTop: theme.spacing.lg,
+            gap: theme.spacing.lg,
+          }}
+        >
+          {!available ? (
             <Text variant="caption" tone="muted">
-              {t.voiceRecorder.progress
-                .replace('{n}', String(index + 1))
-                .replace('{total}', String(total))}
+              {t.voiceRecorder.unavailable}
             </Text>
-            <Text variant="title" align="center">
-              {prompt.text}
-            </Text>
-            <Text variant="micro" tone="faint" align="center">
-              {phase === 'recording' ? t.voiceRecorder.listening : t.voiceRecorder.traps}
-            </Text>
-            <View
-              style={{
-                height: 4,
-                width: '100%',
-                borderRadius: 2,
-                backgroundColor: theme.color.border,
-                overflow: 'hidden',
-              }}
-            >
+          ) : null}
+
+          {consent ? (
+            <>
+              <Card style={{ gap: theme.spacing.sm }}>
+                <Text variant="subheading">{t.voiceRecorder.consentTitle}</Text>
+                <Text variant="caption" tone="muted">
+                  {t.voiceRecorder.consentBody}
+                </Text>
+                <Text variant="caption" tone="muted">
+                  {t.voiceRecorder.consentNames}
+                </Text>
+              </Card>
+              <Card style={{ gap: theme.spacing.sm }}>
+                <Text variant="caption" tone="muted">
+                  {t.voiceRecorder.labelField}
+                </Text>
+                <TextInput
+                  value={profile.label}
+                  onChangeText={(label) => updateProfile({ label })}
+                  placeholder={t.voiceRecorder.labelPlaceholder}
+                  placeholderTextColor={theme.color.textFaint}
+                  accessibilityLabel={t.voiceRecorder.labelField}
+                  maxLength={80}
+                  style={{ fontSize: 16, color: theme.color.text, paddingVertical: 6 }}
+                />
+                <Text variant="caption" tone="muted">
+                  {t.voiceRecorder.backgroundField}
+                </Text>
+                <Row style={{ flexWrap: 'wrap', gap: theme.spacing.sm }}>
+                  {BACKGROUNDS.map((key) => (
+                    <Chip
+                      key={key}
+                      label={chipLabels[key]!}
+                      selected={profile.languageBackground === key}
+                      onPress={() =>
+                        updateProfile({
+                          languageBackground: profile.languageBackground === key ? null : key,
+                        })
+                      }
+                    />
+                  ))}
+                </Row>
+                <Text variant="caption" tone="muted">
+                  {t.voiceRecorder.accentField}
+                </Text>
+                <Row style={{ flexWrap: 'wrap', gap: theme.spacing.sm }}>
+                  {ACCENTS.map((key) => (
+                    <Chip
+                      key={key}
+                      label={accentLabel(key)}
+                      selected={profile.accent === key}
+                      onPress={() => updateProfile({ accent: profile.accent === key ? null : key })}
+                    />
+                  ))}
+                </Row>
+              </Card>
+              <Button
+                label={t.voiceRecorder.consentAgree}
+                disabled={profile.label.trim().length === 0}
+                onPress={() => {
+                  const agreed = { ...profile, consented: true, label: profile.label.trim() };
+                  setProfile(agreed);
+                  void saveProfile(agreed);
+                }}
+              />
+            </>
+          ) : null}
+
+          {profile?.consented && (!manifest || done) ? (
+            <Card style={{ gap: theme.spacing.md }}>
+              {done ? (
+                <Text variant="subheading">{t.voiceRecorder.allDone}</Text>
+              ) : (
+                <Text variant="caption" tone="muted">
+                  {onDevice ? t.voiceRecorder.onDeviceOn : t.voiceRecorder.onDeviceOff}
+                </Text>
+              )}
+              <Button
+                label={done ? t.voiceRecorder.newSession : t.voiceRecorder.startSession}
+                disabled={!available}
+                onPress={() => startSession(profile)}
+              />
+            </Card>
+          ) : null}
+
+          {profile?.consented && manifest && prompt ? (
+            <Card style={{ gap: theme.spacing.lg, alignItems: 'center' }}>
+              <Text variant="caption" tone="muted">
+                {t.voiceRecorder.progress
+                  .replace('{n}', String(index + 1))
+                  .replace('{total}', String(total))}
+              </Text>
+              <Text variant="title" align="center">
+                {prompt.text}
+              </Text>
+              <Text variant="micro" tone="faint" align="center">
+                {phase === 'recording' ? t.voiceRecorder.listening : t.voiceRecorder.traps}
+              </Text>
               <View
                 style={{
                   height: 4,
-                  width: `${Math.round(level * 100)}%`,
-                  backgroundColor: theme.color.text,
+                  width: '100%',
+                  borderRadius: 2,
+                  backgroundColor: theme.color.border,
+                  overflow: 'hidden',
                 }}
+              >
+                <View
+                  style={{
+                    height: 4,
+                    width: `${Math.round(level * 100)}%`,
+                    backgroundColor: theme.color.text,
+                  }}
+                />
+              </View>
+              {phase === 'recorded' ? (
+                <Row style={{ gap: theme.spacing.md }}>
+                  <Button
+                    label={t.voiceRecorder.reRecord}
+                    variant="secondary"
+                    onPress={reRecord}
+                    style={{ flex: 1 }}
+                  />
+                  <Button
+                    label={index + 1 >= total ? t.voiceRecorder.finish : t.voiceRecorder.next}
+                    onPress={next}
+                    style={{ flex: 1 }}
+                  />
+                </Row>
+              ) : (
+                <>
+                  <Pressable
+                    accessibilityRole="button"
+                    accessibilityLabel={
+                      phase === 'recording'
+                        ? t.voiceRecorder.tapToStop
+                        : t.voiceRecorder.tapToRecord
+                    }
+                    disabled={phase === 'saving' || !available}
+                    onPress={() => void onRecordPress()}
+                    style={{
+                      width: 72,
+                      height: 72,
+                      borderRadius: 36,
+                      alignItems: 'center',
+                      justifyContent: 'center',
+                      backgroundColor:
+                        phase === 'recording' ? theme.color.negative : theme.color.brand,
+                      opacity: phase === 'saving' ? 0.5 : 1,
+                    }}
+                  >
+                    <Ionicons
+                      name={phase === 'recording' ? 'stop' : 'mic'}
+                      size={iconSize.lg}
+                      color={theme.color.onBrand}
+                    />
+                  </Pressable>
+                  <Text variant="caption" tone="muted">
+                    {phase === 'saving'
+                      ? t.voiceRecorder.saving
+                      : phase === 'recording'
+                        ? t.voiceRecorder.tapToStop
+                        : t.voiceRecorder.tapToRecord}
+                  </Text>
+                  {phase === 'idle' ? (
+                    <Button label={t.voiceRecorder.skip} variant="ghost" size="sm" onPress={next} />
+                  ) : null}
+                </>
+              )}
+            </Card>
+          ) : null}
+
+          {message ? (
+            <Text variant="caption" tone="muted" align="center">
+              {message}
+            </Text>
+          ) : null}
+
+          {profile?.consented && manifest && recordedCount > 0 ? (
+            <View style={{ gap: theme.spacing.sm }}>
+              <Button
+                label={busy ? t.voiceRecorder.sharing : t.voiceRecorder.shareRecordings}
+                variant="secondary"
+                disabled={busy}
+                onPress={() => void share()}
+              />
+              <Button
+                label={t.voiceRecorder.deleteAll}
+                variant="ghostDanger"
+                onPress={() => void confirmDelete()}
               />
             </View>
-            {phase === 'recorded' ? (
-              <Row style={{ gap: theme.spacing.md }}>
-                <Button
-                  label={t.voiceRecorder.reRecord}
-                  variant="secondary"
-                  onPress={reRecord}
-                  style={{ flex: 1 }}
-                />
-                <Button
-                  label={index + 1 >= total ? t.voiceRecorder.finish : t.voiceRecorder.next}
-                  onPress={next}
-                  style={{ flex: 1 }}
-                />
-              </Row>
-            ) : (
-              <>
-                <Pressable
-                  accessibilityRole="button"
-                  accessibilityLabel={
-                    phase === 'recording' ? t.voiceRecorder.tapToStop : t.voiceRecorder.tapToRecord
-                  }
-                  disabled={phase === 'saving' || !available}
-                  onPress={() => void onRecordPress()}
-                  style={{
-                    width: 72,
-                    height: 72,
-                    borderRadius: 36,
-                    alignItems: 'center',
-                    justifyContent: 'center',
-                    backgroundColor:
-                      phase === 'recording' ? theme.color.negative : theme.color.brand,
-                    opacity: phase === 'saving' ? 0.5 : 1,
-                  }}
-                >
-                  <Ionicons
-                    name={phase === 'recording' ? 'stop' : 'mic'}
-                    size={iconSize.lg}
-                    color={theme.color.onBrand}
-                  />
-                </Pressable>
-                <Text variant="caption" tone="muted">
-                  {phase === 'saving'
-                    ? t.voiceRecorder.saving
-                    : phase === 'recording'
-                      ? t.voiceRecorder.tapToStop
-                      : t.voiceRecorder.tapToRecord}
-                </Text>
-                {phase === 'idle' ? (
-                  <Button label={t.voiceRecorder.skip} variant="ghost" size="sm" onPress={next} />
-                ) : null}
-              </>
-            )}
-          </Card>
-        ) : null}
-
-        {message ? (
-          <Text variant="caption" tone="muted" align="center">
-            {message}
-          </Text>
-        ) : null}
-
-        {profile?.consented && manifest && recordedCount > 0 ? (
-          <View style={{ gap: theme.spacing.sm }}>
-            <Button
-              label={busy ? t.voiceRecorder.sharing : t.voiceRecorder.shareRecordings}
-              variant="secondary"
-              disabled={busy}
-              onPress={() => void share()}
-            />
-            <Button
-              label={t.voiceRecorder.deleteAll}
-              variant="ghostDanger"
-              onPress={() => void confirmDelete()}
-            />
-          </View>
-        ) : null}
-      </ScrollView>
+          ) : null}
+        </ScrollView>
+      </KeyboardAvoidingView>
     </Screen>
   );
 }

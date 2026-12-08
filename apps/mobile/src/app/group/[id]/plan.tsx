@@ -16,7 +16,7 @@
 import { useMemo, useRef, useState } from 'react';
 import Ionicons from '@expo/vector-icons/Ionicons';
 import { useLocalSearchParams } from 'expo-router';
-import { Pressable, ScrollView, TextInput, View } from 'react-native';
+import { KeyboardAvoidingView, Pressable, ScrollView, TextInput, View } from 'react-native';
 
 import {
   budgetProgress,
@@ -517,329 +517,335 @@ function PlanScreen() {
     <Screen edges={isEvent ? ['bottom'] : undefined}>
       {isEvent ? <EventPlanHeader /> : <PlainHeader title={t.plan} />}
 
-      <ScrollView
-        style={{ flex: 1 }}
-        contentContainerStyle={{
-          paddingHorizontal: theme.spacing.xl,
-          paddingTop: isEvent ? theme.spacing.sm : theme.spacing.lg,
-          paddingBottom: clearance,
-          gap: isEvent ? theme.spacing.md : theme.spacing.xl,
-        }}
-        showsVerticalScrollIndicator={false}
-      >
-        {error ? <Callout tone="negative">{error}</Callout> : null}
+      {/* The keyboard lifts the plan, as on Add vehicle, so the amount fields stay in view while
+          typing. */}
+      <KeyboardAvoidingView style={{ flex: 1 }} behavior="padding">
+        <ScrollView
+          keyboardDismissMode="on-drag"
+          style={{ flex: 1 }}
+          contentContainerStyle={{
+            paddingHorizontal: theme.spacing.xl,
+            paddingTop: isEvent ? theme.spacing.sm : theme.spacing.lg,
+            paddingBottom: clearance,
+            gap: isEvent ? theme.spacing.md : theme.spacing.xl,
+          }}
+          showsVerticalScrollIndicator={false}
+        >
+          {error ? <Callout tone="negative">{error}</Callout> : null}
 
-        {/* Planned against actual, per currency and never added together. An
+          {/* Planned against actual, per currency and never added together. An
             Event reads it from its budgets (no budget is "No budget set", never
             over budget); other groups from their plan items. */}
-        {isEvent ? <EventPlanSummary currency={currency} scopes={eventScopes} /> : null}
-        {!isEvent ? (
-          <Card style={{ gap: theme.spacing.sm }}>
-            <Text variant="caption" tone="muted">
-              {currentDay ? `${t.plan} · ${fill(t.dayNumber, { n: String(currentDay) })}` : t.plan}
-            </Text>
-            {Object.keys(variance).length === 0 ? (
-              <Text variant="caption" tone="faint">
-                {t.nothingPlannedYet}
+          {isEvent ? <EventPlanSummary currency={currency} scopes={eventScopes} /> : null}
+          {!isEvent ? (
+            <Card style={{ gap: theme.spacing.sm }}>
+              <Text variant="caption" tone="muted">
+                {currentDay
+                  ? `${t.plan} · ${fill(t.dayNumber, { n: String(currentDay) })}`
+                  : t.plan}
               </Text>
-            ) : (
-              Object.entries(variance).map(([code, over]) => (
-                <Row key={code} style={{ justifyContent: 'space-between' }}>
-                  <View>
-                    <Text variant="caption" tone="muted">
-                      {t.planned}
-                    </Text>
-                    <MoneyText
-                      amount={timeline.plannedByCurrency[code] ?? 0n}
-                      currency={code}
-                      locale={locale}
-                      variant="subheading"
+              {Object.keys(variance).length === 0 ? (
+                <Text variant="caption" tone="faint">
+                  {t.nothingPlannedYet}
+                </Text>
+              ) : (
+                Object.entries(variance).map(([code, over]) => (
+                  <Row key={code} style={{ justifyContent: 'space-between' }}>
+                    <View>
+                      <Text variant="caption" tone="muted">
+                        {t.planned}
+                      </Text>
+                      <MoneyText
+                        amount={timeline.plannedByCurrency[code] ?? 0n}
+                        currency={code}
+                        locale={locale}
+                        variant="subheading"
+                      />
+                    </View>
+                    <View>
+                      <Text variant="caption" tone="muted">
+                        {t.spent}
+                      </Text>
+                      <MoneyText
+                        amount={timeline.spentByCurrency[code] ?? 0n}
+                        currency={code}
+                        locale={locale}
+                        variant="subheading"
+                      />
+                    </View>
+                    <View>
+                      <Text variant="caption" tone="muted">
+                        {over > 0n ? t.overBudget : t.underBudget}
+                      </Text>
+                      <MoneyText
+                        amount={over < 0n ? -over : over}
+                        currency={code}
+                        locale={locale}
+                        variant="subheading"
+                        mode="plain"
+                      />
+                    </View>
+                  </Row>
+                ))
+              )}
+            </Card>
+          ) : null}
+
+          {/* Budgets: an overall ceiling the admin sets, and a personal one each
+            member sets for themselves. A bar shows spend against each — and only
+            the ones the reader is allowed to see are here, because the server
+            never sent the private ones. */}
+          {isTrip ? (
+            <Card style={{ gap: theme.spacing.md }}>
+              <Row style={{ justifyContent: 'space-between', alignItems: 'center' }}>
+                <Text variant="subheading">{t.budgets}</Text>
+                {isAdmin && !editingOverall ? (
+                  <Text variant="caption" tone="brand" onPress={openOverall}>
+                    {overall ? t.overallBudget : `+ ${t.overallBudget}`}
+                  </Text>
+                ) : null}
+              </Row>
+
+              {editingOverall ? (
+                <View style={{ gap: theme.spacing.sm }}>
+                  <Text variant="caption" tone="muted">
+                    {t.overallBudget}
+                  </Text>
+                  <AmountField
+                    currency={currency}
+                    value={overallAmount}
+                    onChange={setOverallAmount}
+                  />
+                  <Row style={{ gap: theme.spacing.sm }}>
+                    <Button
+                      label={t.saveBudget}
+                      size="sm"
+                      disabled={busy}
+                      onPress={() => void saveOverall()}
                     />
-                  </View>
-                  <View>
-                    <Text variant="caption" tone="muted">
-                      {t.spent}
-                    </Text>
-                    <MoneyText
-                      amount={timeline.spentByCurrency[code] ?? 0n}
-                      currency={code}
-                      locale={locale}
-                      variant="subheading"
+                    {overall ? (
+                      <Button
+                        label={t.clearBudget}
+                        size="sm"
+                        variant="ghost"
+                        onPress={() => void clearOverall()}
+                      />
+                    ) : null}
+                    <Button
+                      label={t.cancel}
+                      size="sm"
+                      variant="ghost"
+                      onPress={() => setEditingOverall(false)}
                     />
-                  </View>
+                  </Row>
+                </View>
+              ) : overall ? (
+                <BudgetBar
+                  label={t.overallBudget}
+                  progress={overall}
+                  locale={locale}
+                  t={t}
+                  theme={theme}
+                />
+              ) : null}
+
+              {editingMine ? (
+                <View style={{ gap: theme.spacing.sm }}>
+                  <Text variant="caption" tone="muted">
+                    {t.myBudget}
+                  </Text>
+                  <AmountField currency={currency} value={myAmount} onChange={setMyAmount} />
+                  <Pressable
+                    onPress={() => setMyShare((v) => !v)}
+                    accessibilityRole="switch"
+                    accessibilityState={{ checked: myShare }}
+                    accessibilityLabel={t.shareWithGroup}
+                    hitSlop={8}
+                  >
+                    <Row style={{ gap: theme.spacing.sm, alignItems: 'center' }}>
+                      <Ionicons
+                        name={myShare ? 'checkbox' : 'square-outline'}
+                        size={iconSize.lg}
+                        color={myShare ? theme.color.brand : theme.color.textFaint}
+                      />
+                      <Text variant="caption">{myShare ? t.shareWithGroup : t.budgetPrivate}</Text>
+                    </Row>
+                  </Pressable>
+                  <Row style={{ gap: theme.spacing.sm }}>
+                    <Button
+                      label={t.saveBudget}
+                      size="sm"
+                      disabled={busy}
+                      onPress={() => void saveMine()}
+                    />
+                    {myBudget ? (
+                      <Button
+                        label={t.clearBudget}
+                        size="sm"
+                        variant="ghost"
+                        onPress={() => void clearMine()}
+                      />
+                    ) : null}
+                    <Button
+                      label={t.cancel}
+                      size="sm"
+                      variant="ghost"
+                      onPress={() => setEditingMine(false)}
+                    />
+                  </Row>
+                </View>
+              ) : (
+                <Pressable
+                  onPress={openMine}
+                  accessibilityRole="button"
+                  accessibilityLabel={t.myBudget}
+                >
+                  {myBudget ? (
+                    <BudgetBar
+                      label={t.myBudget}
+                      progress={myBudget.progress}
+                      locale={locale}
+                      t={t}
+                      theme={theme}
+                      badge={myBudget.visibility === 'group' ? 'people' : 'lock-closed'}
+                    />
+                  ) : (
+                    <Text variant="caption" tone="brand">
+                      + {t.myBudget}
+                    </Text>
+                  )}
+                </Pressable>
+              )}
+
+              {memberBudgets
+                .filter((b) => !b.isMine)
+                .map((b) => (
+                  <BudgetBar
+                    key={b.memberId}
+                    label={b.name}
+                    progress={b.progress}
+                    locale={locale}
+                    t={t}
+                    theme={theme}
+                  />
+                ))}
+            </Card>
+          ) : null}
+
+          {isTrip ? (
+            <CategoryBudgets
+              groupId={groupId}
+              currency={currency}
+              isAdmin={isAdmin}
+              expenses={spend}
+            />
+          ) : null}
+
+          {/* Event organizer (docs/event-organizer.md): one sub-event's planned
+            budget against the ledger's own spend under that tag. Only on an
+            Event group whose template suggests any sub-events — a plain
+            Event with none picked gets no empty card. */}
+          {eventSubEvents.length > 0 ? (
+            <SubEventBudgets
+              groupId={groupId}
+              currency={currency}
+              isAdmin={isAdmin}
+              expenses={subEventSpend}
+              subEvents={eventSubEvents}
+            />
+          ) : null}
+
+          {/* Vendor deposits still owing a balance. Event groups always; any
+            other group only while it still has an open deposit, so that money
+            can be seen and settled. */}
+          {showUpcoming ? (
+            <UpcomingPayments
+              groupId={groupId}
+              candidates={depositCandidates}
+              today={today}
+              subEventLabel={subEventLabel}
+              showEmpty
+              onViewAll={() =>
+                router.push({
+                  pathname: `/group/${groupId}`,
+                  params: { tab: 'vendors', vendorFilter: 'due' },
+                })
+              }
+            />
+          ) : null}
+
+          {isTrip && forecasts.length > 0 ? (
+            <Card style={{ gap: theme.spacing.sm }}>
+              <Text variant="subheading">{t.tripInsights.forecast}</Text>
+              {forecasts.map((f) => (
+                <Row
+                  key={f.currency}
+                  style={{ justifyContent: 'space-between', alignItems: 'center' }}
+                >
                   <View>
                     <Text variant="caption" tone="muted">
-                      {over > 0n ? t.overBudget : t.underBudget}
+                      {f.ended ? t.tripInsights.total : t.tripInsights.projectedTotal}
                     </Text>
                     <MoneyText
-                      amount={over < 0n ? -over : over}
-                      currency={code}
+                      amount={f.projectedTotalMinor}
+                      currency={f.currency}
                       locale={locale}
                       variant="subheading"
                       mode="plain"
                     />
                   </View>
-                </Row>
-              ))
-            )}
-          </Card>
-        ) : null}
-
-        {/* Budgets: an overall ceiling the admin sets, and a personal one each
-            member sets for themselves. A bar shows spend against each — and only
-            the ones the reader is allowed to see are here, because the server
-            never sent the private ones. */}
-        {isTrip ? (
-          <Card style={{ gap: theme.spacing.md }}>
-            <Row style={{ justifyContent: 'space-between', alignItems: 'center' }}>
-              <Text variant="subheading">{t.budgets}</Text>
-              {isAdmin && !editingOverall ? (
-                <Text variant="caption" tone="brand" onPress={openOverall}>
-                  {overall ? t.overallBudget : `+ ${t.overallBudget}`}
-                </Text>
-              ) : null}
-            </Row>
-
-            {editingOverall ? (
-              <View style={{ gap: theme.spacing.sm }}>
-                <Text variant="caption" tone="muted">
-                  {t.overallBudget}
-                </Text>
-                <AmountField
-                  currency={currency}
-                  value={overallAmount}
-                  onChange={setOverallAmount}
-                />
-                <Row style={{ gap: theme.spacing.sm }}>
-                  <Button
-                    label={t.saveBudget}
-                    size="sm"
-                    disabled={busy}
-                    onPress={() => void saveOverall()}
-                  />
-                  {overall ? (
-                    <Button
-                      label={t.clearBudget}
-                      size="sm"
-                      variant="ghost"
-                      onPress={() => void clearOverall()}
-                    />
+                  {f.capMinor !== null ? (
+                    <View style={{ alignItems: 'flex-end' }}>
+                      <Text variant="caption" tone={f.onTrack ? 'muted' : 'negative'}>
+                        {f.onTrack ? t.tripInsights.onTrack : t.overBudget}
+                      </Text>
+                      {!f.onTrack && f.projectedOverrunMinor !== null ? (
+                        <MoneyText
+                          amount={
+                            f.projectedOverrunMinor < 0n
+                              ? -f.projectedOverrunMinor
+                              : f.projectedOverrunMinor
+                          }
+                          currency={f.currency}
+                          locale={locale}
+                          variant="caption"
+                          mode="plain"
+                        />
+                      ) : null}
+                    </View>
                   ) : null}
-                  <Button
-                    label={t.cancel}
-                    size="sm"
-                    variant="ghost"
-                    onPress={() => setEditingOverall(false)}
-                  />
                 </Row>
-              </View>
-            ) : overall ? (
-              <BudgetBar
-                label={t.overallBudget}
-                progress={overall}
-                locale={locale}
-                t={t}
-                theme={theme}
-              />
-            ) : null}
-
-            {editingMine ? (
-              <View style={{ gap: theme.spacing.sm }}>
-                <Text variant="caption" tone="muted">
-                  {t.myBudget}
-                </Text>
-                <AmountField currency={currency} value={myAmount} onChange={setMyAmount} />
-                <Pressable
-                  onPress={() => setMyShare((v) => !v)}
-                  accessibilityRole="switch"
-                  accessibilityState={{ checked: myShare }}
-                  accessibilityLabel={t.shareWithGroup}
-                  hitSlop={8}
-                >
-                  <Row style={{ gap: theme.spacing.sm, alignItems: 'center' }}>
-                    <Ionicons
-                      name={myShare ? 'checkbox' : 'square-outline'}
-                      size={iconSize.lg}
-                      color={myShare ? theme.color.brand : theme.color.textFaint}
-                    />
-                    <Text variant="caption">{myShare ? t.shareWithGroup : t.budgetPrivate}</Text>
-                  </Row>
-                </Pressable>
-                <Row style={{ gap: theme.spacing.sm }}>
-                  <Button
-                    label={t.saveBudget}
-                    size="sm"
-                    disabled={busy}
-                    onPress={() => void saveMine()}
-                  />
-                  {myBudget ? (
-                    <Button
-                      label={t.clearBudget}
-                      size="sm"
-                      variant="ghost"
-                      onPress={() => void clearMine()}
-                    />
-                  ) : null}
-                  <Button
-                    label={t.cancel}
-                    size="sm"
-                    variant="ghost"
-                    onPress={() => setEditingMine(false)}
-                  />
-                </Row>
-              </View>
-            ) : (
-              <Pressable
-                onPress={openMine}
-                accessibilityRole="button"
-                accessibilityLabel={t.myBudget}
-              >
-                {myBudget ? (
-                  <BudgetBar
-                    label={t.myBudget}
-                    progress={myBudget.progress}
-                    locale={locale}
-                    t={t}
-                    theme={theme}
-                    badge={myBudget.visibility === 'group' ? 'people' : 'lock-closed'}
-                  />
-                ) : (
-                  <Text variant="caption" tone="brand">
-                    + {t.myBudget}
-                  </Text>
-                )}
-              </Pressable>
-            )}
-
-            {memberBudgets
-              .filter((b) => !b.isMine)
-              .map((b) => (
-                <BudgetBar
-                  key={b.memberId}
-                  label={b.name}
-                  progress={b.progress}
-                  locale={locale}
-                  t={t}
-                  theme={theme}
-                />
               ))}
-          </Card>
-        ) : null}
+            </Card>
+          ) : null}
 
-        {isTrip ? (
-          <CategoryBudgets
-            groupId={groupId}
-            currency={currency}
-            isAdmin={isAdmin}
-            expenses={spend}
-          />
-        ) : null}
-
-        {/* Event organizer (docs/event-organizer.md): one sub-event's planned
-            budget against the ledger's own spend under that tag. Only on an
-            Event group whose template suggests any sub-events — a plain
-            Event with none picked gets no empty card. */}
-        {eventSubEvents.length > 0 ? (
-          <SubEventBudgets
-            groupId={groupId}
-            currency={currency}
-            isAdmin={isAdmin}
-            expenses={subEventSpend}
-            subEvents={eventSubEvents}
-          />
-        ) : null}
-
-        {/* Vendor deposits still owing a balance. Event groups always; any
-            other group only while it still has an open deposit, so that money
-            can be seen and settled. */}
-        {showUpcoming ? (
-          <UpcomingPayments
-            groupId={groupId}
-            candidates={depositCandidates}
-            today={today}
-            subEventLabel={subEventLabel}
-            showEmpty
-            onViewAll={() =>
-              router.push({
-                pathname: `/group/${groupId}`,
-                params: { tab: 'vendors', vendorFilter: 'due' },
-              })
-            }
-          />
-        ) : null}
-
-        {isTrip && forecasts.length > 0 ? (
-          <Card style={{ gap: theme.spacing.sm }}>
-            <Text variant="subheading">{t.tripInsights.forecast}</Text>
-            {forecasts.map((f) => (
-              <Row
-                key={f.currency}
-                style={{ justifyContent: 'space-between', alignItems: 'center' }}
-              >
-                <View>
-                  <Text variant="caption" tone="muted">
-                    {f.ended ? t.tripInsights.total : t.tripInsights.projectedTotal}
-                  </Text>
-                  <MoneyText
-                    amount={f.projectedTotalMinor}
-                    currency={f.currency}
-                    locale={locale}
-                    variant="subheading"
-                    mode="plain"
-                  />
-                </View>
-                {f.capMinor !== null ? (
-                  <View style={{ alignItems: 'flex-end' }}>
-                    <Text variant="caption" tone={f.onTrack ? 'muted' : 'negative'}>
-                      {f.onTrack ? t.tripInsights.onTrack : t.overBudget}
-                    </Text>
-                    {!f.onTrack && f.projectedOverrunMinor !== null ? (
-                      <MoneyText
-                        amount={
-                          f.projectedOverrunMinor < 0n
-                            ? -f.projectedOverrunMinor
-                            : f.projectedOverrunMinor
-                        }
-                        currency={f.currency}
-                        locale={locale}
-                        variant="caption"
-                        mode="plain"
-                      />
-                    ) : null}
-                  </View>
-                ) : null}
+          {isTrip ? (
+            <Pressable
+              onPress={() => router.push(`/group/${groupId}/recap`)}
+              accessibilityRole="button"
+              accessibilityLabel={t.tripInsights.recap}
+              style={{ paddingVertical: theme.spacing.xs }}
+            >
+              <Row style={{ justifyContent: 'space-between', alignItems: 'center' }}>
+                <Text variant="caption" tone="brand">
+                  {t.tripInsights.recap}
+                </Text>
+                <Ionicons
+                  name={directionalIcon('chevron-forward')}
+                  size={iconSize.sm}
+                  color={theme.color.brand}
+                />
               </Row>
-            ))}
-          </Card>
-        ) : null}
+            </Pressable>
+          ) : null}
 
-        {isTrip ? (
-          <Pressable
-            onPress={() => router.push(`/group/${groupId}/recap`)}
-            accessibilityRole="button"
-            accessibilityLabel={t.tripInsights.recap}
-            style={{ paddingVertical: theme.spacing.xs }}
-          >
-            <Row style={{ justifyContent: 'space-between', alignItems: 'center' }}>
-              <Text variant="caption" tone="brand">
-                {t.tripInsights.recap}
-              </Text>
-              <Ionicons
-                name={directionalIcon('chevron-forward')}
-                size={iconSize.sm}
-                color={theme.color.brand}
-              />
-            </Row>
-          </Pressable>
-        ) : null}
+          {timeline.days.length === 0 ? (
+            <EmptyState title={t.nothingPlannedYet} body={t.planEmptyBody} />
+          ) : null}
 
-        {timeline.days.length === 0 ? (
-          <EmptyState title={t.nothingPlannedYet} body={t.planEmptyBody} />
-        ) : null}
-
-        {timeline.days.map((day) => (
-          <View key={day.day} style={{ gap: theme.spacing.sm }}>
-            {/* The day heading is the day's add button.
+          {timeline.days.map((day) => (
+            <View key={day.day} style={{ gap: theme.spacing.sm }}>
+              {/* The day heading is the day's add button.
 
                 Every day used to carry a standing "+ Add" row beneath its
                 items, which meant a screen of eight days wore eight identical
@@ -847,169 +853,170 @@ function PlanScreen() {
                 it belonged to. The heading was already the thing being pointed
                 at when somebody wanted to add to that day, so it does the job:
                 tapping it opens the same inline field the row used to. */}
-            <Pressable
-              onPress={() => {
-                setAddingTo(day.day);
-                setTitle('');
-              }}
-              accessibilityRole="button"
-              accessibilityLabel={`${t.add} — ${dayLabel(day.day, locale)}`}
-              accessibilityHint={t.addPlanHint}
-              // A heading is a line of text, and a line of text is a shorter
-              // target than a finger. Now that this line is the only way to add
-              // to a day it has to be reachable like a button: a full-height row
-              // to aim at, and slop around it for the miss.
-              hitSlop={8}
-              style={({ pressed }) => ({
-                minHeight: 44,
-                justifyContent: 'center',
-                opacity: pressed ? 0.6 : 1,
-              })}
-            >
-              <Row style={{ justifyContent: 'space-between', alignItems: 'center' }}>
-                <Text variant="subheading" tone={day.day === today ? 'brand' : 'default'}>
-                  {dayLabel(day.day, locale)}
-                </Text>
-                {Object.entries(day.spentByCurrency).map(([code, amount]) => (
-                  <MoneyText
-                    key={code}
-                    amount={amount}
-                    currency={code}
-                    locale={locale}
-                    variant="caption"
-                  />
-                ))}
-              </Row>
-            </Pressable>
+              <Pressable
+                onPress={() => {
+                  setAddingTo(day.day);
+                  setTitle('');
+                }}
+                accessibilityRole="button"
+                accessibilityLabel={`${t.add} — ${dayLabel(day.day, locale)}`}
+                accessibilityHint={t.addPlanHint}
+                // A heading is a line of text, and a line of text is a shorter
+                // target than a finger. Now that this line is the only way to add
+                // to a day it has to be reachable like a button: a full-height row
+                // to aim at, and slop around it for the miss.
+                hitSlop={8}
+                style={({ pressed }) => ({
+                  minHeight: 44,
+                  justifyContent: 'center',
+                  opacity: pressed ? 0.6 : 1,
+                })}
+              >
+                <Row style={{ justifyContent: 'space-between', alignItems: 'center' }}>
+                  <Text variant="subheading" tone={day.day === today ? 'brand' : 'default'}>
+                    {dayLabel(day.day, locale)}
+                  </Text>
+                  {Object.entries(day.spentByCurrency).map(([code, amount]) => (
+                    <MoneyText
+                      key={code}
+                      amount={amount}
+                      currency={code}
+                      locale={locale}
+                      variant="caption"
+                    />
+                  ))}
+                </Row>
+              </Pressable>
 
-            {/* A day with nothing planned, nothing spent and no open field has
+              {/* A day with nothing planned, nothing spent and no open field has
                 an empty card to show, and an empty card is a sliver of surface
                 that reads as a rendering fault. It used to always hold at least
                 the "+ Add" row; now that the heading carries that, the card
                 only appears once there is something in it. */}
-            {day.items.length > 0 || day.expenses.length > 0 || addingTo === day.day ? (
-              <Card padded={false} style={{ paddingHorizontal: theme.spacing.lg }}>
-                {day.items.map((item) => (
-                  <Row
-                    key={item.id}
-                    style={{ paddingVertical: theme.spacing.md, gap: theme.spacing.md }}
-                  >
-                    <Pressable
-                      onPress={() => void toggle(item)}
-                      accessibilityRole="checkbox"
-                      accessibilityState={{ checked: item.done }}
-                      accessibilityLabel={item.title}
-                      hitSlop={10}
+              {day.items.length > 0 || day.expenses.length > 0 || addingTo === day.day ? (
+                <Card padded={false} style={{ paddingHorizontal: theme.spacing.lg }}>
+                  {day.items.map((item) => (
+                    <Row
+                      key={item.id}
+                      style={{ paddingVertical: theme.spacing.md, gap: theme.spacing.md }}
+                    >
+                      <Pressable
+                        onPress={() => void toggle(item)}
+                        accessibilityRole="checkbox"
+                        accessibilityState={{ checked: item.done }}
+                        accessibilityLabel={item.title}
+                        hitSlop={10}
+                      >
+                        <Ionicons
+                          name={item.done ? 'checkmark-circle' : 'ellipse-outline'}
+                          size={iconSize.xl}
+                          color={item.done ? theme.color.positive : theme.color.textFaint}
+                        />
+                      </Pressable>
+                      <View style={{ flex: 1 }}>
+                        <Text variant="body" tone={item.done ? 'faint' : 'default'}>
+                          {item.startsAt ? `${item.startsAt}  ` : ''}
+                          {item.title}
+                        </Text>
+                        {item.note ? (
+                          <Text variant="micro" tone="muted">
+                            {item.note}
+                          </Text>
+                        ) : null}
+                      </View>
+                      {item.plannedMinor !== null ? (
+                        <MoneyText
+                          amount={item.plannedMinor}
+                          currency={item.currency}
+                          locale={locale}
+                          variant="caption"
+                        />
+                      ) : null}
+                      <Pressable
+                        onPress={() => void remove(item)}
+                        accessibilityRole="button"
+                        accessibilityLabel={fill(t.itemize.removeItem, { label: item.title })}
+                        hitSlop={10}
+                      >
+                        <Ionicons name="close" size={iconSize.md} color={theme.color.textFaint} />
+                      </Pressable>
+                    </Row>
+                  ))}
+
+                  {/* What was actually spent that day, so the plan and the ledger
+                  are read in one place rather than two screens apart. */}
+                  {day.expenses.map((expense) => (
+                    <Row
+                      key={expense.id}
+                      style={{ paddingVertical: theme.spacing.sm, gap: theme.spacing.md }}
                     >
                       <Ionicons
-                        name={item.done ? 'checkmark-circle' : 'ellipse-outline'}
-                        size={iconSize.xl}
-                        color={item.done ? theme.color.positive : theme.color.textFaint}
+                        name="receipt-outline"
+                        size={iconSize.md}
+                        color={theme.color.textFaint}
                       />
-                    </Pressable>
-                    <View style={{ flex: 1 }}>
-                      <Text variant="body" tone={item.done ? 'faint' : 'default'}>
-                        {item.startsAt ? `${item.startsAt}  ` : ''}
-                        {item.title}
+                      <Text variant="caption" tone="muted" style={{ flex: 1 }} numberOfLines={1}>
+                        {expense.description}
                       </Text>
-                      {item.note ? (
-                        <Text variant="micro" tone="muted">
-                          {item.note}
-                        </Text>
-                      ) : null}
-                    </View>
-                    {item.plannedMinor !== null ? (
                       <MoneyText
-                        amount={item.plannedMinor}
-                        currency={item.currency}
+                        amount={expense.amountMinor}
+                        currency={expense.currency}
                         locale={locale}
                         variant="caption"
                       />
-                    ) : null}
-                    <Pressable
-                      onPress={() => void remove(item)}
-                      accessibilityRole="button"
-                      accessibilityLabel={fill(t.itemize.removeItem, { label: item.title })}
-                      hitSlop={10}
-                    >
-                      <Ionicons name="close" size={iconSize.md} color={theme.color.textFaint} />
-                    </Pressable>
-                  </Row>
-                ))}
+                    </Row>
+                  ))}
 
-                {/* What was actually spent that day, so the plan and the ledger
-                  are read in one place rather than two screens apart. */}
-                {day.expenses.map((expense) => (
-                  <Row
-                    key={expense.id}
-                    style={{ paddingVertical: theme.spacing.sm, gap: theme.spacing.md }}
-                  >
-                    <Ionicons
-                      name="receipt-outline"
-                      size={iconSize.md}
-                      color={theme.color.textFaint}
-                    />
-                    <Text variant="caption" tone="muted" style={{ flex: 1 }} numberOfLines={1}>
-                      {expense.description}
-                    </Text>
-                    <MoneyText
-                      amount={expense.amountMinor}
-                      currency={expense.currency}
-                      locale={locale}
-                      variant="caption"
-                    />
-                  </Row>
-                ))}
-
-                {/* Opened by the day's heading above. Nothing stands in its place
+                  {/* Opened by the day's heading above. Nothing stands in its place
                   when closed: an empty day is already an invitation, and the
                   heading is the way in. */}
-                {addingTo === day.day ? (
-                  <View style={{ paddingVertical: theme.spacing.md, gap: theme.spacing.sm }}>
-                    <TextInput
-                      value={title}
-                      onChangeText={setTitle}
-                      placeholder={t.whatIsPlanned}
-                      accessibilityLabel={t.whatIsPlanned}
-                      placeholderTextColor={theme.color.textFaint}
-                      autoFocus
-                      onSubmitEditing={() => void submit(day.day)}
-                      style={{ fontSize: 16, color: theme.color.text, paddingVertical: 4 }}
-                    />
-                    <Text variant="caption" tone="muted">
-                      {t.planned}
-                    </Text>
-                    <AmountField
-                      currency={currency}
-                      value={itemAmount}
-                      onChange={setItemAmount}
-                      size="compact"
-                    />
-                    <Row style={{ gap: theme.spacing.sm }}>
-                      <Button
-                        label={t.add}
-                        size="sm"
-                        disabled={busy}
-                        onPress={() => void submit(day.day)}
+                  {addingTo === day.day ? (
+                    <View style={{ paddingVertical: theme.spacing.md, gap: theme.spacing.sm }}>
+                      <TextInput
+                        value={title}
+                        onChangeText={setTitle}
+                        placeholder={t.whatIsPlanned}
+                        accessibilityLabel={t.whatIsPlanned}
+                        placeholderTextColor={theme.color.textFaint}
+                        autoFocus
+                        onSubmitEditing={() => void submit(day.day)}
+                        style={{ fontSize: 16, color: theme.color.text, paddingVertical: 4 }}
                       />
-                      <Button
-                        label={t.cancel}
-                        size="sm"
-                        variant="ghost"
-                        onPress={() => {
-                          setAddingTo(null);
-                          setTitle('');
-                          setItemAmount(0n);
-                        }}
+                      <Text variant="caption" tone="muted">
+                        {t.planned}
+                      </Text>
+                      <AmountField
+                        currency={currency}
+                        value={itemAmount}
+                        onChange={setItemAmount}
+                        size="compact"
                       />
-                    </Row>
-                  </View>
-                ) : null}
-              </Card>
-            ) : null}
-          </View>
-        ))}
-      </ScrollView>
+                      <Row style={{ gap: theme.spacing.sm }}>
+                        <Button
+                          label={t.add}
+                          size="sm"
+                          disabled={busy}
+                          onPress={() => void submit(day.day)}
+                        />
+                        <Button
+                          label={t.cancel}
+                          size="sm"
+                          variant="ghost"
+                          onPress={() => {
+                            setAddingTo(null);
+                            setTitle('');
+                            setItemAmount(0n);
+                          }}
+                        />
+                      </Row>
+                    </View>
+                  ) : null}
+                </Card>
+              ) : null}
+            </View>
+          ))}
+        </ScrollView>
+      </KeyboardAvoidingView>
     </Screen>
   );
 }

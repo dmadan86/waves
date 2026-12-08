@@ -1,7 +1,7 @@
 import { useRef, useState } from 'react';
 import { useLocalSearchParams } from 'expo-router';
 import { randomUUID } from 'expo-crypto';
-import { Pressable, TextInput, View } from 'react-native';
+import { KeyboardAvoidingView, Pressable, TextInput, View } from 'react-native';
 
 import {
   orderLineTotal,
@@ -114,160 +114,177 @@ function OrderForm() {
   };
   return (
     <Screen edges={[]}>
-      <StatusScrollView
-        keyboardShouldPersistTaps="handled"
-        contentContainerStyle={{ paddingBottom: clearance + 96 }}
-      >
-        <PlainHeader title={existing ? s.editOrder : s.orderTitle} />
-        <ScenicBody flush>
-          <StandardCard style={{ gap: theme.spacing.md }}>
-            <FieldLabel>{s.vendorLabel}</FieldLabel>
-            {existing ? (
-              <Text style={{ fontWeight: '600' }}>
-                {view.vendors.find((v) => v.id === vendorId)?.name}
-              </Text>
-            ) : (
-              <>
-                {view.vendors.length > 6 ? (
-                  <TextInput
-                    accessibilityLabel={s.search}
-                    placeholder={s.search}
-                    placeholderTextColor={theme.color.textMuted}
-                    value={query}
-                    onChangeText={setQuery}
-                    style={{
-                      color: theme.color.text,
-                      fontSize: 16,
-                      paddingVertical: theme.spacing.sm,
-                      borderBottomWidth: 1,
-                      borderBottomColor: theme.color.border,
-                    }}
+      {/* The keyboard lifts the form, as on Add vehicle, so the order fields stay in view while
+          typing. The Save bar floats over the screen and stays outside. */}
+      <KeyboardAvoidingView style={{ flex: 1 }} behavior="padding">
+        <StatusScrollView
+          style={{ flex: 1 }}
+          keyboardShouldPersistTaps="handled"
+          keyboardDismissMode="on-drag"
+          contentContainerStyle={{ paddingBottom: clearance + 96 }}
+        >
+          <PlainHeader title={existing ? s.editOrder : s.orderTitle} />
+          <ScenicBody flush>
+            <StandardCard style={{ gap: theme.spacing.md }}>
+              <FieldLabel>{s.vendorLabel}</FieldLabel>
+              {existing ? (
+                <Text style={{ fontWeight: '600' }}>
+                  {view.vendors.find((v) => v.id === vendorId)?.name}
+                </Text>
+              ) : (
+                <>
+                  {view.vendors.length > 6 ? (
+                    <TextInput
+                      accessibilityLabel={s.search}
+                      placeholder={s.search}
+                      placeholderTextColor={theme.color.textMuted}
+                      value={query}
+                      onChangeText={setQuery}
+                      style={{
+                        color: theme.color.text,
+                        fontSize: 16,
+                        paddingVertical: theme.spacing.sm,
+                        borderBottomWidth: 1,
+                        borderBottomColor: theme.color.border,
+                      }}
+                    />
+                  ) : null}
+                  <ChipRow
+                    variant="brand"
+                    wrap
+                    value={vendorId}
+                    onChange={setVendorId}
+                    options={view.vendors
+                      .filter(
+                        (v) =>
+                          v.id === vendorId ||
+                          v.name.toLowerCase().includes(query.trim().toLowerCase()),
+                      )
+                      .map((v) => ({ value: v.id, label: v.name }))}
                   />
-                ) : null}
-                <ChipRow
-                  variant="brand"
-                  wrap
-                  value={vendorId}
-                  onChange={setVendorId}
-                  options={view.vendors
-                    .filter(
-                      (v) =>
-                        v.id === vendorId ||
-                        v.name.toLowerCase().includes(query.trim().toLowerCase()),
-                    )
-                    .map((v) => ({ value: v.id, label: v.name }))}
+                  {view.vendors.length === 0 && view.canManage ? (
+                    <View style={{ flexDirection: 'row' }}>
+                      <PillButton
+                        label={s.addVendor}
+                        icon="add"
+                        chevron={false}
+                        onPress={() => router.push(`/group/${id}/company-vendor-add`)}
+                      />
+                    </View>
+                  ) : null}
+                </>
+              )}
+            </StandardCard>
+            {rows.map((r) => (
+              <StandardCard key={r.key} style={{ gap: theme.spacing.md }}>
+                <VendorField
+                  label={s.itemName}
+                  value={r.name}
+                  onChange={(name) => patch(r.key, { name })}
+                  maxLength={120}
                 />
-                {view.vendors.length === 0 && view.canManage ? (
-                  <View style={{ flexDirection: 'row' }}>
-                    <PillButton
-                      label={s.addVendor}
-                      icon="add"
-                      chevron={false}
-                      onPress={() => router.push(`/group/${id}/company-vendor-add`)}
+                <View style={{ flexDirection: 'row', gap: theme.spacing.md }}>
+                  <View style={{ width: 96, gap: theme.spacing.sm }}>
+                    <FieldLabel>{s.itemQty}</FieldLabel>
+                    <TextInput
+                      accessibilityLabel={s.itemQty}
+                      value={r.qty}
+                      onChangeText={(qty) => patch(r.key, { qty: qty.replace(',', '.') })}
+                      keyboardType="decimal-pad"
+                      maxLength={13}
+                      style={{
+                        color: theme.color.text,
+                        fontSize: 16,
+                        paddingVertical: theme.spacing.sm,
+                        borderBottomWidth: 1,
+                        borderBottomColor:
+                          qtyThousandths(r.qty) === null
+                            ? theme.color.negative
+                            : theme.color.border,
+                      }}
                     />
                   </View>
-                ) : null}
-              </>
-            )}
-          </StandardCard>
-          {rows.map((r) => (
-            <StandardCard key={r.key} style={{ gap: theme.spacing.md }}>
-              <VendorField
-                label={s.itemName}
-                value={r.name}
-                onChange={(name) => patch(r.key, { name })}
-                maxLength={120}
-              />
-              <View style={{ flexDirection: 'row', gap: theme.spacing.md }}>
-                <View style={{ width: 96, gap: theme.spacing.sm }}>
-                  <FieldLabel>{s.itemQty}</FieldLabel>
-                  <TextInput
-                    accessibilityLabel={s.itemQty}
-                    value={r.qty}
-                    onChangeText={(qty) => patch(r.key, { qty: qty.replace(',', '.') })}
-                    keyboardType="decimal-pad"
-                    maxLength={13}
+                  <View style={{ flex: 1, gap: theme.spacing.sm }}>
+                    <FieldLabel>{s.itemPrice}</FieldLabel>
+                    <AmountField
+                      currency={view.currency as CurrencyCode}
+                      value={r.price}
+                      onChange={(price) => patch(r.key, { price })}
+                      size="compact"
+                    />
+                  </View>
+                </View>
+                <FieldLabel>{s.itemUnit}</FieldLabel>
+                <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: theme.spacing.sm }}>
+                  <SegmentedPills
+                    options={VENDOR_ORDER_UNITS.map((u) => ({ value: u, label: labels.unit[u]! }))}
+                    value={r.unit}
+                    onChange={(unit) => patch(r.key, { unit })}
+                  />
+                </View>
+                <View style={{ flexDirection: 'row', justifyContent: 'space-between' }}>
+                  <Text tabular tone="muted">
+                    {`${r.qty || '0'} × ${money(r.price)} =`}
+                  </Text>
+                  <Text tabular style={{ fontWeight: '700' }}>
+                    {money(orderLineTotal(r.qty, r.price))}
+                  </Text>
+                </View>
+                {rows.length > 1 ? (
+                  <Pressable
+                    hitSlop={2}
+                    accessibilityRole="button"
+                    accessibilityLabel={s.removeItem}
+                    onPress={() => setRows((x) => x.filter((y) => y.key !== r.key))}
                     style={{
-                      color: theme.color.text,
-                      fontSize: 16,
-                      paddingVertical: theme.spacing.sm,
-                      borderBottomWidth: 1,
-                      borderBottomColor:
-                        qtyThousandths(r.qty) === null ? theme.color.negative : theme.color.border,
+                      width: 40,
+                      height: 40,
+                      alignItems: 'center',
+                      justifyContent: 'center',
                     }}
-                  />
-                </View>
-                <View style={{ flex: 1, gap: theme.spacing.sm }}>
-                  <FieldLabel>{s.itemPrice}</FieldLabel>
-                  <AmountField
-                    currency={view.currency as CurrencyCode}
-                    value={r.price}
-                    onChange={(price) => patch(r.key, { price })}
-                    size="compact"
-                  />
-                </View>
-              </View>
-              <FieldLabel>{s.itemUnit}</FieldLabel>
-              <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: theme.spacing.sm }}>
-                <SegmentedPills
-                  options={VENDOR_ORDER_UNITS.map((u) => ({ value: u, label: labels.unit[u]! }))}
-                  value={r.unit}
-                  onChange={(unit) => patch(r.key, { unit })}
+                  >
+                    <Ionicons
+                      name="trash-outline"
+                      size={iconSize.md}
+                      color={theme.color.negative}
+                    />
+                  </Pressable>
+                ) : null}
+              </StandardCard>
+            ))}
+            {rows.length < 50 ? (
+              <View style={{ flexDirection: 'row' }}>
+                <PillButton
+                  label={s.addItem}
+                  icon="add"
+                  chevron={false}
+                  onPress={() => setRows((r) => [...r, blank()])}
                 />
               </View>
+            ) : null}
+            <StandardCard style={{ gap: theme.spacing.md }}>
+              <VendorDateField
+                label={s.expectedDelivery}
+                value={expectedOn}
+                onChange={setExpectedOn}
+                optional
+              />
+              <VendorField label={s.note} value={note} onChange={setNote} maxLength={500} />
+            </StandardCard>
+            <StandardCard style={{ gap: theme.spacing.sm }}>
               <View style={{ flexDirection: 'row', justifyContent: 'space-between' }}>
-                <Text tabular tone="muted">
-                  {`${r.qty || '0'} × ${money(r.price)} =`}
-                </Text>
-                <Text tabular style={{ fontWeight: '700' }}>
-                  {money(orderLineTotal(r.qty, r.price))}
+                <Text>{fill(s.orderTotalItems, { n: String(rows.length) })}</Text>
+                <Text tabular style={{ fontWeight: '800' }}>
+                  {money(orderTotal(items))}
                 </Text>
               </View>
-              {rows.length > 1 ? (
-                <Pressable
-                  hitSlop={2}
-                  accessibilityRole="button"
-                  accessibilityLabel={s.removeItem}
-                  onPress={() => setRows((x) => x.filter((y) => y.key !== r.key))}
-                  style={{ width: 40, height: 40, alignItems: 'center', justifyContent: 'center' }}
-                >
-                  <Ionicons name="trash-outline" size={iconSize.md} color={theme.color.negative} />
-                </Pressable>
-              ) : null}
-            </StandardCard>
-          ))}
-          {rows.length < 50 ? (
-            <View style={{ flexDirection: 'row' }}>
-              <PillButton
-                label={s.addItem}
-                icon="add"
-                chevron={false}
-                onPress={() => setRows((r) => [...r, blank()])}
-              />
-            </View>
-          ) : null}
-          <StandardCard style={{ gap: theme.spacing.md }}>
-            <VendorDateField
-              label={s.expectedDelivery}
-              value={expectedOn}
-              onChange={setExpectedOn}
-              optional
-            />
-            <VendorField label={s.note} value={note} onChange={setNote} maxLength={500} />
-          </StandardCard>
-          <StandardCard style={{ gap: theme.spacing.sm }}>
-            <View style={{ flexDirection: 'row', justifyContent: 'space-between' }}>
-              <Text>{fill(s.orderTotalItems, { n: String(rows.length) })}</Text>
-              <Text tabular style={{ fontWeight: '800' }}>
-                {money(orderTotal(items))}
+              <Text variant="caption" tone="muted">
+                {s.orderNotBill}
               </Text>
-            </View>
-            <Text variant="caption" tone="muted">
-              {s.orderNotBill}
-            </Text>
-          </StandardCard>
-        </ScenicBody>
-      </StatusScrollView>
+            </StandardCard>
+          </ScenicBody>
+        </StatusScrollView>
+      </KeyboardAvoidingView>
       <View
         style={{
           position: 'absolute',

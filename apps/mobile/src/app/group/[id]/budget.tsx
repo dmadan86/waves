@@ -6,7 +6,7 @@
 
 import { useState } from 'react';
 import { useLocalSearchParams } from 'expo-router';
-import { ScrollView } from 'react-native';
+import { KeyboardAvoidingView, ScrollView } from 'react-native';
 
 import {
   format as formatMoney,
@@ -83,75 +83,85 @@ function HouseholdBudgetScreen() {
   return (
     <Screen edges={[]}>
       <PlainHeader title={isTrip ? t.tripInsights.budget : t.household.budgetTitle} />
-      <ScrollView
-        contentContainerStyle={{
-          paddingHorizontal: theme.spacing.xl,
-          paddingBottom: clearance,
-          gap: theme.spacing.md,
-        }}
-        showsVerticalScrollIndicator={false}
-      >
-        <Card style={{ gap: theme.spacing.sm }}>
-          <Text variant="subheading">
-            {isTrip ? t.tripInsights.budget : t.household.budgetMonthly}
-          </Text>
-          <Text variant="caption" tone="muted">
-            {isTrip ? t.tripInsights.budgetHint : t.household.budgetHint}
-          </Text>
-          {isAdmin ? (
-            <>
-              <AmountField currency={currency as CurrencyCode} value={shown} onChange={setAmount} />
-              <Row style={{ gap: theme.spacing.sm }}>
-                <Button
-                  label={t.household.budgetSave}
-                  size="sm"
-                  disabled={setBudget.isPending || amount === null || amount <= 0n}
-                  onPress={() => void save(amount)}
-                />
-                {current !== null ? (
-                  <Button
-                    label={t.household.budgetClear}
-                    size="sm"
-                    variant="ghost"
-                    disabled={setBudget.isPending}
-                    onPress={() => void save(null)}
-                  />
-                ) : null}
-              </Row>
-            </>
-          ) : (
+      {/* The keyboard lifts the page, as on Add vehicle, so the budget amount stays in view while
+          typing. */}
+      <KeyboardAvoidingView style={{ flex: 1 }} behavior="padding">
+        <ScrollView
+          style={{ flex: 1 }}
+          keyboardDismissMode="on-drag"
+          contentContainerStyle={{
+            paddingHorizontal: theme.spacing.xl,
+            paddingBottom: clearance,
+            gap: theme.spacing.md,
+          }}
+          showsVerticalScrollIndicator={false}
+        >
+          <Card style={{ gap: theme.spacing.sm }}>
             <Text variant="subheading">
-              {current === null
-                ? t.household.noBudget
-                : formatMoney(coreMoney(current, currency as CurrencyCode), { locale })}
+              {isTrip ? t.tripInsights.budget : t.household.budgetMonthly}
             </Text>
-          )}
-          {current !== null && current > 0n ? (
-            <>
-              <ProgressBar progress={Math.min(1, Number((spent * 1000n) / current) / 1000)} />
-              <Text variant="caption" tone="muted">
-                {fill(isTrip ? t.tripInsights.budgetSpent : t.household.budgetSpent, {
-                  spent: formatMoney(coreMoney(spent, currency as CurrencyCode), { locale }),
-                  budget: formatMoney(coreMoney(current, currency as CurrencyCode), { locale }),
-                })}
+            <Text variant="caption" tone="muted">
+              {isTrip ? t.tripInsights.budgetHint : t.household.budgetHint}
+            </Text>
+            {isAdmin ? (
+              <>
+                <AmountField
+                  currency={currency as CurrencyCode}
+                  value={shown}
+                  onChange={setAmount}
+                />
+                <Row style={{ gap: theme.spacing.sm }}>
+                  <Button
+                    label={t.household.budgetSave}
+                    size="sm"
+                    disabled={setBudget.isPending || amount === null || amount <= 0n}
+                    onPress={() => void save(amount)}
+                  />
+                  {current !== null ? (
+                    <Button
+                      label={t.household.budgetClear}
+                      size="sm"
+                      variant="ghost"
+                      disabled={setBudget.isPending}
+                      onPress={() => void save(null)}
+                    />
+                  ) : null}
+                </Row>
+              </>
+            ) : (
+              <Text variant="subheading">
+                {current === null
+                  ? t.household.noBudget
+                  : formatMoney(coreMoney(current, currency as CurrencyCode), { locale })}
               </Text>
-            </>
-          ) : null}
-          {error ? (
-            <Text variant="caption" tone="negative">
-              {error}
-            </Text>
-          ) : null}
-        </Card>
-        {isTrip ? null : (
-          <CategoryBudgets
-            groupId={groupId}
-            currency={currency}
-            isAdmin={isAdmin}
-            expenses={thisMonth}
-          />
-        )}
-      </ScrollView>
+            )}
+            {current !== null && current > 0n ? (
+              <>
+                <ProgressBar progress={Math.min(1, Number((spent * 1000n) / current) / 1000)} />
+                <Text variant="caption" tone="muted">
+                  {fill(isTrip ? t.tripInsights.budgetSpent : t.household.budgetSpent, {
+                    spent: formatMoney(coreMoney(spent, currency as CurrencyCode), { locale }),
+                    budget: formatMoney(coreMoney(current, currency as CurrencyCode), { locale }),
+                  })}
+                </Text>
+              </>
+            ) : null}
+            {error ? (
+              <Text variant="caption" tone="negative">
+                {error}
+              </Text>
+            ) : null}
+          </Card>
+          {isTrip ? null : (
+            <CategoryBudgets
+              groupId={groupId}
+              currency={currency}
+              isAdmin={isAdmin}
+              expenses={thisMonth}
+            />
+          )}
+        </ScrollView>
+      </KeyboardAvoidingView>
     </Screen>
   );
 }
