@@ -83,7 +83,8 @@ async function wipe(): Promise<void> {
       apikey: ANON,
       'content-type': 'application/json',
     },
-    body: JSON.stringify({ reason: 'nightly demo reset' }),
+    // No reason: a reason is saved as "left" feedback, and this reset is not a person leaving.
+    body: JSON.stringify({}),
   });
   if (!res.ok) throw new Error(`account-delete ${res.status}: ${await res.text()}`);
 }
