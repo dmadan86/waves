@@ -8,8 +8,8 @@ import { execFileSync } from 'node:child_process';
 import { appendFileSync, readFileSync } from 'node:fs';
 import { pathToFileURL } from 'node:url';
 
-const gh = (path) =>
-  execFileSync('gh', ['api', path], { encoding: 'utf8', maxBuffer: 256 * 1024 * 1024 });
+const gh = (path, ...flags) =>
+  execFileSync('gh', ['api', path, ...flags], { encoding: 'utf8', maxBuffer: 256 * 1024 * 1024 });
 const repo = process.env.GITHUB_REPOSITORY;
 const platform = process.env.PLATFORM;
 const appRoot = new URL('..', import.meta.url);
@@ -18,7 +18,7 @@ const ignore = (JSON.parse(readFileSync(new URL('ota-runtimes.json', appRoot), '
 
 /** "fingerprint source ..." and "fingerprint runtime ..." lines of a job log, timestamps stripped. */
 export function parse(log) {
-  const lines = log.split('\n').map((l) => l.replace(/^\S+Z /, '').trim());
+  const lines = log.split('\n').map((l) => l.replace(/\x1b\[[0-9;]*m/g, '').replace(/^\S+Z /, '').trim());
   return {
     runtime: lines.find((l) => l.startsWith('fingerprint runtime '))?.split(' ')[2],
     sources: lines.filter((l) => l.startsWith('fingerprint source ') && !ignore.some((i) => l.includes(i))).sort(),
@@ -27,7 +27,8 @@ export function parse(log) {
 
 const jobs = (runId) => JSON.parse(gh(`repos/${repo}/actions/runs/${runId}/jobs?per_page=100`)).jobs;
 const exportJob = (js) => js.find((j) => j.name.includes(`export ${platform} (`));
-const logOf = (job) => gh(`repos/${repo}/actions/jobs/${job.id}/logs`);
+// Job logs carry ANSI colour codes; newer gh refuses to print them without this flag.
+const logOf = (job) => gh(`repos/${repo}/actions/jobs/${job.id}/logs`, '--allow-escape-sequences');
 
 function main() {
   const summary = (md) => process.env.GITHUB_STEP_SUMMARY && appendFileSync(process.env.GITHUB_STEP_SUMMARY, `${md}\n`);

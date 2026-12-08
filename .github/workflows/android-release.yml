@@ -165,7 +165,7 @@ jobs:
           for f in apps/mobile/android/app/build/outputs/bundle/release/app-release.aab \
                    apps/mobile/android/wear/build/outputs/bundle/release/wear-release.aab; do
             test -f "$f" || { echo "::error::missing $f"; exit 1; }
-            sha1=$(keytool -printcert -jarfile "$f" | sed -n 's/^ *SHA1: *//p' | head -n1)
+            sha1=$(keytool -printcert -jarfile "$f" | sed -n 's/^[[:space:]]*SHA1:[[:space:]]*//p' | head -n1)
             echo "$f signed by SHA1 $sha1"
             case "$sha1" in
               "$EXPECTED_UPLOAD_SHA1") ;;
