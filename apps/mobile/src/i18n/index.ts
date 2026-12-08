@@ -2587,6 +2587,7 @@ export interface UiStrings {
     bizLeave: string;
     bizLeaveHint: string;
     bizLeaveQuestion: string;
+    bizLeaveBody: string;
     bizDelete: string;
     bizDeleteQuestion: string;
     reportsToOwners: string;
@@ -6412,7 +6413,6 @@ export interface UiStrings {
     groupActions: string;
     dataSection: string;
     exitActions: string;
-    exitActionsMember: string;
     exitActionsHint: string;
     archiveHintShort: string;
     deleteHintShort: string;
@@ -12510,6 +12510,7 @@ const en: UiStrings = {
     bizLeave: 'Leave business',
     bizLeaveHint: 'You step out, the business carries on',
     bizLeaveQuestion: 'Leave this business?',
+    bizLeaveBody: 'Your past entries stay in the business history.',
     bizDelete: 'Delete business',
     bizDeleteQuestion: 'Delete this business?',
     reportsToOwners: 'Reports to the owners',
@@ -15985,7 +15986,6 @@ const en: UiStrings = {
     groupActions: 'Group actions',
     dataSection: 'Data',
     exitActions: 'Archive, leave or delete',
-    exitActionsMember: 'Archive or leave',
     exitActionsHint: 'Hide it, step out, or remove it',
     archiveHintShort: 'Hide from your list, can be unarchived',
     deleteHintShort: 'Permanently delete for everyone',
@@ -21840,6 +21840,7 @@ const ta: UiStrings = {
     bizLeave: 'வணிகத்திலிருந்து விலகு',
     bizLeaveHint: 'நீங்கள் மட்டும் விலகுவீர்கள், வணிகம் தொடரும்',
     bizLeaveQuestion: 'இந்த வணிகத்திலிருந்து விலகவா?',
+    bizLeaveBody: 'உங்கள் பழைய பதிவுகள் வணிக வரலாற்றில் இருக்கும்.',
     bizDelete: 'வணிகத்தை அழி',
     bizDeleteQuestion: 'இந்த வணிகத்தை அழிக்கவா?',
     reportsToOwners: 'உரிமையாளர்களிடம்',
@@ -25342,7 +25343,6 @@ const ta: UiStrings = {
     groupActions: 'குழு செயல்கள்',
     dataSection: 'தரவு',
     exitActions: 'காப்பகம், வெளியேறு அல்லது நீக்கு',
-    exitActionsMember: 'காப்பகம் அல்லது வெளியேறு',
     exitActionsHint: 'மறை, வெளியேறு அல்லது நீக்கு',
     archiveHintShort: 'உங்கள் பட்டியலில் இருந்து மறை, மீண்டும் கொண்டுவரலாம்',
     deleteHintShort: 'அனைவருக்கும் நிரந்தரமாக நீக்கு',
@@ -31213,6 +31213,7 @@ const hi: UiStrings = {
     bizLeave: 'बिज़नेस छोड़ें',
     bizLeaveHint: 'सिर्फ़ आप निकलते हैं, बिज़नेस चलता रहेगा',
     bizLeaveQuestion: 'यह बिज़नेस छोड़ें?',
+    bizLeaveBody: 'आपकी पुरानी एंट्री बिज़नेस के इतिहास में बनी रहेंगी।',
     bizDelete: 'बिज़नेस हटाएँ',
     bizDeleteQuestion: 'यह बिज़नेस हटाएँ?',
     reportsToOwners: 'मालिकों को रिपोर्ट',
@@ -34663,7 +34664,6 @@ const hi: UiStrings = {
     groupActions: 'ग्रुप कार्रवाइयाँ',
     dataSection: 'डेटा',
     exitActions: 'आर्काइव करें, छोड़ें या हटाएँ',
-    exitActionsMember: 'आर्काइव करें या छोड़ें',
     exitActionsHint: 'छिपाएँ, बाहर निकलें या हटाएँ',
     archiveHintShort: 'अपनी सूची से छिपाएँ, बाद में वापस ला सकते हैं',
     deleteHintShort: 'सबके लिए हमेशा के लिए हटाएँ',
@@ -40615,6 +40615,7 @@ const ar: UiStrings = {
     bizLeave: 'مغادرة المنشأة',
     bizLeaveHint: 'أنت وحدك تخرج، والمنشأة تستمر',
     bizLeaveQuestion: 'مغادرة هذه المنشأة؟',
+    bizLeaveBody: 'تبقى قيودك السابقة في سجل المنشأة.',
     bizDelete: 'حذف المنشأة',
     bizDeleteQuestion: 'حذف هذه المنشأة؟',
     reportsToOwners: 'يتبع المالكين',
@@ -44325,7 +44326,6 @@ const ar: UiStrings = {
     groupActions: 'إجراءات المجموعة',
     dataSection: 'البيانات',
     exitActions: 'أرشفة أو مغادرة أو حذف',
-    exitActionsMember: 'أرشفة أو مغادرة',
     exitActionsHint: 'إخفاء أو خروج أو إزالة',
     archiveHintShort: 'إخفاء من قائمتك، ويمكن إلغاء الأرشفة',
     deleteHintShort: 'حذف نهائي للجميع',

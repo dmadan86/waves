@@ -101,7 +101,8 @@ describe('leave() routing in group settings', () => {
 
   it('is the only place that leaves a group', () => {
     expect(SCREEN.match(/leaveGroup\.mutate/g)).toHaveLength(1);
-    expect(SCREEN.match(/void leave\(\)/g)).toHaveLength(1);
+    // The exit menu (admins) and the plain Leave row (members) both route through leave().
+    expect(SCREEN.match(/void leave\(\)/g)).toHaveLength(2);
   });
 });
 
