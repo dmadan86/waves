@@ -18,6 +18,7 @@ import { EmptyCard, ListCard } from '@/components/standard';
 
 import { RolePill } from '@/components/company/dashboard/parts';
 import { PersonAvatar } from '@/components/PersonAvatar';
+import { CompanyOwnersCard } from '@/components/company/CompanyOwnersCard';
 import { PersonCard, type PersonStatus } from '@/components/company/bar/PersonCard';
 import { OverflowMenu } from '@/components/OverflowMenu';
 import { TwoStepPeople } from '@/components/company/twoStep/TwoStepPeople';
@@ -452,6 +453,11 @@ export function CompanyPeople({
                     }
             }
           />
+        ) : null}
+
+        {/* An owner sees the owners in the list itself; a manager's view holds only their team. */}
+        {view.ready && !view.isOwner ? (
+          <CompanyOwnersCard groupId={groupId} myMemberId={view.me?.id} />
         ) : null}
 
         <OverflowMenu

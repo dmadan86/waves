@@ -2295,6 +2295,9 @@ export interface UiStrings {
     countsLine: string;
     teamLine: string;
     pillOwner: string;
+    /** Employee and manager views: the section listing the company owners, and the line under each name. */
+    ownersTitle: string;
+    ownersHint: string;
     statOwes: string;
     statPending: string;
     statPaidMonth: string;
@@ -12133,6 +12136,8 @@ const en: UiStrings = {
     countsLine: '{e} employees · {m} managers · {o} owners',
     teamLine: 'Your team · {employees}',
     pillOwner: 'Owner',
+    ownersTitle: 'Owners',
+    ownersHint: 'Runs the company: pay, roles and settings',
     statOwes: 'Business owes employees',
     statPending: '{n} pending payments',
     statPaidMonth: 'Total paid this month',
@@ -21389,6 +21394,8 @@ const ta: UiStrings = {
     countsLine: '{e} ஊழியர்கள் · {m} மேலாளர்கள் · {o} உரிமையாளர்கள்',
     teamLine: 'உங்கள் குழு · {employees}',
     pillOwner: 'உரிமையாளர்',
+    ownersTitle: 'உரிமையாளர்கள்',
+    ownersHint: 'நிறுவனத்தை நடத்துபவர்: சம்பளம், பங்குகள், அமைப்புகள்',
     statOwes: 'வணிகம் ஊழியர்களுக்கு தர வேண்டியது',
     statPending: '{n} நிலுவை கொடுப்பனவுகள்',
     statPaidMonth: 'இந்த மாதம் செலுத்தியது',
@@ -30695,6 +30702,8 @@ const hi: UiStrings = {
     countsLine: '{e} कर्मचारी · {m} मैनेजर · {o} मालिक',
     teamLine: 'आपकी टीम · {employees}',
     pillOwner: 'मालिक',
+    ownersTitle: 'मालिक',
+    ownersHint: 'कंपनी चलाते हैं: भुगतान, भूमिकाएँ और सेटिंग',
     statOwes: 'बिज़नेस पर कर्मचारियों का बकाया',
     statPending: '{n} लंबित भुगतान',
     statPaidMonth: 'इस महीने कुल भुगतान',
@@ -39986,6 +39995,8 @@ const ar: UiStrings = {
     countsLine: '{e} موظفين · {m} مديرين · {o} مالكين',
     teamLine: 'فريقك · {employees}',
     pillOwner: 'مالك',
+    ownersTitle: 'المالكون',
+    ownersHint: 'يدير الشركة: الأجور والأدوار والإعدادات',
     statOwes: 'المستحق للموظفين',
     statPending: '{n} مدفوعات معلقة',
     statPaidMonth: 'إجمالي المدفوع هذا الشهر',
