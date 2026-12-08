@@ -524,6 +524,9 @@ function GroupSettingsScreen() {
       // A different extension is a different object; drop the old one (best effort).
       if (old && old !== path) await removeImage('group-photos', old).catch(() => undefined);
       await group.refetch();
+      // The logo is the Branding sheet's only job: close it, so "Logo updated" (the
+      // page's status line) is read on the page instead of under the sheet's scrim.
+      setBrandingOpen(false);
       setStatus(t.company.logoSaved);
       return null;
     } catch (caught) {
