@@ -500,6 +500,9 @@ function GroupSettingsScreen() {
   // upload it would refuse; the result is an inline message, not a thrown error.
   const saveLogo = async (picked: PickedImage): Promise<string | null> => {
     try {
+      // A company still on its way to the server: the server does not know the
+      // caller is its admin yet, so its "no" would read as "only an admin".
+      if (await syncEngine.isGroupUnsynced(groupId)) return t.company.logoSyncing;
       if (!(await canUploadGroupPhoto(groupId))) return t.company.logoLocked;
       const old = group.data?.photo_path ?? null;
       const path = await uploadGroupPhoto({
@@ -1187,6 +1190,11 @@ function GroupSettingsScreen() {
               {status}
             </Text>
           ) : null}
+          {/* A company deletes from the header menu, and its actions card is
+              folded away under "More", so a refused delete is said up here. */}
+          {isCompany && deleteError !== null ? (
+            <Callout tone="negative">{deleteError}</Callout>
+          ) : null}
 
           {/* One card: the group (cover, name, members, when it began) and, under
               hairlines, everything about how it is set up, each as a circular
@@ -1791,7 +1799,9 @@ function GroupSettingsScreen() {
               {/* Why the group is still here, under the card rather than fading: a
                 refused delete leaves the screen looking exactly as it did. The
                 unsettled warning lives in the confirm dialog itself. */}
-              {deleteError !== null ? <Callout tone="negative">{deleteError}</Callout> : null}
+              {!isCompany && deleteError !== null ? (
+                <Callout tone="negative">{deleteError}</Callout>
+              ) : null}
             </View>
           ) : null}
         </View>
