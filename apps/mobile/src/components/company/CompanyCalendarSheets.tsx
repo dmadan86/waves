@@ -34,7 +34,7 @@ import {
 import { useCompanyEntries, useCompanyProjects, useCompanySuspended } from '@/data/companyEntries';
 import { todayIso } from '@/data/personal';
 import { displayName, isGhost } from '@/data/types';
-import { useStrings } from '@/i18n';
+import { plural, useStrings } from '@/i18n';
 import { leaveTypeLabel } from '@/lib/leaveTypeLabel';
 
 type Kind = 'holiday' | 'event' | 'leave-request' | 'leave-record' | 'dates';
@@ -580,7 +580,7 @@ function LeaveFormSheetInner({
   day,
   mode,
 }: Props & { day?: string; mode: 'request' | 'record' }) {
-  const { t } = useStrings();
+  const { t, locale } = useStrings();
   const access = useCalendarAccess(groupId);
   const view = useCompanyEntries(groupId);
   const cal = useCalendar(groupId);
@@ -648,7 +648,7 @@ function LeaveFormSheetInner({
       <Text variant="micro" tone="muted">
         {label}
       </Text>
-      <Text>{value}</Text>
+      <Text>{iso(value) ? showDate(value, locale) : value}</Text>
     </Pressable>
   );
   const rangeOk = iso(start) && iso(end) && end >= start;
@@ -673,7 +673,14 @@ function LeaveFormSheetInner({
               ? t.calendar.errOverlap
               : check && !check.ok
                 ? t.calendar.leaveOverBalance
-                    .replace('{n}', daysText(Math.max(0, check.available)))
+                    .replace(
+                      '{n}',
+                      plural(
+                        locale,
+                        Math.round(Math.max(0, check.available) * 100) / 100,
+                        t.calendar.leaveDayCount,
+                      ),
+                    )
                     .replace('{type}', leaveTypeLabel(check.type.name, t))
                 : null;
   return (
@@ -730,10 +737,14 @@ function LeaveFormSheetInner({
           onPress={() => setHalf(!half)}
           style={{ minHeight: 44, justifyContent: 'center' }}
         >
-          <Text>
-            {t.calendar.halfDay}
-            {half ? ' ✓' : ''}
-          </Text>
+          <Row style={{ alignItems: 'center', gap: theme.spacing.sm }}>
+            <Ionicons
+              name={half ? 'checkbox' : 'square-outline'}
+              size={iconSize.md}
+              color={half ? theme.color.brand : theme.color.textMuted}
+            />
+            <Text>{t.calendar.halfDay}</Text>
+          </Row>
         </Pressable>
       ) : null}
       <Text variant="caption" tone="muted">
@@ -766,7 +777,10 @@ function LeaveFormSheetInner({
       </View>
       {count > 0 ? (
         <Text variant="caption" tone="muted">
-          {t.calendar.leaveDaysSelected.replace('{n}', daysText(count))}
+          {t.calendar.leaveDaysSelected.replace(
+            '{n}',
+            plural(locale, Math.round(count * 100) / 100, t.calendar.leaveDayCount),
+          )}
           {check && check.ok
             ? ` · ${t.calendar.leaveAfter.replace('{n}', daysText(check.available - check.days))}`
             : ''}
@@ -834,7 +848,9 @@ function LeaveDecisionSheetInner({
         </View>
       ) : null}
       <Text>
-        {showDate(leave.startDay, locale)} – {showDate(leave.endDay, locale)}
+        {leave.startDay === leave.endDay
+          ? showDate(leave.startDay, locale)
+          : `${showDate(leave.startDay, locale)} – ${showDate(leave.endDay, locale)}`}
       </Text>
       <Text>
         {typeName ??
@@ -844,12 +860,19 @@ function LeaveDecisionSheetInner({
               ? t.calendar.leaveSick
               : t.calendar.leaveOther)}
         {leave.halfDay ? ` · ${t.calendar.halfDay}` : ''}
-        {` · ${t.calendar.leaveDaysSelected.replace('{n}', daysText(leaveDays(leave)))}`}
+        {` · ${plural(locale, Math.round(leaveDays(leave) * 100) / 100, t.calendar.leaveDayCount)}`}
       </Text>
       {blocked && check ? (
         <Callout tone="negative">
           {t.calendar.leaveCannotApprove
-            .replace('{n}', daysText(Math.max(0, check.available)))
+            .replace(
+              '{n}',
+              plural(
+                locale,
+                Math.round(Math.max(0, check.available) * 100) / 100,
+                t.calendar.leaveDayCount,
+              ),
+            )
             .replace('{type}', leaveTypeLabel(check.type.name, t))}
         </Callout>
       ) : null}

@@ -10,7 +10,7 @@ import { iconSize, Text, useTheme } from '@waves/ui';
 
 import { StandardCard } from '@/components/standard';
 import { daysText, useLeaveBalances } from '@/data/companyLeave';
-import { useStrings } from '@/i18n';
+import { plural, useStrings } from '@/i18n';
 import { leaveTypeLabel } from '@/lib/leaveTypeLabel';
 
 export function LeaveBalanceCard({
@@ -21,7 +21,7 @@ export function LeaveBalanceCard({
   memberId: string | null;
 }) {
   const theme = useTheme();
-  const { t } = useStrings();
+  const { t, locale } = useStrings();
   const rows = useLeaveBalances(groupId, memberId);
   if (rows.length === 0) return null;
   return (
@@ -77,7 +77,10 @@ export function LeaveBalanceCard({
                   color: negative ? theme.color.negative : theme.color.brand,
                 }}
               >
-                {t.calendar.leaveDaysAvailable.replace('{n}', daysText(balance.balance))}
+                {t.calendar.leaveDaysAvailable.replace(
+                  '{n}',
+                  plural(locale, Math.round(balance.balance * 100) / 100, t.calendar.leaveDayCount),
+                )}
               </Text>
             </View>
           </View>

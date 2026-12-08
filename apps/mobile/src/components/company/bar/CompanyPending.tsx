@@ -19,7 +19,7 @@ import { usePendingVendorBills } from '@/data/companyVendors';
 import { useUnpaidBills } from '@/data/companyDocuments';
 import { useWorkdayCounts } from '@/data/companyWorkday';
 import { displayName } from '@/data/types';
-import { fill, useStrings } from '@/i18n';
+import { fill, plural, useStrings } from '@/i18n';
 import { router } from '@/lib/navigation';
 import { showDate } from '@/lib/expenseDay';
 import { awaitingApprovals } from '@/lib/companyPending';
@@ -59,7 +59,7 @@ export function CompanyPending({ groupId }: { groupId: string }) {
       {leaveRequests.length > 0 ? (
         <>
           <SectionHeader
-            title={t.calendar.pendingLeaveTitle.replace('{n}', String(leaveRequests.length))}
+            title={plural(locale, leaveRequests.length, t.calendar.pendingLeaveTitle)}
           />
           <StandardCard>
             {leaveRequests.map((leave, index) => {
@@ -81,7 +81,7 @@ export function CompanyPending({ groupId }: { groupId: string }) {
                     title={
                       member ? displayName(member, null, null, t.misc.someone) : t.misc.someone
                     }
-                    subtitle={`${showDate(leave.startDay, locale)} – ${showDate(leave.endDay, locale)} · ${kind}${leave.halfDay ? ` · ${t.calendar.halfDay}` : ''}`}
+                    subtitle={`${leave.startDay === leave.endDay ? showDate(leave.startDay, locale) : `${showDate(leave.startDay, locale)} – ${showDate(leave.endDay, locale)}`} · ${kind}${leave.halfDay ? ` · ${t.calendar.halfDay}` : ''}`}
                     onPress={() => setSelectedLeave(leave)}
                     divider={index < leaveRequests.length - 1}
                   />

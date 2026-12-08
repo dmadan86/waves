@@ -335,6 +335,8 @@ export interface UiStrings {
     leaveTypeNone: string;
     leaveLeft: string;
     leaveAfter: string;
+    /** A count of leave days, "1 day" / "2.5 days": the {n} in the lines below. */
+    leaveDayCount: PluralForms;
     leaveDaysSelected: string;
     leaveDaysAvailable: string;
     leaveBalances: string;
@@ -347,7 +349,7 @@ export interface UiStrings {
     wageRuleNote: string;
     holidayOnDay: string;
     leaveOnDay: string;
-    pendingLeaveTitle: string;
+    pendingLeaveTitle: PluralForms;
     suspendedNote: string;
   };
   greeting: string;
@@ -10241,20 +10243,24 @@ const en: UiStrings = {
     leaveTypeNone: 'Other (not counted)',
     leaveLeft: '{n} left',
     leaveAfter: '{n} left after this',
-    leaveDaysSelected: '{n} days selected',
-    leaveDaysAvailable: '{n} days available',
+    leaveDayCount: { one: '{n} day', other: '{n} days' },
+    leaveDaysSelected: '{n} selected',
+    leaveDaysAvailable: '{n} available',
     leaveBalances: 'Leave balance',
     leaveEarned: 'Earned',
     leaveTaken: 'Taken',
     leaveRequested: 'Requested',
     upcomingTimeOff: 'Upcoming time off',
-    leaveOverBalance: 'Only {n} days left in {type}. This request is longer.',
-    leaveCannotApprove: 'Cannot approve: only {n} days left in {type}.',
+    leaveOverBalance: 'Only {n} left in {type}. This request is longer.',
+    leaveCannotApprove: 'Cannot approve: only {n} left in {type}.',
     wageRuleNote:
       'Wage days follow attendance. Holidays count as paid days when Paid holidays is on; approved leave counts as absent unless paid leave is on.',
     holidayOnDay: 'Holiday: {name}',
     leaveOnDay: 'On leave',
-    pendingLeaveTitle: '{n} leave request(s) to decide',
+    pendingLeaveTitle: {
+      one: '{n} leave request to decide',
+      other: '{n} leave requests to decide',
+    },
     suspendedNote: 'This business is paused. The calendar is read-only.',
   },
   greeting: 'Hello',
@@ -19499,20 +19505,24 @@ const ta: UiStrings = {
     leaveTypeNone: 'பிற (கணக்கில் இல்லை)',
     leaveLeft: '{n} மீதம்',
     leaveAfter: 'இதற்குப் பின் {n} மீதம்',
-    leaveDaysSelected: '{n} நாட்கள் தேர்வு',
-    leaveDaysAvailable: '{n} நாட்கள் உள்ளன',
+    leaveDayCount: { one: '{n} நாள்', other: '{n} நாட்கள்' },
+    leaveDaysSelected: '{n} தேர்வு',
+    leaveDaysAvailable: '{n} உள்ளன',
     leaveBalances: 'விடுப்பு இருப்பு',
     leaveEarned: 'பெற்றது',
     leaveTaken: 'எடுத்தது',
     leaveRequested: 'கோரியது',
     upcomingTimeOff: 'வரவிருக்கும் விடுப்பு',
-    leaveOverBalance: '{type} இல் {n} நாட்கள் மட்டுமே உள்ளன. இந்தக் கோரிக்கை நீளமானது.',
-    leaveCannotApprove: 'ஏற்க முடியாது: {type} இல் {n} நாட்கள் மட்டுமே உள்ளன.',
+    leaveOverBalance: '{type} இல் {n} மட்டுமே உள்ளன. இந்தக் கோரிக்கை நீளமானது.',
+    leaveCannotApprove: 'ஏற்க முடியாது: {type} இல் {n} மட்டுமே உள்ளன.',
     wageRuleNote:
       'ஊதிய நாட்கள் வருகையைப் பொறுத்தது. ஊதியத்துடன் விடுமுறை இயக்கப்பட்டால் விடுமுறை நாட்களுக்கு ஊதியம் உண்டு; ஊதிய விடுப்பு இயக்கப்படாவிட்டால் ஒப்புதல் பெற்ற விடுப்பு வராத நாளாகக் கணக்கிடப்படும்.',
     holidayOnDay: 'விடுமுறை: {name}',
     leaveOnDay: 'விடுப்பில்',
-    pendingLeaveTitle: 'முடிவெடுக்க {n} விடுப்புக் கோரிக்கைகள்',
+    pendingLeaveTitle: {
+      one: 'முடிவெடுக்க {n} விடுப்புக் கோரிக்கை',
+      other: 'முடிவெடுக்க {n} விடுப்புக் கோரிக்கைகள்',
+    },
     suspendedNote: 'இந்த வணிகம் தற்காலிகமாக நிறுத்தப்பட்டுள்ளது. நாட்காட்டியை மட்டும் பார்க்கலாம்.',
   },
   greeting: 'வணக்கம்',
@@ -28828,20 +28838,21 @@ const hi: UiStrings = {
     leaveTypeNone: 'अन्य (गिनी नहीं जाती)',
     leaveLeft: '{n} बाकी',
     leaveAfter: 'इसके बाद {n} बाकी',
-    leaveDaysSelected: '{n} दिन चुने',
-    leaveDaysAvailable: '{n} दिन उपलब्ध',
+    leaveDayCount: { one: '{n} दिन', other: '{n} दिन' },
+    leaveDaysSelected: '{n} चुने',
+    leaveDaysAvailable: '{n} उपलब्ध',
     leaveBalances: 'छुट्टी बैलेंस',
     leaveEarned: 'मिली',
     leaveTaken: 'ली गई',
     leaveRequested: 'माँगी गई',
     upcomingTimeOff: 'आने वाली छुट्टी',
-    leaveOverBalance: '{type} में केवल {n} दिन बचे हैं। यह अनुरोध लंबा है।',
-    leaveCannotApprove: 'मंज़ूर नहीं हो सकता: {type} में केवल {n} दिन बचे हैं।',
+    leaveOverBalance: '{type} में केवल {n} बचे हैं। यह अनुरोध लंबा है।',
+    leaveCannotApprove: 'मंज़ूर नहीं हो सकता: {type} में केवल {n} बचे हैं।',
     wageRuleNote:
       'वेतन के दिन उपस्थिति के अनुसार हैं। सवेतन अवकाश चालू होने पर अवकाश के दिन सवेतन हैं; सवेतन छुट्टी चालू न होने पर स्वीकृत छुट्टी अनुपस्थिति मानी जाती है।',
     holidayOnDay: 'अवकाश: {name}',
     leaveOnDay: 'छुट्टी पर',
-    pendingLeaveTitle: 'निर्णय के लिए {n} छुट्टी अनुरोध',
+    pendingLeaveTitle: { one: 'निर्णय के लिए {n} छुट्टी अनुरोध', other: 'निर्णय के लिए {n} छुट्टी अनुरोध' },
     suspendedNote: 'यह बिज़नेस रुका हुआ है। कैलेंडर केवल पढ़ने के लिए है।',
   },
   greeting: 'नमस्ते',
@@ -37972,20 +37983,31 @@ const ar: UiStrings = {
     leaveTypeNone: 'أخرى (غير محسوبة)',
     leaveLeft: 'متبقّي {n}',
     leaveAfter: 'يتبقى {n} بعد هذا',
-    leaveDaysSelected: '{n} أيام محددة',
-    leaveDaysAvailable: '{n} أيام متاحة',
+    leaveDayCount: {
+      zero: '{n} يوم',
+      one: 'يوم واحد',
+      two: 'يومان',
+      few: '{n} أيام',
+      many: '{n} يومًا',
+      other: '{n} يوم',
+    },
+    leaveDaysSelected: '{n} محددة',
+    leaveDaysAvailable: '{n} متاحة',
     leaveBalances: 'رصيد الإجازات',
     leaveEarned: 'المكتسب',
     leaveTaken: 'المأخوذ',
     leaveRequested: 'المطلوب',
     upcomingTimeOff: 'الإجازات القادمة',
-    leaveOverBalance: 'المتبقي {n} أيام فقط في {type}. هذا الطلب أطول.',
-    leaveCannotApprove: 'لا يمكن القبول: المتبقي {n} أيام فقط في {type}.',
+    leaveOverBalance: 'المتبقي {n} فقط في {type}. هذا الطلب أطول.',
+    leaveCannotApprove: 'لا يمكن القبول: المتبقي {n} فقط في {type}.',
     wageRuleNote:
       'تتبع أيام الأجر الحضور. تُحتسب العطلات أياماً مدفوعة عند تفعيل العطلات المدفوعة؛ وتُحسب الإجازة الموافق عليها غياباً ما لم تُفعّل الإجازة المدفوعة.',
     holidayOnDay: 'عطلة: {name}',
     leaveOnDay: 'في إجازة',
-    pendingLeaveTitle: '{n} طلب إجازة بانتظار القرار',
+    pendingLeaveTitle: {
+      one: '{n} طلب إجازة بانتظار القرار',
+      other: '{n} طلب إجازة بانتظار القرار',
+    },
     suspendedNote: 'هذه المنشأة متوقفة مؤقتاً. التقويم للقراءة فقط.',
   },
   greeting: 'أهلاً',
