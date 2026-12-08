@@ -6398,6 +6398,8 @@ export interface UiStrings {
     leaveBody: string;
     /** Leaving a group in which you are the only member. */
     leaveLastOwner: string;
+    /** Leaving while this phone still holds changes for the group the server has not taken yet. */
+    leaveUnsent: string;
     leaveLastBody: string;
     settleFirstBalance: string;
     leaveAnyway: string;
@@ -15894,6 +15896,8 @@ const en: UiStrings = {
     leaveBody: 'Your past expenses stay in the group history.',
     leaveLastOwner:
       'You are the only owner. Make someone else an owner first, so your team is not left without one.',
+    leaveUnsent:
+      'This group has changes that have not synced yet. Connect to the internet, let them sync, then leave.',
     leaveLastBody:
       'You are the only member. If you leave, nobody is left in this group and its history can no longer be opened.',
     settleFirstBalance: 'Your balance',
@@ -25180,6 +25184,8 @@ const ta: UiStrings = {
     leaveBody: 'உங்கள் பழைய செலவுகள் குழு வரலாற்றில் இருக்கும்.',
     leaveLastOwner:
       'நீங்கள் மட்டுமே உரிமையாளர். முதலில் வேறு ஒருவரை உரிமையாளராக்குங்கள், அப்போதுதான் உங்கள் குழு உரிமையாளர் இல்லாமல் இருக்காது.',
+    leaveUnsent:
+      'இந்தக் குழுவில் இன்னும் ஒத்திசைக்கப்படாத மாற்றங்கள் உள்ளன. இணையத்துடன் இணைந்து, அவை ஒத்திசைந்த பிறகு விலகுங்கள்.',
     leaveLastBody:
       'இந்தக் குழுவில் நீங்கள் மட்டுமே உறுப்பினர். நீங்கள் விலகினால் யாரும் இருக்க மாட்டார்கள், வரலாற்றையும் திறக்க முடியாது.',
     settleFirstBalance: 'உங்கள் இருப்பு',
@@ -34430,6 +34436,7 @@ const hi: UiStrings = {
     leaveQuestion: 'यह ग्रुप छोड़ें?',
     leaveBody: 'आपके पुराने खर्च ग्रुप के इतिहास में बने रहेंगे।',
     leaveLastOwner: 'आप अकेले मालिक हैं। पहले किसी और को मालिक बनाएँ, ताकि आपकी टीम बिना मालिक के न रहे।',
+    leaveUnsent: 'इस ग्रुप में कुछ बदलाव अभी सिंक नहीं हुए हैं। इंटरनेट से जुड़ें, उन्हें सिंक होने दें, फिर ग्रुप छोड़ें।',
     leaveLastBody: 'इस ग्रुप में सिर्फ़ आप हैं। आप छोड़ेंगे तो कोई नहीं बचेगा और इसका इतिहास फिर खुल नहीं पाएगा।',
     settleFirstBalance: 'आपका बकाया',
     leaveAnyway: 'फिर भी छोड़ें',
@@ -44004,6 +44011,8 @@ const ar: UiStrings = {
     leaveQuestion: 'مغادرة هذه المجموعة؟',
     leaveBody: 'تبقى مصروفاتك السابقة في سجل المجموعة.',
     leaveLastOwner: 'أنت المالك الوحيد. اجعل شخصًا آخر مالكًا أولًا حتى لا يبقى فريقك بلا مالك.',
+    leaveUnsent:
+      'في هذه المجموعة تغييرات لم تتم مزامنتها بعد. اتصل بالإنترنت ودعها تتم مزامنتها، ثم غادر.',
     leaveLastBody:
       'أنت العضو الوحيد في هذه المجموعة. إذا غادرت فلن يبقى أحد ولن يمكن فتح سجلها بعد ذلك.',
     settleFirstBalance: 'رصيدك',
