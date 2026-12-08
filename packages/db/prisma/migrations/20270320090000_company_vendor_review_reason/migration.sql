@@ -272,3 +272,6 @@ END
 $$;
 
 REVOKE ALL ON FUNCTION public.waves_company_notify_trigger() FROM PUBLIC, anon, authenticated;
+
+REVOKE ALL ON FUNCTION public.waves_company_vendor_entry_review(uuid,text,text,integer) FROM PUBLIC,anon;
+GRANT EXECUTE ON FUNCTION public.waves_company_vendor_entry_review(uuid,text,text,integer) TO authenticated,service_role;
