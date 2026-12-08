@@ -2941,6 +2941,7 @@ export interface UiStrings {
     changeLogo: string;
     logoLater: string;
     logoLocked: string;
+    logoSyncing: string;
     logoErrEmpty: string;
     logoErrInvalid: string;
     logoErrNotHttps: string;
@@ -12780,6 +12781,7 @@ const en: UiStrings = {
     changeLogo: 'Change company logo',
     logoLater: 'Could not add the logo. Add it from company settings.',
     logoLocked: 'Only an admin can change the logo.',
+    logoSyncing: 'Your company is still syncing. Try the logo again in a moment.',
     logoErrEmpty: 'Paste a link first.',
     logoErrInvalid: 'That does not look like a link.',
     logoErrNotHttps: 'The link must start with https://',
@@ -22032,6 +22034,7 @@ const ta: UiStrings = {
     changeLogo: 'நிறுவன லோகோவை மாற்று',
     logoLater: 'லோகோவைச் சேர்க்க முடியவில்லை. நிறுவன அமைப்புகளில் சேர்க்கவும்.',
     logoLocked: 'நிர்வாகி மட்டுமே லோகோவை மாற்ற முடியும்.',
+    logoSyncing: 'உங்கள் நிறுவனம் இன்னும் ஒத்திசைகிறது. சிறிது நேரத்தில் லோகோவை மீண்டும் முயலுங்கள்.',
     logoErrEmpty: 'முதலில் இணைப்பை ஒட்டவும்.',
     logoErrInvalid: 'இது இணைப்பாகத் தெரியவில்லை.',
     logoErrNotHttps: 'இணைப்பு https:// உடன் தொடங்க வேண்டும்.',
@@ -31326,6 +31329,7 @@ const hi: UiStrings = {
     changeLogo: 'कंपनी का लोगो बदलें',
     logoLater: 'लोगो नहीं जुड़ सका। कंपनी सेटिंग्स से जोड़ें।',
     logoLocked: 'लोगो सिर्फ़ एडमिन बदल सकता है।',
+    logoSyncing: 'आपकी कंपनी अभी सिंक हो रही है। थोड़ी देर में लोगो फिर से आज़माएँ।',
     logoErrEmpty: 'पहले लिंक पेस्ट करें।',
     logoErrInvalid: 'यह लिंक जैसा नहीं दिखता।',
     logoErrNotHttps: 'लिंक https:// से शुरू होना चाहिए।',
@@ -40645,6 +40649,7 @@ const ar: UiStrings = {
     changeLogo: 'تغيير شعار الشركة',
     logoLater: 'تعذّرت إضافة الشعار. أضفه من إعدادات الشركة.',
     logoLocked: 'المشرف فقط يستطيع تغيير الشعار.',
+    logoSyncing: 'لا تزال شركتك قيد المزامنة. جرّب الشعار مرة أخرى بعد قليل.',
     logoErrEmpty: 'الصق رابطًا أولًا.',
     logoErrInvalid: 'لا يبدو هذا رابطًا.',
     logoErrNotHttps: 'يجب أن يبدأ الرابط بـ https://',

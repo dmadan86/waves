@@ -228,6 +228,26 @@ function describeRejections(queue: readonly QueuedMutation[]): RejectedMutation[
   }));
 }
 
+/**
+ * A group that exists only on this phone: its `group.create` is still in the
+ * queue (waiting, retrying or refused) and the server has never sent its row.
+ *
+ * Such a group is drawn from the queue overlay alone, so the server knows
+ * nothing about it: it cannot be deleted there, and the caller is not its admin
+ * there yet. Screens use this to say "still syncing" instead of passing on the
+ * server's answer for a group it has never seen.
+ */
+export function isUnsyncedGroup(
+  mirror: MirrorState,
+  queue: readonly QueuedMutation[],
+  groupId: string,
+): boolean {
+  if (!groupId) return false;
+  // A server row means the create landed, whatever is still queued behind it.
+  if (mirror.tables[SyncTable.Groups]?.[groupId]) return false;
+  return queue.some((item) => item.kind === MutationKind.GroupCreate && item.groupId === groupId);
+}
+
 /** How long a quietly retried refusal (a rate limit) waits before the next send. */
 const QUIET_RETRY_MS = 30_000;
 
@@ -531,6 +551,42 @@ export class SyncEngine {
     await this.flushing;
     await this.loadingDeferred;
     await this.dropGroup(groupId);
+  }
+
+  /**
+   * Whether a group exists only on this phone (see `isUnsyncedGroup`), asked
+   * after any flush on the wire has landed: it may be carrying the create.
+   */
+  async isGroupUnsynced(groupId: string): Promise<boolean> {
+    await this.flushing;
+    await this.loadingDeferred;
+    if (!this.state.hydrated) await this.hydrate();
+    return isUnsyncedGroup(this.state.mirror, this.state.queue, groupId);
+  }
+
+  /**
+   * Delete a group that never reached the server (see `isUnsyncedGroup`).
+   *
+   * The server has nothing to delete, so its answer would be "no such group".
+   * What the person means is "make it go away", and the only copy is the queue:
+   * drop the queued create and everything queued for the group (each through
+   * `discard`, so a draft waiting on one of its expenses goes back to the
+   * inbox), then the group's rows. Resolves false, touching nothing, when the
+   * server has the group after all; the caller then deletes it there.
+   *
+   * Waits for a flush on the wire first: it may be carrying the create, and its
+   * answer decides which kind of delete this is.
+   */
+  async forgetUnsyncedGroup(groupId: string): Promise<boolean> {
+    if (!(await this.isGroupUnsynced(groupId))) return false;
+    const queue = this.state.queue
+      .filter((item) => item.groupId === groupId)
+      .reduce((rest, item) => discardMutation(rest, item.clientMutationId), this.state.queue);
+    // Out of the live queue before any await, so a flush starting now cannot send the create.
+    this.set({ queue, rejected: describeRejections(queue) });
+    await this.dropGroup(groupId);
+    this.set({ rejected: describeRejections(this.state.queue) });
+    return true;
   }
 
   /** Flush before a membership change and report whether that group's queue drained. */
