@@ -16,16 +16,16 @@ const current = JSON.parse(readFileSync(join(root, 'app.json'), 'utf8')).expo
   .runtimeVersion as string;
 
 describe('ota-runtimes.json', () => {
-  it('lists the current runtime unpinned', () => {
+  it('lists the current runtime', () => {
     expect(config[current]).toBeDefined();
-    for (const p of Object.values(config[current].platforms)) expect(p.pin).toBeUndefined();
   });
 
   it.each(Object.entries(config))('%s is well formed', (name, rt) => {
     expect(name).toMatch(/^native-\d+$/);
     for (const [platform, { pin }] of Object.entries(rt.platforms)) {
       expect(['android', 'ios']).toContain(platform);
-      if (name !== current) {
+      // The current runtime is pinned only once main has native changes the store build lacks.
+      if (name !== current || pin) {
         expect(pin).toMatch(/^ota-pin\/[\w.-]+$/);
         expect(rt.paths?.length).toBeGreaterThan(0);
       }
