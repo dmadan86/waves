@@ -25,6 +25,15 @@ jobs:
           cache: pnpm
       - run: pnpm install --frozen-lockfile
       - run: pnpm coverage:watches
+      - uses: codecov/codecov-action@303a32d7a59b442fa8d48b6a1cc6825c09c847a5 # v7.1.1
+        if: ${{ !cancelled() }}
+        with:
+          token: ${{ secrets.CODECOV_TOKEN }}
+          files: apps/mobile/coverage-watches/lcov.info
+          disable_search: true
+          flags: watches
+          name: watches
+          fail_ci_if_error: false
       - uses: actions/upload-artifact@v7.0.2
         if: ${{ !cancelled() }}
         with:
