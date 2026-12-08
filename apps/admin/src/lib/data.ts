@@ -1069,7 +1069,7 @@ export const aiCost = (days = 30) => call<AiCostRow>('waves_admin_ai_cost', { p_
  * Sign-ins, and the one panel allowed to fail on its own.
  *
  * It is the only aggregate that reads outside `public` — Supabase owns
- * `auth.audit_log_entries` and grants it to nobody by default — so it is the
+ * `auth.sessions` and may grant it to nobody — so it is the
  * one with a way to be unavailable that says nothing about the business. It
  * took the whole dashboard down once: `permission denied for table
  * audit_log_entries` reached the browser as "A server error occurred", with

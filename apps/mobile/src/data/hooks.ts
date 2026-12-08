@@ -2625,15 +2625,40 @@ export function useLeaveGroup(groupId: string, onLeft?: () => void) {
  * syncs to every member and the mirror
  * filters hide it; on this device we forget it at once (like leave) so it drops
  * from the list before the pull round-trips, then flush to fetch the tombstone.
+ *
+ * A group whose create never reached the server (still queued, retrying or
+ * refused) has nothing there to delete: the server would answer "no such
+ * group". Deleting it means dropping the queued create and the group's rows on
+ * this phone, which is what the person asked for.
  */
 export function useDeleteGroup(groupId: string, onDeleted?: () => void) {
   const queryClient = useQueryClient();
   const { forgetGroup } = useSync();
   return useMutation({
-    mutationFn: () => (isDemoGroupId(groupId) ? rejectDemoWrite<void>() : deleteGroup(groupId)),
-    onSuccess: () => {
+    mutationFn: async (): Promise<'local' | 'server'> => {
+      if (isDemoGroupId(groupId)) return rejectDemoWrite<'local'>();
+      if (await syncEngine.isGroupUnsynced(groupId)) return 'local';
+      await deleteGroup(groupId);
+      return 'server';
+    },
+    onSuccess: (where) => {
       // Hook callbacks run before mutate-level onSuccess, which is too late for navigation.
+      // Leave first: forgetting the group makes these screens render it as missing.
       onDeleted?.();
+      if (where === 'local') {
+        void syncEngine
+          .forgetUnsyncedGroup(groupId)
+          .then(async (forgot) => {
+            // The create landed between the check and now: the group is on the server, so delete it there.
+            if (!forgot) {
+              await deleteGroup(groupId);
+              await forgetGroup(groupId);
+            }
+          })
+          .catch((error: unknown) => reportHandled(error, 'deleteGroup.unsynced'))
+          .then(() => invalidateGroup(queryClient, groupId));
+        return;
+      }
       void forgetGroup(groupId).then(() => invalidateGroup(queryClient, groupId));
     },
   });
