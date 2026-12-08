@@ -47,10 +47,10 @@ export default async function VoiceAttemptsPage({
         }
       />
 
-      <h2 className="section">Last 30 days, all voice requests</h2>
+      <h2 className="section">Last 30 days, Voice assistant requests</h2>
       <div className="cols-3">
         <Tile label="Requests" value={sum(total)} />
-        <Tile label="Failure rate" value={failRate(total)} sub="anything but ok" />
+        <Tile label="Not understood" value={failRate(total)} sub="anything but ok" />
         <Tile label="Errors" value={total.error ?? 0} sub="upstream or other failure" />
       </div>
       <Card bare>
@@ -64,7 +64,7 @@ export default async function VoiceAttemptsPage({
                 {OUTCOMES.map((k) => (
                   <th key={k}>{k}</th>
                 ))}
-                <th>Failed</th>
+                <th>Not understood</th>
               </tr>
             </thead>
             <tbody>
@@ -81,6 +81,10 @@ export default async function VoiceAttemptsPage({
           </table>
         )}
       </Card>
+      <p className="small muted">
+        Counts hold no user id, so they include test accounts. A bare clarifying question counts as
+        ok.
+      </p>
 
       <Lede>
         These are raw speech transcripts, so they can name people, amounts and places. They are read

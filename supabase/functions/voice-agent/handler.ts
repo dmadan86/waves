@@ -200,11 +200,14 @@ export interface Deps {
 
 export type VoiceOutcome = 'ok' | 'no_items' | 'empty_transcript' | 'error';
 
-/** ios / android from the app's header, else the HTTP client's user agent; else 'unknown'. */
+/** The app's x-platform header when valid, else guessed from the user agent; 'unknown' if neither says. */
 export function clientPlatform(request: Request): string {
-  const text = `${request.headers.get('x-platform') ?? ''} ${request.headers.get('user-agent') ?? ''}`;
-  if (/ios|cfnetwork|iphone/i.test(text)) return 'ios';
-  if (/android|okhttp/i.test(text)) return 'android';
+  const header = (request.headers.get('x-platform') ?? '').toLowerCase();
+  if (header === 'ios' || header === 'android' || header === 'web') return header;
+  const ua = request.headers.get('user-agent') ?? '';
+  if (/okhttp/i.test(ua)) return 'android';
+  if (/cfnetwork|iphone/i.test(ua)) return 'ios';
+  if (/mozilla/i.test(ua)) return 'web';
   return 'unknown';
 }
 
@@ -658,11 +661,10 @@ async function runVoiceAgent(
     note(parsed.ok && produced ? 'ok' : 'no_items');
     return json(response);
   } catch (error) {
-    note(
-      error instanceof HttpError && error.code === VoiceAgentError.NothingHeard
-        ? 'empty_transcript'
-        : 'error',
-    );
+    // Client refusals (4xx: clip too long, quota, ...) are not failures of voice; 5xx and unknown errors are.
+    if (error instanceof HttpError && error.code === VoiceAgentError.NothingHeard) {
+      note('empty_transcript');
+    } else if (!(error instanceof HttpError) || error.status >= 500) note('error');
     // The person got nothing for the command: give it back — unless a
     // provider was already asked (see `spent`).
     await refund();

@@ -603,4 +603,18 @@ describe('outcome counting', () => {
     });
     expect(res.status).toBe(200);
   });
+
+  it('records nothing for a 4xx refusal, and web for a browser', async () => {
+    const { deps } = makeDeps({});
+    const recordOutcome = vi.fn();
+    await expect(
+      handleVoiceAgent(request({ durationMs: 60_001 }), { ...deps, recordOutcome }),
+    ).rejects.toMatchObject({ status: 413 });
+    expect(recordOutcome).not.toHaveBeenCalled();
+    const ok = makeDeps({ fetchImpl: () => claude({ name: 'add_expense', input: goodExpense }) });
+    const req = request({ transcript: 'dinner 500' });
+    req.headers.set('user-agent', 'Mozilla/5.0 (Windows NT 10.0) Chrome/120');
+    await handleVoiceAgent(req, { ...ok.deps, recordOutcome });
+    expect(recordOutcome).toHaveBeenCalledExactlyOnceWith('web', 'ok');
+  });
 });
