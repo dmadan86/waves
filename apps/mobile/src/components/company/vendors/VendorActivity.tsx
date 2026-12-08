@@ -1,7 +1,7 @@
 import Ionicons from '@expo/vector-icons/Ionicons';
 import { Pressable, View } from 'react-native';
 
-import { receiptLabel, sortVendorLines, type VendorLine } from '@waves/core';
+import { receiptLabel, sortVendorLines, vendorLineCounts, type VendorLine } from '@waves/core';
 import { Text, useTheme, directionalIcon } from '@waves/ui';
 
 import { companyInk } from '@/components/company/ink';
@@ -118,7 +118,14 @@ export function VendorActivity({
               tabular
               style={{
                 fontWeight: '700',
-                color: line.kind === 'bill' ? theme.color.text : tones(ci).good[0],
+                // Only a counted line reads in full ink: a rejected bill is struck through and a
+                // pending one muted, so neither looks like part of the balance.
+                color: !vendorLineCounts(line)
+                  ? theme.color.textMuted
+                  : line.kind === 'bill'
+                    ? theme.color.text
+                    : tones(ci).good[0],
+                textDecorationLine: line.status === 'rejected' ? 'line-through' : 'none',
               }}
             >
               {`${line.kind === 'bill' ? '+' : '−'}${money(line.amount)}`}
