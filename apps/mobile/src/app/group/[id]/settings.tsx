@@ -1780,7 +1780,7 @@ function GroupSettingsScreen() {
                         theme.color.warning,
                       )}
                       title={t.clone.favoriteTitle}
-                      subtitle={t.clone.favoriteHint}
+                      subtitle={isCompany ? t.clone.favoriteHintBusiness : t.clone.favoriteHint}
                       subtitleLines={2}
                       divider
                       trailing={
