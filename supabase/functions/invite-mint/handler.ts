@@ -11,6 +11,7 @@
  * shell that wires the real implementations in.
  */
 
+import { assertAgentMayWrite, finishAgentWrite, reserveAgentWrite } from '../_shared/agent.ts';
 import { errorResponse, HttpError, json, type SupabaseClient } from '../_shared/auth.ts';
 
 interface MintRequest {
@@ -81,6 +82,8 @@ export async function handleInviteMint(request: Request, deps: InviteMintDeps): 
     const groupId = readGroupId(body.groupId);
     const caller = deps.asCaller(request);
     const { profileId } = await deps.requireMembership(caller, groupId);
+    // The insert below uses the service role, which skips the database's view-only trigger and company gate.
+    await assertAgentMayWrite(caller, groupId);
     const service = deps.asService();
 
     const { data: scope, error: scopeError } = await service
@@ -132,6 +135,12 @@ export async function handleInviteMint(request: Request, deps: InviteMintDeps): 
 
     const expiresAt = new Date(Date.now() + days * 24 * 60 * 60 * 1000).toISOString();
 
+    // Counts against the assistant's daily invite limit and writes its audit row (the service-role insert fires no trigger).
+    const reservationId = await reserveAgentWrite(caller, {
+      action: 'invite.create',
+      groupId,
+    });
+
     const { data: invite, error } = await service
       .from('invites')
       .insert({
@@ -143,6 +152,13 @@ export async function handleInviteMint(request: Request, deps: InviteMintDeps): 
       })
       .select('id')
       .single();
+    await finishAgentWrite(
+      service,
+      profileId,
+      reservationId,
+      error ? null : 'invite.create',
+      invite?.id,
+    );
     if (error) {
       console.error(JSON.stringify({ fn: 'invite-mint', detail: error.message }));
       throw new HttpError(500, 'INTERNAL', 'Could not complete request');

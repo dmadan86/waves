@@ -77,6 +77,9 @@ interface HarnessOptions {
   groupName?: string | null;
   company?: boolean;
   admin?: boolean;
+  readOnly?: boolean;
+  /** Message the reservation RPC fails with (a day's invite cap, say). */
+  reserveError?: string;
 }
 
 function harness(options: HarnessOptions = {}) {
@@ -98,7 +101,20 @@ function harness(options: HarnessOptions = {}) {
     }
   });
   const deps: InviteMintDeps = {
-    asCaller: () => ({ rpc: async () => ({ data: options.admin === true, error: null }) }) as never,
+    asCaller: () =>
+      ({
+        rpc: async (name: string) => {
+          if (name === 'waves_agent_is_read_only')
+            return { data: options.readOnly === true, error: null };
+          if (name === 'waves_company_agent_allowed') return { data: true, error: null };
+          if (name === 'waves_agent_reserve_write')
+            return options.reserveError
+              ? { data: null, error: { message: options.reserveError } }
+              : { data: null, error: null };
+          if (name === 'waves_agent_finish_write') return { data: null, error: null };
+          return { data: options.admin === true, error: null };
+        },
+      }) as never,
     asService: () => service,
     requireMembership,
     enforceRateLimit,
@@ -179,6 +195,26 @@ describe('request gates', () => {
     expect(response.status).toBe(429);
     expect((await response.json()).code).toBe('TOO_MANY_INVITES');
     // Refused before anything is written.
+    expect(insertSpy).not.toHaveBeenCalled();
+  });
+});
+
+describe('assistant tokens', () => {
+  it('403s a view-only assistant before anything is written', async () => {
+    const { deps, insertSpy } = harness({ readOnly: true });
+    const response = await handleInviteMint(mint({ groupId: 'group-1' }), deps);
+    expect(response.status).toBe(403);
+    expect((await response.json()).code).toBe('READ_ONLY_CONNECTION');
+    expect(insertSpy).not.toHaveBeenCalled();
+  });
+
+  it('403s an assistant over its daily invite count', async () => {
+    const { deps, insertSpy } = harness({
+      reserveError: 'AGENT_CAP_COUNT: an assistant may do invite.create at most 20 times a day',
+    });
+    const response = await handleInviteMint(mint({ groupId: 'group-1' }), deps);
+    expect(response.status).toBe(403);
+    expect((await response.json()).code).toBe('AGENT_CAP_COUNT');
     expect(insertSpy).not.toHaveBeenCalled();
   });
 });

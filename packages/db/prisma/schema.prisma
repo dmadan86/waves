@@ -2560,6 +2560,8 @@ model AgentWrite {
   /// Minor units. Null for actions that move no amount.
   amountMinor BigInt?  @map("amount_minor")
   currency    String?  @db.Char(3)
+  /// 'reserved' while an edge function's write is in flight (waves_agent_reserve_write), then 'committed'.
+  status      String   @default("committed")
   createdAt   DateTime @default(now()) @map("created_at") @db.Timestamptz(6)
 
   profile Profile @relation(fields: [profileId], references: [id], onDelete: Cascade, onUpdate: Cascade)
