@@ -2,7 +2,7 @@ import { useLocalSearchParams } from 'expo-router';
 import { useState } from 'react';
 import { View } from 'react-native';
 
-import { canReviewVendorBill } from '@waves/core';
+import { canReviewVendorBill, vendorLineByBusiness } from '@waves/core';
 import { Button, Screen, Text, useTheme } from '@waves/ui';
 
 import { CompanyEntryPhotos } from '@/components/company/CompanyEntryPhotos';
@@ -119,7 +119,12 @@ export default function CompanyVendorLineScreen() {
               kind="vendor"
               groupId={id}
               entryId={line.id}
-              canAdd={(canManage || (ownPendingBill && !suspended)) && line.status !== 'rejected'}
+              canAdd={
+                // The business adds photos to its own lines; the vendor's bill is theirs to document.
+                ((canManage && vendorLineByBusiness(line, vendor)) ||
+                  (ownPendingBill && !suspended)) &&
+                line.status !== 'rejected'
+              }
               canRemove={(uploaderId) =>
                 canManage || (ownPendingBill && !suspended && uploaderId === raw.myMemberId)
               }

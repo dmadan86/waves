@@ -178,6 +178,17 @@ const DAY_MS = 24 * 60 * 60 * 1000;
 export const VENDOR_REMINDS_PER_DAY = 3;
 
 /**
+ * Whether the business made this line (its payments, advances and the bills it typed in), as opposed
+ * to the vendor's own login. An unlinked vendor has no login, so every line is the business's.
+ */
+export function vendorLineByBusiness(
+  line: VendorLine,
+  vendor: { readonly memberId: string | null } | undefined,
+): boolean {
+  return !vendor?.memberId || line.createdBy !== vendor.memberId;
+}
+
+/**
  * Whether a vendor may press "Remind" on this bill now: confirmed, still unpaid, not nudged in the
  * last 24 hours, and the vendor has not used up the day's nudges. The server enforces the same rules.
  */

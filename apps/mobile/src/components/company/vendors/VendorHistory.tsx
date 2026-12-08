@@ -2,7 +2,7 @@ import { useState, type Ref } from 'react';
 import Ionicons from '@expo/vector-icons/Ionicons';
 import { Pressable, View } from 'react-native';
 
-import { receiptLabel, sortVendorLines, type VendorLine } from '@waves/core';
+import { receiptLabel, sortVendorLines, vendorLineByBusiness, type VendorLine } from '@waves/core';
 import { Text, useTheme } from '@waves/ui';
 
 import { CompanyEntryPhotos } from '@/components/company/CompanyEntryPhotos';
@@ -139,7 +139,15 @@ export function VendorHistory({
                         kind="vendor"
                         groupId={groupId}
                         entryId={line.id}
-                        canAdd={view.canManage || ownPendingBill}
+                        canAdd={
+                          ((view.canManage &&
+                            vendorLineByBusiness(
+                              line,
+                              view.vendors.find((v) => v.id === line.vendorId),
+                            )) ||
+                            ownPendingBill) &&
+                          line.status !== 'rejected'
+                        }
                         canRemove={(uploaderId) =>
                           view.canManage || (ownPendingBill && uploaderId === view.myMemberId)
                         }
