@@ -559,7 +559,9 @@ function InviteScreenInner() {
                 path that sends the code as a picture. */}
             {offerNewInviteLink(everyone.data ?? [], iAmAdmin) ? (
               // Said up front: the old link is refused on purpose for someone who was removed.
-              <Callout tone="info">{t.people.removedHint}</Callout>
+              <Callout tone="info">
+                {isCompany ? t.people.companyRemovedHint : t.people.removedHint}
+              </Callout>
             ) : null}
 
             {/* Said once, at the bottom, naming the group it lets people into —
