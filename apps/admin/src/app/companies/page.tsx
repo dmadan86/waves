@@ -8,18 +8,67 @@ import { companyMoney, companyWhen } from '@/lib/company-format';
 export const dynamic = 'force-dynamic';
 const PAGE = 25;
 
-function pageLink(search: string, filter: string, offset: number): string {
+type SortKey = 'company' | 'created' | 'activity';
+const SORTS: SortKey[] = ['company', 'created', 'activity'];
+
+function pageLink(
+  search: string,
+  filter: string,
+  offset: number,
+  sort: SortKey | null = null,
+  dir: string = 'asc',
+): string {
   const query = new URLSearchParams();
   if (search) query.set('search', search);
   if (filter) query.set('filter', filter);
+  if (sort) {
+    query.set('sort', sort);
+    query.set('dir', dir);
+  }
   if (offset) query.set('offset', String(offset));
   return `/companies${query.size ? `?${query}` : ''}`;
+}
+
+/** Two-letter tile, coloured from the name so a company keeps its colour. */
+function Avatar({ name }: { name: string }) {
+  const hue = [...name].reduce((h, c) => (h * 31 + c.charCodeAt(0)) % 360, 7);
+  const initials = name
+    .split(/\s+/)
+    .filter(Boolean)
+    .slice(0, 2)
+    .map((w) => w[0]?.toUpperCase())
+    .join('');
+  return (
+    <span
+      aria-hidden
+      style={{
+        display: 'inline-grid',
+        placeItems: 'center',
+        width: '1.9rem',
+        height: '1.9rem',
+        borderRadius: '0.5rem',
+        fontSize: '0.7rem',
+        fontWeight: 600,
+        flex: 'none',
+        background: `hsl(${hue} 45% 28%)`,
+        color: `hsl(${hue} 80% 85%)`,
+      }}
+    >
+      {initials || '·'}
+    </span>
+  );
 }
 
 export default async function Companies({
   searchParams,
 }: {
-  searchParams: Promise<{ search?: string; filter?: string; offset?: string }>;
+  searchParams: Promise<{
+    search?: string;
+    filter?: string;
+    offset?: string;
+    sort?: string;
+    dir?: string;
+  }>;
 }) {
   const sp = await searchParams;
   const search = (sp.search ?? '').trim();
@@ -27,6 +76,18 @@ export default async function Companies({
   const rawOffset = Number(sp.offset ?? 0);
   const offset = Number.isSafeInteger(rawOffset) && rawOffset > 0 ? rawOffset : 0;
   const { total, rows } = await listCompanies({ search, filter, limit: PAGE, offset });
+  // The RPC pages server-side (complaints first), so a column sort orders this page only.
+  const sort = SORTS.find((k) => k === sp.sort) ?? null;
+  const dir = sp.dir === 'desc' ? 'desc' : 'asc';
+  if (sort) {
+    const val = (r: (typeof rows)[number]) =>
+      sort === 'company'
+        ? r.name.toLowerCase()
+        : ((sort === 'created' ? r.created_at : r.last_activity) ?? '');
+    rows.sort(
+      (a, b) => (val(a) < val(b) ? -1 : val(a) > val(b) ? 1 : 0) * (dir === 'desc' ? -1 : 1),
+    );
+  }
   const from = total === 0 ? 0 : offset + 1;
   const to = Math.min(offset + PAGE, total);
   return (
@@ -62,7 +123,7 @@ export default async function Companies({
             </select>
           </Field>
           <button className="btn" type="submit">
-            {Icon.search}
+            {Icon.sliders}
             <span>Filter</span>
           </button>
           {search || filter ? (
@@ -84,19 +145,48 @@ export default async function Companies({
                 </caption>
                 <thead>
                   <tr>
-                    {[
-                      'Business',
-                      'Created',
-                      'Owner',
-                      'O / M / E / V',
-                      'Last activity',
-                      'Entries · 30 days',
-                      'Total · 30 days',
-                      'Open complaints',
-                      'Status',
-                    ].map((label) => (
-                      <th scope="col" key={label}>
-                        {label}
+                    {(
+                      [
+                        ['Business', 'company'],
+                        ['Created', 'created'],
+                        ['Owner', null],
+                        ['O / M / E / V', null],
+                        ['Last activity', 'activity'],
+                        ['Entries · 30 days', null],
+                        ['Total · 30 days', null],
+                        ['Open complaints', null],
+                        ['Status', null],
+                        ['', null],
+                      ] as [string, SortKey | null][]
+                    ).map(([label, key]) => (
+                      <th
+                        scope="col"
+                        key={label}
+                        aria-sort={
+                          key && sort === key
+                            ? dir === 'desc'
+                              ? 'descending'
+                              : 'ascending'
+                            : undefined
+                        }
+                      >
+                        {key ? (
+                          <a
+                            href={pageLink(
+                              search,
+                              filter ?? '',
+                              offset,
+                              key,
+                              sort === key && dir === 'asc' ? 'desc' : 'asc',
+                            )}
+                          >
+                            {label} {sort === key ? (dir === 'desc' ? '↓' : '↑') : '⇕'}
+                          </a>
+                        ) : label ? (
+                          label
+                        ) : (
+                          <span className="sr-only">Actions</span>
+                        )}
                       </th>
                     ))}
                   </tr>
@@ -105,11 +195,14 @@ export default async function Companies({
                   {rows.map((row) => (
                     <tr key={row.id}>
                       <th scope="row">
-                        <a href={`/companies/${row.id}`}>{row.name}</a>
+                        <span className="row" style={{ gap: '0.6rem' }}>
+                          <Avatar name={row.name} />
+                          <a href={`/companies/${row.id}`}>{row.name}</a>
+                        </span>
                       </th>
                       <td>{companyWhen(row.created_at)}</td>
                       <td>
-                        {row.owner_name ?? '—'}
+                        <b>{row.owner_name ?? '—'}</b>
                         <div className="muted small">{row.owner_email ?? '—'}</div>
                         <div className="muted small">{row.owner_phone ?? '—'}</div>
                       </td>
@@ -124,8 +217,14 @@ export default async function Companies({
                       <td className="n">{row.open_complaints}</td>
                       <td>
                         <Badge tone={row.suspended_at ? 'danger' : 'ok'}>
-                          {row.suspended_at ? 'Blocked' : 'Active'}
+                          ● {row.suspended_at ? 'Blocked' : 'Active'}
                         </Badge>
+                      </td>
+                      <td>
+                        {/* No per-row actions exist yet; the menu is just the way in. */}
+                        <a className="btn btn-quiet btn-sm" href={`/companies/${row.id}`}>
+                          Open
+                        </a>
                       </td>
                     </tr>
                   ))}
@@ -143,7 +242,7 @@ export default async function Companies({
           {offset > 0 ? (
             <a
               className="btn btn-quiet btn-sm"
-              href={pageLink(search, filter ?? '', Math.max(0, offset - PAGE))}
+              href={pageLink(search, filter ?? '', Math.max(0, offset - PAGE), sort, dir)}
             >
               {Icon.arrowLeft}
               <span>Previous</span>
@@ -157,7 +256,7 @@ export default async function Companies({
           {offset + PAGE < total ? (
             <a
               className="btn btn-quiet btn-sm"
-              href={pageLink(search, filter ?? '', offset + PAGE)}
+              href={pageLink(search, filter ?? '', offset + PAGE, sort, dir)}
             >
               <span>Next</span>
               {Icon.arrowRight}
