@@ -28,6 +28,7 @@ import {
 import {
   isAccountRequired,
   isLeftGroup,
+  isVendorInviteForMember,
   isNotEmployedFailure,
   isRemovedFromGroup,
   JoinGate,
@@ -225,7 +226,9 @@ export default function JoinScreen() {
                 ? preview?.group?.type === 'company'
                   ? t.misc.joinLeftCompany
                   : t.misc.joinLeft
-                : friendlyError(caught, t.misc.couldNotJoin, 'join.accept'),
+                : isVendorInviteForMember(caught)
+                  ? t.misc.joinVendorForMember
+                  : friendlyError(caught, t.misc.couldNotJoin, 'join.accept'),
       );
     } finally {
       setJoining(false);

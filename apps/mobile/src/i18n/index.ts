@@ -7219,6 +7219,8 @@ export interface UiStrings {
     joinNotEmployed: string;
     joinRemovedCompany: string;
     joinLeftCompany: string;
+    /** A vendor link opened by an account already in that business. */
+    joinVendorForMember: string;
     joinVendorAddTitle: string;
     joinVendorAddBody: string;
     joinVendorTeamTitle: string;
@@ -16570,6 +16572,8 @@ const en: UiStrings = {
       'You are not marked as working here. Ask the owner to mark you as working again.',
     joinRemovedCompany: 'You were removed from this business. Ask an admin for a new invite.',
     joinLeftCompany: 'You left this business. Ask an admin for a new invite link.',
+    joinVendorForMember:
+      "You're already in this business with this account, so it can't also be the vendor's login. Ask the owner to send the vendor link to the vendor's own account.",
     joinVendorAddTitle: 'Send bills',
     joinVendorAddBody: 'Bills and payments with the business',
     joinVendorTeamTitle: 'One ledger',
@@ -25889,6 +25893,8 @@ const ta: UiStrings = {
     joinRemovedCompany: 'நீங்கள் இந்த வணிகத்திலிருந்து நீக்கப்பட்டீர்கள். புதிய அழைப்பை நிர்வாகியிடம் கேளுங்கள்.',
     joinLeftCompany:
       'நீங்கள் இந்த வணிகத்தை விட்டு வெளியேறிவிட்டீர்கள். புதிய அழைப்பு இணைப்பை நிர்வாகியிடம் கேளுங்கள்.',
+    joinVendorForMember:
+      'நீங்கள் இந்தக் கணக்குடன் ஏற்கனவே இந்த வணிகத்தில் உள்ளீர்கள், எனவே இது விற்பனையாளரின் உள்நுழைவாகவும் இருக்க முடியாது. விற்பனையாளரின் சொந்தக் கணக்கிற்கு இணைப்பை அனுப்ப உரிமையாளரிடம் கேளுங்கள்.',
     joinVendorAddTitle: 'பில்களை அனுப்பு',
     joinVendorAddBody: 'வணிகத்துடன் பில்களும் கட்டணங்களும்',
     joinVendorTeamTitle: 'ஒரே கணக்கு',
@@ -35135,6 +35141,8 @@ const hi: UiStrings = {
     joinNotEmployed: 'आप यहाँ काम करते हुए दर्ज नहीं हैं। मालिक से कहें कि आपको फिर से कार्यरत दर्ज करें।',
     joinRemovedCompany: 'आपको इस बिज़नेस से हटा दिया गया है। किसी एडमिन से नया निमंत्रण माँगें।',
     joinLeftCompany: 'आप यह बिज़नेस छोड़ चुके हैं। किसी एडमिन से नया निमंत्रण लिंक माँगें।',
+    joinVendorForMember:
+      'आप इस खाते से पहले से इस बिज़नेस में हैं, इसलिए यह वेंडर का लॉगिन नहीं बन सकता। मालिक से कहें कि वेंडर लिंक वेंडर के अपने खाते पर भेजें।',
     joinVendorAddTitle: 'बिल भेजें',
     joinVendorAddBody: 'बिज़नेस के साथ बिल और भुगतान',
     joinVendorTeamTitle: 'एक ही खाता',
@@ -44794,6 +44802,8 @@ const ar: UiStrings = {
     joinNotEmployed: 'لم يعد اسمك مسجلاً كعامل هنا. اطلب من المالك إعادتك إلى العمل.',
     joinRemovedCompany: 'تمت إزالتك من هذه المنشأة. اطلب من أحد المسؤولين دعوة جديدة.',
     joinLeftCompany: 'لقد غادرت هذه المنشأة. اطلب من أحد المسؤولين رابط دعوة جديدًا.',
+    joinVendorForMember:
+      'أنت عضو بالفعل في هذه المنشأة بهذا الحساب، لذا لا يمكن أن يكون أيضًا حساب دخول المورّد. اطلب من المالك إرسال رابط المورّد إلى حساب المورّد الخاص.',
     joinVendorAddTitle: 'إرسال الفواتير',
     joinVendorAddBody: 'الفواتير والدفعات مع المنشأة',
     joinVendorTeamTitle: 'سجل واحد',

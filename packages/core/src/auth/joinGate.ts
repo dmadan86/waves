@@ -92,6 +92,17 @@ export function isLeftGroup(caught: unknown): boolean {
 }
 
 /**
+ * A vendor's invite opened by an account already in that company (owner, staff, or another vendor's
+ * login). Refused rather than linked: one account has one role in a company. Stable across apps.
+ */
+export const VENDOR_INVITE_FOR_MEMBER = 'VENDOR_INVITE_FOR_MEMBER';
+
+/** Whether a failure from the join call is "you are already in this company; not the vendor's login". */
+export function isVendorInviteForMember(caught: unknown): boolean {
+  return failsWith(caught, VENDOR_INVITE_FOR_MEMBER);
+}
+
+/**
  * Whether the join screen should complete the join by itself.
  *
  * Only on the way back from signing up or logging in (`resume`), only with a
