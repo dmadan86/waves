@@ -4,24 +4,24 @@
  */
 
 import { useMemo, useState } from 'react';
-import Ionicons from '@expo/vector-icons/Ionicons';
 import { useLocalSearchParams, type Href } from 'expo-router';
+import { Pressable, ScrollView, StyleSheet, useWindowDimensions, View } from 'react-native';
+
+import { Screen, Text, useTabBarClearance, useTheme } from '@waves/ui';
+
 import {
-  Pressable,
-  ScrollView,
-  StyleSheet,
-  TextInput,
-  useWindowDimensions,
-  View,
-} from 'react-native';
-
-import { Row, Screen, Text, useTabBarClearance, useTheme } from '@waves/ui';
-
-import { PlainHeader, SectionHeader } from '@/components/standard';
+  ACTION_GAP as GAP,
+  ACTION_PAD as PAD,
+  ActionGrid,
+  ActionSearch,
+  ActionTileButton,
+  PlainHeader,
+  SectionHeader,
+  actionTileWidth,
+} from '@/components/standard';
 import { useAllGroupMembers, useGroups } from '@/data/hooks';
 import { groupLabel, isViewer } from '@/data/types';
 import { useStrings } from '@/i18n';
-import { ACTION_COLORS, TILE_TINT } from '@/lib/actionPalette';
 import {
   buildActionSections,
   filterActionSections,
@@ -34,9 +34,6 @@ import { useViewerId } from '@/lib/auth';
 import { COMPANIES_ENABLED } from '@/lib/companiesEnabled';
 import { router, switchTab } from '@/lib/navigation';
 import { openPlanning } from '@/lib/openPlanning';
-
-const GAP = 8;
-const PAD = 16;
 
 function open(target: ActionTarget): void {
   switch (target.kind) {
@@ -100,7 +97,7 @@ export default function AllActionsScreen() {
   const [chip, setChip] = useState<ActionChip>(startChip);
   const label = (key: ActionTile['key']) => a.tiles[key];
   const shown = filterActionSections(sections, chip, query, label);
-  const tileWidth = (width - 2 * PAD - 3 * GAP) / 4;
+  const tileWidth = actionTileWidth(width);
   const chipName: Record<ActionChip, string> = {
     all: a.chipAll,
     personal: a.chipPersonal,
@@ -129,23 +126,7 @@ export default function AllActionsScreen() {
         keyboardShouldPersistTaps="handled"
         showsVerticalScrollIndicator={false}
       >
-        <Row
-          style={[
-            styles.search,
-            { backgroundColor: theme.color.surface, borderColor: theme.color.border },
-          ]}
-        >
-          <Ionicons name="search" size={18} color={theme.color.textMuted} />
-          <TextInput
-            value={query}
-            onChangeText={setQuery}
-            placeholder={a.search}
-            placeholderTextColor={theme.color.textMuted}
-            accessibilityLabel={a.search}
-            returnKeyType="search"
-            style={[styles.input, { color: theme.color.text }]}
-          />
-        </Row>
+        <ActionSearch value={query} onChange={setQuery} placeholder={a.search} />
         <ScrollView
           horizontal
           showsHorizontalScrollIndicator={false}
@@ -199,41 +180,18 @@ export default function AllActionsScreen() {
           return (
             <View key={s.id} style={{ gap: GAP }}>
               {header}
-              <View style={styles.grid}>
+              <ActionGrid>
                 {s.tiles.map((tile) => (
-                  <Pressable
+                  <ActionTileButton
                     key={tile.key}
-                    accessibilityRole="button"
-                    accessibilityLabel={label(tile.key)}
+                    width={tileWidth}
+                    label={label(tile.key)}
+                    icon={tile.icon}
+                    color={tile.color}
                     onPress={() => open(tile.target)}
-                    style={({ pressed }) => [
-                      styles.tile,
-                      {
-                        width: tileWidth,
-                        backgroundColor: theme.color.surface,
-                        borderColor: theme.color.border,
-                        opacity: pressed ? 0.7 : 1,
-                      },
-                    ]}
-                  >
-                    <View
-                      style={[
-                        styles.disc,
-                        { backgroundColor: ACTION_COLORS[tile.color] + TILE_TINT },
-                      ]}
-                    >
-                      <Ionicons
-                        name={tile.icon as keyof typeof Ionicons.glyphMap}
-                        size={20}
-                        color={ACTION_COLORS[tile.color]}
-                      />
-                    </View>
-                    <Text variant="micro" numberOfLines={2} style={styles.label}>
-                      {label(tile.key)}
-                    </Text>
-                  </Pressable>
+                  />
                 ))}
-              </View>
+              </ActionGrid>
             </View>
           );
         })}
@@ -243,15 +201,6 @@ export default function AllActionsScreen() {
 }
 
 const styles = StyleSheet.create({
-  search: {
-    alignItems: 'center',
-    gap: 8,
-    height: 40,
-    paddingHorizontal: 12,
-    borderRadius: 12,
-    borderWidth: StyleSheet.hairlineWidth,
-  },
-  input: { flex: 1, fontSize: 14, paddingVertical: 0 },
   chip: {
     height: 32,
     paddingHorizontal: 14,
@@ -260,17 +209,4 @@ const styles = StyleSheet.create({
     alignItems: 'center',
     justifyContent: 'center',
   },
-  grid: { flexDirection: 'row', flexWrap: 'wrap', gap: GAP },
-  tile: {
-    minHeight: 80,
-    borderRadius: 12,
-    borderWidth: StyleSheet.hairlineWidth,
-    alignItems: 'center',
-    justifyContent: 'center',
-    gap: 6,
-    paddingHorizontal: 4,
-    paddingVertical: 6,
-  },
-  disc: { width: 34, height: 34, borderRadius: 11, alignItems: 'center', justifyContent: 'center' },
-  label: { fontSize: 11.5, lineHeight: 14, fontWeight: '600', textAlign: 'center' },
 });
