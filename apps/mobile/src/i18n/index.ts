@@ -370,6 +370,7 @@ export interface UiStrings {
     nothingNeeds: string;
     pay: string;
     remind: string;
+    remindName: string;
     review: string;
     markPaid: string;
     reminded: string;
@@ -2555,6 +2556,9 @@ export interface UiStrings {
     wagesThisMonth: string;
     spentLabel: string;
     advancesLabel: string;
+    termAdvanceBody: string;
+    termBataBody: string;
+    termPendingBody: string;
     myEntries: string;
     statusPending: string;
     statusOkTag: string;
@@ -10356,6 +10360,7 @@ const en: UiStrings = {
     nothingNeeds: 'Nothing needs you today',
     pay: 'Pay',
     remind: 'Remind',
+    remindName: 'Remind {name}',
     review: 'Review',
     markPaid: 'Mark paid',
     reminded: 'Reminded',
@@ -12480,6 +12485,11 @@ const en: UiStrings = {
     wagesThisMonth: 'Wages paid this month',
     spentLabel: 'Spent',
     advancesLabel: 'Advances',
+    termAdvanceBody:
+      'Advance: money given to an employee before it is spent or earned. It is taken back from wages or cleared by their expenses.',
+    termBataBody: 'Bata: a fixed daily allowance paid on top of wages, for food or travel.',
+    termPendingBody:
+      'Pending: what is waiting on you, such as approvals, unpaid bills, blocked tasks and unmarked attendance.',
     myEntries: 'My entries',
     statusPending: 'Pending',
     statusOkTag: 'Approved',
@@ -19690,6 +19700,7 @@ const ta: UiStrings = {
     nothingNeeds: 'இன்று எதுவும் தேவையில்லை',
     pay: 'செலுத்து',
     remind: 'நினைவூட்டு',
+    remindName: '{name}-க்கு நினைவூட்டு',
     review: 'பார்',
     markPaid: 'செலுத்தியது',
     reminded: 'நினைவூட்டப்பட்டது',
@@ -21810,6 +21821,11 @@ const ta: UiStrings = {
     wagesThisMonth: 'இந்த மாதம் சம்பளம்',
     spentLabel: 'செலவு',
     advancesLabel: 'முன்பணம்',
+    termAdvanceBody:
+      'முன்பணம்: செலவு செய்வதற்கு அல்லது சம்பாதிப்பதற்கு முன் ஊழியருக்கு கொடுக்கும் பணம். இது சம்பளத்தில் பிடிக்கப்படும் அல்லது அவர்களின் செலவுகளால் சரியாகும்.',
+    termBataBody: 'பத்தா: சம்பளத்துடன் கூடுதலாக உணவு அல்லது பயணத்துக்காக தினமும் வழங்கப்படும் நிலையான படி.',
+    termPendingBody:
+      'நிலுவை: உங்களுக்காக காத்திருப்பவை, உதாரணமாக ஒப்புதல்கள், செலுத்தாத பில்கள், தடைப்பட்ட பணிகள், குறிக்கப்படாத வருகை.',
     myEntries: 'என் பதிவுகள்',
     statusPending: 'நிலுவை',
     statusOkTag: 'ஒப்புதல்',
@@ -29085,6 +29101,7 @@ const hi: UiStrings = {
     nothingNeeds: 'आज कुछ ज़रूरी नहीं',
     pay: 'चुकाएँ',
     remind: 'याद दिलाएँ',
+    remindName: '{name} को याद दिलाएँ',
     review: 'देखें',
     markPaid: 'चुकाया',
     reminded: 'याद दिलाया',
@@ -31183,6 +31200,11 @@ const hi: UiStrings = {
     wagesThisMonth: 'इस महीने का वेतन',
     spentLabel: 'खर्च',
     advancesLabel: 'एडवांस',
+    termAdvanceBody:
+      'एडवांस: खर्च करने या कमाने से पहले कर्मचारी को दिया गया पैसा। यह वेतन से वापस काटा जाता है या उनके खर्चों से चुकता होता है।',
+    termBataBody: 'बत्ता: वेतन के ऊपर खाने या यात्रा के लिए मिलने वाला तय दैनिक भत्ता।',
+    termPendingBody:
+      'लंबित: जो आपकी राह देख रहा है, जैसे मंज़ूरियाँ, बिना चुकाए बिल, अटके काम और बिना चिह्नित हाज़िरी।',
     myEntries: 'मेरी प्रविष्टियाँ',
     statusPending: 'लंबित',
     statusOkTag: 'स्वीकृत',
@@ -38313,6 +38335,7 @@ const ar: UiStrings = {
     nothingNeeds: 'لا شيء يحتاجك اليوم',
     pay: 'ادفع',
     remind: 'ذكّر',
+    remindName: 'ذكّر {name}',
     review: 'راجع',
     markPaid: 'تم الدفع',
     reminded: 'تم التذكير',
@@ -40564,6 +40587,11 @@ const ar: UiStrings = {
     wagesThisMonth: 'أجور هذا الشهر',
     spentLabel: 'المُنفق',
     advancesLabel: 'السلف',
+    termAdvanceBody:
+      'السلفة: مال يُعطى للموظف قبل أن يُنفقه أو يكسبه. يُسترد من الأجر أو تُسوّى بمصروفاته.',
+    termBataBody: 'البَطَا: بدل يومي ثابت يُدفع فوق الأجر للطعام أو التنقل.',
+    termPendingBody:
+      'المعلّقة: ما ينتظر قرارك، مثل الموافقات والفواتير غير المدفوعة والمهام المتعثرة والحضور غير المسجّل.',
     myEntries: 'سجلاتي',
     statusPending: 'معلق',
     statusOkTag: 'موافق عليه',

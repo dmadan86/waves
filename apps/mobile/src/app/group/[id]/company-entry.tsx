@@ -57,6 +57,7 @@ import {
   SelectField,
   TagGrid,
 } from '@/components/company/EntryForm';
+import { TermInfo } from '@/components/company/TermInfo';
 import { CompanyTagsSheet } from '@/components/company/CompanyTagsSheet';
 import { COMPANY_PAID_TAGS, useCompanyTags } from '@/data/companyTags';
 import {
@@ -604,6 +605,17 @@ function CompanyEntryScreenInner() {
             )}
 
             <StandardCard style={{ gap: theme.spacing.md }}>
+              {kind === 'advance' || kind === 'allowance' ? (
+                <View style={{ flexDirection: 'row', alignItems: 'center', gap: theme.spacing.xs }}>
+                  <Text variant="caption" tone="muted">
+                    {kindLabel[kind]}
+                  </Text>
+                  <TermInfo
+                    title={kindLabel[kind]}
+                    body={kind === 'advance' ? t.company.termAdvanceBody : t.company.termBataBody}
+                  />
+                </View>
+              ) : null}
               {giveSel ? (
                 <ChipRow
                   wrap

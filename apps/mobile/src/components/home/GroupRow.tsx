@@ -41,6 +41,8 @@ type Props = {
   icon?: keyof typeof Ionicons.glyphMap;
   iconColor?: string;
   chevron?: boolean;
+  /** Rows under a section already named for their type (Family) drop the type chip. */
+  hideTypeTag?: boolean;
   onPress: () => void;
 };
 
@@ -74,6 +76,7 @@ export function GroupRow({
   icon,
   iconColor,
   chevron = false,
+  hideTypeTag = false,
   onPress,
 }: Props) {
   const theme = useTheme();
@@ -145,7 +148,7 @@ export function GroupRow({
         }
         subtitle={
           <Row style={{ alignItems: 'center', gap: theme.spacing.xs }}>
-            {typeTag ? <GroupTypeTag tag={typeTag} /> : null}
+            {typeTag && !hideTypeTag ? <GroupTypeTag tag={typeTag} /> : null}
             <Text variant="caption" tone="muted" numberOfLines={1} style={{ flexShrink: 1 }}>
               {isDemo ? t.demo.rowSubtitle : (pendingLabel ?? memberLabel)}
               {!pendingLabel && draftLabel ? ` · ${draftLabel}` : ''}

@@ -42,6 +42,7 @@ import { useReducedMotion } from '@/lib/reducedMotion';
 import { useNudge } from '@/lib/nudge';
 import { useUndoableAction } from '@/lib/useUndoableAction';
 import { useToast } from '@/lib/toast';
+import { IconButton } from '@/components/company/dashboard/parts';
 
 interface Ledger {
   readonly txns: readonly PersonalTxn[];
@@ -481,17 +482,22 @@ function NeedRow({
         trailing={
           <View style={{ flexDirection: 'row', alignItems: 'center', gap: theme.spacing.sm }}>
             {billAmount ? <Text style={{ fontWeight: '600' }}>{billAmount}</Text> : null}
-            <ListPill
-              label={label}
-              accessibilityLabel={`${label}, ${title}`}
-              disabled={
-                paying ||
-                nudge.pending ||
-                (need.kind === 'owed' && nudge.outcome?.ok === true && !remindPending)
-              }
-              onPress={onPress}
-              filled={need.action === 'pay'}
-            />
+            {need.kind === 'owed' && !remindPending ? (
+              // Remind is routine: a quiet icon, so the pills left on Home are the actions that matter.
+              <IconButton
+                icon={nudge.outcome?.ok ? 'checkmark' : 'notifications-outline'}
+                label={fill(h.remindName, { name: title })}
+                onPress={nudge.pending || nudge.outcome?.ok === true ? () => {} : onPress}
+              />
+            ) : (
+              <ListPill
+                label={label}
+                accessibilityLabel={`${label}, ${title}`}
+                disabled={paying || nudge.pending}
+                onPress={onPress}
+                filled={need.action === 'pay'}
+              />
+            )}
           </View>
         }
       />

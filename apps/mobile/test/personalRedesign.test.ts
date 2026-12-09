@@ -132,8 +132,9 @@ describe('All actions screen', () => {
   });
   // Owner preferred the coloured tiles over list rows (2026-11-29): every section is the tile grid.
   it('every section is the coloured tile grid', () => {
-    expect(actions).toContain('ACTION_COLORS[tile.color]');
-    expect(actions).toContain('styles.grid');
+    expect(actions).toContain('<ActionTileButton');
+    expect(actions).toContain('<ActionGrid>');
+    expect(read('components/standard/ActionGrid.tsx')).toContain('ACTION_COLORS[color]');
     expect(actions).not.toContain('<ListCard>');
   });
   it('every tile outside Quick has a description in all four languages', () => {
