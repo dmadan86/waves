@@ -8,7 +8,7 @@
  */
 import { useState, type ReactNode, type Ref } from 'react';
 import Ionicons from '@expo/vector-icons/Ionicons';
-import { Pressable, useWindowDimensions, View } from 'react-native';
+import { Pressable, ScrollView, useWindowDimensions, View } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
 import { directionalIcon, iconSize, MoneyText, Row, Sheet, Text, useTheme } from '@waves/ui';
@@ -318,12 +318,18 @@ export function PickGroupSheet({
   const { t } = useStrings();
   return (
     <Sheet
+      style={{ maxHeight: '88%' }}
       visible={visible}
       onClose={onClose}
       closeLabel={t.common.close}
       title={t.person.pickGroupTitle}
     >
-      <View style={{ gap: theme.spacing.sm, paddingBottom: theme.spacing.md }}>
+      <ScrollView
+        style={{ flexShrink: 1 }}
+        keyboardShouldPersistTaps="handled"
+        showsVerticalScrollIndicator={false}
+        contentContainerStyle={{ gap: theme.spacing.sm, paddingBottom: theme.spacing.md }}
+      >
         <Text variant="caption" tone="muted">
           {body ?? fill(t.person.pickGroupBody, { name })}
         </Text>
@@ -337,7 +343,7 @@ export function PickGroupSheet({
             />
           ))}
         </ListCard>
-      </View>
+      </ScrollView>
     </Sheet>
   );
 }

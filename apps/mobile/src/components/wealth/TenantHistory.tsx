@@ -1,7 +1,7 @@
 /** The property's tenants: the current one first, then past ones, with their rent and deposit. */
 import { useState } from 'react';
 import Ionicons from '@expo/vector-icons/Ionicons';
-import { View } from 'react-native';
+import { ScrollView, View } from 'react-native';
 
 import type { CurrencyCode } from '@waves/core';
 import { iconSize, Sheet, Text, useTheme } from '@waves/ui';
@@ -80,32 +80,35 @@ export function TenantHistory({
         </ListCard>
       ) : null}
       <Sheet
+        style={{ maxHeight: '88%' }}
         visible={shown !== null}
         onClose={() => setShown(null)}
         title={shown ? `${w.paymentsOf} · ${shown.tenancy.tenantName}` : ''}
         closeLabel={t.common.close}
       >
-        {shown && shown.payments.length === 0 ? (
-          <Text variant="caption" tone="muted">
-            {w.noPayments}
-          </Text>
-        ) : null}
-        {shown && shown.payments.length > 0 ? (
-          <ListCard>
-            {shown.payments.map((p, i) => (
-              <ListItem
-                key={p.id}
-                divider={i > 0}
-                title={new Date(`${p.date}T12:00:00`).toLocaleDateString(locale, {
-                  day: 'numeric',
-                  month: 'short',
-                  year: 'numeric',
-                })}
-                amount={fmt(p.amount, currency)}
-              />
-            ))}
-          </ListCard>
-        ) : null}
+        <ScrollView style={{ flexShrink: 1 }} showsVerticalScrollIndicator={false}>
+          {shown && shown.payments.length === 0 ? (
+            <Text variant="caption" tone="muted">
+              {w.noPayments}
+            </Text>
+          ) : null}
+          {shown && shown.payments.length > 0 ? (
+            <ListCard>
+              {shown.payments.map((p, i) => (
+                <ListItem
+                  key={p.id}
+                  divider={i > 0}
+                  title={new Date(`${p.date}T12:00:00`).toLocaleDateString(locale, {
+                    day: 'numeric',
+                    month: 'short',
+                    year: 'numeric',
+                  })}
+                  amount={fmt(p.amount, currency)}
+                />
+              ))}
+            </ListCard>
+          ) : null}
+        </ScrollView>
       </Sheet>
     </View>
   );

@@ -1,5 +1,5 @@
 import { useState } from 'react';
-import { View } from 'react-native';
+import { ScrollView, View } from 'react-native';
 import Ionicons from '@expo/vector-icons/Ionicons';
 import { Button, Sheet, Text, useTheme } from '@waves/ui';
 
@@ -89,8 +89,18 @@ export function DepartmentSheet({
 
   return (
     <>
-      <Sheet visible={visible} onClose={onClose} closeLabel={t.common.close}>
-        <View style={{ gap: theme.spacing.sm }}>
+      <Sheet
+        style={{ maxHeight: '88%' }}
+        visible={visible}
+        onClose={onClose}
+        closeLabel={t.common.close}
+      >
+        <ScrollView
+          style={{ flexShrink: 1 }}
+          keyboardShouldPersistTaps="handled"
+          showsVerticalScrollIndicator={false}
+          contentContainerStyle={{ gap: theme.spacing.sm }}
+        >
           <SectionHeader title={manageOnly ? t.company.departments : t.company.department} />
           {picking && memberId ? (
             <>
@@ -169,7 +179,7 @@ export function DepartmentSheet({
               {t.company.departmentNone}
             </Text>
           ) : null}
-        </View>
+        </ScrollView>
       </Sheet>
       <OverflowMenu
         visible={menuId !== null}

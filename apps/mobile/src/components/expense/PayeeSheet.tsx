@@ -13,7 +13,7 @@
 
 import { useEffect, useMemo, useRef, useState } from 'react';
 import Ionicons from '@expo/vector-icons/Ionicons';
-import { Platform, TextInput, View } from 'react-native';
+import { Platform, ScrollView, TextInput, View } from 'react-native';
 
 import { cleanPayee, PAYEE_MAX_LENGTH } from '@waves/core';
 import { Button, iconSize, Row, Sheet, Text, useTheme } from '@waves/ui';
@@ -65,12 +65,18 @@ export function PayeeSheet({
 
   return (
     <Sheet
+      style={{ maxHeight: '88%' }}
       visible={visible}
       onClose={onClose}
       title={t.expense.payee.label}
       closeLabel={t.common.close}
     >
-      <View style={{ gap: theme.spacing.md }}>
+      <ScrollView
+        style={{ flexShrink: 1 }}
+        keyboardShouldPersistTaps="handled"
+        showsVerticalScrollIndicator={false}
+        contentContainerStyle={{ gap: theme.spacing.md }}
+      >
         <Text variant="caption" tone="muted">
           {t.expense.payee.hint}
         </Text>
@@ -132,7 +138,7 @@ export function PayeeSheet({
             <Button label={t.common.done} fullWidth onPress={() => finish(draft)} />
           </View>
         </Row>
-      </View>
+      </ScrollView>
     </Sheet>
   );
 }

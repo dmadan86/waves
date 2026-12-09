@@ -15,7 +15,7 @@
  */
 
 import { useState } from 'react';
-import { ActivityIndicator, Platform, TextInput, View } from 'react-native';
+import { ActivityIndicator, Platform, ScrollView, TextInput, View } from 'react-native';
 
 import { Button, Callout, ListRow, Sheet, Text, useTheme } from '@waves/ui';
 
@@ -119,8 +119,15 @@ export function LinkMemberSheet({
   );
 
   return (
-    <Sheet visible={visible} onClose={onClose} closeLabel={t.common.close}>
-      <View style={{ gap: theme.spacing.md }}>
+    // Capped below the top of the screen, with the people in a scrolling list:
+    // a long contact list used to grow the sheet past the screen, unscrollable.
+    <Sheet
+      visible={visible}
+      onClose={onClose}
+      closeLabel={t.common.close}
+      style={{ maxHeight: '88%' }}
+    >
+      <View style={{ gap: theme.spacing.md, flexShrink: 1 }}>
         <View style={{ gap: theme.spacing.xs }}>
           <Text variant="title">{t.link.sheetTitle.replace('{name}', placeholderName)}</Text>
           <Text variant="caption" tone="muted">
@@ -153,50 +160,57 @@ export function LinkMemberSheet({
           }}
         />
 
-        {/* An address or a number: one exact lookup, on Enter. */}
-        {channel ? (
-          lookup.state === 'searching' ? (
-            <ActivityIndicator color={theme.color.brand} />
-          ) : lookup.state === 'found' ? (
-            row(lookup.person)
-          ) : lookup.state === 'none' ? (
-            <Text variant="caption" tone="muted">
-              {t.link.notFound}
-            </Text>
-          ) : lookup.state === 'error' ? (
-            <Callout tone="negative">{lookup.message}</Callout>
-          ) : (
-            <Button label={t.link.lookUp} variant="secondary" size="sm" onPress={search} />
-          )
-        ) : null}
+        <ScrollView
+          style={{ flexShrink: 1 }}
+          contentContainerStyle={{ gap: theme.spacing.md, paddingBottom: theme.spacing.md }}
+          keyboardShouldPersistTaps="handled"
+          showsVerticalScrollIndicator={false}
+        >
+          {/* An address or a number: one exact lookup, on Enter. */}
+          {channel ? (
+            lookup.state === 'searching' ? (
+              <ActivityIndicator color={theme.color.brand} />
+            ) : lookup.state === 'found' ? (
+              row(lookup.person)
+            ) : lookup.state === 'none' ? (
+              <Text variant="caption" tone="muted">
+                {t.link.notFound}
+              </Text>
+            ) : lookup.state === 'error' ? (
+              <Callout tone="negative">{lookup.message}</Callout>
+            ) : (
+              <Button label={t.link.lookUp} variant="secondary" size="sm" onPress={search} />
+            )
+          ) : null}
 
-        {hereMatches.length > 0 ? (
-          <View>
-            <Text variant="caption" tone="muted" style={{ marginBottom: theme.spacing.xs }}>
-              {t.link.inThisGroup}
-            </Text>
-            {hereMatches.map(row)}
-          </View>
-        ) : null}
+          {hereMatches.length > 0 ? (
+            <View>
+              <Text variant="caption" tone="muted" style={{ marginBottom: theme.spacing.xs }}>
+                {t.link.inThisGroup}
+              </Text>
+              {hereMatches.map(row)}
+            </View>
+          ) : null}
 
-        {knownMatches.length > 0 ? (
-          <View>
-            <Text variant="caption" tone="muted" style={{ marginBottom: theme.spacing.xs }}>
-              {t.link.peopleYouKnow}
-            </Text>
-            {knownMatches.map(row)}
-          </View>
-        ) : null}
+          {knownMatches.length > 0 ? (
+            <View>
+              <Text variant="caption" tone="muted" style={{ marginBottom: theme.spacing.xs }}>
+                {t.link.peopleYouKnow}
+              </Text>
+              {knownMatches.map(row)}
+            </View>
+          ) : null}
 
-        {!channel && hereMatches.length === 0 && knownMatches.length === 0 ? (
-          candidates.isLoading ? (
-            <ActivityIndicator color={theme.color.brand} />
-          ) : (
-            <Text variant="caption" tone="muted">
-              {t.link.noMatches}
-            </Text>
-          )
-        ) : null}
+          {!channel && hereMatches.length === 0 && knownMatches.length === 0 ? (
+            candidates.isLoading ? (
+              <ActivityIndicator color={theme.color.brand} />
+            ) : (
+              <Text variant="caption" tone="muted">
+                {t.link.noMatches}
+              </Text>
+            )
+          ) : null}
+        </ScrollView>
       </View>
     </Sheet>
   );
