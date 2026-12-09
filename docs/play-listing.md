@@ -187,7 +187,11 @@ the person connects them and approves it; Play treats that as user-initiated, no
 "Shared". The Apple Watch app and home-screen widgets add no collection: the widgets
 hold no data and the watch link goes phone to watch, not through our servers.
 "Ask about your spending" (Pro) sends an aggregate digest through OpenRouter and stores
-nothing, like the other AI features. Business workspaces hold employee records (names,
+nothing, like the other AI features. **Ask log (2026-12-09):** while "Help improve Ask"
+is on (Settings > Privacy), each Ask question and answer is kept with amounts, names,
+groups and merchants masked on the phone, with no account or device id, for 12 months,
+to improve answers. Covered by App activity -> Other user-generated content (Collected,
+not Shared, Optional, Analytics/App functionality); re-check that row before submitting. Business workspaces hold employee records (names,
 attendance, leave, wages) that the business owner enters: covered by Name, Other
 financial info and Other user-generated content above.
 

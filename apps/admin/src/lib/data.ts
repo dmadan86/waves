@@ -2345,3 +2345,99 @@ export async function otaInstalls(days = 30): Promise<OtaInstall[]> {
   }
   return (data ?? []) as OtaInstall[];
 }
+
+/* ── Ask log ───────────────────────────────────────────────────────────── */
+
+export const ASK_SOURCES = ['chip', 'phone', 'ai', 'pro_prompt', 'no_match'] as const;
+export type AskSource = (typeof ASK_SOURCES)[number];
+
+/** One Ask exchange, masked on the phone. No account id: `chat_id` is random per conversation. */
+export interface AskLogRow {
+  id: number;
+  chat_id: string;
+  turn: number;
+  question: string | null;
+  chip: string | null;
+  intent: string | null;
+  source: AskSource;
+  answer_kind: string | null;
+  ai_reply: string | null;
+  plan: 'free' | 'pro' | null;
+  locale: string | null;
+  app_version: string | null;
+  feedback: 'up' | 'down' | null;
+  created_at: string;
+}
+
+export interface AskLogPage {
+  total: number;
+  rows: AskLogRow[];
+}
+
+export interface AskLogSummary {
+  total: number;
+  chats: number;
+  up: number;
+  down: number;
+  by_source: Partial<Record<AskSource, number>>;
+  by_intent: { intent: string; n: number }[];
+  top_unanswered: { question: string; n: number; last_at: string }[];
+}
+
+export interface AskLogFilter {
+  days: number;
+  source?: string;
+  intent?: string;
+  /** 'up' | 'down' | 'none' (no thumb given); undefined for all. */
+  feedback?: string;
+  limit: number;
+  offset: number;
+}
+
+/** Ask exchanges, grouped by chat (newest chat first, its turns in order). Empty before the migration. */
+export async function askLog(f: AskLogFilter): Promise<AskLogPage> {
+  await requireSession();
+  const { data, error } = await client().rpc('waves_admin_ask_log', {
+    p_days: f.days,
+    p_source: f.source ?? null,
+    p_intent: f.intent ?? null,
+    p_feedback: f.feedback ?? null,
+    p_limit: f.limit,
+    p_offset: f.offset,
+  });
+  if (error) {
+    if (isMissing(error.code, FUNCTION_MISSING)) return { total: 0, rows: [] };
+    throw new Error(`waves_admin_ask_log failed: ${error.message}`);
+  }
+  const payload = (data ?? {}) as Partial<AskLogPage>;
+  return { total: Number(payload.total ?? 0), rows: payload.rows ?? [] };
+}
+
+/** Totals by source and intent, thumbs, and the most-asked unanswered questions. */
+export async function askLogSummary(days: number): Promise<AskLogSummary> {
+  await requireSession();
+  const empty: AskLogSummary = {
+    total: 0,
+    chats: 0,
+    up: 0,
+    down: 0,
+    by_source: {},
+    by_intent: [],
+    top_unanswered: [],
+  };
+  const { data, error } = await client().rpc('waves_admin_ask_log_summary', { p_days: days });
+  if (error) {
+    if (isMissing(error.code, FUNCTION_MISSING)) return empty;
+    throw new Error(`waves_admin_ask_log_summary failed: ${error.message}`);
+  }
+  const s = (data ?? {}) as Partial<AskLogSummary>;
+  return {
+    total: Number(s.total ?? 0),
+    chats: Number(s.chats ?? 0),
+    up: Number(s.up ?? 0),
+    down: Number(s.down ?? 0),
+    by_source: s.by_source ?? {},
+    by_intent: (s.by_intent ?? []).map((i) => ({ intent: i.intent, n: Number(i.n) })),
+    top_unanswered: (s.top_unanswered ?? []).map((u) => ({ ...u, n: Number(u.n) })),
+  };
+}

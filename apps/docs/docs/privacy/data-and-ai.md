@@ -148,9 +148,14 @@ you do.
 | Repeating payments (up to 20): name, latest amount, how often, last date, number of times | With the question | Indirectly      | You, and the shop or person named |                                                                                                                                          |
 
 Not sent: individual entries, full notes, places, account numbers, your email or
-account ID. Nothing is stored. If you open Ask from a family or couple group, the
+account ID. The spending summary is not stored. If you open Ask from a family or couple group, the
 same digest is built from that **group's shared spending**, so it includes
 expenses other members added.
+
+Improving Ask: while **Help improve Ask** is on (Settings > Privacy), the questions
+you ask and the answers Ask gives are kept with amounts, names, groups and shops
+removed on the phone before sending, are not linked to your account, are used only
+to improve the answers, and are deleted after 12 months. Turn it off there at any time.
 
 ## Receipt photo scanning
 
