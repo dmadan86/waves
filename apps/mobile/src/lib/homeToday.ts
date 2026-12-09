@@ -7,7 +7,7 @@ import { formatParts, money, type CurrencyCode } from '@waves/core';
 
 import { compactAmount } from '@/lib/householdHome';
 
-export const NEEDS_LIMIT = 3;
+export const NEEDS_LIMIT = 2;
 /** A bill this many days away (or fewer) counts as "due soon". */
 export const SOON_DAYS = 3;
 export const SPACES_LIMIT = 5;

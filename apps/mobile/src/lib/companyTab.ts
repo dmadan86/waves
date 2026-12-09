@@ -61,7 +61,7 @@ export function isCompanyTabRoot(
 
 // ───────────────────────────────────────────── company mode (owner / manager) ──
 
-export type CompanyBarKey = 'home' | 'team' | 'payments' | 'vendors' | 'clients' | 'more';
+export type CompanyBarKey = 'home' | 'team' | 'payments' | 'vendors' | 'more';
 
 /** The viewer's live role in one group, from the members mirror; null when not a member. */
 export function viewerRoleIn(
@@ -113,14 +113,15 @@ const BAR_SCREEN: Readonly<Record<string, CompanyBarKey>> = {
   'company-wages': 'payments',
   'company-vendors': 'vendors',
   'company-more': 'more',
-  'company-clients': 'clients',
-  'company-client': 'clients',
-  'company-client-add': 'clients',
-  'company-inquiry': 'clients',
-  'company-followups': 'clients',
-  'company-tickets': 'clients',
-  'company-ticket': 'clients',
-  'company-ticket-add': 'clients',
+  // Clients and their sales screens sit under More (Money in), as on the web.
+  'company-clients': 'more',
+  'company-client': 'more',
+  'company-client-add': 'more',
+  'company-inquiry': 'more',
+  'company-followups': 'more',
+  'company-tickets': 'more',
+  'company-ticket': 'more',
+  'company-ticket-add': 'more',
   'company-budgets': 'more',
   'company-departments': 'more',
   settings: 'more',
@@ -151,8 +152,6 @@ export function companyBarRoute(groupId: string, key: string): string {
       return `/group/${groupId}/company-payments`;
     case 'vendors':
       return `/group/${groupId}/company-vendors`;
-    case 'clients':
-      return `/group/${groupId}/company-clients`;
     case 'more':
       return `/group/${groupId}/company-more`;
     default:
@@ -168,7 +167,6 @@ const SUB_TAB_SCREENS = [
   'company-pending',
   'company-payments',
   'company-vendors',
-  'company-clients',
   'company-more',
 ];
 
