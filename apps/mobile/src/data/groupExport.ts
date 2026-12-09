@@ -19,6 +19,7 @@
 import { format, minorUnitScale, toMajorString, type CurrencyCode } from '@waves/core';
 
 import type { ExpenseRow, SettlementRow } from './types';
+import { safeBig } from '@/lib/safeBig';
 import { exportDescription } from '@waves/core';
 
 /**
@@ -317,7 +318,7 @@ export function buildGroupExportModel(input: GroupExportInput): GroupExportModel
     const paidBy = payers.map((payer) => nameFor(payer.member_id, byId, labels.someone)).join(', ');
     const participantNames = shares.map((share) => nameFor(share.member_id, byId, labels.someone));
     const date = version?.expense_date ?? null;
-    const amountMinor = version ? BigInt(version.amount) : 0n;
+    const amountMinor = (version && safeBig(version.amount)) || 0n;
     return {
       id: expense.id,
       date,
@@ -336,7 +337,7 @@ export function buildGroupExportModel(input: GroupExportInput): GroupExportModel
     id: settlement.id,
     from: nameFor(settlement.from_member_id, byId, labels.someone),
     to: nameFor(settlement.to_member_id, byId, labels.someone),
-    amount: money(BigInt(settlement.amount), settlement.currency, locale),
+    amount: money(safeBig(settlement.amount) ?? 0n, settlement.currency, locale),
     date: settlement.initiated_at ?? null,
     dateText: formatDate(settlement.initiated_at ?? null, locale),
     method: labels.methods[settlement.method] ?? settlement.method,
@@ -388,7 +389,9 @@ export function buildGroupExportModel(input: GroupExportInput): GroupExportModel
     if (!version) continue;
     const currency = version.currency;
     const entry = totalMinorByCurrency.get(currency) ?? { minor: 0n, count: 0 };
-    entry.minor += BigInt(version.amount);
+    const amount = safeBig(version.amount);
+    if (amount === null) continue;
+    entry.minor += amount;
     entry.count += 1;
     totalMinorByCurrency.set(currency, entry);
   }

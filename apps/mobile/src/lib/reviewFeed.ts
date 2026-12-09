@@ -45,6 +45,7 @@ import { groupByDay } from '@/data/activity';
 import type { CaptureRow } from '@/data/types';
 import { foldCaptureBatches, type CaptureInboxItem } from '@/lib/captureFeed';
 import { isSmsDerived } from '@/lib/smsLocalDrafts';
+import { safeBig } from '@/lib/safeBig';
 
 /**
  * A row in the Review list: a day heading, or a draft (alone, or a spoken batch
@@ -191,7 +192,7 @@ export function buildReviewFeed(
     // "biggest first" does not read as a run of days — so this skips the day
     // headings entirely rather than draw one that would be a lie.
     const byAmount = [...rows].sort((a, b) => {
-      const diff = BigInt(b.amount) - BigInt(a.amount);
+      const diff = (safeBig(b.amount) ?? 0n) - (safeBig(a.amount) ?? 0n);
       return diff > 0n ? 1 : diff < 0n ? -1 : 0;
     });
     return foldCaptureBatches(byAmount);

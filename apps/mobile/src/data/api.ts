@@ -42,6 +42,7 @@ import { isDemoGroupId, isDemoId } from '@/demo/ids';
 import { activeStrings, withDialCode } from '@/i18n';
 import type { DeviceIdentity } from '@/lib/device';
 import { normaliseContactPhone } from '@/lib/phone';
+import { safeBig } from '@/lib/safeBig';
 import { attachPhoneCode, sendPhoneCode } from '@/lib/phoneAuth';
 import { readFxReply, StaleFxRateError } from '@/lib/fxStale';
 import { imageUrl, putImage, removeImage } from '@/lib/storage';
@@ -148,7 +149,9 @@ export async function fetchSettledTotals(profileId: string): Promise<Map<Currenc
     // Row-level security already limits this to groups I am in; it does not
     // limit it to settlements I am *part of*, and the two are not the same.
     if (row.from?.profile_id !== profileId && row.to?.profile_id !== profileId) continue;
-    totals.set(row.currency, (totals.get(row.currency) ?? 0n) + BigInt(row.amount));
+    const amount = safeBig(row.amount);
+    if (amount === null) continue;
+    totals.set(row.currency, (totals.get(row.currency) ?? 0n) + amount);
   }
   return totals;
 }

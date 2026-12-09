@@ -1,3 +1,4 @@
+import { safeBig } from '@/lib/safeBig';
 /**
  * The event-organizer facts the expense details screen shows (docs/event-organizer.md):
  * the sub-event tag and the vendor advance. Pure, so the "only when set" and
@@ -47,7 +48,7 @@ export function eventDetailFacts({
   const known = subEventId ? subEvents.find((subEvent) => subEvent.id === subEventId) : undefined;
   const isDeposit = version.is_deposit === true;
   const raw = isDeposit ? version.balance_due_minor : null;
-  const balance = raw == null ? null : BigInt(raw);
+  const balance = raw == null ? null : safeBig(raw);
   const balanceDueMinor = balance !== null && balance > 0n ? balance : null;
   const balanceDueDate = isDeposit ? (version.balance_due_date ?? null) : null;
   return {
