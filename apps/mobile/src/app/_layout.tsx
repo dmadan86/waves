@@ -633,11 +633,14 @@ function LockScreenGate({ children }: { children: React.ReactNode }) {
     if (view === 'lock') markLaunchReady();
   }, [view]);
 
-  // Not drawn until we know whether the app is locked: an unlocked frame of a
-  // signed-in cold start is exactly the leak the lock exists to prevent.
-  if (view === 'blank') return null;
+  // Nothing of the app is drawn until we know whether it is locked: an unlocked
+  // frame of a signed-in cold start is exactly the leak the lock exists to
+  // prevent. But not nothing at all: an empty root is the window's black, and on
+  // a slow start the launch field had faded before this knew, so a black box sat
+  // between the two blue screens. The brand field shows no data and is the same
+  // flat colour as the launch field, so the hand-over is seamless.
+  if (view === 'blank' || view === 'brand') return <SplashField />;
   if (view === 'app') return <>{children}</>;
-  if (view === 'brand') return <SplashField />;
 
   return (
     <View style={{ flex: 1, backgroundColor: theme.color.bg }}>
