@@ -1,6 +1,8 @@
 import { useEffect, useState } from 'react';
 import { AppState } from 'react-native';
 
+import { signedUrls } from '@/lib/signedUrlCache';
+
 /**
  * Resolve a private-Storage path to a signed URL, and keep it fresh.
  *
@@ -79,10 +81,19 @@ export function useSignedUrl(
       if (state === 'active') mint();
     });
 
+    // A replaced object keeps its path (a logo is overwritten at `<group>/logo.<ext>`),
+    // so the key does not change and nothing above would ask again. The upload
+    // invalidates the cached URL; hearing that, ask now, so every screen showing
+    // the image swaps to the new one instead of keeping the old until a remount.
+    const unsubscribe = signedUrls.subscribe((key) => {
+      if (key === null || key.endsWith(`|${path}`)) mint();
+    });
+
     return () => {
       active = false;
       clearInterval(timer);
       subscription.remove();
+      unsubscribe();
     };
   }, [path, resolve]);
 

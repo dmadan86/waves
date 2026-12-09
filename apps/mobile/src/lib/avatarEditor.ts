@@ -50,6 +50,7 @@ export function useAvatarEditor(): AvatarEditor {
           profileId: profile.id,
           base64: picked.base64,
           mimeType: picked.mimeType,
+          previous: profile.avatar_url,
         });
         await updateProfile({ avatar_url: path });
       } catch (caught) {

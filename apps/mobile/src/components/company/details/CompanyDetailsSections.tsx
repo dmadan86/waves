@@ -6,6 +6,7 @@ import { maskValue, type DetailsCard } from '../../../../../../packages/core/src
 import { Text, directionalIcon, iconSize, useTheme } from '@waves/ui';
 
 import { IconDisc } from '@/components/company/dashboard/overviewKit';
+import { GroupPhoto } from '@/components/GroupPhoto';
 import { SectionHeader, StandardCard } from '@/components/standard';
 import { useGroup } from '@/data/hooks';
 import { plural, useStrings } from '@/i18n';
@@ -135,18 +136,23 @@ export function CompanyDetailsSections({
           gap: theme.spacing.md,
         }}
       >
-        <View
-          style={{
-            width: 56,
-            height: 56,
-            borderRadius: 16,
-            alignItems: 'center',
-            justifyContent: 'center',
-            backgroundColor: theme.color.brandSoft,
-          }}
-        >
-          <Ionicons name="business" size={28} color={theme.color.brand} />
-        </View>
+        {group.data?.photo_path ? (
+          // The company's own logo, fitted on white like everywhere else it is drawn.
+          <GroupPhoto photoPath={group.data.photo_path} size={56} logo />
+        ) : (
+          <View
+            style={{
+              width: 56,
+              height: 56,
+              borderRadius: 16,
+              alignItems: 'center',
+              justifyContent: 'center',
+              backgroundColor: theme.color.brandSoft,
+            }}
+          >
+            <Ionicons name="business" size={28} color={theme.color.brand} />
+          </View>
+        )}
         <View style={{ flex: 1, gap: 4 }}>
           <Text variant="heading" numberOfLines={2}>
             {name}

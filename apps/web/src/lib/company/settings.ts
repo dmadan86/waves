@@ -195,7 +195,9 @@ export function newLimitRule(
 
 export function logoPath(groupId: string, mimeType: string): string {
   const ext = /png/i.test(mimeType) ? 'png' : /webp/i.test(mimeType) ? 'webp' : 'jpg';
-  return `${groupId}/logo.${ext}`;
+  // Versioned: a replaced logo gets a new path, so every viewer's row changes and
+  // no one keeps a cached copy of the old picture under the same name.
+  return `${groupId}/logo-${Date.now().toString(36)}.${ext}`;
 }
 
 // ── working capital and company caps ─────────────────────────────────────────

@@ -122,6 +122,7 @@ describe('useAvatarEditor', () => {
         profileId: 'p1',
         base64: 'QUJD',
         mimeType: 'image/webp',
+        previous: 'avatars/p1/old.jpg',
       });
       expect(h.updateProfile).toHaveBeenCalledWith({ avatar_url: 'avatars/p1/new.webp' });
       expect(view.result.current).toMatchObject({ busy: false, status: null });
