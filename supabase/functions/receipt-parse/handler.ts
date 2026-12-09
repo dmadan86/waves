@@ -390,10 +390,18 @@ export async function handleReceiptParse(request: Request, deps: Deps): Promise<
     // the group, and the ceiling limits stored receipts (a product limit), not
     // model spend.
     const assertGroupCeiling = async (): Promise<void> => {
-      const { data: canAdd } = await caller.rpc('waves_can_add_receipt', {
+      const { data: canAdd, error } = await caller.rpc('waves_can_add_receipt', {
         p_group_id: body.groupId,
         p_receipt_id: body.receiptId ?? null,
       });
+      // Fails closed, like reserveScan: no answer is a refusal, never a free scan.
+      if (error) {
+        throw new HttpError(
+          503,
+          'SCANNING_UNAVAILABLE',
+          'Receipt scanning is not available right now',
+        );
+      }
       if (canAdd === false) {
         throw new HttpError(
           429,

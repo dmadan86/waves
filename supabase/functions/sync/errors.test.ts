@@ -4,13 +4,14 @@ import { HttpError } from '../_shared/auth.ts';
 import { SyncSession, dbRefusal } from './index.ts';
 
 function setup() {
-  let recorded: { result: unknown } | null = null;
+  const recorded = new Map<string, { result: unknown }>();
+  let id = '';
   const query = {
     select: () => query,
-    eq: () => query,
-    maybeSingle: async () => ({ data: recorded, error: null }),
-    insert: async (row: { result: unknown }) => {
-      recorded = row;
+    eq: (_col: string, value: string) => ((id = value), query),
+    maybeSingle: async () => ({ data: recorded.get(id) ?? null, error: null }),
+    insert: async (row: { client_mutation_id: string; result: unknown }) => {
+      recorded.set(row.client_mutation_id, row);
       return { error: null };
     },
   };
@@ -30,18 +31,46 @@ describe('mutation errors', () => {
     { code: '57014', message: 'statement timeout' },
     { code: '23505', message: 'duplicate key from overlapping replay' },
     new HttpError(503, 'UNAVAILABLE', 'try again'),
-  ])('fails the request and permits idempotent replay: %s', async (error) => {
-    const { session, dispatch, mutation } = setup();
-    dispatch.mockRejectedValueOnce(error).mockResolvedValue({ id: 'saved' });
-    await expect(session.apply(mutation)).rejects.toBe(error);
-    expect(await session.apply(mutation)).toMatchObject({
-      status: 'applied',
-      result: { id: 'saved' },
+  ])(
+    'answers transient for that mutation only and permits idempotent replay: %s',
+    async (error) => {
+      vi.spyOn(console, 'error').mockImplementation(() => {});
+      const { session, dispatch, mutation } = setup();
+      dispatch.mockRejectedValueOnce(error).mockResolvedValue({ id: 'saved' });
+      expect(await session.apply(mutation)).toMatchObject({
+        status: 'rejected',
+        code: 'RATE_LIMITED',
+      });
+      // Later changes to the same group wait, so per-group order holds.
+      expect(await session.apply({ ...mutation, clientMutationId: 'next' } as never)).toMatchObject(
+        {
+          status: 'rejected',
+          code: 'RATE_LIMITED',
+        },
+      );
+      expect(dispatch).toHaveBeenCalledTimes(1);
+      // A fresh request (new session) replays it and it lands once.
+      const fresh = setup();
+      fresh.dispatch.mockResolvedValue({ id: 'saved' });
+      expect(await fresh.session.apply(fresh.mutation)).toMatchObject({ status: 'applied' });
+    },
+  );
+
+  it('one failing mutation does not block another group', async () => {
+    vi.spyOn(console, 'error').mockImplementation(() => {});
+    const { session, dispatch } = setup();
+    dispatch.mockImplementation(async (m: never) => {
+      if ((m as { groupId: string }).groupId === 'bad') throw { code: '57014', message: 'timeout' };
+      return { ok: true };
     });
-    expect(await session.apply(mutation)).toMatchObject({
-      status: 'duplicate',
-      result: { id: 'saved' },
-    });
+    const make = (id: string, groupId: string) =>
+      ({ clientMutationId: id, kind: 'group.update', groupId, payload: {} }) as never;
+    const out = [
+      await session.apply(make('a', 'bad')),
+      await session.apply(make('b', 'good')),
+      await session.apply(make('c', 'bad')),
+    ];
+    expect(out.map((o) => o.status)).toEqual(['rejected', 'applied', 'rejected']);
     expect(dispatch).toHaveBeenCalledTimes(2);
   });
 
@@ -129,5 +158,34 @@ describe('4xx refusals hide raw database text', () => {
     expect(dbRefusal({ message: 'duplicate key "x_pkey"' }).message).toBe(
       'That change could not be saved',
     );
+  });
+});
+
+describe('prefetchSeen', () => {
+  it('reads idempotency rows once for the batch and replays from them', async () => {
+    const selects: string[] = [];
+    const service = {
+      from: () => ({
+        select: () => ({
+          in: async (_col: string, ids: string[]) => {
+            selects.push(...ids);
+            return {
+              data: [{ client_mutation_id: 'old', result: { id: 'r' }, profile_id: 'owner' }],
+              error: null,
+            };
+          },
+        }),
+        insert: async () => ({ error: null }),
+      }),
+    };
+    const session = new SyncSession({} as never, service as never, 'owner');
+    const m = (id: string) =>
+      ({ clientMutationId: id, kind: 'group.update', groupId: 'g' }) as never;
+    await session.prefetchSeen([m('old'), m('new')]);
+    expect(await session.apply(m('old'))).toMatchObject({
+      status: 'duplicate',
+      result: { id: 'r' },
+    });
+    expect(selects).toEqual(['old', 'new']);
   });
 });
