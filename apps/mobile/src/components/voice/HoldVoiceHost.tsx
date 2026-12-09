@@ -15,7 +15,7 @@ import { todayIso } from '@/lib/expenseForm';
 import { setVoiceBusy } from '@/lib/voiceBusy';
 import { useEffect, useLayoutEffect, useRef, useState, type ComponentType } from 'react';
 import { randomUUID } from 'expo-crypto';
-import { Platform, Pressable, useWindowDimensions, View } from 'react-native';
+import { Platform, Pressable, View } from 'react-native';
 
 import {
   format,
@@ -144,10 +144,6 @@ export function HoldVoiceHost({ mode, groupId, personal, onFinished }: HoldVoice
   const { t, locale } = useStrings();
   const reduceMotion = useReducedMotion();
   const bottom = useBottomClearance();
-  const { height: screenHeight } = useWindowDimensions();
-  // While listening the card sits a third of the way up, near the middle, where
-  // a long sentence has room to wrap and the eye already is.
-  const listeningBottom = Math.max(bottom, Math.round(screenHeight * 0.3));
   const viewerId = useViewerId();
   const dc = useDefaultCurrency();
   const { mutate } = useSync();
@@ -632,7 +628,10 @@ export function HoldVoiceHost({ mode, groupId, personal, onFinished }: HoldVoice
             position: 'absolute',
             left: 0,
             right: 0,
-            bottom: recording ? listeningBottom : bottom,
+            // While listening the card sits in the middle of the screen, where a long
+            // sentence has room to wrap; the result toast stays just above the bar.
+            ...(recording ? { top: 0, justifyContent: 'center' as const } : null),
+            bottom,
             paddingHorizontal: theme.spacing.xl,
           }}
         >
