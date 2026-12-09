@@ -181,7 +181,7 @@ ${codeChip}${button}
 <p style="margin:28px 0 0;font-size:12px;line-height:1.6;color:#78716c;">${escapeHtml(parts.why)}<br />
 <a href="${escapeHtml(parts.unsubscribeUrl)}" style="color:#78716c;">${escapeHtml(parts.unsubscribe)}</a></p>
 </div>
-<p style="max-width:520px;margin:16px auto 0;font-size:12px;color:#a8a29e;text-align:${align};">${escapeHtml(parts.signature)}</p>
+<p style="max-width:520px;margin:16px auto 0;font-size:12px;color:#736d68;text-align:${align};">${escapeHtml(parts.signature)}</p>
 </body>
 </html>`;
 }
