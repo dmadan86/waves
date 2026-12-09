@@ -1,6 +1,7 @@
 import { describe, expect, it } from 'vitest';
 
 import {
+  gstFieldsApply,
   billDue,
   defaultDistanceUnit,
   formatDistance,
@@ -472,5 +473,12 @@ describe('distance units', () => {
     const byId = Object.fromEntries(rows.map((r) => [r.id, r]));
     expect(byId.m1).toMatchObject({ distance_unit: 'mi', amount: '1400' });
     expect(byId.m2).toMatchObject({ distance_unit: 'km', amount: '700' });
+  });
+});
+
+describe('gstFieldsApply', () => {
+  it('follows the business currency, not country_code', () => {
+    expect(gstFieldsApply('INR')).toBe(true);
+    expect(gstFieldsApply('USD')).toBe(false);
   });
 });

@@ -277,8 +277,10 @@ describe('company Phase 3', () => {
           ),
         ),
       ).toMatch(/GST_NOT_APPLICABLE/);
+      // A business outside India working in another currency; and an Indian one in
+      // dollars (its entries are not rupees). Both stay refused.
       for (const [country, currency] of [
-        ['US', 'INR'],
+        ['US', 'USD'],
         ['IN', 'USD'],
       ]) {
         await db.query('UPDATE groups SET country_code=$2,default_currency=$3 WHERE id=$1', [
@@ -290,6 +292,15 @@ describe('company Phase 3', () => {
           /GST_NOT_APPLICABLE/,
         );
       }
+      // A rupee business whose country_code is not IN (created on a phone set to the
+      // US) records GST: the business's currency decides, not where it was set up.
+      await db.query("UPDATE groups SET country_code='US',default_currency='INR' WHERE id=$1", [
+        g.groupId,
+      ]);
+      const usInr = await admin(() =>
+        entry({ vendor: 'Shop', gstin: '27AAPFU0939F1ZV', invoiceNo: 'A', gstAmountMinor: '10' }),
+      );
+      expect((await row(usInr)).gstin).toBe('27AAPFU0939F1ZV');
       await db.query("UPDATE groups SET country_code='IN',default_currency='INR' WHERE id=$1", [
         g.groupId,
       ]);
