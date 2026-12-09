@@ -1,47 +1,44 @@
-import type { ComponentProps } from 'react';
-import Ionicons from '@expo/vector-icons/Ionicons';
-import { Pressable, useWindowDimensions, View } from 'react-native';
+import { useState } from 'react';
+import { useWindowDimensions, View } from 'react-native';
 
-import { Text, directionalIcon, useTheme } from '@waves/ui';
+import { Text, useTheme } from '@waves/ui';
 
 import { useMoney } from '@/components/company/dashboard/parts';
 import { SectionShell } from '@/components/company/bar/SectionShell';
-import { StandardCard } from '@/components/standard';
+import {
+  ActionGrid,
+  ActionSearch,
+  ACTION_GAP as GAP,
+  ActionTileButton,
+  SectionHeader,
+  actionTileWidth,
+} from '@/components/standard';
 import { useClientMoney, useCompanyClients, useFollowUps } from '@/data/companyClients';
 import { useTicketBadge } from '@/data/companyTickets';
 import { useUnpaidBills } from '@/data/companyDocuments';
 import { useCompanyEntries } from '@/data/companyEntries';
 import { useCompanyVendors } from '@/data/companyVendors';
 import { fill, useStrings } from '@/i18n';
+import type { ActionColor } from '@/lib/allActions';
 import { usePendingCount } from '@/lib/companyPending';
+import { filterMoreGroups } from '@/lib/moreFilter';
 import { router } from '@/lib/navigation';
 
-type IconName = ComponentProps<typeof Ionicons>['name'];
 interface Tile {
   readonly name: string;
-  readonly icon: IconName;
-  /** A count for things needing action (red) or a running total (violet). */
+  readonly icon: string;
+  /** A count for things needing action (red) or a running total. */
   readonly badge?: { n: number; red?: boolean };
+  /** Not drawn on the tile; read out with its name. */
   readonly sub?: string;
   readonly onPress: () => void;
 }
 interface Group {
   readonly label: string;
   readonly sub: string;
-  readonly icon: IconName;
-  readonly ink: string;
-  readonly soft: string;
+  readonly color: ActionColor;
   readonly tiles: Tile[];
 }
-const GAP = 8;
-const PAD = 12;
-const ring = (d: number) => ({
-  width: d,
-  height: d,
-  borderRadius: d / 2,
-  alignItems: 'center' as const,
-  justifyContent: 'center' as const,
-});
 
 /** The company menu: everything the bar does not carry, in four groups (Money in, Money out, Team, Books). */
 export function CompanyMore({ groupId }: { groupId: string }) {
@@ -58,8 +55,8 @@ export function CompanyMore({ groupId }: { groupId: string }) {
   const h = t.companyClients;
   const theme = useTheme();
   const { width } = useWindowDimensions();
-  // 2: the card's hairline border, or three tiles never fit one row and wrap two per row.
-  const tileW = Math.floor((width - 2 * theme.spacing.lg - 2 * PAD - 2 - 2 * GAP) / 3);
+  const [query, setQuery] = useState('');
+  const tileW = actionTileWidth(width);
   const go = (route: string) => () => router.push(`/group/${groupId}/${route}`);
   const owed = [...vendors.balances.values()].reduce((a, b) => (b > 0n ? a + b : a), 0n);
   const due = followUps.dueToday + followUps.overdue;
@@ -69,9 +66,7 @@ export function CompanyMore({ groupId }: { groupId: string }) {
       {
         label: h.hubMoneyIn,
         sub: h.hubInSub,
-        icon: 'arrow-down',
-        ink: theme.color.positive,
-        soft: theme.color.positiveSoft,
+        color: 'green',
         tiles: [
           ...(clients.canAdd
             ? [
@@ -127,9 +122,7 @@ export function CompanyMore({ groupId }: { groupId: string }) {
       {
         label: h.hubMoneyOut,
         sub: h.hubOutSub,
-        icon: 'arrow-up',
-        ink: theme.color.negative,
-        soft: theme.color.negativeSoft,
+        color: 'coral',
         tiles: [
           ...(vendors.canManage
             ? [
@@ -162,9 +155,7 @@ export function CompanyMore({ groupId }: { groupId: string }) {
       {
         label: h.hubTeam,
         sub: h.hubTeamSub,
-        icon: 'people-outline',
-        ink: theme.color.brand,
-        soft: theme.color.brandSoft,
+        color: 'purple',
         tiles: [
           {
             name: t.calendar.title,
@@ -185,9 +176,7 @@ export function CompanyMore({ groupId }: { groupId: string }) {
       {
         label: h.hubBooks,
         sub: h.hubBooksSub,
-        icon: 'book-outline',
-        ink: theme.color.brand,
-        soft: theme.color.brandSoft,
+        color: 'blue',
         tiles: [
           {
             name: t.company.moreStatements,
@@ -223,98 +212,42 @@ export function CompanyMore({ groupId }: { groupId: string }) {
       },
     ] as Group[]
   ).filter((g) => g.tiles.length > 0);
+  const shown = filterMoreGroups(groups, query);
 
   return (
     <SectionShell groupId={groupId} view={view} tab>
       <View style={{ gap: theme.spacing.md }}>
-        {groups.map((g) => (
-          <StandardCard key={g.label} style={{ padding: PAD, gap: 10 }}>
-            <View style={{ flexDirection: 'row', alignItems: 'center', gap: 10 }}>
-              <View style={[ring(40), { backgroundColor: g.soft }]}>
-                <Ionicons name={g.icon} size={22} color={g.ink} />
-              </View>
-              <View style={{ flex: 1 }}>
-                <Text variant="title" accessibilityRole="header" style={{ fontSize: 17 }}>
-                  {g.label}
-                </Text>
-                <Text variant="caption" tone="muted">
+        <ActionSearch value={query} onChange={setQuery} placeholder={t.allActions.search} />
+        {shown.length === 0 ? (
+          <Text tone="muted" style={{ textAlign: 'center', paddingVertical: theme.spacing.lg }}>
+            {t.allActions.noMatch}
+          </Text>
+        ) : null}
+        {shown.map((g) => (
+          <View key={g.label} style={{ gap: GAP }}>
+            <SectionHeader
+              title={g.label}
+              trailing={
+                <Text variant="caption" tone="muted" numberOfLines={1} style={{ flexShrink: 1 }}>
                   {g.sub}
                 </Text>
-              </View>
-            </View>
-            <View
-              style={{
-                flexDirection: 'row',
-                flexWrap: 'wrap',
-                alignContent: 'flex-start',
-                gap: GAP,
-              }}
-            >
+              }
+            />
+            <ActionGrid>
               {g.tiles.map((tile) => (
-                <Pressable
+                <ActionTileButton
                   key={tile.name}
-                  accessibilityRole="button"
+                  width={tileW}
+                  label={tile.name}
                   accessibilityLabel={[tile.name, tile.sub].filter(Boolean).join(', ')}
+                  icon={tile.icon}
+                  color={g.color}
+                  badge={tile.badge}
                   onPress={tile.onPress}
-                  style={({ pressed }) => [
-                    {
-                      width: tileW,
-                      borderRadius: theme.radius.lg,
-                      backgroundColor: theme.color.surface,
-                      gap: 4,
-                      padding: 8,
-                      borderWidth: 1,
-                      borderColor: theme.color.border,
-                      opacity: pressed ? 0.7 : 1,
-                    },
-                  ]}
-                >
-                  <View style={{ flexDirection: 'row', alignItems: 'center' }}>
-                    <View style={[ring(28), { backgroundColor: theme.color.brandSoft }]}>
-                      <Ionicons name={tile.icon} size={16} color={theme.color.brand} />
-                    </View>
-                    <View style={{ flex: 1 }} />
-                    {tile.badge ? (
-                      <View
-                        style={{
-                          minWidth: 20,
-                          height: 20,
-                          borderRadius: 10,
-                          paddingHorizontal: 5,
-                          alignItems: 'center',
-                          justifyContent: 'center',
-                          backgroundColor: tile.badge.red
-                            ? theme.color.negative
-                            : theme.color.brand,
-                        }}
-                      >
-                        <Text
-                          variant="micro"
-                          style={{ color: theme.color.onBrand, fontWeight: '800' }}
-                        >
-                          {tile.badge.n}
-                        </Text>
-                      </View>
-                    ) : (
-                      <Ionicons
-                        name={directionalIcon('chevron-forward')}
-                        size={14}
-                        color={theme.color.textMuted}
-                      />
-                    )}
-                  </View>
-                  <Text variant="caption" numberOfLines={2} style={{ fontWeight: '700' }}>
-                    {tile.name}
-                  </Text>
-                  {tile.sub ? (
-                    <Text variant="micro" tone="muted" numberOfLines={1}>
-                      {tile.sub}
-                    </Text>
-                  ) : null}
-                </Pressable>
+                />
               ))}
-            </View>
-          </StandardCard>
+            </ActionGrid>
+          </View>
         ))}
       </View>
     </SectionShell>

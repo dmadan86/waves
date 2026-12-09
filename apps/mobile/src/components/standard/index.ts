@@ -29,3 +29,11 @@ export {
 export { TopSwitcherAdd, TopSwitcherRow, TopSwitcherSheet } from './TopSwitcherSheet';
 export { CollapsingHeader, CollapsingHero, useCollapsingScroll } from './CollapsingHero';
 export { ListPresence } from './ListPresence';
+export {
+  ACTION_GAP,
+  ACTION_PAD,
+  ActionGrid,
+  ActionSearch,
+  ActionTileButton,
+  actionTileWidth,
+} from './ActionGrid';
