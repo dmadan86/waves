@@ -5,7 +5,7 @@
  */
 
 import Ionicons from '@expo/vector-icons/Ionicons';
-import { useMemo, useState } from 'react';
+import { useEffect, useMemo, useState } from 'react';
 import { Pressable } from 'react-native';
 
 import { iconSize, useTheme } from '@waves/ui';
@@ -21,6 +21,12 @@ import { router } from '@/lib/navigation';
 import { PLANNING_ROUTE, type PlanningSegment } from '@/lib/openPlanning';
 
 type Tab = PlanningSegment;
+
+/**
+ * The tab shown last. Each tab is its own route, so the switch is rebuilt on
+ * every change; its pill starts here and slides to the new tab.
+ */
+let lastShown: Tab | null = null;
 
 /** The three siblings are the Planning tab, however they were opened: the Personal tab header, never a back button. */
 export function PlanningHeader({ addLabel, onAdd }: { addLabel?: string; onAdd?: () => void }) {
@@ -61,6 +67,10 @@ export function PlanningTabs({ value }: { value: Tab }) {
   const viewerId = useViewerId();
   const currency = useDefaultCurrency();
   const [today] = useState(() => todayIso());
+  const [from] = useState<Tab>(() => lastShown ?? value);
+  useEffect(() => {
+    lastShown = value;
+  }, [value]);
   const plan = useMemo(
     () => ({ txns, recurrings, budgets, currency, today }),
     [txns, recurrings, budgets, currency, today],
@@ -69,6 +79,7 @@ export function PlanningTabs({ value }: { value: Tab }) {
     <>
       <SegmentedPills
         filled
+        from={from}
         options={[
           { value: 'recurring', label: t.personal.recurring, icon: 'sync-outline' },
           { value: 'budgets', label: t.personal.budgets, icon: 'pie-chart-outline' },
