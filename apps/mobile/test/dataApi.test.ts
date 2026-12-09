@@ -15,7 +15,7 @@
  * covered in apiSettledAndWrite.test.ts and not repeated here.
  */
 
-import { beforeEach, describe, expect, it, vi } from 'vitest';
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 
 type Op = [string, unknown[]];
 type Result = { data: unknown; error: { message: string } | null };
