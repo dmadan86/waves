@@ -128,10 +128,13 @@ const styles = StyleSheet.create({
     borderRadius: 12,
     borderWidth: StyleSheet.hairlineWidth,
     alignItems: 'center',
-    justifyContent: 'center',
+    // From the top, not centred: a two-line label must not lift its disc above
+    // the one-line tiles beside it.
+    justifyContent: 'flex-start',
     gap: 6,
     paddingHorizontal: 4,
-    paddingVertical: 6,
+    paddingTop: 14,
+    paddingBottom: 6,
   },
   disc: { width: 34, height: 34, borderRadius: 11, alignItems: 'center', justifyContent: 'center' },
   label: { fontSize: 11.5, lineHeight: 14, fontWeight: '600', textAlign: 'center' },

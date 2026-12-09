@@ -98,7 +98,10 @@ export function QuickActionsRow({
                 flex: 1,
                 minHeight: 68,
                 alignItems: 'center',
-                justifyContent: 'center',
+                // Stacked from the top, not centred: a label that wraps to two
+                // lines would otherwise lift its glyph above the neighbours'.
+                justifyContent: 'flex-start',
+                paddingTop: 12,
                 gap: 4,
                 paddingHorizontal: 2,
                 borderRadius: 16,
