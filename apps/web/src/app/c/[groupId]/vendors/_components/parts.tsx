@@ -57,13 +57,14 @@ export function useVendorFormat(currency: string) {
 }
 
 export function Pill({ children, tone }: { children: ReactNode; tone?: 'good' | 'bad' | 'warn' }) {
+  // Theme tokens, so each tone keeps its contrast in dark mode too.
   const color =
     tone === 'good'
-      ? '#17703C'
+      ? 'var(--w-positive)'
       : tone === 'bad'
-        ? '#C0262D'
+        ? 'var(--w-negative-text)'
         : tone === 'warn'
-          ? '#A85F00'
+          ? 'var(--w-warning)'
           : undefined;
   return (
     <span className="chip" style={color ? { color } : undefined}>

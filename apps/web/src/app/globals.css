@@ -584,6 +584,12 @@
   .search:focus-within {
     border-color: var(--w-brand);
   }
+  /* The input drops its own outline (it sits inside a pill), so a keyboard
+     user gets the ring on the pill instead of a 1px border change. */
+  .search:has(input:focus-visible) {
+    outline: 2px solid var(--w-brand);
+    outline-offset: 2px;
+  }
   /* `min-width: 0` is the whole reason the bar fits on a phone.
 
      A flex item's automatic minimum is its min-content width, and for an
@@ -1008,6 +1014,13 @@
     font-weight: 600;
     color: var(--w-brand);
     text-decoration: none;
+  }
+  /* On a touch screen, give the small text actions a full 44px target. */
+  @media (pointer: coarse) {
+    .panel-head .link,
+    .comment-actions .linklike {
+      min-height: 44px;
+    }
   }
   .panel-head .link:hover {
     color: var(--w-brand-pressed);
@@ -2000,43 +2013,82 @@
   [data-cover='slate'] {
     background: #475569;
   }
+  /* Dark tiles follow the theme the viewer chose, not only the OS: an explicit
+     light choice keeps the pastels on a dark OS, an explicit dark one gets
+     these on a light OS (the same three states tokens.css handles). */
   @media (prefers-color-scheme: dark) {
-    [data-cover='lilac'] {
+    :root:not([data-theme='light']) [data-cover='lilac'] {
       background: #2e2a57;
     }
-    [data-cover='pink'] {
+    :root:not([data-theme='light']) [data-cover='pink'] {
       background: #4a2a31;
     }
-    [data-cover='peach'] {
+    :root:not([data-theme='light']) [data-cover='peach'] {
       background: #463020;
     }
-    [data-cover='coral'] {
+    :root:not([data-theme='light']) [data-cover='coral'] {
       background: #4c2a28;
     }
-    [data-cover='butter'] {
+    :root:not([data-theme='light']) [data-cover='butter'] {
       background: #4a3f14;
     }
-    [data-cover='mint'] {
+    :root:not([data-theme='light']) [data-cover='mint'] {
       background: #26306b;
     }
-    [data-cover='sage'] {
+    :root:not([data-theme='light']) [data-cover='sage'] {
       background: #28402a;
     }
-    [data-cover='sky'] {
+    :root:not([data-theme='light']) [data-cover='sky'] {
       background: #1b3a52;
     }
-    [data-cover='indigo'] {
+    :root:not([data-theme='light']) [data-cover='indigo'] {
       background: #3b3799;
     }
-    [data-cover='teal'] {
+    :root:not([data-theme='light']) [data-cover='teal'] {
       background: #0b5f5a;
     }
-    [data-cover='berry'] {
+    :root:not([data-theme='light']) [data-cover='berry'] {
       background: #7a2a52;
     }
-    [data-cover='slate'] {
+    :root:not([data-theme='light']) [data-cover='slate'] {
       background: #334155;
     }
+  }
+  :root[data-theme='dark'] [data-cover='lilac'] {
+    background: #2e2a57;
+  }
+  :root[data-theme='dark'] [data-cover='pink'] {
+    background: #4a2a31;
+  }
+  :root[data-theme='dark'] [data-cover='peach'] {
+    background: #463020;
+  }
+  :root[data-theme='dark'] [data-cover='coral'] {
+    background: #4c2a28;
+  }
+  :root[data-theme='dark'] [data-cover='butter'] {
+    background: #4a3f14;
+  }
+  :root[data-theme='dark'] [data-cover='mint'] {
+    background: #26306b;
+  }
+  :root[data-theme='dark'] [data-cover='sage'] {
+    background: #28402a;
+  }
+  :root[data-theme='dark'] [data-cover='sky'] {
+    background: #1b3a52;
+  }
+  :root[data-theme='dark'] [data-cover='indigo'] {
+    background: #3b3799;
+  }
+  :root[data-theme='dark'] [data-cover='teal'] {
+    background: #0b5f5a;
+  }
+  :root[data-theme='dark'] [data-cover='berry'] {
+    background: #7a2a52;
+  }
+  :root[data-theme='dark'] [data-cover='slate'] {
+    background: #334155;
   }
 
   /* "A pays B" — two names with the direction drawn between them, so the row
