@@ -70,7 +70,10 @@ function ShellSkeleton({ label }: { label: string }) {
         </aside>
         <div className="main-col">
           <header className="topbar">
-            <span className="sk sk-line" style={{ width: 280, height: 36, borderRadius: 999 }} />
+            <span
+              className="sk sk-line"
+              style={{ width: 280, maxWidth: '100%', height: 36, borderRadius: 999 }}
+            />
           </header>
           <main id="main">
             <div className="app-body">

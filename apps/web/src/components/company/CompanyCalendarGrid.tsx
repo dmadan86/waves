@@ -5,10 +5,10 @@ import { useCalendarStrings } from '@/lib/company/useCompanyStrings';
 import { todayIso } from '@/lib/company/view';
 
 const DOT: Record<CalendarItem['kind'], string> = {
-  leave: '#d97706',
-  money: '#16a34a',
-  work: '#2563eb',
-  birthday: '#dc2626',
+  leave: 'var(--w-warning)',
+  money: 'var(--w-positive)',
+  work: 'var(--w-brand)',
+  birthday: 'var(--w-negative)',
 };
 
 export function CompanyCalendarGrid({

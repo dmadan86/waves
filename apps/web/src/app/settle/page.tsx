@@ -547,7 +547,7 @@ function GroupSettle({
                   sanitiseMinorInput(event.target.value, receivedAsk.currency as CurrencyCode),
                 )
               }
-              style={{ width: 140, textAlign: 'end' }}
+              style={{ width: 'min(140px, 40vw)', textAlign: 'end' }}
             />
           </div>
         ) : null}
@@ -1064,7 +1064,7 @@ function SettleForm({
             // A different amount is a different payment, so not a replay of the last try.
             setMutationId(crypto.randomUUID());
           }}
-          style={{ width: 140, textAlign: 'end' }}
+          style={{ width: 'min(140px, 40vw)', textAlign: 'end' }}
         />
       </div>
       {check === PartialCheck.Over ? (
