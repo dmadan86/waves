@@ -32,6 +32,7 @@ import { StandardCard } from '@/components/standard';
 import { useHeroStatusBar } from '@/components/ScreenHero';
 import { kindLabel } from '@/components/company/CompanyStatementView';
 import { useCompanyTags } from '@/data/companyTags';
+import { useGroup } from '@/data/hooks';
 import { useCompanyProjects, useCompanySuspended, type CompanyView } from '@/data/companyEntries';
 import { companyCountsLine } from '@/lib/companyCounts';
 import { displayName, type MemberRow } from '@/data/types';
@@ -310,6 +311,7 @@ export function DashHeader({
   useHeroStatusBar(dark ? 'light' : 'dark');
   const [menu, setMenu] = useState(false);
   const [reporting, setReporting] = useState(false);
+  const { group } = useGroup(groupId);
 
   return (
     <>
@@ -329,7 +331,11 @@ export function DashHeader({
             />
           )}
           <View style={{ flex: 1, minWidth: 0 }}>
-            <SpacePill current={groupId} label={view.name || t.extras.typeCompany} />
+            <SpacePill
+              current={groupId}
+              label={view.name || t.extras.typeCompany}
+              photoPath={group.data?.photo_path ?? null}
+            />
           </View>
           {voice && !view.suspended ? (
             <Pressable

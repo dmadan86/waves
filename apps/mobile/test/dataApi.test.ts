@@ -15,7 +15,7 @@
  * covered in apiSettledAndWrite.test.ts and not repeated here.
  */
 
-import { beforeEach, describe, expect, it, vi } from 'vitest';
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 
 type Op = [string, unknown[]];
 type Result = { data: unknown; error: { message: string } | null };
@@ -1500,24 +1500,32 @@ describe('edge-function wrappers', () => {
 // ─────────────────────────────────────── storage-backed uploads ──
 
 describe('group photos', () => {
-  it('uploads to <group>/cover.<ext> and links the path onto the group', async () => {
+  // Each upload is versioned by time: pin it, so the path is predictable (1000 → "rs").
+  beforeEach(() => {
+    vi.spyOn(Date, 'now').mockReturnValue(1000);
+  });
+  afterEach(() => {
+    vi.restoreAllMocks();
+  });
+
+  it('uploads to <group>/cover-<version>.<ext> and links the path onto the group', async () => {
     const path = await api.uploadGroupPhoto({
       groupId: 'g1',
       base64: 'AAA',
       mimeType: 'image/png',
     });
 
-    expect(path).toBe('g1/cover.png');
+    expect(path).toBe('g1/cover-rs.png');
     expect(h.putImage).toHaveBeenCalledWith({
       bucket: 'group-photos',
-      path: 'g1/cover.png',
+      path: 'g1/cover-rs.png',
       base64: 'AAA',
       contentType: 'image/png',
       groupId: 'g1',
     });
     const { table, ops } = onlyChain();
     expect(table).toBe('groups');
-    expect(op(ops, 'update')).toEqual([{ photo_path: 'g1/cover.png' }]);
+    expect(op(ops, 'update')).toEqual([{ photo_path: 'g1/cover-rs.png' }]);
     expect(op(ops, 'eq')).toEqual(['id', 'g1']);
   });
 
@@ -1528,7 +1536,7 @@ describe('group photos', () => {
     [undefined, 'jpg', 'image/jpeg'],
   ])('stores a %s upload as .%s (%s)', async (mimeType, ext, contentType) => {
     const path = await api.uploadGroupPhoto({ groupId: 'g1', base64: 'A', mimeType });
-    expect(path).toBe(`g1/cover.${ext}`);
+    expect(path).toBe(`g1/cover-rs.${ext}`);
     expect(h.putImage.mock.calls[0]![0]).toMatchObject({ contentType });
   });
 
@@ -1656,20 +1664,37 @@ describe('kept expense bills', () => {
 });
 
 describe('avatars', () => {
-  it('uploads to <profile>/avatar.<ext> and stores the path on the profile', async () => {
+  // Each upload is versioned by time: pin it, so the path is predictable (1000 → "rs").
+  beforeEach(() => {
+    vi.spyOn(Date, 'now').mockReturnValue(1000);
+  });
+  afterEach(() => {
+    vi.restoreAllMocks();
+  });
+
+  it('uploads to <profile>/avatar-<version>.<ext> and stores the path on the profile', async () => {
     const path = await api.uploadAvatar({ profileId: 'p1', base64: 'D' });
 
-    expect(path).toBe('p1/avatar.jpg');
+    expect(path).toBe('p1/avatar-rs.jpg');
     expect(h.putImage).toHaveBeenCalledWith({
       bucket: 'avatars',
-      path: 'p1/avatar.jpg',
+      path: 'p1/avatar-rs.jpg',
       base64: 'D',
       contentType: 'image/jpeg',
     });
     const { table, ops } = onlyChain();
     expect(table).toBe('profiles');
-    expect(op(ops, 'update')).toEqual([{ avatar_url: 'p1/avatar.jpg' }]);
+    expect(op(ops, 'update')).toEqual([{ avatar_url: 'p1/avatar-rs.jpg' }]);
     expect(op(ops, 'eq')).toEqual(['id', 'p1']);
+  });
+
+  it('drops the replaced avatar object, but never a provider URL', async () => {
+    h.removeImage.mockResolvedValue(undefined);
+    await api.uploadAvatar({ profileId: 'p1', base64: 'D', previous: 'p1/avatar-old.jpg' });
+    expect(h.removeImage).toHaveBeenCalledWith('avatars', 'p1/avatar-old.jpg');
+    h.removeImage.mockClear();
+    await api.uploadAvatar({ profileId: 'p1', base64: 'D', previous: 'https://lh3/x.jpg' });
+    expect(h.removeImage).not.toHaveBeenCalled();
   });
 
   it('throws when linking the avatar fails', async () => {

@@ -76,8 +76,9 @@ export function GroupPhoto({
   // drawn offline, and under the full image while it loads online.
   const thumb = localThumbUri('group-photos', photoPath);
   const source = localUri ?? url ?? thumb;
-  // A company logo (`<group>/logo.*`) is fitted with padding on a white tile, never cropped.
-  const isLogo = logo || Boolean(photoPath && /\/logo\.[a-z0-9]+$/i.test(photoPath));
+  // A company logo (`<group>/logo.*`, or `logo-<version>.*` since uploads are
+  // versioned) is fitted with padding on a white tile, never cropped.
+  const isLogo = logo || Boolean(photoPath && /\/logo(-[a-z0-9]+)?\.[a-z0-9]+$/i.test(photoPath));
 
   const body = (
     <View

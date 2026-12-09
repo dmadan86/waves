@@ -489,7 +489,14 @@ function GroupSettingsScreen() {
     setStatus(null);
     setUploading(true);
     try {
-      await uploadGroupPhoto({ groupId, base64: picked.base64, mimeType: picked.mimeType });
+      const old = group.data?.photo_path ?? null;
+      const path = await uploadGroupPhoto({
+        groupId,
+        base64: picked.base64,
+        mimeType: picked.mimeType,
+      });
+      // Each upload has its own name now, so the replaced cover is dropped (best effort).
+      if (old && old !== path) await removeImage('group-photos', old).catch(() => undefined);
       await group.refetch();
       setStatus(t.group.photoUpdated);
     } catch (caught) {
@@ -521,7 +528,7 @@ function GroupSettingsScreen() {
         mimeType: picked.mimeType,
         kind: 'logo',
       });
-      // A different extension is a different object; drop the old one (best effort).
+      // Each upload has its own name, so the old one is a separate object: drop it (best effort).
       if (old && old !== path) await removeImage('group-photos', old).catch(() => undefined);
       await group.refetch();
       // The logo is the Branding sheet's only job: close it, so "Logo updated" (the

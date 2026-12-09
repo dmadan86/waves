@@ -9,6 +9,7 @@ import { AppFrame } from '@/components/AppFrame';
 import { ErrorLine } from '@/components/company/Bits';
 import { Section } from '@/components/Shell';
 import { useStrings } from '@/i18n-context';
+import { logoPath } from '@/lib/company/settings';
 import { createGate, fetchSlotStatus, isSlotRequired } from '@/lib/company/slots';
 import { friendlyError } from '@/lib/errors';
 import { useSync } from '@/lib/sync';
@@ -74,9 +75,7 @@ function NewCompany() {
       if (logo) {
         // The group exists on the server now (the write is synchronous), so the logo can go up at once.
         try {
-          const ext =
-            logo.type === 'image/png' ? 'png' : logo.type === 'image/webp' ? 'webp' : 'jpg';
-          const path = `${groupId}/logo.${ext}`;
+          const path = logoPath(groupId, logo.type);
           await putImage({
             bucket: 'group-photos',
             path,

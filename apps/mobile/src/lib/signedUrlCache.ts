@@ -37,6 +37,8 @@ export interface SignedUrlCache {
   get(key: string, mint: () => Promise<MintResult>): Promise<string | null>;
   invalidate(key: string): void;
   clear(): void;
+  /** Hears every invalidate (with its key) and clear (with null). Returns the unsubscribe. */
+  subscribe(listener: (key: string | null) => void): () => void;
 }
 
 export function createSignedUrlCache({
@@ -51,6 +53,10 @@ export function createSignedUrlCache({
   // object changed does not store the URL of what was there before.
   const versions = new Map<string, number>();
   let epoch = 0;
+  const listeners = new Set<(key: string | null) => void>();
+  const notify = (key: string | null): void => {
+    for (const listener of listeners) listener(key);
+  };
   const versionOf = (key: string): string => `${epoch}:${versions.get(key) ?? 0}`;
 
   return {
@@ -94,6 +100,7 @@ export function createSignedUrlCache({
       absent.delete(key);
       inFlight.delete(key);
       versions.set(key, (versions.get(key) ?? 0) + 1);
+      notify(key);
     },
 
     clear() {
@@ -102,6 +109,14 @@ export function createSignedUrlCache({
       inFlight.clear();
       versions.clear();
       epoch += 1;
+      notify(null);
+    },
+
+    subscribe(listener) {
+      listeners.add(listener);
+      return () => {
+        listeners.delete(listener);
+      };
     },
   };
 }

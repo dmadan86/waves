@@ -178,6 +178,17 @@ describe('a definite "no such object"', () => {
 });
 
 describe('the cache key', () => {
+  it('tells subscribers which key was invalidated, and null on clear', () => {
+    const { cache } = setup();
+    const heard: (string | null)[] = [];
+    const stop = cache.subscribe((key) => heard.push(key));
+    cache.invalidate('group-photos|g1/logo.jpg');
+    cache.clear();
+    stop();
+    cache.invalidate('group-photos|g1/logo.jpg');
+    expect(heard).toEqual(['group-photos|g1/logo.jpg', null]);
+  });
+
   it('keeps the same path in two buckets apart', () => {
     expect(signedUrlKey('avatars', 'p1.jpg')).toBe('avatars|p1.jpg');
     expect(signedUrlKey('avatars', 'p1.jpg')).not.toBe(signedUrlKey('covers', 'p1.jpg'));

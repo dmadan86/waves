@@ -47,7 +47,7 @@ import {
 import { useCompanyView } from '@/lib/company/view';
 import { NO_QUEUE, useSync } from '@/lib/sync';
 import { needsTwoStep, type TwoStepStatus } from '@/lib/twoStep';
-import { putImage } from '@/lib/upload';
+import { putImage, removeImage } from '@/lib/upload';
 import { supabase, waves } from '@/lib/waves';
 
 const INDUSTRIES: CompanyIndustry[] = ['construction', 'transport', 'field_sales'];
@@ -275,6 +275,7 @@ export default function CompanySettingsPage() {
         setError(verify ? s.logoTwoStep : s.logoLocked);
         return false;
       }
+      const old = g.photo_path ?? null;
       const path = logoPath(groupId, file.type);
       await putImage({ bucket: 'group-photos', path, body: file, contentType: file.type, groupId });
       const { error: linkError } = await supabase
@@ -282,6 +283,8 @@ export default function CompanySettingsPage() {
         .update({ photo_path: path })
         .eq('id', groupId);
       if (linkError) throw new Error(linkError.message);
+      // Every upload has its own name now, so the old picture is dropped here (best effort).
+      if (old && old !== path) await removeImage('group-photos', old);
     }, s.logoSaved);
   };
   const removeLogo = () =>

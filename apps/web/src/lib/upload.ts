@@ -80,6 +80,21 @@ export async function removeRestrictedImage(
   await signCall({ action: 'delete', bucket, subjectId, path }).catch(() => {});
 }
 
+/** Delete a replaced group-scoped or own object (an old logo). Best-effort: never throws. */
+export async function removeImage(bucket: LogicalBucket, path: string): Promise<void> {
+  if (!usesR2(bucket)) {
+    await supabase.storage
+      .from(bucket)
+      .remove([path])
+      .then(
+        () => undefined,
+        () => undefined,
+      );
+    return;
+  }
+  await signCall({ action: 'delete', bucket, path }).catch(() => {});
+}
+
 /** Store an image and return its path. @throws StorageCapError when a free account is out of storage. */
 export async function putImage(input: PutImageInput): Promise<string> {
   const size = input.body instanceof Blob ? input.body.size : input.body.byteLength;

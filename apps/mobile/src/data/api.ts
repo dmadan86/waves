@@ -207,6 +207,16 @@ const PHOTO_BUCKET = 'group-photos';
  * `upsert` because replacing the photo is the common case and a second object
  * per change would quietly eat the free tier (ADR-011).
  */
+/**
+ * A new name for every upload of a replaceable picture (cover, logo, avatar).
+ * Overwriting `<group>/logo.jpg` in place left the row unchanged, so no other
+ * phone could tell the picture had changed and each kept its cached copy; a new
+ * path changes the row, which syncs to every member like any other edit.
+ */
+function imageVersion(): string {
+  return Date.now().toString(36);
+}
+
 export async function uploadGroupPhoto(input: {
   groupId: string;
   base64: string;
@@ -215,7 +225,7 @@ export async function uploadGroupPhoto(input: {
   kind?: 'cover' | 'logo';
 }): Promise<string> {
   const mime = normaliseImageMime(input.mimeType);
-  const path = `${input.groupId}/${input.kind ?? 'cover'}.${imageExt(mime)}`;
+  const path = `${input.groupId}/${input.kind ?? 'cover'}-${imageVersion()}.${imageExt(mime)}`;
 
   await putImage({
     bucket: PHOTO_BUCKET,
@@ -521,9 +531,11 @@ export async function uploadAvatar(input: {
   profileId: string;
   base64: string;
   mimeType?: string | null;
+  /** The value being replaced: its object is deleted once the new one is linked (best effort). */
+  previous?: string | null;
 }): Promise<string> {
   const mime = normaliseImageMime(input.mimeType);
-  const path = `${input.profileId}/avatar.${imageExt(mime)}`;
+  const path = `${input.profileId}/avatar-${imageVersion()}.${imageExt(mime)}`;
 
   await putImage({ bucket: AVATAR_BUCKET, path, base64: input.base64, contentType: mime });
 
@@ -532,6 +544,12 @@ export async function uploadAvatar(input: {
     .update({ avatar_url: path })
     .eq('id', input.profileId);
   if (linkError) throw new Error(linkError.message);
+  // Every upload has its own name, so the replaced one is ours to drop. A provider
+  // URL (Google sign-in) is not an object in the bucket.
+  const old = input.previous;
+  if (old && old !== path && !/^https?:\/\//.test(old)) {
+    await removeImage(AVATAR_BUCKET, old).catch(() => undefined);
+  }
 
   return path;
 }

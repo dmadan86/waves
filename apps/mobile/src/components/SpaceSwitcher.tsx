@@ -267,14 +267,18 @@ export function SpacePill({
   current,
   label,
   plain = false,
+  photoPath = null,
 }: {
   current: Space;
   label: string;
   /** A household's own name: the same pill with the household icon. */
   plain?: boolean;
+  /** A company's logo: drawn in the round mark instead of the building icon. */
+  photoPath?: string | null;
 }) {
   const theme = useTheme();
   const { t } = useStrings();
+  const logo = useGroupPhotoUrl(photoPath);
   const [open, setOpen] = useState(false);
   const [anchorBottom, setAnchorBottom] = useState<number | null>(null);
   const pillRef = useRef<View>(null);
@@ -318,14 +322,25 @@ export function SpacePill({
             borderRadius: theme.radius.pill,
             alignItems: 'center',
             justifyContent: 'center',
-            backgroundColor: theme.color.brand,
+            overflow: 'hidden',
+            // A logo is fitted on white, as everywhere else it is drawn.
+            backgroundColor: logo ? '#FFFFFF' : theme.color.brand,
           }}
         >
-          <Ionicons
-            name={plain ? 'people' : current === 'money' ? 'person' : 'business'}
-            size={iconSize.sm}
-            color={theme.color.onBrand}
-          />
+          {logo ? (
+            <Image
+              source={{ uri: logo }}
+              resizeMode="contain"
+              style={{ width: 26, height: 26 }}
+              accessibilityIgnoresInvertColors
+            />
+          ) : (
+            <Ionicons
+              name={plain ? 'people' : current === 'money' ? 'person' : 'business'}
+              size={iconSize.sm}
+              color={theme.color.onBrand}
+            />
+          )}
         </View>
         <Text numberOfLines={1} style={{ fontWeight: '700', flexShrink: 1 }}>
           {label}
