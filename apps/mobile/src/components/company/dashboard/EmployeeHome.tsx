@@ -18,6 +18,7 @@ import { CompanyOwnersCard } from '@/components/company/CompanyOwnersCard';
 import { LeaveFormSheet, MyDatesSheet } from '@/components/company/CompanyCalendarSheets';
 import { LeaveBalanceCard } from '@/components/company/LeaveBalances';
 import { UpcomingTimeOff } from '@/components/company/UpcomingTimeOff';
+import { TermInfo } from '@/components/company/TermInfo';
 import { VoiceAddedStrip } from '@/components/VoiceAddedStrip';
 import { DashBody, DashHeader, useMoney } from '@/components/company/dashboard/parts';
 import { useCompanyRefresh } from '@/components/company/useCompanyRefresh';
@@ -133,9 +134,14 @@ export function EmployeeHome({ groupId }: { groupId: string }) {
                 ] as const
               ).map(([label, value]) => (
                 <View key={label} style={{ flex: 1 }}>
-                  <Text variant="micro" tone="muted" numberOfLines={2}>
-                    {label}
-                  </Text>
+                  <View style={{ flexDirection: 'row', alignItems: 'center', gap: 4 }}>
+                    <Text variant="micro" tone="muted" numberOfLines={2} style={{ flexShrink: 1 }}>
+                      {label}
+                    </Text>
+                    {label === t.company.advancesLabel ? (
+                      <TermInfo title={label} body={t.company.termAdvanceBody} />
+                    ) : null}
+                  </View>
                   <Text
                     variant="body"
                     style={{ fontWeight: '700' }}

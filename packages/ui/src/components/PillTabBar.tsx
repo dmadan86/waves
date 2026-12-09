@@ -119,8 +119,16 @@ const INDICATOR_HEIGHT = 24;
 export function useTabBarClearance(): number {
   const insets = useSafeAreaInsets();
   const fab = useSyncExternalStore(subscribeFab, () => fabShown);
-  // The raised centre button pokes CENTER_RAISE + CENTER_RIM above the bar: clear it, or the last row hides.
-  return insets.bottom + BAR_HEIGHT + spacing.lg + CENTER_RIM + (fab ? CENTER_SIZE + FAB_GAP : 0);
+  // The raised centre button pokes CENTER_RAISE + CENTER_RIM above the bar: clear that, then leave a
+  // breath (spacing.lg) so the last row ends above the button's rim, not under it.
+  return (
+    insets.bottom +
+    BAR_HEIGHT +
+    CENTER_RAISE +
+    CENTER_RIM +
+    spacing.lg +
+    (fab ? CENTER_SIZE + FAB_GAP : 0)
+  );
 }
 
 /**
