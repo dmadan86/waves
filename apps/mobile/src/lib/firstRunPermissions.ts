@@ -44,7 +44,7 @@ export async function askFirstRunPermissions(): Promise<void> {
     const ask = permissionsToAsk(notifications, mic);
     // enablePush(true) = system prompt, no explainer, and registers the token on a grant.
     if (ask.notifications) await enablePush(true);
-    if (ask.mic && speech) await ensureMicPermission(speech, true);
+    if (ask.mic && speech) await ensureMicPermission(speech, true, false);
   } catch {
     // The flag is already set.
   }

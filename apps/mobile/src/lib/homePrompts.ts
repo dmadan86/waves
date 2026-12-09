@@ -1,15 +1,16 @@
 /**
  * Which "ask" gets a row on Home's "Needs your attention", and when.
  *
- * These used to open as modals (app lock, backup, restore, daily tip, guest
- * sign-up). None of them is urgent, so each is now a dismissible row and at most
+ * These used to open as modals (backup, restore, daily tip, guest sign-up).
+ * App lock is no longer asked for here: it lives in Settings › Security. Its
+ * place is a reminder for a permission that is off and matters
+ * (`lib/permissionReminders`). None of them is urgent, so each is now a dismissible row and at most
  * one shows at a time: calm beats a stack. Pure rules here; the storage and the
  * rows are `components/home/HomePromptRows`.
  */
 
 import AsyncStorage from '@react-native-async-storage/async-storage';
 
-export const LOCK_MIN_EXPENSES = 3;
 export const GUEST_MIN_EXPENSES = 3;
 export const BACKUP_MIN_RECORDS = 10;
 export const BACKUP_MIN_DAYS = 7;
@@ -24,13 +25,6 @@ export function daysUsed(createdAt: string | null | undefined, now: number): num
   const at = createdAt ? Date.parse(createdAt) : NaN;
   return Number.isFinite(at) ? Math.max(0, Math.floor((now - at) / DAY_MS)) : 0;
 }
-
-export const wantsLockRow = (i: {
-  supported: boolean;
-  enabled: boolean;
-  expenses: number;
-  dismissed: boolean;
-}): boolean => i.supported && !i.enabled && !i.dismissed && i.expenses >= LOCK_MIN_EXPENSES;
 
 /** The daily tip row: from day 3, one tip, hidden for the rest of the day once closed. */
 export const wantsTipRow = (i: {
@@ -54,8 +48,8 @@ export const backupWorthAsking = (recordCount: number, days: number): boolean =>
 export const tourDue = (visits: number | null): boolean =>
   visits !== null && visits >= TOUR_MIN_VISIT;
 
-export type PromptRowKey = 'restore' | 'backup' | 'lock' | 'tip' | 'guest';
-const ORDER: readonly PromptRowKey[] = ['restore', 'backup', 'lock', 'guest', 'tip'];
+export type PromptRowKey = 'restore' | 'backup' | 'permission' | 'tip' | 'guest';
+const ORDER: readonly PromptRowKey[] = ['restore', 'backup', 'permission', 'guest', 'tip'];
 
 /** The one row to show: the most useful of those that want to. */
 export function pickPromptRow(wants: Readonly<Record<PromptRowKey, boolean>>): PromptRowKey | null {
