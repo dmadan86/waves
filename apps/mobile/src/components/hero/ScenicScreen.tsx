@@ -97,6 +97,15 @@ export function ScenicScreen({
     outputRange: [0, -1],
     extrapolateLeft: 'clamp',
   });
+  // On an iOS pull-to-refresh the content moves down past the top. The scene
+  // used to stay put, so a band of bare page opened between the photograph and
+  // the card for as long as the spinner showed. It now stretches from its top
+  // edge by exactly the pull, so the photo stays joined to the card.
+  const sceneStretch = scrollY.interpolate({
+    inputRange: [-Math.max(sceneHeight, 1), 0],
+    outputRange: [2, 1],
+    extrapolate: 'clamp',
+  });
   const heroInkOpacity = fade(1, 0);
   const solidInkOpacity = fade(0, 1);
   useEffect(() => {
@@ -129,7 +138,8 @@ export function ScenicScreen({
           left: 0,
           right: 0,
           height: sceneHeight,
-          transform: [{ translateY: sceneShift }],
+          transformOrigin: 'top',
+          transform: [{ translateY: sceneShift }, { scale: sceneStretch }],
         }}
       >
         <BlurTargetView

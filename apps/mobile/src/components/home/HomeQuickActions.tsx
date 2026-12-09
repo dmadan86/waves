@@ -176,6 +176,8 @@ export function HomeQuickActions({
           borderTopColor: theme.color.border,
           marginTop: theme.spacing.xs,
           paddingVertical: theme.spacing.sm,
+          // A breath at both ends, so the last label never touches the card's edge.
+          paddingHorizontal: theme.spacing.xs,
         }}
       >
         {items.map((a) => {
