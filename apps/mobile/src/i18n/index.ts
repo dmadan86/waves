@@ -14990,7 +14990,10 @@ const en: UiStrings = {
     moveEmpty: 'There is no other space to move to.',
     movedTo: 'Moved to {name}',
     moveRetry: 'Could not move it yet. Nothing changed. Try again.',
-    addedByVoice: { one: '{n} added by voice — review', other: '{n} added by voice — review' },
+    addedByVoice: {
+      one: '{n} added by voice — tap to check or change it',
+      other: '{n} added by voice — tap any one to check or change it',
+    },
   },
   dashHero: {
     scanTitle: 'Snap a receipt',
