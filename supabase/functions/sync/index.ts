@@ -585,6 +585,8 @@ serveWithCors(async (request) => {
     }
     const profileId = user.user.id;
     assertNoAgentMutations(request, mutations.length);
+    // Independent of the session/rate-limit checks and never throws, so it runs beside them.
+    const blockedPromise = twoStepBlocked(caller);
     await assertSessionLive(service, request);
 
     // A guest's writes stop after the trial (ADR-006 addendum); the pull below
@@ -600,7 +602,8 @@ serveWithCors(async (request) => {
     // one abuser.
     await enforceRateLimit(service, request, 'sync', profileId);
 
-    const session = new SyncSession(caller, service, profileId, await twoStepBlocked(caller));
+    const session = new SyncSession(caller, service, profileId, await blockedPromise);
+    await session.prefetchSeen(mutations);
     const outcomes: Outcome[] = [];
 
     for (const mutation of mutations) {
@@ -650,11 +653,13 @@ serveWithCors(async (request) => {
     // Any phone that is not an owner's may still hold detail it can no longer read (an employee
     // moved to another manager, a manager demoted); owners see everyone, so they never purge.
     const managerGroupIds = mine.filter((row) => row.role !== 'admin').map((row) => row.group_id);
-    const companyVisible = await companyVisibleMembers(caller, managerGroupIds);
-    const calendarVisible = await companyCalendarVisible(
-      caller,
-      mine.map((row) => row.group_id),
-    );
+    const [companyVisible, calendarVisible] = await Promise.all([
+      companyVisibleMembers(caller, managerGroupIds),
+      companyCalendarVisible(
+        caller,
+        mine.map((row) => row.group_id),
+      ),
+    ]);
 
     return json({
       outcomes,
@@ -725,6 +730,10 @@ export async function twoStepBlocked(caller: SupabaseClient): Promise<Map<string
 export class SyncSession {
   readonly touchedGroups = new Set<string>();
   private readonly memberIds = new Map<string, string | null>();
+  /** Scopes where a mutation hit an unclassified error this request: later ones wait, to keep order. */
+  private readonly failedScopes = new Set<string>();
+  /** Idempotency rows for the whole batch in one read; null means look each one up. */
+  private seenCache: Map<string, { result: unknown; profile_id: string }> | null = null;
 
   constructor(
     private readonly caller: SupabaseClient,
@@ -732,6 +741,31 @@ export class SyncSession {
     private readonly profileId: string,
     readonly twoStepBlocked: ReadonlyMap<string, string> = new Map(),
   ) {}
+
+  async prefetchSeen(mutations: readonly MutationEnvelope[]): Promise<void> {
+    const ids = [...new Set(mutations.map((m) => m.clientMutationId).filter(Boolean))];
+    if (ids.length === 0) return;
+    const cache = new Map<string, { result: unknown; profile_id: string }>();
+    for (let i = 0; i < ids.length; i += 100) {
+      const { data, error } = await this.service
+        .from('sync_mutations')
+        .select('client_mutation_id, result, profile_id')
+        .in('client_mutation_id', ids.slice(i, i + 100));
+      if (error) return; // fall back to one lookup per mutation
+      for (const row of data ?? []) cache.set(row.client_mutation_id as string, row);
+    }
+    this.seenCache = cache;
+  }
+
+  /** A per-mutation answer the phone keeps queued and retries quietly (RATE_LIMITED is the transient code every build knows). */
+  private transient(clientMutationId: string): Outcome {
+    return {
+      clientMutationId,
+      status: 'rejected',
+      code: 'RATE_LIMITED',
+      message: 'Waves is busy. This will go through shortly.',
+    };
+  }
 
   async apply(mutation: MutationEnvelope): Promise<Outcome> {
     const { clientMutationId } = mutation;
@@ -747,11 +781,15 @@ export class SyncSession {
     const personal = isPersonalKind(mutation.kind);
 
     // Replay: return exactly what the first attempt produced.
-    const { data: seen } = await this.service
-      .from('sync_mutations')
-      .select('result, profile_id')
-      .eq('client_mutation_id', clientMutationId)
-      .maybeSingle();
+    const seen = this.seenCache
+      ? this.seenCache.get(clientMutationId)
+      : (
+          await this.service
+            .from('sync_mutations')
+            .select('result, profile_id')
+            .eq('client_mutation_id', clientMutationId)
+            .maybeSingle()
+        ).data;
     // Another profile's id: refuse without echoing their stored result.
     if (seen && seen.profile_id !== this.profileId) {
       return {
@@ -765,6 +803,9 @@ export class SyncSession {
       if (!personal) this.touchedGroups.add(mutation.groupId);
       return { clientMutationId, status: 'duplicate', result: seen.result };
     }
+
+    const scope = personal ? '' : mutation.groupId;
+    if (this.failedScopes.has(scope)) return this.transient(clientMutationId);
 
     const blockedName = personal ? undefined : this.twoStepBlocked.get(mutation.groupId);
     if (blockedName !== undefined) {
@@ -794,19 +835,28 @@ export class SyncSession {
         kind: mutation.kind,
         result: result ?? {},
       });
+      this.seenCache?.set(clientMutationId, { result: result ?? {}, profile_id: this.profileId });
 
       return { clientMutationId, status: 'applied', result };
     } catch (error) {
       // Only deterministic client errors belong in the permanent rejection queue.
-      if (error instanceof HttpError) {
-        if (error.status >= 500) throw error;
-      } else {
-        const db = error as { code?: string; message?: string } | null;
-        const raised = RAISED_CODE.test(db?.message ?? '');
-        // An overlapping replay can hit a unique key before its first request
-        // records the result. Fail the request so the next replay can find it.
-        if (!raised && db?.code !== '42501' && !(db?.code?.startsWith('23') && db.code !== '23505'))
-          throw error;
+      // Anything else (timeout, 5xx, an overlapping replay's unique key) is transient: answer
+      // for this mutation alone so one bad row never fails the batch, the other groups or the pull.
+      const db = error as { code?: string; message?: string } | null;
+      const deterministic =
+        error instanceof HttpError
+          ? error.status < 500
+          : RAISED_CODE.test(db?.message ?? '') ||
+            db?.code === '42501' ||
+            (!!db?.code?.startsWith('23') && db.code !== '23505');
+      if (!deterministic) {
+        this.failedScopes.add(scope);
+        console.error('sync: transient mutation error', {
+          kind: mutation.kind,
+          status: error instanceof HttpError ? error.status : undefined,
+          sqlstate: db?.code,
+        });
+        return this.transient(clientMutationId);
       }
       const { code, message } = classify(error);
       await this.recordRefusal(mutation, code, error);
@@ -3736,23 +3786,27 @@ async function companyCalendarVisible(
     }
     return null;
   };
-  for (const { id } of groups.data ?? []) {
-    const dates = await ids('company_member_dates', id as string);
-    const events = await ids('company_events', id as string);
-    const clients = await ids('company_clients', id as string);
-    const tickets = await ids('company_tickets', id as string);
-    const folders = await ids('company_file_folders', id as string);
-    const files = await ids('company_files', id as string);
-    if (dates && events && clients && tickets)
-      out[id as string] = {
-        dates,
-        events,
-        clients,
-        tickets,
-        // Left out when unreadable, so a failure never makes a phone drop its files.
-        ...(folders && files ? { files: [...folders, ...files] } : {}),
-      };
-  }
+  await Promise.all(
+    (groups.data ?? []).map(async ({ id }) => {
+      const [dates, events, clients, tickets, folders, files] = await Promise.all([
+        ids('company_member_dates', id as string),
+        ids('company_events', id as string),
+        ids('company_clients', id as string),
+        ids('company_tickets', id as string),
+        ids('company_file_folders', id as string),
+        ids('company_files', id as string),
+      ]);
+      if (dates && events && clients && tickets)
+        out[id as string] = {
+          dates,
+          events,
+          clients,
+          tickets,
+          // Left out when unreadable, so a failure never makes a phone drop its files.
+          ...(folders && files ? { files: [...folders, ...files] } : {}),
+        };
+    }),
+  );
   return out;
 }
 
@@ -3765,24 +3819,26 @@ async function companyVisibleMembers(
   const groups = await caller.from('groups').select('id').eq('type', 'company').in('id', groupIds);
   if (groups.error) return out;
   const PAGE = 1000;
-  for (const { id } of groups.data ?? []) {
-    const ids: string[] = [];
-    let complete = false;
-    for (let from = 0; from < PAGE * 5; from += PAGE) {
-      const page = await caller
-        .from('group_members')
-        .select('id')
-        .eq('group_id', id)
-        .order('id')
-        .range(from, from + PAGE - 1);
-      if (page.error) break;
-      ids.push(...(page.data ?? []).map((row) => row.id as string));
-      if ((page.data ?? []).length < PAGE) {
-        complete = true;
-        break;
+  await Promise.all(
+    (groups.data ?? []).map(async ({ id }) => {
+      const ids: string[] = [];
+      let complete = false;
+      for (let from = 0; from < PAGE * 5; from += PAGE) {
+        const page = await caller
+          .from('group_members')
+          .select('id')
+          .eq('group_id', id)
+          .order('id')
+          .range(from, from + PAGE - 1);
+        if (page.error) break;
+        ids.push(...(page.data ?? []).map((row) => row.id as string));
+        if ((page.data ?? []).length < PAGE) {
+          complete = true;
+          break;
+        }
       }
-    }
-    if (complete) out[id as string] = ids;
-  }
+      if (complete) out[id as string] = ids;
+    }),
+  );
   return out;
 }

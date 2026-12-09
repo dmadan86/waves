@@ -270,9 +270,11 @@ describe('group.update units — content guard (baseUnits)', () => {
     const scoped = callerWithUnits('admin', goodUnits, 5, [0]);
     const session = new SyncSession(scoped.client, service(), OWNER);
 
-    await expect(session.apply(updateUnitsWithBase(goodUnits, goodUnits))).rejects.toMatchObject({
-      status: 503,
-      code: 'BUSY',
+    vi.spyOn(console, 'error').mockImplementation(() => {});
+    // Transient for this mutation only: the phone keeps it queued and retries quietly.
+    expect(await session.apply(updateUnitsWithBase(goodUnits, goodUnits))).toMatchObject({
+      status: 'rejected',
+      code: 'RATE_LIMITED',
     });
     expect(scoped.update).toHaveBeenCalledTimes(5);
   });

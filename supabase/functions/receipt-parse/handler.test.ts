@@ -38,6 +38,7 @@ interface Options {
   used?: number;
   limit?: number;
   canAdd?: boolean;
+  canAddError?: boolean;
   model?: unknown;
   promptVersion?: string;
   noKey?: boolean;
@@ -85,7 +86,11 @@ function setup(options: Options = {}) {
       if (name === 'waves_receipt_scan_quota') {
         return { data: { used: options.used ?? 0, limit: options.limit ?? 20 }, error: null };
       }
-      if (name === 'waves_can_add_receipt') return { data: options.canAdd ?? true, error: null };
+      if (name === 'waves_can_add_receipt') {
+        return options.canAddError
+          ? { data: null, error: { message: 'timeout' } }
+          : { data: options.canAdd ?? true, error: null };
+      }
       return { data: null, error: null };
     }),
   };
@@ -183,6 +188,16 @@ describe('receipt-parse exact-match cache', () => {
       code: 'RECEIPT_CAP_REACHED',
     });
     expect(t.rpcLog.some((c) => c.name === 'waves_record_receipt')).toBe(false);
+  });
+
+  it('fails closed when the receipt ceiling check errors: no scan reserved, no model call', async () => {
+    const t = setup({ canAddError: true });
+    await expect(handleReceiptParse(t.request(), t.deps)).rejects.toMatchObject({
+      status: 503,
+      code: 'SCANNING_UNAVAILABLE',
+    });
+    expect(t.fetchMock).not.toHaveBeenCalled();
+    expect(t.rpcLog.some((c) => c.name === 'waves_receipt_scan_reserve')).toBe(false);
   });
 
   it('does not store a parse that fails to reconcile', async () => {
