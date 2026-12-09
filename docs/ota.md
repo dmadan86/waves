@@ -3,6 +3,10 @@
 JavaScript-only changes reach phones without a store release. This replaces
 EAS Update: same client (`expo-updates`), our own server and storage.
 
+> **Owner rule:** OTA through GitHub Actions is only for publishing to the
+> public (`production`). To let the owner check a change on their phone before
+> it merges, build locally and install it over adb; see [AGENTS.md](../AGENTS.md).
+
 ## How it works
 
 1. `apps/mobile/scripts/ota-publish.mjs` uploads an `expo export` to Cloudflare

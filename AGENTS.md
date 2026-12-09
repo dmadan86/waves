@@ -1,0 +1,11 @@
+# Rules for agents working in this repo
+
+These are the owner's standing rules. Every agent (Claude, Codex, Copilot or any other) follows them.
+
+## Testing on the owner's phone: build locally, install directly
+
+- **To let the owner check a change before it merges, build the app on this machine and install it on the phone over adb.** Do not publish a preview OTA through GitHub Actions for this.
+- **GitHub Actions OTA (`ota-release.yml` / `ota.yml`) is only for publishing to the public**, the `production` channel, after the owner has approved the change.
+- Android preview build: `apps/mobile/android`, `./gradlew assemblePreview` (package `app.waves.mobile.preview`, same signing key as the installed Preview app), then `adb install -r` the APK. Before a local release-type build, run `rm -rf app/build/generated/assets/createReleaseUpdatesResources app/build/intermediates/assets/release` (a stale asset manifest makes new images render blank). JDK 17 is required.
+- Phone over Wi-Fi: `adb connect <ip>:<port>`. The port changes after a restart or Wi-Fi reconnect: find it with `adb mdns services | grep adb-tls-connect`, or ask the owner for the IP:port shown under Settings › Developer options › Wireless debugging.
+- After every install: launch the app, scroll, and check `adb logcat -b crash -d` for crashes.
