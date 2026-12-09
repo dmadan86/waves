@@ -5,7 +5,7 @@
  */
 
 import { useMemo, useState } from 'react';
-import { Pressable, TextInput, View } from 'react-native';
+import { Pressable, ScrollView, TextInput, View } from 'react-native';
 
 import Ionicons from '@expo/vector-icons/Ionicons';
 
@@ -79,8 +79,18 @@ export function CompanyTagsSheet({
   } as const;
 
   return (
-    <Sheet visible={visible} onClose={onClose} title={t.company.tagsTitle}>
-      <View style={{ gap: theme.spacing.md }}>
+    <Sheet
+      style={{ maxHeight: '88%' }}
+      visible={visible}
+      onClose={onClose}
+      title={t.company.tagsTitle}
+    >
+      <ScrollView
+        style={{ flexShrink: 1 }}
+        keyboardShouldPersistTaps="handled"
+        showsVerticalScrollIndicator={false}
+        contentContainerStyle={{ gap: theme.spacing.md }}
+      >
         <Text variant="caption" tone="muted">
           {t.company.tagsShared}
         </Text>
@@ -193,7 +203,7 @@ export function CompanyTagsSheet({
             </View>
           </View>
         ) : null}
-      </View>
+      </ScrollView>
       <OverflowMenu
         visible={menuRow !== undefined}
         onClose={() => setMenuKey(null)}
