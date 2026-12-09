@@ -355,7 +355,7 @@ function renderHtml(parts: HtmlParts): string {
 ${button}
 <p style="margin:28px 0 0;font-size:12px;line-height:1.6;color:#78716c;">${escapeHtml(parts.why)}${optOut}</p>
 </div>
-<p style="max-width:520px;margin:16px auto 0;font-size:12px;color:#a8a29e;text-align:${align};">${escapeHtml(parts.signature)}</p>
+<p style="max-width:520px;margin:16px auto 0;font-size:12px;color:#736d68;text-align:${align};">${escapeHtml(parts.signature)}</p>
 </body>
 </html>`;
 }
@@ -587,7 +587,7 @@ ${phone}
 </tr></table>
 <p style="margin:24px 0 0;font-size:13px;line-height:1.6;color:#78716c;">${escapeHtml(parts.manage)}<br />${escapeHtml(parts.why)}</p>
 </td></tr>
-<tr><td style="padding:16px 8px 0;font-size:12px;color:#a8a29e;text-align:${align};">${escapeHtml(parts.signature)}</td></tr>
+<tr><td style="padding:16px 8px 0;font-size:12px;color:#736d68;text-align:${align};">${escapeHtml(parts.signature)}</td></tr>
 </table>
 </body>
 </html>`;
