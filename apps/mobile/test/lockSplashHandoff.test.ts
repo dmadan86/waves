@@ -51,6 +51,12 @@ describe('lock gate sequencing', () => {
     expect(lockGateView({ ready: true, locked: false, tried: false })).toBe('app');
   });
 
+  it('draws the brand field, never an empty (black) root, while the lock state loads', () => {
+    const layout = src('app/_layout.tsx');
+    expect(layout).toContain("if (view === 'blank' || view === 'brand') return <SplashField />;");
+    expect(layout).not.toContain("if (view === 'blank') return null;");
+  });
+
   it('only the lock screen view releases the launch splash', () => {
     const layout = src('app/_layout.tsx');
     expect(layout).toContain("if (view === 'lock') markLaunchReady();");
