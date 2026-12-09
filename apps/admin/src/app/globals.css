@@ -1285,6 +1285,40 @@ td strong,
   background: var(--hairline);
 }
 
+/* Clickable day bars: the whole column is the target, not just the bar. */
+.bars-links .bar-slot {
+  flex: 1;
+  min-width: 2px;
+  height: 100%;
+  display: flex;
+  align-items: flex-end;
+  border-radius: 2px;
+}
+.bars-links .bar-slot .bar {
+  width: 100%;
+}
+.bars-links .bar-slot:hover {
+  background: var(--hairline);
+}
+.bars-links .bar-slot:focus-visible {
+  outline: 2px solid var(--accent-strong);
+  outline-offset: 1px;
+}
+.bars-links .bar-slot[aria-current='date'] .bar {
+  background: var(--accent-strong);
+}
+.bars-links .bar-slot:not([aria-current='date']) .bar:not(.zero) {
+  opacity: 0.75;
+}
+.bars-links:not(:has([aria-current])) .bar-slot .bar:not(.zero) {
+  opacity: 1;
+}
+.bar-axis {
+  display: flex;
+  justify-content: space-between;
+  padding: 0 1rem 0.75rem;
+}
+
 /* ═══ misc ═══════════════════════════════════════════════════════════════ */
 
 .muted {

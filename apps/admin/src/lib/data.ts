@@ -1127,6 +1127,72 @@ export async function logins(days = 30): Promise<{ rows: LoginRow[]; unavailable
   }
 }
 
+export interface SignInPerson {
+  id: string;
+  display_name: string | null;
+  email: string | null;
+  is_anonymous: boolean;
+  signed_up_at: string;
+  /** Signed up inside the range being looked at. */
+  is_new: boolean;
+  country_code: string | null;
+  first_in: string;
+  last_in: string;
+  sessions: number;
+  /** Distinct days in the range with a sign-in. */
+  days: number;
+  is_test: boolean;
+  platform: string | null;
+  app_version: string | null;
+}
+
+export interface SignInPeople {
+  total: number;
+  new: number;
+  guests: number;
+  rows: SignInPerson[];
+  unavailable?: string;
+}
+
+/**
+ * The people behind the Sign-ins bars: everyone who started a session between
+ * two days (inclusive, UTC dates), newest first. Same source as `logins`, so
+ * the same floor: a sign-out deletes its session row.
+ */
+export async function signInPeople(params: {
+  from: string;
+  to: string;
+  showTest?: boolean;
+  limit?: number;
+}): Promise<SignInPeople> {
+  await requireSession();
+  const { data, error } = await client().rpc('waves_admin_sign_in_people', {
+    p_from: params.from,
+    p_to: params.to,
+    p_test: params.showTest ? 'show' : null,
+    p_limit: params.limit ?? 200,
+  });
+  if (error) {
+    if (isMissing(error.code, FUNCTION_MISSING)) {
+      return {
+        total: 0,
+        new: 0,
+        guests: 0,
+        rows: [],
+        unavailable: 'waves_admin_sign_in_people is not deployed',
+      };
+    }
+    return { total: 0, new: 0, guests: 0, rows: [], unavailable: error.message };
+  }
+  const payload = (data ?? {}) as Partial<SignInPeople>;
+  return {
+    total: Number(payload.total ?? 0),
+    new: Number(payload.new ?? 0),
+    guests: Number(payload.guests ?? 0),
+    rows: payload.rows ?? [],
+  };
+}
+
 // ─────────────────────────────────────────────────────────────── packs ──
 
 export interface PackRow {
