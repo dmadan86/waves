@@ -267,7 +267,7 @@ describe('Home badge count equals the See-all list', () => {
       Infinity,
     ).items;
     const home = attentionNeeds(ranked);
-    expect(home.items.map((n) => n.key)).toEqual(['owed:b', 'owed:a', 'owe:c']);
+    expect(home.items.map((n) => n.key)).toEqual(['owed:b', 'owed:a']);
     expect(home.total).toBe(4); // b, a, c, review; zero amount skipped
     expect(home.total).toBe(seeAll(ranked));
   });

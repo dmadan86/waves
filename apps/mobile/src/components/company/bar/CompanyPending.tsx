@@ -3,6 +3,7 @@ import { useState } from 'react';
 import { SectionShell } from '@/components/company/bar/SectionShell';
 import { PendingApprovals } from '@/components/company/dashboard/PendingApprovals';
 import { LeaveDecisionSheet } from '@/components/company/CompanyCalendarSheets';
+import { TermInfo } from '@/components/company/TermInfo';
 import { PersonAvatar } from '@/components/PersonAvatar';
 import { useMoney } from '@/components/company/dashboard/parts';
 import {
@@ -53,7 +54,12 @@ export function CompanyPending({ groupId }: { groupId: string }) {
     <SectionShell
       groupId={groupId}
       view={view}
-      header={<PlainHeader title={t.company.barPending} />}
+      header={
+        <PlainHeader
+          title={t.company.barPending}
+          trailing={<TermInfo title={t.company.barPending} body={t.company.termPendingBody} />}
+        />
+      }
     >
       <PendingApprovals groupId={groupId} view={view} />
       {leaveRequests.length > 0 ? (

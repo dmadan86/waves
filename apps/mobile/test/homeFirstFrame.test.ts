@@ -14,8 +14,10 @@ describe('Home first frame', () => {
   it('never draws the older snapshot body while hydrating', () => {
     expect(home).toMatch(/showStale = showSkeleton && !hydrating && stored !== null/);
   });
-  it('keeps the Credits tile back until the plan is known', () => {
-    expect(read('src/components/home/HomeQuickActions.tsx')).toMatch(/!isPaid && !resolving/);
+  it('keeps Credits out of the core quick actions (they live in All actions; no 0 badge)', () => {
+    const qa = read('src/components/home/HomeQuickActions.tsx');
+    expect(qa).not.toMatch(/key: 'credits'|badge/);
+    expect(read('src/lib/allActions.ts')).toContain("tile('credits'");
   });
   it('claims "All settled" only once loaded', () => {
     expect(read('src/components/home/CollectPayTiles.tsx')).toMatch(/loading\s*\?\s*null/);

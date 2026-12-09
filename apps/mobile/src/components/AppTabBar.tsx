@@ -345,7 +345,6 @@ export function AppTabBar() {
       item('team', t.company.barTeam, 'people-circle', 'people-circle-outline'),
       item('payments', t.company.tabPayments, 'cash', 'cash-outline'),
       item('vendors', t.companyVendors.title, 'storefront', 'storefront-outline'),
-      item('clients', t.companyClients.title, 'briefcase', 'briefcase-outline'),
       item(
         'more',
         t.company.barMore,
@@ -353,7 +352,7 @@ export function AppTabBar() {
         'ellipsis-horizontal-circle-outline',
       ),
     ];
-  }, [pendingCount, t.company, t.companyClients.title, t.companyVendors.title, t.home]);
+  }, [pendingCount, t.company, t.companyVendors.title, t.home]);
   // Household: exactly Personal's five tabs; the last one is the group's Money (its own tools).
   const householdItems = personalItems.map((item) =>
     item.key === 'accounts' ? { ...item, key: 'money' } : item,

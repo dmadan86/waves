@@ -275,7 +275,7 @@ describe('hardware Back inside a space', () => {
   it.each(COMPANIES)('company %s: sub-tabs back to Overview, then Home, then exit', (c) => {
     const stack = new Stack(['/']);
     stack.run('push', `/group/${c}`);
-    for (const tab of ['team', 'payments', 'vendors', 'clients', 'more']) {
+    for (const tab of ['team', 'payments', 'vendors', 'more']) {
       const href = companyBarRoute(c, tab);
       stack.run(barMove(stack.top.segments, href), href);
     }

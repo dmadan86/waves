@@ -369,7 +369,7 @@ describe('company mode', () => {
     expect(isCompanyMode(['group', '[id]'], G, ids, 'member')).toBe(false);
     expect(isCompanyMode(['group', '[id]'], 'other', ids, 'admin')).toBe(false);
   });
-  for (const tab of ['team', 'payments', 'vendors', 'clients', 'more']) {
+  for (const tab of ['team', 'payments', 'vendors', 'more']) {
     it(`${tab} tab root: Back goes to the company Home`, () => {
       const route = companyBarRoute(G, tab);
       const segments = ['group', '[id]', route.split('/').pop()!];

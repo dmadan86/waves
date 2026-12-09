@@ -133,9 +133,15 @@ describe('company bar navigation', () => {
     expect(companyBarRoute('a', 'home')).toBe('/group/a?nav=tab');
     expect(companyBarActiveKey(['group', '[id]', 'company-vendors'])).toBe('vendors');
     expect(companyBarRoute('a', 'vendors')).toBe('/group/a/company-vendors');
-    expect(companyBarActiveKey(['group', '[id]', 'company-clients'])).toBe('clients');
-    expect(companyBarActiveKey(['group', '[id]', 'company-client'])).toBe('clients');
-    expect(companyBarRoute('a', 'clients')).toBe('/group/a/company-clients');
+    // Clients live under More (Money in), as on the web: the bar has five tabs.
+    for (const screen of [
+      'company-clients',
+      'company-client',
+      'company-followups',
+      'company-tickets',
+    ])
+      expect(companyBarActiveKey(['group', '[id]', screen])).toBe('more');
+    expect(companyBarRoute('a', 'clients')).toBe('/group/a?nav=tab');
     expect(companyBarRoute('a', 'team')).toBe('/group/a/company-team');
   });
   it('Back goes sub-tab to Overview, Overview to Home, and nowhere on deeper screens', () => {

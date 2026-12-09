@@ -7,7 +7,7 @@ import { formatParts, money, type CurrencyCode } from '@waves/core';
 
 import { compactAmount } from '@/lib/householdHome';
 
-export const NEEDS_LIMIT = 3;
+export const NEEDS_LIMIT = 2;
 /** A bill this many days away (or fewer) counts as "due soon". */
 export const SOON_DAYS = 3;
 export const SPACES_LIMIT = 5;
@@ -139,13 +139,17 @@ export function capSpaces<T>(
     : { shown: [...items], more: false };
 }
 
-/** An amount with a bare ".00" dropped; real minor units still show. */
-/** The amount in whole units (₹1,13,687, never ₹1,13,687.38): for headline deltas and totals. */
+/** The amount in whole units (₹1,13,687, never ₹1,13,687.38): Ask answers only. Home uses `plainAmount`. */
 export function wholeAmount(amount: bigint, currency: string, locale: string): string {
   const parts = formatParts(money(amount, currency as CurrencyCode), { locale });
   return parts.lead + parts.trail;
 }
 
+/**
+ * Home's one money rule: an amount keeps every real minor unit (₹1,524.72), and only a bare ".00"
+ * is dropped (₹1,872). Balances, amounts owed and summary totals all go through this or
+ * `format(..., { trimZeros: true })`; never `whole`, which would round a real balance away.
+ */
 export function plainAmount(amount: bigint, currency: string, locale: string): string {
   return compactAmount(formatParts(money(amount, currency as CurrencyCode), { locale }));
 }

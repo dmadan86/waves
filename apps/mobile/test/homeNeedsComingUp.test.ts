@@ -94,7 +94,7 @@ describe('rankNeeds ordering and counts', () => {
       ...none,
       bills: [bill('a', -1), bill('b', -2), bill('c', 0), bill('d', 1)],
     });
-    expect(r.items).toHaveLength(3);
+    expect(r.items).toHaveLength(2);
     expect(r.total).toBe(4);
   });
 

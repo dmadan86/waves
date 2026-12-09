@@ -447,6 +447,7 @@ export function GroupRowView({
   tagTone = 'brand',
   enter = false,
   pendingBalance = false,
+  hideTypeTag = false,
 }: {
   row: SnapRow;
   locale: string;
@@ -456,6 +457,7 @@ export function GroupRowView({
   tagTone?: 'warning' | 'brand';
   enter?: boolean;
   pendingBalance?: boolean;
+  hideTypeTag?: boolean;
 }) {
   return (
     <SpaceRow
@@ -484,6 +486,7 @@ export function GroupRowView({
       pendingBalance={pendingBalance}
       enter={enter}
       unread={unread}
+      hideTypeTag={hideTypeTag}
       onPress={() => router.push((row.href ?? `/group/${row.key}`) as never)}
     />
   );
@@ -501,6 +504,7 @@ export function GroupSpaceRow({
   divider,
   unread,
   env,
+  hideTypeTag,
 }: {
   group: GroupRow;
   summary: ReturnType<typeof useHomeSummary>;
@@ -512,6 +516,7 @@ export function GroupSpaceRow({
   divider: boolean;
   unread: boolean;
   env: GroupRowEnv;
+  hideTypeTag?: boolean;
 }) {
   const { t } = useStrings();
   const { tagTone, ...row } = buildGroupRow({
@@ -532,6 +537,7 @@ export function GroupSpaceRow({
       divider={divider}
       unread={unread}
       tagTone={tagTone}
+      hideTypeTag={hideTypeTag}
       enter={group.id === env.justAddedId}
       pendingBalance={group.id === env.justAddedId && !summary.hasLedger(group.id)}
     />

@@ -18,7 +18,7 @@ import { builtinCategoryLabel, CategoryBadge } from '@/components/Category';
 import { StandardCard } from '@/components/standard';
 import { fill, useStrings } from '@/i18n';
 import { useRollingAmount } from '@/lib/anim';
-import { wholeAmount } from '@/lib/homeToday';
+import { plainAmount } from '@/lib/homeToday';
 import { homeSpending } from '@/lib/homeSpending';
 import { switchTab } from '@/lib/navigation';
 import { BALANCE_MASK } from '@/components/home/ScenicBalanceCard';
@@ -46,7 +46,7 @@ function SpentFigure({
       minimumFontScale={0.6}
       style={{ fontSize: 28, lineHeight: 34, fontWeight: '800' }}
     >
-      {hidden ? BALANCE_MASK : wholeAmount(rolled < 0n ? -rolled : rolled, currency, locale)}
+      {hidden ? BALANCE_MASK : plainAmount(rolled < 0n ? -rolled : rolled, currency, locale)}
     </Text>
   );
 }
@@ -75,7 +75,7 @@ export function HomeSpendingCard({
   const { t } = useStrings();
   const s = homeSpending(txns, budgets, month, currency as CurrencyCode);
   const show = (n: bigint): string =>
-    hidden ? BALANCE_MASK : wholeAmount(n < 0n ? -n : n, currency, locale);
+    hidden ? BALANCE_MASK : plainAmount(n < 0n ? -n : n, currency, locale);
   const less = s.delta !== null && s.delta < 0n;
   const deltaColor = less ? theme.color.incomeText : theme.color.negative;
   const r = (RING - STROKE) / 2;

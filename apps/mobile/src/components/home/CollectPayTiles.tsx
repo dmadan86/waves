@@ -18,7 +18,7 @@ import { router } from '@/lib/navigation';
 import type { CollectPay } from '@/lib/homeCollectPay';
 
 const whole = (amount: bigint, currency: string, locale: string): string =>
-  format(money(amount, currency as never), { locale, whole: true, trimZeros: true });
+  format(money(amount, currency as never), { locale, trimZeros: true });
 
 export function CollectPayTiles({
   data,

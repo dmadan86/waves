@@ -34,14 +34,14 @@ const person = (key: string, amount: bigint): PersonNeed => ({
 });
 
 describe('rankNeeds', () => {
-  it('orders overdue, soon, owed, owe, review and caps at three', () => {
+  it('orders overdue, soon, owed, owe, review and caps at two', () => {
     const r = rankNeeds({
       bills: [bill('later', 9), bill('soon', 2), bill('late', -4)],
       owedToYou: [person('a', 500n)],
       youOwe: [person('b', 900n)],
       reviewCount: 2,
     });
-    expect(r.items.map((n) => n.key)).toEqual(['late', 'soon', 'owed:a']);
+    expect(r.items.map((n) => n.key)).toEqual(['late', 'soon']);
     expect(r.total).toBe(5);
   });
 
@@ -90,7 +90,7 @@ describe('plainAmount', () => {
 });
 
 describe('attentionNeeds', () => {
-  it('shows only bills, overdue first then by date, top 3, counting every bill', () => {
+  it('shows only bills, overdue first then by date, top 2, counting every bill', () => {
     const { items, total } = attentionNeeds(
       rankNeeds(
         {
@@ -102,7 +102,7 @@ describe('attentionNeeds', () => {
         Infinity,
       ).items,
     );
-    expect(items.map((n) => n.key)).toEqual(['a', 'b', 'c']);
+    expect(items.map((n) => n.key)).toEqual(['a', 'b']);
     expect(total).toBe(4);
   });
   it('falls back to the people rows when no bill is due', () => {

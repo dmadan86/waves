@@ -29,7 +29,7 @@ import { useHouseholdBillReminders, useRecurringCatchUp } from '@/data/groupRecu
 import { hasUnseenActivity, useActivitySeenAt } from '@/lib/activitySeen';
 import { useGroupUnread } from '@/lib/useGroupUnread';
 import { orderByActivity } from '@/lib/groupActivityOrder';
-import { fill, plural, useStrings } from '@/i18n';
+import { plural, useStrings } from '@/i18n';
 import { trialDaysLeft } from '@/lib/proTrial';
 import { useProTrial } from '@/lib/useProTrial';
 import { useAuth } from '@/lib/auth';
@@ -56,7 +56,7 @@ import { QuickExpenseSheet } from '@/components/QuickExpenseSheet';
 import { HomeBalanceCard } from '@/components/home/ScenicBalanceCard';
 import { SpaceSwitchSheet } from '@/components/SpaceSwitcher';
 import { COMPANIES_ENABLED } from '@/lib/companiesEnabled';
-import { ProfileRing } from '@/components/home/ProfileRing';
+import { DismissibleCallout } from '@/components/DismissibleCallout';
 import { profileCompletion } from '@/lib/profileCompletion';
 import { PersonAvatar } from '@/components/PersonAvatar';
 import { TabIconButton } from '@/components/home/TabHeader';
@@ -605,28 +605,13 @@ function HomeScreen() {
           }
           header={(ink, solid) => (
             <Row style={{ flex: 1, alignItems: 'center', gap: theme.spacing.sm }}>
-              {(() => {
-                const avatar = (size: number) => (
-                  <PersonAvatar
-                    name={displayName}
-                    avatarUrl={profile?.avatar_url}
-                    size={size}
-                    accessibilityLabel={
-                      incomplete
-                        ? fill(h.profilePercent, { percent: completion.percent })
-                        : t.profile
-                    }
-                    onPress={() => router.navigate(incomplete ? '/settings/account' : '/profile')}
-                  />
-                );
-                return incomplete ? (
-                  <ProfileRing percent={completion.percent} solid={solid}>
-                    {avatar(40)}
-                  </ProfileRing>
-                ) : (
-                  avatar(44)
-                );
-              })()}
+              <PersonAvatar
+                name={displayName}
+                avatarUrl={profile?.avatar_url}
+                size={44}
+                accessibilityLabel={t.profile}
+                onPress={() => router.navigate('/profile')}
+              />
               <View style={{ flex: 1, minWidth: 0 }}>
                 <Pressable
                   ref={nameRef}
@@ -756,6 +741,19 @@ function HomeScreen() {
           {/* A background import's progress lands here, just above the groups —
               the person tapped Import, came home, and watches it fill. */}
           <ImportProgressBanner />
+
+          {/* One small, closable line instead of a ring on the avatar. */}
+          {incomplete ? (
+            <DismissibleCallout name="home.completeProfile" tone="info">
+              <Text
+                accessibilityRole="link"
+                onPress={() => router.navigate('/settings/account')}
+                style={{ fontSize: 13 }}
+              >
+                {`${h.completeProfile} · ${completion.percent}%`}
+              </Text>
+            </DismissibleCallout>
+          ) : null}
 
           {/* "Madan says you are Renny in Goa trip": somebody has named this
               person as a placeholder in their group, and only they can say

@@ -124,17 +124,23 @@ function AllGroupsScreen() {
     const { family, groups: others } = splitFamily(decorated, query);
     type Entry = (typeof decorated)[number];
     type ListRow =
-      | { kind: 'group'; item: Entry; first: boolean; last: boolean }
+      | { kind: 'group'; item: Entry; first: boolean; last: boolean; inFamily: boolean }
       | { kind: 'header'; label: string };
     const out: ListRow[] = [];
-    const section = (label: string | null, items: Entry[]) => {
+    const section = (label: string | null, items: Entry[], inFamily = false) => {
       if (label && items.length) out.push({ kind: 'header', label });
       items.forEach((item, i) =>
-        out.push({ kind: 'group', item, first: i === 0, last: i === items.length - 1 }),
+        out.push({
+          kind: 'group',
+          item,
+          first: i === 0,
+          last: i === items.length - 1,
+          inFamily,
+        }),
       );
     };
     // No "Groups" label unless a "Family" one sits above it.
-    section(t.homeToday.family, family);
+    section(t.homeToday.family, family, true);
     section(family.length ? t.homeToday.spaces : null, others);
     return { rows: out, all: decorated };
   }, [list, summary, profile?.id, query, t.homeToday.family, t.homeToday.spaces]);
@@ -410,6 +416,7 @@ function AllGroupsScreen() {
                     divider={!row.first}
                     unread={unreadGroups.has(group.id) || voiceNewCount(group.id) > 0}
                     env={env}
+                    hideTypeTag={row.inFamily}
                   />
                 </View>
               );
