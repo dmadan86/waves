@@ -3,6 +3,7 @@
 import { recap, resolveCategory, type RecapExpense } from '@waves/core';
 
 import type { ExpenseRow } from '@/data/types';
+import { safeBig } from '@/lib/safeBig';
 import type { useStrings } from '@/i18n';
 
 export function tripRecap(
@@ -11,20 +12,26 @@ export function tripRecap(
 ): ReturnType<typeof recap> {
   const live: RecapExpense[] = rows
     .filter((expense) => expense.currentVersion && !expense.deleted_at)
-    .map((expense) => {
+    .flatMap((expense): RecapExpense[] => {
       const version = expense.currentVersion!;
-      return {
-        id: expense.id,
-        date: version.expense_date.slice(0, 10),
-        description: version.description,
-        category: version.category,
-        amountMinor: BigInt(version.amount),
-        currency: version.currency,
-        payers: version.payers.map((payer) => ({
-          member: payer.member_id,
-          amountMinor: BigInt(payer.amount),
-        })),
-      };
+      const amountMinor = safeBig(version.amount);
+      const payers = version.payers.map((payer) => ({
+        member: payer.member_id,
+        amountMinor: safeBig(payer.amount),
+      }));
+      // A malformed amount drops the row instead of crashing the recap.
+      if (amountMinor === null || payers.some((payer) => payer.amountMinor === null)) return [];
+      return [
+        {
+          id: expense.id,
+          date: version.expense_date.slice(0, 10),
+          description: version.description,
+          category: version.category,
+          amountMinor,
+          currency: version.currency,
+          payers: payers as RecapExpense['payers'],
+        },
+      ];
     });
   return recap({
     expenses: live,

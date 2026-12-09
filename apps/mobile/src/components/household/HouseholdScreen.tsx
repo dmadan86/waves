@@ -1,3 +1,4 @@
+import { safeBig } from '@/lib/safeBig';
 /**
  * The household home: what a couple's or a family's group opens on. It IS the Personal home
  * (`PersonalToday` under Personal's own tab header): the same Day | Week | Month | Year switch,
@@ -186,11 +187,18 @@ export function HouseholdScreen({ groupId }: { groupId: string }) {
   const history = useMemo(
     () =>
       monthlySpend(
-        live.map((row) => ({
-          date: row.currentVersion!.expense_date,
-          amount: BigInt(row.currentVersion!.amount),
-          currency: row.currentVersion!.currency,
-        })),
+        live.flatMap((row) => {
+          const amount = safeBig(row.currentVersion!.amount);
+          return amount === null
+            ? []
+            : [
+                {
+                  date: row.currentVersion!.expense_date,
+                  amount,
+                  currency: row.currentVersion!.currency,
+                },
+              ];
+        }),
         currency,
         `${month}-01`,
       ),

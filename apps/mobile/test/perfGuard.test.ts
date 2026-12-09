@@ -65,7 +65,8 @@ describe('cold-start import graph', () => {
     // 452: the voice Split with sheet and multi-expense review (Checkbox, SheetHeader, ListItem, parts).
     // 453: lib/moneyCalendar.ts (pure, @waves/core only): Home's needs-you bill rows use its billGlyph.
     // 454: lib/voiceLinkTrustPure.ts (pure, no imports): HoldVoiceHost issues the voice-link nonce.
-    expect(modules.size).toBeLessThanOrEqual(454);
+    // 455: lib/safeBig.ts (pure, no imports): the shared guard for a malformed stored amount.
+    expect(modules.size).toBeLessThanOrEqual(455);
   });
 
   it('keeps the heavy, screen-only modules out of the cold-start path', () => {

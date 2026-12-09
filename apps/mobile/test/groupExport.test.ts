@@ -448,6 +448,20 @@ describe('edge rows', () => {
     expect(buildGroupExportModel(input).totals).toEqual([]);
   });
 
+  it('skips a malformed amount instead of throwing', () => {
+    const bad = expense('e-bad', { amount: '100', payer: 'm-asha', shares: ['m-asha'] });
+    bad.currentVersion!.amount = '12.5';
+    const input: GroupExportInput = {
+      ...makeInput(),
+      expenses: [bad],
+      settlements: [{ ...SETTLEMENT, amount: 'oops' }],
+    };
+    const model = buildGroupExportModel(input);
+    expect(model.expenses[0]!.amount.minor).toBe(0n);
+    expect(model.settlements[0]!.amount.minor).toBe(0n);
+    expect(model.totals).toEqual([]);
+  });
+
   it('keeps an unparseable date as written and names an unknown member "someone"', () => {
     const input: GroupExportInput = {
       ...makeInput(),

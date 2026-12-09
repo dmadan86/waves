@@ -10,6 +10,7 @@ import {
 } from '@waves/core';
 import type { ExpenseRow, ExpenseVersionRow } from '../data/types';
 import type { ResplitItem } from '../data/api';
+import { safeBig } from './safeBig';
 
 // A structural subset lets both full mirror rows and lean expense reads use the helper.
 export type Expense = Pick<ExpenseRow, 'id' | 'group_id' | 'deleted_at' | 'created_at'> & {
@@ -35,18 +36,22 @@ export type Expense = Pick<ExpenseRow, 'id' | 'group_id' | 'deleted_at' | 'creat
 
 function toExpenseSnapshot(expense: Expense) {
   const v = expense.currentVersion;
-  return v
-    ? {
-        id: expense.id,
-        currency: v.currency as CurrencyCode,
-        amount: BigInt(v.amount),
-        payers: Object.fromEntries(v.payers.map((p) => [p.member_id, BigInt(p.amount)])),
-        shares: Object.fromEntries(v.shares.map((p) => [p.member_id, BigInt(p.amount)])),
-        date: v.expense_date,
-        deletedAt: expense.deleted_at,
-        fx: v.fx ?? null,
-      }
-    : null;
+  if (!v) return null;
+  // A malformed amount drops the row instead of crashing the screen.
+  try {
+    return {
+      id: expense.id,
+      currency: v.currency as CurrencyCode,
+      amount: BigInt(v.amount),
+      payers: Object.fromEntries(v.payers.map((p) => [p.member_id, BigInt(p.amount)])),
+      shares: Object.fromEntries(v.shares.map((p) => [p.member_id, BigInt(p.amount)])),
+      date: v.expense_date,
+      deletedAt: expense.deleted_at,
+      fx: v.fx ?? null,
+    };
+  } catch {
+    return null;
+  }
 }
 
 export interface Candidate {
@@ -80,7 +85,7 @@ export function classifyDepartedExpenses(
   for (const expense of expenses) {
     const version = expense.currentVersion;
     if (expense.deleted_at || !version) continue;
-    if (version.payers.some((p) => p.member_id === memberId && BigInt(p.amount) > 0n)) {
+    if (version.payers.some((p) => p.member_id === memberId && (safeBig(p.amount) ?? 0n) > 0n)) {
       paid.push(expense);
       continue;
     }
@@ -244,8 +249,8 @@ export function sortDepartedExpenses(expenses: readonly Expense[], sort: Departe
         // Amounts in unrelated currencies cannot be compared.
         const currency = av.currency.localeCompare(bv.currency);
         if (currency) return currency;
-        const aa = BigInt(av.amount);
-        const ba = BigInt(bv.amount);
+        const aa = safeBig(av.amount) ?? 0n;
+        const ba = safeBig(bv.amount) ?? 0n;
         if (aa !== ba) return aa > ba ? -1 : 1;
       }
       return (

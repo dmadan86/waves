@@ -105,19 +105,28 @@ export function useOfflineLedger(groupId: string, myProfileId: string | null): O
       local.group,
     );
 
-    const settlementSnapshots: SettlementSnapshot[] = local.settlements.map((row) => ({
-      id: row.id,
-      from: row.from_member_id,
-      to: row.to_member_id,
-      currency: row.currency,
-      amount: BigInt(row.amount),
-      status: row.status,
-      at: row.initiated_at,
-      allocations: row.allocations?.map((allocation) => ({
-        expenseId: allocation.expense_id,
-        amount: BigInt(allocation.amount),
-      })),
-    }));
+    // A malformed amount drops the settlement instead of crashing the screen.
+    const settlementSnapshots: SettlementSnapshot[] = local.settlements.flatMap((row) => {
+      try {
+        return [
+          {
+            id: row.id,
+            from: row.from_member_id,
+            to: row.to_member_id,
+            currency: row.currency,
+            amount: BigInt(row.amount),
+            status: row.status,
+            at: row.initiated_at,
+            allocations: row.allocations?.map((allocation) => ({
+              expenseId: allocation.expense_id,
+              amount: BigInt(allocation.amount),
+            })),
+          },
+        ];
+      } catch {
+        return [];
+      }
+    });
 
     const net = computeNetBalances(snapshots, settlementSnapshots);
     const balances = net.get(currency) ?? new Map<MemberId, bigint>();

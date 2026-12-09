@@ -1,5 +1,6 @@
 import type { ExpenseVersionRow } from '@/data/types';
 import { convertedTotal } from '@/lib/expenseConversion';
+import { safeBig } from '@/lib/safeBig';
 
 export interface PayerSection<T> {
   /** The payer; null for a bill with no payer recorded. */
@@ -28,7 +29,7 @@ export function groupExpensesByPayer<T extends { currentVersion: ExpenseVersionR
       map.set(key, s);
       s.rows.push(item);
       if (!v) continue;
-      if (v.currency === groupCurrency) s.total += BigInt(p.amount);
+      if (v.currency === groupCurrency) s.total += safeBig(p.amount) ?? 0n;
       else s.total += convertedTotal({ ...v, amount: p.amount }, groupCurrency)?.minor ?? 0n;
     }
   }

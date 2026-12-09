@@ -1,3 +1,4 @@
+import { safeBig } from '@/lib/safeBig';
 import { owedByGroup, viewerEdge, type OwedDirection, type OwedGroupMeta } from '@/lib/owedByGroup';
 import { COMPANIES_ENABLED, visibleGroups } from '@/lib/companiesEnabled';
 import { requestActionAd, AdGateCancelledError } from '@/lib/adGateBridge';
@@ -1754,7 +1755,10 @@ export function useGroupLedger(groupId: string, myProfileId: string | null): Gro
       const stored = new Map(
         balances.data
           .filter((row) => row.currency === currency)
-          .map((row) => [row.member_id, BigInt(row.balance)] as const),
+          .flatMap((row) => {
+            const balance = safeBig(row.balance);
+            return balance === null ? [] : [[row.member_id, balance] as const];
+          }),
       );
       const everyone = new Set([...stored.keys(), ...computed.keys()]);
       for (const member of everyone) {
@@ -2714,7 +2718,7 @@ export function useGroupBudget(groupId: string): LocalRead<GroupBudget> {
     const group = materialiseGroup(mirror, queue, groupId) as unknown as GroupRow | undefined;
     const minor = group?.budget_minor;
     return {
-      amountMinor: minor === null || minor === undefined ? null : BigInt(minor),
+      amountMinor: minor === null || minor === undefined ? null : safeBig(minor),
       currency: group?.budget_currency ?? null,
     } as GroupBudget;
   }, [mirror, queue, groupId]);
