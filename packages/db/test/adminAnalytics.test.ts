@@ -27,6 +27,7 @@ const FUNCTIONS = [
   'waves_admin_money()',
   'waves_admin_ai_cost(30)',
   'waves_admin_logins(30)',
+  'waves_admin_sign_in_people(current_date - 29, current_date)',
   'waves_admin_kpis(30)',
   'waves_admin_retention_cohorts(8)',
   'waves_admin_campaigns(30)',
@@ -158,6 +159,24 @@ describe('the numbers', () => {
     // one nobody can develop against.
     const { rows } = await client.query('SELECT * FROM public.waves_admin_logins(30)');
     expect(Array.isArray(rows)).toBe(true);
+  });
+
+  it('answers sign-in people without raising on a bare database', async () => {
+    const { rows } = await client.query(
+      'SELECT public.waves_admin_sign_in_people(current_date - 6, current_date) AS r',
+    );
+    // Other suites may shim parts of auth; only the shape is promised here.
+    expect(typeof rows[0].r.total).toBe('number');
+    expect(Array.isArray(rows[0].r.rows)).toBe(true);
+  });
+
+  it('refuses a backwards or over-long sign-in range', async () => {
+    await expect(
+      client.query('SELECT public.waves_admin_sign_in_people(current_date, current_date - 1)'),
+    ).rejects.toThrow(/p_to must not be before p_from/);
+    await expect(
+      client.query('SELECT public.waves_admin_sign_in_people(current_date - 500, current_date)'),
+    ).rejects.toThrow(/range too long/);
   });
 });
 

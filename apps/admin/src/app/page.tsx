@@ -1,5 +1,7 @@
 import { COUNTRIES, countryFlag, format, money, type CurrencyCode } from '@waves/core';
 
+import Link from 'next/link';
+
 import { Bars } from '@/components/Bars';
 import { AreaTrend } from '@/components/charts/AreaTrend';
 import { DonutChart } from '@/components/charts/DonutChart';
@@ -310,10 +312,15 @@ export default async function Dashboard({
           title="Sign-ins"
           eyebrow="Last 30 days"
           bare
+          actions={
+            <Link className="btn btn-quiet" href="/sign-ins">
+              See who
+            </Link>
+          }
           note={
             signIns.unavailable || signIns.rows.length === 0
               ? undefined
-              : `${num(signInTotal)} sign-ins, each person counted once a day.`
+              : `${num(signInTotal)} sign-ins, each person counted once a day. Click a bar to see who.`
           }
         >
           {signIns.unavailable ? (
@@ -332,7 +339,8 @@ export default async function Dashboard({
               label="People signing in per day"
               rows={[...signIns.rows]
                 .reverse()
-                .map((row) => ({ day: row.day, value: Number(row.sign_ins) }))}
+                .map((row) => ({ day: String(row.day).slice(0, 10), value: Number(row.sign_ins) }))}
+              href={(day) => `/sign-ins?day=${day}`}
             />
           )}
         </Card>

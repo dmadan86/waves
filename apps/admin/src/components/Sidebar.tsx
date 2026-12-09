@@ -30,6 +30,7 @@ export const NAV: NavSection[] = [
     heading: 'People',
     items: [
       { href: '/users', label: 'Users', icon: Icon.users },
+      { href: '/sign-ins', label: 'Sign-ins', icon: Icon.history },
       { href: '/companies', label: 'Businesses', icon: Icon.cube },
     ],
   },
