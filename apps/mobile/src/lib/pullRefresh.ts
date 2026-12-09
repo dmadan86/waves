@@ -12,13 +12,22 @@ import { useSync } from '@/sync';
  * from the pull until the flush it kicked off settles, and background sync
  * never touches it. The SyncBanner already says when work is in flight.
  */
+/** The longest a pull-to-refresh spinner stays up, whatever the sync does. */
+export const REFRESH_CAP_MS = 10_000;
+
 export function usePullRefresh(): { refreshing: boolean; onRefresh: () => void } {
   const { flush } = useSync();
   const [refreshing, setRefreshing] = useState(false);
 
   const onRefresh = useCallback(() => {
     setRefreshing(true);
-    void Promise.resolve(flush()).finally(() => setRefreshing(false));
+    // Never longer than REFRESH_CAP_MS: a sync that hangs on a bad network used
+    // to leave the spinner (and the page pulled down under it) on screen
+    // indefinitely. The sync itself carries on; only the spinner lets go.
+    void Promise.race([
+      Promise.resolve(flush()),
+      new Promise((resolve) => setTimeout(resolve, REFRESH_CAP_MS)),
+    ]).finally(() => setRefreshing(false));
   }, [flush]);
 
   return { refreshing, onRefresh };
