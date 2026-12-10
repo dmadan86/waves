@@ -9,7 +9,6 @@ import type { CurrencyCode, PersonalBudget, PersonalTxn } from '@waves/core';
 
 import { periodOf } from '@/lib/period';
 import { periodFigures } from '@/lib/personalPeriod';
-import type { UpcomingRow } from '@/lib/personalUpcoming';
 
 /** How far ahead the hero's "due" figure looks. */
 export const DUE_HORIZON_DAYS = 7;
@@ -39,6 +38,17 @@ export function personalHeroFigures(input: {
   return { spent: figures.spent, income: figures.income ?? 0n, net: figures.saved };
 }
 
+/** A row that may be a bill: Personal's upcoming rows and a household's both fit. */
+export interface DueRow {
+  readonly kind: string;
+  readonly inDays: number;
+  readonly amount?: bigint;
+  readonly currency?: string;
+  readonly income?: boolean;
+  readonly raise?: unknown;
+  readonly overdue?: boolean;
+}
+
 export interface DueSummary {
   readonly count: number;
   readonly total: bigint;
@@ -51,7 +61,7 @@ export interface DueSummary {
  * other currencies are left out: there is no total across currencies (ADR-004).
  */
 export function dueSummary(
-  rows: readonly UpcomingRow[],
+  rows: readonly DueRow[],
   currency: string,
   days: number = DUE_HORIZON_DAYS,
 ): DueSummary {

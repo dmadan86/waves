@@ -9518,6 +9518,7 @@ export interface UiStrings {
     ask: string;
     myDates: string;
     leave: string;
+    vendorBalance: string;
   };
   personalMenu: {
     reminders: string;
@@ -19006,6 +19007,7 @@ const en: UiStrings = {
     ask: 'Ask',
     myDates: 'My dates',
     leave: 'Leave',
+    vendorBalance: 'Your balance',
   },
   personalMenu: {
     reminders: 'Reminders',
@@ -28450,6 +28452,7 @@ const ta: UiStrings = {
     ask: 'கேள்',
     myDates: 'என் தேதிகள்',
     leave: 'விடுப்பு',
+    vendorBalance: 'உங்கள் இருப்பு',
   },
   personalMenu: {
     reminders: 'நினைவூட்டல்கள்',
@@ -37692,6 +37695,7 @@ const hi: UiStrings = {
     ask: 'पूछें',
     myDates: 'मेरी तारीखें',
     leave: 'छुट्टी',
+    vendorBalance: 'आपका बैलेंस',
   },
   personalMenu: {
     reminders: 'रिमाइंडर',
@@ -47954,6 +47958,7 @@ const ar: UiStrings = {
     ask: 'اسأل',
     myDates: 'تواريخي',
     leave: 'إجازة',
+    vendorBalance: 'رصيدك',
   },
   personalMenu: {
     reminders: 'التذكيرات',

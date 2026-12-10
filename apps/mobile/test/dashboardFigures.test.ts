@@ -90,9 +90,21 @@ describe('due this week', () => {
   it('counts an expected bill whose day has passed as late', () => {
     expect(dueSummary([row({ inDays: 0, overdue: true })], 'INR').overdue).toBe(true);
   });
+
+  it("reads a household's bills the same way", () => {
+    const bill = { key: 'b', kind: 'bill' as const, title: 'Rent', date: '2026-12-12' };
+    const d = dueSummary(
+      [
+        { ...bill, inDays: 2, amount: 900n, currency: 'INR' },
+        { ...bill, inDays: 12, amount: 50n, currency: 'INR' },
+      ],
+      'INR',
+    );
+    expect(d).toEqual({ count: 1, total: 900n, overdue: false });
+  });
 });
 
-describe('one dashboard for Home, Personal and a company', () => {
+describe('one dashboard for every front screen', () => {
   const read = (p: string) => readFileSync(join(__dirname, '..', 'src', p), 'utf8');
 
   it('all three front screens draw the shared shell, hero card and action row', () => {
@@ -100,6 +112,7 @@ describe('one dashboard for Home, Personal and a company', () => {
       'app/(tabs)/index.tsx',
       'app/(tabs)/me.tsx',
       'components/company/dashboard/CompanyDashboardScreen.tsx',
+      'components/household/HouseholdScreen.tsx',
     ]) {
       expect(read(f), f).toMatch(/<DashboardScreen/);
       expect(read(f), f).toMatch(/<DashboardHeader/);
@@ -109,6 +122,8 @@ describe('one dashboard for Home, Personal and a company', () => {
       'components/company/dashboard/CompanyHero.tsx',
       'components/company/dashboard/ManagerHome.tsx',
       'components/company/dashboard/EmployeeHome.tsx',
+      'components/company/vendors/VendorHome.tsx',
+      'components/household/HouseholdScreen.tsx',
     ]) {
       const s = read(f);
       expect(s, f).toMatch(/<HomeBalanceCard/);
@@ -124,6 +139,14 @@ describe('one dashboard for Home, Personal and a company', () => {
     expect(read('components/company/bar/SectionShell.tsx')).toContain(
       'if (overview && hero && !editing)',
     );
+  });
+
+  it("a household's Home asks Waves about that household; a vendor's home is a company dashboard", () => {
+    const hh = read('components/household/HouseholdScreen.tsx');
+    expect(hh).toContain('/personal/ask?space=${groupId}');
+    expect(hh).toMatch(/useHouseholdHeader\(/);
+    expect(hh).toMatch(/<PersonalToday[^>]*scope=\{scope\}[^>]*bare/);
+    expect(read('components/company/vendors/VendorHome.tsx')).toMatch(/<CompanyDashboardScreen/);
   });
 
   it('pull to refresh flushes the sync on every dashboard', () => {

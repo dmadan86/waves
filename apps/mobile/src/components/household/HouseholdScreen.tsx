@@ -9,7 +9,7 @@ import { safeBig } from '@/lib/safeBig';
  * the ledger screen (`?view=ledger`).
  */
 import { useEffect, useMemo, useState } from 'react';
-import { BackHandler, Pressable, RefreshControl, ScrollView, View } from 'react-native';
+import { BackHandler, Image, RefreshControl, ScrollView, View } from 'react-native';
 import Ionicons from '@expo/vector-icons/Ionicons';
 import { useLocalSearchParams } from 'expo-router';
 
@@ -28,7 +28,7 @@ import {
   type HouseholdUpcoming,
   fallbackCurrency,
 } from '@waves/core';
-import { directionalIcon, iconSize, Screen, Text, useTabBarClearance, useTheme } from '@waves/ui';
+import { iconSize, Screen, useTabBarClearance, useTheme } from '@waves/ui';
 import { ledgerDrillRoute } from '@/lib/ledgerDrill';
 
 import { BALANCE_MASK } from '@/components/home/HomeBalanceCard';
@@ -39,7 +39,17 @@ import {
   UpcomingTab,
   type HouseholdData,
 } from '@/components/household/HouseholdTabs';
-import { HouseholdTabHeader } from '@/components/household/HouseholdTabHeader';
+import { HouseholdTabHeader, useHouseholdHeader } from '@/components/household/HouseholdTabHeader';
+import { DashboardActions, type DashboardAction } from '@/components/dashboard/DashboardActions';
+import { DashboardHeader, useDashboardSwitch } from '@/components/dashboard/DashboardHeader';
+import { DashboardScreen } from '@/components/dashboard/DashboardScreen';
+import { DashboardStats, type DashboardStat } from '@/components/dashboard/DashboardStats';
+import { HomeBalanceCard } from '@/components/home/ScenicBalanceCard';
+import { useGroupPhotoUrl } from '@/components/GroupPhoto';
+import { OverflowMenu } from '@/components/OverflowMenu';
+import { SpaceSwitchSheet } from '@/components/SpaceSwitcher';
+import { dueSummary } from '@/lib/dashboardFigures';
+import { useOverflowAnchor } from '@/lib/useOverflowAnchor';
 import {
   CategorizeSheet,
   PersonalToday,
@@ -51,7 +61,6 @@ import { useRentActions } from '@/components/calm/useRentActions';
 import { rentItems } from '@/lib/calm/rentDue';
 import { usePersonalWealth } from '@/data/personalWealth';
 import { NeedRow, NeedsYouCard } from '@/components/calm/NeedsYouCard';
-import { StandardCard } from '@/components/standard';
 import { useWealthMoney } from '@/components/wealth/parts';
 import { MonthPill, PrivacyPill } from '@/components/personal/PersonalHomeParts';
 import { useBlockedUsers } from '@/data/blocked';
@@ -112,7 +121,7 @@ export function HouseholdScreen({ groupId }: { groupId: string }) {
   const pull = usePullRefresh();
   const clearance = useTabBarClearance();
   const { blockedIds } = useBlockedUsers();
-  const { hidden } = usePersonalAmountsHidden();
+  const { hidden, ready: hiddenReady, toggle: toggleHidden } = usePersonalAmountsHidden();
   useGroupRealtime(groupId);
 
   const { group, everyone, expenses } = useGroup(groupId);
@@ -291,6 +300,12 @@ export function HouseholdScreen({ groupId }: { groupId: string }) {
   const pick = (entries: HouseholdEntry[], key: string): HouseholdAction =>
     entries.find((entry) => entry.key === key)!.action;
   const buttons = householdHomeButtons(groupId);
+  // The dashboard's header: the household's name (opens the switcher), bell, mic and ⋮.
+  const header = useHouseholdHeader(groupId, go(pick(buttons, 'bell')));
+  const menu = useOverflowAnchor();
+  const [menuOpen, setMenuOpen] = useState(false);
+  const spaceSwitch = useDashboardSwitch();
+  const photo = useGroupPhotoUrl(group.data?.photo_path ?? null);
   if (!group.data) return <View style={{ flex: 1 }} />;
 
   const perDay = limit !== null ? perDayLeft(limit - spent, today) : 0n;
@@ -341,7 +356,6 @@ export function HouseholdScreen({ groupId }: { groupId: string }) {
           name: nameOf(other),
           amount: amountText,
         });
-  const owedText = namedLine ?? balanceText;
   // Share it: nobody owes anybody, so a settled pot shows no balance card at all.
   const showBalance = !(isPoolGroup(group.data) && settled);
   const needs = householdNeeds({
@@ -421,13 +435,187 @@ export function HouseholdScreen({ groupId }: { groupId: string }) {
       income: () => router.push(`/group/${groupId}/income-edit` as never),
     },
   };
+  const categorize = (
+    <CategorizeSheet
+      visible={categorizing !== null}
+      onClose={() => setCategorizing(null)}
+      onPick={recategorize}
+    />
+  );
+  if (tab === 'overview') {
+    const masked = hidden || !hiddenReady;
+    const due = dueSummary(openUpcoming, currency);
+    const pool = isPoolGroup(group.data);
+    const stats: DashboardStat[] = [
+      // Who owes whom: the one thing a shared ledger has that a personal one cannot.
+      ...(showBalance
+        ? [
+            {
+              key: 'balance',
+              icon: 'swap-horizontal-outline' as const,
+              tone: settled
+                ? ('brand' as const)
+                : myBalance > 0n
+                  ? ('positive' as const)
+                  : ('negative' as const),
+              label: t.household.whoPaid,
+              value: settled ? t.allSettled : amountText,
+              notMoney: settled,
+              detail: settled ? null : (namedLine ?? balanceText),
+              onPress: go(pick(buttons, 'balance')),
+            },
+          ]
+        : []),
+      {
+        key: 'income',
+        icon: 'arrow-down',
+        tone: 'positive',
+        label: t.period.income,
+        value: fmt(income),
+        onPress: () => setTab('income'),
+      },
+      {
+        key: 'due',
+        icon: 'calendar-outline',
+        tone: due.overdue ? 'negative' : 'warning',
+        label: t.dashboard.dueWeek,
+        value: fmt(due.total),
+        detail: due.count > 0 ? plural(locale, due.count, t.dashboard.dueCount) : null,
+        onPress: () => setTab('upcoming'),
+      },
+    ];
+    const actions: DashboardAction[] = [
+      {
+        key: 'history',
+        label: t.dashboard.history,
+        icon: 'list-outline',
+        onPress: () => barTo(householdBarRoute(groupId, 'transactions')),
+      },
+      {
+        key: 'plan',
+        label: t.dashboard.plan,
+        icon: 'speedometer-outline',
+        onPress: () => setTab('planning'),
+      },
+      // Share it: nobody owes anybody, so a pot has no Settle up.
+      ...(pool
+        ? []
+        : [
+            {
+              key: 'settle',
+              label: t.homeDash.settleUp,
+              icon: 'swap-horizontal' as const,
+              onPress: go(pick(buttons, 'balance')),
+            },
+          ]),
+      {
+        key: 'ask',
+        label: t.dashboard.ask,
+        icon: 'chatbubble-ellipses-outline',
+        onPress: () => router.push(`/personal/ask?space=${groupId}` as never),
+      },
+      // Rightmost, under the thumb, filled: the one reached for most.
+      {
+        key: 'add',
+        label: t.homeDash.addExpense,
+        icon: 'add',
+        primary: true,
+        onPress: () => router.push(`/group/${groupId}/add-expense` as never),
+      },
+    ];
+    return (
+      <DashboardScreen
+        extraBottom={theme.spacing.lg}
+        overlays={
+          <>
+            <OverflowMenu
+              visible={menuOpen}
+              onClose={() => setMenuOpen(false)}
+              anchor={menu.anchor}
+              items={header.items}
+            />
+            <SpaceSwitchSheet
+              current={groupId}
+              open={spaceSwitch.open}
+              anchorBottom={spaceSwitch.anchorBottom}
+              onClose={spaceSwitch.close}
+            />
+            {categorize}
+          </>
+        }
+        header={(ink, solid) => (
+          <DashboardHeader
+            ink={ink}
+            solid={solid}
+            leading={<HouseholdMark photo={photo} />}
+            title={header.name}
+            titleRef={spaceSwitch.ref}
+            onTitlePress={spaceSwitch.toggle}
+            expanded={spaceSwitch.open}
+            subtitleIcon="people-outline"
+            subtitle={t.hhome.sharedNote}
+            actions={[
+              {
+                key: 'bell',
+                icon: 'notifications-outline',
+                label: header.bell.label,
+                dot: header.bell.dot,
+                onPress: header.bell.onPress,
+              },
+              {
+                key: 'mic',
+                icon: 'mic-outline',
+                label: header.mic.label,
+                onPress: header.mic.onPress,
+              },
+              {
+                key: 'more',
+                icon: 'ellipsis-vertical',
+                label: t.group.more,
+                buttonRef: menu.ref,
+                onPress: () => menu.open(() => setMenuOpen(true)),
+              },
+            ]}
+          />
+        )}
+        card={(sceneRef) => (
+          <HomeBalanceCard
+            net={0n}
+            owed={0n}
+            owing={0n}
+            owedGroups={0}
+            owingGroups={0}
+            label={t.period.spentMonth}
+            amountText={fmt(spent)}
+            currency={currency}
+            locale={locale}
+            hidden={masked}
+            onToggleHide={toggleHidden}
+            settling={false}
+            loading={!hiddenReady}
+            blurTarget={sceneRef}
+            sides={<DashboardStats hidden={masked} loading={false} items={stats} />}
+            footer={<DashboardActions items={actions} />}
+          />
+        )}
+      >
+        <View style={{ paddingTop: theme.spacing.sm, gap: theme.spacing.md }}>
+          <PersonalToday today={today} currency={currency} scope={scope} bare />
+          <PrivacyPill
+            label={t.hhome.sharedNote}
+            onPress={() => router.push(`/group/${groupId}/members` as never)}
+          />
+        </View>
+      </DashboardScreen>
+    );
+  }
   return (
     <Screen edges={[]}>
       {/* Only the shown pane draws the header: the hidden Home stays mounted behind the ledger. */}
       <HouseholdTabHeader
         groupId={groupId}
-        title={tab === 'overview' ? undefined : tabTitle(tab, t)}
-        onBack={tab === 'overview' ? undefined : backPress}
+        title={tabTitle(tab, t)}
+        onBack={backPress}
         onBell={go(pick(buttons, 'bell'))}
       />
       <ScrollView
@@ -442,93 +630,19 @@ export function HouseholdScreen({ groupId }: { groupId: string }) {
           />
         }
       >
-        {tab === 'overview' ? (
-          <>
-            <PersonalToday today={today} currency={currency} scope={scope} />
-            <View style={{ paddingHorizontal: theme.spacing.lg, gap: theme.spacing.md }}>
-              {/* Who owes whom: the one thing a shared ledger has that a personal one cannot. */}
-              {showBalance ? (
-                <StandardCard style={{ padding: 0 }}>
-                  <Pressable
-                    accessibilityRole="button"
-                    accessibilityLabel={`${t.household.whoPaid}. ${namedLine ?? `${balanceText}${myBalance === 0n ? '' : ` ${amountText}`}`}`}
-                    onPress={go(pick(buttons, 'balance'))}
-                    style={({ pressed }) => ({
-                      flexDirection: 'row',
-                      alignItems: 'center',
-                      gap: theme.spacing.md,
-                      padding: theme.spacing.lg,
-                      opacity: pressed ? 0.7 : 1,
-                    })}
-                  >
-                    <View
-                      style={{
-                        width: 36,
-                        height: 36,
-                        borderRadius: theme.radius.pill,
-                        alignItems: 'center',
-                        justifyContent: 'center',
-                        backgroundColor: theme.color.brandSoft,
-                      }}
-                    >
-                      <Ionicons
-                        name="swap-horizontal-outline"
-                        size={iconSize.md}
-                        color={theme.color.brand}
-                      />
-                    </View>
-                    <View style={{ flex: 1, minWidth: 0 }}>
-                      <Text variant="caption" tone="muted" numberOfLines={1}>
-                        {t.household.whoPaid}
-                      </Text>
-                      <Text numberOfLines={1} style={{ fontWeight: '700' }}>
-                        {owedText}
-                      </Text>
-                    </View>
-                    {myBalance !== 0n && namedLine === null ? (
-                      <Text
-                        numberOfLines={1}
-                        style={{
-                          fontWeight: '700',
-                          color: myBalance > 0n ? theme.color.positive : theme.color.negative,
-                        }}
-                      >
-                        {amountText}
-                      </Text>
-                    ) : null}
-                    <Ionicons
-                      name={directionalIcon('chevron-forward')}
-                      size={iconSize.sm}
-                      color={theme.color.textMuted}
-                    />
-                  </Pressable>
-                </StandardCard>
-              ) : null}
-              <PrivacyPill
-                label={t.hhome.sharedNote}
-                onPress={() => router.push(`/group/${groupId}/members` as never)}
-              />
-            </View>
-          </>
-        ) : (
-          <View style={{ paddingHorizontal: theme.spacing.lg, gap: theme.spacing.md }}>
-            {tab === 'planning' ? <PlanningTab data={data} /> : null}
-            {tab === 'bills' ? <BillsTab data={data} /> : null}
-            {tab === 'upcoming' ? <UpcomingTab data={data} /> : null}
-            {tab === 'income' ? <IncomeTab data={data} /> : null}
-          </View>
-        )}
+        <View style={{ paddingHorizontal: theme.spacing.lg, gap: theme.spacing.md }}>
+          {tab === 'planning' ? <PlanningTab data={data} /> : null}
+          {tab === 'bills' ? <BillsTab data={data} /> : null}
+          {tab === 'upcoming' ? <UpcomingTab data={data} /> : null}
+          {tab === 'income' ? <IncomeTab data={data} /> : null}
+        </View>
       </ScrollView>
-      <CategorizeSheet
-        visible={categorizing !== null}
-        onClose={() => setCategorizing(null)}
-        onPick={recategorize}
-      />
+      {categorize}
     </Screen>
   );
 }
 
-const tabTitle = (tab: HTab, t: UiStrings): string =>
+const tabTitle = (tab: Exclude<HTab, 'overview'>, t: UiStrings): string =>
   tab === 'planning'
     ? t.personalHome.navPlanning
     : tab === 'bills'
@@ -536,3 +650,33 @@ const tabTitle = (tab: HTab, t: UiStrings): string =>
       : tab === 'income'
         ? t.hhome.tabIncome
         : t.hhome.tabUpcoming;
+
+/** The household's round mark in the dashboard header: its photo, or a home on the brand tint. */
+function HouseholdMark({ photo }: { photo: string | null }) {
+  const theme = useTheme();
+  return (
+    <View
+      accessibilityElementsHidden
+      importantForAccessibility="no-hide-descendants"
+      style={{
+        width: 44,
+        height: 44,
+        borderRadius: 22,
+        overflow: 'hidden',
+        alignItems: 'center',
+        justifyContent: 'center',
+        backgroundColor: theme.color.brandSoft,
+      }}
+    >
+      {photo ? (
+        <Image
+          source={{ uri: photo }}
+          accessibilityIgnoresInvertColors
+          style={{ width: 44, height: 44 }}
+        />
+      ) : (
+        <Ionicons name="home-outline" size={iconSize.md} color={theme.color.brand} />
+      )}
+    </View>
+  );
+}
