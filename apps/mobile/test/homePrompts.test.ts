@@ -6,24 +6,10 @@ import {
   pickPromptRow,
   tourDue,
   wantsGuestRow,
-  wantsLockRow,
   wantsTipRow,
 } from '../src/lib/homePrompts';
 
-const none = { restore: false, backup: false, lock: false, tip: false, guest: false };
-
-describe('lock row', () => {
-  const base = { supported: true, enabled: false, expenses: 3, dismissed: false };
-  it('waits for the third expense', () => {
-    expect(wantsLockRow({ ...base, expenses: 2 })).toBe(false);
-    expect(wantsLockRow(base)).toBe(true);
-  });
-  it('stays quiet when on, dismissed or unsupported', () => {
-    expect(wantsLockRow({ ...base, enabled: true })).toBe(false);
-    expect(wantsLockRow({ ...base, dismissed: true })).toBe(false);
-    expect(wantsLockRow({ ...base, supported: false })).toBe(false);
-  });
-});
+const none = { restore: false, backup: false, permission: false, tip: false, guest: false };
 
 describe('backup row trigger', () => {
   it('needs 10 records or day 7', () => {
@@ -72,7 +58,9 @@ describe('home tour', () => {
 describe('pickPromptRow', () => {
   it('shows one row, restore first and the tip last', () => {
     expect(pickPromptRow(none)).toBeNull();
-    expect(pickPromptRow({ ...none, tip: true, lock: true })).toBe('lock');
+    expect(pickPromptRow({ ...none, tip: true, permission: true })).toBe('permission');
+    expect(pickPromptRow({ ...none, guest: true, permission: true })).toBe('permission');
+    expect(pickPromptRow({ ...none, backup: true, permission: true })).toBe('backup');
     expect(pickPromptRow({ ...none, tip: true, backup: true, restore: true })).toBe('restore');
     expect(pickPromptRow({ ...none, tip: true })).toBe('tip');
   });
