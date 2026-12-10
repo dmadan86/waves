@@ -4,7 +4,7 @@
  * to Overview, on Overview to Home, so a deep link still lands on a sane stack.
  */
 
-import { useState, type ReactNode } from 'react';
+import { useState, type ReactNode, type RefObject } from 'react';
 import { Redirect } from 'expo-router';
 import { ScrollView, View } from 'react-native';
 import { NestableScrollContainer } from 'react-native-draggable-flatlist';
@@ -12,6 +12,7 @@ import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
 import { Screen, useTheme } from '@waves/ui';
 
+import { CompanyDashboardScreen } from '@/components/company/dashboard/CompanyDashboardScreen';
 import { DashBody, DashHeader, useCompanyCounts } from '@/components/company/dashboard/parts';
 import { useCompanyRefresh } from '@/components/company/useCompanyRefresh';
 import type { OverflowMenuItem } from '@/components/OverflowMenu';
@@ -33,6 +34,7 @@ export function SectionShell({
   menuItems,
   actions,
   tab = false,
+  hero,
   children,
 }: {
   groupId: string;
@@ -55,6 +57,11 @@ export function SectionShell({
   actions?: ReactNode;
   /** A bar tab root (Payments, More): the Team header, no back arrow. */
   tab?: boolean;
+  /**
+   * Overview: the hero card (the role's figures and actions). With it the Overview wears the
+   * dashboard Home and Personal open on; Edit layout keeps the plain frame the drag list needs.
+   */
+  hero?: (blurTarget: RefObject<View | null>) => ReactNode;
   children: ReactNode;
 }) {
   const clearance = useBottomClearance();
@@ -71,6 +78,21 @@ export function SectionShell({
   // An employee (or a stale deep link) has no company bar: send them to their own home.
   if (view.ready && (ownerOnly ? !view.isOwner : !view.isAdmin))
     return <Redirect href={`/group/${groupId}`} />;
+  if (overview && hero && !editing)
+    return (
+      <CompanyDashboardScreen
+        groupId={groupId}
+        view={view}
+        overview
+        showGear={view.isOwner}
+        menuItems={menuItems}
+        subtitle={t.company.ovGlance}
+        pill={manager ? t.company.manager : undefined}
+        hero={hero}
+      >
+        {children}
+      </CompanyDashboardScreen>
+    );
   const header = ownHeader ?? (
     <DashHeader
       groupId={groupId}

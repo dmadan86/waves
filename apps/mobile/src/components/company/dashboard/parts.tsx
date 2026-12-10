@@ -241,6 +241,65 @@ function CountBadge({ n }: { n: number }) {
 }
 
 /**
+ * The company ⋮ menu: Business settings (owners), the app's Settings, "speak into this
+ * company by default", then the screen's own rows (Export and Report when it passes none).
+ * `DashHeader` and the Overview's dashboard header open the same one.
+ */
+export function companyMenuItems({
+  t,
+  groupId,
+  showGear,
+  voiceDefaultId,
+  setVoiceDefault,
+  menuItems,
+  onReport,
+}: {
+  t: ReturnType<typeof useStrings>['t'];
+  groupId: string;
+  showGear: boolean;
+  voiceDefaultId: string | null;
+  setVoiceDefault: (id: string | null) => void;
+  menuItems?: readonly OverflowMenuItem[];
+  onReport: () => void;
+}): OverflowMenuItem[] {
+  return [
+    ...(showGear
+      ? [
+          {
+            icon: 'business-outline',
+            label: t.company.companySettings,
+            route: `/group/${groupId}/settings`,
+          } as OverflowMenuItem,
+        ]
+      : []),
+    {
+      icon: 'settings-outline',
+      // Beside "Business settings" a bare "Settings" read as the same thing
+      // twice; this one is the app's own settings.
+      label: showGear ? t.account.appSettings : t.account.faceSettings,
+      route: '/profile',
+    },
+    {
+      icon: voiceDefaultId === groupId ? 'mic-off-outline' : 'mic-outline',
+      label: voiceDefaultId === groupId ? t.spaces.removeDefault : t.spaces.makeDefault,
+      onPress: () => setVoiceDefault(voiceDefaultId === groupId ? null : groupId),
+    },
+    ...(menuItems ?? [
+      {
+        icon: 'download-outline',
+        label: t.company.exportAction,
+        route: `/group/${groupId}/export`,
+      },
+      {
+        icon: 'flag-outline',
+        label: t.company.reportCompany,
+        onPress: onReport,
+      },
+    ]),
+  ];
+}
+
+/**
  * The header: back, the company name with
  * its switcher, gear and menu, who is in it. Add and export live on the company bar (FAB, More).
  */
@@ -432,41 +491,15 @@ export function DashHeader({
         visible={menu}
         onClose={() => setMenu(false)}
         anchor={dotsAnchor}
-        items={[
-          ...(showGear
-            ? [
-                {
-                  icon: 'business-outline',
-                  label: t.company.companySettings,
-                  route: `/group/${groupId}/settings`,
-                } as OverflowMenuItem,
-              ]
-            : []),
-          {
-            icon: 'settings-outline',
-            // Beside "Business settings" a bare "Settings" read as the same thing
-            // twice; this one is the app's own settings.
-            label: showGear ? t.account.appSettings : t.account.faceSettings,
-            route: '/profile',
-          },
-          {
-            icon: voiceDefaultId === groupId ? 'mic-off-outline' : 'mic-outline',
-            label: voiceDefaultId === groupId ? t.spaces.removeDefault : t.spaces.makeDefault,
-            onPress: () => setVoiceDefault(voiceDefaultId === groupId ? null : groupId),
-          },
-          ...(menuItems ?? [
-            {
-              icon: 'download-outline',
-              label: t.company.exportAction,
-              route: `/group/${groupId}/export`,
-            },
-            {
-              icon: 'flag-outline',
-              label: t.company.reportCompany,
-              onPress: () => setReporting(true),
-            },
-          ]),
-        ]}
+        items={companyMenuItems({
+          t,
+          groupId,
+          showGear,
+          voiceDefaultId,
+          setVoiceDefault,
+          menuItems,
+          onReport: () => setReporting(true),
+        })}
       />
     </>
   );

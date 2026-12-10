@@ -2,12 +2,12 @@
  * The owner Overview's task block, as drawn in the owner's mockups: four summary tiles, filter pills, then
  * Overdue / Today / This week / Later cards of up to two tasks. The tick box and the ⋮ menu change a task's
  * status through the same queue as the Tasks screen, only for people the viewer manages; "View all" opens
- * the Tasks screen (it has no per-bucket filter). Also the members/sites chips and the quick actions.
+ * the Tasks screen (it has no per-bucket filter). Also the members/sites chips.
  */
 
 import { useState } from 'react';
 import Ionicons from '@expo/vector-icons/Ionicons';
-import { Pressable, ScrollView, View, type GestureResponderEvent } from 'react-native';
+import { Pressable, View, type GestureResponderEvent } from 'react-native';
 
 import { directionalIcon, iconSize, Text, useTheme } from '@waves/ui';
 
@@ -400,61 +400,5 @@ export function CompanyChips({ groupId }: { groupId: string }) {
         </View>
       ))}
     </View>
-  );
-}
-
-/** Four owner shortcuts (the rest live in the + menu and More): each opens the screen that already does it. */
-export function QuickActions({ groupId }: { groupId: string }) {
-  const theme = useTheme();
-  const ci = companyInk(theme);
-  const { t } = useStrings();
-  const view = useCompanyEntries(groupId);
-  if (view.suspended) return null;
-  const go = (screen: string) => () => router.push(`/group/${groupId}/${screen}`);
-  const actions = [
-    { icon: 'card-outline', label: t.company.payWages, ink: ci.green, screen: 'company-wages' },
-    {
-      icon: 'document-attach-outline',
-      label: t.company.ovAddBill,
-      ink: ci.violet,
-      screen: 'company-vendors',
-    },
-    {
-      icon: 'document-text-outline',
-      label: t.company.ovCreateInvoice,
-      ink: ci.blue,
-      screen: 'company-bill-form?type=bill',
-    },
-    { icon: 'checkbox-outline', label: t.company.qaAddTask, ink: ci.green, screen: 'company-work' },
-  ] as const;
-  return (
-    <StandardCard style={{ paddingHorizontal: 12, paddingVertical: 10, borderRadius: 12, gap: 8 }}>
-      <Text variant="title" accessibilityRole="header" style={{ fontSize: 17, fontWeight: '700' }}>
-        {t.company.tkQuick}
-      </Text>
-      <ScrollView horizontal showsHorizontalScrollIndicator={false}>
-        {actions.map((a) => (
-          <Pressable
-            key={a.screen}
-            accessibilityRole="button"
-            accessibilityLabel={a.label}
-            onPress={go(a.screen)}
-            style={{ width: 72, alignItems: 'center', gap: 6, paddingVertical: 4 }}
-          >
-            <IconDisc ink={a.ink} size={42}>
-              <Ionicons name={a.icon} size={iconSize.md} color={a.ink} />
-            </IconDisc>
-            <Text
-              variant="micro"
-              align="center"
-              numberOfLines={2}
-              style={{ color: theme.color.text }}
-            >
-              {a.label}
-            </Text>
-          </Pressable>
-        ))}
-      </ScrollView>
-    </StandardCard>
   );
 }

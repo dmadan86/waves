@@ -9,8 +9,9 @@ import { describe, expect, it } from 'vitest';
 const src = (p: string) => readFileSync(join(__dirname, '..', 'src', p), 'utf8');
 
 describe('action rows keep their icons and labels in line', () => {
-  it('Home inline row gives every icon the same slot', () => {
-    const s = src('components/home/HomeQuickActions.tsx');
+  it('the dashboard action row (Home, Personal, company) gives every icon the same slot', () => {
+    expect(src('components/home/HomeQuickActions.tsx')).toContain('<DashboardActions');
+    const s = src('components/dashboard/DashboardActions.tsx');
     expect(s).toContain('export const ICON_SLOT');
     expect(s).toMatch(/width: ICON_SLOT,\s*height: ICON_SLOT,/);
     expect(s).toContain('adjustsFontSizeToFit');
