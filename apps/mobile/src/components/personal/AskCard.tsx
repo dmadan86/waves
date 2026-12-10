@@ -1,5 +1,5 @@
 /**
- * "Ask about your spending" on Home, under the summary card: a one-line composer, a few question
+ * "Ask Waves" on Home, under the summary card: a one-line composer, a few question
  * chips picked on the device, and the answer folded open inside the card. The same flow as the
  * Ask screen (`useSpendingAsk`); "Ask a follow-up" carries the question over to that screen.
  * Free people see the chips and are taken to the upgrade screen on any ask. No ads here.

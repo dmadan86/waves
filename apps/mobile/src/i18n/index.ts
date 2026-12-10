@@ -17174,9 +17174,9 @@ const en: UiStrings = {
   askCard: {
     shortSpent: 'This period',
     shortPrevious: 'Before',
-    title: 'Ask about your spending',
+    title: 'Ask Waves',
     pro: 'PRO',
-    placeholder: 'Ask anything about your money…',
+    placeholder: 'Ask Waves…',
     speak: 'Speak your question',
     chipUp: 'Why is {category} up {pct}%?',
     chipWhere: 'Where did most go this month?',
@@ -17188,7 +17188,7 @@ const en: UiStrings = {
     tryPro: 'Try Pro',
   },
   spendingAsk: {
-    title: 'Ask about my spending',
+    title: 'Ask Waves',
     tileSub: 'Ask in plain words',
     sub: 'Ask a question about your own money.',
     ledgerNote:
@@ -17200,7 +17200,7 @@ const en: UiStrings = {
     q1: 'Where did my money go this month?',
     q2: 'Which subscriptions am I paying for?',
     q3: 'Am I spending more on food than last month?',
-    placeholder: 'Ask about your spending',
+    placeholder: 'Ask Waves…',
     send: 'Ask',
     asking: 'Looking at your ledger',
     counter: '{n} of {max}',
@@ -17227,7 +17227,7 @@ const en: UiStrings = {
     rate: 'Too many questions at once. Wait a moment and try again.',
     unavailable: 'Asking is not available right now.',
     quota: 'You have used all {limit} questions this month.',
-    paywallTitle: 'Ask about your spending',
+    paywallTitle: 'Ask Waves',
     paywallBody:
       'Waves Pro answers questions like where your money went and which subscriptions you pay for.',
     unlock: 'Unlock with Pro',
