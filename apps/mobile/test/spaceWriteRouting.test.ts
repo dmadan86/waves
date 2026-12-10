@@ -260,7 +260,7 @@ describe('reused wealth writers', () => {
       plan: null,
     };
     const child = { id: 'c', ...draft, notes: null, customFields: [], items: [item] };
-    await g.payTerm(child, item, term, { amount: 500n, date: '2027-04-01', itemName: 'Fee' });
+    await g.payTerm(child, item.id, term.id, { amount: 500n, date: '2027-04-01', itemName: 'Fee' });
     const calls = h.upsert.mock.calls as unknown as unknown[][];
     expect(calls.map((c) => [c[0], c[3]])).toEqual([
       [GROUP, 'txn'],

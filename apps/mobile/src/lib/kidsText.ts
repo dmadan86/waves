@@ -1,10 +1,18 @@
-/** Words for Kids: an item's display name and the due-soon line. */
-import type { ChildItem, ChildItemPreset } from '@waves/core';
+/** Words for Kids: an item's display name, the due-soon line and the limit messages. */
+import {
+  MAX_ITEMS,
+  MAX_SET_ASIDE,
+  MAX_TERMS,
+  type ChildCap,
+  type ChildItem,
+  type ChildItemPreset,
+} from '@waves/core';
 
 import { fill } from '@/i18n';
 import type { KidsStrings } from '@/i18n/kids';
 import type { IconName } from '@/lib/wizardIcons';
 import type { DueTerm } from '@/lib/kidsPlan';
+import { KidsCapError } from '@/lib/kidWrites';
 
 export const CHILD_PRESET_ICON: Record<ChildItemPreset, IconName> = {
   school_fee: 'school-outline',
@@ -34,3 +42,14 @@ export function dueText(k: KidsStrings, d: DueTerm): string {
     ? fill(k.dueIn, { name, n: d.inDays })
     : fill(k.overdueBy, { name, n: -d.inDays });
 }
+
+/** What to say when a limit stops an add: how many it holds, and what to do. */
+export function capText(k: KidsStrings, cap: ChildCap): string {
+  if (cap === 'items') return fill(k.itemsFull, { n: MAX_ITEMS });
+  if (cap === 'terms') return fill(k.termsFull, { n: MAX_TERMS });
+  return fill(k.setAsideFull, { n: MAX_SET_ASIDE });
+}
+
+/** The limit message for a refused write, or null for any other error. */
+export const capError = (k: KidsStrings, caught: unknown): string | null =>
+  caught instanceof KidsCapError ? capText(k, caught.cap) : null;

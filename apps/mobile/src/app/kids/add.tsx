@@ -84,7 +84,7 @@ function ChildForm({ existing, space }: { existing: PersonalChild | null; space?
       currency,
     };
     try {
-      if (existing) await writes.saveChild({ ...existing, ...fields });
+      if (existing) await writes.saveChild(existing, fields);
       else await writes.createChild(fields);
       router.back();
     } catch (e) {

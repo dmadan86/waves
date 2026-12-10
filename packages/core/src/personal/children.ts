@@ -325,6 +325,22 @@ export function encodeChild(c: Omit<PersonalChild, 'id'>): Record<string, unknow
   return c.carried ? { ...c.carried, ...encoded } : encoded;
 }
 
+/** Which limit a child is over, if any. The decoder keeps only that many, so a write past one would silently drop data. */
+export type ChildCap = 'items' | 'terms' | 'setAside';
+
+/**
+ * The first limit `c` is past, or null when it fits. Writers refuse such a child rather than
+ * let the decoder truncate it (a 25th term would push a paid one out, and its entry with it).
+ */
+export function childOverCap(c: Pick<PersonalChild, 'items'>): ChildCap | null {
+  if (c.items.length > MAX_ITEMS) return 'items';
+  for (const i of c.items) {
+    if (i.terms.length > MAX_TERMS) return 'terms';
+    if (i.plan && i.plan.setAside.length > MAX_SET_ASIDE) return 'setAside';
+  }
+  return null;
+}
+
 export type TermEvery = 'month' | 'quarter' | 'year';
 
 /**

@@ -13,6 +13,9 @@ import { randomUUID } from 'expo-crypto';
 import {
   CHILD_ITEM_PRESETS,
   DEFAULT_REMIND_DAYS,
+  MAX_ITEMS,
+  MAX_SET_ASIDE,
+  MAX_TERMS,
   type ChildItem,
   type ChildItemPreset,
   type ChildTerm,
@@ -60,7 +63,7 @@ import { useDialog } from '@/lib/dialog';
 import { friendlyError } from '@/lib/errors';
 import { showDate } from '@/lib/expenseDay';
 import { planStatus } from '@/lib/kidsPlan';
-import { itemName } from '@/lib/kidsText';
+import { capError, capText, itemName } from '@/lib/kidsText';
 import { router } from '@/lib/navigation';
 import { spaceParams } from '@/lib/rentalScope';
 import { useToast } from '@/lib/toast';
@@ -97,13 +100,14 @@ function NewItem({ child, space }: { child: PersonalChild; space?: string }) {
   const [preset, setPreset] = useState<ChildItemPreset | ''>('');
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState<string | null>(null);
+  const full = child.items.length >= MAX_ITEMS;
   const save = async (): Promise<void> => {
-    if (busy || !name.trim()) return;
+    if (busy || full || !name.trim()) return;
     setBusy(true);
     setError(null);
     const id = randomUUID();
     try {
-      await writes.saveItem(child, {
+      await writes.addItem(child, {
         id,
         name: name.trim(),
         preset: preset || null,
@@ -116,7 +120,7 @@ function NewItem({ child, space }: { child: PersonalChild; space?: string }) {
         params: { child: child.id, item: id, ...spaceParams(space) },
       });
     } catch (e) {
-      setError(friendlyError(e, t.couldNotSave, 'kids.item.create'));
+      setError(capError(k, e) ?? friendlyError(e, t.couldNotSave, 'kids.item.create'));
     } finally {
       setBusy(false);
     }
@@ -165,11 +169,12 @@ function NewItem({ child, space }: { child: PersonalChild; space?: string }) {
             gap: theme.spacing.sm,
           }}
         >
+          {full ? <Callout tone="warning">{capText(k, 'items')}</Callout> : null}
           {error ? <Callout tone="negative">{error}</Callout> : null}
           <Button
             fullWidth
             label={k.saveItem}
-            disabled={busy || !name.trim()}
+            disabled={busy || full || !name.trim()}
             onPress={() => void save()}
           />
         </View>
@@ -215,23 +220,29 @@ function ItemView({
   const menuAnchor = useOverflowAnchor();
   const [today] = useState(todayIso);
 
-  /** Write the item; sheets await it and show their own error, inline taps toast it. */
-  const commit = (next: ChildItem): Promise<unknown> => writes.saveItem(child, next);
+  /**
+   * Change the item. `change` gets the newest copy (data/kids), never the one this render shows,
+   * so two quick changes both land. Sheets await it and show their own error, inline taps toast it.
+   */
+  const commit = (change: (latest: ChildItem) => ChildItem): Promise<void> =>
+    writes.updateItem(child, item.id, change);
   const quick = async (work: () => Promise<unknown>, context: string): Promise<void> => {
     if (saving) return;
     setSaving(true);
     try {
       await work();
     } catch (caught) {
-      toast.show(friendlyError(caught, t.couldNotSave, context), 'negative');
+      toast.show(capError(k, caught) ?? friendlyError(caught, t.couldNotSave, context), 'negative');
     } finally {
       setSaving(false);
     }
   };
-  const withTerms = (terms: readonly ChildTerm[]): ChildItem => ({
-    ...item,
+  const withTerms = (it: ChildItem, terms: readonly ChildTerm[]): ChildItem => ({
+    ...it,
     terms: [...terms].sort((a, b) => (a.dueDate < b.dueDate ? -1 : a.dueDate > b.dueDate ? 1 : 0)),
   });
+  const termsFull = item.terms.length >= MAX_TERMS;
+  const setAsideFull = (item.plan?.setAside.length ?? 0) >= MAX_SET_ASIDE;
   const plan = item.plan;
   const status = plan ? planStatus(plan, today) : null;
   const remindOptions = [...new Set([...REMIND_CHOICES, item.remindDaysBefore])]
@@ -281,7 +292,7 @@ function ItemView({
       body: k.markUnpaidBody,
       confirmLabel: k.markUnpaid,
     });
-    if (ok) await quick(() => writes.unpayTerm(child, item, term), 'kids.term.unpay');
+    if (ok) await quick(() => writes.unpayTerm(child, item.id, term.id), 'kids.term.unpay');
   };
 
   return (
@@ -353,16 +364,21 @@ function ItemView({
         )}
         {readOnly ? null : (
           <View style={{ gap: theme.spacing.sm }}>
+            {termsFull ? (
+              <Text variant="caption" tone="muted">
+                {capText(k, 'terms')}
+              </Text>
+            ) : null}
             <Button
               variant="secondary"
               label={k.addTerm}
-              disabled={saving}
+              disabled={saving || termsFull}
               onPress={() => setSheet({ k: 'term', term: null })}
             />
             <Button
               variant="secondary"
               label={k.generateOpen}
-              disabled={saving}
+              disabled={saving || termsFull}
               onPress={() => setSheet({ k: 'generate' })}
             />
           </View>
@@ -376,7 +392,10 @@ function ItemView({
           value={String(item.remindDaysBefore)}
           onChange={(n) => {
             if (saving || readOnly) return;
-            void quick(() => commit({ ...item, remindDaysBefore: Number(n) }), 'kids.item.remind');
+            void quick(
+              () => commit((it) => ({ ...it, remindDaysBefore: Number(n) })),
+              'kids.item.remind',
+            );
           }}
         />
 
@@ -399,7 +418,11 @@ function ItemView({
             </Text>
             {readOnly ? null : (
               <View style={{ gap: theme.spacing.sm }}>
-                {status.done ? null : (
+                {status.done ? null : setAsideFull ? (
+                  <Text variant="caption" tone="muted">
+                    {capText(k, 'setAside')}
+                  </Text>
+                ) : (
                   <Button
                     label={k.logSetAside}
                     disabled={saving}
@@ -452,11 +475,15 @@ function ItemView({
           currency={cur}
           onClose={() => setSheet(null)}
           onSave={async (term) => {
-            await commit(
+            await commit((it) =>
               withTerms(
+                it,
                 sheet.term
-                  ? item.terms.map((x) => (x.id === term.id ? term : x))
-                  : [...item.terms, term],
+                  ? // Paid or not is the newest copy's to say, not the sheet's.
+                    it.terms.map((x) =>
+                      x.id === term.id ? { ...term, paidOn: x.paidOn, txnId: x.txnId } : x,
+                    )
+                  : [...it.terms, term],
               ),
             );
             setSheet(null);
@@ -464,7 +491,13 @@ function ItemView({
           onDelete={
             sheet.term && !sheet.term.paidOn
               ? async () => {
-                  await commit(withTerms(item.terms.filter((x) => x.id !== sheet.term?.id)));
+                  const gone = sheet.term?.id;
+                  await commit((it) =>
+                    withTerms(
+                      it,
+                      it.terms.filter((x) => x.id !== gone),
+                    ),
+                  );
                   setSheet(null);
                 }
               : undefined
@@ -474,9 +507,10 @@ function ItemView({
       {sheet?.k === 'generate' ? (
         <GenerateSheet
           currency={cur}
+          room={MAX_TERMS - item.terms.length}
           onClose={() => setSheet(null)}
           onSave={async (terms) => {
-            await commit(withTerms([...item.terms, ...terms]));
+            await commit((it) => withTerms(it, [...it.terms, ...terms]));
             setSheet(null);
           }}
         />
@@ -488,7 +522,7 @@ function ItemView({
           initialAmount={sheet.term.amount}
           onClose={() => setSheet(null)}
           onSave={async (amount, date) => {
-            await writes.payTerm(child, item, sheet.term, { amount, date, itemName: name });
+            await writes.payTerm(child, item.id, sheet.term.id, { amount, date, itemName: name });
             setSheet(null);
           }}
         />
@@ -500,7 +534,11 @@ function ItemView({
           currency={cur}
           onClose={() => setSheet(null)}
           onSave={async (next) => {
-            await commit({ ...item, plan: next });
+            // Money logged meanwhile stays: the sheet's copy of it may be older than the item's.
+            await commit((it) => ({
+              ...it,
+              plan: { ...next, setAside: it.plan?.setAside ?? next.setAside },
+            }));
             setSheet(null);
           }}
           onRemove={
@@ -515,7 +553,7 @@ function ItemView({
                     }))
                   )
                     return;
-                  await commit({ ...item, plan: null });
+                  await commit((it) => ({ ...it, plan: null }));
                   setSheet(null);
                 }
               : undefined
@@ -528,10 +566,12 @@ function ItemView({
           suggested={status.perPeriod}
           onClose={() => setSheet(null)}
           onSave={async (amount, date) => {
-            await commit({
-              ...item,
-              plan: { ...plan, setAside: [...plan.setAside, { id: randomUUID(), date, amount }] },
-            });
+            const entry = { id: randomUUID(), date, amount };
+            await commit((it) =>
+              it.plan
+                ? { ...it, plan: { ...it.plan, setAside: [...it.plan.setAside, entry] } }
+                : it,
+            );
             setSheet(null);
           }}
         />
@@ -544,7 +584,7 @@ function ItemView({
         onClose={() => setSheet(null)}
         onSave={(next) => {
           setSheet(null);
-          void quick(() => commit({ ...item, name: next }), 'kids.item.rename');
+          void quick(() => commit((it) => ({ ...it, name: next })), 'kids.item.rename');
         }}
       />
       <OverflowMenu

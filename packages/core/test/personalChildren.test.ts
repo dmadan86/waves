@@ -1,6 +1,7 @@
 import { describe, expect, it } from 'vitest';
 
 import {
+  childOverCap,
   cleanItems,
   decodeChild,
   decodeTxn,
@@ -8,6 +9,7 @@ import {
   encodeTxn,
   generateTerms,
   MAX_ITEMS,
+  MAX_SET_ASIDE,
   MAX_TERMS,
   type ChildItem,
   type ChildTerm,
@@ -265,5 +267,46 @@ describe('child expense tagging', () => {
     const d = decodeTxn('t', { ...encodeTxn(txn), childName: 'x', childFor: 'y' });
     expect(d).not.toHaveProperty('childName');
     expect(d).not.toHaveProperty('childFor');
+  });
+});
+
+describe('childOverCap', () => {
+  const item = (id: string, over: Partial<ChildItem> = {}): ChildItem => ({
+    id,
+    name: 'Fee',
+    preset: null,
+    terms: [],
+    remindDaysBefore: 15,
+    plan: null,
+    ...over,
+  });
+  const terms = (n: number): ChildTerm[] =>
+    Array.from({ length: n }, (_, i) => term({ id: `t${i}`, name: null }));
+  const plan = (n: number) => ({
+    target: 10n,
+    dueDate: '2027-06-01',
+    startFrom: '2027-01-01',
+    cadence: 'monthly' as const,
+    nudge: true,
+    termId: null,
+    setAside: Array.from({ length: n }, (_, i) => ({
+      id: `s${i}`,
+      date: '2027-01-01',
+      amount: 1n,
+    })),
+  });
+  const items = (n: number): ChildItem[] => Array.from({ length: n }, (_, i) => item(`i${i}`));
+
+  it('is null at every limit', () => {
+    expect(childOverCap({ items: items(MAX_ITEMS) })).toBeNull();
+    expect(childOverCap({ items: [item('a', { terms: terms(MAX_TERMS) })] })).toBeNull();
+    expect(childOverCap({ items: [item('a', { plan: plan(MAX_SET_ASIDE) })] })).toBeNull();
+  });
+  it('names the limit passed', () => {
+    expect(childOverCap({ items: items(MAX_ITEMS + 1) })).toBe('items');
+    expect(childOverCap({ items: [item('a', { terms: terms(MAX_TERMS + 1) })] })).toBe('terms');
+    expect(childOverCap({ items: [item('a', { plan: plan(MAX_SET_ASIDE + 1) })] })).toBe(
+      'setAside',
+    );
   });
 });

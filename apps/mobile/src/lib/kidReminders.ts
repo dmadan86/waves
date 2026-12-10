@@ -1,14 +1,14 @@
 /**
  * Local reminders for Kids: a fee-due notification N days before each unpaid term, and save-up
- * nudges (when saving starts, then every period) with that period's amount. Never asks permission.
+ * nudges (when saving starts, then every period). Never asks permission. No amount is ever put in
+ * the text: it shows on the lock screen, where the hide-amounts setting cannot mask it.
  */
 
 import { useEffect, useMemo } from 'react';
 import * as Notifications from 'expo-notifications';
 
-import { decodeChild, type CurrencyCode, type PersonalChild } from '@waves/core';
+import { decodeChild, type PersonalChild } from '@waves/core';
 
-import { useWealthMoney } from '@/components/wealth/parts';
 import { localIsoDate, useAllGroupRecords, usePersonalRecords } from '@/data/personal';
 import { isFormer } from '@/e2ee/space';
 import { fill, useStrings } from '@/i18n';
@@ -55,7 +55,6 @@ async function replaceAll(
 /** Re-plans the Kids reminders whenever the records change. Mount once on the Personal home. */
 export function useKidReminders(): void {
   const { t } = useStrings();
-  const fmt = useWealthMoney();
   const personal = usePersonalRecords();
   const groups = useAllGroupRecords();
   // Every space the person is in, so a couple's or family's child reminds too.
@@ -80,15 +79,11 @@ export function useKidReminders(): void {
       return {
         r,
         title: r.kind === 'due' ? k.reminderTitle : k.saveReminderTitle,
-        // The save-up nudge names this period's amount (asked for); it is masked while amounts are hidden.
+        // The child and the cost only: an amount here would sit on the lock screen.
         body:
           r.kind === 'due'
             ? fill(k.reminderBody, { child: r.childName, item, n: r.days })
-            : fill(k.saveReminderBody, {
-                child: r.childName,
-                item,
-                amount: r.amount ? fmt(r.amount, r.currency as CurrencyCode) : '',
-              }),
+            : fill(k.saveReminderBody, { child: r.childName, item }),
       };
     });
     const work = replacement.then(() => replaceAll(items, version));
@@ -96,7 +91,5 @@ export function useKidReminders(): void {
       () => work,
       () => work,
     );
-    // fmt is rebuilt each render; its inputs (locale, hidden amounts) ride on t.
-    // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [kids, t]);
 }

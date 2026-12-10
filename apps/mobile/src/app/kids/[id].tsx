@@ -5,7 +5,13 @@ import Ionicons from '@expo/vector-icons/Ionicons';
 import { Pressable, ScrollView, View } from 'react-native';
 import { useLocalSearchParams } from 'expo-router';
 
-import type { ChildItem, ChildTerm, CurrencyCode, PersonalChild } from '@waves/core';
+import {
+  MAX_ITEMS,
+  type ChildItem,
+  type ChildTerm,
+  type CurrencyCode,
+  type PersonalChild,
+} from '@waves/core';
 import { Button, IconButton, iconSize, ProgressBar, Screen, Text, useTheme } from '@waves/ui';
 
 import { OverflowMenu, type OverflowMenuItem } from '@/components/OverflowMenu';
@@ -25,7 +31,7 @@ import { DocumentsCard } from '@/components/wealth/RentalExtras';
 import { FieldsSheet } from '@/components/wealth/VehicleSheets';
 import { useKids, useKidWrites } from '@/data/kids';
 import { todayIso, usePersonalLedger } from '@/data/personal';
-import { useRentalStore, useSpaceCurrency, useSpaceName } from '@/data/personalWealth';
+import { useSpaceCurrency, useSpaceName } from '@/data/personalWealth';
 import { isFormer } from '@/e2ee/space';
 import { fill, useStrings } from '@/i18n';
 import { useAuth } from '@/lib/auth';
@@ -34,7 +40,7 @@ import { useDialog } from '@/lib/dialog';
 import { friendlyError } from '@/lib/errors';
 import { showDate } from '@/lib/expenseDay';
 import { childTxns, itemProgress, planStatus, unpaidTerms, unpaidTotal } from '@/lib/kidsPlan';
-import { dueText, itemIcon, itemName, termTitle } from '@/lib/kidsText';
+import { capText, dueText, itemIcon, itemName, termTitle } from '@/lib/kidsText';
 import { router } from '@/lib/navigation';
 import { reportHandled } from '@/lib/observability';
 import { deleteAllDocs } from '@/lib/propertyDocs';
@@ -65,7 +71,6 @@ function DetailBody() {
   const ledger = usePersonalLedger(space);
   const kids = useKids(space);
   const writes = useKidWrites(space);
-  const store = useRentalStore(space);
   const readOnly = isFormer(space ?? '');
   const [sheet, setSheet] = useState<Sheet>(null);
   const [menu, setMenu] = useState(false);
@@ -79,9 +84,9 @@ function DetailBody() {
   const upcoming = unpaidTerms([child], today).slice(0, 6);
   const plans = child.items.filter((i) => i.plan);
   const recent = [...txns].sort((a, b) => (a.date < b.date ? 1 : -1)).slice(0, 8);
-  const save = (patch: Partial<PersonalChild>): Promise<void> =>
+  const save = (patch: Partial<Omit<PersonalChild, 'id' | 'items'>>): Promise<void> =>
     writes
-      .saveChild({ ...child, ...patch })
+      .saveChild(child, patch)
       .then(() => undefined)
       .catch((caught) => {
         toast.show(friendlyError(caught, t.couldNotSave, 'kids.save'), 'negative');
@@ -117,7 +122,7 @@ function DetailBody() {
               )
                 return;
               try {
-                await store.del(child.id);
+                await writes.deleteChild(child.id);
               } catch (caught) {
                 toast.show(
                   friendlyError(caught, t.comments.couldNotDelete, 'kids.delete'),
@@ -217,7 +222,7 @@ function DetailBody() {
         <SectionHeader
           title={k.itemsTitle}
           trailing={
-            readOnly || child.items.length === 0 ? undefined : (
+            readOnly || child.items.length === 0 || child.items.length >= MAX_ITEMS ? undefined : (
               <Pressable
                 accessibilityRole="button"
                 accessibilityLabel={k.addItem}
@@ -229,6 +234,11 @@ function DetailBody() {
             )
           }
         />
+        {!readOnly && child.items.length >= MAX_ITEMS ? (
+          <Text variant="caption" tone="muted">
+            {capText(k, 'items')}
+          </Text>
+        ) : null}
         {child.items.length === 0 ? (
           <StandardCard style={{ gap: theme.spacing.md }}>
             <Text variant="caption" tone="muted">
@@ -405,7 +415,7 @@ function DetailBody() {
           initialAmount={sheet.term.amount}
           onClose={() => setSheet(null)}
           onSave={async (amount, date) => {
-            await writes.payTerm(child, sheet.item, sheet.term, {
+            await writes.payTerm(child, sheet.item.id, sheet.term.id, {
               amount,
               date,
               itemName: itemName(k, sheet.item),

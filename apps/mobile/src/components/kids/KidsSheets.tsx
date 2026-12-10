@@ -35,6 +35,7 @@ import { localIsoDate } from '@/data/personal';
 import { fill, useStrings } from '@/i18n';
 import { friendlyError } from '@/lib/errors';
 import { startBefore, unpaidTotal } from '@/lib/kidsPlan';
+import { capError, capText } from '@/lib/kidsText';
 
 /** One save at a time; the error stays on the sheet. */
 function useBusy(context: string) {
@@ -48,7 +49,7 @@ function useBusy(context: string) {
     try {
       await work();
     } catch (caught) {
-      setError(friendlyError(caught, t.couldNotSave, context));
+      setError(capError(t.kids, caught) ?? friendlyError(caught, t.couldNotSave, context));
     } finally {
       setBusy(false);
     }
@@ -166,20 +167,33 @@ export function TermSheet({
 const EVERY: readonly TermEvery[] = ['month', 'quarter', 'year'];
 const COUNT_CHOICES = [2, 3, 4, 10, 12] as const;
 
+/**
+ * `room` is how many more terms the item can hold (MAX_TERMS less what it has): the counts on
+ * offer never go past it, so a generate can never push terms out of the item.
+ */
 export function GenerateSheet({
   currency,
+  room,
   onSave,
   onClose,
 }: {
   currency: CurrencyCode;
+  room: number;
   onSave: (terms: ChildTerm[]) => Promise<void>;
   onClose: () => void;
 }) {
   const { t, locale } = useStrings();
   const k = t.kids;
   const { busy, error, run } = useBusy('kids.generate');
+  const fit = (n: number): number => Math.max(0, Math.min(n, room));
+  const counts = [
+    ...new Set([
+      ...COUNT_CHOICES.filter((n) => n <= room),
+      ...(room > 0 && room < 12 ? [room] : []),
+    ]),
+  ].sort((a, b) => a - b);
   const [every, setEvery] = useState<TermEvery>('month');
-  const [count, setCount] = useState(12);
+  const [count, setCount] = useState(() => fit(12));
   const [first, setFirst] = useState<string | null>(today());
   const [amount, setAmount] = useState(0n);
   return (
@@ -192,7 +206,7 @@ export function GenerateSheet({
         onChange={(e) => {
           if (busy) return;
           setEvery(e);
-          setCount(e === 'month' ? 12 : e === 'quarter' ? 4 : 2);
+          setCount(fit(e === 'month' ? 12 : e === 'quarter' ? 4 : 2));
         }}
       />
       <Text variant="caption" tone="muted">
@@ -201,13 +215,18 @@ export function GenerateSheet({
       <ChipRow
         wrap
         variant="brand"
-        options={COUNT_CHOICES.map((n) => ({
+        options={counts.map((n) => ({
           value: String(n),
           label: new Intl.NumberFormat(locale).format(n),
         }))}
         value={String(count)}
         onChange={(n) => !busy && setCount(Number(n))}
       />
+      {room < 12 ? (
+        <Callout tone={room > 0 ? 'info' : 'warning'}>
+          {room > 0 ? fill(k.termsRoom, { n: room }) : capText(k, 'terms')}
+        </Callout>
+      ) : null}
       <DateAnswer label={k.firstDue} value={first} onChange={setFirst} disabled={busy} />
       <Text variant="caption" tone="muted">
         {k.amount}
@@ -224,10 +243,10 @@ export function GenerateSheet({
       <Button
         fullWidth
         label={k.generate}
-        disabled={!first || busy}
+        disabled={!first || busy || count < 1 || count > room}
         onPress={() =>
           void run(async () => {
-            if (!first) return;
+            if (!first || count < 1 || count > room) return;
             await onSave(
               generateTerms({
                 first,

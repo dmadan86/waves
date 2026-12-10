@@ -79,6 +79,14 @@ export interface KidsStrings {
   generateOpen: string;
   every: Record<TermEvery, string>;
   howMany: string;
+  /** {n}: shown when an item cannot take any more terms. */
+  termsFull: string;
+  /** {n}: how many more terms the item can take, when fewer than the choices offered. */
+  termsRoom: string;
+  /** {n}: shown when a child cannot take any more fees or costs. */
+  itemsFull: string;
+  /** {n}: shown when a save-up plan cannot log any more money set aside. */
+  setAsideFull: string;
   firstDue: string;
   generate: string;
   /** {n} */
@@ -128,7 +136,7 @@ export interface KidsStrings {
   /** {child} {item} {n} */
   reminderBody: string;
   saveReminderTitle: string;
-  /** {child} {item} {amount} */
+  /** {child} {item}. Never an amount: it shows on the lock screen. */
   saveReminderBody: string;
   docBirth: string;
   docReportCard: string;
@@ -210,6 +218,12 @@ export const kidsEn: KidsStrings = {
   generateOpen: 'Same amount every month, quarter or year',
   every: { month: 'Month', quarter: 'Quarter', year: 'Year' },
   howMany: 'How many times',
+  termsFull:
+    'This has the most terms one cost can hold ({n}). Delete an unpaid one to add another.',
+  termsRoom: 'Room for {n} more terms here.',
+  itemsFull: 'That is the most fees and costs one child can hold ({n}). Delete one to add another.',
+  setAsideFull:
+    'This plan holds the most entries it can ({n}). Remove the plan and add a new one to keep logging.',
   firstDue: 'First due date',
   generate: 'Add these terms',
   termAuto: { month: 'Month {n}', quarter: 'Q{n}', year: 'Year {n}' },
@@ -249,7 +263,7 @@ export const kidsEn: KidsStrings = {
   reminderTitle: 'Fee due',
   reminderBody: '{child}: {item} is due in {n} days',
   saveReminderTitle: 'Save up',
-  saveReminderBody: '{child}: set aside {amount} for {item}',
+  saveReminderBody: '{child}: time to set money aside for {item}',
   docBirth: 'Birth certificate',
   docReportCard: 'Report card',
   docFeeReceipt: 'Fee receipt',
@@ -333,6 +347,12 @@ export const kidsTa: KidsStrings = {
   generateOpen: 'ஒவ்வொரு மாதம், காலாண்டு அல்லது ஆண்டும் அதே தொகை',
   every: { month: 'மாதம்', quarter: 'காலாண்டு', year: 'ஆண்டு' },
   howMany: 'எத்தனை முறை',
+  termsFull:
+    'ஒரு செலவில் இருக்கக்கூடிய அதிகபட்சத் தவணைகள் இதில் உள்ளன ({n}). இன்னொன்றைச் சேர்க்க, செலுத்தாத ஒன்றை நீக்கவும்.',
+  termsRoom: 'இன்னும் {n} தவணைகள் இங்கே சேர்க்கலாம்.',
+  itemsFull: 'ஒரு குழந்தைக்கு இவ்வளவு கட்டணங்களும் செலவுகளும் மட்டுமே ({n}). இன்னொன்றைச் சேர்க்க ஒன்றை நீக்கவும்.',
+  setAsideFull:
+    'இந்தத் திட்டத்தில் அதிகபட்சப் பதிவுகள் உள்ளன ({n}). தொடர்ந்து பதிய, திட்டத்தை நீக்கிப் புதியதைச் சேர்க்கவும்.',
   firstDue: 'முதல் தேதி',
   generate: 'இந்தத் தவணைகளைச் சேர்',
   termAuto: { month: 'மாதம் {n}', quarter: 'காலாண்டு {n}', year: 'ஆண்டு {n}' },
@@ -372,7 +392,7 @@ export const kidsTa: KidsStrings = {
   reminderTitle: 'கட்டணம் வருகிறது',
   reminderBody: '{child}: {item} {n} நாட்களில்',
   saveReminderTitle: 'சேமிப்பு',
-  saveReminderBody: '{child}: {item} க்காக {amount} ஒதுக்கவும்',
+  saveReminderBody: '{child}: {item} க்காகப் பணம் ஒதுக்கவும்',
   docBirth: 'பிறப்புச் சான்றிதழ்',
   docReportCard: 'மதிப்பெண் அட்டை',
   docFeeReceipt: 'கட்டண ரசீது',
@@ -452,6 +472,11 @@ export const kidsHi: KidsStrings = {
   generateOpen: 'हर महीने, तिमाही या साल वही राशि',
   every: { month: 'महीना', quarter: 'तिमाही', year: 'साल' },
   howMany: 'कितनी बार',
+  termsFull:
+    'एक खर्च में जितनी किस्तें हो सकती हैं, उतनी इसमें हैं ({n})। नई जोड़ने के लिए कोई बिना चुकाई किस्त हटाएँ।',
+  termsRoom: 'यहाँ {n} और किस्तें जोड़ी जा सकती हैं।',
+  itemsFull: 'एक बच्चे के लिए इतनी ही फ़ीस और खर्च रखे जा सकते हैं ({n})। नया जोड़ने के लिए कोई एक हटाएँ।',
+  setAsideFull: 'इस योजना में जितनी एंट्री हो सकती हैं, उतनी हैं ({n})। आगे लिखने के लिए योजना हटाकर नई बनाएँ।',
   firstDue: 'पहली देय तिथि',
   generate: 'ये टर्म जोड़ें',
   termAuto: { month: 'महीना {n}', quarter: 'तिमाही {n}', year: 'साल {n}' },
@@ -491,7 +516,7 @@ export const kidsHi: KidsStrings = {
   reminderTitle: 'फ़ीस आने वाली है',
   reminderBody: '{child}: {item} {n} दिन में',
   saveReminderTitle: 'बचत',
-  saveReminderBody: '{child}: {item} के लिए {amount} अलग रखें',
+  saveReminderBody: '{child}: {item} के लिए पैसे अलग रखें',
   docBirth: 'जन्म प्रमाणपत्र',
   docReportCard: 'रिपोर्ट कार्ड',
   docFeeReceipt: 'फ़ीस रसीद',
@@ -571,6 +596,11 @@ export const kidsAr: KidsStrings = {
   generateOpen: 'المبلغ نفسه كل شهر أو ربع سنة أو سنة',
   every: { month: 'شهر', quarter: 'ربع سنة', year: 'سنة' },
   howMany: 'كم مرة',
+  termsFull: 'وصل هذا البند إلى أقصى عدد من الأقساط ({n}). احذف قسطًا غير مدفوع لإضافة آخر.',
+  termsRoom: 'يمكن إضافة {n} أقساط أخرى هنا.',
+  itemsFull: 'هذا أقصى عدد من الرسوم والتكاليف للطفل الواحد ({n}). احذف واحدًا لإضافة آخر.',
+  setAsideFull:
+    'وصلت هذه الخطة إلى أقصى عدد من الإدخالات ({n}). احذف الخطة وأضف خطة جديدة لمتابعة التسجيل.',
   firstDue: 'أول تاريخ استحقاق',
   generate: 'أضف هذه الأقساط',
   termAuto: { month: 'الشهر {n}', quarter: 'الربع {n}', year: 'السنة {n}' },
@@ -610,7 +640,7 @@ export const kidsAr: KidsStrings = {
   reminderTitle: 'رسوم مستحقة',
   reminderBody: '{child}: {item} مستحق بعد {n} يوم',
   saveReminderTitle: 'الادخار',
-  saveReminderBody: '{child}: خصّص {amount} من أجل {item}',
+  saveReminderBody: '{child}: خصّص مالًا من أجل {item}',
   docBirth: 'شهادة الميلاد',
   docReportCard: 'الشهادة المدرسية',
   docFeeReceipt: 'إيصال الرسوم',
