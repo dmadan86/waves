@@ -32,6 +32,7 @@ import { matchMemberNames } from '@/lib/voiceExpense';
 
 import type { AskChatStrings } from './chips';
 import type {
+  AskAction,
   AskCard,
   AskCardLink,
   AskDonutSlice,
@@ -377,4 +378,57 @@ export function answerRequest(request: AskRequest, data: AskData): AskCard {
     case 'addExpense':
       return { kind: 'text', text: '' };
   }
+}
+
+/** Names as one phrase: "Ravi", "Ravi and Sam", "Ravi, Sam and Anu". */
+function namesPhrase(names: readonly string[], and: string): string {
+  if (names.length <= 1) return names[0] ?? '';
+  return `${names.slice(0, -1).join(', ')} ${and} ${names[names.length - 1]}`;
+}
+
+/**
+ * The card for a command: one sentence saying what was understood, and the
+ * sentence itself, which the card's button hands to the voice screen's review.
+ * Nothing is written here or by the card. `money` formats a minor amount; a
+ * currency the sentence did not name takes `currency`.
+ */
+export function actionCard(
+  action: AskAction,
+  s: AskChatStrings,
+  money: (minor: bigint, currency: string) => string,
+  currency: string,
+): AskCard {
+  const people = namesPhrase(action.names, s.actionAnd);
+  const amount = action.amount
+    ? money(BigInt(action.amount.minor), action.amount.currency ?? currency)
+    : '';
+  let text: string;
+  switch (action.kind) {
+    case 'createGroup':
+      text = people
+        ? fill(s.actionCreateGroupWith, { name: action.group ?? '', people })
+        : fill(s.actionCreateGroup, { name: action.group ?? '' });
+      break;
+    case 'addMember':
+      text = action.group
+        ? fill(s.actionAddMember, { people, group: action.group })
+        : fill(s.actionAddMemberLatest, { people });
+      break;
+    case 'settle':
+      text = amount
+        ? fill(s.actionSettleAmount, { name: people, amount })
+        : fill(s.actionSettle, { name: people });
+      break;
+    case 'remind':
+      text = fill(s.actionRemind, { name: people });
+      break;
+    case 'addExpense': {
+      const what = action.note
+        ? fill(s.actionExpenseFor, { amount, note: action.note })
+        : fill(s.actionExpense, { amount });
+      text = action.group ? fill(s.actionInGroup, { action: what, group: action.group }) : what;
+      break;
+    }
+  }
+  return { kind: 'action', action: action.kind, text, heard: action.text };
 }

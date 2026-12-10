@@ -9,6 +9,7 @@
  */
 
 import Ionicons from '@expo/vector-icons/Ionicons';
+import { randomUUID } from 'expo-crypto';
 import { Pressable, View, type ViewStyle } from 'react-native';
 
 import { Button, Chip, iconSize, ProgressBar, Row, Text, useTheme } from '@waves/ui';
@@ -23,6 +24,7 @@ import { compactMoney, shortDate } from '@/lib/assistantAnswers';
 import { router } from '@/lib/navigation';
 import { askTileLabel } from '@/lib/spendingAsk/useSpendingAsk';
 import { donutSlices } from '@/lib/spendingChart';
+import { issueLinkNonce } from '@/lib/voiceLinkTrustPure';
 
 export interface AskAnswerCardProps {
   message: AskAnswerMessage;
@@ -426,6 +428,39 @@ function UpsellBody({
   );
 }
 
+/**
+ * Hand a typed command to the voice screen, the way the hold-to-talk mic does:
+ * an in-app push with a nonce this app issued, so the sentence is read on the
+ * phone (never the agent) and lands on its review, where only a tap saves it.
+ */
+function openReview(heard: string): void {
+  const hn = randomUUID();
+  issueLinkNonce(hn);
+  router.push({ pathname: '/voice', params: { heard, hn } });
+}
+
+function ActionBody({ card, busy }: { card: Extract<AskCard, { kind: 'action' }>; busy: boolean }) {
+  const theme = useTheme();
+  const { t } = useStrings();
+  const s = t.askChat;
+  return (
+    <View style={{ gap: theme.spacing.sm }}>
+      <Text style={{ fontWeight: '700' }}>{card.text}</Text>
+      <Text variant="caption" tone="muted">
+        {s.actionNote}
+      </Text>
+      <Button
+        label={s.actionReview}
+        size="sm"
+        accessibilityRole="button"
+        accessibilityLabel={`${s.actionReview}: ${card.text}`}
+        disabled={busy}
+        onPress={() => openReview(card.heard)}
+      />
+    </View>
+  );
+}
+
 function CardBody({
   card,
   onChip,
@@ -456,6 +491,8 @@ function CardBody({
       return <Text tone={card.declined ? 'muted' : 'negative'}>{card.text}</Text>;
     case 'text':
       return <Text>{card.text}</Text>;
+    case 'action':
+      return <ActionBody card={card} busy={busy} />;
   }
 }
 

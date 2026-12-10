@@ -7677,6 +7677,19 @@ export interface UiStrings {
     notHelpful: string;
     improveRow: string;
     improveHint: string;
+    actionCreateGroup: string;
+    actionCreateGroupWith: string;
+    actionAddMember: string;
+    actionAddMemberLatest: string;
+    actionExpense: string;
+    actionExpenseFor: string;
+    actionInGroup: string;
+    actionSettle: string;
+    actionSettleAmount: string;
+    actionRemind: string;
+    actionAnd: string;
+    actionNote: string;
+    actionReview: string;
   };
   allActions: {
     title: string;
@@ -10262,7 +10275,8 @@ const askChatEn: UiStrings['askChat'] = {
   ai: 'AI',
   newChat: 'New chat',
   emptyTitle: 'Ask about your money',
-  emptyBody: 'Answers come from what is on this phone. Tap a question or type your own.',
+  emptyBody:
+    'Answers come from what is on this phone. Tap a question, type your own, or say what to add, like "Create group Goa trip with Ravi".',
   placeholder: 'Ask about your money',
   send: 'Send',
   thinking: 'Thinking…',
@@ -10325,6 +10339,19 @@ const askChatEn: UiStrings['askChat'] = {
   improveRow: 'Help improve Ask',
   improveHint:
     'Keeps your Ask questions, with amounts and names hidden, so more can be answered on the phone.',
+  actionCreateGroup: 'Create the group {name}',
+  actionCreateGroupWith: 'Create the group {name} with {people}',
+  actionAddMember: 'Add {people} to {group}',
+  actionAddMemberLatest: 'Add {people} to your latest group',
+  actionExpense: 'Add an expense of {amount}',
+  actionExpenseFor: 'Add {amount} for {note}',
+  actionInGroup: '{action} in {group}',
+  actionSettle: 'Settle up with {name}',
+  actionSettleAmount: 'Settle {amount} with {name}',
+  actionRemind: 'Remind {name} to pay you back',
+  actionAnd: 'and',
+  actionNote: 'You can check and change it before it is added.',
+  actionReview: 'Review and save',
 };
 
 const askChatTa: UiStrings['askChat'] = {
@@ -10344,6 +10371,19 @@ const askChatTa: UiStrings['askChat'] = {
   noMatchBody: 'இவற்றில் ஒன்றை முயற்சிக்கவும், அல்லது Pro-வில் கேளுங்கள்.',
   improveHint:
     'தொகைகளும் பெயர்களும் மறைக்கப்பட்ட நிலையில் உங்கள் கேள்விகளை வைத்திருக்கும், இதனால் அதிகமானவற்றுக்கு ஃபோனிலேயே பதில் கிடைக்கும்.',
+  actionCreateGroup: '{name} குழுவை உருவாக்கு',
+  actionCreateGroupWith: '{people} உடன் {name} குழுவை உருவாக்கு',
+  actionAddMember: '{people} ஐ {group} இல் சேர்',
+  actionAddMemberLatest: '{people} ஐ உங்கள் சமீபத்திய குழுவில் சேர்',
+  actionExpense: '{amount} செலவைச் சேர்',
+  actionExpenseFor: '{note} க்கு {amount} சேர்',
+  actionInGroup: '{group} இல் {action}',
+  actionSettle: '{name} உடன் கணக்கைத் தீர்',
+  actionSettleAmount: '{name} உடன் {amount} தீர்',
+  actionRemind: 'பணத்தைத் திருப்பித் தர {name} க்கு நினைவூட்டு',
+  actionAnd: 'மற்றும்',
+  actionNote: 'சேர்க்கும் முன் இதைச் சரிபார்த்து மாற்றலாம்.',
+  actionReview: 'சரிபார்த்து சேமி',
 };
 
 const askChatHi: UiStrings['askChat'] = {
@@ -10360,6 +10400,19 @@ const askChatHi: UiStrings['askChat'] = {
   noMatchTitle: 'इसका जवाब अभी फ़ोन पर नहीं मिलता',
   noMatchBody: 'इनमें से कोई आज़माएँ, या Pro से पूछें।',
   improveHint: 'आपके सवाल रखे जाते हैं, रकम और नाम छिपाकर, ताकि ज़्यादा सवालों के जवाब फ़ोन पर ही मिलें।',
+  actionCreateGroup: '{name} ग्रुप बनाएँ',
+  actionCreateGroupWith: '{people} के साथ {name} ग्रुप बनाएँ',
+  actionAddMember: '{people} को {group} में जोड़ें',
+  actionAddMemberLatest: '{people} को अपने सबसे नए ग्रुप में जोड़ें',
+  actionExpense: '{amount} का खर्च जोड़ें',
+  actionExpenseFor: '{note} के लिए {amount} जोड़ें',
+  actionInGroup: '{group} में: {action}',
+  actionSettle: '{name} के साथ हिसाब बराबर करें',
+  actionSettleAmount: '{name} के साथ {amount} चुकाएँ',
+  actionRemind: '{name} को पैसे लौटाने की याद दिलाएँ',
+  actionAnd: 'और',
+  actionNote: 'जोड़ने से पहले आप इसे देख और बदल सकते हैं।',
+  actionReview: 'देखें और सेव करें',
 };
 
 const askChatAr: UiStrings['askChat'] = {
@@ -10376,6 +10429,19 @@ const askChatAr: UiStrings['askChat'] = {
   noMatchTitle: 'لا توجد إجابة لهذا على الهاتف بعد',
   noMatchBody: 'جرّب أحد هذه، أو اسأل مع Pro.',
   improveHint: 'يحتفظ بأسئلتك مع إخفاء المبالغ والأسماء، لتتم الإجابة عن المزيد على الهاتف.',
+  actionCreateGroup: 'إنشاء المجموعة {name}',
+  actionCreateGroupWith: 'إنشاء المجموعة {name} مع {people}',
+  actionAddMember: 'إضافة {people} إلى {group}',
+  actionAddMemberLatest: 'إضافة {people} إلى أحدث مجموعة لديك',
+  actionExpense: 'إضافة مصروف بقيمة {amount}',
+  actionExpenseFor: 'إضافة {amount} مقابل {note}',
+  actionInGroup: '{action} في {group}',
+  actionSettle: 'تسوية الحساب مع {name}',
+  actionSettleAmount: 'تسوية {amount} مع {name}',
+  actionRemind: 'تذكير {name} بإعادة المال',
+  actionAnd: 'و',
+  actionNote: 'يمكنك مراجعته وتعديله قبل إضافته.',
+  actionReview: 'مراجعة وحفظ',
 };
 const en: UiStrings = {
   wealth: wealthEn,

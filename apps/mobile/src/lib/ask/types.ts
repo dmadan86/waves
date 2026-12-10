@@ -26,6 +26,30 @@ export type AskRequest =
   /** Not a question: a chip that opens Add expense. */
   | { kind: 'addExpense' };
 
+/**
+ * A command typed into the chat rather than a question: "create group Goa trip
+ * with Ravi", "add Priya to Goa trip", "lunch 500 split with Ravi", "settle up
+ * with Ravi", "remind Sam". Read on the phone with the voice screen's own
+ * readers, and never written from the chat: the answer hands the sentence to
+ * the voice screen's review, which saves only on a tap.
+ */
+export type AskActionKind = 'createGroup' | 'addMember' | 'addExpense' | 'settle' | 'remind';
+
+/** What the phone understood a command to be. JSON-safe: the amount is a minor-unit string. */
+export interface AskAction {
+  kind: AskActionKind;
+  /** The sentence as typed, handed to the voice screen as it is. */
+  text: string;
+  /** The group named: the one to create, or a known one to add to. */
+  group: string | null;
+  /** People named: the new group's members, the people to add, or who to settle with or remind. */
+  names: string[];
+  /** The expense's amount, for `addExpense`. */
+  amount: { minor: string; currency: string | null } | null;
+  /** What the expense was for, for `addExpense`. */
+  note: string | null;
+}
+
 /** The free catalog's intents, plus the one Pro intent this screen recognises (compare). */
 export type AskIntent =
   | 'total'
@@ -46,7 +70,9 @@ export type AskIntent =
   | 'groupSpend'
   | 'list'
   | 'addExpense'
-  | 'compare';
+  | 'compare'
+  /** A command, logged as `action:<kind>`. */
+  | `action:${AskActionKind}`;
 
 /** Where an answer came from. Logged as-is (`p_source`). */
 export type AskSource = 'chip' | 'phone' | 'ai' | 'pro_prompt' | 'no_match';
@@ -131,6 +157,8 @@ export type AskCard =
   | { kind: 'dated'; text: string; rows: AskDueLine[] }
   | { kind: 'upsell'; text: string; body: string; chips: AskChipSpec[] }
   | { kind: 'ai'; answer: AskAnswer }
+  /** A command understood on the phone: what it will do, and the sentence to review it from. */
+  | { kind: 'action'; action: AskActionKind; text: string; heard: string }
   | { kind: 'error'; text: string; declined?: boolean };
 
 export interface AskQuestionMessage {

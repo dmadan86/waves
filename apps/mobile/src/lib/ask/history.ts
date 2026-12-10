@@ -17,6 +17,12 @@ const isMessage = (m: unknown): m is AskMessage => {
   if (r.role === 'question') return typeof (r as { text?: unknown }).text === 'string';
   if (r.role === 'answer') {
     const a = r as Partial<Extract<AskMessage, { role: 'answer' }>>;
+    // A command's button needs its sentence: without one the card cannot open the review.
+    if (
+      (a.card as { kind?: unknown } | undefined)?.kind === 'action' &&
+      typeof (a.card as { heard?: unknown }).heard !== 'string'
+    )
+      return false;
     return (
       typeof a.turn === 'number' &&
       typeof a.source === 'string' &&

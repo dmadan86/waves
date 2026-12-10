@@ -9,7 +9,13 @@ import { describe, expect, it, vi } from 'vitest';
 import type { PersonalBudget, PersonalTxn } from '@waves/core';
 
 import { STRINGS_BY_LANGUAGE } from '../src/i18n';
-import { answerRequest, peopleLines, percentChange, type AskData } from '../src/lib/ask/answer';
+import {
+  actionCard,
+  answerRequest,
+  peopleLines,
+  percentChange,
+  type AskData,
+} from '../src/lib/ask/answer';
 import { followUpsFor, freeCatalog, topChips } from '../src/lib/ask/chips';
 import {
   capMessages,
@@ -23,6 +29,7 @@ import {
   findGroupName,
   intentOf,
   nearestChips,
+  readAction,
   readQuestion,
   routeAsk,
 } from '../src/lib/ask/route';
@@ -187,6 +194,120 @@ describe('routeAsk: phone first, AI last', () => {
   it('takes "show all" as a list over the period asked', () => {
     const read = readQuestion('show all expenses last month', TODAY);
     expect(read).toMatchObject({ kind: 'list', query: { periodKey: 'lastMonth' } });
+  });
+});
+
+describe('commands: read on the phone, never written from the chat', () => {
+  const free = { today: TODAY, isPro: false, groupNames: ['Goa trip'] };
+  const pro = { ...free, isPro: true };
+
+  it('reads each command as its action, on free and Pro alike', () => {
+    const cases: [string, string][] = [
+      ['create group Goa trip with Ravi and Sam', 'createGroup'],
+      ['make a new group called Flatmates', 'createGroup'],
+      ['add Priya to Goa trip', 'addMember'],
+      ['lunch 500 split with Ravi', 'addExpense'],
+      ['add 300 petrol', 'addExpense'],
+      ['spent 500 on lunch', 'addExpense'],
+      ['500 for taxi in Goa trip', 'addExpense'],
+      ['settle up with Ravi', 'settle'],
+      ['settle 200 with Ravi', 'settle'],
+      ['remind Sam', 'remind'],
+    ];
+    for (const [text, kind] of cases) {
+      for (const ctx of [free, pro]) {
+        expect(routeAsk(text, ctx), text).toMatchObject({
+          source: 'action',
+          action: { kind, text },
+          intent: `action:${kind}`,
+        });
+      }
+    }
+  });
+
+  it('keeps what it understood: the group, the people, the amount', () => {
+    expect(readAction('create group Goa trip with Ravi and Sam', TODAY)).toMatchObject({
+      group: 'Goa trip',
+      names: ['Ravi', 'Sam'],
+    });
+    expect(readAction('add Priya to Goa trip', TODAY, ['Goa trip'])).toMatchObject({
+      group: 'Goa trip',
+      names: ['Priya'],
+    });
+    expect(readAction('add 300 petrol', TODAY)).toMatchObject({
+      amount: { minor: '30000', currency: null },
+      note: 'petrol',
+    });
+    expect(readAction('500 for taxi in Goa trip', TODAY, ['Goa trip'])).toMatchObject({
+      group: 'Goa trip',
+    });
+  });
+
+  it('every catalog question stays a question', () => {
+    for (const question of [
+      'how much did I spend this month',
+      'how much did I spend on food this month',
+      'where did my money go this month',
+      'how much food budget is left',
+      'what was my biggest expense this month',
+      'how many expenses this week',
+      'who owes me',
+      'do I owe Ravi',
+      "what's my balance in Goa trip",
+      'what bills are due',
+      'how much did I spend yesterday',
+      'am I settled with Ravi',
+    ]) {
+      expect(routeAsk(question, free).source, question).toBe('phone');
+      expect(readAction(question, TODAY, ['Goa trip']), question).toBeNull();
+    }
+  });
+
+  it('a question with an amount in it is never a command', () => {
+    for (const question of [
+      'how much did I spend on lunch 500',
+      'did I add 300 petrol',
+      'can you add 500 for lunch',
+      'lunch 500?',
+      'show me lunch 500',
+    ]) {
+      expect(readAction(question, TODAY), question).toBeNull();
+      expect(routeAsk(question, free).source, question).not.toBe('action');
+    }
+  });
+
+  it('text with no amount or no clear verb is not a command', () => {
+    for (const text of ['dinner with Ravi', 'hello', 'add Ravi', 'Goa trip', 'lunch']) {
+      expect(readAction(text, TODAY, ['Goa trip']), text).toBeNull();
+    }
+    // A group the voice screen could not find is not offered.
+    expect(readAction('add Priya to Bali', TODAY, ['Goa trip'])).toBeNull();
+  });
+
+  it('leaves income and bills alone: the voice review would book them as a spend', () => {
+    for (const text of ['got 20000 salary', 'electricity 2400 due on the 10th']) {
+      expect(readAction(text, TODAY), text).toBeNull();
+      expect(routeAsk(text, free).source, text).not.toBe('action');
+    }
+  });
+
+  it('the card says what was understood and carries the sentence', () => {
+    const money = (minor: bigint, currency: string): string => `${currency} ${minor / 100n}`;
+    const card = (text: string) =>
+      actionCard(readAction(text, TODAY, ['Goa trip'])!, s, money, 'INR');
+    expect(card('create group Goa trip with Ravi and Sam')).toEqual({
+      kind: 'action',
+      action: 'createGroup',
+      text: 'Create the group Goa trip with Ravi and Sam',
+      heard: 'create group Goa trip with Ravi and Sam',
+    });
+    expect(card('add Priya to Goa trip')).toMatchObject({ text: 'Add Priya to Goa trip' });
+    expect(card('add 300 petrol')).toMatchObject({ text: 'Add INR 300 for petrol' });
+    expect(card('500 for taxi in Goa trip')).toMatchObject({
+      text: 'Add INR 500 for taxi in Goa trip',
+    });
+    expect(card('settle up with Ravi')).toMatchObject({ text: 'Settle up with Ravi' });
+    expect(card('remind Sam')).toMatchObject({ text: 'Remind Sam to pay you back' });
   });
 });
 
@@ -386,6 +507,28 @@ describe('history', () => {
     expect(nextTurn(chat!.messages)).toBe(2);
     expect(parseChat('not json')).toBeNull();
     expect(parseChat(null)).toBeNull();
+  });
+
+  it('keeps a command answer, and drops one that lost its sentence', () => {
+    const action: AskMessage = {
+      id: 'a1',
+      role: 'answer',
+      at: 2,
+      turn: 1,
+      source: 'phone',
+      intent: 'action:createGroup',
+      request: null,
+      card: {
+        kind: 'action',
+        action: 'createGroup',
+        text: 'Create the group Goa trip',
+        heard: 'create group Goa trip',
+      },
+      followUps: [],
+    };
+    const broken = { ...action, id: 'a2', card: { kind: 'action', text: 'x' } };
+    const chat = parseChat(JSON.stringify({ chatId: 'c1', messages: [q(1), action, broken] }));
+    expect(chat?.messages).toEqual([q(1), action]);
   });
 
   it('keeps only the newest messages', () => {
