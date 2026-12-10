@@ -61,6 +61,8 @@ export interface VehicleDraft {
   fuel: FuelType;
   currency: CurrencyCode;
   renewals: VehicleRenewal[];
+  /** The reading when it was added, in the person's own unit (km or miles); null when not given. */
+  odometer?: number | null;
 }
 
 /** The store-level write used by moves too: the same record, byte for byte, into another store. */
@@ -85,7 +87,7 @@ export function useVehicleWrites(groupId?: string) {
           id,
           ...d,
           status: 'active',
-          odometer: null,
+          odometer: d.odometer ?? null,
           notes: null,
           customFields: [],
         });

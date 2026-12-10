@@ -46,6 +46,7 @@ const ren = (id: string, dueDate: string, remindDaysBefore = 15) => ({
   remindDaysBefore,
   policyNumber: null,
   provider: null,
+  amount: null,
 });
 const txn = (
   id: string,
@@ -159,6 +160,7 @@ describe('regions', () => {
     expect(renewalHint('registration', 'AU')).toBe('Rego');
     expect(renewalHint('inspection', 'AU')).toBe('Roadworthy');
     expect(renewalHint('insurance', 'IN')).toBeNull();
+    expect(renewalHint('inspection', 'IN')).toBe('Fitness (FC)');
   });
   it('units', () => {
     expect(distanceUnit('GB')).toBe('mi');
